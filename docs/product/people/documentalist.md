@@ -14,4 +14,4 @@
 
 ## Дополнительно к [«Что правишь сам»](../../../node_modules/dmg-core/docs/product/people/documentalist.md#что-правишь-сам)
 
-- `llms.txt`, `docs/index.md`, оглавления контура `docs/product/index.md` и `docs/product/people/index.md`.
+- `llms.txt`, `docs/index.md`, оглавления контура `docs/product/index.md` и `docs/product/people/index.md`, навыки разделов `docs/guides/architecture/index.md` и `docs/guides/ops/index.md`.

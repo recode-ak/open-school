@@ -9,6 +9,6 @@
 | что и на каком уровне тестировать в домене и прикладном слое | `node_modules/dmg-core/docs/reference/testing.md` |
 | что и на каком уровне тестировать в UI и каналах | `node_modules/dmg-ui/docs/reference/testing.md` |
 | как проверять экран в чате | `docs/guides/architecture/ui-module.md` § 3 |
-| какой командой запускать проверку, гейт по уровням | [commands.md](../ops/commands.md) |
+| какой командой запускать проверку, гейт по уровням | [навык эксплуатации](../ops/index.md) |
 
 **Кто берёт:** test-designer, tester, developer.
