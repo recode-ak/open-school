@@ -11,6 +11,7 @@ import {
 } from 'dmg-ui/chat-ui';
 import {
   ApiAppDispatch,
+  LoggedUiObserver,
   type PersonPlaces,
   UiNotifier,
   UiServer,
@@ -23,7 +24,6 @@ import {
 } from 'dmg-ui/tg-bot';
 import { GroupCommunity } from './group-community';
 import { GroupStreamTopics } from './group-stream-topics';
-import { LoggedUiObserver } from './logged-ui-observer';
 import {
   OPEN_SCHOOL_BOT_ENTRY_POINTS,
   OPEN_SCHOOL_BOT_LOCALE,

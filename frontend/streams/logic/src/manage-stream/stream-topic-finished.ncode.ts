@@ -1,18 +1,14 @@
-import {
-  GetStreamUcDef,
-  StreamErrors,
-  type StreamEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
 import type { StreamTopicFinishedNotificationDef } from '@o-scl/ui';
-import { type EventOf, err, ok } from 'dmg-core';
+import { err, ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof StreamTopicFinishedNotificationDef;
-type Payload = EventOf<typeof StreamEvents.completed>['payload'];
 
 /**
  * Код `streamTopicFinished`: название потока и день удаления темы — из
@@ -22,7 +18,7 @@ type Payload = EventOf<typeof StreamEvents.completed>['payload'];
  */
 export class StreamTopicFinishedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { streamId } = payload as Payload;
+    const { streamId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) return stream;
     const { title, topicRemovalDay } = stream.value;
@@ -35,7 +31,10 @@ export class StreamTopicFinishedNotificationCode extends NotificationCode<Note> 
     return ok({ streamTitle: title, topicRemovalDay });
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [];
   }
 }

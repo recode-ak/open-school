@@ -35,7 +35,6 @@ runners/bot/
       file-conversation-store.ts  # снимки бесед (DB_DIR/conversations)
       file-link-store.ts          # ссылки на экраны (DB_DIR/links)
       grammy-bot-api.ts           # порт BotApi поверх grammy
-      logged-ui-observer.ts       # логи наблюдателя UI без данных человека
       repeat-signals.ts           # отсев повторов входов беседы
       open-school-bot-views.ts    # представления школы для беседы
     infra/

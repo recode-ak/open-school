@@ -1,20 +1,16 @@
-import type { GroupParticipantEvents } from '@o-scl/domain/stream/contract';
 import {
   type GroupJoinRequestLingeringReminderNotificationDef,
   GroupRequestScreenDef,
 } from '@o-scl/ui';
-import type { EventOf } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 import { GroupApplicant } from './group-applicant';
 
 type Note = typeof GroupJoinRequestLingeringReminderNotificationDef;
-type Payload = EventOf<
-  typeof GroupParticipantEvents.joinRequestLingered
->['payload'];
 
 /**
  * Код `groupJoinRequestLingeringReminder`: данные и ссылка — как у
@@ -24,11 +20,14 @@ type Payload = EventOf<
  */
 export class GroupJoinRequestLingeringReminderNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    return GroupApplicant.load(read, (payload as Payload).userId);
+    return GroupApplicant.load(read, payload.userId);
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const { participantId } = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    const { participantId } = payload;
     return [GroupRequestScreenDef.at({ participantId })];
   }
 }

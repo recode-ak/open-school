@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import type { StudentOutcome } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { ReviewCampaignScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import {
   campaignId,
   MENTOR,

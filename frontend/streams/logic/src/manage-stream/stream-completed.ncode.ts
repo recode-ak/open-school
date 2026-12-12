@@ -1,11 +1,9 @@
-import type { StreamEvents } from '@o-scl/domain/stream/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import type { StreamCompletedNotificationDef } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import { NotificationCode, type NotificationLoadContext } from 'dmg-ui';
 
 type Note = typeof StreamCompletedNotificationDef;
-type Payload = EventOf<typeof StreamEvents.completed>['payload'];
 
 /**
  * Код `streamCompleted`: название потока и день удаления темы — из
@@ -14,7 +12,7 @@ type Payload = EventOf<typeof StreamEvents.completed>['payload'];
  */
 export class StreamCompletedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { streamId } = payload as Payload;
+    const { streamId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) return stream;
     const { title, topicRemovalDay } = stream.value;

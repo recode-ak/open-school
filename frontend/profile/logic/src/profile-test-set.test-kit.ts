@@ -1,10 +1,10 @@
-import { ForeignCodes } from '@o-scl/fe-app/testing';
 import {
   OpenSchoolUiSetDef,
   ProfileUiModuleDef,
   StreamsUiModuleDef,
 } from '@o-scl/ui';
 import { AppCodeLoaders, UiSetDef } from 'dmg-ui';
+import { ForeignCodes } from 'dmg-ui/testing';
 import { ProfileCodes } from './profile-codes';
 
 /** Адрес группы сообщества, который сборка передаёт коду профиля. */

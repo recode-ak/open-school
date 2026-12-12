@@ -1,4 +1,3 @@
-import { ForeignCodes } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
   MentoringUiModuleDef,
@@ -8,6 +7,7 @@ import {
   StreamsUiModuleDef,
 } from '@o-scl/ui';
 import { AppCodeLoaders, UiSetDef } from 'dmg-ui';
+import { ForeignCodes } from 'dmg-ui/testing';
 import { mentoringCodes } from './mentoring-codes';
 
 /**

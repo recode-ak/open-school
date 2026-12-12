@@ -1,21 +1,18 @@
-import {
-  GetStreamUcDef,
-  type StudentEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
   type ProgramFinishedNotificationDef,
   StudyProgressScreenDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof ProgramFinishedNotificationDef;
-type Payload = EventOf<typeof StudentEvents.programFinished>['payload'];
 
 /**
  * Код `programFinished`: название потока и имя студента читаются от имени
@@ -25,15 +22,14 @@ type Payload = EventOf<typeof StudentEvents.programFinished>['payload'];
  */
 export class ProgramFinishedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const finished = payload as Payload;
-    const stream = await read(GetStreamUcDef, { streamId: finished.streamId });
+    const stream = await read(GetStreamUcDef, { streamId: payload.streamId });
     if (!stream.ok) return stream;
     const users = await read(GetUsersByIdsUcDef, {
-      userIds: [finished.userId],
+      userIds: [payload.userId],
     });
     if (!users.ok) return users;
     const studentName = users.value.find(
-      (user) => user.uuid === finished.userId,
+      (user) => user.uuid === payload.userId,
     )?.name;
     return ok({
       ...(studentName === undefined ? {} : { studentName }),
@@ -41,8 +37,10 @@ export class ProgramFinishedNotificationCode extends NotificationCode<Note> {
     });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const finished = payload as Payload;
-    return [StudyProgressScreenDef.at({ studentId: finished.studentId })];
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    return [StudyProgressScreenDef.at({ studentId: payload.studentId })];
   }
 }

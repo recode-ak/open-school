@@ -73,6 +73,28 @@ beforeAll(() => {
 
 afterAll(() => tmp.dispose());
 
+/** Плагины `dmg-core`, подключённые в `biome.json` (overrides и корень), без повторов. */
+const connectedPlugins = (): string[] => {
+  const config = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8'));
+  const lists: string[][] = [
+    config.plugins ?? [],
+    ...(config.overrides ?? []).map(
+      (o: { plugins?: string[] }) => o.plugins ?? [],
+    ),
+  ];
+  return [
+    ...new Set(
+      lists.flat().filter((path) => path.includes('/dmg-core/biome-plugins/')),
+    ),
+  ].sort();
+};
+
+/** Тексты диагностик плагина — все `message="…"` его `register_diagnostic`. */
+const pluginMessages = (plugin: string): string[] =>
+  [
+    ...readFileSync(join(ROOT, plugin), 'utf8').matchAll(/message="([^"]+)"/g),
+  ].map((m) => m[1] as string);
+
 const ruleDiagnostics = (target: string) =>
   diagnostics.filter(
     (d) =>
@@ -90,6 +112,21 @@ describe('линт-правила архитектуры', () => {
       }
       const hit = found.find((d) => d.message.startsWith(`${f.id}:`));
       expect(hit?.severity).toBe(f.severity);
+    });
+  }
+});
+
+describe('фикстуры плагинов dmg-core', () => {
+  for (const plugin of connectedPlugins()) {
+    test(`${plugin.split('/').pop()}: есть фикстура, на которой плагин срабатывает`, () => {
+      const messages = pluginMessages(plugin);
+      expect(messages).not.toEqual([]);
+      const fired = new Set(
+        fixtures
+          .filter((f) => f.id !== undefined)
+          .flatMap((f) => ruleDiagnostics(f.target).map((d) => d.message)),
+      );
+      for (const message of messages) expect(fired.has(message)).toBe(true);
     });
   }
 });

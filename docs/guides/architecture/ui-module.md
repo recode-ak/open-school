@@ -59,7 +59,7 @@
 
 **Сообщество и группы (`streams`):** группа студентов одна на школу — своя `Communities` (`OpenSchoolCommunities` — один исполнитель с отсевом повторов; сообщество школы без манифеста: сигналы группы сообщества и чужих групп — тишина); повтор вступления и ухода отсеивает оболочка; события группы студентов (заявка, посторонний) — на агрегате участника `group-participant` модуля `stream`, запись на человека (трек `streams-group-wizard`).
 
-**Общий код фронта двух и более модулей — пакет `frontend/app`** (`@o-scl/fe-app`, слой `fe-app`, D-OS-8): `CardGuard`, `ListPlace`, `Visible`, `LevelTitle`, `CountedNoun`, `ProgramTitle`, `StreamStatusMarks`, `RowLabel`, `ProfilePerson` (запись человека → `PersonVo` для экрана: без Telegram-идентификатора и ролей; слов чата не содержит), `StudyDuration` (время на шагах словами — слова чата), помощник тестов `ReadStub` — только через вход `@o-scl/fe-app/testing`; копиями остаются схемы описания (`ProgramPlace`/`ItemPlace`) и `rowLabel` — у них своё поведение. Пакет модулей и каналов не знает (UI-29…31).
+**Общий код фронта двух и более модулей — пакет `frontend/app`** (`@o-scl/fe-app`, слой `fe-app`, D-OS-8): `CardGuard`, `ListPlace`, `Visible`, `LevelTitle`, `CountedNoun`, `ProgramTitle`, `StreamStatusMarks`, `RowLabel`, `ProfilePerson` (запись человека → `PersonVo` для экрана: без Telegram-идентификатора и ролей; слов чата не содержит), `StudyDuration` (время на шагах словами — слова чата), помощники тестов `campaignOf`, `movedTo` — только через вход `@o-scl/fe-app/testing`; `ReadStub` и `ForeignCodes` — пакетные, из `dmg-ui/testing` (D-UI-172); копиями остаются схемы описания (`ProgramPlace`/`ItemPlace`) и `rowLabel` — у них своё поведение. Пакет модулей и каналов не знает (UI-29…31).
 
 ## 3. Тестирование
 

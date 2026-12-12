@@ -1,22 +1,17 @@
-import {
-  GetGroupRequestLinkUcDef,
-  type GroupParticipantEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetGroupRequestLinkUcDef } from '@o-scl/domain/stream/contract';
 import {
   type GroupOutsiderExcludedNotificationDef,
   SchoolHubScreenDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof GroupOutsiderExcludedNotificationDef;
-type Payload = EventOf<
-  typeof GroupParticipantEvents.outsiderExcluded
->['payload'];
 
 /**
  * Код `groupOutsiderExcluded`: слово организатора — из события как есть (режет
@@ -27,7 +22,7 @@ type Payload = EventOf<
  */
 export class GroupOutsiderExcludedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { note } = payload as Payload;
+    const { note } = payload;
     const link = await read(GetGroupRequestLinkUcDef, {});
     const requestUrl = link.ok ? link.value.requestUrl : undefined;
     return ok({
@@ -36,7 +31,10 @@ export class GroupOutsiderExcludedNotificationCode extends NotificationCode<Note
     });
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [SchoolHubScreenDef.at({})];
   }
 }

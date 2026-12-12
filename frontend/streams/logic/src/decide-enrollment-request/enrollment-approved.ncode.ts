@@ -1,21 +1,20 @@
 import {
   GetGroupInviteUcDef,
   GetStreamUcDef,
-  type StudentEvents,
 } from '@o-scl/domain/stream/contract';
 import {
   type EnrollmentApprovedNotificationDef,
   StudyHubScreenDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof EnrollmentApprovedNotificationDef;
-type Payload = EventOf<typeof StudentEvents.requestApproved>['payload'];
 
 /**
  * Код `enrollmentApproved`: название потока и ссылку в группу читает от имени
@@ -25,7 +24,7 @@ type Payload = EventOf<typeof StudentEvents.requestApproved>['payload'];
  */
 export class EnrollmentApprovedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { streamId } = payload as Payload;
+    const { streamId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) return stream;
     const invite = await read(GetGroupInviteUcDef, {});
@@ -36,8 +35,11 @@ export class EnrollmentApprovedNotificationCode extends NotificationCode<Note> {
     });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const { streamId } = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    const { streamId } = payload;
     return [StudyHubScreenDef.at({ streamId })];
   }
 }

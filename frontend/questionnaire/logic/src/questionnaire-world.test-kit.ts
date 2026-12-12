@@ -4,9 +4,10 @@ import {
   GetRespondentViewUcDef,
   QuestionnaireErrors,
 } from '@o-scl/domain/questionnaire/contract';
-import { movedTo, ReadStub } from '@o-scl/fe-app/testing';
+import { movedTo } from '@o-scl/fe-app/testing';
 import { QuestionnaireScreenDef } from '@o-scl/ui';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { QuestionnaireTestSet } from './questionnaire-test-set.test-kit';
 

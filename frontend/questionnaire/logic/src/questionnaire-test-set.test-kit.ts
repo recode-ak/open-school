@@ -1,10 +1,10 @@
-import { ForeignCodes } from '@o-scl/fe-app/testing';
 import {
   CoursesUiModuleDef,
   OpenSchoolUiSetDef,
   QuestionnaireUiModuleDef,
 } from '@o-scl/ui';
 import { AppCodeLoaders, UiSetDef } from 'dmg-ui';
+import { ForeignCodes } from 'dmg-ui/testing';
 import { questionnaireCodes } from './questionnaire-codes';
 
 /**

@@ -1,23 +1,20 @@
 import { GetModulePlaceUcDef } from '@o-scl/domain/course/contract';
-import {
-  GetStreamUcDef,
-  type StudentEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import {
   StreamNextScreenDef,
   type StudyOutcomeNotificationDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationDataOf,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof StudyOutcomeNotificationDef;
 type Data = NotificationDataOf<Note>;
-type Payload = EventOf<typeof StudentEvents.completed>['payload'];
 
 /**
  * Код `studyOutcome`: название потока читается от имени студента, исход — из
@@ -28,17 +25,16 @@ type Payload = EventOf<typeof StudentEvents.completed>['payload'];
  */
 export class StudyOutcomeNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const completed = payload as Payload;
-    const stream = await read(GetStreamUcDef, { streamId: completed.streamId });
+    const stream = await read(GetStreamUcDef, { streamId: payload.streamId });
     if (!stream.ok) return stream;
     const streamTitle = stream.value.title;
-    const { outcome } = completed;
+    const { outcome } = payload;
     if (outcome !== 'advanced') {
       const data: Data = { streamTitle, outcome };
       return ok(data);
     }
     const place = await read(GetModulePlaceUcDef, {
-      moduleId: completed.moduleId,
+      moduleId: payload.moduleId,
     });
     // Место пусто — модуль вне опубликованных курсов: это не «последний»
     const isLastModule =
@@ -53,8 +49,10 @@ export class StudyOutcomeNotificationCode extends NotificationCode<Note> {
     return ok(data);
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const completed = payload as Payload;
-    return [StreamNextScreenDef.at({ streamId: completed.streamId })];
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    return [StreamNextScreenDef.at({ streamId: payload.streamId })];
   }
 }

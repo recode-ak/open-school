@@ -1,27 +1,28 @@
-import type { QuestionnaireEvents } from '@o-scl/domain/questionnaire/contract';
 import {
   type QuestionnaireContinueNotificationDef,
   QuestionnaireScreenDef,
 } from '@o-scl/ui';
-import type { EventOf } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 import { ReminderData } from '../shared/reminder-data';
 
 type Note = typeof QuestionnaireContinueNotificationDef;
-type Payload = EventOf<typeof QuestionnaireEvents.continueInvite>['payload'];
 
 /** Код `questionnaireContinue`: число оставшихся вопросов и курс читаются от имени получателя, ссылка — экран анкеты. */
 export class QuestionnaireContinueNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    return ReminderData.load(payload as Payload, read);
+    return ReminderData.load(payload, read);
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const { questionnaireId } = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    const { questionnaireId } = payload;
     return [QuestionnaireScreenDef.at({ questionnaireId })];
   }
 }

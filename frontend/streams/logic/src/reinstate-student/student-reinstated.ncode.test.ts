@@ -5,14 +5,15 @@ import {
   GetStudentProgressUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { StudyHubScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import {
   CANDIDATE_RECORD,
   CANDIDATE_USER,
   streamId,
   streamOf,
+  studentOf,
 } from '../streams-world.test-kit';
 import { StudentReinstatedNotificationCode } from './student-reinstated.ncode';
 
@@ -35,16 +36,37 @@ const payload = {
 
 const code = new StudentReinstatedNotificationCode();
 
+const percentOf = (completed: number, total: number) => ({
+  completed,
+  total,
+  percent: Math.round((completed / total) * 100),
+});
+
+/** Полный выход `getStudentProgress` (требование `ReadStub`); код читает только `module`. */
+const calcOf = (completed: number, total: number) => {
+  const module = percentOf(completed, total);
+  return {
+    module,
+    projects: percentOf(1, 4),
+    awaitsOutcome: false,
+    standing: 'on_track' as const,
+    card: {
+      moduleProgress: module,
+      medianTimeMinutes: null,
+      timeCategories: [],
+      hoursSinceLastActivity: 0,
+      lagLevel: 'on_track' as const,
+      hasActivity: true,
+      sessions: { count: 0, unclosedPercent: null },
+    },
+    tree: { projects: [] },
+  };
+};
+
 const progressOk = (completed: number, total: number) =>
   ok({
-    student: { uuid: CANDIDATE_RECORD },
-    progress: {
-      module: {
-        completed,
-        total,
-        percent: Math.round((completed / total) * 100),
-      },
-    },
+    student: studentOf(CANDIDATE_USER, STREAM),
+    progress: calcOf(completed, total),
   });
 
 const stubOf = () =>
@@ -78,7 +100,7 @@ describe('studentReinstated — данные', () => {
     ['отказ чтения прогресса', err(StudentErrors.NOT_FOUND.make())],
     [
       'ответ без расчётов (progress нет)',
-      ok({ student: { uuid: CANDIDATE_RECORD } }),
+      ok({ student: studentOf(CANDIDATE_USER, STREAM) }),
     ],
   ] as const)(
     '%s — данные без progress, уведомление доставляется',

@@ -173,6 +173,31 @@ export const subjectContext = (uuid: string = VIEWER) => ({
   subject: { uuid, hasRole: () => false },
 });
 
+/** Запись студента потока (полный выход `getStudentInStream`): идёт по шагам, не прошёл. */
+export const studentOf = (
+  userId: string,
+  streamId: string,
+  extra: Partial<{ passed: boolean }> = {},
+) => ({
+  uuid: STUDENT_RECORD,
+  streamId,
+  userId,
+  enrolledAt: T0,
+  status: 'active' as const,
+  currentStepId: '00000000-0000-4000-8000-0000000e0002',
+  steps: [],
+  createdAt: T0,
+  updatedAt: T0,
+  version: 1,
+  session: {},
+  outcome: { category: 'in_progress' as const, signs: [] },
+  inProgress: true,
+  enrolled: false,
+  neverStarted: false,
+  passed: false,
+  ...extra,
+});
+
 /** Запись студента мира — одна на всех, её `uuid` ключ дерева прогресса. */
 export const STUDENT_RECORD = '00000000-0000-4000-8000-0000000e0001';
 
@@ -821,22 +846,6 @@ export class StreamsWorld {
   }
 
   private student(userId: string, id: string) {
-    return {
-      uuid: STUDENT_RECORD,
-      streamId: id,
-      userId,
-      enrolledAt: T0,
-      status: 'active' as const,
-      currentStepId: '00000000-0000-4000-8000-0000000e0002',
-      steps: [],
-      createdAt: T0,
-      updatedAt: T0,
-      version: 1,
-      outcome: { category: 'in_progress' as const, signs: [] },
-      inProgress: true,
-      enrolled: false,
-      neverStarted: false,
-      passed: false,
-    };
+    return studentOf(userId, id);
   }
 }

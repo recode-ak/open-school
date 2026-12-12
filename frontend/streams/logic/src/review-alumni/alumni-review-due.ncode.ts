@@ -1,17 +1,16 @@
-import type { GroupReviewEvents } from '@o-scl/domain/stream/contract';
 import {
   type AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof AlumniReviewDueNotificationDef;
-type Payload = EventOf<typeof GroupReviewEvents.requested>['payload'];
 
 /**
  * Код `alumniReviewDue`: число людей уже в payload события круга пересмотра,
@@ -21,11 +20,14 @@ type Payload = EventOf<typeof GroupReviewEvents.requested>['payload'];
  */
 export class AlumniReviewDueNotificationCode extends NotificationCode<Note> {
   override async load({ payload }: NotificationLoadContext<Note>) {
-    const { count } = payload as Payload;
+    const { count } = payload;
     return ok({ count });
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [AlumniReviewScreenDef.at({})];
   }
 }

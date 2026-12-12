@@ -1,20 +1,17 @@
-import {
-  GetStreamUcDef,
-  type StudentEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import {
   StreamCardScreenDef,
   type StudentRemovedNotificationDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof StudentRemovedNotificationDef;
-type Payload = EventOf<typeof StudentEvents.abandoned>['payload'];
 
 /**
  * Код `studentRemoved`: название потока читается от имени студента,
@@ -23,17 +20,18 @@ type Payload = EventOf<typeof StudentEvents.abandoned>['payload'];
  */
 export class StudentRemovedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const gone = payload as Payload;
-    const stream = await read(GetStreamUcDef, { streamId: gone.streamId });
+    const stream = await read(GetStreamUcDef, { streamId: payload.streamId });
     if (!stream.ok) return stream;
     return ok({
       streamTitle: stream.value.title,
-      byMentor: gone.cause === 'by_mentor',
+      byMentor: payload.cause === 'by_mentor',
     });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const gone = payload as Payload;
-    return [StreamCardScreenDef.at({ streamId: gone.streamId })];
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    return [StreamCardScreenDef.at({ streamId: payload.streamId })];
   }
 }

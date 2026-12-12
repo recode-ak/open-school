@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import { StreamStudentCard } from '../shared/stream-student-card';
 import {
   CANDIDATE_RECORD,

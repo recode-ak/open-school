@@ -5,6 +5,7 @@ import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof GroupJoinApprovedNotificationDef;
@@ -23,7 +24,10 @@ export class GroupJoinApprovedNotificationCode extends NotificationCode<Note> {
     return ok(inviteUrl === undefined ? {} : { inviteUrl });
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [];
   }
 }

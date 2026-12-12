@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { StreamCardScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import {
   CANDIDATE_RECORD,
   CANDIDATE_USER,
@@ -22,7 +22,7 @@ const payloadOf = (cause: 'inactivity' | 'by_mentor') => ({
   studentId: CANDIDATE_RECORD,
   userId: CANDIDATE_USER,
   streamId: STREAM,
-  who: 'mentor',
+  who: 'mentor' as const,
   cause,
 });
 

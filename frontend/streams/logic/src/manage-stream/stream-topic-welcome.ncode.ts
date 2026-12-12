@@ -1,17 +1,14 @@
-import {
-  GetStreamUcDef,
-  type StreamEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import type { StreamTopicWelcomeNotificationDef } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof StreamTopicWelcomeNotificationDef;
-type Payload = EventOf<typeof StreamEvents.topicAttached>['payload'];
 
 /**
  * Код `streamTopicWelcome`: название потока, день и время старта по зоне
@@ -21,7 +18,7 @@ type Payload = EventOf<typeof StreamEvents.topicAttached>['payload'];
  */
 export class StreamTopicWelcomeNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { streamId } = payload as Payload;
+    const { streamId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) return stream;
     const { title, startDay, startTime, venue } = stream.value;
@@ -33,7 +30,10 @@ export class StreamTopicWelcomeNotificationCode extends NotificationCode<Note> {
     });
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [];
   }
 }

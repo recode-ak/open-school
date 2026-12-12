@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { GetGroupInviteUcDef } from '@o-scl/domain/stream/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import {
   GroupJoinApprovedNotificationDef,
   OpenSchoolUiSetDef,
 } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
-import { NotificationRecipients } from 'dmg-ui/testing';
+import { NotificationRecipients, ReadStub } from 'dmg-ui/testing';
 import { APPLICANT, PARTICIPANT } from '../streams-group-world.test-kit';
 import { GroupJoinApprovedNotificationCode } from './group-join-approved.ncode';
 

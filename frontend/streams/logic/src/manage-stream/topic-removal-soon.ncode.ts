@@ -1,18 +1,16 @@
-import type { StreamEvents } from '@o-scl/domain/stream/contract';
 import {
   StreamNextScreenDef,
   type TopicRemovalSoonNotificationDef,
 } from '@o-scl/ui';
-import type { EventOf } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 import { GraduateChoice } from './graduate-choice';
 
 type Note = typeof TopicRemovalSoonNotificationDef;
-type Payload = EventOf<typeof StreamEvents.topicRemovalAnnounced>['payload'];
 
 /**
  * Код `topicRemovalSoon`: данные выпускника о выборе — `GraduateChoice`. Дня
@@ -21,12 +19,13 @@ type Payload = EventOf<typeof StreamEvents.topicRemovalAnnounced>['payload'];
  */
 export class TopicRemovalSoonNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    return new GraduateChoice(read).load((payload as Payload).streamId);
+    return new GraduateChoice(read).load(payload.streamId);
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    return [
-      StreamNextScreenDef.at({ streamId: (payload as Payload).streamId }),
-    ];
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    return [StreamNextScreenDef.at({ streamId: payload.streamId })];
   }
 }

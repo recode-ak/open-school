@@ -1,4 +1,3 @@
-import { ForeignCodes } from '@o-scl/fe-app/testing';
 import {
   OpenSchoolUiSetDef,
   ProfileUiModuleDef,
@@ -6,6 +5,7 @@ import {
   TasksUiModuleDef,
 } from '@o-scl/ui';
 import { AppCodeLoaders, UiSetDef } from 'dmg-ui';
+import { ForeignCodes } from 'dmg-ui/testing';
 import { tasksCodes } from './tasks-codes';
 
 /**

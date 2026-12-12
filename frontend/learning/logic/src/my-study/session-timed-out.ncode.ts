@@ -1,15 +1,14 @@
-import type { StudentEvents } from '@o-scl/domain/stream/contract';
 import type { SessionTimedOutNotificationDef } from '@o-scl/ui';
 import { StudyHubScreenDef } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof SessionTimedOutNotificationDef;
-type Payload = EventOf<typeof StudentEvents.sessionTimedOut>['payload'];
 
 /**
  * Код `sessionTimedOut`: итог, таймер и окно возврата — из payload события,
@@ -18,17 +17,18 @@ type Payload = EventOf<typeof StudentEvents.sessionTimedOut>['payload'];
  */
 export class SessionTimedOutNotificationCode extends NotificationCode<Note> {
   override async load({ payload }: NotificationLoadContext<Note>) {
-    const event = payload as Payload;
     return ok({
-      durationMinutes: event.durationMinutes,
-      steps: event.steps,
-      idleMinutes: event.idleMinutes,
-      returnMinutes: event.returnWindowMinutes,
+      durationMinutes: payload.durationMinutes,
+      steps: payload.steps,
+      idleMinutes: payload.idleMinutes,
+      returnMinutes: payload.returnWindowMinutes,
     });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const event = payload as Payload;
-    return [StudyHubScreenDef.at({ streamId: event.streamId })];
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    return [StudyHubScreenDef.at({ streamId: payload.streamId })];
   }
 }

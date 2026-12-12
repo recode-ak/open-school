@@ -2,22 +2,21 @@ import {
   AUTHOR_ROLE,
   RECIPIENT_ROLE,
   type ReviewDirection,
-  type ReviewEvents,
 } from '@o-scl/domain/peer-review/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
   type ReviewReceivedNotificationDef,
   ScopeReviewsScreenDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof ReviewReceivedNotificationDef;
-type Payload = EventOf<typeof ReviewEvents.created>['payload'];
 type Relation = 'classmate' | 'student' | 'mentor';
 
 /** Кем автор приходится адресату. */
@@ -36,27 +35,28 @@ class ReviewRelation {
 /** Код `reviewReceived`: имя автора читается от имени адресата, роль — из направления; ссылка — карточка этого отзыва в отзывах потока. */
 export class ReviewReceivedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const created = payload as Payload;
     const users = await read(GetUsersByIdsUcDef, {
-      userIds: [created.authorId],
+      userIds: [payload.authorId],
     });
     if (!users.ok) return users;
     const name = users.value.find(
-      (user) => user.uuid === created.authorId,
+      (user) => user.uuid === payload.authorId,
     )?.name;
     return ok({
       ...(name === undefined ? {} : { name }),
-      relation: ReviewRelation.of(created.direction),
+      relation: ReviewRelation.of(payload.direction),
     });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const created = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [
       ScopeReviewsScreenDef.at({
-        streamId: created.scopeId,
+        streamId: payload.scopeId,
         page: 0,
-        reviewId: created.reviewId,
+        reviewId: payload.reviewId,
       }),
     ];
   }

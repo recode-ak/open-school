@@ -1,6 +1,10 @@
 import type { GroupJoinRequestLingeredNotificationDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
-import { type Address, NotificationCode } from 'dmg-ui';
+import {
+  type Address,
+  NotificationCode,
+  type NotificationPayloadOf,
+} from 'dmg-ui';
 
 type Note = typeof GroupJoinRequestLingeredNotificationDef;
 
@@ -13,7 +17,10 @@ export class GroupJoinRequestLingeredNotificationCode extends NotificationCode<N
     return ok({});
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [];
   }
 }

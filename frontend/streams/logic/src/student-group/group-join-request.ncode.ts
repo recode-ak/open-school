@@ -1,18 +1,16 @@
-import type { GroupParticipantEvents } from '@o-scl/domain/stream/contract';
 import {
   type GroupJoinRequestNotificationDef,
   GroupRequestScreenDef,
 } from '@o-scl/ui';
-import type { EventOf } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 import { GroupApplicant } from './group-applicant';
 
 type Note = typeof GroupJoinRequestNotificationDef;
-type Payload = EventOf<typeof GroupParticipantEvents.joinRequested>['payload'];
 
 /**
  * Код `groupJoinRequest`: имя и ник подавшего — из профиля, который заводит
@@ -22,11 +20,14 @@ type Payload = EventOf<typeof GroupParticipantEvents.joinRequested>['payload'];
  */
 export class GroupJoinRequestNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    return GroupApplicant.load(read, (payload as Payload).userId);
+    return GroupApplicant.load(read, payload.userId);
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const { participantId } = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    const { participantId } = payload;
     return [GroupRequestScreenDef.at({ participantId })];
   }
 }

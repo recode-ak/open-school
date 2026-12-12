@@ -12,4 +12,3 @@
 - [Моделирование](./processes/shared/modeling.md) — пишешь spec: персоны и ценности школы
 - [Реализация](./processes/shared/implementation.md) — делаешь фазу: стек и команды школы
 - [Приёмка](./processes/shared/acceptance.md) — проверяешь готовое: персоны и прозрачность
-- [Фасилитация](./processes/shared/facilitation.md) — разбираешь работу: счёт работ для удаления наблюдения

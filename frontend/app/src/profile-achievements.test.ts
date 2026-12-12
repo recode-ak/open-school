@@ -5,8 +5,8 @@ import {
   ListStreamsUcDef,
 } from '@o-scl/domain/stream/contract';
 import { CoreErrors, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import { ProfileAchievements } from './profile-achievements';
-import { ReadStub } from './read-stub.test-kit';
 
 // Достижения человека — единственный владелец правил: какие виды по каким
 // источникам и в каком порядке (студент, ментор, автор — не порядок нахождения;
@@ -22,6 +22,49 @@ const OWNER = '00000000-0000-4000-8000-0000000c0001';
 const studyRow = (n: number) => ({
   studentId: `00000000-0000-4000-8000-0000000d${String(n).padStart(4, '0')}`,
   streamId: `00000000-0000-4000-8000-0000000e${String(n).padStart(4, '0')}`,
+});
+
+/** Поток для ответа `listStreams`: пакетный `ReadStub` требует полный выход UC. */
+const streamOf = (uuid: string) => ({
+  uuid,
+  schoolId: '00000000-0000-4000-8000-0000000a0201',
+  mentorId: OWNER,
+  moduleId: '00000000-0000-4000-8000-0000000b0001',
+  title: 'Поток',
+  description: 'Описание потока',
+  startDate: 0,
+  startDay: 'пятница',
+  startTime: '19:00 (UTC+5)',
+  status: 'enrollment' as const,
+  contentSnapshot: [],
+  requiresEnrollmentKey: false,
+  canManage: false,
+  canActivate: false,
+  canComplete: false,
+  canReinstate: false,
+  canDecideRequests: false,
+  canArchive: false,
+  canEditDescription: false,
+  canEditEnrollment: false,
+  isEnrolling: true,
+  acceptsEntry: true,
+  createdAt: 0,
+  updatedAt: 0,
+  version: 1,
+});
+
+/** Курс для ответа `listCourses`. */
+const courseOf = (uuid: string, title = 'Курс') => ({
+  uuid,
+  title,
+  description: 'Описание курса',
+  authorId: OWNER,
+  status: 'published' as const,
+  moduleIds: [],
+  stages: [],
+  createdAt: 0,
+  updatedAt: 0,
+  version: 1,
 });
 
 const NONE = { student: false, mentor: false, courses: false };
@@ -55,8 +98,8 @@ const STUDY = { streams: [studyRow(1)] };
 const fullStub = () =>
   new ReadStub()
     .answer(GetUserStudyUcDef, ok(STUDY))
-    .answer(ListStreamsUcDef, ok([{ uuid: 'stream-1' }]))
-    .answer(ListCoursesUcDef, ok([{ uuid: 'course-1', title: 'Курс 1' }]));
+    .answer(ListStreamsUcDef, ok([streamOf('stream-1')]))
+    .answer(ListCoursesUcDef, ok([courseOf('course-1', 'Курс 1')]));
 
 const refused = err(CoreErrors.SERVER_INTERNAL.make());
 
@@ -95,9 +138,9 @@ describe('ProfileAchievements.load — чтения', () => {
       .answer(GetUserStudyUcDef, ok({ streams: [studyRow(1), studyRow(2)] }))
       .answer(
         ListStreamsUcDef,
-        ok([{ uuid: 's-1' }, { uuid: 's-2' }, { uuid: 's-3' }]),
+        ok([streamOf('s-1'), streamOf('s-2'), streamOf('s-3')]),
       )
-      .answer(ListCoursesUcDef, ok([{ uuid: 'c-1' }, { uuid: 'c-2' }]));
+      .answer(ListCoursesUcDef, ok([courseOf('c-1'), courseOf('c-2')]));
 
     const loaded = await ProfileAchievements.load(stub.read, OWNER);
 

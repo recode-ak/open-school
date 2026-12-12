@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  GetModulePlaceUcDef,
-  ModuleErrors,
-} from '@o-scl/domain/course/contract';
+import { GetModulePlaceUcDef } from '@o-scl/domain/course/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { StreamNextScreenDef } from '@o-scl/ui';
-import { err, ok } from 'dmg-core';
+import { CoreErrors, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import {
   CANDIDATE_RECORD,
   CANDIDATE_USER,
@@ -103,7 +100,7 @@ describe('studyOutcome — данные по исходам', () => {
   test('advanced, место модуля не читается — поля нет, загрузка не падает', async () => {
     const stub = stubOf().answer(
       GetModulePlaceUcDef,
-      err(ModuleErrors.NOT_FOUND.make({ moduleId: MODULE })),
+      err(CoreErrors.SERVER_INTERNAL.make()),
     );
 
     const result = await code.load({

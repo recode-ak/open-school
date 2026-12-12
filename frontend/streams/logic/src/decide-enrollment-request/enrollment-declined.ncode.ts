@@ -1,20 +1,17 @@
-import {
-  GetStreamUcDef,
-  type StudentEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import {
   type EnrollmentDeclinedNotificationDef,
   StreamEnrollScreenDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof EnrollmentDeclinedNotificationDef;
-type Payload = EventOf<typeof StudentEvents.requestDeclined>['payload'];
 
 /**
  * Код `enrollmentDeclined`: название потока читается от имени студента,
@@ -24,14 +21,17 @@ type Payload = EventOf<typeof StudentEvents.requestDeclined>['payload'];
  */
 export class EnrollmentDeclinedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { streamId, reason } = payload as Payload;
+    const { streamId, reason } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) return stream;
     return ok({ streamTitle: stream.value.title, reason });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const { streamId } = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    const { streamId } = payload;
     return [StreamEnrollScreenDef.at({ streamId })];
   }
 }

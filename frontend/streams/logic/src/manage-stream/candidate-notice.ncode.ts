@@ -1,23 +1,18 @@
-import {
-  GetStreamUcDef,
-  type StudentEvents,
-} from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
   type CandidateNoticeNotificationDef,
   RemoveCandidateScreenDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof CandidateNoticeNotificationDef;
-type Payload = EventOf<
-  typeof StudentEvents.inactivityRemoveCandidate
->['payload'];
 
 /**
  * Код `candidateNotice`: название потока и имя студента читаются от имени
@@ -27,32 +22,33 @@ type Payload = EventOf<
  */
 export class CandidateNoticeNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const candidate = payload as Payload;
     const stream = await read(GetStreamUcDef, {
-      streamId: candidate.streamId,
+      streamId: payload.streamId,
     });
     if (!stream.ok) return stream;
     const users = await read(GetUsersByIdsUcDef, {
-      userIds: [candidate.userId],
+      userIds: [payload.userId],
     });
     if (!users.ok) return users;
     const studentName = users.value.find(
-      (user) => user.uuid === candidate.userId,
+      (user) => user.uuid === payload.userId,
     )?.name;
     return ok({
       ...(studentName === undefined ? {} : { studentName }),
       streamTitle: stream.value.title,
-      days: candidate.days,
-      wasWarned: candidate.wasWarned,
+      days: payload.days,
+      wasWarned: payload.wasWarned,
     });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const candidate = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [
       RemoveCandidateScreenDef.at({
-        streamId: candidate.streamId,
-        studentId: candidate.studentId,
+        streamId: payload.streamId,
+        studentId: payload.studentId,
       }),
     ];
   }

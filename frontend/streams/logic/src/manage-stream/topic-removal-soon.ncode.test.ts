@@ -3,10 +3,15 @@ import {
   GetStreamUcDef,
   GetStudentInStreamUcDef,
 } from '@o-scl/domain/stream/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { StreamNextScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
-import { streamId, streamOf } from '../streams-world.test-kit';
+import { ReadStub } from 'dmg-ui/testing';
+import {
+  CANDIDATE_USER,
+  streamId,
+  streamOf,
+  studentOf,
+} from '../streams-world.test-kit';
 import { TopicRemovalSoonNotificationCode } from './topic-removal-soon.ncode';
 
 // Код напоминания «Тема потока скоро удалится» (за двое суток): название
@@ -23,7 +28,11 @@ const code = new TopicRemovalSoonNotificationCode();
 
 /** Ответ `getStudentInStream`: запись есть и она `passed` или нет; `student` не задан — записи нет. */
 const recordOf = (passed?: boolean) =>
-  ok(passed === undefined ? {} : { student: { passed } });
+  ok(
+    passed === undefined
+      ? {}
+      : { student: studentOf(CANDIDATE_USER, STREAM, { passed }) },
+  );
 
 const stubOf = (
   stream = streamOf(1, { topicRemovalDay: '2026-12-09' }),

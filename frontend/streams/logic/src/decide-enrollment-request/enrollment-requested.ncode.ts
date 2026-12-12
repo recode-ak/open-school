@@ -1,18 +1,16 @@
-import type { StudentEvents } from '@o-scl/domain/stream/contract';
 import {
   type EnrollmentRequestedNotificationDef,
   EnrollmentRequestScreenDef,
 } from '@o-scl/ui';
-import type { EventOf } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 import { StreamStudentCard } from '../shared/stream-student-card';
 
 type Note = typeof EnrollmentRequestedNotificationDef;
-type Payload = EventOf<typeof StudentEvents.requested>['payload'];
 
 /**
  * Код `enrollmentRequested`: имя подавшего и название потока читаются от
@@ -23,11 +21,14 @@ type Payload = EventOf<typeof StudentEvents.requested>['payload'];
  */
 export class EnrollmentRequestedNotificationCode extends NotificationCode<Note> {
   override load({ payload, read }: NotificationLoadContext<Note>) {
-    return StreamStudentCard.data(read, payload as Payload);
+    return StreamStudentCard.data(read, payload);
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const { streamId, studentId } = payload as Payload;
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    const { streamId, studentId } = payload;
     return [EnrollmentRequestScreenDef.at({ streamId, studentId })];
   }
 }

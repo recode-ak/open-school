@@ -1,14 +1,13 @@
-import type { GroupSetupEvents } from '@o-scl/domain/stream/contract';
 import type { StudentGroupSetupNotificationDef } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof StudentGroupSetupNotificationDef;
-type Payload = EventOf<typeof GroupSetupEvents.problemsFound>['payload'];
 
 /**
  * Код `studentGroupSetup`: что включить в группе студентов — в payload
@@ -16,11 +15,14 @@ type Payload = EventOf<typeof GroupSetupEvents.problemsFound>['payload'];
  */
 export class StudentGroupSetupNotificationCode extends NotificationCode<Note> {
   override async load({ payload }: NotificationLoadContext<Note>) {
-    const { problems } = payload as Payload;
+    const { problems } = payload;
     return ok({ problems });
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [];
   }
 }

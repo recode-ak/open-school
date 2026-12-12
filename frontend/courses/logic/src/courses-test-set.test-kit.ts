@@ -1,4 +1,3 @@
-import { ForeignCodes } from '@o-scl/fe-app/testing';
 import {
   CoursesUiModuleDef,
   OpenSchoolUiSetDef,
@@ -6,6 +5,7 @@ import {
   StreamsUiModuleDef,
 } from '@o-scl/ui';
 import { AppCodeLoaders, UiSetDef } from 'dmg-ui';
+import { ForeignCodes } from 'dmg-ui/testing';
 import { coursesCodes } from './courses-codes';
 
 /** Ссылка на сообщество школы в заглушке: источник — параметр фабрики `coursesCodes`. */

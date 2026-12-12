@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { SchoolHubScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import { APPLICANT, PARTICIPANT } from '../streams-group-world.test-kit';
 import { GroupJoinDeclinedNotificationCode } from './group-join-declined.ncode';
 

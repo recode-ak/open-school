@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@o-scl/ui": "workspace:*",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.33.0"
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.34.0"
   },
   "exports": {
     ".": "./src/index.ts"

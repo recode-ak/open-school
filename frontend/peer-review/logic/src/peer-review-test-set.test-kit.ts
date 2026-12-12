@@ -1,10 +1,10 @@
-import { ForeignCodes } from '@o-scl/fe-app/testing';
 import {
   OpenSchoolUiSetDef,
   PeerReviewUiModuleDef,
   StreamsUiModuleDef,
 } from '@o-scl/ui';
 import { AppCodeLoaders, UiSetDef } from 'dmg-ui';
+import { ForeignCodes } from 'dmg-ui/testing';
 import { peerReviewCodes } from './peer-review-codes';
 
 /**

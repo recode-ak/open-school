@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { StudyHubScreenDef } from '@o-scl/ui';
+import { ReadStub } from 'dmg-ui/testing';
 import { SessionReminderNotificationCode } from './session-reminder.ncode';
 
 // Код уведомления студенту «Занятие скоро закроется»: минуты до закрытия — из

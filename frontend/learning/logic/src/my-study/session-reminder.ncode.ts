@@ -1,15 +1,14 @@
-import type { StudentEvents } from '@o-scl/domain/stream/contract';
 import type { SessionReminderNotificationDef } from '@o-scl/ui';
 import { StudyHubScreenDef } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof SessionReminderNotificationDef;
-type Payload = EventOf<typeof StudentEvents.sessionReminder>['payload'];
 
 /**
  * Код `sessionReminder`: минуты до закрытия — из payload события, чтений нет;
@@ -17,12 +16,13 @@ type Payload = EventOf<typeof StudentEvents.sessionReminder>['payload'];
  */
 export class SessionReminderNotificationCode extends NotificationCode<Note> {
   override async load({ payload }: NotificationLoadContext<Note>) {
-    const event = payload as Payload;
-    return ok({ minutesLeft: event.minutesLeft });
+    return ok({ minutesLeft: payload.minutesLeft });
   }
 
-  override links(_data: unknown, payload: unknown): readonly Address[] {
-    const event = payload as Payload;
-    return [StudyHubScreenDef.at({ streamId: event.streamId })];
+  override links(
+    _data: unknown,
+    payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
+    return [StudyHubScreenDef.at({ streamId: payload.streamId })];
   }
 }

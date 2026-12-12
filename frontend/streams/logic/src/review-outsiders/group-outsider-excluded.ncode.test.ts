@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { GetGroupRequestLinkUcDef } from '@o-scl/domain/stream/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { SchoolHubScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import { OUTSIDER_ONE } from '../streams-group-world.test-kit';
 import { GroupOutsiderExcludedNotificationCode } from './group-outsider-excluded.ncode';
 

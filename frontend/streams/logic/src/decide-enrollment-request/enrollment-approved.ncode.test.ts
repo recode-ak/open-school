@@ -3,9 +3,9 @@ import {
   GetGroupInviteUcDef,
   GetStreamUcDef,
 } from '@o-scl/domain/stream/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { StudyHubScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import {
   CANDIDATE_RECORD,
   CANDIDATE_USER,

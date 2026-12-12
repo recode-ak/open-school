@@ -1,18 +1,17 @@
-import type { GroupParticipantEvents } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
   GroupOutsidersScreenDef,
   type StudentGroupOutsiderNotificationDef,
 } from '@o-scl/ui';
-import { type EventOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
   type NotificationLoadContext,
+  type NotificationPayloadOf,
 } from 'dmg-ui';
 
 type Note = typeof StudentGroupOutsiderNotificationDef;
-type Payload = EventOf<typeof GroupParticipantEvents.outsiderJoined>['payload'];
 
 /**
  * Код `studentGroupOutsider`: имя и ник вступившего — из профиля, который
@@ -24,7 +23,7 @@ type Payload = EventOf<typeof GroupParticipantEvents.outsiderJoined>['payload'];
  */
 export class StudentGroupOutsiderNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { userId } = payload as Payload;
+    const { userId } = payload;
     const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
     if (!users.ok) return users;
     const user = users.value.find((one) => one.uuid === userId);
@@ -35,7 +34,10 @@ export class StudentGroupOutsiderNotificationCode extends NotificationCode<Note>
     });
   }
 
-  override links(_data: unknown, _payload: unknown): readonly Address[] {
+  override links(
+    _data: unknown,
+    _payload: NotificationPayloadOf<Note>,
+  ): readonly Address[] {
     return [GroupOutsidersScreenDef.at({})];
   }
 }

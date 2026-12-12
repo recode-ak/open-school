@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { GroupRequestScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import {
   APPLICANT,
   APPLICANT_NAME,

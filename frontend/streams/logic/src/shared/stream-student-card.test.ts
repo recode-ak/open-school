@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ReadStub } from '@o-scl/fe-app/testing';
 import { StreamCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
 import {
   CANDIDATE_NAME,
   CANDIDATE_USER,
