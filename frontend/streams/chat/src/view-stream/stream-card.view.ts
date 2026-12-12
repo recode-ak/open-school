@@ -1,4 +1,4 @@
-import { ContactLinks } from '@o-scl/fe-profile-chat/public';
+import { ContactLinks, MENTORING_WORDS } from '@o-scl/fe-profile-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { GROUP_INVITE_TEXTS, StreamCardScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
@@ -69,7 +69,7 @@ export const StreamCardView = ScreenPresenter.of(StreamCardScreenDef, {
       text.bold('📍 Место:').text(` ${data.venue}`).line();
     }
     text
-      .bold('👥 Студентов:')
+      .bold(MENTORING_WORDS.studentsLabel)
       .text(` ${data.studentsCount}`)
       .line()
       .bold('📌 Статус:')

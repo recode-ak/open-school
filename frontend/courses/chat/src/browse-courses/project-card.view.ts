@@ -1,5 +1,6 @@
 import { ProjectCardScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import { CATALOG_WORDS } from '../shared/catalog-words';
 import { ChildRows } from '../shared/child-rows';
 import { CoursesCrumbs } from '../shared/courses-crumbs';
 
@@ -13,7 +14,7 @@ export const ProjectCardView = ScreenPresenter.of(ProjectCardScreenDef, {
     if (data === undefined) return kit.message(ProjectCardScreenDef.label);
     const project = data.project;
     if (project === undefined) {
-      return kit.message('⚠️ Проект не найден или недоступен');
+      return kit.message(CATALOG_WORDS.projectMissing);
     }
     const text = ChildRows.lessons(project.lessons).write(
       CoursesCrumbs.of(

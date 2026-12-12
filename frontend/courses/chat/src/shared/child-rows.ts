@@ -8,6 +8,7 @@ import type {
   StepRowData,
 } from '@o-scl/ui';
 import type { TextBuilder } from 'dmg-ui/chat-ui';
+import { CATALOG_WORDS } from './catalog-words';
 
 /** Значок статуса шага: черновик и архив — отметка, опубликованный без значка. */
 const STEP_MARKS: Readonly<Record<StepRowData['status'], string | undefined>> =
@@ -58,7 +59,7 @@ export class ChildRows {
   /** Проекты модуля: число уроков. */
   static projects(rows: readonly ProjectRowData[]): ChildRows {
     return new ChildRows(
-      'Проекты модуля',
+      CATALOG_WORDS.projectsHeading,
       rows.map((row) =>
         ChildRows.line(
           row.number,
@@ -72,7 +73,7 @@ export class ChildRows {
   /** Уроки проекта: число шагов. */
   static lessons(rows: readonly LessonRowData[]): ChildRows {
     return new ChildRows(
-      'Уроки проекта',
+      CATALOG_WORDS.lessonsHeading,
       rows.map((row) =>
         ChildRows.line(
           row.number,

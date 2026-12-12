@@ -3,6 +3,7 @@ import { LocalZone } from '@o-scl/kernel';
 import { StudyProgressScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
+import { PACE_WORDS } from './pace-words';
 
 /**
  * Подпись категории времени по её прозвищу: диапазон минут на шаг. Прозвища —
@@ -110,7 +111,7 @@ export const StudyProgressView = ScreenPresenter.of(StudyProgressScreenDef, {
     if (progress.medianMinutes !== undefined) {
       text
         .line()
-        .bold('⏱ Типичное время на шаг:')
+        .bold(PACE_WORDS.typicalStepTime)
         .text(` ${progress.medianMinutes} мин.`);
     }
     if (progress.categories.length > 0) {

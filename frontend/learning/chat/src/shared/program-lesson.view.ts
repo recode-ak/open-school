@@ -1,3 +1,4 @@
+import { CATALOG_WORDS } from '@o-scl/fe-courses-chat/public';
 import { ProgramLessonScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { ProgramCrumbs } from './program-crumbs';
@@ -14,7 +15,7 @@ export const ProgramLessonView = ScreenPresenter.of(ProgramLessonScreenDef, {
     if (data === undefined) return kit.message(ProgramLessonScreenDef.label);
     const lesson = data.lesson;
     if (lesson === undefined) {
-      return kit.message('⚠️ Урок не найден или недоступен');
+      return kit.message(CATALOG_WORDS.lessonMissing);
     }
     const text = ProgramMarks.write(
       ProgramCrumbs.of(

@@ -1,5 +1,6 @@
 import { LessonCardScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import { CATALOG_WORDS } from '../shared/catalog-words';
 import { ChildRows } from '../shared/child-rows';
 import { CoursesCrumbs } from '../shared/courses-crumbs';
 
@@ -13,7 +14,7 @@ export const LessonCardView = ScreenPresenter.of(LessonCardScreenDef, {
     if (data === undefined) return kit.message(LessonCardScreenDef.label);
     const lesson = data.lesson;
     if (lesson === undefined) {
-      return kit.message('⚠️ Урок не найден или недоступен');
+      return kit.message(CATALOG_WORDS.lessonMissing);
     }
     const text = ChildRows.steps(lesson.steps).write(
       CoursesCrumbs.of(

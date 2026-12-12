@@ -44,25 +44,12 @@ export type KnownTextCopy = {
 };
 
 /**
- * Известные копии — запись долга «копии текстов» (`docs/roadmap/debt/code.md`):
- * текст и ровно те модули, где он живёт копией. Текст в другом модуле —
+ * Известные копии. Список непуст — заводится запись долга «копии текстов»
+ * (`docs/roadmap/debt/code.md`; сейчас список пуст, записи нет): текст и ровно те модули, где он живёт копией. Текст в другом модуле —
  * нарушение (копия не расползается молча); снятая копия убирается отсюда —
- * иначе нарушение; список пуст — запись долга закрывается.
+ * иначе нарушение; список пуст — запись долга закрывается (или не заводится).
  */
-export const KNOWN_TEXT_COPIES: readonly KnownTextCopy[] = [
-  { text: 'Проекты модуля', modules: ['courses', 'learning'] },
-  { text: 'Уроки проекта', modules: ['courses', 'learning'] },
-  { text: '⚠️ Урок не найден или недоступен', modules: ['courses', 'learning'] },
-  {
-    text: '⚠️ Проект не найден или недоступен',
-    modules: ['courses', 'learning'],
-  },
-  { text: '👥 Студентов:', modules: ['profile', 'streams'] },
-  { text: '📥 Отзывов нет', modules: ['profile', 'streams'] },
-  { text: '🙋 Заявка в группу студентов', modules: ['streams', 'tasks'] },
-  { text: '⏱ Типичное время на шаг:', modules: ['learning', 'streams'] },
-  { text: 'пройден, но не освоен', modules: ['app', 'streams'] },
-];
+export const KNOWN_TEXT_COPIES: readonly KnownTextCopy[] = [];
 
 /** Сканер копий текста между фронт-модулями канала. */
 export class TextCopyScanner {

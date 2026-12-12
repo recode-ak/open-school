@@ -1,3 +1,4 @@
+import { CATALOG_WORDS } from '@o-scl/fe-courses-chat/public';
 import { StreamProgramScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { ProgramMarks } from './program-marks';
@@ -18,7 +19,7 @@ export const StreamProgramView = ScreenPresenter.of(StreamProgramScreenDef, {
     );
     const text = ProgramMarks.write(
       new TextBuilder().bold('📖 Программа модуля'),
-      'Проекты модуля',
+      CATALOG_WORDS.projectsHeading,
       lines,
     );
     return kit.message(text.build());

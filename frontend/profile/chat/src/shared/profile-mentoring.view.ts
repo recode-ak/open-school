@@ -4,6 +4,7 @@ import { ProfileMentoringScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { WindowCard } from '../shared/window-card';
+import { MENTORING_WORDS } from './mentoring-words';
 
 type Data = DataOf<typeof ProfileMentoringScreenDef>;
 type Row = NonNullable<Data['row']>;
@@ -38,11 +39,11 @@ class MentoringCardText {
     if (row.completedAt !== undefined) {
       this.labelled('🏁 Завершён:', this.zone.formatDate(row.completedAt));
     }
-    this.labelled('👥 Студентов:', String(row.breakdown.total));
+    this.labelled(MENTORING_WORDS.studentsLabel, String(row.breakdown.total));
     this.breakdown(row.breakdown);
     this.text.paragraph();
     if (row.reviews > 0) this.text.bold('📥 Отзывы:').text(` ${row.reviews}`);
-    else this.text.text('📥 Отзывов нет');
+    else this.text.text(MENTORING_WORDS.noReviews);
   }
 
   /** Итоги за все потоки — на каждой карточке, над чертой; группы через пустую строку. */

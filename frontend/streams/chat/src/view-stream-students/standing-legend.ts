@@ -1,3 +1,4 @@
+import { ModuleOutcomeWords } from '@o-scl/fe-app';
 import type { StreamCompareScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 
@@ -9,9 +10,9 @@ const WORDS: Readonly<Record<Legend[number]['standing'], string>> = {
   awaiting_outcome: 'программа пройдена, ждёт итога',
   lagging: 'пауза или темп ниже, чем у группы',
   on_track: 'учится в темпе',
-  passed: 'модуль пройден',
-  not_mastered: 'пройден, но не освоен',
-  unfinished: 'модуль не пройден',
+  passed: `модуль ${ModuleOutcomeWords.of('advanced')}`,
+  not_mastered: ModuleOutcomeWords.of('not_advanced'),
+  unfinished: `модуль ${ModuleOutcomeWords.of('unfinished')}`,
   left: 'выбыл',
 };
 

@@ -4,6 +4,8 @@ import {
   StudyDuration,
   StudyStatusLines,
 } from '@o-scl/fe-app';
+import { PACE_WORDS } from '@o-scl/fe-learning-chat/public';
+import { MENTORING_WORDS } from '@o-scl/fe-profile-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { StudentCardScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
@@ -28,7 +30,7 @@ class StudentCardText {
   /** Вход А, сверху: сводка потока — студентов, статус и разбивка по положению. */
   summary(summary: NonNullable<Data['summary']>, statusLabel: string): void {
     this.text
-      .bold('👥 Студентов:')
+      .bold(MENTORING_WORDS.studentsLabel)
       .text(` ${summary.total}`)
       .line()
       .bold('Статус потока:')
@@ -134,13 +136,13 @@ class StudentCardText {
     if (pace.length > 0) {
       this.text
         .line()
-        .bold('⏱ Типичное время на шаг:')
+        .bold(PACE_WORDS.typicalStepTime)
         .text(` ${pace.join(' · ')}`);
     }
     this.text.paragraph();
     if (student.reviews > 0) {
       this.text.bold('📥 Отзывы:').text(` ${student.reviews}`);
-    } else this.text.text('📥 Отзывов нет');
+    } else this.text.text(MENTORING_WORDS.noReviews);
   }
 
   /**

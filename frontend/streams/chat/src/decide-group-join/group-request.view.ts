@@ -2,8 +2,8 @@ import { ContactLinks } from '@o-scl/fe-profile-chat/public';
 import { GroupRequestScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { GroupMoment } from '../student-group/group-moment';
+import { GROUP_REQUEST_HEAD } from './group-request-head';
 
-const HEAD = '🙋 Заявка в группу студентов';
 const REASON =
   'Основания войти нет: человек не учится в потоке и не работает в школе. Примешь — войдёт в группу студентов школы; отклонишь — не войдёт, бот напишет ему почему.';
 
@@ -21,7 +21,7 @@ export const GroupRequestView = ScreenPresenter.of(GroupRequestScreenDef, {
       return kit.message(
         new TextBuilder().text(GroupRequestScreenDef.label).build(),
       );
-    const text = new TextBuilder().bold(HEAD).paragraph();
+    const text = new TextBuilder().bold(GROUP_REQUEST_HEAD).paragraph();
     const contact =
       data.applicant === undefined
         ? undefined

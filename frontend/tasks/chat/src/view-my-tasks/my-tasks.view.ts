@@ -1,5 +1,6 @@
 import { WISH_PENDING_NOTE } from '@o-scl/fe-courses-chat/public';
 import { ContactLinks } from '@o-scl/fe-profile-chat/public';
+import { GROUP_REQUEST_HEAD } from '@o-scl/fe-streams-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { MyTasksScreenDef, type PersonVo } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
@@ -20,7 +21,7 @@ const NO_NAME = 'Без имени';
 /** Слова «Моих задач» в беседе. */
 const TEXTS = {
   head: '📋 Мои задачи',
-  joinHead: '🙋 Заявка в группу студентов',
+  joinHead: GROUP_REQUEST_HEAD,
   joinContext:
     'Просится в группу студентов школы, но не учится в потоке и не работает в школе. Примешь — войдёт в группу; отклонишь — не войдёт, бот напишет ему почему.',
   other: 'Дело без карточки: реши его по сообщению-уведомлению.',

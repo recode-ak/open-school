@@ -1,3 +1,4 @@
+import { CATALOG_WORDS } from '@o-scl/fe-courses-chat/public';
 import { ProgramProjectScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { ProgramCrumbs } from './program-crumbs';
@@ -14,7 +15,7 @@ export const ProgramProjectView = ScreenPresenter.of(ProgramProjectScreenDef, {
     if (data === undefined) return kit.message(ProgramProjectScreenDef.label);
     const project = data.project;
     if (project === undefined) {
-      return kit.message('⚠️ Проект не найден или недоступен');
+      return kit.message(CATALOG_WORDS.projectMissing);
     }
     const text = ProgramMarks.write(
       ProgramCrumbs.of(
@@ -25,7 +26,7 @@ export const ProgramProjectView = ScreenPresenter.of(ProgramProjectScreenDef, {
         },
         project.crumbs,
       ).write(new TextBuilder()),
-      'Уроки проекта',
+      CATALOG_WORDS.lessonsHeading,
       project.lessons.map((row, index) => ProgramMarks.row(index + 1, row)),
     );
     return kit.message(
