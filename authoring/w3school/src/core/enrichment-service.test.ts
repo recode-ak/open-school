@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { mkdtempSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AIService } from './ai-service';
 import { EnrichmentService } from './enrichment-service';
 
 describe('EnrichmentService', () => {
-  const TEST_OUTPUT_DIR = 'test-enrich-output';
+  const TEST_OUTPUT_DIR = mkdtempSync(join(tmpdir(), 'w3s-enrich-'));
   // Прогресс обогащения — вывод CLI, в тестах не нужен
   const logSpy = spyOn(console, 'log').mockImplementation(() => {});
 

@@ -1,57 +1,39 @@
 /**
- * Гейт качества после работы агента: проверяет только затронутые пакеты.
+ * Гейт фазы: полный набор проверок `check` без остановки на первом красном.
  *
- * Изменённые пути (`git status`) → пакеты workspace + транзитивно зависимые →
- * `bun run check` в каждом и корневой `bun run arch:check` (слои, единицы,
- * граф, сканеры проекта — `check` пакета их не видит). Корневые конфиги и
- * файлы вне пакетов → полный `bun run check`. Только `.md` → пропуск.
- * Красный гейт — exit 2 и хвост вывода в stderr. Правка `state`,
- * репозиториев и снимков — подсказка про data-keeper.
- * Пакеты проверяются не больше `AGENT_GATE_JOBS` одновременно (по умолчанию
- * `DEFAULT_JOBS`): `check` пакета — `tsc` и тесты, 0,4–1 ГБ каждый, все
- * пакеты сразу — пик около 5 ГБ, а гейт идёт рядом с другими прогонами
- * (`docs/guides/ops/commands.md`, «Гейт по уровням»).
+ * Шаги берутся из скрипта `check` корневого package.json (одно место правды):
+ * `docs:check`, `docs:links`, `docs:gen --check`, `lint`, `tslint`,
+ * `arch:check`, `gen:e2e`, `bun test`. Замер 2026-12-13 (`work/2026-12-13-phase-gate/`):
+ * проверка «только затронутых пакетов» на пакете с зависимыми — 97 с против
+ * 37 с корневого `check` (свой `tsc`, `biome` и `bun test` в каждом из 36
+ * пакетов), поэтому гейт не выбирает пакеты, а идёт по дереву целиком; от
+ * `git status` не зависит, работает и до коммита, и после.
+ *
+ * Шаги идут не больше `AGENT_GATE_JOBS` одновременно (по умолчанию
+ * `DEFAULT_JOBS`): тяжёлый `bun test` стартует первым и занимает один
+ * поток, остальные шаги идут рядом по очереди. Каждый шаг доходит до конца;
+ * в конце — строка статуса и время по каждому шагу, у красных — хвост
+ * вывода в stderr, код 2. Правка `state`, репозиториев и снимков — подсказка
+ * про data-keeper.
+ *
+ * До запуска — предпроверка свежей копии (`node_modules`, `.dmg/graph.json`,
+ * `data/fixtures/`): чего не хватает и какой командой, код 2, шаги не идут
+ * (`docs/guides/ops/commands.md`, «Свежая копия»).
  *
  * Запуск: `bun run scripts/agent-gate.ts`.
  */
 
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-
-export interface Workspace {
-  /** Имя пакета из package.json */
-  name: string;
-  /** Каталог относительно корня, без завершающего `/` */
-  dir: string;
-  /** Имена всех зависимостей (dependencies + devDependencies) */
-  deps: string[];
-  /** Есть ли в пакете скрипт `check` */
-  hasCheck: boolean;
-}
-
-export type GatePlan =
-  | { kind: 'skip'; reason: string }
-  | { kind: 'full'; reason: string }
-  | { kind: 'packages'; dirs: string[] };
-
-export interface RunOutput {
-  ok: boolean;
-  output: string;
-}
-
-/** Проверка гейта: `bun run <script>` в каталоге `dir` относительно корня */
-export interface GateJob {
-  dir: string;
-  script: 'check' | 'arch:check';
-}
-
-export type Runner = (job: GateJob) => Promise<RunOutput>;
-
-export interface GateResult {
-  code: 0 | 2;
-  stdout: string;
-  stderr: string;
-}
+import { join } from 'node:path';
+import type {
+  GateResult,
+  GateStep,
+  Prerequisite,
+  RunOutput,
+  StepResult,
+  StepRunner,
+} from './agent-gate.types';
 
 /** Сколько последних строк вывода упавшей проверки отдавать агенту */
 export const TAIL_LINES = 60;
@@ -72,147 +54,150 @@ export function parseStatus(out: string): string[] {
   return paths;
 }
 
-function ownerOf(path: string, workspaces: Workspace[]): Workspace | undefined {
-  return workspaces.find((w) => path.startsWith(`${w.dir}/`));
-}
-
-/** Пакеты, зависящие от исходных (включая сами исходные), по workspace-зависимостям */
-function withDependents(start: Workspace[], all: Workspace[]): Workspace[] {
-  const seen = new Set(start.map((w) => w.name));
-  const queue = [...start];
-  while (queue.length > 0) {
-    const current = queue.shift() as Workspace;
-    for (const w of all) {
-      if (!seen.has(w.name) && w.deps.includes(current.name)) {
-        seen.add(w.name);
-        queue.push(w);
-      }
-    }
-  }
-  return all.filter((w) => seen.has(w.name));
-}
-
-/** Изменённые пути → что прогонять */
-export function planGate(paths: string[], workspaces: Workspace[]): GatePlan {
-  const relevant = paths.filter((p) => !p.endsWith('.md'));
-  if (relevant.length === 0) {
-    return {
-      kind: 'skip',
-      reason:
-        paths.length === 0 ? 'нет изменений' : 'изменены только .md-файлы',
-    };
-  }
-
-  const touched = new Set<Workspace>();
-  for (const path of relevant) {
-    const owner = ownerOf(path, workspaces);
-    if (!owner) return { kind: 'full', reason: `${path} вне пакетов` };
-    if (!owner.hasCheck) {
-      return { kind: 'full', reason: `в ${owner.dir} нет скрипта check` };
-    }
-    touched.add(owner);
-  }
-
-  const targets = withDependents([...touched], workspaces);
-  const unchecked = targets.find((w) => !w.hasCheck);
-  if (unchecked) {
-    return { kind: 'full', reason: `в ${unchecked.dir} нет скрипта check` };
-  }
-  return { kind: 'packages', dirs: targets.map((w) => w.dir).sort() };
-}
-
 /** Последние `n` строк текста */
 export function tail(text: string, n: number): string {
   const lines = text.trimEnd().split('\n');
   return lines.slice(-n).join('\n');
 }
 
-/** Сколько проверок пакетов идёт одновременно, если не задано иное */
+/** Сколько шагов идёт одновременно, если не задано иное */
 export const DEFAULT_JOBS = 2;
 
-/** Число одновременных проверок: `AGENT_GATE_JOBS` (целое ≥ 1) или `DEFAULT_JOBS` */
+/** Число одновременных шагов: `AGENT_GATE_JOBS` (целое ≥ 1) или `DEFAULT_JOBS` */
 export function gateJobs(env: Record<string, string | undefined>): number {
   const jobs = Number(env.AGENT_GATE_JOBS);
   return Number.isInteger(jobs) && jobs >= 1 ? jobs : DEFAULT_JOBS;
 }
 
-/** Выполнить план: не больше `jobs` проверок одновременно, упавшие — в stderr */
-export async function runGate(
-  plan: GatePlan,
-  run: Runner,
-  jobs = DEFAULT_JOBS,
-): Promise<GateResult> {
-  if (plan.kind === 'skip') {
+/** Шаги гейта из скрипта `check`: цепочка `bun …` через ` && ` */
+export class CheckSteps {
+  constructor(private readonly script: string) {}
+
+  steps(): GateStep[] {
+    const script = this.script;
+    // `&&` — единственный разделитель; кавычки, перенаправления, подстановки и
+    // `VAR=…` разбор по пробелам испортил бы молча — их нет, и это ошибка
+    const parts = script
+      .split('&&')
+      .map((part) => part.trim())
+      .filter((part) => part !== '');
+    const unsupported = (cmd: string) =>
+      /[|;&<>"'`$()\\]/.test(cmd) || /^\w+=/.test(cmd);
+    const bad = parts.find(unsupported);
+    if (bad !== undefined) {
+      throw new Error(
+        `check: поддержана только цепочка простых команд через &&, не разобрать «${bad}»`,
+      );
+    }
+    return parts.map((cmd) => ({
+      name: cmd.replace(/^bun run /, ''),
+      cmd: cmd.split(/\s+/),
+    }));
+  }
+
+  /** Шаги из `scripts.check` package.json в корне */
+  static async load(root: string): Promise<CheckSteps> {
+    const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+    const script = pkg.scripts?.check;
+    if (typeof script !== 'string') {
+      throw new Error('в корневом package.json нет скрипта check');
+    }
+    return new CheckSteps(script);
+  }
+}
+
+/** Предпроверка свежей копии: чего не хватает до первого гейта */
+export class FreshCopy {
+  static readonly REQUIRED: Prerequisite[] = [
+    { path: 'node_modules', command: 'bun install' },
+    { path: '.dmg/graph.json', command: 'bun run graph' },
+    { path: 'data/fixtures', command: 'bun run seed:fixtures' },
+  ];
+
+  constructor(private readonly exists: (path: string) => boolean) {}
+
+  static at(root: string): FreshCopy {
+    return new FreshCopy((path) => existsSync(join(root, path)));
+  }
+
+  missing(): Prerequisite[] {
+    return FreshCopy.REQUIRED.filter((p) => !this.exists(p.path));
+  }
+
+  /** Текст для stderr; пусто, если копия готова */
+  report(): string {
+    const missing = this.missing();
+    if (missing.length === 0) return '';
+    const lines = missing.map((p) => `  ${p.path} — ${p.command}`);
+    return `agent-gate: копия не готова к гейту, не хватает:\n${lines.join('\n')}\n(docs/guides/ops/commands.md, «Свежая копия»)`;
+  }
+}
+
+/** Прогон шагов `check` без остановки на первом красном */
+export class PhaseGate {
+  constructor(
+    private readonly steps: GateStep[],
+    private readonly runner: StepRunner,
+    private readonly jobs = DEFAULT_JOBS,
+    private readonly now: () => number = () => performance.now(),
+  ) {}
+
+  /** Тяжёлый шаг стартует первым, чтобы идти рядом с остальными */
+  private static isHeavy(step: GateStep): boolean {
+    return step.cmd.join(' ') === 'bun test';
+  }
+
+  /** Сбой запуска (например, ENOENT у spawn) — красный шаг, а не обрыв гейта */
+  private async runSafe(step: GateStep): Promise<RunOutput> {
+    try {
+      return await this.runner(step);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return { ok: false, output: `не удалось запустить: ${message}` };
+    }
+  }
+
+  async run(): Promise<GateResult> {
+    const started = this.now();
+    const queue = [...this.steps].sort(
+      (a, b) => Number(PhaseGate.isHeavy(b)) - Number(PhaseGate.isHeavy(a)),
+    );
+    const results = new Map<GateStep, StepResult>();
+    const worker = async () => {
+      for (let step = queue.shift(); step !== undefined; step = queue.shift()) {
+        const t0 = this.now();
+        const out = await this.runSafe(step);
+        results.set(step, {
+          name: step.name,
+          ...out,
+          seconds: (this.now() - t0) / 1000,
+        });
+      }
+    };
+    const width = Math.max(1, Math.min(this.jobs, this.steps.length));
+    await Promise.all(Array.from({ length: width }, worker));
+
+    const ordered = this.steps.map((s) => results.get(s) as StepResult);
+    const total = (this.now() - started) / 1000;
+    const status = ordered
+      .map(
+        (r) =>
+          `${r.ok ? 'ok ' : 'КРАСНЫЙ'}  ${r.name.padEnd(18)} ${r.seconds.toFixed(1)} с`,
+      )
+      .join('\n');
+    const failed = ordered.filter((r) => !r.ok);
+    const summary = `${status}\nagent-gate: ${failed.length === 0 ? 'зелёный' : `красный (${failed.length} из ${ordered.length})`}, ${total.toFixed(1)} с`;
+    if (failed.length === 0) return { code: 0, stdout: summary, stderr: '' };
+
+    const details = failed
+      .map((r) => `── ${r.name} ──\n${tail(r.output, TAIL_LINES)}`)
+      .join('\n\n');
     return {
-      code: 0,
-      stdout: `agent-gate: пропуск — ${plan.reason}`,
-      stderr: '',
+      code: 2,
+      stdout: summary,
+      stderr: `agent-gate: красный в ${failed.map((r) => r.name).join(', ')}. Исправь ошибки и заверши работу снова.\n\n${details}`,
     };
   }
-
-  const all: GateJob[] =
-    plan.kind === 'full'
-      ? [{ dir: '.', script: 'check' }]
-      : [
-          ...plan.dirs.map((dir): GateJob => ({ dir, script: 'check' })),
-          { dir: '.', script: 'arch:check' },
-        ];
-  const header =
-    plan.kind === 'full'
-      ? `agent-gate: полный check (${plan.reason})`
-      : `agent-gate: check в ${plan.dirs.join(', ')} и arch:check`;
-
-  const results: ({ dir: string } & RunOutput)[] = [];
-  const queue = [...all];
-  const worker = async () => {
-    for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
-      const dir = job.script === 'check' ? job.dir : `${job.dir} ${job.script}`;
-      results.push({ dir, ...(await run(job)) });
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(jobs, all.length) }, worker));
-  const failed = results.filter((r) => !r.ok);
-  if (failed.length === 0) {
-    return { code: 0, stdout: `${header} — зелёный`, stderr: '' };
-  }
-
-  const details = failed
-    .map((r) => `── ${r.dir} ──\n${tail(r.output, TAIL_LINES)}`)
-    .join('\n\n');
-  return {
-    code: 2,
-    stdout: header,
-    stderr: `agent-gate: красный в ${failed.map((r) => r.dir).join(', ')}. Исправь ошибки и заверши работу снова.\n\n${details}`,
-  };
-}
-
-async function readJson(path: string): Promise<Record<string, unknown>> {
-  return JSON.parse(await readFile(path, 'utf8'));
-}
-
-/** Пакеты workspace по шаблонам `workspaces` корневого package.json */
-export async function loadWorkspaces(root: string): Promise<Workspace[]> {
-  const rootPkg = await readJson(join(root, 'package.json'));
-  const patterns = (rootPkg.workspaces ?? []) as string[];
-  const list: Workspace[] = [];
-  for (const pattern of patterns) {
-    const glob = new Bun.Glob(`${pattern}/package.json`);
-    for await (const file of glob.scan({ cwd: root })) {
-      const pkg = await readJson(join(root, file));
-      const deps = {
-        ...(pkg.dependencies as object | undefined),
-        ...(pkg.devDependencies as object | undefined),
-      };
-      const scripts = (pkg.scripts ?? {}) as Record<string, string>;
-      list.push({
-        name: pkg.name as string,
-        dir: dirname(file),
-        deps: Object.keys(deps).sort(),
-        hasCheck: 'check' in scripts,
-      });
-    }
-  }
-  return list;
 }
 
 /** Запуск команды с CI=true; вывод — stdout и stderr вместе */
@@ -261,16 +246,20 @@ export function changedPaths(root: string): string[] {
 
 if (import.meta.main) {
   const root = process.cwd();
-  const paths = changedPaths(root);
-  const plan = planGate(paths, await loadWorkspaces(root));
-  const result = await runGate(
-    plan,
-    (job) => exec(['bun', 'run', job.script], join(root, job.dir)),
+  const notReady = FreshCopy.at(root).report();
+  if (notReady) {
+    console.error(notReady);
+    process.exit(2);
+  }
+  const gate = new PhaseGate(
+    (await CheckSteps.load(root)).steps(),
+    (step) => exec(step.cmd, root),
     gateJobs(process.env),
   );
+  const result = await gate.run();
   if (result.stdout) console.log(result.stdout);
   if (result.stderr) console.error(result.stderr);
-  const hint = dataKeeperHint(paths);
+  const hint = dataKeeperHint(changedPaths(root));
   if (hint) console.log(hint);
   process.exit(result.code);
 }

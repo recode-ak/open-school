@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CourseService } from './course-service';
 
 describe('CourseService', () => {
-  const TEST_BASE_DIR = 'test-w3s-data';
-  const TEST_OUTPUT_DIR = 'test-output';
+  const tmp = mkdtempSync(join(tmpdir(), 'w3s-course-'));
+  const TEST_BASE_DIR = join(tmp, 'data');
+  const TEST_OUTPUT_DIR = join(tmp, 'output');
 
   beforeAll(async () => {
     await mkdir(TEST_BASE_DIR, { recursive: true });
@@ -22,8 +24,7 @@ describe('CourseService', () => {
   });
 
   afterAll(async () => {
-    await rm(TEST_BASE_DIR, { recursive: true, force: true });
-    await rm(TEST_OUTPUT_DIR, { recursive: true, force: true });
+    await rm(tmp, { recursive: true, force: true });
   });
 
   test('should get available courses', async () => {

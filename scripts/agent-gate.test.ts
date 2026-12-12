@@ -3,34 +3,18 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { TempDir } from 'dmg-core/testing';
 import {
+  CheckSteps,
   changedPaths,
   DEFAULT_JOBS,
   dataKeeperHint,
   exec,
-  type GateJob,
-  type GatePlan,
+  FreshCopy,
   gateJobs,
-  loadWorkspaces,
+  PhaseGate,
   parseStatus,
-  planGate,
-  type Runner,
-  runGate,
   tail,
-  type Workspace,
 } from './agent-gate';
-
-function ws(name: string, dir: string, deps: string[] = []): Workspace {
-  return { name: `@o-scl/${name}`, dir, deps, hasCheck: true };
-}
-
-const WORKSPACES: Workspace[] = [
-  ws('core', 'platform/core'),
-  ws('user', 'backend/user', ['@o-scl/core']),
-  ws('course', 'backend/course', ['@o-scl/core', '@o-scl/user']),
-  ws('stream', 'backend/stream', ['@o-scl/user', '@o-scl/course']),
-  ws('w3school', 'authoring/w3school'),
-  ws('bot', 'runners/bot', ['@o-scl/stream']),
-];
+import type { GateStep, RunOutput, StepRunner } from './agent-gate.types';
 
 describe('parseStatus', () => {
   test('пути из git status -z, включая новые и удалённые', () => {
@@ -51,79 +35,6 @@ describe('parseStatus', () => {
   });
 });
 
-describe('planGate', () => {
-  test('нет изменений — пропуск', () => {
-    expect(planGate([], WORKSPACES).kind).toBe('skip');
-  });
-
-  test('только .md — пропуск', () => {
-    const plan = planGate(
-      ['work/x/plan.md', 'backend/user/README.md'],
-      WORKSPACES,
-    );
-    expect(plan.kind).toBe('skip');
-  });
-
-  test('листовой пакет — только он', () => {
-    const plan = planGate(['authoring/w3school/src/a.ts'], WORKSPACES);
-    expect(plan).toEqual({ kind: 'packages', dirs: ['authoring/w3school'] });
-  });
-
-  test('пакет и транзитивно зависимые', () => {
-    const plan = planGate(['backend/user/src/a.ts'], WORKSPACES);
-    expect(plan).toEqual({
-      kind: 'packages',
-      dirs: ['backend/course', 'backend/stream', 'backend/user', 'runners/bot'],
-    });
-  });
-
-  test('несколько пакетов — объединение без повторов', () => {
-    const plan = planGate(
-      ['backend/stream/a.ts', 'backend/course/b.ts', 'backend/stream/c.ts'],
-      WORKSPACES,
-    );
-    expect(plan).toEqual({
-      kind: 'packages',
-      dirs: ['backend/course', 'backend/stream', 'runners/bot'],
-    });
-  });
-
-  test('корневой конфиг — полный check', () => {
-    const plan = planGate(
-      ['authoring/w3school/a.ts', 'tsconfig.json'],
-      WORKSPACES,
-    );
-    expect(plan.kind).toBe('full');
-  });
-
-  test('пакет без скрипта check — полный check', () => {
-    const plan = planGate(
-      ['backend/tool/a.ts'],
-      [{ ...ws('tool', 'backend/tool'), hasCheck: false }],
-    );
-    expect(plan.kind).toBe('full');
-  });
-
-  test('зависимый пакет без скрипта check — полный check', () => {
-    const plan = planGate(
-      ['platform/core/a.ts'],
-      [
-        ws('core', 'platform/core'),
-        { ...ws('tool', 'backend/tool', ['@o-scl/core']), hasCheck: false },
-      ],
-    );
-    expect(plan.kind).toBe('full');
-  });
-
-  test('префикс имени пакета не путается с другим пакетом', () => {
-    const plan = planGate(
-      ['backend/user-extra/a.ts'],
-      [ws('user', 'backend/user')],
-    );
-    expect(plan.kind).toBe('full');
-  });
-});
-
 describe('tail', () => {
   test('оставляет последние строки', () => {
     expect(tail('a\nb\nc\nd\n', 2)).toBe('c\nd');
@@ -131,97 +42,6 @@ describe('tail', () => {
 
   test('короткий текст — без изменений', () => {
     expect(tail('a\nb', 10)).toBe('a\nb');
-  });
-});
-
-describe('runGate', () => {
-  /** Вызов записывается как `<каталог>` для `check` и `<каталог> <скрипт>` для прочих */
-  const label = (job: GateJob) =>
-    job.script === 'check' ? job.dir : `${job.dir} ${job.script}`;
-
-  function fakeRunner(failing: string[] = []): {
-    run: Runner;
-    calls: string[];
-  } {
-    const calls: string[] = [];
-    const run: Runner = async (job) => {
-      const name = label(job);
-      calls.push(name);
-      const ok = !failing.includes(name);
-      return { ok, output: ok ? 'ok' : `ошибка в ${name}\nстрока 2` };
-    };
-    return { run, calls };
-  }
-
-  test('пропуск — exit 0 без запусков', async () => {
-    const { run, calls } = fakeRunner();
-    const res = await runGate({ kind: 'skip', reason: 'нет изменений' }, run);
-    expect(res.code).toBe(0);
-    expect(calls).toEqual([]);
-    expect(res.stdout).toContain('нет изменений');
-  });
-
-  test('полный check — запуск в корне', async () => {
-    const { run, calls } = fakeRunner();
-    const res = await runGate({ kind: 'full', reason: 'tsconfig.json' }, run);
-    expect(res.code).toBe(0);
-    expect(calls).toEqual(['.']);
-  });
-
-  test('зелёные пакеты — exit 0, все запущены', async () => {
-    const { run, calls } = fakeRunner();
-    const plan: GatePlan = {
-      kind: 'packages',
-      dirs: ['platform/core', 'backend/user'],
-    };
-    const res = await runGate(plan, run);
-    expect(res.code).toBe(0);
-    expect(calls.sort()).toEqual([
-      '. arch:check',
-      'backend/user',
-      'platform/core',
-    ]);
-    expect(res.stderr).toBe('');
-  });
-
-  test('красный arch:check пакетов — exit 2, в stderr его вывод', async () => {
-    const { run } = fakeRunner(['. arch:check']);
-    const plan: GatePlan = { kind: 'packages', dirs: ['backend/user'] };
-    const res = await runGate(plan, run);
-    expect(res.code).toBe(2);
-    expect(res.stderr).toContain('ошибка в . arch:check');
-  });
-
-  test('красный пакет — exit 2, в stderr имя и хвост вывода', async () => {
-    const { run } = fakeRunner(['backend/user']);
-    const plan: GatePlan = {
-      kind: 'packages',
-      dirs: ['platform/core', 'backend/user'],
-    };
-    const res = await runGate(plan, run);
-    expect(res.code).toBe(2);
-    expect(res.stderr).toContain('backend/user');
-    expect(res.stderr).toContain('ошибка в backend/user');
-    expect(res.stderr).not.toContain('ошибка в platform/core');
-  });
-
-  test('одновременно — не больше jobs проверок, запускаются все', async () => {
-    let active = 0;
-    let peak = 0;
-    const calls: string[] = [];
-    const run: Runner = async (job) => {
-      calls.push(label(job));
-      active++;
-      peak = Math.max(peak, active);
-      await Bun.sleep(5);
-      active--;
-      return { ok: true, output: 'ok' };
-    };
-    const dirs = ['a', 'b', 'c', 'd', 'e'];
-    const res = await runGate({ kind: 'packages', dirs }, run, 2);
-    expect(res.code).toBe(0);
-    expect(peak).toBe(2);
-    expect(calls.sort()).toEqual(['. arch:check', ...dirs]);
   });
 });
 
@@ -293,39 +113,153 @@ describe('dataKeeperHint', () => {
   });
 });
 
-describe('loadWorkspaces', () => {
-  test('читает пакеты из workspaces корневого package.json', async () => {
-    using tmp = TempDir.create('agent-gate-');
-    const root = tmp.path;
-    const pkg = async (dir: string, json: object) => {
-      await mkdir(join(root, dir), { recursive: true });
-      await writeFile(join(root, dir, 'package.json'), JSON.stringify(json));
-    };
-    await pkg('.', { workspaces: ['platform/*', 'runners/*'] });
-    await pkg('platform/core', {
-      name: '@o-scl/core',
-      scripts: { check: 'x' },
-    });
-    await pkg('runners/bot', {
-      name: '@o-scl/bot',
-      dependencies: { '@o-scl/core': 'workspace:*', valibot: '^1' },
-      devDependencies: { '@o-scl/dev': 'workspace:*' },
-    });
-
-    const list = await loadWorkspaces(root);
-    expect(list.sort((a, b) => a.dir.localeCompare(b.dir))).toEqual([
-      {
-        name: '@o-scl/core',
-        dir: 'platform/core',
-        deps: [],
-        hasCheck: true,
-      },
-      {
-        name: '@o-scl/bot',
-        dir: 'runners/bot',
-        deps: ['@o-scl/core', '@o-scl/dev', 'valibot'],
-        hasCheck: false,
-      },
+describe('CheckSteps', () => {
+  test('цепочка check — шаги по порядку, имя без `bun run`', () => {
+    expect(
+      new CheckSteps(
+        'bun run docs:gen --check && bun run lint && bun test',
+      ).steps(),
+    ).toEqual([
+      { name: 'docs:gen --check', cmd: ['bun', 'run', 'docs:gen', '--check'] },
+      { name: 'lint', cmd: ['bun', 'run', 'lint'] },
+      { name: 'bun test', cmd: ['bun', 'test'] },
     ]);
+  });
+
+  test.each([
+    'bun run a || bun run b',
+    'bun run a; bun run b',
+    'bun run a | bun run b',
+    'bun run a & bun run b',
+    'bun run a "b c"',
+    "bun run a 'b'",
+    'CI=1 bun test',
+    'bun run a > out.txt',
+  ])(
+    'не простая цепочка через && — ошибка, шаг не портится молча: %s',
+    (script) => {
+      expect(() => new CheckSteps(script).steps()).toThrow();
+    },
+  );
+
+  test('корневой check проекта разбирается и кончается тестами', async () => {
+    const steps = (await CheckSteps.load(join(import.meta.dir, '..'))).steps();
+    expect(steps.length).toBeGreaterThan(3);
+    expect(steps.at(-1)?.name).toBe('bun test');
+  });
+});
+
+describe('FreshCopy', () => {
+  test('всё на месте — отчёт пуст', () => {
+    expect(new FreshCopy(() => true).report()).toBe('');
+  });
+
+  test('ничего нет — все три пункта с командами', () => {
+    const report = new FreshCopy(() => false).report();
+    expect(report).toContain('node_modules — bun install');
+    expect(report).toContain('.dmg/graph.json — bun run graph');
+    expect(report).toContain('data/fixtures — bun run seed:fixtures');
+  });
+
+  test('чего нет — путь и команда в отчёте', () => {
+    const report = new FreshCopy((p) => p === 'node_modules').report();
+    expect(report).toContain('.dmg/graph.json — bun run graph');
+    expect(report).toContain('data/fixtures — bun run seed:fixtures');
+    expect(report).not.toContain('bun install');
+  });
+});
+
+describe('PhaseGate', () => {
+  const STEPS: GateStep[] = [
+    { name: 'lint', cmd: ['bun', 'run', 'lint'] },
+    { name: 'tslint', cmd: ['bun', 'run', 'tslint'] },
+    { name: 'bun test', cmd: ['bun', 'test'] },
+  ];
+  const ok: RunOutput = { ok: true, output: '' };
+
+  test('все зелёные — код 0, строка статуса по каждому шагу', async () => {
+    const result = await new PhaseGate(STEPS, async () => ok).run();
+    expect(result.code).toBe(0);
+    expect(result.stderr).toBe('');
+    for (const step of STEPS) expect(result.stdout).toContain(step.name);
+    expect(result.stdout).toContain('зелёный');
+  });
+
+  test('красный шаг не останавливает остальные: все запущены, код 2, хвост вывода', async () => {
+    const started: string[] = [];
+    const run: StepRunner = async (step) => {
+      started.push(step.name);
+      return step.name === 'lint'
+        ? { ok: false, output: 'строка 1\nошибка biome' }
+        : ok;
+    };
+    // jobs = 1: порядок строгий (bun test, lint, tslint), красный lint не последний
+    const result = await new PhaseGate(STEPS, run, 1).run();
+    expect(started).toEqual(['bun test', 'lint', 'tslint']);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain('красный в lint');
+    expect(result.stderr).toContain('ошибка biome');
+    expect(result.stdout).toMatch(/КРАСНЫЙ\s+lint/);
+    expect(result.stdout).toMatch(/ok\s+tslint/);
+  });
+
+  test('исключение раннера — красный шаг с сообщением, остальные идут', async () => {
+    const run: StepRunner = async (step) => {
+      if (step.name === 'lint') throw new Error('spawn ENOENT');
+      return ok;
+    };
+    const result = await new PhaseGate(STEPS, run, 1).run();
+    expect(result.code).toBe(2);
+    expect(result.stdout).toMatch(/КРАСНЫЙ\s+lint/);
+    expect(result.stdout).toMatch(/ok\s+tslint/);
+    expect(result.stderr).toContain('spawn ENOENT');
+  });
+
+  test('шаги с одинаковым именем — результат каждого сохранён', async () => {
+    const twin: GateStep[] = [
+      { name: 'x', cmd: ['a'] },
+      { name: 'x', cmd: ['b'] },
+    ];
+    const result = await new PhaseGate(
+      twin,
+      async (step) => (step.cmd[0] === 'b' ? { ok: false, output: 'b' } : ok),
+      1,
+    ).run();
+    expect(result.code).toBe(2);
+    expect(result.stdout.match(/ok\s+x/g)).toHaveLength(1);
+    expect(result.stdout.match(/КРАСНЫЙ\s+x/g)).toHaveLength(1);
+  });
+
+  test('статус — в порядке check, а тяжёлый bun test стартует первым', async () => {
+    const started: string[] = [];
+    const result = await new PhaseGate(
+      STEPS,
+      async (step) => {
+        started.push(step.name);
+        return ok;
+      },
+      1,
+    ).run();
+    expect(started[0]).toBe('bun test');
+    const lines = result.stdout.split('\n');
+    expect(lines.findIndex((l) => l.includes('lint'))).toBeLessThan(
+      lines.findIndex((l) => l.includes('bun test')),
+    );
+  });
+
+  test('одновременно — не больше jobs шагов, запускаются все', async () => {
+    let running = 0;
+    let peak = 0;
+    const done: string[] = [];
+    const run: StepRunner = async (step) => {
+      peak = Math.max(peak, ++running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      done.push(step.name);
+      return ok;
+    };
+    await new PhaseGate(STEPS, run, 2).run();
+    expect(peak).toBe(2);
+    expect(done).toHaveLength(STEPS.length);
   });
 });
