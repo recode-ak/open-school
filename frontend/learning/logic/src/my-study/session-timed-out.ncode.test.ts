@@ -31,9 +31,11 @@ const code = new SessionTimedOutNotificationCode();
 
 describe('sessionTimedOut — данные', () => {
   test('итог, таймер и окно возврата из payload: returnMinutes = returnWindowMinutes, а не idleMinutes', async () => {
+    const empty = new ReadStub();
     const result = await code.load({
       payload: payloadOf(60, 180),
-      read: new ReadStub().read,
+      read: empty.read,
+      plugs: empty.plugs,
     });
 
     expect(result).toEqual({

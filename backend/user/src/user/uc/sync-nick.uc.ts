@@ -36,11 +36,7 @@ export class SyncNickUc extends UseCaseFromDef<
 
   protected async execute({ nick }: Input, { user }: Loaded, uow: UnitOfWork) {
     user.syncNick(nick, this.now());
-    // Отступление от API-01 до решения DISC-24 пакета: UoW пишет и
-    // неизменённый Ar, а метод Ar при повторе версию не растит.
-    if (user.version !== user.storedVersion) {
-      uow.register(user, this.resolve.users);
-    }
+    uow.register(user, this.resolve.users);
     return ok({});
   }
 }

@@ -42,6 +42,7 @@ describe('studentRemoved — данные', () => {
       const result = await code.load({
         payload: payloadOf(cause),
         read: stub.read,
+        plugs: stub.plugs,
       });
 
       expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1', byMentor }));

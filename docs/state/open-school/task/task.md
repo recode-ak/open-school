@@ -39,5 +39,5 @@
 ### `transitions`
 
 ```json
-{"close":{"from":["open","closed"],"to":"closed","rejects":{}}}
+{"close":{"from":["open"],"to":"closed","idempotent":true,"rejects":{}}}
 ```

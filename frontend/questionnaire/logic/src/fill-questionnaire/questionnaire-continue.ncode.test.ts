@@ -23,7 +23,11 @@ describe('questionnaireContinue — данные', () => {
   test('вопрос 2 из 3 и курс владельца: осталось 2, название курса; прочие поля не копируются', async () => {
     const stub = readsOf(RespondentViews.multiple());
 
-    const result = await code.load({ payload: payloadOf(), read: stub.read });
+    const result = await code.load({
+      payload: payloadOf(),
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({ remaining: 2, course: COURSE_TITLE }));
     expect(stub.calls).toHaveLength(2);
@@ -40,7 +44,11 @@ describe('questionnaireContinue — данные', () => {
   test('последний вопрос — осталось 1', async () => {
     const stub = readsOf(RespondentViews.text());
 
-    const result = await code.load({ payload: payloadOf(), read: stub.read });
+    const result = await code.load({
+      payload: payloadOf(),
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({ remaining: 1, course: COURSE_TITLE }));
   });
@@ -56,6 +64,7 @@ describe('questionnaireContinue — данные', () => {
       const result = await code.load({
         payload: payloadOf(),
         read: stub.read,
+        plugs: stub.plugs,
       });
 
       expect(result).toEqual(err(QuestionnaireErrors.NOT_IN_PROGRESS.make()));

@@ -101,13 +101,6 @@
 - **Триггер:** 6–12 месяцев после выкатки переезда — решает Нурболат
 - **Критерий снятия:** процесс `o-school-moved-bot` удалён из pm2 и `pm2.config.cjs`, каталог `runners/moved-bot` и `OLD_BOT_TOKEN` — из репо и `.env.production`; упоминания в `README.md`, `docs/guides/ops/release.md`, `docs/guides/architecture/layout.md` сняты; ссылка на сайте u7-hub ведёт на новый бот (запрос R-25 agora)
 
-### D-DEBT-42: `TaskAr.close` объявлен «из закрытой», а Ar из закрытой не переходит
-- **Суть:** закрыть уже закрытую задачу — повтор без изменений, не отказ (`platform/domain/src/task/task/task.ar.ts`: Def `close: { from: ['open', 'closed'], rejects: {} }`, метод возвращает `ok` до перехода). MAN-12 требует отказа на каждый статус вне `from`, поэтому `closed` записан в `from`, хотя перехода из него нет: Def говорит графу и документам не то, что делает Ar.
-- **Причина:** как объявить переход, повтор которого — `ok` без изменений, платформа не решила (обсуждение `dmg-core` в ответ на заявку agora R-16). Совет платформы до решения — `from: ['open']` — потребует отказа на `closed`, а это меняет поведение модуля задач.
-- **Триггер:** решение `dmg-core` об идемпотентном переходе (выпуск пакета) — или следующий агрегат с тем же повтором
-- **Критерий снятия:** `close` объявлен формой, которую даст платформа; Def и Ar совпадают; тест `TaskAr` на повтор закрытия без изменений
-- **Платформа:** обсуждение `dmg-core` (agora R-16, пункт «идемпотентный повтор»); в open-school до решения пакета
-
 ### D-DEBT-43: `bun test` — 80 % времени гейта это e2e бота
 - **Суть:** полный `check` ≈ 37 с, гейт фазы ≈ 27 с (замер 2026-12-13, 5796 тестов, 570 файлов): `bun test` — 25 с, остальные шаги вместе — 11 с (`docs:check` 0,3; `docs:links` 0,1; `docs:gen --check` 0,5; `lint` 2,3; `tslint` 3,9; `arch:check` 1,0; `gen:e2e` 3,1). Из 25 с тестов 20,6 с — 78 файлов `runners/bot` (e2e `BotWorld`), остальные ≈ 490 файлов — ≈ 4,5 с. Самые долгие файлы: `runners/bot/tests/e2e/streams-group.e2e.test.ts` 4,6 с (13 тестов), `streams-topic.e2e` 2,5, `study-outcome.e2e` 1,5, `tasks.e2e` 1,1, `src/ui/open-school-bot-questionnaire.test.ts` 1,0, `wish-questionnaire.e2e` 0,9, `peer-review-write.e2e` 0,9, `runners/assembly/tests/open-school-app.test.ts` 0,9, `streams-alumni-review.e2e` 0,8, `streams-enroll.e2e` 0,7.
 - **Причина:** время сосредоточено в нескольких файлах e2e бота: топ-10 из 570 файлов — ≈ 15 с из 25 (60 %); `streams-group.e2e` — 4,6 с (13 тестов), `streams-alumni-review.e2e` — 0,83 с на один тест при среднем ≈ 0,26 с на тест по `runners/bot`. Цена мира бота (`BotWorld`, приложение, хранилища) на тест.

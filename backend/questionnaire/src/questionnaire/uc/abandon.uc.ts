@@ -46,10 +46,7 @@ export class AbandonUc extends UseCaseFromDef<
   ) {
     const abandoned = questionnaire.abandon(this.now());
     if (!abandoned.ok) return abandoned;
-    // Повтор на прерванной анкете — Ok без события: версия не выросла, писать нечего.
-    if (questionnaire.version !== questionnaire.storedVersion) {
-      uow.register(questionnaire, this.resolve.questionnaires);
-    }
+    uow.register(questionnaire, this.resolve.questionnaires);
     return ok({});
   }
 }

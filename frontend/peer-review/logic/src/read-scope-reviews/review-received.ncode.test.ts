@@ -52,6 +52,7 @@ describe('reviewReceived — данные', () => {
       const result = await code.load({
         payload: payloadOf(direction),
         read: stub.read,
+        plugs: stub.plugs,
       });
 
       expect(result).toEqual(ok({ name: 'Пётр Одногруппников', relation }));
@@ -61,7 +62,11 @@ describe('reviewReceived — данные', () => {
   test('вызов один — getUsersByIds по authorId', async () => {
     const stub = stubOf();
 
-    await code.load({ payload: payloadOf(), read: stub.read });
+    await code.load({
+      payload: payloadOf(),
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(stub.calls).toEqual([
       { uc: 'getUsersByIds', input: { userIds: [PEER_A] } },
@@ -74,6 +79,7 @@ describe('reviewReceived — данные', () => {
     const result = await code.load({
       payload: payloadOf('mentor_student'),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toStrictEqual(ok({ relation: 'mentor' }));
@@ -85,7 +91,11 @@ describe('reviewReceived — данные', () => {
       ok([userOf(MENTOR, 'Алексей Ментор')]),
     );
 
-    const result = await code.load({ payload: payloadOf(), read: stub.read });
+    const result = await code.load({
+      payload: payloadOf(),
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({ relation: 'classmate' }));
   });

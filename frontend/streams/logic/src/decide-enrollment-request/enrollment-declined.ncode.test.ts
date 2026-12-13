@@ -36,7 +36,11 @@ describe('enrollmentDeclined — данные', () => {
       ok(streamOf(1, { status: 'active' })),
     );
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', reason: REASON }),

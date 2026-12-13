@@ -24,9 +24,8 @@ export const TaskArDef = AggregateDef.define({
     closed: { label: 'Закрыта' },
   },
   transitions: {
-    // Закрытие закрытой — не отказ, а повтор без изменений (Р-3): метод Ar
-    // возвращает `ok` до перехода, поэтому отказов у перехода нет.
-    close: { from: ['open', 'closed'], to: 'closed', rejects: {} },
+    // Закрытие закрытой — повтор без изменений, не отказ (Р-3, D-135 ядра).
+    close: { from: ['open'], to: 'closed', idempotent: true, rejects: {} },
   },
   events: {},
   errors: {},
@@ -132,7 +131,6 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
    * дело могли закрыть дважды — решение и сверка.
    */
   close(outcome: TaskOutcome, at: Timestamp): Result<void, never> {
-    if (!this.isOpen()) return ok();
     return this.transition('close', at, (draft) => {
       draft.outcome = outcome;
       draft.closedAt = at;

@@ -45,6 +45,7 @@ describe('studyOutcomeChanged — данные', () => {
     const result = await code.load({
       payload: payloadOf('advanced', 'not_advanced'),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toStrictEqual(

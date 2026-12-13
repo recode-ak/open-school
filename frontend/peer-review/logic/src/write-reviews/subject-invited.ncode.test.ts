@@ -43,6 +43,7 @@ describe('subjectInvited — данные', () => {
     const result = await code.load({
       payload: payloadOf('dropped'),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toEqual(
@@ -53,7 +54,11 @@ describe('subjectInvited — данные', () => {
   test('вызовы — ровно getStream по scopeId из payload', async () => {
     const stub = stubOf();
 
-    await code.load({ payload: payloadOf(), read: stub.read });
+    await code.load({
+      payload: payloadOf(),
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(stub.calls).toEqual([
       { uc: 'getStream', input: { streamId: STREAM_1 } },

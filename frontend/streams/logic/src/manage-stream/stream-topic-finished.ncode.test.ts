@@ -24,7 +24,11 @@ describe('streamTopicFinished — данные', () => {
       ok(streamOf(1, { topicRemovalDay: '2026-12-09' })),
     );
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toEqual(
       ok({ streamTitle: 'Поток 1', topicRemovalDay: '2026-12-09' }),
@@ -37,8 +41,8 @@ describe('streamTopicFinished — данные', () => {
   test('дня удаления нет (тему сняли) — STREAM_NOT_FOUND, сообщения в тему нет', async () => {
     const stub = new ReadStub().answer(GetStreamUcDef, ok(streamOf(1)));
 
-    expect(await code.load({ payload, read: stub.read })).toEqual(
-      err(StreamErrors.NOT_FOUND.make({ streamId: STREAM })),
-    );
+    expect(
+      await code.load({ payload, read: stub.read, plugs: stub.plugs }),
+    ).toEqual(err(StreamErrors.NOT_FOUND.make({ streamId: STREAM })));
   });
 });

@@ -58,6 +58,7 @@ describe('studyOutcome — данные по исходам', () => {
     const result = await code.load({
       payload: payloadOf('advanced'),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toEqual(
@@ -74,6 +75,7 @@ describe('studyOutcome — данные по исходам', () => {
     const result = await code.load({
       payload: payloadOf('advanced'),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toStrictEqual(
@@ -90,6 +92,7 @@ describe('studyOutcome — данные по исходам', () => {
     const result = await code.load({
       payload: payloadOf('advanced'),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toStrictEqual(
@@ -106,6 +109,7 @@ describe('studyOutcome — данные по исходам', () => {
     const result = await code.load({
       payload: payloadOf('advanced'),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toStrictEqual(
@@ -121,6 +125,7 @@ describe('studyOutcome — данные по исходам', () => {
       const result = await code.load({
         payload: payloadOf(outcome),
         read: stub.read,
+        plugs: stub.plugs,
       });
 
       expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1', outcome }));

@@ -17,7 +17,7 @@
 - `UiNotifier.guard` на бросок пишет запись `defect` наблюдателю **и** `logger.error` «дефект кода уведомления» (`node_modules/dmg-ui/packages/core/src/server/ui-notifier.ts`, `guard`).
 - `LoggedUiObserver` на запись `defect` делает `logger.error` (источник `dmg-ui`); JSDoc: `UiNotifier` дефект пишет сам — ему наблюдатель дал бы вторую строку (`node_modules/dmg-ui/packages/core/src/server/logged-ui-observer.ts`).
 - Сборка бота отдаёт один `observer = spec.observer ?? new LoggedUiObserver(logger)` и `Conversations`, и `UiNotifier` (`runners/bot/src/ui/open-school-bot.ts`, конструктор) — отсюда две строки `error` на дефект.
-- Пример пакета даёт `UiNotifier` наблюдатель `{ record: () => {} }`, беседе — `LoggedUiObserver` (`node_modules/dmg-ui/packages/example/src/runners/tg-bot/example-bot.ts`); готового «тихого» наблюдателя пакет не экспортирует (`node_modules/dmg-ui/packages/core/src/server/index.ts`).
+- Пример пакета даёт `UiNotifier` наблюдатель `{ record: () => {} }`, беседе — `LoggedUiObserver` (`node_modules/dmg-ui/packages/example/src/runners/tg-bot/runner-bot.ts`); готового «тихого» наблюдателя пакет не экспортирует (`node_modules/dmg-ui/packages/core/src/server/index.ts`).
 - Другой сборки `UiNotifier` / `LoggedUiObserver` в репо нет (`grep -rn "new UiNotifier\|LoggedUiObserver"` вне `node_modules`) — на той же причине больше ничего.
 - Дефект действий уведомления (нажатие кнопки) исполняет беседа — её наблюдатель остаётся `LoggedUiObserver`, лог дефектов экранов не меняется (JSDoc `LoggedUiObserver`).
 

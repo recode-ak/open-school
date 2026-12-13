@@ -34,6 +34,7 @@ describe('studyStalled — данные', () => {
     const result = await code.load({
       payload: payloadOf(5),
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toStrictEqual(ok({ days: 5, streamTitle: 'Поток 1' }));

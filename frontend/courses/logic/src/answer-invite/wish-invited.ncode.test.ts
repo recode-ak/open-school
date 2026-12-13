@@ -55,6 +55,7 @@ describe('wishInvited — данные', () => {
     const result = await code.load({
       payload: COURSE_PAYLOAD,
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toEqual(
@@ -72,6 +73,7 @@ describe('wishInvited — данные', () => {
     const result = await code.load({
       payload: MODULE_PAYLOAD,
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toEqual(

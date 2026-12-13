@@ -46,7 +46,11 @@ describe('topicRemovalSoon — данные', () => {
   test('название и день удаления — из getStream, canChooseNext — «прошёл» из записи; чтения по streamId события', async () => {
     const stub = stubOf();
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toEqual(
       ok({
@@ -64,7 +68,11 @@ describe('topicRemovalSoon — данные', () => {
   test('модуль не пройден — canChooseNext: false («дальше» недоступно)', async () => {
     const stub = stubOf(undefined, recordOf(false));
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toEqual(
       ok({
@@ -78,7 +86,11 @@ describe('topicRemovalSoon — данные', () => {
   test('записи в потоке нет — canChooseNext: false, уведомление не падает', async () => {
     const stub = stubOf(undefined, recordOf());
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toEqual(
       ok({
@@ -92,7 +104,11 @@ describe('topicRemovalSoon — данные', () => {
   test('живой темы нет (getStream без дня удаления) — данные без topicRemovalDay', async () => {
     const stub = stubOf(streamOf(1));
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', canChooseNext: true }),

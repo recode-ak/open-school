@@ -37,7 +37,11 @@ describe('groupJoinRequest — данные', () => {
       ok([{ ...profile(), nick: APPLICANT_NICK }]),
     );
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toEqual(ok({ name: APPLICANT_NAME, nick: APPLICANT_NICK }));
     expect(stub.calls).toEqual([
@@ -48,7 +52,11 @@ describe('groupJoinRequest — данные', () => {
   test('у профиля нет ника — данные только с именем', async () => {
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([profile()]));
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({ name: APPLICANT_NAME }));
   });
@@ -56,7 +64,11 @@ describe('groupJoinRequest — данные', () => {
   test('профиля нет (пустой ответ) — данные без имени и ника, уведомление уходит', async () => {
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({}));
   });
@@ -68,7 +80,11 @@ describe('groupJoinRequest — данные', () => {
     };
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([stranger]));
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({}));
   });

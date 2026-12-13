@@ -21,16 +21,22 @@ describe('groupJoinDeclined — данные', () => {
 
     const stub = new ReadStub();
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({ note: 'Набор в январе' }));
     expect(stub.calls).toEqual([]);
   });
 
   test('слова нет — данные без поля note', async () => {
+    const empty = new ReadStub();
     const result = await code.load({
       payload: base,
-      read: new ReadStub().read,
+      read: empty.read,
+      plugs: empty.plugs,
     });
 
     expect(result).toStrictEqual(ok({}));

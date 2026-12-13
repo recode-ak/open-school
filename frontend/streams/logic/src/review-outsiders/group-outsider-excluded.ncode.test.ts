@@ -31,7 +31,11 @@ describe('groupOutsiderExcluded — данные', () => {
       ok({ requestUrl: URL }),
     );
 
-    const result = await code.load({ payload, read: stub.read });
+    const result = await code.load({
+      payload,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(
       ok({ note: 'Поток закончился в мае', requestUrl: URL }),
@@ -45,7 +49,11 @@ describe('groupOutsiderExcluded — данные', () => {
       ok({ requestUrl: URL }),
     );
 
-    const result = await code.load({ payload: base, read: stub.read });
+    const result = await code.load({
+      payload: base,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({ requestUrl: URL }));
   });
@@ -56,6 +64,7 @@ describe('groupOutsiderExcluded — данные', () => {
     const result = await code.load({
       payload: { ...base, note: 'Слово' },
       read: stub.read,
+      plugs: stub.plugs,
     });
 
     expect(result).toStrictEqual(ok({ note: 'Слово' }));
@@ -69,7 +78,11 @@ describe('groupOutsiderExcluded — данные', () => {
       ),
     );
 
-    const result = await code.load({ payload: base, read: stub.read });
+    const result = await code.load({
+      payload: base,
+      read: stub.read,
+      plugs: stub.plugs,
+    });
 
     expect(result).toStrictEqual(ok({}));
   });
