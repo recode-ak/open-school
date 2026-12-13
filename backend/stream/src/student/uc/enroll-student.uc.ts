@@ -155,24 +155,28 @@ export class EnrollStudentUc extends UseCaseFromDef<
       // biome-ignore lint/plugin: ERR-01: недостижимо — правило streamHasSteps отказывает потоку без шагов до execute
       throw new Error('Правило streamHasSteps пропустило поток без шагов');
     }
-    const input = {
-      uuid: crypto.randomUUID(),
-      streamId: stream.uuid,
-      userId,
-      moduleId: stream.view().moduleId,
-      firstStepId,
-    };
-    // Набор — зачисление, идущий поток — заявка ментору (правило streamOpen
-    // другие статусы уже отсекло).
-    if (stream.isEnrolling()) {
-      const enrolled = StudentAr.createEnrolled(input, at);
-      if (!enrolled.ok) return enrolled;
-      uow.register(enrolled.value, this.resolve.students);
-      return ok({ outcome: 'enrolled', studentId: enrolled.value.uuid });
+    const entry = stream.entry();
+    if (entry === 'closed') {
+      // biome-ignore lint/plugin: ERR-01: недостижимо — правило streamOpen отказывает закрытому потоку до execute
+      throw new Error('Правило streamOpen пропустило закрытый поток');
     }
-    const requested = StudentAr.createRequested(input, at);
-    if (!requested.ok) return requested;
-    uow.register(requested.value, this.resolve.students);
-    return ok({ outcome: 'requested', studentId: requested.value.uuid });
+    // Вид входа выбрал поток: набор — зачисление, идущий — заявка ментору.
+    const created = StudentAr.create(
+      {
+        uuid: crypto.randomUUID(),
+        streamId: stream.uuid,
+        userId,
+        moduleId: stream.view().moduleId,
+        firstStepId,
+        entry,
+      },
+      at,
+    );
+    if (!created.ok) return created;
+    uow.register(created.value, this.resolve.students);
+    return ok({
+      outcome: entry === 'enrollment' ? 'enrolled' : 'requested',
+      studentId: created.value.uuid,
+    });
   }
 }

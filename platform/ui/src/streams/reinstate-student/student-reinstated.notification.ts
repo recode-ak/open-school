@@ -25,19 +25,20 @@ const count = (about: string) =>
  * студент из события. Прогресс — число домена («пройдено из всего»);
  * не прочитался — поля нет, уведомление всё равно уходит. Ссылка в группу
  * читает `GetGroupInviteUcDef` от имени студента: есть — кнопка «Войти в
- * группу», нет или отказ — без неё. Ссылка на экран — «Моя учёба» с записью
+ * группу», нет или отказ — без неё. Название потока не прочиталось —
+ * уведомление уходит без него. Ссылка на экран — «Моя учёба» с записью
  * этого потока.
  */
 export const StudentReinstatedNotificationDef = NotificationDef.define({
   name: 'studentReinstated',
   label: 'Возврат в поток',
   description:
-    'Студенту сообщают, что ментор вернул его в идущий поток: название потока и сохранённый прогресс «пройдено N из M шагов» (если прогресс не прочитан — без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
+    'Студенту сообщают, что ментор вернул его в идущий поток: название потока (не прочиталось — текст без него) и сохранённый прогресс «пройдено N из M шагов» (если прогресс не прочитан — без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
   event: StudentEvents.reinstated,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetStudentProgressUcDef, GetGroupInviteUcDef],
   data: v.object({
-    streamTitle: StreamTitle,
+    streamTitle: v.optional(StreamTitle),
     progress: v.optional(
       v.pipe(
         v.object({
@@ -101,6 +102,12 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
         streamTitle: MARKDOWN_STREAM_TITLE,
         progress: { completed: 7, total: 20 },
       },
+    },
+    noTitle: {
+      label: 'Без названия потока',
+      description:
+        'Название потока не прочиталось (поток недоступен студенту): текст без названия, прогресс сохранён.',
+      data: { progress: { completed: 7, total: 20 } },
     },
   },
 });

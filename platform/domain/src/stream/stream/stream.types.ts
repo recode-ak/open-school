@@ -1,4 +1,5 @@
 import type { MemberStatus, StudentStatus } from '../student/student.state';
+import type { StudentEntry } from '../student/student.types';
 
 /**
  * Факт о студенте потока для домена потока: чужой агрегат (студент)
@@ -35,3 +36,6 @@ export type StepPlace = {
   readonly lastInLesson: boolean;
   readonly lastLessonInProject: boolean;
 };
+
+/** Вход в поток для записи: вид входа открытого потока или `closed` — записаться нельзя. */
+export type StreamEntry = StudentEntry | 'closed';

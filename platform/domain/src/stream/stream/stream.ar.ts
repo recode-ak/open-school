@@ -17,7 +17,7 @@ import type { StudentGroupKey } from '../student-group.types';
 import { StreamErrors } from './stream.errors';
 import { StreamEvents } from './stream.events';
 import { StreamState } from './stream.state';
-import type { StepPlace } from './stream.types';
+import type { StepPlace, StreamEntry } from './stream.types';
 import type { StreamEdit } from './stream-edit.types';
 import { StreamEditChange } from './stream-edit-change';
 
@@ -236,6 +236,17 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    */
   isEnrolling(): boolean {
     return this.canActivate();
+  }
+
+  /**
+   * Вид входа для записи: в наборе — зачисление, идущий — заявка ментору;
+   * завершённый и архивный не принимают. Одно знание для правила
+   * `streamOpen` и выбора вида при создании записи.
+   */
+  entry(): StreamEntry {
+    if (this.isEnrolling()) return 'enrollment';
+    if (this.isRunning()) return 'request';
+    return 'closed';
   }
 
   /** Тексты потока правятся, пока он не в архиве. */

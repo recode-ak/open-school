@@ -3,11 +3,12 @@ import {
   GetGroupInviteUcDef,
   GetStreamUcDef,
   GetStudentProgressUcDef,
+  StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { StudyHubScreenDef } from '@o-scl/ui';
-import { CoreErrors, err, ok } from 'dmg-core';
+import { err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
+import { StreamEntryNotice } from '../shared/stream-entry-notice';
 import {
   CANDIDATE_RECORD,
   CANDIDATE_USER,
@@ -17,14 +18,13 @@ import {
 } from '../streams-world.test-kit';
 import { StudentReinstatedNotificationCode } from './student-reinstated.ncode';
 
-// Код уведомления студенту «Возвращён в поток» (событие `reinstated`):
-// название потока — из `getStream`, прогресс — из `getStudentProgress` по
-// записи из payload, оба от имени студента. Число «N из M» — `module` домена,
-// своей арифметики нет (DOM-18). Нет прогресса или чтение отказало — данные
-// без `progress`: возврат важнее счётчика; нет потока — отказ загрузки.
-// Получатель — `userId` из payload (`from: 'payload'` в Def). Ссылка —
-// `streamEnrolled` этого потока. Ссылка в группу — `getGroupInvite` от имени
-// студента: пусто или отказ — без неё (кнопки нет). Тексты — снимки примеров.
+// Код уведомления студенту «Возвращён в поток» (событие `reinstated`).
+// Название потока, ссылка в группу и ссылка на экран — общая часть уведомлений
+// о входе (`StreamEntryNotice`), её ветки — `shared/stream-entry-notice.test.ts`.
+// Своё — прогресс из `getStudentProgress` по записи из payload от имени
+// студента: число «N из M» — `module` домена, своей арифметики нет (DOM-18);
+// нет прогресса или чтение отказало — данные без `progress`: возврат важнее
+// счётчика. Получатель — `userId` из payload (Def). Тексты — снимки примеров.
 
 const STREAM = streamId(1);
 
@@ -114,42 +114,33 @@ describe('studentReinstated — данные', () => {
   );
 });
 
-describe('studentReinstated — ссылка в группу', () => {
-  test('getGroupInvite отдал адрес — inviteUrl в данных; чтение пустым входом', async () => {
+describe('studentReinstated — общая часть', () => {
+  test('название и ссылка в группу — из StreamEntryNotice, прогресс — рядом', async () => {
     const stub = stubOf().answer(GetGroupInviteUcDef, ok({ inviteUrl: URL }));
+    const helper = stubOf().answer(GetGroupInviteUcDef, ok({ inviteUrl: URL }));
 
-    const result = await code.load({ payload, read: stub.read });
-
-    expect(result).toStrictEqual(
+    expect(await code.load({ payload, read: stub.read })).toStrictEqual(
       ok({
-        streamTitle: 'Поток 1',
+        ...(await StreamEntryNotice.data(helper.read, payload)),
         progress: { completed: 7, total: 20 },
-        inviteUrl: URL,
       }),
     );
-    expect(stub.calls).toContainEqual({ uc: 'getGroupInvite', input: {} });
   });
 
-  test('отказ чтения ссылки — данные без inviteUrl, уведомление уходит', async () => {
+  test('отказ чтения потока — уведомление уходит без названия, прогресс остаётся', async () => {
     const stub = stubOf().answer(
-      GetGroupInviteUcDef,
-      err(
-        CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
-      ),
+      GetStreamUcDef,
+      err(StreamErrors.NOT_FOUND.make({ streamId: STREAM })),
     );
 
-    const result = await code.load({ payload, read: stub.read });
-
-    expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', progress: { completed: 7, total: 20 } }),
+    expect(await code.load({ payload, read: stub.read })).toStrictEqual(
+      ok({ progress: { completed: 7, total: 20 } }),
     );
   });
-});
 
-describe('studentReinstated — ссылка', () => {
-  test('одна ссылка — «Моя учёба» с записью этого потока из payload', () => {
-    expect(code.links(undefined, payload)).toEqual([
-      StudyHubScreenDef.at({ streamId: STREAM }),
-    ]);
+  test('ссылки — из StreamEntryNotice по payload', () => {
+    expect(code.links(undefined, payload)).toEqual(
+      StreamEntryNotice.links(payload),
+    );
   });
 });

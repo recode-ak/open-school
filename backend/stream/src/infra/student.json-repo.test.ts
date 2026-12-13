@@ -49,13 +49,14 @@ new RepoContract<StudentAr, StudentState, StudentRepo>({
   fake: () => new StudentRepoFake(),
   sample: (uuid) =>
     expectOk(
-      StudentAr.createEnrolled(
+      StudentAr.create(
         {
           uuid,
           streamId: STREAM,
           userId: USER,
           moduleId: MODULE,
           firstStepId: STEP,
+          entry: 'enrollment',
         },
         T0,
       ),

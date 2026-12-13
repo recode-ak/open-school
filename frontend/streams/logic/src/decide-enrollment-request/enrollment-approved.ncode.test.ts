@@ -2,10 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import {
   GetGroupInviteUcDef,
   GetStreamUcDef,
+  StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { StudyHubScreenDef } from '@o-scl/ui';
-import { CoreErrors, err, ok } from 'dmg-core';
+import { err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
+import { StreamEntryNotice } from '../shared/stream-entry-notice';
 import {
   CANDIDATE_RECORD,
   CANDIDATE_USER,
@@ -14,11 +15,11 @@ import {
 } from '../streams-world.test-kit';
 import { EnrollmentApprovedNotificationCode } from './enrollment-approved.ncode';
 
-// Код уведомления студенту «Заявка принята» (событие `requestApproved`):
-// название потока — из `getStream` от имени студента. Получатель — сам
-// студент из payload (`userId`). Ссылка — `streamEnrolled` этого потока: там
-// «Войти в группу» и «Моя учёба». Ссылка в группу — из `getGroupInvite` от
-// имени студента, пусто или отказ — без неё (кнопки нет). Тексты — снимки примеров.
+// Код уведомления студенту «Заявка принята» (событие `requestApproved`).
+// Данные и ссылка — общая часть уведомлений о входе (`StreamEntryNotice`) по
+// payload; её ветки (отказ чтения потока или ссылки в группу) —
+// `shared/stream-entry-notice.test.ts`. Получатель — студент из payload
+// (`userId`, Def). Тексты — снимки примеров.
 
 const STREAM = streamId(1);
 
@@ -31,52 +32,35 @@ const payload = {
 
 const code = new EnrollmentApprovedNotificationCode();
 
-const URL = 'https://t.me/+schoolStudentsInvite';
+const stubOf = () =>
+  new ReadStub()
+    .answer(GetStreamUcDef, ok(streamOf(1, { status: 'active' })))
+    .answer(GetGroupInviteUcDef, ok({ inviteUrl: 'https://t.me/+invite' }));
 
-describe('enrollmentApproved — данные', () => {
-  test('название потока — из getStream по streamId из payload; ссылка в группу — из getGroupInvite пустым входом', async () => {
-    const stub = new ReadStub()
-      .answer(GetStreamUcDef, ok(streamOf(1, { status: 'active' })))
-      .answer(GetGroupInviteUcDef, ok({ inviteUrl: URL }));
+describe('enrollmentApproved — данные и ссылка', () => {
+  test('load делегирует в StreamEntryNotice данные по payload события', async () => {
+    const mine = stubOf();
+    const helper = stubOf();
 
-    const result = await code.load({ payload, read: stub.read });
-
-    expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', inviteUrl: URL }),
+    expect(await code.load({ payload, read: mine.read })).toEqual(
+      ok(await StreamEntryNotice.data(helper.read, payload)),
     );
-    expect(stub.calls).toContainEqual({
-      uc: 'getStream',
-      input: { streamId: STREAM },
-    });
-    expect(stub.calls).toContainEqual({ uc: 'getGroupInvite', input: {} });
   });
 
-  test.each([
-    ['ответ без ссылки', ok({})],
-    [
-      'отказ чтения',
-      err(
-        CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
-      ),
-    ],
-  ] as const)(
-    '%s — данные без inviteUrl, уведомление уходит',
-    async (_, answer) => {
-      const stub = new ReadStub()
-        .answer(GetStreamUcDef, ok(streamOf(1, { status: 'active' })))
-        .answer(GetGroupInviteUcDef, answer);
+  test('отказ чтения потока — уведомление уходит без названия', async () => {
+    const stub = stubOf().answer(
+      GetStreamUcDef,
+      err(StreamErrors.NOT_FOUND.make({ streamId: STREAM })),
+    );
 
-      const result = await code.load({ payload, read: stub.read });
+    expect(await code.load({ payload, read: stub.read })).toEqual(
+      ok({ inviteUrl: 'https://t.me/+invite' }),
+    );
+  });
 
-      expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1' }));
-    },
-  );
-});
-
-describe('enrollmentApproved — ссылка', () => {
-  test('одна ссылка — «Моя учёба» с записью этого потока из payload', () => {
-    expect(code.links(undefined, payload)).toEqual([
-      StudyHubScreenDef.at({ streamId: STREAM }),
-    ]);
+  test('ссылки — из StreamEntryNotice по payload', () => {
+    expect(code.links(undefined, payload)).toEqual(
+      StreamEntryNotice.links(payload),
+    );
   });
 });

@@ -36,9 +36,11 @@ const restore = (
 /** Признак для отметок бездействия: программа не пройдена — пороги действуют. */
 const LEARNING = { awaitsOutcome: false };
 
-describe('StudentAr.createEnrolled', () => {
+describe('StudentAr.create — вход в набор (entry enrollment)', () => {
   it('студент enrolled: шагов нет, currentStepId = первый шаг, enrolledAt = at, version 0', () => {
-    const ar = expectOk(StudentAr.createEnrolled(input, T0));
+    const ar = expectOk(
+      StudentAr.create({ ...input, entry: 'enrollment' }, T0),
+    );
     expect(ar.snapshot()).toEqual({
       uuid: STUDENT,
       streamId: STREAM,
@@ -52,11 +54,25 @@ describe('StudentAr.createEnrolled', () => {
       version: 0,
     });
   });
+
+  it('единственное событие enrolled', () => {
+    const ar = expectOk(
+      StudentAr.create({ ...input, entry: 'enrollment' }, T0),
+    );
+    expect(ar.pullEvents()).toEqual([
+      StudentEvents.enrolled.make({
+        studentId: STUDENT,
+        userId: USER,
+        streamId: STREAM,
+        moduleId: MODULE,
+      }),
+    ]);
+  });
 });
 
-describe('StudentAr.createRequested (заявка в идущий поток)', () => {
+describe('StudentAr.create — заявка в идущий поток (entry request)', () => {
   it('запись requested: шагов нет, currentStepId = первый шаг, enrolledAt = момент подачи, version 0', () => {
-    const ar = expectOk(StudentAr.createRequested(input, T0));
+    const ar = expectOk(StudentAr.create({ ...input, entry: 'request' }, T0));
     expect(ar.snapshot()).toEqual({
       uuid: STUDENT,
       streamId: STREAM,
@@ -72,7 +88,7 @@ describe('StudentAr.createRequested (заявка в идущий поток)', 
   });
 
   it('единственное событие requested (не enrolled)', () => {
-    const ar = expectOk(StudentAr.createRequested(input, T0));
+    const ar = expectOk(StudentAr.create({ ...input, entry: 'request' }, T0));
     expect(ar.pullEvents()).toEqual([
       StudentEvents.requested.make({
         studentId: STUDENT,
