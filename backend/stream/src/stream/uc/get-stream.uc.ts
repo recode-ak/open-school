@@ -40,8 +40,8 @@ export class GetStreamUc extends UseCaseFromDef<
   /**
    * Право считает Policy, UI его не вычисляет: гость и система без человека —
    * `false`. `canX` = право И переход допустим; флаги правки — право И
-   * допустимость по статусу. `startDay` и `startTime` — день и время школы по
-   * `startDate`, `topicRemovalDay` — для уведомлений о завершении.
+   * допустимость по статусу. `topicRemovalDay` — день удаления темы
+   * в зоне школы для уведомлений о завершении.
    */
   protected async execute(
     _: Input,
@@ -61,11 +61,9 @@ export class GetStreamUc extends UseCaseFromDef<
     );
     const isMentor = subject !== undefined && stream.isMentoredBy(subject.uuid);
     const view = stream.view();
-    const topicRemovalDay = this.removalDay(stream);
+    const topicRemovalDay = stream.topicRemovalDay(this.day);
     return ok({
       ...view,
-      startDay: this.day.dayOf(view.startDate),
-      startTime: this.resolve.schoolZone.formatTime(view.startDate),
       ...(topicRemovalDay === undefined ? {} : { topicRemovalDay }),
       canManage,
       canActivate: canManage && stream.canActivate(),
@@ -76,13 +74,7 @@ export class GetStreamUc extends UseCaseFromDef<
       canEditDescription: canEdit && stream.isDescriptionEditable(),
       canEditEnrollment: canEdit && stream.isEnrollmentKeyEditable(),
       isEnrolling: stream.isEnrolling(),
-      acceptsEntry: stream.isInProgress(),
+      acceptsEntry: stream.entry() !== 'closed',
     });
-  }
-
-  /** День удаления живой темы в зоне школы; темы или срока нет — нет и дня. */
-  private removalDay(stream: StreamAr): string | undefined {
-    const removeAt = stream.topicRemoveAt();
-    return removeAt === undefined ? undefined : this.day.dayOf(removeAt);
   }
 }

@@ -33,8 +33,6 @@ const streamOf = (uuid: string) => ({
   title: 'Поток',
   description: 'Описание потока',
   startDate: 0,
-  startDay: 'пятница',
-  startTime: '19:00 (UTC+5)',
   status: 'enrollment' as const,
   contentSnapshot: [],
   requiresEnrollmentKey: false,

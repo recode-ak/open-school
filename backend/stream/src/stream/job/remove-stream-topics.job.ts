@@ -35,7 +35,7 @@ export class RemoveStreamTopicsJob extends JobFromDef<
   private async removeTopic(stream: StreamAr, uow: UnitOfWork) {
     const { streams, topics } = this.resolve;
     const at = this.now();
-    const handle = stream.topicHandle();
+    const handle = stream.topicPlace()?.topic;
     // Выборка отдаёт потоки с темой; ветка нужна лишь типу `string | undefined`.
     if (handle === undefined) return ok();
     const removed = await topics.remove(handle);

@@ -98,23 +98,6 @@ describe('GetStreamUc — слово не отдаётся и управляющ
   });
 });
 
-describe('GetStreamUc — startDay: день старта по зоне школы', () => {
-  const uc = () => new GetStreamUc(env.deps, StreamModuleDef);
-  // Границы суток зоны — `school-day.test.ts` (`SchoolDay.dayOf`).
-  it('startTime — время старта по зоне школы с подписью зоны: 14:00 UTC → «19:00 (UTC+5)»', async () => {
-    env.streams.seed(
-      state('enrollment', { startDate: Date.UTC(2026, 5, 1, 14) }),
-    );
-
-    const view = expectOk(
-      await uc().handle({ streamId: STREAM }, student, REQ),
-    );
-
-    expect(view.startDay).toBe('2026-06-01');
-    expect(view.startTime).toBe('19:00 (UTC+5)');
-  });
-});
-
 // Тема потока в карточке: `topicRemovalDay` — день удаления темы по
 // зоне школы нужен уведомлениям о завершении; их читает и система (D-UI-143).
 describe('GetStreamUc — день удаления темы', () => {

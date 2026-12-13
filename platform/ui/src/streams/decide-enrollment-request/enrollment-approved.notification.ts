@@ -19,18 +19,19 @@ import { MARKDOWN_STREAM_TITLE } from '../shared/stream-topic-data';
  * Студент узнаёт, что ментор принял его заявку в идущий поток. Получатель —
  * сам студент из события. Ссылка в группу читает `GetGroupInviteUcDef` от имени
  * студента: есть — кнопка «Войти в группу», нет или отказ — уведомление уходит
- * без неё. Ссылка на экран — «Моя учёба» с записью этого потока.
+ * без неё. Название потока не прочиталось — уведомление уходит без него.
+ * Ссылка на экран — «Моя учёба» с записью этого потока.
  */
 export const EnrollmentApprovedNotificationDef = NotificationDef.define({
   name: 'enrollmentApproved',
   label: 'Заявка принята',
   description:
-    'Студенту сообщают, что ментор принял его заявку в идущий поток: название потока; кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
+    'Студенту сообщают, что ментор принял его заявку в идущий поток: название потока (не прочиталось — текст без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
   event: StudentEvents.requestApproved,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetGroupInviteUcDef],
   data: v.object({
-    streamTitle: StreamTitle,
+    streamTitle: v.optional(StreamTitle),
     inviteUrl: v.optional(GroupInviteUrlField),
   }),
   actions: {
@@ -72,6 +73,12 @@ export const EnrollmentApprovedNotificationDef = NotificationDef.define({
       description:
         'Название потока со спецсимволами MarkdownV2 — проверка экранирования.',
       data: { streamTitle: MARKDOWN_STREAM_TITLE },
+    },
+    noTitle: {
+      label: 'Без названия потока',
+      description:
+        'Название потока не прочиталось (поток недоступен студенту): текст без названия, ссылка на группу есть.',
+      data: { inviteUrl: GROUP_INVITE_EXAMPLE_URL },
     },
   },
 });

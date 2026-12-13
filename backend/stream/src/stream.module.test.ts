@@ -121,7 +121,7 @@ describe('createStreamModule', () => {
     off();
 
     expect(port.calls).toHaveLength(1);
-    expect((await fromDisk(STREAM))?.topicHandle()).toBe(HANDLE);
+    expect((await fromDisk(STREAM))?.topicPlace()?.topic).toBe(HANDLE);
   });
 
   it('runJob: тема, чей срок наступил, удалена — факт записан в поток на диске', async () => {

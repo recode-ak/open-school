@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/streams/enrollmentApproved`
 
-Студенту сообщают, что ментор принял его заявку в идущий поток: название потока; кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.
+Студенту сообщают, что ментор принял его заявку в идущий поток: название потока (не прочиталось — текст без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.
 
 Код: `platform/ui/src/streams/decide-enrollment-request/enrollment-approved.notification.ts`, `frontend/streams/logic/src/decide-enrollment-request/enrollment-approved.ncode.ts`, `frontend/streams/chat/src/decide-enrollment-request/enrollment-approved.view.ts`
 
@@ -33,11 +33,11 @@
 
 ## Свойства
 
-- `examples`: approved, noLink, long, markdown
+- `examples`: approved, noLink, long, markdown, noTitle
 
 ### `data`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `streamTitle` | string | да | Название потока |
+| `streamTitle` | string | нет | Название потока |
 | `inviteUrl` | string | нет | Ссылка школы в группу студентов с заявкой; домен её не отдал — поля нет |

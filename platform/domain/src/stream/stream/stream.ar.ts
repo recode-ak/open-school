@@ -12,12 +12,13 @@ import {
   type Timestamp,
 } from 'dmg-core';
 import * as v from 'valibot';
+import type { SchoolDay } from '../school-day';
 import { STUDENT_GROUP_KEY } from '../student-group.const';
 import type { StudentGroupKey } from '../student-group.types';
 import { StreamErrors } from './stream.errors';
 import { StreamEvents } from './stream.events';
 import { StreamState } from './stream.state';
-import type { StepPlace } from './stream.types';
+import type { StepPlace, StreamEntry } from './stream.types';
 import type { StreamEdit } from './stream-edit.types';
 import { StreamEditChange } from './stream-edit-change';
 
@@ -238,6 +239,17 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return this.canActivate();
   }
 
+  /**
+   * Вид входа для записи: в наборе — зачисление, идущий — заявка ментору;
+   * завершённый и архивный не принимают. Одно знание для правила
+   * `streamOpen` и выбора вида при создании записи.
+   */
+  entry(): StreamEntry {
+    if (this.isEnrolling()) return 'enrollment';
+    if (this.isRunning()) return 'request';
+    return 'closed';
+  }
+
   /** Тексты потока правятся, пока он не в архиве. */
   isDescriptionEditable(): boolean {
     return this.state.status !== 'archived';
@@ -414,14 +426,13 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return this.state.topicRemovedAt !== undefined;
   }
 
-  /** Ссылка на тему `<chat_id>:<thread_id>`; живой темы нет — нет. */
-  topicHandle(): string | undefined {
-    return this.state.topic?.handle;
-  }
-
-  /** Момент, с которого тему удаляет Job; нет темы или срока — нет. */
-  topicRemoveAt(): Timestamp | undefined {
-    return this.state.topic?.removeAt;
+  /**
+   * День школы, с которого тему удаляет Job, — для текстов уведомлений и
+   * экранов; живой темы или срока нет — нет и дня.
+   */
+  topicRemovalDay(day: SchoolDay): string | undefined {
+    const removeAt = this.state.topic?.removeAt;
+    return removeAt === undefined ? undefined : day.dayOf(removeAt);
   }
 
   /**
@@ -429,7 +440,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    * смотрим — после завершения поток может уйти в архив раньше срока.
    */
   isTopicDue(at: Timestamp): boolean {
-    const removeAt = this.topicRemoveAt();
+    const removeAt = this.state.topic?.removeAt;
     return removeAt !== undefined && at >= removeAt;
   }
 
@@ -448,7 +459,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   /** Место живой темы в группе студентов; темы нет — нет и места. */
   topicPlace(): StreamTopicPlace | undefined {
-    const topic = this.topicHandle();
+    const topic = this.state.topic?.handle;
     return topic === undefined
       ? undefined
       : { community: STUDENT_GROUP_KEY, topic };

@@ -34,6 +34,7 @@ import {
   SESSION_RETURN_WINDOW_MINUTES,
   type SessionStats,
   type SessionSummary,
+  type StudentEntry,
   WARN_AFTER_DAYS,
 } from './student.types';
 import { StudySessionLog, StudySessionViewVo } from './study-session-log';
@@ -238,13 +239,17 @@ export const StudentView = v.pipe(
 
 export type StudentView = v.InferOutput<typeof StudentView>;
 
-/** Вход зачисления: идентификаторы, шаг `firstStepId` — первый шаг потока. */
-export type EnrollStudent = {
+/**
+ * Вход создания записи: идентификаторы, шаг `firstStepId` — первый шаг
+ * потока, `entry` — вид входа, который выбрал поток.
+ */
+export type CreateStudent = {
   readonly uuid: string;
   readonly streamId: string;
   readonly userId: string;
   readonly moduleId: string;
   readonly firstStepId: string;
+  readonly entry: StudentEntry;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -262,55 +267,34 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     super(StudentArDef, state, events);
   }
 
-  /** Зачисление: студент `enrolled`, шагов нет, текущий — первый; событие `enrolled`. */
-  static createEnrolled(
-    input: EnrollStudent,
-    at: Timestamp,
-  ): Result<StudentAr, never> {
-    const { uuid, streamId, userId, moduleId, firstStepId } = input;
-    const state: StudentState = {
-      ...StudentAr.newState(uuid, at),
-      streamId,
-      userId,
-      enrolledAt: at,
-      status: 'enrolled',
-      currentStepId: firstStepId,
-      steps: [],
-    };
-    const enrolled = StudentEvents.enrolled.make({
-      studentId: uuid,
-      userId,
-      streamId,
-      moduleId,
-    });
-    return ok(new StudentAr(state, [enrolled]));
-  }
-
   /**
-   * Заявка в идущий поток: запись `requested` без шагов, `enrolledAt` — момент
-   * подачи, событие `requested`. Первый шаг заявки не окончательный —
+   * Вход в поток: в набор — студент `enrolled` и событие `enrolled`, в идущий
+   * поток — заявка `requested` и событие `requested`. Вид входа выбирает поток
+   * (`StreamAr.entry()`), агрегат его не знает. Шагов нет, текущий — первый,
+   * `enrolledAt` — момент входа; первый шаг заявки не окончательный —
    * `approve` берёт первый шаг снимка на момент одобрения.
    */
-  static createRequested(
-    input: EnrollStudent,
-    at: Timestamp,
-  ): Result<StudentAr, never> {
-    const { uuid, streamId, userId, firstStepId } = input;
+  static create(input: CreateStudent, at: Timestamp): Result<StudentAr, never> {
+    const { uuid, streamId, userId, moduleId, firstStepId, entry } = input;
+    const enrolled = entry === 'enrollment';
     const state: StudentState = {
       ...StudentAr.newState(uuid, at),
       streamId,
       userId,
       enrolledAt: at,
-      status: 'requested',
+      status: enrolled ? 'enrolled' : 'requested',
       currentStepId: firstStepId,
       steps: [],
     };
-    const requested = StudentEvents.requested.make({
-      studentId: uuid,
-      userId,
-      streamId,
-    });
-    return ok(new StudentAr(state, [requested]));
+    const event = enrolled
+      ? StudentEvents.enrolled.make({
+          studentId: uuid,
+          userId,
+          streamId,
+          moduleId,
+        })
+      : StudentEvents.requested.make({ studentId: uuid, userId, streamId });
+    return ok(new StudentAr(state, [event]));
   }
 
   /** Восстановление из хранилища — запись разобрана `StudentArDef.state`. */

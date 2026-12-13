@@ -369,3 +369,9 @@ export type InactivityFacts = {
   /** Программа пройдена, итога нет — `StudentProgressDqs.awaitsOutcome()`. */
   readonly awaitsOutcome: boolean;
 };
+
+/**
+ * Вид входа в поток для новой записи: в набор — зачисление, в идущий
+ * поток — заявка ментору. Выбирает поток (`StreamAr.entry()`).
+ */
+export type StudentEntry = 'enrollment' | 'request';

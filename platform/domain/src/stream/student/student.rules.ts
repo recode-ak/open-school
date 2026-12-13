@@ -37,7 +37,7 @@ const streamOpen = DomainRuleDef.define({
     'Записаться можно в поток в наборе или идущий: в наборе — зачисление, в идущем — заявка ментору.',
   error: StudentErrors.ENROLLMENT_CLOSED,
   check: ({ stream }: Pick<EnrollStudentCtx, 'stream'>) =>
-    stream.isInProgress() ? ok() : StudentErrors.ENROLLMENT_CLOSED.err(),
+    stream.entry() === 'closed' ? StudentErrors.ENROLLMENT_CLOSED.err() : ok(),
 });
 
 /**

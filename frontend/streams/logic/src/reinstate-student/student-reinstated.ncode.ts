@@ -1,12 +1,5 @@
-import {
-  GetGroupInviteUcDef,
-  GetStreamUcDef,
-  GetStudentProgressUcDef,
-} from '@o-scl/domain/stream/contract';
-import {
-  type StudentReinstatedNotificationDef,
-  StudyHubScreenDef,
-} from '@o-scl/ui';
+import { GetStudentProgressUcDef } from '@o-scl/domain/stream/contract';
+import type { StudentReinstatedNotificationDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
 import {
   type Address,
@@ -14,29 +7,25 @@ import {
   type NotificationLoadContext,
   type NotificationPayloadOf,
 } from 'dmg-ui';
+import { StreamEntryNotice } from '../shared/stream-entry-notice';
 
 type Note = typeof StudentReinstatedNotificationDef;
 
 /**
- * Код `studentReinstated`: название потока и прогресс читаются от имени
- * студента. Прогресс — `module` домена как есть (DOM-18); отказ чтения или
- * ответ без расчётов — данные без `progress`: возврат важнее счётчика.
- * Ссылку в группу читает `getGroupInvite`: пусто или отказ — данные без
- * `inviteUrl` (кнопки нет). Отказ чтения потока — отказ загрузки. Ссылка на
- * экран — «Моя учёба» с записью этого потока.
+ * Код `studentReinstated`: название потока, ссылка в группу и ссылка на «Моя
+ * учёба» — общая часть уведомлений о входе (`StreamEntryNotice`) от имени
+ * студента. Своё — прогресс: `module` домена как есть (DOM-18); отказ чтения
+ * или ответ без расчётов — данные без `progress`: возврат важнее счётчика.
  */
 export class StudentReinstatedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
-    const { streamId, studentId } = payload;
-    const stream = await read(GetStreamUcDef, { streamId });
-    if (!stream.ok) return stream;
-    const progress = await read(GetStudentProgressUcDef, { studentId });
+    const entry = await StreamEntryNotice.data(read, payload);
+    const progress = await read(GetStudentProgressUcDef, {
+      studentId: payload.studentId,
+    });
     const module = progress.ok ? progress.value.progress?.module : undefined;
-    const invite = await read(GetGroupInviteUcDef, {});
-    const inviteUrl = invite.ok ? invite.value.inviteUrl : undefined;
     return ok({
-      streamTitle: stream.value.title,
-      ...(inviteUrl === undefined ? {} : { inviteUrl }),
+      ...entry,
       ...(module === undefined
         ? {}
         : { progress: { completed: module.completed, total: module.total } }),
@@ -47,7 +36,6 @@ export class StudentReinstatedNotificationCode extends NotificationCode<Note> {
     _data: unknown,
     payload: NotificationPayloadOf<Note>,
   ): readonly Address[] {
-    const { streamId } = payload;
-    return [StudyHubScreenDef.at({ streamId })];
+    return StreamEntryNotice.links(payload);
   }
 }
