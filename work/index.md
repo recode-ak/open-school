@@ -1,6 +1,6 @@
 # Работы
 
-Экземпляры процессов. Устройство каталога — `docs/roadmap/dev-system.md`, § 9; как завести работу и когда она уходит в архив — `docs/product/processes/development.md`; закрытые — [archive/index.md](./archive/index.md).
+Экземпляры процессов. Устройство каталога — `AGENTS.md`, «Среда»; как завести работу и когда она уходит в архив — `docs/product/processes/development.md`; закрытые — [archive/index.md](./archive/index.md).
 
 ## В работе
 

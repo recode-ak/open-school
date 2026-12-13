@@ -34,10 +34,8 @@
 
 ### Среда
 
-- **Другая комната** — отдельный агент с приглашением; лист специалиста и навыки он читает по путям. Как запустить отдельного агента — средство среды; нет его — новая сессия той же среды с текстом приглашения первым сообщением.
-- **Приглашение** несёт пути листа специалиста (основа и дополнение) и общего блока, шаг, режим работы, пути входных артефактов и куда записать результат. Контекст из комнаты в комнату сам не переходит.
+- **Другая комната** — отдельный агент с приглашением; что несёт приглашение — `node_modules/dmg-core/docs/product/manager.md`, «Другая комната». Как запустить отдельного агента — средство среды; нет его — новая сессия той же среды с текстом приглашения первым сообщением.
 - **Работы — `work/`:** трек — `work/<дата>-<имя>/` (`spec.md`, `plan.md`, `tasks.md`, `briefs/`, `journal.md`, `summary.md`), малая работа — `work/<дата>-<имя>/work.md` и вспомогательное рядом; закрытые — `work/archive/` (что остаётся и когда — дополнение `docs/product/processes/development.md`, «Дополнительно к «Закрытие работы»»). «План», «трек», «статус» — это они.
-- **Гейт — по уровням** (`node_modules/dmg-core/docs/product/processes/shared/implementation.md`, «Гейт по уровням»): шаг — `bun test <файл>`; фаза — `bun run scripts/agent-gate.ts`; работа — `bun run check`.
 
 ## Контент курса
 
@@ -45,23 +43,19 @@
 
 ## Где искать
 
-Вход документации проекта — `llms.txt`; устройство дерева — `node_modules/dmg-core/docs/reference/docs-format.md`.
+Вход документации проекта — `llms.txt`. Вопрос без процесса — сразу сюда:
 
 | Вопрос | Где ответ |
 |---|---|
-| как устроен пакет `dmg-*` | `node_modules/dmg-core/llms.txt`, `node_modules/dmg-ui/llms.txt` → оглавление → лист |
-| что есть сейчас (модули, UC, события, ошибки, экраны, кто кого вызывает) | `docs/state/index.md`: сначала страница модуля, к коду — по строке «Код:»; в ответе путь — к коду из «Код:», страница — источник; логики внутри UC и экранов, значений (сроки, лимиты), текстов, вызовов из скриптов и тестов там нет — за ними в код; точечное «где определён X» — сразу код и `grep` |
-| что затронет изменение X, кто вызывает X | `bunx dmg-core impact <id>`, `bunx dmg-core who-calls <id>` (хвост `id` вместо полного), все связи узла — `show <id>`; до чтения страниц `docs/state/`; карта, а не код — логика, значения и тексты в коде |
-| что есть в коде | Def модулей и `AppDef` (`platform/domain/src/open-school.app.ts`), `bun run graph` |
+| что затронет изменение X, кто вызывает X | `bunx dmg-core impact <id>`, `bunx dmg-core who-calls <id>`, все связи узла — `show <id>` (хвост `id` вместо полного) |
+| что есть сейчас: модули, UC, события, ошибки, экраны | `docs/state/index.md` → страница модуля, к коду — по строке «Код:» |
 | почему так | `bunx dmg-core docs show <ID>` — решения, правила, долг трёх репо |
-| как сделать артефакт вида | навык слоя: домен и прикладной слой — `node_modules/dmg-core/docs/guides/index.md`, UI и каналы — `node_modules/dmg-ui/docs/guides/index.md` → гайд вида; привязка к монорепо — `docs/guides/architecture/layout.md` (пакеты, эталон `wish`), `docs/guides/architecture/naming.md` (генератор, раскладка, фронт), `docs/guides/architecture/rules.md` (правила с ID по пакетам); фронт проекта — `docs/guides/architecture/frontend.md` |
-| как и чем тестировать X, что не повторять в тесте | `docs/guides/testing/index.md` → пирамида пакета (`node_modules/dmg-core/docs/reference/testing.md`; UI — `node_modules/dmg-ui/docs/reference/testing.md`); признаки лишнего теста — `docs/roadmap/debt/README.md` § 3.1 |
-| как спросить человека | общий блок `node_modules/dmg-core/docs/product/people/common.md` (+ дополнения `node_modules/dmg-ui/docs/product/people/common.md` и `docs/product/people/common.md`), «Что идёт человеку» и «Как спрашивать» |
-| завести, перенести, удалить лист документации | documentalist — `node_modules/dmg-core/docs/product/people/documentalist.md` и дополнение `docs/product/people/documentalist.md`; формат дерева — `docs-format.md` (выше) |
+
+Остальное («вопрос в работе → где ответ») — общий блок специалистов, «Где искать»: `node_modules/dmg-core/docs/product/people/common.md`, строки слоя UI — `node_modules/dmg-ui/docs/product/people/common.md`, пути open-school — `docs/product/people/common.md`.
 
 ## Код и платформа
 
-**Перед созданием или правкой кода** — навык слоя (строка «как сделать артефакт вида» выше) и правила с ID: пакета и проекта (`docs/guides/architecture/rules.md`; новая машинная проверка — там же, «Новая проверка проекта»).
+**Перед созданием или правкой кода** — навык слоя (домен и прикладной слой — `node_modules/dmg-core/docs/guides/index.md`, UI и каналы — `node_modules/dmg-ui/docs/guides/index.md`) и правила с ID: пакета и проекта (`docs/guides/architecture/rules.md`; новая машинная проверка — там же, «Новая проверка проекта»).
 
 - Код: класс с зоной ответственности и API; свободная функция — только с обоснованием; типы простые, в `*.types.ts`.
 - `dmg-core` и `dmg-ui` правятся в своих репо, не в `node_modules` и не из работы продукта: продукт подаёт заявку (`node_modules/dmg-core/docs/product/platform/processes/request.md`), правку делает команда платформы своей работой в репо пакета; подъём версии в open-school — `docs/guides/ops/commands.md`, «Подъём пакета платформы».

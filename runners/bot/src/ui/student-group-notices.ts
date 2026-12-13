@@ -5,7 +5,7 @@ import type { GroupNewcomer } from './student-group-guard.types';
  * Тексты сторожа группы студентов (`Message` для `messenger.notify`). D-DEBT-21:
  * строки оболочки, а не `NotificationDef` — у человека без аккаунта нет записи
  * и события домена. Факт называется как есть, затем — что сделать
- * (`docs/product/about/ux.md` §§ 8–9); экранирование разметки — дело мессенджера.
+ * (`docs/product/about/ux.md` § 7); экранирование разметки — дело мессенджера.
  */
 export class StudentGroupNotices {
   /** Подавшему заявку без аккаунта: отклонена, как попасть. */

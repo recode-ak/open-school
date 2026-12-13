@@ -31,7 +31,7 @@ type TelegramSnapshotSpec = { readonly back?: boolean };
 
 /**
  * Рендер примеров для снимков (порт `ExampleRenderer` `dmg-ui`; альбом из
- * снимков — `docs/roadmap/test-modes.md`, «Альбом экранов — из снимков»):
+ * снимков — `docs/guides/testing/live-run.md`, «Альбом экранов — из снимков»):
  * экран — сборщик показа на возможностях Telegram с «Назад» беседы при
  * непустом пути; текст — как у `DialogRenderer` пакета; кнопки-ссылки —
  * строками `подпись (адрес)`, варианты — рядами Telegram, ряд — строкой

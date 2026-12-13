@@ -1,6 +1,6 @@
 # Новая организация разработки: первые опыты
 
-**Дата:** 2026-12-10…11. **Ветка:** `process-v2`. **Каркас системы:** [docs/roadmap/dev-system.md](../roadmap/dev-system.md). **Сырьё опытов:** [итог](../../work/archive/2026-12-11-ab-modeling/summary.md); сами варианты и приёмка — в git до `5e38ae6cf`.
+**Дата:** 2026-12-10…11. **Ветка:** `process-v2`. **Каркас системы:** `docs/roadmap/dev-system.md` (в git — `c23a78de6`). **Сырьё опытов:** [итог](../../work/archive/2026-12-11-ab-modeling/summary.md); сами варианты и приёмка — в git до `5e38ae6cf`.
 
 ## Цель
 

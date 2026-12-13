@@ -2,7 +2,7 @@
 // скрипт для вкладки web.telegram.org (версия /k/) с открытым чатом тестового
 // бота. Встраивается агентом через Claude in Chrome (javascript_tool) — целиком,
 // затем кейс (`stream-late-enrollment.case.js`). Не рабочий код open-school:
-// материал для трека `docs/roadmap/test-modes.md` (перенос в dmg-ui).
+// описание — `docs/guides/testing/live-run.md`.
 //
 // Устройство:
 //  - `__bot` — помощник: читает сообщения чата из DOM web Telegram
