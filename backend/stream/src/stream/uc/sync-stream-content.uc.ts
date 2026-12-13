@@ -72,7 +72,6 @@ export class SyncStreamContentUc extends UseCaseFromDef<
     // Устаревшее действие клиента — отказ до применения (D-57).
     const expected = this.expectVersion(stream, expectedVersion);
     if (!expected.ok) return expected;
-    const before = stream.version;
     const applied = new StreamContentSyncDcs(stream, students).apply(
       snapshot,
       confirmedStudentIds,
@@ -83,7 +82,7 @@ export class SyncStreamContentUc extends UseCaseFromDef<
     for (const student of changedStudents) {
       uow.register(student, this.resolve.students);
     }
-    if (stream.version !== before) uow.register(stream, this.resolve.streams);
+    uow.register(stream, this.resolve.streams);
     return ok({ mode, credited: [...credited] });
   }
 }
