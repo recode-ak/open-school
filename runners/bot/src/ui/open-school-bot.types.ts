@@ -27,7 +27,11 @@ export type OpenSchoolBotSpec = {
   readonly logger: ServerContext['logger'];
   /** От чьего имени бот регистрирует гостей. */
   readonly botAdminUuid: string;
-  /** Наблюдатель UI; нет — `LoggedUiObserver`: дефекты экранов — в лог. */
+  /**
+   * Наблюдатель UI беседы и уведомлений; нет — беседе `LoggedUiObserver`
+   * (дефекты экранов — в лог), уведомлениям — без записи: их дефект
+   * `UiNotifier` пишет в лог сам.
+   */
   readonly observer?: UiObserver;
   /** Ссылки на экраны: хранилище кодов и формат URL (`TelegramLinks.url`); нет — `/link` отвечает «Ссылки здесь не выдаются.». */
   readonly links?: ConversationLinks;
