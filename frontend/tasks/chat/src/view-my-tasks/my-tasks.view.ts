@@ -1,5 +1,6 @@
 import { WISH_PENDING_NOTE } from '@o-scl/fe-courses-chat/public';
 import { ContactLinks } from '@o-scl/fe-profile-chat/public';
+import { QUESTIONNAIRE_WORDS } from '@o-scl/fe-questionnaire-chat/public';
 import { GROUP_REQUEST_HEAD } from '@o-scl/fe-streams-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { MyTasksScreenDef, type PersonVo } from '@o-scl/ui';
@@ -176,7 +177,7 @@ const questionnaireCard = (text: TextBuilder, card: QuestionnaireCard) => {
   const unfinished =
     card.course === undefined
       ? TEXTS.questionnaireUnfinished
-      : `Анкета по курсу «${card.course}» не закончена.`;
+      : `${QUESTIONNAIRE_WORDS.ofCourse(card.course)} не закончена.`;
   head(
     text,
     TEXTS.questionnaireHead,

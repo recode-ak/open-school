@@ -38,18 +38,59 @@ describe('TextCopyScanner: копии', () => {
     expect(lines[0]).toContain('learning');
   });
 
-  it('шаблон без подстановок — тоже текст; с подстановкой — нет', () => {
-    const copied = scan([
+  it('шаблон без подстановок — тоже текст', () => {
+    const lines = scan([
       file(COURSES, `x(\`${TEXT}\`);`),
       file(LEARNING, `y('${TEXT}');`),
     ]);
-    const templated = scan([
-      file(COURSES, `x(\`${TEXT} \${n}\`);`),
-      file(LEARNING, `y(\`${TEXT} \${n}\`);`),
+
+    expect(lines).toHaveLength(1);
+  });
+
+  // Случай Т2 (D-OS-20, «Признак»): фраза после подстановки — `…${left}. Фраза.`;
+  // знаки и пробелы у разреза — не текст, край фразы без разреза — как есть.
+  it.each([
+    [
+      'после подстановки',
+      `x(\`📝 Анкета «\${title}» ждёт\${left}. ${TEXT}\`);`,
+    ],
+    ['перед подстановкой', `x(\`${TEXT} «\${n}»\`);`],
+    ['между подстановками', `x(\`\${a} — ${TEXT} (\${b})\`);`],
+  ])(
+    'статический кусок шаблона %s — текст: копия литерала другого модуля у места шаблона',
+    (_, template) => {
+      const lines = scan([
+        file(COURSES, template),
+        file(LEARNING, `y('${TEXT}');`),
+      ]);
+
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toStartWith(`${COURSES}:1: `);
+      expect(lines[0]).toContain('learning');
+    },
+  );
+
+  it.each([
+    ['голова', `x(\`${TEXT} \${n > 0 ? \`(\${n})\` : ''}\`);`],
+    ['хвост', `x(\`\${n > 0 ? \`(\${n})\` : ''} ${TEXT}\`);`],
+    ['вложенный шаблон', `x(\`\${n > 0 ? \`\${n} — ${TEXT}\` : ''}\`);`],
+  ])('шаблон внутри подстановки: %s — тоже кусок', (_, template) => {
+    const lines = scan([
+      file(COURSES, template),
+      file(LEARNING, `y('${TEXT}');`),
     ]);
 
-    expect(copied).toHaveLength(1);
-    expect(templated).toEqual([]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toStartWith(`${COURSES}:1: `);
+  });
+
+  it('кусок шаблона короче 12 знаков — не текст человека', () => {
+    expect(
+      scan([
+        file(COURSES, `x(\`\${n} Старт: \${d}\`);`),
+        file(LEARNING, `y(\`\${m} Старт: \${e}\`);`),
+      ]),
+    ).toEqual([]);
   });
 
   it('копия общего пакета фронта (`frontend/app`) в модуле — нарушение', () => {

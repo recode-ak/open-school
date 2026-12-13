@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { HomeMenuScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
 import type { RenderContext } from 'dmg-ui';
-import { DialogRenderer } from 'dmg-ui/chat-ui';
 import { ExamplePreview } from 'dmg-ui/testing';
-import { TELEGRAM_CAPABILITIES } from 'dmg-ui/tg-bot';
+import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
 import { UiChatWorld } from '../../tests/helpers/ui-chat-world';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
@@ -40,10 +39,9 @@ const preview = (subject: ReturnType<typeof subjectOf> | undefined) =>
   new ExamplePreview({
     set: OpenSchoolUiSetDef,
     codes: OpenSchoolBotCodes.ofSet(TEST_SCHOOL),
-    renderer: new DialogRenderer(
-      OpenSchoolBotViews.ofSet(),
-      TELEGRAM_CAPABILITIES,
-    ),
+    renderer: new TelegramSnapshotRenderer(OpenSchoolBotViews.ofSet(), {
+      back: false,
+    }),
     context: { ...baseContext, subject },
   });
 
