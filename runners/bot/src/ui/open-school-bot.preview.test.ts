@@ -795,18 +795,23 @@ describe('группа студентов — примеры и точечные
     },
   );
 
-  test('«Участники без основания», пример «list»: у каждой строки данных свой вариант «exclude» с её participantId', async () => {
-    const { outsiders } = (await viewOf(GroupOutsidersScreenDef, 'list'))
-      .data as { outsiders: readonly { participantId: string }[] };
-    const excludes = optionsOf(
-      await composed(GroupOutsidersScreenDef, 'list'),
-    ).filter((option) => 'name' in option && option.name === 'exclude');
+  test.each(['exclude', 'keep'])(
+    '«Участники без основания», пример «list»: у каждой строки данных свой вариант «%s» с её participantId',
+    async (action) => {
+      const { outsiders } = (await viewOf(GroupOutsidersScreenDef, 'list'))
+        .data as { outsiders: readonly { participantId: string }[] };
+      const variants = optionsOf(
+        await composed(GroupOutsidersScreenDef, 'list'),
+      ).filter((option) => 'name' in option && option.name === action);
 
-    expect(outsiders.length).toBeGreaterThan(1);
-    expect(
-      excludes.map((option) => ('value' in option ? option.value : undefined)),
-    ).toEqual(outsiders.map((outsider) => outsider.participantId));
-  });
+      expect(outsiders.length).toBeGreaterThan(1);
+      expect(
+        variants.map((option) =>
+          'value' in option ? option.value : undefined,
+        ),
+      ).toEqual(outsiders.map((outsider) => outsider.participantId));
+    },
+  );
 
   test('«Участники без основания», пример «empty»: вариантов «exclude» нет', async () => {
     expect(

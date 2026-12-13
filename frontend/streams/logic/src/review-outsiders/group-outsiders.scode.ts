@@ -15,18 +15,41 @@ import {
 type Outsiders = typeof GroupOutsidersScreenDef;
 
 const ROW_PREFIX = '🚪 Исключить: ';
-const KEEP_PREFIX = '✅ Оставить: ';
+/** Подпись второй кнопки пары: имя — один раз, на «Исключить». */
+const KEEP_LABEL = '✅ Оставить';
 
 /** Подпись строки без имени: профиля нет или чтение отказало. */
 const NO_NAME = 'без имени';
 
-/** Перечитать список после решения и после отказа «уже решено». */
-const reread = () => ({
-  command: ({ input }: { readonly input: { participantId: string } }) => ({
-    participantId: input.participantId,
+type Notes = typeof GroupOutsidersScreenDef.notes;
+
+/** Шаг решения по строке: что знает о нажатом — вход и показанные данные. */
+type Pressed = {
+  readonly input: { readonly participantId: string };
+  readonly data: DataOf<Outsiders>;
+};
+
+/** Имя человека нажатой строки — из показанного списка, без чтения. */
+const nameOf = ({ input, data }: Pressed): string =>
+  data.outsiders.find((row) => row.participantId === input.participantId)
+    ?.name ?? NO_NAME;
+
+/**
+ * Решение по строке: список перечитывается, заметка — что сделано и с кем;
+ * отказ «уже решено» — заметка «решать уже не нужно».
+ */
+const decide = (note: Notes['excluded'] | Notes['kept']) => ({
+  command: ({ input }: Pressed) => ({ participantId: input.participantId }),
+  done: (pressed: Pressed) => ({
+    to: GroupOutsidersScreenDef.at({}),
+    note: note.with({ name: nameOf(pressed) }),
   }),
-  done: () => GroupOutsidersScreenDef.at({}),
-  caught: () => GroupOutsidersScreenDef.at({}),
+  caught: (pressed: Pressed) => ({
+    to: GroupOutsidersScreenDef.at({}),
+    note: GroupOutsidersScreenDef.notes.alreadyDecided.with({
+      name: nameOf(pressed),
+    }),
+  }),
 });
 
 /** Действие строки видно, пока список не пуст. */
@@ -37,17 +60,18 @@ const whileListed = ({ data }: { readonly data: DataOf<Outsiders> }) =>
  * Код экрана «Участники без основания»: строки — из `ListGroupOutsidersUcDef`
  * в порядке домена, имя и ник — одним чтением `GetUsersByIdsUcDef` (отказ или
  * нет профиля — строка без имени). `directClosed` строки — личный чат с ботом
- * закрыт (`directChannel: 'blocked'`); профиля нет — `false`. Строки «Оставить» (`keepRows`) — те же люди
- * тем же проходом. «Исключить» и «Оставить» берут участника из строки;
- * `NOT_OUTSIDER`, `HAS_BASIS` и `NOT_FOUND` перехвачены — список перечитывается,
- * строка исчезает. Основания и право считает домен.
+ * закрыт (`directChannel: 'blocked'`); профиля нет — `false`. «Исключить» и
+ * «Оставить» — пара у строки, берут участника из строки; после решения список
+ * перечитывается с заметкой и именем; `NOT_OUTSIDER`, `HAS_BASIS` и
+ * `NOT_FOUND` перехвачены — заметка «решать уже не нужно». Основания и право
+ * считает домен.
  *
  * @see ./group-outsiders.scode.test.ts
  */
 export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
   override readonly actions: Partial<ActionSteps<Outsiders>> = {
-    exclude: reread(),
-    keep: reread(),
+    exclude: decide(GroupOutsidersScreenDef.notes.excluded),
+    keep: decide(GroupOutsidersScreenDef.notes.kept),
   };
 
   override readonly availability: Partial<AvailabilityFns<Outsiders>> = {
@@ -60,7 +84,7 @@ export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
   }: LoadContext<Outsiders>): Promise<Result<DataOf<Outsiders>, DomainError>> {
     const list = await read(ListGroupOutsidersUcDef, {});
     if (!list.ok) return list;
-    if (list.value.length === 0) return ok({ outsiders: [], keepRows: [] });
+    if (list.value.length === 0) return ok({ outsiders: [] });
     const users = await read(GetUsersByIdsUcDef, {
       userIds: list.value.map((row) => row.userId),
     });
@@ -77,10 +101,7 @@ export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
         ...(user?.nick === undefined ? {} : { nick: user.nick }),
         since: row.since,
         directClosed: user?.directChannel === 'blocked',
-      })),
-      keepRows: people.map(({ row, user }) => ({
-        participantId: row.key,
-        label: RowLabel.fit(`${KEEP_PREFIX}${user?.name ?? NO_NAME}`),
+        keepLabel: KEEP_LABEL,
       })),
     });
   }
