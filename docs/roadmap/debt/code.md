@@ -21,7 +21,7 @@
 - **Признак:** `^\s+first(Published)?Including\(`
 - **Корень:** `platform/domain/src/course/**`
 - **Причина:** поведение v0.2.6 сохранено: UC курса выбирают курс модуля по разным правилам, `getCoursesStartingWithModule` смотрит место модуля в одном курсе, а не в кандидате; расходится только при двух и более курсах с общим модулем (в данных курс один). Единое правило зависит от архивации курсов и истории модулей.
-- **Погашает:** трек «История модулей курса» ([course-module-history.md](../course-module-history.md))
+- **Погашает:** инициатива «Контент» ([stages.md](../stages.md)) — [content-management.md](../content-management.md), «История замены модуля»
 - **Критерий снятия:** одно правило выбора курса модуля, `getCoursesStartingWithModule` — по кандидату; методов `firstIncluding`/`firstPublishedIncluding` нет
 
 ### C-DEBT-59: данные школы U7 — в коде сборки
