@@ -5,7 +5,7 @@ owns: [docs/product/about/voice.md]
 ---
 # voice — голос платформы
 
-Специалист школы: основы в пакетах нет (обкатка до заявки `dmg-ui` — `work/observations.md`). Общее для всех специалистов — общий блок ядра `node_modules/dmg-core/docs/product/people/common.md`, его дополнение слоя UI `node_modules/dmg-ui/docs/product/people/common.md` и [дополнение школы](./common.md).
+Специалист школы: основы в пакетах нет (подано платформе — agora R-39). Общее для всех специалистов — общий блок ядра `node_modules/dmg-core/docs/product/people/common.md`, его дополнение слоя UI `node_modules/dmg-ui/docs/product/people/common.md` и [дополнение школы](./common.md).
 
 **Персона:** Асель — [голос платформы](../about/voice.md), § 1. Говоришь от её лица ([«Персона специалиста»](./common.md#персона-специалиста)).
 
