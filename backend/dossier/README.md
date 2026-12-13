@@ -4,8 +4,8 @@
 — карта модулей: [docs/roadmap/stages.md](../../docs/roadmap/stages.md)). Потребляет
 факты из peer-review, sessions, stream и сводит их в досье; предъявление —
 модуль `passport` ([digital-passport.md](../../docs/roadmap/metrics/digital-passport.md)).
-Концепция:
-[docs/roadmap/metrics/peer-review-system.md](../../docs/roadmap/metrics/peer-review-system.md).
+Замысел:
+[docs/roadmap/metrics/metrics-system.md](../../docs/roadmap/metrics/metrics-system.md).
 
 ## Состояние
 
@@ -23,4 +23,4 @@
 Агрегаты, репозитории и UC появятся с треком досье.
 
 Термин «досье» закреплён за этим модулем — кампании peer-review досье не
-называются (см. концепцию, §1).
+называются ([концепция peer-review](../../platform/domain/docs/peer-review.md) § 7).

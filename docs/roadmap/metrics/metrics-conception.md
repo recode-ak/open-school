@@ -31,7 +31,7 @@
 | `code_review` | завершена сессия код-ревью | `student_student`, `mentor_student` | `work_quality`, `algorithmic_thinking`, `communication`, `initiative` |
 | `initiative` | отзыв вне плановых контекстов, любой человек | любая | любые на выбор |
 
-Контекст `stream_fate` peer-review ([peer-review-system](./peer-review-system.md)) — сбор текстовых отзывов, не likert-контекст.
+Контекст `stream_fate` peer-review ([концепция модуля](../../../platform/domain/docs/peer-review.md) § 2) — сбор текстовых отзывов, не likert-контекст.
 
 ## 5. Веса и вопрос
 

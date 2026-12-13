@@ -95,8 +95,8 @@
 
 ## Связанные документы
 
-- [peer-review-architecture](./peer-review-system.md) — кампании, отзывы, анкетные оценки (главный поставщик фактов)
-- модуль `dossier` (агрегация по модулям, бывш. `metrics`) — карта в [docs/roadmap](../stages.md)
+- [peer-review](../../../platform/domain/docs/peer-review.md) — кампании и отзывы, главный поставщик фактов; анкетные оценки — [что предстоит](./peer-review-system.md)
+- модуль `dossier` (агрегация по модулям) — карта в [docs/roadmap](../stages.md)
 - [metrics-system](./metrics-system.md) + [metrics-conception](./metrics-conception.md) — данные метрик: категории скилов, формулы агрегации
 - [sessions-system](../sessions-system.md) — реестр мероприятий
 - [contribution-system](../contribution-system.md) — блок «член сообщества»
