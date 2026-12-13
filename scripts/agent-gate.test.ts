@@ -135,6 +135,8 @@ describe('CheckSteps', () => {
     `CI=1 ${PARALLEL} a`,
     `${PARALLEL} a > out.txt`,
     `${PARALLEL} a; bun run b`,
+    `${PARALLEL} a | bun run b`,
+    `${PARALLEL} a & bun run b`,
   ])(
     'не параллельный check из имён скриптов — ошибка, шаг не портится молча: %s',
     (script) => {
