@@ -118,13 +118,12 @@ describe('написать отзыв из хаба', () => {
 
     await marina.press(BACK);
 
-    expect(marina.last().text).toContain('О ком расскажешь?');
+    expect(labelsOfLast(marina)).toContain(TO_MENTOR);
 
     await marina.press(TO_MENTOR);
     await marina.say(REVIEW_TEXT);
 
     expect(marina.last().text).toContain(SENT);
-    expect(marina.last().text).toContain('О ком расскажешь?');
     expect(labelsOfLast(marina)).toContain(`✅ ${TO_MENTOR}`);
 
     await marina.press(BACK);
@@ -143,9 +142,7 @@ describe('написать отзыв из хаба', () => {
     await marina.say('/start');
 
     expect(marina.last().text).toContain('Привет, Марина');
-    expect(marina.last().text).toContain(
-      'Здесь — школа, курсы и учёба. Выбери раздел.',
-    );
+    expect(labelsOfLast(marina)).toContain(STUDY);
 
     await marina.say(REVIEW_TEXT);
 

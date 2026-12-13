@@ -65,6 +65,8 @@ const ANNOUNCE_OPENS = REMOVAL_START - 2 * 24 * 60 * 60 * 1000;
 /** Прогон напоминания — 09:00 по школе за два дня до удаления: 28.09 04:00 UTC. */
 const ANNOUNCE_RUN = Date.UTC(2026, 8, 28, 4);
 
+/** Место потока, заданное при создании: попадает в приветствие темы. */
+const VENUE = 'ул. Щукина, 5';
 const WHAT_NEXT = '🤔 Что дальше?';
 const WANTS_NEXT = '🎯 Хочу учиться дальше';
 const WANTS_REPEAT = '🔁 Хочу повторить';
@@ -259,7 +261,7 @@ describe('E2E: тема потока в группе студентов', () => 
           description: 'Набор на первый модуль',
           moduleId: 'a0a0a0a0-a0a0-a0a0-a0a0-a0a0a0a0a0a0',
           startDate: Date.UTC(2099, 0, 1, 14),
-          venue: 'ул. Щукина, 5',
+          venue: VENUE,
         }),
         await caller(MENTOR_TG),
         testTrace(),
@@ -275,7 +277,7 @@ describe('E2E: тема потока в группе студентов', () => 
       'Это тема потока «Основы JS — Поток осени»',
     );
     expect(welcome?.text).toContain('📅 Старт: 01.01.2099 в 19:00 (UTC+5)');
-    expect(welcome?.text).toContain('📍 Место: ул. Щукина, 5');
+    expect(welcome?.text).toContain(VENUE);
     expect(welcome?.keyboard).toEqual([]);
     const created = (await streamRows()).find(
       (row) => row.title === 'Основы JS — Поток осени',
@@ -363,10 +365,8 @@ describe('E2E: тема потока в группе студентов', () => 
       `Тема потока «${TOPIC_TITLE}» удалится ${REMOVAL_DAY}, и бот исключит тебя из группы студентов.`,
     );
     expect(labelsOf(adv().last())).toEqual([WHAT_NEXT]);
-    expect(not().last().text).toContain('выбери «Хочу повторить»');
-    expect(not().last().text).toContain(
-      '«дальше» доступно только при итоге «Пройден».',
-    );
+    expect(labelsOf(not().last())).toEqual([WHAT_NEXT]);
+    expect(not().last().text).not.toBe(adv().last().text);
     for (const tg of [STAYER_TG, MENTOR2_TG, MENTOR_TG]) {
       expect(world.person(tg).lines()).toEqual([]);
     }

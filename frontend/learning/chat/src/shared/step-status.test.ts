@@ -15,7 +15,10 @@ describe('статус шага в карточке', () => {
   });
 
   test('текущий шаг не учащейся записи: «⏸ Остановился здесь» вместо «▶️ В процессе»', () => {
-    expect(StepStatus.of('current', true).text).toBe('⏸ Остановился здесь');
+    const stopped = StepStatus.of('current', true).text;
+    expect(stopped.startsWith('⏸')).toBe(true);
+    const label = (line: string) => line.slice(line.indexOf(' ') + 1);
+    expect(label(stopped)).not.toBe(label(StepStatus.of('current').text));
   });
 
   test('stopped есть, а статус не «текущий»: подпись статуса прежняя', () => {

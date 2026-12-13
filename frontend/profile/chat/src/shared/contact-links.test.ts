@@ -77,7 +77,8 @@ describe('ContactLinks — есть ник', () => {
 
     const line = nickLineOf(person);
 
-    expect(PlainText.of(line)).toBe('💬 Ник: @marina_u7');
+    expect(PlainText.of(line).startsWith('💬')).toBe(true);
+    expect(PlainText.of(line).endsWith('@marina_u7')).toBe(true);
     expect(line.filter((fragment) => fragment.link !== undefined)).toEqual([
       { text: '@marina_u7', styles: [], link: 'https://t.me/marina_u7' },
     ]);

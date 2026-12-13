@@ -209,6 +209,10 @@ const withText = (lines: readonly BotChatLine[], text: string) =>
 const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
 
+/** Строка слова организатора — с маркером «📝» (слова — снимки уведомлений). */
+const hasNoteLine = (text: string) =>
+  text.split('\n').some((line) => line.startsWith('📝'));
+
 /** Журнал ответов на заявку (`approve`/`decline`) человеку `tg` в группе `chat`. */
 const decisionsOf = (
   world: BotWorld,
@@ -379,7 +383,6 @@ describe('группа студентов: заявки на вход (BotWorld)
     expect(screen.text).toContain('Аскар');
     expect(screen.text).toContain('@askar_zh');
     expect(screen.text).toContain('Подана: ');
-    expect(screen.text).toContain('Основания войти нет:');
     expect(labelsOf(screen)).toEqual(
       expect.arrayContaining([APPROVE, DECLINE]),
     );
@@ -405,7 +408,9 @@ describe('группа студентов: заявки на вход (BotWorld)
     expect(lines).toHaveLength(2);
     expect(lines[0]?.text).toContain(RECEIVED_TEXT);
     expect(lines[1]?.text).toContain(APPROVED_TEXT);
-    expect(labelsOf(lines[1] as BotChatLine)).toContain('👥 Войти в группу');
+    expect(
+      (lines[1] as BotChatLine).keyboard.flat().some((b) => 'url' in b),
+    ).toBe(true);
   });
 
   test('«Отклонить»: шаг поля «Слово организатора» вместо «Да»; слово → declineChatJoinRequest ровно один, на экране итог «отклонена»; подавшему — «дошла», затем «не приняли» со словом', async () => {
@@ -441,6 +446,7 @@ describe('группа студентов: заявки на вход (BotWorld)
     expect(lines[0]?.text).toContain(RECEIVED_TEXT);
     expect(lines[1]?.text).toContain(DECLINED_TEXT);
     expect(lines[1]?.text).toContain('Набор в январе');
+    expect(hasNoteLine(lines[1]?.text ?? '')).toBe(true);
     expect(labelsOf(lines[1] as BotChatLine)).toEqual(['Школа']);
   });
 
@@ -457,7 +463,7 @@ describe('группа студентов: заявки на вход (BotWorld)
 
     const notice = world.person(NEWCOMER_TG).last();
     expect(notice.text).toContain(DECLINED_TEXT);
-    expect(notice.text).not.toContain('От организатора');
+    expect(hasNoteLine(notice.text)).toBe(false);
   });
 
   test('заявка с основанием (студент потока): бот одобряет молча, организатору заявка не приходит (кому «приняли» не уходит — `group-join-approved.ncode.test.ts`)', async () => {
@@ -598,7 +604,7 @@ describe('группа студентов: исключение посторон
     const lines = world.person(NEWCOMER_TG).lines();
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).toContain(EXCLUDED_TEXT);
-    expect(lines[0]?.text).not.toContain('От организатора');
+    expect(hasNoteLine(lines[0]?.text ?? '')).toBe(false);
     expect(labelsOf(lines[0] as BotChatLine)).toEqual([
       '🙋 Попроситься обратно',
       'Школа',

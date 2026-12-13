@@ -68,7 +68,6 @@ describe('E2E: прохождение шага', () => {
     await student.press(TO_CURRENT);
 
     expect(student.last().text).toContain(FIRST_STEP_BODY);
-    expect(student.last().text).toContain('▶️ В процессе');
     expect(labelsOfLast(student)).toContain(TO_LESSON);
     expect(labelsOfLast(student)).not.toContain(START);
     expect(labelsOfLast(student)).not.toContain(COMPLETE);

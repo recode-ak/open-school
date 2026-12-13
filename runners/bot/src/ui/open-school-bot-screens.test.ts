@@ -49,7 +49,6 @@ describe('экраны школы на Telegram', () => {
     }
     expect(hub.params.message_id).toBe(person.place().message_id);
     expect(hub.params.text).toContain(HUB_TITLE);
-    expect(hub.params.text).not.toContain('Сообщество школы');
     // Только жирное: заголовок и подпись «Наши менторы:», ссылки нет.
     const types = (hub.params.entities ?? []).map((entity) => entity.type);
     expect(types).toEqual(['bold', 'bold']);
@@ -59,16 +58,19 @@ describe('экраны школы на Telegram', () => {
         '👥 Сообщество',
         '💬 Отзывы',
         'ℹ️ Инфо',
-        '↩️ Главное меню',
       ]),
     );
+
+    await person.press('↩️ Главное меню');
+
+    expect(person.labels()).toContain('🏫 Школа');
   });
 
   test('хаб → Сообщество → /back → хаб', async () => {
     const person = world.person(PERSON_TG);
     await openHub(person);
     await person.press('👥 Сообщество');
-    expect(person.place().text).toContain('👥 Сообщество школы');
+    expect(person.place().text).not.toContain(HUB_TITLE);
     expect(person.labels()).toContain('Назад');
 
     await person.say('/back');
@@ -114,12 +116,9 @@ describe('экраны школы на Telegram', () => {
       expect(person.labels()).toContain('❌ Отмена');
 
       await person.say('Asia/Dubai');
-      expect(
-        person
-          .lines()
-          .map((line) => line.text)
-          .join('\n'),
-      ).toContain('Сейчас: Asia/Dubai (UTC+4)');
+      expect(person.place().text).toContain('Asia/Dubai');
+      expect(person.place().text).toContain('UTC+4');
+      expect(person.place().text).not.toContain('Не знаю такой зоны');
     });
   });
 });

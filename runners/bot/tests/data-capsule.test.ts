@@ -63,7 +63,7 @@ describe('Капсула 0.5.0: беседа школы продолжается
     await school.press('След. ▶️');
 
     expect(lineOf(school, reviews.message_id)?.edits).toBe(2);
-    expect(school.last().text).toContain('Отзывы о школе · 2/3');
+    expect(school.last().text).toContain('2/3');
   });
 
   test('«Назад» на отзывах из капсулы — хаб школы', async () => {

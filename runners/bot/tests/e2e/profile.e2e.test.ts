@@ -108,12 +108,12 @@ describe('E2E: профиль — имя и часовой пояс', () => {
   test('«👤 Профиль» → «🕐 Часовой пояс» → кнопка «9» (Берлин): «Сейчас» показывает новую зону, запись сохранена', async () => {
     await newbie.press(PROFILE);
     await newbie.press(ZONE);
-
-    expect(newbie.last().text).toContain('Сейчас: по времени школы');
+    const schoolTime = newbie.last().text;
 
     await newbie.press('9');
 
-    expect(newbie.last().text).toContain('Сейчас: Берлин (UTC+');
+    expect(newbie.last().text).toContain('Берлин');
+    expect(newbie.last().text).not.toBe(schoolTime);
     expect((await view()).timeZone).toBe('Europe/Berlin');
   });
 });

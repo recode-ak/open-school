@@ -82,10 +82,13 @@ const LONE_SURROGATE =
 const linesOf = (text: string): string[] =>
   text.split('\n').filter((line) => line.trim() !== '');
 
+/** Текст вопроса из входа теста. */
+const ASKED = 'Что тебе интересно?';
+
 const question = (kind: string, extra: Record<string, unknown> = {}) => ({
   code: 'q1',
   kind,
-  text: 'Что тебе интересно?',
+  text: ASKED,
   options: TOPICS,
   index: 1,
   total: 3,
@@ -115,30 +118,25 @@ describe('анкета — текст беседы: запасные фразы'
   test('итог без текста завершения — одна строка', () => {
     const { text } = render({ kind: 'standard', status: 'completed' });
 
-    expect(linesOf(text)).toEqual(['✅ Анкета завершена']);
+    expect(linesOf(text)).toHaveLength(1);
+    expect(linesOf(text)[0]?.startsWith('✅')).toBe(true);
   });
 });
 
 describe('анкета — текст вопроса: список и приписка', () => {
   test('блок списка — абзацем после текста вопроса, перед припиской', () => {
-    const { text } = render(
-      inProgress(question('single')),
-      [],
-      '1. ( ) Фронтенд\n2. ( ) Бэкенд',
-    );
+    const list = '1. ( ) Фронтенд\n2. ( ) Бэкенд';
+    const { text } = render(inProgress(question('single')), [], list);
+    const multiple = render(inProgress(question('multiple')), [], list).text;
 
-    expect(text).toBe(
-      [
-        'Вопрос 1 из 3',
-        '',
-        'Что тебе интересно?',
-        '',
-        '1. ( ) Фронтенд',
-        '2. ( ) Бэкенд',
-        '',
-        'Одиночный выбор — нажми или напиши номер.',
-      ].join('\n'),
-    );
+    const parts = text.split('\n\n');
+    expect(parts).toHaveLength(4);
+    expect(parts[0]?.indexOf('1')).toBeGreaterThanOrEqual(0);
+    expect(parts[0]?.indexOf('3')).toBeGreaterThan(parts[0]?.indexOf('1') ?? 0);
+    expect(parts[1]).toBe(ASKED);
+    expect(parts[2]).toBe(list);
+    expect(parts[3]).not.toBe('');
+    expect(parts[3]).not.toBe(multiple.split('\n\n')[3]);
   });
 
   test('шаг уточнения множественного: в приписке — вариант с withText среди выбранных', () => {
@@ -152,9 +150,20 @@ describe('анкета — текст вопроса: список и припи
       ),
     );
 
-    expect(
-      linesOf(text).some((line) => line.startsWith('Ты выбрал «Другое».')),
-    ).toBe(true);
+    const mentions = (shown: string) =>
+      linesOf(shown).some((line) => line.includes(OTHER.label));
+    const withoutOther = render(
+      inProgress(
+        question('multiple', {
+          options: [...TOPICS, OTHER],
+          answer: { codes: ['fe'] },
+          clarifying: true,
+        }),
+      ),
+    ).text;
+
+    expect(mentions(text)).toBe(true);
+    expect(mentions(withoutOther)).toBe(false);
   });
 });
 

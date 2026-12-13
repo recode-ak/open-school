@@ -167,11 +167,16 @@ describe('«Мои задачи»: «Назад» канала скрыт, «Г�
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
 
     await organizer.say('/start');
+    const menu = labelsOf(organizer.last());
     await organizer.press(TASKS_BUTTON);
 
     expect(organizer.last().text).toContain('Кто: Аскар');
     expect(labelsOf(organizer.last())).not.toContain('Назад');
-    expect(labelsOf(organizer.last())).toContain('↩️ Главное меню');
+
+    // Выход «Главное меню» возвращает набор кнопок меню.
+    await organizer.press('↩️ Главное меню');
+    expect(labelsOf(organizer.last())).toEqual(menu);
+    await organizer.press(TASKS_BUTTON);
 
     await organizer.press('👤 Профиль');
     expect(labelsOf(organizer.last())).toContain('Назад');
@@ -291,10 +296,12 @@ describe('«Мои задачи»: дни ожидания идут по час�
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
 
     await organizer.say('/tasks');
-    expect(organizer.last().text).toContain('⏳ Ждёт: подана сегодня');
+    const today = organizer.last().text;
+    expect(today).not.toContain('дн.');
 
     world.app.clock?.advance(2 * 24 * 60 * 60 * 1000);
     await organizer.say('/tasks');
-    expect(organizer.last().text).toContain('⏳ Ждёт: 2 дн.');
+    expect(organizer.last().text).toContain('2 дн.');
+    expect(organizer.last().text).not.toBe(today);
   });
 });

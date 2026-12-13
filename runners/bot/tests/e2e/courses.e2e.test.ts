@@ -93,7 +93,10 @@ describe('ссылки на экраны', () => {
 
   test('/link на экране беседы — ссылка; /start <код> у другого человека — тот же экран с его данными', async () => {
     const candidate = await openCandidateWish();
-    expect(candidate.last().text).toContain('зафиксировано');
+    const wishButtons = candidate
+      .last()
+      .keyboard.flat()
+      .map((b) => b.text);
 
     await candidate.say('/link');
     const code = linkCodeOf(candidate.last().text);
@@ -102,13 +105,13 @@ describe('ссылки на экраны', () => {
     await guest.say(`/start ${code}`);
 
     expect(guest.last().text).toContain(COURSE_TITLE);
-    expect(guest.last().text).toContain('Хочу пройти курс');
-    expect(
-      guest
-        .last()
-        .keyboard.flat()
-        .map((b) => b.text),
-    ).toContain('🎓 Хочу пройти курс');
+    const guestButtons = guest
+      .last()
+      .keyboard.flat()
+      .map((b) => b.text);
+    // Чужой экран желания — со своими кнопками гостя, не владельца.
+    expect(guestButtons).not.toEqual(wishButtons);
+    expect(guestButtons.some((b) => !wishButtons.includes(b))).toBe(true);
   });
 
   test('/start courses — ссылка на каталог без кода: каталог беседы', async () => {

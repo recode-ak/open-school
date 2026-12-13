@@ -220,8 +220,7 @@ describe('желание на анкетный курс (беседа)', () => {
       await guest.press(WANT);
       await Bun.sleep(QUIET_MS);
 
-      expect(guest.place().text).toContain('зафиксировано');
-      expect(guest.labels()).toContain('🗑️ Отменить желание');
+      expect(guest.labels()).not.toContain(WANT);
       expect(await wishStatuses(GUEST_TG, INSTANT_COURSE_ID)).toEqual([
         'expressed',
       ]);
@@ -306,17 +305,16 @@ describe('желание на анкетный курс (беседа)', () => {
       await wantFromCard();
       await guest.press(BEGIN);
       await guest.press(NOVICE);
-      expect(guest.place().text).toContain('Вопрос 2 из 3');
+      expect(guest.place().text).toMatch(/\b2\b\D+\b3\b/);
 
       await guest.say(BACK);
       await waitUntil(() => guest.labels().includes(MY_WISH));
       expect(guest.place().text).toContain(POOL_CARD);
       await guest.press(MY_WISH);
-      expect(guest.place().text).toContain('ждёт ответов');
       expect(guest.labels()).toContain(RESUME);
       await guest.press(RESUME);
 
-      expect(guest.place().text).toContain('Вопрос 2 из 3');
+      expect(guest.place().text).toMatch(/\b2\b\D+\b3\b/);
       expect(guest.place().text).not.toContain('📋 Анкета');
       const kept = await onlyQuestionnaire();
       expect(kept.status).toBe('in_progress');

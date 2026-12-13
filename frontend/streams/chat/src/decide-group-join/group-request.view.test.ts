@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { PlainText } from 'dmg-ui/chat-ui';
+import { ContactLinks } from '@o-scl/fe-profile-chat/public';
+import { PlainText, TextBuilder } from 'dmg-ui/chat-ui';
 import { GroupRequestView } from './group-request.view';
 
 // Текст экрана заявки в группу студентов в беседе (ux §2). Строки, их порядок
@@ -19,6 +20,13 @@ const linesOf = (data: Record<string, unknown> | undefined): string[] => {
     .filter((line) => line.trim() !== '');
 };
 
+/** Строка «✉️» кирпича связи: слова держит он, вид только ставит её в экран. */
+const closedLineOf = (contact: ContactLinks): string => {
+  const text = new TextBuilder();
+  contact.appendDirectClosed(text);
+  return PlainText.of(text.build());
+};
+
 describe('заявка в группу студентов — текст беседы', () => {
   test('момент — по зоне школы на границе суток: 23:30 UTC 02.12 — уже 03.12, 04:30', () => {
     const lines = linesOf({
@@ -35,17 +43,21 @@ describe('заявка в группу студентов — текст бес�
       status: 'pending',
       directClosed: true,
     };
-    const person = { uuid: 'u', name: 'Иван Петров', nameSource: 'given' };
+    const person = {
+      uuid: 'u',
+      name: 'Иван Петров',
+      nameSource: 'given' as const,
+    };
     const closed = (applicant: Record<string, unknown>) =>
       linesOf({ ...base, applicant }).filter((line) => line.startsWith('✉️'));
 
-    const withNick = closed({ ...person, nick: 'ivan' });
+    const withNickPerson = { ...person, nick: 'ivan' };
+    const withNick = closed(withNickPerson);
     const noNick = closed(person);
 
-    expect(withNick).toHaveLength(1);
-    expect(withNick[0]).toContain('ник в профиле');
-    expect(noNick).toHaveLength(1);
-    expect(noNick[0]).toContain('как найдёшь в профиле');
+    expect(withNick).toEqual([closedLineOf(ContactLinks.of(withNickPerson))]);
+    expect(noNick).toEqual([closedLineOf(ContactLinks.of(person))]);
+    expect(withNick).not.toEqual(noNick);
   });
 
   test('личный чат открыт, а у решённой заявки закрыт — строки «✉️» нет', () => {
@@ -63,6 +75,14 @@ describe('заявка в группу студентов — текст бес�
   });
 
   test('данных нет (экран закрыт отказом) — только подпись экрана', () => {
-    expect(linesOf(undefined)).toEqual(['Заявка в группу студентов']);
+    const head = linesOf({
+      requestedAt: Date.UTC(2026, 11, 2, 9, 35),
+      status: 'pending',
+    })[0] as string;
+
+    const closed = linesOf(undefined);
+
+    expect(closed).toHaveLength(1);
+    expect(head).toContain(closed[0] as string);
   });
 });

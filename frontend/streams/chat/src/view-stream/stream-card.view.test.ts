@@ -48,9 +48,21 @@ describe('карточка потока — ветки без примера', (
   });
 
   test('не вправе править, слово у потока есть: только «🔑 Запись по кодовому слову», слова нет', () => {
-    const text = textOf({ ...base, requiresEnrollmentKey: true });
+    const key = 'зимний-набор';
+    const text = textOf({
+      ...base,
+      requiresEnrollmentKey: true,
+      enrollmentKey: key,
+    });
+    const withRight = textOf({
+      ...base,
+      canEditEnrollment: true,
+      requiresEnrollmentKey: true,
+      enrollmentKey: key,
+    });
 
-    expect(text).toContain('🔑 Запись по кодовому слову');
-    expect(text).not.toContain('Кодовое слово');
+    expect(text.split('\n').some((line) => line.startsWith('🔑'))).toBe(true);
+    expect(text).not.toContain(key);
+    expect(withRight).toContain(key);
   });
 });

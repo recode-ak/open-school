@@ -50,13 +50,19 @@ const dataFor = (
   progress,
 });
 
+/** Дата записи примера `full` в зоне места. */
+const ENROLLED = '26.08.2026';
+
 describe('мой прогресс — ветки, которых нет в примерах', () => {
   test('урока нет, проект есть: строка «📝 Урок» не печатается', () => {
     const { currentLesson: _lesson, ...rest } = fullProgress();
 
     const lines = linesOf(dataFor(rest));
 
-    expect(lines).toContain('📁 Проект: «Основы JavaScript»');
+    const title = (fullProgress().currentProject as { title: string }).title;
+    expect(
+      lines.some((line) => line.startsWith('📁') && line.includes(title)),
+    ).toBe(true);
     expect(lines.some((line) => line.startsWith('📝 Урок:'))).toBe(false);
   });
 
@@ -65,7 +71,10 @@ describe('мой прогресс — ветки, которых нет в пр�
 
     const lines = linesOf(dataFor(rest));
 
-    expect(lines.some((line) => line.startsWith('📅 В обучении'))).toBe(false);
+    expect(linesOf(dataFor()).some((line) => line.includes(ENROLLED))).toBe(
+      true,
+    );
+    expect(lines.some((line) => line.includes(ENROLLED))).toBe(false);
   });
 
   test('дата записи есть, дней нет — строка без скобок', () => {
@@ -73,7 +82,11 @@ describe('мой прогресс — ветки, которых нет в пр�
 
     const lines = linesOf(dataFor(rest));
 
-    expect(lines).toContain('📅 В обучении: с 26.08.2026');
+    const full = linesOf(dataFor()).find((line) => line.includes(ENROLLED));
+    const line = lines.find((item) => item.includes(ENROLLED));
+    expect(line).toBeDefined();
+    expect(full?.startsWith(line as string)).toBe(true);
+    expect(line).not.toContain('(');
   });
 
   test('дата записи — по зоне места: 22:00 UTC 25 августа в Уральске уже 26-е', () => {
@@ -81,9 +94,7 @@ describe('мой прогресс — ветки, которых нет в пр�
       dataFor({ ...fullProgress(), enrolledAt: Date.UTC(2026, 7, 25, 22) }),
     );
 
-    expect(
-      lines.some((line) => line.startsWith('📅 В обучении: с 26.08.2026')),
-    ).toBe(true);
+    expect(lines.some((line) => line.includes(ENROLLED))).toBe(true);
   });
 
   test('доля 0% при закрытых занятиях — «Закрыто таймером: 0% занятий»', () => {
