@@ -49,11 +49,9 @@ describe('reviewReceived — данные', () => {
     async (direction, relation) => {
       const stub = stubOf();
 
-      const result = await code.load({
-        payload: payloadOf(direction),
-        read: stub.read,
-        plugs: stub.plugs,
-      });
+      const result = await code.load(
+        stub.notificationContext({ payload: payloadOf(direction) }),
+      );
 
       expect(result).toEqual(ok({ name: 'Пётр Одногруппников', relation }));
     },
@@ -62,11 +60,7 @@ describe('reviewReceived — данные', () => {
   test('вызов один — getUsersByIds по authorId', async () => {
     const stub = stubOf();
 
-    await code.load({
-      payload: payloadOf(),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    await code.load(stub.notificationContext({ payload: payloadOf() }));
 
     expect(stub.calls).toEqual([
       { uc: 'getUsersByIds', input: { userIds: [PEER_A] } },
@@ -76,11 +70,9 @@ describe('reviewReceived — данные', () => {
   test('профиля автора нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load({
-      payload: payloadOf('mentor_student'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf('mentor_student') }),
+    );
 
     expect(result).toStrictEqual(ok({ relation: 'mentor' }));
   });
@@ -91,11 +83,9 @@ describe('reviewReceived — данные', () => {
       ok([userOf(MENTOR, 'Алексей Ментор')]),
     );
 
-    const result = await code.load({
-      payload: payloadOf(),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf() }),
+    );
 
     expect(result).toStrictEqual(ok({ relation: 'classmate' }));
   });

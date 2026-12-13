@@ -55,11 +55,9 @@ describe('studyOutcome — данные по исходам', () => {
   test('advanced, следующего модуля нет — isLastModule: true; место читается по moduleId из payload', async () => {
     const stub = stubOf(lastPlace);
 
-    const result = await code.load({
-      payload: payloadOf('advanced'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf('advanced') }),
+    );
 
     expect(result).toEqual(
       ok({ streamTitle: 'Поток 1', outcome: 'advanced', isLastModule: true }),
@@ -72,11 +70,9 @@ describe('studyOutcome — данные по исходам', () => {
   test('advanced, следующий модуль есть — поля isLastModule нет; название — из getStream по streamId события', async () => {
     const stub = stubOf(nextPlace);
 
-    const result = await code.load({
-      payload: payloadOf('advanced'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf('advanced') }),
+    );
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', outcome: 'advanced' }),
@@ -89,11 +85,9 @@ describe('studyOutcome — данные по исходам', () => {
   test('advanced, место пусто (ok(undefined)) — модуль вне опубликованных курсов: поля isLastModule нет', async () => {
     const stub = stubOf().answer(GetModulePlaceUcDef, ok(undefined));
 
-    const result = await code.load({
-      payload: payloadOf('advanced'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf('advanced') }),
+    );
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', outcome: 'advanced' }),
@@ -106,11 +100,9 @@ describe('studyOutcome — данные по исходам', () => {
       err(CoreErrors.SERVER_INTERNAL.make()),
     );
 
-    const result = await code.load({
-      payload: payloadOf('advanced'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf('advanced') }),
+    );
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', outcome: 'advanced' }),
@@ -122,11 +114,9 @@ describe('studyOutcome — данные по исходам', () => {
     async (outcome) => {
       const stub = stubOf(lastPlace);
 
-      const result = await code.load({
-        payload: payloadOf(outcome),
-        read: stub.read,
-        plugs: stub.plugs,
-      });
+      const result = await code.load(
+        stub.notificationContext({ payload: payloadOf(outcome) }),
+      );
 
       expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1', outcome }));
       expect(callsOf(stub, 'getModulePlace')).toEqual([]);

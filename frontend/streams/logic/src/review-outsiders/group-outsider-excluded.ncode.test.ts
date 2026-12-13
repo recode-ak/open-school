@@ -31,11 +31,7 @@ describe('groupOutsiderExcluded — данные', () => {
       ok({ requestUrl: URL }),
     );
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(
       ok({ note: 'Поток закончился в мае', requestUrl: URL }),
@@ -49,11 +45,7 @@ describe('groupOutsiderExcluded — данные', () => {
       ok({ requestUrl: URL }),
     );
 
-    const result = await code.load({
-      payload: base,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload: base }));
 
     expect(result).toStrictEqual(ok({ requestUrl: URL }));
   });
@@ -61,11 +53,9 @@ describe('groupOutsiderExcluded — данные', () => {
   test('ответ без ссылки — данные без requestUrl, уведомление уходит', async () => {
     const stub = new ReadStub().answer(GetGroupRequestLinkUcDef, ok({}));
 
-    const result = await code.load({
-      payload: { ...base, note: 'Слово' },
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: { ...base, note: 'Слово' } }),
+    );
 
     expect(result).toStrictEqual(ok({ note: 'Слово' }));
   });
@@ -78,11 +68,7 @@ describe('groupOutsiderExcluded — данные', () => {
       ),
     );
 
-    const result = await code.load({
-      payload: base,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload: base }));
 
     expect(result).toStrictEqual(ok({}));
   });

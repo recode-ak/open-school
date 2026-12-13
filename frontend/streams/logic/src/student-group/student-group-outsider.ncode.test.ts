@@ -35,11 +35,7 @@ describe('studentGroupOutsider — данные', () => {
       ok([profileWithNick()]),
     );
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toEqual(ok({ name: CANDIDATE_NAME, nick: NICK }));
     expect(stub.calls).toEqual([
@@ -53,11 +49,7 @@ describe('studentGroupOutsider — данные', () => {
       ok([candidateProfile()]),
     );
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(ok({ name: CANDIDATE_NAME }));
   });
@@ -65,11 +57,7 @@ describe('studentGroupOutsider — данные', () => {
   test('профиля нет (пустой ответ) — данные без имени и ника, уведомление уходит', async () => {
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(ok({}));
   });
@@ -81,11 +69,7 @@ describe('studentGroupOutsider — данные', () => {
     };
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([stranger]));
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(ok({}));
   });

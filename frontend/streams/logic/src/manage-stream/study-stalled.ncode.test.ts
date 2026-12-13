@@ -31,11 +31,9 @@ describe('studyStalled — данные', () => {
   test('данные — дни из payload и название потока; чтение одно — getStream по streamId', async () => {
     const stub = new ReadStub().answer(GetStreamUcDef, ok(streamOf(1)));
 
-    const result = await code.load({
-      payload: payloadOf(5),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf(5) }),
+    );
 
     expect(result).toStrictEqual(ok({ days: 5, streamTitle: 'Поток 1' }));
     expect(stub.calls).toEqual([

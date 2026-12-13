@@ -43,11 +43,7 @@ describe('programFinished — данные', () => {
   test('имя студента и название потока — из чтений; вызовы — getStream по streamId и getUsersByIds по userId студента', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toEqual(
       ok({ studentName: CANDIDATE_NAME, streamTitle: 'Поток 1' }),
@@ -61,11 +57,7 @@ describe('programFinished — данные', () => {
   test('профиля студента нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1' }));
   });

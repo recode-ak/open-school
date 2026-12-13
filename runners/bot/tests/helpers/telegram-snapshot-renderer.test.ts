@@ -117,11 +117,14 @@ describe('TelegramSnapshotRenderer: ряды', () => {
 });
 
 describe('TelegramSnapshotRenderer: уведомление', () => {
-  test('текст — как у `DialogRenderer`', () => {
+  test('текст — как у `DialogRenderer`', async () => {
     expect(
-      rows().notification(QuestionnaireContinueNotificationDef, 'course'),
+      await rows().notification(QuestionnaireContinueNotificationDef, 'course'),
     ).toBe(
-      dialog().notification(QuestionnaireContinueNotificationDef, 'course'),
+      await dialog().notification(
+        QuestionnaireContinueNotificationDef,
+        'course',
+      ),
     );
   });
 });

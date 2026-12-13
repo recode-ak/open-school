@@ -41,9 +41,9 @@ describe('studentLeft — общая часть ухода', () => {
     const mine = stubOf();
     const helper = stubOf();
 
-    expect(
-      await code.load({ payload, read: mine.read, plugs: mine.plugs }),
-    ).toEqual(await StreamStudentCard.data(helper.read, payload));
+    expect(await code.load(mine.notificationContext({ payload }))).toEqual(
+      await StreamStudentCard.data(helper.read, payload),
+    );
     expect(mine.calls).toContainEqual({
       uc: 'getStream',
       input: { streamId: payload.streamId },

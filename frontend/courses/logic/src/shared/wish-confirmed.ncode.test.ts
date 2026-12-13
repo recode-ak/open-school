@@ -27,11 +27,9 @@ describe('wishConfirmed — данные', () => {
   test('имя автора желания и название курса; читаются автор по userId и курс по courseId', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload: PAYLOAD,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: PAYLOAD }),
+    );
 
     expect(result).toEqual(ok({ name: 'Марина', course: COURSE_TITLE }));
     expect(stub.calls).toEqual([
@@ -43,11 +41,9 @@ describe('wishConfirmed — данные', () => {
   test('профиля автора нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load({
-      payload: PAYLOAD,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: PAYLOAD }),
+    );
 
     expect(result).toEqual(ok({ course: COURSE_TITLE }));
   });

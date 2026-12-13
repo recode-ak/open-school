@@ -46,11 +46,11 @@ describe('candidateNotice — данные', () => {
   test('имя и название — из чтений, дни и wasWarned — из payload; вызовы — getStream по streamId и getUsersByIds по userId студента', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload: payloadOf({ days: 9, wasWarned: true }),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({
+        payload: payloadOf({ days: 9, wasWarned: true }),
+      }),
+    );
 
     expect(result).toEqual(
       ok({
@@ -69,11 +69,9 @@ describe('candidateNotice — данные', () => {
   test('профиля студента нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load({
-      payload: payloadOf(),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf() }),
+    );
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', days: 7, wasWarned: false }),

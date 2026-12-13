@@ -36,11 +36,7 @@ describe('groupJoinApproved — данные', () => {
       ok({ inviteUrl: URL }),
     );
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(ok({ inviteUrl: URL }));
     expect(stub.calls).toEqual([{ uc: 'getGroupInvite', input: {} }]);
@@ -49,11 +45,7 @@ describe('groupJoinApproved — данные', () => {
   test('ответ без ссылки — данные без inviteUrl, уведомление уходит', async () => {
     const stub = new ReadStub().answer(GetGroupInviteUcDef, ok({}));
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(ok({}));
   });
@@ -66,11 +58,7 @@ describe('groupJoinApproved — данные', () => {
       ),
     );
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(ok({}));
   });

@@ -16,8 +16,8 @@
     "@o-scl/fe-app": "workspace:*",
     "@o-scl/kernel": "workspace:*",
     "@o-scl/ui": "workspace:*",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.21.7",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.38.0",
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.21.8",
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.39.0",
     "valibot": "^1.5.0"
   },
   "exports": {

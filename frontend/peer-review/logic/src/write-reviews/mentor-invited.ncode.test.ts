@@ -48,11 +48,9 @@ describe('mentorInvited — данные', () => {
   test('контекст и исход — из payload, название и имя — из чтений', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload: payloadOf('dropped'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf('dropped') }),
+    );
 
     expect(result).toEqual(
       ok({
@@ -67,11 +65,7 @@ describe('mentorInvited — данные', () => {
   test('вызовы — ровно getStream по scopeId и getUsersByIds по subjectId', async () => {
     const stub = stubOf();
 
-    await code.load({
-      payload: payloadOf(),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    await code.load(stub.notificationContext({ payload: payloadOf() }));
 
     expect(sortedCalls(stub)).toEqual([
       { uc: 'getStream', input: { streamId: STREAM_1 } },
@@ -82,11 +76,9 @@ describe('mentorInvited — данные', () => {
   test('профиля подопечного нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load({
-      payload: payloadOf(),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf() }),
+    );
 
     expect(result).toStrictEqual(
       ok({

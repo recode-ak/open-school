@@ -680,8 +680,8 @@ describe('снимки примеров экранов набора', () => {
 
 describe('снимки примеров уведомлений набора', () => {
   for (const [def, example] of NOTIFICATION_CASES) {
-    test(`${def.name} ${example}`, () => {
-      expect(preview().notification(def, example)).toMatchSnapshot();
+    test(`${def.name} ${example}`, async () => {
+      expect(await preview().notification(def, example)).toMatchSnapshot();
     });
   }
 });
@@ -710,9 +710,12 @@ describe('снимки примеров «Мои потоки», «Итог» и
 
 describe('снимки примеров уведомления «итог изменён»', () => {
   for (const example of OUTCOME_CHANGED_EXAMPLES) {
-    test(`studyOutcomeChanged ${example}`, () => {
+    test(`studyOutcomeChanged ${example}`, async () => {
       expect(
-        preview().notification(StudyOutcomeChangedNotificationDef, example),
+        await preview().notification(
+          StudyOutcomeChangedNotificationDef,
+          example,
+        ),
       ).toMatchSnapshot();
     });
   }

@@ -36,11 +36,7 @@ describe('groupJoinRequestLingeringReminder — данные', () => {
       ok([{ ...profile(), nick: APPLICANT_NICK }]),
     );
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toEqual(ok({ name: APPLICANT_NAME, nick: APPLICANT_NICK }));
     expect(stub.calls).toEqual([

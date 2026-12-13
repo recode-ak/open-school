@@ -40,11 +40,9 @@ describe('subjectInvited — данные', () => {
   test('контекст и исход — из payload, название потока — из getStream', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload: payloadOf('dropped'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: payloadOf('dropped') }),
+    );
 
     expect(result).toEqual(
       ok({ context: 'stream_fate', title: STREAM_TITLE, outcome: 'dropped' }),
@@ -54,11 +52,7 @@ describe('subjectInvited — данные', () => {
   test('вызовы — ровно getStream по scopeId из payload', async () => {
     const stub = stubOf();
 
-    await code.load({
-      payload: payloadOf(),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    await code.load(stub.notificationContext({ payload: payloadOf() }));
 
     expect(stub.calls).toEqual([
       { uc: 'getStream', input: { streamId: STREAM_1 } },

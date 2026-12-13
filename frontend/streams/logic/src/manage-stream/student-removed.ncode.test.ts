@@ -39,11 +39,9 @@ describe('studentRemoved — данные', () => {
     async (cause, byMentor) => {
       const stub = new ReadStub().answer(GetStreamUcDef, ok(streamOf(1)));
 
-      const result = await code.load({
-        payload: payloadOf(cause),
-        read: stub.read,
-        plugs: stub.plugs,
-      });
+      const result = await code.load(
+        stub.notificationContext({ payload: payloadOf(cause) }),
+      );
 
       expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1', byMentor }));
       expect(stub.calls).toEqual([

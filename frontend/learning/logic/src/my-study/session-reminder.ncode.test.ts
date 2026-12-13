@@ -24,12 +24,9 @@ const code = new SessionReminderNotificationCode();
 
 describe('sessionReminder — данные', () => {
   test('данные — minutesLeft из payload', async () => {
-    const empty = new ReadStub();
-    const result = await code.load({
-      payload: payloadOf(10),
-      read: empty.read,
-      plugs: empty.plugs,
-    });
+    const result = await code.load(
+      new ReadStub().notificationContext({ payload: payloadOf(10) }),
+    );
 
     expect(result).toEqual({ ok: true, value: { minutesLeft: 10 } });
   });

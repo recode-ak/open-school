@@ -26,11 +26,7 @@ describe('streamTopicWelcome — данные', () => {
       ok(streamOf(1, { startDate: LATE_START, venue: 'ул. Щукина, 5' })),
     );
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toEqual(
       ok({
@@ -48,11 +44,7 @@ describe('streamTopicWelcome — данные', () => {
   test('места нет — ключа venue нет', async () => {
     const stub = new ReadStub().answer(GetStreamUcDef, ok(streamOf(1)));
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result.ok && 'venue' in result.value).toBe(false);
   });

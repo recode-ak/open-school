@@ -42,11 +42,11 @@ describe('studyOutcomeChanged — данные', () => {
   test('новый и прежний исходы — из payload, название — из getStream; чтение одно, место модуля не читается даже при advanced', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload: payloadOf('advanced', 'not_advanced'),
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({
+        payload: payloadOf('advanced', 'not_advanced'),
+      }),
+    );
 
     expect(result).toStrictEqual(
       ok({

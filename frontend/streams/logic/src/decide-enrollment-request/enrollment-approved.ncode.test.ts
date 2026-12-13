@@ -41,9 +41,9 @@ describe('enrollmentApproved — данные и ссылка', () => {
     const mine = stubOf();
     const helper = stubOf();
 
-    expect(
-      await code.load({ payload, read: mine.read, plugs: mine.plugs }),
-    ).toEqual(ok(await StreamEntryNotice.data(helper.read, payload)));
+    expect(await code.load(mine.notificationContext({ payload }))).toEqual(
+      ok(await StreamEntryNotice.data(helper.read, payload)),
+    );
   });
 
   test('ссылки — из StreamEntryNotice по payload', () => {

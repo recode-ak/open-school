@@ -52,11 +52,9 @@ describe('wishInvited — данные', () => {
   test('желание на курс: вид, название курса, название потока; модуль не читается', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload: COURSE_PAYLOAD,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: COURSE_PAYLOAD }),
+    );
 
     expect(result).toEqual(
       ok({ kind: 'course', title: COURSE_TITLE, stream: STREAM_TITLE }),
@@ -70,11 +68,9 @@ describe('wishInvited — данные', () => {
   test('желание на модуль: вид, название модуля, название потока; курс не читается', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload: MODULE_PAYLOAD,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(
+      stub.notificationContext({ payload: MODULE_PAYLOAD }),
+    );
 
     expect(result).toEqual(
       ok({ kind: 'module', title: MODULE_TITLE, stream: STREAM_TITLE }),

@@ -81,11 +81,7 @@ describe('studentReinstated — данные', () => {
   test('прогресс «пройдено из» — из getStudentProgress по записи из payload', async () => {
     const stub = stubOf();
 
-    const result = await code.load({
-      payload,
-      read: stub.read,
-      plugs: stub.plugs,
-    });
+    const result = await code.load(stub.notificationContext({ payload }));
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', progress: { completed: 7, total: 20 } }),
@@ -107,11 +103,7 @@ describe('studentReinstated — данные', () => {
     async (_, answer) => {
       const stub = stubOf().answer(GetStudentProgressUcDef, answer);
 
-      const result = await code.load({
-        payload,
-        read: stub.read,
-        plugs: stub.plugs,
-      });
+      const result = await code.load(stub.notificationContext({ payload }));
 
       expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1' }));
     },
@@ -124,7 +116,7 @@ describe('studentReinstated — общая часть', () => {
     const helper = stubOf().answer(GetGroupInviteUcDef, ok({ inviteUrl: URL }));
 
     expect(
-      await code.load({ payload, read: stub.read, plugs: stub.plugs }),
+      await code.load(stub.notificationContext({ payload })),
     ).toStrictEqual(
       ok({
         ...(await StreamEntryNotice.data(helper.read, payload)),
@@ -140,7 +132,7 @@ describe('studentReinstated — общая часть', () => {
     );
 
     expect(
-      await code.load({ payload, read: stub.read, plugs: stub.plugs }),
+      await code.load(stub.notificationContext({ payload })),
     ).toStrictEqual(ok({ progress: { completed: 7, total: 20 } }));
   });
 
