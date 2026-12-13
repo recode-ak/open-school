@@ -102,13 +102,10 @@ import {
   ScreenPreview,
   UiIds,
 } from 'dmg-ui';
-import {
-  DialogRenderer,
-  ScreenComposer,
-  type ViewMessage,
-} from 'dmg-ui/chat-ui';
+import { ScreenComposer, type ViewMessage } from 'dmg-ui/chat-ui';
 import { ExamplePreview } from 'dmg-ui/testing';
 import { TELEGRAM_CAPABILITIES } from 'dmg-ui/tg-bot';
+import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
@@ -141,10 +138,7 @@ const preview = (subject?: ReturnType<typeof subjectWith>) =>
   new ExamplePreview({
     set: OpenSchoolUiSetDef,
     codes: codes(),
-    renderer: new DialogRenderer(
-      OpenSchoolBotViews.ofSet(),
-      TELEGRAM_CAPABILITIES,
-    ),
+    renderer: new TelegramSnapshotRenderer(OpenSchoolBotViews.ofSet()),
     context: { ...context, ...(subject === undefined ? {} : { subject }) },
   });
 
@@ -773,7 +767,7 @@ describe('группа студентов — примеры и точечные
     const text = await preview().screen(GroupRequestScreenDef, 'pending');
 
     expect(text).toContain('Основания войти нет:');
-    expect(text).toContain('[✅ Принять] [❌ Отклонить]');
+    expect(text).toContain('[✅ Принять]\n[❌ Отклонить]');
   });
 
   test.each([

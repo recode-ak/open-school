@@ -1,6 +1,7 @@
 /**
  * Копия текста между фронт-модулями канала (D-OS-20): одинаковый строковый
- * литерал с кириллицей от 12 знаков в двух и более местах из
+ * литерал или статический кусок шаблона с подстановкой с кириллицей от 12
+ * знаков в двух и более местах из
  * `frontend/<m>/chat/src` и общего пакета фронта `frontend/app/src` (хозяин
  * общих слов чата, D-OS-8) — нарушение. Общий текст живёт у хозяина (`public.ts` модуля) или в
  * `<канал>-kit` (D-UI-120 `dmg-ui`); импорт мимо входа ловит UI-32, копию —
@@ -20,6 +21,17 @@ const IMPORT_LINE = /^\s*(import|export)\b.*\bfrom\s+['"]/;
 /** Литерал в кавычках или шаблон без подстановок — в пределах строки. */
 const LITERAL =
   /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$\n]|\\.|\$(?!\{))*)`/g;
+/** Шаблон в пределах строки — с подстановками или без. */
+const TEMPLATE = /`((?:[^`\\\n]|\\.)*)`/g;
+/** Подстановка шаблона `${…}` — разрез на статические куски. */
+const SUBSTITUTION = /\$\{[^}]*\}/;
+/**
+ * Края куска у разреза: после подстановки — пробелы, знаки конца и тире
+ * («…${left}. Фраза» — фраза без «. »); перед подстановкой — пробелы, тире и
+ * открывающие кавычки и скобки (конец фразы «.» и «:» — её часть).
+ */
+const CUT_START = /^[\s.,:;!?»"')—–-]+/;
+const CUT_END = /[\s«"'(—–-]+$/;
 /** Текст человека — с кириллицей. */
 const CYRILLIC = /[а-яё]/i;
 /** Порог длины в знаках: короче — подписи полей и слова, их общность естественна. */
@@ -87,6 +99,23 @@ export class TextCopyScanner {
     return lines;
   }
 
+  /**
+   * Статические куски шаблонов с подстановкой в строке (D-DEBT-40): разрез по
+   * `${…}`, у разреза сняты пробелы и знаки, свободный край — обрезка краёв.
+   */
+  private static templatePieces(source: string): string[] {
+    return [...source.matchAll(TEMPLATE)].flatMap((match) => {
+      const body = match[1] ?? '';
+      if (!SUBSTITUTION.test(body)) return [];
+      const pieces = body.split(new RegExp(SUBSTITUTION.source, 'g'));
+      return pieces.map((piece, i) => {
+        const start = i > 0 ? piece.replace(CUT_START, '') : piece;
+        const cut = i < pieces.length - 1 ? start.replace(CUT_END, '') : start;
+        return cut.trim();
+      });
+    });
+  }
+
   /** Модули мест текста — без повторов, по алфавиту. */
   private static modulesOf(at: readonly Place[]): string[] {
     return [...new Set(at.map((place) => place.module))].sort();
@@ -109,8 +138,13 @@ export class TextCopyScanner {
       if (module === undefined || TEST_FILE.test(file.path)) continue;
       file.text.split('\n').forEach((source, i) => {
         if (COMMENT_LINE.test(source) || IMPORT_LINE.test(source)) return;
-        for (const match of source.matchAll(LITERAL)) {
-          const text = (match[1] ?? match[2] ?? match[3] ?? '').trim();
+        const texts = [
+          ...[...source.matchAll(LITERAL)].map((match) =>
+            (match[1] ?? match[2] ?? match[3] ?? '').trim(),
+          ),
+          ...TextCopyScanner.templatePieces(source),
+        ];
+        for (const text of texts) {
           if ([...text].length < MIN_LENGTH || !CYRILLIC.test(text)) continue;
           const at = places.get(text) ?? [];
           at.push({ path: file.path, line: i + 1, module });
