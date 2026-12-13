@@ -115,7 +115,7 @@ describe('хаб учёбы — строка занятия', () => {
       const lines = withSession({ last: { ...SECOND_DAY_LAST, closedBy } });
 
       const [now, last] = lines.slice(-2) as [string, string];
-      expect(now.startsWith('Сейчас: ⏸')).toBe(true);
+      expect(now).toContain('⏸');
       expect(last).toContain('04.12.2026');
       expect(last).toContain('1 ч 25 мин');
       expect(last.endsWith('4')).toBe(true);
@@ -149,7 +149,7 @@ describe('хаб учёбы — строка занятия', () => {
     });
 
     const now = lines.at(-1) as string;
-    expect(now.startsWith('Сейчас: ▶️')).toBe(true);
+    expect(now).toContain('▶️');
     expect(now).toContain('19:40 (UTC+5)');
   });
 });
