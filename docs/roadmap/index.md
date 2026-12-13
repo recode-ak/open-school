@@ -2,7 +2,7 @@
 
 **Назначение:** что планирует школа — куда растёт продукт, заготовки треков, долг и открытые вопросы. Сделанное — в [docs/](../index.md) и архиве работ; планы пакетов `dmg-*` — у платформы.
 
-Пути в кавычках здесь проверяются `bun run docs:links`, как в живых листах: будущий путь — с меткой `(будет)` сразу после кавычек, путь другого репо — формой `node_modules/<пакет>/…`.
+Пути в кавычках здесь проверяются, как в живых листах; будущий путь — с меткой `(будет)`: [проверка ссылок](../guides/architecture/docs-layout.md).
 
 ## Куда растёт продукт
 
@@ -10,18 +10,18 @@
 
 ## Инициативы и заготовки треков
 
-- [metrics-system.md](./metrics/metrics-system.md) — видение: что и откуда собираем о человеке, как модули складывают это в профиль
-- [metrics-conception.md](./metrics/metrics-conception.md) — замысел метрик студента: категории, шкала, веса, формулы
-- [peer-review-system.md](./metrics/peer-review-system.md) — что модуль `peer-review` собирает по мероприятиям школы
-- [digital-passport.md](./metrics/digital-passport.md) — концепция цифрового паспорта
-- [contribution-system.md](./contribution-system.md) — концепция системы вклада
-- [schools-system.md](./schools-system.md) — концепция системы школ
-- [sessions-system.md](./sessions-system.md) — концепция системы сессий
-- [tasks-system.md](./tasks-system.md) — концепция системы задач и уведомлений
-- [content-management.md](./content-management.md) — видение управления учебным контентом
-- [course-module-history.md](./course-module-history.md) — заготовка трека истории модулей курса
-- [my-profile.md](./my-profile.md) — «Мой профиль», вторая очередь: переписка, входы, капитан, паспорт
-- [deferred-features.md](./deferred-features.md) — журнал отложенных фич
+- [metrics-system.md](./metrics/metrics-system.md) — берёшь работу о метриках или профиле: что собираем о человеке и какой модуль за что отвечает
+- [metrics-conception.md](./metrics/metrics-conception.md) — нужна формула или шкала метрики студента: категории, веса, агрегация
+- [peer-review-system.md](./metrics/peer-review-system.md) — работа задевает отзывы и кампании: что уже собирается и что дальше
+- [digital-passport.md](./metrics/digital-passport.md) — работа о том, как выпускник предъявляет пройденный путь миру
+- [contribution-system.md](./contribution-system.md) — работа о вкладе человека в школу и сообщество
+- [schools-system.md](./schools-system.md) — решение задевает вторую школу на платформе или связку автор, школа, ментор, поток
+- [sessions-system.md](./sessions-system.md) — работа о фиксации встреч людей: парное программирование, код-ревью
+- [tasks-system.md](./tasks-system.md) — берёшь следующий трек задач и уведомлений или новое дело в «Мои задачи»
+- [content-management.md](./content-management.md) — работа о том, как автор меняет курс, не ломая идущие потоки
+- [course-module-history.md](./course-module-history.md) — модуль курса заменяется новым, и нужна связь «это тот же модуль»
+- [my-profile.md](./my-profile.md) — берёшь следующую работу по профилю человека: что не вошло в первую очередь и почему
+- [deferred-features.md](./deferred-features.md) — ищешь отложенную фичу или решаешь, не отложено ли похожее
 
 ## Долг и обсуждение
 

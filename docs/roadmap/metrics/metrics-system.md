@@ -40,4 +40,3 @@
 - [metrics-conception](./metrics-conception.md) — категории, шкала, веса, формулы агрегации
 - [peer-review-system](./peer-review-system.md) — кампании и отзывы
 - [digital-passport](./digital-passport.md) — предъявление; [sessions-system](../sessions-system.md); [contribution-system](../contribution-system.md); [tasks-system](../tasks-system.md)
-- [Определение продукта](../../product/about/product.md); [Архитектура](../../index.md) и [решения](../../decisions.md)

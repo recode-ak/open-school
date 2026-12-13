@@ -28,3 +28,7 @@
 ## 3. Комментарии в коде
 
 Что допустимо в комментарии — CODE-04 пакета (`node_modules/dmg-core/docs/reference/rules.md`); описание Def — в его `label` и `description`, JSDoc их не повторяет. Маркеры `C-DEBT-<n>` — по [README долга](../../roadmap/debt/README.md).
+
+## 4. Проверка ссылок
+
+`bun run docs:links` (`scripts/doc-links.ts`) проверяет пути в тексте, кавычках и комментариях кода и раздел, названный после пути. В `docs/roadmap/` будущий путь помечается `(будет)` сразу после кавычек; путь другого репо пишется формой `node_modules/<пакет>/…`. Дерево документов (бюджеты, подписи, ID) — `bun run docs:check`.

@@ -9,7 +9,7 @@
 - **lint** — `biome.json` корня (`overrides`; у пакета — свой `biome.json` в его репо), плагины — `node_modules/dmg-core/biome-plugins/*.grit` (правила DMG принадлежат пакету; корень подключает их из установленного пакета); тест правил проекта — `scripts/lint-rules.test.ts` на фикстурах `lint-fixtures/`, правил на коде пакета — `scripts/lint-rules.test.ts` на `lint-fixtures/` в репо пакета.
 - **test** — `bun run arch:check` (`scripts/arch-check.ts`, конфиг проверок из входа графа, `scripts/domain-arch.ts`) и контрактные тесты; всё входит в `bun run check`.
 - **снимок** — `bun run docs:gen --check`: объявленное (состав модуля, `callers`, переходы, метки) держит `docs/state/`, тест его не переписывает (тест состава модуля в open-school не пишется — снимок есть); diff снимка читает ревью.
-- **review** — ревью по правилам слоя: `docs/product/people/reviewer.md` и каталоги правил пакетов.
+- **review** — ревью по правилам слоя: каталоги правил пакетов и таблица привязки ниже.
 
 ## Что блокирует, что нет
 

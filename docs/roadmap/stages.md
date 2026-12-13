@@ -39,6 +39,6 @@
 | **Контент** | frozen snapshot защищает потоки; `basedOn`, edit vs fork, Import/Export; история модулей курса | D-64, D-65, D-85 | — | [content-management.md](./content-management.md), [course-module-history.md](./course-module-history.md) |
 | **Школы** | школа — множественная сущность; связка автор–школа–ментор–поток | D-53, D-54, D-82 | — | [schools-system.md](./schools-system.md) |
 
-Кандидаты в треки — заготовки в [docs/roadmap/index.md](./index.md); дискуссионное и отложенное — [deferred-features.md](./deferred-features.md).
+Дискуссионное и отложенное — [deferred-features.md](./deferred-features.md).
 
 Идущие работы — [work/index.md](../../work/index.md), завершённые — `work/archive/`.

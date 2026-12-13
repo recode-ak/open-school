@@ -14,5 +14,3 @@
 | решаешь, где место новому листу; что в документации пишется руками, а что собирается | [docs-layout.md](./docs-layout.md) |
 | как сделать артефакт вида в домене и прикладном слое | `node_modules/dmg-core/docs/guides/index.md` |
 | как сделать артефакт вида в UI и каналах | `node_modules/dmg-ui/docs/guides/index.md` |
-
-**Кто берёт:** developer, tech-lead, architect, reviewer, product, documentalist, менеджер.

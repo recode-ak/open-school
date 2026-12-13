@@ -10,8 +10,8 @@
 
 ## Дополнительно к [«На что смотришь»](../../../node_modules/dmg-core/docs/product/people/architect.md#на-что-смотришь)
 
-- **Рост** в мерах школы: что будет при десяти школах, тысяче студентов, втором канале.
+- **Рост** в мерах школы: что будет при десяти школах и тысяче студентов.
 
 ## Дополнительно к [«Что правишь сам»](../../../node_modules/dmg-core/docs/product/people/architect.md#что-правишь-сам)
 
-- `docs/decisions.md`, `docs/product/about/tech-stack.md`.
+- `docs/decisions.md`, `docs/product/about/tech-stack.md`, `docs/guides/ops/release.md`.
