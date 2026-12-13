@@ -26,8 +26,6 @@ const linesOf = (data: Record<string, unknown>): string[] => {
     .filter((line) => line.trim() !== '');
 };
 
-describe('«Что дальше?» — текст беседы', () => {});
-
 describe('«Что дальше?» — что ждёт после кнопки', () => {
   const completed = {
     streamTitle: TITLE,
@@ -75,27 +73,20 @@ describe('«Что дальше?» — что ждёт после кнопки',
 
     const lines = linesOf({ ...completed, isLastModule: true });
 
+    const opened = (label: string) =>
+      lines.find((line) => line.startsWith(label));
+
     expect(bold).toHaveLength(6);
-    expect(bold.map((text) => Array.from(text)[0])).toEqual([
-      '🤔',
-      'П',
-      'И',
-      '🎯',
-      '🔁',
-      '🤔',
-    ]);
-    // подписи строк открывают строку, значение идёт за ними обычным текстом
-    expect(
-      lines.some(
-        (line) => line.startsWith(bold[1] as string) && line.includes(TITLE),
-      ),
-    ).toBe(true);
+    // каждая подпись открывает строку; значения — обычным текстом за подписью
+    for (const label of bold) expect(opened(label)).toBeDefined();
+    expect(bold[0]).toBe(lines[0]);
+    expect(opened(bold[1] as string)).toContain(TITLE);
+    expect(opened(bold[2] as string)).toContain(ADVANCED_NOTE);
+    for (const value of [TITLE, ADVANCED_NOTE]) {
+      expect(bold.some((text) => text.includes(value))).toBe(false);
+    }
     for (const label of bold.slice(3)) {
-      expect(
-        lines.some(
-          (line) => line.startsWith(label) && line.length > label.length,
-        ),
-      ).toBe(true);
+      expect((opened(label) as string).length).toBeGreaterThan(label.length);
     }
   });
 });

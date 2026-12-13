@@ -1120,12 +1120,12 @@ describe('уведомления отзывов — тексты', () => {
       title: TITLE,
       outcome,
     });
-  const mentor = (outcome: string, name?: string) =>
+  const mentor = (outcome: string) =>
     textOf(MentorInvitedNotificationDef, {
       context: 'stream_fate',
       title: TITLE,
       outcome,
-      ...(name === undefined ? {} : { name }),
+      name: NAME,
     });
 
   test('субъекту: «завершил и прошел» и «завершил и не прошел» читаются одним текстом', () => {
@@ -1134,15 +1134,13 @@ describe('уведомления отзывов — тексты', () => {
   });
 
   test('ментору: «завершил и прошел» и «завершил и не прошел» читаются одним текстом', () => {
-    expect(mentor('completed_passed', NAME)).toContain(TITLE);
-    expect(mentor('completed_not_passed', NAME)).toBe(
-      mentor('completed_passed', NAME),
-    );
+    expect(mentor('completed_passed')).toContain(TITLE);
+    expect(mentor('completed_not_passed')).toBe(mentor('completed_passed'));
   });
 
   test('ментору: «забросил» и «не начал» читаются одним текстом, отличным от «завершил»', () => {
-    expect(mentor('never_started', NAME)).toBe(mentor('dropped', NAME));
-    expect(mentor('dropped', NAME)).not.toBe(mentor('completed_passed', NAME));
+    expect(mentor('never_started')).toBe(mentor('dropped'));
+    expect(mentor('dropped')).not.toBe(mentor('completed_passed'));
   });
 });
 

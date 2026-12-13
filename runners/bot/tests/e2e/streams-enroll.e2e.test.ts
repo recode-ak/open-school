@@ -167,6 +167,7 @@ describe('E2E: запись на поток (экран беседы)', () => {
     const done = guest.last().text;
     expect(done).toContain(ENROLLED);
     expect(done).toContain(PLAIN_TITLE);
+    expect(done).toMatch(/\d{2}\.\d{2}\.\d{4}/);
     expect(done).toContain(GROUP_NOTE);
     expect(urlOf(guest, GROUP_BUTTON)).toBe(SCHOOL_INVITE);
     expect(done).not.toContain('t.me');
