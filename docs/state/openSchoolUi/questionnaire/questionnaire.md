@@ -26,7 +26,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="abandon"></a>⏹ Прервать анкету `openSchoolUi/questionnaire/questionnaire/abandon` | Прерывает анкету: желание пройти курс не будет записано. | hint: Прервать анкету: желание не будет записано | → Вызывает UC: [Прервать анкету](../../open-school/questionnaire/abandon.md) |
+| <a id="abandon"></a>⏹ Прервать анкету `openSchoolUi/questionnaire/questionnaire/abandon` | Прерывает анкету: желание пройти курс не будет записано. | hint: Прервать анкету: желание не будет записано; back: true | → Вызывает UC: [Прервать анкету](../../open-school/questionnaire/abandon.md) |
 | <a id="accept"></a>▶️ Начать `openSchoolUi/questionnaire/questionnaire/accept` | Принимает приглашение и открывает первый вопрос. | hint: Принять приглашение и открыть первый вопрос | → Вызывает UC: [Запустить анкету по приглашению](../../open-school/questionnaire/startByInvite.md) |
 | <a id="begin"></a>▶️ Начать анкету `openSchoolUi/questionnaire/questionnaire/begin` | Открывает первый вопрос анкеты вместо приглашения. | hint: Открыть первый вопрос | → Ведёт на экран: [Анкета](questionnaire.md) |
 | <a id="decline"></a>⏭️ Пропустить `openSchoolUi/questionnaire/questionnaire/decline` | Отказывается от приглашения: анкета закрывается. | hint: Отказаться от приглашения | → Вызывает UC: [Отказаться от приглашения на анкету](../../open-school/questionnaire/declineInvite.md) |

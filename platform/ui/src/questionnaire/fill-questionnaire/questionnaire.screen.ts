@@ -184,6 +184,7 @@ export const QuestionnaireScreenDef = ScreenDef.define({
       hint: 'Прервать анкету: желание не будет записано',
       uc: AbandonUcDef,
       confirm: QUESTIONNAIRE_ABANDON_CONFIRM,
+      back: true,
     },
     finish: {
       label: '🎓 К курсу',

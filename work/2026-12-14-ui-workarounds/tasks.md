@@ -15,9 +15,9 @@
 
 ## Ф1. «Назад» по пометке (US-1, US-2, US-3)
 
-- [ ] Бриф `briefs/1-back.md` (tech-lead, test-designer)
-- [ ] Тесты воспроизведения → красный → `back: true`, фильтры сняты → зелёный (test-designer, developer)
-- [ ] Гейт фазы, коммит (менеджер)
+- [x] Бриф `briefs/1-back.md` (tech-lead, test-designer)
+- [x] Тесты воспроизведения → красный → `back: true`, фильтры сняты → зелёный (test-designer, developer)
+- [x] Гейт фазы, коммит (менеджер)
 - [ ] Ревью фазы — отдельная комната (reviewer, ux)
 
 ## Ф2. «Участники без основания» (US-4)

@@ -410,6 +410,7 @@ export const MyTasksScreenDef = ScreenDef.define({
     mainMenu: {
       label: '↩️ Главное меню',
       description: 'Возврат в главное меню.',
+      back: true,
     },
   },
   primary: 'approve',

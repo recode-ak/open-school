@@ -47,7 +47,7 @@ const NOVICE = '1';
 const MIDDLE = '2';
 const EVENING = '1';
 const WEEKEND = '2';
-/** Команда беседы: уводит с экрана анкеты без прерывания анкеты (автокнопки «Назад» на экране нет). */
+/** Команда беседы: в идущей анкете нажимает «⏹ Прервать анкету» — с вопросом (пометка `back`, D-UI-179). */
 const BACK = '/back';
 const TRIM_WARNING = 'текст обрезан по лимиту мессенджера';
 
@@ -301,15 +301,14 @@ describe('желание на анкетный курс (беседа)', () => {
   // ── Продолжение ──
 
   describe('продолжение', () => {
-    test('из pending: «Хочу» → «/back» → карточка → «Моё желание» → «Продолжить анкету» — текущий вопрос, принятые ответы на месте', async () => {
+    test('из pending: «Хочу» → меню → карточка → «Моё желание» → «Продолжить анкету» — текущий вопрос, принятые ответы на месте', async () => {
       await wantFromCard();
       await guest.press(BEGIN);
       await guest.press(NOVICE);
       expect(guest.place().text).toMatch(/\b2\b\D+\b3\b/);
 
-      await guest.say(BACK);
+      await openCard(guest, POOL_CARD);
       await waitUntil(() => guest.labels().includes(MY_WISH));
-      expect(guest.place().text).toContain(POOL_CARD);
       await guest.press(MY_WISH);
       expect(guest.labels()).toContain(RESUME);
       await guest.press(RESUME);
@@ -321,6 +320,26 @@ describe('желание на анкетный курс (беседа)', () => {
       expect(kept.answers.map((answer) => answer.answerCode)).toEqual([
         'novice',
       ]);
+    });
+
+    test('идущая анкета: «Назад» нет; /back — вопрос «Прервать анкету?», «Нет» — тот же вопрос, «Да» — анкета прервана', async () => {
+      await wantFromCard();
+      await guest.press(BEGIN);
+      await guest.press(NOVICE);
+      const question = guest.place().text;
+      expect(guest.labels()).toContain(ABANDON);
+      expect(guest.labels()).not.toContain('Назад');
+
+      await guest.say(BACK);
+      expect(guest.place().text).toContain('Прервать анкету?');
+      await guest.press('Нет');
+      expect(guest.place().text).toBe(question);
+      expect((await onlyQuestionnaire()).status).toBe('in_progress');
+
+      await guest.say(BACK);
+      await guest.press('Да');
+      await waitWish('abandoned');
+      expect((await onlyQuestionnaire()).status).toBe('abandoned');
     });
 
     test('прерванная анкета — «Продолжить анкету» не предлагается, карточка снова с «Хочу»', async () => {

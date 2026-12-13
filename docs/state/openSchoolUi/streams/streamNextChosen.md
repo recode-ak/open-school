@@ -24,7 +24,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="toStream"></a>📋 К потоку `openSchoolUi/streams/streamNextChosen/toStream` | Карточка потока: там же можно передумать — «🤔 Что дальше?». | hint: Вернуться к карточке потока | → Ведёт на экран: [Карточка потока](streamCard.md) |
+| <a id="toStream"></a>📋 К потоку `openSchoolUi/streams/streamNextChosen/toStream` | Карточка потока: там же можно передумать — «🤔 Что дальше?». | hint: Вернуться к карточке потока; back: true | → Ведёт на экран: [Карточка потока](streamCard.md) |
 
 ## Свойства
 

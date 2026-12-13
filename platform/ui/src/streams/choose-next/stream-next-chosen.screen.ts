@@ -47,6 +47,7 @@ export const StreamNextChosenScreenDef = ScreenDef.define({
         'Карточка потока: там же можно передумать — «🤔 Что дальше?».',
       hint: 'Вернуться к карточке потока',
       to: (): readonly AnyScreenDef[] => [StreamCardScreenDef],
+      back: true,
     },
   },
   examples: {

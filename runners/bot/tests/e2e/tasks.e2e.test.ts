@@ -150,7 +150,7 @@ describe('«Мои задачи»: заявка в группу у двух ор
   });
 });
 
-describe('«Мои задачи»: «Назад» канала скрыт, «Главное меню» остаётся (BotWorld)', () => {
+describe('«Мои задачи»: «↩️ Главное меню» вместо «Назад» (пометка back) (BotWorld)', () => {
   let world: BotWorld;
 
   beforeEach(async () => {
@@ -184,6 +184,10 @@ describe('«Мои задачи»: «Назад» канала скрыт, «Г�
 
     expect(organizer.last().text).toContain('Кто: Аскар');
     expect(labelsOf(organizer.last())).not.toContain('Назад');
+
+    // /back — как «↩️ Главное меню».
+    await organizer.say('/back');
+    expect(labelsOf(organizer.last())).toEqual(menu);
   });
 });
 
