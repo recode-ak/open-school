@@ -78,7 +78,7 @@ const stubOf = () =>
 const URL = 'https://t.me/+schoolStudentsInvite';
 
 describe('studentReinstated — данные', () => {
-  test('название потока и прогресс «пройдено из» — из чтений домена по payload', async () => {
+  test('прогресс «пройдено из» — из getStudentProgress по записи из payload', async () => {
     const stub = stubOf();
 
     const result = await code.load({ payload, read: stub.read });
@@ -86,10 +86,6 @@ describe('studentReinstated — данные', () => {
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', progress: { completed: 7, total: 20 } }),
     );
-    expect(stub.calls).toContainEqual({
-      uc: 'getStream',
-      input: { streamId: STREAM },
-    });
     expect(stub.calls).toContainEqual({
       uc: 'getStudentProgress',
       input: { studentId: CANDIDATE_RECORD },

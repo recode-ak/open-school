@@ -74,7 +74,7 @@ export class GetStreamUc extends UseCaseFromDef<
       canEditDescription: canEdit && stream.isDescriptionEditable(),
       canEditEnrollment: canEdit && stream.isEnrollmentKeyEditable(),
       isEnrolling: stream.isEnrolling(),
-      acceptsEntry: stream.isInProgress(),
+      acceptsEntry: stream.entry() !== 'closed',
     });
   }
 }

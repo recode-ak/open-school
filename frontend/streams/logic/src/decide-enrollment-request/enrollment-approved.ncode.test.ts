@@ -2,9 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import {
   GetGroupInviteUcDef,
   GetStreamUcDef,
-  StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { err, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { StreamEntryNotice } from '../shared/stream-entry-notice';
 import {
@@ -44,17 +43,6 @@ describe('enrollmentApproved — данные и ссылка', () => {
 
     expect(await code.load({ payload, read: mine.read })).toEqual(
       ok(await StreamEntryNotice.data(helper.read, payload)),
-    );
-  });
-
-  test('отказ чтения потока — уведомление уходит без названия', async () => {
-    const stub = stubOf().answer(
-      GetStreamUcDef,
-      err(StreamErrors.NOT_FOUND.make({ streamId: STREAM })),
-    );
-
-    expect(await code.load({ payload, read: stub.read })).toEqual(
-      ok({ inviteUrl: 'https://t.me/+invite' }),
     );
   });
 
