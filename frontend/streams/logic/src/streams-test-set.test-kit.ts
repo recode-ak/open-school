@@ -40,7 +40,10 @@ export class StreamsTestSet {
   /** Реестр кода набора: настоящий для потоков, пустой для чужих модулей. */
   static codes(): AppCodeLoaders {
     return AppCodeLoaders.ofSet(StreamsTestSet.SET, [
-      streamsCodes({ communityUrl: COMMUNITY_URL }),
+      streamsCodes({
+        communityUrl: COMMUNITY_URL,
+        schoolTimeZone: 'Asia/Oral',
+      }),
       ForeignCodes.of(PeerReviewUiModuleDef),
       ForeignCodes.of(LearningUiModuleDef),
       ForeignCodes.of(MentoringUiModuleDef),

@@ -75,8 +75,6 @@ export const streamOf = (
   title: `Поток ${n}`,
   description: `Описание потока ${n}`,
   startDate: Date.UTC(2026, 9, 1, 5),
-  startDay: '2026-10-01',
-  startTime: '19:00 (UTC+5)',
   status: 'enrollment',
   contentSnapshot: [],
   requiresEnrollmentKey: false,

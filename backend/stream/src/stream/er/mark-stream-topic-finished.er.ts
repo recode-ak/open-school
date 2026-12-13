@@ -31,7 +31,7 @@ export class MarkStreamTopicFinishedEr extends ReactionFromDef<
   protected async react(event: ReactionEnvelopeOf<Def>, uow: UnitOfWork) {
     const { streams, topics } = this.resolve;
     const stream = await streams.findById(event.payload.streamId);
-    const handle = stream?.topicHandle();
+    const handle = stream?.topicPlace()?.topic;
     if (stream === undefined || handle === undefined) return ok();
     const renamed = await topics.rename(
       handle,

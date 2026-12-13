@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/streams/studentReinstated`
 
-Студенту сообщают, что ментор вернул его в идущий поток: название потока и сохранённый прогресс «пройдено N из M шагов» (если прогресс не прочитан — без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.
+Студенту сообщают, что ментор вернул его в идущий поток: название потока (не прочиталось — текст без него) и сохранённый прогресс «пройдено N из M шагов» (если прогресс не прочитан — без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.
 
 Код: `platform/ui/src/streams/reinstate-student/student-reinstated.notification.ts`, `frontend/streams/logic/src/reinstate-student/student-reinstated.ncode.ts`, `frontend/streams/chat/src/reinstate-student/student-reinstated.view.ts`
 
@@ -33,12 +33,12 @@
 
 ## Свойства
 
-- `examples`: reinstated, noLink, noProgress, long, markdown
+- `examples`: reinstated, noLink, noProgress, long, markdown, noTitle
 
 ### `data`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `streamTitle` | string | да | Название потока |
+| `streamTitle` | string | нет | Название потока |
 | `progress` | object (поля — в Def) | нет | Сохранённый прогресс по модулю; нет — не прочитан |
 | `inviteUrl` | string | нет | Ссылка школы в группу студентов с заявкой; домен её не отдал — поля нет |

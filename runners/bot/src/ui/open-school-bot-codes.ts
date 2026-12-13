@@ -41,7 +41,10 @@ export class OpenSchoolBotCodes {
       homeCodes(),
       SchoolCodes.of(facts),
       coursesCodes({ communityUrl: facts.communityGroup.url }),
-      streamsCodes({ communityUrl: facts.communityGroup.url }),
+      streamsCodes({
+        communityUrl: facts.communityGroup.url,
+        schoolTimeZone: facts.timeZone,
+      }),
       learningCodes(),
       mentoringCodes(),
       peerReviewCodes(),
