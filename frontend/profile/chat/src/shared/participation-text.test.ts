@@ -11,17 +11,19 @@ describe('ParticipationText — строки сводки', () => {
   });
 
   test('порядок студент, ментор, автор — какой бы ни была запись', () => {
-    expect(
-      ParticipationText.lines({
-        author: { courses: 1 },
-        mentor: 3,
-        student: 2,
-      }),
-    ).toEqual([
-      '🎓 Студент: 2 потока',
-      '🧭 Ментор: 3 потока',
-      '✍️ Автор: 1 курс',
-    ]);
+    const lines = ParticipationText.lines({
+      author: { courses: 1 },
+      mentor: 3,
+      student: 2,
+    });
+
+    expect(lines).toHaveLength(3);
+    expect(lines[0]?.startsWith('🎓')).toBe(true);
+    expect(lines[0]).toContain('2');
+    expect(lines[1]?.startsWith('🧭')).toBe(true);
+    expect(lines[1]).toContain('3');
+    expect(lines[2]?.startsWith('✍️')).toBe(true);
+    expect(lines[2]).toContain('1');
   });
 
   test.each([

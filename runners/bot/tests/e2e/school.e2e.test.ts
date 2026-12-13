@@ -33,7 +33,7 @@ describe('E2E: школа', () => {
     const first = guest.lines().find((l) => l.message_id === hub.message_id);
     const card = first?.text ?? '';
     expect(card).toMatch(/1\/\d+/);
-    expect(card).toContain('📚 Поток: «JS Core');
+    expect(card).toContain('JS Core');
     expect(card).toMatch(/\d{2}\.\d{2}\.\d{4}/);
     expect(card).toContain('💬 «');
 
@@ -45,8 +45,9 @@ describe('E2E: школа', () => {
 
     await guest.press('Назад');
     expect(guest.last().text).toContain('U7 School');
+    const hubText = guest.last().text;
     await guest.press('📚 Потоки');
-    expect(guest.last().text).toContain('📚 Потоки курсов');
+    expect(guest.last().text).not.toBe(hubText);
 
     await guest.press('Назад');
     expect(guest.last().text).toContain('U7 School');

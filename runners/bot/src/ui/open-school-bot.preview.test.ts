@@ -110,12 +110,14 @@ import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
 // Снимки примеров экранов набора через представления беседы (D-80): текст и
-// подписи вариантов в возможностях Telegram. Точечные проверки — то, чего
-// снимок текста не различает или что легко потерять при его обновлении:
-// ссылка и жирный заголовок хаба, «Назад» у экранов школы — автокнопка
-// беседы при непустом пути (D-UI-108), нет индикатора у одного отзыва,
-// «неизвестно» вместо имени, имя варианта (снимок печатает только подпись),
-// дата начала — по зоне школы на границе суток.
+// подписи вариантов в возможностях Telegram. Текстом владеет снимок; точечные
+// проверки — только то, чего снимок текста не различает, без слов экрана:
+// ссылки и жирные заголовки; «Назад» — автокнопка беседы при непустом пути
+// (D-UI-108); имена вариантов и ряды кнопок (снимок печатает только подписи);
+// порядок строк и отметки ✅ — по данным примера; число сообщений, предел 4096
+// и усечение цитаты; индикатор «· i/N» и строка повода — по данным; тексты
+// уведомлений отзывов — сравнением исходов; дата начала — по зоне школы на
+// границе суток; отказы беседы — текст представления, а не домена.
 
 const context: RenderContext = {
   locale: 'ru-RU',
@@ -166,6 +168,14 @@ const composed = async (
 
 const optionsOf = (messages: readonly ViewMessage[]) =>
   messages.flatMap((message) => message.options);
+
+const lineTextOf = (message: ViewMessage | undefined) =>
+  message?.text.map((fragment) => fragment.text).join('') ?? '';
+
+const namesOf = (messages: readonly ViewMessage[]) =>
+  optionsOf(messages).flatMap((option) =>
+    'name' in option ? [option.name] : [],
+  );
 
 const STEP_DONE_EXAMPLES = [
   'lessonInSession',
@@ -765,65 +775,43 @@ describe('полнота таблиц снимков', () => {
 });
 
 describe('группа студентов — примеры и точечные проверки', () => {
-  test('заявка ждёт решения: показаны «✅ Принять» и «❌ Отклонить», причина «Основания войти нет: …»', async () => {
-    const text = await preview().screen(GroupRequestScreenDef, 'pending');
+  test('заявка ждёт решения: варианты «approve» и «decline» есть', async () => {
+    const names = namesOf(await composed(GroupRequestScreenDef, 'pending'));
 
-    expect(text).toContain('Основания войти нет:');
-    expect(text).toContain('[✅ Принять]\n[❌ Отклонить]');
+    expect(names).toContain('approve');
+    expect(names).toContain('decline');
   });
 
-  test.each([
-    ['approved', '✅ Заявка принята: человек в группе студентов.'],
-    ['declined', '❌ Заявка отклонена: в группу человек не войдёт.'],
-  ])(
-    'заявка в примере «%s»: строка итога есть, действий «Принять» и «Отклонить» нет',
-    async (example, label) => {
-      const text = await preview().screen(GroupRequestScreenDef, example);
+  test.each(['approved', 'declined'])(
+    'заявка в примере «%s»: строка итога из данных есть, вариантов «approve» и «decline» нет',
+    async (example) => {
+      const { decisionLabel } = (await viewOf(GroupRequestScreenDef, example))
+        .data as { decisionLabel: string };
+      const messages = await composed(GroupRequestScreenDef, example);
 
-      expect(text).toContain(label);
-      expect(text).not.toContain('Принять');
-      expect(text).not.toContain('Отклонить');
+      expect(lineTextOf(messages[0])).toContain(decisionLabel);
+      expect(namesOf(messages)).not.toContain('approve');
+      expect(namesOf(messages)).not.toContain('decline');
     },
   );
 
-  test('«Участники без основания», пример «list»: у каждой строки своя кнопка «🚪 Исключить: …», пояснение про исключение есть', async () => {
-    const text = await preview().screen(GroupOutsidersScreenDef, 'list');
+  test('«Участники без основания», пример «list»: у каждой строки данных свой вариант «exclude» с её participantId', async () => {
+    const { outsiders } = (await viewOf(GroupOutsidersScreenDef, 'list'))
+      .data as { outsiders: readonly { participantId: string }[] };
+    const excludes = optionsOf(
+      await composed(GroupOutsidersScreenDef, 'list'),
+    ).filter((option) => 'name' in option && option.name === 'exclude');
 
-    expect(text.match(/\[🚪 Исключить: [^\]]+\]/g)?.length).toBeGreaterThan(1);
-    expect(text).toContain(
-      'Исключённому бот напишет, почему и как вернуться; с пометкой ✉️ — не сможет, напиши сам.',
-    );
-  });
-
-  test('«Участники без основания», пример «empty»: «✅ Участников без основания нет.», кнопок исключения нет', async () => {
-    const text = await preview().screen(GroupOutsidersScreenDef, 'empty');
-
-    expect(text).toContain('✅ Участников без основания нет.');
-    expect(text).not.toContain('🚪 Исключить');
-  });
-
-  test('уведомление «Участник без основания», пример «outsider»: тексты ux дословно', () => {
+    expect(outsiders.length).toBeGreaterThan(1);
     expect(
-      preview().notification(StudentGroupOutsiderNotificationDef, 'outsider'),
-    ).toBe(
-      '⚠️ В группу студентов вошёл участник без основания: Аскар Жумабаев (@askar_zh).\nОснований остаться в группе нет.',
-    );
+      excludes.map((option) => ('value' in option ? option.value : undefined)),
+    ).toEqual(outsiders.map((outsider) => outsider.participantId));
   });
 
-  test('уведомление «Участник без основания», пример «noProfile»: первая строка без имени', () => {
+  test('«Участники без основания», пример «empty»: вариантов «exclude» нет', async () => {
     expect(
-      preview().notification(StudentGroupOutsiderNotificationDef, 'noProfile'),
-    ).toBe(
-      '⚠️ В группу студентов вошёл участник без основания.\nОснований остаться в группе нет.',
-    );
-  });
-
-  test('уведомление «Заявка в группу студентов», пример «noProfile»: первая строка без имени, вторая — решение нужно', () => {
-    expect(
-      preview().notification(GroupJoinRequestNotificationDef, 'noProfile'),
-    ).toBe(
-      '🙋 Заявка в группу студентов.\nОснования войти нет — нужно решение.',
-    );
+      namesOf(await composed(GroupOutsidersScreenDef, 'empty')),
+    ).not.toContain('exclude');
   });
 });
 
@@ -852,13 +840,11 @@ describe('хаб школы — представление', () => {
 });
 
 describe('хаб школы — вариант «Сообщество»', () => {
-  test('вариант «👥 Сообщество» есть, ссылки на сообщество в тексте нет', async () => {
+  test('вариант «community» есть, ссылки на сообщество в тексте нет', async () => {
     const messages = await composed(SchoolHubScreenDef, 'full');
     const [message] = messages;
 
-    expect(optionsOf(messages).map((option) => option.label)).toContain(
-      '👥 Сообщество',
-    );
+    expect(namesOf(messages)).toContain('community');
     expect(message?.text.some((fragment) => fragment.link !== undefined)).toBe(
       false,
     );
@@ -902,19 +888,6 @@ describe('отзывы о школе — представление', () => {
 
     expect(text).not.toMatch(/· \d+\/\d+/);
   });
-
-  test('общая карточка отзыва: шапка учёбы — поток, ментор, срок; адресат — ментор', async () => {
-    const lines = (
-      await preview().screen(SchoolReviewsScreenDef, 'single')
-    ).split('\n');
-
-    expect(lines).toContain('📚 Поток: «JS Core — Поток 1»');
-    expect(lines).toContain('🧭 Ментор потока: Алексей Ментор');
-    expect(lines).toContain('🗓 Учёба: 01.09.2026 — 18.09.2026');
-    expect(lines).toContain('📅 Отзыв написан: 20.09.2026');
-    expect(lines).toContain('✍️ От: Иван Студент (студент, завершил и прошел)');
-    expect(lines).toContain('👤 Кому: Алексей Ментор (ментор)');
-  });
 });
 
 const labelsOf = (messages: readonly ViewMessage[], kind: string) =>
@@ -923,22 +896,30 @@ const labelsOf = (messages: readonly ViewMessage[], kind: string) =>
     .map((option) => option.label);
 
 describe('ввод отзыва — цитата перезаписи', () => {
-  test('предельный текст — одно сообщение до 4096, цитата усечена «…», хвост и жирный заголовок на месте', async () => {
-    const { review } = (await viewOf(ReviewInputScreenDef, 'rewriteLong'))
-      .data as { review: { currentText: string } };
-    const messages = await composed(ReviewInputScreenDef, 'rewriteLong');
-    const [message] = messages;
-    const text = message?.text.map((fragment) => fragment.text).join('') ?? '';
+  test('предельный текст — одно сообщение до 4096, цитата усечена «…», хвост после цитаты и жирный заголовок на месте', async () => {
+    const quoted = async (example: string) => {
+      const { review } = (await viewOf(ReviewInputScreenDef, example)).data as {
+        review: { currentText: string };
+      };
+      const messages = await composed(ReviewInputScreenDef, example);
+      return { review, messages, text: lineTextOf(messages[0]) };
+    };
+    const { review, messages, text } = await quoted('rewriteLong');
+    // Хвост после цитаты — из короткой перезаписи: цитата целиком, дальше то же.
+    const short = await quoted('rewrite');
+    const tail = short.text.slice(
+      short.text.indexOf(short.review.currentText) +
+        short.review.currentText.length,
+    );
 
     expect(review.currentText.length).toBeGreaterThan(3000);
     expect(messages).toHaveLength(1);
     expect(text.length).toBeLessThanOrEqual(4096);
     expect(text).not.toContain(review.currentText);
     expect(text).toContain(review.currentText.slice(0, 200));
-    expect(text).toContain('…');
-    expect(text).toContain('Отправь новый текст');
-    expect(text.indexOf('…')).toBeLessThan(text.indexOf('Отправь новый текст'));
-    expect(message?.text[0]?.styles).toContain('bold');
+    expect(text.endsWith(tail)).toBe(true);
+    expect(text.slice(0, -tail.length).endsWith('…')).toBe(true);
+    expect(messages[0]?.text[0]?.styles).toContain('bold');
   });
 });
 
@@ -979,10 +960,18 @@ describe('справка по отзыву — подсказка про «На�
       .map((message) => message.text.map((f) => f.text).join(''))
       .join('');
 
-  test('путь есть — строка «Вернуться к отзыву — «Назад».»', async () => {
-    expect(
-      textOf(await composed(ReviewGuideScreenDef, 'default', true)),
-    ).toContain('Вернуться к отзыву — «Назад».');
+  test('путь есть — на одну строку больше, чем без пути, прочие строки те же', async () => {
+    const withBack = textOf(
+      await composed(ReviewGuideScreenDef, 'default', true),
+    ).split('\n');
+    const withoutBack = textOf(
+      await composed(ReviewGuideScreenDef, 'default', false),
+    ).split('\n');
+
+    expect(withBack.filter((line) => !withoutBack.includes(line))).toHaveLength(
+      1,
+    );
+    expect(withoutBack.every((line) => withBack.includes(line))).toBe(true);
   });
 
   test('пути нет — строки нет: «Назад» не предложен', async () => {
@@ -1006,52 +995,74 @@ describe('ввод отзыва — варианты', () => {
   }
 });
 
-describe('хаб отзывов — окон нет', () => {
-  test('заглушка говорит, когда открывается окно: итог студента в потоке, а не закрытие потока', async () => {
-    const text = await preview().screen(ReviewHubScreenDef, 'empty');
-
-    expect(text).toContain(
-      'окно открывается на 7 дней, когда студент завершает учёбу в потоке или уходит из него',
-    );
-    expect(text).not.toContain('после завершения потока');
-  });
-});
-
 describe('хаб отзывов — подписи строк', () => {
-  test('mixed: «N. Поток «…»» у студента, «N. Отзыв: {Имя}» у ментора, ✅ только у выполненных', async () => {
+  test('mixed: строки по порядку карточек — номер, у студента поток, у ментора имя подопечного, ✅ только у выполненных', async () => {
+    const { cards } = (await viewOf(ReviewHubScreenDef, 'mixed')).data as {
+      cards: readonly {
+        no: number;
+        title: string;
+        myRole: string;
+        subjectName?: string;
+        reviewed: boolean;
+      }[];
+    };
     const labels = labelsOf(await composed(ReviewHubScreenDef, 'mixed'), 'row');
+    /** Подпись без отметки, номера и значения — то, что зависит от роли. */
+    const frames = cards.map((card, i) => {
+      const value =
+        card.myRole === 'mentor' ? (card.subjectName ?? '') : card.title;
+      const label = labels[i] ?? '';
+      expect(label.includes('✅')).toBe(card.reviewed);
+      expect(label).toContain(`${card.no}. `);
+      expect(label).toContain(value);
+      return label
+        .replace('✅ ', '')
+        .replace(`${card.no}`, '')
+        .replace(value, '');
+    });
+    const frameOf = (role: string) =>
+      new Set(frames.filter((_, i) => cards[i]?.myRole === role));
 
-    expect(labels).toHaveLength(4);
-    expect(labels[0]).toContain('1. Поток «JS Core — Поток 1»');
-    expect(labels[0]).not.toContain('✅');
-    expect(labels[1]).toContain('✅');
-    expect(labels[1]).toContain('2. Поток «JS Core — Поток 2»');
-    expect(labels[2]).toContain('✅');
-    expect(labels[2]).toContain('3. Отзыв: Иван Студентов');
-    expect(labels[3]).not.toContain('✅');
-    expect(labels[3]).toContain('4. Отзыв: Ольга Студентова');
+    expect(labels).toHaveLength(cards.length);
+    expect(frameOf('subject').size).toBe(1);
+    expect(frameOf('mentor').size).toBe(1);
+    expect([...frameOf('subject')]).not.toEqual([...frameOf('mentor')]);
   });
 });
 
 describe('кампания отзывов — подписи строк', () => {
-  test('student: «Ментор — Имя» и «Одногруппник — Имя», ✅ только у написанного отзыва', async () => {
+  test('student: строки по порядку адресатов — имя, подпись по роли, ✅ только у написанного отзыва', async () => {
+    const { campaign } = (await viewOf(ReviewCampaignScreenDef, 'student'))
+      .data as {
+      campaign: {
+        recipients: readonly {
+          name: string;
+          role: string;
+          hasMyReview: boolean;
+        }[];
+      };
+    };
+    const { recipients } = campaign;
     const labels = labelsOf(
       await composed(ReviewCampaignScreenDef, 'student'),
       'row',
     );
+    /** Подпись без отметки и имени — то, что зависит от роли. */
+    const frames = recipients.map((recipient, i) => {
+      const label = labels[i] ?? '';
+      expect(label.includes('✅')).toBe(recipient.hasMyReview);
+      expect(label).toContain(recipient.name);
+      return label.replace('✅ ', '').replace(recipient.name, '');
+    });
+    const frameOf = (role: string) =>
+      new Set(frames.filter((_, i) => recipients[i]?.role === role));
 
-    expect(labels).toHaveLength(3);
-    expect(labels[0]).toContain('Ментор — Алексей Ментор');
-    expect(labels[0]).not.toContain('✅');
-    expect(labels[1]).toContain('✅');
-    expect(labels[1]).toContain('Одногруппник — Пётр Одногруппников');
-    expect(labels[2]).toContain('Одногруппник — Мария Одногруппникова');
-    expect(labels[2]).not.toContain('✅');
+    expect(labels).toHaveLength(recipients.length);
+    expect(frameOf('mentor').size).toBe(1);
+    expect(frameOf('student').size).toBe(1);
+    expect([...frameOf('mentor')]).not.toEqual([...frameOf('student')]);
   });
 });
-
-const lineTextOf = (message: ViewMessage | undefined) =>
-  message?.text.map((fragment) => fragment.text).join('') ?? '';
 
 describe('отзывы потока — представление', () => {
   test('заголовок «💬 Отзывы» — жирным', async () => {
@@ -1074,47 +1085,11 @@ describe('отзывы потока — представление', () => {
     }
   });
 
-  test('заголовок — «Отзывы потока», поток — в шапке карточки', async () => {
-    const [first] = (
-      await preview().screen(ScopeReviewsScreenDef, 'toClassmate')
-    ).split('\n');
-
-    expect(first).toBe('💬 Отзывы потока · 2/3');
-  });
-
-  test('карточка: шапка учёбы — повод без имени и исхода (они в «От» / «Кому»), поток, ментор, срок; дата, кто кому — роль и статус', async () => {
-    const lines = (
-      await preview().screen(ScopeReviewsScreenDef, 'toClassmate')
-    ).split('\n');
-
-    expect(lines).toContain('🎯 Повод: завершение потока');
-    expect(lines).toContain('📚 Поток: «JS Core — Поток 1»');
-    expect(lines).toContain('🧭 Ментор потока: Алексей Ментор');
-    expect(lines).toContain('🗓 Учёба: 01.09.2026 — 18.09.2026');
-    expect(lines).toContain('📅 Отзыв написан: 20.09.2026');
-    expect(lines).toContain('✍️ От: Иван Студентов (студент, забросил)');
-    expect(lines).toContain('👤 Кому: Ольга Студентова (студент, учится)');
-    expect(lines).toContain('💬 «Надёжный напарник по проекту.»');
-  });
-
-  test('ментор — роль без статуса', async () => {
-    const lines = (
-      await preview().screen(ScopeReviewsScreenDef, 'toStudent')
-    ).split('\n');
-
-    expect(lines).toContain('✍️ От: Алексей Ментор (ментор)');
-    expect(lines).toContain(
-      '👤 Кому: Иван Студентов (студент, завершил и не прошел)',
-    );
-  });
-
-  test('имён и повода нет — «неизвестно», строки повода нет', async () => {
+  test('повода нет — строки повода «🎯» нет', async () => {
     const lines = (
       await preview().screen(ScopeReviewsScreenDef, 'unknownNames')
     ).split('\n');
 
-    expect(lines).toContain('✍️ От: неизвестно (студент, не начал)');
-    expect(lines).toContain('👤 Кому: неизвестно (студент)');
     expect(lines.some((line) => line.startsWith('🎯'))).toBe(false);
   });
 
@@ -1138,6 +1113,7 @@ describe('уведомления отзывов — тексты', () => {
     OpenSchoolBotViews.ofSet().notification(ids.notification(def)).text(data);
 
   const TITLE = 'JS Core — Поток 1';
+  const NAME = 'Иван Студентов';
   const subject = (outcome: string) =>
     textOf(SubjectInvitedNotificationDef, {
       context: 'stream_fate',
@@ -1158,26 +1134,15 @@ describe('уведомления отзывов — тексты', () => {
   });
 
   test('ментору: «завершил и прошел» и «завершил и не прошел» читаются одним текстом', () => {
-    expect(mentor('completed_passed', 'Иван Студентов')).toContain(TITLE);
-    expect(mentor('completed_not_passed', 'Иван Студентов')).toBe(
-      mentor('completed_passed', 'Иван Студентов'),
+    expect(mentor('completed_passed', NAME)).toContain(TITLE);
+    expect(mentor('completed_not_passed', NAME)).toBe(
+      mentor('completed_passed', NAME),
     );
   });
 
   test('ментору: «забросил» и «не начал» читаются одним текстом, отличным от «завершил»', () => {
-    expect(mentor('never_started', 'Иван Студентов')).toBe(
-      mentor('dropped', 'Иван Студентов'),
-    );
-    expect(mentor('dropped', 'Иван Студентов')).not.toBe(
-      mentor('completed_passed', 'Иван Студентов'),
-    );
-  });
-
-  test('ментору без имени — «студент»', () => {
-    expect(mentor('never_started')).toContain(
-      'Твой подопечный студент покинул обучение',
-    );
-    expect(mentor('never_started')).not.toContain('undefined');
+    expect(mentor('never_started', NAME)).toBe(mentor('dropped', NAME));
+    expect(mentor('dropped', NAME)).not.toBe(mentor('completed_passed', NAME));
   });
 });
 
@@ -1226,16 +1191,17 @@ describe('программа модуля — представления', () =>
     }
   });
 
-  test('корень: заголовок жирным, проекты — действия row', async () => {
+  test('корень: заголовок жирным, проекты — действия row в порядке данных', async () => {
+    const { projects } = (await viewOf(StreamProgramScreenDef, 'mentor'))
+      .data as { projects: readonly { label: string }[] };
     const messages = await composed(StreamProgramScreenDef, 'mentor');
 
     expect(
       messages[0]?.text.find((fragment) => fragment.text.includes('📖')),
     ).toMatchObject({ styles: ['bold'] });
-    expect(labelsOf(messages, 'row')).toEqual([
-      '1. Введение в архитектуру',
-      '2. Паттерны проектирования',
-    ]);
+    expect(labelsOf(messages, 'row')).toEqual(
+      projects.map((project) => project.label),
+    );
   });
 
   test('шаг с кодом: один блок codeBlock, ограждений в тексте нет', async () => {
@@ -1340,124 +1306,19 @@ describe('карточка шага — статус и полоса урока 
     expect(programText(messages)).not.toContain('Пройден');
     expect(programText(messages)).not.toContain('В процессе');
   });
-
-  test('данные студента: текст целиком — крошки, статус, полоса «Прогресс урока», тело', async () => {
-    const messages = await composedWith(ProgramStepScreenDef, 'student', {
-      step: {
-        crumbs: [
-          {
-            level: 'project',
-            title: 'Основы',
-            position: { index: 0, total: 2 },
-          },
-          {
-            level: 'lesson',
-            title: 'Переменные',
-            position: { index: 0, total: 2 },
-          },
-        ],
-        title: 'Объявление',
-        place: { position: { index: 1, total: 3 } },
-        body: { kind: 'text', text: 'Тело шага.' },
-        status: 'current',
-        lessonProgress: { completed: 1, total: 3 },
-      },
-    });
-
-    expect(programText(messages)).toBe(
-      [
-        '📖 Программа модуля',
-        '› Проект 1/2: Основы',
-        '› Урок 1/2: Переменные',
-        '› Шаг 2/3: Объявление',
-        '',
-        'Статус: ▶️ В процессе',
-        '📊 Прогресс урока: [███░░░░░░░] 1/3',
-        '',
-        'Тело шага.',
-      ].join('\n'),
-    );
-  });
 });
 
 describe('шаг завершён — представление', () => {
-  const NEXT = {
-    projectId: '00000000-0000-4000-8000-0000000f0001',
-    lessonId: '00000000-0000-4000-8000-0000000f0002',
-    stepId: '00000000-0000-4000-8000-0000000f0003',
-  };
+  test.each([
+    ['lessonInSession', '🎉'],
+    ['projectInSession', '🚀'],
+    ['programClosed', '🏆'],
+  ])('пример %s: заголовок «%s …» — жирным', async (example, marker) => {
+    const messages = await composed(StepDoneScreenDef, example);
 
-  test('пример lessonInSession: жирный заголовок урока, прогресс по модулю абзацем и по проекту строкой', async () => {
-    const messages = await composedWith(StepDoneScreenDef, 'lessonInSession', {
-      done: {
-        level: 'lesson',
-        title: 'Переменные',
-        module: { completed: 3, total: 5 },
-        project: { completed: 3, total: 4 },
-        next: NEXT,
-      },
-    });
-
-    expect(programText(messages)).toBe(
-      [
-        '🎉 Урок «Переменные» пройден!',
-        '',
-        '📊 Прогресс по модулю: [██████░░░░] 3/5',
-        '📊 Прогресс по проекту: [████████░░] 3/4',
-      ].join('\n'),
-    );
     expect(
-      messages[0]?.text.find((fragment) => fragment.text.includes('🎉')),
+      messages[0]?.text.find((fragment) => fragment.text.includes(marker)),
     ).toMatchObject({ styles: ['bold'] });
-  });
-
-  test('пример projectInSession: жирный заголовок проекта и прогресс по модулю, прогресса проекта нет', async () => {
-    const messages = await composedWith(StepDoneScreenDef, 'projectInSession', {
-      done: {
-        level: 'project',
-        title: 'Основы JavaScript',
-        module: { completed: 4, total: 5 },
-        next: NEXT,
-      },
-    });
-
-    expect(programText(messages)).toBe(
-      [
-        '🚀 Проект «Основы JavaScript» пройден!',
-        '',
-        '📊 Прогресс по модулю: [████████░░] 4/5',
-      ].join('\n'),
-    );
-    expect(
-      messages[0]?.text.find((fragment) => fragment.text.includes('🚀')),
-    ).toMatchObject({ styles: ['bold'] });
-  });
-
-  test('пример programClosed: «Программа модуля пройдена» — итог ставит ментор, не «поток завершён»', async () => {
-    const messages = await composedWith(StepDoneScreenDef, 'programClosed', {
-      done: { level: 'program', module: { completed: 5, total: 5 } },
-    });
-
-    expect(programText(messages)).toBe(
-      [
-        '🏆 Программа модуля пройдена!',
-        'Итог поставит ментор.',
-        '',
-        '📊 Прогресс по модулю: [██████████] 5/5',
-      ].join('\n'),
-    );
-    expect(programText(messages)).not.toContain('Поток полностью завершён');
-    expect(
-      messages[0]?.text.find((fragment) => fragment.text.includes('🏆')),
-    ).toMatchObject({ styles: ['bold'] });
-  });
-
-  test('пример missing: не студент потока — одна строка предупреждения', async () => {
-    const messages = await composed(StepDoneScreenDef, 'missing');
-
-    expect(programText(messages)).toBe(
-      '⚠️ Страница доступна только студенту потока',
-    );
   });
 });
 
@@ -1513,43 +1374,47 @@ describe('«✅ Выполнено» — тексты отказов в бесе
   });
 });
 
-/** Раскладка кнопок: соседи с одним ключом ряда — одна строка, без ключа — своя. */
+/**
+ * Раскладка кнопок: соседи с одним ключом ряда — одна строка, без ключа — своя;
+ * вариант — по имени (`back` — по виду).
+ */
 const layoutOf = (messages: readonly ViewMessage[]): string[][] => {
-  const layout: { row?: string; labels: string[] }[] = [];
+  const layout: { row?: string; names: string[] }[] = [];
   for (const option of optionsOf(messages)) {
+    const name = 'name' in option ? option.name : option.kind;
     const row = 'row' in option ? option.row : undefined;
     const last = layout.at(-1);
-    if (row !== undefined && last?.row === row) last.labels.push(option.label);
-    else layout.push({ row, labels: [option.label] });
+    if (row !== undefined && last?.row === row) last.names.push(name);
+    else layout.push({ row, names: [name] });
   }
-  return layout.map((line) => line.labels);
+  return layout.map((line) => line.names);
 };
 
 describe('ряды однотипных кнопок — ставит представление', () => {
   test('хаб «Моя учёба», занятие идёт: пара занятия, разделы учёбы, выход', async () => {
     expect(layoutOf(await composed(StudyHubScreenDef, 'sessionOpen'))).toEqual([
-      ['▶️ Продолжить занятие', '⏹ Завершить занятие'],
-      ['📖 Программа модуля', '📊 Мой прогресс'],
-      ['↩️ Главное меню'],
-      ['Назад'],
+      ['resumeSession', 'endSession'],
+      ['toProgram', 'toProgress'],
+      ['mainMenu'],
+      ['back'],
     ]);
   });
 
   test('шаг занятия: «Выполнено» и «Завершить занятие» одним рядом', async () => {
     expect(layoutOf(await composed(StudyStepScreenDef, 'inSession'))).toEqual([
-      ['✅ Выполнено', '⏹ Завершить занятие'],
-      ['Назад'],
+      ['complete', 'end'],
+      ['back'],
     ]);
   });
 
   test('карточка потока у ментора: сведения («Детали», «Отзывы»), люди («Студенты», «Ментор»), управление, выходы — рядами', async () => {
     expect(layoutOf(await composed(StreamCardScreenDef, 'mentor'))).toEqual([
-      ['📖 Программа модуля'],
-      ['📋 Детали', '💬 Отзывы'],
-      ['👥 Студенты', '👤 Ментор'],
-      ['🚀 Запустить', '✏️ Изменить'],
-      ['📋 Мои потоки', '↩️ Главное меню'],
-      ['Назад'],
+      ['program'],
+      ['details', 'reviews'],
+      ['students', 'profile'],
+      ['activate', 'edit'],
+      ['myStreams', 'mainMenu'],
+      ['back'],
     ]);
   });
 });

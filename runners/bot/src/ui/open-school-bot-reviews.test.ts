@@ -80,9 +80,11 @@ describe('двери отзывов на хабах «Моя учёба» и «�
   test('админ без роли ментора школы: «Мои потоки» без «➕ Создать поток»', async () => {
     const person = world.person(ADMIN_TG);
     await person.say('/start');
+    const menu = person.place().text;
     await person.press('🛠️ Менторинг');
 
-    expect(person.place().text).toContain('📋 Мои потоки');
+    expect(person.place().text).not.toBe(menu);
+    expect(person.place().text).not.toContain(HUB_TITLE);
     expect(person.labels()).not.toContain(CREATE);
     expect(person.labels()).not.toContain(REVIEWS);
   });

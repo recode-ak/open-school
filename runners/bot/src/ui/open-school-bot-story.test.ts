@@ -18,6 +18,7 @@ import {
 import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
 import { FileConversationStore } from './file-conversation-store';
 import { OpenSchoolBot } from './open-school-bot';
+import { OPEN_SCHOOL_BOT_RESERVED_COMMANDS } from './open-school-bot.const';
 
 // Сборка `OpenSchoolBot` целиком на подставном порте Bot API и хранилище
 // бесед в файлах: регистрация до приёма, беседа переживает пересборку,
@@ -219,12 +220,13 @@ describe('OpenSchoolBot: беседа в Telegram', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.params).toEqual({
       commands: [
-        { command: 'start', description: 'Главное меню' },
-        { command: 'study', description: 'Моя учёба' },
-        { command: 'tasks', description: 'Мои задачи' },
-        { command: 'cancel', description: 'Отменить ввод' },
-        { command: 'help', description: 'Справка' },
-        { command: 'link', description: 'Ссылка на этот экран' },
+        ...['start', 'study', 'tasks'].map((command) => ({
+          command,
+          description: expect.any(String),
+        })),
+        ...Object.entries(OPEN_SCHOOL_BOT_RESERVED_COMMANDS).map(
+          ([command, description]) => ({ command, description }),
+        ),
       ],
       scope: { type: 'all_private_chats' },
     });

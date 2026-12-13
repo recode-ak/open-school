@@ -25,20 +25,18 @@ describe('значки программы', () => {
 });
 
 describe('строка программы', () => {
+  const TITLE = 'Контракт модуля';
+
   test('живая запись: «2. ▶️ Контракт модуля»', () => {
-    expect(
-      ProgramMarks.row(2, { title: 'Контракт модуля', status: 'current' }),
-    ).toBe('2. ▶️ Контракт модуля');
+    expect(ProgramMarks.row(2, { title: TITLE, status: 'current' })).toBe(
+      `2. ${ProgramMarks.mark('current')} ${TITLE}`,
+    );
   });
 
   test('запись не учится, шаг «в процессе» с stopped: «2. ⏸ Контракт модуля»', () => {
     expect(
-      ProgramMarks.row(2, {
-        title: 'Контракт модуля',
-        status: 'current',
-        stopped: true,
-      }),
-    ).toBe('2. ⏸ Контракт модуля');
+      ProgramMarks.row(2, { title: TITLE, status: 'current', stopped: true }),
+    ).toBe(`2. ${ProgramMarks.mark('current', true)} ${TITLE}`);
   });
 
   test('строка без статуса (ментор, гость): значка нет, дополнение — как раньше', () => {

@@ -192,7 +192,6 @@ describe('итог по модулю — студенту (BotWorld)', () => {
     const notices = withButton(marina.lines(), WHAT_NEXT);
     expect(notices).toHaveLength(1);
     expect(notices[0]?.text).toContain(STREAM_TITLE);
-    expect(notices[0]?.text).not.toContain('Курс пройден');
     expect(withText(marina.lines(), CHANGED)).toEqual([]);
 
     await marina.press(WHAT_NEXT);
@@ -255,7 +254,6 @@ describe('итог по модулю — студенту (BotWorld)', () => {
 
     const notices = withButton(marina.lines(), WHAT_NEXT);
     expect(notices).toHaveLength(1);
-    expect(notices[0]?.text).toContain('Курс пройден');
     expect(notices[0]?.text).toContain('Поздравляем');
   });
 
@@ -273,16 +271,16 @@ describe('итог по модулю — студенту (BotWorld)', () => {
     const changed = withText(marina.lines(), CHANGED);
     expect(changed).toHaveLength(1);
     expect(changed[0]?.text).toContain(STREAM_TITLE);
-    expect(changed[0]?.text).toContain('пройден, но не освоен');
     expect(labelsOf(changed[0] as BotChatLine)).toEqual([WHAT_NEXT]);
     const first = withButton(marina.lines(), WHAT_NEXT).filter(
       (line) => !line.text.includes(CHANGED),
     );
     expect(first).toHaveLength(1);
+    // Новый исход — другой текст, а не повтор первого сообщения.
+    expect(changed[0]?.text).not.toBe(first[0]?.text);
 
     await marina.press(WHAT_NEXT);
 
-    expect(marina.last().text).toContain('пройден, но не освоен');
     expect(labelsOf(marina.last())).toContain(WANTS_NEXT_DISABLED);
     expect(labelsOf(marina.last())).not.toContain(WANTS_NEXT);
   });

@@ -278,9 +278,7 @@ describe('E2E: пересмотр выпускников', () => {
     expect(opened.text).toContain(
       `— Диана, «${OLD_TITLE}», выпуск ${DIANA_DAY}, выбор: «Хочу повторить»`,
     );
-    expect(opened.text).toContain(
-      '«Оставить» — бот спросит снова через 6 мес.',
-    );
+    expect(opened.text).toContain('6 мес.');
     expect(labelsOf(opened)).toEqual(
       expect.arrayContaining([SELECT_ALL, TOGGLE]),
     );

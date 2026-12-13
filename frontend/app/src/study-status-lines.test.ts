@@ -83,7 +83,10 @@ describe('последнее занятие', () => {
   test('порядок: итог или причина, положение, последнее занятие', () => {
     expect(
       StudyStatusLines.of('studying', { kind: 'onTrack' }, { hours: 72 }, []),
-    ).toEqual(['🏃 Учёба идёт в темпе', '📅 Последнее занятие: 3 дн. назад']);
+    ).toEqual([
+      ...StudyStatusLines.of('studying', { kind: 'onTrack' }, undefined, []),
+      ...StudyStatusLines.of('studying', undefined, { hours: 72 }, []),
+    ]);
   });
 });
 
@@ -107,7 +110,15 @@ describe('строки под «Статусом» — details', () => {
   test('положение и занятие как в of, «ждёт итога» не повторяется', () => {
     expect(
       StudyStatusLines.details({ kind: 'pause', days: 4 }, { hours: 96 }),
-    ).toEqual(['⚠️ Пауза в учёбе: 4 дн.', '📅 Последнее занятие: 4 дн. назад']);
+    ).toEqual([
+      ...StudyStatusLines.of(
+        'studying',
+        { kind: 'pause', days: 4 },
+        undefined,
+        [],
+      ),
+      ...StudyStatusLines.of('studying', undefined, { hours: 96 }, []),
+    ]);
     expect(
       StudyStatusLines.details({ kind: 'awaitsOutcome' }, undefined),
     ).toEqual([]);

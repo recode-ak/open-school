@@ -23,45 +23,54 @@ describe('строки разбивки потока', () => {
   });
 
   test('все поля заполнены — порядок: учатся, пройден, не освоен, не пройден, выбыли', () => {
-    expect(
-      StreamBreakdownLines.of({
-        total: 20,
-        studying: 6,
-        passed: 5,
-        notMastered: 4,
-        unfinished: 3,
-        left: 2,
-        awaitingOutcome: 0,
-      }),
-    ).toEqual([
-      '📚 учатся: 6',
-      '✅ пройден: 5',
-      '🟡 пройден, но не освоен: 4',
-      '❌ не пройден: 3',
-      '🚪 выбыли: 2',
+    const lines = StreamBreakdownLines.of({
+      total: 20,
+      studying: 6,
+      passed: 5,
+      notMastered: 4,
+      unfinished: 3,
+      left: 2,
+      awaitingOutcome: 0,
+    });
+    expect(lines.map((line) => Array.from(line)[0])).toEqual([
+      '📚',
+      '✅',
+      '🟡',
+      '❌',
+      '🚪',
+    ]);
+    expect(lines.map((line) => line.split(': ').at(-1))).toEqual([
+      '6',
+      '5',
+      '4',
+      '3',
+      '2',
     ]);
   });
 
   test('нулевые строки скрыты, остальные сохраняют порядок', () => {
-    expect(
-      StreamBreakdownLines.of({
-        ...ZERO,
-        total: 9,
-        passed: 8,
-        unfinished: 1,
-      }),
-    ).toEqual(['✅ пройден: 8', '❌ не пройден: 1']);
+    const lines = StreamBreakdownLines.of({
+      ...ZERO,
+      total: 9,
+      passed: 8,
+      unfinished: 1,
+    });
+    expect(lines.map((line) => Array.from(line)[0])).toEqual(['✅', '❌']);
+    expect(lines.map((line) => line.split(': ').at(-1))).toEqual(['8', '1']);
   });
 
   test('ждущие итога названы в строке «учатся», а не отдельной строкой', () => {
-    expect(
-      StreamBreakdownLines.of({
-        ...ZERO,
-        total: 3,
-        studying: 3,
-        awaitingOutcome: 2,
-      }),
-    ).toEqual(['📚 учатся: 3 (из них ⏳ ждут итога: 2)']);
+    const [plain] = StreamBreakdownLines.of({ ...ZERO, total: 3, studying: 3 });
+    const lines = StreamBreakdownLines.of({
+      ...ZERO,
+      total: 3,
+      studying: 3,
+      awaitingOutcome: 2,
+    });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.startsWith(plain as string)).toBe(true);
+    expect(lines[0]).toContain('2');
+    expect(lines[0]?.length).toBeGreaterThan((plain as string).length);
   });
 
   test('ждущих итога нет — скобок нет', () => {

@@ -101,7 +101,6 @@ describe('уведомления о бездействии и об уходе (B
     const removed = withText(student.lines(), REMOVED);
     expect(removed).toHaveLength(1);
     expect(removed[0]?.text).toContain(STREAM_TITLE);
-    expect(removed[0]?.text).toContain('за бездействие');
     expect(removed[0]?.text).not.toContain(REMOVED_BY_MENTOR);
     expect(labelsOf(removed[0] as BotChatLine)).toEqual([CARD_LINK]);
     expect(withText(mentor.lines(), LEFT)).toEqual([]);

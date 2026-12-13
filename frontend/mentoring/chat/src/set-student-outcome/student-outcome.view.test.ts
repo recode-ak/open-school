@@ -40,7 +40,7 @@ describe('итог — текст', () => {
     (current, label) => {
       const lines = linesOf({ state: 'completed', current });
 
-      expect(lines[0]).toBe('🎯 Сменить итог');
+      expect(lines[0]?.startsWith('🎯')).toBe(true);
       expect(lines).toContain(`Сейчас: ${label}`);
     },
   );

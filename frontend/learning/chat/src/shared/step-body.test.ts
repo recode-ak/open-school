@@ -63,7 +63,8 @@ describe('тело шага — виды', () => {
       fileName: 'макет-урока.pdf',
     });
 
-    expect(textOf(fragments)).toBe('📎 макет-урока.pdf');
+    expect(textOf(fragments).startsWith('📎')).toBe(true);
+    expect(textOf(fragments)).toContain('макет-урока.pdf');
     expect(styled(fragments, 'codeBlock')).toEqual([]);
   });
 
@@ -183,20 +184,15 @@ describe('тело шага — обрезка по 3100 знаков', () => {
   });
 
   test('2000 коротких строк: не длиннее лимита с пометкой и без пустых строк перед ней', () => {
-    const joined = textOf(
-      fragmentsOf(
-        text(
-          Array.from(
-            { length: 2000 },
-            (_, index) => `Строка ${index + 1}`,
-          ).join('\n'),
-        ),
-      ),
+    const source = Array.from(
+      { length: 2000 },
+      (_, index) => `Строка ${index + 1}`,
     );
+    const joined = textOf(fragmentsOf(text(source.join('\n'))));
 
     expect(joined.length).toBeLessThanOrEqual(LIMIT + NOTE.length + 1);
     expect(joined.endsWith(NOTE)).toBe(true);
     expect(joined).not.toContain('\n\n');
-    expect(joined.startsWith('Строка 1\nСтрока 2\n')).toBe(true);
+    expect(joined.startsWith(`${source[0]}\n${source[1]}\n`)).toBe(true);
   });
 });

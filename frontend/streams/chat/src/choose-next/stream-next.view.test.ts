@@ -37,11 +37,12 @@ describe('«Что дальше?» — что ждёт после кнопки',
   };
 
   test('последний модуль курса: «дальше» — курс пройден, приглашать некуда', () => {
-    const line = linesOf({ ...completed, isLastModule: true }).find((one) =>
-      one.startsWith('🎯 Хочу учиться дальше'),
-    );
+    const find = (data: Record<string, unknown>) =>
+      linesOf(data).find((one) => one.startsWith('🎯'));
+    const last = find({ ...completed, isLastModule: true });
 
-    expect(line).toContain('— курс пройден:');
+    expect(last).toBeDefined();
+    expect(last).not.toBe(find(completed));
   });
 
   test('следующий модуль не прочитан: «дальше» — без названия', () => {
@@ -72,13 +73,29 @@ describe('«Что дальше?» — что ждёт после кнопки',
       .filter((fragment) => fragment.styles.includes('bold'))
       .map((fragment) => fragment.text);
 
-    expect(bold).toEqual([
-      '🤔 Что дальше?',
-      'Поток:',
-      'Итог:',
-      '🎯 Хочу учиться дальше',
-      '🔁 Хочу повторить',
-      '🤔 Пока не решил',
+    const lines = linesOf({ ...completed, isLastModule: true });
+
+    expect(bold).toHaveLength(6);
+    expect(bold.map((text) => Array.from(text)[0])).toEqual([
+      '🤔',
+      'П',
+      'И',
+      '🎯',
+      '🔁',
+      '🤔',
     ]);
+    // подписи строк открывают строку, значение идёт за ними обычным текстом
+    expect(
+      lines.some(
+        (line) => line.startsWith(bold[1] as string) && line.includes(TITLE),
+      ),
+    ).toBe(true);
+    for (const label of bold.slice(3)) {
+      expect(
+        lines.some(
+          (line) => line.startsWith(label) && line.length > label.length,
+        ),
+      ).toBe(true);
+    }
   });
 });

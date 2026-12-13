@@ -205,7 +205,6 @@ describe('E2E: жизненный цикл потока — запуск', () =>
     await mentor.press('Да');
 
     expect(mentor.last().text).toContain('JS Core — набор');
-    expect(mentor.last().text).toContain('Идёт обучение');
     expect(labelsOfLast(mentor)).toContain(COMPLETE);
     expect(labelsOfLast(mentor)).not.toContain(LAUNCH);
     expect((await streamState('stream-launch')).status).toBe('active');

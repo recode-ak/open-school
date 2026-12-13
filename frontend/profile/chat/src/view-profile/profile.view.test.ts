@@ -51,13 +51,20 @@ describe('профиль — пустые строки скрыты', () => {
 });
 
 describe('профиль — связь', () => {
-  test.each([
-    ['с ником', FULL],
-    ['без ника', withoutNick(FULL)],
-  ])('владельцу %s — никакой подсказки', (_title, data) => {
-    const own = { ...data, owner: true };
+  test('владельцу без ника — никакой подсказки: чужому она добавляет строки', () => {
+    const data = withoutNick(FULL);
 
-    expect(linesOf(own).join('\n')).not.toContain('Ника в Telegram нет');
+    const own = linesOf({ ...data, owner: true });
+    const foreign = linesOf({ ...data, owner: false });
+
+    expect(own.every((line) => foreign.includes(line))).toBe(true);
+    expect(foreign.length).toBeGreaterThan(own.length);
+  });
+
+  test('владельцу с ником — строки те же, что чужому: подсказки нет ни там, ни там', () => {
+    expect(linesOf({ ...FULL, owner: true })).toEqual(
+      linesOf({ ...FULL, owner: false }),
+    );
   });
 });
 

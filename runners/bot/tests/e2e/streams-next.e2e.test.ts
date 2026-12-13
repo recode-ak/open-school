@@ -87,9 +87,7 @@ describe('E2E: «Что дальше?» выпускника (беседа)', ()
 
     await marina.press(WANTS_REPEAT);
 
-    expect(marina.last().text).toContain('✅ Выбор записан');
-    expect(marina.last().text).toContain('Твой выбор: «Хочу повторить»');
-    expect(marina.last().text).toContain('Что дальше:');
+    expect(labelsOfLast(marina)).toContain(CHOSEN_TO_STREAM);
     expect(labelsOfLast(marina)).not.toContain('Назад');
     expect(await nextOf(world, MARINA_TG)).toBe('wants_repeat');
 

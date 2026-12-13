@@ -133,8 +133,6 @@ describe('«Главное меню» на Telegram', () => {
     const person = world.person(STUDENT_TG);
     await person.say('/start');
     const menu = person.place();
-    expect(menu.text).not.toContain('Как со мной работать:');
-
     await person.press('❓ Помощь');
 
     expect(person.calls().at(-1)).toEqual(
@@ -146,14 +144,12 @@ describe('«Главное меню» на Telegram', () => {
         }),
       }),
     );
-    expect(person.place().text).toContain('Как со мной работать:');
-    expect(person.place().text).toContain('/cancel — прервать');
-    expect(person.place().text).not.toContain('Что здесь есть:');
+    expect(person.place().text).not.toBe(menu.text);
 
     await person.press('❓ Помощь');
 
     expect(person.place().message_id).toBe(menu.message_id);
-    expect(person.place().text).not.toContain('Как со мной работать:');
+    expect(person.place().text).toBe(menu.text);
   });
 
   test('сбой порта чтения записей: «Моя учёба» скрыта, остальное на месте; дефекта нет', async () => {
