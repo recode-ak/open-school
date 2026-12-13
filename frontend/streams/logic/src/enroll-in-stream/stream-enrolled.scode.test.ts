@@ -47,7 +47,7 @@ const world = () =>
   new StreamsWorld().withStream(streamOf(1)).withGroupInvite(INVITE);
 
 describe('«Вы записаны» — данные', () => {
-  test('запись enrolled этого потока и ссылка школы пришла — состояние, название, начало и groupInviteUrl; читается запись потока, а не живая', async () => {
+  test('запись enrolled этого потока и ссылка школы пришла — состояние, название, начало и groupInviteUrl в записи; читается запись потока, а не живая', async () => {
     const kit = world().withRecord(STREAM, 'enrolled').kit();
 
     const screen = await open(kit);
@@ -57,8 +57,8 @@ describe('«Вы записаны» — данные', () => {
         state: 'enrolled',
         title: 'Поток 1',
         startDate: START,
+        groupInviteUrl: INVITE,
       },
-      groupInviteUrl: INVITE,
     });
     expect(callsOf(kit, 'getGroupInvite').map((call) => call.input)).toEqual([
       {},
@@ -78,8 +78,8 @@ describe('«Вы записаны» — данные', () => {
         state: 'active',
         title: 'Поток 1',
         startDate: START,
+        groupInviteUrl: INVITE,
       },
-      groupInviteUrl: INVITE,
     });
   });
 

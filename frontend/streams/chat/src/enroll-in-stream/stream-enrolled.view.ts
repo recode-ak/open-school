@@ -44,7 +44,7 @@ export const StreamEnrolledView = ScreenPresenter.of(StreamEnrolledScreenDef, {
     if (enrolled.venue !== undefined) {
       text.line().bold('📍 Место:').text(` ${enrolled.venue}`);
     }
-    if (data?.groupInviteUrl === undefined) {
+    if (enrolled.groupInviteUrl === undefined) {
       return kit.message(text.build());
     }
     text.paragraph().text(GROUP_INVITE_TEXTS.note);

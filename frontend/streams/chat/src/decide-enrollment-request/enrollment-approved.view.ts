@@ -10,5 +10,5 @@ import { EnrolledButtonsText } from '../shared/enrolled-buttons-text';
 export const EnrollmentApprovedView = NotificationPresenter.for(
   EnrollmentApprovedNotificationDef,
   ({ streamTitle, inviteUrl }) =>
-    `✅ Ментор принял тебя в поток${streamTitle === undefined ? '' : ` «${streamTitle}»`} — можно начинать.\n\n${EnrolledButtonsText.lines(inviteUrl !== undefined, 'первый шаг и программа модуля')}`,
+    `✅ Ментор принял тебя в поток${streamTitle === undefined ? '' : ` «${streamTitle}»`} — можно начинать.\n\n${EnrolledButtonsText.lines(EnrollmentApprovedNotificationDef, inviteUrl !== undefined, 'первый шаг и программа модуля')}`,
 );

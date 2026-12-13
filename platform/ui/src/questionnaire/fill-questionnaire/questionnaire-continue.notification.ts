@@ -9,7 +9,7 @@ import { ReminderFields } from '../shared/questionnaire-data';
 import { COURSE_EXAMPLE_TITLE } from '../shared/questionnaire-examples';
 import { QuestionnaireScreenDef } from './questionnaire.screen';
 
-/** Анкета простаивает сутки, затем неделю: респондента зовут продолжить; ссылка — экран анкеты. */
+/** Анкета простаивает сутки, затем неделю: респондента зовут продолжить; ссылка — экран анкеты с подписью «что сделать». */
 export const QuestionnaireContinueNotificationDef = NotificationDef.define({
   name: 'questionnaireContinue',
   label: 'Продолжим анкету',
@@ -19,7 +19,9 @@ export const QuestionnaireContinueNotificationDef = NotificationDef.define({
   recipients: { from: 'payload', fields: ['respondentId'] },
   reads: [GetRespondentViewUcDef, GetCourseUcDef],
   data: v.object(ReminderFields),
-  links: () => [QuestionnaireScreenDef],
+  links: () => [
+    { screen: QuestionnaireScreenDef, label: '▶️ Продолжить анкету' },
+  ],
   examples: {
     course: {
       label: 'Анкета по курсу',

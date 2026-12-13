@@ -27,13 +27,13 @@ const count = (about: string) =>
  * читает `GetGroupInviteUcDef` от имени студента: есть — кнопка «Войти в
  * группу», нет или отказ — без неё. Название потока не прочиталось —
  * уведомление уходит без него. Ссылка на экран — «Моя учёба» с записью
- * этого потока.
+ * этого потока, подпись — «🎓 Продолжить учёбу» (что сделать, а не куда).
  */
 export const StudentReinstatedNotificationDef = NotificationDef.define({
   name: 'studentReinstated',
   label: 'Возврат в поток',
   description:
-    'Студенту сообщают, что ментор вернул его в идущий поток: название потока (не прочиталось — текст без него) и сохранённый прогресс «пройдено N из M шагов» (если прогресс не прочитан — без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
+    'Студенту сообщают, что ментор вернул его в идущий поток: название потока (не прочиталось — текст без него) и сохранённый прогресс «пройдено N из M шагов» (если прогресс не прочитан — без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка «🎓 Продолжить учёбу» на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
   event: StudentEvents.reinstated,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetStudentProgressUcDef, GetGroupInviteUcDef],
@@ -58,7 +58,7 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
       link: 'inviteUrl',
     },
   },
-  links: () => [StudyHubScreenDef],
+  links: () => [{ screen: StudyHubScreenDef, label: '🎓 Продолжить учёбу' }],
   examples: {
     reinstated: {
       label: 'Возвращён в поток',
@@ -73,7 +73,7 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
     noLink: {
       label: 'Без ссылки на группу',
       description:
-        'Ссылки на группу нет: кнопки «Войти в группу» и её строки нет, остаётся «Моя учёба».',
+        'Ссылки на группу нет: кнопки «Войти в группу» и её строки нет, остаётся «🎓 Продолжить учёбу».',
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         progress: { completed: 7, total: 20 },

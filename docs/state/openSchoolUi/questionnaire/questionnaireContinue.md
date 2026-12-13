@@ -29,3 +29,9 @@
 |---|---|---|---|
 | `remaining` | integer | да | Сколько вопросов осталось, считая текущий |
 | `course` | string | нет | Название курса владельца анкеты; нет — анкета без курса |
+
+### `linkLabels`
+
+```json
+{"openSchoolUi/questionnaire/questionnaire":"▶️ Продолжить анкету"}
+```

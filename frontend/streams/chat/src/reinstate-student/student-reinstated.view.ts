@@ -18,5 +18,5 @@ export const StudentReinstatedView = NotificationPresenter.for(
     ]
       .filter((part) => part !== undefined)
       .join(' ') +
-    `\n\n${EnrolledButtonsText.lines(inviteUrl !== undefined, 'продолжить с того места, где остановился')}`,
+    `\n\n${EnrolledButtonsText.lines(StudentReinstatedNotificationDef, inviteUrl !== undefined, 'с того места, где остановился')}`,
 );
