@@ -20,7 +20,7 @@ import { OpenSchoolBotCodes } from '../../src/ui/open-school-bot-codes';
 import { OpenSchoolBotViews } from '../../src/ui/open-school-bot-views';
 import { TelegramSnapshotRenderer } from './telegram-snapshot-renderer';
 
-// Рендерер снимков (D-DEBT-34): кнопки — рядами, как их рисует Telegram,
+// Рендерер снимков: кнопки — рядами, как их рисует Telegram,
 // вместе с «Назад» беседы; текст и уведомление — как у `DialogRenderer`
 // пакета. Ширина ряда сверяется с настоящей клавиатурой `TelegramMessenger`.
 

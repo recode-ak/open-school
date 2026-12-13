@@ -63,6 +63,26 @@ describe('SnapshotLiteralScanner: нарушения', () => {
   });
 });
 
+describe('SnapshotLiteralScanner: имя теста — не эхо', () => {
+  it.each([
+    ['test', `test('${TEXT}', () => {\n  expect(t).toContain('${TEXT}');\n});`],
+    [
+      'it в несколько строк',
+      `it(\n  '${TEXT}',\n  () => expect(t).toContain('${TEXT}'),\n);`,
+    ],
+    [
+      'describe',
+      `describe("${TEXT}", () => {\n  expect(t).toContain('${TEXT}');\n});`,
+    ],
+    [
+      'test.each',
+      `test.each([[1]])('${TEXT} %s', () => {\n  expect(t).toContain('${TEXT}');\n});`,
+    ],
+  ])('литерал только в имени (%s) — нарушение', (_, text) => {
+    expect(scan([file(E2E, text)])).toHaveLength(1);
+  });
+});
+
 describe('SnapshotLiteralScanner: не нарушения', () => {
   it.each([
     ['короче 12 знаков', `expect(t).toContain('Анкета');`],
@@ -124,7 +144,7 @@ describe('SnapshotLiteralScanner: храповик', () => {
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain(E2E);
-    expect(lines[0]).toContain('2');
+    expect(lines[0]).toMatch(/ 2\D.* 3\D/);
   });
 
   it('файл из списка без литералов — нарушение: убрать из списка', () => {

@@ -30,12 +30,14 @@ type Buttons = {
 type TelegramSnapshotSpec = { readonly back?: boolean };
 
 /**
- * Рендер примеров для снимков (D-DEBT-34, порт `ExampleRenderer` `dmg-ui`):
+ * Рендер примеров для снимков (порт `ExampleRenderer` `dmg-ui`; альбом из
+ * снимков — `docs/roadmap/test-modes.md`, «Альбом экранов — из снимков»):
  * экран — сборщик показа на возможностях Telegram с «Назад» беседы при
  * непустом пути; текст — как у `DialogRenderer` пакета; кнопки-ссылки —
  * строками `подпись (адрес)`, варианты — рядами Telegram, ряд — строкой
  * `[a] [b]`. Уведомление — текст представления (кнопки уведомления превью не
- * даёт: D-DEBT-45).
+ * даёт: D-DEBT-45). Небезопасный адрес кнопки-ссылки, который Telegram
+ * отбросит (`TelegramKeyboard.safe`), печатается как есть.
  * @see telegram-snapshot-renderer.test.ts
  */
 export class TelegramSnapshotRenderer implements ExampleRenderer {

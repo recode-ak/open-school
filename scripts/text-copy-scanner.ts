@@ -21,10 +21,6 @@ const IMPORT_LINE = /^\s*(import|export)\b.*\bfrom\s+['"]/;
 /** Литерал в кавычках или шаблон без подстановок — в пределах строки. */
 const LITERAL =
   /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$\n]|\\.|\$(?!\{))*)`/g;
-/** Шаблон в пределах строки — с подстановками или без. */
-const TEMPLATE = /`((?:[^`\\\n]|\\.)*)`/g;
-/** Подстановка шаблона `${…}` — разрез на статические куски. */
-const SUBSTITUTION = /\$\{[^}]*\}/;
 /**
  * Края куска у разреза: после подстановки — пробелы, знаки конца и тире
  * («…${left}. Фраза» — фраза без «. »); перед подстановкой — пробелы, тире и
@@ -100,19 +96,92 @@ export class TextCopyScanner {
   }
 
   /**
-   * Статические куски шаблонов с подстановкой в строке (D-DEBT-40): разрез по
-   * `${…}`, у разреза сняты пробелы и знаки, свободный край — обрезка краёв.
+   * Статические куски шаблонов с подстановкой в строке (D-OS-20, «Признак»):
+   * разрез по `${…}`, шаблоны внутри подстановки — тоже; у разреза сняты
+   * пробелы и знаки, свободный край — обрезка краёв. Строки в кавычках
+   * пропускаются; незакрытый в строке шаблон — не текст.
    */
   private static templatePieces(source: string): string[] {
-    return [...source.matchAll(TEMPLATE)].flatMap((match) => {
-      const body = match[1] ?? '';
-      if (!SUBSTITUTION.test(body)) return [];
-      const pieces = body.split(new RegExp(SUBSTITUTION.source, 'g'));
-      return pieces.map((piece, i) => {
-        const start = i > 0 ? piece.replace(CUT_START, '') : piece;
-        const cut = i < pieces.length - 1 ? start.replace(CUT_END, '') : start;
-        return cut.trim();
-      });
+    const pieces: string[] = [];
+    let i = 0;
+    while (i < source.length) {
+      const c = source[i];
+      if (c === "'" || c === '"') i = TextCopyScanner.quoted(source, i);
+      else if (c === '`') i = TextCopyScanner.template(source, i, pieces);
+      else i++;
+    }
+    return pieces;
+  }
+
+  /** Позиция после строки в кавычках, начатой в `start`. */
+  private static quoted(source: string, start: number): number {
+    const quote = source[start];
+    let i = start + 1;
+    while (i < source.length) {
+      if (source[i] === '\\') i += 2;
+      else if (source[i] === quote) return i + 1;
+      else i++;
+    }
+    return source.length;
+  }
+
+  /** Шаблон с `start`: куски закрытого шаблона с подстановкой — в `pieces`; позиция после шаблона. */
+  private static template(
+    source: string,
+    start: number,
+    pieces: string[],
+  ): number {
+    const parts: string[] = [];
+    let part = '';
+    let i = start + 1;
+    while (i < source.length) {
+      const c = source[i] ?? '';
+      if (c === '\\') {
+        part += source.slice(i, i + 2);
+        i += 2;
+      } else if (c === '`') {
+        parts.push(part);
+        if (parts.length > 1) pieces.push(...TextCopyScanner.cut(parts));
+        return i + 1;
+      } else if (c === '$' && source[i + 1] === '{') {
+        parts.push(part);
+        part = '';
+        i = TextCopyScanner.substitution(source, i + 2, pieces);
+      } else {
+        part += c;
+        i++;
+      }
+    }
+    return source.length;
+  }
+
+  /** Подстановка с `start` до её `}`: вложенные шаблоны — в `pieces`; позиция после `}`. */
+  private static substitution(
+    source: string,
+    start: number,
+    pieces: string[],
+  ): number {
+    let depth = 1;
+    let i = start;
+    while (i < source.length) {
+      const c = source[i];
+      if (c === "'" || c === '"') i = TextCopyScanner.quoted(source, i);
+      else if (c === '`') i = TextCopyScanner.template(source, i, pieces);
+      else {
+        if (c === '{') depth++;
+        if (c === '}' && --depth === 0) return i + 1;
+        i++;
+      }
+    }
+    return source.length;
+  }
+
+  /** Куски шаблона: у разреза сняты пробелы и знаки, свободный край — обрезка. */
+  private static cut(parts: readonly string[]): string[] {
+    return parts.map((part, i) => {
+      const start = i > 0 ? part.replace(CUT_START, '') : part;
+      const end = i < parts.length - 1 ? start.replace(CUT_END, '') : start;
+      return end.trim();
     });
   }
 

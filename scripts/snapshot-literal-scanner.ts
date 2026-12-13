@@ -3,7 +3,8 @@
  * кириллицей от 12 знаков в `expect(…)` (вызов и цепочка матчеров) теста бота,
  * канала модуля или общего пакета фронта, дословно найденный в `.snap` своего
  * пакета или снимков бота, — нарушение: точный текст держит снимок. Литерал,
- * который тот же файл пишет вне `expect` (эхо входа), — не нарушение.
+ * который тот же файл пишет вне `expect` и не в имени теста (эхо входа), — не
+ * нарушение.
  * Известные — храповик `KNOWN_SNAPSHOT_LITERALS`. Исполняет `arch:check`.
  * @see ./snapshot-literal-scanner.test.ts
  */
@@ -22,6 +23,13 @@ const COMMENT_LINE = /^\s*(\/\/|\*|\/\*)/;
 /** Литерал в кавычках или шаблон без подстановок — в пределах строки. */
 const LITERAL =
   /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$\n]|\\.|\$(?!\{))*)`/g;
+/**
+ * Имя теста: литерал первым аргументом `test`, `it`, `describe` (и
+ * `.only`/`.skip`/`.todo`) или вызова после `.each(…)` — не вход, эхом не
+ * считается.
+ */
+const TEST_TITLE =
+  /(?:\b(?:test|it|describe)(?:\.(?:only|skip|todo))?|\))\s*\(\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)/g;
 /** Начало проверки. */
 const EXPECT = /\bexpect\s*\(/g;
 const CYRILLIC = /[а-яё]/i;
@@ -44,8 +52,10 @@ type Hit = { readonly line: number; readonly text: string };
 export const KNOWN_SNAPSHOT_LITERALS: Readonly<Record<string, number>> = {
   'frontend/app/src/stream-breakdown-lines.test.ts': 3,
   'frontend/app/src/study-status-lines.test.ts': 3,
-  'frontend/learning/chat/src/my-study/study-hub.view.test.ts': 2,
+  'frontend/learning/chat/src/my-study/study-hub.view.test.ts': 4,
+  'frontend/learning/chat/src/shared/program-marks.test.ts': 3,
   'frontend/learning/chat/src/shared/step-body.test.ts': 2,
+  'frontend/learning/chat/src/shared/step-status.test.ts': 1,
   'frontend/learning/chat/src/shared/study-progress.view.test.ts': 4,
   'frontend/mentoring/chat/src/set-student-outcome/student-outcome.view.test.ts': 1,
   'frontend/profile/chat/src/shared/contact-links.test.ts': 1,
@@ -53,14 +63,15 @@ export const KNOWN_SNAPSHOT_LITERALS: Readonly<Record<string, number>> = {
   'frontend/profile/chat/src/view-profile/profile.view.test.ts': 1,
   'frontend/questionnaire/chat/src/fill-questionnaire/questionnaire.view.test.ts': 4,
   'frontend/streams/chat/src/choose-next/stream-next.view.test.ts': 3,
-  'frontend/streams/chat/src/decide-group-join/group-request.view.test.ts': 1,
-  'frontend/tasks/chat/src/view-my-tasks/my-tasks.view.test.ts': 10,
-  'runners/bot/src/ui/open-school-bot-home.test.ts': 1,
+  'frontend/streams/chat/src/decide-group-join/group-request.view.test.ts': 3,
+  'frontend/streams/chat/src/view-stream/stream-card.view.test.ts': 1,
+  'frontend/tasks/chat/src/view-my-tasks/my-tasks.view.test.ts': 16,
+  'runners/bot/src/ui/open-school-bot-home.test.ts': 4,
   'runners/bot/src/ui/open-school-bot-questionnaire.test.ts': 10,
   'runners/bot/src/ui/open-school-bot-reviews.test.ts': 1,
   'runners/bot/src/ui/open-school-bot-screens.test.ts': 4,
   'runners/bot/src/ui/open-school-bot-story.test.ts': 1,
-  'runners/bot/src/ui/open-school-bot.preview.test.ts': 62,
+  'runners/bot/src/ui/open-school-bot.preview.test.ts': 66,
   'runners/bot/tests/data-capsule.test.ts': 1,
   'runners/bot/tests/e2e/courses.e2e.test.ts': 3,
   'runners/bot/tests/e2e/learning-step.e2e.test.ts': 1,
@@ -71,12 +82,12 @@ export const KNOWN_SNAPSHOT_LITERALS: Readonly<Record<string, number>> = {
   'runners/bot/tests/e2e/stream-lifecycle.e2e.test.ts': 1,
   'runners/bot/tests/e2e/streams-alumni-review.e2e.test.ts': 1,
   'runners/bot/tests/e2e/streams-enroll.e2e.test.ts': 6,
-  'runners/bot/tests/e2e/streams-group.e2e.test.ts': 2,
+  'runners/bot/tests/e2e/streams-group.e2e.test.ts': 4,
   'runners/bot/tests/e2e/streams-inactivity.e2e.test.ts': 1,
   'runners/bot/tests/e2e/streams-next.e2e.test.ts': 2,
   'runners/bot/tests/e2e/streams-topic.e2e.test.ts': 3,
-  'runners/bot/tests/e2e/study-outcome.e2e.test.ts': 2,
-  'runners/bot/tests/e2e/tasks.e2e.test.ts': 1,
+  'runners/bot/tests/e2e/study-outcome.e2e.test.ts': 4,
+  'runners/bot/tests/e2e/tasks.e2e.test.ts': 3,
   'runners/bot/tests/e2e/wish-notifications.e2e.test.ts': 2,
   'runners/bot/tests/e2e/wish-questionnaire.e2e.test.ts': 5,
 };
@@ -140,11 +151,15 @@ export class SnapshotLiteralScanner {
   private static hits(source: string, snaps: readonly string[]): Hit[] {
     const code = SnapshotLiteralScanner.withoutComments(source);
     const spans = SnapshotLiteralScanner.expectSpans(code);
-    const outside = spans.reduceRight(
-      (text, [from, to]) =>
-        text.slice(0, from) + ' '.repeat(to - from) + text.slice(to),
-      code,
-    );
+    const outside = spans
+      .reduceRight(
+        (text, [from, to]) =>
+          text.slice(0, from) + ' '.repeat(to - from) + text.slice(to),
+        code,
+      )
+      .replace(TEST_TITLE, (title, literal: string) =>
+        title.replace(literal, ''),
+      );
     const hits: Hit[] = [];
     for (const [from, to] of spans) {
       for (const match of code.slice(from, to).matchAll(LITERAL)) {

@@ -47,7 +47,7 @@ describe('TextCopyScanner: копии', () => {
     expect(lines).toHaveLength(1);
   });
 
-  // Случай Т2 (D-DEBT-40): фраза после подстановки — `…${left}. Фраза.`;
+  // Случай Т2 (D-OS-20, «Признак»): фраза после подстановки — `…${left}. Фраза.`;
   // знаки и пробелы у разреза — не текст, край фразы без разреза — как есть.
   it.each([
     [
@@ -69,6 +69,20 @@ describe('TextCopyScanner: копии', () => {
       expect(lines[0]).toContain('learning');
     },
   );
+
+  it.each([
+    ['голова', `x(\`${TEXT} \${n > 0 ? \`(\${n})\` : ''}\`);`],
+    ['хвост', `x(\`\${n > 0 ? \`(\${n})\` : ''} ${TEXT}\`);`],
+    ['вложенный шаблон', `x(\`\${n > 0 ? \`\${n} — ${TEXT}\` : ''}\`);`],
+  ])('шаблон внутри подстановки: %s — тоже кусок', (_, template) => {
+    const lines = scan([
+      file(COURSES, template),
+      file(LEARNING, `y('${TEXT}');`),
+    ]);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toStartWith(`${COURSES}:1: `);
+  });
 
   it('кусок шаблона короче 12 знаков — не текст человека', () => {
     expect(
