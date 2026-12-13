@@ -1,6 +1,7 @@
 import { STUDENT_GROUP_KEY } from '@o-scl/domain/stream/contract';
 import { OpenSchoolUiSetDef } from '@o-scl/ui';
 import { type Identified, ok } from 'dmg-core';
+import type { UiObserver } from 'dmg-ui';
 import {
   type ChatCommunitySpec,
   Communities,
@@ -100,6 +101,10 @@ export class OpenSchoolBot {
     const codes = OpenSchoolBotCodes.of(school);
     const views = OpenSchoolBotViews.of();
     const observer = spec.observer ?? new LoggedUiObserver(logger);
+    // Дефект кода уведомления `UiNotifier` пишет в лог сам (D-UI-171):
+    // `LoggedUiObserver` дал бы вторую строку. Наблюдатель сборки (тесты) —
+    // по-прежнему видит его записи.
+    const notifierObserver: UiObserver = spec.observer ?? { record: () => {} };
     const callers = {
       resolve: async (
         uuid: string,
@@ -149,7 +154,7 @@ export class OpenSchoolBot {
       dispatch,
       callers,
       delivery: this.conversations,
-      observer,
+      observer: notifierObserver,
       context,
       places: new CommunityNotices({
         views,
