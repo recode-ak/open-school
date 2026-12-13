@@ -52,7 +52,7 @@ __walkLoad(
     c.press('Вернуть в поток');
     c.press('Да');
     c.persona('andrey');
-    c.pressIn('Ментор вернул тебя', null, { expect: 'Поток идёт' });
+    c.pressIn('ментор вернул тебя', null, { expect: 'Поток идёт' });
     c.persona('candidate');
     c.path('Школа', 'Потоки', 'JS Core — Поток 5', 'Записаться');
     c.send('secret123', { expect: 'Запись на поток прошла' });

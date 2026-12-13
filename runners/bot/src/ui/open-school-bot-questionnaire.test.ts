@@ -41,7 +41,10 @@ const FROM: OperationRef = { kind: 'useCase', module: 'probe', name: 'probe' };
 const QUIET_MS = 200;
 
 const MENU_BUTTON = '🏫 Школа';
+/** Ссылка приглашения — подпись экрана анкеты. */
 const LINK = QuestionnaireScreenDef.label;
+/** Ссылка напоминания «Продолжим анкету» — своя подпись: что сделать. */
+const CONTINUE_LINK = '▶️ Продолжить анкету';
 
 const choice = (
   questionCode: string,
@@ -215,7 +218,7 @@ describe('анкета в беседе', () => {
     const before = person.lines().length;
     publish(QuestionnaireEvents.continueInvite, eventPayload(questionnaireId));
     await waitUntil(() => person.lines().length > before);
-    await person.press(LINK);
+    await person.press(CONTINUE_LINK);
   };
 
   /** Что домен считает текущим для Марины. */
@@ -265,9 +268,9 @@ describe('анкета в беседе', () => {
       expect(person.place().text).toBe(
         `⏳ Анкета по курсу «${COURSE_TITLE}» не закончена — осталось вопросов: 3. Ответы сохранены, продолжишь с того же места. Приглашение придёт на следующий набор после того, как анкета будет заполнена.`,
       );
-      expect(person.labels()).toEqual([LINK]);
+      expect(person.labels()).toEqual([CONTINUE_LINK]);
 
-      await person.press(LINK);
+      await person.press(CONTINUE_LINK);
 
       expect(person.place().text).toContain('Любишь JavaScript?');
       expect((await viewOf(id)).question?.index).toBe(1);

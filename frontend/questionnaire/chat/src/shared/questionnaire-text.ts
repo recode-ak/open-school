@@ -13,10 +13,13 @@ type Question = NonNullable<Data['question']>;
 /** Запасная фраза приглашения: пул текста не дал. */
 const INVITE_FALLBACK = 'Ответь на несколько вопросов.';
 
-const SINGLE_HINT = 'Одиночный выбор — нажми или напиши номер.';
+const SINGLE_HINT = 'Выбери один вариант — нажми или напиши номер.';
 const MULTIPLE_HINT = 'Можно несколько — отметь номера и нажми «След.».';
 const TEXT_HINT = 'Напиши ответ сообщением.';
 const CLARIFY_FALLBACK = 'Уточни, что именно, — напиши сообщением.';
+/** Закрытая анкета: судьба ответов и путь назад (новая анкета — с нуля). */
+const ABANDONED_NOTE =
+  'Желание пройти курс не записано. Захочешь — начни заново с карточки курса: ответы понадобятся снова.';
 
 /** Предел показа прежнего текстового ответа, в единице мессенджера. */
 const PREVIOUS_ANSWER_LIMIT = 200;
@@ -57,7 +60,7 @@ export class QuestionnaireText {
         text.paragraph().text(data.completionText);
       }
     } else {
-      text.bold('⏹ Анкета прервана');
+      text.bold('⏹ Анкета прервана').paragraph().text(ABANDONED_NOTE);
     }
     return text.build();
   }

@@ -7,8 +7,8 @@ import { waitUntil } from '../helpers/wait-until';
 // Написать отзыв на боевой сборке бота (Марина завершила поток — окно открыто):
 // - П: хаб «Моя учёба» → «✍️ Написать отзывы» → кампания → адресат → ввод →
 //   «✅ Отзыв отправлен» → хаб с метриками; одна запись нужному адресату;
-// - Н: `/start` на экране ввода уводит в меню — следующий текст в отзыв не
-//   попадает; журнал без текстов отзывов, имён и `telegramId`.
+// - Н: журнал без текстов отзывов, имён и `telegramId`. Команда на экране
+//   ввода перебивает ввод — механизм пакета (DISC-UI-48 `dmg-ui`), не здесь.
 // Граница: тексты — снимки; короткий текст, отмена ввода, листание хаба,
 // карточка с одним адресатом, чужая кампания по ссылке — код экранов
 // `frontend/peer-review` и пакет `dmg-ui`; `/link` между людьми —
@@ -134,20 +134,6 @@ describe('написать отзыв из хаба', () => {
     expect(written).toHaveLength(1);
     expect(written[0]?.recipientId).toBe(MENTOR_USER_ID);
     expect(written[0]?.text).toBe(REVIEW_TEXT);
-  });
-
-  test('8. на экране ввода /start — меню беседы; текст после этого — «Выбери вариант.», в отзыв не попадает', async () => {
-    await openInput(marina);
-
-    await marina.say('/start');
-
-    expect(marina.last().text).toContain('Привет, Марина');
-    expect(labelsOfLast(marina)).toContain(STUDY);
-
-    await marina.say(REVIEW_TEXT);
-
-    expect(marina.last().text).toBe('Выбери вариант.');
-    expect(await reviewsBy(world.app, MARINA_USER_ID)).toEqual([]);
   });
 
   test('14. журнал без данных: ни текстов отзывов (принятого и отвергнутого), ни имени адресата, ни telegramId', async () => {

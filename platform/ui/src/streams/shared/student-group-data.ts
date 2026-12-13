@@ -60,14 +60,9 @@ export const GroupOutsiderRow = v.object({
       'Личный чат участника с ботом закрыт — бот не сможет ему написать',
     ),
   ),
-});
-
-/** Строка «Оставить» списка «Участников без основания»: те же люди, что в `GroupOutsiderRow`. */
-export const GroupOutsiderKeepRow = v.object({
-  participantId: F.uuid('участника группы'),
-  label: v.pipe(
+  keepLabel: v.pipe(
     v.string(),
-    v.description('Готовая подпись кнопки строки «✅ Оставить: <имя>»'),
+    v.description('Подпись второй кнопки строки — «✅ Оставить»'),
   ),
 });
 

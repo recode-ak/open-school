@@ -11,6 +11,11 @@ import {
   CreateCourseWishUcDef,
   WishModuleDef,
 } from '@o-scl/domain/wish/contract';
+import {
+  EnrollmentApprovedNotificationDef,
+  StudentReinstatedNotificationDef,
+  StudyHubScreenDef,
+} from '@o-scl/ui';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import {
@@ -35,7 +40,7 @@ import { waitUntil } from '../helpers/wait-until';
 //   «Ментор принял тебя» → карточка с группой (Д); отказ с причиной на экране
 //   заявки → студенту «Ментор отклонил» (Д);
 // - студент покинул учёбу → ментору «покинул учёбу» → ментор возвращает
-//   выбывшего → студенту «Ментор вернул тебя» → карточка с группой (Д).
+//   выбывшего → студенту «Ты снова в потоке… ментор вернул тебя» → карточка с группой (Д).
 // Граница: тексты — снимки, ветки — код экрана. Подтверждения и «Нет»,
 // доступность кнопок по правам, отказы UC (ментор своего потока), экраны
 // «Вы записаны» и «Моя учёба» — `frontend/streams`, `frontend/learning` и UC;
@@ -67,7 +72,7 @@ const MAIN_MENU = '↩️ Главное меню';
 const ENROLLED = 'Запись на поток прошла!';
 const GROUP_BUTTON = '👥 Войти в группу';
 const GROUP_NOTE =
-  'Заявку в группу студентов бот одобрит сам — ждать не придётся.';
+  'Telegram попросит отправить заявку в группу студентов — бот одобрит её сразу.';
 /** Ссылка школы на группу студентов: её задаёт сборка мира (`studentGroup.inviteUrl`). */
 const SCHOOL_INVITE = TEST_SCHOOL.studentGroup.inviteUrl;
 const MINUTE = 60 * 1000;
@@ -432,7 +437,7 @@ describe('E2E: вход в идущий поток заявкой', () => {
     return line;
   };
 
-  test('12. студент получил «Ментор принял тебя» с кнопками «Войти в группу» и «Моя учёба»; «Моя учёба» — учёба этого потока', async () => {
+  test('12. студент получил «Ментор принял тебя» с кнопками «Войти в группу» и ссылкой на «Моя учёба» со своей подписью (что сделать); она — учёба этого потока', async () => {
     await openCard(guest, ACTIVE_ROW);
     await guest.press(ENROLL);
     await guest.press(ENROLL);
@@ -454,7 +459,13 @@ describe('E2E: вход в идущий поток заявкой', () => {
     if (approved === undefined || open === undefined) {
       throw new Error('нет сообщения «принял» или кнопки перехода');
     }
-    expect(open.text).toBe('🎓 Моя учёба');
+    // Своя подпись ссылки (что сделать), а не подпись экрана; строка под
+    // текстом называет ту же кнопку.
+    expect(EnrollmentApprovedNotificationDef.linkLabel(StudyHubScreenDef)).toBe(
+      open.text,
+    );
+    expect(open.text).not.toBe(StudyHubScreenDef.label);
+    expect(approved.text).toContain(`${open.text} — `);
     await guest.tap(buttonData(approved, open.text), approved.message_id);
 
     expect(guest.last().text).toContain(`Поток: ${ACTIVE_TITLE}`);
@@ -546,18 +557,18 @@ describe('E2E: возврат выбывшего в идущий поток', ()
     await toLeftCard(mentor);
   };
 
-  test('17. студент получил «Ментор вернул тебя» с прогрессом и кнопками «Войти в группу» и «Моя учёба»; «Моя учёба» — учёба этого потока', async () => {
+  test('17. студент получил «Ты снова в потоке… ментор вернул тебя» с прогрессом и кнопками «Войти в группу» и «Моя учёба»; «Моя учёба» — учёба этого потока', async () => {
     await andreyLeaves();
     await mentorToLeftCard();
     await mentor.press(REINSTATE);
     await mentor.press('Да');
 
     await waitUntil(() =>
-      andrey.lines().some((line) => line.text.includes('Ментор вернул тебя')),
+      andrey.lines().some((line) => line.text.includes('ментор вернул тебя')),
     );
     const returned = andrey
       .lines()
-      .findLast((line) => line.text.includes('Ментор вернул тебя'));
+      .findLast((line) => line.text.includes('ментор вернул тебя'));
     expect(returned?.text).toContain(ACTIVE_TITLE);
     expect(
       returned === undefined ? undefined : urlOfLine(returned, GROUP_BUTTON),
@@ -570,7 +581,11 @@ describe('E2E: возврат выбывшего в идущий поток', ()
     if (returned === undefined || open === undefined) {
       throw new Error('нет сообщения «вернул» или кнопки перехода');
     }
-    expect(open.text).toBe('🎓 Моя учёба');
+    expect(StudentReinstatedNotificationDef.linkLabel(StudyHubScreenDef)).toBe(
+      open.text,
+    );
+    expect(open.text).not.toBe(StudyHubScreenDef.label);
+    expect(returned.text).toContain(`${open.text} — `);
     await andrey.tap(buttonData(returned, open.text), returned.message_id);
 
     expect(andrey.last().text).toContain(`Поток: ${ACTIVE_TITLE}`);

@@ -599,6 +599,12 @@ describe('группа студентов: исключение посторон
       methods.indexOf('unbanChatMember'),
     );
     expect(organizer().last().text).toContain(NO_OUTSIDERS);
+    expect(
+      withText(
+        organizer().lines(),
+        '🚪 Участник исключён из группы студентов: Аскар.',
+      ),
+    ).toHaveLength(1);
     await waitUntil(() => world.person(NEWCOMER_TG).lines().length > 0);
     await Bun.sleep(QUIET_MS);
     const lines = world.person(NEWCOMER_TG).lines();

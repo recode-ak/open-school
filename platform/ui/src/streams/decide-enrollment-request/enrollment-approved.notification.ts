@@ -20,13 +20,14 @@ import { MARKDOWN_STREAM_TITLE } from '../shared/stream-topic-data';
  * сам студент из события. Ссылка в группу читает `GetGroupInviteUcDef` от имени
  * студента: есть — кнопка «Войти в группу», нет или отказ — уведомление уходит
  * без неё. Название потока не прочиталось — уведомление уходит без него.
- * Ссылка на экран — «Моя учёба» с записью этого потока.
+ * Ссылка на экран — «Моя учёба» с записью этого потока, подпись — «🎓 Начать
+ * учёбу» (что сделать, а не куда).
  */
 export const EnrollmentApprovedNotificationDef = NotificationDef.define({
   name: 'enrollmentApproved',
   label: 'Заявка принята',
   description:
-    'Студенту сообщают, что ментор принял его заявку в идущий поток: название потока (не прочиталось — текст без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
+    'Студенту сообщают, что ментор принял его заявку в идущий поток: название потока (не прочиталось — текст без него); кнопка «Войти в группу» (если школа задала ссылку); ссылка «🎓 Начать учёбу» на «Моя учёба» с записью этого потока; у каждой кнопки — строка, что за ней.',
   event: StudentEvents.requestApproved,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetGroupInviteUcDef],
@@ -42,7 +43,7 @@ export const EnrollmentApprovedNotificationDef = NotificationDef.define({
       link: 'inviteUrl',
     },
   },
-  links: () => [StudyHubScreenDef],
+  links: () => [{ screen: StudyHubScreenDef, label: '🎓 Начать учёбу' }],
   examples: {
     approved: {
       label: 'Заявка принята',
@@ -56,7 +57,7 @@ export const EnrollmentApprovedNotificationDef = NotificationDef.define({
     noLink: {
       label: 'Без ссылки на группу',
       description:
-        'Ссылки на группу нет: кнопки «Войти в группу» и её строки нет, остаётся «Моя учёба».',
+        'Ссылки на группу нет: кнопки «Войти в группу» и её строки нет, остаётся «🎓 Начать учёбу».',
       data: { streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle },
     },
     long: {

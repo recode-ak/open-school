@@ -36,3 +36,9 @@
 ### `params`
 
 _Полей нет._
+
+### `notes`
+
+```json
+[{"name":"excluded","label":"🚪 Участник исключён из группы студентов: {name}.","description":"После «Исключить»: человек выведен из группы, список перечитан.","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя участника из строки списка; профиля нет — «без имени»"}},"required":["name"],"$schema":"http://json-schema.org/draft-07/schema#"}},{"name":"kept","label":"✅ Участник оставлен в группе студентов: {name}.","description":"После «Оставить»: решение организатора — основание человека, список перечитан.","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя участника из строки списка; профиля нет — «без имени»"}},"required":["name"],"$schema":"http://json-schema.org/draft-07/schema#"}},{"name":"alreadyDecided","label":"ℹ️ Решать уже не нужно: {name} — решение уже принято, человек вышел из группы или теперь учится.","description":"Отказ «уже не в списке», «появилось основание» или «не найден»: решать нечего, список перечитан.","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя участника из строки списка; профиля нет — «без имени»"}},"required":["name"],"$schema":"http://json-schema.org/draft-07/schema#"}}]
+```

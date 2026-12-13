@@ -5,17 +5,16 @@ import { NextChoiceTexts } from './next-choice-texts';
 /**
  * Итог выбора «Что дальше?» в беседе: «✅ Выбор записан», поток, «Твой выбор»
  * и «Что дальше» — то же последствие, что под кнопкой на «Что дальше?». Без
- * выбора — поток и «выбор не найден». «Назад»
- * вид гасит: он вёл бы в уже сделанный выбор (`docs/product/about/ux.md` § 2), передумать
- * можно с карточки потока — «📋 К потоку» остаётся.
+ * выбора — поток и «выбор не найден». Автокнопки «Назад» нет: она вела бы в
+ * уже сделанный выбор (`docs/product/about/ux.md` § 2); её место у «📋 К
+ * потоку» (пометка `back` в Def) — передумать можно с карточки потока.
  */
 export const StreamNextChosenView = ScreenPresenter.of(
   StreamNextChosenScreenDef,
   {
     render: ({ data }, kit) => {
-      const options = kit.options.filter((option) => option.kind !== 'back');
       if (data === undefined) {
-        return kit.message(StreamNextChosenScreenDef.label, options);
+        return kit.message(StreamNextChosenScreenDef.label, kit.options);
       }
       const choice = data.choice;
       // Без выбора заголовок «записан» не ставится: записанного нет.
@@ -29,7 +28,7 @@ export const StreamNextChosenView = ScreenPresenter.of(
       if (choice === undefined) {
         return kit.message(
           text.line().text(STREAM_NEXT_TEXTS.noChoice).build(),
-          options,
+          kit.options,
         );
       }
       text
@@ -39,7 +38,7 @@ export const StreamNextChosenView = ScreenPresenter.of(
         .paragraph()
         .bold('Что дальше:')
         .text(` ${NextChoiceTexts.of(choice).consequence(choice.preference)}`);
-      return kit.message(text.build(), options);
+      return kit.message(text.build(), kit.options);
     },
   },
 );

@@ -2,15 +2,18 @@
  * Гейт фазы: полный набор проверок `check` без остановки на первом красном.
  *
  * Шаги берутся из скрипта `check` корневого package.json (одно место правды):
- * `docs:check`, `docs:links`, `docs:gen --check`, `lint`, `tslint`,
- * `arch:check`, `gen:e2e`, `bun test`. Замер 2026-12-13 (`work/2026-12-13-phase-gate/`):
- * проверка «только затронутых пакетов» на пакете с зависимыми — 97 с против
+ * `bun run --parallel --no-exit-on-error` и имена скриптов — `docs:check`,
+ * `docs:links`, `docs:gen:check`, `lint`, `tslint`, `arch:check`, `gen:e2e`,
+ * `test`. Сам `check` идёт всеми шагами сразу и сводки в конце не печатает;
+ * гейт фазы — не больше `AGENT_GATE_JOBS` шагов, сводка в конце.
+ *
+ * Замер 2026-12-13 (`work/2026-12-13-phase-gate/`): проверка «только затронутых пакетов» на пакете с зависимыми — 97 с против
  * 37 с корневого `check` (свой `tsc`, `biome` и `bun test` в каждом из 36
  * пакетов), поэтому гейт не выбирает пакеты, а идёт по дереву целиком; от
  * `git status` не зависит, работает и до коммита, и после.
  *
  * Шаги идут не больше `AGENT_GATE_JOBS` одновременно (по умолчанию
- * `DEFAULT_JOBS`): тяжёлый `bun test` стартует первым и занимает один
+ * `DEFAULT_JOBS`): тяжёлый `test` стартует первым и занимает один
  * поток, остальные шаги идут рядом по очереди. Каждый шаг доходит до конца;
  * в конце — строка статуса и время по каждому шагу, у красных — хвост
  * вывода в stderr, код 2. Правка `state`, репозиториев и снимков — подсказка
@@ -60,6 +63,9 @@ export function tail(text: string, n: number): string {
   return lines.slice(-n).join('\n');
 }
 
+/** Тяжёлый шаг `check` — тесты: стартует первым */
+export const HEAVY_STEP = 'test';
+
 /** Сколько шагов идёт одновременно, если не задано иное */
 export const DEFAULT_JOBS = 2;
 
@@ -69,30 +75,27 @@ export function gateJobs(env: Record<string, string | undefined>): number {
   return Number.isInteger(jobs) && jobs >= 1 ? jobs : DEFAULT_JOBS;
 }
 
-/** Шаги гейта из скрипта `check`: цепочка `bun …` через ` && ` */
+/** Начало скрипта `check`: шаги параллельно и до конца (D-134 `dmg-core`) */
+export const CHECK_PREFIX = 'bun run --parallel --no-exit-on-error';
+
+/** Шаги гейта из скрипта `check`: `CHECK_PREFIX` и имена скриптов через пробел */
 export class CheckSteps {
   constructor(private readonly script: string) {}
 
   steps(): GateStep[] {
-    const script = this.script;
-    // `&&` — единственный разделитель; кавычки, перенаправления, подстановки и
-    // `VAR=…` разбор по пробелам испортил бы молча — их нет, и это ошибка
-    const parts = script
-      .split('&&')
-      .map((part) => part.trim())
-      .filter((part) => part !== '');
-    const unsupported = (cmd: string) =>
-      /[|;&<>"'`$()\\]/.test(cmd) || /^\w+=/.test(cmd);
-    const bad = parts.find(unsupported);
-    if (bad !== undefined) {
+    const script = this.script.trim();
+    const names = script.startsWith(`${CHECK_PREFIX} `)
+      ? script.slice(CHECK_PREFIX.length).trim().split(/\s+/)
+      : [];
+    // Имя скрипта — без кавычек, перенаправлений, подстановок и `VAR=…`:
+    // разбор по пробелам испортил бы их молча — это ошибка, а не шаг
+    const bad = names.find((name) => !/^[\w:.-]+$/.test(name));
+    if (names.length === 0 || bad !== undefined) {
       throw new Error(
-        `check: поддержана только цепочка простых команд через &&, не разобрать «${bad}»`,
+        `check: ждётся «${CHECK_PREFIX} <скрипт> …» из имён скриптов, не разобрать «${bad ?? script}»`,
       );
     }
-    return parts.map((cmd) => ({
-      name: cmd.replace(/^bun run /, ''),
-      cmd: cmd.split(/\s+/),
-    }));
+    return names.map((name) => ({ name, cmd: ['bun', 'run', name] }));
   }
 
   /** Шаги из `scripts.check` package.json в корне */
@@ -144,7 +147,7 @@ export class PhaseGate {
 
   /** Тяжёлый шаг стартует первым, чтобы идти рядом с остальными */
   private static isHeavy(step: GateStep): boolean {
-    return step.cmd.join(' ') === 'bun test';
+    return step.name === HEAVY_STEP;
   }
 
   /** Сбой запуска (например, ENOENT у spawn) — красный шаг, а не обрыв гейта */

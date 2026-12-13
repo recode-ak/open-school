@@ -42,7 +42,7 @@ export const StreamEnrolledScreenDef = ScreenDef.define({
       label: GROUP_INVITE_TEXTS.button,
       description:
         'Ссылка школы в группу студентов с заявкой — у записи в учёбе; адреса нет (заявка в идущий поток) — кнопки нет.',
-      link: 'groupInviteUrl',
+      link: 'enrolled.groupInviteUrl',
     },
     toStream: {
       label: 'К потоку',
@@ -80,8 +80,8 @@ export const StreamEnrolledScreenDef = ScreenDef.define({
           title: ENROLL_EXAMPLE.title,
           startDate: ENROLL_EXAMPLE.startDate,
           venue: ENROLL_EXAMPLE.venue,
+          groupInviteUrl: GROUP_INVITE_EXAMPLE_URL,
         },
-        groupInviteUrl: GROUP_INVITE_EXAMPLE_URL,
       },
     },
     withoutGroup: {
@@ -107,8 +107,8 @@ export const StreamEnrolledScreenDef = ScreenDef.define({
           state: 'active',
           title: ENROLL_EXAMPLE.title,
           startDate: ENROLL_EXAMPLE.startDate,
+          groupInviteUrl: GROUP_INVITE_EXAMPLE_URL,
         },
-        groupInviteUrl: GROUP_INVITE_EXAMPLE_URL,
       },
     },
     requested: {

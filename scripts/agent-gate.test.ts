@@ -114,29 +114,31 @@ describe('dataKeeperHint', () => {
 });
 
 describe('CheckSteps', () => {
-  test('цепочка check — шаги по порядку, имя без `bun run`', () => {
+  const PARALLEL = 'bun run --parallel --no-exit-on-error';
+
+  test('параллельный check — шаги по порядку: имя скрипта и команда `bun run <скрипт>`', () => {
     expect(
-      new CheckSteps(
-        'bun run docs:gen --check && bun run lint && bun test',
-      ).steps(),
+      new CheckSteps(`${PARALLEL} docs:gen:check lint test`).steps(),
     ).toEqual([
-      { name: 'docs:gen --check', cmd: ['bun', 'run', 'docs:gen', '--check'] },
+      { name: 'docs:gen:check', cmd: ['bun', 'run', 'docs:gen:check'] },
       { name: 'lint', cmd: ['bun', 'run', 'lint'] },
-      { name: 'bun test', cmd: ['bun', 'test'] },
+      { name: 'test', cmd: ['bun', 'run', 'test'] },
     ]);
   });
 
   test.each([
-    'bun run a || bun run b',
-    'bun run a; bun run b',
-    'bun run a | bun run b',
-    'bun run a & bun run b',
-    'bun run a "b c"',
-    "bun run a 'b'",
-    'CI=1 bun test',
-    'bun run a > out.txt',
+    'bun run a && bun run b',
+    'bun run --parallel a b',
+    `${PARALLEL}`,
+    `${PARALLEL} a "b c"`,
+    `${PARALLEL} a 'b'`,
+    `CI=1 ${PARALLEL} a`,
+    `${PARALLEL} a > out.txt`,
+    `${PARALLEL} a; bun run b`,
+    `${PARALLEL} a | bun run b`,
+    `${PARALLEL} a & bun run b`,
   ])(
-    'не простая цепочка через && — ошибка, шаг не портится молча: %s',
+    'не параллельный check из имён скриптов — ошибка, шаг не портится молча: %s',
     (script) => {
       expect(() => new CheckSteps(script).steps()).toThrow();
     },
@@ -145,7 +147,7 @@ describe('CheckSteps', () => {
   test('корневой check проекта разбирается и кончается тестами', async () => {
     const steps = (await CheckSteps.load(join(import.meta.dir, '..'))).steps();
     expect(steps.length).toBeGreaterThan(3);
-    expect(steps.at(-1)?.name).toBe('bun test');
+    expect(steps.at(-1)?.name).toBe('test');
   });
 });
 
@@ -173,7 +175,7 @@ describe('PhaseGate', () => {
   const STEPS: GateStep[] = [
     { name: 'lint', cmd: ['bun', 'run', 'lint'] },
     { name: 'tslint', cmd: ['bun', 'run', 'tslint'] },
-    { name: 'bun test', cmd: ['bun', 'test'] },
+    { name: 'test', cmd: ['bun', 'run', 'test'] },
   ];
   const ok: RunOutput = { ok: true, output: '' };
 
@@ -193,9 +195,9 @@ describe('PhaseGate', () => {
         ? { ok: false, output: 'строка 1\nошибка biome' }
         : ok;
     };
-    // jobs = 1: порядок строгий (bun test, lint, tslint), красный lint не последний
+    // jobs = 1: порядок строгий (test, lint, tslint), красный lint не последний
     const result = await new PhaseGate(STEPS, run, 1).run();
-    expect(started).toEqual(['bun test', 'lint', 'tslint']);
+    expect(started).toEqual(['test', 'lint', 'tslint']);
     expect(result.code).toBe(2);
     expect(result.stderr).toContain('красный в lint');
     expect(result.stderr).toContain('ошибка biome');
@@ -230,7 +232,7 @@ describe('PhaseGate', () => {
     expect(result.stdout.match(/КРАСНЫЙ\s+x/g)).toHaveLength(1);
   });
 
-  test('статус — в порядке check, а тяжёлый bun test стартует первым', async () => {
+  test('статус — в порядке check, а тяжёлый test стартует первым', async () => {
     const started: string[] = [];
     const result = await new PhaseGate(
       STEPS,
@@ -240,10 +242,10 @@ describe('PhaseGate', () => {
       },
       1,
     ).run();
-    expect(started[0]).toBe('bun test');
+    expect(started[0]).toBe('test');
     const lines = result.stdout.split('\n');
     expect(lines.findIndex((l) => l.includes('lint'))).toBeLessThan(
-      lines.findIndex((l) => l.includes('bun test')),
+      lines.findIndex((l) => l.includes('test')),
     );
   });
 

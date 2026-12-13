@@ -6,7 +6,7 @@ import * as v from 'valibot';
  */
 export const GROUP_INVITE_TEXTS = {
   button: '👥 Войти в группу',
-  note: 'Заявку в группу студентов бот одобрит сам — ждать не придётся.',
+  note: 'Telegram попросит отправить заявку в группу студентов — бот одобрит её сразу.',
 } as const;
 
 /**

@@ -150,6 +150,7 @@ export const StreamEnrolledFields = {
               ),
             ),
           ),
+          groupInviteUrl: v.optional(GroupInviteUrlField),
         }),
       ]),
       v.description(
@@ -157,7 +158,6 @@ export const StreamEnrolledFields = {
       ),
     ),
   ),
-  groupInviteUrl: v.optional(GroupInviteUrlField),
 };
 
 /** Поток примеров: адрес, название, начало обучения и конец блокировки записи — общие у экранов записи. */

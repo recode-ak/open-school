@@ -18,20 +18,26 @@ import { refuse, subjectContext } from '../streams-world.test-kit';
 // Экран «Участники без основания» (UI-38): строки — ответ
 // `listGroupOutsiders` в его порядке (давние первыми — порядок домена, экран
 // не пересортировывает), имя и ник — одним чтением `getUsersByIds`. Два
-// действия строки, каждое на своём списке (UI-38): «🚪 Исключить» — строки
-// `outsiders`, «✅ Оставить» — строки `keepRows` тех же людей в том же
-// порядке. Вход — только `participantId`, подпись строки готовая
-// (`🚪 Исключить: <имя>`, `✅ Оставить: <имя>`, до 44 знаков), подтверждение
-// обязательно. Решение оставляет на том же адресе и перечитывает; отказы
-// `NOT_OUTSIDER`, `HAS_BASIS`, `NOT_FOUND` перехвачены. Основания и право
-// считает домен (его тесты), экран их не пересчитывает (TST-08). Тексты вида —
+// действия строки на одном списке `outsiders` (пара у строки, D-UI-177):
+// «🚪 Исключить: <имя>» (до 44 знаков) и «✅ Оставить». Вход — только
+// `participantId`, подтверждение обязательно. Решение оставляет на том же
+// адресе, перечитывает и пишет заметку с именем из строки (D-UI-175); отказы
+// `NOT_OUTSIDER`, `HAS_BASIS`, `NOT_FOUND` перехвачены — заметка «решать уже
+// не нужно». Основания и право считает домен (его тесты), экран их не
+// пересчитывает (TST-08). Тексты вида —
 // `group-outsiders.view.test.ts`.
 
 const trace = requestTrace('r-act');
 
 const PREFIX = '🚪 Исключить: ';
 const NO_NAME_LABEL = '🚪 Исключить: без имени';
-const KEEP_PREFIX = '✅ Оставить: ';
+const KEEP = '✅ Оставить';
+const excludedNote = (name: string) =>
+  `🚪 Участник исключён из группы студентов: ${name}.`;
+const keptNote = (name: string) =>
+  `✅ Участник оставлен в группе студентов: ${name}.`;
+const alreadyNote = (name: string) =>
+  `ℹ️ Решать уже не нужно: ${name} — решение уже принято, человек вышел из группы или теперь учится.`;
 
 /** Мир с двумя посторонними и профилями обоих (у второго нет ника). */
 const world = () =>
@@ -61,18 +67,14 @@ type Row = {
   nick?: string;
   since: number;
   directClosed: boolean;
+  keepLabel: string;
 };
 
 const rowsOf = (screen: Opened) =>
   (screen.view().data as { outsiders: Row[] }).outsiders;
 
-type KeepRow = { participantId: string; label: string };
-
-const keepRowsOf = (screen: Opened) =>
-  (screen.view().data as { keepRows: KeepRow[] }).keepRows;
-
 describe('«Участники без основания» — данные', () => {
-  test('строки — по порядку ответа: участник, готовая подпись, имя, ник и момент входа; «Оставить» — те же люди в том же порядке; чтение пустым входом', async () => {
+  test('строки — по порядку ответа: участник, готовая подпись, имя, ник, момент входа и подпись «Оставить»; чтение пустым входом', async () => {
     const kit = world().kit();
 
     const screen = await open(kit);
@@ -86,6 +88,7 @@ describe('«Участники без основания» — данные', ()
           nick: OUTSIDER_ONE_NICK,
           since: OUTSIDER_ONE.since,
           directClosed: false,
+          keepLabel: KEEP,
         },
         {
           participantId: OUTSIDER_TWO.participantId,
@@ -93,16 +96,7 @@ describe('«Участники без основания» — данные', ()
           name: OUTSIDER_TWO_NAME,
           since: OUTSIDER_TWO.since,
           directClosed: false,
-        },
-      ],
-      keepRows: [
-        {
-          participantId: OUTSIDER_ONE.participantId,
-          label: `${KEEP_PREFIX}${OUTSIDER_ONE_NAME}`,
-        },
-        {
-          participantId: OUTSIDER_TWO.participantId,
-          label: `${KEEP_PREFIX}${OUTSIDER_TWO_NAME}`,
+          keepLabel: KEEP,
         },
       ],
     });
@@ -121,7 +115,7 @@ describe('«Участники без основания» — данные', ()
     ]);
   });
 
-  test('профиля нет — строка без имени и ника, подписи «🚪 Исключить: без имени» и «✅ Оставить: без имени», остальные строки целы', async () => {
+  test('профиля нет — строка без имени и ника, подпись «🚪 Исключить: без имени», остальные строки целы', async () => {
     const kit = new GroupWorld()
       .withOutsiders(OUTSIDER_ONE, OUTSIDER_TWO)
       .withPerson(OUTSIDER_TWO.userId, OUTSIDER_TWO_NAME)
@@ -134,12 +128,9 @@ describe('«Участники без основания» — данные', ()
       label: NO_NAME_LABEL,
       since: OUTSIDER_ONE.since,
       directClosed: false,
+      keepLabel: KEEP,
     });
     expect(rowsOf(screen)[1]?.name).toBe(OUTSIDER_TWO_NAME);
-    expect(keepRowsOf(screen)[0]).toStrictEqual({
-      participantId: OUTSIDER_ONE.participantId,
-      label: '✅ Оставить: без имени',
-    });
   });
 
   test('отказ getUsersByIds — все строки без имени, экран открыт', async () => {
@@ -220,7 +211,7 @@ describe('«Участники без основания» — данные', ()
 
     const screen = await open(kit);
 
-    expect(screen.view().data).toStrictEqual({ outsiders: [], keepRows: [] });
+    expect(screen.view().data).toStrictEqual({ outsiders: [] });
     expect(actionNames(screen)).toEqual([]);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
   });
@@ -252,7 +243,7 @@ describe('«Участники без основания» — «Исключи�
     expect(callsOf(kit, 'excludeOutsider')).toEqual([]);
   });
 
-  test('с подтверждением: excludeOutsider со строкой, по которой нажали; экран перечитан — строка исчезла, соседняя на месте', async () => {
+  test('с подтверждением: excludeOutsider со строкой, по которой нажали; экран перечитан — строка исчезла, соседняя на месте; заметка «исключён» с именем', async () => {
     const kit = world().kit();
     const screen = await open(kit);
 
@@ -267,14 +258,18 @@ describe('«Участники без основания» — «Исключи�
     expect(callsOf(kit, 'excludeOutsider').map((call) => call.input)).toEqual([
       { participantId: OUTSIDER_TWO.participantId },
     ]);
-    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: excludedNote(OUTSIDER_TWO_NAME),
+    });
     expect(callsOf(kit, 'listGroupOutsiders')).toHaveLength(2);
     expect(rowsOf(screen).map((row) => row.participantId)).toEqual([
       OUTSIDER_ONE.participantId,
     ]);
   });
 
-  test('NOT_OUTSIDER перехвачен (строку уже убрали): экран перечитан, строки нет, отказа нет', async () => {
+  test('NOT_OUTSIDER перехвачен (строку уже убрали): экран перечитан, строки нет, отказа нет; заметка «решать уже не нужно» с именем', async () => {
     const group = world();
     const kit = group.kit();
     const screen = await open(kit);
@@ -288,7 +283,11 @@ describe('«Участники без основания» — «Исключи�
       trace,
     });
 
-    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: alreadyNote(OUTSIDER_ONE_NAME),
+    });
     expect(rowsOf(screen).map((row) => row.participantId)).toEqual([
       OUTSIDER_TWO.participantId,
     ]);
@@ -339,7 +338,7 @@ describe('«Участники без основания» — «Оставит�
     expect(callsOf(kit, 'keepOutsider')).toEqual([]);
   });
 
-  test('с подтверждением: keepOutsider со строкой, по которой нажали; экран перечитан — строки нет в обоих списках, соседняя на месте', async () => {
+  test('с подтверждением: keepOutsider со строкой, по которой нажали; экран перечитан — строки нет, соседняя на месте; заметка «оставлен» с именем', async () => {
     const kit = world().kit();
     const screen = await open(kit);
 
@@ -355,10 +354,11 @@ describe('«Участники без основания» — «Оставит�
       { participantId: OUTSIDER_TWO.participantId },
     ]);
     expect(callsOf(kit, 'excludeOutsider')).toEqual([]);
-    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
-    expect(keepRowsOf(screen).map((row) => row.participantId)).toEqual([
-      OUTSIDER_ONE.participantId,
-    ]);
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: keptNote(OUTSIDER_TWO_NAME),
+    });
     expect(rowsOf(screen).map((row) => row.participantId)).toEqual([
       OUTSIDER_ONE.participantId,
     ]);
@@ -378,9 +378,31 @@ describe('«Участники без основания» — «Оставит�
       trace,
     });
 
-    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
-    expect(keepRowsOf(screen).map((row) => row.participantId)).toEqual([
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: alreadyNote(OUTSIDER_ONE_NAME),
+    });
+    expect(rowsOf(screen).map((row) => row.participantId)).toEqual([
       OUTSIDER_TWO.participantId,
     ]);
+  });
+
+  test('профиля нет — заметка «оставлен» с «без имени»', async () => {
+    const kit = new GroupWorld()
+      .withOutsiders(OUTSIDER_ONE, OUTSIDER_TWO)
+      .withPerson(OUTSIDER_TWO.userId, OUTSIDER_TWO_NAME)
+      .kit();
+    const screen = await open(kit);
+
+    const outcome = await screen.act({
+      action: 'keep',
+      input: { participantId: OUTSIDER_ONE.participantId },
+      confirmed: true,
+      revision: 1,
+      trace,
+    });
+
+    expect(outcome).toMatchObject({ note: keptNote('без имени') });
   });
 });

@@ -90,8 +90,8 @@ export class StreamEnrolledScreenCode extends ScreenCode<
         ...(stream.value.venue === undefined
           ? {}
           : { venue: stream.value.venue }),
+        ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
       },
-      ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
     });
   }
 }

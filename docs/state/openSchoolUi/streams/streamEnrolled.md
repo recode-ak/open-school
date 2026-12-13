@@ -24,7 +24,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="joinGroup"></a>👥 Войти в группу `openSchoolUi/streams/streamEnrolled/joinGroup` | Ссылка школы в группу студентов с заявкой — у записи в учёбе; адреса нет (заявка в идущий поток) — кнопки нет. | link: groupInviteUrl |  |
+| <a id="joinGroup"></a>👥 Войти в группу `openSchoolUi/streams/streamEnrolled/joinGroup` | Ссылка школы в группу студентов с заявкой — у записи в учёбе; адреса нет (заявка в идущий поток) — кнопки нет. | link: enrolled.groupInviteUrl |  |
 | <a id="mainMenu"></a>↩️ Главное меню `openSchoolUi/streams/streamEnrolled/mainMenu` | Возврат в главное меню. | hint: Вернуться в главное меню и выбрать другой раздел |  |
 | <a id="toStream"></a>К потоку `openSchoolUi/streams/streamEnrolled/toStream` | Возврат в карточку потока — для входа по ссылке, когда пути назад нет. | hint: Вернуться к карточке потока | → Ведёт на экран: [Карточка потока](streamCard.md) |
 | <a id="toStudy"></a>🎓 Моя учёба `openSchoolUi/streams/streamEnrolled/toStudy` | Хаб учёбы — только когда запись своя и учится или зачислена: уводит в учёбу кнопкой меню «🎓 Моя учёба». | hint: Открыть учёбу: первый шаг и программа модуля |  |

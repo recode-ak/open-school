@@ -95,6 +95,16 @@ describe('E2E: «Что дальше?» выпускника (беседа)', ()
     expect(marina.last().text).toContain(ACTIVE_TITLE);
   });
 
+  test('экран итога: /back — как «📋 К потоку», карточка потока, а не «Что дальше?» с уже сделанным выбором', async () => {
+    await openNext(marina);
+    await marina.press(WANTS_REPEAT);
+
+    await marina.say('/back');
+
+    expect(marina.last().text).toContain(ACTIVE_TITLE);
+    expect(labelsOfLast(marina)).not.toContain(WANTS_REPEAT);
+  });
+
   /** Активные желания человека `tg` — глазами домена: цель-модуль. */
   const activeWishes = async (tg: number) => {
     const actor = await world.app.userByTelegramId(tg);

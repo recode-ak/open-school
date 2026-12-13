@@ -7,7 +7,7 @@ import { MyTasksView } from './my-tasks.view';
 // пояснение и строки «эмодзи подпись: значение», как на экране заявки, —
 // абзацами; полные тексты и ряды — снимки примеров `myTasks`. Здесь —
 // граничные значения: сегодня, нет ника, нет имени, нет момента, анкета без
-// курса, ряд кнопок анкеты и «Назад» канала.
+// курса, ряд кнопок анкеты.
 
 const ALIYA = {
   uuid: '00000000-0000-4000-8000-0000000a0101',
@@ -235,23 +235,5 @@ describe('«Мои задачи» — строка «уже не ждёт»', ()
     expect(gone.startsWith('ℹ️')).toBe(true);
     expect(gone).not.toContain(ALIYA.name);
     expect(linesOf(decided('kept'))[0]).toContain(ALIYA.name);
-  });
-});
-
-describe('«Мои задачи» — «Назад» канала', () => {
-  test('вариант back не выводится: рядом «Главное меню», ведёт туда же', () => {
-    const output = MyTasksView.render(
-      { data: join({}), context: { timeZone: 'Asia/Oral' } } as never,
-      {
-        message: (_: unknown, options: unknown) => options,
-        options: [
-          { kind: 'action', name: 'approve', label: 'a' },
-          { kind: 'action', name: 'mainMenu', label: 'm' },
-          { kind: 'back', label: 'Назад' },
-        ],
-      } as never,
-    ) as unknown as { kind: string }[];
-    expect(JSON.stringify(output)).not.toContain('"back"');
-    expect(JSON.stringify(output)).toContain('mainMenu');
   });
 });

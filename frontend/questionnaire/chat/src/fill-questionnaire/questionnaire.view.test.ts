@@ -11,9 +11,9 @@ import { QuestionnaireView } from './questionnaire.view';
 // Текст и кнопки экрана «Анкета» в беседе: состояние (приглашение, вопрос,
 // итог, закрыта) выбирают данные и параметр `intro`, текст — по строкам.
 // Номера, метки и ряды цифр — выбор из списка пакета (D-UI-159 `dmg-ui`);
-// вид ставит блок списка после вопроса, собирает ряд `nav` и убирает то, что
-// человеку не нужно: автокнопку «Назад» (она увела бы с анкеты без
-// прерывания) и «Ответить» (текст набирают сразу). Строка «Другое: «…»» —
+// вид ставит блок списка после вопроса, собирает ряд `nav` и убирает
+// «Ответить» (текст набирают сразу); автокнопки «Назад» в идущей анкете не
+// даёт пакет (пометка `back` у «Прервать», e2e `wish-questionnaire`). Строка «Другое: «…»» —
 // `option-line.test.ts` логики; доступность — `questionnaire.scode.test.ts`;
 // пример каждого состояния в пределах Telegram — снимки.
 
@@ -213,7 +213,6 @@ describe('анкета — текст вопроса: прежний текст�
 });
 
 describe('анкета — кнопки беседы', () => {
-  const back: ViewOption = { kind: 'back', label: 'Назад' };
   const action = (name: string, label: string): ViewOption => ({
     kind: 'action',
     name,
@@ -234,11 +233,10 @@ describe('анкета — кнопки беседы', () => {
 
   const nav = (option: ViewOption): ViewOption => ({ ...option, row: 'nav' });
 
-  test('строки выбора — как их дал набор показа (номера ставит пакет); «Назад» убрана, «Прервать» отдельно', () => {
+  test('строки выбора — как их дал набор показа (номера ставит пакет); «Прервать» отдельно', () => {
     const { options } = render(inProgress(question('single')), [
       ...rows('pick'),
       ABANDON,
-      back,
     ]);
 
     expect(options).toEqual([...rows('pick'), ABANDON]);
@@ -250,7 +248,6 @@ describe('анкета — кнопки беседы', () => {
       PREV,
       NEXT,
       ABANDON,
-      back,
     ]);
 
     expect(options).toEqual([...rows('mark'), nav(PREV), nav(NEXT), ABANDON]);
@@ -274,7 +271,7 @@ describe('анкета — кнопки беседы', () => {
           clarifying: true,
         }),
       ),
-      [action('write', '✍️ Ответить'), PREV, SKIP, ABANDON, back],
+      [action('write', '✍️ Ответить'), PREV, SKIP, ABANDON],
     );
 
     expect(options).toEqual([nav(PREV), nav(SKIP), ABANDON]);
