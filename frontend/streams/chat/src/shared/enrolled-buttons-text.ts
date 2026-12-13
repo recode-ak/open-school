@@ -15,7 +15,7 @@ export class EnrolledButtonsText {
     hasInvite: boolean,
     study: string,
   ): string {
-    const group = `${GROUP_INVITE_TEXTS.button} — группа студентов школы: заявку бот одобрит сам.`;
+    const group = `${GROUP_INVITE_TEXTS.button} — группа студентов школы: Telegram попросит отправить заявку, бот одобрит её сразу.`;
     const label = def.linkLabel(StudyHubScreenDef);
     // Нет ссылки на учёбу в Def — дефект кода, а не данные.
     if (label === undefined) {

@@ -86,5 +86,6 @@ export const ReminderFields = {
  */
 export const QUESTIONNAIRE_ABANDON_CONFIRM = {
   label: 'Прервать анкету?',
-  description: 'Желание пройти курс не будет записано.',
+  description:
+    'Желание пройти курс не будет записано. «Нет» — ответы останутся, продолжишь с того же места.',
 } as const;

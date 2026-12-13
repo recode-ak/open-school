@@ -564,11 +564,11 @@ describe('E2E: возврат выбывшего в идущий поток', ()
     await mentor.press('Да');
 
     await waitUntil(() =>
-      andrey.lines().some((line) => line.text.includes('Ментор вернул тебя')),
+      andrey.lines().some((line) => line.text.includes('ментор вернул тебя')),
     );
     const returned = andrey
       .lines()
-      .findLast((line) => line.text.includes('Ментор вернул тебя'));
+      .findLast((line) => line.text.includes('ментор вернул тебя'));
     expect(returned?.text).toContain(ACTIVE_TITLE);
     expect(
       returned === undefined ? undefined : urlOfLine(returned, GROUP_BUTTON),
