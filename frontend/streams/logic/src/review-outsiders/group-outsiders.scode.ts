@@ -29,6 +29,10 @@ type Pressed = {
   readonly data: DataOf<Outsiders>;
 };
 
+// Свободные функции шагов — как `whileListed` ниже: поле `actions` кода экрана
+// инициализируется до тела класса и получает готовые объекты шагов; состояния
+// у них нет, класс-обёртка ничего не добавил бы.
+
 /** Имя человека нажатой строки — из показанного списка, без чтения. */
 const nameOf = ({ input, data }: Pressed): string =>
   data.outsiders.find((row) => row.participantId === input.participantId)
