@@ -46,7 +46,7 @@ type Hit = { readonly line: number; readonly text: string };
 
 /**
  * Известные литералы снимка: файл → число. Пуст: первый прогон (184 в 40
- * файлах) разобран 2026-12-13 (`work/2026-12-13-snapshot-literals`). Список
+ * файлах) разобран 2026-12-13 (`work/works/2026-12-13-snapshot-literals`). Список
  * только сокращается: рост и новый файл — нарушение.
  */
 export const KNOWN_SNAPSHOT_LITERALS: Readonly<Record<string, number>> = {};

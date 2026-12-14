@@ -21,4 +21,4 @@
 | `D-DEBT-<n>` | долг продукта | [product.md](../../roadmap/debt/product.md) | в шапке |
 | `DISC-OS-<n>` | обсуждения | [discussion.md](../../roadmap/discussion.md) | в шапке |
 
-Правила реестров долга и признаки записей — [docs/roadmap/debt/README.md](../../roadmap/debt/README.md); чужие серии читаются у владельцев: серии пакетов (`D-UI-<n>`, правила `ARC`, `UI` и др.) находит `bunx dmg-core docs show <ID>` — в реестрах проекта и пакетов; серии polis (`D-PL-<n>`) — в его репо или в таблице agora.
+Правила очередей — лист «Очереди» основы (`node_modules/dmg-core/docs/product/queues.md`), признаки записей школы — [docs/roadmap/debt/README.md](../../roadmap/debt/README.md); чужие серии читаются у владельцев: серии пакетов (`D-UI-<n>`, правила `ARC`, `UI` и др.) находит `bunx dmg-core docs show <ID>` — в реестрах проекта и пакетов; серии polis (`D-PL-<n>`) — в его репо или в таблице agora.

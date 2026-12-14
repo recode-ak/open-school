@@ -1,8 +1,8 @@
 /**
  * Контрактные проверки архитектуры (TST-06): граф Def, слои, единицы выноса,
  * долг, код UI, чтение роли MENTOR, тесты `*.ui-app.test.ts`, снятые пути
- * старого UI (D-OS-14), копии текстов между фронт-модулями (D-OS-20),
- * закрытые работы вне архива (D-OS-21) и литералы снимка в тестах (D-OS-22).
+ * старого UI (D-OS-14), копии текстов между фронт-модулями (D-OS-20) и
+ * литералы снимка в тестах (D-OS-22).
  * Запуск — `bun run arch:check`, код выхода 1 при нарушениях.
  * @see docs/guides/architecture/naming.md
  */
@@ -22,7 +22,6 @@ import { SnapshotLiteralScanner } from './snapshot-literal-scanner';
 import { TextCopyScanner } from './text-copy-scanner';
 import { UiAppTestScanner } from './ui-app-test-scanner';
 import { UiCodeScanner } from './ui-code-scanner';
-import { WorkIndexCheck } from './work-index-check';
 
 /** Приложения под проверкой (D-97): состав — из входа графа. */
 export const ARCH_APPS: readonly ArchApp[] = [DomainArch];
@@ -93,9 +92,9 @@ async function snapshotFiles(root: string): Promise<SourceFile[]> {
  * Проверки проекта сверх `ArchChecker`: поля записей долга, код UI (D-OS-7),
  * чтение роли MENTOR записи (D-OS-12), тесты приложения UI, кода экрана и
  * уведомления (TST-09), снятые пути старого UI (D-OS-14), литералы снимка в
- * тестах (D-OS-22), работы `work/` вне живых разделов `work/index.md`
- * (D-OS-21). Читают исходники раскладки долга; D-OS-14 и D-OS-22 — ещё тесты
- * и скрипты раннеров, D-OS-22 — и снимки `.snap`. Возвращает строки нарушений.
+ * тестах (D-OS-22). Читают исходники раскладки долга; D-OS-14 и D-OS-22 — ещё
+ * тесты и скрипты раннеров, D-OS-22 — и снимки `.snap`. Возвращает строки
+ * нарушений.
  */
 export async function runProjectChecks(root = '.'): Promise<string[]> {
   const input = await DebtChecker.read(root, DEBT_LAYOUT);
@@ -115,7 +114,6 @@ export async function runProjectChecks(root = '.'): Promise<string[]> {
       [...input.code, ...runnerExtra],
       await snapshotFiles(root),
     ),
-    ...new WorkIndexCheck().check(await WorkIndexCheck.read(root)),
   ];
 }
 

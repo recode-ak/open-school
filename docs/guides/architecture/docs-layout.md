@@ -9,7 +9,7 @@
 | Часть | Где |
 |---|---|
 | вход | `llms.txt` |
-| концепция: продукт, ценности, персоны, голос, принципы пути, стек | `docs/product/about/`, оглавление — `docs/index.md` |
+| концепция: продукт с ценностями, персоны, голос, стек | `docs/product/about/`, оглавление — `docs/index.md` |
 | концепции модулей | `platform/domain/docs/`, `platform/ui/docs/` — рядом с Def |
 | устройство и решения | `docs/guides/architecture/`, `docs/decisions.md` |
 | состояние из графа | `docs/state/` — генерируется |

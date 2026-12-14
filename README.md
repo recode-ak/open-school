@@ -12,8 +12,8 @@ open-school — это современная LMS (Learning Management System), 
 
 1.  **README.md (этот файл)**: Обзор проекта, инструкции по установке и быстрому старту.
 2.  **[llms.txt](./llms.txt)** — вход документации:
-    -   [docs/](./docs/index.md) — концепция и устройство: продукт, UX, модули, архитектура, решения, эксплуатация; состояние из графа — [docs/state/](./docs/state/index.md).
-    -   [AGENTS.md](./AGENTS.md) — вход для агента и [процесс разработки](./docs/product/processes/development.md); справочное — [docs/guides/ops/](./docs/guides/ops/commands.md) и [docs/guides/](./docs/guides/content/index.md).
+    -   [docs/](./docs/index.md) — концепция и устройство: продукт, модули, архитектура, решения, эксплуатация; состояние из графа — [docs/state/](./docs/state/index.md).
+    -   [AGENTS.md](./AGENTS.md) — правила для агента и маршрут на лист входа; [процесс разработки](./docs/product/index.md); справочное — [docs/guides/ops/](./docs/guides/ops/commands.md) и [docs/guides/](./docs/guides/content/index.md).
     -   [docs/roadmap/](./docs/roadmap/index.md) — планы, долг, открытые вопросы.
     -   [work/](./work/index.md) — работы и треки: очередь, ход, итоги.
 3.  **Платформа** — гайды по видам артефактов (Aggregate, UseCase, Repo и др.) — в пакете: `node_modules/dmg-core/docs/guides/`.

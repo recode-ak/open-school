@@ -14,7 +14,7 @@
 
 ## 2. Эталон — UI-модуль `school`
 
-- Набор UI — `platform/ui/src/open-school-ui.set.ts`. UI-модуль — не доменный модуль: UI режется по целям и ролям человека (`learning`, `mentoring`, `school`), с доменом его связывают только ссылки на UC.
+- Набор UI — `platform/ui/src/open-school-ui.set.ts`; UI-модули школы названы по целям и ролям человека: `learning`, `mentoring`, `school`.
 - Описание — `platform/ui/src/school/`: `school.ui-module.ts`, `explore-school/explore-school.story.ts`, `explore-school/school-*.screen.ts`.
 - Код — `frontend/school/logic/src`: `school-codes.ts`, `explore-school/school-*.scode.ts`.
 - Канал — `frontend/school/chat/src`: `school-chat.views.ts`, `explore-school/school-*.view.ts`.
@@ -36,10 +36,9 @@
 ## 5. Понятия и запреты кода
 
 - Дата и время — `LocalZone` по зоне места (D-90); тексты — `TextBuilder`, без `MdText`; примеры вместо спеки — D-80.
-- В манифесте — только то, что есть в коде: статусов «реализовано / в бэклоге» нет, запланированное описывает spec работы и попадает в манифест с кодом.
 - Данные приложения (сведения школы) — в конструктор кода через `<M>Codes.of(facts)`; тип данных сборки — в `logic` ([naming.md](./naming.md), «Фронт»).
 - Запреты кода фронта (`UiCodeScanner`, `scripts/ui-code-scanner.ts`, в `arch:check`): `MdText`, `init(resolve)`, поля с `!:`, `AsyncLocalStorage` — данные и контекст идут в конструктор и параметром.
 
 ## 6. Ревью среза UI
 
-Ревью и гейт среза UI — навык слоя `node_modules/dmg-ui/docs/guides/layer-review.md` § 5–6. В open-school «глазами» — ещё принципы пути [docs/product/about/ux.md](../../product/about/ux.md); вход графа проекта — `scripts/open-school.graph.ts`.
+Ревью и гейт среза UI — навык слоя `node_modules/dmg-ui/docs/guides/layer-review.md` § 5–6. В open-school «глазами» — ещё дополнения школы к принципам пути: [общее](../../product/path-principles.md) и [беседа](../../product/path-principles-chat.md); вход графа проекта — `scripts/open-school.graph.ts`.

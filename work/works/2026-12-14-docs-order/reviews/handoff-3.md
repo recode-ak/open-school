@@ -12,7 +12,7 @@
 
 | Специалист (откуда) | Вопрос | Навык пакета | Листы школы («Знания проекта») | Находки |
 |---|---|---|---|---|
-| user (ядро) | есть ли у человека боль и по чему он поймёт, что она снята | гайда нет: шаги — `node_modules/dmg-core/docs/product/processes/shared/modeling.md`; формы файла персоны в поставке нет | `docs/product/about/personas/index.md`, `traits.md` | чисто; пробел формы персоны известен (R-39, строка 5) |
+| user (ядро) | есть ли у человека боль и по чему он поймёт, что она снята | гайда нет: шаги — `node_modules/dmg-core/docs/product/processes/stages/modeling.md`; формы файла персоны в поставке нет | `docs/product/about/personas/index.md`, `traits.md` | чисто; пробел формы персоны известен (R-39, строка 5) |
 | product (ядро) | чью боль снимаем, зачем и что не входит | моделирование и разработка продукта основы; листа «как описать продукт» нет (R-39, строка 5) | ценности, основатель, определение продукта, персоны, «Куда растёт продукт», планы, нумерация, учебный контент | снят пересказ правил выбора персон (было `docs/product/people/product.md` § «Дополнительно к „На что смотришь“»; владелец — `docs/product/about/personas/index.md:23`, основа уже отсылает к нему — `node_modules/dmg-core/docs/product/people/product.md:14`); подпись «Определения продукта» была темой; **не снято:** «Ценности — на страже» (`docs/product/people/product.md:18`) пересказывает `docs/product/about/values.md` § 1–3, 6, хотя основа говорит «остальные ценности — по его листу ценностей» (`node_modules/dmg-core/docs/product/people/product.md:25`) — раздел ждёт просмотра Нурболата в работе `values-voice` |
 | domain-modeler (ядро) | что происходит в системе, чьё это и как связано | `node_modules/dmg-core/docs/guides/index.md` (гайды видов), `node_modules/dmg-core/docs/reference/domain-modeling.md` | состояние, концепции доменных модулей | чисто |
 | architect (ядро) | выдержит ли устройство | **нет своего листа:** «вход пакета → оглавление → лист» (`node_modules/dmg-core/docs/product/people/architect.md:37`); в навыках слоя он не упомянут (`grep -n -i architect node_modules/dmg-core/docs/guides/*.md node_modules/dmg-ui/docs/guides/layer-*.md` — пусто) | стек, «Куда растёт продукт», релиз, данные, бэкап | «втором канале» повторяло основу (`…/architect.md:16`) — снято; основа требует запись в стек «с датой» (`…/architect.md:58`) — спорит с листом стека школы |
@@ -23,7 +23,7 @@
 | data-keeper (ядро) | что станет с лежащими данными | `node_modules/dmg-core/docs/guides/layer-review.md` § 4 | данные, бэкап, `AGENTS.md` «Данные пользователей» | чисто; ссылка на `AGENTS.md` оставлена — там запреты |
 | security-auditor (ядро) | можно ли этим злоупотребить | `node_modules/dmg-core/docs/guides/layer-access.md`, `node_modules/dmg-ui/docs/guides/layer-access.md` | ценности, состояние (Policy), данные | пункт о пути файла повторял основу (`node_modules/dmg-core/docs/product/people/security-auditor.md:18`) — оставлена привязка: каталог `data/` |
 | documentalist (ядро) | найдёт ли следующий то, что теперь известно | `node_modules/dmg-core/docs/reference/docs-format.md`, `node_modules/dmg-core/docs/product/extending.md` | «Где лежит документация», проверка ссылок, каталоги истории | чисто |
-| facilitator (ядро) | что в нашей работе привело к этому | `node_modules/dmg-core/docs/product/processes/shared/facilitation.md` | дополнения нет; `work/observations.md` называет основа | чисто |
+| facilitator (ядро) | что в нашей работе привело к этому | `node_modules/dmg-core/docs/product/processes/stages/facilitation.md` | дополнения нет; `work/observations.md` называет основа | чисто |
 | ux (слой UI) | как дойти до результата коротким путём | таблица гайдов в листе (`node_modules/dmg-ui/docs/product/people/ux.md:42`) | принципы пути, голос, концепции UI-модулей | чисто; принципы пути по умолчанию придут из пакета (R-39, Т24) |
 | ui (слой UI) | что человек видит на шаге | `node_modules/dmg-ui/docs/guides/channel-package-view.md` § 5, `messenger-package.md`, `frontend-tasks-fields.md`, `frontend-tasks-form.md` | чат, принципы пути, голос | чисто |
 | tester (слой UI) | что человек увидит на самом деле | `node_modules/dmg-ui/docs/guides/story-screen-notification-run.md` § 9, `telegram-checks.md`, `web-channel-checks.md` | проверка релиза, тестовые миры, виды проверки бота | раздел «Дополнительно к „Живой прогон“» повторял основу (`node_modules/dmg-ui/docs/product/people/tester.md:34`) — снят; привязка (dev-бот, `KEEP_WORLD=1`, пример) перенесена владельцу — `docs/guides/testing/live-run.md` § 4 |
@@ -48,8 +48,8 @@
 | `docs/product/index.md`, `people/index.md`, `manager.md` | `llms.txt`, `AGENTS.md` | — | — |
 | `docs/product/people/*.md` (16) | `people/index.md` | раздел 1 | раздел 1 |
 | `docs/product/processes/development.md` | `docs/product/index.md`, `AGENTS.md` | ссылка вверх на `AGENTS.md` в «Знаниях проекта»; две подписи-темы; очереди, нумерация и команды названы и здесь, и в `manager.md` | ссылка снята, подписи — ситуации; повтор с менеджером оставлен (сомнения) |
-| `docs/product/processes/shared/modeling.md` | `docs/product/index.md` | пункт «актор и рядом, и на расстоянии» — пересказ листа персон, на который ведёт строка «Знаний» | пункт снят |
-| `docs/product/processes/shared/acceptance.md`, `implementation.md` | `docs/product/index.md` | у приёмки ссылка на голос дважды | вторая снята |
+| `docs/product/processes/stages/modeling.md` | `docs/product/index.md` | пункт «актор и рядом, и на расстоянии» — пересказ листа персон, на который ведёт строка «Знаний» | пункт снят |
+| `docs/product/processes/stages/acceptance.md`, `implementation.md` | `docs/product/index.md` | у приёмки ссылка на голос дважды | вторая снята |
 | `docs/guides/architecture/index.md` и 8 листов | `docs/index.md`, общий блок; developer, tech-lead, reviewer, product, documentalist | `rules.md:12` — путь вверх на лист reviewer; `layout.md:29` — пересказ листа релиза и ссылка на `README.md`; `ui-module.md` назван ещё и в навыке тестирования (с разделом) | ссылка вверх снята; пересказ заменён ссылкой; двойное упоминание оставлено — оно с разделом и по делу |
 | `docs/guides/channels/chat.md` | `docs/index.md`, ui, voice | назван ещё в навыке контента строкой «не сюда» | оставлено |
 | `docs/guides/ops/index.md` и 4 листа | `docs/index.md`, `llms.txt` (команды); developer, architect, data-keeper, security-auditor, менеджер | навыки эксплуатации и тестирования называют друг друга; три листа ссылаются на `AGENTS.md` «Данные пользователей» | оставлено: переход между навыками нужен, запреты данных — у `AGENTS.md` |
@@ -81,8 +81,8 @@
 | `docs/product/people/product.md` | раздел о выборе персон и якорь основы | пересказ листа персон |
 | `docs/product/people/tester.md` | раздел «Дополнительно к „Живой прогон“»: якорь основы, `live-run.md` § 3 | повтор основы; привязка — у владельца |
 | `docs/product/processes/development.md` | `AGENTS.md` | вверх: процесс → вход |
-| `docs/product/processes/shared/acceptance.md` | вторая ссылка на голос | повтор внутри листа |
-| `docs/product/processes/shared/modeling.md` | пункт об акторе рядом и на расстоянии | пересказ листа персон |
+| `docs/product/processes/stages/acceptance.md` | вторая ссылка на голос | повтор внутри листа |
+| `docs/product/processes/stages/modeling.md` | пункт об акторе рядом и на расстоянии | пересказ листа персон |
 | `docs/roadmap/stages.md` | своё оглавление | вверх |
 | `docs/roadmap/metrics/metrics-system.md` | продукт, концепция, реестр решений без ID | вверх, без адреса |
 | `docs/roadmap/metrics/digital-passport.md` | продукт, «роли и ключевые функции» | вверх; раздела о ключевых функциях в листе нет (`grep -n -i ключев docs/product/about/product.md` — пусто) |
@@ -96,10 +96,10 @@
 1. **У architect нет листа навыка.** Developer, tech-lead, reviewer, data-keeper, security-auditor получают лист слоя (`layer-code.md`, `layer-review.md`, `layer-access.md`); architect — «вход пакета → оглавление → лист» (`node_modules/dmg-core/docs/product/people/architect.md:37`).
 2. **Основа называет лист без ссылки.** «Навык тестирования слоя» (`node_modules/dmg-core/docs/product/people/test-designer.md:34`) и «правила слоя — пакета» (`node_modules/dmg-core/docs/product/people/reviewer.md:32`); путь есть только через три перехода (`layer-code.md:30`, `:34`). Школа держит пути сама — `docs/product/people/test-designer.md:9`, `docs/product/people/reviewer.md:8`.
 3. **«Где искать» ядра без двух общих строк:** «что правило запрещает и чем проверяется» (слой UI свою добавляет — `node_modules/dmg-ui/docs/product/people/common.md:19`) и «как и чем тестировать, что не повторять в тесте». Вторую и «какой командой проверить» школа держит у себя — `docs/product/people/common.md:23`, `:24`.
-4. **«Стек — с датой и причиной»** (`node_modules/dmg-core/docs/product/people/architect.md:58`) ведёт к журналу в листе стека — тому, что владелец продукта попросил убрать (`work/2026-12-14-docs-order/input.md:11`). Предложение: «с причиной»; дата — git и сведения о выпуске.
+4. **«Стек — с датой и причиной»** (`node_modules/dmg-core/docs/product/people/architect.md:58`) ведёт к журналу в листе стека — тому, что владелец продукта попросил убрать (`work/works/2026-12-14-docs-order/input.md:11`). Предложение: «с причиной»; дата — git и сведения о выпуске.
 5. **Шапка листа не описана форматом.** «Назначение» и «Когда брать» стоят в листах пакета по обычаю; в `node_modules/dmg-core/docs/reference/docs-format.md` слова «Назначение» нет, кроме его собственной шапки (`grep -n Назначени …/docs-format.md` — строка 10), проверки нет. У школы без шапки нашлось семь листов планов и тринадцать файлов персон.
 6. **Подпись «Знаний проекта» — «ситуация, а не тема»** — правило есть (`node_modules/dmg-core/docs/product/extending.md:22`), проверка подписей смотрит только вход и оглавления (`node_modules/dmg-core/docs/reference/docs-format.md:36`).
-7. Уже в R-39, подтверждено этой сверкой: форма персоны и описания продукта (строка 5), voice (строка 6), «места — поиском по понятию» (строка 8), панель живого прогона (`work/2026-12-14-docs-order/map.md`).
+7. Уже в R-39, подтверждено этой сверкой: форма персоны и описания продукта (строка 5), voice (строка 6), «места — поиском по понятию» (строка 8), панель живого прогона (`work/works/2026-12-14-docs-order/map.md`).
 
 ## 5. Строка о выборе набранным текстом (дополнение координатора)
 
@@ -127,7 +127,7 @@
 4. **`docs/guides/architecture/layout.md`** — заголовок и назначение называют два вопроса (где лежит и что из приложения есть). Не резал: 29 строк, читатель один.
 5. **`docs/guides/ops/commands.md`** — восемь разделов в одном листе; «Ветка работы» уйдёт подъёмом, остальное — команды.
 6. **Очереди, нумерация и команды** названы в двух дополнениях подряд — `docs/product/manager.md:7`, `:9` и `docs/product/processes/development.md:19`: основа просит их в обоих местах.
-7. **`docs/product/processes/shared/modeling.md:13`** и `docs/product/people/product.md:20` — одно правило («на страх персоны меняется способ показа») в двух дополнениях; владелец — лист ценностей, § 3.
+7. **`docs/product/processes/stages/modeling.md:13`** и `docs/product/people/product.md:20` — одно правило («на страх персоны меняется способ показа») в двух дополнениях; владелец — лист ценностей, § 3.
 
 ## 8. Вопросы человеку
 

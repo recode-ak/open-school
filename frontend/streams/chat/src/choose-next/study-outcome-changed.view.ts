@@ -26,8 +26,9 @@ const QUESTIONS = 'Если есть вопросы по итогу — напи
 /**
  * «🎓 Итог по модулю изменён» студенту: каким итог был и каким стал — теми же
  * словами, что в первом сообщении об итоге, — что новый итог значит и куда
- * идти с вопросом (docs/product/about/ux.md § 4). Кнопка «🤔 Что дальше?» — ссылка кода, не
- * текст.
+ * идти с вопросом (принцип «Уведомление — „знай“»,
+ * node_modules/dmg-ui/docs/product/path-principles.md). Кнопка «🤔 Что
+ * дальше?» — ссылка кода, не текст.
  */
 export const StudyOutcomeChangedView = NotificationPresenter.for(
   StudyOutcomeChangedNotificationDef,

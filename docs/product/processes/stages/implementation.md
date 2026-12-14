@@ -1,6 +1,6 @@
 # Реализация — дополнение Open School
 
-**Основа:** [реализация](../../../../node_modules/dmg-core/docs/product/processes/shared/implementation.md)
+**Основа:** [реализация](../../../../node_modules/dmg-core/docs/product/processes/stages/implementation.md)
 
 ## Знания проекта
 

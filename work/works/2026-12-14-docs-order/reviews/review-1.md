@@ -83,4 +83,4 @@
 
 ## Не просмотрено
 
-`docs/roadmap/`, `docs/decisions.md`, `docs/research/`, `CHANGELOG.md`, `work/archive/` — по условию не чистятся; читались только как источник сверки. `work/2026-12-14-docs-order/map.md` — появился в ходе ревью, не читался.
+`docs/roadmap/`, `docs/decisions.md`, `docs/research/`, `CHANGELOG.md`, `work/archive/` — по условию не чистятся; читались только как источник сверки. `work/works/2026-12-14-docs-order/map.md` — появился в ходе ревью, не читался.
