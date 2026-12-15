@@ -60,9 +60,6 @@
     "live": ["data"]
   },
   "launch": {
-    "own": [
-      { "sheet": "values", "path": "docs/product/about/product.md" },
-      { "sheet": "commands", "path": "docs/guides/ops/commands.md" }
-    ]
+    "own": [{ "sheet": "commands", "path": "docs/guides/ops/commands.md" }]
   }
 }
