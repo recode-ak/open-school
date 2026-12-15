@@ -14,7 +14,15 @@ import {
   GroupInviteUrlField,
 } from '../shared/group-invite-data';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { MARKDOWN_STREAM_TITLE } from '../shared/stream-topic-data';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+};
 
 /** Счётчик шагов: целое от нуля. */
 const count = (about: string) =>
@@ -64,6 +72,7 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
       label: 'Возвращён в поток',
       description:
         'Ментор вернул студента: прогресс сохранён, ссылка на группу есть — кнопкой.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         progress: { completed: 7, total: 20 },
@@ -74,6 +83,7 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
       label: 'Без ссылки на группу',
       description:
         'Ссылки на группу нет: кнопки «Войти в группу» и её строки нет, остаётся «🎓 Продолжить учёбу».',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         progress: { completed: 7, total: 20 },
@@ -82,12 +92,14 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
     noProgress: {
       label: 'Без прогресса',
       description: 'Прогресс не прочитан: фраза о нём опущена.',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle },
     },
     long: {
       label: 'Длинное название',
       description:
         'Длинное название потока и ссылка на группу — проверка лимитов сообщения мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: LONG_STREAM_TITLE,
         progress: { completed: 7, total: 20 },
@@ -98,6 +110,7 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Название потока со спецсимволами MarkdownV2 — проверка экранирования.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: MARKDOWN_STREAM_TITLE,
         progress: { completed: 7, total: 20 },
@@ -107,6 +120,7 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
       label: 'Без названия потока',
       description:
         'Название потока не прочиталось (поток недоступен студенту): текст без названия, прогресс сохранён.',
+      payload: EXAMPLE_PAYLOAD,
       data: { progress: { completed: 7, total: 20 } },
     },
   },

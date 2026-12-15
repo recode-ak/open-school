@@ -15,9 +15,17 @@ import {
   StreamTitle,
   StudentName,
 } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { MARKDOWN_STREAM_TITLE } from '../shared/stream-topic-data';
 import { MARKDOWN_NAME } from '../shared/student-group-data';
 import { EnrollmentRequestScreenDef } from './enrollment-request.screen';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+};
 
 /**
  * Ментор узнаёт о заявке в идущий поток. Получателя выбирает
@@ -55,6 +63,7 @@ export const EnrollmentRequestedNotificationDef = NotificationDef.define({
     request: {
       label: 'Заявка',
       description: 'Студент подал заявку в идущий поток.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: ENROLLMENT_REQUEST_EXAMPLE.studentName,
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
@@ -63,18 +72,21 @@ export const EnrollmentRequestedNotificationDef = NotificationDef.define({
     noName: {
       label: 'Без имени',
       description: 'Профиля подавшего нет — представление пишет «Студент».',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle },
     },
     long: {
       label: 'Длинное имя и название',
       description:
         'Длинные имя и название потока — проверка лимитов сообщения мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: { studentName: LONG_STUDENT_NAME, streamTitle: LONG_STREAM_TITLE },
     },
     markdown: {
       label: 'Спецсимволы MarkdownV2',
       description:
         'Имя и название потока со спецсимволами MarkdownV2 — проверка экранирования.',
+      payload: EXAMPLE_PAYLOAD,
       data: { studentName: MARKDOWN_NAME, streamTitle: MARKDOWN_STREAM_TITLE },
     },
   },

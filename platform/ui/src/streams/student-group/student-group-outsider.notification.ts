@@ -7,7 +7,9 @@ import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { GroupOutsidersScreenDef } from '../review-outsiders/group-outsiders.screen';
 import { LONG_STUDENT_NAME } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import {
+  GROUP_EXAMPLE_IDS,
   GroupMemberName,
   GroupMemberNick,
   LONG_NICK,
@@ -15,6 +17,12 @@ import {
   MARKDOWN_NICK,
   STUDENT_GROUP_EXAMPLE,
 } from '../shared/student-group-data';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  participantId: GROUP_EXAMPLE_IDS.participant,
+  userId: NOTICE_EXAMPLE_IDS.user,
+};
 
 /**
  * Организаторы школы узнают, что в группу студентов вошёл участник без
@@ -42,6 +50,7 @@ export const StudentGroupOutsiderNotificationDef = NotificationDef.define({
     outsider: {
       label: 'Участник без основания вошёл',
       description: 'Имя и ник вошедшего взяты из профиля-гостя.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         name: STUDENT_GROUP_EXAMPLE.name,
         nick: STUDENT_GROUP_EXAMPLE.nick,
@@ -50,23 +59,27 @@ export const StudentGroupOutsiderNotificationDef = NotificationDef.define({
     noNick: {
       label: 'Без ника',
       description: 'В профиле нет `username` — строки в скобках нет.',
+      payload: EXAMPLE_PAYLOAD,
       data: { name: STUDENT_GROUP_EXAMPLE.name },
     },
     noProfile: {
       label: 'Без профиля',
       description: 'Профиля вошедшего нет — сообщение только о факте входа.',
+      payload: EXAMPLE_PAYLOAD,
       data: {},
     },
     long: {
       label: 'Длинное имя и ник',
       description:
         'Длинные имя и ник — проверка лимитов сообщения мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: { name: LONG_STUDENT_NAME, nick: LONG_NICK },
     },
     markdown: {
       label: 'Спецсимволы MarkdownV2',
       description:
         'Имя и ник со спецсимволами MarkdownV2 — проверка экранирования.',
+      payload: EXAMPLE_PAYLOAD,
       data: { name: MARKDOWN_NAME, nick: MARKDOWN_NICK },
     },
   },

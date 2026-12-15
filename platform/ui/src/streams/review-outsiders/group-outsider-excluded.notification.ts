@@ -13,7 +13,18 @@ import {
   GROUP_INVITE_EXAMPLE_URL,
   GroupInviteUrlField,
 } from '../shared/group-invite-data';
-import { OrganizerNoteField } from '../shared/student-group-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
+import {
+  GROUP_EXAMPLE_IDS,
+  OrganizerNoteField,
+} from '../shared/student-group-data';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  participantId: GROUP_EXAMPLE_IDS.participant,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  note: 'Поток закончился в мае: напиши нам, если снова учишься.',
+};
 
 /**
  * Исключённый из группы студентов слышит об этом лично и сразу: группа — для
@@ -52,6 +63,7 @@ export const GroupOutsiderExcludedNotificationDef = NotificationDef.define({
       label: 'Со словом и ссылкой',
       description:
         'Организатор исключил и добавил слово; школа задала ссылку: она — кнопкой «Попроситься обратно».',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         note: 'Поток закончился в мае: напиши нам, если снова учишься.',
         requestUrl: GROUP_INVITE_EXAMPLE_URL,
@@ -61,18 +73,24 @@ export const GroupOutsiderExcludedNotificationDef = NotificationDef.define({
       label: 'Без слова',
       description:
         'Организатор исключил без слова: строки со словом нет, ссылка есть.',
+      payload: {
+        participantId: GROUP_EXAMPLE_IDS.participant,
+        userId: NOTICE_EXAMPLE_IDS.user,
+      },
       data: { requestUrl: GROUP_INVITE_EXAMPLE_URL },
     },
     noLink: {
       label: 'Без ссылки',
       description:
         'Ссылки у школы нет: остаётся один путь назад — записаться на поток.',
+      payload: { ...EXAMPLE_PAYLOAD, note: 'Поток закончился в мае.' },
       data: { note: 'Поток закончился в мае.' },
     },
     long: {
       label: 'Длинное слово',
       description:
         'Слово предельной длины (500 символов) — проверка лимитов сообщения мессенджера.',
+      payload: { ...EXAMPLE_PAYLOAD, note: LONG_DECLINE_REASON },
       data: {
         note: LONG_DECLINE_REASON,
         requestUrl: GROUP_INVITE_EXAMPLE_URL,
@@ -82,6 +100,7 @@ export const GroupOutsiderExcludedNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Слово со спецсимволами MarkdownV2 — проверка экранирования.',
+      payload: { ...EXAMPLE_PAYLOAD, note: MARKDOWN_DECLINE_REASON },
       data: {
         note: MARKDOWN_DECLINE_REASON,
         requestUrl: GROUP_INVITE_EXAMPLE_URL,

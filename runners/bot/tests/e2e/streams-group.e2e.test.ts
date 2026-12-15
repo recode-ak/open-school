@@ -10,6 +10,7 @@ import {
   SetTimeZoneUcDef,
   UserModuleDef,
 } from '@o-scl/domain/user/contract';
+import { GroupOutsiderExcludedNotificationDef } from '@o-scl/ui';
 import { UserCaller } from 'dmg-core';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
@@ -49,6 +50,13 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // и пакета `dmg-ui` (сообщества, сигналы Telegram).
 // Группа студентов — `TEST_SCHOOL.studentGroup.id`, а не группа потока
 // (потоки мира группы не заводят). «Ровно один» — после тишины `QUIET_MS`.
+
+/** Кнопка-ссылка уведомления об исключении — подпись из Def: точный текст держит снимок. */
+const ASK_BACK_ACTION = GroupOutsiderExcludedNotificationDef.actions.askBack;
+if (ASK_BACK_ACTION === undefined) {
+  throw new Error('нет действия askBack у уведомления groupOutsiderExcluded');
+}
+const ASK_BACK = ASK_BACK_ACTION.label;
 
 const STUDENT_GROUP = TEST_SCHOOL.studentGroup.id;
 
@@ -611,10 +619,7 @@ describe('группа студентов: исключение посторон
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).toContain(EXCLUDED_TEXT);
     expect(hasNoteLine(lines[0]?.text ?? '')).toBe(false);
-    expect(labelsOf(lines[0] as BotChatLine)).toEqual([
-      '🙋 Попроситься обратно',
-      'Школа',
-    ]);
+    expect(labelsOf(lines[0] as BotChatLine)).toEqual([ASK_BACK, 'Школа']);
   });
 });
 

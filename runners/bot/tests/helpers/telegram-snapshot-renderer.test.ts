@@ -1,14 +1,20 @@
 import { describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import {
+  EnrollmentApprovedNotificationDef,
   OpenSchoolUiSetDef,
-  QuestionnaireContinueNotificationDef,
   SchoolReviewsScreenDef,
+  SessionReminderNotificationDef,
   StreamInviteScreenDef,
 } from '@o-scl/ui';
 import { MemoryLogger } from 'dmg-core/testing';
-import type { RenderContext } from 'dmg-ui';
-import { DialogRenderer, type Message, TextBuilder } from 'dmg-ui/chat-ui';
+import { type RenderContext, ScreenPreview } from 'dmg-ui';
+import {
+  DialogRenderer,
+  type Message,
+  MessagePreview,
+  TextBuilder,
+} from 'dmg-ui/chat-ui';
 import { ExamplePreview } from 'dmg-ui/testing';
 import {
   type SendMessageParams,
@@ -20,9 +26,10 @@ import { OpenSchoolBotCodes } from '../../src/ui/open-school-bot-codes';
 import { OpenSchoolBotViews } from '../../src/ui/open-school-bot-views';
 import { TelegramSnapshotRenderer } from './telegram-snapshot-renderer';
 
-// Рендерер снимков: кнопки — рядами, как их рисует Telegram,
-// вместе с «Назад» беседы; текст и уведомление — как у `DialogRenderer`
-// пакета. Ширина ряда сверяется с настоящей клавиатурой `TelegramMessenger`.
+// Рендерер снимков: сообщения — как их собирает беседа (`MessagePreview`),
+// кнопки — рядами, как их рисует Telegram, вместе с «Назад» беседы; текст,
+// кнопки-ссылки и кнопки уведомления — как у `DialogRenderer` пакета. Ширина
+// ряда сверяется с настоящей клавиатурой `TelegramMessenger`.
 
 const context: RenderContext = {
   locale: 'ru-RU',
@@ -117,14 +124,39 @@ describe('TelegramSnapshotRenderer: ряды', () => {
 });
 
 describe('TelegramSnapshotRenderer: уведомление', () => {
-  test('текст — как у `DialogRenderer`', async () => {
-    expect(
-      await rows().notification(QuestionnaireContinueNotificationDef, 'course'),
-    ).toBe(
+  test('кнопки — ряды клавиатуры Telegram: действия одним рядом, затем переход к экрану', async () => {
+    const preview = await new ScreenPreview({
+      set: OpenSchoolUiSetDef,
+      codes: OpenSchoolBotCodes.ofSet(TEST_SCHOOL),
+    }).notification(SessionReminderNotificationDef, 'at20');
+    const message = new MessagePreview(
+      views(),
+      TELEGRAM_CAPABILITIES,
+    ).notification(preview);
+    const shown = await rows().notification(
+      SessionReminderNotificationDef,
+      'at20',
+    );
+
+    expect(preview.actions.length).toBeGreaterThan(1);
+    expect(preview.links.length).toBeGreaterThan(0);
+    expect(preview.outlinks).toEqual([]);
+    expect(shown.endsWith(`\n\n${await telegramRows(message)}`)).toBe(true);
+  });
+
+  test('текст, кнопки-ссылки и кнопки — как у `DialogRenderer` на возможностях Telegram', async () => {
+    const own = await rows().notification(
+      EnrollmentApprovedNotificationDef,
+      'approved',
+    );
+
+    expect(own).toBe(
       await dialog().notification(
-        QuestionnaireContinueNotificationDef,
-        'course',
+        EnrollmentApprovedNotificationDef,
+        'approved',
       ),
     );
+    expect(own).toContain('(https://');
+    expect(own).toContain('\n[');
   });
 });

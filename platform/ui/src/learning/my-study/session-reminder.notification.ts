@@ -9,6 +9,14 @@ import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StudyHubScreenDef } from './study-hub.screen';
 
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: '00000000-0000-4000-8000-0000000e0201',
+  userId: '00000000-0000-4000-8000-0000000e0202',
+  streamId: '00000000-0000-4000-8000-0000000e0203',
+  minutesLeft: 20,
+};
+
 /**
  * Студент узнаёт, что занятие скоро закроется по таймеру: напоминания за 20 и
  * за 10 минут — одно определение, число минут — в данных. Кнопки «Продолжаю» и
@@ -48,11 +56,13 @@ export const SessionReminderNotificationDef = NotificationDef.define({
     at20: {
       label: 'За 20 минут',
       description: 'Первое напоминание: до закрытия занятия 20 минут.',
+      payload: EXAMPLE_PAYLOAD,
       data: { minutesLeft: 20 },
     },
     at10: {
       label: 'За 10 минут',
       description: 'Второе напоминание: до закрытия занятия 10 минут.',
+      payload: { ...EXAMPLE_PAYLOAD, minutesLeft: 10 },
       data: { minutesLeft: 10 },
     },
   },

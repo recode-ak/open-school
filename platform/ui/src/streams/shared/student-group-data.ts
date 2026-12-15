@@ -3,6 +3,7 @@ import { F } from 'dmg-core';
 import * as v from 'valibot';
 import { PersonVo } from '../../profile/shared/person-data';
 import { LONG_STUDENT_NAME } from './inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from './notice-example-ids';
 
 /**
  * Имя человека группы студентов (подавший заявку, вошедший без основания).
@@ -142,6 +143,18 @@ export const STUDENT_GROUP_EXAMPLE = {
   nick: 'askar_zh',
 } as const;
 
+/** Участники в примерах. */
+export const GROUP_EXAMPLE_IDS = {
+  participant: '00000000-0000-4000-8000-0000000f0001',
+  second: '00000000-0000-4000-8000-0000000f0002',
+} as const;
+
+/** Payload примеров заявки: по нему код уведомления строит переход к экрану заявки (D-UI-183). */
+const APPLICANT_PAYLOAD = {
+  participantId: GROUP_EXAMPLE_IDS.participant,
+  userId: NOTICE_EXAMPLE_IDS.user,
+};
+
 /**
  * Примеры уведомлений организаторам о подавшем заявку в группу студентов (о
  * заявке и о её задержке): имя и ник из профиля, без ника, без профиля,
@@ -151,6 +164,7 @@ export const GROUP_APPLICANT_EXAMPLES = {
   request: {
     label: 'Заявка',
     description: 'Имя и ник подавшего взяты из профиля-гостя.',
+    payload: APPLICANT_PAYLOAD,
     data: {
       name: STUDENT_GROUP_EXAMPLE.name,
       nick: STUDENT_GROUP_EXAMPLE.nick,
@@ -159,31 +173,31 @@ export const GROUP_APPLICANT_EXAMPLES = {
   noNick: {
     label: 'Без ника',
     description: 'В профиле нет `username` — строки в скобках нет.',
+    payload: APPLICANT_PAYLOAD,
     data: { name: STUDENT_GROUP_EXAMPLE.name },
   },
   noProfile: {
     label: 'Без профиля',
     description: 'Профиля подавшего нет — сообщение только о факте заявки.',
+    payload: APPLICANT_PAYLOAD,
     data: {},
   },
   long: {
     label: 'Длинное имя и ник',
     description: 'Длинные имя и ник — проверка лимитов сообщения мессенджера.',
+    payload: APPLICANT_PAYLOAD,
     data: { name: LONG_STUDENT_NAME, nick: LONG_NICK },
   },
   markdown: {
     label: 'Спецсимволы MarkdownV2',
     description:
       'Имя и ник со спецсимволами MarkdownV2 — проверка экранирования.',
+    payload: APPLICANT_PAYLOAD,
     data: { name: MARKDOWN_NAME, nick: MARKDOWN_NICK },
   },
 };
 
-/** Участники и моменты в примерах (UTC): 02.12.2026 09:35 и 03.12.2026 04:10. */
-export const GROUP_EXAMPLE_IDS = {
-  participant: '00000000-0000-4000-8000-0000000f0001',
-  second: '00000000-0000-4000-8000-0000000f0002',
-} as const;
+/** Моменты в примерах (UTC): 02.12.2026 09:35 и 03.12.2026 04:10. */
 export const GROUP_EXAMPLE_AT = {
   first: Date.UTC(2026, 11, 2, 9, 35),
   second: Date.UTC(2026, 11, 3, 4, 10),

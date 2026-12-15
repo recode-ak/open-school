@@ -11,7 +11,17 @@ import {
   StreamTitle,
   StudentName,
 } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+  who: 'self',
+  cause: 'voluntary',
+};
 
 /**
  * Ментор потока узнаёт, что студент ушёл сам. Адресата выбирает
@@ -45,6 +55,7 @@ export const StudentLeftNotificationDef = NotificationDef.define({
     left: {
       label: 'Студент ушёл',
       description: 'Студент покинул поток по собственному желанию.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: INACTIVITY_EXAMPLE.studentName,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
@@ -53,6 +64,7 @@ export const StudentLeftNotificationDef = NotificationDef.define({
     noName: {
       label: 'Без имени',
       description: 'Профиля студента нет — представление пишет «Студент».',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: INACTIVITY_EXAMPLE.streamTitle },
     },
   },

@@ -6,7 +6,17 @@ import {
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { INACTIVITY_EXAMPLE, StreamTitle } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+  who: 'mentor',
+  cause: 'inactivity',
+};
 
 /**
  * Студента сняли с учёбы — он узнаёт об этом сам: текст различает, снял ли его
@@ -46,17 +56,20 @@ export const StudentRemovedNotificationDef = NotificationDef.define({
     removed: {
       label: 'Снят за бездействие',
       description: 'Студента сняли с потока за бездействие.',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: INACTIVITY_EXAMPLE.streamTitle, byMentor: false },
     },
     otherStream: {
       label: 'Другой поток',
       description: 'Название другого потока — текст тот же.',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: 'Python с нуля — весна', byMentor: false },
     },
     byMentor: {
       label: 'Снял ментор',
       description:
         'Ментор снял студента по своему решению: сообщение зовёт написать ментору, если это ошибка.',
+      payload: { ...EXAMPLE_PAYLOAD, cause: 'by_mentor' },
       data: { streamTitle: INACTIVITY_EXAMPLE.streamTitle, byMentor: true },
     },
   },

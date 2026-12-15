@@ -8,6 +8,15 @@ import {
   MARKDOWN_DECLINE_REASON,
 } from '../shared/enrollment-request-data';
 import { StreamTitle } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+  reason: ENROLLMENT_REQUEST_EXAMPLE.reason,
+};
 
 /**
  * Студент узнаёт, что ментор отклонил его заявку, и видит причину. Причина —
@@ -34,6 +43,7 @@ export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
     declined: {
       label: 'Заявка отклонена',
       description: 'Ментор отклонил заявку и назвал причину.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         reason: ENROLLMENT_REQUEST_EXAMPLE.reason,
@@ -43,6 +53,7 @@ export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
       label: 'Длинная причина',
       description:
         'Причина предельной длины (500 символов) — проверка лимитов сообщения мессенджера.',
+      payload: { ...EXAMPLE_PAYLOAD, reason: LONG_DECLINE_REASON },
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         reason: LONG_DECLINE_REASON,
@@ -52,6 +63,7 @@ export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Причина со спецсимволами MarkdownV2 — проверка экранирования.',
+      payload: { ...EXAMPLE_PAYLOAD, reason: MARKDOWN_DECLINE_REASON },
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         reason: MARKDOWN_DECLINE_REASON,

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
+import { GroupOutsiderExcludedNotificationDef } from '@o-scl/ui';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { BotWorld } from '../helpers/bot-world';
@@ -24,6 +25,13 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // всех и в Telegram ничего не делает; «Исключить» с карточки со словом —
 // бан и исключённому «ты больше не в группе» со словом и ссылкой обратно. Группа студентов —
 // `TEST_SCHOOL.studentGroup.id`.
+
+/** Кнопка-ссылка уведомления об исключении — подпись из Def: точный текст держит снимок. */
+const ASK_BACK_ACTION = GroupOutsiderExcludedNotificationDef.actions.askBack;
+if (ASK_BACK_ACTION === undefined) {
+  throw new Error('нет действия askBack у уведомления groupOutsiderExcluded');
+}
+const ASK_BACK = ASK_BACK_ACTION.label;
 
 const STUDENT_GROUP = TEST_SCHOOL.studentGroup.id;
 
@@ -274,9 +282,7 @@ describe('«Мои задачи»: исключение с карточки со
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).toContain(EXCLUDED_TEXT);
     expect(lines[0]?.text).toContain('Поток закончился в мае');
-    expect(labelsOf(lines[0] as BotChatLine)).toContain(
-      '🙋 Попроситься обратно',
-    );
+    expect(labelsOf(lines[0] as BotChatLine)).toContain(ASK_BACK);
   });
 });
 

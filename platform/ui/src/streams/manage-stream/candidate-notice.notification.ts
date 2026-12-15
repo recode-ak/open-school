@@ -15,7 +15,17 @@ import {
   StudentName,
   WasWarned,
 } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { RemoveCandidateScreenDef } from './remove-candidate.screen';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+  days: 7,
+  wasWarned: true,
+};
 
 /**
  * Ментор потока узнаёт, что студент не занимается неделю и больше. Ссылка
@@ -48,6 +58,7 @@ export const CandidateNoticeNotificationDef = NotificationDef.define({
       label: 'Кандидат на снятие',
       description:
         'Студент неделю без активности, предупреждения ему уже отправляли.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: INACTIVITY_EXAMPLE.studentName,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
@@ -59,6 +70,7 @@ export const CandidateNoticeNotificationDef = NotificationDef.define({
       label: 'Без предупреждения',
       description:
         'Строки о прежних уведомлениях нет: студенту их не отправляли.',
+      payload: { ...EXAMPLE_PAYLOAD, wasWarned: false },
       data: {
         studentName: INACTIVITY_EXAMPLE.studentName,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
@@ -69,6 +81,7 @@ export const CandidateNoticeNotificationDef = NotificationDef.define({
     noName: {
       label: 'Без имени',
       description: 'Профиля студента нет — представление пишет «Студент».',
+      payload: { ...EXAMPLE_PAYLOAD, wasWarned: false },
       data: {
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
         days: 7,
@@ -79,6 +92,7 @@ export const CandidateNoticeNotificationDef = NotificationDef.define({
       label: 'Длинное название и имя',
       description:
         'Длинное название потока и длинное имя студента — проверка лимитов мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: LONG_STUDENT_NAME,
         streamTitle: LONG_STREAM_TITLE,

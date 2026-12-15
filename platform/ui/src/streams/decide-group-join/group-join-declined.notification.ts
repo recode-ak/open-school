@@ -6,7 +6,18 @@ import {
   LONG_DECLINE_REASON,
   MARKDOWN_DECLINE_REASON,
 } from '../shared/enrollment-request-data';
-import { OrganizerNoteField } from '../shared/student-group-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
+import {
+  GROUP_EXAMPLE_IDS,
+  OrganizerNoteField,
+} from '../shared/student-group-data';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  participantId: GROUP_EXAMPLE_IDS.participant,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  note: 'Набор в январе: напиши нам, когда он откроется.',
+};
 
 /**
  * Подавший заявку в группу студентов слышит отказ: группа — для студентов
@@ -30,23 +41,30 @@ export const GroupJoinDeclinedNotificationDef = NotificationDef.define({
     withNote: {
       label: 'Со словом организатора',
       description: 'Организатор отказал и добавил слово.',
+      payload: EXAMPLE_PAYLOAD,
       data: { note: 'Набор в январе: напиши нам, когда он откроется.' },
     },
     noNote: {
       label: 'Без слова',
       description: 'Организатор отказал без слова: строки со словом нет.',
+      payload: {
+        participantId: GROUP_EXAMPLE_IDS.participant,
+        userId: NOTICE_EXAMPLE_IDS.user,
+      },
       data: {},
     },
     long: {
       label: 'Длинное слово',
       description:
         'Слово предельной длины (500 символов) — проверка лимитов сообщения мессенджера.',
+      payload: { ...EXAMPLE_PAYLOAD, note: LONG_DECLINE_REASON },
       data: { note: LONG_DECLINE_REASON },
     },
     markdown: {
       label: 'Спецсимволы MarkdownV2',
       description:
         'Слово со спецсимволами MarkdownV2 — проверка экранирования.',
+      payload: { ...EXAMPLE_PAYLOAD, note: MARKDOWN_DECLINE_REASON },
       data: { note: MARKDOWN_DECLINE_REASON },
     },
   },
