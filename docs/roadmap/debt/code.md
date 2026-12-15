@@ -4,7 +4,7 @@
 
 **Серия:** `C-DEBT-<n>`
 
-**Последний выданный ID:** C-DEBT-114
+**Последний выданный ID:** C-DEBT-115
 
 ---
 
@@ -126,6 +126,9 @@
   - `platform/ui/src/peer-review/read-scope-reviews/scope-reviews.screen.ts` — JSDoc: выход «К потоку» принимает мост старого механизма — моста нет (D-OS-14), «К потоку» — действие `toStream`; и код экрана S07
   - `platform/ui/src/streams/new-stream/stream-module-pick.screen.ts` — JSDoc: выход «Мои потоки» принимает мост старого механизма — моста нет, выход — действие `myStreams` на хаб ментора
   - `platform/ui/src/learning/shared/study-progress.screen.ts` — код экрана несуществующей ui-spec (S06)
+  - `platform/ui/src/learning/shared/program-lesson.screen.ts` — описание экрана: остальным читателям — «только заголовки»; гость видит названия проекта и урока из снимка, а шаги урока — «Шаг N» без названия и тела (пример `guest` того же экрана, правило `canReadContent` в `stream.policy.ts`)
+  - `platform/ui/src/streams/new-stream/new-stream.story.ts` — JSDoc: мост ведёт дверь «➕ Создать поток» на выбор модуля — моста нет (D-OS-14)
+  - `frontend/home/chat/src/open-menu/home-menu.view.ts` — справка велит нажать «🏠 Меню»; такой кнопки нет, у выходов подпись «↩️ Главное меню»
   - `platform/ui/src/peer-review/peer-review.ui-module.ts` — описание модуля — только написание отзывов, без чтения отзывов потока (`readScopeReviews`); попадает в состояние
   - `frontend/peer-review/chat/src/shared/review-texts.ts` — код экрана несуществующей ui-spec (S02–S07)
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
@@ -135,7 +138,7 @@
   - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.test.ts` — то же
-- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|D-DEBT-28|снаружи \(меню, приглашение\)|мост старого механизма|написание отзывов в окнах кампаний|\bS0[2-7]\b`
+- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|D-DEBT-28|снаружи \(меню, приглашение\)|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|«🏠 Меню» вернёт сюда|написание отзывов в окнах кампаний|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
 - **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
 - **Триггер:** правка файла из Места — его комментарий или описание чинится тем же коммитом, glob снимается
@@ -162,3 +165,11 @@
 - **Причина:** место уведомления — папка сторис или `shared/` модуля (`node_modules/dmg-ui/docs/reference/naming.md`, таблица видов, строка «Уведомление»; `node_modules/dmg-ui/docs/concepts/frontend-layers.md` п. 2 — папка на сторис); эти папки сторис не несут, `bun run arch:check` их не ловит. Перенос — три дерева (описание, код, представления) с импортами, вне рамки работы `module-concepts` (2026-12-15, концепция `platform/ui/docs/streams.md`).
 - **Триггер:** правка уведомлений этих папок или работа «Место организатора» (`work/index.md`, раздел «Очередь»), которая переносит дела группы на механизм задач
 - **Критерий снятия:** уведомления — в папке сторис, на чей экран ведёт их ссылка, или в `shared/` модуля; папок без сторис в `platform/ui/src/streams` и `frontend/streams` нет; признака в Месте нет
+
+### C-DEBT-115: приглашение на поток читает все желания всех людей
+- **Место:** `backend/wish/src/wish/er/invite-wishers.er.ts` — реакция `inviteWishers` на каждое «поток создан» берёт все желания на курсы и на модули (`findAllByKind('course')`, `findAllByKind('module')`) в любом статусе, восстанавливает каждое в `WishAr`, и только потом `WishInvitationDcs` оставляет приглашаемые (выражено, подтверждено) с подходящей целью
+- **Признак:** `findAllByKind\(`
+- **Корень:** `backend/wish/src/wish/er/**`
+- **Причина:** выборка целиком по виду цели — не разбор файла репозиторием (это C-DEBT-80 у записей студентов), а запрос реакции: отменённые, брошенные и реализованные желания и желания на чужие курсы читаются каждый раз. Выборки по статусу и цели у репозитория нет (`backend/wish/src/wish/wish.repo.ts`). Событие редкое — создание потока; порога в коде и замеров нет. Найдено концепцией `platform/domain/docs/wish.md` § 8 и ревью работы `module-concepts` (2026-12-15).
+- **Триггер:** заметная задержка создания потока (жалоба ментора) или рост числа желаний до размеров, при которых замер реакции `inviteWishers` покажет её в логе; порог не назначен — назначить при первом замере
+- **Критерий снятия:** реакция читает только приглашаемые желания (выборка репозитория по статусу и цели или индекс), замер реакции на числе желаний прода × 10 записан; признака в Месте нет

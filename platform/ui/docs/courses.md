@@ -16,7 +16,7 @@
 
 Каталог показывает текущий контент курса — чтения `course` (`reads` экранов: `getCourse`, `getModule`, `getModuleSnapshot`, `getStepsByLessons`), а не снимок потока: программа, по которой учится студент, — экраны `learning` (§5).
 
-**Кто что видит.** Список — опубликованные курсы: `listCourses` без статуса отдаёт только их (`backend/course/src/course/uc/list-courses.uc.ts:33`); курс вне списка открывается по адресу, без позиции и соседей (пример `outsideList`, `frontend/courses/logic/src/shared/published-catalog.ts`). Неопубликованный модуль видят администратор и автор модуля (`platform/domain/src/course/module/module.policy.ts:44`); значок статуса контента 🚧 / 🗄 в названии каталог оставляет (`frontend/courses/logic/src/shared/catalog-title.ts`). Отдельной двери автору нет (D-OS-13, «Один экран на всех входах»). Уровня в программе нет — адрес пришёл от контента до правки — карточка говорит, что его нет (JSDoc экранов этапа, модуля, проекта, урока).
+**Кто что видит.** Список — опубликованные курсы: `listCourses` без статуса отдаёт только их (`backend/course/src/course/uc/list-courses.uc.ts:33`); курс вне списка открывается по адресу, без позиции и соседей (пример `outsideList`, `frontend/courses/logic/src/shared/published-catalog.ts`). Неопубликованный модуль видят администратор и автор модуля (`platform/domain/src/course/module/module.policy.ts:44`); значок статуса контента 🚧 / 🗄 в названии каталог оставляет (`frontend/courses/logic/src/shared/catalog-title.ts`). Отдельной двери автору нет (D-OS-13, «Один экран на всех входах»); слова решения «неопубликованное автор видит в «📖 Курсы»» верны для модулей, а неопубликованного курса в списке нет — DISC-OS-58, п. 4 ([обсуждения](../../../docs/roadmap/discussion.md)). Уровня в программе нет — адрес пришёл от контента до правки — карточка говорит, что его нет (JSDoc экранов этапа, модуля, проекта, урока).
 
 ## 3. Желание — с карточки курса
 
@@ -32,7 +32,7 @@
 
 Когда желание подтверждено анкетой, уведомление получают менторы курса, кроме самого желающего (`exceptUserId`, `platform/ui/src/courses/shared/wish-confirmed.notification.ts:18`).
 
-**Желание на модуль.** Экран `moduleWish` — «хочу» и «отменить», анкеты у модуля нет (JSDoc [module-wish.screen.ts](../src/courses/wish-module/module-wish.screen.ts)). Достижим он только из приглашения, где желание уже есть, — «Хочу пройти модуль» человеку недоступно: DISC-OS-25. Желания на модуль пишет домен по выбору «Что дальше?» ([wish.md](../../domain/docs/wish.md) § 6).
+**Желание на модуль.** Экран `moduleWish` — «хочу» и «отменить», анкеты у модуля нет (JSDoc [module-wish.screen.ts](../src/courses/wish-module/module-wish.screen.ts)). Достижим он только из приглашения, где желание уже есть: «Хочу пройти модуль» появляется лишь после отмены на том же экране — он перечитывается, и `want` доступно по `TargetWish.want` (`frontend/courses/logic/src/wish-module/module-wish.scode.ts:41`); двери к желанию на модуль у человека нет — DISC-OS-25. Желания на модуль пишет домен по выбору «Что дальше?» ([wish.md](../../domain/docs/wish.md) § 6).
 
 ## 5. Границы с соседями
 
