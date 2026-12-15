@@ -26,7 +26,7 @@ const answerLine = ({ choices, text }: Answer): string => {
 /**
  * Анкета подавшего заявку в беседе: заголовок с курсом (не прочитан — без
  * названия), «имя · заполнена <дата>» в зоне места беседы, ответы по
- * вопросам с номерами; анкеты нет — строка об этом; отказ права — одна фраза
+ * вопросам с номерами; анкеты нет — заголовок и «имя · не заполнена»; отказ права — одна фраза
  * о правиле. Кнопок своих нет — «Назад» беседы.
  */
 export const RequestQuestionnaireView = ScreenPresenter.of(
@@ -41,7 +41,10 @@ export const RequestQuestionnaireView = ScreenPresenter.of(
         return kit.message(texts.closed, kit.options);
       }
       if (data.state === 'none') {
-        const text = new TextBuilder().bold(texts.none).line().text(data.name);
+        const text = new TextBuilder()
+          .bold(texts.title)
+          .line()
+          .text(`${data.name} · ${texts.none}`);
         return kit.message(text.build(), kit.options);
       }
       const zone = LocalZone.of(context.timeZone);

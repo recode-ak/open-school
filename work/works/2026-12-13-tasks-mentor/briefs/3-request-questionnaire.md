@@ -456,6 +456,7 @@ bun run gen story streams view-request-questionnaire request-questionnaire --wri
 | анкета при отменённом после подтверждения желании (product) | видна: анкета заполнена, человек просится в поток модуля курса | дёшево: исключить `cancelled` |
 | анкеты, завершённые до выпуска (product; D-OS-10) | видны: ответы давались школе («чтобы мы могли понять…» — `inviteText` пула), открыто по умолчанию; строку входа эти люди не видели — сообщить в саммари фазы | дёшево: порог `completedAt` ≥ дня выпуска в `CourseAnswersDqs` |
 | начатая анкета (product) | не видна, строки нет (spec: «Анкета курса заполнена») | дёшево |
+| завершённая, затем новая начата и прервана (ревью Ф3, R1; менеджер) | видна последняя завершённая, с датой заполнения: ответы человек школе дал; spec «прервал — строки нет» говорит о единственной анкете | дёшево: в `CourseAnswersDqs` — анкета позже завершённой отменяет её |
 | право — у желаний (план § 3) | UC желаний, контекст Policy — два системных чтения в `load` с подавлением API-07 | средне: системное чтение заявки с ментором у потоков — одно вместо двух |
 | чтение записи — общее `getStudent`, поток — прежний `getStream` | так | дёшево |
 | отказ — один `ACCESS_DENIED` и на «записи нет» | контекст без записи → отказ Policy, а не `NOT_FOUND` | дёшево |
@@ -543,3 +544,19 @@ bun run gen story streams view-request-questionnaire request-questionnaire --wri
 **Кандидаты:** описание `ownerInfo` в трёх копиях (события, входы `startQuestionnaire`, `sendLikertInvite`) — одно место знания; «📝 Анкета» на экране `enrollmentRequest` (уже в журнале).
 
 **Хвосты:** путь «вход → оглавление → лист» хватил; искал по коду только API тестовых средств `dmg-ui` (`ReadStub`, `movedTo`, `Availability`) — нашёл в `node_modules/dmg-ui/packages/core/testing/` и тестах проекта.
+
+### Правки после ревью
+
+По ревью `work/works/2026-12-13-tasks-mentor/reviews/f3-review.md` и указаниям менеджера; база — `6aacd29ec`. R1 и V1 не трогались (решение менеджера).
+
+- **S1.** Ж-1, строка «администратор» (`platform/domain/src/wish/wish/wish.policy.test.ts`): субъект — `userSubject({ uuid, roles: ['ADMIN'] })`, как в `questionnaire.policy.test.ts`; строки таблицы отказов несут субъекта, а не `uuid`. Сверено обратно: правило, временно пускающее `isAdmin()`, даёт красный ровно на этой строке (9 pass, 1 fail); правило возвращено, 10 pass.
+- **R2.** Э-4 удалён (`frontend/streams/chat/src/view-request-questionnaire/request-questionnaire.view.test.ts`): разделитель «; » на подписи с запятой и « — «…»» у «Другое» показывает снимок `shown` — текстом владеет снимок (`node_modules/dmg-ui/docs/reference/testing.md` § 1, Б-20).
+
+  | Что защищал | Где покрыто |
+  |---|---|
+  | «; » между подписями выбора, « — «…»» у уточнения | снимок `requestQuestionnaire shown` (`runners/bot/src/ui/__snapshots__/open-school-bot.preview.test.ts.snap`) |
+
+- **V2.** `none` — как у `shown`: «**📝 Анкета курса**», ниже «<Имя> · не заполнена» (`REQUEST_QUESTIONNAIRE_TEXTS.none` = «не заполнена», `request-questionnaire.view.ts`). Контракт § 5.6 («📝 Анкета курса не заполнена.») этим заменён.
+- **V3.** `closed` — «ℹ️ Анкета видна ментору потока, пока заявка ждёт решения.» (`request-questionnaire-data.ts`).
+- Снимки: diff — только примеры `none` и `closed`, ровно по V2 и V3.
+- Проверки: гейт фазы — зелёный (код 0, 32.9 с); `docs:check`, `docs:links` — код 0.

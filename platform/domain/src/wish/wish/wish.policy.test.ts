@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { userSubject } from '@o-scl/domain/user/testing';
 import { allowed } from 'dmg-core';
 import { WishAr } from './wish.ar';
 import {
@@ -67,16 +68,30 @@ describe('WishPolicy.canReadRequestQuestionnaire — ментор потока, 
     );
   });
 
+  // Подпись правила — `{ uuid }`, но субъект в бою — запись пользователя с
+  // ролями: администратор — с ролью ADMIN, чтобы обход ролью был виден.
   it.each([
-    ['другой ментор', OTHER_MENTOR, { request: request() }],
-    ['подавший', OWNER, { request: request() }],
-    ['другой студент потока', STUDENT_OF_STREAM, { request: request() }],
-    ['администратор', ADMIN, { request: request() }],
-    ['ментор, заявка принята', MENTOR, { request: request('in_progress') }],
-    ['ментор, заявка отклонена', MENTOR, { request: request('declined') }],
-    ['ментор, контекста записи нет', MENTOR, {}],
-  ])('%s — denied', (_, uuid, ctx: RequestQuestionnaireCtx) => {
-    expect(canRead.evaluate(user(uuid), ctx)).toMatchObject({
+    ['другой ментор', user(OTHER_MENTOR), { request: request() }],
+    ['подавший', user(OWNER), { request: request() }],
+    ['другой студент потока', user(STUDENT_OF_STREAM), { request: request() }],
+    [
+      'администратор',
+      userSubject({ uuid: ADMIN, roles: ['ADMIN'] }),
+      { request: request() },
+    ],
+    [
+      'ментор, заявка принята',
+      user(MENTOR),
+      { request: request('in_progress') },
+    ],
+    [
+      'ментор, заявка отклонена',
+      user(MENTOR),
+      { request: request('declined') },
+    ],
+    ['ментор, контекста записи нет', user(MENTOR), {}],
+  ])('%s — denied', (_, subject: User, ctx: RequestQuestionnaireCtx) => {
+    expect(canRead.evaluate(subject, ctx)).toMatchObject({
       allowed: false,
       rule: 'isRequestMentor',
     });
