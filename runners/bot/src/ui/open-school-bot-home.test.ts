@@ -170,8 +170,13 @@ describe('«Главное меню» на Telegram', () => {
     const menu = person.place();
 
     await person.press('❓ Помощь');
+    const help = person.place();
+    const before = person.calls().length;
     await person.press('Вернуться');
 
+    expect(person.calls().slice(before).at(-1)?.method).toBe('sendMessage');
+    expect(person.last().message_id).toBeGreaterThan(help.message_id);
+    expect(person.place().message_id).toBe(person.last().message_id);
     expect(person.place().text).toBe(menu.text);
     expect(person.labels()).toEqual(
       menu.keyboard.flatMap((row) => row.map((button) => button.text)),
