@@ -43,11 +43,11 @@ const trace = requestTrace('r-act');
 
 /**
  * Участник мира: статус меняют решения (как домен — решить можно только того,
- * кто в списке); профиль — `profile`; задача — вид участника с `refs`.
+ * кто в списке); профиль участника есть (нет — тест подменяет ответ
+ * `getUsersByIds`); задача — вид участника с `refs`.
  */
 const kitOf = ({
   status = 'listed' as GroupOutsiderStatus,
-  profile = true,
   refs = REFS as Readonly<Record<string, string>>,
 } = {}) => {
   const kit = new RuntimeKit(
@@ -69,21 +69,17 @@ const kitOf = ({
     ),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok(
-      profile
-        ? [
-            {
-              uuid: OUTSIDER,
-              name: NAME,
-              telegramId: 4_000_000_104,
-              roles: ['GUEST'],
-              createdAt: JOINED_AT,
-              updatedAt: JOINED_AT,
-              version: 1,
-            },
-          ]
-        : [],
-    ),
+    ok([
+      {
+        uuid: OUTSIDER,
+        name: NAME,
+        telegramId: 4_000_000_104,
+        roles: ['GUEST'],
+        createdAt: JOINED_AT,
+        updatedAt: JOINED_AT,
+        version: 1,
+      },
+    ]),
   );
   const decide = (to: GroupOutsiderStatus) => () => {
     if (current !== 'listed') {
@@ -231,8 +227,17 @@ describe('участник без основания в «Моих задача�
     expect(callsOf(kit, 'getGroupOutsider')).toEqual([]);
   });
 
-  test('профиля нет — показ есть, в данных «без имени»', async () => {
-    const screen = await open(kitOf({ profile: false }));
+  test.each([
+    { when: 'профиля нет', answer: ok([]) },
+    {
+      when: 'отказ чтения профилей',
+      answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
+    },
+  ])('$when — показ есть, в данных «без имени»', async ({ answer }) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetUsersByIdsUcDef, answer);
+
+    const screen = await open(kit);
 
     expect(cardOf(screen)).toMatchObject({
       case: { data: { participantId: PARTICIPANT, name: 'без имени' } },
@@ -305,7 +310,7 @@ describe('участник без основания в «Моих задача�
     ],
     [
       GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
-      `ℹ️ Решать уже не нужно: ${NAME} — участника группы больше нет.`,
+      `ℹ️ Решать уже не нужно: ${NAME} — участник группы не найден.`,
     ],
   ] as const;
   const DECISIONS = [

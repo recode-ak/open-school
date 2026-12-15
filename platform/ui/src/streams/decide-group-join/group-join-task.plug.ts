@@ -24,7 +24,7 @@ const ALREADY_DECIDED = [
   },
   {
     error: GroupParticipantErrors.NOT_FOUND,
-    note: 'ℹ️ Решать уже не нужно: заявки больше нет.',
+    note: 'ℹ️ Решать уже не нужно: заявка не найдена.',
   },
 ];
 

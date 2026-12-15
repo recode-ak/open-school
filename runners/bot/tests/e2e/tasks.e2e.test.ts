@@ -23,6 +23,8 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // закрывает дело.
 // Граница: тексты — снимки примеров `myTasks` и `homeMenu` и тесты кода
 // вкладов (здесь — только строка «что будет» у «Принять заявку» и имена);
+// ряды клавиатуры живой карточки каждого вклада — здесь: снимок сервиса
+// кнопок вклада не рисует (решения — первым рядом, выход — последним);
 // ветки карточки (листание, «о ком», «дела нет», вид без вклада) — код экрана
 // задач (`my-tasks.scode.test.ts`); ветки решений («уже решено», шаг слова,
 // подтверждения) — код вкладов (`*-task.pcode.test.ts`); гонку двух
@@ -70,6 +72,8 @@ const EXCLUDED_TEXT = 'Ты больше не в группе студентов
 const GUEST_TG = 1001; // «Гость» мира `core-education`
 const POOL_CARD = 'Тест. Курс'; // курс с анкетой из трёх вопросов
 const QUESTIONNAIRE_HEAD = '📝 Завершить анкету';
+const PROFILE = '👤 Профиль';
+const MAIN_MENU = '↩️ Главное меню';
 const RESUME = '▶️ Продолжить анкету';
 const ABANDON = '⏹ Прервать анкету';
 /** Ожидание «больше ничего не придёт» — у подставного Telegram нет события «тишина». */
@@ -115,6 +119,10 @@ const openTasksOf = async (world: BotWorld, tg: number): Promise<number> =>
 
 const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
+
+/** Ряды клавиатуры сообщения: подписи кнопок по рядам. */
+const rowsOf = (line: BotChatLine): string[][] =>
+  line.keyboard.map((row) => row.map((button) => button.text));
 
 /** Отказы Telegram в заявке Аскара в группу студентов. */
 const declinesOf = (world: BotWorld) =>
@@ -167,6 +175,11 @@ describe('«Мои задачи»: заявка в группу у двух ор
     await organizerA().say('/tasks');
     expect(organizerA().last().text).toContain('Аскар');
     expect(organizerA().last().text).toContain(APPROVE_EFFECT);
+    expect(rowsOf(organizerA().last())).toEqual([
+      [APPROVE, DECLINE],
+      [PROFILE],
+      [MAIN_MENU],
+    ]);
     await organizerA().press(APPROVE);
     await waitUntil(() => approvalsOf(world).length > 0);
     await Bun.sleep(QUIET_MS);
@@ -261,6 +274,7 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
     await guest().say('/tasks');
     expect(guest().last().text).toContain(QUESTIONNAIRE_HEAD);
     expect(guest().last().text).toContain('Осталось вопросов');
+    expect(rowsOf(guest().last())).toEqual([[RESUME, ABANDON], [MAIN_MENU]]);
     await guest().press(RESUME);
     expect(guest().last().text).toBe(question);
 
@@ -297,11 +311,11 @@ describe('«Мои задачи»: «↩️ Главное меню» вмест
     expect(labelsOf(organizer.last())).not.toContain('Назад');
 
     // Выход «Главное меню» возвращает набор кнопок меню.
-    await organizer.press('↩️ Главное меню');
+    await organizer.press(MAIN_MENU);
     expect(labelsOf(organizer.last())).toEqual(menu);
     await organizer.press(TASKS_BUTTON);
 
-    await organizer.press('👤 Профиль');
+    await organizer.press(PROFILE);
     expect(labelsOf(organizer.last())).toContain('Назад');
     await organizer.press('Назад');
 
@@ -340,6 +354,11 @@ describe('«Мои задачи»: участник без основания у
     await organizerA().say('/tasks');
     expect(organizerA().last().text).toContain(OUTSIDER_HEAD);
     expect(organizerA().last().text).toContain('Аскар');
+    expect(rowsOf(organizerA().last())).toEqual([
+      [EXCLUDE, KEEP],
+      [PROFILE],
+      [MAIN_MENU],
+    ]);
     await organizerA().press(KEEP);
     expect(organizerA().last().text).toContain(KEEP_CONFIRM);
     await organizerA().press('Да');

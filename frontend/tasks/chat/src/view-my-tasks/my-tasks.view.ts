@@ -13,6 +13,9 @@ type Data = NonNullable<DataOf<typeof MyTasksScreenDef>>;
 type Card = NonNullable<Data['card']>;
 type CaseCard = Extract<Card, { kind: 'case' }>;
 
+/** Ключ ряда вариантов вклада: ряд — первый в клавиатуре карточки. */
+const DECIDE = 'decide';
+
 /** Имя вместо имени человека дела, когда профиль не прочитан. */
 const NO_NAME = 'Без имени';
 
@@ -118,9 +121,10 @@ class MyTasksCardText {
  * «N дн., с <дата>» по зоне места); строка «✉️», если бот не сможет человеку
  * написать; абзацем — строки вариантов «подпись — что будет». Дело без
  * вклада — подсказка решить по уведомлению и дни от открытия задачи; дел нет —
- * «Ничего не ждёт…». Кнопки: варианты вклада — одним рядом в порядке показа,
- * листание — рядом; «Профиль» и «↩️ Главное меню» (вместо автокнопки «Назад»,
- * пометка `back`) — своими рядами. Слов видов дел у сервиса нет.
+ * «Ничего не ждёт…». Кнопки: варианты вклада — первым рядом в порядке показа
+ * (пакет кладёт их после действий экрана — представление переставляет), затем
+ * «Профиль», листание рядом и «↩️ Главное меню» (вместо автокнопки «Назад»,
+ * пометка `back`). Слов видов дел у сервиса нет.
  */
 export const MyTasksView = ScreenPresenter.of(MyTasksScreenDef, {
   render: ({ data, context }, kit) => {
@@ -129,11 +133,15 @@ export const MyTasksView = ScreenPresenter.of(MyTasksScreenDef, {
       data.card?.kind === 'case'
         ? data.card.case.variants.map((variant) => variant.action)
         : [];
+    const options = ViewRows.of(kit.options)
+      .join(DECIDE, variants)
+      .join('pages', ['prev', 'next']).options;
     return kit.message(
       MyTasksCardText.of(data, LocalZone.of(context.timeZone)).build(),
-      ViewRows.of(kit.options)
-        .join('decide', variants)
-        .join('pages', ['prev', 'next']).options,
+      [
+        ...options.filter((option) => option.row === DECIDE),
+        ...options.filter((option) => option.row !== DECIDE),
+      ],
     );
   },
 });

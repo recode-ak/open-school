@@ -313,7 +313,7 @@ describe('заявка в группу в «Моих задачах» — реш
     ],
     [
       GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
-      'ℹ️ Решать уже не нужно: заявки больше нет.',
+      'ℹ️ Решать уже не нужно: заявка не найдена.',
     ],
   ] as const;
   const DECISIONS = [
