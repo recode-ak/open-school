@@ -15,7 +15,7 @@
 - [x] Бриф Ф1 (`briefs/1-tasks-service.md`) → tech-lead UI, test-designer UI; architect (контракт места), data-keeper → служебная
 - [x] Правка D-OS-19 в `docs/decisions.md` → architect → служебная
 - [x] Место `taskKind` у `myTasks`, вклады трёх видов, заметки итога; уходят `DECIDABLE`, `KINDS`, `decided*` → test-designer, developer → Алексей US-1 (основа)
-- [ ] Гейт фазы, ревью фазы → reviewer → служебная
+- [x] Гейт фазы, ревью фазы (`reviews/f1-review.md`) → reviewer → служебная
 
 ## Ф2. «Новое дело» и заявка в идущий поток
 
