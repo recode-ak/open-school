@@ -15,7 +15,7 @@
     "@o-scl/fe-app": "workspace:*",
     "@o-scl/kernel": "workspace:*",
     "@o-scl/ui": "workspace:*",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0"
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0"
   },
   "exports": {
     ".": "./src/index.ts"

@@ -15,7 +15,7 @@
         "@types/bun": "latest",
         "@types/markdown-it": "^14.2.0",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "authoring/video-summarizer": {
@@ -113,7 +113,7 @@
         "@o-scl/domain": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/courses/chat": {
@@ -125,7 +125,7 @@
         "@o-scl/fe-profile-chat": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/courses/logic": {
@@ -136,7 +136,7 @@
         "@o-scl/fe-app": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/home/chat": {
@@ -144,7 +144,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/home/logic": {
@@ -155,7 +155,7 @@
         "@o-scl/fe-app": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/learning/chat": {
@@ -166,7 +166,7 @@
         "@o-scl/fe-courses-chat": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/learning/logic": {
@@ -177,7 +177,7 @@
         "@o-scl/fe-app": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/mentoring/chat": {
@@ -187,7 +187,7 @@
         "@o-scl/fe-app": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/mentoring/logic": {
@@ -199,7 +199,7 @@
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/peer-review/chat": {
@@ -209,7 +209,7 @@
         "@o-scl/domain": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/peer-review/logic": {
@@ -220,7 +220,7 @@
         "@o-scl/fe-app": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/profile/chat": {
@@ -231,7 +231,7 @@
         "@o-scl/fe-peer-review-chat": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/profile/logic": {
@@ -243,7 +243,7 @@
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
         "valibot": "^1.5.0",
       },
     },
@@ -251,7 +251,7 @@
       "name": "@o-scl/fe-questionnaire-chat",
       "dependencies": {
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/questionnaire/logic": {
@@ -261,7 +261,7 @@
         "@o-scl/fe-app": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
         "valibot": "^1.5.0",
       },
     },
@@ -273,7 +273,7 @@
         "@o-scl/fe-peer-review-chat": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/school/logic": {
@@ -284,7 +284,7 @@
         "@o-scl/fe-app": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/streams/chat": {
@@ -296,7 +296,7 @@
         "@o-scl/fe-profile-chat": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/streams/logic": {
@@ -308,7 +308,7 @@
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
         "valibot": "^1.5.0",
       },
     },
@@ -319,7 +319,7 @@
         "@o-scl/fe-profile-chat": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
       },
     },
     "frontend/tasks/logic": {
@@ -331,7 +331,7 @@
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
         "valibot": "^1.5.0",
       },
     },
@@ -358,7 +358,7 @@
       "dependencies": {
         "@o-scl/domain": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
         "valibot": "^1.5.0",
       },
     },
@@ -409,7 +409,7 @@
         "@o-scl/kernel": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
-        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
         "grammy": "^1.41.1",
         "markdown-to-telegram": "^0.0.7",
         "valibot": "^1.5.0",
@@ -611,7 +611,7 @@
 
     "dmg-core": ["dmg-core@git+ssh://git@github.com/recode-ak/dmg-core.git#89cfbeccb4cfeeaa3db70476638c3e427888c190", { "peerDependencies": { "@valibot/to-json-schema": "^1.8.0", "valibot": "^1.5.0" }, "bin": { "dmg-core": "src/cli/main.ts" } }, "89cfbeccb4cfeeaa3db70476638c3e427888c190"],
 
-    "dmg-ui": ["dmg-ui@git+ssh://git@github.com/recode-ak/dmg-ui.git#a60dfbd6f267c151ac45559aca422e351f60e970", { "peerDependencies": { "dmg-core": ">=0.24.0 <0.25.0", "valibot": "^1.5.0" } }, "a60dfbd6f267c151ac45559aca422e351f60e970"],
+    "dmg-ui": ["dmg-ui@git+ssh://git@github.com/recode-ak/dmg-ui.git#2a62c7e9d6deba93f23592547c5085b1321b56ae", { "peerDependencies": { "dmg-core": ">=0.24.0 <0.25.0", "valibot": "^1.5.0" } }, "2a62c7e9d6deba93f23592547c5085b1321b56ae"],
 
     "dom-serializer": ["dom-serializer@2.0.0", "", { "dependencies": { "domelementtype": "^2.3.0", "domhandler": "^5.0.2", "entities": "^4.2.0" } }, "sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg=="],
 
