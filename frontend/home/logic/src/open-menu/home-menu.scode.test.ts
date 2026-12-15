@@ -14,13 +14,13 @@ import {
   subjectContext,
 } from '../home-world.test-kit';
 
-// Код экрана «Главное меню»: шесть дверей и справка. «Школа», «Курсы» и
+// Код экрана «Главное меню»: шесть дверей. «Школа», «Курсы» и
 // «Профиль» — всем; «Моя учёба» — по данным: у человека есть записи студента
 // (`listOwnStudents`, отказ чтения скрывает только её); «Мои задачи» — по
 // данным: решения человека ждут дела (`listMyTasks`, число — в данных, отказ
 // чтения скрывает только её); «Менторинг» — по
 // субъекту: ментор школы или админ (показ, не защита — защита в UC, D-UI-29).
-// «Помощь» — локальное действие: переключает `state.help`, всегда доступно.
+// Кнопка «❓ Помощь» — у вида канала (справка беседы пакета), коду её нет.
 // Имя временное (`nameSource: 'default'`) — имя в данных пустое и стоит признак
 // `nameMissing`. Субъекта нет — состав гостя, имя пустое, броска нет.
 
@@ -44,8 +44,6 @@ const dataOf = (screen: Opened) => screen.view().data as Data;
 
 const doorsOf = (screen: Opened) =>
   screen.view().actions.map((action) => action.name);
-
-const stateOf = (screen: Opened) => screen.view().state as { help: boolean };
 
 const act = (screen: Opened, action: string) =>
   screen.act({ action, revision: 1, trace });
@@ -176,21 +174,6 @@ describe('главное меню — «Мои задачи»', () => {
     expect(dataOf(screen)).not.toHaveProperty('tasksCount');
     expect(doorsOf(screen)).toEqual(['school', 'courses', 'profile']);
     expect(kit.faults).toEqual([]);
-  });
-});
-
-describe('главное меню — шаги', () => {
-  test('«Помощь» переключает показ справки туда и обратно; сначала справка закрыта', async () => {
-    const screen = await open(new HomeWorld().kit(), {});
-    expect(stateOf(screen)).toEqual({ help: false });
-
-    const shown = await screen.local({ name: 'help' });
-    expect(shown).toEqual({ kind: 'changed' });
-    expect(stateOf(screen)).toEqual({ help: true });
-
-    const hidden = await screen.local({ name: 'help' });
-    expect(hidden).toEqual({ kind: 'changed' });
-    expect(stateOf(screen)).toEqual({ help: false });
   });
 });
 
