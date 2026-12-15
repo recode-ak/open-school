@@ -60,7 +60,7 @@
     "live": ["data"]
   },
   "launch": {
-    "done": ["project"],
+    "done": ["project", "product"],
     "own": [{ "sheet": "commands", "path": "docs/guides/ops/commands.md" }]
   }
 }
