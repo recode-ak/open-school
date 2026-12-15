@@ -83,14 +83,14 @@ export const GroupOutsiderExcludedNotificationDef = NotificationDef.define({
       label: 'Без ссылки',
       description:
         'Ссылки у школы нет: остаётся один путь назад — записаться на поток.',
-      payload: EXAMPLE_PAYLOAD,
+      payload: { ...EXAMPLE_PAYLOAD, note: 'Поток закончился в мае.' },
       data: { note: 'Поток закончился в мае.' },
     },
     long: {
       label: 'Длинное слово',
       description:
         'Слово предельной длины (500 символов) — проверка лимитов сообщения мессенджера.',
-      payload: EXAMPLE_PAYLOAD,
+      payload: { ...EXAMPLE_PAYLOAD, note: LONG_DECLINE_REASON },
       data: {
         note: LONG_DECLINE_REASON,
         requestUrl: GROUP_INVITE_EXAMPLE_URL,
@@ -100,7 +100,7 @@ export const GroupOutsiderExcludedNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Слово со спецсимволами MarkdownV2 — проверка экранирования.',
-      payload: EXAMPLE_PAYLOAD,
+      payload: { ...EXAMPLE_PAYLOAD, note: MARKDOWN_DECLINE_REASON },
       data: {
         note: MARKDOWN_DECLINE_REASON,
         requestUrl: GROUP_INVITE_EXAMPLE_URL,

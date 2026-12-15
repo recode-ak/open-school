@@ -57,14 +57,14 @@ export const GroupJoinDeclinedNotificationDef = NotificationDef.define({
       label: 'Длинное слово',
       description:
         'Слово предельной длины (500 символов) — проверка лимитов сообщения мессенджера.',
-      payload: EXAMPLE_PAYLOAD,
+      payload: { ...EXAMPLE_PAYLOAD, note: LONG_DECLINE_REASON },
       data: { note: LONG_DECLINE_REASON },
     },
     markdown: {
       label: 'Спецсимволы MarkdownV2',
       description:
         'Слово со спецсимволами MarkdownV2 — проверка экранирования.',
-      payload: EXAMPLE_PAYLOAD,
+      payload: { ...EXAMPLE_PAYLOAD, note: MARKDOWN_DECLINE_REASON },
       data: { note: MARKDOWN_DECLINE_REASON },
     },
   },

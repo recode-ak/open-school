@@ -62,7 +62,7 @@ const actionNames = (screen: Awaited<ReturnType<typeof open>>) =>
   screen.view().actions.map((action) => action.name);
 
 describe('карточка модуля', () => {
-  test('курс с этапами — крошки с этапом, позиция и соседи в этапе, проекты с числом уроков; openProject', async () => {
+  test('курс с этапами — крошки с этапом, позиция и соседи в этапе, проекты с числом уроков; openProject и prev', async () => {
     const screen = await open(1, 4);
 
     expect(screen.view().data).toEqual({
@@ -107,6 +107,9 @@ describe('карточка модуля', () => {
         moduleId: moduleId(4),
         projectId: projectId(2),
       }),
+    );
+    expect(await screen.act({ action: 'prev', revision: 1, trace })).toEqual(
+      movedTo('moduleCard', { courseId: courseId(1), moduleId: moduleId(3) }),
     );
   });
 

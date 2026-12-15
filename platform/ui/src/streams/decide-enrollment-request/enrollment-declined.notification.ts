@@ -15,7 +15,7 @@ const EXAMPLE_PAYLOAD = {
   studentId: NOTICE_EXAMPLE_IDS.student,
   userId: NOTICE_EXAMPLE_IDS.user,
   streamId: NOTICE_EXAMPLE_IDS.stream,
-  reason: 'Группа уже собрана — приходи в следующий поток',
+  reason: ENROLLMENT_REQUEST_EXAMPLE.reason,
 };
 
 /**
@@ -53,7 +53,7 @@ export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
       label: 'Длинная причина',
       description:
         'Причина предельной длины (500 символов) — проверка лимитов сообщения мессенджера.',
-      payload: EXAMPLE_PAYLOAD,
+      payload: { ...EXAMPLE_PAYLOAD, reason: LONG_DECLINE_REASON },
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         reason: LONG_DECLINE_REASON,
@@ -63,7 +63,7 @@ export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Причина со спецсимволами MarkdownV2 — проверка экранирования.',
-      payload: EXAMPLE_PAYLOAD,
+      payload: { ...EXAMPLE_PAYLOAD, reason: MARKDOWN_DECLINE_REASON },
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         reason: MARKDOWN_DECLINE_REASON,

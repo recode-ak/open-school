@@ -140,6 +140,7 @@ describe('TelegramSnapshotRenderer: уведомление', () => {
 
     expect(preview.actions.length).toBeGreaterThan(1);
     expect(preview.links.length).toBeGreaterThan(0);
+    expect(preview.outlinks).toEqual([]);
     expect(shown.endsWith(`\n\n${await telegramRows(message)}`)).toBe(true);
   });
 
