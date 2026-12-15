@@ -513,7 +513,7 @@ bunx dmg-core gen er stream.student close-enrollment-request-task --calls task.c
 | Файл | Тестов | Что защищал | Где теперь |
 |---|---|---|---|
 | `frontend/streams/logic/src/decide-enrollment-request/enrollment-requested.ncode.test.ts` | 2 | данные и ссылка уведомления о заявке | З-1…З-8 (вклад), Н-1…Н-4 (уведомление и ссылка), Е-1 |
-| `frontend/streams/logic/src/student-group/group-join-request.ncode.test.ts` | 5 | имя/ник из профиля, пустой и чужой профиль, ссылка | тесты вклада `groupJoinTask` (Ф1) + Ф-1, Н-1…Н-4, Е-7 |
+| `frontend/streams/logic/src/student-group/group-join-request.ncode.test.ts` | 5 | имя/ник из профиля, пустой и чужой профиль, ссылка | ветки `GroupApplicant` (без ника, без профиля, чужой профиль) — в `group-join-request-lingering-reminder.ncode.test.ts` (правка после ревью, R1); ссылка и строка — Ф-1, Н-1…Н-4, Е-7 |
 | `frontend/streams/logic/src/student-group/student-group-outsider.ncode.test.ts` | 4 | то же для участника без основания | тесты вклада `groupOutsiderTask` (Ф1) + Ф-2, Ф-3, Е-7 |
 | `open-school-bot.preview.test.ts` | 14 примеров | превью трёх уведомлений | 5 примеров `newCase` |
 | `streams-enroll.e2e.test.ts` | хелпер `mentorLineWith` | вход ссылкой уведомления | вход через карточку потока; тесты сохранены |
@@ -527,3 +527,15 @@ bunx dmg-core gen er stream.student close-enrollment-request-task --calls task.c
 **Вопросы менеджеру:** нет — оба закрыты ответом tech-lead (отказ гостя во вкладах — отступление выше; Е-6 — к R-43).
 
 **Хвосты:** voice-ревью новых текстов; D-OS-8 и DISC-OS-58 п. 2 (занятие) — за Нурболатом с ux; `learning.md:39` — после решения по D-OS-8.
+
+### Правки после ревью
+
+По ревью `work/works/2026-12-13-tasks-mentor/reviews/f2-review.md` и решениям tech-lead (2026-12-16); база — `2e1e44425`.
+
+- **R1 (блокировало).** Три ветки общего `GroupApplicant` — «нет ника — только имя», «профиля нет — данные пусты, напоминание уходит», «чужой профиль — имя не берётся» — возвращены в `frontend/streams/logic/src/student-group/group-join-request-lingering-reminder.ncode.test.ts`: класс читает только напоминание «ждёт 3 дня», тест его кода — место поведения, которое видит организатор. Комментарий теста и JSDoc `GroupApplicant` поправлены; строка таблицы удалённых тестов — «где теперь» фактическое. Тесты зелёные сразу — возврат покрытия, не новое поведение.
+- **R2.** Заметки «ℹ️ Это дело уже решено.» и «ℹ️ Решать уже не нужно: заявка не найдена.» — один источник `REQUEST_DECIDED_NOTES` (`platform/ui/src/streams/shared/request-decided-data.ts`, по образцу `GROUP_OUTSIDER_NOTES`); вклады `groupJoinTask` и `enrollmentRequestTask` ссылаются на него, копий литералов нет.
+- **R3 + V2 (architect).** D-OS-19, контракт вида: п. 3 — чтение дела с политикой исполнителя, точечное или списком (`listEnrollmentRequests`); отказ `ACCESS_DENIED` и `UNAUTHORIZED` (исполнитель без аккаунта на пути уведомления) — «дела нет»; п. 2 — громкий вид даёт `notice`, иначе запасной `title` даёт два значка подряд. Подпись architect, 2026-12-16. Проверено: `notice` есть у всех громких видов (`groupJoinTask`, `groupOutsiderTask`, `enrollmentRequestTask`), анкета тихая — добавлять нечего.
+- **R4.** DISC-OS-43, «Сейчас»: вместо ушедшего уведомления — строка «📋 Новое дело: в группе студентов участник без основания: …» (`notice` вклада `groupOutsiderTask`).
+- Не делались по решению tech-lead: V1, V3, V4, R5.
+- Проверки: тесты шага (фронтенд streams, questionnaire, tasks, `platform/ui`, оболочка бота) — 1582 pass, 0 fail; гейт фазы — зелёный (код 0, 32.3 с); `docs:check`, `docs:links` — без нарушений. Мутации `--base 2e1e44425` — 0 мутантов (кодовые строки правок — Def-тексты и JSDoc); `GroupApplicant` целиком (`--all`) с тестом напоминания — 4 мутанта, убиты все 4.
+

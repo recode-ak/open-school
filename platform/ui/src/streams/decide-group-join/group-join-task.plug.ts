@@ -10,6 +10,7 @@ import { F } from 'dmg-core';
 import { fieldSkip, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
+import { REQUEST_DECIDED_NOTES } from '../shared/request-decided-data';
 import {
   GROUP_DECLINE_NOTE,
   GROUP_DECLINE_SKIP,
@@ -20,11 +21,11 @@ import {
 const ALREADY_DECIDED = [
   {
     error: GroupParticipantErrors.REQUEST_NOT_PENDING,
-    note: 'ℹ️ Это дело уже решено.',
+    note: REQUEST_DECIDED_NOTES.decided,
   },
   {
     error: GroupParticipantErrors.NOT_FOUND,
-    note: 'ℹ️ Решать уже не нужно: заявка не найдена.',
+    note: REQUEST_DECIDED_NOTES.gone,
   },
 ];
 

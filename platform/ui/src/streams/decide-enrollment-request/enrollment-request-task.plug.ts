@@ -16,6 +16,7 @@ import {
   ENROLLMENT_APPROVE_CONFIRM,
   ENROLLMENT_DECISION_HINTS,
 } from '../shared/enrollment-request-data';
+import { REQUEST_DECIDED_NOTES } from '../shared/request-decided-data';
 
 /**
  * Заметки «уже решено» обоих решений по заявке — по коду отказа домена:
@@ -24,15 +25,15 @@ import {
 const ALREADY_DECIDED = [
   {
     error: StudentErrors.REQUEST_NOT_PENDING,
-    note: 'ℹ️ Это дело уже решено.',
+    note: REQUEST_DECIDED_NOTES.decided,
   },
   {
     error: StudentErrors.NOT_FOUND,
-    note: 'ℹ️ Решать уже не нужно: заявка не найдена.',
+    note: REQUEST_DECIDED_NOTES.gone,
   },
   {
     error: StreamErrors.NOT_FOUND,
-    note: 'ℹ️ Решать уже не нужно: заявка не найдена.',
+    note: REQUEST_DECIDED_NOTES.gone,
   },
 ];
 
