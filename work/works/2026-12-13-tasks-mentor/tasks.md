@@ -19,7 +19,7 @@
 
 ## Ф2. «Новое дело» и заявка в идущий поток
 
-- [ ] Бриф Ф2 → tech-lead домена и UI, test-designer → служебная
+- [x] Бриф Ф2 (`briefs/2-new-case-enrollment.md`) → tech-lead домена и UI, test-designer, architect, security-auditor, data-keeper → служебная
 - [ ] Событие `task.opened`, признак «тихо» → test-designer, developer → Алексей US-1; Ержан US-1, US-7
 - [ ] Уведомление «📋 Новое дело» с местом и «▶️ К задаче»; уходят «Заявка в группу студентов» организатору и «Участник без основания» → test-designer, developer → Алексей US-1; Ержан US-1
 - [ ] Вид `stream.enrollmentRequest`: ER, сверка, вклад «Принять» / «Отклонить» с причиной; уходит «Заявка в поток» → test-designer, developer → Алексей US-2; Ержан US-4
