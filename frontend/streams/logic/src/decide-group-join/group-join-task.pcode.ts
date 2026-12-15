@@ -22,9 +22,9 @@ type Plug = typeof GroupJoinTaskPlugDef;
  * заявка ждёт (`getGroupJoinRequest`, статус `pending`) — показ: участник и
  * имя подавшего (одно `getUsersByIds`; нет профиля или отказ — «без имени»),
  * о ком — подавший, с какого момента — подача. Дела нет — `refs` не по
- * схеме, заявка не ждёт, отказ `NOT_FOUND` или `ACCESS_DENIED` (организатор
- * потерял право — дело не ему); прочий отказ — бросок: экран задач
- * отказывает целиком. Решения — участник показа, у «Отклонить» — слово
+ * схеме, заявка не ждёт, отказ `NOT_FOUND`, `ACCESS_DENIED` (организатор
+ * потерял право — дело не ему) или `UNAUTHORIZED` (исполнитель без аккаунта —
+ * гость); прочий отказ — бросок: экран задач отказывает целиком. Решения — участник показа, у «Отклонить» — слово
  * организатора, если введено.
  *
  * @see ./group-join-task.pcode.test.ts
@@ -50,7 +50,8 @@ export class GroupJoinTaskPlugCode extends PlugCode<Plug> {
       const { code } = request.error;
       if (
         code === GroupParticipantErrors.NOT_FOUND.code ||
-        code === CoreErrors.ACCESS_DENIED.code
+        code === CoreErrors.ACCESS_DENIED.code ||
+        code === CoreErrors.UNAUTHORIZED.code
       ) {
         return undefined;
       }

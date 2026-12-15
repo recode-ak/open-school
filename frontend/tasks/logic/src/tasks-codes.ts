@@ -1,4 +1,8 @@
-import { MyTasksScreenDef, TasksUiModuleDef } from '@o-scl/ui';
+import {
+  MyTasksScreenDef,
+  NewCaseNotificationDef,
+  TasksUiModuleDef,
+} from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
 import type { TasksFacts } from './tasks-facts.types';
 // gen:imports
@@ -12,6 +16,13 @@ export const tasksCodes = (facts: TasksFacts = {}): CodeLoaders =>
         new (await import('./view-my-tasks/my-tasks.scode')).MyTasksScreenCode(
           facts.now,
         ),
+    ),
+    CodeLoader.notification(
+      NewCaseNotificationDef,
+      async () =>
+        new (
+          await import('./view-my-tasks/new-case.ncode')
+        ).NewCaseNotificationCode(),
     ),
     // gen:codes
   ]);

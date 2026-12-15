@@ -135,9 +135,19 @@ export class TasksWorld {
     return kit;
   }
 
-  /** Страница как у домена: за краем — последняя, пусто — 0 без задачи. */
+  /**
+   * Страница как у домена: дело из входа среди задач — его страница; иначе
+   * за краем — последняя, пусто — 0 без задачи.
+   */
   private page(call: Call) {
-    const asked = (call.input as { page?: number }).page ?? 0;
+    const input = call.input as {
+      page?: number;
+      task?: { kind: string; key: string };
+    };
+    const found = this.tasks.findIndex(
+      (task) => task.kind === input.task?.kind && task.key === input.task?.key,
+    );
+    const asked = found < 0 ? (input.page ?? 0) : found;
     const total = this.tasks.length;
     if (total === 0) return ok({ total, page: 0 });
     const page = Math.min(asked, total - 1);

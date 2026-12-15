@@ -11,7 +11,7 @@
 ## Вход
 
 - Старт: [Участники без основания](groupOutsiders.md)
-- Уведомление [Участник без основания](studentGroupOutsider.md), событие [Посторонний в группе студентов](../../open-school/stream/events.md#group-participant/outsiderJoined) → [Участники без основания](groupOutsiders.md)
+- Вариант [📋 Весь список](index.md#groupOutsiderTask/list) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Участники без основания](groupOutsiders.md)
 
 ## Связи
 

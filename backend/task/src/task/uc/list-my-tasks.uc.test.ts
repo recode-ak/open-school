@@ -17,10 +17,16 @@ import { ListMyTasksUc } from './list-my-tasks.uc';
 const ME = testUuid(50);
 const OTHER = testUuid(51);
 const T0 = Date.UTC(2026, 11, 8, 9);
+const T1 = Date.UTC(2026, 11, 9, 9);
+const KIND = 'stream.groupJoinRequest';
 
-const row = (uuid: string, executorId: string): TaskState => ({
+const row = (
+  uuid: string,
+  executorId: string,
+  more: Partial<TaskState> = {},
+): TaskState => ({
   uuid,
-  kind: 'stream.groupJoinRequest',
+  kind: KIND,
   key: uuid,
   refs: { participantId: uuid },
   executorId,
@@ -28,7 +34,14 @@ const row = (uuid: string, executorId: string): TaskState => ({
   createdAt: T0,
   updatedAt: T0,
   version: 0,
+  ...more,
 });
+
+const listOf = (tasks: TaskRepoFake) =>
+  new ListMyTasksUc(
+    { app: testAppContext().app, facades: new ModuleFacades(), tasks },
+    TaskModuleDef,
+  );
 
 describe('ListMyTasksUc', () => {
   it('задачи субъекта — страница с задачей; чужие не видны (Р-5)', async () => {
@@ -58,5 +71,52 @@ describe('ListMyTasksUc', () => {
         openedAt: T0,
       },
     });
+  });
+});
+
+describe('ListMyTasksUc — страница дела по виду и ключу', () => {
+  // Мои: давняя (1), поздняя (2), закрытая (3); чужая открытая (4).
+  const tasks = () =>
+    new TaskRepoFake().seed(
+      row(testUuid(1), ME),
+      row(testUuid(2), ME, { createdAt: T1 }),
+      row(testUuid(3), ME, { status: 'closed', outcome: 'done' }),
+      row(testUuid(4), OTHER),
+    );
+  const list = async (input: {
+    page?: number;
+    task?: { kind: string; key: string };
+  }) =>
+    expectOk(
+      await listOf(tasks()).handle(
+        input,
+        new UserCaller<Identified>({ uuid: ME }),
+        TEST_TRACE,
+      ),
+    );
+
+  it('дело найдено — его страница при любом page', async () => {
+    const res = await list({ page: 0, task: { kind: KIND, key: testUuid(2) } });
+
+    expect(res).toMatchObject({ total: 2, page: 1 });
+    expect(res.task?.taskId).toBe(testUuid(2));
+  });
+
+  it.each([
+    { case: 'закрытое своё', key: testUuid(3) },
+    { case: 'чужое', key: testUuid(4) },
+    { case: 'неизвестное', key: testUuid(9) },
+  ])('$case — страница page', async ({ key }) => {
+    const res = await list({ page: 1, task: { kind: KIND, key } });
+
+    expect(res).toMatchObject({ total: 2, page: 1 });
+    expect(res.task?.taskId).toBe(testUuid(2));
+  });
+
+  it('не найдено и page нет — страница 0', async () => {
+    const res = await list({ task: { kind: KIND, key: testUuid(4) } });
+
+    expect(res.page).toBe(0);
+    expect(res.task?.taskId).toBe(testUuid(1));
   });
 });

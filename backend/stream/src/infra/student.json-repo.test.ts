@@ -114,6 +114,18 @@ new RepoContract<StudentAr, StudentState, StudentRepo>({
       expect: [],
     },
     {
+      name: 'findRequested',
+      rows: [
+        row(U1, { status: 'requested' }),
+        row(U2, { status: 'declined' }),
+        row(U3, { status: 'active' }),
+        row(U4, { status: 'enrolled' }),
+        row(U5, { status: 'requested' }),
+      ],
+      ask: (repo) => repo.findRequested(),
+      expect: [U1, U5],
+    },
+    {
       name: 'findGraduates',
       rows: [
         row(U1, { status: 'advanced' }),

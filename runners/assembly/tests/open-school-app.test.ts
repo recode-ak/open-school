@@ -975,6 +975,7 @@ const JOBS = [
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
+  'syncStudentTasks',
 ] as const;
 
 /** Файл истории прогонов приложения (`<dbDir>/jobs/last-runs.json`). */

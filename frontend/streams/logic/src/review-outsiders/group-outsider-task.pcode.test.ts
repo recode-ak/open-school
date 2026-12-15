@@ -8,7 +8,7 @@ import {
   STREAM_TASK_KINDS,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { TaskCaseHost } from '@o-scl/fe-app/testing';
+import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
   MentoringUiModuleDef,
@@ -113,7 +113,7 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
 
 const act = (
   screen: Opened,
-  variant: 'exclude' | 'keep',
+  variant: 'exclude' | 'keep' | 'list',
   extra: { confirmed?: boolean; input?: Record<string, unknown> } = {},
 ) =>
   screen.act({
@@ -129,7 +129,7 @@ const keptNote = (name: string) =>
   `✅ Участник оставлен в группе студентов: ${name}.`;
 
 describe('участник без основания в «Моих задачах» — показ', () => {
-  test('участник в списке: «что случилось», сведения, варианты «подпись — что будет», о ком и с момента входа; участник и профили — по одному чтению', async () => {
+  test('участник в списке: «что случилось», сведения, строка уведомления (Ф-2), варианты «подпись — что будет» и «Весь список», о ком и с момента входа; участник и профили — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
@@ -144,6 +144,7 @@ describe('участник без основания в «Моих задача�
           lines: [
             'Вошёл в группу студентов школы, но не учится в потоке и не работает в школе.',
           ],
+          notice: `в группе студентов участник без основания: ${NAME}`,
         },
         variants: [
           {
@@ -155,6 +156,11 @@ describe('участник без основания в «Моих задача�
             action: 'groupOutsiderTask.keep',
             label: '✅ Оставить',
             effect: 'больше не спрошу',
+          },
+          {
+            action: 'groupOutsiderTask.list',
+            label: '📋 Весь список',
+            effect: 'откроется список всех, кто в группе без основания',
           },
         ],
         given: { refs: REFS },
@@ -190,6 +196,7 @@ describe('участник без основания в «Моих задача�
         denyMessage: 'Решают организаторы школы',
       }),
     },
+    { error: CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }) },
   ])(
     'отказ чтения участника $error.code — дела нет: карточки нет, экран открыт',
     async ({ error }) => {
@@ -242,6 +249,19 @@ describe('участник без основания в «Моих задача�
     expect(cardOf(screen)).toMatchObject({
       case: { data: { participantId: PARTICIPANT, name: 'без имени' } },
     });
+  });
+});
+
+describe('участник без основания в «Моих задачах» — весь список', () => {
+  test('Ф-3. «📋 Весь список» — экран «Участники без основания», решений нет', async () => {
+    const kit = kitOf();
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'list');
+
+    expect(outcome).toEqual(movedTo('groupOutsiders', {}));
+    expect(callsOf(kit, 'excludeOutsider')).toEqual([]);
+    expect(callsOf(kit, 'keepOutsider')).toEqual([]);
   });
 });
 

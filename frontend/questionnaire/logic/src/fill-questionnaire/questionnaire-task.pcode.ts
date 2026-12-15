@@ -30,9 +30,9 @@ const UNNAMED = 'Анкета';
  * анкета в работе и с текущим вопросом (`getRespondentView`) — показ: сколько
  * вопросов осталось (`QuestionnaireProgress`) и курс по `refs` (`getCourse`;
  * курса нет или отказ — без курса). Дело о себе: `take` пуст. Дела нет —
- * `refs` не по схеме, анкета не в работе или без вопроса, отказ `NOT_FOUND`
- * или `ACCESS_DENIED`; прочий отказ — бросок: экран задач отказывает
- * целиком. «Продолжить» — анкета показа, «Прервать» — `abandon` анкеты
+ * `refs` не по схеме, анкета не в работе или без вопроса, отказ `NOT_FOUND`,
+ * `ACCESS_DENIED` или `UNAUTHORIZED` (исполнитель без аккаунта — гость);
+ * прочий отказ — бросок: экран задач отказывает целиком. «Продолжить» — анкета показа, «Прервать» — `abandon` анкеты
  * показа.
  *
  * @see ./questionnaire-task.pcode.test.ts
@@ -59,7 +59,8 @@ export class QuestionnaireTaskPlugCode extends PlugCode<Plug> {
       const { code } = view.error;
       if (
         code === QuestionnaireErrors.NOT_FOUND.code ||
-        code === CoreErrors.ACCESS_DENIED.code
+        code === CoreErrors.ACCESS_DENIED.code ||
+        code === CoreErrors.UNAUTHORIZED.code
       ) {
         return undefined;
       }

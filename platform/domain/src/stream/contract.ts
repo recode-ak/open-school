@@ -119,8 +119,12 @@ export type {
  * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу.
  */
 export { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
+export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
+export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */
+export { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
 export type { StudentView } from './student/student.ar';
 export { StudentErrors } from './student/student.errors';
 export { StudentEvents } from './student/student.events';

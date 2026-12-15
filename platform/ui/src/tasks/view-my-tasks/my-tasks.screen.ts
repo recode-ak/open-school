@@ -1,4 +1,4 @@
-import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
+import { ListMyTasksUcDef, TaskKind } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, PlugShow, ScreenDef } from 'dmg-ui';
@@ -129,8 +129,10 @@ const CASE_CARD = {
  * варианты с «что будет» и заметками итога; дело, которое у владельца уже не
  * ждёт, вклад не показывает — экран его не показывает и не считает. «О ком»
  * (одним `GetUsersByIdsUcDef`), «сколько ждёт», «Профиль» и листание — сервиса;
- * вида без вклада — карточка «реши по сообщению». Имён владельцев дел в Def
- * нет: примеры — с условным вкладом.
+ * вида без вклада — карточка «реши по сообщению». По ссылке «▶️ К задаче»
+ * (`kind` и `key`) — карточка этого дела среди своих открытых; закрытое или
+ * чужое — как без ключа, с первой карточки. Имён владельцев дел в Def нет:
+ * примеры — с условным вкладом.
  */
 export const MyTasksScreenDef = ScreenDef.define({
   name: 'myTasks',
@@ -145,6 +147,14 @@ export const MyTasksScreenDef = ScreenDef.define({
         v.integer(),
         v.minValue(0),
         v.description('Номер карточки с нуля; нет — первая'),
+      ),
+    ),
+    kind: v.optional(TaskKind),
+    key: v.optional(
+      v.pipe(
+        v.string(),
+        v.maxLength(100),
+        v.description('Ключ дела у владельца'),
       ),
     ),
   }),
@@ -314,7 +324,7 @@ export const MyTasksScreenDef = ScreenDef.define({
           case: {
             ...SAMPLE_CASE,
             texts: {
-              title: `📌 Дело модуля о «${LONG.subject}»`,
+              title: `📌 ${LONG.name} ждёт решения по делу модуля «${LONG.subject}»`,
               lines: [
                 `Первая строка сведений о «${LONG.subject}» не закончена. Пока она не завершена, сведения по делу не записаны: следующий шаг придёт только после неё.`,
                 `📚 Вторая строка: ${LONG.subject}`,

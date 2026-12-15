@@ -4,8 +4,14 @@
  * схема entity сюда не входят.
  */
 
-/** Кто: модули-владельцы дел (вход `closeTasks`). Зачем: исход закрытия дела. */
-export { TaskOutcome } from './task/task.state';
+/** Кто: UI-модуль `tasks` — уведомление «Новое дело». Зачем: исполнителю открыто новое дело. */
+export { TaskEvents } from './task/task.events';
+/**
+ * `TaskKind` — кто: экран `myTasks`, параметр адреса «▶️ К задаче»; зачем:
+ * форма вида дела. `TaskOutcome` — кто: модули-владельцы дел (вход
+ * `closeTasks`); зачем: исход закрытия дела.
+ */
+export { TaskKind, TaskOutcome } from './task/task.state';
 /** Кто: модули-владельцы дел — их реакции «закрыть» (`who-calls closeTasks`). Зачем: дело ушло у всех исполнителей. */
 export { CloseTasksUcDef } from './task/uc/close-tasks.uc';
 /** Кто: экраны «Мои задачи» и главное меню бота. Зачем: дела, которые ждут меня, по одному. */

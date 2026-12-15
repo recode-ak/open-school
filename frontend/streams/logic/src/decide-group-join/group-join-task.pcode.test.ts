@@ -125,7 +125,7 @@ const act = (
   });
 
 describe('заявка в группу в «Моих задачах» — показ', () => {
-  test('заявка ждёт: «что случилось», сведения, варианты «подпись — что будет», о ком и с какого момента; заявка и профили — по одному чтению', async () => {
+  test('заявка ждёт: «что случилось», сведения, строка уведомления (Ф-1), варианты «подпись — что будет», о ком и с какого момента; заявка и профили — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
@@ -140,6 +140,7 @@ describe('заявка в группу в «Моих задачах» — пок
           lines: [
             'Просится в группу студентов школы, но не учится в потоке и не работает в школе.',
           ],
+          notice: `${NAME} просится в группу студентов`,
         },
         variants: [
           {
@@ -186,6 +187,7 @@ describe('заявка в группу в «Моих задачах» — пок
         denyMessage: 'Решают организаторы школы',
       }),
     },
+    { error: CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }) },
   ])(
     'отказ чтения заявки $error.code — дела нет: карточки нет, экран открыт',
     async ({ error }) => {
@@ -229,16 +231,22 @@ describe('заявка в группу в «Моих задачах» — пок
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
     },
-  ])('$when — показ есть, в данных «без имени»', async ({ answer }) => {
-    const kit = kitOf();
-    kit.ucs.answer(GetUsersByIdsUcDef, answer);
+  ])(
+    '$when — показ есть, в данных и строке уведомления «без имени»',
+    async ({ answer }) => {
+      const kit = kitOf();
+      kit.ucs.answer(GetUsersByIdsUcDef, answer);
 
-    const screen = await open(kit);
+      const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: { data: { participantId: PARTICIPANT, name: 'без имени' } },
-    });
-  });
+      expect(cardOf(screen)).toMatchObject({
+        case: {
+          texts: { notice: 'без имени просится в группу студентов' },
+          data: { participantId: PARTICIPANT, name: 'без имени' },
+        },
+      });
+    },
+  );
 });
 
 describe('заявка в группу в «Моих задачах» — решения', () => {

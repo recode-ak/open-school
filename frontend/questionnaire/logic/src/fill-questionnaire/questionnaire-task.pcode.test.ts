@@ -235,6 +235,7 @@ describe('начатая анкета в «Моих задачах» — пок�
         denyMessage: 'Анкета не твоя',
       }),
     },
+    { error: CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }) },
   ])(
     'отказ чтения анкеты $error.code — дела нет: карточки нет, экран открыт',
     async ({ error }) => {

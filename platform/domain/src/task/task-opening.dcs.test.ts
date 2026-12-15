@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { expectOk, testUuid } from 'dmg-core/testing';
 import { TaskAr } from './task/task.ar';
 import { TaskOpeningDcs } from './task-opening.dcs';
-import type { TaskOpeningRequest } from './task-opening.types';
+import type { TaskOpening, TaskOpeningRequest } from './task-opening.types';
 
 // Открытие дела исполнителям: у кого открытой задачи нет — новая, у кого
 // есть — обновлены `refs`, момент открытия прежний (Р-1). Вход — открытые
@@ -38,6 +38,7 @@ const openFor = (executorId: string) =>
         key: KEY,
         refs: { participantId: KEY, userId: 'user-1' },
         executorId,
+        announce: false,
       },
       T0,
     ),
@@ -93,6 +94,7 @@ describe('TaskOpeningDcs', () => {
           key: KEY,
           refs: REFS,
           executorId: A,
+          announce: false,
         },
         T0,
       ),
@@ -131,5 +133,83 @@ describe('TaskOpeningDcs', () => {
     const res = expectOk(new TaskOpeningDcs([]).apply(request([]), ids(), T1));
 
     expect(res).toEqual({ opened: [], refreshed: [] });
+  });
+});
+
+/** Исполнители, которым ушло событие «дело открыто», по задачам итога. */
+const announced = (res: TaskOpening) =>
+  [...res.opened, ...res.refreshed].flatMap((t) =>
+    t.pullEvents().map((e) => [e.name, e.payload.executorId]),
+  );
+
+describe('TaskOpeningDcs — событие «дело открыто»', () => {
+  it('новому исполнителю — задача с событием', () => {
+    const res = expectOk(new TaskOpeningDcs([]).apply(request([A]), ids(), T1));
+
+    expect(announced(res)).toEqual([['task.task.opened', A]]);
+  });
+
+  it('два новых — два события', () => {
+    const res = expectOk(
+      new TaskOpeningDcs([]).apply(request([A, B]), ids(), T1),
+    );
+
+    expect(announced(res)).toEqual([
+      ['task.task.opened', A],
+      ['task.task.opened', B],
+    ]);
+  });
+
+  it('у одного уже открыта (refs новые) — событие только у второго', () => {
+    const res = expectOk(
+      new TaskOpeningDcs([openFor(A)]).apply(request([A, B]), ids(), T1),
+    );
+
+    expect(res.refreshed).toHaveLength(1);
+    expect(announced(res)).toEqual([['task.task.opened', B]]);
+  });
+
+  it('открыта с теми же refs — без события', () => {
+    const same = expectOk(
+      TaskAr.create(
+        {
+          uuid: crypto.randomUUID(),
+          kind: KIND,
+          key: KEY,
+          refs: REFS,
+          executorId: A,
+          announce: false,
+        },
+        T0,
+      ),
+    );
+
+    const res = expectOk(
+      new TaskOpeningDcs([same]).apply(request([A]), ids(), T1),
+    );
+
+    expect(announced(res)).toEqual([]);
+    expect(same.pullEvents()).toEqual([]);
+  });
+
+  it('исполнитель повторён во входе — одно событие', () => {
+    const res = expectOk(
+      new TaskOpeningDcs([]).apply(request([A, A]), ids(), T1),
+    );
+
+    expect(announced(res)).toEqual([['task.task.opened', A]]);
+  });
+
+  it('тихо (quiet) — новые задачи без событий', () => {
+    const res = expectOk(
+      new TaskOpeningDcs([]).apply(
+        { ...request([A, B]), quiet: true },
+        ids(),
+        T1,
+      ),
+    );
+
+    expect(res.opened).toHaveLength(2);
+    expect(announced(res)).toEqual([]);
   });
 });

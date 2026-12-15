@@ -1,13 +1,16 @@
 import { allowAll, F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { TaskArDef } from '../task.ar';
+import { TaskEvents } from '../task.events';
 import { TaskKind, TaskRefs, TaskState } from '../task.state';
 
 /**
  * Открыть дело исполнителям: у кого открытой задачи этого вида и ключа нет —
  * новая, у кого есть — обновлены `refs`, возраст дела прежний
- * (`TaskOpeningDcs`). Зовёт модуль-владелец из своей реакции, людям и UI
- * команда закрыта (`callers: ['system']`).
+ * (`TaskOpeningDcs`). Новая задача — событие «дело открыто», если во входе
+ * нет `quiet`: тихо ли, решает владелец (дело о собственном действии
+ * исполнителя). Зовёт модуль-владелец из своей реакции, людям и UI команда
+ * закрыта (`callers: ['system']`).
  */
 export const OpenTasksUcDef = UseCaseDef.define({
   name: 'openTasks',
@@ -26,7 +29,13 @@ export const OpenTasksUcDef = UseCaseDef.define({
       v.array(F.uuid('исполнителя')),
       v.description('Исполнители дела'),
     ),
+    quiet: v.optional(
+      F.boolean(
+        'Тихо: без события «дело открыто» — дело о собственном действии исполнителя',
+      ),
+    ),
   }),
   output: v.object({}),
   errors: [],
+  emits: [TaskEvents.opened],
 });

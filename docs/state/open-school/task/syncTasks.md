@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Задача](task.md)
-- ← Вызывает UC: [Сверить задачи «Завершить анкету»](../questionnaire/index.md#syncQuestionnaireTasks), [Сверить задачи организаторов](../stream/index.md#syncOrganizerTasks)
+- ← Вызывает UC: [Сверить задачи «Завершить анкету»](../questionnaire/index.md#syncQuestionnaireTasks), [Сверить задачи организаторов](../stream/index.md#syncOrganizerTasks), [Сверить задачи по записям студентов](../stream/index.md#syncStudentTasks)
 
 ## Свойства
 

@@ -11,15 +11,18 @@ const EXECUTOR = testUuid(50);
 const T0 = Date.UTC(2026, 11, 8, 9);
 const T1 = Date.UTC(2026, 11, 9, 9);
 
-const task = (uuid: string, at: number) =>
+const KIND = 'stream.groupJoinRequest';
+
+const task = (uuid: string, at: number, kind = KIND) =>
   expectOk(
     TaskAr.create(
       {
         uuid,
-        kind: 'stream.groupJoinRequest',
+        kind,
         key: uuid,
         refs: {},
         executorId: EXECUTOR,
+        announce: false,
       },
       at,
     ),
@@ -49,5 +52,25 @@ describe('MyTasksDqs', () => {
 
   it('задач нет — total 0, page 0 без задачи', () => {
     expect(new MyTasksDqs([]).page(3)).toEqual({ total: 0, page: 0 });
+  });
+});
+
+describe('MyTasksDqs.pageOf', () => {
+  const dqs = new MyTasksDqs([
+    task(testUuid(1), T1),
+    task(testUuid(2), T0),
+    task(testUuid(3), T1, 'stream.groupOutsider'),
+  ]);
+
+  it('задача вида и ключа — её номер «давние первыми»', () => {
+    expect(dqs.pageOf(KIND, testUuid(1))).toBe(1);
+    expect(dqs.pageOf(KIND, testUuid(2))).toBe(0);
+  });
+
+  it.each([
+    { case: 'неизвестный ключ', kind: KIND, key: testUuid(9) },
+    { case: 'ключ есть у другого вида', kind: KIND, key: testUuid(3) },
+  ])('$case — undefined', ({ kind, key }) => {
+    expect(dqs.pageOf(kind, key)).toBeUndefined();
   });
 });

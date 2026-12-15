@@ -16,9 +16,11 @@ import {
   type AvailabilityFns,
   type DataOf,
   type LoadContext,
+  type ParamsOf,
   ScreenCode,
 } from 'dmg-ui';
 import type {
+  FirstRead,
   MyTask,
   MyTaskCard,
   MyTasksPlugs,
@@ -30,6 +32,7 @@ import type {
 
 type Screen = typeof MyTasksScreenDef;
 type Data = DataOf<Screen>;
+type Params = ParamsOf<Screen>;
 
 const DAY_MS = 86_400_000;
 
@@ -42,6 +45,9 @@ const DAY_MS = 86_400_000;
  * карточка `other` с днями от открытия задачи. По `take` вклада: `who` —
  * «о ком» одним `getUsersByIds` (профиля нет или отказ — без человека,
  * `directClosed` false), `since` — календарные дни ожидания по зоне места.
+ * Открыт по ссылке «▶️ К задаче» (`kind` и `key`) — первое чтение со своим
+ * делом: страницу выбирает домен среди открытых задач вызывающего; закрытое
+ * или чужое — страница адреса. Листание ведёт по номеру — ключ уходит.
  * Имён владельцев дел код не знает. Часы — `now`, у сборки — системные.
  *
  * @see ./my-tasks.scode.test.ts
@@ -76,7 +82,11 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
     plugs,
     context,
   }: LoadContext<Screen>): Promise<Result<Data, DomainError>> {
-    const mine = await MyTasksScreenCode.page(params.page ?? 0, read, plugs);
+    const mine = await MyTasksScreenCode.page(
+      MyTasksScreenCode.firstRead(params),
+      read,
+      plugs,
+    );
     if (!mine.ok) return mine;
     const { total, page, shown } = mine.value;
     if (shown === undefined) return ok({ total, page });
@@ -115,16 +125,27 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
   }
 
   /**
+   * Первое чтение `listMyTasks` по адресу: вид и ключ дела вместе — страница
+   * этого дела среди своих открытых (нет — `page`); один из двух — как без
+   * них.
+   */
+  private static firstRead({ page = 0, kind, key }: Params): FirstRead {
+    return kind === undefined || key === undefined
+      ? { page }
+      : { page, task: { kind, key } };
+  }
+
+  /**
    * Страница задач без задач, на которые вклад ответил «дела нет»: такая
    * задача не в счёте, на её месте — соседняя: следующая, за последней —
    * предыдущая; «дела нет» и у соседней — следующая за ней.
    */
   private static async page(
-    asked: number,
+    asked: FirstRead,
     read: MyTasksRead,
     plugs: MyTasksPlugs,
   ): Promise<Result<ShownPage, DomainError>> {
-    const mine = await read(ListMyTasksUcDef, { page: asked });
+    const mine = await read(ListMyTasksUcDef, asked);
     if (!mine.ok) return mine;
     const { total, page } = mine.value;
     let skipped = 0;

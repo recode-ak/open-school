@@ -12,11 +12,12 @@
 
 - Старт: [📋 Мои задачи](myTasks.md)
 - Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`tasks`) → [📋 Мои задачи](myTasks.md)
+- Уведомление [📋 Новое дело](newCase.md), событие [Дело открыто исполнителю](../../open-school/task/events.md#task/opened) → [📋 Мои задачи](myTasks.md)
 - Действие [📋 Мои задачи](../home/homeMenu.md#tasks) на экране [Главное меню](../home/homeMenu.md) → [📋 Мои задачи](myTasks.md)
 
 ## Переходы
 
-- [📋 Мои задачи](myTasks.md) → [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
+- [📋 Мои задачи](myTasks.md) → [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [Участники без основания](../streams/groupOutsiders.md) (📋 Весь список), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
 
 ## Связи
 

@@ -120,7 +120,7 @@ export { DecideEnrollmentRequestStoryDef } from './streams/decide-enrollment-req
 export { EnrollmentApprovedNotificationDef } from './streams/decide-enrollment-request/enrollment-approved.notification';
 export { EnrollmentDeclinedNotificationDef } from './streams/decide-enrollment-request/enrollment-declined.notification';
 export { EnrollmentRequestScreenDef } from './streams/decide-enrollment-request/enrollment-request.screen';
-export { EnrollmentRequestedNotificationDef } from './streams/decide-enrollment-request/enrollment-requested.notification';
+export { EnrollmentRequestTaskPlugDef } from './streams/decide-enrollment-request/enrollment-request-task.plug';
 export { EnrollmentRequestsScreenDef } from './streams/decide-enrollment-request/enrollment-requests.screen';
 export { StudentEnrolledNotificationDef } from './streams/decide-enrollment-request/student-enrolled.notification';
 export { DecideGroupJoinStoryDef } from './streams/decide-group-join/decide-group-join.story';
@@ -163,9 +163,7 @@ export {
   GROUP_REQUEST_TEXTS,
 } from './streams/shared/student-group-data';
 export { StreamsUiModuleDef } from './streams/streams.ui-module';
-export { GroupJoinRequestNotificationDef } from './streams/student-group/group-join-request.notification';
 export { GroupJoinRequestLingeringReminderNotificationDef } from './streams/student-group/group-join-request-lingering-reminder.notification';
-export { StudentGroupOutsiderNotificationDef } from './streams/student-group/student-group-outsider.notification';
 export { StudentGroupSetupNotificationDef } from './streams/student-group/student-group-setup.notification';
 export { StreamCardScreenDef } from './streams/view-stream/stream-card.screen';
 export { StreamDetailsScreenDef } from './streams/view-stream/stream-details.screen';
@@ -178,5 +176,6 @@ export { ViewStreamStudentsStoryDef } from './streams/view-stream-students/view-
 export { TaskKindSocketDef } from './tasks/shared/task-kind.socket';
 export { TasksUiModuleDef } from './tasks/tasks.ui-module';
 export { MyTasksScreenDef } from './tasks/view-my-tasks/my-tasks.screen';
+export { NewCaseNotificationDef } from './tasks/view-my-tasks/new-case.notification';
 export { ViewMyTasksStoryDef } from './tasks/view-my-tasks/view-my-tasks.story';
 // gen:exports

@@ -36,9 +36,10 @@ import { waitUntil } from '../helpers/wait-until';
 //   граница окна блокировки (Н); слово после ссылки `/link` идёт беседе (С);
 //   страж секрета — слова нет в
 //   файлах бесед, ссылок и в логе (Н);
-// - заявка в идущий поток: ментору «Заявка в поток» → «✅ Принять» → студенту
-//   «Ментор принял тебя» → карточка с группой (Д); отказ с причиной на экране
-//   заявки → студенту «Ментор отклонил» (Д);
+// - заявка в идущий поток: ментор с карточки потока → «📨 Заявки» → заявка →
+//   «✅ Принять» → студенту «Ментор принял тебя» → карточка с группой (Д);
+//   отказ с причиной на экране заявки → студенту «Ментор отклонил» (Д); путь
+//   через «📋 Новое дело» и карточку «Моих задач» — `tasks.e2e.test.ts`;
 // - студент покинул учёбу → ментору «покинул учёбу» → ментор возвращает
 //   выбывшего → студенту «Ты снова в потоке… ментор вернул тебя» → карточка с группой (Д).
 // Граница: тексты — снимки, ветки — код экрана. Подтверждения и «Нет»,
@@ -407,6 +408,7 @@ describe('E2E: страж секрета — кодового слова нет 
 });
 
 const APPROVE = '✅ Принять';
+const REQUESTS = '📨 Заявки';
 
 describe('E2E: вход в идущий поток заявкой', () => {
   let world: BotWorld;
@@ -423,26 +425,27 @@ describe('E2E: вход в идущий поток заявкой', () => {
     await world.cleanup();
   });
 
-  /** Последнее сообщение ментора с кнопкой `label`; ждёт доставки. */
-  const mentorLineWith = async (label: string) => {
-    await waitUntil(() =>
-      mentor
-        .lines()
-        .some((line) => line.keyboard.flat().some((b) => b.text === label)),
-    );
-    const line = mentor
-      .lines()
-      .findLast((l) => l.keyboard.flat().some((b) => b.text === label));
-    if (line === undefined) throw new Error(`нет сообщения с «${label}»`);
-    return line;
+  /** Кнопка последнего сообщения ментора, подпись которой начинается с `prefix`. */
+  const pressStarting = async (prefix: string) => {
+    const label = labelsOfLast(mentor).find((text) => text.startsWith(prefix));
+    if (label === undefined) throw new Error(`нет кнопки «${prefix}…»`);
+    await mentor.press(label);
+  };
+
+  /** Экран заявки гостя у ментора: карточка потока → «📨 Заявки (N)» → строка заявки «имя — день». */
+  const toRequest = async () => {
+    await openCard(mentor, ACTIVE_ROW);
+    await pressStarting(REQUESTS);
+    await pressStarting('Гость');
   };
 
   test('12. студент получил «Ментор принял тебя» с кнопками «Войти в группу» и ссылкой на «Моя учёба» со своей подписью (что сделать); она — учёба этого потока', async () => {
     await openCard(guest, ACTIVE_ROW);
     await guest.press(ENROLL);
     await guest.press(ENROLL);
-    const notice = await mentorLineWith(APPROVE);
-    await mentor.tap(buttonData(notice, APPROVE), notice.message_id);
+    await toRequest();
+    await mentor.press(APPROVE);
+    await mentor.press('Да');
 
     await waitUntil(() =>
       guest.lines().some((line) => line.text.includes('Ментор принял тебя')),
@@ -475,18 +478,7 @@ describe('E2E: вход в идущий поток заявкой', () => {
     await openCard(guest, ACTIVE_ROW);
     await guest.press(ENROLL);
     await guest.press(ENROLL);
-    await mentorLineWith(APPROVE);
-    const notice = mentor
-      .lines()
-      .findLast((l) => l.keyboard.flat().some((b) => b.text === APPROVE));
-    expect(notice).toBeDefined();
-    const toRequest = notice?.keyboard
-      .flat()
-      .find((b) => b.text !== APPROVE && 'callback_data' in b);
-    if (notice === undefined || toRequest === undefined) {
-      throw new Error('нет уведомления о заявке или ссылки на экран заявки');
-    }
-    await mentor.tap(buttonData(notice, toRequest.text), notice.message_id);
+    await toRequest();
     await mentor.press('❌ Отклонить');
 
     await mentor.say('Нет мест в группе');

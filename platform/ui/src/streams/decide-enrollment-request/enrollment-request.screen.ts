@@ -11,6 +11,8 @@ import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { ProfileScreenDef } from '../../profile/view-profile/profile.screen';
 import {
+  ENROLLMENT_APPROVE_CONFIRM,
+  ENROLLMENT_DECISION_HINTS,
   ENROLLMENT_REQUEST_EXAMPLE,
   EnrollmentRequestFields,
 } from '../shared/enrollment-request-data';
@@ -52,20 +54,16 @@ export const EnrollmentRequestScreenDef = ScreenDef.define({
       label: '✅ Принять',
       description:
         'Принимает заявку: человек начинает учиться в потоке с первого шага, ему уходит сообщение; после решения — список заявок.',
-      hint: 'Пустить человека в поток — он получит сообщение',
+      hint: ENROLLMENT_DECISION_HINTS.approve,
       uc: ApproveEnrollmentRequestUcDef,
       to: (): readonly AnyScreenDef[] => [EnrollmentRequestsScreenDef],
-      confirm: {
-        label: 'Принять заявку?',
-        description:
-          'Студент получит сообщение и начнёт учиться в потоке с первого шага.',
-      },
+      confirm: ENROLLMENT_APPROVE_CONFIRM,
     },
     decline: {
       label: '❌ Отклонить',
       description:
         'Отклоняет заявку с причиной, которую увидит заявитель; он может подать заявку снова. Без отдельного подтверждения: подтверждением служит ввод причины. После решения — список заявок.',
-      hint: 'Отказать — укажи причину, студент получит сообщение',
+      hint: ENROLLMENT_DECISION_HINTS.decline,
       uc: DeclineEnrollmentRequestUcDef,
       fields: ['reason'],
       to: (): readonly AnyScreenDef[] => [EnrollmentRequestsScreenDef],

@@ -11,7 +11,6 @@
 ## Вход
 
 - Старт: [📨 Заявки](enrollmentRequests.md)
-- Уведомление [Заявка в поток](enrollmentRequested.md), событие [Подана заявка в идущий поток](../../open-school/stream/events.md#student/requested) → [📨 Заявка в поток](enrollmentRequest.md)
 - Действие [📨 Заявки](streamCard.md#requests) на экране [Карточка потока](streamCard.md) → [📨 Заявки](enrollmentRequests.md)
 
 ## Переходы

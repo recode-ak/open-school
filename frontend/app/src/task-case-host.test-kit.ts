@@ -80,7 +80,8 @@ class TaskCaseScreenCode extends ScreenCode<Screen> {
  * не видит кода модуля `tasks` (UI-30), поэтому настоящий экран «Мои задачи»
  * стоит в наборе с подставным кодом — одна задача, показ вклада её вида.
  * Владелец приходит своим реестром кода (настоящим); модули, куда ведут его
- * экраны и варианты, и профиль (дверь «Мои задачи») — с пустым реестром.
+ * экраны и варианты, и профиль (дверь «Мои задачи») — с пустым реестром;
+ * уведомления «Моих задач» — без кода (тест вклада их не загружает).
  */
 export class TaskCaseHost {
   private constructor() {}
@@ -111,9 +112,19 @@ export class TaskCaseHost {
           MyTasksScreenDef,
           async () => new TaskCaseScreenCode(task),
         ),
+        ...TasksUiModuleDef.notifications.map((notification) =>
+          CodeLoader.notification(notification, TaskCaseHost.noNotification),
+        ),
       ]),
       owner,
       ...others.map((module) => ForeignCodes.of(module)),
     ]);
+  }
+
+  /** Уведомления сервиса тесту вклада не нужны: загрузка — дефект теста. */
+  private static async noNotification(): Promise<never> {
+    throw new Error(
+      'TaskCaseHost: уведомления «Моих задач» тест вклада не загружает',
+    );
   }
 }

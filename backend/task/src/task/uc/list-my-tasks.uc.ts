@@ -15,7 +15,8 @@ type Input = ParsedInputOf<typeof ListMyTasksUcDef>;
 
 /**
  * Мои задачи по одной: исполнитель — субъект вызывающего, его открытые
- * задачи → `MyTasksDqs`; задача страницы — `view()`. Ничего не пишет.
+ * задачи → `MyTasksDqs`; дело из входа ищется только среди них — чужое
+ * неотличимо от несуществующего. Задача страницы — `view()`. Ничего не пишет.
  */
 export class ListMyTasksUc extends UseCaseFromDef<
   typeof ListMyTasksUcDef,
@@ -40,7 +41,9 @@ export class ListMyTasksUc extends UseCaseFromDef<
     const mine = await this.resolve.tasks.findOpenByExecutor(
       this.subject(caller).uuid,
     );
-    const { total, page, task } = new MyTasksDqs(mine).page(input.page ?? 0);
+    const dqs = new MyTasksDqs(mine);
+    const found = input.task && dqs.pageOf(input.task.kind, input.task.key);
+    const { total, page, task } = dqs.page(found ?? input.page ?? 0);
     return ok(task ? { total, page, task: task.view() } : { total, page });
   }
 }

@@ -10,6 +10,8 @@ export const STREAM_TASK_KINDS = {
   groupJoinRequest: 'stream.groupJoinRequest',
   /** Участник группы студентов без основания ждёт решения организатора. */
   groupOutsider: 'stream.groupOutsider',
+  /** Заявка в идущий поток ждёт решения ментора потока. */
+  enrollmentRequest: 'stream.enrollmentRequest',
 } as const;
 
 /**
@@ -24,5 +26,10 @@ export const StreamTaskRefs = {
   groupOutsider: v.object({
     participantId: F.uuid('участника группы'),
     userId: F.uuid('участника без основания'),
+  }),
+  enrollmentRequest: v.object({
+    studentId: F.uuid('записи-заявки'),
+    userId: F.uuid('подавшего заявку'),
+    streamId: F.uuid('потока'),
   }),
 } as const;

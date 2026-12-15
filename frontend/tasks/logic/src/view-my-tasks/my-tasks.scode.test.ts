@@ -347,3 +347,96 @@ describe('«Мои задачи» — двери', () => {
     expect(await act(screen, action)).toEqual(expected);
   });
 });
+
+describe('«Мои задачи» — по ссылке «▶️ К задаче» (вид и ключ дела)', () => {
+  const openAt = (kit: RuntimeKit, params: { kind?: string; key?: string }) =>
+    kit.runtime.open(
+      MyTasksScreenDef.at(params),
+      RuntimeKit.options({ timeZone: 'Asia/Oral' }),
+    );
+  const third = caseTask(3);
+
+  test('С-10. своё открытое дело — первое чтение с делом, его карточка на его странице, счёт прежний', async () => {
+    const kit = threeCases().kit();
+
+    const screen = await openAt(kit, { kind: TEST_CASE_KIND, key: third.key });
+
+    expect(callsOf(kit, 'listMyTasks')[0]).toEqual({
+      page: 0,
+      task: { kind: TEST_CASE_KIND, key: third.key },
+    });
+    expect(dataOf(screen)).toMatchObject({ total: 3, page: 2 });
+    expect(shownCase(screen)).toBe(third.key);
+  });
+
+  test('С-11. дело найдено, вклад ответил «дела нет» — соседняя карточка, ушедшее не в счёте', async () => {
+    const kit = new TasksWorld()
+      .withCase(1)
+      .withCase(2, { gone: true })
+      .withCase(3)
+      .kit();
+
+    const screen = await openAt(kit, {
+      kind: TEST_CASE_KIND,
+      key: caseTask(2).key,
+    });
+
+    expect(dataOf(screen)).toMatchObject({ total: 2, page: 1 });
+    expect(shownCase(screen)).toBe(third.key);
+  });
+
+  test.each([
+    { only: 'вид', params: { kind: TEST_CASE_KIND } },
+    { only: 'ключ', params: { key: caseTask(3).key } },
+  ])(
+    'С-12. только $only — как без ключа: дело в чтение не идёт',
+    async ({ params }) => {
+      const kit = threeCases().kit();
+
+      const screen = await openAt(kit, params);
+
+      expect(callsOf(kit, 'listMyTasks')).toEqual([{ page: 0 }]);
+      expect(shownCase(screen)).toBe(caseTask(1).key);
+    },
+  );
+
+  test('С-13. дело не найдено (закрыто или чужое) — первая карточка', async () => {
+    const screen = await openAt(threeCases().kit(), {
+      kind: TEST_CASE_KIND,
+      key: caseTask(9).key,
+    });
+
+    expect(dataOf(screen)).toMatchObject({ total: 3, page: 0 });
+    expect(shownCase(screen)).toBe(caseTask(1).key);
+  });
+
+  test('С-13. дело не найдено и дел нет — «Ничего не ждёт»', async () => {
+    const screen = await openAt(new TasksWorld().kit(), {
+      kind: TEST_CASE_KIND,
+      key: third.key,
+    });
+
+    expect(screen.view().data).toStrictEqual({ total: 0, page: 0 });
+  });
+
+  test.each([
+    { action: 'prev', page: 1 },
+    { action: 'next', page: 3 },
+  ])(
+    'С-14. «$action » с экрана по ключу — адрес по номеру, без вида и ключа',
+    async ({ action, page }) => {
+      const kit = new TasksWorld()
+        .withCase(1)
+        .withCase(2)
+        .withCase(3)
+        .withCase(4)
+        .kit();
+      const screen = await openAt(kit, {
+        kind: TEST_CASE_KIND,
+        key: third.key,
+      });
+
+      expect(await act(screen, action)).toEqual(movedTo('myTasks', { page }));
+    },
+  );
+});

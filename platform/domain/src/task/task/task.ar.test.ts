@@ -15,6 +15,7 @@ const openInput: OpenTask = {
   key: 'participant-1',
   refs: { participantId: 'participant-1', userId: 'user-1' },
   executorId: EXECUTOR,
+  announce: false,
 };
 
 const opened = () => expectOk(TaskAr.create(openInput, T0));
@@ -32,6 +33,36 @@ describe('TaskAr.create', () => {
       updatedAt: T0,
       version: 0,
     });
+  });
+
+  it('громко (announce) — событие opened с видом, ключом, refs и исполнителем', () => {
+    const task = expectOk(TaskAr.create({ ...openInput, announce: true }, T0));
+
+    expect(task.pullEvents()).toEqual([
+      {
+        name: 'task.task.opened',
+        payload: {
+          kind: 'stream.groupJoinRequest',
+          key: 'participant-1',
+          refs: { participantId: 'participant-1', userId: 'user-1' },
+          executorId: EXECUTOR,
+        },
+      },
+    ]);
+  });
+
+  it('тихо (без announce) — событий нет', () => {
+    expect(opened().pullEvents()).toEqual([]);
+  });
+});
+
+describe('TaskAr.restore', () => {
+  it('восстановленная из хранилища — событий нет', () => {
+    const stored = expectOk(
+      TaskAr.create({ ...openInput, announce: true }, T0),
+    ).snapshot();
+
+    expect(TaskAr.restore(stored).pullEvents()).toEqual([]);
   });
 });
 

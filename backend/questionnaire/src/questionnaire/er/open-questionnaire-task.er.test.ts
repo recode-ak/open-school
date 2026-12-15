@@ -70,7 +70,7 @@ const received = () =>
   tasks.received.map(({ def, input }) => [def.name, input]);
 
 describe('OpenQuestionnaireTaskEr', () => {
-  it('started обычной анкеты → openTasks респонденту с анкетой и курсом от имени системы', async () => {
+  it('started обычной анкеты → openTasks респонденту с анкетой и курсом от имени системы, тихо (своё действие)', async () => {
     expectOk(await er().handle(started()));
 
     expect(received()).toEqual([
@@ -81,6 +81,7 @@ describe('OpenQuestionnaireTaskEr', () => {
           key: QUESTIONNAIRE,
           refs: { questionnaireId: QUESTIONNAIRE, courseId: COURSE },
           executorIds: [RESPONDENT],
+          quiet: true,
         },
       ],
     ]);
@@ -103,6 +104,7 @@ describe('OpenQuestionnaireTaskEr', () => {
           key: QUESTIONNAIRE,
           refs: { questionnaireId: QUESTIONNAIRE },
           executorIds: [RESPONDENT],
+          quiet: true,
         },
       ],
     ]);

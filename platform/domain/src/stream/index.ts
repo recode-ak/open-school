@@ -17,6 +17,7 @@ export * from './enrollment-attempt/enrollment-attempt.ar';
 export * from './enrollment-attempt/enrollment-attempt.const';
 export type { EnrollmentAttemptState } from './enrollment-attempt/enrollment-attempt.state';
 export * from './enrollment-attempt/enrollment-attempt.types';
+export * from './enrollment-request-task';
 export * from './group-admission.dcs';
 export * from './group-bases.dqs';
 export * from './group-exclusions.dqs';
@@ -61,6 +62,10 @@ export * from './stream-numerator/stream-numerator.types';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
+export type {
+  EnrollmentRequestItem,
+  EnrollmentRequestRefs,
+} from './stream-tasks.types';
 export * from './stream-topic-leavers.dqs';
 export type { TopicLeaverCandidate } from './stream-topic-leavers.types';
 export * from './student/job/inactivity-sweep.job';

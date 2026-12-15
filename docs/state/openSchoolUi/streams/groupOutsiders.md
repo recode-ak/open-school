@@ -13,7 +13,7 @@
 - → Перехватывает ошибку: [У участника появилось основание — решать нечего](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_HAS_BASIS), [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Участник уже не в списке](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_OUTSIDER)
 - → Читает UC: [Участники без основания](../../open-school/stream/listGroupOutsiders.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Участники без основания](reviewOutsiders.md)
-- ← Ведёт на экран: [Участник без основания](studentGroupOutsider.md)
+- ← Ведёт на экран: [📋 Весь список](index.md#groupOutsiderTask/list)
 
 ## Состав
 

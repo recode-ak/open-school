@@ -4,11 +4,15 @@ import {
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import type { GroupOutsiderTaskPlugDef } from '@o-scl/ui';
+import {
+  GroupOutsidersScreenDef,
+  type GroupOutsiderTaskPlugDef,
+} from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
   PlugCode,
   type PlugCommands,
+  type PlugGoes,
   type PlugLoadContext,
   type PlugLoaded,
 } from 'dmg-ui';
@@ -22,10 +26,11 @@ type Plug = typeof GroupOutsiderTaskPlugDef;
  * вида участника; участник в списке (`getGroupOutsider`, статус `listed`) —
  * показ: участник и имя (одно `getUsersByIds`; нет профиля или отказ — «без
  * имени»), о ком — участник, с какого момента — вход в группу. Дела нет —
- * `refs` не по схеме, участник не в списке, отказ `NOT_FOUND` или
- * `ACCESS_DENIED`; прочий отказ — бросок: экран задач отказывает целиком.
+ * `refs` не по схеме, участник не в списке, отказ `NOT_FOUND`,
+ * `ACCESS_DENIED` или `UNAUTHORIZED` (исполнитель без аккаунта — гость);
+ * прочий отказ — бросок: экран задач отказывает целиком.
  * Решения — участник показа, у «Исключить» — слово организатора, если
- * введено.
+ * введено; «📋 Весь список» — экран «Участники без основания».
  *
  * @see ./group-outsider-task.pcode.test.ts
  */
@@ -36,6 +41,10 @@ export class GroupOutsiderTaskPlugCode extends PlugCode<Plug> {
       ...(input.note === undefined ? {} : { note: input.note }),
     }),
     keep: ({ data }) => ({ participantId: data.participantId }),
+  };
+
+  override readonly go: Partial<PlugGoes<Plug>> = {
+    list: () => GroupOutsidersScreenDef.at({}),
   };
 
   override async load({
@@ -50,7 +59,8 @@ export class GroupOutsiderTaskPlugCode extends PlugCode<Plug> {
       const { code } = outsider.error;
       if (
         code === GroupParticipantErrors.NOT_FOUND.code ||
-        code === CoreErrors.ACCESS_DENIED.code
+        code === CoreErrors.ACCESS_DENIED.code ||
+        code === CoreErrors.UNAUTHORIZED.code
       ) {
         return undefined;
       }

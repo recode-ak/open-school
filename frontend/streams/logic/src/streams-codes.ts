@@ -4,14 +4,13 @@ import {
   CandidateNoticeNotificationDef,
   EnrollmentApprovedNotificationDef,
   EnrollmentDeclinedNotificationDef,
-  EnrollmentRequestedNotificationDef,
   EnrollmentRequestScreenDef,
   EnrollmentRequestsScreenDef,
+  EnrollmentRequestTaskPlugDef,
   GroupJoinApprovedNotificationDef,
   GroupJoinDeclinedNotificationDef,
   GroupJoinRequestLingeredNotificationDef,
   GroupJoinRequestLingeringReminderNotificationDef,
-  GroupJoinRequestNotificationDef,
   GroupJoinRequestReceivedNotificationDef,
   GroupJoinTaskPlugDef,
   GroupOutsiderExcludedNotificationDef,
@@ -39,7 +38,6 @@ import {
   StudentCardScreenDef,
   StudentEnrolledNotificationDef,
   StudentGroupLeftNotificationDef,
-  StudentGroupOutsiderNotificationDef,
   StudentGroupSetupNotificationDef,
   StudentLeftNotificationDef,
   StudentReinstatedNotificationDef,
@@ -138,13 +136,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         ).StudentLeftNotificationCode(),
     ),
     CodeLoader.notification(
-      StudentGroupOutsiderNotificationDef,
-      async () =>
-        new (
-          await import('./student-group/student-group-outsider.ncode')
-        ).StudentGroupOutsiderNotificationCode(),
-    ),
-    CodeLoader.notification(
       StudentGroupSetupNotificationDef,
       async () =>
         new (
@@ -206,13 +197,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./review-alumni/alumni-review-due.ncode')
         ).AlumniReviewDueNotificationCode(),
-    ),
-    CodeLoader.notification(
-      GroupJoinRequestNotificationDef,
-      async () =>
-        new (
-          await import('./student-group/group-join-request.ncode')
-        ).GroupJoinRequestNotificationCode(),
     ),
     CodeLoader.notification(
       StreamTopicFinishedNotificationDef,
@@ -306,13 +290,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         ).StudentEnrolledNotificationCode(),
     ),
     CodeLoader.notification(
-      EnrollmentRequestedNotificationDef,
-      async () =>
-        new (
-          await import('./decide-enrollment-request/enrollment-requested.ncode')
-        ).EnrollmentRequestedNotificationCode(),
-    ),
-    CodeLoader.notification(
       StudentReinstatedNotificationDef,
       async () =>
         new (
@@ -397,6 +374,15 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./review-outsiders/group-outsider-task.pcode')
         ).GroupOutsiderTaskPlugCode(),
+    ),
+    CodeLoader.plug(
+      EnrollmentRequestTaskPlugDef,
+      async () =>
+        new (
+          await import(
+            './decide-enrollment-request/enrollment-request-task.pcode'
+          )
+        ).EnrollmentRequestTaskPlugCode(),
     ),
     // gen:codes
   ]);

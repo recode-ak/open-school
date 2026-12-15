@@ -7,7 +7,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
-import { fieldSkip, PlugDef } from 'dmg-ui';
+import { type AnyScreenDef, fieldSkip, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
 import {
@@ -16,6 +16,7 @@ import {
   GROUP_OUTSIDER_CONFIRM,
   GROUP_OUTSIDER_NOTES,
 } from '../shared/student-group-data';
+import { GroupOutsidersScreenDef } from './group-outsiders.screen';
 
 /**
  * Заметки «решать уже не нужно» обоих решений об участнике — по коду отказа
@@ -41,7 +42,8 @@ const ALREADY_DECIDED = [
  * участника без основания): участник группы студентов, вошедший без
  * основания, ждёт решения организатора. «Исключить» — шагом необязательного
  * слова организатора, «Оставить» — с подтверждением; заметки — те же, что у
- * экрана «Участники без основания» (`GROUP_OUTSIDER_NOTES`).
+ * экрана «Участники без основания» (`GROUP_OUTSIDER_NOTES`). «📋 Весь
+ * список» — переход на этот экран: другого входа в него нет.
  */
 export const GroupOutsiderTaskPlugDef = PlugDef.define({
   name: 'groupOutsiderTask',
@@ -65,6 +67,7 @@ export const GroupOutsiderTaskPlugDef = PlugDef.define({
     lines: [
       'Вошёл в группу студентов школы, но не учится в потоке и не работает в школе.',
     ],
+    notice: 'в группе студентов участник без основания: {name}',
   },
   variants: {
     exclude: {
@@ -93,6 +96,15 @@ export const GroupOutsiderTaskPlugDef = PlugDef.define({
       confirm: GROUP_OUTSIDER_CONFIRM.keep,
       done: GROUP_OUTSIDER_NOTES.kept,
       catches: ALREADY_DECIDED,
+    },
+    list: {
+      label: '📋 Весь список',
+      description:
+        'Открывает экран «Участники без основания» — всех, кто в группе студентов без основания, одним списком.',
+      hint: 'Посмотреть всех без основания сразу',
+      effect: 'откроется список всех, кто в группе без основания',
+      // Переход в свой модуль — на экран `start` сторис `reviewOutsiders`.
+      to: (): readonly AnyScreenDef[] => [GroupOutsidersScreenDef],
     },
   },
 });

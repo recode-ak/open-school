@@ -65,8 +65,11 @@ import { PreviewStreamContentSyncUc } from './stream/uc/preview-stream-content-s
 import { SyncStreamContentUc } from './stream/uc/sync-stream-content.uc';
 import type { StreamNumeratorRepo } from './stream-numerator/stream-numerator.repo';
 import { GetNextStreamNumberUc } from './stream-numerator/uc/get-next-stream-number.uc';
+import { CloseEnrollmentRequestTaskEr } from './student/er/close-enrollment-request-task.er';
+import { OpenEnrollmentRequestTaskEr } from './student/er/open-enrollment-request-task.er';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
 import { SessionSweepJob } from './student/job/session-sweep.job';
+import { SyncStudentTasksJob } from './student/job/sync-student-tasks.job';
 import type { StudentRepo } from './student/student.repo';
 import { AcceptGroupLeaveUc } from './student/uc/accept-group-leave.uc';
 import { ApproveEnrollmentRequestUc } from './student/uc/approve-enrollment-request.uc';
@@ -225,6 +228,8 @@ export const streamMap = {
     openOutsiderTasks: OpenOutsiderTasksEr,
     closeOutsiderTasks: CloseOutsiderTasksEr,
     cancelOutsiderTasks: CancelOutsiderTasksEr,
+    openEnrollmentRequestTask: OpenEnrollmentRequestTaskEr,
+    closeEnrollmentRequestTask: CloseEnrollmentRequestTaskEr,
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,
@@ -235,6 +240,7 @@ export const streamMap = {
     requestGroupReview: RequestGroupReviewJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
+    syncStudentTasks: SyncStudentTasksJob,
   },
 } satisfies ModuleMap<typeof StreamModuleDef, StreamDeps, StreamUser>;
 

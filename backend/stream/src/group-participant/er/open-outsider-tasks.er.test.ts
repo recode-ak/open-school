@@ -69,7 +69,7 @@ function joined(): EnvelopeOf<typeof GroupParticipantEvents.outsiderJoined> {
 }
 
 describe('OpenOutsiderTasksEr', () => {
-  it('outsiderJoined → openTasks вида groupOutsider организаторам от имени системы', async () => {
+  it('outsiderJoined → openTasks вида groupOutsider организаторам от имени системы, громко (без quiet)', async () => {
     expectOk(await er().handle(joined()));
 
     expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([
@@ -84,6 +84,7 @@ describe('OpenOutsiderTasksEr', () => {
       ],
     ]);
     expect(tasks.received[0]?.caller.kind).toBe('system');
+    expect(tasks.received[0]?.input).not.toHaveProperty('quiet');
   });
 
   it('отказ модуля задач → ошибка реакции и запись в лог', async () => {

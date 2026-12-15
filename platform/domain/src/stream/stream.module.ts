@@ -63,8 +63,11 @@ import { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-conten
 import { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 import { StreamNumeratorArDef } from './stream-numerator/stream-numerator.ar';
 import { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
+import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
+import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
+import { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
 import { StudentArDef } from './student/student.ar';
 import { AcceptGroupLeaveUcDef } from './student/uc/accept-group-leave.uc';
 import { ApproveEnrollmentRequestUcDef } from './student/uc/approve-enrollment-request.uc';
@@ -188,6 +191,8 @@ export const StreamModuleDef = ModuleDef.define({
     OpenOutsiderTasksErDef,
     CloseOutsiderTasksErDef,
     CancelOutsiderTasksErDef,
+    OpenEnrollmentRequestTaskErDef,
+    CloseEnrollmentRequestTaskErDef,
   ],
   jobs: [
     AnnounceTopicRemovalsJobDef,
@@ -198,5 +203,6 @@ export const StreamModuleDef = ModuleDef.define({
     RequestGroupReviewJobDef,
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
+    SyncStudentTasksJobDef,
   ],
 });

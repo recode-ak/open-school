@@ -10,6 +10,8 @@ export type TaskOpeningRequest = {
   readonly executorIds: readonly string[];
   /** С какого момента дело ждёт у владельца; новая задача открывается им, но не позже `at`. */
   readonly since?: Timestamp;
+  /** Тихо: новые задачи без события «дело открыто» — сверка и дело о собственном действии исполнителя. */
+  readonly quiet?: boolean;
 };
 
 /** Итог открытия: новые задачи и открытые, у которых обновлены `refs`. */

@@ -1,10 +1,12 @@
 import {
   Aggregate,
   AggregateDef,
+  type EventsOf,
   ok,
   type Result,
   type Timestamp,
 } from 'dmg-core';
+import { TaskEvents } from './task.events';
 import {
   type TaskOutcome,
   type TaskRefs,
@@ -27,30 +29,44 @@ export const TaskArDef = AggregateDef.define({
     // Закрытие закрытой — повтор без изменений, не отказ (Р-3, D-135 ядра).
     close: { from: ['open'], to: 'closed', idempotent: true, rejects: {} },
   },
-  events: {},
+  events: { opened: TaskEvents.opened },
   errors: {},
 });
 
+type TaskEvent = EventsOf<typeof TaskArDef>;
+
 /**
  * Агрегат задачи: конверт дела модуля-владельца для одного исполнителя.
- * Событий и ошибок нет — модуль задач только хранит и отдаёт дела.
+ * Ошибок нет — модуль задач только хранит и отдаёт дела; событие одно —
+ * «дело открыто» новой задачи, если открытие не тихое.
  */
 export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
-  private constructor(state: TaskState) {
-    super(TaskArDef, state);
+  private constructor(state: TaskState, events?: readonly TaskEvent[]) {
+    super(TaskArDef, state, events);
   }
 
-  /** Новая открытая задача: момент открытия — `createdAt`. */
+  /**
+   * Новая открытая задача: момент открытия — `createdAt`. Громко
+   * (`announce`) — событие `opened` исполнителю.
+   */
   static create(input: OpenTask, at: Timestamp): Result<TaskAr, never> {
+    const { kind, key, executorId } = input;
+    const refs = { ...input.refs };
+    const events = input.announce
+      ? [TaskEvents.opened.make({ kind, key, refs: { ...refs }, executorId })]
+      : [];
     return ok(
-      new TaskAr({
-        ...TaskAr.newState(input.uuid, at),
-        kind: input.kind,
-        key: input.key,
-        refs: { ...input.refs },
-        executorId: input.executorId,
-        status: 'open',
-      }),
+      new TaskAr(
+        {
+          ...TaskAr.newState(input.uuid, at),
+          kind,
+          key,
+          refs,
+          executorId,
+          status: 'open',
+        },
+        events,
+      ),
     );
   }
 

@@ -10,8 +10,9 @@
 
 ## Связи
 
+- → Публикует: [Дело открыто исполнителю](events.md#task/opened)
 - → Работает с агрегатом: [Задача](task.md)
-- ← Вызывает UC: [Открыть задачу «Завершить анкету»](../questionnaire/index.md#openQuestionnaireTask), [Открыть задачи по заявке в группу](../stream/index.md#openJoinRequestTasks), [Открыть задачи по участнику без основания](../stream/index.md#openOutsiderTasks)
+- ← Вызывает UC: [Открыть задачу «Завершить анкету»](../questionnaire/index.md#openQuestionnaireTask), [Открыть задачу по заявке в поток](../stream/index.md#openEnrollmentRequestTask), [Открыть задачи по заявке в группу](../stream/index.md#openJoinRequestTasks), [Открыть задачи по участнику без основания](../stream/index.md#openOutsiderTasks)
 
 ## Свойства
 
@@ -27,6 +28,7 @@
 | `key` | string | да | Ключ дела у владельца |
 | `refs` | object | да | Идентификаторы владельца дела |
 | `executorIds` | string (uuid)[] | да | Исполнители дела |
+| `quiet` | boolean | нет | Тихо: без события «дело открыто» — дело о собственном действии исполнителя |
 
 ### `output`
 

@@ -57,6 +57,7 @@ export const GroupJoinTaskPlugDef = PlugDef.define({
     lines: [
       'Просится в группу студентов школы, но не учится в потоке и не работает в школе.',
     ],
+    notice: '{name} просится в группу студентов',
   },
   variants: {
     approve: {

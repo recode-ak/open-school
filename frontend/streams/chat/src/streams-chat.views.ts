@@ -8,7 +8,6 @@ import { StudyOutcomeChangedView } from './choose-next/study-outcome-changed.vie
 import { EnrollmentApprovedView } from './decide-enrollment-request/enrollment-approved.view';
 import { EnrollmentDeclinedView } from './decide-enrollment-request/enrollment-declined.view';
 import { EnrollmentRequestView } from './decide-enrollment-request/enrollment-request.view';
-import { EnrollmentRequestedView } from './decide-enrollment-request/enrollment-requested.view';
 import { EnrollmentRequestsView } from './decide-enrollment-request/enrollment-requests.view';
 import { StudentEnrolledView } from './decide-enrollment-request/student-enrolled.view';
 import { GroupJoinApprovedView } from './decide-group-join/group-join-approved.view';
@@ -36,9 +35,7 @@ import { AlumniReviewView } from './review-alumni/alumni-review.view';
 import { AlumniReviewDueView } from './review-alumni/alumni-review-due.view';
 import { GroupOutsiderExcludedView } from './review-outsiders/group-outsider-excluded.view';
 import { GroupOutsidersView } from './review-outsiders/group-outsiders.view';
-import { GroupJoinRequestView } from './student-group/group-join-request.view';
 import { GroupJoinRequestLingeringReminderView } from './student-group/group-join-request-lingering-reminder.view';
-import { StudentGroupOutsiderView } from './student-group/student-group-outsider.view';
 import { StudentGroupSetupView } from './student-group/student-group-setup.view';
 import { StreamCardView } from './view-stream/stream-card.view';
 import { StreamDetailsView } from './view-stream/stream-details.view';
@@ -61,7 +58,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   CandidateNoticeView,
   StudentRemovedView,
   StudentLeftView,
-  StudentGroupOutsiderView,
   StudentGroupSetupView,
   StudentGroupLeftView,
   StreamModulePickView,
@@ -69,7 +65,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StreamNextView,
   GroupRequestView,
   GroupOutsidersView,
-  GroupJoinRequestView,
   StreamTopicFinishedView,
   StreamTopicWelcomeView,
   StreamCompletedView,
@@ -85,7 +80,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StudyOutcomeChangedView,
   EnrollmentRequestView,
   StudentEnrolledView,
-  EnrollmentRequestedView,
   EnrollmentApprovedView,
   EnrollmentDeclinedView,
   StudentReinstatedView,

@@ -10,7 +10,7 @@ import { DecideEnrollmentRequestStoryDef } from './decide-enrollment-request/dec
 import { EnrollmentApprovedNotificationDef } from './decide-enrollment-request/enrollment-approved.notification';
 import { EnrollmentDeclinedNotificationDef } from './decide-enrollment-request/enrollment-declined.notification';
 import { EnrollmentRequestScreenDef } from './decide-enrollment-request/enrollment-request.screen';
-import { EnrollmentRequestedNotificationDef } from './decide-enrollment-request/enrollment-requested.notification';
+import { EnrollmentRequestTaskPlugDef } from './decide-enrollment-request/enrollment-request-task.plug';
 import { EnrollmentRequestsScreenDef } from './decide-enrollment-request/enrollment-requests.screen';
 import { StudentEnrolledNotificationDef } from './decide-enrollment-request/student-enrolled.notification';
 import { DecideGroupJoinStoryDef } from './decide-group-join/decide-group-join.story';
@@ -46,9 +46,7 @@ import { GroupOutsiderExcludedNotificationDef } from './review-outsiders/group-o
 import { GroupOutsiderTaskPlugDef } from './review-outsiders/group-outsider-task.plug';
 import { GroupOutsidersScreenDef } from './review-outsiders/group-outsiders.screen';
 import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.story';
-import { GroupJoinRequestNotificationDef } from './student-group/group-join-request.notification';
 import { GroupJoinRequestLingeringReminderNotificationDef } from './student-group/group-join-request-lingering-reminder.notification';
-import { StudentGroupOutsiderNotificationDef } from './student-group/student-group-outsider.notification';
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
 import { StreamCardScreenDef } from './view-stream/stream-card.screen';
 import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
@@ -107,10 +105,8 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     CandidateNoticeNotificationDef,
     StudentRemovedNotificationDef,
     StudentLeftNotificationDef,
-    StudentGroupOutsiderNotificationDef,
     StudentGroupSetupNotificationDef,
     StudentGroupLeftNotificationDef,
-    GroupJoinRequestNotificationDef,
     GroupJoinRequestReceivedNotificationDef,
     GroupJoinRequestLingeredNotificationDef,
     GroupJoinRequestLingeringReminderNotificationDef,
@@ -126,7 +122,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     AlumniReviewDueNotificationDef,
     StudyOutcomeChangedNotificationDef,
     StudentEnrolledNotificationDef,
-    EnrollmentRequestedNotificationDef,
     EnrollmentApprovedNotificationDef,
     EnrollmentDeclinedNotificationDef,
     StudentReinstatedNotificationDef,
@@ -135,6 +130,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
   plugs: [
     GroupJoinTaskPlugDef,
     GroupOutsiderTaskPlugDef,
+    EnrollmentRequestTaskPlugDef,
     // gen:plugs
   ],
 });

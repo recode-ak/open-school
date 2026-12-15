@@ -56,7 +56,14 @@ function ids() {
 const open = (executorId: string, key: string, kind = KIND, at = T0) =>
   expectOk(
     TaskAr.create(
-      { uuid: crypto.randomUUID(), kind, key, refs: refsOf(key), executorId },
+      {
+        uuid: crypto.randomUUID(),
+        kind,
+        key,
+        refs: refsOf(key),
+        executorId,
+        announce: false,
+      },
       at,
     ),
   );
@@ -259,5 +266,23 @@ describe('TaskSyncDcs', () => {
       expect(foreign.snapshot().status).toBe('open');
       expect(res.opened).toHaveLength(1);
     });
+  });
+});
+
+describe('TaskSyncDcs — тихо', () => {
+  it('недостающее дело и недостающий исполнитель у известного дела открыты без событий', () => {
+    const res = sync(
+      [open(A, 'p1')],
+      request([A, B], [item('p1'), item('p2')]),
+    );
+
+    expect(res.opened.map((t) => [t.executorId, t.key]).sort()).toEqual(
+      [
+        [A, 'p2'],
+        [B, 'p1'],
+        [B, 'p2'],
+      ].sort(),
+    );
+    expect(res.opened.flatMap((t) => t.pullEvents())).toEqual([]);
   });
 });
