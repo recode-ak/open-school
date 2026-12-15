@@ -8,11 +8,15 @@ import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamNextScreenDef } from '../choose-next/stream-next.screen';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import {
   MARKDOWN_STREAM_TITLE,
   STREAM_TOPIC_EXAMPLE,
   TopicRemovalDay,
 } from '../shared/stream-topic-data';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = { streamId: NOTICE_EXAMPLE_IDS.stream };
 
 /**
  * Напоминание выпускнику за двое суток до удаления темы: в какой день бот
@@ -47,6 +51,7 @@ export const TopicRemovalSoonNotificationDef = NotificationDef.define({
     advanced: {
       label: 'Модуль пройден',
       description: 'Тема удалится через два дня, «дальше» доступно.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         topicRemovalDay: STREAM_TOPIC_EXAMPLE.topicRemovalDay,
@@ -56,6 +61,7 @@ export const TopicRemovalSoonNotificationDef = NotificationDef.define({
     notAdvanced: {
       label: 'Модуль не пройден',
       description: '«Дальше» недоступно — только «повторить».',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         topicRemovalDay: STREAM_TOPIC_EXAMPLE.topicRemovalDay,
@@ -65,6 +71,7 @@ export const TopicRemovalSoonNotificationDef = NotificationDef.define({
     noDay: {
       label: 'Дня нет',
       description: 'Тему сняли между событием и чтением — «скоро».',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         canChooseNext: true,
@@ -74,6 +81,7 @@ export const TopicRemovalSoonNotificationDef = NotificationDef.define({
       label: 'Длинное название',
       description:
         'Длинное название потока — проверка лимита сообщения мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: LONG_STREAM_TITLE,
         topicRemovalDay: STREAM_TOPIC_EXAMPLE.topicRemovalDay,
@@ -84,6 +92,7 @@ export const TopicRemovalSoonNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Название потока со спецсимволами MarkdownV2 — экранирование.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: MARKDOWN_STREAM_TITLE,
         topicRemovalDay: STREAM_TOPIC_EXAMPLE.topicRemovalDay,

@@ -1,11 +1,11 @@
 import type { InstanceView, NotificationPreview } from 'dmg-ui';
 import {
   type AppChatViews,
-  type ComposedMessage,
+  type Message,
   type MessageOption,
+  MessagePreview,
   MessageRows,
   PlainText,
-  ScreenComposer,
 } from 'dmg-ui/chat-ui';
 import type { ExampleRenderer } from 'dmg-ui/testing';
 import { TELEGRAM_CAPABILITIES } from 'dmg-ui/tg-bot';
@@ -13,7 +13,8 @@ import { TELEGRAM_CAPABILITIES } from 'dmg-ui/tg-bot';
 /**
  * Кнопок в ряду у Telegram — `TELEGRAM_LIMITS.row`
  * (`node_modules/dmg-ui/packages/tg-bot/src/messenger/telegram.const.ts`);
- * из `dmg-ui/tg-bot` не экспортируется, сверка — тест рендерера.
+ * из `dmg-ui/tg-bot` не экспортируется, сверка — тест рендерера. Ряды режет
+ * порт мессенджера, а не `MessagePreview`: печать рядов — здесь.
  */
 const TELEGRAM_ROW = 8;
 
@@ -32,23 +33,21 @@ type TelegramSnapshotSpec = { readonly back?: boolean };
 /**
  * Рендер примеров для снимков (порт `ExampleRenderer` `dmg-ui`; альбом из
  * снимков — `docs/guides/testing/live-run.md`, «Альбом экранов — из снимков»):
- * экран — сборщик показа на возможностях Telegram с «Назад» беседы при
- * непустом пути; текст — как у `DialogRenderer` пакета; кнопки-ссылки —
- * строками `подпись (адрес)`, варианты — рядами Telegram, ряд — строкой
- * `[a] [b]`. Уведомление — текст представления (кнопки уведомления превью не
- * даёт: D-DEBT-45). Небезопасный адрес кнопки-ссылки, который Telegram
+ * сообщения экрана и уведомления собирает `MessagePreview` на возможностях
+ * Telegram, как их собирает беседа (D-UI-183, D-UI-184): у экрана — «Назад»
+ * беседы при непустом пути, у уведомления — ряд действий, переходы к экрану
+ * и кнопки-ссылки. Печать — как у `DialogRenderer` пакета: текст,
+ * кнопки-ссылки строками `подпись (адрес)`, варианты — рядами Telegram, ряд —
+ * строкой `[a] [b]`. Небезопасный адрес кнопки-ссылки, который Telegram
  * отбросит (`TelegramKeyboard.safe`), печатается как есть.
  * @see telegram-snapshot-renderer.test.ts
  */
 export class TelegramSnapshotRenderer implements ExampleRenderer {
-  private readonly composer: ScreenComposer;
+  private readonly preview: MessagePreview;
   private readonly back: boolean;
 
-  constructor(
-    private readonly views: AppChatViews,
-    spec: TelegramSnapshotSpec = {},
-  ) {
-    this.composer = new ScreenComposer(views, TELEGRAM_CAPABILITIES);
+  constructor(views: AppChatViews, spec: TelegramSnapshotSpec = {}) {
+    this.preview = new MessagePreview(views, TELEGRAM_CAPABILITIES);
     this.back = spec.back ?? true;
   }
 
@@ -73,18 +72,18 @@ export class TelegramSnapshotRenderer implements ExampleRenderer {
   }
 
   screen(view: InstanceView): string {
-    return this.composer
-      .compose(view, this.back)
-      .messages.map((message) => TelegramSnapshotRenderer.plain(message))
+    return this.preview
+      .screen(view, { back: this.back })
+      .map((message) => TelegramSnapshotRenderer.plain(message))
       .join('\n\n');
   }
 
   notification(preview: NotificationPreview): string {
-    return this.views.notification(preview.notification).text(preview.data);
+    return TelegramSnapshotRenderer.plain(this.preview.notification(preview));
   }
 
   /** Текст и кнопки сообщения; пустые части опускаются. */
-  private static plain(message: ComposedMessage): string {
+  private static plain(message: Message): string {
     return [
       PlainText.of(message.text),
       TelegramSnapshotRenderer.buttons(message),

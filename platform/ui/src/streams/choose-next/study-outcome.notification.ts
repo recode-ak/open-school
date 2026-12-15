@@ -4,11 +4,21 @@ import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import {
   MARKDOWN_STREAM_TITLE,
   STREAM_TOPIC_EXAMPLE,
 } from '../shared/stream-topic-data';
 import { StreamNextScreenDef } from './stream-next.screen';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+  moduleId: NOTICE_EXAMPLE_IDS.module,
+  outcome: 'advanced',
+};
 
 /**
  * Итог по модулю студенту: один тип сообщения на три исхода. Текст
@@ -43,6 +53,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       label: 'Модуль пройден',
       description:
         'Итог «пройден», в курсе есть следующий модуль: студент решает, что дальше.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'advanced',
@@ -52,6 +63,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       label: 'Курс пройден',
       description:
         'Модуль последний в курсе: поздравление вместо приглашения решить.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'advanced',
@@ -62,6 +74,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       label: 'Пройден, но не освоен',
       description:
         'Итог «пройден, но не освоен»: единственный путь — «Хочу повторить».',
+      payload: { ...EXAMPLE_PAYLOAD, outcome: 'not_advanced' },
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'not_advanced',
@@ -70,6 +83,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
     unfinished: {
       label: 'Не пройден',
       description: 'Итог «не пройден»: единственный путь — «Хочу повторить».',
+      payload: { ...EXAMPLE_PAYLOAD, outcome: 'unfinished' },
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'unfinished',
@@ -79,6 +93,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       label: 'Длинное название',
       description:
         'Длинное название потока — проверка лимита сообщения мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: LONG_STREAM_TITLE,
         outcome: 'advanced',
@@ -88,6 +103,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Название потока со спецсимволами MarkdownV2 — экранирование.',
+      payload: { ...EXAMPLE_PAYLOAD, outcome: 'unfinished' },
       data: {
         streamTitle: MARKDOWN_STREAM_TITLE,
         outcome: 'unfinished',

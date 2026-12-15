@@ -775,6 +775,20 @@ describe('полнота таблиц снимков', () => {
     expect(staleExclusions).toEqual([]);
     expect(staleSnapshots).toEqual([]);
   });
+
+  test('у примера уведомления с переходами — `payload`: без него снимок не покажет кнопку перехода', () => {
+    const withoutPayload = OpenSchoolUiSetDef.modules.flatMap((module) =>
+      module.notifications
+        .filter((def) => def.links().length > 0)
+        .flatMap((def) =>
+          Object.entries(def.examples)
+            .filter(([, example]) => example.payload === undefined)
+            .map(([example]) => `${def.name} ${example}`),
+        ),
+    );
+
+    expect(withoutPayload).toEqual([]);
+  });
 });
 
 describe('группа студентов — примеры и точечные проверки', () => {

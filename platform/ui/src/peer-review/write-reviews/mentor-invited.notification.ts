@@ -7,6 +7,16 @@ import { ReviewCampaignFields } from '../shared/review-data';
 import { STREAM_TITLE } from '../shared/review-examples';
 import { ReviewCampaignScreenDef } from './review-campaign.screen';
 
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  campaignId: '00000000-0000-4000-8000-0000000e0302',
+  context: 'stream_fate',
+  scopeId: '00000000-0000-4000-8000-0000000e0303',
+  subjectId: '00000000-0000-4000-8000-0000000e0304',
+  mentorId: '00000000-0000-4000-8000-0000000e0305',
+  subjectOutcome: 'completed_passed',
+};
+
 /** Ментор потока узнаёт, что открыто окно отзывов о его подопечном; субъекту — `subjectInvited`. */
 export const MentorInvitedNotificationDef = NotificationDef.define({
   name: 'mentorInvited',
@@ -27,6 +37,7 @@ export const MentorInvitedNotificationDef = NotificationDef.define({
     completed: {
       label: 'Подопечный завершил',
       description: 'Подопечный завершил обучение.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         context: 'stream_fate',
         title: STREAM_TITLE,
@@ -37,6 +48,7 @@ export const MentorInvitedNotificationDef = NotificationDef.define({
     left: {
       label: 'Подопечный выбыл',
       description: 'Подопечный покинул обучение.',
+      payload: { ...EXAMPLE_PAYLOAD, subjectOutcome: 'dropped' },
       data: {
         context: 'stream_fate',
         title: STREAM_TITLE,
@@ -47,6 +59,7 @@ export const MentorInvitedNotificationDef = NotificationDef.define({
     noName: {
       label: 'Без имени',
       description: 'Профиль подопечного не найден — запасное слово.',
+      payload: { ...EXAMPLE_PAYLOAD, subjectOutcome: 'never_started' },
       data: {
         context: 'stream_fate',
         title: STREAM_TITLE,

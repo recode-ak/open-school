@@ -13,7 +13,16 @@ import {
   GroupInviteUrlField,
 } from '../shared/group-invite-data';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { MARKDOWN_STREAM_TITLE } from '../shared/stream-topic-data';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+  moduleId: NOTICE_EXAMPLE_IDS.module,
+};
 
 /**
  * Студент узнаёт, что ментор принял его заявку в идущий поток. Получатель —
@@ -49,6 +58,7 @@ export const EnrollmentApprovedNotificationDef = NotificationDef.define({
       label: 'Заявка принята',
       description:
         'Ментор принял заявку в идущий поток; ссылка на группу есть: она — кнопкой «Войти в группу».',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         inviteUrl: GROUP_INVITE_EXAMPLE_URL,
@@ -58,12 +68,14 @@ export const EnrollmentApprovedNotificationDef = NotificationDef.define({
       label: 'Без ссылки на группу',
       description:
         'Ссылки на группу нет: кнопки «Войти в группу» и её строки нет, остаётся «🎓 Начать учёбу».',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle },
     },
     long: {
       label: 'Длинное название',
       description:
         'Длинное название потока и ссылка на группу — проверка лимитов сообщения мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: LONG_STREAM_TITLE,
         inviteUrl: GROUP_INVITE_EXAMPLE_URL,
@@ -73,12 +85,14 @@ export const EnrollmentApprovedNotificationDef = NotificationDef.define({
       label: 'Спецсимволы MarkdownV2',
       description:
         'Название потока со спецсимволами MarkdownV2 — проверка экранирования.',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: MARKDOWN_STREAM_TITLE },
     },
     noTitle: {
       label: 'Без названия потока',
       description:
         'Название потока не прочиталось (поток недоступен студенту): текст без названия, ссылка на группу есть.',
+      payload: EXAMPLE_PAYLOAD,
       data: { inviteUrl: GROUP_INVITE_EXAMPLE_URL },
     },
   },

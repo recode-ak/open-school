@@ -5,7 +5,11 @@ import {
 import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { AlumniReviewScreenDef } from './alumni-review.screen';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = { reviewId: NOTICE_EXAMPLE_IDS.review, count: 2 };
 
 /**
  * Организаторам школы пора пересмотреть выпускников. Событие круга пересмотра —
@@ -32,16 +36,19 @@ export const AlumniReviewDueNotificationDef = NotificationDef.define({
     review: {
       label: 'Типичный случай',
       description: 'Двое выпускников на пересмотре.',
+      payload: EXAMPLE_PAYLOAD,
       data: { count: 2 },
     },
     one: {
       label: 'Один человек',
       description: 'На пересмотре один выпускник.',
+      payload: { ...EXAMPLE_PAYLOAD, count: 1 },
       data: { count: 1 },
     },
     many: {
       label: 'Много людей',
       description: 'На пересмотре двенадцать выпускников.',
+      payload: { ...EXAMPLE_PAYLOAD, count: 12 },
       data: { count: 12 },
     },
   },

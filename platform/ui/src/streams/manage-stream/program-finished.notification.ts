@@ -14,6 +14,14 @@ import {
   StreamTitle,
   StudentName,
 } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+};
 
 /**
  * Ментор потока узнаёт, что студент прошёл программу модуля: все шаги
@@ -44,6 +52,7 @@ export const ProgramFinishedNotificationDef = NotificationDef.define({
       label: 'Программа пройдена',
       description:
         'Студент отметил все шаги модуля — ментору пора поставить итог.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: INACTIVITY_EXAMPLE.studentName,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
@@ -52,6 +61,7 @@ export const ProgramFinishedNotificationDef = NotificationDef.define({
     noName: {
       label: 'Без имени',
       description: 'Профиля студента нет — представление пишет «Студент».',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
       },
@@ -60,6 +70,7 @@ export const ProgramFinishedNotificationDef = NotificationDef.define({
       label: 'Длинное название и имя',
       description:
         'Длинное название потока и длинное имя студента — проверка лимитов мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: LONG_STUDENT_NAME,
         streamTitle: LONG_STREAM_TITLE,

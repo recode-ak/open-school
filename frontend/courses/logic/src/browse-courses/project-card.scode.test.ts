@@ -51,7 +51,7 @@ const open = (project: number) =>
     );
 
 describe('карточка проекта', () => {
-  test('средний проект — крошки курса и модуля, позиция и соседи, уроки с числом шагов; openLesson и next', async () => {
+  test('средний проект — крошки курса и модуля, позиция и соседи, уроки с числом шагов; openLesson, prev и next', async () => {
     const screen = await open(2);
 
     expect(screen.view().data).toEqual({
@@ -95,6 +95,13 @@ describe('карточка проекта', () => {
         moduleId: moduleId(1),
         projectId: projectId(2),
         lessonId: lessonId(2),
+      }),
+    );
+    expect(await screen.act({ action: 'prev', revision: 1, trace })).toEqual(
+      movedTo('projectCard', {
+        courseId: courseId(1),
+        moduleId: moduleId(1),
+        projectId: projectId(1),
       }),
     );
     expect(await screen.act({ action: 'next', revision: 1, trace })).toEqual(

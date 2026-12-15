@@ -13,8 +13,16 @@ import {
   StreamTitle,
   StudentName,
 } from '../shared/inactivity-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { MARKDOWN_NAME } from '../shared/student-group-data';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
+
+/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+};
 
 /**
  * Ментор потока и организаторы школы узнают, что студент вышел из группы
@@ -45,6 +53,7 @@ export const StudentGroupLeftNotificationDef = NotificationDef.define({
     left: {
       label: 'Студент вышел из группы',
       description: 'Студент вышел из группы студентов, запись на потоке жива.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: INACTIVITY_EXAMPLE.studentName,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
@@ -53,12 +62,14 @@ export const StudentGroupLeftNotificationDef = NotificationDef.define({
     noName: {
       label: 'Без имени',
       description: 'Профиля студента нет — представление пишет «Студент».',
+      payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: INACTIVITY_EXAMPLE.streamTitle },
     },
     long: {
       label: 'Длинное название и имя',
       description:
         'Длинное название потока и длинное имя студента — проверка лимитов мессенджера.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: LONG_STUDENT_NAME,
         streamTitle: LONG_STREAM_TITLE,
@@ -67,6 +78,7 @@ export const StudentGroupLeftNotificationDef = NotificationDef.define({
     markdown: {
       label: 'Спецсимволы MarkdownV2',
       description: 'Имя студента со спецсимволами MarkdownV2 — экранирование.',
+      payload: EXAMPLE_PAYLOAD,
       data: {
         studentName: MARKDOWN_NAME,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
