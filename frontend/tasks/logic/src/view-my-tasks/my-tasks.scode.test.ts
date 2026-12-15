@@ -121,12 +121,12 @@ describe('«Мои задачи» — открытие', () => {
 
 describe('«Мои задачи» — о ком дело', () => {
   test.each([
-    ['закрыт (blocked)', 'blocked', true],
-    ['открыт (open)', 'open', false],
-    ['признака нет', undefined, false],
+    { when: 'закрыт (blocked)', directChannel: 'blocked', directClosed: true },
+    { when: 'открыт (open)', directChannel: 'open', directClosed: false },
+    { when: 'признака нет', directChannel: undefined, directClosed: false },
   ] as const)(
-    'личный чат %s — directClosed %s',
-    async (_, directChannel, directClosed) => {
+    'личный чат $when — directClosed $directClosed',
+    async ({ directChannel, directClosed }) => {
       const kit = new TasksWorld()
         .withCase(1, { who: ALIYA })
         .withPerson(ALIYA, directChannel)
@@ -223,34 +223,40 @@ describe('«Мои задачи» — вклад ответил «дела не�
   // работе), а задачу ещё не закрыла реакция владельца: экран её не
   // показывает и не считает — на её месте соседняя.
   test.each([
-    [
-      'первое из трёх — на его месте следующее',
-      new TasksWorld().withCase(1, { gone: true }).withCase(2).withCase(3),
-      0,
-      { total: 2, page: 0, shown: caseTask(2).key },
-    ],
-    [
-      'последнее из трёх — на его месте предыдущее',
-      new TasksWorld().withCase(1).withCase(2).withCase(3, { gone: true }),
-      2,
-      { total: 2, page: 1, shown: caseTask(2).key },
-    ],
-    [
-      'два подряд — оба не в счёте, на их месте следующее',
-      new TasksWorld()
+    {
+      when: 'первое из трёх — на его месте следующее',
+      world: new TasksWorld()
+        .withCase(1, { gone: true })
+        .withCase(2)
+        .withCase(3),
+      page: 0,
+      expected: { total: 2, page: 0, shown: caseTask(2).key },
+    },
+    {
+      when: 'последнее из трёх — на его месте предыдущее',
+      world: new TasksWorld()
+        .withCase(1)
+        .withCase(2)
+        .withCase(3, { gone: true }),
+      page: 2,
+      expected: { total: 2, page: 1, shown: caseTask(2).key },
+    },
+    {
+      when: 'два подряд — оба не в счёте, на их месте следующее',
+      world: new TasksWorld()
         .withCase(1, { gone: true })
         .withCase(2, { gone: true })
         .withCase(3),
-      0,
-      { total: 1, page: 0, shown: caseTask(3).key },
-    ],
-    [
-      'единственное — дел нет',
-      new TasksWorld().withCase(1, { gone: true }),
-      0,
-      { total: 0, page: 0, shown: undefined },
-    ],
-  ] as const)('%s', async (_, world, page, expected) => {
+      page: 0,
+      expected: { total: 1, page: 0, shown: caseTask(3).key },
+    },
+    {
+      when: 'единственное — дел нет',
+      world: new TasksWorld().withCase(1, { gone: true }),
+      page: 0,
+      expected: { total: 0, page: 0, shown: undefined },
+    },
+  ] as const)('$when', async ({ world, page, expected }) => {
     const screen = await open(world.kit(), page);
 
     expect({
@@ -280,44 +286,49 @@ describe('«Мои задачи» — вида нет среди вкладов 
 
 describe('«Мои задачи» — какие действия видны', () => {
   test.each([
-    ['дел нет', new TasksWorld(), 0, ['mainMenu']],
-    [
-      'дело без вклада — без вариантов и профиля',
-      new TasksWorld().withTask({ ...caseTask(1), kind: 'wish.other' }),
-      0,
-      ['mainMenu'],
-    ],
-    [
-      'первое из трёх — варианты вклада, «Профиль», без «Пред.»',
-      threeCases(),
-      0,
-      ['profile', 'next', 'mainMenu', 'testCase.open'],
-    ],
-    [
-      'среднее из трёх — листание в обе стороны',
-      threeCases(),
-      1,
-      ['profile', 'prev', 'next', 'mainMenu', 'testCase.open'],
-    ],
-    [
-      'последнее из трёх — без «След.»',
-      threeCases(),
-      2,
-      ['profile', 'prev', 'mainMenu', 'testCase.open'],
-    ],
-    [
-      'профиля нет — без «Профиля»',
-      new TasksWorld().withCase(1, { who: ALIYA }),
-      0,
-      ['mainMenu', 'testCase.open'],
-    ],
-    [
-      'дело о себе — без «Профиля»',
-      new TasksWorld().withCase(1).withPerson(ALIYA),
-      0,
-      ['mainMenu', 'testCase.open'],
-    ],
-  ] as const)('%s', async (_, world, page, names) => {
+    {
+      when: 'дел нет',
+      world: new TasksWorld(),
+      page: 0,
+      names: ['mainMenu'],
+    },
+    {
+      when: 'дело без вклада — без вариантов и профиля',
+      world: new TasksWorld().withTask({ ...caseTask(1), kind: 'wish.other' }),
+      page: 0,
+      names: ['mainMenu'],
+    },
+    {
+      when: 'первое из трёх — варианты вклада, «Профиль», без «Пред.»',
+      world: threeCases(),
+      page: 0,
+      names: ['profile', 'next', 'mainMenu', 'testCase.open'],
+    },
+    {
+      when: 'среднее из трёх — листание в обе стороны',
+      world: threeCases(),
+      page: 1,
+      names: ['profile', 'prev', 'next', 'mainMenu', 'testCase.open'],
+    },
+    {
+      when: 'последнее из трёх — без «След.»',
+      world: threeCases(),
+      page: 2,
+      names: ['profile', 'prev', 'mainMenu', 'testCase.open'],
+    },
+    {
+      when: 'профиля нет — без «Профиля»',
+      world: new TasksWorld().withCase(1, { who: ALIYA }),
+      page: 0,
+      names: ['mainMenu', 'testCase.open'],
+    },
+    {
+      when: 'дело о себе — без «Профиля»',
+      world: new TasksWorld().withCase(1).withPerson(ALIYA),
+      page: 0,
+      names: ['mainMenu', 'testCase.open'],
+    },
+  ] as const)('$when', async ({ world, page, names }) => {
     const screen = await open(world.kit(), page);
 
     expect(actionNames(screen)).toEqual([...names]);

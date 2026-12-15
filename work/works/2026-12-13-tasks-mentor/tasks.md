@@ -13,8 +13,8 @@
 ## Ф1. «Мои задачи» на сервисном модуле
 
 - [x] Бриф Ф1 (`briefs/1-tasks-service.md`) → tech-lead UI, test-designer UI; architect (контракт места), data-keeper → служебная
-- [ ] Правка D-OS-19 в `docs/decisions.md` → architect → служебная
-- [ ] Место `taskKind` у `myTasks`, вклады трёх видов, заметки итога; уходят `DECIDABLE`, `KINDS`, `decided*` → test-designer, developer → Алексей US-1 (основа)
+- [x] Правка D-OS-19 в `docs/decisions.md` → architect → служебная
+- [x] Место `taskKind` у `myTasks`, вклады трёх видов, заметки итога; уходят `DECIDABLE`, `KINDS`, `decided*` → test-designer, developer → Алексей US-1 (основа)
 - [ ] Гейт фазы, ревью фазы → reviewer → служебная
 
 ## Ф2. «Новое дело» и заявка в идущий поток

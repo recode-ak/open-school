@@ -105,6 +105,10 @@ type Opened = Awaited<ReturnType<typeof open>>;
 const cardOf = (screen: Opened) =>
   (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
 
+/** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
+const faultsOf = (kit: RuntimeKit) =>
+  kit.faults.map(({ error }) => (error as Error).message);
+
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
@@ -170,21 +174,21 @@ describe('заявка в группу в «Моих задачах» — пок
     },
   );
 
-  test.each([
-    [
-      'NOT_FOUND',
-      GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
-    ],
-    [
-      'ACCESS_DENIED',
-      CoreErrors.ACCESS_DENIED.make({
+  test.each<{ error: DomainError }>([
+    {
+      error: GroupParticipantErrors.NOT_FOUND.make({
+        participantId: PARTICIPANT,
+      }),
+    },
+    {
+      error: CoreErrors.ACCESS_DENIED.make({
         rule: 'canDecide',
         denyMessage: 'Решают организаторы школы',
       }),
-    ],
-  ] as const)(
-    'отказ чтения заявки %s — дела нет: карточки нет, экран открыт',
-    async (_code, error: DomainError) => {
+    },
+  ])(
+    'отказ чтения заявки $error.code — дела нет: карточки нет, экран открыт',
+    async ({ error }) => {
       const kit = kitOf();
       kit.ucs.answer(GetGroupJoinRequestUcDef, refuse(error));
 
@@ -205,6 +209,9 @@ describe('заявка в группу в «Моих задачах» — пок
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('refused');
+    expect(faultsOf(kit)).toEqual([
+      'groupJoinTask: отказ чтения заявки SERVER_INTERNAL',
+    ]);
   });
 
   test('refs не по схеме вида — дела нет, заявку не читают', async () => {
@@ -217,21 +224,21 @@ describe('заявка в группу в «Моих задачах» — пок
   });
 
   test.each([
-    ['профиля нет', ok([])],
-    ['отказ чтения профилей', refuse(CoreErrors.SERVER_INTERNAL.make())],
-  ] as const)(
-    '%s — показ есть, в данных «без имени»',
-    async (_case, answer) => {
-      const kit = kitOf();
-      kit.ucs.answer(GetUsersByIdsUcDef, answer);
-
-      const screen = await open(kit);
-
-      expect(cardOf(screen)).toMatchObject({
-        case: { data: { participantId: PARTICIPANT, name: 'без имени' } },
-      });
+    { when: 'профиля нет', answer: ok([]) },
+    {
+      when: 'отказ чтения профилей',
+      answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
     },
-  );
+  ])('$when — показ есть, в данных «без имени»', async ({ answer }) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetUsersByIdsUcDef, answer);
+
+    const screen = await open(kit);
+
+    expect(cardOf(screen)).toMatchObject({
+      case: { data: { participantId: PARTICIPANT, name: 'без имени' } },
+    });
+  });
 });
 
 describe('заявка в группу в «Моих задачах» — решения', () => {
@@ -301,12 +308,10 @@ describe('заявка в группу в «Моих задачах» — реш
 
   const REFUSALS = [
     [
-      'REQUEST_NOT_PENDING',
       GroupParticipantErrors.REQUEST_NOT_PENDING.make(),
       'ℹ️ Это дело уже решено.',
     ],
     [
-      'NOT_FOUND',
       GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
       'ℹ️ Решать уже не нужно: заявки больше нет.',
     ],
@@ -317,15 +322,18 @@ describe('заявка в группу в «Моих задачах» — реш
   ] as const;
 
   test.each(
-    REFUSALS.flatMap(([code, error, note]) =>
-      DECISIONS.map(
-        ([variant, uc, input]) =>
-          [code, variant, error, note, uc, input] as const,
-      ),
+    REFUSALS.flatMap(([error, note]) =>
+      DECISIONS.map(([variant, uc, input]) => ({
+        error,
+        note,
+        variant,
+        uc,
+        input,
+      })),
     ),
   )(
-    'отказ %s у «%s» — заметка «уже решено», экран на месте',
-    async (_code, variant, error, note, uc, input) => {
+    'отказ $error.code у варианта $variant — заметка «уже решено», экран на месте',
+    async ({ error, note, variant, uc, input }) => {
       const kit = kitOf();
       kit.ucs.answer(uc, refuse(error));
       const screen = await open(kit);

@@ -108,6 +108,10 @@ type Opened = Awaited<ReturnType<typeof open>>;
 const cardOf = (screen: Opened) =>
   (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
 
+/** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
+const faultsOf = (kit: RuntimeKit) =>
+  kit.faults.map(({ error }) => (error as Error).message);
+
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
@@ -178,21 +182,21 @@ describe('участник без основания в «Моих задача�
     },
   );
 
-  test.each([
-    [
-      'NOT_FOUND',
-      GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
-    ],
-    [
-      'ACCESS_DENIED',
-      CoreErrors.ACCESS_DENIED.make({
+  test.each<{ error: DomainError }>([
+    {
+      error: GroupParticipantErrors.NOT_FOUND.make({
+        participantId: PARTICIPANT,
+      }),
+    },
+    {
+      error: CoreErrors.ACCESS_DENIED.make({
         rule: 'canDecide',
         denyMessage: 'Решают организаторы школы',
       }),
-    ],
-  ] as const)(
-    'отказ чтения участника %s — дела нет: карточки нет, экран открыт',
-    async (_code, error: DomainError) => {
+    },
+  ])(
+    'отказ чтения участника $error.code — дела нет: карточки нет, экран открыт',
+    async ({ error }) => {
       const kit = kitOf();
       kit.ucs.answer(GetGroupOutsiderUcDef, refuse(error));
 
@@ -213,6 +217,9 @@ describe('участник без основания в «Моих задача�
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('refused');
+    expect(faultsOf(kit)).toEqual([
+      'groupOutsiderTask: отказ чтения участника SERVER_INTERNAL',
+    ]);
   });
 
   test('refs не по схеме вида — дела нет, участника не читают', async () => {
@@ -265,12 +272,12 @@ describe('участник без основания в «Моих задача�
     expect(callsOf(kit, 'excludeOutsider')).toEqual([]);
   });
 
-  test.each([
-    ['со словом', { note: 'Поток закончился' }],
-    ['без слова', {}],
-  ] as const)(
-    '«Исключить» %s — excludeOutsider с участником и словом как есть, заметка с именем',
-    async (_case, input) => {
+  test.each<{ when: string; input: { note?: string } }>([
+    { when: 'со словом', input: { note: 'Поток закончился' } },
+    { when: 'без слова', input: {} },
+  ])(
+    '«Исключить» $when — excludeOutsider с участником и словом как есть, заметка с именем',
+    async ({ input }) => {
       const kit = kitOf();
       const screen = await open(kit);
 
@@ -289,17 +296,14 @@ describe('участник без основания в «Моих задача�
 
   const REFUSALS = [
     [
-      'NOT_OUTSIDER',
       GroupParticipantErrors.NOT_OUTSIDER.make(),
       `ℹ️ Решать уже не нужно: ${NAME} — решение уже принято, человек вышел из группы или теперь учится.`,
     ],
     [
-      'HAS_BASIS',
       GroupParticipantErrors.HAS_BASIS.make(),
       `ℹ️ Решать уже не нужно: ${NAME} теперь учится или работает в школе.`,
     ],
     [
-      'NOT_FOUND',
       GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
       `ℹ️ Решать уже не нужно: ${NAME} — участника группы больше нет.`,
     ],
@@ -310,15 +314,18 @@ describe('участник без основания в «Моих задача�
   ] as const;
 
   test.each(
-    REFUSALS.flatMap(([code, error, note]) =>
-      DECISIONS.map(
-        ([variant, uc, extra]) =>
-          [code, variant, error, note, uc, extra] as const,
-      ),
+    REFUSALS.flatMap(([error, note]) =>
+      DECISIONS.map(([variant, uc, extra]) => ({
+        error,
+        note,
+        variant,
+        uc,
+        extra,
+      })),
     ),
   )(
-    'отказ %s у «%s» — своя заметка «решать уже не нужно», экран на месте',
-    async (_code, variant, error, note, uc, extra) => {
+    'отказ $error.code у варианта $variant — своя заметка «решать уже не нужно», экран на месте',
+    async ({ error, note, variant, uc, extra }) => {
       const kit = kitOf();
       kit.ucs.answer(uc, refuse(error));
       const screen = await open(kit);

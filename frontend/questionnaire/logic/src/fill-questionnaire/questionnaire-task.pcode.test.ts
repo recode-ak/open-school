@@ -101,6 +101,10 @@ type Opened = Awaited<ReturnType<typeof open>>;
 const cardOf = (screen: Opened) =>
   (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
 
+/** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
+const faultsOf = (kit: RuntimeKit) =>
+  kit.faults.map(({ error }) => (error as Error).message);
+
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
@@ -218,21 +222,21 @@ describe('начатая анкета в «Моих задачах» — пок�
     expect(cardOf(screen)).toBeUndefined();
   });
 
-  test.each([
-    [
-      'NOT_FOUND',
-      QuestionnaireErrors.NOT_FOUND.make({ questionnaireId: QUESTIONNAIRE }),
-    ],
-    [
-      'ACCESS_DENIED',
-      CoreErrors.ACCESS_DENIED.make({
+  test.each<{ error: DomainError }>([
+    {
+      error: QuestionnaireErrors.NOT_FOUND.make({
+        questionnaireId: QUESTIONNAIRE,
+      }),
+    },
+    {
+      error: CoreErrors.ACCESS_DENIED.make({
         rule: 'isRespondent',
         denyMessage: 'Анкета не твоя',
       }),
-    ],
-  ] as const)(
-    'отказ чтения анкеты %s — дела нет: карточки нет, экран открыт',
-    async (_code, error: DomainError) => {
+    },
+  ])(
+    'отказ чтения анкеты $error.code — дела нет: карточки нет, экран открыт',
+    async ({ error }) => {
       const kit = kitOf();
       kit.ucs.answer(GetRespondentViewUcDef, refuse(error));
 
@@ -253,6 +257,9 @@ describe('начатая анкета в «Моих задачах» — пок�
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('refused');
+    expect(faultsOf(kit)).toEqual([
+      'questionnaireTask: отказ чтения анкеты SERVER_INTERNAL',
+    ]);
   });
 
   test('refs не по схеме вида — дела нет, анкету не читают', async () => {

@@ -1,13 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { ContactLinks } from '@o-scl/fe-profile-chat/public';
-import { PlainText, TextBuilder } from 'dmg-ui/chat-ui';
+import { PlainText, PlugLines, TextBuilder } from 'dmg-ui/chat-ui';
 import { MyTasksView } from './my-tasks.view';
 
 // Карточка «Моих задач» в беседе: тексты показа вклада, «о ком» и «Ждёт»
 // сервиса, строки вариантов «подпись — что будет»; полные тексты и ряды —
-// снимки примеров `myTasks`. Здесь — то, чего снимок не различает: строка
-// уведомления вклада в карточку не идёт, ряд вариантов, «Ждёт» сегодня и без
-// момента, «✉️» с ником, без ника и без профиля.
+// снимки примеров `myTasks`. Здесь — смысл вида без повтора снимка: раскладка
+// (роль каждой строки и разрывы абзацев) по тому, что есть в данных, шапка
+// «k из N», имя «о ком», дни дела без карточки; строка уведомления вклада в
+// карточку не идёт, ряд вариантов, «Ждёт» сегодня и без момента, «✉️» с
+// ником, без ника и без профиля. Снимок превью лежит в `runners/bot` и в набор
+// тестов канала не входит: правку раскладки без этих тестов ловит только он.
 
 const ALIYA = {
   uuid: '00000000-0000-4000-8000-0000000a0101',
@@ -24,7 +27,7 @@ const SHOW = {
   key: 'sample.case',
   texts: {
     title: 'Дело модуля',
-    lines: ['Строка сведений'],
+    lines: ['Строка сведений', 'Вторая строка'],
     notice: NOTICE,
   },
   variants: [
@@ -48,16 +51,47 @@ const caseOf = (extra: Record<string, unknown> = {}) => ({
   },
 });
 
-/** Непустые строки текста по данным; набор вариантов подставной. */
-const linesOf = (data: Record<string, unknown>) => {
+/** Текст по данным, строками — с пустыми строками разрывов; набор вариантов подставной. */
+const textOf = (data: Record<string, unknown>) => {
   const output = MyTasksView.render(
     { data, context: { timeZone: 'Asia/Oral' } } as never,
     { message: (text: unknown) => text, options: [] } as never,
   );
-  return PlainText.of(output as never)
-    .split('\n')
-    .filter((line) => line.trim() !== '');
+  return PlainText.of(output as never).split('\n');
 };
+
+/** Непустые строки текста по данным. */
+const linesOf = (data: Record<string, unknown>) =>
+  textOf(data).filter((line) => line.trim() !== '');
+
+/**
+ * Раскладка: роль каждой строки — шапка, тексты показа, строки сервиса по
+ * значку, вариант по номеру; `¶` — пустая строка разрыва абзаца.
+ */
+const layoutOf = (data: Record<string, unknown>) => {
+  const variants = PlugLines.variants(SHOW as never);
+  return textOf(data).map((line) => {
+    if (line === '') return '¶';
+    if (line === SHOW.texts.title) return 'title';
+    if (SHOW.texts.lines.includes(line)) return 'line';
+    if (variants.includes(line)) return `variant ${variants.indexOf(line)}`;
+    const role = ROLES.find(([mark]) => line.startsWith(mark));
+    return role === undefined ? line : role[1];
+  });
+};
+
+/** Значки строк сервиса и их роли в раскладке. */
+const ROLES = [
+  ['📋', 'head'],
+  ['👤', 'who'],
+  ['💬', 'nick'],
+  ['⏳', 'waits'],
+  ['✉️', 'closed'],
+] as const;
+
+/** Строка «👤» карточки. */
+const whoOf = (data: Record<string, unknown>) =>
+  linesOf(data).find((line) => line.startsWith('👤'));
 
 /** Строка «✉️» кирпича связи: слова держит он, вид только ставит её в карточку. */
 const closedLineOf = (contact: ContactLinks): string => {
@@ -85,7 +119,7 @@ describe('«Мои задачи» — карточка дела', () => {
     const output = MyTasksView.render(
       { data: caseOf(), context: { timeZone: 'Asia/Oral' } } as never,
       {
-        message: (_: unknown, options: unknown) => options,
+        message: (text: unknown, options: unknown) => ({ text, options }),
         options: [
           { kind: 'action', name: 'next', label: 'n' },
           { kind: 'action', name: 'mainMenu', label: 'm' },
@@ -93,9 +127,9 @@ describe('«Мои задачи» — карточка дела', () => {
           { kind: 'action', name: 'sampleTask.reject', label: 'r' },
         ],
       } as never,
-    ) as unknown as { name: string; row?: string }[];
+    ) as unknown as { options: { name: string; row?: string }[] };
 
-    expect(output.map(({ name, row }) => [name, row])).toEqual([
+    expect(output.options.map(({ name, row }) => [name, row])).toEqual([
       ['next', 'pages'],
       ['mainMenu', undefined],
       ['sampleTask.accept', 'decide'],
@@ -117,6 +151,78 @@ describe('«Мои задачи» — карточка дела', () => {
     expect(
       waitOf({ total: 1, page: 0, card: { kind: 'other', waitingDays: 0 } }),
     ).toContain('меньше суток');
+  });
+
+  test('шапка — номер дела с единицы и счёт дел, затем разрыв абзаца', () => {
+    const [head, gap] = textOf({ ...caseOf(), total: 5, page: 1 });
+
+    expect(head?.startsWith('📋')).toBe(true);
+    expect(head?.endsWith(' · 2 из 5')).toBe(true);
+    expect(gap).toBe('');
+  });
+
+  test.each([
+    {
+      when: 'о ком и «Ждёт»',
+      extra: {},
+      service: ['who', 'nick', 'waits'],
+    },
+    {
+      when: 'только о ком',
+      extra: { waiting: undefined },
+      service: ['who', 'nick'],
+    },
+    {
+      when: 'только «Ждёт»',
+      extra: { about: undefined },
+      service: ['waits'],
+    },
+  ])(
+    'раскладка: $when — свой абзац строк сервиса между текстами и вариантами',
+    ({ extra, service }) => {
+      expect(layoutOf(caseOf(extra))).toEqual([
+        'head',
+        '¶',
+        'title',
+        'line',
+        'line',
+        '¶',
+        ...service,
+        '¶',
+        'variant 0',
+        'variant 1',
+      ]);
+    },
+  );
+
+  test('раскладка: ни о ком, ни «Ждёт», ни вариантов — текст кончается текстами показа', () => {
+    expect(
+      layoutOf(
+        caseOf({
+          case: { ...SHOW, variants: [] },
+          about: undefined,
+          waiting: undefined,
+        }),
+      ),
+    ).toEqual(['head', '¶', 'title', 'line', 'line']);
+  });
+
+  test('«👤 Кто:» — имя человека дела; профиля нет — «Без имени» и без строки ника', () => {
+    const noProfile = caseOf({
+      about: { userId: ALIYA.uuid, directClosed: false },
+      waiting: undefined,
+    });
+
+    expect(whoOf(caseOf())?.endsWith(` ${ALIYA.name}`)).toBe(true);
+    expect(whoOf(noProfile)?.endsWith(' Без имени')).toBe(true);
+    expect(layoutOf(noProfile)).toContain('who');
+    expect(layoutOf(noProfile)).not.toContain('nick');
+  });
+
+  test('дело без карточки — «Ждёт» в днях', () => {
+    expect(
+      waitOf({ total: 1, page: 0, card: { kind: 'other', waitingDays: 4 } }),
+    ).toEndWith(' 4 дн.');
   });
 
   test('закрытый личный чат — строка «✉️» с ником и без; профиля нет — «как найдёшь»; открыт — строки нет', () => {

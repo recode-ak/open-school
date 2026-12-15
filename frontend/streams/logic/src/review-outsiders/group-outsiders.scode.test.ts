@@ -372,10 +372,9 @@ describe('«Участники без основания» — «Оставит�
 
 describe('«Участники без основания» — «решать уже не нужно» по коду отказа', () => {
   const REFUSALS = [
-    ['NOT_OUTSIDER', GroupParticipantErrors.NOT_OUTSIDER.make(), 'notOutsider'],
-    ['HAS_BASIS', GroupParticipantErrors.HAS_BASIS.make(), 'hasBasis'],
+    [GroupParticipantErrors.NOT_OUTSIDER.make(), 'notOutsider'],
+    [GroupParticipantErrors.HAS_BASIS.make(), 'hasBasis'],
     [
-      'NOT_FOUND',
       GroupParticipantErrors.NOT_FOUND.make({
         participantId: OUTSIDER_ONE.participantId,
       }),
@@ -388,12 +387,12 @@ describe('«Участники без основания» — «решать у
   ] as const;
 
   test.each(
-    REFUSALS.flatMap(([code, error, note]) =>
-      ACTIONS.map(([action, uc]) => [code, action, error, note, uc] as const),
+    REFUSALS.flatMap(([error, note]) =>
+      ACTIONS.map(([action, uc]) => ({ error, note, action, uc })),
     ),
   )(
-    '%s у «%s» перехвачен: экран перечитан, отказа нет, своя заметка с именем',
-    async (_code, action, error, note, uc) => {
+    '$error.code у действия $action перехвачен: экран перечитан, отказа нет, своя заметка с именем',
+    async ({ error, note, action, uc }) => {
       const kit = world().kit();
       kit.ucs.answer(uc, refuse(error));
       const screen = await open(kit);
