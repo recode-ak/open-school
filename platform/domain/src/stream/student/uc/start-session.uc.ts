@@ -37,5 +37,5 @@ export const StartSessionUcDef = UseCaseDef.define({
     StudentErrors.STUDY_CLOSED,
     StudentErrors.STREAM_NOT_STARTED,
   ],
-  emits: [StudentEvents.sessionClosed],
+  emits: [StudentEvents.sessionClosed, StudentEvents.studyResumed],
 });

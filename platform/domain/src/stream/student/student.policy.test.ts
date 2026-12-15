@@ -9,7 +9,7 @@ import {
   stored as streamStored,
 } from '../stream/stream.fixture';
 import { StudentAr } from './student.ar';
-import { stored, USER } from './student.fixture';
+import { OTHER_USER, stored, USER } from './student.fixture';
 import { StudentPolicy } from './student.policy';
 
 // Перенос `policy.test.ts` (canViewProgress, canCompleteStep, canManageStudent)
@@ -101,6 +101,50 @@ describe.each([
     expect(rule.evaluate(who(USER, 'GUEST'), ctx)).toMatchObject({
       allowed: false,
       rule: name,
+    });
+  });
+});
+
+// Д-11: «Оставить» — только ментор потока записи; простой читают сам студент
+// и ментор потока. Администратор — субъект с ролью ADMIN (урок ревью Ф3, S1).
+describe('StudentPolicy.canKeep — только ментор потока', () => {
+  const { canKeep } = StudentPolicy.rules;
+
+  it('ментор потока — allowed', () => {
+    expect(canKeep.evaluate(who(MENTOR, 'GUEST'), ctx)).toEqual(allowed);
+  });
+
+  it.each([
+    ['ментор другого потока', who(OTHER_MENTOR, 'GUEST')],
+    ['сам студент', who(USER, 'GUEST')],
+    ['администратор', userSubject({ uuid: OTHER_MENTOR, roles: ['ADMIN'] })],
+    ['гость', who(OTHER_USER, 'GUEST')],
+  ])('%s — denied', (_, subject) => {
+    expect(canKeep.evaluate(subject, ctx)).toMatchObject({
+      allowed: false,
+      rule: 'canKeep',
+    });
+  });
+});
+
+describe('StudentPolicy.canSeeIdle — сам студент или ментор потока', () => {
+  const { canSeeIdle } = StudentPolicy.rules;
+
+  it.each([
+    ['сам студент', who(USER, 'GUEST')],
+    ['ментор потока', who(MENTOR, 'GUEST')],
+  ])('%s — allowed', (_, subject) => {
+    expect(canSeeIdle.evaluate(subject, ctx)).toEqual(allowed);
+  });
+
+  it.each([
+    ['другой студент', who(OTHER_USER, 'GUEST')],
+    ['ментор другого потока', who(OTHER_MENTOR, 'GUEST')],
+    ['администратор', userSubject({ uuid: OTHER_MENTOR, roles: ['ADMIN'] })],
+  ])('%s — denied', (_, subject) => {
+    expect(canSeeIdle.evaluate(subject, ctx)).toMatchObject({
+      allowed: false,
+      rule: 'canSeeIdle',
     });
   });
 });

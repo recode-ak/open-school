@@ -14,7 +14,6 @@
 - Уведомление [Студент покинул группу](studentGroupLeft.md), событие [Студент ушёл из группы студентов](../../open-school/stream/events.md#student/leftGroup) → [Карточка потока](streamCard.md)
 - Уведомление [Студент покинул учёбу](studentLeft.md), событие [Студент снят с учёбы](../../open-school/stream/events.md#student/abandoned) → [Карточка потока](streamCard.md)
 - Уведомление [Ты снят с учёбы](studentRemoved.md), событие [Студент снят с учёбы](../../open-school/stream/events.md#student/abandoned) → [Карточка потока](streamCard.md)
-- Уведомление [Учёба стоит](studyStalled.md), событие [Студент не занимается](../../open-school/stream/events.md#student/inactivityWarning) → [Карточка потока](streamCard.md)
 - Действие [⬅️ К потоку](../learning/streamProgram.md#toStream) на экране [📖 Программа модуля](../learning/streamProgram.md) → [Карточка потока](streamCard.md)
 - Действие [📋 Поток](../learning/studyHub.md#toStream) на экране [🎓 Моя учёба](../learning/studyHub.md) → [Карточка потока](streamCard.md)
 - Действие [📋 Поток](../learning/studyProgress.md#toStream) на экране [📊 Прогресс студента](../learning/studyProgress.md) → [Карточка потока](streamCard.md)
@@ -22,8 +21,6 @@
 - Действие [⬅️ К потоку](../peer-review/scopeReviews.md#toStream) на экране [💬 Отзывы потока](../peer-review/scopeReviews.md) → [Карточка потока](streamCard.md)
 - Действие [🔎 Поток](../profile/profileMentoring.md#stream) на экране [🧭 Менторство](../profile/profileMentoring.md) → [Карточка потока](streamCard.md)
 - Действие [⬅️ К потоку](enrollmentRequests.md#toStream) на экране [📨 Заявки](enrollmentRequests.md) → [Карточка потока](streamCard.md)
-- Действие [⚠️ Снять с учёбы](removeCandidate.md#markAbandoned) на экране [🛑 Кандидат на снятие](removeCandidate.md) → [Карточка потока](streamCard.md)
-- Действие [К потоку](removeCandidate.md#toStream) на экране [🛑 Кандидат на снятие](removeCandidate.md) → [Карточка потока](streamCard.md)
 - Действие [Открыть поток](streamCatalog.md#open) на экране [📚 Потоки курсов](streamCatalog.md) → [Карточка потока](streamCard.md)
 - Действие [📝 Создать поток](streamCreate.md#create) на экране [📝 Новый поток](streamCreate.md) → [Карточка потока](streamCard.md)
 - Действие [К потоку](streamEnroll.md#toStream) на экране [📝 Запись на поток](streamEnroll.md) → [Карточка потока](streamCard.md)
@@ -44,7 +41,7 @@
 - → Включает: [Карточка потока](streamCard.md), [📋 Детали потока](streamDetails.md), [✏️ Изменить поток](streamEdit.md), [🚪 Вы покинули учёбу](streamLeft.md)
 - → Ведёт в сторис: [Программа модуля](../learning/viewProgram.md), [Мои потоки](../mentoring/myStreams.md), [Отзывы потока](../peer-review/readScopeReviews.md), [Профиль](../profile/viewProfile.md), [Что дальше?](chooseNext.md), [Заявка в поток](decideEnrollmentRequest.md), [Запись на поток](enrollInStream.md), [Студенты потока](viewStreamStudents.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Моя учёба](../learning/myStudy.md), [Программа модуля](../learning/viewProgram.md), [Прогресс студента](../learning/viewStudentProgress.md), [Мои потоки](../mentoring/myStreams.md), [Отзывы потока](../peer-review/readScopeReviews.md), [Профиль](../profile/viewProfile.md), [Каталог потоков](browseStreams.md), [Что дальше?](chooseNext.md), [Заявка в поток](decideEnrollmentRequest.md), [Запись на поток](enrollInStream.md), [Управление потоком](manageStream.md), [Новый поток](newStream.md), [Студенты потока](viewStreamStudents.md)
+- ← Ведёт в сторис: [Моя учёба](../learning/myStudy.md), [Программа модуля](../learning/viewProgram.md), [Прогресс студента](../learning/viewStudentProgress.md), [Мои потоки](../mentoring/myStreams.md), [Отзывы потока](../peer-review/readScopeReviews.md), [Профиль](../profile/viewProfile.md), [Каталог потоков](browseStreams.md), [Что дальше?](chooseNext.md), [Заявка в поток](decideEnrollmentRequest.md), [Запись на поток](enrollInStream.md), [Новый поток](newStream.md), [Студенты потока](viewStreamStudents.md)
 
 ## Свойства
 

@@ -66,7 +66,10 @@ import { SyncStreamContentUc } from './stream/uc/sync-stream-content.uc';
 import type { StreamNumeratorRepo } from './stream-numerator/stream-numerator.repo';
 import { GetNextStreamNumberUc } from './stream-numerator/uc/get-next-stream-number.uc';
 import { CloseEnrollmentRequestTaskEr } from './student/er/close-enrollment-request-task.er';
+import { CloseIdleTasksEr } from './student/er/close-idle-tasks.er';
 import { OpenEnrollmentRequestTaskEr } from './student/er/open-enrollment-request-task.er';
+import { OpenStudentIdleTaskEr } from './student/er/open-student-idle-task.er';
+import { OpenStudyStalledTaskEr } from './student/er/open-study-stalled-task.er';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
 import { SessionSweepJob } from './student/job/session-sweep.job';
 import { SyncStudentTasksJob } from './student/job/sync-student-tasks.job';
@@ -83,11 +86,12 @@ import { EndSessionUc } from './student/uc/end-session.uc';
 import { EnrollStudentUc } from './student/uc/enroll-student.uc';
 import { GetStudentUc } from './student/uc/get-student.uc';
 import { GetStudentHistoryUc } from './student/uc/get-student-history.uc';
+import { GetStudentIdleUc } from './student/uc/get-student-idle.uc';
 import { GetStudentInStreamUc } from './student/uc/get-student-in-stream.uc';
-import { GetStudentInactivityUc } from './student/uc/get-student-inactivity.uc';
 import { GetStudentProgressUc } from './student/uc/get-student-progress.uc';
 import { GetUserStudyUc } from './student/uc/get-user-study.uc';
 import { KeepAlumniUc } from './student/uc/keep-alumni.uc';
+import { KeepStudentUc } from './student/uc/keep-student.uc';
 import { ListAlumniReviewUc } from './student/uc/list-alumni-review.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
@@ -188,7 +192,8 @@ export const streamMap = {
     reinstateStudent: ReinstateStudentUc,
     getStudentProgress: GetStudentProgressUc,
     getStudentHistory: GetStudentHistoryUc,
-    getStudentInactivity: GetStudentInactivityUc,
+    getStudentIdle: GetStudentIdleUc,
+    keepStudent: KeepStudentUc,
     acceptGroupLeave: AcceptGroupLeaveUc,
     listGroupExclusions: ListGroupExclusionsUc,
     setNextPreference: SetNextPreferenceUc,
@@ -232,6 +237,9 @@ export const streamMap = {
     cancelOutsiderTasks: CancelOutsiderTasksEr,
     openEnrollmentRequestTask: OpenEnrollmentRequestTaskEr,
     closeEnrollmentRequestTask: CloseEnrollmentRequestTaskEr,
+    openStudyStalledTask: OpenStudyStalledTaskEr,
+    openStudentIdleTask: OpenStudentIdleTaskEr,
+    closeIdleTasks: CloseIdleTasksEr,
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,

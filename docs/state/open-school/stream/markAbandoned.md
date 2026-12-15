@@ -13,7 +13,7 @@
 - → Публикует: [Студент снят с учёбы](events.md#student/abandoned)
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Нельзя снять студента с учёбы: он уже не учится.](errors.md#student/STUDENT_NOT_STUDYING)
 - → Работает с агрегатом: [Студент](student.md)
-- ← Вызывает UC: [⛔ Снять с учёбы](../../openSchoolUi/mentoring/studentOutcome.md#abandon), [⚠️ Снять с учёбы](../../openSchoolUi/streams/removeCandidate.md#markAbandoned)
+- ← Вызывает UC: [⛔ Снять с учёбы](../../openSchoolUi/mentoring/studentOutcome.md#abandon)
 
 ## Свойства
 

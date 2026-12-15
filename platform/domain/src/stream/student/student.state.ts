@@ -43,21 +43,35 @@ export const StepRecordVo = v.pipe(
 );
 
 /**
- * Вид уведомления о бездействии: у студента и у ментора независимые цепочки
- * повтора «через 2 дня».
+ * Вид отметки простоя: студенту или ментору сообщено в этот простой. По
+ * отметке обход не сообщает второй раз, а дело простоя «ждёт» (`StudentAr`).
  */
 export const StudentNoticeKind = F.picklist(
   ['inactivity_warn_student', 'inactivity_warn_mentor'],
-  'вида уведомления о бездействии',
+  'вида отметки простоя: студенту или ментору сообщено',
 );
 
-/** Маркер отправленного уведомления: вид и время (до минуты). */
+/** Отметка простоя: кому и когда сообщено (до минуты). */
 export const StudentNoticeVo = v.pipe(
   v.object({
     kind: StudentNoticeKind,
-    sentAt: F.timestamp('последней отправки уведомления'),
+    sentAt: F.timestamp('когда сообщено о простое'),
   }),
-  v.description('Маркер отправленного уведомления о бездействии'),
+  v.description('Отметка простоя: кому и когда сообщено'),
+);
+
+/**
+ * Решение ментора «Оставить»: держится до сброса цепочки простоя. `until` —
+ * с какого момента напомнить снова; нет — не напоминать до нового простоя.
+ */
+export const MentorKeepVo = v.pipe(
+  v.object({
+    at: F.timestamp('решения ментора «Оставить»'),
+    until: v.optional(
+      F.timestamp('до какого момента не напоминать ментору; нет — без срока'),
+    ),
+  }),
+  v.description('Решение ментора «Оставить»: держится до сброса цепочки'),
 );
 
 /** Кто или что закрыло занятие. `reconstructed` — восстановлено по шагам. */
@@ -194,14 +208,16 @@ export const StudentState = v.object({
   alumniReview: v.optional(AlumniReviewVo),
   currentStepId: F.uuid('текущего шага'),
   steps: v.pipe(v.array(StepRecordVo), v.description('Шаги студента')),
-  notices: F.service(
-    v.optional(
-      v.pipe(
-        v.array(StudentNoticeVo),
-        v.description('Маркеры уведомлений о бездействии'),
+  notices: v.optional(
+    v.pipe(
+      v.array(StudentNoticeVo),
+      v.description(
+        'Отметки простоя: студенту / ментору сообщено в этот простой',
       ),
     ),
   ),
+  // Отдельное поле, а не вид отметки: прежний код при откате его отбрасывает
+  mentorKeep: v.optional(MentorKeepVo),
   studySessions: v.optional(
     v.pipe(
       v.array(StudySessionVo),
@@ -215,5 +231,6 @@ export const StudentState = v.object({
 export type StudentState = v.InferOutput<typeof StudentState>;
 export type StepRecord = StudentState['steps'][number];
 export type StudentNoticeKind = v.InferOutput<typeof StudentNoticeKind>;
+export type MentorKeep = v.InferOutput<typeof MentorKeepVo>;
 export type StudySession = v.InferOutput<typeof StudySessionVo>;
 export type StudySessionClosedBy = (typeof STUDY_SESSION_CLOSERS)[number];

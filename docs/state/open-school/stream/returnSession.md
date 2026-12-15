@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Публикует: [Занятие закончено](events.md#student/sessionClosed)
+- → Публикует: [Занятие закончено](events.md#student/sessionClosed), [Учёба возобновлена](events.md#student/studyResumed)
 - → Отказывает ошибкой: [Возвращать нечего: занятие не было закрыто по таймеру.](errors.md#student/STUDENT_NOTHING_TO_RETURN), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Вернуть занятие уже нельзя: прошло больше 3 часов. Начни новое — «🎓 Моя учёба».](errors.md#student/STUDENT_RETURN_EXPIRED), [Ты уже начал новое занятие — прошлое вернуть нельзя.](errors.md#student/STUDENT_SESSION_SUPERSEDED), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [↩️ Я занимался — вернуть](../../openSchoolUi/learning/sessionTimedOut.md#return), [↩️ Вернуть занятие](../../openSchoolUi/learning/studyHub.md#returnSession)

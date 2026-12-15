@@ -21,10 +21,10 @@ import {
   StudentState,
 } from './student.state';
 import {
+  type IdleState,
   type InactivityFacts,
   MINUTE_MS,
   type ModuleSign,
-  NOTICE_EVERY_DAYS,
   type OutcomeCategory,
   OutcomeCategoryVo,
   type OutcomeSign,
@@ -40,6 +40,9 @@ import {
 import { StudySessionLog, StudySessionViewVo } from './study-session-log';
 
 const {
+  ALREADY_KEPT,
+  AWAITS_OUTCOME,
+  IDLE_RESUMED,
   NOT_ABANDONED,
   NOT_ENROLLED,
   NOT_STUDYING,
@@ -211,13 +214,17 @@ type NextPreference = NonNullable<
 >['nextPreference'];
 
 /**
- * Студент наружу: state без маркеров уведомлений и сырых занятий плюс ответы
- * вопросов агрегата. Клиенты не разбирают `status` и занятия сами.
+ * Студент наружу: state без отметок простоя, решения «Оставить» и сырых
+ * занятий плюс ответы вопросов агрегата. Клиенты не разбирают `status` и занятия сами.
  */
 export const StudentView = v.pipe(
   v.object({
-    ...v.omit(StudentState, ['notices', 'alumniReview', 'studySessions'])
-      .entries,
+    ...v.omit(StudentState, [
+      'notices',
+      'mentorKeep',
+      'alumniReview',
+      'studySessions',
+    ]).entries,
     session: StudySessionViewVo,
     outcome: v.pipe(
       v.object({
@@ -256,7 +263,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Агрегат Student — запись пользователя на потоке: выдача и завершение шагов,
- * занятия, исход и уведомления о бездействии. Вопросы о занятиях —
+ * занятия, исход и простой (отметки обхода, «Оставить»). Вопросы о занятиях —
  * `StudySessionLog`; меняет занятия только агрегат.
  *
  * Жизненный цикл — в `StudentArDef.transitions`. Правила зачисления,
@@ -530,8 +537,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Точка отсчёта бездействия: позднее из последней активности и `activeSince`
-   * (одобрение заявки, возврат в поток) — вернувшийся не «бездействует» с
-   * давнего шага. Нет ни того, ни другого — `undefined`.
+   * (запуск потока, одобрение заявки, возврат в поток) — вернувшийся не
+   * «бездействует» с давнего шага. Нет ни того, ни другого — `undefined`.
    */
   idleSince(): Timestamp | undefined {
     const last = this.lastActivityAt();
@@ -571,12 +578,56 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Пора ли уведомить о бездействии: студент учится, не ждёт итога и пришло
-   * время хотя бы одного уведомления — студенту или ментору.
+   * Пора ли обходу сообщить о простое — студенту или ментору (правило —
+   * `dueNotices`).
    */
   needsInactivityNotice(at: Timestamp, facts: InactivityFacts): boolean {
     const due = this.dueNotices(at, facts);
     return due.student || due.mentor;
+  }
+
+  /**
+   * Ждёт ли дело «Учёба стоит» студента: простой идёт и обход уже сообщил
+   * студенту. По отметке, а не по дням: сверка раньше обхода в день порога
+   * дело не заводит — «Новое дело» приносит обход.
+   */
+  stalledCase(facts: InactivityFacts): boolean {
+    return (
+      this.idleGoes(facts) &&
+      this.noticedAt('inactivity_warn_student') !== undefined
+    );
+  }
+
+  /**
+   * Ждёт ли дело ментора «не занимается»: простой идёт, обход сообщил
+   * ментору и «Оставить» не глушит — решения нет, или у него есть срок и
+   * отметка ментора новее решения (обход сообщил снова, когда срок вышел).
+   */
+  idleCase(facts: InactivityFacts): boolean {
+    const mentorAt = this.noticedAt('inactivity_warn_mentor');
+    if (!this.idleGoes(facts) || mentorAt === undefined) return false;
+    const keep = this.state.mentorKeep;
+    return (
+      keep === undefined || (keep.until !== undefined && mentorAt > keep.at)
+    );
+  }
+
+  /**
+   * Простой на момент `at`: полные дни, ждут ли дела студента и ментора,
+   * отметки обхода и решение «Оставить» — одно чтение для карточек дел.
+   */
+  idleState(at: Timestamp, facts: InactivityFacts): IdleState {
+    const studentNoticedAt = this.noticedAt('inactivity_warn_student');
+    const mentorNoticedAt = this.noticedAt('inactivity_warn_mentor');
+    const keep = this.state.mentorKeep;
+    return {
+      days: this.inactiveDays(at),
+      stalled: this.stalledCase(facts),
+      idle: this.idleCase(facts),
+      ...(studentNoticedAt === undefined ? {} : { studentNoticedAt }),
+      ...(mentorNoticedAt === undefined ? {} : { mentorNoticedAt }),
+      ...(keep === undefined ? {} : { keep: { ...keep } }),
+    };
   }
 
   /**
@@ -589,7 +640,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Состояние наружу: state без `notices`, `alumniReview` и `studySessions`,
+   * Состояние наружу: state без `notices`, `mentorKeep`, `alumniReview` и `studySessions`,
    * блок `session` и ответы вопросов.
    */
   override view(): StudentView {
@@ -598,12 +649,17 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   // ── Переходы ──
 
-  /** Активация: зачислен → учится; сбрасывает цепочку уведомлений о бездействии. */
+  /**
+   * Активация при запуске потока: зачислен → учится; `activeSince = at` —
+   * простой не старше запуска, даже если шаг выдан давно. Цепочка простоя
+   * снимается тихо: у зачисленного дел простоя нет.
+   */
   activate(
     at: Timestamp,
   ): Result<void, RejectOf<typeof StudentArDef, 'activate'>> {
     return this.transition('activate', at, (draft) => {
-      draft.notices = [];
+      draft.activeSince = at;
+      this.clearIdle(draft);
       return ok();
     });
   }
@@ -622,7 +678,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       draft.currentStepId = firstStepId;
       draft.steps = [{ stepId: firstStepId, status: 'issued', issuedAt: at }];
       draft.activeSince = at;
-      draft.notices = [];
+      this.clearIdle(draft);
       emit(StudentEvents.requestApproved.make({ ...this.ref(), moduleId }));
       return ok();
     });
@@ -665,7 +721,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Возврат выбывшего: ушёл → учится с шага `resumeStepId` (его выбирает
    * вызывающий по снимку потока; нет записи шага — выдаётся в `at`). Причина
-   * ухода и маркеры уведомлений снимаются, `activeSince = at` — отсчёт
+   * ухода и цепочка простоя снимаются тихо, `activeSince = at` — отсчёт
    * бездействия; событие `reinstated`.
    */
   reinstate(
@@ -674,7 +730,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   ): Result<void, RejectOf<typeof StudentArDef, 'reinstate'>> {
     return this.transition('reinstate', at, (draft, emit) => {
       delete draft.abandonDetails;
-      draft.notices = [];
+      this.clearIdle(draft);
       draft.activeSince = at;
       if (!this.hasIssued(resumeStepId)) {
         draft.steps.push({
@@ -857,7 +913,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * Завершение текущего шага в живом занятии и выдача следующего. Порядок
    * отказов — живость записи, занятие (и для повтора), шаг: повтор последнего
    * шага после конца программы — `SESSION_REQUIRED`; последний шаг закрывает
-   * занятие `program_end`.
+   * занятие `program_end`. Сбрасывает цепочку простоя (`studyResumed`).
    * @see student.ar.test.ts — describe `StudentAr.completeStep`
    */
   completeStep(
@@ -885,7 +941,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       if (target === undefined) return STEP_NOT_ISSUED.err();
       target.status = 'completed';
       target.completedAt = at;
-      draft.notices = [];
+      this.resumeStudy(draft, emit);
       const touched = log.touched(live, at);
       if (nextStepId === undefined) {
         const closed = log.closed(touched, 'program_end', at);
@@ -912,7 +968,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Зачёт шага синхронизацией контента (F-80): запись становится
    * `completed` с пометкой `content_sync` (нет записи — создаётся). Текущий
-   * шаг, уведомления и события не меняются; завершённый — `already_credited`.
+   * шаг, отметки простоя и события не меняются; завершённый — `already_credited`.
    */
   creditStep(
     stepId: string,
@@ -945,7 +1001,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * (`STREAM_NOT_STARTED`). Живое занятие уже идёт — `reused`: это
    * действие, таймер и напоминания сбрасываются. Открытое с истёкшим
    * таймером (Job ещё не закрыл) закрывается по таймеру без события, и
-   * открывается новое. Сбрасывает уведомления о бездействии.
+   * открывается новое. Сбрасывает цепочку простоя (`studyResumed`, если непуста).
    */
   startSession(
     at: Timestamp,
@@ -958,8 +1014,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     const log = this.sessions();
     const live = log.live(at);
     const open = log.open();
-    return this.change(at, (draft) => {
-      draft.notices = [];
+    return this.change(at, (draft, emit) => {
+      this.resumeStudy(draft, emit);
       if (live !== undefined) {
         draft.studySessions = log.replacingLast(log.touched(live, at));
         return ok({ startedAt: live.startedAt, reused: true });
@@ -1027,7 +1083,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * «Продолжаю» на напоминание: таймер живого занятия и напоминания
-   * сбрасываются, как и уведомления о бездействии. Ответ — таймер занятия.
+   * сбрасываются, как и цепочка простоя. Ответ — таймер занятия.
    */
   continueSession(
     at: Timestamp,
@@ -1039,9 +1095,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     const log = this.sessions();
     const live = log.live(at);
     if (live === undefined) return SESSION_NOT_OPEN.err();
-    return this.change(at, (draft) => {
+    return this.change(at, (draft, emit) => {
       draft.studySessions = log.replacingLast(log.touched(live, at));
-      draft.notices = [];
+      this.resumeStudy(draft, emit);
       return ok({ idleMinutes: live.idleMinutes });
     });
   }
@@ -1049,7 +1105,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Возврат последнего занятия, закрытого по таймеру (и открытого с
    * истёкшим), в окне возврата: то же занятие снова открыто, `returned`,
-   * таймер заново. Повтор над уже возвращённым — `Ok` без изменений.
+   * таймер заново, цепочка простоя сброшена (`studyResumed`). Повтор над
+   * уже возвращённым — `Ok` без изменений.
    * @see student.ar.test.ts — describe `StudentAr.returnSession`
    */
   returnSession(
@@ -1074,9 +1131,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       return NOTHING_TO_RETURN.err();
     }
     if (!log.canReturn(last, at)) return RETURN_EXPIRED.err();
-    return this.change(at, (draft) => {
+    return this.change(at, (draft, emit) => {
       draft.studySessions = log.replacingLast(log.reopened(last, at));
-      draft.notices = [];
+      this.resumeStudy(draft, emit);
       return ok({ idleMinutes: last.idleMinutes });
     });
   }
@@ -1116,23 +1173,20 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Уведомления о бездействии: студенту с 5-го дня, ментору с 7-го, затем
-   * каждые 2 дня (цепочки независимы). Ставит маркеры с временем до минуты и
-   * публикует `inactivityWarning` / `inactivityRemoveCandidate`; `wasWarned` —
-   * был ли маркер студента до этого прогона. Ждущему итога (`facts`) не
-   * шлётся ничего, выданные маркеры остаются. Нечего слать — без изменений.
+   * Обход простоя: по правилу `dueNotices` ставит отметки «сообщено» (время
+   * до минуты) и публикует `inactivityWarning` студенту и
+   * `inactivityReported` ментору — по разу на простой; ментору снова, когда
+   * вышел срок «Оставить». Нечего сообщать — без изменений.
    */
   noticeInactivity(at: Timestamp, facts: InactivityFacts): Result<void, never> {
     const due = this.dueNotices(at, facts);
     if (!due.student && !due.mentor) return ok();
-    const wasWarned =
-      this.lastNoticeAt('inactivity_warn_student') !== undefined;
     const sentAt = Math.floor(at / MINUTE_MS) * MINUTE_MS;
     return this.change(at, (draft, emit) => {
       const sent: StudentNoticeKind[] = [];
       if (due.student) sent.push('inactivity_warn_student');
       if (due.mentor) sent.push('inactivity_warn_mentor');
-      // Последняя запись по виду единственная значимая: историю не копим
+      // Отметка по виду одна: повтор ментору в срок «Оставить» её заменяет
       draft.notices = [
         ...(draft.notices ?? []).filter((n) => !sent.includes(n.kind)),
         ...sent.map((kind) => ({ kind, sentAt })),
@@ -1142,14 +1196,42 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         emit(StudentEvents.inactivityWarning.make({ ...ids, days: due.days }));
       }
       if (due.mentor) {
-        emit(
-          StudentEvents.inactivityRemoveCandidate.make({
-            ...ids,
-            days: due.days,
-            wasWarned,
-          }),
-        );
+        emit(StudentEvents.inactivityReported.make({ ...ids, days: due.days }));
       }
+      return ok();
+    });
+  }
+
+  /**
+   * «Оставить» ментора: решение `{at, until?}` глушит дело «не занимается»
+   * до `until` (нет — до нового простоя), событие `mentorKept`; отметки не
+   * трогаются. Отказы по порядку: не учится или поток не идёт —
+   * `NOT_STUDYING`; ждёт итога — `AWAITS_OUTCOME`; ментору не сообщено —
+   * `IDLE_RESUMED`; дело не ждёт, решение действует — `ALREADY_KEPT`.
+   */
+  keep(
+    until: Timestamp | undefined,
+    facts: InactivityFacts,
+    at: Timestamp,
+  ): Result<
+    void,
+    | ErrorOf<typeof NOT_STUDYING>
+    | ErrorOf<typeof AWAITS_OUTCOME>
+    | ErrorOf<typeof IDLE_RESUMED>
+    | ErrorOf<typeof ALREADY_KEPT>
+  > {
+    if (this.state.status !== 'active' || !facts.streamRunning) {
+      return NOT_STUDYING.err();
+    }
+    if (facts.awaitsOutcome) return AWAITS_OUTCOME.err();
+    if (this.noticedAt('inactivity_warn_mentor') === undefined) {
+      return IDLE_RESUMED.err();
+    }
+    if (!this.idleCase(facts)) return ALREADY_KEPT.err();
+    const term = until === undefined ? {} : { until };
+    return this.change(at, (draft, emit) => {
+      draft.mentorKeep = { at, ...term };
+      emit(StudentEvents.mentorKept.make({ ...this.ref(), ...term }));
       return ok();
     });
   }
@@ -1194,8 +1276,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   private stateView(at?: Timestamp): StudentView {
     const {
       notices: _,
-      alumniReview: __,
-      studySessions: ___,
+      mentorKeep: __,
+      alumniReview: ___,
+      studySessions: ____,
       ...rest
     } = structuredClone(this.state);
     return {
@@ -1244,47 +1327,84 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     );
   }
 
-  private lastNoticeAt(kind: StudentNoticeKind): Timestamp | undefined {
+  /** Когда обход сообщил о простое — студенту или ментору; не сообщал — `undefined`. */
+  private noticedAt(kind: StudentNoticeKind): Timestamp | undefined {
     return this.state.notices?.find((n) => n.kind === kind)?.sentAt;
+  }
+
+  /** Простой идёт: запись учится, поток идёт и итога она не ждёт. */
+  private idleGoes({ awaitsOutcome, streamRunning }: InactivityFacts): boolean {
+    return this.state.status === 'active' && streamRunning && !awaitsOutcome;
+  }
+
+  /** Цепочка простоя непуста: есть отметка обхода или решение «Оставить». */
+  private hasIdleChain(): boolean {
+    return (
+      (this.state.notices?.length ?? 0) > 0 ||
+      this.state.mentorKeep !== undefined
+    );
+  }
+
+  /**
+   * Действие студента (шаг, начало, продолжение, возврат занятия) сбрасывает
+   * цепочку простоя; непустая — событие `studyResumed` (дела простоя уходят).
+   */
+  private resumeStudy(
+    draft: StudentState,
+    emit: (event: StudentEvent) => void,
+  ): void {
+    const resumed = this.hasIdleChain();
+    this.clearIdle(draft);
+    if (resumed) emit(StudentEvents.studyResumed.make(this.ref()));
+  }
+
+  /** Тихий сброс цепочки простоя: отметки и решение «Оставить». */
+  private clearIdle(draft: StudentState): void {
+    draft.notices = [];
+    delete draft.mentorKeep;
   }
 
   /**
    * Полных дней без активности на момент `at`: от `idleSince()`, нет его — от
-   * зачисления. Читают Job бездействия и `getStudentInactivity` — одно
-   * вычисление на всех.
+   * зачисления. Читают обход простоя, `getStudentIdle` и состав потока —
+   * одно вычисление на всех.
    */
   inactiveDays(at: Timestamp): number {
     const from = this.idleSince() ?? this.state.enrolledAt;
     return Math.floor((at - from) / DAY_MS);
   }
 
-  /** Настало ли время уведомления вида `kind`: маркера нет или прошло ≥ периода. */
-  private noticeDue(kind: StudentNoticeKind, at: Timestamp): boolean {
-    const last = this.lastNoticeAt(kind);
-    return (
-      last === undefined ||
-      Math.floor((at - last) / DAY_MS) >= NOTICE_EVERY_DAYS
-    );
-  }
-
+  /**
+   * Кому обходу пора сообщить о простое в `at`. Простой идёт (`idleGoes`) и
+   * дней не меньше порога: студенту — с 5-го дня, если в этот простой не
+   * сообщено; ментору — с 7-го, если не сообщено или срок «Оставить» вышел
+   * (`until ≤ at`), а отметка не новее решения. Ждущему итога, зачисленному
+   * и в неидущем потоке — никому; выданные отметки остаются.
+   */
   private dueNotices(
     at: Timestamp,
-    { awaitsOutcome }: InactivityFacts,
+    facts: InactivityFacts,
   ): {
     days: number;
     student: boolean;
     mentor: boolean;
   } {
     const days = this.inactiveDays(at);
-    const studying =
-      this.isInProgress() && !awaitsOutcome && days >= WARN_AFTER_DAYS;
+    const goes = this.idleGoes(facts) && days >= WARN_AFTER_DAYS;
+    const mentorAt = this.noticedAt('inactivity_warn_mentor');
+    const keep = this.state.mentorKeep;
+    const keepExpired =
+      keep?.until !== undefined &&
+      keep.until <= at &&
+      mentorAt !== undefined &&
+      mentorAt <= keep.at;
     return {
       days,
-      student: studying && this.noticeDue('inactivity_warn_student', at),
+      student: goes && this.noticedAt('inactivity_warn_student') === undefined,
       mentor:
-        studying &&
+        goes &&
         days >= REMOVE_AFTER_DAYS &&
-        this.noticeDue('inactivity_warn_mentor', at),
+        (mentorAt === undefined || keepExpired),
     };
   }
 }

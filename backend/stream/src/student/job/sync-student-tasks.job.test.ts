@@ -5,7 +5,7 @@ import {
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream';
 import { SyncTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
-import { CoreErrors, ok } from 'dmg-core';
+import { CoreErrors, type InputOf, ok } from 'dmg-core';
 import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk, StubFacade, testUuid } from 'dmg-core/testing';
 import {
@@ -14,6 +14,8 @@ import {
   makeEnv,
   OTHER_ID,
   OTHER_STREAM,
+  STEP_1,
+  STEP_2,
   STREAM,
   streamOf,
   studentState,
@@ -21,9 +23,10 @@ import {
 } from '../uc/student-uc.fixture';
 import { SyncStudentTasksJob } from './sync-student-tasks.job';
 
-// Задание собирает ждущие заявки в идущий поток (репозиторий), находит
-// ментора каждого потока и зовёт `syncTasks` по одному разу на вид от
-// системы задания. Конверт дела — `EnrollmentRequestTask`; ветки сверки —
+// Задание собирает ждущее в записях — заявки в идущий поток и дела простоя
+// (по отметкам обхода, правило — `StudentAr`, Д-4) — находит потоки одним
+// чтением и зовёт `syncTasks` по одному разу на вид от системы задания.
+// Конверты — `EnrollmentRequestTask`, `StudentIdleTasks`; ветки сверки —
 // `TaskSyncDcs`.
 
 const GONE_STREAM = testUuid(90);
@@ -58,6 +61,13 @@ const run = async () =>
 
 const inputs = () =>
   tasks.received.map(({ def, input }) => [def.name, input] as const);
+/** Вход `syncTasks` одного вида; вида не было — `undefined`. */
+const syncOf = (kind: string) =>
+  tasks.received
+    // `received` не типизирован по Def: заглушка отвечает только на `syncTasks`
+    .map(({ input }) => input as InputOf<typeof SyncTasksUcDef>)
+    .find((input) => input.kind === kind);
+const { enrollmentRequest, studyStalled, studentIdle } = STREAM_TASK_KINDS;
 
 describe('SyncStudentTasksJob', () => {
   it('ждущие заявки двух потоков — один syncTasks вида: ключ, refs, ментор своего потока, since — подача', async () => {
@@ -80,34 +90,36 @@ describe('SyncStudentTasksJob', () => {
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 1, failed: 0 });
-    expect(inputs()).toEqual([
-      [
-        'syncTasks',
-        {
-          kind: STREAM_TASK_KINDS.enrollmentRequest,
-          items: [
-            {
-              key: REQ_A,
-              refs: { studentId: REQ_A, userId: USER_A, streamId: STREAM },
-              executorIds: [MENTOR_ID],
-              since: AT_A,
+    expect(report).toEqual({ processed: 3, failed: 0 });
+    expect(inputs()[0]).toEqual([
+      'syncTasks',
+      {
+        kind: STREAM_TASK_KINDS.enrollmentRequest,
+        items: [
+          {
+            key: REQ_A,
+            refs: { studentId: REQ_A, userId: USER_A, streamId: STREAM },
+            executorIds: [MENTOR_ID],
+            since: AT_A,
+          },
+          {
+            key: REQ_B,
+            refs: {
+              studentId: REQ_B,
+              userId: USER_B,
+              streamId: OTHER_STREAM,
             },
-            {
-              key: REQ_B,
-              refs: {
-                studentId: REQ_B,
-                userId: USER_B,
-                streamId: OTHER_STREAM,
-              },
-              executorIds: [OTHER_ID],
-              since: AT_B,
-            },
-          ],
-        },
-      ],
+            executorIds: [OTHER_ID],
+            since: AT_B,
+          },
+        ],
+      },
     ]);
-    expect(tasks.received[0]?.caller.kind).toBe('system');
+    expect(tasks.received.map(({ caller }) => caller.kind)).toEqual([
+      'system',
+      'system',
+      'system',
+    ]);
   });
 
   it('заявка без потока — пропуск', async () => {
@@ -117,26 +129,35 @@ describe('SyncStudentTasksJob', () => {
 
     await run();
 
-    expect(inputs()).toEqual([
-      ['syncTasks', { kind: STREAM_TASK_KINDS.enrollmentRequest, items: [] }],
-    ]);
+    expect(syncOf(enrollmentRequest)).toEqual({
+      kind: enrollmentRequest,
+      items: [],
+    });
   });
 
-  it('заявок нет — syncTasks с пустым списком: так закрываются решённые без события', async () => {
+  it('ждущего нет — syncTasks каждого вида с пустым списком: так закрываются решённые без события', async () => {
     const report = await run();
 
-    expect(report).toEqual({ processed: 1, failed: 0 });
-    expect(inputs()).toEqual([
-      ['syncTasks', { kind: STREAM_TASK_KINDS.enrollmentRequest, items: [] }],
-    ]);
+    expect(report).toEqual({ processed: 3, failed: 0 });
+    expect(inputs()).toEqual(
+      [enrollmentRequest, studyStalled, studentIdle].map((kind) => [
+        'syncTasks',
+        { kind, items: [] },
+      ]),
+    );
   });
 
-  it('отказ syncTasks — в отчёте {processed: 0, failed: 1} и запись в лог', async () => {
-    tasks.answer(SyncTasksUcDef, () => CoreErrors.SERVER_INTERNAL.err());
+  it('отказ syncTasks одного вида не останавливает другие — {processed: 2, failed: 1} и запись в лог', async () => {
+    tasks.answer(SyncTasksUcDef, ({ kind }) =>
+      kind === enrollmentRequest
+        ? CoreErrors.SERVER_INTERNAL.err()
+        : ok({ opened: 0, closed: 0 }),
+    );
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 0, failed: 1 });
+    expect(report).toEqual({ processed: 2, failed: 1 });
+    expect(syncOf(studentIdle)).toBeDefined();
     expect(env.ctx.logs.some((l) => l.level === 'error')).toBe(true);
   });
 
@@ -149,7 +170,13 @@ describe('SyncStudentTasksJob', () => {
     },
     { case: 'без перемен — лога нет', opened: 0, closed: 0, logged: 0 },
   ])('сверка $case', async ({ opened, closed, logged }) => {
-    tasks.answer(SyncTasksUcDef, () => ok({ opened, closed }));
+    tasks.answer(SyncTasksUcDef, ({ kind }) =>
+      ok(
+        kind === enrollmentRequest
+          ? { opened, closed }
+          : { opened: 0, closed: 0 },
+      ),
+    );
 
     await run();
 
@@ -164,5 +191,146 @@ describe('SyncStudentTasksJob', () => {
         }),
       ),
     );
+  });
+});
+
+// П-4: дела простоя — по отметкам обхода и правилу `StudentAr` (Д-4), а не по
+// дням: сверка раньше обхода в день порога дела не заводит.
+describe('SyncStudentTasksJob — дела простоя', () => {
+  const NOW = T0 + 10 * DAY;
+  const STUDENT_AT = T0 + 5 * DAY;
+  const MENTOR_AT = T0 + 7 * DAY;
+  const studentMark = {
+    kind: 'inactivity_warn_student' as const,
+    sentAt: STUDENT_AT,
+  };
+  const mentorMark = {
+    kind: 'inactivity_warn_mentor' as const,
+    sentAt: MENTOR_AT,
+  };
+  const A = testUuid(21);
+  const USER = testUuid(31);
+  const idle = (extra: Parameters<typeof studentState>[1] = {}) =>
+    studentState('active', { uuid: A, userId: USER, ...extra });
+  const refs = { studentId: A, userId: USER, streamId: STREAM };
+
+  beforeEach(() => env.ctx.setNow(NOW));
+
+  it('учащийся с отметкой студента — «Учёба стоит» ему, since — отметка; с отметкой ментора — «не занимается» ментору потока', async () => {
+    env.seedStudents(idle({ notices: [studentMark, mentorMark] }));
+
+    await run();
+
+    expect(syncOf(studyStalled)).toEqual({
+      kind: studyStalled,
+      items: [{ key: A, refs, executorIds: [USER], since: STUDENT_AT }],
+    });
+    expect(syncOf(studentIdle)).toEqual({
+      kind: studentIdle,
+      items: [{ key: A, refs, executorIds: [MENTOR_ID], since: MENTOR_AT }],
+    });
+  });
+
+  it('ментор — из потока записи (другой поток — его ментор)', async () => {
+    env.seedStudents(
+      idle({ streamId: OTHER_STREAM, notices: [studentMark, mentorMark] }),
+    );
+
+    await run();
+
+    expect(syncOf(studentIdle)?.items).toEqual([
+      expect.objectContaining({ executorIds: [OTHER_ID] }),
+    ]);
+  });
+
+  it.each([
+    ['без отметок (6-й день до обхода)', idle(), [], []],
+    [
+      'оставлен до будущего',
+      idle({
+        notices: [studentMark, mentorMark],
+        mentorKeep: { at: T0 + 8 * DAY, until: NOW + DAY },
+      }),
+      [studyStalled],
+      [],
+    ],
+    [
+      'оставлен, срок вышел, отметка старше решения (до обхода)',
+      idle({
+        notices: [studentMark, mentorMark],
+        mentorKeep: { at: T0 + 8 * DAY, until: NOW - DAY },
+      }),
+      [studyStalled],
+      [],
+    ],
+    [
+      'зачисленный с прежними отметками',
+      studentState('enrolled', { uuid: A, notices: [studentMark, mentorMark] }),
+      [],
+      [],
+    ],
+    [
+      'ждёт итога',
+      idle({
+        notices: [studentMark, mentorMark],
+        steps: [
+          {
+            stepId: STEP_1,
+            status: 'completed',
+            issuedAt: T0,
+            completedAt: T0,
+          },
+          {
+            stepId: STEP_2,
+            status: 'completed',
+            issuedAt: T0,
+            completedAt: T0,
+          },
+        ],
+      }),
+      [],
+      [],
+    ],
+  ] as const)(
+    '%s — дел простоя нет сверх ожидаемых',
+    async (_, state, stalled, mentor) => {
+      env.seedStudents(state);
+
+      await run();
+
+      expect(syncOf(studyStalled)?.items.length).toBe(stalled.length);
+      expect(syncOf(studentIdle)?.items.length).toBe(mentor.length);
+    },
+  );
+
+  it('запись в потоке в наборе — дел нет; поток не найден — пропуск', async () => {
+    env.seedStreams(streamOf('enrollment'));
+    env.seedStudents(
+      idle({ notices: [studentMark, mentorMark] }),
+      idle({
+        uuid: testUuid(22),
+        streamId: testUuid(90),
+        notices: [studentMark, mentorMark],
+      }),
+    );
+
+    await run();
+
+    expect(syncOf(studyStalled)?.items).toEqual([]);
+    expect(syncOf(studentIdle)?.items).toEqual([]);
+  });
+
+  it('три вида одним прогоном: заявки — по-прежнему', async () => {
+    env.seedStudents(
+      idle({ notices: [studentMark] }),
+      studentState('requested', { uuid: REQ_A, userId: USER_A }),
+    );
+
+    const report = await run();
+
+    expect(report).toEqual({ processed: 3, failed: 0 });
+    expect(syncOf(enrollmentRequest)?.items).toHaveLength(1);
+    expect(syncOf(studyStalled)?.items).toHaveLength(1);
+    expect(syncOf(studentIdle)?.items).toEqual([]);
   });
 });

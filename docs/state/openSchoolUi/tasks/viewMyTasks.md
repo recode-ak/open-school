@@ -17,7 +17,7 @@
 
 ## Переходы
 
-- [📋 Мои задачи](myTasks.md) → [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [Участники без основания](../streams/groupOutsiders.md) (📋 Весь список), [📝 Анкета](../streams/requestQuestionnaire.md) (📝 Анкета), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
+- [📋 Мои задачи](myTasks.md) → [Шаг занятия](../learning/studyStep.md) (▶️ К учёбе), [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [Участники без основания](../streams/groupOutsiders.md) (📋 Весь список), [🤝 Оставить](../streams/keepTerm.md) (🤝 Оставить), [📝 Анкета](../streams/requestQuestionnaire.md) (📝 Анкета), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
 
 ## Связи
 

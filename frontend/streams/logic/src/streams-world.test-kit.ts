@@ -16,11 +16,9 @@ import {
   GetGroupInviteUcDef,
   GetStreamMembersUcDef,
   GetStreamUcDef,
-  GetStudentInactivityUcDef,
   GetStudentInStreamUcDef,
   ListEnrollmentRequestsUcDef,
   ListStreamsUcDef,
-  MarkAbandonedUcDef,
   ReinstateStudentUcDef,
   SetNextPreferenceUcDef,
   StreamErrors,
@@ -196,17 +194,10 @@ export const studentOf = (
 /** Запись студента мира — одна на всех, её `uuid` ключ дерева прогресса. */
 export const STUDENT_RECORD = '00000000-0000-4000-8000-0000000e0001';
 
-/** Кандидат на снятие: запись и человек (профиль — по `withCandidate`). */
+/** Студент в уведомлениях о записи: запись, человек и его профиль (`candidateProfile`). */
 export const CANDIDATE_RECORD = '00000000-0000-4000-8000-0000000e0003';
 export const CANDIDATE_USER = '00000000-0000-4000-8000-0000000a0005';
 export const CANDIDATE_NAME = 'Иван Студентов';
-
-/** Кандидат на снятие в мире: дни без активности, учится ли, есть ли профиль. */
-type CandidateSeed = {
-  readonly days: number;
-  readonly inProgress: boolean;
-  readonly named: boolean;
-};
 
 /** Статусы потока по переходам команд. */
 type Moves = Pick<
@@ -287,10 +278,6 @@ export class StreamsWorld {
   mentorKnown = true;
   /** Ник ментора в профиле (`getUsersByIds`); нет — у профиля ника нет. */
   mentorNick: string | undefined;
-  /** Кандидат на снятие; нет — `getStudentInactivity` отказывает `NOT_FOUND`. */
-  candidate: CandidateSeed | undefined;
-  /** Отказ снятия вместо ответа мира: правила домена (права, статус) тест не пересчитывает. */
-  abandonRefusal: DomainError | undefined;
   /** Записи зрителя по потокам: `getStudentInStream` отдаёт их, `setNextPreference` правит выбор. */
   readonly records = new Map<string, WorldRecord>();
   /** Отказ выбора «что дальше» вместо ответа мира: правила домена тест не пересчитывает. */
@@ -445,18 +432,6 @@ export class StreamsWorld {
     return this;
   }
 
-  /** Кандидат на снятие `CANDIDATE_RECORD`: по умолчанию учится, профиль есть. */
-  withCandidate(extra: Partial<CandidateSeed> = {}): this {
-    this.candidate = { days: 7, inProgress: true, named: true, ...extra };
-    return this;
-  }
-
-  /** Снятие отказывает этой ошибкой; при `NOT_STUDYING` студент перестаёт учиться. */
-  withAbandonRefusal(error: DomainError): this {
-    this.abandonRefusal = error;
-    return this;
-  }
-
   /** Профиль ментора с ником. */
   withMentorNick(nick: string): this {
     this.mentorNick = nick;
@@ -481,7 +456,6 @@ export class StreamsWorld {
   kit(): RuntimeKit {
     const kit = new RuntimeKit(StreamsTestSet.codes());
     this.answerReads(kit);
-    this.answerCandidate(kit);
     this.answerEnrollment(kit);
     this.answerNextPreference(kit);
     this.answerRequests(kit);
@@ -552,9 +526,6 @@ export class StreamsWorld {
     });
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      if (this.candidate !== undefined && ids.includes(CANDIDATE_USER)) {
-        return ok(this.candidate.named ? [candidateProfile()] : []);
-      }
       const requested = this.requestProfiles(ids);
       if (requested.length > 0) {
         return ok([
@@ -593,38 +564,6 @@ export class StreamsWorld {
     kit.ucs.answer(GetGroupInviteUcDef, () =>
       ok(this.groupInvite === undefined ? {} : { inviteUrl: this.groupInvite }),
     );
-  }
-
-  /** Кандидат: чтение дней и снятие; снятие уводит запись из «учится». */
-  private answerCandidate(kit: RuntimeKit): void {
-    kit.ucs.answer(GetStudentInactivityUcDef, (call) => {
-      const input = call.input as { studentId: string };
-      if (
-        this.candidate === undefined ||
-        input.studentId !== CANDIDATE_RECORD
-      ) {
-        return refuse(StudentErrors.NOT_FOUND.make());
-      }
-      return ok({
-        studentId: CANDIDATE_RECORD,
-        userId: CANDIDATE_USER,
-        inProgress: this.candidate.inProgress,
-        inactiveDays: this.candidate.days,
-      });
-    });
-    kit.ucs.answer(MarkAbandonedUcDef, () => {
-      if (this.candidate === undefined) {
-        return refuse(StudentErrors.NOT_FOUND.make());
-      }
-      if (this.abandonRefusal !== undefined) {
-        if (this.abandonRefusal.code === StudentErrors.NOT_STUDYING.code) {
-          this.candidate = { ...this.candidate, inProgress: false };
-        }
-        return refuse(this.abandonRefusal);
-      }
-      this.candidate = { ...this.candidate, inProgress: false };
-      return ok({});
-    });
   }
 
   /**

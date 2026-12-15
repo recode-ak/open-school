@@ -1,0 +1,88 @@
+import {
+  GetStreamUcDef,
+  GetStudentIdleUcDef,
+  STREAM_TASK_KINDS,
+} from '@o-scl/domain/stream/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { F } from 'dmg-core';
+import { type AnyScreenDef, PlugDef } from 'dmg-ui';
+import * as v from 'valibot';
+import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
+import { IDLE_MENTOR_ADVICE } from '../shared/idle-data';
+import { KeepTermScreenDef } from './keep-term.screen';
+
+/** Целое от нуля. */
+const count = (about: string) =>
+  v.pipe(v.number(), v.integer(), v.minValue(0), v.description(about));
+
+/**
+ * Вклад потоков в «Мои задачи» (место «вид дела», ключ — вид дела ментора
+ * о простое): студент не занимается с 7-го дня, дело ждёт решения ментора
+ * потока. Читает простой одним чтением с политикой (`getStudentIdle` — сам
+ * студент или ментор потока), название потока и имя студента. Сведения —
+ * совет связаться, прогресс, с какого дня у студента дело «Учёба стоит» и
+ * дата прежнего «Оставить» (даты — только на экране, по зоне человека).
+ * «🤝 Оставить» — переход на экран срока (сторис `keepStudent`); строка
+ * «Нового дела» после истёкшего срока «Оставить» — «всё ещё не занимается».
+ */
+export const StudentIdleTaskPlugDef = PlugDef.define({
+  name: 'studentIdleTask',
+  label: 'Студент не занимается',
+  description:
+    'Дело «Моих задач»: студент потока не занимается с 7-го дня — ментору совет связаться и «Оставить» со сроком напоминания или без.',
+  socket: TaskKindSocketDef,
+  key: STREAM_TASK_KINDS.studentIdle,
+  reads: [GetStudentIdleUcDef, GetStreamUcDef, GetUsersByIdsUcDef],
+  data: v.object({
+    streamId: F.uuid('потока — адрес экрана «Оставить»'),
+    studentId: F.uuid('записи студента — адрес экрана «Оставить»'),
+    name: v.pipe(
+      v.string(),
+      v.description('Имя студента; профиля нет — «Студент»'),
+    ),
+    streamTitle: v.pipe(v.string(), v.description('Название потока')),
+    days: count('Полных дней без занятий на момент чтения'),
+    completed: count('Пройдено шагов программы'),
+    total: count('Всего шагов программы'),
+    stalledLine: v.pipe(
+      v.string(),
+      v.description(
+        'Строка «📨 Дело «Учёба стоит» у студента с …»; отметки нет или не экран — пусто',
+      ),
+    ),
+    keepLine: v.pipe(
+      v.string(),
+      v.description(
+        'Строка «🤝 Решение «Оставить»: …»; решения нет или не экран — пусто',
+      ),
+    ),
+    noticeLine: v.pipe(
+      v.string(),
+      v.description(
+        'Строка «Нового дела»: первый раз — «не занимается N дн.», после «Оставить» — «всё ещё не занимается»',
+      ),
+    ),
+  }),
+  texts: {
+    title: '🛑 {name} не занимается {days} дн. в потоке «{streamTitle}»',
+    lines: [
+      IDLE_MENTOR_ADVICE,
+      '📊 Пройдено шагов: {completed} из {total}',
+      '{stalledLine}',
+      '{keepLine}',
+    ],
+    notice: '{noticeLine}',
+  },
+  variants: {
+    keep: {
+      label: '🤝 Оставить',
+      description:
+        'Открывает экран срока «Оставить»: когда напомнить, если учёба так и будет стоять, или не напоминать; студенту придёт «Ментор оставил тебя».',
+      hint: 'Оставить студента в потоке и выбрать, когда напомнить',
+      effect:
+        'выберешь, когда напомнить; студент узнает, что остаётся в потоке',
+      // Переход в свой модуль — на экран `start` сторис `keepStudent`.
+      to: (): readonly AnyScreenDef[] => [KeepTermScreenDef],
+    },
+  },
+});

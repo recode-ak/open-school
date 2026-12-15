@@ -46,7 +46,7 @@ const MAX_CRUMB_LENGTH = 34;
  * из снимка и закрытому деревом шагу данных нет; `completion` — только на
  * текущем шаге живой записи. Кнопки выбирает код экрана.
  *
- * @see ../my-study/study-step.scode.test.ts
+ * @see ./study-step.scode.test.ts
  */
 export class StepCard {
   private constructor() {}

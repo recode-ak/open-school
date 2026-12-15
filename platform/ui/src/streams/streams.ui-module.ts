@@ -23,17 +23,17 @@ import { GroupRequestScreenDef } from './decide-group-join/group-request.screen'
 import { EnrollInStreamStoryDef } from './enroll-in-stream/enroll-in-stream.story';
 import { StreamEnrollScreenDef } from './enroll-in-stream/stream-enroll.screen';
 import { StreamEnrolledScreenDef } from './enroll-in-stream/stream-enrolled.screen';
-import { CandidateNoticeNotificationDef } from './manage-stream/candidate-notice.notification';
-import { ManageStreamStoryDef } from './manage-stream/manage-stream.story';
+import { KeepStudentStoryDef } from './keep-student/keep-student.story';
+import { KeepTermScreenDef } from './keep-student/keep-term.screen';
+import { StudentIdleTaskPlugDef } from './keep-student/student-idle-task.plug';
+import { StudentKeptNotificationDef } from './keep-student/student-kept.notification';
 import { ProgramFinishedNotificationDef } from './manage-stream/program-finished.notification';
-import { RemoveCandidateScreenDef } from './manage-stream/remove-candidate.screen';
 import { StreamCompletedNotificationDef } from './manage-stream/stream-completed.notification';
 import { StreamTopicFinishedNotificationDef } from './manage-stream/stream-topic-finished.notification';
 import { StreamTopicWelcomeNotificationDef } from './manage-stream/stream-topic-welcome.notification';
 import { StudentGroupLeftNotificationDef } from './manage-stream/student-group-left.notification';
 import { StudentLeftNotificationDef } from './manage-stream/student-left.notification';
 import { StudentRemovedNotificationDef } from './manage-stream/student-removed.notification';
-import { StudyStalledNotificationDef } from './manage-stream/study-stalled.notification';
 import { TopicRemovalSoonNotificationDef } from './manage-stream/topic-removal-soon.notification';
 import { NewStreamStoryDef } from './new-stream/new-stream.story';
 import { StreamCreateScreenDef } from './new-stream/stream-create.screen';
@@ -73,7 +73,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamEnrollScreenDef,
     StreamEnrolledScreenDef,
     StreamLeftScreenDef,
-    RemoveCandidateScreenDef,
     StreamModulePickScreenDef,
     StreamCreateScreenDef,
     StreamNextScreenDef,
@@ -87,13 +86,13 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     EnrollmentRequestScreenDef,
     EnrollmentRequestsScreenDef,
     RequestQuestionnaireScreenDef,
+    KeepTermScreenDef,
     // gen:screens
   ],
   stories: [
     BrowseStreamsStoryDef,
     ViewStreamStoryDef,
     EnrollInStreamStoryDef,
-    ManageStreamStoryDef,
     NewStreamStoryDef,
     ChooseNextStoryDef,
     DecideGroupJoinStoryDef,
@@ -102,11 +101,10 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     ViewStreamStudentsStoryDef,
     DecideEnrollmentRequestStoryDef,
     ViewRequestQuestionnaireStoryDef,
+    KeepStudentStoryDef,
     // gen:stories
   ],
   notifications: [
-    StudyStalledNotificationDef,
-    CandidateNoticeNotificationDef,
     StudentRemovedNotificationDef,
     StudentLeftNotificationDef,
     StudentGroupSetupNotificationDef,
@@ -129,12 +127,14 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     EnrollmentApprovedNotificationDef,
     EnrollmentDeclinedNotificationDef,
     StudentReinstatedNotificationDef,
+    StudentKeptNotificationDef,
     // gen:notifications
   ],
   plugs: [
     GroupJoinTaskPlugDef,
     GroupOutsiderTaskPlugDef,
     EnrollmentRequestTaskPlugDef,
+    StudentIdleTaskPlugDef,
     // gen:plugs
   ],
 });

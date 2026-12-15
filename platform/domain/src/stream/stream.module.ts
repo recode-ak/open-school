@@ -64,7 +64,10 @@ import { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 import { StreamNumeratorArDef } from './stream-numerator/stream-numerator.ar';
 import { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
 import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
+import { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
+import { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
+import { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
 import { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
@@ -81,11 +84,12 @@ import { EndSessionUcDef } from './student/uc/end-session.uc';
 import { EnrollStudentUcDef } from './student/uc/enroll-student.uc';
 import { GetStudentUcDef } from './student/uc/get-student.uc';
 import { GetStudentHistoryUcDef } from './student/uc/get-student-history.uc';
+import { GetStudentIdleUcDef } from './student/uc/get-student-idle.uc';
 import { GetStudentInStreamUcDef } from './student/uc/get-student-in-stream.uc';
-import { GetStudentInactivityUcDef } from './student/uc/get-student-inactivity.uc';
 import { GetStudentProgressUcDef } from './student/uc/get-student-progress.uc';
 import { GetUserStudyUcDef } from './student/uc/get-user-study.uc';
 import { KeepAlumniUcDef } from './student/uc/keep-alumni.uc';
+import { KeepStudentUcDef } from './student/uc/keep-student.uc';
 import { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
@@ -152,7 +156,8 @@ export const StreamModuleDef = ModuleDef.define({
     ReinstateStudentUcDef,
     GetStudentProgressUcDef,
     GetStudentHistoryUcDef,
-    GetStudentInactivityUcDef,
+    GetStudentIdleUcDef,
+    KeepStudentUcDef,
     AcceptGroupLeaveUcDef,
     ListGroupExclusionsUcDef,
     ListOwnStudentsUcDef,
@@ -195,6 +200,9 @@ export const StreamModuleDef = ModuleDef.define({
     CancelOutsiderTasksErDef,
     OpenEnrollmentRequestTaskErDef,
     CloseEnrollmentRequestTaskErDef,
+    OpenStudyStalledTaskErDef,
+    OpenStudentIdleTaskErDef,
+    CloseIdleTasksErDef,
   ],
   jobs: [
     AnnounceTopicRemovalsJobDef,

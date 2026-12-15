@@ -41,5 +41,9 @@ export const CompleteStepUcDef = UseCaseDef.define({
     StudentErrors.STEP_NOT_CURRENT,
     StudentErrors.STEP_ALREADY_ISSUED,
   ],
-  emits: [StudentEvents.programFinished, StudentEvents.sessionClosed],
+  emits: [
+    StudentEvents.programFinished,
+    StudentEvents.sessionClosed,
+    StudentEvents.studyResumed,
+  ],
 });

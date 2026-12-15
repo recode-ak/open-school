@@ -8,6 +8,7 @@ import {
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
+  type AnyPlugDef,
   type AnyUiModuleDef,
   AppCodeLoaders,
   Availability,
@@ -16,10 +17,10 @@ import {
   CodeLoaders,
   type DataOf,
   type LoadContext,
+  PlugCode,
   ScreenCode,
   UiSetDef,
 } from 'dmg-ui';
-import { ForeignCodes } from 'dmg-ui/testing';
 
 type Screen = typeof MyTasksScreenDef;
 
@@ -76,6 +77,35 @@ class TaskCaseScreenCode extends ScreenCode<Screen> {
 }
 
 /**
+ * Код вклада чужого модуля: дела нет — показа нет. У перехода вклада — шаг,
+ * который не исполнится (показа нет): юнит вклада требует `go` каждому
+ * варианту-переходу, а `ForeignCodes` пакета его не даёт.
+ */
+class AbsentPlugCode extends PlugCode<AnyPlugDef, never> {
+  override readonly go: Readonly<Record<string, () => never>>;
+
+  constructor(def: AnyPlugDef) {
+    super();
+    this.go = Object.fromEntries(
+      Object.values(def.variants)
+        .filter((variant) => variant.kind === 'go')
+        .map((variant) => [variant.variant, AbsentPlugCode.noCase]),
+    );
+  }
+
+  override async load(): Promise<undefined> {
+    return undefined;
+  }
+
+  /** Перехода без показа нет: вызов — дефект теста. */
+  private static noCase(): never {
+    throw new Error(
+      'TaskCaseHost: у чужого вклада нет показа — нет и перехода',
+    );
+  }
+}
+
+/**
  * Хозяин места «вид дела» для теста кода вклада у его владельца: код модуля
  * не видит кода модуля `tasks` (UI-30), поэтому настоящий экран «Мои задачи»
  * стоит в наборе с подставным кодом — одна задача, показ вклада её вида.
@@ -117,7 +147,29 @@ export class TaskCaseHost {
         ),
       ]),
       owner,
-      ...others.map((module) => ForeignCodes.of(module)),
+      ...others.map((module) => TaskCaseHost.foreign(module)),
+    ]);
+  }
+
+  /**
+   * Реестр чужого модуля: экраны и уведомления — как `ForeignCodes` пакета
+   * (загрузка — бросок с именем модуля), вклады — без дела, с шагом у
+   * каждого перехода (`AbsentPlugCode`).
+   */
+  private static foreign(module: AnyUiModuleDef): CodeLoaders {
+    const absent = async (): Promise<never> => {
+      throw new Error(
+        `TaskCaseHost: код модуля ${module.name} в этом наборе не нужен`,
+      );
+    };
+    return CodeLoaders.of(module, [
+      ...module.screens.map((screen) => CodeLoader.screen(screen, absent)),
+      ...module.notifications.map((notification) =>
+        CodeLoader.notification(notification, absent),
+      ),
+      ...module.plugs.map((plug) =>
+        CodeLoader.plug(plug, async () => new AbsentPlugCode(plug)),
+      ),
     ]);
   }
 

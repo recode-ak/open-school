@@ -42,7 +42,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="taskKind"></a>Вид дела `openSchoolUi/tasks/taskKind` | Дело другого модуля в «Моих задачах»: что случилось, сведения, варианты с «что будет»; о ком и с какого момента ждёт — для строк сервиса. | given: { refs: object }; take: { who: string (uuid), since: integer }; variants: any | ← Ставит место: [📋 Мои задачи](myTasks.md) (at: card.case), [📋 Новое дело](newCase.md) (at: case)<br>← Вкладывает в место: [Начатая анкета](../questionnaire/index.md#questionnaireTask), [Заявка в идущий поток](../streams/index.md#enrollmentRequestTask), [Заявка в группу студентов](../streams/index.md#groupJoinTask), [Участник без основания](../streams/index.md#groupOutsiderTask) |
+| <a id="taskKind"></a>Вид дела `openSchoolUi/tasks/taskKind` | Дело другого модуля в «Моих задачах»: что случилось, сведения, варианты с «что будет»; о ком и с какого момента ждёт — для строк сервиса. | given: { refs: object }; take: { who: string (uuid), since: integer }; variants: any | ← Ставит место: [📋 Мои задачи](myTasks.md) (at: card.case), [📋 Новое дело](newCase.md) (at: case)<br>← Вкладывает в место: [Учёба стоит](../learning/index.md#studyStalledTask), [Начатая анкета](../questionnaire/index.md#questionnaireTask), [Заявка в идущий поток](../streams/index.md#enrollmentRequestTask), [Заявка в группу студентов](../streams/index.md#groupJoinTask), [Участник без основания](../streams/index.md#groupOutsiderTask), [Студент не занимается](../streams/index.md#studentIdleTask) |
 
 ## Свойства
 

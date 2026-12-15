@@ -4,8 +4,8 @@ import { AbandonDetailsVo, MODULE_OUTCOMES } from './student.state';
 import { SessionSummaryVo } from './student.types';
 
 /**
- * События студента потока. Публикует UoW агрегата `StudentAr`; уведомления
- * о бездействии — Job `inactivitySweep` (адресатов и тексты определяет бот).
+ * События студента потока. Публикует UoW агрегата `StudentAr`; отметки
+ * простоя — Job `inactivitySweep` (дела по ним открывают реакции).
  */
 export const StudentEvents = EventDef.define('stream.student', {
   enrolled: {
@@ -126,7 +126,7 @@ export const StudentEvents = EventDef.define('stream.student', {
   inactivityWarning: {
     label: 'Студент не занимается',
     description:
-      'Студент не занимался несколько дней: предупреждение студенту (с 5-го дня, затем каждые 2 дня).',
+      'Студент не занимался 5 полных дней в идущем потоке: один раз на простой. Публикует Job inactivitySweep; потребитель — дело «Учёба стоит» студенту.',
     payload: v.object({
       studentId: F.uuid('записи студента'),
       userId: F.uuid('студента'),
@@ -134,16 +134,38 @@ export const StudentEvents = EventDef.define('stream.student', {
       days: F.int('полных дней без активности'),
     }),
   },
-  inactivityRemoveCandidate: {
-    label: 'Студент — кандидат на снятие с учёбы',
+  inactivityReported: {
+    label: 'Ментору сообщено: студент не занимается',
     description:
-      'Студент не занимался неделю и больше: уведомление ментору с предложением снять (с 7-го дня, затем каждые 2 дня).',
+      'Студент не занимался 7 полных дней в идущем потоке: с 7-го дня один раз на простой и снова, когда истёк срок решения ментора «Оставить». Публикует Job inactivitySweep; потребитель — дело ментору «не занимается».',
     payload: v.object({
       studentId: F.uuid('записи студента'),
       userId: F.uuid('студента'),
       streamId: F.uuid('потока'),
       days: F.int('полных дней без активности'),
-      wasWarned: F.boolean('студенту ранее отправлялись предупреждения'),
+    }),
+  },
+  mentorKept: {
+    label: 'Ментор оставил студента в потоке',
+    description:
+      'Ментор потока решил «Оставить» студента, который не занимается: со сроком напоминания или без. Потребители — закрытие дела ментора и уведомление студенту.',
+    payload: v.object({
+      studentId: F.uuid('записи студента'),
+      userId: F.uuid('студента'),
+      streamId: F.uuid('потока'),
+      until: v.optional(
+        F.timestamp('с какого момента напомнить ментору; нет — без срока'),
+      ),
+    }),
+  },
+  studyResumed: {
+    label: 'Учёба возобновлена',
+    description:
+      'Студент отметил шаг, начал, продолжил или вернул занятие при непустой цепочке простоя (отметки или решение «Оставить»): цепочка сброшена. Потребитель — закрытие дел простоя.',
+    payload: v.object({
+      studentId: F.uuid('записи студента'),
+      userId: F.uuid('студента'),
+      streamId: F.uuid('потока'),
     }),
   },
   leftGroup: {

@@ -6,13 +6,13 @@
 
 Итог завершения шага: три уровня — урок (имя урока, прогресс модуля и проекта), проект (имя проекта, прогресс модуля), программа (только прогресс модуля); названия и прогресс урока и проекта — в данных, у программы их нет. Данные — `contentSnapshot` из `GetStreamUcDef` и дерево `GetStudentProgressUcDef`; аудитория — `canManage` и запись `GetStudentInStreamUcDef`. Уровень и адрес завершённого — в параметрах; уровень сверяется с деревом: если урок или проект пройден не целиком, а у программы есть текущий шаг, — `stale` вместо итога. `next` — текущий шаг живой записи: он есть у урока и проекта, нет у программы, у закрытой записи и когда программа пройдена; поэтому повторное открытие по старой ссылке идемпотентно. Следующее действие выбирает занятие: идёт — «Следующий урок» / «Следующий проект» и «Завершить занятие»; занятия нет — «Начать занятие» на текущий шаг вместо них; у программы — итог конца программы: занятие закрыто им самим, блок с итогом и «Моя учёба». Данных нет, итог устарел и запись закрыта — только «Моя учёба»: «К программе» на этом экране нет.
 
-Код: `platform/ui/src/learning/my-study/step-done.screen.ts`, `frontend/learning/logic/src/my-study/step-done.scode.ts`, `frontend/learning/chat/src/my-study/step-done.view.ts`
+Код: `platform/ui/src/learning/shared/step-done.screen.ts`, `frontend/learning/logic/src/shared/step-done.scode.ts`, `frontend/learning/chat/src/shared/step-done.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [Занятие уже закрыто. Начни новое в разделе «🎓 Моя учёба».](../../open-school/stream/errors.md#student/STUDENT_SESSION_NOT_OPEN), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](../../open-school/stream/errors.md#student/STUDENT_STUDY_CLOSED)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md)
-- ← Включает: [Моя учёба](myStudy.md)
+- ← Включает: [Моя учёба](myStudy.md), [К учёбе](resumeStudy.md)
 - ← Ведёт на экран: [✅ Выполнено](studyStep.md#complete)
 
 ## Состав

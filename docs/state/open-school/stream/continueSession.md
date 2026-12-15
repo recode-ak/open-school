@@ -10,6 +10,7 @@
 
 ## Связи
 
+- → Публикует: [Учёба возобновлена](events.md#student/studyResumed)
 - → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Занятие уже закрыто. Начни новое в разделе «🎓 Моя учёба».](errors.md#student/STUDENT_SESSION_NOT_OPEN), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [▶️ Продолжаю](../../openSchoolUi/learning/sessionReminder.md#continue)

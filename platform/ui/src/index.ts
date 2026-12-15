@@ -34,9 +34,9 @@ export { LearningUiModuleDef } from './learning/learning.ui-module';
 export { MyStudyStoryDef } from './learning/my-study/my-study.story';
 export { SessionReminderNotificationDef } from './learning/my-study/session-reminder.notification';
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
-export { StepDoneScreenDef } from './learning/my-study/step-done.screen';
 export { StudyHubScreenDef } from './learning/my-study/study-hub.screen';
-export { StudyStepScreenDef } from './learning/my-study/study-step.screen';
+export { ResumeStudyStoryDef } from './learning/resume-study/resume-study.story';
+export { StudyStalledTaskPlugDef } from './learning/resume-study/study-stalled-task.plug';
 export type {
   ProgramCurrentStepData,
   ProgramNodeStatusData,
@@ -48,9 +48,11 @@ export type {
 export { ProgramLessonScreenDef } from './learning/shared/program-lesson.screen';
 export { ProgramProjectScreenDef } from './learning/shared/program-project.screen';
 export { ProgramStepScreenDef } from './learning/shared/program-step.screen';
+export { StepDoneScreenDef } from './learning/shared/step-done.screen';
 export { StreamProgramScreenDef } from './learning/shared/stream-program.screen';
 export { StudyProgressScreenDef } from './learning/shared/study-progress.screen';
 export type { StudyRecordStateName } from './learning/shared/study-record-state';
+export { StudyStepScreenDef } from './learning/shared/study-step.screen';
 export { ViewProgramStoryDef } from './learning/view-program/view-program.story';
 export { ViewStudentProgressStoryDef } from './learning/view-student-progress/view-student-progress.story';
 export { MentoringUiModuleDef } from './mentoring/mentoring.ui-module';
@@ -133,17 +135,17 @@ export { GroupRequestScreenDef } from './streams/decide-group-join/group-request
 export { EnrollInStreamStoryDef } from './streams/enroll-in-stream/enroll-in-stream.story';
 export { StreamEnrollScreenDef } from './streams/enroll-in-stream/stream-enroll.screen';
 export { StreamEnrolledScreenDef } from './streams/enroll-in-stream/stream-enrolled.screen';
-export { CandidateNoticeNotificationDef } from './streams/manage-stream/candidate-notice.notification';
-export { ManageStreamStoryDef } from './streams/manage-stream/manage-stream.story';
+export { KeepStudentStoryDef } from './streams/keep-student/keep-student.story';
+export { KeepTermScreenDef } from './streams/keep-student/keep-term.screen';
+export { StudentIdleTaskPlugDef } from './streams/keep-student/student-idle-task.plug';
+export { StudentKeptNotificationDef } from './streams/keep-student/student-kept.notification';
 export { ProgramFinishedNotificationDef } from './streams/manage-stream/program-finished.notification';
-export { RemoveCandidateScreenDef } from './streams/manage-stream/remove-candidate.screen';
 export { StreamCompletedNotificationDef } from './streams/manage-stream/stream-completed.notification';
 export { StreamTopicFinishedNotificationDef } from './streams/manage-stream/stream-topic-finished.notification';
 export { StreamTopicWelcomeNotificationDef } from './streams/manage-stream/stream-topic-welcome.notification';
 export { StudentGroupLeftNotificationDef } from './streams/manage-stream/student-group-left.notification';
 export { StudentLeftNotificationDef } from './streams/manage-stream/student-left.notification';
 export { StudentRemovedNotificationDef } from './streams/manage-stream/student-removed.notification';
-export { StudyStalledNotificationDef } from './streams/manage-stream/study-stalled.notification';
 export { TopicRemovalSoonNotificationDef } from './streams/manage-stream/topic-removal-soon.notification';
 export { NewStreamStoryDef } from './streams/new-stream/new-stream.story';
 export { StreamCreateScreenDef } from './streams/new-stream/stream-create.screen';
@@ -158,6 +160,7 @@ export { GroupOutsidersScreenDef } from './streams/review-outsiders/group-outsid
 export { ReviewOutsidersStoryDef } from './streams/review-outsiders/review-outsiders.story';
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
+export { KEEP_TERM_TEXTS } from './streams/shared/idle-data';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   GROUP_OUTSIDER_NOTES,

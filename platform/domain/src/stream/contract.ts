@@ -120,7 +120,10 @@ export type {
  */
 export { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
 export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
+export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
+export { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
+export { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */
@@ -164,14 +167,15 @@ export {
   GetStudentHistoryUcDef,
   type StudentHistory,
 } from './student/uc/get-student-history.uc';
+export { GetStudentIdleUcDef } from './student/uc/get-student-idle.uc';
 export { GetStudentInStreamUcDef } from './student/uc/get-student-in-stream.uc';
-export { GetStudentInactivityUcDef } from './student/uc/get-student-inactivity.uc';
 export {
   GetStudentProgressUcDef,
   type StudentProgress,
 } from './student/uc/get-student-progress.uc';
 export { GetUserStudyUcDef } from './student/uc/get-user-study.uc';
 export { KeepAlumniUcDef } from './student/uc/keep-alumni.uc';
+export { KeepStudentUcDef } from './student/uc/keep-student.uc';
 export { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
@@ -186,6 +190,11 @@ export type {
   GroupMemberTarget,
   StudentGroupKey,
 } from './student-group.types';
+/**
+ * Кто: экран «Оставить» (UI `streams`). Зачем: проверить свой срок до вызова
+ * `keepStudent` той же схемой, что у входа UC.
+ */
+export { KEEP_TERM, KeepTermVo, StudyTerm } from './study-term';
 export type {
   UserMentoring,
   UserMentoringRow,

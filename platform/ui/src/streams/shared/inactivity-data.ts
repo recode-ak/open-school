@@ -1,17 +1,5 @@
 import * as v from 'valibot';
 
-/**
- * Полные дни без активности: то же число, что считает домен
- * (`StudentAr.inactiveDays`) и Job бездействия. В уведомлении — на момент
- * события, на экране кандидата — на момент открытия: числа могут различаться.
- */
-export const InactiveDays = v.pipe(
-  v.number(),
-  v.integer(),
-  v.minValue(0),
-  v.description('Полных дней без активности студента'),
-);
-
 /** Название потока — как в карточке: уведомление и экран берут его из `GetStreamUcDef`. */
 export const StreamTitle = v.pipe(v.string(), v.description('Название потока'));
 
@@ -27,28 +15,7 @@ export const StudentName = v.optional(
   ),
 );
 
-/** Студенту уже отправляли предупреждения о бездействии — ментор видит это в уведомлении. */
-export const WasWarned = v.pipe(
-  v.boolean(),
-  v.description('Студенту ранее отправляли предупреждения о бездействии'),
-);
-
-/** Поля экрана «Кандидат на снятие»: свежие дни, имя, название потока и права. */
-export const RemoveCandidateFields = {
-  streamTitle: StreamTitle,
-  studentName: StudentName,
-  days: InactiveDays,
-  inProgress: v.pipe(
-    v.boolean(),
-    v.description('Студент учится сейчас — снимать есть кого'),
-  ),
-  canManage: v.pipe(
-    v.boolean(),
-    v.description('Человек управляет потоком: ментор или администратор'),
-  ),
-};
-
-/** Идентификаторы и тексты примеров экрана кандидата и четырёх уведомлений. */
+/** Идентификаторы и тексты примеров уведомлений о записи студента в потоке. */
 export const INACTIVITY_EXAMPLE = {
   streamId: 'e1a2b3c4-8888-4a5b-8c6d-7e8f90a1b208',
   studentId: 'e1a2b3c4-9999-4a5b-8c6d-7e8f90a1b209',

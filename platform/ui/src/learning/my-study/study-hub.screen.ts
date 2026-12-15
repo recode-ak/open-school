@@ -21,7 +21,7 @@ import {
 import { StreamProgramScreenDef } from '../shared/stream-program.screen';
 import { StudyProgressScreenDef } from '../shared/study-progress.screen';
 import { StudyRecordState } from '../shared/study-record-state';
-import { StudyStepScreenDef } from './study-step.screen';
+import { StudyStepScreenDef } from '../shared/study-step.screen';
 
 /** Выбранная запись хаба: поток, состояние, прогресс модуля и текущий шаг. */
 const StudyRecord = v.pipe(

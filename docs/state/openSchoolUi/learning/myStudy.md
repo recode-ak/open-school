@@ -16,11 +16,14 @@
 - Уведомление [Занятие закрыто по таймеру](sessionTimedOut.md), событие [Занятие закрыто по таймеру](../../open-school/stream/events.md#student/sessionTimedOut) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Заявка принята](../streams/enrollmentApproved.md), событие [Заявка в идущий поток принята](../../open-school/stream/events.md#student/requestApproved) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [🏁 Студент прошёл программу](../streams/programFinished.md), событие [Студент прошёл программу модуля](../../open-school/stream/events.md#student/programFinished) → [📊 Прогресс студента](studyProgress.md)
+- Уведомление [Ментор оставил в потоке](../streams/studentKept.md), событие [Ментор оставил студента в потоке](../../open-school/stream/events.md#student/mentorKept) → [🎓 Моя учёба](studyHub.md)
+- Уведомление [Ментор оставил в потоке](../streams/studentKept.md), событие [Ментор оставил студента в потоке](../../open-school/stream/events.md#student/mentorKept) → [Шаг занятия](studyStep.md)
 - Уведомление [Возврат в поток](../streams/studentReinstated.md), событие [Студент возвращён в поток](../../open-school/stream/events.md#student/reinstated) → [🎓 Моя учёба](studyHub.md)
 - Действие [🎓 Моя учёба](../home/homeMenu.md#study) на экране [Главное меню](../home/homeMenu.md) → [🎓 Моя учёба](studyHub.md)
 - Действие [⬅️ К студенту](../mentoring/studentHistory.md#toStudent) на экране [📜 История шагов](../mentoring/studentHistory.md) → [📊 Прогресс студента](studyProgress.md)
 - Действие [📖 Программа модуля](../streams/streamCard.md#program) на экране [Карточка потока](../streams/streamCard.md) → [📖 Программа модуля](streamProgram.md)
 - Действие [📊 Прогресс](../streams/studentCard.md#progress) на экране [🎓 Карточка студента](../streams/studentCard.md) → [📊 Прогресс студента](studyProgress.md)
+- Вариант [▶️ К учёбе](index.md#studyStalledTask/study) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Шаг занятия](studyStep.md)
 - Исход сторис [Запись на поток](../streams/enrollInStream.md) → [🎓 Моя учёба](studyHub.md)
 
 ## Переходы
@@ -39,7 +42,7 @@
 - → Включает: [Урок программы](programLesson.md), [Проект программы](programProject.md), [Шаг программы](programStep.md), [Шаг завершён](stepDone.md), [📖 Программа модуля](streamProgram.md), [🎓 Моя учёба](studyHub.md), [📊 Прогресс студента](studyProgress.md), [Шаг занятия](studyStep.md)
 - → Ведёт в сторис: [Прогресс студента](viewStudentProgress.md), [Итог студента](../mentoring/setStudentOutcome.md), [История шагов](../mentoring/viewStudentHistory.md), [Отзывы](../peer-review/writeReviews.md), [Каталог потоков](../streams/browseStreams.md), [Поток](../streams/viewStream.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Главное меню](../home/openMenu.md)
+- ← Ведёт в сторис: [Главное меню](../home/openMenu.md), [К учёбе](resumeStudy.md)
 
 ## Свойства
 

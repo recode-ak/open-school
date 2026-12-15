@@ -1,7 +1,6 @@
 import {
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
-  CandidateNoticeNotificationDef,
   EnrollmentApprovedNotificationDef,
   EnrollmentDeclinedNotificationDef,
   EnrollmentRequestScreenDef,
@@ -17,8 +16,8 @@ import {
   GroupOutsidersScreenDef,
   GroupOutsiderTaskPlugDef,
   GroupRequestScreenDef,
+  KeepTermScreenDef,
   ProgramFinishedNotificationDef,
-  RemoveCandidateScreenDef,
   RequestQuestionnaireScreenDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
@@ -40,12 +39,13 @@ import {
   StudentEnrolledNotificationDef,
   StudentGroupLeftNotificationDef,
   StudentGroupSetupNotificationDef,
+  StudentIdleTaskPlugDef,
+  StudentKeptNotificationDef,
   StudentLeftNotificationDef,
   StudentReinstatedNotificationDef,
   StudentRemovedNotificationDef,
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
-  StudyStalledNotificationDef,
   TopicRemovalSoonNotificationDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
@@ -100,27 +100,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./view-stream/stream-left.scode')
         ).StreamLeftScreenCode(),
-    ),
-    CodeLoader.screen(
-      RemoveCandidateScreenDef,
-      async () =>
-        new (
-          await import('./manage-stream/remove-candidate.scode')
-        ).RemoveCandidateScreenCode(),
-    ),
-    CodeLoader.notification(
-      StudyStalledNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/study-stalled.ncode')
-        ).StudyStalledNotificationCode(),
-    ),
-    CodeLoader.notification(
-      CandidateNoticeNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/candidate-notice.ncode')
-        ).CandidateNoticeNotificationCode(),
     ),
     CodeLoader.notification(
       StudentRemovedNotificationDef,
@@ -393,6 +372,27 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
             './view-request-questionnaire/request-questionnaire.scode'
           )
         ).RequestQuestionnaireScreenCode(),
+    ),
+    CodeLoader.plug(
+      StudentIdleTaskPlugDef,
+      async () =>
+        new (
+          await import('./keep-student/student-idle-task.pcode')
+        ).StudentIdleTaskPlugCode(),
+    ),
+    CodeLoader.screen(
+      KeepTermScreenDef,
+      async () =>
+        new (
+          await import('./keep-student/keep-term.scode')
+        ).KeepTermScreenCode(),
+    ),
+    CodeLoader.notification(
+      StudentKeptNotificationDef,
+      async () =>
+        new (
+          await import('./keep-student/student-kept.ncode')
+        ).StudentKeptNotificationCode(),
     ),
     // gen:codes
   ]);

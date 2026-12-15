@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import * as v from 'valibot';
-import { StudentArDef } from './student.ar';
-import { STEP_1, STREAM, STUDENT, USER } from './student.fixture';
+import { StudentAr, StudentArDef } from './student.ar';
+import { DAY, STEP_1, STREAM, STUDENT, USER } from './student.fixture';
+import { StudentState } from './student.state';
 
 const T = Date.UTC(2026, 5, 1, 10);
 
@@ -75,5 +76,49 @@ describe('StudentState — занятия (D-36)', () => {
     { title: 'closedBy без endedAt', patch: { closedBy: 'self' } },
   ])('занятие: $title — отказ', ({ patch }) => {
     expect(withSessions({ ...open, ...patch }).success).toBe(false);
+  });
+});
+
+// Д-15: «Оставить» — отдельное необязательное поле. Старая запись читается
+// новым кодом, новая — прежней схемой (откат): поле отбрасывается, отметки целы.
+describe('StudentState — отметки простоя и «Оставить» (Д-15)', () => {
+  const notices = [
+    { kind: 'inactivity_warn_student', sentAt: T + 5 * DAY },
+    { kind: 'inactivity_warn_mentor', sentAt: T + 7 * DAY },
+  ];
+  const running = { awaitsOutcome: false, streamRunning: true };
+
+  it('старая запись без mentorKeep с отметками обоих видов — читается, правило простоя видит отметки', () => {
+    const result = parse({ ...record, notices });
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.output.mentorKeep).toBeUndefined();
+    const ar = StudentAr.restore(result.output);
+    expect(ar.stalledCase(running)).toBe(true);
+    expect(ar.idleCase(running)).toBe(true);
+  });
+
+  it('новая запись с mentorKeep читается и сохраняет поле', () => {
+    const mentorKeep = { at: T + 8 * DAY, until: T + 15 * DAY };
+    const result = parse({ ...record, notices, mentorKeep });
+
+    expect(result.success).toBe(true);
+    expect(result.output).toMatchObject({ notices, mentorKeep });
+  });
+
+  it('новая запись прежней схемой (без поля) — успех, mentorKeep отброшен, отметки целы', () => {
+    // Схема без поля — та же, что до Т3 Ф4; `updatedAt` дописывает разбор Def (D-36)
+    const previous = v.object(v.omit(StudentState, ['mentorKeep']).entries);
+    const result = v.safeParse(previous, {
+      ...record,
+      updatedAt: T,
+      notices,
+      mentorKeep: { at: T + 8 * DAY },
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.output).not.toHaveProperty('mentorKeep');
+    expect(result.output).toMatchObject({ notices });
   });
 });

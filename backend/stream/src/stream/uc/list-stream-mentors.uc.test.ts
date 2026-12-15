@@ -4,7 +4,7 @@ import { expectOk } from 'dmg-core/testing';
 import { ListStreamMentorsUc } from './list-stream-mentors.uc';
 import { MENTOR_ID, makeEnv, REQ, state, system } from './stream-uc.fixture';
 
-// Ментор потока — получатель уведомлений «Кандидат на снятие»: выход —
+// Ментор потока — получатель уведомлений о студентах потока: выход —
 // массив из 0–1 элемента (его читают получатели `from: 'query'`), потока нет
 // — пустой массив, не ошибка.
 

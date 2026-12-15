@@ -12,6 +12,10 @@ export const STREAM_TASK_KINDS = {
   groupOutsider: 'stream.groupOutsider',
   /** Заявка в идущий поток ждёт решения ментора потока. */
   enrollmentRequest: 'stream.enrollmentRequest',
+  /** Учёба студента стоит с 5-го дня: дело самому студенту. */
+  studyStalled: 'stream.studyStalled',
+  /** Студент не занимается с 7-го дня: дело ментору потока. */
+  studentIdle: 'stream.studentIdle',
 } as const;
 
 /**
@@ -30,6 +34,16 @@ export const StreamTaskRefs = {
   enrollmentRequest: v.object({
     studentId: F.uuid('записи-заявки'),
     userId: F.uuid('подавшего заявку'),
+    streamId: F.uuid('потока'),
+  }),
+  studyStalled: v.object({
+    studentId: F.uuid('записи студента'),
+    userId: F.uuid('студента'),
+    streamId: F.uuid('потока'),
+  }),
+  studentIdle: v.object({
+    studentId: F.uuid('записи студента'),
+    userId: F.uuid('студента'),
     streamId: F.uuid('потока'),
   }),
 } as const;

@@ -17,12 +17,12 @@
 |---|---|
 | Модуль | 8 |
 | Агрегат | 17 |
-| UC | 131 |
-| Реакция на событие | 18 |
+| UC | 132 |
+| Реакция на событие | 21 |
 | Задание | 11 |
 | Доменное правило | 19 |
-| Событие | 43 |
-| Ошибка | 76 |
+| Событие | 45 |
+| Ошибка | 79 |
 
 ### Модуль
 
@@ -48,7 +48,7 @@
 | [Курсы](open-school/course/index.md) | [errors.md](open-school/course/errors.md) 4 |
 | [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 2 · [errors.md](open-school/peer-review/errors.md) 5 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
-| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 33 · [errors.md](open-school/stream/errors.md) 46 |
+| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 35 · [errors.md](open-school/stream/errors.md) 49 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 1 |
 | [Пользователи](open-school/user/index.md) | [errors.md](open-school/user/errors.md) 2 |
 | [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 2 · [errors.md](open-school/wish/errors.md) 10 |
@@ -63,7 +63,7 @@
 ### Связи
 
 - → Вход: [Карточка курса](openSchoolUi/courses/courseCard.md), [Главное меню](openSchoolUi/home/homeMenu.md), [🎓 Моя учёба](openSchoolUi/learning/studyHub.md), [📦 Модуль потока](openSchoolUi/streams/streamModulePick.md), [📋 Мои задачи](openSchoolUi/tasks/myTasks.md)
-- → Включает: [Приглашение на поток](openSchoolUi/courses/answerInvite.md), [Каталог курсов](openSchoolUi/courses/browseCourses.md), [Желание подтверждено](openSchoolUi/courses/wishConfirmed.md), [Желание пройти курс](openSchoolUi/courses/wishCourse.md), [Открылся набор](openSchoolUi/courses/wishInvited.md), [Желание пройти модуль](openSchoolUi/courses/wishModule.md), [Главное меню](openSchoolUi/home/openMenu.md), [Моя учёба](openSchoolUi/learning/myStudy.md), [Занятие скоро закроется](openSchoolUi/learning/sessionReminder.md), [Занятие закрыто по таймеру](openSchoolUi/learning/sessionTimedOut.md), [Программа модуля](openSchoolUi/learning/viewProgram.md), [Прогресс студента](openSchoolUi/learning/viewStudentProgress.md), [Мои потоки](openSchoolUi/mentoring/myStreams.md), [Итог студента](openSchoolUi/mentoring/setStudentOutcome.md), [История шагов](openSchoolUi/mentoring/viewStudentHistory.md), [Окно отзывов о подопечном](openSchoolUi/peer-review/mentorInvited.md), [Отзывы потока](openSchoolUi/peer-review/readScopeReviews.md), [Новый отзыв](openSchoolUi/peer-review/reviewReceived.md), [Окно отзывов открыто](openSchoolUi/peer-review/subjectInvited.md), [Отзывы](openSchoolUi/peer-review/writeReviews.md), [Часовой пояс](openSchoolUi/profile/editProfile.md), [Профиль](openSchoolUi/profile/viewProfile.md), [Заполнение анкеты](openSchoolUi/questionnaire/fillQuestionnaire.md), [Продолжим анкету](openSchoolUi/questionnaire/questionnaireContinue.md), [Приглашение на анкету](openSchoolUi/questionnaire/questionnaireInvited.md), [Знакомство со школой](openSchoolUi/school/exploreSchool.md), [Пора пересмотреть выпускников](openSchoolUi/streams/alumniReviewDue.md), [Каталог потоков](openSchoolUi/streams/browseStreams.md), [Кандидат на снятие](openSchoolUi/streams/candidateNotice.md), [Что дальше?](openSchoolUi/streams/chooseNext.md), [Заявка в поток](openSchoolUi/streams/decideEnrollmentRequest.md), [Заявка в группу студентов](openSchoolUi/streams/decideGroupJoin.md), [Запись на поток](openSchoolUi/streams/enrollInStream.md), [Заявка принята](openSchoolUi/streams/enrollmentApproved.md), [Заявка отклонена](openSchoolUi/streams/enrollmentDeclined.md), [Тебя приняли в группу](openSchoolUi/streams/groupJoinApproved.md), [Заявку в группу не приняли](openSchoolUi/streams/groupJoinDeclined.md), [Заявка в группу ещё ждёт](openSchoolUi/streams/groupJoinRequestLingered.md), [Заявка в группу ждёт 3 дня](openSchoolUi/streams/groupJoinRequestLingeringReminder.md), [Заявка в группу дошла](openSchoolUi/streams/groupJoinRequestReceived.md), [Тебя исключили из группы](openSchoolUi/streams/groupOutsiderExcluded.md), [Управление потоком](openSchoolUi/streams/manageStream.md), [Новый поток](openSchoolUi/streams/newStream.md), [🏁 Студент прошёл программу](openSchoolUi/streams/programFinished.md), [Пересмотр выпускников](openSchoolUi/streams/reviewAlumni.md), [Участники без основания](openSchoolUi/streams/reviewOutsiders.md), [🎓 Поток завершён](openSchoolUi/streams/streamCompleted.md), [Поток завершён: сообщение в тему](openSchoolUi/streams/streamTopicFinished.md), [Тема потока создана: приветствие](openSchoolUi/streams/streamTopicWelcome.md), [Новый студент](openSchoolUi/streams/studentEnrolled.md), [Студент покинул группу](openSchoolUi/streams/studentGroupLeft.md), [Группу студентов нужно настроить](openSchoolUi/streams/studentGroupSetup.md), [Студент покинул учёбу](openSchoolUi/streams/studentLeft.md), [Возврат в поток](openSchoolUi/streams/studentReinstated.md), [Ты снят с учёбы](openSchoolUi/streams/studentRemoved.md), [🎓 Итог по модулю](openSchoolUi/streams/studyOutcome.md), [🎓 Итог по модулю изменён](openSchoolUi/streams/studyOutcomeChanged.md), [Учёба стоит](openSchoolUi/streams/studyStalled.md), [⏳ Тема потока скоро удалится](openSchoolUi/streams/topicRemovalSoon.md), [Анкета подавшего заявку](openSchoolUi/streams/viewRequestQuestionnaire.md), [Поток](openSchoolUi/streams/viewStream.md), [Студенты потока](openSchoolUi/streams/viewStreamStudents.md), [📋 Новое дело](openSchoolUi/tasks/newCase.md), [Мои задачи](openSchoolUi/tasks/viewMyTasks.md)
+- → Включает: [Приглашение на поток](openSchoolUi/courses/answerInvite.md), [Каталог курсов](openSchoolUi/courses/browseCourses.md), [Желание подтверждено](openSchoolUi/courses/wishConfirmed.md), [Желание пройти курс](openSchoolUi/courses/wishCourse.md), [Открылся набор](openSchoolUi/courses/wishInvited.md), [Желание пройти модуль](openSchoolUi/courses/wishModule.md), [Главное меню](openSchoolUi/home/openMenu.md), [Моя учёба](openSchoolUi/learning/myStudy.md), [К учёбе](openSchoolUi/learning/resumeStudy.md), [Занятие скоро закроется](openSchoolUi/learning/sessionReminder.md), [Занятие закрыто по таймеру](openSchoolUi/learning/sessionTimedOut.md), [Программа модуля](openSchoolUi/learning/viewProgram.md), [Прогресс студента](openSchoolUi/learning/viewStudentProgress.md), [Мои потоки](openSchoolUi/mentoring/myStreams.md), [Итог студента](openSchoolUi/mentoring/setStudentOutcome.md), [История шагов](openSchoolUi/mentoring/viewStudentHistory.md), [Окно отзывов о подопечном](openSchoolUi/peer-review/mentorInvited.md), [Отзывы потока](openSchoolUi/peer-review/readScopeReviews.md), [Новый отзыв](openSchoolUi/peer-review/reviewReceived.md), [Окно отзывов открыто](openSchoolUi/peer-review/subjectInvited.md), [Отзывы](openSchoolUi/peer-review/writeReviews.md), [Часовой пояс](openSchoolUi/profile/editProfile.md), [Профиль](openSchoolUi/profile/viewProfile.md), [Заполнение анкеты](openSchoolUi/questionnaire/fillQuestionnaire.md), [Продолжим анкету](openSchoolUi/questionnaire/questionnaireContinue.md), [Приглашение на анкету](openSchoolUi/questionnaire/questionnaireInvited.md), [Знакомство со школой](openSchoolUi/school/exploreSchool.md), [Пора пересмотреть выпускников](openSchoolUi/streams/alumniReviewDue.md), [Каталог потоков](openSchoolUi/streams/browseStreams.md), [Что дальше?](openSchoolUi/streams/chooseNext.md), [Заявка в поток](openSchoolUi/streams/decideEnrollmentRequest.md), [Заявка в группу студентов](openSchoolUi/streams/decideGroupJoin.md), [Запись на поток](openSchoolUi/streams/enrollInStream.md), [Заявка принята](openSchoolUi/streams/enrollmentApproved.md), [Заявка отклонена](openSchoolUi/streams/enrollmentDeclined.md), [Тебя приняли в группу](openSchoolUi/streams/groupJoinApproved.md), [Заявку в группу не приняли](openSchoolUi/streams/groupJoinDeclined.md), [Заявка в группу ещё ждёт](openSchoolUi/streams/groupJoinRequestLingered.md), [Заявка в группу ждёт 3 дня](openSchoolUi/streams/groupJoinRequestLingeringReminder.md), [Заявка в группу дошла](openSchoolUi/streams/groupJoinRequestReceived.md), [Тебя исключили из группы](openSchoolUi/streams/groupOutsiderExcluded.md), [Оставить студента](openSchoolUi/streams/keepStudent.md), [Новый поток](openSchoolUi/streams/newStream.md), [🏁 Студент прошёл программу](openSchoolUi/streams/programFinished.md), [Пересмотр выпускников](openSchoolUi/streams/reviewAlumni.md), [Участники без основания](openSchoolUi/streams/reviewOutsiders.md), [🎓 Поток завершён](openSchoolUi/streams/streamCompleted.md), [Поток завершён: сообщение в тему](openSchoolUi/streams/streamTopicFinished.md), [Тема потока создана: приветствие](openSchoolUi/streams/streamTopicWelcome.md), [Новый студент](openSchoolUi/streams/studentEnrolled.md), [Студент покинул группу](openSchoolUi/streams/studentGroupLeft.md), [Группу студентов нужно настроить](openSchoolUi/streams/studentGroupSetup.md), [Ментор оставил в потоке](openSchoolUi/streams/studentKept.md), [Студент покинул учёбу](openSchoolUi/streams/studentLeft.md), [Возврат в поток](openSchoolUi/streams/studentReinstated.md), [Ты снят с учёбы](openSchoolUi/streams/studentRemoved.md), [🎓 Итог по модулю](openSchoolUi/streams/studyOutcome.md), [🎓 Итог по модулю изменён](openSchoolUi/streams/studyOutcomeChanged.md), [⏳ Тема потока скоро удалится](openSchoolUi/streams/topicRemovalSoon.md), [Анкета подавшего заявку](openSchoolUi/streams/viewRequestQuestionnaire.md), [Поток](openSchoolUi/streams/viewStream.md), [Студенты потока](openSchoolUi/streams/viewStreamStudents.md), [📋 Новое дело](openSchoolUi/tasks/newCase.md), [Мои задачи](openSchoolUi/tasks/viewMyTasks.md)
 - → Не включает сторис: [Авторство человека](openSchoolUi/profile/viewAuthoring.md), [Менторство человека](openSchoolUi/profile/viewMentoring.md), [Отзывы о человеке](openSchoolUi/profile/viewReviews.md)
 
 ### Состав
@@ -128,7 +128,7 @@
 
 - `set`: openSchoolUi
 - `channel`: dmg-ui-dialog
-- `roots`: openSchoolUi/home/openMenu, openSchoolUi/courses/answerInvite, openSchoolUi/streams/manageStream, openSchoolUi/streams/decideGroupJoin, openSchoolUi/streams/reviewOutsiders, openSchoolUi/streams/viewRequestQuestionnaire, openSchoolUi/streams/reviewAlumni
+- `roots`: openSchoolUi/home/openMenu, openSchoolUi/courses/answerInvite, openSchoolUi/streams/decideGroupJoin, openSchoolUi/streams/reviewOutsiders, openSchoolUi/streams/viewRequestQuestionnaire, openSchoolUi/streams/keepStudent, openSchoolUi/streams/reviewAlumni, openSchoolUi/learning/resumeStudy
 
 #### `entries`
 
@@ -147,14 +147,14 @@
 
 | Вид | Узлов |
 |---|---|
-| Сторис | 33 |
+| Сторис | 34 |
 | Экран | 56 |
-| Уведомление | 34 |
-| Действие экрана | 247 |
+| Уведомление | 33 |
+| Действие экрана | 249 |
 | Действие уведомления | 7 |
 | Место | 1 |
-| Вклад | 4 |
-| Вариант вклада | 10 |
+| Вклад | 6 |
+| Вариант вклада | 13 |
 | UI-модуль | 10 |
 
 ### UI-модуль
@@ -163,7 +163,7 @@
 |---|---|---|
 | [Курсы](openSchoolUi/courses/index.md) `courses` | Каталог курсов по уровням, желание пройти курс или модуль, анкета и отмена, приглашение на поток и уведомления о желаниях. | section: true |
 | [Главное меню](openSchoolUi/home/index.md) `home` | Домашний экран приложения: приветствие и двери в разделы школы по правам человека. | section: true |
-| [Моя учёба](openSchoolUi/learning/index.md) `learning` | Программа модуля для любого читателя и учёба студента: проекты, уроки и шаги. | section: true |
+| [Моя учёба](openSchoolUi/learning/index.md) `learning` | Программа модуля для любого читателя и учёба студента: проекты, уроки и шаги. |  |
 | [Менторинг](openSchoolUi/mentoring/index.md) `mentoring` | Рабочее место ментора: его потоки списком, итог студента и снятие с учёбы, история шагов студента. |  |
 | [Отзывы](openSchoolUi/peer-review/index.md) `peer-review` | Отзывы студентов и менторов: написание отзывов в окнах кампаний. |  |
 | [Профиль](openSchoolUi/profile/index.md) `profile` | Карточка человека — своя и чужая: имя, ник, достижения, потоки, отзывы и связь; своё имя и часовой пояс. |  |

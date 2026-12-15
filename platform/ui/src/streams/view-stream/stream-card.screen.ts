@@ -28,6 +28,7 @@ import {
   GROUP_INVITE_EXAMPLE_URL,
   GROUP_INVITE_TEXTS,
 } from '../shared/group-invite-data';
+import { DROP_STUDY_CONFIRM } from '../shared/idle-data';
 import { StreamCardFields } from '../shared/stream-data';
 import { StudentCardScreenDef } from '../view-stream-students/student-card.screen';
 import { StreamDetailsScreenDef } from './stream-details.screen';
@@ -171,11 +172,7 @@ export const StreamCardScreenDef = ScreenDef.define({
       hint: 'Выйти из потока — прогресс останется',
       uc: DropStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StreamLeftScreenDef],
-      confirm: {
-        label: 'Покинуть учёбу?',
-        description:
-          'Прогресс сохранится, но ментор больше не будет тебя сопровождать.',
-      },
+      confirm: DROP_STUDY_CONFIRM,
     },
     activate: {
       label: '🚀 Запустить',

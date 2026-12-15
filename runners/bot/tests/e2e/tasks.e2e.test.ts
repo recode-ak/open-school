@@ -856,7 +856,8 @@ describe('«Новое дело»: заявка в идущий поток у м
     await mentor().press(REQUEST_APPROVE);
     await mentor().press('Да');
 
-    expect(mentor().last().text).toContain('ℹ️ Это дело уже решено.');
+    // Смысл заметки «уже решено»: точный текст — тест кода вклада и снимки.
+    expect(mentor().last().text).toContain('уже решено');
     expect(mentor().last().text).toContain(NOTHING);
   });
 

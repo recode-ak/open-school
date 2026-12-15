@@ -10,15 +10,15 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Принять уход из группы студентов](acceptGroupLeave.md), [Принять заявку в поток](approveEnrollmentRequest.md), [Завершить шаг](completeStep.md), [Указать исход студента](completeStudent.md), [Продолжить занятие](continueSession.md), [Отклонить заявку в поток](declineEnrollmentRequest.md), [Убрать выпускников из группы](dismissAlumni.md), [Выйти из потока](dropStudent.md), [Закончить занятие](endSession.md), [Записаться на поток](enrollStudent.md), [Запись студента](getStudent.md), [История шагов студента](getStudentHistory.md), [Запись студента в потоке](getStudentInStream.md), [Дни без активности студента](getStudentInactivity.md), [Прогресс студента](getStudentProgress.md), [Учёба человека](getUserStudy.md), [Мониторинг бездействующих студентов](index.md#inactivitySweep), [Оставить выпускников в группе](keepAlumni.md), [Пересмотр выпускников](listAlumniReview.md), [Заявки в поток](listEnrollmentRequests.md), [Кого исключить из группы студентов](listGroupExclusions.md), [Мои записи](listOwnStudents.md), [Снять студента с учёбы](markAbandoned.md), [Вернуть студента в поток](reinstateStudent.md), [Вернуть занятие](returnSession.md), [Мониторинг занятий](index.md#sessionSweep), [Выбрать, что дальше](setNextPreference.md), [Начать занятие](startSession.md), [Сверить задачи по записям студентов](index.md#syncStudentTasks)
+- ← Работает с агрегатом: [Принять уход из группы студентов](acceptGroupLeave.md), [Принять заявку в поток](approveEnrollmentRequest.md), [Завершить шаг](completeStep.md), [Указать исход студента](completeStudent.md), [Продолжить занятие](continueSession.md), [Отклонить заявку в поток](declineEnrollmentRequest.md), [Убрать выпускников из группы](dismissAlumni.md), [Выйти из потока](dropStudent.md), [Закончить занятие](endSession.md), [Записаться на поток](enrollStudent.md), [Запись студента](getStudent.md), [История шагов студента](getStudentHistory.md), [Простой студента](getStudentIdle.md), [Запись студента в потоке](getStudentInStream.md), [Прогресс студента](getStudentProgress.md), [Учёба человека](getUserStudy.md), [Мониторинг бездействующих студентов](index.md#inactivitySweep), [Оставить выпускников в группе](keepAlumni.md), [Оставить студента в потоке](keepStudent.md), [Пересмотр выпускников](listAlumniReview.md), [Заявки в поток](listEnrollmentRequests.md), [Кого исключить из группы студентов](listGroupExclusions.md), [Мои записи](listOwnStudents.md), [Снять студента с учёбы](markAbandoned.md), [Вернуть студента в поток](reinstateStudent.md), [Вернуть занятие](returnSession.md), [Мониторинг занятий](index.md#sessionSweep), [Выбрать, что дальше](setNextPreference.md), [Начать занятие](startSession.md), [Сверить задачи по записям студентов](index.md#syncStudentTasks)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
 | Доменное правило | 10 |
-| [Событие](events.md) | 17 |
-| [Ошибка](errors.md) | 29 |
+| [Событие](events.md) | 19 |
+| [Ошибка](errors.md) | 32 |
 
 ## Доменное правило
 
@@ -57,13 +57,9 @@
 | `alumniReview` | object (поля — в Def) | нет | Решение организатора о выпускнике |  |
 | `currentStepId` | string (uuid) | да | Идентификатор текущего шага |  |
 | `steps` | object[] (поля — в Def) | да | Шаги студента |  |
+| `notices` | object[] (поля — в Def) | нет | Отметки простоя: студенту / ментору сообщено в этот простой |  |
+| `mentorKeep` | object (поля — в Def) | нет | Решение ментора «Оставить»: держится до сброса цепочки |  |
 | `studySessions` | object[] (поля — в Def) | нет | Занятия студента по времени начала; открытым бывает только последнее | внутри: служебное |
-
-Служебные поля (нужны приложению, предмет не описывают):
-
-| Поле | Тип | Обязательное | Описание | Метка |
-|---|---|---|---|---|
-| `notices` | object[] (поля — в Def) | нет | Маркеры уведомлений о бездействии |  |
 
 ### `statuses`
 

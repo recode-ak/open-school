@@ -12,3 +12,13 @@ export type EnrollmentRequestItem = {
   readonly refs: EnrollmentRequestRefs;
   readonly executorIds: string[];
 };
+
+/** `refs` дел простоя «Учёба стоит» и «не занимается»: запись, студент и поток. */
+export type StudentIdleRefs = v.InferOutput<typeof StreamTaskRefs.studentIdle>;
+
+/** Конверт дела простоя: ключ — запись студента, `refs` и исполнитель. */
+export type StudentIdleItem = {
+  readonly key: string;
+  readonly refs: StudentIdleRefs;
+  readonly executorIds: string[];
+};

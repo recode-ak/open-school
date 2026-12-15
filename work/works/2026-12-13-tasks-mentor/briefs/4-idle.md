@@ -533,3 +533,123 @@ bun run gen story learning resume-study
 
 ## 14. Сдача
 
+
+### Комната А — домен, прикладной слой, уход старого
+
+**Статус:** эскалация по гейту — всё по § 5.1–5.5 и уходу сделано, тесты зелёные; гейт фазы красный только UI-11 (`arch:check`, `gen:e2e`): `getStudentIdle` и `keepStudent` объявлены `visible`, а экранов, которые их читают и вызывают, нет до комнаты Б. Граница § 12 по гейту не режется; обхода (`visible: false` на время) не делал — решение за менеджером.
+
+**Сделано (по § 5):**
+- запись — `mentorKeep` (`MentorKeepVo`, необязательное поле), `notices` — отметки «сообщено в этот простой», `F.service` снят; вид записи их не отдаёт (`student.state.ts`, `student.ar.ts`);
+- правило простоя одно — `StudentAr`: `stalledCase(facts)`, `idleCase(facts)`, `idleState(at, facts)` (ответ чтения), `needsInactivityNotice`/`noticeInactivity` по таблице § 5.2, `keep(until, facts, at)` с отказами по порядку; `InactivityFacts += streamRunning`; `NOTICE_EVERY_DAYS` ушёл; сброс — `resumeStudy` (шаг, начало, продолжение, возврат: `studyResumed` при непустой цепочке) и тихий `clearIdle` (`activate`, `approve`, `reinstate`); `activate` ставит `activeSince = at`;
+- факты по потоку — новый `StudentIdleFacts.of(stream, student)` (`platform/domain/src/stream/student-idle-facts.ts`): одни на обход, сверку, `keepStudent`, `getStudentIdle`;
+- срок — `StudyTerm.days(text, bounds)`, `KEEP_TERM`, `KeepTermVo` (`platform/domain/src/stream/study-term.ts`), открыты в `contract.ts` для экрана комнаты Б;
+- события — `inactivityReported` (было `inactivityRemoveCandidate`, без `wasWarned`), `mentorKept {until?}`, `studyResumed`; ошибки — `AWAITS_OUTCOME`, `IDLE_RESUMED`, `ALREADY_KEPT`; Policy — `canKeep` (только ментор потока), `canSeeIdle` (сам студент или ментор потока);
+- UC `keepStudent` (`until` — начало дня школы через N дней), `getStudentIdle` (выход § 5.4; `next` — новый `StudentProgressDqs.currentStep()`, схема `CurrentStepVo`); `getStudentInactivity` удалён (домен, `backend`, тест);
+- виды `stream.studyStalled`, `stream.studentIdle`, `StreamTaskRefs`, конверт `StudentIdleTasks`; ER `openStudyStalledTask`, `openStudentIdleTask`, `closeIdleTasks` (таблица § 5.5); обход — только `active` в идущем потоке; сверка — три вида одним прогоном, потоки одним `findByIds`;
+- уход старого UI: `ManageStreamStoryDef`, `RemoveCandidateScreenDef`, `CandidateNoticeNotificationDef`, `StudyStalledNotificationDef` — Def, код, представления, тесты, регистрации (модуль UI, `index.ts`, `streams-codes.ts`, `streams-chat.views.ts`, бот, превью), 11 снимков (diff `.snap` — только эти 11 удалений); из `inactivity-data.ts` — `RemoveCandidateFields`, `WasWarned` и ставший ничьим `InactiveDays`; кандидат в тест-ките `streams-world`; `runners/bot/tests/e2e/streams-inactivity.e2e.test.ts` удалён целиком (комната Б пишет заново);
+- документы: `platform/domain/docs/stream.md` (§ 2, § 4, § 6 «Простой», § 8, § 11), `platform/domain/docs/task.md` (§ 1, список видов), T-DEBT-27 (пункт `inactivity-sweep.job.ts:35` удалён), D-DEBT-52 «Суть» (ушедшие места), комментарии кода домена (§ 9), `docs/state/` — `docs:gen`.
+
+**Отступления (с причиной):**
+- `idleCase(facts)` без `at`: правило § 5.2 сравнивает отметку с решением, часы не нужны; ответ чтения — отдельный `idleState(at, facts)`.
+- `keep`: поток не идёт — `NOT_STUDYING` (бриф отказа не назвал; иначе вышло бы `ALREADY_KEPT`).
+- `StudentIdleFacts` — новый класс домена вместо четырёх копий «поток идёт + ждёт итога» в прикладном слое (CODE-05).
+- `studyResumed` добавлен в `emits` UC `completeStep`, `startSession`, `continueSession`, `returnSession` (MAN-06: событие публикуют они).
+- `keepStudent`: недостижимая ветка «срок прошёл схему, но не разобран» отдаёт `INPUT_VALIDATION`, а не бросок (ERR-01).
+- Минимальные правки UI-документов ради ссылок на удалённые файлы: `platform/ui/docs/mentoring.md:33` (ссылка на `remove-candidate.screen.ts`), `platform/ui/docs/streams.md:36`, `:60` (`manageStream`, экран кандидата). Остальное в них — комнате Б.
+
+**Проверки:**
+- Гейт фазы `agent-gate` — **красный**, код 2, 31.7 с: `arch:check` и `gen:e2e` — по 2 нарушения UI-11 (выше); `docs:check`, `docs:links`, `docs:gen:check`, `lint`, `tslint`, `test` — ok. Первый прогон давал ещё MAN-06 по `studyResumed` — исправлено (`emits`).
+- `bun run docs:check` — код 0; `bun run docs:links` — код 0.
+- Шаги: домен `stream` + `backend/stream` + `frontend/streams` — 2192 pass; превью бота и UI-тесты бота — 770 pass (снимки обновлены `--update-snapshots`, diff — 11 удалений).
+- Д-1…Д-15, П-1…П-4 — красные до кода (по одному: срок, запись, Ar, Policy, DQS, ER, UC, Job), затем зелёные.
+- T-DEBT-27 (критерий § 8 п. 9): мутация `findByIds(streamIds.slice(0, 1))` в `inactivity-sweep.job.ts:35` вручную — Д-12 и ещё два теста обхода красные; возвращено.
+- Критерий § 8 п. 5 — пусто; п. 4 — 2 строки, обе в `platform/ui/docs/mentoring.md` (:17, :50 — документ комнаты Б).
+
+**Мутации** (`work/works/2026-12-13-tasks-mentor/mutations.md`): `--base 2902675f4` по изменённым `student.ar.ts`, `student.policy.ts`, `student-progress.dqs.ts`, обходу и сверке — 70, убито 67, выжило 3 — все по делу (границы «Оставить» в `student.ar.ts`: `mentorAt > keep.at`, `until <= at`, `mentorAt <= keep.at`); закрыты двумя тестами «Д-7, границы» — повторный прогон 70/70. Новые файлы (`--all`): 46, убито 43, выжило 0, отсеяно 3; `student-idle-tasks.ts` — мутантов нет.
+
+**Удалённые тесты:**
+
+| Что | Что защищал | Где покрыто |
+|---|---|---|
+| `student.ar.test.ts` — «5 дней без шагов (от enrolledAt)» у зачисленного | предупреждение зачисленному | поведение меняется: Д-3 («зачисленный» — ничего) |
+| `student.ar.test.ts` — «7 дней впервые: wasWarned = false», «wasWarned = true…» | признак в событии | поле ушло; «сообщено ли студенту» — отметка (`studentNoticedAt`, Д-14) |
+| `student.ar.test.ts` — «повтор через 2 дня», «цепочки независимы… оба повтора на 9-й» | период повтора | поведение ушло; «один раз» — Д-2 |
+| `student.ar.test.ts` — «abandoned», «ждёт итога» (2), «нечего слать — без изменений» | нет отметок вне простоя | Д-3 (`test.each`: ушёл, ждёт итога; снимок без изменений) |
+| `inactivity-sweep.job.test.ts` — «5 дней без шагов (от enrolledAt)», «повтор через 2 дня» | зачисленный; расписание повтора | Д-12 (зачисленный, поток в наборе — ничего; 7-й и 9-й день) |
+| `get-student-inactivity.uc.test.ts` (4) | дни на момент запроса; чужая запись `NOT_FOUND`; выбывший | Д-14 (дни, `NOT_FOUND`); «выбывший — inProgress» — поле ушло вместе с потребителем |
+| `candidate-notice.ncode.test.ts` (3) | имя и поток от получателя; ссылка на экран кандидата | уведомление ушло; «Новое дело» и карточка — З-1…З-7 (комната Б) |
+| `remove-candidate.scode.test.ts` (11) | данные, права, снятие с подтверждением, `NOT_STUDYING`, `ACCESS_DENIED`, «К потоку» | экран ушёл; снятие ментором — экран итога (`student-outcome.scode.test.ts`, `mentoring.e2e.test.ts:161`, до Ф5); права «Оставить» — Д-11, Д-13 |
+| `study-stalled.ncode.test.ts` (2) | дни и поток; ссылка на карточку потока | уведомление ушло; дело — З-8…З-11 (комната Б) |
+| `streams-inactivity.e2e.test.ts` (2) | «Учёба стоит» → карточка; снятие с экрана кандидата | Е-1, Е-2 (комната Б); снятие — `mentoring.e2e.test.ts:161`–`:186`, адресаты — `abandonment-recipients.dqs.test.ts` |
+
+Тест-кит `streams-world`: `withCandidate`, `withAbandonRefusal`, ответы `getStudentInactivity`/`markAbandoned` — служили только удалённым тестам. Аудит тестов (`scripts/test-audit/`) — за менеджером (лист команд).
+
+**Места правки по признаку:** оба поиска § 2 повторены. Оставлены: `runners/bot/tests/fixtures/data-capsule/db/oplog/2026-11-25.jsonl:33` (история лога, § 2); `scripts/ui-app-test-scanner.test.ts:53` (путь `candidate-notice.ncode.test.ts` — строка-фикстура сканера в памяти, не файл); `stream.md` § 2 :25 и § 6 «снят с учёбы», `product.md:49` — Ф5; `my-study.story.ts:18`–`:24` и UI-документы § 9 — комнате Б.
+
+**Оставлено комнате Б (точно):**
+1. § 5.6–5.10 целиком: вклады `studentIdleTask` (`streams`), `studyStalledTask` (`learning`); сторис и экран `keepStudent` с кодом и представлением; уведомление `studentKept`; сторис `resumeStudy`; перенос `studyStep`, `stepDone` в `learning/shared/`; `platform/ui/src/streams/shared/idle-data.ts` (совет ментору, общий confirm «Покинуть учёбу» из `stream-card.screen.ts:174`–`:178`); регистрации UI и бота; новые примеры превью.
+2. З-*, Э-*, Н-*, Е-1…Е-8 — файл `runners/bot/tests/e2e/streams-inactivity.e2e.test.ts` пишется заново (сейчас удалён).
+3. UI-11 закрывается их чтением: `getStudentIdle` — вклады, экран, уведомление; `keepStudent` — экран.
+4. Документы § 9: `platform/ui/docs/streams.md` (`keepStudent`, вклад, § 6 `studentKept`), `learning.md`, `tasks.md`, `mentoring.md` (:17, :50 — критерий § 8 п. 4), `docs/roadmap/tasks-system.md`, `docs/product/about/voice.md:35`, D-OS-19; комментарий `my-study.story.ts:18`–`:24`.
+5. Критерии § 8 п. 3, 4, 6, 10.
+
+**Контракт для комнаты Б (факт кода):** `GetStudentIdleUcDef` — выход как § 5.4 (`keep`, `next`, отметки — без ключа, если нет); `KeepStudentUcDef` — вход `{streamId, studentId, remindIn?}`, выход `{until?}`, отказы `STUDENT_NOT_FOUND`, `STREAM_NOT_FOUND`, `STUDENT_NOT_STUDYING` (и «поток не идёт»), `STUDENT_AWAITS_OUTCOME`, `STUDENT_IDLE_RESUMED`, `STUDENT_ALREADY_KEPT`, `INPUT_VALIDATION`; `KeepTermVo`, `StudyTerm`, `KEEP_TERM` — из `@o-scl/domain/stream/contract`; `StudentEvents.mentorKept` — payload `{studentId, userId, streamId, until?}`.
+
+**Все ли крайние случаи:** да по § 7 домена; добавлены границы «Оставить» (обход ровно в `until`; решение в ту же минуту, что отметка) — по выжившим мутантам. **Лишних тестов** нет: декларации (`callers`, `visible`, `emits`) не тестировались (TST-09).
+
+**Кандидаты:** нет новых.
+
+**Хвосты:** UI-11 не учтён в § 12 брифа (граница комнат по гейту); форма `cause` конверта Job (`{kind: 'job', job, runId}`) и `INPUT_VALIDATION` — искал в `node_modules/dmg-core/src`.
+
+### Комната Б — новый UI и e2e
+
+**Статус:** готово. Гейт фазы `agent-gate` — зелёный (код 0; `test` — 36.4 с, весь прогон ~37 с): `docs:check`, `docs:links`, `docs:gen:check`, `lint`, `tslint`, `arch:check` (UI-11 закрыт — `getStudentIdle` читают вклады, экран срока и уведомление, `keepStudent` вызывает экран срока), `gen:e2e`, `test` — ok.
+
+**Сделано (по § 5.6–5.10):**
+- вклад ментора `studentIdleTask` — `platform/ui/src/streams/keep-student/student-idle-task.plug.ts`, код `frontend/streams/logic/src/keep-student/student-idle-task.pcode.ts`: одно чтение `getStudentIdle`, поток, имя; «дела нет» — `idle: false`, `ACCESS_DENIED`, `UNAUTHORIZED`, `StudentErrors.NOT_FOUND`; прочее — бросок; даты строк — только на экране (зона из контекста); `take {who, since: mentorNoticedAt}`; «🤝 Оставить» — переход на экран срока;
+- сторис `keepStudent` и экран срока `keepTerm` (`keep-student.story.ts`, `keep-term.screen.ts`, `.scode.ts`, `.types.ts`, `.view.ts`): четыре решения, свой срок — проверка `KeepTermVo`, выходы `keptUntil` (день `until` по зоне человека), `keptQuiet`, `after` — `back`; состояния `resumed`, `left`, `awaitsOutcome`, `kept` — строкой без кнопок решения; отказы из `catches` — экран перечитывается;
+- уведомление `studentKept` (`student-kept.notification.ts`, `.ncode.ts`, `.view.ts`): поток и текущий шаг от имени студента, ссылка «▶️ К учёбе» — шаг занятия, без шага или при отказе — «Моя учёба»;
+- вклад студента `studyStalledTask` (`platform/ui/src/learning/resume-study/study-stalled-task.plug.ts`, `frontend/learning/logic/src/resume-study/study-stalled-task.pcode.ts`) и сторис `resumeStudy` (`start` — `studyStep`, экраны `studyStep`, `stepDone`, `leads: [myStudy]`); перенос `studyStep`, `stepDone` в `learning/shared/` — описание, код, представления и их тесты (NM-01 требует пары по пути описания; тесты перенесены без правок);
+- `platform/ui/src/streams/shared/idle-data.ts`: совет ментору, подтверждение «Покинуть учёбу?» (карточка потока берёт его оттуда), состояния и тексты экрана срока;
+- регистрации: модули UI, `index.ts`, реестры кода и представлений, бот (сторис `keepStudent`, `resumeStudy`, уведомление `studentKept`), превью — 8 примеров (`keepTerm`: `open`, `resumed`, `left`, `awaitsOutcome`, `kept`; `studentKept`: `withStep`, `toHub`, `long`), diff `.snap` — только они;
+- `runners/bot/tests/e2e/streams-inactivity.e2e.test.ts` заново: Е-1…Е-8 (Е-8 — два теста);
+- документы § 9: `platform/ui/docs/streams.md`, `learning.md`, `tasks.md`, `mentoring.md`, `docs/roadmap/tasks-system.md` (сценарий и вопрос 6), `docs/product/about/voice.md:35`, D-OS-19 (п. 3 и подпись), комментарий `my-study.story.ts`; `docs/state/` — `docs:gen`.
+
+**Проверки (критерии § 8):**
+- п. 3: `bun test runners/bot/tests/e2e/streams-inactivity.e2e.test.ts` — 9 pass; вместе с `tasks`, `mentoring`, `learning-step`, `study-hub` — 35 pass, 0 fail;
+- п. 4: `git grep -n -i "кандидат на снятие" -- platform frontend` — пусто;
+- п. 5 (повторно, `--untracked`) — пусто; п. 6: `grep -rl "PlugDef.define" platform` — 6; п. 10: `grep -rn "GetStudentProgressUcDef" platform/ui/src/streams/keep-student platform/ui/src/learning/resume-study` — пусто;
+- п. 7: `bun run arch:check` — 0; п. 8: `bun run docs:check`, `bun run docs:links`, `docs:gen:check` — зелёные;
+- код UI: З-1…З-11 (`student-idle-task.pcode.test.ts` — 14, `study-stalled-task.pcode.test.ts` — 15), Э-1…Э-5 (`keep-term.scode.test.ts` — 25), Н-1 (`student-kept.ncode.test.ts` — 4) — красные до кода (заглушки генератора, затем `CodeDefect`), затем зелёные; превью бота и UI-тесты бота — 778 pass.
+- Граф после: 767 узлов, 1359 рёбер; «до» не замерено (git — только чтение, второй копии на базе не делал).
+
+**Отступления (с причиной):**
+1. Экран срока — `keepTerm` (файлы `keep-term.*`), не `keepStudent`: имя экрана и сторис одного модуля совпадали — `UiIds: повтор id openSchoolUi/streams/keepStudent`. Сторис — `keepStudent`.
+2. Состояние экрана срока — из выхода `getStudentIdle`, статуса записи в нём нет: `idle` — `open`; отметки ментора нет — `resumed`; дело студента ждёт (простой идёт) — `kept`; простой не идёт: программа пройдена (`next` нет, `completed = total > 0`) — `awaitsOutcome`, иначе `left`. Отказ чтения `ACCESS_DENIED`, `UNAUTHORIZED`, `NOT_FOUND` — `left` с именем «Студент»; прочий — экран отказывает. Граница: ушедший или выпускник с пройденной программой показал бы «ждёт итога» — его дело к этому моменту закрыто событием (`abandoned`, `completed`), экран достижим только старым путём.
+3. Пример `long` у экрана срока не добавлен: имени в тексте экрана нет, снимок совпал бы с `open`; имя — в заметке выхода, её снимок не показывает.
+4. `notice` студента — «учёба в потоке «…» стоит {days} дн» без точки: «Новое дело» ставит свою точку, иначе «дн..». Строка «Нового дела» — как в брифе.
+5. «✍️ Свой срок» кнопкой не показан (образец — экран пояса): подсказка зовёт писать сразу, сообщение — основное действие. Ряды — по SC-2: `[Через неделю][Через две недели]`, `[🔕 Не напоминать]`, `[Назад]` (Е-3).
+6. Поле срока получило смысл (`F.meaning`: «Через сколько напомнить», подсказка, пример `10d`): без него шаг повторного ввода писал «Введи: <описание для программиста>».
+7. Е-5 (факт, `dmg-ui` 0.44.0): неверный срок — шаг поля с замечанием и «❌ Отмена», кнопки экрана сняты, ввод ждёт снова; к карточке — «❌ Отмена» → «Отменить» → вопрос срока → «Назад».
+8. Е-1 (факт): без дел кнопки «📋 Мои задачи» в главном меню нет — «Ничего не ждёт» проверено командой `/tasks`, отсутствие кнопки — в меню.
+9. Е-2 (факт): следом за итогом «Покинуть» студенту приходит приглашение к отзыву о потоке — итог ищется по тексту, не последним сообщением.
+10. Е-8 (факт): снимок на `removeCandidate` — «Прежний экран не восстановлен — начнём сначала.» и меню, запись учится; кнопка-ссылка лежащего «🛑 Кандидат на снятие» (ссылка `open` на `removeCandidate`) — ответ на нажатие без текста, «Прежний экран не восстановлен — начнём сначала.» и главное меню, ошибок в логе нет.
+11. `frontend/app/src/task-case-host.test-kit.ts` — свой реестр чужих модулей вместо `ForeignCodes` пакета: его `AbsentPlugCode` не задаёт `go` переходам, юнит вклада отказывает (`CodeDefect` «не задал go варианту-переходу»), как только у чужого модуля есть вклад с переходом (`studyStalledTask.study`) — падали все тесты вкладов потоков (заявка в группу, участник без основания, заявка в поток).
+12. `runners/bot/tests/e2e/tasks.e2e.test.ts:859` — «ℹ️ Это дело уже решено.» → смысл «уже решено»: тот же текст теперь в снимке `keepTerm kept`, D-OS-22 краснел.
+13. `frontend/learning/logic/package.json` (+ `bun.lock`) — зависимость `valibot` (ARC-14): вклад разбирает `refs` схемой вида; новой библиотеки нет, версия — как у соседей; `bun install --frozen-lockfile` — без изменений.
+14. Правки своих red-тестов: Э-4 — поле замечания `text`, не `message` (форма пакета); З-8 — `notice` без точки (п. 4); З-6 — адрес `keepTerm` (п. 1).
+
+**Мутации** (`work/works/2026-12-13-tasks-mentor/mutations.md`, `--all` по новым файлам, база — 6696673ad): код (`student-idle-task.pcode.ts`, `keep-term.scode.ts`, `student-kept.ncode.ts`, `study-stalled-task.pcode.ts`) — 63, убито 61, выжило 2: `keep-term.scode.ts:93` `total > 0` → `>= 0` — по делу, закрыт случаем Э-3 «пустая программа — `left`» (повтор — 62/63); `study-stalled-task.pcode.ts:53` — текст броска недостижимой ветки сужения типа (вариант скрыт доступностью) — шум. Представления (`--tests` превью бота) — 14, убито 14.
+
+**Удалённые тесты:** нет (тесты `studyStep`, `stepDone` перенесены в `shared/` без правок).
+
+**Места правки по признаку:** поиск § 2 по документам повторён (`git grep --untracked`). Оставлены: `docs/roadmap/tasks-system.md:18`, `:25` (бизнес-проблема — откуда пришли, не нынешнее поведение), `docs/product/about/voice.md` (образцы голоса), `platform/domain/docs/stream.md:25`, `:70`, `docs/product/about/product.md:49` — Ф5; строки «перестал учиться» не добавлялись.
+
+**Все ли крайние случаи:** да по § 7; добавлен Э-3 «программа пустая — `left`» (по мутанту). **Лишних тестов** нет: декларации и тексты Def не тестировались (TST-09), тексты — снимки.
+
+**Кандидаты:**
+- заявка `dmg-ui`: `ForeignCodes` (`AbsentPlugCode`) — шаг `go` у вариантов-переходов чужого вклада; после неё `TaskCaseHost` вернуть на `ForeignCodes`;
+- сервис задач: «Новое дело» дописывает точку к `notice`, который уже кончается точкой (сокращение «дн.»); после правки — вернуть точку в `notice` студента;
+- `getStudentIdle` без статуса записи — если ревью сочтёт границу п. 2 важной, поле статуса в выходе (правка контракта UC, домен).
+
+**Хвосты:** бриф назвал экран и сторис одним именем (`keepStudent`) — конфликт id ловит только сборка набора; Е-1 предполагал кнопку «📋 Мои задачи» в меню без дел.

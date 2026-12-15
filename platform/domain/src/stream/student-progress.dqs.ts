@@ -9,6 +9,7 @@ import { DurationSample } from './student/duration-sample';
 import type { StudentAr } from './student/student.ar';
 import type { StepRecord } from './student/student.state';
 import type {
+  CurrentStep,
   LagInfo,
   LessonSteps,
   NavigationTree,
@@ -257,6 +258,34 @@ export class StudentProgressDqs {
       }
     }
     return null;
+  }
+
+  /**
+   * Текущий шаг живой записи в порядке программы: первый выданный и не
+   * завершённый шаг снимка — адрес шага, заголовок и номер урока. Программа
+   * пройдена, шаг вне снимка или запись не живая — `undefined`.
+   */
+  currentStep(): CurrentStep | undefined {
+    if (!this.student.isInProgress()) return undefined;
+    const issued = new Set(
+      stepsOf(this.student)
+        .filter((step) => step.status === 'issued')
+        .map((step) => step.stepId),
+    );
+    for (const project of this.snapshot) {
+      for (const [li, lesson] of project.lessons.entries()) {
+        const stepId = lesson.stepIds.find((id) => issued.has(id));
+        if (stepId === undefined) continue;
+        return {
+          projectId: project.projectId,
+          lessonId: lesson.lessonId,
+          stepId,
+          lessonTitle: lesson.lessonTitle,
+          lessonIndex: li + 1,
+        };
+      }
+    }
+    return undefined;
   }
 
   /**

@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'bun:test';
+import { StreamAr } from './stream/stream.ar';
+import {
+  STEP_1,
+  STEP_2,
+  stored as streamStored,
+} from './stream/stream.fixture';
+import { StudentAr } from './student/student.ar';
+import { completed, stored, T0 } from './student/student.fixture';
+import { StudentIdleFacts } from './student-idle-facts';
+
+// Факты простоя записи по её потоку — одни для обхода, сверки, «Оставить» и
+// чтения простоя: поток идёт и запись не ждёт итога по снимку потока.
+describe('StudentIdleFacts.of', () => {
+  const learner = StudentAr.restore(
+    stored('active', { steps: [completed(STEP_1, T0, T0)] }),
+  );
+  const finished = StudentAr.restore(
+    stored('active', {
+      steps: [completed(STEP_1, T0, T0), completed(STEP_2, T0, T0)],
+    }),
+  );
+  const running = StreamAr.restore(streamStored('active'));
+
+  it('идущий поток, программа не пройдена — простой может идти', () => {
+    expect(StudentIdleFacts.of(running, learner)).toEqual({
+      streamRunning: true,
+      awaitsOutcome: false,
+    });
+  });
+
+  it('все шаги снимка пройдены — ждёт итога', () => {
+    expect(StudentIdleFacts.of(running, finished).awaitsOutcome).toBe(true);
+  });
+
+  it('поток в наборе или не найден — не идёт', () => {
+    const recruiting = StreamAr.restore(streamStored('enrollment'));
+    expect(StudentIdleFacts.of(recruiting, learner).streamRunning).toBe(false);
+    expect(StudentIdleFacts.of(undefined, learner)).toEqual({
+      streamRunning: false,
+      awaitsOutcome: false,
+    });
+  });
+});

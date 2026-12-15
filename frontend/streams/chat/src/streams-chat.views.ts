@@ -17,16 +17,15 @@ import { GroupJoinRequestReceivedView } from './decide-group-join/group-join-req
 import { GroupRequestView } from './decide-group-join/group-request.view';
 import { StreamEnrollView } from './enroll-in-stream/stream-enroll.view';
 import { StreamEnrolledView } from './enroll-in-stream/stream-enrolled.view';
-import { CandidateNoticeView } from './manage-stream/candidate-notice.view';
+import { KeepTermView } from './keep-student/keep-term.view';
+import { StudentKeptView } from './keep-student/student-kept.view';
 import { ProgramFinishedView } from './manage-stream/program-finished.view';
-import { RemoveCandidateView } from './manage-stream/remove-candidate.view';
 import { StreamCompletedView } from './manage-stream/stream-completed.view';
 import { StreamTopicFinishedView } from './manage-stream/stream-topic-finished.view';
 import { StreamTopicWelcomeView } from './manage-stream/stream-topic-welcome.view';
 import { StudentGroupLeftView } from './manage-stream/student-group-left.view';
 import { StudentLeftView } from './manage-stream/student-left.view';
 import { StudentRemovedView } from './manage-stream/student-removed.view';
-import { StudyStalledView } from './manage-stream/study-stalled.view';
 import { TopicRemovalSoonView } from './manage-stream/topic-removal-soon.view';
 import { StreamCreateView } from './new-stream/stream-create.view';
 import { StreamModulePickView } from './new-stream/stream-module-pick.view';
@@ -54,9 +53,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StreamEnrollView,
   StreamEnrolledView,
   StreamLeftView,
-  RemoveCandidateView,
-  StudyStalledView,
-  CandidateNoticeView,
   StudentRemovedView,
   StudentLeftView,
   StudentGroupSetupView,
@@ -92,5 +88,7 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   GroupJoinApprovedView,
   GroupOutsiderExcludedView,
   RequestQuestionnaireView,
+  KeepTermView,
+  StudentKeptView,
   // gen:views
 ]);

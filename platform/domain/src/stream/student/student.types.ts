@@ -1,13 +1,11 @@
-import { F } from 'dmg-core';
+import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
 
-/** День без активности, с которого студенту уходит предупреждение. */
+/** День простоя, с которого студенту открывается дело «Учёба стоит» (один раз на простой). */
 export const WARN_AFTER_DAYS = 5;
-/** День без активности, с которого ментору уходит «кандидат на снятие». */
+/** День простоя, с которого ментору открывается дело «не занимается» (один раз на простой). */
 export const REMOVE_AFTER_DAYS = 7;
-/** Период повтора уведомления после первого, в днях. */
-export const NOTICE_EVERY_DAYS = 2;
-/** Длина минуты в мс: единица таймера занятия и меток уведомлений. */
+/** Длина минуты в мс: единица таймера занятия и отметок простоя. */
 export const MINUTE_MS = 60 * 1000;
 /** Таймер занятия: минут без действий до автозакрытия (снимок в занятии: смена константы не меняет идущие). */
 export const SESSION_IDLE_MINUTES = 60;
@@ -356,13 +354,41 @@ export const StepHistoryEntryVo = v.pipe(
 export type StepHistoryEntry = v.InferOutput<typeof StepHistoryEntryVo>;
 
 /**
- * Что отметкам бездействия нужно знать о студенте сверх записи: снимок
- * программы знает поток (DOM-04), признак считает `StudentProgressDqs`.
+ * Что правилу простоя нужно знать о студенте сверх записи: снимок программы
+ * и статус знает поток (DOM-04), «ждёт итога» считает `StudentProgressDqs`.
  */
 export type InactivityFacts = {
   /** Программа пройдена, итога нет — `StudentProgressDqs.awaitsOutcome()`. */
   readonly awaitsOutcome: boolean;
+  /** Поток записи идёт — `StreamAr.isRunning()`; до запуска и после — простоя нет. */
+  readonly streamRunning: boolean;
 };
+
+/**
+ * Простой записи на момент: полные дни, ждут ли дела студента и ментора,
+ * отметки обхода и решение «Оставить» — ответ `StudentAr.idleState`.
+ */
+export type IdleState = {
+  readonly days: number;
+  readonly stalled: boolean;
+  readonly idle: boolean;
+  readonly studentNoticedAt?: Timestamp;
+  readonly mentorNoticedAt?: Timestamp;
+  readonly keep?: { readonly at: Timestamp; readonly until?: Timestamp };
+};
+
+/** Текущий шаг записи в программе потока: адрес шага и урок. */
+export const CurrentStepVo = v.pipe(
+  v.object({
+    projectId: F.uuid('проекта шага'),
+    lessonId: F.uuid('урока шага'),
+    stepId: F.uuid('шага'),
+    lessonTitle: F.string('Заголовок урока шага'),
+    lessonIndex: F.int('Номер урока в проекте, с 1'),
+  }),
+  description('Текущий шаг записи: адрес и урок'),
+);
+export type CurrentStep = v.InferOutput<typeof CurrentStepVo>;
 
 /**
  * Вид входа в поток для новой записи: в набор — зачисление, в идущий

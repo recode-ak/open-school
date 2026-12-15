@@ -1,0 +1,45 @@
+import { describe, expect, test } from 'bun:test';
+import * as v from 'valibot';
+import { KEEP_TERM, KeepTermVo, StudyTerm } from './study-term';
+
+// Д-1: разбор срока `Nd`/`Nw` с границами — один на «Оставить» (1–56 дней)
+// и срок потока Ф5 (10–90 дней): границы — параметр.
+describe('StudyTerm.days — срок «Оставить» (1d–8w)', () => {
+  test.each([
+    ['5d', 5],
+    ['2w', 14],
+    ['1d', 1],
+    ['8w', 56],
+    [' 5d ', 5],
+    ['5D', 5],
+    ['05d', 5],
+  ])('%p → %p', (text, days) => {
+    expect(StudyTerm.days(text, KEEP_TERM)).toBe(days);
+  });
+
+  test.each(['0d', '9w', '57d', '5', 'd5', '1.5w', '5 d', '', '1000d', '-5d'])(
+    '%p — не срок',
+    (text) => {
+      expect(StudyTerm.days(text, KEEP_TERM)).toBeUndefined();
+    },
+  );
+});
+
+describe('StudyTerm.days — границы параметром (срок потока 10–90)', () => {
+  const STREAM_TERM = { min: 10, max: 90 };
+
+  test.each(['10d', '90d'])('%p — да', (text) => {
+    expect(StudyTerm.days(text, STREAM_TERM)).toBeDefined();
+  });
+
+  test.each(['9d', '91d', '13w'])('%p — нет', (text) => {
+    expect(StudyTerm.days(text, STREAM_TERM)).toBeUndefined();
+  });
+});
+
+describe('KeepTermVo — схема входа «Оставить»', () => {
+  test('срок в границах — принят, вне — отказ', () => {
+    expect(v.safeParse(KeepTermVo, '2w').success).toBe(true);
+    expect(v.safeParse(KeepTermVo, '9w').success).toBe(false);
+  });
+});
