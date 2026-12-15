@@ -21,7 +21,7 @@ const StepTimeBand = v.pipe(
     toMinutes: v.optional(
       F.int('Верхняя граница, минут, не включительно; нет — без верхней'),
     ),
-    count: F.int('Завершённых шагов в диапазоне'),
+    count: v.pipe(F.int('Завершённых шагов в диапазоне'), v.minValue(0)),
   }),
   v.description('Диапазон времени на шаг и число шагов в нём'),
 );
@@ -336,7 +336,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
     noTime: {
       label: 'Шагов ещё не пройдено',
       description:
-        'Студент только начал: текущие проект и урок есть, медианы нет, категории нулевые.',
+        'Студент только начал: текущие проект и урок есть, медианы нет, во всех диапазонах времени ноль шагов.',
       params: { studentId: RECORD },
       data: {
         audience: 'student',

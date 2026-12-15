@@ -110,12 +110,12 @@ const STATUS_OF: Readonly<Record<Standing, StudentStatus>> = {
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
-/** Диапазоны времени на шаг, как их отдаёт домен: четыре, по шагу в каждом — у карточки есть темп, а не только медиана. */
+/** Диапазоны времени на шаг формой домена, без шагов: карточка студента их не читает — только медиану. */
 const STEP_TIME_BANDS = [
-  { fromMinutes: 0, toMinutes: 1, count: 1 },
-  { fromMinutes: 1, toMinutes: 5, count: 1 },
-  { fromMinutes: 5, toMinutes: 15, count: 1 },
-  { fromMinutes: 15, count: 1 },
+  { fromMinutes: 0, toMinutes: 1, count: 0 },
+  { fromMinutes: 1, toMinutes: 5, count: 0 },
+  { fromMinutes: 5, toMinutes: 15, count: 0 },
+  { fromMinutes: 15, count: 0 },
 ];
 
 /** Отзыв о человеке: содержимое экрана не интересует, важно число. */
