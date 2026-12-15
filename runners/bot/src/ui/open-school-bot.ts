@@ -19,6 +19,7 @@ import {
 } from 'dmg-ui/server';
 import {
   type BotApi,
+  TelegramEntryTable,
   TelegramMenu,
   TelegramMessenger,
   TelegramUpdates,
@@ -125,6 +126,7 @@ export class OpenSchoolBot {
       callers,
       places,
       texts: OPEN_SCHOOL_BOT_TEXTS,
+      start: new TelegramEntryTable(OPEN_SCHOOL_BOT_ENTRY_POINTS).start(),
       ...(spec.requestIds !== undefined ? { requestIds: spec.requestIds } : {}),
       ...(spec.epochs !== undefined ? { epochs: spec.epochs } : {}),
       ...(spec.links !== undefined ? { links: spec.links } : {}),

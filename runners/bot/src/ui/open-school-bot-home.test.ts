@@ -152,6 +152,16 @@ describe('«Главное меню» на Telegram', () => {
     expect(person.place().text).toBe(menu.text);
   });
 
+  test('/help → «Команды»: справка о беседе называет /start — вход в главное меню (`ConversationsSpec.start`)', async () => {
+    const person = world.person(STUDENT_TG);
+    await person.say('/start');
+
+    await person.say('/help');
+    await person.press('Команды');
+
+    expect(person.place().text).toContain('/start — Главное меню.');
+  });
+
   test('сбой порта чтения записей: «Моя учёба» скрыта, остальное на месте; дефекта нет', async () => {
     const api = world.app.apiApp;
     const original = api.dispatchByName.bind(api);
