@@ -92,7 +92,8 @@ const SILENT = '🔕 Не напоминать';
 const KEPT = '✅ Андрей остаётся в потоке.';
 const KEPT_QUIET = 'Напоминать не буду.';
 const BAD_TERM = 'Такой срок не подходит — напиши число и букву';
-const TERM_FIELD = 'Через сколько напомнить';
+const TERM_FIELD = 'Срок напоминания';
+const TERM_FORMAT = '5d — пять дней, 2w — две недели';
 const CANCEL = '❌ Отмена';
 const CANCEL_CONFIRM = 'Отменить';
 const KEPT_NOTICE = '🤝 Ментор оставил тебя в потоке «JS Core — Поток 2».';
@@ -338,9 +339,11 @@ describe('простой: дело «не занимается» у ментор
     const until = (await idleOf(world)).keep?.until;
     if (until === undefined) throw new Error('нет срока «Оставить»');
     expect(mentor().last().text).toContain(KEPT);
+    // День краткой датой уже кончается точкой («сент.») — второй точки нет.
     expect(mentor().last().text).toContain(
-      `Не начнёт заниматься — напомню ${ZONE.formatShortDate(until)}.`,
+      `Не начнёт заниматься — напомню ${ZONE.formatShortDate(until)}`,
     );
+    expect(mentor().last().text).not.toContain('..');
     expect(mentor().last().text).toContain(NOTHING);
 
     const kept = linesWith(andrey(), KEPT_NOTICE);
@@ -382,14 +385,16 @@ describe('простой: дело «не занимается» у ментор
     expect(rowsOf(mentor().last())).toEqual([[KEEP], [PROFILE], [MAIN_MENU]]);
   });
 
-  test('Е-5. свой срок: «9w» — подсказка, ввод ждёт снова, решения нет; «❌ Отмена» → вопрос срока → «Назад» — карточка; «🤝 Оставить» → «12d» — итог с датой через 12 дней', async () => {
+  test('Е-5. свой срок: «9w» — отказ с форматом один раз, ввод ждёт снова, решения нет; «❌ Отмена» → вопрос срока → «Назад» — карточка; «🤝 Оставить» → «12d» — итог с датой через 12 дней', async () => {
     await toKeep();
 
     await mentor().say('9w');
-    // Фактически (dmg-ui 0.44.0): неверный срок — шаг поля с подсказкой и
-    // «❌ Отмена», ввод ждёт снова; кнопки экрана срока сняты.
+    // Фактически (dmg-ui 0.44.0): неверный срок — шаг поля с отказом и
+    // «❌ Отмена», ввод ждёт снова; кнопки экрана срока сняты (C-DEBT-117).
+    // Формат срока звучит один раз — в отказе.
     expect(mentor().last().text).toContain(BAD_TERM);
     expect(mentor().last().text).toContain(TERM_FIELD);
+    expect(mentor().last().text.split(TERM_FORMAT)).toHaveLength(2);
     expect(rowsOf(mentor().last())).toEqual([[CANCEL]]);
     expect((await idleOf(world)).keep).toBeUndefined();
 
@@ -409,8 +414,9 @@ describe('простой: дело «не занимается» у ментор
     expect(ZONE.dayOf(keep.until)).toBe(ZONE.dayOf(keep.at + 12 * DAY));
     expect(mentor().last().text).toContain(KEPT);
     expect(mentor().last().text).toContain(
-      `напомню ${ZONE.formatShortDate(keep.until)}.`,
+      `напомню ${ZONE.formatShortDate(keep.until)}`,
     );
+    expect(mentor().last().text).not.toContain('..');
   });
 
   test('Е-6. «🔕 Не напоминать» → итог «напоминать не буду»; через 30 дней обход — ментору «Нового дела» нет', async () => {

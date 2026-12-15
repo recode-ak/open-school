@@ -114,8 +114,18 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
       ? KeepTermScreenDef.exits.keptQuiet.with({ name: data.name })
       : KeepTermScreenDef.exits.keptUntil.with({
           name: data.name,
-          date: LocalZone.of(context.timeZone).formatShortDate(until),
+          date: KeepTermScreenCode.sentenceEnd(
+            LocalZone.of(context.timeZone).formatShortDate(until),
+          ),
         });
+  }
+
+  /**
+   * День в конце фразы: краткий месяц обычно кончается точкой («27 дек.»),
+   * но не всякий («27 мая») — точка ставится одна.
+   */
+  private static sentenceEnd(day: string): string {
+    return day.endsWith('.') ? day : `${day}.`;
   }
 
   /** Ожидаемый отказ решения: остаться и перечитать — состояние ответит само. */

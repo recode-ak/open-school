@@ -1292,6 +1292,21 @@ describe('StudentAr.view', () => {
     expect(restore('advanced').view()).toMatchObject({ passed: true });
   });
 
+  it('учащийся с цепочкой простоя и без неё: учится, не зачислен; отметки и решение «Оставить» наружу не отдаются', () => {
+    const view = restore('active', {
+      notices: [{ kind: 'inactivity_warn_mentor', sentAt: T0 }],
+      mentorKeep: { at: T0 + 1, until: T0 + 7 * DAY },
+    }).view();
+
+    expect(view).toMatchObject({ inProgress: true, enrolled: false });
+    expect('notices' in view).toBe(false);
+    expect('mentorKeep' in view).toBe(false);
+    expect(restore('active').view()).toMatchObject({
+      inProgress: true,
+      enrolled: false,
+    });
+  });
+
   it('решение организатора наружу не отдаётся (как notices), момент завершения — отдаётся', () => {
     const view = restore('advanced', {
       completedAt: T0 + 3,

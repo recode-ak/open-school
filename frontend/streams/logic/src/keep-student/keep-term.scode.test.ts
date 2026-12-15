@@ -151,6 +151,22 @@ describe('экран «Оставить» — дело ждёт решения',
     },
   );
 
+  test('Э-1. день без точки в краткой дате («27 мая») — точка конца фразы одна, своя', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(KeepStudentUcDef, () =>
+      ok({ until: Date.UTC(2027, 4, 26, 19) }),
+    );
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'week');
+
+    expect(outcome).toEqual({
+      kind: 'exited',
+      exit: 'keptUntil',
+      data: { name: NAME, date: '27 мая.' },
+    });
+  });
+
   test('Э-1. «🔕 Не напоминать» — keepStudent без срока, выход keptQuiet', async () => {
     const kit = kitOf();
     const screen = await open(kit);

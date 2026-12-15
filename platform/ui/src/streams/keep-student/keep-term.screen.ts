@@ -81,8 +81,9 @@ export const KeepTermScreenDef = ScreenDef.define({
       uc: KeepStudentUcDef,
       input: v.object({
         remindIn: v.pipe(
-          // Описание и смысл — до преобразования: после него JSON Schema
-          // графа их не видит; не `v.trim()` — его она не переводит.
+          // Описание и подпись — до преобразования: после него JSON Schema
+          // графа их не видит; не `v.trim()` — его она не переводит. Формат
+          // срока говорят вопрос экрана и отказ проверки — подсказки у поля нет.
           F.meaning(
             v.pipe(
               v.string(),
@@ -90,11 +91,7 @@ export const KeepTermScreenDef = ScreenDef.define({
                 'Через сколько напомнить: 5d — пять дней, 2w — две недели; от 1d до 8w',
               ),
             ),
-            {
-              label: 'Через сколько напомнить',
-              hint: 'Число и буква: 5d — пять дней, 2w — две недели',
-              example: '10d',
-            },
+            { label: 'Срок напоминания', example: '10d' },
           ),
           v.transform((text) => text.trim()),
           v.check(
@@ -116,12 +113,15 @@ export const KeepTermScreenDef = ScreenDef.define({
   exits: {
     keptUntil: {
       label: '✅ {name} остаётся в потоке.',
-      description: 'Не начнёт заниматься — напомню {date}.',
+      // Точку конца фразы несёт `date`: краткий месяц сам кончается точкой.
+      description: 'Не начнёт заниматься — напомню {date}',
       data: v.object({
         name: Name,
         date: v.pipe(
           v.string(),
-          v.description('День напоминания по зоне человека: «27 дек.»'),
+          v.description(
+            'День напоминания по зоне человека с точкой конца фразы: «27 дек.», «27 мая.»',
+          ),
         ),
       }),
     },
