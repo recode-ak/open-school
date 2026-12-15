@@ -13,7 +13,7 @@
 - → Публикует: [Заявка на вход отклонена](events.md#group-participant/joinDeclined)
 - → Отказывает ошибкой: [Участник группы не найден](errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Заявка уже решена](errors.md#group-participant/GROUP_PARTICIPANT_REQUEST_NOT_PENDING)
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
-- ← Вызывает UC: [❌ Отклонить](../../openSchoolUi/streams/groupRequest.md#decline), [❌ Отклонить заявку](../../openSchoolUi/tasks/myTasks.md#decline)
+- ← Вызывает UC: [❌ Отклонить заявку](../../openSchoolUi/streams/index.md#groupJoinTask/decline), [❌ Отклонить](../../openSchoolUi/streams/groupRequest.md#decline)
 
 ## Свойства
 

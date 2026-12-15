@@ -1,4 +1,5 @@
 import { UiModuleDef } from 'dmg-ui';
+import { TaskKindSocketDef } from './shared/task-kind.socket';
 import { MyTasksScreenDef } from './view-my-tasks/my-tasks.screen';
 import { ViewMyTasksStoryDef } from './view-my-tasks/view-my-tasks.story';
 // gen:imports
@@ -19,5 +20,9 @@ export const TasksUiModuleDef = UiModuleDef.define({
   ],
   notifications: [
     // gen:notifications
+  ],
+  sockets: [
+    TaskKindSocketDef,
+    // gen:sockets
   ],
 });

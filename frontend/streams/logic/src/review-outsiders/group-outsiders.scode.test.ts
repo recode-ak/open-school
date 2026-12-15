@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { ExcludeOutsiderUcDef } from '@o-scl/domain/stream/contract';
+import {
+  ExcludeOutsiderUcDef,
+  GroupParticipantErrors,
+  KeepOutsiderUcDef,
+} from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { GroupOutsidersScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -22,8 +26,8 @@ import { refuse, subjectContext } from '../streams-world.test-kit';
 // «🚪 Исключить: <имя>» (до 44 знаков) и «✅ Оставить». Вход — только
 // `participantId`, подтверждение обязательно. Решение оставляет на том же
 // адресе, перечитывает и пишет заметку с именем из строки (D-UI-175); отказы
-// `NOT_OUTSIDER`, `HAS_BASIS`, `NOT_FOUND` перехвачены — заметка «решать уже
-// не нужно». Основания и право считает домен (его тесты), экран их не
+// `NOT_OUTSIDER`, `HAS_BASIS`, `NOT_FOUND` перехвачены — у каждого своя
+// заметка «решать уже не нужно». Основания и право считает домен (его тесты), экран их не
 // пересчитывает (TST-08). Тексты вида —
 // `group-outsiders.view.test.ts`.
 
@@ -36,8 +40,15 @@ const excludedNote = (name: string) =>
   `🚪 Участник исключён из группы студентов: ${name}.`;
 const keptNote = (name: string) =>
   `✅ Участник оставлен в группе студентов: ${name}.`;
-const alreadyNote = (name: string) =>
-  `ℹ️ Решать уже не нужно: ${name} — решение уже принято, человек вышел из группы или теперь учится.`;
+/** Заметки «решать уже не нужно» по коду отказа решения. */
+const ALREADY_NOTES = {
+  notOutsider: (name: string) =>
+    `ℹ️ Решать уже не нужно: ${name} — решение уже принято, человек вышел из группы или теперь учится.`,
+  hasBasis: (name: string) =>
+    `ℹ️ Решать уже не нужно: ${name} теперь учится или работает в школе.`,
+  notFound: (name: string) =>
+    `ℹ️ Решать уже не нужно: ${name} — участника группы больше нет.`,
+} as const;
 
 /** Мир с двумя посторонними и профилями обоих (у второго нет ника). */
 const world = () =>
@@ -269,30 +280,6 @@ describe('«Участники без основания» — «Исключи�
     ]);
   });
 
-  test('NOT_OUTSIDER перехвачен (строку уже убрали): экран перечитан, строки нет, отказа нет; заметка «решать уже не нужно» с именем', async () => {
-    const group = world();
-    const kit = group.kit();
-    const screen = await open(kit);
-    group.withOutsiders(OUTSIDER_TWO);
-
-    const outcome = await screen.act({
-      action: 'exclude',
-      input: { participantId: OUTSIDER_ONE.participantId },
-      confirmed: true,
-      revision: 1,
-      trace,
-    });
-
-    expect(outcome).toEqual({
-      kind: 'stayed',
-      revision: 2,
-      note: alreadyNote(OUTSIDER_ONE_NAME),
-    });
-    expect(rowsOf(screen).map((row) => row.participantId)).toEqual([
-      OUTSIDER_TWO.participantId,
-    ]);
-  });
-
   test('отказ политики (ACCESS_DENIED) не перехвачен — вид отказа беседы, строки целы', async () => {
     const kit = world().kit();
     kit.ucs.answer(
@@ -364,30 +351,6 @@ describe('«Участники без основания» — «Оставит�
     ]);
   });
 
-  test('NOT_OUTSIDER перехвачен (строку уже убрали): экран перечитан, строки нет, отказа нет', async () => {
-    const group = world();
-    const kit = group.kit();
-    const screen = await open(kit);
-    group.withOutsiders(OUTSIDER_TWO);
-
-    const outcome = await screen.act({
-      action: 'keep',
-      input: { participantId: OUTSIDER_ONE.participantId },
-      confirmed: true,
-      revision: 1,
-      trace,
-    });
-
-    expect(outcome).toEqual({
-      kind: 'stayed',
-      revision: 2,
-      note: alreadyNote(OUTSIDER_ONE_NAME),
-    });
-    expect(rowsOf(screen).map((row) => row.participantId)).toEqual([
-      OUTSIDER_TWO.participantId,
-    ]);
-  });
-
   test('профиля нет — заметка «оставлен» с «без имени»', async () => {
     const kit = new GroupWorld()
       .withOutsiders(OUTSIDER_ONE, OUTSIDER_TWO)
@@ -405,4 +368,49 @@ describe('«Участники без основания» — «Оставит�
 
     expect(outcome).toMatchObject({ note: keptNote('без имени') });
   });
+});
+
+describe('«Участники без основания» — «решать уже не нужно» по коду отказа', () => {
+  const REFUSALS = [
+    ['NOT_OUTSIDER', GroupParticipantErrors.NOT_OUTSIDER.make(), 'notOutsider'],
+    ['HAS_BASIS', GroupParticipantErrors.HAS_BASIS.make(), 'hasBasis'],
+    [
+      'NOT_FOUND',
+      GroupParticipantErrors.NOT_FOUND.make({
+        participantId: OUTSIDER_ONE.participantId,
+      }),
+      'notFound',
+    ],
+  ] as const;
+  const ACTIONS = [
+    ['exclude', ExcludeOutsiderUcDef],
+    ['keep', KeepOutsiderUcDef],
+  ] as const;
+
+  test.each(
+    REFUSALS.flatMap(([code, error, note]) =>
+      ACTIONS.map(([action, uc]) => [code, action, error, note, uc] as const),
+    ),
+  )(
+    '%s у «%s» перехвачен: экран перечитан, отказа нет, своя заметка с именем',
+    async (_code, action, error, note, uc) => {
+      const kit = world().kit();
+      kit.ucs.answer(uc, refuse(error));
+      const screen = await open(kit);
+
+      const outcome = await screen.act({
+        action,
+        input: { participantId: OUTSIDER_ONE.participantId },
+        confirmed: true,
+        revision: 1,
+        trace,
+      });
+
+      expect(outcome).toEqual({
+        kind: 'stayed',
+        revision: 2,
+        note: ALREADY_NOTES[note](OUTSIDER_ONE_NAME),
+      });
+    },
+  );
 });

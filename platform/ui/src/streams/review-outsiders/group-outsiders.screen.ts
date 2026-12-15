@@ -13,6 +13,7 @@ import {
   GROUP_EXAMPLE_AT,
   GROUP_EXAMPLE_IDS,
   GROUP_OUTSIDER_CONFIRM,
+  GROUP_OUTSIDER_NOTES,
   GroupOutsiderRow,
   LONG_NICK,
   STUDENT_GROUP_EXAMPLE,
@@ -55,7 +56,8 @@ const NoteName = v.object({
  * `GetUsersByIdsUcDef`; основание пересчитывает домен, экран его не выводит.
  * «Исключить» и «Оставить» — действия строки одного списка с подтверждением:
  * пара у строки человека (D-UI-177), имя — на «Исключить». После решения
- * список перечитывается, заметка говорит, что сделано и с кем (D-UI-175).
+ * список перечитывается, заметка говорит, что сделано и с кем, отказ «решать
+ * уже не нужно» — своя заметка на код (D-UI-175).
  */
 export const GroupOutsidersScreenDef = ScreenDef.define({
   name: 'groupOutsiders',
@@ -95,22 +97,33 @@ export const GroupOutsidersScreenDef = ScreenDef.define({
   },
   notes: {
     excluded: {
-      label: '🚪 Участник исключён из группы студентов: {name}.',
+      label: GROUP_OUTSIDER_NOTES.excluded,
       description:
         'После «Исключить»: человек выведен из группы, список перечитан.',
       data: NoteName,
     },
     kept: {
-      label: '✅ Участник оставлен в группе студентов: {name}.',
+      label: GROUP_OUTSIDER_NOTES.kept,
       description:
         'После «Оставить»: решение организатора — основание человека, список перечитан.',
       data: NoteName,
     },
-    alreadyDecided: {
-      label:
-        'ℹ️ Решать уже не нужно: {name} — решение уже принято, человек вышел из группы или теперь учится.',
+    notOutsider: {
+      label: GROUP_OUTSIDER_NOTES.notOutsider,
       description:
-        'Отказ «уже не в списке», «появилось основание» или «не найден»: решать нечего, список перечитан.',
+        'Отказ «уже не в списке» (`NOT_OUTSIDER`): решил другой организатор, человек вышел из группы или получил основание; список перечитан.',
+      data: NoteName,
+    },
+    hasBasis: {
+      label: GROUP_OUTSIDER_NOTES.hasBasis,
+      description:
+        'Отказ «появилось основание» (`HAS_BASIS`): человек теперь учится или работает в школе; список перечитан.',
+      data: NoteName,
+    },
+    notFound: {
+      label: GROUP_OUTSIDER_NOTES.notFound,
+      description:
+        'Отказ «участника нет» (`NOT_FOUND`): записи участника группы нет; список перечитан.',
       data: NoteName,
     },
   },

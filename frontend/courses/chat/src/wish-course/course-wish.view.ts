@@ -1,6 +1,5 @@
-import { CourseWishScreenDef } from '@o-scl/ui';
+import { CourseWishScreenDef, WISH_PENDING_NOTE } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
-import { WISH_PENDING_NOTE } from '../shared/wish-pending-note';
 
 /**
  * Желание курса в беседе: текст — по состоянию желания, у ждущего анкету —

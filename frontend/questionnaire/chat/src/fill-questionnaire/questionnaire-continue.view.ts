@@ -1,6 +1,8 @@
-import { QuestionnaireContinueNotificationDef } from '@o-scl/ui';
+import {
+  QUESTIONNAIRE_WORDS,
+  QuestionnaireContinueNotificationDef,
+} from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
-import { QUESTIONNAIRE_WORDS } from '../shared/questionnaire-words';
 
 /**
  * «Продолжим анкету» без рода: сколько вопросов осталось, по какому курсу,

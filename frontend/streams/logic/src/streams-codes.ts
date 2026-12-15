@@ -13,8 +13,10 @@ import {
   GroupJoinRequestLingeringReminderNotificationDef,
   GroupJoinRequestNotificationDef,
   GroupJoinRequestReceivedNotificationDef,
+  GroupJoinTaskPlugDef,
   GroupOutsiderExcludedNotificationDef,
   GroupOutsidersScreenDef,
+  GroupOutsiderTaskPlugDef,
   GroupRequestScreenDef,
   ProgramFinishedNotificationDef,
   RemoveCandidateScreenDef,
@@ -381,6 +383,20 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./review-outsiders/group-outsider-excluded.ncode')
         ).GroupOutsiderExcludedNotificationCode(),
+    ),
+    CodeLoader.plug(
+      GroupJoinTaskPlugDef,
+      async () =>
+        new (
+          await import('./decide-group-join/group-join-task.pcode')
+        ).GroupJoinTaskPlugCode(),
+    ),
+    CodeLoader.plug(
+      GroupOutsiderTaskPlugDef,
+      async () =>
+        new (
+          await import('./review-outsiders/group-outsider-task.pcode')
+        ).GroupOutsiderTaskPlugCode(),
     ),
     // gen:codes
   ]);

@@ -22,6 +22,7 @@ export type {
   StepRowData,
 } from './courses/shared/browse-data';
 export { WishConfirmedNotificationDef } from './courses/shared/wish-confirmed.notification';
+export { WISH_PENDING_NOTE } from './courses/shared/wish-data';
 export { CourseWishScreenDef } from './courses/wish-course/course-wish.screen';
 export { WishCourseStoryDef } from './courses/wish-course/wish-course.story';
 export { ModuleWishScreenDef } from './courses/wish-module/module-wish.screen';
@@ -98,7 +99,9 @@ export { FillQuestionnaireStoryDef } from './questionnaire/fill-questionnaire/fi
 export { QuestionnaireScreenDef } from './questionnaire/fill-questionnaire/questionnaire.screen';
 export { QuestionnaireContinueNotificationDef } from './questionnaire/fill-questionnaire/questionnaire-continue.notification';
 export { QuestionnaireInvitedNotificationDef } from './questionnaire/fill-questionnaire/questionnaire-invited.notification';
+export { QuestionnaireTaskPlugDef } from './questionnaire/fill-questionnaire/questionnaire-task.plug';
 export { QuestionnaireUiModuleDef } from './questionnaire/questionnaire.ui-module';
+export { QUESTIONNAIRE_WORDS } from './questionnaire/shared/questionnaire-data';
 export { ExploreSchoolStoryDef } from './school/explore-school/explore-school.story';
 export { SchoolCommunityScreenDef } from './school/explore-school/school-community.screen';
 export { SchoolHubScreenDef } from './school/explore-school/school-hub.screen';
@@ -125,6 +128,7 @@ export { GroupJoinApprovedNotificationDef } from './streams/decide-group-join/gr
 export { GroupJoinDeclinedNotificationDef } from './streams/decide-group-join/group-join-declined.notification';
 export { GroupJoinRequestLingeredNotificationDef } from './streams/decide-group-join/group-join-request-lingered.notification';
 export { GroupJoinRequestReceivedNotificationDef } from './streams/decide-group-join/group-join-request-received.notification';
+export { GroupJoinTaskPlugDef } from './streams/decide-group-join/group-join-task.plug';
 export { GroupRequestScreenDef } from './streams/decide-group-join/group-request.screen';
 export { EnrollInStreamStoryDef } from './streams/enroll-in-stream/enroll-in-stream.story';
 export { StreamEnrollScreenDef } from './streams/enroll-in-stream/stream-enroll.screen';
@@ -149,11 +153,15 @@ export { AlumniReviewScreenDef } from './streams/review-alumni/alumni-review.scr
 export { AlumniReviewDueNotificationDef } from './streams/review-alumni/alumni-review-due.notification';
 export { ReviewAlumniStoryDef } from './streams/review-alumni/review-alumni.story';
 export { GroupOutsiderExcludedNotificationDef } from './streams/review-outsiders/group-outsider-excluded.notification';
+export { GroupOutsiderTaskPlugDef } from './streams/review-outsiders/group-outsider-task.plug';
 export { GroupOutsidersScreenDef } from './streams/review-outsiders/group-outsiders.screen';
 export { ReviewOutsidersStoryDef } from './streams/review-outsiders/review-outsiders.story';
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
-export { GROUP_REQUEST_TEXTS } from './streams/shared/student-group-data';
+export {
+  GROUP_OUTSIDER_NOTES,
+  GROUP_REQUEST_TEXTS,
+} from './streams/shared/student-group-data';
 export { StreamsUiModuleDef } from './streams/streams.ui-module';
 export { GroupJoinRequestNotificationDef } from './streams/student-group/group-join-request.notification';
 export { GroupJoinRequestLingeringReminderNotificationDef } from './streams/student-group/group-join-request-lingering-reminder.notification';
@@ -167,6 +175,7 @@ export { ViewStreamStoryDef } from './streams/view-stream/view-stream.story';
 export { StreamCompareScreenDef } from './streams/view-stream-students/stream-compare.screen';
 export { StudentCardScreenDef } from './streams/view-stream-students/student-card.screen';
 export { ViewStreamStudentsStoryDef } from './streams/view-stream-students/view-stream-students.story';
+export { TaskKindSocketDef } from './tasks/shared/task-kind.socket';
 export { TasksUiModuleDef } from './tasks/tasks.ui-module';
 export { MyTasksScreenDef } from './tasks/view-my-tasks/my-tasks.screen';
 export { ViewMyTasksStoryDef } from './tasks/view-my-tasks/view-my-tasks.story';

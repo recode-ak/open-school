@@ -18,6 +18,7 @@ import { GroupJoinApprovedNotificationDef } from './decide-group-join/group-join
 import { GroupJoinDeclinedNotificationDef } from './decide-group-join/group-join-declined.notification';
 import { GroupJoinRequestLingeredNotificationDef } from './decide-group-join/group-join-request-lingered.notification';
 import { GroupJoinRequestReceivedNotificationDef } from './decide-group-join/group-join-request-received.notification';
+import { GroupJoinTaskPlugDef } from './decide-group-join/group-join-task.plug';
 import { GroupRequestScreenDef } from './decide-group-join/group-request.screen';
 import { EnrollInStreamStoryDef } from './enroll-in-stream/enroll-in-stream.story';
 import { StreamEnrollScreenDef } from './enroll-in-stream/stream-enroll.screen';
@@ -42,6 +43,7 @@ import { AlumniReviewScreenDef } from './review-alumni/alumni-review.screen';
 import { AlumniReviewDueNotificationDef } from './review-alumni/alumni-review-due.notification';
 import { ReviewAlumniStoryDef } from './review-alumni/review-alumni.story';
 import { GroupOutsiderExcludedNotificationDef } from './review-outsiders/group-outsider-excluded.notification';
+import { GroupOutsiderTaskPlugDef } from './review-outsiders/group-outsider-task.plug';
 import { GroupOutsidersScreenDef } from './review-outsiders/group-outsiders.screen';
 import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.story';
 import { GroupJoinRequestNotificationDef } from './student-group/group-join-request.notification';
@@ -129,5 +131,10 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     EnrollmentDeclinedNotificationDef,
     StudentReinstatedNotificationDef,
     // gen:notifications
+  ],
+  plugs: [
+    GroupJoinTaskPlugDef,
+    GroupOutsiderTaskPlugDef,
+    // gen:plugs
   ],
 });

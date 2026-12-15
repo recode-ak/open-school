@@ -3,6 +3,7 @@ import { FillQuestionnaireStoryDef } from './fill-questionnaire/fill-questionnai
 import { QuestionnaireScreenDef } from './fill-questionnaire/questionnaire.screen';
 import { QuestionnaireContinueNotificationDef } from './fill-questionnaire/questionnaire-continue.notification';
 import { QuestionnaireInvitedNotificationDef } from './fill-questionnaire/questionnaire-invited.notification';
+import { QuestionnaireTaskPlugDef } from './fill-questionnaire/questionnaire-task.plug';
 // gen:imports
 
 /** UI-модуль `questionnaire`: его экраны, сторис и уведомления. */
@@ -22,5 +23,9 @@ export const QuestionnaireUiModuleDef = UiModuleDef.define({
     QuestionnaireContinueNotificationDef,
     QuestionnaireInvitedNotificationDef,
     // gen:notifications
+  ],
+  plugs: [
+    QuestionnaireTaskPlugDef,
+    // gen:plugs
   ],
 });

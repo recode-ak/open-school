@@ -19,6 +19,8 @@
 | Уведомление | 27 |
 | Действие экрана | 86 |
 | Действие уведомления | 5 |
+| Вклад | 2 |
+| Вариант вклада | 4 |
 
 ## Сторис
 
@@ -91,6 +93,22 @@
 | [🎓 Итог по модулю изменён](studyOutcomeChanged.md) `studyOutcomeChanged` | Студенту сообщают, что ментор пересмотрел итог по модулю: каким итог был и каким стал, что новый итог значит и что можно сделать; из сообщения можно перейти в «Что дальше?». | examples: advanced, notAdvanced, unfinished, long, markdown |
 | [Учёба стоит](studyStalled.md) `studyStalled` | Студенту сообщают, сколько дней он не занимается в потоке, и что при бездействии ментор может снять его с учёбы. | examples: first, repeat |
 | [⏳ Тема потока скоро удалится](topicRemovalSoon.md) `topicRemovalSoon` | За двое суток до удаления темы потока выпускнику без другого основания остаться в группе студентов напоминают выбрать «Что дальше?». | examples: advanced, notAdvanced, noDay, long, markdown |
+
+## Вклад
+
+| Узел | Описание | Свойства | Связи |
+|---|---|---|---|
+| <a id="groupJoinTask"></a>Заявка в группу студентов `openSchoolUi/streams/groupJoinTask` | Дело «Моих задач»: заявка в группу студентов ждёт решения организатора — принять или отклонить. | key: stream.groupJoinRequest; data: { participantId: string (uuid), name: string } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Заявка на вход в группу](../../open-school/stream/getGroupJoinRequest.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md) |
+| <a id="groupOutsiderTask"></a>Участник без основания `openSchoolUi/streams/groupOutsiderTask` | Дело «Моих задач»: участник группы студентов без основания ждёт решения организатора — исключить или оставить. | key: stream.groupOutsider; data: { participantId: string (uuid), name: string } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Участник без основания](../../open-school/stream/getGroupOutsider.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md) |
+
+## Вариант вклада
+
+| Узел | Описание | Свойства | Связи |
+|---|---|---|---|
+| <a id="groupJoinTask/approve"></a>✅ Принять заявку `openSchoolUi/streams/groupJoinTask/approve` | Принимает заявку: человека пускают в группу студентов; на месте карточки — следующее дело с заметкой итога. | hint: Пустить в группу студентов школы; kind: press; effect: войдёт в группу студентов и получит сообщение; done: ✅ Заявка принята: {name} в группе студентов. | → Перехватывает ошибку: [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Заявка уже решена](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_REQUEST_NOT_PENDING)<br>→ Вызывает UC: [Одобрить заявку на вход в группу](../../open-school/stream/approveJoinRequest.md) |
+| <a id="groupJoinTask/decline"></a>❌ Отклонить заявку `openSchoolUi/streams/groupJoinTask/decline` | Отклоняет заявку: человека в группу не пускают, бот пишет ему причину и слово организатора, если оно есть; подтверждение — шаг слова, кнопка «Отклонить без слова» пропускает слово и отклоняет; на месте карточки — следующее дело с заметкой итога. | hint: Отказать — бот напишет ему причину; input: { note: string }; kind: press; effect: в группу не войдёт, получит сообщение с причиной; done: ❌ Заявка отклонена: {name}. | → Перехватывает ошибку: [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Заявка уже решена](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_REQUEST_NOT_PENDING)<br>→ Вызывает UC: [Отклонить заявку на вход в группу](../../open-school/stream/declineJoinRequest.md) |
+| <a id="groupOutsiderTask/exclude"></a>🚪 Исключить `openSchoolUi/streams/groupOutsiderTask/exclude` | Исключает участника из группы студентов: бот пишет ему причину и слово организатора, если оно есть; подтверждение — шаг слова, кнопка «Исключить без слова» пропускает слово и исключает; на месте карточки — следующее дело с заметкой итога. | hint: Вывести из группы — бот напишет ему почему; input: { note: string }; kind: press; effect: бот выведет из группы и напишет почему и как вернуться; done: 🚪 Участник исключён из группы студентов: {name}. | → Перехватывает ошибку: [У участника появилось основание — решать нечего](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_HAS_BASIS), [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Участник уже не в списке](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_OUTSIDER)<br>→ Вызывает UC: [Исключить постороннего из группы](../../open-school/stream/excludeOutsider.md) |
+| <a id="groupOutsiderTask/keep"></a>✅ Оставить `openSchoolUi/streams/groupOutsiderTask/keep` | Оставляет участника в группе студентов: решение организатора — его основание; на месте карточки — следующее дело с заметкой итога. | hint: Оставить человека в группе студентов; confirm: Оставить в группе студентов школы?; confirmDescription: Больше спрашивать о нём не буду.; kind: press; effect: больше не спрошу; done: ✅ Участник оставлен в группе студентов: {name}. | → Перехватывает ошибку: [У участника появилось основание — решать нечего](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_HAS_BASIS), [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Участник уже не в списке](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_OUTSIDER)<br>→ Вызывает UC: [Оставить участника без основания](../../open-school/stream/keepOutsider.md) |
 
 ## Свойства
 

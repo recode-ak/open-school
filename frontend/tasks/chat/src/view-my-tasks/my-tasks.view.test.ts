@@ -3,11 +3,11 @@ import { ContactLinks } from '@o-scl/fe-profile-chat/public';
 import { PlainText, TextBuilder } from 'dmg-ui/chat-ui';
 import { MyTasksView } from './my-tasks.view';
 
-// Карточки «Моих задач» (ux § 2 «Сведения — с подписью», § 9): вид дела,
-// пояснение и строки «эмодзи подпись: значение», как на экране заявки, —
-// абзацами; полные тексты и ряды — снимки примеров `myTasks`. Здесь —
-// граничные значения: сегодня, нет ника, нет имени, нет момента, анкета без
-// курса, ряд кнопок анкеты.
+// Карточка «Моих задач» в беседе: тексты показа вклада, «о ком» и «Ждёт»
+// сервиса, строки вариантов «подпись — что будет»; полные тексты и ряды —
+// снимки примеров `myTasks`. Здесь — то, чего снимок не различает: строка
+// уведомления вклада в карточку не идёт, ряд вариантов, «Ждёт» сегодня и без
+// момента, «✉️» с ником, без ника и без профиля.
 
 const ALIYA = {
   uuid: '00000000-0000-4000-8000-0000000a0101',
@@ -16,42 +16,43 @@ const ALIYA = {
   nameSource: 'given',
 } as const;
 const SINCE = Date.UTC(2026, 11, 8, 9, 35);
+const NOTICE = 'Новое дело: строка уведомления';
 
-const join = (extra: Record<string, unknown>) => ({
+/** Показ условного вклада: «что случилось», строка сведений, уведомление и два варианта. */
+const SHOW = {
+  plug: 'sampleTask',
+  key: 'sample.case',
+  texts: {
+    title: 'Дело модуля',
+    lines: ['Строка сведений'],
+    notice: NOTICE,
+  },
+  variants: [
+    { action: 'sampleTask.accept', label: 'Первый', effect: 'первое будет' },
+    { action: 'sampleTask.reject', label: 'Второй', effect: 'второе будет' },
+  ],
+  given: { refs: {} },
+  take: { who: ALIYA.uuid, since: SINCE },
+  data: {},
+};
+
+const caseOf = (extra: Record<string, unknown> = {}) => ({
   total: 1,
   page: 0,
   card: {
-    kind: 'groupJoinRequest',
-    participantId: 'p',
-    userId: ALIYA.uuid,
-    person: ALIYA,
-    requestedAt: SINCE,
-    waitingDays: 3,
-    directClosed: false,
+    kind: 'case',
+    case: SHOW,
+    about: { userId: ALIYA.uuid, person: ALIYA, directClosed: false },
+    waiting: { days: 3, since: SINCE },
     ...extra,
   },
 });
 
-const outsider = (extra: Record<string, unknown>) => ({
-  total: 1,
-  page: 0,
-  card: {
-    kind: 'groupOutsider',
-    participantId: 'p',
-    userId: ALIYA.uuid,
-    person: ALIYA,
-    since: SINCE,
-    waitingDays: 9,
-    directClosed: false,
-    ...extra,
-  },
-});
-
-/** Непустые строки текста по данным; набор показа подставной. */
-const linesOf = (data: Record<string, unknown>, options: unknown[] = []) => {
+/** Непустые строки текста по данным; набор вариантов подставной. */
+const linesOf = (data: Record<string, unknown>) => {
   const output = MyTasksView.render(
     { data, context: { timeZone: 'Asia/Oral' } } as never,
-    { message: (text: unknown) => text, options } as never,
+    { message: (text: unknown) => text, options: [] } as never,
   );
   return PlainText.of(output as never)
     .split('\n')
@@ -69,171 +70,67 @@ const closedLineOf = (contact: ContactLinks): string => {
 const waitOf = (data: Record<string, unknown>) =>
   linesOf(data).find((line) => line.startsWith('⏳'));
 
-describe('«Мои задачи» — текст карточки', () => {
-  test('заявка без ника — строки ника нет', () => {
-    const lines = linesOf(join({ person: { ...ALIYA, nick: undefined } }));
-    expect(
-      lines.some((line) => line.startsWith('👤') && line.includes(ALIYA.name)),
-    ).toBe(true);
-    expect(lines.some((line) => line.includes('Ник'))).toBe(false);
+/** Строки «✉️» карточки. */
+const closedOf = (about: Record<string, unknown>) =>
+  linesOf(caseOf({ about: { userId: ALIYA.uuid, ...about } })).filter((line) =>
+    line.startsWith('✉️'),
+  );
+
+describe('«Мои задачи» — карточка дела', () => {
+  test('строка уведомления вклада в карточку не идёт', () => {
+    expect(linesOf(caseOf()).join('\n')).not.toContain(NOTICE);
   });
 
-  test('закрытый личный чат подавшего — строка «✉️» с ником; без ника — «как найдёшь в профиле»', () => {
-    const withNick = linesOf(join({ directClosed: true })).filter((line) =>
-      line.startsWith('✉️'),
-    );
-    const noNick = linesOf(
-      join({ directClosed: true, person: { ...ALIYA, nick: undefined } }),
-    ).filter((line) => line.startsWith('✉️'));
-
-    expect(withNick).toEqual([closedLineOf(ContactLinks.of(ALIYA))]);
-    expect(noNick).toEqual([
-      closedLineOf(ContactLinks.of({ ...ALIYA, nick: undefined })),
-    ]);
-    expect(withNick).not.toEqual(noNick);
-  });
-
-  test('личный чат открыт — строки «✉️» нет', () => {
-    const lines = linesOf(join({ directClosed: false }));
-    expect(lines.some((line) => line.startsWith('✉️'))).toBe(false);
-  });
-
-  test('закрытый личный чат участника без основания — одна строка «✉️», с ником и без; открыт — нет; профиля нет — «как найдёшь»', () => {
-    const withNick = linesOf(outsider({ directClosed: true })).filter((line) =>
-      line.startsWith('✉️'),
-    );
-    const noNick = linesOf(
-      outsider({ directClosed: true, person: { ...ALIYA, nick: undefined } }),
-    ).filter((line) => line.startsWith('✉️'));
-    const noProfile = linesOf(
-      outsider({ directClosed: true, person: undefined }),
-    ).filter((line) => line.startsWith('✉️'));
-    const open = linesOf(outsider({ directClosed: false }));
-
-    expect(withNick).toEqual([closedLineOf(ContactLinks.of(ALIYA))]);
-    expect(noNick).toEqual([
-      closedLineOf(ContactLinks.of({ ...ALIYA, nick: undefined })),
-    ]);
-    expect(noProfile).toEqual([closedLineOf(ContactLinks.anonymous())]);
-    expect(withNick).not.toEqual(noNick);
-    expect(open.some((line) => line.startsWith('✉️'))).toBe(false);
-  });
-
-  test('заявка без профиля — «👤 Кто: Без имени», ника нет', () => {
-    const lines = linesOf(join({ person: undefined }));
-    const who = lines.find((line) => line.startsWith('👤'));
-    expect(who).toBeDefined();
-    expect(who).not.toContain(ALIYA.name);
-    expect(lines.some((line) => line.includes('Ник'))).toBe(false);
-  });
-
-  test('заявка, поданная сегодня: «⏳ Ждёт: подана сегодня», без «с сегодня»', () => {
-    const lines = linesOf(join({ waitingDays: 0 }));
-    expect(waitOf(join({ waitingDays: 0 }))).toBeDefined();
-    expect(waitOf(join({ waitingDays: 0 }))).not.toBe(
-      waitOf(join({ waitingDays: 3 })),
-    );
-    expect(waitOf(join({ waitingDays: 0 }))).not.toContain('0');
-    expect(lines.join('\n')).not.toContain('с сегодня');
-  });
-
-  test('заявка без момента подачи — только дни', () => {
-    expect(waitOf(join({ requestedAt: undefined }))?.endsWith('3 дн.')).toBe(
-      true,
-    );
-    expect(waitOf(join({ requestedAt: undefined, waitingDays: 0 }))).toContain(
-      'меньше суток',
-    );
-  });
-
-  test('участник, вошедший сегодня: «⏳ Ждёт: вошёл сегодня»', () => {
-    const today = waitOf(outsider({ waitingDays: 0 }));
-    expect(today).toBeDefined();
-    expect(today).not.toBe(waitOf(outsider({ waitingDays: 2 })));
-    expect(today).not.toContain('0');
-  });
-
-  test('участник без момента входа — «⏳ Ждёт: N дн.»', () => {
-    expect(
-      waitOf(outsider({ since: undefined, waitingDays: 2 }))?.endsWith('2 дн.'),
-    ).toBe(true);
-  });
-
-  test('дело без карточки: подсказка и «⏳ Ждёт: N дн.»', () => {
-    const lines = linesOf({
-      total: 1,
-      page: 0,
-      card: { kind: 'other', waitingDays: 5 },
-    });
-
-    expect(lines).toHaveLength(3);
-    expect(lines[0]?.startsWith('📋')).toBe(true);
-    expect(lines[0]?.endsWith('1 из 1')).toBe(true);
-    expect(lines[1]).not.toBe('');
-    expect(lines[2]?.startsWith('⏳')).toBe(true);
-    expect(lines[2]?.endsWith('5 дн.')).toBe(true);
-  });
-});
-
-describe('«Мои задачи» — карточка начатой анкеты', () => {
-  const COURSE = 'JavaScript с нуля';
-  const questionnaire = (extra: Record<string, unknown>) => ({
-    total: 1,
-    page: 0,
-    card: {
-      kind: 'questionnaireComplete',
-      questionnaireId: 'q',
-      course: COURSE,
-      remaining: 3,
-      total: 10,
-      ...extra,
-    },
-  });
-
-  test('без курса — пояснение без курса, строки «📚 Курс:» нет', () => {
-    const lines = linesOf(questionnaire({ course: undefined }));
-    const withCourse = linesOf(questionnaire({}));
-    expect(lines).toHaveLength(withCourse.length - 1);
-    expect(lines.join('\n')).not.toContain(COURSE);
-    expect(withCourse.join('\n')).toContain(COURSE);
-    expect(lines.some((line) => line.startsWith('📚'))).toBe(false);
-  });
-
-  test('кнопки анкеты — одним рядом', () => {
+  test('варианты вклада — одним рядом в порядке показа, листание и меню — своими рядами', () => {
     const output = MyTasksView.render(
-      { data: questionnaire({}), context: { timeZone: 'Asia/Oral' } } as never,
+      { data: caseOf(), context: { timeZone: 'Asia/Oral' } } as never,
       {
         message: (_: unknown, options: unknown) => options,
         options: [
-          { kind: 'action', name: 'continueQuestionnaire', label: 'c' },
-          { kind: 'action', name: 'abandonQuestionnaire', label: 'a' },
+          { kind: 'action', name: 'next', label: 'n' },
           { kind: 'action', name: 'mainMenu', label: 'm' },
+          { kind: 'action', name: 'sampleTask.accept', label: 'a' },
+          { kind: 'action', name: 'sampleTask.reject', label: 'r' },
         ],
       } as never,
     ) as unknown as { name: string; row?: string }[];
+
     expect(output.map(({ name, row }) => [name, row])).toEqual([
-      ['continueQuestionnaire', 'decide'],
-      ['abandonQuestionnaire', 'decide'],
+      ['next', 'pages'],
       ['mainMenu', undefined],
+      ['sampleTask.accept', 'decide'],
+      ['sampleTask.reject', 'decide'],
     ]);
   });
-});
 
-describe('«Мои задачи» — строка «уже не ждёт»', () => {
-  test('участник вышел или учится: коротко, без слова «основание»', () => {
-    const decided = (outcome: string) => ({
-      ...join({}),
-      decided: {
-        kind: 'groupOutsider',
-        outcome,
-        already: false,
-        person: ALIYA,
-      },
-    });
-    const gone = linesOf(decided('gone'))[0] as string;
+  test('«Ждёт» сегодня — «с сегодня» без даты; иначе дни и дата; без момента — строки нет', () => {
+    const today = waitOf(caseOf({ waiting: { days: 0, since: SINCE } }));
+    const days = waitOf(caseOf());
 
-    expect(gone.startsWith('ℹ️')).toBe(true);
-    expect(gone).not.toContain(ALIYA.name);
-    expect(linesOf(decided('kept'))[0]).toContain(ALIYA.name);
+    expect(today?.endsWith('с сегодня')).toBe(true);
+    expect(today).not.toContain('0');
+    expect(days).toContain('3 дн., с ');
+    expect(waitOf(caseOf({ waiting: undefined }))).toBeUndefined();
+  });
+
+  test('дело без карточки сегодня — «меньше суток»', () => {
+    expect(
+      waitOf({ total: 1, page: 0, card: { kind: 'other', waitingDays: 0 } }),
+    ).toContain('меньше суток');
+  });
+
+  test('закрытый личный чат — строка «✉️» с ником и без; профиля нет — «как найдёшь»; открыт — строки нет', () => {
+    const noNick = { ...ALIYA, nick: undefined };
+
+    expect(closedOf({ person: ALIYA, directClosed: true })).toEqual([
+      closedLineOf(ContactLinks.of(ALIYA)),
+    ]);
+    expect(closedOf({ person: noNick, directClosed: true })).toEqual([
+      closedLineOf(ContactLinks.of(noNick)),
+    ]);
+    expect(closedOf({ directClosed: true })).toEqual([
+      closedLineOf(ContactLinks.anonymous()),
+    ]);
+    expect(closedOf({ person: ALIYA, directClosed: false })).toEqual([]);
   });
 });

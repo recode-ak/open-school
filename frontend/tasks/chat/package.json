@@ -12,10 +12,7 @@
     "check": "bun run lint && bun run tslint && bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "@o-scl/fe-courses-chat": "workspace:*",
     "@o-scl/fe-profile-chat": "workspace:*",
-    "@o-scl/fe-questionnaire-chat": "workspace:*",
-    "@o-scl/fe-streams-chat": "workspace:*",
     "@o-scl/kernel": "workspace:*",
     "@o-scl/ui": "workspace:*",
     "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.43.0"

@@ -1,0 +1,331 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  ExcludeOutsiderUcDef,
+  GetGroupOutsiderUcDef,
+  type GroupOutsiderStatus,
+  GroupParticipantErrors,
+  KeepOutsiderUcDef,
+  STREAM_TASK_KINDS,
+} from '@o-scl/domain/stream/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { TaskCaseHost } from '@o-scl/fe-app/testing';
+import {
+  LearningUiModuleDef,
+  MentoringUiModuleDef,
+  MyTasksScreenDef,
+  PeerReviewUiModuleDef,
+} from '@o-scl/ui';
+import { CoreErrors, type DomainError, ok } from 'dmg-core';
+import type { DataOf } from 'dmg-ui';
+import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
+import { streamsCodes } from '../streams-codes';
+import { COMMUNITY_URL } from '../streams-test-set.test-kit';
+import { refuse, subjectContext } from '../streams-world.test-kit';
+
+// Участник без основания в «Моих задачах» (вклад потоков в место «вид дела»):
+// показ — участник в списке (`getGroupOutsider`) и имя одним
+// `getUsersByIds`; «о ком» и «с какого момента» (вход в группу) — `take`.
+// Дела нет — участник не в списке, его нет или он не этому организатору,
+// `refs` не по схеме; прочий отказ чтения — дефект. «Исключить» — шаг
+// необязательного слова, «Оставить» — подтверждение; заметки — итог с именем
+// и «решать уже не нужно» по коду отказа (те же тексты, что у экрана
+// «Участники без основания»). Хозяин места — подставной (`TaskCaseHost`).
+
+const ORGANIZER = '00000000-0000-4000-8000-0000000a0006';
+const PARTICIPANT = '00000000-0000-4000-8000-0000000f0004';
+const OUTSIDER = '00000000-0000-4000-8000-0000000a0104';
+const NAME = 'Аскар Жумабаев';
+/** Вход в группу: 02.12.2026 09:35 UTC. */
+const JOINED_AT = Date.UTC(2026, 11, 2, 9, 35);
+const REFS = { participantId: PARTICIPANT, userId: OUTSIDER } as const;
+
+const trace = requestTrace('r-act');
+
+/**
+ * Участник мира: статус меняют решения (как домен — решить можно только того,
+ * кто в списке); профиль — `profile`; задача — вид участника с `refs`.
+ */
+const kitOf = ({
+  status = 'listed' as GroupOutsiderStatus,
+  profile = true,
+  refs = REFS as Readonly<Record<string, string>>,
+} = {}) => {
+  const kit = new RuntimeKit(
+    TaskCaseHost.codes(
+      { kind: STREAM_TASK_KINDS.groupOutsider, refs },
+      streamsCodes({
+        communityUrl: COMMUNITY_URL,
+        schoolTimeZone: 'Asia/Oral',
+      }),
+      [PeerReviewUiModuleDef, LearningUiModuleDef, MentoringUiModuleDef],
+    ),
+  );
+  let current = status;
+  kit.ucs.answer(GetGroupOutsiderUcDef, () =>
+    ok(
+      current === 'gone'
+        ? { userId: OUTSIDER, status: current }
+        : { userId: OUTSIDER, status: current, since: JOINED_AT },
+    ),
+  );
+  kit.ucs.answer(GetUsersByIdsUcDef, () =>
+    ok(
+      profile
+        ? [
+            {
+              uuid: OUTSIDER,
+              name: NAME,
+              telegramId: 4_000_000_104,
+              roles: ['GUEST'],
+              createdAt: JOINED_AT,
+              updatedAt: JOINED_AT,
+              version: 1,
+            },
+          ]
+        : [],
+    ),
+  );
+  const decide = (to: GroupOutsiderStatus) => () => {
+    if (current !== 'listed') {
+      return refuse(GroupParticipantErrors.NOT_OUTSIDER.make());
+    }
+    current = to;
+    return ok({});
+  };
+  kit.ucs.answer(ExcludeOutsiderUcDef, decide('excluded'));
+  kit.ucs.answer(KeepOutsiderUcDef, decide('kept'));
+  return kit;
+};
+
+const open = (kit: RuntimeKit) =>
+  kit.runtime.open(
+    MyTasksScreenDef.at({}),
+    RuntimeKit.options(subjectContext(ORGANIZER)),
+  );
+
+type Opened = Awaited<ReturnType<typeof open>>;
+
+const cardOf = (screen: Opened) =>
+  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+
+const callsOf = (kit: RuntimeKit, uc: string) =>
+  kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
+
+const act = (
+  screen: Opened,
+  variant: 'exclude' | 'keep',
+  extra: { confirmed?: boolean; input?: Record<string, unknown> } = {},
+) =>
+  screen.act({
+    action: `groupOutsiderTask.${variant}`,
+    revision: 1,
+    trace,
+    ...extra,
+  });
+
+const excludedNote = (name: string) =>
+  `🚪 Участник исключён из группы студентов: ${name}.`;
+const keptNote = (name: string) =>
+  `✅ Участник оставлен в группе студентов: ${name}.`;
+
+describe('участник без основания в «Моих задачах» — показ', () => {
+  test('участник в списке: «что случилось», сведения, варианты «подпись — что будет», о ком и с момента входа; участник и профили — по одному чтению', async () => {
+    const kit = kitOf();
+
+    const screen = await open(kit);
+
+    expect(cardOf(screen)).toEqual({
+      kind: 'case',
+      case: {
+        plug: 'groupOutsiderTask',
+        key: STREAM_TASK_KINDS.groupOutsider,
+        texts: {
+          title: '🚪 Участник без основания',
+          lines: [
+            'Вошёл в группу студентов школы, но не учится в потоке и не работает в школе.',
+          ],
+        },
+        variants: [
+          {
+            action: 'groupOutsiderTask.exclude',
+            label: '🚪 Исключить',
+            effect: 'бот выведет из группы и напишет почему и как вернуться',
+          },
+          {
+            action: 'groupOutsiderTask.keep',
+            label: '✅ Оставить',
+            effect: 'больше не спрошу',
+          },
+        ],
+        given: { refs: REFS },
+        take: { who: OUTSIDER, since: JOINED_AT },
+        data: { participantId: PARTICIPANT, name: NAME },
+      },
+    });
+    expect(callsOf(kit, 'getGroupOutsider')).toEqual([
+      { participantId: PARTICIPANT },
+    ]);
+    expect(callsOf(kit, 'getUsersByIds')).toEqual([{ userIds: [OUTSIDER] }]);
+  });
+
+  test.each(['excluded', 'kept', 'gone'] as const)(
+    'участник %s — дела нет: карточки нет, экран открыт',
+    async (status) => {
+      const screen = await open(kitOf({ status }));
+
+      expect(screen.view().status).toBe('ready');
+      expect(cardOf(screen)).toBeUndefined();
+    },
+  );
+
+  test.each([
+    [
+      'NOT_FOUND',
+      GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
+    ],
+    [
+      'ACCESS_DENIED',
+      CoreErrors.ACCESS_DENIED.make({
+        rule: 'canDecide',
+        denyMessage: 'Решают организаторы школы',
+      }),
+    ],
+  ] as const)(
+    'отказ чтения участника %s — дела нет: карточки нет, экран открыт',
+    async (_code, error: DomainError) => {
+      const kit = kitOf();
+      kit.ucs.answer(GetGroupOutsiderUcDef, refuse(error));
+
+      const screen = await open(kit);
+
+      expect(screen.view().status).toBe('ready');
+      expect(cardOf(screen)).toBeUndefined();
+    },
+  );
+
+  test('прочий отказ чтения участника — дефект: экран задач отказывает целиком', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(
+      GetGroupOutsiderUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('refused');
+  });
+
+  test('refs не по схеме вида — дела нет, участника не читают', async () => {
+    const kit = kitOf({ refs: { userId: OUTSIDER } });
+
+    const screen = await open(kit);
+
+    expect(cardOf(screen)).toBeUndefined();
+    expect(callsOf(kit, 'getGroupOutsider')).toEqual([]);
+  });
+
+  test('профиля нет — показ есть, в данных «без имени»', async () => {
+    const screen = await open(kitOf({ profile: false }));
+
+    expect(cardOf(screen)).toMatchObject({
+      case: { data: { participantId: PARTICIPANT, name: 'без имени' } },
+    });
+  });
+});
+
+describe('участник без основания в «Моих задачах» — решения', () => {
+  test('«Оставить» — сначала подтверждение; «Да» — keepOutsider с участником, заметка с именем; дело ушло', async () => {
+    const kit = kitOf();
+    const screen = await open(kit);
+
+    const asked = await act(screen, 'keep');
+    expect(asked).toMatchObject({ kind: 'confirm' });
+    expect(callsOf(kit, 'keepOutsider')).toEqual([]);
+
+    const outcome = await act(screen, 'keep', { confirmed: true });
+
+    expect(callsOf(kit, 'keepOutsider')).toEqual([
+      { participantId: PARTICIPANT },
+    ]);
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: keptNote(NAME),
+    });
+    expect(cardOf(screen)).toBeUndefined();
+  });
+
+  test('«Исключить» без ввода — UC не вызван, исход — запрос поля', async () => {
+    const kit = kitOf();
+    const screen = await open(kit);
+
+    const asked = await act(screen, 'exclude');
+
+    expect(asked).toMatchObject({ kind: 'rejected' });
+    expect(callsOf(kit, 'excludeOutsider')).toEqual([]);
+  });
+
+  test.each([
+    ['со словом', { note: 'Поток закончился' }],
+    ['без слова', {}],
+  ] as const)(
+    '«Исключить» %s — excludeOutsider с участником и словом как есть, заметка с именем',
+    async (_case, input) => {
+      const kit = kitOf();
+      const screen = await open(kit);
+
+      const outcome = await act(screen, 'exclude', { input });
+
+      expect(callsOf(kit, 'excludeOutsider')).toEqual([
+        { participantId: PARTICIPANT, ...input },
+      ]);
+      expect(outcome).toEqual({
+        kind: 'stayed',
+        revision: 2,
+        note: excludedNote(NAME),
+      });
+    },
+  );
+
+  const REFUSALS = [
+    [
+      'NOT_OUTSIDER',
+      GroupParticipantErrors.NOT_OUTSIDER.make(),
+      `ℹ️ Решать уже не нужно: ${NAME} — решение уже принято, человек вышел из группы или теперь учится.`,
+    ],
+    [
+      'HAS_BASIS',
+      GroupParticipantErrors.HAS_BASIS.make(),
+      `ℹ️ Решать уже не нужно: ${NAME} теперь учится или работает в школе.`,
+    ],
+    [
+      'NOT_FOUND',
+      GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),
+      `ℹ️ Решать уже не нужно: ${NAME} — участника группы больше нет.`,
+    ],
+  ] as const;
+  const DECISIONS = [
+    ['exclude', ExcludeOutsiderUcDef, { input: {} }],
+    ['keep', KeepOutsiderUcDef, { confirmed: true }],
+  ] as const;
+
+  test.each(
+    REFUSALS.flatMap(([code, error, note]) =>
+      DECISIONS.map(
+        ([variant, uc, extra]) =>
+          [code, variant, error, note, uc, extra] as const,
+      ),
+    ),
+  )(
+    'отказ %s у «%s» — своя заметка «решать уже не нужно», экран на месте',
+    async (_code, variant, error, note, uc, extra) => {
+      const kit = kitOf();
+      kit.ucs.answer(uc, refuse(error));
+      const screen = await open(kit);
+
+      const outcome = await act(screen, variant, extra);
+
+      expect(outcome).toEqual({ kind: 'stayed', revision: 2, note });
+    },
+  );
+});

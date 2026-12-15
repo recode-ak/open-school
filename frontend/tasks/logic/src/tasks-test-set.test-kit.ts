@@ -1,36 +1,113 @@
 import {
   OpenSchoolUiSetDef,
   ProfileUiModuleDef,
-  QuestionnaireUiModuleDef,
+  TaskKindSocketDef,
   TasksUiModuleDef,
 } from '@o-scl/ui';
-import { AppCodeLoaders, UiSetDef } from 'dmg-ui';
+import { F } from 'dmg-core';
+import {
+  AppCodeLoaders,
+  CodeLoader,
+  CodeLoaders,
+  PlugCode,
+  PlugDef,
+  type PlugLoadContext,
+  type PlugLoaded,
+  UiModuleDef,
+  UiSetDef,
+} from 'dmg-ui';
 import { ForeignCodes } from 'dmg-ui/testing';
+import * as v from 'valibot';
 import { tasksCodes } from './tasks-codes';
+
+/** Вид дела условного вклада — ключ в месте «вид дела». */
+export const TEST_CASE_KIND = 'test.case';
+
+/**
+ * Условный вклад в место «вид дела»: сервис не знает своих потребителей,
+ * поэтому его тест берёт свой вклад, а не вклады потоков и анкет. Вариант —
+ * ссылка: решение и заметки вклада держат тесты кода вкладов у владельцев.
+ */
+const TestCasePlugDef = PlugDef.define({
+  name: 'testCase',
+  label: 'Условное дело',
+  description: 'Дело условного модуля для тестов кода «Моих задач».',
+  socket: TaskKindSocketDef,
+  key: TEST_CASE_KIND,
+  reads: [],
+  data: v.object({
+    caseId: F.uuid('дела'),
+    url: F.string('Адрес дела'),
+  }),
+  texts: { title: '📌 Дело {caseId}', lines: ['Сведения дела'] },
+  variants: {
+    open: {
+      label: '🔗 Открыть',
+      description: 'Ссылка на дело.',
+      effect: 'откроет дело',
+      link: 'url',
+    },
+  },
+});
+
+/**
+ * Код условного вклада: ответ — по `refs` задачи. `gone` — «дела нет»;
+ * `who` и `since` — о ком и с какого момента дело ждёт (нет — поля нет).
+ */
+class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
+  override async load({
+    given,
+  }: PlugLoadContext<typeof TestCasePlugDef>): Promise<
+    PlugLoaded<typeof TestCasePlugDef> | undefined
+  > {
+    const { caseId, who, since, gone } = given.refs;
+    if (gone !== undefined || caseId === undefined) return undefined;
+    return {
+      data: { caseId, url: `https://example.org/case/${caseId}` },
+      take: {
+        ...(who === undefined ? {} : { who }),
+        ...(since === undefined ? {} : { since: Number(since) }),
+      },
+    };
+  }
+}
+
+/** Условный модуль-потребитель места «вид дела». */
+const TestUiModuleDef = UiModuleDef.define({
+  name: 'test',
+  label: 'Условный модуль',
+  description: 'Потребитель места «вид дела» для тестов кода «Моих задач».',
+  screens: [],
+  stories: [],
+  plugs: [TestCasePlugDef],
+});
 
 /**
  * Набор `tasks` под именем и приложением полного набора: тесты кода экрана не
- * зависят от прочих модулей (UI-06). «Профиль» и «Продолжить анкету» карточки
- * ведут в чужие модули, поэтому в наборе и они — с пустым реестром: код
- * чужого экрана в тесте не открывается, адрес перехода — открывается.
+ * зависят от прочих модулей (UI-06). «Профиль» ведёт в чужой модуль — он в
+ * наборе с пустым реестром: код чужого экрана в тесте не открывается, адрес
+ * перехода — открывается. Карточку дела приносит условный вклад.
  */
 export class TasksTestSet {
   private static readonly SET = UiSetDef.define({
     name: OpenSchoolUiSetDef.name,
     label: 'UI платформы',
-    description: 'Набор «Моих задач», профиля и анкеты для тестов кода задач.',
+    description:
+      'Набор «Моих задач», профиля и условного вклада для тестов кода задач.',
     app: OpenSchoolUiSetDef.app,
-    modules: [TasksUiModuleDef, ProfileUiModuleDef, QuestionnaireUiModuleDef],
+    modules: [TasksUiModuleDef, ProfileUiModuleDef, TestUiModuleDef],
   });
 
   private constructor() {}
 
-  /** Реестр кода набора на часах `now`: настоящий для задач, пустой для профиля и анкеты. */
+  /** Реестр кода набора на часах `now`: настоящий для задач, пустой для профиля, условный вклад. */
   static codes(now: () => number): AppCodeLoaders {
     return AppCodeLoaders.ofSet(TasksTestSet.SET, [
       tasksCodes({ now }),
       ForeignCodes.of(ProfileUiModuleDef),
-      ForeignCodes.of(QuestionnaireUiModuleDef),
+      CodeLoaders.of(TestUiModuleDef, [
+        CodeLoader.plug(TestCasePlugDef, async () => new TestCasePlugCode()),
+      ]),
     ]);
   }
 }

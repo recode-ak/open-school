@@ -13,7 +13,7 @@
 - → Публикует: [Участник без основания оставлен в группе студентов](events.md#group-participant/outsiderKept)
 - → Отказывает ошибкой: [У участника появилось основание — решать нечего](errors.md#group-participant/GROUP_PARTICIPANT_HAS_BASIS), [Участник группы не найден](errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Участник уже не в списке](errors.md#group-participant/GROUP_PARTICIPANT_NOT_OUTSIDER)
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
-- ← Вызывает UC: [✅ Оставить](../../openSchoolUi/streams/groupOutsiders.md#keep), [✅ Оставить](../../openSchoolUi/tasks/myTasks.md#keep)
+- ← Вызывает UC: [✅ Оставить](../../openSchoolUi/streams/index.md#groupOutsiderTask/keep), [✅ Оставить](../../openSchoolUi/streams/groupOutsiders.md#keep)
 
 ## Свойства
 
