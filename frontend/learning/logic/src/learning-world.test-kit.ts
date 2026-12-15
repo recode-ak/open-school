@@ -61,24 +61,25 @@ const SESSION_AT = Date.UTC(2026, 11, 5, 14, 40);
 /** Момент записи студента мира (`student().enrolledAt`): 26.08.2026 10:00 UTC. */
 export const ENROLLED_AT = T0;
 
-/** Категории времени на шаг как их отдаёт домен: четыре, по порядку. */
-export type TimeCategories = readonly {
-  readonly emoji: string;
-  readonly name: string;
+/** Диапазоны времени на шаг как их отдаёт домен: четыре, по порядку. */
+export type StepTimeBands = readonly {
+  readonly fromMinutes: number;
+  readonly toMinutes?: number;
   readonly count: number;
 }[];
 
 /** Блок занятия записи, как его отдаёт домен на «сейчас» (`StudentView.session`). */
 export type WorldSession = StudentView['session'];
 
-/** Число занятий и доля незакрытых в карточке прогресса, как их отдаёт домен. */
+/** Число занятий, закрытые и из них незакрытые самим в карточке прогресса, как их отдаёт домен. */
 export type WorldSessions = {
   readonly count: number;
-  readonly unclosedPercent: number | null;
+  readonly closed: number;
+  readonly unclosed: number;
 };
 
 /** Занятий нет: так домен отвечает у записи без занятий. */
-export const NO_SESSIONS: WorldSessions = { count: 0, unclosedPercent: null };
+export const NO_SESSIONS: WorldSessions = { count: 0, closed: 0, unclosed: 0 };
 
 /** Часов без активности, после которых отставание — пауза (4 суток, как у домена). */
 const LAGGING_AFTER_HOURS = 96;
@@ -97,31 +98,31 @@ export const ON_TRACK: WorldWatch = {
   hoursSinceLastActivity: 1,
 };
 
-/** Темп студента мира: медиана минут на шаг (`null` — завершённых шагов нет) и категории. */
+/** Темп студента мира: медиана минут на шаг (`null` — завершённых шагов нет) и диапазоны времени. */
 export type StudyPace = {
   readonly median: number | null;
-  readonly categories: TimeCategories;
+  readonly bands: StepTimeBands;
 };
 
-/** Категории без шагов: так домен отвечает, пока ни один шаг не завершён. */
+/** Диапазоны без шагов: так домен отвечает, пока ни один шаг не завершён. */
 export const NO_PACE: StudyPace = {
   median: null,
-  categories: [
-    { emoji: '🏃', name: 'Бегун', count: 0 },
-    { emoji: '⚡', name: 'Спринтер', count: 0 },
-    { emoji: '🐢', name: 'Вдумчивый', count: 0 },
-    { emoji: '📚', name: 'Исследователь', count: 0 },
+  bands: [
+    { fromMinutes: 0, toMinutes: 1, count: 0 },
+    { fromMinutes: 1, toMinutes: 5, count: 0 },
+    { fromMinutes: 5, toMinutes: 15, count: 0 },
+    { fromMinutes: 15, count: 0 },
   ],
 };
 
-/** Темп примеров экрана прогресса: медиана 4 мин., один «бегун», два «спринтера». */
+/** Темп примеров экрана прогресса: медиана 4 мин., шаг меньше минуты и два от 1 до 5 минут. */
 export const TIMED_PACE: StudyPace = {
   median: 4,
-  categories: [
-    { emoji: '🏃', name: 'Бегун', count: 1 },
-    { emoji: '⚡', name: 'Спринтер', count: 2 },
-    { emoji: '🐢', name: 'Вдумчивый', count: 0 },
-    { emoji: '📚', name: 'Исследователь', count: 0 },
+  bands: [
+    { fromMinutes: 0, toMinutes: 1, count: 1 },
+    { fromMinutes: 1, toMinutes: 5, count: 2 },
+    { fromMinutes: 5, toMinutes: 15, count: 0 },
+    { fromMinutes: 15, count: 0 },
   ],
 };
 
@@ -428,7 +429,7 @@ const progressCard = (
         ? {}
         : { currentLesson: { title: lesson.title } }),
       medianTimeMinutes: pace.median,
-      timeCategories: pace.categories,
+      stepTimeBands: pace.bands,
       hoursSinceLastActivity: watch.hoursSinceLastActivity,
       lagLevel: watch.lagLevel,
       // Как у домена: отставание по часам — пауза, по медиане группы — темп.
@@ -540,7 +541,7 @@ export class LearningWorld {
   readonly records = new Map<string, WorldRecord>();
   /** Дерево прогресса записи студента; нет — `getStudentProgress` отказывает. */
   tree: NavigationTree | undefined;
-  /** Темп студента: медиана и категории времени в карточке прогресса. */
+  /** Темп студента: медиана и диапазоны времени в карточке прогресса. */
   pace: StudyPace = NO_PACE;
   /** Дней в обучении в ответе `getStudentProgress` (`progress.days`); нет — домен не посчитал. */
   days: number | undefined;

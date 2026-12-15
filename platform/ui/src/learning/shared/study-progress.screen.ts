@@ -14,24 +14,16 @@ import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import { ProgramStepProgress } from './program-data';
 import { StudyRecordState } from './study-record-state';
 
-/** Категория времени на шаг: значок, прозвище и число шагов. */
-const StudyTimeCategory = v.pipe(
+/** Диапазон времени на шаг: границы в минутах и число шагов — факт, слова — у вида. */
+const StepTimeBand = v.pipe(
   v.object({
-    emoji: v.pipe(v.string(), v.description('Значок категории')),
-    name: v.pipe(
-      v.string(),
-      v.description(
-        'Прозвище категории: Бегун, Спринтер, Вдумчивый, Исследователь',
-      ),
+    fromMinutes: F.int('Нижняя граница, минут, включительно'),
+    toMinutes: v.optional(
+      F.int('Верхняя граница, минут, не включительно; нет — без верхней'),
     ),
-    count: v.pipe(
-      v.number(),
-      v.integer(),
-      v.minValue(0),
-      v.description('Сколько шагов в категории'),
-    ),
+    count: F.int('Завершённых шагов в диапазоне'),
   }),
-  v.description('Категория времени выполнения шагов'),
+  v.description('Диапазон времени на шаг и число шагов в нём'),
 );
 
 /** Поток примеров: поток хаба. */
@@ -46,19 +38,16 @@ const NAME = 'Алия Сеитова';
 /** Момент записи примеров: 26.08.2026 10:00 UTC. */
 const ENROLLED_AT = Date.UTC(2026, 7, 26, 10);
 
-/** Категории примера «с темпом»: четыре категории, шаги есть не во всех. */
-const TIMED_CATEGORIES = [
-  { emoji: '🏃', name: 'Бегун', count: 1 },
-  { emoji: '⚡', name: 'Спринтер', count: 2 },
-  { emoji: '🐢', name: 'Вдумчивый', count: 0 },
-  { emoji: '📚', name: 'Исследователь', count: 0 },
+/** Диапазоны примера «с темпом»: четыре диапазона, шаги есть не во всех. */
+const TIMED_BANDS = [
+  { fromMinutes: 0, toMinutes: 1, count: 1 },
+  { fromMinutes: 1, toMinutes: 5, count: 2 },
+  { fromMinutes: 5, toMinutes: 15, count: 0 },
+  { fromMinutes: 15, count: 0 },
 ];
 
-/** Категории примера «без темпа»: завершённых шагов нет — все нули. */
-const EMPTY_CATEGORIES = TIMED_CATEGORIES.map((category) => ({
-  ...category,
-  count: 0,
-}));
+/** Диапазоны примера «без темпа»: завершённых шагов нет — все нули. */
+const EMPTY_BANDS = TIMED_BANDS.map((band) => ({ ...band, count: 0 }));
 
 /** Прогресс «идёт учёба»: шаг 4 из 5 текущий, темп посчитан. */
 const STUDYING = {
@@ -68,10 +57,10 @@ const STUDYING = {
   currentProject: { title: 'Основы JavaScript', completed: 3, total: 4 },
   currentLesson: { title: 'Функции' },
   medianMinutes: 4,
-  categories: TIMED_CATEGORIES,
+  stepTimes: TIMED_BANDS,
   enrolledAt: ENROLLED_AT,
   days: 15,
-  sessions: { count: 0, unclosedPercent: null },
+  sessions: { count: 0, closed: 0, unclosed: 0 },
 };
 
 /** Прогресс «программа пройдена»: все шаги закрыты, текущих проекта и урока нет. */
@@ -80,10 +69,10 @@ const FINISHED = {
   module: { completed: 5, total: 5 },
   projects: { completed: 2, total: 2 },
   medianMinutes: 4,
-  categories: TIMED_CATEGORIES,
+  stepTimes: TIMED_BANDS,
   enrolledAt: ENROLLED_AT,
   days: 15,
-  sessions: { count: 0, unclosedPercent: null },
+  sessions: { count: 0, closed: 0, unclosed: 0 },
 };
 
 /** Прогресс закрытой записи: ушёл на шаге 3, прогресс виден, как у живой. */
@@ -94,10 +83,10 @@ const LEFT = {
   currentProject: { title: 'Основы JavaScript', completed: 2, total: 4 },
   currentLesson: { title: 'Переменные' },
   medianMinutes: 4,
-  categories: TIMED_CATEGORIES,
+  stepTimes: TIMED_BANDS,
   enrolledAt: ENROLLED_AT,
   days: 15,
-  sessions: { count: 0, unclosedPercent: null },
+  sessions: { count: 0, closed: 0, unclosed: 0 },
 };
 
 /** Запись примеров: её id — адрес экрана. */
@@ -112,7 +101,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
   name: 'studyProgress',
   label: '📊 Прогресс студента',
   description:
-    'Общий экран прогресса записи студента: шаги и проекты модуля, текущий проект и урок, типичное время на шаг, шаги по категориям времени, дата записи и дни в обучении, состояние записи, отставание и последняя активность. Адрес — запись студента; поток берётся из прогресса записи. Данные — `GetStudentProgressUcDef` (запись, модуль, проекты, карточка, признак «ждёт итога»), поток — `GetStreamUcDef`. Аудитория по ответам UC: `student` — своя запись (`GetStudentInStreamUcDef` вернул эту же запись), `mentor` — `canManage` потока записи, `guest` — все прочие (студент того же потока на чужой записи, ментор другого потока, организатор). Имя студента — `GetUsersByIdsUcDef`, только не студенту. Закрытая запись видна как живая. «📜 История шагов» — всем аудиториям (история публична); скрытые действия: «Итог» — только ментору и не выбывшему, «К учёбе» — только студенту. Записи нет — отказ домена.',
+    'Общий экран прогресса записи студента: шаги и проекты модуля, текущий проект и урок, типичное время на шаг, шаги по диапазонам времени на шаг (числа, без оценок), дата записи и дни в обучении, состояние записи, отставание и последняя активность; последней строкой — кто это видит: прогресс и историю шагов видят все в школе. Адрес — запись студента; поток берётся из прогресса записи. Данные — `GetStudentProgressUcDef` (запись, модуль, проекты, карточка, признак «ждёт итога»), поток — `GetStreamUcDef`. Аудитория по ответам UC: `student` — своя запись (`GetStudentInStreamUcDef` вернул эту же запись), `mentor` — `canManage` потока записи, `guest` — все прочие (студент того же потока на чужой записи, ментор другого потока, организатор). Имя студента — `GetUsersByIdsUcDef`, только не студенту. Закрытая запись видна как живая. «📜 История шагов» — всем аудиториям (история публична); скрытые действия: «Итог» — только ментору и не выбывшему, «К учёбе» — только студенту. Записи нет — отказ домена.',
   hint: 'Как идёт учёба студента: шаги, проекты, текущий этап и темп',
   params: v.strictObject({
     studentId: F.uuid('записи студента'),
@@ -237,9 +226,9 @@ export const StudyProgressScreenDef = ScreenDef.define({
             v.description('Типичное время на шаг, минут; нет — шагов нет'),
           ),
         ),
-        categories: v.pipe(
-          v.array(StudyTimeCategory),
-          v.description('Шаги по категориям времени, в порядке ответа'),
+        stepTimes: v.pipe(
+          v.array(StepTimeBand),
+          v.description('Шаги по диапазонам времени на шаг, в порядке ответа'),
         ),
         enrolledAt: v.optional(
           v.pipe(
@@ -259,12 +248,15 @@ export const StudyProgressScreenDef = ScreenDef.define({
         sessions: v.pipe(
           v.object({
             count: F.int('Занятий записи, восстановленные тоже'),
-            unclosedPercent: v.nullable(
-              F.int('Доля занятий, закрытых не самим студентом, процентов'),
+            closed: F.int(
+              'Закрытых не восстановленных занятий — база счёта незакрытых',
+            ),
+            unclosed: F.int(
+              'Из закрытых — закрытых не самим студентом: таймером или возвращённых',
             ),
           }),
           v.description(
-            'Занятия записи: число и доля незакрытых самим; доли нет, пока нет закрытых не восстановленных занятий',
+            'Занятия записи: число, закрытые и из них незакрытые самим; закрытых нет — счёт не ведётся',
           ),
         ),
       }),
@@ -362,16 +354,16 @@ export const StudyProgressScreenDef = ScreenDef.define({
             total: 4,
           },
           currentLesson: { title: 'Переменные' },
-          categories: EMPTY_CATEGORIES,
+          stepTimes: EMPTY_BANDS,
           enrolledAt: ENROLLED_AT,
-          sessions: { count: 0, unclosedPercent: null },
+          sessions: { count: 0, closed: 0, unclosed: 0 },
         },
       },
     },
     withSessions: {
       label: 'Занятия есть',
       description:
-        'Студент: двенадцать занятий, четверть закрыта таймером, пауза пять дней.',
+        'Студент: двенадцать занятий, из десяти завершённых три закрыты таймером, пауза пять дней.',
       params: { studentId: RECORD },
       data: {
         audience: 'student',
@@ -379,7 +371,10 @@ export const StudyProgressScreenDef = ScreenDef.define({
         student: { state: 'studying', signs: [] },
         status: { kind: 'pause', days: 5 },
         lastActivity: { hours: 120 },
-        progress: { ...STUDYING, sessions: { count: 12, unclosedPercent: 25 } },
+        progress: {
+          ...STUDYING,
+          sessions: { count: 12, closed: 10, unclosed: 3 },
+        },
       },
     },
     noClosed: {
@@ -395,7 +390,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
         lastActivity: { hours: 5 },
         progress: {
           ...STUDYING,
-          sessions: { count: 3, unclosedPercent: null },
+          sessions: { count: 3, closed: 0, unclosed: 0 },
         },
       },
     },
@@ -419,9 +414,9 @@ export const StudyProgressScreenDef = ScreenDef.define({
             total: 4,
           },
           currentLesson: { title: 'Переменные' },
-          categories: EMPTY_CATEGORIES,
+          stepTimes: EMPTY_BANDS,
           enrolledAt: ENROLLED_AT,
-          sessions: { count: 0, unclosedPercent: null },
+          sessions: { count: 0, closed: 0, unclosed: 0 },
         },
       },
     },

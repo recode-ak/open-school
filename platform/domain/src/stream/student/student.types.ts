@@ -213,37 +213,37 @@ export const RosterEntryVo = v.pipe(
 );
 export type RosterEntry = v.InferOutput<typeof RosterEntryVo>;
 
-/** Статистика времени выполнения шагов по категориям. */
-export type StepTimeStats = {
-  readonly runner: number;
-  readonly fast: number;
-  readonly normal: number;
-  readonly deep: number;
-};
-
-/** Категория времени с названием и числом шагов. */
-export const TimeCategoryVo = v.pipe(
+/**
+ * Диапазон времени на шаг: границы в минутах (нижняя включительно, верхняя —
+ * нет) и число завершённых шагов в нём. Факт, а не оценка: слова диапазона —
+ * у экрана.
+ */
+export const StepTimeBandVo = v.pipe(
   v.object({
-    emoji: F.string('Значок категории'),
-    name: F.string('Название категории'),
-    count: F.int('шагов в категории'),
+    fromMinutes: F.int('нижняя граница диапазона, минут, включительно'),
+    toMinutes: v.optional(
+      F.int(
+        'верхняя граница диапазона, минут, не включительно; нет — без верхней',
+      ),
+    ),
+    count: F.int('завершённых шагов в диапазоне'),
   }),
-  description('Категория времени выполнения шагов'),
+  description('Диапазон времени на шаг и число шагов в нём'),
 );
-export type TimeCategory = v.InferOutput<typeof TimeCategoryVo>;
+export type StepTimeBand = v.InferOutput<typeof StepTimeBandVo>;
 
-/** Занятия записи для карточки: сколько их и доля закрытых не самим студентом. */
+/** Занятия записи для карточки: сколько их и сколько закрыто не самим студентом. */
 export const SessionStatsVo = v.pipe(
   v.object({
     count: F.int('занятий записи, включая восстановленные и идущее'),
-    unclosedPercent: v.pipe(
-      v.nullable(v.number()),
-      description(
-        'Доля занятий, закрытых по таймеру или возвращённых, от закрытых не восстановленных, %; null — таких занятий нет',
-      ),
+    closed: F.int(
+      'закрытых не восстановленных занятий — база счёта незакрытых; идущее и восстановленные не входят',
+    ),
+    unclosed: F.int(
+      'из закрытых не восстановленных — закрытых по таймеру или возвращённых',
     ),
   }),
-  description('Занятия студента: число и доля незакрытых'),
+  description('Занятия студента: число, закрытые и из них незакрытые самим'),
 );
 export type SessionStats = v.InferOutput<typeof SessionStatsVo>;
 
@@ -270,9 +270,9 @@ export const StudentCardVo = v.pipe(
       v.nullable(v.number()),
       description('Медиана минут на шаг; null — завершённых шагов нет'),
     ),
-    timeCategories: v.pipe(
-      v.array(TimeCategoryVo),
-      description('Шаги по категориям времени'),
+    stepTimeBands: v.pipe(
+      v.array(StepTimeBandVo),
+      description('Завершённые шаги по диапазонам времени на шаг'),
     ),
     hoursSinceLastActivity: v.pipe(
       v.number(),
@@ -287,12 +287,6 @@ export const StudentCardVo = v.pipe(
       v.boolean(),
       description(
         'Была ли активность; false — часы 0 не означают «только что»',
-      ),
-    ),
-    dominantCategory: v.pipe(
-      v.optional(TimeCategoryVo),
-      description(
-        'Преобладающая категория времени на шаг; шагов со временем нет — поля нет',
       ),
     ),
     sessions: SessionStatsVo,

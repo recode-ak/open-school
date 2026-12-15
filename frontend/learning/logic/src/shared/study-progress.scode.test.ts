@@ -198,30 +198,30 @@ describe('прогресс студента — примеры и загрузк
     },
     {
       name: 'noTime',
-      what: 'ни один шаг не завершён — медианы нет, категории нулевые',
+      what: 'ни один шаг не завершён — медианы нет, диапазоны нулевые',
       viewer: 'student',
       states: ['studying'],
       world: () => studentWorld(treeAtStep(1), NO_PACE),
     },
     {
       name: 'withSessions',
-      what: 'двенадцать занятий, четверть закрыта не самим — sessions из карточки как есть',
+      what: 'двенадцать занятий, из десяти закрытых три — не самим: sessions из карточки как есть',
       viewer: 'student',
       states: ['studying'],
       world: () =>
-        studentWorld().withSessions({ count: 12, unclosedPercent: 25 }),
+        studentWorld().withSessions({ count: 12, closed: 10, unclosed: 3 }),
     },
     {
       name: 'noClosed',
-      what: 'занятия есть, закрытых не восстановленных нет — доли нет (null), число остаётся',
+      what: 'занятия есть, закрытых не восстановленных нет — закрытых 0, число остаётся',
       viewer: 'student',
       states: ['studying'],
       world: () =>
-        studentWorld().withSessions({ count: 3, unclosedPercent: null }),
+        studentWorld().withSessions({ count: 3, closed: 0, unclosed: 0 }),
     },
     {
       name: 'noSessions',
-      what: 'занятий ещё не было — count: 0 и доли нет',
+      what: 'занятий ещё не было — count: 0 и закрытых нет',
       viewer: 'student',
       states: ['studying'],
       world: () => studentWorld(treeAtStep(2), NO_PACE),

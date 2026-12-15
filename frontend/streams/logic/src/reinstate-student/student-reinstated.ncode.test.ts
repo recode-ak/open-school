@@ -53,11 +53,11 @@ const calcOf = (completed: number, total: number) => {
     card: {
       moduleProgress: module,
       medianTimeMinutes: null,
-      timeCategories: [],
+      stepTimeBands: [],
       hoursSinceLastActivity: 0,
       lagLevel: 'on_track' as const,
       hasActivity: true,
-      sessions: { count: 0, unclosedPercent: null },
+      sessions: { count: 0, closed: 0, unclosed: 0 },
     },
     tree: { projects: [] },
   };

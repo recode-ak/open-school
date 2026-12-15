@@ -395,14 +395,6 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
       ...(card.medianTimeMinutes === null
         ? {}
         : { medianMinutes: card.medianTimeMinutes }),
-      ...(card.dominantCategory === undefined
-        ? {}
-        : {
-            category: {
-              emoji: card.dominantCategory.emoji,
-              name: card.dominantCategory.name,
-            },
-          }),
     });
   }
 

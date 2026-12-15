@@ -17,9 +17,8 @@ import type {
   StepHistoryEntry,
   StepNode,
   StepPosition,
-  StepTimeStats,
+  StepTimeBand,
   StudentCard,
-  TimeCategory,
 } from './student/student.types';
 
 type Student = ReadonlyAr<StudentAr>;
@@ -27,13 +26,8 @@ type Student = ReadonlyAr<StudentAr>;
 const MINUTE_MS = 60_000;
 const NO_PROGRESS: Progress = { completed: 0, total: 0, percent: 0 };
 
-/** Категории времени на шаг с прозвищами; порядок — как в `StepTimeStats`. */
-const TIME_CATEGORIES = [
-  { emoji: '🏃', name: 'Бегун' },
-  { emoji: '⚡', name: 'Спринтер' },
-  { emoji: '🐢', name: 'Вдумчивый' },
-  { emoji: '📚', name: 'Исследователь' },
-] as const;
+/** Границы диапазонов времени на шаг, минут: `[0,1) [1,5) [5,15) [15,∞)`. */
+const STEP_TIME_BOUNDS = [1, 5, 15] as const;
 
 function progressOf(completed: number, total: number): Progress {
   return {
@@ -70,14 +64,6 @@ function nodesOf(stepIds: readonly string[], student: Student): StepNode[] {
           : 'locked';
     return { stepId, status: node, index: index + 1 };
   });
-}
-
-function categoriesOf(stats: StepTimeStats): TimeCategory[] {
-  const counts = [stats.runner, stats.fast, stats.normal, stats.deep];
-  return TIME_CATEGORIES.map((category, index) => ({
-    ...category,
-    count: counts[index] ?? 0,
-  }));
 }
 
 /**
@@ -273,19 +259,27 @@ export class StudentProgressDqs {
     return null;
   }
 
-  /** Сколько завершённых шагов в каждой категории времени (<1, 1–5, 5–15, ≥15 минут). */
-  computeStepTimeStats(): StepTimeStats {
-    const stats = { runner: 0, fast: 0, normal: 0, deep: 0 };
+  /**
+   * Завершённые шаги по диапазонам времени на шаг (`STEP_TIME_BOUNDS`):
+   * все диапазоны, и пустые тоже; шаг без времени (`studyTimeOf`) не считается.
+   */
+  computeStepTimeBands(): StepTimeBand[] {
+    const bands: StepTimeBand[] = [0, ...STEP_TIME_BOUNDS].map(
+      (fromMinutes, index) => {
+        const toMinutes = STEP_TIME_BOUNDS[index];
+        return toMinutes === undefined
+          ? { fromMinutes, count: 0 }
+          : { fromMinutes, toMinutes, count: 0 };
+      },
+    );
     for (const step of stepsOf(this.student)) {
       const duration = this.student.studyTimeOf(step.stepId);
       if (duration === undefined) continue;
       const minutes = duration / MINUTE_MS;
-      if (minutes < 1) stats.runner++;
-      else if (minutes < 5) stats.fast++;
-      else if (minutes < 15) stats.normal++;
-      else stats.deep++;
+      const band = bands.findLast((one) => minutes >= one.fromMinutes);
+      if (band !== undefined) band.count++;
     }
-    return stats;
+    return bands;
   }
 
   /**
@@ -314,33 +308,23 @@ export class StudentProgressDqs {
     return Math.max(1, day.dayNumber(end) - from + 1);
   }
 
-  /** Медиана минут на шаг (устойчива к выбросам) и преобладающая категория времени. */
-  computeAvgTime(): {
-    medianMinutes: number | null;
-    dominant: TimeCategory | null;
-  } {
+  /** Медиана минут на шаг (устойчива к выбросам); шагов со временем нет — `null`. */
+  medianStepMinutes(): number | null {
     const durations = stepsOf(this.student).flatMap((step) => {
       const duration = this.student.studyTimeOf(step.stepId);
       return duration === undefined ? [] : [duration];
     });
     const medianMs = new DurationSample(durations).median();
-    if (medianMs === undefined) return { medianMinutes: null, dominant: null };
-    const counts = categoriesOf(this.computeStepTimeStats());
-    const top = [...counts].sort((a, b) => b.count - a.count)[0];
-    return {
-      medianMinutes: Math.round(medianMs / MINUTE_MS),
-      dominant: top && top.count > 0 ? top : null,
-    };
+    return medianMs === undefined ? null : Math.round(medianMs / MINUTE_MS);
   }
 
   /**
    * Карточка студента: прогресс модуля и текущего проекта, текущий урок,
-   * время по категориям. Отставание — аргумент (считает `StreamMembersDqs.roster`);
+   * время по диапазонам. Отставание — аргумент (считает `StreamMembersDqs.roster`);
    * не задано — `on_track` и 0 часов.
    */
   computeStudentCard(lag?: LagInfo): StudentCard {
     const position = this.stepPosition(this.student.currentStepId());
-    const { medianMinutes, dominant } = this.computeAvgTime();
     return {
       moduleProgress: this.computeProgress(),
       currentProject: position
@@ -352,13 +336,12 @@ export class StudentProgressDqs {
           }
         : undefined,
       currentLesson: position ? { title: position.lessonTitle } : undefined,
-      medianTimeMinutes: medianMinutes,
-      timeCategories: categoriesOf(this.computeStepTimeStats()),
+      medianTimeMinutes: this.medianStepMinutes(),
+      stepTimeBands: this.computeStepTimeBands(),
       hoursSinceLastActivity: lag?.hoursSinceLastActivity ?? 0,
       lagLevel: lag?.lagLevel ?? 'on_track',
       lagReason: lag?.lagReason,
       hasActivity: lag?.hasActivity ?? false,
-      ...(dominant ? { dominantCategory: dominant } : {}),
       sessions: this.student.sessionStats(),
     };
   }

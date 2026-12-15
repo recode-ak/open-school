@@ -1,20 +1,13 @@
-import { ProgressBar, StudyStatusLines } from '@o-scl/fe-app';
+import { CountedNoun, ProgressBar, StudyStatusLines } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import { StudyProgressScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { PACE_WORDS } from './pace-words';
+import { StepTimeBandText } from './step-time-band-text';
 
-/**
- * Подпись категории времени по её прозвищу: диапазон минут на шаг. Прозвища —
- * словарь домена (`TimeCategory.name`), его экран не переводит.
- */
-const CATEGORY_DESCS: Readonly<Record<string, string>> = {
-  Бегун: '< 1 мин.',
-  Спринтер: '< 5 мин.',
-  Вдумчивый: '< 15 мин.',
-  Исследователь: '> 15 мин.',
-};
+/** Кто видит прогресс: экран публичен — человек знает, что о нём видно. */
+const SEEN_BY_ALL = '👁 Прогресс и историю шагов видят все в школе';
 
 /**
  * Строка полосы с процентом: «**📊 Пройдено шагов:** [██░░] 1/5 | 20%» — подпись
@@ -48,9 +41,10 @@ const heading = (
 /**
  * Общий прогресс студента в беседе (паритет с S06): заголовок по аудитории,
  * строки состояния и последнего занятия, прогресс по модулю, по текущему
- * проекту (пока программа не пройдена), темп и усидчивость, категории с
- * подписями-диапазонами, дата записи по зоне места и дни в обучении —
- * готовое число домена (по дням школы). Раскладка от аудитории не зависит.
+ * проекту (пока программа не пройдена), темп и усидчивость, шаги по
+ * диапазонам времени (факт минутами, без оценки), дата записи по зоне места и
+ * дни в обучении — готовое число домена (по дням школы), последней строкой —
+ * кто это видит. Раскладка от аудитории не зависит.
  * Что и кому показывать, решает код экрана
  * (`study-progress.scode.ts`).
  */
@@ -99,13 +93,15 @@ export const StudyProgressView = ScreenPresenter.of(StudyProgressScreenDef, {
     }
     text.paragraph().bold('Темп и усидчивость:');
     text.line().bold('🗓 Занятий:').text(` ${progress.sessions.count}`);
-    const unclosed = progress.sessions.unclosedPercent;
+    const { closed, unclosed } = progress.sessions;
     if (progress.sessions.count > 0) {
       text
         .line()
         .bold('⏱ Закрыто таймером:')
         .text(
-          unclosed === null ? ' пока не считается' : ` ${unclosed}% занятий`,
+          closed === 0
+            ? ' пока не считается'
+            : ` ${unclosed} из ${closed} завершённых`,
         );
     }
     if (progress.medianMinutes !== undefined) {
@@ -114,16 +110,14 @@ export const StudyProgressView = ScreenPresenter.of(StudyProgressScreenDef, {
         .bold(PACE_WORDS.typicalStepTime)
         .text(` ${progress.medianMinutes} мин.`);
     }
-    if (progress.categories.length > 0) {
+    if (progress.stepTimes.length > 0) {
       text.paragraph().bold('Шаги по времени:');
     }
-    for (const category of progress.categories) {
+    for (const band of progress.stepTimes) {
       text
         .line()
-        .bold(
-          `${category.emoji} ${category.name} (${CATEGORY_DESCS[category.name] ?? ''}):`,
-        )
-        .text(` ${category.count} шаг(ов)`);
+        .bold(`${StepTimeBandText.of(band).caption()}:`)
+        .text(` ${CountedNoun.STEPS.text(band.count)}`);
     }
     if (progress.enrolledAt !== undefined) {
       text
@@ -134,6 +128,7 @@ export const StudyProgressView = ScreenPresenter.of(StudyProgressScreenDef, {
         text.text(` (${progress.days} дн.)`);
       }
     }
+    text.paragraph().text(SEEN_BY_ALL);
     return kit.message(text.build());
   },
 });

@@ -122,7 +122,6 @@ const student = (
       currentProject: { title: 'Функции', completed: 3, total: 8 },
       currentLesson: { title: 'Замыкания' },
       medianMinutes: 7,
-      category: { emoji: '🏃', name: 'Бегун' },
       ...fields,
     }).filter(([, value]) => value !== undefined),
   );
@@ -371,17 +370,6 @@ export const StudentCardScreenDef = ScreenDef.define({
             v.pipe(
               v.number(),
               v.description('Типичное время на шаг, минут; нет — шагов нет'),
-            ),
-          ),
-          category: v.optional(
-            v.pipe(
-              v.object({
-                emoji: v.pipe(v.string(), v.description('Значок категории')),
-                name: v.pipe(v.string(), v.description('Прозвище категории')),
-              }),
-              v.description(
-                'Преобладающая категория времени на шаг; нет — шагов нет',
-              ),
             ),
           ),
         }),
@@ -726,7 +714,6 @@ export const StudentCardScreenDef = ScreenDef.define({
           currentLesson: {
             title: 'Обработка ошибок в цепочках промисов и отмена запросов',
           },
-          category: { emoji: '🔎', name: 'Исследователь' },
           medianMinutes: 128,
         }),
         place: place(0, 2),
@@ -750,7 +737,6 @@ export const StudentCardScreenDef = ScreenDef.define({
           currentProject: undefined,
           currentLesson: undefined,
           medianMinutes: undefined,
-          category: undefined,
         }),
         place: place(0, 2),
       },
@@ -866,7 +852,6 @@ export const StudentCardScreenDef = ScreenDef.define({
           signs: ['left_voluntarily'],
           module: { completed: 8, total: 20 },
           medianMinutes: undefined,
-          category: undefined,
           reviews: 1,
         }),
         place: place(2, 3),

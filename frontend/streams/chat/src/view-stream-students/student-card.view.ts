@@ -125,19 +125,11 @@ class StudentCardText {
         .bold('⏱ Время на шагах:')
         .text(` ${StudyDuration.of(student.studyMs)}`);
     }
-    const pace = [
-      student.medianMinutes === undefined
-        ? undefined
-        : `${student.medianMinutes} мин.`,
-      student.category === undefined
-        ? undefined
-        : `${student.category.emoji} ${student.category.name}`,
-    ].filter((part) => part !== undefined);
-    if (pace.length > 0) {
+    if (student.medianMinutes !== undefined) {
       this.text
         .line()
         .bold(PACE_WORDS.typicalStepTime)
-        .text(` ${pace.join(' · ')}`);
+        .text(` ${student.medianMinutes} мин.`);
     }
     this.text.paragraph();
     if (student.reviews > 0) {
