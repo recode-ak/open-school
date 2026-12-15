@@ -71,7 +71,7 @@ export const QuestionnaireTaskPlugDef = PlugDef.define({
       description:
         'Прерывает анкету: желание пройти курс не будет записано; подтверждение — как в самой анкете; на месте карточки — следующее дело, заметки итога нет.',
       hint: 'Прервать анкету: желание не будет записано',
-      effect: 'ответы сохранятся, дело уйдёт',
+      effect: 'желание не запишется; начать заново можно с карточки курса',
       uc: AbandonUcDef,
       confirm: QUESTIONNAIRE_ABANDON_CONFIRM,
       catches: [
