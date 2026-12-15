@@ -8,8 +8,8 @@ import { StudentProgressDqs } from './student-progress.dqs';
 
 // Перенос расчётов `StreamDs` (stream-ds.test.ts): computeProgress,
 // buildNavigationTree, buildLessonSteps, computeProjectLevelProgress,
-// computeStreamProjectProgress, getStepLessonProgress, computeStepTimeStats,
-// computeAvgTime, computeStudentCard, stepPosition.
+// computeStreamProjectProgress, getStepLessonProgress, computeStepTimeBands,
+// medianStepMinutes, computeStudentCard, stepPosition.
 // Вход — студент (`StudentAr`) и снимок контента; даты — числа UTC.
 
 const P1 = '55555555-5555-4555-8555-555555555555';
@@ -278,47 +278,53 @@ describe('StudentProgressDqs.stepPosition', () => {
   });
 });
 
-const NO_TIME = { runner: 0, fast: 0, normal: 0, deep: 0 };
-const NO_AVG = { medianMinutes: null, dominant: null };
+/** Диапазоны времени на шаг с нулями: границы — минуты, верхняя не включительно. */
+const NO_TIME = [
+  { fromMinutes: 0, toMinutes: 1, count: 0 },
+  { fromMinutes: 1, toMinutes: 5, count: 0 },
+  { fromMinutes: 5, toMinutes: 15, count: 0 },
+  { fromMinutes: 15, count: 0 },
+];
 
-/** Статистика и медиана по шагам, с занятиями `sessions`. */
+/** Числа шагов по диапазонам — по порядку `NO_TIME`. */
+const counts = (bands: readonly { count: number }[]) =>
+  bands.map((band) => band.count);
+
+/** Диапазоны и медиана по шагам, с занятиями `sessions`. */
 const timing = (steps: Step[], ...sessions: StudySession[]) => {
   const progress = dqs(timed(steps, ...sessions));
   return {
-    stats: progress.computeStepTimeStats(),
-    avg: progress.computeAvgTime(),
+    bands: progress.computeStepTimeBands(),
+    median: progress.medianStepMinutes(),
   };
 };
 
-describe('StudentProgressDqs.computeStepTimeStats', () => {
-  it('незавершённые шаги пропускаются: все нули', () => {
-    expect(timing([open(A)], WHOLE).stats).toEqual(NO_TIME);
+describe('StudentProgressDqs.computeStepTimeBands', () => {
+  it('незавершённые шаги пропускаются: четыре диапазона с нулями', () => {
+    expect(timing([open(A)], WHOLE).bands).toEqual(NO_TIME);
   });
 
-  it('границы: <1 мин runner, 1–5 fast, 5–15 normal, ≥15 deep', () => {
-    const stats = (minutes: number) => timing([done(A, minutes)], WHOLE).stats;
-    expect(stats(0.5)).toMatchObject({ runner: 1 });
-    expect(stats(1)).toMatchObject({ fast: 1 });
-    expect(stats(5)).toMatchObject({ normal: 1 });
-    expect(stats(15)).toMatchObject({ deep: 1 });
+  it('границы: <1 мин, 1–5, 5–15, ≥15 — нижняя включительно', () => {
+    const at = (minutes: number) =>
+      counts(timing([done(A, minutes)], WHOLE).bands);
+    expect(at(0.5)).toEqual([1, 0, 0, 0]);
+    expect(at(1)).toEqual([0, 1, 0, 0]);
+    expect(at(5)).toEqual([0, 0, 1, 0]);
+    expect(at(15)).toEqual([0, 0, 0, 1]);
   });
 
-  it('пачка: шаг нулевой длины внутри занятия — «🏃», а не вне статистики', () => {
-    const { stats, avg } = timing([done(A, 0)], WHOLE);
-    expect(stats).toEqual({ ...NO_TIME, runner: 1 });
-    expect(avg.dominant).toMatchObject({ emoji: '🏃', name: 'Бегун' });
+  it('шаг нулевой длины внутри занятия — в первом диапазоне, а не вне счёта', () => {
+    expect(counts(timing([done(A, 0)], WHOLE).bands)).toEqual([1, 0, 0, 0]);
   });
 });
 
-describe('StudentProgressDqs.computeAvgTime', () => {
-  it('нет завершённых → null/null', () => {
-    expect(timing([open(A)], WHOLE).avg).toEqual(NO_AVG);
+describe('StudentProgressDqs.medianStepMinutes', () => {
+  it('нет завершённых → null', () => {
+    expect(timing([open(A)], WHOLE).median).toBeNull();
   });
 
-  it('один шаг за 2 минуты → медиана 2, доминанта Спринтер', () => {
-    const { avg } = timing([done(A, 2)], WHOLE);
-    expect(avg.medianMinutes).toBe(2);
-    expect(avg.dominant).toMatchObject({ emoji: '⚡', name: 'Спринтер' });
+  it('один шаг за 2 минуты → 2', () => {
+    expect(timing([done(A, 2)], WHOLE).median).toBe(2);
   });
 });
 
@@ -344,8 +350,8 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     });
     expect(card.currentLesson).toEqual({ title: 'У1.1' });
     expect(card.medianTimeMinutes).toBe(3);
-    expect(card.timeCategories).toHaveLength(4);
-    expect(card.sessions).toEqual({ count: 2, unclosedPercent: 50 });
+    expect(counts(card.stepTimeBands)).toEqual([0, 1, 0, 0]);
+    expect(card.sessions).toEqual({ count: 2, closed: 2, unclosed: 1 });
     expect(card.lagLevel).toBe('lagging');
     expect(card.lagReason).toBe('pace');
     expect(card.hasActivity).toBe(true);
@@ -358,23 +364,6 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     expect(card.hoursSinceLastActivity).toBe(0);
     expect(card.lagReason).toBeUndefined();
     expect(card.hasActivity).toBe(false);
-  });
-
-  it('dominantCategory — карточка отдаёт computeAvgTime().dominant', () => {
-    const student = timed([done(A, 2)], WHOLE);
-    const card = dqs(student).computeStudentCard();
-    expect(card.dominantCategory).toMatchObject({
-      emoji: '⚡',
-      name: 'Спринтер',
-    });
-    expect(card.dominantCategory).toEqual(
-      dqs(student).computeAvgTime().dominant ?? undefined,
-    );
-  });
-
-  it('нет шагов со временем — dominantCategory нет (поля нет)', () => {
-    const card = dqs(timed([open(A)], WHOLE)).computeStudentCard();
-    expect('dominantCategory' in card).toBe(false);
   });
 
   it('текущего шага нет в снимке — без проекта и урока', () => {
@@ -396,14 +385,14 @@ describe('StudentProgressDqs: зачтённые синхронизацией ш
     completionSource: 'content_sync',
   });
 
-  it('помеченный шаг — не время: ни в категориях, ни в медиане; настоящий шаг считается', () => {
+  it('помеченный шаг — не время: ни в диапазонах, ни в медиане; настоящий шаг считается', () => {
     const mixed = timing([credit(A), done(B, 5)], WHOLE);
-    expect(mixed.stats).toEqual({ ...NO_TIME, normal: 1 });
-    expect(mixed.avg.medianMinutes).toBe(5);
+    expect(counts(mixed.bands)).toEqual([0, 0, 1, 0]);
+    expect(mixed.median).toBe(5);
 
     const onlyCredit = timing([credit(A)], WHOLE);
-    expect(onlyCredit.stats).toEqual(NO_TIME);
-    expect(onlyCredit.avg).toEqual(NO_AVG);
+    expect(onlyCredit.bands).toEqual(NO_TIME);
+    expect(onlyCredit.median).toBeNull();
   });
 
   it('computeProgress считает помеченный шаг завершённым', () => {

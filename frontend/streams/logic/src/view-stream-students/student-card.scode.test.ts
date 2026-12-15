@@ -42,7 +42,7 @@ import {
 // `canReinstate` из `getStream` (управляет потоком и он идёт); признак «идёт»
 // экран не выводит из статусов (D-72). Число отзывов о студенте за поток
 // (`listReviewsAbout{userId: студент, scopeId: поток, role: 'student'}`) читается
-// декоративно: «📥 Отзывы» — только при числе больше нуля. Темп и категория —
+// декоративно: «📥 Отзывы» — только при числе больше нуля. Темп —
 // из карточки `getStudentProgress`, а не из строки списка потока.
 
 const trace = requestTrace('r-act');
@@ -104,7 +104,6 @@ type Data = {
     currentProject?: { title: string; completed: number; total: number };
     currentLesson?: { title: string };
     medianMinutes?: number;
-    category?: { emoji: string; name: string };
   };
   place?: {
     position: { index: number; total: number };
@@ -239,7 +238,7 @@ describe('карточка студента, вход А — шапка и вы�
 });
 
 describe('карточка студента, вход А — блок студента', () => {
-  test('блок строится по полям прогресса: человек, значок, состояние, статус, модуль, проекты, проект, урок, темп и категория из карточки студента', async () => {
+  test('блок строится по полям прогресса: человек, значок, состояние, статус, модуль, проекты, проект, урок, темп из карточки студента', async () => {
     const world = worldOf([
       seed('lagging', {
         percent: 35,
@@ -247,7 +246,6 @@ describe('карточка студента, вход А — блок студе
         hours: 100,
         lagReason: 'pause',
         median: 7,
-        category: { emoji: '🏃', name: 'Бегун' },
         detail: {
           module: { completed: 7, total: 20 },
           projects: { completed: 2, total: 5 },
@@ -273,7 +271,6 @@ describe('карточка студента, вход А — блок студе
       currentProject: { title: 'Функции', completed: 3, total: 8 },
       currentLesson: { title: 'Замыкания' },
       medianMinutes: 7,
-      category: { emoji: '🏃', name: 'Бегун' },
     });
   });
 
@@ -334,7 +331,7 @@ describe('карточка студента, вход А — блок студе
     });
   });
 
-  test('нет данных — нет и поля: проекта, урока, темпа, категории и последнего занятия', async () => {
+  test('нет данных — нет и поля: проекта, урока, темпа и последнего занятия', async () => {
     const world = worldOf([
       seed('on_track', { name: 'Алия', noActivity: true }),
     ]);
@@ -346,7 +343,6 @@ describe('карточка студента, вход А — блок студе
       'currentProject',
       'currentLesson',
       'medianMinutes',
-      'category',
       'lastActivity',
       'graduatedAt',
       'studyMs',
@@ -1235,14 +1231,13 @@ describe('карточка студента, вход Б — шапка, рам�
     expect(dataOf(screen)).not.toHaveProperty('summary');
   });
 
-  test('блок записи: запись, поток и человек для адресов, зачисление, выпуск, время на шагах, темп и категория из карточки; имени человека нет', async () => {
+  test('блок записи: запись, поток и человек для адресов, зачисление, выпуск, время на шагах, темп из карточки; имени человека нет', async () => {
     const world = personWorld({
       second: {
         enrolledAt: ENROLLED,
         graduatedAt: GRADUATED,
         studyMs: 19_800_000,
         median: 7,
-        category: { emoji: '🏃', name: 'Бегун' },
         reviews: 2,
       },
     });
@@ -1260,7 +1255,6 @@ describe('карточка студента, вход Б — шапка, рам�
       graduatedAt: GRADUATED,
       studyMs: 19_800_000,
       medianMinutes: 7,
-      category: { emoji: '🏃', name: 'Бегун' },
       reviews: 2,
     });
     expect(dataOf(screen).student).not.toHaveProperty('person');

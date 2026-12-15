@@ -84,8 +84,6 @@ export type StudentSeed = {
   readonly lagReason?: 'pause' | 'pace';
   /** Медиана минут на шаг (карточка `getStudentProgress`); нет — шагов со временем нет. */
   readonly median?: number;
-  /** Преобладающая категория времени на шаг (карточка `getStudentProgress`); нет — категории нет. */
-  readonly category?: { readonly emoji: string; readonly name: string };
   /** Расчёты записи для `getStudentProgress`. */
   readonly detail?: StudentDetail;
 };
@@ -111,6 +109,14 @@ const STATUS_OF: Readonly<Record<Standing, StudentStatus>> = {
 };
 
 const T0 = Date.UTC(2026, 7, 26, 10);
+
+/** Диапазоны времени на шаг формой домена, без шагов: карточка студента их не читает — только медиану. */
+const STEP_TIME_BANDS = [
+  { fromMinutes: 0, toMinutes: 1, count: 0 },
+  { fromMinutes: 1, toMinutes: 5, count: 0 },
+  { fromMinutes: 5, toMinutes: 15, count: 0 },
+  { fromMinutes: 15, count: 0 },
+];
 
 /** Отзыв о человеке: содержимое экрана не интересует, важно число. */
 const reviewOf = (n: number): ReviewSnapshot => ({
@@ -403,8 +409,6 @@ export class StudentsWorld extends StreamsWorld {
     const module = progressOf(
       detail.module ?? { completed: percent, total: 100 },
     );
-    const category =
-      seed.category === undefined ? [] : [{ ...seed.category, count: 1 }];
     return {
       module,
       projects: progressOf(detail.projects ?? { completed: 1, total: 4 }),
@@ -428,15 +432,12 @@ export class StudentsWorld extends StreamsWorld {
           ? {}
           : { currentLesson: { title: detail.lesson } }),
         medianTimeMinutes: seed.median ?? null,
-        timeCategories: category,
-        ...(seed.category === undefined
-          ? {}
-          : { dominantCategory: { ...seed.category, count: 1 } }),
+        stepTimeBands: STEP_TIME_BANDS,
         hoursSinceLastActivity: seed.hours ?? 0,
         lagLevel: this.lagLevelOf(seed),
         ...(seed.lagReason === undefined ? {} : { lagReason: seed.lagReason }),
         hasActivity: seed.noActivity !== true,
-        sessions: { count: 0, unclosedPercent: null },
+        sessions: { count: 0, closed: 0, unclosed: 0 },
       },
       tree: { projects: [] },
     };

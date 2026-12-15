@@ -4,11 +4,12 @@ import { PlainText } from 'dmg-ui/chat-ui';
 import { StudyProgressView } from './study-progress.view';
 
 // Текст общего экрана прогресса в беседе: раскладку (заголовок по аудитории,
-// прогресс по модулю и проекту, темп и усидчивость, категории, строки статуса)
+// прогресс по модулю и проекту, темп и усидчивость, шаги по времени, строки статуса)
 // и её порядок закрепляют снимки примеров беседы
 // (`open-school-bot.preview.test.ts`, `studyProgress`). Здесь — ветки, которых
-// в примерах нет: проект без урока, нет даты записи, доля 0%, нет имени
-// студента, и зона места для даты записи. Что и кому показывать, решает код
+// в примерах нет: проект без урока, нет даты записи, ноль закрытых таймером, нет
+// имени студента, зона места для даты записи; слова диапазонов времени на шаг и
+// строка «кто это видит». Что и кому показывать, решает код
 // экрана (`study-progress.scode.test.ts`), вид печатает присланные поля.
 
 type Data = Record<string, unknown>;
@@ -97,16 +98,72 @@ describe('мой прогресс — ветки, которых нет в пр�
     expect(lines.some((line) => line.includes(ENROLLED))).toBe(true);
   });
 
-  test('доля 0% при закрытых занятиях — «Закрыто таймером: 0% занятий»', () => {
+  test('закрытые есть, таймером ни одного — «Закрыто таймером: 0 из 7 завершённых»', () => {
     const lines = linesOf(
       dataFor({
         ...fullProgress(),
-        sessions: { count: 7, unclosedPercent: 0 },
+        sessions: { count: 7, closed: 7, unclosed: 0 },
       }),
     );
 
     expect(lines).toContain('🗓 Занятий: 7');
-    expect(lines).toContain('⏱ Закрыто таймером: 0% занятий');
+    expect(lines).toContain('⏱ Закрыто таймером: 0 из 7 завершённых');
+  });
+
+  test('шаги по времени — фактом: диапазон минут и число шагов по-русски, без прозвищ и значков', () => {
+    const lines = linesOf(
+      dataFor({
+        ...fullProgress(),
+        stepTimes: [
+          { fromMinutes: 0, toMinutes: 1, count: 21 },
+          { fromMinutes: 1, toMinutes: 5, count: 3 },
+          { fromMinutes: 5, toMinutes: 15, count: 11 },
+          { fromMinutes: 15, count: 5 },
+        ],
+      }),
+    );
+
+    const from = lines.indexOf('Шаги по времени:');
+    expect(lines.slice(from + 1, from + 5)).toEqual([
+      'Меньше минуты: 21 шаг',
+      'От 1 до 5 минут: 3 шага',
+      'От 5 до 15 минут: 11 шагов',
+      '15 минут и больше: 5 шагов',
+    ]);
+  });
+
+  test('диапазонов нет — нет и блока «Шаги по времени»: ни подзаголовка, ни строк', () => {
+    const full = linesOf(dataFor());
+    const none = linesOf(dataFor({ ...fullProgress(), stepTimes: [] }));
+
+    expect(none).toHaveLength(full.length - 5);
+  });
+
+  test('границы диапазона — любые: формы минут по числу для «меньше», «до» и «и больше»', () => {
+    const lines = linesOf(
+      dataFor({
+        ...fullProgress(),
+        stepTimes: [
+          { fromMinutes: 0, toMinutes: 3, count: 5 },
+          { fromMinutes: 2, toMinutes: 21, count: 3 },
+          { fromMinutes: 1, count: 11 },
+          { fromMinutes: 2, count: 1 },
+        ],
+      }),
+    );
+
+    expect(lines).toContain('Меньше 3 минут: 5 шагов');
+    expect(lines).toContain('От 2 до 21 минуты: 3 шага');
+    expect(lines).toContain('1 минута и больше: 11 шагов');
+    expect(lines).toContain('2 минуты и больше: 1 шаг');
+  });
+
+  test('последняя строка — кто это видит, одна и та же у студента и у ментора', () => {
+    const own = linesOf(dataFor(fullProgress(), 'student')).at(-1);
+    const other = linesOf(dataFor(fullProgress(), 'mentor')).at(-1);
+
+    expect(own?.startsWith('👁')).toBe(true);
+    expect(other).toBe(own);
   });
 
   test('ментор, имени студента нет (профиль не найден): заголовок «Прогресс студента» с потоком', () => {

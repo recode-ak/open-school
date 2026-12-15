@@ -228,12 +228,12 @@ describe('GetStudentProgressUc — дни в обучении (days)', () => {
   });
 });
 
-// Данные карточки студента (С2): время, выпуск и преобладающая категория.
+// Данные карточки студента (С2): время, выпуск и диапазоны времени на шаг.
 // Правила расчёта — `StudentProgressDqs` и `StudentAr.graduatedAt`; здесь —
 // что UC их отдаёт и кому.
 
 describe('GetStudentProgressUc — данные карточки студента', () => {
-  /** Шаг за 5 минут внутри занятия: «Вдумчивый», медиана 5. */
+  /** Шаг за 5 минут внутри занятия: диапазон «от 5 до 15 минут», медиана 5. */
   const timedSteps = () =>
     studentState('active', {
       steps: [done(STEP_1, T0, T0 + 5 * MINUTE)],
@@ -260,13 +260,15 @@ describe('GetStudentProgressUc — данные карточки студент�
     expect(progress && 'graduatedAt' in progress).toBe(false);
   });
 
-  it('прогресс «всё всем»: чужую запись читают посторонний user и guest, с типичным временем и категорией', async () => {
+  it('прогресс «всё всем»: чужую запись читают посторонний user и guest, с типичным временем и диапазонами', async () => {
     env.seedStudents(timedSteps());
 
     for (const caller of [stranger, anonymous]) {
       const card = expectOk(await ask({}, caller)).progress?.card;
       expect(card?.medianTimeMinutes).toBe(5);
-      expect(card?.dominantCategory).toMatchObject({ name: 'Вдумчивый' });
+      expect(card?.stepTimeBands.map((band) => band.count)).toEqual([
+        0, 0, 1, 0,
+      ]);
     }
   });
 });

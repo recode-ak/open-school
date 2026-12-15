@@ -15,13 +15,16 @@ const VIEW_WORDS: Readonly<Record<View, string>> = {
   week: 'по неделям',
 };
 
+/** Кто видит историю: она публична — человек знает, что о нём видно. */
+const SEEN_BY_ALL = '👁 Историю шагов видят все в школе';
+
 /**
  * «История шагов» в беседе: заголовок с именем студента и потоком,
  * «Показано:» с режимом, «Страница» при нескольких. Затем по режиму: шаги
  * свежими сверху — место, когда выдан и пройден, время на шаг (в режиме «по
  * дням» над ними строка дня, часть — когда день делится); или сводка недели.
- * Говорим фактами, без оценок. Режимы и листание — рядами, возврат — по
- * умолчанию.
+ * Говорим фактами, без оценок. Последней строкой — кто видит историю.
+ * Режимы и листание — рядами, возврат — по умолчанию.
  */
 export const StudentHistoryView = ScreenPresenter.of(StudentHistoryScreenDef, {
   render: ({ data, context }, kit) => {
@@ -58,6 +61,7 @@ export const StudentHistoryView = ScreenPresenter.of(StudentHistoryScreenDef, {
       text.paragraph().text('Шагов пока не выдавали');
     }
     for (const step of data.steps) steps.appendTo(text, step);
+    text.paragraph().text(SEEN_BY_ALL);
     return kit.message(
       text.build(),
       ViewRows.of(kit.options)

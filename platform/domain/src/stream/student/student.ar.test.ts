@@ -2417,28 +2417,31 @@ describe('StudentAr.sessionStats', () => {
   ) => closedSession(B, B + mins(10), closedBy, extra);
 
   it.each([
-    ['timeout', 100],
+    ['timeout', 1],
     ['self', 0],
     ['record_closed', 0],
     ['program_end', 0],
-  ] as const)('закрыто «%s» — доля незакрытых %s', (closedBy, percent) => {
+  ] as const)('закрыто «%s» — незакрытых %i из 1', (closedBy, unclosed) => {
     expect(stats(closed(closedBy))).toEqual({
       count: 1,
-      unclosedPercent: percent,
+      closed: 1,
+      unclosed,
     });
   });
 
   it('возвращённое и закрытое вручную — незакрытое: пропустило оба напоминания', () => {
     expect(stats(closed('self', { returned: true }))).toEqual({
       count: 1,
-      unclosedPercent: 100,
+      closed: 1,
+      unclosed: 1,
     });
   });
 
-  it('восстановленные — ни в числителе, ни в знаменателе, но в числе занятий', () => {
+  it('восстановленные — ни в незакрытых, ни в базе, но в числе занятий', () => {
     expect(stats(closed('reconstructed'), closed('self'))).toEqual({
       count: 2,
-      unclosedPercent: 0,
+      closed: 1,
+      unclosed: 0,
     });
     expect(
       stats(
@@ -2446,33 +2449,37 @@ describe('StudentAr.sessionStats', () => {
         closed('reconstructed'),
         closed('timeout'),
       ),
-    ).toEqual({ count: 3, unclosedPercent: 100 });
+    ).toEqual({ count: 3, closed: 1, unclosed: 1 });
     expect(stats(closed('reconstructed'))).toEqual({
       count: 1,
-      unclosedPercent: null,
+      closed: 0,
+      unclosed: 0,
     });
   });
 
   it('идущее открытое — вне базы, но в числе занятий; возвращённое открытое — тоже', () => {
-    expect(stats(openSession(B))).toEqual({ count: 1, unclosedPercent: null });
+    expect(stats(openSession(B))).toEqual({ count: 1, closed: 0, unclosed: 0 });
     expect(stats(closed('timeout'), openSession(B + mins(20)))).toEqual({
       count: 2,
-      unclosedPercent: 100,
+      closed: 1,
+      unclosed: 1,
     });
     expect(stats(openSession(B, { returned: true }))).toEqual({
       count: 1,
-      unclosedPercent: null,
+      closed: 0,
+      unclosed: 0,
     });
   });
 
-  it('округление как у прогресса: 1 из 3 — 33, 2 из 3 — 67', () => {
-    expect(
-      stats(closed('timeout'), closed('self'), closed('self')).unclosedPercent,
-    ).toBe(33);
-    expect(
-      stats(closed('timeout'), closed('timeout'), closed('self'))
-        .unclosedPercent,
-    ).toBe(67);
+  it('числа, а не доля: 1 из 3 и 2 из 3', () => {
+    expect(stats(closed('timeout'), closed('self'), closed('self'))).toEqual({
+      count: 3,
+      closed: 3,
+      unclosed: 1,
+    });
+    expect(stats(closed('timeout'), closed('timeout'), closed('self'))).toEqual(
+      { count: 3, closed: 3, unclosed: 2 },
+    );
   });
 });
 

@@ -30,7 +30,7 @@ type ProgressData = DataOf<Progress>;
  * поток берётся из её прогресса. Видят все; аудиторию и имя даёт
  * `ProgressSource`, состояние записи — `StudyRecordStates` (то же, что в
  * хабе). Числа переносит домен, экран чистит названия проекта и урока;
- * проценты и подписи категорий считает вид. «Итог» — только ментору потока и
+ * проценты полос и слова диапазонов времени считает вид. «Итог» — только ментору потока и
  * не выбывшему, «История шагов» — всем (история публична), «К учёбе» — только
  * студенту.
  *
@@ -119,12 +119,13 @@ export class StudyProgressScreenCode extends ScreenCode<
         ...(card.medianTimeMinutes === null
           ? {}
           : { medianMinutes: card.medianTimeMinutes }),
-        categories: card.timeCategories,
+        stepTimes: card.stepTimeBands,
         enrolledAt: student.enrolledAt,
         ...(calc.days === undefined ? {} : { days: calc.days }),
         sessions: {
           count: card.sessions.count,
-          unclosedPercent: card.sessions.unclosedPercent,
+          closed: card.sessions.closed,
+          unclosed: card.sessions.unclosed,
         },
       },
     });

@@ -189,9 +189,9 @@ export class StudySessionLog {
   }
 
   /**
-   * Число занятий записи и доля незакрытых самим студентом: незакрыто — закрытое
-   * таймером или возвращённое; база — закрытые не восстановленные, идущее
-   * открытое и восстановленные вне её. База пуста — доли нет.
+   * Число занятий записи, закрытые и из них незакрытые самим студентом:
+   * незакрыто — закрытое таймером или возвращённое; закрытые — база: закрытые
+   * не восстановленные, идущее открытое и восстановленные вне её.
    */
   stats(): SessionStats {
     const closed = this.sessions.filter(
@@ -201,13 +201,7 @@ export class StudySessionLog {
     const unclosed = closed.filter(
       (session) => session.closedBy === 'timeout' || session.returned === true,
     ).length;
-    return {
-      count: this.sessions.length,
-      unclosedPercent:
-        closed.length === 0
-          ? null
-          : Math.round((unclosed / closed.length) * 100),
-    };
+    return { count: this.sessions.length, closed: closed.length, unclosed };
   }
 
   /**

@@ -141,8 +141,8 @@ export type {
   StepHistoryEntry,
   StepNode,
   StepPosition,
+  StepTimeBand,
   StudentCard,
-  TimeCategory,
 } from './student/student.types';
 export type { AbandonCause } from './student/study-outcome.types';
 export { AcceptGroupLeaveUcDef } from './student/uc/accept-group-leave.uc';
