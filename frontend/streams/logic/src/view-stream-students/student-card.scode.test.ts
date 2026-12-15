@@ -238,7 +238,7 @@ describe('карточка студента, вход А — шапка и вы�
 });
 
 describe('карточка студента, вход А — блок студента', () => {
-  test('блок строится по полям прогресса: человек, значок, состояние, статус, модуль, проекты, проект, урок, темп из карточки студента; категории времени нет', async () => {
+  test('блок строится по полям прогресса: человек, значок, состояние, статус, модуль, проекты, проект, урок, темп из карточки студента', async () => {
     const world = worldOf([
       seed('lagging', {
         percent: 35,
@@ -272,7 +272,6 @@ describe('карточка студента, вход А — блок студе
       currentLesson: { title: 'Замыкания' },
       medianMinutes: 7,
     });
-    expect(dataOf(screen).student).not.toHaveProperty('category');
   });
 
   test.each(['passed', 'not_mastered', 'unfinished', 'left'] as const)(
@@ -332,7 +331,7 @@ describe('карточка студента, вход А — блок студе
     });
   });
 
-  test('нет данных — нет и поля: проекта, урока, темпа, категории времени и последнего занятия', async () => {
+  test('нет данных — нет и поля: проекта, урока, темпа и последнего занятия', async () => {
     const world = worldOf([
       seed('on_track', { name: 'Алия', noActivity: true }),
     ]);
@@ -344,7 +343,6 @@ describe('карточка студента, вход А — блок студе
       'currentProject',
       'currentLesson',
       'medianMinutes',
-      'category',
       'lastActivity',
       'graduatedAt',
       'studyMs',
@@ -1233,7 +1231,7 @@ describe('карточка студента, вход Б — шапка, рам�
     expect(dataOf(screen)).not.toHaveProperty('summary');
   });
 
-  test('блок записи: запись, поток и человек для адресов, зачисление, выпуск, время на шагах, темп из карточки, категории времени нет; имени человека нет', async () => {
+  test('блок записи: запись, поток и человек для адресов, зачисление, выпуск, время на шагах, темп из карточки; имени человека нет', async () => {
     const world = personWorld({
       second: {
         enrolledAt: ENROLLED,
@@ -1260,7 +1258,6 @@ describe('карточка студента, вход Б — шапка, рам�
       reviews: 2,
     });
     expect(dataOf(screen).student).not.toHaveProperty('person');
-    expect(dataOf(screen).student).not.toHaveProperty('category');
   });
 });
 

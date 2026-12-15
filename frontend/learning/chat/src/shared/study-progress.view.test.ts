@@ -132,6 +132,13 @@ describe('мой прогресс — ветки, которых нет в пр�
     ]);
   });
 
+  test('диапазонов нет — нет и блока «Шаги по времени»: ни подзаголовка, ни строк', () => {
+    const full = linesOf(dataFor());
+    const none = linesOf(dataFor({ ...fullProgress(), stepTimes: [] }));
+
+    expect(none).toHaveLength(full.length - 5);
+  });
+
   test('границы диапазона — любые: «Меньше 5 минут», «От 2 до 21 минуты», «1 минута и больше»', () => {
     const lines = linesOf(
       dataFor({

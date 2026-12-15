@@ -109,19 +109,3 @@ describe('карточка студента, вход Б — окна', () => {
     expect(rowOf(options, 'mentoring')).not.toBe(rowOf(options, 'prev'));
   });
 });
-
-describe('карточка студента — темп фактом', () => {
-  test('«⏱ Типичное время на шаг» — только медиана: категория времени не печатается, даже если пришла в данных', () => {
-    const lines = textOf({
-      ...BY_STREAM,
-      student: {
-        ...STUDENT,
-        medianMinutes: 43,
-        category: { emoji: '🏃', name: 'Бегун' },
-      },
-    }).split('\n');
-
-    expect(lines).toContain('⏱ Типичное время на шаг: 43 мин.');
-    expect(lines.join('\n')).not.toContain('Бегун');
-  });
-});

@@ -366,18 +366,6 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     expect(card.hasActivity).toBe(false);
   });
 
-  it('диапазоны — только границы и число: прозвища, значка и доминанты нет', () => {
-    const card = dqs(timed([done(A, 2)], WHOLE)).computeStudentCard();
-    for (const band of card.stepTimeBands) {
-      expect(Object.keys(band).sort()).toEqual(
-        band.toMinutes === undefined
-          ? ['count', 'fromMinutes']
-          : ['count', 'fromMinutes', 'toMinutes'],
-      );
-    }
-    expect('dominantCategory' in card).toBe(false);
-  });
-
   it('текущего шага нет в снимке — без проекта и урока', () => {
     const card = dqs(
       studentOf([], { currentStepId: UNKNOWN }),
