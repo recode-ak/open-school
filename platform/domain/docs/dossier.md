@@ -28,7 +28,7 @@
 
 ## 3. Границы с соседями
 
-- **Анкеты.** `questionnaire` словаря не знает: вопрос Лайкерта несёт узкую структуру — категория и подкатегория строками, вес числом, балл в 1–5 (`platform/domain/src/questionnaire/questionnaire/likert/likert-question.ts:19`; metrics-system, п. 1). Кто проверит вход анкеты по словарю досье — не решено: комментарий там же называет местом полной проверки `peer-review`.
+- **Анкеты.** `questionnaire` словаря не знает: вопрос Лайкерта несёт узкую структуру — категория и подкатегория строками, вес числом, балл в 1–5 (`platform/domain/src/questionnaire/questionnaire/likert/likert-question.ts:19`; metrics-system, п. 1). Кто проверит вход анкеты по словарю досье — не решено: комментарий там же называет местом полной проверки `peer-review` (C-DEBT-112).
 - **Отзывы.** Кампания отзывов — сбор фактов, формул агрегации в ней нет: «все цифры по модулю» собирает `dossier` композицией фасадов `peer-review`, `sessions`, `stream` ([peer-review-system.md](../../../docs/roadmap/metrics/peer-review-system.md) § 2, п. 1; отвергнута «агрегирующая кампания модуля» — там же).
 - **Паспорт.** Предъявление — будущий модуль `passport`, а не досье ([digital-passport.md](../../../docs/roadmap/metrics/digital-passport.md), «Модуль `passport`»).
 - **Направление зависимостей.** Источники фактов о потребителях не знают — `stream` и `questionnaire` в том числе (metrics-system, п. 5): зависеть будет досье от них, а не они от досье. Сейчас `dependsOn` пуст.

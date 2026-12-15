@@ -4,7 +4,7 @@
 
 **Серия:** `C-DEBT-<n>`
 
-**Последний выданный ID:** C-DEBT-111
+**Последний выданный ID:** C-DEBT-114
 
 ---
 
@@ -115,3 +115,50 @@
 - **Триггер:** следующий запуск `video-summarizer` — на другом материале или на другой машине
 - **Критерий снятия:** каталоги видео — из аргументов или окружения, признака нет
 
+### C-DEBT-112: комментарии и описания Def говорят то, чего в коде нет
+- **Место:**
+  - `platform/domain/src/questionnaire/questionnaire/likert/likert-question.ts` — «полная валидация словаря — в модуле peer-review»: схемы словаря навыков — в `dossier`, проверки ответа по словарю нет нигде
+  - `platform/domain/src/wish/wish/er/confirm-wish.er.ts` — JSDoc называет метод `questionnaireTarget`, его нет: цель анкеты — `WishQuestionnaireOwner.parse(…).target()`
+  - `platform/ui/src/streams/view-stream-students/student-card.screen.ts` — описание экрана: «Прогресс» и «История шагов» на обоих входах; код и JSDoc того же экрана — «Прогресс» только на входе по потоку; ошибку повторяет страница состояния `studentCard`
+  - `platform/ui/src/learning/view-program/view-program.story.ts` — JSDoc, описание и `goal`: из программы студент входит в занятие; переходов в `studyStep` нет с ручной проверки 0.10.0 (P2)
+  - `platform/ui/src/mentoring/set-student-outcome/student-outcome.screen.ts` — JSDoc ссылается на закрытый долг продукта
+  - `platform/ui/src/peer-review/write-reviews/write-reviews.story.ts` — JSDoc: входы снаружи — меню и приглашение; двери в меню нет (D-OS-13), входы — «✍️ Написать отзывы» хабов учёбы и ментора и ссылки уведомлений
+  - `platform/ui/src/peer-review/read-scope-reviews/scope-reviews.screen.ts` — JSDoc: выход «К потоку» принимает мост старого механизма — моста нет (D-OS-14), «К потоку» — действие `toStream`; и код экрана S07
+  - `platform/ui/src/streams/new-stream/stream-module-pick.screen.ts` — JSDoc: выход «Мои потоки» принимает мост старого механизма — моста нет, выход — действие `myStreams` на хаб ментора
+  - `platform/ui/src/learning/shared/study-progress.screen.ts` — код экрана несуществующей ui-spec (S06)
+  - `platform/ui/src/peer-review/peer-review.ui-module.ts` — описание модуля — только написание отзывов, без чтения отзывов потока (`readScopeReviews`); попадает в состояние
+  - `frontend/peer-review/chat/src/shared/review-texts.ts` — код экрана несуществующей ui-spec (S02–S07)
+  - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
+  - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
+  - `backend/peer-review/src/review-campaign/uc/get-my-campaigns.uc.ts` — то же
+  - `backend/peer-review/src/review/uc/get-my-review.uc.test.ts` — то же
+  - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
+  - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же
+  - `frontend/learning/logic/src/shared/study-progress.scode.test.ts` — то же
+- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|D-DEBT-28|снаружи \(меню, приглашение\)|мост старого механизма|написание отзывов в окнах кампаний|\bS0[2-7]\b`
+- **Корень:** `{platform,backend,frontend}/**`
+- **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
+- **Триггер:** правка файла из Места — его комментарий или описание чинится тем же коммитом, glob снимается
+- **Критерий снятия:** комментарии и описания говорят то, что делает код; страницы состояния пересобраны (`bun run docs:gen`); признака в Месте нет
+
+### C-DEBT-113: анкету желания узнают по форме `ownerInfo`, а не по метке владельца
+- **Место:** `platform/domain/src/wish/wish/wish-questionnaire-owner.ts` — `WishQuestionnaireOwner.parse`: своей считается любая анкета, чей `ownerInfo` проходит схему `{ courseId }`
+- **Признак:** `courseId: v\.pipe\(v\.string\(\), v\.minLength\(1\)\)`
+- **Корень:** `platform/domain/src/wish/**`
+- **Причина:** владелец анкет сейчас один — желание: `startQuestionnaire` зовёт только `createCourseWish` (`git grep -n StartQuestionnaireUcDef -- backend platform`), метки владельца в `ownerInfo` нет, а `courseId` модуль анкет считает известным ключом (`platform/domain/src/questionnaire/questionnaire/questionnaire.state.ts:66`). Второй владелец, положивший в `ownerInfo` `courseId` (анкеты в кампании отзывов — `docs/roadmap/metrics/peer-review-system.md`), получит реакции `confirmWish` и `abandonWish` на свои анкеты: желание человека на курс подтвердится или бросится чужой анкетой. Найдено концепцией `platform/domain/docs/wish.md` § 3 (работа `module-concepts`, 2026-12-15).
+- **Триггер:** второй модуль запускает анкеты (`startQuestionnaire`) с `courseId` в `ownerInfo`
+- **Критерий снятия:** `ownerInfo` анкеты желания несёт метку владельца, `parse` её сверяет; анкета другого владельца с тем же `courseId` желание не трогает — тест реакции; признака в Месте нет
+
+### C-DEBT-114: уведомления `streams` в папках без сторис
+- **Место:**
+  - `platform/ui/src/streams/reinstate-student/*.ts` — уведомление «вернули в поток»
+  - `platform/ui/src/streams/student-group/*.ts` — четыре уведомления группы студентов
+  - `frontend/streams/logic/src/reinstate-student/*.ts` — их код
+  - `frontend/streams/logic/src/student-group/*.ts` — то же
+  - `frontend/streams/chat/src/reinstate-student/*.ts` — их представления
+  - `frontend/streams/chat/src/student-group/*.ts` — то же
+- **Признак:** `Notification(Def\.define|Code|Presenter)`
+- **Корень:** `{platform/ui/src/streams,frontend/streams/*/src}/{reinstate-student,student-group}/**`
+- **Причина:** место уведомления — папка сторис или `shared/` модуля (`node_modules/dmg-ui/docs/reference/naming.md`, таблица видов, строка «Уведомление»; `node_modules/dmg-ui/docs/concepts/frontend-layers.md` п. 2 — папка на сторис); эти папки сторис не несут, `bun run arch:check` их не ловит. Перенос — три дерева (описание, код, представления) с импортами, вне рамки работы `module-concepts` (2026-12-15, концепция `platform/ui/docs/streams.md`).
+- **Триггер:** правка уведомлений этих папок или работа «Место организатора» (`work/index.md`, раздел «Очередь»), которая переносит дела группы на механизм задач
+- **Критерий снятия:** уведомления — в папке сторис, на чей экран ведёт их ссылка, или в `shared/` модуля; папок без сторис в `platform/ui/src/streams` и `frontend/streams` нет; признака в Месте нет

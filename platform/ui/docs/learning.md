@@ -24,7 +24,7 @@
 
 **Кто что видит в программе.** Аудиторию экран узнаёт по ответам UC: ментор — `canManage` потока, студент — запись `getStudentInStream`, остальные — гость ([stream-program.screen.ts](../src/learning/shared/stream-program.screen.ts)). Ментор видит тела всех шагов, студент — статусы и тела доступных шагов, остальные — только заголовки; отдать ли тело и заголовки шагов, решает домен: Policy `canReadStep` у `getStreamStep` и `canReadContent` у `getStreamLessonSteps` ([get-stream-step.uc.ts](../../domain/src/stream/stream/uc/get-stream-step.uc.ts), [get-stream-lesson-steps.uc.ts](../../domain/src/stream/stream/uc/get-stream-lesson-steps.uc.ts)); гостю заголовков шагов урока UC не отдаёт (JSDoc [program-lesson.screen.ts](../src/learning/shared/program-lesson.screen.ts)). Экран решает вопросом агрегата или по готовому ответу UC, а не по полям состояния (D-72 `dmg-core`, DOM-18).
 
-Описание и `goal` сторис `viewProgram` говорят, что студент на текущем шаге входит из программы в занятие, а переходов из экранов программы в `studyStep` нет (страница [viewProgram](../../../docs/state/openSchoolUi/learning/viewProgram.md), «Переходы»; JSDoc `program-step.screen.ts` выше). Не решено, что из двух верно.
+Из программы в занятие перехода нет: ни один экран сторис `viewProgram` не ведёт в `studyStep`, занятие начинают с хаба (страница [viewProgram](../../../docs/state/openSchoolUi/learning/viewProgram.md), «Переходы»); так решено ручной проверкой 0.10.0, P2 (коммит `e6508f414`, JSDoc `program-step.screen.ts` выше). JSDoc, описание и `goal` сторис `viewProgram` о входе в занятие из программы устарели — C-DEBT-112.
 
 ## 4. Хаб и несколько записей
 
@@ -36,7 +36,7 @@
 
 Что такое занятие, таймер и возврат — домен ([stream.md](../../domain/docs/stream.md) § 8). Модуль даёт ему кнопки: блок занятия есть только у живой записи со шагом — «Начать», «Продолжить», «Завершить», в окне возврата — «Вернуть» (описание `studyHub`). Открыто не больше одного занятия на человека: начало или возврат в другом потоке закрывает прежнее, и шаг занятия называет закрытое строкой — поток в адресе (`closedStreamId`, D-OS-15). Четыре шага этого пути, которые упираются в `dmg-ui`, — D-DEBT-18.
 
-Уведомления занятия — «скоро закроется» и «закрыто по таймеру» — лежат здесь и несут действия: «▶️ Продолжаю», «⏹ Завершить занятие», «↩️ Я занимался — вернуть» ([session-reminder.notification.ts](../src/learning/my-study/session-reminder.notification.ts), [session-timed-out.notification.ts](../src/learning/my-study/session-timed-out.notification.ts)). Механизм — действия уведомления `dmg-ui`: через экран ответ стоил бы двух нажатий, а срок у него короткий (D-UI-147 `dmg-ui`). Правило проекта D-OS-8 говорит «уведомление действий не несёт», исключения для занятия в нём не записано — не решено.
+Уведомления занятия — «скоро закроется» и «закрыто по таймеру» — лежат здесь и несут действия: «▶️ Продолжаю», «⏹ Завершить занятие», «↩️ Я занимался — вернуть» ([session-reminder.notification.ts](../src/learning/my-study/session-reminder.notification.ts), [session-timed-out.notification.ts](../src/learning/my-study/session-timed-out.notification.ts)). Механизм — действия уведомления `dmg-ui`: через экран ответ стоил бы двух нажатий, а срок у него короткий (D-UI-147 `dmg-ui`). Правило проекта D-OS-8 говорит «уведомление действий не несёт», исключения для занятия в нём не записано — не решено (DISC-OS-58).
 
 ## 6. Прогресс студента — один экран для всех
 
