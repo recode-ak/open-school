@@ -21,7 +21,7 @@ export const HomeMenuScreenDef = ScreenDef.define({
   name: 'homeMenu',
   label: 'Главное меню',
   description:
-    'Приветствие и разделы школы: «Школа», «Курсы» и «Профиль» видны всем, «Моя учёба» — студенту, «Мои задачи» с числом дел — тому, чьего решения ждут дела, «Менторинг» — ментору школы и админу; имя временное — просьба вписать его в профиле; «Помощь» показывает или скрывает, как со мной работать: кнопки, ввод, команды, уведомления.',
+    'Приветствие и разделы школы: «Школа», «Курсы» и «Профиль» видны всем, «Моя учёба» — студенту, «Мои задачи» с числом дел — тому, чьего решения ждут дела, «Менторинг» — ментору школы и админу; имя временное — просьба вписать его в профиле.',
   hint: 'Выбери раздел',
   params: v.strictObject({}),
   reads: [ListOwnStudentsUcDef, ListMyTasksUcDef],
@@ -43,12 +43,6 @@ export const HomeMenuScreenDef = ScreenDef.define({
       v.description(
         'Открытых дел, которые ждут решения человека; нет или чтение отказало — поля нет',
       ),
-    ),
-  }),
-  state: v.strictObject({
-    help: v.pipe(
-      v.boolean(),
-      v.description('Показан ли под приветствием блок «как со мной работать»'),
     ),
   }),
   actions: {
@@ -86,36 +80,18 @@ export const HomeMenuScreenDef = ScreenDef.define({
       to: (): readonly AnyScreenDef[] => [ProfileScreenDef],
     },
   },
-  locals: {
-    help: {
-      label: '❓ Помощь',
-      description:
-        'Показывает или скрывает под приветствием, как со мной работать: кнопки, ввод, команды, уведомления.',
-      hint: 'Подсказки: кнопки, ввод, команды, уведомления — показать и скрыть',
-    },
-  },
   examples: {
     guest: {
       label: 'Гость',
       description: 'Записей студента нет: «Школа» и «Курсы».',
       params: {},
       data: { name: 'Алия', hasStudy: false, nameMissing: false },
-      state: { help: false },
     },
     student: {
       label: 'Студент',
       description: 'Есть записи студента: добавляется «Моя учёба».',
       params: {},
       data: { name: 'Алия', hasStudy: true, nameMissing: false },
-      state: { help: false },
-    },
-    helpOpen: {
-      label: 'Справка открыта',
-      description:
-        'Под приветствием блок «Как со мной работать:» — кнопки, ввод, команды, уведомления.',
-      params: {},
-      data: { name: 'Алия', hasStudy: true, nameMissing: false },
-      state: { help: true },
     },
     organizer: {
       label: 'Организатор с делами',
@@ -128,14 +104,12 @@ export const HomeMenuScreenDef = ScreenDef.define({
         nameMissing: false,
         tasksCount: 3,
       },
-      state: { help: false },
     },
     anonymous: {
       label: 'Субъекта нет',
       description: 'Человека нет — приветствие без имени, состав гостя.',
       params: {},
       data: { name: '', hasStudy: false, nameMissing: false },
-      state: { help: false },
     },
     nameMissing: {
       label: 'Имя не указано',
@@ -143,7 +117,6 @@ export const HomeMenuScreenDef = ScreenDef.define({
         'Имя временное — приветствие без имени и просьба вписать его в «Профиле».',
       params: {},
       data: { name: '', hasStudy: false, nameMissing: true },
-      state: { help: false },
     },
   },
 });
