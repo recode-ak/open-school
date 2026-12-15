@@ -139,21 +139,23 @@ describe('мой прогресс — ветки, которых нет в пр�
     expect(none).toHaveLength(full.length - 5);
   });
 
-  test('границы диапазона — любые: «Меньше 5 минут», «От 2 до 21 минуты», «1 минута и больше»', () => {
+  test('границы диапазона — любые: формы минут по числу для «меньше», «до» и «и больше»', () => {
     const lines = linesOf(
       dataFor({
         ...fullProgress(),
         stepTimes: [
-          { fromMinutes: 0, toMinutes: 5, count: 5 },
+          { fromMinutes: 0, toMinutes: 3, count: 5 },
           { fromMinutes: 2, toMinutes: 21, count: 3 },
           { fromMinutes: 1, count: 11 },
+          { fromMinutes: 2, count: 1 },
         ],
       }),
     );
 
-    expect(lines).toContain('Меньше 5 минут: 5 шагов');
+    expect(lines).toContain('Меньше 3 минут: 5 шагов');
     expect(lines).toContain('От 2 до 21 минуты: 3 шага');
     expect(lines).toContain('1 минута и больше: 11 шагов');
+    expect(lines).toContain('2 минуты и больше: 1 шаг');
   });
 
   test('последняя строка — кто это видит, одна и та же у студента и у ментора', () => {
