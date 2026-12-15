@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { allowed } from 'dmg-core';
 import { WishAr } from './wish.ar';
-import { type WishCtx, WishPolicy } from './wish.policy';
+import {
+  type RequestQuestionnaireCtx,
+  type WishCtx,
+  WishPolicy,
+} from './wish.policy';
 
 type User = { readonly uuid: string };
+type Category = NonNullable<RequestQuestionnaireCtx['request']>['category'];
 
 const OWNER = '5e3d1c2b-7a6f-4e8d-b9c0-a1f2e3d4c5b6';
 const OTHER = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
@@ -36,6 +41,44 @@ describe('WishPolicy.canCancel', () => {
     expect(canCancel.evaluate(user(OTHER), ctx)).toMatchObject({
       allowed: false,
       rule: 'isAuthor',
+    });
+  });
+});
+
+describe('WishPolicy.canReadRequestQuestionnaire — ментор потока, пока заявка ждёт', () => {
+  const MENTOR = '1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a';
+  const OTHER_MENTOR = '2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a6b';
+  const STUDENT_OF_STREAM = '3f4a5b6c-7d8e-4f9a-8b1c-2d3e4f5a6b7c';
+  const ADMIN = '4a5b6c7d-8e9f-4a0b-9c2d-3e4f5a6b7c8d';
+  const request = (
+    category: Category = 'requested',
+  ): RequestQuestionnaireCtx['request'] => ({
+    userId: OWNER,
+    streamId: '5b6c7d8e-9f0a-4b1c-8d3e-4f5a6b7c8d9e',
+    moduleId: '6c7d8e9f-0a1b-4c2d-9e4f-5a6b7c8d9e0f',
+    mentorId: MENTOR,
+    category,
+  });
+  const canRead = WishPolicy.rules.canReadRequestQuestionnaire;
+
+  it('ментор потока записи, заявка ждёт — allowed', () => {
+    expect(canRead.evaluate(user(MENTOR), { request: request() })).toEqual(
+      allowed,
+    );
+  });
+
+  it.each([
+    ['другой ментор', OTHER_MENTOR, { request: request() }],
+    ['подавший', OWNER, { request: request() }],
+    ['другой студент потока', STUDENT_OF_STREAM, { request: request() }],
+    ['администратор', ADMIN, { request: request() }],
+    ['ментор, заявка принята', MENTOR, { request: request('in_progress') }],
+    ['ментор, заявка отклонена', MENTOR, { request: request('declined') }],
+    ['ментор, контекста записи нет', MENTOR, {}],
+  ])('%s — denied', (_, uuid, ctx: RequestQuestionnaireCtx) => {
+    expect(canRead.evaluate(user(uuid), ctx)).toMatchObject({
+      allowed: false,
+      rule: 'isRequestMentor',
     });
   });
 });

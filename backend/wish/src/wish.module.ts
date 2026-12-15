@@ -9,6 +9,7 @@ import { WishFromNextChoiceEr } from './wish/er/wish-from-next-choice.er';
 import { CancelWishUc } from './wish/uc/cancel-wish.uc';
 import { CreateCourseWishUc } from './wish/uc/create-course-wish.uc';
 import { CreateModuleWishUc } from './wish/uc/create-module-wish.uc';
+import { GetRequestQuestionnaireUc } from './wish/uc/get-request-questionnaire.uc';
 import { ListUserWishesUc } from './wish/uc/list-user-wishes.uc';
 import type { WishRepo } from './wish/wish.repo';
 // gen:defs:imports
@@ -30,6 +31,7 @@ export const wishMap = {
     createModuleWish: CreateModuleWishUc,
     cancelWish: CancelWishUc,
     listUserWishes: ListUserWishesUc,
+    getRequestQuestionnaire: GetRequestQuestionnaireUc,
     // gen:defs:useCases
   },
   reactions: {

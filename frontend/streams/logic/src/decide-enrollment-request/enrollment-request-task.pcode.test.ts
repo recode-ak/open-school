@@ -9,7 +9,8 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { TaskCaseHost } from '@o-scl/fe-app/testing';
+import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   EnrollmentRequestScreenDef,
   LearningUiModuleDef,
@@ -19,6 +20,7 @@ import {
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
+import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { streamsCodes } from '../streams-codes';
 import { COMMUNITY_URL } from '../streams-test-set.test-kit';
@@ -29,6 +31,7 @@ import {
   streamOf,
   subjectContext,
 } from '../streams-world.test-kit';
+import { EnrollmentRequestTaskPlugCode } from './enrollment-request-task.pcode';
 
 // Заявка в идущий поток в «Моих задачах» (вклад потоков в место «вид дела»):
 // показ — заявка в списке ждущих потока (`listEnrollmentRequests` — чтение
@@ -38,7 +41,10 @@ import {
 // исполнителю или потока нет, `refs` не по схеме; прочий отказ — дефект.
 // Решения — UC потоков (право и правила — домен потоков), подтверждение
 // «Принять» — то же, что у экрана заявки; заметки — итог с именем и «уже
-// решено» по коду. Хозяин места — подставной (`TaskCaseHost`).
+// решено» по коду. Хозяин места — подставной (`TaskCaseHost`). Анкета
+// подавшего (`getRequestQuestionnaire` — право ментора у желаний) — сведения
+// рядом с делом: есть — строка и переход «📝 Анкета», нет или отказ чтения —
+// карточка без них; на уведомлении и без дела не читается.
 
 const STREAM = streamId(1);
 const REQUEST = '00000000-0000-4000-8000-0000000e0777';
@@ -54,6 +60,15 @@ const REFS = {
 } as const;
 
 const trace = requestTrace('r-act');
+
+/** Анкета курса подавшего — ответ `getRequestQuestionnaire`. */
+const ANSWERS = {
+  questionnaireId: '00000000-0000-4000-8000-000000000042',
+  courseId: '00000000-0000-4000-8000-0000000c0001',
+  completedAt: REQUESTED_AT - 60_000,
+  answers: [{ question: 'Какой у тебя опыт?', choices: ['Новичок'] }],
+};
+const LINE = '📝 Анкета курса заполнена';
 
 /**
  * Мир заявки: ждущая заявка в списке потока, пока её не решили (решённую
@@ -110,6 +125,7 @@ const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {
     pending = false;
     return ok({});
   };
+  kit.ucs.answer(GetRequestQuestionnaireUcDef, () => ok({ userId: APPLICANT }));
   kit.ucs.answer(ApproveEnrollmentRequestUcDef, decide);
   kit.ucs.answer(DeclineEnrollmentRequestUcDef, decide);
   return kit;
@@ -135,7 +151,7 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
 
 const act = (
   screen: Opened,
-  variant: 'approve' | 'decline',
+  variant: 'approve' | 'decline' | 'questionnaire',
   extra: { confirmed?: boolean; input?: Record<string, unknown> } = {},
 ) =>
   screen.act({
@@ -146,7 +162,7 @@ const act = (
   });
 
 describe('заявка в идущий поток в «Моих задачах» — показ', () => {
-  test('З-1. заявка в списке: «что случилось», сведения, строка уведомления, варианты «подпись — что будет», о ком и с какого момента; список, поток и профили — по одному чтению', async () => {
+  test('З-1, З-10. заявка в списке, анкеты нет: «что случилось», сведения без строки анкеты, строка уведомления, два варианта «подпись — что будет», о ком и с какого момента; список, поток, профили и анкета — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
@@ -180,6 +196,8 @@ describe('заявка в идущий поток в «Моих задачах»
           studentId: REQUEST,
           name: NAME,
           streamTitle: TITLE,
+          questionnaire: false,
+          questionnaireLine: '',
         },
       },
     });
@@ -188,6 +206,113 @@ describe('заявка в идущий поток в «Моих задачах»
     ]);
     expect(callsOf(kit, 'getStream')).toEqual([{ streamId: STREAM }]);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([{ userIds: [APPLICANT] }]);
+    expect(callsOf(kit, 'getRequestQuestionnaire')).toEqual([
+      { studentId: REQUEST },
+    ]);
+  });
+
+  test('З-9. анкета есть — строка «📝 Анкета курса заполнена» под сведениями и вариант «📝 Анкета» последним; анкета читается после списка', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetRequestQuestionnaireUcDef, () =>
+      ok({ userId: APPLICANT, questionnaire: ANSWERS }),
+    );
+
+    const screen = await open(kit);
+
+    expect(cardOf(screen)).toMatchObject({
+      case: {
+        texts: {
+          lines: ['Поток уже идёт — без твоего решения человек ждёт.', LINE],
+        },
+        variants: [
+          { action: 'enrollmentRequestTask.approve' },
+          { action: 'enrollmentRequestTask.decline' },
+          {
+            action: 'enrollmentRequestTask.questionnaire',
+            label: '📝 Анкета',
+            effect: 'откроются ответы человека по вопросам',
+          },
+        ],
+        data: { questionnaire: true, questionnaireLine: LINE },
+      },
+    });
+    const order = kit.ucs.calls.map((call) => call.uc);
+    expect(order.indexOf('getRequestQuestionnaire')).toBeGreaterThan(
+      order.indexOf('listEnrollmentRequests'),
+    );
+  });
+
+  test.each<{ error: DomainError }>([
+    {
+      error: CoreErrors.ACCESS_DENIED.make({
+        rule: 'isRequestMentor',
+        denyMessage: 'Анкету видит ментор потока',
+      }),
+    },
+    { error: CoreErrors.SERVER_INTERNAL.make() },
+  ])(
+    'З-11. отказ чтения анкеты $error.code — карточка есть без строки и варианта анкеты, броска нет',
+    async ({ error }) => {
+      const kit = kitOf();
+      kit.ucs.answer(GetRequestQuestionnaireUcDef, refuse(error));
+
+      const screen = await open(kit);
+
+      expect(screen.view().status).toBe('ready');
+      expect(cardOf(screen)).toMatchObject({
+        case: {
+          texts: {
+            lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
+          },
+          data: { questionnaire: false, questionnaireLine: '' },
+        },
+      });
+      const card = cardOf(screen);
+      expect(
+        card?.kind === 'case'
+          ? card.case.variants.map((variant) => variant.action)
+          : [],
+      ).toEqual([
+        'enrollmentRequestTask.approve',
+        'enrollmentRequestTask.decline',
+      ]);
+      expect(faultsOf(kit)).toEqual([]);
+    },
+  );
+
+  test('З-13. хозяин места — уведомление: анкета не читается, строки и варианта нет', async () => {
+    const stub = new ReadStub()
+      .answer(
+        ListEnrollmentRequestsUcDef,
+        ok({
+          requests: [
+            {
+              studentId: REQUEST,
+              userId: APPLICANT,
+              requestedAt: REQUESTED_AT,
+            },
+          ],
+        }),
+      )
+      .answer(
+        GetStreamUcDef,
+        ok(streamOf(1, { status: 'active', title: TITLE })),
+      )
+      .answer(GetUsersByIdsUcDef, ok([]));
+
+    const loaded = await new EnrollmentRequestTaskPlugCode().load({
+      host: 'notification',
+      given: { refs: REFS },
+      read: stub.read,
+    });
+
+    expect(loaded?.data).toMatchObject({
+      questionnaire: false,
+      questionnaireLine: '',
+    });
+    expect(stub.calls.map((call) => call.uc)).not.toContain(
+      'getRequestQuestionnaire',
+    );
   });
 
   test.each([
@@ -224,6 +349,7 @@ describe('заявка в идущий поток в «Моих задачах»
 
     expect(screen.view().status).toBe('ready');
     expect(cardOf(screen)).toBeUndefined();
+    expect(callsOf(kit, 'getRequestQuestionnaire')).toEqual([]);
   });
 
   test.each<{ error: DomainError }>([
@@ -245,6 +371,7 @@ describe('заявка в идущий поток в «Моих задачах»
 
       expect(screen.view().status).toBe('ready');
       expect(cardOf(screen)).toBeUndefined();
+      expect(callsOf(kit, 'getRequestQuestionnaire')).toEqual([]);
     },
   );
 
@@ -310,6 +437,22 @@ describe('заявка в идущий поток в «Моих задачах»
       note: `✅ Заявка принята: ${NAME} начинает учиться.`,
     });
     expect(cardOf(screen)).toBeUndefined();
+  });
+
+  test('З-12. «📝 Анкета» — переход на ответы этой заявки, UC не вызван', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetRequestQuestionnaireUcDef, () =>
+      ok({ userId: APPLICANT, questionnaire: ANSWERS }),
+    );
+    const screen = await open(kit);
+    const before = kit.ucs.calls.length;
+
+    const outcome = await act(screen, 'questionnaire');
+
+    expect(outcome).toEqual(
+      movedTo('requestQuestionnaire', { studentId: REQUEST }),
+    );
+    expect(kit.ucs.calls).toHaveLength(before);
   });
 
   test('З-3. «Отклонить» без ввода — UC не вызван, исход — запрос поля причины', async () => {

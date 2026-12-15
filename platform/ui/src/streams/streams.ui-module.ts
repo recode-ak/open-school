@@ -48,6 +48,8 @@ import { GroupOutsidersScreenDef } from './review-outsiders/group-outsiders.scre
 import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.story';
 import { GroupJoinRequestLingeringReminderNotificationDef } from './student-group/group-join-request-lingering-reminder.notification';
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
+import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
+import { ViewRequestQuestionnaireStoryDef } from './view-request-questionnaire/view-request-questionnaire.story';
 import { StreamCardScreenDef } from './view-stream/stream-card.screen';
 import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
 import { StreamEditScreenDef } from './view-stream/stream-edit.screen';
@@ -84,6 +86,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamCompareScreenDef,
     EnrollmentRequestScreenDef,
     EnrollmentRequestsScreenDef,
+    RequestQuestionnaireScreenDef,
     // gen:screens
   ],
   stories: [
@@ -98,6 +101,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     ReviewAlumniStoryDef,
     ViewStreamStudentsStoryDef,
     DecideEnrollmentRequestStoryDef,
+    ViewRequestQuestionnaireStoryDef,
     // gen:stories
   ],
   notifications: [

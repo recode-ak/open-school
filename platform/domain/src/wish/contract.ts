@@ -9,6 +9,8 @@ export { CancelWishUcDef } from './wish/uc/cancel-wish.uc';
 export { CreateCourseWishUcDef } from './wish/uc/create-course-wish.uc';
 /** Кто: stories бота, `dmg-core call`. Зачем: фиксация желания пройти модуль. */
 export { CreateModuleWishUcDef } from './wish/uc/create-module-wish.uc';
+/** Кто: вклад и экран заявки UI потоков. Зачем: ментор читает анкету подавшего заявку. */
+export { GetRequestQuestionnaireUcDef } from './wish/uc/get-request-questionnaire.uc';
 /** Кто: stories бота, `dmg-core call`. Зачем: список желаний пользователя. */
 export { ListUserWishesUcDef } from './wish/uc/list-user-wishes.uc';
 /**

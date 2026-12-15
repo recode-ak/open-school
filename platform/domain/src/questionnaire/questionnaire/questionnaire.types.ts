@@ -113,3 +113,39 @@ export const RespondentViewSchema = v.object({
 });
 
 export type RespondentView = v.InferOutput<typeof RespondentViewSchema>;
+
+// ── Ответы для чтения (answered, getCourseAnswers) ──
+
+/** Ответ на вопрос подписями — для чтения ответов целиком. */
+export const AnsweredQuestionVo = v.object({
+  question: v.pipe(v.string(), v.description('Текст вопроса')),
+  choices: v.pipe(
+    v.array(v.string()),
+    v.description(
+      'Подписи выбранных вариантов в порядке выбора; у текстового вопроса пусто',
+    ),
+  ),
+  text: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        'Уточнение «Другое» к выбору или ответ на текстовый вопрос',
+      ),
+    ),
+  ),
+});
+
+export type AnsweredQuestionVo = v.InferOutput<typeof AnsweredQuestionVo>;
+
+/** Ответы завершённой анкеты курса: анкета, курс, момент завершения, ответы. */
+export const CourseAnswersView = v.object({
+  questionnaireId: F.uuid('анкеты'),
+  courseId: F.uuid('курса анкеты'),
+  completedAt: F.timestamp('завершения анкеты'),
+  answers: v.pipe(
+    v.array(AnsweredQuestionVo),
+    v.description('Ответы по вопросам маршрута в порядке пула'),
+  ),
+});
+
+export type CourseAnswersView = v.InferOutput<typeof CourseAnswersView>;

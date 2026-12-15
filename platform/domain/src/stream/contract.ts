@@ -159,6 +159,7 @@ export { DismissAlumniUcDef } from './student/uc/dismiss-alumni.uc';
 export { DropStudentUcDef } from './student/uc/drop-student.uc';
 export { EndSessionUcDef } from './student/uc/end-session.uc';
 export { EnrollStudentUcDef } from './student/uc/enroll-student.uc';
+export { GetStudentUcDef } from './student/uc/get-student.uc';
 export {
   GetStudentHistoryUcDef,
   type StudentHistory,

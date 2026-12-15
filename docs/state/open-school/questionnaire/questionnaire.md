@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Прервать анкету](abandon.md), [Ответить на вопрос анкеты](answer.md), [Отказаться от приглашения на анкету](declineInvite.md), [Получить анкету](getQuestionnaire.md), [Получить анкеты пользователя](getQuestionnairesByUser.md), [Получить анкету для респондента](getRespondentView.md), [Вернуться к предыдущему вопросу анкеты](goBack.md), [Оставить прежний ответ](keepAnswer.md), [Напоминания о незавершённых анкетах](index.md#remindIdleQuestionnaires), [Пригласить на likert-анкету](sendLikertInvite.md), [Пропустить уточнение к ответу](skipClarification.md), [Запустить анкету по приглашению](startByInvite.md), [Запустить анкету](startQuestionnaire.md), [Сверить задачи «Завершить анкету»](index.md#syncQuestionnaireTasks)
+- ← Работает с агрегатом: [Прервать анкету](abandon.md), [Ответить на вопрос анкеты](answer.md), [Отказаться от приглашения на анкету](declineInvite.md), [Ответы анкеты курса](getCourseAnswers.md), [Получить анкету](getQuestionnaire.md), [Получить анкеты пользователя](getQuestionnairesByUser.md), [Получить анкету для респондента](getRespondentView.md), [Вернуться к предыдущему вопросу анкеты](goBack.md), [Оставить прежний ответ](keepAnswer.md), [Напоминания о незавершённых анкетах](index.md#remindIdleQuestionnaires), [Пригласить на likert-анкету](sendLikertInvite.md), [Пропустить уточнение к ответу](skipClarification.md), [Запустить анкету по приглашению](startByInvite.md), [Запустить анкету](startQuestionnaire.md), [Сверить задачи «Завершить анкету»](index.md#syncQuestionnaireTasks)
 
 ## Состав
 
@@ -35,7 +35,7 @@
 | `status` | "invited" \| "in_progress" \| "completed" \| "abandoned" | да | Статус анкеты |  |
 | `currentQuestionCode` | string \| null | да | Код текущего вопроса; null — вопроса нет (приглашение или завершение) |  |
 | `answers` | object \| object[] | да | Полученные ответы | внутри: чувствительное |
-| `ownerInfo` | object | да | Данные владельца анкеты; известный ключ — `courseId` (выборка анкет по курсу, курс дела «Завершить анкету»), прочее модуль не толкует и передаёт как есть |  |
+| `ownerInfo` | object | да | Данные владельца анкеты; известный ключ — `courseId` (выборка анкет по курсу, курс дела «Завершить анкету», чтение ответов анкеты курса), прочее модуль не толкует и передаёт как есть |  |
 | `awaitingClarification` | true | нет | Ждётся уточнение к выбранному варианту текущего вопроса; ключа нет — шага нет |  |
 | `completedAt` | integer \| null | да | Когда анкета завершена; null — не завершена |  |
 | `abandonReason` | "by_user" \| "timeout" | нет | Причина прерывания анкеты |  |
@@ -61,7 +61,7 @@
 | `status` | "invited" \| "in_progress" \| "completed" \| "abandoned" | да | Статус анкеты |  |
 | `currentQuestionCode` | string \| null | да | Код текущего вопроса; null — вопроса нет (приглашение или завершение) |  |
 | `answers` | object \| object[] | да | Полученные ответы | внутри: чувствительное |
-| `ownerInfo` | object | да | Данные владельца анкеты; известный ключ — `courseId` (выборка анкет по курсу, курс дела «Завершить анкету»), прочее модуль не толкует и передаёт как есть |  |
+| `ownerInfo` | object | да | Данные владельца анкеты; известный ключ — `courseId` (выборка анкет по курсу, курс дела «Завершить анкету», чтение ответов анкеты курса), прочее модуль не толкует и передаёт как есть |  |
 | `awaitingClarification` | true | нет | Ждётся уточнение к выбранному варианту текущего вопроса; ключа нет — шага нет |  |
 | `completedAt` | integer \| null | да | Когда анкета завершена; null — не завершена |  |
 | `abandonReason` | "by_user" \| "timeout" | нет | Причина прерывания анкеты |  |

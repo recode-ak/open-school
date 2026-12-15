@@ -5,11 +5,19 @@ import {
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import type { EnrollmentRequestTaskPlugDef } from '@o-scl/ui';
+import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import { Visible } from '@o-scl/fe-app';
+import {
+  type EnrollmentRequestTaskPlugDef,
+  REQUEST_QUESTIONNAIRE_TEXTS,
+  RequestQuestionnaireScreenDef,
+} from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
+  type PlugAvailabilityFns,
   PlugCode,
   type PlugCommands,
+  type PlugGoes,
   type PlugLoadContext,
   type PlugLoaded,
 } from 'dmg-ui';
@@ -29,8 +37,12 @@ type Plug = typeof EnrollmentRequestTaskPlugDef;
  * `UNAUTHORIZED` (исполнитель без аккаунта — гость) или
  * `StreamErrors.NOT_FOUND`; прочий отказ списка и отказ `getStream` (поток
  * уже прочитан списком) — бросок: экран задач отказывает целиком. Решения —
- * поток и заявка показа, у «Отклонить» — причина из поля. Показ не зависит
- * от хозяина места: на уведомлении — тот же.
+ * поток и заявка показа, у «Отклонить» — причина из поля. Анкета подавшего
+ * (`getRequestQuestionnaire` — право ментора у желаний) — сведения рядом с
+ * делом, только на экране: есть — строка «📝 Анкета курса заполнена» и
+ * переход «📝 Анкета» на ответы; нет или любой отказ чтения — карточка без
+ * них (отказ сведений — не «дела нет» и не дефект, D-OS-19). На уведомлении
+ * анкета не читается: строка и варианты ему не нужны.
  *
  * @see ./enrollment-request-task.pcode.test.ts
  */
@@ -47,7 +59,17 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
     }),
   };
 
+  override readonly go: Partial<PlugGoes<Plug>> = {
+    questionnaire: ({ data }) =>
+      RequestQuestionnaireScreenDef.at({ studentId: data.studentId }),
+  };
+
+  override readonly availability: Partial<PlugAvailabilityFns<Plug>> = {
+    questionnaire: ({ data }) => Visible.when(data.questionnaire),
+  };
+
   override async load({
+    host,
     given,
     read,
   }: PlugLoadContext<Plug>): Promise<PlugLoaded<Plug> | undefined> {
@@ -80,14 +102,30 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
     const user = users.ok
       ? users.value.find((one) => one.uuid === userId)
       : undefined;
+    const questionnaire =
+      host === 'screen' &&
+      (await this.questionnaireOf(read, studentId)) !== undefined;
     return {
       data: {
         streamId,
         studentId,
         name: user?.name ?? NO_NAME,
         streamTitle: stream.value.title,
+        questionnaire,
+        questionnaireLine: questionnaire
+          ? REQUEST_QUESTIONNAIRE_TEXTS.line
+          : '',
       },
       take: { who: userId, since: request.requestedAt },
     };
+  }
+
+  /** Анкета подавшего; не заполнял или любой отказ чтения — нет. */
+  private async questionnaireOf(
+    read: PlugLoadContext<Plug>['read'],
+    studentId: string,
+  ) {
+    const answers = await read(GetRequestQuestionnaireUcDef, { studentId });
+    return answers.ok ? answers.value.questionnaire : undefined;
   }
 }

@@ -81,6 +81,7 @@ import { DismissAlumniUc } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUc } from './student/uc/drop-student.uc';
 import { EndSessionUc } from './student/uc/end-session.uc';
 import { EnrollStudentUc } from './student/uc/enroll-student.uc';
+import { GetStudentUc } from './student/uc/get-student.uc';
 import { GetStudentHistoryUc } from './student/uc/get-student-history.uc';
 import { GetStudentInStreamUc } from './student/uc/get-student-in-stream.uc';
 import { GetStudentInactivityUc } from './student/uc/get-student-inactivity.uc';
@@ -196,6 +197,7 @@ export const streamMap = {
     endSession: EndSessionUc,
     returnSession: ReturnSessionUc,
     getStudentInStream: GetStudentInStreamUc,
+    getStudent: GetStudentUc,
     listOwnStudents: ListOwnStudentsUc,
     getUserStudy: GetUserStudyUc,
     getUserMentoring: GetUserMentoringUc,

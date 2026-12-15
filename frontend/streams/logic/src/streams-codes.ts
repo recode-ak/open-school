@@ -19,6 +19,7 @@ import {
   GroupRequestScreenDef,
   ProgramFinishedNotificationDef,
   RemoveCandidateScreenDef,
+  RequestQuestionnaireScreenDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
   StreamCompareScreenDef,
@@ -383,6 +384,15 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
             './decide-enrollment-request/enrollment-request-task.pcode'
           )
         ).EnrollmentRequestTaskPlugCode(),
+    ),
+    CodeLoader.screen(
+      RequestQuestionnaireScreenDef,
+      async () =>
+        new (
+          await import(
+            './view-request-questionnaire/request-questionnaire.scode'
+          )
+        ).RequestQuestionnaireScreenCode(),
     ),
     // gen:codes
   ]);

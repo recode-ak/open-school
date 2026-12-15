@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Пометить желание брошенным по прерыванию анкеты](index.md#abandonWish), [Отменить желание](cancelWish.md), [Подтвердить желание по завершении анкеты](index.md#confirmWish), [Выразить желание пройти курс](createCourseWish.md), [Выразить желание пройти модуль](createModuleWish.md), [Отметить желание реализованным](index.md#fulfillWish), [Пригласить желающих при открытии набора](index.md#inviteWishers), [Мои желания](listUserWishes.md), [Желание по выбору «что дальше»](index.md#wishFromNextChoice)
+- ← Работает с агрегатом: [Пометить желание брошенным по прерыванию анкеты](index.md#abandonWish), [Отменить желание](cancelWish.md), [Подтвердить желание по завершении анкеты](index.md#confirmWish), [Выразить желание пройти курс](createCourseWish.md), [Выразить желание пройти модуль](createModuleWish.md), [Отметить желание реализованным](index.md#fulfillWish), [Анкета подавшего заявку](getRequestQuestionnaire.md), [Пригласить желающих при открытии набора](index.md#inviteWishers), [Мои желания](listUserWishes.md), [Желание по выбору «что дальше»](index.md#wishFromNextChoice)
 
 ## Состав
 

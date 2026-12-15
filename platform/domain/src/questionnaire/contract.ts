@@ -1,6 +1,6 @@
 /**
  * Контракт модуля questionnaire для других модулей и входных адаптеров
- * (D-42, D-45): паспорт модуля, 12 UC, два Job (напоминания и сверка дел), две
+ * (D-42, D-45): паспорт модуля, 13 UC, два Job (напоминания и сверка дел), две
  * реакции, события, ошибки, ответ респондента и вид задачи «Завершить
  * анкету» со схемой `refs`. Конверт дела (`QuestionnaireCompleteTask`) —
  * знание своего бэка, в `index.ts` модуля.
@@ -32,17 +32,18 @@ export {
 export { QuestionnaireErrors } from './questionnaire/questionnaire.errors';
 export { QuestionnaireEvents } from './questionnaire/questionnaire.events';
 export { QuestionnaireView } from './questionnaire/questionnaire.state';
-export type {
-  RespondentQuestion,
-  RespondentView,
-} from './questionnaire/questionnaire.types';
 export {
+  AnsweredQuestionVo,
+  CourseAnswersView,
+  type RespondentQuestion,
   RespondentQuestionSchema,
+  type RespondentView,
   RespondentViewSchema,
 } from './questionnaire/questionnaire.types';
 export { AbandonUcDef } from './questionnaire/uc/abandon.uc';
 export { AnswerUcDef } from './questionnaire/uc/answer.uc';
 export { DeclineInviteUcDef } from './questionnaire/uc/decline-invite.uc';
+export { GetCourseAnswersUcDef } from './questionnaire/uc/get-course-answers.uc';
 export { GetQuestionnaireUcDef } from './questionnaire/uc/get-questionnaire.uc';
 export { GetQuestionnairesByUserUcDef } from './questionnaire/uc/get-questionnaires-by-user.uc';
 export { GetRespondentViewUcDef } from './questionnaire/uc/get-respondent-view.uc';

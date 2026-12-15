@@ -158,6 +158,7 @@ export { GroupOutsidersScreenDef } from './streams/review-outsiders/group-outsid
 export { ReviewOutsidersStoryDef } from './streams/review-outsiders/review-outsiders.story';
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
+export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   GROUP_OUTSIDER_NOTES,
   GROUP_REQUEST_TEXTS,
@@ -165,6 +166,8 @@ export {
 export { StreamsUiModuleDef } from './streams/streams.ui-module';
 export { GroupJoinRequestLingeringReminderNotificationDef } from './streams/student-group/group-join-request-lingering-reminder.notification';
 export { StudentGroupSetupNotificationDef } from './streams/student-group/student-group-setup.notification';
+export { RequestQuestionnaireScreenDef } from './streams/view-request-questionnaire/request-questionnaire.screen';
+export { ViewRequestQuestionnaireStoryDef } from './streams/view-request-questionnaire/view-request-questionnaire.story';
 export { StreamCardScreenDef } from './streams/view-stream/stream-card.screen';
 export { StreamDetailsScreenDef } from './streams/view-stream/stream-details.screen';
 export { StreamEditScreenDef } from './streams/view-stream/stream-edit.screen';

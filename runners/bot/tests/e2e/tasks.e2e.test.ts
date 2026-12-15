@@ -641,6 +641,11 @@ const TO_TASK = '▶️ К задаче';
 const REQUEST_APPROVE = '✅ Принять';
 const REQUEST_DECLINE = '❌ Отклонить';
 const REQUEST_APPROVED = '✅ Заявка принята: Гость начинает учиться.';
+const QUESTIONNAIRE = '📝 Анкета';
+/** Строка карточки заявки: подавший завершил анкету курса модуля потока. */
+const QUESTIONNAIRE_LINE = '📝 Анкета курса заполнена';
+/** Ответ гостя на текстовый вопрос анкеты «Тест. Курс». */
+const GOAL = 'Хочу освоить профессию';
 
 /** Запись человека `tg` в потоке `streamId` глазами самого человека. */
 async function studentIn(world: BotWorld, tg: number, streamId: string) {
@@ -662,6 +667,32 @@ async function requestActive(guest: BotPerson): Promise<void> {
   await guest.press(ACTIVE_ROW);
   await guest.press(ENROLL);
   await guest.press(ENROLL);
+}
+
+/**
+ * Гость заполняет анкету «Тест. Курс» (курс включает модуль «JS Core — Поток
+ * 2»): «Хочу» → «Начать анкету» → опыт «Новичок», цель текстом, формат
+ * «Вечером» и «Выходные» → итог анкеты.
+ */
+async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
+  await guest.say('/start');
+  await guest.press('📖 Курсы');
+  for (
+    let step = 0;
+    step < 8 && !guest.last().text.includes(POOL_CARD);
+    step += 1
+  ) {
+    await guest.press('След. курс ▶️');
+  }
+  await guest.press('🎓 Хочу пройти курс');
+  await guest.press('▶️ Начать анкету');
+  await guest.press('1');
+  await guest.say(GOAL);
+  await guest.press('1');
+  await guest.press('2');
+  await guest.press('След. ▶️');
+  // Итог анкеты: выход «🎓 К курсу» есть только на нём.
+  expect(labelsOf(guest.last())).toContain('🎓 К курсу');
 }
 
 /** Сообщения человека, текст которых содержит `words`. */
@@ -708,6 +739,8 @@ describe('«Новое дело»: заявка в идущий поток у м
     expect(card).toContain('⏳ Ждёт:');
     expect(card).toContain(`${REQUEST_APPROVE} — `);
     expect(card).toContain(`${REQUEST_DECLINE} — `);
+    // Е-10: анкеты нет — строки и варианта «📝 Анкета» нет (ряды — прежние).
+    expect(card).not.toContain(QUESTIONNAIRE_LINE);
     expect(rowsOf(mentor().last())).toEqual([
       [REQUEST_APPROVE, REQUEST_DECLINE],
       [PROFILE],
@@ -732,6 +765,43 @@ describe('«Новое дело»: заявка в идущий поток у м
     await mentor().tap(buttonData(line, TO_TASK), line.message_id);
     return line;
   };
+
+  test('Е-9. анкета курса → заявка → карточка: строка анкеты и «📝 Анкета» в ряду решений → ответы гостя, кнопка только «Назад» → «Назад» — та же карточка', async () => {
+    await fillPoolQuestionnaire(guest());
+    await toCard();
+    const rows = [
+      [REQUEST_APPROVE, REQUEST_DECLINE, QUESTIONNAIRE],
+      [PROFILE],
+      [MAIN_MENU],
+    ];
+    const card = mentor().last().text;
+    expect(card).toContain(QUESTIONNAIRE_LINE);
+    expect(card).toContain(
+      `${QUESTIONNAIRE} — откроются ответы человека по вопросам`,
+    );
+    expect(rowsOf(mentor().last())).toEqual(rows);
+
+    await mentor().press(QUESTIONNAIRE);
+
+    const answers = mentor().last().text;
+    expect(answers).toContain(`${QUESTIONNAIRE} курса «${POOL_CARD}`);
+    expect(answers).toContain('Гость');
+    expect(answers).toContain('1. Какой у тебя опыт?\nНовичок');
+    expect(answers).toContain(
+      `2. Опиши свою цель. Что хочешь достичь?\n«${GOAL}»`,
+    );
+    expect(answers).toContain('3. Как удобнее учиться?\nВечером; Выходные');
+    expect(labelsOf(mentor().last())).toEqual(['Назад']);
+
+    await mentor().press('Назад');
+
+    expect(mentor().last().text).toContain('📋 Мои задачи · 1 из 1');
+    expect(mentor().last().text).toContain(
+      '📨 Гость просится в поток «JS Core — Поток 2»',
+    );
+    expect(mentor().last().text).toContain(QUESTIONNAIRE_LINE);
+    expect(rowsOf(mentor().last())).toEqual(rows);
+  });
 
   test('Е-2. «❌ Отклонить» с карточки: вопрос причины без пропуска; пробелы — заявка ждёт; причина → итог, гостю «Ментор отклонил» с причиной, запись declined', async () => {
     await toCard();

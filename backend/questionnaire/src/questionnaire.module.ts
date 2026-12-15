@@ -10,6 +10,7 @@ import type { QuestionnaireRepo } from './questionnaire/questionnaire.repo';
 import { AbandonUc } from './questionnaire/uc/abandon.uc';
 import { AnswerUc } from './questionnaire/uc/answer.uc';
 import { DeclineInviteUc } from './questionnaire/uc/decline-invite.uc';
+import { GetCourseAnswersUc } from './questionnaire/uc/get-course-answers.uc';
 import { GetQuestionnaireUc } from './questionnaire/uc/get-questionnaire.uc';
 import { GetQuestionnairesByUserUc } from './questionnaire/uc/get-questionnaires-by-user.uc';
 import { GetRespondentViewUc } from './questionnaire/uc/get-respondent-view.uc';
@@ -46,6 +47,7 @@ export const questionnaireMap = {
     getQuestionnaire: GetQuestionnaireUc,
     getRespondentView: GetRespondentViewUc,
     getQuestionnairesByUser: GetQuestionnairesByUserUc,
+    getCourseAnswers: GetCourseAnswersUc,
   },
   reactions: {
     openQuestionnaireTask: OpenQuestionnaireTaskEr,

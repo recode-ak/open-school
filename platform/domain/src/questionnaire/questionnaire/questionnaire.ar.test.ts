@@ -4,6 +4,7 @@ import type { QuestionnairePool } from './question';
 import { QuestionnaireAr } from './questionnaire.ar';
 import { QuestionnaireEvents } from './questionnaire.events';
 import {
+  chainPool,
   clarifyPool,
   HOUR,
   jumpPool,
@@ -1347,5 +1348,57 @@ describe('QuestionnaireAr.respondentView — прежний ответ, уточ
     }).respondentView().question;
     expect(question?.clarifying).toBe(true);
     expect(question?.answer).toStrictEqual({ codes: ['other'] });
+  });
+});
+
+describe('QuestionnaireAr.answered — ответы с подписями для чтения', () => {
+  const completed = (pool: QuestionnairePool, answers: AnswerVo[]) =>
+    restore('completed', { completedAt: T0, questionPool: pool, answers });
+
+  it('одиночный, несколько (порядок кодов записи) и текстовый вопрос', () => {
+    const ar = completed(mixedPool(), [
+      yes,
+      { ...fe, answerCode: 'be,fe' },
+      {
+        questionCode: 'q3',
+        answerCode: 'text',
+        answerText: 'Про себя',
+        answeredAt: T0,
+      },
+    ]);
+    expect(ar.answered()).toStrictEqual([
+      { question: 'Вопрос q1', choices: ['Да'] },
+      { question: 'Что интересно?', choices: ['Бэкенд', 'Фронтенд'] },
+      { question: 'Расскажи о себе', choices: [], text: 'Про себя' },
+    ]);
+  });
+
+  it('«Другое» с уточнением — подписи выбора и text', () => {
+    const ar = completed(clarifyPool(), [
+      { questionCode: 'q1', answerCode: 'yes', answeredAt: T0 },
+      {
+        questionCode: 'q2',
+        answerCode: 'fe,other',
+        answerText: 'Мобильная',
+        answeredAt: T0,
+      },
+      { questionCode: 'q3', answerCode: 'ok', answeredAt: T0 },
+    ]);
+    expect(ar.answered()[1]).toStrictEqual({
+      question: 'Что интересно?',
+      choices: ['Фронтенд', 'Другое'],
+      text: 'Мобильная',
+    });
+  });
+
+  it('порядок — порядок пула; вопросы без ответа (вне маршрута) не попадают', () => {
+    const ar = completed(chainPool(), [
+      { questionCode: 'q4', answerCode: 'ok', answeredAt: T0 },
+      { questionCode: 'q1', answerCode: 'b', answeredAt: T0 },
+    ]);
+    expect(ar.answered()).toStrictEqual([
+      { question: 'Вопрос q1', choices: ['Б'] },
+      { question: 'Вопрос q4', choices: ['OK'] },
+    ]);
   });
 });

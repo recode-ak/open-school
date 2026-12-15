@@ -10,6 +10,7 @@ export * from './wish/pools/course-pool';
 export { CancelWishUcDef } from './wish/uc/cancel-wish.uc';
 export { CreateCourseWishUcDef } from './wish/uc/create-course-wish.uc';
 export { CreateModuleWishUcDef } from './wish/uc/create-module-wish.uc';
+export { GetRequestQuestionnaireUcDef } from './wish/uc/get-request-questionnaire.uc';
 export { ListUserWishesUcDef } from './wish/uc/list-user-wishes.uc';
 export * from './wish/wish.ar';
 export { WishPairErrors } from './wish/wish.errors';

@@ -9,6 +9,7 @@ import { QuestionnaireArDef } from './questionnaire/questionnaire.ar';
 import { AbandonUcDef } from './questionnaire/uc/abandon.uc';
 import { AnswerUcDef } from './questionnaire/uc/answer.uc';
 import { DeclineInviteUcDef } from './questionnaire/uc/decline-invite.uc';
+import { GetCourseAnswersUcDef } from './questionnaire/uc/get-course-answers.uc';
 import { GetQuestionnaireUcDef } from './questionnaire/uc/get-questionnaire.uc';
 import { GetQuestionnairesByUserUcDef } from './questionnaire/uc/get-questionnaires-by-user.uc';
 import { GetRespondentViewUcDef } from './questionnaire/uc/get-respondent-view.uc';
@@ -20,7 +21,7 @@ import { StartByInviteUcDef } from './questionnaire/uc/start-by-invite.uc';
 import { StartQuestionnaireUcDef } from './questionnaire/uc/start-questionnaire.uc';
 
 /**
- * Паспорт модуля анкет: агрегат, 12 UC, напоминания о незавершённых анкетах, две реакции
+ * Паспорт модуля анкет: агрегат, 13 UC, напоминания о незавершённых анкетах, две реакции
  * и сверка дела «Завершить анкету» в модуле задач (владелец вида, D-OS-19).
  */
 export const QuestionnaireModuleDef = ModuleDef.define({
@@ -39,6 +40,7 @@ export const QuestionnaireModuleDef = ModuleDef.define({
     GetQuestionnaireUcDef,
     GetRespondentViewUcDef,
     GetQuestionnairesByUserUcDef,
+    GetCourseAnswersUcDef,
     GoBackUcDef,
     SkipClarificationUcDef,
     KeepAnswerUcDef,

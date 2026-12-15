@@ -8,8 +8,9 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
 import { F } from 'dmg-core';
-import { PlugDef } from 'dmg-ui';
+import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
 import {
@@ -17,6 +18,7 @@ import {
   ENROLLMENT_DECISION_HINTS,
 } from '../shared/enrollment-request-data';
 import { REQUEST_DECIDED_NOTES } from '../shared/request-decided-data';
+import { RequestQuestionnaireScreenDef } from '../view-request-questionnaire/request-questionnaire.screen';
 
 /**
  * Заметки «уже решено» обоих решений по заявке — по коду отказа домена:
@@ -44,6 +46,9 @@ const ALREADY_DECIDED = [
  * подтверждением, что у экрана заявки; «Отклонить» — с обязательной
  * причиной. Заметки — итог с именем подавшего и «уже решено» по коду отказа;
  * правила одобрения (поток завершён, шагов нет) — заметкой, дело остаётся.
+ * Подавший завершил анкету курса — строка «📝 Анкета курса заполнена» и
+ * переход «📝 Анкета» на ответы (сторис `viewRequestQuestionnaire`): сведения
+ * рядом с делом, их отказ — карточка без них.
  */
 export const EnrollmentRequestTaskPlugDef = PlugDef.define({
   name: 'enrollmentRequestTask',
@@ -52,7 +57,12 @@ export const EnrollmentRequestTaskPlugDef = PlugDef.define({
     'Дело «Моих задач»: заявка в идущий поток ждёт решения ментора — принять или отклонить с причиной.',
   socket: TaskKindSocketDef,
   key: STREAM_TASK_KINDS.enrollmentRequest,
-  reads: [ListEnrollmentRequestsUcDef, GetStreamUcDef, GetUsersByIdsUcDef],
+  reads: [
+    ListEnrollmentRequestsUcDef,
+    GetStreamUcDef,
+    GetUsersByIdsUcDef,
+    GetRequestQuestionnaireUcDef,
+  ],
   data: v.object({
     streamId: F.uuid('потока — адрес решения'),
     studentId: F.uuid('записи-заявки — адрес решения'),
@@ -61,10 +71,22 @@ export const EnrollmentRequestTaskPlugDef = PlugDef.define({
       v.description('Имя подавшего; профиля нет — «Студент»'),
     ),
     streamTitle: v.pipe(v.string(), v.description('Название потока')),
+    questionnaire: F.boolean(
+      'Подавший завершил анкету курса — есть вариант «📝 Анкета»',
+    ),
+    questionnaireLine: v.pipe(
+      v.string(),
+      v.description(
+        'Строка «📝 Анкета курса заполнена»; анкеты нет — пусто, строки нет',
+      ),
+    ),
   }),
   texts: {
     title: '📨 {name} просится в поток «{streamTitle}»',
-    lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
+    lines: [
+      'Поток уже идёт — без твоего решения человек ждёт.',
+      '{questionnaireLine}',
+    ],
     notice: '{name} просится в поток «{streamTitle}»',
   },
   variants: {
@@ -99,6 +121,15 @@ export const EnrollmentRequestTaskPlugDef = PlugDef.define({
       fields: ['reason'],
       done: '❌ Заявка отклонена: {name} получит причину.',
       catches: ALREADY_DECIDED,
+    },
+    questionnaire: {
+      label: '📝 Анкета',
+      description:
+        'Открывает ответы человека на анкету курса — только чтение; «Назад» возвращает к карточке.',
+      hint: 'Прочитать ответы анкеты курса',
+      effect: 'откроются ответы человека по вопросам',
+      // Переход в свой модуль — на экран `start` сторис `viewRequestQuestionnaire`.
+      to: (): readonly AnyScreenDef[] => [RequestQuestionnaireScreenDef],
     },
   },
 });

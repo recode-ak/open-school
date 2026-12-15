@@ -1,5 +1,6 @@
 // Domain слой модуля questionnaire (@o-scl/domain/questionnaire)
 export * from './contract';
+export * from './course-answers.dqs';
 export * from './questionnaire/likert/likert-question';
 export * from './questionnaire/question';
 export * from './questionnaire/questionnaire.ar';
