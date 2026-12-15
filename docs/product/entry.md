@@ -1,6 +1,6 @@
 # Вход — дополнение Open School
 
-**Основа:** [вход](../../node_modules/dmg-core/docs/product/entry.md)
+**Основа:** [вход dmg-ui](../../node_modules/dmg-ui/docs/product/entry.md) (его основа — вход `dmg-core`)
 
 ## Дополнительно к [«Куда идти по словам человека»](../../node_modules/dmg-core/docs/product/entry.md#куда-идти-по-словам-человека)
 

@@ -1,6 +1,6 @@
 # reviewer — дополнение Open School
 
-**Основа:** [reviewer](../../../node_modules/dmg-core/docs/product/people/reviewer.md)
+**Основа:** [reviewer dmg-ui](../../../node_modules/dmg-ui/docs/product/people/reviewer.md) (его основа — reviewer `dmg-core`)
 
 ## Знания проекта
 
