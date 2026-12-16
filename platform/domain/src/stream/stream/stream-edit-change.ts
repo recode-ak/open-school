@@ -20,6 +20,11 @@ const ENROLLMENT_GATED_FIELDS = [
   'enrollmentKey',
 ] as const satisfies readonly EditableField[];
 
+/** Срок без занятий: правится, пока поток в работе (набор или идёт). */
+const IDLE_TERM_FIELDS = [
+  'idleTermDays',
+] as const satisfies readonly EditableField[];
+
 /**
  * Правка потока как значение: какие поля она затронула, какое значение
  * несёт поле и как записать поле в черновик состояния. Замки по статусу и
@@ -34,9 +39,11 @@ export class StreamEditChange {
 
   /** Поля, которые правка затронула: прислано всё, кроме `undefined`. */
   touchedFields(): EditableField[] {
-    return [...TEXT_FIELDS, ...ENROLLMENT_GATED_FIELDS].filter(
-      (field) => this.change[field] !== undefined,
-    );
+    return [
+      ...TEXT_FIELDS,
+      ...ENROLLMENT_GATED_FIELDS,
+      ...IDLE_TERM_FIELDS,
+    ].filter((field) => this.change[field] !== undefined);
   }
 
   /** Значение поля правки: `null` — поле убрать, `undefined` — не прислано. */
@@ -96,7 +103,10 @@ export class StreamEditChange {
         else draft.enrollmentKey = next;
         // Момент смены — граница счёта неверных слов
         draft.enrollmentKeyChangedAt = at;
+        return;
       }
+      case 'idleTermDays':
+        draft.idleTermDays = change.idleTermDays ?? draft.idleTermDays;
     }
   }
 }

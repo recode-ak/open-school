@@ -7,12 +7,12 @@ import { StudentHistoryScreenDef } from './view-student-history/student-history.
 import { ViewStudentHistoryStoryDef } from './view-student-history/view-student-history.story';
 // gen:imports
 
-/** UI-модуль `mentoring`: рабочее место ментора — «Мои потоки», итог и снятие, история шагов. */
+/** UI-модуль `mentoring`: рабочее место ментора — «Мои потоки», итог студента, история шагов. */
 export const MentoringUiModuleDef = UiModuleDef.define({
   name: 'mentoring',
   label: 'Менторинг',
   description:
-    'Рабочее место ментора: его потоки списком, итог студента и снятие с учёбы, история шагов студента.',
+    'Рабочее место ментора: его потоки списком, итог студента, история шагов студента.',
   screens: [
     MentorStreamsScreenDef,
     StudentOutcomeScreenDef,

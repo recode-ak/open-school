@@ -10,7 +10,8 @@ import { completed, stored, T0 } from './student/student.fixture';
 import { StudentIdleFacts } from './student-idle-facts';
 
 // Факты простоя записи по её потоку — одни для обхода, сверки, «Оставить» и
-// чтения простоя: поток идёт и запись не ждёт итога по снимку потока.
+// чтения простоя: поток идёт, запись не ждёт итога по снимку потока, срок без
+// занятий — потока.
 describe('StudentIdleFacts.of', () => {
   const learner = StudentAr.restore(
     stored('active', { steps: [completed(STEP_1, T0, T0)] }),
@@ -26,7 +27,13 @@ describe('StudentIdleFacts.of', () => {
     expect(StudentIdleFacts.of(running, learner)).toEqual({
       streamRunning: true,
       awaitsOutcome: false,
+      idleTermDays: 30,
     });
+  });
+
+  it('срок без занятий — свой срок потока', () => {
+    const own = StreamAr.restore(streamStored('active', { idleTermDays: 14 }));
+    expect(StudentIdleFacts.of(own, learner).idleTermDays).toBe(14);
   });
 
   it('все шаги снимка пройдены — ждёт итога', () => {
@@ -39,6 +46,7 @@ describe('StudentIdleFacts.of', () => {
     expect(StudentIdleFacts.of(undefined, learner)).toEqual({
       streamRunning: false,
       awaitsOutcome: false,
+      idleTermDays: 30,
     });
   });
 });

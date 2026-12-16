@@ -16,7 +16,7 @@ export const StudyOutcomeVo = v.pipe(
     cause: v.pipe(
       v.optional(AbandonDetailsVo.entries.cause),
       v.description(
-        'Причина ухода: сам, снят ментором, снят за бездействие; нет — не ушёл или причина не записана',
+        'Причина ухода: сам (voluntary), по сроку без занятий (inactivity), решение ментора в прежних записях (by_mentor); нет — не ушёл или причина не записана',
       ),
     ),
   }),

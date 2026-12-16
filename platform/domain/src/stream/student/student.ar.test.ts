@@ -34,8 +34,12 @@ const restore = (
   extra: Partial<StudentState> = {},
 ) => StudentAr.restore(stored(status, extra));
 
-/** Простой идёт: поток идёт, программа не пройдена — пороги действуют. */
-const LEARNING: InactivityFacts = { awaitsOutcome: false, streamRunning: true };
+/** Простой идёт: поток идёт, программа не пройдена — пороги действуют; срок потока 30. */
+const LEARNING: InactivityFacts = {
+  awaitsOutcome: false,
+  streamRunning: true,
+  idleTermDays: 30,
+};
 
 describe('StudentAr.create — вход в набор (entry enrollment)', () => {
   it('студент enrolled: шагов нет, currentStepId = первый шаг, enrolledAt = at, version 0', () => {
@@ -210,24 +214,29 @@ describe('StudentAr — тихий сброс цепочки простоя (Д-
       { kind: 'inactivity_warn_mentor' as const, sentAt: T0 + 7 * DAY },
     ],
     mentorKeep: { at: T0 + 8 * DAY },
+    lapseWarnings: { studentAt: T0 + 30 * DAY, mentorAt: T0 + 32 * DAY },
   };
-  const AT = T0 + 20 * DAY;
+  const AT = T0 + 40 * DAY;
 
   it.each<[string, StudentState['status'], (ar: StudentAr) => AnyResult]>([
     ['activate', 'enrolled', (ar) => ar.activate(AT)],
     ['approve', 'requested', (ar) => ar.approve(STEP_1, MODULE, AT)],
     ['reinstate', 'abandoned', (ar) => ar.reinstate(STEP_1, AT)],
-  ])('%s снимает отметки и «Оставить» без studyResumed', (_, status, call) => {
-    const ar = restore(status, chain);
+  ])(
+    '%s снимает отметки, «Оставить» и предупреждения о записи без studyResumed',
+    (_, status, call) => {
+      const ar = restore(status, chain);
 
-    expectOk(call(ar));
+      expectOk(call(ar));
 
-    expect(ar.snapshot().notices ?? []).toEqual([]);
-    expect(ar.snapshot().mentorKeep).toBeUndefined();
-    expect(ar.pullEvents().map((e) => e.name)).not.toContain(
-      StudentEvents.studyResumed.name,
-    );
-  });
+      expect(ar.snapshot().notices ?? []).toEqual([]);
+      expect(ar.snapshot().mentorKeep).toBeUndefined();
+      expect(ar.snapshot().lapseWarnings).toBeUndefined();
+      expect(ar.pullEvents().map((e) => e.name)).not.toContain(
+        StudentEvents.studyResumed.name,
+      );
+    },
+  );
 });
 
 describe('StudentAr.drop', () => {
@@ -255,38 +264,6 @@ describe('StudentAr.drop', () => {
     expectErr(ar.drop(T1), 'STUDENT_NOT_STUDYING');
     expect(ar.pullEvents()).toEqual([]);
     expect(ar.snapshot().status).toBe('advanced');
-  });
-});
-
-describe('StudentAr.markAbandoned', () => {
-  // Причина уходит в abandonDetails и событие без ветвления: нужны оба значения,
-  // иначе константа вместо `cause` останется незамеченной.
-  it.each([
-    ['enrolled', 'inactivity'],
-    ['active', 'by_mentor'],
-  ] as const)(
-    'из %s, причина %s → abandoned { mentor, cause }',
-    (status, cause) => {
-      const ar = restore(status);
-      expectOk(ar.markAbandoned(cause, T1));
-      expect(ar.snapshot().status).toBe('abandoned');
-      expect(ar.snapshot().abandonDetails).toEqual({ who: 'mentor', cause });
-      expect(ar.pullEvents()).toEqual([
-        StudentEvents.abandoned.make({
-          studentId: STUDENT,
-          userId: USER,
-          streamId: STREAM,
-          who: 'mentor',
-          cause,
-        }),
-      ]);
-    },
-  );
-
-  it('из unfinished — STUDENT_NOT_STUDYING, события нет', () => {
-    const ar = restore('unfinished');
-    expectErr(ar.markAbandoned('by_mentor', T1), 'STUDENT_NOT_STUDYING');
-    expect(ar.pullEvents()).toEqual([]);
   });
 });
 
@@ -894,30 +871,32 @@ describe('StudentAr — вопросы', () => {
     expect(restore('active').outcomeSigns()).toEqual([]);
   });
 
-  it('outcomeSigns: уход — «не начал» сочетается с причиной', () => {
-    const gone = (
-      cause: 'voluntary' | 'inactivity' | 'by_mentor',
-      who: 'self' | 'mentor',
-    ) =>
-      restore('abandoned', {
-        abandonDetails: { who, cause },
-        steps: [completed(STEP_1, T0, T0)],
-      });
-    expect(gone('voluntary', 'self').outcomeSigns()).toEqual([
-      'left_voluntarily',
-    ]);
-    expect(gone('inactivity', 'mentor').outcomeSigns()).toEqual([
-      'removed_by_mentor',
-    ]);
-    expect(gone('by_mentor', 'mentor').outcomeSigns()).toEqual([
-      'removed_by_mentor',
-    ]);
-    expect(
-      restore('abandoned', {
-        abandonDetails: { who: 'self', cause: 'voluntary' },
-      }).outcomeSigns(),
-    ).toEqual(['never_started', 'left_voluntarily']);
+  // Д-13 (Ф5): запись платформы и прежняя запись ментора — «перестал учиться».
+  it.each([
+    ['platform', 'inactivity', 'stopped_studying'],
+    ['mentor', 'inactivity', 'stopped_studying'],
+    ['mentor', 'by_mentor', 'stopped_studying'],
+    ['self', 'voluntary', 'left_voluntarily'],
+  ] as const)('outcomeSigns: уход %s/%s — %s', (who, cause, sign) => {
+    const ar = restore('abandoned', {
+      abandonDetails: { who, cause },
+      steps: [completed(STEP_1, T0, T0)],
+    });
+
+    expect(ar.outcomeSigns()).toEqual([sign]);
   });
+
+  it.each([
+    ['self', 'voluntary', 'left_voluntarily'],
+    ['platform', 'inactivity', 'stopped_studying'],
+  ] as const)(
+    'outcomeSigns: не начинал + %s/%s — «не начал» сочетается с причиной',
+    (who, cause, sign) => {
+      const ar = restore('abandoned', { abandonDetails: { who, cause } });
+
+      expect(ar.outcomeSigns()).toEqual(['never_started', sign]);
+    },
+  );
 
   it('outcomeSigns: legacy-запись abandoned без abandonDetails — без признака причины', () => {
     expect(restore('abandoned').outcomeSigns()).toEqual(['never_started']);
@@ -2278,12 +2257,6 @@ describe('StudentAr — исход записи закрывает открыт�
       'abandoned',
     ],
     [
-      'markAbandoned(by_mentor)',
-      'active',
-      (ar: StudentAr) => ar.markAbandoned('by_mentor', T1),
-      'abandoned',
-    ],
-    [
       'complete(advanced)',
       'active',
       (ar: StudentAr) => ar.complete('advanced', MODULE, T1),
@@ -2543,6 +2516,21 @@ describe('StudentAr — занятие и бездействие', () => {
       expectOk(call(ar));
 
       expect(ar.snapshot().notices ?? []).toEqual([]);
+      expect(ar.pullEvents()).toContainEqual(resumed);
+    },
+  );
+
+  it.each(cases)(
+    'Д-8 (Ф5): %s при предупреждении о записи — поле снято, studyResumed',
+    (_, extra, call) => {
+      const ar = restore('active', {
+        ...extra,
+        lapseWarnings: { studentAt: T0 },
+      });
+
+      expectOk(call(ar));
+
+      expect(ar.snapshot().lapseWarnings).toBeUndefined();
       expect(ar.pullEvents()).toContainEqual(resumed);
     },
   );
@@ -2879,4 +2867,318 @@ describe('StudentAr.endedAt — конец участия', () => {
       expect(restore(status, { updatedAt: UPDATED }).endedAt()).toBeUndefined();
     },
   );
+});
+
+// Ф5: срок без занятий — цепочка «предупреждение студенту → через 2 дня ментору
+// → ещё через 2 запись «перестал учиться»». Отсчёт — `idleSince()`, шаги — от
+// фактических предупреждений; правило одно — у Ar, обход только спрашивает.
+describe('StudentAr — срок без занятий: цепочка и запись', () => {
+  const at = (days: number, extraMs = 0) => T0 + days * DAY + extraMs;
+  const HOUR = 60 * MINUTE;
+  const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
+  /** Отметки 5/7 уже стоят: обход говорит только о сроке. */
+  const notices = [
+    { kind: 'inactivity_warn_student' as const, sentAt: at(5) },
+    { kind: 'inactivity_warn_mentor' as const, sentAt: at(7) },
+  ];
+  /** Учится с `T0`, шагов и занятий нет: `idleSince()` = `T0`. */
+  const idle = (extra: Partial<StudentState> = {}) =>
+    restore('active', { activeSince: T0, notices, ...extra });
+  const term = (idleTermDays: number): InactivityFacts => ({
+    ...LEARNING,
+    idleTermDays,
+  });
+  const pull = (ar: StudentAr) =>
+    ar.pullEvents().map((e): [string, unknown] => [e.name, e.payload]);
+  const sweep = (ar: StudentAr, when: number, facts = LEARNING) => {
+    expectOk(ar.noticeInactivity(when, facts));
+    return pull(ar);
+  };
+
+  it('Д-4: 29 — ничего; 30 — студенту; 31 — ничего; 32 — ментору; 33 — рано; 34 — запись платформы', () => {
+    const ar = idle();
+
+    expect(ar.needsInactivityNotice(at(29), LEARNING)).toBe(false);
+    expect(sweep(ar, at(29))).toEqual([]);
+    expect(sweep(ar, at(30))).toEqual([
+      [StudentEvents.lapseWarning.name, { ...ids, days: 30 }],
+    ]);
+    expect(ar.snapshot().lapseWarnings).toEqual({ studentAt: at(30) });
+    expect(ar.needsInactivityNotice(at(31), LEARNING)).toBe(false);
+    expect(sweep(ar, at(31))).toEqual([]);
+    expect(sweep(ar, at(32))).toEqual([
+      [StudentEvents.lapseReported.name, { ...ids, days: 32 }],
+    ]);
+    expect(ar.snapshot().lapseWarnings).toEqual({
+      studentAt: at(30),
+      mentorAt: at(32),
+    });
+    expect(ar.lapseDue(at(33), LEARNING)).toBe(false);
+    expect(ar.lapseDue(at(34), LEARNING)).toBe(true);
+
+    expectOk(ar.recordLapse(at(34), LEARNING));
+
+    expect(ar.snapshot().status).toBe('abandoned');
+    expect(ar.snapshot().abandonDetails).toEqual({
+      who: 'platform',
+      cause: 'inactivity',
+    });
+    expect(pull(ar)).toEqual([
+      [
+        StudentEvents.abandoned.name,
+        { ...ids, who: 'platform', cause: 'inactivity' },
+      ],
+    ]);
+  });
+
+  it('Д-4: запись закрывает открытое занятие (таймер давно истёк — по таймеру)', () => {
+    const ar = restore('active', {
+      notices,
+      studySessions: [openSession(T0)],
+      lapseWarnings: { studentAt: at(30), mentorAt: at(32) },
+    });
+
+    expectOk(ar.recordLapse(at(34), LEARNING));
+
+    expect(sessionsOf(ar)).toMatchObject([
+      { startedAt: T0, closedBy: 'timeout' },
+    ]);
+  });
+
+  it('Д-5: срок уменьшили на 40-м дне до 10 — предупреждение сразу, ментор не раньше +2 д, запись не раньше +4 д', () => {
+    const ar = idle();
+    const facts = term(10);
+
+    expect(sweep(ar, at(40), facts)).toEqual([
+      [StudentEvents.lapseWarning.name, { ...ids, days: 40 }],
+    ]);
+    expect(sweep(ar, at(41, 23 * HOUR), facts)).toEqual([]);
+    expect(sweep(ar, at(42), facts)).toEqual([
+      [StudentEvents.lapseReported.name, { ...ids, days: 42 }],
+    ]);
+    expect(ar.lapseDue(at(43, 23 * HOUR), facts)).toBe(false);
+    expect(ar.lapseDue(at(44), facts)).toBe(true);
+  });
+
+  it('Д-6: срок увеличили до 40 на 33-м дне — обход снимает предупреждения тихо, записи нет; на 40-м — новое предупреждение', () => {
+    const ar = idle({ lapseWarnings: { studentAt: at(30), mentorAt: at(32) } });
+    const facts = term(40);
+
+    expect(ar.needsInactivityNotice(at(33), facts)).toBe(true);
+    expect(sweep(ar, at(33), facts)).toEqual([]);
+    expect(ar.snapshot().lapseWarnings).toBeUndefined();
+    expect(ar.lapseDue(at(33), facts)).toBe(false);
+    expectErr(ar.recordLapse(at(33), facts), 'STUDENT_LAPSE_NOT_DUE');
+    expect(sweep(ar, at(40), facts)).toEqual([
+      [StudentEvents.lapseWarning.name, { ...ids, days: 40 }],
+    ]);
+  });
+
+  it('Д-6: предупреждения действительны, пока простой не меньше срока — граница на сроке', () => {
+    const warned = { lapseWarnings: { studentAt: at(30), mentorAt: at(32) } };
+
+    expect(idle(warned).lapseDue(at(34), term(34))).toBe(true);
+    expect(idle(warned).lapseDue(at(34), term(35))).toBe(false);
+  });
+
+  it('Д-7: срок увеличили до 33 на 33-м дне — цепочка идёт, запись на 34-м', () => {
+    const ar = idle({ lapseWarnings: { studentAt: at(30), mentorAt: at(32) } });
+    const facts = term(33);
+
+    expect(ar.needsInactivityNotice(at(33), facts)).toBe(false);
+    expect(ar.lapseDue(at(34), facts)).toBe(true);
+  });
+
+  it('Д-9: «Оставить» со сроком и без — поле не трогает, цепочка 30/32/34 как без решения', () => {
+    for (const until of [at(40), undefined]) {
+      const ar = idle();
+      expectOk(ar.keep(until, LEARNING, at(8)));
+      pull(ar);
+
+      expect(sweep(ar, at(30)).map(([name]) => name)).toEqual([
+        StudentEvents.lapseWarning.name,
+      ]);
+      expect(sweep(ar, at(32)).map(([name]) => name)).toEqual([
+        StudentEvents.lapseReported.name,
+      ]);
+      expect(ar.lapseDue(at(34), LEARNING)).toBe(true);
+    }
+  });
+
+  it('Д-9: keep предупреждения о записи не снимает', () => {
+    const lapseWarnings = { studentAt: at(30) };
+    const ar = idle({ lapseWarnings });
+
+    expectOk(ar.keep(undefined, LEARNING, at(31)));
+
+    expect(ar.snapshot().lapseWarnings).toEqual(lapseWarnings);
+  });
+
+  const warned = { lapseWarnings: { studentAt: at(30), mentorAt: at(32) } };
+  it.each<[string, StudentState['status'], InactivityFacts]>([
+    ['ждёт итога', 'active', { ...LEARNING, awaitsOutcome: true }],
+    ['поток не идёт', 'active', { ...LEARNING, streamRunning: false }],
+    ['зачисленный', 'enrolled', LEARNING],
+    ['ушёл', 'abandoned', LEARNING],
+  ])(
+    'Д-10: простой не идёт — %s: ни предупреждений, ни записи (LAPSE_NOT_DUE), без изменений',
+    (_, status, facts) => {
+      const plain = restore(status, { activeSince: T0, notices });
+      expect(plain.needsInactivityNotice(at(40), facts)).toBe(false);
+      expectOk(plain.noticeInactivity(at(40), facts));
+      expect(pull(plain)).toEqual([]);
+      expect(plain.lapseOutlook(at(40), facts)).toBeUndefined();
+
+      const ar = restore(status, { activeSince: T0, notices, ...warned });
+      expect(ar.lapseDue(at(40), facts)).toBe(false);
+      expectErr(ar.recordLapse(at(40), facts), 'STUDENT_LAPSE_NOT_DUE');
+      expect(ar.snapshot()).toEqual(
+        stored(status, { activeSince: T0, notices, ...warned }),
+      );
+      expect(pull(ar)).toEqual([]);
+    },
+  );
+
+  it('Д-11: нет момента начала (прежняя запись без шагов, занятий и activeSince) — отметки 5/7 есть, цепочки нет', () => {
+    const ar = restore('active');
+
+    expect(sweep(ar, at(40)).map(([name]) => name)).toEqual([
+      StudentEvents.inactivityWarning.name,
+      StudentEvents.inactivityReported.name,
+    ]);
+    expect(ar.snapshot().lapseWarnings).toBeUndefined();
+    expect(ar.lapseOutlook(at(40), LEARNING)).toBeUndefined();
+    expect(ar.idleState(at(40), LEARNING).lapse).toBeUndefined();
+  });
+
+  it.each([
+    ['без предупреждения ментору', { studentAt: at(30) }, at(40)],
+    [
+      'через 1 д 23 ч после предупреждения ментору',
+      { studentAt: at(30), mentorAt: at(32) },
+      at(33, 23 * HOUR),
+    ],
+  ])(
+    'Д-12: %s — STUDENT_LAPSE_NOT_DUE, запись не меняется, событий нет',
+    (_, lapseWarnings, when) => {
+      const ar = idle({ lapseWarnings });
+
+      expectErr(ar.recordLapse(when, LEARNING), 'STUDENT_LAPSE_NOT_DUE');
+
+      expect(ar.snapshot()).toEqual(
+        stored('active', { activeSince: T0, notices, lapseWarnings }),
+      );
+      expect(ar.pullEvents()).toEqual([]);
+    },
+  );
+
+  it('Д-4: предупреждение — до минуты, как отметки', () => {
+    const ar = idle();
+
+    sweep(ar, at(30, 37_000));
+
+    expect(ar.snapshot().lapseWarnings).toEqual({ studentAt: at(30) });
+  });
+});
+
+// Ф5, Д-14: прогноз дат для карточки ментора — моменты обхода (19:00 UTC), а
+// не «день, когда простой дошёл до срока».
+describe('StudentAr.lapseOutlook — прогноз предупреждения и записи', () => {
+  const DEC_5 = Date.UTC(2026, 11, 5);
+  const H = 60 * MINUTE;
+  const since = (ms: number) =>
+    restore('active', { activeSince: ms, enrolledAt: ms, createdAt: ms });
+  const NOW = DEC_5 + 12 * H;
+
+  it('idleSince 5 дек. 10:00, срок 30 — предупреждение 4 янв. 19:00, запись 8 янв. 19:00', () => {
+    expect(since(DEC_5 + 10 * H).lapseOutlook(NOW, LEARNING)).toEqual({
+      warnAt: Date.UTC(2027, 0, 4, 19),
+      warned: false,
+      recordAt: Date.UTC(2027, 0, 8, 19),
+    });
+  });
+
+  it('idleSince 5 дек. 20:00 — после часа обхода: предупреждение 5 янв. 19:00', () => {
+    expect(since(DEC_5 + 20 * H).lapseOutlook(NOW, LEARNING)?.warnAt).toBe(
+      Date.UTC(2027, 0, 5, 19),
+    );
+  });
+
+  it('idleSince ровно в 19:00 — обход того же часа через срок', () => {
+    expect(since(DEC_5 + 19 * H).lapseOutlook(NOW, LEARNING)?.warnAt).toBe(
+      Date.UTC(2027, 0, 4, 19),
+    );
+  });
+
+  it('после предупреждения — дата предупреждения, warned; запись — от неё +4 д по обходу', () => {
+    const studentAt = Date.UTC(2027, 0, 4, 19, 5);
+    const ar = StudentAr.restore(
+      stored('active', {
+        activeSince: DEC_5 + 10 * H,
+        lapseWarnings: { studentAt },
+      }),
+    );
+
+    expect(ar.lapseOutlook(Date.UTC(2027, 0, 5), LEARNING)).toEqual({
+      warnAt: studentAt,
+      warned: true,
+      recordAt: Date.UTC(2027, 0, 9, 19),
+    });
+  });
+
+  it('после предупреждения ментору — запись = ближайший обход через 2 д после него', () => {
+    const ar = StudentAr.restore(
+      stored('active', {
+        activeSince: DEC_5 + 10 * H,
+        lapseWarnings: {
+          studentAt: Date.UTC(2027, 0, 4, 19),
+          mentorAt: Date.UTC(2027, 0, 7, 19),
+        },
+      }),
+    );
+
+    expect(ar.lapseOutlook(Date.UTC(2027, 0, 8), LEARNING)?.recordAt).toBe(
+      Date.UTC(2027, 0, 9, 19),
+    );
+  });
+
+  it('день 40 при сроке 10 без предупреждения — предупреждение на ближайшем обходе после «сейчас»', () => {
+    const now = DEC_5 + 40 * DAY + 2 * H;
+
+    expect(
+      since(DEC_5 + 10 * H).lapseOutlook(now, {
+        ...LEARNING,
+        idleTermDays: 10,
+      }),
+    ).toEqual({
+      warnAt: Date.UTC(2027, 0, 14, 19),
+      warned: false,
+      recordAt: Date.UTC(2027, 0, 18, 19),
+    });
+  });
+
+  it('предупреждение недействительно (срок увеличили) — прогноз по новому сроку, warned: false', () => {
+    const ar = StudentAr.restore(
+      stored('active', {
+        activeSince: DEC_5 + 10 * H,
+        lapseWarnings: { studentAt: Date.UTC(2027, 0, 4, 19) },
+      }),
+    );
+
+    expect(
+      ar.lapseOutlook(Date.UTC(2027, 0, 5), { ...LEARNING, idleTermDays: 40 }),
+    ).toEqual({
+      warnAt: Date.UTC(2027, 0, 14, 19),
+      warned: false,
+      recordAt: Date.UTC(2027, 0, 18, 19),
+    });
+  });
+
+  it('прогноз — часть idleState', () => {
+    const ar = since(DEC_5 + 10 * H);
+
+    expect(ar.idleState(NOW, LEARNING).lapse).toEqual(
+      ar.lapseOutlook(NOW, LEARNING),
+    );
+  });
 });

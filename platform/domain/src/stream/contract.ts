@@ -180,7 +180,6 @@ export { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
-export { MarkAbandonedUcDef } from './student/uc/mark-abandoned.uc';
 export { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 export { ReturnSessionUcDef } from './student/uc/return-session.uc';
 export { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
@@ -191,10 +190,24 @@ export type {
   StudentGroupKey,
 } from './student-group.types';
 /**
- * Кто: экран «Оставить» (UI `streams`). Зачем: проверить свой срок до вызова
- * `keepStudent` той же схемой, что у входа UC.
+ * Кто: скрипт `scripts/lapse-preview.ts` (список молчащих перед выкаткой).
+ * Зачем: те же факты простоя по потоку записи, что у обхода, — прогноз дат
+ * цепочки срока без второго правила.
  */
-export { KEEP_TERM, KeepTermVo, StudyTerm } from './study-term';
+export { StudentIdleFacts } from './student-idle-facts';
+/**
+ * Кто: экраны «Оставить» и «Срок без занятий» (UI `streams`). Зачем:
+ * проверить срок до вызова `keepStudent` и `editStream` той же схемой, что у
+ * входа UC, и показать дни введённого срока.
+ */
+export {
+  DEFAULT_IDLE_TERM_DAYS,
+  KEEP_TERM,
+  KeepTermVo,
+  STREAM_IDLE_TERM,
+  StreamIdleTermVo,
+  StudyTerm,
+} from './study-term';
 export type {
   UserMentoring,
   UserMentoringRow,

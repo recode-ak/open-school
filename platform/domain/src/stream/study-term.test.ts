@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import * as v from 'valibot';
-import { KEEP_TERM, KeepTermVo, StudyTerm } from './study-term';
+import {
+  KEEP_TERM,
+  KeepTermVo,
+  STREAM_IDLE_TERM,
+  StreamIdleTermVo,
+  StudyTerm,
+} from './study-term';
 
 // Д-1: разбор срока `Nd`/`Nw` с границами — один на «Оставить» (1–56 дней)
 // и срок потока Ф5 (10–90 дней): границы — параметр.
@@ -26,14 +32,23 @@ describe('StudyTerm.days — срок «Оставить» (1d–8w)', () => {
 });
 
 describe('StudyTerm.days — границы параметром (срок потока 10–90)', () => {
-  const STREAM_TERM = { min: 10, max: 90 };
-
   test.each(['10d', '90d'])('%p — да', (text) => {
-    expect(StudyTerm.days(text, STREAM_TERM)).toBeDefined();
+    expect(StudyTerm.days(text, STREAM_IDLE_TERM)).toBeDefined();
   });
 
   test.each(['9d', '91d', '13w'])('%p — нет', (text) => {
-    expect(StudyTerm.days(text, STREAM_TERM)).toBeUndefined();
+    expect(StudyTerm.days(text, STREAM_IDLE_TERM)).toBeUndefined();
+  });
+});
+
+// Д-1 (Ф5): срок без занятий потока во входе — та же схема у UC и экрана.
+describe('StreamIdleTermVo — схема входа срока потока', () => {
+  test.each(['30d', '4w', '10d', '90d'])('%p — принят', (text) => {
+    expect(v.safeParse(StreamIdleTermVo, text).success).toBe(true);
+  });
+
+  test.each(['9d', '91d', '13w', ''])('%p — отказ', (text) => {
+    expect(v.safeParse(StreamIdleTermVo, text).success).toBe(false);
   });
 });
 

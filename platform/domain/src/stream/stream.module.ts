@@ -94,7 +94,6 @@ import { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
-import { MarkAbandonedUcDef } from './student/uc/mark-abandoned.uc';
 import { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 import { ReturnSessionUcDef } from './student/uc/return-session.uc';
 import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
@@ -152,7 +151,6 @@ export const StreamModuleDef = ModuleDef.define({
     CompleteStepUcDef,
     CompleteStudentUcDef,
     DropStudentUcDef,
-    MarkAbandonedUcDef,
     ReinstateStudentUcDef,
     GetStudentProgressUcDef,
     GetStudentHistoryUcDef,

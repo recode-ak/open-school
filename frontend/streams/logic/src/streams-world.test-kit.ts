@@ -100,6 +100,7 @@ export const streamOf = (
   status: 'enrollment',
   contentSnapshot: [],
   requiresEnrollmentKey: false,
+  idleTermDays: 30,
   canManage: false,
   canActivate: false,
   canComplete: false,

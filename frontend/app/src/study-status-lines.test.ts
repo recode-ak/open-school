@@ -10,10 +10,10 @@ import { StudyStatusLines } from './study-status-lines';
 describe('строка выбывшего — причина ухода по признакам исхода', () => {
   test.each([
     [['left_voluntarily'], '🚪 Ушёл сам'],
-    [['removed_by_mentor'], '🚪 Снят ментором'],
+    [['stopped_studying'], '🚪 Перестал учиться'],
     [['never_started'], '🚪 Не начинал'],
     [['never_started', 'left_voluntarily'], '🚪 Не начинал'],
-    [['never_started', 'removed_by_mentor'], '🚪 Не начинал'],
+    [['never_started', 'stopped_studying'], '🚪 Не начинал'],
     [[], '🚪 Ушёл из потока'],
   ] as const)('признаки %j — «%s»', (signs, line) => {
     expect(StudyStatusLines.of('left', undefined, undefined, signs)).toEqual([

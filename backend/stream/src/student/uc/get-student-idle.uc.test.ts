@@ -27,9 +27,14 @@ import {
 
 // Д-14: простой записи одним чтением — сам студент и ментор потока видят
 // одно и то же; правило «ждёт ли дело» — `StudentAr` (Д-4), факты — как у
-// обхода; прогресс и текущий шаг — по снимку потока фикстуры.
+// обхода; прогресс и текущий шаг — по снимку потока фикстуры. Д-18 (Ф5):
+// прогноз цепочки срока — `StudentAr.lapseOutlook` (Д-14), здесь — проводка.
 
 const NOW = T0 + 9 * DAY;
+const HOUR = 60 * 60 * 1000;
+/** Последняя активность — `T0 + DAY`; срок 30: обход 19:00 UTC того дня, когда простой дойдёт до срока. */
+const WARN_AT = T0 + 31 * DAY + 9 * HOUR;
+const RECORD_AT = WARN_AT + 4 * DAY;
 const STUDENT_AT = T0 + 6 * DAY;
 const MENTOR_AT = T0 + 8 * DAY;
 const notices = [
@@ -77,6 +82,7 @@ describe('GetStudentIdleUc', () => {
         lessonTitle: 'Урок 1',
         lessonIndex: 1,
       },
+      lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
     };
 
     expect(expectOk(await read(owner))).toEqual(expected);
@@ -107,6 +113,26 @@ describe('GetStudentIdleUc', () => {
       progress: { completed: 2, total: 2 },
     });
     expect(idle.next).toBeUndefined();
+    expect(idle.lapse).toBeUndefined();
+  });
+
+  it('после предупреждения о записи — warned и дата предупреждения', async () => {
+    const studentAt = T0 + 32 * DAY;
+    env = makeEnv(T0 + 33 * DAY);
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(learner({ lapseWarnings: { studentAt } }));
+
+    expect(expectOk(await read(mentor)).lapse).toEqual({
+      warnAt: studentAt,
+      warned: true,
+      recordAt: studentAt + 4 * DAY + 9 * HOUR,
+    });
+  });
+
+  it('поток в наборе — без lapse', async () => {
+    env.seedStreams(streamOf('enrollment'));
+
+    expect(expectOk(await read()).lapse).toBeUndefined();
   });
 
   it.each([

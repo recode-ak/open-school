@@ -36,8 +36,7 @@ const OUTCOME_OF: Readonly<
  * ответ `GetStudentProgressUcDef`; экран ничего не считает за домен (D-72,
  * DOM-18). Запись другого потока, чем в адресе, — «студент не найден»: права
  * проверены на адресный поток, и чужая запись под них не подпадает. Три
- * итога — один комплект и для постановки, и для смены; снятие — всегда по
- * решению ментора. После успеха — карточка студентов: следующий студент, если
+ * итога — один комплект и для постановки, и для смены. После успеха — карточка студентов: следующий студент, если
  * адрес его назвал (итоги ставят подряд), иначе текущий; «К студенту» ведёт на
  * текущего. Человек в адресе — пришли из карточки «по человеку»: и возврат, и
  * переход после успеха — в неё. Отказы домена, о которых
@@ -54,15 +53,6 @@ export class StudentOutcomeScreenCode extends ScreenCode<
     advanced: this.outcomeStep('advanced'),
     notAdvanced: this.outcomeStep('notAdvanced'),
     unfinished: this.outcomeStep('unfinished'),
-    abandon: {
-      command: ({ params }) => ({
-        streamId: params.streamId,
-        studentId: params.studentId,
-        cause: 'by_mentor',
-      }),
-      done: ({ params }) => this.afterOutcome(params),
-      caught: ({ params }) => this.reread(params),
-    },
     toStudent: {
       done: ({ params }) => this.cardOf(params, params.studentId),
     },
@@ -71,10 +61,9 @@ export class StudentOutcomeScreenCode extends ScreenCode<
   override readonly availability: Partial<
     AvailabilityFns<Screen, MentoringSubject>
   > = {
-    advanced: ({ data }) => OutcomeAvailability.of(data, 'outcome'),
-    notAdvanced: ({ data }) => OutcomeAvailability.of(data, 'outcome'),
-    unfinished: ({ data }) => OutcomeAvailability.of(data, 'outcome'),
-    abandon: ({ data }) => OutcomeAvailability.of(data, 'abandon'),
+    advanced: ({ data }) => OutcomeAvailability.of(data),
+    notAdvanced: ({ data }) => OutcomeAvailability.of(data),
+    unfinished: ({ data }) => OutcomeAvailability.of(data),
   };
 
   override async load({

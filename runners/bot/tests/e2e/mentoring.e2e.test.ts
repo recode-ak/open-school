@@ -13,13 +13,11 @@ import { waitUntil } from '../helpers/wait-until';
 // - П + Д (итог): «🛠️ Менторинг» → «Мои потоки» → поток → «👥 Студенты» →
 //   «🎯 Итог» → «Не пройден» с подтверждением — запись в домене, карточка
 //   следующего студента, студенту ровно одно сообщение;
-// - П + Д (снятие): «⛔ Снять с учёбы» — запись закрыта, студенту «Ментор снял
-//   тебя с учёбы», ментору — приглашение окна отзывов «ушёл».
 // - П (вход возврата): «⬅️ К студенту» из «🎯 Итог» ведёт в ту карточку, откуда
 //   пришли: «по потоку» (из «Студенты») или «по человеку» (из «Студенчество»
 //   профиля).
 // «Ничего лишнего не придёт» — по тишине `QUIET_MS`. Граница: тексты —
-// снимки; права ролей (админ, организатор, чужой ментор), четыре действия
+// снимки; права ролей (админ, организатор, чужой ментор), три
 // итога, смена итога, публичная история шагов — Policy потока и студента и
 // код экранов `frontend/mentoring`; сообщение «итог изменён» —
 // `study-outcome.e2e.test.ts`.
@@ -39,10 +37,7 @@ const NEXT = 'След. ▶️';
 const PROGRESS = '📊 Прогресс';
 const OUTCOME = '🎯 Итог';
 const UNFINISHED = '❌ Не пройден';
-const ABANDON = '⛔ Снять с учёбы';
 const YES = 'Да';
-/** Приглашение ментору к отзывам об ушедшем Андрее. */
-const LEFT_INVITATION = 'Твой подопечный Андрей покинул обучение';
 const NO = 'Нет';
 const TO_STUDENT = '⬅️ К студенту';
 const PROFILE = '👤 Профиль';
@@ -61,7 +56,7 @@ const labelsOfLast = (person: BotPerson) =>
 const withText = (lines: readonly BotChatLine[], text: string) =>
   lines.filter((line) => line.text.includes(text));
 
-describe('E2E: менторинг — «Мои потоки», итог, снятие, история шагов', () => {
+describe('E2E: менторинг — «Мои потоки», итог, история шагов', () => {
   let world: BotWorld;
   let mentor: BotPerson;
 
@@ -156,38 +151,5 @@ describe('E2E: менторинг — «Мои потоки», итог, сня�
 
     expect(labelsOfLast(mentor)).toContain(STREAM_OF_CARD);
     expect(labelsOfLast(mentor)).not.toContain(COMPARE);
-  });
-
-  test('снятие: подтверждение «исключён из группы студентов и получит сообщение»; «Да» — запись закрыта, студенту «Ментор снял тебя с учёбы»', async () => {
-    const andrey = world.person(ANDREY_TG);
-    await toMyStreams(mentor);
-    await toStudentCard(mentor, 'Андрей');
-    await mentor.press(OUTCOME);
-
-    await mentor.press(ABANDON);
-
-    expect(mentor.last().text).toContain(
-      'Студент будет исключён из группы студентов и получит сообщение.',
-    );
-    expect((await studentRecord(ANDREY_RECORD)).status).toBe('active');
-    await mentor.press(YES);
-    await waitUntil(
-      () =>
-        withText(andrey.lines(), 'Ментор снял тебя').length > 0 &&
-        withText(mentor.lines(), LEFT_INVITATION).length > 0,
-    );
-    await quiet();
-
-    expect((await studentRecord(ANDREY_RECORD)).status).toBe('abandoned');
-    expect(withText(andrey.lines(), 'Ментор снял тебя')).toHaveLength(1);
-    // Окно «ушёл» открыто, хотя у пары уже есть кампания «завершил»: ключ
-    // кампании — с видом судьбы (Ф4, О-1). Приглашение приходит асинхронно
-    // и может лечь после экрана — экран ищется мимо него.
-    expect(withText(mentor.lines(), LEFT_INVITATION)).toHaveLength(1);
-    const screen = mentor
-      .lines()
-      .findLast((line) => !line.text.includes(LEFT_INVITATION));
-    expect(screen?.text).toContain('✅ Марина');
-    expect(screen?.text).not.toContain('Андрей');
   });
 });

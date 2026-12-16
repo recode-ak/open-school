@@ -5,7 +5,8 @@ import { SessionSummaryVo } from './student.types';
 
 /**
  * События студента потока. Публикует UoW агрегата `StudentAr`; отметки
- * простоя — Job `inactivitySweep` (дела по ним открывают реакции).
+ * простоя, предупреждения о записи «перестал учиться» и саму запись — Job
+ * `inactivitySweep` (дела и сообщения по ним — реакции и уведомления).
  */
 export const StudentEvents = EventDef.define('stream.student', {
   enrolled: {
@@ -102,9 +103,9 @@ export const StudentEvents = EventDef.define('stream.student', {
     }),
   },
   abandoned: {
-    label: 'Студент снят с учёбы',
+    label: 'Студент ушёл с учёбы',
     description:
-      'Студент ушёл с потока: сам (self) или по решению ментора (mentor); cause — причина ухода.',
+      'Студент ушёл с потока: сам (self) или записью платформы по сроку без занятий (platform); mentor — в прежних записях; cause — причина ухода.',
     payload: v.object({
       studentId: F.uuid('записи студента'),
       userId: F.uuid('пользователя'),
@@ -138,6 +139,28 @@ export const StudentEvents = EventDef.define('stream.student', {
     label: 'Ментору сообщено: студент не занимается',
     description:
       'Студент не занимался 7 полных дней в идущем потоке: с 7-го дня один раз на простой и снова, когда истёк срок решения ментора «Оставить». Публикует Job inactivitySweep; потребитель — дело ментору «не занимается».',
+    payload: v.object({
+      studentId: F.uuid('записи студента'),
+      userId: F.uuid('студента'),
+      streamId: F.uuid('потока'),
+      days: F.int('полных дней без активности'),
+    }),
+  },
+  lapseWarning: {
+    label: 'Студенту: скоро запишем «перестал учиться»',
+    description:
+      'Простой дошёл до срока без занятий потока: один раз на простой. Публикует Job inactivitySweep; потребитель — предупреждение студенту.',
+    payload: v.object({
+      studentId: F.uuid('записи студента'),
+      userId: F.uuid('студента'),
+      streamId: F.uuid('потока'),
+      days: F.int('полных дней без активности'),
+    }),
+  },
+  lapseReported: {
+    label: 'Ментору: скоро запишем «перестал учиться»',
+    description:
+      'Через 2 и более полных дня после предупреждения студенту простой всё идёт: один раз на простой. Публикует Job inactivitySweep; потребитель — предупреждение ментору.',
     payload: v.object({
       studentId: F.uuid('записи студента'),
       userId: F.uuid('студента'),

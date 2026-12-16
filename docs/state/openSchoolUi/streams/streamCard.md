@@ -10,11 +10,11 @@
 
 ## Связи
 
-- → Перехватывает ошибку: [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Нельзя снять студента с учёбы: он уже не учится.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING)
+- → Перехватывает ошибку: [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING)
 - → Читает UC: [Модуль](../../open-school/course/getModule.md), [Факты отзывов скоупа](../../open-school/peer-review/listScopeFacts.md), [Ссылка в группу студентов](../../open-school/stream/getGroupInvite.md), [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Поток](viewStream.md)
 - ← Ведёт на экран: [⬅️ К потоку](../learning/streamProgram.md#toStream), [📋 Поток](../learning/studyHub.md#toStream), [📋 Поток](../learning/studyProgress.md#toStream), [Открыть поток](../mentoring/mentorStreams.md#open), [⬅️ К потоку](../peer-review/scopeReviews.md#toStream), [🔎 Поток](../profile/profileMentoring.md#stream), [⬅️ К потоку](enrollmentRequests.md#toStream), [Открыть поток](streamCatalog.md#open), [📝 Создать поток](streamCreate.md#create), [🗑️ Убрать слово](streamEdit.md#clearKey), [✏️ Описание](streamEdit.md#editDescription), [✏️ Кодовое слово](streamEdit.md#editKey), [✏️ Дата старта](streamEdit.md#editStart), [⬅️ К потоку](streamEdit.md#toCard), [К потоку](streamEnroll.md#toStream), [К потоку](streamEnrolled.md#toStream), [К потоку](streamLeft.md#toStream), [К потоку](streamNext.md#toStream), [📋 К потоку](streamNextChosen.md#toStream), [🔎 Поток](studentCard.md#stream), [⬅️ К потоку](studentCard.md#toStream)
-- ← Ведёт на экран: [Студент покинул группу](studentGroupLeft.md), [Студент покинул учёбу](studentLeft.md), [Ты снят с учёбы](studentRemoved.md)
+- ← Ведёт на экран: [Студент покинул группу](studentGroupLeft.md), [Студент покинул учёбу](studentLeft.md)
 
 ## Состав
 

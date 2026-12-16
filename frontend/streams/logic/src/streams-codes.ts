@@ -43,7 +43,6 @@ import {
   StudentKeptNotificationDef,
   StudentLeftNotificationDef,
   StudentReinstatedNotificationDef,
-  StudentRemovedNotificationDef,
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
   TopicRemovalSoonNotificationDef,
@@ -100,13 +99,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./view-stream/stream-left.scode')
         ).StreamLeftScreenCode(),
-    ),
-    CodeLoader.notification(
-      StudentRemovedNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/student-removed.ncode')
-        ).StudentRemovedNotificationCode(),
     ),
     CodeLoader.notification(
       StudentLeftNotificationDef,

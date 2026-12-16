@@ -262,6 +262,7 @@ export const streamOf = (
   status: 'completed',
   contentSnapshot: [],
   requiresEnrollmentKey: false,
+  idleTermDays: 30,
   canManage: false,
   canActivate: false,
   canComplete: false,

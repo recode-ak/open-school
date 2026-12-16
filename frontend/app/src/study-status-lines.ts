@@ -81,7 +81,7 @@ export class StudyStatusLines {
   private static left(signs: readonly string[]): string {
     if (signs.includes('never_started')) return '🚪 Не начинал';
     if (signs.includes('left_voluntarily')) return '🚪 Ушёл сам';
-    if (signs.includes('removed_by_mentor')) return '🚪 Снят ментором';
+    if (signs.includes('stopped_studying')) return '🚪 Перестал учиться';
     return LEFT_LINE;
   }
 

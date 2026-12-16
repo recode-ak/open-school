@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { InactivitySweepJobDef } from '@o-scl/domain/stream';
+import { InactivitySweepJobDef, type StudentState } from '@o-scl/domain/stream';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
@@ -291,5 +291,87 @@ describe('InactivitySweepJob — две живые записи одного ч�
     expect(stored(SECOND).notices).toEqual([
       { kind: 'inactivity_warn_student', sentAt: T0 + 6 * DAY },
     ]);
+  });
+});
+
+// Д-19 (Ф5): цепочка срока без занятий — правило в `StudentAr` (Д-4…Д-12);
+// здесь — что срок читается из своего потока, запись платформы уходит из UoW
+// записи и отказ одной записи не останавливает другие.
+describe('InactivitySweepJob — срок без занятий', () => {
+  /** Учится с `T0`, отметки 5/7 уже стоят: обход говорит только о сроке. */
+  const idle = (extra: Partial<StudentState> = {}) =>
+    studentState('active', {
+      activeSince: T0,
+      notices: [
+        { kind: 'inactivity_warn_student', sentAt: T0 + 5 * DAY },
+        { kind: 'inactivity_warn_mentor', sentAt: T0 + 7 * DAY },
+      ],
+      ...extra,
+    });
+  const lapseEvents = () =>
+    env.ctx.published
+      .filter((e) => e.name.startsWith('stream.student.lapse'))
+      .map((e) => [e.name, e.payload]);
+
+  it('12-й день в потоках со сроками 10 и 30 — предупреждение только в первом', async () => {
+    env.seedStreams(
+      streamOf('active', { idleTermDays: 10 }),
+      streamOf('active', { uuid: OTHER_STREAM }),
+    );
+    env.seedStudents(idle(), idle({ uuid: OTHER, streamId: OTHER_STREAM }));
+
+    await sweepAt(12);
+
+    expect(lapseEvents()).toEqual([
+      [
+        'stream.student.lapseWarning',
+        { studentId: STUDENT, userId: USER, streamId: STREAM, days: 12 },
+      ],
+    ]);
+    expect(stored().lapseWarnings).toEqual({ studentAt: T0 + 12 * DAY });
+    expect(stored(OTHER).lapseWarnings).toBeUndefined();
+  });
+
+  it('предупреждение ментору два дня назад — запись платформы, событие abandoned из UoW; повтор в тот же день — ничего', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      idle({
+        lapseWarnings: { studentAt: T0 + 30 * DAY, mentorAt: T0 + 32 * DAY },
+      }),
+    );
+
+    await sweepAt(34);
+
+    expect(env.ctx.published.map((e) => [e.name, e.payload])).toEqual([
+      [
+        'stream.student.abandoned',
+        {
+          studentId: STUDENT,
+          userId: USER,
+          streamId: STREAM,
+          who: 'platform',
+          cause: 'inactivity',
+        },
+      ],
+    ]);
+    expect(stored()).toMatchObject({
+      status: 'abandoned',
+      abandonDetails: { who: 'platform', cause: 'inactivity' },
+    });
+
+    env.ctx.published.length = 0;
+    await sweepAt(34);
+    expect(env.ctx.published).toEqual([]);
+  });
+
+  it('сбой записи одной записи не останавливает другую — {processed: 1, failed: 1}', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(idle(), idle({ uuid: OTHER }));
+    env.students.failOn(STUDENT);
+
+    const report = await sweepAt(30);
+
+    expect(report).toEqual({ processed: 1, failed: 1 });
+    expect(stored(OTHER).lapseWarnings).toEqual({ studentAt: T0 + 30 * DAY });
   });
 });

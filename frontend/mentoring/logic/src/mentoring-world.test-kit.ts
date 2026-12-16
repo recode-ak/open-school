@@ -8,7 +8,6 @@ import {
   GetStudentHistoryUcDef,
   GetStudentProgressUcDef,
   ListStreamsUcDef,
-  MarkAbandonedUcDef,
   type ModuleOutcome,
   type StepHistoryEntry,
   StreamErrors,
@@ -22,13 +21,13 @@ import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { MentoringTestSet } from './mentoring-test-set.test-kit';
 
 // Мир тестов кода экранов менторинга: что отвечают чтения потоков и записи
-// студента, история шагов и две команды — итог и снятие. Права приходят из
+// студента, история шагов и команда итога. Права приходят из
 // ответа `getStream` как есть (`canManage`) — тест их не вычисляет, а политику
 // команд мир не повторяет: команда проходит, пока тест не задал отказ.
 // `listStreams` отбирает по `status` и `mentorId` входа, как домен, поэтому
 // код, который забыл ментора, увидит чужие потоки. Команды двигают запись:
-// итог ставит статус, снятие — `abandoned`. Отказы, которые меняют запись
-// (`NOT_COMPLETABLE`, `NOT_STUDYING`, `NOT_FOUND`), меняют её и в мире — так
+// итог ставит статус. Отказы, которые меняют запись
+// (`NOT_COMPLETABLE`, `NOT_FOUND`), меняют её и в мире — так
 // перечитанный экран видит новое положение. Имена и тексты вымышленные.
 
 /** Ментор потоков мира и его ближайшие соседи по ролям. */
@@ -78,6 +77,7 @@ export const streamOf = (
   status: 'enrollment',
   contentSnapshot: [],
   requiresEnrollmentKey: false,
+  idleTermDays: 30,
   canManage: false,
   canActivate: false,
   canComplete: false,
@@ -195,7 +195,6 @@ export class MentoringWorld {
   readonly histories = new Map<string, readonly StepHistoryEntry[]>();
   private readonly people = new Map<string, string>();
   private completeRefusal: DomainError | undefined;
-  private abandonRefusal: DomainError | undefined;
   private campaigns: readonly MyCampaignCard[] = [];
 
   /** Поток: свойства — как в ответе `getStream` и `listStreams`. */
@@ -242,12 +241,6 @@ export class MentoringWorld {
   /** `completeStudent` отказывает этой ошибкой; запись меняется, если отказ о ней. */
   withCompleteRefusal(error: DomainError): this {
     this.completeRefusal = error;
-    return this;
-  }
-
-  /** `markAbandoned` отказывает этой ошибкой; запись меняется, если отказ о ней. */
-  withAbandonRefusal(error: DomainError): this {
-    this.abandonRefusal = error;
     return this;
   }
 
@@ -324,20 +317,9 @@ export class MentoringWorld {
       this.students.set(input.studentId, { ...seed, status: input.outcome });
       return ok({});
     });
-    kit.ucs.answer(MarkAbandonedUcDef, (call) => {
-      const input = call.input as { studentId: string };
-      const seed = this.students.get(input.studentId);
-      if (this.abandonRefusal !== undefined) {
-        this.settleRefusal(this.abandonRefusal, input.studentId, seed);
-        return refuse(this.abandonRefusal);
-      }
-      if (seed === undefined) return refuse(StudentErrors.NOT_FOUND.make());
-      this.students.set(input.studentId, { ...seed, status: 'abandoned' });
-      return ok({});
-    });
   }
 
-  /** Отказ о записи правит и мир: студент перестал учиться или пропал. */
+  /** Отказ о записи правит и мир: запись закрылась или пропала. */
   private settleRefusal(
     error: DomainError,
     id: string,
@@ -347,8 +329,7 @@ export class MentoringWorld {
       this.students.delete(id);
     } else if (
       seed !== undefined &&
-      (error.code === StudentErrors.NOT_COMPLETABLE.code ||
-        error.code === StudentErrors.NOT_STUDYING.code)
+      error.code === StudentErrors.NOT_COMPLETABLE.code
     ) {
       this.students.set(id, { ...seed, status: 'abandoned' });
     }

@@ -10,8 +10,8 @@
 
 ## Связи
 
-- → Публикует: [Студент снят с учёбы](events.md#student/abandoned)
-- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Нельзя снять студента с учёбы: он уже не учится.](errors.md#student/STUDENT_NOT_STUDYING)
+- → Публикует: [Студент ушёл с учёбы](events.md#student/abandoned)
+- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](errors.md#student/STUDENT_NOT_STUDYING)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [🚪 Покинуть учёбу](../../openSchoolUi/learning/index.md#studyStalledTask/drop), [🚪 Покинуть учёбу](../../openSchoolUi/streams/streamCard.md#drop)
 

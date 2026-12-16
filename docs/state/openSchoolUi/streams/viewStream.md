@@ -12,8 +12,7 @@
 
 - Старт: [Карточка потока](streamCard.md)
 - Уведомление [Студент покинул группу](studentGroupLeft.md), событие [Студент ушёл из группы студентов](../../open-school/stream/events.md#student/leftGroup) → [Карточка потока](streamCard.md)
-- Уведомление [Студент покинул учёбу](studentLeft.md), событие [Студент снят с учёбы](../../open-school/stream/events.md#student/abandoned) → [Карточка потока](streamCard.md)
-- Уведомление [Ты снят с учёбы](studentRemoved.md), событие [Студент снят с учёбы](../../open-school/stream/events.md#student/abandoned) → [Карточка потока](streamCard.md)
+- Уведомление [Студент покинул учёбу](studentLeft.md), событие [Студент ушёл с учёбы](../../open-school/stream/events.md#student/abandoned) → [Карточка потока](streamCard.md)
 - Действие [⬅️ К потоку](../learning/streamProgram.md#toStream) на экране [📖 Программа модуля](../learning/streamProgram.md) → [Карточка потока](streamCard.md)
 - Действие [📋 Поток](../learning/studyHub.md#toStream) на экране [🎓 Моя учёба](../learning/studyHub.md) → [Карточка потока](streamCard.md)
 - Действие [📋 Поток](../learning/studyProgress.md#toStream) на экране [📊 Прогресс студента](../learning/studyProgress.md) → [Карточка потока](streamCard.md)

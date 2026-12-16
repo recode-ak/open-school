@@ -42,3 +42,25 @@ export const KeepTermVo = v.pipe(
     'Срок — число и буква: 5d — пять дней, 2w — две недели; от 1d до 8w',
   ),
 );
+
+/** Срок без занятий у потока без своего срока (spec К-12). */
+export const DEFAULT_IDLE_TERM_DAYS = 30;
+
+/** Срок без занятий потока: от 10 дней до 90 (spec § 6). */
+export const STREAM_IDLE_TERM: TermBounds = { min: 10, max: 90 };
+
+/**
+ * Срок без занятий во входе правки потока: строка `Nd`/`Nw` в границах
+ * `STREAM_IDLE_TERM`. Границы — у входа, не у хранения: сужение границ не
+ * сломает чтение лежащих потоков.
+ */
+export const StreamIdleTermVo = v.pipe(
+  v.string(),
+  v.description(
+    'Срок без занятий: 30d — тридцать дней, 4w — четыре недели; от 10d до 90d',
+  ),
+  v.check(
+    (text) => StudyTerm.days(text, STREAM_IDLE_TERM) !== undefined,
+    'Срок — число и буква: 30d — тридцать дней, 4w — четыре недели; от 10d до 90d',
+  ),
+);

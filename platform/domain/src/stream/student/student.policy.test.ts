@@ -22,18 +22,13 @@ const student = StudentAr.restore(stored('active'));
 const stream = StreamAr.restore(streamStored('active'));
 const ctx = { student, stream };
 
-const {
-  isSelf,
-  canComplete,
-  canMarkAbandoned,
-  canReinstate,
-  canDecideRequest,
-} = StudentPolicy.rules;
+const { isSelf, canComplete, canReinstate, canDecideRequest } =
+  StudentPolicy.rules;
 
 // `isSelf` роль не читает: владелец — allowed, чужой (ментор потока) и админ —
 // denied. Админ и сам студент — роли, которые пропускает соседнее правило, —
-// отдельной строкой в каждом правиле, которое их не пропускает: `canComplete`,
-// `canMarkAbandoned` (сам студент — denied), `canReinstate`, `canDecideRequest`
+// отдельной строкой в каждом правиле, которое их не пропускает: `canComplete`
+// (сам студент — denied), `canReinstate`, `canDecideRequest`
 // (`mentorOnly`: админ-не-ментор и сам студент — denied).
 // Статус записи правила не читает, текст отказа (`denyMessage`) — объявление.
 describe('StudentPolicy.isSelf', () => {
@@ -55,29 +50,30 @@ describe('StudentPolicy.isSelf', () => {
   });
 });
 
-describe.each([
-  ['canComplete', canComplete],
-  ['canMarkAbandoned', canMarkAbandoned],
-] as const)('StudentPolicy.%s', (name, rule) => {
+describe('StudentPolicy.canComplete', () => {
   it('ментор потока — allowed', () => {
-    expect(rule.evaluate(who(MENTOR, 'GUEST'), ctx)).toEqual(allowed);
+    expect(canComplete.evaluate(who(MENTOR, 'GUEST'), ctx)).toEqual(allowed);
   });
 
   it('админ, не ментор потока — allowed', () => {
-    expect(rule.evaluate(who(OTHER_MENTOR, 'ADMIN'), ctx)).toEqual(allowed);
+    expect(canComplete.evaluate(who(OTHER_MENTOR, 'ADMIN'), ctx)).toEqual(
+      allowed,
+    );
   });
 
   it('ментор чужого потока — denied', () => {
-    expect(rule.evaluate(who(OTHER_MENTOR, 'GUEST'), ctx)).toMatchObject({
-      allowed: false,
-      rule: name,
-    });
+    expect(canComplete.evaluate(who(OTHER_MENTOR, 'GUEST'), ctx)).toMatchObject(
+      {
+        allowed: false,
+        rule: 'canComplete',
+      },
+    );
   });
 
   it('сам студент, не ментор и не админ — denied', () => {
-    expect(rule.evaluate(who(USER, 'GUEST'), ctx)).toMatchObject({
+    expect(canComplete.evaluate(who(USER, 'GUEST'), ctx)).toMatchObject({
       allowed: false,
-      rule: name,
+      rule: 'canComplete',
     });
   });
 });

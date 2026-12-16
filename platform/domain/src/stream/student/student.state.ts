@@ -2,10 +2,17 @@ import { BaseEntityFields, F } from 'dmg-core';
 import * as v from 'valibot';
 import { SESSION_REMINDERS_MINUTES_LEFT } from './student.types';
 
-/** Детали ухода студента: кто инициировал и по какой причине. */
+/**
+ * Детали ухода студента: кто инициировал и по какой причине. Сам — `voluntary`;
+ * платформа по сроку без занятий — `inactivity`; `mentor` — только в прежних
+ * записях (учёбу ментор больше не заканчивает, D-OS-23), записи не правятся.
+ */
 export const AbandonDetailsVo = v.pipe(
   v.object({
-    who: F.picklist(['self', 'mentor'], 'инициатора ухода'),
+    who: F.picklist(
+      ['self', 'mentor', 'platform'],
+      'инициатора ухода: сам, платформа по сроку без занятий; mentor — только в прежних записях',
+    ),
     cause: F.picklist(
       ['voluntary', 'inactivity', 'by_mentor'],
       'причины ухода',
@@ -72,6 +79,23 @@ export const MentorKeepVo = v.pipe(
     ),
   }),
   v.description('Решение ментора «Оставить»: держится до сброса цепочки'),
+);
+
+/**
+ * Предупреждения о записи «перестал учиться» в этот простой: студенту и,
+ * не раньше чем через 2 дня, ментору. Отдельное поле, а не вид отметки:
+ * прежний код при откате его отбрасывает.
+ */
+export const LapseWarningsVo = v.pipe(
+  v.object({
+    studentAt: F.timestamp(
+      'предупреждения студенту о записи «перестал учиться»',
+    ),
+    mentorAt: v.optional(
+      F.timestamp('предупреждения ментору о записи «перестал учиться»'),
+    ),
+  }),
+  v.description('Предупреждения о записи «перестал учиться» в этот простой'),
 );
 
 /** Кто или что закрыло занятие. `reconstructed` — восстановлено по шагам. */
@@ -218,6 +242,8 @@ export const StudentState = v.object({
   ),
   // Отдельное поле, а не вид отметки: прежний код при откате его отбрасывает
   mentorKeep: v.optional(MentorKeepVo),
+  // Тоже отдельное поле: прежний код при откате его отбрасывает
+  lapseWarnings: v.optional(LapseWarningsVo),
   studySessions: v.optional(
     v.pipe(
       v.array(StudySessionVo),
@@ -232,5 +258,6 @@ export type StudentState = v.InferOutput<typeof StudentState>;
 export type StepRecord = StudentState['steps'][number];
 export type StudentNoticeKind = v.InferOutput<typeof StudentNoticeKind>;
 export type MentorKeep = v.InferOutput<typeof MentorKeepVo>;
+export type LapseWarnings = v.InferOutput<typeof LapseWarningsVo>;
 export type StudySession = v.InferOutput<typeof StudySessionVo>;
 export type StudySessionClosedBy = (typeof STUDY_SESSION_CLOSERS)[number];

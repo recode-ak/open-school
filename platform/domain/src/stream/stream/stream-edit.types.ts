@@ -16,7 +16,9 @@ export type StreamEdit = {
   readonly additional?: string | null;
   readonly startDate?: Timestamp;
   readonly enrollmentKey?: string | null;
+  /** Срок без занятий в днях: разобран и проверен входом правки. */
+  readonly idleTermDays?: number;
 };
 
-/** Поле правки потока: текст, место встречи, дата старта или кодовое слово. */
+/** Поле правки потока: текст, место встречи, дата старта, кодовое слово или срок без занятий. */
 export type EditableField = keyof StreamEdit;

@@ -27,7 +27,7 @@
 |---|---|---|---|
 | <a id="history"></a>📜 История шагов `openSchoolUi/learning/studyProgress/history` | История шагов студента: когда выдан и пройден каждый шаг, время на шаг; публична, видна всем аудиториям. | hint: Когда и какие шаги прошёл студент | → Ведёт на экран: [📜 История шагов](../mentoring/studentHistory.md) |
 | <a id="mainMenu"></a>↩️ Главное меню `openSchoolUi/learning/studyProgress/mainMenu` | Возврат в главное меню. | hint: Вернуться в главное меню и выбрать другой раздел |  |
-| <a id="result"></a>🎯 Итог `openSchoolUi/learning/studyProgress/result` | Экран итога студента: поставить или сменить итог по модулю, снять с учёбы; только ментору потока, выбывшему не показывается. | hint: Поставить итог по модулю | → Ведёт на экран: [🎯 Итог](../mentoring/studentOutcome.md) |
+| <a id="result"></a>🎯 Итог `openSchoolUi/learning/studyProgress/result` | Экран итога студента: поставить или сменить итог по модулю; только ментору потока, выбывшему не показывается. | hint: Поставить итог по модулю | → Ведёт на экран: [🎯 Итог](../mentoring/studentOutcome.md) |
 | <a id="toStream"></a>📋 Поток `openSchoolUi/learning/studyProgress/toStream` | Карточка потока записи. | hint: Карточка потока: что дальше, участники и отзывы | → Ведёт на экран: [Карточка потока](../streams/streamCard.md) |
 | <a id="toStudy"></a>⬅️ К учёбе `openSchoolUi/learning/studyProgress/toStudy` | Хаб учёбы с записью этого потока; только студенту записи. | hint: Вернуться к учёбе | → Ведёт на экран: [🎓 Моя учёба](studyHub.md) |
 

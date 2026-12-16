@@ -547,3 +547,83 @@ bun run gen notification streams manage-stream student-lapsed
 
 ## 14. Сдача
 
+
+### Комната А — домен, прикладной слой, уход старого, скрипты
+
+**Статус:** готово. Гейт фазы `agent-gate` — зелёный (код 0, 37 с; `test` — 36.6 с): `docs:check`, `docs:links`, `docs:gen:check`, `lint`, `tslint`, `arch:check`, `gen:e2e`, `test` — ok. Граница § 12 по гейту не красная: `arch:check` — 0 нарушений (UI-11 молчит — новых UC нет; MAN-06 к событиям `lapseWarning`, `lapseReported` без подписчиков претензий не имеет). Подсказка гейта — затронут формат хранения (`stream.state.ts`, `student.state.ts`): взгляд data-keeper — Д-15 и спайк § 10.
+
+**Сделано (по § 5.1–5.6, § 5.12):**
+- срок потока: `DEFAULT_IDLE_TERM_DAYS`, `STREAM_IDLE_TERM`, `StreamIdleTermVo` (`study-term.ts`, открыты в `contract.ts`); поле `StreamState.idleTermDays` (целое ≥ 1, необязательное); `StreamAr.idleTermDays()`, `isIdleTermEditable()`; `StreamView.idleTermDays` — обязательное, действующее; правка — группа поля в `StreamEditChange`, сравнение с действующим сроком (`fieldValue`), замок `IDLE_TERM_CLOSED` (новая ошибка); `editStream` — вход `idleTerm`, `backend` переводит строку в дни (недостижимое — `INPUT_VALIDATION`);
+- запись студента: `AbandonDetailsVo.who` += `platform`; поле `lapseWarnings` (`LapseWarningsVo`), не в виде записи; `InactivityFacts.idleTermDays` (`StudentIdleFacts` — из потока, потока нет — 30); `REMOVE_AFTER_DAYS` → `REPORT_AFTER_DAYS`, `LAPSE_STEP_DAYS`, `INACTIVITY_SWEEP_AT` (его берут расписание Job и прогноз); `IdleState.lapse`, тип `LapseOutlook`; признак `removed_by_mentor` → `stopped_studying`;
+- цепочка в `StudentAr`: `dueNotices` отвечает и шагом цепочки (`lapseStep`: `student` | `mentor` | `reset`), `noticeInactivity` ставит/снимает `lapseWarnings` и публикует `lapseWarning`, `lapseReported`; `lapseDue`, `recordLapse` (сначала `lapseDue`, иначе `LAPSE_NOT_DUE`; затем `transition('abandon')` с `{platform, inactivity}`), `lapseOutlook` (часть `idleState`); `abandon.from: ['active']`, `rejects.enrolled: NOT_STUDYING`; сброс — `hasIdleChain`/`clearIdle` учитывают `lapseWarnings` (те же семь мест);
+- события `lapseWarning`, `lapseReported`; подпись `abandoned` — «Студент ушёл с учёбы»; `NOT_STUDYING` — «Студент уже не учится в потоке.»; `LAPSE_NOT_DUE`;
+- обход: `lapseDue` → `recordLapse`, иначе `needsInactivityNotice` → `noticeInactivity`; `emits` += `lapseWarning`, `lapseReported`, `abandoned`; расписание — `...INACTIVITY_SWEEP_AT`;
+- чтения: `getStudentIdle` += `lapse {warnAt, warned, recordAt}`; `AbandonmentRecipientsDqs` — `self+voluntary` → `[{mentorId}]`, `platform+inactivity` → `[{userId}, {lapseMentorId}]`, прочее (в том числе прежний `mentor`) — `[]`; выход `listAbandonmentRecipients` += `lapseMentorId`;
+- уход старого: `MarkAbandonedUcDef` (домен, `backend`, тест, регистрации `stream.module.ts` обоих слоёв, `contract.ts`), `canMarkAbandoned`, `StudentAr.markAbandoned`; `StudentRemovedNotificationDef` — Def, код, представление, тест, регистрации (`streams.ui-module.ts`, `platform/ui/src/index.ts`, `streams-codes.ts`, `streams-chat.views.ts`, бот, превью), 3 снимка; действие `abandon` экрана итога — Def (`catches` без `NOT_STUDYING`: `completeStudent` его не бросает), код, доступность (`OutcomeAvailability.of(access)` — одна группа, тип `OutcomeAction` ушёл), тест-кит `mentoring-world` (`withAbandonRefusal`, ответ `markAbandoned`), тесты, e2e `mentoring.e2e.test.ts` «снятие»;
+- переименование признака везде: `study-status-lines.ts` — «🚪 Перестал учиться» (С-1), словари признаков `study-progress.screen.ts`, `student-card.screen.ts`, пример `mentorLeft`;
+- скрипты: `scripts/lapse-preview.ts` (класс `LapsePreview`: `rows(at)`, `render`, `run`; только чтение репозиториями `be-stream`, `be-user`; факты — `StudentIdleFacts`, прогноз — `StudentAr.lapseOutlook`; `--at <ISO>`), `scripts/lapse-rollback.ts` (класс `LapseRollback`: отчёт по умолчанию, `--apply` + «да» в терминале, правка только `who` через `JsonFile`; отказ — код 1), общие `scripts/lapse.types.ts`, тест-кит `scripts/lapse-data.test-kit.ts` (свежий мир во временном каталоге ОС, `data/` не трогается);
+- документы: `platform/domain/docs/stream.md` (§ 2 признаки и уход, § 6 сообщения и абзац «Срок без занятий», § 8, таблица `standing`, § 11), `platform/domain/docs/peer-review.md:46`; комментарии кода домена § 9 (`student.policy.ts`, `abandonment-recipients.dqs.ts`, `complete-student.uc.ts`, `inactivity-sweep.job.ts` обоих слоёв, `study-outcome.types.ts`); `docs/state/` — `docs:gen` (28 файлов, ушли `markAbandoned.md`, `studentRemoved.md`).
+
+**Отступления (с причиной):**
+- `recordLapse` у не учащегося отказывает `LAPSE_NOT_DUE`, а не `NOT_STUDYING`: по брифу сначала `lapseDue` (Д-10 допускает оба); `rejects` перехода объявлены (MAN-12).
+- `outcomeSigns` по причине, а не по инициатору: `inactivity`/`by_mentor` → `stopped_studying` — для всех допустимых пар тот же ответ, что в Д-13; правка — одна строка.
+- Тихий сброс предупреждений — не только при идущем простое (`days < T` и поле есть): обход видит только «зачислен | учится», а живое поле при меньшем простое — всегда недействительно.
+- `StudentIdleFacts` открыт в `contract.ts` (с «Кто/Зачем»): скрипты видят домен только через контракт (ARC-04, `rules.md` проекта), а прогноз без фактов обхода — второе правило.
+- Критерий § 8 п. 11 — на свежем мире во временном каталоге (`seedWorldFixtures` в `scratchpad`), а не на копии `data/fixtures`: менеджер запретил читать `data/`. Запуск: `DB_DIR=<scratchpad>/f5a-data/data bun run scripts/lapse-preview.ts --at 2027-01-15T12:00:00Z` — таблица (1 строка: Андрей, 129 дн.), код 0; `bun run scripts/lapse-rollback.ts` — «Записей платформы: 0», код 0; `sha256` всех файлов до и после — совпали.
+- D-DEBT-52 «Суть» (по § 12 — комната Б) поправил я: удаление `student-removed.view.ts` ломало `docs:links`; три места Ф5 из «Сути» убраны, добавлена фраза «Ушли в Т3 Ф5: …».
+- Описания Def, которые называли ушедшее действие, переписаны вместе с ним: экран итога (описание, `hint`, примеры), сторис `setStudentOutcome`, модуль `mentoring`, действие `result` прогресса (`study-progress.screen.ts:282`). Тексты положения в представлении (`student-outcome.view.ts:10`–`:11`), JSDoc экрана со ссылкой на закрытый долг (C-DEBT-112) и данные `left?` — не трогал (комната Б).
+- `StreamView.idleTermDays` обязательное — в 7 фикстурах вида потока (`courses-invites`, `learning-world`, `mentoring-world`, `streams-world`, `peer-review-campaigns`, `get-request-questionnaire.uc.test.ts`, `profile-achievements.test.ts`) дописано `idleTermDays: 30`, иначе `tsc` красный.
+- В тронутых строках убраны имена `_`: `stateView` (`student.ar.ts`) и `change()` (`edit-stream.uc.ts`) — остаток деструктуризации без переименования (biome не возражает).
+- `student.policy.test.ts`: `describe.each` с одной строкой `canComplete` стал `describe`.
+- Снимок превью: `--update-snapshots` переставил весь файл; diff собран заново из прежнего файла — 3 удаления `studentRemoved`, 4 изменения (`studentOutcome` `studying`, `enrolled`, `noName` без «⛔ Снять с учёбы»; `studyProgress mentorLeft` — «🚪 Перестал учиться»).
+
+**Проверки:**
+- Гейт фазы — выше (повтор после скриптов и сдачи: код 0, 37 с, `test` — 37.2 с). Шаги: `study-term`, `stream.ar`, `edit-stream.uc`, `student.state`, `stream.state`, `student.ar`, `student-idle-facts`, `abandonment-recipients.dqs`, `list-abandonment-recipients.uc`, `get-student-idle.uc`, `inactivity-sweep.job`, `study-status-lines`, `lapse-preview`, `lapse-rollback` — красные до кода (по одному: срок → поток → правка → данные → цепочка → факты → адресаты → чтение → обход → строка → скрипты), затем зелёные. `stream.state` Д-15 и `student-idle-facts` дописаны сразу после кода поля (поле понадобилось Д-2) — красный прогон у них не снят.
+- `bun test` целиком — 6162 pass до скриптов; `tsc --noEmit`, `bunx biome check .` — чисто; `bun run docs:check`, `bun run docs:links` — код 0; `bun run arch:check` — 0.
+- Критерий § 8 п. 5 — 0 строк; п. 7 — код: только `student.ar.ts` и `backend/stream/src/student/job/inactivity-sweep.job.ts` (плюс комментарии и `stream.md`); п. 6 — 3 строки, все вне А: `student-outcome.view.ts:10` (Б, § 5.10), `study-hub.screen.ts:100` (Б, вне списка брифа — ниже), `profile-mentoring.screen.ts:54` (оставлено, Ф7).
+- Места правки по признаку: три поиска § 2 повторены после правок (команды § 2); оставшееся — списком «Оставлено комнате Б» и «оставлены» § 2.
+
+**Мутации** (`work/works/2026-12-13-tasks-mentor/mutations.md`): `--base a012d17ae` по изменённым строкам домена и прикладного слоя (`student.ar.ts`, `stream.ar.ts`, `study-term.ts`, `student-idle-facts.ts`, `abandonment-recipients.dqs.ts`, `edit-stream.uc.ts`, `inactivity-sweep.job.ts`) — 85, убито 80, выжило 0, отсеяно 5; `stream-edit-change.ts` (`--tests stream.ar.test.ts`, `edit-stream.uc.test.ts`) — 2/2. Новые скрипты (`--all`): 39, выжило 16 → закрыто тестами 10 по делу (граница `срок − 4`, граница «первый обход», имя без профиля, `render` целиком, сообщение «файла нет»); повтор — 39, выжило 6, все шум:
+
+| Место | Мутант | По делу или шум |
+|---|---|---|
+| `lapse-preview.ts:66`, `lapse-rollback.ts:66` | текст ошибки → `''` | шум: тест держит факт сообщения и код, не слова |
+| `lapse-preview.ts:156`, `lapse-rollback.ts:108` | `'data'` → `''` | шум: точка входа `import.meta.main`, тест на `data/` запрещён |
+| `lapse-rollback.ts:77` | «Ничего не записано.» → `''`, вызов убран | шум: отказ держат код 1 и неизменные байты |
+
+**Удалённые тесты:**
+
+| Что | Что защищал | Где покрыто |
+|---|---|---|
+| `backend/stream/src/student/uc/mark-abandoned.uc.test.ts` (4) | переход и событие по `by_mentor`; `STUDENT_NOT_FOUND`/`STREAM_NOT_FOUND`; чужой ментор — `ACCESS_DENIED`; одна запись из двух у человека | поведение ушло (D-OS-23); переход `abandon` и событие — Д-4, Д-12; «одна запись из двух» — Д-19 (две записи, срок своего потока); прав нет — входа для человека нет (крит. 5, 7) |
+| `student.ar.test.ts` — describe `StudentAr.markAbandoned` (3) | `abandonDetails` и событие по причине; `NOT_STUDYING` из исхода | Д-4 (событие `platform`), Д-10, Д-12 |
+| `student.ar.test.ts` — строка `markAbandoned(by_mentor)` таблицы «исход закрывает занятие» | уход закрывает открытое занятие | Д-4 «запись закрывает открытое занятие» (через `recordLapse`; таймер за 34 дня истёк — по таймеру, `record_closed` для записи платформы недостижим); `drop` и `complete` в таблице остались |
+| `student.ar.test.ts` — «уход: не начал сочетается с причиной» | признак по причине, «не начал» + причина | Д-13 (`test.each` четыре пары + «не начинал» с `self` и `platform`) |
+| `student.policy.test.ts` — строка `canMarkAbandoned` (4) | права снятия | правило ушло (Д-16) |
+| `abandonment-recipients.dqs.test.ts` — `mentor + inactivity`, `mentor + by_mentor` → студенту (2) | сообщение студенту о снятии | поведение сменилось: прежний `mentor` → `[]` (Д-17), студенту — по `platform` (Д-17, П-1) |
+| `frontend/streams/logic/src/manage-stream/student-removed.ncode.test.ts` (3) | поток от имени студента; причина → текст; ссылка на карточку потока | уведомление ушло; `studentLapsed` — Н-3 (комната Б) |
+| `student-outcome.scode.test.ts` — «снятие с учёбы» (1), `NOT_STUDYING` перечитывание (1), «отказ политики при снятии» (1), строки `abandon` в «подтверждение», «по человеку», «к следующему студенту» (3), проверка «снятие доступно» у зачисленного | снятие с экрана итога | поведение ушло; подтверждение, переходы «по человеку» и «к следующему», отказ политики, перечитывание отказа домена — те же тесты на итогах (`advanced`, `NOT_COMPLETABLE`); «действия нет» — И-1 (комната Б) |
+| `runners/bot/tests/e2e/mentoring.e2e.test.ts` — «снятие: подтверждение…» | снятие с подтверждением; «ровно одно» студенту; окно «ушёл» рядом с «завершил» | поведение ушло; «ровно одно» и окно «ушёл» — Л-2 (комната Б) |
+| снимки `studentRemoved` `removed`, `otherStream`, `byMentor` | тексты «Ты снят…», «Ментор снял тебя…» | уведомление ушло; `studentLapsed` — снимки Б |
+
+Тест-кит `mentoring-world`: `withAbandonRefusal` и ответ `markAbandoned` служили только удалённым тестам. Аудит тестов (`scripts/test-audit/`) — за менеджером (лист команд).
+
+**Оставлено комнате Б (точно):**
+1. § 5.7: экран `streamIdleTerm` (Def, сторис `viewStream`, код, представление, примеры `running`, `enrolling`, `completed`), кнопка «✏️ Срок без занятий» на `streamEdit` (`stream-edit.screen.ts`, `stream-edit.scode.ts` + тест, примеры); Э-1…Э-7 (T-DEBT-27 фрагмент `stream-edit.scode`); место в C-DEBT-117.
+2. § 5.8: уведомления `lapseWarning`, `lapseReported`, `studentLapsed`, `lapseRecorded` — Def, код, представления, тесты Н-1…Н-4, примеры превью, регистрации (модуль UI, `index.ts`, `streams-codes.ts`, `streams-chat.views.ts`, `open-school-bot.ui-app.ts`, превью). Сейчас в ветке у записи платформы сообщений нет, события цепочки без подписчиков.
+3. § 5.9: строка «📅 …» и «что будет» у «Оставить» во вкладе `studentIdleTask` (З-1, З-2).
+4. § 5.10: данные `left?: 'self' | 'stopped'` (`StudentOutcomeStanding`), тексты положения (`student-outcome.view.ts:10`–`:11`), JSDoc экрана (C-DEBT-112), И-1…И-4 (T-DEBT-27 фрагмент `student-outcome-standing`), Л-5 в `mentoring.e2e.test.ts`.
+5. e2e `streams-lapse.e2e.test.ts` — Л-1…Л-4, Л-6.
+6. Документы § 9: `platform/ui/docs/streams.md:60`, `mentoring.md:11`, `:27`, `:33`, `learning.md:58`, `docs/product/about/product.md:49`, `voice.md:35`; C-DEBT-112, T-DEBT-27; комментарий `platform/ui/src/streams/manage-stream/student-left.notification.ts:26`–`:30` (пишет «при снятии…»: теперь для `platform` ответ — `userId`/`lapseMentorId`, поля `mentorId` нет).
+7. Вне списка брифа, ловит критерий § 8 п. 6: `platform/ui/src/learning/my-study/study-hub.screen.ts:100` — описание «ушёл — сам или снят ментором», «брошенные и снятые тоже».
+8. Критерии § 8 п. 3 (Э-3, Л-1), 4 (И-2, Л-2), 6, 8, 10, 12.
+
+**Контракт для комнаты Б (факт кода):** `EditStreamUcDef` — вход `idleTerm?: string` (`StreamIdleTermVo`), ошибки += `STREAM_IDLE_TERM_CLOSED`; `GetStreamUcDef`/`StreamView` — `idleTermDays: number` всегда (признак правки — прежний `canEditEnrollment`); `GetStudentIdleUcDef` — `lapse?: {warnAt, warned, recordAt}`; `ListAbandonmentRecipientsUcDef` — элементы `{mentorId?, userId?, lapseMentorId?}`; события `StudentEvents.lapseWarning`, `lapseReported` — `{studentId, userId, streamId, days}`, `abandoned.who` += `platform`; `StudyTerm`, `STREAM_IDLE_TERM`, `StreamIdleTermVo`, `DEFAULT_IDLE_TERM_DAYS` — из `@o-scl/domain/stream/contract`; ошибка `StudentErrors.NOT_STUDYING.label` — «Студент уже не учится в потоке.» (её показывают карточка потока, экран «Оставить» и вклад студента — снимки не сдвинулись).
+
+**Все ли крайние случаи:** да по § 7 домена (Д-1…Д-19, П-1, С-2, С-3); добавлены: граница действительности предупреждений (`T = 34` / `35` при 34 днях), округление момента предупреждения до минуты, `idleSince` ровно в 19:00, недействительное предупреждение в прогнозе, обход ровно в 19:00 для «первого обхода», 26 дней ровно (`срок − 4`), файла студентов нет. **Лишних тестов** нет: объявления (`emits`, `rejects`, описания) не тестировались (TST-09).
+
+**Сомнения:** `firstSweep` в списке молчащих опирается на «обход раз в сутки» (`warnAt < at + сутки`) → альтернатива — открыть `nextSweep` агрегата наружу → выгода: одно знание часа; цена: ещё один вопрос Ar ради скрипта.
+
+**Кандидаты:** `bun test --update-snapshots` переписывает файл снимков целиком с другим порядком записей — diff превью нечитаем без ручной сборки (кандидат в лист команд: как обновлять снимки, не переставляя).
+
+**Хвосты:** § 5.12 называет репозитории и `StudentIdleFacts` для скрипта, но не говорит, что скрипту домен виден только через контракт — пришлось открыть `StudentIdleFacts`; `MemoryRepo.failOn` (сбой записи в тесте Job) искал в `node_modules/dmg-core/src` — гайд Job его не называет.

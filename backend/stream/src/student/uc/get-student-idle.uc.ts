@@ -20,9 +20,9 @@ type Input = ParsedInputOf<typeof GetStudentIdleUcDef>;
 /**
  * Простой записи на момент запроса: запись ищется по `studentId` и должна
  * относиться к потоку входа (`refs` задачи и адрес экрана не доверенные).
- * Дни, дела и отметки — `StudentAr.idleState` с фактами обхода
- * (`StudentIdleFacts`); прогресс и текущий шаг — `StudentProgressDqs` по
- * снимку потока.
+ * Дни, дела, отметки и прогноз цепочки срока — `StudentAr.idleState` с
+ * фактами обхода (`StudentIdleFacts`); прогресс и текущий шаг —
+ * `StudentProgressDqs` по снимку потока.
  */
 export class GetStudentIdleUc extends UseCaseFromDef<
   typeof GetStudentIdleUcDef,

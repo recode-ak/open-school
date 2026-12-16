@@ -89,6 +89,7 @@ const streamOf = (uuid = STREAM, mentorId = MENTOR): StreamWithRights => ({
   status: 'active',
   contentSnapshot: [],
   requiresEnrollmentKey: false,
+  idleTermDays: 30,
   canManage: false,
   canActivate: false,
   canComplete: false,

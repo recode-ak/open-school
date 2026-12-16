@@ -22,14 +22,17 @@ import {
 } from './student.state';
 import {
   type IdleState,
+  INACTIVITY_SWEEP_AT,
   type InactivityFacts,
+  LAPSE_STEP_DAYS,
+  type LapseOutlook,
   MINUTE_MS,
   type ModuleSign,
   type OutcomeCategory,
   OutcomeCategoryVo,
   type OutcomeSign,
   OutcomeSignVo,
-  REMOVE_AFTER_DAYS,
+  REPORT_AFTER_DAYS,
   SESSION_IDLE_MINUTES,
   SESSION_RETURN_WINDOW_MINUTES,
   type SessionStats,
@@ -43,6 +46,7 @@ const {
   ALREADY_KEPT,
   AWAITS_OUTCOME,
   IDLE_RESUMED,
+  LAPSE_NOT_DUE,
   NOT_ABANDONED,
   NOT_ENROLLED,
   NOT_STUDYING,
@@ -131,9 +135,10 @@ export const StudentArDef = AggregateDef.define({
       },
     },
     abandon: {
-      from: ['enrolled', 'active'],
+      from: ['active'],
       to: 'abandoned',
       rejects: {
+        enrolled: NOT_STUDYING,
         abandoned: NOT_STUDYING,
         advanced: NOT_STUDYING,
         not_advanced: NOT_STUDYING,
@@ -214,14 +219,16 @@ type NextPreference = NonNullable<
 >['nextPreference'];
 
 /**
- * Студент наружу: state без отметок простоя, решения «Оставить» и сырых
- * занятий плюс ответы вопросов агрегата. Клиенты не разбирают `status` и занятия сами.
+ * Студент наружу: state без отметок простоя, решения «Оставить»,
+ * предупреждений о записи и сырых занятий плюс ответы вопросов агрегата.
+ * Клиенты не разбирают `status` и занятия сами.
  */
 export const StudentView = v.pipe(
   v.object({
     ...v.omit(StudentState, [
       'notices',
       'mentorKeep',
+      'lapseWarnings',
       'alumniReview',
       'studySessions',
     ]).entries,
@@ -260,6 +267,21 @@ export type CreateStudent = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Что обходу пора сделать с цепочкой срока без занятий: предупредить
+ * студента, предупредить ментора или тихо снять недействительные
+ * предупреждения. Варианты взаимоисключающие.
+ */
+type LapseStep = 'student' | 'mentor' | 'reset';
+
+/** Ответ правила обхода: дни простоя, отметки 5/7 и шаг цепочки срока. */
+type DueNotices = {
+  readonly days: number;
+  readonly student: boolean;
+  readonly mentor: boolean;
+  readonly lapse?: LapseStep;
+};
 
 /**
  * Агрегат Student — запись пользователя на потоке: выдача и завершение шагов,
@@ -486,13 +508,14 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       case 'declined':
         return [];
       case 'abandoned': {
-        // Legacy-запись abandoned без abandonDetails — без признака причины
+        // Legacy-запись abandoned без abandonDetails — без признака причины;
+        // запись платформы и прежние записи ментора — «перестал учиться»
         const cause = this.state.abandonDetails?.cause;
         const signs: OutcomeSign[] = [];
         if (this.neverStarted()) signs.push('never_started');
         if (cause === 'voluntary') signs.push('left_voluntarily');
         else if (cause === 'by_mentor' || cause === 'inactivity') {
-          signs.push('removed_by_mentor');
+          signs.push('stopped_studying');
         }
         return signs;
       }
@@ -578,12 +601,53 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Пора ли обходу сообщить о простое — студенту или ментору (правило —
-   * `dueNotices`).
+   * Пора ли обходу тронуть простой: сообщить студенту или ментору,
+   * предупредить о записи «перестал учиться» или снять недействительные
+   * предупреждения (правило — `dueNotices`).
    */
   needsInactivityNotice(at: Timestamp, facts: InactivityFacts): boolean {
     const due = this.dueNotices(at, facts);
-    return due.student || due.mentor;
+    return due.student || due.mentor || due.lapse !== undefined;
+  }
+
+  /**
+   * Пора ли записать «перестал учиться»: простой идёт, предупреждения
+   * студенту и ментору действительны (простой не меньше срока потока) и от
+   * предупреждения ментору прошло не меньше 2 полных дней.
+   */
+  lapseDue(at: Timestamp, facts: InactivityFacts): boolean {
+    const warnings = this.validLapseWarnings(at, facts);
+    return (
+      this.idleGoes(facts) &&
+      warnings?.mentorAt !== undefined &&
+      this.fullDays(warnings.mentorAt, at) >= LAPSE_STEP_DAYS
+    );
+  }
+
+  /**
+   * Прогноз цепочки срока на момент `at`: простой идёт и есть `idleSince()` —
+   * иначе нет. Предупреждение студенту — действительное или ближайший обход,
+   * когда простой дойдёт до срока; ментору — ближайший обход через 2 дня после
+   * предупреждения (или уже было); запись — ближайший обход через 2 дня после
+   * ментора. Даты — моменты обхода (`INACTIVITY_SWEEP_AT`).
+   */
+  lapseOutlook(
+    at: Timestamp,
+    facts: InactivityFacts,
+  ): LapseOutlook | undefined {
+    const since = this.idleSince();
+    if (!this.idleGoes(facts) || since === undefined) return undefined;
+    const warnings = this.validLapseWarnings(at, facts);
+    const step = LAPSE_STEP_DAYS * DAY_MS;
+    const warnAt =
+      warnings?.studentAt ??
+      this.nextSweep(Math.max(at, since + facts.idleTermDays * DAY_MS));
+    const mentorAt = warnings?.mentorAt ?? this.nextSweep(warnAt + step);
+    return {
+      warnAt,
+      warned: warnings !== undefined,
+      recordAt: this.nextSweep(mentorAt + step),
+    };
   }
 
   /**
@@ -614,12 +678,14 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Простой на момент `at`: полные дни, ждут ли дела студента и ментора,
-   * отметки обхода и решение «Оставить» — одно чтение для карточек дел.
+   * отметки обхода, решение «Оставить» и прогноз цепочки срока — одно чтение
+   * для карточек дел.
    */
   idleState(at: Timestamp, facts: InactivityFacts): IdleState {
     const studentNoticedAt = this.noticedAt('inactivity_warn_student');
     const mentorNoticedAt = this.noticedAt('inactivity_warn_mentor');
     const keep = this.state.mentorKeep;
+    const lapse = this.lapseOutlook(at, facts);
     return {
       days: this.inactiveDays(at),
       stalled: this.stalledCase(facts),
@@ -627,6 +693,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       ...(studentNoticedAt === undefined ? {} : { studentNoticedAt }),
       ...(mentorNoticedAt === undefined ? {} : { mentorNoticedAt }),
       ...(keep === undefined ? {} : { keep: { ...keep } }),
+      ...(lapse === undefined ? {} : { lapse }),
     };
   }
 
@@ -640,8 +707,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Состояние наружу: state без `notices`, `mentorKeep`, `alumniReview` и `studySessions`,
-   * блок `session` и ответы вопросов.
+   * Состояние наружу: state без `notices`, `mentorKeep`, `lapseWarnings`,
+   * `alumniReview` и `studySessions`, блок `session` и ответы вопросов.
    */
   override view(): StudentView {
     return this.stateView();
@@ -749,21 +816,28 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Снятие с учёбы: зачислен | учится → ушёл `{ mentor, cause }`; событие
-   * `abandoned`. Открытое занятие закрывается без события.
+   * Запись «перестал учиться» платформой (шаг обхода): учится → ушёл
+   * `{ platform, inactivity }`, событие `abandoned`. Только когда пора
+   * (`lapseDue`): без двух предупреждений — `LAPSE_NOT_DUE` без изменений;
+   * инвариант держит агрегат, а не Job. Открытое занятие закрывается без
+   * события.
    */
-  markAbandoned(
-    cause: 'inactivity' | 'by_mentor',
+  recordLapse(
     at: Timestamp,
-  ): Result<void, RejectOf<typeof StudentArDef, 'abandon'>> {
+    facts: InactivityFacts,
+  ): Result<
+    void,
+    ErrorOf<typeof LAPSE_NOT_DUE> | RejectOf<typeof StudentArDef, 'abandon'>
+  > {
+    if (!this.lapseDue(at, facts)) return LAPSE_NOT_DUE.err();
     return this.transition('abandon', at, (draft, emit) => {
-      draft.abandonDetails = { who: 'mentor', cause };
+      draft.abandonDetails = { who: 'platform', cause: 'inactivity' };
       this.closeOnRecordEnd(draft, at);
       emit(
         StudentEvents.abandoned.make({
           ...this.ref(),
-          who: 'mentor',
-          cause,
+          who: 'platform',
+          cause: 'inactivity',
         }),
       );
       return ok();
@@ -1176,12 +1250,15 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * Обход простоя: по правилу `dueNotices` ставит отметки «сообщено» (время
    * до минуты) и публикует `inactivityWarning` студенту и
    * `inactivityReported` ментору — по разу на простой; ментору снова, когда
-   * вышел срок «Оставить». Нечего сообщать — без изменений.
+   * вышел срок «Оставить». Цепочка срока — там же: предупреждение студенту
+   * (`lapseWarning`), ментору (`lapseReported`) или тихий сброс
+   * недействительных предупреждений. Нечего делать — без изменений.
    */
   noticeInactivity(at: Timestamp, facts: InactivityFacts): Result<void, never> {
     const due = this.dueNotices(at, facts);
-    if (!due.student && !due.mentor) return ok();
+    if (!due.student && !due.mentor && due.lapse === undefined) return ok();
     const sentAt = Math.floor(at / MINUTE_MS) * MINUTE_MS;
+    const studentAt = this.state.lapseWarnings?.studentAt ?? sentAt;
     return this.change(at, (draft, emit) => {
       const sent: StudentNoticeKind[] = [];
       if (due.student) sent.push('inactivity_warn_student');
@@ -1197,6 +1274,15 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       }
       if (due.mentor) {
         emit(StudentEvents.inactivityReported.make({ ...ids, days: due.days }));
+      }
+      if (due.lapse === 'reset') delete draft.lapseWarnings;
+      if (due.lapse === 'student') {
+        draft.lapseWarnings = { studentAt: sentAt };
+        emit(StudentEvents.lapseWarning.make({ ...ids, days: due.days }));
+      }
+      if (due.lapse === 'mentor') {
+        draft.lapseWarnings = { studentAt, mentorAt: sentAt };
+        emit(StudentEvents.lapseReported.make({ ...ids, days: due.days }));
       }
       return ok();
     });
@@ -1275,10 +1361,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    */
   private stateView(at?: Timestamp): StudentView {
     const {
-      notices: _,
-      mentorKeep: __,
-      alumniReview: ___,
-      studySessions: ____,
+      notices,
+      mentorKeep,
+      lapseWarnings,
+      alumniReview,
+      studySessions,
       ...rest
     } = structuredClone(this.state);
     return {
@@ -1337,11 +1424,15 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.state.status === 'active' && streamRunning && !awaitsOutcome;
   }
 
-  /** Цепочка простоя непуста: есть отметка обхода или решение «Оставить». */
+  /**
+   * Цепочка простоя непуста: есть отметка обхода, решение «Оставить» или
+   * предупреждение о записи «перестал учиться».
+   */
   private hasIdleChain(): boolean {
     return (
       (this.state.notices?.length ?? 0) > 0 ||
-      this.state.mentorKeep !== undefined
+      this.state.mentorKeep !== undefined ||
+      this.state.lapseWarnings !== undefined
     );
   }
 
@@ -1358,10 +1449,42 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     if (resumed) emit(StudentEvents.studyResumed.make(this.ref()));
   }
 
-  /** Тихий сброс цепочки простоя: отметки и решение «Оставить». */
+  /** Тихий сброс цепочки простоя: отметки, решение «Оставить» и предупреждения о записи. */
   private clearIdle(draft: StudentState): void {
     draft.notices = [];
     delete draft.mentorKeep;
+    delete draft.lapseWarnings;
+  }
+
+  /**
+   * Предупреждения о записи, пока действительны: простой не меньше срока
+   * потока. Срок увеличили и простой стал меньше — недействительны (обход их
+   * снимет).
+   */
+  private validLapseWarnings(
+    at: Timestamp,
+    facts: InactivityFacts,
+  ): StudentState['lapseWarnings'] {
+    const warnings = this.state.lapseWarnings;
+    return this.inactiveDays(at) >= facts.idleTermDays ? warnings : undefined;
+  }
+
+  /** Полных суток от `from` до `at`. */
+  private fullDays(from: Timestamp, at: Timestamp): number {
+    return Math.floor((at - from) / DAY_MS);
+  }
+
+  /** Первый момент обхода (`INACTIVITY_SWEEP_AT` по UTC) не раньше `t`. */
+  private nextSweep(t: Timestamp): Timestamp {
+    const day = new Date(t);
+    const sweep = Date.UTC(
+      day.getUTCFullYear(),
+      day.getUTCMonth(),
+      day.getUTCDate(),
+      INACTIVITY_SWEEP_AT.hour,
+      INACTIVITY_SWEEP_AT.minute,
+    );
+    return sweep >= t ? sweep : sweep + DAY_MS;
   }
 
   /**
@@ -1379,16 +1502,10 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * дней не меньше порога: студенту — с 5-го дня, если в этот простой не
    * сообщено; ментору — с 7-го, если не сообщено или срок «Оставить» вышел
    * (`until ≤ at`), а отметка не новее решения. Ждущему итога, зачисленному
-   * и в неидущем потоке — никому; выданные отметки остаются.
+   * и в неидущем потоке — никому; выданные отметки остаются. Шаг цепочки
+   * срока — `lapseStep`.
    */
-  private dueNotices(
-    at: Timestamp,
-    facts: InactivityFacts,
-  ): {
-    days: number;
-    student: boolean;
-    mentor: boolean;
-  } {
+  private dueNotices(at: Timestamp, facts: InactivityFacts): DueNotices {
     const days = this.inactiveDays(at);
     const goes = this.idleGoes(facts) && days >= WARN_AFTER_DAYS;
     const mentorAt = this.noticedAt('inactivity_warn_mentor');
@@ -1398,13 +1515,41 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       keep.until <= at &&
       mentorAt !== undefined &&
       mentorAt <= keep.at;
+    const lapse = this.lapseStep(at, days, facts);
     return {
       days,
       student: goes && this.noticedAt('inactivity_warn_student') === undefined,
       mentor:
         goes &&
-        days >= REMOVE_AFTER_DAYS &&
+        days >= REPORT_AFTER_DAYS &&
         (mentorAt === undefined || keepExpired),
+      ...(lapse === undefined ? {} : { lapse }),
     };
+  }
+
+  /**
+   * Шаг цепочки срока без занятий в `at`. Предупреждения есть, а простой
+   * меньше срока (срок увеличили) — тихий сброс. Иначе нужен идущий простой с
+   * моментом начала (`idleSince`; нет — цепочки нет): дней не меньше срока и
+   * предупреждения нет — студенту; студенту было не меньше 2 полных дней
+   * назад, ментору нет — ментору. Шаги — от фактических предупреждений.
+   */
+  private lapseStep(
+    at: Timestamp,
+    days: number,
+    facts: InactivityFacts,
+  ): LapseStep | undefined {
+    const warnings = this.state.lapseWarnings;
+    if (warnings !== undefined && days < facts.idleTermDays) return 'reset';
+    if (!this.idleGoes(facts) || this.idleSince() === undefined) {
+      return undefined;
+    }
+    if (warnings === undefined) {
+      return days >= facts.idleTermDays ? 'student' : undefined;
+    }
+    const mentorDue =
+      warnings.mentorAt === undefined &&
+      this.fullDays(warnings.studentAt, at) >= LAPSE_STEP_DAYS;
+    return mentorDue ? 'mentor' : undefined;
   }
 }

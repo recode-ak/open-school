@@ -2,7 +2,6 @@ import {
   CompleteStudentUcDef,
   GetStreamUcDef,
   GetStudentProgressUcDef,
-  MarkAbandonedUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
@@ -31,8 +30,8 @@ const STATES = ['enrolled', 'studying', 'completed', 'left'] as const;
 const OUTCOMES = ['advanced', 'not_advanced', 'unfinished'] as const;
 
 /**
- * «Итог»: ментор ставит студенту итог по модулю, меняет его или снимает
- * студента с учёбы. Права — `canManage` потока из адреса, положение записи —
+ * «Итог»: ментор ставит студенту итог по модулю или меняет его; учёбу ментор
+ * не заканчивает (D-OS-23). Права — `canManage` потока из адреса, положение записи —
  * из признаков записи (`GetStudentProgressUcDef`): экран их не пересчитывает
  * (D-72). Запись должна принадлежать потоку адреса, иначе — «студент не
  * найден». Адрес — поток и запись: значения адреса попадают в `data/links`;
@@ -42,8 +41,8 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
   name: 'studentOutcome',
   label: '🎯 Итог',
   description:
-    'Итог студента по модулю: три итога по словарю («Пройден», «Пройден, но не освоен», «Не пройден») и «Снять с учёбы». Каждый итог и снятие — с подтверждением: студент получит сообщение. Заголовок «Итог» или «Сменить итог» (итог уже есть, он показан строкой «Сейчас»). Без права управлять потоком действий нет; зачисленному, не начавшему, итоги отключены с причиной домена; у закрытой записи скрыты все четыре действия, после итога скрыто «Снять с учёбы». Запись должна быть из потока адреса.',
-  hint: 'Поставь итог по модулю или сними студента с учёбы',
+    'Итог студента по модулю: три итога по словарю («Пройден», «Пройден, но не освоен», «Не пройден»). Каждый итог — с подтверждением: студент получит сообщение. Заголовок «Итог» или «Сменить итог» (итог уже есть, он показан строкой «Сейчас»). Без права управлять потоком действий нет; зачисленному, не начавшему, итоги отключены с причиной домена; у ушедшего итоги скрыты. Запись должна быть из потока адреса.',
+  hint: 'Поставь итог по модулю',
   params: v.strictObject({
     streamId: F.uuid('потока записи'),
     studentId: F.uuid('записи студента'),
@@ -121,19 +120,6 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
         description: OUTCOME_NOTICE,
       },
     },
-    abandon: {
-      label: '⛔ Снять с учёбы',
-      description:
-        'Снимает студента с учёбы по решению ментора: причина `by_mentor`, студент получает сообщение; доступно зачисленному и учащемуся, после итога и у ушедшего скрыто; после — карточка студента входа, откуда пришли.',
-      hint: 'Снять студента с учёбы',
-      uc: MarkAbandonedUcDef,
-      to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
-      confirm: {
-        label: 'Снять студента с учёбы?',
-        description:
-          'Студент будет исключён из группы студентов и получит сообщение.',
-      },
-    },
     toStudent: {
       label: '⬅️ К студенту',
       description:
@@ -142,15 +128,11 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
     },
   },
-  catches: [
-    StudentErrors.NOT_COMPLETABLE,
-    StudentErrors.NOT_STUDYING,
-    StudentErrors.NOT_FOUND,
-  ],
+  catches: [StudentErrors.NOT_COMPLETABLE, StudentErrors.NOT_FOUND],
   examples: {
     studying: {
       label: 'Студент учится',
-      description: 'Ментор потока: итога нет, все четыре действия доступны.',
+      description: 'Ментор потока: итога нет, три итога доступны.',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -162,7 +144,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     completed: {
       label: 'Итог уже есть',
       description:
-        'Итог поставлен: заголовок «Сменить итог», «Сейчас: Пройден»; снятие скрыто.',
+        'Итог поставлен: заголовок «Сменить итог», «Сейчас: Пройден».',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -174,8 +156,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     },
     enrolled: {
       label: 'Студент ещё не начал',
-      description:
-        'Зачислен, шагов нет: итоги отключены с причиной, снятие доступно.',
+      description: 'Зачислен, шагов нет: итоги отключены с причиной.',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -186,8 +167,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     },
     left: {
       label: 'Студент ушёл',
-      description:
-        'Запись закрыта: все четыре действия скрыты, остаётся «К студенту».',
+      description: 'Запись закрыта: итоги скрыты, остаётся «К студенту».',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -205,7 +185,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     viewer: {
       label: 'Без прав',
       description:
-        'Человек потоком не управляет: четыре действия скрыты, остаётся «К студенту».',
+        'Человек потоком не управляет: итоги скрыты, остаётся «К студенту».',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,

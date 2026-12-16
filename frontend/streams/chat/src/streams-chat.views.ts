@@ -25,7 +25,6 @@ import { StreamTopicFinishedView } from './manage-stream/stream-topic-finished.v
 import { StreamTopicWelcomeView } from './manage-stream/stream-topic-welcome.view';
 import { StudentGroupLeftView } from './manage-stream/student-group-left.view';
 import { StudentLeftView } from './manage-stream/student-left.view';
-import { StudentRemovedView } from './manage-stream/student-removed.view';
 import { TopicRemovalSoonView } from './manage-stream/topic-removal-soon.view';
 import { StreamCreateView } from './new-stream/stream-create.view';
 import { StreamModulePickView } from './new-stream/stream-module-pick.view';
@@ -53,7 +52,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StreamEnrollView,
   StreamEnrolledView,
   StreamLeftView,
-  StudentRemovedView,
   StudentLeftView,
   StudentGroupSetupView,
   StudentGroupLeftView,

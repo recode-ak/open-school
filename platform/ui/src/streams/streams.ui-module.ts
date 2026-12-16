@@ -33,7 +33,6 @@ import { StreamTopicFinishedNotificationDef } from './manage-stream/stream-topic
 import { StreamTopicWelcomeNotificationDef } from './manage-stream/stream-topic-welcome.notification';
 import { StudentGroupLeftNotificationDef } from './manage-stream/student-group-left.notification';
 import { StudentLeftNotificationDef } from './manage-stream/student-left.notification';
-import { StudentRemovedNotificationDef } from './manage-stream/student-removed.notification';
 import { TopicRemovalSoonNotificationDef } from './manage-stream/topic-removal-soon.notification';
 import { NewStreamStoryDef } from './new-stream/new-stream.story';
 import { StreamCreateScreenDef } from './new-stream/stream-create.screen';
@@ -105,7 +104,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     // gen:stories
   ],
   notifications: [
-    StudentRemovedNotificationDef,
     StudentLeftNotificationDef,
     StudentGroupSetupNotificationDef,
     StudentGroupLeftNotificationDef,

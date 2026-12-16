@@ -4,14 +4,14 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/editStream` · открыт человеку
 
-Меняет название, тексты, место, момент старта и кодовое слово потока в пределах, которые допускает его статус.
+Меняет название, тексты, место, момент старта, кодовое слово и срок без занятий потока в пределах, которые допускает его статус.
 
 Код: `platform/domain/src/stream/stream/uc/edit-stream.uc.ts`, `backend/stream/src/stream/uc/edit-stream.uc.ts`
 
 ## Связи
 
 - → Проверяет правило: [Старт не в прошлом](stream.md#startNotInPast)
-- → Отказывает ошибкой: [Поток в архиве — его не меняют](errors.md#stream/STREAM_ARCHIVED_READONLY), [Набор закрыт — дату старта больше не поменять](errors.md#stream/STREAM_ENROLLMENT_FIELDS_LOCKED), [Поток завершён — кодовое слово больше не меняют](errors.md#stream/STREAM_ENROLLMENT_KEY_CLOSED), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Время старта уже прошло — укажи дату и время позже текущих](errors.md#stream/STREAM_START_IN_PAST)
+- → Отказывает ошибкой: [Поток в архиве — его не меняют](errors.md#stream/STREAM_ARCHIVED_READONLY), [Набор закрыт — дату старта больше не поменять](errors.md#stream/STREAM_ENROLLMENT_FIELDS_LOCKED), [Поток завершён — кодовое слово больше не меняют](errors.md#stream/STREAM_ENROLLMENT_KEY_CLOSED), [Срок без занятий меняется, пока поток не завершён](errors.md#stream/STREAM_IDLE_TERM_CLOSED), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Время старта уже прошло — укажи дату и время позже текущих](errors.md#stream/STREAM_START_IN_PAST)
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Вызывает UC: [🗑️ Убрать слово](../../openSchoolUi/streams/streamEdit.md#clearKey), [✏️ Описание](../../openSchoolUi/streams/streamEdit.md#editDescription), [✏️ Кодовое слово](../../openSchoolUi/streams/streamEdit.md#editKey), [✏️ Дата старта](../../openSchoolUi/streams/streamEdit.md#editStart)
 
@@ -36,6 +36,7 @@
 | `venue` | string \| null | нет | Место встречи потока; null — убрать |  |
 | `startDate` | integer | нет | Время начала потока |  |
 | `enrollmentKey` | string \| null | нет | Кодовое слово для зачисления; null — убрать | чувствительное |
+| `idleTerm` | string | нет | Срок без занятий: 30d — тридцать дней, 4w — четыре недели; от 10d до 90d |  |
 | `expectedVersion` | integer | нет | Версия потока, которую видел клиент |  |
 
 ### `output`

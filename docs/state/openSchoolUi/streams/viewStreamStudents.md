@@ -12,7 +12,6 @@
 
 - Старт: [🎓 Карточка студента](studentCard.md)
 - Уведомление [Новый студент](studentEnrolled.md), событие [Студент зачислен](../../open-school/stream/events.md#student/enrolled) → [🎓 Карточка студента](studentCard.md)
-- Действие [⛔ Снять с учёбы](../mentoring/studentOutcome.md#abandon) на экране [🎯 Итог](../mentoring/studentOutcome.md) → [🎓 Карточка студента](studentCard.md)
 - Действие [✅ Пройден](../mentoring/studentOutcome.md#advanced) на экране [🎯 Итог](../mentoring/studentOutcome.md) → [🎓 Карточка студента](studentCard.md)
 - Действие [🟡 Пройден, но не освоен](../mentoring/studentOutcome.md#notAdvanced) на экране [🎯 Итог](../mentoring/studentOutcome.md) → [🎓 Карточка студента](studentCard.md)
 - Действие [⬅️ К студенту](../mentoring/studentOutcome.md#toStudent) на экране [🎯 Итог](../mentoring/studentOutcome.md) → [🎓 Карточка студента](studentCard.md)

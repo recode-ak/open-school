@@ -11,6 +11,7 @@ import {
   venueChange,
   venueChangeHint,
 } from '../../shared/stream-fields';
+import { StreamIdleTermVo } from '../../study-term';
 import { StreamArDef } from '../stream.ar';
 import { StreamErrors } from '../stream.errors';
 import { StreamPolicy } from '../stream.policy';
@@ -23,7 +24,8 @@ const { entries } = StreamState;
  * D-57: `expectedVersion` — устаревшая форма не применяется молча.
  *
  * Правка потока: один UC на все изменяемые поля, «не прислано — не менять»,
- * `null` очищает необязательный текст и слово. Инвариант по статусу (что
+ * `null` очищает необязательный текст и слово; срок без занятий — строкой
+ * `Nd`/`Nw` в границах `STREAM_IDLE_TERM`. Инвариант по статусу (что
  * можно менять) — в `StreamAr.edit`; здесь только «правку делает ментор
  * потока, организатор школы или администратор» и «старт не в прошлом» на
  * изменённый старт.
@@ -32,7 +34,7 @@ export const EditStreamUcDef = UseCaseDef.define({
   name: 'editStream',
   label: 'Изменить поток',
   description:
-    'Меняет название, тексты, место, момент старта и кодовое слово потока в пределах, которые допускает его статус.',
+    'Меняет название, тексты, место, момент старта, кодовое слово и срок без занятий потока в пределах, которые допускает его статус.',
   type: 'command',
   aggregate: StreamArDef,
   callers: ['user'],
@@ -68,6 +70,7 @@ export const EditStreamUcDef = UseCaseDef.define({
     enrollmentKey: F.meaning(enrollmentKeyChange, {
       hint: enrollmentKeyChangeHint,
     }),
+    idleTerm: v.optional(StreamIdleTermVo),
     expectedVersion: F.expectedVersion('потока'),
   }),
   output: v.object({
@@ -78,6 +81,7 @@ export const EditStreamUcDef = UseCaseDef.define({
     StreamErrors.START_IN_PAST,
     StreamErrors.ENROLLMENT_FIELDS_LOCKED,
     StreamErrors.ENROLLMENT_KEY_CLOSED,
+    StreamErrors.IDLE_TERM_CLOSED,
     StreamErrors.ARCHIVED_READONLY,
   ],
 });

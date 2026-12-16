@@ -145,7 +145,6 @@ export { StreamTopicFinishedNotificationDef } from './streams/manage-stream/stre
 export { StreamTopicWelcomeNotificationDef } from './streams/manage-stream/stream-topic-welcome.notification';
 export { StudentGroupLeftNotificationDef } from './streams/manage-stream/student-group-left.notification';
 export { StudentLeftNotificationDef } from './streams/manage-stream/student-left.notification';
-export { StudentRemovedNotificationDef } from './streams/manage-stream/student-removed.notification';
 export { TopicRemovalSoonNotificationDef } from './streams/manage-stream/topic-removal-soon.notification';
 export { NewStreamStoryDef } from './streams/new-stream/new-stream.story';
 export { StreamCreateScreenDef } from './streams/new-stream/stream-create.screen';

@@ -255,3 +255,40 @@ describe('EditStreamUc — версия (D-57)', () => {
     nothingWritten();
   });
 });
+
+// Д-3 (Ф5): срок без занятий во входе — строка `Nd`/`Nw` (10–90), UC переводит
+// её в дни; неверный срок — отказ схемы входа, поток не тронут. Замки по
+// статусу — `StreamAr.edit` (`stream.ar.test.ts`).
+describe('EditStreamUc — срок без занятий', () => {
+  beforeEach(() => env.streams.seed(state('active')));
+
+  it("'2w' → поток 14 дней", async () => {
+    const res = await uc().handle({ ...base, idleTerm: '2w' }, mentor, REQ);
+
+    expect(expectOk(res)).toEqual({ changed: true });
+    expect(savedState().idleTermDays).toBe(14);
+  });
+
+  it.each(['9d', '91d', '13w', ''])(
+    '%p — INPUT_VALIDATION, поток не тронут',
+    async (idleTerm) => {
+      const res = await uc().handle({ ...base, idleTerm }, mentor, REQ);
+
+      expectErr(res, 'INPUT_VALIDATION');
+      nothingWritten();
+    },
+  );
+
+  it('срок не прислан — при правке описания прежний', async () => {
+    env.streams.seed(state('active', { idleTermDays: 20 }));
+
+    const res = await uc().handle(
+      { ...base, description: 'Другое' },
+      mentor,
+      REQ,
+    );
+
+    expect(expectOk(res)).toEqual({ changed: true });
+    expect(savedState().idleTermDays).toBe(20);
+  });
+});

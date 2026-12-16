@@ -339,7 +339,7 @@ export const StudentCardScreenDef = ScreenDef.define({
                 'unfinished',
                 'never_started',
                 'left_voluntarily',
-                'removed_by_mentor',
+                'stopped_studying',
               ]),
             ),
             v.description(

@@ -11,8 +11,9 @@ import { MODULE_OUTCOMES } from '../student.state';
  * Исход студента, который указывает ментор потока или администратор (исход
  * можно сменить). `completed` — первая постановка, `outcomeChanged` — смена
  * на другой исход; сброс
- * выбранного «что дальше» при смене — `nextPreferenceChosen`. Уход с учёбы —
- * `markAbandoned`.
+ * выбранного «что дальше» при смене — `nextPreferenceChosen`. Уход с учёбы
+ * исходом не ставится: студент уходит сам или запись делает платформа по
+ * сроку без занятий (D-OS-23).
  */
 export const CompleteStudentUcDef = UseCaseDef.define({
   name: 'completeStudent',

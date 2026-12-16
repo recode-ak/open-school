@@ -96,6 +96,12 @@ export const StreamErrors = ErrorDef.define('STREAM', {
     description:
       'Кодовое слово правится в наборе и пока поток идёт; в завершённом потоке оно закрыто.',
   },
+  IDLE_TERM_CLOSED: {
+    kind: 'conflict',
+    label: 'Срок без занятий меняется, пока поток не завершён',
+    description:
+      'Срок без занятий правится в наборе и пока поток идёт; у завершённого потока простоя нет — срок не нужен.',
+  },
   ARCHIVED_READONLY: {
     kind: 'conflict',
     label: 'Поток в архиве — его не меняют',

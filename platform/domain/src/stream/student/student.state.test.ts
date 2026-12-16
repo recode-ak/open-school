@@ -86,7 +86,11 @@ describe('StudentState — отметки простоя и «Оставить»
     { kind: 'inactivity_warn_student', sentAt: T + 5 * DAY },
     { kind: 'inactivity_warn_mentor', sentAt: T + 7 * DAY },
   ];
-  const running = { awaitsOutcome: false, streamRunning: true };
+  const running = {
+    awaitsOutcome: false,
+    streamRunning: true,
+    idleTermDays: 30,
+  };
 
   it('старая запись без mentorKeep с отметками обоих видов — читается, правило простоя видит отметки', () => {
     const result = parse({ ...record, notices });
@@ -120,5 +124,76 @@ describe('StudentState — отметки простоя и «Оставить»
     expect(result.success).toBe(true);
     expect(result.output).not.toHaveProperty('mentorKeep');
     expect(result.output).toMatchObject({ notices });
+  });
+});
+
+// Д-15 (Ф5): запись платформы и предупреждения о записи. Старая запись
+// читается новым кодом; новая — прежней схемой (откат): предупреждения
+// отбрасываются, а `who: 'platform'` прежняя схема не читает — откат после
+// первой записи только с обратной правкой `platform → mentor`
+// (`scripts/lapse-rollback.ts`).
+describe('StudentState — запись «перестал учиться» и предупреждения (Д-15)', () => {
+  const lapseWarnings = { studentAt: T + 30 * DAY, mentorAt: T + 32 * DAY };
+  /** Схема записи до Т3 Ф5: инициатор ухода — только сам или ментор. */
+  const previous = v.object({
+    ...v.omit(StudentState, ['lapseWarnings', 'abandonDetails']).entries,
+    abandonDetails: v.optional(
+      v.object({
+        who: v.picklist(['self', 'mentor']),
+        cause: v.picklist(['voluntary', 'inactivity', 'by_mentor']),
+      }),
+    ),
+  });
+  const abandoned = { ...record, status: 'abandoned', updatedAt: T };
+
+  it.each([
+    ['{mentor, by_mentor}', { who: 'mentor', cause: 'by_mentor' }],
+    ['{mentor, inactivity}', { who: 'mentor', cause: 'inactivity' }],
+    ['без abandonDetails', undefined],
+  ] as const)('старая запись abandoned %s — читается', (_, details) => {
+    const result = parse(
+      details === undefined
+        ? abandoned
+        : { ...abandoned, abandonDetails: details },
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it('новая запись с предупреждениями — читается и сохраняет поле', () => {
+    const result = parse({ ...record, lapseWarnings });
+
+    expect(result.success).toBe(true);
+    expect(result.output).toMatchObject({ lapseWarnings });
+  });
+
+  it('новая запись с предупреждениями прежней схемой — успех, поле отброшено', () => {
+    const result = v.safeParse(previous, {
+      ...record,
+      updatedAt: T,
+      lapseWarnings,
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.output).not.toHaveProperty('lapseWarnings');
+  });
+
+  it('запись платформы {platform, inactivity} — новый код читает, прежняя схема — отказ', () => {
+    const lapsed = {
+      ...abandoned,
+      abandonDetails: { who: 'platform', cause: 'inactivity' },
+    };
+
+    expect(parse(lapsed).success).toBe(true);
+    expect(v.safeParse(previous, lapsed).success).toBe(false);
+  });
+
+  it('после обратной правки {mentor, inactivity} — прежняя схема читает', () => {
+    const rolledBack = {
+      ...abandoned,
+      abandonDetails: { who: 'mentor', cause: 'inactivity' },
+    };
+
+    expect(v.safeParse(previous, rolledBack).success).toBe(true);
   });
 });

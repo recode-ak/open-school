@@ -1,11 +1,13 @@
 import {
   EditStreamUcDef,
+  STREAM_IDLE_TERM,
   type StreamAr,
   type StreamEdit,
   StreamErrors,
   type StreamModuleDef,
+  StudyTerm,
 } from '@o-scl/domain/stream';
-import { err, ok, type Timestamp } from 'dmg-core';
+import { CoreErrors, err, ok, type Timestamp } from 'dmg-core';
 import {
   type ParsedInputOf,
   type UnitOfWork,
@@ -57,16 +59,30 @@ export class EditStreamUc extends UseCaseFromDef<
     // Устаревшее действие клиента — отказ до правки (D-57).
     const expected = this.expectVersion(stream, input.expectedVersion);
     if (!expected.ok) return expected;
-    const edited = stream.edit(this.change(input), this.now());
+    const { idleTerm } = input;
+    const idleTermDays =
+      idleTerm === undefined
+        ? undefined
+        : StudyTerm.days(idleTerm, STREAM_IDLE_TERM);
+    // Вход уже разобран схемой `StreamIdleTermVo` тем же правилом: ветка — страховка
+    if (idleTerm !== undefined && idleTermDays === undefined) {
+      return CoreErrors.INPUT_VALIDATION.err({
+        issues: [{ path: 'idleTerm', message: 'Срок вне формата или границ' }],
+      });
+    }
+    const edited = stream.edit(this.change(input, idleTermDays), this.now());
     if (!edited.ok) return edited;
     const changed = edited.value === 'changed';
     if (changed) uow.register(stream, this.resolve.streams);
     return ok({ changed });
   }
 
-  /** Вход UC → правка Ar: поле в поле, без адреса и версии. */
-  private change(input: Input): StreamEdit {
-    const { streamId: _, expectedVersion: __, ...fields } = input;
-    return fields;
+  /**
+   * Вход UC → правка Ar: поле в поле, без адреса и версии; срок — днями,
+   * не строкой входа.
+   */
+  private change(input: Input, idleTermDays: number | undefined): StreamEdit {
+    const { streamId, expectedVersion, idleTerm, ...fields } = input;
+    return idleTermDays === undefined ? fields : { ...fields, idleTermDays };
   }
 }

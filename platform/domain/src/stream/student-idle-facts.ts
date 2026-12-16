@@ -3,11 +3,13 @@ import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
 import type { InactivityFacts } from './student/student.types';
 import { StudentProgressDqs } from './student-progress.dqs';
+import { DEFAULT_IDLE_TERM_DAYS } from './study-term';
 
 /**
  * Факты правила простоя по потоку записи — одни для обхода, сверки,
- * «Оставить» и чтения простоя: поток идёт (`StreamAr.isRunning`) и запись не
- * ждёт итога по снимку потока. Поток не найден — простой не идёт.
+ * «Оставить» и чтения простоя: поток идёт (`StreamAr.isRunning`), запись не
+ * ждёт итога по снимку потока, срок без занятий потока. Поток не найден —
+ * простой не идёт (срок — умолчание, его не читают).
  */
 export class StudentIdleFacts {
   private constructor() {}
@@ -17,10 +19,15 @@ export class StudentIdleFacts {
     student: ReadonlyAr<StudentAr>,
   ): InactivityFacts {
     if (stream === undefined) {
-      return { streamRunning: false, awaitsOutcome: false };
+      return {
+        streamRunning: false,
+        awaitsOutcome: false,
+        idleTermDays: DEFAULT_IDLE_TERM_DAYS,
+      };
     }
     return {
       streamRunning: stream.isRunning(),
+      idleTermDays: stream.idleTermDays(),
       awaitsOutcome: new StudentProgressDqs(
         stream.view().contentSnapshot,
         student,
