@@ -27,11 +27,15 @@ import { KeepStudentStoryDef } from './keep-student/keep-student.story';
 import { KeepTermScreenDef } from './keep-student/keep-term.screen';
 import { StudentIdleTaskPlugDef } from './keep-student/student-idle-task.plug';
 import { StudentKeptNotificationDef } from './keep-student/student-kept.notification';
+import { LapseRecordedNotificationDef } from './manage-stream/lapse-recorded.notification';
+import { LapseReportedNotificationDef } from './manage-stream/lapse-reported.notification';
+import { LapseWarningNotificationDef } from './manage-stream/lapse-warning.notification';
 import { ProgramFinishedNotificationDef } from './manage-stream/program-finished.notification';
 import { StreamCompletedNotificationDef } from './manage-stream/stream-completed.notification';
 import { StreamTopicFinishedNotificationDef } from './manage-stream/stream-topic-finished.notification';
 import { StreamTopicWelcomeNotificationDef } from './manage-stream/stream-topic-welcome.notification';
 import { StudentGroupLeftNotificationDef } from './manage-stream/student-group-left.notification';
+import { StudentLapsedNotificationDef } from './manage-stream/student-lapsed.notification';
 import { StudentLeftNotificationDef } from './manage-stream/student-left.notification';
 import { TopicRemovalSoonNotificationDef } from './manage-stream/topic-removal-soon.notification';
 import { NewStreamStoryDef } from './new-stream/new-stream.story';
@@ -52,6 +56,7 @@ import { ViewRequestQuestionnaireStoryDef } from './view-request-questionnaire/v
 import { StreamCardScreenDef } from './view-stream/stream-card.screen';
 import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
 import { StreamEditScreenDef } from './view-stream/stream-edit.screen';
+import { StreamIdleTermScreenDef } from './view-stream/stream-idle-term.screen';
 import { StreamLeftScreenDef } from './view-stream/stream-left.screen';
 import { ViewStreamStoryDef } from './view-stream/view-stream.story';
 import { StreamCompareScreenDef } from './view-stream-students/stream-compare.screen';
@@ -86,6 +91,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     EnrollmentRequestsScreenDef,
     RequestQuestionnaireScreenDef,
     KeepTermScreenDef,
+    StreamIdleTermScreenDef,
     // gen:screens
   ],
   stories: [
@@ -126,6 +132,10 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     EnrollmentDeclinedNotificationDef,
     StudentReinstatedNotificationDef,
     StudentKeptNotificationDef,
+    LapseWarningNotificationDef,
+    LapseReportedNotificationDef,
+    LapseRecordedNotificationDef,
+    StudentLapsedNotificationDef,
     // gen:notifications
   ],
   plugs: [

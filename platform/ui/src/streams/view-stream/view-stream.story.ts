@@ -10,6 +10,7 @@ import { ViewStreamStudentsStoryDef } from '../view-stream-students/view-stream-
 import { StreamCardScreenDef } from './stream-card.screen';
 import { StreamDetailsScreenDef } from './stream-details.screen';
 import { StreamEditScreenDef } from './stream-edit.screen';
+import { StreamIdleTermScreenDef } from './stream-idle-term.screen';
 import { StreamLeftScreenDef } from './stream-left.screen';
 // gen:imports
 
@@ -32,6 +33,7 @@ export const ViewStreamStoryDef = StoryDef.define({
     StreamDetailsScreenDef,
     StreamLeftScreenDef,
     StreamEditScreenDef,
+    StreamIdleTermScreenDef,
     // gen:screens
   ],
   outcomes: {

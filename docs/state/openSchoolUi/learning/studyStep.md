@@ -14,7 +14,7 @@
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Шаг потока](../../open-school/stream/getStreamStep.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md)
 - ← Включает: [Моя учёба](myStudy.md), [К учёбе](resumeStudy.md)
 - ← Ведёт на экран: [▶️ Начать занятие](stepDone.md#begin), [▶️ Следующий урок](stepDone.md#nextLesson), [▶️ Следующий проект](stepDone.md#nextProject), [▶️ Продолжить занятие](studyHub.md#resumeSession), [↩️ Вернуть занятие](studyHub.md#returnSession), [▶️ Начать занятие](studyHub.md#startSession), [▶️ К учёбе](index.md#studyStalledTask/study), [▶️ Начать занятие](studyStep.md#begin), [✅ Выполнено](studyStep.md#complete), [▶️ К текущему шагу](studyStep.md#toCurrent)
-- ← Ведёт на экран: [Ментор оставил в потоке](../streams/studentKept.md)
+- ← Ведёт на экран: [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), [Ментор оставил в потоке](../streams/studentKept.md)
 
 ## Состав
 

@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Поток](stream.md)
-- ← Получатели из UC: [Студент покинул учёбу](../../openSchoolUi/streams/studentLeft.md)
+- ← Получатели из UC: [Записали «перестал учиться»](../../openSchoolUi/streams/lapseRecorded.md), [Ты перестал учиться](../../openSchoolUi/streams/studentLapsed.md), [Студент покинул учёбу](../../openSchoolUi/streams/studentLeft.md)
 
 ## Свойства
 

@@ -19,11 +19,15 @@ import { StreamEnrollView } from './enroll-in-stream/stream-enroll.view';
 import { StreamEnrolledView } from './enroll-in-stream/stream-enrolled.view';
 import { KeepTermView } from './keep-student/keep-term.view';
 import { StudentKeptView } from './keep-student/student-kept.view';
+import { LapseRecordedView } from './manage-stream/lapse-recorded.view';
+import { LapseReportedView } from './manage-stream/lapse-reported.view';
+import { LapseWarningView } from './manage-stream/lapse-warning.view';
 import { ProgramFinishedView } from './manage-stream/program-finished.view';
 import { StreamCompletedView } from './manage-stream/stream-completed.view';
 import { StreamTopicFinishedView } from './manage-stream/stream-topic-finished.view';
 import { StreamTopicWelcomeView } from './manage-stream/stream-topic-welcome.view';
 import { StudentGroupLeftView } from './manage-stream/student-group-left.view';
+import { StudentLapsedView } from './manage-stream/student-lapsed.view';
 import { StudentLeftView } from './manage-stream/student-left.view';
 import { TopicRemovalSoonView } from './manage-stream/topic-removal-soon.view';
 import { StreamCreateView } from './new-stream/stream-create.view';
@@ -39,6 +43,7 @@ import { RequestQuestionnaireView } from './view-request-questionnaire/request-q
 import { StreamCardView } from './view-stream/stream-card.view';
 import { StreamDetailsView } from './view-stream/stream-details.view';
 import { StreamEditView } from './view-stream/stream-edit.view';
+import { StreamIdleTermView } from './view-stream/stream-idle-term.view';
 import { StreamLeftView } from './view-stream/stream-left.view';
 import { StreamCompareView } from './view-stream-students/stream-compare.view';
 import { StudentCardView } from './view-stream-students/student-card.view';
@@ -88,5 +93,10 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   RequestQuestionnaireView,
   KeepTermView,
   StudentKeptView,
+  StreamIdleTermView,
+  LapseWarningView,
+  LapseReportedView,
+  LapseRecordedView,
+  StudentLapsedView,
   // gen:views
 ]);

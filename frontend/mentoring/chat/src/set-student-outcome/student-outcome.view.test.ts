@@ -27,6 +27,36 @@ const linesOf = (data: Record<string, unknown>): string[] =>
     .split('\n')
     .filter((line) => line.trim() !== '');
 
+describe('итог — слова о положении записи', () => {
+  test.each([
+    {
+      when: 'зачислен, не начал',
+      data: { state: 'enrolled' },
+      note: 'Студент ещё не начал учиться: итог ставится, когда пройдена программа.',
+    },
+    {
+      when: 'покинул учёбу сам',
+      data: { state: 'left', left: 'self' },
+      note: 'Студент покинул учёбу: итог не нужен.',
+    },
+    {
+      when: 'перестал учиться',
+      data: { state: 'left', left: 'stopped' },
+      note: 'Студент перестал учиться: итог не нужен.',
+    },
+    {
+      when: 'ушёл, признака нет',
+      data: { state: 'left' },
+      note: 'Учёба в потоке закончилась: итог не нужен.',
+    },
+  ])('И-3. $when — слова положения без «снять»', ({ data, note }) => {
+    const lines = linesOf(data);
+
+    expect(lines.at(-1)).toBe(note);
+    expect(lines.join('\n')).not.toContain('сня');
+  });
+});
+
 describe('итог — текст', () => {
   // Примеры экрана (снимки превью studentOutcome studying / completed (✅) /
   // enrolled / left / noName / viewer) держат заголовок, слова о положении

@@ -26,6 +26,9 @@ const OUTCOME_NOTICE = 'Студент получит сообщение об и
 /** Положение записи студента, от которого зависит, что можно нажать. */
 const STATES = ['enrolled', 'studying', 'completed', 'left'] as const;
 
+/** Как ушёл ушедший: покинул учёбу сам или перестал учиться. */
+const LEFT_KINDS = ['self', 'stopped'] as const;
+
 /** Итог по модулю, как его называет домен. */
 const OUTCOMES = ['advanced', 'not_advanced', 'unfinished'] as const;
 
@@ -33,9 +36,10 @@ const OUTCOMES = ['advanced', 'not_advanced', 'unfinished'] as const;
  * «Итог»: ментор ставит студенту итог по модулю или меняет его; учёбу ментор
  * не заканчивает (D-OS-23). Права — `canManage` потока из адреса, положение записи —
  * из признаков записи (`GetStudentProgressUcDef`): экран их не пересчитывает
- * (D-72). Запись должна принадлежать потоку адреса, иначе — «студент не
- * найден». Адрес — поток и запись: значения адреса попадают в `data/links`;
- * человек в адресе — вход возврата «по человеку» карточки студента (D-DEBT-28).
+ * (D-72); у ушедшего — как ушёл: покинул учёбу сам или перестал учиться.
+ * Запись должна принадлежать потоку адреса, иначе — «студент не найден».
+ * Адрес — поток и запись: значения адреса попадают в `data/links`; человек в
+ * адресе — вход возврата «по человеку» карточки студента.
  */
 export const StudentOutcomeScreenDef = ScreenDef.define({
   name: 'studentOutcome',
@@ -68,6 +72,14 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
       v.picklist(STATES),
       v.description(
         'Положение записи: зачислен и не начал, учится, итог поставлен, ушёл',
+      ),
+    ),
+    left: v.optional(
+      v.pipe(
+        v.picklist(LEFT_KINDS),
+        v.description(
+          'Как ушёл ушедший: self — покинул учёбу сам, stopped — перестал учиться; нет — прежняя запись без признака',
+        ),
       ),
     ),
     current: v.optional(
@@ -166,8 +178,35 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
       },
     },
     left: {
-      label: 'Студент ушёл',
-      description: 'Запись закрыта: итоги скрыты, остаётся «К студенту».',
+      label: 'Студент покинул учёбу',
+      description:
+        'Студент ушёл сам: итоги скрыты, «итог не нужен», остаётся «К студенту».',
+      params: { streamId: STREAM, studentId: RECORD },
+      data: {
+        streamTitle: TITLE,
+        studentName: NAME,
+        state: 'left',
+        left: 'self',
+        canManage: true,
+      },
+    },
+    stopped: {
+      label: 'Студент перестал учиться',
+      description:
+        'Записано «перестал учиться» (платформой по сроку без занятий или прежней записью ментора): итоги скрыты, «итог не нужен».',
+      params: { streamId: STREAM, studentId: RECORD },
+      data: {
+        streamTitle: TITLE,
+        studentName: NAME,
+        state: 'left',
+        left: 'stopped',
+        canManage: true,
+      },
+    },
+    leftUnknown: {
+      label: 'Учёба закончилась',
+      description:
+        'Прежняя запись ухода без признака: итоги скрыты, «учёба в потоке закончилась».',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,

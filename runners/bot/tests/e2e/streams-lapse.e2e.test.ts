@@ -1,0 +1,507 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { join } from 'node:path';
+import {
+  EditStreamUcDef,
+  GetStreamUcDef,
+  GetStudentInStreamUcDef,
+  InactivitySweepJobDef,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
+import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
+import { expectOk, testTrace } from 'dmg-core/testing';
+import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
+import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
+import type { TestClock } from '../helpers/test-clock';
+import { waitUntil } from '../helpers/wait-until';
+import { CORE_EDUCATION_ANCHOR } from '../worlds';
+
+// Срок без занятий потока и запись «перестал учиться» на `dmg-ui`. Путь
+// человека сквозь сборку: правка потока → обход (Job) → события цепочки →
+// предупреждения студенту и ментору → переходы из них; запись платформы →
+// уход, сообщения обоим, дела закрыты, окно отзывов «ушёл»; экран итога без
+// «Снять» и лежащая кнопка прежнего «⛔ Снять с учёбы».
+// Граница: тексты сообщений и экранов — снимки примеров и тесты кода; здесь
+// — строки, по которым видно, что путь дошёл, и фактические ряды кнопок.
+// Правило цепочки по дням (срок, +2, +4, сброс, «Оставить» не сдвигает) —
+// агрегат студента и Job (домен); разбор срока — `StreamIdleTermVo` и код
+// экрана (одна неверная строка здесь); адресаты по инициатору —
+// `AbandonmentRecipientsDqs`; права правки потока — Policy потока.
+// Время — управляемые часы мира: Андрей учится в идущем потоке, шаг выдан
+// за 15 дней до якоря — день N без занятий = якорь − 15 дней + N дней.
+// Обход — `InactivitySweepJob` через `world.app.runJob` (расписания в мире
+// нет). «Ровно одно» и «ничего не придёт» — после тишины `QUIET_MS`.
+
+const ANDREY_TG = 1003; // «Андрей» — студент потока 2 (запись `f0f0…`)
+const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
+const STREAM = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'; // «JS Core — Поток 2»
+const RECORD = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
+const QUIET_MS = 200;
+
+/** День `n` без занятий Андрея: шаг выдан за 15 дней до якоря. */
+const dayOf = (n: number): number =>
+  CORE_EDUCATION_ANCHOR.getTime() - 15 * DAY + n * DAY;
+
+const MENTORING = '🛠️ Менторинг';
+const ACTIVE_ROW = '🔵 JS Core — Поток 2';
+const EDIT = '✏️ Изменить';
+const EDIT_HEAD = '✏️ Изменить поток «JS Core — Поток 2»';
+const IDLE_TERM = '✏️ Срок без занятий';
+const TERM_HEAD = '⏸ Срок без занятий в потоке «JS Core — Поток 2»';
+const BAD_TERM = 'Такой срок не подходит — напиши число и букву';
+const TERM_CHANGED = '✅ Срок без занятий: 10 дн.';
+const TERM_SAME = 'Срок не изменился: 10 дн.';
+const CANCEL = '❌ Отмена';
+const BACK = 'Назад';
+const YES = 'Да';
+
+const WARNING = 'Ты не занимаешься в потоке «JS Core — Поток 2» 10 дн.';
+const WARNING_ANY = 'Ты не занимаешься в потоке';
+const REPORTED =
+  'Андрей не занимается в потоке «JS Core — Поток 2» 12 дн.; студенту было уведомление.';
+const REPORTED_ANY = 'студенту было уведомление';
+const LAPSED = 'Ты перестал учиться в потоке «JS Core — Поток 2».';
+const RECORDED =
+  'Записали «перестал учиться»: Андрей, поток «JS Core — Поток 2».';
+const RECORDED_ANY = 'Записали «перестал учиться»';
+const LEFT_INVITATION = 'Твой подопечный Андрей покинул обучение';
+const TO_STUDY = '▶️ К учёбе';
+const DROP = '🚪 Покинуть учёбу';
+const DROP_CONFIRM = 'Покинуть учёбу?';
+/** Прощание карточки потока (`streamLeft`; «Вы» в заголовке — Ф7). */
+const DROPPED = 'Ты покинул учёбу. Жаль, что не сложилось';
+const LEFT = 'покинул учёбу';
+const PROFILE = '👤 Профиль';
+const STUDENT_CARD = '🎓 Карточка студента';
+const NEVER_STARTED = 'Статус: 🚪 Не начинал';
+const START_SESSION = '▶️ Начать занятие';
+const LAPSE_LINE = '📅 Предупреждение студенту было';
+const NOTHING = 'Ничего не ждёт. Новое дело придёт сообщением';
+
+const STUDENTS = '👥 Студенты';
+const NEXT = 'След. ▶️';
+const OUTCOME = '🎯 Итог';
+const UNFINISHED = '❌ Не пройден';
+const TO_STUDENT = '⬅️ К студенту';
+const OUTCOME_STOPPED = 'Студент перестал учиться: итог не нужен.';
+const ABANDON = '⛔ Снять с учёбы';
+
+const labelsOf = (line: BotChatLine): string[] =>
+  line.keyboard.flat().map((button) => button.text);
+
+/** Ряды клавиатуры сообщения: подписи кнопок по рядам. */
+const rowsOf = (line: BotChatLine): string[][] =>
+  line.keyboard.map((row) => row.map((button) => button.text));
+
+/** Сообщения человека, текст которых содержит `words`. */
+const linesWith = (person: BotPerson, words: string): BotChatLine[] =>
+  person.lines().filter((line) => line.text.includes(words));
+
+function clockOf(world: BotWorld): TestClock {
+  const { clock } = world.app;
+  if (clock === undefined) throw new Error('у мира нет часов');
+  return clock;
+}
+
+const sweep = async (world: BotWorld) =>
+  expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
+
+/** Человек мира по Telegram: от его имени команды и чтения мимо беседы. */
+const userOf = (world: BotWorld, tg: number) => world.app.userByTelegramId(tg);
+
+/** Срок без занятий потока 2 — правка ментором мимо беседы. */
+const setTerm = async (world: BotWorld, idleTerm: string) =>
+  expectOk(
+    await world.app.apiApp.dispatch(
+      StreamModuleDef,
+      EditStreamUcDef.command({ streamId: STREAM, idleTerm }),
+      await userOf(world, MENTOR_TG),
+      testTrace(),
+    ),
+  );
+
+/** Действующий срок потока 2 глазами ментора. */
+const termOf = async (world: BotWorld): Promise<number> =>
+  expectOk(
+    await world.app.apiApp.dispatch(
+      StreamModuleDef,
+      GetStreamUcDef.command({ streamId: STREAM }),
+      await userOf(world, MENTOR_TG),
+      testTrace(),
+    ),
+  ).idleTermDays;
+
+/** Запись Андрея в потоке глазами самого Андрея. */
+const recordOf = async (world: BotWorld) =>
+  expectOk(
+    await world.app.apiApp.dispatch(
+      StreamModuleDef,
+      GetStudentInStreamUcDef.command({ streamId: STREAM }),
+      await userOf(world, ANDREY_TG),
+      testTrace(),
+    ),
+  ).student;
+
+/** Сколько дел ждёт человека `tg`: чтение модуля задач мимо беседы. */
+const openTasksOf = async (world: BotWorld, tg: number): Promise<number> =>
+  expectOk(
+    await world.app.apiApp.dispatch(
+      TaskModuleDef,
+      ListMyTasksUcDef.command({}),
+      await world.app.userByTelegramId(tg),
+      testTrace(),
+    ),
+  ).total;
+
+/** Ждёт сообщения с `words`, затем тишины; возвращает первое такое. */
+const arrived = async (
+  person: BotPerson,
+  words: string,
+): Promise<BotChatLine> => {
+  await waitUntil(() => linesWith(person, words).length > 0);
+  await Bun.sleep(QUIET_MS);
+  const [line] = linesWith(person, words);
+  if (line === undefined) throw new Error(`нет «${words}»`);
+  return line;
+};
+
+/** Нажатие кнопки `label` на сообщении `line` (не обязательно последнем). */
+const tapOn = (person: BotPerson, line: BotChatLine, label: string) =>
+  person.tap(buttonData(line, label), line.message_id);
+
+describe('срок без занятий: правка потока (BotWorld)', () => {
+  let world: BotWorld;
+
+  const mentor = () => world.person(MENTOR_TG);
+
+  beforeEach(async () => {
+    world = await BotWorld.create('streams-lapse-term-e2e', {
+      clock: { startAt: dayOf(3) },
+    });
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  test('Л-1. «✏️ Изменить поток» → «✏️ Срок без занятий» (30 дн., ряды) → «9d» — отказ → «10d» — «✅ Срок без занятий: 10 дн.» над правкой потока; снова «10d» — «не изменился»; «Назад» — правка потока без правки', async () => {
+    await mentor().say('/start');
+    await mentor().press(MENTORING);
+    await mentor().press(ACTIVE_ROW);
+    await mentor().press(EDIT);
+    expect(mentor().last().text).toContain(EDIT_HEAD);
+    expect(labelsOf(mentor().last())).toContain(IDLE_TERM);
+
+    await mentor().press(IDLE_TERM);
+    expect(mentor().last().text).toContain(`${TERM_HEAD}: 30 дн.`);
+    // Фактически: ввод срока — сообщением, кнопки ввода нет; своей кнопки
+    // «Назад» у экрана нет — «Назад» беседы.
+    expect(rowsOf(mentor().last())).toEqual([[BACK]]);
+
+    await mentor().say('9d');
+    // Фактически (dmg-ui 0.44.0): шаг поля с отказом и «❌ Отмена», ввод
+    // ждёт снова (C-DEBT-117).
+    expect(mentor().last().text).toContain(BAD_TERM);
+    expect(rowsOf(mentor().last())).toEqual([[CANCEL]]);
+    expect(await termOf(world)).toBe(30);
+
+    await mentor().say('10d');
+    expect(mentor().last().text).toContain(TERM_CHANGED);
+    expect(mentor().last().text).toContain(EDIT_HEAD);
+    expect(
+      mentor().last().text.indexOf(TERM_CHANGED) <
+        mentor().last().text.indexOf(EDIT_HEAD),
+    ).toBe(true);
+    expect(await termOf(world)).toBe(10);
+
+    await mentor().press(IDLE_TERM);
+    expect(mentor().last().text).toContain(`${TERM_HEAD}: 10 дн.`);
+    await mentor().say('10d');
+    expect(mentor().last().text).toContain(TERM_SAME);
+    expect(mentor().last().text).toContain(EDIT_HEAD);
+
+    await mentor().press(IDLE_TERM);
+    await mentor().press(BACK);
+    expect(mentor().last().text).toContain(EDIT_HEAD);
+    expect(mentor().last().text).not.toContain(TERM_CHANGED);
+    expect(await termOf(world)).toBe(10);
+  });
+});
+
+describe('срок без занятий: цепочка до записи «перестал учиться» (BotWorld)', () => {
+  let world: BotWorld;
+
+  const andrey = () => world.person(ANDREY_TG);
+  const mentor = () => world.person(MENTOR_TG);
+
+  beforeEach(async () => {
+    world = await BotWorld.create('streams-lapse-e2e', {
+      clock: { startAt: dayOf(10) },
+    });
+    await setTerm(world, '10d');
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  /** День 10: обход → предупреждение Андрею. */
+  const warned = async (): Promise<BotChatLine> => {
+    await sweep(world);
+    return arrived(andrey(), WARNING_ANY);
+  };
+
+  test('Л-2. срок 10: день 10 — Андрею одно предупреждение (ряды) → «▶️ К учёбе» — шаг; карточка ментора — «📅 Предупреждение было»; день 12 — ментору одно; день 14 — запись: обоим сообщения, дел нет, окно «ушёл», карточка студента с выбывшими', async () => {
+    const warning = await warned();
+
+    expect(linesWith(andrey(), WARNING_ANY)).toHaveLength(1);
+    expect(warning.text).toContain(WARNING);
+    // Фактически: ссылки уведомления — по ряду на ссылку (spec — одним рядом).
+    expect(rowsOf(warning)).toEqual([[TO_STUDY], [DROP]]);
+    expect(linesWith(mentor(), REPORTED_ANY)).toEqual([]);
+
+    await tapOn(andrey(), warning, TO_STUDY);
+    expect(labelsOf(andrey().last())).toContain(START_SESSION);
+
+    await mentor().say('/tasks');
+    expect(mentor().last().text).toContain(LAPSE_LINE);
+
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    const reported = await arrived(mentor(), REPORTED_ANY);
+    expect(linesWith(mentor(), REPORTED_ANY)).toHaveLength(1);
+    expect(reported.text).toContain(REPORTED);
+    expect(rowsOf(reported)).toEqual([[PROFILE]]);
+    expect(linesWith(andrey(), WARNING_ANY)).toHaveLength(1);
+
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    await waitUntil(
+      () =>
+        linesWith(andrey(), LAPSED).length > 0 &&
+        linesWith(mentor(), RECORDED_ANY).length > 0 &&
+        linesWith(mentor(), LEFT_INVITATION).length > 0,
+    );
+    await Bun.sleep(QUIET_MS);
+
+    expect(linesWith(andrey(), LAPSED)).toHaveLength(1);
+    const recorded = linesWith(mentor(), RECORDED_ANY);
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]?.text).toContain(RECORDED);
+    expect(recorded[0]?.text).toContain(
+      'Занятий не было 14 дн., предупреждения были.',
+    );
+    // Окно отзывов «ушёл» — реакция на `abandoned`, приходит независимо.
+    expect(linesWith(mentor(), LEFT_INVITATION)).toHaveLength(1);
+    expect(await recordOf(world)).toMatchObject({
+      status: 'abandoned',
+      abandonDetails: { who: 'platform', cause: 'inactivity' },
+    });
+
+    await waitUntil(async () => (await openTasksOf(world, ANDREY_TG)) === 0);
+    await waitUntil(async () => (await openTasksOf(world, MENTOR_TG)) === 0);
+    await andrey().say('/tasks');
+    expect(andrey().last().text).toContain(NOTHING);
+    await mentor().say('/tasks');
+    expect(mentor().last().text).toContain(NOTHING);
+
+    // Карточка студента с выбывшими — выбывший Андрей на ней. Фактически:
+    // Андрей не прошёл ни шага — «🚪 Не начинал» сильнее причины ухода
+    // (`study-status-lines.ts`, С-1); «перестал учиться» у начавшего — С-1,
+    // у записанного платформой на экране итога — Л-5.
+    await tapOn(mentor(), recorded[0] as BotChatLine, STUDENT_CARD);
+    expect(mentor().last().text).toContain('🚫 Андрей');
+    expect(mentor().last().text).toContain(NEVER_STARTED);
+  });
+
+  test('Л-3. предупреждение, через день Андрей начинает занятие — день 12 ментору ничего, день 14 записи нет, запись учится', async () => {
+    const warning = await warned();
+
+    clockOf(world).advance(DAY);
+    await tapOn(andrey(), warning, TO_STUDY);
+    await andrey().press(START_SESSION);
+
+    clockOf(world).advance(DAY);
+    await sweep(world);
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    await Bun.sleep(QUIET_MS);
+
+    expect(linesWith(mentor(), REPORTED_ANY)).toEqual([]);
+    expect(linesWith(mentor(), RECORDED_ANY)).toEqual([]);
+    expect(linesWith(andrey(), LAPSED)).toEqual([]);
+    expect(await recordOf(world)).toMatchObject({ status: 'active' });
+  });
+
+  test('Л-4. «🚪 Покинуть учёбу» из предупреждения → карточка потока → «Покинуть учёбу?» → «Да» → прощание; ментору — «покинул учёбу», «Записали» нет', async () => {
+    const warning = await warned();
+
+    await tapOn(andrey(), warning, DROP);
+    expect(labelsOf(andrey().last())).toContain(DROP);
+    await andrey().press(DROP);
+    expect(andrey().last().text).toContain(DROP_CONFIRM);
+    await andrey().press(YES);
+    await waitUntil(() => linesWith(mentor(), LEFT).length > 0);
+    await Bun.sleep(QUIET_MS);
+
+    expect(linesWith(andrey(), DROPPED)).toHaveLength(1);
+    expect(linesWith(mentor(), RECORDED_ANY)).toEqual([]);
+    expect(linesWith(andrey(), LAPSED)).toEqual([]);
+    expect(await recordOf(world)).toMatchObject({
+      status: 'abandoned',
+      abandonDetails: { who: 'self', cause: 'voluntary' },
+    });
+  });
+
+  test('Л-5. экран итога открыт до записи: рядов «Снять» нет; итог после записи — экран перечитан: «Студент перестал учиться: итог не нужен.», итоги скрыты', async () => {
+    await warned();
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    await arrived(mentor(), REPORTED_ANY);
+
+    await mentor().say('/start');
+    await mentor().press(MENTORING);
+    await mentor().press(ACTIVE_ROW);
+    await mentor().press(STUDENTS);
+    for (
+      let step = 0;
+      step < 5 && !mentor().last().text.includes('Андрей');
+      step++
+    ) {
+      await mentor().press(NEXT);
+    }
+    await mentor().press(OUTCOME);
+    expect(labelsOf(mentor().last())).not.toContain(ABANDON);
+
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    await arrived(mentor(), RECORDED_ANY);
+
+    await mentor().press(UNFINISHED);
+    await mentor().press(YES);
+
+    const screen = mentor()
+      .lines()
+      .findLast((line) => line.text.includes(OUTCOME_STOPPED));
+    expect(screen).toBeDefined();
+    expect(rowsOf(screen as BotChatLine)).toEqual([[TO_STUDENT], [BACK]]);
+    expect(await recordOf(world)).toMatchObject({ status: 'abandoned' });
+  });
+});
+
+/** Файл снимка беседы человека `tg`: имя — sha256 его чата. */
+const conversationFile = (world: BotWorld, tg: number): string =>
+  join(
+    world.conversations,
+    `${createHash('sha256').update(String(tg)).digest('hex')}.json`,
+  );
+
+/** Ссылка кнопки в снимке беседы — как её пишет беседа. */
+type SnapshotRef = {
+  ref: string;
+  kind: string;
+  action?: string;
+  label: string;
+} & Record<string, unknown>;
+
+/** Снимок беседы: нужны только ссылки кнопок. */
+type Snapshot = { refs: SnapshotRef[] };
+
+describe('лежащая кнопка «⛔ Снять с учёбы» прежнего экрана итога (BotWorld)', () => {
+  let world: BotWorld;
+
+  const mentor = () => world.person(MENTOR_TG);
+
+  beforeEach(async () => {
+    world = await BotWorld.create('streams-lapse-old-e2e', {
+      clock: { startAt: dayOf(3) },
+    });
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  /**
+   * Снимок прежней версии: бот остановлен (остановка дописывает снимок беседы
+   * на диск), снимок правится на диске, бот поднимается заново и читает его.
+   */
+  const rewriteSnapshot = async (
+    change: (snapshot: Snapshot) => void,
+  ): Promise<void> => {
+    world = await world.restart();
+    const file = conversationFile(world, MENTOR_TG);
+    const snapshot = (await Bun.file(file).json()) as Snapshot;
+    change(snapshot);
+    await Bun.write(file, JSON.stringify(snapshot));
+    world = await world.restart();
+  };
+
+  test('Л-6. экран итога с кнопкой «⛔ Снять с учёбы» и её подтверждением в снимке — нажатия без ответа и сообщений, в логе «дефект беседы», запись учится, беседа жива', async () => {
+    await mentor().say('/start');
+    await mentor().press(MENTORING);
+    await mentor().press(ACTIVE_ROW);
+    await mentor().press(STUDENTS);
+    for (
+      let step = 0;
+      step < 5 && !mentor().last().text.includes('Андрей');
+      step++
+    ) {
+      await mentor().press(NEXT);
+    }
+    await mentor().press(OUTCOME);
+    const screen = mentor().last();
+    const unfinished = buttonData(screen, UNFINISHED);
+    // Ссылки беседы — буквы и цифры: новые — от ссылки итога.
+    const abandon = `${unfinished}a`;
+    const yes = `${unfinished}b`;
+    // Прежняя версия: на экране кнопка действия `abandon` и подтверждение
+    // её «Да» — ссылки снимка с тем же экраном и ревизией, что у итогов.
+    await rewriteSnapshot((snapshot) => {
+      const base = snapshot.refs.find((ref) => ref.ref === unfinished);
+      if (base === undefined) throw new Error('в снимке нет кнопки итога');
+      snapshot.refs.push(
+        { ...base, ref: abandon, action: 'abandon', label: ABANDON },
+        {
+          ref: yes,
+          kind: 'confirm',
+          screen: base.screen,
+          revision: base.revision,
+          action: 'abandon',
+          yes: true,
+          label: YES,
+        },
+      );
+    });
+    const before = mentor().lines().length;
+    const answers = () =>
+      world.api.journal.filter((call) => call.method === 'answerCallbackQuery')
+        .length;
+    const answered = answers();
+
+    await mentor().tap(abandon, screen.message_id);
+    await mentor().tap(yes, screen.message_id);
+    await Bun.sleep(QUIET_MS);
+
+    // Фактически (dmg-ui 0.44.0): действия `abandon` у экрана больше нет —
+    // каждое нажатие беседа пишет в лог как «дефект беседы», человеку —
+    // ответ на нажатие без текста, новых сообщений нет; домен не вызван.
+    // Кандидат заявки `dmg-ui` — ответ «Кнопка устарела.» (сдача брифа, Л-6).
+    expect(answers() - answered).toBe(2);
+    expect(world.lastAnswer()).toBeUndefined();
+    expect(mentor().lines().slice(before)).toEqual([]);
+    expect(
+      world.logger.records
+        .filter((record) => record.level === 'error')
+        .map((record) => record.message),
+    ).toEqual(['дефект беседы', 'дефект беседы']);
+    expect(await recordOf(world)).toMatchObject({ status: 'active' });
+
+    // Беседа жива: живая кнопка того же экрана работает.
+    await mentor().press(TO_STUDENT);
+    expect(mentor().last().text).toContain('Андрей');
+  });
+});

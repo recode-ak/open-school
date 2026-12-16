@@ -139,11 +139,15 @@ export { KeepStudentStoryDef } from './streams/keep-student/keep-student.story';
 export { KeepTermScreenDef } from './streams/keep-student/keep-term.screen';
 export { StudentIdleTaskPlugDef } from './streams/keep-student/student-idle-task.plug';
 export { StudentKeptNotificationDef } from './streams/keep-student/student-kept.notification';
+export { LapseRecordedNotificationDef } from './streams/manage-stream/lapse-recorded.notification';
+export { LapseReportedNotificationDef } from './streams/manage-stream/lapse-reported.notification';
+export { LapseWarningNotificationDef } from './streams/manage-stream/lapse-warning.notification';
 export { ProgramFinishedNotificationDef } from './streams/manage-stream/program-finished.notification';
 export { StreamCompletedNotificationDef } from './streams/manage-stream/stream-completed.notification';
 export { StreamTopicFinishedNotificationDef } from './streams/manage-stream/stream-topic-finished.notification';
 export { StreamTopicWelcomeNotificationDef } from './streams/manage-stream/stream-topic-welcome.notification';
 export { StudentGroupLeftNotificationDef } from './streams/manage-stream/student-group-left.notification';
+export { StudentLapsedNotificationDef } from './streams/manage-stream/student-lapsed.notification';
 export { StudentLeftNotificationDef } from './streams/manage-stream/student-left.notification';
 export { TopicRemovalSoonNotificationDef } from './streams/manage-stream/topic-removal-soon.notification';
 export { NewStreamStoryDef } from './streams/new-stream/new-stream.story';
@@ -159,7 +163,10 @@ export { GroupOutsidersScreenDef } from './streams/review-outsiders/group-outsid
 export { ReviewOutsidersStoryDef } from './streams/review-outsiders/review-outsiders.story';
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
-export { KEEP_TERM_TEXTS } from './streams/shared/idle-data';
+export {
+  IDLE_MENTOR_ADVICE,
+  KEEP_TERM_TEXTS,
+} from './streams/shared/idle-data';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   GROUP_OUTSIDER_NOTES,
@@ -173,6 +180,7 @@ export { ViewRequestQuestionnaireStoryDef } from './streams/view-request-questio
 export { StreamCardScreenDef } from './streams/view-stream/stream-card.screen';
 export { StreamDetailsScreenDef } from './streams/view-stream/stream-details.screen';
 export { StreamEditScreenDef } from './streams/view-stream/stream-edit.screen';
+export { StreamIdleTermScreenDef } from './streams/view-stream/stream-idle-term.screen';
 export { StreamLeftScreenDef } from './streams/view-stream/stream-left.screen';
 export { ViewStreamStoryDef } from './streams/view-stream/view-stream.story';
 export { StreamCompareScreenDef } from './streams/view-stream-students/stream-compare.screen';

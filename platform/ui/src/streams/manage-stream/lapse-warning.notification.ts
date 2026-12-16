@@ -1,0 +1,93 @@
+import {
+  GetStreamUcDef,
+  GetStudentIdleUcDef,
+  StudentEvents,
+} from '@o-scl/domain/stream/contract';
+import { F } from 'dmg-core';
+import { NotificationDef } from 'dmg-ui';
+import * as v from 'valibot';
+import { StudyHubScreenDef } from '../../learning/my-study/study-hub.screen';
+import { StudyStepScreenDef } from '../../learning/shared/study-step.screen';
+import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
+import { LapseDays } from '../shared/lapse-data';
+import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
+import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
+
+/** Подпись ссылки к учёбе: шаг занятия или, без текущего шага, «Моя учёба». */
+const TO_STUDY = '▶️ К учёбе';
+
+/** Payload примеров: по нему код уведомления строит переходы (D-UI-183). */
+const EXAMPLE_PAYLOAD = {
+  studentId: NOTICE_EXAMPLE_IDS.student,
+  userId: NOTICE_EXAMPLE_IDS.user,
+  streamId: NOTICE_EXAMPLE_IDS.stream,
+  days: 30,
+};
+
+/** Текущий шаг примеров — адрес шага занятия. */
+const EXAMPLE_STEP = {
+  projectId: '00000000-0000-4000-8000-0000000f1001',
+  lessonId: '00000000-0000-4000-8000-0000000f2001',
+  stepId: '00000000-0000-4000-8000-0000000f3001',
+};
+
+/**
+ * Студент не занимается срок без занятий потока: предупреждение, что через
+ * 2 дня узнает ментор, а ещё через 2 — платформа запишет «перестал учиться».
+ * Получатель — сам студент из события. Название потока и текущий шаг
+ * читаются от его имени (не прочиталось — без названия, ссылка на «Моя
+ * учёба»). «🚪 Покинуть учёбу» — ссылка на карточку потока: подтверждение
+ * ухода — там (у ссылки уведомления подтверждения действия нет).
+ */
+export const LapseWarningNotificationDef = NotificationDef.define({
+  name: 'lapseWarning',
+  label: 'Скоро запишем «перестал учиться»',
+  description:
+    'Студенту сообщают, что он не занимается в потоке срок без занятий: через 2 дня узнает ментор, ещё через 2 — запишем, что он перестал учиться; вернуться можно и потом. Ссылки — «▶️ К учёбе» (шаг занятия текущего шага, без него — «Моя учёба») и «🚪 Покинуть учёбу» (карточка потока с подтверждением ухода).',
+  event: StudentEvents.lapseWarning,
+  recipients: { from: 'payload', fields: ['userId'] },
+  reads: [GetStreamUcDef, GetStudentIdleUcDef],
+  data: v.object({
+    streamTitle: v.optional(StreamTitle),
+    days: LapseDays,
+    next: v.pipe(
+      v.optional(
+        v.object({
+          projectId: F.uuid('проекта шага'),
+          lessonId: F.uuid('урока шага'),
+          stepId: F.uuid('шага'),
+        }),
+      ),
+      v.description(
+        'Адрес текущего шага — ссылка на шаг занятия; нет — ссылка на «Моя учёба»',
+      ),
+    ),
+  }),
+  links: () => [
+    { screen: StudyStepScreenDef, label: TO_STUDY },
+    { screen: StudyHubScreenDef, label: TO_STUDY },
+    { screen: StreamCardScreenDef, label: '🚪 Покинуть учёбу' },
+  ],
+  examples: {
+    withStep: {
+      label: 'К текущему шагу',
+      description:
+        'Текущий шаг есть: «▶️ К учёбе» открывает шаг занятия, «🚪 Покинуть учёбу» — карточку потока.',
+      payload: EXAMPLE_PAYLOAD,
+      data: { streamTitle: 'JS Core — Поток 2', days: 30, next: EXAMPLE_STEP },
+    },
+    toHub: {
+      label: 'К «Моей учёбе»',
+      description:
+        'Текущего шага нет или простой не прочитан: «▶️ К учёбе» открывает «Моя учёба».',
+      payload: EXAMPLE_PAYLOAD,
+      data: { streamTitle: 'JS Core — Поток 2', days: 30 },
+    },
+    long: {
+      label: 'Длинное название',
+      description: 'Длинное название потока — проверка лимитов сообщения.',
+      payload: { ...EXAMPLE_PAYLOAD, days: 90 },
+      data: { streamTitle: LONG_STREAM_TITLE, days: 90, next: EXAMPLE_STEP },
+    },
+  },
+});

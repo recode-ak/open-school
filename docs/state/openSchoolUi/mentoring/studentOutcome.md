@@ -33,7 +33,7 @@
 ## Свойства
 
 - `hint`: Поставь итог по модулю
-- `examples`: studying, completed, enrolled, left, noName, viewer
+- `examples`: studying, completed, enrolled, left, stopped, leftUnknown, noName, viewer
 
 ### `params`
 
@@ -51,5 +51,6 @@
 | `streamTitle` | string | да | Название потока |
 | `studentName` | string | нет | Имя студента; нет — профиль не найден |
 | `state` | "enrolled" \| "studying" \| "completed" \| "left" | да | Положение записи: зачислен и не начал, учится, итог поставлен, ушёл |
+| `left` | "self" \| "stopped" | нет | Как ушёл ушедший: self — покинул учёбу сам, stopped — перестал учиться; нет — прежняя запись без признака |
 | `current` | "advanced" \| "not_advanced" \| "unfinished" | нет | Поставленный итог; есть, когда запись завершена |
 | `canManage` | boolean | да | Человек управляет потоком: ментор потока или администратор |

@@ -3,7 +3,11 @@ import {
   GetStreamUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { StreamCardScreenDef, StreamEditScreenDef } from '@o-scl/ui';
+import {
+  StreamCardScreenDef,
+  StreamEditScreenDef,
+  StreamIdleTermScreenDef,
+} from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
   type ActionEditing,
@@ -34,7 +38,9 @@ const stay = ({ params }: Params): Transition =>
  * Код правки потока (D-72, D-57): поля, права и версия — из ответа
  * `GetStreamUcDef`, слово — отдельный query у того, кто вправе править; версия
  * потока едет в UC. Три формы: «Описание», «Дата старта» (только в наборе) и
- * «Кодовое слово» (в наборе и пока поток идёт); недоступная — отключена с причиной. Успех — карточка потока; отказ статуса — экран
+ * «Кодовое слово» (в наборе и пока поток идёт); недоступная — отключена с
+ * причиной. «Срок без занятий» — переход на экран срока, доступность — как у
+ * слова, причина — своя. Успех — карточка потока; отказ статуса — экран
  * перечитывается и показывает, что править уже нельзя.
  *
  * @see ./stream-edit.scode.test.ts
@@ -88,6 +94,10 @@ export class StreamEditScreenCode extends ScreenCode<Edit, StreamsSubject> {
       done: toCard,
       caught: stay,
     },
+    editIdleTerm: {
+      done: ({ params }) =>
+        StreamIdleTermScreenDef.at({ streamId: params.streamId }),
+    },
     toCard: { done: toCard },
   };
 
@@ -106,6 +116,12 @@ export class StreamEditScreenCode extends ScreenCode<Edit, StreamsSubject> {
       if (data.canEditEnrollment) return Availability.yes();
       return data.canEditDescription
         ? Availability.disabled(StreamErrors.ENROLLMENT_KEY_CLOSED.label)
+        : Availability.hidden();
+    },
+    editIdleTerm: ({ data }) => {
+      if (data.canEditEnrollment) return Availability.yes();
+      return data.canEditDescription
+        ? Availability.disabled(StreamErrors.IDLE_TERM_CLOSED.label)
         : Availability.hidden();
     },
     clearKey: ({ data }) => {

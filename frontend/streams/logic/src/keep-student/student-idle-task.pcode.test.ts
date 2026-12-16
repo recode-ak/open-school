@@ -35,7 +35,10 @@ import { StudentIdleTaskPlugCode } from './student-idle-task.pcode';
 // отметка обхода ментору. Дела нет — простой не ждёт ментора (`idle: false`),
 // чтение не этому исполнителю или записи нет, `refs` не по схеме; прочий
 // отказ — дефект. Даты строк — только на экране, по зоне человека (мир —
-// `Asia/Oral`). «🤝 Оставить» — переход на экран срока, UC не вызван.
+// `Asia/Oral`): отметка студента, решение «Оставить» и прогноз цепочки срока
+// (`lapse` — предупреждение студенту и запись «перестал учиться»).
+// «🤝 Оставить» — переход на экран срока, UC не вызван; дату записи он не
+// сдвигает — это говорит «что будет» варианта.
 // Хозяин места — подставной (`TaskCaseHost`).
 
 const STREAM = streamId(1);
@@ -51,6 +54,11 @@ const KEPT_AT = Date.UTC(2026, 11, 13, 5);
 const KEPT_UNTIL = Date.UTC(2026, 11, 19, 19);
 const REMINDED = Date.UTC(2026, 11, 19, 19);
 const REFS = { studentId: RECORD, userId: STUDENT, streamId: STREAM } as const;
+/** Прогноз цепочки срока: обход 19:00 UTC — полночь по Уральску. */
+const WARN_AT = Date.UTC(2027, 0, 4, 19);
+const RECORD_AT = Date.UTC(2027, 0, 8, 19);
+const KEEP_EFFECT =
+  'выберешь, когда напомнить; студент узнает, что остаётся в потоке; дата записи не сдвигается';
 
 const trace = requestTrace('r-act');
 
@@ -141,8 +149,7 @@ describe('дело «не занимается» в «Моих задачах» 
           {
             action: 'studentIdleTask.keep',
             label: '🤝 Оставить',
-            effect:
-              'выберешь, когда напомнить; студент узнает, что остаётся в потоке',
+            effect: KEEP_EFFECT,
           },
         ],
         given: { refs: REFS },
@@ -157,6 +164,7 @@ describe('дело «не занимается» в «Моих задачах» 
           total: 12,
           stalledLine: '📨 Дело «Учёба стоит» у студента с 10 дек.',
           keepLine: '',
+          lapseLine: '',
           noticeLine: `${NAME} не занимается 7 дн. в потоке «${TITLE}»`,
         },
       },
@@ -199,6 +207,74 @@ describe('дело «не занимается» в «Моих задачах» 
     });
   });
 
+  test.each([
+    {
+      when: 'предупреждения ещё не было',
+      warned: false,
+      line: '📅 Если учёба так и будет стоять: 5 янв. — предупреждение студенту, 9 янв. — запишем «перестал учиться»',
+    },
+    {
+      when: 'предупреждение было',
+      warned: true,
+      line: '📅 Предупреждение студенту было 5 янв.; если учёба так и будет стоять, 9 янв. — запишем «перестал учиться»',
+    },
+  ])(
+    'Ф5 З-1. $when — строка «📅» с датами по зоне человека после строки решения',
+    async ({ warned, line }) => {
+      const kit = kitOf();
+      kit.ucs.answer(GetStudentIdleUcDef, () =>
+        ok(
+          idleOf({
+            keep: { at: KEPT_AT },
+            lapse: { warnAt: WARN_AT, warned, recordAt: RECORD_AT },
+          }),
+        ),
+      );
+
+      const screen = await open(kit);
+
+      expect(cardOf(screen)).toMatchObject({
+        case: {
+          texts: {
+            lines: [
+              ADVICE,
+              '📊 Пройдено шагов: 3 из 12',
+              '📨 Дело «Учёба стоит» у студента с 10 дек.',
+              '🤝 Решение «Оставить»: 13 дек.',
+              line,
+            ],
+          },
+          data: { lapseLine: line },
+        },
+      });
+    },
+  );
+
+  test('Ф5 З-1. хозяин места — уведомление: строки «📅» нет', async () => {
+    const stub = new ReadStub()
+      .answer(
+        GetStudentIdleUcDef,
+        ok(
+          idleOf({
+            lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
+          }),
+        ),
+      )
+      .answer(
+        GetStreamUcDef,
+        ok(streamOf(1, { status: 'active', title: TITLE })),
+      )
+      .answer(GetUsersByIdsUcDef, ok([]));
+
+    const loaded = await new StudentIdleTaskPlugCode().load({
+      host: 'notification',
+      given: { refs: REFS },
+      read: stub.read,
+    });
+
+    expect(loaded?.data).toMatchObject({ lapseLine: '' });
+  });
+
   test('З-3. отметки студента нет — строки «📨» нет', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>
@@ -210,7 +286,7 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(cardOf(screen)).toMatchObject({
       case: {
         texts: { lines: [ADVICE, '📊 Пройдено шагов: 3 из 12'] },
-        data: { stalledLine: '', keepLine: '' },
+        data: { stalledLine: '', keepLine: '', lapseLine: '' },
       },
     });
   });

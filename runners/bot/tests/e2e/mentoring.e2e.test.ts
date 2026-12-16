@@ -15,7 +15,10 @@ import { waitUntil } from '../helpers/wait-until';
 //   следующего студента, студенту ровно одно сообщение;
 // - П (вход возврата): «⬅️ К студенту» из «🎯 Итог» ведёт в ту карточку, откуда
 //   пришли: «по потоку» (из «Студенты») или «по человеку» (из «Студенчество»
-//   профиля).
+//   профиля);
+// - П (ряды «🎯 Итог»): три итога и «К студенту» — учёбу ментор не заканчивает
+//   (D-OS-23). Запись «перестал учиться» на экране итога —
+//   `streams-lapse.e2e.test.ts` (Л-5).
 // «Ничего лишнего не придёт» — по тишине `QUIET_MS`. Граница: тексты —
 // снимки; права ролей (админ, организатор, чужой ментор), три
 // итога, смена итога, публичная история шагов — Policy потока и студента и
@@ -36,7 +39,10 @@ const STUDENTS = '👥 Студенты';
 const NEXT = 'След. ▶️';
 const PROGRESS = '📊 Прогресс';
 const OUTCOME = '🎯 Итог';
+const ADVANCED = '✅ Пройден';
+const NOT_ADVANCED = '🟡 Пройден, но не освоен';
 const UNFINISHED = '❌ Не пройден';
+const BACK = 'Назад';
 const YES = 'Да';
 const NO = 'Нет';
 const TO_STUDENT = '⬅️ К студенту';
@@ -52,6 +58,10 @@ const labelsOfLast = (person: BotPerson) =>
     .last()
     .keyboard.flat()
     .map((button) => button.text);
+
+/** Ряды клавиатуры последнего сообщения: подписи кнопок по рядам. */
+const rowsOfLast = (person: BotPerson) =>
+  person.last().keyboard.map((row) => row.map((button) => button.text));
 
 const withText = (lines: readonly BotChatLine[], text: string) =>
   lines.filter((line) => line.text.includes(text));
@@ -132,6 +142,21 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
       expect.arrayContaining([PROGRESS, OUTCOME]),
     );
     expect(andrey.lines()).toHaveLength(1);
+  });
+
+  test('Л-5. «🎯 Итог» учащегося — ряды: итоги, «К студенту», «Назад»; «⛔ Снять с учёбы» нет (D-OS-23)', async () => {
+    await toMyStreams(mentor);
+    await toStudentCard(mentor, 'Андрей');
+
+    await mentor.press(OUTCOME);
+
+    expect(rowsOfLast(mentor)).toEqual([
+      [ADVANCED],
+      [NOT_ADVANCED],
+      [UNFINISHED],
+      [TO_STUDENT],
+      [BACK],
+    ]);
   });
 
   test('«⬅️ К студенту» из итога — в карточку входа: «по потоку» из «Студенты», «по человеку» из «Студенчество» профиля', async () => {

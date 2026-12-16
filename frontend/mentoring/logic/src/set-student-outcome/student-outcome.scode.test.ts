@@ -55,6 +55,8 @@ const SET_ACTIONS = OUTCOMES.map(([action]) => action);
 type Data = {
   streamTitle: string;
   studentName?: string;
+  state: string;
+  left?: string;
   current?: Outcome;
 };
 
@@ -149,6 +151,17 @@ describe('итог — данные', () => {
     expect('current' in dataOf(screen)).toBe(false);
   });
 
+  test('И-2. перестал учиться (признак stopped_studying) — в данных left: stopped', async () => {
+    const world = new MentoringWorld()
+      .withStream(managedStream(1))
+      .withStudent({ status: 'abandoned', signs: ['stopped_studying'] })
+      .withPerson(STUDENT_USER, STUDENT_NAME);
+
+    const screen = await open(world.kit());
+
+    expect(dataOf(screen)).toMatchObject({ state: 'left', left: 'stopped' });
+  });
+
   test('профиля студента нет — имени в данных нет, экран открыт', async () => {
     const world = new MentoringWorld()
       .withStream(managedStream(1))
@@ -239,6 +252,17 @@ describe('итог — доступность по положению запис
 
     expect(actionNames(screen)).toEqual(['toStudent']);
   });
+
+  test.each(['enrolled', 'active', 'advanced'] as const)(
+    'И-1. %s — действия только итоги и «К студенту», «снять» нет',
+    async (status) => {
+      const screen = await open(worldOf(status).kit());
+
+      expect([...actionNames(screen)].sort()).toEqual(
+        [...SET_ACTIONS, 'toStudent'].sort(),
+      );
+    },
+  );
 
   test('итог уже есть: три итога доступны, и текущий тоже — повтор штатный', async () => {
     const screen = await open(worldOf('advanced').kit());

@@ -17,6 +17,9 @@ import {
   GroupOutsiderTaskPlugDef,
   GroupRequestScreenDef,
   KeepTermScreenDef,
+  LapseRecordedNotificationDef,
+  LapseReportedNotificationDef,
+  LapseWarningNotificationDef,
   ProgramFinishedNotificationDef,
   RequestQuestionnaireScreenDef,
   StreamCardScreenDef,
@@ -28,6 +31,7 @@ import {
   StreamEditScreenDef,
   StreamEnrolledScreenDef,
   StreamEnrollScreenDef,
+  StreamIdleTermScreenDef,
   StreamLeftScreenDef,
   StreamModulePickScreenDef,
   StreamNextChosenScreenDef,
@@ -41,6 +45,7 @@ import {
   StudentGroupSetupNotificationDef,
   StudentIdleTaskPlugDef,
   StudentKeptNotificationDef,
+  StudentLapsedNotificationDef,
   StudentLeftNotificationDef,
   StudentReinstatedNotificationDef,
   StudyOutcomeChangedNotificationDef,
@@ -385,6 +390,41 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./keep-student/student-kept.ncode')
         ).StudentKeptNotificationCode(),
+    ),
+    CodeLoader.screen(
+      StreamIdleTermScreenDef,
+      async () =>
+        new (
+          await import('./view-stream/stream-idle-term.scode')
+        ).StreamIdleTermScreenCode(),
+    ),
+    CodeLoader.notification(
+      LapseWarningNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/lapse-warning.ncode')
+        ).LapseWarningNotificationCode(),
+    ),
+    CodeLoader.notification(
+      LapseReportedNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/lapse-reported.ncode')
+        ).LapseReportedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      LapseRecordedNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/lapse-recorded.ncode')
+        ).LapseRecordedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      StudentLapsedNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/student-lapsed.ncode')
+        ).StudentLapsedNotificationCode(),
     ),
     // gen:codes
   ]);

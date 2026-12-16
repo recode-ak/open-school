@@ -15,6 +15,8 @@
 - Уведомление [Занятие скоро закроется](sessionReminder.md), событие [Занятие скоро закроется](../../open-school/stream/events.md#student/sessionReminder) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Занятие закрыто по таймеру](sessionTimedOut.md), событие [Занятие закрыто по таймеру](../../open-school/stream/events.md#student/sessionTimedOut) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Заявка принята](../streams/enrollmentApproved.md), событие [Заявка в идущий поток принята](../../open-school/stream/events.md#student/requestApproved) → [🎓 Моя учёба](studyHub.md)
+- Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [🎓 Моя учёба](studyHub.md)
+- Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [Шаг занятия](studyStep.md)
 - Уведомление [🏁 Студент прошёл программу](../streams/programFinished.md), событие [Студент прошёл программу модуля](../../open-school/stream/events.md#student/programFinished) → [📊 Прогресс студента](studyProgress.md)
 - Уведомление [Ментор оставил в потоке](../streams/studentKept.md), событие [Ментор оставил студента в потоке](../../open-school/stream/events.md#student/mentorKept) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Ментор оставил в потоке](../streams/studentKept.md), событие [Ментор оставил студента в потоке](../../open-school/stream/events.md#student/mentorKept) → [Шаг занятия](studyStep.md)

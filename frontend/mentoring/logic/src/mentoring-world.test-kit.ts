@@ -136,6 +136,8 @@ export type StudentSeed = {
   readonly n?: number;
   /** Идентификатор записи; по умолчанию `STUDENT_RECORD`. */
   readonly uuid?: string;
+  /** Признаки исхода, как их отдаёт домен; нет — по статусу (у ушедшего — без признаков). */
+  readonly signs?: readonly ('left_voluntarily' | 'stopped_studying')[];
 };
 
 /** Признаки исхода завершённой записи, как их отдаёт домен. */
@@ -170,7 +172,7 @@ const studentView = (seed: StudentSeed) => {
         : status === 'abandoned'
           ? ('abandoned' as const)
           : ('completed' as const),
-      signs: SIGN_OF_STATUS[status] ?? [],
+      signs: seed.signs ?? SIGN_OF_STATUS[status] ?? [],
     },
     inProgress: live,
     enrolled: status === 'enrolled',

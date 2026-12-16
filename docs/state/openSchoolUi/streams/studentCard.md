@@ -14,7 +14,7 @@
 - → Читает UC: [Курсы](../../open-school/course/listCourses.md), [Отзывы о человеке](../../open-school/peer-review/listReviewsAbout.md), [Поток](../../open-school/stream/getStream.md), [Прогресс студентов потока](../../open-school/stream/getStreamProgress.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Учёба человека](../../open-school/stream/getUserStudy.md), [Потоки](../../open-school/stream/listStreams.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Студенты потока](viewStreamStudents.md)
 - ← Ведёт на экран: [✅ Пройден](../mentoring/studentOutcome.md#advanced), [🟡 Пройден, но не освоен](../mentoring/studentOutcome.md#notAdvanced), [⬅️ К студенту](../mentoring/studentOutcome.md#toStudent), [❌ Не пройден](../mentoring/studentOutcome.md#unfinished), [🎓 Студенчество](../profile/profile.md#study), [🎓 Студенчество](../profile/profileAuthoring.md#study), [👥 Студенты](../profile/profileMentoring.md#students), [🎓 Студенчество](../profile/profileMentoring.md#study), [👥 Студенты](streamCard.md#students), [⬅️ К студентам](streamCompare.md#toStudents), [След. ▶️](studentCard.md#next), [◀️ Пред.](studentCard.md#prev), [↩️ Вернуть в поток](studentCard.md#reinstate)
-- ← Ведёт на экран: [Новый студент](studentEnrolled.md)
+- ← Ведёт на экран: [Записали «перестал учиться»](lapseRecorded.md), [Новый студент](studentEnrolled.md)
 
 ## Состав
 

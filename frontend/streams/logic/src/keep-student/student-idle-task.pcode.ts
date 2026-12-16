@@ -16,8 +16,12 @@ import {
 } from 'dmg-ui';
 import * as v from 'valibot';
 import { NO_NAME } from '../decide-enrollment-request/enrollment-requests.scode';
+import type { IdleAnswer } from './keep-term.types';
 
 type Plug = typeof StudentIdleTaskPlugDef;
+
+/** Прогноз цепочки срока из чтения простоя. */
+type Lapse = NonNullable<IdleAnswer['lapse']>;
 
 /**
  * Код дела ментора «не занимается» в «Моих задачах»: `refs` задачи — по
@@ -28,8 +32,9 @@ type Plug = typeof StudentIdleTaskPlugDef;
  * бросок: экран задач отказывает целиком. Имя
  * студента — одно `getUsersByIds` (нет или отказ — «Студент»). О ком —
  * студент, с какого момента — отметка обхода ментору. Строки с датами
- * (отметка студента, решение «Оставить») — только на экране, по зоне
- * человека; строка «Нового дела» после истёкшего «Оставить» — «всё ещё не
+ * (отметка студента, решение «Оставить», прогноз цепочки срока — даты
+ * предупреждения студенту и записи «перестал учиться») — только на экране, по
+ * зоне человека; строка «Нового дела» после истёкшего «Оставить» — «всё ещё не
  * занимается». «🤝 Оставить» — экран срока этой записи.
  *
  * @see ./student-idle-task.pcode.test.ts
@@ -77,7 +82,7 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
       (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
         ?.name ?? NO_NAME;
     const streamTitle = stream.value.title;
-    const { days, keep, studentNoticedAt } = idle;
+    const { days, keep, studentNoticedAt, lapse } = idle;
     // Контекст личности есть только у экрана: на уведомлении строк с датами нет.
     const zone =
       context === undefined ? undefined : LocalZone.of(context.timeZone);
@@ -98,6 +103,10 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
           zone === undefined || keep === undefined
             ? ''
             : `🤝 Решение «Оставить»: ${zone.formatShortDate(keep.at)}`,
+        lapseLine:
+          zone === undefined || lapse === undefined
+            ? ''
+            : StudentIdleTaskPlugCode.lapseLine(zone, lapse),
         noticeLine:
           keep === undefined
             ? `${name} не занимается ${days} дн. в потоке «${streamTitle}»`
@@ -110,5 +119,17 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
           : { since: idle.mentorNoticedAt }),
       },
     };
+  }
+
+  /**
+   * Строка прогноза цепочки срока: до предупреждения — обе даты наперёд,
+   * после — когда оно было и когда запись. Дата не стоит перед точкой.
+   */
+  private static lapseLine(zone: LocalZone, lapse: Lapse): string {
+    const warnAt = zone.formatShortDate(lapse.warnAt);
+    const recordAt = zone.formatShortDate(lapse.recordAt);
+    return lapse.warned
+      ? `📅 Предупреждение студенту было ${warnAt}; если учёба так и будет стоять, ${recordAt} — запишем «перестал учиться»`
+      : `📅 Если учёба так и будет стоять: ${warnAt} — предупреждение студенту, ${recordAt} — запишем «перестал учиться»`;
   }
 }
