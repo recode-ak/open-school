@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/peer-review/getMyCampaigns` · открыт человеку
 
-Живые кампании отзывов, где пользователь — субъект окна или ментор потока: роль, остаток окна и прогресс отзывов.
+Живые кампании отзывов, где пользователь — субъект окна или ментор потока: роль, как кончилась учёба, остаток окна и прогресс отзывов.
 
 Код: `platform/domain/src/peer-review/review-campaign/uc/get-my-campaigns.uc.ts`, `backend/peer-review/src/review-campaign/uc/get-my-campaigns.uc.ts`
 
@@ -38,5 +38,7 @@
 | `myRole` | "subject" \| "mentor" | да | роль автора окна: субъект или его ментор |
 | `expiresAt` | integer | да | Время закрытия окна (мс, UTC) |
 | `subjectOutcome` | "completed_passed" \| "completed_not_passed" \| "dropped" \| "never_started" | да | исход судьбы студента |
+| `moduleOutcome` | "advanced" \| "not_advanced" \| "unfinished" | нет | итог модуля на момент открытия окна «завершил»; у прежних окон нет |
+| `leftBy` | "self" \| "stopped" | нет | Кто закончил учёбу в окне «ушёл»: сам или «перестал учиться»; у прежних окон нет |
 | `daysLeft` | integer | да | Остаток окна в днях (0 — окно закрыто) |
 | `progress` | object (поля — в Def) | да | Прогресс отзывов: написано из положенных |

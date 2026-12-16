@@ -22,3 +22,13 @@ export type StudentIdleItem = {
   readonly refs: StudentIdleRefs;
   readonly executorIds: string[];
 };
+
+/** `refs` дела «Пора поставить итог»: запись студента, студент и поток. */
+export type OutcomeDueRefs = v.InferOutput<typeof StreamTaskRefs.outcomeDue>;
+
+/** Конверт дела «Пора поставить итог»: ключ — запись студента, `refs` и исполнитель-ментор. */
+export type OutcomeDueItem = {
+  readonly key: string;
+  readonly refs: OutcomeDueRefs;
+  readonly executorIds: string[];
+};

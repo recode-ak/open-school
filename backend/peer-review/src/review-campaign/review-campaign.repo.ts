@@ -27,4 +27,10 @@ export type ReviewCampaignRepo = Repository<ReviewCampaignAr> & {
 
   /** Кампании, где пользователь — ментор и окно открыто на момент `at`. */
   findActiveByMentor(userId: string, at: number): Promise<ReviewCampaignAr[]>;
+
+  /**
+   * Кампании, окно которых закрывается позже `since` (`expiresAt > since`):
+   * живые и истёкшие после `since` — сверка дел отзывов.
+   */
+  findExpiringAfter(since: number): Promise<ReviewCampaignAr[]>;
 };

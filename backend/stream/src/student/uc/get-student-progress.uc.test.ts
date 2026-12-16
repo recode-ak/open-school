@@ -209,6 +209,46 @@ describe('GetStudentProgressUc — «ждёт итога» (awaitsOutcome)', () 
 
     expect(await awaits()).toBe(true);
   });
+
+  // Т3 Ф6 Д-2: с какого момента ждёт — поздняя отметка шага
+  // (`StudentAr.programDoneAt`); не ждёт — поля нет.
+  const since = async () => {
+    const progress = expectOk(await ask()).progress;
+    expect(progress).toBeDefined();
+    return progress && 'awaitsOutcomeSince' in progress
+      ? progress.awaitsOutcomeSince
+      : 'нет поля';
+  };
+
+  it('ждёт итога — awaitsOutcomeSince — поздняя отметка шага', async () => {
+    seed('active', [
+      done(STEP_1, T0, T0 + 2 * DAY),
+      done(STEP_2, T0, T0 + DAY),
+    ]);
+
+    expect(await since()).toBe(T0 + 2 * DAY);
+  });
+
+  it.each([
+    ['шаги не все', 'active', [done(STEP_1, T0, T0 + DAY), issued(STEP_2)]],
+    [
+      'итог поставлен',
+      'advanced',
+      [done(STEP_1, T0, T0 + DAY), done(STEP_2, T0, T0 + DAY)],
+    ],
+    [
+      'ушёл',
+      'abandoned',
+      [done(STEP_1, T0, T0 + DAY), done(STEP_2, T0, T0 + DAY)],
+    ],
+  ] as const)(
+    'не ждёт (%s) — поля awaitsOutcomeSince нет',
+    async (_, status, steps) => {
+      seed(status, [...steps]);
+
+      expect(await since()).toBe('нет поля');
+    },
+  );
 });
 
 // Дни в обучении (`progress.days`): правило — `StudentProgressDqs.daysInStudy`

@@ -34,4 +34,6 @@ export class ReviewCampaignRepoFake
     this.where((s) => s.payload.mentorId === userId).filter(
       (ar) => !ar.isExpired(at),
     );
+  findExpiringAfter = async (since: number) =>
+    this.where((s) => s.expiresAt > since);
 }

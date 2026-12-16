@@ -12,7 +12,7 @@ import { waitUntil } from '../helpers/wait-until';
 // потока 2, Андрей учится в нём, Марина прошла модуль):
 // - П + Д (итог): «🛠️ Менторинг» → «Мои потоки» → поток → «👥 Студенты» →
 //   «🎯 Итог» → «Не пройден» с подтверждением — запись в домене, карточка
-//   следующего студента, студенту ровно одно сообщение;
+//   следующего студента, студенту ровно одно сообщение об итоге;
 // - П (вход возврата): «⬅️ К студенту» из «🎯 Итог» ведёт в ту карточку, откуда
 //   пришли: «по потоку» (из «Студенты») или «по человеку» (из «Студенчество»
 //   профиля);
@@ -52,6 +52,8 @@ const STUDY = '🎓 Студенчество';
 const COMPARE = '📋 Сравнить всех';
 /** Кнопка только карточки «по человеку». */
 const STREAM_OF_CARD = '🔎 Поток';
+/** Сообщение студенту об итоге модуля. */
+const STUDY_OUTCOME = '🎓 Итог по модулю';
 
 const labelsOfLast = (person: BotPerson) =>
   person
@@ -116,7 +118,7 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
   /** Сообщений «ничего нового» студент не получил: тишина `QUIET_MS`. */
   const quiet = () => Bun.sleep(QUIET_MS);
 
-  test('итог «Не пройден»: подтверждение со словами «получит сообщение», «Нет» ничего не меняет, «Да» — запись с итогом, карточка следующего студента, студенту ровно одно сообщение', async () => {
+  test('итог «Не пройден»: подтверждение со словами «получит сообщение», «Нет» ничего не меняет, «Да» — запись с итогом, карточка следующего студента, студенту ровно одно сообщение об итоге', async () => {
     const andrey = world.person(ANDREY_TG);
     await toMyStreams(mentor);
     await toStudentCard(mentor, 'Андрей');
@@ -132,7 +134,7 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
 
     await mentor.press(UNFINISHED);
     await mentor.press(YES);
-    await waitUntil(() => andrey.lines().length > 0);
+    await waitUntil(() => withText(andrey.lines(), STUDY_OUTCOME).length > 0);
     await quiet();
 
     expect((await studentRecord(ANDREY_RECORD)).status).toBe('unfinished');
@@ -141,7 +143,9 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     expect(labelsOfLast(mentor)).toEqual(
       expect.arrayContaining([PROGRESS, OUTCOME]),
     );
-    expect(andrey.lines()).toHaveLength(1);
+    // «Новое дело» об отзывах приходит независимо (окно отзывов, Т3 Ф6) —
+    // считаются сообщения об итоге, а не все строки.
+    expect(withText(andrey.lines(), STUDY_OUTCOME)).toHaveLength(1);
   });
 
   test('Л-5. «🎯 Итог» учащегося — ряды: итоги, «К студенту», «Назад»; «⛔ Снять с учёбы» нет (D-OS-23)', async () => {

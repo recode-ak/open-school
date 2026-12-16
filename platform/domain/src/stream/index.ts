@@ -37,6 +37,7 @@ export * from './group-review/group-review.types';
 export * from './group-setup/group-setup.ar';
 export type { GroupSetupState } from './group-setup/group-setup.state';
 export * from './group-setup/group-setup.types';
+export * from './outcome-due-task';
 export * from './own-student.dqs';
 export * from './passed-modules.dqs';
 export * from './school-day';
@@ -65,6 +66,8 @@ export * from './stream-progress-summary';
 export type {
   EnrollmentRequestItem,
   EnrollmentRequestRefs,
+  OutcomeDueItem,
+  OutcomeDueRefs,
   StudentIdleItem,
   StudentIdleRefs,
 } from './stream-tasks.types';

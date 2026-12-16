@@ -157,6 +157,23 @@ new RepoContract<ReviewCampaignAr, ReviewCampaignState, ReviewCampaignRepo>({
       ask: (repo) => repo.findActiveByMentor(MENTOR, T0),
       expect: [U1],
     },
+    // Т3 Ф6 П-9: окна, закрывающиеся позже `since` (строго), — живые и
+    // истёкшие за окно сверки; каждое по разу, роль пользователя не важна.
+    {
+      name: 'findExpiringAfter',
+      rows: [
+        row(U1, { expiresAt: T0 - 1 }),
+        row(U2, { expiresAt: T0 }),
+        row(U3, { expiresAt: T0 + 1, subjectId: BOB }),
+        row(U4, {
+          expiresAt: T0 + 7 * DAY,
+          scopeId: SCOPE2,
+          payload: { subjectOutcome: 'dropped', mentorId: CAROL },
+        }),
+      ],
+      ask: (repo) => repo.findExpiringAfter(T0),
+      expect: [U3, U4],
+    },
   ],
 }).describe();
 

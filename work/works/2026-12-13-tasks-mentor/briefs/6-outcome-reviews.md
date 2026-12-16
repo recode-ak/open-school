@@ -497,3 +497,77 @@ bun run gen plug peer-review write-fate-reviews subject-reviews-task tasks/share
 
 ## 14. Сдача
 
+
+### Комната А — домен и прикладной слой
+
+**Статус:** готово. Гейт фазы `agent-gate` — зелёный (код 0, 40.4 с): `docs:check`, `docs:links`, `docs:gen:check`, `lint`, `tslint`, `arch:check`, `gen:e2e`, `test` — ok; `bun test` целиком — 6319 pass, 0 fail (606 файлов). Граница § 12 по гейту не красная: `arch:check` — 0 нарушений (UI-11 и MAN-06 молчат — новых UC и событий нет; связь `peer-review` → `task` без цикла). Подсказка гейта — затронут формат хранения (`review-campaign.state.ts`, репозитории кампаний): взгляд data-keeper — Д-6 и § 10.
+
+**Сделано (по § 5.1–5.3):**
+- потоки: вид `STREAM_TASK_KINDS.outcomeDue = 'stream.outcomeDue'`, `StreamTaskRefs.outcomeDue {studentId, userId, streamId}`, типы `OutcomeDueRefs`, `OutcomeDueItem`; конверт `OutcomeDueTask.of(refs, mentorId)` (`platform/domain/src/stream/outcome-due-task.ts`); `StudentAr.programDoneAt()` — поздний `completedAt` шагов, зачтённые тоже; `getStudentProgress` — `progress.awaitsOutcomeSince?` (есть, когда `awaitsOutcome`);
+- реакции `openOutcomeDueTask` (на `programFinished`, громко; потока нет — `warn`, `ok`) и `closeOutcomeDueTask` (`completed` → `done`, `abandoned` → `cancelled`) — Def, `backend`, регистрации `stream.module.ts` обоих слоёв, `contract.ts`; сверка `SyncStudentTasksJob` += четвёртый вид (`facts.awaitsOutcome` из уже считаемых фактов обхода, `since` — `programDoneAt`), описание Job — «…дела простоя и итога»;
+- отзывы: `StudentLeftBySchema`/`StudentLeftBy` (`campaign-fields.ts`); `StreamFatePayloadVo += moduleOutcome?, leftBy?`; `StudentFateDqs.forCompleted` → `moduleOutcome`, `forAbandoned({userId, who})` → `leftBy` (`self` → `self`, иначе `stopped`); `ReviewCampaignAr.create` кладёт оба в `payload` только если переданы, геттеры `moduleOutcome`, `leftBy`; `createStudentCampaign` передаёт снимок; `getMyCampaigns` — карточка `+ moduleOutcome?, leftBy?`, комментарий S02 переписан;
+- виды `PEER_REVIEW_TASK_KINDS` (`peer-review.mentorReview`, `peer-review.subjectReviews`), `PeerReviewTaskRefs.<вид> {campaignId, streamId, subjectId}` (`peer-review-tasks.const.ts`), типы `ReviewTaskRefs`, `ReviewTaskItem`, `ReviewTaskWindow` (`peer-review-tasks.types.ts`); конверт `ReviewCampaignTasks.mentorReview/subjectReviews` (ключ — окно);
+- реакции `openReviewTasks` (на `ReviewCampaignEvents.created`, два `openTasks` громко; отказ первого — ответ, второго вызова нет) и `closeReviewTasks` (на `ReviewEvents.created` и `StudentEvents.reinstated`, таблица § 5.3); Job `syncReviewTasks` (`interval: DAY_MS`, `runAtStart`, `scans: [ReviewCampaignArDef]`, `calls: [SyncTasksUcDef, CloseTasksUcDef]`): окна `findExpiringAfter(at − 7 сут)`, истёкшие → `closeTasks` обоих видов `expired`, живые → `syncTasks` по виду, `since` — `createdAt`; метод репозитория `findExpiringAfter(since)` (порт, JSON, фейк); паспорт — `dependsOn` += `TaskModuleDef`, `reactions` += 2, `jobs` += 1, JSDoc модуля и резолвера;
+- описания: `programFinished`, `completed` (+ закрытие дела итога), `ReviewCampaignEvents.created` (без «UI приглашает»), JSDoc `complete-step.uc.ts`, `contract.ts` отзывов; концепции `platform/domain/docs/peer-review.md` (§ 2 снимок, § 4, § 5 дела, § 7 «Задачи» вместо «от задач не зависит», § 8), `stream.md` § 4 (дело ментору, момент), `task.md` § 5 (исход «истекло» — у отзывов), § 7 (три вида); `docs/state/` — `docs:gen` (11 файлов).
+- e2e (проверкой задач по видам, без текстов карточек): Л-2 `streams-lapse` — вместо «дел нет» и «Ничего не ждёт» у обоих — виды открытых дел: Андрею `peer-review.subjectReviews`, ментору `peer-review.mentorReview` (дела простоя закрыты); Е-2 Ф4 `streams-inactivity` — заметка итога одна, Андрею открыто только `peer-review.subjectReviews`; `mentoring.e2e` — «ровно одно» считает сообщения «🎓 Итог по модулю». Общий помощник — `runners/bot/tests/helpers/open-task-kinds.ts` (`openTaskKinds`, `settledTaskKinds`).
+
+**Отступления (с причиной):**
+- `MODULE_OUTCOMES` открыт в контракте потоков (`platform/domain/src/stream/contract.ts`, «Кто/Зачем») — бриф § 5.2 допускал и его, и схему поля события; так `StreamFatePayloadVo` и выход `getMyCampaigns` берут словарь без копии.
+- `DAY_MS` перенесён из `review-campaign.ar.ts` в `review-campaign/constants.ts` (его берут Ar и Def Job), там же `EXPIRED_TASKS_LOOKBACK_DAYS = 7` — «7 суток» сверки одним именем.
+- `StudentFateDqs.forAbandoned` принимает `who: string`: правило «`self` — сам, остальное — «перестал учиться»» не требует словаря инициатора, а payload события его даёт.
+- `closeReviewTasks` проверяет «автор — ментор» и «автор — субъект» независимо (не «или»): у окна, где один человек и субъект, и ментор, закрылось бы своё дело каждой роли; в данных такого окна нет (не сверено — живые данные не читались).
+- C-DEBT-112: пункт `backend/peer-review/src/review-campaign/uc/get-my-campaigns.uc.ts` удалён мной (по § 12 — комната Б): правка комментария S02 (§ 5.2) погасила признак, и `arch:check` краснел ARC-12 «долг погашен — сними glob». Два других пункта (`write-reviews.story.ts`, `peer-review.ui-module.ts`) — Б.
+- `peer-review-notifications.e2e.test.ts` «ссылка ментора — кампания с одним адресатом» (вне списка А, по § 7 уходит у Б): краснел в гейте — ждал любую строку, а первой теперь приходит «📋 Новое дело» без кнопки «Окно отзывов». Ожидание — именно строки с кнопкой приглашения; тест по-прежнему уходит у Б.
+- `runners/assembly/tests/open-school-app.test.ts` — список `JOBS` += `syncReviewTasks` (сборка запускает упущенные задания всех модулей; вне списка файлов брифа).
+- `sync-student-tasks.job.test.ts` — прежние ожидания «3 вида» стали «4» (`processed`, вызовы `syncTasks`, список видов с пустым входом, имя теста «{processed: 3, failed: 1}»): число видов — поведение Job.
+- `mentoring.e2e` «ровно одно сообщение» до правки не краснел (первый полный прогон e2e после кода домена — красным был только Л-2) — гонка «Нового дела» с тишиной 200 мс; поправлен по § 7, чтобы не мигал.
+- Генератор § 5.10 не запускал: `--calls task.openTasks` отвергнут («UC в --calls должно быть в kebab-case»), а заготовка `task.open-tasks` экспортирует Def из `index.ts`, тогда как проект держит ER в `contract.ts`; ER и Job написаны по образцам `open-student-idle-task`, `close-idle-tasks`, `sync-student-tasks`.
+
+**Проверки:**
+- Гейт фазы — выше. Шаги по одному, красный → зелёный: Д-1 (`student.ar.test.ts`), Д-2 (`get-student-progress.uc.test.ts`), Д-3 (`outcome-due-task.test.ts`), П-1, П-2 (тесты ER), П-3 (`sync-student-tasks.job.test.ts`), Д-4 (`student-fate.dqs.test.ts`), Д-5, Д-6 (`review-campaign.ar.test.ts`, `review-campaign.state.test.ts`), П-5 (`create-student-campaign.er.test.ts`), П-4 (`get-my-campaigns.uc.test.ts`), Д-7 (`review-campaign-tasks.test.ts`), П-6, П-7 (тесты ER), П-9 (`review-campaign.json-repo.test.ts`, контракт репозитория — настоящий и фейк), П-8 (`sync-review-tasks.job.test.ts`). Не все «не ждёт» Д-2 были красными до кода (поля и так не было) — красным был случай «ждёт».
+- `tsc --noEmit`, `bunx biome check .` — чисто; e2e `runners/bot/tests/e2e/` — 119 pass, три прогона подряд после правок e2e, плюс прогоны гейта (базовая линия § 7 до правок — 28 pass в шести файлах, код 0).
+- Критерии § 8: п. 6 — `arch:check` 0; п. 9 — `git grep -n "peerReview\." -- platform backend frontend` пусто; п. 2 — П-7, П-8 (e2e Е-3…Е-5 — Б); п. 4 — П-1…П-3 (Е-1, Е-6 — Б). П. 7 — 57 строк (уход уведомлений — Б), п. 8 — 3 строки в `review-input.screen.ts`, `write-reviews.story.ts` (Б).
+- Места по признаку § 2 (три поиска) повторены: в домене и `backend` осталось только чужое (анкеты, желания) — `platform/domain/src/peer-review/review-campaign/review-campaign.events.ts`, `contract.ts`, `peer-review.module.ts`, `student.events.ts`, `complete-step.uc.ts`, концепции домена — исправлены; найденное в `platform/ui`, `frontend`, `runners` — «Оставлено комнате Б».
+
+**Мутации** (`work/works/2026-12-13-tasks-mentor/mutations.md`, три строки `18b2ef1d6`): изменённые строки (`--base 18b2ef1d6`) — 18, убито 17, выжило 1; новые файлы (`--all`: `outcome-due-task.ts`, два ER потоков, `review-campaign-tasks.ts`, два ER отзывов, Job сверки) — 40, убито 32, выжило 1, отсеяно 7; после теста лога — Job повторно: 16, убито 11, выжило 0, отсеяно 5.
+
+| Место | Мутант | По делу или шум |
+|---|---|---|
+| `platform/domain/src/stream/student/student.ar.ts:558` | `>` → `>=` в `programDoneAt` | шум: равный момент даёт тот же ответ (эквивалентный мутант) |
+| `backend/peer-review/src/review-campaign/job/sync-review-tasks.job.ts:89` | `opened + closed > 0` → `>= 0` | по делу: лог сверки не был закреплён — дописан тест «лог сверки» (`test.each`: изменила — строка info, без перемен — лога нет), мутант убит |
+
+**Удалённые тесты:** файлов и тестов не удалено. Снятые проверки внутри правленых e2e:
+
+| Что | Что защищал | Где покрыто |
+|---|---|---|
+| Л-2 `streams-lapse`: `openTasksOf === 0` обоих и «/tasks» → «Ничего не ждёт» у Андрея и ментора | после записи платформы дел не остаётся | дела простоя закрыты — виды открытых дел (там же: только дело отзыва у каждого); закрытие дел простоя по `abandoned` — `close-idle-tasks.er.test.ts`; текст карточки дела отзыва — З-2, З-3, Л-2 (Б) |
+| Е-2 Ф4 `streams-inactivity`: заметка ухода содержит «Ничего не ждёт» | после ухода «Мои задачи» пусты | виды открытых дел (там же); карточка дела отзывов над заметкой — Б (З-3) |
+| `mentoring.e2e`: `andrey.lines()` ровно одна | студенту одно сообщение на итог | «🎓 Итог по модулю» ровно одно (там же); «Новое дело» по виду — Ф2 (`new-case.ncode`) |
+
+Помощники `openTasksOf` и `NOTHING` в `streams-lapse.e2e.test.ts` ушли вместе с последним использованием.
+
+**Оставлено комнате Б (точно):**
+1. § 5.4–5.9 целиком: вклады `outcomeDueTask`, `mentorReviewTask`, `subjectReviewsTask`, `FateEnding`; выходы экрана итога и исходы `setStudentOutcome`; сторис `writeMenteeReview`, `writeFateReviews`, перенос `reviewCampaign`/`reviewInput` в `shared/`; тексты окон по `leftBy` (`ReviewCampaignFields` += `leftBy?`); строка об отзыве в `studyOutcome`.
+2. Уход трёх уведомлений (`programFinished`, `mentorInvited`, `subjectInvited`) — Def, код, представления, тесты, 9 снимков, регистрации; методы приглашений профиля. Сейчас в ветке ментору и субъекту приходят и приглашения, и «📋 Новое дело.» без строки (вклада нет) — по § 12.
+3. З-*, Э-*, Н-1, Т-1, Е-1…Е-7 (`outcome-reviews.e2e.test.ts`).
+4. Правка прежних e2e: `peer-review-notifications.e2e.test.ts` (тесты приглашений уходят — в т. ч. мой фикс ожидания), `peer-review-write.e2e.test.ts:64`–`:84`, `study-outcome.e2e.test.ts:83`–`:131`; в Л-2 — тексты «Нового дела» обоим и карточка ментора «студент перестал учиться», ожидание приглашения `LEFT_INVITATION` заменить.
+5. Документы UI § 9 (`platform/ui/docs/tasks.md`, `peer-review.md`, `mentoring.md`, `streams.md`), C-DEBT-112 — два пункта (`write-reviews.story.ts`, `peer-review.ui-module.ts`), T-DEBT-27 — фрагмент `campaign-window.ts`.
+6. Комментарии UI § 9: `set-student-outcome.story.ts:5`–`:8`, `student-outcome.scode.ts:33`–`:44`, `campaign-profiles.types.ts`.
+7. Критерии § 8 п. 3, 5, 7, 8, 11 (правила UI), 12.
+
+**Контракт для комнаты Б (факт кода):**
+- `@o-scl/domain/stream/contract`: `STREAM_TASK_KINDS.outcomeDue` = `'stream.outcomeDue'`, `StreamTaskRefs.outcomeDue` — `v.object({studentId, userId, streamId})`; ключ задачи — `studentId`, исполнитель — ментор потока; `MODULE_OUTCOMES`. `GetStudentProgressUcDef` — `progress.awaitsOutcomeSince?: Timestamp` (поле есть только при `awaitsOutcome: true`).
+- `@o-scl/domain/peer-review/contract`: `PEER_REVIEW_TASK_KINDS` = `{mentorReview: 'peer-review.mentorReview', subjectReviews: 'peer-review.subjectReviews'}`, `PeerReviewTaskRefs.<вид>` — `v.object({campaignId, streamId, subjectId})`; ключ задачи — `campaignId`; `mentorReview` исполняет ментор окна, `subjectReviews` — субъект. `StudentLeftBy` (`'self' | 'stopped'`), `StudentLeftBySchema`. `GetMyCampaignsUcDef`/`MyCampaignCard` — `+ moduleOutcome?: ModuleOutcome`, `leftBy?: StudentLeftBy` (у окон до выпуска полей нет; у окна «завершил» — только `moduleOutcome`, у «ушёл» — только `leftBy`). Закрытых окон `getMyCampaigns` по-прежнему не отдаёт.
+- Задачи открываются реакциями без `since` (момент — открытие задачи), сверки ставят `since`: итог — поздняя отметка шага, отзывы — `createdAt` окна. Обе сверки — `runAtStart: true`: `world.restart()` (Е-5, Е-6) их прогоняет; вручную — `world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef)`, `runJob(StreamModuleDef, SyncStudentTasksJobDef)`.
+- Закрытие: итог — `done` по `completed`, `cancelled` по `abandoned`, снятие «ждёт итога» синхронизацией — сверка `cancelled`; отзывы — `done` по отзыву (субъект — когда написано всем), `cancelled` по `reinstated` (окно «ушёл»), `expired` — сверка по окнам, истёкшим за 7 суток.
+- e2e-помощник: `openTaskKinds(app, tg)`, `settledTaskKinds(app, tg, kinds)` — `runners/bot/tests/helpers/open-task-kinds.ts`.
+
+**Все ли крайние случаи:** да по § 7 домена (Д-1…Д-7, П-1…П-9); добавлены: `leftBy` для `who: mentor` (прежние записи) — `stopped` (Д-4); `moduleOutcome` чужого словаря — отказ схемы (Д-6); `abandoned` платформой — дело итога `cancelled` (П-2); окно «ушёл» другого потока при возврате — вызова нет (П-7); ментор — из потока записи для дела итога (П-3); граница `findExpiringAfter` — `expiresAt == since` не входит (П-9); лог сверки отзывов (мутант). **Лишних тестов** нет: Def реакций, Job и описания не тестировались (TST-09); «вид проходит `TaskKind`» — по разу на вид (Д-3, Д-7).
+
+**Сомнения:**
+- Сверка отзывов читает отзывы по каждому живому окну дважды (`findByCampaignAndAuthor` ментора и субъекта) — каждый вызов читает файл отзывов целиком → альтернатива — одно чтение `findByScopes` по скоупам живых окон → выгода: одно чтение на прогон; цена: фильтр фактов в Job. Живых окон — единицы-десятки (7 суток), раз в сутки — оставил по образцу `getMyCampaigns`.
+- `closeReviewTasks` на `reinstated` берёт окно «ушёл» пары без проверки, открыто ли оно: давнее окно — повтор `closeTasks` закрытых дел ничего не меняет (берёт только открытые, `backend/task/src/task/uc/close-tasks.uc.ts:33`), но вызов есть → альтернатива — проверять `!isExpired` до `closeLeftCampaign` (порядок реакций не задан) → выгода — нет лишнего вызова; цена — зависимость от порядка реакций. Оставил без проверки.
+
+**Кандидаты:** генератор `gen er` пакета: `--calls` в форме `модуль.uc-kebab`, а бриф пишет `task.openTasks` — в образце генератора брифа (лист `gen.md` или шаблон брифа) указать kebab; и заготовка экспортирует ER из `index.ts`, проект — из `contract.ts`.
+
+**Хвосты:** файл `runners/assembly/tests/open-school-app.test.ts` (список заданий сборки) не назван в брифе среди мест нового Job — поиск по `syncStudentTasks` в `runners/` нашёл бы; `peer-review-notifications.e2e` краснел на границе, хотя § 12 называл только три e2e — гонка «Нового дела» с ожиданием «любой строки» не была предсказана.

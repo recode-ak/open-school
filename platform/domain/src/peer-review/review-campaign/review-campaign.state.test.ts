@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import * as v from 'valibot';
+import { StudentOutcomeSchema } from '../shared/campaign-fields';
 import { ReviewCampaignArDef } from './review-campaign.ar';
+import { ReviewCampaignState } from './review-campaign.state';
 
 const UUIDS = {
   campaign: '11111111-1111-4111-8111-111111111111',
@@ -46,5 +48,72 @@ describe('ReviewCampaignState — форма', () => {
     for (const [name, record, ok] of cases) {
       expect({ name, ok: parse(record).success }).toEqual({ name, ok });
     }
+  });
+});
+
+// Т3 Ф6 Д-6: снимок «как кончилась учёба» (`moduleOutcome?`, `leftBy?`) —
+// необязательные поля payload. Прежняя запись читается новым кодом; новая —
+// прежней схемой (откат): поля отбрасываются, остальное цело.
+describe('ReviewCampaignState — снимок окончания учёбы (Д-6)', () => {
+  const withSnapshot = (snapshot: Record<string, unknown>) =>
+    legacy({
+      updatedAt: Date.UTC(2026, 8, 20, 10),
+      payload: {
+        subjectOutcome: 'completed_not_passed',
+        mentorId: UUIDS.mentor,
+        ...snapshot,
+      },
+    });
+
+  test('прежняя запись без полей — разбор успешен, полей нет', () => {
+    const result = parse(legacy());
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.output.payload).toEqual({
+      subjectOutcome: 'completed_passed',
+      mentorId: UUIDS.mentor,
+    });
+  });
+
+  test.each([
+    ['moduleOutcome', { moduleOutcome: 'not_advanced' }],
+    ['leftBy self', { leftBy: 'self' }],
+    ['leftBy stopped', { leftBy: 'stopped' }],
+  ])('новая запись с %s — читается, поле сохранено', (_, snapshot) => {
+    const result = parse(withSnapshot(snapshot));
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.output.payload).toMatchObject(snapshot);
+  });
+
+  test('новая запись прежней схемой (копия до Т3 Ф6) — успех, поля отброшены', () => {
+    /** Схема записи до Т3 Ф6: в payload только исход и ментор. */
+    const previous = v.object({
+      ...v.omit(ReviewCampaignState, ['payload']).entries,
+      payload: v.object({
+        subjectOutcome: StudentOutcomeSchema,
+        mentorId: v.string(),
+      }),
+    });
+    const result = v.safeParse(
+      previous,
+      withSnapshot({ moduleOutcome: 'unfinished', leftBy: 'stopped' }),
+    );
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.output.payload).toEqual({
+      subjectOutcome: 'completed_not_passed',
+      mentorId: UUIDS.mentor,
+    });
+  });
+
+  test.each([
+    ['leftBy platform', { leftBy: 'platform' }],
+    ['moduleOutcome чужое', { moduleOutcome: 'completed_passed' }],
+  ])('%s — отказ схемы (хранится только словарь)', (_, snapshot) => {
+    expect(parse(withSnapshot(snapshot)).success).toBe(false);
   });
 });

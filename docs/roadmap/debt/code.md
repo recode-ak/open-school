@@ -131,7 +131,6 @@
   - `frontend/peer-review/chat/src/shared/review-texts.ts` — код экрана несуществующей ui-spec (S02–S07)
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
   - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
-  - `backend/peer-review/src/review-campaign/uc/get-my-campaigns.uc.ts` — то же
   - `backend/peer-review/src/review/uc/get-my-review.uc.test.ts` — то же
   - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же

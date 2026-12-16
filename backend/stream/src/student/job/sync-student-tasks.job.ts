@@ -1,6 +1,8 @@
 import {
   EnrollmentRequestTask,
   type IdleState,
+  type InactivityFacts,
+  OutcomeDueTask,
   STREAM_TASK_KINDS,
   type StreamAr,
   type StreamModuleDef,
@@ -18,21 +20,29 @@ import type { StreamDeps } from '../../stream.module';
 /** Вход `syncTasks` одного вида: что сейчас ждёт решения в записях студентов. */
 type Sync = InputOf<typeof SyncTasksUcDef>;
 
-/** Простой учащегося для сверки: `refs` дела, ментор потока и правило записи. */
-type IdleCase = {
+/**
+ * Учащийся с потоком для сверки: `refs` дела, ментор потока, запись, факты
+ * обхода (в том числе «ждёт итога») и правило простоя записи.
+ */
+type StudyCase = {
   readonly refs: StudentIdleRefs;
   readonly mentorId: string;
+  readonly student: StudentAr;
+  readonly facts: InactivityFacts;
   readonly state: IdleState;
 };
 
 /**
  * Сверка «Моих задач» по записям студентов, по виду на шаг `forEach` (отказ
- * одного не останавливает другие; Ф6 добавит свой вид):
+ * одного не останавливает другие):
  * - заявки в идущий поток — `findRequested`, ментор — поток заявки, конверт —
  *   `EnrollmentRequestTask`, момент — подача (`enrolledAt`);
  * - дела простоя — `findStudying` (D-87), ждёт ли дело — `StudentAr`
  *   (`stalledCase`, `idleCase`) с фактами обхода (`StudentIdleFacts`),
- *   конверты — `StudentIdleTasks`, момент — отметка обхода.
+ *   конверты — `StudentIdleTasks`, момент — отметка обхода;
+ * - дело «Пора поставить итог» — те же учащиеся, ждёт ли — факт обхода
+ *   `awaitsOutcome` (`StudentProgressDqs`), конверт — `OutcomeDueTask`,
+ *   момент — поздняя отметка шага (`StudentAr.programDoneAt`).
  * Потоки всех записей — одним чтением; запись без потока — пропуск. Решение,
  * что открыть и закрыть, — у модуля задач (`syncTasks`, тихо). Пустой список
  * тоже сверяется — так закрываются дела, которые больше не ждут.
@@ -55,7 +65,7 @@ export class SyncStudentTasksJob extends JobFromDef<
       ...new Set([...requests, ...studying].map((r) => r.view().streamId)),
     ]);
     const byId = new Map(streams.map((stream) => [stream.uuid, stream]));
-    const idle = this.idleCases(studying, byId);
+    const cases = this.studyCases(studying, byId);
     const syncs: readonly Sync[] = [
       {
         kind: STREAM_TASK_KINDS.enrollmentRequest,
@@ -63,7 +73,7 @@ export class SyncStudentTasksJob extends JobFromDef<
       },
       {
         kind: STREAM_TASK_KINDS.studyStalled,
-        items: idle.flatMap(({ refs, state }) =>
+        items: cases.flatMap(({ refs, state }) =>
           state.stalled && state.studentNoticedAt !== undefined
             ? [
                 {
@@ -76,7 +86,7 @@ export class SyncStudentTasksJob extends JobFromDef<
       },
       {
         kind: STREAM_TASK_KINDS.studentIdle,
-        items: idle.flatMap(({ refs, state, mentorId }) =>
+        items: cases.flatMap(({ refs, state, mentorId }) =>
           state.idle && state.mentorNoticedAt !== undefined
             ? [
                 {
@@ -86,6 +96,15 @@ export class SyncStudentTasksJob extends JobFromDef<
               ]
             : [],
         ),
+      },
+      {
+        kind: STREAM_TASK_KINDS.outcomeDue,
+        items: cases.flatMap(({ refs, mentorId, student, facts }) => {
+          if (!facts.awaitsOutcome) return [];
+          const since = student.programDoneAt();
+          const item = OutcomeDueTask.of(refs, mentorId);
+          return [since === undefined ? item : { ...item, since }];
+        }),
       },
     ];
     return job.forEach(syncs, async (sync) => {
@@ -125,23 +144,26 @@ export class SyncStudentTasksJob extends JobFromDef<
   }
 
   /**
-   * Простой учащихся с потоком: дела ждут — по правилу записи
-   * (`idleState`) с фактами обхода; запись без потока — пропуск.
+   * Учащиеся с потоком: факты обхода и простой по правилу записи
+   * (`idleState`); запись без потока — пропуск.
    */
-  private idleCases(
+  private studyCases(
     studying: readonly StudentAr[],
     streams: ReadonlyMap<string, StreamAr>,
-  ): IdleCase[] {
+  ): StudyCase[] {
     const at = this.now();
     return studying.flatMap((student) => {
       const { uuid, userId, streamId } = student.view();
       const stream = streams.get(streamId);
       if (stream === undefined) return [];
+      const facts = StudentIdleFacts.of(stream, student);
       return [
         {
           refs: { studentId: uuid, userId, streamId },
           mentorId: stream.mentorId(),
-          state: student.idleState(at, StudentIdleFacts.of(stream, student)),
+          student,
+          facts,
+          state: student.idleState(at, facts),
         },
       ];
     });

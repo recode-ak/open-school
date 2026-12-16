@@ -975,6 +975,7 @@ const JOBS = [
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
+  'syncReviewTasks',
   'syncStudentTasks',
 ] as const;
 

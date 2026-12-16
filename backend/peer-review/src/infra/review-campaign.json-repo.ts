@@ -87,6 +87,10 @@ export class ReviewCampaignJsonRepo
     return this.where((r) => r.payload.mentorId === userId && at < r.expiresAt);
   }
 
+  async findExpiringAfter(since: number): Promise<ReviewCampaignAr[]> {
+    return this.where((r) => r.expiresAt > since);
+  }
+
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {
     return (await this.rows()).find((r) => r.uuid === uuid);
   }

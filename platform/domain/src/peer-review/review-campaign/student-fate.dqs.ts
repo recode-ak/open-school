@@ -2,15 +2,20 @@ import type {
   ModuleOutcome,
   StreamMembersView,
 } from '@o-scl/domain/stream/contract';
-import type { StudentOutcome } from '../shared/campaign-fields';
+import type { StudentLeftBy, StudentOutcome } from '../shared/campaign-fields';
 
 /** Состав потока (ответ `GetStreamMembersUcDef`, поток найден). */
 export type FateMembers = NonNullable<StreamMembersView>;
 
-/** Проекция судьбы студента: исход субъекта и адресуемые соученики. */
+/**
+ * Проекция судьбы студента: исход субъекта, адресуемые соученики и снимок
+ * «как кончилась учёба» — итог модуля («завершил») или кто закончил («ушёл»).
+ */
 export type StudentFate = {
   readonly outcome: StudentOutcome;
   readonly participantIds: string[];
+  readonly moduleOutcome?: ModuleOutcome;
+  readonly leftBy?: StudentLeftBy;
 };
 
 /**
@@ -22,7 +27,7 @@ export class StudentFateDqs {
 
   /**
    * «Завершил»: исход — из события (`advanced` → прошёл, остальные исходы
-   * модуля — не прошёл); адресаты —
+   * модуля — не прошёл), итог модуля — как в событии; адресаты —
    * завершившиеся и ещё учащиеся соученики, без субъекта и без ушедших.
    */
   forCompleted(event: {
@@ -34,6 +39,7 @@ export class StudentFateDqs {
         event.outcome === 'advanced'
           ? 'completed_passed'
           : 'completed_not_passed',
+      moduleOutcome: event.outcome,
       participantIds: this.members.students
         .filter((s) => s.userId !== event.userId && s.status !== 'abandoned')
         .map((s) => s.userId),
@@ -42,14 +48,20 @@ export class StudentFateDqs {
 
   /**
    * «Ушёл»: исход — «не начинал» (`neverStarted`), иначе «забросил»
-   * (субъекта нет в составе — тоже «забросил»); адресат только ментор.
+   * (субъекта нет в составе — тоже «забросил»); адресат только ментор. Кто
+   * закончил: `who: 'self'` — сам, остальные (платформа, прежний ментор) —
+   * «перестал учиться», как признак `stopped_studying` записи.
    */
-  forAbandoned(event: { readonly userId: string }): StudentFate {
+  forAbandoned(event: {
+    readonly userId: string;
+    readonly who: string;
+  }): StudentFate {
     const subject = this.members.students.find(
       (s) => s.userId === event.userId,
     );
     return {
       outcome: subject?.neverStarted ? 'never_started' : 'dropped',
+      leftBy: event.who === 'self' ? 'self' : 'stopped',
       participantIds: [],
     };
   }

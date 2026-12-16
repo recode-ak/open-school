@@ -67,7 +67,8 @@ const syncOf = (kind: string) =>
     // `received` не типизирован по Def: заглушка отвечает только на `syncTasks`
     .map(({ input }) => input as InputOf<typeof SyncTasksUcDef>)
     .find((input) => input.kind === kind);
-const { enrollmentRequest, studyStalled, studentIdle } = STREAM_TASK_KINDS;
+const { enrollmentRequest, studyStalled, studentIdle, outcomeDue } =
+  STREAM_TASK_KINDS;
 
 describe('SyncStudentTasksJob', () => {
   it('ждущие заявки двух потоков — один syncTasks вида: ключ, refs, ментор своего потока, since — подача', async () => {
@@ -90,7 +91,7 @@ describe('SyncStudentTasksJob', () => {
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 3, failed: 0 });
+    expect(report).toEqual({ processed: 4, failed: 0 });
     expect(inputs()[0]).toEqual([
       'syncTasks',
       {
@@ -119,6 +120,7 @@ describe('SyncStudentTasksJob', () => {
       'system',
       'system',
       'system',
+      'system',
     ]);
   });
 
@@ -138,16 +140,16 @@ describe('SyncStudentTasksJob', () => {
   it('ждущего нет — syncTasks каждого вида с пустым списком: так закрываются решённые без события', async () => {
     const report = await run();
 
-    expect(report).toEqual({ processed: 3, failed: 0 });
+    expect(report).toEqual({ processed: 4, failed: 0 });
     expect(inputs()).toEqual(
-      [enrollmentRequest, studyStalled, studentIdle].map((kind) => [
+      [enrollmentRequest, studyStalled, studentIdle, outcomeDue].map((kind) => [
         'syncTasks',
         { kind, items: [] },
       ]),
     );
   });
 
-  it('отказ syncTasks одного вида не останавливает другие — {processed: 2, failed: 1} и запись в лог', async () => {
+  it('отказ syncTasks одного вида не останавливает другие — {processed: 3, failed: 1} и запись в лог', async () => {
     tasks.answer(SyncTasksUcDef, ({ kind }) =>
       kind === enrollmentRequest
         ? CoreErrors.SERVER_INTERNAL.err()
@@ -156,7 +158,7 @@ describe('SyncStudentTasksJob', () => {
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 2, failed: 1 });
+    expect(report).toEqual({ processed: 3, failed: 1 });
     expect(syncOf(studentIdle)).toBeDefined();
     expect(env.ctx.logs.some((l) => l.level === 'error')).toBe(true);
   });
@@ -320,7 +322,7 @@ describe('SyncStudentTasksJob — дела простоя', () => {
     expect(syncOf(studentIdle)?.items).toEqual([]);
   });
 
-  it('три вида одним прогоном: заявки — по-прежнему', async () => {
+  it('четыре вида одним прогоном: заявки — по-прежнему', async () => {
     env.seedStudents(
       idle({ notices: [studentMark] }),
       studentState('requested', { uuid: REQ_A, userId: USER_A }),
@@ -328,9 +330,104 @@ describe('SyncStudentTasksJob — дела простоя', () => {
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 3, failed: 0 });
+    expect(report).toEqual({ processed: 4, failed: 0 });
     expect(syncOf(enrollmentRequest)?.items).toHaveLength(1);
     expect(syncOf(studyStalled)?.items).toHaveLength(1);
     expect(syncOf(studentIdle)?.items).toEqual([]);
+  });
+});
+
+// Т3 Ф6 П-3: дело «Пора поставить итог» — по правилу «ждёт итога»
+// (`StudentIdleFacts`/`StudentProgressDqs`), момент — поздняя отметка шага
+// (`StudentAr.programDoneAt`), ментор — поток записи.
+describe('SyncStudentTasksJob — дело «Пора поставить итог»', () => {
+  const A = testUuid(41);
+  const USER = testUuid(51);
+  const LATE = T0 + 2 * DAY;
+  const allDone = [
+    { stepId: STEP_1, status: 'completed', issuedAt: T0, completedAt: LATE },
+    { stepId: STEP_2, status: 'completed', issuedAt: T0, completedAt: T0 },
+  ] as const;
+  const awaiting = (extra: Parameters<typeof studentState>[1] = {}) =>
+    studentState('active', {
+      uuid: A,
+      userId: USER,
+      steps: [...allDone],
+      ...extra,
+    });
+
+  it('ждущий итога в идущем потоке — элемент ментору потока, since — поздняя отметка шага', async () => {
+    env.seedStudents(awaiting());
+
+    await run();
+
+    expect(syncOf(outcomeDue)).toEqual({
+      kind: outcomeDue,
+      items: [
+        {
+          key: A,
+          refs: { studentId: A, userId: USER, streamId: STREAM },
+          executorIds: [MENTOR_ID],
+          since: LATE,
+        },
+      ],
+    });
+  });
+
+  it('ментор — из потока записи (другой поток — его ментор)', async () => {
+    env.seedStudents(awaiting({ streamId: OTHER_STREAM }));
+
+    await run();
+
+    expect(syncOf(outcomeDue)?.items).toEqual([
+      expect.objectContaining({ executorIds: [OTHER_ID] }),
+    ]);
+  });
+
+  it.each([
+    [
+      'не все шаги',
+      awaiting({
+        steps: [
+          {
+            stepId: STEP_1,
+            status: 'completed',
+            issuedAt: T0,
+            completedAt: LATE,
+          },
+          { stepId: STEP_2, status: 'issued', issuedAt: T0 },
+        ],
+      }),
+    ],
+    [
+      'итог поставлен',
+      studentState('advanced', { uuid: A, steps: [...allDone] }),
+    ],
+    [
+      'ушёл',
+      studentState('abandoned', {
+        uuid: A,
+        steps: [...allDone],
+        abandonDetails: { who: 'self', cause: 'voluntary' },
+      }),
+    ],
+    ['заявка', studentState('requested', { uuid: A, steps: [...allDone] })],
+    ['поток не найден — пропуск', awaiting({ streamId: GONE_STREAM })],
+  ] as const)('%s — дела нет', async (_, state) => {
+    env.seedStudents(state);
+
+    await run();
+
+    expect(syncOf(outcomeDue)).toEqual({ kind: outcomeDue, items: [] });
+  });
+
+  it('ждущий итога — дел простоя нет, прежние виды не тронуты', async () => {
+    env.seedStudents(awaiting());
+
+    await run();
+
+    expect(syncOf(studyStalled)?.items).toEqual([]);
+    expect(syncOf(studentIdle)?.items).toEqual([]);
+    expect(syncOf(enrollmentRequest)?.items).toEqual([]);
   });
 });

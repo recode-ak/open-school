@@ -1,0 +1,21 @@
+import { StudentEvents } from '@o-scl/domain/stream/contract';
+import { CloseTasksUcDef } from '@o-scl/domain/task/contract';
+import { EventReactionDef } from 'dmg-core';
+import { ReviewEvents } from '../../review/review.events';
+
+/**
+ * Дела окна отзывов уходят по событиям: отзыв ментора окна — его дело
+ * «решено»; отзыв субъекта — его дело «решено», когда написано всем
+ * адресатам; возврат студента — оба дела окна «ушёл» «отменено». Окно
+ * закрылось по времени — дела закрывает сверка исходом «истекло».
+ */
+export const CloseReviewTasksErDef = EventReactionDef.define({
+  name: 'closeReviewTasks',
+  label: 'Закрыть дела окна отзывов',
+  description:
+    'Когда ментор написал отзыв о подопечном, его задача закрывается как решённая; когда студент написал отзывы всем адресатам окна — его задача тоже; когда ушедший студент вернулся в поток, обе задачи окна об уходе снимаются.',
+  on: [ReviewEvents.created, StudentEvents.reinstated],
+  touches: [],
+  calls: [CloseTasksUcDef],
+  emits: [],
+});

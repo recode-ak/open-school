@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import {
   EditStreamUcDef,
   GetStreamUcDef,
@@ -8,10 +9,10 @@ import {
   InactivitySweepJobDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
+import { settledTaskKinds } from '../helpers/open-task-kinds';
 import type { TestClock } from '../helpers/test-clock';
 import { waitUntil } from '../helpers/wait-until';
 import { CORE_EDUCATION_ANCHOR } from '../worlds';
@@ -19,8 +20,8 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // Срок без занятий потока и запись «перестал учиться» на `dmg-ui`. Путь
 // человека сквозь сборку: правка потока → обход (Job) → события цепочки →
 // предупреждения студенту и ментору → переходы из них; запись платформы →
-// уход, сообщения обоим, дела закрыты, окно отзывов «ушёл»; экран итога без
-// «Снять» и лежащая кнопка прежнего «⛔ Снять с учёбы».
+// уход, сообщения обоим, дела простоя закрыты, окно отзывов «ушёл» и его
+// дела; экран итога без «Снять» и лежащая кнопка прежнего «⛔ Снять с учёбы».
 // Граница: тексты сообщений и экранов — снимки примеров и тесты кода; здесь
 // — строки, по которым видно, что путь дошёл, и фактические ряды кнопок.
 // Правило цепочки по дням (срок, +2, +4, сброс, «Оставить» не сдвигает) —
@@ -79,7 +80,6 @@ const STUDENT_CARD = '🎓 Карточка студента';
 const NEVER_STARTED = 'Статус: 🚪 Не начинал';
 const START_SESSION = '▶️ Начать занятие';
 const LAPSE_LINE = '📅 Предупреждение студенту было';
-const NOTHING = 'Ничего не ждёт. Новое дело придёт сообщением';
 
 const STUDENTS = '👥 Студенты';
 const NEXT = 'След. ▶️';
@@ -144,17 +144,6 @@ const recordOf = async (world: BotWorld) =>
       testTrace(),
     ),
   ).student;
-
-/** Сколько дел ждёт человека `tg`: чтение модуля задач мимо беседы. */
-const openTasksOf = async (world: BotWorld, tg: number): Promise<number> =>
-  expectOk(
-    await world.app.apiApp.dispatch(
-      TaskModuleDef,
-      ListMyTasksUcDef.command({}),
-      await world.app.userByTelegramId(tg),
-      testTrace(),
-    ),
-  ).total;
 
 /** Ждёт сообщения с `words`, затем тишины; возвращает первое такое. */
 const arrived = async (
@@ -254,7 +243,7 @@ describe('срок без занятий: цепочка до записи «п�
     return arrived(andrey(), WARNING_ANY);
   };
 
-  test('Л-2. срок 10: день 10 — Андрею одно предупреждение (ряды) → «▶️ К учёбе» — шаг; карточка ментора — «📅 Предупреждение было»; день 12 — ментору одно; день 14 — запись: обоим сообщения, дел нет, окно «ушёл», карточка студента с выбывшими', async () => {
+  test('Л-2. срок 10: день 10 — Андрею одно предупреждение (ряды) → «▶️ К учёбе» — шаг; карточка ментора — «📅 Предупреждение было»; день 12 — ментору одно; день 14 — запись: обоим сообщения, дела простоя закрыты, у обоих дело отзыва, окно «ушёл», карточка студента с выбывшими', async () => {
     const warning = await warned();
 
     expect(linesWith(andrey(), WARNING_ANY)).toHaveLength(1);
@@ -301,12 +290,15 @@ describe('срок без занятий: цепочка до записи «п�
       abandonDetails: { who: 'platform', cause: 'inactivity' },
     });
 
-    await waitUntil(async () => (await openTasksOf(world, ANDREY_TG)) === 0);
-    await waitUntil(async () => (await openTasksOf(world, MENTOR_TG)) === 0);
-    await andrey().say('/tasks');
-    expect(andrey().last().text).toContain(NOTHING);
-    await mentor().say('/tasks');
-    expect(mentor().last().text).toContain(NOTHING);
+    // Дела простоя закрыты; окно «ушёл» открыло обоим по делу отзыва (Т3 Ф6)
+    // — виды задач в домене, тексты карточек — у вкладов отзывов.
+    const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
+    expect(
+      await settledTaskKinds(world.app, ANDREY_TG, [subjectReviews]),
+    ).toEqual([subjectReviews]);
+    expect(
+      await settledTaskKinds(world.app, MENTOR_TG, [mentorReview]),
+    ).toEqual([mentorReview]);
 
     // Карточка студента с выбывшими — выбывший Андрей на ней. Фактически:
     // Андрей не прошёл ни шага — «🚪 Не начинал» сильнее причины ухода

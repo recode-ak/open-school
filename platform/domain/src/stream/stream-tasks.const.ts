@@ -16,6 +16,8 @@ export const STREAM_TASK_KINDS = {
   studyStalled: 'stream.studyStalled',
   /** Студент не занимается с 7-го дня: дело ментору потока. */
   studentIdle: 'stream.studentIdle',
+  /** Студент прошёл программу и ждёт итога: дело ментору потока. */
+  outcomeDue: 'stream.outcomeDue',
 } as const;
 
 /**
@@ -42,6 +44,11 @@ export const StreamTaskRefs = {
     streamId: F.uuid('потока'),
   }),
   studentIdle: v.object({
+    studentId: F.uuid('записи студента'),
+    userId: F.uuid('студента'),
+    streamId: F.uuid('потока'),
+  }),
+  outcomeDue: v.object({
     studentId: F.uuid('записи студента'),
     userId: F.uuid('студента'),
     streamId: F.uuid('потока'),

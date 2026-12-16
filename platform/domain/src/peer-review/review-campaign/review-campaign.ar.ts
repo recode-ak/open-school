@@ -1,3 +1,4 @@
+import type { ModuleOutcome } from '@o-scl/domain/stream/contract';
 import {
   Aggregate,
   AggregateDef,
@@ -12,17 +13,15 @@ import {
   type CampaignAuthorRole,
   FATE_KIND_OF_OUTCOME,
   type FateKind,
+  type StudentLeftBy,
   type StudentOutcome,
 } from '../shared/campaign-fields';
-import { REVIEW_WINDOW_DAYS } from './constants';
+import { DAY_MS, REVIEW_WINDOW_DAYS } from './constants';
 import { ReviewCampaignErrors } from './review-campaign.errors';
 import { ReviewCampaignEvents } from './review-campaign.events';
 import { ReviewCampaignState } from './review-campaign.state';
 
 const { INVALID_PARTICIPANTS } = ReviewCampaignErrors;
-
-/** Миллисекунд в сутках — для окна и остатка дней. */
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Агрегат без статуса: окно закрывается временем (`expiresAt`), досрочно —
@@ -49,6 +48,10 @@ export type CreateReviewCampaign = {
   readonly mentorId: string;
   readonly subjectOutcome: StudentOutcome;
   readonly participantIds: readonly string[];
+  /** Итог модуля на момент открытия окна «завершил». */
+  readonly moduleOutcome?: ModuleOutcome;
+  /** Кто закончил учёбу в окне «ушёл». */
+  readonly leftBy?: StudentLeftBy;
 };
 
 type Violation = {
@@ -113,14 +116,16 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
   }
 
   /**
-   * Создаёт кампанию окна судьбы: окно — `at` + 7 суток, событие `created`.
-   * Нарушение адресации — отказ `INVALID_PARTICIPANTS`, не исключение.
+   * Создаёт кампанию окна судьбы: окно — `at` + 7 суток, событие `created`;
+   * снимок «как кончилась учёба» (`moduleOutcome`, `leftBy`) — в payload, если
+   * передан. Нарушение адресации — отказ `INVALID_PARTICIPANTS`, не исключение.
    */
   static create(
     input: CreateReviewCampaign,
     at: Timestamp,
   ): Result<ReviewCampaignAr, ErrorsOf<typeof ReviewCampaignArDef>> {
     const { uuid, scopeId, subjectId, mentorId, subjectOutcome } = input;
+    const { moduleOutcome, leftBy } = input;
     const violation = addressingViolation(
       subjectId,
       mentorId,
@@ -134,7 +139,12 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
       subjectId,
       expiresAt: at + REVIEW_WINDOW_DAYS.streamFate * DAY_MS,
       participants: [...input.participantIds],
-      payload: { subjectOutcome, mentorId },
+      payload: {
+        subjectOutcome,
+        mentorId,
+        ...(moduleOutcome === undefined ? {} : { moduleOutcome }),
+        ...(leftBy === undefined ? {} : { leftBy }),
+      },
     };
     const created = ReviewCampaignEvents.created.make({
       campaignId: uuid,
@@ -187,6 +197,16 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
   /** Исход судьбы субъекта — 4-значная проекция. */
   get subjectOutcome(): StudentOutcome {
     return this.state.payload.subjectOutcome;
+  }
+
+  /** Итог модуля на момент открытия окна «завершил»; у прежних окон и «ушёл» — нет. */
+  get moduleOutcome(): ModuleOutcome | undefined {
+    return this.state.payload.moduleOutcome;
+  }
+
+  /** Кто закончил учёбу в окне «ушёл»; у прежних окон и «завершил» — нет. */
+  get leftBy(): StudentLeftBy | undefined {
+    return this.state.payload.leftBy;
   }
 
   /** Момент закрытия окна (мс, UTC). */

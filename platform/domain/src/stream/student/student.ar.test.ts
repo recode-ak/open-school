@@ -2871,6 +2871,37 @@ describe('StudentAr.endedAt — конец участия', () => {
   );
 });
 
+// Т3 Ф6 Д-1: момент «программа пройдена» — поздняя отметка шага записи;
+// зачтённый синхронизацией шаг — тоже (он и сделал программу пройденной).
+describe('StudentAr.programDoneAt — момент «программа пройдена»', () => {
+  it('поздний completedAt шагов, а не последний по порядку', () => {
+    const ar = restore('active', {
+      steps: [
+        completed(STEP_1, T0, T0 + 10),
+        completed(STEP_2, T0, T0 + 30),
+        completed(STEP_3, T0, T0 + 20),
+      ],
+    });
+
+    expect(ar.programDoneAt()).toBe(T0 + 30);
+  });
+
+  it('зачтённый синхронизацией шаг с поздней отметкой — его момент', () => {
+    const ar = restore('active', {
+      steps: [completed(STEP_1, T0, T0 + 10), credited(STEP_2, T0, T0 + 50)],
+    });
+
+    expect(ar.programDoneAt()).toBe(T0 + 50);
+  });
+
+  it('шагов с отметкой нет — undefined', () => {
+    expect(
+      restore('active', { steps: [issued(STEP_1, T0)] }).programDoneAt(),
+    ).toBeUndefined();
+    expect(restore('enrolled').programDoneAt()).toBeUndefined();
+  });
+});
+
 // Ф5: срок без занятий — цепочка «предупреждение студенту → через 2 дня ментору
 // → ещё через 2 запись «перестал учиться»». Отсчёт — `idleSince()`, шаги — от
 // фактических предупреждений; правило одно — у Ar, обход только спрашивает.

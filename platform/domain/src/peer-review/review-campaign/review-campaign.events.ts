@@ -8,9 +8,9 @@ import {
 /**
  * События агрегата `review-campaign`.
  *
- * `created` — кампания отзывов создана: получатели приглашений UI —
- * субъект и ментор скоупа. Payload несёт полные данные (`mentorId`,
- * `subjectOutcome`); заголовок потока UI берёт сам.
+ * `created` — кампания отзывов создана: реакция модуля открывает субъекту и
+ * ментору скоупа дела окна в «Моих задачах». Payload несёт полные данные
+ * (`mentorId`, `subjectOutcome`); заголовок потока UI берёт сам.
  */
 export const ReviewCampaignEvents = EventDef.define(
   'peer-review.review-campaign',
@@ -18,7 +18,7 @@ export const ReviewCampaignEvents = EventDef.define(
     created: {
       label: 'Кампания отзывов создана',
       description:
-        'Открыто окно сбора отзывов о судьбе студента потока; UI приглашает субъекта и ментора.',
+        'Открыто окно сбора отзывов о судьбе студента потока; потребитель — дела субъекту и ментору в «Моих задачах».',
       payload: v.object({
         campaignId: F.uuid('кампании отзывов'),
         context: CampaignContextSchema,

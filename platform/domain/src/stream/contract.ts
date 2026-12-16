@@ -121,7 +121,9 @@ export type {
 export { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
 export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
 export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
+export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
 export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
+export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 export { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
 export { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
@@ -136,6 +138,12 @@ export type {
   ModuleOutcome,
   StudentStatus,
 } from './student/student.state';
+/**
+ * Кто: модуль отзывов (снимок итога модуля в кампании, D-OS-19 Т3 Ф6).
+ * Зачем: хранить итог модуля тем же словарём, что запись студента и событие
+ * `completed`, — без копии списка.
+ */
+export { MODULE_OUTCOMES } from './student/student.state';
 export type {
   CompletionResult,
   LagLevel,

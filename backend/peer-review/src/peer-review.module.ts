@@ -8,7 +8,10 @@ import { ListReviewsAboutUc } from './review/uc/list-reviews-about.uc';
 import { ListScopeFactsUc } from './review/uc/list-scope-facts.uc';
 import { ListScopeReviewsUc } from './review/uc/list-scope-reviews.uc';
 import { CloseLeftCampaignEr } from './review-campaign/er/close-left-campaign.er';
+import { CloseReviewTasksEr } from './review-campaign/er/close-review-tasks.er';
 import { CreateStudentCampaignEr } from './review-campaign/er/create-student-campaign.er';
+import { OpenReviewTasksEr } from './review-campaign/er/open-review-tasks.er';
+import { SyncReviewTasksJob } from './review-campaign/job/sync-review-tasks.job';
 import type { ReviewCampaignRepo } from './review-campaign/review-campaign.repo';
 import { GetCampaignRecipientsUc } from './review-campaign/uc/get-campaign-recipients.uc';
 import { GetMyCampaignsUc } from './review-campaign/uc/get-my-campaigns.uc';
@@ -17,8 +20,8 @@ import { GetReviewOccasionsUc } from './review-campaign/uc/get-review-occasions.
 
 /**
  * Резолвер модуля: платформа, фасады зависимостей (`facades` — состав потока
- * из `stream`; вызываемые UC — в `calls` операций, D-43), репозитории
- * кампаний и отзывов.
+ * из `stream`, открытие, закрытие и сверка задач из `task`; вызываемые UC — в
+ * `calls` операций, D-43), репозитории кампаний и отзывов.
  */
 export type PeerReviewDeps = ModuleDeps & {
   readonly campaigns: ReviewCampaignRepo;
@@ -42,9 +45,12 @@ export const peerReviewMap = {
   reactions: {
     createStudentCampaign: CreateStudentCampaignEr,
     closeLeftCampaign: CloseLeftCampaignEr,
+    openReviewTasks: OpenReviewTasksEr,
+    closeReviewTasks: CloseReviewTasksEr,
     // gen:defs:reactions
   },
   jobs: {
+    syncReviewTasks: SyncReviewTasksJob,
     // gen:defs:jobs
   },
 } satisfies ModuleMap<typeof PeerReviewModuleDef, PeerReviewDeps, Identified>;

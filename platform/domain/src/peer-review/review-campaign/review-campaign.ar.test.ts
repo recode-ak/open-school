@@ -46,6 +46,62 @@ const input = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+// Т3 Ф6 Д-5: снимок «как кончилась учёба» кладётся в payload и читается
+// геттерами; без него (прежние окна) геттеры пусты.
+describe('ReviewCampaignAr — как кончилась учёба', () => {
+  it('create с moduleOutcome — в payload, геттер; leftBy нет', () => {
+    const campaign = expectOk(
+      ReviewCampaignAr.create(
+        input({
+          subjectOutcome: 'completed_not_passed',
+          moduleOutcome: 'not_advanced',
+        }),
+        T0,
+      ),
+    );
+
+    expect(campaign.snapshot().payload).toEqual({
+      subjectOutcome: 'completed_not_passed',
+      mentorId: UUIDS.mentor,
+      moduleOutcome: 'not_advanced',
+    });
+    expect(campaign.moduleOutcome).toBe('not_advanced');
+    expect(campaign.leftBy).toBeUndefined();
+  });
+
+  it('create с leftBy — в payload, геттер; moduleOutcome нет', () => {
+    const campaign = expectOk(
+      ReviewCampaignAr.create(
+        input({
+          subjectOutcome: 'dropped',
+          participantIds: [],
+          leftBy: 'stopped',
+        }),
+        T0,
+      ),
+    );
+
+    expect(campaign.snapshot().payload).toEqual({
+      subjectOutcome: 'dropped',
+      mentorId: UUIDS.mentor,
+      leftBy: 'stopped',
+    });
+    expect(campaign.leftBy).toBe('stopped');
+    expect(campaign.moduleOutcome).toBeUndefined();
+  });
+
+  it('прежнее окно без полей — геттеры undefined, полей в payload нет', () => {
+    const campaign = expectOk(ReviewCampaignAr.create(input(), T0));
+
+    expect(campaign.snapshot().payload).toEqual({
+      subjectOutcome: 'completed_passed',
+      mentorId: UUIDS.mentor,
+    });
+    expect(ar().moduleOutcome).toBeUndefined();
+    expect(ar().leftBy).toBeUndefined();
+  });
+});
+
 describe('ReviewCampaignAr.create (бывш. ReviewCampaignFactory.createStudentCampaign)', () => {
   it('контекст stream_fate, скоуп, субъект, ментор, исход в payload; version 0', () => {
     const campaign = expectOk(ReviewCampaignAr.create(input(), T0));

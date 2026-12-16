@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
+import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import {
   GetStudentIdleUcDef,
   GetStudentInStreamUcDef,
@@ -14,6 +15,7 @@ import { LocalZone } from '@o-scl/kernel';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
+import { settledTaskKinds } from '../helpers/open-task-kinds';
 import type { TestClock } from '../helpers/test-clock';
 import { waitUntil } from '../helpers/wait-until';
 import { CORE_EDUCATION_ANCHOR } from '../worlds';
@@ -238,7 +240,7 @@ describe('простой: дело «Учёба стоит» у студента
     expect(andrey().last().text).toContain(NOTHING);
   });
 
-  test('Е-2. «🚪 Покинуть учёбу» с карточки → «Покинуть учёбу?» → «Да» → итог и «Ничего не ждёт»; ментору — «покинул учёбу», запись abandoned', async () => {
+  test('Е-2. «🚪 Покинуть учёбу» с карточки → «Покинуть учёбу?» → «Да» → итог, дела простоя закрыты, дело отзывов открыто; ментору — «покинул учёбу», запись abandoned', async () => {
     await stalledCard();
 
     await andrey().press(DROP);
@@ -248,8 +250,14 @@ describe('простой: дело «Учёба стоит» у студента
 
     // Фактически: следом за итогом приходит приглашение к отзыву о потоке —
     // итог ищем по тексту, а не последним сообщением.
-    const [dropped] = linesWith(andrey(), DROPPED);
-    expect(dropped?.text).toContain(NOTHING);
+    expect(linesWith(andrey(), DROPPED)).toHaveLength(1);
+    // Окно «ушёл» открывает Андрею дело отзывов (Т3 Ф6) вперегонки с показом
+    // «Моих задач»: над заметкой — его карточка или «Ничего не ждёт». Дела
+    // простоя закрыты — виды задач в домене, тексты карточки — у вклада.
+    const { subjectReviews } = PEER_REVIEW_TASK_KINDS;
+    expect(
+      await settledTaskKinds(world.app, ANDREY_TG, [subjectReviews]),
+    ).toEqual([subjectReviews]);
     expect(await recordOf(world)).toMatchObject({ status: 'abandoned' });
   });
 

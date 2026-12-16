@@ -67,7 +67,9 @@ import type { StreamNumeratorRepo } from './stream-numerator/stream-numerator.re
 import { GetNextStreamNumberUc } from './stream-numerator/uc/get-next-stream-number.uc';
 import { CloseEnrollmentRequestTaskEr } from './student/er/close-enrollment-request-task.er';
 import { CloseIdleTasksEr } from './student/er/close-idle-tasks.er';
+import { CloseOutcomeDueTaskEr } from './student/er/close-outcome-due-task.er';
 import { OpenEnrollmentRequestTaskEr } from './student/er/open-enrollment-request-task.er';
+import { OpenOutcomeDueTaskEr } from './student/er/open-outcome-due-task.er';
 import { OpenStudentIdleTaskEr } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskEr } from './student/er/open-study-stalled-task.er';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
@@ -238,6 +240,8 @@ export const streamMap = {
     openStudyStalledTask: OpenStudyStalledTaskEr,
     openStudentIdleTask: OpenStudentIdleTaskEr,
     closeIdleTasks: CloseIdleTasksEr,
+    openOutcomeDueTask: OpenOutcomeDueTaskEr,
+    closeOutcomeDueTask: CloseOutcomeDueTaskEr,
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,

@@ -184,6 +184,50 @@ describe('CreateStudentCampaignEr — создание кампании', () => 
   });
 });
 
+// Т3 Ф6 П-5: кампания запоминает, как кончилась учёба — итог модуля из
+// `completed`, «перестал учиться» по `abandoned` не от самого студента.
+describe('CreateStudentCampaignEr — снимок окончания учёбы', () => {
+  it('completed {outcome: not_advanced} → moduleOutcome not_advanced, leftBy нет', async () => {
+    expectOk(await makeEr().handle(completed('not_advanced')));
+
+    const [saved] = stored();
+    expect(saved?.payload).toEqual({
+      subjectOutcome: 'completed_not_passed',
+      mentorId: MENTOR,
+      moduleOutcome: 'not_advanced',
+    });
+  });
+
+  it.each([
+    ['platform', 'stopped'],
+    ['self', 'self'],
+  ] as const)(
+    'abandoned {who: %s} → leftBy %s, moduleOutcome нет',
+    async (who, leftBy) => {
+      expectOk(
+        await makeEr().handle({
+          ...StudentEvents.abandoned.make({
+            studentId: STUDENT,
+            userId: SUBJECT,
+            streamId: SCOPE,
+            who,
+            cause: who === 'self' ? 'voluntary' : 'inactivity',
+          }),
+          ...envelope,
+          eventId: crypto.randomUUID(),
+        }),
+      );
+
+      const [saved] = stored();
+      expect(saved?.payload).toEqual({
+        subjectOutcome: 'dropped',
+        mentorId: MENTOR,
+        leftBy,
+      });
+    },
+  );
+});
+
 describe('CreateStudentCampaignEr — идемпотентность и деградация', () => {
   it('«ушёл» уже есть — abandoned: Ok без записи и без события', async () => {
     campaigns.seed(seeded('dropped'));

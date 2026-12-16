@@ -65,29 +65,66 @@ describe('StudentFateDqs.forCompleted', () => {
   });
 });
 
+// Т3 Ф6 Д-4: снимок «как кончилась учёба» — итог модуля из события
+// «завершил», кто закончил — из события «ушёл» (сам или «перестал учиться»).
+describe('StudentFateDqs — как кончилась учёба', () => {
+  it.each(['advanced', 'not_advanced', 'unfinished'] as const)(
+    'forCompleted(%s) → moduleOutcome тот же, leftBy нет',
+    (outcome) => {
+      const fate = new StudentFateDqs(members()).forCompleted({
+        userId: SUBJECT,
+        outcome,
+      });
+      expect(fate.moduleOutcome).toBe(outcome);
+      expect(fate).not.toHaveProperty('leftBy');
+    },
+  );
+
+  it.each([
+    ['self', 'self'],
+    ['platform', 'stopped'],
+    ['mentor', 'stopped'],
+  ] as const)(
+    'forAbandoned(who: %s) → leftBy %s, moduleOutcome нет',
+    (who, leftBy) => {
+      const fate = new StudentFateDqs(members()).forAbandoned({
+        userId: SUBJECT,
+        who,
+      });
+      expect(fate.leftBy).toBe(leftBy);
+      expect(fate).not.toHaveProperty('moduleOutcome');
+    },
+  );
+});
+
 describe('StudentFateDqs.forAbandoned', () => {
   it('participants всегда пуст (адресат только ментор)', () => {
     expect(
-      new StudentFateDqs(members()).forAbandoned({ userId: SUBJECT })
-        .participantIds,
+      new StudentFateDqs(members()).forAbandoned({
+        userId: SUBJECT,
+        who: 'self',
+      }).participantIds,
     ).toEqual([]);
   });
 
   it('субъект никогда не начинал (neverStarted) → never_started', () => {
     const m = members(student(SUBJECT, 'abandoned', true));
     expect(
-      new StudentFateDqs(m).forAbandoned({ userId: SUBJECT }).outcome,
+      new StudentFateDqs(m).forAbandoned({ userId: SUBJECT, who: 'self' })
+        .outcome,
     ).toBe('never_started');
   });
 
   it('иначе → dropped; субъекта нет в составе → dropped', () => {
     const m = members(student(SUBJECT, 'abandoned', false));
     expect(
-      new StudentFateDqs(m).forAbandoned({ userId: SUBJECT }).outcome,
+      new StudentFateDqs(m).forAbandoned({ userId: SUBJECT, who: 'self' })
+        .outcome,
     ).toBe('dropped');
     expect(
       new StudentFateDqs(m).forAbandoned({
         userId: '99999999-9999-4999-8999-999999999999',
+        who: 'self',
       }).outcome,
     ).toBe('dropped');
   });
@@ -125,10 +162,10 @@ describe('StudentFateDqs: исход даёт вид судьбы кампани
   it('forAbandoned (dropped и never_started) → вид left', () => {
     const dropped = new StudentFateDqs(
       members(student(SUBJECT, 'abandoned', false)),
-    ).forAbandoned({ userId: SUBJECT });
+    ).forAbandoned({ userId: SUBJECT, who: 'self' });
     const never = new StudentFateDqs(
       members(student(SUBJECT, 'abandoned', true)),
-    ).forAbandoned({ userId: SUBJECT });
+    ).forAbandoned({ userId: SUBJECT, who: 'self' });
     expect(kindOf(dropped.outcome)).toBe('left');
     expect(kindOf(never.outcome)).toBe('left');
   });

@@ -162,7 +162,11 @@ describe('приглашения окна отзывов (UiChatWorld)', () => {
   test('ссылка ментора — кампания с одним адресатом: подопечным', async () => {
     const mentor = world.person(MENTOR_TG);
     await completeMarina(world.app);
-    await waitUntil(() => mentor.lines().length > 0);
+    // «📋 Новое дело» об отзыве (Т3 Ф6) приходит вперегонки с приглашением —
+    // ждём именно приглашение.
+    await waitUntil(() =>
+      mentor.lines().some((line) => labelsOfLine(line).includes(INVITE_LINK)),
+    );
 
     await mentor.press(INVITE_LINK);
 

@@ -65,7 +65,9 @@ import { StreamNumeratorArDef } from './stream-numerator/stream-numerator.ar';
 import { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
 import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
 import { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
+import { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
 import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
+import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 import { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
@@ -201,6 +203,8 @@ export const StreamModuleDef = ModuleDef.define({
     OpenStudyStalledTaskErDef,
     OpenStudentIdleTaskErDef,
     CloseIdleTasksErDef,
+    OpenOutcomeDueTaskErDef,
+    CloseOutcomeDueTaskErDef,
   ],
   jobs: [
     AnnounceTopicRemovalsJobDef,

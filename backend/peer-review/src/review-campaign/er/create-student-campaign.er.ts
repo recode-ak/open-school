@@ -24,8 +24,9 @@ type Def = typeof CreateStudentCampaignErDef;
 /**
  * Создание кампании по судьбе студента: кампания ключа (поток, студент, вид
  * судьбы) уже есть — успех без записи (идемпотентность); состав потока
- * недоступен — предупреждение и выход без кампании. Исход и адресатов считает
- * `StudentFateDqs`, кампанию создаёт `ReviewCampaignAr.create`.
+ * недоступен — предупреждение и выход без кампании. Исход, адресатов и снимок
+ * «как кончилась учёба» считает `StudentFateDqs`, кампанию создаёт
+ * `ReviewCampaignAr.create`.
  */
 export class CreateStudentCampaignEr extends ReactionFromDef<
   Def,
@@ -87,6 +88,8 @@ export class CreateStudentCampaignEr extends ReactionFromDef<
         mentorId: members.value.mentorId,
         subjectOutcome: fate.outcome,
         participantIds: fate.participantIds,
+        moduleOutcome: fate.moduleOutcome,
+        leftBy: fate.leftBy,
       },
       this.now(),
     );

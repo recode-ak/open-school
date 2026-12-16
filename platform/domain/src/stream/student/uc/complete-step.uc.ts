@@ -12,7 +12,8 @@ import { CompletionResultVo } from '../student.types';
  * `StepCompletionDcs`; завершать шаг может только сам студент (в legacy
  * не проверялось), и только текущий шаг живой записи. Исход студента при
  * последнем шаге потока не меняется — его указывает ментор
- * (`completeStudent`), событие `programFinished` зовёт его это сделать.
+ * (`completeStudent`): событие `programFinished` открывает ему дело «Пора
+ * поставить итог».
  * `visible`: шаг отмечает человек с карточки шага программы — действие экрана.
  */
 export const CompleteStepUcDef = UseCaseDef.define({

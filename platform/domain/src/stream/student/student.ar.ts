@@ -545,6 +545,24 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
+   * Момент «программа пройдена» — поздняя отметка `completedAt` шагов записи,
+   * в том числе зачтённых синхронизацией (зачёт тоже делает программу
+   * пройденной). `since` дела «Пора поставить итог» у сверки и вклада;
+   * ждёт ли запись итога — `StudentProgressDqs.awaitsOutcome`. Шагов с
+   * отметкой нет — `undefined`.
+   */
+  programDoneAt(): Timestamp | undefined {
+    let latest: Timestamp | undefined;
+    for (const step of this.state.steps) {
+      const at = step.completedAt;
+      if (at !== undefined && (latest === undefined || at > latest)) {
+        latest = at;
+      }
+    }
+    return latest;
+  }
+
+  /**
    * Моменты учёбы — материал «дней занятий» и «недель» сводки: завершения
    * своих шагов и моменты занятий (`StudySessionLog.moments`). Отличие от
    * `lastActivityAt` сознательное: выдача шага — активность для отсчёта

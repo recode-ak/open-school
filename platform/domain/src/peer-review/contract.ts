@@ -3,6 +3,14 @@
  * ошибки; Ar, Policy и DQS — по нужде зависимых (D-45, D-69).
  */
 export { PeerReviewModuleDef } from './peer-review.module';
+/**
+ * Кто: UI «Мои задачи» (вклады дел отзывов), реакции и сверка задач отзывов.
+ * Зачем: вид задачи отзывов и форма её `refs` — UI разбирает по ним задачу.
+ */
+export {
+  PEER_REVIEW_TASK_KINDS,
+  PeerReviewTaskRefs,
+} from './peer-review-tasks.const';
 /** Кто: описание UI, ввод отзыва. Зачем: пределы поля и тексты. */
 /** Кто: экраны отзывов. Зачем: роли автора и адресата по направлению — одно место. */
 export {
@@ -46,9 +54,13 @@ export {
 export { REVIEW_WINDOW_DAYS } from './review-campaign/constants';
 /** Кто: реализация ER в backend. Зачем: закрыть окно «ушёл» при возврате. */
 export { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign.er';
+export { CloseReviewTasksErDef } from './review-campaign/er/close-review-tasks.er';
 export { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
+export { OpenReviewTasksErDef } from './review-campaign/er/open-review-tasks.er';
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
+export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
 export { ReviewCampaignErrors } from './review-campaign/review-campaign.errors';
-/** Кто: ER создания кампании, адаптеры; уведомления приглашений UI. Зачем: событие открытия окна. */
+/** Кто: ER создания кампании и дел окна, адаптеры. Зачем: событие открытия окна. */
 export { ReviewCampaignEvents } from './review-campaign/review-campaign.events';
 /** Кто: stories бота. Зачем: адресаты автора в окне. */
 export {
@@ -71,6 +83,8 @@ export {
   CampaignAuthorRoleSchema,
   type CampaignContext,
   CampaignContextSchema,
+  type StudentLeftBy,
+  StudentLeftBySchema,
   type StudentOutcome,
   StudentOutcomeSchema,
 } from './shared/campaign-fields';
