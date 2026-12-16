@@ -178,7 +178,8 @@ export const StudentErrors = ErrorDef.define('STUDENT', {
   },
   NOT_ABANDONED: {
     kind: 'conflict',
-    label: 'Нельзя вернуть студента: он не выбывал',
+    label:
+      'Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться',
     description: 'Вернуть в поток можно только выбывшего студента.',
   },
   RETURN_CLOSED: {
