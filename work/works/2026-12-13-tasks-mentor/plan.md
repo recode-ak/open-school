@@ -165,9 +165,10 @@
 
 - **Цель:** ни один текст бота не говорит «снят», «снятие», «кандидат на снятие», «отчислен», не грозит и не обращается к студенту на «вы»; уход назван по инициатору.
 - **Истории:** Тимур US-6, Марина US-5 (слова). **К-14**, **К-13** (регрессия целиком).
-- **Трогает:** `frontend/app` (статус, сводки), `streams` (легенда, прощание, состав), `learning` («Моя учёба», «Ты не записан…»), экран итога (тексты), подписи графа; `docs/product/about/voice.md` § 3 (п. 4 утверждения spec); концепции `platform/domain/docs/stream.md`, `peer-review.md`, `task.md`, `platform/ui/docs/tasks.md`, `docs/roadmap/tasks-system.md`; D-DEBT-52 удаляется.
-- **Критерии:** `git grep -n -i -E "снят|снятие|отчисл|Вы покинули|Вы не записаны" -- platform/ui/src frontend runners/bot/src` — только допустимые (список в брифе); снимки обновлены; `bun run check`, `bun run arch:check --strict`, `bunx dmg-core docs --check`.
-- **Зависит:** Ф5, Ф6. **Комната:** одна, Opus; voice — проверка текстов отдельной комнатой.
+- **Трогает:** `frontend/app` (статус, сводки), `streams` (легенда, прощание, состав), `learning` («Моя учёба», «Ты не записан…»), экран итога (тексты), подписи графа; `docs/product/about/voice.md` § 3 (п. 4 утверждения spec); концепции `platform/domain/docs/stream.md`, `peer-review.md`, `task.md`, `platform/ui/docs/tasks.md`, `docs/roadmap/tasks-system.md`; D-DEBT-52 удаляется. *Уточнено на брифе Ф7:* + `frontend/app` — слова ухода по инициатору, один класс «признак → как ушёл» `StudyLeave`; `learning` — строка списка «Моей учёбы»; `mentoring` — только `StudentOutcomeStanding` на `StudyLeave` (тексты экрана итога — Ф5); домен — ярлыки ошибок потоков, сообщения проверки анкеты и пересмотра выпускников на «вы»; листы `docs/roadmap/metrics/peer-review-system.md`, `docs/roadmap/stages.md`, `platform/ui/docs/mentoring.md`, `platform/ui/docs/streams.md`; `peer-review.md` не затронут.
+- **Критерии:** `git grep -n -i -E "снят|снятие|отчисл|Вы покинули|Вы не записаны" -- platform/ui/src frontend runners/bot/src` — только допустимые (список в брифе); снимки обновлены; `bun run check`, `bun run arch:check --strict`, `bunx dmg-core docs --check`. *Уточнено на брифе Ф7:* + поиск ревью Ф5 R5 (`сн(ят|ял|ять|има)\p{L}*.{0,40}учёб`) — пусто; поиск «вы» брифа § 2 — только множественное `contact-links.ts:14` ([7-one-truth.md](./briefs/7-one-truth.md) § 8).
+- **Бриф:** [7-one-truth.md](./briefs/7-one-truth.md).
+- **Зависит:** Ф5, Ф6. **Комната:** одна, Opus; voice — проверка текстов шляпой в отдельной комнате ревью фазы (ответ менеджера на брифе Ф7).
 
 **Порядок:** Ф1 → Ф2 → (Ф3, Ф4 → Ф5, Ф6) → Ф7. Одна ветка, фазы по очереди — общий экран задач и обход; параллель Ф3/Ф6 с Ф4 — только отдельными копиями, решает менеджер на брифе.
 
