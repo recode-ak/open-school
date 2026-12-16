@@ -127,7 +127,6 @@
   - `platform/ui/src/learning/shared/study-progress.screen.ts` — код экрана несуществующей ui-spec (S06)
   - `platform/ui/src/learning/shared/program-lesson.screen.ts` — описание экрана: остальным читателям — «только заголовки»; гость видит названия проекта и урока из снимка, а шаги урока — «Шаг N» без названия и тела (пример `guest` того же экрана, правило `canReadContent` в `stream.policy.ts`)
   - `platform/ui/src/streams/new-stream/new-stream.story.ts` — JSDoc: мост ведёт дверь «➕ Создать поток» на выбор модуля — моста нет (D-OS-14)
-  - `frontend/home/chat/src/open-menu/home-menu.view.ts` — справка велит нажать «🏠 Меню»; такой кнопки нет, у выходов подпись «↩️ Главное меню»
   - `platform/ui/src/peer-review/peer-review.ui-module.ts` — описание модуля — только написание отзывов, без чтения отзывов потока (`readScopeReviews`); попадает в состояние
   - `frontend/peer-review/chat/src/shared/review-texts.ts` — код экрана несуществующей ui-spec (S02–S07)
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
@@ -137,7 +136,7 @@
   - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.test.ts` — то же
-- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|снаружи \(меню, приглашение\)|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|«🏠 Меню» вернёт сюда|написание отзывов в окнах кампаний|\bS0[2-7]\b`
+- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|снаружи \(меню, приглашение\)|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|написание отзывов в окнах кампаний|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
 - **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
 - **Триггер:** правка файла из Места — его комментарий или описание чинится тем же коммитом, glob снимается

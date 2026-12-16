@@ -17,9 +17,7 @@ import {
   type AvailabilityFns,
   type DataOf,
   type LoadContext,
-  type LocalFns,
   ScreenCode,
-  type StateOf,
 } from 'dmg-ui';
 import type { HomeSubject } from '../home-subject.types';
 
@@ -36,10 +34,6 @@ type Screen = typeof HomeMenuScreenDef;
  * @see ./home-menu.scode.test.ts
  */
 export class HomeMenuScreenCode extends ScreenCode<Screen, HomeSubject> {
-  override readonly locals: Partial<LocalFns<Screen>> = {
-    help: (state: StateOf<Screen>): StateOf<Screen> => ({ help: !state.help }),
-  };
-
   override readonly actions: Partial<ActionSteps<Screen, HomeSubject>> = {
     school: { done: () => SchoolHubScreenDef.at({}) },
     courses: { done: () => CourseCardScreenDef.at({}) },
@@ -79,9 +73,5 @@ export class HomeMenuScreenCode extends ScreenCode<Screen, HomeSubject> {
         ? { tasksCount: tasks.value.total }
         : {}),
     });
-  }
-
-  override initialState(): StateOf<Screen> {
-    return { help: false };
   }
 }

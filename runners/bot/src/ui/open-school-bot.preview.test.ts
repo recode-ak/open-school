@@ -728,7 +728,6 @@ describe('снимки примеров уведомления «итог изм
 const WITHOUT_SNAPSHOT: Readonly<Record<string, string>> = {
   'homeMenu guest': 'снимок в open-school-bot-home.test.ts',
   'homeMenu student': 'снимок в open-school-bot-home.test.ts',
-  'homeMenu helpOpen': 'снимок в open-school-bot-home.test.ts',
   'homeMenu anonymous': 'снимок в open-school-bot-home.test.ts',
   'homeMenu nameMissing': 'снимок в open-school-bot-home.test.ts',
   'homeMenu organizer': 'снимок в open-school-bot-home.test.ts',
