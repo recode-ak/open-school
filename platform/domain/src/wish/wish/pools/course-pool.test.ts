@@ -40,7 +40,7 @@ describe('findCoursePool', () => {
       expect(findCoursePool(courseId)).toBe(findCoursePool(courseId));
     }
     expect(COURSE_QUESTIONNAIRE_READERS).toBe(
-      'Ответы увидит ментор потока, когда будет решать твою заявку.',
+      'Ответы увидят организаторы школы и ментор потока, когда будет решать твою заявку.',
     );
   });
 });

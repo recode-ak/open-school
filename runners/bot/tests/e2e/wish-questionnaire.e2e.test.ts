@@ -170,7 +170,7 @@ describe('желание на анкетный курс (беседа)', () => {
     expect(person.place().text).toContain(await inviteTextOf());
     // Е-11 (Т3 Ф3): строка на входе — кто и когда увидит ответы.
     expect(person.place().text).toContain(
-      'Ответы увидит ментор потока, когда будет решать твою заявку.',
+      'Ответы увидят организаторы школы и ментор потока, когда будет решать твою заявку.',
     );
     expect(person.place().text).not.toContain('/cancel');
     expect(person.labels()).toEqual(
