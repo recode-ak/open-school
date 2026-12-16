@@ -571,3 +571,72 @@ bun run gen plug peer-review write-fate-reviews subject-reviews-task tasks/share
 **Кандидаты:** генератор `gen er` пакета: `--calls` в форме `модуль.uc-kebab`, а бриф пишет `task.openTasks` — в образце генератора брифа (лист `gen.md` или шаблон брифа) указать kebab; и заготовка экспортирует ER из `index.ts`, проект — из `contract.ts`.
 
 **Хвосты:** файл `runners/assembly/tests/open-school-app.test.ts` (список заданий сборки) не назван в брифе среди мест нового Job — поиск по `syncStudentTasks` в `runners/` нашёл бы; `peer-review-notifications.e2e` краснел на границе, хотя § 12 называл только три e2e — гонка «Нового дела» с ожиданием «любой строки» не была предсказана.
+
+### Комната Б — UI и e2e
+
+**Статус:** готово. Гейт фазы `agent-gate` — зелёный (код 0, 43.6 с; `docs:check`, `docs:links`, `docs:gen:check`, `lint`, `tslint`, `arch:check`, `gen:e2e`, `test` — ok) — последний прогон после тестов по мутациям и этой сдачи; `bun test` целиком — 6373 pass, 0 fail (610 файлов).
+
+**Сделано (по § 5.4–5.9):**
+- вклад `outcomeDueTask` (`platform/ui/src/mentoring/set-student-outcome/outcome-due-task.plug.ts`, код `frontend/mentoring/logic/src/set-student-outcome/outcome-due-task.pcode.ts`): чтения `getStudentProgress`, `getStream`, `getUsersByIds`; дела нет — `refs` не по схеме, `STUDENT_NOT_FOUND`, `ACCESS_DENIED`, `UNAUTHORIZED`, не `awaitsOutcome`, запись другого потока; прочие отказы — дефект; имя по умолчанию «Студент»; `take` — `{who: userId, since?}` (`awaitsOutcomeSince`); вариант «🏁 Поставить итог» → `studentOutcome`; регистрация — `mentoring.ui-module.ts` (`plugs`), `mentoring-codes.ts` (генератор);
+- выходы экрана итога `set` / `changed` (`student-outcome.screen.ts`, данные `{name, words}`, подписи «✅ Итог поставлен: …» / «✅ Итог изменён: …», «Студент получит сообщение.»); исход `decided` сторис `setStudentOutcome` — `exits: [set, changed]`, `after` — `back`; `student-outcome.scode.ts` — `afterOutcome`: есть следующий ждущий итога — его карточка («итоги подряд» сохранены), иначе выход; комментарии UI § 9 (`set-student-outcome.story.ts`, `student-outcome.scode.ts`, `campaign-profiles.types.ts`) переписаны;
+- вклады `mentorReviewTask` и `subjectReviewsTask` (`platform/ui/src/peer-review/write-mentee-review/`, `write-fate-reviews/`; код — `frontend/peer-review/logic/src/write-mentee-review/`, `write-fate-reviews/`): чтение окон `getMyCampaigns {filter: {scopeId: streamId}}`, своё живое окно по `campaignId` и роли, `done < total`; дела нет — `UNAUTHORIZED`, окна нет среди моих, роль не та, написано; прочие отказы — дефект; первая строка — `FateEnding` (`frontend/peer-review/logic/src/shared/fate-ending.ts`, снимок `moduleOutcome` / `leftBy`); у субъекта строки «кому писать» и «Новое дело» — по числу адресатов;
+- сторис `writeMenteeReview` (старт — `reviewInput`, исходы `sent` / `updated`, `leads: writeReviews`) и `writeFateReviews` (старт — `reviewCampaign`, экраны окна и ввода) — написаны руками (генератор сторис требует свой экран); экраны `reviewCampaign`, `reviewInput`, их коды, тесты, `campaign-window.ts` и представления перенесены в `shared/` (NM-01), импорты — по поиску § 5.9; регистрация сторис — модуль UI и бот (`open-school-bot.ui-app.ts`);
+- тексты окон по `leftBy` (§ 5.8): `ReviewCampaignFields += leftBy?` (`review-data.ts`), `review-hub.scode.ts` и `shared/review-campaign.scode.ts` кладут его из карточки, представления передают в профиль; `StreamFateProfile.hubCardText`, `listIntro` — `leftBy === 'stopped'` → «перестал учиться», иначе прежние тексты; примеры экранов `stopped` (хаб), `stopped`, `mentorStopped` (окно); читатели отзыва в `reviewInput` и `writeReviews` — «… все, кто откроет его профиль»;
+- строка об отзыве в «🎓 Итог по модулю» и «🎉 Курс пройден»: поле `reviewWindowDays` уведомления `studyOutcome` (`REVIEW_WINDOW_DAYS.streamFate`), абзац после текста в представлении (§ 5.9, spec SC-12); у смены итога — нет;
+- ушли уведомления `programFinished`, `mentorInvited`, `subjectInvited` — Def, коды, тесты, представления, регистрации (модули UI, `index.ts`, `*-codes.ts`, `*-chat.views.ts`, бот), 9 примеров превью и их снимки; методы профиля `subjectInvite`, `mentorInvite`, `inviteHeader` и их типы;
+- e2e `runners/bot/tests/e2e/outcome-reviews.e2e.test.ts` — Е-1…Е-7; правка прежних e2e § 7: `study-outcome.e2e` (ушёл «программа пройдена — ментору»), `peer-review-notifications.e2e` (ушли «приглашения окна отзывов»), `peer-review-write.e2e` (`completeMarina` ждёт «📋 Новое дело» у обоих), Л-2 `streams-lapse` (вместо приглашения — «Новое дело» обоим и карточки дел «студент перестал учиться» / «Ты перестал учиться в потоке…»);
+- документы § 9: `platform/ui/docs/tasks.md` (§ 1, § 5), `peer-review.md` (шапка, § 2, § 3, § 5, § 6), `mentoring.md` (§ 1, § 4, § 6, § 7), `streams.md` (§ 5), `learning.md`; C-DEBT-112 — два пункта (`write-reviews.story.ts`, `peer-review.ui-module.ts`) и альтернативы признака; T-DEBT-27 — фрагмент `campaign-window`; `docs/state/` — `docs:gen`.
+
+**Отступления (с причиной):**
+- `leftBy` не добавлен в данные экрана ввода: его тексты (`askPrompt`) по исходу не меняются в этой фазе, § 5.8 называет хаб и окно.
+- У `subjectReviewsTask` чтения — только `getMyCampaigns` и `getStream`: дело о себе, имени не показывает.
+- Е-4: уход — вызовом `dropStudent` мимо беседы, возврат — `reinstateStudent` от ментора: путь кнопок ухода закрепляют Л-* Ф5; Е-4 держит дела окна «ушёл».
+- Е-5, Е-6: сверки запускаю `world.app.runJob(…)` после `world.restart()`. Контракт комнаты А «`restart` их прогоняет» неверен: `BotWorld.restart` пересобирает только процесс бота, задания не запускает (`runAtStart` — у сборки сервера).
+- Е-1…Е-3, Е-6: помощник `forgetAndreyWindow` убирает из временной копии мира окно `c1a11111-…` («завершил» у Андрея, `camp-live-passed`): с ним новое окно «завершил» не открывается и дел нет. Мир `core-education` при этом непоследователен — Андрей учится, а окно «завершил» у него живое.
+- `scripts/bot-only-commands.ts` (вне брифа): замыкание по реакциям не шло через вызовы UC реакций (`er.calls[].emits`), и тест ждал `peer-review.review-campaign.created` как конец цепочки; теперь цепочка «окно отзывов → дела отзывов» доходит до `task.task.opened`, ожидание и имя теста поправлены. Без этого гейт красный.
+- `valibot` объявлен в `frontend/mentoring/logic/package.json` и `frontend/peer-review/logic/package.json` (ARC-14: новые коды вкладов разбирают `refs` схемой), в `bun.lock` дописан руками; `bun install --frozen-lockfile` — без изменений.
+- Э-2 (`stream-fate-profile.test.ts`) проверяет смысл («перестал» / «покинул», имя, второй абзац прежний), а не дословный текст: D-OS-22 запрещает длинные кириллические литералы в `expect`, которые есть в снимке; дословно тексты держат снимки примеров `stopped`, `mentorStopped`. Ожидания e2e — константами вне `expect` по той же причине.
+- `learning.md` — убрана строка «🏁 Студент прошёл программу» (вне списка § 9: уведомление ушло).
+- Т-1 (`shared/campaign-window.test.ts`, 5 тестов) — характеризация, зелёный сразу.
+- TDD нарушен в одном месте: передачу `leftBy` в `review-hub.scode.ts` и `review-campaign.scode.ts` написал раньше теста; красный Э-2 этих кодов показан потом временным откатом кода, затем зелёный.
+
+**Проверки:**
+- Базовая линия § 7 до правок — 28 pass (шесть файлов). Красный до кода: З-1, З-2, З-3 (вкладов нет), Э-1 (выхода нет — прежний переход на карточку), Э-2 профиля, Н-1, FateEnding — красные, затем зелёные; Т-1 — характеризация; Е-* — по фактам прогона.
+- `bun test runners/bot/tests/e2e/outcome-reviews.e2e.test.ts` — 7 pass, три прогона подряд; правленые e2e (`streams-lapse`, `peer-review-write`, `peer-review-notifications`, `study-outcome`, `mentoring`, `streams-inactivity`) — 25 pass (ушли 3 теста); `bun test frontend platform/ui` — 1924 pass.
+- Критерии § 8: п. 3 — Е-1, Е-2 и файлы выше; п. 5 — Н-1, Е-1; п. 7 — 0 строк (было 57), и с `--untracked`; п. 8 — пусто; «покинул обучение» в `stream-fate-profile.ts` — только в ветках не `stopped`; п. 9 — одна строка: комментарий теста комнаты А `platform/domain/src/peer-review/review-campaign/review-campaign-tasks.test.ts:11` («`peer-review.`, не `peerReview.`») — не вид, а пояснение; п. 10 — `docs:check`, `bunx dmg-core docs --check` (180 документов), `docs:gen:check` — ok; п. 11 — `arch:check` 0; п. 12 — C-DEBT-112 без трёх пунктов (третий — комната А), T-DEBT-27 без фрагмента.
+- Поиски § 2 повторены: в UI, `frontend`, `runners` — пусто; осталось в домене `platform/domain/src/stream/stream/uc/list-stream-mentors.uc.ts:9` (JSDoc получателей — «прошёл программу») — домен, не трогал; `docs/roadmap/metrics/peer-review-system.md` и строка `docs/roadmap/index.md` — описание прошлого, оставлены.
+- Снимок превью: `-u` переставил весь файл — diff собран от файла `HEAD` скриптом (свои записи заменены, новые дописаны в конец): 6 изменённых (`studyOutcome` — строка об отзыве), 9 удалённых (три уведомления), 3 новых (`reviewHub` `stopped`, `reviewCampaign` `stopped`, `mentorStopped`); перестановок нет.
+
+**Мутации** (`work/works/2026-12-13-tasks-mentor/mutations.md`, пять строк `661ca8395`): изменённые строки кода UI (`student-outcome.scode`, `study-outcome.ncode`, `stream-fate-profile`, `review-hub.scode`, `bot-only-commands`) — 16, убито 15, выжил 1; после теста — `stream-fate-profile` повторно 12, убито 12; представления с тестами превью — 2, убито 2; новые и перенесённые коды (`--all`: три `*.pcode`, `fate-ending`, `review-hub.scode`, `shared/review-campaign.scode`) — 109, убито 103, выжило 3, отсеяно 3; после теста — `subject-reviews-task.pcode` повторно 18, убито 18.
+
+| Место | Мутант | По делу или шум |
+|---|---|---|
+| `frontend/peer-review/chat/src/shared/stream-fate-profile.ts:58` | текст «завершил» ментору → `''` | по делу: Э-2 сравнивал тексты «завершил» при двух снимках, пустые равны; дописано — тексты с именем и без слов ухода, убит |
+| `frontend/peer-review/logic/src/write-fate-reviews/subject-reviews-task.pcode.ts:59` | текст дефекта → `''` | по делу: «прочий отказ чтения окон — дефект» у З-3 не было (у З-2 есть); дописан случай `test.each`, убит |
+| `frontend/peer-review/logic/src/shared/review-campaign.scode.ts:85` | `length > 0` → `>= 0` | шум: прежний код (перенос), пустой список имён даёт тот же ответ |
+| `frontend/peer-review/logic/src/shared/review-campaign.scode.ts:26` | `'Адресат'` → `''` | пробел прежнего кода (перенос, не правка фазы): имя адресата без профиля в данных не закреплено — хвост |
+
+**Удалённые тесты:**
+
+| Что | Что защищал | Где покрыто |
+|---|---|---|
+| `frontend/streams/logic/src/manage-stream/program-finished.ncode.test.ts` (3) | имя студента и поток в уведомлении ментору; без профиля — уходит; ссылка — прогресс студента | уведомление ушло; имя, поток, «Студент» — З-1; переход на итог — З-1, Е-1; лежащая ссылка — Е-7 |
+| `frontend/peer-review/logic/src/write-reviews/mentor-invited.ncode.test.ts` (4) | исход, имя подопечного, поток; ссылка — окно | уведомление ушло; исход (`FateEnding`), имя, поток — З-2, `fate-ending.test.ts`; переход на ввод — З-2, Е-2; лежащая ссылка — Е-7 |
+| `frontend/peer-review/logic/src/write-reviews/subject-invited.ncode.test.ts` (3) | исход и поток; ссылка — окно | уведомление ушло; исход и поток — З-3; переход в окно — З-3, Е-3 |
+| превью: `describe('уведомления отзывов — тексты')` (3) и 9 примеров трёх уведомлений | «завершил и прошёл / не прошёл» одним текстом в приглашениях | приглашений нет; то же правило для дел — `fate-ending.test.ts`, для окна — Э-2 («завершил» не зависит от снимка) |
+| `peer-review-notifications.e2e`: `describe('приглашения окна отзывов')` (2) | вход в окно по ссылке приглашения: субъекту «О ком расскажешь?», три адресата; ментору один адресат | Е-3 (дело → окно, «Написано: 0 из 3», `CAMPAIGN_ASK`), Е-2 (дело → ввод подопечному) |
+| `study-outcome.e2e`: `describe('программа пройдена — ментору')` (1) | ссылка сообщения открывает прогресс студента | Е-1 (дело → итог), Е-7 (лежащая ссылка → прогресс) |
+
+Перенесённые в `shared/` тесты `review-campaign.scode`, `review-input.scode` не удалены (git видит их удалёнными до индекса — это перенос `mv`).
+
+**Все ли крайние случаи:** по § 7 — да; добавлены: З-1 — запись другого потока → дела нет; З-2 — отказ чтения профилей → «Студент», показ есть; З-3 — прочий отказ чтения окон → дефект (мутант); Э-1 — `changed` и имя по умолчанию «Студент» в выходе; Е-5 — факт лежащей кнопки. **Лишних тестов** нет: Def вкладов и сторис не тестировались (TST-09).
+
+**Сомнения:**
+- Е-5, факт: «✍️ Написать отзыв» на лежащей карточке после закрытия окна отвечает «Эта кнопка устарела. Наберите /start — откроется главное меню.», новых сообщений и записи нет (замечание tech-lead § 13 сверено). Обращение на «вы» — текст платформы `dmg-ui`, не продукта.
+- Домен: `list-stream-mentors.uc.ts:9` всё ещё называет получателем «прошёл программу» — уведомления больше нет; правка JSDoc — комнате А или следующей фазе.
+- Мир `core-education`: у учащегося Андрея живое окно «завершил» (`c1a11111-…`, `camp-live-passed`) — e2e обходят его копией; поправить фикстуру — отдельная правка мира, задевает другие тесты.
+- Контракт комнаты А о `restart` и сверках (выше) — если сборка сервера и правда запускает `runAtStart`, то в e2e это видно только через `runJob`; Е-6 держит «тихо» именно так.
+
+**Кандидаты:** `BotWorld.restart({jobs: true})` или помощник «перезапуск со сверками» в тест-ките бота — Е-5, Е-6 и будущие сверки; заявка `dmg-ui` — генератор сторис без своего экрана (старт — экран другой сторис из `shared/`).
+
+**Хвосты:** имя адресата без профиля (`'Адресат'`) в `shared/review-campaign.scode.ts` не закреплено тестом (прежний код); `scripts/bot-only-commands.ts` не был назван в брифе среди мест цепочки реакций — поиск по `ReviewCampaignEvents.created` в `scripts/` нашёл бы.

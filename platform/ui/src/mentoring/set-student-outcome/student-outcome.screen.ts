@@ -32,6 +32,20 @@ const LEFT_KINDS = ['self', 'stopped'] as const;
 /** Итог по модулю, как его называет домен. */
 const OUTCOMES = ['advanced', 'not_advanced', 'unfinished'] as const;
 
+/** Данные заметки после итога: кто и какой итог словами. */
+const OutcomeNote = v.object({
+  name: v.pipe(
+    v.string(),
+    v.description('Имя студента; профиля нет — «Студент»'),
+  ),
+  words: v.pipe(
+    v.string(),
+    v.description(
+      'Итог словами: «пройден», «пройден, но не освоен», «не пройден»',
+    ),
+  ),
+});
+
 /**
  * «Итог»: ментор ставит студенту итог по модулю или меняет его; учёбу ментор
  * не заканчивает (D-OS-23). Права — `canManage` потока из адреса, положение записи —
@@ -39,7 +53,9 @@ const OUTCOMES = ['advanced', 'not_advanced', 'unfinished'] as const;
  * (D-72); у ушедшего — как ушёл: покинул учёбу сам или перестал учиться.
  * Запись должна принадлежать потоку адреса, иначе — «студент не найден».
  * Адрес — поток и запись: значения адреса попадают в `data/links`; человек в
- * адресе — вход возврата «по человеку» карточки студента.
+ * адресе — вход возврата «по человеку» карточки студента. После итога —
+ * выход `set` или `changed` с заметкой (туда, откуда пришёл); итоги подряд
+ * (следующий студент в адресе) — карточка следующего.
  */
 export const StudentOutcomeScreenDef = ScreenDef.define({
   name: 'studentOutcome',
@@ -51,7 +67,9 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     streamId: F.uuid('потока записи'),
     studentId: F.uuid('записи студента'),
     nextStudentId: v.optional(
-      F.uuid('записи следующего студента карточки; после итога открывается он'),
+      F.uuid(
+        'записи следующего студента карточки; после итога открывается он (итоги подряд)',
+      ),
     ),
     userId: v.optional(
       F.uuid(
@@ -99,7 +117,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     advanced: {
       label: '✅ Пройден',
       description:
-        'Итог «пройден»; нужны права на поток и учащийся или завершённый студент. Студент получает сообщение; после — карточка студента входа, откуда пришли.',
+        'Итог «пройден»; нужны права на поток и учащийся или завершённый студент. Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента.',
       hint: 'Студент прошёл модуль',
       uc: CompleteStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
@@ -111,7 +129,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     notAdvanced: {
       label: '🟡 Пройден, но не освоен',
       description:
-        'Итог «пройден, но не освоен»; те же условия, что у «Пройден». Студент получает сообщение; после — карточка студента входа, откуда пришли.',
+        'Итог «пройден, но не освоен»; те же условия, что у «Пройден». Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента.',
       hint: 'Студент прошёл модуль, но не освоил его',
       uc: CompleteStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
@@ -123,7 +141,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     unfinished: {
       label: '❌ Не пройден',
       description:
-        'Итог «не пройден»; те же условия, что у «Пройден». Студент получает сообщение; после — карточка студента входа, откуда пришли.',
+        'Итог «не пройден»; те же условия, что у «Пройден». Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента.',
       hint: 'Студент не прошёл модуль',
       uc: CompleteStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
@@ -141,6 +159,18 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     },
   },
   catches: [StudentErrors.NOT_COMPLETABLE, StudentErrors.NOT_FOUND],
+  exits: {
+    set: {
+      label: '✅ Итог поставлен: {name} — модуль {words}.',
+      description: 'Студент получит сообщение.',
+      data: OutcomeNote,
+    },
+    changed: {
+      label: '✅ Итог изменён: {name} — модуль {words}.',
+      description: 'Студент получит сообщение.',
+      data: OutcomeNote,
+    },
+  },
   examples: {
     studying: {
       label: 'Студент учится',

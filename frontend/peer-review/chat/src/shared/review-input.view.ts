@@ -1,8 +1,8 @@
 import { ReviewInputScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, TextTrimmer } from 'dmg-ui/chat-ui';
-import { CampaignProfiles } from '../shared/campaign-profiles';
-import { ReviewOptions } from '../shared/review-options';
-import { WINDOW_CLOSED_TEXT } from '../shared/review-texts';
+import { CampaignProfiles } from './campaign-profiles';
+import { ReviewOptions } from './review-options';
+import { WINDOW_CLOSED_TEXT } from './review-texts';
 
 /** Принципы полезного отзыва — общий блок экрана ввода. */
 const PRINCIPLES =

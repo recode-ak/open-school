@@ -30,7 +30,6 @@ import { StudentKeptNotificationDef } from './keep-student/student-kept.notifica
 import { LapseRecordedNotificationDef } from './manage-stream/lapse-recorded.notification';
 import { LapseReportedNotificationDef } from './manage-stream/lapse-reported.notification';
 import { LapseWarningNotificationDef } from './manage-stream/lapse-warning.notification';
-import { ProgramFinishedNotificationDef } from './manage-stream/program-finished.notification';
 import { StreamCompletedNotificationDef } from './manage-stream/stream-completed.notification';
 import { StreamTopicFinishedNotificationDef } from './manage-stream/stream-topic-finished.notification';
 import { StreamTopicWelcomeNotificationDef } from './manage-stream/stream-topic-welcome.notification';
@@ -123,7 +122,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamTopicWelcomeNotificationDef,
     StreamCompletedNotificationDef,
     TopicRemovalSoonNotificationDef,
-    ProgramFinishedNotificationDef,
     StudyOutcomeNotificationDef,
     AlumniReviewDueNotificationDef,
     StudyOutcomeChangedNotificationDef,

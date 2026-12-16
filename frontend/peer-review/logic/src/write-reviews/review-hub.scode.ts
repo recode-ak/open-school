@@ -116,6 +116,7 @@ export class ReviewHubScreenCode extends ScreenCode<Screen> {
         context: card.context,
         myRole: card.myRole,
         subjectOutcome: card.subjectOutcome,
+        ...(card.leftBy === undefined ? {} : { leftBy: card.leftBy }),
         ...(subjectName === undefined ? {} : { subjectName }),
         done: card.progress.done,
         total: card.progress.total,

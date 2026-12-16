@@ -1,6 +1,7 @@
 import {
   MentoringUiModuleDef,
   MentorStreamsScreenDef,
+  OutcomeDueTaskPlugDef,
   StudentHistoryScreenDef,
   StudentOutcomeScreenDef,
 } from '@o-scl/ui';
@@ -30,6 +31,13 @@ export const mentoringCodes = (): CodeLoaders =>
         new (
           await import('./view-student-history/student-history.scode')
         ).StudentHistoryScreenCode(),
+    ),
+    CodeLoader.plug(
+      OutcomeDueTaskPlugDef,
+      async () =>
+        new (
+          await import('./set-student-outcome/outcome-due-task.pcode')
+        ).OutcomeDueTaskPlugCode(),
     ),
     // gen:codes
   ]);

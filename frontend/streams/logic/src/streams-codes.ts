@@ -20,7 +20,6 @@ import {
   LapseRecordedNotificationDef,
   LapseReportedNotificationDef,
   LapseWarningNotificationDef,
-  ProgramFinishedNotificationDef,
   RequestQuestionnaireScreenDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
@@ -202,13 +201,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./manage-stream/topic-removal-soon.ncode')
         ).TopicRemovalSoonNotificationCode(),
-    ),
-    CodeLoader.notification(
-      ProgramFinishedNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/program-finished.ncode')
-        ).ProgramFinishedNotificationCode(),
     ),
     CodeLoader.notification(
       StudyOutcomeNotificationDef,

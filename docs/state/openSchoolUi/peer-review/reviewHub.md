@@ -32,7 +32,7 @@
 ## Свойства
 
 - `hint`: Выбери окно и напиши отзыв, пока оно открыто
-- `examples`: empty, student, completed, mixed, unnamedSubject, paged
+- `examples`: empty, student, completed, mixed, stopped, unnamedSubject, paged
 
 ### `params`
 

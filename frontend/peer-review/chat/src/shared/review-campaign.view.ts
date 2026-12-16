@@ -1,8 +1,8 @@
 import { ReviewCampaignScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
-import { CampaignProfiles } from '../shared/campaign-profiles';
-import { ReviewOptions } from '../shared/review-options';
-import { WINDOW_CLOSED_TEXT } from '../shared/review-texts';
+import { CampaignProfiles } from './campaign-profiles';
+import { ReviewOptions } from './review-options';
+import { WINDOW_CLOSED_TEXT } from './review-texts';
 
 /**
  * Кампания отзывов в беседе: заголовок и вводный текст по паре «роль — исход»,
@@ -30,6 +30,7 @@ export const ReviewCampaignView = ScreenPresenter.of(ReviewCampaignScreenDef, {
         campaign.myRole,
         campaign.subjectOutcome,
         campaign.subjectName,
+        campaign.leftBy,
       )
       .paragraph()
       .bold('📊 Прогресс:')

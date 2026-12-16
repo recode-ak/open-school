@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/streams/studyOutcome`
 
-Студенту сообщают итог по модулю и ведут в «Что дальше?»: учиться дальше, повторить модуль или пока не решать.
+Студенту сообщают итог по модулю и ведут в «Что дальше?»: учиться дальше, повторить модуль или пока не решать. Строка — ментор может написать отзыв, пока открыто окно отзывов.
 
 Код: `platform/ui/src/streams/choose-next/study-outcome.notification.ts`, `frontend/streams/logic/src/choose-next/study-outcome.ncode.ts`, `frontend/streams/chat/src/choose-next/study-outcome.view.ts`
 
@@ -30,3 +30,4 @@
 | `streamTitle` | string | да | Название потока |
 | `outcome` | "advanced" \| "not_advanced" \| "unfinished" | да | Итог по модулю на момент события |
 | `isLastModule` | true | нет | Модуль последний в курсе: поздравление «Курс пройден» |
+| `reviewWindowDays` | integer | да | срок окна отзывов в днях — строка об отзыве ментора |

@@ -201,6 +201,7 @@
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
         "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
+        "valibot": "^1.5.0",
       },
     },
     "frontend/peer-review/chat": {
@@ -222,6 +223,7 @@
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.24.1",
         "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0",
+        "valibot": "^1.5.0",
       },
     },
     "frontend/profile/chat": {

@@ -118,6 +118,32 @@ describe('кампания отзывов — данные окна', () => {
     ]);
   });
 
+  test.each([
+    { leftBy: 'stopped' as const, expected: { leftBy: 'stopped' } },
+    { leftBy: 'self' as const, expected: { leftBy: 'self' } },
+  ])(
+    'Э-2. окно «ушёл» со снимком $leftBy — кто закончил учёбу в данных окна',
+    async ({ leftBy, expected }) => {
+      const world = new ReviewWorld();
+      const id = world.add({ subjectOutcome: 'dropped', leftBy });
+
+      const data = dataOf(await openCampaign(kitOf(world), id));
+
+      expect(data.campaign).toMatchObject(expected);
+    },
+  );
+
+  test('Э-2. окно без снимка — поля leftBy нет', async () => {
+    const world = new ReviewWorld();
+    const id = world.add({ subjectOutcome: 'dropped' });
+
+    const data = dataOf(await openCampaign(kitOf(world), id));
+
+    expect(data.campaign !== undefined && 'leftBy' in data.campaign).toBe(
+      false,
+    );
+  });
+
   test('адресат без профиля — name не задан, строка остаётся', async () => {
     const world = new ReviewWorld();
     const id = world.add();

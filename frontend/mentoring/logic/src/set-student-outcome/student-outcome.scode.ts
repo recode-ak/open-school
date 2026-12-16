@@ -5,6 +5,7 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ModuleOutcomeWords } from '@o-scl/fe-app';
 import { StudentCardScreenDef, StudentOutcomeScreenDef } from '@o-scl/ui';
 import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
@@ -21,6 +22,10 @@ import { StudentOutcomeStanding } from './student-outcome-standing';
 
 type Screen = typeof StudentOutcomeScreenDef;
 type Params = LoadContext<Screen, MentoringSubject>['params'];
+type Data = DataOf<Screen>;
+
+/** Имя студента в заметке, когда профиля нет. */
+const NO_NAME = 'Студент';
 
 /** Итоги экрана: действие → итог домена. */
 const OUTCOME_OF: Readonly<
@@ -36,12 +41,13 @@ const OUTCOME_OF: Readonly<
  * ответ `GetStudentProgressUcDef`; экран ничего не считает за домен (D-72,
  * DOM-18). Запись другого потока, чем в адресе, — «студент не найден»: права
  * проверены на адресный поток, и чужая запись под них не подпадает. Три
- * итога — один комплект и для постановки, и для смены. После успеха — карточка студентов: следующий студент, если
- * адрес его назвал (итоги ставят подряд), иначе текущий; «К студенту» ведёт на
- * текущего. Человек в адресе — пришли из карточки «по человеку»: и возврат, и
- * переход после успеха — в неё. Отказы домена, о которых
- * кнопка не знала, перехвачены: адрес перечитывается и показывает новое
- * положение.
+ * итога — один комплект и для постановки, и для смены. После успеха —
+ * карточка следующего студента, если адрес его назвал (итоги ставят подряд),
+ * иначе выход сторис с заметкой: `set` — итог поставлен впервые, `changed` —
+ * сменён; выход ведёт туда, откуда пришли. «К студенту» ведёт на текущего;
+ * человек в адресе — пришли из карточки «по человеку»: возврат — в неё.
+ * Отказы домена, о которых кнопка не знала, перехвачены: адрес
+ * перечитывается и показывает новое положение.
  *
  * @see ./student-outcome.scode.test.ts
  */
@@ -107,14 +113,31 @@ export class StudentOutcomeScreenCode extends ScreenCode<
         studentId: params.studentId,
         outcome: OUTCOME_OF[action],
       }),
-      done: ({ params }) => this.afterOutcome(params),
+      done: ({ params, data }) =>
+        this.afterOutcome(params, data, OUTCOME_OF[action]),
       caught: ({ params }) => this.reread(params),
     };
   }
 
-  /** После успеха — карточка следующего студента, если адрес его назвал, иначе текущего. */
-  private afterOutcome(params: Params): Transition {
-    return this.cardOf(params, params.nextStudentId ?? params.studentId);
+  /**
+   * После успеха — карточка следующего студента, если адрес его назвал (итоги
+   * подряд), иначе выход с заметкой: впервые — `set`, итог уже был — `changed`.
+   */
+  private afterOutcome(
+    params: Params,
+    data: Data,
+    outcome: ModuleOutcome,
+  ): Transition {
+    if (params.nextStudentId !== undefined) {
+      return this.cardOf(params, params.nextStudentId);
+    }
+    const note = {
+      name: data.studentName ?? NO_NAME,
+      words: ModuleOutcomeWords.of(outcome),
+    };
+    return data.current === undefined
+      ? StudentOutcomeScreenDef.exits.set.with(note)
+      : StudentOutcomeScreenDef.exits.changed.with(note);
   }
 
   /** Карточка записи `studentId` входа, откуда пришли: «по человеку» или «по потоку». */

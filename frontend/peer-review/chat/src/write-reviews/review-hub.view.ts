@@ -43,6 +43,7 @@ export const ReviewHubView = ScreenPresenter.of(ReviewHubScreenDef, {
             card.myRole,
             card.subjectOutcome,
             card.subjectName,
+            card.leftBy,
           ),
         )
         .line()

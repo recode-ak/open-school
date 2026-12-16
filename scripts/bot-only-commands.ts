@@ -7,7 +7,10 @@ import type { AnyModuleDef, AnyUseCaseDef } from 'dmg-core';
 import { OpenSchoolBotUiAppDef } from '../runners/bot/src/ui/open-school-bot.ui-app';
 import { OPEN_SCHOOL_STUDENT_GROUP_COMMUNITY } from '../runners/bot/src/ui/open-school-student-group.community';
 
-/** Реакция домена в виде, нужном для замыкания: на что реагирует и что публикует. */
+/**
+ * Реакция домена в виде, нужном для замыкания: на что реагирует и что
+ * публикует — сама или командами, которые вызывает (`calls`).
+ */
 type Reaction = {
   readonly on: readonly string[];
   readonly emits: readonly string[];
@@ -57,7 +60,10 @@ export class BotOnlyCommands {
     return modules.flatMap((module) =>
       module.reactions.map((er) => ({
         on: er.on.map((e) => e.name),
-        emits: er.emits.map((e) => e.name),
+        emits: [
+          ...er.emits.map((e) => e.name),
+          ...er.calls.flatMap((uc) => uc.emits.map((e) => e.name)),
+        ],
       })),
     );
   }

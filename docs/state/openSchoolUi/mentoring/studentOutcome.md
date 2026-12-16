@@ -13,7 +13,7 @@
 - → Перехватывает ошибку: [Нельзя завершить студента: он не учится.](../../open-school/stream/errors.md#student/STUDENT_NOT_COMPLETABLE), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Итог студента](setStudentOutcome.md)
-- ← Ведёт на экран: [🎯 Итог](../learning/studyProgress.md#result), [🎯 Итог](../streams/studentCard.md#result)
+- ← Ведёт на экран: [🎯 Итог](../learning/studyProgress.md#result), [🏁 Поставить итог](index.md#outcomeDueTask/outcome), [🎯 Итог](../streams/studentCard.md#result)
 
 ## Состав
 
@@ -25,10 +25,10 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="advanced"></a>✅ Пройден `openSchoolUi/mentoring/studentOutcome/advanced` | Итог «пройден»; нужны права на поток и учащийся или завершённый студент. Студент получает сообщение; после — карточка студента входа, откуда пришли. | hint: Студент прошёл модуль; confirm: Поставить итог «Пройден»?; confirmDescription: Студент получит сообщение об итоге. | → Вызывает UC: [Указать исход студента](../../open-school/stream/completeStudent.md)<br>→ Ведёт на экран: [🎓 Карточка студента](../streams/studentCard.md) |
-| <a id="notAdvanced"></a>🟡 Пройден, но не освоен `openSchoolUi/mentoring/studentOutcome/notAdvanced` | Итог «пройден, но не освоен»; те же условия, что у «Пройден». Студент получает сообщение; после — карточка студента входа, откуда пришли. | hint: Студент прошёл модуль, но не освоил его; confirm: Поставить итог «Пройден, но не освоен»?; confirmDescription: Студент получит сообщение об итоге. | → Вызывает UC: [Указать исход студента](../../open-school/stream/completeStudent.md)<br>→ Ведёт на экран: [🎓 Карточка студента](../streams/studentCard.md) |
+| <a id="advanced"></a>✅ Пройден `openSchoolUi/mentoring/studentOutcome/advanced` | Итог «пройден»; нужны права на поток и учащийся или завершённый студент. Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента. | hint: Студент прошёл модуль; confirm: Поставить итог «Пройден»?; confirmDescription: Студент получит сообщение об итоге. | → Вызывает UC: [Указать исход студента](../../open-school/stream/completeStudent.md)<br>→ Ведёт на экран: [🎓 Карточка студента](../streams/studentCard.md) |
+| <a id="notAdvanced"></a>🟡 Пройден, но не освоен `openSchoolUi/mentoring/studentOutcome/notAdvanced` | Итог «пройден, но не освоен»; те же условия, что у «Пройден». Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента. | hint: Студент прошёл модуль, но не освоил его; confirm: Поставить итог «Пройден, но не освоен»?; confirmDescription: Студент получит сообщение об итоге. | → Вызывает UC: [Указать исход студента](../../open-school/stream/completeStudent.md)<br>→ Ведёт на экран: [🎓 Карточка студента](../streams/studentCard.md) |
 | <a id="toStudent"></a>⬅️ К студенту `openSchoolUi/mentoring/studentOutcome/toStudent` | Возврат к карточке студента того входа, откуда пришли: «по потоку» или «по человеку». | hint: Вернуться к студенту | → Ведёт на экран: [🎓 Карточка студента](../streams/studentCard.md) |
-| <a id="unfinished"></a>❌ Не пройден `openSchoolUi/mentoring/studentOutcome/unfinished` | Итог «не пройден»; те же условия, что у «Пройден». Студент получает сообщение; после — карточка студента входа, откуда пришли. | hint: Студент не прошёл модуль; confirm: Поставить итог «Не пройден»?; confirmDescription: Студент получит сообщение об итоге. | → Вызывает UC: [Указать исход студента](../../open-school/stream/completeStudent.md)<br>→ Ведёт на экран: [🎓 Карточка студента](../streams/studentCard.md) |
+| <a id="unfinished"></a>❌ Не пройден `openSchoolUi/mentoring/studentOutcome/unfinished` | Итог «не пройден»; те же условия, что у «Пройден». Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента. | hint: Студент не прошёл модуль; confirm: Поставить итог «Не пройден»?; confirmDescription: Студент получит сообщение об итоге. | → Вызывает UC: [Указать исход студента](../../open-school/stream/completeStudent.md)<br>→ Ведёт на экран: [🎓 Карточка студента](../streams/studentCard.md) |
 
 ## Свойства
 
@@ -41,7 +41,7 @@
 |---|---|---|---|
 | `streamId` | string (uuid) | да | Идентификатор потока записи |
 | `studentId` | string (uuid) | да | Идентификатор записи студента |
-| `nextStudentId` | string (uuid) | нет | Идентификатор записи следующего студента карточки; после итога открывается он |
+| `nextStudentId` | string (uuid) | нет | Идентификатор записи следующего студента карточки; после итога открывается он (итоги подряд) |
 | `userId` | string (uuid) | нет | Идентификатор человека — пришли из карточки «по человеку»: возврат в неё; нет — в карточку «по потоку» |
 
 ### `data`
@@ -54,3 +54,9 @@
 | `left` | "self" \| "stopped" | нет | Как ушёл ушедший: self — покинул учёбу сам, stopped — перестал учиться; нет — прежняя запись без признака |
 | `current` | "advanced" \| "not_advanced" \| "unfinished" | нет | Поставленный итог; есть, когда запись завершена |
 | `canManage` | boolean | да | Человек управляет потоком: ментор потока или администратор |
+
+### `exits`
+
+```json
+[{"name":"set","label":"✅ Итог поставлен: {name} — модуль {words}.","description":"Студент получит сообщение.","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя студента; профиля нет — «Студент»"},"words":{"type":"string","description":"Итог словами: «пройден», «пройден, но не освоен», «не пройден»"}},"required":["name","words"],"$schema":"http://json-schema.org/draft-07/schema#"}},{"name":"changed","label":"✅ Итог изменён: {name} — модуль {words}.","description":"Студент получит сообщение.","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя студента; профиля нет — «Студент»"},"words":{"type":"string","description":"Итог словами: «пройден», «пройден, но не освоен», «не пройден»"}},"required":["name","words"],"$schema":"http://json-schema.org/draft-07/schema#"}}]
+```

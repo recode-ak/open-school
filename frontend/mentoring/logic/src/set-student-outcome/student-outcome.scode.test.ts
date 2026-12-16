@@ -29,11 +29,12 @@ import {
 // остаётся возврат к студенту. Зачислен — итоги отключены с причиной из
 // ошибки; выбыл — итоги скрыты. Учёбу ментор не заканчивает (D-OS-23):
 // действия «снять» нет. Три итога — один комплект и для постановки, и для смены. После
-// успеха — карточка студентов: на следующем студенте, если адрес его
-// называет, иначе на том же; «К студенту» — всегда на текущем; отказы домена,
+// успеха — карточка следующего студента, если адрес его называет (итоги
+// подряд), иначе выход сторис с заметкой: `set` — итог поставлен впервые,
+// `changed` — сменён (Э-1, Т3 Ф6); «К студенту» — всегда на текущем; отказы домена,
 // о которых кнопка не знала заранее, перехвачены: тот же адрес перечитан, и
 // экран показывает новое положение записи. Пришли из карточки «по человеку»
-// (`userId` в адресе) — возврат и переход после успеха в неё, а не в поток. Подтверждение объявлено в Def, но
+// (`userId` в адресе) — возврат в неё, а не в поток. Подтверждение объявлено в Def, но
 // в снимок состояния не попадает — его держит этот тест; «скрытое не
 // исполняется» — рантайм (`screen-instance.test.ts` dmg-ui).
 
@@ -104,7 +105,7 @@ const act = (screen: Opened, action: string, confirmed?: true) =>
     trace,
   });
 
-/** Без следующего студента в адресе возврат — карточка студентов на том же студенте. */
+/** «⬅️ К студенту» без человека в адресе — карточка студентов на том же студенте. */
 const TO_STUDENTS = movedTo('studentCard', {
   streamId: STREAM,
   studentId: STUDENT_RECORD,
@@ -288,9 +289,16 @@ describe('итог — подтверждение', () => {
   );
 });
 
+/** Слова итога в заметке после итога. */
+const WORDS_OF: Readonly<Record<Outcome, string>> = {
+  advanced: 'пройден',
+  not_advanced: 'пройден, но не освоен',
+  unfinished: 'не пройден',
+};
+
 describe('итог — постановка итога', () => {
   test.each(OUTCOMES)(
-    '%s с подтверждением: completeStudent с потоком, записью и итогом %s, переход на карточку студентов',
+    'Э-1. %s с подтверждением впервые: completeStudent с потоком, записью и итогом %s, выход set с именем и словами итога',
     async (action, outcome) => {
       const kit = worldOf('active').kit();
       const screen = await open(kit);
@@ -300,9 +308,42 @@ describe('итог — постановка итога', () => {
       expect(callsOf(kit, 'completeStudent').map((call) => call.input)).toEqual(
         [{ streamId: STREAM, studentId: STUDENT_RECORD, outcome }],
       );
-      expect(done).toEqual(TO_STUDENTS);
+      expect(done).toEqual({
+        kind: 'exited',
+        exit: 'set',
+        data: { name: STUDENT_NAME, words: WORDS_OF[outcome] },
+      });
     },
   );
+
+  test('Э-1. итог уже поставлен — смена: выход changed со словами нового итога', async () => {
+    const kit = worldOf('advanced').kit();
+    const screen = await open(kit);
+
+    const done = await act(screen, 'unfinished', true);
+
+    expect(done).toEqual({
+      kind: 'exited',
+      exit: 'changed',
+      data: { name: STUDENT_NAME, words: 'не пройден' },
+    });
+  });
+
+  test('Э-1. профиля студента нет — в заметке «Студент»', async () => {
+    const kit = new MentoringWorld()
+      .withStream(managedStream(1))
+      .withStudent({ status: 'active' })
+      .kit();
+    const screen = await open(kit);
+
+    const done = await act(screen, 'advanced', true);
+
+    expect(done).toEqual({
+      kind: 'exited',
+      exit: 'set',
+      data: { name: 'Студент', words: 'пройден' },
+    });
+  });
 });
 
 describe('итог — отказы домена', () => {
@@ -375,10 +416,14 @@ describe('итог — вход возврата «по человеку»', () 
     expect(await act(screen, 'toStudent')).toEqual(TO_PERSON);
   });
 
-  test('итог: после успеха — карточка человека', async () => {
+  test('Э-1. итог без следующего студента: после успеха — выход set, не карточка человека', async () => {
     const screen = await openFromPerson(worldOf('active').kit());
 
-    expect(await act(screen, 'advanced', true)).toEqual(TO_PERSON);
+    expect(await act(screen, 'advanced', true)).toEqual({
+      kind: 'exited',
+      exit: 'set',
+      data: { name: STUDENT_NAME, words: 'пройден' },
+    });
   });
 
   test('отказ домена: перечитан тот же адрес с человеком — «К студенту» по-прежнему в его карточку', async () => {

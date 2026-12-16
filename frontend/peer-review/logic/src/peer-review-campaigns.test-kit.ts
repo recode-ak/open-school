@@ -6,8 +6,10 @@ import {
   type MyCampaignCard,
   type MyRecipientsView,
   ReviewCampaignErrors,
+  type StudentLeftBy,
   type StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
+import type { ModuleOutcome } from '@o-scl/domain/stream/contract';
 import {
   GetStreamUcDef,
   StreamErrors,
@@ -84,6 +86,10 @@ export type CampaignSpec = {
   readonly myRole?: 'subject' | 'mentor';
   readonly subjectId?: string;
   readonly subjectOutcome?: StudentOutcome;
+  /** Снимок окна «завершил»: итог модуля; нет — окно до снимка. */
+  readonly moduleOutcome?: ModuleOutcome;
+  /** Снимок окна «ушёл»: кто закончил учёбу; нет — окно до снимка. */
+  readonly leftBy?: StudentLeftBy;
   readonly daysLeft?: number;
   readonly mentorId?: string;
   readonly recipients?: readonly RecipientSpec[];
@@ -134,6 +140,10 @@ export class ReviewWorld {
         myRole,
         expiresAt: T0 + daysLeft * 86_400_000,
         subjectOutcome,
+        ...(spec.moduleOutcome === undefined
+          ? {}
+          : { moduleOutcome: spec.moduleOutcome }),
+        ...(spec.leftBy === undefined ? {} : { leftBy: spec.leftBy }),
         daysLeft,
         progress: {
           done: recipients.filter((item) => item.hasMyReview === true).length,

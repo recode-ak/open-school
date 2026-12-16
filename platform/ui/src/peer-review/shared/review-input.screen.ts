@@ -15,16 +15,16 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { ReviewRecipientRole } from '../shared/review-data';
+import { ReviewGuideScreenDef } from '../write-reviews/review-guide.screen';
+import { ReviewHubScreenDef } from '../write-reviews/review-hub.screen';
+import { ReviewRecipientRole } from './review-data';
 import {
   CAMPAIGN_A,
   MENTOR,
   PEER_A,
   STREAM_TITLE,
   STUDENT,
-} from '../shared/review-examples';
-import { ReviewGuideScreenDef } from './review-guide.screen';
-import { ReviewHubScreenDef } from './review-hub.screen';
+} from './review-examples';
 
 /** Состояние ввода: окно и адресат. */
 const InputStatus = v.pipe(
@@ -79,7 +79,7 @@ export const ReviewInputScreenDef = ScreenDef.define({
   label: 'Отзыв',
   description:
     'Ввод отзыва адресату в окне кампании, в том числе перезапись прежнего текста.',
-  hint: 'Напиши отзыв — его увидят адресат и участники потока',
+  hint: 'Напиши отзыв — его увидят адресат и все, кто откроет его профиль',
   params: v.strictObject({
     campaignId: F.uuid('кампании'),
     recipientId: F.uuid('адресата отзыва'),
@@ -126,7 +126,7 @@ export const ReviewInputScreenDef = ScreenDef.define({
   exits: {
     sent: {
       label: '✅ Отзыв отправлен',
-      description: 'Его увидят адресат и участники потока.',
+      description: 'Его увидят адресат и все, кто откроет его профиль.',
     },
     updated: {
       label: '✏️ Отзыв обновлён',

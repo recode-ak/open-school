@@ -19,10 +19,10 @@ describe('BotOnlyCommands: команды, чей эффект в Telegram де�
     );
   });
 
-  test('completeStudent — через цепочку реакций доходит до приглашения peer-review, его доставляет бот', () => {
+  test('completeStudent — через цепочку реакций (окно отзывов → дела отзывов) доходит до «Нового дела», его доставляет бот', () => {
     expect(
       commands.botEventsOf(uc(StreamModuleDef, 'completeStudent')),
-    ).toContain('peer-review.review-campaign.created');
+    ).toContain('task.task.opened');
   });
 
   test('чтение и команды без выхода в Telegram — разрешены', () => {

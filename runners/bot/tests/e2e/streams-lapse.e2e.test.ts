@@ -68,7 +68,17 @@ const LAPSED = 'Ты перестал учиться в потоке «JS Core �
 const RECORDED =
   'Записали «перестал учиться»: Андрей, поток «JS Core — Поток 2».';
 const RECORDED_ANY = 'Записали «перестал учиться»';
-const LEFT_INVITATION = 'Твой подопечный Андрей покинул обучение';
+/** «Новое дело» окна отзывов «ушёл»: ментору — отзыв о подопечном, Андрею — отзыв ментору. */
+const MENTOR_REVIEW_CASE =
+  '📋 Новое дело: отзыв о подопечном — Андрей, окно открыто 7 дн.';
+const ANDREY_REVIEW_CASE =
+  '📋 Новое дело: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно открыто 7 дн.';
+const TO_TASK = '▶️ К задаче';
+/** Шапка прежнего приглашения окна отзывов: его больше нет. */
+const OLD_LEFT_INVITE = 'Отзывы по потоку';
+const MENTOR_REVIEW_HEAD =
+  '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: студент перестал учиться';
+const ANDREY_REVIEW_HEAD = '✍️ Ты перестал учиться в потоке «JS Core — Поток 2»';
 const TO_STUDY = '▶️ К учёбе';
 const DROP = '🚪 Покинуть учёбу';
 const DROP_CONFIRM = 'Покинуть учёбу?';
@@ -272,7 +282,8 @@ describe('срок без занятий: цепочка до записи «п�
       () =>
         linesWith(andrey(), LAPSED).length > 0 &&
         linesWith(mentor(), RECORDED_ANY).length > 0 &&
-        linesWith(mentor(), LEFT_INVITATION).length > 0,
+        linesWith(mentor(), MENTOR_REVIEW_CASE).length > 0 &&
+        linesWith(andrey(), ANDREY_REVIEW_CASE).length > 0,
     );
     await Bun.sleep(QUIET_MS);
 
@@ -283,8 +294,12 @@ describe('срок без занятий: цепочка до записи «п�
     expect(recorded[0]?.text).toContain(
       'Занятий не было 14 дн., предупреждения были.',
     );
-    // Окно отзывов «ушёл» — реакция на `abandoned`, приходит независимо.
-    expect(linesWith(mentor(), LEFT_INVITATION)).toHaveLength(1);
+    // Окно отзывов «ушёл» — реакция на `abandoned`: обоим «Новое дело» об
+    // отзыве, приходит независимо; приглашений нет.
+    const mentorCase = linesWith(mentor(), MENTOR_REVIEW_CASE);
+    expect(mentorCase).toHaveLength(1);
+    expect(linesWith(andrey(), ANDREY_REVIEW_CASE)).toHaveLength(1);
+    expect(linesWith(mentor(), OLD_LEFT_INVITE)).toEqual([]);
     expect(await recordOf(world)).toMatchObject({
       status: 'abandoned',
       abandonDetails: { who: 'platform', cause: 'inactivity' },
@@ -299,6 +314,16 @@ describe('срок без занятий: цепочка до записи «п�
     expect(
       await settledTaskKinds(world.app, MENTOR_TG, [mentorReview]),
     ).toEqual([mentorReview]);
+
+    // Карточки дел отзывов говорят «перестал учиться», а не «покинул».
+    await tapOn(mentor(), mentorCase[0] as BotChatLine, TO_TASK);
+    expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
+    const andreyCase = linesWith(
+      andrey(),
+      ANDREY_REVIEW_CASE,
+    )[0] as BotChatLine;
+    await tapOn(andrey(), andreyCase, TO_TASK);
+    expect(andrey().last().text).toContain(ANDREY_REVIEW_HEAD);
 
     // Карточка студента с выбывшими — выбывший Андрей на ней. Фактически:
     // Андрей не прошёл ни шага — «🚪 Не начинал» сильнее причины ухода

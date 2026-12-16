@@ -7,12 +7,13 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { ReviewHubScreenDef } from '../write-reviews/review-hub.screen';
 import {
   ReviewCampaignFields,
   ReviewProgressFields,
   ReviewRecipientRole,
   ReviewWindowStatus,
-} from '../shared/review-data';
+} from './review-data';
 import {
   CAMPAIGN_A,
   MENTOR,
@@ -20,8 +21,7 @@ import {
   PEER_B,
   STREAM_TITLE,
   STUDENT,
-} from '../shared/review-examples';
-import { ReviewHubScreenDef } from './review-hub.screen';
+} from './review-examples';
 import { ReviewInputScreenDef } from './review-input.screen';
 
 const recipient = v.object({
@@ -217,6 +217,42 @@ export const ReviewCampaignScreenDef = ScreenDef.define({
           ...BASE,
           myRole: 'mentor',
           subjectOutcome: 'dropped',
+          subjectName: 'Иван Студент',
+          done: 0,
+          total: 1,
+          recipients: [SUBJECT_ROW],
+        },
+      },
+    },
+    stopped: {
+      label: 'Перестал учиться',
+      description:
+        'Студент записан платформой «перестал учиться»: единственный адресат — ментор.',
+      params: { campaignId: CAMPAIGN_A },
+      data: {
+        status: 'open',
+        campaign: {
+          ...BASE,
+          subjectOutcome: 'dropped',
+          leftBy: 'stopped',
+          done: 0,
+          total: 1,
+          recipients: [MENTOR_ROW],
+        },
+      },
+    },
+    mentorStopped: {
+      label: 'Ментор, подопечный перестал учиться',
+      description:
+        'Подопечный записан платформой «перестал учиться»: ментор пишет о нём.',
+      params: { campaignId: CAMPAIGN_A },
+      data: {
+        status: 'open',
+        campaign: {
+          ...BASE,
+          myRole: 'mentor',
+          subjectOutcome: 'dropped',
+          leftBy: 'stopped',
           subjectName: 'Иван Студент',
           done: 0,
           total: 1,

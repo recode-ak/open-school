@@ -1,5 +1,5 @@
 import {
-  MentorInvitedNotificationDef,
+  MentorReviewTaskPlugDef,
   PeerReviewUiModuleDef,
   ReviewCampaignScreenDef,
   ReviewGuideScreenDef,
@@ -7,7 +7,7 @@ import {
   ReviewInputScreenDef,
   ReviewReceivedNotificationDef,
   ScopeReviewsScreenDef,
-  SubjectInvitedNotificationDef,
+  SubjectReviewsTaskPlugDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
 // gen:imports
@@ -26,14 +26,14 @@ export const peerReviewCodes = (): CodeLoaders =>
       ReviewCampaignScreenDef,
       async () =>
         new (
-          await import('./write-reviews/review-campaign.scode')
+          await import('./shared/review-campaign.scode')
         ).ReviewCampaignScreenCode(),
     ),
     CodeLoader.screen(
       ReviewInputScreenDef,
       async () =>
         new (
-          await import('./write-reviews/review-input.scode')
+          await import('./shared/review-input.scode')
         ).ReviewInputScreenCode(),
     ),
     CodeLoader.screen(
@@ -51,25 +51,25 @@ export const peerReviewCodes = (): CodeLoaders =>
         ).ScopeReviewsScreenCode(),
     ),
     CodeLoader.notification(
-      SubjectInvitedNotificationDef,
-      async () =>
-        new (
-          await import('./write-reviews/subject-invited.ncode')
-        ).SubjectInvitedNotificationCode(),
-    ),
-    CodeLoader.notification(
-      MentorInvitedNotificationDef,
-      async () =>
-        new (
-          await import('./write-reviews/mentor-invited.ncode')
-        ).MentorInvitedNotificationCode(),
-    ),
-    CodeLoader.notification(
       ReviewReceivedNotificationDef,
       async () =>
         new (
           await import('./read-scope-reviews/review-received.ncode')
         ).ReviewReceivedNotificationCode(),
+    ),
+    CodeLoader.plug(
+      MentorReviewTaskPlugDef,
+      async () =>
+        new (
+          await import('./write-mentee-review/mentor-review-task.pcode')
+        ).MentorReviewTaskPlugCode(),
+    ),
+    CodeLoader.plug(
+      SubjectReviewsTaskPlugDef,
+      async () =>
+        new (
+          await import('./write-fate-reviews/subject-reviews-task.pcode')
+        ).SubjectReviewsTaskPlugCode(),
     ),
     // gen:codes
   ]);

@@ -108,6 +108,18 @@ describe('хаб отзывов — карточки', () => {
     ]);
   });
 
+  test('Э-2. окно «ушёл» со снимком «перестал учиться» — leftBy в карточке; без снимка — поля нет', async () => {
+    const world = new ReviewWorld();
+    world.add({ subjectOutcome: 'dropped', leftBy: 'stopped' });
+    world.add({ subjectOutcome: 'dropped' });
+    const kit = kitOf(world);
+
+    const { cards } = dataOf(await openHub(kit));
+
+    expect(cards.map((card) => card.leftBy)).toEqual(['stopped', undefined]);
+    expect(cards[1] !== undefined && 'leftBy' in cards[1]).toBe(false);
+  });
+
   test('карточка ментора — имя субъекта из getUsersByIds одним запросом', async () => {
     const world = new ReviewWorld();
     world.add({

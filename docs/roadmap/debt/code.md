@@ -121,13 +121,11 @@
   - `platform/domain/src/wish/wish/er/confirm-wish.er.ts` — JSDoc называет метод `questionnaireTarget`, его нет: цель анкеты — `WishQuestionnaireOwner.parse(…).target()`
   - `platform/ui/src/streams/view-stream-students/student-card.screen.ts` — описание экрана: «Прогресс» и «История шагов» на обоих входах; код и JSDoc того же экрана — «Прогресс» только на входе по потоку; ошибку повторяет страница состояния `studentCard`
   - `platform/ui/src/learning/view-program/view-program.story.ts` — JSDoc, описание и `goal`: из программы студент входит в занятие; переходов в `studyStep` нет с ручной проверки 0.10.0 (P2)
-  - `platform/ui/src/peer-review/write-reviews/write-reviews.story.ts` — JSDoc: входы снаружи — меню и приглашение; двери в меню нет (D-OS-13), входы — «✍️ Написать отзывы» хабов учёбы и ментора и ссылки уведомлений
   - `platform/ui/src/peer-review/read-scope-reviews/scope-reviews.screen.ts` — JSDoc: выход «К потоку» принимает мост старого механизма — моста нет (D-OS-14), «К потоку» — действие `toStream`; и код экрана S07
   - `platform/ui/src/streams/new-stream/stream-module-pick.screen.ts` — JSDoc: выход «Мои потоки» принимает мост старого механизма — моста нет, выход — действие `myStreams` на хаб ментора
   - `platform/ui/src/learning/shared/study-progress.screen.ts` — код экрана несуществующей ui-spec (S06)
   - `platform/ui/src/learning/shared/program-lesson.screen.ts` — описание экрана: остальным читателям — «только заголовки»; гость видит названия проекта и урока из снимка, а шаги урока — «Шаг N» без названия и тела (пример `guest` того же экрана, правило `canReadContent` в `stream.policy.ts`)
   - `platform/ui/src/streams/new-stream/new-stream.story.ts` — JSDoc: мост ведёт дверь «➕ Создать поток» на выбор модуля — моста нет (D-OS-14)
-  - `platform/ui/src/peer-review/peer-review.ui-module.ts` — описание модуля — только написание отзывов, без чтения отзывов потока (`readScopeReviews`); попадает в состояние
   - `frontend/peer-review/chat/src/shared/review-texts.ts` — код экрана несуществующей ui-spec (S02–S07)
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
   - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
@@ -135,7 +133,7 @@
   - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.test.ts` — то же
-- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|снаружи \(меню, приглашение\)|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|написание отзывов в окнах кампаний|\bS0[2-7]\b`
+- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
 - **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
 - **Триггер:** правка файла из Места — его комментарий или описание чинится тем же коммитом, glob снимается

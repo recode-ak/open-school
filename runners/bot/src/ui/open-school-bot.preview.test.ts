@@ -24,7 +24,6 @@ import {
   LapseReportedNotificationDef,
   LapseWarningNotificationDef,
   LessonCardScreenDef,
-  MentorInvitedNotificationDef,
   MentorStreamsScreenDef,
   ModuleCardScreenDef,
   ModuleWishScreenDef,
@@ -35,7 +34,6 @@ import {
   ProfileMentoringScreenDef,
   ProfileReviewsScreenDef,
   ProfileScreenDef,
-  ProgramFinishedNotificationDef,
   ProgramLessonScreenDef,
   ProgramProjectScreenDef,
   ProgramStepScreenDef,
@@ -91,7 +89,6 @@ import {
   StudyOutcomeNotificationDef,
   StudyProgressScreenDef,
   StudyStepScreenDef,
-  SubjectInvitedNotificationDef,
   TimeZoneScreenDef,
   TopicRemovalSoonNotificationDef,
   WishConfirmedNotificationDef,
@@ -102,7 +99,6 @@ import {
   type AnyScreenDef,
   type RenderContext,
   ScreenPreview,
-  UiIds,
 } from 'dmg-ui';
 import { ScreenComposer, type ViewMessage } from 'dmg-ui/chat-ui';
 import { ExamplePreview } from 'dmg-ui/testing';
@@ -356,6 +352,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ReviewHubScreenDef, 'student'],
   [ReviewHubScreenDef, 'completed'],
   [ReviewHubScreenDef, 'mixed'],
+  [ReviewHubScreenDef, 'stopped'],
   [ReviewHubScreenDef, 'unnamedSubject'],
   [ReviewHubScreenDef, 'paged'],
   [ReviewCampaignScreenDef, 'student'],
@@ -364,6 +361,8 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ReviewCampaignScreenDef, 'neverStarted'],
   [ReviewCampaignScreenDef, 'mentor'],
   [ReviewCampaignScreenDef, 'mentorDropped'],
+  [ReviewCampaignScreenDef, 'stopped'],
+  [ReviewCampaignScreenDef, 'mentorStopped'],
   [ReviewCampaignScreenDef, 'closed'],
   [ReviewCampaignScreenDef, 'missing'],
   [ReviewInputScreenDef, 'toPeer'],
@@ -474,12 +473,6 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [WishInvitedNotificationDef, 'module'],
   [WishConfirmedNotificationDef, 'sample'],
   [WishConfirmedNotificationDef, 'noName'],
-  [SubjectInvitedNotificationDef, 'completed'],
-  [SubjectInvitedNotificationDef, 'dropped'],
-  [SubjectInvitedNotificationDef, 'neverStarted'],
-  [MentorInvitedNotificationDef, 'completed'],
-  [MentorInvitedNotificationDef, 'left'],
-  [MentorInvitedNotificationDef, 'noName'],
   [ReviewReceivedNotificationDef, 'classmate'],
   [ReviewReceivedNotificationDef, 'student'],
   [ReviewReceivedNotificationDef, 'mentor'],
@@ -564,9 +557,6 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [TopicRemovalSoonNotificationDef, 'noDay'],
   [TopicRemovalSoonNotificationDef, 'long'],
   [TopicRemovalSoonNotificationDef, 'markdown'],
-  [ProgramFinishedNotificationDef, 'finished'],
-  [ProgramFinishedNotificationDef, 'noName'],
-  [ProgramFinishedNotificationDef, 'long'],
   [StudyOutcomeNotificationDef, 'advanced'],
   [StudyOutcomeNotificationDef, 'advancedLastModule'],
   [StudyOutcomeNotificationDef, 'notAdvanced'],
@@ -1124,44 +1114,6 @@ describe('отзывы потока — представление', () => {
     expect(messages).toHaveLength(1);
     expect(text).toContain(review.text);
     expect(text.length).toBeLessThanOrEqual(4096);
-  });
-});
-
-describe('уведомления отзывов — тексты', () => {
-  const ids = new UiIds(OpenSchoolUiSetDef);
-  /** Текст уведомления по данным, а не по имени примера. */
-  const textOf = (def: AnyNotificationDef, data: unknown) =>
-    OpenSchoolBotViews.ofSet().notification(ids.notification(def)).text(data);
-
-  const TITLE = 'JS Core — Поток 1';
-  const NAME = 'Иван Студентов';
-  const subject = (outcome: string) =>
-    textOf(SubjectInvitedNotificationDef, {
-      context: 'stream_fate',
-      title: TITLE,
-      outcome,
-    });
-  const mentor = (outcome: string) =>
-    textOf(MentorInvitedNotificationDef, {
-      context: 'stream_fate',
-      title: TITLE,
-      outcome,
-      name: NAME,
-    });
-
-  test('субъекту: «завершил и прошел» и «завершил и не прошел» читаются одним текстом', () => {
-    expect(subject('completed_passed')).toContain(TITLE);
-    expect(subject('completed_not_passed')).toBe(subject('completed_passed'));
-  });
-
-  test('ментору: «завершил и прошел» и «завершил и не прошел» читаются одним текстом', () => {
-    expect(mentor('completed_passed')).toContain(TITLE);
-    expect(mentor('completed_not_passed')).toBe(mentor('completed_passed'));
-  });
-
-  test('ментору: «забросил» и «не начал» читаются одним текстом, отличным от «завершил»', () => {
-    expect(mentor('never_started')).toBe(mentor('dropped'));
-    expect(mentor('dropped')).not.toBe(mentor('completed_passed'));
   });
 });
 

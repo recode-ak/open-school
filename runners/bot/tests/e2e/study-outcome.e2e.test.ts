@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   ActivateStreamUcDef,
-  CompleteStepUcDef,
   CreateStreamUcDef,
   EnrollStudentUcDef,
   GetStudentInStreamUcDef,
@@ -14,16 +13,10 @@ import {
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { BotWorld } from '../helpers/bot-world';
-import {
-  completeStudent,
-  makeStudentActive,
-  startSession,
-} from '../helpers/student-fate';
+import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 import { waitUntil } from '../helpers/wait-until';
 
-// Итог модуля и конец программы на боевой сборке бота:
-// - Д (`programFinished`): студент отметил последний шаг → ментору сообщение
-//   со ссылкой → «📊 Прогресс студента» от имени ментора;
+// Итог модуля на боевой сборке бота:
 // - Д (`studyOutcome`): ментор поставил итог advanced → студенту одно
 //   сообщение → «🤔 Что дальше?» — три выбора и «К потоку»;
 // - С (проводка нумератора и уроков): поток на последнем модуле курса —
@@ -34,40 +27,28 @@ import { waitUntil } from '../helpers/wait-until';
 //   желание отменено.
 // «Ничего лишнего не придёт» — по тишине `QUIET_MS`. Граница: тексты —
 // снимки; исходы not_advanced/unfinished и доступность выбора — код
-// уведомления и экрана `frontend/streams`; одно событие на последний шаг и
-// на смену исхода — агрегат студента; получатели — `ListStreamMentorsUc`;
-// нет собеседника — пакет `dmg-ui`.
+// уведомления и экрана `frontend/streams`; одно событие на смену исхода —
+// агрегат студента; нет собеседника — пакет `dmg-ui`. Конец программы —
+// дело ментору «Пора поставить итог» (`outcome-reviews.e2e.test.ts`, Е-1).
 
 const MENTOR_TG = 1004; // «Алексей» — ментор потоков мира
-const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2 (запись `f0f0…`)
 const MARINA_TG = 1007; // «Марина» — запись потока 2 (`f1f1…`), прошла модуль
 
 const STREAM_ID = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
 const STREAM_TITLE = 'JS Core — Поток 2';
-const ANDREY_STUDENT = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
 const MARINA_STUDENT = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1';
 
 const LAST_MODULE = 'a1a1a1a1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'; // последний модуль курса
-/** Шаги модуля `FIRST_MODULE` в порядке выдачи: на последнем — программа пройдена. */
-const PROGRAM_STEPS = [
-  'd0d0d0d0-d0d0-d0d0-d0d0-d0d0d0d0d0d0',
-  'd1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1',
-  'd2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2',
-  'd6d6d6d6-d6d6-d6d6-d6d6-d6d6d6d6d6d6',
-  'd7d7d7d7-d7d7-d7d7-d7d7-d7d7d7d7d7d7',
-] as const;
 
 const QUIET_MS = 200;
 
 const WHAT_NEXT = '🤔 Что дальше?';
-const PROGRESS_LINK = '📊 Прогресс студента';
 const CHANGED = 'изменён';
 const WANTS_NEXT = '🎯 Хочу учиться дальше';
 const WANTS_NEXT_DISABLED = '🚫 🎯 Хочу учиться дальше';
 const WANTS_REPEAT = '🔁 Хочу повторить';
 const UNDECIDED = '🤔 Пока не решил';
 const TO_STREAM = 'К потоку';
-const FINISHED = 'пора поставить итог';
 
 const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
@@ -79,55 +60,6 @@ const withButton = (lines: readonly BotChatLine[], label: string) =>
 /** Сообщения чата с текстом `text`. */
 const withText = (lines: readonly BotChatLine[], text: string) =>
   lines.filter((line) => line.text.includes(text));
-
-describe('программа пройдена — ментору (BotWorld)', () => {
-  let world: BotWorld;
-
-  beforeEach(async () => {
-    world = await BotWorld.create('study-outcome-finished-e2e');
-  });
-
-  afterEach(async () => {
-    await world.cleanup();
-  });
-
-  /** Студент Андрей отмечает шаг `stepId` — от своего имени; результат вызывающему не нужен. */
-  const completeStep = async (stepId: string) => {
-    await startSession(world.app, {
-      studentTelegramId: ANDREY_TG,
-      streamId: STREAM_ID,
-      studentId: ANDREY_STUDENT,
-    });
-    return world.app.apiApp.dispatch(
-      StreamModuleDef,
-      CompleteStepUcDef.command({
-        studentId: ANDREY_STUDENT,
-        streamId: STREAM_ID,
-        stepId,
-      }),
-      await world.app.userByTelegramId(ANDREY_TG),
-      testTrace(),
-    );
-  };
-
-  /** Андрей проходит всю программу модуля шаг за шагом. */
-  const finishProgram = async () => {
-    for (const stepId of PROGRAM_STEPS) {
-      expectOk(await completeStep(stepId));
-    }
-  };
-
-  test('ссылка сообщения открывает прогресс студента, прошедшего программу', async () => {
-    const mentor = world.person(MENTOR_TG);
-    await finishProgram();
-    await waitUntil(() => withText(mentor.lines(), FINISHED).length > 0);
-
-    await mentor.press(PROGRESS_LINK);
-
-    expect(mentor.last().text).toContain('Андрей');
-    expect(mentor.last().text).toContain(STREAM_TITLE);
-  });
-});
 
 describe('итог по модулю — студенту (BotWorld)', () => {
   let world: BotWorld;

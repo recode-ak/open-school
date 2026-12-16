@@ -1,12 +1,14 @@
 import { StoryDef } from 'dmg-ui';
-import { ReviewCampaignScreenDef } from './review-campaign.screen';
+import { ReviewCampaignScreenDef } from '../shared/review-campaign.screen';
+import { ReviewInputScreenDef } from '../shared/review-input.screen';
 import { ReviewGuideScreenDef } from './review-guide.screen';
 import { ReviewHubScreenDef } from './review-hub.screen';
-import { ReviewInputScreenDef } from './review-input.screen';
 
 /**
  * Написать отзывы: хаб открытых окон, кампания, ввод и справка. Входы
- * снаружи (меню, приглашение) — адреса экранов этой сторис.
+ * снаружи — «✍️ Написать отзывы» хабов учёбы и ментора (`start` — хаб) и
+ * действие «↩️ Мои отзывы» окна и ввода из сторис дел отзывов. Окно и ввод —
+ * общие с ними (`shared/`).
  */
 export const WriteReviewsStoryDef = StoryDef.define({
   name: 'writeReviews',
@@ -26,7 +28,7 @@ export const WriteReviewsStoryDef = StoryDef.define({
   outcomes: {
     sent: {
       label: '✅ Отзыв отправлен',
-      description: 'Его увидят адресат и участники потока.',
+      description: 'Его увидят адресат и все, кто откроет его профиль.',
       exits: [ReviewInputScreenDef.exits.sent],
     },
     updated: {

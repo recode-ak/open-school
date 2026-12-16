@@ -1,6 +1,7 @@
 import { UiModuleDef } from 'dmg-ui';
 import { MentorStreamsScreenDef } from './my-streams/mentor-streams.screen';
 import { MyStreamsStoryDef } from './my-streams/my-streams.story';
+import { OutcomeDueTaskPlugDef } from './set-student-outcome/outcome-due-task.plug';
 import { SetStudentOutcomeStoryDef } from './set-student-outcome/set-student-outcome.story';
 import { StudentOutcomeScreenDef } from './set-student-outcome/student-outcome.screen';
 import { StudentHistoryScreenDef } from './view-student-history/student-history.screen';
@@ -27,5 +28,9 @@ export const MentoringUiModuleDef = UiModuleDef.define({
   ],
   notifications: [
     // gen:notifications
+  ],
+  plugs: [
+    OutcomeDueTaskPlugDef,
+    // gen:plugs
   ],
 });
