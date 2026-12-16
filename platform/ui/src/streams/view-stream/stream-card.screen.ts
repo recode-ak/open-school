@@ -168,7 +168,7 @@ export const StreamCardScreenDef = ScreenDef.define({
     drop: {
       label: '🚪 Покинуть учёбу',
       description:
-        'Снимает вызывающего студента с учёбы в этом потоке; прогресс сохраняется.',
+        'Студент сам покидает учёбу в этом потоке; прогресс сохраняется.',
       hint: 'Выйти из потока — прогресс останется',
       uc: DropStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StreamLeftScreenDef],

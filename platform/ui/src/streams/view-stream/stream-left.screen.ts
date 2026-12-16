@@ -44,7 +44,7 @@ export const StreamLeftScreenDef = ScreenDef.define({
   examples: {
     left: {
       label: 'Уход из потока',
-      description: 'Человек снял себя с учёбы: прогресс сохранён.',
+      description: 'Человек сам покинул учёбу: прогресс сохранён.',
       params: { streamId: ENROLL_EXAMPLE.streamId },
       data: {},
     },

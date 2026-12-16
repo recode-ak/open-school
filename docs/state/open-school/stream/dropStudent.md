@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/dropStudent` · открыт человеку
 
-Снимает вызывающего студента с учёбы по его собственному решению.
+Студент сам покидает учёбу в потоке — по своему решению.
 
 Код: `platform/domain/src/stream/student/uc/drop-student.uc.ts`, `backend/stream/src/student/uc/drop-student.uc.ts`
 

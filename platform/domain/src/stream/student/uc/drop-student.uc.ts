@@ -9,8 +9,7 @@ import { StudentPolicy } from '../student.policy';
 export const DropStudentUcDef = UseCaseDef.define({
   name: 'dropStudent',
   label: 'Выйти из потока',
-  description:
-    'Снимает вызывающего студента с учёбы по его собственному решению.',
+  description: 'Студент сам покидает учёбу в потоке — по своему решению.',
   type: 'command',
   aggregate: StudentArDef,
   callers: ['user'],
