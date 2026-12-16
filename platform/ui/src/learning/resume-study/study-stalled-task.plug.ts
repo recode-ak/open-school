@@ -8,7 +8,10 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { DROP_STUDY_CONFIRM } from '../../streams/shared/idle-data';
+import {
+  DROP_STUDY_AFTER,
+  DROP_STUDY_CONFIRM,
+} from '../../streams/shared/idle-data';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
 import { StudyStepScreenDef } from '../shared/study-step.screen';
 
@@ -96,7 +99,7 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
         'учёба в этом потоке закончится, прогресс сохранится; ментор узнает об этом от тебя',
       uc: DropStudentUcDef,
       confirm: DROP_STUDY_CONFIRM,
-      done: '🚪 Ты покинул учёбу в потоке «{streamTitle}». Прогресс сохранён, ментору придёт уведомление. Захочешь вернуться: в этот поток — напиши ментору, в другой — открой курс и выбери поток.',
+      done: `🚪 Ты покинул учёбу в потоке «{streamTitle}». ${DROP_STUDY_AFTER}`,
       catches: [
         { error: StudentErrors.NOT_STUDYING, note: STUDY_ENDED },
         { error: StudentErrors.NOT_FOUND, note: STUDY_ENDED },

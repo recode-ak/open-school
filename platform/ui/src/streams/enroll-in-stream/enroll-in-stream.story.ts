@@ -9,7 +9,7 @@ import { StreamEnrolledScreenDef } from './stream-enrolled.screen';
  * Запись на поток: экран записи с кодовым словом и подтверждение записи.
  * Вход — «Записаться» карточки потока и приглашения; «К потоку» с обоих
  * экранов ведёт в карточку, поэтому связь `leads` на сторис потока. «🎓 Моя
- * учёба» с экрана «Вы записаны» — выход в хаб учёбы, «Главное меню» — в меню
+ * учёба» с экрана «✅ Запись прошла» — выход в хаб учёбы, «Главное меню» — в меню
  * беседы (оба — `after` исхода).
  */
 export const EnrollInStreamStoryDef = StoryDef.define({
@@ -29,13 +29,15 @@ export const EnrollInStreamStoryDef = StoryDef.define({
   outcomes: {
     study: {
       label: 'В мою учёбу',
-      description: 'Человек переходит с экрана «Вы записаны» в свою учёбу.',
+      description:
+        'Человек переходит с экрана «✅ Запись прошла» в свою учёбу.',
       exits: [StreamEnrolledScreenDef.exits.study],
       after: StudyHubScreenDef.at({}),
     },
     mainMenu: {
       label: 'В главное меню',
-      description: 'Человек открывает главное меню с экрана «Вы записаны».',
+      description:
+        'Человек открывает главное меню с экрана «✅ Запись прошла».',
       exits: [StreamEnrolledScreenDef.exits.mainMenu],
       after: 'home',
     },

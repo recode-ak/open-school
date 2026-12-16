@@ -32,7 +32,9 @@ import {
 // сортирует и не фильтрует, кроме одной строки на поток (первая встреченная —
 // самая новая). Состояние — от домена: `left`, `studying`/`programDone`
 // (живая; полный `module`), три исхода; `streamEnded` — отдельный признак
-// «поток закрыт». Прогресс читается один раз — у выбранной записи. Тесты
+// «поток закрыт»; у ушедшего `left` — как ушёл, по признакам исхода записи
+// (`StudyLeave`, `frontend/app`): признака нет — поля нет. Прогресс читается
+// один раз — у выбранной записи. Тесты
 // `пример <имя>:` сверяют загрузку с самим `examples.<имя>.data`; состояние
 // записи считает `StudyRecordStates` (`frontend/app`), подпись строки списка —
 // `StudyRecordMarks` (`study-record-marks.test.ts`), «ждёт итога» — домен:
@@ -54,9 +56,10 @@ import {
 //  notAdvanced — `streamId` потока 2 при живой записи потока 1 (исход, 4/5);
 //  unfinished  — `streamId` потока 2 при живой записи потока 1 (исход, 2/5);
 //  streamEnded — одна запись потока 1, исход «пройден», поток завершён;
-//  left        — `streamId` потока 2: запись ушла (1/5); запись потока 1 — исход;
+//  left        — `streamId` потока 2: запись ушла сама (1/5); запись потока 1 — исход;
+//  leftStopped — `streamId` потока 2: запись платформы «перестал учиться» (1/5); запись потока 1 — исход;
 //  twoLive     — две живые записи (потоки 1 и 2), адрес пуст: список;
-//  all         — четыре записи в порядке ответа: учится, пройден, не пройден, ушёл;
+//  all         — четыре записи в порядке ответа: учится, пройден, не пройден, покинул учёбу;
 //  empty       — записей нет;
 //  withReviews — как sessionNone, плюс живая кампания человека с ролью subject
 //                и адресатами: данные `hasReviews: true` (у прочих примеров — false).
@@ -292,25 +295,51 @@ describe('хаб учёбы — примеры и загрузка', () => {
     },
     {
       name: 'left',
-      what: 'ушёл — запись открыта адресом из списка',
+      what: 'покинул учёбу сам — запись открыта адресом из списка',
       params: { streamId: S2 },
       state: 'left',
       world: () =>
         worldOf(
           { n: 1, status: 'advanced', tree: FINISHED_TREE },
-          { n: 2, status: 'abandoned', tree: treeAtStep(2) },
+          {
+            n: 2,
+            status: 'abandoned',
+            tree: treeAtStep(2),
+            signs: ['left_voluntarily'],
+          },
+        ),
+    },
+    {
+      name: 'leftStopped',
+      what: 'перестал учиться — запись открыта адресом из списка',
+      params: { streamId: S2 },
+      state: 'left',
+      world: () =>
+        worldOf(
+          { n: 1, status: 'advanced', tree: FINISHED_TREE },
+          {
+            n: 2,
+            status: 'abandoned',
+            tree: treeAtStep(2),
+            signs: ['stopped_studying'],
+          },
         ),
     },
     {
       name: 'all',
-      what: 'вся учёба — четыре строки в порядке ответа: учится, пройден, не пройден, ушёл',
+      what: 'вся учёба — четыре строки в порядке ответа: учится, пройден, не пройден, покинул учёбу',
       params: { all: true },
       world: () =>
         worldOf(
           { n: 1, tree: treeAtStep(2) },
           { n: 2, status: 'advanced', tree: FINISHED_TREE },
           { n: 3, status: 'unfinished', tree: treeAtStep(3) },
-          { n: 4, status: 'abandoned', tree: treeAtStep(2) },
+          {
+            n: 4,
+            status: 'abandoned',
+            tree: treeAtStep(2),
+            signs: ['left_voluntarily'],
+          },
         ),
     },
     {
@@ -641,6 +670,81 @@ describe('хаб учёбы — состояние записи', () => {
         record: { module: { completed: 1, total: 5 } },
       });
     }
+  });
+});
+
+describe('хаб учёбы — как ушёл (left)', () => {
+  test.each([
+    [['left_voluntarily'], 'self'],
+    [['stopped_studying'], 'stopped'],
+  ] as const)('ушедший с признаками %j: left — %s', async (signs, left) => {
+    const screen = await open(
+      worldOf({
+        n: 1,
+        status: 'abandoned',
+        tree: treeAtStep(2),
+        signs,
+      }).kit(),
+    );
+
+    expect(screen.view().data).toMatchObject({
+      record: { state: 'left', left },
+    });
+  });
+
+  test('ушедший без признаков (прежняя запись без причины): поля left нет', async () => {
+    const screen = await open(
+      worldOf({ n: 1, status: 'abandoned', tree: treeAtStep(2) }).kit(),
+    );
+
+    expect(screen.view().data).toMatchObject({ record: { state: 'left' } });
+    expect(screen.view().data).not.toHaveProperty('record.left');
+  });
+
+  test('у живой записи поля left нет, даже с признаком ухода', async () => {
+    const screen = await open(
+      worldOf({
+        n: 1,
+        tree: treeAtStep(2),
+        signs: ['left_voluntarily'],
+      }).kit(),
+    );
+
+    expect(screen.view().data).toMatchObject({
+      record: { state: 'studying' },
+    });
+    expect(screen.view().data).not.toHaveProperty('record.left');
+  });
+
+  test('список: строки ушедших подписаны по признакам — покинул, перестал, без причины', async () => {
+    const screen = await open(
+      worldOf(
+        {
+          n: 1,
+          status: 'abandoned',
+          tree: treeAtStep(2),
+          signs: ['left_voluntarily'],
+        },
+        {
+          n: 2,
+          status: 'abandoned',
+          tree: treeAtStep(2),
+          signs: ['stopped_studying'],
+        },
+        { n: 3, status: 'abandoned', tree: treeAtStep(2) },
+      ).kit(),
+      { all: true },
+    );
+
+    const { records } = screen.view().data as {
+      records: readonly { label: string }[];
+    };
+    const tails = records.map((row) => row.label.split(' · ')[1]);
+    expect(tails).toEqual([
+      'Покинул учёбу',
+      'Перестал учиться',
+      'Учёба закончилась',
+    ]);
   });
 });
 

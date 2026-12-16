@@ -166,6 +166,7 @@ export { ReviewOutsidersStoryDef } from './streams/review-outsiders/review-outsi
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
+  DROP_STUDY_AFTER,
   IDLE_MENTOR_ADVICE,
   KEEP_TERM_TEXTS,
 } from './streams/shared/idle-data';

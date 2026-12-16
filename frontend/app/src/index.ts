@@ -37,6 +37,8 @@ export { ROW_LABEL_LIMIT, RowLabel } from './row-label';
 export { StreamBreakdownLines } from './stream-breakdown-lines';
 export { StreamStatusMarks, type StreamStatusName } from './stream-status';
 export { StudyDuration } from './study-duration';
+export { StudyLeave } from './study-leave';
+export type { StudyLeaveKind } from './study-leave.types';
 export { StudyRecordStates } from './study-record-states';
 export { StudyStatus } from './study-status';
 export { StudyStatusLines } from './study-status-lines';

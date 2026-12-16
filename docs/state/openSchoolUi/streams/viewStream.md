@@ -33,14 +33,14 @@
 
 ## Переходы
 
-- [Карточка потока](streamCard.md) → [📖 Программа модуля](../learning/streamProgram.md) (📖 Программа модуля), [📋 Мои потоки](../mentoring/mentorStreams.md) (📋 Мои потоки), [💬 Отзывы потока](../peer-review/scopeReviews.md) (💬 Отзывы), [👤 Профиль](../profile/profile.md) (👤 Ментор), [📨 Заявки](enrollmentRequests.md) (📨 Заявки), [📋 Детали потока](streamDetails.md) (📋 Детали), [✏️ Изменить поток](streamEdit.md) (✏️ Изменить), [📝 Запись на поток](streamEnroll.md) (📝 Записаться), [🚪 Вы покинули учёбу](streamLeft.md) (🚪 Покинуть учёбу), [🤔 Что дальше?](streamNext.md) (🤔 Что дальше?), [🎓 Карточка студента](studentCard.md) (👥 Студенты)
+- [Карточка потока](streamCard.md) → [📖 Программа модуля](../learning/streamProgram.md) (📖 Программа модуля), [📋 Мои потоки](../mentoring/mentorStreams.md) (📋 Мои потоки), [💬 Отзывы потока](../peer-review/scopeReviews.md) (💬 Отзывы), [👤 Профиль](../profile/profile.md) (👤 Ментор), [📨 Заявки](enrollmentRequests.md) (📨 Заявки), [📋 Детали потока](streamDetails.md) (📋 Детали), [✏️ Изменить поток](streamEdit.md) (✏️ Изменить), [📝 Запись на поток](streamEnroll.md) (📝 Записаться), [🚪 Ты покинул учёбу](streamLeft.md) (🚪 Покинуть учёбу), [🤔 Что дальше?](streamNext.md) (🤔 Что дальше?), [🎓 Карточка студента](studentCard.md) (👥 Студенты)
 - [✏️ Изменить поток](streamEdit.md) → [Карточка потока](streamCard.md) (🗑️ Убрать слово, ✏️ Описание, ✏️ Кодовое слово, ✏️ Дата старта, ⬅️ К потоку), [✏️ Срок без занятий](streamIdleTerm.md) (✏️ Срок без занятий)
 - [✏️ Срок без занятий](streamIdleTerm.md) → [✏️ Изменить поток](streamEdit.md) (✍️ Новый срок)
-- [🚪 Вы покинули учёбу](streamLeft.md) → [Карточка потока](streamCard.md) (К потоку)
+- [🚪 Ты покинул учёбу](streamLeft.md) → [Карточка потока](streamCard.md) (К потоку)
 
 ## Связи
 
-- → Включает: [Карточка потока](streamCard.md), [📋 Детали потока](streamDetails.md), [✏️ Изменить поток](streamEdit.md), [✏️ Срок без занятий](streamIdleTerm.md), [🚪 Вы покинули учёбу](streamLeft.md)
+- → Включает: [Карточка потока](streamCard.md), [📋 Детали потока](streamDetails.md), [✏️ Изменить поток](streamEdit.md), [✏️ Срок без занятий](streamIdleTerm.md), [🚪 Ты покинул учёбу](streamLeft.md)
 - → Ведёт в сторис: [Программа модуля](../learning/viewProgram.md), [Мои потоки](../mentoring/myStreams.md), [Отзывы потока](../peer-review/readScopeReviews.md), [Профиль](../profile/viewProfile.md), [Что дальше?](chooseNext.md), [Заявка в поток](decideEnrollmentRequest.md), [Запись на поток](enrollInStream.md), [Студенты потока](viewStreamStudents.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 - ← Ведёт в сторис: [Моя учёба](../learning/myStudy.md), [Программа модуля](../learning/viewProgram.md), [Прогресс студента](../learning/viewStudentProgress.md), [Мои потоки](../mentoring/myStreams.md), [Отзывы потока](../peer-review/readScopeReviews.md), [Профиль](../profile/viewProfile.md), [Каталог потоков](browseStreams.md), [Что дальше?](chooseNext.md), [Заявка в поток](decideEnrollmentRequest.md), [Запись на поток](enrollInStream.md), [Новый поток](newStream.md), [Студенты потока](viewStreamStudents.md)

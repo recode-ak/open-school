@@ -1,13 +1,20 @@
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { StreamCardScreenDef, StreamLeftScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
-import { type ActionSteps, type DataOf, ScreenCode } from 'dmg-ui';
+import {
+  type ActionSteps,
+  type DataOf,
+  type LoadContext,
+  ScreenCode,
+} from 'dmg-ui';
 
 type Left = typeof StreamLeftScreenDef;
 
 /**
- * Код «Вы покинули учёбу»: ничего не читает — запись и событие `abandoned`
- * уже в домене, экран только прощается и предлагает карточку потока или
- * главное меню.
+ * Код прощания «🚪 Ты покинул учёбу»: запись и событие `abandoned` уже в
+ * домене, экран читает только название потока. Поток не прочитан — данных
+ * нет, экран всё равно открывается: уход уже записан. Дальше — карточка
+ * потока или главное меню.
  *
  * @see ./stream-left.scode.test.ts
  */
@@ -22,7 +29,11 @@ export class StreamLeftScreenCode extends ScreenCode<Left> {
     },
   };
 
-  override async load(): Promise<Result<DataOf<Left>, DomainError>> {
-    return ok({});
+  override async load({
+    params,
+    read,
+  }: LoadContext<Left>): Promise<Result<DataOf<Left>, DomainError>> {
+    const stream = await read(GetStreamUcDef, { streamId: params.streamId });
+    return ok(stream.ok ? { streamTitle: stream.value.title } : {});
   }
 }

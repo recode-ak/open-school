@@ -1,21 +1,22 @@
-import { StreamLeftScreenDef } from '@o-scl/ui';
+import { DROP_STUDY_AFTER, StreamLeftScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 
-/** Прощание хаба учёбы: тот же текст, что человек видел при уходе там. */
-const FAREWELL =
-  'Ты покинул учёбу. Жаль, что не сложилось — возвращайся, когда будешь готов!';
-
 /**
- * «Вы покинули учёбу» в беседе: прощание и две двери — карточка потока и
- * главное меню; прогресс сохранён, об этом говорит сам текст.
+ * Прощание «🚪 Ты покинул учёбу» в беседе: поток по названию (нет названия —
+ * без него) и хвост итога, как у дела «Учёба стоит»; две двери — карточка
+ * потока и главное меню.
  */
 export const StreamLeftView = ScreenPresenter.of(StreamLeftScreenDef, {
-  render: (_view, kit) =>
+  render: ({ data }, kit) =>
     kit.message(
       new TextBuilder()
-        .bold('🚪 Вы покинули учёбу')
+        .bold(
+          data?.streamTitle === undefined
+            ? '🚪 Ты покинул учёбу.'
+            : `🚪 Ты покинул учёбу в потоке «${data.streamTitle}».`,
+        )
         .paragraph()
-        .text(FAREWELL)
+        .text(DROP_STUDY_AFTER)
         .build(),
     ),
 });

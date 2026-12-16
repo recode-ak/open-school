@@ -6,7 +6,9 @@ import { StudyRecordMarks } from './study-record-marks';
 // <подпись статуса>» не длиннее 44 знаков, значок и подпись — свои у каждого из
 // каждого статуса домена (подписи как у `StudentArDef`). Название режется по
 // остаток строки, подпись статуса остаётся целой; названия потока нет —
-// «Поток без названия».
+// «Поток без названия». У ушедшего подпись — по инициатору, из признаков исхода
+// записи: «Покинул учёбу», «Перестал учиться», признака нет — «Учёба
+// закончилась».
 
 const LIMIT = 44;
 
@@ -16,7 +18,7 @@ const MARKS: readonly [StudentStatus, string, string][] = [
   ['advanced', '✅', 'Пройден'],
   ['not_advanced', '🟡', 'Пройден, но не освоен'],
   ['unfinished', '❌', 'Не пройден'],
-  ['abandoned', '🚪', 'Ушёл'],
+  ['abandoned', '🚪', 'Учёба закончилась'],
   ['requested', '📨', 'Заявка'],
   ['declined', '🚫', 'Заявка отклонена'],
 ];
@@ -52,7 +54,37 @@ describe('подпись строки списка', () => {
 
   test('названия потока нет: «Поток без названия»', () => {
     expect(StudyRecordMarks.label('abandoned', undefined)).toBe(
-      '🚪 Поток без названия · Ушёл',
+      '🚪 Поток без названия · Учёба закончилась',
     );
+  });
+});
+
+describe('подпись ушедшего — по инициатору', () => {
+  test.each([
+    [['left_voluntarily'], 'Покинул учёбу'],
+    [['stopped_studying'], 'Перестал учиться'],
+    [[], 'Учёба закончилась'],
+  ] as const)('признаки %j — «… · %s»', (signs, text) => {
+    expect(StudyRecordMarks.label('abandoned', 'Node.js — зима', signs)).toBe(
+      `🚪 Node.js — зима · ${text}`,
+    );
+  });
+
+  test('длинное название режется, подпись «Перестал учиться» цела, строка не длиннее 44', () => {
+    const label = StudyRecordMarks.label('abandoned', 'a'.repeat(60), [
+      'stopped_studying',
+    ]);
+
+    expect(label.length).toBeLessThanOrEqual(LIMIT);
+    expect(label).toContain('...');
+    expect(label.endsWith(' · Перестал учиться')).toBe(true);
+  });
+
+  test('у записи не в уходе признаки ухода подпись не меняют', () => {
+    expect(
+      StudyRecordMarks.label('active', 'Основы JavaScript', [
+        'left_voluntarily',
+      ]),
+    ).toBe('▶️ Основы JavaScript · Учится');
   });
 });

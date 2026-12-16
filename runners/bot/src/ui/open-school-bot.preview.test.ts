@@ -331,6 +331,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StudyHubScreenDef, 'unfinished'],
   [StudyHubScreenDef, 'streamEnded'],
   [StudyHubScreenDef, 'left'],
+  [StudyHubScreenDef, 'leftStopped'],
   [StudyHubScreenDef, 'all'],
   [StudyHubScreenDef, 'twoLive'],
   [StudyHubScreenDef, 'empty'],

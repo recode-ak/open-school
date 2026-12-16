@@ -73,7 +73,7 @@ describe('OwnStudentDqs.ordered', () => {
   const uuidsOf = (records: readonly StudentAr[]) =>
     records.map((r) => r.view().uuid);
 
-  it('живая запись первой, затем остальные по enrolledAt убыванию; ушедшие и снятые включены', () => {
+  it('живая запись первой, затем остальные по enrolledAt убыванию; законченные итогом или уходом включены', () => {
     const live = record(0, { enrolledAt: T0 }, 'active');
     const graduate = record(1, { enrolledAt: T0 + 2 * DAY }, 'advanced');
     const left = record(2, { enrolledAt: T0 + DAY }, 'abandoned');

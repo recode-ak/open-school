@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/listOwnStudents` · открыт человеку
 
-Все записи вызывающего с потоками: живая первой, затем свежие сверху; ушедшие и снятые тоже.
+Все записи вызывающего с потоками: живая первой, затем свежие сверху; законченные итогом или уходом тоже.
 
 Код: `platform/domain/src/stream/student/uc/list-own-students.uc.ts`, `backend/stream/src/student/uc/list-own-students.uc.ts`
 

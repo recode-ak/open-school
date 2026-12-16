@@ -23,7 +23,7 @@ export const KeepAlumniUcDef = UseCaseDef.define({
   input: v.object({
     userIds: v.pipe(
       v.array(F.uuid('выпускника')),
-      v.minLength(1, 'Выберите хотя бы одного выпускника'),
+      v.minLength(1, 'Выбери хотя бы одного выпускника'),
       v.maxLength(
         ALUMNI_REVIEW_BATCH,
         `Не более ${ALUMNI_REVIEW_BATCH} выпускников за раз`,

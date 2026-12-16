@@ -9,5 +9,5 @@ import { InactivityTexts } from './inactivity-texts';
 export const StudentLeftView = NotificationPresenter.for(
   StudentLeftNotificationDef,
   ({ studentName, streamTitle }) =>
-    `🚪 ${InactivityTexts.student(studentName)} покинул учёбу с потока «${streamTitle}» по собственному желанию.`,
+    `🚪 ${InactivityTexts.student(studentName)} покинул учёбу в потоке «${streamTitle}».`,
 );

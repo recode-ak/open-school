@@ -274,3 +274,93 @@ export class StudyLeave {
 - мутации: `bunx dmg-core mutate --base 0fbdae0f6 --report work/works/2026-12-13-tasks-mentor/mutations.md` — выжившие по строке «по делу / шум»;
 - документы § 9 — по строкам таблицы, сделано или отступление;
 - data-keeper — подтверждение § 10 по итоговому коду.
+
+### Сдача (комната реализации, 2026-12-16)
+
+**Статус — готово.** Бриф выполнен целиком: § 3 — дословно, контракты § 5, случаи § 7 (TDD: У-1…Л-1 красные до кода — красные по причине отсутствия поведения, затем зелёные), документы § 9, D-DEBT-52 удалён со ссылками. Не закоммичено — коммитит менеджер.
+
+**Файлы.**
+
+- `frontend/app` — новые `study-leave.ts`, `study-leave.types.ts`, `study-leave.test.ts`; `index.ts` (экспорт `StudyLeave`, `StudyLeaveKind`); `study-status-lines.ts` (+ тест).
+- `mentoring` (код) — `student-outcome-standing.ts` на `StudyLeave` (`LEFT_OF_SIGN` ушёл); `student-outcome.types.ts` — `left?: StudyLeaveKind`.
+- `learning`: описание — `study-record-state.ts` (`StudyLeft`), `study-hub.screen.ts` (поле `left`, примеры `left`, новый `leftStopped`, `all`), `my-study.story.ts`, `study-stalled-task.plug.ts` (`done` через `DROP_STUDY_AFTER`, текст тот же); код — `study-hub.scode.ts` (+ тест), `study-record-marks.ts` (+ тест), `learning-world.test-kit.ts` (`OwnSeed.signs`); канал — `study-hub.view.ts` (+ тест), `step-done.view.ts`.
+- `streams`: описание — `stream-left.screen.ts`, `idle-data.ts` (`DROP_STUDY_AFTER`), `platform/ui/src/index.ts`, `stream-next.screen.ts`, `enroll-in-stream.story.ts`, `stream-enrolled.screen.ts`, `enroll-data.ts`; код — `stream-left.scode.ts` (+ тест), `stream-next.scode.ts`, `stream-enrolled.scode.ts`, `stream-card.scode.test.ts` (имя теста); канал — `stream-left.view.ts` (+ новый `stream-left.view.test.ts`), `standing-legend.ts` (+ тест), `student-left.view.ts`, `stream-enrolled.view.ts`.
+- `courses` — `browse-data.ts`.
+- домен — `stream.errors.ts`, `questionnaire-engine.ts`, `dismiss-alumni.uc.ts`, `keep-alumni.uc.ts`, `close-idle-tasks.er.ts`, `list-own-students.uc.ts`, `own-student.dqs.ts`; имена тестов `own-student.dqs.test.ts`, `backend/stream/src/student/uc/list-own-students.uc.test.ts`.
+- бот — `open-school-bot.const.ts`, `open-school-bot.preview.test.ts` (строка таблицы `studyHub leftStopped`), `.snap`; e2e `entry`, `outcome-reviews` (`STALE_ANSWER`), `streams-lapse`.
+- документы — § 9 ниже; `docs/state/` — `bun run docs:gen` (15 файлов). Виды `gen` не запускались: новых экранов и сторис нет.
+
+**Критерии § 8** (после правок):
+
+1. Гейт фазы `scripts/agent-gate.ts` — код выхода 0, 44.8 с (`docs:check`, `docs:links`, `docs:gen:check`, `lint`, `tslint`, `arch:check`, `gen:e2e`, `test` — все ok). Подсказка гейта — «затронут формат хранения: `study-record-state.ts`» → data-keeper ниже.
+2. Поиск 1 — **24 строки**, все из «Допустимых» § 2 (желание, отметки анкет, выбор, тема, меню и разметка, ограничение и ник, проверки отсутствия «снять»).
+3. Поиск 2 (R5) — пусто.
+4. Поиск 3 — одна строка `contact-links.ts:14`; по снимкам — **3**.
+5. Поиск п. 5 — пусто.
+6. Поиск п. 6 — пусто.
+7. Случаи § 7 и Е-1…Е-3 — зелёные; `.snap` — ниже.
+8. `bun run arch:check --strict` — 0 нарушений; `bunx dmg-core docs --check` — нарушений нет (180); `bun run docs:gen:check` — расхождений нет (304); `bun run docs:links` — нарушений нет (2256).
+9. `git grep -n "D-DEBT-52" -- docs platform ':!docs/state'` — пусто; запись удалена, «Последний выданный ID» — D-DEBT-54, не менялся.
+10. Документы § 9 — по таблице; правила UI-11, UI-04, UI-05, TST-08, TST-09, DOC-03, DOC-07 — машинные проверки зелёные.
+
+Поиск 4 повторён: тексты — только счёт и фильтр всех ушедших (`stream-breakdown-lines.ts:15`, `stream-compare.view.ts:44`, `student-card.view.ts:167`), остальное — комментарии.
+
+**Diff `.snap`** (28+/15−). `-u` переупорядочил весь файл — файл возвращён к базе, записи перенесены скриптом точечно в прежнем порядке. Записи: `streamLeft left`; `studyHub left`, новый `studyHub leftStopped`, `studyHub all`, `studyHub empty`; «🚪 Покинул учёбу» — `studyProgress guestLeft`, `studentCard byStreamLeft`, `byStreamLeftClosed`, `byPersonLeft`; легенда — `streamCompare activity`, `paged`, `leftShown`; `stepDone stale`; `studentLeft left`, `noName`. Сверх § 7 — две записи легенды (`activity`, `paged`): § 7 назвал одну (`:5998`), а легенда стоит в трёх примерах — тот же текст `WORDS.left`.
+
+**e2e.** `entry`, `outcome-reviews`, `streams-lapse` (Е-1…Е-3) и регрессия `streams-enroll`, `streams-inactivity`, плюс `study-hub`, `stale-buttons` — 41 pass, 0 fail.
+
+**Мутации** (`bunx dmg-core mutate --base 322c4461c`): 18 мутантов, убито 13, выжило 5 — все шум:
+
+| Место | По делу или шум |
+|---|---|
+| `study-hub.view.ts:91` — пустой хаб `''` | шум: текст держит снимок `studyHub empty` (снимки бота в «связанные тесты» `mutate` не входят) |
+| `step-done.view.ts:19` — `STALE` `''` | шум: снимок `stepDone stale` |
+| `stream-left.view.ts:16` — заголовок с названием `''` | шум: снимок `streamLeft left` и e2e Е-3 |
+| `questionnaire-engine.ts:150`, `:155` — сообщения проверки `''` | шум: тексты проверок не тестируются (§ 7, «Не проверяем повторно») |
+
+В строку `mutations.md` «Ложных» — 5, «Пробелы» — 0: столбцы не заполнены — по запрету править документы работы; вписать менеджеру.
+
+**Документы § 9.**
+
+| Документ | Итог |
+|---|---|
+| `voice.md` § 3 | сделано по строке, вводная — по ответу менеджера 1 (A) |
+| `stream.md` | сделано; в пункте «Оставить» — «(`studentKept`, событие `mentorKept`)»: имя уведомления — `studentKept`, `mentorKept` — событие |
+| `task.md` § 1 | сделано |
+| `ui/docs/tasks.md` § 1, § 3 | сделано |
+| `tasks-system.md` | сделано: шапка со ссылками, «Бизнес-проблема», «Остаётся», таблица, «С Т3 Ф2» ×2, раздел сценария и вопрос 6 удалены |
+| `peer-review-system.md` § 3 п. 2 | сделано |
+| `stages.md` | сделано |
+| `ui/docs/mentoring.md` | сделано (`:33`, пункт `:51` удалён) |
+| `ui/docs/streams.md` | сделано (`:54`, `:60`) |
+| `debt/product.md` | D-DEBT-52 удалён; D-DEBT-17 — `:45`, `:47` по строке; **сверх брифа** — из «Сути» D-DEBT-17 убрано «Там же — остатки обращения на «вы»: «🚪 Вы покинули учёбу» …, «Вы не записаны …»» — стало неправдой |
+| `peer-review.md` | не тронут, как в брифе |
+
+**Отступления.**
+
+- Тип `OutcomeLeft` удалён, а не переопределён: других потребителей нет, `OutcomeStanding.left` — прямо `StudyLeaveKind`.
+- Описание `studyHub` — к «ушёл — покинул учёбу сам или перестал учиться» добавлено «у прежней записи без признака — учёба закончилась» (правда графа о новой ветке).
+- Х-2 сверяет хвост подписи после « · »: названия мира длинные и режутся `ProgramTitle.fit`.
+- Строка таблицы снимков `studyHub leftStopped` в `open-school-bot.preview.test.ts` — бриф файл не назвал; без неё красный тест полноты таблиц.
+- Правок red-тестов после красного нет, кроме Х-2 (ожидание полной подписи → хвост; причина выше) и типов в тесте (`as const` кортеж против изменяемого массива — тип `OwnSeed.signs` сделан `readonly`).
+
+**Найдено и оставлено.**
+
+- «Вы записаны» в именах тестов (`stream-enroll.scode.test.ts:547`, `:569`; `stream-enrolled.scode.test.ts:17`, `:49`, `:151`, `:153`; `open-school-bot.preview.test.ts:1214`; `streams-enroll.e2e.test.ts:47`, `:160`, `:207`) — не текст бота, бриф их не назвал.
+- `platform/domain/docs/school.md:78` «на экране «Вы записаны»» — лист вне § 9.
+- `ui/docs/tasks.md` § 1 — «свои уведомления владельцев о деле (… «Студент прошёл программу», приглашения окна отзывов …) оно заменило» — признак поиска 6, § 9 эту фразу не назвал; кандидат documentalist в ревью.
+- `stream-compare.scode.test.ts:146` `'выбыл'` — имя случая теста.
+- `student-left.notification.ts:37`, `:59` «по собственному желанию» — описание и пример, § 5.4: не трогаем.
+
+**Крайние случаи — все?** Да: `StudyLeave` — оба признака, «не начинал» с причиной и без, не-уход; хаб — `left` только у `state === 'left'`, без признака поля нет, у живой с признаком нет; подпись — три исхода и обрезка названия; прощание — с названием (снимок, Е-3) и без (П-2), поток не прочитан — экран открыт с дверями (П-1). Два признака ухода сразу домен не даёт (один `abandonDetails`). **Лишних тестов нет;** удалённых нет.
+
+**Сомнения.**
+
+- Образец голоса «Ментор оставил тебя в потоке. Если что-то мешает — скажи ему.» (дословно по брифу), а бот говорит «… мешает учиться — скажи ему.» (`student-kept.view.ts:12`) — расхождение образца и бота в одно слово; править одно из двух — voice.
+- Заголовок образца «### Исход «не прошёл»» остался, а текст образца теперь «не пройден» — «остальное как есть» по брифу; voice.
+
+**data-keeper.** Подтверждаю § 10 по итоговому коду: хранимых форматов нет — `StudyLeft` и `streamTitle` — необязательные поля данных экранов (подсказка гейта о `study-record-state.ts` — схема данных экрана, не хранения); события, коды ошибок, поля записи не менялись; адреса `streamLeft {streamId}` и `studyHub` прежние, данные перечитываются при открытии. `data/` не читался.
+
+**Хвосты.** `bun test -u` переписал порядок всего `.snap` (как предупреждал бриф) — перенос записей скриптом в прежнем порядке; кандидат в лист команд — способ точечного обновления снимка.
+
+**Расход:** ≈ 20 мин активной работы (15:11–15:31), гейт 45 с, мутации 34 с.

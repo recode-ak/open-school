@@ -582,7 +582,7 @@ describe('карточка потока — «Покинуть учёбу»', ()
     expect(callsOf(kit, 'dropStudent')).toEqual([]);
   });
 
-  test('с подтверждением — dropStudent с потоком и id своей записи, переход на «Вы покинули учёбу»', async () => {
+  test('с подтверждением — dropStudent с потоком и id своей записи, переход на прощание «🚪 Ты покинул учёбу»', async () => {
     const kit = learner().kit();
     const screen = await open(kit);
 

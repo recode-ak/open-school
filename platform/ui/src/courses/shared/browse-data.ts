@@ -6,7 +6,7 @@ export const BrowseItemId = (description: string) =>
 
 /** Номер этапа в программе курса — с нуля, как в адресе этапа. */
 export const StageNumber = v.pipe(
-  v.number('Введите номер этапа'),
+  v.number('Номер этапа — число'),
   v.integer('Номер этапа — целое число'),
   v.minValue(0, 'Этапы считаются с нуля'),
   v.description('Номер этапа в программе курса, с нуля'),

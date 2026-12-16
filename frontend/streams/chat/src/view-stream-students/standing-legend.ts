@@ -13,7 +13,7 @@ const WORDS: Readonly<Record<Legend[number]['standing'], string>> = {
   passed: `модуль ${ModuleOutcomeWords.of('advanced')}`,
   not_mastered: ModuleOutcomeWords.of('not_advanced'),
   unfinished: `модуль ${ModuleOutcomeWords.of('unfinished')}`,
-  left: 'выбыл',
+  left: 'покинул учёбу или перестал учиться',
 };
 
 /** Легенда значков списка студентов словами канала: «значок слова · …». */

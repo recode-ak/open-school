@@ -147,12 +147,12 @@ export class QuestionnaireEngine {
     const answerCodes = question.answers.map((a) => a.answerCode);
 
     if (!question.multiple) {
-      return v.picklist(answerCodes, 'Выберите один из предложенных вариантов');
+      return v.picklist(answerCodes, 'Выбери один из предложенных вариантов');
     }
 
     return v.pipe(
       v.array(v.string()),
-      v.minLength(1, 'Выберите хотя бы один вариант'),
+      v.minLength(1, 'Выбери хотя бы один вариант'),
       v.check(
         (items) => items.every((item) => answerCodes.includes(item)),
         'Все выбранные значения должны быть допустимыми вариантами',

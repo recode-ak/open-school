@@ -1,3 +1,4 @@
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -5,21 +6,28 @@ import { ENROLL_EXAMPLE } from '../shared/enroll-data';
 import { StreamCardScreenDef } from './stream-card.screen';
 
 /**
- * «Вы покинули учёбу»: прощание после самовыхода с карточки потока. Экран
- * ничего не читает — прогресс сохранён, а событие `abandoned` уже ушло
- * слушателям домена.
+ * «🚪 Ты покинул учёбу»: прощание после самовыхода — название потока и хвост
+ * итога, как у дела «Учёба стоит». Экран читает только название потока:
+ * прогресс сохранён, а событие `abandoned` уже ушло слушателям домена.
  */
 export const StreamLeftScreenDef = ScreenDef.define({
   name: 'streamLeft',
-  label: '🚪 Вы покинули учёбу',
+  label: '🚪 Ты покинул учёбу',
   description:
     'Прощание после ухода из потока: прогресс сохранён, дальше — карточка потока или главное меню.',
   hint: 'Уход из потока подтверждён',
   params: v.strictObject({
     streamId: F.uuid('потока'),
   }),
-  reads: [],
-  data: v.object({}),
+  reads: [GetStreamUcDef],
+  data: v.object({
+    streamTitle: v.optional(
+      v.pipe(
+        v.string(),
+        v.description('Название потока; нет — поток не прочитан'),
+      ),
+    ),
+  }),
   actions: {
     toStream: {
       label: 'К потоку',
@@ -46,7 +54,7 @@ export const StreamLeftScreenDef = ScreenDef.define({
       label: 'Уход из потока',
       description: 'Человек сам покинул учёбу: прогресс сохранён.',
       params: { streamId: ENROLL_EXAMPLE.streamId },
-      data: {},
+      data: { streamTitle: ENROLL_EXAMPLE.title },
     },
   },
 });
