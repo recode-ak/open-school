@@ -148,7 +148,7 @@
 ### C-DEBT-114: уведомления `streams` в папках без сторис
 - **Место:**
   - `platform/ui/src/streams/reinstate-student/*.ts` — уведомление «вернули в поток»
-  - `platform/ui/src/streams/student-group/*.ts` — четыре уведомления группы студентов
+  - `platform/ui/src/streams/student-group/*.ts` — два уведомления группы студентов (напоминание о заявке, ждущей 3 дня, и настройка группы; заявка в группу и участник без основания ушли в Т3 Ф2 — их дела сообщает «📋 Новое дело»)
   - `frontend/streams/logic/src/reinstate-student/*.ts` — их код
   - `frontend/streams/logic/src/student-group/*.ts` — то же
   - `frontend/streams/chat/src/reinstate-student/*.ts` — их представления
