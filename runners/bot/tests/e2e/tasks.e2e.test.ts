@@ -181,6 +181,8 @@ describe('«Мои задачи»: заявка в группу у двух ор
   test('заявка → дело в меню и в /tasks у организатора; «Принять заявку» → approveChatJoinRequest ровно один, итог и «Ничего не ждёт»; у второго организатора дело ушло', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /start.
+    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
 
     await organizerA().say('/start');
     expect(labelsOf(organizerA().last())).toContain(TASKS_BUTTON);
@@ -367,6 +369,8 @@ describe('«Мои задачи»: участник без основания у
       world.updates.joined(STUDENT_GROUP, ASKAR_TG, ASKAR_TG),
     );
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /start.
+    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
 
     await organizerA().say('/start');
     expect(labelsOf(organizerA().last())).toContain(TASKS_BUTTON);
