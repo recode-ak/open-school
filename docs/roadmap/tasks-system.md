@@ -7,7 +7,7 @@
 > UI-модуля [tasks](../../platform/ui/docs/tasks.md): задача — конверт дела, открывает и
 > закрывает владелец, повтор и сверка, карточка и кнопки на ней; анкета-дело —
 > [questionnaire](../../platform/domain/docs/questionnaire.md) § 6; дела потоков — заявка,
-> простой, «Пора поставить итог», «Учёба стоит» — [stream](../../platform/domain/docs/stream.md)
+> простой, «Пора поставить итог», «Учёба стоит» — [stream](../../platform/domain/docs/stream.md) § 2,
 > § 4, § 6; дела отзывов — [peer-review](../../platform/domain/docs/peer-review.md) § 7;
 > вклады владельцев в «Мои задачи» — [tasks](../../platform/ui/docs/tasks.md) § 5; связь с
 > владельцами — D-OS-19. **Предстоит — Т4–Т5** карты [work/maps/tasks.md](../../work/maps/tasks.md):
