@@ -1,0 +1,253 @@
+// Предпрогон кейсов живого прогона Т3 на BotWorld (разовый сценарий,
+// docs/guides/testing/live-run.md § 3): шаги кейсов
+// work/works/2026-12-13-tasks-mentor/live-run/t3-*.case.js в том же порядке,
+// в одном dev-чате с `/persona`, как в web Telegram. `/clock` — перевод
+// управляемых часов и прогон заданий, которые догнал бы перевзвод
+// (`rescheduleJobs`): обход простоя и сверки. Между кейсами — перезапуск со
+// сверками (перерыв с `KEEP_WORLD=1`). Итог — отчёт по шагам в вывод.
+// Хранится в каталоге работы с расширением .txt (вне tsc и bun test); запуск:
+//   cp work/works/2026-12-13-tasks-mentor/live-run/preflight.e2e.ts.txt \
+//     runners/bot/tests/e2e/zz-t3-live-preflight.e2e.test.ts
+//   bun test runners/bot/tests/e2e/zz-t3-live-preflight.e2e.test.ts
+//   rm runners/bot/tests/e2e/zz-t3-live-preflight.e2e.test.ts
+// Прогон 2026-12-16 на 603d12e09: 140 шагов ✓, ~22 с.
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import {
+  PeerReviewModuleDef,
+  SyncReviewTasksJobDef,
+} from '@o-scl/domain/peer-review/contract';
+import {
+  QuestionnaireModuleDef,
+  SyncQuestionnaireTasksJobDef,
+} from '@o-scl/domain/questionnaire/contract';
+import {
+  InactivitySweepJobDef,
+  StreamModuleDef,
+  SyncOrganizerTasksJobDef,
+  SyncStudentTasksJobDef,
+} from '@o-scl/domain/stream/contract';
+import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
+import { BotWorld, buttonData } from '../helpers/bot-world';
+
+const DEV_TG = 999_222;
+const CASES = join(
+  import.meta.dir,
+  '../../../../work/works/2026-12-13-tasks-mentor/live-run',
+);
+const FILES = [
+  't3-1-requests.case.js',
+  't3-2-outcome-reviews.case.js',
+  't3-3-idle-lapse.case.js',
+];
+const UNIT: Record<string, number> = {
+  m: 60_000,
+  h: 3_600_000,
+  d: 86_400_000,
+};
+
+type Step = {
+  who: string;
+  kind: 'persona' | 'send' | 'press' | 'pressIn' | 'manual';
+  arg: string;
+  btn?: string;
+  label: string;
+  expect?: string;
+  absent?: string;
+  expectBtn?: string;
+  absentBtn?: string;
+  until?: string;
+};
+
+/** Построитель кейса — тот же, что у панели (`manual-walk.prototype.js`). */
+function builder() {
+  const steps: Step[] = [];
+  let cur = '';
+  const push = (s: Omit<Step, 'who'>) => steps.push({ who: cur, ...s });
+  return {
+    steps,
+    persona(k: string) {
+      cur = k;
+      push({ kind: 'persona', arg: k, label: `/persona ${k}` });
+    },
+    send(t: string, o = {}) {
+      push({ kind: 'send', arg: t, label: `ввести «${t}»`, ...o });
+    },
+    press(t: string, o = {}) {
+      push({ kind: 'press', arg: t, label: `«${t}»`, ...o });
+    },
+    pressIn(m: string, t: string | null, o = {}) {
+      push({
+        kind: 'pressIn',
+        arg: m,
+        ...(t ? { btn: t } : {}),
+        label: `«${t ?? 'кнопка'}» в «${m.slice(0, 28)}…»`,
+        ...o,
+      });
+    },
+    manual(who: string, t: string, o = {}) {
+      steps.push({ who, kind: 'manual', arg: t, label: `✋ ${t}`, ...o });
+    },
+    path(...xs: unknown[]) {
+      const o =
+        typeof xs.at(-1) === 'object' ? (xs.pop() as object) : ({} as object);
+      this.send('/start');
+      xs.forEach((x, i) => {
+        this.press(x as string, i === xs.length - 1 ? o : {});
+      });
+    },
+  };
+}
+
+/** Шаги кейса: файл исполняется с подменой `__walkLoad`. */
+async function stepsOf(
+  file: string,
+): Promise<{ title: string; steps: Step[] }> {
+  const code = await Bun.file(join(CASES, file)).text();
+  let out: { title: string; steps: Step[] } | undefined;
+  const load = (title: string, build: (c: unknown) => void) => {
+    const c = builder();
+    build(c);
+    out = { title, steps: c.steps };
+  };
+  new Function('__walkLoad', code)(load);
+  if (out === undefined) throw new Error(`кейс ${file} не загрузился`);
+  return out;
+}
+
+/** Текст без эмодзи — как сравнивает панель подписи кнопок. */
+const plain = (t: string) =>
+  t
+    .replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}|\u{20E3}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+let world: BotWorld;
+const report: string[] = [];
+const failures: string[] = [];
+
+const chat = () => world.person(DEV_TG);
+const lines = (): readonly BotChatLine[] => chat().lines();
+const labels = (line: BotChatLine | undefined) =>
+  (line?.keyboard.flat() ?? []).filter((b) => 'callback_data' in b);
+
+async function settle(): Promise<void> {
+  let n = -1;
+  for (let i = 0; i < 30 && n !== lines().length; i += 1) {
+    n = lines().length;
+    await Bun.sleep(120);
+  }
+}
+
+async function syncs(): Promise<void> {
+  await world.app.runJob(StreamModuleDef, SyncStudentTasksJobDef);
+  await world.app.runJob(StreamModuleDef, SyncOrganizerTasksJobDef);
+  await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef);
+  await world.app.runJob(QuestionnaireModuleDef, SyncQuestionnaireTasksJobDef);
+}
+
+async function act(s: Step): Promise<void> {
+  if (s.kind === 'manual') return;
+  if (s.kind === 'persona') return chat().say(`/persona ${s.arg}`);
+  if (s.kind === 'send') {
+    const clock = /^\/clock \+(\d+)([mhd])$/.exec(s.arg);
+    if (clock) {
+      world.app.clock?.advance(Number(clock[1]) * (UNIT[clock[2] ?? 'd'] ?? 0));
+      await world.app.runJob(StreamModuleDef, InactivitySweepJobDef);
+      await syncs();
+      return;
+    }
+    return chat().say(s.arg);
+  }
+  if (s.kind === 'press') {
+    const want = plain(s.arg);
+    const all = lines().flatMap((line) =>
+      labels(line).map((b) => ({ line, text: b.text })),
+    );
+    const hit =
+      all.findLast((x) => plain(x.text) === want) ??
+      all.findLast((x) => plain(x.text).includes(want));
+    if (hit === undefined) throw new Error(`нет кнопки «${s.arg}»`);
+    return chat().tap(buttonData(hit.line, hit.text), hit.line.message_id);
+  }
+  const line = lines().findLast((l) => l.text.includes(s.arg));
+  if (line === undefined) throw new Error(`нет сообщения «${s.arg}»`);
+  const btn = s.btn
+    ? labels(line).find((b) => plain(b.text).includes(plain(s.btn ?? '')))
+    : labels(line)[0];
+  if (btn === undefined) throw new Error(`нет кнопки «${s.btn}» в сообщении`);
+  return chat().tap(buttonData(line, btn.text), line.message_id);
+}
+
+function verify(s: Step): void {
+  const last = lines().at(-1);
+  const tail = lines().slice(-4);
+  if (s.kind === 'persona' && !tail.some((l) => l.text.includes('Теперь ты')))
+    throw new Error('бот не переключил персону');
+  if (s.until && !last?.text.includes(s.until))
+    throw new Error(`не нашёл «${s.until}»`);
+  if (s.expect && !tail.some((l) => l.text.includes(s.expect ?? '')))
+    throw new Error(`нет текста «${s.expect}»`);
+  if (s.absent && last?.text.includes(s.absent))
+    throw new Error(`есть «${s.absent}», а не должно`);
+  const bs = labels(last).map((b) => plain(b.text));
+  if (s.expectBtn && !bs.some((b) => b.includes(plain(s.expectBtn ?? ''))))
+    throw new Error(`нет кнопки «${s.expectBtn}»`);
+  if (s.absentBtn && bs.some((b) => b.includes(plain(s.absentBtn ?? ''))))
+    throw new Error(`есть кнопка «${s.absentBtn}», а не должно`);
+}
+
+beforeAll(async () => {
+  world = await BotWorld.create('t3-live-preflight', {
+    dev: DEV_TG,
+    clock: {},
+  });
+  await syncs();
+});
+
+afterAll(async () => {
+  await world.cleanup();
+});
+
+test('предпрогон кейсов Т3 (отчёт по шагам в вывод)', async () => {
+  for (const [index, file] of FILES.entries()) {
+    if (index > 0) {
+      world = await world.restart();
+      await syncs();
+    }
+    const { title, steps } = await stepsOf(file);
+    report.push(`\n=== ${title}`);
+    for (const [k, s] of steps.entries()) {
+      const before = lines().length;
+      let mark = '✓';
+      let why = '';
+      try {
+        await act(s);
+        await settle();
+        verify(s);
+      } catch (err) {
+        mark = '✗';
+        why = ` — ${(err as Error).message}`;
+        failures.push(`${title} · ${k + 1}. ${s.label}${why}`);
+      }
+      const last = lines().at(-1);
+      const fresh = lines()
+        .slice(before)
+        .map((l) => l.text.split('\n')[0])
+        .join(' ‖ ');
+      report.push(
+        `${mark} ${k + 1}. ${s.who}: ${s.label}${why}\n    новые: ${fresh.slice(0, 300)}${
+          mark === '✗'
+            ? `\n    последнее: ${last?.text.slice(0, 600)}\n    кнопки: ${labels(
+                last,
+              )
+                .map((b) => b.text)
+                .join(' | ')}`
+            : ''
+        }`,
+      );
+    }
+  }
+  console.log(report.join('\n'));
+  expect(failures).toEqual([]);
+}, 600_000);
