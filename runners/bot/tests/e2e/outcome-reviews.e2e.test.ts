@@ -44,7 +44,8 @@ import { waitUntil } from '../helpers/wait-until';
 // - Е-4: уход Андрея → оба дела окна «ушёл»; возврат — задачи `cancelled`;
 // - Е-5: окно закрылось — карточек нет сразу, сверка — задачи `expired`;
 // - Е-6: выпуск — сверки при старте заводят дела тихо;
-// - Е-7: ссылки лежащих «Студент прошёл программу» и «Окно отзывов».
+// - Е-7: ссылки лежащих «Студент прошёл программу» и «Окно отзывов»;
+// - Е-8: кнопка живой карточки отзывов после закрытия окна — текст окна.
 // Граница: тексты карточек дословно — тесты кода вкладов и снимки; таблица
 // закрытия задач — реакции и сверка отзывов (домен); «Новое дело» по виду —
 // `tasks.e2e.test.ts`; права записи отзыва — политика `createReview`.
@@ -112,6 +113,10 @@ const TO_MENTOR = 'Ментор — Алексей';
 /** Вопрос окна отзывов: по нему видно, что открыто окно. */
 const CAMPAIGN_ASK = 'О ком расскажешь?';
 const OLD_INVITE = 'Отзывы по потоку';
+const WINDOW_CLOSED = '⌛ Возможность написать отзыв уже закрыта.';
+/** Ответ бота на кнопку прошлого сообщения (`STALE_BUTTON`). */
+const STALE_ANSWER =
+  'Эта кнопка устарела. Наберите /start — откроется главное меню.';
 
 const REVIEW_TEXT = 'Андрей разбирался в задачах сам и помогал другим.';
 
@@ -402,16 +407,50 @@ describe('отзывы делами после итога (BotWorld)', () => {
     const lines = mentor().lines().length;
     await mentor().tap(buttonData(card, WRITE_REVIEW), card.message_id);
     await Bun.sleep(QUIET_MS);
-    // Фактически (dmg-ui 0.44.0): карточка прежнего экрана «Моих задач» —
-    // кнопка снимка устарела: ответ на нажатие, новых сообщений нет, отзыв
-    // не записан.
-    expect(world.lastAnswer()).toBe(
-      'Эта кнопка устарела. Наберите /start — откроется главное меню.',
-    );
+    // Карточка — прошлое сообщение: после `/tasks` живой экран другой. Ответ
+    // продукта на кнопку прошлого сообщения (`STALE_BUTTON` бота), новых
+    // сообщений нет, отзыв не записан. Живую карточку держит Е-8.
+    expect(world.lastAnswer()).toBe(STALE_ANSWER);
     expect(mentor().lines()).toHaveLength(lines);
     expect(
       await reviewsIn(world, await campaignIdOf(world, mentorReview)),
     ).toEqual([]);
+  });
+
+  test('Е-8. живые карточки отзывов, окно закрылось и сверка прошла: «✍️ Написать отзывы» Андрея и «✍️ Написать отзыв» ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
+    const mentorLine = await arrived(mentor(), MENTOR_REVIEW_CASE);
+    const andreyLine = await arrived(andrey(), ANDREY_REVIEWS_CASE);
+    await toCase(andrey(), andreyLine);
+    expect(andrey().last().text).toContain('✍️ Написано: 0 из 3');
+    await toCase(mentor(), mentorLine);
+    expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
+
+    clockOf(world).advance(7 * DAY + 60 * 60 * 1000);
+    expectOk(
+      await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
+    );
+    expect(await tasksOf(world, subjectReviews)).toMatchObject([
+      { status: 'closed', outcome: 'expired' },
+    ]);
+    expect(await tasksOf(world, mentorReview)).toMatchObject([
+      { status: 'closed', outcome: 'expired' },
+    ]);
+
+    await andrey().press(WRITE_REVIEWS);
+    expect(world.lastAnswer()).not.toBe(STALE_ANSWER);
+    expect(andrey().last().text).toContain(WINDOW_CLOSED);
+    expect(rowsOf(andrey().last())).toEqual([[BACK]]);
+
+    await mentor().press(WRITE_REVIEW);
+    expect(world.lastAnswer()).not.toBe(STALE_ANSWER);
+    expect(mentor().last().text).toContain(WINDOW_CLOSED);
+    expect(rowsOf(mentor().last())).toEqual([[BACK]]);
+
+    for (const kind of [subjectReviews, mentorReview]) {
+      expect(await reviewsIn(world, await campaignIdOf(world, kind))).toEqual(
+        [],
+      );
+    }
   });
 });
 
