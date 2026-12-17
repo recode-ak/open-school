@@ -15,7 +15,7 @@
     "@o-scl/domain": "workspace:*",
     "@o-scl/kernel": "workspace:*",
     "@o-scl/ui": "workspace:*",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.44.0"
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.46.0"
   },
   "exports": {
     ".": "./src/index.ts",
