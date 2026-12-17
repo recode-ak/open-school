@@ -118,7 +118,7 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
   /** Сообщений «ничего нового» студент не получил: тишина `QUIET_MS`. */
   const quiet = () => Bun.sleep(QUIET_MS);
 
-  test('итог «Не пройден»: подтверждение со словами «получит сообщение», «Нет» ничего не меняет, «Да» — запись с итогом, карточка следующего студента, студенту ровно одно сообщение об итоге', async () => {
+  test('итог «Не пройден»: подтверждение «Да» и «Нет» (слова — снимок), «Нет» ничего не меняет, «Да» — запись с итогом, карточка следующего студента, студенту ровно одно сообщение об итоге', async () => {
     const andrey = world.person(ANDREY_TG);
     await toMyStreams(mentor);
     await toStudentCard(mentor, 'Андрей');
@@ -126,7 +126,6 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
 
     await mentor.press(UNFINISHED);
 
-    expect(mentor.last().text).toContain('получит сообщение');
     expect(labelsOfLast(mentor)).toEqual(expect.arrayContaining([YES, NO]));
     await mentor.press(NO);
     expect((await studentRecord(ANDREY_RECORD)).status).toBe('active');

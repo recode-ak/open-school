@@ -109,6 +109,8 @@ const ANDREY_LEFT_CASE =
 const MENTOR_LEFT_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: студент покинул учёбу';
 const WRITE_REVIEWS = '✍️ Написать отзывы';
+/** Счётчик карточки отзывов Андрея: написано `done` из трёх адресатов мира. */
+const writtenOf = (done: number) => `✍️ Написано: ${done} из 3`;
 const TO_MENTOR = 'Ментор — Алексей';
 /** Вопрос окна отзывов: по нему видно, что открыто окно. */
 const CAMPAIGN_ASK = 'О ком расскажешь?';
@@ -346,7 +348,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(linesWith(andrey(), NEW_CASE)).toHaveLength(1);
 
     await toCase(andrey(), line);
-    expect(andrey().last().text).toContain('✍️ Написано: 0 из 3');
+    expect(andrey().last().text).toContain(writtenOf(0));
     expect(rowsOf(andrey().last())).toEqual([[WRITE_REVIEWS], [MAIN_MENU]]);
 
     await andrey().press(WRITE_REVIEWS);
@@ -359,7 +361,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(labelsOf(andrey().last())).toContain(`✅ ${TO_MENTOR}`);
 
     await andrey().press(BACK);
-    expect(andrey().last().text).toContain('✍️ Написано: 1 из 3');
+    expect(andrey().last().text).toContain(writtenOf(1));
     expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([mentorReview]);
 
     const campaignId = await campaignIdOf(world, subjectReviews);
@@ -420,7 +422,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     const mentorLine = await arrived(mentor(), MENTOR_REVIEW_CASE);
     const andreyLine = await arrived(andrey(), ANDREY_REVIEWS_CASE);
     await toCase(andrey(), andreyLine);
-    expect(andrey().last().text).toContain('✍️ Написано: 0 из 3');
+    expect(andrey().last().text).toContain(writtenOf(0));
     await toCase(mentor(), mentorLine);
     expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
 

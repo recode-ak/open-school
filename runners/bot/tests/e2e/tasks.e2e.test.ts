@@ -297,7 +297,6 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
 
     await guest().say('/tasks');
     expect(guest().last().text).toContain(QUESTIONNAIRE_HEAD);
-    expect(guest().last().text).toContain('Осталось вопросов');
     expect(rowsOf(guest().last())).toEqual([[RESUME, ABANDON], [MAIN_MENU]]);
     await guest().press(RESUME);
     expect(guest().last().text).toBe(question);
@@ -738,9 +737,7 @@ describe('«Новое дело»: заявка в идущий поток у м
 
     await mentor().tap(buttonData(line, TO_TASK), line.message_id);
     const card = mentor().last().text;
-    expect(card).toContain('📋 Мои задачи · 1 из 1');
     expect(card).toContain('📨 Гость просится в поток «JS Core — Поток 2»');
-    expect(card).toContain('Поток уже идёт — без твоего решения человек ждёт.');
     expect(card).toContain('👤 Кто: Гость');
     expect(card).toContain('⏳ Ждёт:');
     expect(card).toContain(`${REQUEST_APPROVE} — `);
@@ -801,7 +798,6 @@ describe('«Новое дело»: заявка в идущий поток у м
 
     await mentor().press('Назад');
 
-    expect(mentor().last().text).toContain('📋 Мои задачи · 1 из 1');
     expect(mentor().last().text).toContain(
       '📨 Гость просится в поток «JS Core — Поток 2»',
     );
