@@ -1,5 +1,6 @@
 // Дифференциальные мутации прод-кода модулей фазы: мутант, которого тесты HEAD не роняют, прогоняется на тестах базы фазы.
 // Убит на базе — потерянная защита (удалённый или ослабленный в фазе тест её давал). Жив и там — дыра, которая была и до фазы.
+// Мутант зовёт имя файла head, которого нет в файле базы (сосед — метод, новый в фазе), — «нет имени»: база упала бы на самом имени, не на защите.
 // Выживший на тестах head сперва сверяется со снимком (`docs:gen --check`): расхождение — его держит снимок (Б-7), базу не гоняет.
 // Снятая проверка результата (`if (!x.ok) return x;`) — ещё `tsc` пакета файла: ошибка типов — его держит тип.
 //
@@ -33,7 +34,7 @@ type Mutant = {
   next: string;
 };
 type Verdict = Mutant & {
-  base: 'убит' | 'жив' | 'нет строки' | 'снимок' | 'тип';
+  base: 'убит' | 'жив' | 'нет строки' | 'нет имени' | 'снимок' | 'тип';
   fails: string[];
 };
 
@@ -268,6 +269,19 @@ const ALL_OPS: Op[] = [
           .map((k) => `${m[1]}['${k}']`),
       ),
   },
+  // ревью Т3 Ф5: имя, снятое из списка перед `...rest`, утекает в остаток — вид отдаёт закрытое поле
+  {
+    name: 'убрать имя из деструктуризации',
+    apply: (l) => {
+      const m = /^(\s*(?:const|let) \{ )(.+?), (\.\.\.[\w$]+ \} = .+)$/.exec(l);
+      const items = m?.[2]?.split(', ') ?? [];
+      if (!m || !items.every((x) => /^[\w$]+(?:: [\w$]+)?$/.test(x))) return [];
+      return items.map(
+        (item) =>
+          `${m[1]}${[...items.filter((x) => x !== item), m[3]].join(', ')}`,
+      );
+    },
+  },
   rep('includes → первый', /\.includes\(/, '[0] === ('),
   rep('true → false', /\btrue\b/, 'false'),
   rep('false → true', /\bfalse\b/, 'true'),
@@ -476,6 +490,39 @@ class Bench {
     }
   }
 
+  /**
+   * Мутант зовёт имя файла head, которого нет в этом файле копии: соседа взяли из head (метод, новый в фазе),
+   * и на базе мутант упал бы на самом имени (`TypeError: … is not a function`) — ложная потерянная защита (ревью Т3 Ф4, Ф5).
+   * Имена — вне строковых литералов; учитываются только новые в мутанте (в строке до мутации их нет).
+   */
+  lacksName(mut: Mutant): boolean {
+    const file = this.tree.file(mut.rel);
+    if (!existsSync(file)) return false;
+    const here = readFileSync(file, 'utf8');
+    const head = readFileSync(join(headRoot, mut.rel), 'utf8');
+    const before = new Set(Bench.names(mut.src));
+    return Bench.names(mut.next).some(
+      (name) =>
+        !before.has(name) &&
+        Bench.mentions(head, name) &&
+        !Bench.mentions(here, name),
+    );
+  }
+
+  private static names(line: string): string[] {
+    return (
+      line
+        .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g, ' ')
+        .match(/[A-Za-z_$][\w$]*/g) ?? []
+    );
+  }
+
+  private static mentions(text: string, name: string): boolean {
+    return new RegExp(
+      `(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`,
+    ).test(text);
+  }
+
   /** `tsc --noEmit` ближайшего пакета файла (каталог с `package.json`) не сходится. */
   private typeFails(rel: string): boolean {
     let dir = dirname(rel);
@@ -536,7 +583,12 @@ const worker = async (k: number) => {
     if (++done % 100 === 0) console.log(`… ${done}/${all.length}`);
     if (now === 'нет строки' || (typeof now !== 'string' && now.killed))
       continue;
-    const was = typeof now === 'string' ? now : await old.try(mut, -1);
+    const was =
+      typeof now === 'string'
+        ? now
+        : old.lacksName(mut)
+          ? 'нет имени'
+          : await old.try(mut, -1);
     const v: Verdict =
       typeof was === 'string'
         ? { ...mut, base: was, fails: [] }
@@ -554,7 +606,7 @@ await Promise.all(Array.from({ length: jobs }, (_, k) => worker(k)));
 
 const lost = verdicts.filter((v) => v.base === 'убит');
 console.log(
-  `\nвыжили на HEAD: ${verdicts.length}; из них убиты на базе (потерянная защита): ${lost.length}; живы и на базе: ${verdicts.filter((v) => v.base === 'жив').length}; строки нет на базе: ${verdicts.filter((v) => v.base === 'нет строки').length}; держит снимок: ${verdicts.filter((v) => v.base === 'снимок').length}; держит тип: ${verdicts.filter((v) => v.base === 'тип').length}`,
+  `\nвыжили на HEAD: ${verdicts.length}; из них убиты на базе (потерянная защита): ${lost.length}; живы и на базе: ${verdicts.filter((v) => v.base === 'жив').length}; строки нет на базе: ${verdicts.filter((v) => v.base === 'нет строки').length}; имени нет на базе: ${verdicts.filter((v) => v.base === 'нет имени').length}; держит снимок: ${verdicts.filter((v) => v.base === 'снимок').length}; держит тип: ${verdicts.filter((v) => v.base === 'тип').length}`,
 );
 for (const v of lost)
   console.log(
