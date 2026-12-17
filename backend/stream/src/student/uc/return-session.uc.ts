@@ -1,5 +1,6 @@
 import {
   ReturnSessionUcDef,
+  SchoolDay,
   SessionSwitchDcs,
   type StreamModuleDef,
   type StudentAr,
@@ -58,6 +59,13 @@ export class ReturnSessionUc extends UseCaseFromDef<
       uow.register(changed, this.resolve.students);
     }
     uow.register(student, this.resolve.students);
-    return ok(done.value.answer);
+    // Последний день кончившейся паузы — день школы: зону знает только UC
+    const { pauseEnded, ...answer } = done.value.answer;
+    if (pauseEnded === undefined) return ok(answer);
+    const day = new SchoolDay(this.resolve.schoolZone);
+    return ok({
+      ...answer,
+      pauseEnded: { lastDay: day.lastDayBefore(pauseEnded.until) },
+    });
   }
 }

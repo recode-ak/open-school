@@ -26,6 +26,7 @@ import {
   type StudentStatus,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
@@ -779,6 +780,7 @@ export class LearningWorld {
           progress: {
             module: moduleProgress(tree),
             tree,
+            pause: NO_PAUSE,
             awaitsOutcome:
               own.seed.awaitsOutcome ??
               awaitsOutcomeOf(own.student.inProgress, tree),
@@ -801,6 +803,7 @@ export class LearningWorld {
           module: moduleProgress(this.tree),
           ...progressCard(this.tree, this.pace, this.sessions, this.watch),
           tree: this.tree,
+          pause: NO_PAUSE,
           ...(this.days === undefined ? {} : { days: this.days }),
           awaitsOutcome:
             this.awaitsOutcome ??

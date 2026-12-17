@@ -144,3 +144,25 @@ describe('StudentPolicy.canSeeIdle — сам студент или ментор
     });
   });
 });
+
+// Паузу берёт только сам студент: ни ментор потока, ни админ (spec § 1);
+// свой текст отказа — у `isSelf` он о шагах и занятиях.
+describe('StudentPolicy.canPause', () => {
+  const { canPause } = StudentPolicy.rules;
+
+  it('сам студент — allowed', () => {
+    expect(canPause.evaluate(who(USER, 'GUEST'), { student })).toEqual(allowed);
+  });
+
+  it.each([
+    ['ментор потока', who(MENTOR, 'GUEST')],
+    ['админ', who(OTHER_MENTOR, 'ADMIN')],
+    ['чужой студент', who(OTHER_USER, 'GUEST')],
+  ])('%s — denied своим правилом и текстом', (_, subject) => {
+    expect(canPause.evaluate(subject, { student })).toEqual({
+      allowed: false,
+      rule: 'canPause',
+      denyMessage: 'Паузу берёт только сам студент',
+    });
+  });
+});

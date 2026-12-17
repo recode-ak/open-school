@@ -314,3 +314,71 @@ describe('GetStudentProgressUc — данные карточки студент�
     }
   });
 });
+
+// Пауза в учёбе: состояние паузы — в публичном прогрессе (виден любому, как
+// карточка; spec К-11); сроки «📅» и сырые паузы записи — нет (план § 5а).
+describe('GetStudentProgressUc — пауза', () => {
+  const until = T0 + 7 * DAY;
+  const PAUSE_KEYS = [
+    'count',
+    'current',
+    'days',
+    'leftDays',
+    'offer',
+    'termDays',
+  ];
+  /** Ключи вида записи: state без закрытых полей и ответы вопросов. */
+  const STUDENT_KEYS = [
+    'createdAt',
+    'currentStepId',
+    'enrolled',
+    'enrolledAt',
+    'inProgress',
+    'neverStarted',
+    'outcome',
+    'passed',
+    'session',
+    'status',
+    'steps',
+    'streamId',
+    'updatedAt',
+    'userId',
+    'uuid',
+    'version',
+  ];
+
+  beforeEach(() => {
+    env.seedStudents(
+      studentState('active', {
+        steps: [done(STEP_1), issued(STEP_2)],
+        currentStepId: STEP_2,
+        pauses: [{ takenAt: T0 - DAY, until, extensions: 0 }],
+      }),
+    );
+  });
+
+  it.each([
+    ['сам студент', owner],
+    ['посторонний', stranger],
+    ['гость', anonymous],
+  ])(
+    '%s: progress.pause — идущая пауза, счёт и остаток; ключи — по списку',
+    async (_, caller) => {
+      const res = expectOk(await ask({}, caller));
+
+      expect(res.progress?.pause).toMatchObject({
+        current: { until, number: 1, extensions: 0 },
+        count: 1,
+        offer: 'extend',
+      });
+      expect(Object.keys(res.progress?.pause ?? {}).sort()).toEqual(PAUSE_KEYS);
+      expect(res.progress).not.toHaveProperty('ends');
+    },
+  );
+
+  it('охранный: student — по списку ключей вида, сырых пауз нет', async () => {
+    const res = expectOk(await ask({}, anonymous));
+
+    expect(Object.keys(res.student).sort()).toEqual(STUDENT_KEYS);
+  });
+});

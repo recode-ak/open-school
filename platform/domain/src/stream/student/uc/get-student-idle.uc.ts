@@ -5,19 +5,21 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentPolicy } from '../student.policy';
 import { CurrentStepVo } from '../student.types';
+import { PauseEndsVo, PauseStateVo } from '../study-pauses';
 
 /**
  * Простой записи — одно чтение для карточек дел «Учёба стоит» и «не
  * занимается» и «Нового дела» обоих видов: дни, ждут ли дела (правило
  * `StudentAr`), отметки обхода, решение «Оставить», прогресс, текущий шаг и
- * прогноз цепочки срока (`StudentAr.lapseOutlook`).
+ * прогноз цепочки срока (`StudentAr.lapseOutlook`), пауза и последние дни
+ * готовых сроков паузы (`StudentAr.pauseState`, `pauseEnds`).
  * Запись должна относиться к потоку `streamId` — иначе `NOT_FOUND`.
  */
 export const GetStudentIdleUcDef = UseCaseDef.define({
   name: 'getStudentIdle',
   label: 'Простой студента',
   description:
-    'Простой записи студента для дел «Учёба стоит» и «не занимается»: дни без занятий, ждут ли дела, когда сообщено студенту и ментору, решение «Оставить», прогресс, текущий шаг и даты предупреждения и записи «перестал учиться». Видят сам студент и ментор потока.',
+    'Простой записи студента для дел «Учёба стоит» и «не занимается»: дни без занятий, ждут ли дела, когда сообщено студенту и ментору, решение «Оставить», прогресс, текущий шаг, даты предупреждения и записи «перестал учиться», пауза и последние дни готовых сроков паузы. Видят сам студент и ментор потока.',
   type: 'query',
   aggregate: StudentArDef,
   callers: ['user'],
@@ -80,6 +82,8 @@ export const GetStudentIdleUcDef = UseCaseDef.define({
         'Даты цепочки срока без занятий; нет — простой не идёт или неизвестно его начало',
       ),
     ),
+    pause: PauseStateVo,
+    ends: v.optional(PauseEndsVo),
   }),
   errors: [StudentErrors.NOT_FOUND, StreamErrors.NOT_FOUND],
 });

@@ -191,3 +191,15 @@ describe('SchoolDay.weekNumber — номер недели школы', () => {
     expect(monday).toBe(sunday + 1);
   });
 });
+
+describe('SchoolDay.lastDayBefore — последний день перед концом срока', () => {
+  it('конец срока — начало дня школы: последний день — накануне', () => {
+    // 15.06 00:00 школы = 14.06 19:00 UTC
+    expect(ORAL.lastDayBefore(Date.UTC(2026, 5, 14, 19))).toBe('2026-06-14');
+  });
+
+  it('круг со startOfDayAfter: срок в 14 дней от 1.06 кончается 14.06', () => {
+    const until = ORAL.startOfDayAfter(Date.UTC(2026, 5, 1, 10), 14);
+    expect(ORAL.lastDayBefore(until)).toBe('2026-06-14');
+  });
+});

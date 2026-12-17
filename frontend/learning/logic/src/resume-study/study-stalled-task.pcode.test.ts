@@ -6,6 +6,7 @@ import {
   STREAM_TASK_KINDS,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   MentoringUiModuleDef,
@@ -73,6 +74,7 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
   studentNoticedAt: Date.UTC(2026, 11, 10, 5),
   progress: { completed: 2, total: 6 },
   next: { ...STEP, lessonTitle: 'Слои', lessonIndex: 2 },
+  pause: NO_PAUSE,
   ...extra,
 });
 

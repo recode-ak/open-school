@@ -4,6 +4,7 @@ import {
   GetStudentIdleUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { StudyHubScreenDef, StudyStepScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
@@ -48,6 +49,7 @@ const idleOf = (
   stalled: true,
   idle: false,
   progress: { completed: 3, total: 12 },
+  pause: NO_PAUSE,
   ...(next === undefined ? {} : { next }),
 });
 

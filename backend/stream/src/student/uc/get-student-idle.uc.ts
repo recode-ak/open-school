@@ -1,5 +1,6 @@
 import {
   GetStudentIdleUcDef,
+  SchoolDay,
   type StreamAr,
   StreamErrors,
   type StreamModuleDef,
@@ -22,7 +23,8 @@ type Input = ParsedInputOf<typeof GetStudentIdleUcDef>;
  * относиться к потоку входа (`refs` задачи и адрес экрана не доверенные).
  * Дни, дела, отметки и прогноз цепочки срока — `StudentAr.idleState` с
  * фактами обхода (`StudentIdleFacts`); прогресс и текущий шаг —
- * `StudentProgressDqs` по снимку потока.
+ * `StudentProgressDqs` по снимку потока; пауза и сроки «📅» —
+ * `StudentAr.pauseState`, `pauseEnds` в днях школы.
  */
 export class GetStudentIdleUc extends UseCaseFromDef<
   typeof GetStudentIdleUcDef,
@@ -50,13 +52,19 @@ export class GetStudentIdleUc extends UseCaseFromDef<
     const dqs = new StudentProgressDqs(stream.view().contentSnapshot, student);
     const { completed, total } = dqs.computeProgress();
     const next = dqs.currentStep();
+    const at = this.now();
+    const facts = StudentIdleFacts.of(stream, student);
+    const day = new SchoolDay(this.resolve.schoolZone);
+    const ends = student.pauseEnds(at, facts, day);
     return ok({
       studentId: uuid,
       userId,
       streamId,
-      ...student.idleState(this.now(), StudentIdleFacts.of(stream, student)),
+      ...student.idleState(at, facts),
       progress: { completed, total },
       ...(next === undefined ? {} : { next }),
+      pause: student.pauseState(at, facts, day),
+      ...(ends === undefined ? {} : { ends }),
     });
   }
 }

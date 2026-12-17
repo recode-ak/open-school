@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { LocalZone } from '@o-scl/kernel';
 import * as v from 'valibot';
+import { SchoolDay } from '../school-day';
 import { StudentAr, StudentArDef } from './student.ar';
 import { DAY, STEP_1, STREAM, STUDENT, USER } from './student.fixture';
 import { StudentState } from './student.state';
@@ -195,5 +197,57 @@ describe('StudentState — запись «перестал учиться» и �
     };
 
     expect(v.safeParse(previous, rolledBack).success).toBe(true);
+  });
+});
+
+// Пауза в учёбе (К-16): поле `pauses` без умолчания. Прежняя запись
+// читается новым кодом как есть; запись с паузой — прежней схемой (откат):
+// ключ отбрасывается, остальное цело.
+describe('StudentState — паузы в учёбе (К-16)', () => {
+  const ORAL = new SchoolDay(LocalZone.of('Asia/Oral'));
+  const learning = {
+    awaitsOutcome: false,
+    streamRunning: true,
+    idleTermDays: 30,
+  };
+  /** Запись прежнего вида: цепочка простоя, занятие, без пауз. */
+  const previousShape = {
+    ...record,
+    updatedAt: T,
+    version: 3,
+    notices: [{ kind: 'inactivity_warn_student', sentAt: T + 5 * DAY }],
+    mentorKeep: { at: T + 8 * DAY },
+    lapseWarnings: { studentAt: T + 30 * DAY },
+    studySessions: [{ startedAt: T, lastActionAt: T, idleMinutes: 60 }],
+  };
+
+  it('охранный: запись прежнего вида разбирается как есть — без умолчания pauses; пауз 0, остаток — весь срок', () => {
+    const result = parse(previousShape);
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    const parsed: unknown = result.output;
+    expect(parsed).toEqual(previousShape);
+    expect(
+      StudentAr.restore(result.output).pauseState(T, learning, ORAL),
+    ).toMatchObject({ count: 0, leftDays: 30 });
+  });
+
+  it('охранный: прежняя схема (без поля) разбирает запись с паузой — ключ отброшен, остальное цело', () => {
+    const previous = v.object(v.omit(StudentState, ['pauses']).entries);
+    const pauses = [
+      {
+        takenAt: T + DAY,
+        until: T + 8 * DAY,
+        extensions: 1,
+        ended: { at: T + 3 * DAY, by: 'study' },
+      },
+    ];
+
+    const result = v.safeParse(previous, { ...previousShape, pauses });
+
+    expect(result.success).toBe(true);
+    expect(result.output).not.toHaveProperty('pauses');
+    expect(result.output).toEqual(previousShape);
   });
 });

@@ -140,3 +140,35 @@ describe('CloseIdleTasksEr', () => {
     );
   });
 });
+
+// Пауза в учёбе: взятие и продление паузы — решение исполнителя дела
+// «Учёба стоит» (студент); дело ментора отменяется.
+describe('CloseIdleTasksEr — пауза', () => {
+  const pause = { until: T0, lastDay: '2026-06-01', number: 1 };
+
+  it.each<[string, () => Parameters<ReturnType<typeof er>['handle']>[0]]>([
+    [
+      'pauseTaken',
+      () => envelope(StudentEvents.pauseTaken.make({ ...ids, ...pause })),
+    ],
+    [
+      'pauseExtended',
+      () =>
+        envelope(
+          StudentEvents.pauseExtended.make({
+            ...ids,
+            ...pause,
+            wasLastDay: '2026-05-31',
+            extensions: 1,
+          }),
+        ),
+    ],
+  ])('%s → «Учёба стоит» решено, «не занимается» отменено', async (_, make) => {
+    expectOk(await er().handle(make()));
+
+    expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([
+      ['closeTasks', { kind: studyStalled, key: STUDENT, outcome: 'done' }],
+      ['closeTasks', { kind: studentIdle, key: STUDENT, outcome: 'cancelled' }],
+    ]);
+  });
+});

@@ -4,7 +4,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
-import { ClosedElsewhereVo } from '../student.types';
+import { ClosedElsewhereVo, PauseEndedVo } from '../student.types';
 
 /**
  * «Начать занятие»: у учащегося (поток запущен) открывает занятие или продолжает идущее
@@ -17,7 +17,7 @@ export const StartSessionUcDef = UseCaseDef.define({
   name: 'startSession',
   label: 'Начать занятие',
   description:
-    'Открывает занятие студента: шаги отмечаются только внутри занятия, бездействие закрывает его по таймеру; открытое занятие в другом потоке человека закрывает с итогом, как «Закончить».',
+    'Открывает занятие студента: шаги отмечаются только внутри занятия, бездействие закрывает его по таймеру; открытое занятие в другом потоке человека закрывает с итогом, как «Закончить». Идущую паузу занятие кончает.',
   type: 'command',
   aggregate: StudentArDef,
   callers: ['user'],
@@ -31,6 +31,7 @@ export const StartSessionUcDef = UseCaseDef.define({
     startedAt: F.timestamp('начала занятия'),
     reused: F.boolean('занятие уже шло — продолжено'),
     closedElsewhere: v.optional(ClosedElsewhereVo),
+    pauseEnded: v.optional(PauseEndedVo),
   }),
   errors: [
     StudentErrors.NOT_FOUND,

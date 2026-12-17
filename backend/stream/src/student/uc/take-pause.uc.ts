@@ -1,0 +1,75 @@
+import {
+  PAUSE_TERM,
+  SchoolDay,
+  type StreamAr,
+  StreamErrors,
+  type StreamModuleDef,
+  type StudentAr,
+  StudentErrors,
+  StudentIdleFacts,
+  StudyTerm,
+  TakePauseUcDef,
+} from '@o-scl/domain/stream';
+import { CoreErrors, err, ok } from 'dmg-core';
+import {
+  type ParsedInputOf,
+  type UnitOfWork,
+  UseCaseFromDef,
+} from 'dmg-core/app';
+import type { StreamDeps, StreamUser } from '../../stream.module';
+
+/** Загруженное: запись и её поток (факты простоя); Policy `canPause` смотрит запись. */
+type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+
+type Input = ParsedInputOf<typeof TakePauseUcDef>;
+
+/**
+ * «Взять паузу»: запись ищется по `studentId` и должна относиться к потоку
+ * входа (адрес экрана не доверенный — чужая запись `NOT_FOUND`). Срок — дни
+ * `StudyTerm` в границах `PAUSE_TERM`; день школы — зона школы; факты — как
+ * у обхода (`StudentIdleFacts`); правило и отказы — `StudentAr.takePause`.
+ */
+export class TakePauseUc extends UseCaseFromDef<
+  typeof TakePauseUcDef,
+  StreamDeps,
+  Loaded,
+  StreamUser
+> {
+  constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
+    super(TakePauseUcDef, deps, module);
+  }
+
+  protected async load({ streamId, studentId }: Input) {
+    const { streams, students } = this.resolve;
+    const student = await students.findById(studentId);
+    if (!student?.belongsToStream(streamId)) {
+      return StudentErrors.NOT_FOUND.err();
+    }
+    const stream = await streams.findById(streamId);
+    if (!stream) return err(StreamErrors.NOT_FOUND.make({ streamId }));
+    return ok({ student, stream });
+  }
+
+  protected async execute(
+    { term, seenUntil }: Input,
+    { student, stream }: Loaded,
+    uow: UnitOfWork,
+  ) {
+    const days = StudyTerm.days(term, PAUSE_TERM);
+    // Вход уже разобран схемой `PauseTermVo` тем же правилом: ветка — страховка
+    if (days === undefined) {
+      return CoreErrors.INPUT_VALIDATION.err({
+        issues: [{ path: 'term', message: 'Срок вне формата или границ' }],
+      });
+    }
+    const taken = student.takePause(
+      seenUntil === undefined ? { days } : { days, seenUntil },
+      StudentIdleFacts.of(stream, student),
+      new SchoolDay(this.resolve.schoolZone),
+      this.now(),
+    );
+    if (!taken.ok) return taken;
+    uow.register(student, this.resolve.students);
+    return ok(taken.value);
+  }
+}

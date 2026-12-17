@@ -14,7 +14,7 @@
 
 ## 2. Было → станет
 
-- Простой идёт (`student.ar.ts:1454`) — + не на паузе: пауза идёт, пока последняя без `endedAt` и `at < until`.
+- Простой идёт (`student.ar.ts:1454`) — + не на паузе: пауза идёт, пока последняя без `ended` и `at < until`.
 - Действие студента — + кончает идущую паузу (`study`), `studyResumed` и при пустой цепочке; выход занятия — `pauseEnded`.
 - Уход и итог — + кончают идущую паузу (`left`, `outcome`) без своего события.
 
@@ -28,9 +28,9 @@
 
 ## 4. Контракты
 
-**Хранение.** `StudyPauseVo`: `takenAt`, `until` (начало дня школы после последнего), `extensions` (int ≥ 0), `endedAt?` и `endedBy?` (`term`|`study`|`left`|`outcome`) только вместе (`v.check`); `resumedAt?` — Ф2, `mentorToldUntil?` — Ф3. `StudentState.pauses` — `v.optional(v.array(…))` без умолчания.
+**Хранение.** `StudyPauseVo`: `takenAt`, `until` (начало дня школы после последнего), `extensions` (int ≥ 0), `ended?: { at, by }` (`by` — `term`|`study`|`left`|`outcome`; одно поле — `v.check` не нужен, § 8, 5); `resumedAt?` — Ф2, `mentorToldUntil?` — Ф3. `StudentState.pauses` — `v.optional(v.array(…))` без умолчания.
 
-**`StudyPauses`** (список + `SchoolDay`): идущая на `at`; последняя кончившаяся (истёкшая без `endedAt` — `term` в `until`); число; дни = `dayNumber(конец) − dayNumber(takenAt)` (конец — `endedAt` у кончившейся, иначе `until`), не меньше 1; остаток = срок − сумма, не меньше 0; последний день — `SchoolDay.lastDayBefore(until)` (новый: `dayOf(end − 1)`).
+**`StudyPauses`** (список + `SchoolDay`): идущая на `at`; последняя кончившаяся (любая без `ended` при `at ≥ until` — `term` в `until`); число; дни = `dayNumber(конец) − dayNumber(takenAt)` (конец — `ended.at`, иначе `until`), не меньше 1; остаток = срок − сумма, не меньше 0; последний день — `SchoolDay.lastDayBefore(until)` (новый: `dayOf(end − 1)`).
 
 **Ar.**
 - `takePause({ days, seenUntil? }, facts, day, at)` → `{ result: 'taken'|'extended', until, lastDay }`. Отказы по порядку: не живая или `active` в неидущем потоке — `NOT_STUDYING` (как `keep`, `:1340`); `enrolled` — `STREAM_NOT_STARTED`; `AWAITS_OUTCOME`; живое занятие — `SESSION_RUNNING`; пауза идёт, а `seenUntil` нет или не её `until` — `PAUSE_CHANGED {lastDay}`; `seenUntil` есть, паузы нет — `PAUSE_CHANGED {}`; `days` > остатка — `PAUSE_TOO_LONG {leftDays}`. Новая: `until = startOfDayAfter(at, days)`, `pauseTaken`; продление: от прежнего `until`, `extensions + 1`, `pauseExtended`. Обе — `clearIdle`, без `studyResumed`.
@@ -60,14 +60,14 @@
 
 По одному, сверху вниз; Ar, VO — `platform/domain`, UC, ER — `backend/stream`. Красный — «нет метода, кода, поля», если не сказано иначе.
 
-1. `StudyPauses`: дни (по сроку; вернулся на 3-й день — 3; в день взятия — 1), остаток, последний день; истёкшая без `endedAt` — не идёт, `last` — `term`. `SchoolDay.lastDayBefore`.
+1. `StudyPauses`: дни (по сроку; вернулся на 3-й день — 3; в день взятия — 1), остаток, последний день; истёкшая без `ended` — не идёт, `last` — `term`; две паузы, первая истекла без `ended` — число и остаток верны (data-keeper, а). `SchoolDay.lastDayBefore`.
 2. `PauseTermVo` — таблица § 4.
 3. `takePause` `2w` при цепочке простоя: `until` 2026-06-15 00:00 школы, цепочка снята, `pauseTaken {number: 1}`.
 4. Продление: `seenUntil` = `until` → та же пауза, `extensions: 1`, `pauseExtended {wasLastDay}`.
 5. Отказы по порядку (§ 4, 7 строк); у каждой — `offer`/`noneReason` той же причины (кроме `PAUSE_CHANGED`).
 6. Предел: срок 30, взято 25, `2w` → `PAUSE_TOO_LONG {leftDays: 5}`; остаток 0 → `{leftDays: 0}` и `no_left`; продление считает идущую целиком.
-7. Тишина: 10-й день, на паузе — `needsInactivityNotice`, `lapseDue`, `stalledCase`, `idleCase` ложны. Красный: `needsInactivityNotice` — да.
-8. `startSession`, `returnSession` на паузе: `endedBy: study`, `studyResumed`, `pauseEnded.until`.
+7. Тишина: 10-й день, на паузе — `needsInactivityNotice`, `lapseDue` ложны. Красный: `needsInactivityNotice` — да. **Охранный:** на паузе `stalledCase`, `idleCase` ложны (§ 8, 1).
+8. `startSession`, `returnSession` на паузе: `ended.by: study`, `studyResumed`, `pauseEnded.until`.
 9. `drop`, `complete` на паузе: `left`, `outcome`; `pauseState`: счёт и дни из истории, `offer: none` (`not_studying`), `current` нет (К5).
 10. Сброс цепочки не трогает паузы: взял → занятие → молчит 6 дн. → `noticeInactivity` → история на месте.
 11. Вид: в `view()`, `viewAt()` нет `pauses`; `Object.keys` — по списку. Красный: ключ уходит через `...rest`.
@@ -77,7 +77,7 @@
 15. UC `takePause`: `1w` — ответ, запись, события; другой поток — `NOT_FOUND`; гость — отказ входа; ментор — отказ, запись цела.
 16. UC `startSession`, `returnSession`: на паузе `pauseEnded.lastDay`, без паузы поля нет.
 17. UC `getStudentIdle`: `pause`; `ends` = `lastDay` ответа `takePause` на том же моменте; на паузе — от её конца; `none` — без `ends`.
-18. UC `getStudentProgress`: `progress.pause` у гостя; ключи `pause` — по списку, `ends` нет.
+18. UC `getStudentProgress`: `progress.pause` у гостя; ключи `pause` — по списку, `ends` нет. Выходы `getStudentProgress.student` и `getUserStudy` (опора — `get-user-study.uc.test.ts`) у записи с паузой — по списку допустимых ключей, `pauses` нет (security-auditor). Красный, если поле утекает.
 19. ER `closeIdleTasks`: оба события → `done` / `cancelled`.
 
 **Фикстуры чтений** (данные теста): 5 наборов `getStudentProgress` из N2 плана; `getStudentIdle` — `get-student-idle.uc.test.ts:88` (весь выход `toEqual`), литералы `git grep -l GetStudentIdleUcDef -- 'frontend/*.test.ts'` (6 файлов) и `open-school-bot-task-cards.test.ts:167`, `:202`. 4 e2e из N2 литерала не строят — зовут приложение (`mentoring.e2e.test.ts:90`): правки нет.
@@ -97,8 +97,11 @@
 1. `stalledCase`, `idleCase` без `at`: на паузе ложны инвариантом — взятие снимает отметки, обход на паузе их не ставит. Иначе — правка 18 вызовов в зелёных тестах (`student.ar.test.ts:1425`–`:1609`, `student.state.test.ts:102`).
 2. `pauseEnded`: Ar отдаёт `until`, день — UC через `lastDayBefore`; подписи `startSession(at)`, `returnSession(at)` у Ar и `SessionSwitchDcs` не меняются (38 вызовов в тестах).
 3. `seenUntil` без идущей паузы — `PAUSE_CHANGED {}`; часть таких Ф2 сделает продлением.
-4. Истёкшая без `endedAt` (закроет обход Ф2) — в чтениях «сроком в `until`»; уход и итог её не трогают.
-5. `v.check` пары `endedAt`/`endedBy`, как у занятий: порченая запись роняет разбор всего файла (`backend/stream/src/infra/student.json-repo.ts:76`) — вопрос data-keeper.
+4. Истёкшая без `ended` (закроет обход Ф2) — в чтениях «сроком в `until`»; уход и итог её не трогают.
+5. Конец паузы — одно поле `ended?: { at, by }` (вариант data-keeper), а не пара `endedAt`/`endedBy` под `v.check`: несогласованной пары не бывает по форме. Имена в `plan.md` § 3 поправлены; в чтениях `last.endedAt`, `last.endedBy` — как в плане.
+6. `PauseStateVo`, `PauseEndsVo` — в `study-pauses.ts` (круг импортов `student.state` ↔ `student.types`; образец `StudySessionViewVo`) → перенести — дёшево.
+7. `NO_PAUSE` — во входе `testing` модуля (фикстуры UI и миров, D-70), а не литерал в каждой фикстуре → убрать — дёшево.
+8. Прежнее условие простоя — `studyGoes(facts)` для `stalledCase`/`idleCase`, `idleGoes(at, facts)` — с паузой → одно имя с `at` — п. 1.
 
 ## 9. Вердикты
 
@@ -108,3 +111,56 @@
 - **менеджер:** решения по спорным местам 1–8 — журнал, 2026-12-18 «Ф1 домен: решения менеджера по брифу».
 
 ## 10. Сдача
+
+**Статус:** готово, гейт фазы — за менеджером. Сделано всё из § 4 и случаи 1–19 с замечаниями вердиктов; тесты и код — по одному, на базе `17f3406d8`, без коммита.
+
+**Красные запуски** (команда → чем падало до кода):
+
+| # | Случай | Команда | Падение |
+|---|---|---|---|
+| 1 | 1 | `bun test platform/domain/src/stream/school-day.test.ts` | `TypeError: ORAL.lastDayBefore is not a function` |
+| 2 | 1 | `bun test …/student/study-pauses.test.ts` | `Cannot find module './study-pauses'` |
+| 3 | 2 | `bun test …/stream/study-term.test.ts` | `Export named 'PAUSE_TERM' not found` |
+| 4 | 3 | `bun test …/student/student.ar.pause.test.ts` | `ar.takePause is not a function` |
+| 5 | 4 | то же | `result: 'taken'` вместо `'extended'` — продления нет |
+| 6 | 5 | то же | `ожидалась ошибка STUDENT_NOT_STUDYING, получен Ok` (11 строк) |
+| 7 | 6 | то же | `ожидалась ошибка STUDENT_PAUSE_TOO_LONG, получен Ok` (3) |
+| 8 | 7 | то же | `needsInactivityNotice` — `true` на паузе |
+| 9 | 8 | то же | `pauses` без `ended` после `startSession`/`returnSession` |
+| 10 | 9 | то же | `pauses` без `ended` после `drop`/`complete` |
+| 11 | 11 | то же | `'pauses' in view` — `true` (уходит через `...rest`) |
+| 12 | 14 | `bun test …/student/student.policy.test.ts` | `undefined is not an object (evaluating 'canPause.evaluate')` |
+| 13 | 15 | `bun test backend/stream/src/student/uc/take-pause.uc.test.ts` | `Cannot find module './take-pause.uc'` |
+| 14 | 16 | `bun test …/uc/start-session.uc.test.ts …/uc/return-session.uc.test.ts` | в выходе нет `pauseEnded` (2) |
+| 15 | 19 | `bun test …/er/close-idle-tasks.er.test.ts` | `closeTasks` не вызван (2), `tsc` TS2769 — событий нет в `on` |
+| 16 | 17 | `bun test …/student.ar.pause.test.ts` | `pauseEnds is not a function` (3) |
+| 17 | 17 | `bun test …/uc/get-student-idle.uc.test.ts` | `pause` — `undefined` (3) |
+| 18 | 18 | `bun test …/uc/get-student-progress.uc.test.ts` | `progress.pause` — `undefined` (3) |
+
+Зелёные с первого запуска — **охранные по факту**: случай 10 (`takePause` уже был), 12, 13 (схема — проверено ручной мутацией: умолчание `[]` роняет случай 12), 7б (`stalledCase`/`idleCase` на паузе), таблица `offer`/`noneReason` и «new/extend» (написаны после кода случая 9 — сам `pauseState` красный в случае 9), ключи `getStudentProgress.student` и `getUserStudy` (случай 18, вердикт security-auditor).
+
+**Отступления от брифа** (решения с дешёвым откатом — § 8, п. 6–8):
+- конец паузы — одно поле `ended?: { at, by }` (вариант data-keeper, § 8, 5); имена в `plan.md` § 3 и критериях § 4 поправлены; в чтениях — `last.endedAt`, `last.endedBy`, как в плане;
+- `PauseStateVo`, `PauseEndsVo` — в `study-pauses.ts`, а не в `student.types.ts`: `student.state.ts` импортирует `student.types.ts`, а VO нужен перечень концов из `student.state.ts` — круг; образец — `StudySessionViewVo` в `study-session-log.ts`. `PauseEndedVo` — в `student.types.ts`;
+- прежний `idleGoes(facts)` стал `studyGoes(facts)` (его зовут `stalledCase`, `idleCase`), новый `idleGoes(at, facts)` = он и не на паузе (`student.ar.ts`, «Служебное»);
+- `StudyPauses.currentOf(list, at)` — статический: правилам простоя зона не нужна;
+- `isSelf` и `canPause` — одна фабрика `ownRecord(name, denyMessage)` (`student.policy.ts`), как `isStreamMentor`;
+- новое во входе `testing`: `NO_PAUSE` (`platform/domain/src/stream/testing.ts`) — общий литерал фикстур; в `contract.ts` — `TakePauseUcDef`, `PAUSE_TERM`, `PauseTermVo`, типы `PauseState`, `PauseEnds`;
+- тесты паузы агрегата — отдельный файл `student.ar.pause.test.ts` (в `student.ar.test.ts` 3 233 строки).
+
+**Проверки** (шаг, не гейт): `bun run test:w` — `platform/domain` 1658/0, `backend/stream` 694/0, `frontend/streams/logic` 682/0, `frontend/learning/logic` 284/0, `frontend/mentoring/logic` 109/0, `runners/assembly` 92/0; `bun test runners/bot/src/ui/open-school-bot-task-cards.test.ts` — 16/0, 15 снимков **без изменений** (`.snap` в `git status` нет); `bun run tslint` — 0 ошибок; `bun run lint`, `bun run arch:check`, `bun run docs:gen:check`, `bun run docs:check` — чисто. Не запускались: e2e бота и полный `bun test` — гейт фазы.
+
+**Правки чужих тестов** (данные и ожидание контракта, поведение не трогал): `get-student-idle.uc.test.ts:88` — ожидание всего выхода + `pause`, `ends` (разрешено менеджером); `pause: NO_PAUSE` в литералах `getStudentIdle` — `student-idle-task.pcode`, `student-kept.ncode`, `lapse-warning.ncode`, `keep-term.scode`, `study-stalled-task.pcode` (`.test.ts`), `open-school-bot-task-cards.test.ts` (оба набора); `lapse-recorded.ncode.test.ts` — `offer: none` (`not_studying`); `getStudentProgress` — `learning-world.test-kit.ts` (обе ветки), `streams-students-world.test-kit.ts`, `student-reinstated.ncode.test.ts`, `outcome-due-task.pcode.test.ts` (`awaits_outcome`). `mentoring-world.test-kit.ts:292` отдаёт запись без `progress` — добавлять некуда. 4 e2e — без правки.
+
+**Места правки по признаку** (поиск § 1 повторён после правок): `student.ar.ts` — `startSession`, `returnSession`, `resumeStudy`, `drop`, `complete` (JSDoc о паузе), `completeStep` оставлен (на паузе живого занятия нет); `student.events.ts` (`studyResumed`); `close-idle-tasks.er.ts` (оба слоя); `student.errors.ts:171` — оставлен (об «Оставить»); `student.policy.ts` — описание; `platform/domain/docs/stream.md` § 2 (абзац «Состояние учёбы — в записи»: лист на бюджете 150 строк, отдельный абзац его превышал — DOC-01), § 8 «Действия».
+
+**Крайние случаи:** две паузы с первой истёкшей без `ended` (data-keeper, а); граница остатка 7 и 14; продление считает идущую целиком; отказ при пересечении причин (порядок); пауза без ключа у записей без пауз. Не покрыто в Ф1 по плану: продление после конца паузы и «как было» (Ф2). **Лишних тестов** нет; удалённых нет.
+
+**Мутации** — `work/works/2026-12-17-study-pause/mutations.md`: изменённые строки против `17f3406d8` — 69, убито 56, выжило 8 (все — тексты описаний, шум: их держит снимок `docs/state`), отсеяно 5. Новые файлы не в git, `--base` их не видит — отдельно `--all` с тестами (`study-pauses.ts` — 41 мутант; `take-pause.uc.ts` — 8): по делу 3 — граница `>= 7`, `>= 14` в `endsAt` и передача `seenUntil` в UC; закрыты тестами («границы остатка», «TakePauseUc — продление»), после — `take-pause.uc.ts` 8/8 убито, границы проверены ручной мутацией. Остальные выжившие в `study-pauses.ts` — тексты описаний.
+
+**Сомнения ревьюеру:**
+1. Вывод § 5а «вид схемой не обрезается» верен для `view()`, но не для UC: выход UC разбирается своей схемой, лишние ключи отбрасываются (видно в красном запуске 14: `pauseEnded {until}` из агрегата в выход не попал). Утечка в `getStudentProgress.student` возможна, только если `pauses` уйдёт и из `v.omit`, и из `stateView`. Мутация одного `v.omit` без утечки ни одним тестом не ловится — это объявление типа. Альтернатива — тест схемы `StudentView` на ключ `pauses`; выгода мала, цена — тест-дубль.
+2. `seenUntil` + «паузы нет» → `PAUSE_CHANGED {}` в Ф1; Ф2 часть этих случаев сделает продлением — бриф Ф2 должен поправить строку таблицы случая 5 («видел паузу, а её нет»).
+3. В `lapse-recorded.ncode.test.ts` и `outcome-due-task.pcode.test.ts` пауза — не `NO_PAUSE`, а «взять нельзя» по статусу: правдивее, но UI этих экранов поле пока не читает.
+
+**Хвосты:** `dmg-core gen uc` требует kebab-имя (`take-pause`), а не имя UC, и пишет заготовку с `studentRepo`, которого в `StreamDeps` нет, — переписана целиком; якорей `// gen:` в модулях open-school нет — регистрация вручную. `dmg-core mutate --base` не мутирует неотслеживаемые файлы — новые файлы фазы выпадают молча (строка «нет связанных тестов» о них тоже не пишется); кандидат в наблюдения или заявку платформе.

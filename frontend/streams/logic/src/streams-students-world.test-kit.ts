@@ -17,6 +17,7 @@ import {
   type StudentView,
   type UserStudySummary,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
@@ -441,6 +442,7 @@ export class StudentsWorld extends StreamsWorld {
           : { hoursSinceLastStudy: seed.hours ?? 0 }),
         sessions: { count: 0, closed: 0, unclosed: 0 },
       },
+      pause: NO_PAUSE,
       tree: { projects: [] },
     };
   }

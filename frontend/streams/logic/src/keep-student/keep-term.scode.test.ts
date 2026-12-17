@@ -4,6 +4,7 @@ import {
   KeepStudentUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { KeepTermScreenDef } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
@@ -55,6 +56,7 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
     lessonTitle: 'Слои',
     lessonIndex: 2,
   },
+  pause: NO_PAUSE,
   ...extra,
 });
 

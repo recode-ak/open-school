@@ -116,3 +116,20 @@ describe('StartSessionUc — права (isSelf)', () => {
     expect(env.students.saved).toEqual([]);
   });
 });
+
+// Пауза в учёбе: занятие кончает идущую паузу; ответ называет её последний
+// день — для заметки «пауза закончилась» (без паузы поля нет — тест выше).
+describe('StartSessionUc — на паузе', () => {
+  it('ответ несёт pauseEnded с последним днём паузы школы', async () => {
+    const until = Date.UTC(2026, 5, 7, 19); // 8.06 00:00 школы
+    env.seedStudents(
+      withStep({ pauses: [{ takenAt: T0 - MINUTE, until, extensions: 0 }] }),
+    );
+
+    expect(expectOk(await run())).toEqual({
+      startedAt: T0,
+      reused: false,
+      pauseEnded: { lastDay: '2026-06-07' },
+    });
+  });
+});

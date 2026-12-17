@@ -43,6 +43,23 @@ export const KeepTermVo = v.pipe(
   ),
 );
 
+/** Срок паузы в учёбе: от одного дня до 90; остаток за поток — правило записи. */
+export const PAUSE_TERM: TermBounds = { min: 1, max: 90 };
+
+/**
+ * Срок паузы во входе: строка `Nd`/`Nw` в границах `PAUSE_TERM`. Остаток за
+ * поток проверяет запись (`PAUSE_TOO_LONG`): схема держит только форму.
+ * Текст отказа не повторяет введённое.
+ */
+export const PauseTermVo = v.pipe(
+  v.string(),
+  v.description('Срок паузы: 1w — неделя, 10d — десять дней; от 1d до 90d'),
+  v.check(
+    (text) => StudyTerm.days(text, PAUSE_TERM) !== undefined,
+    'Срок — число и буква: 1w — неделя, 10d — десять дней; от 1d до 90d',
+  ),
+);
+
 /** Срок без занятий у потока без своего срока (spec К-12). */
 export const DEFAULT_IDLE_TERM_DAYS = 30;
 

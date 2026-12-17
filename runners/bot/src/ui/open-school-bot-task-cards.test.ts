@@ -20,6 +20,7 @@ import {
   STREAM_TASK_KINDS,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
@@ -174,6 +175,7 @@ const idleOf = (
   idle: false,
   studentNoticedAt: NOW - DAY,
   progress: { completed: 2, total: 6 },
+  pause: NO_PAUSE,
   next: {
     projectId: '00000000-0000-4000-8000-0000000c0011',
     lessonId: '00000000-0000-4000-8000-0000000c0012',
@@ -208,6 +210,7 @@ const menteeIdleOf = (
   stalled: true,
   idle: true,
   progress: { completed: 2, total: 6 },
+  pause: NO_PAUSE,
   ...extra,
 });
 

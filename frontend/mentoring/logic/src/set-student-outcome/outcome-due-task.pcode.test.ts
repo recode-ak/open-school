@@ -5,6 +5,7 @@ import {
   STREAM_TASK_KINDS,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
@@ -63,7 +64,12 @@ const progressOf = (
   ...(progress === undefined ? {} : { progress }),
 });
 
-const AWAITS = { awaitsOutcome: true, awaitsOutcomeSince: DONE_AT };
+const AWAITS = {
+  awaitsOutcome: true,
+  awaitsOutcomeSince: DONE_AT,
+  // Ждёт итога — паузу взять нельзя
+  pause: { ...NO_PAUSE, offer: 'none', noneReason: 'awaits_outcome' },
+};
 
 /** Мир дела: запись ждёт итога, поток идёт, профиль студента есть. */
 const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {

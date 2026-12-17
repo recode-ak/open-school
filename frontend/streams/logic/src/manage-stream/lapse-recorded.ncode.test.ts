@@ -4,6 +4,7 @@ import {
   GetStudentIdleUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { StudentCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
@@ -45,6 +46,12 @@ const IDLE = {
   stalled: false,
   idle: false,
   progress: { completed: 3, total: 12 },
+  // Записан «перестал учиться» — паузу взять нельзя
+  pause: {
+    ...NO_PAUSE,
+    offer: 'none' as const,
+    noneReason: 'not_studying' as const,
+  },
 };
 
 const stubOf = () =>

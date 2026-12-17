@@ -43,6 +43,17 @@ export const SessionSummaryVo = v.pipe(
 );
 export type SessionSummary = v.InferOutput<typeof SessionSummaryVo>;
 
+/**
+ * Пауза, которую кончило действие студента (начало или возврат занятия):
+ * последний день по сроку — для заметки «пауза закончилась».
+ */
+export const PauseEndedVo = v.pipe(
+  v.object({
+    lastDay: F.string('Последний день паузы по сроку — ГГГГ-ММ-ДД дня школы'),
+  }),
+  description('Пауза, которую кончило это действие; нет — паузы не было'),
+);
+
 /** Итог занятия, закрытого в другой записи человека, с потоком этой записи. */
 export const ClosedElsewhereVo = v.pipe(
   v.object({

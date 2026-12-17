@@ -5,6 +5,7 @@ import {
   STREAM_TASK_KINDS,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
@@ -73,6 +74,7 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
   studentNoticedAt: STUDENT_NOTICED,
   mentorNoticedAt: MENTOR_NOTICED,
   progress: { completed: 3, total: 12 },
+  pause: NO_PAUSE,
   ...extra,
 });
 

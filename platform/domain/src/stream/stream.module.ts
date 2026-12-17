@@ -100,6 +100,7 @@ import { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 import { ReturnSessionUcDef } from './student/uc/return-session.uc';
 import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 import { StartSessionUcDef } from './student/uc/start-session.uc';
+import { TakePauseUcDef } from './student/uc/take-pause.uc';
 
 /**
  * Модуль потоков: поток и его тема в группе, запись студента и занятия,
@@ -158,6 +159,7 @@ export const StreamModuleDef = ModuleDef.define({
     GetStudentHistoryUcDef,
     GetStudentIdleUcDef,
     KeepStudentUcDef,
+    TakePauseUcDef,
     AcceptGroupLeaveUcDef,
     ListGroupExclusionsUcDef,
     ListOwnStudentsUcDef,

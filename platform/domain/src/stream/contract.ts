@@ -160,6 +160,8 @@ export type {
   StudentCard,
 } from './student/student.types';
 export type { AbandonCause } from './student/study-outcome.types';
+/** Кто: UI паузы (хаб, экран срока, карточка). Зачем: формы состояния паузы и сроков «📅» из чтений. */
+export type { PauseEnds, PauseState } from './student/study-pauses';
 export { AcceptGroupLeaveUcDef } from './student/uc/accept-group-leave.uc';
 export { ApproveEnrollmentRequestUcDef } from './student/uc/approve-enrollment-request.uc';
 export { CompleteStepUcDef } from './student/uc/complete-step.uc';
@@ -192,6 +194,7 @@ export { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 export { ReturnSessionUcDef } from './student/uc/return-session.uc';
 export { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 export { StartSessionUcDef } from './student/uc/start-session.uc';
+export { TakePauseUcDef } from './student/uc/take-pause.uc';
 export { STUDENT_GROUP_KEY } from './student-group.const';
 export type {
   GroupMemberTarget,
@@ -204,14 +207,16 @@ export type {
  */
 export { StudentIdleFacts } from './student-idle-facts';
 /**
- * Кто: экраны «Оставить» и «Срок без занятий» (UI `streams`). Зачем:
- * проверить срок до вызова `keepStudent` и `editStream` той же схемой, что у
- * входа UC, и показать дни введённого срока.
+ * Кто: экраны «Оставить», «Срок без занятий» и срока паузы (UI). Зачем:
+ * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же
+ * схемой, что у входа UC, и показать дни введённого срока.
  */
 export {
   DEFAULT_IDLE_TERM_DAYS,
   KEEP_TERM,
   KeepTermVo,
+  PAUSE_TERM,
+  PauseTermVo,
   STREAM_IDLE_TERM,
   StreamIdleTermVo,
   StudyTerm,

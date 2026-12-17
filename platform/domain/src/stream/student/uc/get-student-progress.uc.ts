@@ -10,6 +10,7 @@ import {
   StepPositionVo,
   StudentCardVo,
 } from '../student.types';
+import { PauseStateVo } from '../study-pauses';
 
 /**
  * Прогресс студента: запись и расчёты по снимку контента потока (`progress`),
@@ -21,7 +22,7 @@ export const GetStudentProgressUcDef = UseCaseDef.define({
   name: 'getStudentProgress',
   label: 'Прогресс студента',
   description:
-    'Запись студента и расчёты прогресса по программе потока: модуль, проекты, карточка, дерево навигации, шаг и урок. Прогресс студентов публичен (решение Нурболата 2026-11-28).',
+    'Запись студента и расчёты прогресса по программе потока: модуль, проекты, карточка, пауза в учёбе (идущая, счёт и остаток за поток), дерево навигации, шаг и урок. Прогресс студентов публичен (решение Нурболата 2026-11-28).',
   type: 'query',
   aggregate: StudentArDef,
   callers: ['user', 'guest'],
@@ -79,6 +80,7 @@ export const GetStudentProgressUcDef = UseCaseDef.define({
             ),
           ),
           card: StudentCardVo,
+          pause: PauseStateVo,
           tree: NavigationTreeVo,
           step: v.optional(
             v.pipe(

@@ -72,3 +72,28 @@ describe('GetUserStudyUc', () => {
     expect(res.summary?.studyDays).toBe(2);
   });
 });
+
+// Пауза в учёбе: в профиль паузы не идут (план § 5а) — сводка отдаёт
+// только адреса записей и итоги.
+describe('GetUserStudyUc — без пауз', () => {
+  it('охранный: у записи с паузой строка — только адреса, сводка — без пауз', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      studentState('active', {
+        uuid: OWN,
+        userId: USER,
+        pauses: [
+          { takenAt: T0, until: T0 + 7 * 24 * 3_600_000, extensions: 0 },
+        ],
+      }),
+    );
+
+    const res = expectOk(await ask(USER));
+
+    expect(Object.keys(res).sort()).toEqual(['streams', 'summary']);
+    expect(res.streams.map((row) => Object.keys(row).sort())).toEqual([
+      ['streamId', 'studentId'],
+    ]);
+    expect(JSON.stringify(res)).not.toContain('takenAt');
+  });
+});

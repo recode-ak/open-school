@@ -24,6 +24,7 @@ import {
   T0,
   USER,
 } from './student-uc.fixture';
+import { TakePauseUc } from './take-pause.uc';
 
 // Д-14: простой записи одним чтением — сам студент и ментор потока видят
 // одно и то же; правило «ждёт ли дело» — `StudentAr` (Д-4), факты — как у
@@ -83,6 +84,14 @@ describe('GetStudentIdleUc', () => {
         lessonIndex: 1,
       },
       lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
+      pause: {
+        count: 0,
+        days: 0,
+        termDays: 30,
+        leftDays: 30,
+        offer: 'new' as const,
+      },
+      ends: { week: '2026-06-16', twoWeeks: '2026-06-23', left: '2026-07-09' },
     };
 
     expect(expectOk(await read(owner))).toEqual(expected);
@@ -151,5 +160,69 @@ describe('GetStudentIdleUc', () => {
     env.seedStudents(learner());
 
     expectErr(await read(), 'STREAM_NOT_FOUND');
+  });
+});
+
+// Пауза в учёбе: состояние паузы и последние дни готовых сроков — тем же
+// правилом, что «Взять паузу» (`StudentAr.pauseEnds`); NOW — 10.06 школы,
+// срок потока — 30.
+describe('GetStudentIdleUc — пауза и сроки «📅»', () => {
+  const NO_PAUSE = {
+    count: 0,
+    days: 0,
+    termDays: 30,
+    leftDays: 30,
+    offer: 'new' as const,
+  };
+
+  it('пауз нет: состояние и сроки от сегодня; неделя — тот же день, что даст «Взять паузу»', async () => {
+    const idle = expectOk(await read(owner));
+
+    expect(idle.pause).toEqual(NO_PAUSE);
+    expect(idle.ends).toEqual({
+      week: '2026-06-16',
+      twoWeeks: '2026-06-23',
+      left: '2026-07-09',
+    });
+    const taken = expectOk(
+      await new TakePauseUc(env.deps, StreamModuleDef).handle(
+        { streamId: STREAM, studentId: STUDENT, term: '1w' },
+        owner,
+        REQ,
+      ),
+    );
+    expect(taken.lastDay).toBe(idle.ends?.week ?? '');
+  });
+
+  it('на паузе: сроки от её конца, остаток без её дней; ментор видит то же', async () => {
+    const until = Date.UTC(2026, 5, 14, 19); // 15.06 00:00 школы
+    env.seedStudents(
+      learner({ pauses: [{ takenAt: NOW - DAY, until, extensions: 0 }] }),
+    );
+
+    const idle = expectOk(await read(mentor));
+
+    expect(idle.pause).toMatchObject({
+      current: { lastDay: '2026-06-14', until, number: 1, extensions: 0 },
+      leftDays: 24,
+      offer: 'extend',
+    });
+    expect(idle.ends).toEqual({
+      week: '2026-06-21',
+      twoWeeks: '2026-06-28',
+      left: '2026-07-08',
+    });
+  });
+
+  it('взять нельзя (ушёл) — состояние есть, сроков нет', async () => {
+    env.seedStudents(learner({ status: 'abandoned' }));
+
+    const idle = expectOk(await read(owner));
+
+    expect(idle.pause).toMatchObject({
+      offer: 'none',
+      noneReason: 'not_studying',
+    });
+    expect(idle.ends).toBeUndefined();
   });
 });
