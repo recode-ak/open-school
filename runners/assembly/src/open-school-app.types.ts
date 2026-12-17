@@ -19,7 +19,7 @@ export type OpenSchoolAppEnv = {
 
 /**
  * Подмена портов — для тестов и встраивания. Не задан — боевой:
- * `ConsoleLogger`, история прогонов в `<dbDir>/jobs/last-runs.json`,
+ * `ConsoleLogger`, своя шина `InProcEventBus`, история прогонов в `<dbDir>/jobs/last-runs.json`,
  * задержка первого прогона задания по умолчанию пакета (D-71).
  */
 export type OpenSchoolAppPorts = {
@@ -29,6 +29,8 @@ export type OpenSchoolAppPorts = {
     readonly mentors?: readonly string[];
     readonly organizers?: readonly string[];
   };
+  /** Шина событий для тестов: мир ждёт доставку реакций без пауз; в production порт — исключение. Не задана — своя `InProcEventBus`. */
+  readonly eventBus?: EventBus;
   /** Задержка первого прогона задания после `start()`, мс (D-71). */
   readonly jobStartDelayMs?: number;
 };
