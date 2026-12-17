@@ -14,6 +14,7 @@ import {
 } from '../../streams/shared/idle-data';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
 import { StudyStepScreenDef } from '../shared/study-step.screen';
+import { PauseTermScreenDef } from '../take-pause/pause-term.screen';
 
 /** Учёба в потоке уже закончилась — решать дело «Учёба стоит» не нужно. */
 const STUDY_ENDED =
@@ -28,12 +29,14 @@ const STUDY_ENDED =
  * шаг занятия текущего шага (сторис `resumeStudy`; шага нет — варианта нет),
  * «🚪 Покинуть учёбу» — с тем же подтверждением, что на карточке потока.
  * Дело уходит, когда студент начал занятие или отметил шаг, а не от нажатия.
+ * Вид конца паузы — то же дело, его открыл конец паузы: дата паузы, когда
+ * узнает ментор, остаток, «📅» и варианты паузы по `offer` — экран срока.
  */
 export const StudyStalledTaskPlugDef = PlugDef.define({
   name: 'studyStalledTask',
   label: 'Учёба стоит',
   description:
-    'Дело «Моих задач»: учёба студента в потоке стоит с 5-го дня — вернуться к учёбе с текущего шага или покинуть учёбу.',
+    'Дело «Моих задач»: учёба студента в потоке стоит с 5-го дня или пауза кончилась сроком, а студент не вернулся (вид конца паузы) — вернуться к учёбе с текущего шага, продлить или снова взять паузу, покинуть учёбу.',
   socket: TaskKindSocketDef,
   key: STREAM_TASK_KINDS.studyStalled,
   reads: [GetStudentIdleUcDef, GetStreamUcDef],
@@ -47,16 +50,44 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       v.minValue(0),
       v.description('Полных дней без занятий на момент чтения'),
     ),
+    title: v.pipe(
+      v.string(),
+      v.description(
+        '«Что случилось» по виду дела: учёба стоит N дн. или пауза закончилась',
+      ),
+    ),
+    notice: v.pipe(
+      v.string(),
+      v.description('Строка «📋 Новое дело» по виду дела, без точки'),
+    ),
+    calmLine: v.pipe(
+      v.string(),
+      v.description(
+        'Первая строка пояснения: что можно сделать; у конца паузы — по тому, можно ли продлить или взять паузу',
+      ),
+    ),
     mentorLine: v.pipe(
       v.string(),
       v.description(
-        'Строка о менторе: знает ли он уже о простое (отметка обхода ментору)',
+        'Строка о менторе: знает ли он уже о простое (отметка обхода ментору); у конца паузы — когда узнает, датой',
       ),
     ),
     nextLine: v.pipe(
       v.string(),
       v.description(
         'Строка «📍 Следующий шаг: «…» (урок N)»; текущего шага нет — пусто',
+      ),
+    ),
+    leftLine: v.pipe(
+      v.string(),
+      v.description(
+        'Строка остатка паузы в потоке — у конца паузы; у обычного вида пусто',
+      ),
+    ),
+    lapseLine: v.pipe(
+      v.string(),
+      v.description(
+        'Строка «📅» — даты предупреждения и записи «перестал учиться» по зоне человека, у конца паузы; у обычного вида пусто',
       ),
     ),
     next: v.pipe(
@@ -69,16 +100,28 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       ),
       v.description('Адрес текущего шага — «▶️ К учёбе»; нет — варианта нет'),
     ),
+    offer: v.pipe(
+      v.picklist(['new', 'extend', 'none']),
+      v.description(
+        'Что можно с паузой сейчас (`pause.offer`): взять новую, продлить кончившуюся сегодня или ничего',
+      ),
+    ),
+    pauseLastDay: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'Вид конца паузы: последний день паузы, кончившейся сроком в этом простое — ГГГГ-ММ-ДД; нет — обычный вид',
+        ),
+      ),
+    ),
   }),
+  // Тексты вида — строками данных: шаблон один на вид дела, а видов два
+  // (слова — `STALLED_TEXTS`, выбор — код вклада).
   texts: {
-    title: '⏸ Учёба в потоке «{streamTitle}» стоит {days} дн.',
-    lines: [
-      'Если сейчас не до неё — это нормально: можно покинуть учёбу и вернуться потом в другой поток.',
-      '{mentorLine}',
-    ],
-    facts: ['{nextLine}'],
-    // Без точки сокращения: «Новое дело» ставит свою точку в конце строки.
-    notice: 'учёба в потоке «{streamTitle}» стоит {days} дн',
+    title: '{title}',
+    lines: ['{calmLine}', '{mentorLine}'],
+    facts: ['{nextLine}', '{leftLine}', '{lapseLine}'],
+    notice: '{notice}',
   },
   variants: {
     study: {
@@ -89,6 +132,22 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       effect: 'откроется твой шаг, продолжишь с того же места',
       // Переход в свой модуль — на экран `start` сторис `resumeStudy`.
       to: (): readonly AnyScreenDef[] => [StudyStepScreenDef],
+    },
+    extend: {
+      label: '⏸ Продлить паузу',
+      description:
+        'Дело конца паузы, в день после неё: экран срока паузы видом продления (сторис `takePause`); дело уходит, когда пауза продлена.',
+      hint: 'Пауза нужна дольше — продли её',
+      effect: 'выберешь срок; сегодня это та же пауза',
+      to: (): readonly AnyScreenDef[] => [PauseTermScreenDef],
+    },
+    pause: {
+      label: '⏸ Пауза',
+      description:
+        'Дело конца паузы, со следующего дня после неё: экран срока паузы — новая пауза (сторис `takePause`); дело уходит, когда пауза взята.',
+      hint: 'Скажи, что какое-то время учиться не сможешь',
+      effect: 'выберешь срок; это будет новая пауза',
+      to: (): readonly AnyScreenDef[] => [PauseTermScreenDef],
     },
     drop: {
       label: '🚪 Покинуть учёбу',

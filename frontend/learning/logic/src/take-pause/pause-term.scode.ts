@@ -1,11 +1,14 @@
 import {
   GetStreamUcDef,
   GetStudentIdleUcDef,
+  type PauseState,
   StudentErrors,
+  type TakePauseUcDef,
 } from '@o-scl/domain/stream/contract';
 import { Visible } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
+  PAUSE_TERM_TEXTS,
   PauseTermScreenDef,
   StudyHubScreenDef,
   StudyStepScreenDef,
@@ -15,6 +18,7 @@ import {
   type ActionSteps,
   type AvailabilityFns,
   type DataOf,
+  DefText,
   type LoadContext,
   ScreenCode,
   type StepContext,
@@ -26,16 +30,22 @@ type Data = DataOf<Screen>;
 type Term = Data['terms'][number];
 type Params = { readonly streamId: string; readonly studentId: string };
 type Step = StepContext<Screen, unknown>;
+/** Шаг решения сроком: вход — срок строки или свой (`asBefore` — «как было»). */
+type TermStep = StepContext<Screen, { readonly term: string }>;
 type Idle = OutputOf<typeof GetStudentIdleUcDef>;
+type TakePaused = OutputOf<typeof TakePauseUcDef>;
 
 /** Дней в неделе — срок кнопок «Неделя» и «Две недели». */
 const WEEK = 7;
 
-/** Подписи готовых сроков: взять паузу и продлить идущую. */
+/** Подписи готовых сроков: от сегодня (взять, после занятия) и встык (продлить). */
 const TERM_LABELS = {
   new: { week: 'Неделя', twoWeeks: 'Две недели' },
   extend: { week: 'Ещё неделя', twoWeeks: 'Ещё две недели' },
 } as const;
+
+/** Ключ строки «как было» — он же срок во вход `takePause`. */
+const AS_BEFORE = 'asBefore';
 
 /** Остаток в отказе «больше остатка». */
 const TooLong = v.object({ leftDays: v.number() });
@@ -46,9 +56,12 @@ const TooLong = v.object({ leftDays: v.number() });
  * Экран только выбирает строки сроков: неделя и две — когда домен дал их
  * день; остаток — когда он меньше двух недель и не неделя или человек просил
  * больше остатка (`over`), и не повторяет готовый срок. Решение — `takePause`;
- * конец, который видел человек (`seenUntil`), — только у идущей паузы (вид
- * «продлить»): без неё домен отказал бы «пауза уже изменилась». Итог — выход
- * с днём конца паузы; ожидаемый отказ — тот же экран, перечитанный.
+ * конец, который видел человек (`seenUntil`), — только у продлеваемой паузы
+ * (вид «продлить»: идёт или кончилась сегодня): без него домен отказал бы
+ * «пауза уже изменилась». Кончилась занятием — строка «как было» и сроки от
+ * сегодня. У взятия — счёт простоя для строк последствий. Итог — выход по
+ * случаю (взял, продлил, «как было», с «📅» после предупреждения); ожидаемый
+ * отказ — тот же экран, перечитанный.
  *
  * @see ./pause-term.scode.test.ts
  */
@@ -101,6 +114,7 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
   override async load({
     params,
     read,
+    context,
   }: LoadContext<Screen>): Promise<Result<Data, DomainError>> {
     const idle = await read(
       GetStudentIdleUcDef,
@@ -111,14 +125,15 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
     if (!stream.ok) return stream;
     const { pause, next } = idle.value;
     const view = pause.offer;
-    const current = view === 'extend' ? pause.current : undefined;
+    const extendable = PauseTermScreenCode.extendable(pause);
     return ok({
       title: stream.value.title,
       view,
       ...(pause.noneReason === undefined ? {} : { reason: pause.noneReason }),
-      ...(current === undefined
-        ? {}
-        : { lastDay: current.lastDay, until: current.until }),
+      ...(extendable ?? {}),
+      ...(view === 'new'
+        ? PauseTermScreenCode.counted(idle.value, context.timeZone)
+        : {}),
       left: pause.leftDays,
       term: pause.termDays,
       terms: PauseTermScreenCode.terms(idle.value, params.over === true),
@@ -142,8 +157,22 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
   private static terms(idle: Idle, over: boolean): Term[] {
     const { pause, ends } = idle;
     if (pause.offer === 'none' || ends === undefined) return [];
-    const labels = TERM_LABELS[pause.offer];
+    // Кончилась занятием — сроки от сегодня: подписи взятия, «ещё» не к месту.
+    const fromToday =
+      pause.offer === 'new' ||
+      (pause.current === undefined && pause.last?.endedBy === 'study');
+    const labels = TERM_LABELS[fromToday ? 'new' : 'extend'];
     const terms: Term[] = [];
+    if (ends.asBefore !== undefined) {
+      terms.push({
+        key: AS_BEFORE,
+        label: DefText.fill(PAUSE_TERM_TEXTS.asBefore, {
+          date: LocalZone.shortDay(ends.asBefore),
+        }),
+        kind: 'asBefore',
+        lastDay: ends.asBefore,
+      });
+    }
     if (ends.week !== undefined) {
       terms.push({
         key: `${WEEK}d`,
@@ -173,14 +202,53 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
     return terms;
   }
 
+  /**
+   * Продлеваемая пауза вида «продлить»: идущая, иначе последняя — она
+   * кончилась сегодня (сроком или занятием, правило домена в `offer`). Её
+   * конец — `seenUntil` решения.
+   */
+  private static extendable(
+    pause: PauseState,
+  ): Pick<Data, 'ended' | 'lastDay' | 'until'> | undefined {
+    if (pause.offer !== 'extend') return undefined;
+    const { current, last } = pause;
+    if (current !== undefined) {
+      return { lastDay: current.lastDay, until: current.until };
+    }
+    if (last === undefined) return undefined;
+    const ended = last.endedBy === 'study' ? 'study' : 'term';
+    return { ended, lastDay: last.lastDay, until: last.until };
+  }
+
+  /**
+   * Счёт простоя для вида «взять» (строки последствий SC-1, SC-4): прошлая
+   * пауза в этом простое, дни в счёте (без пауз — домен), день
+   * предупреждения по зоне человека, если оно было.
+   */
+  private static counted(
+    idle: Idle,
+    timeZone: string,
+  ): Pick<Data, 'before' | 'days' | 'warnedDay'> {
+    const { pauseInIdleLastDay, days, lapse } = idle;
+    return {
+      ...(pauseInIdleLastDay === undefined
+        ? {}
+        : { before: pauseInIdleLastDay }),
+      ...(days > 0 ? { days } : {}),
+      ...(lapse?.warned === true
+        ? { warnedDay: LocalZone.of(timeZone).dayOf(lapse.warnAt) }
+        : {}),
+    };
+  }
+
   /** Запись из адреса экрана — вход чтения простоя и «Покинуть учёбу». */
   private static record(params: Params): Params {
     return { streamId: params.streamId, studentId: params.studentId };
   }
 
   /**
-   * Вход `takePause`: конец паузы, который видел человек, — только у идущей
-   * (`until` в данных есть только у вида «продлить», см. `load`).
+   * Вход `takePause`: конец паузы, который видел человек, — только у
+   * продлеваемой (`until` в данных есть только у вида «продлить», см. `load`).
    */
   private static input(params: Params, data: Data, term: string) {
     return {
@@ -190,19 +258,33 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
     };
   }
 
-  /** Итог: новая пауза или продление — выход с последним днём на хаб записи. */
+  /**
+   * Итог — выход по случаю, тексты у Def: новая пауза, продление или «как
+   * было» (срок входа `asBefore`); было предупреждение (`lapseAfter`, К1) —
+   * выход со строкой «📅» и датами цепочки по зоне человека.
+   */
   private static paused(
-    { params }: Step,
-    output: { readonly result: 'taken' | 'extended'; readonly lastDay: string },
+    { params, input, context }: TermStep,
+    output: TakePaused,
   ) {
-    const exit =
-      output.result === 'taken'
-        ? PauseTermScreenDef.exits.taken
-        : PauseTermScreenDef.exits.extended;
-    return exit.with({
+    const { exits } = PauseTermScreenDef;
+    const date = LocalZone.sentenceEnd(LocalZone.shortDay(output.lastDay));
+    const kind =
+      input.term === AS_BEFORE
+        ? 'again'
+        : output.result === 'taken'
+          ? 'taken'
+          : 'extended';
+    const { lapseAfter } = output;
+    if (lapseAfter === undefined) {
+      return exits[kind].with({ streamId: params.streamId, date, none: '' });
+    }
+    const zone = LocalZone.of(context.timeZone);
+    return exits[`${kind}Warned`].with({
       streamId: params.streamId,
-      date: LocalZone.sentenceEnd(LocalZone.shortDay(output.lastDay)),
-      after: '',
+      date,
+      warnAt: zone.formatShortDate(lapseAfter.warnAt),
+      recordAt: zone.formatShortDate(lapseAfter.recordAt),
     });
   }
 

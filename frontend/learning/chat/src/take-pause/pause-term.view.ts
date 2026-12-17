@@ -20,7 +20,10 @@ const NONE_LINES: Readonly<
 
 /** Слова сроков в строке «📅»: первое — с заглавной. */
 const TERM_WORDS: Readonly<
-  Record<'new' | 'extend', Readonly<Record<Term['kind'], string>>>
+  Record<
+    'new' | 'extend',
+    Readonly<Record<Exclude<Term['kind'], 'asBefore'>, string>>
+  >
 > = {
   new: { week: 'неделя', twoWeeks: 'две недели', left: 'остаток' },
   extend: { week: 'ещё неделя', twoWeeks: 'ещё две недели', left: 'остаток' },
@@ -51,7 +54,7 @@ export const PauseTermView = ScreenPresenter.of(PauseTermScreenDef, {
     const extend = data.view === 'extend';
     const text = new TextBuilder().bold(PauseLines.title(extend, data.title));
     if (extend && data.lastDay !== undefined) {
-      text.line().text(PauseLines.now(data.lastDay));
+      text.line().text(PauseLines.extendNow(data.lastDay, data.ended));
     } else {
       text
         .paragraph()
@@ -59,8 +62,18 @@ export const PauseTermView = ScreenPresenter.of(PauseTermScreenDef, {
         .line()
         .text(PAUSE_TERM_TEXTS.dayAfter);
     }
+    // Последствия для счёта — до выбора (правило голоса 4), абзацем.
+    PauseLines.counted(data).forEach((line, index) => {
+      if (index === 0) text.paragraph();
+      else text.line();
+      text.text(line);
+    });
     text.paragraph().text(PauseLines.left(data.left, data.term));
-    const days = PauseTermLines.days(data.terms, extend);
+    // Кончилась занятием — сроки от сегодня, слова взятия.
+    const days = PauseTermLines.days(
+      data.terms,
+      extend && data.ended !== 'study',
+    );
     if (days !== undefined) text.line().text(days);
     TermHint.write(text.line())
       .text('; можно от ')
@@ -84,9 +97,14 @@ class PauseTermLines {
 
   /** «📅 Неделя — по 23 дек., две недели — по 30 дек.»; сроков нет — `undefined`. */
   static days(terms: readonly Term[], extend: boolean): string | undefined {
-    if (terms.length === 0) return undefined;
+    // «Как было» несёт свой день в подписи кнопки — в строку «📅» не идёт.
+    const dated = terms.filter(
+      (term): term is Term & { kind: Exclude<Term['kind'], 'asBefore'> } =>
+        term.kind !== 'asBefore',
+    );
+    if (dated.length === 0) return undefined;
     const words = TERM_WORDS[extend ? 'extend' : 'new'];
-    const parts = terms.map(
+    const parts = dated.map(
       (term) => `${words[term.kind]} — по ${LocalZone.shortDay(term.lastDay)}`,
     );
     const line = parts.join(', ');

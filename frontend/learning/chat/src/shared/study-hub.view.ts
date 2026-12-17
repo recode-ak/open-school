@@ -103,6 +103,9 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
       if (pause?.lastDay !== undefined) {
         text.paragraph().text(PAUSE_TEXTS.hubEarlier);
       }
+      if (pause?.studied !== undefined) {
+        text.paragraph().text(PauseLines.hubStudied(pause.studied));
+      }
       if (pause?.usedUp !== undefined) {
         text.paragraph().text(PauseLines.left(0, pause.usedUp));
       }

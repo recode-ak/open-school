@@ -6,6 +6,7 @@ import {
 import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { PAUSE_TEXTS } from '../shared/pause-data';
 import { StudyHubScreenDef } from '../shared/study-hub.screen';
 
 /** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
@@ -26,7 +27,7 @@ const EXAMPLE_PAYLOAD = {
  * Студент узнаёт, что занятие закрыто по таймеру, с итогом занятия и сроком, в
  * течение которого его можно вернуть. Кнопка «Я занимался — вернуть» —
  * действие уведомления: вход UC собирается из payload события, ответ на
- * нажатие — `reply`.
+ * нажатие — `reply`; возврат кончил паузу — ещё заметка «пауза закончилась».
  */
 export const SessionTimedOutNotificationDef = NotificationDef.define({
   name: 'sessionTimedOut',
@@ -59,6 +60,13 @@ export const SessionTimedOutNotificationDef = NotificationDef.define({
         StudentErrors.STUDY_CLOSED,
       ],
       reply: '↩️ Занятие возвращено: перерыв засчитан. Таймер начался заново.',
+    },
+  },
+  notes: {
+    pauseEnded: {
+      label: PAUSE_TEXTS.ended,
+      description:
+        'Возврат занятия кончил паузу: заметка после ответа действия.',
     },
   },
   examples: {

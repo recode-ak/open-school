@@ -9,7 +9,7 @@ import * as v from 'valibot';
 import { StudyHubScreenDef } from '../../learning/shared/study-hub.screen';
 import { StudyStepScreenDef } from '../../learning/shared/study-step.screen';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
-import { LapseDays } from '../shared/lapse-data';
+import { LapseDays, PauseLastDay } from '../shared/lapse-data';
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
 
@@ -43,13 +43,14 @@ export const LapseWarningNotificationDef = NotificationDef.define({
   name: 'lapseWarning',
   label: 'Скоро запишем «перестал учиться»',
   description:
-    'Студенту сообщают, что он не занимается в потоке срок без занятий: через 2 дня узнает ментор, ещё через 2 — запишем, что он перестал учиться; отдельным абзацем — продолжить можно в новом потоке. Ссылки — «▶️ К учёбе» (шаг занятия текущего шага, без него — «Моя учёба») и «🚪 Покинуть учёбу» (карточка потока с подтверждением ухода).',
+    'Студенту сообщают, что он не занимается в потоке срок без занятий (после паузы в простое — «не считая паузы по …»): через 2 дня узнает ментор, ещё через 2 — запишем, что он перестал учиться; отдельным абзацем — продолжить можно в новом потоке. Ссылки — «▶️ К учёбе» (шаг занятия текущего шага, без него — «Моя учёба») и «🚪 Покинуть учёбу» (карточка потока с подтверждением ухода).',
   event: StudentEvents.lapseWarning,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetStudentIdleUcDef],
   data: v.object({
     streamTitle: v.optional(StreamTitle),
     days: LapseDays,
+    pauseLastDay: v.optional(PauseLastDay),
     next: v.pipe(
       v.optional(
         v.object({
@@ -75,6 +76,18 @@ export const LapseWarningNotificationDef = NotificationDef.define({
         'Текущий шаг есть: «▶️ К учёбе» открывает шаг занятия, «🚪 Покинуть учёбу» — карточку потока.',
       payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: 'JS Core — Поток 2', days: 30, next: EXAMPLE_STEP },
+    },
+    afterPause: {
+      label: 'После паузы',
+      description:
+        'В этом простое была пауза по 23 дек.: дни — без неё, в первой строке «не считая паузы по 23 дек.».',
+      payload: EXAMPLE_PAYLOAD,
+      data: {
+        streamTitle: 'JS Core — Поток 2',
+        days: 30,
+        pauseLastDay: '2026-12-23',
+        next: EXAMPLE_STEP,
+      },
     },
     toHub: {
       label: 'К «Моей учёбе»',

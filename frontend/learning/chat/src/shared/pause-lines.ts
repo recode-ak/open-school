@@ -33,9 +33,78 @@ export class PauseLines {
 
   /** Вторая строка вида «продлить»: нынешний последний день паузы. */
   static now(day: string): string {
-    return DefText.fill(PAUSE_TERM_TEXTS.now, {
-      date: LocalZone.sentenceEnd(LocalZone.shortDay(day)),
+    return DefText.fill(PAUSE_TERM_TEXTS.now, { date: PauseLines.end(day) });
+  }
+
+  /**
+   * Вторая строка вида «продлить»: на паузе — нынешний последний день; в день
+   * после — «Пауза была по …»; кончилась занятием — «закончилась занятием».
+   */
+  static extendNow(day: string, ended: 'term' | 'study' | undefined): string {
+    if (ended === 'study') {
+      return DefText.fill(PAUSE_TERM_TEXTS.studiedNow, {
+        date: LocalZone.shortDay(day),
+      });
+    }
+    if (ended === 'term') {
+      return DefText.fill(PAUSE_TERM_TEXTS.dayAfterNow, {
+        date: PauseLines.end(day),
+      });
+    }
+    return PauseLines.now(day);
+  }
+
+  /**
+   * Строки последствий для счёта у вида «взять» (SC-1, SC-4): дни в счёте —
+   * с прошлой паузой этого простоя или без, после предупреждения — коротко и
+   * строкой о нём. Сказать нечего — пусто.
+   */
+  static counted(counted: {
+    readonly days?: number;
+    readonly before?: string;
+    readonly warnedDay?: string;
+    readonly term: number;
+  }): string[] {
+    const { days, before, warnedDay, term } = counted;
+    const lines: string[] = [];
+    if (days !== undefined) {
+      const warned = warnedDay !== undefined;
+      const template =
+        before === undefined
+          ? warned
+            ? PAUSE_TERM_TEXTS.daysWarned
+            : PAUSE_TERM_TEXTS.days
+          : warned
+            ? PAUSE_TERM_TEXTS.daysAroundWarned
+            : PAUSE_TERM_TEXTS.daysAround;
+      lines.push(
+        DefText.fill(template, {
+          days,
+          term,
+          ...(before === undefined ? {} : { date: PauseLines.end(before) }),
+        }),
+      );
+    }
+    if (warnedDay !== undefined) {
+      lines.push(
+        DefText.fill(PAUSE_TERM_TEXTS.warned, {
+          date: PauseLines.end(warnedDay),
+        }),
+      );
+    }
+    return lines;
+  }
+
+  /** Абзац хаба в день, когда паузу кончило занятие. */
+  static hubStudied(day: string): string {
+    return DefText.fill(PAUSE_TEXTS.hubStudied, {
+      date: LocalZone.shortDay(day),
     });
+  }
+
+  /** День школы в конце фразы: «23 дек.», «27 мая.». */
+  private static end(day: string): string {
+    return LocalZone.sentenceEnd(LocalZone.shortDay(day));
   }
 
   /** Заголовок экрана срока: взять или продлить, с названием потока. */

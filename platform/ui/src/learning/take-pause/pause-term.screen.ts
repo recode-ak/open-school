@@ -38,11 +38,16 @@ const pauseTerm = (text: string): boolean =>
 /** Готовый срок строкой: ключ — срок во вход, подпись — кнопка, день — «📅». */
 const TermRow = v.pipe(
   v.object({
-    key: v.pipe(v.string(), v.description('Срок во вход `takePause`: `7d`')),
+    key: v.pipe(
+      v.string(),
+      v.description('Срок во вход `takePause`: `7d` или `asBefore`'),
+    ),
     label: v.pipe(v.string(), v.description('Подпись кнопки срока')),
     kind: v.pipe(
-      v.picklist(['week', 'twoWeeks', 'left']),
-      v.description('Какой это срок: неделя, две недели или весь остаток'),
+      v.picklist(['week', 'twoWeeks', 'left', 'asBefore']),
+      v.description(
+        'Какой это срок: неделя, две недели, весь остаток или «как было» — прежний конец паузы, кончившейся занятием',
+      ),
     ),
     lastDay: Day('Последний день паузы с этим сроком'),
   }),
@@ -57,13 +62,41 @@ const ExitDate = v.pipe(
   ),
 );
 
-/** Строки после итога; пусто — итог одной строкой. */
-const After = v.pipe(
-  v.string(),
-  v.description(
-    'Строки после итога: кто узнает о паузе и что будет после неё; пусто — ничего',
-  ),
+/**
+ * Пустая вторая строка итога: выход без неё платформа не выражает —
+ * `description` обязателен, пустой ловит UI-13 (обход — запись долга кода,
+ * признак `{none}`). Схема держит, что здесь только пусто: человеческого
+ * текста в коде нет.
+ */
+const NONE = '{none}';
+const NoSecondLine = v.pipe(
+  v.literal(''),
+  v.description('Второй строки итога нет — всегда пусто'),
 );
+
+/** День цепочки после паузы по зоне человека: «31 дек.». */
+const ChainDate = (what: string) =>
+  v.pipe(
+    v.string(),
+    v.description(
+      `День ${what} по зоне человека, если не вернётся к концу паузы`,
+    ),
+  );
+
+/** Данные итога со строкой «📅»: даты предупреждения и записи после паузы (К1). */
+const WarnedExit = v.object({
+  streamId: F.uuid('потока записи — хаб после итога'),
+  date: v.pipe(
+    v.string(),
+    v.description('Последний день паузы с точкой конца фразы'),
+  ),
+  warnAt: ChainDate('нового предупреждения'),
+  recordAt: ChainDate('записи «перестал учиться»'),
+});
+
+/** Строка «📅» итога после предупреждения: цепочка придёт заново после паузы. */
+const AFTER_WARNING =
+  '📅 Если и после паузы учёба будет стоять: {warnAt} — предупреждение, {recordAt} — запишем, что ты перестал учиться.';
 
 /** Поток записи — адрес хаба после итога. */
 const ExitStream = F.uuid('потока записи — хаб после итога');
@@ -92,14 +125,15 @@ const NEW_TERMS = [
 
 /**
  * Экран срока паузы — один на все входы: студент берёт паузу на неделю, две
- * недели, остаток или свой срок сообщением; на паузе тот же экран продлевает.
+ * недели, остаток или свой срок сообщением; на паузе, в день после неё и в
+ * день, когда её кончило занятие, тот же экран продлевает.
  * Вид, остаток и дни сроков — чтение `getStudentIdle` (правило у домена).
  */
 export const PauseTermScreenDef = ScreenDef.define({
   name: 'pauseTerm',
   label: '⏸ Пауза',
   description:
-    'Студент берёт паузу в учёбе или продлевает идущую. Вид — по чтению `getStudentIdle` (`pause.offer`): взять — что даёт пауза, остаток в потоке, дни готовых сроков, свой срок сообщением (`5d`, `2w`, от 1d до остатка); на паузе — продлить: нынешний последний день, «Ещё неделя», «Ещё две недели»; нельзя — строка причины: идёт занятие, программа пройдена, поток не начался, учёба закончилась; паузы не осталось — «▶️ К учёбе» и «🚪 Покинуть учёбу». Готовые сроки: неделя и две недели — когда помещаются в остаток, «Остаток — N дн.» — когда он меньше двух недель и не неделя или человек просил больше остатка. Решение — `takePause` (на паузе — с концом, который видел человек); итог — заметка над хабом записи. Больше остатка — тот же экран с заметкой и кнопкой остатка; пауза уже изменилась — свежий вид с заметкой; прочий ожидаемый отказ — свежий вид.',
+    'Студент берёт паузу в учёбе или продлевает идущую или кончившуюся сегодня. Вид — по чтению `getStudentIdle` (`pause.offer`): взять — что даёт пауза, остаток в потоке, дни готовых сроков, свой срок сообщением (`5d`, `2w`, от 1d до остатка); продлить (на паузе, в день после неё, в день, когда её кончило занятие): нынешний или прошлый последний день, «Ещё неделя», «Ещё две недели» встык, а после занятия — «Как было — по …» и сроки от сегодня; у взятия — дни без занятий в счёте, прошлая пауза этого простоя и предупреждение, если были; нельзя — строка причины: идёт занятие, программа пройдена, поток не начался, учёба закончилась; паузы не осталось — «▶️ К учёбе» и «🚪 Покинуть учёбу». Готовые сроки: неделя и две недели — когда помещаются в остаток, «Остаток — N дн.» — когда он меньше двух недель и не неделя или человек просил больше остатка. Решение — `takePause` (продление — с концом, который видел человек); итог — заметка над хабом записи: взял, продлил или «снова на паузе», после предупреждения — со строкой «📅» дат цепочки после паузы. Больше остатка — тот же экран с заметкой и кнопкой остатка; пауза уже изменилась — свежий вид с заметкой; прочий ожидаемый отказ — свежий вид.',
   hint: 'Скажи, на сколько тебя не будет: пока пауза идёт, о простое не пишем',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -119,7 +153,7 @@ export const PauseTermScreenDef = ScreenDef.define({
     view: v.pipe(
       v.picklist(['new', 'extend', 'none']),
       v.description(
-        'Вид экрана: взять паузу, продлить идущую или паузу взять нельзя',
+        'Вид экрана: взять паузу, продлить идущую или кончившуюся сегодня, или паузу взять нельзя',
       ),
     ),
     reason: v.optional(
@@ -128,9 +162,41 @@ export const PauseTermScreenDef = ScreenDef.define({
         v.description('Почему паузу взять нельзя — у вида `none`'),
       ),
     ),
-    lastDay: v.optional(Day('Последний день идущей паузы — у вида «продлить»')),
+    ended: v.optional(
+      v.pipe(
+        v.picklist(['term', 'study']),
+        v.description(
+          'Вид «продлить» без идущей паузы: она кончилась сегодня сроком (день после) или занятием',
+        ),
+      ),
+    ),
+    lastDay: v.optional(
+      Day('Последний день продлеваемой паузы (идёт или кончилась сегодня)'),
+    ),
     until: v.optional(
-      F.timestamp('конца идущей паузы, который видит человек: `seenUntil`'),
+      F.timestamp(
+        'конца продлеваемой паузы, который видит человек: `seenUntil`',
+      ),
+    ),
+    before: v.optional(
+      Day(
+        'Последний день прошлой паузы в этом простое — у вида «взять»: «Пауза была по …»',
+      ),
+    ),
+    days: v.optional(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.description(
+          'Дней без занятий в счёте, без дней паузы — у вида «взять», если они есть',
+        ),
+      ),
+    ),
+    warnedDay: v.optional(
+      Day(
+        'День предупреждения о записи «перестал учиться» в этом простое — у вида «взять»',
+      ),
     ),
     left: v.pipe(
       v.number(),
@@ -164,7 +230,9 @@ export const PauseTermScreenDef = ScreenDef.define({
         'Берёт или продлевает паузу готовым сроком строки (`takePause`): неделя, две недели или остаток.',
       hint: 'Выбери, на сколько уходишь на паузу',
       uc: TakePauseUcDef,
-      input: v.object({ term: F.string('Срок паузы: 7d, 14d') }),
+      input: v.object({
+        term: F.string('Срок паузы: 7d, 14d или asBefore — «как было»'),
+      }),
       row: { list: 'terms', key: 'key', label: 'label' },
     },
     write: {
@@ -242,13 +310,45 @@ export const PauseTermScreenDef = ScreenDef.define({
   exits: {
     taken: {
       label: '⏸ Ты на паузе по {date}',
-      description: '{after}',
-      data: v.object({ streamId: ExitStream, date: ExitDate, after: After }),
+      description: NONE,
+      data: v.object({
+        streamId: ExitStream,
+        date: ExitDate,
+        none: NoSecondLine,
+      }),
+    },
+    takenWarned: {
+      label: '⏸ Ты на паузе по {date}',
+      description: AFTER_WARNING,
+      data: WarnedExit,
     },
     extended: {
       label: '⏸ Пауза продлена: по {date}',
-      description: '{after}',
-      data: v.object({ streamId: ExitStream, date: ExitDate, after: After }),
+      description: NONE,
+      data: v.object({
+        streamId: ExitStream,
+        date: ExitDate,
+        none: NoSecondLine,
+      }),
+    },
+    extendedWarned: {
+      label: '⏸ Пауза продлена: по {date}',
+      description: AFTER_WARNING,
+      data: WarnedExit,
+    },
+    again: {
+      label: '⏸ Ты снова на паузе по {date}',
+      description: NONE,
+      data: v.object({
+        streamId: ExitStream,
+        date: ExitDate,
+        none: NoSecondLine,
+      }),
+    },
+    againWarned: {
+      label: '⏸ Ты снова на паузе по {date}',
+      description: AFTER_WARNING,
+      data: WarnedExit,
     },
     left: {
       label: '🚪 Ты покинул учёбу в потоке «{title}».',
@@ -341,6 +441,109 @@ export const PauseTermScreenDef = ScreenDef.define({
             lastDay: '2027-01-06',
           },
         ],
+      },
+    },
+    dayAfter: {
+      label: 'День после паузы',
+      description:
+        'Пауза по 23 дек. кончилась сроком, сегодня 24 дек.: продлить встык — «Ещё неделя», «Ещё две недели» от прежнего конца.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'extend',
+        ended: 'term',
+        lastDay: '2026-12-23',
+        until: Date.UTC(2026, 11, 23, 19),
+        left: 23,
+        term: 30,
+        terms: [
+          {
+            key: '7d',
+            label: 'Ещё неделя',
+            kind: 'week',
+            lastDay: '2026-12-30',
+          },
+          {
+            key: '14d',
+            label: 'Ещё две недели',
+            kind: 'twoWeeks',
+            lastDay: '2027-01-06',
+          },
+        ],
+      },
+    },
+    studied: {
+      label: 'Паузу кончило занятие',
+      description:
+        'Пауза по 30 дек. кончилась занятием сегодня, 19 дек.: «Как было — по 30 дек.» и сроки от сегодня.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'extend',
+        ended: 'study',
+        lastDay: '2026-12-30',
+        until: Date.UTC(2026, 11, 30, 19),
+        left: 23,
+        term: 30,
+        terms: [
+          {
+            key: 'asBefore',
+            label: 'Как было — по 30 дек.',
+            kind: 'asBefore',
+            lastDay: '2026-12-30',
+          },
+          { key: '7d', label: 'Неделя', kind: 'week', lastDay: '2026-12-25' },
+          {
+            key: '14d',
+            label: 'Две недели',
+            kind: 'twoWeeks',
+            lastDay: '2027-01-01',
+          },
+        ],
+      },
+    },
+    idleDays: {
+      label: 'Были дни без занятий',
+      description:
+        'Взять паузу на 4-й день без занятий: строка, что 3 дня остаются в счёте и к чему ведёт счёт.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'new',
+        days: 3,
+        left: 30,
+        term: 30,
+        terms: [...NEW_TERMS],
+      },
+    },
+    afterPause: {
+      label: 'Новая пауза после прошлой',
+      description:
+        'В этом простое уже была пауза по 10 дек., день после прошёл: «Пауза была по …», дни до неё и после остаются в счёте.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'new',
+        before: '2026-12-10',
+        days: 5,
+        left: 23,
+        term: 30,
+        terms: [...NEW_TERMS],
+      },
+    },
+    warned: {
+      label: 'После предупреждения',
+      description:
+        'Предупреждение о записи уже было 17 дек.: дни в счёте коротко и строка — что будет после паузы.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'new',
+        days: 30,
+        warnedDay: '2026-12-17',
+        left: 30,
+        term: 30,
+        terms: [...NEW_TERMS],
       },
     },
     noLeft: {

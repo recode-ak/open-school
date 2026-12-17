@@ -11,12 +11,13 @@ import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   MentoringUiModuleDef,
   MyTasksScreenDef,
+  PAUSE_TEXTS,
   PeerReviewUiModuleDef,
   StreamCardScreenDef,
   StreamsUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
+import { type DataOf, DefText } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { learningCodes } from '../learning-codes';
 import {
@@ -166,9 +167,15 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
           studentId: STUDENT_RECORD,
           streamTitle: TITLE,
           days: 5,
+          title: `⏸ Учёба в потоке «${TITLE}» стоит 5 дн.`,
+          notice: `учёба в потоке «${TITLE}» стоит 5 дн`,
+          calmLine: CALM,
           mentorLine: MENTOR_SOON,
+          leftLine: '',
+          lapseLine: '',
           nextLine: NEXT,
           next: STEP,
+          offer: 'new',
         },
       },
     });
@@ -324,6 +331,99 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
       const outcome = await act(screen, 'drop', { confirmed: true });
 
       expect(outcome).toEqual({ kind: 'stayed', revision: 2, note: ENDED });
+    },
+  );
+});
+
+// Дело конца паузы — тот же вид дела, его открыл конец паузы: в простое есть
+// пауза, кончившаяся сроком (`pauseInIdleLastDay`). Тексты держит снимок
+// карточек бота; здесь — что решает код: вид, варианты паузы по `offer`.
+describe('дело «Учёба стоит» — вид конца паузы', () => {
+  /** Пауза по 23 дек. кончилась сроком; что можно с паузой — `offer`. */
+  const endedIdle = (offer: 'new' | 'extend' | 'none') =>
+    idleOf({
+      days: 3,
+      pauseInIdleLastDay: '2026-12-23',
+      mentorLearnsAt: Date.UTC(2026, 11, 25, 19),
+      lapse: {
+        warnAt: Date.UTC(2027, 0, 19, 19),
+        warned: false,
+        recordAt: Date.UTC(2027, 0, 23, 19),
+      },
+      pause: {
+        last: {
+          lastDay: '2026-12-23',
+          until: Date.UTC(2026, 11, 23, 19),
+          endedAt: Date.UTC(2026, 11, 23, 19),
+          endedBy: 'term',
+        },
+        count: 1,
+        days: 7,
+        termDays: 30,
+        leftDays: offer === 'none' ? 0 : 23,
+        offer,
+        ...(offer === 'none' ? { noneReason: 'no_left' } : {}),
+      },
+    });
+
+  const shownWith = async (idle: ReturnType<typeof idleOf>) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idle));
+    return { kit, screen: await open(kit) };
+  };
+
+  test.each([
+    { offer: 'extend', variants: ['study', 'extend', 'drop'] },
+    { offer: 'new', variants: ['study', 'pause', 'drop'] },
+    { offer: 'none', variants: ['study', 'drop'] },
+  ] as const)(
+    'пауза в простое, offer $offer — варианты $variants; в данных — последний день паузы и offer',
+    async ({ offer, variants }) => {
+      const { screen } = await shownWith(endedIdle(offer));
+
+      const shown = TaskCaseHost.caseOf(screen.view());
+      expect(shown?.variants.map((variant) => variant.action)).toEqual(
+        variants.map((name) => `studyStalledTask.${name}`),
+      );
+      expect(shown?.data).toMatchObject({ pauseLastDay: '2026-12-23', offer });
+    },
+  );
+
+  test('паузы не осталось — строка остатка «не осталось» со сроком потока, а не «осталось 0»', async () => {
+    const { screen } = await shownWith(endedIdle('none'));
+
+    expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
+      leftLine: DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
+    });
+  });
+
+  test('обычный вид (паузы в простое нет) — вариантов паузы нет и при остатке: они — Ф4', async () => {
+    const { screen } = await shownWith(idleOf());
+
+    const shown = TaskCaseHost.caseOf(screen.view());
+    expect(shown?.variants.map((variant) => variant.action)).toEqual([
+      'studyStalledTask.study',
+      'studyStalledTask.drop',
+    ]);
+    expect(shown?.data).not.toHaveProperty('pauseLastDay');
+  });
+
+  test.each(['extend', 'new'] as const)(
+    'вариант паузы при offer %s — экран срока паузы своей записи, UC не вызван',
+    async (offer) => {
+      const { kit, screen } = await shownWith(endedIdle(offer));
+      const before = kit.ucs.calls.length;
+
+      const outcome = await screen.act({
+        action: `studyStalledTask.${offer === 'extend' ? 'extend' : 'pause'}`,
+        revision: 1,
+        trace,
+      });
+
+      expect(outcome).toEqual(
+        movedTo('pauseTerm', { streamId: STREAM, studentId: STUDENT_RECORD }),
+      );
+      expect(kit.ucs.calls).toHaveLength(before);
     },
   );
 });

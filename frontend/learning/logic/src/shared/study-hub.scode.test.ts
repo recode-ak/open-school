@@ -54,6 +54,7 @@ import {
 //                окно возврата открыто / закрыто самим / восстановлено;
 //  paused      — одна запись потока 1 (шаг 4 текущий, 3/5) на паузе по 30 дек.;
 //  noPauseLeft — одна запись потока 1 (шаг 4 текущий, 3/5), паузы не осталось;
+//  pauseStudied — одна запись потока 1 (шаг 4 текущий, 3/5), паузу сегодня кончило занятие;
 //  programDone — одна запись потока 1 учится, дерево пройдено (5/5);
 //  advanced    — одна запись потока 1, исход «пройден», поток идёт;
 //  notAdvanced — `streamId` потока 2 при живой записи потока 1 (исход, 4/5);
@@ -378,6 +379,37 @@ describe('хаб учёбы — примеры и загрузка', () => {
               until: Date.UTC(2026, 11, 30, 19),
               number: 1,
               extensions: 0,
+            },
+            count: 1,
+            days: 14,
+            termDays: 30,
+            leftDays: 16,
+            offer: 'extend',
+          },
+        }),
+    },
+    {
+      name: 'pauseStudied',
+      what: 'паузу по 30 дек. сегодня кончило занятие, оно завершено — продлить можно, её последний день для абзаца',
+      params: {},
+      state: 'studying',
+      world: () =>
+        worldOf({
+          n: 1,
+          tree: treeAtStep(4),
+          session: {
+            last: {
+              ...SESSION_SELF.last,
+              startedAt: at(19, 9, 0),
+              endedAt: at(19, 10, 25),
+            },
+          } as WorldSession,
+          pause: {
+            last: {
+              lastDay: '2026-12-30',
+              until: Date.UTC(2026, 11, 30, 19),
+              endedAt: at(19, 9, 0),
+              endedBy: 'study',
             },
             count: 1,
             days: 14,
@@ -1460,6 +1492,46 @@ describe('хаб учёбы — пауза', () => {
     expect(screen.view().data).toMatchObject({
       record: { pause: { offer: 'none', usedUp: 30 } },
     });
+  });
+
+  /** Пауза по 30 дек. кончилась сегодня: `endedBy` — чем. */
+  const endedToday = (endedBy: 'term' | 'study'): PauseState => ({
+    last: {
+      lastDay: '2026-12-30',
+      until: Date.UTC(2026, 11, 30, 19),
+      endedAt: Date.UTC(2026, 11, 20, 6),
+      endedBy,
+    },
+    count: 1,
+    days: 14,
+    termDays: 30,
+    leftDays: 16,
+    offer: 'extend',
+  });
+
+  test('паузу кончило занятие сегодня — «⏸ Продлить паузу», запись несёт её последний день для абзаца «закончилась занятием»; не на паузе', async () => {
+    const screen = await openWith(endedToday('study'));
+
+    expect(pauseActions(screen)).toEqual(['extendPause']);
+    expect(screen.view().data).toMatchObject({
+      record: { pause: { offer: 'extend', studied: '2026-12-30' } },
+    });
+    expect(
+      (screen.view().data as { record: { pause: object } }).record.pause,
+    ).not.toHaveProperty('lastDay');
+  });
+
+  test('день после паузы — «⏸ Продлить паузу» без абзаца «закончилась занятием» и без «на паузе»', async () => {
+    const screen = await openWith(endedToday('term'));
+
+    expect(pauseActions(screen)).toEqual(['extendPause']);
+    expect(screen.view().data).toMatchObject({
+      record: { pause: { offer: 'extend' } },
+    });
+    const pause = (screen.view().data as { record: { pause: object } }).record
+      .pause;
+    expect(pause).not.toHaveProperty('studied');
+    expect(pause).not.toHaveProperty('lastDay');
   });
 
   test('идёт занятие — кнопок паузы нет', async () => {

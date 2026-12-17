@@ -9,6 +9,7 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { PAUSE_TEXTS } from './pause-data';
 import {
   ProgramCurrentStep,
   ProgramSessionSummary,
@@ -145,6 +146,12 @@ export const StepDoneScreenDef = ScreenDef.define({
     },
   },
   catches: [StudentErrors.STUDY_CLOSED, StudentErrors.SESSION_NOT_OPEN],
+  notes: {
+    pauseEnded: {
+      label: PAUSE_TEXTS.ended,
+      description: '«Начать занятие» кончило паузу: заметка над шагом занятия.',
+    },
+  },
   examples: {
     lessonInSession: {
       label: 'Урок пройден, занятие идёт',

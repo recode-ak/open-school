@@ -4,7 +4,7 @@
 
 Вид: Сторис (`story`) · id: `openSchoolUi/learning/takePause`
 
-Студент говорит, что какое-то время учиться не сможет: берёт паузу на неделю, две недели, остаток или свой срок — или продлевает идущую. Пока пауза идёт, о простое не пишут; занятие кончает паузу.
+Студент говорит, что какое-то время учиться не сможет: берёт паузу на неделю, две недели, остаток или свой срок — или продлевает идущую или кончившуюся сегодня. Пока пауза идёт, о простое не пишут; занятие кончает паузу.
 
 Код: `platform/ui/src/learning/take-pause/take-pause.story.ts`
 
@@ -13,6 +13,8 @@
 - Старт: [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Продлить паузу](studyHub.md#extendPause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Пауза](studyHub.md#pause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
+- Вариант [⏸ Продлить паузу](index.md#studyStalledTask/extend) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
+- Вариант [⏸ Пауза](index.md#studyStalledTask/pause) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
 
 ## Переходы
 
@@ -35,5 +37,5 @@
 ### `outcomes`
 
 ```json
-[{"name":"paused","label":"Пауза взята","description":"Студент взял или продлил паузу: хаб записи потока с заметкой о дне конца паузы.","exits":[{"screen":"openSchoolUi/learning/pauseTerm","exit":"taken"},{"screen":"openSchoolUi/learning/pauseTerm","exit":"extended"}],"after":{"screen":"openSchoolUi/learning/studyHub","from":{"streamId":"streamId"}}},{"name":"left","label":"Учёба покинута","description":"Паузы не осталось, и студент покинул учёбу: хаб записи потока с заметкой итога.","exits":[{"screen":"openSchoolUi/learning/pauseTerm","exit":"left"}],"after":{"screen":"openSchoolUi/learning/studyHub","from":{"streamId":"streamId"}}}]
+[{"name":"paused","label":"Пауза взята","description":"Студент взял, продлил паузу или вернул прежний конец («как было»): хаб записи потока с заметкой о дне конца паузы; было предупреждение — ещё строка с датами цепочки после паузы.","exits":[{"screen":"openSchoolUi/learning/pauseTerm","exit":"taken"},{"screen":"openSchoolUi/learning/pauseTerm","exit":"takenWarned"},{"screen":"openSchoolUi/learning/pauseTerm","exit":"extended"},{"screen":"openSchoolUi/learning/pauseTerm","exit":"extendedWarned"},{"screen":"openSchoolUi/learning/pauseTerm","exit":"again"},{"screen":"openSchoolUi/learning/pauseTerm","exit":"againWarned"}],"after":{"screen":"openSchoolUi/learning/studyHub","from":{"streamId":"streamId"}}},{"name":"left","label":"Учёба покинута","description":"Паузы не осталось, и студент покинул учёбу: хаб записи потока с заметкой итога.","exits":[{"screen":"openSchoolUi/learning/pauseTerm","exit":"left"}],"after":{"screen":"openSchoolUi/learning/studyHub","from":{"streamId":"streamId"}}}]
 ```

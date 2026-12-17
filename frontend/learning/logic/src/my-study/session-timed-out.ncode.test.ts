@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { StudyHubScreenDef } from '@o-scl/ui';
+import { SessionTimedOutNotificationDef, StudyHubScreenDef } from '@o-scl/ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { SessionTimedOutNotificationCode } from './session-timed-out.ncode';
 
@@ -62,5 +62,29 @@ describe('sessionTimedOut — ссылка', () => {
         payload,
       ),
     ).toEqual([StudyHubScreenDef.at({ streamId: STREAM })]);
+  });
+});
+
+describe('sessionTimedOut — заметка «Я занимался — вернуть»', () => {
+  const INPUT = { studentId: STUDENT, streamId: STREAM };
+
+  test('возврат кончил паузу — заметка «пауза закончилась» после ответа действия', () => {
+    expect(
+      code.done?.({
+        action: 'return',
+        input: INPUT,
+        output: { idleMinutes: 60, pauseEnded: { lastDay: '2026-12-30' } },
+      }),
+    ).toEqual(SessionTimedOutNotificationDef.notes.pauseEnded.with());
+  });
+
+  test('паузы не было — заметки нет, только ответ действия', () => {
+    expect(
+      code.done?.({
+        action: 'return',
+        input: INPUT,
+        output: { idleMinutes: 60 },
+      }),
+    ).toBeUndefined();
   });
 });

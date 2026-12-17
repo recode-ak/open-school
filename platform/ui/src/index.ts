@@ -35,6 +35,7 @@ export { MyStudyStoryDef } from './learning/my-study/my-study.story';
 export { SessionReminderNotificationDef } from './learning/my-study/session-reminder.notification';
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
 export { ResumeStudyStoryDef } from './learning/resume-study/resume-study.story';
+export { STALLED_TEXTS } from './learning/resume-study/stalled-data';
 export { StudyStalledTaskPlugDef } from './learning/resume-study/study-stalled-task.plug';
 export {
   PAUSE_TERM_TEXTS,
@@ -176,6 +177,7 @@ export {
   IDLE_MENTOR_ADVICE,
   KEEP_TERM_TEXTS,
 } from './streams/shared/idle-data';
+export { LAPSE_PAUSE_TEXTS } from './streams/shared/lapse-data';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   GROUP_OUTSIDER_NOTES,

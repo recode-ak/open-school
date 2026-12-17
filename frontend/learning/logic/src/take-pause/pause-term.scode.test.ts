@@ -219,7 +219,7 @@ describe('экран паузы — решение', () => {
     expect(outcome).toEqual({
       kind: 'exited',
       exit: 'taken',
-      data: { streamId: STREAM, date: '23 дек.', after: '' },
+      data: { streamId: STREAM, date: '23 дек.', none: '' },
     });
   });
 
@@ -238,9 +238,208 @@ describe('экран паузы — решение', () => {
     expect(outcome).toEqual({
       kind: 'exited',
       exit: 'extended',
-      data: { streamId: STREAM, date: '27 мая.', after: '' },
+      data: { streamId: STREAM, date: '27 мая.', none: '' },
     });
   });
+});
+
+/** Пауза по 23 дек. кончилась сроком — сегодня день после: продлить встык. */
+const DAY_AFTER: PauseState = {
+  last: {
+    lastDay: '2026-12-23',
+    until: UNTIL,
+    endedAt: UNTIL,
+    endedBy: 'term',
+  },
+  count: 1,
+  days: 7,
+  termDays: 30,
+  leftDays: 23,
+  offer: 'extend',
+};
+
+/** Конец паузы по 30 дек. — начало дня школы 31 дек. */
+const STUDIED_UNTIL = Date.UTC(2026, 11, 30, 19);
+
+/** Пауза по 30 дек. кончилась занятием сегодня (17 дек.): продлить или «как было». */
+const STUDIED: PauseState = {
+  last: {
+    lastDay: '2026-12-30',
+    until: STUDIED_UNTIL,
+    endedAt: Date.UTC(2026, 11, 17, 6),
+    endedBy: 'study',
+  },
+  count: 1,
+  days: 7,
+  termDays: 30,
+  leftDays: 23,
+  offer: 'extend',
+};
+
+describe('экран паузы — после конца паузы', () => {
+  test('день после: вид extend по кончившейся сроком, «Ещё неделя» встык; срок — с seenUntil её конца, иначе домен отказал бы «пауза изменилась»', async () => {
+    const kit = kitOf(DAY_AFTER, ONGOING_ENDS);
+    const screen = await open(kit);
+
+    const data = dataOf(screen);
+    expect(data.view).toBe('extend');
+    expect(data.ended).toBe('term');
+    expect(data.lastDay).toBe('2026-12-23');
+    expect(data.terms.map((term) => term.label)).toEqual([
+      'Ещё неделя',
+      'Ещё две недели',
+    ]);
+
+    await act(screen, 'term', { term: '7d' });
+
+    expect(callsOf(kit, 'takePause')).toStrictEqual([
+      { ...PARAMS, term: '7d', seenUntil: UNTIL },
+    ]);
+  });
+
+  test('кончилась занятием сегодня: «Как было — по …» первой строкой, сроки «Неделя» и «Две недели» от сегодня; «как было» — вход asBefore с seenUntil её конца', async () => {
+    const kit = kitOf(STUDIED, { ...endsOf(23), asBefore: '2026-12-30' });
+    const screen = await open(kit);
+
+    const data = dataOf(screen);
+    expect(data.ended).toBe('study');
+    expect(data.lastDay).toBe('2026-12-30');
+    expect(data.terms).toEqual([
+      {
+        key: 'asBefore',
+        label: 'Как было — по 30 дек.',
+        kind: 'asBefore',
+        lastDay: '2026-12-30',
+      },
+      { key: '7d', label: 'Неделя', kind: 'week', lastDay: '2026-12-23' },
+      {
+        key: '14d',
+        label: 'Две недели',
+        kind: 'twoWeeks',
+        lastDay: '2026-12-30',
+      },
+    ]);
+
+    await act(screen, 'term', { term: 'asBefore' });
+
+    expect(callsOf(kit, 'takePause')).toStrictEqual([
+      { ...PARAMS, term: 'asBefore', seenUntil: STUDIED_UNTIL },
+    ]);
+  });
+
+  test('кончилась занятием, а «как было» не пройдёт (домен не дал дня) — строки нет', async () => {
+    const screen = await open(kitOf(STUDIED, endsOf(23)));
+
+    expect(dataOf(screen).terms.map((term) => term.key)).toEqual(['7d', '14d']);
+  });
+});
+
+describe('экран паузы — счёт без пауз', () => {
+  /** Простой с днями `days`, паузой в нём и предупреждением 17 дек. */
+  const counted = (pause: PauseState, ends?: PauseEnds) => {
+    const kit = kitOf(pause, ends);
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok({
+        ...idleOf(pause, ends),
+        days: 5,
+        pauseInIdleLastDay: '2026-12-10',
+        lapse: {
+          warnAt: Date.UTC(2026, 11, 16, 19),
+          warned: true,
+          recordAt: Date.UTC(2026, 11, 20, 19),
+        },
+      }),
+    );
+    return kit;
+  };
+
+  test('новая пауза в простое после прошлой: «Пауза была по …», дни в счёте, день предупреждения по зоне', async () => {
+    const data = dataOf(await open(counted(fresh(23), endsOf(23))));
+
+    expect(data.before).toBe('2026-12-10');
+    expect(data.days).toBe(5);
+    expect(data.warnedDay).toBe('2026-12-17');
+  });
+
+  test('дней в счёте нет, паузы в простое и предупреждения не было — строк нет', async () => {
+    const data = dataOf(await open(kitOf(fresh(30), endsOf(30))));
+    const zero = await open(
+      (() => {
+        const kit = kitOf(fresh(30), endsOf(30));
+        kit.ucs.answer(GetStudentIdleUcDef, () =>
+          ok({
+            ...idleOf(fresh(30), endsOf(30)),
+            days: 0,
+            lapse: { warnAt: UNTIL, warned: false, recordAt: UNTIL },
+          }),
+        );
+        return kit;
+      })(),
+    );
+
+    expect(data.days).toBe(2);
+    expect('before' in data).toBe(false);
+    expect('days' in dataOf(zero)).toBe(false);
+    expect('warnedDay' in dataOf(zero)).toBe(false);
+  });
+
+  test('продление — строк счёта нет: их нет в образцах продления', async () => {
+    const data = dataOf(await open(counted(ONGOING, ONGOING_ENDS)));
+
+    expect('before' in data).toBe(false);
+    expect('days' in data).toBe(false);
+    expect('warnedDay' in data).toBe(false);
+  });
+});
+
+/** Даты цепочки после паузы (К1): обходы 31 дек. и 4 янв. по зоне школы. */
+const LAPSE_AFTER = {
+  warnAt: Date.UTC(2026, 11, 30, 19),
+  recordAt: Date.UTC(2027, 0, 3, 19),
+};
+
+describe('экран паузы — итог', () => {
+  test.each([
+    { result: 'taken', term: '7d', exit: 'taken' },
+    { result: 'extended', term: '7d', exit: 'extended' },
+    { result: 'extended', term: 'asBefore', exit: 'again' },
+  ] as const)(
+    '$result по сроку $term — выход $exit одной строкой; было предупреждение — $exit + Warned с датами цепочки после паузы',
+    async ({ result, term, exit }) => {
+      const quiet = kitOf(STUDIED, { ...endsOf(23), asBefore: '2026-12-30' });
+      quiet.ucs.answer(TakePauseUcDef, () =>
+        ok({ result, until: STUDIED_UNTIL, lastDay: '2026-12-30' }),
+      );
+      const warned = kitOf(STUDIED, { ...endsOf(23), asBefore: '2026-12-30' });
+      warned.ucs.answer(TakePauseUcDef, () =>
+        ok({
+          result,
+          until: STUDIED_UNTIL,
+          lastDay: '2026-12-30',
+          lapseAfter: LAPSE_AFTER,
+        }),
+      );
+
+      const single = await act(await open(quiet), 'term', { term });
+      const twoLines = await act(await open(warned), 'term', { term });
+
+      expect(single).toEqual({
+        kind: 'exited',
+        exit,
+        data: { streamId: STREAM, date: '30 дек.', none: '' },
+      });
+      expect(twoLines).toEqual({
+        kind: 'exited',
+        exit: `${exit}Warned`,
+        data: {
+          streamId: STREAM,
+          date: '30 дек.',
+          warnAt: '31 дек.',
+          recordAt: '4 янв.',
+        },
+      });
+    },
+  );
 });
 
 describe('экран паузы — отказы', () => {

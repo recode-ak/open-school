@@ -1,5 +1,6 @@
 import {
   GetStreamUcDef,
+  GetStudentIdleUcDef,
   ListAbandonmentRecipientsUcDef,
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
@@ -10,6 +11,7 @@ import {
   LONG_STREAM_TITLE,
   StreamTitle,
 } from '../shared/inactivity-data';
+import { LapseDays, PauseLastDay } from '../shared/lapse-data';
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
 
@@ -27,13 +29,14 @@ const EXAMPLE_PAYLOAD = {
  * занятий потока: прогресс сохранён, вернуться в этот поток — через ментора,
  * в другой — через курс. Адресата выбирает `ListAbandonmentRecipientsUcDef`
  * (поле `userId` — только у записи платформы); название потока читается от
- * имени студента (не прочиталось — без него). Ссылка — карточка потока.
+ * имени студента (не прочиталось — без него); была пауза в простое — дни и её
+ * последний день (`getStudentIdle`, К4). Ссылка — карточка потока.
  */
 export const StudentLapsedNotificationDef = NotificationDef.define({
   name: 'studentLapsed',
   label: 'Ты перестал учиться',
   description:
-    'Студенту сообщают, что записано «перестал учиться» в потоке: прогресс сохранён; вернуться в этот поток — написать ментору, в другой — открыть курс и выбрать поток. Ссылка — карточка потока.',
+    'Студенту сообщают, что записано «перестал учиться» в потоке (после паузы в простое — строка «Занятий не было N дн., не считая паузы по …»): прогресс сохранён; вернуться в этот поток — написать ментору, в другой — открыть курс и выбрать поток. Ссылка — карточка потока.',
   event: StudentEvents.abandoned,
   recipients: {
     from: 'query',
@@ -46,9 +49,11 @@ export const StudentLapsedNotificationDef = NotificationDef.define({
     },
     fields: ['userId'],
   },
-  reads: [GetStreamUcDef],
+  reads: [GetStreamUcDef, GetStudentIdleUcDef],
   data: v.object({
     streamTitle: v.optional(StreamTitle),
+    days: v.optional(LapseDays),
+    pauseLastDay: v.optional(PauseLastDay),
   }),
   links: () => [StreamCardScreenDef],
   examples: {
@@ -57,6 +62,17 @@ export const StudentLapsedNotificationDef = NotificationDef.define({
       description: 'Запись платформы по сроку без занятий потока.',
       payload: EXAMPLE_PAYLOAD,
       data: { streamTitle: INACTIVITY_EXAMPLE.streamTitle },
+    },
+    afterPause: {
+      label: 'После паузы',
+      description:
+        'В этом простое была пауза по 23 дек.: строка дней — без неё, «не считая паузы по 23 дек.».',
+      payload: EXAMPLE_PAYLOAD,
+      data: {
+        streamTitle: INACTIVITY_EXAMPLE.streamTitle,
+        days: 34,
+        pauseLastDay: '2026-12-23',
+      },
     },
     long: {
       label: 'Длинное название',

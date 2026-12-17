@@ -119,6 +119,25 @@ describe('lapseWarning — данные и ссылки', () => {
     },
   );
 
+  test('пауза в простое кончилась сроком — её последний день в данных: «не считая паузы по …»', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      ok({
+        ...idleOf({ ...STEP, lessonTitle: 'Слои', lessonIndex: 2 }),
+        pauseInIdleLastDay: '2026-12-23',
+      }),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({
+        streamTitle: 'Поток 1',
+        days: 30,
+        next: STEP,
+        pauseLastDay: '2026-12-23',
+      }),
+    );
+  });
+
   test('Н-1. отказ чтения потока — данные без названия', async () => {
     const stub = stubOf().answer(
       GetStreamUcDef,

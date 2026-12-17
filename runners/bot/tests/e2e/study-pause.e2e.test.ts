@@ -34,6 +34,10 @@ const WEEK = 'Неделя';
 const START = '▶️ Начать занятие';
 const STUDYING = 'Учёба: ▶️ Учишься';
 const PAUSE_ENDED = '⏸ Пауза закончилась — с возвращением.';
+const TO_TASK = '▶️ К задаче';
+const STREAM_TITLE = 'JS Core — Поток 2';
+const EXTEND = '⏸ Продлить паузу';
+const ONE_MORE_WEEK = 'Ещё неделя';
 
 /** 5-й день без занятий Андрея. */
 const FIFTH_DAY = CORE_EDUCATION_ANCHOR.getTime() - 10 * DAY;
@@ -41,6 +45,11 @@ const FIFTH_DAY = CORE_EDUCATION_ANCHOR.getTime() - 10 * DAY;
 /** Последний день паузы на неделю, взятой в 5-й день: шестой день после. */
 const LAST_DAY = LocalZone.shortDay(
   LocalZone.of(TEST_SCHOOL.timeZone).dayOf(FIFTH_DAY + 6 * DAY),
+);
+
+/** Последний день той же паузы, продлённой на неделю встык. */
+const EXTENDED_DAY = LocalZone.shortDay(
+  LocalZone.of(TEST_SCHOOL.timeZone).dayOf(FIFTH_DAY + 13 * DAY),
 );
 
 const labelsOf = (person: BotPerson): string[] =>
@@ -106,5 +115,29 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
 
     await andrey().say('/study');
     expect(andrey().last().text).toContain(STUDYING);
+  });
+
+  test('пауза истекла, не вернулся: обход дня после → «Новое дело» конца паузы → «⏸ Продлить паузу» → «Ещё неделя» → хаб, дела нет', async () => {
+    await andrey().say('/start');
+    await andrey().press(STUDY);
+    await andrey().press(PAUSE);
+    await andrey().press(WEEK);
+
+    clockOf(world).advance(7 * DAY);
+    expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
+    await world.settled();
+    expect(andrey().last().text).toContain(
+      `📋 Новое дело: пауза в потоке «${STREAM_TITLE}» закончилась.`,
+    );
+
+    await andrey().press(TO_TASK);
+    await andrey().press(EXTEND);
+    await andrey().press(ONE_MORE_WEEK);
+    expect(andrey().last().text).toContain(
+      `⏸ Пауза продлена: по ${EXTENDED_DAY}`,
+    );
+
+    await world.settled();
+    expect(await openTasksOf(world, ANDREY_TG)).toBe(0);
   });
 });

@@ -241,17 +241,27 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
   }
 
   /**
-   * Пауза учащегося для хаба: что можно сейчас, последний день идущей и —
+   * Пауза учащегося для хаба: что можно сейчас, последний день идущей или
+   * кончившейся сегодня занятием и —
    * когда паузы брались до конца (`no_left`: срок потока — не меньше дня,
    * значит, паузы брались) — срок потока для строки «не осталось».
    */
   private static pause(pause: PauseState): HubPause {
     const usedUp = pause.noneReason === 'no_left';
+    // Продлить можно без идущей паузы — значит, она кончилась сегодня; занятием —
+    // абзац «закончилась занятием» (правило дня — у домена, `offer`).
+    const studied =
+      pause.offer === 'extend' &&
+      pause.current === undefined &&
+      pause.last?.endedBy === 'study'
+        ? pause.last.lastDay
+        : undefined;
     return {
       offer: pause.offer,
       ...(pause.current === undefined
         ? {}
         : { lastDay: pause.current.lastDay }),
+      ...(studied === undefined ? {} : { studied }),
       ...(usedUp ? { usedUp: pause.termDays } : {}),
     };
   }

@@ -200,6 +200,42 @@ const idleOf = (
   ...extra,
 });
 
+/**
+ * Простой дела конца паузы, остаток 23 из 30: `extend` — пауза по 14 дек.
+ * кончилась сроком, сегодня (15 дек.) день после; `new` — пауза по 12 дек.,
+ * день после прошёл.
+ */
+const pauseEndedOf = (
+  offer: 'new' | 'extend',
+  extra: Partial<OutputOf<typeof GetStudentIdleUcDef>> = {},
+): OutputOf<typeof GetStudentIdleUcDef> => {
+  const day = offer === 'extend' ? 14 : 12;
+  return idleOf({
+    days: 3,
+    pauseInIdleLastDay: `2026-12-${day}`,
+    mentorLearnsAt: Date.UTC(2026, 11, day + 2, 19),
+    lapse: {
+      warnAt: Date.UTC(2027, 0, 9, 19),
+      warned: false,
+      recordAt: Date.UTC(2027, 0, 13, 19),
+    },
+    pause: {
+      last: {
+        lastDay: `2026-12-${day}`,
+        until: Date.UTC(2026, 11, day, 19),
+        endedAt: Date.UTC(2026, 11, day, 19),
+        endedBy: 'term',
+      },
+      count: 1,
+      days: 7,
+      termDays: 30,
+      leftDays: 23,
+      offer,
+    },
+    ...extra,
+  });
+};
+
 // — заявка в группу и участник без основания (организатор) —
 
 const ORGANIZER = '00000000-0000-4000-8000-0000000a0001';
@@ -332,6 +368,40 @@ const CASES: readonly CardCase[] = [
         kit,
         GetStudentIdleUcDef,
         idleOf({ days: 7, mentorNoticedAt: NOW - DAY, next: undefined }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'конец паузы: день после, ментор узнает датой, следующий шаг есть',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(kit, GetStudentIdleUcDef, pauseEndedOf('extend'));
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'конец паузы, назавтра: новая пауза, ментор знает, после предупреждения, шага нет',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        // Пауза взята после предупреждения: новое — в день после (13 дек.),
+        // ментору — через 2 дня (15 дек.), запись — через 4 (17 дек.).
+        pauseEndedOf('new', {
+          mentorNoticedAt: Date.UTC(2026, 11, 14, 19),
+          next: undefined,
+          lapse: {
+            warnAt: Date.UTC(2026, 11, 12, 19),
+            warned: true,
+            recordAt: Date.UTC(2026, 11, 16, 19),
+          },
+        }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
     },

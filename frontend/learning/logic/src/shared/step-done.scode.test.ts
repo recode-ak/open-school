@@ -389,6 +389,27 @@ describe('шаг завершён — действия', () => {
     );
   });
 
+  test('«Начать занятие» кончило паузу — переход на текущий шаг с заметкой «пауза закончилась»', async () => {
+    const kit = programWorld('student')
+      .withTree(treeAtStep(4))
+      .withSession(closedBy('timeout'))
+      .withPauseEnded('2026-12-30')
+      .kit();
+    const screen = await open(kit, 'student', LESSON_DONE);
+
+    const outcome = await screen.act({ action: 'begin', revision: 1, trace });
+
+    expect(outcome).toEqual({
+      ...movedTo('studyStep', {
+        streamId: STREAM,
+        projectId: projectId(1),
+        lessonId: lessonId(2),
+        stepId: stepId(4),
+      }),
+      note: '⏸ Пауза закончилась — с возвращением.',
+    });
+  });
+
   test('«Начать занятие» закрыло занятие в другом потоке (closedElsewhere): адрес шага несёт closedStreamId этого потока', async () => {
     const kit = programWorld('student')
       .withTree(treeAtStep(4))
