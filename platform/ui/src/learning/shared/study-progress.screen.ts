@@ -60,7 +60,7 @@ const STUDYING = {
   stepTimes: TIMED_BANDS,
   enrolledAt: ENROLLED_AT,
   days: 15,
-  sessions: { count: 0, closed: 0, unclosed: 0 },
+  sessions: { count: 6, closed: 5, unclosed: 1 },
 };
 
 /** Прогресс «программа пройдена»: все шаги закрыты, текущих проекта и урока нет. */
@@ -72,7 +72,7 @@ const FINISHED = {
   stepTimes: TIMED_BANDS,
   enrolledAt: ENROLLED_AT,
   days: 15,
-  sessions: { count: 0, closed: 0, unclosed: 0 },
+  sessions: { count: 6, closed: 5, unclosed: 1 },
 };
 
 /** Прогресс закрытой записи: ушёл на шаге 3, прогресс виден, как у живой. */
@@ -86,7 +86,7 @@ const LEFT = {
   stepTimes: TIMED_BANDS,
   enrolledAt: ENROLLED_AT,
   days: 15,
-  sessions: { count: 0, closed: 0, unclosed: 0 },
+  sessions: { count: 6, closed: 5, unclosed: 1 },
 };
 
 /** Запись примеров: её id — адрес экрана. */
@@ -177,7 +177,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
           hours: v.pipe(v.number(), v.description('Часов назад')),
         }),
         v.description(
-          'Последнее занятие; нет — запись не учится или активности ещё не было',
+          'Последнее занятие; нет — запись не учится или занятий ещё не было',
         ),
       ),
     ),
@@ -336,14 +336,13 @@ export const StudyProgressScreenDef = ScreenDef.define({
     noTime: {
       label: 'Шагов ещё не пройдено',
       description:
-        'Студент только начал: текущие проект и урок есть, медианы нет, во всех диапазонах времени ноль шагов.',
+        'Студент только начал: шаг выдан, занятий не было — строки «Последнее занятие» нет; текущие проект и урок есть, медианы нет, во всех диапазонах времени ноль шагов.',
       params: { studentId: RECORD },
       data: {
         audience: 'student',
         streamId: STREAM,
         student: { state: 'studying', signs: [] },
         status: { kind: 'onTrack' },
-        lastActivity: { hours: 30 },
         progress: {
           title: TITLE,
           module: { completed: 0, total: 5 },

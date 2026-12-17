@@ -299,6 +299,12 @@ export const StudentCardVo = v.pipe(
         'Была ли активность; false — часы 0 не означают «только что»',
       ),
     ),
+    hoursSinceLastStudy: v.pipe(
+      v.optional(v.number()),
+      description(
+        'Часов с последнего занятия; нет — занятий не было (выдача шага не занятие)',
+      ),
+    ),
     sessions: SessionStatsVo,
   }),
   description('Карточка студента'),

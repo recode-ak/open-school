@@ -25,7 +25,8 @@ const DAY_HOURS = 24;
  * «Ждёт итога» важнее отставания; у итога, выбывшего и не начавшего учёбу
  * статуса нет. Причину отставания (пауза или темп ниже группы) даёт домен
  * (`lagReason`), порогов здесь нет. Последнее занятие — только при учёбе и
- * только если активность была.
+ * только если занятия были: часы — с занятия (`hoursSinceLastStudy`), а не
+ * с активности простоя — выдача шага и возврат в поток занятием не считаются.
  */
 export class StudyStatus {
   private constructor() {}
@@ -34,17 +35,20 @@ export class StudyStatus {
     state: StudyRecordStateName,
     card: Pick<
       StudentCard,
-      'lagLevel' | 'lagReason' | 'hasActivity' | 'hoursSinceLastActivity'
+      | 'lagLevel'
+      | 'lagReason'
+      | 'hoursSinceLastActivity'
+      | 'hoursSinceLastStudy'
     >,
   ): StudyStatusData {
     if (state !== 'studying' && state !== 'programDone') return {};
-    const hours = card.hoursSinceLastActivity;
+    const hours = card.hoursSinceLastStudy;
     return {
       status:
         state === 'programDone'
           ? { kind: 'awaitsOutcome' }
           : StudyStatus.pace(card),
-      ...(card.hasActivity ? { lastActivity: { hours } } : {}),
+      ...(hours === undefined ? {} : { lastActivity: { hours } }),
     };
   }
 

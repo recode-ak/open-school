@@ -90,6 +90,22 @@ export type WorldWatch = {
   readonly hoursSinceLastActivity: number;
   /** Была ли активность; по умолчанию была. */
   readonly hasActivity?: boolean;
+  /**
+   * Часов с последнего занятия; по умолчанию — часы простоя, если активность
+   * была, иначе занятий нет. Без занятий при активности — `null`.
+   */
+  readonly hoursSinceLastStudy?: number | null;
+};
+
+/** Часы с последнего занятия в карточке по `WorldWatch.hoursSinceLastStudy`. */
+const lastStudyOf = (watch: WorldWatch): { hoursSinceLastStudy?: number } => {
+  const hours =
+    watch.hoursSinceLastStudy === undefined
+      ? watch.hasActivity === false
+        ? null
+        : watch.hoursSinceLastActivity
+      : watch.hoursSinceLastStudy;
+  return hours === null ? {} : { hoursSinceLastStudy: hours };
 };
 
 /** Отставания нет, последняя активность час назад: так мир отвечает по умолчанию. */
@@ -443,6 +459,7 @@ const progressCard = (
           }
         : {}),
       hasActivity: watch.hasActivity ?? true,
+      ...lastStudyOf(watch),
       sessions,
     },
   };

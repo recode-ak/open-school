@@ -327,7 +327,7 @@ export const StudentCardScreenDef = ScreenDef.define({
                 hours: v.pipe(v.number(), v.description('Часов назад')),
               }),
               v.description(
-                'Последнее занятие; нет — записи не учатся или активности не было',
+                'Последнее занятие; нет — записи не учатся или занятий не было',
               ),
             ),
           ),
