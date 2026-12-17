@@ -20,14 +20,21 @@ import {
   STREAM_TASK_KINDS,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
-import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
+import { ListMyTasksUcDef, TaskEvents } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
 import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
-import { type AnyUseCaseDef, type OutputOf, ok } from 'dmg-core';
+import { type AnyUseCaseDef, type OutputOf, ok, UserCaller } from 'dmg-core';
+import { InProcEventBus } from 'dmg-core/app';
+import { MemoryLogger } from 'dmg-core/testing';
+import { type DeliveredNotification, UiNotifier } from 'dmg-ui/server';
+import { MemoryUiObserver } from 'dmg-ui/testing';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
+import { envelopeOf } from '../../tests/helpers/envelope-of';
 import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
 import { TestClock } from '../../tests/helpers/test-clock';
+import { waitUntil } from '../../tests/helpers/wait-until';
+import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
@@ -42,6 +49,10 @@ import { OpenSchoolBotViews } from './open-school-bot-views';
 // «Ждёт» сегодня) — снимок превью `myTasks`. Полнота: у каждого вклада места
 // «вид дела» набора есть случай. Часы заморожены: «⏳ Ждёт» считает дни от
 // «сейчас».
+// «📋 Новое дело» тех же случаев — настоящий уведомитель приложения бота
+// (`UiNotifier`) на событии открытия дела: вклад грузится хозяином
+// «уведомление» (данные бывают другими, чем на экране), строка — `notice`
+// вклада; примеры `newCase` в превью — только условный вклад.
 
 /** «Сейчас» снимков: 15.12.2026 09:00 UTC. */
 const NOW = Date.UTC(2026, 11, 15, 9);
@@ -504,6 +515,12 @@ const CASES: readonly CardCase[] = [
 
 const renderer = new TelegramSnapshotRenderer(OpenSchoolBotViews.ofSet());
 
+/**
+ * Ключ дела у владельца — один id (`refs` первым полем), как в домене: адрес
+ * «Моих задач» в ссылке «Нового дела» держит ключ до 100 знаков.
+ */
+const keyOf = (card: CardCase): string => Object.values(card.refs)[0] ?? '';
+
 /** Карточка случая: «Мои задачи» с одной задачей вида — текст и ряды, как в Telegram. */
 const cardOf = async (card: CardCase): Promise<string> => {
   const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
@@ -513,7 +530,7 @@ const cardOf = async (card: CardCase): Promise<string> => {
     task: {
       taskId: TASK,
       kind: card.kind,
-      key: Object.values(card.refs).join(':'),
+      key: keyOf(card),
       refs: { ...card.refs },
       openedAt: NOW - 3 * DAY,
     },
@@ -530,6 +547,67 @@ const cardOf = async (card: CardCase): Promise<string> => {
   return renderer.screen(screen.view());
 };
 
+/**
+ * «📋 Новое дело» случая: уведомитель приложения бота на коде набора, событие
+ * открытия дела у исполнителя `viewer`, ответы чтений вклада — те же, что у
+ * карточки; печать — как в Telegram.
+ */
+const noticeOf = async (card: CardCase): Promise<string> => {
+  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+  card.answer(kit);
+  const logger = new MemoryLogger();
+  const bus = new InProcEventBus(logger);
+  const delivered: DeliveredNotification[] = [];
+  const notifier = new UiNotifier({
+    app: OpenSchoolBotUiAppDef,
+    codes: OpenSchoolBotCodes.of(TEST_SCHOOL),
+    dispatch: {
+      dispatch: ({ module, uc, input }) =>
+        kit.ucs.call({
+          module: module.name,
+          uc: uc.name,
+          input,
+          eventId: 'event-1',
+        }),
+    },
+    callers: {
+      resolve: async (uuid) => ok(new UserCaller(subjectOf(uuid).subject)),
+    },
+    delivery: {
+      deliver: async (notification) => {
+        delivered.push(notification);
+      },
+    },
+    places: { deliver: async () => {} },
+    observer: new MemoryUiObserver(),
+    context: { bus, logger },
+  });
+  const stop = notifier.start();
+  try {
+    bus.publish(
+      envelopeOf(TaskEvents.opened, {
+        kind: card.kind,
+        key: keyOf(card),
+        refs: { ...card.refs },
+        executorId: card.viewer,
+      }),
+    );
+    await waitUntil(() => delivered.length > 0 || logger.records.length > 0);
+  } finally {
+    stop();
+  }
+  expect(logger.records).toEqual([]);
+  const [note] = delivered;
+  if (note === undefined) throw new Error('«Новое дело» не доставлено');
+  return renderer.notification({
+    notification: note.notification,
+    data: note.data,
+    actions: note.actions.map((action) => action.name),
+    links: note.links,
+    outlinks: note.outlinks ?? [],
+  });
+};
+
 let clock: TestClock;
 beforeAll(() => {
   clock = new TestClock(NOW);
@@ -540,6 +618,14 @@ describe('снимки карточек видов дела «Моих зада�
   for (const card of CASES) {
     test(`${card.kind} ${card.name}`, async () => {
       expect(await cardOf(card)).toMatchSnapshot();
+    });
+  }
+});
+
+describe('снимки «📋 Новое дело» видов дела', () => {
+  for (const card of CASES) {
+    test(`${card.kind} ${card.name}`, async () => {
+      expect(await noticeOf(card)).toMatchSnapshot();
     });
   }
 });
