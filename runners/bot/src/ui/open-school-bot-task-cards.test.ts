@@ -1,0 +1,541 @@
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  setSystemTime,
+  test,
+} from 'bun:test';
+import { TEST_SCHOOL } from '@o-scl/assembly';
+import { GetCourseUcDef } from '@o-scl/domain/course/contract';
+import {
+  GetMyCampaignsUcDef,
+  type MyCampaignCard,
+  PEER_REVIEW_TASK_KINDS,
+} from '@o-scl/domain/peer-review/contract';
+import {
+  GetRespondentViewUcDef,
+  QUESTIONNAIRE_TASK_KINDS,
+} from '@o-scl/domain/questionnaire/contract';
+import {
+  GetGroupJoinRequestUcDef,
+  GetGroupOutsiderUcDef,
+  GetStreamUcDef,
+  GetStudentIdleUcDef,
+  GetStudentProgressUcDef,
+  ListEnrollmentRequestsUcDef,
+  STREAM_TASK_KINDS,
+  type StreamWithRights,
+} from '@o-scl/domain/stream/contract';
+import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
+import { type AnyUseCaseDef, type OutputOf, ok } from 'dmg-core';
+import { RuntimeKit } from 'dmg-ui/testing/fixtures';
+import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
+import { OpenSchoolBotCodes } from './open-school-bot-codes';
+import { OpenSchoolBotViews } from './open-school-bot-views';
+
+// Снимки карточки каждого вида дела «📋 Мои задачи»: настоящий код экрана
+// задач и код вклада вида в наборе бота, подставлен только домен (ответы UC);
+// печать — как в Telegram (`TelegramSnapshotRenderer`): текст целиком и ряды
+// кнопок. Изменение вёрстки карточки вклада видно в diff этого снимка.
+// Случаи вида: «всё заполнено» и, где строка показа может опустеть после
+// подстановки или вариант бывает скрыт, — «минимум». Ветки показа («дела
+// нет», отказы чтений, решения) держат тесты кода вкладов
+// `*-task.pcode.test.ts`; вёрстку сервиса на условном деле (листание, «✉️»,
+// «Ждёт» сегодня) — снимок превью `myTasks`. Полнота: у каждого вклада места
+// «вид дела» набора есть случай. Часы заморожены: «⏳ Ждёт» считает дни от
+// «сейчас».
+
+/** «Сейчас» снимков: 15.12.2026 09:00 UTC. */
+const NOW = Date.UTC(2026, 11, 15, 9);
+const DAY = 86_400_000;
+
+const MENTOR = '00000000-0000-4000-8000-0000000a0002';
+const STUDENT = '00000000-0000-4000-8000-0000000a0003';
+const STUDENT_RECORD = '00000000-0000-4000-8000-0000000e0001';
+const STREAM = '00000000-0000-4000-8000-0000000b0001';
+const STREAM_TITLE = 'Fullstack JavaScript — осень';
+const TASK = '00000000-0000-4000-8000-0000000f0001';
+
+/**
+ * Ответ чтения мира: форма — выход UC (`OutputOf`), сверяет `tsc`: подставной
+ * порт ответ схемой не проверяет, лишнее или пропущенное поле иначе молча
+ * меняет карточку.
+ */
+const reply = <U extends AnyUseCaseDef>(
+  kit: RuntimeKit,
+  uc: U,
+  value: OutputOf<U>,
+): void => {
+  kit.ucs.answer(uc, () => ok(value));
+};
+
+/** Профиль человека: так его отдаёт `getUsersByIds`. */
+const profileOf = (uuid: string, name: string, nick?: string): UserView => ({
+  uuid,
+  name,
+  ...(nick === undefined ? {} : { nick }),
+  telegramId: 4_000_000_200,
+  roles: ['GUEST'],
+  createdAt: NOW - 90 * DAY,
+  updatedAt: NOW - 90 * DAY,
+  version: 1,
+});
+
+/** Идущий поток мира: так его отдаёт `getStream`. */
+const STREAM_VIEW: StreamWithRights = {
+  uuid: STREAM,
+  schoolId: '00000000-0000-4000-8000-0000000a0201',
+  mentorId: MENTOR,
+  moduleId: '00000000-0000-4000-8000-0000000a0101',
+  title: STREAM_TITLE,
+  description: 'Поток модуля',
+  startDate: NOW - 60 * DAY,
+  status: 'active',
+  contentSnapshot: [],
+  requiresEnrollmentKey: false,
+  idleTermDays: 30,
+  canManage: false,
+  canActivate: false,
+  canComplete: false,
+  canReinstate: false,
+  canDecideRequests: false,
+  canArchive: false,
+  canEditDescription: false,
+  canEditEnrollment: false,
+  isEnrolling: true,
+  acceptsEntry: true,
+  createdAt: NOW - 90 * DAY,
+  updatedAt: NOW - 90 * DAY,
+  version: 1,
+};
+
+/** Кто смотрит «Мои задачи»: ментор школы, организатор (`organizer`) или студент. */
+const subjectOf = (uuid: string, organizer = false) => ({
+  subject: {
+    uuid,
+    hasRole: () => false,
+    isSchoolMentor: () => uuid === MENTOR,
+    isSchoolOrganizer: () => organizer,
+    isAdmin: () => false,
+  },
+});
+
+/** Случай снимка: дело вида `kind` у `viewer`, ответы чтений вклада — `answer`. */
+type CardCase = {
+  readonly kind: string;
+  readonly name: string;
+  readonly viewer: string;
+  /** Смотрит организатор школы (право `isSchoolOrganizer`). */
+  readonly organizer?: boolean;
+  readonly refs: Readonly<Record<string, string>>;
+  readonly answer: (kit: RuntimeKit) => void;
+};
+
+// — заявка в идущий поток (ментор) —
+
+const REQUEST = '00000000-0000-4000-8000-0000000e0777';
+const APPLICANT = '00000000-0000-4000-8000-0000000a0777';
+const REQUESTED_AT = NOW - 3 * DAY;
+const REQUEST_REFS = {
+  studentId: REQUEST,
+  userId: APPLICANT,
+  streamId: STREAM,
+} as const;
+
+/** Заявка ждёт в списке потока; поток идёт; профиль подавшего с ником. */
+const answerRequest = (kit: RuntimeKit) => {
+  reply(kit, ListEnrollmentRequestsUcDef, {
+    requests: [
+      { studentId: REQUEST, userId: APPLICANT, requestedAt: REQUESTED_AT },
+    ],
+  });
+  reply(kit, GetStreamUcDef, STREAM_VIEW);
+  reply(kit, GetUsersByIdsUcDef, [
+    profileOf(APPLICANT, 'Бауыржан Ахметов', 'baur_a'),
+  ]);
+};
+
+// — учёба стоит (студент) —
+
+const STUDY_REFS = {
+  studentId: STUDENT_RECORD,
+  userId: STUDENT,
+  streamId: STREAM,
+} as const;
+
+/** Простой своей записи — ответ `getStudentIdle`: 5-й день, ментор не знает, шаг есть. */
+const idleOf = (
+  extra: Partial<OutputOf<typeof GetStudentIdleUcDef>> = {},
+): OutputOf<typeof GetStudentIdleUcDef> => ({
+  studentId: STUDENT_RECORD,
+  userId: STUDENT,
+  streamId: STREAM,
+  days: 5,
+  stalled: true,
+  idle: false,
+  studentNoticedAt: NOW - DAY,
+  progress: { completed: 2, total: 6 },
+  next: {
+    projectId: '00000000-0000-4000-8000-0000000c0011',
+    lessonId: '00000000-0000-4000-8000-0000000c0012',
+    stepId: '00000000-0000-4000-8000-0000000c0013',
+    lessonTitle: 'Слои',
+    lessonIndex: 2,
+  },
+  ...extra,
+});
+
+// — заявка в группу и участник без основания (организатор) —
+
+const ORGANIZER = '00000000-0000-4000-8000-0000000a0001';
+const PARTICIPANT = '00000000-0000-4000-8000-0000000d0001';
+const GROUP_USER = '00000000-0000-4000-8000-0000000a0888';
+const GROUP_REFS = { participantId: PARTICIPANT, userId: GROUP_USER } as const;
+
+// — итог ждёт (ментор) —
+
+const OUTCOME_REFS = {
+  studentId: STUDENT_RECORD,
+  userId: STUDENT,
+  streamId: STREAM,
+} as const;
+
+// — отзывы после потока (ментор о подопечном, студент о себе) —
+
+const CAMPAIGN = '00000000-0000-4000-8000-0000000d0101';
+const REVIEW_REFS = {
+  campaignId: CAMPAIGN,
+  streamId: STREAM,
+  subjectId: STUDENT,
+} as const;
+
+/** Окно отзывов потока: роль `myRole`, написано `done` из `total`; хвост судьбы — `fate`. */
+const campaignOf = (
+  myRole: 'mentor' | 'subject',
+  progress: { done: number; total: number },
+  fate: Partial<MyCampaignCard> = {},
+): MyCampaignCard => ({
+  campaignId: CAMPAIGN,
+  context: 'stream_fate',
+  scopeId: STREAM,
+  subjectId: STUDENT,
+  myRole,
+  expiresAt: NOW + 5 * DAY,
+  subjectOutcome: 'completed_passed',
+  daysLeft: 5,
+  progress,
+  ...fate,
+});
+
+// — начатая анкета (респондент) —
+
+const QUESTIONNAIRE = '00000000-0000-4000-8000-000000000043';
+const COURSE = '00000000-0000-4000-8000-0000000c0001';
+
+/** Анкета в работе: вопрос 8-й из 10. */
+const respondentView = (): OutputOf<typeof GetRespondentViewUcDef> => ({
+  questionnaireId: QUESTIONNAIRE,
+  kind: 'standard',
+  status: 'in_progress',
+  question: {
+    code: 'q8',
+    kind: 'single',
+    text: 'Какой у тебя опыт?',
+    options: [],
+    index: 8,
+    total: 10,
+  },
+});
+
+const CASES: readonly CardCase[] = [
+  {
+    kind: STREAM_TASK_KINDS.enrollmentRequest,
+    name: 'с анкетой',
+    viewer: MENTOR,
+    refs: REQUEST_REFS,
+    answer: (kit) => {
+      answerRequest(kit);
+      reply(kit, GetRequestQuestionnaireUcDef, {
+        userId: APPLICANT,
+        questionnaire: {
+          questionnaireId: '00000000-0000-4000-8000-000000000042',
+          courseId: '00000000-0000-4000-8000-0000000c0001',
+          completedAt: REQUESTED_AT - 60_000,
+          answers: [{ question: 'Какой у тебя опыт?', choices: ['Новичок'] }],
+        },
+      });
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.enrollmentRequest,
+    name: 'минимум: без анкеты',
+    viewer: MENTOR,
+    refs: REQUEST_REFS,
+    answer: (kit) => {
+      answerRequest(kit);
+      reply(kit, GetRequestQuestionnaireUcDef, { userId: APPLICANT });
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'ментор ещё не знает, следующий шаг есть',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(kit, GetStudentIdleUcDef, idleOf());
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'минимум: ментор знает, шага нет',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        idleOf({ days: 7, mentorNoticedAt: NOW - DAY, next: undefined }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.groupJoinRequest,
+    name: 'с именем подавшего',
+    viewer: ORGANIZER,
+    organizer: true,
+    refs: GROUP_REFS,
+    answer: (kit) => {
+      reply(kit, GetGroupJoinRequestUcDef, {
+        userId: GROUP_USER,
+        status: 'pending',
+        requestedAt: NOW - 2 * DAY,
+      });
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(GROUP_USER, 'Айгерим Серикова', 'aigerim_s'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.groupOutsider,
+    name: 'с именем участника и входом в группу',
+    viewer: ORGANIZER,
+    organizer: true,
+    refs: GROUP_REFS,
+    answer: (kit) => {
+      reply(kit, GetGroupOutsiderUcDef, {
+        userId: GROUP_USER,
+        status: 'listed',
+        since: NOW - 10 * DAY,
+      });
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(GROUP_USER, 'Айгерим Серикова', 'aigerim_s'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'всё заполнено: отметка студента, «Оставить», прогноз',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        idleOf({
+          days: 9,
+          idle: true,
+          mentorNoticedAt: NOW - 2 * DAY,
+          keep: { at: NOW - DAY },
+          lapse: {
+            warned: false,
+            warnAt: NOW + 5 * DAY,
+            recordAt: NOW + 12 * DAY,
+          },
+        }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'минимум: нет отметки студента, «Оставить» и прогноза',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        idleOf({
+          days: 7,
+          idle: true,
+          studentNoticedAt: undefined,
+        }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.outcomeDue,
+    name: 'ждёт итога с позднего шага',
+    viewer: MENTOR,
+    refs: OUTCOME_REFS,
+    answer: (kit) => {
+      // Запись и прогресс велики; код вклада читает только эти поля —
+      // остальное сужением типа не дописывается.
+      reply(kit, GetStudentProgressUcDef, {
+        student: { uuid: STUDENT_RECORD, userId: STUDENT, streamId: STREAM },
+        progress: { awaitsOutcome: true, awaitsOutcomeSince: NOW - 2 * DAY },
+      } as OutputOf<typeof GetStudentProgressUcDef>);
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: PEER_REVIEW_TASK_KINDS.mentorReview,
+    name: 'модуль пройден',
+    viewer: MENTOR,
+    refs: REVIEW_REFS,
+    answer: (kit) => {
+      reply(kit, GetMyCampaignsUcDef, [
+        campaignOf(
+          'mentor',
+          { done: 0, total: 1 },
+          { moduleOutcome: 'advanced' },
+        ),
+      ]);
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: PEER_REVIEW_TASK_KINDS.mentorReview,
+    name: 'минимум: окно до снимка судьбы, без хвоста',
+    viewer: MENTOR,
+    refs: REVIEW_REFS,
+    answer: (kit) => {
+      reply(kit, GetMyCampaignsUcDef, [
+        campaignOf('mentor', { done: 0, total: 1 }),
+      ]);
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
+    name: 'модуль пройден, писать ментору и соученикам',
+    viewer: STUDENT,
+    refs: REVIEW_REFS,
+    answer: (kit) => {
+      reply(kit, GetMyCampaignsUcDef, [
+        campaignOf(
+          'subject',
+          { done: 0, total: 3 },
+          { moduleOutcome: 'advanced' },
+        ),
+      ]);
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
+    name: 'минимум: окно до снимка судьбы, писать только ментору',
+    viewer: STUDENT,
+    refs: REVIEW_REFS,
+    answer: (kit) => {
+      reply(kit, GetMyCampaignsUcDef, [
+        campaignOf('subject', { done: 0, total: 1 }),
+      ]);
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: QUESTIONNAIRE_TASK_KINDS.complete,
+    name: 'с курсом',
+    viewer: STUDENT,
+    refs: { questionnaireId: QUESTIONNAIRE, courseId: COURSE },
+    answer: (kit) => {
+      reply(kit, GetRespondentViewUcDef, respondentView());
+      // Курс велик; код вклада читает только название.
+      reply(kit, GetCourseUcDef, {
+        uuid: COURSE,
+        title: 'Fullstack JavaScript',
+      } as OutputOf<typeof GetCourseUcDef>);
+    },
+  },
+  {
+    kind: QUESTIONNAIRE_TASK_KINDS.complete,
+    name: 'минимум: без курса',
+    viewer: STUDENT,
+    refs: { questionnaireId: QUESTIONNAIRE },
+    answer: (kit) => {
+      reply(kit, GetRespondentViewUcDef, respondentView());
+    },
+  },
+];
+
+const renderer = new TelegramSnapshotRenderer(OpenSchoolBotViews.ofSet());
+
+/** Карточка случая: «Мои задачи» с одной задачей вида — текст и ряды, как в Telegram. */
+const cardOf = async (card: CardCase): Promise<string> => {
+  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+  reply(kit, ListMyTasksUcDef, {
+    total: 1,
+    page: 0,
+    task: {
+      taskId: TASK,
+      kind: card.kind,
+      key: Object.values(card.refs).join(':'),
+      refs: { ...card.refs },
+      openedAt: NOW - 3 * DAY,
+    },
+  });
+  card.answer(kit);
+  const screen = await kit.runtime.open(
+    MyTasksScreenDef.at({}),
+    RuntimeKit.options({
+      ...subjectOf(card.viewer, card.organizer),
+      timeZone: TEST_SCHOOL.timeZone,
+    }),
+  );
+  expect(kit.faults).toEqual([]);
+  return renderer.screen(screen.view());
+};
+
+beforeAll(() => setSystemTime(new Date(NOW)));
+afterAll(() => setSystemTime());
+
+describe('снимки карточек видов дела «Моих задач»', () => {
+  for (const card of CASES) {
+    test(`${card.kind} ${card.name}`, async () => {
+      expect(await cardOf(card)).toMatchSnapshot();
+    });
+  }
+});
+
+describe('полнота снимков карточек', () => {
+  test('у каждого вклада места «вид дела» набора — случай снимка', () => {
+    const kinds = OpenSchoolUiSetDef.plugsOf(MyTasksScreenDef).map(
+      (plug) => plug.key,
+    );
+    const covered = new Set(CASES.map((card) => card.kind));
+    expect(kinds.filter((kind) => !covered.has(kind))).toEqual([]);
+  });
+});
