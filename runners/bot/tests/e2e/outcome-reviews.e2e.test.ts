@@ -73,9 +73,6 @@ const PROGRAM_STEPS = [
 ] as const;
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
-
 const NEW_CASE = '📋 Новое дело';
 const TO_TASK = '▶️ К задаче';
 const TASKS = '📋 Мои задачи';
@@ -133,13 +130,13 @@ const labelsOf = (line: BotChatLine): string[] =>
 const linesWith = (person: BotPerson, words: string): BotChatLine[] =>
   person.lines().filter((line) => line.text.includes(words));
 
-/** Ждёт сообщение с `text` у человека и тишины после; возвращает первое такое. */
+/** Ждёт сообщение с `text` у человека и покоя мира после; возвращает первое такое. */
 const arrived = async (
   person: BotPerson,
   text: string,
 ): Promise<BotChatLine> => {
   await waitUntil(() => linesWith(person, text).length > 0);
-  await Bun.sleep(QUIET_MS);
+  await person.world.settled();
   const [line] = linesWith(person, text);
   if (line === undefined) throw new Error(`нет «${text}»`);
   return line;
@@ -386,7 +383,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expectOk(
       await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(await tasksOf(world, mentorReview)).toMatchObject([
       { status: 'closed', outcome: 'expired' },
@@ -398,7 +395,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
     const lines = mentor().lines().length;
     await mentor().tap(buttonData(card, WRITE_REVIEW), card.message_id);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     // Карточка — прошлое сообщение: после `/tasks` живой экран другой. Ответ
     // продукта на кнопку прошлого сообщения (`OPEN_SCHOOL_BOT_STALE_ANSWER` бота), новых
     // сообщений нет, отзыв не записан. Живую карточку держит Е-8.
@@ -538,7 +535,7 @@ describe('выпуск: сверки при старте заводят дела
     expect(
       await settledTaskKinds(world.app, MARINA_TG, [subjectReviews]),
     ).toEqual([subjectReviews]);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     const cases = (person: BotPerson) => linesWith(person, NEW_CASE).length;
     const before = [cases(mentor()), cases(world.person(MARINA_TG))];
     await new JsonFile(join(world.dbDir, DATA_FILES.task)).write([]);
@@ -549,7 +546,7 @@ describe('выпуск: сверки при старте заводят дела
     expectOk(
       await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
       mentorReview,

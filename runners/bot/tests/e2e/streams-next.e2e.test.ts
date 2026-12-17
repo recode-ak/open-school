@@ -25,7 +25,6 @@ import { waitUntil } from '../helpers/wait-until';
 
 const MARINA_TG = 1007; // «Марина» — прошла модуль потока 2 (advanced)
 const MENTOR_TG = 1004; // «Алексей», ментор потоков мира — открывает набор
-const QUIET_MS = 200;
 
 /** Модуль, следующий за модулем потока 2 в курсе «Основы программирования». */
 const NEXT_MODULE = 'a1a1a1a1-b1b1-4b1b-8b1b-b1b1b1b1b1b1';
@@ -159,7 +158,7 @@ describe('E2E: «Что дальше?» выпускника (беседа)', ()
 
     await openEnrollment(NEXT_MODULE);
     await waitUntil(() => invitations().length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(invitations()).toHaveLength(1);
   });

@@ -59,6 +59,9 @@ class WorldLogger extends MemoryLogger implements Logger {
   setSourceLevel(): void {}
 }
 
+/** Предел кругов `settled()`: реакции, которые порождают друг друга без конца, — ошибка теста. */
+const MAX_SETTLE_ROUNDS = 100;
+
 /** Что переживает перезапуск: приложение, Telegram (журнал и счётчики) и лог. */
 type WorldParts = {
   readonly app: TestApp;
@@ -91,7 +94,8 @@ export function buttonData(line: BotChatLine, label: string): string {
 /** Человек мира: его личный чат с ботом. */
 export class BotPerson {
   constructor(
-    private readonly world: BotWorld,
+    /** Мир человека: покой мира (`settled()`) — из помощников, у которых есть только человек. */
+    readonly world: BotWorld,
     readonly chat: number,
   ) {}
 
@@ -256,15 +260,37 @@ export class BotWorld {
     await this.running.openSchool.settled();
   }
 
+  /**
+   * Мир осел: реакции шины доставлены, беседы отработали; повтор, пока одно
+   * порождает другое. Вместо паузы «больше ничего не придёт»: всё, что бот
+   * отправит через шину и беседы в ответ на уже случившееся, к возврату — в
+   * журнале Telegram. Граница: отправку по таймеру или иному источнику мимо
+   * шины и бесед не ждёт — такой источник надо ждать здесь же.
+   */
+  async settled(): Promise<void> {
+    for (let round = 0; round < MAX_SETTLE_ROUNDS; round++) {
+      await this.parts.app.bus.delivered();
+      await this.running.openSchool.settled();
+      if (this.parts.app.bus.idle) return;
+    }
+    throw new Error(`BotWorld: мир не оседает за ${MAX_SETTLE_ROUNDS} кругов`);
+  }
+
   /** Перезапуск процесса: те же файлы, тот же Telegram. */
   async restart(): Promise<BotWorld> {
     await this.stop();
     return new BotWorld(this.parts, await BotWorld.start(this.parts));
   }
 
+  /** Мир оседает, процесс останавливается, каталог мира удаляется. */
   async cleanup(): Promise<void> {
-    await this.stop();
-    await this.parts.app.cleanup();
+    try {
+      await this.settled();
+    } finally {
+      // Сбой ожидания не срывает уборку: процесс и каталог мира — всегда
+      await this.stop();
+      await this.parts.app.cleanup();
+    }
   }
 
   private async stop(): Promise<void> {

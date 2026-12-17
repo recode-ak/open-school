@@ -35,8 +35,6 @@ const BACK = 'Назад';
 const REVIEW_TEXT = 'Ментор объяснял терпеливо и по делу.';
 const SHORT_TEXT = 'abc12';
 const SENT = '✅ Отзыв отправлен';
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
 
 /** Подписи кнопок последнего сообщения человека. */
 const labelsOfLast = (person: BotPerson) =>
@@ -82,7 +80,7 @@ async function completeMarina(world: BotWorld): Promise<void> {
         .lines()
         .some((line) => line.text.includes(NEW_CASE)),
   );
-  await Bun.sleep(QUIET_MS);
+  await world.settled();
 }
 
 /** Хаб «Мои отзывы» по двери хаба: меню → `door` («Моя учёба» или «Менторинг») → «Написать отзывы». */

@@ -37,9 +37,6 @@ const COURSE_TITLE = 'Основы программирования';
 
 const FROM: OperationRef = { kind: 'useCase', module: 'probe', name: 'probe' };
 
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
-
 const MENU_BUTTON = '🏫 Школа';
 /** Ссылка приглашения — подпись экрана анкеты. */
 const LINK = QuestionnaireScreenDef.label;
@@ -262,7 +259,7 @@ describe('анкета в беседе', () => {
 
       publish(QuestionnaireEvents.continueInvite, eventPayload(id));
       await waitUntil(() => person.lines().length > 0);
-      await Bun.sleep(QUIET_MS);
+      await world.settled();
 
       expect(person.lines()).toHaveLength(1);
       expect(person.place().text).toBe(
@@ -434,7 +431,7 @@ describe('анкета в беседе', () => {
       expect(await statusOf(id)).toBe('invited');
 
       await person.press('Да');
-      await Bun.sleep(QUIET_MS);
+      await world.settled();
 
       expect(said('Приглашение закрыто.')).toBe(true);
       expect(said('⏭️ Анкета пропущена')).toBe(true);
