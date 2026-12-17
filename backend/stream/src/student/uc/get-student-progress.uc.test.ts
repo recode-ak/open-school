@@ -156,6 +156,8 @@ describe('GetStudentProgressUc — отставание в card', () => {
 
     expect(card?.lagLevel).toBe('lagging');
     expect(card?.hoursSinceLastActivity).toBe(100);
+    // Последнее занятие — тоже на «сейчас»: шаг завершён в T0.
+    expect(card?.hoursSinceLastStudy).toBe(100);
   });
 });
 

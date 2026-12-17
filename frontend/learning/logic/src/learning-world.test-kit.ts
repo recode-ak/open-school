@@ -91,21 +91,20 @@ export type WorldWatch = {
   /** Была ли активность; по умолчанию была. */
   readonly hasActivity?: boolean;
   /**
-   * Часов с последнего занятия; по умолчанию — часы простоя, если активность
-   * была, иначе занятий нет. Без занятий при активности — `null`.
+   * Часов с последнего занятия; не задано — часы простоя, если активность
+   * была, иначе занятий нет.
    */
-  readonly hoursSinceLastStudy?: number | null;
+  readonly hoursSinceLastStudy?: number;
 };
 
 /** Часы с последнего занятия в карточке по `WorldWatch.hoursSinceLastStudy`. */
 const lastStudyOf = (watch: WorldWatch): { hoursSinceLastStudy?: number } => {
-  const hours =
-    watch.hoursSinceLastStudy === undefined
-      ? watch.hasActivity === false
-        ? null
-        : watch.hoursSinceLastActivity
-      : watch.hoursSinceLastStudy;
-  return hours === null ? {} : { hoursSinceLastStudy: hours };
+  if (watch.hoursSinceLastStudy !== undefined) {
+    return { hoursSinceLastStudy: watch.hoursSinceLastStudy };
+  }
+  return watch.hasActivity === false
+    ? {}
+    : { hoursSinceLastStudy: watch.hoursSinceLastActivity };
 };
 
 /** Отставания нет, последняя активность час назад: так мир отвечает по умолчанию. */

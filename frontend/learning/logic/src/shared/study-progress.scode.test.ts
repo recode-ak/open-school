@@ -148,7 +148,7 @@ const studentWorld = (
 const watchOf = (data: Data): WorldWatch => {
   const hours = data.lastActivity?.hours ?? 0;
   const hasActivity = data.lastActivity !== undefined;
-  const hoursSinceLastStudy = data.lastActivity?.hours ?? null;
+  const hoursSinceLastStudy = data.lastActivity?.hours;
   switch (data.status?.kind) {
     case 'pause':
     case 'slowPace':
@@ -156,21 +156,21 @@ const watchOf = (data: Data): WorldWatch => {
         lagLevel: 'lagging',
         hoursSinceLastActivity: hours,
         hasActivity,
-        hoursSinceLastStudy,
+        ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
     case 'longPause':
       return {
         lagLevel: 'critical',
         hoursSinceLastActivity: hours,
         hasActivity,
-        hoursSinceLastStudy,
+        ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
     default:
       return {
         lagLevel: 'on_track',
         hoursSinceLastActivity: hours,
         hasActivity,
-        hoursSinceLastStudy,
+        ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
   }
 };
