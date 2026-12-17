@@ -8,7 +8,6 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef, StreamsUiModuleDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   type CampaignSpec,
@@ -29,14 +28,10 @@ import { peerReviewCodes } from '../peer-review-codes';
 // отзыв написан, окна нет среди моих (закрыто или чужое), роль не ментор,
 // гость, `refs` не по схеме; прочий отказ и отказ `getStream` — дефект.
 // «✍️ Написать отзыв» — переход на ввод отзыва подопечному, UC не вызван.
-// Хозяин места — подставной (`TaskCaseHost`).
+// Хозяин места — подставной (`TaskCaseHost`); тексты карточки и строку
+// «Нового дела» держит снимок карточек бота — здесь показ без текстов.
 
 const SUBJECT_NAME = NAMES[SUBJECT] as string;
-const EFFECT =
-  'откроется ввод отзыва; пока окно открыто, текст можно переписать';
-const ASK =
-  'Напиши, что получалось и над чем стоит поработать. Отзыв открыт: в профиле подопечного его увидят все — и сам подопечный.';
-
 const trace = requestTrace('r-act');
 
 /** Окно ментора о подопечном: один адресат — подопечный, отзыва ещё нет. */
@@ -86,8 +81,7 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const cardOf = (screen: Opened) =>
-  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
 const faultsOf = (kit: RuntimeKit) =>
   kit.faults.map(({ error }) => (error as Error).message);
@@ -96,40 +90,25 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
 describe('дело «Отзыв о подопечном» в «Моих задачах» — показ', () => {
-  test('З-2. живое окно, ментор не написал: «что случилось» с именем, потоком и итогом, строки, «Новое дело», вариант «✍️ Написать отзыв — что будет»; о ком — подопечный, «Ждёт» нет', async () => {
+  test('З-2. живое окно, ментор не написал: данные — имя подопечного, поток, итог, срок; вариант «Написать отзыв»; о ком — подопечный, «Ждёт» нет', async () => {
     const { id, kitOf } = worldOf();
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'mentorReviewTask',
-        key: PEER_REVIEW_TASK_KINDS.mentorReview,
-        texts: {
-          title: `✍️ ${SUBJECT_NAME} — учёба в потоке «${STREAM_TITLE}» закончилась: модуль пройден`,
-          lines: [ASK],
-          facts: ['📅 Окно закроется через 5 дн.'],
-          notice: `отзыв о подопечном — ${SUBJECT_NAME}, окно открыто 5 дн`,
-        },
-        variants: [
-          {
-            action: 'mentorReviewTask.write',
-            label: '✍️ Написать отзыв',
-            effect: EFFECT,
-          },
-        ],
-        given: { refs: refsOf(id) },
-        take: { who: SUBJECT },
-        data: {
-          campaignId: id,
-          subjectId: SUBJECT,
-          name: SUBJECT_NAME,
-          streamTitle: STREAM_TITLE,
-          ending: ': модуль пройден',
-          daysLeft: 5,
-        },
+    expect(caseOf(screen)).toEqual({
+      plug: 'mentorReviewTask',
+      key: PEER_REVIEW_TASK_KINDS.mentorReview,
+      variants: [{ action: 'mentorReviewTask.write' }],
+      given: { refs: refsOf(id) },
+      take: { who: SUBJECT },
+      data: {
+        campaignId: id,
+        subjectId: SUBJECT,
+        name: SUBJECT_NAME,
+        streamTitle: STREAM_TITLE,
+        ending: ': модуль пройден',
+        daysLeft: 5,
       },
     });
     expect(callsOf(kit, 'getMyCampaigns')).toEqual([
@@ -170,31 +149,17 @@ describe('дело «Отзыв о подопечном» в «Моих зада
 
     const screen = await open(kitOf());
 
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: {
-          title: `✍️ ${SUBJECT_NAME} — учёба в потоке «${STREAM_TITLE}» закончилась${ending}`,
-        },
-        data: { ending },
-      },
-    });
+    expect(caseOf(screen)?.data).toMatchObject({ ending });
   });
 
-  test('З-2. профиля подопечного нет — «Студент» в текстах, показ есть', async () => {
+  test('З-2. профиля подопечного нет — имя «Студент», показ есть', async () => {
     const { world, kitOf } = worldOf();
     world.names.delete(SUBJECT);
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: {
-          notice: 'отзыв о подопечном — Студент, окно открыто 5 дн',
-        },
-        data: { name: 'Студент' },
-      },
-    });
+    expect(caseOf(screen)?.data).toMatchObject({ name: 'Студент' });
     expect(faultsOf(kit)).toEqual([]);
   });
 
@@ -207,7 +172,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     const screen = await open(kitOf());
 
     expect(screen.view().status).toBe('ready');
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('З-2. окно закрылось — карточки среди моих нет: дела нет', async () => {
@@ -217,7 +182,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     const screen = await open(kitOf());
 
     expect(screen.view().status).toBe('ready');
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('З-2. задача о чужом окне — среди моих его нет: дела нет', async () => {
@@ -227,7 +192,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
       kitOf(refsOf('00000000-0000-4000-8000-0000000c0099')),
     );
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('З-2. роль в окне — субъект, не ментор: дела нет', async () => {
@@ -235,7 +200,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
 
     const screen = await open(kitOf());
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('З-2. отказ UNAUTHORIZED (гость) — дела нет, экран открыт', async () => {
@@ -249,7 +214,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('ready');
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(faultsOf(kit)).toEqual([]);
   });
 
@@ -259,7 +224,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(kit.ucs.calls).toEqual([]);
   });
 
@@ -288,7 +253,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     },
   );
 
-  test('З-2. отказ чтения профилей — «Студент», показ есть', async () => {
+  test('З-2. отказ чтения профилей — имя «Студент», показ есть', async () => {
     const { kitOf } = worldOf();
     const kit = kitOf();
     kit.ucs.answer(
@@ -298,9 +263,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: { data: { name: 'Студент' } },
-    });
+    expect(caseOf(screen)?.data).toMatchObject({ name: 'Студент' });
     expect(faultsOf(kit)).toEqual([]);
   });
 });

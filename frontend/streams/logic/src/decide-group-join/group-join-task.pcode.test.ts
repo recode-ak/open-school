@@ -15,7 +15,6 @@ import {
   PeerReviewUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { streamsCodes } from '../streams-codes';
 import { COMMUNITY_URL } from '../streams-test-set.test-kit';
@@ -28,7 +27,9 @@ import { refuse, subjectContext } from '../streams-world.test-kit';
 // по схеме; прочий отказ чтения — дефект, экран задач отказывает целиком.
 // Решения — UC потоков (право и статус — домен потоков), заметки — итог с
 // именем и «уже решено» по коду. Хозяин места — подставной (`TaskCaseHost`):
-// «о ком», «Ждёт» и листание держит тест кода экрана задач.
+// «о ком», «Ждёт» и листание держит тест кода экрана задач; тексты карточки
+// и строку «Нового дела» держит снимок карточек бота — здесь показ без
+// текстов.
 
 const ORGANIZER = '00000000-0000-4000-8000-0000000a0006';
 const PARTICIPANT = '00000000-0000-4000-8000-0000000f0001';
@@ -102,8 +103,7 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const cardOf = (screen: Opened) =>
-  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
 /** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
 const faultsOf = (kit: RuntimeKit) =>
@@ -125,39 +125,21 @@ const act = (
   });
 
 describe('заявка в группу в «Моих задачах» — показ', () => {
-  test('заявка ждёт: «что случилось», сведения, строка уведомления (Ф-1), варианты «подпись — что будет», о ком и с какого момента; заявка и профили — по одному чтению', async () => {
+  test('заявка ждёт: данные — участник и имя, варианты «Принять» и «Отклонить», о ком и с какого момента; заявка и профили — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'groupJoinTask',
-        key: STREAM_TASK_KINDS.groupJoinRequest,
-        texts: {
-          title: '🙋 Заявка в группу студентов',
-          lines: [
-            'Просится в группу студентов школы, но не учится в потоке и не работает в школе.',
-          ],
-          notice: `${NAME} просится в группу студентов`,
-        },
-        variants: [
-          {
-            action: 'groupJoinTask.approve',
-            label: '✅ Принять заявку',
-            effect: 'войдёт в группу студентов и получит сообщение',
-          },
-          {
-            action: 'groupJoinTask.decline',
-            label: '❌ Отклонить заявку',
-            effect: 'в группу не войдёт, получит сообщение с причиной',
-          },
-        ],
-        given: { refs: REFS },
-        take: { who: APPLICANT, since: REQUESTED_AT },
-        data: { participantId: PARTICIPANT, name: NAME },
-      },
+    expect(caseOf(screen)).toEqual({
+      plug: 'groupJoinTask',
+      key: STREAM_TASK_KINDS.groupJoinRequest,
+      variants: [
+        { action: 'groupJoinTask.approve' },
+        { action: 'groupJoinTask.decline' },
+      ],
+      given: { refs: REFS },
+      take: { who: APPLICANT, since: REQUESTED_AT },
+      data: { participantId: PARTICIPANT, name: NAME },
     });
     expect(callsOf(kit, 'getGroupJoinRequest')).toEqual([
       { participantId: PARTICIPANT },
@@ -171,7 +153,7 @@ describe('заявка в группу в «Моих задачах» — пок
       const screen = await open(kitOf({ status }));
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
     },
   );
 
@@ -197,7 +179,7 @@ describe('заявка в группу в «Моих задачах» — пок
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
     },
   );
 
@@ -221,7 +203,7 @@ describe('заявка в группу в «Моих задачах» — пок
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(callsOf(kit, 'getGroupJoinRequest')).toEqual([]);
   });
 
@@ -231,22 +213,17 @@ describe('заявка в группу в «Моих задачах» — пок
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
     },
-  ])(
-    '$when — показ есть, в данных и строке уведомления «без имени»',
-    async ({ answer }) => {
-      const kit = kitOf();
-      kit.ucs.answer(GetUsersByIdsUcDef, answer);
+  ])('$when — показ есть, в данных «без имени»', async ({ answer }) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetUsersByIdsUcDef, answer);
 
-      const screen = await open(kit);
+    const screen = await open(kit);
 
-      expect(cardOf(screen)).toMatchObject({
-        case: {
-          texts: { notice: 'без имени просится в группу студентов' },
-          data: { participantId: PARTICIPANT, name: 'без имени' },
-        },
-      });
-    },
-  );
+    expect(caseOf(screen)?.data).toEqual({
+      participantId: PARTICIPANT,
+      name: 'без имени',
+    });
+  });
 });
 
 describe('заявка в группу в «Моих задачах» — решения', () => {
@@ -264,7 +241,7 @@ describe('заявка в группу в «Моих задачах» — реш
       revision: 2,
       note: `✅ Заявка принята: ${NAME} в группе студентов.`,
     });
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('«Отклонить» без ввода — UC не вызван, исход — запрос поля', async () => {
