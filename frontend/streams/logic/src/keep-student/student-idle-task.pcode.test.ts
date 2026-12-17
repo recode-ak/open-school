@@ -189,12 +189,16 @@ describe('дело «не занимается» в «Моих задачах» 
     {
       when: 'предупреждения ещё не было',
       warned: false,
-      warn: '5 янв. — предупреждение',
+      line: /^📅 .*5 янв\. — предупреждение.*9 янв\. — запишем/,
     },
-    { when: 'предупреждение было', warned: true, warn: 'было 5 янв.' },
+    {
+      when: 'предупреждение было',
+      warned: true,
+      line: /^📅 .*было 5 янв\.;.*9 янв\. — запишем/,
+    },
   ])(
     'Ф5 З-1. $when — строка «📅» с датами по зоне человека',
-    async ({ warned, warn }) => {
+    async ({ warned, line }) => {
       const kit = kitOf();
       kit.ucs.answer(GetStudentIdleUcDef, () =>
         ok(
@@ -208,10 +212,7 @@ describe('дело «не занимается» в «Моих задачах» 
       const screen = await open(kit);
 
       expect(caseOf(screen)?.data).toMatchObject({
-        lapseLine: expect.stringContaining(warn),
-      });
-      expect(caseOf(screen)?.data).toMatchObject({
-        lapseLine: expect.stringContaining('9 янв.'),
+        lapseLine: expect.stringMatching(line),
       });
     },
   );
