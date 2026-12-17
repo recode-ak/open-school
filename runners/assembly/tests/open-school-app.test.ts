@@ -24,7 +24,6 @@ import {
 } from '@o-scl/domain/questionnaire/contract';
 import {
   AcceptGroupJoinUcDef,
-  AcceptOutsiderLeaveUcDef,
   ApproveJoinRequestUcDef,
   CreateStreamUcDef,
   KeepOutsiderUcDef,
@@ -787,17 +786,32 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
   });
 
   test('К-3 без события: вошедший без основания вышел сам — сверка закрывает его дело', async () => {
-    const bundle = assemble([ORGANIZER_B]);
-    await sync(bundle);
-    expect((await myTasks(bundle, ORGANIZER_B)).total).toBe(2);
+    await sync(assemble([ORGANIZER_B]));
 
-    const left = await bundle.apiApp.dispatch(
-      StreamModuleDef,
-      AcceptOutsiderLeaveUcDef.command({ userId: OUTSIDER }),
-      new SystemCaller({ kind: 'useCase', module: 'bot', name: 'chatLeave' }),
-      testTrace(),
+    // Выход, событие которого потеряно: запись участника — как после
+    // `noteLeft` (без `outsider`), но мимо UC, и реакции её не видели. Путь
+    // с событием `outsiderLeft` держит `cancel-outsider-tasks.er.test.ts`.
+    const file = join(dir, 'streams', 'group-participants.json');
+    const rows = JSON.parse(await readFile(file, 'utf8')) as {
+      userId: string;
+      version: number;
+      updatedAt: number;
+      outsider?: unknown;
+    }[];
+    // `outsider: undefined` — поля нет в JSON.
+    const left = rows.map((row) =>
+      row.userId === OUTSIDER
+        ? {
+            ...row,
+            outsider: undefined,
+            version: row.version + 1,
+            updatedAt: Date.now(),
+          }
+        : row,
     );
-    expect(left.ok).toBe(true);
+    await writeFile(file, JSON.stringify(left));
+
+    const bundle = assemble([ORGANIZER_B]);
     // Событий нет — дело ещё открыто
     expect((await myTasks(bundle, ORGANIZER_B)).total).toBe(2);
 
