@@ -84,33 +84,19 @@ export const NO_SESSIONS: WorldSessions = { count: 0, closed: 0, unclosed: 0 };
 /** Часов без активности, после которых отставание — пауза (4 суток, как у домена). */
 const LAGGING_AFTER_HOURS = 96;
 
-/** Отставание и активность в карточке прогресса, как их отдаёт домен. */
+/** Отставание и последнее занятие в карточке прогресса, как их отдаёт домен. */
 export type WorldWatch = {
   readonly lagLevel: 'critical' | 'lagging' | 'on_track';
   readonly hoursSinceLastActivity: number;
-  /** Была ли активность; по умолчанию была. */
-  readonly hasActivity?: boolean;
-  /**
-   * Часов с последнего занятия; не задано — часы простоя, если активность
-   * была, иначе занятий нет.
-   */
+  /** Часов с последнего занятия; нет — занятий не было. */
   readonly hoursSinceLastStudy?: number;
 };
 
-/** Часы с последнего занятия в карточке по `WorldWatch.hoursSinceLastStudy`. */
-const lastStudyOf = (watch: WorldWatch): { hoursSinceLastStudy?: number } => {
-  if (watch.hoursSinceLastStudy !== undefined) {
-    return { hoursSinceLastStudy: watch.hoursSinceLastStudy };
-  }
-  return watch.hasActivity === false
-    ? {}
-    : { hoursSinceLastStudy: watch.hoursSinceLastActivity };
-};
-
-/** Отставания нет, последняя активность час назад: так мир отвечает по умолчанию. */
+/** Отставания нет, последняя активность и занятие час назад: так мир отвечает по умолчанию. */
 export const ON_TRACK: WorldWatch = {
   lagLevel: 'on_track',
   hoursSinceLastActivity: 1,
+  hoursSinceLastStudy: 1,
 };
 
 /** Темп студента мира: медиана минут на шаг (`null` — завершённых шагов нет) и диапазоны времени. */
@@ -457,8 +443,9 @@ const progressCard = (
                 : ('pace' as const),
           }
         : {}),
-      hasActivity: watch.hasActivity ?? true,
-      ...lastStudyOf(watch),
+      ...(watch.hoursSinceLastStudy === undefined
+        ? {}
+        : { hoursSinceLastStudy: watch.hoursSinceLastStudy }),
       sessions,
     },
   };

@@ -147,7 +147,6 @@ const studentWorld = (
 /** Карточка прогресса, из которой код экрана получает данные примера: обратная к статусу. */
 const watchOf = (data: Data): WorldWatch => {
   const hours = data.lastActivity?.hours ?? 0;
-  const hasActivity = data.lastActivity !== undefined;
   const hoursSinceLastStudy = data.lastActivity?.hours;
   switch (data.status?.kind) {
     case 'pause':
@@ -155,21 +154,18 @@ const watchOf = (data: Data): WorldWatch => {
       return {
         lagLevel: 'lagging',
         hoursSinceLastActivity: hours,
-        hasActivity,
         ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
     case 'longPause':
       return {
         lagLevel: 'critical',
         hoursSinceLastActivity: hours,
-        hasActivity,
         ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
     default:
       return {
         lagLevel: 'on_track',
         hoursSinceLastActivity: hours,
-        hasActivity,
         ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
   }

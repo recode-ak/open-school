@@ -373,7 +373,6 @@ export class StudentProgressDqs {
       hoursSinceLastActivity: lag?.hoursSinceLastActivity ?? 0,
       lagLevel: lag?.lagLevel ?? 'on_track',
       lagReason: lag?.lagReason,
-      hasActivity: lag?.hasActivity ?? false,
       ...(lastStudyAt === undefined
         ? {}
         : { hoursSinceLastStudy: (at - lastStudyAt) / HOUR_MS }),

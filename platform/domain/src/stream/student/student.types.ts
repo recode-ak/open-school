@@ -293,12 +293,6 @@ export const StudentCardVo = v.pipe(
       v.optional(LagReasonVo),
       description('Причина отставания; задана только при lagLevel = lagging'),
     ),
-    hasActivity: v.pipe(
-      v.boolean(),
-      description(
-        'Была ли активность; false — часы 0 не означают «только что»',
-      ),
-    ),
     hoursSinceLastStudy: v.pipe(
       v.optional(v.number()),
       description(

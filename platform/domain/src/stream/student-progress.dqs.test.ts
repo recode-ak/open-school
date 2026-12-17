@@ -382,7 +382,6 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     expect(card.sessions).toEqual({ count: 2, closed: 2, unclosed: 1 });
     expect(card.lagLevel).toBe('lagging');
     expect(card.lagReason).toBe('pace');
-    expect(card.hasActivity).toBe(true);
     expect(card.hoursSinceLastActivity).toBe(2);
   });
 
@@ -391,7 +390,6 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     expect(card.lagLevel).toBe('on_track');
     expect(card.hoursSinceLastActivity).toBe(0);
     expect(card.lagReason).toBeUndefined();
-    expect(card.hasActivity).toBe(false);
   });
 
   it('часы с последнего занятия — от at; шаг выдан, занятий не было — поля нет', () => {
