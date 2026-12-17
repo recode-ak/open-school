@@ -67,7 +67,7 @@
 - **`SettlingEventBus`** (`runners/assembly/src/testing/settling-event-bus.ts`) — обёртка над боевой шиной: помнит запущенные обработчики, `delivered()` ждёт их и порождённых ими без пауз; доставку, снимок подписчиков и лог ошибки ведёт внутренняя `InProcEventBus` — ожидание не бросает. `TestOpenSchoolApp` собирает приложение на ней.
 - **Покой мира:** `BotWorld.settled()`, `UiChatWorld.settled()` — шина и беседы по кругу до покоя (≤ 100 кругов); `cleanup` миров и `createTestApp` ждут реакции до удаления каталога; `open-school-app.student.test.ts` — та же шина и ожидание в `afterAll`. `BotPerson.world` открыт (помощник `arrived` в `outcome-reviews.e2e`). Старые вызовы помощников работают.
 - **Перевод:** `await Bun.sleep(QUIET_MS)` → `await world.settled()` — образец `tasks.e2e` (менеджер), остальные 12 файлов — Sonnet по брифу; `waitUntil` и проверки не тронуты, число тестов то же. Не переведены: файлы «Паузы» (`streams-inactivity`, `streams-lapse`, `study-hub` — 13 мест), `data-capsule.test.ts` (пауза ждёт настоящий планировщик).
-- **`waitUntil`** — опрос 5 мс вместо 20.
+- **`waitUntil`** — опрос 5 мс вместо 20 пробовали (`97f1dc753`) и вернули 20 мс (`575f93d55`): при 5 мс `data-capsule.test` в 2 из 6 полных прогонов дал «Unhandled error between tests» (`ENOENT … jobs/last-runs.json`, `runners/assembly/src/infra/job-run-json-repo.ts:103` из `scheduled-job-runner.ts:123`) — тест ждёт своё задание, а прочие задания планировщика (`jobStartDelayMs: 0`) дописывают историю после уборки мира; 20 мс эту гонку прятали и раньше (кандидат ниже).
 - **Уборка мира** — ожидание в `try`, остановка и удаление каталога в `finally` (по ревью): зависшая реакция не оставляет часы и каталог мира следующим тестам.
 - **Красный до кода** (TDD, каждый тест — до реализации): `open-school-app.event-bus.test.ts` — 2 fail (порт не подключён: `toBe(bus)`, нет исключения в production), «без порта» — pass; `settling-event-bus.test.ts` — `Cannot find module '../src/testing/settling-event-bus'`; `bot-world.test.ts` — 2 fail (`settled` нет; `cleanup` не дождался реакции — `wrote` `false`, это т19); `ui-chat-world.test.ts` — `settled` fail, `cleanup` уже зелёный: его держит ожидание в `createTestApp` (коммит `682d9ad43`).
 
@@ -87,9 +87,64 @@
 - **Пути исходящих бота** сверены: обработчики шины (уведомитель `dmg-ui`, реакции сообществ), очереди бесед и живых экранов (обновление экрана ставится в очередь синхронно в обработчике шины, `Conversation.settled` ждёт её — `node_modules/dmg-ui/packages/chat-ui/src/conversation/conversation.ts:332`). Таймеров на пути бота нет: `setTimeout`/`setInterval` нет в `runners/bot/src`, `platform`, `runners/assembly/src`, `dmg-ui` `core`/`tg-bot`/`chat-ui`; планировщик заданий (`node_modules/dmg-core/src/app/job/scheduled-job-runner.ts:94`) мир тестов не запускает. Появится отправка по таймеру — мир её не дождётся (строка контроля): её надо ждать в `settled()`.
 - Мутант повтором с тем же `eventId` красного не дал ни с паузой, ни с `settled()` — продукт отсеивает повтор конверта; мутанты — с новым `eventId`.
 
+## Замер «после» (2026-12-18, `575f93d55`)
+
+Условия те же (loadavg < 3,5, `flock`, стена процесса).
+
+| Команда | До | После |
+|---|---|---|
+| `bun test` | 43,86 · 43,91 · 43,95 → **43,9 с** (6436) | 24,71 · 25,03 · 25,90 → **25,0 с** (6447: +11 тестов помощников и порта) |
+| `bun run check` | 49,9 · 50,9 · 51,8 → **50,9 с** | 30,7 · 31,5 · 31,8 → **31,5 с**; все шаги зелёные, `test` — критический путь (30,7–31,8), `tslint` 10,4–10,9 |
+| тесты `runners/bot` (сумма `--timings`, медиана) | 39,1 с | 20,2 с |
+
+По файлам (медиана трёх, с): `tasks.e2e` 6,93 → 1,66; `streams-group.e2e` 4,70 → 0,87; `outcome-reviews.e2e` 4,43 → 0,72; `streams-topic.e2e` 2,50 → 0,24; `study-outcome.e2e` 1,44 → 0,27; `open-school-bot-questionnaire.test` 1,03 → 0,61; `wish-questionnaire.e2e` 0,95 → 0,46; `streams-alumni-review.e2e` 0,81 → 0,10; `peer-review-write.e2e` 0,63 → 0,17; `mentoring.e2e` 0,44 → 0,18; `streams-next.e2e` 0,42 → 0,23; `wish-notifications.e2e` 0,30 → 0,07. Не переведены (трек «Пауза»): `streams-inactivity.e2e` 5,08 → 5,12, `streams-lapse.e2e` 3,42 → 3,40 — теперь два самых долгих файла.
+
+**Критерий D-DEBT-43 (≤ 15 с) не достигнут:** 25,0 с. Остаток — 13 пауз в файлах «Паузы» (≈ 6–7 с из 8,5 с этих двух файлов); после их перевода ожидание ≈ 18–19 с; дальше — `tasks.e2e` 1,7 с, `open-school-app.test.ts` 0,9 с. Запись долга обновлена.
+
+## Изоляция и мигание
+
+| Проверка | Команда | Итог |
+|---|---|---|
+| перестановка порядка | `bun test --randomize --seed=11/22/33` под `flock` (ветка `177d5116b`) | 2 / 4 / 4 красных — **те же тесты красные на `main` `632e70793` с теми же seed** (копия `main` в scratchpad, `bun install`, `graph`, `seed:fixtures`): `JobRunJsonRepo` (2), `AIService` (DeepSeek), `update-stream-snapshot` «ответ не y», `open-school-app.test` «К-8 и состав организаторов» — ни одного переведённого; зависимость от порядка — прежняя (кандидат) |
+| отдельный прогон каждого теста | `bun test <файл> -t <имя>` по 89 тестам 15 файлов (переведённые + новые) под `flock` | 89 из 89 зелёные |
+| мигание т12 | 8 процессов разом `bun test <файл> --rerun-each 10` под `flock` | `tasks.e2e` 1680/1680, `streams-group.e2e` 1040/1040, `outcome-reviews.e2e` 639/640 — 1 красный «Е-1» на `:282` |
+| повтор т12 на `outcome-reviews.e2e` | 8 × `--rerun-each 20`, ветка (`0f55b4bba`) и `main` | 0 из 1280 и 0 из 1280 |
+
+Красный «Е-1» на `:282`: `mentor().last()` сразу после `press(YES)` — ожидания там нет ни в старой, ни в новой версии; последним пришло «📋 Новое дело: отзыв о подопечном» (реакция на итог) вместо ответа беседы — гонка реакции с ответом беседы, не `settled()` (кандидат).
+
+## т19: реакции переживают тест
+
+По логам шести прогонов «после» (`bun test` ×3, `check` ×3): `ENOENT … oplog` миров бота — 0 (до — 5 на прогон); `SERVER_INTERNAL` — 0 (`open-school-app.student.test.ts` ждёт шину); `ENOENT` из `streams-lapse.e2e` — 0. Остаток — 1 строка в одном прогоне: `[cancelOutsiderTasks] … ENOENT … /tmp/open-school-app-oplog-…` из `runners/assembly/tests/open-school-app.oplog.test.ts` — он и `open-school-app.test.ts` (16 сборок) собирают `OpenSchoolApp` сами, мимо ожидания шины (кандидат).
+
+## Опора пакета (R-33)
+
+Ответ `dmg-core` на R-33: уровню «фаза» пакет даёт `bun run --parallel --no-exit-on-error` (уже строка `check`) и `bun test --parallel` (не берём: 30,7 с и 1 красный, правка конфига гейта); для покоя мира — `AwaitingBus` и `TestWorld.settled()` (`node_modules/dmg-core/src/testing/`), которые на боевой сборке школы не ложатся (кандидат заявки ниже).
+
+## Сдача брифа (Sonnet)
+
+| Файл | Замен | Тестов |
+|---|---|---|
+| `streams-group.e2e` | 16 | 13 |
+| `streams-topic.e2e` | 8 | 4 |
+| `outcome-reviews.e2e` | 5 + 1 менеджером (помощник `arrived` — мира в области не было; `BotPerson.world` открыт) | 8 |
+| `study-outcome.e2e` | 5 | 4 |
+| `streams-alumni-review.e2e` | 3 | 1 |
+| `wish-questionnaire.e2e` | 2 | 8 |
+| `open-school-bot-questionnaire.test` | 2 | 12 |
+| `test-app.test` | 2 (`Bun.sleep(50)` → `app.bus.delivered()`) | 4 |
+| `streams-next.e2e`, `mentoring.e2e` (помощник `quiet`), `peer-review-write.e2e`, `wish-notifications.e2e` | по 1 | 3 · 3 · 2 · 2 |
+
+Отступления: комментарии о «тишине `QUIET_MS`» переписаны на покой мира (константы удалены); правка помощника (`BotPerson.world`) — менеджером, вне брифа Sonnet.
+
 ## Кандидаты
 
 - **Заявка `dmg-core` (подаёт координатор):** у `AwaitingBus` нет режима «ошибка обработчика — в лог, как у боевой шины»: обработчик глушится (`node_modules/dmg-core/src/testing/awaiting-bus.ts:21`), `delivered()` бросает первую ошибку (`:37`–`:46`); основа — `MemoryBus` без снимка подписчиков при доставке (`node_modules/dmg-core/src/testing/memory-bus.ts:32`–`:36`), а боевая `InProcEventBus` снимает подписчиков и пишет ошибку в лог (`node_modules/dmg-core/src/app/events/in-proc-event-bus.ts:22`–`:68`). Продукту на боевой сборке нужна обёртка над любой `EventBus` с ожиданием без броска — open-school написала свою (`SettlingEventBus`). Предложение: ожидающая обёртка над `EventBus` в `dmg-core/testing` (или режим `AwaitingBus`), тогда `SettlingEventBus` уходит.
+- **Гонка планировщика в `data-capsule.test.ts`** (`runners/bot/tests/data-capsule.test.ts:164`–`:181`, `:199`): `afterEach` удаляет мир, пока прочие задания планировщика ещё пишут историю и лог — `OpenSchoolApp.stop()` идущий прогон не ждёт (`runners/assembly/src/open-school-app.ts`, `stop()`; в пакете — `node_modules/dmg-core/src/app/job/scheduled-job-runner.ts:76`, `in-proc-job-scheduler.ts:87`). Выход — ожидаемая остановка планировщика (`stop(): Promise<void>` до конца идущих прогонов): кандидат заявки `dmg-core`; после неё — опрос `waitUntil` 5 мс (≈ −3 с на тестах бота по замеру до перевода).
+- **Остаток т19:** `runners/assembly/tests/open-school-app.oplog.test.ts`, `open-school-app.test.ts` — своя сборка без ожидания шины; выход — как в `open-school-app.student.test.ts` (`SettlingEventBus` и `delivered()` до `dispose`).
+- **Перевод файлов «Паузы»** после её слияния: `streams-inactivity.e2e` (7), `streams-lapse.e2e` (6), `study-hub.e2e`, `study-pause.e2e` — по образцу брифа; ожидание `bun test` ≈ 18–19 с.
+- **Зависимость от порядка (прежняя, есть на `main`):** под `--randomize` красные `JobRunJsonRepo` («повреждённый файл…», «get без записи»), `AIService` «should call DeepSeek API…», `update-stream-snapshot` «ответ не y», `open-school-app.test` «К-8 и состав организаторов» — тесты видят чужое глобальное состояние.
+- **Гонка `outcome-reviews.e2e:282`** («Е-1»): `last()` сразу после `press(YES)`, когда та же операция рождает реакцию-сообщение; 1 из 640 под нагрузкой, повтор 0 из 1280 и на `main` 0 из 1280 — проверка ответа не по «последнему сообщению» (тест, смысл тот же).
+- **Копия `main` для сравнения** — `git worktree` в scratchpad сессии (`/tmp/claude-1000/s/707515953618/scratchpad/main-wt`, detached `632e70793`): убрать `git worktree remove` — решение координатора (не трогал: удаление).
 
 ## Журнал
 
@@ -97,6 +152,11 @@
 |---|---|---|---|
 | 2026-12-18 | замер «до», разбор | менеджер (Opus 5.5), одна комната | паузы `QUIET_MS` — главная цена; детерминированная замена требует порта шины в `runners/assembly/src/open-school-app.ts:133` (код продукта) — развилка координатору: A — порт и перевод файлов в этой работе, B — только опрос `waitUntil` |
 | 2026-12-18 | развилка | координатор | решение координатора (не Нурболата; тактическое, откат дешёвый) — A с условиями: порт по образцу `ports.school` и тест запрета; `settled()` держит «ничего лишнего не пришло» — мутант на каждый вид ожидания; изоляция — `--randomize` ×3 seed, отдельный прогон каждого переведённого теста, проверка т12 на 2–3 длинных файлах; сверка т19 по логу гейта; файлы «Паузы» не трогать; перевод — Sonnet по образцу, ревью — Opus; кандидат заявки `dmg-core` — у `AwaitingBus` нет режима «ошибка обработчика — в лог» |
+| 2026-12-18 | порт, помощники, образец | менеджер (Opus 5.5) | TDD: красный → зелёный по каждому тесту (строки — «Сделано»); образец `tasks.e2e` 6,9 → 2,2 с; мутанты — 5 видов красные, контроль мимо шины — граница |
+| 2026-12-18 | перевод 12 файлов | задание, Sonnet, по брифу | 46 замен, 1 оставлена по правилу 1 (сделал менеджер); сверка диффа менеджером — меняются только паузы и их комментарии |
+| 2026-12-18 | ревью | проверка, Opus, high, отдельная комната; отчёт — `reviews/review.md` | замечание: нет итога и доказательств в `work.md`, строк красного запуска; граница `settled()` в описании; уборка мира без `finally`; неточность «кроме `main.ts`» → все приняты, правки `0f55b4bba` и этот итог |
+| 2026-12-18 | изоляция | менеджер, под `flock` | randomize ×3 — красные те же, что на `main`; 89/89 отдельно; т12 — 1 из 640 на `outcome-reviews:282`, повтор 0/1280 (ветка и `main`) |
+| 2026-12-18 | гейт работы | менеджер, `bun run check` под `flock` ×6 | первые три (опрос 5 мс): 1 красный (`data-capsule` — Unhandled error); опрос вернули 20 мс; затем три зелёных: 30,7 · 31,5 · 31,8 с, 6447 pass, 0 fail |
 
 ## Хвосты
 
