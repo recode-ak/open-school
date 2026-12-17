@@ -34,10 +34,11 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // `declineChatJoinRequest` и закрывает дело у всех организаторов; начатая
 // анкета — дело респондента: «Продолжить» ведёт на текущий вопрос, «Прервать»
 // закрывает дело.
-// Граница: тексты — снимки примеров `myTasks` и `homeMenu` и тесты кода
-// вкладов (здесь — только строка «что будет» у «Принять заявку» и имена);
-// ряды клавиатуры живой карточки каждого вклада — здесь: снимок сервиса
-// кнопок вклада не рисует (решения — первым рядом, выход — последним);
+// Граница: тексты и ряды кнопок карточки каждого вида дела — снимки карточек
+// (`src/ui/open-school-bot-task-cards.test.ts`), примеров `myTasks` и
+// `homeMenu` и тесты кода вкладов (здесь — только строка «что будет» у
+// «Принять заявку» и имена); здесь — ряды живой клавиатуры Telegram на пути
+// (решения — первым рядом, выход — последним);
 // ветки карточки (листание, «о ком», «дела нет», вид без вклада) — код экрана
 // задач (`my-tasks.scode.test.ts`); ветки решений («уже решено», шаг слова,
 // подтверждения) — код вкладов (`*-task.pcode.test.ts`); гонку двух
@@ -278,7 +279,7 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
     throw new Error(`карточка «${title}» не найдена`);
   };
 
-  test('начал анкету и ушёл → «Нового дела» нет (Е-8); /tasks: «Завершить анкету», «Осталось вопросов»; «Продолжить» — текущий вопрос; «Прервать» → «Да» — «Ничего не ждёт»', async () => {
+  test('начал анкету и ушёл → «Нового дела» нет (Е-8); /tasks: «Завершить анкету» и ряды «Продолжить»/«Прервать»; «Продолжить» — текущий вопрос; «Прервать» → «Да» — «Ничего не ждёт»', async () => {
     await openCard(POOL_CARD);
     await guest().press('🎓 Хочу пройти курс');
     await guest().press('▶️ Начать анкету');
@@ -296,7 +297,6 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
 
     await guest().say('/tasks');
     expect(guest().last().text).toContain(QUESTIONNAIRE_HEAD);
-    expect(guest().last().text).toContain('Осталось вопросов');
     expect(rowsOf(guest().last())).toEqual([[RESUME, ABANDON], [MAIN_MENU]]);
     await guest().press(RESUME);
     expect(guest().last().text).toBe(question);
@@ -737,9 +737,7 @@ describe('«Новое дело»: заявка в идущий поток у м
 
     await mentor().tap(buttonData(line, TO_TASK), line.message_id);
     const card = mentor().last().text;
-    expect(card).toContain('📋 Мои задачи · 1 из 1');
     expect(card).toContain('📨 Гость просится в поток «JS Core — Поток 2»');
-    expect(card).toContain('Поток уже идёт — без твоего решения человек ждёт.');
     expect(card).toContain('👤 Кто: Гость');
     expect(card).toContain('⏳ Ждёт:');
     expect(card).toContain(`${REQUEST_APPROVE} — `);
@@ -800,7 +798,6 @@ describe('«Новое дело»: заявка в идущий поток у м
 
     await mentor().press('Назад');
 
-    expect(mentor().last().text).toContain('📋 Мои задачи · 1 из 1');
     expect(mentor().last().text).toContain(
       '📨 Гость просится в поток «JS Core — Поток 2»',
     );
