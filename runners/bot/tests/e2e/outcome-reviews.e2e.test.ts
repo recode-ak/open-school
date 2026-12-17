@@ -277,10 +277,15 @@ describe('итог из дела «Пора поставить итог» (BotWo
     await mentor().press(SET_OUTCOME);
     expect(labelsOf(mentor().last())).toContain(ADVANCED);
     await mentor().press(ADVANCED);
-    await mentor().press(YES);
+    const confirm = await mentor().press(YES);
 
-    expect(mentor().last().text).toContain(OUTCOME_SET);
-    expect(mentor().last().text).not.toContain(OUTCOME_HEAD);
+    // Ответ на «Да» — правка того же сообщения; последним в чате может быть
+    // «Новое дело: отзыв о подопечном» — реакция на тот же итог.
+    const answer = mentor()
+      .lines()
+      .find((l) => l.message_id === confirm.message_id);
+    expect(answer?.text).toContain(OUTCOME_SET);
+    expect(answer?.text).not.toContain(OUTCOME_HEAD);
     expect(
       await settledTaskKinds(world.app, MENTOR_TG, [mentorReview]),
     ).toEqual([mentorReview]);
