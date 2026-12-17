@@ -144,7 +144,7 @@ describe('кампания отзывов — данные окна', () => {
     );
   });
 
-  test('адресат без профиля — name не задан, строка остаётся', async () => {
+  test('адресат без профиля — name не задан, строка остаётся с подписью «Адресат»', async () => {
     const world = new ReviewWorld();
     const id = world.add();
     world.names.delete(PEER_B);
@@ -155,6 +155,7 @@ describe('кампания отзывов — данные окна', () => {
     expect(recipients).toHaveLength(3);
     expect(recipients?.[2]?.userId).toBe(PEER_B);
     expect(recipients?.[2]?.name).toBeUndefined();
+    expect(recipients?.[2]?.label).toBe('Адресат');
   });
 
   test('читаются поток кампании и имена: getStream по scopeId, getUsersByIds содержит адресатов', async () => {
