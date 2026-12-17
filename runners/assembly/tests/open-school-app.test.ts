@@ -724,11 +724,11 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
 
   const tasksFile = () => readFile(join(dir, 'task', 'tasks.json'), 'utf8');
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     tmp = TempDir.create('open-school-app-sync-tasks-');
     dir = tmp.path;
-    // Каталог засеян до сборки: заявка (подана за 3 дня) и вход без основания
-    // (за 9 дней) — реакции их не видели, задач нет.
+    // Каталог засеян до сборки, свой у каждого теста: заявка (подана за 3 дня)
+    // и вход без основания (за 9 дней) — реакции их не видели, задач нет.
     const bundle = assemble([ORGANIZER_A]);
     const at = Date.now();
     const row = (userId: string, extra: object) => ({
@@ -751,7 +751,7 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
     );
   });
 
-  afterAll(() => {
+  afterEach(() => {
     tmp.dispose();
   });
 
