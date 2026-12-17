@@ -10,7 +10,7 @@ import {
   StepPositionVo,
   StudentCardVo,
 } from '../student.types';
-import { PauseStateVo } from '../study-pauses';
+import { PauseStateVo } from '../study-pauses.types';
 
 /**
  * Прогресс студента: запись и расчёты по снимку контента потока (`progress`),

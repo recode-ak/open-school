@@ -1,6 +1,6 @@
 import { MODULE, STEP_1, STREAM } from '../stream/stream.fixture';
 import type { StudentState, StudySession } from './student.state';
-import type { PauseState } from './study-pauses';
+import type { PauseState } from './study-pauses.types';
 
 /** Общие идентификаторы и состояния студента для тестов домена. */
 export {

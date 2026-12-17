@@ -164,3 +164,29 @@
 3. В `lapse-recorded.ncode.test.ts` и `outcome-due-task.pcode.test.ts` пауза — не `NO_PAUSE`, а «взять нельзя» по статусу: правдивее, но UI этих экранов поле пока не читает.
 
 **Хвосты:** `dmg-core gen uc` требует kebab-имя (`take-pause`), а не имя UC, и пишет заготовку с `studentRepo`, которого в `StreamDeps` нет, — переписана целиком; якорей `// gen:` в модулях open-school нет — регистрация вручную. `dmg-core mutate --base` не мутирует неотслеживаемые файлы — новые файлы фазы выпадают молча (строка «нет связанных тестов» о них тоже не пишется); кандидат в наблюдения или заявку платформе.
+
+### После ревью
+
+Правки по `reviews/f1-domain-review.md`, на базе `74bbe8153`, без коммита.
+
+- **Тишина цепочки срока на паузе (п. 1).** Пустая проверка `lapseDue` в случае 7 снята. Вместо неё два теста в `student.ar.pause.test.ts` («на паузе простой молчит»). Первый: 31-й день при сроке 30, взял паузу → `needsInactivityNotice` ложно. Второй — охранный, на записи с `lapseWarnings`, собранной вручную: без паузы `lapseDue` и `needsInactivityNotice` истинны, на паузе ложны. Красный показан ручной мутацией `this.idleGoes(at, facts)` → `this.studyGoes(facts)` в `lapseDue`, `lapseOutlook`, `lapseStep` (тогда `student.ar.ts:715`, `:733`, `:1804`), после запуска файл возвращён. Команда: `bun test platform/domain/src/stream/student/student.ar.pause.test.ts` → 41 pass, 2 fail, `Expected: false, Received: true` в `student.ar.pause.test.ts:331` (31-й день) и `:347` (`lapseDue` на паузе); после вставки теста ниже это `:349` и `:365`.
+- **Место VO и типов (п. 2).** Новый файл `study-pauses.types.ts` по образцу `study-outcome.types.ts`. В нём `PAUSE_NONE_REASONS`, `PauseNoneReason`, `PauseStateVo`, `PauseState`, `PauseEndsVo`, `PauseEnds`, `EndedPause`, а из `student.ar.ts` — `PauseRequest`, `PauseEnded`, `SessionStarted`, `SessionReturned`, `PauseTaken`, `PauseRefusal`. `PauseRefusal` собран через `ErrorOf<typeof StudentErrors.X>`, поэтому файл `student.ar` не импортирует и круга нет. Отступление § 10 о месте VO снято. Пути: в `contract.ts` — тот же экспорт из нового файла; в индексе модуля `export *` нового файла сохраняет прежнюю поверхность шести типов, которые раньше шли через `student.ar`. UI импортирует только из `contract`, его правка не нужна.
+- **Мелочи.**
+  - Блок `pauseEnded.until` → `lastDay` теперь класс `PauseEndedAnswer` (`study-pauses.ts`, экспорт индекса). Оба UC зовут `new PauseEndedAnswer(day).of(answer)`. Тест в `study-pauses.test.ts` начинался красным: нет экспорта.
+  - Из `get-student-idle.uc.test.ts` убран повтор `pause` и `ends` и локальный `NO_PAUSE`. Осталась сверка с ответом `takePause`.
+  - JSDoc в `testing.ts` сведён в один. JSDoc `WEEK_DAYS` теперь «Неделя паузы, дней; две недели — вдвое».
+  - Новый тест агрегата: пауза истекла без `ended`, `seenUntil` равен её `until` → `PAUSE_CHANGED {}`, запись та же. Это отдельный `it`, таблицу отказов не трогал. Тест зелёный сразу: он охранный, поведение уже было. Ловит ручную мутацию «снять `at < last.until` в `StudyPauses.currentOf`»: падает на `student.ar.pause.test.ts:253`.
+  - В `mutations.md` добавлены строки прогонов `--all` по `study-pauses.ts` и `take-pause.uc.ts`.
+- **План.** Исправлена фраза § 5а о схеме вида: `view()` схемой не обрезается, а выход UC разбирается схемой (`use-case-from-def.ts:290`). В критерии Ф2 добавлены «видел паузу, а её нет» как продление для пауз, кончившихся сегодня сроком или занятием, и пометка, что ветку паузы в `lapseOutlook` (К6) Ф2 переписывает, а тесты тишины Ф1 остаются зелёными.
+
+| Что защищал удалённый тест | Где покрыто |
+|---|---|
+| `pause` = состояние без пауз, `ends` от сегодня (`get-student-idle.uc.test.ts`, «пауз нет») | `toEqual` всего выхода, `get-student-idle.uc.test.ts:88` (те же `NOW` и значения) |
+| неделя `ends` = `lastDay` ответа `takePause` | оставлено тем же тестом: «срок «неделя» — тот же последний день, что даст «Взять паузу»» |
+
+**Проверки** (шаг, не гейт):
+- `bun run test:w`: `platform/domain` 1663/0, `backend/stream` 694/0, `frontend/learning/logic` 318/0, `frontend/streams/logic` 682/0;
+- `tslint` — 0 ошибок;
+- `lint`, `arch:check`, `docs:gen:check`, `docs:check` — чисто.
+
+Не запускались: `frontend/mentoring/logic`, `runners/*` — импортов там не менял; e2e и полный `bun test` — гейт.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { LocalZone } from '@o-scl/kernel';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { SchoolDay } from '../school-day';
-import { type PauseRefusal, StudentAr } from './student.ar';
+import { StudentAr } from './student.ar';
 import { StudentEvents } from './student.events';
 import {
   closedSession,
@@ -18,6 +18,7 @@ import {
 } from './student.fixture';
 import type { StudentState, StudyPause } from './student.state';
 import type { InactivityFacts } from './student.types';
+import type { PauseRefusal } from './study-pauses.types';
 
 // Пауза в учёбе (работа «Пауза в учёбе», Ф1): «Взять паузу» — новая или
 // продление идущей, отказы по порядку, тишина простоя на паузе, конец паузы
@@ -243,6 +244,23 @@ describe('StudentAr.takePause — отказы по порядку, запись
     );
     expect(ar.pullEvents()).toEqual([]);
   });
+
+  it('пауза истекла сроком без `ended`, видел её конец — PAUSE_CHANGED без дня, запись та же', () => {
+    // Обход паузу ещё не закрыл: истекла в полночь между чтением и нажатием
+    const expired = { pauses: [pause({ takenAt: T0 - 14 * DAY, until: T0 })] };
+    const ar = restore('active', expired);
+
+    const error = expectErr(
+      ar.takePause({ days: 7, seenUntil: T0 }, LEARNING, ORAL, T0 + DAY),
+      'STUDENT_PAUSE_CHANGED',
+    );
+
+    expect(error.payload).toEqual({});
+    expect(ar.snapshot()).toEqual(
+      stored('active', { steps: [issued(STEP_1, T0)], ...expired }),
+    );
+    expect(ar.pullEvents()).toEqual([]);
+  });
 });
 
 describe('StudentAr.takePause — предел за поток', () => {
@@ -316,12 +334,41 @@ describe('StudentAr — на паузе простой молчит', () => {
     restore('active', { steps: [issued(STEP_1, T0 - 10 * DAY)], ...extra });
   const onPause = { pauses: [pause({ takenAt: T0 - DAY })] };
 
-  it('10-й день, пауза идёт — обходу нечего делать, записи «перестал учиться» нет', () => {
+  it('10-й день, пауза идёт — отметок простоя обходу ставить нечего', () => {
     expect(quiet().needsInactivityNotice(T0, LEARNING)).toBe(true);
 
-    const ar = quiet(onPause);
-    expect(ar.needsInactivityNotice(T0, LEARNING)).toBe(false);
-    expect(ar.lapseDue(T0, LEARNING)).toBe(false);
+    expect(quiet(onPause).needsInactivityNotice(T0, LEARNING)).toBe(false);
+  });
+
+  it('31-й день при сроке 30, взял паузу — предупреждения о записи «перестал учиться» нет', () => {
+    const ar = restore('active', { steps: [issued(STEP_1, T0 - 31 * DAY)] });
+    expect(ar.needsInactivityNotice(T0, LEARNING)).toBe(true);
+
+    expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
+
+    expect(ar.needsInactivityNotice(T0 + DAY, LEARNING)).toBe(false);
+  });
+
+  it('предупреждения о записи были, пауза идёт — ни шага цепочки, ни записи', () => {
+    // Запись собрана руками: взятие паузы предупреждения снимает, но цепочка
+    // срока не должна идти на паузе и при лежащих в записи предупреждениях
+    const warned = (extra: Partial<StudentState> = {}) =>
+      restore('active', {
+        steps: [issued(STEP_1, T0 - 40 * DAY)],
+        lapseWarnings: { studentAt: T0 - 5 * DAY, mentorAt: T0 - 3 * DAY },
+        ...extra,
+      });
+    const studentOnly = { lapseWarnings: { studentAt: T0 - 3 * DAY } };
+    expect(warned().lapseDue(T0, LEARNING)).toBe(true);
+    expect(warned(studentOnly).needsInactivityNotice(T0, LEARNING)).toBe(true);
+
+    expect(warned(onPause).lapseDue(T0, LEARNING)).toBe(false);
+    expect(
+      warned({ ...studentOnly, ...onPause }).needsInactivityNotice(
+        T0,
+        LEARNING,
+      ),
+    ).toBe(false);
   });
 
   it('охранный: на паузе дела простоя не ждут (взятие сняло отметки)', () => {

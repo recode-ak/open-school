@@ -8,10 +8,10 @@
 /** Миры бота: запись потока на диске (`streams.json`). */
 export type { GroupParticipantState } from './group-participant/group-participant.state';
 export type { StreamState } from './stream/stream.state';
-/** Миры бота: занятие в записи студента — открытое и закрытое. */
 /**
- * Тесты UI и миры: состояние паузы записи без пауз — обязательное поле
- * ответов `getStudentProgress` и `getStudentIdle`.
+ * Миры бота: занятие в записи студента — открытое и закрытое. Тесты UI и
+ * миры: состояние паузы без пауз — обязательное поле ответов
+ * `getStudentProgress` и `getStudentIdle`.
  */
 export {
   closedSession,

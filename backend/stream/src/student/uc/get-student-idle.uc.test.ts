@@ -167,23 +167,8 @@ describe('GetStudentIdleUc', () => {
 // правилом, что «Взять паузу» (`StudentAr.pauseEnds`); NOW — 10.06 школы,
 // срок потока — 30.
 describe('GetStudentIdleUc — пауза и сроки «📅»', () => {
-  const NO_PAUSE = {
-    count: 0,
-    days: 0,
-    termDays: 30,
-    leftDays: 30,
-    offer: 'new' as const,
-  };
-
-  it('пауз нет: состояние и сроки от сегодня; неделя — тот же день, что даст «Взять паузу»', async () => {
+  it('срок «неделя» — тот же последний день, что даст «Взять паузу»', async () => {
     const idle = expectOk(await read(owner));
-
-    expect(idle.pause).toEqual(NO_PAUSE);
-    expect(idle.ends).toEqual({
-      week: '2026-06-16',
-      twoWeeks: '2026-06-23',
-      left: '2026-07-09',
-    });
     const taken = expectOk(
       await new TakePauseUc(env.deps, StreamModuleDef).handle(
         { streamId: STREAM, studentId: STUDENT, term: '1w' },
@@ -191,6 +176,7 @@ describe('GetStudentIdleUc — пауза и сроки «📅»', () => {
         REQ,
       ),
     );
+
     expect(taken.lastDay).toBe(idle.ends?.week ?? '');
   });
 

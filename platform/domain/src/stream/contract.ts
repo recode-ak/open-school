@@ -161,7 +161,7 @@ export type {
 } from './student/student.types';
 export type { AbandonCause } from './student/study-outcome.types';
 /** Кто: UI паузы (хаб, экран срока, карточка). Зачем: формы состояния паузы и сроков «📅» из чтений. */
-export type { PauseEnds, PauseState } from './student/study-pauses';
+export type { PauseEnds, PauseState } from './student/study-pauses.types';
 export { AcceptGroupLeaveUcDef } from './student/uc/accept-group-leave.uc';
 export { ApproveEnrollmentRequestUcDef } from './student/uc/approve-enrollment-request.uc';
 export { CompleteStepUcDef } from './student/uc/complete-step.uc';

@@ -1,114 +1,16 @@
-import { F, type Timestamp } from 'dmg-core';
-import * as v from 'valibot';
+import type { Timestamp } from 'dmg-core';
 import type { SchoolDay } from '../school-day';
-import {
-  STUDY_PAUSE_ENDINGS,
-  type StudyPause,
-  type StudyPauseEnding,
-} from './student.state';
+import type { StudyPause } from './student.state';
+import type {
+  EndedPause,
+  PauseEnded,
+  PauseEnds,
+  PauseNoneReason,
+  PauseState,
+} from './study-pauses.types';
 
-/**
- * Почему паузу взять нельзя — то же правило и порядок, что отказы
- * `StudentAr.takePause`: не учится, поток не начался, ждёт итога, идёт
- * занятие, паузы за поток не осталось.
- */
-export const PAUSE_NONE_REASONS = [
-  'not_studying',
-  'not_started',
-  'awaits_outcome',
-  'session',
-  'no_left',
-] as const;
-export type PauseNoneReason = (typeof PAUSE_NONE_REASONS)[number];
-
-const lastDayField = () =>
-  F.string('Последний день паузы по сроку — ГГГГ-ММ-ДД дня школы');
-
-/**
- * Пауза записи в чтениях — одно состояние на `getStudentProgress` и
- * `getStudentIdle`: идущая и последняя кончившаяся, паузы за поток и остаток,
- * можно ли взять паузу (`offer`) и почему нельзя — тем же правилом, что
- * отказы операции. Есть при любом статусе записи.
- */
-export const PauseStateVo = v.pipe(
-  v.object({
-    current: v.optional(
-      v.pipe(
-        v.object({
-          lastDay: lastDayField(),
-          until: F.timestamp(
-            'конца паузы: начало дня школы после последнего дня',
-          ),
-          number: F.int('Номер паузы в потоке, с 1'),
-          extensions: F.int('Сколько раз пауза продлена'),
-        }),
-        v.description('Идущая пауза; нет — не на паузе'),
-      ),
-    ),
-    last: v.optional(
-      v.pipe(
-        v.object({
-          lastDay: lastDayField(),
-          endedAt: F.timestamp('конца паузы'),
-          endedBy: F.picklist(
-            STUDY_PAUSE_ENDINGS,
-            'Чем кончилась пауза: сроком, занятием, уходом или итогом модуля',
-          ),
-        }),
-        v.description('Последняя кончившаяся пауза; нет — пауз не кончалось'),
-      ),
-    ),
-    count: F.int('Пауз в потоке'),
-    days: F.int('Дней пауз в потоке; идущая — целиком'),
-    termDays: F.int(
-      'Сколько дней пауз можно за поток — срок без занятий потока',
-    ),
-    leftDays: F.int('Сколько дней пауз осталось в потоке'),
-    offer: F.picklist(
-      ['new', 'extend', 'none'],
-      'Что можно сейчас: взять новую паузу, продлить идущую или ничего',
-    ),
-    noneReason: v.optional(
-      F.picklist(
-        PAUSE_NONE_REASONS,
-        'Почему паузу взять нельзя: не учится, поток не начался, ждёт итога, идёт занятие, паузы не осталось',
-      ),
-    ),
-  }),
-  v.description('Пауза в учёбе: идущая, последняя, счёт и остаток за поток'),
-);
-export type PauseState = v.InferOutput<typeof PauseStateVo>;
-
-/** Неделя и две недели паузы, дней. */
+/** Неделя паузы, дней; две недели — вдвое. */
 const WEEK_DAYS = 7;
-
-/**
- * Последние дни готовых сроков паузы — тем же правилом, что «Взять паузу»:
- * от сегодня или от конца идущей. Остаток есть всегда, неделя и две недели —
- * если помещаются в остаток.
- */
-export const PauseEndsVo = v.pipe(
-  v.object({
-    week: v.optional(
-      F.string('Последний день, если взять неделю — ГГГГ-ММ-ДД дня школы'),
-    ),
-    twoWeeks: v.optional(
-      F.string('Последний день, если взять две недели — ГГГГ-ММ-ДД'),
-    ),
-    left: F.string('Последний день, если взять весь остаток — ГГГГ-ММ-ДД'),
-  }),
-  v.description(
-    'Последние дни готовых сроков паузы; неделя и две — если помещаются в остаток',
-  ),
-);
-export type PauseEnds = v.InferOutput<typeof PauseEndsVo>;
-
-/** Кончившаяся пауза: сама пауза, момент и причина конца. */
-export type EndedPause = {
-  readonly pause: StudyPause;
-  readonly endedAt: Timestamp;
-  readonly endedBy: StudyPauseEnding;
-};
 
 /**
  * Паузы записи — одно правило для операции «Взять паузу» и чтений: идущая,
@@ -270,5 +172,26 @@ export class StudyPauses {
       1,
       this.day.dayNumber(end) - this.day.dayNumber(pause.takenAt),
     );
+  }
+}
+
+/**
+ * Ответ действия студента, кончившего паузу (начало и возврат занятия), —
+ * для операции: конец паузы по сроку → её последний день школы. Зону знает
+ * только UC, поэтому перевод — у него, одним правилом на оба действия.
+ */
+export class PauseEndedAnswer {
+  constructor(private readonly day: SchoolDay) {}
+
+  /** Ответ с последним днём кончившейся паузы; паузы не было — без `pauseEnded`. */
+  of<T extends object>(
+    answer: T & { readonly pauseEnded?: PauseEnded },
+  ): Omit<T, 'pauseEnded'> & { readonly pauseEnded?: { lastDay: string } } {
+    const { pauseEnded, ...rest } = answer;
+    if (pauseEnded === undefined) return rest;
+    return {
+      ...rest,
+      pauseEnded: { lastDay: this.day.lastDayBefore(pauseEnded.until) },
+    };
   }
 }

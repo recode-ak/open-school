@@ -4,12 +4,12 @@ import type {
   SessionSwitchReturnError,
   SessionSwitchStartError,
 } from './session-switch.types';
+import type { StudentAr } from './student/student.ar';
+import type { ClosedElsewhere } from './student/student.types';
 import type {
   SessionReturned,
   SessionStarted,
-  StudentAr,
-} from './student/student.ar';
-import type { ClosedElsewhere } from './student/student.types';
+} from './student/study-pauses.types';
 
 /**
  * Автосмена занятия (D-OS-15): у человека открыто не больше одного занятия.

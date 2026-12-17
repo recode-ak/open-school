@@ -43,12 +43,18 @@ import {
   type StudentEntry,
   WARN_AFTER_DAYS,
 } from './student.types';
-import {
-  type PauseEnds,
-  type PauseNoneReason,
-  type PauseState,
-  StudyPauses,
-} from './study-pauses';
+import { StudyPauses } from './study-pauses';
+import type {
+  PauseEnded,
+  PauseEnds,
+  PauseNoneReason,
+  PauseRefusal,
+  PauseRequest,
+  PauseState,
+  PauseTaken,
+  SessionReturned,
+  SessionStarted,
+} from './study-pauses.types';
 import { StudySessionLog, StudySessionViewVo } from './study-session-log';
 
 const {
@@ -280,38 +286,6 @@ export type CreateStudent = {
   readonly entry: StudentEntry;
 };
 
-/**
- * Запрос «Взять паузу»: срок в днях (разобран `StudyTerm`) и конец идущей
- * паузы, который видел человек; не видел паузы — нет.
- */
-export type PauseRequest = {
-  readonly days: number;
-  readonly seenUntil?: Timestamp;
-};
-
-/** Пауза, которую кончило действие студента: её конец по сроку (день — у UC). */
-export type PauseEnded = { readonly until: Timestamp };
-
-/** Ответ «Начать занятие»; `pauseEnded` — занятие кончило идущую паузу. */
-export type SessionStarted = {
-  readonly startedAt: Timestamp;
-  readonly reused: boolean;
-  readonly pauseEnded?: PauseEnded;
-};
-
-/** Ответ «Вернуть занятие»; `pauseEnded` — возврат кончил идущую паузу. */
-export type SessionReturned = {
-  readonly idleMinutes: number;
-  readonly pauseEnded?: PauseEnded;
-};
-
-/** Итог «Взять паузу»: новая или продлённая, конец и последний день. */
-export type PauseTaken = {
-  readonly result: 'taken' | 'extended';
-  readonly until: Timestamp;
-  readonly lastDay: string;
-};
-
 /** Причина «паузу взять нельзя» → отказ `takePause`; `no_left` — `PAUSE_TOO_LONG` с остатком. */
 const PAUSE_BLOCKS = {
   not_studying: NOT_STUDYING,
@@ -319,15 +293,6 @@ const PAUSE_BLOCKS = {
   awaits_outcome: AWAITS_OUTCOME,
   session: SESSION_RUNNING,
 } as const satisfies Partial<Record<PauseNoneReason, unknown>>;
-
-/** Отказы «Взять паузу». */
-export type PauseRefusal =
-  | ErrorOf<typeof NOT_STUDYING>
-  | ErrorOf<typeof STREAM_NOT_STARTED>
-  | ErrorOf<typeof AWAITS_OUTCOME>
-  | ErrorOf<typeof SESSION_RUNNING>
-  | ErrorOf<typeof PAUSE_CHANGED>
-  | ErrorOf<typeof PAUSE_TOO_LONG>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

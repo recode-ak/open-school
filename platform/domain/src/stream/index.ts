@@ -80,6 +80,8 @@ export { StudentPolicy } from './student/student.policy';
 export { StudentRules } from './student/student.rules';
 export { StudentState } from './student/student.state';
 export * from './student/student.types';
+export { PauseEndedAnswer } from './student/study-pauses';
+export * from './student/study-pauses.types';
 export * from './student-group.const';
 export type {
   GroupBasis,

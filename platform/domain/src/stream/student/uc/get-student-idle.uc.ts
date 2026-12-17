@@ -5,7 +5,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentPolicy } from '../student.policy';
 import { CurrentStepVo } from '../student.types';
-import { PauseEndsVo, PauseStateVo } from '../study-pauses';
+import { PauseEndsVo, PauseStateVo } from '../study-pauses.types';
 
 /**
  * Простой записи — одно чтение для карточек дел «Учёба стоит» и «не

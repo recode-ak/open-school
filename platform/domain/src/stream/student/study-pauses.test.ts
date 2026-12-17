@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { LocalZone } from '@o-scl/kernel';
 import { SchoolDay } from '../school-day';
 import type { StudyPause } from './student.state';
-import { StudyPauses } from './study-pauses';
+import { PauseEndedAnswer, StudyPauses } from './study-pauses';
 
 // Паузы записи: идущая, последняя кончившаяся, дни и остаток за поток —
 // одно правило для операции и чтений. Дни — дни школы (Asia/Oral, UTC+5:
@@ -106,5 +106,19 @@ describe('StudyPauses — число, дни и остаток', () => {
 describe('StudyPauses.lastDay — последний день паузы', () => {
   it('по сроку: день перед `until`', () => {
     expect(of().lastDay(pause())).toBe('2026-06-14');
+  });
+});
+
+describe('PauseEndedAnswer — ответ действия, кончившего паузу', () => {
+  const answer = new PauseEndedAnswer(ORAL);
+
+  it('пауза кончилась: конец по сроку → последний день школы, прочее как есть', () => {
+    expect(
+      answer.of({ idleMinutes: 5, pauseEnded: { until: dayAfter(14) } }),
+    ).toEqual({ idleMinutes: 5, pauseEnded: { lastDay: '2026-06-14' } });
+  });
+
+  it('паузы не было — ответ без `pauseEnded`', () => {
+    expect(answer.of({ idleMinutes: 5 })).toEqual({ idleMinutes: 5 });
   });
 });
