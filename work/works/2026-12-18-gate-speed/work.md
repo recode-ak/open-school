@@ -29,6 +29,38 @@
 - **`bun test --parallel`:** 30,7 с, 1 красный (`OpenSchoolBot: беседа в Telegram > апдейт dev-чата с персоной`) — не берём: мигание и правка конфига гейта.
 - **Утечка между тестами:** в логе `ENOENT` записи oplog в уже удалённый каталог мира — реакции шины переживают `cleanup` теста.
 
+## Бриф: перевод пауз на покой мира (механика, по образцу)
+
+**Образец** — `runners/bot/tests/e2e/tasks.e2e.test.ts` (коммит `682d9ad43`): каждое `await Bun.sleep(QUIET_MS);` → `await world.settled();`; `waitUntil(...)` перед ним **остаются как есть**; константа `QUIET_MS` и её комментарий удалены, когда больше не нужны. Средство — `BotWorld.settled()` (`runners/bot/tests/helpers/bot-world.ts`) и `UiChatWorld.settled()` (`runners/bot/tests/helpers/ui-chat-world.ts`): реакции шины доставлены и беседы отработали — то же «ничего лишнего не придёт», что пауза, но без ожидания.
+
+**Файлы** (только эти):
+
+| Файл | Мир |
+|---|---|
+| `runners/bot/tests/e2e/streams-group.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/streams-topic.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/outcome-reviews.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/study-outcome.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/streams-alumni-review.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/streams-next.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/mentoring.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/peer-review-write.e2e.test.ts` | `BotWorld` |
+| `runners/bot/tests/e2e/wish-questionnaire.e2e.test.ts` | `UiChatWorld` |
+| `runners/bot/tests/e2e/wish-notifications.e2e.test.ts` | `UiChatWorld` |
+| `runners/bot/src/ui/open-school-bot-questionnaire.test.ts` | `UiChatWorld` |
+| `runners/bot/tests/helpers/test-app.test.ts` | `TestApp`: `await Bun.sleep(50)` после `runJob` → `await app.bus.delivered()` |
+
+**Правила:**
+
+1. Заменяется только пауза; переменная — мир, который в этом месте в области видимости (`world`, иное имя, параметр помощника). Мира в области нет или их два — место не трогать, назвать в отчёте файл:строка.
+2. Ничего больше не меняется: ни проверки, ни `waitUntil`, ни порядок, ни имена тестов; число тестов в файле то же.
+3. Не трогать: `streams-inactivity.e2e`, `streams-lapse.e2e`, `study-hub.e2e`, `study-pause.e2e` (трек «Пауза в учёбе»), `runners/bot/tests/data-capsule.test.ts` (пауза ждёт настоящий планировщик), помощники, код продукта.
+4. После каждого файла — `bun test <файл>` зелёный; красный — правку этого файла не «чинить» подгонкой, а остановиться и описать (тест, ошибка).
+5. В конце — `bunx biome check --write <файлы>`, `bunx tsc --noEmit -p .` без ошибок.
+6. Git: не коммитить; команды, меняющие рабочее дерево или историю (`checkout`, `reset`, `stash`, `restore`, `clean`), — запрещены.
+
+**Сдача:** таблица — файл, замен, `bun test <файл>` (pass/fail, время до и после из вывода bun), места, оставленные по правилу 1.
+
 ## Журнал
 
 | Дата | Шаг | Формат, участники | Итог |
