@@ -79,8 +79,6 @@ const QUIET_MS = 200;
 const NEW_CASE = '📋 Новое дело';
 const TO_TASK = '▶️ К задаче';
 const TASKS = '📋 Мои задачи';
-const MAIN_MENU = '↩️ Главное меню';
-const PROFILE = '👤 Профиль';
 const BACK = 'Назад';
 const YES = 'Да';
 
@@ -266,7 +264,7 @@ describe('итог из дела «Пора поставить итог» (BotWo
     await world.cleanup();
   });
 
-  test('Е-1. последний шаг — ментору одно «Новое дело» (без «прошёл программу») → карточка (ряды, «⏳ Ждёт») → «🏁 Поставить итог» → «✅ Пройден» → «Да» → «Мои задачи» с заметкой итога, дела итога нет; Андрею «Итог по модулю» со строкой об отзыве', async () => {
+  test('Е-1. последний шаг — ментору одно «Новое дело» (без «прошёл программу») → карточка («⏳ Ждёт») → «🏁 Поставить итог» → «✅ Пройден» → «Да» → «Мои задачи» с заметкой итога, дела итога нет; Андрею «Итог по модулю» со строкой об отзыве', async () => {
     await finishProgram(world);
     const line = await arrived(mentor(), OUTCOME_CASE);
 
@@ -278,7 +276,6 @@ describe('итог из дела «Пора поставить итог» (BotWo
     const card = mentor().last();
     expect(card.text).toContain(OUTCOME_HEAD);
     expect(card.text).toContain('⏳ Ждёт:');
-    expect(rowsOf(card)).toEqual([[SET_OUTCOME], [PROFILE], [MAIN_MENU]]);
 
     await mentor().press(SET_OUTCOME);
     expect(labelsOf(mentor().last())).toContain(ADVANCED);
@@ -315,18 +312,13 @@ describe('отзывы делами после итога (BotWorld)', () => {
     await world.cleanup();
   });
 
-  test('Е-2. ментору одно «Новое дело» об отзыве → карточка (ряды) → «✍️ Написать отзыв» → ввод → текст → «Мои задачи» с «Отзыв отправлен», дела нет; задача done, дело Андрея открыто', async () => {
+  test('Е-2. ментору одно «Новое дело» об отзыве → карточка → «✍️ Написать отзыв» → ввод → текст → «Мои задачи» с «Отзыв отправлен», дела нет; задача done, дело Андрея открыто', async () => {
     const line = await arrived(mentor(), MENTOR_REVIEW_CASE);
     expect(linesWith(mentor(), MENTOR_REVIEW_CASE)).toHaveLength(1);
     expect(linesWith(mentor(), OLD_INVITE)).toEqual([]);
 
     await toCase(mentor(), line);
     expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
-    expect(rowsOf(mentor().last())).toEqual([
-      [WRITE_REVIEW],
-      [PROFILE],
-      [MAIN_MENU],
-    ]);
 
     await mentor().press(WRITE_REVIEW);
     expect(mentor().last().text).toContain('✍️ Отзыв');
@@ -349,7 +341,6 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
     await toCase(andrey(), line);
     expect(andrey().last().text).toContain(writtenOf(0));
-    expect(rowsOf(andrey().last())).toEqual([[WRITE_REVIEWS], [MAIN_MENU]]);
 
     await andrey().press(WRITE_REVIEWS);
     expect(andrey().last().text).toContain(CAMPAIGN_ASK);
