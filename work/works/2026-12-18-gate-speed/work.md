@@ -68,6 +68,8 @@
 - **Покой мира:** `BotWorld.settled()`, `UiChatWorld.settled()` — шина и беседы по кругу до покоя (≤ 100 кругов); `cleanup` миров и `createTestApp` ждут реакции до удаления каталога; `open-school-app.student.test.ts` — та же шина и ожидание в `afterAll`. `BotPerson.world` открыт (помощник `arrived` в `outcome-reviews.e2e`). Старые вызовы помощников работают.
 - **Перевод:** `await Bun.sleep(QUIET_MS)` → `await world.settled()` — образец `tasks.e2e` (менеджер), остальные 12 файлов — Sonnet по брифу; `waitUntil` и проверки не тронуты, число тестов то же. Не переведены: файлы «Паузы» (`streams-inactivity`, `streams-lapse`, `study-hub` — 13 мест), `data-capsule.test.ts` (пауза ждёт настоящий планировщик).
 - **`waitUntil`** — опрос 5 мс вместо 20.
+- **Уборка мира** — ожидание в `try`, остановка и удаление каталога в `finally` (по ревью): зависшая реакция не оставляет часы и каталог мира следующим тестам.
+- **Красный до кода** (TDD, каждый тест — до реализации): `open-school-app.event-bus.test.ts` — 2 fail (порт не подключён: `toBe(bus)`, нет исключения в production), «без порта» — pass; `settling-event-bus.test.ts` — `Cannot find module '../src/testing/settling-event-bus'`; `bot-world.test.ts` — 2 fail (`settled` нет; `cleanup` не дождался реакции — `wrote` `false`, это т19); `ui-chat-world.test.ts` — `settled` fail, `cleanup` уже зелёный: его держит ожидание в `createTestApp` (коммит `682d9ad43`).
 
 ## Мутанты: `settled()` держит «ничего лишнего не пришло»
 
@@ -82,7 +84,7 @@
 | покой мира UI (`UiChatWorld`) | `wish-notifications.e2e` «автор — не ментор» | обработчик `wish.wish.confirmed` через 50 мс шлёт автору | красный | красный |
 | **контроль:** отправка мимо шины и бесед | `tasks.e2e` «Е-7» | голый `setTimeout` 150 мс в тесте шлёт лишнее | красный | **зелёный** — граница средства |
 
-- **Пути исходящих бота** сверены: обработчики шины (уведомитель `dmg-ui`, реакции сообществ), очереди бесед и живых экранов (обновление экрана ставится в очередь синхронно в обработчике шины, `Conversation.settled` ждёт её — `node_modules/dmg-ui/packages/chat-ui/src/conversation/conversation.ts:332`). Таймеров на пути бота нет: `setTimeout`/`setInterval` нет в `runners/bot/src` (кроме `main.ts`), `platform`, `runners/assembly/src`, `dmg-ui` `core`/`tg-bot`/`chat-ui`; планировщик заданий (`node_modules/dmg-core/src/app/job/scheduled-job-runner.ts:94`) мир тестов не запускает. Появится отправка по таймеру — мир её не дождётся (строка контроля): её надо ждать в `settled()`.
+- **Пути исходящих бота** сверены: обработчики шины (уведомитель `dmg-ui`, реакции сообществ), очереди бесед и живых экранов (обновление экрана ставится в очередь синхронно в обработчике шины, `Conversation.settled` ждёт её — `node_modules/dmg-ui/packages/chat-ui/src/conversation/conversation.ts:332`). Таймеров на пути бота нет: `setTimeout`/`setInterval` нет в `runners/bot/src`, `platform`, `runners/assembly/src`, `dmg-ui` `core`/`tg-bot`/`chat-ui`; планировщик заданий (`node_modules/dmg-core/src/app/job/scheduled-job-runner.ts:94`) мир тестов не запускает. Появится отправка по таймеру — мир её не дождётся (строка контроля): её надо ждать в `settled()`.
 - Мутант повтором с тем же `eventId` красного не дал ни с паузой, ни с `settled()` — продукт отсеивает повтор конверта; мутанты — с новым `eventId`.
 
 ## Кандидаты
