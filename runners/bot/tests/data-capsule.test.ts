@@ -16,6 +16,11 @@ import { waitUntil } from './helpers/wait-until';
 const CAPSULE = join(import.meta.dir, 'fixtures', 'data-capsule');
 const DB = join(CAPSULE, 'db');
 const OPLOG_SCRIPT = join(import.meta.dir, '../../../scripts/oplog.ts');
+// Таймаут тестов с дочерним `bun run oplog` (Bun.spawnSync): по умолчанию 5 с раз не хватило под нагрузкой
+// гейта (loadavg ≈ 4,7, «Гигиена тестов»). Замер 2026-12-18, 8 ядер: 8 процессов × 20 прогонов — худшее
+// 224 мс; 24 × 20 — 847 мс; 4 × 15 одновременно с `bun run check` (loadavg 6,6) — 518 мс; убитых нет.
+// Запас ×2 от худшего — 1,7 с, поэтому пол 15 с: редкий простой дочернего процесса, не его обычная цена.
+const OPLOG_TEST_TIMEOUT_MS = 15_000;
 
 /** Гость: беседа школы открыта на отзывах (1/3). */
 const SCHOOL_TG = 1001;
@@ -119,36 +124,44 @@ describe('Капсула 0.5.0: лог операций читается `bun ru
     return { code: proc.exitCode, stdout: proc.stdout.toString() };
   };
 
-  test('--op inactivitySweep --json — запись прогона Job: вид, итог, событие и запись агрегата', () => {
-    const res = oplog(['--op', JOB, '--json']);
+  test(
+    '--op inactivitySweep --json — запись прогона Job: вид, итог, событие и запись агрегата',
+    () => {
+      const res = oplog(['--op', JOB, '--json']);
 
-    expect(res.code).toBe(0);
-    const rows = res.stdout
-      .trimEnd()
-      .split('\n')
-      .map((line) => JSON.parse(line));
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      at: CAPSULE_JOB_RUN,
-      module: 'stream',
-      op: JOB,
-      kind: 'job',
-      result: { ok: true, output: { processed: 1, failed: 0 } },
-      writes: [{ aggregate: 'student', from: 0, to: 1 }],
-    });
-    expect(rows[0].events.map((e: { name: string }) => e.name)).toContain(
-      'stream.student.inactivityWarning',
-    );
-  });
+      expect(res.code).toBe(0);
+      const rows = res.stdout
+        .trimEnd()
+        .split('\n')
+        .map((line) => JSON.parse(line));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        at: CAPSULE_JOB_RUN,
+        module: 'stream',
+        op: JOB,
+        kind: 'job',
+        result: { ok: true, output: { processed: 1, failed: 0 } },
+        writes: [{ aggregate: 'student', from: 0, to: 1 }],
+      });
+      expect(rows[0].events.map((e: { name: string }) => e.name)).toContain(
+        'stream.student.inactivityWarning',
+      );
+    },
+    OPLOG_TEST_TIMEOUT_MS,
+  );
 
-  test('--request tg:5 — лента цепочки апдейта старого механизма: каталог курсов', () => {
-    const res = oplog(['--request', 'tg:5']);
+  test(
+    '--request tg:5 — лента цепочки апдейта старого механизма: каталог курсов',
+    () => {
+      const res = oplog(['--request', 'tg:5']);
 
-    expect(res.code).toBe(0);
-    expect(res.stdout).toContain('course.listCourses');
-    expect(res.stdout).toContain('wish.listUserWishes');
-    expect(res.stdout).not.toContain(`stream.${JOB}`);
-  });
+      expect(res.code).toBe(0);
+      expect(res.stdout).toContain('course.listCourses');
+      expect(res.stdout).toContain('wish.listUserWishes');
+      expect(res.stdout).not.toContain(`stream.${JOB}`);
+    },
+    OPLOG_TEST_TIMEOUT_MS,
+  );
 });
 
 describe('Капсула 0.5.0: история прогонов Job читается планировщиком', () => {
