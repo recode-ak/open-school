@@ -1003,6 +1003,7 @@ describe('«Новое дело» у организаторов: заявка в
     await organizerA().tap(buttonData(line, TO_TASK), line.message_id);
 
     expect(organizerA().last().text).toContain('Аскар');
+    expect(labelsOf(organizerA().last())).toContain(APPROVE);
   });
 
   test('Е-7. вошёл без основания → «📋 Новое дело: в группе студентов участник без основания: Аскар.» → «▶️ К задаче» → «📋 Весь список» — экран «Участники без основания»', async () => {

@@ -162,7 +162,9 @@ export class TaskCaseHost {
       ),
       given,
       take,
-      data,
+      // Копия: `toMatchObject` Bun 1.4.4 с асимметричным матчером подменяет
+      // поле полученного объекта — данные экрана не должны меняться проверкой.
+      data: structuredClone(data),
     };
   }
 

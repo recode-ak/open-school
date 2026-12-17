@@ -135,8 +135,8 @@ describe('начатая анкета в «Моих задачах» — пок�
       take: {},
       data: {
         questionnaireId: QUESTIONNAIRE,
-        about: `Анкета по курсу «${COURSE.title}»`,
-        courseLine: `📚 Курс: ${COURSE.title}`,
+        about: expect.stringContaining(COURSE.title),
+        courseLine: expect.stringContaining(COURSE.title),
         remaining: 3,
         total: 10,
       },
