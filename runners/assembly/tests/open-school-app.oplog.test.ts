@@ -11,8 +11,8 @@ import { UserCaller } from 'dmg-core';
 import type { OperationRecord } from 'dmg-core/app';
 import { TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
-import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { SettlingApps } from './settling-apps';
 
 // Лог операций приложения (`<dbDir>/oplog`): один прогон на настоящей сборке.
 // Маска `F.sensitive` — одна проводка: метка поля из Def действует в логе
@@ -59,6 +59,9 @@ const enrollingStream = {
   version: 0,
 };
 
+/** Сборки файла: уборка каталога — после их реакций (`delivered()`). */
+const apps = new SettlingApps();
+
 const env = (dbDir: string): OpenSchoolAppEnv => ({
   mode: 'test',
   dbDir,
@@ -88,7 +91,7 @@ describe('OpenSchoolApp: лог операций', () => {
       JSON.stringify([enrollingStream]),
     );
     await Bun.write(join(tmp.path, 'streams', 'students.json'), '[]');
-    const app = new OpenSchoolApp(env(tmp.path), {
+    const app = apps.build(env(tmp.path), {
       logger: new ConsoleLogger(),
     });
 
@@ -102,7 +105,8 @@ describe('OpenSchoolApp: лог операций', () => {
     lines = await oplogLines(tmp.path);
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -128,7 +132,8 @@ describe('OpenSchoolApp: срок хранения лога операций', (
     dir = tmp.path;
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -148,7 +153,7 @@ describe('OpenSchoolApp: срок хранения лога операций', (
     await Bun.write(join(oplog, stale), `${row}\n`);
     await Bun.write(join(oplog, fresh), `${row}\n`);
 
-    const app = new OpenSchoolApp(env(dir), { logger: new ConsoleLogger() });
+    const app = apps.build(env(dir), { logger: new ConsoleLogger() });
     await app.apiApp.dispatch(
       UserModuleDef,
       ListUsersUcDef.command({}),

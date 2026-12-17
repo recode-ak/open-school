@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from 'bun:test';
 import { now } from '@o-scl/assembly';
 import {
   INVITE_AFTER_IDLE_MS,
@@ -44,6 +51,11 @@ describe('createTestApp: управляемые часы (F-01)', () => {
     app = await createTestApp('test-clock', undefined, { clock: {} });
   });
 
+  // Часы общие на describe: каждый тест начинает с якоря, порядок не важен.
+  beforeEach(() => {
+    app.clock.set(T0);
+  });
+
   afterAll(async () => {
     await app.cleanup();
   });
@@ -55,7 +67,6 @@ describe('createTestApp: управляемые часы (F-01)', () => {
     expect(now().getTime()).toBe(T0 + HOUR);
     app.clock.set(T0 + 5 * HOUR);
     expect(now().getTime()).toBe(T0 + 5 * HOUR);
-    app.clock.set(T0);
   });
 
   test('Job remindIdleQuestionnaires после advance(сутки) даёт continueInvite', async () => {

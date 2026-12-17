@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,9 +7,10 @@ import { NUR_UUID } from './_app';
 import { run, type SyncIo } from './update-stream-snapshot';
 
 let dir: string;
-beforeAll(async () => {
+beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'stream-sync-'));
-  // Свой свежий мир: dev-мир `data/fixtures` меняется ручной проверкой.
+  // Свой свежий мир на каждый тест: dev-мир `data/fixtures` меняется ручной
+  // проверкой, а тесты меняют курс и поток — порядок тестов не важен.
   await seedWorldFixtures({ targetDir: dir, force: true });
   // Фикстуры без администратора: скрипт работает от имени Nur.
   const usersFile = join(dir, 'users/users.json');
@@ -23,7 +24,7 @@ beforeAll(async () => {
   });
   await Bun.write(usersFile, JSON.stringify(users));
 });
-afterAll(() => rm(dir, { recursive: true, force: true }));
+afterEach(() => rm(dir, { recursive: true, force: true }));
 
 function fakeIo(answers: string[] = []) {
   const out: string[] = [];
