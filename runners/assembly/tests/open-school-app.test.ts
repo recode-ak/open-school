@@ -61,8 +61,9 @@ import {
 import { TempDir, testTrace } from 'dmg-core/testing';
 import * as Shared from '../src';
 import { ConsoleLogger } from '../src/console-logger';
-import { OpenSchoolApp } from '../src/open-school-app';
+import type { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { SettlingApps } from './settling-apps';
 
 /** Пользователь-субъект для вызовов UC через `dispatch`. */
 const ACTOR: UserView = {
@@ -74,6 +75,9 @@ const ACTOR: UserView = {
   updatedAt: Date.UTC(2026, 5, 1),
   version: 0,
 };
+
+/** Сборки файла: уборка каталога — после их реакций (`delivered()`). */
+const apps = new SettlingApps();
 
 /** Минимальное окружение для сборки приложения (как прежний тестовый `BotConfig`). */
 function makeEnv(dbDir: string): OpenSchoolAppEnv {
@@ -95,11 +99,12 @@ describe('OpenSchoolApp: окружение сборки', () => {
   });
 
   afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
   test('приложение собирается: школа и резолвер из окружения', () => {
-    const bundle = new OpenSchoolApp(makeEnv(dir), {
+    const bundle = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
     });
 
@@ -121,10 +126,11 @@ describe('OpenSchoolApp: сборка', () => {
   beforeAll(async () => {
     tmp = TempDir.create('open-school-app-assembly-');
     dir = tmp.path;
-    app = new OpenSchoolApp(makeEnv(dir), { logger: new ConsoleLogger() });
+    app = apps.build(makeEnv(dir), { logger: new ConsoleLogger() });
   });
 
   afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -177,6 +183,7 @@ describe('OpenSchoolApp: хранилище отсева повторов ком
   });
 
   afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -190,7 +197,7 @@ describe('OpenSchoolApp: хранилище отсева повторов ком
       complete: async () => {},
       release: async () => {},
     };
-    const bundle = new OpenSchoolApp(
+    const bundle = apps.build(
       { ...makeEnv(dir), replay },
       { logger: new ConsoleLogger() },
     );
@@ -416,13 +423,14 @@ describe('OpenSchoolApp: события потока и анкет доходя�
       ]),
     );
     await seedCourse(dir);
-    bundle = new OpenSchoolApp(makeEnv(dir), {
+    bundle = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       school: { mentors: [ACTOR.uuid] },
     });
   });
 
   afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -518,13 +526,14 @@ describe('OpenSchoolApp: заявка в группу открывает и за
   beforeAll(() => {
     tmp = TempDir.create('open-school-app-tasks-');
     dir = tmp.path;
-    bundle = new OpenSchoolApp(makeEnv(dir), {
+    bundle = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       school: { organizers: [ORGANIZER_A, ORGANIZER_B] },
     });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -580,10 +589,11 @@ describe('OpenSchoolApp: начатая анкета — дело «Заверш
   beforeAll(() => {
     tmp = TempDir.create('open-school-app-questionnaire-tasks-');
     dir = tmp.path;
-    bundle = new OpenSchoolApp(makeEnv(dir), { logger: new ConsoleLogger() });
+    bundle = apps.build(makeEnv(dir), { logger: new ConsoleLogger() });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -642,13 +652,14 @@ describe('OpenSchoolApp: участник без основания открыв
   beforeAll(() => {
     tmp = TempDir.create('open-school-app-outsider-tasks-');
     dir = tmp.path;
-    bundle = new OpenSchoolApp(makeEnv(dir), {
+    bundle = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       school: { organizers: [ORGANIZER_A, ORGANIZER_B] },
     });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -696,7 +707,7 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
     new UserCaller(userSubject({ uuid, roles: ['GUEST'] }, ['ORGANIZER']));
 
   const assemble = (organizers: string[]) =>
-    new OpenSchoolApp(makeEnv(dir), {
+    apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       school: { organizers },
     });
@@ -751,7 +762,8 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
     );
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -897,10 +909,11 @@ describe('OpenSchoolApp: сверка заводит дела «Завершит
         row(DONE, DONE_RESPONDENT, at - DAY, true),
       ]),
     );
-    bundle = new OpenSchoolApp(makeEnv(dir), { logger: new ConsoleLogger() });
+    bundle = apps.build(makeEnv(dir), { logger: new ConsoleLogger() });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
@@ -937,12 +950,13 @@ describe('OpenSchoolApp: тема потока — слот порта тем', 
     await seedCourse(dir);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
   const assemble = () =>
-    new OpenSchoolApp(makeEnv(dir), {
+    apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       school: { mentors: [ACTOR.uuid] },
     });
@@ -1065,13 +1079,14 @@ describe('OpenSchoolApp: планировщик заданий', () => {
     dir = tmp.path;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
   test('start() запускает упущенные задания модулей и обновляет историю прогонов', async () => {
     await seedLongAgoRuns(dir);
-    const app = new OpenSchoolApp(makeEnv(dir), {
+    const app = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
     });
@@ -1090,7 +1105,7 @@ describe('OpenSchoolApp: планировщик заданий', () => {
   test('stop() до стартовой задержки: прогонов нет; после stop() start() снова возможен', async () => {
     await seedLongAgoRuns(dir);
     const before = await readLastRuns(dir);
-    const app = new OpenSchoolApp(makeEnv(dir), {
+    const app = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 100,
     });
@@ -1111,7 +1126,7 @@ describe('OpenSchoolApp: планировщик заданий', () => {
   });
 
   test('нет истории прогонов: start() сразу прогоняет задания с runAtStart, остальные ждут расписания', async () => {
-    const app = new OpenSchoolApp(makeEnv(dir), {
+    const app = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
     });
@@ -1131,7 +1146,7 @@ describe('OpenSchoolApp: планировщик заданий', () => {
   test('конструктор планировщик не запускает', async () => {
     await seedLongAgoRuns(dir);
     const before = await readLastRuns(dir);
-    new OpenSchoolApp(makeEnv(dir), {
+    apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
     });
@@ -1153,18 +1168,19 @@ describe('OpenSchoolApp: часы', () => {
     dir = tmp.path;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     nowSpy?.mockRestore();
   });
 
   afterAll(async () => {
+    await apps.delivered();
     tmp.dispose();
   });
 
   test('часы OpenSchoolApp следуют now(): запись oplog несёт замороженное время', async () => {
     const frozen = new Date(Date.UTC(2026, 9, 20, 12, 0));
     nowSpy = spyOn(Shared, 'now').mockReturnValue(frozen);
-    const app = new OpenSchoolApp(makeEnv(dir), {
+    const app = apps.build(makeEnv(dir), {
       logger: new ConsoleLogger(),
     });
 
@@ -1191,13 +1207,14 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     tmp = TempDir.create('open-school-app-clock-');
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     Shared.clockOffset.reset();
+    await apps.delivered();
     tmp.dispose();
   });
 
   test('rescheduleJobs: задания без истории считают от момента до перевода и догоняются после скачка часов', async () => {
-    const app = new OpenSchoolApp(makeEnv(tmp.path), {
+    const app = apps.build(makeEnv(tmp.path), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
     });
