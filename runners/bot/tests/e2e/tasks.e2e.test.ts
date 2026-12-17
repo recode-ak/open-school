@@ -311,6 +311,8 @@ describe('«Мои задачи»: «↩️ Главное меню» вмест
     const organizer = world.person(ORGANIZER_A_TG);
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /start.
+    await waitUntil(() => linesWith(organizer, NEW_CASE).length > 0);
 
     await organizer.say('/start');
     const menu = labelsOf(organizer.last());
@@ -508,6 +510,8 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
   const onMyTasks = async (): Promise<void> => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /tasks.
+    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
     await organizerA().say('/start');
     await organizerA().say('/tasks');
   };
@@ -655,12 +659,8 @@ async function requestActive(guest: BotPerson): Promise<void> {
   await guest.press(ENROLL);
 }
 
-/**
- * Гость заполняет анкету «Тест. Курс» (курс включает модуль «JS Core — Поток
- * 2»): «Хочу» → «Начать анкету» → опыт «Новичок», цель текстом, формат
- * «Вечером» и «Выходные» → итог анкеты.
- */
-async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
+/** Гость начинает анкету «Тест. Курс»: «Хочу» → «Начать анкету» → опыт «Новичок». */
+async function startPoolQuestionnaire(guest: BotPerson): Promise<void> {
   await guest.say('/start');
   await guest.press('📖 Курсы');
   for (
@@ -673,6 +673,15 @@ async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
   await guest.press('🎓 Хочу пройти курс');
   await guest.press('▶️ Начать анкету');
   await guest.press('1');
+}
+
+/**
+ * Гость заполняет анкету «Тест. Курс» (курс включает модуль «JS Core — Поток
+ * 2»): начало — {@link startPoolQuestionnaire}, затем цель текстом, формат
+ * «Вечером» и «Выходные» → итог анкеты.
+ */
+async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
+  await startPoolQuestionnaire(guest);
   await guest.say(GOAL);
   await guest.press('1');
   await guest.press('2');
@@ -841,6 +850,12 @@ describe('«Новое дело»: заявка в идущий поток у м
   });
 
   test('Е-4б. ссылка /start на «Мои задачи» с ключом чужой заявки — свои дела, карточки чужой заявки нет', async () => {
+    // Своё дело гостя — начатая анкета: без него «Ничего не ждёт» не отличить
+    // от ссылки, которая вместо своих дел дала пустоту.
+    await startPoolQuestionnaire(guest());
+    await waitUntil(
+      async () => (await openTasksOf(world, GUEST_ENROLL_TG)) > 0,
+    );
     await newCase();
     const request = await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM);
     if (request === undefined) throw new Error('нет заявки гостя');
@@ -865,7 +880,7 @@ describe('«Новое дело»: заявка в идущий поток у м
 
     await guest().say(`/start ${code}`);
 
-    expect(guest().last().text).toContain(NOTHING);
+    expect(guest().last().text).toContain(QUESTIONNAIRE_HEAD);
     expect(guest().last().text).not.toContain('просится в поток');
   });
 
