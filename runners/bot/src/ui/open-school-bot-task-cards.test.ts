@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  setSystemTime,
-  test,
-} from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import {
@@ -34,6 +27,7 @@ import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
 import { type AnyUseCaseDef, type OutputOf, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
+import { TestClock } from '../../tests/helpers/test-clock';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
@@ -113,13 +107,16 @@ const STREAM_VIEW: StreamWithRights = {
   version: 1,
 };
 
-/** Кто смотрит «Мои задачи»: ментор школы, организатор (`organizer`) или студент. */
-const subjectOf = (uuid: string, organizer = false) => ({
+/**
+ * Кто смотрит «Мои задачи»: права субъекта не читают ни экран задач, ни
+ * вклады — роли школы только для полноты контекста.
+ */
+const subjectOf = (uuid: string) => ({
   subject: {
     uuid,
     hasRole: () => false,
     isSchoolMentor: () => uuid === MENTOR,
-    isSchoolOrganizer: () => organizer,
+    isSchoolOrganizer: () => false,
     isAdmin: () => false,
   },
 });
@@ -129,8 +126,6 @@ type CardCase = {
   readonly kind: string;
   readonly name: string;
   readonly viewer: string;
-  /** Смотрит организатор школы (право `isSchoolOrganizer`). */
-  readonly organizer?: boolean;
   readonly refs: Readonly<Record<string, string>>;
   readonly answer: (kit: RuntimeKit) => void;
 };
@@ -195,6 +190,26 @@ const ORGANIZER = '00000000-0000-4000-8000-0000000a0001';
 const PARTICIPANT = '00000000-0000-4000-8000-0000000d0001';
 const GROUP_USER = '00000000-0000-4000-8000-0000000a0888';
 const GROUP_REFS = { participantId: PARTICIPANT, userId: GROUP_USER } as const;
+
+// — не занимается (ментор) —
+
+/**
+ * Простой записи у ментора — ответ `getStudentIdle` без шага и отметки
+ * студента: дело ждёт с отметки ментору (`idleCase` домена — отметка есть,
+ * «Оставить» нет или его срок вышел и отметка новее решения).
+ */
+const menteeIdleOf = (
+  extra: Partial<OutputOf<typeof GetStudentIdleUcDef>>,
+): OutputOf<typeof GetStudentIdleUcDef> => ({
+  studentId: STUDENT_RECORD,
+  userId: STUDENT,
+  streamId: STREAM,
+  days: 7,
+  stalled: true,
+  idle: true,
+  progress: { completed: 2, total: 6 },
+  ...extra,
+});
 
 // — итог ждёт (ментор) —
 
@@ -308,7 +323,6 @@ const CASES: readonly CardCase[] = [
     kind: STREAM_TASK_KINDS.groupJoinRequest,
     name: 'с именем подавшего',
     viewer: ORGANIZER,
-    organizer: true,
     refs: GROUP_REFS,
     answer: (kit) => {
       reply(kit, GetGroupJoinRequestUcDef, {
@@ -325,7 +339,6 @@ const CASES: readonly CardCase[] = [
     kind: STREAM_TASK_KINDS.groupOutsider,
     name: 'с именем участника и входом в группу',
     viewer: ORGANIZER,
-    organizer: true,
     refs: GROUP_REFS,
     answer: (kit) => {
       reply(kit, GetGroupOutsiderUcDef, {
@@ -340,18 +353,18 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studentIdle,
-    name: 'всё заполнено: отметка студента, «Оставить», прогноз',
+    name: 'всё заполнено: срок «Оставить» вышел, обход сообщил снова, прогноз',
     viewer: MENTOR,
     refs: STUDY_REFS,
     answer: (kit) => {
       reply(
         kit,
         GetStudentIdleUcDef,
-        idleOf({
-          days: 9,
-          idle: true,
-          mentorNoticedAt: NOW - 2 * DAY,
-          keep: { at: NOW - DAY },
+        menteeIdleOf({
+          days: 14,
+          studentNoticedAt: NOW - 9 * DAY,
+          mentorNoticedAt: NOW - DAY,
+          keep: { at: NOW - 7 * DAY, until: NOW - 2 * DAY },
           lapse: {
             warned: false,
             warnAt: NOW + 5 * DAY,
@@ -374,11 +387,7 @@ const CASES: readonly CardCase[] = [
       reply(
         kit,
         GetStudentIdleUcDef,
-        idleOf({
-          days: 7,
-          idle: true,
-          studentNoticedAt: undefined,
-        }),
+        menteeIdleOf({ days: 8, mentorNoticedAt: NOW - DAY }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
       reply(kit, GetUsersByIdsUcDef, [
@@ -511,7 +520,7 @@ const cardOf = async (card: CardCase): Promise<string> => {
   const screen = await kit.runtime.open(
     MyTasksScreenDef.at({}),
     RuntimeKit.options({
-      ...subjectOf(card.viewer, card.organizer),
+      ...subjectOf(card.viewer),
       timeZone: TEST_SCHOOL.timeZone,
     }),
   );
@@ -519,8 +528,11 @@ const cardOf = async (card: CardCase): Promise<string> => {
   return renderer.screen(screen.view());
 };
 
-beforeAll(() => setSystemTime(new Date(NOW)));
-afterAll(() => setSystemTime());
+let clock: TestClock;
+beforeAll(() => {
+  clock = new TestClock(NOW);
+});
+afterAll(() => clock.restore());
 
 describe('снимки карточек видов дела «Моих задач»', () => {
   for (const card of CASES) {
