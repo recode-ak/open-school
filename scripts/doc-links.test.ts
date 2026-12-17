@@ -10,6 +10,7 @@ const file = (path: string, text: string) => ({ path, text });
 const EXISTING = new Set([
   'docs/a.md',
   'docs/guides/b.md',
+  'docs/field.md',
   'docs/guides',
   'work/t/spec.md',
   'scripts/tool.ts',
@@ -268,6 +269,10 @@ const TEXTS = new Map([
     'docs/a.md',
     '# Лист\n\n## Есть\n\n## Дополнительно к [«Выбор работы»](./x.md#выбор)\n\n## 2. Состояние\n\n## Создание школы — вход\n',
   ],
+  [
+    'docs/field.md',
+    '# Лист\n\n**Назначение:** зачем лист.\n\n**Текущее состояние:** где смотреть.\n\n## Раздел\n\n**Поздно:** поле ниже первого `##`.\n',
+  ],
 ]);
 
 const checkWithTexts = (...files: { path: string; text: string }[]) =>
@@ -401,6 +406,23 @@ describe('DocLinkChecker: раздел после пути', () => {
     );
 
     expect(lines).toEqual(['scripts/x.ts:1: docs/a.md «Нет» — раздела нет']);
+  });
+
+  it('поле шапки листа (`**Поле:**` до первого `##`) — раздел', () => {
+    const text =
+      '`docs/field.md`, «Текущее состояние»; `docs/field.md`, «Назначение»';
+
+    expect(checkWithTexts(file('docs/index.md', text))).toEqual([]);
+  });
+
+  it('поле ниже первого `##` — не раздел', () => {
+    const lines = checkWithTexts(
+      file('docs/index.md', '`docs/field.md`, «Поздно»'),
+    );
+
+    expect(lines).toEqual([
+      'docs/index.md:1: docs/field.md «Поздно» — раздела нет',
+    ]);
   });
 
   it('история: раздел не проверяется; лист без текста — пропуск', () => {

@@ -31,11 +31,11 @@
 | Инициатива | Видение | Опора | Зависит от | Документ |
 |---|---|---|---|---|
 | **Задачи** (`task`) | дела ментора и студента в «Моих задачах», напоминания о висящих делах, ручные задачи | D-63, D-47, D-71 | — | [tasks-system.md](./tasks-system.md) |
-| **Отзывы и анкеты** (`peer-review`) | анкеты в кампании отзывов; кампании на сессии | D-63, D-35, D-56, D-77 | — | [peer-review-system.md](./metrics/peer-review-system.md), [metrics-system.md](./metrics/metrics-system.md) |
+| **Отзывы и анкеты** (`peer-review`) | анкеты в кампании отзывов; кампании на сессии | D-63, D-35, D-56 | — | [peer-review-system.md](./metrics/peer-review-system.md), [metrics-system.md](./metrics/metrics-system.md) |
 | **Сессии** (`sessions`) | реестр взаимодействий людей — источник анкет навыков | D-09, D-63, D-65 | — | [sessions-system.md](./sessions-system.md) |
-| **Досье** (`dossier`) | агрегация по модулю и студенту: категории, шкалы, формулы, порог достоверности | D-69, D-72 | анкеты, сессии | [metrics-conception.md](./metrics/metrics-conception.md) |
+| **Досье** (`dossier`) | агрегация по модулю и студенту: категории, шкалы, формулы, порог достоверности | D-65, D-69 | анкеты, сессии | [metrics-conception.md](./metrics/metrics-conception.md) |
 | **Вклад** (`contribution`) | балл вклада из кросс-анкет командных задач и явных фиксаций | D-65 | досье, задачи | [contribution-system.md](./contribution-system.md) |
-| **Цифровой паспорт** (`passport`) | витрина профиля для внешнего мира | D-72, D-79 | досье | [digital-passport.md](./metrics/digital-passport.md) |
+| **Цифровой паспорт** (`passport`) | витрина профиля для внешнего мира | D-65, D-72, D-79 | досье | [digital-passport.md](./metrics/digital-passport.md) |
 | **Контент** | `basedOn`, edit vs fork, Import/Export; история модулей курса | D-64, D-65, D-85 | — | [content-management.md](./content-management.md) |
 | **Школы** | школа — множественная сущность; связка автор–школа–ментор–поток | D-53, D-54, D-82 | — | [schools-system.md](./schools-system.md) |
 
