@@ -20,7 +20,8 @@ import { StudyOutcomeNotificationCode } from './study-outcome.ncode';
 // «Курс пройден»); отказ чтения — как «не последний», уведомление уходит.
 // У `not_advanced` и `unfinished` место модуля не читается. Получатель —
 // владелец записи (`userId` из payload); тексты — `study-outcome.view.test.ts`.
-// Ссылка — «Что дальше?» потока из события.
+// Ссылка — «Что дальше?» потока из события. Срок окна отзывов — строка об
+// отзыве ментора — из контракта отзывов, у всех исходов (Н-1).
 
 const STREAM = streamId(1);
 const COURSE = '00000000-0000-4000-8000-0000000a0001';
@@ -60,7 +61,12 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     expect(result).toEqual(
-      ok({ streamTitle: 'Поток 1', outcome: 'advanced', isLastModule: true }),
+      ok({
+        streamTitle: 'Поток 1',
+        outcome: 'advanced',
+        isLastModule: true,
+        reviewWindowDays: 7,
+      }),
     );
     expect(callsOf(stub, 'getModulePlace').map((call) => call.input)).toEqual([
       { moduleId: MODULE },
@@ -75,7 +81,7 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', outcome: 'advanced' }),
+      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 7 }),
     );
     expect(callsOf(stub, 'getStream').map((call) => call.input)).toEqual([
       { streamId: STREAM },
@@ -90,7 +96,7 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', outcome: 'advanced' }),
+      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 7 }),
     );
   });
 
@@ -105,7 +111,7 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', outcome: 'advanced' }),
+      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 7 }),
     );
   });
 
@@ -118,15 +124,34 @@ describe('studyOutcome — данные по исходам', () => {
         stub.notificationContext({ payload: payloadOf(outcome) }),
       );
 
-      expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1', outcome }));
+      expect(result).toStrictEqual(
+        ok({ streamTitle: 'Поток 1', outcome, reviewWindowDays: 7 }),
+      );
       expect(callsOf(stub, 'getModulePlace')).toEqual([]);
+    },
+  );
+});
+
+describe('studyOutcome — срок окна отзывов', () => {
+  test.each(['advanced', 'not_advanced', 'unfinished'] as const)(
+    'Н-1. исход %s — в данных срок окна отзывов 7 дн. из контракта отзывов',
+    async (outcome) => {
+      const result = await code.load(
+        stubOf(nextPlace).notificationContext({ payload: payloadOf(outcome) }),
+      );
+
+      expect(result).toMatchObject(ok({ reviewWindowDays: 7 }));
     },
   );
 });
 
 describe('studyOutcome — ссылка', () => {
   test('одна ссылка — «Что дальше?» потока из события', () => {
-    const data = { streamTitle: 'Поток 1', outcome: 'advanced' as const };
+    const data = {
+      streamTitle: 'Поток 1',
+      outcome: 'advanced' as const,
+      reviewWindowDays: 7,
+    };
 
     expect(code.links(data, payloadOf('advanced'))).toEqual([
       StreamNextScreenDef.at({ streamId: STREAM }),

@@ -19,7 +19,8 @@ type Def = typeof OpenQuestionnaireTaskErDef;
 /**
  * Обычная анкета запущена — дело «Завершить анкету» её респонденту:
  * `openTasks` с конвертом дела `QuestionnaireCompleteTask` (ключ-анкета,
- * `refs` для карточки, респондент) — тем же, что у сверки. Likert-анкета
+ * `refs` для карточки, респондент) — тем же, что у сверки. Тихо: анкету
+ * начал сам респондент — о своём действии «Новое дело» не нужно. Likert-анкета
  * делом не становится. Отказ модуля задач — ответ реакции (лог); пропущенное
  * дело чинит сверка `syncQuestionnaireTasks`.
  */
@@ -43,6 +44,7 @@ export class OpenQuestionnaireTaskEr extends ReactionFromDef<
       {
         kind: QUESTIONNAIRE_TASK_KINDS.complete,
         ...QuestionnaireCompleteTask.of(event.payload),
+        quiet: true,
       },
       caller,
       trace,

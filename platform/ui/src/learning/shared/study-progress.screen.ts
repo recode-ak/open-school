@@ -93,7 +93,7 @@ const LEFT = {
 const RECORD = '00000000-0000-4000-8000-0000000e0001';
 
 /**
- * «📊 Прогресс студента» (S06): общий экран прогресса одной записи.
+ * «📊 Прогресс студента»: общий экран прогресса одной записи.
  * Адрес — запись студента; видят все, аудитория считается по ответам UC.
  * Раскладка прогресса одна у всех, различаются заголовок, имя и кнопки.
  */
@@ -139,7 +139,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
               'unfinished',
               'never_started',
               'left_voluntarily',
-              'removed_by_mentor',
+              'stopped_studying',
             ]),
           ),
           v.description(
@@ -279,7 +279,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
     result: {
       label: '🎯 Итог',
       description:
-        'Экран итога студента: поставить или сменить итог по модулю, снять с учёбы; только ментору потока, выбывшему не показывается.',
+        'Экран итога студента: поставить или сменить итог по модулю; только ментору потока, выбывшему не показывается.',
       hint: 'Поставить итог по модулю',
       to: (): readonly AnyScreenDef[] => [StudentOutcomeScreenDef],
     },
@@ -506,7 +506,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
       data: {
         audience: 'mentor',
         streamId: STREAM,
-        student: { name: NAME, state: 'left', signs: ['removed_by_mentor'] },
+        student: { name: NAME, state: 'left', signs: ['stopped_studying'] },
         progress: LEFT,
       },
     },

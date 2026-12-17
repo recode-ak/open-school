@@ -1,6 +1,7 @@
 import {
   CampaignAuthorRoleSchema,
   CampaignContextSchema,
+  StudentLeftBySchema,
   StudentOutcomeSchema,
 } from '@o-scl/domain/peer-review/contract';
 import * as v from 'valibot';
@@ -35,6 +36,12 @@ export const ReviewCampaignFields = {
   context: CampaignContextSchema,
   myRole: CampaignAuthorRoleSchema,
   subjectOutcome: StudentOutcomeSchema,
+  leftBy: v.pipe(
+    v.optional(StudentLeftBySchema),
+    v.description(
+      'Кто закончил учёбу в окне «ушёл»: сам или «перестал учиться»; у окна «завершил» и прежних окон нет',
+    ),
+  ),
   subjectName: v.optional(
     v.pipe(v.string(), v.description('Имя субъекта окна; нет — не найдено')),
   ),

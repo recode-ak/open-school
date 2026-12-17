@@ -1,0 +1,82 @@
+import { describe, expect, test } from 'bun:test';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ProfileScreenDef } from '@o-scl/ui';
+import { CoreErrors, err, ok } from 'dmg-core';
+import { ReadStub } from 'dmg-ui/testing';
+import {
+  CANDIDATE_NAME,
+  CANDIDATE_RECORD,
+  CANDIDATE_USER,
+  candidateProfile,
+  streamId,
+  streamOf,
+} from '../streams-world.test-kit';
+import { LapseReportedNotificationCode } from './lapse-reported.ncode';
+
+// Код предупреждения ментору «скоро запишем „перестал учиться“» (событие
+// `lapseReported`): имя студента (`getUsersByIds`) и название потока
+// (`getStream`) — от имени ментора; дни — из payload. Отказ чтения или
+// профиля нет — поля нет (представление пишет «Студент», текст без
+// названия): предупреждение важнее украшения. Ссылка — профиль студента.
+
+const STREAM = streamId(1);
+
+const payload = {
+  studentId: CANDIDATE_RECORD,
+  userId: CANDIDATE_USER,
+  streamId: STREAM,
+  days: 32,
+} as const;
+
+const code = new LapseReportedNotificationCode();
+
+const stubOf = () =>
+  new ReadStub()
+    .answer(GetStreamUcDef, ok(streamOf(1, { title: 'Поток 1' })))
+    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]));
+
+const load = (stub: ReadStub) =>
+  code.load(stub.notificationContext({ payload }));
+
+describe('lapseReported — данные и ссылка', () => {
+  test('Н-2. имя и поток — от имени ментора, дни — из payload; ссылка — профиль студента', async () => {
+    const stub = stubOf();
+
+    const loaded = await load(stub);
+
+    expect(loaded).toEqual(
+      ok({ studentName: CANDIDATE_NAME, streamTitle: 'Поток 1', days: 32 }),
+    );
+    expect(stub.calls).toContainEqual({
+      uc: 'getUsersByIds',
+      input: { userIds: [CANDIDATE_USER] },
+    });
+    expect(code.links(undefined, payload)).toEqual([
+      ProfileScreenDef.at({ userId: CANDIDATE_USER }),
+    ]);
+  });
+
+  test.each([
+    { when: 'профиля нет', answer: ok([]) },
+    {
+      when: 'отказ чтения профилей',
+      answer: err(CoreErrors.SERVER_INTERNAL.make()),
+    },
+  ])('Н-2. $when — данные без имени', async ({ answer }) => {
+    const stub = stubOf().answer(GetUsersByIdsUcDef, answer);
+
+    expect(await load(stub)).toEqual(ok({ streamTitle: 'Поток 1', days: 32 }));
+  });
+
+  test('Н-2. отказ чтения потока — данные без названия', async () => {
+    const stub = stubOf().answer(
+      GetStreamUcDef,
+      err(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({ studentName: CANDIDATE_NAME, days: 32 }),
+    );
+  });
+});

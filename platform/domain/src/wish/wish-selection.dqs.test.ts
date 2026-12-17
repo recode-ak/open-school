@@ -88,3 +88,34 @@ describe('WishSelectionDqs.latest — последнее желание, акт�
     expect(latest([middle, last, first])).toBe(last);
   });
 });
+
+describe('WishSelectionDqs.courseIds — курсы желаний человека на курс', () => {
+  const OTHER_USER = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+  const SECOND = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+  const wish = (status: WishStatus, over: Partial<WishState> = {}): WishAr =>
+    WishAr.restore({ ...stored(status), uuid: crypto.randomUUID(), ...over });
+  const second = { target: { kind: 'course' as const, courseId: SECOND } };
+
+  it('любой статус, без повторов, в порядке желаний', () => {
+    const dqs = new WishSelectionDqs([
+      wish('confirmed'),
+      wish('cancelled', second),
+      wish('fulfilled'),
+      wish('abandoned', second),
+    ]);
+    expect(dqs.courseIds(USER)).toEqual([target.courseId, SECOND]);
+  });
+
+  it('желание на модуль и желание другого человека — не кандидаты', () => {
+    const dqs = new WishSelectionDqs([
+      wish('confirmed', {
+        target: {
+          kind: 'module',
+          moduleId: '6c7d8e9f-0a1b-4c2d-9e4f-5a6b7c8d9e0f',
+        },
+      }),
+      wish('confirmed', { userId: OTHER_USER, ...second }),
+    ]);
+    expect(dqs.courseIds(USER)).toEqual([]);
+  });
+});

@@ -37,5 +37,5 @@
 ### `outcomes`
 
 ```json
-[{"name":"study","label":"В мою учёбу","description":"Человек переходит с экрана «Вы записаны» в свою учёбу.","exits":[{"screen":"openSchoolUi/streams/streamEnrolled","exit":"study"}],"after":{"screen":"openSchoolUi/learning/studyHub","params":{}}},{"name":"mainMenu","label":"В главное меню","description":"Человек открывает главное меню с экрана «Вы записаны».","exits":[{"screen":"openSchoolUi/streams/streamEnrolled","exit":"mainMenu"}],"after":"home"}]
+[{"name":"study","label":"В мою учёбу","description":"Человек переходит с экрана «✅ Запись прошла» в свою учёбу.","exits":[{"screen":"openSchoolUi/streams/streamEnrolled","exit":"study"}],"after":{"screen":"openSchoolUi/learning/studyHub","params":{}}},{"name":"mainMenu","label":"В главное меню","description":"Человек открывает главное меню с экрана «✅ Запись прошла».","exits":[{"screen":"openSchoolUi/streams/streamEnrolled","exit":"mainMenu"}],"after":"home"}]
 ```

@@ -1,4 +1,4 @@
-import { ProgressBar } from '@o-scl/fe-app';
+import { ProgressBar, type StudyLeaveKind } from '@o-scl/fe-app';
 import { StudyHubScreenDef, type StudyRecordStateName } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { SessionTexts } from '../shared/session-texts';
@@ -11,9 +11,15 @@ const STATE_TEXTS: Readonly<Record<StudyRecordStateName, string>> = {
   advanced: '✅ Модуль пройден.',
   notAdvanced: '🟡 Модуль пройден, но не освоен.',
   unfinished: '❌ Модуль не пройден.',
-  left: '🚪 Ты ушёл из этого потока.',
+  left: '🚪 Учёба в этом потоке закончилась.',
   requested: '📨 Заявка отправлена — ментор ещё не решил.',
   declined: '🚫 Заявка отклонена.',
+};
+
+/** Строка «Учёба» ушедшего по инициатору; признака нет — `STATE_TEXTS.left`. */
+const LEFT_TEXTS: Readonly<Record<StudyLeaveKind, string>> = {
+  self: '🚪 Ты покинул учёбу в этом потоке.',
+  stopped: '🚪 Ты перестал учиться в этом потоке.',
 };
 
 /** Название потока, когда его нет в ответе. */
@@ -51,7 +57,9 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
         .text(` ${record.title ?? NO_TITLE}`)
         .line()
         .bold('Учёба:')
-        .text(` ${STATE_TEXTS[record.state]}`);
+        .text(
+          ` ${record.left === undefined ? STATE_TEXTS[record.state] : LEFT_TEXTS[record.left]}`,
+        );
       if (record.streamEnded) text.line().text(STREAM_ENDED);
       if (record.module !== undefined) {
         text
@@ -80,7 +88,7 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
     return kit.message(
       text
         .paragraph()
-        .text('📖 Вы не записаны ни на один поток')
+        .text('📖 Ты пока не учишься ни в одном потоке')
         .line()
         .text('Выбери поток в каталоге.')
         .build(),

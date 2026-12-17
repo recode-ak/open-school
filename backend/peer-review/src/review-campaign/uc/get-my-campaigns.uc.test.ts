@@ -173,3 +173,41 @@ describe('GetMyCampaignsUc', () => {
     ]);
   });
 });
+
+// Т3 Ф6 П-4: карточка несёт снимок «как кончилась учёба» окна — им дела и
+// окна говорят «модуль …» или «перестал учиться»; у прежних окон полей нет.
+describe('GetMyCampaignsUc — как кончилась учёба', () => {
+  it.each([
+    ['итог модуля', { moduleOutcome: 'unfinished' as const }],
+    ['ушёл сам', { leftBy: 'self' as const }],
+    ['перестал учиться', { leftBy: 'stopped' as const }],
+  ])('%s — в карточке', async (_, snapshot) => {
+    answer([
+      campaign({
+        payload: {
+          subjectOutcome: 'completed_not_passed',
+          mentorId: IDS.mentor,
+          ...snapshot,
+        },
+      }),
+    ]);
+
+    const [card] = expectOk(
+      await makeUc().handle({}, as(IDS.alice), TEST_TRACE),
+    );
+
+    expect(card).toMatchObject(snapshot);
+  });
+
+  it('прежнее окно без снимка — полей moduleOutcome, leftBy нет', async () => {
+    answer([campaign()]);
+
+    const [card] = expectOk(
+      await makeUc().handle({}, as(IDS.alice), TEST_TRACE),
+    );
+
+    expect(card).toBeDefined();
+    expect(card).not.toHaveProperty('moduleOutcome');
+    expect(card).not.toHaveProperty('leftBy');
+  });
+});

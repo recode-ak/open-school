@@ -1,4 +1,5 @@
 import type { ModuleOutcome, StudentView } from '@o-scl/domain/stream/contract';
+import { StudyLeave } from '@o-scl/fe-app';
 import type { OutcomeStanding } from './student-outcome.types';
 
 /** Признак исхода записи. */
@@ -14,15 +15,20 @@ const OUTCOME_OF_SIGN: Readonly<Partial<Record<OutcomeSign, ModuleOutcome>>> = {
 /**
  * Положение записи студента для экрана «Итог»: категория исхода, признаки
  * исхода и признак «зачислен» — ответы агрегата (D-72), экран статус записи
- * сам не разбирает.
+ * сам не разбирает. Ушедший — как ушёл (`StudyLeave`); прежняя запись без
+ * признака — без уточнения.
  */
 export class StudentOutcomeStanding {
   private constructor() {}
 
-  static of(student: StudentView): OutcomeStanding {
+  static of(
+    student: Pick<StudentView, 'outcome' | 'enrolled'>,
+  ): OutcomeStanding {
     switch (student.outcome.category) {
-      case 'abandoned':
-        return { state: 'left' };
+      case 'abandoned': {
+        const left = StudyLeave.of(student.outcome.signs);
+        return left === undefined ? { state: 'left' } : { state: 'left', left };
+      }
       case 'completed': {
         const current = student.outcome.signs
           .map((sign) => OUTCOME_OF_SIGN[sign])

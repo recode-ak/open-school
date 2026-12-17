@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import * as v from 'valibot';
 import { StreamArDef } from './stream.ar';
 import { MENTOR, MODULE, SCHOOL, STREAM, snapshot } from './stream.fixture';
+import { StreamState } from './stream.state';
 
 const record = {
   uuid: STREAM,
@@ -77,5 +78,34 @@ describe('StreamState — поля', () => {
     });
 
     expect(res.success).toBe(false);
+  });
+});
+
+// Д-15 (Ф5): срок без занятий — необязательное поле. Поток без поля читается
+// (срок 30), с полем — прежней схемой (откат): поле отбрасывается.
+describe('StreamState — срок без занятий (Д-15)', () => {
+  it('поток без поля читается, с полем — сохраняет его', () => {
+    const plain = parse(record);
+    const own = parse({ ...record, idleTermDays: 14 });
+
+    expect(plain.success && 'idleTermDays' in plain.output).toBe(false);
+    expect(own.success && own.output.idleTermDays).toBe(14);
+  });
+
+  it('поток с полем прежней схемой — успех, поле отброшено', () => {
+    const previous = v.object(v.omit(StreamState, ['idleTermDays']).entries);
+    const res = v.safeParse(previous, {
+      ...record,
+      updatedAt: record.createdAt,
+      version: 0,
+      idleTermDays: 14,
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.output).not.toHaveProperty('idleTermDays');
+  });
+
+  it.each([0, 1.5])('срок %p — не целое ≥ 1, отказ', (idleTermDays) => {
+    expect(parse({ ...record, idleTermDays }).success).toBe(false);
   });
 });

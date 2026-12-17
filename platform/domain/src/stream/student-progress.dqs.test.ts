@@ -299,6 +299,34 @@ const timing = (steps: Step[], ...sessions: StudySession[]) => {
   };
 };
 
+describe('StudentProgressDqs.currentStep — текущий шаг живой записи', () => {
+  it('первый выданный и не завершённый шаг в порядке программы: адрес и урок', () => {
+    expect(dqs(studentOf([done(A), done(B), open(C)])).currentStep()).toEqual({
+      projectId: P1,
+      lessonId: L12,
+      stepId: C,
+      lessonTitle: 'У1.2',
+      lessonIndex: 2,
+    });
+  });
+
+  it('программа пройдена, шагов нет, запись не живая — undefined', () => {
+    expect(
+      dqs(studentOf([done(A), done(B), done(C), done(D)])).currentStep(),
+    ).toBeUndefined();
+    expect(dqs(studentOf([])).currentStep()).toBeUndefined();
+    expect(
+      dqs(
+        StudentAr.restore(stored('abandoned', { steps: [open(A)] })),
+      ).currentStep(),
+    ).toBeUndefined();
+  });
+
+  it('выданный шаг вне снимка — не текущий', () => {
+    expect(dqs(studentOf([open(UNKNOWN)])).currentStep()).toBeUndefined();
+  });
+});
+
 describe('StudentProgressDqs.computeStepTimeBands', () => {
   it('незавершённые шаги пропускаются: четыре диапазона с нулями', () => {
     expect(timing([open(A)], WHOLE).bands).toEqual(NO_TIME);

@@ -13,7 +13,8 @@ import type {
  * дела свои: лишняя — задача, чьего ключа нет среди дел или чьего
  * исполнителя нет у её дела. Лишние и дубли закрываются исходом
  * `cancelled`; недостающие исполнителям дела открывает `TaskOpeningDcs`
- * (второго правила открытия нет), в том числе с `since` дела. Решает Ar
+ * (второго правила открытия нет), в том числе с `since` дела, — всегда
+ * тихо: сверка чинит пропуск, а не сообщает о новом деле. Решает Ar
  * (`close`, `refresh`), DCS собирает. Вход — открытые задачи вида; id новых
  * задач даёт вызывающий.
  *
@@ -51,7 +52,11 @@ export class TaskSyncDcs {
     const refreshed: TaskAr[] = [];
     const opening = new TaskOpeningDcs(kept);
     for (const item of items.values()) {
-      const res = opening.apply({ ...item, kind: request.kind }, newId, at);
+      const res = opening.apply(
+        { ...item, kind: request.kind, quiet: true },
+        newId,
+        at,
+      );
       if (!res.ok) return res;
       opened.push(...res.value.opened);
       refreshed.push(...res.value.refreshed);

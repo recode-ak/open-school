@@ -7,6 +7,7 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { ReviewCampaignScreenDef } from '../shared/review-campaign.screen';
 import {
   ReviewCampaignFields,
   ReviewProgressFields,
@@ -21,8 +22,7 @@ import {
   STREAM_TITLE,
   STUDENT,
 } from '../shared/review-examples';
-import { ReviewCampaignScreenDef } from './review-campaign.screen';
-import { ReviewInputScreenDef } from './review-input.screen';
+import { ReviewInputScreenDef } from '../shared/review-input.screen';
 
 const card = v.object({
   campaignId: F.uuid('кампании'),
@@ -217,6 +217,26 @@ export const ReviewHubScreenDef = ScreenDef.define({
             done: 0,
             reviewed: false,
             recipientId: STUDENT,
+          },
+        ],
+      },
+    },
+    stopped: {
+      label: 'Перестал учиться',
+      description:
+        'Записан платформой «перестал учиться»: у студента и у ментора — «перестал учиться» вместо «покинул обучение».',
+      params: { page: 0 },
+      data: {
+        page: 0,
+        pages: 1,
+        cards: [
+          { ...STUDENT_CARD, leftBy: 'stopped' },
+          {
+            ...MENTOR_CARD,
+            subjectOutcome: 'dropped',
+            leftBy: 'stopped',
+            done: 0,
+            reviewed: false,
           },
         ],
       },

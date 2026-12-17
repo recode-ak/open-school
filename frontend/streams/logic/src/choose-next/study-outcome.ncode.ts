@@ -1,4 +1,5 @@
 import { GetModulePlaceUcDef } from '@o-scl/domain/course/contract';
+import { REVIEW_WINDOW_DAYS } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import {
   StreamNextScreenDef,
@@ -21,7 +22,8 @@ type Data = NotificationDataOf<Note>;
  * payload события. У `advanced` дополнительно читается место модуля в курсе:
  * следующего модуля нет — `isLastModule` (поздравление «Курс пройден»);
  * отказ чтения — как «не последний». У `not_advanced` и `unfinished` место
- * модуля не читается. Ссылка — «Что дальше?» потока из события.
+ * модуля не читается. Срок окна отзывов — строка об отзыве ментора — из
+ * контракта отзывов у всех исходов. Ссылка — «Что дальше?» потока из события.
  */
 export class StudyOutcomeNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
@@ -29,8 +31,9 @@ export class StudyOutcomeNotificationCode extends NotificationCode<Note> {
     if (!stream.ok) return stream;
     const streamTitle = stream.value.title;
     const { outcome } = payload;
+    const reviewWindowDays = REVIEW_WINDOW_DAYS.streamFate;
     if (outcome !== 'advanced') {
-      const data: Data = { streamTitle, outcome };
+      const data: Data = { streamTitle, outcome, reviewWindowDays };
       return ok(data);
     }
     const place = await read(GetModulePlaceUcDef, {
@@ -45,6 +48,7 @@ export class StudyOutcomeNotificationCode extends NotificationCode<Note> {
       streamTitle,
       outcome,
       ...(isLastModule ? { isLastModule: true } : {}),
+      reviewWindowDays,
     };
     return ok(data);
   }

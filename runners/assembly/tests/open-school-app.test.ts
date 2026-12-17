@@ -975,6 +975,22 @@ const JOBS = [
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
+  'syncReviewTasks',
+  'syncStudentTasks',
+] as const;
+
+/**
+ * Задания с `runAtStart` в расписании (Def модулей): без истории прогонов
+ * идут при `start()`, не дожидаясь интервала. Сверки дел — выпуск вида
+ * задач заводит их дела в первые секунды после выкатки.
+ */
+const RUN_AT_START_JOBS = [
+  'checkStudentGroup',
+  'sessionSweep',
+  'syncOrganizerTasks',
+  'syncQuestionnaireTasks',
+  'syncReviewTasks',
+  'syncStudentTasks',
 ] as const;
 
 /** Файл истории прогонов приложения (`<dbDir>/jobs/last-runs.json`). */
@@ -1000,13 +1016,23 @@ async function readLastRuns(dir: string): Promise<Record<string, number>> {
   return parsed.lastRuns;
 }
 
-/** Ждёт, пока даты всех заданий станут новее `after`; не дождался за 3 с — ошибка с отставшими заданиями. */
-async function waitRunsAfter(dir: string, after: Timestamp): Promise<void> {
+/**
+ * Ждёт, пока даты заданий `names` (по умолчанию — всех) станут новее `after`;
+ * файла истории ещё нет — прогонов нет. Не дождался за 3 с — ошибка с
+ * отставшими заданиями.
+ */
+async function waitRunsAfter(
+  dir: string,
+  after: Timestamp,
+  names: readonly string[] = JOBS,
+): Promise<void> {
   const deadline = Date.now() + 3000;
-  let pending: string[] = [...JOBS];
+  let pending: string[] = [...names];
   while (Date.now() < deadline) {
-    const runs = await readLastRuns(dir);
-    pending = JOBS.filter((name) => (runs[name] ?? 0) <= after);
+    const runs = (await Bun.file(lastRunsPath(dir)).exists())
+      ? await readLastRuns(dir)
+      : {};
+    pending = names.filter((name) => (runs[name] ?? 0) <= after);
     if (pending.length === 0) return;
     await new Promise((r) => setTimeout(r, 10));
   }
@@ -1068,6 +1094,24 @@ describe('OpenSchoolApp: планировщик заданий', () => {
     for (const name of JOBS) {
       expect(runs[name] ?? 0).toBeGreaterThan(LONG_AGO);
     }
+  });
+
+  test('нет истории прогонов: start() сразу прогоняет задания с runAtStart, остальные ждут расписания', async () => {
+    const app = new OpenSchoolApp(makeEnv(dir), {
+      logger: new ConsoleLogger(),
+      jobStartDelayMs: 10,
+    });
+
+    app.start();
+    try {
+      await waitRunsAfter(dir, 0, RUN_AT_START_JOBS);
+    } finally {
+      app.stop();
+    }
+
+    expect(Object.keys(await readLastRuns(dir)).sort()).toEqual([
+      ...RUN_AT_START_JOBS,
+    ]);
   });
 
   test('конструктор планировщик не запускает', async () => {

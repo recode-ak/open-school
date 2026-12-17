@@ -22,4 +22,10 @@ export class MyTasksDqs {
     const page = Math.min(requested, total - 1);
     return { total, page, task: this.ordered[page] };
   }
+
+  /** Номер (с нуля) задачи дела `kind`/`key`; такой среди этих задач нет — `undefined`. */
+  pageOf(kind: string, key: string): number | undefined {
+    const at = this.ordered.findIndex((task) => task.isFor(kind, key));
+    return at < 0 ? undefined : at;
+  }
 }

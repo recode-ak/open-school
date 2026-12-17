@@ -25,8 +25,10 @@ const EXAMPLE_PAYLOAD = {
 
 /**
  * Ментор потока узнаёт, что студент ушёл сам. Адресата выбирает
- * `ListAbandonmentRecipientsUcDef`: при снятии за бездействие и по усмотрению
- * ментора её ответ пуст — тогда ментору сообщения нет.
+ * `ListAbandonmentRecipientsUcDef`: поле `mentorId` — только у самовыхода; у
+ * записи платформы адресаты в других полях (`userId`, `lapseMentorId` — их
+ * читают `studentLapsed` и `lapseRecorded`), у прежних записей ментора ответ
+ * пуст — тогда этого сообщения нет.
  */
 export const StudentLeftNotificationDef = NotificationDef.define({
   name: 'studentLeft',

@@ -119,8 +119,17 @@ export type {
  * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу.
  */
 export { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
+export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
+export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
+export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
+export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
+export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
+export { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
+export { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */
+export { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
 export type { StudentView } from './student/student.ar';
 export { StudentErrors } from './student/student.errors';
 export { StudentEvents } from './student/student.events';
@@ -129,6 +138,12 @@ export type {
   ModuleOutcome,
   StudentStatus,
 } from './student/student.state';
+/**
+ * Кто: модуль отзывов (снимок итога модуля в кампании, D-OS-19 Т3 Ф6).
+ * Зачем: хранить итог модуля тем же словарём, что запись студента и событие
+ * `completed`, — без копии списка.
+ */
+export { MODULE_OUTCOMES } from './student/student.state';
 export type {
   CompletionResult,
   LagLevel,
@@ -155,23 +170,24 @@ export { DismissAlumniUcDef } from './student/uc/dismiss-alumni.uc';
 export { DropStudentUcDef } from './student/uc/drop-student.uc';
 export { EndSessionUcDef } from './student/uc/end-session.uc';
 export { EnrollStudentUcDef } from './student/uc/enroll-student.uc';
+export { GetStudentUcDef } from './student/uc/get-student.uc';
 export {
   GetStudentHistoryUcDef,
   type StudentHistory,
 } from './student/uc/get-student-history.uc';
+export { GetStudentIdleUcDef } from './student/uc/get-student-idle.uc';
 export { GetStudentInStreamUcDef } from './student/uc/get-student-in-stream.uc';
-export { GetStudentInactivityUcDef } from './student/uc/get-student-inactivity.uc';
 export {
   GetStudentProgressUcDef,
   type StudentProgress,
 } from './student/uc/get-student-progress.uc';
 export { GetUserStudyUcDef } from './student/uc/get-user-study.uc';
 export { KeepAlumniUcDef } from './student/uc/keep-alumni.uc';
+export { KeepStudentUcDef } from './student/uc/keep-student.uc';
 export { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
-export { MarkAbandonedUcDef } from './student/uc/mark-abandoned.uc';
 export { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 export { ReturnSessionUcDef } from './student/uc/return-session.uc';
 export { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
@@ -181,6 +197,25 @@ export type {
   GroupMemberTarget,
   StudentGroupKey,
 } from './student-group.types';
+/**
+ * Кто: скрипт `scripts/lapse-preview.ts` (список молчащих перед выкаткой).
+ * Зачем: те же факты простоя по потоку записи, что у обхода, — прогноз дат
+ * цепочки срока без второго правила.
+ */
+export { StudentIdleFacts } from './student-idle-facts';
+/**
+ * Кто: экраны «Оставить» и «Срок без занятий» (UI `streams`). Зачем:
+ * проверить срок до вызова `keepStudent` и `editStream` той же схемой, что у
+ * входа UC, и показать дни введённого срока.
+ */
+export {
+  DEFAULT_IDLE_TERM_DAYS,
+  KEEP_TERM,
+  KeepTermVo,
+  STREAM_IDLE_TERM,
+  StreamIdleTermVo,
+  StudyTerm,
+} from './study-term';
 export type {
   UserMentoring,
   UserMentoringRow,

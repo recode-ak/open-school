@@ -10,6 +10,14 @@ export const STREAM_TASK_KINDS = {
   groupJoinRequest: 'stream.groupJoinRequest',
   /** Участник группы студентов без основания ждёт решения организатора. */
   groupOutsider: 'stream.groupOutsider',
+  /** Заявка в идущий поток ждёт решения ментора потока. */
+  enrollmentRequest: 'stream.enrollmentRequest',
+  /** Учёба студента стоит с 5-го дня: дело самому студенту. */
+  studyStalled: 'stream.studyStalled',
+  /** Студент не занимается с 7-го дня: дело ментору потока. */
+  studentIdle: 'stream.studentIdle',
+  /** Студент прошёл программу и ждёт итога: дело ментору потока. */
+  outcomeDue: 'stream.outcomeDue',
 } as const;
 
 /**
@@ -24,5 +32,25 @@ export const StreamTaskRefs = {
   groupOutsider: v.object({
     participantId: F.uuid('участника группы'),
     userId: F.uuid('участника без основания'),
+  }),
+  enrollmentRequest: v.object({
+    studentId: F.uuid('записи-заявки'),
+    userId: F.uuid('подавшего заявку'),
+    streamId: F.uuid('потока'),
+  }),
+  studyStalled: v.object({
+    studentId: F.uuid('записи студента'),
+    userId: F.uuid('студента'),
+    streamId: F.uuid('потока'),
+  }),
+  studentIdle: v.object({
+    studentId: F.uuid('записи студента'),
+    userId: F.uuid('студента'),
+    streamId: F.uuid('потока'),
+  }),
+  outcomeDue: v.object({
+    studentId: F.uuid('записи студента'),
+    userId: F.uuid('студента'),
+    streamId: F.uuid('потока'),
   }),
 } as const;

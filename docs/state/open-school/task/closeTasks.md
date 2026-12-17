@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Задача](task.md)
-- ← Вызывает UC: [Закрыть задачу «Завершить анкету»](../questionnaire/index.md#closeQuestionnaireTask), [Снять задачи по участнику без основания](../stream/index.md#cancelOutsiderTasks), [Закрыть задачи по заявке в группу](../stream/index.md#closeJoinRequestTasks), [Закрыть задачи по участнику без основания](../stream/index.md#closeOutsiderTasks)
+- ← Вызывает UC: [Закрыть дела окна отзывов](../peer-review/index.md#closeReviewTasks), [Сверить задачи по окнам отзывов](../peer-review/index.md#syncReviewTasks), [Закрыть задачу «Завершить анкету»](../questionnaire/index.md#closeQuestionnaireTask), [Снять задачи по участнику без основания](../stream/index.md#cancelOutsiderTasks), [Закрыть задачу по заявке в поток](../stream/index.md#closeEnrollmentRequestTask), [Закрыть дела простоя](../stream/index.md#closeIdleTasks), [Закрыть задачи по заявке в группу](../stream/index.md#closeJoinRequestTasks), [Закрыть дело «Пора поставить итог»](../stream/index.md#closeOutcomeDueTask), [Закрыть задачи по участнику без основания](../stream/index.md#closeOutsiderTasks)
 
 ## Свойства
 

@@ -1,0 +1,25 @@
+import { CloseTasksUcDef } from '@o-scl/domain/task/contract';
+import { EventReactionDef } from 'dmg-core';
+import { StudentEvents } from '../student.events';
+
+/**
+ * Дела простоя уходят, когда больше не ждут: студент вернулся к учёбе,
+ * ушёл, завершил или прошёл программу, ментор решил «Оставить». «Решено» —
+ * решение исполнителя дела, остальное — «отменено».
+ */
+export const CloseIdleTasksErDef = EventReactionDef.define({
+  name: 'closeIdleTasks',
+  label: 'Закрыть дела простоя',
+  description:
+    'Когда студент вернулся к учёбе, покинул её или перестал учиться, завершил модуль или прошёл программу, а ментор решил «Оставить», дела «Учёба стоит» и «не занимается» закрываются: «решено», если решил исполнитель, иначе «отменено».',
+  on: [
+    StudentEvents.studyResumed,
+    StudentEvents.abandoned,
+    StudentEvents.completed,
+    StudentEvents.programFinished,
+    StudentEvents.mentorKept,
+  ],
+  touches: [],
+  calls: [CloseTasksUcDef],
+  emits: [],
+});

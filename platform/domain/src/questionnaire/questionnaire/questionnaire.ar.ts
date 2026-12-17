@@ -31,6 +31,8 @@ import {
   QuestionnaireState as QuestionnaireStateSchema,
 } from './questionnaire.state';
 import type {
+  AnsweredQuestionVo,
+  CourseAnswersView,
   QuestionnaireAnswer,
   QuestionnaireNavigation,
   RespondentView,
@@ -314,6 +316,52 @@ export class QuestionnaireAr extends Aggregate<typeof QuestionnaireArDef> {
           hasPrevious: true as const,
         }),
       },
+    };
+  }
+
+  /**
+   * Ответы подписями по вопросам маршрута в порядке пула — только вопросы с
+   * ответом: выбор — подписи вариантов в порядке кодов записи, `answerText` —
+   * в `text`; у текстового вопроса `choices` пуст.
+   */
+  answered(): AnsweredQuestionVo[] {
+    return this.engine.route(this.state.answers).flatMap((code) => {
+      const answer = this.answerOf(code);
+      if (answer === undefined) return [];
+      const question = this.engine.getRequiredByCode(code);
+      const choices =
+        question.type === 'text'
+          ? []
+          : answer.answerCode
+              .split(',')
+              .map(
+                (choice) =>
+                  question.answers.find((a) => a.answerCode === choice)
+                    ?.answer ?? choice,
+              );
+      return [
+        {
+          question: question.question,
+          choices,
+          ...(answer.answerText !== undefined && { text: answer.answerText }),
+        },
+      ];
+    });
+  }
+
+  /**
+   * Ответы завершённой анкеты курса (`ownerInfo.courseId` — известный ключ
+   * владельца); анкета не завершена или без курса — нет.
+   */
+  courseAnswers(): CourseAnswersView | undefined {
+    const { uuid, ownerInfo, completedAt } = this.state;
+    const courseId = ownerInfo.courseId;
+    if (completedAt === null || typeof courseId !== 'string') return undefined;
+    return {
+      questionnaireId: uuid,
+      courseId,
+      completedAt,
+      answers: this.answered(),
     };
   }
 

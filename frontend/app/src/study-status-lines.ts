@@ -1,5 +1,7 @@
 import type { StudyRecordStateName } from '@o-scl/ui';
 import { ModuleOutcomeWords } from './module-outcome-words';
+import { StudyLeave } from './study-leave';
+import type { StudyLeaveKind } from './study-leave.types';
 
 /** Положение учёбы из данных экрана. */
 export type StudyStatusData = {
@@ -19,8 +21,14 @@ const END_LINES: Readonly<Partial<Record<StudyRecordStateName, string>>> = {
   unfinished: `❌ Модуль ${ModuleOutcomeWords.of('unfinished')}`,
 };
 
-/** Строка выбывшего без причины: запись без признаков ухода. */
-const LEFT_LINE = '🚪 Ушёл из потока';
+/** Строка выбывшего по инициатору ухода (`stream.md` §5). */
+const LEFT_LINES: Readonly<Record<StudyLeaveKind, string>> = {
+  self: '🚪 Покинул учёбу',
+  stopped: '🚪 Перестал учиться',
+};
+
+/** Строка выбывшего без причины: прежняя запись без признака ухода. */
+const LEFT_LINE = '🚪 Учёба в потоке закончилась';
 
 /** Часов в сутках. */
 const DAY_HOURS = 24;
@@ -80,9 +88,8 @@ export class StudyStatusLines {
   /** Причина ухода по признакам исхода; «не начинал» сильнее причины, нет признаков — без причины. */
   private static left(signs: readonly string[]): string {
     if (signs.includes('never_started')) return '🚪 Не начинал';
-    if (signs.includes('left_voluntarily')) return '🚪 Ушёл сам';
-    if (signs.includes('removed_by_mentor')) return '🚪 Снят ментором';
-    return LEFT_LINE;
+    const kind = StudyLeave.of(signs);
+    return kind === undefined ? LEFT_LINE : LEFT_LINES[kind];
   }
 
   private static status({ kind, days }: StudyStatusData): string {

@@ -1,5 +1,6 @@
 import type {
   CampaignAuthorRole,
+  StudentLeftBy,
   StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
 import type { TextBuilder } from 'dmg-ui/chat-ui';
@@ -12,6 +13,8 @@ import type {
 /**
  * Профиль судьбы студента потока. Парные тексты «роль — исход» нейтральны по
  * тону; «завершил и прошёл» и «завершил и не прошёл» читаются одним текстом.
+ * Уход записанного платформой («перестал учиться», `leftBy: 'stopped'`) — свои
+ * слова; ушедшему сам и окну без снимка — прежние.
  */
 export class StreamFateProfile implements CampaignProfile {
   listHeader(text: TextBuilder, title: string): TextBuilder {
@@ -46,16 +49,23 @@ export class StreamFateProfile implements CampaignProfile {
     myRole: CampaignAuthorRole,
     subjectOutcome: StudentOutcome,
     subjectName: string | undefined,
+    leftBy?: StudentLeftBy,
   ): string {
     const name = subjectName ?? 'студент';
+    const stopped = leftBy === 'stopped';
     if (myRole === 'mentor') {
-      return StreamFateProfile.completed(subjectOutcome)
-        ? `Ты был ментором этого потока. Твой подопечный ${name} завершил обучение — выдай ему отзыв: как проявлялся, что удалось, что стоит подтянуть.`
+      if (StreamFateProfile.completed(subjectOutcome)) {
+        return `Ты был ментором этого потока. Твой подопечный ${name} завершил обучение — выдай ему отзыв: как проявлялся, что удалось, что стоит подтянуть.`;
+      }
+      return stopped
+        ? `Ты был ментором этого потока. Твой подопечный ${name} перестал учиться — поделись наблюдениями: что можно было сделать иначе.`
         : `Ты был ментором этого потока. Твой подопечный ${name} покинул обучение — поделись наблюдениями: что можно было сделать иначе.`;
     }
     switch (subjectOutcome) {
       case 'dropped':
-        return 'Ты покинул обучение. Оставь отзыв ментору — что помогало, что мешало: школа учтёт это, а желающие пройти обучение смогут лучше понимать, что их ожидает.';
+        return stopped
+          ? 'Ты перестал учиться в этом потоке. Оставь отзыв ментору — что помогало, что мешало: школа учтёт это, а желающие пройти обучение смогут лучше понимать, что их ожидает.'
+          : 'Ты покинул обучение. Оставь отзыв ментору — что помогало, что мешало: школа учтёт это, а желающие пройти обучение смогут лучше понимать, что их ожидает.';
       case 'never_started':
         return 'Ты записался, но не начал обучение. Расскажи, что остановило твоё обучение: это будет полезно школе, ментору и тем, кто хочет начать обучение в нашей школе.';
       default:
@@ -68,8 +78,10 @@ export class StreamFateProfile implements CampaignProfile {
     myRole: CampaignAuthorRole,
     subjectOutcome: StudentOutcome,
     subjectName: string | undefined,
+    leftBy?: StudentLeftBy,
   ): TextBuilder {
     const name = subjectName ?? 'студент';
+    const stopped = leftBy === 'stopped';
     if (myRole === 'mentor') {
       if (StreamFateProfile.completed(subjectOutcome)) {
         return text
@@ -83,7 +95,9 @@ export class StreamFateProfile implements CampaignProfile {
       }
       return text
         .text(
-          `Ты был ментором этого потока. Подопечный ${name} покинул обучение — поделись наблюдениями: что удавалось, что можно было сделать иначе.`,
+          stopped
+            ? `Ты был ментором этого потока. Подопечный ${name} перестал учиться — поделись наблюдениями: что удавалось, что можно было сделать иначе.`
+            : `Ты был ментором этого потока. Подопечный ${name} покинул обучение — поделись наблюдениями: что удавалось, что можно было сделать иначе.`,
         )
         .paragraph()
         .text(
@@ -93,7 +107,9 @@ export class StreamFateProfile implements CampaignProfile {
     switch (subjectOutcome) {
       case 'dropped':
         return text.text(
-          'Ты покинул обучение в этом потоке. Ментору и школе будет полезно понять, что помогало, а что мешало. Честный отзыв — лучший вклад в школу: тем, кто только выбирает обучение, он подскажет, чего от него ожидать.',
+          stopped
+            ? 'Ты перестал учиться в этом потоке. Ментору и школе будет полезно понять, что помогало, а что мешало. Честный отзыв — лучший вклад в школу: тем, кто только выбирает обучение, он подскажет, чего от него ожидать.'
+            : 'Ты покинул обучение в этом потоке. Ментору и школе будет полезно понять, что помогало, а что мешало. Честный отзыв — лучший вклад в школу: тем, кто только выбирает обучение, он подскажет, чего от него ожидать.',
         );
       case 'never_started':
         return text.text(
@@ -174,33 +190,6 @@ export class StreamFateProfile implements CampaignProfile {
           .code('Моя рекомендация студентам:')
           .text(' кому и почему подойдёт этот ментор.');
     }
-  }
-
-  subjectInvite(title: string, outcome: StudentOutcome): string {
-    const body =
-      outcome === 'dropped'
-        ? 'Ты покинул обучение — поделись впечатлениями о менторе и учёбе: это поможет школе и тем, кто только выбирает, учиться ли. Пиши только правду.'
-        : outcome === 'never_started'
-          ? 'Ты записался, но так и не начал обучение — расскажи, что остановило: это поможет школе и будущим студентам. Пиши только правду.'
-          : 'Ты завершил обучение — поделись впечатлениями об одногруппниках и менторе: это часть цифрового профиля каждого. Пиши только правду.';
-    return `${StreamFateProfile.inviteHeader(title)}\n\n${body}`;
-  }
-
-  mentorInvite(
-    title: string,
-    outcome: StudentOutcome,
-    name: string | undefined,
-  ): string {
-    const student = name ?? 'студент';
-    const body = StreamFateProfile.completed(outcome)
-      ? `Твой подопечный ${student} завершил обучение — выдай ему отзыв: как он проявлялся в учёбе, что удалось, что стоит подтянуть. Пиши только правду.`
-      : `Твой подопечный ${student} покинул обучение — поделись наблюдениями: что удавалось, что можно было сделать иначе. Пиши только правду.`;
-    return `${StreamFateProfile.inviteHeader(title)}\n\n${body}`;
-  }
-
-  /** Заголовок приглашения: уведомление — строка, без стилей. */
-  private static inviteHeader(title: string): string {
-    return `🏁 Отзывы по потоку «${title}»`;
   }
 
   /** Студент завершил поток: прошёл или нет — тексты не различают. */

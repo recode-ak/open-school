@@ -61,14 +61,18 @@ export class GetMyCampaignsUc extends UseCaseFromDef<
       const mine = await reviews.findByCampaignAndAuthor(ar.uuid, userId);
       const facts = new CampaignFactsDqs(ar, mine).myFacts(userId, at);
       if (!facts) continue;
+      const { moduleOutcome, leftBy } = ar;
       cards.push({
         campaignId: ar.uuid,
         context: ar.view().context,
         scopeId: ar.scopeId,
         subjectId: ar.subjectId,
         expiresAt: ar.expiresAt,
-        // Исход субъекта — тексты мини-карточек S02 по парам «роль-судьба»
+        // Исход субъекта и как кончилась учёба — тексты хаба, окна и дел
+        // отзывов по паре «роль — судьба»
         subjectOutcome: ar.subjectOutcome,
+        ...(moduleOutcome === undefined ? {} : { moduleOutcome }),
+        ...(leftBy === undefined ? {} : { leftBy }),
         ...facts,
       });
     }

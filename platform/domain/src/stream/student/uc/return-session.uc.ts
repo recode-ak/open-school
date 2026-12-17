@@ -37,5 +37,5 @@ export const ReturnSessionUcDef = UseCaseDef.define({
     StudentErrors.RETURN_EXPIRED,
     StudentErrors.SESSION_SUPERSEDED,
   ],
-  emits: [StudentEvents.sessionClosed],
+  emits: [StudentEvents.sessionClosed, StudentEvents.studyResumed],
 });

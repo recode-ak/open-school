@@ -2,7 +2,6 @@ import {
   CompleteStudentUcDef,
   GetStreamUcDef,
   GetStudentProgressUcDef,
-  MarkAbandonedUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
@@ -27,28 +26,50 @@ const OUTCOME_NOTICE = 'Студент получит сообщение об и
 /** Положение записи студента, от которого зависит, что можно нажать. */
 const STATES = ['enrolled', 'studying', 'completed', 'left'] as const;
 
+/** Как ушёл ушедший: покинул учёбу сам или перестал учиться. */
+const LEFT_KINDS = ['self', 'stopped'] as const;
+
 /** Итог по модулю, как его называет домен. */
 const OUTCOMES = ['advanced', 'not_advanced', 'unfinished'] as const;
 
+/** Данные заметки после итога: кто и какой итог словами. */
+const OutcomeNote = v.object({
+  name: v.pipe(
+    v.string(),
+    v.description('Имя студента; профиля нет — «Студент»'),
+  ),
+  words: v.pipe(
+    v.string(),
+    v.description(
+      'Итог словами: «пройден», «пройден, но не освоен», «не пройден»',
+    ),
+  ),
+});
+
 /**
- * «Итог»: ментор ставит студенту итог по модулю, меняет его или снимает
- * студента с учёбы. Права — `canManage` потока из адреса, положение записи —
+ * «Итог»: ментор ставит студенту итог по модулю или меняет его; учёбу ментор
+ * не заканчивает (D-OS-23). Права — `canManage` потока из адреса, положение записи —
  * из признаков записи (`GetStudentProgressUcDef`): экран их не пересчитывает
- * (D-72). Запись должна принадлежать потоку адреса, иначе — «студент не
- * найден». Адрес — поток и запись: значения адреса попадают в `data/links`;
- * человек в адресе — вход возврата «по человеку» карточки студента (D-DEBT-28).
+ * (D-72); у ушедшего — как ушёл: покинул учёбу сам или перестал учиться.
+ * Запись должна принадлежать потоку адреса, иначе — «студент не найден».
+ * Адрес — поток и запись: значения адреса попадают в `data/links`; человек в
+ * адресе — вход возврата «по человеку» карточки студента. После итога —
+ * выход `set` или `changed` с заметкой (туда, откуда пришёл); итоги подряд
+ * (следующий студент в адресе) — карточка следующего.
  */
 export const StudentOutcomeScreenDef = ScreenDef.define({
   name: 'studentOutcome',
   label: '🎯 Итог',
   description:
-    'Итог студента по модулю: три итога по словарю («Пройден», «Пройден, но не освоен», «Не пройден») и «Снять с учёбы». Каждый итог и снятие — с подтверждением: студент получит сообщение. Заголовок «Итог» или «Сменить итог» (итог уже есть, он показан строкой «Сейчас»). Без права управлять потоком действий нет; зачисленному, не начавшему, итоги отключены с причиной домена; у закрытой записи скрыты все четыре действия, после итога скрыто «Снять с учёбы». Запись должна быть из потока адреса.',
-  hint: 'Поставь итог по модулю или сними студента с учёбы',
+    'Итог студента по модулю: три итога по словарю («Пройден», «Пройден, но не освоен», «Не пройден»). Каждый итог — с подтверждением: студент получит сообщение. Заголовок «Итог» или «Сменить итог» (итог уже есть, он показан строкой «Сейчас»). Без права управлять потоком действий нет; зачисленному, не начавшему, итоги отключены с причиной домена; у ушедшего итоги скрыты. Запись должна быть из потока адреса.',
+  hint: 'Поставь итог по модулю',
   params: v.strictObject({
     streamId: F.uuid('потока записи'),
     studentId: F.uuid('записи студента'),
     nextStudentId: v.optional(
-      F.uuid('записи следующего студента карточки; после итога открывается он'),
+      F.uuid(
+        'записи следующего студента карточки; после итога открывается он (итоги подряд)',
+      ),
     ),
     userId: v.optional(
       F.uuid(
@@ -71,6 +92,14 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
         'Положение записи: зачислен и не начал, учится, итог поставлен, ушёл',
       ),
     ),
+    left: v.optional(
+      v.pipe(
+        v.picklist(LEFT_KINDS),
+        v.description(
+          'Как ушёл ушедший: self — покинул учёбу сам, stopped — перестал учиться; нет — прежняя запись без признака',
+        ),
+      ),
+    ),
     current: v.optional(
       v.pipe(
         v.picklist(OUTCOMES),
@@ -88,7 +117,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     advanced: {
       label: '✅ Пройден',
       description:
-        'Итог «пройден»; нужны права на поток и учащийся или завершённый студент. Студент получает сообщение; после — карточка студента входа, откуда пришли.',
+        'Итог «пройден»; нужны права на поток и учащийся или завершённый студент. Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента.',
       hint: 'Студент прошёл модуль',
       uc: CompleteStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
@@ -100,7 +129,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     notAdvanced: {
       label: '🟡 Пройден, но не освоен',
       description:
-        'Итог «пройден, но не освоен»; те же условия, что у «Пройден». Студент получает сообщение; после — карточка студента входа, откуда пришли.',
+        'Итог «пройден, но не освоен»; те же условия, что у «Пройден». Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента.',
       hint: 'Студент прошёл модуль, но не освоил его',
       uc: CompleteStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
@@ -112,26 +141,13 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     unfinished: {
       label: '❌ Не пройден',
       description:
-        'Итог «не пройден»; те же условия, что у «Пройден». Студент получает сообщение; после — карточка студента входа, откуда пришли.',
+        'Итог «не пройден»; те же условия, что у «Пройден». Студент получает сообщение; после — назад, откуда пришли, с заметкой; итоги подряд — карточка следующего студента.',
       hint: 'Студент не прошёл модуль',
       uc: CompleteStudentUcDef,
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
       confirm: {
         label: 'Поставить итог «Не пройден»?',
         description: OUTCOME_NOTICE,
-      },
-    },
-    abandon: {
-      label: '⛔ Снять с учёбы',
-      description:
-        'Снимает студента с учёбы по решению ментора: причина `by_mentor`, студент получает сообщение; доступно зачисленному и учащемуся, после итога и у ушедшего скрыто; после — карточка студента входа, откуда пришли.',
-      hint: 'Снять студента с учёбы',
-      uc: MarkAbandonedUcDef,
-      to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
-      confirm: {
-        label: 'Снять студента с учёбы?',
-        description:
-          'Студент будет исключён из группы студентов и получит сообщение.',
       },
     },
     toStudent: {
@@ -142,15 +158,23 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
       to: (): readonly AnyScreenDef[] => [StudentCardScreenDef],
     },
   },
-  catches: [
-    StudentErrors.NOT_COMPLETABLE,
-    StudentErrors.NOT_STUDYING,
-    StudentErrors.NOT_FOUND,
-  ],
+  catches: [StudentErrors.NOT_COMPLETABLE, StudentErrors.NOT_FOUND],
+  exits: {
+    set: {
+      label: '✅ Итог поставлен: {name} — модуль {words}.',
+      description: 'Студент получит сообщение.',
+      data: OutcomeNote,
+    },
+    changed: {
+      label: '✅ Итог изменён: {name} — модуль {words}.',
+      description: 'Студент получит сообщение.',
+      data: OutcomeNote,
+    },
+  },
   examples: {
     studying: {
       label: 'Студент учится',
-      description: 'Ментор потока: итога нет, все четыре действия доступны.',
+      description: 'Ментор потока: итога нет, три итога доступны.',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -162,7 +186,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     completed: {
       label: 'Итог уже есть',
       description:
-        'Итог поставлен: заголовок «Сменить итог», «Сейчас: Пройден»; снятие скрыто.',
+        'Итог поставлен: заголовок «Сменить итог», «Сейчас: Пройден».',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -174,8 +198,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     },
     enrolled: {
       label: 'Студент ещё не начал',
-      description:
-        'Зачислен, шагов нет: итоги отключены с причиной, снятие доступно.',
+      description: 'Зачислен, шагов нет: итоги отключены с причиной.',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -185,9 +208,35 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
       },
     },
     left: {
-      label: 'Студент ушёл',
+      label: 'Студент покинул учёбу',
       description:
-        'Запись закрыта: все четыре действия скрыты, остаётся «К студенту».',
+        'Студент ушёл сам: итоги скрыты, «итог не нужен», остаётся «К студенту».',
+      params: { streamId: STREAM, studentId: RECORD },
+      data: {
+        streamTitle: TITLE,
+        studentName: NAME,
+        state: 'left',
+        left: 'self',
+        canManage: true,
+      },
+    },
+    stopped: {
+      label: 'Студент перестал учиться',
+      description:
+        'Записано «перестал учиться» (платформой по сроку без занятий или прежней записью ментора): итоги скрыты, «итог не нужен».',
+      params: { streamId: STREAM, studentId: RECORD },
+      data: {
+        streamTitle: TITLE,
+        studentName: NAME,
+        state: 'left',
+        left: 'stopped',
+        canManage: true,
+      },
+    },
+    leftUnknown: {
+      label: 'Учёба закончилась',
+      description:
+        'Прежняя запись ухода без признака: итоги скрыты, «учёба в потоке закончилась».',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,
@@ -205,7 +254,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     viewer: {
       label: 'Без прав',
       description:
-        'Человек потоком не управляет: четыре действия скрыты, остаётся «К студенту».',
+        'Человек потоком не управляет: итоги скрыты, остаётся «К студенту».',
       params: { streamId: STREAM, studentId: RECORD },
       data: {
         streamTitle: TITLE,

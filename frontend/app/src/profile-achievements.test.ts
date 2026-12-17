@@ -36,6 +36,7 @@ const streamOf = (uuid: string) => ({
   status: 'enrollment' as const,
   contentSnapshot: [],
   requiresEnrollmentKey: false,
+  idleTermDays: 30,
   canManage: false,
   canActivate: false,
   canComplete: false,

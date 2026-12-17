@@ -8,7 +8,8 @@ const { entries } = StreamState;
 
 /**
  * Адресаты уведомления об уходе студента — массив объектов для получателей
- * `from: 'query'` в `dmg-ui`; пустой ответ — сообщать некому.
+ * `from: 'query'` в `dmg-ui`; поле адресата — по сообщению (`fields`
+ * уведомления); пустой ответ — сообщать некому.
  *
  * @see AbandonmentRecipientsDqs
  */
@@ -16,7 +17,7 @@ export const ListAbandonmentRecipientsUcDef = UseCaseDef.define({
   name: 'listAbandonmentRecipients',
   label: 'Кого известить об уходе студента',
   description:
-    'Адресаты уведомления об уходе студента: ментор потока, если студент ушёл сам, и сам студент, если его снял ментор (за бездействие или по решению); в остальных случаях — пусто.',
+    'Адресаты уведомления об уходе студента: ментор потока, если студент ушёл сам; сам студент и ментор потока, если платформа записала «перестал учиться» по сроку без занятий; в остальных случаях — пусто.',
   type: 'query',
   aggregate: StreamArDef,
   callers: ['system'],
@@ -32,11 +33,21 @@ export const ListAbandonmentRecipientsUcDef = UseCaseDef.define({
       v.object({
         mentorId: v.pipe(
           v.optional(entries.mentorId),
-          v.description('Ментор потока, которому сообщают об уходе'),
+          v.description(
+            'Ментор потока, которому сообщают, что студент ушёл сам',
+          ),
         ),
         userId: v.pipe(
           v.optional(F.uuid('пользователя')),
-          v.description('Ушедший студент, которому сообщают о снятии'),
+          v.description(
+            'Студент, которому сообщают о записи «перестал учиться»',
+          ),
+        ),
+        lapseMentorId: v.pipe(
+          v.optional(entries.mentorId),
+          v.description(
+            'Ментор потока, которому сообщают о записи «перестал учиться»',
+          ),
         ),
       }),
     ),

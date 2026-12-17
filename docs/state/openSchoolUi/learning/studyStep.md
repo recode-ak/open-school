@@ -6,14 +6,15 @@
 
 Шаг в занятии: крошки до урока, место шага, статус, полоса урока и тело — как у шага программы, но действия — только прохождения. Данные — как у `programStep` плюс необязательная строка о занятии, закрытом в другом потоке: `contentSnapshot` из `GetStreamUcDef`, прогресс — `GetStudentProgressUcDef`, тело — `GetStreamStepUcDef`, запись — `GetStudentInStreamUcDef`. Если начало или возврат занятия закрыли занятие в другом потоке, адрес несёт этот поток (`closedStreamId`), его название читается из `getStream`, и над карточкой стоит строка «⏹ Занятие в потоке «…» завершено.»; при отказе чтения строки нет; на следующие шаги параметр не переходит. Текущий шаг живой записи: занятие идёт — «Выполнено» (`completeStep`, переход по уровню завершения) и «Завершить занятие»; занятия нет — «Начать занятие», шаг остаётся. Не текущий шаг (устаревшая кнопка, повтор отметки) — «К текущему шагу» в занятии; текущего нет (программа пройдена, запись закрыта) или шага нет — «Моя учёба». Ментор и гость сюда не ходят: им данных прохождения нет.
 
-Код: `platform/ui/src/learning/my-study/study-step.screen.ts`, `frontend/learning/logic/src/my-study/study-step.scode.ts`, `frontend/learning/chat/src/my-study/study-step.view.ts`
+Код: `platform/ui/src/learning/shared/study-step.screen.ts`, `frontend/learning/logic/src/shared/study-step.scode.ts`, `frontend/learning/chat/src/shared/study-step.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [Занятие уже закрыто. Начни новое в разделе «🎓 Моя учёба».](../../open-school/stream/errors.md#student/STUDENT_SESSION_NOT_OPEN), [Сначала начни занятие — шаг отмечается только внутри занятия.](../../open-school/stream/errors.md#student/STUDENT_SESSION_REQUIRED), [Отметить можно только текущий шаг.](../../open-school/stream/errors.md#student/STUDENT_STEP_NOT_CURRENT), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](../../open-school/stream/errors.md#student/STUDENT_STUDY_CLOSED)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Шаг потока](../../open-school/stream/getStreamStep.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md)
-- ← Включает: [Моя учёба](myStudy.md)
-- ← Ведёт на экран: [▶️ Начать занятие](stepDone.md#begin), [▶️ Следующий урок](stepDone.md#nextLesson), [▶️ Следующий проект](stepDone.md#nextProject), [▶️ Продолжить занятие](studyHub.md#resumeSession), [↩️ Вернуть занятие](studyHub.md#returnSession), [▶️ Начать занятие](studyHub.md#startSession), [▶️ Начать занятие](studyStep.md#begin), [✅ Выполнено](studyStep.md#complete), [▶️ К текущему шагу](studyStep.md#toCurrent)
+- ← Включает: [Моя учёба](myStudy.md), [К учёбе](resumeStudy.md)
+- ← Ведёт на экран: [▶️ Начать занятие](stepDone.md#begin), [▶️ Следующий урок](stepDone.md#nextLesson), [▶️ Следующий проект](stepDone.md#nextProject), [▶️ Продолжить занятие](studyHub.md#resumeSession), [↩️ Вернуть занятие](studyHub.md#returnSession), [▶️ Начать занятие](studyHub.md#startSession), [▶️ К учёбе](index.md#studyStalledTask/study), [▶️ Начать занятие](studyStep.md#begin), [✅ Выполнено](studyStep.md#complete), [▶️ К текущему шагу](studyStep.md#toCurrent)
+- ← Ведёт на экран: [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), [Ментор оставил в потоке](../streams/studentKept.md)
 
 ## Состав
 

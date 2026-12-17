@@ -19,11 +19,16 @@ const TEXTS = {
     `Модуль в потоке «${streamTitle}» ${ModuleOutcomeWords.of('unfinished')}. Начать заново можно кнопкой «🤔 Что дальше?»: выбери «Хочу повторить».`,
 };
 
+/** Строка об отзыве ментора — без обещания: ментор может и не написать. */
+const reviewLine = (days: number): string =>
+  `✍️ Ментор может написать отзыв о твоей учёбе — окно отзывов открыто ${days} дн. Если напишет, придёт сообщение, а отзыв будет в «Отзывах потока» на карточке потока.`;
+
 /**
  * «🎓 Итог по модулю» студенту: один тип сообщения на три исхода, текст — по
  * `outcome` события. «Дальше» предлагает только итог «пройден»; у остальных
  * единственный путь — «Хочу повторить». Последний модуль курса поздравляет
- * вместо приглашения решить. Кнопка «🤔 Что дальше?» — ссылка кода, не текст.
+ * вместо приглашения решить. После текста — абзац об отзыве ментора (и у
+ * «Курс пройден»). Кнопка «🤔 Что дальше?» — ссылка кода, не текст.
  */
 export const StudyOutcomeView = NotificationPresenter.for(
   StudyOutcomeNotificationDef,
@@ -36,6 +41,6 @@ export const StudyOutcomeView = NotificationPresenter.for(
     const body = lastModule
       ? LAST_MODULE.body(data.streamTitle)
       : TEXTS[data.outcome](data.streamTitle);
-    return [label, body].join('\n\n');
+    return [label, body, reviewLine(data.reviewWindowDays)].join('\n\n');
   },
 );

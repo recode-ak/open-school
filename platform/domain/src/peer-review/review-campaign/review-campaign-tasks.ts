@@ -1,0 +1,36 @@
+import type {
+  ReviewTaskItem,
+  ReviewTaskWindow,
+} from '../peer-review-tasks.types';
+
+/**
+ * Конверты дел окна отзывов — одно правило для реакции на «окно открыто» и
+ * сверки: ключ — окно (у вернувшегося окна «ушёл» и «завершил» — разные
+ * дела), `refs` — окно, поток и субъект. «Отзыв о подопечном» исполняет
+ * ментор окна, «Отзывы после потока» — субъект (адресат у него есть всегда —
+ * ментор).
+ */
+export class ReviewCampaignTasks {
+  private constructor() {}
+
+  /** Дело «Отзыв о подопечном» ментору окна. */
+  static mentorReview(opened: ReviewTaskWindow): ReviewTaskItem {
+    return ReviewCampaignTasks.item(opened, opened.mentorId);
+  }
+
+  /** Дело «Отзывы после потока» субъекту окна. */
+  static subjectReviews(opened: ReviewTaskWindow): ReviewTaskItem {
+    return ReviewCampaignTasks.item(opened, opened.subjectId);
+  }
+
+  private static item(
+    { campaignId, scopeId, subjectId }: ReviewTaskWindow,
+    executorId: string,
+  ): ReviewTaskItem {
+    return {
+      key: campaignId,
+      refs: { campaignId, streamId: scopeId, subjectId },
+      executorIds: [executorId],
+    };
+  }
+}

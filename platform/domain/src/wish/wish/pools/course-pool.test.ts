@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import coursePools from './course.json';
-import { findCoursePool } from './course-pool';
+import { COURSE_QUESTIONNAIRE_READERS, findCoursePool } from './course-pool';
 
 const pooledCourseIds = Object.keys(coursePools);
 
@@ -28,5 +28,19 @@ describe('findCoursePool', () => {
     for (const question of questions) {
       expect(question).not.toHaveProperty('sensitive');
     }
+  });
+
+  // Строка о читателе ответов на входе анкеты курса (Ж-6 брифа Т3 Ф3).
+  test('пул каждого курса несёт whyText о читателе ответов; повторный вызов — тот же объект', () => {
+    expect(pooledCourseIds.length).toBeGreaterThan(0);
+    for (const courseId of pooledCourseIds) {
+      expect(findCoursePool(courseId)?.whyText).toBe(
+        COURSE_QUESTIONNAIRE_READERS,
+      );
+      expect(findCoursePool(courseId)).toBe(findCoursePool(courseId));
+    }
+    expect(COURSE_QUESTIONNAIRE_READERS).toBe(
+      'Ответы увидят организаторы школы и ментор потока, когда будет решать твою заявку.',
+    );
   });
 });

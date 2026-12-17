@@ -1,13 +1,21 @@
-import { F } from 'dmg-core';
+import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
 
-/** День без активности, с которого студенту уходит предупреждение. */
+/** День простоя, с которого студенту открывается дело «Учёба стоит» (один раз на простой). */
 export const WARN_AFTER_DAYS = 5;
-/** День без активности, с которого ментору уходит «кандидат на снятие». */
-export const REMOVE_AFTER_DAYS = 7;
-/** Период повтора уведомления после первого, в днях. */
-export const NOTICE_EVERY_DAYS = 2;
-/** Длина минуты в мс: единица таймера занятия и меток уведомлений. */
+/** День простоя, с которого ментору открывается дело «не занимается» (один раз на простой). */
+export const REPORT_AFTER_DAYS = 7;
+/**
+ * Шаг цепочки срока без занятий, полных дней: от предупреждения студенту до
+ * предупреждения ментору и от него до записи «перестал учиться».
+ */
+export const LAPSE_STEP_DAYS = 2;
+/**
+ * Час обхода простоя по UTC (00:00 Казахстана): расписание Job и прогноз дат
+ * цепочки срока — одно знание.
+ */
+export const INACTIVITY_SWEEP_AT = { hour: 19, minute: 0 } as const;
+/** Длина минуты в мс: единица таймера занятия и отметок простоя. */
 export const MINUTE_MS = 60 * 1000;
 /** Таймер занятия: минут без действий до автозакрытия (снимок в занятии: смена константы не меняет идущие). */
 export const SESSION_IDLE_MINUTES = 60;
@@ -59,7 +67,9 @@ export type OutcomeCategory = v.InferOutput<typeof OutcomeCategoryVo>;
 
 /**
  * Признак исхода: завершения (`passed`, `not_mastered`, `unfinished` — по
- * исходу модуля) или ухода. Признаки вычисляются, не хранятся.
+ * исходу модуля) или ухода: `left_voluntarily` — покинул сам,
+ * `stopped_studying` — перестал учиться (запись платформы по сроку без
+ * занятий и прежние записи ментора). Признаки вычисляются, не хранятся.
  */
 export const OutcomeSignVo = F.picklist(
   [
@@ -68,7 +78,7 @@ export const OutcomeSignVo = F.picklist(
     'unfinished',
     'never_started',
     'left_voluntarily',
-    'removed_by_mentor',
+    'stopped_studying',
   ],
   'признака исхода студента',
 );
@@ -356,13 +366,56 @@ export const StepHistoryEntryVo = v.pipe(
 export type StepHistoryEntry = v.InferOutput<typeof StepHistoryEntryVo>;
 
 /**
- * Что отметкам бездействия нужно знать о студенте сверх записи: снимок
- * программы знает поток (DOM-04), признак считает `StudentProgressDqs`.
+ * Что правилу простоя нужно знать о студенте сверх записи: снимок программы
+ * и статус знает поток (DOM-04), «ждёт итога» считает `StudentProgressDqs`.
  */
 export type InactivityFacts = {
   /** Программа пройдена, итога нет — `StudentProgressDqs.awaitsOutcome()`. */
   readonly awaitsOutcome: boolean;
+  /** Поток записи идёт — `StreamAr.isRunning()`; до запуска и после — простоя нет. */
+  readonly streamRunning: boolean;
+  /** Срок без занятий потока в днях — `StreamAr.idleTermDays()`. */
+  readonly idleTermDays: number;
 };
+
+/**
+ * Прогноз цепочки срока: предупреждение студенту (было — `warned`, его
+ * момент; нет — ближайший обход по правилу) и запись «перестал учиться», если
+ * учёба так и будет стоять. Даты — моменты обхода.
+ */
+export type LapseOutlook = {
+  readonly warnAt: Timestamp;
+  readonly warned: boolean;
+  readonly recordAt: Timestamp;
+};
+
+/**
+ * Простой записи на момент: полные дни, ждут ли дела студента и ментора,
+ * отметки обхода, решение «Оставить» и прогноз цепочки срока — ответ
+ * `StudentAr.idleState`.
+ */
+export type IdleState = {
+  readonly days: number;
+  readonly stalled: boolean;
+  readonly idle: boolean;
+  readonly studentNoticedAt?: Timestamp;
+  readonly mentorNoticedAt?: Timestamp;
+  readonly keep?: { readonly at: Timestamp; readonly until?: Timestamp };
+  readonly lapse?: LapseOutlook;
+};
+
+/** Текущий шаг записи в программе потока: адрес шага и урок. */
+export const CurrentStepVo = v.pipe(
+  v.object({
+    projectId: F.uuid('проекта шага'),
+    lessonId: F.uuid('урока шага'),
+    stepId: F.uuid('шага'),
+    lessonTitle: F.string('Заголовок урока шага'),
+    lessonIndex: F.int('Номер урока в проекте, с 1'),
+  }),
+  description('Текущий шаг записи: адрес и урок'),
+);
+export type CurrentStep = v.InferOutput<typeof CurrentStepVo>;
 
 /**
  * Вид входа в поток для новой записи: в набор — зачисление, в идущий

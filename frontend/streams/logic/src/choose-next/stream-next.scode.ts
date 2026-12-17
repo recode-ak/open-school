@@ -161,7 +161,7 @@ export class StreamNextScreenCode extends ScreenCode<Next, StreamsSubject> {
     });
   }
 
-  /** Строка-причина, почему выбирать нечего: запись не завершена, снята или её нет. */
+  /** Строка-причина, почему выбирать нечего: запись не завершена, закончилась уходом или её нет. */
   private static noteFor(category: string | undefined): string {
     if (category === undefined) return STREAM_NEXT_TEXTS.nobody;
     return category === 'abandoned'

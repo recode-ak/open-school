@@ -23,3 +23,11 @@ export const StudyRecordState = v.pipe(
 
 /** Состояние записи студента. */
 export type StudyRecordStateName = v.InferOutput<typeof StudyRecordState>;
+
+/** Как закончилась учёба ушедшего: покинул сам или перестал учиться. */
+export const StudyLeft = v.pipe(
+  v.picklist(['self', 'stopped']),
+  v.description(
+    'Как закончилась учёба ушедшего: self — покинул сам, stopped — перестал учиться (запись платформы и прежние записи ментора); нет — запись не «ушёл» или прежняя без признака',
+  ),
+);

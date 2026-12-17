@@ -1,11 +1,26 @@
+import { MODULE_OUTCOMES } from '@o-scl/domain/stream/contract';
 import { BaseEntityFields, F } from 'dmg-core';
 import * as v from 'valibot';
-import { StudentOutcomeSchema } from '../shared/campaign-fields';
+import {
+  StudentLeftBySchema,
+  StudentOutcomeSchema,
+} from '../shared/campaign-fields';
 
-/** Специфика окна судьбы студента потока: исход субъекта и его ментор. */
+/**
+ * Специфика окна судьбы студента потока: исход субъекта, его ментор и снимок
+ * «как кончилась учёба» на момент открытия — итог модуля (окно «завершил»)
+ * или кто закончил (окно «ушёл»). У окон до Т3 Ф6 снимка нет.
+ */
 export const StreamFatePayloadVo = v.object({
   subjectOutcome: StudentOutcomeSchema,
   mentorId: F.uuid('ментора потока — второго автора окна'),
+  moduleOutcome: v.optional(
+    F.picklist(
+      MODULE_OUTCOMES,
+      'итог модуля на момент открытия окна «завершил»',
+    ),
+  ),
+  leftBy: v.optional(StudentLeftBySchema),
 });
 
 export type StreamFatePayloadVo = v.InferOutput<typeof StreamFatePayloadVo>;
@@ -33,7 +48,9 @@ export const ReviewCampaignState = v.object({
   ),
   payload: v.pipe(
     StreamFatePayloadVo,
-    v.description('Специфика окна: исход субъекта и ментор'),
+    v.description(
+      'Специфика окна: исход субъекта, ментор и как кончилась учёба',
+    ),
   ),
 });
 

@@ -2,6 +2,7 @@ import {
   QuestionnaireContinueNotificationDef,
   QuestionnaireInvitedNotificationDef,
   QuestionnaireScreenDef,
+  QuestionnaireTaskPlugDef,
   QuestionnaireUiModuleDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
@@ -30,6 +31,13 @@ export const questionnaireCodes = (): CodeLoaders =>
         new (
           await import('./fill-questionnaire/questionnaire-invited.ncode')
         ).QuestionnaireInvitedNotificationCode(),
+    ),
+    CodeLoader.plug(
+      QuestionnaireTaskPlugDef,
+      async () =>
+        new (
+          await import('./fill-questionnaire/questionnaire-task.pcode')
+        ).QuestionnaireTaskPlugCode(),
     ),
     // gen:codes
   ]);

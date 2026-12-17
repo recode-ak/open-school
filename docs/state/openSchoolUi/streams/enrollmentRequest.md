@@ -14,7 +14,6 @@
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Заявка в поток](decideEnrollmentRequest.md)
 - ← Ведёт на экран: [Открыть заявку](enrollmentRequests.md#open)
-- ← Ведёт на экран: [Заявка в поток](enrollmentRequested.md)
 
 ## Состав
 

@@ -1,0 +1,327 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  DropStudentUcDef,
+  GetStreamUcDef,
+  GetStudentIdleUcDef,
+  STREAM_TASK_KINDS,
+  StudentErrors,
+} from '@o-scl/domain/stream/contract';
+import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
+import {
+  MentoringUiModuleDef,
+  MyTasksScreenDef,
+  PeerReviewUiModuleDef,
+  StreamCardScreenDef,
+  StreamsUiModuleDef,
+} from '@o-scl/ui';
+import { CoreErrors, type DomainError, ok } from 'dmg-core';
+import type { DataOf } from 'dmg-ui';
+import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
+import { learningCodes } from '../learning-codes';
+import {
+  lessonId,
+  projectId,
+  refuse,
+  STUDENT,
+  STUDENT_RECORD,
+  stepId,
+  streamId,
+  streamOf,
+  subjectContext,
+} from '../learning-world.test-kit';
+
+// Дело студента «Учёба стоит» в «Моих задачах» (вклад учёбы в место «вид
+// дела»): показ — простой своей записи одним чтением с политикой
+// (`getStudentIdle`) и название потока (`getStream`); дело о себе — без «о
+// ком» и «Ждёт». Знает ли ментор — по отметке обхода ментору; следующий шаг —
+// урок текущего шага. «▶️ К учёбе» — переход на шаг занятия (нет шага — нет
+// варианта); «🚪 Покинуть учёбу» — подтверждение карточки потока, затем
+// `dropStudent`. Дела нет и дефект — как у дела ментора. Хозяин места —
+// подставной (`TaskCaseHost`).
+
+const STREAM = streamId(1);
+const TITLE = 'Поток 1';
+const REFS = {
+  studentId: STUDENT_RECORD,
+  userId: STUDENT,
+  streamId: STREAM,
+} as const;
+const CALM =
+  'Если сейчас не до неё — это нормально: можно покинуть учёбу и вернуться потом в другой поток.';
+const MENTOR_SOON =
+  'На 7-й день о простое узнает ментор — может написать тебе и спросить, нужна ли помощь.';
+const MENTOR_KNOWS =
+  'Ментор уже знает о простое — может написать тебе и спросить, нужна ли помощь.';
+const NEXT = '📍 Следующий шаг: «Слои» (урок 2)';
+const ENDED = 'ℹ️ Решать уже не нужно: учёба в этом потоке уже закончилась.';
+const STEP = {
+  projectId: projectId(1),
+  lessonId: lessonId(2),
+  stepId: stepId(3),
+};
+
+const trace = requestTrace('r-act');
+
+/** Ответ `getStudentIdle`: 5-й день, студенту сообщено, ментору — нет. */
+const idleOf = (extra: Record<string, unknown> = {}) => ({
+  studentId: STUDENT_RECORD,
+  userId: STUDENT,
+  streamId: STREAM,
+  days: 5,
+  stalled: true,
+  idle: false,
+  studentNoticedAt: Date.UTC(2026, 11, 10, 5),
+  progress: { completed: 2, total: 6 },
+  next: { ...STEP, lessonTitle: 'Слои', lessonIndex: 2 },
+  ...extra,
+});
+
+/** Мир дела: простой своей записи, поток идёт; «Покинуть» — пока учится. */
+const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {
+  const kit = new RuntimeKit(
+    TaskCaseHost.codes(
+      { kind: STREAM_TASK_KINDS.studyStalled, refs },
+      learningCodes(),
+      [StreamsUiModuleDef, MentoringUiModuleDef, PeerReviewUiModuleDef],
+    ),
+  );
+  let studying = true;
+  kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf()));
+  kit.ucs.answer(GetStreamUcDef, () =>
+    ok(streamOf(1, { status: 'active', title: TITLE })),
+  );
+  kit.ucs.answer(DropStudentUcDef, () => {
+    if (!studying) return refuse(StudentErrors.NOT_STUDYING.make());
+    studying = false;
+    return ok({});
+  });
+  return kit;
+};
+
+const open = (kit: RuntimeKit) =>
+  kit.runtime.open(
+    MyTasksScreenDef.at({}),
+    RuntimeKit.options(subjectContext(STUDENT)),
+  );
+
+type Opened = Awaited<ReturnType<typeof open>>;
+
+const cardOf = (screen: Opened) =>
+  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+
+const faultsOf = (kit: RuntimeKit) =>
+  kit.faults.map(({ error }) => (error as Error).message);
+
+const callsOf = (kit: RuntimeKit, uc: string) =>
+  kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
+
+const act = (
+  screen: Opened,
+  variant: 'study' | 'drop',
+  extra: { confirmed?: boolean } = {},
+) =>
+  screen.act({
+    action: `studyStalledTask.${variant}`,
+    revision: 1,
+    trace,
+    ...extra,
+  });
+
+describe('дело «Учёба стоит» в «Моих задачах» — показ', () => {
+  test('З-8. ментору ещё не сообщено: «что случилось», «это нормально», «на 7-й день узнает ментор», следующий шаг; два варианта; дело о себе — без «о ком» и «Ждёт»; простой и поток — по одному чтению', async () => {
+    const kit = kitOf();
+
+    const screen = await open(kit);
+
+    expect(cardOf(screen)).toEqual({
+      kind: 'case',
+      case: {
+        plug: 'studyStalledTask',
+        key: STREAM_TASK_KINDS.studyStalled,
+        texts: {
+          title: `⏸ Учёба в потоке «${TITLE}» стоит 5 дн.`,
+          lines: [CALM, MENTOR_SOON],
+          facts: [NEXT],
+          notice: `учёба в потоке «${TITLE}» стоит 5 дн`,
+        },
+        variants: [
+          {
+            action: 'studyStalledTask.study',
+            label: '▶️ К учёбе',
+            effect: 'откроется твой шаг, продолжишь с того же места',
+          },
+          {
+            action: 'studyStalledTask.drop',
+            label: '🚪 Покинуть учёбу',
+            effect:
+              'учёба в этом потоке закончится, прогресс сохранится; ментор узнает об этом от тебя',
+          },
+        ],
+        given: { refs: REFS },
+        take: {},
+        data: {
+          streamId: STREAM,
+          studentId: STUDENT_RECORD,
+          streamTitle: TITLE,
+          days: 5,
+          mentorLine: MENTOR_SOON,
+          nextLine: NEXT,
+          next: STEP,
+        },
+      },
+    });
+    expect(callsOf(kit, 'getStudentIdle')).toEqual([
+      { streamId: STREAM, studentId: STUDENT_RECORD },
+    ]);
+    expect(callsOf(kit, 'getStream')).toEqual([{ streamId: STREAM }]);
+  });
+
+  test('З-8. ментору уже сообщено — «Ментор уже знает о простое»', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(idleOf({ days: 7, mentorNoticedAt: Date.UTC(2026, 11, 12, 5) })),
+    );
+
+    const screen = await open(kit);
+
+    expect(cardOf(screen)).toMatchObject({
+      case: { texts: { lines: [CALM, MENTOR_KNOWS], facts: [NEXT] } },
+    });
+  });
+
+  test('З-9. текущего шага нет — строки шага и варианта «▶️ К учёбе» нет', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf({ next: undefined })));
+
+    const screen = await open(kit);
+
+    const card = cardOf(screen);
+    expect(card).toMatchObject({
+      case: { texts: { lines: [CALM, MENTOR_SOON], facts: [] } },
+    });
+    expect(
+      card?.kind === 'case'
+        ? card.case.variants.map((variant) => variant.action)
+        : [],
+    ).toEqual(['studyStalledTask.drop']);
+  });
+
+  test('З-11. простой не ждёт студента (stalled: false) — дела нет', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf({ stalled: false })));
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(cardOf(screen)).toBeUndefined();
+  });
+
+  test.each<{ error: DomainError }>([
+    {
+      error: CoreErrors.ACCESS_DENIED.make({
+        rule: 'canSeeIdle',
+        denyMessage: 'Простой видят студент и ментор потока',
+      }),
+    },
+    { error: CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }) },
+    { error: StudentErrors.NOT_FOUND.make() },
+  ])('З-11. отказ чтения простоя $error.code — дела нет', async ({ error }) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, refuse(error));
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(cardOf(screen)).toBeUndefined();
+    expect(faultsOf(kit)).toEqual([]);
+  });
+
+  test('З-11. refs не по схеме вида — дела нет, ничего не читают', async () => {
+    const kit = kitOf({ studentId: 'не-uuid' });
+
+    const screen = await open(kit);
+
+    expect(cardOf(screen)).toBeUndefined();
+    expect(kit.ucs.calls).toEqual([]);
+  });
+
+  test.each([
+    {
+      when: 'прочий отказ чтения простоя',
+      uc: GetStudentIdleUcDef,
+      fault: 'studyStalledTask: отказ чтения простоя SERVER_INTERNAL',
+    },
+    {
+      when: 'отказ чтения потока',
+      uc: GetStreamUcDef,
+      fault: 'studyStalledTask: отказ чтения потока SERVER_INTERNAL',
+    },
+  ])('З-11. $when — дефект', async ({ uc, fault }) => {
+    const kit = kitOf();
+    kit.ucs.answer(uc, refuse(CoreErrors.SERVER_INTERNAL.make()));
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('refused');
+    expect(faultsOf(kit)).toEqual([fault]);
+  });
+});
+
+describe('дело «Учёба стоит» в «Моих задачах» — варианты', () => {
+  test('З-9. «▶️ К учёбе» — переход на шаг занятия текущего шага, UC не вызван', async () => {
+    const kit = kitOf();
+    const screen = await open(kit);
+    const before = kit.ucs.calls.length;
+
+    const outcome = await act(screen, 'study');
+
+    expect(outcome).toEqual(
+      movedTo('studyStep', { streamId: STREAM, ...STEP }),
+    );
+    expect(kit.ucs.calls).toHaveLength(before);
+  });
+
+  test('З-10. «🚪 Покинуть учёбу» — сначала подтверждение (то же, что на карточке потока), UC не вызван', async () => {
+    const kit = kitOf();
+    const screen = await open(kit);
+
+    const asked = await act(screen, 'drop');
+
+    const { confirm } = StreamCardScreenDef.actions.drop;
+    expect(confirm).toBeDefined();
+    expect<unknown>(asked).toEqual({ kind: 'confirm', ...confirm });
+    expect(callsOf(kit, 'dropStudent')).toEqual([]);
+  });
+
+  test('З-10. «🚪 Покинуть учёбу» → «Да» — dropStudent своей записи, заметка итога', async () => {
+    const kit = kitOf();
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'drop', { confirmed: true });
+
+    expect(callsOf(kit, 'dropStudent')).toEqual([
+      { streamId: STREAM, studentId: STUDENT_RECORD },
+    ]);
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: `🚪 Ты покинул учёбу в потоке «${TITLE}». Прогресс сохранён, ментору придёт уведомление. Захочешь вернуться: в этот поток — напиши ментору, в другой — открой курс и выбери поток.`,
+    });
+  });
+
+  test.each<{ error: DomainError }>([
+    { error: StudentErrors.NOT_STUDYING.make() },
+    { error: StudentErrors.NOT_FOUND.make() },
+  ])(
+    'З-10. отказ $error.code — «Решать уже не нужно», экран на месте',
+    async ({ error }) => {
+      const kit = kitOf();
+      kit.ucs.answer(DropStudentUcDef, refuse(error));
+      const screen = await open(kit);
+
+      const outcome = await act(screen, 'drop', { confirmed: true });
+
+      expect(outcome).toEqual({ kind: 'stayed', revision: 2, note: ENDED });
+    },
+  );
+});

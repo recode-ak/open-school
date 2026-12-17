@@ -169,7 +169,7 @@ export const StreamNextScreenDef = ScreenDef.define({
     },
     abandoned: {
       label: 'Ушёл из потока',
-      description: 'Запись снята: выбирать нечего.',
+      description: 'Человек больше не учится в потоке: выбирать нечего.',
       params: { streamId: STREAM },
       data: {
         streamTitle: TITLE,

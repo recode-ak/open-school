@@ -13,6 +13,7 @@
 - → Читает UC: [Курсы](../../open-school/course/listCourses.md), [Учёба человека](../../open-school/stream/getUserStudy.md), [Потоки](../../open-school/stream/listStreams.md), [Получить пользователя](../../open-school/user/getUser.md)
 - ← Включает: [Профиль](viewProfile.md)
 - ← Ведёт на экран: [👤 Профиль](../home/homeMenu.md#profile), [👤 Профиль](../mentoring/studentHistory.md#profile), [👤 Профиль](../streams/enrollmentRequest.md#profile), [👤 Профиль](../streams/groupRequest.md#profile), [👤 Ментор](../streams/streamCard.md#profile), [👤 Профиль](../streams/studentCard.md#profile), [👤 Профиль](../tasks/myTasks.md#profile)
+- ← Ведёт на экран: [Студент не занимается — скоро запись](../streams/lapseReported.md)
 - ← Направляет исход: [Профиль](viewProfile.md)
 
 ## Состав

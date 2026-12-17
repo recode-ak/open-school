@@ -10,11 +10,14 @@ import {
   SetTimeZoneUcDef,
   UserModuleDef,
 } from '@o-scl/domain/user/contract';
-import { GroupOutsiderExcludedNotificationDef } from '@o-scl/ui';
+import {
+  GroupOutsiderExcludedNotificationDef,
+  GroupOutsidersScreenDef,
+} from '@o-scl/ui';
 import { UserCaller } from 'dmg-core';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { BotWorld } from '../helpers/bot-world';
+import { BotWorld, buttonData } from '../helpers/bot-world';
 import { dropStudent } from '../helpers/student-fate';
 import { waitUntil } from '../helpers/wait-until';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
@@ -25,19 +28,22 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // - студент ушёл с потока после перезапуска процесса → исключение из группы
 //   (бан и сразу разбан) ровно один раз: подписки реакций после `restart` (С);
 // - организатор школы без Telegram: доставки нет, `warn`; настоящему
-//   организатору уведомление о постороннем доходит (Н; якорь Ф7, M31);
-// - заявка без основания → организатору ссылка на экран заявки →
-//   «Принять» / «Отклонить» → `approveChatJoinRequest` / `declineChatJoinRequest`
-//   ровно один; подавшему — «дошла», при «Принять» — «приняли», при отказе —
-//   «не приняли» со словом организатора, если оно есть (П, С);
+//   организатору «📋 Новое дело» о постороннем доходит (Н; якорь Ф7, M31);
+// - заявка без основания ждёт 3 дня → организатору напоминание со ссылкой на
+//   экран заявки → «Принять» / «Отклонить» → `approveChatJoinRequest` /
+//   `declineChatJoinRequest` ровно один; подавшему — «дошла», при «Принять» —
+//   «приняли», при отказе — «не приняли» со словом организатора, если оно есть
+//   (П, С); о новой заявке организатору — «📋 Новое дело», его путь до
+//   карточки «Моих задач» — `tasks.e2e.test.ts`;
 // - заявка ждёт 3 дня → Job `noticeLingeringRequests` по часам мира: подавшему
 //   «ещё ждёт решения», организатору напоминание с именем и ссылкой на заявку;
 //   на следующий день повторный прогон молчит (П, С);
 // - заявка того, у кого основание есть (студент потока): бот одобряет сам,
 //   «приняли» не приходит — уведомление уходит только по решению организатора (С);
-// - вошедший в обход → организатору ссылка на «Участники без основания» →
-//   «🚪 Исключить» → «Да» → бан и сразу разбан, список пуст; исключённому —
-//   «ты больше не в группе» без слова (П, С);
+// - вошедший в обход → организатору «📋 Новое дело» → «▶️ К задаче» →
+//   «📋 Весь список» — «Участники без основания» → «🚪 Исключить» → «Да» → бан
+//   и сразу разбан, список пуст; исключённому — «ты больше не в группе» без
+//   слова (П, С);
 // - человек без аккаунта группой не регистрируется: вошедшего напрямую бот
 //   убирает и сообщает организатору, заявку отклоняет и просит сначала открыть
 //   бота, заблокировавшему бота отклоняет молча (С; ветки — `student-group-guard`);
@@ -80,10 +86,12 @@ const MENTOR2_STREAM_TITLE = 'Поток Виктора';
 const GHOST_ORGANIZER = 'ghost-organizer';
 
 const CARD_LINK = 'Карточка потока';
-/** Ссылки уведомлений организатору: подписи — `label` экранов. */
+/** Ссылка напоминания организатору о заявке: подпись — `label` экрана. */
 const REQUEST_LINK = 'Заявка в группу студентов';
-const OUTSIDERS_LINK = 'Участники без основания';
-const OUTSIDER = 'вошёл участник без основания';
+/** Ссылка «Нового дела» и переход карточки участника к списку. */
+const TO_TASK = '▶️ К задаче';
+const ALL_OUTSIDERS = '📋 Весь список';
+const OUTSIDER = '📋 Новое дело: в группе студентов участник без основания';
 const APPROVED_LINE = '✅ Заявка принята: человек в группе студентов.';
 const DECLINED_LINE = '❌ Заявка отклонена: в группу человек не войдёт.';
 const NO_OUTSIDERS = '✅ Участников без основания нет.';
@@ -100,6 +108,8 @@ const EXCLUDE_ASKAR = '🚪 Исключить: Аскар';
 const LEFT_GROUP = 'покинул группу студентов';
 /** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
 const QUIET_MS = 200;
+/** Срок, после которого заявка в группу «ждёт» и организатору приходит напоминание. */
+const LINGER_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
  * Мир `core-education` плюс: поток набора Виктора, зачисленный в него
@@ -366,16 +376,34 @@ describe('группа студентов: заявки на вход (BotWorld)
   const askarRequests = () =>
     world.receive(world.updates.joinRequest(STUDENT_GROUP, NEWCOMER_TG));
 
-  /** Организатор открыл экран заявки по ссылке уведомления. */
+  /**
+   * Организатор открыл экран заявки по ссылке напоминания «ждёт 3 дня»:
+   * заявка подана, часы мира — на 3 дня вперёд, прогон `noticeLingeringRequests`.
+   */
   const openRequest = async () => {
     await askarRequests();
     await waitUntil(() => organizer().lines().length > 0);
+    world.app.clock?.advance(LINGER_MS);
+    expectOk(
+      await world.app.runJob(StreamModuleDef, NoticeLingeringRequestsJobDef),
+    );
+    await waitUntil(
+      () => withText(organizer().lines(), REMINDER_TEXT).length > 0,
+    );
     await organizer().press(REQUEST_LINK);
   };
+
+  /** Сообщения подавшему без «ещё ждёт решения» — его даёт путь входа через напоминание. */
+  const applicantLines = () =>
+    world
+      .person(NEWCOMER_TG)
+      .lines()
+      .filter((line) => !line.text.includes(LINGERED_TEXT));
 
   beforeEach(async () => {
     world = await BotWorld.create('streams-group-requests-e2e', {
       world: GROUP_WORLD,
+      clock: {},
     });
   });
 
@@ -400,7 +428,7 @@ describe('группа студентов: заявки на вход (BotWorld)
       () =>
         decisionsOf(world, 'approveChatJoinRequest', NEWCOMER_TG).length > 0,
     );
-    await waitUntil(() => world.person(NEWCOMER_TG).lines().length >= 2);
+    await waitUntil(() => applicantLines().length >= 2);
     await Bun.sleep(QUIET_MS);
 
     expect(
@@ -412,7 +440,7 @@ describe('группа студентов: заявки на вход (BotWorld)
     expect(organizer().last().text).toContain(APPROVED_LINE);
     expect(labelsOf(organizer().last())).not.toContain(APPROVE);
     expect(labelsOf(organizer().last())).not.toContain(DECLINE);
-    const lines = world.person(NEWCOMER_TG).lines();
+    const lines = applicantLines();
     expect(lines).toHaveLength(2);
     expect(lines[0]?.text).toContain(RECEIVED_TEXT);
     expect(lines[1]?.text).toContain(APPROVED_TEXT);
@@ -438,7 +466,7 @@ describe('группа студентов: заявки на вход (BotWorld)
       () =>
         decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG).length > 0,
     );
-    await waitUntil(() => world.person(NEWCOMER_TG).lines().length >= 2);
+    await waitUntil(() => applicantLines().length >= 2);
     await Bun.sleep(QUIET_MS);
 
     expect(
@@ -449,7 +477,7 @@ describe('группа студентов: заявки на вход (BotWorld)
     );
     expect(organizer().last().text).toContain(DECLINED_LINE);
     expect(labelsOf(organizer().last())).not.toContain(APPROVE);
-    const lines = world.person(NEWCOMER_TG).lines();
+    const lines = applicantLines();
     expect(lines).toHaveLength(2);
     expect(lines[0]?.text).toContain(RECEIVED_TEXT);
     expect(lines[1]?.text).toContain(DECLINED_TEXT);
@@ -467,7 +495,7 @@ describe('группа студентов: заявки на вход (BotWorld)
       () =>
         decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG).length > 0,
     );
-    await waitUntil(() => world.person(NEWCOMER_TG).lines().length >= 2);
+    await waitUntil(() => applicantLines().length >= 2);
 
     const notice = world.person(NEWCOMER_TG).last();
     expect(notice.text).toContain(DECLINED_TEXT);
@@ -550,13 +578,18 @@ describe('группа студентов: исключение посторон
 
   const organizer = () => world.person(ORGANIZER_TG);
 
-  /** Аскар вошёл в обход; организатор открыл «Участники без основания» по ссылке уведомления. */
+  /**
+   * Аскар вошёл в обход; организатор открыл «Участники без основания»:
+   * «📋 Новое дело» → «▶️ К задаче» → «📋 Весь список» на карточке участника.
+   */
   const openOutsiders = async () => {
     await world.receive(
       world.updates.joined(STUDENT_GROUP, NEWCOMER_TG, NEWCOMER_TG),
     );
     await waitUntil(() => organizer().lines().length > 0);
-    await organizer().press(OUTSIDERS_LINK);
+    const notice = organizer().last();
+    await organizer().tap(buttonData(notice, TO_TASK), notice.message_id);
+    await organizer().press(ALL_OUTSIDERS);
   };
 
   beforeEach(async () => {
@@ -573,7 +606,7 @@ describe('группа студентов: исключение посторон
     await openOutsiders();
     const screen = organizer().last();
 
-    expect(screen.text).toContain('Участники без основания');
+    expect(screen.text).toContain(GroupOutsidersScreenDef.label);
     expect(screen.text).toMatch(
       /— Аскар \(@askar_zh\), вошёл \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/,
     );
@@ -762,10 +795,32 @@ describe('группа студентов: время на экране в зо�
     await world.cleanup();
   });
 
+  /** Экран заявки по ссылке напоминания «ждёт 3 дня» о заявке человека `name`. */
+  const openRequestOf = async (name: string) => {
+    const reminder = withText(organizer().lines(), REMINDER_TEXT).find((line) =>
+      line.text.includes(name),
+    );
+    if (reminder === undefined) throw new Error(`нет напоминания: ${name}`);
+    await organizer().tap(
+      buttonData(reminder, REQUEST_LINK),
+      reminder.message_id,
+    );
+  };
+
   test('экран заявки: зона не задана — время школы (Уральск), зона задана — время в зоне организатора', async () => {
+    // Обе заявки поданы на якоре мира; вход — ссылки напоминаний через 3 дня.
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, NEWCOMER_TG));
-    await waitUntil(() => organizer().lines().length > 0);
-    await organizer().press(REQUEST_LINK);
+    await world.receive(world.updates.joinRequest(STUDENT_GROUP, CONTROL_TG));
+    await waitUntil(() => organizer().lines().length >= 2);
+    world.app.clock?.advance(LINGER_MS);
+    expectOk(
+      await world.app.runJob(StreamModuleDef, NoticeLingeringRequestsJobDef),
+    );
+    await waitUntil(
+      () => withText(organizer().lines(), REMINDER_TEXT).length >= 2,
+    );
+
+    await openRequestOf('Аскар');
 
     expect(organizer().last().text).toContain('Подана: 23.09.2026, 17:00');
 
@@ -777,9 +832,7 @@ describe('группа студентов: время на экране в зо�
         testTrace(),
       ),
     );
-    await world.receive(world.updates.joinRequest(STUDENT_GROUP, CONTROL_TG));
-    await waitUntil(() => withText(organizer().lines(), 'Контроль').length > 0);
-    await organizer().press(REQUEST_LINK);
+    await openRequestOf('Контроль');
 
     expect(organizer().last().text).toContain('Подана: 23.09.2026, 21:00');
   });

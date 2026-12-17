@@ -1,0 +1,62 @@
+import {
+  GetStudentIdleUcDef,
+  type StreamAr,
+  StreamErrors,
+  type StreamModuleDef,
+  type StudentAr,
+  StudentErrors,
+  StudentIdleFacts,
+  StudentProgressDqs,
+} from '@o-scl/domain/stream';
+import { err, ok } from 'dmg-core';
+import { type ParsedInputOf, UseCaseFromDef } from 'dmg-core/app';
+import type { StreamDeps, StreamUser } from '../../stream.module';
+
+/** Загруженное — контекст Policy `canSeeIdle`: запись и её поток. */
+type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+
+type Input = ParsedInputOf<typeof GetStudentIdleUcDef>;
+
+/**
+ * Простой записи на момент запроса: запись ищется по `studentId` и должна
+ * относиться к потоку входа (`refs` задачи и адрес экрана не доверенные).
+ * Дни, дела, отметки и прогноз цепочки срока — `StudentAr.idleState` с
+ * фактами обхода (`StudentIdleFacts`); прогресс и текущий шаг —
+ * `StudentProgressDqs` по снимку потока.
+ */
+export class GetStudentIdleUc extends UseCaseFromDef<
+  typeof GetStudentIdleUcDef,
+  StreamDeps,
+  Loaded,
+  StreamUser
+> {
+  constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
+    super(GetStudentIdleUcDef, deps, module);
+  }
+
+  protected async load({ streamId, studentId }: Input) {
+    const { streams, students } = this.resolve;
+    const student = await students.findById(studentId);
+    if (!student?.belongsToStream(streamId)) {
+      return StudentErrors.NOT_FOUND.err();
+    }
+    const stream = await streams.findById(streamId);
+    if (!stream) return err(StreamErrors.NOT_FOUND.make({ streamId }));
+    return ok({ student, stream });
+  }
+
+  protected async execute(_: Input, { student, stream }: Loaded) {
+    const { uuid, userId, streamId } = student.view();
+    const dqs = new StudentProgressDqs(stream.view().contentSnapshot, student);
+    const { completed, total } = dqs.computeProgress();
+    const next = dqs.currentStep();
+    return ok({
+      studentId: uuid,
+      userId,
+      streamId,
+      ...student.idleState(this.now(), StudentIdleFacts.of(stream, student)),
+      progress: { completed, total },
+      ...(next === undefined ? {} : { next }),
+    });
+  }
+}

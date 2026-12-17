@@ -1,7 +1,4 @@
-import {
-  ListMyTasksUcDef,
-  type MyTasksPage,
-} from '@o-scl/domain/task/contract';
+import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
 import {
   GetUsersByIdsUcDef,
   type UserPublicView,
@@ -10,9 +7,8 @@ import { CardGuard, ProfilePerson, Visible } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   MyTasksScreenDef,
-  type PersonVo,
   ProfileScreenDef,
-  QuestionnaireScreenDef,
+  TaskKindSocketDef,
 } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -22,23 +18,17 @@ import {
   type LoadContext,
   type ParamsOf,
   ScreenCode,
-  type Transition,
 } from 'dmg-ui';
-import { JoinRequestCard } from './join-request-card';
-import {
-  type CardDraft,
-  type CardRead,
-  type DecidableTaskKind,
-  type DecidedKind,
-  type MyTask,
-  type MyTaskCard,
-  type MyTaskKind,
-  type MyTasksRead,
-  NOT_WAITING,
-  type Settled,
+import type {
+  FirstRead,
+  MyTask,
+  MyTaskCard,
+  MyTasksPlugs,
+  MyTasksRead,
+  ShownPage,
+  ShownTask,
+  TaskCase,
 } from './my-tasks.types';
-import { OutsiderCard } from './outsider-card';
-import { QuestionnaireCard } from './questionnaire-card';
 
 type Screen = typeof MyTasksScreenDef;
 type Data = DataOf<Screen>;
@@ -46,137 +36,27 @@ type Params = ParamsOf<Screen>;
 
 const DAY_MS = 86_400_000;
 
-/** Виды дел со строкой итога: вид адреса строки итога → его код. */
-const DECIDABLE: Readonly<Record<DecidedKind, DecidableTaskKind>> = {
-  groupJoinRequest: new JoinRequestCard(),
-  groupOutsider: new OutsiderCard(),
-};
-
-/** Виды дел, которые экран умеет показать. */
-const KINDS: readonly MyTaskKind[] = [
-  ...Object.values(DECIDABLE),
-  new QuestionnaireCard(),
-];
-
-/** Карточка дела с человеком (заявка, участник). */
-type PersonCard = Extract<MyTaskCard, { kind: DecidedKind }>;
-
-/** Карточка дела с человеком или ничего. */
-const personCardOf = (data: Data): PersonCard | undefined =>
-  data.card?.kind === 'groupJoinRequest' || data.card?.kind === 'groupOutsider'
-    ? data.card
-    : undefined;
-
-/** Карточка с человеком из данных шага; у других дел решения и профиля нет — их прячет доступность. */
-const personCard = (data: Data): PersonCard =>
-  CardGuard.required(personCardOf(data), 'myTasks', 'карточки дела');
-
-/** Карточка анкеты из данных шага; у других дел кнопок анкеты нет — их прячет доступность. */
-const questionnaireCard = (data: Data) =>
-  CardGuard.required(
-    data.card?.kind === 'questionnaireComplete' ? data.card : undefined,
-    'myTasks',
-    'карточки анкеты',
-  );
-
-/** Та же страница без строки итога: на месте прерванной анкеты — соседнее дело. */
-const samePage = ({ data }: { readonly data: Data }): Transition =>
-  MyTasksScreenDef.at({ page: data.page });
-
-/** Страница «Моих задач» с карточкой, дочитанной у владельца. */
-type ShownPage = Omit<MyTasksPage, 'task'> & {
-  readonly task?: MyTask;
-  /** Черновик карточки задачи; вид не знаком или `refs` не по схеме — нет. */
-  readonly draft?: CardDraft;
-};
-
 /**
- * Решение дела карточки вида `kind`: вход — участник из задачи; после
- * решения — та же страница со строкой итога, отказ «уже решено» — с признаком.
- */
-const decide = (kind: DecidedKind) => ({
-  command: ({ data }: { readonly data: Data }) => ({
-    participantId: personCard(data).participantId,
-  }),
-  done: ({ data }: { readonly data: Data }): Transition =>
-    MyTasksScreenDef.at({
-      page: data.page,
-      decidedKind: kind,
-      decidedKey: personCard(data).participantId,
-    }),
-  caught: ({ data }: { readonly data: Data }): Transition =>
-    MyTasksScreenDef.at({
-      page: data.page,
-      decidedKind: kind,
-      decidedKey: personCard(data).participantId,
-      alreadyDecided: true,
-    }),
-});
-
-/**
- * Решение дела карточки вида `kind` с необязательным словом организатора
- * (отказ по заявке, исключение участника): `note` шага поля; «След.» без
- * слова — вход UC без `note`.
- */
-const decideWithNote = (kind: DecidedKind) => {
-  const { done, caught } = decide(kind);
-  return {
-    command: ({
-      data,
-      input,
-    }: {
-      readonly data: Data;
-      readonly input: { readonly note?: string };
-    }) => ({
-      participantId: personCard(data).participantId,
-      ...(input.note === undefined ? {} : { note: input.note }),
-    }),
-    done,
-    caught,
-  };
-};
-
-/**
- * Код «Моих задач»: задачи и фактическая страница — `listMyTasks`; карточку
- * дочитывает класс вида дела у владельца (`JoinRequestCard` — заявка в
- * группу, `OutsiderCard` — участник без основания; отказ — без момента;
- * `QuestionnaireCard` — начатая анкета: курс и сколько вопросов осталось), людей
- * карточки и решённого дела — одним `getUsersByIds` (нет профиля или отказ —
- * без человека). Задача вида, которого код не знает, или `refs` не по схеме —
- * карточка `other`. «Ждёт» — календарные дни по зоне места от начала дела, не
- * прочитано — от открытия задачи. Строка итога — по делу из адреса (вид и
- * ключ) у класса его вида: решение принято — исход, ждёт или не прочитано —
- * строки нет. Задачу решённого дела и дела, которое у владельца уже не ждёт
- * (анкета не в работе), экран не показывает и не считает, даже если реакция
- * владельца её ещё не закрыла. Решения — UC потоков, их отказы «уже решено»
- * перехвачены: переход — та же страница с признаком. Анкету продолжают на её
- * экране, прерывают `abandon` (отказ «уже завершена» перехвачен): переход —
- * та же страница без строки итога. Часы — `now`, у сборки — системные.
+ * Код «Моих задач» — экрана сервисного модуля: задачи и фактическая страница —
+ * `listMyTasks`; карточку дела приносит вклад владельца в место «вид дела»
+ * (`plugs.show` по виду задачи, `given` — её `refs`). Вклад ответил «дела
+ * нет» — задачу экран не показывает и не считает, даже если реакция владельца
+ * её ещё не закрыла: на её месте соседняя. Вида нет среди вкладов места —
+ * карточка `other` с днями от открытия задачи. По `take` вклада: `who` —
+ * «о ком» одним `getUsersByIds` (профиля нет или отказ — без человека,
+ * `directClosed` false), `since` — календарные дни ожидания по зоне места.
+ * Открыт по ссылке «▶️ К задаче» (`kind` и `key`) — первое чтение со своим
+ * делом: страницу выбирает домен среди открытых задач вызывающего; закрытое
+ * или чужое — страница адреса. Листание ведёт по номеру — ключ уходит.
+ * Имён владельцев дел код не знает. Часы — `now`, у сборки — системные.
  *
  * @see ./my-tasks.scode.test.ts
  */
 export class MyTasksScreenCode extends ScreenCode<Screen> {
   override readonly actions: ActionSteps<Screen> = {
-    approve: decide('groupJoinRequest'),
-    decline: decideWithNote('groupJoinRequest'),
-    exclude: decideWithNote('groupOutsider'),
-    keep: decide('groupOutsider'),
-    continueQuestionnaire: {
-      done: ({ data }) =>
-        QuestionnaireScreenDef.at({
-          questionnaireId: questionnaireCard(data).questionnaireId,
-        }),
-    },
-    abandonQuestionnaire: {
-      command: ({ data }) => ({
-        questionnaireId: questionnaireCard(data).questionnaireId,
-      }),
-      done: samePage,
-      caught: samePage,
-    },
     profile: {
       done: ({ data }) =>
-        ProfileScreenDef.at({ userId: personCard(data).userId }),
+        ProfileScreenDef.at({ userId: MyTasksScreenCode.about(data).userId }),
     },
     prev: { done: ({ data }) => MyTasksScreenDef.at({ page: data.page - 1 }) },
     next: { done: ({ data }) => MyTasksScreenDef.at({ page: data.page + 1 }) },
@@ -184,16 +64,10 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
   };
 
   override readonly availability: Partial<AvailabilityFns<Screen>> = {
-    approve: ({ data }) => Visible.when(data.card?.kind === 'groupJoinRequest'),
-    decline: ({ data }) => Visible.when(data.card?.kind === 'groupJoinRequest'),
-    exclude: ({ data }) => Visible.when(data.card?.kind === 'groupOutsider'),
-    keep: ({ data }) => Visible.when(data.card?.kind === 'groupOutsider'),
-    continueQuestionnaire: ({ data }) =>
-      Visible.when(data.card?.kind === 'questionnaireComplete'),
-    abandonQuestionnaire: ({ data }) =>
-      Visible.when(data.card?.kind === 'questionnaireComplete'),
     profile: ({ data }) =>
-      Visible.when(personCardOf(data)?.person !== undefined),
+      Visible.when(
+        data.card?.kind === 'case' && data.card.about?.person !== undefined,
+      ),
     prev: ({ data }) => Visible.when(data.page > 0),
     next: ({ data }) => Visible.when(data.page < data.total - 1),
   };
@@ -205,71 +79,81 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
   override async load({
     params,
     read,
+    plugs,
     context,
   }: LoadContext<Screen>): Promise<Result<Data, DomainError>> {
-    const settled = await MyTasksScreenCode.settled(params, read);
-    const mine = await MyTasksScreenCode.page(params.page ?? 0, settled, read);
-    if (!mine.ok) return mine;
-    const { total, page, task, draft } = mine.value;
-    const people = await MyTasksScreenCode.people(
-      [draft?.userId, settled?.userId],
+    const mine = await MyTasksScreenCode.page(
+      MyTasksScreenCode.firstRead(params),
       read,
+      plugs,
     );
+    if (!mine.ok) return mine;
+    const { total, page, shown } = mine.value;
+    if (shown === undefined) return ok({ total, page });
     const zone = LocalZone.of(context.timeZone);
-    const waitingDays = (since: number): number =>
+    const days = (since: number): number =>
       (Date.parse(zone.dayOf(this.now())) - Date.parse(zone.dayOf(since))) /
       DAY_MS;
     return ok({
       total,
       page,
-      ...(task === undefined
-        ? {}
-        : {
-            card:
-              draft === undefined
-                ? { kind: 'other', waitingDays: waitingDays(task.openedAt) }
-                : draft.complete(
-                    draft.userId === undefined
-                      ? {}
-                      : MyTasksScreenCode.personOf(people, draft.userId),
-                    waitingDays(draft.since ?? task.openedAt),
-                    draft.userId !== undefined &&
-                      MyTasksScreenCode.directClosed(people, draft.userId),
-                  ),
-          }),
-      ...(settled?.line === undefined
-        ? {}
-        : {
-            decided: {
-              ...settled.line,
-              ...MyTasksScreenCode.personOf(people, settled.userId),
-            },
-          }),
+      card: await MyTasksScreenCode.card(shown, days, read),
     });
   }
 
   /**
-   * Страница задач с карточкой, без задач, которые уже не ждут: дела,
-   * решённого прошлым нажатием (его задачу закрывает реакция владельца, а
-   * шина не ждёт обработчиков — перечитывание после нажатия может её
-   * опередить), и дела, которое у владельца уже не ждёт (анкета не в работе).
-   * Такая задача не в счёте, на её месте — соседняя: следующая, за последней —
-   * предыдущая; не ждёт и соседняя — следующая за ней.
+   * Карточка задачи: `other` — дни от открытия задачи; показ вклада — «о ком»
+   * по `take.who`, «сколько ждёт» по `take.since`, каждое независимо.
+   */
+  private static async card(
+    { task, shown }: ShownTask,
+    days: (since: number) => number,
+    read: MyTasksRead,
+  ): Promise<MyTaskCard> {
+    if (shown === 'other') {
+      return { kind: 'other', waitingDays: days(task.openedAt) };
+    }
+    const { who, since } = shown.take;
+    return {
+      kind: 'case',
+      case: shown,
+      ...(who === undefined
+        ? {}
+        : { about: await MyTasksScreenCode.aboutOf(who, read) }),
+      ...(since === undefined ? {} : { waiting: { days: days(since), since } }),
+    };
+  }
+
+  /**
+   * Первое чтение `listMyTasks` по адресу: вид и ключ дела вместе — страница
+   * этого дела среди своих открытых (нет — `page`); один из двух — как без
+   * них.
+   */
+  private static firstRead({ page = 0, kind, key }: Params): FirstRead {
+    return kind === undefined || key === undefined
+      ? { page }
+      : { page, task: { kind, key } };
+  }
+
+  /**
+   * Страница задач без задач, на которые вклад ответил «дела нет»: такая
+   * задача не в счёте, на её месте — соседняя: следующая, за последней —
+   * предыдущая; «дела нет» и у соседней — следующая за ней.
    */
   private static async page(
-    asked: number,
-    settled: Settled | undefined,
+    asked: FirstRead,
     read: MyTasksRead,
+    plugs: MyTasksPlugs,
   ): Promise<Result<ShownPage, DomainError>> {
-    const mine = await read(ListMyTasksUcDef, { page: asked });
+    const mine = await read(ListMyTasksUcDef, asked);
     if (!mine.ok) return mine;
     const { total, page } = mine.value;
     let skipped = 0;
     let task = mine.value.task;
     for (let at = page; task !== undefined; ) {
-      const draft = await MyTasksScreenCode.draft(task, settled, read);
-      if (draft !== NOT_WAITING) {
-        return ok(MyTasksScreenCode.shown(total - skipped, page, task, draft));
+      const shown = await MyTasksScreenCode.shown(task, plugs);
+      if (shown !== undefined) {
+        return ok({ total: total - skipped, page, shown: { task, shown } });
       }
       skipped += 1;
       at += 1;
@@ -283,88 +167,58 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
       if (!previous.ok) return previous;
       const before = previous.value.task;
       if (before === undefined) break;
-      const draft = await MyTasksScreenCode.draft(before, settled, read);
-      if (draft !== NOT_WAITING) {
-        return ok(MyTasksScreenCode.shown(total - skipped, at, before, draft));
+      const shown = await MyTasksScreenCode.shown(before, plugs);
+      if (shown !== undefined) {
+        return ok({
+          total: total - skipped,
+          page: at,
+          shown: { task: before, shown },
+        });
       }
       skipped += 1;
     }
     return ok({ total: total - skipped, page: 0 });
   }
 
-  /** Страница с задачей и черновиком её карточки (нет черновика — карточка `other`). */
-  private static shown(
-    total: number,
-    page: number,
-    task: MyTask,
-    draft: CardDraft | undefined,
-  ): ShownPage {
-    return { total, page, task, ...(draft === undefined ? {} : { draft }) };
-  }
-
   /**
-   * Карточка задачи у класса её вида; вид не знаком или `refs` не по схеме —
-   * `undefined`; задача решённого прошлым нажатием дела или дела, которое у
-   * владельца уже не ждёт, — `NOT_WAITING`.
+   * Ответ вклада вида задачи: показ; вида нет среди вкладов места — `other`;
+   * вклад ответил «дела нет» — `undefined`.
    */
-  private static async draft(
+  private static async shown(
     task: MyTask,
-    settled: Settled | undefined,
-    read: MyTasksRead,
-  ): Promise<CardRead> {
-    if (task.kind === settled?.taskKind && task.key === settled.key) {
-      return NOT_WAITING;
-    }
-    const kind = KINDS.find((one) => one.taskKind === task.kind);
-    return kind?.card(task, read);
+    plugs: MyTasksPlugs,
+  ): Promise<TaskCase | 'other' | undefined> {
+    if (!plugs.keys(TaskKindSocketDef).includes(task.kind)) return 'other';
+    return plugs.show(TaskKindSocketDef, task.kind, { refs: task.refs });
   }
 
-  /**
-   * Дело из адреса, решение по которому принято, — у класса его вида. Вида
-   * или ключа нет — `undefined`.
-   */
-  private static async settled(
-    params: Params,
-    read: MyTasksRead,
-  ): Promise<Settled | undefined> {
-    const { decidedKind, decidedKey } = params;
-    if (decidedKind === undefined || decidedKey === undefined) return undefined;
-    return DECIDABLE[decidedKind].settled(
-      decidedKey,
-      params.alreadyDecided === true,
-      read,
-    );
+  /** «О ком» по человеку дела: профиль одним чтением; нет или отказ — без человека. */
+  private static async aboutOf(userId: string, read: MyTasksRead) {
+    const user = await MyTasksScreenCode.profile(userId, read);
+    return {
+      userId,
+      ...(user === undefined ? {} : { person: ProfilePerson.of(user) }),
+      directClosed: user?.directChannel === 'blocked',
+    };
   }
 
-  /** Профили людей экрана одним чтением; отказ — никого. */
-  private static async people(
-    ids: readonly (string | undefined)[],
-    read: MyTasksRead,
-  ): Promise<readonly UserPublicView[]> {
-    const userIds = [
-      ...new Set(ids.filter((id): id is string => id !== undefined)),
-    ];
-    if (userIds.length === 0) return [];
-    const users = await read(GetUsersByIdsUcDef, { userIds });
-    return users.ok ? users.value : [];
-  }
-
-  /** Поле `person` человека; профиля нет — пусто. */
-  private static personOf(
-    people: readonly UserPublicView[],
+  /** Профиль человека; нет или чтение отказало — `undefined`. */
+  private static async profile(
     userId: string,
-  ): { person?: PersonVo } {
-    const user = people.find((one) => one.uuid === userId);
-    return user === undefined ? {} : { person: ProfilePerson.of(user) };
+    read: MyTasksRead,
+  ): Promise<UserPublicView | undefined> {
+    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
+    return users.ok
+      ? users.value.find((one) => one.uuid === userId)
+      : undefined;
   }
 
-  /** Личный чат человека с ботом закрыт; профиля нет — нет. */
-  private static directClosed(
-    people: readonly UserPublicView[],
-    userId: string,
-  ): boolean {
-    return (
-      people.find((one) => one.uuid === userId)?.directChannel === 'blocked'
+  /** «О ком» карточки из данных шага; без него «Профиль» скрыт доступностью. */
+  private static about(data: Data) {
+    return CardGuard.required(
+      data.card?.kind === 'case' ? data.card.about : undefined,
+      'myTasks',
+      'человека карточки',
     );
   }
 }

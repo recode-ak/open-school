@@ -29,16 +29,28 @@ const SYSTEM = new SystemCaller({
 });
 
 let tasks: TaskRepoFake;
+let ctx: ReturnType<typeof testAppContext>;
 
 beforeEach(() => {
   tasks = new TaskRepoFake();
+  ctx = testAppContext();
 });
 
 const makeUc = () =>
   new OpenTasksUc(
-    { app: testAppContext().app, facades: new ModuleFacades(), tasks },
+    { app: ctx.app, facades: new ModuleFacades(), tasks },
     TaskModuleDef,
   );
+
+const REFS = { participantId: KEY, userId: 'user-1' };
+const open = (executorIds: string[], quiet?: boolean) =>
+  makeUc().handle(
+    { kind: KIND, key: KEY, refs: REFS, executorIds, quiet },
+    SYSTEM,
+    TEST_TRACE,
+  );
+/** Опубликованные события: имя и payload. */
+const published = () => ctx.published.map((e) => [e.name, e.payload]);
 
 describe('OpenTasksUc', () => {
   it('новая задача и обновлённая записаны, выход {}', async () => {
@@ -70,5 +82,54 @@ describe('OpenTasksUc', () => {
         [B, refs, TEST_NOW],
       ].sort(),
     );
+  });
+});
+
+describe('OpenTasksUc — событие «дело открыто»', () => {
+  it('по событию на новую задачу — имя и payload', async () => {
+    expectOk(await open([A, B]));
+
+    expect(published()).toEqual([
+      ['task.task.opened', { kind: KIND, key: KEY, refs: REFS, executorId: A }],
+      ['task.task.opened', { kind: KIND, key: KEY, refs: REFS, executorId: B }],
+    ]);
+  });
+
+  it('повтор того же входа — новых событий нет', async () => {
+    expectOk(await open([A]));
+    const before = ctx.published.length;
+
+    expectOk(await open([A]));
+
+    expect(ctx.published).toHaveLength(before);
+  });
+
+  it('тихо (quiet) — задача записана, событий нет', async () => {
+    expectOk(await open([A], true));
+
+    expect(tasks.saved).toHaveLength(1);
+    expect(ctx.published).toEqual([]);
+  });
+
+  it('прежняя задача дела закрыта — открытие снова даёт событие (новая задача)', async () => {
+    tasks.seed({
+      uuid: testUuid(10),
+      kind: KIND,
+      key: KEY,
+      refs: REFS,
+      executorId: A,
+      status: 'closed',
+      outcome: 'done',
+      closedAt: T0,
+      createdAt: T0,
+      updatedAt: T0,
+      version: 1,
+    });
+
+    expectOk(await open([A]));
+
+    expect(published()).toEqual([
+      ['task.task.opened', { kind: KIND, key: KEY, refs: REFS, executorId: A }],
+    ]);
   });
 });

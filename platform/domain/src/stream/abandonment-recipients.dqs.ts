@@ -5,12 +5,13 @@ import type { AbandonCause } from './student/study-outcome.types';
 
 /**
  * DQS «кого известить об уходе студента» — правило пропуска по инициатору и
- * причине ухода (D-40, DOM-15): домен решает, кому нужно сообщение, а поле
- * адресата выбирает `fields` уведомления. Ушёл сам — сообщают ментору потока;
- * снят ментором (за бездействие или по его решению) — сообщают студенту:
- * ментору своё решение известно и без сообщения, а студент иначе не узнает.
- * Остальное — никому. Идентификатор студента не выдаётся, когда адресат —
- * не он. Потока нет — некому.
+ * причине ухода (D-40, DOM-15): домен решает, кому нужно сообщение, поле
+ * адресата — по сообщению, чтобы одно правило кормило три уведомления без
+ * пересечений. Ушёл сам — ментору потока (`mentorId`); записала платформа по
+ * сроку без занятий — студенту (`userId`) и ментору потока (`lapseMentorId`).
+ * Прочее, в том числе прежние записи ментора, — никому.
+ * Идентификатор студента не выдаётся, когда адресат — не он. Потока нет —
+ * некому.
  */
 export class AbandonmentRecipientsDqs {
   constructor(private readonly stream: ReadonlyAr<StreamAr> | undefined) {}
@@ -26,11 +27,10 @@ export class AbandonmentRecipientsDqs {
     cause: AbandonCause;
   }): Recipient[] {
     if (!this.stream) return [];
-    if (who === 'self' && cause === 'voluntary') {
-      return [{ mentorId: this.stream.mentorId() }];
-    }
-    if (who === 'mentor' && (cause === 'inactivity' || cause === 'by_mentor')) {
-      return [{ userId }];
+    const mentorId = this.stream.mentorId();
+    if (who === 'self' && cause === 'voluntary') return [{ mentorId }];
+    if (who === 'platform' && cause === 'inactivity') {
+      return [{ userId }, { lapseMentorId: mentorId }];
     }
     return [];
   }

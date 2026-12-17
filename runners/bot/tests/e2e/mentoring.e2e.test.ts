@@ -12,14 +12,15 @@ import { waitUntil } from '../helpers/wait-until';
 // потока 2, Андрей учится в нём, Марина прошла модуль):
 // - П + Д (итог): «🛠️ Менторинг» → «Мои потоки» → поток → «👥 Студенты» →
 //   «🎯 Итог» → «Не пройден» с подтверждением — запись в домене, карточка
-//   следующего студента, студенту ровно одно сообщение;
-// - П + Д (снятие): «⛔ Снять с учёбы» — запись закрыта, студенту «Ментор снял
-//   тебя с учёбы», ментору — приглашение окна отзывов «ушёл».
+//   следующего студента, студенту ровно одно сообщение об итоге;
 // - П (вход возврата): «⬅️ К студенту» из «🎯 Итог» ведёт в ту карточку, откуда
 //   пришли: «по потоку» (из «Студенты») или «по человеку» (из «Студенчество»
-//   профиля).
+//   профиля);
+// - П (ряды «🎯 Итог»): три итога и «К студенту» — учёбу ментор не заканчивает
+//   (D-OS-23). Запись «перестал учиться» на экране итога —
+//   `streams-lapse.e2e.test.ts` (Л-5).
 // «Ничего лишнего не придёт» — по тишине `QUIET_MS`. Граница: тексты —
-// снимки; права ролей (админ, организатор, чужой ментор), четыре действия
+// снимки; права ролей (админ, организатор, чужой ментор), три
 // итога, смена итога, публичная история шагов — Policy потока и студента и
 // код экранов `frontend/mentoring`; сообщение «итог изменён» —
 // `study-outcome.e2e.test.ts`.
@@ -38,11 +39,11 @@ const STUDENTS = '👥 Студенты';
 const NEXT = 'След. ▶️';
 const PROGRESS = '📊 Прогресс';
 const OUTCOME = '🎯 Итог';
+const ADVANCED = '✅ Пройден';
+const NOT_ADVANCED = '🟡 Пройден, но не освоен';
 const UNFINISHED = '❌ Не пройден';
-const ABANDON = '⛔ Снять с учёбы';
+const BACK = 'Назад';
 const YES = 'Да';
-/** Приглашение ментору к отзывам об ушедшем Андрее. */
-const LEFT_INVITATION = 'Твой подопечный Андрей покинул обучение';
 const NO = 'Нет';
 const TO_STUDENT = '⬅️ К студенту';
 const PROFILE = '👤 Профиль';
@@ -51,6 +52,8 @@ const STUDY = '🎓 Студенчество';
 const COMPARE = '📋 Сравнить всех';
 /** Кнопка только карточки «по человеку». */
 const STREAM_OF_CARD = '🔎 Поток';
+/** Сообщение студенту об итоге модуля. */
+const STUDY_OUTCOME = '🎓 Итог по модулю';
 
 const labelsOfLast = (person: BotPerson) =>
   person
@@ -58,10 +61,14 @@ const labelsOfLast = (person: BotPerson) =>
     .keyboard.flat()
     .map((button) => button.text);
 
+/** Ряды клавиатуры последнего сообщения: подписи кнопок по рядам. */
+const rowsOfLast = (person: BotPerson) =>
+  person.last().keyboard.map((row) => row.map((button) => button.text));
+
 const withText = (lines: readonly BotChatLine[], text: string) =>
   lines.filter((line) => line.text.includes(text));
 
-describe('E2E: менторинг — «Мои потоки», итог, снятие, история шагов', () => {
+describe('E2E: менторинг — «Мои потоки», итог, история шагов', () => {
   let world: BotWorld;
   let mentor: BotPerson;
 
@@ -111,7 +118,7 @@ describe('E2E: менторинг — «Мои потоки», итог, сня�
   /** Сообщений «ничего нового» студент не получил: тишина `QUIET_MS`. */
   const quiet = () => Bun.sleep(QUIET_MS);
 
-  test('итог «Не пройден»: подтверждение со словами «получит сообщение», «Нет» ничего не меняет, «Да» — запись с итогом, карточка следующего студента, студенту ровно одно сообщение', async () => {
+  test('итог «Не пройден»: подтверждение со словами «получит сообщение», «Нет» ничего не меняет, «Да» — запись с итогом, карточка следующего студента, студенту ровно одно сообщение об итоге', async () => {
     const andrey = world.person(ANDREY_TG);
     await toMyStreams(mentor);
     await toStudentCard(mentor, 'Андрей');
@@ -127,7 +134,7 @@ describe('E2E: менторинг — «Мои потоки», итог, сня�
 
     await mentor.press(UNFINISHED);
     await mentor.press(YES);
-    await waitUntil(() => andrey.lines().length > 0);
+    await waitUntil(() => withText(andrey.lines(), STUDY_OUTCOME).length > 0);
     await quiet();
 
     expect((await studentRecord(ANDREY_RECORD)).status).toBe('unfinished');
@@ -136,7 +143,24 @@ describe('E2E: менторинг — «Мои потоки», итог, сня�
     expect(labelsOfLast(mentor)).toEqual(
       expect.arrayContaining([PROGRESS, OUTCOME]),
     );
-    expect(andrey.lines()).toHaveLength(1);
+    // «Новое дело» об отзывах приходит независимо (окно отзывов, Т3 Ф6) —
+    // считаются сообщения об итоге, а не все строки.
+    expect(withText(andrey.lines(), STUDY_OUTCOME)).toHaveLength(1);
+  });
+
+  test('Л-5. «🎯 Итог» учащегося — ряды: итоги, «К студенту», «Назад»; «⛔ Снять с учёбы» нет (D-OS-23)', async () => {
+    await toMyStreams(mentor);
+    await toStudentCard(mentor, 'Андрей');
+
+    await mentor.press(OUTCOME);
+
+    expect(rowsOfLast(mentor)).toEqual([
+      [ADVANCED],
+      [NOT_ADVANCED],
+      [UNFINISHED],
+      [TO_STUDENT],
+      [BACK],
+    ]);
   });
 
   test('«⬅️ К студенту» из итога — в карточку входа: «по потоку» из «Студенты», «по человеку» из «Студенчество» профиля', async () => {
@@ -156,38 +180,5 @@ describe('E2E: менторинг — «Мои потоки», итог, сня�
 
     expect(labelsOfLast(mentor)).toContain(STREAM_OF_CARD);
     expect(labelsOfLast(mentor)).not.toContain(COMPARE);
-  });
-
-  test('снятие: подтверждение «исключён из группы студентов и получит сообщение»; «Да» — запись закрыта, студенту «Ментор снял тебя с учёбы»', async () => {
-    const andrey = world.person(ANDREY_TG);
-    await toMyStreams(mentor);
-    await toStudentCard(mentor, 'Андрей');
-    await mentor.press(OUTCOME);
-
-    await mentor.press(ABANDON);
-
-    expect(mentor.last().text).toContain(
-      'Студент будет исключён из группы студентов и получит сообщение.',
-    );
-    expect((await studentRecord(ANDREY_RECORD)).status).toBe('active');
-    await mentor.press(YES);
-    await waitUntil(
-      () =>
-        withText(andrey.lines(), 'Ментор снял тебя').length > 0 &&
-        withText(mentor.lines(), LEFT_INVITATION).length > 0,
-    );
-    await quiet();
-
-    expect((await studentRecord(ANDREY_RECORD)).status).toBe('abandoned');
-    expect(withText(andrey.lines(), 'Ментор снял тебя')).toHaveLength(1);
-    // Окно «ушёл» открыто, хотя у пары уже есть кампания «завершил»: ключ
-    // кампании — с видом судьбы (Ф4, О-1). Приглашение приходит асинхронно
-    // и может лечь после экрана — экран ищется мимо него.
-    expect(withText(mentor.lines(), LEFT_INVITATION)).toHaveLength(1);
-    const screen = mentor
-      .lines()
-      .findLast((line) => !line.text.includes(LEFT_INVITATION));
-    expect(screen?.text).toContain('✅ Марина');
-    expect(screen?.text).not.toContain('Андрей');
   });
 });

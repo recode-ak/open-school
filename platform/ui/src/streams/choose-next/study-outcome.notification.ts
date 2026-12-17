@@ -23,14 +23,16 @@ const EXAMPLE_PAYLOAD = {
 /**
  * Итог по модулю студенту: один тип сообщения на три исхода. Текст
  * выбирается по `outcome` — исходу на момент события; `isLastModule` —
- * поздравление «Курс пройден» вместо приглашения решить, что дальше. Ссылка
- * ведёт в «Что дальше?» потока из события: там выбор читает живое состояние.
+ * поздравление «Курс пройден» вместо приглашения решить, что дальше. Строка
+ * об отзыве ментора — без обещания: ментор может написать, пока открыто окно
+ * отзывов (`reviewWindowDays`). Ссылка ведёт в «Что дальше?» потока из
+ * события: там выбор читает живое состояние.
  */
 export const StudyOutcomeNotificationDef = NotificationDef.define({
   name: 'studyOutcome',
   label: '🎓 Итог по модулю',
   description:
-    'Студенту сообщают итог по модулю и ведут в «Что дальше?»: учиться дальше, повторить модуль или пока не решать.',
+    'Студенту сообщают итог по модулю и ведут в «Что дальше?»: учиться дальше, повторить модуль или пока не решать. Строка — ментор может написать отзыв, пока открыто окно отзывов.',
   event: StudentEvents.completed,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetModulePlaceUcDef],
@@ -46,6 +48,9 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
         v.description('Модуль последний в курсе: поздравление «Курс пройден»'),
       ),
     ),
+    reviewWindowDays: F.int(
+      'срок окна отзывов в днях — строка об отзыве ментора',
+    ),
   }),
   links: () => [StreamNextScreenDef],
   examples: {
@@ -57,6 +62,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'advanced',
+        reviewWindowDays: 7,
       },
     },
     advancedLastModule: {
@@ -67,6 +73,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'advanced',
+        reviewWindowDays: 7,
         isLastModule: true,
       },
     },
@@ -78,6 +85,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'not_advanced',
+        reviewWindowDays: 7,
       },
     },
     unfinished: {
@@ -87,6 +95,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'unfinished',
+        reviewWindowDays: 7,
       },
     },
     long: {
@@ -97,6 +106,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: LONG_STREAM_TITLE,
         outcome: 'advanced',
+        reviewWindowDays: 7,
       },
     },
     markdown: {
@@ -107,6 +117,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: MARKDOWN_STREAM_TITLE,
         outcome: 'unfinished',
+        reviewWindowDays: 7,
       },
     },
   },

@@ -11,6 +11,7 @@ import { WishFromNextChoiceErDef } from './wish/er/wish-from-next-choice.er';
 import { CancelWishUcDef } from './wish/uc/cancel-wish.uc';
 import { CreateCourseWishUcDef } from './wish/uc/create-course-wish.uc';
 import { CreateModuleWishUcDef } from './wish/uc/create-module-wish.uc';
+import { GetRequestQuestionnaireUcDef } from './wish/uc/get-request-questionnaire.uc';
 import { ListUserWishesUcDef } from './wish/uc/list-user-wishes.uc';
 import { WishArDef } from './wish/wish.ar';
 // gen:defs:imports
@@ -36,6 +37,7 @@ export const WishModuleDef = ModuleDef.define({
     CreateModuleWishUcDef,
     CancelWishUcDef,
     ListUserWishesUcDef,
+    GetRequestQuestionnaireUcDef,
     // gen:defs:useCases
   ],
   reactions: [

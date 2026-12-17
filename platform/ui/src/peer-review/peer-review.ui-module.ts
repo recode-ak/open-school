@@ -2,12 +2,14 @@ import { UiModuleDef } from 'dmg-ui';
 import { ReadScopeReviewsStoryDef } from './read-scope-reviews/read-scope-reviews.story';
 import { ReviewReceivedNotificationDef } from './read-scope-reviews/review-received.notification';
 import { ScopeReviewsScreenDef } from './read-scope-reviews/scope-reviews.screen';
-import { MentorInvitedNotificationDef } from './write-reviews/mentor-invited.notification';
-import { ReviewCampaignScreenDef } from './write-reviews/review-campaign.screen';
+import { ReviewCampaignScreenDef } from './shared/review-campaign.screen';
+import { ReviewInputScreenDef } from './shared/review-input.screen';
+import { SubjectReviewsTaskPlugDef } from './write-fate-reviews/subject-reviews-task.plug';
+import { WriteFateReviewsStoryDef } from './write-fate-reviews/write-fate-reviews.story';
+import { MentorReviewTaskPlugDef } from './write-mentee-review/mentor-review-task.plug';
+import { WriteMenteeReviewStoryDef } from './write-mentee-review/write-mentee-review.story';
 import { ReviewGuideScreenDef } from './write-reviews/review-guide.screen';
 import { ReviewHubScreenDef } from './write-reviews/review-hub.screen';
-import { ReviewInputScreenDef } from './write-reviews/review-input.screen';
-import { SubjectInvitedNotificationDef } from './write-reviews/subject-invited.notification';
 import { WriteReviewsStoryDef } from './write-reviews/write-reviews.story';
 // gen:imports
 
@@ -16,7 +18,7 @@ export const PeerReviewUiModuleDef = UiModuleDef.define({
   name: 'peer-review',
   label: 'Отзывы',
   description:
-    'Отзывы студентов и менторов: написание отзывов в окнах кампаний.',
+    'Отзывы студентов и менторов: написание и чтение отзывов, дела отзывов в «Моих задачах».',
   screens: [
     ReviewHubScreenDef,
     ReviewCampaignScreenDef,
@@ -28,12 +30,17 @@ export const PeerReviewUiModuleDef = UiModuleDef.define({
   stories: [
     WriteReviewsStoryDef,
     ReadScopeReviewsStoryDef,
+    WriteMenteeReviewStoryDef,
+    WriteFateReviewsStoryDef,
     // gen:stories
   ],
   notifications: [
-    SubjectInvitedNotificationDef,
-    MentorInvitedNotificationDef,
     ReviewReceivedNotificationDef,
     // gen:notifications
+  ],
+  plugs: [
+    MentorReviewTaskPlugDef,
+    SubjectReviewsTaskPlugDef,
+    // gen:plugs
   ],
 });

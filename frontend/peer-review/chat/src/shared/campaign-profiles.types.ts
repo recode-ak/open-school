@@ -1,5 +1,6 @@
 import type {
   CampaignAuthorRole,
+  StudentLeftBy,
   StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
 import type { TextBuilder } from 'dmg-ui/chat-ui';
@@ -35,27 +36,27 @@ export interface CampaignProfile {
   hubSubjectLabel(no: number, title: string): string;
   /** Подпись строки хаба, автор — ментор; имени нет — запасное слово. */
   hubMentorLabel(no: number, subjectName: string | undefined): string;
-  /** Текст мини-карточки хаба по паре «роль — исход». */
+  /**
+   * Текст мини-карточки хаба по паре «роль — исход»; `leftBy` — кто закончил
+   * учёбу в окне «ушёл» (нет — окно «завершил» или без снимка).
+   */
   hubCardText(
     myRole: CampaignAuthorRole,
     subjectOutcome: StudentOutcome,
     subjectName: string | undefined,
+    leftBy?: StudentLeftBy,
   ): string;
-  /** Вводный текст кампании по паре «роль — исход»: кому и зачем полезен отзыв. */
+  /**
+   * Вводный текст кампании по паре «роль — исход»: кому и зачем полезен
+   * отзыв; `leftBy` — как у хаба.
+   */
   listIntro(
     text: TextBuilder,
     myRole: CampaignAuthorRole,
     subjectOutcome: StudentOutcome,
     subjectName: string | undefined,
+    leftBy?: StudentLeftBy,
   ): TextBuilder;
   /** Подсказка ввода по направлению «кто о ком» и исходу. */
   askPrompt(text: TextBuilder, input: AskPromptInput): TextBuilder;
-  /** Приглашение субъекту окна: заголовок и текст по исходу — строка уведомления. */
-  subjectInvite(title: string, outcome: StudentOutcome): string;
-  /** Приглашение ментору по судьбе подопечного; имени нет — запасное слово. */
-  mentorInvite(
-    title: string,
-    outcome: StudentOutcome,
-    name: string | undefined,
-  ): string;
 }

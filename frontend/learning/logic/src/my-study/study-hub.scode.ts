@@ -5,7 +5,12 @@ import {
   type NavigationTree,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
-import { CardGuard, StudyRecordStates, Visible } from '@o-scl/fe-app';
+import {
+  CardGuard,
+  StudyLeave,
+  StudyRecordStates,
+  Visible,
+} from '@o-scl/fe-app';
 import {
   type ProgramSessionData,
   type ProgramStepProgressData,
@@ -176,7 +181,7 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
     );
   }
 
-  /** Запись режима записи: состояние, итог потока, прогресс модуля и текущий шаг. */
+  /** Запись режима записи: состояние, как ушёл, итог потока, прогресс модуля и текущий шаг. */
   private static record(
     line: OwnLine,
     progress:
@@ -202,11 +207,14 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
       state === 'studying' && progress !== undefined
         ? ProgramTree.of(progress.tree).current()
         : undefined;
+    const left =
+      state === 'left' ? StudyLeave.of(line.student.outcome.signs) : undefined;
     return {
       studentId: line.student.uuid,
       streamId: line.student.streamId,
       ...(line.stream === undefined ? {} : { title: line.stream.title }),
       state,
+      ...(left === undefined ? {} : { left }),
       streamEnded: StudyHubScreenCode.ended(state, line.stream?.status),
       ...(module === undefined ? {} : { module }),
       ...(current === undefined ? {} : { currentStep: current }),
@@ -218,7 +226,11 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
   private static rows(lines: readonly OwnLine[]): HubRow[] {
     return lines.map((line) => ({
       streamId: line.student.streamId,
-      label: StudyRecordMarks.label(line.student.status, line.stream?.title),
+      label: StudyRecordMarks.label(
+        line.student.status,
+        line.stream?.title,
+        line.student.outcome.signs,
+      ),
       state: StudyRecordStates.of(line.student, false),
     }));
   }

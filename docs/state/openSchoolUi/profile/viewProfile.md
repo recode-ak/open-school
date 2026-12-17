@@ -11,6 +11,7 @@
 ## Вход
 
 - Старт: [👤 Профиль](profile.md)
+- Уведомление [Студент не занимается — скоро запись](../streams/lapseReported.md), событие [Ментору: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseReported) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../home/homeMenu.md#profile) на экране [Главное меню](../home/homeMenu.md) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../mentoring/studentHistory.md#profile) на экране [📜 История шагов](../mentoring/studentHistory.md) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../streams/enrollmentRequest.md#profile) на экране [📨 Заявка в поток](../streams/enrollmentRequest.md) → [👤 Профиль](profile.md)

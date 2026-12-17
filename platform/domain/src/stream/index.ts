@@ -17,6 +17,7 @@ export * from './enrollment-attempt/enrollment-attempt.ar';
 export * from './enrollment-attempt/enrollment-attempt.const';
 export type { EnrollmentAttemptState } from './enrollment-attempt/enrollment-attempt.state';
 export * from './enrollment-attempt/enrollment-attempt.types';
+export * from './enrollment-request-task';
 export * from './group-admission.dcs';
 export * from './group-bases.dqs';
 export * from './group-exclusions.dqs';
@@ -36,6 +37,7 @@ export * from './group-review/group-review.types';
 export * from './group-setup/group-setup.ar';
 export type { GroupSetupState } from './group-setup/group-setup.state';
 export * from './group-setup/group-setup.types';
+export * from './outcome-due-task';
 export * from './own-student.dqs';
 export * from './passed-modules.dqs';
 export * from './school-day';
@@ -61,6 +63,14 @@ export * from './stream-numerator/stream-numerator.types';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
+export type {
+  EnrollmentRequestItem,
+  EnrollmentRequestRefs,
+  OutcomeDueItem,
+  OutcomeDueRefs,
+  StudentIdleItem,
+  StudentIdleRefs,
+} from './stream-tasks.types';
 export * from './stream-topic-leavers.dqs';
 export type { TopicLeaverCandidate } from './stream-topic-leavers.types';
 export * from './student/job/inactivity-sweep.job';
@@ -76,6 +86,8 @@ export type {
   GroupBasisFacts,
   GroupPersonFacts,
 } from './student-group.types';
+export * from './student-idle-facts';
+export * from './student-idle-tasks';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
 export * from './user-mentoring.dqs';

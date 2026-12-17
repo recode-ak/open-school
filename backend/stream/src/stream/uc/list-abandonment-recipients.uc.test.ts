@@ -12,7 +12,7 @@ const S = (n: number) =>
   `0b6f2c1e-8a4d-4f3b-9c2e-${String(n).padStart(12, '0')}`;
 const USER = '5e3d1c2b-7a6f-4e8d-b9c0-a1f2e3d4c5b6';
 
-type Who = 'self' | 'mentor';
+type Who = 'self' | 'mentor' | 'platform';
 type Cause = 'voluntary' | 'inactivity' | 'by_mentor';
 
 let env: ReturnType<typeof makeEnv>;
@@ -36,6 +36,12 @@ describe('ListAbandonmentRecipientsUc', () => {
     expect(expectOk(await ask({ who: 'self', cause: 'voluntary' }))).toEqual([
       { mentorId: MENTOR_ID },
     ]);
+  });
+
+  it('П-1: platform + inactivity — студент и ментор потока, поле адресата по сообщению', async () => {
+    expect(
+      expectOk(await ask({ who: 'platform', cause: 'inactivity' })),
+    ).toEqual([{ userId: USER }, { lapseMentorId: MENTOR_ID }]);
   });
 
   it('потока нет — пусто, даже когда по таблице адресат был бы ментор', async () => {

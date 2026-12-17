@@ -1,9 +1,11 @@
+import { MODULE_OUTCOMES } from '@o-scl/domain/stream/contract';
 import { allowAll, F, type OutputOf, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import {
   CampaignAuthorRoleSchema,
   CampaignContextSchema,
   epochMsField,
+  StudentLeftBySchema,
   StudentOutcomeSchema,
 } from '../../shared/campaign-fields';
 import { ReviewCampaignArDef } from '../review-campaign.ar';
@@ -20,6 +22,18 @@ const MyCampaignCard = v.object({
   myRole: CampaignAuthorRoleSchema,
   expiresAt: epochMsField('закрытия окна'),
   subjectOutcome: StudentOutcomeSchema,
+  moduleOutcome: v.optional(
+    F.picklist(
+      MODULE_OUTCOMES,
+      'итог модуля на момент открытия окна «завершил»; у прежних окон нет',
+    ),
+  ),
+  leftBy: v.pipe(
+    v.optional(StudentLeftBySchema),
+    v.description(
+      'Кто закончил учёбу в окне «ушёл»: сам или «перестал учиться»; у прежних окон нет',
+    ),
+  ),
   daysLeft: count('Остаток окна в днях (0 — окно закрыто)'),
   progress: v.pipe(
     v.object({
@@ -40,7 +54,7 @@ export const GetMyCampaignsUcDef = UseCaseDef.define({
   name: 'getMyCampaigns',
   label: 'Мои кампании отзывов',
   description:
-    'Живые кампании отзывов, где пользователь — субъект окна или ментор потока: роль, остаток окна и прогресс отзывов.',
+    'Живые кампании отзывов, где пользователь — субъект окна или ментор потока: роль, как кончилась учёба, остаток окна и прогресс отзывов.',
   type: 'query',
   aggregate: ReviewCampaignArDef,
   callers: ['user'],

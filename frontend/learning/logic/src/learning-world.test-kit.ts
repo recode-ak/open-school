@@ -141,6 +141,7 @@ export const streamOf = (
   status: 'enrollment',
   contentSnapshot: [],
   requiresEnrollmentKey: false,
+  idleTermDays: 30,
   canManage: false,
   canActivate: false,
   canComplete: false,
@@ -470,6 +471,8 @@ export type OwnSeed = {
   readonly session?: WorldSession;
   /** Признак домена «ждёт итога»; по умолчанию — как считает домен: учится и дерево пройдено. */
   readonly awaitsOutcome?: boolean;
+  /** Признаки исхода записи (`outcome.signs`); по умолчанию признаков нет. */
+  readonly signs?: readonly StudentView['outcome']['signs'][number][];
 };
 
 type OwnEntry = {
@@ -501,7 +504,7 @@ const ownStudent = (seed: OwnSeed) => {
           : status === 'requested' || status === 'declined'
             ? status
             : ('completed' as const),
-      signs: [],
+      signs: [...(seed.signs ?? [])],
     },
     inProgress: live,
     enrolled: status === 'enrolled',

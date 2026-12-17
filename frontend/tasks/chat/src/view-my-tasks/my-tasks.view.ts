@@ -1,246 +1,161 @@
-import { WISH_PENDING_NOTE } from '@o-scl/fe-courses-chat/public';
 import { ContactLinks } from '@o-scl/fe-profile-chat/public';
-import { QUESTIONNAIRE_WORDS } from '@o-scl/fe-questionnaire-chat/public';
-import { GROUP_REQUEST_HEAD } from '@o-scl/fe-streams-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import { MyTasksScreenDef, type PersonVo } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
-import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import {
+  PlugLines,
+  ScreenPresenter,
+  TextBuilder,
+  ViewRows,
+} from 'dmg-ui/chat-ui';
 
 type Data = NonNullable<DataOf<typeof MyTasksScreenDef>>;
 type Card = NonNullable<Data['card']>;
-type JoinCard = Extract<Card, { kind: 'groupJoinRequest' }>;
-type OutsiderCard = Extract<Card, { kind: 'groupOutsider' }>;
-type QuestionnaireCard = Extract<Card, { kind: 'questionnaireComplete' }>;
-type Decided = NonNullable<Data['decided']>;
-type JoinDecided = Extract<Decided, { kind: 'groupJoinRequest' }>;
-type OutsiderDecided = Extract<Decided, { kind: 'groupOutsider' }>;
+type CaseCard = Extract<Card, { kind: 'case' }>;
+
+/** Ключ ряда вариантов вклада: ряд — первый в клавиатуре карточки. */
+const DECIDE = 'decide';
 
 /** Имя вместо имени человека дела, когда профиль не прочитан. */
 const NO_NAME = 'Без имени';
 
-/** Слова «Моих задач» в беседе. */
+/** Слова «Моих задач» в беседе: только сервиса — тексты дела приносит вклад. */
 const TEXTS = {
   head: '📋 Мои задачи',
-  joinHead: GROUP_REQUEST_HEAD,
-  joinContext:
-    'Просится в группу студентов школы, но не учится в потоке и не работает в школе. Примешь — войдёт в группу; отклонишь — не войдёт, бот напишет ему почему.',
   other: 'Дело без карточки: реши его по сообщению-уведомлению.',
   empty: 'Ничего не ждёт. Новое дело придёт сообщением и появится здесь.',
   who: '👤 Кто:',
   waits: '⏳ Ждёт:',
-  requestedToday: 'подана сегодня',
-  joinedToday: 'вошёл сегодня',
+  today: 'с сегодня',
   lessThanDay: 'меньше суток',
-  joinAlready: {
-    approved: 'ℹ️ Это дело уже решено: заявка принята.',
-    declined: 'ℹ️ Это дело уже решено: заявка отклонена.',
-  },
-  outsiderHead: '🚪 Участник без основания',
-  outsiderContext:
-    'Вошёл в группу студентов школы, но не учится в потоке и не работает в школе. Исключишь — бот напишет ему почему и как вернуться; оставишь — больше не спрошу.',
-  outsiderAlready: {
-    excluded: 'ℹ️ Это дело уже решено: участник исключён.',
-    kept: 'ℹ️ Это дело уже решено: участник оставлен.',
-    gone: 'ℹ️ Решать уже не нужно: человек вышел из группы или теперь учится.',
-  },
-  questionnaireHead: '📝 Завершить анкету',
-  questionnaireUnfinished: 'Анкета не закончена.',
-  questionnaireContext: WISH_PENDING_NOTE,
-  course: '📚 Курс:',
-  remaining: '❓ Осталось вопросов:',
 } as const;
 
 /**
- * Значение строки «⏳ Ждёт:»: «3 дн., с 8 дек.»; дата не прочитана — «3 дн.»;
- * начало дела сегодня — `today` («подана сегодня», «вошёл сегодня»); сегодня и
- * даты нет — «меньше суток».
+ * Текст «Моих задач»: шапка «k из N», тексты показа вклада и строки сервиса —
+ * «о ком», «сколько ждёт», «✉️» и варианты; собирает один `TextBuilder`.
  */
-const waiting = (
-  days: number,
-  since: string | undefined,
-  today: string,
-): string => {
-  if (days === 0) return since === undefined ? TEXTS.lessThanDay : today;
-  return since === undefined ? `${days} дн.` : `${days} дн., с ${since}`;
-};
+class MyTasksCardText {
+  private readonly text = new TextBuilder();
 
-/** Начало карточки: вид дела и пояснение к нему — каждое своим абзацем. */
-const head = (text: TextBuilder, kind: string, context: string) =>
-  text.bold(kind).paragraph().text(context).paragraph();
+  constructor(private readonly zone: LocalZone) {}
 
-/** Строка «подпись: значение»: подпись жирным, перед ней — перенос. */
-const row = (text: TextBuilder, label: string, value: string) =>
-  text.line().bold(label).text(` ${value}`);
+  /** Текст экрана по данным. */
+  static of(data: Data, zone: LocalZone): TextBuilder {
+    return new MyTasksCardText(zone).screen(data);
+  }
 
-/** Строки «👤 Кто:» и «💬 Ник:»: нет ника — нет строки; нет профиля — «👤 Кто: Без имени». */
-const who = (text: TextBuilder, person: PersonVo | undefined) => {
-  text.bold(TEXTS.who).text(` ${person?.name ?? NO_NAME}`);
-  if (person !== undefined) {
+  private screen(data: Data): TextBuilder {
+    const { text } = this;
+    if (data.card === undefined) {
+      return text.bold(TEXTS.head).paragraph().text(TEXTS.empty);
+    }
+    text.bold(`${TEXTS.head} · ${data.page + 1} из ${data.total}`).paragraph();
+    if (data.card.kind === 'other') {
+      return text
+        .text(TEXTS.other)
+        .line()
+        .bold(TEXTS.waits)
+        .text(` ${MyTasksCardText.days(data.card.waitingDays)}`);
+    }
+    this.caseLines(data.card);
+    return text;
+  }
+
+  /**
+   * Карточка дела с вкладом: «что случилось», описание и факты — абзацами,
+   * о ком и сколько ждёт, варианты.
+   */
+  private caseLines(card: CaseCard): void {
+    const { text } = this;
+    const { title, lines = [], facts = [] } = card.case.texts;
+    if (title !== undefined) text.bold(title);
+    this.block(lines);
+    this.block(facts);
+    if (card.about !== undefined || card.waiting !== undefined) {
+      text.paragraph();
+      if (card.about !== undefined) this.who(card.about.person);
+      if (card.waiting !== undefined) {
+        if (card.about !== undefined) text.line();
+        text.bold(TEXTS.waits).text(` ${this.waiting(card.waiting)}`);
+      }
+    }
+    if (card.about?.directClosed === true) {
+      (card.about.person === undefined
+        ? ContactLinks.anonymous()
+        : ContactLinks.of(card.about.person)
+      ).appendDirectClosed(text.paragraph());
+    }
+    const variants = PlugLines.variants(card.case);
+    if (variants.length > 0) text.paragraph();
+    variants.forEach((line, at) => {
+      if (at > 0) text.line();
+      text.text(line);
+    });
+  }
+
+  /** Блок строк дела абзацем — описание или факты; пустой — без абзаца. */
+  private block(lines: readonly string[]): void {
+    if (lines.length === 0) return;
+    this.text.paragraph();
+    lines.forEach((line, at) => {
+      if (at > 0) this.text.line();
+      this.text.text(line);
+    });
+  }
+
+  /** Строки «👤 Кто:» и «💬 Ник:»: нет ника — нет строки; нет профиля — «Без имени». */
+  private who(person: PersonVo | undefined): void {
+    this.text.bold(TEXTS.who).text(` ${person?.name ?? NO_NAME}`);
+    if (person === undefined) return;
     const contact = ContactLinks.of(person);
     if (contact.hasNick) {
-      text.line();
-      contact.appendNick(text);
+      this.text.line();
+      contact.appendNick(this.text);
     }
   }
-};
 
-/** Итог решения заявки в группу: исход и имя; уже решил другой — только исход. */
-const joinDecidedLine = (decided: JoinDecided): string => {
-  if (decided.already) return TEXTS.joinAlready[decided.outcome];
-  const name = decided.person?.name ?? NO_NAME;
-  return decided.outcome === 'approved'
-    ? `✅ Заявка принята: ${name} в группе студентов.`
-    : `❌ Заявка отклонена: ${name}.`;
-};
-
-/**
- * Итог решения об участнике без основания: исход и имя; уже решил другой или
- * участник уже не ждёт — только исход.
- */
-const outsiderDecidedLine = (decided: OutsiderDecided): string => {
-  if (decided.already || decided.outcome === 'gone') {
-    return TEXTS.outsiderAlready[decided.outcome];
+  /** Значение «⏳ Ждёт:»: сегодня — «с сегодня», иначе «3 дн., с 8 дек.». */
+  private waiting({ days, since }: { days: number; since: number }): string {
+    return days === 0
+      ? TEXTS.today
+      : `${days} дн., с ${this.zone.formatShortDate(since)}`;
   }
-  const name = decided.person?.name ?? NO_NAME;
-  return decided.outcome === 'excluded'
-    ? `🚪 Участник исключён из группы студентов: ${name}.`
-    : `✅ Участник оставлен в группе студентов: ${name}.`;
-};
 
-/** Строка итога прошлого нажатия — по виду дела, у каждого вида своя ветка. */
-const decidedLine = (decided: Decided): string => {
-  switch (decided.kind) {
-    case 'groupJoinRequest':
-      return joinDecidedLine(decided);
-    case 'groupOutsider':
-      return outsiderDecidedLine(decided);
+  /** Дни дела без вклада: сегодня — «меньше суток». */
+  private static days(days: number): string {
+    return days === 0 ? TEXTS.lessThanDay : `${days} дн.`;
   }
-};
-
-/** Строка «✉️» отдельным абзацем: бот человеку не напишет, ник — если есть; профиля нет — «как найдёшь». */
-const directClosed = (text: TextBuilder, person: PersonVo | undefined) =>
-  (person === undefined
-    ? ContactLinks.anonymous()
-    : ContactLinks.of(person)
-  ).appendDirectClosed(text.paragraph());
-
-/** Карточка заявки: вид, пояснение, «👤 Кто:», «💬 Ник:», «⏳ Ждёт:» с датой подачи; личный чат закрыт — строка «✉️». */
-const joinCard = (text: TextBuilder, card: JoinCard, zone: LocalZone) => {
-  head(text, TEXTS.joinHead, TEXTS.joinContext);
-  who(text, card.person);
-  row(
-    text,
-    TEXTS.waits,
-    waiting(
-      card.waitingDays,
-      card.requestedAt === undefined
-        ? undefined
-        : zone.formatShortDate(card.requestedAt),
-      TEXTS.requestedToday,
-    ),
-  );
-  if (card.directClosed) directClosed(text, card.person);
-};
+}
 
 /**
- * Карточка участника без основания: вид, пояснение, «👤 Кто:», «💬 Ник:» и
- * «⏳ Ждёт: 9 дн., с 2 дек.» — с момента входа, как у заявки (вошёл сегодня —
- * «вошёл сегодня»; момент входа не прочитан — «N дн.» от открытия задачи);
- * личный чат закрыт — строка «✉️».
- */
-const outsiderCard = (
-  text: TextBuilder,
-  card: OutsiderCard,
-  zone: LocalZone,
-) => {
-  head(text, TEXTS.outsiderHead, TEXTS.outsiderContext);
-  who(text, card.person);
-  row(
-    text,
-    TEXTS.waits,
-    waiting(
-      card.waitingDays,
-      card.since === undefined ? undefined : zone.formatShortDate(card.since),
-      TEXTS.joinedToday,
-    ),
-  );
-  if (card.directClosed) directClosed(text, card.person);
-};
-
-/**
- * Карточка начатой анкеты: вид, пояснение (с курсом — «Анкета по курсу «…» не
- * закончена»), «📚 Курс:» (курса нет — строки нет) и «❓ Осталось вопросов: k
- * из N». «Ждёт» нет: дело своё, а не чужое решение.
- */
-const questionnaireCard = (text: TextBuilder, card: QuestionnaireCard) => {
-  const unfinished =
-    card.course === undefined
-      ? TEXTS.questionnaireUnfinished
-      : `${QUESTIONNAIRE_WORDS.ofCourse(card.course)} не закончена.`;
-  head(
-    text,
-    TEXTS.questionnaireHead,
-    `${unfinished} ${TEXTS.questionnaireContext}`,
-  );
-  if (card.course !== undefined) {
-    text.bold(TEXTS.course).text(` ${card.course}`).line();
-  }
-  text.bold(TEXTS.remaining).text(` ${card.remaining} из ${card.total}`);
-};
-
-/**
- * «Мои задачи» в беседе: первым абзацем — строка итога прошлого нажатия
- * (если есть), затем «📋 Мои задачи · k из N» и карточка дела: вид дела,
- * пояснение и строки «эмодзи подпись: значение», как на экране заявки, —
- * абзацами. У обоих видов — «👤 Кто:», «💬 Ник:» (ссылкой) и «⏳ Ждёт:» с
- * датой начала дела по зоне места; у начатой анкеты — курс и «Осталось
- * вопросов»; незнакомое дело — подсказка решить по уведомлению. Автокнопки
- * «Назад» нет: её место у «↩️ Главное меню» (пометка `back` в Def).
- * Дел нет — «Ничего не ждёт…». Ряды: решения (у анкеты — «Продолжить» и
- * «Прервать»), листание; «Профиль» и «Главное меню» — каждая своим рядом.
+ * «Мои задачи» в беседе — представление сервиса: «📋 Мои задачи · k из N»
+ * жирным; карточка дела — тексты показа вклада («что случилось» жирным,
+ * сведения построчно; строку уведомления `notice` карточка не печатает);
+ * абзацем — «👤 Кто:», «💬 Ник:» (по «о ком») и «⏳ Ждёт:» («с сегодня» или
+ * «N дн., с <дата>» по зоне места); строка «✉️», если бот не сможет человеку
+ * написать; абзацем — строки вариантов «подпись — что будет». Дело без
+ * вклада — подсказка решить по уведомлению и дни от открытия задачи; дел нет —
+ * «Ничего не ждёт…». Кнопки: варианты вклада — первым рядом в порядке показа
+ * (пакет кладёт их после действий экрана — представление переставляет), затем
+ * «Профиль», листание рядом и «↩️ Главное меню» (вместо автокнопки «Назад»,
+ * пометка `back`). Слов видов дел у сервиса нет.
  */
 export const MyTasksView = ScreenPresenter.of(MyTasksScreenDef, {
   render: ({ data, context }, kit) => {
     if (data === undefined) return kit.message(MyTasksScreenDef.label);
-    const text = new TextBuilder();
-    if (data.decided !== undefined) {
-      text.text(decidedLine(data.decided)).paragraph();
-    }
-    if (data.card === undefined) {
-      text.bold(TEXTS.head).paragraph().text(TEXTS.empty);
-    } else {
-      text
-        .bold(`${TEXTS.head} · ${data.page + 1} из ${data.total}`)
-        .paragraph();
-      const zone = LocalZone.of(context.timeZone);
-      if (data.card.kind === 'groupJoinRequest') {
-        joinCard(text, data.card, zone);
-      } else if (data.card.kind === 'groupOutsider') {
-        outsiderCard(text, data.card, zone);
-      } else if (data.card.kind === 'questionnaireComplete') {
-        questionnaireCard(text, data.card);
-      } else {
-        text.text(TEXTS.other);
-        row(
-          text,
-          TEXTS.waits,
-          waiting(data.card.waitingDays, undefined, TEXTS.lessThanDay),
-        );
-      }
-    }
+    const variants =
+      data.card?.kind === 'case'
+        ? data.card.case.variants.map((variant) => variant.action)
+        : [];
+    const options = ViewRows.of(kit.options)
+      .join(DECIDE, variants)
+      .join('pages', ['prev', 'next']).options;
     return kit.message(
-      text.build(),
-      ViewRows.of(kit.options)
-        .join('decide', [
-          'approve',
-          'decline',
-          'exclude',
-          'keep',
-          'continueQuestionnaire',
-          'abandonQuestionnaire',
-        ])
-        .join('pages', ['prev', 'next']).options,
+      MyTasksCardText.of(data, LocalZone.of(context.timeZone)).build(),
+      [
+        ...options.filter((option) => option.row === DECIDE),
+        ...options.filter((option) => option.row !== DECIDE),
+      ],
     );
   },
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { InactivitySweepJobDef } from '@o-scl/domain/stream';
+import { InactivitySweepJobDef, type StudentState } from '@o-scl/domain/stream';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
@@ -20,13 +20,11 @@ import {
 } from '../uc/student-uc.fixture';
 import { InactivitySweepJob } from './inactivity-sweep.job';
 
-// Перенос `api/student/inactivity-sweep-job.test.ts`: предупреждение на 5-й
-// день и расписание повтора через 2 дня. Пороги и отбор записей — в домене
-// (`student.ar.test.ts`, `student.json-repo.test.ts`). Job доменный:
-// пользователя и ментора не читает, события — по одному на запись (UoW).
-// Ждущему итога (`platform/domain/docs/stream.md` §4) отметки бездействия не
-// выдаются: правило — в Ar и `StudentProgressDqs`, здесь — что Job берёт
-// снимок своего потока каждой записи и читает потоки пакетно.
+// Обход простоя: правило «кому сообщить» — в домене (`student.ar.test.ts`,
+// Д-2…Д-8), отбор «зачислен | учится» — `student.json-repo.test.ts`. Здесь —
+// что Job берёт статус и снимок потока каждой записи (потоки — одним
+// запросом), публикует события по одному на запись (UoW) и не повторяет их.
+// Ждущему итога (`platform/domain/docs/stream.md` §4) отметок нет.
 
 const OTHER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 let env: ReturnType<typeof makeEnv>;
@@ -44,9 +42,16 @@ beforeEach(() => {
   env = makeEnv();
 });
 
-describe('InactivitySweepJob — пороги', () => {
-  it('5 дней без шагов (от enrolledAt): предупреждение студенту, маркер записан', async () => {
-    env.seedStudents(studentState('enrolled'));
+describe('InactivitySweepJob — только записи «учится» в идущем потоке (Д-12)', () => {
+  it('две записи в двух идущих потоках, 5-й день — два inactivityWarning (оба потока прочитаны)', async () => {
+    env.seedStreams(
+      streamOf('active'),
+      streamOf('active', { uuid: OTHER_STREAM }),
+    );
+    env.seedStudents(
+      studentState('active'),
+      studentState('active', { uuid: OTHER, streamId: OTHER_STREAM }),
+    );
 
     await sweepAt(5);
 
@@ -55,29 +60,57 @@ describe('InactivitySweepJob — пороги', () => {
         'stream.student.inactivityWarning',
         { studentId: STUDENT, userId: USER, streamId: STREAM, days: 5 },
       ],
+      [
+        'stream.student.inactivityWarning',
+        { studentId: OTHER, userId: USER, streamId: OTHER_STREAM, days: 5 },
+      ],
     ]);
     expect(stored().notices).toEqual([
       { kind: 'inactivity_warn_student', sentAt: T0 + 5 * DAY },
     ]);
   });
-});
 
-describe('InactivitySweepJob — заявка в идущий поток', () => {
-  it('заявка (requested) не обходится: через 30 дней ни событий, ни записи', async () => {
-    env.seedStudents(studentState('requested'));
+  it('повтор прогона в тот же день — ничего', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(studentState('active'));
+    await sweepAt(5);
+    env.ctx.published.length = 0;
+
+    await sweepAt(5);
+
+    expect(env.ctx.published).toEqual([]);
+  });
+
+  it.each([
+    ['зачисленный в поток в наборе', 'enrollment', 'enrolled'],
+    ['учащийся в потоке в наборе', 'enrollment', 'active'],
+    ['учащийся в завершённом потоке', 'completed', 'active'],
+  ] as const)(
+    '%s — через 30 дней ни событий, ни записи',
+    async (_, stream, status) => {
+      env.seedStreams(streamOf(stream));
+      env.seedStudents(studentState(status));
+
+      await sweepAt(30);
+
+      expect(env.ctx.published).toEqual([]);
+      expect(env.students.saved).toEqual([]);
+    },
+  );
+
+  it('поток записи не найден — простой не идёт', async () => {
+    env.seedStudents(studentState('active'));
 
     await sweepAt(30);
 
     expect(env.ctx.published).toEqual([]);
-    expect(env.students.saved).toEqual([]);
   });
-});
 
-describe('InactivitySweepJob — повтор «через 2 дня»', () => {
-  it('на 5-й — студенту; на 6-й тихо; на 7-й студенту и ментору; на 8-й тихо; на 9-й оба', async () => {
+  it('7-й день — inactivityReported ментору; 9-й — ничего (повтора нет)', async () => {
+    env.seedStreams(streamOf('active'));
     env.seedStudents(studentState('active'));
     const seen: string[][] = [];
-    for (const day of [5, 6, 7, 8, 9]) {
+    for (const day of [5, 6, 7, 9]) {
       env.ctx.published.length = 0;
       await sweepAt(day);
       seen.push(names().map((n) => n.split('.').at(-1) ?? n));
@@ -85,10 +118,21 @@ describe('InactivitySweepJob — повтор «через 2 дня»', () => {
     expect(seen).toEqual([
       ['inactivityWarning'],
       [],
-      ['inactivityWarning', 'inactivityRemoveCandidate'],
+      ['inactivityReported'],
       [],
-      ['inactivityWarning', 'inactivityRemoveCandidate'],
     ]);
+  });
+});
+
+describe('InactivitySweepJob — заявка в идущий поток', () => {
+  it('заявка (requested) не обходится: через 30 дней ни событий, ни записи', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(studentState('requested'));
+
+    await sweepAt(30);
+
+    expect(env.ctx.published).toEqual([]);
+    expect(env.students.saved).toEqual([]);
   });
 });
 
@@ -144,7 +188,7 @@ describe('InactivitySweepJob — ждущий итога', () => {
       ]),
     ).toEqual([
       ['inactivityWarning', uuid(2)],
-      ['inactivityRemoveCandidate', uuid(2)],
+      ['inactivityReported', uuid(2)],
     ]);
     expect(noticed(1)).toEqual([]);
     expect(
@@ -247,5 +291,87 @@ describe('InactivitySweepJob — две живые записи одного ч�
     expect(stored(SECOND).notices).toEqual([
       { kind: 'inactivity_warn_student', sentAt: T0 + 6 * DAY },
     ]);
+  });
+});
+
+// Д-19 (Ф5): цепочка срока без занятий — правило в `StudentAr` (Д-4…Д-12);
+// здесь — что срок читается из своего потока, запись платформы уходит из UoW
+// записи и отказ одной записи не останавливает другие.
+describe('InactivitySweepJob — срок без занятий', () => {
+  /** Учится с `T0`, отметки 5/7 уже стоят: обход говорит только о сроке. */
+  const idle = (extra: Partial<StudentState> = {}) =>
+    studentState('active', {
+      activeSince: T0,
+      notices: [
+        { kind: 'inactivity_warn_student', sentAt: T0 + 5 * DAY },
+        { kind: 'inactivity_warn_mentor', sentAt: T0 + 7 * DAY },
+      ],
+      ...extra,
+    });
+  const lapseEvents = () =>
+    env.ctx.published
+      .filter((e) => e.name.startsWith('stream.student.lapse'))
+      .map((e) => [e.name, e.payload]);
+
+  it('12-й день в потоках со сроками 10 и 30 — предупреждение только в первом', async () => {
+    env.seedStreams(
+      streamOf('active', { idleTermDays: 10 }),
+      streamOf('active', { uuid: OTHER_STREAM }),
+    );
+    env.seedStudents(idle(), idle({ uuid: OTHER, streamId: OTHER_STREAM }));
+
+    await sweepAt(12);
+
+    expect(lapseEvents()).toEqual([
+      [
+        'stream.student.lapseWarning',
+        { studentId: STUDENT, userId: USER, streamId: STREAM, days: 12 },
+      ],
+    ]);
+    expect(stored().lapseWarnings).toEqual({ studentAt: T0 + 12 * DAY });
+    expect(stored(OTHER).lapseWarnings).toBeUndefined();
+  });
+
+  it('предупреждение ментору два дня назад — запись платформы, событие abandoned из UoW; повтор в тот же день — ничего', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      idle({
+        lapseWarnings: { studentAt: T0 + 30 * DAY, mentorAt: T0 + 32 * DAY },
+      }),
+    );
+
+    await sweepAt(34);
+
+    expect(env.ctx.published.map((e) => [e.name, e.payload])).toEqual([
+      [
+        'stream.student.abandoned',
+        {
+          studentId: STUDENT,
+          userId: USER,
+          streamId: STREAM,
+          who: 'platform',
+          cause: 'inactivity',
+        },
+      ],
+    ]);
+    expect(stored()).toMatchObject({
+      status: 'abandoned',
+      abandonDetails: { who: 'platform', cause: 'inactivity' },
+    });
+
+    env.ctx.published.length = 0;
+    await sweepAt(34);
+    expect(env.ctx.published).toEqual([]);
+  });
+
+  it('сбой записи одной записи не останавливает другую — {processed: 1, failed: 1}', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(idle(), idle({ uuid: OTHER }));
+    env.students.failOn(STUDENT);
+
+    const report = await sweepAt(30);
+
+    expect(report).toEqual({ processed: 1, failed: 1 });
+    expect(stored(OTHER).lapseWarnings).toEqual({ studentAt: T0 + 30 * DAY });
   });
 });

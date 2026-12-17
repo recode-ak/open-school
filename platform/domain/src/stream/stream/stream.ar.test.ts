@@ -917,3 +917,79 @@ describe('StreamAr — напоминание об удалении темы', (
     expect(early.pullEvents()).toEqual([]);
   });
 });
+
+// Д-2 (Ф5): срок без занятий — одно место умолчания (`idleTermDays()`), наружу
+// всегда действующее значение; правка — пока поток в работе, «изменён» —
+// относительно действующего срока, а не сырого поля.
+describe('StreamAr — срок без занятий', () => {
+  it('без поля — 30, с полем — своё; вид отдаёт то же', () => {
+    const plain = restore('active');
+    const own = restore('active', { idleTermDays: 14 });
+
+    expect(plain.idleTermDays()).toBe(30);
+    expect(plain.view().idleTermDays).toBe(30);
+    expect(own.idleTermDays()).toBe(14);
+    expect(own.view().idleTermDays).toBe(14);
+  });
+
+  it.each(['enrollment', 'active'] as const)(
+    '%s: срок 14 — changed, поле 14, версия растёт',
+    (status) => {
+      const ar = restore(status);
+
+      expect(expectOk(ar.edit({ idleTermDays: 14 }, T1))).toBe('changed');
+
+      expect(ar.snapshot()).toEqual({
+        ...stored(status),
+        idleTermDays: 14,
+        updatedAt: T1,
+        version: 1,
+      });
+    },
+  );
+
+  it.each([
+    ['30 у потока без поля', {}, 30],
+    ['14 у потока с 14', { idleTermDays: 14 }, 14],
+  ] as const)(
+    '%s — unchanged, версия и updatedAt не растут',
+    (_, extra, days) => {
+      const ar = restore('active', extra);
+
+      expect(expectOk(ar.edit({ idleTermDays: days }, T1))).toBe('unchanged');
+
+      expect(ar.snapshot()).toEqual(stored('active', extra));
+    },
+  );
+
+  it('завершённый — STREAM_IDLE_TERM_CLOSED, состояние не меняется', () => {
+    const ar = restore('completed');
+
+    expectErr(ar.edit({ idleTermDays: 14 }, T1), 'STREAM_IDLE_TERM_CLOSED');
+
+    expect(ar.snapshot()).toEqual(stored('completed'));
+  });
+
+  it('завершённый, прежний срок — не изменённое поле, отказа нет', () => {
+    const ar = restore('completed');
+
+    expect(expectOk(ar.edit({ idleTermDays: 30 }, T1))).toBe('unchanged');
+  });
+
+  it('архив — STREAM_ARCHIVED_READONLY', () => {
+    const ar = restore('archived');
+
+    expectErr(ar.edit({ idleTermDays: 14 }, T1), 'STREAM_ARCHIVED_READONLY');
+  });
+
+  it('срок и описание одной правкой у завершённого — отказ, описание тоже не записано', () => {
+    const ar = restore('completed');
+
+    expectErr(
+      ar.edit({ idleTermDays: 14, description: 'Другое' }, T1),
+      'STREAM_IDLE_TERM_CLOSED',
+    );
+
+    expect(ar.snapshot()).toEqual(stored('completed'));
+  });
+});

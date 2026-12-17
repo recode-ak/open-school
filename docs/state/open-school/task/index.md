@@ -12,7 +12,7 @@
 
 ## Связи
 
-- ← Зависит от: [Анкеты](../questionnaire/index.md), [Потоки](../stream/index.md)
+- ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Анкеты](../questionnaire/index.md), [Потоки](../stream/index.md)
 
 ## Состав
 
@@ -20,6 +20,7 @@
 |---|---|
 | Агрегат | 1 |
 | UC | 4 |
+| [Событие](events.md) | 1 |
 
 ## Агрегат
 

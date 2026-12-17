@@ -11,7 +11,6 @@
 ## Вход
 
 - Старт: [📊 Прогресс студента](studyProgress.md)
-- Уведомление [🏁 Студент прошёл программу](../streams/programFinished.md), событие [Студент прошёл программу модуля](../../open-school/stream/events.md#student/programFinished) → [📊 Прогресс студента](studyProgress.md)
 - Действие [📊 Мой прогресс](studyHub.md#toProgress) на экране [🎓 Моя учёба](studyHub.md) → [📊 Прогресс студента](studyProgress.md)
 - Действие [⬅️ К студенту](../mentoring/studentHistory.md#toStudent) на экране [📜 История шагов](../mentoring/studentHistory.md) → [📊 Прогресс студента](studyProgress.md)
 - Действие [📊 Прогресс](../streams/studentCard.md#progress) на экране [🎓 Карточка студента](../streams/studentCard.md) → [📊 Прогресс студента](studyProgress.md)

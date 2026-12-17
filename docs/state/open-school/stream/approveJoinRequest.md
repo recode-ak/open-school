@@ -13,7 +13,7 @@
 - → Публикует: [Заявка на вход одобрена](events.md#group-participant/joinApproved)
 - → Отказывает ошибкой: [Участник группы не найден](errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Заявка уже решена](errors.md#group-participant/GROUP_PARTICIPANT_REQUEST_NOT_PENDING)
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
-- ← Вызывает UC: [✅ Принять](../../openSchoolUi/streams/groupRequest.md#approve), [✅ Принять заявку](../../openSchoolUi/tasks/myTasks.md#approve)
+- ← Вызывает UC: [✅ Принять заявку](../../openSchoolUi/streams/index.md#groupJoinTask/approve), [✅ Принять](../../openSchoolUi/streams/groupRequest.md#approve)
 
 ## Свойства
 

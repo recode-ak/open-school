@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { USER_NAME_DEFAULT } from '@o-scl/domain/user/contract';
-import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
-import { waitUntil } from '../helpers/wait-until';
+import { EnrollmentRequestScreenDef } from '@o-scl/ui';
+import { type BotPerson, BotWorld } from '../helpers/bot-world';
 
 // Профиль на боевой сборке: «👤 Профиль» главного меню → своя карточка →
 // «✏️ Имя» (непригодное имя не принимается, пригодное сохраняется и открывает
@@ -55,6 +55,13 @@ const labelsOfLast = (person: BotPerson) =>
     .map((button) => button.text);
 
 /** Тексты последних `count` сообщений: выход экрана и карточка могут прийти двумя сообщениями. */
+/** Кнопка последнего сообщения, подпись которой начинается с `prefix`. */
+const pressStarting = async (person: BotPerson, prefix: string) => {
+  const label = labelsOfLast(person).find((text) => text.startsWith(prefix));
+  if (label === undefined) throw new Error(`нет кнопки «${prefix}…»`);
+  await person.press(label);
+};
+
 const recent = (person: BotPerson, count = 2) =>
   person
     .lines()
@@ -218,19 +225,13 @@ describe('E2E: профиль — вход из заявки в поток', () 
     await guest.press(STREAM_ROW);
     await guest.press(ENROLL);
     await guest.press(ENROLL);
-    await waitUntil(() =>
-      mentor.lines().some((line) => line.text.includes('Заявка в поток')),
-    );
-    const notice = mentor
-      .lines()
-      .findLast((line) => line.text.includes('Заявка в поток'));
-    const toRequest = notice?.keyboard
-      .flat()
-      .find((b) => b.text !== APPROVE && 'callback_data' in b);
-    if (notice === undefined || toRequest === undefined) {
-      throw new Error('нет уведомления о заявке или ссылки на экран заявки');
-    }
-    await mentor.tap(buttonData(notice, toRequest.text), notice.message_id);
+    // Вход ментора — карточка потока → «📨 Заявки (N)» → строка заявки.
+    await mentor.say('/start');
+    await mentor.press('🏫 Школа');
+    await mentor.press('📚 Потоки');
+    await mentor.press(STREAM_ROW);
+    await pressStarting(mentor, '📨 Заявки');
+    await pressStarting(mentor, GUEST_NAME);
 
     expect(labelsOfLast(mentor)).toContain(PROFILE);
 
@@ -239,7 +240,7 @@ describe('E2E: профиль — вход из заявки в поток', () 
     expect(mentor.last().text).toContain(`👤 ${GUEST_NAME}`);
     await mentor.press(BACK);
 
-    expect(mentor.last().text).toContain('Заявка в поток');
+    expect(mentor.last().text).toContain(EnrollmentRequestScreenDef.label);
     expect(labelsOfLast(mentor)).toEqual(
       expect.arrayContaining([APPROVE, PROFILE]),
     );

@@ -6,14 +6,13 @@
 
 Кампания отзывов: прогресс автора и список адресатов, о ком можно написать.
 
-Код: `platform/ui/src/peer-review/write-reviews/review-campaign.screen.ts`, `frontend/peer-review/logic/src/write-reviews/review-campaign.scode.ts`, `frontend/peer-review/chat/src/write-reviews/review-campaign.view.ts`
+Код: `platform/ui/src/peer-review/shared/review-campaign.screen.ts`, `frontend/peer-review/logic/src/shared/review-campaign.scode.ts`, `frontend/peer-review/chat/src/shared/review-campaign.view.ts`
 
 ## Связи
 
 - → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
-- ← Включает: [Отзывы](writeReviews.md)
-- ← Ведёт на экран: [Открыть окно](reviewHub.md#open)
-- ← Ведёт на экран: [Окно отзывов о подопечном](mentorInvited.md), [Окно отзывов открыто](subjectInvited.md)
+- ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзывы](writeReviews.md)
+- ← Ведёт на экран: [Открыть окно](reviewHub.md#open), [✍️ Написать отзывы](index.md#subjectReviewsTask/write)
 
 ## Состав
 
@@ -31,7 +30,7 @@
 ## Свойства
 
 - `hint`: Выбери, о ком расскажешь, пока окно открыто
-- `examples`: student, unnamed, dropped, neverStarted, mentor, mentorDropped, closed, missing
+- `examples`: student, unnamed, dropped, neverStarted, mentor, mentorDropped, stopped, mentorStopped, closed, missing
 
 ### `params`
 

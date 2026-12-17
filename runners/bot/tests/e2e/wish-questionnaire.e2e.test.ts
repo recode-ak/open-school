@@ -168,6 +168,10 @@ describe('желание на анкетный курс (беседа)', () => {
   /** Тело «Приглашения»: текст пула без `/cancel`, кнопки входа и отказа. */
   const expectInvitation = async (person: UiChatPerson): Promise<void> => {
     expect(person.place().text).toContain(await inviteTextOf());
+    // Е-11 (Т3 Ф3): строка на входе — кто и когда увидит ответы.
+    expect(person.place().text).toContain(
+      'Ответы увидят организаторы школы и ментор потока, когда будет решать твою заявку.',
+    );
     expect(person.place().text).not.toContain('/cancel');
     expect(person.labels()).toEqual(
       expect.arrayContaining([BEGIN, RECONSIDER]),

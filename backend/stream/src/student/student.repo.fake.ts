@@ -31,6 +31,8 @@ export class StudentRepoFake
     this.where(() => true).filter((student) => student.isInProgress());
   findWithOpenSession = async () =>
     this.where(() => true).filter((student) => student.hasOpenSession());
+  findRequested = async () =>
+    this.where(() => true).filter((student) => student.isRequested());
   findGraduates = async () =>
     this.where(() => true).filter((student) => student.isGraduate());
 }

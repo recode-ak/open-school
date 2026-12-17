@@ -4,7 +4,7 @@
 
 **Серия:** `C-DEBT-<n>`
 
-**Последний выданный ID:** C-DEBT-115
+**Последний выданный ID:** C-DEBT-117
 
 ---
 
@@ -85,12 +85,12 @@
 - **Критерий снятия:** неделя считается в одном месте; признака в Месте нет
 
 ### C-DEBT-91: задачи — закрытые не уходят, главное меню читает весь файл
-- **Место:** `backend/task/src/infra/task.json-repo.ts` — `rows()`: каждое чтение (`listMyTasks` при каждом открытии главного меню у любого человека, `openTasks`, `closeTasks`, `syncTasks` заданий сверки потоков и анкет при старте и раз в сутки) читает `task/tasks.json` и разбирает valibot все записи, закрытые задачи из файла не удаляются никогда
+- **Место:** `backend/task/src/infra/task.json-repo.ts` — `rows()`: каждое чтение (`listMyTasks` при каждом открытии главного меню у любого человека, `openTasks`, `closeTasks`, `syncTasks` заданий сверки потоков, анкет и отзывов при старте и раз в сутки) читает `task/tasks.json` и разбирает valibot все записи, закрытые задачи из файла не удаляются никогда
 - **Признак:** `v\.parse\(Rows, raw\)`
 - **Корень:** `backend/task/src/infra/task.json-repo.ts`
-- **Причина:** ревью Ф1 работы `work/archive/2026-12-11-tasks-organizer` (находка 6): файл растёт на «организаторы × решённые дела», а чтение главного экрана растёт вместе с ним. С Т2 карты [tasks](../../../work/maps/tasks.md) — ещё одна запись на каждую начатую обычную анкету (дело «Завершить анкету» её респондента; закрытая реакцией или сверкой остаётся в файле). Закрытые задачи держим: исход дела нужен будущему «кто и когда решил» ([DISC-OS-39](../discussion.md)); срок хранения не решён. **Решено в Т2** (до выпуска вида анкеты): хранение не меняем — рост на анкету до порога размера далёк, отдельное хранение закрытых сейчас — затраты без нагрузки. Тот же приём, что в C-DEBT-80. С Т2 анкета по простою не закрывается: дело «Завершить анкету» и анкета в работе уходят только завершением или «Прервать», поэтому растут и открытые задачи, и выборки — суточная сверка анкет отдаёт все анкеты в работе, обход напоминаний `remindIdleQuestionnaires` раз в 5 минут разбирает весь файл анкет, в том числе анкеты, которым больше нечего слать (итог против плана Т2, заметка 6 — `work/2026-12-12-tasks-questionnaire/reviews/architecture.md` (git `aff17108a`)).
-- **Триггер:** `task/tasks.json` больше ~2 000 записей или 1 МБ; жалоба на задержку главного меню. Датчика у порога нет: размер файла никто не меряет, лог сверки пишется только при изменениях. Кто смотрит — не назначено; кандидат — строка размера `task/tasks.json` в проверке выпуска или число открытых задач вида в логе сверки (data-keeper)
-- **Критерий снятия:** открытые задачи человека читаются без разбора всего файла (индекс открытых, отдельное хранение закрытых или срок хранения закрытых с чисткой сверками владельцев — `sync-organizer-tasks`, `sync-questionnaire-tasks`); признака в Месте нет
+- **Причина:** ревью Ф1 работы `work/archive/2026-12-11-tasks-organizer` (находка 6): файл растёт на «организаторы × решённые дела», а чтение главного экрана растёт вместе с ним. С Т2 карты [tasks](../../../work/maps/tasks.md) — ещё одна запись на каждую начатую обычную анкету (дело «Завершить анкету» её респондента; закрытая реакцией или сверкой остаётся в файле). Закрытые задачи держим: исход дела нужен будущему «кто и когда решил» ([DISC-OS-39](../discussion.md)); срок хранения не решён. **Решено в Т2** (до выпуска вида анкеты): хранение не меняем — рост на анкету до порога размера далёк, отдельное хранение закрытых сейчас — затраты без нагрузки. Тот же приём, что в C-DEBT-80. С Т2 анкета по простою не закрывается: дело «Завершить анкету» и анкета в работе уходят только завершением или «Прервать», поэтому растут и открытые задачи, и выборки — суточная сверка анкет отдаёт все анкеты в работе, обход напоминаний `remindIdleQuestionnaires` раз в 5 минут разбирает весь файл анкет, в том числе анкеты, которым больше нечего слать (итог против плана Т2, заметка 6 — `work/2026-12-12-tasks-questionnaire/reviews/architecture.md` (git `aff17108a`)). С Т3 — дела ментора и студента о простое, итоге и заявке в поток и два дела на окно отзывов (ментору и субъекту); хранение снова не меняли.
+- **Триггер:** `task/tasks.json` больше ~2 000 записей или 1 МБ; жалоба на задержку главного меню. Постоянного датчика у порога нет, лог сверки пишется только при изменениях. Замер — проверкой выпуска с Т3 ([release-check.md](../../guides/testing/release-check.md), «Порядок», «После выкатки»): размер `task/tasks.json` и открытые задачи по видам после первой сверки, только чтение, data-keeper; следующий выпуск с новым видом дела — та же строка
+- **Критерий снятия:** открытые задачи человека читаются без разбора всего файла (индекс открытых, отдельное хранение закрытых или срок хранения закрытых с чисткой сверками владельцев — `sync-organizer-tasks`, `sync-questionnaire-tasks`, `sync-student-tasks`, `sync-review-tasks`); признака в Месте нет
 
 ### C-DEBT-92: срок «ещё ждёт» — число в домене и литерал в текстах
 - **Место:** `frontend/streams/chat/src/student-group/group-join-request-lingering-reminder.view.ts`, `platform/ui/src/streams/student-group/group-join-request-lingering-reminder.notification.ts` — текст «ждёт 3 дня» и `label` уведомления; порог — `JOIN_REQUEST_LINGER_MS` в `platform/domain/src/stream/student-group.const.ts`
@@ -119,25 +119,19 @@
 - **Место:**
   - `platform/domain/src/questionnaire/questionnaire/likert/likert-question.ts` — «полная валидация словаря — в модуле peer-review»: схемы словаря навыков — в `dossier`, проверки ответа по словарю нет нигде
   - `platform/domain/src/wish/wish/er/confirm-wish.er.ts` — JSDoc называет метод `questionnaireTarget`, его нет: цель анкеты — `WishQuestionnaireOwner.parse(…).target()`
-  - `platform/ui/src/streams/view-stream-students/student-card.screen.ts` — описание экрана: «Прогресс» и «История шагов» на обоих входах; код и JSDoc того же экрана — «Прогресс» только на входе по потоку; ошибку повторяет страница состояния `studentCard`
   - `platform/ui/src/learning/view-program/view-program.story.ts` — JSDoc, описание и `goal`: из программы студент входит в занятие; переходов в `studyStep` нет с ручной проверки 0.10.0 (P2)
-  - `platform/ui/src/mentoring/set-student-outcome/student-outcome.screen.ts` — JSDoc ссылается на закрытый долг продукта
-  - `platform/ui/src/peer-review/write-reviews/write-reviews.story.ts` — JSDoc: входы снаружи — меню и приглашение; двери в меню нет (D-OS-13), входы — «✍️ Написать отзывы» хабов учёбы и ментора и ссылки уведомлений
   - `platform/ui/src/peer-review/read-scope-reviews/scope-reviews.screen.ts` — JSDoc: выход «К потоку» принимает мост старого механизма — моста нет (D-OS-14), «К потоку» — действие `toStream`; и код экрана S07
   - `platform/ui/src/streams/new-stream/stream-module-pick.screen.ts` — JSDoc: выход «Мои потоки» принимает мост старого механизма — моста нет, выход — действие `myStreams` на хаб ментора
-  - `platform/ui/src/learning/shared/study-progress.screen.ts` — код экрана несуществующей ui-spec (S06)
   - `platform/ui/src/learning/shared/program-lesson.screen.ts` — описание экрана: остальным читателям — «только заголовки»; гость видит названия проекта и урока из снимка, а шаги урока — «Шаг N» без названия и тела (пример `guest` того же экрана, правило `canReadContent` в `stream.policy.ts`)
   - `platform/ui/src/streams/new-stream/new-stream.story.ts` — JSDoc: мост ведёт дверь «➕ Создать поток» на выбор модуля — моста нет (D-OS-14)
-  - `platform/ui/src/peer-review/peer-review.ui-module.ts` — описание модуля — только написание отзывов, без чтения отзывов потока (`readScopeReviews`); попадает в состояние
   - `frontend/peer-review/chat/src/shared/review-texts.ts` — код экрана несуществующей ui-spec (S02–S07)
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
   - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
-  - `backend/peer-review/src/review-campaign/uc/get-my-campaigns.uc.ts` — то же
   - `backend/peer-review/src/review/uc/get-my-review.uc.test.ts` — то же
   - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же
   - `frontend/learning/logic/src/shared/study-progress.scode.test.ts` — то же
-- **Признак:** `Полная валидация словаря|questionnaireTarget|«Прогресс» и «История шагов» видны всем|войти в занятие с нужного шага|D-DEBT-28|снаружи \(меню, приглашение\)|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|написание отзывов в окнах кампаний|\bS0[2-7]\b`
+- **Признак:** `Полная валидация словаря|questionnaireTarget|войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
 - **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
 - **Триггер:** правка файла из Места — его комментарий или описание чинится тем же коммитом, glob снимается
@@ -154,7 +148,7 @@
 ### C-DEBT-114: уведомления `streams` в папках без сторис
 - **Место:**
   - `platform/ui/src/streams/reinstate-student/*.ts` — уведомление «вернули в поток»
-  - `platform/ui/src/streams/student-group/*.ts` — четыре уведомления группы студентов
+  - `platform/ui/src/streams/student-group/*.ts` — два уведомления группы студентов (напоминание о заявке, ждущей 3 дня, и настройка группы; заявка в группу и участник без основания ушли в Т3 Ф2 — их дела сообщает «📋 Новое дело»)
   - `frontend/streams/logic/src/reinstate-student/*.ts` — их код
   - `frontend/streams/logic/src/student-group/*.ts` — то же
   - `frontend/streams/chat/src/reinstate-student/*.ts` — их представления
@@ -169,6 +163,7 @@
 - **Место:** `backend/wish/src/wish/er/invite-wishers.er.ts` — реакция `inviteWishers` на каждое «поток создан» берёт все желания на курсы и на модули (`findAllByKind('course')`, `findAllByKind('module')`) в любом статусе, восстанавливает каждое в `WishAr`, и только потом `WishInvitationDcs` оставляет приглашаемые (выражено, подтверждено) с подходящей целью
 - **Признак:** `findAllByKind\(`
 - **Корень:** `backend/wish/src/wish/er/**`
-- **Причина:** выборка целиком по виду цели — не разбор файла репозиторием (это C-DEBT-80 у записей студентов), а запрос реакции: отменённые, брошенные и реализованные желания и желания на чужие курсы читаются каждый раз. Выборки по статусу и цели у репозитория нет (`backend/wish/src/wish/wish.repo.ts`). Событие редкое — создание потока; порога в коде и замеров нет. Найдено концепцией `platform/domain/docs/wish.md` § 8 и ревью работы `module-concepts` (2026-12-15).
+- **Причина:** выборка целиком по виду цели — не разбор файла репозиторием (это C-DEBT-80 у записей студентов), а запрос реакции: отменённые, брошенные и реализованные желания и желания на чужие курсы читаются каждый раз. Выборки по статусу и цели у репозитория нет (`backend/wish/src/wish/wish.repo.ts`). Событие редкое — создание потока; порога в коде и замеров нет. Найдено концепцией `platform/domain/docs/wish.md` § 9 и ревью работы `module-concepts` (2026-12-15).
 - **Триггер:** заметная задержка создания потока (жалоба ментора) или рост числа желаний до размеров, при которых замер реакции `inviteWishers` покажет её в логе; порог не назначен — назначить при первом замере
 - **Критерий снятия:** реакция читает только приглашаемые желания (выборка репозитория по статусу и цели или индекс), замер реакции на числе желаний прода × 10 записан; признака в Месте нет
+

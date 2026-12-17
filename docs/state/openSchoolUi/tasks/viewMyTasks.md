@@ -4,7 +4,7 @@
 
 Вид: Сторис (`story`) · id: `openSchoolUi/tasks/viewMyTasks`
 
-Человек разбирает дела, которые ждут его: смотрит карточку дела и делает его — решает прямо на карточке или переходит туда, где его заканчивают (начатая анкета).
+Человек разбирает дела, которые ждут его: смотрит карточку дела и делает его — решает прямо на карточке или переходит туда, где его заканчивают.
 
 Код: `platform/ui/src/tasks/view-my-tasks/view-my-tasks.story.ts`
 
@@ -12,16 +12,17 @@
 
 - Старт: [📋 Мои задачи](myTasks.md)
 - Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`tasks`) → [📋 Мои задачи](myTasks.md)
+- Уведомление [📋 Новое дело](newCase.md), событие [Дело открыто исполнителю](../../open-school/task/events.md#task/opened) → [📋 Мои задачи](myTasks.md)
 - Действие [📋 Мои задачи](../home/homeMenu.md#tasks) на экране [Главное меню](../home/homeMenu.md) → [📋 Мои задачи](myTasks.md)
 
 ## Переходы
 
-- [📋 Мои задачи](myTasks.md) → [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
+- [📋 Мои задачи](myTasks.md) → [Шаг занятия](../learning/studyStep.md) (▶️ К учёбе), [🎯 Итог](../mentoring/studentOutcome.md) (🏁 Поставить итог), [Окно отзывов](../peer-review/reviewCampaign.md) (✍️ Написать отзывы), [Отзыв](../peer-review/reviewInput.md) (✍️ Написать отзыв), [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [Участники без основания](../streams/groupOutsiders.md) (📋 Весь список), [🤝 Оставить](../streams/keepTerm.md) (🤝 Оставить), [📝 Анкета](../streams/requestQuestionnaire.md) (📝 Анкета), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
 
 ## Связи
 
 - → Включает: [📋 Мои задачи](myTasks.md)
-- → Ведёт в сторис: [Профиль](../profile/viewProfile.md), [Заполнение анкеты](../questionnaire/fillQuestionnaire.md)
+- → Ведёт в сторис: [Профиль](../profile/viewProfile.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 - ← Ведёт в сторис: [Главное меню](../home/openMenu.md)
 

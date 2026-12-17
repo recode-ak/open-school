@@ -65,8 +65,16 @@ import { PreviewStreamContentSyncUc } from './stream/uc/preview-stream-content-s
 import { SyncStreamContentUc } from './stream/uc/sync-stream-content.uc';
 import type { StreamNumeratorRepo } from './stream-numerator/stream-numerator.repo';
 import { GetNextStreamNumberUc } from './stream-numerator/uc/get-next-stream-number.uc';
+import { CloseEnrollmentRequestTaskEr } from './student/er/close-enrollment-request-task.er';
+import { CloseIdleTasksEr } from './student/er/close-idle-tasks.er';
+import { CloseOutcomeDueTaskEr } from './student/er/close-outcome-due-task.er';
+import { OpenEnrollmentRequestTaskEr } from './student/er/open-enrollment-request-task.er';
+import { OpenOutcomeDueTaskEr } from './student/er/open-outcome-due-task.er';
+import { OpenStudentIdleTaskEr } from './student/er/open-student-idle-task.er';
+import { OpenStudyStalledTaskEr } from './student/er/open-study-stalled-task.er';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
 import { SessionSweepJob } from './student/job/session-sweep.job';
+import { SyncStudentTasksJob } from './student/job/sync-student-tasks.job';
 import type { StudentRepo } from './student/student.repo';
 import { AcceptGroupLeaveUc } from './student/uc/accept-group-leave.uc';
 import { ApproveEnrollmentRequestUc } from './student/uc/approve-enrollment-request.uc';
@@ -78,17 +86,18 @@ import { DismissAlumniUc } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUc } from './student/uc/drop-student.uc';
 import { EndSessionUc } from './student/uc/end-session.uc';
 import { EnrollStudentUc } from './student/uc/enroll-student.uc';
+import { GetStudentUc } from './student/uc/get-student.uc';
 import { GetStudentHistoryUc } from './student/uc/get-student-history.uc';
+import { GetStudentIdleUc } from './student/uc/get-student-idle.uc';
 import { GetStudentInStreamUc } from './student/uc/get-student-in-stream.uc';
-import { GetStudentInactivityUc } from './student/uc/get-student-inactivity.uc';
 import { GetStudentProgressUc } from './student/uc/get-student-progress.uc';
 import { GetUserStudyUc } from './student/uc/get-user-study.uc';
 import { KeepAlumniUc } from './student/uc/keep-alumni.uc';
+import { KeepStudentUc } from './student/uc/keep-student.uc';
 import { ListAlumniReviewUc } from './student/uc/list-alumni-review.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
-import { MarkAbandonedUc } from './student/uc/mark-abandoned.uc';
 import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
 import { ReturnSessionUc } from './student/uc/return-session.uc';
 import { SetNextPreferenceUc } from './student/uc/set-next-preference.uc';
@@ -180,11 +189,11 @@ export const streamMap = {
     completeStep: CompleteStepUc,
     completeStudent: CompleteStudentUc,
     dropStudent: DropStudentUc,
-    markAbandoned: MarkAbandonedUc,
     reinstateStudent: ReinstateStudentUc,
     getStudentProgress: GetStudentProgressUc,
     getStudentHistory: GetStudentHistoryUc,
-    getStudentInactivity: GetStudentInactivityUc,
+    getStudentIdle: GetStudentIdleUc,
+    keepStudent: KeepStudentUc,
     acceptGroupLeave: AcceptGroupLeaveUc,
     listGroupExclusions: ListGroupExclusionsUc,
     setNextPreference: SetNextPreferenceUc,
@@ -193,6 +202,7 @@ export const streamMap = {
     endSession: EndSessionUc,
     returnSession: ReturnSessionUc,
     getStudentInStream: GetStudentInStreamUc,
+    getStudent: GetStudentUc,
     listOwnStudents: ListOwnStudentsUc,
     getUserStudy: GetUserStudyUc,
     getUserMentoring: GetUserMentoringUc,
@@ -225,6 +235,13 @@ export const streamMap = {
     openOutsiderTasks: OpenOutsiderTasksEr,
     closeOutsiderTasks: CloseOutsiderTasksEr,
     cancelOutsiderTasks: CancelOutsiderTasksEr,
+    openEnrollmentRequestTask: OpenEnrollmentRequestTaskEr,
+    closeEnrollmentRequestTask: CloseEnrollmentRequestTaskEr,
+    openStudyStalledTask: OpenStudyStalledTaskEr,
+    openStudentIdleTask: OpenStudentIdleTaskEr,
+    closeIdleTasks: CloseIdleTasksEr,
+    openOutcomeDueTask: OpenOutcomeDueTaskEr,
+    closeOutcomeDueTask: CloseOutcomeDueTaskEr,
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,
@@ -235,6 +252,7 @@ export const streamMap = {
     requestGroupReview: RequestGroupReviewJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
+    syncStudentTasks: SyncStudentTasksJob,
   },
 } satisfies ModuleMap<typeof StreamModuleDef, StreamDeps, StreamUser>;
 

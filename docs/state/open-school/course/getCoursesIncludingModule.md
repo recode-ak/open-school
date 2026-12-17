@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Курс](course.md)
-- ← Вызывает UC: [Менторы курса](../stream/listCourseMentors.md), [Отметить желание реализованным](../wish/index.md#fulfillWish)
+- ← Вызывает UC: [Менторы курса](../stream/listCourseMentors.md), [Отметить желание реализованным](../wish/index.md#fulfillWish), [Анкета подавшего заявку](../wish/getRequestQuestionnaire.md)
 
 ## Свойства
 

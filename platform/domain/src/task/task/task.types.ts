@@ -7,4 +7,6 @@ export type OpenTask = {
   readonly key: string;
   readonly refs: TaskRefs;
   readonly executorId: string;
+  /** Громко: событие «дело открыто» исполнителю; тихо — сверка и дело о собственном действии. */
+  readonly announce: boolean;
 };

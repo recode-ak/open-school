@@ -1,0 +1,45 @@
+import { F, UseCaseDef } from 'dmg-core';
+import * as v from 'valibot';
+import { StreamErrors } from '../../stream/stream.errors';
+import { KeepTermVo } from '../../study-term';
+import { StudentArDef } from '../student.ar';
+import { StudentErrors } from '../student.errors';
+import { StudentEvents } from '../student.events';
+import { StudentPolicy } from '../student.policy';
+
+/**
+ * «Оставить» студента, который не занимается: решение ментора потока глушит
+ * его дело до срока `remindIn` (начало дня школы через N дней) или, без
+ * срока, до нового простоя. Правило «ждёт ли дело» и отказы — `StudentAr.keep`
+ * с фактами, как у обхода; срок разбирает `StudyTerm` (схема входа).
+ */
+export const KeepStudentUcDef = UseCaseDef.define({
+  name: 'keepStudent',
+  label: 'Оставить студента в потоке',
+  description:
+    'Ментор потока оставляет студента, который не занимается: со сроком напоминания (1d–8w) или без срока до нового простоя; студенту приходит уведомление. Отказ, если студент снова занимается, не учится, ждёт итога или решение уже принято.',
+  type: 'command',
+  aggregate: StudentArDef,
+  callers: ['user'],
+  policy: StudentPolicy.rules.canKeep,
+  visible: true,
+  input: v.object({
+    streamId: F.uuid('потока'),
+    studentId: F.uuid('записи студента'),
+    remindIn: v.optional(KeepTermVo),
+  }),
+  output: v.object({
+    until: v.optional(
+      F.timestamp('с какого момента напомнить ментору; нет — без срока'),
+    ),
+  }),
+  errors: [
+    StudentErrors.NOT_FOUND,
+    StreamErrors.NOT_FOUND,
+    StudentErrors.NOT_STUDYING,
+    StudentErrors.AWAITS_OUTCOME,
+    StudentErrors.IDLE_RESUMED,
+    StudentErrors.ALREADY_KEPT,
+  ],
+  emits: [StudentEvents.mentorKept],
+});

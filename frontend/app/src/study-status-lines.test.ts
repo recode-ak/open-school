@@ -4,17 +4,17 @@ import { StudyStatusLines } from './study-status-lines';
 // Слова строк записи: итог, причина ухода, положение учёбы и последнее занятие.
 // Что показывать, решает код экрана; здесь — слова и формат дней и часов.
 // Причина ухода выбирается признаками исхода записи, которые отдаёт домен:
-// «не начинал» сильнее причины, нет признаков — «Ушёл из потока». У записи не в
-// уходе признаки ничего не меняют.
+// «не начинал» сильнее причины, нет признаков — «Учёба в потоке закончилась».
+// У записи не в уходе признаки ничего не меняют.
 
 describe('строка выбывшего — причина ухода по признакам исхода', () => {
   test.each([
-    [['left_voluntarily'], '🚪 Ушёл сам'],
-    [['removed_by_mentor'], '🚪 Снят ментором'],
+    [['left_voluntarily'], '🚪 Покинул учёбу'],
+    [['stopped_studying'], '🚪 Перестал учиться'],
     [['never_started'], '🚪 Не начинал'],
     [['never_started', 'left_voluntarily'], '🚪 Не начинал'],
-    [['never_started', 'removed_by_mentor'], '🚪 Не начинал'],
-    [[], '🚪 Ушёл из потока'],
+    [['never_started', 'stopped_studying'], '🚪 Не начинал'],
+    [[], '🚪 Учёба в потоке закончилась'],
   ] as const)('признаки %j — «%s»', (signs, line) => {
     expect(StudyStatusLines.of('left', undefined, undefined, signs)).toEqual([
       line,
@@ -96,7 +96,7 @@ describe('строка «Статус» карточки — headline', () => {
     ['waiting', [], '⏳ ждёт старта потока'],
     ['programDone', [], '⏳ программа пройдена, ждёт итога'],
     ['advanced', [], '✅ Модуль пройден'],
-    ['left', ['left_voluntarily'], '🚪 Ушёл сам'],
+    ['left', ['left_voluntarily'], '🚪 Покинул учёбу'],
   ] as const)('%s %j — «%s»', (state, signs, line) => {
     expect(StudyStatusLines.headline(state, signs)).toBe(line);
   });

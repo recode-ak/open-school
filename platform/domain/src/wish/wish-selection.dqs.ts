@@ -23,6 +23,21 @@ export class WishSelectionDqs<W extends ReadonlyAr<WishAr>> {
   }
 
   /**
+   * Курсы желаний пользователя на курс — в любом статусе, без повторов, в
+   * порядке желаний: кандидаты анкеты курса (анкету курса запускает только
+   * желание, желания не удаляются). Фильтр по пользователю свой.
+   */
+  courseIds(userId: string): string[] {
+    const ids = this.wishes.flatMap((wish) => {
+      const { target } = wish.view();
+      return wish.isOwnedBy(userId) && target.kind === 'course'
+        ? [target.courseId]
+        : [];
+    });
+    return [...new Set(ids)];
+  }
+
+  /**
    * Последнее желание (отмена): среди активных — последнее созданное, иначе
    * последнее созданное из всех; пусто — `undefined`. Фильтр по пользователю
    * и цели — у выборки (`findAllByUserAndTarget`), метод его не повторяет.

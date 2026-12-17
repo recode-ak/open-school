@@ -21,9 +21,10 @@ import {
 // Код правки потока (D-72, D-57): поля, права и версия — из ответа `getStream`,
 // слово — отдельный query у того, кто вправе править. Три формы: «✏️ Описание»,
 // «✏️ Дата старта» (только в наборе, после — отключена с причиной) и «✏️ Кодовое
-// слово» (в наборе и пока поток идёт, после завершения — отключена с причиной).
-// Версия потока едет в UC; успех — карточка потока, отказ статуса — экран
-// перечитывается.
+// слово» (в наборе и пока поток идёт, после завершения — отключена с причиной);
+// «✏️ Срок без занятий» — переход на экран срока с той же доступностью, что у
+// слова. Версия потока едет в UC; успех — карточка потока, отказ статуса —
+// экран перечитывается.
 
 const trace = requestTrace('r-act');
 const STREAM = streamId(1);
@@ -143,6 +144,60 @@ describe('правка потока — доступность форм', () => 
 
     expect(actionNames(screen)).toEqual(['toCard']);
     expect(callsOf(kit, 'getStreamEnrollmentKey')).toEqual([]);
+  });
+});
+
+describe('правка потока — «✏️ Срок без занятий»', () => {
+  test.each([
+    { when: 'набор', status: 'enrollment' as const, isEnrolling: true },
+    { when: 'поток идёт', status: 'active' as const, isEnrolling: false },
+  ])('Э-6. $when, право есть — доступна', async ({ status, isEnrolling }) => {
+    const screen = await open(withKeyQuery(editable({ status, isEnrolling })));
+
+    expect(actionOf(screen, 'editIdleTerm')?.availability).toEqual({
+      kind: 'available',
+    });
+  });
+
+  test('Э-6. поток завершён — отключена с причиной IDLE_TERM_CLOSED', async () => {
+    const screen = await open(
+      withKeyQuery(
+        editable({
+          status: 'completed',
+          isEnrolling: false,
+          canEditEnrollment: false,
+        }),
+      ),
+    );
+
+    expect(actionOf(screen, 'editIdleTerm')?.availability).toEqual({
+      kind: 'disabled',
+      text: StreamErrors.IDLE_TERM_CLOSED.label,
+    });
+  });
+
+  test('Э-6. права правки нет — скрыта', async () => {
+    const screen = await open(
+      withKeyQuery(
+        editable({ canEditDescription: false, canEditEnrollment: false }),
+      ),
+    );
+
+    expect(actionNames(screen)).not.toContain('editIdleTerm');
+  });
+
+  test('Э-6. нажатие — экран срока этого потока, UC не вызван', async () => {
+    const kit = withKeyQuery(editable());
+    const screen = await open(kit);
+
+    const outcome = await screen.act({
+      action: 'editIdleTerm',
+      revision: 1,
+      trace,
+    });
+
+    expect(outcome).toEqual(movedTo('streamIdleTerm', { streamId: STREAM }));
+    expect(callsOf(kit, 'editStream')).toEqual([]);
   });
 });
 
@@ -460,6 +515,24 @@ describe('правка потока — формы: поля, версия, вы
       expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
     },
   );
+
+  test('Э-7. «Описание»: отказ статуса перехвачен — экран правки перечитан', async () => {
+    const kit = full();
+    kit.ucs.answer(
+      EditStreamUcDef,
+      refuse(StreamErrors.ARCHIVED_READONLY.make()),
+    );
+    const screen = await open(kit);
+
+    const outcome = await screen.act({
+      action: 'editDescription',
+      input: { title: 'Новое название' },
+      revision: 1,
+      trace,
+    });
+
+    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
+  });
 
   test('«⬅️ К потоку» — карточка этого потока', async () => {
     const screen = await open(withKeyQuery(editable()));

@@ -6,14 +6,14 @@
 
 Ввод отзыва адресату в окне кампании, в том числе перезапись прежнего текста.
 
-Код: `platform/ui/src/peer-review/write-reviews/review-input.screen.ts`, `frontend/peer-review/logic/src/write-reviews/review-input.scode.ts`, `frontend/peer-review/chat/src/write-reviews/review-input.view.ts`
+Код: `platform/ui/src/peer-review/shared/review-input.screen.ts`, `frontend/peer-review/logic/src/shared/review-input.scode.ts`, `frontend/peer-review/chat/src/shared/review-input.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [Адресат недоступен по политике для роли автора](../../open-school/peer-review/errors.md#review/REVIEW_RECIPIENT_NOT_ALLOWED), [Возможность оставлять отзывы закрыта: срок кампании истёк](../../open-school/peer-review/errors.md#review/REVIEW_WINDOW_CLOSED), [Кампания отзывов не найдена](../../open-school/peer-review/errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
 - → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Мой отзыв адресату](../../open-school/peer-review/getMyReview.md), [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
-- ← Включает: [Отзывы](writeReviews.md)
-- ← Ведёт на экран: [Написать отзыв](reviewCampaign.md#open), [Открыть окно](reviewHub.md#open)
+- ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзыв о подопечном](writeMenteeReview.md), [Отзывы](writeReviews.md)
+- ← Ведёт на экран: [✍️ Написать отзыв](index.md#mentorReviewTask/write), [Написать отзыв](reviewCampaign.md#open), [Открыть окно](reviewHub.md#open)
 
 ## Состав
 
@@ -31,7 +31,7 @@
 
 ## Свойства
 
-- `hint`: Напиши отзыв — его увидят адресат и участники потока
+- `hint`: Напиши отзыв — его увидят адресат и все, кто откроет его профиль
 - `primary`: write
 - `examples`: toPeer, toMentorCompleted, toMentorDropped, toMentorNeverStarted, mentorToStudent, rewrite, rewriteUnnamed, rewriteLong, closed, missing, noRecipient
 
@@ -52,5 +52,5 @@
 ### `exits`
 
 ```json
-[{"name":"sent","label":"✅ Отзыв отправлен","description":"Его увидят адресат и участники потока."},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний."}]
+[{"name":"sent","label":"✅ Отзыв отправлен","description":"Его увидят адресат и все, кто откроет его профиль."},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний."}]
 ```

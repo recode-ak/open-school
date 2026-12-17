@@ -1,4 +1,7 @@
-import { ListGroupOutsidersUcDef } from '@o-scl/domain/stream/contract';
+import {
+  GroupParticipantErrors,
+  ListGroupOutsidersUcDef,
+} from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { RowLabel } from '@o-scl/fe-app';
 import { GroupOutsidersScreenDef } from '@o-scl/ui';
@@ -11,15 +14,13 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
+import { GroupMemberName } from '../shared/group-member-name';
 
 type Outsiders = typeof GroupOutsidersScreenDef;
 
 const ROW_PREFIX = '🚪 Исключить: ';
 /** Подпись второй кнопки пары: имя — один раз, на «Исключить». */
 const KEEP_LABEL = '✅ Оставить';
-
-/** Подпись строки без имени: профиля нет или чтение отказало. */
-const NO_NAME = 'без имени';
 
 type Notes = typeof GroupOutsidersScreenDef.notes;
 
@@ -35,12 +36,14 @@ type Pressed = {
 
 /** Имя человека нажатой строки — из показанного списка, без чтения. */
 const nameOf = ({ input, data }: Pressed): string =>
-  data.outsiders.find((row) => row.participantId === input.participantId)
-    ?.name ?? NO_NAME;
+  GroupMemberName.of(
+    data.outsiders.find((row) => row.participantId === input.participantId)
+      ?.name,
+  );
 
 /**
  * Решение по строке: список перечитывается, заметка — что сделано и с кем;
- * отказ «уже решено» — заметка «решать уже не нужно».
+ * отказ «решать уже не нужно» — заметка по коду отказа.
  */
 const decide = (note: Notes['excluded'] | Notes['kept']) => ({
   command: ({ input }: Pressed) => ({ participantId: input.participantId }),
@@ -48,13 +51,23 @@ const decide = (note: Notes['excluded'] | Notes['kept']) => ({
     to: GroupOutsidersScreenDef.at({}),
     note: note.with({ name: nameOf(pressed) }),
   }),
-  caught: (pressed: Pressed) => ({
+  caught: (pressed: Pressed, error: DomainError) => ({
     to: GroupOutsidersScreenDef.at({}),
-    note: GroupOutsidersScreenDef.notes.alreadyDecided.with({
-      name: nameOf(pressed),
-    }),
+    note: alreadyNote(error).with({ name: nameOf(pressed) }),
   }),
 });
+
+/** Заметка «решать уже не нужно» по коду перехваченного отказа. */
+const alreadyNote = (error: DomainError) => {
+  const { notes } = GroupOutsidersScreenDef;
+  if (error.code === GroupParticipantErrors.HAS_BASIS.code) {
+    return notes.hasBasis;
+  }
+  if (error.code === GroupParticipantErrors.NOT_FOUND.code) {
+    return notes.notFound;
+  }
+  return notes.notOutsider;
+};
 
 /** Действие строки видно, пока список не пуст. */
 const whileListed = ({ data }: { readonly data: DataOf<Outsiders> }) =>
@@ -67,8 +80,8 @@ const whileListed = ({ data }: { readonly data: DataOf<Outsiders> }) =>
  * закрыт (`directChannel: 'blocked'`); профиля нет — `false`. «Исключить» и
  * «Оставить» — пара у строки, берут участника из строки; после решения список
  * перечитывается с заметкой и именем; `NOT_OUTSIDER`, `HAS_BASIS` и
- * `NOT_FOUND` перехвачены — заметка «решать уже не нужно». Основания и право
- * считает домен.
+ * `NOT_FOUND` перехвачены — у каждого своя заметка «решать уже не нужно».
+ * Основания и право считает домен.
  *
  * @see ./group-outsiders.scode.test.ts
  */
@@ -100,7 +113,7 @@ export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
     return ok({
       outsiders: people.map(({ row, user }) => ({
         participantId: row.key,
-        label: RowLabel.fit(`${ROW_PREFIX}${user?.name ?? NO_NAME}`),
+        label: RowLabel.fit(`${ROW_PREFIX}${GroupMemberName.of(user?.name)}`),
         ...(user === undefined ? {} : { name: user.name }),
         ...(user?.nick === undefined ? {} : { nick: user.nick }),
         since: row.since,

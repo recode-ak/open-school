@@ -12,7 +12,8 @@ import { TaskRepoFake } from '../task.repo.fake';
 import { SyncTasksUc } from './sync-tasks.uc';
 
 // Проводка: выборка открытых задач вида → `TaskSyncDcs` → новые, обновлённые
-// и закрытые в UoW, выход — числа. Ветки сверки держит DCS.
+// и закрытые в UoW, выход — числа. Ветки сверки держит DCS; сверка открывает
+// тихо — событий «дело открыто» нет.
 
 const KIND = 'stream.groupJoinRequest';
 const A = testUuid(1);
@@ -26,19 +27,21 @@ const SYSTEM = new SystemCaller({
 });
 
 let tasks: TaskRepoFake;
+let ctx: ReturnType<typeof testAppContext>;
 
 beforeEach(() => {
   tasks = new TaskRepoFake();
+  ctx = testAppContext();
 });
 
 const makeUc = () =>
   new SyncTasksUc(
-    { app: testAppContext().app, facades: new ModuleFacades(), tasks },
+    { app: ctx.app, facades: new ModuleFacades(), tasks },
     TaskModuleDef,
   );
 
 describe('SyncTasksUc', () => {
-  it('лишняя закрыта, ждущее дело открыто: записаны обе, выход {opened: 1, closed: 1}', async () => {
+  it('лишняя закрыта, ждущее дело открыто: записаны обе, выход {opened: 1, closed: 1}, событий нет', async () => {
     tasks.seed({
       uuid: testUuid(10),
       kind: KIND,
@@ -70,5 +73,6 @@ describe('SyncTasksUc', () => {
         ['p1', 'open', undefined, SINCE],
       ].sort(),
     );
+    expect(ctx.published).toEqual([]);
   });
 });

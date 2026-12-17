@@ -15,6 +15,19 @@ export const StudentOutcomeSchema = F.picklist(
 export type StudentOutcome = v.InferOutput<typeof StudentOutcomeSchema>;
 
 /**
+ * Кто закончил учёбу в окне «ушёл»: сам (`self`) или «перестал учиться» —
+ * записан платформой по сроку без занятий (и прежние записи ментора).
+ * Снимок на открытии окна: тексты окна и дела говорят «перестал учиться»
+ * только записанному не по своей воле.
+ */
+export const StudentLeftBySchema = F.picklist(
+  ['self', 'stopped'],
+  'кто закончил учёбу в окне «ушёл»: сам или «перестал учиться» (платформа; прежние записи ментора)',
+);
+
+export type StudentLeftBy = v.InferOutput<typeof StudentLeftBySchema>;
+
+/**
  * Вид судьбы — часть ключа кампании (скоуп, субъект, вид): у вернувшегося
  * студента окно «ушёл» и окно «завершил» — разные кампании. В state не
  * хранится, выводится из исхода (D-36).

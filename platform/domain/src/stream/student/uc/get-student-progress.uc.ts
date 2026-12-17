@@ -51,6 +51,11 @@ export const GetStudentProgressUcDef = UseCaseDef.define({
           awaitsOutcome: F.boolean(
             'Программа пройдена, итога нет — запись ждёт решения ментора',
           ),
+          awaitsOutcomeSince: v.optional(
+            F.timestamp(
+              'с какого момента запись ждёт итога: поздняя отметка шага; есть, когда ждёт',
+            ),
+          ),
           days: v.pipe(
             v.optional(F.int('Дней в обучении')),
             v.description(

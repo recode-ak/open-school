@@ -10,7 +10,7 @@ import { DecideEnrollmentRequestStoryDef } from './decide-enrollment-request/dec
 import { EnrollmentApprovedNotificationDef } from './decide-enrollment-request/enrollment-approved.notification';
 import { EnrollmentDeclinedNotificationDef } from './decide-enrollment-request/enrollment-declined.notification';
 import { EnrollmentRequestScreenDef } from './decide-enrollment-request/enrollment-request.screen';
-import { EnrollmentRequestedNotificationDef } from './decide-enrollment-request/enrollment-requested.notification';
+import { EnrollmentRequestTaskPlugDef } from './decide-enrollment-request/enrollment-request-task.plug';
 import { EnrollmentRequestsScreenDef } from './decide-enrollment-request/enrollment-requests.screen';
 import { StudentEnrolledNotificationDef } from './decide-enrollment-request/student-enrolled.notification';
 import { DecideGroupJoinStoryDef } from './decide-group-join/decide-group-join.story';
@@ -18,21 +18,24 @@ import { GroupJoinApprovedNotificationDef } from './decide-group-join/group-join
 import { GroupJoinDeclinedNotificationDef } from './decide-group-join/group-join-declined.notification';
 import { GroupJoinRequestLingeredNotificationDef } from './decide-group-join/group-join-request-lingered.notification';
 import { GroupJoinRequestReceivedNotificationDef } from './decide-group-join/group-join-request-received.notification';
+import { GroupJoinTaskPlugDef } from './decide-group-join/group-join-task.plug';
 import { GroupRequestScreenDef } from './decide-group-join/group-request.screen';
 import { EnrollInStreamStoryDef } from './enroll-in-stream/enroll-in-stream.story';
 import { StreamEnrollScreenDef } from './enroll-in-stream/stream-enroll.screen';
 import { StreamEnrolledScreenDef } from './enroll-in-stream/stream-enrolled.screen';
-import { CandidateNoticeNotificationDef } from './manage-stream/candidate-notice.notification';
-import { ManageStreamStoryDef } from './manage-stream/manage-stream.story';
-import { ProgramFinishedNotificationDef } from './manage-stream/program-finished.notification';
-import { RemoveCandidateScreenDef } from './manage-stream/remove-candidate.screen';
+import { KeepStudentStoryDef } from './keep-student/keep-student.story';
+import { KeepTermScreenDef } from './keep-student/keep-term.screen';
+import { StudentIdleTaskPlugDef } from './keep-student/student-idle-task.plug';
+import { StudentKeptNotificationDef } from './keep-student/student-kept.notification';
+import { LapseRecordedNotificationDef } from './manage-stream/lapse-recorded.notification';
+import { LapseReportedNotificationDef } from './manage-stream/lapse-reported.notification';
+import { LapseWarningNotificationDef } from './manage-stream/lapse-warning.notification';
 import { StreamCompletedNotificationDef } from './manage-stream/stream-completed.notification';
 import { StreamTopicFinishedNotificationDef } from './manage-stream/stream-topic-finished.notification';
 import { StreamTopicWelcomeNotificationDef } from './manage-stream/stream-topic-welcome.notification';
 import { StudentGroupLeftNotificationDef } from './manage-stream/student-group-left.notification';
+import { StudentLapsedNotificationDef } from './manage-stream/student-lapsed.notification';
 import { StudentLeftNotificationDef } from './manage-stream/student-left.notification';
-import { StudentRemovedNotificationDef } from './manage-stream/student-removed.notification';
-import { StudyStalledNotificationDef } from './manage-stream/study-stalled.notification';
 import { TopicRemovalSoonNotificationDef } from './manage-stream/topic-removal-soon.notification';
 import { NewStreamStoryDef } from './new-stream/new-stream.story';
 import { StreamCreateScreenDef } from './new-stream/stream-create.screen';
@@ -42,15 +45,17 @@ import { AlumniReviewScreenDef } from './review-alumni/alumni-review.screen';
 import { AlumniReviewDueNotificationDef } from './review-alumni/alumni-review-due.notification';
 import { ReviewAlumniStoryDef } from './review-alumni/review-alumni.story';
 import { GroupOutsiderExcludedNotificationDef } from './review-outsiders/group-outsider-excluded.notification';
+import { GroupOutsiderTaskPlugDef } from './review-outsiders/group-outsider-task.plug';
 import { GroupOutsidersScreenDef } from './review-outsiders/group-outsiders.screen';
 import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.story';
-import { GroupJoinRequestNotificationDef } from './student-group/group-join-request.notification';
 import { GroupJoinRequestLingeringReminderNotificationDef } from './student-group/group-join-request-lingering-reminder.notification';
-import { StudentGroupOutsiderNotificationDef } from './student-group/student-group-outsider.notification';
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
+import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
+import { ViewRequestQuestionnaireStoryDef } from './view-request-questionnaire/view-request-questionnaire.story';
 import { StreamCardScreenDef } from './view-stream/stream-card.screen';
 import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
 import { StreamEditScreenDef } from './view-stream/stream-edit.screen';
+import { StreamIdleTermScreenDef } from './view-stream/stream-idle-term.screen';
 import { StreamLeftScreenDef } from './view-stream/stream-left.screen';
 import { ViewStreamStoryDef } from './view-stream/view-stream.story';
 import { StreamCompareScreenDef } from './view-stream-students/stream-compare.screen';
@@ -71,7 +76,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamEnrollScreenDef,
     StreamEnrolledScreenDef,
     StreamLeftScreenDef,
-    RemoveCandidateScreenDef,
     StreamModulePickScreenDef,
     StreamCreateScreenDef,
     StreamNextScreenDef,
@@ -84,13 +88,15 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamCompareScreenDef,
     EnrollmentRequestScreenDef,
     EnrollmentRequestsScreenDef,
+    RequestQuestionnaireScreenDef,
+    KeepTermScreenDef,
+    StreamIdleTermScreenDef,
     // gen:screens
   ],
   stories: [
     BrowseStreamsStoryDef,
     ViewStreamStoryDef,
     EnrollInStreamStoryDef,
-    ManageStreamStoryDef,
     NewStreamStoryDef,
     ChooseNextStoryDef,
     DecideGroupJoinStoryDef,
@@ -98,17 +104,14 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     ReviewAlumniStoryDef,
     ViewStreamStudentsStoryDef,
     DecideEnrollmentRequestStoryDef,
+    ViewRequestQuestionnaireStoryDef,
+    KeepStudentStoryDef,
     // gen:stories
   ],
   notifications: [
-    StudyStalledNotificationDef,
-    CandidateNoticeNotificationDef,
-    StudentRemovedNotificationDef,
     StudentLeftNotificationDef,
-    StudentGroupOutsiderNotificationDef,
     StudentGroupSetupNotificationDef,
     StudentGroupLeftNotificationDef,
-    GroupJoinRequestNotificationDef,
     GroupJoinRequestReceivedNotificationDef,
     GroupJoinRequestLingeredNotificationDef,
     GroupJoinRequestLingeringReminderNotificationDef,
@@ -119,15 +122,25 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamTopicWelcomeNotificationDef,
     StreamCompletedNotificationDef,
     TopicRemovalSoonNotificationDef,
-    ProgramFinishedNotificationDef,
     StudyOutcomeNotificationDef,
     AlumniReviewDueNotificationDef,
     StudyOutcomeChangedNotificationDef,
     StudentEnrolledNotificationDef,
-    EnrollmentRequestedNotificationDef,
     EnrollmentApprovedNotificationDef,
     EnrollmentDeclinedNotificationDef,
     StudentReinstatedNotificationDef,
+    StudentKeptNotificationDef,
+    LapseWarningNotificationDef,
+    LapseReportedNotificationDef,
+    LapseRecordedNotificationDef,
+    StudentLapsedNotificationDef,
     // gen:notifications
+  ],
+  plugs: [
+    GroupJoinTaskPlugDef,
+    GroupOutsiderTaskPlugDef,
+    EnrollmentRequestTaskPlugDef,
+    StudentIdleTaskPlugDef,
+    // gen:plugs
   ],
 });

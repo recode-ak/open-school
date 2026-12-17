@@ -15,11 +15,12 @@ import * as v from 'valibot';
 import type { SchoolDay } from '../school-day';
 import { STUDENT_GROUP_KEY } from '../student-group.const';
 import type { StudentGroupKey } from '../student-group.types';
+import { DEFAULT_IDLE_TERM_DAYS } from '../study-term';
 import { StreamErrors } from './stream.errors';
 import { StreamEvents } from './stream.events';
 import { StreamState } from './stream.state';
 import type { StepPlace, StreamEntry } from './stream.types';
-import type { StreamEdit } from './stream-edit.types';
+import type { EditableField, StreamEdit } from './stream-edit.types';
 import { StreamEditChange } from './stream-edit-change';
 
 const {
@@ -30,6 +31,7 @@ const {
   CONTENT_NOT_SYNCABLE,
   ENROLLMENT_FIELDS_LOCKED,
   ENROLLMENT_KEY_CLOSED,
+  IDLE_TERM_CLOSED,
   ARCHIVED_READONLY,
 } = StreamErrors;
 
@@ -113,11 +115,20 @@ type StreamEvent = EventsOf<typeof StreamArDef>;
 /**
  * Поток наружу: state без кодового слова — вместо него признак
  * `requiresEnrollmentKey`. Сам ключ проверяет только зачисление. Тема и момент
- * её удаления наружу не отдаются.
+ * её удаления наружу не отдаются. Срок без занятий — всегда действующий:
+ * потребитель умолчания не знает.
  */
 export const StreamView = v.object({
-  ...v.omit(StreamState, ['enrollmentKey', 'topic', 'topicRemovedAt']).entries,
+  ...v.omit(StreamState, [
+    'enrollmentKey',
+    'topic',
+    'topicRemovedAt',
+    'idleTermDays',
+  ]).entries,
   requiresEnrollmentKey: F.boolean('Для зачисления нужно кодовое слово'),
+  idleTermDays: F.int(
+    'Срок без занятий в днях: свой срок потока или 30 по умолчанию',
+  ),
 });
 
 export type StreamView = v.InferOutput<typeof StreamView>;
@@ -152,11 +163,15 @@ type TopicChange = 'attached' | 'announced' | 'removed' | 'unchanged';
 
 export type { StreamEdit } from './stream-edit.types';
 
-/** Отказ правки: архив не меняется, дата заперта после набора, слово — после завершения. */
+/**
+ * Отказ правки: архив не меняется, дата заперта после набора, слово и срок
+ * без занятий — после завершения.
+ */
 type EditReject =
   | ErrorOf<typeof ARCHIVED_READONLY>
   | ErrorOf<typeof ENROLLMENT_FIELDS_LOCKED>
-  | ErrorOf<typeof ENROLLMENT_KEY_CLOSED>;
+  | ErrorOf<typeof ENROLLMENT_KEY_CLOSED>
+  | ErrorOf<typeof IDLE_TERM_CLOSED>;
 
 /** Кодовое слово наружу — только из query чтения права правки. */
 export type EnrollmentKeyView = { readonly enrollmentKey?: string };
@@ -263,6 +278,16 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   /** Кодовое слово правится в наборе и пока поток идёт. */
   isEnrollmentKeyEditable(): boolean {
     return this.isEnrolling() || this.state.status === 'active';
+  }
+
+  /** Срок без занятий меняется, пока поток в работе: набор или идёт. */
+  isIdleTermEditable(): boolean {
+    return this.isInProgress();
+  }
+
+  /** Срок без занятий в днях: свой срок потока, нет — 30. Одно место умолчания. */
+  idleTermDays(): number {
+    return this.state.idleTermDays ?? DEFAULT_IDLE_TERM_DAYS;
   }
 
   /** Кодовое слово для query чтения права правки: нет — поля в ответе нет. */
@@ -406,7 +431,11 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
       topicRemovedAt,
       ...rest
     } = structuredClone(this.state);
-    return { ...rest, requiresEnrollmentKey: Boolean(enrollmentKey) };
+    return {
+      ...rest,
+      requiresEnrollmentKey: Boolean(enrollmentKey),
+      idleTermDays: this.idleTermDays(),
+    };
   }
 
   /**
@@ -598,10 +627,13 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    * форма шлёт всё, что показала. В архиве не меняется ничего: присланное
    * поле — отказ, даже если значение прежнее. Замок по полю: дата старта —
    * только в наборе (`ENROLLMENT_FIELDS_LOCKED`), кодовое слово — в наборе
-   * и пока поток идёт (`ENROLLMENT_KEY_CLOSED` в завершённом). Отказ по
+   * и пока поток идёт (`ENROLLMENT_KEY_CLOSED` в завершённом), срок без
+   * занятий — пока поток в работе (`IDLE_TERM_CLOSED`); срок сравнивается с
+   * действующим (`idleTermDays()`), а не с сырым полем. Отказ по
    * замку отменяет и тексты той же правки. Ничего не прислано —
    * `unchanged` при любом статусе; те же значения — `unchanged`: версия
-   * и `updatedAt` не растут. Событий нет: потребителя нет.
+   * и `updatedAt` не растут. Событий нет: новый срок действует со
+   * следующего обхода.
    */
   edit(
     change: StreamEdit,
@@ -612,7 +644,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     if (touched.length === 0) return ok('unchanged');
     if (!this.isDescriptionEditable()) return ARCHIVED_READONLY.err();
     const changed = touched.filter(
-      (field) => edit.value(field) !== this.state[field],
+      (field) => edit.value(field) !== this.fieldValue(field),
     );
     if (changed.length === 0) return ok('unchanged');
     if (changed.includes('startDate') && !this.isStartEditable()) {
@@ -621,11 +653,19 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     if (changed.includes('enrollmentKey') && !this.isEnrollmentKeyEditable()) {
       return ENROLLMENT_KEY_CLOSED.err();
     }
+    if (changed.includes('idleTermDays') && !this.isIdleTermEditable()) {
+      return IDLE_TERM_CLOSED.err();
+    }
     return this.change(at, (draft) => {
       for (const field of changed) {
         edit.writeField(draft, field, at);
       }
       return ok('changed');
     });
+  }
+
+  /** Текущее значение поля правки; срок без занятий — действующий. */
+  private fieldValue(field: EditableField): string | Timestamp | undefined {
+    return field === 'idleTermDays' ? this.idleTermDays() : this.state[field];
   }
 }

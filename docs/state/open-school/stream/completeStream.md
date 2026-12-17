@@ -12,7 +12,7 @@
 
 - → Проверяет правило: [У всех студентов есть исход](stream.md#studentsSettled)
 - → Публикует: [Поток завершён](events.md#stream/completed)
-- → Отказывает ошибкой: [Недопустимый переход статуса. Поток не может быть завершён.](errors.md#stream/STREAM_NOT_ACTIVE), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Нельзя завершить поток: есть студенты без исхода или заявки без решения. Сначала укажите исход каждому и решите по заявкам.](errors.md#stream/STREAM_STUDENTS_IN_PROGRESS)
+- → Отказывает ошибкой: [Недопустимый переход статуса. Поток не может быть завершён.](errors.md#stream/STREAM_NOT_ACTIVE), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Нельзя завершить поток: есть студенты без итога или заявки без решения. Сначала поставь итог каждому и реши по заявкам.](errors.md#stream/STREAM_STUDENTS_IN_PROGRESS)
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Вызывает UC: [✅ Завершить](../../openSchoolUi/streams/streamCard.md#complete)
 

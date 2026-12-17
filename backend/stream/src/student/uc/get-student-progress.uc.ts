@@ -58,12 +58,17 @@ export class GetStudentProgressUc extends UseCaseFromDef<
     const dqs = new StudentProgressDqs(stream.view().contentSnapshot, student);
     const studyMs = dqs.studyTime();
     const graduatedAt = student.graduatedAt();
+    const awaitsOutcome = dqs.awaitsOutcome();
+    const awaitsOutcomeSince = awaitsOutcome
+      ? student.programDoneAt()
+      : undefined;
     return ok({
       student: view,
       progress: {
         module: dqs.computeProgress(),
         projects: dqs.computeStreamProjectProgress(),
-        awaitsOutcome: dqs.awaitsOutcome(),
+        awaitsOutcome,
+        ...(awaitsOutcomeSince === undefined ? {} : { awaitsOutcomeSince }),
         days: dqs.daysInStudy(new SchoolDay(schoolZone), this.now()),
         ...(studyMs === undefined ? {} : { studyMs }),
         ...(graduatedAt === undefined ? {} : { graduatedAt }),

@@ -24,7 +24,8 @@ const STREAM_ID = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
 const STREAM_TITLE = 'JS Core — Поток 2';
 const STUDENT_ID = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1'; // запись Марины в потоке
 
-const INVITE_TITLE = 'Отзывы по потоку';
+/** «Новое дело» об окне отзывов: студенту — «напиши отзывы», ментору — «отзыв о подопечном». */
+const NEW_CASE = '📋 Новое дело';
 const WRITE_REVIEWS = '✍️ Написать отзывы';
 const STUDY = '🎓 Моя учёба';
 const HUB_TITLE = '💬 Мои отзывы';
@@ -56,7 +57,8 @@ async function reviewsBy(
 }
 
 /**
- * Марина завершила поток: ER открывает окно, приглашения уходят ей и ментору.
+ * Марина завершила поток: ER открывает окно, ей и ментору приходит «📋 Новое
+ * дело» об отзывах.
  * Запись Марины в мире уже `advanced` (её читает `equivalence.test.ts`), а
  * `completed` теперь публикуется только при первой постановке исхода —
  * перед итогом возвращаем запись в учёбу в копии стенда.
@@ -74,11 +76,11 @@ async function completeMarina(world: BotWorld): Promise<void> {
       world
         .person(MARINA_TG)
         .lines()
-        .some((line) => line.text.includes(INVITE_TITLE)) &&
+        .some((line) => line.text.includes(NEW_CASE)) &&
       world
         .person(MENTOR_TG)
         .lines()
-        .some((line) => line.text.includes(INVITE_TITLE)),
+        .some((line) => line.text.includes(NEW_CASE)),
   );
   await Bun.sleep(QUIET_MS);
 }

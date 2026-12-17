@@ -2,6 +2,7 @@ import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
+import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
 
 /**
@@ -31,5 +32,5 @@ export const ContinueSessionUcDef = UseCaseDef.define({
     StudentErrors.STUDY_CLOSED,
     StudentErrors.SESSION_NOT_OPEN,
   ],
-  emits: [],
+  emits: [StudentEvents.studyResumed],
 });

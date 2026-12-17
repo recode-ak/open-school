@@ -1,23 +1,26 @@
 import {
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
-  CandidateNoticeNotificationDef,
   EnrollmentApprovedNotificationDef,
   EnrollmentDeclinedNotificationDef,
-  EnrollmentRequestedNotificationDef,
   EnrollmentRequestScreenDef,
   EnrollmentRequestsScreenDef,
+  EnrollmentRequestTaskPlugDef,
   GroupJoinApprovedNotificationDef,
   GroupJoinDeclinedNotificationDef,
   GroupJoinRequestLingeredNotificationDef,
   GroupJoinRequestLingeringReminderNotificationDef,
-  GroupJoinRequestNotificationDef,
   GroupJoinRequestReceivedNotificationDef,
+  GroupJoinTaskPlugDef,
   GroupOutsiderExcludedNotificationDef,
   GroupOutsidersScreenDef,
+  GroupOutsiderTaskPlugDef,
   GroupRequestScreenDef,
-  ProgramFinishedNotificationDef,
-  RemoveCandidateScreenDef,
+  KeepTermScreenDef,
+  LapseRecordedNotificationDef,
+  LapseReportedNotificationDef,
+  LapseWarningNotificationDef,
+  RequestQuestionnaireScreenDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
   StreamCompareScreenDef,
@@ -27,6 +30,7 @@ import {
   StreamEditScreenDef,
   StreamEnrolledScreenDef,
   StreamEnrollScreenDef,
+  StreamIdleTermScreenDef,
   StreamLeftScreenDef,
   StreamModulePickScreenDef,
   StreamNextChosenScreenDef,
@@ -37,14 +41,14 @@ import {
   StudentCardScreenDef,
   StudentEnrolledNotificationDef,
   StudentGroupLeftNotificationDef,
-  StudentGroupOutsiderNotificationDef,
   StudentGroupSetupNotificationDef,
+  StudentIdleTaskPlugDef,
+  StudentKeptNotificationDef,
+  StudentLapsedNotificationDef,
   StudentLeftNotificationDef,
   StudentReinstatedNotificationDef,
-  StudentRemovedNotificationDef,
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
-  StudyStalledNotificationDef,
   TopicRemovalSoonNotificationDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
@@ -100,47 +104,12 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
           await import('./view-stream/stream-left.scode')
         ).StreamLeftScreenCode(),
     ),
-    CodeLoader.screen(
-      RemoveCandidateScreenDef,
-      async () =>
-        new (
-          await import('./manage-stream/remove-candidate.scode')
-        ).RemoveCandidateScreenCode(),
-    ),
-    CodeLoader.notification(
-      StudyStalledNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/study-stalled.ncode')
-        ).StudyStalledNotificationCode(),
-    ),
-    CodeLoader.notification(
-      CandidateNoticeNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/candidate-notice.ncode')
-        ).CandidateNoticeNotificationCode(),
-    ),
-    CodeLoader.notification(
-      StudentRemovedNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/student-removed.ncode')
-        ).StudentRemovedNotificationCode(),
-    ),
     CodeLoader.notification(
       StudentLeftNotificationDef,
       async () =>
         new (
           await import('./manage-stream/student-left.ncode')
         ).StudentLeftNotificationCode(),
-    ),
-    CodeLoader.notification(
-      StudentGroupOutsiderNotificationDef,
-      async () =>
-        new (
-          await import('./student-group/student-group-outsider.ncode')
-        ).StudentGroupOutsiderNotificationCode(),
     ),
     CodeLoader.notification(
       StudentGroupSetupNotificationDef,
@@ -206,13 +175,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         ).AlumniReviewDueNotificationCode(),
     ),
     CodeLoader.notification(
-      GroupJoinRequestNotificationDef,
-      async () =>
-        new (
-          await import('./student-group/group-join-request.ncode')
-        ).GroupJoinRequestNotificationCode(),
-    ),
-    CodeLoader.notification(
       StreamTopicFinishedNotificationDef,
       async () =>
         new (
@@ -239,13 +201,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./manage-stream/topic-removal-soon.ncode')
         ).TopicRemovalSoonNotificationCode(),
-    ),
-    CodeLoader.notification(
-      ProgramFinishedNotificationDef,
-      async () =>
-        new (
-          await import('./manage-stream/program-finished.ncode')
-        ).ProgramFinishedNotificationCode(),
     ),
     CodeLoader.notification(
       StudyOutcomeNotificationDef,
@@ -302,13 +257,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./decide-enrollment-request/student-enrolled.ncode')
         ).StudentEnrolledNotificationCode(),
-    ),
-    CodeLoader.notification(
-      EnrollmentRequestedNotificationDef,
-      async () =>
-        new (
-          await import('./decide-enrollment-request/enrollment-requested.ncode')
-        ).EnrollmentRequestedNotificationCode(),
     ),
     CodeLoader.notification(
       StudentReinstatedNotificationDef,
@@ -381,6 +329,94 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./review-outsiders/group-outsider-excluded.ncode')
         ).GroupOutsiderExcludedNotificationCode(),
+    ),
+    CodeLoader.plug(
+      GroupJoinTaskPlugDef,
+      async () =>
+        new (
+          await import('./decide-group-join/group-join-task.pcode')
+        ).GroupJoinTaskPlugCode(),
+    ),
+    CodeLoader.plug(
+      GroupOutsiderTaskPlugDef,
+      async () =>
+        new (
+          await import('./review-outsiders/group-outsider-task.pcode')
+        ).GroupOutsiderTaskPlugCode(),
+    ),
+    CodeLoader.plug(
+      EnrollmentRequestTaskPlugDef,
+      async () =>
+        new (
+          await import(
+            './decide-enrollment-request/enrollment-request-task.pcode'
+          )
+        ).EnrollmentRequestTaskPlugCode(),
+    ),
+    CodeLoader.screen(
+      RequestQuestionnaireScreenDef,
+      async () =>
+        new (
+          await import(
+            './view-request-questionnaire/request-questionnaire.scode'
+          )
+        ).RequestQuestionnaireScreenCode(),
+    ),
+    CodeLoader.plug(
+      StudentIdleTaskPlugDef,
+      async () =>
+        new (
+          await import('./keep-student/student-idle-task.pcode')
+        ).StudentIdleTaskPlugCode(),
+    ),
+    CodeLoader.screen(
+      KeepTermScreenDef,
+      async () =>
+        new (
+          await import('./keep-student/keep-term.scode')
+        ).KeepTermScreenCode(),
+    ),
+    CodeLoader.notification(
+      StudentKeptNotificationDef,
+      async () =>
+        new (
+          await import('./keep-student/student-kept.ncode')
+        ).StudentKeptNotificationCode(),
+    ),
+    CodeLoader.screen(
+      StreamIdleTermScreenDef,
+      async () =>
+        new (
+          await import('./view-stream/stream-idle-term.scode')
+        ).StreamIdleTermScreenCode(),
+    ),
+    CodeLoader.notification(
+      LapseWarningNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/lapse-warning.ncode')
+        ).LapseWarningNotificationCode(),
+    ),
+    CodeLoader.notification(
+      LapseReportedNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/lapse-reported.ncode')
+        ).LapseReportedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      LapseRecordedNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/lapse-recorded.ncode')
+        ).LapseRecordedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      StudentLapsedNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/student-lapsed.ncode')
+        ).StudentLapsedNotificationCode(),
     ),
     // gen:codes
   ]);

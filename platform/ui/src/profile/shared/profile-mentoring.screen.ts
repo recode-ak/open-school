@@ -51,7 +51,7 @@ const ALL_STREAMS = {
   awaitingOutcome: 0,
 } as const;
 
-/** Поток примеров: идёт, часть студентов снята ментором. */
+/** Поток примеров: идёт, часть студентов ушла. */
 const AUTUMN = {
   streamId: AUTUMN_STREAM,
   title: 'Fullstack JavaScript — осень',
