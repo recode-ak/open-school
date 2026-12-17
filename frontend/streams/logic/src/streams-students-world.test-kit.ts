@@ -436,7 +436,9 @@ export class StudentsWorld extends StreamsWorld {
         hoursSinceLastActivity: seed.hours ?? 0,
         lagLevel: this.lagLevelOf(seed),
         ...(seed.lagReason === undefined ? {} : { lagReason: seed.lagReason }),
-        hasActivity: seed.noActivity !== true,
+        ...(seed.noActivity === true
+          ? {}
+          : { hoursSinceLastStudy: seed.hours ?? 0 }),
         sessions: { count: 0, closed: 0, unclosed: 0 },
       },
       tree: { projects: [] },

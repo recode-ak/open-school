@@ -25,6 +25,7 @@ import type {
 type Student = ReadonlyAr<StudentAr>;
 
 const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
 const NO_PROGRESS: Progress = { completed: 0, total: 0, percent: 0 };
 
 /** Границы диапазонов времени на шаг, минут: `[0,1) [1,5) [5,15) [15,∞)`. */
@@ -348,12 +349,14 @@ export class StudentProgressDqs {
   }
 
   /**
-   * Карточка студента: прогресс модуля и текущего проекта, текущий урок,
-   * время по диапазонам. Отставание — аргумент (считает `StreamMembersDqs.roster`);
-   * не задано — `on_track` и 0 часов.
+   * Карточка студента на момент `at`: прогресс модуля и текущего проекта,
+   * текущий урок, время по диапазонам, часы с последнего занятия (занятий
+   * не было — поля нет). Отставание — аргумент (считает
+   * `StreamMembersDqs.roster`); не задано — `on_track` и 0 часов.
    */
-  computeStudentCard(lag?: LagInfo): StudentCard {
+  computeStudentCard(at: Timestamp, lag?: LagInfo): StudentCard {
     const position = this.stepPosition(this.student.currentStepId());
+    const lastStudyAt = this.student.lastStudyAt();
     return {
       moduleProgress: this.computeProgress(),
       currentProject: position
@@ -370,7 +373,9 @@ export class StudentProgressDqs {
       hoursSinceLastActivity: lag?.hoursSinceLastActivity ?? 0,
       lagLevel: lag?.lagLevel ?? 'on_track',
       lagReason: lag?.lagReason,
-      hasActivity: lag?.hasActivity ?? false,
+      ...(lastStudyAt === undefined
+        ? {}
+        : { hoursSinceLastStudy: (at - lastStudyAt) / HOUR_MS }),
       sessions: this.student.sessionStats(),
     };
   }

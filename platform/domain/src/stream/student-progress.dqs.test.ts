@@ -361,7 +361,7 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     const timeout = closedSession(T + 2000 * MIN, T + 2010 * MIN, 'timeout');
     const card = dqs(
       timed([done(A, 3), open(B)], WHOLE, timeout),
-    ).computeStudentCard({
+    ).computeStudentCard(T, {
       lagLevel: 'lagging',
       lagReason: 'pace',
       hoursSinceLastActivity: 2,
@@ -382,22 +382,32 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     expect(card.sessions).toEqual({ count: 2, closed: 2, unclosed: 1 });
     expect(card.lagLevel).toBe('lagging');
     expect(card.lagReason).toBe('pace');
-    expect(card.hasActivity).toBe(true);
     expect(card.hoursSinceLastActivity).toBe(2);
   });
 
   it('без lag-аргумента: on_track и 0 часов', () => {
-    const card = dqs(studentOf([])).computeStudentCard();
+    const card = dqs(studentOf([])).computeStudentCard(T);
     expect(card.lagLevel).toBe('on_track');
     expect(card.hoursSinceLastActivity).toBe(0);
     expect(card.lagReason).toBeUndefined();
-    expect(card.hasActivity).toBe(false);
+  });
+
+  it('часы с последнего занятия — от at; шаг выдан, занятий не было — поля нет', () => {
+    const at = T + 3 * 60 * MIN;
+    expect(
+      dqs(studentOf([open(A)])).computeStudentCard(at).hoursSinceLastStudy,
+    ).toBeUndefined();
+    expect(
+      dqs(
+        timed([open(A)], lesson(0, 30, { lastActionAt: T + 60 * MIN })),
+      ).computeStudentCard(at).hoursSinceLastStudy,
+    ).toBe(2);
   });
 
   it('текущего шага нет в снимке — без проекта и урока', () => {
     const card = dqs(
       studentOf([], { currentStepId: UNKNOWN }),
-    ).computeStudentCard();
+    ).computeStudentCard(T);
     expect(card.currentProject).toBeUndefined();
     expect(card.currentLesson).toBeUndefined();
     expect(card.medianTimeMinutes).toBeNull();

@@ -20,6 +20,7 @@ import {
   TIMED_PACE,
   treeAtStep,
   VIEWER,
+  type WorldSessions,
   type WorldWatch,
 } from '../learning-world.test-kit';
 
@@ -81,7 +82,9 @@ type Data = {
   };
   readonly status?: { readonly kind: string; readonly days?: number };
   readonly lastActivity?: { readonly hours: number };
-  readonly progress: Record<string, unknown>;
+  readonly progress: Record<string, unknown> & {
+    readonly sessions: WorldSessions;
+  };
 };
 
 const dataOf = (screen: Opened): Data => screen.view().data as unknown as Data;
@@ -144,26 +147,26 @@ const studentWorld = (
 /** Карточка прогресса, из которой код экрана получает данные примера: обратная к статусу. */
 const watchOf = (data: Data): WorldWatch => {
   const hours = data.lastActivity?.hours ?? 0;
-  const hasActivity = data.lastActivity !== undefined;
+  const hoursSinceLastStudy = data.lastActivity?.hours;
   switch (data.status?.kind) {
     case 'pause':
     case 'slowPace':
       return {
         lagLevel: 'lagging',
         hoursSinceLastActivity: hours,
-        hasActivity,
+        ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
     case 'longPause':
       return {
         lagLevel: 'critical',
         hoursSinceLastActivity: hours,
-        hasActivity,
+        ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
     default:
       return {
         lagLevel: 'on_track',
         hoursSinceLastActivity: hours,
-        hasActivity,
+        ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
   }
 };
@@ -208,16 +211,14 @@ describe('прогресс студента — примеры и загрузк
       what: 'двенадцать занятий, из десяти закрытых три — не самим: sessions из карточки как есть',
       viewer: 'student',
       states: ['studying'],
-      world: () =>
-        studentWorld().withSessions({ count: 12, closed: 10, unclosed: 3 }),
+      world: () => studentWorld(),
     },
     {
       name: 'noClosed',
       what: 'занятия есть, закрытых не восстановленных нет — закрытых 0, число остаётся',
       viewer: 'student',
       states: ['studying'],
-      world: () =>
-        studentWorld().withSessions({ count: 3, closed: 0, unclosed: 0 }),
+      world: () => studentWorld(),
     },
     {
       name: 'noSessions',
@@ -299,6 +300,7 @@ describe('прогресс студента — примеры и загрузк
       const base = load
         .world(data.student.state as Fate)
         .withWatch(watchOf(data))
+        .withSessions(data.progress.sessions)
         .withSigns(data.student.signs ?? []);
       const world = typeof days === 'number' ? base.withDays(days) : base;
       const screen = await open(world.kit(), SUBJECTS[load.viewer]);

@@ -2839,6 +2839,22 @@ describe('StudentAr.studyMoments — моменты учёбы', () => {
     expect(ar.lastActivityAt()).toBe(B);
     expect(ar.studyMoments()).toEqual([]);
   });
+
+  it('lastStudyAt — последний из моментов учёбы; выдача шага занятием не считается', () => {
+    expect(
+      restore('active', { steps: [issued(STEP_1, B)] }).lastStudyAt(),
+    ).toBeUndefined();
+    expect(
+      restore('active', {
+        steps: [completed(STEP_1, B, B + mins(5)), issued(STEP_2, B + DAY)],
+        studySessions: [
+          closedSession(B, B + mins(30), 'self', {
+            lastActionAt: B + mins(20),
+          }),
+        ],
+      }).lastStudyAt(),
+    ).toBe(B + mins(20));
+  });
 });
 
 describe('StudentAr.endedAt — конец участия', () => {
