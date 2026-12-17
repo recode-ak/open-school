@@ -263,7 +263,9 @@ export class BotWorld {
   /**
    * Мир осел: реакции шины доставлены, беседы отработали; повтор, пока одно
    * порождает другое. Вместо паузы «больше ничего не придёт»: всё, что бот
-   * отправит в ответ на уже случившееся, к возврату — в журнале Telegram.
+   * отправит через шину и беседы в ответ на уже случившееся, к возврату — в
+   * журнале Telegram. Граница: отправку по таймеру или иному источнику мимо
+   * шины и бесед не ждёт — такой источник надо ждать здесь же.
    */
   async settled(): Promise<void> {
     for (let round = 0; round < MAX_SETTLE_ROUNDS; round++) {
@@ -282,9 +284,13 @@ export class BotWorld {
 
   /** Мир оседает, процесс останавливается, каталог мира удаляется. */
   async cleanup(): Promise<void> {
-    await this.settled();
-    await this.stop();
-    await this.parts.app.cleanup();
+    try {
+      await this.settled();
+    } finally {
+      // Сбой ожидания не срывает уборку: процесс и каталог мира — всегда
+      await this.stop();
+      await this.parts.app.cleanup();
+    }
   }
 
   private async stop(): Promise<void> {

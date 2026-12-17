@@ -165,9 +165,13 @@ export async function createTestApp(
     fixtures,
     cleanup: async () => {
       // Реакции, пережившие тест, пишут в каталог мира: ждём их до удаления
-      await bus.delivered();
-      clock?.restore();
-      await cleanupFixtures(fixtures);
+      try {
+        await bus.delivered();
+      } finally {
+        // Сбой ожидания не срывает уборку: часы и каталог мира — всегда
+        clock?.restore();
+        await cleanupFixtures(fixtures);
+      }
     },
   };
 }
