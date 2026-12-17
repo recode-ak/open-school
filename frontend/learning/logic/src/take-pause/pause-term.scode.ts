@@ -201,7 +201,7 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
         : PauseTermScreenDef.exits.extended;
     return exit.with({
       streamId: params.streamId,
-      date: PauseTermScreenCode.sentenceEnd(LocalZone.shortDay(output.lastDay)),
+      date: LocalZone.sentenceEnd(LocalZone.shortDay(output.lastDay)),
       after: '',
     });
   }
@@ -224,13 +224,5 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
       return { to: PauseTermScreenDef.at(params), note: notes.changed.with() };
     }
     return PauseTermScreenDef.at(params);
-  }
-
-  /**
-   * День в конце фразы: краткий месяц обычно кончается точкой («23 дек.»),
-   * но не всякий («27 мая») — точка ставится одна.
-   */
-  private static sentenceEnd(day: string): string {
-    return day.endsWith('.') ? day : `${day}.`;
   }
 }

@@ -491,13 +491,13 @@ type OwnEntry = {
   readonly stream: StreamWithRights | undefined;
 };
 
-/** Запись студента как её отдаёт домен: статус, исход и ответы вопросов агрегата. */
 /** Пауза по умолчанию: при идущем занятии взять нельзя, иначе — можно. */
 const pauseOf = (session: WorldSession): PauseState =>
   session.open === undefined
     ? NO_PAUSE
     : { ...NO_PAUSE, offer: 'none', noneReason: 'session' };
 
+/** Запись студента как её отдаёт домен: статус, исход и ответы вопросов агрегата. */
 const ownStudent = (seed: OwnSeed) => {
   const status = seed.status ?? 'active';
   const live = status === 'enrolled' || status === 'active';

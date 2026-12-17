@@ -49,8 +49,8 @@ const NEXT = {
 
 const trace = requestTrace('r-act');
 
-/** Ответ `getStudentIdle` с паузой `pause` и днями сроков `ends`. */
-const idleOf = (pause: PauseState, ends?: PauseEnds) => ({
+/** Ответ `getStudentIdle` с паузой `pause` и днями сроков `ends`; `step: false` — текущего шага нет. */
+const idleOf = (pause: PauseState, ends?: PauseEnds, step = true) => ({
   studentId: STUDENT_RECORD,
   userId: VIEWER,
   streamId: STREAM,
@@ -58,7 +58,7 @@ const idleOf = (pause: PauseState, ends?: PauseEnds) => ({
   stalled: false,
   idle: false,
   progress: { completed: 3, total: 12 },
-  next: { ...NEXT, lessonTitle: 'Слои', lessonIndex: 2 },
+  ...(step ? { next: { ...NEXT, lessonTitle: 'Слои', lessonIndex: 2 } } : {}),
   pause,
   ...(ends === undefined ? {} : { ends }),
 });
@@ -232,6 +232,9 @@ describe('экран паузы — решение', () => {
 
     const outcome = await act(screen, 'term', { term: '7d' });
 
+    expect(callsOf(kit, 'takePause')).toStrictEqual([
+      { ...PARAMS, term: '7d', seenUntil: UNTIL },
+    ]);
     expect(outcome).toEqual({
       kind: 'exited',
       exit: 'extended',
@@ -329,6 +332,30 @@ describe('экран паузы — взять нельзя', () => {
     },
   );
 
+  test('паузы не осталось, текущего шага нет (программа закрыта деревом) — «К учёбе» нет', async () => {
+    const kit = kitOf(none('no_left'));
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(idleOf(none('no_left'), undefined, false)),
+    );
+    const screen = await open(kit);
+
+    expect(actionsOf(screen)).toEqual(['drop', 'toStudy']);
+  });
+
+  test('взять нельзя: «🎓 Моя учёба» — хаб записи этого потока', async () => {
+    const screen = await open(kitOf(none('session')));
+
+    const outcome = await act(screen, 'toStudy');
+
+    expect(outcome).toMatchObject({
+      kind: 'moved',
+      address: {
+        screen: 'openSchoolUi/learning/studyHub',
+        params: { streamId: STREAM },
+      },
+    });
+  });
+
   test('паузы не осталось: «К учёбе» — шаг занятия текущего шага потока', async () => {
     const screen = await open(kitOf(none('no_left')));
 
@@ -360,5 +387,22 @@ describe('экран паузы — взять нельзя', () => {
       exit: 'left',
       data: { streamId: STREAM, title: TITLE },
     });
+  });
+
+  test('«Покинуть учёбу», а учёба уже закончилась — экран перечитан, отказа нет', async () => {
+    const kit = kitOf(none('no_left'));
+    kit.ucs.answer(DropStudentUcDef, () =>
+      refuse(StudentErrors.NOT_STUDYING.make()),
+    );
+    const screen = await open(kit);
+
+    const outcome = await screen.act({
+      action: 'drop',
+      revision: 1,
+      trace,
+      confirmed: true,
+    });
+
+    expect(outcome.kind).toBe('stayed');
   });
 });

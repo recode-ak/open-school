@@ -148,7 +148,19 @@ describe('LocalZone.shortDay — день школы для текста', () =>
     expect(LocalZone.shortDay('2027-05-27')).toBe('27 мая');
   });
 
-  test('не день школы — бросает Error', () => {
-    expect(() => LocalZone.shortDay('23.12.2026')).toThrow(Error);
+  test('не день школы — бросает ошибку с этим значением', () => {
+    expect(() => LocalZone.shortDay('23.12.2026')).toThrow(
+      'Не день школы: «23.12.2026»',
+    );
+  });
+});
+
+describe('LocalZone.sentenceEnd — краткая дата в конце фразы', () => {
+  test('краткий месяц кончается своей точкой — вторая не ставится', () => {
+    expect(LocalZone.sentenceEnd('23 дек.')).toBe('23 дек.');
+  });
+
+  test('месяц без сокращения — точка ставится', () => {
+    expect(LocalZone.sentenceEnd('27 мая')).toBe('27 мая.');
   });
 });

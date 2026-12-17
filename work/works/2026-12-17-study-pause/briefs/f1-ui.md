@@ -135,3 +135,19 @@
 2. `over` в адресе → «Назад» после отказа «больше остатка» ведёт на тот же экран без `over` → альтернатива: заявка платформе на смену состояния из `caught` → цена: лишнее «Назад».
 
 **Хвосты.** Навык не сказал, что сторис нужно внести в `UiAppDef.stories` приложения бота (подсказка генератора говорит «или в `leads`» — этого мало: без строки в приложении кнопка скрыта); нашёл по e2e и `open-school-bot.ui-app.ts`. Описание выхода показывается человеку — узнал из `conversation-replies.ts:269`, в гайде — одной фразой.
+
+### После ревью (`reviews/f1-ui-review.md`, ветка `3b8a8c91d`)
+
+**Сделано:**
+1. *(находка 2)* `seenUntil` у `term` при продлении — `expect` входа `takePause` в тесте «итог «продлил»» (`pause-term.scode.test.ts`). Красный ручной мутацией: `term.command` без `input()` → `bun test …/pause-term.scode.test.ts` — 1 fail, этот тест; код возвращён.
+2. *(находка 5)* Точка конца фразы у дня — одна: `LocalZone.sentenceEnd` (`platform/kernel/src/local-zone.ts`), тест там же. Красный: `TypeError: LocalZone.sentenceEnd is not a function` (2). Три копии сняты: `pause-term.scode.ts`, `keep-term.scode.ts` (`streams`), `pause-lines.ts`. В `pause-lines.test.ts` остался один случай — что строка «продлить» берёт точку («27 мая.»), правило — в `kernel`.
+3. *(находка 7)* Три теста в `pause-term.scode.test.ts`: «🎓 Моя учёба» — хаб с `streamId` записи; без текущего шага «К учёбе» нет; «Покинуть учёбу» с отказом `NOT_STUDYING` — экран перечитан. Красный — каждой ручной мутацией отдельно (`toStudy` → `at({})`; `study` без `next`; `drop` без `caught`) → по 1 fail на свой тест; код возвращён. Хелпер теста `idleOf` получил флаг «шага нет».
+4. *(находка 1)* `StudyRecordMarks` с тестом — в `frontend/learning/logic/src/shared/`. `platform/ui/docs/learning.md` § 2: хаб в `shared/` из-за эвристики NM-01 пакета (`UiScreenStories` считает импорт ради `after` «открытием»), правило «экран двух сторис» тут ни при чём; хвост — вернуть хаб, код, вид и `StudyRecordMarks` в `my-study/` после подъёма `dmg-ui`.
+5. *(находка 6)* `PauseLines` берёт `DefText.fill` из корня `dmg-ui` (экспорт `packages/core/src/index.ts:43`); своя подстановка снята.
+6. *(находка 8)* `local-zone.test.ts`: отказ `shortDay` — `toThrow('Не день школы: «23.12.2026»')`; ручная мутация «пустой текст ошибки» — 1 fail.
+7. *(находка 12)* `learning-world.test-kit.ts`: JSDoc `ownStudent` — снова над ним, `pauseOf` — со своим.
+8. Домен (разрешение менеджера): `PauseEndedAnswer` — в `platform/domain/src/stream/student/pause-ended-answer.ts`, тест рядом — одно правило «конец по сроку → последний день школы»; случай «паузы не было» снят — его держат тесты UC `startSession`, `returnSession` («без паузы поля нет»). Экспорт из `platform/domain/src/stream/index.ts` — тот же, с нового пути.
+
+**Не сделано (не моё):** находки 3, 4, 9–11 — tech-lead UI, менеджер, заявка платформе; хвост «подсказка генератора „или в `leads`“» — кандидат в заявку (п. 12).
+
+**Проверки** (шаг): `tslint`, `lint`, `arch:check` (0), `docs:gen:check`, `docs:check`, `docs:links` — чисто; `test:w` — `platform/kernel` 30/0, `platform/domain` 1662/0, `backend/stream` 694/0, `frontend/learning/logic` 321/0, `frontend/learning/chat` 68/0, `frontend/streams/logic` 682/0, `frontend/streams/chat` 36/0; `bun test runners/bot/src/ui/ scripts/` — 1201/0, снимки без изменений; e2e `study-pause`, `study-hub`, `streams-inactivity` — 11/0.

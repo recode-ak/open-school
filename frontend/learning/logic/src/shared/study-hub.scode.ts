@@ -33,9 +33,9 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
-import { StudyRecordMarks } from '../my-study/study-record-marks';
 import type { LearningSubject } from './learning-subject';
 import { ProgramTree } from './program-tree';
+import { StudyRecordMarks } from './study-record-marks';
 
 type Hub = typeof StudyHubScreenDef;
 type HubData = DataOf<Hub>;

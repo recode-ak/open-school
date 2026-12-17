@@ -114,6 +114,15 @@ export class LocalZone {
     );
   }
 
+  /**
+   * Краткая дата (`formatShortDate`, `shortDay`) в конце фразы: краткий месяц
+   * обычно кончается точкой («23 дек.»), но не всякий («27 мая») — точка
+   * ставится одна.
+   */
+  static sentenceEnd(date: string): string {
+    return date.endsWith('.') ? date : `${date}.`;
+  }
+
   /** `чч:мм (UTC+5)` — время с подписью зоны. */
   formatTime(at: Timestamp): string {
     const p = this.local(at);
