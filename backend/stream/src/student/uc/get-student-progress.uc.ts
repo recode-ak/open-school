@@ -73,7 +73,7 @@ export class GetStudentProgressUc extends UseCaseFromDef<
         ...(studyMs === undefined ? {} : { studyMs }),
         ...(graduatedAt === undefined ? {} : { graduatedAt }),
         standing: dqs.standing(lag),
-        card: dqs.computeStudentCard(lag),
+        card: dqs.computeStudentCard(this.now(), lag),
         tree: dqs.buildNavigationTree(),
         step:
           stepId === undefined

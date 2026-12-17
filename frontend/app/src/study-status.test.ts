@@ -5,14 +5,15 @@ import { StudyStatus } from './study-status';
 // Положение учёбы живой записи по её состоянию и карточке прогресса: «ждёт
 // итога» важнее отставания; у итога, выбывшего и не начавшего учёбу статуса
 // нет; причину отставания (пауза или темп) называет домен, порогов здесь нет;
-// последнее занятие — только при учёбе и только если активность была.
+// последнее занятие — только при учёбе и только если занятия были: часы — с
+// последнего занятия, а не с активности простоя.
 
 type Card = Parameters<typeof StudyStatus.of>[1];
 
 const card = (extra: Partial<Card> = {}): Card => ({
   lagLevel: 'on_track',
-  hasActivity: true,
   hoursSinceLastActivity: 72,
+  hoursSinceLastStudy: 72,
   ...extra,
 });
 
@@ -25,6 +26,7 @@ describe('статус учёбы', () => {
         lagLevel: 'lagging',
         lagReason: 'pause',
         hoursSinceLastActivity: 100,
+        hoursSinceLastStudy: 100,
       }),
       { kind: 'pause', days: 4 },
       { hours: 100 },
@@ -35,19 +37,28 @@ describe('статус учёбы', () => {
         lagLevel: 'lagging',
         lagReason: 'pace',
         hoursSinceLastActivity: 60,
+        hoursSinceLastStudy: 60,
       }),
       { kind: 'slowPace' },
       { hours: 60 },
     ],
     [
       'отстающий без причины — темп ниже группы',
-      card({ lagLevel: 'lagging', hoursSinceLastActivity: 60 }),
+      card({
+        lagLevel: 'lagging',
+        hoursSinceLastActivity: 60,
+        hoursSinceLastStudy: 60,
+      }),
       { kind: 'slowPace' },
       { hours: 60 },
     ],
     [
       'долгая пауза',
-      card({ lagLevel: 'critical', hoursSinceLastActivity: 216 }),
+      card({
+        lagLevel: 'critical',
+        hoursSinceLastActivity: 216,
+        hoursSinceLastStudy: 216,
+      }),
       { kind: 'longPause', days: 9 },
       { hours: 216 },
     ],
@@ -55,19 +66,35 @@ describe('статус учёбы', () => {
     expect(StudyStatus.of('studying', input)).toEqual({ status, lastActivity });
   });
 
-  test('активности не было — последнего занятия нет, статус остаётся', () => {
+  test('занятий не было — последнего занятия нет, хотя часы простоя идут (шаг выдан), статус остаётся', () => {
     const data = StudyStatus.of(
       'studying',
-      card({ hasActivity: false, hoursSinceLastActivity: 0 }),
+      card({ hoursSinceLastActivity: 5, hoursSinceLastStudy: undefined }),
     );
 
     expect(data).toEqual({ status: { kind: 'onTrack' } });
   });
 
+  test('вернулся в поток: последнее занятие — с занятия, а не с возврата', () => {
+    const data = StudyStatus.of(
+      'studying',
+      card({ hoursSinceLastActivity: 5, hoursSinceLastStudy: 400 }),
+    );
+
+    expect(data).toEqual({
+      status: { kind: 'onTrack' },
+      lastActivity: { hours: 400 },
+    });
+  });
+
   test('программа пройдена: «ждёт итога» важнее отставания, последнее занятие остаётся', () => {
     const data = StudyStatus.of(
       'programDone',
-      card({ lagLevel: 'critical', hoursSinceLastActivity: 216 }),
+      card({
+        lagLevel: 'critical',
+        hoursSinceLastActivity: 216,
+        hoursSinceLastStudy: 216,
+      }),
     );
 
     expect(data).toEqual({

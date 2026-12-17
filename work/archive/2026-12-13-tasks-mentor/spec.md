@@ -2,7 +2,7 @@
 
 > **Утверждена Нурболатом 2026-12-15 (терминал): «прочитал T3, делай»; род в обращении — A.** Дальше — проектирование. Ответы Нурболата 2026-12-13 и 2026-12-15 — раздел 5, «Решено человеком»; шаг 5а «Голос» и заключительный круг (шаг 7) — вердикты в разделе 7.
 >
-> Процесс — `node_modules/dmg-core/docs/product/processes/stages/modeling.md` (+ дополнения слоя UI `node_modules/dmg-ui/docs/product/processes/stages/modeling.md` и школы `docs/product/processes/stages/modeling.md`), вид — фича, режим — новое поведение. Карта — [work/maps/tasks.md](../../maps/tasks.md), трек Т3. Журнал — [journal.md](./journal.md). Ответы комнат персон — `reviews/`.
+> Процесс — `node_modules/dmg-core/docs/product/processes/stages/modeling.md` (+ дополнения слоя UI `node_modules/dmg-ui/docs/product/processes/stages/modeling.md` и школы `docs/product/processes/stages/modeling.md`), вид — фича, режим — новое поведение. Карта — [work/maps/tasks.md](../../maps/tasks.md), трек Т3. Журнал — journal.md (в git до `75aeb84ef`). Ответы комнат персон — `reviews/`.
 
 ## 0. Саммари
 

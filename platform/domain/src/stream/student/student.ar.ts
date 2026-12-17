@@ -577,6 +577,19 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
+   * Последнее занятие — поздний из моментов учёбы (`studyMoments`). Выдача
+   * шага сюда не входит, в отличие от `lastActivityAt`: шаг, выданный при
+   * запуске потока, — не занятие. Моментов нет — `undefined`.
+   */
+  lastStudyAt(): Timestamp | undefined {
+    let latest: Timestamp | undefined;
+    for (const at of this.studyMoments()) {
+      if (latest === undefined || at > latest) latest = at;
+    }
+    return latest;
+  }
+
+  /**
    * Точка отсчёта бездействия: позднее из последней активности и `activeSince`
    * (запуск потока, одобрение заявки, возврат в поток) — вернувшийся не
    * «бездействует» с давнего шага. Нет ни того, ни другого — `undefined`.

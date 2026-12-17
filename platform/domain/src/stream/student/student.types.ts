@@ -293,10 +293,10 @@ export const StudentCardVo = v.pipe(
       v.optional(LagReasonVo),
       description('Причина отставания; задана только при lagLevel = lagging'),
     ),
-    hasActivity: v.pipe(
-      v.boolean(),
+    hoursSinceLastStudy: v.pipe(
+      v.optional(v.number()),
       description(
-        'Была ли активность; false — часы 0 не означают «только что»',
+        'Часов с последнего занятия; нет — занятий не было (выдача шага не занятие)',
       ),
     ),
     sessions: SessionStatsVo,
