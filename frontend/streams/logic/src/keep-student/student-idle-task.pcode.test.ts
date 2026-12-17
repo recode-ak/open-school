@@ -14,7 +14,6 @@ import {
   PeerReviewUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { streamsCodes } from '../streams-codes';
@@ -39,14 +38,15 @@ import { StudentIdleTaskPlugCode } from './student-idle-task.pcode';
 // (`lapse` — предупреждение студенту и запись «перестал учиться»).
 // «🤝 Оставить» — переход на экран срока, UC не вызван; дату записи он не
 // сдвигает — это говорит «что будет» варианта.
-// Хозяин места — подставной (`TaskCaseHost`).
+// Хозяин места — подставной (`TaskCaseHost`); тексты карточки и строку
+// «Нового дела» держит снимок карточек бота — здесь показ без текстов, у
+// строк, которые собирает код, — дата, число и ветка, а не строка целиком.
 
 const STREAM = streamId(1);
 const RECORD = '00000000-0000-4000-8000-0000000e0701';
 const STUDENT = '00000000-0000-4000-8000-0000000a0701';
 const NAME = 'Андрей Студентов';
 const TITLE = 'Поток 1';
-const ADVICE = 'Рекомендую связаться и спросить, как дела и нужна ли помощь.';
 /** Отметки и решения — днём по Уральску (UTC+5). */
 const STUDENT_NOTICED = Date.UTC(2026, 11, 10, 5);
 const MENTOR_NOTICED = Date.UTC(2026, 11, 12, 5);
@@ -57,8 +57,6 @@ const REFS = { studentId: RECORD, userId: STUDENT, streamId: STREAM } as const;
 /** Прогноз цепочки срока: обход 19:00 UTC — полночь по Уральску. */
 const WARN_AT = Date.UTC(2027, 0, 4, 19);
 const RECORD_AT = Date.UTC(2027, 0, 8, 19);
-const KEEP_EFFECT =
-  'выберешь, когда напомнить; студент узнает, что остаётся в потоке; дата записи не сдвигается';
 
 const trace = requestTrace('r-act');
 
@@ -116,8 +114,10 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const cardOf = (screen: Opened) =>
-  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
+
+/** Строка «Нового дела» после истёкшего «Оставить» — с напоминанием. */
+const REMIND = 'Напоминаю';
 
 const faultsOf = (kit: RuntimeKit) =>
   kit.faults.map(({ error }) => (error as Error).message);
@@ -126,48 +126,33 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
 describe('дело «не занимается» в «Моих задачах» — показ', () => {
-  test('З-1. ментору сообщено впервые: «что случилось», совет, прогресс, «📨» с датой отметки студента, строка «Нового дела», вариант «🤝 Оставить — что будет»; о ком — студент, с какого момента — отметка ментору', async () => {
+  test('З-1. ментору сообщено впервые: имя, поток, дни и прогресс, «📨» с датой отметки студента по зоне, строка «Нового дела» без напоминания, вариант «Оставить»; о ком — студент, с какого момента — отметка ментору', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'studentIdleTask',
-        key: STREAM_TASK_KINDS.studentIdle,
-        texts: {
-          title: `🛑 ${NAME} не занимается 7 дн. в потоке «${TITLE}»`,
-          lines: [ADVICE],
-          facts: [
-            '📊 Пройдено шагов: 3 из 12',
-            '📨 Дело «Учёба стоит» у студента с 10 дек.',
-          ],
-          notice: `${NAME} не занимается 7 дн. в потоке «${TITLE}»`,
-        },
-        variants: [
-          {
-            action: 'studentIdleTask.keep',
-            label: '🤝 Оставить',
-            effect: KEEP_EFFECT,
-          },
-        ],
-        given: { refs: REFS },
-        take: { who: STUDENT, since: MENTOR_NOTICED },
-        data: {
-          streamId: STREAM,
-          studentId: RECORD,
-          name: NAME,
-          streamTitle: TITLE,
-          days: 7,
-          completed: 3,
-          total: 12,
-          stalledLine: '📨 Дело «Учёба стоит» у студента с 10 дек.',
-          keepLine: '',
-          lapseLine: '',
-          noticeLine: `${NAME} не занимается 7 дн. в потоке «${TITLE}»`,
-        },
+    expect(caseOf(screen)).toEqual({
+      plug: 'studentIdleTask',
+      key: STREAM_TASK_KINDS.studentIdle,
+      variants: [{ action: 'studentIdleTask.keep' }],
+      given: { refs: REFS },
+      take: { who: STUDENT, since: MENTOR_NOTICED },
+      data: {
+        streamId: STREAM,
+        studentId: RECORD,
+        name: NAME,
+        streamTitle: TITLE,
+        days: 7,
+        completed: 3,
+        total: 12,
+        stalledLine: expect.stringContaining('10 дек.'),
+        keepLine: '',
+        lapseLine: '',
+        noticeLine: expect.stringContaining(NAME),
       },
+    });
+    expect(caseOf(screen)?.data).not.toMatchObject({
+      noticeLine: expect.stringContaining(REMIND),
     });
     expect(callsOf(kit, 'getStudentIdle')).toEqual([
       { streamId: STREAM, studentId: RECORD },
@@ -176,7 +161,7 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(callsOf(kit, 'getUsersByIds')).toEqual([{ userIds: [STUDENT] }]);
   });
 
-  test('З-2. срок «Оставить» вышел, обход сообщил снова: строка решения с датой, «Новое дело» — «всё ещё не занимается … Напоминаю в выбранный тобой срок»', async () => {
+  test('З-2. срок «Оставить» вышел, обход сообщил снова: строка решения с датой по зоне, строка «Нового дела» — с напоминанием', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>
       ok(
@@ -190,20 +175,13 @@ describe('дело «не занимается» в «Моих задачах» 
 
     const screen = await open(kit);
 
-    const notice = `${NAME} всё ещё не занимается в потоке «${TITLE}» — 14 дн. Напоминаю в выбранный тобой срок`;
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: {
-          lines: [ADVICE],
-          facts: [
-            '📊 Пройдено шагов: 3 из 12',
-            '📨 Дело «Учёба стоит» у студента с 10 дек.',
-            '🤝 Решение «Оставить»: 13 дек.',
-          ],
-          notice,
-        },
-        take: { who: STUDENT, since: REMINDED },
+    expect(caseOf(screen)).toMatchObject({
+      data: {
+        days: 14,
+        keepLine: expect.stringContaining('13 дек.'),
+        noticeLine: expect.stringContaining(REMIND),
       },
+      take: { who: STUDENT, since: REMINDED },
     });
   });
 
@@ -211,16 +189,12 @@ describe('дело «не занимается» в «Моих задачах» 
     {
       when: 'предупреждения ещё не было',
       warned: false,
-      line: '📅 Если учёба так и будет стоять: 5 янв. — предупреждение студенту, 9 янв. — запишем «перестал учиться»',
+      warn: '5 янв. — предупреждение',
     },
-    {
-      when: 'предупреждение было',
-      warned: true,
-      line: '📅 Предупреждение студенту было 5 янв.; если учёба так и будет стоять, 9 янв. — запишем «перестал учиться»',
-    },
+    { when: 'предупреждение было', warned: true, warn: 'было 5 янв.' },
   ])(
-    'Ф5 З-1. $when — строка «📅» с датами по зоне человека после строки решения',
-    async ({ warned, line }) => {
+    'Ф5 З-1. $when — строка «📅» с датами по зоне человека',
+    async ({ warned, warn }) => {
       const kit = kitOf();
       kit.ucs.answer(GetStudentIdleUcDef, () =>
         ok(
@@ -233,19 +207,11 @@ describe('дело «не занимается» в «Моих задачах» 
 
       const screen = await open(kit);
 
-      expect(cardOf(screen)).toMatchObject({
-        case: {
-          texts: {
-            lines: [ADVICE],
-            facts: [
-              '📊 Пройдено шагов: 3 из 12',
-              '📨 Дело «Учёба стоит» у студента с 10 дек.',
-              '🤝 Решение «Оставить»: 13 дек.',
-              line,
-            ],
-          },
-          data: { lapseLine: line },
-        },
+      expect(caseOf(screen)?.data).toMatchObject({
+        lapseLine: expect.stringContaining(warn),
+      });
+      expect(caseOf(screen)?.data).toMatchObject({
+        lapseLine: expect.stringContaining('9 янв.'),
       });
     },
   );
@@ -283,11 +249,10 @@ describe('дело «не занимается» в «Моих задачах» 
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: { lines: [ADVICE], facts: ['📊 Пройдено шагов: 3 из 12'] },
-        data: { stalledLine: '', keepLine: '', lapseLine: '' },
-      },
+    expect(caseOf(screen)?.data).toMatchObject({
+      stalledLine: '',
+      keepLine: '',
+      lapseLine: '',
     });
   });
 
@@ -297,20 +262,15 @@ describe('дело «не занимается» в «Моих задачах» 
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
     },
-  ])('З-3. $when — «Студент» в текстах, показ есть', async ({ answer }) => {
+  ])('З-3. $when — имя «Студент», показ есть', async ({ answer }) => {
     const kit = kitOf();
     kit.ucs.answer(GetUsersByIdsUcDef, answer);
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: {
-          title: `🛑 Студент не занимается 7 дн. в потоке «${TITLE}»`,
-          notice: `Студент не занимается 7 дн. в потоке «${TITLE}»`,
-        },
-        data: { name: 'Студент' },
-      },
+    expect(caseOf(screen)?.data).toMatchObject({
+      name: 'Студент',
+      noticeLine: expect.stringContaining('Студент'),
     });
     expect(faultsOf(kit)).toEqual([]);
   });
@@ -322,7 +282,7 @@ describe('дело «не занимается» в «Моих задачах» 
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('ready');
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test.each<{ error: DomainError }>([
@@ -343,7 +303,7 @@ describe('дело «не занимается» в «Моих задачах» 
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
       expect(faultsOf(kit)).toEqual([]);
     },
   );
@@ -353,7 +313,7 @@ describe('дело «не занимается» в «Моих задачах» 
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(kit.ucs.calls).toEqual([]);
   });
 
@@ -402,7 +362,7 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(loaded?.data).toMatchObject({
       stalledLine: '',
       keepLine: '',
-      noticeLine: `Студент всё ещё не занимается в потоке «${TITLE}» — 7 дн. Напоминаю в выбранный тобой срок`,
+      noticeLine: expect.stringContaining(REMIND),
     });
   });
 });
