@@ -367,8 +367,10 @@ const CASES: readonly CardCase[] = [
           keep: { at: NOW - 7 * DAY, until: NOW - 2 * DAY },
           lapse: {
             warned: false,
-            warnAt: NOW + 5 * DAY,
-            recordAt: NOW + 12 * DAY,
+            // Как `lapseOutlook` домена: предупреждение — простой дойдёт до
+            // срока потока (30 дн.), запись — через 2 + 2 дня после него.
+            warnAt: NOW + 16 * DAY,
+            recordAt: NOW + 20 * DAY,
           },
         }),
       );
