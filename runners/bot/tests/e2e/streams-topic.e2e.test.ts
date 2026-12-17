@@ -38,12 +38,11 @@ import { deterministicUuid } from '../worlds/uuid';
 // экрана. Кому личное (выбравший «дальше», менторы), поток без темы, тема
 // прежней группы — `StreamTopicLeaversDqs`, коды уведомлений, Job и ER темы.
 // Группа студентов — `TEST_SCHOOL`; тема потока мира создаётся в Bot API до
-// теста: первая тема группы — номер 2. «Ничего не придёт» — по тишине `QUIET_MS`.
+// теста: первая тема группы — номер 2. «Ничего не придёт» — по покою мира `world.settled()`.
 
 const STUDENT_GROUP = TEST_SCHOOL.studentGroup.id;
 /** Ссылка на тему, которую тест создаёт в группе первой: номера тем в `MemoryBotApi` идут с 2. */
 const OWN_TOPIC = `${STUDENT_GROUP}:2`;
-const QUIET_MS = 200;
 
 const MENTOR_TG = 1004; // «Алексей» — ментор потоков мира
 const MENTOR2_TG = 1009; // «Виктор» — ментор школы, у него запись выпускника
@@ -228,7 +227,7 @@ describe('E2E: тема потока в группе студентов', () => 
         adv().lines().length > 0 &&
         not().lines().length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
   };
 
   const streamRows = async () =>
@@ -268,7 +267,7 @@ describe('E2E: тема потока в группе студентов', () => 
       ),
     );
     await waitUntil(() => (topics()[0]?.messages.length ?? 0) > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(topicNames()).toEqual(['Основы JS — Поток осени']);
     const [welcome, ...rest] = topics()[0]?.messages ?? [];
@@ -305,7 +304,7 @@ describe('E2E: тема потока в группе студентов', () => 
 
     clock().set(REMOVAL_START - 60_000);
     await runRemoval();
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(callsOf('deleteForumTopic')).toEqual([]);
     expect(topics()).toHaveLength(2);
@@ -317,7 +316,7 @@ describe('E2E: тема потока в группе студентов', () => 
         exclusionsOf('unbanChatMember', ADV_TG).length > 0 &&
         exclusionsOf('unbanChatMember', NOT_TG).length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(callsOf('deleteForumTopic')).toHaveLength(1);
     expect(topicNames()).toEqual([MANUAL_TOPIC]);
@@ -333,7 +332,7 @@ describe('E2E: тема потока в группе студентов', () => 
 
     const journal = world.api.journal.length;
     await runRemoval();
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(world.api.journal).toHaveLength(journal);
   }, 15_000);
@@ -344,7 +343,7 @@ describe('E2E: тема потока в группе студентов', () => 
 
     clock().set(ANNOUNCE_OPENS - 60_000);
     await runAnnounce();
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect([adv().lines().length, not().lines().length]).toEqual(warned);
 
@@ -355,7 +354,7 @@ describe('E2E: тема потока в группе студентов', () => 
         adv().lines().length > (warned[0] ?? 0) &&
         not().lines().length > (warned[1] ?? 0),
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect([adv().lines().length, not().lines().length]).toEqual([
       (warned[0] ?? 0) + 1,
@@ -374,7 +373,7 @@ describe('E2E: тема потока в группе студентов', () => 
 
     const lines = [adv().lines().length, not().lines().length];
     await runAnnounce();
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect([adv().lines().length, not().lines().length]).toEqual(lines);
 

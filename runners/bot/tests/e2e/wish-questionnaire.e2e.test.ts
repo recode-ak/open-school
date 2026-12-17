@@ -53,9 +53,6 @@ const TRIM_WARNING = 'текст обрезан по лимиту мессенд
 
 const UX_CARD = 'UX/UI Дизайн с нуля';
 
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
-
 describe('желание на анкетный курс (беседа)', () => {
   let world: UiChatWorld;
   let guest: UiChatPerson;
@@ -209,7 +206,7 @@ describe('желание на анкетный курс (беседа)', () => {
 
       await guest.press(WANT);
       await waitUntil(() => guest.labels().includes(BEGIN));
-      await Bun.sleep(QUIET_MS);
+      await world.settled();
 
       await expectInvitation(guest);
       expect(guest.lines()).toHaveLength(before);
@@ -222,7 +219,7 @@ describe('желание на анкетный курс (беседа)', () => {
       await openCard(guest, INSTANT_CARD);
 
       await guest.press(WANT);
-      await Bun.sleep(QUIET_MS);
+      await world.settled();
 
       expect(guest.labels()).not.toContain(WANT);
       expect(await wishStatuses(GUEST_TG, INSTANT_COURSE_ID)).toEqual([

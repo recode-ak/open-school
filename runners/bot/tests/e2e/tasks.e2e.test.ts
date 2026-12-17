@@ -88,8 +88,6 @@ const PROFILE = '👤 Профиль';
 const MAIN_MENU = '↩️ Главное меню';
 const RESUME = '▶️ Продолжить анкету';
 const ABANDON = '⏹ Прервать анкету';
-/** Ожидание «больше ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
 
 /** Мир `core-education` плюс второй организатор школы и Аскар без оснований. */
 const TASKS_WORLD: WorldDefinition = {
@@ -186,7 +184,7 @@ describe('«Мои задачи»: заявка в группу у двух ор
     expect(organizerA().last().text).toContain('Аскар');
     await organizerA().press(APPROVE);
     await waitUntil(() => approvalsOf(world).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(approvalsOf(world)).toHaveLength(1);
     expect(organizerA().last().text).toContain(APPROVED);
@@ -231,7 +229,7 @@ describe('«Мои задачи»: отказ в заявке с карточк�
 
     await organizerA().say('Группа только для студентов');
     await waitUntil(() => declinesOf(world).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(declinesOf(world)).toHaveLength(1);
     expect(approvalsOf(world)).toEqual([]);
@@ -274,7 +272,7 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
     const question = guest().last().text;
     expect(question).toMatch(/\b2\b\D+\b3\b/);
     await waitUntil(async () => (await openTasksOf(world, GUEST_TG)) > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     // Е-8: дело о собственном действии — тихо, «Нового дела» нет.
     expect(
       guest()
@@ -290,7 +288,7 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
     await guest().say('/tasks');
     await guest().press(ABANDON);
     await guest().press('Да');
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(guest().last().text).toContain(NOTHING);
   });
@@ -370,7 +368,7 @@ describe('«Мои задачи»: участник без основания у
     await organizerA().press(KEEP);
     expect(organizerA().last().text).toContain(KEEP_CONFIRM);
     await organizerA().press('Да');
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(organizerA().last().text).toContain(KEPT);
     expect(organizerA().last().text).toContain(NOTHING);
@@ -416,7 +414,7 @@ describe('«Мои задачи»: исключение с карточки со
     await organizerA().say('Поток закончился в мае');
     await waitUntil(() => bansOf(world).length > 0);
     await waitUntil(() => world.person(ASKAR_TG).lines().length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(bansOf(world)).toHaveLength(1);
     expect(organizerA().last().text).toContain(EXCLUDED);
@@ -593,7 +591,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
     const lines = organizerA().lines().length;
 
     await organizerA().tap(button, card.message_id);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(approvalsOf(world)).toEqual([]);
     // Действия нет в Def (dmg-ui 0.46, D-UI-199): ответ «Кнопка устарела.»,
@@ -712,7 +710,7 @@ describe('«Новое дело»: заявка в идущий поток у м
   const newCase = async (): Promise<BotChatLine> => {
     await requestActive(guest());
     await waitUntil(() => linesWith(mentor(), NEW_CASE).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     const [line] = linesWith(mentor(), NEW_CASE);
     if (line === undefined) throw new Error('нет «Нового дела»');
     return line;
@@ -787,7 +785,7 @@ describe('«Новое дело»: заявка в идущий поток у м
     expect(labelsOf(ask).some((label) => label.includes('без'))).toBe(false);
 
     await mentor().say('   ');
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     expect(
       await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM),
     ).toMatchObject({ status: 'requested' });
@@ -889,7 +887,7 @@ describe('«Новое дело»: заявка в идущий поток у м
 
     world = await world.restart();
     await world.app.runJob(StreamModuleDef, SyncStudentTasksJobDef);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
     await mentor().say('/start');
@@ -932,7 +930,7 @@ describe('«Новое дело»: заявка в идущий поток у м
     const lines = mentor().lines().length;
 
     await mentor().tap(button, line.message_id);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     // Без живого экрана (dmg-ui 0.46, D-UI-199): вход «в начало» новым
     // сообщением с заметкой, ответ на нажатие — без текста (spec SC-13).
@@ -955,7 +953,7 @@ describe('«Новое дело»: заявка в идущий поток у м
     const lines = mentor().lines().length;
 
     await mentor().tap(button, line.message_id);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     // Живой экран есть — по принципу «Прошлое сообщение — история» он не
     // трогается, ответ — текст `unknownRef` (R-43, случай Ф2).
@@ -1006,7 +1004,7 @@ describe('«Новое дело» у организаторов: заявка в
         linesWith(organizerA(), NEW_CASE).length > 0 &&
         linesWith(organizerB(), NEW_CASE).length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     for (const organizer of [organizerA(), organizerB()]) {
       expect(organizer.lines().map((line) => line.text)).toEqual([
@@ -1026,7 +1024,7 @@ describe('«Новое дело» у организаторов: заявка в
       world.updates.joined(STUDENT_GROUP, ASKAR_TG, ASKAR_TG),
     );
     await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       organizerA()

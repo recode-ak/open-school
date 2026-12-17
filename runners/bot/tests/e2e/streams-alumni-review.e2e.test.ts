@@ -41,7 +41,6 @@ import { deterministicUuid } from '../worlds/uuid';
 // («☑️ Отметить выпускника») бриф не называет — выбрана здесь, экран обязан ей следовать.
 
 const STUDENT_GROUP = TEST_SCHOOL.studentGroup.id;
-const QUIET_MS = 200;
 
 const ANDREY_TG = 1003; // «Андрей» — студент идущего потока 2
 const MENTOR_TG = 1004; // «Алексей» — ментор потоков мира и организатор школы
@@ -208,7 +207,7 @@ describe('E2E: пересмотр выпускников', () => {
   const askOrganizers = async (count: number) => {
     await runReview();
     await waitUntil(() => noticesOf(ORGANIZER_TG).length >= count);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
   };
 
   /** Бан и разбан человека `tg` в группе студентов. */
@@ -252,7 +251,7 @@ describe('E2E: пересмотр выпускников', () => {
     });
     await choose(BAURZHAN_TG, 'wants_next');
     await choose(DIANA_TG, 'wants_repeat');
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
   });
 
   afterEach(async () => {
@@ -297,7 +296,7 @@ describe('E2E: пересмотр выпускников', () => {
         exclusionsOf('unbanChatMember', AIGUL_TG).length > 0 &&
         exclusionsOf('unbanChatMember', BAURZHAN_TG).length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     for (const tg of [AIGUL_TG, BAURZHAN_TG]) {
       expect(exclusionsOf('banChatMember', tg)).toHaveLength(1);

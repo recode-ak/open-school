@@ -1,5 +1,8 @@
 import type { OpenSchoolApp, OpenSchoolCallerResolver } from '@o-scl/assembly';
-import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
+import {
+  type SettlingEventBus,
+  TestOpenSchoolApp,
+} from '@o-scl/assembly/testing';
 import type { UserAr } from '@o-scl/domain/user/contract';
 import {
   type AnyModuleDef,
@@ -28,6 +31,8 @@ export interface TestApp {
   apiApp: OpenSchoolApp['apiApp'];
   /** Общая шина событий (та же, что внутри apiApp) — подписки тестов мира */
   eventBus: EventBus;
+  /** Та же шина: `delivered()` — реакции на опубликованное доставлены, без пауз */
+  bus: SettlingEventBus;
   /** Резолвер `Caller` приложения — субъект команд DMG из stories */
   callers: OpenSchoolCallerResolver;
   /** Порт тем потоков: боевой бот привязывает к нему адаптер, повторная сборка заменяет цель */
@@ -52,7 +57,7 @@ export interface TestApp {
   clock?: TestClock;
   /** Пути к временным фикстурам */
   fixtures: FixturePaths;
-  /** Удаляет временную директорию с фикстурами */
+  /** Дожидается реакций шины, затем удаляет временную директорию с фикстурами */
   cleanup: () => Promise<void>;
 }
 
@@ -128,7 +133,7 @@ export async function createTestApp(
     ? new TestClock(opts.clock.startAt ?? worldAnchor(world))
     : undefined;
   const organizerIds = worldOrganizerIds(world);
-  const { app, wishRepo, reviewCampaignRepo, reviewRepo } =
+  const { app, bus, wishRepo, reviewCampaignRepo, reviewRepo } =
     new TestOpenSchoolApp(fixtures.dbDir, {
       mentorIds: worldMentorIds(world),
       ...(organizerIds ? { organizerIds } : {}),
@@ -141,6 +146,7 @@ export async function createTestApp(
   return {
     apiApp: app.apiApp,
     eventBus: app.eventBus,
+    bus,
     callers: app.callers,
     streamTopics,
     runJob: (module, job) => app.apiApp.runJob(module, job, Trace.forJob(job)),
@@ -158,8 +164,14 @@ export async function createTestApp(
     ...(clock ? { clock } : {}),
     fixtures,
     cleanup: async () => {
-      clock?.restore();
-      await cleanupFixtures(fixtures);
+      // Реакции, пережившие тест, пишут в каталог мира: ждём их до удаления
+      try {
+        await bus.delivered();
+      } finally {
+        // Сбой ожидания не срывает уборку: часы и каталог мира — всегда
+        clock?.restore();
+        await cleanupFixtures(fixtures);
+      }
     },
   };
 }

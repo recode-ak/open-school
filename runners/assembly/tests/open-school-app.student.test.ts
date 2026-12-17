@@ -8,16 +8,18 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { userSubject } from '@o-scl/domain/user/testing';
 import { UserCaller } from 'dmg-core';
-import type { OperationRecord } from 'dmg-core/app';
+import { InProcEventBus, type OperationRecord } from 'dmg-core/app';
 import { expectOk, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { SettlingEventBus } from '../src/testing/settling-event-bus';
 
 // Связи stream → wish и stream → peer-review на настоящей сборке: события
 // публикует UoW модуля `stream` при настоящем UC (`dispatch`), и они доходят до
 // ER `wish` (fulfillWish) и `peer-review` (createStudentCampaign). Остальное —
-// у тестов UC, ER и Job своих модулей. Каталог — временный.
+// у тестов UC, ER и Job своих модулей. Каталог — временный; реакции шины
+// дожидаемся до его удаления.
 
 const STREAM = '0b6f2c1e-8a4d-4f3b-9c2e-1d5a7b9e3f10';
 const SCHOOL = 'a0000000-0000-4000-8000-000000000001';
@@ -116,6 +118,7 @@ describe('OpenSchoolApp: события студента от UoW модуля s
   let tmp: TempDir;
   let dir: string;
   let app: OpenSchoolApp;
+  let bus: SettlingEventBus;
 
   beforeAll(async () => {
     tmp = TempDir.create('open-school-app-student-');
@@ -129,10 +132,13 @@ describe('OpenSchoolApp: события студента от UoW модуля s
       join(dir, 'streams', 'students.json'),
       JSON.stringify([studentRow(LEARNER_ROW, LEARNER)]),
     );
-    app = new OpenSchoolApp(env(dir), { logger: new ConsoleLogger() });
+    const logger = new ConsoleLogger();
+    bus = new SettlingEventBus(new InProcEventBus(logger));
+    app = new OpenSchoolApp(env(dir), { logger, eventBus: bus });
   });
 
   afterAll(async () => {
+    await bus.delivered();
     tmp.dispose();
   });
 
@@ -194,6 +200,7 @@ describe('OpenSchoolApp: неверное кодовое слово пишет �
   let tmp: TempDir;
   let dir: string;
   let app: OpenSchoolApp;
+  let bus: SettlingEventBus;
 
   const enroll = (word: string, requestId?: string) =>
     app.apiApp.dispatch(
@@ -221,10 +228,13 @@ describe('OpenSchoolApp: неверное кодовое слово пишет �
         { ...enrollingStream, uuid: KEYED_STREAM, enrollmentKey: KEY },
       ]),
     );
-    app = new OpenSchoolApp(env(dir), { logger: new ConsoleLogger() });
+    const logger = new ConsoleLogger();
+    bus = new SettlingEventBus(new InProcEventBus(logger));
+    app = new OpenSchoolApp(env(dir), { logger, eventBus: bus });
   });
 
   afterAll(async () => {
+    await bus.delivered();
     tmp.dispose();
   });
 

@@ -83,14 +83,14 @@ describe('createTestApp: управляемые часы (F-01)', () => {
     expectOk(
       await app.runJob(QuestionnaireModuleDef, RemindIdleQuestionnairesJobDef),
     );
-    await Bun.sleep(50);
+    await app.bus.delivered();
     expect(events).toEqual([]);
 
     app.clock.advance(INVITE_AFTER_IDLE_MS);
     expectOk(
       await app.runJob(QuestionnaireModuleDef, RemindIdleQuestionnairesJobDef),
     );
-    await Bun.sleep(50);
+    await app.bus.delivered();
     unsubscribe();
     expect(events).toEqual([QuestionnaireEvents.continueInvite.name]);
   });

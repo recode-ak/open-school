@@ -55,7 +55,7 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // (`group-request`, `group-outsiders`), оболочки (`open-school-communities`)
 // и пакета `dmg-ui` (сообщества, сигналы Telegram).
 // Группа студентов — `TEST_SCHOOL.studentGroup.id`, а не группа потока
-// (потоки мира группы не заводят). «Ровно один» — после тишины `QUIET_MS`.
+// (потоки мира группы не заводят). «Ровно один» — после покоя мира `world.settled()`.
 
 /** Кнопка-ссылка уведомления об исключении — подпись из Def: точный текст держит снимок. */
 const ASK_BACK_ACTION = GroupOutsiderExcludedNotificationDef.actions.askBack;
@@ -106,8 +106,6 @@ const APPROVE = '✅ Принять';
 const DECLINE = '❌ Отклонить';
 const EXCLUDE_ASKAR = '🚪 Исключить: Аскар';
 const LEFT_GROUP = 'покинул группу студентов';
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
 /** Срок, после которого заявка в группу «ждёт» и организатору приходит напоминание. */
 const LINGER_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -293,7 +291,7 @@ describe('группа студентов: вступление и уход (Bot
       world.updates.left(STUDENT_GROUP, ANDREY_TG, ANDREY_TG),
     );
     await waitUntil(() => mentor().lines().length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(mentor().lines()).toHaveLength(1);
     const notice = mentor().last();
@@ -318,7 +316,7 @@ describe('группа студентов: вступление и уход (Bot
       studentId: ANDREY_RECORD,
     });
     await waitUntil(() => exclusionsOf(world, 'unbanChatMember').length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(exclusionsOf(world, 'banChatMember')).toHaveLength(1);
     expect(exclusionsOf(world, 'unbanChatMember')).toHaveLength(1);
@@ -351,7 +349,7 @@ describe('группа студентов: получатель без собе�
             record.message.includes('нет собеседника'),
         ),
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       world.logger.records.some(
@@ -429,7 +427,7 @@ describe('группа студентов: заявки на вход (BotWorld)
         decisionsOf(world, 'approveChatJoinRequest', NEWCOMER_TG).length > 0,
     );
     await waitUntil(() => applicantLines().length >= 2);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       decisionsOf(world, 'approveChatJoinRequest', NEWCOMER_TG),
@@ -467,7 +465,7 @@ describe('группа студентов: заявки на вход (BotWorld)
         decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG).length > 0,
     );
     await waitUntil(() => applicantLines().length >= 2);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG),
@@ -507,7 +505,7 @@ describe('группа студентов: заявки на вход (BotWorld)
     await waitUntil(
       () => decisionsOf(world, 'approveChatJoinRequest', ANDREY_TG).length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       decisionsOf(world, 'approveChatJoinRequest', ANDREY_TG),
@@ -547,7 +545,7 @@ describe('группа студентов: заявка ждёт дольше с
     await waitUntil(() => applicant().lines().length > 0);
 
     await runLinger();
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     expect(applicant().lines()).toHaveLength(1);
     expect(organizer().lines()).toHaveLength(1);
 
@@ -555,7 +553,7 @@ describe('группа студентов: заявка ждёт дольше с
     await runLinger();
     await waitUntil(() => applicant().lines().length >= 2);
     await waitUntil(() => organizer().lines().length >= 2);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(applicant().lines()).toHaveLength(2);
     expect(applicant().last().text).toContain(LINGERED_TEXT);
@@ -566,7 +564,7 @@ describe('группа студентов: заявка ждёт дольше с
 
     world.app.clock?.advance(DAY);
     await runLinger();
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(applicant().lines()).toHaveLength(2);
     expect(organizer().lines()).toHaveLength(2);
@@ -627,7 +625,7 @@ describe('группа студентов: исключение посторон
         exclusionsOf(world, 'unbanChatMember', STUDENT_GROUP, NEWCOMER_TG)
           .length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       exclusionsOf(world, 'banChatMember', STUDENT_GROUP, NEWCOMER_TG),
@@ -647,7 +645,7 @@ describe('группа студентов: исключение посторон
       ),
     ).toHaveLength(1);
     await waitUntil(() => world.person(NEWCOMER_TG).lines().length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     const lines = world.person(NEWCOMER_TG).lines();
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).toContain(EXCLUDED_TEXT);
@@ -675,14 +673,14 @@ describe('группа студентов: человек без аккаунт�
     await waitUntil(
       () => withText(organizer().lines(), OUTSIDER).length > before,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
   };
 
   /** Контроль: заявка зарегистрированного постороннего — организатору одно сообщение. */
   const controlRequest = async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, CONTROL_TG));
     await waitUntil(() => organizer().lines().length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
   };
 
   beforeEach(async () => {
@@ -700,7 +698,7 @@ describe('группа студентов: человек без аккаунт�
       world.updates.joined(STUDENT_GROUP, STRANGER_TG, STRANGER_TG),
     );
     await waitUntil(() => organizer().lines().length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       exclusionsOf(world, 'banChatMember', STUDENT_GROUP, STRANGER_TG),
@@ -727,7 +725,7 @@ describe('группа студентов: человек без аккаунт�
   test('заявка без аккаунта: отклонена, человеку одно сообщение «сначала открой бота», организатору тишина, записи нет', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, STRANGER_TG));
     await waitUntil(() => world.person(STRANGER_TG).lines().length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       decisionsOf(world, 'declineChatJoinRequest', STRANGER_TG),
@@ -760,7 +758,7 @@ describe('группа студентов: человек без аккаунт�
     );
 
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, NEWCOMER_TG));
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(
       decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG),

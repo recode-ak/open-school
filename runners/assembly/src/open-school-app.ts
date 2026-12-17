@@ -117,6 +117,9 @@ export class OpenSchoolApp {
         'Порт school в production: списки школы задаёт статика сборки',
       );
     }
+    if (env.mode === 'production' && ports.eventBus) {
+      throw new Error('Порт eventBus в production: шину создаёт сборка');
+    }
 
     const school = createSchool({
       communityGroup: env.communityGroup,
@@ -130,7 +133,7 @@ export class OpenSchoolApp {
     );
 
     const logger = ports.logger ?? new ConsoleLogger();
-    const bus = new InProcEventBus(logger);
+    const bus = ports.eventBus ?? new InProcEventBus(logger);
     const appResolver: OpenSchoolAppResolver = {
       logger,
       mode: env.mode,
