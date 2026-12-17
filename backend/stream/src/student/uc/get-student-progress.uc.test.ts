@@ -373,8 +373,31 @@ describe('GetStudentProgressUc — пауза', () => {
       });
       expect(Object.keys(res.progress?.pause ?? {}).sort()).toEqual(PAUSE_KEYS);
       expect(res.progress).not.toHaveProperty('ends');
+      for (const key of ['mentorLearnsAt', 'pauseInIdleLastDay']) {
+        expect(res).not.toHaveProperty(key);
+        expect(res.progress).not.toHaveProperty(key);
+      }
     },
   );
+
+  it('охранный: кончившаяся пауза в публичном прогрессе — ключи last по списку', async () => {
+    env.seedStudents(
+      studentState('active', {
+        steps: [done(STEP_1), issued(STEP_2)],
+        currentStepId: STEP_2,
+        pauses: [{ takenAt: T0 - 9 * DAY, until: T0 - DAY, extensions: 0 }],
+      }),
+    );
+
+    const res = expectOk(await ask({}, anonymous));
+
+    expect(Object.keys(res.progress?.pause.last ?? {}).sort()).toEqual([
+      'endedAt',
+      'endedBy',
+      'lastDay',
+      'until',
+    ]);
+  });
 
   it('охранный: student — по списку ключей вида, сырых пауз нет', async () => {
     const res = expectOk(await ask({}, anonymous));

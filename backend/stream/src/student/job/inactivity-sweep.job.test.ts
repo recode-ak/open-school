@@ -7,6 +7,7 @@ import {
   contentSnapshot,
   DAY,
   done,
+  issued,
   makeEnv,
   OTHER_STREAM,
   STEP_1,
@@ -373,5 +374,41 @@ describe('InactivitySweepJob — срок без занятий', () => {
 
     expect(report).toEqual({ processed: 1, failed: 1 });
     expect(stored(OTHER).lapseWarnings).toEqual({ studentAt: T0 + 30 * DAY });
+  });
+});
+
+describe('InactivitySweepJob — конец паузы', () => {
+  it('пауза истекла — pauseEnded с последним днём школы, пауза закрыта сроком', async () => {
+    const until = Date.UTC(2026, 5, 8, 19); // 9.06 00:00 школы
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      studentState('active', {
+        steps: [issued(STEP_1)],
+        pauses: [{ takenAt: T0 + DAY, until, extensions: 0 }],
+      }),
+    );
+
+    await sweepAt(8);
+
+    expect(env.ctx.published.map((e) => [e.name, e.payload])).toEqual([
+      [
+        'stream.student.pauseEnded',
+        {
+          studentId: STUDENT,
+          userId: USER,
+          streamId: STREAM,
+          lastDay: '2026-06-08',
+          quiet: false,
+        },
+      ],
+    ]);
+    expect(stored().pauses).toEqual([
+      {
+        takenAt: T0 + DAY,
+        until,
+        extensions: 0,
+        ended: { at: until, by: 'term' },
+      },
+    ]);
   });
 });

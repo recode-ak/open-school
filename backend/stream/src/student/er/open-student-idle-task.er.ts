@@ -19,7 +19,8 @@ type Def = typeof OpenStudentIdleTaskErDef;
 /**
  * Обход сообщил ментору о простое студента — дело «не занимается» ментору
  * потока: `openTasks` с конвертом `StudentIdleTasks.idle` (тем же, что у
- * сверки), громко; повтор в срок «Оставить» — новая задача после закрытой.
+ * сверки), громко (`quiet` события — тихо); повтор в срок «Оставить» —
+ * новая задача после закрытой.
  * Потока нет — дела нет (сверка его тоже не заведёт), предупреждение в лог.
  * Отказ модуля задач — ответ реакции (лог).
  */
@@ -34,7 +35,7 @@ export class OpenStudentIdleTaskEr extends ReactionFromDef<Def, StreamDeps> {
     caller: SystemCaller,
     trace: Trace,
   ) {
-    const { studentId, userId, streamId } = event.payload;
+    const { studentId, userId, streamId, quiet } = event.payload;
     const stream = await this.resolve.streams.findById(streamId);
     if (!stream) {
       this.resolve.app.logger.warn(
@@ -52,6 +53,7 @@ export class OpenStudentIdleTaskEr extends ReactionFromDef<Def, StreamDeps> {
           { studentId, userId, streamId },
           stream.mentorId(),
         ),
+        ...(quiet ? { quiet } : {}),
       },
       caller,
       trace,

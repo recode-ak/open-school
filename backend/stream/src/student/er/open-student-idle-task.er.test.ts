@@ -36,12 +36,15 @@ const er = () =>
     StreamModuleDef,
   );
 
-const reported = (): EnvelopeOf<typeof StudentEvents.inactivityReported> => ({
+const reported = (
+  quiet = false,
+): EnvelopeOf<typeof StudentEvents.inactivityReported> => ({
   ...StudentEvents.inactivityReported.make({
     studentId: STUDENT,
     userId: USER,
     streamId: STREAM,
     days: 7,
+    quiet,
   }),
   eventId: crypto.randomUUID(),
   occurredAt: TEST_NOW,
@@ -67,6 +70,12 @@ describe('OpenStudentIdleTaskEr', () => {
     ]);
     expect(tasks.received[0]?.caller.kind).toBe('system');
     expect(tasks.received[0]?.input).not.toHaveProperty('quiet');
+  });
+
+  it('quiet (тот же обход предупредил ментора о записи) — дело тихо', async () => {
+    expectOk(await er().handle(reported(true)));
+
+    expect(tasks.received[0]?.input).toMatchObject({ quiet: true });
   });
 
   it('потока нет — вызова нет, ответ ok и предупреждение в лог', async () => {

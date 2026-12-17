@@ -175,6 +175,20 @@ describe('StreamMembersDqs.roster', () => {
     ]);
   });
 
+  it('часы — без времени паузы: шаг 10 суток назад, пауза 9 суток кончилась сроком сутки назад — 24 ч', () => {
+    const student = withActivity(testUuid(1), 'active', 10 * 24);
+    const paused = StudentAr.restore({
+      ...student.snapshot(),
+      pauses: [
+        { takenAt: hoursAgo(10 * 24), until: hoursAgo(24), extensions: 0 },
+      ],
+    });
+    expect(roster(paused)[0]).toMatchObject({
+      lagLevel: 'on_track',
+      hoursSinceLastActivity: 24,
+    });
+  });
+
   it('ушедший — on_track при любой давности активности', () => {
     expect(lag(withActivity(testUuid(1), 'abandoned', 30 * 24))).toEqual([
       'on_track',

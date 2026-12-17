@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
+import { LocalZone } from '@o-scl/kernel';
 import type { DomainError, Result } from 'dmg-core';
 import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
+import { SchoolDay } from '../school-day';
 import { StudentAr } from './student.ar';
 import { StudentEvents } from './student.events';
 import {
@@ -33,6 +35,9 @@ const restore = (
   status: StudentState['status'],
   extra: Partial<StudentState> = {},
 ) => StudentAr.restore(stored(status, extra));
+
+/** День школы обхода (последний день паузы в `pauseEnded`). */
+const ORAL = new SchoolDay(LocalZone.of('Asia/Oral'));
 
 /** Простой идёт: поток идёт, программа не пройдена — пороги действуют; срок потока 30. */
 const LEARNING: InactivityFacts = {
@@ -1310,7 +1315,7 @@ describe('StudentAr — простой: обход', () => {
   it('Д-2: 5-й день — отметка студента и inactivityWarning; 6-й — ничего; 7-й — отметка ментора и inactivityReported; 9-й, 11-й — ничего', () => {
     const ar = restore('active');
 
-    expectOk(ar.noticeInactivity(at(5), LEARNING));
+    expectOk(ar.noticeInactivity(at(5), LEARNING, ORAL));
     expect(pull(ar)).toEqual([
       [StudentEvents.inactivityWarning.name, { ...ids, days: 5 }],
     ]);
@@ -1319,12 +1324,15 @@ describe('StudentAr — простой: обход', () => {
     ]);
 
     expect(ar.needsInactivityNotice(at(6), LEARNING)).toBe(false);
-    expectOk(ar.noticeInactivity(at(6), LEARNING));
+    expectOk(ar.noticeInactivity(at(6), LEARNING, ORAL));
     expect(pull(ar)).toEqual([]);
 
-    expectOk(ar.noticeInactivity(at(7), LEARNING));
+    expectOk(ar.noticeInactivity(at(7), LEARNING, ORAL));
     expect(pull(ar)).toEqual([
-      [StudentEvents.inactivityReported.name, { ...ids, days: 7 }],
+      [
+        StudentEvents.inactivityReported.name,
+        { ...ids, days: 7, quiet: false },
+      ],
     ]);
     expect(ar.snapshot().notices).toEqual([
       { kind: 'inactivity_warn_student', sentAt: at(5) },
@@ -1333,14 +1341,14 @@ describe('StudentAr — простой: обход', () => {
 
     for (const day of [9, 11]) {
       expect(ar.needsInactivityNotice(at(day), LEARNING)).toBe(false);
-      expectOk(ar.noticeInactivity(at(day), LEARNING));
+      expectOk(ar.noticeInactivity(at(day), LEARNING, ORAL));
       expect(pull(ar)).toEqual([]);
     }
   });
 
   it('обход пропустил 5-й день — на 7-й обе отметки и оба события', () => {
     const ar = restore('active');
-    expectOk(ar.noticeInactivity(at(7), LEARNING));
+    expectOk(ar.noticeInactivity(at(7), LEARNING, ORAL));
     expect(pull(ar).map(([name]) => name)).toEqual([
       StudentEvents.inactivityWarning.name,
       StudentEvents.inactivityReported.name,
@@ -1355,7 +1363,7 @@ describe('StudentAr — простой: обход', () => {
 
   it('sentAt округляется вниз до минуты (legacy slice(0,16))', () => {
     const ar = restore('active');
-    expectOk(ar.noticeInactivity(at(5, 37_000), LEARNING));
+    expectOk(ar.noticeInactivity(at(5, 37_000), LEARNING, ORAL));
     expect(ar.snapshot().notices).toEqual([
       { kind: 'inactivity_warn_student', sentAt: at(5) },
     ]);
@@ -1367,7 +1375,7 @@ describe('StudentAr — простой: обход', () => {
     });
     expect(ar.needsInactivityNotice(at(7), LEARNING)).toBe(false); // 4 дня от шага
     expect(ar.needsInactivityNotice(at(8), LEARNING)).toBe(true); // 5 дней
-    expectOk(ar.noticeInactivity(at(8), LEARNING));
+    expectOk(ar.noticeInactivity(at(8), LEARNING, ORAL));
     expect(pull(ar)).toEqual([
       [StudentEvents.inactivityWarning.name, { ...ids, days: 5 }],
     ]);
@@ -1402,7 +1410,7 @@ describe('StudentAr — простой: обход', () => {
       const ar = restore(status, { notices });
 
       expect(ar.needsInactivityNotice(at(30), facts)).toBe(false);
-      expectOk(ar.noticeInactivity(at(30), facts));
+      expectOk(ar.noticeInactivity(at(30), facts, ORAL));
 
       expect(pull(ar)).toEqual([]);
       expect(ar.snapshot()).toEqual(stored(status, { notices }));
@@ -1570,15 +1578,19 @@ describe('StudentAr.keep — «Оставить»', () => {
     });
 
     expect(ar.needsInactivityNotice(UNTIL - MINUTE, LEARNING)).toBe(false);
-    expectOk(ar.noticeInactivity(UNTIL - MINUTE, LEARNING));
+    expectOk(ar.noticeInactivity(UNTIL - MINUTE, LEARNING, ORAL));
     expect(ar.pullEvents()).toEqual([]);
     expect(ar.idleCase(LEARNING)).toBe(false);
     expect(ar.stalledCase(LEARNING)).toBe(true);
 
-    expectOk(ar.noticeInactivity(UNTIL + 30_000, LEARNING));
+    expectOk(ar.noticeInactivity(UNTIL + 30_000, LEARNING, ORAL));
 
     expect(ar.pullEvents()).toEqual([
-      StudentEvents.inactivityReported.make({ ...ids, days: 15 }),
+      StudentEvents.inactivityReported.make({
+        ...ids,
+        days: 15,
+        quiet: false,
+      }),
     ]);
     expect(ar.snapshot().notices).toEqual([
       student,
@@ -1614,14 +1626,14 @@ describe('StudentAr.keep — «Оставить»', () => {
     const ar = restore('active', { notices, mentorKeep: { at: KEPT_AT } });
 
     expect(ar.needsInactivityNotice(at(38), LEARNING)).toBe(false);
-    expectOk(ar.noticeInactivity(at(38), LEARNING));
+    expectOk(ar.noticeInactivity(at(38), LEARNING, ORAL));
     expect(ar.pullEvents()).toEqual([]);
 
     expectOk(ar.startSession(at(38)));
     expect(ar.pullEvents()).toEqual([StudentEvents.studyResumed.make(ids)]);
     expect(ar.snapshot().mentorKeep).toBeUndefined();
 
-    expectOk(ar.noticeInactivity(at(45), LEARNING));
+    expectOk(ar.noticeInactivity(at(45), LEARNING, ORAL));
     expect(ar.pullEvents().map((e) => e.name)).toEqual([
       StudentEvents.inactivityWarning.name,
       StudentEvents.inactivityReported.name,
@@ -2940,7 +2952,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
   const pull = (ar: StudentAr) =>
     ar.pullEvents().map((e): [string, unknown] => [e.name, e.payload]);
   const sweep = (ar: StudentAr, when: number, facts = LEARNING) => {
-    expectOk(ar.noticeInactivity(when, facts));
+    expectOk(ar.noticeInactivity(when, facts, ORAL));
     return pull(ar);
   };
 
@@ -3074,7 +3086,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
     (_, status, facts) => {
       const plain = restore(status, { activeSince: T0, notices });
       expect(plain.needsInactivityNotice(at(40), facts)).toBe(false);
-      expectOk(plain.noticeInactivity(at(40), facts));
+      expectOk(plain.noticeInactivity(at(40), facts, ORAL));
       expect(pull(plain)).toEqual([]);
       expect(plain.lapseOutlook(at(40), facts)).toBeUndefined();
 

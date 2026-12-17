@@ -28,7 +28,8 @@ const lastDayField = () =>
  * Пауза записи в чтениях — одно состояние на `getStudentProgress` и
  * `getStudentIdle`: идущая и последняя кончившаяся, паузы за поток и остаток,
  * можно ли взять паузу (`offer`) и почему нельзя — тем же правилом, что
- * отказы операции. Есть при любом статусе записи.
+ * отказы операции. `extend` без `current` — продлевается `last` (кончилась
+ * сегодня), `seenUntil` — `last.until`. Есть при любом статусе записи.
  */
 export const PauseStateVo = v.pipe(
   v.object({
@@ -49,13 +50,18 @@ export const PauseStateVo = v.pipe(
       v.pipe(
         v.object({
           lastDay: lastDayField(),
+          until: F.timestamp(
+            'конца паузы по сроку: при offer extend без current — seenUntil для продления',
+          ),
           endedAt: F.timestamp('конца паузы'),
           endedBy: F.picklist(
             STUDY_PAUSE_ENDINGS,
             'Чем кончилась пауза: сроком, занятием, уходом или итогом модуля',
           ),
         }),
-        v.description('Последняя кончившаяся пауза; нет — пауз не кончалось'),
+        v.description(
+          'Последняя кончившаяся пауза; при offer extend без current — она и продлевается (кончилась сегодня); нет — пауз не кончалось',
+        ),
       ),
     ),
     count: F.int('Пауз в потоке'),
@@ -66,7 +72,7 @@ export const PauseStateVo = v.pipe(
     leftDays: F.int('Сколько дней пауз осталось в потоке'),
     offer: F.picklist(
       ['new', 'extend', 'none'],
-      'Что можно сейчас: взять новую паузу, продлить идущую или ничего',
+      'Что можно сейчас: взять новую паузу, продлить идущую или кончившуюся сегодня (сроком или занятием), или ничего',
     ),
     noneReason: v.optional(
       F.picklist(
@@ -81,8 +87,9 @@ export type PauseState = v.InferOutput<typeof PauseStateVo>;
 
 /**
  * Последние дни готовых сроков паузы — тем же правилом, что «Взять паузу»:
- * от сегодня или от конца идущей. Остаток есть всегда, неделя и две недели —
- * если помещаются в остаток.
+ * идущая и кончившаяся сроком сегодня — от её конца, кончившаяся занятием
+ * сегодня и новая — от сегодня. Остаток есть всегда, неделя и две недели —
+ * если помещаются в остаток; «как было» — если пройдёт.
  */
 export const PauseEndsVo = v.pipe(
   v.object({
@@ -93,6 +100,11 @@ export const PauseEndsVo = v.pipe(
       F.string('Последний день, если взять две недели — ГГГГ-ММ-ДД'),
     ),
     left: F.string('Последний день, если взять весь остаток — ГГГГ-ММ-ДД'),
+    asBefore: v.optional(
+      F.string(
+        'Последний день «как было» — прежний конец паузы, кончившейся занятием сегодня; есть, если «как было» пройдёт',
+      ),
+    ),
   }),
   v.description(
     'Последние дни готовых сроков паузы; неделя и две — если помещаются в остаток',
@@ -108,13 +120,14 @@ export type EndedPause = {
 };
 
 /**
- * Запрос «Взять паузу»: срок в днях (разобран `StudyTerm`) и конец идущей
- * паузы, который видел человек; не видел паузы — нет.
+ * Запрос «Взять паузу»: срок в днях (разобран `StudyTerm`) или «как было» —
+ * прежний конец паузы, кончившейся занятием сегодня; конец продлеваемой
+ * паузы, который видел человек (`seenUntil`), — не видел паузы — нет.
  */
-export type PauseRequest = {
-  readonly days: number;
-  readonly seenUntil?: Timestamp;
-};
+export type PauseRequest = (
+  | { readonly days: number }
+  | { readonly asBefore: true }
+) & { readonly seenUntil?: Timestamp };
 
 /** Пауза, которую кончило действие студента: её конец по сроку (день — у UC). */
 export type PauseEnded = { readonly until: Timestamp };
@@ -132,11 +145,18 @@ export type SessionReturned = {
   readonly pauseEnded?: PauseEnded;
 };
 
-/** Итог «Взять паузу»: новая или продлённая, конец и последний день. */
+/**
+ * Итог «Взять паузу»: новая или продлённая, конец и последний день; были
+ * предупреждения о записи — даты цепочки, если не вернётся к концу паузы.
+ */
 export type PauseTaken = {
   readonly result: 'taken' | 'extended';
   readonly until: Timestamp;
   readonly lastDay: string;
+  readonly lapseAfter?: {
+    readonly warnAt: Timestamp;
+    readonly recordAt: Timestamp;
+  };
 };
 
 /** Отказы «Взять паузу». */

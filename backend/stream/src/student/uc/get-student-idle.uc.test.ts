@@ -6,6 +6,7 @@ import type { StreamUser } from '../../stream.module';
 import { GetStudentIdleUc } from './get-student-idle.uc';
 import {
   admin,
+  closedSession,
   DAY,
   done,
   issued,
@@ -210,5 +211,60 @@ describe('GetStudentIdleUc — пауза и сроки «📅»', () => {
       noneReason: 'not_studying',
     });
     expect(idle.ends).toBeUndefined();
+  });
+});
+
+// Конец паузы: NOW — 10.06 15:00 школы, пауза взята 3.06 (после последней
+// активности 2.06) и кончилась сроком 10.06 00:00 — день после паузы.
+describe('GetStudentIdleUc — после паузы', () => {
+  const until = Date.UTC(2026, 5, 9, 19); // 10.06 00:00 школы
+  const pause = { takenAt: T0 + 2 * DAY, until, extensions: 0 };
+
+  it('день после паузы, ментору не сообщено: когда узнает ментор и последний день паузы простоя', async () => {
+    env.seedStudents(learner({ notices: [], pauses: [pause] }));
+
+    const idle = expectOk(await read(mentor));
+
+    expect(idle.mentorLearnsAt).toBe(until + 2 * DAY);
+    expect(idle.pauseInIdleLastDay).toBe('2026-06-09');
+    expect(idle).not.toHaveProperty('pauseInIdleUntil');
+  });
+
+  it('пауза кончилась занятием сегодня — продлить можно, «как было» — прежний последний день', async () => {
+    const later = Date.UTC(2026, 5, 14, 19); // 15.06 00:00 школы
+    const studied = NOW - 2 * HOUR;
+    env.seedStudents(
+      learner({
+        notices: [],
+        studySessions: [closedSession(studied, studied + HOUR, 'self')],
+        pauses: [
+          { ...pause, until: later, ended: { at: studied, by: 'study' } },
+        ],
+      }),
+    );
+
+    const idle = expectOk(await read(owner));
+
+    expect(idle.pause).toMatchObject({
+      offer: 'extend',
+      last: { until: later, endedBy: 'study' },
+    });
+    expect(idle.ends?.asBefore).toBe('2026-06-14');
+  });
+
+  it('ушёл записью платформы после паузы — дни без паузы и её последний день есть (К4)', async () => {
+    env.seedStudents(
+      learner({
+        status: 'abandoned',
+        notices: [],
+        pauses: [{ ...pause, ended: { at: until, by: 'term' } }],
+      }),
+    );
+
+    const idle = expectOk(await read(owner));
+
+    expect(idle.days).toBe(1);
+    expect(idle.pauseInIdleLastDay).toBe('2026-06-09');
+    expect(idle.mentorLearnsAt).toBeUndefined();
   });
 });

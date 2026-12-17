@@ -114,6 +114,8 @@ export const STUDY_PAUSE_ENDINGS = [
  * `until` — начала дня школы после последнего дня. Конец — одно поле
  * `ended`, а не пара полей: несогласованной пары не бывает по форме.
  * Без `ended` при `at ≥ until` — кончилась сроком в `until` (`StudyPauses`).
+ * Взята снова после занятия в тот же день — `resumedAt`: для счёта простоя
+ * пауза идёт с него, дни паузы — по-прежнему от `takenAt`.
  */
 export const StudyPauseVo = v.pipe(
   v.object({
@@ -122,6 +124,11 @@ export const StudyPauseVo = v.pipe(
       'конца паузы по сроку: начало дня школы после последнего дня',
     ),
     extensions: F.int('Сколько раз пауза продлена'),
+    resumedAt: v.optional(
+      F.timestamp(
+        'повторного взятия после занятия в тот же день: простой считается от него',
+      ),
+    ),
     ended: v.optional(
       v.pipe(
         v.object({

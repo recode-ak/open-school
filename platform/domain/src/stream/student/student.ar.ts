@@ -36,6 +36,7 @@ import {
   type OutcomeSign,
   OutcomeSignVo,
   REPORT_AFTER_DAYS,
+  REPORT_AFTER_PAUSE_DAYS,
   SESSION_IDLE_MINUTES,
   SESSION_RETURN_WINDOW_MINUTES,
   type SessionStats,
@@ -303,12 +304,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 type LapseStep = 'student' | 'mentor' | 'reset';
 
-/** Ответ правила обхода: дни простоя, отметки 5/7 и шаг цепочки срока. */
+/**
+ * Ответ правила обхода: дни простоя, отметки 5/7, шаг цепочки срока и конец
+ * паузы — `close` (истёкшая незакрытая пауза) и `pauseEnd` (её конец даёт
+ * дело студенту).
+ */
 type DueNotices = {
   readonly days: number;
   readonly student: boolean;
   readonly mentor: boolean;
   readonly lapse?: LapseStep;
+  readonly close?: StudyPause;
+  readonly pauseEnd: boolean;
+  /** Обходу есть что делать: отметка, шаг цепочки или закрытие паузы. */
+  readonly pending: boolean;
 };
 
 /**
@@ -665,8 +674,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * предупреждения (правило — `dueNotices`).
    */
   needsInactivityNotice(at: Timestamp, facts: InactivityFacts): boolean {
-    const due = this.dueNotices(at, facts);
-    return due.student || due.mentor || due.lapse !== undefined;
+    return this.dueNotices(at, facts).pending;
   }
 
   /**
@@ -684,9 +692,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Прогноз цепочки срока на момент `at`: простой идёт и есть `idleSince()` —
-   * иначе нет. Предупреждение студенту — действительное или ближайший обход,
-   * когда простой дойдёт до срока; ментору — ближайший обход через 2 дня после
+   * Прогноз цепочки срока на момент `at`: учёба идёт (`studyGoes`) и есть
+   * `idleSince()` — иначе нет. На паузе — как если бы студент не вернулся к
+   * её концу (К6). Предупреждение студенту — действительное или ближайший
+   * обход, когда время без занятий (без пауз) дойдёт до срока, но не раньше
+   * конца идущей паузы; ментору — ближайший обход через 2 дня после
    * предупреждения (или уже было); запись — ближайший обход через 2 дня после
    * ментора. Даты — моменты обхода (`INACTIVITY_SWEEP_AT`).
    */
@@ -694,13 +704,13 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     at: Timestamp,
     facts: InactivityFacts,
   ): LapseOutlook | undefined {
-    const since = this.idleSince();
-    if (!this.idleGoes(at, facts) || since === undefined) return undefined;
+    const idle = this.idleMs(at);
+    if (!this.studyGoes(facts) || idle === undefined) return undefined;
     const warnings = this.validLapseWarnings(at, facts);
     const step = LAPSE_STEP_DAYS * DAY_MS;
-    const warnAt =
-      warnings?.studentAt ??
-      this.nextSweep(Math.max(at, since + facts.idleTermDays * DAY_MS));
+    const from = this.pauseAt(at)?.until ?? at;
+    const left = Math.max(0, facts.idleTermDays * DAY_MS - idle);
+    const warnAt = warnings?.studentAt ?? this.nextSweep(from + left);
     const mentorAt = warnings?.mentorAt ?? this.nextSweep(warnAt + step);
     return {
       warnAt,
@@ -736,15 +746,27 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Простой на момент `at`: полные дни, ждут ли дела студента и ментора,
-   * отметки обхода, решение «Оставить» и прогноз цепочки срока — одно чтение
-   * для карточек дел.
+   * Простой на момент `at`: полные дни без пауз, ждут ли дела студента и
+   * ментора, отметки обхода, решение «Оставить», прогноз цепочки срока; на
+   * паузе или после паузы в этом простое — когда о непришедшем узнает ментор
+   * (обход через 2 полных дня после конца, пока ему не сообщено) и конец
+   * паузы простоя — одно чтение для карточек дел.
    */
   idleState(at: Timestamp, facts: InactivityFacts): IdleState {
     const studentNoticedAt = this.noticedAt('inactivity_warn_student');
     const mentorNoticedAt = this.noticedAt('inactivity_warn_mentor');
     const keep = this.state.mentorKeep;
     const lapse = this.lapseOutlook(at, facts);
+    const pause = this.pauseAt(at) ?? this.pauseInIdle(at);
+    const mentorLearnsAt =
+      pause === undefined ||
+      mentorNoticedAt !== undefined ||
+      !this.studyGoes(facts)
+        ? undefined
+        : this.nextSweep(
+            StudyPauses.endOf(pause) + REPORT_AFTER_PAUSE_DAYS * DAY_MS,
+          );
+    const pauseInIdleUntil = this.pauseInIdle(at)?.until;
     return {
       days: this.inactiveDays(at),
       stalled: this.stalledCase(facts),
@@ -753,6 +775,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       ...(mentorNoticedAt === undefined ? {} : { mentorNoticedAt }),
       ...(keep === undefined ? {} : { keep: { ...keep } }),
       ...(lapse === undefined ? {} : { lapse }),
+      ...(mentorLearnsAt === undefined ? {} : { mentorLearnsAt }),
+      ...(pauseInIdleUntil === undefined ? {} : { pauseInIdleUntil }),
     };
   }
 
@@ -1313,21 +1337,32 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Обход простоя: по правилу `dueNotices` ставит отметки «сообщено» (время
-   * до минуты) и публикует `inactivityWarning` студенту и
-   * `inactivityReported` ментору — по разу на простой; ментору снова, когда
-   * вышел срок «Оставить». Цепочка срока — там же: предупреждение студенту
-   * (`lapseWarning`), ментору (`lapseReported`) или тихий сброс
-   * недействительных предупреждений. Нечего делать — без изменений.
+   * Обход простоя: по правилу `dueNotices` закрывает истёкшую паузу сроком
+   * (её конец в простое — `pauseEnded` с последним днём школы `day`), ставит
+   * отметки «сообщено» (время до минуты) и публикует `inactivityWarning`
+   * студенту и `inactivityReported` ментору — по разу на простой; ментору
+   * снова, когда вышел срок «Оставить». Цепочка срока — там же:
+   * предупреждение студенту (`lapseWarning`), ментору (`lapseReported`) или
+   * тихий сброс недействительных предупреждений. Дело конца паузы и дело
+   * ментору — тихо (`quiet`), если тот же обход предупредил о записи.
+   * Нечего делать — без изменений.
    */
-  noticeInactivity(at: Timestamp, facts: InactivityFacts): Result<void, never> {
+  noticeInactivity(
+    at: Timestamp,
+    facts: InactivityFacts,
+    day: SchoolDay,
+  ): Result<void, never> {
     const due = this.dueNotices(at, facts);
-    if (!due.student && !due.mentor && due.lapse === undefined) return ok();
+    if (!due.pending) return ok();
     const sentAt = Math.floor(at / MINUTE_MS) * MINUTE_MS;
     const studentAt = this.state.lapseWarnings?.studentAt ?? sentAt;
     return this.change(at, (draft, emit) => {
+      const closing = draft.pauses?.at(-1);
+      if (due.close !== undefined && closing !== undefined) {
+        closing.ended = { at: closing.until, by: 'term' };
+      }
       const sent: StudentNoticeKind[] = [];
-      if (due.student) sent.push('inactivity_warn_student');
+      if (due.student || due.pauseEnd) sent.push('inactivity_warn_student');
       if (due.mentor) sent.push('inactivity_warn_mentor');
       // Отметка по виду одна: повтор ментору в срок «Оставить» её заменяет
       draft.notices = [
@@ -1335,11 +1370,26 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         ...sent.map((kind) => ({ kind, sentAt })),
       ];
       const ids = this.ref();
+      if (due.pauseEnd && due.close !== undefined) {
+        emit(
+          StudentEvents.pauseEnded.make({
+            ...ids,
+            lastDay: day.lastDayBefore(due.close.until),
+            quiet: due.lapse === 'student',
+          }),
+        );
+      }
       if (due.student) {
         emit(StudentEvents.inactivityWarning.make({ ...ids, days: due.days }));
       }
       if (due.mentor) {
-        emit(StudentEvents.inactivityReported.make({ ...ids, days: due.days }));
+        emit(
+          StudentEvents.inactivityReported.make({
+            ...ids,
+            days: due.days,
+            quiet: due.lapse === 'mentor',
+          }),
+        );
       }
       if (due.lapse === 'reset') delete draft.lapseWarnings;
       if (due.lapse === 'student') {
@@ -1388,15 +1438,20 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * «Взять паузу» студентом: пауза идёт — продление от её конца
-   * (`pauseExtended`), иначе новая от сегодня (`pauseTaken`); конец — начало
-   * дня школы через `days` дней. Отказы по порядку: не учится или поток не
-   * идёт — `NOT_STUDYING`; зачислен — `STREAM_NOT_STARTED`; ждёт итога —
-   * `AWAITS_OUTCOME`; идёт занятие — `SESSION_RUNNING`; конец, который видел
-   * человек (`seenUntil`), не совпал с идущей паузой или паузы нет —
-   * `PAUSE_CHANGED`; срок больше остатка за поток (`StudyPauses`, срок потока)
-   * — `PAUSE_TOO_LONG` с остатком. Снимает цепочку простоя (дела закроет
-   * реакция).
+   * «Взять паузу» студентом. Есть продлеваемая пауза (`StudyPauses.extendable`:
+   * идёт или кончилась сегодня сроком или занятием) — продление встык
+   * (`pauseExtended`): конец — от прежнего, после занятия — от сегодня или
+   * «как было» (прежний конец), простой — с повторного взятия (`resumedAt`).
+   * Иначе — новая от сегодня (`pauseTaken`); истёкшую незакрытую она
+   * закрывает сроком. Конец — начало дня школы через `days` дней. Отказы по
+   * порядку: не учится или поток не идёт — `NOT_STUDYING`; зачислен —
+   * `STREAM_NOT_STARTED`; ждёт итога — `AWAITS_OUTCOME`; идёт занятие —
+   * `SESSION_RUNNING`; конец, который видел человек (`seenUntil`), не совпал с
+   * продлеваемой паузой, или «как было» не к паузе, кончившейся занятием
+   * сегодня, — `PAUSE_CHANGED`; срок больше остатка за поток — `PAUSE_TOO_LONG`
+   * с остатком. Снимает цепочку простоя (дела закроет реакция); были
+   * действительные предупреждения о записи — в ответе даты цепочки «если не
+   * вернётся к концу паузы» (`lapseAfter`, прогноз `lapseOutlook`).
    */
   takePause(
     request: PauseRequest,
@@ -1407,34 +1462,49 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     const blocked = this.pauseBlock(at, facts);
     if (blocked !== undefined) return PAUSE_BLOCKS[blocked].err();
     const pauses = this.pauses(day);
-    const current = pauses.current(at);
-    if (request.seenUntil !== current?.until) {
+    const target = pauses.extendable(at);
+    const asBefore =
+      'asBefore' in request ? pauses.asBeforeDays(target, at) : undefined;
+    const days = 'days' in request ? request.days : asBefore;
+    if (request.seenUntil !== target?.until || days === undefined) {
       return PAUSE_CHANGED.err(
-        current === undefined ? {} : { lastDay: pauses.lastDay(current) },
+        target === undefined ? {} : { lastDay: pauses.lastDay(target) },
       );
     }
     const leftDays = pauses.leftDays(facts.idleTermDays);
-    if (request.days > leftDays) return PAUSE_TOO_LONG.err({ leftDays });
-    const until = pauses.untilFor(at, request.days);
+    if (days > leftDays) return PAUSE_TOO_LONG.err({ leftDays });
+    const until =
+      asBefore === undefined || target === undefined
+        ? pauses.untilFor(at, days)
+        : target.until;
     const lastDay = day.lastDayBefore(until);
-    return this.change(at, (draft, emit) => {
+    const warned = this.validLapseWarnings(at, facts) !== undefined;
+    const taken = this.change(at, (draft, emit) => {
       this.clearIdle(draft);
       const list = draft.pauses ?? [];
-      const target = list.at(-1);
-      if (current !== undefined && target !== undefined) {
-        target.until = until;
-        target.extensions += 1;
+      const last = list.at(-1);
+      if (target !== undefined && last !== undefined) {
+        // Кончилась сегодня сроком или занятием — та же пауза снова идёт;
+        // после занятия простой уже начался — пауза для него идёт с `at`
+        if (last.ended?.by === 'study') last.resumedAt = at;
+        delete last.ended;
+        last.until = until;
+        last.extensions += 1;
         emit(
           StudentEvents.pauseExtended.make({
             ...this.ref(),
             until,
             lastDay,
-            wasLastDay: pauses.lastDay(current),
-            number: pauses.numberOf(current),
-            extensions: target.extensions,
+            wasLastDay: pauses.lastDay(target),
+            number: pauses.numberOf(target),
+            extensions: last.extensions,
           }),
         );
         return ok({ result: 'extended' as const, until, lastDay });
+      }
+      const expired = StudyPauses.expiredOf(list, at);
+      if (expired !== undefined) {
+        expired.ended = { at: expired.until, by: 'term' };
       }
       draft.pauses = [...list, { takenAt: at, until, extensions: 0 }];
       emit(
@@ -1446,6 +1516,12 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         }),
       );
       return ok({ result: 'taken' as const, until, lastDay });
+    });
+    const after = warned ? this.lapseOutlook(at, facts) : undefined;
+    if (!taken.ok || after === undefined) return taken;
+    return ok({
+      ...taken.value,
+      lapseAfter: { warnAt: after.warnAt, recordAt: after.recordAt },
     });
   }
 
@@ -1713,26 +1789,54 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Полных дней без активности на момент `at`: от `idleSince()`, нет его — от
-   * зачисления. Читают обход простоя, `getStudentIdle` и состав потока —
+   * Время без занятий на момент `at`, мс: от `idleSince()` минус время пауз
+   * этого простоя (`StudyPauses.pausedMs`). Нет `idleSince()` — `undefined`:
+   * запасное значение у каждого потребителя своё (обход — от зачисления,
+   * состав — 0). Читают обход простоя, `getStudentIdle` и состав потока —
    * одно вычисление на всех.
    */
+  idleMs(at: Timestamp): number | undefined {
+    const since = this.idleSince();
+    if (since === undefined) return undefined;
+    return (
+      at - since - StudyPauses.pausedMs(this.state.pauses ?? [], since, at)
+    );
+  }
+
+  /**
+   * Полных дней без занятий на момент `at`: по `idleMs`, нет `idleSince()` —
+   * от зачисления, как до пауз.
+   */
   inactiveDays(at: Timestamp): number {
-    const from = this.idleSince() ?? this.state.enrolledAt;
-    return Math.floor((at - from) / DAY_MS);
+    const ms = this.idleMs(at) ?? at - this.state.enrolledAt;
+    return Math.floor(ms / DAY_MS);
   }
 
   /**
    * Кому обходу пора сообщить о простое в `at`. Простой идёт (`idleGoes`) и
-   * дней не меньше порога: студенту — с 5-го дня, если в этот простой не
-   * сообщено; ментору — с 7-го, если не сообщено или срок «Оставить» вышел
-   * (`until ≤ at`), а отметка не новее решения. Ждущему итога, зачисленному
-   * и в неидущем потоке — никому; выданные отметки остаются. Шаг цепочки
-   * срока — `lapseStep`.
+   * дней без пауз не меньше порога: студенту — с 5-го дня, если в этот
+   * простой не сообщено; ментору — с 7-го (была пауза в простое — через 2
+   * полных дня после её конца), если не сообщено или срок «Оставить» вышел
+   * (`until ≤ at`), а отметка не новее решения. Истёкшую незакрытую паузу
+   * обход закрывает (`close`); если простой идёт и она в нём — её конец
+   * ставит отметку студенту вместо `inactivityWarning` (`pauseEnd`). Ждущему
+   * итога, зачисленному и в неидущем потоке — никому; выданные отметки
+   * остаются. Шаг цепочки срока — `lapseStep`.
    */
   private dueNotices(at: Timestamp, facts: InactivityFacts): DueNotices {
     const days = this.inactiveDays(at);
-    const goes = this.idleGoes(at, facts) && days >= WARN_AFTER_DAYS;
+    const idle = this.idleGoes(at, facts);
+    const goes = idle && days >= WARN_AFTER_DAYS;
+    const pauses = this.state.pauses ?? [];
+    const close = StudyPauses.expiredOf(pauses, at);
+    const inIdle = this.pauseInIdle(at);
+    const pauseEnd = idle && close !== undefined && close === inIdle;
+    const mentorDue =
+      inIdle === undefined
+        ? goes && days >= REPORT_AFTER_DAYS
+        : idle &&
+          this.fullDays(StudyPauses.endOf(inIdle), at) >=
+            REPORT_AFTER_PAUSE_DAYS;
     const mentorAt = this.noticedAt('inactivity_warn_mentor');
     const keep = this.state.mentorKeep;
     const keepExpired =
@@ -1741,15 +1845,31 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       mentorAt !== undefined &&
       mentorAt <= keep.at;
     const lapse = this.lapseStep(at, days, facts);
+    const student =
+      goes &&
+      !pauseEnd &&
+      this.noticedAt('inactivity_warn_student') === undefined;
+    const mentor = mentorDue && (mentorAt === undefined || keepExpired);
     return {
       days,
-      student: goes && this.noticedAt('inactivity_warn_student') === undefined,
-      mentor:
-        goes &&
-        days >= REPORT_AFTER_DAYS &&
-        (mentorAt === undefined || keepExpired),
+      student,
+      mentor,
       ...(lapse === undefined ? {} : { lapse }),
+      ...(close === undefined ? {} : { close }),
+      pauseEnd,
+      pending: student || mentor || lapse !== undefined || close !== undefined,
     };
+  }
+
+  /**
+   * Пауза нынешнего простоя в `at` (`StudyPauses.inIdleOf`): кончилась
+   * сроком после начала простоя, занятий после неё не было.
+   */
+  private pauseInIdle(at: Timestamp): StudyPause | undefined {
+    const since = this.idleSince();
+    return since === undefined
+      ? undefined
+      : StudyPauses.inIdleOf(this.state.pauses ?? [], since, at);
   }
 
   /**

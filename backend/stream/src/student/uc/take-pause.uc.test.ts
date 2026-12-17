@@ -5,6 +5,7 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
 import {
   anonymous,
+  closedSession,
   DAY,
   issued,
   makeEnv,
@@ -98,6 +99,46 @@ describe('TakePauseUc — продление', () => {
   });
 });
 
+describe('TakePauseUc — «как было» и даты цепочки', () => {
+  it('«как было» после занятия сегодня — прежний конец той же паузы', async () => {
+    const until = Date.UTC(2026, 5, 7, 19); // 8.06 00:00 школы
+    const studied = NOW - 2 * 60 * 60 * 1000;
+    env.seedStudents(
+      learner({
+        studySessions: [closedSession(studied, studied + 30 * 60_000, 'self')],
+        pauses: [
+          {
+            takenAt: NOW - DAY,
+            until,
+            extensions: 0,
+            ended: { at: studied, by: 'study' },
+          },
+        ],
+      }),
+    );
+
+    expect(
+      expectOk(await take({ term: 'asBefore', seenUntil: until })),
+    ).toEqual({ result: 'extended', until, lastDay: '2026-06-07' });
+  });
+
+  it('до паузы было предупреждение о записи — в ответе даты цепочки после паузы', async () => {
+    env.seedStudents(
+      learner({
+        steps: [issued(STEP_1, NOW - 31 * DAY)],
+        lapseWarnings: { studentAt: NOW - DAY },
+      }),
+    );
+
+    const taken = expectOk(await take());
+
+    expect(taken.lapseAfter).toEqual({
+      warnAt: taken.until,
+      recordAt: taken.until + 4 * DAY,
+    });
+  });
+});
+
 describe('TakePauseUc — допуск и вход', () => {
   it('запись другого потока — STUDENT_NOT_FOUND, запись не тронута', async () => {
     env.seedStudents(learner({ streamId: OTHER_STREAM }));
@@ -122,5 +163,13 @@ describe('TakePauseUc — допуск и вход', () => {
   it('срок вне границ — INPUT_VALIDATION', async () => {
     expectErr(await take({ term: '13w' }), 'INPUT_VALIDATION');
     untouched();
+  });
+
+  it('охранный: мусор вместо срока — текст отказа формата срока, без введённого', async () => {
+    const error = expectErr(await take({ term: 'abc' }), 'INPUT_VALIDATION');
+
+    const text = JSON.stringify(error.payload);
+    expect(text).toContain('Срок — число и буква');
+    expect(text).not.toContain('abc');
   });
 });

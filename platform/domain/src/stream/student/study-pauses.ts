@@ -39,9 +39,93 @@ export class StudyPauses {
       : undefined;
   }
 
+  /**
+   * Истёкшая к `at`, но не закрытая пауза — последняя без `ended` при
+   * `at ≥ until`: её закрывают обход и взятие новой паузы. Закрытых раньше
+   * нет: новая пауза закрывает прежнюю тем же ходом.
+   */
+  static expiredOf(
+    list: readonly StudyPause[],
+    at: Timestamp,
+  ): StudyPause | undefined {
+    const last = list.at(-1);
+    return last !== undefined && last.ended === undefined && at >= last.until
+      ? last
+      : undefined;
+  }
+
+  /**
+   * Пауза простоя, начатого в `since`: последняя, если кончилась сроком
+   * (закрыта или нет) после `since` и не позже `at` — после неё занятий не
+   * было. Кончившаяся занятием в простой не входит: занятие его и начало.
+   */
+  static inIdleOf(
+    list: readonly StudyPause[],
+    since: Timestamp,
+    at: Timestamp,
+  ): StudyPause | undefined {
+    const last = list.at(-1);
+    if (last === undefined) return undefined;
+    const end = StudyPauses.endOf(last);
+    const byTerm = (last.ended?.by ?? 'term') === 'term';
+    return byTerm && end > since && end <= at ? last : undefined;
+  }
+
+  /** Момент конца паузы: `ended.at`, иначе срок `until`. */
+  static endOf(pause: StudyPause): Timestamp {
+    return pause.ended?.at ?? pause.until;
+  }
+
+  /**
+   * Сколько времени отрезка `[from, to]` пришлось на паузы: пауза — от
+   * `resumedAt` (взята снова после занятия) или `takenAt` до `ended.at`, иначе
+   * до `until`. Дней школы не нужно — так же, как `currentOf`.
+   */
+  static pausedMs(
+    list: readonly StudyPause[],
+    from: Timestamp,
+    to: Timestamp,
+  ): number {
+    let sum = 0;
+    for (const pause of list) {
+      const start = Math.max(from, pause.resumedAt ?? pause.takenAt);
+      const end = Math.min(to, StudyPauses.endOf(pause));
+      if (end > start) sum += end - start;
+    }
+    return sum;
+  }
+
   /** Идущая пауза в `at` (`currentOf`). */
   current(at: Timestamp): StudyPause | undefined {
     return StudyPauses.currentOf(this.list, at);
+  }
+
+  /**
+   * Пауза, которую можно продлить встык в `at` (правило 5): идущая; иначе
+   * последняя, если кончилась сегодня (день школы) сроком — закрыта обходом
+   * или ещё нет — или занятием. Кончившуюся уходом или итогом не продлевают.
+   */
+  extendable(at: Timestamp): StudyPause | undefined {
+    const current = this.current(at);
+    if (current !== undefined) return current;
+    const last = this.list.at(-1);
+    if (last === undefined) return undefined;
+    const by = last.ended?.by ?? 'term';
+    const today =
+      this.day.dayNumber(StudyPauses.endOf(last)) === this.day.dayNumber(at);
+    return today && (by === 'term' || by === 'study') ? last : undefined;
+  }
+
+  /**
+   * Дней до прежнего конца, если «как было» к паузе `pause` в `at` возможно:
+   * её кончило занятие, а конец по сроку впереди; иначе `undefined`.
+   */
+  asBeforeDays(
+    pause: StudyPause | undefined,
+    at: Timestamp,
+  ): number | undefined {
+    if (pause?.ended?.by !== 'study' || pause.until <= at) return undefined;
+    return this.day.dayNumber(pause.until) - this.day.dayNumber(at);
   }
 
   /** Последняя кончившаяся к `at` пауза с моментом и причиной конца. */
@@ -88,7 +172,7 @@ export class StudyPauses {
     const last = this.lastEnded(at);
     const leftDays = this.leftDays(termDays);
     const noneReason = blocked ?? (leftDays === 0 ? 'no_left' : undefined);
-    const offer = current === undefined ? 'new' : 'extend';
+    const offer = this.extendable(at) === undefined ? 'new' : 'extend';
     return {
       ...(current === undefined
         ? {}
@@ -105,6 +189,7 @@ export class StudyPauses {
         : {
             last: {
               lastDay: this.lastDay(last.pause),
+              until: last.pause.until,
               endedAt: last.endedAt,
               endedBy: last.endedBy,
             },
@@ -120,16 +205,21 @@ export class StudyPauses {
   }
 
   /**
-   * Конец паузы в `days` дней, взятой в `at`: идёт пауза — от её конца
-   * (продление), иначе от сегодня; начало дня школы через `days` дней.
+   * Конец паузы в `days` дней, взятой в `at`: продлевается идущая или
+   * кончившаяся сроком сегодня — от её конца, кончившаяся занятием сегодня и
+   * новая — от сегодня; начало дня школы через `days` дней.
    */
   untilFor(at: Timestamp, days: number): Timestamp {
-    return this.day.startOfDayAfter(this.current(at)?.until ?? at, days);
+    const target = this.extendable(at);
+    const from =
+      target === undefined || target.ended?.by === 'study' ? at : target.until;
+    return this.day.startOfDayAfter(from, days);
   }
 
   /**
-   * Последние дни готовых сроков в `at` (`PauseEndsVo`); взять паузу нельзя
-   * (`blocked` или остатка нет) — `undefined`.
+   * Последние дни готовых сроков в `at` (`PauseEndsVo`) тем же правилом, что
+   * `untilFor`; «как было» — когда оно пройдёт (`asBeforeDays` в остатке).
+   * Взять паузу нельзя (`blocked` или остатка нет) — `undefined`.
    */
   endsAt(
     at: Timestamp,
@@ -140,10 +230,15 @@ export class StudyPauses {
     if (blocked !== undefined || left === 0) return undefined;
     const lastDay = (days: number) =>
       this.day.lastDayBefore(this.untilFor(at, days));
+    const target = this.extendable(at);
+    const asBefore = this.asBeforeDays(target, at);
     return {
       ...(left >= WEEK_DAYS ? { week: lastDay(WEEK_DAYS) } : {}),
       ...(left >= 2 * WEEK_DAYS ? { twoWeeks: lastDay(2 * WEEK_DAYS) } : {}),
       left: lastDay(left),
+      ...(target !== undefined && asBefore !== undefined && asBefore <= left
+        ? { asBefore: this.lastDay(target) }
+        : {}),
     };
   }
 

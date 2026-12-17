@@ -439,7 +439,12 @@ describe('StudentAr — уход и итог кончают идущую пау�
       pause({ ended: { at, by: 'left' } }),
     ]);
     expect(ar.pauseState(at + DAY, LEARNING, ORAL)).toEqual({
-      last: { lastDay: '2026-06-14', endedAt: at, endedBy: 'left' },
+      last: {
+        lastDay: '2026-06-14',
+        until: dayAfter(14),
+        endedAt: at,
+        endedBy: 'left',
+      },
       count: 1,
       days: 3,
       termDays: 30,
@@ -535,7 +540,7 @@ describe('StudentAr — сброс цепочки простоя паузы не
     const back = T0 + 2 * DAY;
     expectOk(ar.startSession(back));
     const sweep = back + 6 * DAY;
-    expectOk(ar.noticeInactivity(sweep, LEARNING));
+    expectOk(ar.noticeInactivity(sweep, LEARNING, ORAL));
     expect(ar.snapshot().notices).not.toEqual([]);
 
     expectOk(ar.startSession(sweep + DAY));
@@ -588,6 +593,10 @@ describe('StudentAr — выпуск не меняет записей без п�
     ['начать занятие', (ar) => expectOk(ar.startSession(T0))],
     ['покинуть учёбу', (ar) => expectOk(ar.drop(T0))],
     ['итог модуля', (ar) => expectOk(ar.complete('advanced', 'module', T0))],
+    [
+      'обход простоя',
+      (ar) => expectOk(ar.noticeInactivity(T0 + 5 * DAY, LEARNING, ORAL)),
+    ],
   ])('охранный: %s — ключа pauses не появилось', (_, act) => {
     const ar = restore('active');
 

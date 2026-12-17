@@ -43,7 +43,7 @@ export const GetStreamMembersUcDef = UseCaseDef.define({
         v.pipe(
           v.array(RosterEntryVo),
           v.description(
-            'Отставание каждого студента на момент запроса: время без активности и уровень',
+            'Отставание каждого студента на момент запроса: время без активности (без пауз) и уровень',
           ),
         ),
       ),

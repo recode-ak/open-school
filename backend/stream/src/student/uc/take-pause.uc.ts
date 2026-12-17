@@ -26,8 +26,9 @@ type Input = ParsedInputOf<typeof TakePauseUcDef>;
 /**
  * «Взять паузу»: запись ищется по `studentId` и должна относиться к потоку
  * входа (адрес экрана не доверенный — чужая запись `NOT_FOUND`). Срок — дни
- * `StudyTerm` в границах `PAUSE_TERM`; день школы — зона школы; факты — как
- * у обхода (`StudentIdleFacts`); правило и отказы — `StudentAr.takePause`.
+ * `StudyTerm` в границах `PAUSE_TERM` или «как было» (`asBefore`); день
+ * школы — зона школы; факты — как у обхода (`StudentIdleFacts`); правило и
+ * отказы — `StudentAr.takePause`.
  */
 export class TakePauseUc extends UseCaseFromDef<
   typeof TakePauseUcDef,
@@ -55,15 +56,15 @@ export class TakePauseUc extends UseCaseFromDef<
     { student, stream }: Loaded,
     uow: UnitOfWork,
   ) {
-    const days = StudyTerm.days(term, PAUSE_TERM);
+    const request = this.request(term);
     // Вход уже разобран схемой `PauseTermVo` тем же правилом: ветка — страховка
-    if (days === undefined) {
+    if (request === undefined) {
       return CoreErrors.INPUT_VALIDATION.err({
         issues: [{ path: 'term', message: 'Срок вне формата или границ' }],
       });
     }
     const taken = student.takePause(
-      seenUntil === undefined ? { days } : { days, seenUntil },
+      seenUntil === undefined ? request : { ...request, seenUntil },
       StudentIdleFacts.of(stream, student),
       new SchoolDay(this.resolve.schoolZone),
       this.now(),
@@ -71,5 +72,14 @@ export class TakePauseUc extends UseCaseFromDef<
     if (!taken.ok) return taken;
     uow.register(student, this.resolve.students);
     return ok(taken.value);
+  }
+
+  /** Срок входа → запрос агрегата: дни `StudyTerm` или «как было». */
+  private request(
+    term: Input['term'],
+  ): { days: number } | { asBefore: true } | undefined {
+    if (term === 'asBefore') return { asBefore: true };
+    const days = StudyTerm.days(term, PAUSE_TERM);
+    return days === undefined ? undefined : { days };
   }
 }
