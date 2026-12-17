@@ -25,7 +25,7 @@ import { waitUntil } from '../helpers/wait-until';
 //   актуальный исход;
 // - Н (ребро stream → wish): смена исхода сбрасывает выбор «дальше» —
 //   желание отменено.
-// «Ничего лишнего не придёт» — по тишине `QUIET_MS`. Граница: тексты —
+// «Ничего лишнего не придёт» — по покою мира `world.settled()`. Граница: тексты —
 // снимки; исходы not_advanced/unfinished и доступность выбора — код
 // уведомления и экрана `frontend/streams`; одно событие на смену исхода —
 // агрегат студента; нет собеседника — пакет `dmg-ui`. Конец программы —
@@ -39,8 +39,6 @@ const STREAM_TITLE = 'JS Core — Поток 2';
 const MARINA_STUDENT = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1';
 
 const LAST_MODULE = 'a1a1a1a1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'; // последний модуль курса
-
-const QUIET_MS = 200;
 
 const WHAT_NEXT = '🤔 Что дальше?';
 const CHANGED = 'изменён';
@@ -119,7 +117,7 @@ describe('итог по модулю — студенту (BotWorld)', () => {
 
     await setOutcome(MARINA_STUDENT, 'advanced');
     await waitUntil(() => withButton(marina.lines(), WHAT_NEXT).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     const notices = withButton(marina.lines(), WHAT_NEXT);
     expect(notices).toHaveLength(1);
@@ -182,7 +180,7 @@ describe('итог по модулю — студенту (BotWorld)', () => {
       outcome: 'advanced',
     });
     await waitUntil(() => withButton(marina.lines(), WHAT_NEXT).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     const notices = withButton(marina.lines(), WHAT_NEXT);
     expect(notices).toHaveLength(1);
@@ -194,11 +192,11 @@ describe('итог по модулю — студенту (BotWorld)', () => {
     await reopen(MARINA_STUDENT);
     await setOutcome(MARINA_STUDENT, 'advanced');
     await waitUntil(() => withButton(marina.lines(), WHAT_NEXT).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     await setOutcome(MARINA_STUDENT, 'not_advanced');
     await waitUntil(() => withText(marina.lines(), CHANGED).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     const changed = withText(marina.lines(), CHANGED);
     expect(changed).toHaveLength(1);
@@ -229,7 +227,7 @@ describe('итог по модулю — студенту (BotWorld)', () => {
 
     await setOutcome(MARINA_STUDENT, 'not_advanced');
     await waitUntil(async () => (await wishesOfMarina()).length === 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(await wishesOfMarina()).toEqual([]);
     expect(await nextOfMarina()).toBe('undecided');

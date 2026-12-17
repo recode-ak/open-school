@@ -94,7 +94,8 @@ export function buttonData(line: BotChatLine, label: string): string {
 /** Человек мира: его личный чат с ботом. */
 export class BotPerson {
   constructor(
-    private readonly world: BotWorld,
+    /** Мир человека: покой мира (`settled()`) — из помощников, у которых есть только человек. */
+    readonly world: BotWorld,
     readonly chat: number,
   ) {}
 

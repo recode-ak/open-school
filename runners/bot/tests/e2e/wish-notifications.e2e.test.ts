@@ -39,9 +39,6 @@ const MARINA_TG = 1007; // «Марина», не ментор
 
 const MARINA_UUID = '77777777-7777-4777-8777-777777777777';
 
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
-
 /** `core-education`, где поток модуля курса ведёт ещё и Виктор: у курса два ментора. */
 const TWO_MENTORS_WORLD: WorldDefinition = {
   ...CORE_EDUCATION_WORLD,
@@ -153,7 +150,7 @@ describe('желание подтверждено (UiChatWorld)', () => {
         world.person(MENTOR_TG).lines().length > 0 &&
         world.person(MENTOR2_TG).lines().length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     for (const tg of [MENTOR_TG, MENTOR2_TG]) {
       const lines = world.person(tg).lines();
