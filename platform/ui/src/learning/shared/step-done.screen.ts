@@ -9,7 +9,6 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import {
   ProgramCurrentStep,
   ProgramSessionSummary,
@@ -28,6 +27,7 @@ import {
   STEP_PATTERNS,
   STUDENT_RECORD,
 } from './program-examples';
+import { StudyHubScreenDef } from './study-hub.screen';
 import { StudyStepScreenDef } from './study-step.screen';
 
 /**

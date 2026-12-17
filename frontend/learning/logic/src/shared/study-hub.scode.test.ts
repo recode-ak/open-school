@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { GetMyCampaignsUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   ListOwnStudentsUcDef,
+  type PauseState,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { campaignOf, movedTo } from '@o-scl/fe-app/testing';
@@ -51,6 +52,8 @@ import {
 //  sessionOpen / sessionTimedOut / sessionLast / sessionReconstructed — одна запись
 //                потока 1 (шаг 4 текущий, 3/5), занятие: идёт / закрыто таймером,
 //                окно возврата открыто / закрыто самим / восстановлено;
+//  paused      — одна запись потока 1 (шаг 4 текущий, 3/5) на паузе по 30 дек.;
+//  noPauseLeft — одна запись потока 1 (шаг 4 текущий, 3/5), паузы не осталось;
 //  programDone — одна запись потока 1 учится, дерево пройдено (5/5);
 //  advanced    — одна запись потока 1, исход «пройден», поток идёт;
 //  notAdvanced — `streamId` потока 2 при живой записи потока 1 (исход, 4/5);
@@ -358,6 +361,51 @@ describe('хаб учёбы — примеры и загрузка', () => {
         worldOf({ n: 1, tree: treeAtStep(4), session: {} }).withCampaigns(
           campaignOf('subject', 3),
         ),
+    },
+    {
+      name: 'paused',
+      what: 'учится и на паузе по 30 дек. — пауза записи с последним днём, продлить можно',
+      params: {},
+      state: 'studying',
+      world: () =>
+        worldOf({
+          n: 1,
+          tree: treeAtStep(4),
+          session: SESSION_SELF,
+          pause: {
+            current: {
+              lastDay: '2026-12-30',
+              until: Date.UTC(2026, 11, 30, 19),
+              number: 1,
+              extensions: 0,
+            },
+            count: 1,
+            days: 14,
+            termDays: 30,
+            leftDays: 16,
+            offer: 'extend',
+          },
+        }),
+    },
+    {
+      name: 'noPauseLeft',
+      what: 'паузы в потоке брались до конца — срок потока для строки «не осталось», взять нельзя',
+      params: {},
+      state: 'studying',
+      world: () =>
+        worldOf({
+          n: 1,
+          tree: treeAtStep(4),
+          session: {},
+          pause: {
+            count: 2,
+            days: 30,
+            termDays: 30,
+            leftDays: 0,
+            offer: 'none',
+            noneReason: 'no_left',
+          },
+        }),
     },
     {
       name: 'empty',
@@ -1346,4 +1394,110 @@ describe('хаб учёбы — двери без параметров', () => {
 
     expect(await screen.act({ action, revision: 1, trace })).toEqual(expected);
   });
+});
+
+describe('хаб учёбы — пауза', () => {
+  /** Пауза идёт по 30 дек. */
+  const ONGOING: PauseState = {
+    current: {
+      lastDay: '2026-12-30',
+      until: Date.UTC(2026, 11, 30, 19),
+      number: 1,
+      extensions: 0,
+    },
+    count: 1,
+    days: 14,
+    termDays: 30,
+    leftDays: 16,
+    offer: 'extend',
+  };
+
+  /** Паузы в потоке не осталось: все 30 дн. взяты. */
+  const USED_UP: PauseState = {
+    count: 2,
+    days: 30,
+    termDays: 30,
+    leftDays: 0,
+    offer: 'none',
+    noneReason: 'no_left',
+  };
+
+  const openWith = async (pause?: PauseState, session: WorldSession = {}) => {
+    const kit = worldOf({
+      n: 1,
+      tree: treeAtStep(4),
+      session,
+      ...(pause === undefined ? {} : { pause }),
+    }).kit();
+    return open(kit);
+  };
+
+  const pauseActions = (screen: Opened) =>
+    actionNames(screen).filter((name) => name.toLowerCase().includes('pause'));
+
+  test('паузы нет, взять можно — «⏸ Пауза» (pause); запись несёт offer new', async () => {
+    const screen = await openWith();
+
+    expect(pauseActions(screen)).toEqual(['pause']);
+    expect(screen.view().data).toMatchObject({
+      record: { pause: { offer: 'new' } },
+    });
+  });
+
+  test('пауза идёт — «⏸ Продлить паузу» (extendPause), запись несёт последний день паузы', async () => {
+    const screen = await openWith(ONGOING);
+
+    expect(pauseActions(screen)).toEqual(['extendPause']);
+    expect(screen.view().data).toMatchObject({
+      record: { pause: { offer: 'extend', lastDay: '2026-12-30' } },
+    });
+  });
+
+  test('паузы не осталось — кнопок паузы нет, запись несёт срок потока для строки «не осталось»', async () => {
+    const screen = await openWith(USED_UP);
+
+    expect(pauseActions(screen)).toEqual([]);
+    expect(screen.view().data).toMatchObject({
+      record: { pause: { offer: 'none', usedUp: 30 } },
+    });
+  });
+
+  test('идёт занятие — кнопок паузы нет', async () => {
+    const screen = await openWith(undefined, SESSION_OPEN);
+
+    expect(pauseActions(screen)).toEqual([]);
+  });
+
+  test.each([
+    ['pause', undefined],
+    ['extendPause', ONGOING],
+  ] as const)('«%s» — экран срока паузы записи', async (action, pause) => {
+    const screen = await openWith(pause);
+
+    const outcome = await screen.act({ action, revision: 1, trace });
+
+    expect(outcome).toEqual(
+      movedTo('pauseTerm', { streamId: S1, studentId: ownRecordId(1) }),
+    );
+  });
+
+  test.each([
+    ['startSession', {}],
+    ['returnSession', SESSION_TIMED_OUT],
+  ] satisfies readonly [string, WorldSession][])(
+    '«%s» кончил паузу — шаг занятия с заметкой «пауза закончилась»',
+    async (action, session) => {
+      const kit = worldOf({ n: 1, tree: treeAtStep(4), session })
+        .withPauseEnded('2026-12-30')
+        .kit();
+      const screen = await open(kit);
+
+      const outcome = await screen.act({ action, revision: 1, trace });
+
+      expect(outcome).toMatchObject({
+        kind: 'moved',
+        note: '⏸ Пауза закончилась — с возвращением.',
+      });
+    },
+  );
 });

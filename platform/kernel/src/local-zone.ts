@@ -5,6 +5,7 @@ import { TimeZoneVo } from './time-zone';
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 const LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/;
+const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Местные часы на момент: все поля — строки с ведущими нулями. */
 interface LocalParts {
@@ -98,6 +99,19 @@ export class LocalZone {
   /** «8 дек.» — день и месяц словом, без года и без подписи зоны. */
   formatShortDate(at: Timestamp): string {
     return this.shortDate.format(at);
+  }
+
+  /**
+   * День школы `YYYY-MM-DD` (уже в зоне школы) → «23 дек.» — тот же вид, что
+   * `formatShortDate`: полночь дня по UTC. Не день — ошибка кода, бросает.
+   */
+  static shortDay(day: string): string {
+    const m = DAY_RE.exec(day);
+    if (!m) throw new Error(`Не день школы: «${day}»`);
+    const [, y, mo, d] = m;
+    return LocalZone.of('UTC').formatShortDate(
+      Date.UTC(Number(y), Number(mo) - 1, Number(d)),
+    );
   }
 
   /** `чч:мм (UTC+5)` — время с подписью зоны. */

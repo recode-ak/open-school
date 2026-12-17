@@ -1,0 +1,418 @@
+import {
+  DropStudentUcDef,
+  GetStreamUcDef,
+  GetStudentIdleUcDef,
+  type PauseState,
+  PauseTermVo,
+  StudentErrors,
+  TakePauseUcDef,
+} from '@o-scl/domain/stream/contract';
+import { F } from 'dmg-core';
+import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
+import * as v from 'valibot';
+import {
+  DROP_STUDY_AFTER,
+  DROP_STUDY_CONFIRM,
+} from '../../streams/shared/idle-data';
+import { PAUSE_TERM_TEXTS } from '../shared/pause-data';
+import { StudyHubScreenDef } from '../shared/study-hub.screen';
+import { StudyStepScreenDef } from '../shared/study-step.screen';
+
+/** Почему паузу взять нельзя — причины чтения `pause.noneReason`. */
+const NONE_REASONS = [
+  'not_studying',
+  'not_started',
+  'awaits_outcome',
+  'session',
+  'no_left',
+] as const satisfies readonly NonNullable<PauseState['noneReason']>[];
+
+/** День школы `ГГГГ-ММ-ДД`. */
+const Day = (what: string) =>
+  v.pipe(v.string(), v.description(`${what} — ГГГГ-ММ-ДД дня школы`));
+
+/** Срок принят: та же проверка, что у входа `takePause`, не своя копия. */
+const pauseTerm = (text: string): boolean =>
+  v.safeParse(PauseTermVo, text).success;
+
+/** Готовый срок строкой: ключ — срок во вход, подпись — кнопка, день — «📅». */
+const TermRow = v.pipe(
+  v.object({
+    key: v.pipe(v.string(), v.description('Срок во вход `takePause`: `7d`')),
+    label: v.pipe(v.string(), v.description('Подпись кнопки срока')),
+    kind: v.pipe(
+      v.picklist(['week', 'twoWeeks', 'left']),
+      v.description('Какой это срок: неделя, две недели или весь остаток'),
+    ),
+    lastDay: Day('Последний день паузы с этим сроком'),
+  }),
+  v.description('Готовый срок паузы'),
+);
+
+/** Дата выхода в конце фразы: «23 дек.», «27 мая.». */
+const ExitDate = v.pipe(
+  v.string(),
+  v.description(
+    'Последний день паузы с точкой конца фразы: «23 дек.», «27 мая.»',
+  ),
+);
+
+/** Строки после итога; пусто — итог одной строкой. */
+const After = v.pipe(
+  v.string(),
+  v.description(
+    'Строки после итога: кто узнает о паузе и что будет после неё; пусто — ничего',
+  ),
+);
+
+/** Поток записи — адрес хаба после итога. */
+const ExitStream = F.uuid('потока записи — хаб после итога');
+
+/** Адрес примеров: запись студента в потоке. */
+const PARAMS = {
+  streamId: '00000000-0000-4000-8000-0000000b0001',
+  studentId: '00000000-0000-4000-8000-0000000e1001',
+};
+
+/** Название потока примеров. */
+const TITLE = 'Fullstack JavaScript — осень';
+
+/** Текущий шаг примеров — «▶️ К учёбе» при «паузы не осталось». */
+const NEXT = {
+  projectId: '00000000-0000-4000-8000-000000f10001',
+  lessonId: '00000000-0000-4000-8000-000000f20002',
+  stepId: '00000000-0000-4000-8000-000000f30004',
+};
+
+/** Сроки примера «взять» от 17 дек.: неделя и две недели. */
+const NEW_TERMS = [
+  { key: '7d', label: 'Неделя', kind: 'week', lastDay: '2026-12-23' },
+  { key: '14d', label: 'Две недели', kind: 'twoWeeks', lastDay: '2026-12-30' },
+] as const;
+
+/**
+ * Экран срока паузы — один на все входы: студент берёт паузу на неделю, две
+ * недели, остаток или свой срок сообщением; на паузе тот же экран продлевает.
+ * Вид, остаток и дни сроков — чтение `getStudentIdle` (правило у домена).
+ */
+export const PauseTermScreenDef = ScreenDef.define({
+  name: 'pauseTerm',
+  label: '⏸ Пауза',
+  description:
+    'Студент берёт паузу в учёбе или продлевает идущую. Вид — по чтению `getStudentIdle` (`pause.offer`): взять — что даёт пауза, остаток в потоке, дни готовых сроков, свой срок сообщением (`5d`, `2w`, от 1d до остатка); на паузе — продлить: нынешний последний день, «Ещё неделя», «Ещё две недели»; нельзя — строка причины: идёт занятие, программа пройдена, поток не начался, учёба закончилась; паузы не осталось — «▶️ К учёбе» и «🚪 Покинуть учёбу». Готовые сроки: неделя и две недели — когда помещаются в остаток, «Остаток — N дн.» — когда он меньше двух недель и не неделя или человек просил больше остатка. Решение — `takePause` (на паузе — с концом, который видел человек); итог — заметка над хабом записи. Больше остатка — тот же экран с заметкой и кнопкой остатка; пауза уже изменилась — свежий вид с заметкой; прочий ожидаемый отказ — свежий вид.',
+  hint: 'Скажи, на сколько тебя не будет: пока пауза идёт, о простое не пишем',
+  params: v.strictObject({
+    streamId: F.uuid('потока'),
+    studentId: F.uuid('записи студента'),
+    over: v.optional(
+      v.pipe(
+        v.literal(true),
+        v.description(
+          'Человек просил срок больше остатка: кнопка остатка — при любом остатке',
+        ),
+      ),
+    ),
+  }),
+  reads: [GetStudentIdleUcDef, GetStreamUcDef],
+  data: v.object({
+    title: v.pipe(v.string(), v.description('Название потока')),
+    view: v.pipe(
+      v.picklist(['new', 'extend', 'none']),
+      v.description(
+        'Вид экрана: взять паузу, продлить идущую или паузу взять нельзя',
+      ),
+    ),
+    reason: v.optional(
+      v.pipe(
+        v.picklist(NONE_REASONS),
+        v.description('Почему паузу взять нельзя — у вида `none`'),
+      ),
+    ),
+    lastDay: v.optional(Day('Последний день идущей паузы — у вида «продлить»')),
+    until: v.optional(
+      F.timestamp('конца идущей паузы, который видит человек: `seenUntil`'),
+    ),
+    left: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description('Сколько дней паузы осталось в потоке'),
+    ),
+    term: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description('Сколько дней паузы можно за поток'),
+    ),
+    terms: v.pipe(
+      v.array(TermRow),
+      v.description('Готовые сроки кнопками; нельзя взять паузу — пусто'),
+    ),
+    next: v.optional(
+      v.pipe(
+        v.object({
+          projectId: F.uuid('проекта шага'),
+          lessonId: F.uuid('урока шага'),
+          stepId: F.uuid('шага'),
+        }),
+        v.description('Текущий шаг — «▶️ К учёбе»; нет — кнопки нет'),
+      ),
+    ),
+  }),
+  actions: {
+    term: {
+      label: 'Срок паузы',
+      description:
+        'Берёт или продлевает паузу готовым сроком строки (`takePause`): неделя, две недели или остаток.',
+      hint: 'Выбери, на сколько уходишь на паузу',
+      uc: TakePauseUcDef,
+      input: v.object({ term: F.string('Срок паузы: 7d, 14d') }),
+      row: { list: 'terms', key: 'key', label: 'label' },
+    },
+    write: {
+      label: '✍️ Свой срок',
+      description:
+        'Студент пишет свой срок сообщением: `5d` (дни) или `2w` (недели), от 1d до остатка; не по формату — замечание над видом экрана, ввод ждёт снова; больше остатка — отказ домена.',
+      hint: 'Напиши срок: 5d — пять дней, 2w — две недели',
+      uc: TakePauseUcDef,
+      input: v.object({
+        term: v.pipe(
+          // Описание и подпись — до преобразования: после него JSON Schema
+          // графа их не видит. Формат срока говорят экран и отказ проверки.
+          F.meaning(
+            v.pipe(
+              v.string(),
+              v.description('Срок паузы: 5d — пять дней, 2w — две недели'),
+            ),
+            { label: 'Срок паузы', example: '10d' },
+          ),
+          v.transform((text) => text.trim()),
+          v.check(pauseTerm, PAUSE_TERM_TEXTS.badFormat),
+        ),
+      }),
+    },
+    study: {
+      label: '▶️ К учёбе',
+      description:
+        'Паузы не осталось: шаг занятия текущего шага (сторис `resumeStudy`).',
+      hint: 'Вернуться к учёбе с того шага, где остановился',
+      to: (): readonly AnyScreenDef[] => [StudyStepScreenDef],
+    },
+    drop: {
+      label: '🚪 Покинуть учёбу',
+      description:
+        'Паузы не осталось: студент сам покидает учёбу в потоке (`dropStudent`) — то же подтверждение и итог, что у дела «Учёба стоит».',
+      hint: 'Выйти из потока — прогресс останется',
+      uc: DropStudentUcDef,
+      confirm: DROP_STUDY_CONFIRM,
+    },
+    toStudy: {
+      label: '🎓 Моя учёба',
+      description: 'Хаб учёбы записи — когда паузу взять нельзя.',
+      hint: 'К своей учёбе в этом потоке',
+      to: (): readonly AnyScreenDef[] => [StudyHubScreenDef],
+    },
+  },
+  primary: 'write',
+  catches: [
+    StudentErrors.PAUSE_TOO_LONG,
+    StudentErrors.PAUSE_CHANGED,
+    StudentErrors.SESSION_RUNNING,
+    StudentErrors.NOT_STUDYING,
+    StudentErrors.STREAM_NOT_STARTED,
+    StudentErrors.AWAITS_OUTCOME,
+  ],
+  notes: {
+    tooLong: {
+      label: PAUSE_TERM_TEXTS.tooLong,
+      description:
+        'Срок больше остатка паузы в потоке: тот же экран, кнопка остатка — при любом остатке.',
+      data: v.object({
+        leftDays: v.pipe(
+          v.number(),
+          v.integer(),
+          v.description('Сколько дней паузы осталось в потоке'),
+        ),
+      }),
+    },
+    changed: {
+      label: PAUSE_TERM_TEXTS.changed,
+      description:
+        'Пауза изменилась после того, как человек открыл экран (двойное нажатие, старый экран): свежий вид.',
+    },
+  },
+  exits: {
+    taken: {
+      label: '⏸ Ты на паузе по {date}',
+      description: '{after}',
+      data: v.object({ streamId: ExitStream, date: ExitDate, after: After }),
+    },
+    extended: {
+      label: '⏸ Пауза продлена: по {date}',
+      description: '{after}',
+      data: v.object({ streamId: ExitStream, date: ExitDate, after: After }),
+    },
+    left: {
+      label: '🚪 Ты покинул учёбу в потоке «{title}».',
+      description: DROP_STUDY_AFTER,
+      data: v.object({
+        streamId: ExitStream,
+        title: v.pipe(v.string(), v.description('Название потока')),
+      }),
+    },
+  },
+  examples: {
+    open: {
+      label: 'Взять паузу',
+      description:
+        'Пауза не идёт, остаток 30 дн.: что даёт пауза, «Неделя», «Две недели» и свой срок.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'new',
+        left: 30,
+        term: 30,
+        terms: [...NEW_TERMS],
+      },
+    },
+    short: {
+      label: 'Остаток меньше двух недель',
+      description:
+        'Остаток 9 дн.: «Две недели» скрыта, вместо неё «Остаток — 9 дн.».',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'new',
+        left: 9,
+        term: 30,
+        terms: [
+          NEW_TERMS[0],
+          {
+            key: '9d',
+            label: 'Остаток — 9 дн.',
+            kind: 'left',
+            lastDay: '2026-12-25',
+          },
+        ],
+      },
+    },
+    over: {
+      label: 'Просил больше остатка',
+      description:
+        'После отказа «такой срок не подходит» при остатке 18 дн.: кнопка остатка рядом с неделей и двумя.',
+      params: { ...PARAMS, over: true },
+      data: {
+        title: TITLE,
+        view: 'new',
+        left: 18,
+        term: 30,
+        terms: [
+          ...NEW_TERMS,
+          {
+            key: '18d',
+            label: 'Остаток — 18 дн.',
+            kind: 'left',
+            lastDay: '2027-01-03',
+          },
+        ],
+      },
+    },
+    extend: {
+      label: 'Продлить паузу',
+      description:
+        'Пауза идёт по 23 дек., остаток 23 дн.: «Ещё неделя», «Ещё две недели» от конца паузы.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'extend',
+        lastDay: '2026-12-23',
+        until: Date.UTC(2026, 11, 23, 19),
+        left: 23,
+        term: 30,
+        terms: [
+          {
+            key: '7d',
+            label: 'Ещё неделя',
+            kind: 'week',
+            lastDay: '2026-12-30',
+          },
+          {
+            key: '14d',
+            label: 'Ещё две недели',
+            kind: 'twoWeeks',
+            lastDay: '2027-01-06',
+          },
+        ],
+      },
+    },
+    noLeft: {
+      label: 'Паузы не осталось',
+      description:
+        'Все дни паузы в потоке использованы: «▶️ К учёбе», «🚪 Покинуть учёбу», «🎓 Моя учёба».',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'none',
+        reason: 'no_left',
+        left: 0,
+        term: 30,
+        terms: [],
+        next: NEXT,
+      },
+    },
+    session: {
+      label: 'Идёт занятие',
+      description:
+        'Паузу можно взять, когда занятие завершено: строка и «🎓 Моя учёба».',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'none',
+        reason: 'session',
+        left: 30,
+        term: 30,
+        terms: [],
+        next: NEXT,
+      },
+    },
+    awaitsOutcome: {
+      label: 'Программа пройдена',
+      description: 'Пауза не нужна — ждёт итога: строка и «🎓 Моя учёба».',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'none',
+        reason: 'awaits_outcome',
+        left: 30,
+        term: 30,
+        terms: [],
+      },
+    },
+    notStarted: {
+      label: 'Поток не начался',
+      description:
+        'Пауза не нужна — до старта о простое не пишут: строка и «🎓 Моя учёба».',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'none',
+        reason: 'not_started',
+        left: 30,
+        term: 30,
+        terms: [],
+      },
+    },
+    notStudying: {
+      label: 'Учёба закончилась',
+      description:
+        'Пауза не нужна — запись ушла или с итогом: строка и «🎓 Моя учёба».',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'none',
+        reason: 'not_studying',
+        left: 30,
+        term: 30,
+        terms: [],
+      },
+    },
+  },
+});

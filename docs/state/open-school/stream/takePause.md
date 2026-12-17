@@ -2,7 +2,7 @@
 
 # Взять паузу в учёбе
 
-Вид: UC (`useCase`) · id: `open-school/stream/takePause`
+Вид: UC (`useCase`) · id: `open-school/stream/takePause` · открыт человеку
 
 Студент берёт паузу в учёбе на срок (1d–90d) или продлевает идущую: пока пауза идёт, о простое не пишут. Паузу берёт только сам студент. Дни пауз за поток — не больше срока без занятий потока. Отказ, если студент не учится, поток не начался, программа пройдена, идёт занятие, пауза уже изменилась или срок больше остатка.
 
@@ -13,6 +13,7 @@
 - → Публикует: [Пауза продлена](events.md#student/pauseExtended), [Студент взял паузу](events.md#student/pauseTaken)
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент прошёл программу и ждёт итога](errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](errors.md#student/STUDENT_NOT_STUDYING), [Пауза уже изменилась — экран обновлён.](errors.md#student/STUDENT_PAUSE_CHANGED), [Такой срок не подходит — в потоке на паузу осталось меньше.](errors.md#student/STUDENT_PAUSE_TOO_LONG), [Сейчас идёт занятие — паузу можно взять, когда завершишь занятие.](errors.md#student/STUDENT_SESSION_RUNNING), [Поток ещё не начался — занятия откроются со стартом.](errors.md#student/STUDENT_STREAM_NOT_STARTED)
 - → Работает с агрегатом: [Студент](student.md)
+- ← Вызывает UC: [Срок паузы](../../openSchoolUi/learning/pauseTerm.md#term), [✍️ Свой срок](../../openSchoolUi/learning/pauseTerm.md#write)
 
 ## Свойства
 

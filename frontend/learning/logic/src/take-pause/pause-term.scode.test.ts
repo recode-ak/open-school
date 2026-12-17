@@ -1,0 +1,364 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  DropStudentUcDef,
+  GetStreamUcDef,
+  GetStudentIdleUcDef,
+  type PauseEnds,
+  type PauseState,
+  StudentErrors,
+  TakePauseUcDef,
+} from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
+import { PauseTermScreenDef } from '@o-scl/ui';
+import { ok } from 'dmg-core';
+import type { DataOf } from 'dmg-ui';
+import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
+import { LearningTestSet } from '../learning-test-set.test-kit';
+import {
+  lessonId,
+  projectId,
+  refuse,
+  STUDENT_RECORD,
+  stepId,
+  streamId,
+  streamOf,
+  subjectContext,
+  VIEWER,
+} from '../learning-world.test-kit';
+
+// Экран срока паузы: вид — по `getStudentIdle.pause.offer` (`new`, `extend`,
+// `none` с причиной), правило и даты — у домена (`ends`), экран только
+// выбирает строки сроков: «Неделя» и «Две недели» — когда домен дал их день,
+// «Остаток — N дн.» — когда остаток меньше двух недель и не неделя, или
+// человек просил больше остатка (`over`). Срок строки или свой срок
+// сообщением — `takePause`; конец, который видел человек (`seenUntil`), — только
+// у идущей паузы. Итог — выход с днём паузы на хаб записи; ожидаемый отказ —
+// тот же экран: больше остатка — с заметкой и кнопкой остатка, пауза уже
+// изменилась — с заметкой, прочее — вид «не нужна».
+
+const STREAM = streamId(1);
+const PARAMS = { streamId: STREAM, studentId: STUDENT_RECORD };
+const TITLE = 'Поток 1';
+/** Конец идущей паузы: начало дня школы 24 дек. (UTC+5). */
+const UNTIL = Date.UTC(2026, 11, 23, 19);
+const NEXT = {
+  projectId: projectId(1),
+  lessonId: lessonId(2),
+  stepId: stepId(4),
+};
+
+const trace = requestTrace('r-act');
+
+/** Ответ `getStudentIdle` с паузой `pause` и днями сроков `ends`. */
+const idleOf = (pause: PauseState, ends?: PauseEnds) => ({
+  studentId: STUDENT_RECORD,
+  userId: VIEWER,
+  streamId: STREAM,
+  days: 2,
+  stalled: false,
+  idle: false,
+  progress: { completed: 3, total: 12 },
+  next: { ...NEXT, lessonTitle: 'Слои', lessonIndex: 2 },
+  pause,
+  ...(ends === undefined ? {} : { ends }),
+});
+
+/** Пауза не идёт, взять можно; остаток `left` из 30. */
+const fresh = (left = 30): PauseState => ({
+  ...NO_PAUSE,
+  leftDays: left,
+  days: 30 - left,
+  count: left === 30 ? 0 : 1,
+});
+
+/** Дни сроков от сегодня (17 дек.): по остатку — как отдаёт домен. */
+const endsOf = (left: number): PauseEnds => ({
+  ...(left >= 7 ? { week: '2026-12-23' } : {}),
+  ...(left >= 14 ? { twoWeeks: '2026-12-30' } : {}),
+  left: `2026-12-${String(16 + left).padStart(2, '0')}`,
+});
+
+const kitOf = (pause: PauseState, ends?: PauseEnds) => {
+  const kit = new RuntimeKit(LearningTestSet.codes());
+  kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(pause, ends)));
+  kit.ucs.answer(GetStreamUcDef, () => ok(streamOf(1)));
+  kit.ucs.answer(TakePauseUcDef, () =>
+    ok({ result: 'taken', until: UNTIL, lastDay: '2026-12-23' }),
+  );
+  kit.ucs.answer(DropStudentUcDef, () => ok({}));
+  return kit;
+};
+
+const open = (kit: RuntimeKit, params: object = PARAMS) =>
+  kit.runtime.open(
+    PauseTermScreenDef.at(params as typeof PARAMS),
+    RuntimeKit.options(subjectContext()),
+  );
+
+type Opened = Awaited<ReturnType<typeof open>>;
+
+const dataOf = (screen: Opened) =>
+  screen.view().data as DataOf<typeof PauseTermScreenDef>;
+
+const actionsOf = (screen: Opened) =>
+  screen.view().actions.map((action) => action.name);
+
+const callsOf = (kit: RuntimeKit, uc: string) =>
+  kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
+
+describe('экран паузы — паузу взять можно', () => {
+  test('остаток 30: вид new, сроки «Неделя» и «Две недели» ключами 7d и 14d, действия срока; простой и поток — по одному чтению', async () => {
+    const kit = kitOf(fresh(), endsOf(30));
+
+    const screen = await open(kit);
+
+    const data = dataOf(screen);
+    expect(data.view).toBe('new');
+    expect(data.title).toBe(TITLE);
+    expect(data.terms).toEqual([
+      { key: '7d', label: 'Неделя', kind: 'week', lastDay: '2026-12-23' },
+      {
+        key: '14d',
+        label: 'Две недели',
+        kind: 'twoWeeks',
+        lastDay: '2026-12-30',
+      },
+    ]);
+    expect(actionsOf(screen)).toEqual(['term', 'write']);
+    expect(callsOf(kit, 'getStudentIdle')).toEqual([PARAMS]);
+    expect(callsOf(kit, 'getStream')).toEqual([{ streamId: STREAM }]);
+  });
+
+  test.each([
+    { left: 14, keys: ['7d', '14d'] },
+    { left: 9, keys: ['7d', '9d'] },
+    { left: 7, keys: ['7d'] },
+    { left: 5, keys: ['5d'] },
+  ])(
+    'остаток $left: строки сроков $keys — «Остаток» вместо скрытой кнопки, если он меньше двух недель и не неделя',
+    async ({ left, keys }) => {
+      const screen = await open(kitOf(fresh(left), endsOf(left)));
+
+      expect(dataOf(screen).terms.map((term) => term.key)).toEqual([...keys]);
+    },
+  );
+
+  test('строка остатка подписана «Остаток — N дн.»', async () => {
+    const screen = await open(kitOf(fresh(9), endsOf(9)));
+
+    expect(dataOf(screen).terms.at(-1)).toEqual({
+      key: '9d',
+      label: 'Остаток — 9 дн.',
+      kind: 'left',
+      lastDay: '2026-12-25',
+    });
+  });
+});
+
+/** Пауза идёт по 23 дек., остаток 23: продлить можно. */
+const ONGOING: PauseState = {
+  current: { lastDay: '2026-12-23', until: UNTIL, number: 1, extensions: 0 },
+  count: 1,
+  days: 7,
+  termDays: 30,
+  leftDays: 23,
+  offer: 'extend',
+};
+
+/** Дни сроков от конца идущей паузы. */
+const ONGOING_ENDS: PauseEnds = {
+  week: '2026-12-30',
+  twoWeeks: '2027-01-06',
+  left: '2027-01-15',
+};
+
+const act = (screen: Opened, action: string, input?: unknown) =>
+  screen.act({
+    action,
+    revision: 1,
+    trace,
+    ...(input === undefined ? {} : { input }),
+  });
+
+describe('экран паузы — решение', () => {
+  test('взять: срок строки во вход takePause без seenUntil — паузы человек не видел', async () => {
+    const kit = kitOf(fresh(), endsOf(30));
+    const screen = await open(kit);
+
+    await act(screen, 'term', { term: '7d' });
+
+    expect(callsOf(kit, 'takePause')).toStrictEqual([
+      { ...PARAMS, term: '7d' },
+    ]);
+  });
+
+  test('на паузе: вид extend с последним днём, «Ещё неделя» и «Ещё две недели»; срок — с seenUntil конца идущей паузы', async () => {
+    const kit = kitOf(ONGOING, ONGOING_ENDS);
+    const screen = await open(kit);
+
+    const data = dataOf(screen);
+    expect(data.view).toBe('extend');
+    expect(data.lastDay).toBe('2026-12-23');
+    expect(data.terms.map((term) => term.label)).toEqual([
+      'Ещё неделя',
+      'Ещё две недели',
+    ]);
+
+    await act(screen, 'write', { term: ' 10d ' });
+
+    expect(callsOf(kit, 'takePause')).toStrictEqual([
+      { ...PARAMS, term: '10d', seenUntil: UNTIL },
+    ]);
+  });
+
+  test('итог «взял» — выход taken с днём конца паузы и потоком записи: цель — хаб этого потока', async () => {
+    const screen = await open(kitOf(fresh(), endsOf(30)));
+
+    const outcome = await act(screen, 'term', { term: '7d' });
+
+    expect(outcome).toEqual({
+      kind: 'exited',
+      exit: 'taken',
+      data: { streamId: STREAM, date: '23 дек.', after: '' },
+    });
+  });
+
+  test('итог «продлил» — выход extended; день без точки сокращения («27 мая») — точка своя', async () => {
+    const kit = kitOf(ONGOING, ONGOING_ENDS);
+    kit.ucs.answer(TakePauseUcDef, () =>
+      ok({ result: 'extended', until: UNTIL, lastDay: '2027-05-27' }),
+    );
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'term', { term: '7d' });
+
+    expect(outcome).toEqual({
+      kind: 'exited',
+      exit: 'extended',
+      data: { streamId: STREAM, date: '27 мая.', after: '' },
+    });
+  });
+});
+
+describe('экран паузы — отказы', () => {
+  test('свой срок больше остатка (3w при 18): тот же экран с over, заметка с остатком из отказа, кнопка остатка — рядом с неделей и двумя', async () => {
+    const kit = kitOf(fresh(18), endsOf(18));
+    kit.ucs.answer(TakePauseUcDef, () =>
+      refuse(StudentErrors.PAUSE_TOO_LONG.make({ leftDays: 18 })),
+    );
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'write', { term: '3w' });
+
+    expect(outcome).toMatchObject({
+      kind: 'moved',
+      note: 'Такой срок не подходит — в потоке на паузу осталось 18 дн.',
+    });
+    const moved = await open(kit, { ...PARAMS, over: true });
+    expect(dataOf(moved).terms.map((term) => term.key)).toEqual([
+      '7d',
+      '14d',
+      '18d',
+    ]);
+  });
+
+  test('свой срок не по формату — вход отклонён схемой, takePause не вызван', async () => {
+    const kit = kitOf(fresh(), endsOf(30));
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'write', { term: '3 недели' });
+
+    expect(outcome.kind).toBe('rejected');
+    expect(callsOf(kit, 'takePause')).toEqual([]);
+  });
+
+  test('пауза уже изменилась — экран перечитан с заметкой', async () => {
+    const kit = kitOf(ONGOING, ONGOING_ENDS);
+    kit.ucs.answer(TakePauseUcDef, () =>
+      refuse(StudentErrors.PAUSE_CHANGED.make({ lastDay: '2026-12-30' })),
+    );
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'term', { term: '7d' });
+
+    expect(outcome).toMatchObject({
+      kind: 'stayed',
+      note: 'ℹ️ Пауза уже изменилась — экран обновлён.',
+    });
+  });
+
+  test('идёт занятие — экран перечитан без заметки', async () => {
+    const kit = kitOf(fresh(), endsOf(30));
+    kit.ucs.answer(TakePauseUcDef, () =>
+      refuse(StudentErrors.SESSION_RUNNING.make()),
+    );
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'term', { term: '7d' });
+
+    expect(outcome.kind).toBe('stayed');
+    expect('note' in outcome).toBe(false);
+  });
+});
+
+/** Пауза не нужна по причине `reason`; остаток 30, если паузы не нет. */
+const none = (reason: NonNullable<PauseState['noneReason']>): PauseState => ({
+  ...NO_PAUSE,
+  offer: 'none',
+  noneReason: reason,
+  ...(reason === 'no_left' ? { leftDays: 0, days: 30, count: 2 } : {}),
+});
+
+describe('экран паузы — взять нельзя', () => {
+  test.each([
+    { reason: 'not_studying', actions: ['toStudy'] },
+    { reason: 'not_started', actions: ['toStudy'] },
+    { reason: 'awaits_outcome', actions: ['toStudy'] },
+    { reason: 'session', actions: ['toStudy'] },
+    { reason: 'no_left', actions: ['study', 'drop', 'toStudy'] },
+  ] as const)(
+    '$reason: вид none с причиной, сроков нет, действия $actions',
+    async ({ reason, actions }) => {
+      const screen = await open(kitOf(none(reason)));
+
+      const data = dataOf(screen);
+      expect(data.view).toBe('none');
+      expect(data.reason).toBe(reason);
+      expect(data.terms).toEqual([]);
+      expect(actionsOf(screen)).toEqual([...actions]);
+    },
+  );
+
+  test('паузы не осталось: «К учёбе» — шаг занятия текущего шага потока', async () => {
+    const screen = await open(kitOf(none('no_left')));
+
+    const outcome = await act(screen, 'study');
+
+    expect(outcome).toMatchObject({
+      kind: 'moved',
+      address: {
+        screen: 'openSchoolUi/learning/studyStep',
+        params: { streamId: STREAM, ...NEXT },
+      },
+    });
+  });
+
+  test('паузы не осталось: «Покинуть учёбу» — dropStudent записи, выход left с потоком', async () => {
+    const kit = kitOf(none('no_left'));
+    const screen = await open(kit);
+
+    const outcome = await screen.act({
+      action: 'drop',
+      revision: 1,
+      trace,
+      confirmed: true,
+    });
+
+    expect(callsOf(kit, 'dropStudent')).toEqual([PARAMS]);
+    expect(outcome).toEqual({
+      kind: 'exited',
+      exit: 'left',
+      data: { streamId: STREAM, title: TITLE },
+    });
+  });
+});

@@ -7,7 +7,6 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import { ProgramStepData } from './program-data';
 import {
   LESSON_CRUMB,
@@ -28,6 +27,7 @@ import {
 } from './program-examples';
 import { ProgramLessonScreenDef } from './program-lesson.screen';
 import { StreamProgramScreenDef } from './stream-program.screen';
+import { StudyHubScreenDef } from './study-hub.screen';
 
 /**
  * Карточка шага программы — только материал: крошки, место в уроке, статус с

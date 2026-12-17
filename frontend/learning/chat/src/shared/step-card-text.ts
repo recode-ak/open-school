@@ -2,6 +2,7 @@ import { ProgressBar } from '@o-scl/fe-app';
 import type { ProgramStepScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { TextBuilder } from 'dmg-ui/chat-ui';
+import { PauseLines } from './pause-lines';
 import { ProgramCrumbs } from './program-crumbs';
 import { SessionTexts } from './session-texts';
 import { StepBody } from './step-body';
@@ -19,7 +20,7 @@ const SESSION_ROOT = '🎓 Занятие';
  * или «📎 имя файла». Студенту абзацем после крошек — статус шага и полоса
  * урока; у ментора и гостя их нет. Шаг программы — только материал; шаг
  * занятия — свой корень крошек «🎓 Занятие» и строка «занятие не начато»
- * (пока занятия нет). Над карточкой может стоять строка о занятии, закрытом в
+ * (пока занятия нет; на паузе — что начатое занятие её кончит). Над карточкой может стоять строка о занятии, закрытом в
  * другом потоке. Тело обрезается по лимиту канала с пометкой (CH-01).
  */
 export class StepCardText {
@@ -72,7 +73,13 @@ export class StepCardText {
     }
     const completion = step.completion;
     if (this.inSession && completion !== undefined && !completion.sessionOpen) {
-      text.paragraph().text(SessionTexts.noSessionOnStep);
+      text
+        .paragraph()
+        .text(
+          completion.pauseLastDay === undefined
+            ? SessionTexts.noSessionOnStep
+            : PauseLines.stepPaused(completion.pauseLastDay),
+        );
     }
     const body = StepBody.of(step.body);
     if (!body.empty) body.write(text.paragraph());

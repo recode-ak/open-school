@@ -20,6 +20,7 @@ export const TakePauseUcDef = UseCaseDef.define({
     'Студент берёт паузу в учёбе на срок (1d–90d) или продлевает идущую: пока пауза идёт, о простое не пишут. Паузу берёт только сам студент. Дни пауз за поток — не больше срока без занятий потока. Отказ, если студент не учится, поток не начался, программа пройдена, идёт занятие, пауза уже изменилась или срок больше остатка.',
   type: 'command',
   aggregate: StudentArDef,
+  visible: true,
   callers: ['user'],
   policy: StudentPolicy.rules.canPause,
   input: v.object({

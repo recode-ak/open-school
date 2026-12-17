@@ -18,6 +18,7 @@ import {
   GetStudentProgressUcDef,
   ListOwnStudentsUcDef,
   type NavigationTree,
+  type PauseState,
   ReturnSessionUcDef,
   StartSessionUcDef,
   StreamErrors,
@@ -477,6 +478,11 @@ export type OwnSeed = {
   readonly awaitsOutcome?: boolean;
   /** Признаки исхода записи (`outcome.signs`); по умолчанию признаков нет. */
   readonly signs?: readonly StudentView['outcome']['signs'][number][];
+  /**
+   * Пауза записи (`progress.pause`); по умолчанию — паузы нет и взять можно,
+   * а при идущем занятии — нельзя (`session`), как отвечает домен.
+   */
+  readonly pause?: PauseState;
 };
 
 type OwnEntry = {
@@ -486,6 +492,12 @@ type OwnEntry = {
 };
 
 /** Запись студента как её отдаёт домен: статус, исход и ответы вопросов агрегата. */
+/** Пауза по умолчанию: при идущем занятии взять нельзя, иначе — можно. */
+const pauseOf = (session: WorldSession): PauseState =>
+  session.open === undefined
+    ? NO_PAUSE
+    : { ...NO_PAUSE, offer: 'none', noneReason: 'session' };
+
 const ownStudent = (seed: OwnSeed) => {
   const status = seed.status ?? 'active';
   const live = status === 'enrolled' || status === 'active';
@@ -558,6 +570,8 @@ export class LearningWorld {
   signs: Readonly<StudentView['outcome']['signs']> = [];
   /** Блок занятия записи студента программы (`student().session`); по умолчанию занятий нет. */
   session: WorldSession = {};
+  /** Пауза записи студента программы (`progress.pause`); по умолчанию — как у своей записи без паузы. */
+  pause: PauseState | undefined;
   /** Число занятий и доля незакрытых в карточке прогресса. */
   sessions: WorldSessions = NO_SESSIONS;
   /** Отставание и последняя активность в карточке прогресса. */
@@ -570,6 +584,7 @@ export class LearningWorld {
   private readonly people = new Map<string, string>();
   private sessionRefusal: DomainError | undefined;
   private closedElsewhere: string | undefined;
+  private pauseEnded: string | undefined;
   /** Шаги, чьё чтение `getStreamStep` отвечает отказом. */
   readonly refusedSteps = new Set<string>();
   /** Свои записи хаба в порядке добавления: ровно в таком порядке их отдаёт `listOwnStudents`. */
@@ -635,6 +650,12 @@ export class LearningWorld {
     return this;
   }
 
+  /** Пауза записи студента программы в ответе `getStudentProgress`. */
+  withPause(pause: PauseState): this {
+    this.pause = pause;
+    return this;
+  }
+
   /** Число занятий и доля незакрытых в карточке прогресса (по умолчанию — занятий нет). */
   withSessions(sessions: WorldSessions): this {
     this.sessions = sessions;
@@ -654,6 +675,15 @@ export class LearningWorld {
    */
   withClosedElsewhere(streamId: string): this {
     this.closedElsewhere = streamId;
+    return this;
+  }
+
+  /**
+   * Начало и возврат занятия кончают паузу с последним днём `lastDay`: в
+   * ответе `startSession` и `returnSession` — `pauseEnded` (по умолчанию нет).
+   */
+  withPauseEnded(lastDay: string): this {
+    this.pauseEnded = lastDay;
     return this;
   }
 
@@ -780,7 +810,7 @@ export class LearningWorld {
           progress: {
             module: moduleProgress(tree),
             tree,
-            pause: NO_PAUSE,
+            pause: own.seed.pause ?? pauseOf(own.student.session),
             awaitsOutcome:
               own.seed.awaitsOutcome ??
               awaitsOutcomeOf(own.student.inProgress, tree),
@@ -803,7 +833,7 @@ export class LearningWorld {
           module: moduleProgress(this.tree),
           ...progressCard(this.tree, this.pace, this.sessions, this.watch),
           tree: this.tree,
-          pause: NO_PAUSE,
+          pause: this.pause ?? pauseOf(this.session),
           ...(this.days === undefined ? {} : { days: this.days }),
           awaitsOutcome:
             this.awaitsOutcome ??
@@ -893,12 +923,19 @@ export class LearningWorld {
               steps: 4,
             },
           };
+    const ended =
+      this.pauseEnded === undefined
+        ? {}
+        : { pauseEnded: { lastDay: this.pauseEnded } };
     kit.ucs.answer(
       StartSessionUcDef,
-      answer({ startedAt: SESSION_AT, reused: false, ...closed }),
+      answer({ startedAt: SESSION_AT, reused: false, ...closed, ...ended }),
     );
     kit.ucs.answer(EndSessionUcDef, answer({ durationMinutes: 85 }));
-    kit.ucs.answer(ReturnSessionUcDef, answer({ idleMinutes: 60, ...closed }));
+    kit.ucs.answer(
+      ReturnSessionUcDef,
+      answer({ idleMinutes: 60, ...closed, ...ended }),
+    );
   }
 
   /** Результат `completeStep`; ответ не задан тестом — бросок, а не молчаливый успех. */

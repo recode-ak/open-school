@@ -24,11 +24,11 @@ export class SessionTexts {
   }
 
   /** Занятия нет: строка хаба. */
-  static readonly notStarted = '⏸ Занятие не начато';
+  static readonly notStarted = '⏹ Занятие не начато';
 
   /** Строка карточки шага: тело читается, отметка шага ждёт занятия. */
   static readonly noSessionOnStep =
-    '⏸ Занятие не начато — чтобы отметить шаг, начни занятие';
+    '⏹ Занятие не начато — чтобы отметить шаг, начни занятие';
 
   /** Длительность занятия: «1 ч 25 мин», «45 мин», «2 ч». */
   static duration(minutes: number): string {

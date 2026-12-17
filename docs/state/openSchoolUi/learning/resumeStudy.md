@@ -13,6 +13,7 @@
 - Старт: [Шаг занятия](studyStep.md)
 - Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [Шаг занятия](studyStep.md)
 - Уведомление [Ментор оставил в потоке](../streams/studentKept.md), событие [Ментор оставил студента в потоке](../../open-school/stream/events.md#student/mentorKept) → [Шаг занятия](studyStep.md)
+- Действие [▶️ К учёбе](pauseTerm.md#study) на экране [⏸ Пауза](pauseTerm.md) → [Шаг занятия](studyStep.md)
 - Действие [▶️ Продолжить занятие](studyHub.md#resumeSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)
 - Действие [↩️ Вернуть занятие](studyHub.md#returnSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)
 - Действие [▶️ Начать занятие](studyHub.md#startSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)
@@ -28,6 +29,7 @@
 - → Включает: [Шаг завершён](stepDone.md), [Шаг занятия](studyStep.md)
 - → Ведёт в сторис: [Моя учёба](myStudy.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
+- ← Ведёт в сторис: [Пауза в учёбе](takePause.md)
 
 ## Свойства
 

@@ -1,3 +1,4 @@
+import { TermHint } from '@o-scl/fe-learning-chat/public';
 import { KEEP_TERM_TEXTS, KeepTermScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 
@@ -16,14 +17,9 @@ export const KeepTermView = ScreenPresenter.of(KeepTermScreenDef, {
     if (data.state !== 'open') {
       return kit.message(KEEP_TERM_TEXTS[data.state], kit.options);
     }
-    const text = new TextBuilder()
-      .text(KEEP_TERM_TEXTS.question)
-      .line()
-      .text('Свой срок — напиши сообщением: ')
-      .code('5d')
-      .text(' — пять дней, ')
-      .code('2w')
-      .text(' — две недели.');
+    const text = TermHint.write(
+      new TextBuilder().text(KEEP_TERM_TEXTS.question).line(),
+    ).text('.');
     const shown = kit.options.filter(
       (option) => !(option.kind === 'action' && option.name === 'write'),
     );

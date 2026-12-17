@@ -6,7 +6,7 @@ import {
 import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { StudyHubScreenDef } from '../../learning/my-study/study-hub.screen';
+import { StudyHubScreenDef } from '../../learning/shared/study-hub.screen';
 import { StudyStepScreenDef } from '../../learning/shared/study-step.screen';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
 import { LapseDays } from '../shared/lapse-data';
