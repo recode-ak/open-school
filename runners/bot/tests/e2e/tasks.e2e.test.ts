@@ -34,11 +34,10 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // `declineChatJoinRequest` и закрывает дело у всех организаторов; начатая
 // анкета — дело респондента: «Продолжить» ведёт на текущий вопрос, «Прервать»
 // закрывает дело.
-// Граница: тексты и ряды кнопок карточки каждого вида дела — снимки карточек
-// (`src/ui/open-school-bot-task-cards.test.ts`), примеров `myTasks` и
-// `homeMenu` и тесты кода вкладов (здесь — только строка «что будет» у
-// «Принять заявку» и имена); здесь — ряды живой клавиатуры Telegram на пути
-// (решения — первым рядом, выход — последним);
+// Граница: тексты, строки «что будет» и ряды кнопок карточки каждого вида дела —
+// снимок карточек (`src/ui/open-school-bot-task-cards.test.ts`), примеры
+// `myTasks` и `homeMenu` и тесты кода вкладов; здесь — путь: живые нажатия,
+// переходы и итог (карточка того человека — имя, заголовок дела);
 // ветки карточки (листание, «о ком», «дела нет», вид без вклада) — код экрана
 // задач (`my-tasks.scode.test.ts`); ветки решений («уже решено», шаг слова,
 // подтверждения) — код вкладов (`*-task.pcode.test.ts`); гонку двух
@@ -70,8 +69,6 @@ const ASKAR_TG = 424_242; // «Аскар», ник askar_zh: зарегистр
 const TASKS_BUTTON = '📋 Мои задачи (1)';
 const APPROVE = '✅ Принять заявку';
 const APPROVED = '✅ Заявка принята: Аскар';
-/** Строка варианта «подпись — что будет» под сведениями карточки заявки. */
-const APPROVE_EFFECT = `${APPROVE} — войдёт в группу студентов и получит сообщение`;
 const DECLINE = '❌ Отклонить заявку';
 const DECLINED = '❌ Заявка отклонена: Аскар.';
 const NOTHING = 'Ничего не ждёт. Новое дело придёт сообщением';
@@ -135,10 +132,6 @@ const openTasksOf = async (world: BotWorld, tg: number): Promise<number> =>
 const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
 
-/** Ряды клавиатуры сообщения: подписи кнопок по рядам. */
-const rowsOf = (line: BotChatLine): string[][] =>
-  line.keyboard.map((row) => row.map((button) => button.text));
-
 /** Отказы Telegram в заявке Аскара в группу студентов. */
 const declinesOf = (world: BotWorld) =>
   world.api.journal.filter(
@@ -191,12 +184,6 @@ describe('«Мои задачи»: заявка в группу у двух ор
 
     await organizerA().say('/tasks');
     expect(organizerA().last().text).toContain('Аскар');
-    expect(organizerA().last().text).toContain(APPROVE_EFFECT);
-    expect(rowsOf(organizerA().last())).toEqual([
-      [APPROVE, DECLINE],
-      [PROFILE],
-      [MAIN_MENU],
-    ]);
     await organizerA().press(APPROVE);
     await waitUntil(() => approvalsOf(world).length > 0);
     await Bun.sleep(QUIET_MS);
@@ -279,7 +266,7 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
     throw new Error(`карточка «${title}» не найдена`);
   };
 
-  test('начал анкету и ушёл → «Нового дела» нет (Е-8); /tasks: «Завершить анкету» и ряды «Продолжить»/«Прервать»; «Продолжить» — текущий вопрос; «Прервать» → «Да» — «Ничего не ждёт»', async () => {
+  test('начал анкету и ушёл → «Нового дела» нет (Е-8); /tasks: «Завершить анкету»; «Продолжить» — текущий вопрос; «Прервать» → «Да» — «Ничего не ждёт»', async () => {
     await openCard(POOL_CARD);
     await guest().press('🎓 Хочу пройти курс');
     await guest().press('▶️ Начать анкету');
@@ -297,7 +284,6 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
 
     await guest().say('/tasks');
     expect(guest().last().text).toContain(QUESTIONNAIRE_HEAD);
-    expect(rowsOf(guest().last())).toEqual([[RESUME, ABANDON], [MAIN_MENU]]);
     await guest().press(RESUME);
     expect(guest().last().text).toBe(question);
 
@@ -325,6 +311,8 @@ describe('«Мои задачи»: «↩️ Главное меню» вмест
     const organizer = world.person(ORGANIZER_A_TG);
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /start.
+    await waitUntil(() => linesWith(organizer, NEW_CASE).length > 0);
 
     await organizer.say('/start');
     const menu = labelsOf(organizer.last());
@@ -379,11 +367,6 @@ describe('«Мои задачи»: участник без основания у
     await organizerA().say('/tasks');
     expect(organizerA().last().text).toContain(OUTSIDER_HEAD);
     expect(organizerA().last().text).toContain('Аскар');
-    expect(rowsOf(organizerA().last())).toEqual([
-      [EXCLUDE, KEEP, ALL_OUTSIDERS],
-      [PROFILE],
-      [MAIN_MENU],
-    ]);
     await organizerA().press(KEEP);
     expect(organizerA().last().text).toContain(KEEP_CONFIRM);
     await organizerA().press('Да');
@@ -527,6 +510,8 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
   const onMyTasks = async (): Promise<void> => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /tasks.
+    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
     await organizerA().say('/start');
     await organizerA().say('/tasks');
   };
@@ -623,7 +608,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
         .map((record) => record.message),
     ).toEqual([]);
     await organizerA().say('/tasks');
-    expect(organizerA().last().text).toContain(APPROVE_EFFECT);
+    expect(labelsOf(organizerA().last())).toContain(APPROVE);
   });
 });
 
@@ -674,12 +659,8 @@ async function requestActive(guest: BotPerson): Promise<void> {
   await guest.press(ENROLL);
 }
 
-/**
- * Гость заполняет анкету «Тест. Курс» (курс включает модуль «JS Core — Поток
- * 2»): «Хочу» → «Начать анкету» → опыт «Новичок», цель текстом, формат
- * «Вечером» и «Выходные» → итог анкеты.
- */
-async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
+/** Гость начинает анкету «Тест. Курс»: «Хочу» → «Начать анкету» → опыт «Новичок». */
+async function startPoolQuestionnaire(guest: BotPerson): Promise<void> {
   await guest.say('/start');
   await guest.press('📖 Курсы');
   for (
@@ -692,6 +673,15 @@ async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
   await guest.press('🎓 Хочу пройти курс');
   await guest.press('▶️ Начать анкету');
   await guest.press('1');
+}
+
+/**
+ * Гость заполняет анкету «Тест. Курс» (курс включает модуль «JS Core — Поток
+ * 2»): начало — {@link startPoolQuestionnaire}, затем цель текстом, формат
+ * «Вечером» и «Выходные» → итог анкеты.
+ */
+async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
+  await startPoolQuestionnaire(guest);
   await guest.say(GOAL);
   await guest.press('1');
   await guest.press('2');
@@ -728,7 +718,7 @@ describe('«Новое дело»: заявка в идущий поток у м
     return line;
   };
 
-  test('Е-1. заявка → ментору одно «📋 Новое дело» со ссылкой «▶️ К задаче» → карточка заявки (ряды) → «✅ Принять» → «Да» → итог и «Ничего не ждёт»; гостю «Ментор принял тебя», запись active', async () => {
+  test('Е-1. заявка → ментору одно «📋 Новое дело» со ссылкой «▶️ К задаче» → карточка заявки → «✅ Принять» → «Да» → итог и «Ничего не ждёт»; гостю «Ментор принял тебя», запись active', async () => {
     const line = await newCase();
 
     expect(mentor().lines()).toHaveLength(1);
@@ -740,15 +730,8 @@ describe('«Новое дело»: заявка в идущий поток у м
     expect(card).toContain('📨 Гость просится в поток «JS Core — Поток 2»');
     expect(card).toContain('👤 Кто: Гость');
     expect(card).toContain('⏳ Ждёт:');
-    expect(card).toContain(`${REQUEST_APPROVE} — `);
-    expect(card).toContain(`${REQUEST_DECLINE} — `);
-    // Е-10: анкеты нет — строки и варианта «📝 Анкета» нет (ряды — прежние).
+    // Е-10: анкеты нет — строки анкеты на карточке нет.
     expect(card).not.toContain(QUESTIONNAIRE_LINE);
-    expect(rowsOf(mentor().last())).toEqual([
-      [REQUEST_APPROVE, REQUEST_DECLINE],
-      [PROFILE],
-      [MAIN_MENU],
-    ]);
 
     await mentor().press(REQUEST_APPROVE);
     expect(mentor().last().text).toContain('Принять заявку?');
@@ -769,20 +752,11 @@ describe('«Новое дело»: заявка в идущий поток у м
     return line;
   };
 
-  test('Е-9. анкета курса → заявка → карточка: строка анкеты и «📝 Анкета» в ряду решений → ответы гостя, кнопка только «Назад» → «Назад» — та же карточка', async () => {
+  test('Е-9. анкета курса → заявка → карточка со строкой анкеты → «📝 Анкета» → ответы гостя, кнопка только «Назад» → «Назад» — та же карточка', async () => {
     await fillPoolQuestionnaire(guest());
     await toCard();
-    const rows = [
-      [REQUEST_APPROVE, REQUEST_DECLINE, QUESTIONNAIRE],
-      [PROFILE],
-      [MAIN_MENU],
-    ];
     const card = mentor().last().text;
     expect(card).toContain(QUESTIONNAIRE_LINE);
-    expect(card).toContain(
-      `${QUESTIONNAIRE} — откроются ответы человека по вопросам`,
-    );
-    expect(rowsOf(mentor().last())).toEqual(rows);
 
     await mentor().press(QUESTIONNAIRE);
 
@@ -802,7 +776,6 @@ describe('«Новое дело»: заявка в идущий поток у м
       '📨 Гость просится в поток «JS Core — Поток 2»',
     );
     expect(mentor().last().text).toContain(QUESTIONNAIRE_LINE);
-    expect(rowsOf(mentor().last())).toEqual(rows);
   });
 
   test('Е-2. «❌ Отклонить» с карточки: вопрос причины без пропуска; пробелы — заявка ждёт; причина → итог, гостю «Ментор отклонил» с причиной, запись declined', async () => {
@@ -877,6 +850,12 @@ describe('«Новое дело»: заявка в идущий поток у м
   });
 
   test('Е-4б. ссылка /start на «Мои задачи» с ключом чужой заявки — свои дела, карточки чужой заявки нет', async () => {
+    // Своё дело гостя — начатая анкета: без него «Ничего не ждёт» не отличить
+    // от ссылки, которая вместо своих дел дала пустоту.
+    await startPoolQuestionnaire(guest());
+    await waitUntil(
+      async () => (await openTasksOf(world, GUEST_ENROLL_TG)) > 0,
+    );
     await newCase();
     const request = await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM);
     if (request === undefined) throw new Error('нет заявки гостя');
@@ -901,7 +880,7 @@ describe('«Новое дело»: заявка в идущий поток у м
 
     await guest().say(`/start ${code}`);
 
-    expect(guest().last().text).toContain(NOTHING);
+    expect(guest().last().text).toContain(QUESTIONNAIRE_HEAD);
     expect(guest().last().text).not.toContain('просится в поток');
   });
 
@@ -1020,7 +999,7 @@ describe('«Новое дело» у организаторов: заявка в
     await world.cleanup();
   });
 
-  test('Е-7. заявка в группу → каждому организатору «📋 Новое дело: Аскар просится в группу студентов.» → «▶️ К задаче» — карточка заявки с прежними рядами; «Заявки в группу студентов» нет', async () => {
+  test('Е-7. заявка в группу → каждому организатору «📋 Новое дело: Аскар просится в группу студентов.» → «▶️ К задаче» — карточка заявки; «Заявки в группу студентов» нет', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await waitUntil(
       () =>
@@ -1038,12 +1017,8 @@ describe('«Новое дело» у организаторов: заявка в
     if (line === undefined) throw new Error('нет «Нового дела»');
     await organizerA().tap(buttonData(line, TO_TASK), line.message_id);
 
-    expect(organizerA().last().text).toContain(APPROVE_EFFECT);
-    expect(rowsOf(organizerA().last())).toEqual([
-      [APPROVE, DECLINE],
-      [PROFILE],
-      [MAIN_MENU],
-    ]);
+    expect(organizerA().last().text).toContain('Аскар');
+    expect(labelsOf(organizerA().last())).toContain(APPROVE);
   });
 
   test('Е-7. вошёл без основания → «📋 Новое дело: в группе студентов участник без основания: Аскар.» → «▶️ К задаче» → «📋 Весь список» — экран «Участники без основания»', async () => {

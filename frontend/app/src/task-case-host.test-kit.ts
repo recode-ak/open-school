@@ -15,6 +15,7 @@ import {
   CodeLoader,
   CodeLoaders,
   type DataOf,
+  type InstanceView,
   type LoadContext,
   ScreenCode,
   UiSetDef,
@@ -27,6 +28,28 @@ type Screen = typeof MyTasksScreenDef;
 export type HostedTask = {
   readonly kind: string;
   readonly refs: Readonly<Record<string, string>>;
+};
+
+/** Вариант показа без подписи и «что будет»: действие и то, что решает код. */
+export type ShownVariant = {
+  readonly action: string;
+  readonly link?: string;
+  readonly disabled?: string;
+};
+
+/**
+ * Показ вклада без текстов: тексты и подписи вариантов — шаблоны Def с
+ * подстановкой платформы, их держит снимок карточек бота
+ * (`runners/bot/src/ui/open-school-bot-task-cards.test.ts`); тест кода
+ * вклада проверяет то, что решает код: варианты, `given`, `take`, `data`.
+ */
+export type ShownCase = {
+  readonly plug: string;
+  readonly key: string;
+  readonly variants: readonly ShownVariant[];
+  readonly given: unknown;
+  readonly take: unknown;
+  readonly data: unknown;
 };
 
 /**
@@ -120,6 +143,29 @@ export class TaskCaseHost {
       owner,
       ...others.map((module) => ForeignCodes.of(module)),
     ]);
+  }
+
+  /** Показ дела на открытом экране без текстов; карточки нет — `undefined`. */
+  static caseOf(view: InstanceView): ShownCase | undefined {
+    const { card } = view.data as DataOf<Screen>;
+    if (card?.kind !== 'case') return undefined;
+    const { plug, key, variants, given, take, data } = card.case;
+    return {
+      plug,
+      key,
+      variants: variants.map(
+        ({ action, link, disabled }): ShownVariant => ({
+          action,
+          ...(link === undefined ? {} : { link }),
+          ...(disabled === undefined ? {} : { disabled }),
+        }),
+      ),
+      given,
+      take,
+      // Копия: `toMatchObject` Bun 1.4.4 с асимметричным матчером подменяет
+      // поле полученного объекта — данные экрана не должны меняться проверкой.
+      data: structuredClone(data),
+    };
   }
 
   /** Уведомления сервиса тесту вклада не нужны: загрузка — дефект теста. */

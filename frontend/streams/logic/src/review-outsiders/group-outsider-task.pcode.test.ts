@@ -16,7 +16,6 @@ import {
   PeerReviewUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { streamsCodes } from '../streams-codes';
 import { COMMUNITY_URL } from '../streams-test-set.test-kit';
@@ -29,7 +28,9 @@ import { refuse, subjectContext } from '../streams-world.test-kit';
 // `refs` не по схеме; прочий отказ чтения — дефект. «Исключить» — шаг
 // необязательного слова, «Оставить» — подтверждение; заметки — итог с именем
 // и «решать уже не нужно» по коду отказа (те же тексты, что у экрана
-// «Участники без основания»). Хозяин места — подставной (`TaskCaseHost`).
+// «Участники без основания»). Хозяин места — подставной (`TaskCaseHost`);
+// тексты карточки и строку «Нового дела» держит снимок карточек бота — здесь
+// показ без текстов.
 
 const ORGANIZER = '00000000-0000-4000-8000-0000000a0006';
 const PARTICIPANT = '00000000-0000-4000-8000-0000000f0004';
@@ -101,8 +102,7 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const cardOf = (screen: Opened) =>
-  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
 /** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
 const faultsOf = (kit: RuntimeKit) =>
@@ -129,44 +129,22 @@ const keptNote = (name: string) =>
   `✅ Участник оставлен в группе студентов: ${name}.`;
 
 describe('участник без основания в «Моих задачах» — показ', () => {
-  test('участник в списке: «что случилось», сведения, строка уведомления (Ф-2), варианты «подпись — что будет» и «Весь список», о ком и с момента входа; участник и профили — по одному чтению', async () => {
+  test('участник в списке: данные — участник и имя, варианты «Исключить», «Оставить» и «Весь список», о ком и с момента входа; участник и профили — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'groupOutsiderTask',
-        key: STREAM_TASK_KINDS.groupOutsider,
-        texts: {
-          title: '🚪 Участник без основания',
-          lines: [
-            'Вошёл в группу студентов школы, но не учится в потоке и не работает в школе.',
-          ],
-          notice: `в группе студентов участник без основания: ${NAME}`,
-        },
-        variants: [
-          {
-            action: 'groupOutsiderTask.exclude',
-            label: '🚪 Исключить',
-            effect: 'бот выведет из группы и напишет почему и как вернуться',
-          },
-          {
-            action: 'groupOutsiderTask.keep',
-            label: '✅ Оставить',
-            effect: 'больше не спрошу',
-          },
-          {
-            action: 'groupOutsiderTask.list',
-            label: '📋 Весь список',
-            effect: 'откроется список всех, кто в группе без основания',
-          },
-        ],
-        given: { refs: REFS },
-        take: { who: OUTSIDER, since: JOINED_AT },
-        data: { participantId: PARTICIPANT, name: NAME },
-      },
+    expect(caseOf(screen)).toEqual({
+      plug: 'groupOutsiderTask',
+      key: STREAM_TASK_KINDS.groupOutsider,
+      variants: [
+        { action: 'groupOutsiderTask.exclude' },
+        { action: 'groupOutsiderTask.keep' },
+        { action: 'groupOutsiderTask.list' },
+      ],
+      given: { refs: REFS },
+      take: { who: OUTSIDER, since: JOINED_AT },
+      data: { participantId: PARTICIPANT, name: NAME },
     });
     expect(callsOf(kit, 'getGroupOutsider')).toEqual([
       { participantId: PARTICIPANT },
@@ -180,7 +158,7 @@ describe('участник без основания в «Моих задача�
       const screen = await open(kitOf({ status }));
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
     },
   );
 
@@ -206,7 +184,7 @@ describe('участник без основания в «Моих задача�
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
     },
   );
 
@@ -230,7 +208,7 @@ describe('участник без основания в «Моих задача�
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(callsOf(kit, 'getGroupOutsider')).toEqual([]);
   });
 
@@ -246,8 +224,9 @@ describe('участник без основания в «Моих задача�
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: { data: { participantId: PARTICIPANT, name: 'без имени' } },
+    expect(caseOf(screen)?.data).toEqual({
+      participantId: PARTICIPANT,
+      name: 'без имени',
     });
   });
 });
@@ -284,7 +263,7 @@ describe('участник без основания в «Моих задача�
       revision: 2,
       note: keptNote(NAME),
     });
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('«Исключить» без ввода — UC не вызван, исход — запрос поля', async () => {

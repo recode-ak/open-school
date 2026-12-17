@@ -19,7 +19,6 @@ import {
   PeerReviewUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { streamsCodes } from '../streams-codes';
@@ -44,7 +43,9 @@ import { EnrollmentRequestTaskPlugCode } from './enrollment-request-task.pcode';
 // решено» по коду. Хозяин места — подставной (`TaskCaseHost`). Анкета
 // подавшего (`getRequestQuestionnaire` — право ментора у желаний) — сведения
 // рядом с делом: есть — строка и переход «📝 Анкета», нет или отказ чтения —
-// карточка без них; на уведомлении и без дела не читается.
+// карточка без них; на уведомлении и без дела не читается. Тексты карточки
+// и строку «Нового дела» держит снимок карточек бота — здесь показ без
+// текстов, у строки анкеты — признак, а не строка целиком.
 
 const STREAM = streamId(1);
 const REQUEST = '00000000-0000-4000-8000-0000000e0777';
@@ -68,7 +69,6 @@ const ANSWERS = {
   completedAt: REQUESTED_AT - 60_000,
   answers: [{ question: 'Какой у тебя опыт?', choices: ['Новичок'] }],
 };
-const LINE = '📝 Анкета курса заполнена';
 
 /**
  * Мир заявки: ждущая заявка в списке потока, пока её не решили (решённую
@@ -139,8 +139,7 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const cardOf = (screen: Opened) =>
-  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
 /** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
 const faultsOf = (kit: RuntimeKit) =>
@@ -162,44 +161,27 @@ const act = (
   });
 
 describe('заявка в идущий поток в «Моих задачах» — показ', () => {
-  test('З-1, З-10. заявка в списке, анкеты нет: «что случилось», сведения без строки анкеты, строка уведомления, два варианта «подпись — что будет», о ком и с какого момента; список, поток, профили и анкета — по одному чтению', async () => {
+  test('З-1, З-10. заявка в списке, анкеты нет: данные — имя и поток, без анкеты; два варианта «Принять» и «Отклонить», о ком и с какого момента; список, поток, профили и анкета — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'enrollmentRequestTask',
-        key: STREAM_TASK_KINDS.enrollmentRequest,
-        texts: {
-          title: `📨 ${NAME} просится в поток «${TITLE}»`,
-          lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
-          facts: [],
-          notice: `${NAME} просится в поток «${TITLE}»`,
-        },
-        variants: [
-          {
-            action: 'enrollmentRequestTask.approve',
-            label: '✅ Принять',
-            effect: 'начнёт учиться с первого шага и получит сообщение',
-          },
-          {
-            action: 'enrollmentRequestTask.decline',
-            label: '❌ Отклонить',
-            effect: 'напишешь причину, человек её получит',
-          },
-        ],
-        given: { refs: REFS },
-        take: { who: APPLICANT, since: REQUESTED_AT },
-        data: {
-          streamId: STREAM,
-          studentId: REQUEST,
-          name: NAME,
-          streamTitle: TITLE,
-          questionnaire: false,
-          questionnaireLine: '',
-        },
+    expect(caseOf(screen)).toEqual({
+      plug: 'enrollmentRequestTask',
+      key: STREAM_TASK_KINDS.enrollmentRequest,
+      variants: [
+        { action: 'enrollmentRequestTask.approve' },
+        { action: 'enrollmentRequestTask.decline' },
+      ],
+      given: { refs: REFS },
+      take: { who: APPLICANT, since: REQUESTED_AT },
+      data: {
+        streamId: STREAM,
+        studentId: REQUEST,
+        name: NAME,
+        streamTitle: TITLE,
+        questionnaire: false,
+        questionnaireLine: '',
       },
     });
     expect(callsOf(kit, 'listEnrollmentRequests')).toEqual([
@@ -212,7 +194,7 @@ describe('заявка в идущий поток в «Моих задачах»
     ]);
   });
 
-  test('З-9. анкета есть — строка «📝 Анкета курса заполнена» под сведениями и вариант «📝 Анкета» последним; анкета читается после списка', async () => {
+  test('З-9. анкета есть — строка анкеты в данных и вариант «Анкета» последним; анкета читается после списка', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetRequestQuestionnaireUcDef, () =>
       ok({ userId: APPLICANT, questionnaire: ANSWERS }),
@@ -220,22 +202,15 @@ describe('заявка в идущий поток в «Моих задачах»
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: {
-          lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
-          facts: [LINE],
-        },
-        variants: [
-          { action: 'enrollmentRequestTask.approve' },
-          { action: 'enrollmentRequestTask.decline' },
-          {
-            action: 'enrollmentRequestTask.questionnaire',
-            label: '📝 Анкета',
-            effect: 'откроются ответы человека по вопросам',
-          },
-        ],
-        data: { questionnaire: true, questionnaireLine: LINE },
+    expect(caseOf(screen)).toMatchObject({
+      variants: [
+        { action: 'enrollmentRequestTask.approve' },
+        { action: 'enrollmentRequestTask.decline' },
+        { action: 'enrollmentRequestTask.questionnaire' },
+      ],
+      data: {
+        questionnaire: true,
+        questionnaireLine: expect.stringContaining('Анкета'),
       },
     });
     const order = kit.ucs.calls.map((call) => call.uc);
@@ -261,24 +236,13 @@ describe('заявка в идущий поток в «Моих задачах»
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toMatchObject({
-        case: {
-          texts: {
-            lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
-            facts: [],
-          },
-          data: { questionnaire: false, questionnaireLine: '' },
-        },
+      expect(caseOf(screen)?.data).toMatchObject({
+        questionnaire: false,
+        questionnaireLine: '',
       });
-      const card = cardOf(screen);
-      expect(
-        card?.kind === 'case'
-          ? card.case.variants.map((variant) => variant.action)
-          : [],
-      ).toEqual([
-        'enrollmentRequestTask.approve',
-        'enrollmentRequestTask.decline',
-      ]);
+      expect(caseOf(screen)?.variants.map((variant) => variant.action)).toEqual(
+        ['enrollmentRequestTask.approve', 'enrollmentRequestTask.decline'],
+      );
       expect(faultsOf(kit)).toEqual([]);
     },
   );
@@ -324,25 +288,14 @@ describe('заявка в идущий поток в «Моих задачах»
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
     },
-  ])(
-    'З-4. $when — «Студент» в текстах и данных, показ есть',
-    async ({ answer }) => {
-      const kit = kitOf();
-      kit.ucs.answer(GetUsersByIdsUcDef, answer);
+  ])('З-4. $when — имя «Студент», показ есть', async ({ answer }) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetUsersByIdsUcDef, answer);
 
-      const screen = await open(kit);
+    const screen = await open(kit);
 
-      expect(cardOf(screen)).toMatchObject({
-        case: {
-          texts: {
-            title: `📨 Студент просится в поток «${TITLE}»`,
-            notice: `Студент просится в поток «${TITLE}»`,
-          },
-          data: { name: 'Студент' },
-        },
-      });
-    },
-  );
+    expect(caseOf(screen)?.data).toMatchObject({ name: 'Студент' });
+  });
 
   test('З-5. заявки нет в списке (решена) — дела нет: карточки нет, экран открыт', async () => {
     const kit = kitOf();
@@ -351,7 +304,7 @@ describe('заявка в идущий поток в «Моих задачах»
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('ready');
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(callsOf(kit, 'getRequestQuestionnaire')).toEqual([]);
   });
 
@@ -373,7 +326,7 @@ describe('заявка в идущий поток в «Моих задачах»
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
       expect(callsOf(kit, 'getRequestQuestionnaire')).toEqual([]);
     },
   );
@@ -383,7 +336,7 @@ describe('заявка в идущий поток в «Моих задачах»
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(kit.ucs.calls).toEqual([]);
   });
 
@@ -439,7 +392,7 @@ describe('заявка в идущий поток в «Моих задачах»
       revision: 2,
       note: `✅ Заявка принята: ${NAME} начинает учиться.`,
     });
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('З-12. «📝 Анкета» — переход на ответы этой заявки, UC не вызван', async () => {

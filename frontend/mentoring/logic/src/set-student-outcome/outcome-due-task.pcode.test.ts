@@ -15,7 +15,6 @@ import {
   StreamsUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { mentoringCodes } from '../mentoring-codes';
 import {
@@ -38,7 +37,8 @@ import {
 // запись другого потока, отказ чтения записи «нет записи», «не этому» или
 // «гость», `refs` не по схеме; прочий отказ и отказ `getStream` — дефект.
 // «🏁 Поставить итог» — переход на экран итога, UC не вызван.
-// Хозяин места — подставной (`TaskCaseHost`).
+// Хозяин места — подставной (`TaskCaseHost`); тексты карточки и строку
+// «Нового дела» держит снимок карточек бота — здесь показ без текстов.
 
 const STREAM = streamId(1);
 const TITLE = 'Поток 1';
@@ -48,10 +48,6 @@ const REFS = {
   userId: STUDENT_USER,
   streamId: STREAM,
 } as const;
-const OUTCOME_EFFECT =
-  'откроется экран итога: выберешь один из трёх, студент получит сообщение';
-const LINE =
-  'Пора поставить итог: от него зависит, позовут ли человека на следующий модуль.';
 
 const trace = requestTrace('r-act');
 
@@ -98,8 +94,7 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const cardOf = (screen: Opened) =>
-  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
 const faultsOf = (kit: RuntimeKit) =>
   kit.faults.map(({ error }) => (error as Error).message);
@@ -108,36 +103,22 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
 describe('дело «Пора поставить итог» в «Моих задачах» — показ', () => {
-  test('З-1. ждёт итога: «что случилось» с именем и потоком, строка, «Новое дело», вариант «🏁 Поставить итог — что будет»; о ком — студент, с какого момента — поздняя отметка шага', async () => {
+  test('З-1. ждёт итога: данные — имя студента и название потока, вариант «Поставить итог»; о ком — студент, с какого момента — поздняя отметка шага', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'outcomeDueTask',
-        key: STREAM_TASK_KINDS.outcomeDue,
-        texts: {
-          title: `🏁 ${STUDENT_NAME} ждёт итога: программа модуля в потоке «${TITLE}» пройдена`,
-          lines: [LINE],
-          notice: `${STUDENT_NAME} ждёт итога — программа пройдена`,
-        },
-        variants: [
-          {
-            action: 'outcomeDueTask.outcome',
-            label: '🏁 Поставить итог',
-            effect: OUTCOME_EFFECT,
-          },
-        ],
-        given: { refs: REFS },
-        take: { who: STUDENT_USER, since: DONE_AT },
-        data: {
-          streamId: STREAM,
-          studentId: STUDENT_RECORD,
-          name: STUDENT_NAME,
-          streamTitle: TITLE,
-        },
+    expect(caseOf(screen)).toEqual({
+      plug: 'outcomeDueTask',
+      key: STREAM_TASK_KINDS.outcomeDue,
+      variants: [{ action: 'outcomeDueTask.outcome' }],
+      given: { refs: REFS },
+      take: { who: STUDENT_USER, since: DONE_AT },
+      data: {
+        streamId: STREAM,
+        studentId: STUDENT_RECORD,
+        name: STUDENT_NAME,
+        streamTitle: TITLE,
       },
     });
     expect(callsOf(kit, 'getStudentProgress')).toEqual([
@@ -157,28 +138,16 @@ describe('дело «Пора поставить итог» в «Моих зад
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: { take: { who: STUDENT_USER } },
-    });
-    const taken = (cardOf(screen) as { case: { take: object } }).case.take;
-    expect('since' in taken).toBe(false);
+    expect(caseOf(screen)?.take).toEqual({ who: STUDENT_USER });
   });
 
-  test('З-1. профиля студента нет — «Студент» в текстах, показ есть', async () => {
+  test('З-1. профиля студента нет — имя «Студент», показ есть', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetUsersByIdsUcDef, ok([]));
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: {
-          title: `🏁 Студент ждёт итога: программа модуля в потоке «${TITLE}» пройдена`,
-          notice: 'Студент ждёт итога — программа пройдена',
-        },
-        data: { name: 'Студент' },
-      },
-    });
+    expect(caseOf(screen)?.data).toMatchObject({ name: 'Студент' });
     expect(faultsOf(kit)).toEqual([]);
   });
 
@@ -201,7 +170,7 @@ describe('дело «Пора поставить итог» в «Моих зад
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
       expect(faultsOf(kit)).toEqual([]);
     },
   );
@@ -224,7 +193,7 @@ describe('дело «Пора поставить итог» в «Моих зад
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
       expect(faultsOf(kit)).toEqual([]);
     },
   );
@@ -234,7 +203,7 @@ describe('дело «Пора поставить итог» в «Моих зад
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(kit.ucs.calls).toEqual([]);
   });
 

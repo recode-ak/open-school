@@ -9,7 +9,6 @@ import {
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { CoursesUiModuleDef, MyTasksScreenDef } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { questionnaireCodes } from '../questionnaire-codes';
 
@@ -20,7 +19,9 @@ import { questionnaireCodes } from '../questionnaire-codes';
 // вопроса, её нет или она не этому респонденту, `refs` не по схеме; прочий
 // отказ чтения — дефект. «Продолжить» — переход на анкету без UC,
 // «Прервать» — подтверждение и `abandon` без заметки; отказ «уже не в
-// работе» — заметка. Хозяин места — подставной (`TaskCaseHost`).
+// работе» — заметка. Хозяин места — подставной (`TaskCaseHost`); тексты
+// карточки и строку «Нового дела» держит снимок карточек бота — здесь показ
+// без текстов.
 
 const RESPONDENT = '00000000-0000-4000-8000-0000000a0201';
 const QUESTIONNAIRE = '00000000-0000-4000-8000-0000000e0001';
@@ -32,8 +33,6 @@ const REFS = {
   questionnaireId: QUESTIONNAIRE,
   courseId: COURSE.courseId,
 } as const;
-const WISH_PENDING =
-  'Пока она не завершена, твоё желание пройти курс не записано: приглашение на набор придёт только после анкеты.';
 
 const trace = requestTrace('r-act');
 
@@ -98,8 +97,7 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const cardOf = (screen: Opened) =>
-  (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
 /** Сообщения сырых бросков кода экрана: отказ экрана — бросок вклада, не любой. */
 const faultsOf = (kit: RuntimeKit) =>
@@ -121,45 +119,26 @@ const act = (
   });
 
 describe('начатая анкета в «Моих задачах» — показ', () => {
-  test('анкета в работе: «что случилось», анкета курса с пояснением, курс, сколько осталось; варианты «подпись — что будет»; дело о себе — take пуст', async () => {
+  test('анкета в работе: данные — анкета курса, курс, сколько осталось; варианты «Продолжить» и «Прервать»; дело о себе — take пуст', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'questionnaireTask',
-        key: QUESTIONNAIRE_TASK_KINDS.complete,
-        texts: {
-          title: '📝 Завершить анкету',
-          lines: [
-            `Анкета по курсу «${COURSE.title}» не закончена. ${WISH_PENDING}`,
-          ],
-          facts: [`📚 Курс: ${COURSE.title}`, '❓ Осталось вопросов: 3 из 10'],
-        },
-        variants: [
-          {
-            action: 'questionnaireTask.continue',
-            label: '▶️ Продолжить анкету',
-            effect: 'откроется следующий вопрос, ответы сохранены',
-          },
-          {
-            action: 'questionnaireTask.abandon',
-            label: '⏹ Прервать анкету',
-            effect:
-              'желание не запишется; начать заново можно с карточки курса',
-          },
-        ],
-        given: { refs: REFS },
-        take: {},
-        data: {
-          questionnaireId: QUESTIONNAIRE,
-          about: `Анкета по курсу «${COURSE.title}»`,
-          courseLine: `📚 Курс: ${COURSE.title}`,
-          remaining: 3,
-          total: 10,
-        },
+    expect(caseOf(screen)).toEqual({
+      plug: 'questionnaireTask',
+      key: QUESTIONNAIRE_TASK_KINDS.complete,
+      variants: [
+        { action: 'questionnaireTask.continue' },
+        { action: 'questionnaireTask.abandon' },
+      ],
+      given: { refs: REFS },
+      take: {},
+      data: {
+        questionnaireId: QUESTIONNAIRE,
+        about: expect.stringContaining(COURSE.title),
+        courseLine: expect.stringContaining(COURSE.title),
+        remaining: 3,
+        total: 10,
       },
     });
     expect(callsOf(kit, 'getRespondentView')).toEqual([
@@ -173,13 +152,11 @@ describe('начатая анкета в «Моих задачах» — пок�
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: {
-        texts: {
-          lines: [`Анкета не закончена. ${WISH_PENDING}`],
-          facts: ['❓ Осталось вопросов: 3 из 10'],
-        },
-      },
+    expect(caseOf(screen)?.data).toMatchObject({
+      about: 'Анкета',
+      courseLine: '',
+      remaining: 3,
+      total: 10,
     });
     expect(callsOf(kit, 'getCourse')).toEqual([]);
   });
@@ -190,8 +167,9 @@ describe('начатая анкета в «Моих задачах» — пок�
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toMatchObject({
-      case: { data: { about: 'Анкета', courseLine: '' } },
+    expect(caseOf(screen)?.data).toMatchObject({
+      about: 'Анкета',
+      courseLine: '',
     });
   });
 
@@ -201,7 +179,7 @@ describe('начатая анкета в «Моих задачах» — пок�
       const screen = await open(kitOf({ status }));
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
     },
   );
 
@@ -217,7 +195,7 @@ describe('начатая анкета в «Моих задачах» — пок�
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test.each<{ error: DomainError }>([
@@ -242,7 +220,7 @@ describe('начатая анкета в «Моих задачах» — пок�
       const screen = await open(kit);
 
       expect(screen.view().status).toBe('ready');
-      expect(cardOf(screen)).toBeUndefined();
+      expect(caseOf(screen)).toBeUndefined();
     },
   );
 
@@ -266,7 +244,7 @@ describe('начатая анкета в «Моих задачах» — пок�
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
     expect(callsOf(kit, 'getRespondentView')).toEqual([]);
   });
 });
@@ -297,7 +275,7 @@ describe('начатая анкета в «Моих задачах» — вар�
       { questionnaireId: QUESTIONNAIRE },
     ]);
     expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
-    expect(cardOf(screen)).toBeUndefined();
+    expect(caseOf(screen)).toBeUndefined();
   });
 
   test('«Прервать» завершённую анкету (NOT_ACTIVE) — заметка «дело ушло»', async () => {
