@@ -26,8 +26,7 @@ const MAIN_MENU = '↩️ Главное меню';
 const REVIEWS = '💬 Отзывы';
 const CHOOSE = 'Выбери вариант.';
 /** Текст проекта на кнопку ушедшего экрана `dmg-ui` (замена текстов беседы). */
-const STALE_BUTTON =
-  'Эта кнопка устарела. Набери /start — откроется главное меню.';
+const STALE_BUTTON = 'Кнопка устарела.';
 
 /** Записи лога о сбоях и отказах: `info` беседы («экран открыт по ссылке») — не сбой. */
 const problemsOf = (world: BotWorld) =>
@@ -161,7 +160,7 @@ describe('чужие и закрытые кнопки беседы', () => {
     await world.cleanup();
   });
 
-  test('ссылка закрытого хаба после «↩️ Главное меню» — «кнопка устарела» с подсказкой /start, меню живо', async () => {
+  test('ссылка закрытого хаба после «↩️ Главное меню» — «Кнопка устарела.», меню живо', async () => {
     await enterSchool(guest);
     const hub = guest.last();
     await guest.press(MAIN_MENU);

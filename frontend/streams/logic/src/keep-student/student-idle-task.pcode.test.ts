@@ -138,8 +138,8 @@ describe('дело «не занимается» в «Моих задачах» 
         key: STREAM_TASK_KINDS.studentIdle,
         texts: {
           title: `🛑 ${NAME} не занимается 7 дн. в потоке «${TITLE}»`,
-          lines: [
-            ADVICE,
+          lines: [ADVICE],
+          facts: [
             '📊 Пройдено шагов: 3 из 12',
             '📨 Дело «Учёба стоит» у студента с 10 дек.',
           ],
@@ -194,8 +194,8 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(cardOf(screen)).toMatchObject({
       case: {
         texts: {
-          lines: [
-            ADVICE,
+          lines: [ADVICE],
+          facts: [
             '📊 Пройдено шагов: 3 из 12',
             '📨 Дело «Учёба стоит» у студента с 10 дек.',
             '🤝 Решение «Оставить»: 13 дек.',
@@ -236,8 +236,8 @@ describe('дело «не занимается» в «Моих задачах» 
       expect(cardOf(screen)).toMatchObject({
         case: {
           texts: {
-            lines: [
-              ADVICE,
+            lines: [ADVICE],
+            facts: [
               '📊 Пройдено шагов: 3 из 12',
               '📨 Дело «Учёба стоит» у студента с 10 дек.',
               '🤝 Решение «Оставить»: 13 дек.',
@@ -285,7 +285,7 @@ describe('дело «не занимается» в «Моих задачах» 
 
     expect(cardOf(screen)).toMatchObject({
       case: {
-        texts: { lines: [ADVICE, '📊 Пройдено шагов: 3 из 12'] },
+        texts: { lines: [ADVICE], facts: ['📊 Пройдено шагов: 3 из 12'] },
         data: { stalledLine: '', keepLine: '', lapseLine: '' },
       },
     });

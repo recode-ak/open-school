@@ -52,10 +52,9 @@ const EDIT = '✏️ Изменить';
 const EDIT_HEAD = '✏️ Изменить поток «JS Core — Поток 2»';
 const IDLE_TERM = '✏️ Срок без занятий';
 const TERM_HEAD = '⏸ Срок без занятий в потоке «JS Core — Поток 2»';
-const BAD_TERM = 'Такой срок не подходит — напиши число и букву';
+const BAD_TERM = 'Такой срок не подходит — можно от 10 до 90 дней.';
 const TERM_CHANGED = '✅ Срок без занятий: 10 дн.';
 const TERM_SAME = 'Срок не изменился: 10 дн.';
-const CANCEL = '❌ Отмена';
 const BACK = 'Назад';
 const YES = 'Да';
 
@@ -98,6 +97,8 @@ const UNFINISHED = '❌ Не пройден';
 const TO_STUDENT = '⬅️ К студенту';
 const OUTCOME_STOPPED = 'Студент перестал учиться: итог не нужен.';
 const ABANDON = '⛔ Снять с учёбы';
+/** Ответ школы на устаревшую кнопку (`OPEN_SCHOOL_BOT_STALE_ANSWER`). */
+const STALE = 'Кнопка устарела.';
 
 const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
@@ -201,10 +202,15 @@ describe('срок без занятий: правка потока (BotWorld)',
     expect(rowsOf(mentor().last())).toEqual([[BACK]]);
 
     await mentor().say('9d');
-    // Фактически (dmg-ui 0.44.0): шаг поля с отказом и «❌ Отмена», ввод
-    // ждёт снова (C-DEBT-117).
+    // Отказ первого текста (dmg-ui 0.46, D-UI-199): экран срока с замечанием
+    // над ним, «Назад» на месте, ввод ждёт снова — без шага поля и отмены.
     expect(mentor().last().text).toContain(BAD_TERM);
-    expect(rowsOf(mentor().last())).toEqual([[CANCEL]]);
+    expect(mentor().last().text).toContain(`${TERM_HEAD}: 30 дн.`);
+    expect(
+      mentor().last().text.indexOf(BAD_TERM) <
+        mentor().last().text.indexOf(TERM_HEAD),
+    ).toBe(true);
+    expect(rowsOf(mentor().last())).toEqual([[BACK]]);
     expect(await termOf(world)).toBe(30);
 
     await mentor().say('10d');
@@ -457,7 +463,7 @@ describe('лежащая кнопка «⛔ Снять с учёбы» преж�
     world = await world.restart();
   };
 
-  test('Л-6. экран итога с кнопкой «⛔ Снять с учёбы» и её подтверждением в снимке — нажатия без ответа и сообщений, в логе «дефект беседы», запись учится, беседа жива', async () => {
+  test('Л-6. экран итога с кнопкой «⛔ Снять с учёбы» и её подтверждением в снимке — «Кнопка устарела.», на «Да» — экран итога с этой заметкой; новых сообщений и ошибок в логе нет, запись учится, беседа жива', async () => {
     await mentor().say('/start');
     await mentor().press(MENTORING);
     await mentor().press(ACTIVE_ROW);
@@ -499,22 +505,30 @@ describe('лежащая кнопка «⛔ Снять с учёбы» преж�
         .length;
     const answered = answers();
 
+    // Нажатие исчезнувшего действия (dmg-ui 0.46, D-UI-199): ответ
+    // «Кнопка устарела.», экран не тронут; «Да» его подтверждения — тот же
+    // экран итога с этой заметкой над ним. Новых сообщений и записей лога
+    // нет, домен не вызван.
     await mentor().tap(abandon, screen.message_id);
+    await Bun.sleep(QUIET_MS);
+    expect(answers() - answered).toBe(1);
+    expect(world.lastAnswer()).toBe(STALE);
+    expect(mentor().last().text).toBe(screen.text);
+
     await mentor().tap(yes, screen.message_id);
     await Bun.sleep(QUIET_MS);
-
-    // Фактически (dmg-ui 0.44.0): действия `abandon` у экрана больше нет —
-    // каждое нажатие беседа пишет в лог как «дефект беседы», человеку —
-    // ответ на нажатие без текста, новых сообщений нет; домен не вызван.
-    // Кандидат заявки `dmg-ui` — ответ «Кнопка устарела.» (сдача брифа, Л-6).
     expect(answers() - answered).toBe(2);
-    expect(world.lastAnswer()).toBeUndefined();
+    const view = mentor().last();
+    expect(view.message_id).toBe(screen.message_id);
+    expect(view.text).toBe(`${STALE}\n\n${screen.text}`);
+    expect(labelsOf(view)).toContain(UNFINISHED);
+    expect(labelsOf(view)).not.toContain(ABANDON);
     expect(mentor().lines().slice(before)).toEqual([]);
     expect(
       world.logger.records
         .filter((record) => record.level === 'error')
         .map((record) => record.message),
-    ).toEqual(['дефект беседы', 'дефект беседы']);
+    ).toEqual([]);
     expect(await recordOf(world)).toMatchObject({ status: 'active' });
 
     // Беседа жива: живая кнопка того же экрана работает.

@@ -52,11 +52,8 @@ export const QuestionnaireTaskPlugDef = PlugDef.define({
   }),
   texts: {
     title: '📝 Завершить анкету',
-    lines: [
-      `{about} не закончена. ${WISH_PENDING_NOTE}`,
-      '{courseLine}',
-      '❓ Осталось вопросов: {remaining} из {total}',
-    ],
+    lines: [`{about} не закончена. ${WISH_PENDING_NOTE}`],
+    facts: ['{courseLine}', '❓ Осталось вопросов: {remaining} из {total}'],
   },
   variants: {
     continue: {

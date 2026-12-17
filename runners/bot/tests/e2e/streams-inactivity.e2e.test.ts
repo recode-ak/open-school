@@ -93,11 +93,9 @@ const TWO_WEEKS = 'Через две недели';
 const SILENT = '🔕 Не напоминать';
 const KEPT = '✅ Андрей остаётся в потоке.';
 const KEPT_QUIET = 'Напоминать не буду.';
-const BAD_TERM = 'Такой срок не подходит — напиши число и букву';
-const TERM_FIELD = 'Срок напоминания';
+const BAD_TERM =
+  'Такой срок не подходит — можно от одного дня до восьми недель.';
 const TERM_FORMAT = '5d — пять дней, 2w — две недели';
-const CANCEL = '❌ Отмена';
-const CANCEL_CONFIRM = 'Отменить';
 const KEPT_NOTICE = '🤝 Ментор оставил тебя в потоке «JS Core — Поток 2».';
 
 /** Андрей бездействует 5 дней: шаг выдан за 15 дней до якоря. */
@@ -393,22 +391,23 @@ describe('простой: дело «не занимается» у ментор
     expect(rowsOf(mentor().last())).toEqual([[KEEP], [PROFILE], [MAIN_MENU]]);
   });
 
-  test('Е-5. свой срок: «9w» — отказ с форматом один раз, ввод ждёт снова, решения нет; «❌ Отмена» → вопрос срока → «Назад» — карточка; «🤝 Оставить» → «12d» — итог с датой через 12 дней', async () => {
+  test('Е-5. свой срок: «9w» — отказ над экраном срока, формат один раз, кнопки сроков и «Назад» на месте, решения нет; «Назад» — карточка; «🤝 Оставить» → «12d» — итог с датой через 12 дней', async () => {
     await toKeep();
 
     await mentor().say('9w');
-    // Фактически (dmg-ui 0.44.0): неверный срок — шаг поля с отказом и
-    // «❌ Отмена», ввод ждёт снова; кнопки экрана срока сняты (C-DEBT-117).
-    // Формат срока звучит один раз — в отказе.
-    expect(mentor().last().text).toContain(BAD_TERM);
-    expect(mentor().last().text).toContain(TERM_FIELD);
-    expect(mentor().last().text.split(TERM_FORMAT)).toHaveLength(2);
-    expect(rowsOf(mentor().last())).toEqual([[CANCEL]]);
+    // Отказ первого текста (dmg-ui 0.46, D-UI-199): экран срока с замечанием
+    // над ним — кнопки сроков и «Назад» на месте, отмены нет, ввод ждёт
+    // снова. Формат срока звучит один раз — в подсказке экрана.
+    const refused = mentor().last();
+    expect(refused.text).toContain(BAD_TERM);
+    expect(refused.text).toContain(KEEP_QUESTION);
+    expect(refused.text.indexOf(BAD_TERM)).toBeLessThan(
+      refused.text.indexOf(KEEP_QUESTION),
+    );
+    expect(refused.text.split(TERM_FORMAT)).toHaveLength(2);
+    expect(rowsOf(refused)).toEqual([[WEEK, TWO_WEEKS], [SILENT], [BACK]]);
     expect((await idleOf(world)).keep).toBeUndefined();
 
-    await mentor().press(CANCEL);
-    await mentor().press(CANCEL_CONFIRM);
-    expect(mentor().last().text).toContain(KEEP_QUESTION);
     await mentor().press(BACK);
     expect(mentor().last().text).toContain(IDLE_HEAD);
     expect((await idleOf(world)).keep).toBeUndefined();

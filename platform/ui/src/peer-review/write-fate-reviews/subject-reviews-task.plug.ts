@@ -55,8 +55,8 @@ export const SubjectReviewsTaskPlugDef = PlugDef.define({
   }),
   texts: {
     title: '{endingLine}',
-    lines: [
-      '{askLine}',
+    lines: ['{askLine}'],
+    facts: [
       '✍️ Написано: {done} из {total}',
       '📅 Окно закроется через {daysLeft} дн.',
     ],

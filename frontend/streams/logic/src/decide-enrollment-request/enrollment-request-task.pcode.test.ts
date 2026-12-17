@@ -175,6 +175,7 @@ describe('заявка в идущий поток в «Моих задачах»
         texts: {
           title: `📨 ${NAME} просится в поток «${TITLE}»`,
           lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
+          facts: [],
           notice: `${NAME} просится в поток «${TITLE}»`,
         },
         variants: [
@@ -222,7 +223,8 @@ describe('заявка в идущий поток в «Моих задачах»
     expect(cardOf(screen)).toMatchObject({
       case: {
         texts: {
-          lines: ['Поток уже идёт — без твоего решения человек ждёт.', LINE],
+          lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
+          facts: [LINE],
         },
         variants: [
           { action: 'enrollmentRequestTask.approve' },
@@ -263,6 +265,7 @@ describe('заявка в идущий поток в «Моих задачах»
         case: {
           texts: {
             lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
+            facts: [],
           },
           data: { questionnaire: false, questionnaireLine: '' },
         },

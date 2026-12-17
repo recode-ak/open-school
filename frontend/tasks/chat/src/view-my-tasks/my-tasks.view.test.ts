@@ -23,13 +23,14 @@ const ALIYA = {
 const SINCE = Date.UTC(2026, 11, 8, 9, 35);
 const NOTICE = 'Новое дело: строка уведомления';
 
-/** Показ условного вклада: «что случилось», строка сведений, уведомление и два варианта. */
+/** Показ условного вклада: «что случилось», две строки описания, факт, уведомление и два варианта. */
 const SHOW = {
   plug: 'sampleTask',
   key: 'sample.case',
   texts: {
     title: 'Дело модуля',
     lines: ['Строка сведений', 'Вторая строка'],
+    facts: ['📊 Факт: 1 из 2'],
     notice: NOTICE,
   },
   variants: [
@@ -76,6 +77,7 @@ const layoutOf = (data: Record<string, unknown>) => {
     if (line === '') return '¶';
     if (line === SHOW.texts.title) return 'title';
     if (SHOW.texts.lines.includes(line)) return 'line';
+    if (SHOW.texts.facts.includes(line)) return 'fact';
     if (variants.includes(line)) return `variant ${variants.indexOf(line)}`;
     const role = ROLES.find(([mark]) => line.startsWith(mark));
     return role === undefined ? line : role[1];
@@ -190,8 +192,11 @@ describe('«Мои задачи» — карточка дела', () => {
         'head',
         '¶',
         'title',
+        '¶',
         'line',
         'line',
+        '¶',
+        'fact',
         '¶',
         ...service,
         '¶',
@@ -201,7 +206,7 @@ describe('«Мои задачи» — карточка дела', () => {
     },
   );
 
-  test('раскладка: ни о ком, ни «Ждёт», ни вариантов — текст кончается текстами показа', () => {
+  test('раскладка: ни о ком, ни «Ждёт», ни вариантов — текст кончается фактами', () => {
     expect(
       layoutOf(
         caseOf({
@@ -210,7 +215,35 @@ describe('«Мои задачи» — карточка дела', () => {
           waiting: undefined,
         }),
       ),
-    ).toEqual(['head', '¶', 'title', 'line', 'line']);
+    ).toEqual(['head', '¶', 'title', '¶', 'line', 'line', '¶', 'fact']);
+  });
+
+  test.each([
+    {
+      when: 'фактов нет — описание кончает тексты показа',
+      texts: { title: SHOW.texts.title, lines: SHOW.texts.lines, facts: [] },
+      layout: ['title', '¶', 'line', 'line'],
+    },
+    {
+      when: 'описания нет — факты сразу абзацем под «что случилось»',
+      texts: { title: SHOW.texts.title, facts: SHOW.texts.facts },
+      layout: ['title', '¶', 'fact'],
+    },
+    {
+      when: 'только «что случилось»',
+      texts: { title: SHOW.texts.title },
+      layout: ['title'],
+    },
+  ])('раскладка текстов показа: $when', ({ texts, layout }) => {
+    expect(
+      layoutOf(
+        caseOf({
+          case: { ...SHOW, texts, variants: [] },
+          about: undefined,
+          waiting: undefined,
+        }),
+      ),
+    ).toEqual(['head', '¶', ...layout]);
   });
 
   test('«👤 Кто:» — имя человека дела; профиля нет — «Без имени» и без строки ника', () => {

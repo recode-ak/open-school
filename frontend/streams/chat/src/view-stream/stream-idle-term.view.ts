@@ -1,12 +1,13 @@
 import { StreamIdleTermScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 
-/** Слова экрана срока: что происходит по сроку и как задать новый. */
+/**
+ * Слова экрана срока: что происходит по сроку. Как задать новый — в
+ * `render`: формат кодом (`30d`, `4w`), как на экране «Оставить».
+ */
 const TEXTS = {
   chain:
     'Студент, который столько не занимается, получит предупреждение; через 2 дня — ментор потока; ещё через 2 дня запишем, что студент перестал учиться. Занятие в любой из этих дней всё отменяет.',
-  write:
-    'Новый срок — напиши сообщением: 30d — тридцать дней, 4w — четыре недели. Можно от 10d до 90d.',
   already:
     'Кто уже не занимается дольше нового срока, сначала получит предупреждение; запись — не раньше чем через 4 дня.',
   closed: 'Поток завершён: срок без занятий больше не меняется.',
@@ -30,7 +31,18 @@ export const StreamIdleTermView = ScreenPresenter.of(StreamIdleTermScreenDef, {
       .text(TEXTS.chain)
       .paragraph();
     if (data.canEditEnrollment) {
-      text.text(TEXTS.write).line().text(TEXTS.already);
+      text
+        .text('Новый срок — напиши сообщением: ')
+        .code('30d')
+        .text(' — тридцать дней, ')
+        .code('4w')
+        .text(' — четыре недели. Можно от ')
+        .code('10d')
+        .text(' до ')
+        .code('90d')
+        .text('.')
+        .line()
+        .text(TEXTS.already);
     } else {
       text.text(TEXTS.closed);
     }

@@ -114,9 +114,8 @@ const TO_MENTOR = 'Ментор — Алексей';
 const CAMPAIGN_ASK = 'О ком расскажешь?';
 const OLD_INVITE = 'Отзывы по потоку';
 const WINDOW_CLOSED = '⌛ Возможность написать отзыв уже закрыта.';
-/** Ответ бота на кнопку прошлого сообщения (`STALE_BUTTON`). */
-const STALE_ANSWER =
-  'Эта кнопка устарела. Набери /start — откроется главное меню.';
+/** Ответ бота на кнопку прошлого сообщения (`OPEN_SCHOOL_BOT_STALE_ANSWER`). */
+const STALE_ANSWER = 'Кнопка устарела.';
 
 const REVIEW_TEXT = 'Андрей разбирался в задачах сам и помогал другим.';
 
@@ -408,7 +407,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     await mentor().tap(buttonData(card, WRITE_REVIEW), card.message_id);
     await Bun.sleep(QUIET_MS);
     // Карточка — прошлое сообщение: после `/tasks` живой экран другой. Ответ
-    // продукта на кнопку прошлого сообщения (`STALE_BUTTON` бота), новых
+    // продукта на кнопку прошлого сообщения (`OPEN_SCHOOL_BOT_STALE_ANSWER` бота), новых
     // сообщений нет, отзыв не записан. Живую карточку держит Е-8.
     expect(world.lastAnswer()).toBe(STALE_ANSWER);
     expect(mentor().lines()).toHaveLength(lines);

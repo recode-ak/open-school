@@ -83,10 +83,8 @@ export const EnrollmentRequestTaskPlugDef = PlugDef.define({
   }),
   texts: {
     title: '📨 {name} просится в поток «{streamTitle}»',
-    lines: [
-      'Поток уже идёт — без твоего решения человек ждёт.',
-      '{questionnaireLine}',
-    ],
+    lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
+    facts: ['{questionnaireLine}'],
     notice: '{name} просится в поток «{streamTitle}»',
   },
   variants: {

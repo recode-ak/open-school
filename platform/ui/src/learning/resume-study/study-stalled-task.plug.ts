@@ -75,8 +75,8 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
     lines: [
       'Если сейчас не до неё — это нормально: можно покинуть учёбу и вернуться потом в другой поток.',
       '{mentorLine}',
-      '{nextLine}',
     ],
+    facts: ['{nextLine}'],
     // Без точки сокращения: «Новое дело» ставит свою точку в конце строки.
     notice: 'учёба в потоке «{streamTitle}» стоит {days} дн',
   },

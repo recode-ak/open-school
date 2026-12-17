@@ -18,6 +18,7 @@ import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import {
   OPEN_SCHOOL_BOT_LINKS,
+  OPEN_SCHOOL_BOT_STALE_ANSWER,
   OPEN_SCHOOL_BOT_TEXTS,
 } from '../../src/ui/open-school-bot.const';
 import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
@@ -593,7 +594,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
     expect(labelsOf(organizerA().last())).toContain(TASKS_BUTTON);
   });
 
-  test('кнопка прежнего показа (действие approve) после перезапуска — решения нет, ответ без текста и запись «дефект беседы», бот жив', async () => {
+  test('кнопка прежнего показа (действие approve) после перезапуска — решения нет, «Кнопка устарела.», карточка та же, ошибок в логе нет, бот жив', async () => {
     await onMyTasks();
     const card = organizerA().last();
     const button = buttonData(card, APPROVE);
@@ -610,17 +611,17 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
     await Bun.sleep(QUIET_MS);
 
     expect(approvalsOf(world)).toEqual([]);
-    // Фактически (dmg-ui 0.43.0): действия нет в Def — беседа пишет в лог
-    // «дефект беседы» и отвечает на кнопку без текста; сообщений нет,
-    // карточка та же, бот жив — следующая команда работает.
-    expect(world.api.journal.at(-1)?.method).toBe('answerCallbackQuery');
-    expect(world.lastAnswer()).toBeUndefined();
+    // Действия нет в Def (dmg-ui 0.46, D-UI-199): ответ «Кнопка устарела.»,
+    // сообщений нет, карточка та же, записи лога нет; бот жив — следующая
+    // команда работает.
+    expect(world.lastAnswer()).toBe(OPEN_SCHOOL_BOT_STALE_ANSWER);
     expect(organizerA().lines()).toHaveLength(lines);
+    expect(organizerA().last().text).toBe(card.text);
     expect(
       world.logger.records
         .filter((record) => record.level === 'error')
         .map((record) => record.message),
-    ).toEqual(['дефект беседы']);
+    ).toEqual([]);
     await organizerA().say('/tasks');
     expect(organizerA().last().text).toContain(APPROVE_EFFECT);
   });
@@ -919,13 +920,19 @@ describe('«Новое дело»: заявка в идущий поток у м
     expect(labelsOf(mentor().last())).toContain(TASKS_BUTTON);
   });
 
-  test('Е-6. лежащее «Заявка в поток»: «✅ Принять» прежнего уведомления — «кнопка устарела» с подсказкой /start, заявка ждёт, меню не приходит', async () => {
+  /**
+   * «Новое дело» по заявке гостя, его кнопка — «✅ Принять» прежнего
+   * уведомления `enrollmentRequested` (действие `approve` ушло в Т3): подмена
+   * записи кнопки в снимке беседы между остановкой и стартом.
+   */
+  const staleApprove = async (): Promise<{
+    line: BotChatLine;
+    button: string;
+  }> => {
     const line = await newCase();
     const request = await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM);
     if (request === undefined) throw new Error('нет заявки гостя');
     const button = buttonData(line, TO_TASK);
-    // Кнопка прежнего уведомления `enrollmentRequested` с действием `approve`:
-    // подмена записи кнопки в снимке беседы между остановкой и стартом.
     world = await world.restart();
     const file = conversationFile(world, MENTOR_TG);
     const snapshot = (await Bun.file(file).json()) as Snapshot;
@@ -941,18 +948,47 @@ describe('«Новое дело»: заявка в идущий поток у м
     };
     await Bun.write(file, JSON.stringify(snapshot));
     world = await world.restart();
+    return { line, button };
+  };
+
+  test('Е-6. лежащее «Заявка в поток» без живого экрана: «✅ Принять» прежнего уведомления — главное меню новым сообщением с «Кнопка устарела.» над ним, заявка ждёт', async () => {
+    const { line, button } = await staleApprove();
     const lines = mentor().lines().length;
 
     await mentor().tap(button, line.message_id);
     await Bun.sleep(QUIET_MS);
 
-    expect(world.lastAnswer()).toBe(OPEN_SCHOOL_BOT_TEXTS.unknownRef);
+    // Без живого экрана (dmg-ui 0.46, D-UI-199): вход «в начало» новым
+    // сообщением с заметкой, ответ на нажатие — без текста (spec SC-13).
+    expect(world.lastAnswer()).toBeUndefined();
+    expect(mentor().lines()).toHaveLength(lines + 1);
+    const menu = mentor().last();
+    expect(
+      menu.text.startsWith(`${OPEN_SCHOOL_BOT_TEXTS.unknownRef}\n\n`),
+    ).toBe(true);
+    expect(labelsOf(menu)).toContain(TASKS_BUTTON);
     expect(
       await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM),
     ).toMatchObject({ status: 'requested' });
-    // Фактически (dmg-ui 0.44.0): меню следом не приходит — только ответ на
-    // кнопку, который зовёт набрать /start.
+  });
+
+  test('Е-6а. лежащее «Заявка в поток» при живом экране: «✅ Принять» — «Кнопка устарела.» ответом, живой экран не тронут, заявка ждёт', async () => {
+    const { line, button } = await staleApprove();
+    await mentor().say('/start');
+    const live = mentor().last();
+    const lines = mentor().lines().length;
+
+    await mentor().tap(button, line.message_id);
+    await Bun.sleep(QUIET_MS);
+
+    // Живой экран есть — по принципу «Прошлое сообщение — история» он не
+    // трогается, ответ — текст `unknownRef` (R-43, случай Ф2).
+    expect(world.lastAnswer()).toBe(OPEN_SCHOOL_BOT_TEXTS.unknownRef);
     expect(mentor().lines()).toHaveLength(lines);
+    expect(mentor().last()).toEqual(live);
+    expect(
+      await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM),
+    ).toMatchObject({ status: 'requested' });
   });
 });
 

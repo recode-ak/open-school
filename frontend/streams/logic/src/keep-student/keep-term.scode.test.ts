@@ -32,8 +32,7 @@ const NAME = 'Андрей Студентов';
 const PARAMS = { streamId: STREAM, studentId: RECORD };
 /** Напомнить с начала дня школы 27 дек. — 19:00 UTC 26 дек. (UTC+5). */
 const UNTIL = Date.UTC(2026, 11, 26, 19);
-const HINT =
-  'Такой срок не подходит — напиши число и букву: 5d — пять дней, 2w — две недели. Можно от 1d до 8w.';
+const HINT = 'Такой срок не подходит — можно от одного дня до восьми недель.';
 const DECISIONS = ['week', 'twoWeeks', 'silent', 'write'];
 
 const trace = requestTrace('r-act');

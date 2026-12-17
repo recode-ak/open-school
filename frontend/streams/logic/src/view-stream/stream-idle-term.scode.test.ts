@@ -25,8 +25,7 @@ import {
 
 const trace = requestTrace('r-act');
 const STREAM = streamId(1);
-const HINT =
-  'Такой срок не подходит — напиши число и букву: 30d — тридцать дней, 4w — четыре недели. Можно от 10d до 90d.';
+const HINT = 'Такой срок не подходит — можно от 10 до 90 дней.';
 
 /** Поток мира: идёт, право правки есть, версия 4, срок — 30 или свой. */
 const kitOf = (extra: Parameters<typeof streamOf>[1] = {}) =>

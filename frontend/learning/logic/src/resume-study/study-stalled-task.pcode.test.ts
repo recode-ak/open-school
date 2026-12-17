@@ -140,7 +140,8 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
         key: STREAM_TASK_KINDS.studyStalled,
         texts: {
           title: `⏸ Учёба в потоке «${TITLE}» стоит 5 дн.`,
-          lines: [CALM, MENTOR_SOON, NEXT],
+          lines: [CALM, MENTOR_SOON],
+          facts: [NEXT],
           notice: `учёба в потоке «${TITLE}» стоит 5 дн`,
         },
         variants: [
@@ -184,7 +185,7 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
     const screen = await open(kit);
 
     expect(cardOf(screen)).toMatchObject({
-      case: { texts: { lines: [CALM, MENTOR_KNOWS, NEXT] } },
+      case: { texts: { lines: [CALM, MENTOR_KNOWS], facts: [NEXT] } },
     });
   });
 
@@ -196,7 +197,7 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
 
     const card = cardOf(screen);
     expect(card).toMatchObject({
-      case: { texts: { lines: [CALM, MENTOR_SOON] } },
+      case: { texts: { lines: [CALM, MENTOR_SOON], facts: [] } },
     });
     expect(
       card?.kind === 'case'

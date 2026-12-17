@@ -50,15 +50,15 @@ export const OPEN_SCHOOL_BOT_CONVERSATIONS = 'conversations/open-school-bot';
 /** Каталог ссылок на экраны относительно каталога данных (`DB_DIR`): файл на код. */
 export const OPEN_SCHOOL_BOT_LINKS = 'links/open-school-bot';
 
-/** Ответ на кнопку ушедшего экрана: `/start` открывает главное меню. */
-const STALE_BUTTON =
-  'Эта кнопка устарела. Набери /start — откроется главное меню.';
-
-/** Ответ на нажатие кнопки прежнего механизма; следом приходит главное меню. */
+/**
+ * Ответ на устаревшую кнопку — один текст школы: кнопка прежнего механизма,
+ * ушедшего экрана, неизвестной ссылки и исчезнувшего действия. Без живого
+ * экрана меню приходит следом (беседа — вход «в начало», D-UI-199 пакета).
+ */
 export const OPEN_SCHOOL_BOT_STALE_ANSWER = 'Кнопка устарела.';
 
 /** Тексты беседы, которые приложение заменяет (D-UI-92 пакета). */
 export const OPEN_SCHOOL_BOT_TEXTS: ConversationTextOverrides = {
-  closed: STALE_BUTTON,
-  unknownRef: STALE_BUTTON,
+  closed: OPEN_SCHOOL_BOT_STALE_ANSWER,
+  unknownRef: OPEN_SCHOOL_BOT_STALE_ANSWER,
 };

@@ -61,12 +61,16 @@ class MyTasksCardText {
     return text;
   }
 
-  /** Карточка дела с вкладом: тексты показа, о ком и сколько ждёт, варианты. */
+  /**
+   * Карточка дела с вкладом: «что случилось», описание и факты — абзацами,
+   * о ком и сколько ждёт, варианты.
+   */
   private caseLines(card: CaseCard): void {
     const { text } = this;
-    const { title, lines = [] } = card.case.texts;
+    const { title, lines = [], facts = [] } = card.case.texts;
     if (title !== undefined) text.bold(title);
-    for (const line of lines) text.line().text(line);
+    this.block(lines);
+    this.block(facts);
     if (card.about !== undefined || card.waiting !== undefined) {
       text.paragraph();
       if (card.about !== undefined) this.who(card.about.person);
@@ -86,6 +90,16 @@ class MyTasksCardText {
     variants.forEach((line, at) => {
       if (at > 0) text.line();
       text.text(line);
+    });
+  }
+
+  /** Блок строк дела абзацем — описание или факты; пустой — без абзаца. */
+  private block(lines: readonly string[]): void {
+    if (lines.length === 0) return;
+    this.text.paragraph();
+    lines.forEach((line, at) => {
+      if (at > 0) this.text.line();
+      this.text.text(line);
     });
   }
 

@@ -73,8 +73,8 @@ export const StudentIdleTaskPlugDef = PlugDef.define({
   }),
   texts: {
     title: '🛑 {name} не занимается {days} дн. в потоке «{streamTitle}»',
-    lines: [
-      IDLE_MENTOR_ADVICE,
+    lines: [IDLE_MENTOR_ADVICE],
+    facts: [
       '📊 Пройдено шагов: {completed} из {total}',
       '{stalledLine}',
       '{keepLine}',

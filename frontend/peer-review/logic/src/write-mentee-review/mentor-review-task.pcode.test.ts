@@ -109,7 +109,8 @@ describe('дело «Отзыв о подопечном» в «Моих зада
         key: PEER_REVIEW_TASK_KINDS.mentorReview,
         texts: {
           title: `✍️ ${SUBJECT_NAME} — учёба в потоке «${STREAM_TITLE}» закончилась: модуль пройден`,
-          lines: [ASK, '📅 Окно закроется через 5 дн.'],
+          lines: [ASK],
+          facts: ['📅 Окно закроется через 5 дн.'],
           notice: `отзыв о подопечном — ${SUBJECT_NAME}, окно открыто 5 дн`,
         },
         variants: [
