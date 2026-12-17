@@ -100,6 +100,9 @@ export class UiChatPerson {
   }
 }
 
+/** Предел кругов `settled()`: реакции, которые порождают друг друга без конца, — ошибка теста. */
+const MAX_SETTLE_ROUNDS = 100;
+
 /**
  * Мир сценария UI на порте Bot API: боевая сборка приложения над
  * фикстурами мира (`createTestApp`) и боевой узел `OpenSchoolBot` на
@@ -171,7 +174,24 @@ export class UiChatWorld {
     await this.bot.settled();
   }
 
+  /**
+   * Мир осел: реакции шины доставлены, беседы отработали; повтор, пока одно
+   * порождает другое — вместо паузы «больше ничего не придёт».
+   */
+  async settled(): Promise<void> {
+    for (let round = 0; round < MAX_SETTLE_ROUNDS; round++) {
+      await this.app.bus.delivered();
+      await this.bot.settled();
+      if (this.app.bus.idle) return;
+    }
+    throw new Error(
+      `UiChatWorld: мир не оседает за ${MAX_SETTLE_ROUNDS} кругов`,
+    );
+  }
+
+  /** Мир оседает, бот закрывается, каталог мира удаляется. */
   async cleanup(): Promise<void> {
+    await this.settled();
     await this.bot.close();
     await this.app.cleanup();
   }
