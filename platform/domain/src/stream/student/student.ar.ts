@@ -757,7 +757,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     const mentorNoticedAt = this.noticedAt('inactivity_warn_mentor');
     const keep = this.state.mentorKeep;
     const lapse = this.lapseOutlook(at, facts);
-    const pause = this.pauseAt(at) ?? this.pauseInIdle(at);
+    const inIdle = this.pauseInIdle(at);
+    const pause = this.pauseAt(at) ?? inIdle;
     const mentorLearnsAt =
       pause === undefined ||
       mentorNoticedAt !== undefined ||
@@ -766,7 +767,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         : this.nextSweep(
             StudyPauses.endOf(pause) + REPORT_AFTER_PAUSE_DAYS * DAY_MS,
           );
-    const pauseInIdleUntil = this.pauseInIdle(at)?.until;
+    const pauseInIdleUntil = inIdle?.until;
     return {
       days: this.inactiveDays(at),
       stalled: this.stalledCase(facts),
@@ -1440,8 +1441,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * «Взять паузу» студентом. Есть продлеваемая пауза (`StudyPauses.extendable`:
    * идёт или кончилась сегодня сроком или занятием) — продление встык
-   * (`pauseExtended`): конец — от прежнего, после занятия — от сегодня или
-   * «как было» (прежний конец), простой — с повторного взятия (`resumedAt`).
+   * (`pauseExtended`): конец — от прежнего, кончилась занятием — от сегодня
+   * или «как было» (прежний конец); было занятие после её конца — простой с
+   * повторного взятия (`resumedAt`).
    * Иначе — новая от сегодня (`pauseTaken`); истёкшую незакрытую она
    * закрывает сроком. Конец — начало дня школы через `days` дней. Отказы по
    * порядку: не учится или поток не идёт — `NOT_STUDYING`; зачислен —
@@ -1479,14 +1481,19 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         : target.until;
     const lastDay = day.lastDayBefore(until);
     const warned = this.validLapseWarnings(at, facts) !== undefined;
+    const resumed =
+      target !== undefined &&
+      target !== pauses.current(at) &&
+      target !== this.pauseInIdle(at);
     const taken = this.change(at, (draft, emit) => {
       this.clearIdle(draft);
       const list = draft.pauses ?? [];
       const last = list.at(-1);
       if (target !== undefined && last !== undefined) {
         // Кончилась сегодня сроком или занятием — та же пауза снова идёт;
-        // после занятия простой уже начался — пауза для него идёт с `at`
-        if (last.ended?.by === 'study') last.resumedAt = at;
+        // после неё было занятие (её нет в нынешнем простое) — простой уже
+        // начался, пауза для него идёт с `at`
+        if (resumed) last.resumedAt = at;
         delete last.ended;
         last.until = until;
         last.extensions += 1;

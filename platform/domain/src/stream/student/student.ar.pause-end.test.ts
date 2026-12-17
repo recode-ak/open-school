@@ -112,15 +112,19 @@ describe('StudentAr — обход закрывает истёкшую пауз�
   it.each<[string, InactivityFacts]>([
     ['ждёт итога', { ...LEARNING, awaitsOutcome: true }],
     ['поток не идёт', { ...LEARNING, streamRunning: false }],
-  ])('%s — пауза закрыта тихо: ни событий, ни отметок', (_, facts) => {
-    const { ar, pause } = silentThenPause(20, 14);
+  ])(
+    '%s — пауза закрыта тихо: ни событий, ни отметок; через 2 дня ментору — тоже ничего',
+    (_, facts) => {
+      const { ar, pause } = silentThenPause(20, 14);
 
-    expect(sweep(ar, pause.until, facts)).toEqual([]);
-    expect(ar.snapshot().pauses).toEqual([
-      { ...pause, ended: { at: pause.until, by: 'term' } },
-    ]);
-    expect(ar.snapshot().notices ?? []).toEqual([]);
-  });
+      expect(sweep(ar, pause.until, facts)).toEqual([]);
+      expect(ar.snapshot().pauses).toEqual([
+        { ...pause, ended: { at: pause.until, by: 'term' } },
+      ]);
+      expect(ar.snapshot().notices ?? []).toEqual([]);
+      expect(sweep(ar, pause.until + 2 * DAY, facts)).toEqual([]);
+    },
+  );
 
   it.each<[string, number]>([
     ['на следующий день', 10 * HOUR],
@@ -244,6 +248,31 @@ describe('StudentAr.takePause — продление в день после па
       ]);
     },
   );
+});
+
+describe('StudentAr.takePause — пауза кончилась сроком, в тот же день занятие, снова пауза', () => {
+  it('та же пауза, конец от прежнего; простой — с повторного взятия: часы от занятия до него — простой', () => {
+    const { pause } = silentThenPause(2, 7);
+    const studied = pause.until + 2 * HOUR;
+    const ar = StudentAr.restore(
+      stored('active', {
+        steps: [issued(STEP_1, T0)],
+        studySessions: [closedSession(studied, studied + HOUR, 'self')],
+        pauses: [{ ...pause, ended: { at: pause.until, by: 'term' } }],
+      }),
+    );
+    const at = studied + 4 * HOUR;
+
+    const { until } = expectOk(
+      ar.takePause({ days: 7, seenUntil: pause.until }, LEARNING, ORAL, at),
+    );
+
+    expect(until).toBe(dayAfter(7, pause.until));
+    expect(ar.snapshot().pauses).toEqual([
+      { ...pause, until, extensions: 1, resumedAt: at },
+    ]);
+    expect(ar.idleMs(until + DAY)).toBe(DAY + 4 * HOUR);
+  });
 });
 
 describe('StudentAr.takePause — снова в день, когда паузу кончило занятие', () => {

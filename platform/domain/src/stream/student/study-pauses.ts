@@ -261,7 +261,7 @@ export class StudyPauses {
   }
 
   private daysOf(pause: StudyPause): number {
-    const end = pause.ended?.at ?? pause.until;
+    const end = StudyPauses.endOf(pause);
     return Math.max(
       1,
       this.day.dayNumber(end) - this.day.dayNumber(pause.takenAt),

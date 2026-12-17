@@ -19,8 +19,9 @@ type Def = typeof OpenStudyStalledTaskErDef;
 /**
  * Обход сообщил студенту о простое или о конце паузы — дело «Учёба стоит»
  * ему самому: `openTasks` с конвертом `StudentIdleTasks.stalled` (тем же, что
- * у сверки), громко; `pauseEnded` с `quiet` — тихо. Отказ модуля задач — ответ реакции (лог); пропущенное дело чинит
- * сверка `syncStudentTasks` тихо.
+ * у сверки), громко; `pauseEnded` с `quiet` — тихо. Отказ модуля задач —
+ * ответ реакции (лог); пропущенное дело чинит сверка `syncStudentTasks`
+ * тихо.
  */
 export class OpenStudyStalledTaskEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
