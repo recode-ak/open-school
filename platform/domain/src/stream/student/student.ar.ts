@@ -12,7 +12,8 @@ import {
 } from 'dmg-core';
 import * as v from 'valibot';
 import type { SchoolDay } from '../school-day';
-import { KEEP_PRESET_DAYS } from '../study-term';
+import { MentorKeepRule } from './mentor-keep-rule';
+import type { KeepError } from './mentor-keep-rule.types';
 import { StudentErrors } from './student.errors';
 import { StudentEvents } from './student.events';
 import {
@@ -59,16 +60,13 @@ import type {
 import { StudySessionLog, StudySessionViewVo } from './study-session-log';
 
 const {
-  ALREADY_KEPT,
   AWAITS_OUTCOME,
-  IDLE_RESUMED,
   LAPSE_NOT_DUE,
   NOT_ABANDONED,
   NOT_ENROLLED,
   NOT_STUDYING,
   NOT_COMPLETABLE,
   NOT_COMPLETED,
-  ON_PAUSE,
   NEXT_NOT_ALLOWED,
   NOTHING_TO_RETURN,
   PAUSE_CHANGED,
@@ -295,14 +293,6 @@ const PAUSE_BLOCKS = {
   awaits_outcome: AWAITS_OUTCOME,
   session: SESSION_RUNNING,
 } as const satisfies Partial<Record<PauseNoneReason, unknown>>;
-
-/** Отказы «Напомнить позже» по порядку (`StudentAr.keepRefusal`). */
-type KeepError =
-  | ErrorOf<typeof NOT_STUDYING>
-  | ErrorOf<typeof AWAITS_OUTCOME>
-  | ErrorOf<typeof ON_PAUSE>
-  | ErrorOf<typeof IDLE_RESUMED>
-  | ErrorOf<typeof ALREADY_KEPT>;
 
 /**
  * Агрегат Student — запись пользователя на потоке: выдача и завершение шагов,
@@ -1511,9 +1501,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * «Напомнить позже» ментора: решение `{at, until?}` глушит дело «не
    * занимается» до `until` — начало дня школы через `days` дней
-   * (`keepUntil`; нет дней — до нового простоя), событие `mentorKept`;
-   * отметки и дата записи «перестал учиться» не трогаются. Отказы —
-   * `keepRefusal`.
+   * (`MentorKeepRule.keepUntil`; нет дней — до нового простоя), событие
+   * `mentorKept`; отметки и дата записи «перестал учиться» не трогаются.
+   * Отказы — `MentorKeepRule.keepRefusal`.
    */
   keep(
     days: number | undefined,
@@ -1521,10 +1511,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     day: SchoolDay,
     at: Timestamp,
   ): Result<{ readonly until?: Timestamp }, KeepError> {
-    const refused = this.keepRefusal(at, facts, day);
+    const rule = this.keepRule();
+    const refused = rule.keepRefusal(at, facts, day);
     if (refused !== undefined) return refused;
     const term =
-      days === undefined ? {} : { until: this.keepUntil(at, days, day) };
+      days === undefined ? {} : { until: rule.keepUntil(at, days, day) };
     return this.change(at, (draft, emit) => {
       draft.mentorKeep = { at, ...term };
       emit(StudentEvents.mentorKept.make({ ...this.ref(), ...term }));
@@ -1532,21 +1523,13 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     });
   }
 
-  /**
-   * Сроки готовых кнопок «Напомнить позже» на `at` — тем же правилом, что
-   * `keep` (`keepUntil`, `KEEP_PRESET_DAYS`); «Напомнить позже» невозможно
-   * (`keepRefusal`) — `undefined` (К3).
-   */
+  /** Сроки готовых кнопок «Напомнить позже» на `at` (`MentorKeepRule.keepEnds`). */
   keepEnds(
     at: Timestamp,
     facts: InactivityFacts,
     day: SchoolDay,
   ): KeepEnds | undefined {
-    if (this.keepRefusal(at, facts, day) !== undefined) return undefined;
-    return {
-      week: this.keepUntil(at, KEEP_PRESET_DAYS.week, day),
-      twoWeeks: this.keepUntil(at, KEEP_PRESET_DAYS.twoWeeks, day),
-    };
+    return this.keepRule().keepEnds(at, facts, day);
   }
 
   // ── Служебное ──
@@ -1577,42 +1560,6 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     });
   }
 
-  /**
-   * Срок «Напомнить позже» в `days` дней от `at`: начало дня школы — обход в
-   * 19:00 UTC — полночь школы, дело откроется в начале названного дня. Одно
-   * место правила для команды (`keep`) и чтения (`keepEnds`).
-   */
-  private keepUntil(at: Timestamp, days: number, day: SchoolDay): Timestamp {
-    return day.startOfDayAfter(at, days);
-  }
-
-  /**
-   * Почему «Напомнить позже» нельзя в `at`, по порядку: не учится или поток
-   * не идёт — `NOT_STUDYING`; ждёт итога — `AWAITS_OUTCOME`; пауза идёт —
-   * `ON_PAUSE` с её последним днём школы; ментору не сообщено —
-   * `IDLE_RESUMED`; дело не ждёт, решение действует — `ALREADY_KEPT`. Можно
-   * — `undefined`.
-   */
-  private keepRefusal(
-    at: Timestamp,
-    facts: InactivityFacts,
-    day: SchoolDay,
-  ): Result<never, KeepError> | undefined {
-    if (this.state.status !== 'active' || !facts.streamRunning) {
-      return NOT_STUDYING.err();
-    }
-    if (facts.awaitsOutcome) return AWAITS_OUTCOME.err();
-    const pause = this.pauseAt(at);
-    if (pause !== undefined) {
-      return ON_PAUSE.err({ lastDay: day.lastDayBefore(pause.until) });
-    }
-    if (this.idle().noticedAt('inactivity_warn_mentor') === undefined) {
-      return IDLE_RESUMED.err();
-    }
-    if (!this.idleCase(facts)) return ALREADY_KEPT.err();
-    return undefined;
-  }
-
   /** Журнал занятий текущего состояния. */
   private sessions(): StudySessionLog {
     return StudySessionLog.of(this.state);
@@ -1621,6 +1568,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /** Простой и цепочка срока текущего состояния. */
   private idle(): StudentIdleChain {
     return new StudentIdleChain(this.state, this.lastActivityAt());
+  }
+
+  /** «Напомнить позже» текущего состояния. */
+  private keepRule(): MentorKeepRule {
+    return new MentorKeepRule(this.state, this.idle());
   }
 
   /**
