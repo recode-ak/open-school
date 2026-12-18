@@ -71,6 +71,9 @@ const stored = () => reviews.saved;
 const created = () =>
   ctx.published.filter((e) => e.name === ReviewEvents.created.name);
 
+const rewritten = () =>
+  ctx.published.filter((e) => e.name === ReviewEvents.rewritten.name);
+
 describe('CreateReviewUc — первая запись', () => {
   it('субъект пишет ментору: снимки из кампании, отзыв сохранён', async () => {
     const res = expectOk(await write(IDS.alice, IDS.mentor));
@@ -123,9 +126,21 @@ describe('CreateReviewUc — перезапись пары', () => {
     });
   });
 
-  it('события нет (без повторного уведомления)', async () => {
+  it('Д-2. другой текст — одно событие rewritten, created нет', async () => {
     expectOk(await write(IDS.alice, IDS.mentor));
     expect(created()).toEqual([]);
+    expect(rewritten()).toHaveLength(1);
+    expect(rewritten()[0]?.payload).toMatchObject({
+      reviewId: existing.uuid,
+      authorId: IDS.alice,
+      recipientId: IDS.mentor,
+    });
+  });
+
+  it('Д-2. тот же текст — событий нет', async () => {
+    expectOk(await write(IDS.alice, IDS.mentor, existing.text));
+    expect(created()).toEqual([]);
+    expect(rewritten()).toEqual([]);
   });
 });
 

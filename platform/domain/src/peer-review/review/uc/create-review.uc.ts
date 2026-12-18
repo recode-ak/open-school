@@ -14,7 +14,7 @@ import { ReviewState } from '../review.state';
  * закрытом окне получит `ACCESS_DENIED`. Правила: окно → адресат. Длина
  * текста — схемой входа (поле state), раньше права и правил: вне пределов —
  * `INPUT_VALIDATION`. Первая запись пары создаёт отзыв и событие, повтор —
- * перезаписывает текст без события.
+ * перезаписывает текст: другой текст — событие `rewritten`, тот же — без события.
  */
 export const CreateReviewUcDef = UseCaseDef.define({
   name: 'createReview',
@@ -37,7 +37,7 @@ export const CreateReviewUcDef = UseCaseDef.define({
     campaignId: F.uuid('кампании отзывов'),
     recipientId: F.uuid('адресата отзыва'),
   }),
-  emits: [ReviewEvents.created],
+  emits: [ReviewEvents.created, ReviewEvents.rewritten],
   errors: [
     ReviewCampaignErrors.NOT_FOUND,
     ReviewErrors.WINDOW_CLOSED,
