@@ -8,7 +8,10 @@ import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
 import { ReviewCampaignScreenDef } from '../shared/review-campaign.screen';
-import { reviewCount } from '../shared/review-data';
+import { FateEndingField, reviewCount } from '../shared/review-data';
+
+/** Первая строка окна «завершил» без итога: снимка у окна нет. */
+const ENDED = '✍️ Учёба в потоке «{streamTitle}» закончилась';
 
 /**
  * Вклад отзывов в «Мои задачи» (место «вид дела», ключ — вид дела студента
@@ -31,36 +34,45 @@ export const SubjectReviewsTaskPlugDef = PlugDef.define({
   data: v.object({
     campaignId: F.uuid('окна отзывов — адрес окна'),
     streamTitle: v.pipe(v.string(), v.description('Название потока')),
-    endingLine: v.pipe(
-      v.string(),
-      v.description(
-        'Первая строка: чем кончилась учёба — «закончилась: модуль …», «Ты покинул учёбу…», «Ты перестал учиться…»',
-      ),
-    ),
-    askLine: v.pipe(
-      v.string(),
-      v.description(
-        'Кому писать и кто увидит: адресатов несколько — ментору и соученикам, один — ментору',
-      ),
-    ),
+    ending: FateEndingField,
     done: reviewCount('Написано отзывов в окне'),
     total: reviewCount('Адресатов в окне'),
     daysLeft: reviewCount('Остаток окна в днях'),
-    noticeLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «Нового дела»: «напиши отзывы» или «напиши отзыв ментору» и срок окна',
-      ),
-    ),
   }),
   texts: {
-    title: '{endingLine}',
-    lines: ['{askLine}'],
+    title: {
+      by: 'ending',
+      cases: {
+        advanced: `${ENDED}: модуль пройден`,
+        not_advanced: `${ENDED}: модуль пройден, но не освоен`,
+        unfinished: `${ENDED}: модуль не пройден`,
+        self: '✍️ Ты покинул учёбу в потоке «{streamTitle}»',
+        stopped: '✍️ Ты перестал учиться в потоке «{streamTitle}»',
+      },
+      else: ENDED,
+    },
+    // Кому писать — по числу адресатов: один — ментору, несколько — и соученикам.
+    lines: [
+      {
+        by: 'total',
+        cases: {
+          1: 'Напиши ментору, что было полезно и что мешало. Отзыв открыт: его увидят ментор и все, кто откроет его профиль.',
+        },
+        else: 'Напиши ментору и тем, кто учился с тобой, что было полезно и что мешало. Отзывы открыты: их увидят адресат и все, кто откроет его профиль.',
+      },
+    ],
     facts: [
       '✍️ Написано: {done} из {total}',
       '📅 Окно закроется через {daysLeft} дн.',
     ],
-    notice: '{noticeLine}',
+    // Без точки: «Новое дело» ставит свою точку в конце строки.
+    notice: {
+      by: 'total',
+      cases: {
+        1: 'учёба в потоке «{streamTitle}» закончилась — напиши отзыв ментору, окно открыто {daysLeft} дн',
+      },
+      else: 'учёба в потоке «{streamTitle}» закончилась — напиши отзывы, окно открыто {daysLeft} дн',
+    },
   },
   variants: {
     write: {

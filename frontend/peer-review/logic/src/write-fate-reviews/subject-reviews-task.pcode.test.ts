@@ -24,16 +24,14 @@ import { peerReviewCodes } from '../peer-review-codes';
 // Дело студента «Отзывы после потока» в «Моих задачах» (вклад отзывов в
 // место «вид дела»): показ — своё живое окно из `getMyCampaigns` (по потоку
 // задачи) и название потока; дело о себе — без «о ком» и «⏳ Ждёт».
-// Первая строка — чем кончилась учёба (снимок окна, `FateEnding`); строка
-// «кому писать» и «Новое дело» — по числу адресатов: несколько — ментору и
-// соученикам, один — ментору. Дела нет — написано всем, окна нет среди моих,
+// Первая строка — чем кончилась учёба (признак снимка окна, `FateEnding`);
+// строка «кому писать» и «Новое дело» — по числу адресатов (`total`):
+// несколько — ментору и соученикам, один — ментору. Дела нет — написано всем, окна нет среди моих,
 // роль не субъект, гость; прочий отказ окон и отказ `getStream` — дефект.
 // «✍️ Написать отзывы» — переход на окно отзывов, UC не вызван. Хозяин места —
 // подставной; тексты карточки и строку «Нового дела» держит снимок карточек
-// бота — здесь показ без текстов, у строк, которые собирает код, — признак
-// ветки, а не строка целиком; признак — не литерал снимка (D-OS-22): ветка
-// «кому писать» — строка другая, чем у нескольких адресатов. Какая строка у
-// какой ветки — снимок карточек бота на настоящем коде вклада (случаи
+// бота — здесь показ без текстов: строки веток выбирает Def по признакам
+// данных, какая строка у какой ветки — снимок карточек бота (случаи
 // `peer-review.subjectReviews`).
 
 const trace = requestTrace('r-act');
@@ -90,10 +88,6 @@ type Opened = Awaited<ReturnType<typeof open>>;
 
 const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
-/** Строка «кому писать» показанного дела. */
-const askLineOf = (screen: Opened) =>
-  (caseOf(screen)?.data as { readonly askLine?: string } | undefined)?.askLine;
-
 const faultsOf = (kit: RuntimeKit) =>
   kit.faults.map(({ error }) => (error as Error).message);
 
@@ -101,7 +95,7 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
 describe('дело «Отзывы после потока» в «Моих задачах» — показ', () => {
-  test('З-3. живое окно, написано 1 из 3: данные — итог учёбы о потоке, строка «кому писать», написано, срок, строка «Нового дела» про отзывы; вариант «Написать отзывы»; дело о себе', async () => {
+  test('З-3. живое окно, написано 1 из 3: данные — признак окончания учёбы, написано из скольких, срок; вариант «Написать отзывы»; дело о себе', async () => {
     const { id, kitOf } = worldOf();
     const kit = kitOf();
 
@@ -116,12 +110,10 @@ describe('дело «Отзывы после потока» в «Моих зад
       data: {
         campaignId: id,
         streamTitle: STREAM_TITLE,
-        endingLine: expect.stringContaining(STREAM_TITLE),
-        askLine: expect.any(String),
+        ending: 'advanced',
         done: 1,
         total: 3,
         daysLeft: 6,
-        noticeLine: expect.stringContaining('напиши отзывы, окно открыто 6 дн'),
       },
     });
     expect(callsOf(kit, 'getMyCampaigns')).toEqual([
@@ -130,7 +122,7 @@ describe('дело «Отзывы после потока» в «Моих зад
     expect(callsOf(kit, 'getStream')).toEqual([{ streamId: STREAM_1 }]);
   });
 
-  test('З-3. адресат один — ментор (ушёл сам): итог «Ты покинул учёбу», «кому писать» — не та, что у нескольких, строка «Нового дела» — «напиши отзыв ментору»', async () => {
+  test('З-3. адресат один — ментор (ушёл сам): признак «покинул учёбу сам», адресатов — один', async () => {
     const { kitOf } = worldOf({
       myRole: 'subject',
       subjectOutcome: 'dropped',
@@ -140,17 +132,12 @@ describe('дело «Отзывы после потока» в «Моих зад
     });
 
     const screen = await open(kitOf());
-    const many = await open(worldOf().kitOf());
 
-    expect(askLineOf(screen)).not.toBe(askLineOf(many));
     expect(caseOf(screen)?.data).toMatchObject({
-      endingLine: `✍️ Ты покинул учёбу в потоке «${STREAM_TITLE}»`,
+      ending: 'self',
       done: 0,
       total: 1,
       daysLeft: 7,
-      noticeLine: expect.stringContaining(
-        'напиши отзыв ментору, окно открыто 7 дн',
-      ),
     });
   });
 

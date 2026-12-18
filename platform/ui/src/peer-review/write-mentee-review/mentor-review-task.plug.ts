@@ -8,8 +8,11 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
-import { reviewCount } from '../shared/review-data';
+import { FateEndingField, reviewCount } from '../shared/review-data';
 import { ReviewInputScreenDef } from '../shared/review-input.screen';
+
+/** Первая строка без окончания: снимка у окна нет. */
+const ENDED = '✍️ {name} — учёба в потоке «{streamTitle}» закончилась';
 
 /**
  * Вклад отзывов в «Мои задачи» (место «вид дела», ключ — вид дела ментора
@@ -37,16 +40,21 @@ export const MentorReviewTaskPlugDef = PlugDef.define({
       v.description('Имя подопечного; профиля нет — «Студент»'),
     ),
     streamTitle: v.pipe(v.string(), v.description('Название потока')),
-    ending: v.pipe(
-      v.string(),
-      v.description(
-        'Чем кончилась учёба после «закончилась»: «: модуль пройден», «: студент покинул учёбу», «: студент перестал учиться»; снимка у окна нет — пусто',
-      ),
-    ),
+    ending: FateEndingField,
     daysLeft: reviewCount('Остаток окна в днях'),
   }),
   texts: {
-    title: '✍️ {name} — учёба в потоке «{streamTitle}» закончилась{ending}',
+    title: {
+      by: 'ending',
+      cases: {
+        advanced: `${ENDED}: модуль пройден`,
+        not_advanced: `${ENDED}: модуль пройден, но не освоен`,
+        unfinished: `${ENDED}: модуль не пройден`,
+        self: `${ENDED}: студент покинул учёбу`,
+        stopped: `${ENDED}: студент перестал учиться`,
+      },
+      else: ENDED,
+    },
     lines: [
       'Напиши, что получалось и над чем стоит поработать. Отзыв открыт: в профиле подопечного его увидят все — и сам подопечный.',
     ],

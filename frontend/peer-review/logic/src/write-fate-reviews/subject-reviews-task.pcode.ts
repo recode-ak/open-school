@@ -19,20 +19,15 @@ import { FateEnding } from '../shared/fate-ending';
 
 type Plug = typeof SubjectReviewsTaskPlugDef;
 
-/** Строка «кому писать» по числу адресатов: несколько — и соученикам, один — ментору. */
-const ASK = {
-  many: 'Напиши ментору и тем, кто учился с тобой, что было полезно и что мешало. Отзывы открыты: их увидят адресат и все, кто откроет его профиль.',
-  one: 'Напиши ментору, что было полезно и что мешало. Отзыв открыт: его увидят ментор и все, кто откроет его профиль.',
-} as const;
-
 /**
  * Код дела студента «Отзывы после потока» в «Моих задачах»: `refs` задачи — по
  * схеме вида; окно — среди своих живых окон потока задачи (`getMyCampaigns`,
  * только свои): карточка окна с ролью субъекта, где написано не всем, —
  * показ; написано всем, окна среди моих нет (закрыто или чужое), роль не
  * субъект, гость — дела нет; прочий отказ и отказ `getStream` — бросок.
- * Дело о себе — без «о ком» и «⏳ Ждёт». Первая строка — чем кончилась учёба
- * (`FateEnding`); строки «кому писать» и «Нового дела» — по числу адресатов.
+ * Дело о себе — без «о ком» и «⏳ Ждёт». Признак первой строки — чем
+ * кончилась учёба (`FateEnding`); строки «кому писать» и «Нового дела» Def
+ * выбирает по числу адресатов.
  * «✍️ Написать отзывы» — окно отзывов.
  *
  * @see ./subject-reviews-task.pcode.test.ts
@@ -70,19 +65,15 @@ export class SubjectReviewsTaskPlugCode extends PlugCode<Plug> {
         `subjectReviewsTask: отказ чтения потока ${stream.error.code}`,
       );
     }
-    const streamTitle = stream.value.title;
-    const { daysLeft } = card;
-    const ask = total > 1 ? 'напиши отзывы' : 'напиши отзыв ментору';
+    const ending = FateEnding.of(card).kind();
     return {
       data: {
         campaignId,
-        streamTitle,
-        endingLine: FateEnding.of(card).studentLine(streamTitle),
-        askLine: total > 1 ? ASK.many : ASK.one,
+        streamTitle: stream.value.title,
+        ...(ending === undefined ? {} : { ending }),
         done,
         total,
-        daysLeft,
-        noticeLine: `учёба в потоке «${streamTitle}» закончилась — ${ask}, окно открыто ${daysLeft} дн`,
+        daysLeft: card.daysLeft,
       },
       take: {},
     };
