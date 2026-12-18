@@ -208,6 +208,30 @@ export const StudySessionVo = v.pipe(
 );
 
 /**
+ * Просьба ушедшего вернуться в поток: когда подана (`at`), день ухода
+ * (`leftAt` — запомнен при первой просьбе и дальше переносится: «дни в
+ * обучении» не сдвигаются) и отказ ментора (`declined`). Ждёт — отказа нет
+ * или он раньше `at`; прошлый отказ хранится до решения новой просьбы.
+ * Отдельное поле: прежний код при откате его отбрасывает.
+ */
+export const ReturnRequestVo = v.pipe(
+  v.object({
+    at: F.timestamp('подачи просьбы вернуться'),
+    leftAt: F.timestamp('ухода из потока, запомненного при первой просьбе'),
+    declined: v.optional(
+      v.pipe(
+        v.object({
+          at: F.timestamp('отказа ментора по просьбе'),
+          reason: F.string('Причина отказа: её видит попросившийся'),
+        }),
+        v.description('Отказ ментора по просьбе вернуться'),
+      ),
+    ),
+  }),
+  v.description('Просьба ушедшего вернуться в поток'),
+);
+
+/**
  * Решение организатора при пересмотре выпускников: «оставить» или
  * «убрать». Последнее решение одно: новое заменяет предыдущее, «убрано»
  * окончательно для этой записи.
@@ -277,6 +301,9 @@ export const StudentState = v.object({
     F.string('Причина отклонения заявки: ставит ментор потока при отказе'),
   ),
   abandonDetails: v.optional(AbandonDetailsVo),
+  // Только у ушедших, попросившихся обратно; прежний код при откате его
+  // отбрасывает
+  returnRequest: v.optional(ReturnRequestVo),
   completionDetails: v.optional(CompletionDetailsVo),
   // Момент завершения модуля: от него идёт срок пересмотра выпускника.
   // У старых записей поля нет — срок берётся от `updatedAt`.
@@ -323,3 +350,5 @@ export type StudySession = v.InferOutput<typeof StudySessionVo>;
 export type StudySessionClosedBy = (typeof STUDY_SESSION_CLOSERS)[number];
 export type StudyPause = v.InferOutput<typeof StudyPauseVo>;
 export type StudyPauseEnding = (typeof STUDY_PAUSE_ENDINGS)[number];
+export type ReturnRequest = v.InferOutput<typeof ReturnRequestVo>;
+export type ReturnDecline = NonNullable<ReturnRequest['declined']>;

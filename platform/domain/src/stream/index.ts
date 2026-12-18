@@ -41,6 +41,7 @@ export * from './group-setup/group-setup.types';
 export * from './outcome-due-task';
 export * from './own-student.dqs';
 export * from './passed-modules.dqs';
+export * from './return-request-task';
 export * from './school-day';
 export * from './school-student.dqs';
 export * from './session-switch.dcs';
@@ -54,6 +55,7 @@ export { StreamRules } from './stream/stream.rules';
 export type { StreamState } from './stream/stream.state';
 export {
   type CompletionBlockers,
+  type PendingRequest,
   START_DUE_AT,
   type StartDue,
   type StepPlace,
@@ -78,6 +80,8 @@ export type {
   EnrollmentRequestRefs,
   OutcomeDueItem,
   OutcomeDueRefs,
+  ReturnRequestItem,
+  ReturnRequestRefs,
   StartDueItem,
   StartDueRefs,
   StudentIdleItem,

@@ -23,8 +23,9 @@ const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
  * Дела окна отзывов уходят по таблице брифа Т3 Ф6 § 5.3: отзыв ментора окна —
  * «Отзыв о подопечном» решено; отзыв субъекта — «Отзывы после потока» решено,
  * когда написано всем адресатам (`CampaignFactsDqs.myFacts`); возврат
- * студента — оба дела его окна «ушёл» отменены. Кампании нет — `ok` без
- * вызова. Отказ модуля задач — ответ реакции (лог); остаток чинит сверка.
+ * студента или его повторная запись в наборе (`enrolled`) — оба дела его окна
+ * «ушёл» отменены. Кампании нет — `ok` без вызова. Отказ модуля задач — ответ
+ * реакции (лог); остаток чинит сверка.
  */
 export class CloseReviewTasksEr extends ReactionFromDef<Def, PeerReviewDeps> {
   constructor(deps: PeerReviewDeps, module: typeof PeerReviewModuleDef) {
@@ -38,9 +39,9 @@ export class CloseReviewTasksEr extends ReactionFromDef<Def, PeerReviewDeps> {
     trace: Trace,
   ) {
     const closings =
-      event.name === 'stream.student.reinstated'
-        ? await this.onReinstated(event.payload)
-        : await this.onReview(event.payload);
+      event.name === 'peer-review.review.created'
+        ? await this.onReview(event.payload)
+        : await this.onLeftClosed(event.payload);
     for (const closing of closings) {
       const res = await this.call(CloseTasksUcDef, closing, caller, trace);
       if (!res.ok) return res;
@@ -74,8 +75,11 @@ export class CloseReviewTasksEr extends ReactionFromDef<Def, PeerReviewDeps> {
     return closings;
   }
 
-  /** Студент вернулся: оба дела его окна «ушёл» в этом потоке сняты. */
-  private async onReinstated(student: {
+  /**
+   * Студент вернулся или снова записался в наборе: оба дела его окна «ушёл»
+   * в этом потоке сняты; окна нет (новая запись) — закрывать нечего.
+   */
+  private async onLeftClosed(student: {
     readonly userId: string;
     readonly streamId: string;
   }): Promise<Closing[]> {

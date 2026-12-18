@@ -34,6 +34,8 @@ import { deterministicUuid } from '../worlds/uuid';
 // выпускника старше срока: Айгуль (выбора нет), Бауржан («дальше»), Диана
 // («повторить»); Ерлан — моложе срока; Андрей — студент идущего потока; Виктор —
 // ментор школы с записью выпускника (основание — роль, пересмотру не подлежит).
+// У Айгуль два выпуска — давний и ещё более давний поток: «Убрать» даёт два
+// события, сообщение о выводе — одно (П-7).
 // Выпуск записан в мире (`completedAt`): срок идёт от него, выбор «дальше»
 // и «повторить» делается на часах «сегодня» и срок не двигает. «Организатор» — только организатор школы; Алексей (`dev`) —
 // и организатор, и ментор потоков.
@@ -69,6 +71,7 @@ const LINK = 'Пересмотр выпускников';
 const TOGGLE = '☑️ Отметить выпускника';
 const SELECT_ALL = '☑️ Отметить всех';
 const DISMISS = '🚪 Убрать выбранных';
+const EXCLUDED = '🚪 Ты больше не в группе студентов школы';
 const YES = 'Да';
 
 const learner = (key: string, name: string, telegramId: number): PersonDef => ({
@@ -141,6 +144,11 @@ const ALUMNI_WORLD: WorldDefinition = {
     ...(CORE_EDUCATION_WORLD.streams ?? []),
     stream({ key: 'stream-old', uuid: STREAM_OLD, startedAt: 'T-330d' }),
     stream({
+      key: 'stream-older',
+      uuid: id('stream', 'stream-older'),
+      startedAt: 'T-380d',
+    }),
+    stream({
       key: 'stream-young',
       uuid: id('stream', 'stream-young'),
       startedAt: 'T-40d',
@@ -150,6 +158,7 @@ const ALUMNI_WORLD: WorldDefinition = {
     ...(CORE_EDUCATION_WORLD.students ?? []).filter(
       (student) => student.key === 'student-andrey-s2',
     ),
+    graduate('aigul-older', 'aigul', 'stream-older', 'T-380d', 'T-340d'),
     graduate('aigul-old', 'aigul', 'stream-old', 'T-300d', 'T-300d'),
     graduate('baurzhan-old', 'baurzhan', 'stream-old', 'T-300d', 'T-280d'),
     graduate('diana-old', 'diana', 'stream-old', 'T-300d', 'T-260d'),
@@ -222,6 +231,13 @@ describe('E2E: пересмотр выпускников', () => {
         call.params.user_id === tg,
     );
 
+  /** Сообщения «Ты больше не в группе студентов школы» в чате человека. */
+  const excludedNotes = (tg: number) =>
+    world
+      .person(tg)
+      .lines()
+      .filter((line) => line.text.includes(EXCLUDED));
+
   const bans = () =>
     world.api.journal.filter((call) => call.method === 'banChatMember');
 
@@ -258,7 +274,7 @@ describe('E2E: пересмотр выпускников', () => {
     await world.cleanup();
   });
 
-  test('уведомление «Пора пересмотреть» с числом → экран по ссылке: строки с выпуском и выбором по порядку, пояснение внизу; отметить двоих → «Убрать выбранных» → подтверждение → оба исключены (бан и разбан), третий, молодой, студент и ментор не тронуты', async () => {
+  test('уведомление «Пора пересмотреть» с числом → экран по ссылке: строки с выпуском и выбором по порядку, пояснение внизу; отметить двоих → «Убрать выбранных» → подтверждение → оба исключены (бан и разбан) и получили по одному «Ты больше не в группе» (К-14; у Айгуль два выпуска — П-7), третий, молодой, студент и ментор не тронуты', async () => {
     await askOrganizers(1);
     expect(noticesOf(ORGANIZER_TG)[0]?.text).toContain(
       'Выпускников на пересмотр: 3.',
@@ -305,6 +321,20 @@ describe('E2E: пересмотр выпускников', () => {
     expect(bans()).toHaveLength(2);
     for (const tg of [DIANA_TG, ERLAN_TG, ANDREY_TG, MENTOR2_TG, MENTOR_TG]) {
       expect(exclusionsOf('banChatMember', tg)).toEqual([]);
+    }
+    await waitUntil(
+      () =>
+        excludedNotes(AIGUL_TG).length > 0 &&
+        excludedNotes(BAURZHAN_TG).length > 0,
+    );
+    await world.settled();
+    for (const tg of [AIGUL_TG, BAURZHAN_TG]) {
+      const notes = excludedNotes(tg);
+      expect(notes).toHaveLength(1);
+      expect(notes[0]?.text).toContain(`Поток «${OLD_TITLE}» ты окончил`);
+    }
+    for (const tg of [DIANA_TG, ERLAN_TG, ANDREY_TG, MENTOR2_TG, MENTOR_TG]) {
+      expect(excludedNotes(tg)).toEqual([]);
     }
     expect(await listed()).toEqual([DIANA]);
     expect(screenText()).toContain('— Диана,');

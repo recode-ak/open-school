@@ -121,9 +121,9 @@ export const StreamEnrollScreenDef = ScreenDef.define({
       link: 'mentor.communityUrl',
     },
     toStream: {
-      label: 'К потоку',
+      label: '📋 К потоку',
       description:
-        'Возврат в карточку потока — для входа по ссылке, когда пути назад нет.',
+        'Возврат в карточку потока — для входа по ссылке, когда пути назад нет; ушедшему из идущего потока — путь к просьбе вернуться.',
       hint: 'Вернуться к карточке потока',
       to: (): readonly AnyScreenDef[] => [StreamCardScreenDef],
     },
@@ -280,7 +280,7 @@ export const StreamEnrollScreenDef = ScreenDef.define({
     left: {
       label: 'Выбыл из этого потока',
       description:
-        'Человек уже выходил из этого потока: запись отключена текстом отказа правила, тот же текст — строкой экрана, к ментору — по строке.',
+        'Человек ушёл из этого идущего потока: кнопок записи нет, текст отказа правила — строкой экрана: попроситься обратно на карточке потока, решит ментор (SC-10).',
       params: { streamId: ENROLL_EXAMPLE.streamId },
       data: {
         ...RUNNING,

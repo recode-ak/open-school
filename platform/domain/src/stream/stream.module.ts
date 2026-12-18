@@ -21,6 +21,7 @@ import { GetGroupInviteUcDef } from './group-participant/uc/get-group-invite.uc'
 import { GetGroupJoinRequestUcDef } from './group-participant/uc/get-group-join-request.uc';
 import { GetGroupOutsiderUcDef } from './group-participant/uc/get-group-outsider.uc';
 import { GetGroupRequestLinkUcDef } from './group-participant/uc/get-group-request-link.uc';
+import { GetGroupStandingUcDef } from './group-participant/uc/get-group-standing.uc';
 import { KeepOutsiderUcDef } from './group-participant/uc/keep-outsider.uc';
 import { ListGroupOutsidersUcDef } from './group-participant/uc/list-group-outsiders.uc';
 import { ListJoinApprovalsUcDef } from './group-participant/uc/list-join-approvals.uc';
@@ -73,8 +74,10 @@ import { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-
 import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
 import { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 import { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
+import { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
 import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
 import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
+import { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
 import { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
@@ -87,6 +90,7 @@ import { CompleteStepUcDef } from './student/uc/complete-step.uc';
 import { CompleteStudentUcDef } from './student/uc/complete-student.uc';
 import { ContinueSessionUcDef } from './student/uc/continue-session.uc';
 import { DeclineEnrollmentRequestUcDef } from './student/uc/decline-enrollment-request.uc';
+import { DeclineReturnRequestUcDef } from './student/uc/decline-return-request.uc';
 import { DismissAlumniUcDef } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUcDef } from './student/uc/drop-student.uc';
 import { EndSessionUcDef } from './student/uc/end-session.uc';
@@ -103,7 +107,9 @@ import { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+import { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
+import { RequestReturnUcDef } from './student/uc/request-return.uc';
 import { ReturnSessionUcDef } from './student/uc/return-session.uc';
 import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 import { StartSessionUcDef } from './student/uc/start-session.uc';
@@ -163,6 +169,8 @@ export const StreamModuleDef = ModuleDef.define({
     CompleteStudentUcDef,
     DropStudentUcDef,
     ReinstateStudentUcDef,
+    RequestReturnUcDef,
+    DeclineReturnRequestUcDef,
     GetStudentProgressUcDef,
     GetStudentHistoryUcDef,
     GetStudentIdleUcDef,
@@ -170,6 +178,7 @@ export const StreamModuleDef = ModuleDef.define({
     TakePauseUcDef,
     AcceptGroupLeaveUcDef,
     ListGroupExclusionsUcDef,
+    ListTopicChoiceExclusionsUcDef,
     ListOwnStudentsUcDef,
     GetUserStudyUcDef,
     SetNextPreferenceUcDef,
@@ -191,6 +200,7 @@ export const StreamModuleDef = ModuleDef.define({
     AcceptOutsiderLeaveUcDef,
     GetGroupInviteUcDef,
     GetGroupRequestLinkUcDef,
+    GetGroupStandingUcDef,
     GetGroupJoinRequestUcDef,
     GetGroupOutsiderUcDef,
     ListGroupOutsidersUcDef,
@@ -210,6 +220,8 @@ export const StreamModuleDef = ModuleDef.define({
     CancelOutsiderTasksErDef,
     OpenEnrollmentRequestTaskErDef,
     CloseEnrollmentRequestTaskErDef,
+    OpenReturnRequestTaskErDef,
+    CloseReturnRequestTaskErDef,
     OpenStudyStalledTaskErDef,
     OpenStudentIdleTaskErDef,
     CloseIdleTasksErDef,

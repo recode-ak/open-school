@@ -9,7 +9,7 @@ import type { StudentRepo } from './student.repo';
 /**
  * Фейк порта `StudentRepo` для тестов UC: запись — память базы, выборки —
  * `where` по ключам снимка и вопросы Ar (`isInProgress`, `isGraduate`,
- * `hasOpenSession`), как у `StudentJsonRepo` (сверяет `RepoContract`, D-128).
+ * `hasOpenSession`, `hasPendingReturn`), как у `StudentJsonRepo` (сверяет `RepoContract`, D-128).
  * Тест вправе присвоить ответ полем — присваивание заменяет реализованную
  * выборку.
  */
@@ -33,6 +33,8 @@ export class StudentRepoFake
     this.where(() => true).filter((student) => student.hasOpenSession());
   findRequested = async () =>
     this.where(() => true).filter((student) => student.isRequested());
+  findReturnRequested = async () =>
+    this.where(() => true).filter((student) => student.hasPendingReturn());
   findGraduates = async () =>
     this.where(() => true).filter((student) => student.isGraduate());
 }

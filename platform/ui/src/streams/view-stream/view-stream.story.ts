@@ -6,6 +6,7 @@ import { ViewProfileStoryDef } from '../../profile/view-profile/view-profile.sto
 import { ChooseNextStoryDef } from '../choose-next/choose-next.story';
 import { DecideEnrollmentRequestStoryDef } from '../decide-enrollment-request/decide-enrollment-request.story';
 import { EnrollInStreamStoryDef } from '../enroll-in-stream/enroll-in-stream.story';
+import { RequestReturnStoryDef } from '../request-return/request-return.story';
 import { ViewStreamStudentsStoryDef } from '../view-stream-students/view-stream-students.story';
 import { StreamCardScreenDef } from './stream-card.screen';
 import { StreamDetailsScreenDef } from './stream-details.screen';
@@ -55,6 +56,7 @@ export const ViewStreamStoryDef = StoryDef.define({
     ViewProgramStoryDef,
     ViewStreamStudentsStoryDef,
     DecideEnrollmentRequestStoryDef,
+    RequestReturnStoryDef,
     MyStreamsStoryDef,
     ViewProfileStoryDef,
   ],

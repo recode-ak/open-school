@@ -1,9 +1,7 @@
 import {
   GetGroupInviteUcDef,
   GroupBasesDqs,
-  type GroupBasisFacts,
   type StreamModuleDef,
-  type StudentAr,
 } from '@o-scl/domain/stream';
 import { type Caller, ok } from 'dmg-core';
 import {
@@ -12,16 +10,12 @@ import {
   UseCaseFromDef,
 } from 'dmg-core/app';
 import type { StreamDeps, StreamUser } from '../../stream.module';
-import { GroupFactsCollector } from '../group-facts.collector';
-import { GroupParticipantId } from '../group-participant-id';
+import {
+  GroupFactsCollector,
+  type PersonBasis,
+} from '../group-facts.collector';
 
 type Input = ParsedInputOf<typeof GetGroupInviteUcDef>;
-
-/** Вызывающий: его записи студента и все факты оснований. */
-type Loaded = {
-  readonly records: readonly StudentAr[];
-  readonly facts: GroupBasisFacts;
-};
 
 /**
  * Ссылка школы на группу студентов: основание у вызывающего есть —
@@ -32,7 +26,7 @@ type Loaded = {
 export class GetGroupInviteUc extends UseCaseFromDef<
   typeof GetGroupInviteUcDef,
   StreamDeps,
-  Loaded,
+  PersonBasis,
   StreamUser
 > {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
@@ -40,22 +34,16 @@ export class GetGroupInviteUc extends UseCaseFromDef<
   }
 
   protected async load(_: Input, caller: Caller<StreamUser>) {
-    const userId = this.subject(caller).uuid;
-    const [participant, records] = await Promise.all([
-      this.resolve.participants.findById(
-        GroupParticipantId.of(this.resolve.schoolId, userId),
+    return ok(
+      await new GroupFactsCollector(this.resolve).ofPerson(
+        this.subject(caller).uuid,
       ),
-      this.resolve.students.findByUser(userId),
-    ]);
-    const facts: GroupBasisFacts = await new GroupFactsCollector(
-      this.resolve,
-    ).basis(userId, records, participant);
-    return ok({ records, facts });
+    );
   }
 
   protected async execute(
     _: Input,
-    { records, facts }: Loaded,
+    { records, facts }: PersonBasis,
     __: UnitOfWork,
   ) {
     if (!new GroupBasesDqs(records, facts).hasBasis()) return ok({});

@@ -63,6 +63,11 @@ export class StudentJsonRepo
     return all.filter((student) => student.isRequested());
   }
 
+  async findReturnRequested(): Promise<StudentAr[]> {
+    const all = await this.select(() => true);
+    return all.filter((student) => student.hasPendingReturn());
+  }
+
   async findGraduates(): Promise<StudentAr[]> {
     const all = await this.select(() => true);
     return all.filter((student) => student.isGraduate());

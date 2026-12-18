@@ -380,7 +380,7 @@ export const PauseTermScreenDef = ScreenDef.define({
     },
     left: {
       label: '🚪 Ты покинул учёбу в потоке «{title}».',
-      description: DROP_STUDY_AFTER,
+      description: `${DROP_STUDY_AFTER.kept} ${DROP_STUDY_AFTER.back}`,
       data: v.object({
         streamId: ExitStream,
         title: v.pipe(v.string(), v.description('Название потока')),

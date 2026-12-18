@@ -81,6 +81,64 @@ describe('ListEnrollmentRequestsUc', () => {
     });
   });
 
+  it('ждущая просьба ушедшего — среди заявок со сведениями return (день ухода), момент — подача просьбы; отклонённая просьба — нет', async () => {
+    env = makeEnv();
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      row(1, 'requested', 3),
+      row(8, 'abandoned', 0, {
+        returnRequest: { at: T0 + 2 * DAY, leftAt: T0 + DAY },
+      }),
+      row(9, 'abandoned', 0, {
+        returnRequest: {
+          at: T0 + DAY,
+          leftAt: T0,
+          declined: { at: T0 + 2 * DAY, reason: 'Нет' },
+        },
+      }),
+    );
+
+    expect(expectOk(await list()).requests).toEqual([
+      {
+        studentId: testUuid(8),
+        userId: testUuid(108),
+        requestedAt: T0 + 2 * DAY,
+        return: { leftAt: T0 + DAY },
+      },
+      {
+        studentId: testUuid(1),
+        userId: testUuid(101),
+        requestedAt: T0 + 3 * DAY,
+      },
+    ]);
+  });
+
+  it('повторная просьба после отказа — в сведениях return прошлый отказ с датой и причиной (О-2)', async () => {
+    env = makeEnv();
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      row(8, 'abandoned', 0, {
+        returnRequest: {
+          at: T0 + 3 * DAY,
+          leftAt: T0 + DAY,
+          declined: { at: T0 + 2 * DAY, reason: 'Поток ушёл вперёд' },
+        },
+      }),
+    );
+
+    expect(expectOk(await list()).requests).toEqual([
+      {
+        studentId: testUuid(8),
+        userId: testUuid(108),
+        requestedAt: T0 + 3 * DAY,
+        return: {
+          leftAt: T0 + DAY,
+          lastDecline: { at: T0 + 2 * DAY, reason: 'Поток ушёл вперёд' },
+        },
+      },
+    ]);
+  });
+
   it('не ментор потока (пользователь без роли) — ACCESS_DENIED, список не отдаётся', async () => {
     expectErr(await list(owner), 'ACCESS_DENIED');
   });

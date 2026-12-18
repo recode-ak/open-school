@@ -2,6 +2,7 @@ import { F } from 'dmg-core';
 import * as v from 'valibot';
 import { PersonVo } from '../../profile/shared/person-data';
 import { GroupInviteUrlField } from './group-invite-data';
+import { ReturnLeftHow, ReturnProgressVo } from './return-request-data';
 
 /**
  * Строка каталога: подпись собирает код экрана — значок статуса и название,
@@ -131,6 +132,32 @@ export const StreamCardFields = {
   ),
   additional: v.optional(
     v.pipe(v.string(), v.description('Дополнительная информация потока')),
+  ),
+  left: v.optional(
+    v.pipe(
+      v.object({
+        how: ReturnLeftHow,
+        progress: v.optional(ReturnProgressVo),
+        closed: F.boolean(
+          'Поток завершён или в архиве — вернуться в него нельзя, кнопки нет',
+        ),
+        pendingAt: v.optional(F.timestamp('подачи ждущей просьбы вернуться')),
+        lastDecline: v.optional(
+          v.pipe(
+            v.string(),
+            v.description('Причина отказа ментора по прошлой просьбе'),
+          ),
+        ),
+      }),
+      v.description(
+        'Своя ушедшая запись этого потока, поток идёт или закрыт: строки ухода и просьбы вернуться; поток в наборе — поля нет',
+      ),
+    ),
+  ),
+  leftInEnrollment: v.optional(
+    F.boolean(
+      'Своя запись этого потока — «ушёл», поток в наборе: строка «записаться снова можно, пока идёт набор»; иначе поля нет',
+    ),
   ),
   enrollmentKey: v.optional(
     F.sensitive(

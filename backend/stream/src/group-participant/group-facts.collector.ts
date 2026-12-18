@@ -17,6 +17,22 @@ export type GroupFactsDeps = Pick<
   'schoolId' | 'school' | 'streams' | 'students' | 'participants'
 >;
 
+/** Человек: его записи студента и все факты оснований. */
+export type PersonBasis = {
+  readonly records: readonly StudentAr[];
+  readonly facts: GroupBasisFacts;
+};
+
+/**
+ * Запись из события и её человек: все его записи и факты оснований; записи
+ * нет — пустые записи и факты без человека.
+ */
+export type RecordBasis = {
+  readonly left: StudentAr | undefined;
+  readonly userRecords: readonly StudentAr[];
+  readonly facts: GroupBasisFacts;
+};
+
 /** Участник группы без основания с его записями студента и фактами оснований. */
 export type OutsiderLoaded = GroupOutsiderCandidate & {
   readonly participant: GroupParticipantAr;
@@ -27,7 +43,7 @@ export type OutsiderLoaded = GroupOutsiderCandidate & {
 /**
  * Сборщик фактов человека группы студентов: единственное место
  * прикладного слоя, где из портов собираются роли школы, потоки с удалённой
- * темой и решение организатора о заявке. Шесть UC и query исключения по потоку
+ * темой и решение организатора о заявке. UC группы и query исключения по потоку
  * берут факты здесь; основания по ним решает `GroupBasesDqs`.
  *
  * Потоки с удалённой темой — только у выпускников: идущему студенту тема не
@@ -62,6 +78,41 @@ export class GroupFactsCollector {
       ...(await this.person(userId, records)),
       admittedByOrganizer: participant?.isAdmittedByOrganizer() === true,
     };
+  }
+
+  /**
+   * Записи и все факты оснований человека по id: запись участника и записи
+   * студента читаются вместе. Одна загрузка для своих чтений о группе —
+   * ссылки в группу и основания остаться.
+   */
+  async ofPerson(userId: string): Promise<PersonBasis> {
+    const [participant, records] = await Promise.all([
+      this.participantOf(userId),
+      this.deps.students.findByUser(userId),
+    ]);
+    return {
+      records,
+      facts: await this.basis(userId, records, participant),
+    };
+  }
+
+  /**
+   * Запись по id, все записи её человека и факты оснований — одна загрузка
+   * для запросов вывода по событию записи (исключение и получатели сообщения
+   * о выводе).
+   */
+  async ofRecord(studentId: string): Promise<RecordBasis> {
+    const left = await this.deps.students.findById(studentId);
+    const userId = left?.view().userId;
+    if (userId === undefined) {
+      return {
+        left,
+        userRecords: [],
+        facts: await this.basis(undefined, [], undefined),
+      };
+    }
+    const { records, facts } = await this.ofPerson(userId);
+    return { left, userRecords: records, facts };
   }
 
   /**

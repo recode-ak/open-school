@@ -15,7 +15,8 @@ type Input = ParsedInputOf<typeof GetStudentInStreamUcDef>;
 
 /**
  * Своя запись вызывающего в потоке. Запись выбирает `OwnStudentDqs` — та же,
- * что у команды выбора; записи нет — пустой ответ, не ошибка.
+ * что у команды выбора; записи нет — пустой ответ, не ошибка. Своя просьба
+ * вернуться — вопросы записи (`pendingReturnAt`, `lastReturnDecline`).
  */
 export class GetStudentInStreamUc extends UseCaseFromDef<
   typeof GetStudentInStreamUcDef,
@@ -42,6 +43,17 @@ export class GetStudentInStreamUc extends UseCaseFromDef<
     );
     const student = new OwnStudentDqs(students).inStream(streamId);
     if (student === undefined) return ok({});
-    return ok({ student: student.view() });
+    const pendingAt = student.pendingReturnAt();
+    const lastDecline = student.lastReturnDecline();
+    if (pendingAt === undefined && lastDecline === undefined) {
+      return ok({ student: student.view() });
+    }
+    return ok({
+      student: student.view(),
+      returnRequest: {
+        ...(pendingAt === undefined ? {} : { pendingAt }),
+        ...(lastDecline === undefined ? {} : { lastDecline }),
+      },
+    });
   }
 }

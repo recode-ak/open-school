@@ -256,10 +256,10 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
         'Студент сам покидает учёбу в этом потоке (`dropStudent`); подтверждение — как на карточке потока; прогресс сохраняется, ментору приходит уведомление; на месте карточки — следующее дело с заметкой итога.',
       hint: 'Выйти из потока — прогресс останется',
       effect:
-        'учёба в этом потоке закончится, прогресс сохранится; ментор узнает об этом от тебя',
+        'учёба в этом потоке закончится, прогресс сохранится, ментору придёт уведомление',
       uc: DropStudentUcDef,
       confirm: DROP_STUDY_CONFIRM,
-      done: `🚪 Ты покинул учёбу в потоке «{streamTitle}». ${DROP_STUDY_AFTER}`,
+      done: `🚪 Ты покинул учёбу в потоке «{streamTitle}». ${DROP_STUDY_AFTER.kept} ${DROP_STUDY_AFTER.back}`,
       catches: [
         { error: StudentErrors.NOT_STUDYING, note: STUDY_ENDED },
         { error: StudentErrors.NOT_FOUND, note: STUDY_ENDED },

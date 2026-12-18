@@ -40,6 +40,7 @@ const baseCtx = {
 const {
   streamOpen,
   streamRunning,
+  streamRunningForReturn,
   notStreamMentor,
   notLeftThisStream,
   notFinishedThisStream,
@@ -105,6 +106,26 @@ describe('streamRunning (возврат выбывшего: поток идёт,
   });
 });
 
+describe('streamRunningForReturn (просьба вернуться: поток идёт)', () => {
+  const ctxOf = (status: Parameters<typeof streamStored>[0]) => ({
+    stream: StreamAr.restore(streamStored(status)),
+  });
+
+  it('поток идёт (active) — ok', () => {
+    expectOk(streamRunningForReturn.check(ctxOf('active')));
+  });
+
+  it.each(['enrollment', 'completed', 'archived'] as const)(
+    'поток %s — STUDENT_RETURN_REQUEST_CLOSED',
+    (status) => {
+      expectErr(
+        streamRunningForReturn.check(ctxOf(status)),
+        'STUDENT_RETURN_REQUEST_CLOSED',
+      );
+    },
+  );
+});
+
 describe('notStreamMentor', () => {
   it('записывается не ментор потока — ok', () => {
     expectOk(notStreamMentor.check({ ...baseCtx, userId: USER }));
@@ -128,29 +149,41 @@ describe('notLeftThisStream', () => {
     expectOk(notLeftThisStream.check({ ...baseCtx, userStudents: [] }));
   });
 
-  it('выбывший из этого потока (в том числе старая запись без abandonDetails) — STUDENT_LEFT_THIS_STREAM', () => {
+  it('выбывший из этого потока, поток идёт (в том числе старая запись без abandonDetails) — STUDENT_LEFT_THIS_STREAM', () => {
     expectErr(
       notLeftThisStream.check({
         ...baseCtx,
+        stream: StreamAr.restore(streamStored('active')),
         userStudents: [student('abandoned')],
       }),
       'STUDENT_LEFT_THIS_STREAM',
     );
   });
 
-  it('выбыл из другого потока — ok', () => {
+  it('выбывший из этого потока, поток в наборе — ok: записывается снова той же записью', () => {
     expectOk(
       notLeftThisStream.check({
         ...baseCtx,
+        userStudents: [student('abandoned')],
+      }),
+    );
+  });
+
+  it('выбыл из другого потока, этот идёт — ok', () => {
+    expectOk(
+      notLeftThisStream.check({
+        ...baseCtx,
+        stream: StreamAr.restore(streamStored('active')),
         userStudents: [student('abandoned', { streamId: OTHER_STREAM })],
       }),
     );
   });
 
-  it('запись advanced в этом потоке — ok (блокирует только abandoned)', () => {
+  it('запись advanced в идущем потоке — ok (блокирует только abandoned)', () => {
     expectOk(
       notLeftThisStream.check({
         ...baseCtx,
+        stream: StreamAr.restore(streamStored('active')),
         userStudents: [student('advanced')],
       }),
     );

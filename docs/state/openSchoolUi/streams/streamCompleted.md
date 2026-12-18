@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/streams/streamCompleted`
 
-Выпускнику, у которого после удаления темы не останется основания остаться в группе студентов, сообщают о завершении потока; если у потока есть тема — когда она удалится.
+Выпускнику, у которого после удаления темы не останется основания остаться в группе студентов, сообщают о завершении потока с благодарностью; если у потока есть тема — до какого дня она останется и кто после неё останется в группе.
 
 Код: `platform/ui/src/streams/manage-stream/stream-completed.notification.ts`, `frontend/streams/logic/src/manage-stream/stream-completed.ncode.ts`, `frontend/streams/chat/src/manage-stream/stream-completed.view.ts`
 

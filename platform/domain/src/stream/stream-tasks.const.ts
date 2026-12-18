@@ -12,6 +12,8 @@ export const STREAM_TASK_KINDS = {
   groupOutsider: 'stream.groupOutsider',
   /** Заявка в идущий поток ждёт решения ментора потока. */
   enrollmentRequest: 'stream.enrollmentRequest',
+  /** Ушедший просится обратно в идущий поток: решение ментора потока. */
+  returnRequest: 'stream.returnRequest',
   /** Учёба студента стоит с 3-го дня или пауза кончилась, а он не вернулся: дело самому студенту. */
   studyStalled: 'stream.studyStalled',
   /** Студент не занимается с 7-го дня (после паузы — через 2 дня): дело ментору потока. */
@@ -40,6 +42,11 @@ export const StreamTaskRefs = {
   enrollmentRequest: v.object({
     studentId: F.uuid('записи-заявки'),
     userId: F.uuid('подавшего заявку'),
+    streamId: F.uuid('потока'),
+  }),
+  returnRequest: v.object({
+    studentId: F.uuid('записи ушедшего'),
+    userId: F.uuid('попросившегося'),
     streamId: F.uuid('потока'),
   }),
   studyStalled: v.object({

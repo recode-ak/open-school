@@ -172,6 +172,101 @@ const answerRequest = (kit: RuntimeKit) => {
   ]);
 };
 
+// — просьба вернуться (ментор) —
+
+const RETURNER = '00000000-0000-4000-8000-0000000a0779';
+const RETURN_RECORD = '00000000-0000-4000-8000-0000000e0779';
+const RETURN_REFS = {
+  studentId: RETURN_RECORD,
+  userId: RETURNER,
+  streamId: STREAM,
+} as const;
+
+/** Просьба: как ушёл, ник, прошлый отказ и прогресс (нет — расчётов нет). */
+type ReturnSeed = {
+  readonly who: 'self' | 'mentor' | 'platform';
+  readonly nick?: string;
+  readonly lastDecline?: { readonly at: number; readonly reason: string };
+  readonly progress?: boolean;
+};
+
+/**
+ * Просьба ждёт в списке потока: ушёл 12 нояб., подана 13 дек.; поток идёт;
+ * запись ушедшая — `getStudentProgress` (прогресс 7 из 20 или без расчётов).
+ */
+const answerReturn =
+  ({ who, nick, lastDecline, progress = true }: ReturnSeed) =>
+  (kit: RuntimeKit) => {
+    reply(kit, ListEnrollmentRequestsUcDef, {
+      requests: [
+        {
+          studentId: RETURN_RECORD,
+          userId: RETURNER,
+          requestedAt: NOW - 2 * DAY,
+          return: {
+            leftAt: Date.UTC(2026, 10, 12, 5),
+            ...(lastDecline === undefined ? {} : { lastDecline }),
+          },
+        },
+      ],
+    });
+    reply(kit, GetStreamUcDef, STREAM_VIEW);
+    reply(kit, GetUsersByIdsUcDef, [
+      profileOf(RETURNER, 'Тимур Ахметов', nick),
+    ]);
+    reply(kit, GetStudentProgressUcDef, {
+      student: {
+        uuid: RETURN_RECORD,
+        streamId: STREAM,
+        userId: RETURNER,
+        enrolledAt: NOW - 90 * DAY,
+        status: 'abandoned',
+        currentStepId: '00000000-0000-4000-8000-0000000e0002',
+        steps: [],
+        createdAt: NOW - 90 * DAY,
+        updatedAt: NOW - 2 * DAY,
+        version: 3,
+        abandonDetails: {
+          who,
+          cause:
+            who === 'self'
+              ? 'voluntary'
+              : who === 'platform'
+                ? 'inactivity'
+                : 'by_mentor',
+        },
+        outcome: { category: 'abandoned', signs: [] },
+        inProgress: false,
+        enrolled: false,
+        neverStarted: false,
+        passed: false,
+        session: {},
+      },
+      ...(progress
+        ? {
+            progress: {
+              module: { completed: 7, total: 20, percent: 35 },
+              projects: { completed: 1, total: 4, percent: 25 },
+              awaitsOutcome: false,
+              standing: 'on_track',
+              card: {
+                moduleProgress: { completed: 7, total: 20, percent: 35 },
+                medianTimeMinutes: null,
+                stepTimeBands: [],
+                hoursSinceLastActivity: 0,
+                inactiveDays: 0,
+                lagLevel: 'on_track',
+                idleFromStudy: false,
+                sessions: { count: 0, closed: 0, unclosed: 0 },
+              },
+              pause: NO_PAUSE,
+              tree: { projects: [] },
+            },
+          }
+        : {}),
+    });
+  };
+
 // — учёба стоит (студент) —
 
 const STUDY_REFS = {
@@ -444,6 +539,34 @@ const CASES: readonly CardCase[] = [
       answerRequest(kit);
       reply(kit, GetRequestQuestionnaireUcDef, { userId: APPLICANT });
     },
+  },
+  {
+    kind: STREAM_TASK_KINDS.returnRequest,
+    name: 'перестал учиться, ник и прогресс',
+    viewer: MENTOR,
+    refs: RETURN_REFS,
+    answer: answerReturn({ who: 'platform', nick: 'timur_a' }),
+  },
+  {
+    kind: STREAM_TASK_KINDS.returnRequest,
+    name: 'ушёл сам, прошлую просьбу отклонил',
+    viewer: MENTOR,
+    refs: RETURN_REFS,
+    answer: answerReturn({
+      who: 'self',
+      nick: 'timur_a',
+      lastDecline: {
+        at: Date.UTC(2026, 11, 3, 5),
+        reason: 'Поток ушёл далеко вперёд — приходи в весенний.',
+      },
+    }),
+  },
+  {
+    kind: STREAM_TASK_KINDS.returnRequest,
+    name: 'минимум: старая запись «снят ментором», без ника и прогресса',
+    viewer: MENTOR,
+    refs: RETURN_REFS,
+    answer: answerReturn({ who: 'mentor', progress: false }),
   },
   {
     kind: STREAM_TASK_KINDS.studyStalled,

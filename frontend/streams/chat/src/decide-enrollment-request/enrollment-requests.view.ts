@@ -16,8 +16,8 @@ const rowLabel = (name: string, day: string): string => {
 /**
  * «Заявки» в беседе: заголовок с названием потока и числом заявок, «Страница»
  * при нескольких страницах — или слова о том, что заявок нет. Строки подписаны
- * «имя — день подачи» в зоне места беседы; листание — рядом, «К потоку» —
- * отдельно.
+ * «имя — день подачи» в зоне места беседы, просьба вернуться — с «↩️ »
+ * впереди (SC-5 п. 5); листание — рядом, «К потоку» — отдельно.
  */
 export const EnrollmentRequestsView = ScreenPresenter.of(
   EnrollmentRequestsScreenDef,
@@ -53,7 +53,10 @@ export const EnrollmentRequestsView = ScreenPresenter.of(
         if (request === undefined) return option;
         return {
           ...option,
-          label: rowLabel(request.label, zone.formatDate(request.requestedAt)),
+          label: rowLabel(
+            request.return === true ? `↩️ ${request.label}` : request.label,
+            zone.formatDate(request.requestedAt),
+          ),
         };
       });
       return kit.message(

@@ -1507,7 +1507,7 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
     ['ждёт итога', 'active', { ...LEARNING, awaitsOutcome: true }],
     ['зачисленный', 'enrolled', LEARNING],
     ['ушёл', 'abandoned', LEARNING],
-    // красный: мутация `(status === 'active' || status === '<статус строки>')` в `studyGoes` (`student.ar.ts:1765`)
+    // красный: мутация `(status === 'active' || status === '<статус строки>')` в `StudentIdleChain.studyGoes` (`student-idle-chain.ts:369`)
     ['итог advanced', 'advanced', LEARNING],
     ['итог not_advanced', 'not_advanced', LEARNING],
     ['итог unfinished', 'unfinished', LEARNING],
@@ -1590,7 +1590,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
   it.each<KeepCase>([
     ['ушёл', 'abandoned', { notices }, LEARNING, 'STUDENT_NOT_STUDYING'],
     ['зачислен', 'enrolled', { notices }, LEARNING, 'STUDENT_NOT_STUDYING'],
-    // красный: мутация `status !== 'active' && status !== '<статус строки>'` (`student.ar.ts:1616`)
+    // красный: мутация `status !== 'active' && status !== '<статус строки>'` в `MentorKeepRule.keepRefusal` (`mentor-keep-rule.ts:63`)
     ...(['advanced', 'not_advanced', 'unfinished'] as const).map(
       (status): KeepCase => [
         `итог ${status}, отметки остались`,
@@ -3323,7 +3323,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
     },
   );
 
-  // красный: мутация `quiet: due.lapse === 'mentor' || due.lapse === '<шаг строки>'` (`student.ar.ts:1391`)
+  // красный: мутация `quiet: due.lapse === 'mentor' || due.lapse === '<шаг строки>'` в `StudentAr.noticeInactivity` (`student.ar.ts:1296`)
   it.each<[string, Partial<StudentState>, number, InactivityFacts, string[]]>([
     [
       'предупреждение студенту о записи',

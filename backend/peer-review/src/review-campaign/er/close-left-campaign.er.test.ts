@@ -48,7 +48,7 @@ const makeEr = () =>
 
 /** Кампания пары: окно открыто на 6 суток после `TEST_NOW`, если не сказано иное. */
 const seeded = (
-  subjectOutcome: 'completed_passed' | 'dropped',
+  subjectOutcome: 'completed_passed' | 'dropped' | 'never_started',
   over: Partial<ReviewCampaignState> = {},
 ): ReviewCampaignState =>
   campaign({
@@ -130,5 +130,53 @@ describe('CloseLeftCampaignEr — закрытие окна «ушёл»', () =>
       published: ctx.published,
       state: () => saved(),
     });
+  });
+});
+
+// Ушедший до старта записался снова в наборе (Ф3 leave-return, П-4а): событие
+// — `enrolled` той же записи, окно «ушёл» закрывается так же, как при
+// возврате. У новой записи кампании «ушёл» нет — ничего не пишется.
+function enrolled(
+  streamId = SCOPE,
+  userId = SUBJECT,
+): EnvelopeOf<typeof StudentEvents.enrolled> {
+  return {
+    ...StudentEvents.enrolled.make({
+      studentId: STUDENT,
+      userId,
+      streamId,
+      moduleId: '88888888-8888-4888-8888-888888888888',
+    }),
+    eventId: crypto.randomUUID(),
+    occurredAt: TEST_NOW,
+    aggregateId: STUDENT,
+    cause: { kind: 'request', requestId: 'r-2' },
+    correlationId: 'c-2',
+  };
+}
+
+describe('CloseLeftCampaignEr — записался снова в наборе (enrolled)', () => {
+  it('открытая «ушёл» пары — закрыта в момент записи', async () => {
+    const left = seeded('never_started');
+    campaigns.seed(left);
+
+    expectOk(await makeEr().handle(enrolled()));
+
+    expect(saved()).toEqual([
+      {
+        ...left,
+        expiresAt: TEST_NOW,
+        updatedAt: TEST_NOW,
+        version: left.version + 1,
+      },
+    ]);
+  });
+
+  it('новая запись: кампании пары нет — Ok без записи', async () => {
+    campaigns.seed(seeded('dropped', { subjectId: OTHER_SUBJECT }));
+
+    expectOk(await makeEr().handle(enrolled()));
+
+    expect(saved()).toEqual([]);
   });
 });

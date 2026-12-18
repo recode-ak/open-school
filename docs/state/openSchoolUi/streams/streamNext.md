@@ -14,7 +14,7 @@
 - → Читает UC: [Модуль](../../open-school/course/getModule.md), [Место модуля в курсе](../../open-school/course/getModulePlace.md), [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md)
 - ← Включает: [Что дальше?](chooseNext.md)
 - ← Ведёт на экран: [🤔 Что дальше?](streamCard.md#chooseNext)
-- ← Ведёт на экран: [🎓 Итог по модулю](studyOutcome.md), [🎓 Итог по модулю изменён](studyOutcomeChanged.md), [⏳ Тема потока скоро удалится](topicRemovalSoon.md)
+- ← Ведёт на экран: [🎓 Итог по модулю](studyOutcome.md), [🎓 Итог по модулю изменён](studyOutcomeChanged.md), [Ты больше не в группе студентов](topicGroupExcluded.md), [Ты больше не в группе студентов](topicGroupExcludedOnChoice.md), [⏳ Тема потока скоро удалится](topicRemovalSoon.md)
 
 ## Состав
 

@@ -67,8 +67,13 @@ const syncOf = (kind: string) =>
     // `received` не типизирован по Def: заглушка отвечает только на `syncTasks`
     .map(({ input }) => input as InputOf<typeof SyncTasksUcDef>)
     .find((input) => input.kind === kind);
-const { enrollmentRequest, studyStalled, studentIdle, outcomeDue } =
-  STREAM_TASK_KINDS;
+const {
+  enrollmentRequest,
+  returnRequest,
+  studyStalled,
+  studentIdle,
+  outcomeDue,
+} = STREAM_TASK_KINDS;
 
 describe('SyncStudentTasksJob', () => {
   it('ждущие заявки двух потоков — один syncTasks вида: ключ, refs, ментор своего потока, since — подача', async () => {
@@ -91,7 +96,7 @@ describe('SyncStudentTasksJob', () => {
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 4, failed: 0 });
+    expect(report).toEqual({ processed: 5, failed: 0 });
     expect(inputs()[0]).toEqual([
       'syncTasks',
       {
@@ -121,7 +126,47 @@ describe('SyncStudentTasksJob', () => {
       'system',
       'system',
       'system',
+      'system',
     ]);
+  });
+
+  it('ждущие просьбы вернуться — свой syncTasks вида: ключ — запись, ментор потока, since — подача просьбы; отклонённая — нет', async () => {
+    env.seedStudents(
+      studentState('abandoned', {
+        uuid: REQ_A,
+        userId: USER_A,
+        returnRequest: { at: AT_A, leftAt: AT_A - DAY },
+      }),
+      studentState('abandoned', {
+        uuid: REQ_B,
+        userId: USER_B,
+        streamId: OTHER_STREAM,
+        returnRequest: {
+          at: AT_A,
+          leftAt: AT_A - DAY,
+          declined: { at: AT_B, reason: 'Нет' },
+        },
+      }),
+      studentState('abandoned', {
+        uuid: testUuid(6),
+        streamId: GONE_STREAM,
+        returnRequest: { at: AT_A, leftAt: AT_A - DAY },
+      }),
+    );
+
+    await run();
+
+    expect(syncOf(returnRequest)).toEqual({
+      kind: returnRequest,
+      items: [
+        {
+          key: REQ_A,
+          refs: { studentId: REQ_A, userId: USER_A, streamId: STREAM },
+          executorIds: [MENTOR_ID],
+          since: AT_A,
+        },
+      ],
+    });
   });
 
   it('заявка без потока — пропуск', async () => {
@@ -140,16 +185,19 @@ describe('SyncStudentTasksJob', () => {
   it('ждущего нет — syncTasks каждого вида с пустым списком: так закрываются решённые без события', async () => {
     const report = await run();
 
-    expect(report).toEqual({ processed: 4, failed: 0 });
+    expect(report).toEqual({ processed: 5, failed: 0 });
     expect(inputs()).toEqual(
-      [enrollmentRequest, studyStalled, studentIdle, outcomeDue].map((kind) => [
-        'syncTasks',
-        { kind, items: [] },
-      ]),
+      [
+        enrollmentRequest,
+        returnRequest,
+        studyStalled,
+        studentIdle,
+        outcomeDue,
+      ].map((kind) => ['syncTasks', { kind, items: [] }]),
     );
   });
 
-  it('отказ syncTasks одного вида не останавливает другие — {processed: 3, failed: 1} и запись в лог', async () => {
+  it('отказ syncTasks одного вида не останавливает другие — {processed: 4, failed: 1} и запись в лог', async () => {
     tasks.answer(SyncTasksUcDef, ({ kind }) =>
       kind === enrollmentRequest
         ? CoreErrors.SERVER_INTERNAL.err()
@@ -158,7 +206,7 @@ describe('SyncStudentTasksJob', () => {
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 3, failed: 1 });
+    expect(report).toEqual({ processed: 4, failed: 1 });
     expect(syncOf(studentIdle)).toBeDefined();
     expect(env.ctx.logs.some((l) => l.level === 'error')).toBe(true);
   });
@@ -322,7 +370,7 @@ describe('SyncStudentTasksJob — дела простоя', () => {
     expect(syncOf(studentIdle)?.items).toEqual([]);
   });
 
-  it('четыре вида одним прогоном: заявки — по-прежнему', async () => {
+  it('все виды одним прогоном: заявки — по-прежнему', async () => {
     env.seedStudents(
       idle({ notices: [studentMark] }),
       studentState('requested', { uuid: REQ_A, userId: USER_A }),
@@ -330,7 +378,7 @@ describe('SyncStudentTasksJob — дела простоя', () => {
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 4, failed: 0 });
+    expect(report).toEqual({ processed: 5, failed: 0 });
     expect(syncOf(enrollmentRequest)?.items).toHaveLength(1);
     expect(syncOf(studyStalled)?.items).toHaveLength(1);
     expect(syncOf(studentIdle)?.items).toEqual([]);

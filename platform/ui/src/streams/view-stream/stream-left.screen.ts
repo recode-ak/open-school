@@ -1,4 +1,7 @@
-import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import {
+  GetGroupStandingUcDef,
+  GetStreamUcDef,
+} from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -7,19 +10,21 @@ import { StreamCardScreenDef } from './stream-card.screen';
 
 /**
  * «🚪 Ты покинул учёбу»: прощание после самовыхода — название потока и хвост
- * итога, как у дела «Учёба стоит». Экран читает только название потока:
- * прогресс сохранён, а событие `abandoned` уже ушло слушателям домена.
+ * итога, как у дела «Учёба стоит»; поток в наборе — свой хвост: шагов ещё
+ * нет, вернуться — записаться снова. Основания остаться в группе студентов
+ * нет (`getGroupStanding`, читается после ухода) — строка о группе: бот
+ * выводит из неё. Событие `abandoned` уже ушло слушателям домена.
  */
 export const StreamLeftScreenDef = ScreenDef.define({
   name: 'streamLeft',
   label: '🚪 Ты покинул учёбу',
   description:
-    'Прощание после ухода из потока: прогресс сохранён, дальше — карточка потока или главное меню.',
+    'Прощание после ухода из потока: прогресс сохранён (в наборе — записаться снова можно, пока идёт набор), без основания остаться в группе студентов — строка о выводе из неё; дальше — карточка потока или главное меню.',
   hint: 'Уход из потока подтверждён',
   params: v.strictObject({
     streamId: F.uuid('потока'),
   }),
-  reads: [GetStreamUcDef],
+  reads: [GetStreamUcDef, GetGroupStandingUcDef],
   data: v.object({
     streamTitle: v.optional(
       v.pipe(
@@ -27,10 +32,20 @@ export const StreamLeftScreenDef = ScreenDef.define({
         v.description('Название потока; нет — поток не прочитан'),
       ),
     ),
+    isEnrolling: v.optional(
+      F.boolean(
+        'Поток в наборе: хвост — записаться снова; нет — поток не прочитан',
+      ),
+    ),
+    leavesGroup: v.optional(
+      F.boolean(
+        'Основания остаться в группе студентов нет — строка о выводе из группы; нет поля — основание не прочитано',
+      ),
+    ),
   }),
   actions: {
     toStream: {
-      label: 'К потоку',
+      label: '📋 К потоку',
       description:
         'Возврат в карточку потока — для входа по ссылке, когда пути назад нет.',
       hint: 'Вернуться к карточке потока',
@@ -52,9 +67,36 @@ export const StreamLeftScreenDef = ScreenDef.define({
   examples: {
     left: {
       label: 'Уход из потока',
-      description: 'Человек сам покинул учёбу: прогресс сохранён.',
+      description:
+        'Человек сам покинул учёбу: прогресс сохранён; других оснований остаться в группе студентов нет — строка о выводе из неё.',
       params: { streamId: ENROLL_EXAMPLE.streamId },
-      data: { streamTitle: ENROLL_EXAMPLE.title },
+      data: {
+        streamTitle: ENROLL_EXAMPLE.title,
+        isEnrolling: false,
+        leavesGroup: true,
+      },
+    },
+    leftWithBasis: {
+      label: 'Уход, основание в группе осталось',
+      description:
+        'Человек учится в другом потоке (или есть другое основание): строки о группе нет.',
+      params: { streamId: ENROLL_EXAMPLE.streamId },
+      data: {
+        streamTitle: ENROLL_EXAMPLE.title,
+        isEnrolling: false,
+        leavesGroup: false,
+      },
+    },
+    leftEnrolling: {
+      label: 'Уход из потока в наборе',
+      description:
+        'Поток ещё в наборе: шагов нет — о прогрессе ни слова; вернуться — записаться снова на карточке, пока идёт набор; оснований остаться в группе нет — строка о выводе.',
+      params: { streamId: ENROLL_EXAMPLE.streamId },
+      data: {
+        streamTitle: ENROLL_EXAMPLE.title,
+        isEnrolling: true,
+        leavesGroup: true,
+      },
     },
   },
 });

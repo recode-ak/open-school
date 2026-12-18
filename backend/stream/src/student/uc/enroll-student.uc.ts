@@ -4,6 +4,7 @@ import {
   EnrollmentAttemptAr,
   type EnrollmentAttemptPair,
   EnrollStudentUcDef,
+  OwnStudentDqs,
   PassedModulesDqs,
   type StreamAr,
   StreamErrors,
@@ -102,11 +103,12 @@ export class EnrollStudentUc extends UseCaseFromDef<
   /**
    * Кодовое слово сверяется последним: у тех, кому записываться нельзя, оно не
    * тратится. Неверное слово — исход `ok` с записью попытки в той же единице
-   * работы: отказ UC ничего не пишет.
+   * работы: отказ UC ничего не пишет. В наборе своя ушедшая запись этого
+   * потока записывается снова (`reenroll`), иначе — новая запись.
    */
   protected async execute(
     { enrollmentKey }: Input,
-    { stream, userId, attempt, at }: Loaded,
+    { stream, userId, attempt, at, userStudents }: Loaded,
     uow: UnitOfWork,
   ): Promise<
     Result<
@@ -159,6 +161,18 @@ export class EnrollStudentUc extends UseCaseFromDef<
     if (entry === 'closed') {
       // biome-ignore lint/plugin: ERR-01: недостижимо — правило streamOpen отказывает закрытому потоку до execute
       throw new Error('Правило streamOpen пропустило закрытый поток');
+    }
+    // Ушедший до старта записывается снова той же записью (SC-9): своя
+    // запись этого потока — та же, что видит карточка (`OwnStudentDqs`).
+    const own = new OwnStudentDqs(userStudents).inStream(stream.uuid);
+    if (entry === 'enrollment' && own?.outcomeCategory() === 'abandoned') {
+      const reenrolled = own.reenroll(stream.view().moduleId, at);
+      if (!reenrolled.ok) {
+        // biome-ignore lint/plugin: ERR-01: недостижимо — запись выбрана по категории «ушёл», переход reenroll принимает только её
+        throw new Error('reenroll отказал ушедшей записи');
+      }
+      uow.register(own, this.resolve.students);
+      return ok({ outcome: 'enrolled', studentId: own.uuid });
     }
     // Вид входа выбрал поток: набор — зачисление, идущий — заявка ментору.
     const created = StudentAr.create(

@@ -6,7 +6,9 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { ReturnRequestScreenDef } from '../decide-return-request/return-request.screen';
 import { LONG_STUDENT_NAME } from '../shared/inactivity-data';
+import { RETURN_REQUEST_EXAMPLE } from '../shared/return-request-data';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
 import { EnrollmentRequestScreenDef } from './enrollment-request.screen';
 
@@ -47,7 +49,8 @@ const count = (about: string) =>
   v.pipe(v.number(), v.integer(), v.minValue(0), v.description(about));
 
 /**
- * «Заявки» с карточки потока: ждущие заявки в идущий поток, давние первыми,
+ * «Заявки» с карточки потока: ждущие заявки в идущий поток и просьбы ушедших
+ * вернуться (строка «↩️ имя — дата», экран просьбы), давние первыми,
  * по 8 на странице. Список и порядок отдаёт `ListEnrollmentRequestsUcDef`,
  * имена — одно чтение `GetUsersByIdsUcDef` на показанную страницу; экран их
  * не пересчитывает (DOM-18). Не-ментору чтение заявок отказывает — экран
@@ -83,6 +86,11 @@ export const EnrollmentRequestsScreenDef = ScreenDef.define({
             v.description('Имя заявителя; профиля нет — «Студент»'),
           ),
           requestedAt: F.timestamp('подачи заявки'),
+          return: v.optional(
+            F.boolean(
+              'Просьба ушедшего вернуться, а не заявка: строка ведёт на экран просьбы',
+            ),
+          ),
         }),
       ),
       v.description(
@@ -101,11 +109,14 @@ export const EnrollmentRequestsScreenDef = ScreenDef.define({
     open: {
       label: 'Открыть заявку',
       description:
-        'Заявка из строки списка: принять её или отклонить с причиной.',
+        'Заявка или просьба вернуться из строки списка: принять или отклонить с причиной; просьба — экран просьбы (сторис `decideReturnRequest`).',
       hint: 'Реши, принять ли заявку',
       input: v.object({ studentId: F.uuid('записи-заявки из строки') }),
       row: { list: 'requests', key: 'studentId', label: 'label' },
-      to: (): readonly AnyScreenDef[] => [EnrollmentRequestScreenDef],
+      to: (): readonly AnyScreenDef[] => [
+        EnrollmentRequestScreenDef,
+        ReturnRequestScreenDef,
+      ],
     },
     prev: {
       label: '◀️ Пред.',
@@ -162,6 +173,30 @@ export const EnrollmentRequestsScreenDef = ScreenDef.define({
         streamTitle: TITLE,
         total: 1,
         requests: [row(1, 'Алия Студентова')],
+        page: 0,
+        pages: 1,
+      },
+    },
+    withReturn: {
+      label: 'Заявка и просьба вернуться',
+      description:
+        'Просьба ушедшего вернуться — строкой «↩️ имя — дата» среди заявок, давние первыми.',
+      params: { streamId: STREAM },
+      data: {
+        streamTitle: TITLE,
+        total: 2,
+        requests: [
+          {
+            studentId: RETURN_REQUEST_EXAMPLE.studentId,
+            label: RETURN_REQUEST_EXAMPLE.name,
+            requestedAt: RETURN_REQUEST_EXAMPLE.requestedAt,
+            return: true,
+          },
+          {
+            ...row(2, 'Бауыржан Ахметов'),
+            requestedAt: RETURN_REQUEST_EXAMPLE.requestedAt + 24 * 60 * 60_000,
+          },
+        ],
         page: 0,
         pages: 1,
       },

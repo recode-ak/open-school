@@ -3,6 +3,7 @@ import { TEST_SCHOOL } from '@o-scl/assembly';
 import { REVIEW_TEXT_MAX_LENGTH } from '@o-scl/domain/peer-review/contract';
 import { StudentErrors } from '@o-scl/domain/stream/contract';
 import {
+  AlumniGroupExcludedNotificationDef,
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
   CourseCardScreenDef,
@@ -44,6 +45,10 @@ import {
   QuestionnaireInvitedNotificationDef,
   QuestionnaireScreenDef,
   RequestQuestionnaireScreenDef,
+  ReturnDeclinedNotificationDef,
+  ReturnRequestConfirmScreenDef,
+  ReturnRequestScreenDef,
+  ReturnRequestSentScreenDef,
   ReviewCampaignScreenDef,
   ReviewGuideScreenDef,
   ReviewHubScreenDef,
@@ -94,6 +99,8 @@ import {
   StudyProgressScreenDef,
   StudyStepScreenDef,
   TimeZoneScreenDef,
+  TopicGroupExcludedNotificationDef,
+  TopicGroupExcludedOnChoiceNotificationDef,
   TopicRemovalSoonNotificationDef,
   WishConfirmedNotificationDef,
   WishInvitedNotificationDef,
@@ -244,6 +251,18 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StreamCardScreenDef, 'longDescription'],
   [StreamCardScreenDef, 'noNick'],
   [StreamCardScreenDef, 'temporary'],
+  [StreamCardScreenDef, 'left'],
+  [StreamCardScreenDef, 'lapsed'],
+  [StreamCardScreenDef, 'leftNoProgress'],
+  [StreamCardScreenDef, 'returnPending'],
+  [StreamCardScreenDef, 'returnDeclined'],
+  [StreamCardScreenDef, 'leftClosed'],
+  [StreamCardScreenDef, 'leftEnrolling'],
+  [ReturnRequestConfirmScreenDef, 'confirm'],
+  [ReturnRequestConfirmScreenDef, 'pending'],
+  [ReturnRequestConfirmScreenDef, 'closed'],
+  [ReturnRequestConfirmScreenDef, 'studying'],
+  [ReturnRequestSentScreenDef, 'sent'],
   [StreamEditScreenDef, 'enrolling'],
   [StreamEditScreenDef, 'started'],
   [StreamEditScreenDef, 'completed'],
@@ -279,6 +298,8 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StreamEnrolledScreenDef, 'requested'],
   [StreamEnrolledScreenDef, 'notEnrolled'],
   [StreamLeftScreenDef, 'left'],
+  [StreamLeftScreenDef, 'leftWithBasis'],
+  [StreamLeftScreenDef, 'leftEnrolling'],
   [StreamNextScreenDef, 'advanced'],
   [StreamNextScreenDef, 'advancedChosen'],
   [StreamNextScreenDef, 'notAdvanced'],
@@ -435,6 +456,11 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [EnrollmentRequestsScreenDef, 'noName'],
   [EnrollmentRequestsScreenDef, 'longest'],
   [EnrollmentRequestsScreenDef, 'empty'],
+  [EnrollmentRequestsScreenDef, 'withReturn'],
+  [ReturnRequestScreenDef, 'pending'],
+  [ReturnRequestScreenDef, 'again'],
+  [ReturnRequestScreenDef, 'bare'],
+  [ReturnRequestScreenDef, 'decided'],
   [EnrollmentRequestScreenDef, 'pending'],
   [EnrollmentRequestScreenDef, 'noProfile'],
   [EnrollmentRequestScreenDef, 'decided'],
@@ -537,6 +563,17 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [GroupOutsiderExcludedNotificationDef, 'noLink'],
   [GroupOutsiderExcludedNotificationDef, 'long'],
   [GroupOutsiderExcludedNotificationDef, 'markdown'],
+  [AlumniGroupExcludedNotificationDef, 'withLink'],
+  [AlumniGroupExcludedNotificationDef, 'noDate'],
+  [AlumniGroupExcludedNotificationDef, 'noLink'],
+  [AlumniGroupExcludedNotificationDef, 'long'],
+  [AlumniGroupExcludedNotificationDef, 'markdown'],
+  [TopicGroupExcludedNotificationDef, 'removed'],
+  [TopicGroupExcludedNotificationDef, 'long'],
+  [TopicGroupExcludedNotificationDef, 'markdown'],
+  [TopicGroupExcludedOnChoiceNotificationDef, 'removed'],
+  [TopicGroupExcludedOnChoiceNotificationDef, 'long'],
+  [TopicGroupExcludedOnChoiceNotificationDef, 'markdown'],
   [StudentEnrolledNotificationDef, 'enrolled'],
   [StudentEnrolledNotificationDef, 'noName'],
   [StudentEnrolledNotificationDef, 'long'],
@@ -555,6 +592,11 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [StudentReinstatedNotificationDef, 'long'],
   [StudentReinstatedNotificationDef, 'markdown'],
   [StudentReinstatedNotificationDef, 'noTitle'],
+  [StudentReinstatedNotificationDef, 'onRequest'],
+  [ReturnDeclinedNotificationDef, 'declined'],
+  [ReturnDeclinedNotificationDef, 'long'],
+  [ReturnDeclinedNotificationDef, 'markdown'],
+  [ReturnDeclinedNotificationDef, 'noTitle'],
   [StudentKeptNotificationDef, 'withStep'],
   [StudentKeptNotificationDef, 'afterWarning'],
   [StudentKeptNotificationDef, 'noPauseLeft'],
@@ -571,6 +613,7 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [LapseReportedNotificationDef, 'long'],
   [LapseReportedNotificationDef, 'afterPause'],
   [StudentLapsedNotificationDef, 'lapsed'],
+  [StudentLapsedNotificationDef, 'withBasis'],
   [StudentLapsedNotificationDef, 'long'],
   [StudentLapsedNotificationDef, 'afterPause'],
   [LapseRecordedNotificationDef, 'named'],
@@ -1258,7 +1301,7 @@ const composedWith = async (
   ).messages;
 
 describe('запись на поток — представление', () => {
-  test('слово набирают сразу: у экрана со словом нет варианта «enterKey», «К потоку» есть', async () => {
+  test('слово набирают сразу: у экрана со словом нет варианта «enterKey», «📋 К потоку» есть', async () => {
     const options = optionsOf(await composed(StreamEnrollScreenDef, 'openKey'));
     const names = options.flatMap((option) =>
       'name' in option ? [option.name] : [],
@@ -1266,7 +1309,7 @@ describe('запись на поток — представление', () => {
 
     expect(names).not.toContain('enterKey');
     expect(names).not.toContain('join');
-    expect(options.map((option) => option.label)).toContain('К потоку');
+    expect(options.map((option) => option.label)).toContain('📋 К потоку');
   });
 });
 

@@ -132,6 +132,42 @@ describe('StudentFateDqs.forAbandoned', () => {
 
 // Страж согласия двух источников вида судьбы: ER берёт вид из имени события
 // (`completed` → completed, `abandoned` → left), Ar выводит его из исхода DQS.
+// Гонка реакций (leave-return Ф3, ответ на стоп): `enrolled` повторной записи
+// в наборе или `reinstated` может обогнать создание окна «ушёл» — состав
+// читается уже после, и запись события в нём снова не «ушёл».
+describe('StudentFateDqs.stillLeft — запись события всё ещё «ушёл»', () => {
+  it('запись события в составе — abandoned → да', () => {
+    const left = student(SUBJECT, 'abandoned');
+
+    expect(
+      new StudentFateDqs(members(left)).stillLeft({
+        studentId: left.studentId,
+      }),
+    ).toBe(true);
+  });
+
+  it.each(['enrolled', 'active'] as const)(
+    'запись события в составе — %s (записался снова, возвращён) → нет',
+    (status) => {
+      const back = student(SUBJECT, status);
+
+      expect(
+        new StudentFateDqs(members(back)).stillLeft({
+          studentId: back.studentId,
+        }),
+      ).toBe(false);
+    },
+  );
+
+  it('записи события нет в составе → да (как раньше: окно «забросил»)', () => {
+    expect(
+      new StudentFateDqs(members()).stillLeft({
+        studentId: crypto.randomUUID(),
+      }),
+    ).toBe(true);
+  });
+});
+
 describe('StudentFateDqs: исход даёт вид судьбы кампании', () => {
   const kindOf = (
     outcome: ReturnType<StudentFateDqs['forCompleted']>['outcome'],

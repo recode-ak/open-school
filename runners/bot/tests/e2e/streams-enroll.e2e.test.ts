@@ -68,6 +68,8 @@ const ACTIVE_STREAM = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
 
 const ENROLL = '📝 Записаться';
 const DROP = '🚪 Покинуть учёбу';
+/** «К потоку» экрана записи (SC-10 — со значком) и экрана «Вы записаны» (без него). */
+const ENROLL_TO_STREAM = '📋 К потоку';
 const TO_STREAM = 'К потоку';
 const MAIN_MENU = '↩️ Главное меню';
 const ENROLLED = 'Запись на поток прошла!';
@@ -164,7 +166,7 @@ describe('E2E: запись на поток (экран беседы)', () => {
     await guest.press(ENROLL);
 
     expect(labelsOfLast(guest)).toContain(ENROLL);
-    expect(labelsOfLast(guest)).toContain(TO_STREAM);
+    expect(labelsOfLast(guest)).toContain(ENROLL_TO_STREAM);
     expect(urlOf(guest, GROUP_BUTTON)).toBeUndefined();
     expect(await studentIn(world, GUEST_TG, PLAIN_STREAM)).toBeUndefined();
 
@@ -237,7 +239,7 @@ describe('E2E: приглашение → запись', () => {
     await wisher.press(ENROLL);
 
     expect(wisher.last().text).not.toContain(ENROLLED);
-    expect(labelsOfLast(wisher)).toContain(TO_STREAM);
+    expect(labelsOfLast(wisher)).toContain(ENROLL_TO_STREAM);
     const before = await studentIn(world, CANDIDATE_TG, stream.streamId);
     expect(before).toBeUndefined();
 
@@ -269,7 +271,7 @@ describe('E2E: лимит попыток кодового слова', () => {
     await world.cleanup();
   });
 
-  test('3. три неверных слова — «Осталось попыток» 2, 1, затем блокировка «Попробуй снова после ЧЧ:ММ» и «К потоку»; верное слово в блокировке не принято', async () => {
+  test('3. три неверных слова — «Осталось попыток» 2, 1, затем блокировка «Попробуй снова после ЧЧ:ММ» и «📋 К потоку»; верное слово в блокировке не принято', async () => {
     await openEnroll(guest, KEYED_ROW);
 
     await guest.say('wrong-1');
@@ -280,7 +282,7 @@ describe('E2E: лимит попыток кодового слова', () => {
 
     expect(guest.last().text).toContain(LOCK_NOTE);
     expect(guest.last().text).toMatch(/после \d{2}:\d{2}/);
-    expect(labelsOfLast(guest)).toContain(TO_STREAM);
+    expect(labelsOfLast(guest)).toContain(ENROLL_TO_STREAM);
 
     await guest.say(KEY);
 
@@ -293,12 +295,12 @@ describe('E2E: лимит попыток кодового слова', () => {
     for (const word of ['wrong-1', 'wrong-2', 'wrong-3']) await guest.say(word);
 
     clockOf(world).advance(14 * MINUTE);
-    await guest.press(TO_STREAM);
+    await guest.press(ENROLL_TO_STREAM);
     await guest.press(ENROLL);
     expect(guest.last().text).toContain(LOCK_NOTE);
 
     clockOf(world).advance(MINUTE);
-    await guest.press(TO_STREAM);
+    await guest.press(ENROLL_TO_STREAM);
     await guest.press(ENROLL);
 
     expect(guest.last().text).not.toContain(LOCK_NOTE);

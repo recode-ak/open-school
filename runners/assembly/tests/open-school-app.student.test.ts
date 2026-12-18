@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   CompleteStudentUcDef,
+  DropStudentUcDef,
   EnrollStudentUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
@@ -184,6 +185,112 @@ describe('OpenSchoolApp: события студента от UoW модуля s
     }
     expect(await file.exists()).toBe(true);
     expect(await file.json()).not.toEqual([]);
+  });
+});
+
+// Ушёл до старта и записался снова (leave-return Ф3, SC-9, П-4, П-4а) на
+// настоящей сборке: уход в наборе открывает окно отзывов «ушёл» и дело
+// ментору (`createStudentCampaign`, `openReviewTasks`); повторная запись — та
+// же запись, событие `enrolled` закрывает окно и дело (`closeLeftCampaign`,
+// `closeReviewTasks`), а прочие его потребители (`fulfillWish`,
+// `cancelOutsiderTasks`) отвечают успехом. Ветки реакций — у тестов ER.
+describe('OpenSchoolApp: ушёл в наборе и записался снова — окно «ушёл» закрыто, реакции enrolled без ошибок', () => {
+  const LEAVER = '44444444-4444-4444-8444-444444444444';
+  let tmp: TempDir;
+  let dir: string;
+  let app: OpenSchoolApp;
+  let bus: SettlingBus;
+
+  const leaver = new UserCaller(
+    userSubject({ uuid: LEAVER, roles: ['SUBSCRIBER'] }),
+  );
+  const enroll = async () =>
+    expectOk(
+      await app.apiApp.dispatch(
+        StreamModuleDef,
+        EnrollStudentUcDef.command({ streamId: ENROLL_STREAM }),
+        leaver,
+        testTrace(),
+      ),
+    );
+  const json = async <T>(path: string): Promise<T> =>
+    JSON.parse(await readFile(join(dir, path), 'utf8')) as T;
+
+  beforeAll(async () => {
+    tmp = TempDir.create('open-school-app-reenroll-');
+    dir = tmp.path;
+    await mkdir(join(dir, 'streams'), { recursive: true });
+    await Bun.write(
+      join(dir, 'streams', 'streams.json'),
+      JSON.stringify([enrollingStream]),
+    );
+    const logger = new ConsoleLogger();
+    bus = new SettlingBus(new InProcEventBus(logger));
+    app = new OpenSchoolApp(env(dir), { logger, eventBus: bus });
+  });
+
+  afterAll(async () => {
+    await bus.delivered();
+    tmp.dispose();
+  });
+
+  test('запись → уход → запись снова: та же запись «зачислен», окно и дело «ушёл» закрыты, реакции второй enrolled — успех', async () => {
+    const first = await enroll();
+    if (first.outcome !== 'enrolled') throw new Error(first.outcome);
+    await bus.delivered();
+    expectOk(
+      await app.apiApp.dispatch(
+        StreamModuleDef,
+        DropStudentUcDef.command({
+          streamId: ENROLL_STREAM,
+          studentId: first.studentId,
+        }),
+        leaver,
+        testTrace(),
+      ),
+    );
+    await bus.delivered();
+    type Campaign = {
+      uuid: string;
+      subjectId: string;
+      expiresAt: number;
+      payload: { subjectOutcome: string };
+    };
+    const [opened] = await json<Campaign[]>('peer-review/campaigns.json');
+    expect(opened?.payload.subjectOutcome).toBe('never_started');
+    const before = (await oplogRecords(dir)).length;
+
+    const again = await enroll();
+    await bus.delivered();
+
+    expect(again).toEqual({ outcome: 'enrolled', studentId: first.studentId });
+    const rows = await json<Array<{ userId: string; status: string }>>(
+      'streams/students.json',
+    );
+    expect(
+      rows.filter((r) => r.userId === LEAVER).map((r) => r.status),
+    ).toEqual(['enrolled']);
+    const [closed] = await json<Campaign[]>('peer-review/campaigns.json');
+    expect(closed?.expiresAt).toBeLessThanOrEqual(Date.now());
+    const tasks =
+      await json<Array<{ key: string; status: string; outcome?: string }>>(
+        'task/tasks.json',
+      );
+    const windowTasks = tasks.filter((t) => t.key === opened?.uuid);
+    expect(windowTasks).not.toHaveLength(0);
+    expect(windowTasks.map((t) => t.outcome)).toEqual(
+      windowTasks.map(() => 'cancelled'),
+    );
+    const reactions = (await oplogRecords(dir))
+      .slice(before)
+      .filter((r) => r.kind === 'eventReaction');
+    expect(reactions.map((r) => `${r.module}/${r.op}`).sort()).toEqual([
+      'peer-review/closeLeftCampaign',
+      'peer-review/closeReviewTasks',
+      'stream/cancelOutsiderTasks',
+      'wish/fulfillWish',
+    ]);
+    expect(reactions.filter((r) => !r.result.ok)).toEqual([]);
   });
 });
 

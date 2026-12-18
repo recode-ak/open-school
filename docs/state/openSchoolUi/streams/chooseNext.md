@@ -13,6 +13,8 @@
 - Старт: [🤔 Что дальше?](streamNext.md)
 - Уведомление [🎓 Итог по модулю](studyOutcome.md), событие [Студент завершил модуль потока](../../open-school/stream/events.md#student/completed) → [🤔 Что дальше?](streamNext.md)
 - Уведомление [🎓 Итог по модулю изменён](studyOutcomeChanged.md), событие [Ментор сменил исход модуля](../../open-school/stream/events.md#student/outcomeChanged) → [🤔 Что дальше?](streamNext.md)
+- Уведомление [Ты больше не в группе студентов](topicGroupExcluded.md), событие [Тема потока удалена](../../open-school/stream/events.md#stream/topicRemoved) → [🤔 Что дальше?](streamNext.md)
+- Уведомление [Ты больше не в группе студентов](topicGroupExcludedOnChoice.md), событие [Студент выбрал, что дальше](../../open-school/stream/events.md#student/nextPreferenceChosen) → [🤔 Что дальше?](streamNext.md)
 - Уведомление [⏳ Тема потока скоро удалится](topicRemovalSoon.md), событие [Скорое удаление темы объявлено](../../open-school/stream/events.md#stream/topicRemovalAnnounced) → [🤔 Что дальше?](streamNext.md)
 - Действие [🤔 Что дальше?](streamCard.md#chooseNext) на экране [Карточка потока](streamCard.md) → [🤔 Что дальше?](streamNext.md)
 

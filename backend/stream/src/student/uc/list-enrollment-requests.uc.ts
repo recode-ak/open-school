@@ -16,7 +16,10 @@ import type { StreamDeps, StreamUser } from '../../stream.module';
 type Loaded = { readonly stream: StreamAr };
 type Input = ParsedInputOf<typeof ListEnrollmentRequestsUcDef>;
 
-/** `requestedAt` — `enrolledAt` заявки: момент подачи. */
+/**
+ * Заявки и просьбы вернуться — `StreamMembersDqs.requests`: `requestedAt` —
+ * момент подачи, `return` — только у просьбы.
+ */
 export class ListEnrollmentRequestsUc extends UseCaseFromDef<
   typeof ListEnrollmentRequestsUcDef,
   StreamDeps,
@@ -42,9 +45,19 @@ export class ListEnrollmentRequestsUc extends UseCaseFromDef<
     const students = await this.resolve.students.findByStream(streamId);
     const requests = new StreamMembersDqs(stream, students)
       .requests()
-      .map((student) => {
-        const { uuid, userId, enrolledAt } = student.view();
-        return { studentId: uuid, userId, requestedAt: enrolledAt };
+      .map(({ student, requestedAt, isReturn }) => {
+        const { uuid, userId } = student.view();
+        const request = { studentId: uuid, userId, requestedAt };
+        if (!isReturn) return request;
+        const leftAt = student.endedAt() ?? requestedAt;
+        const lastDecline = student.lastReturnDecline();
+        return {
+          ...request,
+          return: {
+            leftAt,
+            ...(lastDecline === undefined ? {} : { lastDecline }),
+          },
+        };
       });
     return ok({ requests });
   }

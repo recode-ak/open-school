@@ -1,4 +1,5 @@
 import {
+  AlumniGroupExcludedNotificationDef,
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
   CompletableTaskPlugDef,
@@ -23,6 +24,11 @@ import {
   LapseWarningNotificationDef,
   PauseReportedNotificationDef,
   RequestQuestionnaireScreenDef,
+  ReturnDeclinedNotificationDef,
+  ReturnRequestConfirmScreenDef,
+  ReturnRequestScreenDef,
+  ReturnRequestSentScreenDef,
+  ReturnRequestTaskPlugDef,
   StartDueTaskPlugDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
@@ -53,6 +59,8 @@ import {
   StudentReinstatedNotificationDef,
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
+  TopicGroupExcludedNotificationDef,
+  TopicGroupExcludedOnChoiceNotificationDef,
   TopicRemovalSoonNotificationDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
@@ -335,6 +343,27 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
           await import('./review-outsiders/group-outsider-excluded.ncode')
         ).GroupOutsiderExcludedNotificationCode(),
     ),
+    CodeLoader.notification(
+      AlumniGroupExcludedNotificationDef,
+      async () =>
+        new (
+          await import('./review-alumni/alumni-group-excluded.ncode')
+        ).AlumniGroupExcludedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      TopicGroupExcludedNotificationDef,
+      async () =>
+        new (
+          await import('./choose-next/topic-group-excluded.ncode')
+        ).TopicGroupExcludedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      TopicGroupExcludedOnChoiceNotificationDef,
+      async () =>
+        new (
+          await import('./choose-next/topic-group-excluded-on-choice.ncode')
+        ).TopicGroupExcludedOnChoiceNotificationCode(),
+    ),
     CodeLoader.plug(
       GroupJoinTaskPlugDef,
       async () =>
@@ -450,6 +479,41 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./view-stream/completable-task.pcode')
         ).CompletableTaskPlugCode(),
+    ),
+    CodeLoader.screen(
+      ReturnRequestConfirmScreenDef,
+      async () =>
+        new (
+          await import('./request-return/return-request-confirm.scode')
+        ).ReturnRequestConfirmScreenCode(),
+    ),
+    CodeLoader.screen(
+      ReturnRequestSentScreenDef,
+      async () =>
+        new (
+          await import('./request-return/return-request-sent.scode')
+        ).ReturnRequestSentScreenCode(),
+    ),
+    CodeLoader.screen(
+      ReturnRequestScreenDef,
+      async () =>
+        new (
+          await import('./decide-return-request/return-request.scode')
+        ).ReturnRequestScreenCode(facts.now),
+    ),
+    CodeLoader.notification(
+      ReturnDeclinedNotificationDef,
+      async () =>
+        new (
+          await import('./decide-return-request/return-declined.ncode')
+        ).ReturnDeclinedNotificationCode(),
+    ),
+    CodeLoader.plug(
+      ReturnRequestTaskPlugDef,
+      async () =>
+        new (
+          await import('./decide-return-request/return-request-task.pcode')
+        ).ReturnRequestTaskPlugCode(),
     ),
     // gen:codes
   ]);

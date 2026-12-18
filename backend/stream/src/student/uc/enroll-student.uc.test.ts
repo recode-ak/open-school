@@ -230,6 +230,72 @@ describe('EnrollStudentUc — отказы', () => {
   });
 });
 
+// Ушедший до старта (SC-9, К-11): в наборе записывается снова той же
+// записью — `reenroll`, а не новая запись; переход и его поля — в
+// `student.ar.reenroll.test.ts`, правило — в `student.rules.test.ts`.
+describe('EnrollStudentUc — набор: ушедший записывается снова той же записью', () => {
+  const left = () =>
+    studentState('abandoned', {
+      abandonDetails: { who: 'self', cause: 'voluntary' },
+    });
+
+  it('исход enrolled с прежним studentId; запись снова «зачислен», enrolledAt — момент записи; новой записи нет', async () => {
+    env.seedStudents(left());
+    env.ctx.setNow(T0 + MINUTE);
+
+    const studentId = await enrolled();
+
+    expect(studentId).toBe(left().uuid);
+    expect(env.students.restoredOrThrow(studentId).snapshot()).toMatchObject({
+      status: 'enrolled',
+      enrolledAt: T0 + MINUTE,
+    });
+    expect(env.rows().map((row) => row.uuid)).toEqual([left().uuid]);
+  });
+
+  it('событие enrolled прежней записи — единственное', async () => {
+    env.seedStudents(left());
+
+    await enrolled();
+
+    expect(env.ctx.published.map((e) => [e.name, e.payload])).toEqual([
+      [
+        'stream.student.enrolled',
+        {
+          studentId: left().uuid,
+          userId: USER,
+          streamId: STREAM,
+          moduleId: MODULE,
+        },
+      ],
+    ]);
+  });
+
+  it('поток со словом, слово неверное — wrong_key, попытка учтена; запись «ушёл» не тронута, событий нет', async () => {
+    keyed();
+    env.seedStudents(left());
+
+    const res = await wrong();
+
+    expect(res).toEqual({ outcome: 'wrong_key', attemptsLeft: 2 });
+    expect(env.attempts.saved).toHaveLength(1);
+    expect(env.students.saved).toEqual([]);
+    expect(env.ctx.published).toEqual([]);
+  });
+
+  it('поток со словом, слово верное — запись снова «зачислен»', async () => {
+    keyed();
+    env.seedStudents(left());
+
+    const studentId = await enrolled({ enrollmentKey: KEY });
+
+    expect(studentId).toBe(left().uuid);
+    expect(env.students.restoredOrThrow(studentId).snapshot().status).toBe(
+      'enrolled',
+    );
+  });
+});
+
 describe('EnrollStudentUc — идущий поток: заявка', () => {
   it('поток со словом, слово верное — исход requested со studentId; студент requested без шагов, enrolledAt — момент подачи', async () => {
     running({ enrollmentKey: KEY });

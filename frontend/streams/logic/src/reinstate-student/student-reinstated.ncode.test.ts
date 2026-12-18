@@ -120,6 +120,25 @@ describe('studentReinstated — данные', () => {
   );
 });
 
+describe('studentReinstated — по просьбе', () => {
+  test('SC-5 п. 4. payload с onRequest — признак в данных: «ментор принял твою просьбу»', async () => {
+    const result = await code.load(
+      stubOf().notificationContext({
+        place: PLACE,
+        payload: { ...payload, onRequest: true },
+      }),
+    );
+
+    expect(result).toStrictEqual(
+      ok({
+        onRequest: true,
+        streamTitle: 'Поток 1',
+        progress: { completed: 7, total: 20 },
+      }),
+    );
+  });
+});
+
 describe('studentReinstated — общая часть', () => {
   test('название и ссылка в группу — из StreamEntryNotice, прогресс — рядом', async () => {
     const stub = stubOf().answer(GetGroupInviteUcDef, ok({ inviteUrl: URL }));

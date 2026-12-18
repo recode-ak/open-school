@@ -212,3 +212,45 @@ describe('CloseReviewTasksEr — возврат студента', () => {
     expect(closes()).toEqual([]);
   });
 });
+
+// Ушедший до старта записался снова в наборе (Ф3 leave-return, П-4а): событие
+// — `enrolled` той же записи; дела окна «ушёл» снимаются, как при возврате.
+// У новой записи окна «ушёл» нет — вызова нет.
+const enrolled = () =>
+  ({
+    ...StudentEvents.enrolled.make({
+      studentId: STUDENT,
+      userId: IDS.alice,
+      streamId: IDS.scope,
+      moduleId: '88888888-8888-4888-8888-888888888888',
+    }),
+    ...meta(STUDENT),
+  }) as const;
+
+describe('CloseReviewTasksEr — записался снова в наборе (enrolled)', () => {
+  it('окно «ушёл» пары есть → оба дела окна отменены', async () => {
+    const left = leftWindow({
+      payload: { subjectOutcome: 'never_started', mentorId: IDS.mentor },
+    });
+    campaigns.seed(left);
+
+    expectOk(await er().handle(enrolled()));
+
+    expect(closes()).toEqual([
+      [
+        'closeTasks',
+        { kind: mentorReview, key: left.uuid, outcome: 'cancelled' },
+      ],
+      [
+        'closeTasks',
+        { kind: subjectReviews, key: left.uuid, outcome: 'cancelled' },
+      ],
+    ]);
+  });
+
+  it('новая запись: окна «ушёл» нет → вызова нет', async () => {
+    expectOk(await er().handle(enrolled()));
+
+    expect(closes()).toEqual([]);
+  });
+});

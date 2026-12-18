@@ -10,6 +10,7 @@ import {
   STREAM_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
+import { GROUP_LEAVE_LINE } from '@o-scl/ui';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
@@ -316,6 +317,8 @@ describe('срок без занятий: цепочка до записи «п�
     await world.settled();
 
     expect(linesWith(andrey(), LAPSED)).toHaveLength(1);
+    // Другой учёбы и ролей у Андрея нет — строка о выводе из группы (SC-2, К-13).
+    expect(linesWith(andrey(), LAPSED)[0]?.text).toContain(GROUP_LEAVE_LINE);
     const recorded = linesWith(mentor(), RECORDED_ANY);
     expect(recorded).toHaveLength(1);
     expect(recorded[0]?.text).toContain(RECORDED);
@@ -396,6 +399,8 @@ describe('срок без занятий: цепочка до записи «п�
     await world.settled();
 
     expect(linesWith(andrey(), DROPPED)).toHaveLength(1);
+    // Основание читается уже после ухода: другого нет — строка о группе (SC-1).
+    expect(linesWith(andrey(), DROPPED)[0]?.text).toContain(GROUP_LEAVE_LINE);
     expect(linesWith(mentor(), RECORDED_ANY)).toEqual([]);
     expect(linesWith(andrey(), LAPSED)).toEqual([]);
     expect(await recordOf(world)).toMatchObject({

@@ -1,7 +1,13 @@
 import { ContactLinks, MENTORING_WORDS } from '@o-scl/fe-profile-chat/public';
 import { LocalZone } from '@o-scl/kernel';
-import { GROUP_INVITE_TEXTS, StreamCardScreenDef } from '@o-scl/ui';
+import {
+  GROUP_INVITE_TEXTS,
+  RETURN_REQUEST_TEXTS,
+  StreamCardScreenDef,
+} from '@o-scl/ui';
+import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import { LeftLines } from '../shared/left-lines';
 
 /**
  * Предел описания в карточке, знаков: остальные строки карточки укладываются
@@ -17,6 +23,30 @@ const cut = (text: string): string => {
     : `${chars.slice(0, DESCRIPTION_LIMIT - 1).join('')}…`;
 };
 
+/** Своя ушедшая запись в данных карточки. */
+type Left = NonNullable<DataOf<typeof StreamCardScreenDef>['left']>;
+
+/**
+ * Строки ухода и просьбы вернуться: первая — как ушёл и прогресс (закрытый
+ * поток — без прогресса, с «вернуться нельзя»); затем ждущая просьба либо
+ * прошлый отказ и строка о кнопке.
+ */
+const appendLeft = (text: TextBuilder, left: Left, zone: LocalZone): void => {
+  if (left.closed) {
+    text.text(LeftLines.closed(left.how));
+    return;
+  }
+  text.text(LeftLines.head(left.how, left.progress));
+  if (left.pendingAt !== undefined) {
+    text.line().text(LeftLines.pending(left.pendingAt, zone));
+    return;
+  }
+  if (left.lastDecline !== undefined) {
+    text.line().text(LeftLines.lastDecline(left.lastDecline));
+  }
+  text.line().text(`${RETURN_REQUEST_TEXTS.offer}.`);
+};
+
 /**
  * Карточка потока в беседе: название, описание, ментор (ник ссылкой, без ника
  * — только имя, связь через «👤 Ментор»), старт — дата и время по зоне места
@@ -24,7 +54,9 @@ const cut = (text: string): string => {
  * модуля — только когда они есть. Кодовое слово видит тот, кто вправе править поток; остальным
  * — только признак «запись по слову». Действия и «Назад» — вид и
  * автокнопка беседы. У своей живой записи — строка про заявку; кнопка-ссылка
- * «Войти в группу» — действие экрана.
+ * «Войти в группу» — действие экрана. Своя ушедшая запись — абзац ухода и
+ * просьбы вернуться после строк потока; ушёл из потока в наборе — строка
+ * «записаться снова можно, пока идёт набор» над кнопками.
  */
 export const StreamCardView = ScreenPresenter.of(StreamCardScreenDef, {
   render: ({ data, context }, kit) => {
@@ -95,6 +127,13 @@ export const StreamCardView = ScreenPresenter.of(StreamCardScreenDef, {
       text.line().bold('🔑 Кодовое слово:').text(' не задано');
     } else if (!mayEdit && data.requiresEnrollmentKey) {
       text.line().text('🔑 Запись по кодовому слову');
+    }
+    if (data.left !== undefined) {
+      text.paragraph();
+      appendLeft(text, data.left, zone);
+    }
+    if (data.leftInEnrollment === true) {
+      text.paragraph().text(LeftLines.enrolling());
     }
     if (data.groupInviteUrl !== undefined) {
       text.paragraph().text(GROUP_INVITE_TEXTS.note);

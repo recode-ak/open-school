@@ -51,6 +51,45 @@ describe('GetStudentInStreamUc', () => {
     });
   });
 
+  it('ушедший с просьбой вернуться: ждёт — дата подачи; прошлый отказ — дата и причина (сам человек)', async () => {
+    env.seedStudents(
+      studentState('abandoned', {
+        abandonDetails: { who: 'self', cause: 'voluntary' },
+        returnRequest: {
+          at: 30,
+          leftAt: 10,
+          declined: { at: 20, reason: 'Поток ушёл далеко вперёд' },
+        },
+      }),
+    );
+
+    const res = expectOk(await ask());
+
+    expect(res.returnRequest).toEqual({
+      pendingAt: 30,
+      lastDecline: { at: 20, reason: 'Поток ушёл далеко вперёд' },
+    });
+  });
+
+  it('просьба отклонена — только прошлый отказ; просьб не было — поля нет', async () => {
+    env.seedStudents(
+      studentState('abandoned', {
+        returnRequest: {
+          at: 10,
+          leftAt: 5,
+          declined: { at: 20, reason: 'Нет' },
+        },
+      }),
+    );
+    expect(expectOk(await ask()).returnRequest).toEqual({
+      lastDecline: { at: 20, reason: 'Нет' },
+    });
+
+    env = makeEnv();
+    env.seedStudents(studentState('abandoned'));
+    expect('returnRequest' in expectOk(await ask())).toBe(false);
+  });
+
   it('записи в потоке нет — пустой ответ, не ошибка', async () => {
     env.seedStudents();
 

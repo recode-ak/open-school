@@ -21,6 +21,7 @@ import {
   MODULE,
   MODULE_TITLE,
   memberUserId,
+  RETURN_AT,
   refuse,
   START,
   STUDENT_RECORD,
@@ -860,6 +861,189 @@ describe('карточка потока — «Покинуть учёбу»', ()
       kind: 'available',
     });
     expect('activeStudentId' in (screen.view().data as object)).toBe(false);
+  });
+});
+
+describe('карточка потока — ушедший и просьба вернуться', () => {
+  // Своя ушедшая запись идущего или закрытого потока — поле `left`: как ушёл
+  // (`abandonDetails.who`), прогресс «пройдено из» (`getStudentProgress`),
+  // закрыт ли поток (`acceptsEntry` из `getStream`), своя просьба (ждёт,
+  // прошлый отказ) — из `getStudentInStream`. Набор — без `left`: ушедший
+  // записывается снова, у карточки — только признак `leftInEnrollment` (Ф3).
+  const running = (extra: Parameters<typeof streamOf>[1] = {}) =>
+    new StreamsWorld().withStream(
+      streamOf(1, { status: 'active', isEnrolling: false, ...extra }),
+    );
+
+  const leftOf = (screen: Opened) =>
+    (screen.view().data as { left?: unknown }).left;
+
+  test('ушёл сам, поток идёт: left — self, прогресс 7 из 20, открыт; «Попроситься обратно» вместо «Записаться»', async () => {
+    const screen = await open(
+      running().withLeftRecord(STREAM, 'self').withOwnProgress(7, 20).kit(),
+    );
+
+    expect(leftOf(screen)).toEqual({
+      how: 'self',
+      progress: { completed: 7, total: 20 },
+      closed: false,
+    });
+    expect(actionOf(screen, 'askReturn')?.availability).toEqual({
+      kind: 'available',
+    });
+    expect(actionNames(screen)).not.toContain('enroll');
+  });
+
+  test.each([
+    ['platform', 'lapsed'],
+    ['mentor', 'other'],
+  ] as const)('ушёл по %s: left.how — %s', async (leftBy, how) => {
+    const screen = await open(
+      running().withLeftRecord(STREAM, leftBy).withOwnProgress(7, 20).kit(),
+    );
+
+    expect(leftOf(screen)).toMatchObject({ how });
+  });
+
+  test('сведений об уходе нет: left.how — other', async () => {
+    const screen = await open(
+      running().withLeftRecord(STREAM).withOwnProgress(7, 20).kit(),
+    );
+
+    expect(leftOf(screen)).toMatchObject({ how: 'other' });
+  });
+
+  test('прогресс не прочитался: left без progress, кнопка есть', async () => {
+    const screen = await open(running().withLeftRecord(STREAM, 'self').kit());
+
+    expect(leftOf(screen)).toEqual({ how: 'self', closed: false });
+    expect(actionNames(screen)).toContain('askReturn');
+  });
+
+  test('прогресс читается по своей записи', async () => {
+    const kit = running()
+      .withLeftRecord(STREAM, 'self')
+      .withOwnProgress(7, 20)
+      .kit();
+
+    await open(kit);
+
+    expect(
+      callsOf(kit, 'getStudentProgress').map((call) => call.input),
+    ).toEqual([{ studentId: STUDENT_RECORD }]);
+  });
+
+  test('просьба ждёт: left.pendingAt — дата подачи, «Попроситься обратно» скрыта', async () => {
+    const screen = await open(
+      running()
+        .withLeftRecord(STREAM, 'platform', { pendingAt: RETURN_AT })
+        .withOwnProgress(7, 20)
+        .kit(),
+    );
+
+    expect(leftOf(screen)).toMatchObject({ pendingAt: RETURN_AT });
+    expect(actionNames(screen)).not.toContain('askReturn');
+    expect(actionNames(screen)).not.toContain('enroll');
+  });
+
+  test('прошлую просьбу отклонили: left.lastDecline — причина, кнопка снова есть', async () => {
+    const screen = await open(
+      running()
+        .withLeftRecord(STREAM, 'self', {
+          lastDecline: { at: RETURN_AT, reason: 'Поток ушёл вперёд' },
+        })
+        .withOwnProgress(7, 20)
+        .kit(),
+    );
+
+    expect(leftOf(screen)).toEqual({
+      how: 'self',
+      progress: { completed: 7, total: 20 },
+      closed: false,
+      lastDecline: 'Поток ушёл вперёд',
+    });
+    expect(actionNames(screen)).toContain('askReturn');
+  });
+
+  test.each(['completed', 'archived'] as const)(
+    'поток %s: left.closed, прогресс не читается, кнопки нет',
+    async (status) => {
+      const kit = running({ status })
+        .withLeftRecord(STREAM, 'self')
+        .withOwnProgress(7, 20)
+        .kit();
+
+      const screen = await open(kit);
+
+      expect(leftOf(screen)).toEqual({ how: 'self', closed: true });
+      expect(callsOf(kit, 'getStudentProgress')).toEqual([]);
+      expect(actionNames(screen)).not.toContain('askReturn');
+      expect(actionNames(screen)).not.toContain('enroll');
+    },
+  );
+
+  test('поток в наборе: left нет, признак leftInEnrollment, «Записаться» как у новичка (SC-9)', async () => {
+    const screen = await open(
+      new StreamsWorld()
+        .withStream(streamOf(1))
+        .withLeftRecord(STREAM, 'self')
+        .withOwnProgress(0, 20)
+        .kit(),
+    );
+
+    expect(leftOf(screen)).toBeUndefined();
+    expect(screen.view().data).toMatchObject({ leftInEnrollment: true });
+    expect(actionOf(screen, 'enroll')?.availability).toEqual({
+      kind: 'available',
+    });
+    expect(actionNames(screen)).not.toContain('askReturn');
+  });
+
+  test.each([
+    ['записи нет', (world: StreamsWorld) => world],
+    ['живая запись', (world: StreamsWorld) => world.withActive(VIEWER, STREAM)],
+  ] as const)(
+    'поток в наборе, %s: признака leftInEnrollment нет',
+    async (_, seed) => {
+      const screen = await open(
+        seed(new StreamsWorld().withStream(streamOf(1))).kit(),
+      );
+
+      expect('leftInEnrollment' in (screen.view().data as object)).toBe(false);
+    },
+  );
+
+  test('ушёл из идущего потока: признака leftInEnrollment нет, строки ухода — в left', async () => {
+    const screen = await open(
+      running().withLeftRecord(STREAM, 'self').withOwnProgress(7, 20).kit(),
+    );
+
+    expect('leftInEnrollment' in (screen.view().data as object)).toBe(false);
+  });
+
+  test('живая запись: left нет', async () => {
+    const screen = await open(
+      running().withActive(VIEWER, STREAM).withOwnProgress(7, 20).kit(),
+    );
+
+    expect(leftOf(screen)).toBeUndefined();
+    expect(actionNames(screen)).not.toContain('askReturn');
+  });
+
+  test('«📨 Попроситься обратно» — переход на подтверждение этого потока', async () => {
+    const screen = await open(
+      running().withLeftRecord(STREAM, 'self').withOwnProgress(7, 20).kit(),
+    );
+
+    const outcome = await screen.act({
+      action: 'askReturn',
+      revision: 1,
+      trace,
+    });
+
+    expect(outcome).toEqual(
+      movedTo('returnRequestConfirm', { streamId: STREAM }),
+    );
   });
 });
 

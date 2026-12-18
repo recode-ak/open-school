@@ -129,6 +129,9 @@ export { StreamNextChosenScreenDef } from './streams/choose-next/stream-next-cho
 export { STREAM_NEXT_TEXTS } from './streams/choose-next/stream-next-data';
 export { StudyOutcomeNotificationDef } from './streams/choose-next/study-outcome.notification';
 export { StudyOutcomeChangedNotificationDef } from './streams/choose-next/study-outcome-changed.notification';
+export { TopicGroupExcludedNotificationDef } from './streams/choose-next/topic-group-excluded.notification';
+export type { TopicGroupExcluded } from './streams/choose-next/topic-group-excluded.types';
+export { TopicGroupExcludedOnChoiceNotificationDef } from './streams/choose-next/topic-group-excluded-on-choice.notification';
 export { DecideEnrollmentRequestStoryDef } from './streams/decide-enrollment-request/decide-enrollment-request.story';
 export { EnrollmentApprovedNotificationDef } from './streams/decide-enrollment-request/enrollment-approved.notification';
 export { EnrollmentDeclinedNotificationDef } from './streams/decide-enrollment-request/enrollment-declined.notification';
@@ -143,6 +146,10 @@ export { GroupJoinRequestLingeredNotificationDef } from './streams/decide-group-
 export { GroupJoinRequestReceivedNotificationDef } from './streams/decide-group-join/group-join-request-received.notification';
 export { GroupJoinTaskPlugDef } from './streams/decide-group-join/group-join-task.plug';
 export { GroupRequestScreenDef } from './streams/decide-group-join/group-request.screen';
+export { DecideReturnRequestStoryDef } from './streams/decide-return-request/decide-return-request.story';
+export { ReturnDeclinedNotificationDef } from './streams/decide-return-request/return-declined.notification';
+export { ReturnRequestScreenDef } from './streams/decide-return-request/return-request.screen';
+export { ReturnRequestTaskPlugDef } from './streams/decide-return-request/return-request-task.plug';
 export { EnrollInStreamStoryDef } from './streams/enroll-in-stream/enroll-in-stream.story';
 export { StreamEnrollScreenDef } from './streams/enroll-in-stream/stream-enroll.screen';
 export { StreamEnrolledScreenDef } from './streams/enroll-in-stream/stream-enrolled.screen';
@@ -168,6 +175,10 @@ export { NewStreamStoryDef } from './streams/new-stream/new-stream.story';
 export { StreamCreateScreenDef } from './streams/new-stream/stream-create.screen';
 export { StreamModulePickScreenDef } from './streams/new-stream/stream-module-pick.screen';
 export { StudentReinstatedNotificationDef } from './streams/reinstate-student/student-reinstated.notification';
+export { RequestReturnStoryDef } from './streams/request-return/request-return.story';
+export { ReturnRequestConfirmScreenDef } from './streams/request-return/return-request-confirm.screen';
+export { ReturnRequestSentScreenDef } from './streams/request-return/return-request-sent.screen';
+export { AlumniGroupExcludedNotificationDef } from './streams/review-alumni/alumni-group-excluded.notification';
 export { AlumniReviewScreenDef } from './streams/review-alumni/alumni-review.screen';
 export { AlumniReviewDueNotificationDef } from './streams/review-alumni/alumni-review-due.notification';
 export { ReviewAlumniStoryDef } from './streams/review-alumni/review-alumni.story';
@@ -179,6 +190,8 @@ export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
   DROP_STUDY_AFTER,
+  DROP_STUDY_AFTER_ENROLLING,
+  GROUP_LEAVE_LINE,
   IDLE_MENTOR_ADVICE,
   IDLE_PAUSE_TEXTS,
   KEEP_TERM_TEXTS,
@@ -189,8 +202,13 @@ export {
   PauseReportedNotificationDef,
 } from './streams/shared/pause-reported.notification';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
+export {
+  RETURN_DECISION_TEXTS,
+  RETURN_REQUEST_TEXTS,
+} from './streams/shared/return-request-data';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
 export {
+  GROUP_EXCLUDED_TEXTS,
   GROUP_OUTSIDER_NOTES,
   GROUP_REQUEST_TEXTS,
 } from './streams/shared/student-group-data';

@@ -1,3 +1,4 @@
+import type { Timestamp } from 'dmg-core';
 import type { MemberStatus, StudentStatus } from '../student/student.state';
 import type { StudentEntry } from '../student/student.types';
 
@@ -27,6 +28,16 @@ export type StreamStudentFact = {
 export type CompletionBlockers = {
   readonly withoutOutcome: readonly string[];
   readonly requests: number;
+};
+
+/**
+ * Ждущее решения ментора: заявка в поток или просьба ушедшего вернуться
+ * (`isReturn`) и момент подачи (`StreamMembersDqs.requests`).
+ */
+export type PendingRequest<R> = {
+  readonly student: R;
+  readonly requestedAt: Timestamp;
+  readonly isReturn: boolean;
 };
 
 /** Факт об участнике потока: запись без заявки и отклонённой заявки. */

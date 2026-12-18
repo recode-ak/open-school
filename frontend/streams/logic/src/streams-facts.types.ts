@@ -4,4 +4,6 @@ export type StreamsFacts = {
   communityUrl: string;
   /** Зона школы (IANA): день и время старта в приветствии темы потока. */
   schoolTimeZone: string;
+  /** Часы приложения: «сколько ждёт» просьба вернуться на экране ментора; нет — системные. */
+  now?: () => number;
 };

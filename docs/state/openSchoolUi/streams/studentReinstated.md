@@ -33,12 +33,13 @@
 
 ## Свойства
 
-- `examples`: reinstated, noLink, noProgress, long, markdown, noTitle
+- `examples`: reinstated, onRequest, noLink, noProgress, long, markdown, noTitle
 
 ### `data`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
+| `onRequest` | boolean | нет | Ментор принял просьбу человека вернуться — «ментор принял твою просьбу»; нет — «ментор вернул тебя» |
 | `streamTitle` | string | нет | Название потока |
 | `progress` | object (поля — в Def) | нет | Сохранённый прогресс по модулю; нет — не прочитан |
 | `inviteUrl` | string | нет | Ссылка школы в группу студентов с заявкой; домен её не отдал — поля нет |
