@@ -1,9 +1,7 @@
 import {
-  type GroupBasisFacts,
   GroupExclusionsDqs,
   ListGroupExclusionsUcDef,
   type StreamModuleDef,
-  type StudentAr,
 } from '@o-scl/domain/stream';
 import { type Identified, ok } from 'dmg-core';
 import {
@@ -11,16 +9,13 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
-import { GroupFactsCollector } from '../../group-participant/group-facts.collector';
-import { GroupParticipantId } from '../../group-participant/group-participant-id';
+import {
+  GroupFactsCollector,
+  type RecordBasis,
+} from '../../group-participant/group-facts.collector';
 import type { StreamDeps } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof ListGroupExclusionsUcDef>;
-type Loaded = {
-  readonly left: StudentAr | undefined;
-  readonly userRecords: readonly StudentAr[];
-  readonly facts: GroupBasisFacts;
-};
 
 /**
  * Кого исключить из группы студентов (D-UI-59): query без субъекта сам читает
@@ -33,7 +28,7 @@ type Loaded = {
 export class ListGroupExclusionsUc extends UseCaseFromDef<
   typeof ListGroupExclusionsUcDef,
   StreamDeps,
-  Loaded,
+  RecordBasis,
   Identified
 > {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
@@ -41,27 +36,12 @@ export class ListGroupExclusionsUc extends UseCaseFromDef<
   }
 
   protected async load({ studentId }: Input) {
-    const left = await this.resolve.students.findById(studentId);
-    const userId = left?.view().userId;
-    const userRecords =
-      userId === undefined
-        ? []
-        : await this.resolve.students.findByUser(userId);
-    const participant =
-      userId === undefined
-        ? undefined
-        : await this.resolve.participants.findById(
-            GroupParticipantId.of(this.resolve.schoolId, userId),
-          );
-    const facts: GroupBasisFacts = await new GroupFactsCollector(
-      this.resolve,
-    ).basis(userId, userRecords, participant);
-    return ok({ left, userRecords, facts });
+    return ok(await new GroupFactsCollector(this.resolve).ofRecord(studentId));
   }
 
   protected async execute(
     _: Input,
-    { left, userRecords, facts }: Loaded,
+    { left, userRecords, facts }: RecordBasis,
     __: UnitOfWork,
   ) {
     return ok(new GroupExclusionsDqs(left, userRecords, facts).exclusions());

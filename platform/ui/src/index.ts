@@ -130,6 +130,7 @@ export { STREAM_NEXT_TEXTS } from './streams/choose-next/stream-next-data';
 export { StudyOutcomeNotificationDef } from './streams/choose-next/study-outcome.notification';
 export { StudyOutcomeChangedNotificationDef } from './streams/choose-next/study-outcome-changed.notification';
 export { TopicGroupExcludedNotificationDef } from './streams/choose-next/topic-group-excluded.notification';
+export type { TopicGroupExcluded } from './streams/choose-next/topic-group-excluded.types';
 export { TopicGroupExcludedOnChoiceNotificationDef } from './streams/choose-next/topic-group-excluded-on-choice.notification';
 export { DecideEnrollmentRequestStoryDef } from './streams/decide-enrollment-request/decide-enrollment-request.story';
 export { EnrollmentApprovedNotificationDef } from './streams/decide-enrollment-request/enrollment-approved.notification';

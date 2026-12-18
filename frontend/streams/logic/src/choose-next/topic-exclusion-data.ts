@@ -3,6 +3,7 @@ import { LocalZone } from '@o-scl/kernel';
 import {
   SchoolHubScreenDef,
   StreamNextScreenDef,
+  type TopicGroupExcluded,
   type TopicGroupExcludedNotificationDef,
 } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
@@ -12,12 +13,6 @@ import type { Address, NotificationLoadContext } from 'dmg-ui';
 type Read = NotificationLoadContext<
   typeof TopicGroupExcludedNotificationDef
 >['read'];
-
-/** Данные сообщения о выводе после удаления темы. */
-type TopicExclusion = {
-  readonly streamTitle: string;
-  readonly endedDay?: string;
-};
 
 /**
  * Данные и ссылки сообщения о выводе из группы после удаления темы потока —
@@ -33,7 +28,7 @@ export class TopicExclusionData {
     read: Read,
     streamId: string,
     timeZone: string,
-  ): Promise<Result<TopicExclusion, DomainError>> {
+  ): Promise<Result<TopicGroupExcluded, DomainError>> {
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) return stream;
     const { title, completedAt } = stream.value;

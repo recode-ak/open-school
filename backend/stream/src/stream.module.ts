@@ -109,6 +109,7 @@ import { ListAlumniReviewUc } from './student/uc/list-alumni-review.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
+import { ListTopicChoiceExclusionsUc } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
 import { RequestReturnUc } from './student/uc/request-return.uc';
 import { ReturnSessionUc } from './student/uc/return-session.uc';
@@ -213,6 +214,7 @@ export const streamMap = {
     takePause: TakePauseUc,
     acceptGroupLeave: AcceptGroupLeaveUc,
     listGroupExclusions: ListGroupExclusionsUc,
+    listTopicChoiceExclusions: ListTopicChoiceExclusionsUc,
     setNextPreference: SetNextPreferenceUc,
     startSession: StartSessionUc,
     continueSession: ContinueSessionUc,

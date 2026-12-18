@@ -23,6 +23,16 @@ export type PersonBasis = {
   readonly facts: GroupBasisFacts;
 };
 
+/**
+ * Запись из события и её человек: все его записи и факты оснований; записи
+ * нет — пустые записи и факты без человека.
+ */
+export type RecordBasis = {
+  readonly left: StudentAr | undefined;
+  readonly userRecords: readonly StudentAr[];
+  readonly facts: GroupBasisFacts;
+};
+
 /** Участник группы без основания с его записями студента и фактами оснований. */
 export type OutsiderLoaded = GroupOutsiderCandidate & {
   readonly participant: GroupParticipantAr;
@@ -84,6 +94,25 @@ export class GroupFactsCollector {
       records,
       facts: await this.basis(userId, records, participant),
     };
+  }
+
+  /**
+   * Запись по id, все записи её человека и факты оснований — одна загрузка
+   * для запросов вывода по событию записи (исключение и получатели сообщения
+   * о выводе).
+   */
+  async ofRecord(studentId: string): Promise<RecordBasis> {
+    const left = await this.deps.students.findById(studentId);
+    const userId = left?.view().userId;
+    if (userId === undefined) {
+      return {
+        left,
+        userRecords: [],
+        facts: await this.basis(undefined, [], undefined),
+      };
+    }
+    const { records, facts } = await this.ofPerson(userId);
+    return { left, userRecords: records, facts };
   }
 
   /**

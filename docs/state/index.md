@@ -17,7 +17,7 @@
 |---|---|
 | Модуль | 8 |
 | Агрегат | 17 |
-| UC | 136 |
+| UC | 137 |
 | Реакция на событие | 31 |
 | Задание | 14 |
 | Доменное правило | 20 |
@@ -116,7 +116,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="openSchoolBot/reaction-alumniRemovalExclusion"></a>Исключить выпускника после «Убрать» `openSchoolBot/reaction-alumniRemovalExclusion` | Организатор убрал выпускника при пересмотре — если у человека не осталось оснований, его исключают из группы студентов. У человека может быть две записи-выпускника: повтор безвреден, исключение идемпотентно. Сбой Telegram — недоставка, команда домена остаётся выполненной. | operation: exclude | → Уведомляется событием: [Выпускника убрали из группы студентов](open-school/stream/events.md#student/alumniRemoved)<br>→ Читает UC: [Кого исключить из группы студентов](open-school/stream/listGroupExclusions.md) |
+| <a id="openSchoolBot/reaction-alumniRemovalExclusion"></a>Исключить выпускника после «Убрать» `openSchoolBot/reaction-alumniRemovalExclusion` | Организатор убрал выпускника при пересмотре — если у человека не осталось оснований, его исключают из группы студентов. У человека с двумя записями-выпускниками событие на каждую, а цель исключения даёт одна — убранная последней (П-7); сообщение о выводе пишет уведомление `alumniGroupExcluded`, не эта реакция. Сбой Telegram — недоставка, команда домена остаётся выполненной. | operation: exclude | → Уведомляется событием: [Выпускника убрали из группы студентов](open-school/stream/events.md#student/alumniRemoved)<br>→ Читает UC: [Кого исключить из группы студентов](open-school/stream/listGroupExclusions.md) |
 | <a id="openSchoolBot/reaction-groupJoinApproval"></a>Одобрить заявку в группу студентов `openSchoolBot/reaction-groupJoinApproval` | Заявка одобрена по основанию или организатором — бот одобряет заявку в Telegram. Сбой Telegram — недоставка, команда домена остаётся выполненной. | operation: approve | → Уведомляется событием: [Заявка на вход одобрена](open-school/stream/events.md#group-participant/joinApproved)<br>→ Читает UC: [Кого пустить в группу по одобренной заявке](open-school/stream/listJoinApprovals.md) |
 | <a id="openSchoolBot/reaction-groupJoinDecline"></a>Отклонить заявку в группу студентов `openSchoolBot/reaction-groupJoinDecline` | Организатор отклонил заявку — бот отклоняет её в Telegram; причину и слово организатора человеку пишет уведомление `groupJoinDeclined`, не эта реакция. Сбой Telegram — недоставка, команда домена остаётся выполненной. | operation: decline | → Уведомляется событием: [Заявка на вход отклонена](open-school/stream/events.md#group-participant/joinDeclined)<br>→ Читает UC: [Кого убрать из ожидающих по отклонённой заявке](open-school/stream/listJoinDeclines.md) |
 | <a id="openSchoolBot/reaction-outsiderExclusion"></a>Исключить участника без основания из группы студентов `openSchoolBot/reaction-outsiderExclusion` | Организатор исключил участника без основания — бот исключает его из группы студентов; причину и путь назад человеку пишет уведомление `groupOutsiderExcluded`, не эта реакция. Сбой Telegram — недоставка, команда домена остаётся выполненной. | operation: exclude | → Уведомляется событием: [Посторонний исключён из группы студентов](open-school/stream/events.md#group-participant/outsiderExcluded)<br>→ Читает UC: [Кого вывести из группы по исключению постороннего](open-school/stream/listOutsiderExclusions.md) |

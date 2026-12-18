@@ -107,6 +107,7 @@ import { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+import { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 import { RequestReturnUcDef } from './student/uc/request-return.uc';
 import { ReturnSessionUcDef } from './student/uc/return-session.uc';
@@ -177,6 +178,7 @@ export const StreamModuleDef = ModuleDef.define({
     TakePauseUcDef,
     AcceptGroupLeaveUcDef,
     ListGroupExclusionsUcDef,
+    ListTopicChoiceExclusionsUcDef,
     ListOwnStudentsUcDef,
     GetUserStudyUcDef,
     SetNextPreferenceUcDef,

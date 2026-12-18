@@ -25,7 +25,7 @@ export class GroupExclusionsDqs {
   constructor(
     private readonly left: ReadonlyAr<StudentAr> | undefined,
     private readonly userRecords: readonly ReadonlyAr<StudentAr>[],
-    facts: GroupBasisFacts,
+    private readonly facts: GroupBasisFacts,
   ) {
     this.bases = new GroupBasesDqs(userRecords, facts);
   }
@@ -36,6 +36,20 @@ export class GroupExclusionsDqs {
     if (this.bases.hasBasis()) return [];
     if (!this.decides(this.left)) return [];
     return [{ community: STUDENT_GROUP_KEY, person: this.left.view().userId }];
+  }
+
+  /**
+   * Цели вывода, который случился из-за удаления темы потока записи: те же
+   * `exclusions()`, но только если тема её потока удалена. Повод — смена
+   * выбора «что дальше»: у убранного при пересмотре выпускника тема может
+   * быть жива, и сообщение «тема удалена» было бы неправдой (V1 ревью Ф4).
+   */
+  afterTopicRemoval(): GroupMemberTarget[] {
+    if (this.left === undefined) return [];
+    if (!this.facts.removedTopicStreamIds.has(this.left.view().streamId)) {
+      return [];
+    }
+    return this.exclusions();
   }
 
   /**

@@ -9,7 +9,7 @@ import { StreamNextScreenDef } from './stream-next.screen';
 import {
   TOPIC_EXCLUDED_IDS,
   TopicGroupExcludedData,
-  topicGroupExcludedExamples,
+  TopicGroupExcludedExamples,
 } from './topic-group-excluded-data';
 
 /**
@@ -37,5 +37,7 @@ export const TopicGroupExcludedNotificationDef = NotificationDef.define({
   reads: [GetStreamUcDef],
   data: TopicGroupExcludedData,
   links: () => [StreamNextScreenDef, SchoolHubScreenDef],
-  examples: topicGroupExcludedExamples({ streamId: TOPIC_EXCLUDED_IDS.stream }),
+  examples: TopicGroupExcludedExamples.of({
+    streamId: TOPIC_EXCLUDED_IDS.stream,
+  }),
 });

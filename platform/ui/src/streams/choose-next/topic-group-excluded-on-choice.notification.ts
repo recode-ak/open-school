@@ -1,6 +1,6 @@
 import {
   GetStreamUcDef,
-  ListGroupExclusionsUcDef,
+  ListTopicChoiceExclusionsUcDef,
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
 import { NotificationDef } from 'dmg-ui';
@@ -9,15 +9,17 @@ import { StreamNextScreenDef } from './stream-next.screen';
 import {
   TOPIC_EXCLUDED_IDS,
   TopicGroupExcludedData,
-  topicGroupExcludedExamples,
+  TopicGroupExcludedExamples,
 } from './topic-group-excluded-data';
 
 /**
  * То же сообщение о выводе из группы, что `topicGroupExcluded` (SC-12, К-15),
  * по второму поводу: выпускник сменил выбор «что дальше» («Пока не решил»)
  * после удаления темы потока — оснований остаться больше нет (П-5). Получатели
- * — тот же список, по которому бот исключает (`ListGroupExclusionsUcDef`):
- * пусто — сообщения нет, при каждой смене выбора — запрос.
+ * — `ListTopicChoiceExclusionsUcDef`: тот же вывод, по которому бот исключает
+ * (`ListGroupExclusionsUcDef`), но только если тема потока записи удалена —
+ * убранный при пересмотре выпускник с живой темой сообщения не получает (V1
+ * ревью Ф4); пусто — сообщения нет, при каждой смене выбора — запрос.
  */
 export const TopicGroupExcludedOnChoiceNotificationDef = NotificationDef.define(
   {
@@ -28,14 +30,14 @@ export const TopicGroupExcludedOnChoiceNotificationDef = NotificationDef.define(
     event: StudentEvents.nextPreferenceChosen,
     recipients: {
       from: 'query',
-      uc: ListGroupExclusionsUcDef,
+      uc: ListTopicChoiceExclusionsUcDef,
       input: { studentId: 'studentId' },
       fields: ['person'],
     },
     reads: [GetStreamUcDef],
     data: TopicGroupExcludedData,
     links: () => [StreamNextScreenDef, SchoolHubScreenDef],
-    examples: topicGroupExcludedExamples({
+    examples: TopicGroupExcludedExamples.of({
       studentId: TOPIC_EXCLUDED_IDS.student,
       userId: TOPIC_EXCLUDED_IDS.user,
       streamId: TOPIC_EXCLUDED_IDS.stream,

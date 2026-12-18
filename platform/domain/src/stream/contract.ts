@@ -211,6 +211,7 @@ export { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+export { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 export { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 export { RequestReturnUcDef } from './student/uc/request-return.uc';
 export { ReturnSessionUcDef } from './student/uc/return-session.uc';

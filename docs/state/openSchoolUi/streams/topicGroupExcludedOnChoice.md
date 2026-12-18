@@ -10,14 +10,14 @@
 
 ## Получатели
 
-выход UC [Кого исключить из группы студентов](../../open-school/stream/listGroupExclusions.md) (ребро `recipients`), вход: `studentId` ← payload `studentId`; поля выхода `person`
+выход UC [Кого известить о выводе после смены выбора](../../open-school/stream/listTopicChoiceExclusions.md) (ребро `recipients`), вход: `studentId` ← payload `studentId`; поля выхода `person`
 
 ## Связи
 
 - → Ведёт на экран: [Школа](../school/schoolHub.md), [🤔 Что дальше?](streamNext.md)
 - → Уведомляется событием: [Студент выбрал, что дальше](../../open-school/stream/events.md#student/nextPreferenceChosen)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md)
-- → Получатели из UC: [Кого исключить из группы студентов](../../open-school/stream/listGroupExclusions.md)
+- → Получатели из UC: [Кого известить о выводе после смены выбора](../../open-school/stream/listTopicChoiceExclusions.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства

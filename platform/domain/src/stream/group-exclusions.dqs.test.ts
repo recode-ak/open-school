@@ -10,7 +10,9 @@ import type { GroupBasisFacts, GroupMemberTarget } from './student-group.types';
 // `group-bases.dqs.test.ts`; здесь — вывод исключения: цель, «основание есть —
 // не исключать», «записи нет» и одна цель на «Убрать» человека с двумя
 // записями-выпускниками (П-7: событие `alumniRemoved` — на каждую запись, вывод
-// и сообщение о нём — одни).
+// и сообщение о нём — одни); вывод по смене выбора, о котором говорит
+// сообщение «тема удалена», — только когда тема потока записи удалена (V1
+// ревью Ф4).
 
 const STREAM_A = 'a1111111-1111-4111-8111-111111111111';
 const STREAM_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -121,6 +123,59 @@ describe('GroupExclusionsDqs', () => {
       expect(
         new GroupExclusionsDqs(left, [removed, left], NO_FACTS).exclusions(),
       ).toEqual(TARGET);
+    });
+  });
+
+  describe('вывод по смене выбора после удаления темы (`afterTopicRemoval`)', () => {
+    const TARGET: GroupMemberTarget[] = [
+      { community: STUDENT_GROUP_KEY, person: USER },
+    ];
+    const graduate = (extra: Partial<StudentState> = {}) =>
+      recordOf('advanced', { streamId: STREAM_A, completedAt: 0, ...extra });
+    const topicRemoved: GroupBasisFacts = {
+      ...NO_FACTS,
+      removedTopicStreamIds: new Set([STREAM_A]),
+    };
+
+    it('тема потока записи удалена, оснований нет — цель', () => {
+      const record = graduate();
+
+      expect(
+        new GroupExclusionsDqs(
+          record,
+          [record],
+          topicRemoved,
+        ).afterTopicRemoval(),
+      ).toEqual(TARGET);
+    });
+
+    it('тема жива, запись убрана при пересмотре — вывод не от темы: пусто', () => {
+      const record = graduate({
+        alumniReview: { decision: 'removed', at: T1 },
+      });
+
+      expect(
+        new GroupExclusionsDqs(record, [record], NO_FACTS).afterTopicRemoval(),
+      ).toEqual([]);
+      expect(
+        new GroupExclusionsDqs(record, [record], NO_FACTS).exclusions(),
+      ).toEqual(TARGET);
+    });
+
+    it('тема удалена, но основание есть (учится в другом потоке) — пусто', () => {
+      const record = graduate();
+      const other = recordOf('active', {
+        uuid: OTHER_STUDENT,
+        streamId: STREAM_B,
+      });
+
+      expect(
+        new GroupExclusionsDqs(
+          record,
+          [record, other],
+          topicRemoved,
+        ).afterTopicRemoval(),
+      ).toEqual([]);
     });
   });
 });

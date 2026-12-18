@@ -28,30 +28,40 @@ const EXAMPLE = {
   endedDay: '2026-12-01',
 } as const;
 
-/** Примеры сообщения — общие для обоих поводов; `payload` — у каждого свой. */
-export const topicGroupExcludedExamples = <P>(payload: P) => ({
-  removed: {
-    label: 'Тема удалена',
-    description:
-      'Тема потока удалена, оснований остаться в группе нет: день завершения потока, кто остаётся в группе, путь назад — «Что дальше?» или запись на поток.',
-    payload,
-    data: { ...EXAMPLE },
-  },
-  long: {
-    label: 'Длинное название',
-    description:
-      'Длинное название потока — проверка лимитов сообщения мессенджера.',
-    payload,
-    data: { ...EXAMPLE, streamTitle: LONG_STREAM_TITLE },
-  },
-  markdown: {
-    label: 'Спецсимволы MarkdownV2',
-    description:
-      'Название потока со спецсимволами MarkdownV2 — проверка экранирования.',
-    payload,
-    data: { ...EXAMPLE, streamTitle: MARKDOWN_STREAM_TITLE },
-  },
-});
+/**
+ * Примеры сообщения о выводе после удаления темы — общие для обоих поводов:
+ * данные одни, `payload` у каждого повода свой (своё событие).
+ */
+export class TopicGroupExcludedExamples {
+  private constructor() {}
+
+  /** Три примера (`removed`, `long`, `markdown`) с payload повода. */
+  static of<P>(payload: P) {
+    return {
+      removed: {
+        label: 'Тема удалена',
+        description:
+          'Тема потока удалена, оснований остаться в группе нет: день завершения потока, кто остаётся в группе, путь назад — «Что дальше?» или запись на поток.',
+        payload,
+        data: { ...EXAMPLE },
+      },
+      long: {
+        label: 'Длинное название',
+        description:
+          'Длинное название потока — проверка лимитов сообщения мессенджера.',
+        payload,
+        data: { ...EXAMPLE, streamTitle: LONG_STREAM_TITLE },
+      },
+      markdown: {
+        label: 'Спецсимволы MarkdownV2',
+        description:
+          'Название потока со спецсимволами MarkdownV2 — проверка экранирования.',
+        payload,
+        data: { ...EXAMPLE, streamTitle: MARKDOWN_STREAM_TITLE },
+      },
+    };
+  }
+}
 
 /** Идентификаторы payload примеров. */
 export const TOPIC_EXCLUDED_IDS = {

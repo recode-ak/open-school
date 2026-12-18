@@ -1,11 +1,5 @@
-import { GROUP_EXCLUDED_TEXTS } from '@o-scl/ui';
+import { GROUP_EXCLUDED_TEXTS, type TopicGroupExcluded } from '@o-scl/ui';
 import { DayText } from '../shared/day-text';
-
-/** Данные сообщения: название потока и день его завершения. */
-type TopicExclusion = {
-  readonly streamTitle: string;
-  readonly endedDay?: string;
-};
 
 /**
  * Текст «Ты больше не в группе студентов школы» после удаления темы потока
@@ -17,7 +11,7 @@ type TopicExclusion = {
 export class TopicGroupExcludedText {
   private constructor() {}
 
-  static of({ streamTitle, endedDay }: TopicExclusion): string {
+  static of({ streamTitle, endedDay }: TopicGroupExcluded): string {
     const removed =
       endedDay === undefined
         ? `Тема потока «${streamTitle}» удалена.`
