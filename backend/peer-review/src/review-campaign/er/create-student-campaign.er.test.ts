@@ -331,6 +331,18 @@ describe('CreateStudentCampaignEr — ушедший уже вернулся к 
       'never_started',
     ]);
   });
+
+  it('completed, запись события в составе — advanced (уже не «ушёл»): защита не для завершения, кампания «завершил» создана', async () => {
+    streams.answer(GetStreamMembersUcDef, () =>
+      ok(fullMembers({ ...member(SUBJECT, 'advanced'), studentId: STUDENT })),
+    );
+
+    expectOk(await makeEr().handle(completed()));
+
+    expect(stored().map((c) => c.payload.subjectOutcome)).toEqual([
+      'completed_passed',
+    ]);
+  });
 });
 
 describe('CreateStudentCampaignEr — две записи одного человека', () => {
