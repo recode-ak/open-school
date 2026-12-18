@@ -24,19 +24,20 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // `dmg-ui`. Путь человека сквозь сборку: обход (Job) → событие потоков →
 // реакция открывает дело → событие задач → «📋 Новое дело» (строка — `notice`
 // вклада) → «▶️ К задаче» → карточка дела в «Моих задачах» → переход в
-// сторис своего модуля («▶️ К учёбе» — шаг занятия, «🤝 Оставить» — экран
-// срока) → решение → дело закрывает реакция. Пути, которых нет ниже: «Новое
+// сторис своего модуля («▶️ К учёбе» — шаг занятия, «⏰ Напомнить позже» —
+// экран срока) → решение → дело закрывает реакция. Пути, которых нет ниже: «Новое
 // дело» по `task.task.opened`, «▶️ К задаче» и чужой ключ — `tasks.e2e.test.ts`
 // (от вида не зависят).
-// Граница: тексты карточек и экранов — тесты кода вкладов, экрана «Оставить»
+// Граница: тексты карточек и экранов — тесты кода вкладов, экрана «⏰ Напомнить позже»
 // и снимки примеров; здесь — только строки, по которым видно, что путь
 // дошёл, ряды кнопок живой карточки и экрана срока (снимок сервиса кнопок
-// вклада не рисует). Пороги, «один раз на простой», срок «Оставить» и сброс
+// вклада не рисует). Пороги, «один раз на простой», срок «Напомнить позже» и сброс
 // — агрегат студента, Job и сверка (домен); разбор срока — `StudyTerm` и
 // экран; права — Policy и UC.
 // Время — управляемые часы мира: Андрей учится в идущем потоке, шаг выдан
 // за 15 дней до якоря, так что `startAt` = якорь − 10 дней — его 5-й день без
-// занятий; 7-й — ещё +2 дня. «Ровно одно» — после тишины `QUIET_MS`.
+// занятий: первый обход — на нём (дело студенту — с 3-го дня, пропущенные
+// 3–4-й обход не задевают); 7-й — ещё +2 дня. «Ровно одно» — после тишины `QUIET_MS`.
 // Обход — `InactivitySweepJob` через `world.app.runJob` (в мире расписания
 // нет), сверка при старте — `SyncStudentTasksJob` после `world.restart()`.
 
@@ -66,10 +67,11 @@ const PROFILE = '👤 Профиль';
 const BACK = 'Назад';
 const YES = 'Да';
 
-const STALLED_HEAD = '⏸ Учёба в потоке «JS Core — Поток 2» стоит 5 дн.';
-const MENTOR_SOON = 'На 7-й день о простое узнает ментор';
-const MENTOR_KNOWS = 'Ментор уже знает о простое';
+const STALLED_HEAD = '⚠️ Учёба в потоке «JS Core — Поток 2» стоит 5 дн.';
+const MENTOR_SOON = 'На 7-й день ментор узнает, что учёба стоит';
+const MENTOR_KNOWS = 'Ментор уже знает, что учёба стоит';
 const TO_STUDY = '▶️ К учёбе';
+const PAUSE = '⏸ Пауза';
 const TO_STUDY_EFFECT = `${TO_STUDY} — откроется твой шаг`;
 const DROP = '🚪 Покинуть учёбу';
 const DROP_EFFECT = `${DROP} — учёба в этом потоке закончится`;
@@ -82,21 +84,29 @@ const IDLE_HEAD = '🛑 Андрей не занимается 7 дн. в пот
 const ADVICE = 'Рекомендую связаться и спросить, как дела и нужна ли помощь.';
 const PROGRESS = '📊 Пройдено шагов:';
 const STALLED_SINCE = '📨 Дело «Учёба стоит» у студента с';
-const KEEP_LINE = '🤝 Решение «Оставить»:';
+const KEEP_LINE = '⏰ Напомнить позже:';
 const WHO = '👤 Кто: Андрей';
 const WAITS = '⏳ Ждёт:';
-const KEEP = '🤝 Оставить';
-const KEEP_EFFECT = `${KEEP} — выберешь, когда напомнить`;
-const KEEP_QUESTION = '🤝 Когда напомнить, если учёба так и будет стоять?';
+const KEEP = '⏰ Напомнить позже';
+const KEEP_EFFECT = `${KEEP} — выберешь, когда напомнить тебе`;
+const KEEP_QUESTION = '⏰ Когда напомнить, если учёба так и будет стоять?';
 const WEEK = 'Через неделю';
 const TWO_WEEKS = 'Через две недели';
 const SILENT = '🔕 Не напоминать';
-const KEPT = '✅ Андрей остаётся в потоке.';
-const KEPT_QUIET = 'Напоминать не буду.';
+/** Итог со сроком: день напоминания по зоне, имя студента. */
+const keptUntil = (day: string) =>
+  `✅ Напомню ${day}, если Андрей не начнёт заниматься.`;
+/** Итог: дата записи «перестал учиться» не сдвинулась. */
+const recordKept = (day: string) =>
+  `Запись «перестал учиться» — ${day}, как была.`;
+const KEPT_QUIET = '✅ Напоминать не буду.';
 const BAD_TERM =
-  'Такой срок не подходит — можно от одного дня до восьми недель.';
+  'Такой срок не подходит — напиши число и букву: d — дни, w — недели. Например, 10d — 10 дней, 2w — 2 недели. Можно от 1d до 8w.';
 const TERM_FORMAT = '5d — пять дней, 2w — две недели';
-const KEPT_NOTICE = '🤝 Ментор оставил тебя в потоке «JS Core — Поток 2».';
+const KEPT_NOTICE =
+  '👤 Ментор знает, что учёба в потоке «JS Core — Поток 2» стоит';
+/** Срок паузы на экране «⏸ Пауза» — по нему видно, что экран открылся. */
+const PAUSE_WEEK = 'Неделя';
 
 /** Андрей бездействует 5 дней: шаг выдан за 15 дней до якоря. */
 const FIFTH_DAY = CORE_EDUCATION_ANCHOR.getTime() - 10 * DAY;
@@ -192,7 +202,7 @@ describe('простой: дело «Учёба стоит» у студента
     await world.cleanup();
   });
 
-  /** 5-й день: обход → «Новое дело» Андрею → «▶️ К задаче» → карточка. */
+  /** Первый обход — на 5-й день (порог — 3-й): «Новое дело» Андрею → «▶️ К задаче» → карточка. */
   const stalledCard = async (): Promise<BotChatLine> => {
     await sweep(world);
     const line = await newCaseOf(andrey(), NEW_CASE);
@@ -200,7 +210,7 @@ describe('простой: дело «Учёба стоит» у студента
     return line;
   };
 
-  test('Е-1. 5-й день: одно «Новое дело» → карточка «Учёба стоит» (ряды) → «▶️ К учёбе» — шаг с «Начать занятие» → «Назад» — та же карточка → занятие начато — дело ушло, «/tasks» — «Ничего не ждёт»', async () => {
+  test('Е-1. первый обход на 5-й день (порог — 3-й): одно «Новое дело» → карточка «Учёба стоит» (ряды) → «▶️ К учёбе» — шаг с «Начать занятие» → «Назад» — та же карточка → занятие начато — дело ушло, «/tasks» — «Ничего не ждёт»', async () => {
     await sweep(world);
     const line = await newCaseOf(andrey(), NEW_CASE);
 
@@ -215,14 +225,17 @@ describe('простой: дело «Учёба стоит» у студента
     expect(card.text).toContain(MENTOR_SOON);
     expect(card.text).toContain(TO_STUDY_EFFECT);
     expect(card.text).toContain(DROP_EFFECT);
-    expect(rowsOf(card)).toEqual([[TO_STUDY, DROP], [MAIN_MENU]]);
+    expect(rowsOf(card)).toEqual([[TO_STUDY, PAUSE, DROP], [MAIN_MENU]]);
 
     await andrey().press(TO_STUDY);
     expect(labelsOf(andrey().last())).toContain(START_SESSION);
 
     await andrey().press(BACK);
     expect(andrey().last().text).toContain(STALLED_HEAD);
-    expect(rowsOf(andrey().last())).toEqual([[TO_STUDY, DROP], [MAIN_MENU]]);
+    expect(rowsOf(andrey().last())).toEqual([
+      [TO_STUDY, PAUSE, DROP],
+      [MAIN_MENU],
+    ]);
 
     await andrey().press(TO_STUDY);
     await andrey().press(START_SESSION);
@@ -273,7 +286,7 @@ describe('простой: дело «Учёба стоит» у студента
   });
 });
 
-describe('простой: дело «не занимается» у ментора и «Оставить» (BotWorld)', () => {
+describe('простой: дело «не занимается» у ментора и «⏰ Напомнить позже» (BotWorld)', () => {
   let world: BotWorld;
 
   const andrey = () => world.person(ANDREY_TG);
@@ -300,13 +313,13 @@ describe('простой: дело «не занимается» у ментор
     return line;
   };
 
-  /** С карточки дела — экран срока «Оставить». */
+  /** С карточки дела — экран срока «⏰ Напомнить позже». */
   const toKeep = async (): Promise<void> => {
     await idleCard();
     await mentor().press(KEEP);
   };
 
-  test('Е-3. 7-й день: ментору одно «Новое дело» → карточка (ряды) → «🤝 Оставить» → срок (ряды) → «Через неделю» → итог с датой и «Ничего не ждёт»; Андрею «Ментор оставил тебя» → «▶️ К учёбе» — шаг; его дело на месте', async () => {
+  test('Е-3. 7-й день: ментору одно «Новое дело» → карточка (ряды) → «⏰ Напомнить позже» → срок (ряды, дни сроков из keepEnds) → «Через неделю» → итог с датой напоминания, той же датой записи и «Ничего не ждёт»; Андрею «👤 Ментор знает…» (ряды «▶️ К учёбе», «⏸ Пауза») → «▶️ К учёбе» — шаг; его дело на месте', async () => {
     await sweep(world);
     const line = await newCaseOf(mentor(), NEW_CASE);
 
@@ -328,7 +341,17 @@ describe('простой: дело «не занимается» у ментор
     expect(rowsOf(card)).toEqual([[KEEP], [PROFILE], [MAIN_MENU]]);
 
     await mentor().press(KEEP);
+    const before = await idleOf(world);
+    const ends = before.keepEnds;
+    const recordAt = before.lapse?.recordAt;
+    if (ends === undefined || recordAt === undefined) {
+      throw new Error('нет сроков keepEnds или прогноза цепочки');
+    }
     expect(mentor().last().text).toContain(KEEP_QUESTION);
+    expect(mentor().last().text).toContain(
+      `${ZONE.formatShortDate(ends.week)}, через две недели`,
+    );
+    expect(mentor().last().text).toContain(ZONE.formatShortDate(recordAt));
     // Фактическая раскладка (spec SC-2): неделя и две — одним рядом, «не
     // напоминать» — вторым; «✍️ Свой срок» кнопкой нет — подсказка зовёт
     // писать сразу.
@@ -339,22 +362,24 @@ describe('простой: дело «не занимается» у ментор
     ]);
 
     await mentor().press(WEEK);
-    await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     const until = (await idleOf(world)).keep?.until;
-    if (until === undefined) throw new Error('нет срока «Оставить»');
-    expect(mentor().last().text).toContain(KEPT);
-    // День краткой датой уже кончается точкой («сент.») — второй точки нет.
+    if (until === undefined) throw new Error('нет срока «Напомнить позже»');
+    // «Через неделю» на экране и срок решения — одно правило (К3)
+    expect(until).toBe(ends.week);
     expect(mentor().last().text).toContain(
-      `Не начнёт заниматься — напомню ${ZONE.formatShortDate(until)}`,
+      keptUntil(ZONE.formatShortDate(until)),
+    );
+    expect(mentor().last().text).toContain(
+      recordKept(ZONE.formatShortDate(recordAt)),
     );
     expect(mentor().last().text).not.toContain('..');
     expect(mentor().last().text).toContain(NOTHING);
 
     const kept = linesWith(andrey(), KEPT_NOTICE);
     expect(kept).toHaveLength(1);
-    expect(labelsOf(kept[0] as BotChatLine)).toEqual([TO_STUDY]);
+    expect(rowsOf(kept[0] as BotChatLine)).toEqual([[TO_STUDY], [PAUSE]]);
     await andrey().press(TO_STUDY);
     expect(labelsOf(andrey().last())).toContain(START_SESSION);
 
@@ -362,12 +387,12 @@ describe('простой: дело «не занимается» у ментор
     expect(andrey().last().text).toContain(MENTOR_KNOWS);
   });
 
-  test('Е-4. срок «Оставить» настал: перезапуск со сверкой накануне — «Нового дела» нет; обход в день срока — ментору «всё ещё не занимается» → карточка со строкой решения', async () => {
+  test('Е-4. срок «Напомнить позже» настал: перезапуск со сверкой накануне — «Нового дела» нет; обход в день срока — ментору «всё ещё не занимается» → карточка со строкой решения', async () => {
     await toKeep();
     await mentor().press(WEEK);
     await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
     const until = (await idleOf(world)).keep?.until;
-    if (until === undefined) throw new Error('нет срока «Оставить»');
+    if (until === undefined) throw new Error('нет срока «Напомнить позже»');
 
     clockOf(world).set(until - DAY);
     world = await world.restart();
@@ -391,7 +416,7 @@ describe('простой: дело «не занимается» у ментор
     expect(rowsOf(mentor().last())).toEqual([[KEEP], [PROFILE], [MAIN_MENU]]);
   });
 
-  test('Е-5. свой срок: «9w» — отказ над экраном срока, формат один раз, кнопки сроков и «Назад» на месте, решения нет; «Назад» — карточка; «🤝 Оставить» → «12d» — итог с датой через 12 дней', async () => {
+  test('Е-5. свой срок: «9w» — отказ над экраном срока, формат один раз, кнопки сроков и «Назад» на месте, решения нет; «Назад» — карточка; «⏰ Напомнить позже» → «12d» — итог с датой через 12 дней', async () => {
     await toKeep();
 
     await mentor().say('9w');
@@ -417,23 +442,27 @@ describe('простой: дело «не занимается» у ментор
     await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
 
     const keep = (await idleOf(world)).keep;
-    if (keep?.until === undefined) throw new Error('нет срока «Оставить»');
+    if (keep?.until === undefined)
+      throw new Error('нет срока «Напомнить позже»');
     expect(ZONE.dayOf(keep.until)).toBe(ZONE.dayOf(keep.at + 12 * DAY));
-    expect(mentor().last().text).toContain(KEPT);
     expect(mentor().last().text).toContain(
-      `напомню ${ZONE.formatShortDate(keep.until)}`,
+      keptUntil(ZONE.formatShortDate(keep.until)),
     );
     expect(mentor().last().text).not.toContain('..');
   });
 
-  test('Е-6. «🔕 Не напоминать» → итог «напоминать не буду»; через 30 дней обход — ментору «Нового дела» нет', async () => {
+  test('Е-6. «🔕 Не напоминать» → итог «напоминать не буду» с датой записи; через 30 дней обход — ментору «Нового дела» нет', async () => {
     await toKeep();
+    const recordAt = (await idleOf(world)).lapse?.recordAt;
+    if (recordAt === undefined) throw new Error('нет прогноза цепочки');
 
     await mentor().press(SILENT);
-    await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
+    await world.settled();
 
-    expect(mentor().last().text).toContain(KEPT);
     expect(mentor().last().text).toContain(KEPT_QUIET);
+    expect(mentor().last().text).toContain(
+      recordKept(ZONE.formatShortDate(recordAt)),
+    );
     expect((await idleOf(world)).keep).toEqual({
       at: expect.any(Number),
     });
@@ -443,6 +472,30 @@ describe('простой: дело «не занимается» у ментор
     await Bun.sleep(QUIET_MS);
 
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
+  });
+
+  test('Е-7. Андрею «👤 Ментор знает…» → «⏸ Пауза» — экран срока паузы своей записи', async () => {
+    await toKeep();
+    await mentor().press(WEEK);
+    await world.settled();
+    const [kept] = linesWith(andrey(), KEPT_NOTICE);
+    if (kept === undefined) throw new Error('нет сообщения «Ментор знает»');
+
+    await andrey().tap(buttonData(kept, PAUSE), kept.message_id);
+    await world.settled();
+
+    expect(labelsOf(andrey().last())).toContain(PAUSE_WEEK);
+  });
+
+  test('Е-9. охранный: беседа ментора стоит на экране срока, бот перезапущен — лежащая кнопка «Через неделю» решает (имена экрана и действий прежние)', async () => {
+    await toKeep();
+    world = await world.restart();
+
+    await mentor().press(WEEK);
+    await world.settled();
+
+    expect((await idleOf(world)).keep?.until).toBeDefined();
+    expect(linesWith(andrey(), KEPT_NOTICE)).toHaveLength(1);
   });
 });
 

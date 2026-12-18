@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/streams/lapseRecorded`
 
-Ментору потока сообщают, что записано «перестал учиться»: имя студента, поток, сколько дней не было занятий (не прочитано — без числа) и что предупреждения были; вернуть в поток может ментор — ссылка на карточку студента.
+Ментору потока сообщают, что записано «перестал учиться»: имя студента, поток, сколько дней не было занятий (не прочитано — без числа; была пауза в простое — «не считая паузы по …») и что предупреждения были; вернуть в поток может ментор — ссылка на карточку студента.
 
 Код: `platform/ui/src/streams/manage-stream/lapse-recorded.notification.ts`, `frontend/streams/logic/src/manage-stream/lapse-recorded.ncode.ts`, `frontend/streams/chat/src/manage-stream/lapse-recorded.view.ts`
 
@@ -22,7 +22,7 @@
 
 ## Свойства
 
-- `examples`: named, noDays, long
+- `examples`: named, afterPause, noDays, long
 
 ### `data`
 
@@ -31,3 +31,4 @@
 | `studentName` | string | нет | Имя студента; профиль не найден — поля нет |
 | `streamTitle` | string | нет | Название потока |
 | `days` | integer | нет | Полных дней без занятий |
+| `pauseLastDay` | string | нет | Последний день паузы, кончившейся сроком в этом простое — ГГГГ-ММ-ДД дня школы; не было — нет: «не считая паузы по …» |

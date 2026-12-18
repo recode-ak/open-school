@@ -1,17 +1,17 @@
 <!-- dmg-core docs gen — не править -->
 
-# Оставить студента в потоке
+# Напомнить ментору позже
 
 Вид: UC (`useCase`) · id: `open-school/stream/keepStudent` · открыт человеку
 
-Ментор потока оставляет студента, который не занимается: со сроком напоминания (1d–8w) или без срока до нового простоя; студенту приходит уведомление. Отказ, если студент снова занимается, не учится, ждёт итога или решение уже принято.
+Ментор потока выбирает, когда ему напомнить о студенте, который не занимается: срок напоминания (1d–8w) или без напоминания до нового простоя; дату записи «перестал учиться» не сдвигает; студенту приходит уведомление, что ментор знает о простое. Отказ, если студент на паузе, снова занимается, не учится, ждёт итога или напоминание уже выбрано.
 
 Код: `platform/domain/src/stream/student/uc/keep-student.uc.ts`, `backend/stream/src/student/uc/keep-student.uc.ts`
 
 ## Связи
 
-- → Публикует: [Ментор оставил студента в потоке](events.md#student/mentorKept)
-- → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Решение «Оставить» уже принято](errors.md#student/STUDENT_ALREADY_KEPT), [Студент прошёл программу и ждёт итога](errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент снова занимается](errors.md#student/STUDENT_IDLE_RESUMED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](errors.md#student/STUDENT_NOT_STUDYING)
+- → Публикует: [Ментор выбрал, когда напомнить](events.md#student/mentorKept)
+- → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Напоминание уже выбрано](errors.md#student/STUDENT_ALREADY_KEPT), [Студент прошёл программу и ждёт итога](errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент снова занимается](errors.md#student/STUDENT_IDLE_RESUMED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](errors.md#student/STUDENT_NOT_STUDYING), [Студент на паузе — решать не о чем.](errors.md#student/STUDENT_ON_PAUSE)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [🔕 Не напоминать](../../openSchoolUi/streams/keepTerm.md#silent), [Через две недели](../../openSchoolUi/streams/keepTerm.md#twoWeeks), [Через неделю](../../openSchoolUi/streams/keepTerm.md#week), [✍️ Свой срок](../../openSchoolUi/streams/keepTerm.md#write)
 
@@ -19,7 +19,7 @@
 
 - `type`: command
 - `callers`: user
-- `policy`: `canKeep` — Ментор потока: `isStreamMentor` — Ментор потока; отказ: «Оставить студента может только ментор потока»
+- `policy`: `canKeep` — Ментор потока: `isStreamMentor` — Ментор потока; отказ: «Выбрать напоминание может только ментор потока»
 
 ### `input`
 

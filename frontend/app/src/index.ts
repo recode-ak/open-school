@@ -8,6 +8,9 @@ export { ModuleOutcomeWords } from './module-outcome-words';
 export type { ModuleOutcome } from './module-outcome-words.types';
 export { PageWindow } from './page-window';
 export type { PageWindowData } from './page-window.types';
+export { PauseExcept } from './pause-except';
+export { PausesInStream } from './pauses-in-stream';
+export type { PausesCount } from './pauses-in-stream.types';
 export { ProfileAchievements } from './profile-achievements';
 export type {
   AchievementRead,
@@ -41,5 +44,10 @@ export { StudyLeave } from './study-leave';
 export type { StudyLeaveKind } from './study-leave.types';
 export { StudyRecordStates } from './study-record-states';
 export { StudyStatus } from './study-status';
+export type {
+  StudyPauseState,
+  StudyStatusData,
+  StudyStatusLine,
+} from './study-status.types';
 export { StudyStatusLines } from './study-status-lines';
 export { Visible } from './visible';

@@ -6,6 +6,7 @@ import {
   StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { StreamEntryNotice } from '../shared/stream-entry-notice';
@@ -56,8 +57,10 @@ const calcOf = (completed: number, total: number) => {
       stepTimeBands: [],
       hoursSinceLastActivity: 0,
       lagLevel: 'on_track' as const,
+      idleFromStudy: false,
       sessions: { count: 0, closed: 0, unclosed: 0 },
     },
+    pause: NO_PAUSE,
     tree: { projects: [] },
   };
 };

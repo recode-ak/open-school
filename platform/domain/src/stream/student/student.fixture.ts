@@ -1,5 +1,6 @@
 import { MODULE, STEP_1, STREAM } from '../stream/stream.fixture';
 import type { StudentState, StudySession } from './student.state';
+import type { PauseState } from './study-pauses.types';
 
 /** Общие идентификаторы и состояния студента для тестов домена. */
 export {
@@ -87,3 +88,15 @@ export const closedSession = (
   closedBy: NonNullable<StudySession['closedBy']>,
   extra: Partial<StudySession> = {},
 ): StudySession => session(startedAt, { endedAt, closedBy, ...extra });
+
+/**
+ * Состояние паузы в чтениях у записи без пауз (`progress.pause`,
+ * `getStudentIdle.pause`): срок потока 30 — умолчание, паузу взять можно.
+ */
+export const NO_PAUSE: PauseState = {
+  count: 0,
+  days: 0,
+  termDays: 30,
+  leftDays: 30,
+  offer: 'new',
+};

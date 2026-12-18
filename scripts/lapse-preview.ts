@@ -19,7 +19,7 @@
  * не вставлять. На живых данных — только с разрешения Нурболата.
  */
 import { join } from 'node:path';
-import { DATA_FILES, TEST_SCHOOL } from '@o-scl/assembly';
+import { DATA_FILES, U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import { StreamJsonRepo, StudentJsonRepo } from '@o-scl/be-stream';
 import { UserJsonRepo } from '@o-scl/be-user';
 import { StudentIdleFacts } from '@o-scl/domain/stream/contract';
@@ -67,7 +67,7 @@ export class LapsePreview {
       return 1;
     }
     const rows = await LapsePreview.of(dbDir).rows(at);
-    const zone = LocalZone.of(TEST_SCHOOL.timeZone);
+    const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
     for (const line of LapsePreview.render(rows, at, zone)) io.log(line);
     return 0;
   }

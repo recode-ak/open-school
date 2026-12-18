@@ -144,10 +144,10 @@ describe('StreamMembersDqs.roster', () => {
     expect(res[0]?.lagReason).toBeUndefined();
   });
 
-  it('lagReason: по часам — pause, по медиане — pace, иначе нет', () => {
+  it('lagReason: по часам — idle (без занятий), по медиане — pace, иначе нет', () => {
     const reasons = (...s: StudentAr[]) => roster(...s).map((r) => r.lagReason);
     expect(reasons(withActivity(testUuid(1), 'active', 4 * 24 + 1))).toEqual([
-      'pause',
+      'idle',
     ]);
     expect(
       reasons(
@@ -172,6 +172,45 @@ describe('StreamMembersDqs.roster', () => {
     ]);
     expect(lag(withActivity(testUuid(1), 'active', 4 * 24))).toEqual([
       'on_track',
+    ]);
+  });
+
+  it('часы — без времени паузы: шаг 10 суток назад, пауза 9 суток кончилась сроком сутки назад — 24 ч', () => {
+    const student = withActivity(testUuid(1), 'active', 10 * 24);
+    const paused = StudentAr.restore({
+      ...student.snapshot(),
+      pauses: [
+        { takenAt: hoursAgo(10 * 24), until: hoursAgo(24), extensions: 0 },
+      ],
+    });
+    expect(roster(paused)[0]).toMatchObject({
+      lagLevel: 'on_track',
+      hoursSinceLastActivity: 24,
+      afterPause: true,
+    });
+  });
+
+  it('паузы в нынешнем простое не было — пометки afterPause нет', () => {
+    const [entry] = roster(withActivity(testUuid(1), 'active', 5 * 24));
+    expect(entry).not.toHaveProperty('afterPause');
+  });
+
+  it('на паузе — вне медианы учащихся: без неё медленный сосед получает pace', () => {
+    // учащиеся 1 ч и 50 ч: медиана 25.5, 50 ч — pace; на паузе (76 ч без её
+    // суток) в медиане сдвинул бы её к 50 — и сосед был бы on_track
+    const student = withActivity(testUuid(3), 'active', 100);
+    const paused = StudentAr.restore({
+      ...student.snapshot(),
+      pauses: [{ takenAt: hoursAgo(24), until: hoursAgo(-48), extensions: 0 }],
+    });
+    const res = roster(
+      withActivity(testUuid(1), 'active', 1),
+      withActivity(testUuid(2), 'active', 50),
+      paused,
+    );
+    expect(res.map((r) => [r.lagLevel, r.lagReason])[1]).toEqual([
+      'lagging',
+      'pace',
     ]);
   });
 

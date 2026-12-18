@@ -20,12 +20,13 @@ const StreamStatusVo = v.pipe(
 export const BreakdownVo = v.pipe(
   v.object({
     total: F.int('Студентов'),
-    studying: F.int('Учатся, включая ждущих итога'),
+    studying: F.int('Учатся, включая ждущих итога и на паузе'),
     left: F.int('Выбыли'),
     passed: F.int('Модуль пройден'),
     notMastered: F.int('Модуль пройден, но не освоен'),
     unfinished: F.int('Модуль не пройден'),
     awaitingOutcome: F.int('Программа пройдена, ждут итога'),
+    paused: F.int('На паузе'),
   }),
   v.description('Студенты по положению; `total` — их число'),
 );

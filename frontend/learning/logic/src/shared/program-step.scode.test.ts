@@ -368,7 +368,7 @@ describe('шаг программы — запись закрыта: тольк�
     expect(screen.view().data).not.toHaveProperty('step.completion');
   });
 
-  test('шаг, текущий в дереве, при закрытой записи: статус «в процессе» и stopped — «⏸ Остановился здесь»', async () => {
+  test('шаг, текущий в дереве, при закрытой записи: статус «в процессе» и stopped — «📍 Остановился здесь»', async () => {
     const kit = closedWorld().kit();
 
     const screen = await open(kit, 'student', { step: 2 });

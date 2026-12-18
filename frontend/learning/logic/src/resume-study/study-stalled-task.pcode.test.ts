@@ -6,16 +6,21 @@ import {
   STREAM_TASK_KINDS,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   MentoringUiModuleDef,
   MyTasksScreenDef,
+  PAUSE_TERM_TEXTS,
+  PAUSE_TEXTS,
   PeerReviewUiModuleDef,
+  STALLED_TEXTS,
   StreamCardScreenDef,
   StreamsUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
-import type { DataOf } from 'dmg-ui';
+import { type DataOf, DefText } from 'dmg-ui';
+import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { learningCodes } from '../learning-codes';
 import {
@@ -29,15 +34,18 @@ import {
   streamOf,
   subjectContext,
 } from '../learning-world.test-kit';
+import { StudyStalledTaskPlugCode } from './study-stalled-task.pcode';
 
 // Дело студента «Учёба стоит» в «Моих задачах» (вклад учёбы в место «вид
 // дела»): показ — простой своей записи одним чтением с политикой
 // (`getStudentIdle`) и название потока (`getStream`); дело о себе — без «о
 // ком» и «Ждёт». Знает ли ментор — по отметке обхода ментору; следующий шаг —
-// урок текущего шага. «▶️ К учёбе» — переход на шаг занятия (нет шага — нет
-// варианта); «🚪 Покинуть учёбу» — подтверждение карточки потока, затем
-// `dropStudent`. Дела нет и дефект — как у дела ментора. Хозяин места —
-// подставной (`TaskCaseHost`).
+// урок текущего шага; остаток паузы и «📅» — из чтения простоя. «▶️ К учёбе»
+// — переход на шаг занятия (нет шага — нет варианта); «⏸ Пауза» — экран
+// срока, пока пауза осталась в потоке; «🚪 Покинуть учёбу» — подтверждение
+// карточки потока, затем `dropStudent`. Дела нет и дефект — как у дела
+// ментора. Хозяин места — подставной (`TaskCaseHost`). Тексты держит снимок
+// карточек бота; здесь — выбор строк (константы описания) и вариантов.
 
 const STREAM = streamId(1);
 const TITLE = 'Поток 1';
@@ -46,12 +54,19 @@ const REFS = {
   userId: STUDENT,
   streamId: STREAM,
 } as const;
-const CALM =
-  'Если сейчас не до неё — это нормально: можно покинуть учёбу и вернуться потом в другой поток.';
+const TITLE_LINE = DefText.fill(STALLED_TEXTS.title, {
+  streamTitle: TITLE,
+  days: 5,
+});
+const NOTICE = DefText.fill(STALLED_TEXTS.notice, {
+  streamTitle: TITLE,
+  days: 5,
+});
+const LEFT = DefText.fill(PAUSE_TEXTS.left, { left: 30, term: 30 });
 const MENTOR_SOON =
-  'На 7-й день о простое узнает ментор — может написать тебе и спросить, нужна ли помощь.';
+  'На 7-й день ментор узнает, что учёба стоит, — может написать тебе и спросить, нужна ли помощь.';
 const MENTOR_KNOWS =
-  'Ментор уже знает о простое — может написать тебе и спросить, нужна ли помощь.';
+  'Ментор уже знает, что учёба стоит, — может написать тебе и спросить, нужна ли помощь.';
 const NEXT = '📍 Следующий шаг: «Слои» (урок 2)';
 const ENDED = 'ℹ️ Решать уже не нужно: учёба в этом потоке уже закончилась.';
 const STEP = {
@@ -62,7 +77,7 @@ const STEP = {
 
 const trace = requestTrace('r-act');
 
-/** Ответ `getStudentIdle`: 5-й день, студенту сообщено, ментору — нет. */
+/** Ответ `getStudentIdle`: 5-й день, студенту сообщено, ментору — нет; пауза не бралась. */
 const idleOf = (extra: Record<string, unknown> = {}) => ({
   studentId: STUDENT_RECORD,
   userId: STUDENT,
@@ -73,6 +88,7 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
   studentNoticedAt: Date.UTC(2026, 11, 10, 5),
   progress: { completed: 2, total: 6 },
   next: { ...STEP, lessonTitle: 'Слои', lessonIndex: 2 },
+  pause: NO_PAUSE,
   ...extra,
 });
 
@@ -128,47 +144,44 @@ const act = (
   });
 
 describe('дело «Учёба стоит» в «Моих задачах» — показ', () => {
-  test('З-8. ментору ещё не сообщено: «что случилось», «это нормально», «на 7-й день узнает ментор», следующий шаг; два варианта; дело о себе — без «о ком» и «Ждёт»; простой и поток — по одному чтению', async () => {
+  test('З-8. ментору ещё не сообщено, пауза осталась: «что случилось», «можно взять паузу», «на 7-й день узнает ментор», следующий шаг и остаток; варианты «К учёбе», «Пауза», «Покинуть»; дело о себе — без «о ком» и «Ждёт»; простой и поток — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(cardOf(screen)).toEqual({
-      kind: 'case',
-      case: {
-        plug: 'studyStalledTask',
-        key: STREAM_TASK_KINDS.studyStalled,
-        texts: {
-          title: `⏸ Учёба в потоке «${TITLE}» стоит 5 дн.`,
-          lines: [CALM, MENTOR_SOON],
-          facts: [NEXT],
-          notice: `учёба в потоке «${TITLE}» стоит 5 дн`,
-        },
-        variants: [
-          {
-            action: 'studyStalledTask.study',
-            label: '▶️ К учёбе',
-            effect: 'откроется твой шаг, продолжишь с того же места',
-          },
-          {
-            action: 'studyStalledTask.drop',
-            label: '🚪 Покинуть учёбу',
-            effect:
-              'учёба в этом потоке закончится, прогресс сохранится; ментор узнает об этом от тебя',
-          },
-        ],
-        given: { refs: REFS },
-        take: {},
-        data: {
-          streamId: STREAM,
-          studentId: STUDENT_RECORD,
-          streamTitle: TITLE,
-          days: 5,
-          mentorLine: MENTOR_SOON,
-          nextLine: NEXT,
-          next: STEP,
-        },
-      },
+    const card = cardOf(screen);
+    expect(card?.kind === 'case' ? card.case.texts : undefined).toEqual({
+      title: TITLE_LINE,
+      lines: [STALLED_TEXTS.calmPause, MENTOR_SOON],
+      facts: [NEXT, LEFT],
+      notice: NOTICE,
+    });
+    const shown = TaskCaseHost.caseOf(screen.view());
+    expect(shown).toMatchObject({
+      plug: 'studyStalledTask',
+      key: STREAM_TASK_KINDS.studyStalled,
+      given: { refs: REFS },
+      take: {},
+    });
+    expect(shown?.variants.map((variant) => variant.action)).toEqual([
+      'studyStalledTask.study',
+      'studyStalledTask.take',
+      'studyStalledTask.drop',
+    ]);
+    expect(shown?.data).toEqual({
+      streamId: STREAM,
+      studentId: STUDENT_RECORD,
+      streamTitle: TITLE,
+      days: 5,
+      title: TITLE_LINE,
+      notice: NOTICE,
+      calmLine: STALLED_TEXTS.calmPause,
+      mentorLine: MENTOR_SOON,
+      leftLine: LEFT,
+      lapseLine: '',
+      nextLine: NEXT,
+      next: STEP,
+      offer: 'new',
     });
     expect(callsOf(kit, 'getStudentIdle')).toEqual([
       { streamId: STREAM, studentId: STUDENT_RECORD },
@@ -176,7 +189,7 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
     expect(callsOf(kit, 'getStream')).toEqual([{ streamId: STREAM }]);
   });
 
-  test('З-8. ментору уже сообщено — «Ментор уже знает о простое»', async () => {
+  test('З-8. ментору уже сообщено — «Ментор уже знает, что учёба стоит»', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>
       ok(idleOf({ days: 7, mentorNoticedAt: Date.UTC(2026, 11, 12, 5) })),
@@ -185,7 +198,12 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
     const screen = await open(kit);
 
     expect(cardOf(screen)).toMatchObject({
-      case: { texts: { lines: [CALM, MENTOR_KNOWS], facts: [NEXT] } },
+      case: {
+        texts: {
+          lines: [STALLED_TEXTS.calmPause, MENTOR_KNOWS],
+          facts: [NEXT, LEFT],
+        },
+      },
     });
   });
 
@@ -197,13 +215,15 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
 
     const card = cardOf(screen);
     expect(card).toMatchObject({
-      case: { texts: { lines: [CALM, MENTOR_SOON], facts: [] } },
+      case: {
+        texts: { lines: [STALLED_TEXTS.calmPause, MENTOR_SOON], facts: [LEFT] },
+      },
     });
     expect(
       card?.kind === 'case'
         ? card.case.variants.map((variant) => variant.action)
         : [],
-    ).toEqual(['studyStalledTask.drop']);
+    ).toEqual(['studyStalledTask.take', 'studyStalledTask.drop']);
   });
 
   test('З-11. простой не ждёт студента (stalled: false) — дела нет', async () => {
@@ -324,4 +344,192 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
       expect(outcome).toEqual({ kind: 'stayed', revision: 2, note: ENDED });
     },
   );
+});
+
+// Дело конца паузы — тот же вид дела, его открыл конец паузы: в простое есть
+// пауза, кончившаяся сроком (`pauseInIdleLastDay`). Тексты держит снимок
+// карточек бота; здесь — что решает код: вид, варианты паузы по `offer`.
+describe('дело «Учёба стоит» — вид конца паузы', () => {
+  /** Пауза по 23 дек. кончилась сроком; что можно с паузой — `offer`. */
+  const endedIdle = (offer: 'new' | 'extend' | 'none') =>
+    idleOf({
+      days: 3,
+      pauseInIdleLastDay: '2026-12-23',
+      mentorLearnsAt: Date.UTC(2026, 11, 25, 19),
+      lapse: {
+        warnAt: Date.UTC(2027, 0, 19, 19),
+        warned: false,
+        recordAt: Date.UTC(2027, 0, 23, 19),
+      },
+      pause: {
+        last: {
+          lastDay: '2026-12-23',
+          until: Date.UTC(2026, 11, 23, 19),
+          endedAt: Date.UTC(2026, 11, 23, 19),
+          endedBy: 'term',
+        },
+        count: 1,
+        days: 7,
+        termDays: 30,
+        leftDays: offer === 'none' ? 0 : 23,
+        offer,
+        ...(offer === 'none' ? { noneReason: 'no_left' } : {}),
+      },
+    });
+
+  const shownWith = async (idle: ReturnType<typeof idleOf>) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idle));
+    return { kit, screen: await open(kit) };
+  };
+
+  test.each([
+    { offer: 'extend', variants: ['study', 'extend', 'drop'] },
+    { offer: 'new', variants: ['study', 'pause', 'drop'] },
+    { offer: 'none', variants: ['study', 'drop'] },
+  ] as const)(
+    'пауза в простое, offer $offer — варианты $variants; в данных — последний день паузы и offer',
+    async ({ offer, variants }) => {
+      const { screen } = await shownWith(endedIdle(offer));
+
+      const shown = TaskCaseHost.caseOf(screen.view());
+      expect(shown?.variants.map((variant) => variant.action)).toEqual(
+        variants.map((name) => `studyStalledTask.${name}`),
+      );
+      expect(shown?.data).toMatchObject({ pauseLastDay: '2026-12-23', offer });
+    },
+  );
+
+  test('паузы не осталось — остаток «не осталось» со сроком потока, а не «осталось 0»; пояснение — без паузы среди выходов, как на экране срока', async () => {
+    const { screen } = await shownWith(endedIdle('none'));
+
+    expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
+      leftLine: DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
+      calmLine: PAUSE_TERM_TEXTS.noneLeftNext,
+    });
+  });
+
+  test.each(['extend', 'new'] as const)(
+    'вариант паузы при offer %s — экран срока паузы своей записи, UC не вызван',
+    async (offer) => {
+      const { kit, screen } = await shownWith(endedIdle(offer));
+      const before = kit.ucs.calls.length;
+
+      const outcome = await screen.act({
+        action: `studyStalledTask.${offer === 'extend' ? 'extend' : 'pause'}`,
+        revision: 1,
+        trace,
+      });
+
+      expect(outcome).toEqual(
+        movedTo('pauseTerm', { streamId: STREAM, studentId: STUDENT_RECORD }),
+      );
+      expect(kit.ucs.calls).toHaveLength(before);
+    },
+  );
+});
+
+// Обычный вид — паузы в этом простое не было: «⏸ Пауза» (`take`), пока пауза
+// осталась в потоке; остаток и «📅» — тем же кодом, что у вида конца паузы,
+// прогноз — `getStudentIdle.lapse`, как у дела ментора.
+describe('дело «Учёба стоит» — обычный вид: пауза и «📅»', () => {
+  /** Прогноз записи: предупреждение 5 янв., запись 9 янв. (зона Asia/Oral). */
+  const WARN_AT = Date.UTC(2027, 0, 4, 19);
+  const RECORD_AT = Date.UTC(2027, 0, 8, 19);
+
+  const shownWith = async (idle: ReturnType<typeof idleOf>) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idle));
+    return { kit, screen: await open(kit) };
+  };
+
+  test('паузы в потоке не осталось — варианта «⏸ Пауза» нет, остаток «не осталось», пояснение без паузы', async () => {
+    const { screen } = await shownWith(
+      idleOf({
+        pause: {
+          ...NO_PAUSE,
+          count: 2,
+          days: 30,
+          leftDays: 0,
+          offer: 'none',
+          noneReason: 'no_left',
+        },
+      }),
+    );
+
+    const shown = TaskCaseHost.caseOf(screen.view());
+    expect(shown?.variants.map((variant) => variant.action)).toEqual([
+      'studyStalledTask.study',
+      'studyStalledTask.drop',
+    ]);
+    expect(shown?.data).toMatchObject({
+      leftLine: DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
+      calmLine: STALLED_TEXTS.calm,
+      offer: 'none',
+    });
+  });
+
+  test.each([
+    {
+      when: 'предупреждения ещё не было',
+      warned: false,
+      line: /^📅 .*5 янв\. — предупреждение.*9 янв\. — запишем/,
+    },
+    {
+      when: 'предупреждение было',
+      warned: true,
+      line: /^📅 .*было 5 янв\.;.*9 янв\. — запишем/,
+    },
+  ])(
+    '$when — строка «📅» с датами прогноза по зоне человека',
+    async ({ warned, line }) => {
+      const { screen } = await shownWith(
+        idleOf({ lapse: { warnAt: WARN_AT, warned, recordAt: RECORD_AT } }),
+      );
+
+      expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
+        lapseLine: expect.stringMatching(line),
+      });
+    },
+  );
+
+  test('хозяин места — уведомление (зоны нет): строки «📅» нет', async () => {
+    const stub = new ReadStub()
+      .answer(
+        GetStudentIdleUcDef,
+        ok(
+          idleOf({
+            lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
+          }),
+        ),
+      )
+      .answer(
+        GetStreamUcDef,
+        ok(streamOf(1, { status: 'active', title: TITLE })),
+      );
+
+    const loaded = await new StudyStalledTaskPlugCode().load({
+      host: 'notification',
+      given: { refs: REFS },
+      read: stub.read,
+    });
+
+    expect(loaded?.data).toMatchObject({ lapseLine: '' });
+  });
+
+  test('«⏸ Пауза» — экран срока паузы своей записи, UC не вызван', async () => {
+    const { kit, screen } = await shownWith(idleOf());
+    const before = kit.ucs.calls.length;
+
+    const outcome = await screen.act({
+      action: 'studyStalledTask.take',
+      revision: 1,
+      trace,
+    });
+
+    expect(outcome).toEqual(
+      movedTo('pauseTerm', { streamId: STREAM, studentId: STUDENT_RECORD }),
+    );
+    expect(kit.ucs.calls).toHaveLength(before);
+  });
 });

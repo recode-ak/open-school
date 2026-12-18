@@ -13,6 +13,7 @@ const summary = (
     notMastered: 0,
     unfinished: 0,
     awaitingOutcome: 0,
+    paused: 0,
     ...over,
   };
   return full;
@@ -28,8 +29,9 @@ describe('StreamProgressSummaries.sum', () => {
         passed: 1,
         unfinished: 1,
         awaitingOutcome: 1,
+        paused: 2,
       }),
-      summary({ total: 3, studying: 1, passed: 1, notMastered: 1 }),
+      summary({ total: 3, studying: 1, passed: 1, notMastered: 1, paused: 1 }),
     ]);
 
     expect(total).toEqual({
@@ -40,6 +42,7 @@ describe('StreamProgressSummaries.sum', () => {
       notMastered: 1,
       unfinished: 1,
       awaitingOutcome: 1,
+      paused: 3,
     });
   });
 

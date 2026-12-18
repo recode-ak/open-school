@@ -4,6 +4,7 @@ import {
   StreamMembersDqs,
   type StreamModuleDef,
   StudentErrors,
+  StudentIdleFacts,
   StudentProgressDqs,
 } from '@o-scl/domain/stream';
 import { type Identified, ok } from 'dmg-core';
@@ -19,7 +20,8 @@ type Input = ParsedInputOf<typeof GetStudentProgressUcDef>;
 /**
  * Запись студента и расчёты по снимку контента потока (`StudentProgressDqs`).
  * Отставание в карточке — из `StreamMembersDqs.roster` по студентам потока.
- * Потока нет — `progress` не заполняется. Прогресс виден любому (`allowAll`).
+ * Потока нет — `progress` не заполняется. Прогресс виден любому (`allowAll`):
+ * пауза — состояние без сроков «📅» и менторских полей (они — `getStudentIdle`).
  */
 export class GetStudentProgressUc extends UseCaseFromDef<
   typeof GetStudentProgressUcDef,
@@ -59,6 +61,7 @@ export class GetStudentProgressUc extends UseCaseFromDef<
     const studyMs = dqs.studyTime();
     const graduatedAt = student.graduatedAt();
     const awaitsOutcome = dqs.awaitsOutcome();
+    const day = new SchoolDay(schoolZone);
     const awaitsOutcomeSince = awaitsOutcome
       ? student.programDoneAt()
       : undefined;
@@ -69,11 +72,16 @@ export class GetStudentProgressUc extends UseCaseFromDef<
         projects: dqs.computeStreamProjectProgress(),
         awaitsOutcome,
         ...(awaitsOutcomeSince === undefined ? {} : { awaitsOutcomeSince }),
-        days: dqs.daysInStudy(new SchoolDay(schoolZone), this.now()),
+        days: dqs.daysInStudy(day, this.now()),
         ...(studyMs === undefined ? {} : { studyMs }),
         ...(graduatedAt === undefined ? {} : { graduatedAt }),
-        standing: dqs.standing(lag),
-        card: dqs.computeStudentCard(this.now(), lag),
+        standing: dqs.standing(this.now(), lag),
+        card: dqs.computeStudentCard(this.now(), day, lag),
+        pause: student.pauseState(
+          this.now(),
+          StudentIdleFacts.of(stream, student),
+          day,
+        ),
         tree: dqs.buildNavigationTree(),
         step:
           stepId === undefined

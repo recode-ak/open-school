@@ -52,13 +52,11 @@ type Hit = { readonly line: number; readonly text: string };
 
 /**
  * Известные литералы снимка: файл → число. Первый прогон (184 в 40 файлах)
- * разобран 2026-12-13 (`work/archive/2026-12-13-snapshot-literals`); тест
- * вклада «Учёба стоит» — с расширения зоны на логику модуля 2026-12-18,
- * T-DEBT-31. Список только сокращается: рост и новый файл — нарушение.
+ * разобран 2026-12-13 (`work/archive/2026-12-13-snapshot-literals`); последний
+ * файл — тест вклада «Учёба стоит» — снят работой «Пауза в учёбе» (Ф4 UI,
+ * 2026-12-18). Список только сокращается: рост и новый файл — нарушение.
  */
-export const KNOWN_SNAPSHOT_LITERALS: Readonly<Record<string, number>> = {
-  'frontend/learning/logic/src/resume-study/study-stalled-task.pcode.test.ts': 3,
-};
+export const KNOWN_SNAPSHOT_LITERALS: Readonly<Record<string, number>> = {};
 
 /** Сканер литералов снимка в тестах. */
 export class SnapshotLiteralScanner {

@@ -102,6 +102,7 @@ import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
 import { ReturnSessionUc } from './student/uc/return-session.uc';
 import { SetNextPreferenceUc } from './student/uc/set-next-preference.uc';
 import { StartSessionUc } from './student/uc/start-session.uc';
+import { TakePauseUc } from './student/uc/take-pause.uc';
 import type { StreamTopicsPort } from './topics/stream-topics.types';
 
 /** Субъект потока: права спрашиваются у `UserAr` (`StreamPolicy`). */
@@ -194,6 +195,7 @@ export const streamMap = {
     getStudentHistory: GetStudentHistoryUc,
     getStudentIdle: GetStudentIdleUc,
     keepStudent: KeepStudentUc,
+    takePause: TakePauseUc,
     acceptGroupLeave: AcceptGroupLeaveUc,
     listGroupExclusions: ListGroupExclusionsUc,
     setNextPreference: SetNextPreferenceUc,

@@ -133,6 +133,9 @@ export class StepCard {
               completion: {
                 studentId: student.uuid,
                 sessionOpen: source.value.session?.open !== undefined,
+                ...(source.value.pauseLastDay === undefined
+                  ? {}
+                  : { pauseLastDay: source.value.pauseLastDay }),
               },
             }
           : {}),

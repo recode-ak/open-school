@@ -135,3 +135,32 @@ describe('LocalZone.of', () => {
     expect(LocalZone.of('asia/oral').name).toBe('Asia/Oral');
   });
 });
+
+describe('LocalZone.shortDay — день школы для текста', () => {
+  test('«ГГГГ-ММ-ДД» → «23 дек.» — тот же вид, что formatShortDate', () => {
+    expect(LocalZone.shortDay('2026-12-23')).toBe('23 дек.');
+    expect(LocalZone.shortDay('2026-12-23')).toBe(
+      LocalZone.of('UTC').formatShortDate(utc('2026-12-23T00:00:00.000Z')),
+    );
+  });
+
+  test('месяц без сокращения — без точки: «27 мая»', () => {
+    expect(LocalZone.shortDay('2027-05-27')).toBe('27 мая');
+  });
+
+  test('не день школы — бросает ошибку с этим значением', () => {
+    expect(() => LocalZone.shortDay('23.12.2026')).toThrow(
+      'Не день школы: «23.12.2026»',
+    );
+  });
+});
+
+describe('LocalZone.sentenceEnd — краткая дата в конце фразы', () => {
+  test('краткий месяц кончается своей точкой — вторая не ставится', () => {
+    expect(LocalZone.sentenceEnd('23 дек.')).toBe('23 дек.');
+  });
+
+  test('месяц без сокращения — точка ставится', () => {
+    expect(LocalZone.sentenceEnd('27 мая')).toBe('27 мая.');
+  });
+});

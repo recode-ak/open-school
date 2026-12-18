@@ -6,7 +6,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { StudyHubScreenDef } from '../../learning/my-study/study-hub.screen';
+import { StudyHubScreenDef } from '../../learning/shared/study-hub.screen';
 import { ENROLLMENT_REQUEST_EXAMPLE } from '../shared/enrollment-request-data';
 import {
   GROUP_INVITE_EXAMPLE_URL,

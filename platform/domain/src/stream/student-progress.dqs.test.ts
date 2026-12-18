@@ -81,6 +81,8 @@ const timed = (steps: Step[], ...sessions: StudySession[]) =>
 /** DQS над снимком (по умолчанию — полный `snapshot`) и студентом. */
 const dqs = (student: StudentAr, snap: Snapshot = snapshot) =>
   new StudentProgressDqs(snap, student);
+/** День школы карточки: зона UTC+5. */
+const SCHOOL = new SchoolDay(LocalZone.of('Asia/Oral'));
 
 describe('StudentProgressDqs.computeProgress', () => {
   it('3/4 — многопроектный', () => {
@@ -361,7 +363,7 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     const timeout = closedSession(T + 2000 * MIN, T + 2010 * MIN, 'timeout');
     const card = dqs(
       timed([done(A, 3), open(B)], WHOLE, timeout),
-    ).computeStudentCard(T, {
+    ).computeStudentCard(T, SCHOOL, {
       lagLevel: 'lagging',
       lagReason: 'pace',
       hoursSinceLastActivity: 2,
@@ -386,7 +388,7 @@ describe('StudentProgressDqs.computeStudentCard', () => {
   });
 
   it('без lag-аргумента: on_track и 0 часов', () => {
-    const card = dqs(studentOf([])).computeStudentCard(T);
+    const card = dqs(studentOf([])).computeStudentCard(T, SCHOOL);
     expect(card.lagLevel).toBe('on_track');
     expect(card.hoursSinceLastActivity).toBe(0);
     expect(card.lagReason).toBeUndefined();
@@ -395,19 +397,53 @@ describe('StudentProgressDqs.computeStudentCard', () => {
   it('часы с последнего занятия — от at; шаг выдан, занятий не было — поля нет', () => {
     const at = T + 3 * 60 * MIN;
     expect(
-      dqs(studentOf([open(A)])).computeStudentCard(at).hoursSinceLastStudy,
+      dqs(studentOf([open(A)])).computeStudentCard(at, SCHOOL)
+        .hoursSinceLastStudy,
     ).toBeUndefined();
     expect(
       dqs(
         timed([open(A)], lesson(0, 30, { lastActionAt: T + 60 * MIN })),
-      ).computeStudentCard(at).hoursSinceLastStudy,
+      ).computeStudentCard(at, SCHOOL).hoursSinceLastStudy,
     ).toBe(2);
+  });
+
+  // Начало счёта дней без занятий (К-5а): рядом с «Последним занятием» строка
+  // называет его, когда счёт идёт не от последнего занятия.
+  it('счёт от последнего занятия: idleFrom — оно, idleFromStudy — false', () => {
+    const card = dqs(studentOf([done(A)])).computeStudentCard(T, SCHOOL);
+    expect(card.idleFrom).toBe(T + MIN);
+    expect(card.idleFromStudy).toBe(false);
+  });
+
+  it('счёт от возврата в поток (activeSince позже занятия): idleFrom — он, idleFromStudy — true', () => {
+    const since = T + 60 * MIN;
+    const card = dqs(
+      studentOf([done(A)], { activeSince: since }),
+    ).computeStudentCard(since + 60 * MIN, SCHOOL);
+    expect(card.idleFrom).toBe(since);
+    expect(card.idleFromStudy).toBe(true);
+  });
+
+  it('пауза кончилась сроком в нынешнем простое — её последний день днём школы', () => {
+    // по 3 августа включительно: конец — начало 4 августа в зоне UTC+5
+    const until = Date.UTC(2026, 7, 3, 19);
+    const card = dqs(
+      studentOf([done(A)], {
+        pauses: [{ takenAt: T + 60 * MIN, until, extensions: 0 }],
+      }),
+    ).computeStudentCard(until + 24 * 60 * MIN, SCHOOL);
+    expect(card.pauseInIdleLastDay).toBe('2026-08-03');
+  });
+
+  it('паузы в нынешнем простое не было — последнего дня паузы нет', () => {
+    const card = dqs(studentOf([done(A)])).computeStudentCard(T, SCHOOL);
+    expect(card).not.toHaveProperty('pauseInIdleLastDay');
   });
 
   it('текущего шага нет в снимке — без проекта и урока', () => {
     const card = dqs(
       studentOf([], { currentStepId: UNKNOWN }),
-    ).computeStudentCard(T);
+    ).computeStudentCard(T, SCHOOL);
     expect(card.currentProject).toBeUndefined();
     expect(card.currentLesson).toBeUndefined();
     expect(card.medianTimeMinutes).toBeNull();
@@ -482,11 +518,11 @@ describe('StudentProgressDqs.standing — положение записи', () =
 
   it('уход — left при любом отставании и прогрессе', () => {
     const student = studentOf(ALL, { status: 'abandoned' });
-    expect(dqs(student).standing(LAG('critical'))).toBe('left');
+    expect(dqs(student).standing(T, LAG('critical'))).toBe('left');
   });
 
   it('прошедший программу — awaiting_outcome, даже когда отставание critical', () => {
-    expect(dqs(studentOf(ALL)).standing(LAG('critical'))).toBe(
+    expect(dqs(studentOf(ALL)).standing(T, LAG('critical'))).toBe(
       'awaiting_outcome',
     );
   });
@@ -498,7 +534,7 @@ describe('StudentProgressDqs.standing — положение записи', () =
   ] as const)(
     'итог %s — положение %s, а не awaiting_outcome',
     (status, standing) => {
-      expect(dqs(studentOf(ALL, { status })).standing(LAG('critical'))).toBe(
+      expect(dqs(studentOf(ALL, { status })).standing(T, LAG('critical'))).toBe(
         standing,
       );
     },
@@ -507,12 +543,12 @@ describe('StudentProgressDqs.standing — положение записи', () =
   it.each(['critical', 'lagging', 'on_track'] as const)(
     'учится и программа не пройдена — по отставанию %s',
     (level) => {
-      expect(dqs(studentOf([done(A)])).standing(LAG(level))).toBe(level);
+      expect(dqs(studentOf([done(A)])).standing(T, LAG(level))).toBe(level);
     },
   );
 
   it('отставание не задано (не участник состава) — on_track', () => {
-    expect(dqs(studentOf([done(A)])).standing()).toBe('on_track');
+    expect(dqs(studentOf([done(A)])).standing(T)).toBe('on_track');
   });
 });
 

@@ -1,6 +1,6 @@
 import { CardGuard, ProgramTitle, Visible } from '@o-scl/fe-app';
 import {
-  type StepDoneScreenDef,
+  StepDoneScreenDef,
   StudyHubScreenDef,
   StudyStepScreenDef,
 } from '@o-scl/ui';
@@ -26,7 +26,7 @@ type DoneData = DataOf<Done>;
  * свежая, а `next` — текущий шаг дерева. `next` есть только у живой записи:
  * ушедшему студенту итог виден, а идти ему некуда. Дальше ведёт занятие:
  * идёт — «Следующий урок» или «Завершить занятие», закрыто — «Начать
- * занятие» на `next`; без `next` — «Моя учёба».
+ * занятие» на `next` (кончило паузу — с заметкой); без `next` — «Моя учёба».
  *
  * @see ./step-done.scode.test.ts
  */
@@ -42,12 +42,17 @@ export class StepDoneScreenCode extends ScreenCode<Done, LearningSubject> {
     },
     begin: {
       command: StepDoneScreenCode.sessionInput,
-      done: ({ params, data }, result) =>
-        StepDoneScreenCode.toNext(
+      done: ({ params, data }, result) => {
+        const step = StepDoneScreenCode.toNext(
           params.streamId,
           data,
           result.closedElsewhere?.streamId,
-        ),
+        );
+        // Занятие кончило паузу — заметка над шагом, как у хаба (SC-8).
+        return result.pauseEnded === undefined
+          ? step
+          : { to: step, note: StepDoneScreenDef.notes.pauseEnded.with() };
+      },
     },
     end: {
       command: StepDoneScreenCode.sessionInput,

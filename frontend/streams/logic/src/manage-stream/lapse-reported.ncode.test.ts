@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import {
+  GetStreamUcDef,
+  GetStudentIdleUcDef,
+  StudentErrors,
+} from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { ProfileScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
@@ -18,7 +23,9 @@ import { LapseReportedNotificationCode } from './lapse-reported.ncode';
 // `lapseReported`): имя студента (`getUsersByIds`) и название потока
 // (`getStream`) — от имени ментора; дни — из payload. Отказ чтения или
 // профиля нет — поля нет (представление пишет «Студент», текст без
-// названия): предупреждение важнее украшения. Ссылка — профиль студента.
+// названия): предупреждение важнее украшения. Была пауза в простое —
+// её последний день из `getStudentIdle` от имени ментора (отказ — без него).
+// Ссылка — профиль студента.
 
 const STREAM = streamId(1);
 
@@ -31,10 +38,24 @@ const payload = {
 
 const code = new LapseReportedNotificationCode();
 
+/** Ответ `getStudentIdle`: простой идёт, ментору сообщено. */
+const idleOf = (extra: Record<string, unknown> = {}) => ({
+  studentId: CANDIDATE_RECORD,
+  userId: CANDIDATE_USER,
+  streamId: STREAM,
+  days: 32,
+  stalled: false,
+  idle: true,
+  progress: { completed: 3, total: 12 },
+  pause: NO_PAUSE,
+  ...extra,
+});
+
 const stubOf = () =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1, { title: 'Поток 1' })))
-    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]));
+    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]))
+    .answer(GetStudentIdleUcDef, ok(idleOf()));
 
 const load = (stub: ReadStub) =>
   code.load(stub.notificationContext({ payload }));
@@ -67,6 +88,37 @@ describe('lapseReported — данные и ссылка', () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, answer);
 
     expect(await load(stub)).toEqual(ok({ streamTitle: 'Поток 1', days: 32 }));
+  });
+
+  test('Н-2. была пауза в простое — её последний день, чтение простоя — записи этого потока', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      ok(idleOf({ pauseInIdleLastDay: '2026-12-23' })),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({
+        studentName: CANDIDATE_NAME,
+        streamTitle: 'Поток 1',
+        days: 32,
+        pauseLastDay: '2026-12-23',
+      }),
+    );
+    expect(stub.calls).toContainEqual({
+      uc: 'getStudentIdle',
+      input: { streamId: STREAM, studentId: CANDIDATE_RECORD },
+    });
+  });
+
+  test('Н-2. отказ чтения простоя — без паузы, сообщение уходит', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      err(StudentErrors.NOT_FOUND.make()),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({ studentName: CANDIDATE_NAME, streamTitle: 'Поток 1', days: 32 }),
+    );
   });
 
   test('Н-2. отказ чтения потока — данные без названия', async () => {

@@ -1,5 +1,6 @@
 import {
   GetStudentIdleUcDef,
+  SchoolDay,
   type StreamAr,
   StreamErrors,
   type StreamModuleDef,
@@ -22,7 +23,11 @@ type Input = ParsedInputOf<typeof GetStudentIdleUcDef>;
  * относиться к потоку входа (`refs` задачи и адрес экрана не доверенные).
  * Дни, дела, отметки и прогноз цепочки срока — `StudentAr.idleState` с
  * фактами обхода (`StudentIdleFacts`); прогресс и текущий шаг —
- * `StudentProgressDqs` по снимку потока.
+ * `StudentProgressDqs` по снимку потока; пауза и сроки «📅» —
+ * `StudentAr.pauseState`, `pauseEnds` в днях школы; конец паузы простоя —
+ * последним днём школы; с какого дня паузы сообщат ментору и какой день ему
+ * сообщён — `StudentAr.pauseMentor`; сроки кнопок «Напомнить позже» —
+ * `StudentAr.keepEnds` тем же правилом, что `keepStudent`.
  */
 export class GetStudentIdleUc extends UseCaseFromDef<
   typeof GetStudentIdleUcDef,
@@ -50,13 +55,27 @@ export class GetStudentIdleUc extends UseCaseFromDef<
     const dqs = new StudentProgressDqs(stream.view().contentSnapshot, student);
     const { completed, total } = dqs.computeProgress();
     const next = dqs.currentStep();
+    const at = this.now();
+    const facts = StudentIdleFacts.of(stream, student);
+    const day = new SchoolDay(this.resolve.schoolZone);
+    const ends = student.pauseEnds(at, facts, day);
+    const mentorDays = student.pauseMentor(at, facts, day);
+    const keepEnds = student.keepEnds(at, facts, day);
+    const { pauseInIdleUntil, ...idle } = student.idleState(at, facts);
     return ok({
       studentId: uuid,
       userId,
       streamId,
-      ...student.idleState(this.now(), StudentIdleFacts.of(stream, student)),
+      ...idle,
+      ...(pauseInIdleUntil === undefined
+        ? {}
+        : { pauseInIdleLastDay: day.lastDayBefore(pauseInIdleUntil) }),
       progress: { completed, total },
       ...(next === undefined ? {} : { next }),
+      pause: student.pauseState(at, facts, day),
+      ...(ends === undefined ? {} : { ends }),
+      ...mentorDays,
+      ...(keepEnds === undefined ? {} : { keepEnds }),
     });
   }
 }

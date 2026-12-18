@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { StudentErrors } from '@o-scl/domain/stream/contract';
+import { type PauseState, StudentErrors } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StudyStepScreenDef } from '@o-scl/ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -582,5 +582,55 @@ describe('шаг занятия — строка о занятии, закрыт
     expect(outcome).toEqual(
       movedTo('studyStep', { streamId: STREAM, ...CURRENT_STEP }),
     );
+  });
+});
+
+describe('шаг занятия — пауза', () => {
+  /** Пауза идёт по 30 дек. */
+  const ONGOING: PauseState = {
+    current: {
+      lastDay: '2026-12-30',
+      until: Date.UTC(2026, 11, 30, 19),
+      number: 1,
+      extensions: 0,
+    },
+    count: 1,
+    days: 14,
+    termDays: 30,
+    leftDays: 16,
+    offer: 'extend',
+  };
+
+  test('на паузе без занятия — у отметки шага последний день паузы: строка «начнёшь занятие — пауза закончится»', async () => {
+    const kit = programWorld('student').withPause(ONGOING).kit();
+    const screen = await open(kit, 'student', { step: 2 });
+
+    expect(screen.view().data).toMatchObject({
+      step: { completion: { sessionOpen: false, pauseLastDay: '2026-12-30' } },
+    });
+  });
+
+  test('паузы нет — у отметки шага дня паузы нет', async () => {
+    const { screen } = await openAs('student', { step: 2 });
+
+    const completion = (screen.view().data as { step: { completion: object } })
+      .step.completion;
+    expect('pauseLastDay' in completion).toBe(false);
+  });
+
+  test('«Начать занятие» кончил паузу — шаг перечитан с заметкой «пауза закончилась»', async () => {
+    const world = programWorld('student')
+      .withPause(ONGOING)
+      .withPauseEnded('2026-12-30');
+    const kit = world.kit();
+    const screen = await open(kit, 'student', { step: 2 });
+    world.withSession(SESSION_OPEN);
+
+    const outcome = await screen.act({ action: 'begin', revision: 1, trace });
+
+    expect(outcome).toMatchObject({
+      kind: 'stayed',
+      note: '⏸ Пауза закончилась — с возвращением.',
+    });
   });
 });

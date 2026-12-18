@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { LocalZone } from '@o-scl/kernel';
 import { testUuid } from 'dmg-core/testing';
+import { SchoolDay } from './school-day';
 import { StreamAr } from './stream/stream.ar';
 import { stored as streamStored } from './stream/stream.fixture';
 import type { StreamState } from './stream/stream.state';
@@ -55,9 +57,11 @@ const ZERO = {
   notMastered: 0,
   unfinished: 0,
   awaitingOutcome: 0,
+  paused: 0,
 };
+const SCHOOL_DAY = new SchoolDay(LocalZone.of('Asia/Oral'));
 const build = (streams: readonly StreamAr[], students: readonly StudentAr[]) =>
-  new UserMentoringDqs(streams, students).build(AT);
+  new UserMentoringDqs(streams, students, SCHOOL_DAY).build(AT);
 
 describe('UserMentoringDqs.build — строка потока', () => {
   it('поток как есть: название, статус, старт, завершение, breakdown', () => {
@@ -85,6 +89,7 @@ describe('UserMentoringDqs.build — строка потока', () => {
         notMastered: 0,
         unfinished: 1,
         awaitingOutcome: 0,
+        paused: 0,
       },
     });
   });
@@ -102,11 +107,13 @@ describe('UserMentoringDqs.build — строка потока', () => {
     const { streams } = build([stream(), second], [...mine, foreign]);
 
     expect(streams.find((r) => r.streamId === STREAM)?.breakdown).toEqual(
-      new StreamProgressDqs(stream(), mine).build(AT).summary,
+      new StreamProgressDqs(stream(), mine, SCHOOL_DAY).build(AT).summary,
     );
     expect(
       streams.find((r) => r.streamId === SECOND_STREAM)?.breakdown,
-    ).toEqual(new StreamProgressDqs(second, [foreign]).build(AT).summary);
+    ).toEqual(
+      new StreamProgressDqs(second, [foreign], SCHOOL_DAY).build(AT).summary,
+    );
   });
 
   it('несколько потоков: у каждого свой breakdown', () => {
@@ -203,6 +210,7 @@ describe('UserMentoringDqs.build — итоги summary', () => {
         notMastered: 0,
         unfinished: 0,
         awaitingOutcome: 0,
+        paused: 0,
       },
     });
   });
@@ -227,6 +235,7 @@ describe('UserMentoringDqs.build — итоги summary', () => {
       notMastered: 0,
       unfinished: 1,
       awaitingOutcome: 0,
+      paused: 0,
     });
   });
 });

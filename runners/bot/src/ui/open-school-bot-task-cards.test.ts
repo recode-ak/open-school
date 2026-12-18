@@ -20,6 +20,7 @@ import {
   STREAM_TASK_KINDS,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef, TaskEvents } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
@@ -188,6 +189,7 @@ const idleOf = (
   idle: false,
   studentNoticedAt: NOW - DAY,
   progress: { completed: 2, total: 6 },
+  pause: NO_PAUSE,
   next: {
     projectId: '00000000-0000-4000-8000-0000000c0011',
     lessonId: '00000000-0000-4000-8000-0000000c0012',
@@ -197,6 +199,43 @@ const idleOf = (
   },
   ...extra,
 });
+
+/**
+ * Простой дела конца паузы, остаток 23 из 30: `extend` — пауза по 14 дек.
+ * кончилась сроком, сегодня (15 дек.) день после; `new` — пауза по 12 дек.,
+ * день после прошёл.
+ */
+const pauseEndedOf = (
+  offer: 'new' | 'extend',
+  extra: Partial<OutputOf<typeof GetStudentIdleUcDef>> = {},
+): OutputOf<typeof GetStudentIdleUcDef> => {
+  const day = offer === 'extend' ? 14 : 12;
+  return idleOf({
+    days: 3,
+    pauseInIdleLastDay: `2026-12-${day}`,
+    mentorLearnsAt: Date.UTC(2026, 11, day + 2, 19),
+    lapse: {
+      warnAt: Date.UTC(2027, 0, 9, 19),
+      warned: false,
+      mentorAt: Date.UTC(2027, 0, 11, 19),
+      recordAt: Date.UTC(2027, 0, 13, 19),
+    },
+    pause: {
+      last: {
+        lastDay: `2026-12-${day}`,
+        until: Date.UTC(2026, 11, day, 19),
+        endedAt: Date.UTC(2026, 11, day, 19),
+        endedBy: 'term',
+      },
+      count: 1,
+      days: 7,
+      termDays: 30,
+      leftDays: 23,
+      offer,
+    },
+    ...extra,
+  });
+};
 
 // — заявка в группу и участник без основания (организатор) —
 
@@ -210,7 +249,7 @@ const GROUP_REFS = { participantId: PARTICIPANT, userId: GROUP_USER } as const;
 /**
  * Простой записи у ментора — ответ `getStudentIdle` без шага и отметки
  * студента: дело ждёт с отметки ментору (`idleCase` домена — отметка есть,
- * «Оставить» нет или его срок вышел и отметка новее решения).
+ * «Напомнить позже» нет или его срок вышел и отметка новее решения).
  */
 const menteeIdleOf = (
   extra: Partial<OutputOf<typeof GetStudentIdleUcDef>>,
@@ -222,8 +261,27 @@ const menteeIdleOf = (
   stalled: true,
   idle: true,
   progress: { completed: 2, total: 6 },
+  pause: NO_PAUSE,
   ...extra,
 });
+
+/**
+ * Простой после паузы по 11 дек.: 3 дня до неё и 2 после, дело студента
+ * «Пауза закончилась» — с 12 дек., ментору — сегодня; паузы в потоке — одна.
+ */
+const AFTER_PAUSE_IDLE: Partial<OutputOf<typeof GetStudentIdleUcDef>> = {
+  days: 5,
+  studentNoticedAt: NOW - 3 * DAY,
+  mentorNoticedAt: NOW,
+  pauseInIdleLastDay: '2026-12-11',
+  pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23 },
+  lapse: {
+    warned: false,
+    warnAt: NOW + 25 * DAY,
+    mentorAt: NOW + 27 * DAY,
+    recordAt: NOW + 29 * DAY,
+  },
+};
 
 // — итог ждёт (ментор) —
 
@@ -315,7 +373,19 @@ const CASES: readonly CardCase[] = [
     viewer: STUDENT,
     refs: STUDY_REFS,
     answer: (kit) => {
-      reply(kit, GetStudentIdleUcDef, idleOf());
+      // Пауза не бралась (остаток 30 из 30); прогноз — как у дела ментора.
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        idleOf({
+          lapse: {
+            warnAt: Date.UTC(2027, 0, 9, 19),
+            warned: false,
+            mentorAt: Date.UTC(2027, 0, 11, 19),
+            recordAt: Date.UTC(2027, 0, 13, 19),
+          },
+        }),
+      );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
     },
   },
@@ -328,7 +398,55 @@ const CASES: readonly CardCase[] = [
       reply(
         kit,
         GetStudentIdleUcDef,
-        idleOf({ days: 7, mentorNoticedAt: NOW - DAY, next: undefined }),
+        // Паузы в потоке не осталось — варианта «⏸ Пауза» нет; прогноза нет.
+        idleOf({
+          days: 7,
+          mentorNoticedAt: NOW - DAY,
+          next: undefined,
+          pause: {
+            ...NO_PAUSE,
+            count: 2,
+            days: 30,
+            leftDays: 0,
+            offer: 'none',
+            noneReason: 'no_left',
+          },
+        }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'конец паузы: день после, ментор узнает датой, следующий шаг есть',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(kit, GetStudentIdleUcDef, pauseEndedOf('extend'));
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'конец паузы, назавтра: новая пауза, ментор знает, после предупреждения, шага нет',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        // Пауза взята после предупреждения: новое — в день после (13 дек.),
+        // ментору — через 2 дня (15 дек.), запись — через 4 (17 дек.).
+        pauseEndedOf('new', {
+          mentorNoticedAt: Date.UTC(2026, 11, 14, 19),
+          next: undefined,
+          lapse: {
+            warnAt: Date.UTC(2026, 11, 12, 19),
+            warned: true,
+            mentorAt: Date.UTC(2026, 11, 14, 19),
+            recordAt: Date.UTC(2026, 11, 16, 19),
+          },
+        }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
     },
@@ -367,7 +485,7 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studentIdle,
-    name: 'всё заполнено: срок «Оставить» вышел, обход сообщил снова, прогноз',
+    name: 'всё заполнено: срок «Напомнить позже» вышел, обход сообщил снова, прогноз',
     viewer: MENTOR,
     refs: STUDY_REFS,
     answer: (kit) => {
@@ -384,6 +502,7 @@ const CASES: readonly CardCase[] = [
             // Как `lapseOutlook` домена: предупреждение — простой дойдёт до
             // срока потока (30 дн.), запись — через 2 + 2 дня после него.
             warnAt: NOW + 16 * DAY,
+            mentorAt: NOW + 18 * DAY,
             recordAt: NOW + 20 * DAY,
           },
         }),
@@ -396,7 +515,7 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studentIdle,
-    name: 'минимум: нет отметки студента, «Оставить» и прогноза',
+    name: 'минимум: нет отметки студента, «Напомнить позже» и прогноза',
     viewer: MENTOR,
     refs: STUDY_REFS,
     answer: (kit) => {
@@ -404,6 +523,73 @@ const CASES: readonly CardCase[] = [
         kit,
         GetStudentIdleUcDef,
         menteeIdleOf({ days: 8, mentorNoticedAt: NOW - DAY }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'после паузы: была пауза, паузы в потоке, дело студента «Пауза закончилась», прогноз',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(kit, GetStudentIdleUcDef, menteeIdleOf(AFTER_PAUSE_IDLE));
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'после паузы, напоминание: срок «Напомнить позже» вышел',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        // Дело ментору — 14 дек. (2 дня после паузы), «Напомнить позже» на день
+        // тем же днём, напоминание — обход 15 дек.
+        menteeIdleOf({
+          ...AFTER_PAUSE_IDLE,
+          days: 6,
+          mentorNoticedAt: Date.UTC(2026, 11, 14, 19),
+          keep: {
+            at: Date.UTC(2026, 11, 14, 5),
+            until: Date.UTC(2026, 11, 14, 19),
+          },
+        }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'паузы в потоке не осталось: вместо совета о паузе — срок потока',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        menteeIdleOf({
+          mentorNoticedAt: NOW - DAY,
+          pause: {
+            ...NO_PAUSE,
+            count: 3,
+            days: 30,
+            leftDays: 0,
+            offer: 'none',
+            noneReason: 'no_left',
+          },
+        }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
       reply(kit, GetUsersByIdsUcDef, [

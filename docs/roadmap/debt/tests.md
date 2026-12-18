@@ -4,7 +4,7 @@
 
 **Серия:** `T-DEBT-<n>`
 
-**Последний выданный ID:** T-DEBT-31
+**Последний выданный ID:** T-DEBT-32
 
 ---
 
@@ -23,11 +23,13 @@
 - **Ф6 (`frontend/`, суждение остальных модулей):** `confirm` экрана не попадает в снимок состояния — снятие `confirm` у «Итог → Не пройден» `docs:gen --check` не замечает, держит `it.each` «%s: сначала подтверждение, команды нет» в `student-outcome.scode` (общий контроль — `docs:gen` или `arch:check`); подмена цели двери без параметров на другой экран с `{}` не ловится ни тестом, ни `tsc` (`school-hub` «Инфо», `mentor-streams` «Создать поток», двери массового прохода; выход «Главное меню» без проводки ни в одном модуле); `courses`: `confirm` у «Отменить желание» на `moduleWish`, `TargetWish.SHOWN` для `fulfilled → none`; `peer-review`: из трёх перехватов `review-input` (`catches`) проводка только у `WINDOW_CLOSED`; `questionnaire`: срез полей `question` (`withText`) кодом экрана, `ProgramTitle.fit` без теста; `mentoring`: отказ `getStudentProgress` в `StudentHistoryScreenCode.nameOf`, округление `StudyDuration.of` (`round` → `floor` проходит), `OutcomeAvailability`, `HistoryCalendar`, `StepPlace` без своих тестов (матрица — в `student-outcome.scode`); `frontend/app`: `visible.ts`, `index.ts` без тестов; отчёты — `inventory/f6/decisions-{mentoring,school,home,courses,peer-review,questionnaire,app}.md` трека.
 - **Ф6 (`frontend/`, ревью):** живы и на базе `e7634ff` — `streams/logic/src/enroll-in-stream/stream-enroll.scode.ts:67` (снятие `declined` из `blockReason`); `questionnaire.scode.ts:134` (`prev` на уточнении первого вопроса); `learning` `study-hub.scode.ts:257` (заявка как живая), `step-card.ts:87` (отказ → `ok({})`); прогон `diff-mutants.ts` по фронту — 1098 мутантов живы и на базе (список пересобирается скриптом); отчёт — `inventory/f6/review-opus-high.md` трека.
 - **Ф8 (`runners/bot`):** вступление в группу студентов не даёт роль подписчика — мутация «группа студентов с манифестом сообщества школы» не роняет ни одного теста ни до, ни после фазы (удалённый `community-groups.e2e` её тоже не ловил); `input`, `targets` и `strangers` манифестов сообщества держит только объявление в `runners/bot/src/ui/open-school-communities.community.test.ts` (`toMatchObject`), исполняющего теста «сигнал группы студентов → UC с этим входом» на живом домене нет; уведомление `studentGroupSetup` (`platform/ui/src/streams/student-group/student-group-setup.notification.ts`, Job → организаторам) не доставляет ни один тест бота — ни до, ни после фазы (ревью Ф8); отчёты — `inventory/f8/decisions-{e2e-b,runner}.md`, `inventory/f8/review-opus-high.md` трека.
+- **Пауза в учёбе, полный аудит после Ф3** (`diff-mutants.ts --base 17f3406d8 --head b822c978b --modules stream --only …student…`, `work/works/2026-12-17-study-pause/reviews/audit-f3.md`): живы и на базе вне правила простоя и паузы 192, из них 171 держит тип (оператор «литерал союза», `tsc` вручную). Без типа 21, не разобраны: `student.ar.ts` 11 (`outcomeSigns` 3; `changeRecord`, `endSessionOnSwitch`, `graduatedAt`, `needsSessionTick`, `programDoneAt`, `reviewAnchor`, `stateView`, `tickSession`), `session-sweep.job.ts` 2, по 1 — `accept-group-leave`, `complete-student`, `continue-session`, `dismiss-alumni`, `drop-student`, `end-session`, `keep-alumni` (UC), `sync-student-tasks.job.ts` (строка лога); список пересобирается скриптом.
 - **Решение:** тест уровня-владельца (`testing.md` пакета § 3) при следующем касании кода; поведение, которое окажется недостижимым, — сузить типом или схемой вместо теста.
 - **Триггер:** правка названного прод-кода или его модуля.
 
-### T-DEBT-31: литералы снимка в тесте вклада «Учёба стоит» (Б-20, D-OS-22)
-- **Файлы:** `frontend/learning/logic/src/resume-study/study-stalled-task.pcode.test.ts` — «что будет» вариантов «К учёбе» и «Покинуть учёбу» и подпись «🚪 Покинуть учёбу» в `toEqual` показа; храповик `KNOWN_SNAPSHOT_LITERALS` (файл → 3) в `scripts/snapshot-literal-scanner.ts`
-- **Дублирует:** снимки карточек «Моих задач» (`runners/bot/src/ui/__snapshots__/open-school-bot-task-cards.test.ts.snap`, случаи `stream.studyStalled`) — точный текст вариантов.
-- **Решение:** вариант проверяется смыслом (действие, вид, наличие), литералы снимаются; запись `KNOWN_SNAPSHOT_LITERALS` — удаляется (сканер говорит «сократи список», пока она есть). Зона D-OS-22 расширена на тесты кода вклада 2026-12-18 (`work/works/2026-12-18-plug-texts-check`), файл правит трек «Пауза в учёбе» (`work/works/2026-12-17-study-pause`) — его не трогали.
-- **Триггер:** слияние трека «Пауза в учёбе» или следующая правка файла.
+### T-DEBT-32: аудит мутаций выдаёт за живых мутантов, которых держит тип
+- **Файлы:** `scripts/test-audit/diff-mutants.ts` (вердикт выжившего); тест образцов — `scripts/test-audit/diff-mutants.test.ts`.
+- **Суть:** скрипт сверяет с `tsc` только снятую проверку результата (`diff-mutants.ts:5`). Литерал союза не из типа переменной и снятый страж с `err(...)` в `load` выдаются как живые: в аудите «Паузы в учёбе» после Ф3 — 230 из 288 выживших (32 из 51 новых, 198 из 237 старых), каждый сверен `tsc` вручную (`work/works/2026-12-17-study-pause/reviews/audit-f3.md`). Остаток T-DEBT-29 (п. 3; пп. 1, 2 закрыты т10, `e27fe99aa`).
+- **Решение:** `tsc` пакета для каждого выжившего, прошедшего снимок (≈1,5 с на мутант в `platform/domain`), с вердиктом «тип»; тест на образце.
+- **Триггер:** следующая фаза с аудитом `diff-mutants` или правка `scripts/test-audit/`.
+- **Критерий снятия:** на образце с литералом вне союза — вердикт «тип»; признака «живой» у мутанта с ошибкой `tsc` нет.

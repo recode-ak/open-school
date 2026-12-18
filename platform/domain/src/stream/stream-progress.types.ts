@@ -4,9 +4,9 @@ import { LagInfoVo, ProgressVo } from './student/student.types';
 
 /**
  * Положение студента в списке потока — доменная классификация, а не
- * маркер: учится (`critical`, `awaiting_outcome`, `lagging`, `on_track`),
- * завершил (`passed`, `not_mastered`, `unfinished`) или ушёл (`left`).
- * Значок по значению выбирает экран.
+ * маркер: учится (`critical`, `awaiting_outcome`, `lagging`, `on_track`,
+ * `paused` — на паузе), завершил (`passed`, `not_mastered`, `unfinished`)
+ * или ушёл (`left`). Значок по значению выбирает экран.
  */
 export const StandingVo = F.picklist(
   [
@@ -14,6 +14,7 @@ export const StandingVo = F.picklist(
     'awaiting_outcome',
     'lagging',
     'on_track',
+    'paused',
     'passed',
     'not_mastered',
     'unfinished',
@@ -33,7 +34,12 @@ export const StreamProgressRowVo = v.pipe(
     lag: v.pipe(
       LagInfoVo,
       v.description(
-        'Отставание как есть: у ждущего итога остаётся, хотя положение — awaiting_outcome',
+        'Отставание как есть: у ждущего итога и на паузе остаётся, хотя положение — awaiting_outcome или paused',
+      ),
+    ),
+    pauseLastDay: v.optional(
+      F.string(
+        'Последний день идущей паузы — ГГГГ-ММ-ДД дня школы; есть только при положении paused',
       ),
     ),
   }),
@@ -43,17 +49,18 @@ export type StreamProgressRow = v.InferOutput<typeof StreamProgressRowVo>;
 
 /**
  * Сводка списка потока: `total = studying + left + passed + notMastered +
- * unfinished`; `awaitingOutcome` — часть `studying`.
+ * unfinished`; `awaitingOutcome` и `paused` — части `studying`.
  */
 export const StreamProgressSummaryVo = v.pipe(
   v.object({
     total: F.int('Студентов в потоке'),
-    studying: F.int('Учащихся, включая ждущих итога'),
+    studying: F.int('Учащихся, включая ждущих итога и на паузе'),
     left: F.int('Ушедших из потока'),
     passed: F.int('Прошедших модуль'),
     notMastered: F.int('Прошедших, но не освоивших модуль'),
     unfinished: F.int('Не прошедших модуль'),
     awaitingOutcome: F.int('Прошедших программу и ждущих итога'),
+    paused: F.int('Учащихся на паузе'),
   }),
   v.description('Сводка по студентам потока'),
 );
@@ -67,7 +74,7 @@ export const StreamProgressVo = v.object({
   students: v.pipe(
     v.array(StreamProgressRowVo),
     v.description(
-      'Студенты потока: критично отстающие, ждущие итога, отстающие, идущие по графику, затем завершившие и ушедшие; внутри — по убыванию прогресса',
+      'Студенты потока: критично отстающие, ждущие итога, отстающие, идущие по графику, на паузе, затем завершившие и ушедшие; внутри — по убыванию прогресса',
     ),
   ),
 });

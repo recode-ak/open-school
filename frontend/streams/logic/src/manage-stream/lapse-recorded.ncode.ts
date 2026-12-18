@@ -19,7 +19,8 @@ type Note = typeof LapseRecordedNotificationDef;
 
 /**
  * Код `lapseRecorded`: имя студента, название потока и дни без занятий
- * (`getStudentIdle`) — от имени ментора; отказ любого чтения — поля нет,
+ * (`getStudentIdle`, с ним — последний день паузы в простое, если была) —
+ * от имени ментора; отказ любого чтения — поля нет,
  * сообщение уходит. Получателя (только у записи платформы) решает
  * `listAbandonmentRecipients`. Ссылка — карточка студента с выбывшими: без
  * них выбывший скрыт, а «Вернуть в поток» — на его карточке.
@@ -39,6 +40,9 @@ export class LapseRecordedNotificationCode extends NotificationCode<Note> {
       ...(studentName === undefined ? {} : { studentName }),
       ...(stream.ok ? { streamTitle: stream.value.title } : {}),
       ...(idle.ok ? { days: idle.value.days } : {}),
+      ...(idle.ok && idle.value.pauseInIdleLastDay !== undefined
+        ? { pauseLastDay: idle.value.pauseInIdleLastDay }
+        : {}),
     });
   }
 

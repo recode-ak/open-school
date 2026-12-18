@@ -8,12 +8,13 @@ const ZERO: StreamProgressSummary = {
   notMastered: 0,
   unfinished: 0,
   awaitingOutcome: 0,
+  paused: 0,
 };
 
 /**
  * Действия над сводками исходов потока (объект, не класс: состояния нет,
  * `noStaticOnlyClass`). Сумма сохраняет инварианты: `total` — сумма исходов,
- * `awaitingOutcome` — часть `studying`.
+ * `awaitingOutcome` и `paused` — части `studying`.
  */
 export const StreamProgressSummaries = {
   /** Сумма сводок поле за полем; пустой список — нули; входные не меняются. */
@@ -27,6 +28,7 @@ export const StreamProgressSummaries = {
         notMastered: acc.notMastered + s.notMastered,
         unfinished: acc.unfinished + s.unfinished,
         awaitingOutcome: acc.awaitingOutcome + s.awaitingOutcome,
+        paused: acc.paused + s.paused,
       }),
       ZERO,
     );

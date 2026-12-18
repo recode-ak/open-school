@@ -13,7 +13,7 @@ const STOPPED_TEXT = 'Остановился здесь';
 /**
  * Статус шага у студента в шапке карточки: значок тот же, что у строк
  * программы (`ProgramMarks`), и слово — «Пройден», «В процессе», «Закрыт»;
- * у текущего шага не учащейся записи — «⏸ Остановился здесь».
+ * у текущего шага не учащейся записи — «📍 Остановился здесь».
  */
 export class StepStatus {
   private constructor(
@@ -26,7 +26,7 @@ export class StepStatus {
     return new StepStatus(status, stopped);
   }
 
-  /** Подпись статуса: «✅ Пройден», «⏸ Остановился здесь». */
+  /** Подпись статуса: «✅ Пройден», «📍 Остановился здесь». */
   get text(): string {
     const text =
       this.stopped && this.status === 'current'

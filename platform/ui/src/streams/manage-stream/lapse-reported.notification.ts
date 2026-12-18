@@ -1,5 +1,6 @@
 import {
   GetStreamUcDef,
+  GetStudentIdleUcDef,
   ListStreamMentorsUcDef,
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
@@ -14,7 +15,7 @@ import {
   StreamTitle,
   StudentName,
 } from '../shared/inactivity-data';
-import { LapseDays } from '../shared/lapse-data';
+import { LapseDays, PauseLastDay } from '../shared/lapse-data';
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 
 /** Payload примеров: по нему код уведомления строит переход (D-UI-183). */
@@ -28,15 +29,16 @@ const EXAMPLE_PAYLOAD = {
 /**
  * Ментор потока узнаёт, что студент всё не занимается, хотя ему было
  * предупреждение, и что через 2 дня платформа запишет «перестал учиться»;
- * совет — связаться. Получатель — `ListStreamMentorsUcDef`; имя студента и
- * название потока читаются от имени ментора (нет — «Студент», без названия).
+ * совет — связаться. Получатель — `ListStreamMentorsUcDef`; имя студента,
+ * название потока и пауза простоя читаются от имени ментора (нет — «Студент»,
+ * без названия, без паузы); была пауза в простое — «не считая паузы по …».
  * Ссылка — профиль студента: связаться с ним.
  */
 export const LapseReportedNotificationDef = NotificationDef.define({
   name: 'lapseReported',
   label: 'Студент не занимается — скоро запись',
   description:
-    'Ментору потока сообщают, что студент не занимается столько-то дней и ему было предупреждение; через 2 дня запишем «перестал учиться». Совет — связаться; ссылка «👤 Профиль» студента.',
+    'Ментору потока сообщают, что студент не занимается столько-то дней (без дней паузы; была пауза в простое — «не считая паузы по …») и ему было предупреждение; через 2 дня запишем «перестал учиться». Совет — связаться; ссылка «👤 Профиль» студента.',
   event: StudentEvents.lapseReported,
   recipients: {
     from: 'query',
@@ -44,11 +46,12 @@ export const LapseReportedNotificationDef = NotificationDef.define({
     input: { streamId: 'streamId' },
     fields: ['mentorId'],
   },
-  reads: [GetUsersByIdsUcDef, GetStreamUcDef],
+  reads: [GetUsersByIdsUcDef, GetStreamUcDef, GetStudentIdleUcDef],
   data: v.object({
     studentName: StudentName,
     streamTitle: v.optional(StreamTitle),
     days: LapseDays,
+    pauseLastDay: v.optional(PauseLastDay),
   }),
   links: () => [{ screen: ProfileScreenDef, label: '👤 Профиль' }],
   examples: {
@@ -61,6 +64,18 @@ export const LapseReportedNotificationDef = NotificationDef.define({
         studentName: INACTIVITY_EXAMPLE.studentName,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
         days: 32,
+      },
+    },
+    afterPause: {
+      label: 'После паузы',
+      description:
+        'В простое была пауза: дни без неё, «не считая паузы по …» внутри фразы — день без точки сокращения.',
+      payload: EXAMPLE_PAYLOAD,
+      data: {
+        studentName: INACTIVITY_EXAMPLE.studentName,
+        streamTitle: INACTIVITY_EXAMPLE.streamTitle,
+        days: 32,
+        pauseLastDay: '2027-05-27',
       },
     },
     noName: {

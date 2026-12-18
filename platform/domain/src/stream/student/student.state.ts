@@ -98,6 +98,58 @@ export const LapseWarningsVo = v.pipe(
   v.description('Предупреждения о записи «перестал учиться» в этот простой'),
 );
 
+/**
+ * Чем кончилась пауза: сроком (`term`), занятием (`study`), уходом (`left`)
+ * или итогом модуля (`outcome`).
+ */
+export const STUDY_PAUSE_ENDINGS = [
+  'term',
+  'study',
+  'left',
+  'outcome',
+] as const;
+
+/**
+ * Пауза в учёбе: взята в `takenAt` (первый день — день взятия), длится до
+ * `until` — начала дня школы после последнего дня. Конец — одно поле
+ * `ended`, а не пара полей: несогласованной пары не бывает по форме.
+ * Без `ended` при `at ≥ until` — кончилась сроком в `until` (`StudyPauses`).
+ * Взята снова после занятия в тот же день — `resumedAt`: для счёта простоя
+ * пауза идёт с него, дни паузы — по-прежнему от `takenAt`. Конец, о котором
+ * сообщено ментору (правило 11), — `mentorToldUntil`: сдвиг конца даёт новое
+ * сообщение.
+ */
+export const StudyPauseVo = v.pipe(
+  v.object({
+    takenAt: F.timestamp('взятия паузы'),
+    until: F.timestamp(
+      'конца паузы по сроку: начало дня школы после последнего дня',
+    ),
+    extensions: F.int('Сколько раз пауза продлена'),
+    resumedAt: v.optional(
+      F.timestamp(
+        'повторного взятия после занятия в тот же день: простой считается от него',
+      ),
+    ),
+    mentorToldUntil: v.optional(
+      F.timestamp('конца паузы, о котором сообщено ментору'),
+    ),
+    ended: v.optional(
+      v.pipe(
+        v.object({
+          at: F.timestamp('конца паузы'),
+          by: F.picklist(
+            STUDY_PAUSE_ENDINGS,
+            'Чем кончилась пауза: сроком, занятием, уходом или итогом модуля',
+          ),
+        }),
+        v.description('Конец паузы; нет — идёт или кончилась сроком'),
+      ),
+    ),
+  }),
+  v.description('Пауза в учёбе студента'),
+);
+
 /** Кто или что закрыло занятие. `reconstructed` — восстановлено по шагам. */
 export const STUDY_SESSION_CLOSERS = [
   'self',
@@ -252,6 +304,14 @@ export const StudentState = v.object({
       ),
     ),
   ),
+  // Без умолчания: ключ ставит только «Взять паузу»; прежний код при откате
+  // его отбрасывает
+  pauses: v.optional(
+    v.pipe(
+      v.array(StudyPauseVo),
+      v.description('Паузы в учёбе по времени взятия; идёт только последняя'),
+    ),
+  ),
 });
 
 export type StudentState = v.InferOutput<typeof StudentState>;
@@ -261,3 +321,5 @@ export type MentorKeep = v.InferOutput<typeof MentorKeepVo>;
 export type LapseWarnings = v.InferOutput<typeof LapseWarningsVo>;
 export type StudySession = v.InferOutput<typeof StudySessionVo>;
 export type StudySessionClosedBy = (typeof STUDY_SESSION_CLOSERS)[number];
+export type StudyPause = v.InferOutput<typeof StudyPauseVo>;
+export type StudyPauseEnding = (typeof STUDY_PAUSE_ENDINGS)[number];

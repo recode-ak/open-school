@@ -38,6 +38,7 @@ const AUTUMN_BREAKDOWN = {
   notMastered: 0,
   unfinished: 0,
   awaitingOutcome: 1,
+  paused: 0,
 } as const;
 
 /** Итоги всех потоков ментора примеров. */
@@ -49,6 +50,7 @@ const ALL_STREAMS = {
   notMastered: 4,
   unfinished: 0,
   awaitingOutcome: 0,
+  paused: 0,
 } as const;
 
 /** Поток примеров: идёт, часть студентов ушла. */
@@ -206,6 +208,7 @@ export const ProfileMentoringScreenDef = ScreenDef.define({
             notMastered: 1,
             unfinished: 0,
             awaitingOutcome: 0,
+            paused: 0,
           },
           reviews: 0,
         },
@@ -238,6 +241,7 @@ export const ProfileMentoringScreenDef = ScreenDef.define({
             notMastered: 0,
             unfinished: 0,
             awaitingOutcome: 0,
+            paused: 0,
           },
           reviews: 0,
         },
@@ -251,6 +255,7 @@ export const ProfileMentoringScreenDef = ScreenDef.define({
             notMastered: 0,
             unfinished: 0,
             awaitingOutcome: 0,
+            paused: 0,
           },
         },
         index: 0,

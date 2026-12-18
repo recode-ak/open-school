@@ -13,8 +13,8 @@
 - → Перехватывает ошибку: [Занятие уже закрыто. Начни новое в разделе «🎓 Моя учёба».](../../open-school/stream/errors.md#student/STUDENT_SESSION_NOT_OPEN), [Сначала начни занятие — шаг отмечается только внутри занятия.](../../open-school/stream/errors.md#student/STUDENT_SESSION_REQUIRED), [Отметить можно только текущий шаг.](../../open-school/stream/errors.md#student/STUDENT_STEP_NOT_CURRENT), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](../../open-school/stream/errors.md#student/STUDENT_STUDY_CLOSED)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Шаг потока](../../open-school/stream/getStreamStep.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md)
 - ← Включает: [Моя учёба](myStudy.md), [К учёбе](resumeStudy.md)
-- ← Ведёт на экран: [▶️ Начать занятие](stepDone.md#begin), [▶️ Следующий урок](stepDone.md#nextLesson), [▶️ Следующий проект](stepDone.md#nextProject), [▶️ Продолжить занятие](studyHub.md#resumeSession), [↩️ Вернуть занятие](studyHub.md#returnSession), [▶️ Начать занятие](studyHub.md#startSession), [▶️ К учёбе](index.md#studyStalledTask/study), [▶️ Начать занятие](studyStep.md#begin), [✅ Выполнено](studyStep.md#complete), [▶️ К текущему шагу](studyStep.md#toCurrent)
-- ← Ведёт на экран: [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), [Ментор оставил в потоке](../streams/studentKept.md)
+- ← Ведёт на экран: [▶️ К учёбе](pauseTerm.md#study), [▶️ Начать занятие](stepDone.md#begin), [▶️ Следующий урок](stepDone.md#nextLesson), [▶️ Следующий проект](stepDone.md#nextProject), [▶️ Продолжить занятие](studyHub.md#resumeSession), [↩️ Вернуть занятие](studyHub.md#returnSession), [▶️ Начать занятие](studyHub.md#startSession), [▶️ К учёбе](index.md#studyStalledTask/study), [▶️ Начать занятие](studyStep.md#begin), [✅ Выполнено](studyStep.md#complete), [▶️ К текущему шагу](studyStep.md#toCurrent)
+- ← Ведёт на экран: [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), [Ментор знает о простое](../streams/studentKept.md)
 
 ## Состав
 
@@ -35,7 +35,7 @@
 ## Свойства
 
 - `hint`: Шаг в занятии: прочитать и отметить выполненным
-- `examples`: inSession, noSession, notCurrent, finished, afterSwitch, missing
+- `examples`: inSession, noSession, pausedNoSession, notCurrent, finished, afterSwitch, missing
 
 ### `params`
 
@@ -54,3 +54,9 @@
 | `step` | object (поля — в Def) | нет | Шаг программы; нет — шага нет в снимке потока или он недоступен |
 | `currentStep` | object (поля — в Def) | нет | Текущий шаг живой записи; нет — на карточке текущего шага, программа пройдена или аудитория не студент |
 | `closedElsewhere` | object (поля — в Def) | нет | Занятие в другом потоке закрыто началом или возвратом этого занятия: название того потока для строки «Занятие в потоке … завершено» |
+
+### `notes`
+
+```json
+[{"name":"pauseEnded","label":"⏸ Пауза закончилась — с возвращением.","description":"Начатое занятие кончило паузу: заметка над шагом."}]
+```

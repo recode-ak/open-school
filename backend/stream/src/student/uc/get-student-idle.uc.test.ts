@@ -6,6 +6,7 @@ import type { StreamUser } from '../../stream.module';
 import { GetStudentIdleUc } from './get-student-idle.uc';
 import {
   admin,
+  closedSession,
   DAY,
   done,
   issued,
@@ -24,6 +25,7 @@ import {
   T0,
   USER,
 } from './student-uc.fixture';
+import { TakePauseUc } from './take-pause.uc';
 
 // Д-14: простой записи одним чтением — сам студент и ментор потока видят
 // одно и то же; правило «ждёт ли дело» — `StudentAr` (Д-4), факты — как у
@@ -82,22 +84,56 @@ describe('GetStudentIdleUc', () => {
         lessonTitle: 'Урок 1',
         lessonIndex: 1,
       },
-      lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
+      lapse: {
+        warnAt: WARN_AT,
+        warned: false,
+        mentorAt: WARN_AT + 2 * DAY,
+        recordAt: RECORD_AT,
+      },
+      pause: {
+        count: 0,
+        days: 0,
+        termDays: 30,
+        leftDays: 30,
+        offer: 'new' as const,
+      },
+      ends: { week: '2026-06-16', twoWeeks: '2026-06-23', left: '2026-07-09' },
+      mentorFromLastDay: '2026-06-10', // ментору сообщено — любая пауза с сегодня
+      // «Напомнить позже» возможно — сроки кнопок: 17 и 24 июня 00:00 школы
+      keepEnds: {
+        week: Date.UTC(2026, 5, 16, 19),
+        twoWeeks: Date.UTC(2026, 5, 23, 19),
+      },
     };
 
     expect(expectOk(await read(owner))).toEqual(expected);
     expect(expectOk(await read(mentor))).toEqual(expected);
   });
 
-  it('решение «Оставить» до срока — keep в ответе, дело ментора не ждёт', async () => {
+  it('решение «Напомнить позже» до срока — keep в ответе, дело ментора не ждёт, сроков keepEnds нет', async () => {
     const keep = { at: NOW - DAY, until: NOW + 6 * DAY };
     env.seedStudents(learner({ mentorKeep: keep }));
 
-    expect(expectOk(await read(mentor))).toMatchObject({
-      stalled: true,
-      idle: false,
-      keep,
-    });
+    const idle = expectOk(await read(mentor));
+
+    expect(idle).toMatchObject({ stalled: true, idle: false, keep });
+    expect(idle.keepEnds).toBeUndefined();
+  });
+
+  it('пауза идёт — сроков keepEnds нет («Напомнить позже» отказывает ON_PAUSE)', async () => {
+    env.seedStudents(
+      learner({
+        pauses: [
+          {
+            takenAt: NOW - DAY,
+            until: Date.UTC(2026, 5, 13, 19),
+            extensions: 0,
+          },
+        ],
+      }),
+    );
+
+    expect(expectOk(await read(mentor)).keepEnds).toBeUndefined();
   });
 
   it('ждёт итога — ни одно дело не ждёт, текущего шага нет', async () => {
@@ -116,7 +152,7 @@ describe('GetStudentIdleUc', () => {
     expect(idle.lapse).toBeUndefined();
   });
 
-  it('после предупреждения о записи — warned и дата предупреждения', async () => {
+  it('после предупреждения о записи — warned, дата предупреждения и когда ментору придёт сообщение о записи', async () => {
     const studentAt = T0 + 32 * DAY;
     env = makeEnv(T0 + 33 * DAY);
     env.seedStreams(streamOf('active'));
@@ -125,6 +161,7 @@ describe('GetStudentIdleUc', () => {
     expect(expectOk(await read(mentor)).lapse).toEqual({
       warnAt: studentAt,
       warned: true,
+      mentorAt: studentAt + 2 * DAY + 9 * HOUR,
       recordAt: studentAt + 4 * DAY + 9 * HOUR,
     });
   });
@@ -151,5 +188,131 @@ describe('GetStudentIdleUc', () => {
     env.seedStudents(learner());
 
     expectErr(await read(), 'STREAM_NOT_FOUND');
+  });
+});
+
+// Пауза в учёбе: состояние паузы и последние дни готовых сроков — тем же
+// правилом, что «Взять паузу» (`StudentAr.pauseEnds`); NOW — 10.06 школы,
+// срок потока — 30.
+describe('GetStudentIdleUc — пауза и сроки «📅»', () => {
+  it('срок «неделя» — тот же последний день, что даст «Взять паузу»', async () => {
+    const idle = expectOk(await read(owner));
+    const taken = expectOk(
+      await new TakePauseUc(env.deps, StreamModuleDef).handle(
+        { streamId: STREAM, studentId: STUDENT, term: '1w' },
+        owner,
+        REQ,
+      ),
+    );
+
+    expect(taken.lastDay).toBe(idle.ends?.week ?? '');
+  });
+
+  it('на паузе: сроки от её конца, остаток без её дней; ментор видит то же', async () => {
+    const until = Date.UTC(2026, 5, 14, 19); // 15.06 00:00 школы
+    env.seedStudents(
+      learner({ pauses: [{ takenAt: NOW - DAY, until, extensions: 0 }] }),
+    );
+
+    const idle = expectOk(await read(mentor));
+
+    expect(idle.pause).toMatchObject({
+      current: { lastDay: '2026-06-14', until, number: 1, extensions: 0 },
+      leftDays: 24,
+      offer: 'extend',
+    });
+    expect(idle.ends).toEqual({
+      week: '2026-06-21',
+      twoWeeks: '2026-06-28',
+      left: '2026-07-08',
+    });
+  });
+
+  it('взять нельзя (ушёл) — состояние есть, сроков нет', async () => {
+    env.seedStudents(learner({ status: 'abandoned' }));
+
+    const idle = expectOk(await read(owner));
+
+    expect(idle.pause).toMatchObject({
+      offer: 'none',
+      noneReason: 'not_studying',
+    });
+    expect(idle.ends).toBeUndefined();
+  });
+});
+
+// Конец паузы: NOW — 10.06 15:00 школы, пауза взята 3.06 (после последней
+// активности 2.06) и кончилась сроком 10.06 00:00 — день после паузы.
+describe('GetStudentIdleUc — после паузы', () => {
+  const until = Date.UTC(2026, 5, 9, 19); // 10.06 00:00 школы
+  const pause = { takenAt: T0 + 2 * DAY, until, extensions: 0 };
+
+  it('день после паузы, ментору не сообщено: когда узнает ментор и последний день паузы простоя', async () => {
+    env.seedStudents(learner({ notices: [], pauses: [pause] }));
+
+    const idle = expectOk(await read(mentor));
+
+    expect(idle.mentorLearnsAt).toBe(until + 2 * DAY);
+    expect(idle.pauseInIdleLastDay).toBe('2026-06-09');
+    expect(idle).not.toHaveProperty('pauseInIdleUntil');
+  });
+
+  it('пауза кончилась занятием сегодня — продлить можно, «как было» — прежний последний день', async () => {
+    const later = Date.UTC(2026, 5, 14, 19); // 15.06 00:00 школы
+    const studied = NOW - 2 * HOUR;
+    env.seedStudents(
+      learner({
+        notices: [],
+        studySessions: [closedSession(studied, studied + HOUR, 'self')],
+        pauses: [
+          { ...pause, until: later, ended: { at: studied, by: 'study' } },
+        ],
+      }),
+    );
+
+    const idle = expectOk(await read(owner));
+
+    expect(idle.pause).toMatchObject({
+      offer: 'extend',
+      last: { until: later, endedBy: 'study' },
+    });
+    expect(idle.ends?.asBefore).toBe('2026-06-14');
+  });
+
+  it('ушёл записью платформы после паузы — дни без паузы и её последний день есть (К4)', async () => {
+    env.seedStudents(
+      learner({
+        status: 'abandoned',
+        notices: [],
+        pauses: [{ ...pause, ended: { at: until, by: 'term' } }],
+      }),
+    );
+
+    const idle = expectOk(await read(owner));
+
+    expect(idle.days).toBe(1);
+    expect(idle.pauseInIdleLastDay).toBe('2026-06-09');
+    expect(idle.mentorLearnsAt).toBeUndefined();
+  });
+});
+
+describe('GetStudentIdleUc — пауза глазами ментора', () => {
+  it('на паузе, о которой сообщено: с какого дня паузы сообщат и сообщённый день — днями школы', async () => {
+    const until = Date.UTC(2026, 5, 14, 19); // 15.06 00:00 школы
+    env.seedStudents(
+      learner({
+        notices: [],
+        pauses: [
+          { takenAt: NOW - DAY, until, extensions: 0, mentorToldUntil: until },
+        ],
+      }),
+    );
+
+    const idle = expectOk(await read(mentor));
+
+    expect(idle).toMatchObject({
+      mentorFromLastDay: '2026-06-10',
+      mentorToldLastDay: '2026-06-14',
+    });
   });
 });

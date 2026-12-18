@@ -68,12 +68,16 @@ export class StudyStepScreenCode extends ScreenCode<Step, LearningSubject> {
     begin: {
       command: ({ params, data }) =>
         StepCard.sessionInput(params, data, 'studyStep'),
-      done: ({ params }, result) =>
-        StudyStepScreenCode.stepAt(
+      done: ({ params }, result) => {
+        const step = StudyStepScreenCode.stepAt(
           params,
           params.stepId,
           result.closedElsewhere?.streamId,
-        ),
+        );
+        return result.pauseEnded === undefined
+          ? step
+          : { to: step, note: StudyStepScreenDef.notes.pauseEnded.with() };
+      },
     },
     end: {
       command: ({ params, data }) =>

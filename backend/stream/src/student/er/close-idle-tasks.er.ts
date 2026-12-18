@@ -25,10 +25,11 @@ const both = (stalled: Closing['outcome']): readonly Closing[] => [
 
 /**
  * Дела простоя уходят по событиям записи: `closeTasks` по записи студента.
- * «Решено» — решение исполнителя дела: студент вернулся к учёбе или сам
- * покинул её («Учёба стоит»), ментор решил «Оставить» («не занимается»,
- * дело студента остаётся); остальное — «отменено». Отказ модуля задач —
- * ответ реакции (лог); остаток закроет сверка.
+ * «Решено» — решение исполнителя дела: студент вернулся к учёбе, взял или
+ * продлил паузу, сам покинул учёбу («Учёба стоит»), ментор решил
+ * «Напомнить позже» («не занимается», дело студента остаётся); остальное —
+ * «отменено». Отказ модуля задач — ответ реакции (лог); остаток закроет
+ * сверка.
  */
 export class CloseIdleTasksEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
@@ -57,6 +58,8 @@ export class CloseIdleTasksEr extends ReactionFromDef<Def, StreamDeps> {
   private closings(event: ReactionEnvelopeOf<Def>): readonly Closing[] {
     switch (event.name) {
       case 'stream.student.studyResumed':
+      case 'stream.student.pauseTaken':
+      case 'stream.student.pauseExtended':
         return both('done');
       case 'stream.student.abandoned':
         return both(event.payload.who === 'self' ? 'done' : 'cancelled');

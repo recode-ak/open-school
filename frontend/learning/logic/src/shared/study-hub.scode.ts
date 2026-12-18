@@ -3,6 +3,7 @@ import {
   GetStudentProgressUcDef,
   ListOwnStudentsUcDef,
   type NavigationTree,
+  type PauseState,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
 import {
@@ -12,6 +13,7 @@ import {
   Visible,
 } from '@o-scl/fe-app';
 import {
+  PauseTermScreenDef,
   type ProgramSessionData,
   type ProgramStepProgressData,
   ReviewHubScreenDef,
@@ -31,8 +33,8 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
-import type { LearningSubject } from '../shared/learning-subject';
-import { ProgramTree } from '../shared/program-tree';
+import type { LearningSubject } from './learning-subject';
+import { ProgramTree } from './program-tree';
 import { StudyRecordMarks } from './study-record-marks';
 
 type Hub = typeof StudyHubScreenDef;
@@ -40,6 +42,12 @@ type HubData = DataOf<Hub>;
 type HubRecord = NonNullable<HubData['record']>;
 type HubRow = NonNullable<HubData['records']>[number];
 type HubModule = ProgramStepProgressData;
+type HubPause = NonNullable<HubRecord['pause']>;
+/** Выход начала и возврата занятия: закрыто ли занятие в другом потоке, кончилась ли пауза. */
+type SessionDone = {
+  readonly closedElsewhere?: { readonly streamId: string };
+  readonly pauseEnded?: { readonly lastDay: string };
+};
 
 /** Своя запись в ответе `listOwnStudents`: запись и её поток, если он нашёлся. */
 type OwnLine = {
@@ -64,13 +72,11 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
   override readonly actions: Partial<ActionSteps<Hub, LearningSubject>> = {
     startSession: {
       command: ({ data }) => StudyHubScreenCode.input(data),
-      done: ({ data }, result) =>
-        StudyHubScreenCode.stepAt(data, result.closedElsewhere?.streamId),
+      done: ({ data }, result) => StudyHubScreenCode.toStep(data, result),
     },
     resumeSession: {
       command: ({ data }) => StudyHubScreenCode.input(data),
-      done: ({ data }, result) =>
-        StudyHubScreenCode.stepAt(data, result.closedElsewhere?.streamId),
+      done: ({ data }, result) => StudyHubScreenCode.toStep(data, result),
     },
     endSession: {
       command: ({ data }) => StudyHubScreenCode.input(data),
@@ -81,8 +87,13 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
     },
     returnSession: {
       command: ({ data }) => StudyHubScreenCode.input(data),
-      done: ({ data }, result) =>
-        StudyHubScreenCode.stepAt(data, result.closedElsewhere?.streamId),
+      done: ({ data }, result) => StudyHubScreenCode.toStep(data, result),
+    },
+    pause: {
+      done: ({ data }) => PauseTermScreenDef.at(StudyHubScreenCode.input(data)),
+    },
+    extendPause: {
+      done: ({ data }) => PauseTermScreenDef.at(StudyHubScreenCode.input(data)),
     },
     toProgram: {
       done: ({ data }) =>
@@ -119,6 +130,9 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
     endSession: ({ data }) => Visible.when(StudyHubScreenCode.running(data)),
     returnSession: ({ data }) =>
       Visible.when(StudyHubScreenCode.returnable(data)),
+    pause: ({ data }) => Visible.when(data.record?.pause?.offer === 'new'),
+    extendPause: ({ data }) =>
+      Visible.when(data.record?.pause?.offer === 'extend'),
     toProgram: ({ data }) => Visible.when(data.record !== undefined),
     toProgress: ({ data }) => Visible.when(data.record !== undefined),
     // Учащемуся карточка потока — через «Мой прогресс»; когда учёба кончилась
@@ -189,6 +203,7 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
           module: HubModule;
           tree: NavigationTree;
           awaitsOutcome: boolean;
+          pause: PauseState;
         }
       | undefined,
   ): HubRecord {
@@ -219,6 +234,35 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
       ...(module === undefined ? {} : { module }),
       ...(current === undefined ? {} : { currentStep: current }),
       ...(current === undefined ? {} : { session: line.student.session }),
+      ...(current === undefined || progress === undefined
+        ? {}
+        : { pause: StudyHubScreenCode.pause(progress.pause) }),
+    };
+  }
+
+  /**
+   * Пауза учащегося для хаба: что можно сейчас, последний день идущей или
+   * кончившейся сегодня занятием и —
+   * когда паузы брались до конца (`no_left`: срок потока — не меньше дня,
+   * значит, паузы брались) — срок потока для строки «не осталось».
+   */
+  private static pause(pause: PauseState): HubPause {
+    const usedUp = pause.noneReason === 'no_left';
+    // Продлить можно без идущей паузы — значит, она кончилась сегодня; занятием —
+    // абзац «закончилась занятием» (правило дня — у домена, `offer`).
+    const studied =
+      pause.offer === 'extend' &&
+      pause.current === undefined &&
+      pause.last?.endedBy === 'study'
+        ? pause.last.lastDay
+        : undefined;
+    return {
+      offer: pause.offer,
+      ...(pause.current === undefined
+        ? {}
+        : { lastDay: pause.current.lastDay }),
+      ...(studied === undefined ? {} : { studied }),
+      ...(usedUp ? { usedUp: pause.termDays } : {}),
     };
   }
 
@@ -315,6 +359,20 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
   } {
     const record = StudyHubScreenCode.recordAt(data);
     return { studentId: record.studentId, streamId: record.streamId };
+  }
+
+  /**
+   * Переход на шаг после начала или возврата занятия: занятие кончило паузу —
+   * с заметкой над шагом.
+   */
+  private static toStep(data: HubData, result: SessionDone) {
+    const step = StudyHubScreenCode.stepAt(
+      data,
+      result.closedElsewhere?.streamId,
+    );
+    return result.pauseEnded === undefined
+      ? step
+      : { to: step, note: StudyHubScreenDef.notes.pauseEnded.with() };
   }
 
   /**

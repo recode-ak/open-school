@@ -6,6 +6,10 @@ import type {
 } from './session-switch.types';
 import type { StudentAr } from './student/student.ar';
 import type { ClosedElsewhere } from './student/student.types';
+import type {
+  SessionReturned,
+  SessionStarted,
+} from './student/study-pauses.types';
 
 /**
  * Автосмена занятия (D-OS-15): у человека открыто не больше одного занятия.
@@ -28,10 +32,7 @@ export class SessionSwitchDcs {
   /** «Начать занятие» в целевой записи. */
   startSession(
     at: Timestamp,
-  ): Result<
-    SessionSwitchResult<{ startedAt: Timestamp; reused: boolean }>,
-    SessionSwitchStartError
-  > {
+  ): Result<SessionSwitchResult<SessionStarted>, SessionSwitchStartError> {
     const started = this.target.startSession(at);
     if (!started.ok) return started;
     return ok(this.closeOthers(started.value, at));
@@ -40,10 +41,7 @@ export class SessionSwitchDcs {
   /** «Вернуть занятие» в целевой записи. */
   returnSession(
     at: Timestamp,
-  ): Result<
-    SessionSwitchResult<{ idleMinutes: number }>,
-    SessionSwitchReturnError
-  > {
+  ): Result<SessionSwitchResult<SessionReturned>, SessionSwitchReturnError> {
     const returned = this.target.returnSession(at);
     if (!returned.ok) return returned;
     return ok(this.closeOthers(returned.value, at));

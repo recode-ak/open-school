@@ -11,6 +11,7 @@ const ALL: readonly Standing[] = [
   'awaiting_outcome',
   'lagging',
   'on_track',
+  'paused',
   'passed',
   'not_mastered',
   'unfinished',
@@ -23,6 +24,7 @@ describe('StandingMarks — значок положения', () => {
     ['awaiting_outcome', '⏳'],
     ['lagging', '⚠️'],
     ['on_track', '🏃'],
+    ['paused', '⏸'],
     ['passed', '✅'],
     ['not_mastered', '🟡'],
     ['unfinished', '❌'],
@@ -46,5 +48,15 @@ describe('StandingMarks — значки легенды', () => {
       { mark: '🛑', standing: 'critical' },
       { mark: '🏃', standing: 'on_track' },
     ]);
+  });
+});
+
+describe('StandingMarks — на паузе в легенде', () => {
+  test('«⏸» — после «🏃», до итогов (SC-12: внимания не просит)', () => {
+    expect(
+      StandingMarks.legend(['passed', 'paused', 'on_track']).map(
+        (item) => item.mark,
+      ),
+    ).toEqual(['🏃', '⏸', '✅']);
   });
 });

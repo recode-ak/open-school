@@ -7,7 +7,7 @@ import {
 import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { StudyHubScreenDef } from './study-hub.screen';
+import { StudyHubScreenDef } from '../shared/study-hub.screen';
 
 /** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
 const EXAMPLE_PAYLOAD = {

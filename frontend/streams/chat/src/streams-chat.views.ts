@@ -36,6 +36,7 @@ import { AlumniReviewView } from './review-alumni/alumni-review.view';
 import { AlumniReviewDueView } from './review-alumni/alumni-review-due.view';
 import { GroupOutsiderExcludedView } from './review-outsiders/group-outsider-excluded.view';
 import { GroupOutsidersView } from './review-outsiders/group-outsiders.view';
+import { PauseReportedView } from './shared/pause-reported.view';
 import { GroupJoinRequestLingeringReminderView } from './student-group/group-join-request-lingering-reminder.view';
 import { StudentGroupSetupView } from './student-group/student-group-setup.view';
 import { RequestQuestionnaireView } from './view-request-questionnaire/request-questionnaire.view';
@@ -96,5 +97,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   LapseReportedView,
   LapseRecordedView,
   StudentLapsedView,
+  PauseReportedView,
   // gen:views
 ]);

@@ -75,11 +75,13 @@ export * from './stream-topic-leavers.dqs';
 export type { TopicLeaverCandidate } from './stream-topic-leavers.types';
 export * from './student/job/inactivity-sweep.job';
 export * from './student/job/session-sweep.job';
+export { PauseEndedAnswer } from './student/pause-ended-answer';
 export * from './student/student.ar';
 export { StudentPolicy } from './student/student.policy';
 export { StudentRules } from './student/student.rules';
 export { StudentState } from './student/student.state';
 export * from './student/student.types';
+export * from './student/study-pauses.types';
 export * from './student-group.const';
 export type {
   GroupBasis,

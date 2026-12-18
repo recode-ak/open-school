@@ -3,6 +3,7 @@ import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import type { Caller } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
+import { GetStudentIdleUc } from './get-student-idle.uc';
 import { KeepStudentUc } from './keep-student.uc';
 import {
   admin,
@@ -24,10 +25,11 @@ import {
   USER,
 } from './student-uc.fixture';
 
-// Д-13: «Оставить» — только ментор потока записи (`canKeep`); срок
+// Д-13: «Напомнить позже» — только ментор потока записи (`canKeep`); срок
 // `remindIn` → начало дня школы через N дней (зона фикстуры Asia/Oral,
-// UTC+5); факты — как у обхода. Правило и порядок отказов — `StudentAr.keep`
-// (`student.ar.test.ts`, Д-5, Д-6); здесь — проводка и коды.
+// UTC+5); факты — как у обхода. Правило срока, порядок отказов и сроки
+// чтения — `StudentAr.keep`, `keepEnds` (`student.ar.test.ts`, Д-5, Д-6,
+// Д-16); здесь — проводка, коды и одно правило с `getStudentIdle.keepEnds`.
 
 const NOW = T0 + 8 * DAY; // 2026-06-09 10:00 UTC = 15:00 школы
 const notices = [
@@ -85,6 +87,22 @@ describe('KeepStudentUc — решение ментора', () => {
   });
 });
 
+describe('KeepStudentUc — срок тем же правилом, что getStudentIdle.keepEnds (К3)', () => {
+  it('«1w» и «2w» — until совпадает с keepEnds.week и twoWeeks в тот же момент', async () => {
+    const read = () =>
+      new GetStudentIdleUc(env.deps, StreamModuleDef).handle(
+        { streamId: STREAM, studentId: STUDENT },
+        mentor,
+        REQ,
+      );
+    const ends = expectOk(await read()).keepEnds;
+
+    expect(expectOk(await keep({ remindIn: '1w' })).until).toBe(ends?.week);
+    env.seedStudents(idle());
+    expect(expectOk(await keep({ remindIn: '2w' })).until).toBe(ends?.twoWeeks);
+  });
+});
+
 describe('KeepStudentUc — отказы', () => {
   it('запись другого потока — STUDENT_NOT_FOUND', async () => {
     env.seedStudents(idle({ streamId: OTHER_STREAM }));
@@ -131,7 +149,7 @@ describe('KeepStudentUc — отказы', () => {
       'STUDENT_IDLE_RESUMED',
     ],
     [
-      'уже оставлен',
+      'напоминание уже выбрано',
       idle({ mentorKeep: { at: NOW - DAY } }),
       'STUDENT_ALREADY_KEPT',
     ],
@@ -148,6 +166,23 @@ describe('KeepStudentUc — отказы', () => {
     env.seedStudents(idle());
 
     expectErr(await keep(), 'STUDENT_NOT_STUDYING');
+    untouched();
+  });
+});
+
+describe('KeepStudentUc — на паузе', () => {
+  it('пауза идёт — STUDENT_ON_PAUSE с последним днём школы, запись не тронута', async () => {
+    const until = Date.UTC(2026, 5, 13, 19); // 14.06 00:00 школы
+    env.seedStudents(
+      idle({
+        notices: [],
+        pauses: [{ takenAt: NOW - DAY, until, extensions: 0 }],
+      }),
+    );
+
+    const refused = expectErr(await keep(), 'STUDENT_ON_PAUSE');
+
+    expect(refused.payload).toEqual({ lastDay: '2026-06-13' });
     untouched();
   });
 });

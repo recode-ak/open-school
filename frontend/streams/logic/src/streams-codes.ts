@@ -20,6 +20,7 @@ import {
   LapseRecordedNotificationDef,
   LapseReportedNotificationDef,
   LapseWarningNotificationDef,
+  PauseReportedNotificationDef,
   RequestQuestionnaireScreenDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
@@ -58,7 +59,8 @@ import type { StreamsFacts } from './streams-facts.types';
 /**
  * Реестр кода модуля `streams`. Адрес сообщества школы (`facts.communityUrl`)
  * получают экраны со связью с человеком: заявки, карточка потока, запись;
- * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока.
+ * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока и
+ * сообщение ментору о паузе.
  */
 export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
   CodeLoaders.of(StreamsUiModuleDef, [
@@ -381,7 +383,7 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
       async () =>
         new (
           await import('./keep-student/student-kept.ncode')
-        ).StudentKeptNotificationCode(),
+        ).StudentKeptNotificationCode(facts.schoolTimeZone),
     ),
     CodeLoader.screen(
       StreamIdleTermScreenDef,
@@ -417,6 +419,13 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./manage-stream/student-lapsed.ncode')
         ).StudentLapsedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      PauseReportedNotificationDef,
+      async () =>
+        new (
+          await import('./shared/pause-reported.ncode')
+        ).PauseReportedNotificationCode(facts.schoolTimeZone),
     ),
     // gen:codes
   ]);

@@ -4,6 +4,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import {
   type LapseWarningNotificationDef,
+  PauseTermScreenDef,
   StreamCardScreenDef,
   StudyHubScreenDef,
   StudyStepScreenDef,
@@ -21,10 +22,13 @@ type Note = typeof LapseWarningNotificationDef;
 
 /**
  * Код `lapseWarning`: название потока (`getStream`) и текущий шаг
- * (`getStudentIdle`) — от имени студента-получателя, дни — из payload; отказ
- * любого чтения не отменяет предупреждение — поля нет. Ссылки: «▶️ К учёбе» —
- * шаг занятия текущего шага, без него — «Моя учёба» с записью этого потока;
- * «🚪 Покинуть учёбу» — карточка потока, где уход с подтверждением.
+ * и паузу этого простоя (`getStudentIdle`) — от имени студента-получателя,
+ * дни — из payload (уже без дней паузы); отказ
+ * любого чтения не отменяет предупреждение — поля нет. Пауза в потоке
+ * осталась (`pause.offer` — взять или продлить) — она в данных с остатком.
+ * Ссылки: «▶️ К учёбе» — шаг занятия текущего шага, без него — «Моя учёба» с
+ * записью этого потока; «⏸ Пауза» — экран срока своей записи, если пауза в
+ * данных; «🚪 Покинуть учёбу» — карточка потока, где уход с подтверждением.
  *
  * @see ./lapse-warning.ncode.test.ts
  */
@@ -34,9 +38,15 @@ export class LapseWarningNotificationCode extends NotificationCode<Note> {
     const stream = await read(GetStreamUcDef, { streamId });
     const idle = await read(GetStudentIdleUcDef, { streamId, studentId });
     const next = idle.ok ? idle.value.next : undefined;
+    const pauseLastDay = idle.ok ? idle.value.pauseInIdleLastDay : undefined;
+    const pause = idle.ok ? idle.value.pause : undefined;
     return ok({
       ...(stream.ok ? { streamTitle: stream.value.title } : {}),
       days,
+      ...(pauseLastDay === undefined ? {} : { pauseLastDay }),
+      ...(pause === undefined || pause.offer === 'none'
+        ? {}
+        : { pause: { offer: pause.offer, leftDays: pause.leftDays } }),
       ...(next === undefined
         ? {}
         : {
@@ -53,12 +63,15 @@ export class LapseWarningNotificationCode extends NotificationCode<Note> {
     data: NotificationDataOf<Note> | undefined,
     payload: NotificationPayloadOf<Note>,
   ): readonly Address[] {
-    const { streamId } = payload;
+    const { streamId, studentId } = payload;
     const next = data?.next;
     return [
       next === undefined
         ? StudyHubScreenDef.at({ streamId })
         : StudyStepScreenDef.at({ streamId, ...next }),
+      ...(data?.pause === undefined
+        ? []
+        : [PauseTermScreenDef.at({ streamId, studentId })]),
       StreamCardScreenDef.at({ streamId }),
     ];
   }

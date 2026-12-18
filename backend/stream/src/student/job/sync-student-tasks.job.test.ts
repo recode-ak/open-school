@@ -248,7 +248,7 @@ describe('SyncStudentTasksJob — дела простоя', () => {
   it.each([
     ['без отметок (6-й день до обхода)', idle(), [], []],
     [
-      'оставлен до будущего',
+      'напомнить позже — срок в будущем',
       idle({
         notices: [studentMark, mentorMark],
         mentorKeep: { at: T0 + 8 * DAY, until: NOW + DAY },
@@ -257,7 +257,7 @@ describe('SyncStudentTasksJob — дела простоя', () => {
       [],
     ],
     [
-      'оставлен, срок вышел, отметка старше решения (до обхода)',
+      'напомнить позже — срок вышел, отметка старше решения (до обхода)',
       idle({
         notices: [studentMark, mentorMark],
         mentorKeep: { at: T0 + 8 * DAY, until: NOW - DAY },

@@ -1,19 +1,19 @@
 <!-- dmg-core docs gen — не править -->
 
-# 🤝 Оставить
+# ⏰ Напомнить позже
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/keepTerm`
 
-Ментор потока оставляет студента, который не занимается: «Через неделю», «Через две недели», «🔕 Не напоминать» или свой срок сообщением (`5d`, `2w`, от 1d до 8w; неверный — замечание над видом экрана, ввод ждёт снова). Решение — `keepStudent`; выход — заметка с датой напоминания или «напоминать не буду» перед верхом пути. Состояние — по чтению `getStudentIdle`: дело не ждёт решения (студент снова занимается, ушёл или запись не видна, ждёт итога, уже решено) — строка состояния без кнопок решения; отказ решения с тем же смыслом перечитывает экран.
+Ментор потока выбирает, когда ему напомнить о студенте, который не занимается: «Через неделю», «Через две недели», «🔕 Не напоминать» или свой срок сообщением (`5d`, `2w`, от 1d до 8w; неверный — замечание над видом экрана, ввод ждёт снова). Над сроками — что напоминание только для ментора и дата записи «перестал учиться», которую оно не сдвигает (после предупреждения — и его день), совет предложить студенту паузу с её остатком (не осталось — сказано это) и дни готовых сроков. Решение — `keepStudent`; выход — заметка с датой напоминания или «напоминать не буду», той же датой записи и «студенту отправлено сообщение» перед верхом пути. Состояние — по чтению `getStudentIdle`: дело не ждёт решения (студент на паузе — по какой день, снова занимается, ушёл или запись не видна, ждёт итога, уже решено) — строка состояния без кнопок решения; отказ решения с тем же смыслом перечитывает экран.
 
 Код: `platform/ui/src/streams/keep-student/keep-term.screen.ts`, `frontend/streams/logic/src/keep-student/keep-term.scode.ts`, `frontend/streams/chat/src/keep-student/keep-term.view.ts`
 
 ## Связи
 
-- → Перехватывает ошибку: [Решение «Оставить» уже принято](../../open-school/stream/errors.md#student/STUDENT_ALREADY_KEPT), [Студент прошёл программу и ждёт итога](../../open-school/stream/errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент снова занимается](../../open-school/stream/errors.md#student/STUDENT_IDLE_RESUMED), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING)
+- → Перехватывает ошибку: [Напоминание уже выбрано](../../open-school/stream/errors.md#student/STUDENT_ALREADY_KEPT), [Студент прошёл программу и ждёт итога](../../open-school/stream/errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент снова занимается](../../open-school/stream/errors.md#student/STUDENT_IDLE_RESUMED), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING), [Студент на паузе — решать не о чем.](../../open-school/stream/errors.md#student/STUDENT_ON_PAUSE)
 - → Читает UC: [Простой студента](../../open-school/stream/getStudentIdle.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
-- ← Включает: [Оставить студента](keepStudent.md)
-- ← Ведёт на экран: [🤝 Оставить](index.md#studentIdleTask/keep)
+- ← Включает: [Напомнить позже](keepStudent.md)
+- ← Ведёт на экран: [⏰ Напомнить позже](index.md#studentIdleTask/keep)
 
 ## Состав
 
@@ -25,16 +25,16 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="silent"></a>🔕 Не напоминать `openSchoolUi/streams/keepTerm/silent` | Оставляет студента в потоке без напоминания: новое дело придёт, только если он вернётся к учёбе и снова перестанет заниматься. | hint: Не напоминать об этом простое | → Вызывает UC: [Оставить студента в потоке](../../open-school/stream/keepStudent.md) |
-| <a id="twoWeeks"></a>Через две недели `openSchoolUi/streams/keepTerm/twoWeeks` | Оставляет студента в потоке и напомнит через две недели, если учёба так и будет стоять. | hint: Напомню через две недели, если не начнёт заниматься | → Вызывает UC: [Оставить студента в потоке](../../open-school/stream/keepStudent.md) |
-| <a id="week"></a>Через неделю `openSchoolUi/streams/keepTerm/week` | Оставляет студента в потоке и напомнит через неделю, если учёба так и будет стоять. | hint: Напомню через неделю, если не начнёт заниматься | → Вызывает UC: [Оставить студента в потоке](../../open-school/stream/keepStudent.md) |
-| <a id="write"></a>✍️ Свой срок `openSchoolUi/streams/keepTerm/write` | Ментор пишет свой срок сообщением: число и буква — `5d` (дни) или `2w` (недели), от 1d до 8w; неверный срок — замечание над видом экрана, ввод ждёт снова. | hint: Напиши срок: 5d — пять дней, 2w — две недели; input: { remindIn: string } | → Вызывает UC: [Оставить студента в потоке](../../open-school/stream/keepStudent.md) |
+| <a id="silent"></a>🔕 Не напоминать `openSchoolUi/streams/keepTerm/silent` | Без напоминания: новое дело придёт, только если студент вернётся к учёбе и снова перестанет заниматься; дата записи «перестал учиться» не сдвигается. | hint: Не напоминать об этом простое | → Вызывает UC: [Напомнить ментору позже](../../open-school/stream/keepStudent.md) |
+| <a id="twoWeeks"></a>Через две недели `openSchoolUi/streams/keepTerm/twoWeeks` | Напомнит ментору через две недели, если учёба так и будет стоять; дата записи «перестал учиться» не сдвигается. | hint: Напомню через две недели, если не начнёт заниматься | → Вызывает UC: [Напомнить ментору позже](../../open-school/stream/keepStudent.md) |
+| <a id="week"></a>Через неделю `openSchoolUi/streams/keepTerm/week` | Напомнит ментору через неделю, если учёба так и будет стоять; дата записи «перестал учиться» не сдвигается. | hint: Напомню через неделю, если не начнёт заниматься | → Вызывает UC: [Напомнить ментору позже](../../open-school/stream/keepStudent.md) |
+| <a id="write"></a>✍️ Свой срок `openSchoolUi/streams/keepTerm/write` | Ментор пишет свой срок сообщением: число и буква — `5d` (дни) или `2w` (недели), от 1d до 8w; неверный срок — замечание над видом экрана, ввод ждёт снова. | hint: Напиши срок: 5d — пять дней, 2w — две недели; input: { remindIn: string } | → Вызывает UC: [Напомнить ментору позже](../../open-school/stream/keepStudent.md) |
 
 ## Свойства
 
-- `hint`: Выбери, когда напомнить, если учёба так и будет стоять
+- `hint`: Выбери, когда напомнить тебе, если учёба так и будет стоять
 - `primary`: write
-- `examples`: open, resumed, left, awaitsOutcome, kept
+- `examples`: open, afterWarning, noPauseLeft, paused, resumed, left, awaitsOutcome, kept
 
 ### `params`
 
@@ -48,10 +48,16 @@
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
 | `name` | string | да | Имя студента; профиля нет — «Студент» |
-| `state` | "open" \| "resumed" \| "left" \| "awaitsOutcome" \| "kept" | да | Состояние дела «не занимается»: open — ждёт решения; resumed, left, awaitsOutcome, kept — решать уже не нужно |
+| `state` | "open" \| "paused" \| "resumed" \| "left" \| "awaitsOutcome" \| "kept" | да | Состояние дела «не занимается»: open — ждёт решения; paused, resumed, left, awaitsOutcome, kept — решать уже не нужно |
+| `lastDay` | string | нет | Последний день идущей паузы — ГГГГ-ММ-ДД дня школы; у состояния paused |
+| `recordDay` | string | нет | День записи «перестал учиться»; у состояния open — ГГГГ-ММ-ДД по зоне человека |
+| `warnedDay` | string | нет | День предупреждения студенту, которое было в этот простой; у open — ГГГГ-ММ-ДД по зоне человека |
+| `remindWeek` | string | нет | День напоминания «Через неделю»; у open — ГГГГ-ММ-ДД по зоне человека |
+| `remindTwoWeeks` | string | нет | День напоминания «Через две недели»; у open — ГГГГ-ММ-ДД по зоне человека |
+| `pause` | object (поля — в Def) | нет | Пауза студента у open: можно взять — совет с остатком; не осталось — это и срок потока; нельзя по другой причине — нет |
 
 ### `exits`
 
 ```json
-[{"name":"keptUntil","label":"✅ {name} остаётся в потоке.","description":"Не начнёт заниматься — напомню {date}","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя студента; профиля нет — «Студент»"},"date":{"type":"string","description":"День напоминания по зоне человека с точкой конца фразы: «27 дек.», «27 мая.»"}},"required":["name","date"],"$schema":"http://json-schema.org/draft-07/schema#"}},{"name":"keptQuiet","label":"✅ {name} остаётся в потоке.","description":"Напоминать не буду. Вернётся к учёбе и снова не будет заниматься неделю — придёт новое дело.","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя студента; профиля нет — «Студент»"}},"required":["name"],"$schema":"http://json-schema.org/draft-07/schema#"}}]
+[{"name":"keptUntil","label":"✅ Напомню {date}, если {name} не начнёт заниматься.","description":"Запись «перестал учиться» — {record}, как была. Студенту отправлено сообщение.","data":{"type":"object","properties":{"name":{"type":"string","description":"Имя студента; профиля нет — «Студент»"},"date":{"type":"string","description":"День напоминания по зоне человека: «17 янв.», «27 мая»"},"record":{"type":"string","description":"День записи «перестал учиться» по зоне человека: «17 янв.», «27 мая»"}},"required":["name","date","record"],"$schema":"http://json-schema.org/draft-07/schema#"}},{"name":"keptQuiet","label":"✅ Напоминать не буду.","description":"Запись «перестал учиться» — {record}, как была. Студенту отправлено сообщение.","data":{"type":"object","properties":{"record":{"type":"string","description":"День записи «перестал учиться» по зоне человека: «17 янв.», «27 мая»"}},"required":["record"],"$schema":"http://json-schema.org/draft-07/schema#"}}]
 ```

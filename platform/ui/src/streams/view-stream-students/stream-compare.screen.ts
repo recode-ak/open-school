@@ -24,6 +24,7 @@ const CRITICAL = mark('critical', '🛑');
 const AWAITING = mark('awaiting_outcome', '⏳');
 const LAGGING = mark('lagging', '⚠️');
 const ON_TRACK = mark('on_track', '🏃');
+const PAUSED = mark('paused', '⏸');
 const PASSED = mark('passed', '✅');
 const NOT_MASTERED = mark('not_mastered', '🟡');
 const UNFINISHED = mark('unfinished', '❌');
@@ -35,24 +36,35 @@ const LONGEST_LABEL = '🏃 Константин Александрович Вы
 /** Сортировки таблицы: по состоянию, по прогрессу, по последнему занятию. */
 const SORTS = ['standing', 'progress', 'activity'] as const;
 
-/** Заметка к строке: пауза с числом дней или «ждёт итога». */
-const pause = (days: number) => ({ kind: 'pause', days });
+/**
+ * Заметка к строке: без занятий — дни и пометка, что в простое была пауза;
+ * на паузе — её последний день; или «ждёт итога».
+ */
+const idle = (days: number, afterPause?: true) => ({
+  kind: 'idle',
+  days,
+  ...(afterPause === undefined ? {} : { afterPause }),
+});
+const paused = (lastDay: string) => ({ kind: 'paused', lastDay });
 const AWAITS = { kind: 'awaitsOutcome' };
 
 /** Строка таблицы: значок, подпись до 44 знаков и необязательная заметка. */
-const row = (label: string, note?: { kind: string; days?: number }) => ({
+const row = (
+  label: string,
+  note?: { kind: string; days?: number; afterPause?: true; lastDay?: string },
+) => ({
   label,
   ...(note === undefined ? {} : { note }),
 });
 
 /** Полная страница примера «вторая страница»: двадцать строк, все значки и заметки. */
 const PAGED_ROWS = [
-  row('🛑 Константин Александрович Вымышленн… — 12%', pause(14)),
-  row('🛑 Анастасия Владимировна Образцова — 8%', pause(11)),
+  row('🛑 Константин Александрович Вымышленн… — 12%', idle(14)),
+  row('🛑 Анастасия Владимировна Образцова — 8%', idle(11)),
   row('⏳ Мухамедкали Нурсултанович Примеров — 100%', AWAITS),
   row('⏳ Гульнара Бахытжановна Условная — 100%', AWAITS),
-  row('⚠️ Жансая Темиртасовна Вымышленная — 35%', pause(4)),
-  row('⚠️ Ерболат Кайратович Студентов — 41%', pause(5)),
+  row('⚠️ Жансая Темиртасовна Вымышленная — 35%', idle(4)),
+  row('⚠️ Ерболат Кайратович Студентов — 41%', idle(5)),
   row('⚠️ Айгерим Сериковна Примерова — 29%'),
   row('🏃 Данияр Маратович Сеитов — 55%'),
   row('🏃 Алия Нурлановна Сеитова — 54%'),
@@ -71,7 +83,8 @@ const PAGED_ROWS = [
 
 /**
  * Сравнение студентов потока: таблица текстом, строка — студент со значком
- * положения и процентом, у кого пауза или ждёт итога — заметка. Сортировка
+ * положения и процентом, у кого без занятий, на паузе или ждёт итога —
+ * заметка. Сортировка
  * (`sort`: по состоянию, по прогрессу, по последнему занятию) и фильтр
  * выбывших — в адресе; сортирует код по полям ответа домена, до страниц.
  * Кнопок на студента нет.
@@ -80,7 +93,7 @@ export const StreamCompareScreenDef = ScreenDef.define({
   name: 'streamCompare',
   label: '📋 Сравнение студентов',
   description:
-    'Таблица студентов потока: значок положения, имя и процент прогресса, заметка о паузе или ожидании итога; три сортировки (по состоянию, по прогрессу, по последнему занятию), легенда значков показанной страницы, листание по 20 и переключатель выбывших. Кнопок на студента нет, «К студентам» ведёт на карточку. Видят все.',
+    'Таблица студентов потока: значок положения, имя и процент прогресса, заметка — дни без занятий (после паузы в простое — «не считая паузы»), последний день паузы у студента на паузе или ожидание итога; три сортировки (по состоянию, по прогрессу, по последнему занятию), легенда значков показанной страницы, листание по 20 и переключатель выбывших. Кнопок на студента нет, «К студентам» ведёт на карточку. Видят все.',
   hint: 'Сравни студентов потока в одной таблице',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -143,10 +156,23 @@ export const StreamCompareScreenDef = ScreenDef.define({
             v.pipe(
               v.object({
                 kind: v.pipe(
-                  v.picklist(['pause', 'awaitsOutcome']),
-                  v.description('Заметка: пауза в учёбе или ждёт итога'),
+                  v.picklist(['idle', 'paused', 'awaitsOutcome']),
+                  v.description(
+                    'Заметка: без занятий, на паузе или ждёт итога',
+                  ),
                 ),
-                days: v.optional(F.int('Дней паузы; есть у паузы')),
+                days: v.optional(F.int('Дней без занятий; есть у idle')),
+                afterPause: v.pipe(
+                  v.optional(v.literal(true)),
+                  v.description(
+                    'В нынешнем простое была пауза — дни без неё; есть только у idle',
+                  ),
+                ),
+                lastDay: v.optional(
+                  F.string(
+                    'Последний день паузы — ГГГГ-ММ-ДД дня школы; есть только у paused',
+                  ),
+                ),
               }),
               v.description('Заметка к строке; нет — внимания не требуется'),
             ),
@@ -167,6 +193,7 @@ export const StreamCompareScreenDef = ScreenDef.define({
               'awaiting_outcome',
               'lagging',
               'on_track',
+              'paused',
               'passed',
               'not_mastered',
               'unfinished',
@@ -241,20 +268,21 @@ export const StreamCompareScreenDef = ScreenDef.define({
     standing: {
       label: 'По состоянию',
       description:
-        'Порядок домена: заметки у долгой паузы, паузы и ожидающих итога; выбывших нет.',
+        'Порядок домена: заметки у долго без занятий (в простое была пауза — «не считая паузы»), без занятий, на паузе (по 27 мая) и ожидающих итога; на паузе — после идущих в темпе; выбывших нет.',
       params: { streamId: STREAM },
       data: {
         streamTitle: TITLE,
-        summary: summary(5),
+        summary: summary(6),
         sort: 'standing',
         students: [
-          { label: '🛑 Берик Студентов — 12%', note: pause(10) },
+          { label: '🛑 Берик Студентов — 12%', note: idle(10, true) },
           { label: '⏳ Ерлан Примеров — 100%', note: AWAITS },
-          { label: '⚠️ Дана Вымышленная — 35%', note: pause(4) },
+          { label: '⚠️ Дана Вымышленная — 35%', note: idle(4) },
           { label: '🏃 Алия Сеитова — 70%' },
+          { label: '⏸ Марина Ким — 40%', note: paused('2026-05-27') },
           { label: '✅ Жанар Образцова — 100%' },
         ],
-        legend: [CRITICAL, AWAITING, LAGGING, ON_TRACK, PASSED],
+        legend: [CRITICAL, AWAITING, LAGGING, ON_TRACK, PAUSED, PASSED],
         page: 0,
         pages: 1,
       },
@@ -270,8 +298,8 @@ export const StreamCompareScreenDef = ScreenDef.define({
         students: [
           { label: '✅ Жанар Образцова — 100%' },
           { label: '🏃 Алия Сеитова — 70%' },
-          { label: '⚠️ Дана Вымышленная — 35%', note: pause(4) },
-          { label: '🛑 Берик Студентов — 12%', note: pause(10) },
+          { label: '⚠️ Дана Вымышленная — 35%', note: idle(4) },
+          { label: '🛑 Берик Студентов — 12%', note: idle(10) },
         ],
         legend: [CRITICAL, LAGGING, ON_TRACK, PASSED],
         page: 0,
@@ -289,7 +317,7 @@ export const StreamCompareScreenDef = ScreenDef.define({
         sort: 'activity',
         students: [
           { label: '🏃 Мирас Условный — 0%' },
-          { label: '🛑 Берик Студентов — 12%', note: pause(10) },
+          { label: '🛑 Берик Студентов — 12%', note: idle(10) },
           { label: '🏃 Алия Сеитова — 70%' },
           { label: '✅ Жанар Образцова — 100%' },
           { label: '🚫 Ерлан Примеров — 40%' },
@@ -333,7 +361,7 @@ export const StreamCompareScreenDef = ScreenDef.define({
         summary: summary(4, 1),
         sort: 'standing',
         students: [
-          { label: '🛑 Берик Студентов — 12%', note: pause(10) },
+          { label: '🛑 Берик Студентов — 12%', note: idle(10) },
           { label: '🏃 Алия Сеитова — 70%' },
           { label: '🏃 Дана Вымышленная — 65%' },
           { label: '🚫 Ерлан Примеров — 40%' },

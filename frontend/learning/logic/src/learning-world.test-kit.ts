@@ -18,6 +18,7 @@ import {
   GetStudentProgressUcDef,
   ListOwnStudentsUcDef,
   type NavigationTree,
+  type PauseState,
   ReturnSessionUcDef,
   StartSessionUcDef,
   StreamErrors,
@@ -26,6 +27,7 @@ import {
   type StudentStatus,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
@@ -81,7 +83,7 @@ export type WorldSessions = {
 /** Занятий нет: так домен отвечает у записи без занятий. */
 export const NO_SESSIONS: WorldSessions = { count: 0, closed: 0, unclosed: 0 };
 
-/** Часов без активности, после которых отставание — пауза (4 суток, как у домена). */
+/** Часов без активности, после которых отставание — без занятий (4 суток, как у домена). */
 const LAGGING_AFTER_HOURS = 96;
 
 /** Отставание и последнее занятие в карточке прогресса, как их отдаёт домен. */
@@ -434,15 +436,16 @@ const progressCard = (
       stepTimeBands: pace.bands,
       hoursSinceLastActivity: watch.hoursSinceLastActivity,
       lagLevel: watch.lagLevel,
-      // Как у домена: отставание по часам — пауза, по медиане группы — темп.
+      // Как у домена: отставание по часам — без занятий, по медиане группы — темп.
       ...(watch.lagLevel === 'lagging'
         ? {
             lagReason:
               watch.hoursSinceLastActivity > LAGGING_AFTER_HOURS
-                ? ('pause' as const)
+                ? ('idle' as const)
                 : ('pace' as const),
           }
         : {}),
+      idleFromStudy: false,
       ...(watch.hoursSinceLastStudy === undefined
         ? {}
         : { hoursSinceLastStudy: watch.hoursSinceLastStudy }),
@@ -476,6 +479,11 @@ export type OwnSeed = {
   readonly awaitsOutcome?: boolean;
   /** Признаки исхода записи (`outcome.signs`); по умолчанию признаков нет. */
   readonly signs?: readonly StudentView['outcome']['signs'][number][];
+  /**
+   * Пауза записи (`progress.pause`); по умолчанию — паузы нет и взять можно,
+   * а при идущем занятии — нельзя (`session`), как отвечает домен.
+   */
+  readonly pause?: PauseState;
 };
 
 type OwnEntry = {
@@ -483,6 +491,12 @@ type OwnEntry = {
   readonly student: ReturnType<typeof ownStudent>;
   readonly stream: StreamWithRights | undefined;
 };
+
+/** Пауза по умолчанию: при идущем занятии взять нельзя, иначе — можно. */
+const pauseOf = (session: WorldSession): PauseState =>
+  session.open === undefined
+    ? NO_PAUSE
+    : { ...NO_PAUSE, offer: 'none', noneReason: 'session' };
 
 /** Запись студента как её отдаёт домен: статус, исход и ответы вопросов агрегата. */
 const ownStudent = (seed: OwnSeed) => {
@@ -557,6 +571,8 @@ export class LearningWorld {
   signs: Readonly<StudentView['outcome']['signs']> = [];
   /** Блок занятия записи студента программы (`student().session`); по умолчанию занятий нет. */
   session: WorldSession = {};
+  /** Пауза записи студента программы (`progress.pause`); по умолчанию — как у своей записи без паузы. */
+  pause: PauseState | undefined;
   /** Число занятий и доля незакрытых в карточке прогресса. */
   sessions: WorldSessions = NO_SESSIONS;
   /** Отставание и последняя активность в карточке прогресса. */
@@ -569,6 +585,7 @@ export class LearningWorld {
   private readonly people = new Map<string, string>();
   private sessionRefusal: DomainError | undefined;
   private closedElsewhere: string | undefined;
+  private pauseEnded: string | undefined;
   /** Шаги, чьё чтение `getStreamStep` отвечает отказом. */
   readonly refusedSteps = new Set<string>();
   /** Свои записи хаба в порядке добавления: ровно в таком порядке их отдаёт `listOwnStudents`. */
@@ -634,6 +651,12 @@ export class LearningWorld {
     return this;
   }
 
+  /** Пауза записи студента программы в ответе `getStudentProgress`. */
+  withPause(pause: PauseState): this {
+    this.pause = pause;
+    return this;
+  }
+
   /** Число занятий и доля незакрытых в карточке прогресса (по умолчанию — занятий нет). */
   withSessions(sessions: WorldSessions): this {
     this.sessions = sessions;
@@ -653,6 +676,15 @@ export class LearningWorld {
    */
   withClosedElsewhere(streamId: string): this {
     this.closedElsewhere = streamId;
+    return this;
+  }
+
+  /**
+   * Начало и возврат занятия кончают паузу с последним днём `lastDay`: в
+   * ответе `startSession` и `returnSession` — `pauseEnded` (по умолчанию нет).
+   */
+  withPauseEnded(lastDay: string): this {
+    this.pauseEnded = lastDay;
     return this;
   }
 
@@ -779,6 +811,7 @@ export class LearningWorld {
           progress: {
             module: moduleProgress(tree),
             tree,
+            pause: own.seed.pause ?? pauseOf(own.student.session),
             awaitsOutcome:
               own.seed.awaitsOutcome ??
               awaitsOutcomeOf(own.student.inProgress, tree),
@@ -801,6 +834,7 @@ export class LearningWorld {
           module: moduleProgress(this.tree),
           ...progressCard(this.tree, this.pace, this.sessions, this.watch),
           tree: this.tree,
+          pause: this.pause ?? pauseOf(this.session),
           ...(this.days === undefined ? {} : { days: this.days }),
           awaitsOutcome:
             this.awaitsOutcome ??
@@ -890,12 +924,19 @@ export class LearningWorld {
               steps: 4,
             },
           };
+    const ended =
+      this.pauseEnded === undefined
+        ? {}
+        : { pauseEnded: { lastDay: this.pauseEnded } };
     kit.ucs.answer(
       StartSessionUcDef,
-      answer({ startedAt: SESSION_AT, reused: false, ...closed }),
+      answer({ startedAt: SESSION_AT, reused: false, ...closed, ...ended }),
     );
     kit.ucs.answer(EndSessionUcDef, answer({ durationMinutes: 85 }));
-    kit.ucs.answer(ReturnSessionUcDef, answer({ idleMinutes: 60, ...closed }));
+    kit.ucs.answer(
+      ReturnSessionUcDef,
+      answer({ idleMinutes: 60, ...closed, ...ended }),
+    );
   }
 
   /** Результат `completeStep`; ответ не задан тестом — бросок, а не молчаливый успех. */

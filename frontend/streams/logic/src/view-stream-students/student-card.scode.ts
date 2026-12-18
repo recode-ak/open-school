@@ -369,7 +369,7 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
       ...(person === undefined ? {} : { person }),
       mark: StandingMarks.mark(calc.standing),
       state,
-      ...StudyStatus.of(state, card),
+      ...StudyStatus.of(state, card, calc.pause),
       signs: record.outcome.signs,
       module: { completed: calc.module.completed, total: calc.module.total },
       projects: {

@@ -1,11 +1,23 @@
 import { describe, expect, test } from 'bun:test';
+import { LocalZone } from '@o-scl/kernel';
+import type { StudyStatusData } from './study-status.types';
 import { StudyStatusLines } from './study-status-lines';
 
-// Слова строк записи: итог, причина ухода, положение учёбы и последнее занятие.
-// Что показывать, решает код экрана; здесь — слова и формат дней и часов.
-// Причина ухода выбирается признаками исхода записи, которые отдаёт домен:
-// «не начинал» сильнее причины, нет признаков — «Учёба в потоке закончилась».
-// У записи не в уходе признаки ничего не меняют.
+// Слова строк записи: итог, причина ухода, положение учёбы, паузы в потоке и
+// последнее занятие. Что показывать, решает код экрана; здесь — слова и
+// формат дней, дат и часов. Причина ухода выбирается признаками исхода записи,
+// которые отдаёт домен: «не начинал» сильнее причины, нет признаков — «Учёба в
+// потоке закончилась». У записи не в уходе признаки ничего не меняют. «Пауза»
+// значит только паузу (SC-12, SC-14): простой — «Без занятий», начало счёта и
+// пауза в простое — приставками (К-5а); даты строк — без точки конца фразы.
+
+const ZONE = LocalZone.of('Asia/Oral');
+const NONE: StudyStatusData = {};
+const lines = (
+  state: Parameters<typeof StudyStatusLines.of>[0],
+  data: StudyStatusData,
+  signs: readonly string[] = [],
+) => StudyStatusLines.of(state, data, signs, ZONE);
 
 describe('строка выбывшего — причина ухода по признакам исхода', () => {
   test.each([
@@ -16,19 +28,13 @@ describe('строка выбывшего — причина ухода по п�
     [['never_started', 'stopped_studying'], '🚪 Не начинал'],
     [[], '🚪 Учёба в потоке закончилась'],
   ] as const)('признаки %j — «%s»', (signs, line) => {
-    expect(StudyStatusLines.of('left', undefined, undefined, signs)).toEqual([
-      line,
-    ]);
+    expect(lines('left', NONE, signs)).toEqual([line]);
   });
 
   test('у записи не в уходе признаки ничего не меняют: итог и учёба называются по состоянию', () => {
+    expect(lines('advanced', NONE, ['passed'])).toEqual(['✅ Модуль пройден']);
     expect(
-      StudyStatusLines.of('advanced', undefined, undefined, ['passed']),
-    ).toEqual(['✅ Модуль пройден']);
-    expect(
-      StudyStatusLines.of('studying', { kind: 'onTrack' }, undefined, [
-        'left_voluntarily',
-      ]),
+      lines('studying', { status: { kind: 'onTrack' } }, ['left_voluntarily']),
     ).toEqual(['🏃 Учёба идёт в темпе']);
   });
 });
@@ -39,29 +45,74 @@ describe('строка итога записи', () => {
     ['notAdvanced', '🟡 Модуль пройден, но не освоен'],
     ['unfinished', '❌ Модуль не пройден'],
   ] as const)('%s — «%s»', (state, line) => {
-    expect(StudyStatusLines.of(state, undefined, undefined, [])).toEqual([
-      line,
-    ]);
+    expect(lines(state, NONE)).toEqual([line]);
   });
 
   test.each(['studying', 'waiting', 'programDone'] as const)(
     'запись %s без статуса и занятия — строк нет',
     (state) => {
-      expect(StudyStatusLines.of(state, undefined, undefined, [])).toEqual([]);
+      expect(lines(state, NONE)).toEqual([]);
     },
   );
 });
 
+const MAY_13 = Date.UTC(2026, 4, 13, 4);
+
 describe('строка положения учёбы', () => {
   test.each([
     [{ kind: 'onTrack' }, '🏃 Учёба идёт в темпе'],
-    [{ kind: 'pause', days: 5 }, '⚠️ Пауза в учёбе: 5 дн.'],
+    [{ kind: 'idle', days: 5 }, '⚠️ Без занятий: 5 дн.'],
     [{ kind: 'slowPace' }, '⚠️ Темп ниже, чем у группы'],
-    [{ kind: 'longPause', days: 9 }, '🛑 Долгая пауза: 9 дн.'],
+    [{ kind: 'longIdle', days: 9 }, '🛑 Без занятий: 9 дн.'],
     [{ kind: 'awaitsOutcome' }, '⏳ Программа пройдена, ждёт итога'],
+    [{ kind: 'paused', lastDay: '2026-05-27' }, '⏸ На паузе по 27 мая'],
+    [{ kind: 'paused', lastDay: '2026-12-30' }, '⏸ На паузе по 30 дек.'],
+    [
+      { kind: 'idle', days: 5, from: MAY_13 },
+      '⚠️ Без занятий: 5 дн.; счёт — с 13 мая',
+    ],
+    [
+      { kind: 'longIdle', days: 12, pauseLastDay: '2026-05-27' },
+      '🛑 Без занятий: 12 дн., не считая паузы по 27 мая',
+    ],
+    [
+      {
+        kind: 'longIdle',
+        days: 12,
+        from: MAY_13,
+        pauseLastDay: '2026-05-27',
+      },
+      '🛑 Без занятий: 12 дн., не считая паузы по 27 мая; счёт — с 13 мая',
+    ],
   ] as const)('%j — «%s»', (status, line) => {
-    expect(StudyStatusLines.of('studying', status, undefined, [])).toEqual([
-      line,
+    expect(lines('studying', { status })).toEqual([line]);
+  });
+});
+
+describe('паузы в потоке', () => {
+  const PAUSES = { count: 2, days: 18, termDays: 30 };
+  const PAUSES_LINE = '⏸ Паузы в потоке: 2, использ. 18 дн. из 30';
+
+  test('строка — после положения, до последнего занятия', () => {
+    expect(
+      lines('studying', {
+        status: { kind: 'paused', lastDay: '2026-05-27' },
+        pauses: PAUSES,
+        lastActivity: { hours: 72 },
+      }),
+    ).toEqual([
+      ...lines('studying', {
+        status: { kind: 'paused', lastDay: '2026-05-27' },
+      }),
+      PAUSES_LINE,
+      ...lines('studying', { lastActivity: { hours: 72 } }),
+    ]);
+  });
+
+  test('у выбывшего — после причины ухода (К-11)', () => {
+    expect(lines('left', { pauses: PAUSES }, ['left_voluntarily'])).toEqual([
+      ...lines('left', NONE, ['left_voluntarily']),
+      PAUSES_LINE,
     ]);
   });
 });
@@ -75,17 +126,20 @@ describe('последнее занятие', () => {
     [72, '3 дн.'],
     [100, '4 дн.'],
   ] as const)('%s ч назад — «📅 Последнее занятие: %s назад»', (hours, ago) => {
-    expect(StudyStatusLines.of('studying', undefined, { hours }, [])).toEqual([
+    expect(lines('studying', { lastActivity: { hours } })).toEqual([
       `📅 Последнее занятие: ${ago} назад`,
     ]);
   });
 
   test('порядок: итог или причина, положение, последнее занятие', () => {
     expect(
-      StudyStatusLines.of('studying', { kind: 'onTrack' }, { hours: 72 }, []),
+      lines('studying', {
+        status: { kind: 'onTrack' },
+        lastActivity: { hours: 72 },
+      }),
     ).toEqual([
-      ...StudyStatusLines.of('studying', { kind: 'onTrack' }, undefined, []),
-      ...StudyStatusLines.of('studying', undefined, { hours: 72 }, []),
+      ...lines('studying', { status: { kind: 'onTrack' } }),
+      ...lines('studying', { lastActivity: { hours: 72 } }),
     ]);
   });
 });
@@ -101,26 +155,46 @@ describe('строка «Статус» карточки — headline', () => {
     expect(StudyStatusLines.headline(state, signs)).toBe(line);
   });
 
+  test.each([
+    ['2026-05-27', '⏸ на паузе по 27 мая'],
+    ['2026-12-30', '⏸ на паузе по 30 дек.'],
+  ] as const)('учится на паузе по %s — «%s»', (lastDay, line) => {
+    expect(
+      StudyStatusLines.headline('studying', [], { kind: 'paused', lastDay }),
+    ).toBe(line);
+  });
+
   test('заявка статуса не имеет', () => {
     expect(StudyStatusLines.headline('requested', [])).toBeUndefined();
   });
 });
 
 describe('строки под «Статусом» — details', () => {
-  test('положение и занятие как в of, «ждёт итога» не повторяется', () => {
+  test('положение, паузы в потоке и занятие как в of, «ждёт итога» не повторяется', () => {
+    const data: StudyStatusData = {
+      status: { kind: 'idle', days: 4 },
+      pauses: { count: 1, days: 7, termDays: 30 },
+      lastActivity: { hours: 96 },
+    };
+    expect(StudyStatusLines.details(data, ZONE)).toEqual(
+      lines('studying', data),
+    );
     expect(
-      StudyStatusLines.details({ kind: 'pause', days: 4 }, { hours: 96 }),
-    ).toEqual([
-      ...StudyStatusLines.of(
-        'studying',
-        { kind: 'pause', days: 4 },
-        undefined,
-        [],
-      ),
-      ...StudyStatusLines.of('studying', undefined, { hours: 96 }, []),
-    ]);
-    expect(
-      StudyStatusLines.details({ kind: 'awaitsOutcome' }, undefined),
+      StudyStatusLines.details({ status: { kind: 'awaitsOutcome' } }, ZONE),
     ).toEqual([]);
+  });
+
+  test('на паузе строки положения нет — пауза названа в «Статусе»', () => {
+    const pauses = { count: 1, days: 7, termDays: 30 };
+    expect(
+      StudyStatusLines.details(
+        {
+          status: { kind: 'paused', lastDay: '2026-05-27' },
+          pauses,
+          lastActivity: { hours: 96 },
+        },
+        ZONE,
+      ),
+    ).toEqual(lines('studying', { pauses, lastActivity: { hours: 96 } }));
   });
 });

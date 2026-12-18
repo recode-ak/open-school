@@ -4,7 +4,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
-import { ClosedElsewhereVo } from '../student.types';
+import { ClosedElsewhereVo, PauseEndedVo } from '../student.types';
 
 /**
  * «Вернуть занятие», закрытое по таймеру, — в окне возврата от автозакрытия
@@ -16,7 +16,7 @@ export const ReturnSessionUcDef = UseCaseDef.define({
   name: 'returnSession',
   label: 'Вернуть занятие',
   description:
-    'Снова открывает последнее занятие, закрытое по таймеру, если окно возврата не прошло; открытое занятие в другом потоке человека закрывает с итогом, как «Закончить».',
+    'Снова открывает последнее занятие, закрытое по таймеру, если окно возврата не прошло; открытое занятие в другом потоке человека закрывает с итогом, как «Закончить». Идущую паузу возврат кончает.',
   type: 'command',
   aggregate: StudentArDef,
   callers: ['user'],
@@ -29,6 +29,7 @@ export const ReturnSessionUcDef = UseCaseDef.define({
   output: v.object({
     idleMinutes: F.int('Минут без действий до автозакрытия занятия'),
     closedElsewhere: v.optional(ClosedElsewhereVo),
+    pauseEnded: v.optional(PauseEndedVo),
   }),
   errors: [
     StudentErrors.NOT_FOUND,

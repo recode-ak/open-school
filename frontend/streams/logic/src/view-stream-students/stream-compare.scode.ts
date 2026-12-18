@@ -138,16 +138,24 @@ export class StreamCompareScreenCode extends ScreenCode<Screen> {
     });
   }
 
-  /** Заметка: долгая пауза и пауза — днями, ждущий итога — словом; прочим внимание не нужно. */
+  /**
+   * Заметка: без занятий (долго или нет) — днями и пометкой, что в простое
+   * была пауза; на паузе — её последний день, без дней (К-5); ждущий итога —
+   * словом; прочим внимание не нужно.
+   */
   private noteOf(row: StreamProgressRow): Data['students'][number]['note'] {
     if (row.standing === 'awaiting_outcome') return { kind: 'awaitsOutcome' };
-    const paused =
+    if (row.standing === 'paused' && row.pauseLastDay !== undefined) {
+      return { kind: 'paused', lastDay: row.pauseLastDay };
+    }
+    const idle =
       row.standing === 'critical' ||
-      (row.standing === 'lagging' && row.lag.lagReason === 'pause');
-    return paused
+      (row.standing === 'lagging' && row.lag.lagReason === 'idle');
+    return idle
       ? {
-          kind: 'pause',
+          kind: 'idle',
           days: Math.round(row.lag.hoursSinceLastActivity / DAY_HOURS),
+          ...(row.lag.afterPause === true ? { afterPause: true } : {}),
         }
       : undefined;
   }

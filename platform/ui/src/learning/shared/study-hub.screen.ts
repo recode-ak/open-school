@@ -13,15 +13,17 @@ import * as v from 'valibot';
 import { ReviewHubScreenDef } from '../../peer-review/write-reviews/review-hub.screen';
 import { StreamCatalogScreenDef } from '../../streams/browse-streams/stream-catalog.screen';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
+import { PauseTermScreenDef } from '../take-pause/pause-term.screen';
+import { PAUSE_TEXTS } from './pause-data';
 import {
   ProgramCurrentStep,
   ProgramSession,
   ProgramStepProgress,
-} from '../shared/program-data';
-import { StreamProgramScreenDef } from '../shared/stream-program.screen';
-import { StudyProgressScreenDef } from '../shared/study-progress.screen';
-import { StudyLeft, StudyRecordState } from '../shared/study-record-state';
-import { StudyStepScreenDef } from '../shared/study-step.screen';
+} from './program-data';
+import { StreamProgramScreenDef } from './stream-program.screen';
+import { StudyProgressScreenDef } from './study-progress.screen';
+import { StudyLeft, StudyRecordState } from './study-record-state';
+import { StudyStepScreenDef } from './study-step.screen';
 
 /** Выбранная запись хаба: поток, состояние, прогресс модуля и текущий шаг. */
 const StudyRecord = v.pipe(
@@ -70,6 +72,44 @@ const StudyRecord = v.pipe(
         ),
       ),
     ),
+    pause: v.optional(
+      v.pipe(
+        v.object({
+          offer: v.pipe(
+            v.picklist(['new', 'extend', 'none']),
+            v.description(
+              'Что можно сейчас: взять паузу, продлить идущую или кончившуюся сегодня, или ничего',
+            ),
+          ),
+          lastDay: v.optional(
+            v.pipe(
+              v.string(),
+              v.description(
+                'Последний день идущей паузы — ГГГГ-ММ-ДД дня школы; не на паузе — нет',
+              ),
+            ),
+          ),
+          studied: v.optional(
+            v.pipe(
+              v.string(),
+              v.description(
+                'Последний день паузы, которую сегодня кончило занятие, — ГГГГ-ММ-ДД; абзац «закончилась занятием, можно продлить»',
+              ),
+            ),
+          ),
+          usedUp: v.optional(
+            v.pipe(
+              v.number(),
+              v.integer(),
+              v.description(
+                'Паузы в потоке брались до конца: сколько дней паузы было можно — строка «не осталось»',
+              ),
+            ),
+          ),
+        }),
+        v.description('Пауза учащегося; есть только у записи со шагом'),
+      ),
+    ),
   }),
   v.description('Запись, которую показывает хаб'),
 );
@@ -98,7 +138,7 @@ export const StudyHubScreenDef = ScreenDef.define({
   name: 'studyHub',
   label: '🎓 Моя учёба',
   description:
-    'Хаб учёбы: что человек делает в своих записях. Запись выбирает правило по порядку: `all` — список всех потоков, где человек был студентом, ушедшие тоже, и в ответе они уже идут живой первой, затем свежие сверху; `streamId` из его записей — эта запись; живая запись одна — она открывается сразу, без списка; живых две и больше — список; запись одна — она; записей несколько и живой нет — список; записей нет — «записей нет» и «📚 Потоки». Одна строка на поток: повторная запись того же потока в списке не появляется второй строкой. Состояние записи: учится — есть текущий шаг; программа пройдена, итога нет — ждёт итог ментора; итог — «пройден» / «пройден, но не освоен» / «не пройден»; к итогу добавляется «поток завершён», когда поток закрыт; ушёл — покинул учёбу сам или перестал учиться, у прежней записи без признака — учёба закончилась. Занятие: блок занятия есть только у живой записи со шагом; идёт — есть открытое занятие, и тогда «Продолжить занятие» и «Завершить занятие»; занятия нет — «Начать занятие»; окно возврата — последнее занятие закрыто по таймеру и срок возврата не истёк, — ещё «Вернуть занятие»; восстановленное занятие «последним» не считается. У остальных состояний — чтение: программа модуля и карточка потока. «🗂 Мои потоки» — когда потоков больше одного. «✍️ Написать отзывы» — когда у человека открыто окно о нём самом (человек — субъект окна) с адресатами: дверь не зависит от выбранной записи и режима, а отказ чтения окон скрывает только её.',
+    'Хаб учёбы: что человек делает в своих записях. Запись выбирает правило по порядку: `all` — список всех потоков, где человек был студентом, ушедшие тоже, и в ответе они уже идут живой первой, затем свежие сверху; `streamId` из его записей — эта запись; живая запись одна — она открывается сразу, без списка; живых две и больше — список; запись одна — она; записей несколько и живой нет — список; записей нет — «записей нет» и «📚 Потоки». Одна строка на поток: повторная запись того же потока в списке не появляется второй строкой. Состояние записи: учится — есть текущий шаг; программа пройдена, итога нет — ждёт итог ментора; итог — «пройден» / «пройден, но не освоен» / «не пройден»; к итогу добавляется «поток завершён», когда поток закрыт; ушёл — покинул учёбу сам или перестал учиться, у прежней записи без признака — учёба закончилась. Занятие: блок занятия есть только у живой записи со шагом; идёт — есть открытое занятие, и тогда «Продолжить занятие» и «Завершить занятие»; занятия нет — «Начать занятие»; окно возврата — последнее занятие закрыто по таймеру и срок возврата не истёк, — ещё «Вернуть занятие»; восстановленное занятие «последним» не считается. Пауза — у записи со шагом, по чтению `getStudentProgress` (`pause.offer`): взять можно — «⏸ Пауза», на паузе — «⏸ Продлить паузу», «Учёба: на паузе по …» и строка «вернёшься раньше»; в день после паузы — «⏸ Продлить паузу»; паузу сегодня кончило занятие — она же и абзац «закончилась занятием, сегодня можно продлить»; паузы в потоке не осталось — строка вместо кнопки; начало или возврат занятия, кончившие паузу, — заметка над шагом. У остальных состояний — чтение: программа модуля и карточка потока. «🗂 Мои потоки» — когда потоков больше одного. «✍️ Написать отзывы» — когда у человека открыто окно о нём самом (человек — субъект окна) с адресатами: дверь не зависит от выбранной записи и режима, а отказ чтения окон скрывает только её.',
   hint: 'Твоя учёба: текущий шаг, программа модуля и твои потоки',
   params: v.strictObject({
     streamId: v.optional(
@@ -188,6 +228,20 @@ export const StudyHubScreenDef = ScreenDef.define({
       hint: 'Сколько пройдено и как идёт учёба',
       to: (): readonly AnyScreenDef[] => [StudyProgressScreenDef],
     },
+    pause: {
+      label: '⏸ Пауза',
+      description:
+        'Экран срока паузы записи — когда паузу можно взять: учится, поток идёт, итога не ждёт, занятие не идёт, остаток есть.',
+      hint: 'Скажи, что какое-то время учиться не сможешь, — пока пауза идёт, не напишем, что учёба стоит',
+      to: (): readonly AnyScreenDef[] => [PauseTermScreenDef],
+    },
+    extendPause: {
+      label: '⏸ Продлить паузу',
+      description:
+        'Экран срока паузы видом продления — пока пауза идёт, в день после неё или в день, когда её кончило занятие, и остаток есть.',
+      hint: 'Пауза нужна дольше — продли её',
+      to: (): readonly AnyScreenDef[] => [PauseTermScreenDef],
+    },
     toStream: {
       label: '📋 Поток',
       description:
@@ -235,6 +289,13 @@ export const StudyHubScreenDef = ScreenDef.define({
     StudentErrors.RETURN_EXPIRED,
     StudentErrors.SESSION_SUPERSEDED,
   ],
+  notes: {
+    pauseEnded: {
+      label: PAUSE_TEXTS.ended,
+      description:
+        'Начало или возврат занятия кончили паузу: заметка над шагом занятия.',
+    },
+  },
   exits: {
     mainMenu: {
       label: 'В главное меню',
@@ -262,6 +323,7 @@ export const StudyHubScreenDef = ScreenDef.define({
             stepId: '00000000-0000-4000-8000-000000f30004',
           },
           session: {},
+          pause: { offer: 'new' },
         },
         hasMany: true,
         hasReviews: false,
@@ -292,6 +354,7 @@ export const StudyHubScreenDef = ScreenDef.define({
               idleMinutes: 60,
             },
           },
+          pause: { offer: 'none' },
         },
         hasMany: false,
         hasReviews: false,
@@ -327,6 +390,7 @@ export const StudyHubScreenDef = ScreenDef.define({
             },
             returnableUntil: Date.UTC(2026, 11, 5, 17, 40),
           },
+          pause: { offer: 'new' },
         },
         hasMany: false,
         hasReviews: false,
@@ -361,6 +425,7 @@ export const StudyHubScreenDef = ScreenDef.define({
               idleMinutes: 60,
             },
           },
+          pause: { offer: 'new' },
         },
         hasMany: false,
         hasReviews: false,
@@ -395,6 +460,102 @@ export const StudyHubScreenDef = ScreenDef.define({
               idleMinutes: 60,
             },
           },
+          pause: { offer: 'new' },
+        },
+        hasMany: false,
+        hasReviews: false,
+      },
+    },
+    paused: {
+      label: 'На паузе',
+      description:
+        'Учащийся на паузе по 30 дек.: «Учёба: на паузе», строка «вернёшься раньше» у кнопок и «⏸ Продлить паузу».',
+      params: {},
+      data: {
+        record: {
+          studentId: '00000000-0000-4000-8000-0000000e1001',
+          streamId: '00000000-0000-4000-8000-0000000b0001',
+          title: 'Fullstack JavaScript — осень',
+          state: 'studying',
+          streamEnded: false,
+          module: { completed: 3, total: 5 },
+          currentStep: {
+            projectId: '00000000-0000-4000-8000-000000f10001',
+            lessonId: '00000000-0000-4000-8000-000000f20002',
+            stepId: '00000000-0000-4000-8000-000000f30004',
+          },
+          session: {
+            last: {
+              startedAt: Date.UTC(2026, 11, 4, 9, 0),
+              endedAt: Date.UTC(2026, 11, 4, 10, 25),
+              closedBy: 'self',
+              returned: false,
+              durationMinutes: 85,
+              steps: 4,
+              idleMinutes: 60,
+            },
+          },
+          pause: { offer: 'extend', lastDay: '2026-12-30' },
+        },
+        hasMany: false,
+        hasReviews: false,
+      },
+    },
+    pauseStudied: {
+      label: 'Паузу кончило занятие',
+      description:
+        'Пауза по 30 дек. кончилась занятием сегодня, занятие завершено: «Учёба: учишься», абзац «закончилась занятием — сегодня можно продлить» и «⏸ Продлить паузу».',
+      params: {},
+      data: {
+        record: {
+          studentId: '00000000-0000-4000-8000-0000000e1001',
+          streamId: '00000000-0000-4000-8000-0000000b0001',
+          title: 'Fullstack JavaScript — осень',
+          state: 'studying',
+          streamEnded: false,
+          module: { completed: 3, total: 5 },
+          currentStep: {
+            projectId: '00000000-0000-4000-8000-000000f10001',
+            lessonId: '00000000-0000-4000-8000-000000f20002',
+            stepId: '00000000-0000-4000-8000-000000f30004',
+          },
+          session: {
+            last: {
+              startedAt: Date.UTC(2026, 11, 19, 9, 0),
+              endedAt: Date.UTC(2026, 11, 19, 10, 25),
+              closedBy: 'self',
+              returned: false,
+              durationMinutes: 85,
+              steps: 4,
+              idleMinutes: 60,
+            },
+          },
+          pause: { offer: 'extend', studied: '2026-12-30' },
+        },
+        hasMany: false,
+        hasReviews: false,
+      },
+    },
+    noPauseLeft: {
+      label: 'Паузы не осталось',
+      description:
+        'Паузы в потоке брались до конца: кнопки «⏸ Пауза» нет, на её месте строка «не осталось».',
+      params: {},
+      data: {
+        record: {
+          studentId: '00000000-0000-4000-8000-0000000e1001',
+          streamId: '00000000-0000-4000-8000-0000000b0001',
+          title: 'Fullstack JavaScript — осень',
+          state: 'studying',
+          streamEnded: false,
+          module: { completed: 3, total: 5 },
+          currentStep: {
+            projectId: '00000000-0000-4000-8000-000000f10001',
+            lessonId: '00000000-0000-4000-8000-000000f20002',
+            stepId: '00000000-0000-4000-8000-000000f30004',
+          },
+          session: {},
+          pause: { offer: 'none', usedUp: 30 },
         },
         hasMany: false,
         hasReviews: false,
@@ -619,6 +780,7 @@ export const StudyHubScreenDef = ScreenDef.define({
             stepId: '00000000-0000-4000-8000-000000f30004',
           },
           session: {},
+          pause: { offer: 'new' },
         },
         hasMany: false,
         hasReviews: true,

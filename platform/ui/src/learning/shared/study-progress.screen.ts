@@ -10,9 +10,10 @@ import * as v from 'valibot';
 import { StudentOutcomeScreenDef } from '../../mentoring/set-student-outcome/student-outcome.screen';
 import { StudentHistoryScreenDef } from '../../mentoring/view-student-history/student-history.screen';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
-import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import { ProgramStepProgress } from './program-data';
+import { StudyHubScreenDef } from './study-hub.screen';
 import { StudyRecordState } from './study-record-state';
+import { PausesCountVo, StudyStatusFields } from './study-status-data';
 
 /** Диапазон времени на шаг: границы в минутах и число шагов — факт, слова — у вида. */
 const StepTimeBand = v.pipe(
@@ -101,7 +102,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
   name: 'studyProgress',
   label: '📊 Прогресс студента',
   description:
-    'Общий экран прогресса записи студента: шаги и проекты модуля, текущий проект и урок, типичное время на шаг, шаги по диапазонам времени на шаг (числа, без оценок), дата записи и дни в обучении, состояние записи, отставание и последняя активность; последней строкой — кто это видит: прогресс и историю шагов видят все в школе. Адрес — запись студента; поток берётся из прогресса записи. Данные — `GetStudentProgressUcDef` (запись, модуль, проекты, карточка, признак «ждёт итога»), поток — `GetStreamUcDef`. Аудитория по ответам UC: `student` — своя запись (`GetStudentInStreamUcDef` вернул эту же запись), `mentor` — `canManage` потока записи, `guest` — все прочие (студент того же потока на чужой записи, ментор другого потока, организатор). Имя студента — `GetUsersByIdsUcDef`, только не студенту. Закрытая запись видна как живая. «📜 История шагов» — всем аудиториям (история публична); скрытые действия: «Итог» — только ментору и не выбывшему, «К учёбе» — только студенту. Записи нет — отказ домена.',
+    'Общий экран прогресса записи студента: шаги и проекты модуля, текущий проект и урок, типичное время на шаг, шаги по диапазонам времени на шаг (числа, без оценок), дата записи и дни в обучении, состояние записи, положение (без занятий — дни, с какой даты, если счёт не от последнего занятия, и «не считая паузы»; на паузе — по какой день), паузы в потоке и последнее занятие; последней строкой — кто это видит: прогресс и историю шагов видят все в школе. Адрес — запись студента; поток берётся из прогресса записи. Данные — `GetStudentProgressUcDef` (запись, модуль, проекты, карточка, признак «ждёт итога»), поток — `GetStreamUcDef`. Аудитория по ответам UC: `student` — своя запись (`GetStudentInStreamUcDef` вернул эту же запись), `mentor` — `canManage` потока записи, `guest` — все прочие (студент того же потока на чужой записи, ментор другого потока, организатор). Имя студента — `GetUsersByIdsUcDef`, только не студенту. Закрытая запись видна как живая. «📜 История шагов» — всем аудиториям (история публична); скрытые действия: «Итог» — только ментору и не выбывшему, «К учёбе» — только студенту. Записи нет — отказ домена.',
   hint: 'Как идёт учёба студента: шаги, проекты, текущий этап и темп',
   params: v.strictObject({
     studentId: F.uuid('записи студента'),
@@ -155,20 +156,27 @@ export const StudyProgressScreenDef = ScreenDef.define({
           kind: v.pipe(
             v.picklist([
               'onTrack',
-              'pause',
+              'idle',
               'slowPace',
-              'longPause',
+              'longIdle',
               'awaitsOutcome',
+              'paused',
             ]),
             v.description(
-              'Положение учёбы: в темпе, пауза, темп ниже группы, долгая пауза, ждёт итога',
+              'Положение учёбы: в темпе, без занятий, темп ниже группы, долго без занятий, ждёт итога, на паузе',
             ),
           ),
-          days: v.optional(F.int('Дней паузы; есть у паузы и долгой паузы')),
+          ...StudyStatusFields.entries,
         }),
         v.description(
           'Строка положения учёбы; нет — запись не учится (итог, ушёл, ждёт старта потока)',
         ),
+      ),
+    ),
+    pauses: v.pipe(
+      v.optional(PausesCountVo),
+      v.description(
+        'Паузы в потоке — у любой записи, где они были, и при итоге, и у ушедшей (К-11); не было — нет',
       ),
     ),
     lastActivity: v.optional(
@@ -362,13 +370,13 @@ export const StudyProgressScreenDef = ScreenDef.define({
     withSessions: {
       label: 'Занятия есть',
       description:
-        'Студент: двенадцать занятий, из десяти завершённых три закрыты таймером, пауза пять дней.',
+        'Студент: двенадцать занятий, из десяти завершённых три закрыты таймером, пять дней без занятий.',
       params: { studentId: RECORD },
       data: {
         audience: 'student',
         streamId: STREAM,
         student: { state: 'studying', signs: [] },
-        status: { kind: 'pause', days: 5 },
+        status: { kind: 'idle', days: 5 },
         lastActivity: { hours: 120 },
         progress: {
           ...STUDYING,
@@ -419,16 +427,31 @@ export const StudyProgressScreenDef = ScreenDef.define({
         },
       },
     },
+    paused: {
+      label: 'На паузе',
+      description:
+        'Студент на паузе по 27 мая: первой строкой «⏸ На паузе по …» без дней и темпа, затем паузы в потоке и последнее занятие.',
+      params: { studentId: RECORD },
+      data: {
+        audience: 'student',
+        streamId: STREAM,
+        student: { state: 'studying', signs: [] },
+        status: { kind: 'paused', lastDay: '2027-05-27' },
+        pauses: { count: 2, days: 18, termDays: 30 },
+        lastActivity: { hours: 72 },
+        progress: STUDYING,
+      },
+    },
     guestStudying: {
       label: 'Гость: запись учится',
       description:
-        'Не студент записи и не ментор её потока: имя студента и тот же прогресс; долгая пауза.',
+        'Не студент записи и не ментор её потока: имя студента и тот же прогресс; долго без занятий.',
       params: { studentId: RECORD },
       data: {
         audience: 'guest',
         streamId: STREAM,
         student: { name: NAME, state: 'studying', signs: [] },
-        status: { kind: 'longPause', days: 9 },
+        status: { kind: 'longIdle', days: 9 },
         lastActivity: { hours: 216 },
         progress: STUDYING,
       },
@@ -467,7 +490,7 @@ export const StudyProgressScreenDef = ScreenDef.define({
         audience: 'mentor',
         streamId: STREAM,
         student: { name: NAME, state: 'studying', signs: [] },
-        status: { kind: 'pause', days: 5 },
+        status: { kind: 'idle', days: 5 },
         lastActivity: { hours: 120 },
         progress: STUDYING,
       },

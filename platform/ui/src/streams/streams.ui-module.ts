@@ -48,6 +48,7 @@ import { GroupOutsiderExcludedNotificationDef } from './review-outsiders/group-o
 import { GroupOutsiderTaskPlugDef } from './review-outsiders/group-outsider-task.plug';
 import { GroupOutsidersScreenDef } from './review-outsiders/group-outsiders.screen';
 import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.story';
+import { PauseReportedNotificationDef } from './shared/pause-reported.notification';
 import { GroupJoinRequestLingeringReminderNotificationDef } from './student-group/group-join-request-lingering-reminder.notification';
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
 import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
@@ -134,6 +135,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     LapseReportedNotificationDef,
     LapseRecordedNotificationDef,
     StudentLapsedNotificationDef,
+    PauseReportedNotificationDef,
     // gen:notifications
   ],
   plugs: [

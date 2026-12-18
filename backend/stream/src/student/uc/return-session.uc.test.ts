@@ -118,3 +118,22 @@ describe('ReturnSessionUc — права (isSelf)', () => {
     expect(env.students.saved).toEqual([]);
   });
 });
+
+// Пауза в учёбе: возврат занятия кончает идущую паузу; ответ называет её
+// последний день (без паузы поля нет — тест выше).
+describe('ReturnSessionUc — на паузе', () => {
+  it('ответ несёт pauseEnded с последним днём паузы школы', async () => {
+    const until = Date.UTC(2026, 5, 7, 19); // 8.06 00:00 школы
+    env.seedStudents(
+      withStep({
+        studySessions: [autoClosed()],
+        pauses: [{ takenAt: LAST + 5 * MINUTE, until, extensions: 0 }],
+      }),
+    );
+
+    expect(expectOk(await run())).toEqual({
+      idleMinutes: 60,
+      pauseEnded: { lastDay: '2026-06-07' },
+    });
+  });
+});

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { LocalZone } from '@o-scl/kernel';
 import { testUuid } from 'dmg-core/testing';
+import { SchoolDay } from './school-day';
 import { StreamAr } from './stream/stream.ar';
 import { stored as streamStored } from './stream/stream.fixture';
 import { StreamProgressDqs } from './stream-progress.dqs';
@@ -70,10 +72,11 @@ const member = (
     }),
   );
 
+const SCHOOL_DAY = new SchoolDay(LocalZone.of('Asia/Oral'));
 const rowsOf = (...students: StudentAr[]) =>
-  new StreamProgressDqs(stream, students).build(AT).students;
+  new StreamProgressDqs(stream, students, SCHOOL_DAY).build(AT).students;
 const summaryOf = (...students: StudentAr[]) =>
-  new StreamProgressDqs(stream, students).build(AT).summary;
+  new StreamProgressDqs(stream, students, SCHOOL_DAY).build(AT).summary;
 const idsOf = (...students: StudentAr[]) =>
   rowsOf(...students).map((row) => row.studentId);
 const id = (n: number) => testUuid(n);
@@ -177,6 +180,74 @@ describe('StreamProgressDqs.build: сводка', () => {
       notMastered: 1,
       unfinished: 1,
       awaitingOutcome: 1,
+      paused: 0,
     });
+  });
+});
+
+// Пауза (SC-12, К-5): у взявшего паузу — своё положение при любом отставании и
+// последний день паузы днём школы; «на паузе» — часть учащихся.
+// Пауза по 4 августа включительно: конец — начало 5 августа в зоне школы
+// (UTC+5), взята сутки назад.
+const PAUSE_UNTIL = Date.UTC(2026, 7, 4, 19);
+const onPause = (n: number, done: number, hoursAgo: number) =>
+  member(n, 'active', done, hoursAgo, {
+    pauses: [
+      { takenAt: AT - DAY_HOURS * HOUR, until: PAUSE_UNTIL, extensions: 0 },
+    ],
+  });
+const build = (...students: StudentAr[]) =>
+  new StreamProgressDqs(stream, students, SCHOOL_DAY).build(AT);
+
+describe('StreamProgressDqs.build: пауза', () => {
+  it('на паузе при отставании critical — paused и последний день паузы днём школы', () => {
+    const [row] = build(onPause(1, 1, 9 * DAY_HOURS)).students;
+
+    expect(row?.standing).toBe('paused');
+    expect(row?.pauseLastDay).toBe('2026-08-04');
+  });
+
+  it('без паузы последнего дня в строке нет', () => {
+    const [row] = build(member(1, 'active', 1, 1)).students;
+
+    expect(row).not.toHaveProperty('pauseLastDay');
+  });
+
+  it('на паузе — после идущих в темпе, до завершённых и ушедших', () => {
+    const order = build(
+      member(1, 'advanced', 4, 1),
+      onPause(2, 3, 9 * DAY_HOURS),
+      member(3, 'active', 1, 1),
+      member(4, 'abandoned', 1, 1),
+    ).students.map((row) => row.studentId);
+
+    expect(order).toEqual([id(3), id(2), id(1), id(4)]);
+  });
+
+  it('сводка: на паузе — часть учащихся и считается отдельно', () => {
+    const { summary } = build(
+      onPause(1, 1, 9 * DAY_HOURS),
+      onPause(2, 2, 1),
+      member(3, 'active', 4, 1),
+      member(4, 'active', 1, 1),
+      member(5, 'abandoned', 1, 1),
+    );
+
+    expect(summary).toEqual({
+      total: 5,
+      studying: 4,
+      left: 1,
+      passed: 0,
+      notMastered: 0,
+      unfinished: 0,
+      awaitingOutcome: 1,
+      paused: 2,
+    });
+  });
+
+  it('охранный: программа пройдена на паузе (зачёт синхронизацией) — awaiting_outcome сильнее паузы', () => {
+    const [row] = build(onPause(1, 4, 9 * DAY_HOURS)).students;
+
+    expect(row?.standing).toBe('awaiting_outcome');
   });
 });

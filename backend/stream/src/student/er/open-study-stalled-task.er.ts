@@ -17,10 +17,11 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof OpenStudyStalledTaskErDef;
 
 /**
- * Обход сообщил студенту о простое — дело «Учёба стоит» ему самому:
- * `openTasks` с конвертом `StudentIdleTasks.stalled` (тем же, что у сверки),
- * громко. Отказ модуля задач — ответ реакции (лог); пропущенное дело чинит
- * сверка `syncStudentTasks` тихо.
+ * Обход сообщил студенту о простое или о конце паузы — дело «Учёба стоит»
+ * ему самому: `openTasks` с конвертом `StudentIdleTasks.stalled` (тем же, что
+ * у сверки), громко; `pauseEnded` с `quiet` — тихо. Отказ модуля задач —
+ * ответ реакции (лог); пропущенное дело чинит сверка `syncStudentTasks`
+ * тихо.
  */
 export class OpenStudyStalledTaskEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
@@ -34,11 +35,13 @@ export class OpenStudyStalledTaskEr extends ReactionFromDef<Def, StreamDeps> {
     trace: Trace,
   ) {
     const { studentId, userId, streamId } = event.payload;
+    const quiet = 'quiet' in event.payload && event.payload.quiet;
     const res = await this.call(
       OpenTasksUcDef,
       {
         kind: STREAM_TASK_KINDS.studyStalled,
         ...StudentIdleTasks.stalled({ studentId, userId, streamId }),
+        ...(quiet ? { quiet } : {}),
       },
       caller,
       trace,

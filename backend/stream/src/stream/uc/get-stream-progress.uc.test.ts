@@ -91,6 +91,7 @@ describe('GetStreamProgressUc — поток', () => {
         notMastered: 0,
         unfinished: 0,
         awaitingOutcome: 0,
+        paused: 0,
       },
       students: [],
     });
@@ -122,6 +123,21 @@ describe('GetStreamProgressUc — ответ', () => {
         hasActivity: true,
       },
     });
+  });
+});
+
+describe('GetStreamProgressUc — пауза', () => {
+  it('на паузе — paused и последний день паузы днём школы (зона из deps)', async () => {
+    // конец — 8 июня 10:00 UTC, в зоне школы (UTC+5) это 8 июня
+    seed({
+      ...member(1, 'active', [passed(STEP_1, 9 * 24)]),
+      pauses: [{ takenAt: T0 - DAY, until: T0 + 7 * DAY, extensions: 0 }],
+    });
+
+    const [row] = expectOk(await ask()).students;
+
+    expect(row?.standing).toBe('paused');
+    expect(row?.pauseLastDay).toBe('2026-06-08');
   });
 });
 

@@ -4,7 +4,7 @@
 
 **Серия:** `C-DEBT-<n>`
 
-**Последний выданный ID:** C-DEBT-119
+**Последний выданный ID:** C-DEBT-122
 
 ---
 
@@ -25,7 +25,11 @@
 - **Критерий снятия:** одно правило выбора курса модуля, `getCoursesStartingWithModule` — по кандидату; методов `firstIncluding`/`firstPublishedIncluding` нет
 
 ### C-DEBT-59: данные школы U7 — в коде сборки
-- **Место:** `runners/assembly/src/school/*.ts` — `U7_SCHOOL_STATIC` (название, зона, описание, адрес, телефон, менторы и организаторы школы U7, срок жизни темы потока, срок пересмотра выпускников, основание номера потока `streamNumberBase`), фабрика `createSchool` и `TEST_SCHOOL` поверх неё, `SchoolRoster`, реэкспорт и тест
+- **Место:**
+  - `runners/assembly/src/school/*.ts` — `U7_SCHOOL_STATIC` (название, зона, описание, адрес, телефон, менторы и организаторы школы U7, срок жизни темы потока, срок пересмотра выпускников, основание номера потока `streamNumberBase`), фабрика `createSchool` и `TEST_SCHOOL` поверх неё, `SchoolRoster`, реэкспорт и тест
+  - `runners/assembly/src/index.ts` — экспорт `U7_SCHOOL_STATIC` из корня сборки: зону школы читают скрипты
+  - `scripts/lapse-preview.ts` — зона школы для дат в выводе
+  - `scripts/pause-preview.ts` — то же, и день паузы по зоне школы
 - **Признак:** `\bU7_SCHOOL_STATIC\b`
 - **Причина:** школа на платформе одна (U7, Уральск); её сведения — константа кода, из окружения приходят только группы Telegram (`OpenSchoolAppEnv`). Менторы и организаторы — тоже код: с трека `streams-group-wizard` (2026-12-02) они источник прав ментора (выжимка «роль в школе» в субъекте, `platform/domain/docs/school.md` §6), правка списка — релиз. Правка адреса или телефона — релиз и выкатка; вторая школа не помещается: `OpenSchoolApp` строит одну `School`, а `U7_SCHOOL_ID` — `schoolId` потоков в данных. `TEST_SCHOOL` (тесты и вход графа) собран той же фабрикой поверх данных U7.
 - **Триггер:** вторая школа на платформе или правка сведений школы (адрес, контакты, менторы, описание) без релиза
@@ -128,9 +132,6 @@
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
   - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
   - `backend/peer-review/src/review/uc/get-my-review.uc.test.ts` — то же
-  - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
-  - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же
-  - `frontend/learning/logic/src/shared/study-progress.scode.test.ts` — то же
 - **Признак:** `Полная валидация словаря|questionnaireTarget|войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
 - **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.
@@ -153,10 +154,13 @@
   - `frontend/streams/logic/src/student-group/*.ts` — то же
   - `frontend/streams/chat/src/reinstate-student/*.ts` — их представления
   - `frontend/streams/chat/src/student-group/*.ts` — то же
+  - `platform/ui/src/streams/manage-stream/*.ts` — десять уведомлений цепочки простоя и конца потока без сторис (`lapseWarning`, `lapseReported`, `lapseRecorded`, `studentLapsed`, `studentLeft`, `studentGroupLeft`, `streamCompleted`, `streamTopicFinished`, `streamTopicWelcome`, `topicRemovalSoon`)
+  - `frontend/streams/logic/src/manage-stream/*.ts` — их код
+  - `frontend/streams/chat/src/manage-stream/*.ts` — их представления
 - **Признак:** `Notification(Def\.define|Code|Presenter)`
-- **Корень:** `{platform/ui/src/streams,frontend/streams/*/src}/{reinstate-student,student-group}/**`
-- **Причина:** место уведомления — папка сторис или `shared/` модуля (`node_modules/dmg-ui/docs/reference/naming.md`, таблица видов, строка «Уведомление»; `node_modules/dmg-ui/docs/concepts/frontend-layers.md` п. 2 — папка на сторис); эти папки сторис не несут, `bun run arch:check` их не ловит. Перенос — три дерева (описание, код, представления) с импортами, вне рамки работы `module-concepts` (2026-12-15, концепция `platform/ui/docs/streams.md`).
-- **Триггер:** правка уведомлений этих папок или работа «Место организатора» (`work/index.md`, раздел «Очередь»), которая переносит дела группы на механизм задач
+- **Корень:** `{platform/ui/src/streams,frontend/streams/*/src}/{reinstate-student,student-group,manage-stream}/**`
+- **Причина:** место уведомления — папка сторис или `shared/` модуля (`node_modules/dmg-ui/docs/reference/naming.md`, таблица видов, строка «Уведомление»; `node_modules/dmg-ui/docs/concepts/frontend-layers.md` п. 2 — папка на сторис); эти папки сторис не несут, `bun run arch:check` их не ловит. Перенос — три дерева (описание, код, представления) с импортами, вне рамки работы `module-concepts` (2026-12-15, концепция `platform/ui/docs/streams.md`). Папка `manage-stream/` — та же форма (У13 работы «Пауза в учёбе», 2026-12-18): в ней уведомлений десять, ни одной сторис; новое уведомление работа положила в `shared/` модуля (`pauseReported`).
+- **Триггер:** правка уведомлений этих папок; работа «Место организатора» (`work/index.md`, раздел «Очередь»), которая переносит дела группы на механизм задач; для `manage-stream/` — ещё пересмотр границ `streams` и `learning` (`docs/roadmap/deferred-features.md` § 1): уведомления конца потока переезжают в `learning`, остальные — в `shared/` модуля
 - **Критерий снятия:** уведомления — в папке сторис, на чей экран ведёт их ссылка, или в `shared/` модуля; папок без сторис в `platform/ui/src/streams` и `frontend/streams` нет; признака в Месте нет
 
 ### C-DEBT-115: приглашение на поток читает все желания всех людей
@@ -167,10 +171,47 @@
 - **Триггер:** заметная задержка создания потока (жалоба ментора) или рост числа желаний до размеров, при которых замер реакции `inviteWishers` покажет её в логе; порог не назначен — назначить при первом замере
 - **Критерий снятия:** реакция читает только приглашаемые желания (выборка репозитория по статусу и цели или индекс), замер реакции на числе желаний прода × 10 записан; признака в Месте нет
 
+### C-DEBT-118: выход экрана без второй строки — подстановка пустого поля
+- **Место:** `platform/ui/src/learning/take-pause/pause-term.screen.ts` — выходы итога паузы без строки «📅» (`taken`, `extended`, `again`, `takenTold`, `extendedTold`): `description: NONE` (`'{none}'`), поле данных `none: v.literal('')`
+- **Признак:** `'\{none\}'`
+- **Корень:** `platform/ui/src/**`
+- **Причина:** итог экрана — выход по случаю с текстом в Def (образец `keptUntil`/`keptQuiet`, `keep-term.screen.ts`), а выхода без второй строки платформа не выражает: `description` обязателен (`ItemTexts`, `node_modules/dmg-ui/packages/core/src/manifest/screen-def.types.ts:41`), пустой ловит UI-13, канал пустую часть опускает (`node_modules/dmg-ui/packages/chat-ui/src/conversation/conversation-replies.ts:508`). Обход: описание из одной подстановки пустого поля; схема `v.literal('')` держит, что человеческого текста в коде нет. Работа «Пауза в учёбе», Ф2 UI (2026-12-18); Ф3 UI — строка ментора, выходов итога 10, из них 5 с обходом.
+- **Триггер:** ответ `dmg-ui` на заявку R-61 (выход без второй строки; подана в Ф3 «Пауза в учёбе», 10 выходов итога) или второй выход-итог одной строкой на другом экране
+- **Критерий снятия:** у выхода без второй строки `description` нет (или пакет даёт свой способ), признака в Месте нет
+
 ### C-DEBT-119: строки дел «Моих задач», которые собирает код вклада, а не Def
-- **Место:** `frontend/streams/logic/src/keep-student/student-idle-task.pcode.ts`, `frontend/peer-review/logic/src/write-fate-reviews/subject-reviews-task.pcode.ts`, `frontend/peer-review/logic/src/write-mentee-review/mentor-review-task.pcode.ts`, `frontend/streams/logic/src/decide-enrollment-request/enrollment-request-task.pcode.ts`, `frontend/questionnaire/logic/src/fill-questionnaire/questionnaire-task.pcode.ts` — у «Студент не занимается» `stalledLine`, `keepLine` (строка есть при значении), `lapseLine` (две ветки по `warned`), `noticeLine` (две ветки по `keep`); у «Отзывов после потока» `askLine` и `noticeLine` (ветка по числу адресатов), `endingLine` (`FateEnding.studentLine`); у «Отзыва о подопечном» `ending` (`FateEnding.mentorTail`, ветки по исходу); у заявки на поток `questionnaireLine` (строка есть при анкете); у анкеты `about` (ветка по курсу) и `courseLine` (строка есть при курсе)
-- **Признак:** `^\s+((stalled|keep|lapse|notice|ask|ending|questionnaire|course)Line|ending|about):`
-- **Корень:** `frontend/{streams,peer-review,questionnaire}/logic/src/**/*.pcode.ts`
-- **Причина:** у текстов вклада в `dmg-ui` 0.46.0 нет ветки: шаблон — строка или список строк, заполнение — только подстановка `{путь}` (`node_modules/dmg-ui/packages/core/src/manifest/plug-def.types.ts:113`, `node_modules/dmg-ui/packages/core/src/manifest/def-text.ts:27`), показ выбрасывает только строку, пустую после подстановок целиком (`node_modules/dmg-ui/packages/core/src/manifest/plug-show.ts:60`). Строка с двумя ветками или строка, которой нет без значения, пишется в коде вклада и уходит в Def подстановкой `{…Line}` — правила графа UI-13 и UI-44, голос и замер текстов её не видят. Разбор — `work/works/2026-12-18-plug-texts-check` (т17); вклад «Учёба стоит» (`frontend/learning/logic/src/resume-study/study-stalled-task.pcode.ts`) — того же вида, в Место не взят: его правит трек «Пауза в учёбе».
+- **Место:** `frontend/streams/logic/src/keep-student/student-idle-task.pcode.ts`, `frontend/learning/logic/src/resume-study/study-stalled-task.pcode.ts`, `frontend/peer-review/logic/src/write-fate-reviews/subject-reviews-task.pcode.ts`, `frontend/peer-review/logic/src/write-mentee-review/mentor-review-task.pcode.ts`, `frontend/streams/logic/src/decide-enrollment-request/enrollment-request-task.pcode.ts`, `frontend/questionnaire/logic/src/fill-questionnaire/questionnaire-task.pcode.ts` — у «Студент не занимается» `stalledLine`, `keepLine` (строка есть при значении), `lapseLine` (две ветки по `warned`), `noticeLine` (две ветки по `keep`), `leftLine` (совет о паузе / не осталось / нет — по `offer`); у «Учёба стоит» `calmLine` (ветка по `offer`), `leftLine` (осталось / не осталось), `lapseLine` (по `warned`), заголовок и `notice` («Новое дело») по виду дела (обычный / конец паузы: `title`, `notice` выбирают текст по виду, `STALLED_TEXTS.title` / `pauseTitle`), `mentorLine` (ветки по `mentorNoticedAt` и `mentorLearnsAt`: ментору сообщено / дата обхода / нет); у «Отзывов после потока» `askLine` и `noticeLine` (ветка по числу адресатов), `endingLine` (`FateEnding.studentLine`); у «Отзыва о подопечном» `ending` (`FateEnding.mentorTail`, ветки по исходу); у заявки на поток `questionnaireLine` (строка есть при анкете); у анкеты `about` (ветка по курсу) и `courseLine` (строка есть при курсе)
+- **Признак:** `^\s+((stalled|keep|lapse|notice|ask|ending|questionnaire|course|calm|mentor|left)Line|ending|about):|^\s+(title|notice): DefText\.fill\(`
+- **Корень:** `frontend/{streams,peer-review,questionnaire,learning}/logic/src/**/*.pcode.ts`
+- **Причина:** у текстов вклада в `dmg-ui` 0.46.0 нет ветки: шаблон — строка или список строк, заполнение — только подстановка `{путь}` (`node_modules/dmg-ui/packages/core/src/manifest/plug-def.types.ts:113`, `node_modules/dmg-ui/packages/core/src/manifest/def-text.ts:27`), показ выбрасывает только строку, пустую после подстановок целиком (`node_modules/dmg-ui/packages/core/src/manifest/plug-show.ts:60`). Строка с двумя ветками или строка, которой нет без значения, пишется в коде вклада и уходит в Def подстановкой `{…Line}` — правила графа UI-13 и UI-44, голос и замер текстов её не видят. Разбор — `work/works/2026-12-18-plug-texts-check` (т17); вклад «Учёба стоит» взят в Место работой «Пауза в учёбе», Ф4 UI (2026-12-18).
 - **Триггер:** выпуск `dmg-ui` с ветками текста вклада в Def (заявка agora R-63)
 - **Критерий снятия:** шаблоны веток и строк, которых нет без значения, — в Def вкладов; код вклада отдаёт данные (даты по зоне человека, признаки ветки), а не строки; снимки карточек и «📋 Новое дело» — без изменений; признака в Месте нет
+
+### C-DEBT-120: ссылка паузы в уведомлениях — всегда «⏸ Пауза»
+- **Место:**
+  - `platform/ui/src/streams/manage-stream/lapse-warning.notification.ts` — ссылка на экран срока паузы в `links()` Def; код (`frontend/streams/logic/src/manage-stream/lapse-warning.ncode.ts`) и вид (`frontend/streams/chat/src/manage-stream/lapse-warning.view.ts`) `lapseWarning`: в день после паузы «продлить» сказано только строкой текста
+  - `platform/ui/src/streams/keep-student/student-kept.notification.ts` — ссылка «⏸ Пауза» у `studentKept` (работа «Пауза в учёбе», Ф6): подпись постоянна — `offer: extend` при открытом деле ментора не бывает: дело отменяется взятием паузы, новое приходит через 2 полных дня после её конца, а продление — только встык
+- **Признак:** `screen: PauseTermScreenDef`
+- **Корень:** `platform/ui/src/**/*.notification.ts`
+- **Причина:** подпись ссылки уведомления — одна на экран: `NotificationDef.linkLabel` берёт подпись первой ссылки на экран из `links()` (`node_modules/dmg-ui/packages/core/src/manifest/notification-def.ts:108`), а «⏸ Пауза» и «⏸ Продлить паузу» ведут на один экран `pauseTerm` (SC-4, SC-9 шаг 3). Обход У1 (`work/works/2026-12-17-study-pause/plan.md` § 1): подпись всегда «⏸ Пауза», в день после паузы строка текста — «можно продлить паузу», экран по ссылке сам открывается видом продления. Работа «Пауза в учёбе», Ф4 UI (2026-12-18).
+- **Триггер:** уведомлению со ссылкой на `pauseTerm` нужна подпись «⏸ Продлить паузу» (ссылка вне Места краснеет признаком) или ответ `dmg-ui` на DISC-UI-81
+- **Критерий снятия:** в предупреждении дня после паузы ссылка — «⏸ Продлить паузу» (SC-9 шаг 3), признака в Месте нет
+
+### C-DEBT-121: хаб «Моя учёба» в `shared/` вместо папки своей сторис
+- **Место:**
+  - `platform/ui/src/learning/shared/study-hub.screen.ts` — экран `studyHub`
+  - `frontend/learning/logic/src/shared/study-hub.scode.ts` — его код
+  - `frontend/learning/chat/src/shared/study-hub.view.ts` — его представление
+- **Признак:** `export (const|class) StudyHub(ScreenDef|ScreenCode|View)\b`
+- **Корень:** `{platform/ui/src/learning/shared,frontend/learning/logic/src/shared,frontend/learning/chat/src/shared}/**`
+- **Причина:** хаб открывает одна сторис — `myStudy` (`platform/ui/src/learning/my-study/my-study.story.ts`, `screens`), а сторис `takePause` только ведёт на него после выхода (цель `after`). Проверка NM-01 считает «открывающей» любую сторис, что импортирует файл экрана (`node_modules/dmg-ui/packages/core/testing/ui-screen-stories.ts:21-26`), и требует для «экрана двух сторис» папку `shared/` (`node_modules/dmg-ui/docs/reference/rules.md:153`). Обход: хаб перенесён из `my-study/` в `shared/` (три дерева: описание, код, представление). Заявка `dmg-ui` — agora R-55. Работа «Пауза в учёбе», Ф1 UI (2026-12-18).
+- **Триггер:** выпуск `dmg-ui` с правкой R-55 (место экрана выводится по `screens` сторис, а не по любому импорту)
+- **Критерий снятия:** хаб в `my-study/` во всех трёх деревьях, в `shared/` модуля `learning` файлов `study-hub.*` нет; `bun run arch:check` зелёный без обхода; признака в Месте нет
+
+### C-DEBT-122: «📅» в уведомлениях `studentKept` и `pauseReported` — в зоне школы, на деле «Учёба стоит» — в зоне человека
+- **Место:** `frontend/streams/logic/src/keep-student/student-kept.ncode.ts`, `frontend/streams/logic/src/shared/pause-reported.ncode.ts` — даты предупреждения, записи «перестал учиться» и дня дела (`warnDay`, `recordDay`, `caseDay`, `wasDay`, `day`) считаются `LocalZone` школы, зона приходит в конструктор кода
+- **Признак:** `this\.zone\.dayOf\(`
+- **Корень:** `frontend/streams/logic/src/{keep-student,shared}/*.ncode.ts`
+- **Причина:** у кода уведомления нет места получателя: `NotificationLoadContext` несёт `payload`, `read`, `plugs` (`node_modules/dmg-ui/packages/core/src/runtime/notification-code.types.ts:27`), а коды экрана и вклада получают `ActionContext` с `timeZone`. Та же строка «📅» на деле «Учёба стоит» считается по зоне человека (`frontend/learning/logic/src/resume-study/study-stalled-task.pcode.ts:117`); у человека западнее школы дни расходятся на один (SC-16 шаг 4: сведение одинаково на двух экранах). Школа одна, зона UTC+5 — сегодня расхождения нет. Заявка `dmg-ui` — agora R-69. Работа «Пауза в учёбе», Ф6 (2026-12-18).
+- **Триггер:** ответ `dmg-ui` на R-69 (место получателя в `NotificationLoadContext`) или первый человек вне зоны школы (студент или ментор с зоной, отличной от зоны школы)
+- **Критерий снятия:** коды двух уведомлений считают дни по месту получателя, зона школы в их конструкторе не нужна; «📅» в уведомлении и на деле «Учёба стоит» — в одной зоне (тест кода с получателем западнее школы); признака в Месте нет

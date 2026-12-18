@@ -17,7 +17,7 @@ export const ProgramNodeStatus = v.pipe(
 export type ProgramNodeStatusData = v.InferOutput<typeof ProgramNodeStatus>;
 
 /**
- * Признак «⏸ Остановился здесь»: у записи, которая уже не учится, текущий шаг
+ * Признак «📍 Остановился здесь»: у записи, которая уже не учится, текущий шаг
  * дерева — место, на котором человек остановился, а не «в процессе».
  */
 export const ProgramStopped = v.pipe(
@@ -369,6 +369,14 @@ export const ProgramStepData = v.object({
             v.object({
               studentId: F.uuid('записи студента'),
               sessionOpen: F.boolean('занятие идёт'),
+              pauseLastDay: v.optional(
+                v.pipe(
+                  v.string(),
+                  v.description(
+                    'Последний день идущей паузы — ГГГГ-ММ-ДД дня школы: начатое занятие кончит паузу; не на паузе — нет',
+                  ),
+                ),
+              ),
             }),
             v.description(
               'Запись студента и состояние занятия: что предложить на шаге — начать, продолжить или отметить; есть только на текущем шаге живой записи',

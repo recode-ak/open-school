@@ -34,9 +34,13 @@ export { LearningUiModuleDef } from './learning/learning.ui-module';
 export { MyStudyStoryDef } from './learning/my-study/my-study.story';
 export { SessionReminderNotificationDef } from './learning/my-study/session-reminder.notification';
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
-export { StudyHubScreenDef } from './learning/my-study/study-hub.screen';
 export { ResumeStudyStoryDef } from './learning/resume-study/resume-study.story';
+export { STALLED_TEXTS } from './learning/resume-study/stalled-data';
 export { StudyStalledTaskPlugDef } from './learning/resume-study/study-stalled-task.plug';
+export {
+  PAUSE_TERM_TEXTS,
+  PAUSE_TEXTS,
+} from './learning/shared/pause-data';
 export type {
   ProgramCurrentStepData,
   ProgramNodeStatusData,
@@ -50,9 +54,12 @@ export { ProgramProjectScreenDef } from './learning/shared/program-project.scree
 export { ProgramStepScreenDef } from './learning/shared/program-step.screen';
 export { StepDoneScreenDef } from './learning/shared/step-done.screen';
 export { StreamProgramScreenDef } from './learning/shared/stream-program.screen';
+export { StudyHubScreenDef } from './learning/shared/study-hub.screen';
 export { StudyProgressScreenDef } from './learning/shared/study-progress.screen';
 export type { StudyRecordStateName } from './learning/shared/study-record-state';
 export { StudyStepScreenDef } from './learning/shared/study-step.screen';
+export { PauseTermScreenDef } from './learning/take-pause/pause-term.screen';
+export { TakePauseStoryDef } from './learning/take-pause/take-pause.story';
 export { ViewProgramStoryDef } from './learning/view-program/view-program.story';
 export { ViewStudentProgressStoryDef } from './learning/view-student-progress/view-student-progress.story';
 export { MentoringUiModuleDef } from './mentoring/mentoring.ui-module';
@@ -141,7 +148,10 @@ export { StreamEnrolledScreenDef } from './streams/enroll-in-stream/stream-enrol
 export { KeepStudentStoryDef } from './streams/keep-student/keep-student.story';
 export { KeepTermScreenDef } from './streams/keep-student/keep-term.screen';
 export { StudentIdleTaskPlugDef } from './streams/keep-student/student-idle-task.plug';
-export { StudentKeptNotificationDef } from './streams/keep-student/student-kept.notification';
+export {
+  STUDENT_KEPT_TEXTS,
+  StudentKeptNotificationDef,
+} from './streams/keep-student/student-kept.notification';
 export { LapseRecordedNotificationDef } from './streams/manage-stream/lapse-recorded.notification';
 export { LapseReportedNotificationDef } from './streams/manage-stream/lapse-reported.notification';
 export { LapseWarningNotificationDef } from './streams/manage-stream/lapse-warning.notification';
@@ -168,13 +178,20 @@ export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
   DROP_STUDY_AFTER,
   IDLE_MENTOR_ADVICE,
+  IDLE_PAUSE_TEXTS,
   KEEP_TERM_TEXTS,
 } from './streams/shared/idle-data';
+export { LAPSE_PAUSE_TEXTS } from './streams/shared/lapse-data';
+export {
+  PAUSE_REPORTED_TEXTS,
+  PauseReportedNotificationDef,
+} from './streams/shared/pause-reported.notification';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   GROUP_OUTSIDER_NOTES,
   GROUP_REQUEST_TEXTS,
 } from './streams/shared/student-group-data';
+export { TERM_TEXTS } from './streams/shared/term-data';
 export { StreamsUiModuleDef } from './streams/streams.ui-module';
 export { GroupJoinRequestLingeringReminderNotificationDef } from './streams/student-group/group-join-request-lingering-reminder.notification';
 export { StudentGroupSetupNotificationDef } from './streams/student-group/student-group-setup.notification';

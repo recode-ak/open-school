@@ -1,4 +1,6 @@
 import {
+  PauseEndedAnswer,
+  SchoolDay,
   SessionSwitchDcs,
   StartSessionUcDef,
   type StreamModuleDef,
@@ -56,6 +58,7 @@ export class StartSessionUc extends UseCaseFromDef<
       uow.register(changed, this.resolve.students);
     }
     uow.register(student, this.resolve.students);
-    return ok(done.value.answer);
+    const day = new SchoolDay(this.resolve.schoolZone);
+    return ok(new PauseEndedAnswer(day).of(done.value.answer));
   }
 }

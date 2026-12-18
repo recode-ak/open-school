@@ -7,6 +7,7 @@ import {
   contentSnapshot,
   DAY,
   done,
+  issued,
   makeEnv,
   OTHER_STREAM,
   STEP_1,
@@ -43,7 +44,7 @@ beforeEach(() => {
 });
 
 describe('InactivitySweepJob — только записи «учится» в идущем потоке (Д-12)', () => {
-  it('две записи в двух идущих потоках, 5-й день — два inactivityWarning (оба потока прочитаны)', async () => {
+  it('две записи в двух идущих потоках, первый обход на 5-й день — два inactivityWarning (оба потока прочитаны)', async () => {
     env.seedStreams(
       streamOf('active'),
       streamOf('active', { uuid: OTHER_STREAM }),
@@ -248,7 +249,7 @@ describe('InactivitySweepJob — ждущий итога', () => {
 describe('InactivitySweepJob — две живые записи одного человека', () => {
   const SECOND = uuid(2);
 
-  it('отсчёт и маркеры у каждой записи свои: на 5-й день предупреждение по первой, на 6-й — по второй (записана на день позже)', async () => {
+  it('отсчёт и маркеры у каждой записи свои: на 3-й день предупреждение по первой, на 4-й — по второй (записана на день позже)', async () => {
     env.seedStreams(
       streamOf('active'),
       streamOf('active', { uuid: OTHER_STREAM }),
@@ -262,34 +263,34 @@ describe('InactivitySweepJob — две живые записи одного ч�
       }),
     );
 
-    await sweepAt(5);
-    const fifth = env.ctx.published.map((e) => [e.name, e.payload]);
+    await sweepAt(3);
+    const third = env.ctx.published.map((e) => [e.name, e.payload]);
     env.ctx.published.length = 0;
-    await sweepAt(6);
-    const sixth = env.ctx.published.map((e) => [e.name, e.payload]);
+    await sweepAt(4);
+    const fourth = env.ctx.published.map((e) => [e.name, e.payload]);
 
-    expect(fifth).toEqual([
+    expect(third).toEqual([
       [
         'stream.student.inactivityWarning',
-        { studentId: STUDENT, userId: USER, streamId: STREAM, days: 5 },
+        { studentId: STUDENT, userId: USER, streamId: STREAM, days: 3 },
       ],
     ]);
-    expect(sixth).toEqual([
+    expect(fourth).toEqual([
       [
         'stream.student.inactivityWarning',
         {
           studentId: SECOND,
           userId: USER,
           streamId: OTHER_STREAM,
-          days: 5,
+          days: 3,
         },
       ],
     ]);
     expect(stored(STUDENT).notices).toEqual([
-      { kind: 'inactivity_warn_student', sentAt: T0 + 5 * DAY },
+      { kind: 'inactivity_warn_student', sentAt: T0 + 3 * DAY },
     ]);
     expect(stored(SECOND).notices).toEqual([
-      { kind: 'inactivity_warn_student', sentAt: T0 + 6 * DAY },
+      { kind: 'inactivity_warn_student', sentAt: T0 + 4 * DAY },
     ]);
   });
 });
@@ -298,7 +299,7 @@ describe('InactivitySweepJob — две живые записи одного ч�
 // здесь — что срок читается из своего потока, запись платформы уходит из UoW
 // записи и отказ одной записи не останавливает другие.
 describe('InactivitySweepJob — срок без занятий', () => {
-  /** Учится с `T0`, отметки 5/7 уже стоят: обход говорит только о сроке. */
+  /** Учится с `T0`, отметки студента и ментора уже стоят: обход говорит только о сроке. */
   const idle = (extra: Partial<StudentState> = {}) =>
     studentState('active', {
       activeSince: T0,
@@ -373,5 +374,41 @@ describe('InactivitySweepJob — срок без занятий', () => {
 
     expect(report).toEqual({ processed: 1, failed: 1 });
     expect(stored(OTHER).lapseWarnings).toEqual({ studentAt: T0 + 30 * DAY });
+  });
+});
+
+describe('InactivitySweepJob — конец паузы', () => {
+  it('пауза истекла — pauseEnded с последним днём школы, пауза закрыта сроком', async () => {
+    const until = Date.UTC(2026, 5, 8, 19); // 9.06 00:00 школы
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      studentState('active', {
+        steps: [issued(STEP_1)],
+        pauses: [{ takenAt: T0 + DAY, until, extensions: 0 }],
+      }),
+    );
+
+    await sweepAt(8);
+
+    expect(env.ctx.published.map((e) => [e.name, e.payload])).toEqual([
+      [
+        'stream.student.pauseEnded',
+        {
+          studentId: STUDENT,
+          userId: USER,
+          streamId: STREAM,
+          lastDay: '2026-06-08',
+          quiet: false,
+        },
+      ],
+    ]);
+    expect(stored().pauses).toEqual([
+      {
+        takenAt: T0 + DAY,
+        until,
+        extensions: 0,
+        ended: { at: until, by: 'term' },
+      },
+    ]);
   });
 });

@@ -19,7 +19,7 @@ import {
 import { CloseIdleTasksEr } from './close-idle-tasks.er';
 
 // П-3: дела простоя уходят по событиям записи — таблица брифа § 5.5:
-// «решено» — решение исполнителя дела, остальное — «отменено»; «Оставить» не
+// «решено» — решение исполнителя дела, остальное — «отменено»; «Напомнить позже» не
 // закрывает дело студента.
 
 let env: ReturnType<typeof makeEnv>;
@@ -92,6 +92,22 @@ describe('CloseIdleTasksEr', () => {
         [studentIdle, 'cancelled'],
       ],
     ],
+    // красный: мутация `who === 'self' || who === 'platform'` (`close-idle-tasks.er.ts:65`)
+    [
+      'abandoned платформой (запись «перестал учиться»)',
+      () =>
+        envelope(
+          StudentEvents.abandoned.make({
+            ...ids,
+            who: 'platform',
+            cause: 'inactivity',
+          }),
+        ),
+      [
+        [studyStalled, 'cancelled'],
+        [studentIdle, 'cancelled'],
+      ],
+    ],
     [
       'completed',
       () =>
@@ -138,5 +154,37 @@ describe('CloseIdleTasksEr', () => {
       await er().handle(envelope(StudentEvents.studyResumed.make(ids))),
       'SERVER_INTERNAL',
     );
+  });
+});
+
+// Пауза в учёбе: взятие и продление паузы — решение исполнителя дела
+// «Учёба стоит» (студент); дело ментора отменяется.
+describe('CloseIdleTasksEr — пауза', () => {
+  const pause = { until: T0, lastDay: '2026-06-01', number: 1 };
+
+  it.each<[string, () => Parameters<ReturnType<typeof er>['handle']>[0]]>([
+    [
+      'pauseTaken',
+      () => envelope(StudentEvents.pauseTaken.make({ ...ids, ...pause })),
+    ],
+    [
+      'pauseExtended',
+      () =>
+        envelope(
+          StudentEvents.pauseExtended.make({
+            ...ids,
+            ...pause,
+            wasLastDay: '2026-05-31',
+            extensions: 1,
+          }),
+        ),
+    ],
+  ])('%s → «Учёба стоит» решено, «не занимается» отменено', async (_, make) => {
+    expectOk(await er().handle(make()));
+
+    expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([
+      ['closeTasks', { kind: studyStalled, key: STUDENT, outcome: 'done' }],
+      ['closeTasks', { kind: studentIdle, key: STUDENT, outcome: 'cancelled' }],
+    ]);
   });
 });

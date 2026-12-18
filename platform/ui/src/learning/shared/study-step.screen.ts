@@ -12,7 +12,7 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamTitle } from '../../streams/shared/inactivity-data';
-import { StudyHubScreenDef } from '../my-study/study-hub.screen';
+import { PAUSE_TEXTS } from './pause-data';
 import { ProgramStepData } from './program-data';
 import {
   LESSON_CRUMB,
@@ -28,6 +28,7 @@ import {
   STUDENT_RECORD,
 } from './program-examples';
 import { StepDoneScreenDef } from './step-done.screen';
+import { StudyHubScreenDef } from './study-hub.screen';
 
 /** Тело шага примеров: короткий текст с разметкой. */
 const CONTRACT_BODY = {
@@ -126,6 +127,12 @@ export const StudyStepScreenDef = ScreenDef.define({
     StudentErrors.SESSION_REQUIRED,
     StudentErrors.SESSION_NOT_OPEN,
   ],
+  notes: {
+    pauseEnded: {
+      label: PAUSE_TEXTS.ended,
+      description: 'Начатое занятие кончило паузу: заметка над шагом.',
+    },
+  },
   examples: {
     inSession: {
       label: 'Текущий шаг, занятие идёт',
@@ -168,6 +175,32 @@ export const StudyStepScreenDef = ScreenDef.define({
           status: 'current',
           lessonProgress: { completed: 1, total: 2 },
           completion: { studentId: STUDENT_RECORD, sessionOpen: false },
+        },
+      },
+    },
+    pausedNoSession: {
+      label: 'Текущий шаг на паузе',
+      description:
+        'Студент на паузе по 30 дек., занятие не начато: строка — начатое занятие кончит паузу; есть «Начать занятие».',
+      params: {
+        streamId: PROGRAM_STREAM,
+        projectId: PROJECT_INTRO,
+        lessonId: LESSON_MODULES,
+        stepId: STEP_CONTRACT,
+      },
+      data: {
+        step: {
+          crumbs: [PROJECT_CRUMB, LESSON_CRUMB],
+          title: 'Контракт модуля',
+          place: STEP_PLACE_LAST,
+          body: CONTRACT_BODY,
+          status: 'current',
+          lessonProgress: { completed: 1, total: 2 },
+          completion: {
+            studentId: STUDENT_RECORD,
+            sessionOpen: false,
+            pauseLastDay: '2026-12-30',
+          },
         },
       },
     },

@@ -2,9 +2,14 @@ import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
 
 /** День простоя, с которого студенту открывается дело «Учёба стоит» (один раз на простой). */
-export const WARN_AFTER_DAYS = 5;
+export const WARN_AFTER_DAYS = 3;
 /** День простоя, с которого ментору открывается дело «не занимается» (один раз на простой). */
 export const REPORT_AFTER_DAYS = 7;
+/**
+ * Полных дней от конца паузы до дела ментору «не занимается», если в простое
+ * была пауза: вместо 7-го дня (студент не вернулся после паузы).
+ */
+export const REPORT_AFTER_PAUSE_DAYS = 2;
 /**
  * Шаг цепочки срока без занятий, полных дней: от предупреждения студенту до
  * предупреждения ментору и от него до записи «перестал учиться».
@@ -42,6 +47,17 @@ export const SessionSummaryVo = v.pipe(
   description('Итог занятия'),
 );
 export type SessionSummary = v.InferOutput<typeof SessionSummaryVo>;
+
+/**
+ * Пауза, которую кончило действие студента (начало или возврат занятия):
+ * последний день по сроку — для заметки «пауза закончилась».
+ */
+export const PauseEndedVo = v.pipe(
+  v.object({
+    lastDay: F.string('Последний день паузы по сроку — ГГГГ-ММ-ДД дня школы'),
+  }),
+  description('Пауза, которую кончило это действие; нет — паузы не было'),
+);
 
 /** Итог занятия, закрытого в другой записи человека, с потоком этой записи. */
 export const ClosedElsewhereVo = v.pipe(
@@ -189,8 +205,11 @@ export const LagLevelVo = F.picklist(
 );
 export type LagLevel = v.InferOutput<typeof LagLevelVo>;
 
-/** Причина отставания: пауза в учёбе или темп ниже, чем у группы. */
-export const LagReasonVo = F.picklist(['pause', 'pace'], 'причины отставания');
+/**
+ * Причина отставания: без занятий (по часам простоя) или темп ниже, чем у
+ * группы. Не пауза: пауза — своё положение (`paused`), не отставание.
+ */
+export const LagReasonVo = F.picklist(['idle', 'pace'], 'причины отставания');
 export type LagReason = v.InferOutput<typeof LagReasonVo>;
 
 /** Отставание студента на момент расчёта. */
@@ -210,6 +229,12 @@ export const LagInfoVo = v.pipe(
     lagReason: v.pipe(
       v.optional(LagReasonVo),
       description('Причина отставания; задана только при lagLevel = lagging'),
+    ),
+    afterPause: v.pipe(
+      v.optional(v.literal(true)),
+      description(
+        'В нынешнем простое была пауза (кончилась сроком): часы — без её дней; не было — поля нет',
+      ),
     ),
   }),
   description('Отставание студента'),
@@ -299,6 +324,22 @@ export const StudentCardVo = v.pipe(
         'Часов с последнего занятия; нет — занятий не было (выдача шага не занятие)',
       ),
     ),
+    idleFrom: v.optional(
+      F.timestamp(
+        'начала счёта дней без занятий: позднее из последней активности и возврата в поток; нет — ни того, ни другого',
+      ),
+    ),
+    idleFromStudy: v.pipe(
+      v.boolean(),
+      description(
+        'Счёт дней без занятий начат не последним занятием (возврат в поток, запуск, одобрение, выдача шага без занятия) — экран называет начало счёта (К-5а)',
+      ),
+    ),
+    pauseInIdleLastDay: v.optional(
+      F.string(
+        'Последний день паузы, кончившейся сроком в нынешнем простое — ГГГГ-ММ-ДД дня школы; её дни не в счёте',
+      ),
+    ),
     sessions: SessionStatsVo,
   }),
   description('Карточка студента'),
@@ -380,18 +421,30 @@ export type InactivityFacts = {
 
 /**
  * Прогноз цепочки срока: предупреждение студенту (было — `warned`, его
- * момент; нет — ближайший обход по правилу) и запись «перестал учиться», если
- * учёба так и будет стоять. Даты — моменты обхода.
+ * момент; нет — ближайший обход по правилу), сообщение ментору о записи
+ * (было — его момент; нет — ближайший обход через 2 дня после предупреждения)
+ * и запись «перестал учиться», если учёба так и будет стоять. Даты — моменты
+ * обхода.
  */
 export type LapseOutlook = {
   readonly warnAt: Timestamp;
   readonly warned: boolean;
+  readonly mentorAt: Timestamp;
   readonly recordAt: Timestamp;
 };
 
 /**
+ * Ближайший обход, который откроет дело «Учёба стоит»: его момент и дни
+ * простоя (без пауз) к этому моменту.
+ */
+export type StalledSweep = {
+  readonly sweepAt: Timestamp;
+  readonly days: number;
+};
+
+/**
  * Простой записи на момент: полные дни, ждут ли дела студента и ментора,
- * отметки обхода, решение «Оставить» и прогноз цепочки срока — ответ
+ * отметки обхода, решение «Напомнить позже», прогноз цепочки срока и пауза — ответ
  * `StudentAr.idleState`.
  */
 export type IdleState = {
@@ -402,7 +455,26 @@ export type IdleState = {
   readonly mentorNoticedAt?: Timestamp;
   readonly keep?: { readonly at: Timestamp; readonly until?: Timestamp };
   readonly lapse?: LapseOutlook;
+  /** Когда о простое узнает ментор, если учёба так и будет стоять — момент обхода. */
+  readonly mentorLearnsAt?: Timestamp;
+  /** Конец паузы, кончившейся сроком в нынешнем простое. */
+  readonly pauseInIdleUntil?: Timestamp;
 };
+
+/**
+ * Сроки готовых кнопок «Напомнить позже» на момент чтения — моменты, тем же
+ * правилом, что `StudentAr.keep` (К3): начало дня школы через 7 и 14 дней.
+ */
+export const KeepEndsVo = v.pipe(
+  v.object({
+    week: F.timestamp('напоминания «Через неделю»'),
+    twoWeeks: F.timestamp('напоминания «Через две недели»'),
+  }),
+  description(
+    'Моменты напоминания для «Через неделю» и «Через две недели» — тем же правилом, что keepStudent; есть, пока «Напомнить позже» возможно',
+  ),
+);
+export type KeepEnds = v.InferOutput<typeof KeepEndsVo>;
 
 /** Текущий шаг записи в программе потока: адрес шага и урок. */
 export const CurrentStepVo = v.pipe(

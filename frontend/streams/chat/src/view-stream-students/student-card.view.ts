@@ -73,14 +73,15 @@ class StudentCardText {
    */
   student(data: NonNullable<Data>, student: Student): void {
     this.heading(data, student);
-    const headline = StudyStatusLines.headline(student.state, student.signs);
+    const headline = StudyStatusLines.headline(
+      student.state,
+      student.signs,
+      student.status,
+    );
     if (headline !== undefined) {
       this.text.line().bold('Статус:').text(` ${headline}`);
     }
-    for (const line of StudyStatusLines.details(
-      student.status,
-      student.lastActivity,
-    )) {
+    for (const line of StudyStatusLines.details(student, this.zone)) {
       this.text.line().text(line);
     }
     this.text

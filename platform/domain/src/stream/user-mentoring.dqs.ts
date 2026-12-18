@@ -1,4 +1,5 @@
 import type { ReadonlyAr, Timestamp } from 'dmg-core';
+import type { SchoolDay } from './school-day';
 import type { StreamAr, StreamView } from './stream/stream.ar';
 import { StreamProgressDqs } from './stream-progress.dqs';
 import type { StreamProgressSummary } from './stream-progress.types';
@@ -17,11 +18,13 @@ type Stream = ReadonlyAr<StreamAr>;
 export class UserMentoringDqs {
   /**
    * `streams` — потоки ментора; `students` — записи этих потоков (статус
-   * любой, записи чужих потоков не считаются).
+   * любой, записи чужих потоков не считаются); `day` — день школы для
+   * `StreamProgressDqs`.
    */
   constructor(
     private readonly streams: readonly Stream[],
     private readonly students: readonly Student[],
+    private readonly day: SchoolDay,
   ) {}
 
   /**
@@ -60,7 +63,7 @@ export class UserMentoringDqs {
   /** Сводка исходов потока — та же, что в шапке «Студентов» (`getStreamProgress`). */
   private breakdown(stream: Stream, at: Timestamp): StreamProgressSummary {
     const records = this.students.filter((r) => r.belongsToStream(stream.uuid));
-    return new StreamProgressDqs(stream, records).build(at).summary;
+    return new StreamProgressDqs(stream, records, this.day).build(at).summary;
   }
 
   /** Потоки по `startDate` убыванию, при равенстве — по `uuid` (не зависит от входа). */

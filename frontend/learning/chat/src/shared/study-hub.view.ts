@@ -1,7 +1,13 @@
 import { ProgressBar, type StudyLeaveKind } from '@o-scl/fe-app';
-import { StudyHubScreenDef, type StudyRecordStateName } from '@o-scl/ui';
+import {
+  PAUSE_TEXTS,
+  StudyHubScreenDef,
+  type StudyRecordStateName,
+} from '@o-scl/ui';
+import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
-import { SessionTexts } from '../shared/session-texts';
+import { PauseLines } from './pause-lines';
+import { SessionTexts } from './session-texts';
 
 /** Строка состояния записи — по одной на каждое состояние хаба. */
 const STATE_TEXTS: Readonly<Record<StudyRecordStateName, string>> = {
@@ -28,6 +34,22 @@ const NO_TITLE = 'без названия';
 /** Признак закрытого потока у записи с итогом. */
 const STREAM_ENDED = '🏁 Поток завершён.';
 
+type HubRecord = NonNullable<DataOf<typeof StudyHubScreenDef>['record']>;
+
+/** Строка «Учёба:» хаба: на паузе, как ушёл или по состоянию записи. */
+class StudyHubLines {
+  private constructor() {}
+
+  static state(record: HubRecord): string {
+    if (record.pause?.lastDay !== undefined) {
+      return PauseLines.hubPaused(record.pause.lastDay);
+    }
+    return record.left === undefined
+      ? STATE_TEXTS[record.state]
+      : LEFT_TEXTS[record.left];
+  }
+}
+
 /**
  * Хаб учёбы в беседе: три режима данных — одна запись (группа учёбы: поток,
  * «Учёба», закрытый поток, прогресс модуля; группа занятия: «Сейчас»,
@@ -38,13 +60,16 @@ const STREAM_ENDED = '🏁 Поток завершён.';
 export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
   render: ({ data, context }, kit) => {
     if (data === undefined) return kit.message(StudyHubScreenDef.label);
-    // Однотипные — рядом: занятие, разделы учёбы, переходы из хаба.
+    // Однотипные — рядом: занятие с паузой, разделы учёбы, переходы из хаба.
+    // Пауза — в ряду занятия: учиться сейчас или взять паузу — один выбор.
     const options = ViewRows.of(kit.options)
       .join('session', [
         'startSession',
         'resumeSession',
         'endSession',
         'returnSession',
+        'pause',
+        'extendPause',
       ])
       .join('study', ['toProgram', 'toProgress'])
       .join('exits', ['toAll', 'toStreams', 'mainMenu']).options;
@@ -57,9 +82,7 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
         .text(` ${record.title ?? NO_TITLE}`)
         .line()
         .bold('Учёба:')
-        .text(
-          ` ${record.left === undefined ? STATE_TEXTS[record.state] : LEFT_TEXTS[record.left]}`,
-        );
+        .text(` ${StudyHubLines.state(record)}`);
       if (record.streamEnded) text.line().text(STREAM_ENDED);
       if (record.module !== undefined) {
         text
@@ -76,6 +99,18 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
           if (index > 0) text.line();
           text.bold(row.label).text(` ${row.value}`);
         });
+      }
+      // Пауза — последним абзацем, у кнопок: как вернуться раньше и почему
+      // кнопки паузы нет.
+      const pause = record.pause;
+      if (pause?.lastDay !== undefined) {
+        text.paragraph().text(PAUSE_TEXTS.hubEarlier);
+      }
+      if (pause?.studied !== undefined) {
+        text.paragraph().text(PauseLines.hubStudied(pause.studied));
+      }
+      if (pause?.usedUp !== undefined) {
+        text.paragraph().text(PauseLines.left(0, pause.usedUp));
       }
       return kit.message(text.build(), options);
     }

@@ -121,7 +121,7 @@ describe('хаб учёбы — строка занятия', () => {
       const lines = withSession({ last: { ...SECOND_DAY_LAST, closedBy } });
 
       const [now, last] = lines.slice(-2) as [string, string];
-      expect(now).toContain('⏸');
+      expect(now).toContain('⏹');
       expect(last).toContain('04.12.2026');
       expect(last).toContain('1 ч 25 мин');
       expect(last.endsWith('4')).toBe(true);
@@ -175,5 +175,66 @@ describe('хаб учёбы — «✍️ Написать отзывы» сре�
     expect(output.find((o) => o.name === 'writeReviews')?.row).toBeUndefined();
     expect(output.find((o) => o.name === 'toStream')?.row).toBeUndefined();
     expect(output.find((o) => o.name === 'toProgram')?.row).toBe('study');
+  });
+});
+
+describe('хаб учёбы — кнопка паузы в ряду занятия', () => {
+  /** Ключи рядов вариантов по именам действий: подписи не нужны. */
+  const rowsOf = (names: readonly string[]) =>
+    (
+      StudyHubView.render(
+        { data: record(), context: { timeZone: 'Asia/Oral' } } as never,
+        {
+          message: (_text: unknown, options: unknown) => options,
+          options: names.map((name) => ({ kind: 'action', name, label: name })),
+        } as never,
+      ) as unknown as { name: string; row?: string }[]
+    ).map((option) => [option.name, option.row]);
+
+  test('«Пауза» — подряд за «Начать занятие», одним рядом; разделы — своим', () => {
+    const rows = rowsOf(['startSession', 'toProgram', 'toProgress', 'pause']);
+
+    const session = rows[0]?.[1];
+    expect(session).toBeDefined();
+    expect(rows).toEqual([
+      ['startSession', session],
+      ['pause', session],
+      ['toProgram', 'study'],
+      ['toProgress', 'study'],
+    ]);
+  });
+
+  test('окно возврата: «Начать», «Вернуть» и «Пауза» — один ряд, пауза последней', () => {
+    const rows = rowsOf([
+      'startSession',
+      'returnSession',
+      'toProgram',
+      'toProgress',
+      'pause',
+    ]);
+
+    const session = rows[0]?.[1];
+    expect(session).toBeDefined();
+    expect(rows.slice(0, 3)).toEqual([
+      ['startSession', session],
+      ['returnSession', session],
+      ['pause', session],
+    ]);
+  });
+
+  test('на паузе: «Продлить паузу» — тем же рядом с «Начать занятие»', () => {
+    const rows = rowsOf([
+      'startSession',
+      'toProgram',
+      'toProgress',
+      'extendPause',
+    ]);
+
+    const session = rows[0]?.[1];
+    expect(session).toBeDefined();
+    expect(rows.slice(0, 2)).toEqual([
+      ['startSession', session],
+      ['extendPause', session],
+    ]);
   });
 });

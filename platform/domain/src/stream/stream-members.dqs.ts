@@ -26,14 +26,14 @@ function median(values: readonly number[]): number {
   return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 }
 
-/** Уровень и причина: по часам — `pause`, по медиане — `pace`. */
+/** Уровень и причина: по часам — `idle` (без занятий), по медиане — `pace`. */
 function lagOf(
   hours: number,
   studyingMedian: number,
 ): Pick<LagInfo, 'lagLevel' | 'lagReason'> {
   if (hours > CRITICAL_AFTER_HOURS) return { lagLevel: 'critical' };
   if (hours > LAGGING_AFTER_HOURS) {
-    return { lagLevel: 'lagging', lagReason: 'pause' };
+    return { lagLevel: 'lagging', lagReason: 'idle' };
   }
   if (studyingMedian > 0 && hours >= studyingMedian * MEDIAN_LAG_FACTOR) {
     return { lagLevel: 'lagging', lagReason: 'pace' };
@@ -98,22 +98,24 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
   }
 
   /**
-   * Отставание участников на момент `at`: время от `idleSince()` (0 — нет ни
-   * активности, ни `activeSince`) и уровень. Критично — больше 7 суток,
-   * отстаёт — больше 4; иначе — на 30%+ от медианы учащихся. Ушедшие и
-   * завершившие — `on_track`. `hasActivity` — только по шагам и занятиям.
+   * Отставание участников на момент `at`: время без занятий без пауз
+   * (`StudentAr.idleMs`; 0 — нет ни активности, ни `activeSince`) и уровень.
+   * Критично — больше 7 суток, отстаёт — больше 4; иначе — на 30%+ от
+   * медианы учащихся; учащиеся на паузе в медиану не входят (их часы
+   * стоят). Ушедшие и завершившие — `on_track`. `hasActivity` — только по
+   * шагам и занятиям; `afterPause` — в нынешнем простое была пауза.
    */
   roster(at: Timestamp): RosterEntry[] {
     const members = this.students.filter(
       (student) =>
         student.belongsToStream(this.stream.uuid) && student.isMember(),
     );
-    const hours = members.map((student) => {
-      const since = student.idleSince();
-      return since === undefined ? 0 : (at - since) / HOUR_MS;
-    });
+    const hours = members.map((student) => (student.idleMs(at) ?? 0) / HOUR_MS);
     const studying = median(
-      hours.filter((_, index) => members[index]?.isInProgress()),
+      hours.filter((_, index) => {
+        const member = members[index];
+        return member?.isInProgress() && member.pauseAt(at) === undefined;
+      }),
     );
     return members.map((student, index) => {
       const sinceLast = hours[index] ?? 0;
@@ -124,6 +126,9 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
           : { lagLevel: 'on_track' as const }),
         hoursSinceLastActivity: sinceLast,
         hasActivity: student.lastActivityAt() !== undefined,
+        ...(student.pauseInIdle(at) === undefined
+          ? {}
+          : { afterPause: true as const }),
       };
     });
   }

@@ -1,5 +1,6 @@
 import {
   LearningUiModuleDef,
+  PauseTermScreenDef,
   ProgramLessonScreenDef,
   ProgramProjectScreenDef,
   ProgramStepScreenDef,
@@ -49,7 +50,7 @@ export const learningCodes = (): CodeLoaders =>
     CodeLoader.screen(
       StudyHubScreenDef,
       async () =>
-        new (await import('./my-study/study-hub.scode')).StudyHubScreenCode(),
+        new (await import('./shared/study-hub.scode')).StudyHubScreenCode(),
     ),
     CodeLoader.screen(
       StudyProgressScreenDef,
@@ -88,6 +89,13 @@ export const learningCodes = (): CodeLoaders =>
         new (
           await import('./resume-study/study-stalled-task.pcode')
         ).StudyStalledTaskPlugCode(),
+    ),
+    CodeLoader.screen(
+      PauseTermScreenDef,
+      async () =>
+        new (
+          await import('./take-pause/pause-term.scode')
+        ).PauseTermScreenCode(),
     ),
     // gen:codes
   ]);

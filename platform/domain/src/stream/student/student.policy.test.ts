@@ -101,7 +101,7 @@ describe.each([
   });
 });
 
-// Д-11: «Оставить» — только ментор потока записи; простой читают сам студент
+// Д-11: «Напомнить позже» — только ментор потока записи; простой читают сам студент
 // и ментор потока. Администратор — субъект с ролью ADMIN (урок ревью Ф3, S1).
 describe('StudentPolicy.canKeep — только ментор потока', () => {
   const { canKeep } = StudentPolicy.rules;
@@ -141,6 +141,28 @@ describe('StudentPolicy.canSeeIdle — сам студент или ментор
     expect(canSeeIdle.evaluate(subject, ctx)).toMatchObject({
       allowed: false,
       rule: 'canSeeIdle',
+    });
+  });
+});
+
+// Паузу берёт только сам студент: ни ментор потока, ни админ (spec § 1);
+// свой текст отказа — у `isSelf` он о шагах и занятиях.
+describe('StudentPolicy.canPause', () => {
+  const { canPause } = StudentPolicy.rules;
+
+  it('сам студент — allowed', () => {
+    expect(canPause.evaluate(who(USER, 'GUEST'), { student })).toEqual(allowed);
+  });
+
+  it.each([
+    ['ментор потока', who(MENTOR, 'GUEST')],
+    ['админ', who(OTHER_MENTOR, 'ADMIN')],
+    ['чужой студент', who(OTHER_USER, 'GUEST')],
+  ])('%s — denied своим правилом и текстом', (_, subject) => {
+    expect(canPause.evaluate(subject, { student })).toEqual({
+      allowed: false,
+      rule: 'canPause',
+      denyMessage: 'Паузу берёт только сам студент',
     });
   });
 });

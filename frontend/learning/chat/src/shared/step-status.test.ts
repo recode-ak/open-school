@@ -3,7 +3,8 @@ import { StepStatus } from './step-status';
 
 // Статус шага у студента — подпись с тем же значком, что у `ProgramMarks`:
 // «Пройден», «В процессе», «Закрыт»; у текущего шага не учащейся записи (ушёл,
-// закрыта) признак `stopped` из данных экрана — «⏸ Остановился здесь».
+// закрыта) признак `stopped` из данных экрана — «📍 Остановился здесь» («⏸» —
+// только пауза, SC-14).
 
 describe('статус шага в карточке', () => {
   test.each([
@@ -14,9 +15,9 @@ describe('статус шага в карточке', () => {
     expect(StepStatus.of(status).text).toBe(text);
   });
 
-  test('текущий шаг не учащейся записи: «⏸ Остановился здесь» вместо «▶️ В процессе»', () => {
+  test('текущий шаг не учащейся записи: «📍 Остановился здесь» вместо «▶️ В процессе»', () => {
     const stopped = StepStatus.of('current', true).text;
-    expect(stopped.startsWith('⏸')).toBe(true);
+    expect(stopped.startsWith('📍')).toBe(true);
     const label = (line: string) => line.slice(line.indexOf(' ') + 1);
     expect(label(stopped)).not.toBe(label(StepStatus.of('current').text));
   });

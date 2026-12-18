@@ -4,6 +4,7 @@ import {
   GetStudentIdleUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { StudentCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
@@ -45,6 +46,12 @@ const IDLE = {
   stalled: false,
   idle: false,
   progress: { completed: 3, total: 12 },
+  // Записан «перестал учиться» — паузу взять нельзя
+  pause: {
+    ...NO_PAUSE,
+    offer: 'none' as const,
+    noneReason: 'not_studying' as const,
+  },
 };
 
 const stubOf = () =>
@@ -74,6 +81,22 @@ describe('lapseRecorded — данные и ссылка', () => {
         showLeft: true,
       }),
     ]);
+  });
+
+  test('Н-4. была пауза в простое — её последний день рядом с днями', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      ok({ ...IDLE, pauseInIdleLastDay: '2026-12-23' }),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({
+        studentName: CANDIDATE_NAME,
+        streamTitle: 'Поток 1',
+        days: 34,
+        pauseLastDay: '2026-12-23',
+      }),
+    );
   });
 
   test('Н-4. отказ чтения простоя — данные без дней', async () => {

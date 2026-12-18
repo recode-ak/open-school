@@ -70,6 +70,8 @@ export type ProgramSourceData = {
   readonly projects?: ProgramStepProgressData;
   readonly card?: StudentCard;
   readonly session?: ProgramSessionData;
+  /** Последний день идущей паузы записи студента; не на паузе — нет. */
+  readonly pauseLastDay?: string;
 };
 
 /** Проект снимка с местом в модуле. */
@@ -112,6 +114,7 @@ export class ProgramSource implements ProgramSourceData {
   readonly projects?: ProgramStepProgressData;
   readonly card?: StudentCard;
   readonly session?: ProgramSessionData;
+  readonly pauseLastDay?: string;
 
   private constructor(data: ProgramSourceData) {
     this.title = data.title;
@@ -123,6 +126,7 @@ export class ProgramSource implements ProgramSourceData {
     this.projects = data.projects;
     this.card = data.card;
     this.session = data.session;
+    this.pauseLastDay = data.pauseLastDay;
   }
 
   /**
@@ -180,12 +184,15 @@ export class ProgramSource implements ProgramSourceData {
         },
         card: calc.card,
         session: progress.value.student.session,
+        ...(calc.pause.current === undefined
+          ? {}
+          : { pauseLastDay: calc.pause.current.lastDay }),
       }),
     );
   }
 
   /**
-   * Строка «⏸ Остановился здесь»: шаг текущий по дереву, а запись уже не
+   * Строка «📍 Остановился здесь»: шаг текущий по дереву, а запись уже не
    * учится — человек ушёл или запись закрыта. Живой записи признака нет.
    */
   stopped(status: ProgramNodeStatusData | undefined): boolean {
