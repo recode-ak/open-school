@@ -435,6 +435,8 @@ const progressCard = (
       medianTimeMinutes: pace.median,
       stepTimeBands: pace.bands,
       hoursSinceLastActivity: watch.hoursSinceLastActivity,
+      // Как у домена: полные сутки простоя.
+      inactiveDays: Math.floor(watch.hoursSinceLastActivity / 24),
       lagLevel: watch.lagLevel,
       // Как у домена: отставание по часам — без занятий, по медиане группы — темп.
       ...(watch.lagLevel === 'lagging'

@@ -6,14 +6,12 @@ import type {
   StudyStatusLine,
 } from './study-status.types';
 
-const DAY_HOURS = 24;
-
 /** Поля карточки прогресса, из которых строится статус. */
 type StatusCard = Pick<
   StudentCard,
   | 'lagLevel'
   | 'lagReason'
-  | 'hoursSinceLastActivity'
+  | 'inactiveDays'
   | 'hoursSinceLastStudy'
   | 'idleFrom'
   | 'idleFromStudy'
@@ -25,9 +23,10 @@ type StatusCard = Pick<
  * карточке прогресса и паузе записи. «Ждёт итога» важнее отставания и паузы;
  * на паузе — «на паузе по …» без дней и темпа (К-5); у итога, выбывшего и не
  * начавшего учёбу статуса нет. Причину отставания (без занятий или темп ниже
- * группы) даёт домен (`lagReason`), порогов здесь нет. Дни без занятий
- * называют начало счёта, когда он не от последнего занятия, и паузу
- * нынешнего простоя (К-5а). Паузы в потоке — у любой записи, где они были
+ * группы) даёт домен (`lagReason`), порогов здесь нет. Дни без занятий —
+ * готовые от домена (`inactiveDays`), из часов не считаются; с ними — начало
+ * счёта, когда он не от последнего занятия, и пауза нынешнего простоя (К-5а).
+ * Паузы в потоке — у любой записи, где они были
  * (К-11). Последнее занятие — только при учёбе и только если занятия были:
  * часы — с занятия (`hoursSinceLastStudy`), а не с активности простоя.
  */
@@ -81,7 +80,7 @@ export class StudyStatus {
   ): StudyStatusLine {
     return {
       kind,
-      days: Math.round(card.hoursSinceLastActivity / DAY_HOURS),
+      days: card.inactiveDays,
       ...(card.idleFromStudy && card.idleFrom !== undefined
         ? { from: card.idleFrom }
         : {}),

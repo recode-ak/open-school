@@ -23,6 +23,7 @@ const row = (
   lag: {
     lagLevel: 'on_track',
     hoursSinceLastActivity: lag.hours ?? 0,
+    inactiveDays: 0,
     hasActivity: lag.hasActivity ?? true,
   },
 });

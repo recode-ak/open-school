@@ -56,6 +56,7 @@ const calcOf = (completed: number, total: number) => {
       medianTimeMinutes: null,
       stepTimeBands: [],
       hoursSinceLastActivity: 0,
+      inactiveDays: 0,
       lagLevel: 'on_track' as const,
       idleFromStudy: false,
       sessions: { count: 0, closed: 0, unclosed: 0 },

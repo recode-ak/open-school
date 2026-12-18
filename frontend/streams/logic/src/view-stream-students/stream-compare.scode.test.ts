@@ -128,6 +128,11 @@ describe('сравнение — таблица', () => {
       { kind: 'idle', days: 4 },
     ],
     [
+      'без занятий: дни — готовые от домена (`inactiveDays`), из часов не считаются',
+      named('А', 'lagging', { hours: 110, days: 3, lagReason: 'idle' }),
+      { kind: 'idle', days: 3 },
+    ],
+    [
       'без занятий после паузы в простое',
       named('А', 'critical', { hours: 240, afterPause: true }),
       { kind: 'idle', days: 10, afterPause: true },

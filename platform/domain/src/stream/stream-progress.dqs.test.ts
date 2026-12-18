@@ -94,6 +94,7 @@ describe('StreamProgressDqs.build: строки — состав строки', 
         lag: {
           lagLevel: 'on_track',
           hoursSinceLastActivity: 3,
+          inactiveDays: 0,
           hasActivity: true,
         },
       },

@@ -120,6 +120,7 @@ describe('GetStreamProgressUc — ответ', () => {
       lag: {
         lagLevel: 'on_track',
         hoursSinceLastActivity: 1,
+        inactiveDays: 0,
         hasActivity: true,
       },
     });

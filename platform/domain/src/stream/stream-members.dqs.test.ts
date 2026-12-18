@@ -190,6 +190,24 @@ describe('StreamMembersDqs.roster', () => {
     });
   });
 
+  it('дни без занятий — полные сутки, как у экрана паузы и обхода: 4 сут 14 ч — 4, а не 5', () => {
+    const student = withActivity(testUuid(1), 'active', 4 * 24 + 14);
+    const [entry] = roster(student);
+    expect(entry?.inactiveDays).toBe(4);
+    expect(entry?.inactiveDays).toBe(student.inactiveDays(AT));
+  });
+
+  it('дни без занятий — без времени паузы, как часы: шаг 10 суток назад, пауза 9 суток — 1 день', () => {
+    const student = withActivity(testUuid(1), 'active', 10 * 24);
+    const paused = StudentAr.restore({
+      ...student.snapshot(),
+      pauses: [
+        { takenAt: hoursAgo(10 * 24), until: hoursAgo(24), extensions: 0 },
+      ],
+    });
+    expect(roster(paused)[0]?.inactiveDays).toBe(1);
+  });
+
   it('паузы в нынешнем простое не было — пометки afterPause нет', () => {
     const [entry] = roster(withActivity(testUuid(1), 'active', 5 * 24));
     expect(entry).not.toHaveProperty('afterPause');

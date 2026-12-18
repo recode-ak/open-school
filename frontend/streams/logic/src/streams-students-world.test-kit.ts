@@ -79,6 +79,8 @@ export type StudentSeed = {
   readonly reviews?: number;
   /** Часов с последней активности; нет — 0. */
   readonly hours?: number;
+  /** Полных дней без занятий (`inactiveDays` домена); нет — полные сутки из `hours`. */
+  readonly days?: number;
   /** Активности не было: часы ничего не означают. */
   readonly noActivity?: true;
   /** Причина отставания отстающего: без занятий или темп ниже группы. */
@@ -363,6 +365,11 @@ export class StudentsWorld extends StreamsWorld {
     }));
   }
 
+  /** Дни без занятий: заданы — как есть, иначе полные сутки из часов, как у домена. */
+  private daysOf(seed: StudentSeed): number {
+    return seed.days ?? Math.floor((seed.hours ?? 0) / 24);
+  }
+
   private lagLevelOf(seed: StudentSeed): 'critical' | 'lagging' | 'on_track' {
     if (seed.standing === 'critical') return 'critical';
     return seed.standing === 'lagging' ? 'lagging' : 'on_track';
@@ -378,6 +385,7 @@ export class StudentsWorld extends StreamsWorld {
       lag: {
         lagLevel: this.lagLevelOf(seed),
         hoursSinceLastActivity: seed.hours ?? 0,
+        inactiveDays: this.daysOf(seed),
         hasActivity: seed.noActivity !== true,
         ...(seed.lagReason === undefined ? {} : { lagReason: seed.lagReason }),
         ...(seed.afterPause === undefined ? {} : { afterPause: true as const }),
@@ -470,6 +478,7 @@ export class StudentsWorld extends StreamsWorld {
         medianTimeMinutes: seed.median ?? null,
         stepTimeBands: STEP_TIME_BANDS,
         hoursSinceLastActivity: seed.hours ?? 0,
+        inactiveDays: this.daysOf(seed),
         lagLevel: this.lagLevelOf(seed),
         ...(seed.lagReason === undefined ? {} : { lagReason: seed.lagReason }),
         ...(seed.noActivity === true
