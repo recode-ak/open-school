@@ -23,12 +23,12 @@
 - [x] Прикладной: тесты (красный) → код — задание, сверка, реакция, события из `activate`/`edit` → test-designer, developer → те же
 - [x] UI: тесты и снимки (просмотр разницы до `-u`) → код — `streamLaunched`, `startDueTask`, подтверждение, строка хаба → test-designer, developer → те же; Айдар US-1, US-2; Тимур US-1, US-2
 - [x] Сдача Ф1: гейт `bun run check`, сдвиг снимков сверх SC-1…SC-3, SC-7 — нет → developer
-- [ ] Ревью Ф1 — отдельная комната (`reviews/f1-review.md`) → reviewer
-- [ ] Правки ревью Ф1, сверка правок → developer, менеджер
+- [x] Ревью Ф1 — отдельная комната (`reviews/f1-review.md`) → reviewer
+- [x] Правки ревью Ф1, сверка правок → developer, менеджер
 
 ## Ф2. Завершение
 
-- [ ] Бриф Ф2 (`briefs/2-finish.md`), первым шагом — П-3 → tech-lead, test-designer → Ф2
+- [x] Бриф Ф2 (`briefs/2-finish.md`), первым шагом — П-3 → tech-lead, test-designer → Ф2
 - [ ] Домен: тесты (красный) → код — «кто мешает», вид `completable`, конверт, реакции, вывод `getStream` → test-designer, developer → Алексей US-2, US-3; Ержан US-3, US-4
 - [ ] Прикладной: тесты (красный) → код → те же
 - [ ] UI: тесты и снимки → код — доступность и причина «Завершить», `caught`, `completableTask`, подтверждение → те же
