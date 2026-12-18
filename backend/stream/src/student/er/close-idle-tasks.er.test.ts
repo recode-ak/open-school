@@ -92,6 +92,22 @@ describe('CloseIdleTasksEr', () => {
         [studentIdle, 'cancelled'],
       ],
     ],
+    // красный: мутация `who === 'self' || who === 'platform'` (`close-idle-tasks.er.ts:65`)
+    [
+      'abandoned платформой (запись «перестал учиться»)',
+      () =>
+        envelope(
+          StudentEvents.abandoned.make({
+            ...ids,
+            who: 'platform',
+            cause: 'inactivity',
+          }),
+        ),
+      [
+        [studyStalled, 'cancelled'],
+        [studentIdle, 'cancelled'],
+      ],
+    ],
     [
       'completed',
       () =>

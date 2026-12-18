@@ -1449,6 +1449,12 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
     ['ждёт итога', 'active', { ...LEARNING, awaitsOutcome: true }],
     ['зачисленный', 'enrolled', LEARNING],
     ['ушёл', 'abandoned', LEARNING],
+    // красный: мутация `(status === 'active' || status === '<статус строки>')` в `studyGoes` (`student.ar.ts:1765`)
+    ['итог advanced', 'advanced', LEARNING],
+    ['итог not_advanced', 'not_advanced', LEARNING],
+    ['итог unfinished', 'unfinished', LEARNING],
+    ['заявка', 'requested', LEARNING],
+    ['заявка отклонена', 'declined', LEARNING],
   ])('Д-4: с отметками, но %s — не ждёт ни одно', (_, status, facts) => {
     const ar = restore(status, { notices: [student, mentor] });
     expect(ar.stalledCase(facts)).toBe(false);
@@ -1514,17 +1520,35 @@ describe('StudentAr.keep — «Оставить»', () => {
     | 'STUDENT_AWAITS_OUTCOME'
     | 'STUDENT_IDLE_RESUMED'
     | 'STUDENT_ALREADY_KEPT';
-  it.each<
-    [
-      string,
-      StudentState['status'],
-      Partial<StudentState>,
-      InactivityFacts,
-      KeepRefusal,
-    ]
-  >([
+  type KeepCase = [
+    string,
+    StudentState['status'],
+    Partial<StudentState>,
+    InactivityFacts,
+    KeepRefusal,
+  ];
+  it.each<KeepCase>([
     ['ушёл', 'abandoned', { notices }, LEARNING, 'STUDENT_NOT_STUDYING'],
     ['зачислен', 'enrolled', { notices }, LEARNING, 'STUDENT_NOT_STUDYING'],
+    // красный: мутация `status !== 'active' && status !== '<статус строки>'` (`student.ar.ts:1616`)
+    ...(['advanced', 'not_advanced', 'unfinished'] as const).map(
+      (status): KeepCase => [
+        `итог ${status}, отметки остались`,
+        status,
+        { notices },
+        LEARNING,
+        'STUDENT_NOT_STUDYING',
+      ],
+    ),
+    ...(['requested', 'declined'] as const).map(
+      (status): KeepCase => [
+        `заявка ${status}`,
+        status,
+        {},
+        LEARNING,
+        'STUDENT_NOT_STUDYING',
+      ],
+    ),
     [
       'поток не идёт',
       'active',
@@ -3131,6 +3155,40 @@ describe('StudentAr — срок без занятий: цепочка и зап
         stored('active', { activeSince: T0, notices, lapseWarnings }),
       );
       expect(ar.pullEvents()).toEqual([]);
+    },
+  );
+
+  // красный: мутация `quiet: due.lapse === 'mentor' || due.lapse === '<шаг строки>'` (`student.ar.ts:1391`)
+  it.each<[string, Partial<StudentState>, number, InactivityFacts, string[]]>([
+    [
+      'предупреждение студенту о записи',
+      {},
+      30,
+      LEARNING,
+      [StudentEvents.lapseWarning.name],
+    ],
+    [
+      'тихий сброс предупреждений (срок увеличили)',
+      { lapseWarnings: { studentAt: at(30), mentorAt: at(32) } },
+      33,
+      term(40),
+      [],
+    ],
+  ])(
+    'ментору снова в срок «Оставить» в один обход с шагом «%s» — дело ментору не тихое: ментора о записи этот обход не предупреждал',
+    (_, extra, day, facts, after) => {
+      const ar = idle({
+        mentorKeep: { at: at(day - 2), until: at(day) },
+        ...extra,
+      });
+
+      const events = sweep(ar, at(day), facts);
+
+      expect(events[0]).toEqual([
+        StudentEvents.inactivityReported.name,
+        { ...ids, days: day, quiet: false },
+      ]);
+      expect(events.slice(1).map(([name]) => name)).toEqual(after);
     },
   );
 
