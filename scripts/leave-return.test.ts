@@ -103,6 +103,8 @@ describe('LeaveReturn.run — отчёт', () => {
 
     const text = out.join('\n');
     expect(code).toBe(0);
+    expect(out).toContain('Записи с просьбой вернуться:');
+    expect(out).toContain('Открытые дела просьбы:');
     expect(text).toContain(`${ID(60)} · `);
     expect(text).toContain('ждёт');
     expect(text).toContain(`${ID(61)} · `);
@@ -118,11 +120,63 @@ describe('LeaveReturn.run — отчёт', () => {
     expect(await data.fingerprint()).toEqual(before);
   });
 
+  it('отказ в тот же момент, что просьба, — «отклонена»: просьба ждёт, только пока отказ старше неё', async () => {
+    const students = await data.students();
+    const same = students.map((row) =>
+      row.uuid === ID(61)
+        ? {
+            ...row,
+            returnRequest: {
+              at: daysAgo(5),
+              leftAt: daysAgo(10),
+              declined: { at: daysAgo(5), reason: REASON },
+            },
+          }
+        : row,
+    );
+    await Bun.write(
+      join(data.dbDir, DATA_FILES.student),
+      JSON.stringify(same, undefined, 2),
+    );
+    const { io, out } = memoryIo();
+
+    await LeaveReturn.run([], data.dbDir, io);
+
+    const line = out.find((one) => one.includes(ID(61)));
+    expect(line).toContain('отклонена');
+  });
+
+  it.each([
+    ['записей', DATA_FILES.student, []],
+    ['задач', DATA_FILES.task, []],
+    ['задач', DATA_FILES.task, ['--rollback']],
+  ])(
+    'файл %s не массив — сообщение и код 1 (%s, %p)',
+    async (_, file, args) => {
+      await Bun.write(join(data.dbDir, file), '{}');
+      const { io, err } = memoryIo();
+
+      expect(await LeaveReturn.run(args, data.dbDir, io)).toBe(1);
+      expect(err.join('\n')).toContain('не массив записей');
+    },
+  );
+
+  it('файл не читается как JSON — «Данные не прочитаны», код 1', async () => {
+    await Bun.write(tasksFile(), '{не json');
+    const { io, err } = memoryIo();
+
+    expect(await LeaveReturn.run([], data.dbDir, io)).toBe(1);
+    expect(err.join('\n')).toContain('Данные не прочитаны');
+  });
+
   it('незнакомый аргумент или --apply без отката — код 1', async () => {
     const { io, err } = memoryIo();
     expect(await LeaveReturn.run(['--zzz'], data.dbDir, io)).toBe(1);
     expect(await LeaveReturn.run(['--apply'], data.dbDir, io)).toBe(1);
-    expect(err.length).toBe(2);
+    expect(err).toEqual([
+      'Аргументы: без флагов | --rollback [--apply]',
+      'Аргументы: без флагов | --rollback [--apply]',
+    ]);
   });
 });
 
@@ -135,6 +189,7 @@ describe('LeaveReturn.run --rollback', () => {
 
     const text = out.join('\n');
     expect(code).toBe(0);
+    expect(out).toContain('Открытые дела просьбы вернуться:');
     expect(text).toContain(ID(1));
     expect(text).toContain('Всего: 1');
     expect(asked).toEqual([]);
@@ -143,7 +198,7 @@ describe('LeaveReturn.run --rollback', () => {
 
   it('--apply с ответом не «да» — ничего не пишет, код 1', async () => {
     const before = await data.fingerprint();
-    const { io, asked } = memoryIo(['нет']);
+    const { io, asked, out } = memoryIo(['нет']);
 
     const code = await LeaveReturn.run(
       ['--rollback', '--apply'],
@@ -153,6 +208,7 @@ describe('LeaveReturn.run --rollback', () => {
 
     expect(code).toBe(1);
     expect(asked.length).toBe(1);
+    expect(out).toContain('Ничего не записано.');
     expect(await data.fingerprint()).toEqual(before);
   });
 
