@@ -44,9 +44,9 @@ import {
   type StudentEntry,
 } from './student.types';
 import { StudentIdleChain } from './student-idle-chain';
+import { StudyPauseRule } from './study-pause-rule';
 import { StudyPauses } from './study-pauses';
 import type {
-  PauseEnded,
   PauseEnds,
   PauseMentorDays,
   PauseNoneReason,
@@ -1080,7 +1080,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     const log = this.sessions();
     const live = log.live(at);
     const open = log.open();
-    const ended = this.pauseEndedBy(at);
+    const ended = this.pauseRule().pauseEndedBy(at);
     return this.change(at, (draft, emit) => {
       this.resumeStudy(draft, emit, at);
       if (live !== undefined) {
@@ -1199,7 +1199,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       return NOTHING_TO_RETURN.err();
     }
     if (!log.canReturn(last, at)) return RETURN_EXPIRED.err();
-    const ended = this.pauseEndedBy(at);
+    const ended = this.pauseRule().pauseEndedBy(at);
     return this.change(at, (draft, emit) => {
       draft.studySessions = log.replacingLast(log.reopened(last, at));
       this.resumeStudy(draft, emit, at);
@@ -1309,62 +1309,31 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     });
   }
 
-  /**
-   * Пауза записи на момент `at` при любом статусе: идущая, последняя, счёт
-   * и остаток за поток (срок — `facts.idleTermDays`), можно ли взять паузу —
-   * тем же правилом и порядком, что отказы `takePause`.
-   */
+  /** Пауза записи на момент `at` при любом статусе (`StudyPauseRule.pauseState`). */
   pauseState(
     at: Timestamp,
     facts: InactivityFacts,
     day: SchoolDay,
   ): PauseState {
-    return this.pauses(day).stateAt(
-      at,
-      facts.idleTermDays,
-      this.pauseBlock(at, facts),
-    );
+    return this.pauseRule().pauseState(at, facts, day);
   }
 
-  /**
-   * Последние дни готовых сроков паузы на `at` (неделя, две недели, остаток)
-   * — тем же правилом, что `takePause`; взять паузу нельзя — `undefined`.
-   */
+  /** Последние дни готовых сроков паузы на `at` (`StudyPauseRule.pauseEnds`). */
   pauseEnds(
     at: Timestamp,
     facts: InactivityFacts,
     day: SchoolDay,
   ): PauseEnds | undefined {
-    return this.pauses(day).endsAt(
-      at,
-      facts.idleTermDays,
-      this.pauseBlock(at, facts),
-    );
+    return this.pauseRule().pauseEnds(at, facts, day);
   }
 
-  /**
-   * Пауза глазами ментора на `at` для экрана срока — тем же правилом, что
-   * `takePause` (`mentorDueAt` без продлеваемой паузы): с какого последнего
-   * дня паузы ментору придёт сообщение (не раньше сегодня — дело уже было) и
-   * какой день продлеваемой паузы ему сообщён. Паузу взять нельзя —
-   * `undefined`.
-   */
+  /** Пауза глазами ментора на `at` (`StudyPauseRule.pauseMentor`). */
   pauseMentor(
     at: Timestamp,
     facts: InactivityFacts,
     day: SchoolDay,
   ): PauseMentorDays | undefined {
-    if (this.pauseEnds(at, facts, day) === undefined) return undefined;
-    const target = this.pauses(day).extendable(at);
-    const told = target?.mentorToldUntil;
-    return {
-      mentorFromLastDay: day.dayOf(
-        Math.max(this.idle().mentorDueAt(at, target), at),
-      ),
-      ...(told === undefined
-        ? {}
-        : { mentorToldLastDay: day.lastDayBefore(told) }),
-    };
+    return this.pauseRule().pauseMentor(at, facts, day);
   }
 
   /**
@@ -1390,7 +1359,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     day: SchoolDay,
     at: Timestamp,
   ): Result<PauseTaken, PauseRefusal> {
-    const blocked = this.pauseBlock(at, facts);
+    const blocked = this.pauseRule().pauseBlock(at, facts);
     if (blocked !== undefined) return PAUSE_BLOCKS[blocked].err();
     const pauses = this.pauses(day);
     const target = pauses.extendable(at);
@@ -1575,21 +1544,14 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return new MentorKeepRule(this.state, this.idle());
   }
 
-  /**
-   * Почему паузу взять нельзя в `at` — без остатка (его считает вызывающий по
-   * сроку потока); можно — `undefined`. Учащийся в неидущем потоке — как
-   * «не учится», как у `keep`.
-   */
-  private pauseBlock(
-    at: Timestamp,
-    facts: InactivityFacts,
-  ): Exclude<PauseNoneReason, 'no_left'> | undefined {
-    if (!this.isInProgress()) return 'not_studying';
-    if (this.isEnrolled()) return 'not_started';
-    if (!facts.streamRunning) return 'not_studying';
-    if (facts.awaitsOutcome) return 'awaits_outcome';
-    if (this.sessions().live(at) !== undefined) return 'session';
-    return undefined;
+  /** Правило паузы текущего состояния. */
+  private pauseRule(): StudyPauseRule {
+    return new StudyPauseRule(
+      this.state.pauses ?? [],
+      { inProgress: this.isInProgress(), enrolled: this.isEnrolled() },
+      this.sessions(),
+      this.idle(),
+    );
   }
 
   /** Паузы текущего состояния в днях школы. */
@@ -1655,14 +1617,6 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.state.steps.filter(
       (step) => step.completionSource === undefined,
     );
-  }
-
-  /** Часть ответа действия, которое кончит идущую паузу: её конец по сроку. */
-  private pauseEndedBy(at: Timestamp): { pauseEnded?: PauseEnded } {
-    const current = this.pauseAt(at);
-    return current === undefined
-      ? {}
-      : { pauseEnded: { until: current.until } };
   }
 
   /**
