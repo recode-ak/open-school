@@ -124,3 +124,13 @@
 **Хвосты.**
 - Подтверждение «Убрать выбранных» (`alumni-review.screen.ts:56`) говорит «вернуться они смогут по ссылке с заявкой» — правда, вне SC; не трогал.
 - C-DEBT-114: `studentLapsed`, `streamCompleted` остались в `manage-stream/` (план § 2, строка в итог); новые уведомления — в папках своих сторис.
+
+#### Правка менеджера
+
+Решения менеджера: стоп 1 — A, стоп 2 — A, отступления приняты; «Сомнения» п. 4 — в итог. Правка — «Сомнения» п. 3: `db39f6476`.
+
+- `alumniGroupExcluded` берёт день выпуска только из `completedAt` записи (`getStudentProgress.student.completedAt`), а не из `graduatedAt` домена (у старой записи — `updatedAt`, после «Убрать» — сегодня): `frontend/streams/logic/src/review-alumni/alumni-group-excluded.ncode.ts`. Без дня — «Поток «…» ты окончил — спасибо, что учился в нём.» (составлено из О-3, образец менеджера), без названия — по-прежнему без предложения (`alumni-group-excluded.view.ts`).
+- Красный до кода: тест кода «у записи нет completedAt — данные без graduatedDay» — 1 fail (лишнее поле `graduatedDay` из `updatedAt`); снимок нового примера `noDate` — «Snapshot creation is disabled» под `CI=true`. Тест вида: случай «дня выпуска нет — без предложения» удалён (поведение сменилось, ветку «без дня» держит снимок `noDate`), «названия нет» остался.
+- Снимки: новый `alumniGroupExcluded noDate` — текст образца дословно; прежние не сдвинулись, порядок `.snap` прежний.
+- Мутации — `mutations.md`, строка `db39f6476`: 3 мутанта, убито 3.
+- Гейт `CI=true bun run check` на `db39f6476` — 26 с, 7472 теста, 0 fail, все шаги без `Exited with code`.
