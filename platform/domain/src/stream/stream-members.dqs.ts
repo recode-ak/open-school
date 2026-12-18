@@ -99,7 +99,9 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
 
   /**
    * Отставание участников на момент `at`: время без занятий без пауз
-   * (`StudentAr.idleMs`; 0 — нет ни активности, ни `activeSince`) и уровень.
+   * (`StudentAr.idleMs`; 0 — нет ни активности, ни `activeSince`), полные дни
+   * без занятий (`StudentAr.inactiveDays` — одно правило с экраном паузы и
+   * обходом; фронт дни из часов не считает) и уровень.
    * Критично — больше 7 суток, отстаёт — больше 4; иначе — на 30%+ от
    * медианы учащихся; учащиеся на паузе в медиану не входят (их часы
    * стоят). Ушедшие и завершившие — `on_track`. `hasActivity` — только по
@@ -125,6 +127,7 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
           ? lagOf(sinceLast, studying)
           : { lagLevel: 'on_track' as const }),
         hoursSinceLastActivity: sinceLast,
+        inactiveDays: student.inactiveDays(at),
         hasActivity: student.lastActivityAt() !== undefined,
         ...(student.pauseInIdle(at) === undefined
           ? {}

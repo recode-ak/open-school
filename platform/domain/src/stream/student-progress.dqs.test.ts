@@ -367,6 +367,7 @@ describe('StudentProgressDqs.computeStudentCard', () => {
       lagLevel: 'lagging',
       lagReason: 'pace',
       hoursSinceLastActivity: 2,
+      inactiveDays: 4,
       hasActivity: true,
     });
     expect(card.moduleProgress).toEqual({
@@ -385,12 +386,14 @@ describe('StudentProgressDqs.computeStudentCard', () => {
     expect(card.lagLevel).toBe('lagging');
     expect(card.lagReason).toBe('pace');
     expect(card.hoursSinceLastActivity).toBe(2);
+    expect(card.inactiveDays).toBe(4);
   });
 
-  it('без lag-аргумента: on_track и 0 часов', () => {
+  it('без lag-аргумента: on_track, 0 часов и 0 дней', () => {
     const card = dqs(studentOf([])).computeStudentCard(T, SCHOOL);
     expect(card.lagLevel).toBe('on_track');
     expect(card.hoursSinceLastActivity).toBe(0);
+    expect(card.inactiveDays).toBe(0);
     expect(card.lagReason).toBeUndefined();
   });
 
@@ -513,6 +516,7 @@ describe('StudentProgressDqs.standing — положение записи', () =
   const LAG = (lagLevel: 'critical' | 'lagging' | 'on_track') => ({
     lagLevel,
     hoursSinceLastActivity: 1,
+    inactiveDays: 0,
     hasActivity: true,
   });
 

@@ -4,6 +4,7 @@ import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import type { Caller } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
+import { GetStudentIdleUc } from './get-student-idle.uc';
 import { GetStudentProgressUc } from './get-student-progress.uc';
 import {
   anonymous,
@@ -17,6 +18,7 @@ import {
   REQ,
   STEP_1,
   STEP_2,
+  STREAM,
   STUDENT,
   stranger,
   streamOf,
@@ -158,6 +160,35 @@ describe('GetStudentProgressUc — отставание в card', () => {
     expect(card?.hoursSinceLastActivity).toBe(100);
     // Последнее занятие — тоже на «сейчас»: шаг завершён в T0.
     expect(card?.hoursSinceLastStudy).toBe(100);
+  });
+});
+
+// Дни без занятий — одно правило на всех: карточка прогресса (её читают
+// «📊 Прогресс» и карточка в составе) и экран паузы (`getStudentIdle`) в один
+// момент дают одно число — полные сутки простоя, как у обхода.
+describe('GetStudentProgressUc — дни без занятий, как у экрана паузы', () => {
+  it('4 сут 14 ч без занятий — 4 и в карточке, и в простое', async () => {
+    const now = T0 + DAY + (4 * 24 + 14) * 60 * 60 * 1000;
+    env = makeEnv(now);
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      studentState('active', {
+        steps: [done(STEP_1, T0, T0 + DAY), issued(STEP_2, T0 + DAY)],
+        currentStepId: STEP_2,
+      }),
+    );
+
+    const card = expectOk(await ask()).progress?.card;
+    const idle = expectOk(
+      await new GetStudentIdleUc(env.deps, StreamModuleDef).handle(
+        { streamId: STREAM, studentId: STUDENT },
+        owner,
+        REQ,
+      ),
+    );
+
+    expect(idle.days).toBe(4);
+    expect(card?.inactiveDays).toBe(idle.days);
   });
 });
 

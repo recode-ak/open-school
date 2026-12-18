@@ -6,7 +6,8 @@ import { StudyStatus } from './study-status';
 // итога» важнее отставания; у итога, выбывшего и не начавшего учёбу статуса
 // нет; причину отставания (без занятий или темп) называет домен, порогов здесь
 // нет; последнее занятие — только при учёбе и только если занятия были: часы —
-// с последнего занятия, а не с активности простоя. Пауза (SC-12, К-5, К-11):
+// с последнего занятия, а не с активности простоя; дни без занятий — готовые
+// от домена (`inactiveDays`), из часов не считаются. Пауза (SC-12, К-5, К-11):
 // на паузе — «на паузе по …» без дней и темпа; паузы в потоке — у любой записи,
 // где они были; начало счёта дней — когда счёт не от последнего занятия (К-5а).
 
@@ -15,7 +16,7 @@ type Pause = Parameters<typeof StudyStatus.of>[2];
 
 const card = (extra: Partial<Card> = {}): Card => ({
   lagLevel: 'on_track',
-  hoursSinceLastActivity: 72,
+  inactiveDays: 3,
   hoursSinceLastStudy: 72,
   idleFromStudy: false,
   ...extra,
@@ -35,22 +36,21 @@ describe('статус учёбы', () => {
   test.each([
     ['в темпе', card(), { kind: 'onTrack' }, { hours: 72 }],
     [
-      'без занятий по причине домена: дни округлены',
+      'без занятий по причине домена: дни — полные сутки домена, не из часов (4 сут 14 ч — 4)',
       card({
         lagLevel: 'lagging',
         lagReason: 'idle',
-        hoursSinceLastActivity: 100,
-        hoursSinceLastStudy: 100,
+        inactiveDays: 4,
+        hoursSinceLastStudy: 110,
       }),
       { kind: 'idle', days: 4 },
-      { hours: 100 },
+      { hours: 110 },
     ],
     [
       'темп ниже группы: дней нет',
       card({
         lagLevel: 'lagging',
         lagReason: 'pace',
-        hoursSinceLastActivity: 60,
         hoursSinceLastStudy: 60,
       }),
       { kind: 'slowPace' },
@@ -60,7 +60,6 @@ describe('статус учёбы', () => {
       'отстающий без причины — темп ниже группы',
       card({
         lagLevel: 'lagging',
-        hoursSinceLastActivity: 60,
         hoursSinceLastStudy: 60,
       }),
       { kind: 'slowPace' },
@@ -70,7 +69,7 @@ describe('статус учёбы', () => {
       'долго без занятий',
       card({
         lagLevel: 'critical',
-        hoursSinceLastActivity: 216,
+        inactiveDays: 9,
         hoursSinceLastStudy: 216,
       }),
       { kind: 'longIdle', days: 9 },
@@ -86,7 +85,7 @@ describe('статус учёбы', () => {
   test('на паузе: «на паузе по» без дней и темпа при любом отставании; паузы в потоке и последнее занятие', () => {
     const data = StudyStatus.of(
       'studying',
-      card({ lagLevel: 'critical', hoursSinceLastActivity: 216 }),
+      card({ lagLevel: 'critical', inactiveDays: 9 }),
       PAUSED,
     );
 
@@ -108,7 +107,7 @@ describe('статус учёбы', () => {
         card({
           lagLevel,
           ...(lagReason === undefined ? {} : { lagReason }),
-          hoursSinceLastActivity: 120,
+          inactiveDays: 5,
           idleFrom: MAY_13,
           idleFromStudy: true,
           pauseInIdleLastDay: '2026-05-27',
@@ -131,7 +130,7 @@ describe('статус учёбы', () => {
       card({
         lagLevel: 'lagging',
         lagReason: 'idle',
-        hoursSinceLastActivity: 120,
+        inactiveDays: 5,
         idleFrom: MAY_13,
         idleFromStudy: false,
       }),
@@ -141,10 +140,10 @@ describe('статус учёбы', () => {
     expect(data.status).toEqual({ kind: 'idle', days: 5 });
   });
 
-  test('занятий не было — последнего занятия нет, хотя часы простоя идут (шаг выдан), статус остаётся', () => {
+  test('занятий не было — последнего занятия нет, статус остаётся', () => {
     const data = StudyStatus.of(
       'studying',
-      card({ hoursSinceLastActivity: 5, hoursSinceLastStudy: undefined }),
+      card({ hoursSinceLastStudy: undefined }),
       NO_PAUSE,
     );
 
@@ -154,7 +153,7 @@ describe('статус учёбы', () => {
   test('вернулся в поток: последнее занятие — с занятия, а не с возврата', () => {
     const data = StudyStatus.of(
       'studying',
-      card({ hoursSinceLastActivity: 5, hoursSinceLastStudy: 400 }),
+      card({ inactiveDays: 0, hoursSinceLastStudy: 400 }),
       NO_PAUSE,
     );
 
@@ -169,7 +168,6 @@ describe('статус учёбы', () => {
       'programDone',
       card({
         lagLevel: 'critical',
-        hoursSinceLastActivity: 216,
         hoursSinceLastStudy: 216,
       }),
       NO_PAUSE,
@@ -206,7 +204,7 @@ describe('статус учёбы', () => {
     (state) => {
       const data = StudyStatus.of(
         state,
-        card({ lagLevel: 'critical', hoursSinceLastActivity: 216 }),
+        card({ lagLevel: 'critical', inactiveDays: 9 }),
         NO_PAUSE,
       );
 

@@ -28,9 +28,6 @@ type Params = LoadContext<Screen>['params'];
 /** Строк на странице таблицы. */
 const PAGE_SIZE = 20;
 
-/** Часов в сутках: паузу в заметке называем днями. */
-const DAY_HOURS = 24;
-
 /**
  * Код сравнения студентов потока: таблица текстом по всему показанному
  * списку. Порядок, положение, процент и сводка — из одного чтения
@@ -139,8 +136,8 @@ export class StreamCompareScreenCode extends ScreenCode<Screen> {
   }
 
   /**
-   * Заметка: без занятий (долго или нет) — днями и пометкой, что в простое
-   * была пауза; на паузе — её последний день, без дней (К-5); ждущий итога —
+   * Заметка: без занятий (долго или нет) — днями домена (`inactiveDays`) и
+   * пометкой, что в простое была пауза; на паузе — её последний день, без дней (К-5); ждущий итога —
    * словом; прочим внимание не нужно.
    */
   private noteOf(row: StreamProgressRow): Data['students'][number]['note'] {
@@ -154,7 +151,7 @@ export class StreamCompareScreenCode extends ScreenCode<Screen> {
     return idle
       ? {
           kind: 'idle',
-          days: Math.round(row.lag.hoursSinceLastActivity / DAY_HOURS),
+          days: row.lag.inactiveDays,
           ...(row.lag.afterPause === true ? { afterPause: true } : {}),
         }
       : undefined;

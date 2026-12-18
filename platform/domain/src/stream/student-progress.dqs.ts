@@ -356,8 +356,8 @@ export class StudentProgressDqs {
    * текущий урок, время по диапазонам, часы с последнего занятия (занятий
    * не было — поля нет); начало счёта дней без занятий и не последнее ли
    * это занятие (К-5а); последний день паузы нынешнего простоя — днём школы
-   * `day`. Отставание — аргумент (считает `StreamMembersDqs.roster`); не
-   * задано — `on_track` и 0 часов.
+   * `day`. Отставание и дни без занятий — аргумент (считает
+   * `StreamMembersDqs.roster`); не задано — `on_track`, 0 часов и 0 дней.
    */
   computeStudentCard(
     at: Timestamp,
@@ -382,6 +382,7 @@ export class StudentProgressDqs {
       medianTimeMinutes: this.medianStepMinutes(),
       stepTimeBands: this.computeStepTimeBands(),
       hoursSinceLastActivity: lag?.hoursSinceLastActivity ?? 0,
+      inactiveDays: lag?.inactiveDays ?? 0,
       lagLevel: lag?.lagLevel ?? 'on_track',
       lagReason: lag?.lagReason,
       ...(lastStudyAt === undefined

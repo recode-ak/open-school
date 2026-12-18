@@ -149,12 +149,16 @@ export class StudyStatusLines {
     return day === undefined ? '' : LocalZone.shortDay(day);
   }
 
-  /** «📅 Последнее занятие»: меньше суток назад — в часах, иначе в днях. */
+  /**
+   * «📅 Последнее занятие»: меньше суток назад — в часах, иначе в полных
+   * сутках, как дни без занятий домена (`inactiveDays`): на одной карточке
+   * «Без занятий: 4 дн.» и «5 дн. назад» не спорят.
+   */
   private static lastSession(hours: number): string {
     const ago =
       hours < DAY_HOURS
         ? `${Math.max(1, Math.round(hours))} ч.`
-        : `${Math.round(hours / DAY_HOURS)} дн.`;
+        : `${Math.floor(hours / DAY_HOURS)} дн.`;
     return `📅 Последнее занятие: ${ago} назад`;
   }
 }

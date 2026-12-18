@@ -220,6 +220,9 @@ export const LagInfoVo = v.pipe(
       v.number(),
       description('Часов с последней активности'),
     ),
+    inactiveDays: F.int(
+      'полных дней без занятий, без дней паузы (`StudentAr.inactiveDays`): то же число, что у экрана паузы и обхода',
+    ),
     hasActivity: v.pipe(
       v.boolean(),
       description(
@@ -312,6 +315,9 @@ export const StudentCardVo = v.pipe(
     hoursSinceLastActivity: v.pipe(
       v.number(),
       description('Часов с последней активности'),
+    ),
+    inactiveDays: F.int(
+      'полных дней без занятий, без дней паузы (`StudentAr.inactiveDays`): то же число, что у экрана паузы и обхода',
     ),
     lagLevel: LagLevelVo,
     lagReason: v.pipe(
