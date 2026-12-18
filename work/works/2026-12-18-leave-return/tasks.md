@@ -39,9 +39,9 @@
 ## Ф3. Повторная запись в наборе
 
 - [x] Бриф Ф3 (`briefs/3-reenroll.md`) → tech-lead, test-designer → Ф3
-- [ ] Домен и прикладной: `reenroll`, `notLeftThisStream`, `enrollStudent` в наборе, реакции `peer-review` на `enrolled` → test-designer, developer → служебная (К-11)
-- [ ] UI: строка карточки и хвост прощания в наборе (О-1) → те же
-- [ ] Сдача Ф3: гейт → developer
+- [x] Домен и прикладной: `reenroll`, `notLeftThisStream`, `enrollStudent` в наборе, реакции `peer-review` на `enrolled` → test-designer, developer → служебная (К-11)
+- [x] UI: строка карточки и хвост прощания в наборе (О-1) → те же
+- [x] Сдача Ф3: гейт → developer
 - [ ] Ревью Ф3 — отдельная комната (`reviews/f3-review.md`) → reviewer
 - [ ] Правки ревью Ф3, сверка правок → developer, менеджер
 
