@@ -52,7 +52,7 @@
 
 ### Ф5. «Пауза» — одно значение (SC-12, SC-14)
 
-- [ ] Домен и UI одной комнатой: бриф → `LagReason` `pause` → `idle`, `standing: 'paused'`, D-OS-10, `path-principles.md:50` → гейт → сдача → коммит
+- [x] Домен и UI одной комнатой: бриф → `LagReason` `pause` → `idle`, `standing: 'paused'`, D-OS-10, `path-principles.md:50` → гейт → сдача → коммит
 
 ### Ф6. «⏰ Напомнить позже» (SC-16)
 
