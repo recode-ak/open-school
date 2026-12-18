@@ -1312,7 +1312,7 @@ describe('StudentAr — простой: обход', () => {
     ar.pullEvents().map((e): [string, unknown] => [e.name, e.payload]);
   const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
 
-  it('Д-2: 5-й день — отметка студента и inactivityWarning; 6-й — ничего; 7-й — отметка ментора и inactivityReported; 9-й, 11-й — ничего', () => {
+  it('Д-2: первый обход на 5-й день (порог пройден) — отметка студента и inactivityWarning; 6-й — ничего; 7-й — отметка ментора и inactivityReported; 9-й, 11-й — ничего', () => {
     const ar = restore('active');
 
     expectOk(ar.noticeInactivity(at(5), LEARNING, ORAL));
@@ -1346,7 +1346,7 @@ describe('StudentAr — простой: обход', () => {
     }
   });
 
-  it('обход пропустил 5-й день — на 7-й обе отметки и оба события', () => {
+  it('обход пропустил дни с 3-го по 6-й — на 7-й обе отметки и оба события', () => {
     const ar = restore('active');
     expectOk(ar.noticeInactivity(at(7), LEARNING, ORAL));
     expect(pull(ar).map(([name]) => name)).toEqual([
@@ -2962,7 +2962,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
   const at = (days: number, extraMs = 0) => T0 + days * DAY + extraMs;
   const HOUR = 60 * MINUTE;
   const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
-  /** Отметки 5/7 уже стоят: обход говорит только о сроке. */
+  /** Отметки студента и ментора уже стоят: обход говорит только о сроке. */
   const notices = [
     { kind: 'inactivity_warn_student' as const, sentAt: at(5) },
     { kind: 'inactivity_warn_mentor' as const, sentAt: at(7) },
@@ -3125,7 +3125,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
     },
   );
 
-  it('Д-11: нет момента начала (прежняя запись без шагов, занятий и activeSince) — отметки 5/7 есть, цепочки нет', () => {
+  it('Д-11: нет момента начала (прежняя запись без шагов, занятий и activeSince) — отметки студента и ментора есть, цепочки нет', () => {
     const ar = restore('active');
 
     expect(sweep(ar, at(40)).map(([name]) => name)).toEqual([

@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 describe('InactivitySweepJob — только записи «учится» в идущем потоке (Д-12)', () => {
-  it('две записи в двух идущих потоках, 5-й день — два inactivityWarning (оба потока прочитаны)', async () => {
+  it('две записи в двух идущих потоках, первый обход на 5-й день — два inactivityWarning (оба потока прочитаны)', async () => {
     env.seedStreams(
       streamOf('active'),
       streamOf('active', { uuid: OTHER_STREAM }),
@@ -299,7 +299,7 @@ describe('InactivitySweepJob — две живые записи одного ч�
 // здесь — что срок читается из своего потока, запись платформы уходит из UoW
 // записи и отказ одной записи не останавливает другие.
 describe('InactivitySweepJob — срок без занятий', () => {
-  /** Учится с `T0`, отметки 5/7 уже стоят: обход говорит только о сроке. */
+  /** Учится с `T0`, отметки студента и ментора уже стоят: обход говорит только о сроке. */
   const idle = (extra: Partial<StudentState> = {}) =>
     studentState('active', {
       activeSince: T0,
