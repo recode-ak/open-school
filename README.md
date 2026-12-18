@@ -238,6 +238,6 @@ bun test           # Запуск всех тестов
 bun test:bot       # Тесты бота
 bun run lint       # Проверка линтером (Biome)
 bun run tslint     # Проверка типов (TSC)
-bun run check      # Полная проверка, шаги параллельно и до конца: документация (docs:check, docs:links, docs:gen:check), lint, tslint, arch:check, gen:e2e, test
+bun run check      # Полная проверка, шаги параллельно и до конца: документация (docs:check, docs:links, docs:gen:check), lock:check, lint, tslint, arch:check, gen:e2e, test
 bun run graph      # Граф приложения (домен и UI бота) → .dmg/graph.json; файл в git не попадает
 ```

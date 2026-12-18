@@ -3,8 +3,8 @@
  *
  * Шаги берутся из скрипта `check` корневого package.json (одно место правды):
  * `bun run --parallel --no-exit-on-error` и имена скриптов — `docs:check`,
- * `docs:links`, `docs:gen:check`, `lint`, `tslint`, `arch:check`, `gen:e2e`,
- * `test`. Сам `check` идёт всеми шагами сразу и сводки в конце не печатает;
+ * `docs:links`, `docs:gen:check`, `lock:check`, `lint`, `tslint`, `arch:check`,
+ * `gen:e2e`, `test`. Сам `check` идёт всеми шагами сразу и сводки в конце не печатает;
  * гейт фазы — не больше `AGENT_GATE_JOBS` шагов, сводка в конце.
  *
  * Замер 2026-12-13 (`work/archive/2026-12-13-phase-gate/`): проверка «только затронутых пакетов» на пакете с зависимыми — 97 с против
