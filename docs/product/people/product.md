@@ -13,6 +13,10 @@
 - [Нумерация](../../guides/architecture/numbering.md) — заводишь запись очереди
 - [Учебный контент](../../guides/content/index.md) — правило урока, шагов или mentor-файлов устарело или его нет: лист твой
 
+## Дополнительно к [«Выход»](../../../node_modules/dmg-core/docs/product/people/product.md#выход)
+
+- **Не-цель о том, кто что увидит** («работодателю — нет») — с путём экрана, которым сведение доходит до роли (состояние, `dmg-core who-calls`): это утверждение о коде, человек утверждает по нему саммари; роль, до которой сведение доходит, зовётся персоной уже на моделировании.
+
 ## Дополнительно к [«Что правишь сам»](../../../node_modules/dmg-core/docs/product/people/product.md#что-правишь-сам)
 
 - `docs/product/about/product.md`, `docs/product/about/values.md`, `docs/product/about/founder.md`, планы `docs/roadmap/`.
