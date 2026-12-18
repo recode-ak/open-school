@@ -41,10 +41,17 @@ export class ReviewInputScreenCode extends ScreenCode<Screen> {
         recipientId: params.recipientId,
         text: input.text,
       }),
-      done: ({ data }) =>
-        data.review?.currentText === undefined
-          ? ReviewInputScreenDef.exits.sent.with()
-          : ReviewInputScreenDef.exits.updated.with(),
+      // Тот же текст домен не меняет и события не даёт — заметка без замены
+      // и без уведомления адресату.
+      done: ({ data, input }) => {
+        const current = data.review?.currentText;
+        if (current === undefined) {
+          return ReviewInputScreenDef.exits.sent.with();
+        }
+        return current === input.text
+          ? ReviewInputScreenDef.exits.unchanged.with()
+          : ReviewInputScreenDef.exits.updated.with();
+      },
       caught: ({ params }) => ReviewInputScreenDef.at(params),
     },
     guide: { done: () => ReviewGuideScreenDef.at({}) },

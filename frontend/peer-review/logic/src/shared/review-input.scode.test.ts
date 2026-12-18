@@ -28,7 +28,8 @@ import { PeerReviewTestSet } from '../peer-review-test-set.test-kit';
 // Код ввода отзыва: адрес недоверенный — первым читаются адресаты, отказ
 // даёт `missing`; `getMyReview` читается только при `hasMyReview`. Текст
 // набирают сразу, действие `write` — основное: пределы длины проверяет схема
-// поля до вызова UC, исход `sent` (новый отзыв) или `updated` (перезапись),
+// поля до вызова UC, исход `sent` (новый отзыв), `updated` (перезапись) или
+// `unchanged` (тот же текст),
 // три отказа окна и адресата перехвачены и ведут на свой адрес (перечитывание).
 
 const trace = requestTrace('r-act');
@@ -293,6 +294,19 @@ describe('ввод отзыва — «Написать»', () => {
     const outcome = await write(screen, 'Новый текст отзыва, чуть подробнее.');
 
     expect(outcome).toEqual({ kind: 'exited', exit: 'updated' });
+  });
+
+  test('перезапись тем же текстом — исход unchanged: замены и уведомления нет', async () => {
+    const world = new ReviewWorld();
+    const id = world.add({
+      recipients: [{ userId: MENTOR }, { userId: PEER_A, hasMyReview: true }],
+    });
+    world.write(id, PEER_A, CURRENT);
+    const screen = await openInput(kitOf(world), id, PEER_A);
+
+    const outcome = await write(screen, CURRENT);
+
+    expect(outcome).toEqual({ kind: 'exited', exit: 'unchanged' });
   });
 
   test('текст короче предела — rejected по полю text, UC не вызван', async () => {

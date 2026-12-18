@@ -2,7 +2,12 @@ import { ReviewInputScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, TextTrimmer } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from './campaign-profiles';
 import { ReviewOptions } from './review-options';
-import { WINDOW_CLOSED_TEXT } from './review-texts';
+import {
+  READERS_NOTIFIED,
+  READERS_ONE,
+  READERS_WITH_MENTEE,
+  WINDOW_CLOSED_TEXT,
+} from './review-texts';
 
 /** Принципы полезного отзыва — общий блок экрана ввода. */
 const PRINCIPLES =
@@ -11,15 +16,12 @@ const PRINCIPLES =
 /** Цитата текущего отзыва: остальное сообщение — около 400 знаков и имена. */
 const QUOTE_MAX = 3000;
 
-/** Слово вместо имени адресата, которого нет в профилях: именительный и предложный падежи. */
-const FALLBACK_NAMES = {
-  mentor: { nominative: 'ментор', prepositional: 'менторе' },
-  student: { nominative: 'студент', prepositional: 'студенте' },
-} as const;
+/** Слово вместо имени адресата, которого нет в профилях. */
+const FALLBACK_NAMES = { mentor: 'ментор', student: 'студент' } as const;
 
 /**
- * Ввод отзыва в беседе: подсказка по направлению «кто о ком» либо, при
- * перезаписи, цитата текущего текста (до `QUOTE_MAX` в единице мессенджера).
+ * Ввод отзыва в беседе: кто прочтёт отзыв, затем подсказка по направлению
+ * «кто о ком» либо, при перезаписи, цитата текущего текста (до `QUOTE_MAX` в единице мессенджера).
  * Текст набирают сразу, поэтому кнопки «Написать» нет; «↩️ Мои отзывы» — только
  * когда «Назад» беседы нет.
  */
@@ -43,9 +45,17 @@ export const ReviewInputView = ScreenPresenter.of(ReviewInputScreenDef, {
     if (review === undefined) return kit.message(ReviewInputScreenDef.label);
     const profile = CampaignProfiles.of(review.context);
     const text = profile.askHeader(new TextBuilder(), review.title);
-    const fallback = FALLBACK_NAMES[review.recipientRole];
-    const name = review.name ?? fallback.nominative;
-    text.paragraph();
+    const name = review.name ?? FALLBACK_NAMES[review.recipientRole];
+    // Кто прочтёт — до отправки, первой строкой после заголовка: ментору — и
+    // сам подопечный; студенту — и что адресату придёт уведомление (при
+    // перезаписи это сказано у кнопки ниже).
+    const readers =
+      review.myRole === 'mentor'
+        ? READERS_WITH_MENTEE
+        : review.currentText === undefined
+          ? READERS_NOTIFIED
+          : READERS_ONE;
+    text.paragraph().text(`👁 ${readers}`).paragraph();
     if (review.currentText === undefined) {
       profile.askPrompt(text, {
         myRole: review.myRole,
@@ -59,11 +69,13 @@ export const ReviewInputView = ScreenPresenter.of(ReviewInputScreenDef, {
         unit: kit.capabilities.textWithOptions.unit,
       }).trimString(review.currentText);
       text
-        .text(`✏️ Ты уже писал(а) о ${review.name ?? fallback.prepositional}:`)
+        .text(`✏️ Твой отзыв — ${name}:`)
         .paragraph()
         .text(`«${quote}»`)
         .paragraph()
-        .text('Отправь новый текст — он заменит текущий.');
+        .text(
+          'Отправь новый текст — он заменит текущий, а адресату придёт уведомление.',
+        );
     }
     return kit.message(text.paragraph().text(PRINCIPLES).build(), options);
   },

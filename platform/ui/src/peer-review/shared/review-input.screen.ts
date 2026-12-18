@@ -72,14 +72,14 @@ const params = (recipientId: string) => ({
 
 /**
  * Ввод отзыва адресату: текст отправляют сразу. Первый отзыв — исход `sent`,
- * перезапись — `updated`; закрытое окно — отключённое действие.
+ * перезапись — `updated`, тот же текст — `unchanged`; закрытое окно — отключённое действие.
  */
 export const ReviewInputScreenDef = ScreenDef.define({
   name: 'reviewInput',
   label: 'Отзыв',
   description:
     'Ввод отзыва адресату в окне кампании, в том числе перезапись прежнего текста.',
-  hint: 'Напиши отзыв — его увидят адресат и все, кто откроет его профиль',
+  hint: 'Напиши отзыв — его видят все в школе, с твоим именем',
   params: v.strictObject({
     campaignId: F.uuid('кампании'),
     recipientId: F.uuid('адресата отзыва'),
@@ -126,11 +126,15 @@ export const ReviewInputScreenDef = ScreenDef.define({
   exits: {
     sent: {
       label: '✅ Отзыв отправлен',
-      description: 'Его увидят адресат и все, кто откроет его профиль.',
+      description: 'Адресату пришло уведомление.',
     },
     updated: {
       label: '✏️ Отзыв обновлён',
-      description: 'Новый текст заменил прежний.',
+      description: 'Новый текст заменил прежний — адресату пришло уведомление.',
+    },
+    unchanged: {
+      label: '✏️ Отзыв не изменился',
+      description: 'Текст тот же — адресату ничего не пришло.',
     },
   },
   examples: {

@@ -23,8 +23,8 @@ import { GetReviewOccasionsUcDef } from './review-campaign/uc/get-review-occasio
  * окна по судьбе, закрытие окна «ушёл» при возврате, открытие и закрытие дел
  * окна в «Моих задачах»; Job сверки дел) и отзывы (агрегат, 5 UC). Дела
  * окна — модуль задач (D-OS-19): ментору «Отзыв о подопечном», субъекту
- * «Отзывы после потока». Уведомление адресату — `NotificationDef` UI на
- * `ReviewEvents.created`, не ER модуля.
+ * «Отзывы после потока». Уведомления адресату — `NotificationDef` UI на
+ * `ReviewEvents.created` и `ReviewEvents.rewritten`, не ER модуля.
  */
 export const PeerReviewModuleDef = ModuleDef.define({
   name: 'peer-review',

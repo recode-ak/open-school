@@ -14,7 +14,7 @@
 - Действие [Открыть окно](reviewHub.md#open) на экране [💬 Мои отзывы](reviewHub.md) → [Окно отзывов](reviewCampaign.md)
 - Действие [Открыть окно](reviewHub.md#open) на экране [💬 Мои отзывы](reviewHub.md) → [Отзыв](reviewInput.md)
 - Вариант [✍️ Написать отзыв](index.md#mentorReviewTask/write) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Отзыв](reviewInput.md)
-- Вариант [✍️ Написать отзывы](index.md#subjectReviewsTask/write) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Окно отзывов](reviewCampaign.md)
+- Вариант [✍️ Написать отзыв](index.md#subjectReviewsTask/write) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Окно отзывов](reviewCampaign.md)
 
 ## Переходы
 
@@ -36,5 +36,5 @@
 ### `outcomes`
 
 ```json
-[{"name":"sent","label":"✅ Отзыв отправлен","description":"Его увидят адресат и все, кто откроет его профиль.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"sent"}],"after":"back"},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"updated"}],"after":"back"}]
+[{"name":"sent","label":"✅ Отзыв отправлен","description":"Адресату пришло уведомление.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"sent"}],"after":"back"},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний — адресату пришло уведомление.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"updated"}],"after":"back"},{"name":"unchanged","label":"✏️ Отзыв не изменился","description":"Текст тот же — адресату ничего не пришло.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"unchanged"}],"after":"back"}]
 ```

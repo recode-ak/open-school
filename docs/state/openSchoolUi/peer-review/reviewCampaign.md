@@ -12,7 +12,7 @@
 
 - → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзывы](writeReviews.md)
-- ← Ведёт на экран: [Открыть окно](reviewHub.md#open), [✍️ Написать отзывы](index.md#subjectReviewsTask/write)
+- ← Ведёт на экран: [Открыть окно](reviewHub.md#open), [✍️ Написать отзыв](index.md#subjectReviewsTask/write)
 
 ## Состав
 
@@ -30,7 +30,7 @@
 ## Свойства
 
 - `hint`: Выбери, о ком расскажешь, пока окно открыто
-- `examples`: student, unnamed, dropped, neverStarted, mentor, mentorDropped, stopped, mentorStopped, closed, missing
+- `examples`: student, unnamed, dropped, neverStarted, mentor, mentorDropped, stopped, neverStartedStopped, mentorStopped, closed, missing
 
 ### `params`
 

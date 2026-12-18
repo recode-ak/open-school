@@ -6,7 +6,7 @@ import { waitUntil } from '../helpers/wait-until';
 
 // Написать отзыв на боевой сборке бота (Марина завершила поток — окно открыто):
 // - П: хаб «Моя учёба» → «✍️ Написать отзывы» → кампания → адресат → ввод →
-//   «✅ Отзыв отправлен» → хаб с метриками; одна запись нужному адресату;
+//   «✅ Отзыв отправлен» → хаб со счётом написанного; одна запись нужному адресату;
 // - Н: журнал без текстов отзывов, имён и `telegramId`. Команда на экране
 //   ввода перебивает ввод — механизм пакета (DISC-UI-48 `dmg-ui`), не здесь.
 // Граница: тексты — снимки; короткий текст, отмена ввода, листание хаба,
@@ -111,7 +111,7 @@ describe('написать отзыв из хаба', () => {
     await world.cleanup();
   });
 
-  test('5. хаб → кампания → адресат → ввод; «Назад» — кампания; текст — «✅ Отзыв отправлен», ✅ у адресата, «Назад» — хаб с метриками; один отзыв нужному адресату', async () => {
+  test('5. хаб → кампания → адресат → ввод; «Назад» — кампания; текст — «✅ Отзыв отправлен», ✅ у адресата, «Назад» — хаб со счётом написанного; один отзыв нужному адресату', async () => {
     await marina.press(HUB_CARD);
     await marina.press(TO_MENTOR);
     expect(marina.last().text).toContain('✍️ Отзыв');
@@ -129,7 +129,8 @@ describe('написать отзыв из хаба', () => {
     await marina.press(BACK);
 
     expect(marina.last().text).toContain(HUB_TITLE);
-    expect(marina.last().text).toMatch(/Метрики: 1\/3 \(\d+ дн\.\)/);
+    expect(marina.last().text).toMatch(/Написано: 1 из 3/);
+    expect(marina.last().text).toMatch(/📅 Окно закроется через \d+ дн\./);
     const written = await reviewsBy(world.app, MARINA_USER_ID);
     expect(written).toHaveLength(1);
     expect(written[0]?.recipientId).toBe(MENTOR_USER_ID);

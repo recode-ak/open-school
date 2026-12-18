@@ -12,6 +12,10 @@ import { waitUntil } from '../helpers/wait-until';
 // Уведомление отзывов на сборке `OpenSchoolBot` (мир `core-education`):
 // - Д (новый отзыв): `createReview` → адресату «новый отзыв» → ссылка →
 //   отзывы потока с текстом и автором.
+// - Е-1 (замена текста): автор переписал отзыв другим текстом → адресату
+//   «Отзыв о тебе переписан» → ссылка → карточка с новым текстом. Тот же
+//   текст события не даёт — `review.ar.test.ts` (Д-1) и
+//   `create-review.uc.test.ts` (Д-2): счёт уведомлений в чате это не ловит.
 // Окно отзывов открыто — дела отзывов в «Моих задачах», а не приглашения:
 // путь субъекта и ментора от «Нового дела» до записи —
 // `outcome-reviews.e2e.test.ts` (Е-2, Е-3).
@@ -31,7 +35,10 @@ const MENTOR_USER_ID = '44444444-4444-4444-4444-444444444444';
 const REVIEWS_LINK = '💬 Отзывы потока';
 const NEW_REVIEW = 'У тебя новый отзыв';
 
+const REWRITTEN = 'Отзыв о тебе переписан';
+
 const REVIEW_TEXT = 'Ментор объяснял терпеливо и по делу.';
+const NEW_TEXT = 'Ментор объяснял терпеливо, по делу и с примерами.';
 
 /**
  * Марина завершила поток: ER открывает окно отзывов.
@@ -68,7 +75,7 @@ async function campaignOf(
   return campaign;
 }
 
-/** Первая запись отзыва `authorTg` → `recipientId` через `dispatch`: событие `created` — от агрегата. */
+/** Запись отзыва `authorTg` → `recipientId` через `dispatch`: первая — событие `created`, замена текста — `rewritten`. */
 async function writeReview(
   app: TestApp,
   args: {
@@ -135,5 +142,32 @@ describe('новый отзыв (UiChatWorld)', () => {
     expect(mentor.place().text).toContain('Марина');
     expect(mentor.place().text).toContain('Алексей');
     expect(mentor.labels()).toContain('⬅️ К потоку');
+  });
+
+  test('Е-1. замена текста — «Отзыв о тебе переписан», ссылка — карточка с новым текстом', async () => {
+    const campaignId = await openWindow();
+    const write = (text: string) =>
+      writeReview(world.app, {
+        authorTg: SUBJECT_TG,
+        campaignId,
+        recipientId: MENTOR_USER_ID,
+        text,
+      });
+    const rewrittenOf = () =>
+      world
+        .person(MENTOR_TG)
+        .lines()
+        .filter((line) => line.text.includes(REWRITTEN));
+    await write(REVIEW_TEXT);
+    await waitUntil(() => noticesOf(MENTOR_TG).length > 0);
+
+    await write(NEW_TEXT);
+    await waitUntil(() => rewrittenOf().length > 0);
+
+    const mentor = world.person(MENTOR_TG);
+    expect(rewrittenOf()[0]?.text).toContain('Марина');
+    await mentor.press(REVIEWS_LINK);
+    expect(mentor.place().text).toContain(NEW_TEXT);
+    expect(mentor.place().text).not.toContain(REVIEW_TEXT);
   });
 });

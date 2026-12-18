@@ -91,13 +91,30 @@ describe('ReviewAr.create', () => {
 });
 
 describe('ReviewAr.overwrite', () => {
-  it('заменяет текст и обновляет updatedAt; uuid, createdAt, направление, исход сохраняются; события нет', () => {
+  it('Д-1. другой текст: заменяет текст и updatedAt; uuid, createdAt, направление, исход сохраняются; событие rewritten', () => {
     const ar = ReviewAr.restore(stored());
     const text = 'Дополненный отзыв: вырос в командной работе.';
     expectOk(ar.overwrite(text, LATER));
     expect(ar.snapshot()).toEqual(
       stored({ text, updatedAt: LATER, version: 1 }),
     );
+    const before = stored();
+    expect(ar.pullEvents()).toEqual([
+      ReviewEvents.rewritten.make({
+        reviewId: before.uuid,
+        campaignId: before.campaignId,
+        scopeId: before.scopeId,
+        authorId: before.authorId,
+        recipientId: before.recipientId,
+        direction: before.direction,
+      }),
+    ]);
+  });
+
+  it('Д-1. тот же текст: состояние прежнее, события нет', () => {
+    const ar = ReviewAr.restore(stored());
+    expectOk(ar.overwrite(stored().text, LATER));
+    expect(ar.snapshot()).toEqual(stored());
     expect(ar.pullEvents()).toEqual([]);
   });
 });

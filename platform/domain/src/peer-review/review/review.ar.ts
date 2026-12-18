@@ -85,12 +85,29 @@ export class ReviewAr extends Aggregate<typeof ReviewArDef> {
     return new ReviewAr(snapshot);
   }
 
-  /** Перезаписывает текст в момент `at`; события нет (окно проверяет UC). */
+  /**
+   * Заменяет текст в момент `at` и выпускает `rewritten`; тот же текст —
+   * без изменения и события (окно проверяет UC).
+   */
   overwrite(text: string, at: Timestamp): Result<void, never> {
-    return this.change(at, (draft) => {
+    if (text === this.state.text) return ok();
+    return this.change(at, (draft, emit) => {
       draft.text = text;
+      emit(ReviewEvents.rewritten.make(this.ref()));
       return ok();
     });
+  }
+
+  /** Поля событий отзыва: кто, кому, в каком окне и потоке. */
+  private ref() {
+    return {
+      reviewId: this.uuid,
+      campaignId: this.state.campaignId,
+      scopeId: this.state.scopeId,
+      authorId: this.state.authorId,
+      recipientId: this.state.recipientId,
+      direction: this.state.direction,
+    };
   }
 
   // ── Вопросы ──

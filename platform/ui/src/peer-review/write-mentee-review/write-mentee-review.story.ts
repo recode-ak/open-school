@@ -17,7 +17,7 @@ export const WriteMenteeReviewStoryDef = StoryDef.define({
     'Ментор пишет отзыв о подопечном, чья учёба в потоке закончилась: сразу ввод отзыва, пока окно отзывов открыто; текст можно переписать.',
   hint: 'Напиши отзыв о подопечном, пока окно открыто',
   callers: ['user'],
-  goal: 'чтобы подопечный и те, кто откроет его профиль, знали, что у него получалось и над чем стоит поработать',
+  goal: 'чтобы подопечный и все в школе знали, что у него получалось и над чем стоит поработать',
   start: ReviewInputScreenDef,
   screens: [
     ReviewInputScreenDef,
@@ -26,13 +26,18 @@ export const WriteMenteeReviewStoryDef = StoryDef.define({
   outcomes: {
     sent: {
       label: '✅ Отзыв отправлен',
-      description: 'Его увидят адресат и все, кто откроет его профиль.',
+      description: 'Адресату пришло уведомление.',
       exits: [ReviewInputScreenDef.exits.sent],
     },
     updated: {
       label: '✏️ Отзыв обновлён',
-      description: 'Новый текст заменил прежний.',
+      description: 'Новый текст заменил прежний — адресату пришло уведомление.',
       exits: [ReviewInputScreenDef.exits.updated],
+    },
+    unchanged: {
+      label: '✏️ Отзыв не изменился',
+      description: 'Текст тот же — адресату ничего не пришло.',
+      exits: [ReviewInputScreenDef.exits.unchanged],
     },
   },
   leads: (): readonly AnyStoryDef[] => [WriteReviewsStoryDef],

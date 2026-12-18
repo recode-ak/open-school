@@ -20,7 +20,7 @@ export {
   REVIEW_TEXT_MIN_LENGTH,
 } from './review/review.constants';
 export { ReviewErrors } from './review/review.errors';
-/** Кто: уведомление UI `reviewReceived`. Зачем: событие первой записи отзыва. */
+/** Кто: уведомления UI `reviewReceived` и `reviewRewritten`. Зачем: события первой записи и замены текста отзыва. */
 export { ReviewEvents } from './review/review.events';
 /** Кто: stories и тесты бота. Зачем: направление отзывов и их снимки. */
 export type { ReviewDirection, ReviewRole } from './review/review.state';

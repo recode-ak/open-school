@@ -241,6 +241,23 @@ export const ReviewCampaignScreenDef = ScreenDef.define({
         },
       },
     },
+    neverStartedStopped: {
+      label: 'Не начинал, перестал учиться',
+      description:
+        'Студент не начинал заниматься и записан платформой «перестал учиться»: единственный адресат — ментор.',
+      params: { campaignId: CAMPAIGN_A },
+      data: {
+        status: 'open',
+        campaign: {
+          ...BASE,
+          subjectOutcome: 'never_started',
+          leftBy: 'stopped',
+          done: 0,
+          total: 1,
+          recipients: [MENTOR_ROW],
+        },
+      },
+    },
     mentorStopped: {
       label: 'Ментор, подопечный перестал учиться',
       description:

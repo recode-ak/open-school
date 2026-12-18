@@ -2,6 +2,7 @@ import { REVIEW_WINDOW_DAYS } from '@o-scl/domain/peer-review/contract';
 import { ReviewHubScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from '../shared/campaign-profiles';
+import { READERS_MANY } from '../shared/review-texts';
 
 /**
  * Окон нет: когда окно открывается — по итогу студента в потоке (завершил или
@@ -13,8 +14,8 @@ const EMPTY_TEXT = `⌛ Открытых окон отзывов нет — ок
 const SEPARATOR = '──────────────';
 
 /**
- * Хаб отзывов в беседе: шапка, мини-карточки по паре «роль — исход» с
- * метриками и строки окон; тексты профиля вида кампании. Строки подписаны
+ * Хаб отзывов в беседе: шапка с тем, кто прочтёт отзывы, мини-карточки по
+ * паре «роль — исход» со счётом написанного и сроком окна, строки окон; тексты профиля вида кампании. Строки подписаны
  * здесь: код отдаёт нейтральную подпись, ✅ — когда все отзывы написаны.
  * Возврат в меню — выход хаба, листание — свой адрес.
  */
@@ -27,9 +28,7 @@ export const ReviewHubView = ScreenPresenter.of(ReviewHubScreenDef, {
     const text = new TextBuilder()
       .bold('💬 Мои отзывы')
       .paragraph()
-      .text(
-        'Здесь ты можешь оставить отзывы участникам своих потоков и мероприятий. Это помогает людям расти, а школе — делать обучение лучше.',
-      );
+      .text(`Окна отзывов после учёбы в твоих потоках. ${READERS_MANY}`);
     for (const [index, card] of data.cards.entries()) {
       const profile = CampaignProfiles.of(card.context);
       text.paragraph();
@@ -47,8 +46,9 @@ export const ReviewHubView = ScreenPresenter.of(ReviewHubScreenDef, {
           ),
         )
         .line()
-        .bold('Метрики:')
-        .text(` ${card.done}/${card.total} (${card.daysLeft} дн.)`);
+        .text(`✍️ Написано: ${card.done} из ${card.total}`)
+        .line()
+        .text(`📅 Окно закроется через ${card.daysLeft} дн.`);
     }
     const options = kit.options.map((option) => {
       if (option.kind !== 'row' || option.name !== 'open') return option;
