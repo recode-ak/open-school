@@ -852,7 +852,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * `returnRequested`. День ухода запоминается при первой просьбе и дальше
    * переносится, прошлый отказ хранится до решения новой просьбы. Живая
    * запись — `STUDYING_THIS_STREAM`, не ушедшая — `NOT_ABANDONED`, просьба уже
-   * ждёт — `RETURN_PENDING`. Идёт ли поток — правило UC.
+   * ждёт — `RETURN_PENDING`. Идёт ли поток — правило UC. Просьба ждёт, пока
+   * отказ старше неё: часы не позже прошлого отказа (стоят, отстали) — момент
+   * просьбы сразу после отказа, иначе событие ушло бы, а просьба не ждала.
    */
   requestReturn(
     at: Timestamp,
@@ -867,9 +869,10 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     if (this.hasPendingReturn()) return RETURN_PENDING.err();
     const leftAt = this.leftAt();
     const declined = this.lastReturnDecline();
+    const askedAt = declined === undefined ? at : Math.max(at, declined.at + 1);
     return this.changeRecord(at, (draft, emit) => {
       draft.returnRequest = {
-        at,
+        at: askedAt,
         leftAt,
         ...(declined === undefined ? {} : { declined }),
       };

@@ -207,6 +207,17 @@ describe('StudentAr — ждущая просьба и завершение по
   });
 });
 
+describe('StudentAr.requestReturn — часы не позже отказа', () => {
+  it('просьба в тот же момент, что отказ (часы стоят или отстали), — ждёт: момент просьбы сразу после отказа', () => {
+    const ar = declined();
+
+    expectOk(ar.requestReturn(DECLINED));
+
+    expect(ar.snapshot().returnRequest?.at).toBe(DECLINED + 1);
+    expect(ar.hasPendingReturn()).toBe(true);
+  });
+});
+
 describe('StudentAr.hasPendingReturn — граница отказа', () => {
   it('отказ в тот же момент, что просьба, — отказ по ней: не ждёт', () => {
     const ar = left('self', {
