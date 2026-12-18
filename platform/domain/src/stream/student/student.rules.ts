@@ -81,20 +81,22 @@ const notStreamMentor = DomainRuleDef.define({
 });
 
 /**
- * Выбывший из этого потока не записывается в него снова — ни в
- * наборе, ни в идущем; возвращает ментор. Старые записи ухода без деталей
- * тоже в счёт.
+ * Выбывший из идущего потока не записывается в него снова: просится
+ * обратно, решает ментор. В наборе выбывший записывается снова сам — той же
+ * записью (`StudentAr.reenroll`). Старые записи ухода без деталей тоже в
+ * счёт.
  */
 const notLeftThisStream = DomainRuleDef.define({
   name: 'notLeftThisStream',
-  label: 'Не выбывал из этого потока',
+  label: 'Не выбывал из идущего потока',
   description:
-    'Записаться в поток нельзя, если пользователь из него уже выбыл: вернуть может только ментор.',
+    'Записаться в идущий поток нельзя, если пользователь из него уже выбыл: вернуть может только ментор. В наборе выбывший записывается снова той же записью.',
   error: StudentErrors.LEFT_THIS_STREAM,
   check: ({
     stream,
     userStudents,
   }: Pick<EnrollStudentCtx, 'stream' | 'userStudents'>) =>
+    stream.isRunning() &&
     userStudents.some(
       (student) =>
         student.belongsToStream(stream.uuid) &&

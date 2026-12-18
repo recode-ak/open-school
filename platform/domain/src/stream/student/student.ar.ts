@@ -182,6 +182,19 @@ export const StudentArDef = AggregateDef.define({
         declined: NOT_ABANDONED,
       },
     },
+    reenroll: {
+      from: ['abandoned'],
+      to: 'enrolled',
+      rejects: {
+        enrolled: NOT_ABANDONED,
+        active: NOT_ABANDONED,
+        advanced: NOT_ABANDONED,
+        not_advanced: NOT_ABANDONED,
+        unfinished: NOT_ABANDONED,
+        requested: NOT_ABANDONED,
+        declined: NOT_ABANDONED,
+      },
+    },
     advance: {
       from: ['active', 'advanced', 'not_advanced', 'unfinished'],
       to: 'advanced',
@@ -842,6 +855,27 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
           onRequest ? { ...this.ref(), onRequest } : this.ref(),
         ),
       );
+      return ok();
+    });
+  }
+
+  /**
+   * Повторная запись ушедшего в поток в наборе: ушёл → зачислен той же
+   * записью. Шагов у ушедшего в наборе нет (их выдаёт запуск), поэтому
+   * запись становится такой же, как новая: `enrolledAt = at` (прежний момент
+   * записи не хранится, как у `reinstate`), причина ухода и просьба вернуться
+   * сняты; событие `enrolled` — то же, что у `create`, модуль потока — от
+   * вызывающего. Идёт ли набор — правила UC.
+   */
+  reenroll(
+    moduleId: string,
+    at: Timestamp,
+  ): Result<void, RejectOf<typeof StudentArDef, 'reenroll'>> {
+    return this.transition('reenroll', at, (draft, emit) => {
+      draft.enrolledAt = at;
+      delete draft.abandonDetails;
+      delete draft.returnRequest;
+      emit(StudentEvents.enrolled.make({ ...this.ref(), moduleId }));
       return ok();
     });
   }

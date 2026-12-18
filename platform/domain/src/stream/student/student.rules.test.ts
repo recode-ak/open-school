@@ -149,29 +149,41 @@ describe('notLeftThisStream', () => {
     expectOk(notLeftThisStream.check({ ...baseCtx, userStudents: [] }));
   });
 
-  it('выбывший из этого потока (в том числе старая запись без abandonDetails) — STUDENT_LEFT_THIS_STREAM', () => {
+  it('выбывший из этого потока, поток идёт (в том числе старая запись без abandonDetails) — STUDENT_LEFT_THIS_STREAM', () => {
     expectErr(
       notLeftThisStream.check({
         ...baseCtx,
+        stream: StreamAr.restore(streamStored('active')),
         userStudents: [student('abandoned')],
       }),
       'STUDENT_LEFT_THIS_STREAM',
     );
   });
 
-  it('выбыл из другого потока — ok', () => {
+  it('выбывший из этого потока, поток в наборе — ok: записывается снова той же записью', () => {
     expectOk(
       notLeftThisStream.check({
         ...baseCtx,
+        userStudents: [student('abandoned')],
+      }),
+    );
+  });
+
+  it('выбыл из другого потока, этот идёт — ok', () => {
+    expectOk(
+      notLeftThisStream.check({
+        ...baseCtx,
+        stream: StreamAr.restore(streamStored('active')),
         userStudents: [student('abandoned', { streamId: OTHER_STREAM })],
       }),
     );
   });
 
-  it('запись advanced в этом потоке — ok (блокирует только abandoned)', () => {
+  it('запись advanced в идущем потоке — ok (блокирует только abandoned)', () => {
     expectOk(
       notLeftThisStream.check({
         ...baseCtx,
+        stream: StreamAr.restore(streamStored('active')),
         userStudents: [student('advanced')],
       }),
     );
