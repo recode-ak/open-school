@@ -84,7 +84,7 @@ const pauseOf = (lastDay = '2026-12-23'): PauseState => ({
 });
 
 /** Ответ `getStudentIdle` от имени ментора: на паузе, прогноз «как если бы не вернулся». */
-const idleOf = (pause: PauseState = pauseOf()) => ({
+const idleOf = (pause: PauseState = pauseOf(), warned = false) => ({
   studentId: CANDIDATE_RECORD,
   userId: CANDIDATE_USER,
   streamId: STREAM,
@@ -94,7 +94,7 @@ const idleOf = (pause: PauseState = pauseOf()) => ({
   progress: { completed: 3, total: 12 },
   lapse: {
     warnAt: RECORD_AT - 4 * 86_400_000,
-    warned: false,
+    warned,
     recordAt: RECORD_AT,
   },
   mentorLearnsAt: CASE_AT,
@@ -189,14 +189,31 @@ describe('pauseReported — вид и совет', () => {
     },
   );
 
-  test('дело «не занимается» ждало — «закрыто»; ментора предупреждали о записи — была и станет днём школы', async () => {
-    const data = await dataOf({
-      idleNoticedAt: RECORD_WAS_AT - 86_400_000,
-      recordWasAt: RECORD_WAS_AT,
-    });
+  test('дело «не занимается» ждало — «закрыто»; ментору сообщали о записи — была днём школы, а когда запишем — recordDay (студента предупреждали)', async () => {
+    const data = await dataOf(
+      {
+        idleNoticedAt: RECORD_WAS_AT - 86_400_000,
+        recordWasAt: RECORD_WAS_AT,
+      },
+      stubOf(idleOf(pauseOf(), true)),
+    );
 
     expect(data.idleClosed).toBe(true);
-    expect(data.record).toEqual({ wasDay: '2026-12-21', day: '2027-01-06' });
+    expect(data.record).toEqual({ wasDay: '2026-12-21' });
+    expect(data.recordDay).toBe('2027-01-06');
+  });
+
+  // П4: студента в этот простой предупреждали (`lapse.warned`) — запись
+  // «перестал учиться» ждёт, ментору перед ней придёт сообщение; не
+  // предупреждали — записи после паузы не обещаем, `recordDay` нет.
+  test.each([
+    { when: 'студента предупреждали', warned: true, recordDay: '2027-01-06' },
+    { when: 'студента не предупреждали', warned: false, recordDay: undefined },
+  ])('$when — recordDay: $recordDay', async ({ warned, recordDay }) => {
+    const data = await dataOf({}, stubOf(idleOf(pauseOf(), warned)));
+
+    expect(data.recordDay).toBe(recordDay);
+    expect(data.caseDay).toBe('2026-12-26');
   });
 });
 
@@ -218,11 +235,11 @@ describe('pauseReported — чтение при доставке', () => {
   test.each([
     {
       when: 'студент уже продлил — пауза другая',
-      stub: () => stubOf(idleOf(pauseOf('2026-12-30'))),
+      stub: () => stubOf(idleOf(pauseOf('2026-12-30'), true)),
     },
     {
       when: 'студент позанимался — паузы нет',
-      stub: () => stubOf(idleOf({ ...pauseOf(), current: undefined })),
+      stub: () => stubOf(idleOf({ ...pauseOf(), current: undefined }, true)),
     },
     {
       when: 'отказ чтения простоя',
@@ -233,7 +250,7 @@ describe('pauseReported — чтение при доставке', () => {
         ),
     },
   ])(
-    '$when — без «придёт дело», «запишем» и строки пауз; было из payload — есть',
+    '$when — без «придёт дело», «придёт сообщение», «запишем» (recordDay) и строки пауз; было из payload — есть',
     async ({ stub }) => {
       const data = await dataOf(
         {
@@ -245,6 +262,7 @@ describe('pauseReported — чтение при доставке', () => {
       );
 
       expect(data).not.toHaveProperty('caseDay');
+      expect(data).not.toHaveProperty('recordDay');
       expect(data).not.toHaveProperty('pauses');
       expect(data.record).toEqual({ wasDay: '2026-12-21' });
       expect(data.kind).toBe('extended');

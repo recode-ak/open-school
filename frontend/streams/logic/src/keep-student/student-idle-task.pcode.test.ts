@@ -492,8 +492,9 @@ describe('дело «не занимается» в «Моих задачах» 
     if (advice) {
       expect(data).toMatchObject({ leftLine: IDLE_PAUSE_TEXTS.advice });
     } else {
+      // П13: сроков потока в совете нет — их говорит строка «⏸ Паузы в потоке…» ниже.
       expect(data).toMatchObject({
-        leftLine: expect.stringContaining('30 дн.'),
+        leftLine: IDLE_PAUSE_TEXTS.noneLeftTask,
       });
       expect(data).not.toMatchObject({ leftLine: IDLE_PAUSE_TEXTS.advice });
     }

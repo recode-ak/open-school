@@ -69,7 +69,10 @@ export const PauseTermView = ScreenPresenter.of(PauseTermScreenDef, {
         .text(
           [
             PAUSE_TERM_TEXTS.gives,
-            ...PauseLines.mentorNew(data.mentorFromLastDay),
+            ...PauseLines.mentorNew(
+              data.mentorFromLastDay,
+              data.mentorKnows === true,
+            ),
             PAUSE_TERM_TEXTS.noReason,
           ].join(' '),
         )

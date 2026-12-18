@@ -73,6 +73,8 @@ export type RollbackRow = {
   readonly name: string;
   readonly pause: PauseKind;
   readonly lastDay: string;
+  /** Ментору сообщено о конце этой паузы (`mentorToldUntil`). */
+  readonly mentorTold: boolean;
   readonly days: number;
   readonly sends: readonly PriorSend[];
   readonly recordAt?: Timestamp;

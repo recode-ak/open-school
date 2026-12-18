@@ -28,7 +28,9 @@ const ADVICE_FROM = 2;
  * payload. Имя, поток и простой — от имени ментора; даты и счёт из простоя
  * — только пока пауза та же (`pause.current.lastDay` — день события):
  * позанимался или продлил до доставки — их нет, продление придёт своим
- * сообщением. Моменты — днём школы, зона — при сборке: у уведомления зоны
+ * сообщением; запись «перестал учиться» после паузы (`recordDay`) — только
+ * если студента в этот простой предупреждали (`lapse.warned`): тогда ментору
+ * до записи придёт сообщение, а не дело. Моменты — днём школы, зона — при сборке: у уведомления зоны
  * получателя нет. Отказ чтения — поля нет, сообщение уходит. Ссылка —
  * профиль студента.
  *
@@ -64,17 +66,13 @@ export class PauseReportedNotificationCode extends NotificationCode<Note> {
       ...(fresh?.mentorLearnsAt === undefined
         ? {}
         : { caseDay: this.zone.dayOf(fresh.mentorLearnsAt) }),
+      ...(fresh?.lapse?.warned === true
+        ? { recordDay: this.zone.dayOf(fresh.lapse.recordAt) }
+        : {}),
       ...(payload.idleNoticedAt === undefined ? {} : { idleClosed: true }),
       ...(payload.recordWasAt === undefined
         ? {}
-        : {
-            record: {
-              wasDay: this.zone.dayOf(payload.recordWasAt),
-              ...(fresh?.lapse === undefined
-                ? {}
-                : { day: this.zone.dayOf(fresh.lapse.recordAt) }),
-            },
-          }),
+        : { record: { wasDay: this.zone.dayOf(payload.recordWasAt) } }),
       ...(fresh !== undefined &&
       (payload.told === 'moved' || payload.number >= ADVICE_FROM)
         ? {

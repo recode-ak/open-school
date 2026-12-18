@@ -126,6 +126,7 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
     if (!stream.ok) return stream;
     const { pause, next, mentorFromLastDay, mentorToldLastDay } = idle.value;
     const view = pause.offer;
+    const mentorKnows = idle.value.mentorNoticedAt !== undefined;
     const extendable = PauseTermScreenCode.extendable(pause);
     return ok({
       title: stream.value.title,
@@ -136,6 +137,7 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
         ? PauseTermScreenCode.counted(idle.value, context.timeZone)
         : {}),
       ...(mentorFromLastDay === undefined ? {} : { mentorFromLastDay }),
+      ...(view === 'new' && mentorKnows ? { mentorKnows } : {}),
       ...(mentorToldLastDay === undefined ? {} : { mentorToldLastDay }),
       left: pause.leftDays,
       term: pause.termDays,
@@ -229,18 +231,24 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
   /**
    * Счёт простоя для вида «взять» (строки последствий SC-1, SC-4): прошлая
    * пауза в этом простое, дни в счёте (без пауз — домен), день
-   * предупреждения по зоне человека, если оно было.
+   * предупреждения по зоне человека, если оно было. Дни называем, когда
+   * студенту уже пришло «Учёба стоит» (`studentNoticedAt`), была пауза в
+   * простое или предупреждение: иначе пауза заранее, считать дни рано.
    */
   private static counted(
     idle: Idle,
     timeZone: string,
   ): Pick<Data, 'before' | 'days' | 'warnedDay'> {
-    const { pauseInIdleLastDay, days, lapse } = idle;
+    const { pauseInIdleLastDay, days, lapse, studentNoticedAt } = idle;
+    const named =
+      studentNoticedAt !== undefined ||
+      pauseInIdleLastDay !== undefined ||
+      lapse?.warned === true;
     return {
       ...(pauseInIdleLastDay === undefined
         ? {}
         : { before: pauseInIdleLastDay }),
-      ...(days > 0 ? { days } : {}),
+      ...(days > 0 && named ? { days } : {}),
       ...(lapse?.warned === true
         ? { warnedDay: LocalZone.of(timeZone).dayOf(lapse.warnAt) }
         : {}),

@@ -68,8 +68,8 @@ const BACK = 'Назад';
 const YES = 'Да';
 
 const STALLED_HEAD = '⚠️ Учёба в потоке «JS Core — Поток 2» стоит 5 дн.';
-const MENTOR_SOON = 'На 7-й день о простое узнает ментор';
-const MENTOR_KNOWS = 'Ментор уже знает о простое';
+const MENTOR_SOON = 'На 7-й день ментор узнает, что учёба стоит';
+const MENTOR_KNOWS = 'Ментор уже знает, что учёба стоит';
 const TO_STUDY = '▶️ К учёбе';
 const PAUSE = '⏸ Пауза';
 const TO_STUDY_EFFECT = `${TO_STUDY} — откроется твой шаг`;

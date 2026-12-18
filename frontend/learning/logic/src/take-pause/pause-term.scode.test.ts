@@ -371,13 +371,88 @@ describe('экран паузы — счёт без пауз', () => {
     expect(data.warnedDay).toBe('2026-12-17');
   });
 
-  test('без паузы в простое и предупреждения — только дни в счёте', async () => {
-    const data = dataOf(await open(kitOf(fresh(30), endsOf(30))));
+  test('без паузы в простое и предупреждения, студенту «Учёба стоит» пришло — только дни в счёте', async () => {
+    const kit = kitOf(fresh(30), endsOf(30));
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok({
+        ...idleOf(fresh(30), endsOf(30)),
+        days: 3,
+        studentNoticedAt: Date.UTC(2026, 11, 14, 5),
+      }),
+    );
 
-    expect(data.days).toBe(2);
+    const data = dataOf(await open(kit));
+
+    expect(data.days).toBe(3);
     expect('before' in data).toBe(false);
     expect('warnedDay' in data).toBe(false);
   });
+
+  // П2: дни без занятий называем, когда «Учёба стоит» пришло студенту, была
+  // пауза в этом простое или предупреждение; иначе пауза заранее — строка не нужна.
+  test.each([
+    {
+      when: 'отметки нет, 2 дня (пауза заранее)',
+      extra: {},
+      days: 2,
+      shown: false,
+    },
+    {
+      when: 'отметки нет, 3 дня — отметки обхода нет: строка не нужна',
+      extra: {},
+      days: 3,
+      shown: false,
+    },
+    {
+      when: 'студенту «Учёба стоит» пришло (studentNoticedAt)',
+      extra: { studentNoticedAt: Date.UTC(2026, 11, 14, 5) },
+      days: 3,
+      shown: true,
+    },
+    {
+      when: 'была пауза в этом простое (pauseInIdleLastDay), 1 день',
+      extra: { pauseInIdleLastDay: '2026-12-10' },
+      days: 1,
+      shown: true,
+    },
+    {
+      when: 'было предупреждение (lapse.warned), 1 день',
+      extra: {
+        lapse: {
+          warnAt: Date.UTC(2026, 11, 16, 19),
+          warned: true,
+          recordAt: Date.UTC(2026, 11, 20, 19),
+        },
+      },
+      days: 1,
+      shown: true,
+    },
+    {
+      when: 'предупреждение ещё не пришло (lapse.warned: false), отметки нет',
+      extra: {
+        lapse: {
+          warnAt: Date.UTC(2026, 11, 20, 19),
+          warned: false,
+          recordAt: Date.UTC(2026, 11, 24, 19),
+        },
+      },
+      days: 2,
+      shown: false,
+    },
+  ])(
+    'строка дней: $when — days в данных: $shown',
+    async ({ extra, days, shown }) => {
+      const kit = kitOf(fresh(30), endsOf(30));
+      kit.ucs.answer(GetStudentIdleUcDef, () =>
+        ok({ ...idleOf(fresh(30), endsOf(30)), days, ...extra }),
+      );
+
+      const data = dataOf(await open(kit));
+
+      expect('days' in data).toBe(shown);
+      if (shown) expect(data.days).toBe(days);
+    },
+  );
 
   test('дней в счёте нет и предупреждения не было — строк счёта нет', async () => {
     const kit = kitOf(fresh(30), endsOf(30));
@@ -531,6 +606,22 @@ describe('экран паузы — ментор', () => {
 
     expect(data.mentorFromLastDay).toBe('2026-12-25');
     expect(data).not.toHaveProperty('mentorToldLastDay');
+  });
+
+  test('взять: ментору уже сообщено о простое (mentorNoticedAt) — mentorKnows: true; не сообщено — поля нет (П1)', async () => {
+    const told = kitOf(fresh(), endsOf(30));
+    told.ucs.answer(GetStudentIdleUcDef, () =>
+      ok({
+        ...idleOf(fresh(), endsOf(30)),
+        mentorFromLastDay: '2026-12-17',
+        mentorNoticedAt: Date.UTC(2026, 11, 12, 5),
+      }),
+    );
+
+    expect(dataOf(await open(told)).mentorKnows).toBe(true);
+    expect(dataOf(await open(kitOf(fresh(), endsOf(30))))).not.toHaveProperty(
+      'mentorKnows',
+    );
   });
 
   test('продлить сообщённую ментору паузу: оба дня из чтения', async () => {

@@ -34,9 +34,13 @@ export const PAUSE_REPORTED_TEXTS = {
     '⏸ {name}: пауза в потоке{stream} изменена — была по {was}, стала по {date}',
   calm: 'Решать ничего не нужно.',
   caseDue: 'Если после паузы учёба так и будет стоять, {date} придёт дело.',
+  /** Студента в этот простой предупреждали: ментору придёт сообщение, а не дело. */
+  caseDueWarned:
+    'Если после паузы учёба так и будет стоять, {date} придёт сообщение, а {recordDate} запишем «перестал учиться».',
   idleClosed: 'Дело «не занимается» закрыто: студент на паузе.',
   record: 'Запись «перестал учиться» была на {was}; студент на паузе по {date}',
-  recordNext: 'Если и после паузы учёба будет стоять — запишем {date}',
+  recordNext:
+    'Если и после паузы учёба будет стоять — {date} придёт сообщение, а {recordDate} запишем.',
 } as const;
 
 /** Целое от нуля. */
@@ -110,11 +114,15 @@ export const PauseReportedNotificationDef = NotificationDef.define({
         v.description('Дело «не занимается» ждало — пауза его закрыла'),
       ),
     ),
+    recordDay: v.optional(
+      Day(
+        'Запись «перестал учиться», если и после паузы учёба будет стоять; есть — студента в этот простой предупреждали: в `caseDay` ментору придёт сообщение, а не дело',
+      ),
+    ),
     record: v.optional(
       v.pipe(
         v.object({
           wasDay: Day('Запись «перестал учиться», обещанная ментору до паузы'),
-          day: v.optional(Day('Запись, если и после паузы учёба будет стоять')),
         }),
         v.description(
           'Ментора предупреждали о записи «перестал учиться» — было → стало',
@@ -266,7 +274,22 @@ export const PauseReportedNotificationDef = NotificationDef.define({
         lastDay: '2027-05-21',
         advice: false,
         caseDay: '2027-05-24',
-        record: { wasDay: '2027-05-15', day: '2027-05-26' },
+        recordDay: '2027-05-26',
+        record: { wasDay: '2027-05-15' },
+      },
+    },
+    warned: {
+      label: 'Предупреждали, о записи ментору не сообщали',
+      description:
+        'Студента в этот простой предупреждали, ментору о записи не сообщали: вместо «придёт дело» — когда придёт сообщение и когда запишем «перестал учиться»; дни без точки сокращения.',
+      payload: { ...PAYLOAD, lastDay: '2027-05-21' },
+      data: {
+        ...NAMED,
+        kind: 'paused',
+        lastDay: '2027-05-21',
+        advice: false,
+        caseDay: '2027-05-24',
+        recordDay: '2027-05-26',
       },
     },
     stale: {
@@ -302,7 +325,8 @@ export const PauseReportedNotificationDef = NotificationDef.define({
         advice: true,
         caseDay: '2027-01-30',
         idleClosed: true,
-        record: { wasDay: '2027-01-12', day: '2027-02-03' },
+        recordDay: '2027-02-03',
+        record: { wasDay: '2027-01-12' },
         pauses: { count: 2, days: 21, term: 30 },
       },
     },

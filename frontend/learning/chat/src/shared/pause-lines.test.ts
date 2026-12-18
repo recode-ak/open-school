@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { PAUSE_TERM_TEXTS } from '@o-scl/ui';
 import { PauseLines } from './pause-lines';
 
 // Строки паузы: день школы — «23 дек.» (`LocalZone.shortDay`), в конце
@@ -20,5 +21,22 @@ describe('PauseLines.mentorExtend — строка о менторе у прод
         mentorToldLastDay: '2027-05-20',
       }),
     ).toEqual([]);
+  });
+});
+
+describe('PauseLines.mentorNew — строка о менторе у взятия', () => {
+  test('ментору уже сообщено — строка без даты, даже если день домена есть', () => {
+    expect(PauseLines.mentorNew('2027-05-27', true)).toEqual([
+      PAUSE_TERM_TEXTS.mentorAny,
+    ]);
+  });
+
+  test('не сообщено — строка с днём «27 мая» внутри фразы; дня нет — строки нет', () => {
+    const [line, ...rest] = PauseLines.mentorNew('2027-05-27', false);
+
+    expect(rest).toEqual([]);
+    expect(line).toContain('27 мая');
+    expect(line).not.toBe(PAUSE_TERM_TEXTS.mentorAny);
+    expect(PauseLines.mentorNew(undefined, false)).toEqual([]);
   });
 });

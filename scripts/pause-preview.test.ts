@@ -67,8 +67,10 @@ beforeAll(async () => {
   const who = (n: number) => people[n]?.uuid ?? '';
   const step = stream.contentSnapshot[0]?.lessons[0]?.stepIds[0] ?? '';
   await rollback.writeStudents([
-    // пауза идёт, простой 8 дней
-    studying(ID(11), stream, who(0), daysAgo(8), { pauses: [pause(2, 5)] }),
+    // пауза идёт, простой 8 дней, ментору о её конце сообщено
+    studying(ID(11), stream, who(0), daysAgo(8), {
+      pauses: [{ ...pause(2, 5), mentorToldUntil: AT + 5 * DAY }],
+    }),
     // пауза кончилась сроком, простой 35 дней, отметки после конца
     studying(ID(12), stream, who(1), daysAgo(35), {
       notices: MARKS,
@@ -207,6 +209,14 @@ describe('PausePreview.rollbackRows', () => {
     });
   });
 
+  it('ментору сообщено (mentorToldUntil паузы) — mentorTold: true; не сообщено — false', async () => {
+    const { rows, result } = await byName();
+
+    expect(result.get(rollbackNames[0] ?? '')?.mentorTold).toBe(true);
+    expect(result.get(rollbackNames[2] ?? '')?.mentorTold).toBe(false);
+    expect(rows.filter(({ mentorTold }) => mentorTold)).toHaveLength(1);
+  });
+
   it('порядок — по дате записи, при равной — по убыванию дней; без записи — в конце', async () => {
     const { rows } = await byName();
 
@@ -242,6 +252,7 @@ describe('PausePreview.render', () => {
           {
             ...row,
             pause: 'current',
+            mentorTold: true,
             days: 8,
             sends: ['stalled', 'idle'],
           },
@@ -249,6 +260,7 @@ describe('PausePreview.render', () => {
             ...row,
             name: 'Тимур',
             pause: 'term',
+            mentorTold: false,
             days: 35,
             sends: ['lapseWarning'],
             recordAt: SWEEP + 4 * DAY,
@@ -257,21 +269,29 @@ describe('PausePreview.render', () => {
             ...row,
             name: 'Марина',
             pause: 'term',
+            mentorTold: false,
             days: 40,
             sends: ['lapseReported', 'record'],
             recordAt: SWEEP,
           },
-          { ...row, name: 'Ольга', pause: 'term', days: 1, sends: [] },
+          {
+            ...row,
+            name: 'Ольга',
+            pause: 'term',
+            mentorTold: true,
+            days: 1,
+            sends: [],
+          },
         ],
         AT,
         zone,
       ),
     ).toEqual([
       'Паузы перед откатом на 15.01.2027 12:00 (UTC): что пришлёт прежний обход в первую ночь 15.01.2027 19:00 (UTC); личные данные — только координатору.',
-      '«Поток» · Андрей · пауза идёт, последний день 2027-01-05 · по прежнему правилу 8 дн. · пришлёт: «Учёба стоит», «не занимается»',
-      '«Поток» · Тимур · пауза кончилась сроком, последний день 2027-01-05 · по прежнему правилу 35 дн. · пришлёт: «скоро запишем» · запись 19.01.2027 19:00 (UTC)',
-      '«Поток» · Марина · пауза кончилась сроком, последний день 2027-01-05 · по прежнему правилу 40 дн. · пришлёт: ментору о записи, запись «перестал учиться» · запись 15.01.2027 19:00 (UTC)',
-      '«Поток» · Ольга · пауза кончилась сроком, последний день 2027-01-05 · по прежнему правилу 1 дн. · пришлёт: ничего',
+      '«Поток» · Андрей · пауза идёт, последний день 2027-01-05 · ментору сообщено: да · по прежнему правилу 8 дн. · пришлёт: «Учёба стоит», «не занимается»',
+      '«Поток» · Тимур · пауза кончилась сроком, последний день 2027-01-05 · ментору сообщено: нет · по прежнему правилу 35 дн. · пришлёт: «скоро запишем» · запись 19.01.2027 19:00 (UTC)',
+      '«Поток» · Марина · пауза кончилась сроком, последний день 2027-01-05 · ментору сообщено: нет · по прежнему правилу 40 дн. · пришлёт: ментору о записи, запись «перестал учиться» · запись 15.01.2027 19:00 (UTC)',
+      '«Поток» · Ольга · пауза кончилась сроком, последний день 2027-01-05 · ментору сообщено: да · по прежнему правилу 1 дн. · пришлёт: ничего',
       'Всего: 4',
     ]);
   });

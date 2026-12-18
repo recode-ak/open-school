@@ -64,9 +64,9 @@ const NOTICE = DefText.fill(STALLED_TEXTS.notice, {
 });
 const LEFT = DefText.fill(PAUSE_TEXTS.left, { left: 30, term: 30 });
 const MENTOR_SOON =
-  'На 7-й день о простое узнает ментор — может написать тебе и спросить, нужна ли помощь.';
+  'На 7-й день ментор узнает, что учёба стоит, — может написать тебе и спросить, нужна ли помощь.';
 const MENTOR_KNOWS =
-  'Ментор уже знает о простое — может написать тебе и спросить, нужна ли помощь.';
+  'Ментор уже знает, что учёба стоит, — может написать тебе и спросить, нужна ли помощь.';
 const NEXT = '📍 Следующий шаг: «Слои» (урок 2)';
 const ENDED = 'ℹ️ Решать уже не нужно: учёба в этом потоке уже закончилась.';
 const STEP = {
@@ -189,7 +189,7 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
     expect(callsOf(kit, 'getStream')).toEqual([{ streamId: STREAM }]);
   });
 
-  test('З-8. ментору уже сообщено — «Ментор уже знает о простое»', async () => {
+  test('З-8. ментору уже сообщено — «Ментор уже знает, что учёба стоит»', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>
       ok(idleOf({ days: 7, mentorNoticedAt: Date.UTC(2026, 11, 12, 5) })),

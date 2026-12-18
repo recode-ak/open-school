@@ -141,7 +141,7 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       description:
         'Обычный вид, пока пауза осталась в потоке (`offer: new`): экран срока паузы (сторис `takePause`); дело уходит, когда пауза взята.',
       hint: 'Скажи, что какое-то время учиться не сможешь',
-      effect: 'выберешь срок; пока она идёт, о простое не напишем',
+      effect: 'выберешь срок; пока она идёт, не напишем, что учёба стоит',
       to: (): readonly AnyScreenDef[] => [PauseTermScreenDef],
     },
     extend: {

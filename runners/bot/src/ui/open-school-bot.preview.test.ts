@@ -577,6 +577,7 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [PauseReportedNotificationDef, 'secondPause'],
   [PauseReportedNotificationDef, 'again'],
   [PauseReportedNotificationDef, 'record'],
+  [PauseReportedNotificationDef, 'warned'],
   [PauseReportedNotificationDef, 'stale'],
   [PauseReportedNotificationDef, 'long'],
   [StudentGroupLeftNotificationDef, 'left'],

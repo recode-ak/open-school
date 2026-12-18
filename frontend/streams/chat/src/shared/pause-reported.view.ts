@@ -35,15 +35,24 @@ export const PauseReportedView = NotificationPresenter.for(
             : LocalZone.shortDay(data.wasDay),
     });
     const second = [data.advice ? IDLE_MENTOR_ADVICE : T.calm];
-    if (data.caseDay !== undefined) {
-      second.push(
-        DefText.fill(T.caseDue, { date: LocalZone.shortDay(data.caseDay) }),
-      );
+    // Ментору уже сообщали о записи, студента предупреждали — «придёт
+    // сообщение» говорит строка записи (`recordNext`), здесь её не повторяем.
+    const inRecordLine =
+      data.record !== undefined && data.recordDay !== undefined;
+    if (data.caseDay !== undefined && !inRecordLine) {
+      second.push(PauseReportedLines.caseLine(data.caseDay, data.recordDay));
     }
     const lines = [first, second.join(' ')];
     if (data.idleClosed === true) lines.push(T.idleClosed);
     if (data.record !== undefined) {
-      lines.push(PauseReportedLines.record(data.record, data.lastDay));
+      lines.push(
+        PauseReportedLines.record(
+          data.record,
+          data.lastDay,
+          data.caseDay,
+          data.recordDay,
+        ),
+      );
     }
     if (data.pauses !== undefined) {
       const { count, days, term } = data.pauses;
@@ -58,21 +67,42 @@ class PauseReportedLines {
   private constructor() {}
 
   /**
+   * Когда придёт дело, если учёба так и будет стоять; студента предупреждали
+   * (`recordDay`) — вместо дела сообщение, а запись — в свой день.
+   */
+  static caseLine(caseDay: string, recordDay: string | undefined): string {
+    const T = PAUSE_REPORTED_TEXTS;
+    const date = LocalZone.shortDay(caseDay);
+    return recordDay === undefined
+      ? DefText.fill(T.caseDue, { date })
+      : DefText.fill(T.caseDueWarned, {
+          date,
+          recordDate: LocalZone.shortDay(recordDay),
+        });
+  }
+
+  /**
    * Запись «было → стало»: на какой день была, по какой день пауза и — если
-   * чтение свежее — когда запишем после неё.
+   * чтение свежее, а студента предупреждали, — когда придёт сообщение и когда
+   * запишем после паузы.
    */
   static record(
-    record: { readonly wasDay: string; readonly day?: string },
+    record: { readonly wasDay: string },
     lastDay: string,
+    caseDay: string | undefined,
+    recordDay: string | undefined,
   ): string {
     const T = PAUSE_REPORTED_TEXTS;
     const was = DefText.fill(T.record, {
       was: LocalZone.shortDay(record.wasDay),
       date: PauseReportedLines.end(lastDay),
     });
-    return record.day === undefined
+    return caseDay === undefined || recordDay === undefined
       ? was
-      : `${was} ${DefText.fill(T.recordNext, { date: PauseReportedLines.end(record.day) })}`;
+      : `${was} ${DefText.fill(T.recordNext, {
+          date: LocalZone.shortDay(caseDay),
+          recordDate: LocalZone.shortDay(recordDay),
+        })}`;
   }
 
   /** День в конце фразы: «23 дек.», «27 мая.». */

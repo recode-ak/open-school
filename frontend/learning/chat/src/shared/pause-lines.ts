@@ -55,10 +55,12 @@ export class PauseLines {
   }
 
   /**
-   * Строка о менторе у вида «взять»: с какого последнего дня паузы ему придёт
-   * одно сообщение; дня нет — строки нет.
+   * Строка о менторе у вида «взять»: ему уже сообщено о простое — сообщение
+   * придёт при любом сроке, без дня; иначе с какого последнего дня паузы ему
+   * придёт одно сообщение; дня нет — строки нет.
    */
-  static mentorNew(fromDay: string | undefined): string[] {
+  static mentorNew(fromDay: string | undefined, knows: boolean): string[] {
+    if (knows) return [PAUSE_TERM_TEXTS.mentorAny];
     return fromDay === undefined
       ? []
       : [

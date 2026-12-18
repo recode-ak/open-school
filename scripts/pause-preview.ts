@@ -172,6 +172,7 @@ export class PausePreview {
         name: names.get(view.userId) ?? NO_NAME,
         pause: kind,
         lastDay: day.lastDayBefore(pause.until),
+        mentorTold: pause.mentorToldUntil !== undefined,
         days: night.days,
         sends: night.sends,
         ...(night.recordAt === undefined ? {} : { recordAt: night.recordAt }),
@@ -213,6 +214,7 @@ export class PausePreview {
         row.pause === 'current'
           ? `пауза идёт, последний день ${row.lastDay}`
           : `пауза кончилась сроком, последний день ${row.lastDay}`;
+      const told = `ментору сообщено: ${row.mentorTold ? 'да' : 'нет'}`;
       const sends =
         row.sends.length === 0
           ? 'ничего'
@@ -220,7 +222,7 @@ export class PausePreview {
       const record =
         row.recordAt === undefined ? '' : ` · запись ${when(row.recordAt)}`;
       lines.push(
-        `«${row.streamTitle}» · ${row.name} · ${pause} · по прежнему правилу ${row.days} дн. · пришлёт: ${sends}${record}`,
+        `«${row.streamTitle}» · ${row.name} · ${pause} · ${told} · по прежнему правилу ${row.days} дн. · пришлёт: ${sends}${record}`,
       );
     }
     lines.push(`Всего: ${rows.length}`);

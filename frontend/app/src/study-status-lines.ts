@@ -132,15 +132,16 @@ export class StudyStatusLines {
   }
 
   /**
-   * «N дн.» с началом счёта и паузой простоя: «5 дн., с 13 дек.», «12 дн., не
-   * считая паузы по 23 дек.»; обе — «с» первой.
+   * «N дн.» с паузой простоя и началом счёта: «5 дн.; счёт — с 13 дек.»,
+   * «12 дн., не считая паузы по 23 дек.; счёт — с 13 дек.»; начала счёта нет —
+   * без второй части.
    */
   private static idleDays(status: StudyStatusLine, zone: LocalZone): string {
     const from =
       status.from === undefined
         ? ''
-        : `, с ${zone.formatShortDate(status.from)}`;
-    return `${status.days ?? 0} дн.${from}${PauseExcept.inner(status.pauseLastDay)}`;
+        : `; счёт — с ${zone.formatShortDate(status.from)}`;
+    return `${status.days ?? 0} дн.${PauseExcept.inner(status.pauseLastDay)}${from}`;
   }
 
   /** День школы «23 дек.»; нет дня — пусто (данные экрана без него не бывают). */

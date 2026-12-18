@@ -146,13 +146,13 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
 
   /**
    * Совет о паузе под советом связаться: паузу можно взять (новую или
-   * продлить) — подсказать её студенту; не осталось — сказать это со сроком
-   * потока; взять нельзя по другой причине — строки нет.
+   * продлить) — подсказать её студенту; не осталось — сказать это (срок
+   * потока — в строке пауз дела); взять нельзя по другой причине — строки нет.
    */
   private static leftLine(pause: IdleAnswer['pause']): string {
     if (pause.offer !== 'none') return IDLE_PAUSE_TEXTS.advice;
     if (pause.noneReason !== 'no_left') return '';
-    return `${DefText.fill(IDLE_PAUSE_TEXTS.noneLeft, { termDays: pause.termDays })}.`;
+    return IDLE_PAUSE_TEXTS.noneLeftTask;
   }
 
   /**
