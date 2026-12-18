@@ -170,6 +170,15 @@ export const StudentErrors = ErrorDef.define('STUDENT', {
     description:
       'Ментору о простое не сообщено (или студент вернулся к учёбе и цепочка сброшена): решать «Оставить» не о чем.',
   },
+  ON_PAUSE: {
+    kind: 'conflict',
+    label: 'Студент на паузе — решать не о чем.',
+    description:
+      'Студент сам взял паузу: пока она идёт, о простое не пишут и дела «не занимается» нет.',
+    payload: v.object({
+      lastDay: F.string('Последний день идущей паузы — ГГГГ-ММ-ДД дня школы'),
+    }),
+  },
   ALREADY_KEPT: {
     kind: 'conflict',
     label: 'Решение «Оставить» уже принято',

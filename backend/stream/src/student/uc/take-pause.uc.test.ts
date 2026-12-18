@@ -56,15 +56,18 @@ beforeEach(() => {
 });
 
 describe('TakePauseUc — сам студент берёт паузу', () => {
-  it('«1w»: пауза до начала дня школы через 7 дней, запись и событие pauseTaken', async () => {
+  it('«1w»: пауза до начала дня школы через 7 дней, запись, pauseTaken; заходит за день дела ментору (9.06) — pauseReported', async () => {
     const until = Date.UTC(2026, 5, 10, 19); // 11.06 00:00 школы
 
     expect(expectOk(await take())).toEqual({
       result: 'taken',
       until,
       lastDay: '2026-06-10',
+      mentor: 'first',
     });
-    expect(stored().pauses).toEqual([{ takenAt: NOW, until, extensions: 0 }]);
+    expect(stored().pauses).toEqual([
+      { takenAt: NOW, until, extensions: 0, mentorToldUntil: until },
+    ]);
     expect(env.ctx.published.map((e) => [e.name, e.payload])).toEqual([
       [
         'stream.student.pauseTaken',
@@ -75,6 +78,18 @@ describe('TakePauseUc — сам студент берёт паузу', () => {
           until,
           lastDay: '2026-06-10',
           number: 1,
+        },
+      ],
+      [
+        'stream.student.pauseReported',
+        {
+          studentId: STUDENT,
+          userId: USER,
+          streamId: STREAM,
+          lastDay: '2026-06-10',
+          told: 'first',
+          number: 1,
+          extensions: 0,
         },
       ],
     ]);
@@ -92,9 +107,11 @@ describe('TakePauseUc — продление', () => {
       result: 'extended',
       until: Date.UTC(2026, 5, 14, 19),
       lastDay: '2026-06-14',
+      mentor: 'first',
     });
     expect(env.ctx.published.map((e) => e.name)).toEqual([
       'stream.student.pauseExtended',
+      'stream.student.pauseReported',
     ]);
   });
 });
@@ -119,7 +136,12 @@ describe('TakePauseUc — «как было» и даты цепочки', () =>
 
     expect(
       expectOk(await take({ term: 'asBefore', seenUntil: until })),
-    ).toEqual({ result: 'extended', until, lastDay: '2026-06-07' });
+    ).toEqual({
+      result: 'extended',
+      until,
+      lastDay: '2026-06-07',
+      mentor: 'none',
+    });
   });
 
   it('до паузы было предупреждение о записи — в ответе даты цепочки после паузы', async () => {

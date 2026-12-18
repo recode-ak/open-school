@@ -250,4 +250,18 @@ describe('StudentState — паузы в учёбе (К-16)', () => {
     expect(result.output).not.toHaveProperty('pauses');
     expect(result.output).toEqual(previousShape);
   });
+
+  it.each([
+    ['без сообщения ментору — ключа нет, без умолчания', {}],
+    ['сообщено ментору — конец на месте', { mentorToldUntil: T + 8 * DAY }],
+  ])('охранный: пауза %s', (_, told) => {
+    const pauses = [
+      { takenAt: T + DAY, until: T + 8 * DAY, extensions: 0, ...told },
+    ];
+
+    const result = parse({ ...previousShape, pauses });
+
+    expect(result.success).toBe(true);
+    expect(result.output).toEqual({ ...previousShape, pauses });
+  });
 });

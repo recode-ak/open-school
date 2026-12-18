@@ -352,7 +352,9 @@ describe('GetStudentProgressUc — пауза', () => {
       studentState('active', {
         steps: [done(STEP_1), issued(STEP_2)],
         currentStepId: STEP_2,
-        pauses: [{ takenAt: T0 - DAY, until, extensions: 0 }],
+        pauses: [
+          { takenAt: T0 - DAY, until, extensions: 0, mentorToldUntil: until },
+        ],
       }),
     );
   });
@@ -372,8 +374,19 @@ describe('GetStudentProgressUc — пауза', () => {
         offer: 'extend',
       });
       expect(Object.keys(res.progress?.pause ?? {}).sort()).toEqual(PAUSE_KEYS);
+      expect(Object.keys(res.progress?.pause.current ?? {}).sort()).toEqual([
+        'extensions',
+        'lastDay',
+        'number',
+        'until',
+      ]);
       expect(res.progress).not.toHaveProperty('ends');
-      for (const key of ['mentorLearnsAt', 'pauseInIdleLastDay']) {
+      for (const key of [
+        'mentorLearnsAt',
+        'pauseInIdleLastDay',
+        'mentorFromLastDay',
+        'mentorToldLastDay',
+      ]) {
         expect(res).not.toHaveProperty(key);
         expect(res.progress).not.toHaveProperty(key);
       }

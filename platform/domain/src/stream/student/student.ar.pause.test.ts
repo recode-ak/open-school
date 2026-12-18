@@ -68,9 +68,14 @@ describe('StudentAr.takePause — новая пауза', () => {
     const taken = expectOk(ar.takePause({ days: 14 }, LEARNING, ORAL, T0));
 
     const until = Date.UTC(2026, 5, 14, 19); // 15.06 00:00 школы
-    expect(taken).toEqual({ result: 'taken', until, lastDay: '2026-06-14' });
+    expect(taken).toEqual({
+      result: 'taken',
+      until,
+      lastDay: '2026-06-14',
+      mentor: 'first',
+    });
     expect(ar.snapshot().pauses).toEqual([
-      { takenAt: T0, until, extensions: 0 },
+      { takenAt: T0, until, extensions: 0, mentorToldUntil: until },
     ]);
     expect(ar.snapshot().notices).toEqual([]);
     expect(ar.snapshot().mentorKeep).toBeUndefined();
@@ -81,6 +86,13 @@ describe('StudentAr.takePause — новая пауза', () => {
         until,
         lastDay: '2026-06-14',
         number: 1,
+      }),
+      StudentEvents.pauseReported.make({
+        ...ids,
+        lastDay: '2026-06-14',
+        told: 'first',
+        number: 1,
+        extensions: 0,
       }),
     ]);
   });
@@ -100,14 +112,24 @@ describe('StudentAr.takePause — продление идущей', () => {
       result: 'extended',
       until,
       lastDay: '2026-06-21',
+      mentor: 'first',
     });
-    expect(ar.snapshot().pauses).toEqual([pause({ until, extensions: 1 })]);
+    expect(ar.snapshot().pauses).toEqual([
+      pause({ until, extensions: 1, mentorToldUntil: until }),
+    ]);
     expect(ar.pullEvents()).toEqual([
       StudentEvents.pauseExtended.make({
         ...ids,
         until,
         lastDay: '2026-06-21',
         wasLastDay: '2026-06-14',
+        number: 1,
+        extensions: 1,
+      }),
+      StudentEvents.pauseReported.make({
+        ...ids,
+        lastDay: '2026-06-21',
+        told: 'first',
         number: 1,
         extensions: 1,
       }),

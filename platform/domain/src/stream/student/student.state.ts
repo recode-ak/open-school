@@ -115,7 +115,9 @@ export const STUDY_PAUSE_ENDINGS = [
  * `ended`, а не пара полей: несогласованной пары не бывает по форме.
  * Без `ended` при `at ≥ until` — кончилась сроком в `until` (`StudyPauses`).
  * Взята снова после занятия в тот же день — `resumedAt`: для счёта простоя
- * пауза идёт с него, дни паузы — по-прежнему от `takenAt`.
+ * пауза идёт с него, дни паузы — по-прежнему от `takenAt`. Конец, о котором
+ * сообщено ментору (правило 11), — `mentorToldUntil`: сдвиг конца даёт новое
+ * сообщение.
  */
 export const StudyPauseVo = v.pipe(
   v.object({
@@ -128,6 +130,9 @@ export const StudyPauseVo = v.pipe(
       F.timestamp(
         'повторного взятия после занятия в тот же день: простой считается от него',
       ),
+    ),
+    mentorToldUntil: v.optional(
+      F.timestamp('конца паузы, о котором сообщено ментору'),
     ),
     ended: v.optional(
       v.pipe(

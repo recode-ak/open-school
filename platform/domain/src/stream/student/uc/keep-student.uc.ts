@@ -17,7 +17,7 @@ export const KeepStudentUcDef = UseCaseDef.define({
   name: 'keepStudent',
   label: 'Оставить студента в потоке',
   description:
-    'Ментор потока оставляет студента, который не занимается: со сроком напоминания (1d–8w) или без срока до нового простоя; студенту приходит уведомление. Отказ, если студент снова занимается, не учится, ждёт итога или решение уже принято.',
+    'Ментор потока оставляет студента, который не занимается: со сроком напоминания (1d–8w) или без срока до нового простоя; студенту приходит уведомление. Отказ, если студент на паузе, снова занимается, не учится, ждёт итога или решение уже принято.',
   type: 'command',
   aggregate: StudentArDef,
   callers: ['user'],
@@ -38,6 +38,7 @@ export const KeepStudentUcDef = UseCaseDef.define({
     StreamErrors.NOT_FOUND,
     StudentErrors.NOT_STUDYING,
     StudentErrors.AWAITS_OUTCOME,
+    StudentErrors.ON_PAUSE,
     StudentErrors.IDLE_RESUMED,
     StudentErrors.ALREADY_KEPT,
   ],

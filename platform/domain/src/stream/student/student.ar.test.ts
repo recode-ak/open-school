@@ -1471,6 +1471,7 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
       days: 1,
       stalled: false,
       idle: false,
+      mentorLearnsAt: Date.UTC(2026, 5, 8, 19), // обход 7-го дня от зачисления
     });
   });
 });
@@ -1487,7 +1488,7 @@ describe('StudentAr.keep — «Оставить»', () => {
   it('Д-5: со сроком — mentorKeep {at, until}, mentorKept {until}, отметки не тронуты; дело ментора больше не ждёт', () => {
     const ar = restore('active', { notices });
 
-    expectOk(ar.keep(UNTIL, LEARNING, KEPT_AT));
+    expectOk(ar.keep(UNTIL, LEARNING, ORAL, KEPT_AT));
 
     expect(ar.snapshot().mentorKeep).toEqual({ at: KEPT_AT, until: UNTIL });
     expect(ar.snapshot().notices).toEqual(notices);
@@ -1501,7 +1502,7 @@ describe('StudentAr.keep — «Оставить»', () => {
   it('Д-5: без срока — mentorKeep {at}, событие без until', () => {
     const ar = restore('active', { notices });
 
-    expectOk(ar.keep(undefined, LEARNING, KEPT_AT));
+    expectOk(ar.keep(undefined, LEARNING, ORAL, KEPT_AT));
 
     expect(ar.snapshot().mentorKeep).toEqual({ at: KEPT_AT });
     expect(ar.pullEvents()).toEqual([StudentEvents.mentorKept.make(ids)]);
@@ -1564,7 +1565,7 @@ describe('StudentAr.keep — «Оставить»', () => {
     (_, status, extra, facts, code) => {
       const ar = restore(status, extra);
 
-      expectErr(ar.keep(UNTIL, facts, at(9)), code);
+      expectErr(ar.keep(UNTIL, facts, ORAL, at(9)), code);
 
       expect(ar.snapshot()).toEqual(stored(status, extra));
       expect(ar.pullEvents()).toEqual([]);
@@ -1616,7 +1617,7 @@ describe('StudentAr.keep — «Оставить»', () => {
     const ar = restore('active', {
       notices: [student, { kind: 'inactivity_warn_mentor', sentAt: MARK }],
     });
-    expectOk(ar.keep(UNTIL, LEARNING, MARK));
+    expectOk(ar.keep(UNTIL, LEARNING, ORAL, MARK));
 
     expect(ar.idleCase(LEARNING)).toBe(false);
     expect(ar.needsInactivityNotice(UNTIL, LEARNING)).toBe(true);
@@ -3053,7 +3054,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
   it('Д-9: «Оставить» со сроком и без — поле не трогает, цепочка 30/32/34 как без решения', () => {
     for (const until of [at(40), undefined]) {
       const ar = idle();
-      expectOk(ar.keep(until, LEARNING, at(8)));
+      expectOk(ar.keep(until, LEARNING, ORAL, at(8)));
       pull(ar);
 
       expect(sweep(ar, at(30)).map(([name]) => name)).toEqual([
@@ -3070,7 +3071,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
     const lapseWarnings = { studentAt: at(30) };
     const ar = idle({ lapseWarnings });
 
-    expectOk(ar.keep(undefined, LEARNING, at(31)));
+    expectOk(ar.keep(undefined, LEARNING, ORAL, at(31)));
 
     expect(ar.snapshot().lapseWarnings).toEqual(lapseWarnings);
   });

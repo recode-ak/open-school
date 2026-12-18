@@ -93,6 +93,7 @@ describe('GetStudentIdleUc', () => {
         offer: 'new' as const,
       },
       ends: { week: '2026-06-16', twoWeeks: '2026-06-23', left: '2026-07-09' },
+      mentorFromLastDay: '2026-06-10', // ментору сообщено — любая пауза с сегодня
     };
 
     expect(expectOk(await read(owner))).toEqual(expected);
@@ -266,5 +267,26 @@ describe('GetStudentIdleUc — после паузы', () => {
     expect(idle.days).toBe(1);
     expect(idle.pauseInIdleLastDay).toBe('2026-06-09');
     expect(idle.mentorLearnsAt).toBeUndefined();
+  });
+});
+
+describe('GetStudentIdleUc — пауза глазами ментора', () => {
+  it('на паузе, о которой сообщено: с какого дня паузы сообщат и сообщённый день — днями школы', async () => {
+    const until = Date.UTC(2026, 5, 14, 19); // 15.06 00:00 школы
+    env.seedStudents(
+      learner({
+        notices: [],
+        pauses: [
+          { takenAt: NOW - DAY, until, extensions: 0, mentorToldUntil: until },
+        ],
+      }),
+    );
+
+    const idle = expectOk(await read(mentor));
+
+    expect(idle).toMatchObject({
+      mentorFromLastDay: '2026-06-10',
+      mentorToldLastDay: '2026-06-14',
+    });
   });
 });

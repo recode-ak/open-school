@@ -48,6 +48,8 @@ import { StudyPauses } from './study-pauses';
 import type {
   PauseEnded,
   PauseEnds,
+  PauseMentorDays,
+  PauseMentorTold,
   PauseNoneReason,
   PauseRefusal,
   PauseRequest,
@@ -68,6 +70,7 @@ const {
   NOT_STUDYING,
   NOT_COMPLETABLE,
   NOT_COMPLETED,
+  ON_PAUSE,
   NEXT_NOT_ALLOWED,
   NOTHING_TO_RETURN,
   PAUSE_CHANGED,
@@ -747,27 +750,24 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Простой на момент `at`: полные дни без пауз, ждут ли дела студента и
-   * ментора, отметки обхода, решение «Оставить», прогноз цепочки срока; на
-   * паузе или после паузы в этом простое — когда о непришедшем узнает ментор
-   * (обход через 2 полных дня после конца, пока ему не сообщено) и конец
-   * паузы простоя — одно чтение для карточек дел.
+   * ментора, отметки обхода, решение «Оставить», прогноз цепочки срока;
+   * когда узнает ментор, пока ему не сообщено: на паузе — обход через 2
+   * полных дня после её конца, иначе — день дела без паузы (`mentorDueAt`);
+   * конец паузы простоя — одно чтение для карточек дел.
    */
   idleState(at: Timestamp, facts: InactivityFacts): IdleState {
     const studentNoticedAt = this.noticedAt('inactivity_warn_student');
     const mentorNoticedAt = this.noticedAt('inactivity_warn_mentor');
     const keep = this.state.mentorKeep;
     const lapse = this.lapseOutlook(at, facts);
-    const inIdle = this.pauseInIdle(at);
-    const pause = this.pauseAt(at) ?? inIdle;
+    const current = this.pauseAt(at);
     const mentorLearnsAt =
-      pause === undefined ||
-      mentorNoticedAt !== undefined ||
-      !this.studyGoes(facts)
+      mentorNoticedAt !== undefined || !this.studyGoes(facts)
         ? undefined
-        : this.nextSweep(
-            StudyPauses.endOf(pause) + REPORT_AFTER_PAUSE_DAYS * DAY_MS,
-          );
-    const pauseInIdleUntil = inIdle?.until;
+        : current === undefined
+          ? this.mentorDueAt(at)
+          : this.nextSweep(current.until + REPORT_AFTER_PAUSE_DAYS * DAY_MS);
+    const pauseInIdleUntil = this.pauseInIdle(at)?.until;
     return {
       days: this.inactiveDays(at),
       stalled: this.stalledCase(facts),
@@ -1439,6 +1439,29 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
+   * Пауза глазами ментора на `at` для экрана срока — тем же правилом, что
+   * `takePause` (`mentorDueAt` без продлеваемой паузы): с какого последнего
+   * дня паузы ментору придёт сообщение (не раньше сегодня — дело уже было) и
+   * какой день продлеваемой паузы ему сообщён. Паузу взять нельзя —
+   * `undefined`.
+   */
+  pauseMentor(
+    at: Timestamp,
+    facts: InactivityFacts,
+    day: SchoolDay,
+  ): PauseMentorDays | undefined {
+    if (this.pauseEnds(at, facts, day) === undefined) return undefined;
+    const target = this.pauses(day).extendable(at);
+    const told = target?.mentorToldUntil;
+    return {
+      mentorFromLastDay: day.dayOf(Math.max(this.mentorDueAt(at, target), at)),
+      ...(told === undefined
+        ? {}
+        : { mentorToldLastDay: day.lastDayBefore(told) }),
+    };
+  }
+
+  /**
    * «Взять паузу» студентом. Есть продлеваемая пауза (`StudyPauses.extendable`:
    * идёт или кончилась сегодня сроком или занятием) — продление встык
    * (`pauseExtended`): конец — от прежнего, кончилась занятием — от сегодня
@@ -1485,10 +1508,23 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       target !== undefined &&
       target !== pauses.current(at) &&
       target !== this.pauseInIdle(at);
+    const mentor = this.mentorTold(target, until, at);
+    const toldUntil = target?.mentorToldUntil;
+    const previous = this.pauseInIdleBefore(at, target);
+    // Что было у ментора до паузы — взятие снимает цепочку, после не прочесть
+    const idleNoticedAt = this.idleCase(facts)
+      ? this.noticedAt('inactivity_warn_mentor')
+      : undefined;
+    const recordWasAt =
+      this.validLapseWarnings(at, facts)?.mentorAt === undefined
+        ? undefined
+        : this.lapseOutlook(at, facts)?.recordAt;
     const taken = this.change(at, (draft, emit) => {
       this.clearIdle(draft);
       const list = draft.pauses ?? [];
       const last = list.at(-1);
+      let pause: StudyPause;
+      let result: PauseTaken['result'];
       if (target !== undefined && last !== undefined) {
         // Кончилась сегодня сроком или занятием — та же пауза снова идёт;
         // после неё было занятие (её нет в нынешнем простое) — простой уже
@@ -1507,22 +1543,46 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
             extensions: last.extensions,
           }),
         );
-        return ok({ result: 'extended' as const, until, lastDay });
+        pause = last;
+        result = 'extended';
+      } else {
+        const expired = StudyPauses.expiredOf(list, at);
+        if (expired !== undefined) {
+          expired.ended = { at: expired.until, by: 'term' };
+        }
+        pause = { takenAt: at, until, extensions: 0 };
+        draft.pauses = [...list, pause];
+        emit(
+          StudentEvents.pauseTaken.make({
+            ...this.ref(),
+            until,
+            lastDay,
+            number: draft.pauses.length,
+          }),
+        );
+        result = 'taken';
       }
-      const expired = StudyPauses.expiredOf(list, at);
-      if (expired !== undefined) {
-        expired.ended = { at: expired.until, by: 'term' };
+      if (mentor !== 'none') {
+        pause.mentorToldUntil = until;
+        emit(
+          StudentEvents.pauseReported.make({
+            ...this.ref(),
+            lastDay,
+            told: mentor,
+            ...(toldUntil === undefined
+              ? {}
+              : { toldLastDay: day.lastDayBefore(toldUntil) }),
+            number: (draft.pauses ?? []).indexOf(pause) + 1,
+            extensions: pause.extensions,
+            ...(previous === undefined
+              ? {}
+              : { previousLastDay: pauses.lastDay(previous) }),
+            ...(idleNoticedAt === undefined ? {} : { idleNoticedAt }),
+            ...(recordWasAt === undefined ? {} : { recordWasAt }),
+          }),
+        );
       }
-      draft.pauses = [...list, { takenAt: at, until, extensions: 0 }];
-      emit(
-        StudentEvents.pauseTaken.make({
-          ...this.ref(),
-          until,
-          lastDay,
-          number: draft.pauses.length,
-        }),
-      );
-      return ok({ result: 'taken' as const, until, lastDay });
+      return ok({ result, until, lastDay, mentor });
     });
     const after = warned ? this.lapseOutlook(at, facts) : undefined;
     if (!taken.ok || after === undefined) return taken;
@@ -1536,17 +1596,20 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * «Оставить» ментора: решение `{at, until?}` глушит дело «не занимается»
    * до `until` (нет — до нового простоя), событие `mentorKept`; отметки не
    * трогаются. Отказы по порядку: не учится или поток не идёт —
-   * `NOT_STUDYING`; ждёт итога — `AWAITS_OUTCOME`; ментору не сообщено —
-   * `IDLE_RESUMED`; дело не ждёт, решение действует — `ALREADY_KEPT`.
+   * `NOT_STUDYING`; ждёт итога — `AWAITS_OUTCOME`; пауза идёт — `ON_PAUSE`
+   * с её последним днём школы (`day`); ментору не сообщено — `IDLE_RESUMED`;
+   * дело не ждёт, решение действует — `ALREADY_KEPT`.
    */
   keep(
     until: Timestamp | undefined,
     facts: InactivityFacts,
+    day: SchoolDay,
     at: Timestamp,
   ): Result<
     void,
     | ErrorOf<typeof NOT_STUDYING>
     | ErrorOf<typeof AWAITS_OUTCOME>
+    | ErrorOf<typeof ON_PAUSE>
     | ErrorOf<typeof IDLE_RESUMED>
     | ErrorOf<typeof ALREADY_KEPT>
   > {
@@ -1554,6 +1617,10 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       return NOT_STUDYING.err();
     }
     if (facts.awaitsOutcome) return AWAITS_OUTCOME.err();
+    const pause = this.pauseAt(at);
+    if (pause !== undefined) {
+      return ON_PAUSE.err({ lastDay: day.lastDayBefore(pause.until) });
+    }
     if (this.noticedAt('inactivity_warn_mentor') === undefined) {
       return IDLE_RESUMED.err();
     }
@@ -1877,6 +1944,57 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return since === undefined
       ? undefined
       : StudyPauses.inIdleOf(this.state.pauses ?? [], since, at);
+  }
+
+  /**
+   * Что сообщить ментору о паузе `target` (продлеваемой; нет — новой) с
+   * концом `until` (правило 11): ментору сообщён конец — любой его сдвиг
+   * (и раньше, и ниже порога: у ментора неверная дата), тот же — ничего; не
+   * сообщён — впервые, если пауза заходит за день дела ментору без неё
+   * (`mentorDueAt`).
+   */
+  private mentorTold(
+    target: StudyPause | undefined,
+    until: Timestamp,
+    at: Timestamp,
+  ): PauseMentorTold {
+    const told = target?.mentorToldUntil;
+    if (told !== undefined) return told === until ? 'none' : 'moved';
+    return until > this.mentorDueAt(at, target) ? 'first' : 'none';
+  }
+
+  /**
+   * День дела ментору без паузы `without` (правило 11) — тот же порог, что
+   * у обхода (`dueNotices`): ментору сообщено — момент отметки (прошёл);
+   * была другая пауза в нынешнем простое — обход через 2 полных дня после её
+   * конца; иначе — обход, когда от начала простоя станет 7 полных суток (нет
+   * начала — от зачисления, как у обхода).
+   */
+  private mentorDueAt(at: Timestamp, without?: StudyPause): Timestamp {
+    const noticed = this.noticedAt('inactivity_warn_mentor');
+    if (noticed !== undefined) return noticed;
+    const prior = this.pauseInIdleBefore(at, without);
+    if (prior !== undefined) {
+      return this.nextSweep(
+        StudyPauses.endOf(prior) + REPORT_AFTER_PAUSE_DAYS * DAY_MS,
+      );
+    }
+    const since = this.idleSince() ?? this.state.enrolledAt;
+    return this.nextSweep(since + REPORT_AFTER_DAYS * DAY_MS);
+  }
+
+  /**
+   * Пауза нынешнего простоя в `at`, кроме `without`: для продлеваемой паузы
+   * — прошлая перед ней (`StudyPauses.inIdleOf` списка без неё).
+   */
+  private pauseInIdleBefore(
+    at: Timestamp,
+    without: StudyPause | undefined,
+  ): StudyPause | undefined {
+    const since = this.idleSince();
+    if (since === undefined) return undefined;
+    const list = (this.state.pauses ?? []).filter((p) => p !== without);
+    return StudyPauses.inIdleOf(list, since, at);
   }
 
   /**

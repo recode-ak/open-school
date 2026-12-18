@@ -151,3 +151,20 @@ describe('KeepStudentUc — отказы', () => {
     untouched();
   });
 });
+
+describe('KeepStudentUc — на паузе', () => {
+  it('пауза идёт — STUDENT_ON_PAUSE с последним днём школы, запись не тронута', async () => {
+    const until = Date.UTC(2026, 5, 13, 19); // 14.06 00:00 школы
+    env.seedStudents(
+      idle({
+        notices: [],
+        pauses: [{ takenAt: NOW - DAY, until, extensions: 0 }],
+      }),
+    );
+
+    const refused = expectErr(await keep(), 'STUDENT_ON_PAUSE');
+
+    expect(refused.payload).toEqual({ lastDay: '2026-06-13' });
+    untouched();
+  });
+});

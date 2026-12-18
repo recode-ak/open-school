@@ -65,11 +65,15 @@ export class KeepStudentUc extends UseCaseFromDef<
         issues: [{ path: 'remindIn', message: 'Срок вне формата или границ' }],
       });
     }
+    const day = new SchoolDay(this.resolve.schoolZone);
     const until =
-      days === undefined
-        ? undefined
-        : new SchoolDay(this.resolve.schoolZone).startOfDayAfter(at, days);
-    const kept = student.keep(until, StudentIdleFacts.of(stream, student), at);
+      days === undefined ? undefined : day.startOfDayAfter(at, days);
+    const kept = student.keep(
+      until,
+      StudentIdleFacts.of(stream, student),
+      day,
+      at,
+    );
     if (!kept.ok) return kept;
     uow.register(student, this.resolve.students);
     return ok(until === undefined ? {} : { until });

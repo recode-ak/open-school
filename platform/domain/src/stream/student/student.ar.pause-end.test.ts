@@ -228,9 +228,19 @@ describe('StudentAr.takePause — продление в день после па
 
       const until = dayAfter(7, pause.until);
       const lastDay = ORAL.lastDayBefore(until);
-      expect(extended).toEqual({ result: 'extended', until, lastDay });
+      expect(extended).toEqual({
+        result: 'extended',
+        until,
+        lastDay,
+        mentor: 'first',
+      });
       expect(ar.snapshot().pauses).toEqual([
-        { takenAt: pause.takenAt, until, extensions: 1 },
+        {
+          takenAt: pause.takenAt,
+          until,
+          extensions: 1,
+          mentorToldUntil: until,
+        },
       ]);
       expect(ar.snapshot().notices).toEqual([]);
       expect(pull(ar)).toEqual([
@@ -244,6 +254,10 @@ describe('StudentAr.takePause — продление в день после па
             number: 1,
             extensions: 1,
           },
+        ],
+        [
+          StudentEvents.pauseReported.name,
+          { ...ids, lastDay, told: 'first', number: 1, extensions: 1 },
         ],
       ]);
     },
@@ -320,7 +334,7 @@ describe('StudentAr.takePause — снова в день, когда паузу 
       until: taken.until,
     });
     expect(ar.snapshot().pauses).toEqual([
-      { ...taken, extensions: 1, resumedAt: at },
+      { ...taken, extensions: 1, resumedAt: at, mentorToldUntil: taken.until },
     ]);
   });
 
@@ -432,7 +446,12 @@ describe('StudentAr.takePause — новая пауза закрывает ис�
 
     expect(ar.snapshot().pauses).toEqual([
       { ...pause, ended: { at: pause.until, by: 'term' } },
-      { takenAt: at, until: dayAfter(7, at), extensions: 0 },
+      {
+        takenAt: at,
+        until: dayAfter(7, at),
+        extensions: 0,
+        mentorToldUntil: dayAfter(7, at),
+      },
     ]);
   });
 });
@@ -584,13 +603,12 @@ describe('StudentAr.idleState на паузе — как если бы не ве
     ).toBeUndefined();
   });
 
-  it('без пауз — ни даты ментора, ни паузы простоя', () => {
+  it('без пауз — паузы простоя нет', () => {
     const ar = StudentAr.restore(
       stored('active', { steps: [issued(STEP_1, T0)] }),
     );
     const state = ar.idleState(T0 + 3 * DAY, LEARNING);
 
-    expect(state.mentorLearnsAt).toBeUndefined();
     expect(state.pauseInIdleUntil).toBeUndefined();
   });
 });

@@ -418,7 +418,7 @@ export type IdleState = {
   readonly mentorNoticedAt?: Timestamp;
   readonly keep?: { readonly at: Timestamp; readonly until?: Timestamp };
   readonly lapse?: LapseOutlook;
-  /** Когда о непришедшем после паузы узнает ментор — момент обхода. */
+  /** Когда о простое узнает ментор, если учёба так и будет стоять — момент обхода. */
   readonly mentorLearnsAt?: Timestamp;
   /** Конец паузы, кончившейся сроком в нынешнем простое. */
   readonly pauseInIdleUntil?: Timestamp;

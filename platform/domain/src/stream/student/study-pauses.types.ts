@@ -145,12 +145,26 @@ export type SessionReturned = {
   readonly pauseEnded?: PauseEnded;
 };
 
+/** Что сообщено ментору при взятии паузы: ничего, впервые, сдвиг конца. */
+export type PauseMentorTold = 'none' | 'first' | 'moved';
+
 /**
- * Итог «Взять паузу»: новая или продлённая, конец и последний день; были
- * предупреждения о записи — даты цепочки, если не вернётся к концу паузы.
+ * Пауза глазами ментора на экране срока: с какого последнего дня паузы ему
+ * придёт сообщение (не раньше сегодня) и какой день ему уже сообщён.
+ */
+export type PauseMentorDays = {
+  readonly mentorFromLastDay: string;
+  readonly mentorToldLastDay?: string;
+};
+
+/**
+ * Итог «Взять паузу»: новая или продлённая, конец и последний день, что
+ * сообщено ментору; были предупреждения о записи — даты цепочки, если не
+ * вернётся к концу паузы.
  */
 export type PauseTaken = {
   readonly result: 'taken' | 'extended';
+  readonly mentor: PauseMentorTold;
   readonly until: Timestamp;
   readonly lastDay: string;
   readonly lapseAfter?: {

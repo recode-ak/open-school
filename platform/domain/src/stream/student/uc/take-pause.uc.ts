@@ -13,13 +13,14 @@ import { StudentPolicy } from '../student.policy';
  * что выйдет, решает `StudentAr.takePause` по концу, который видел человек
  * (`seenUntil`); срок `term` разбирает `StudyTerm` (схема входа) или
  * `asBefore` — «как было»; конец — начало дня школы через N дней; факты — как
- * у обхода.
+ * у обхода. Пауза заходит за день дела ментору или сдвинут сообщённый ему
+ * конец — тем же изменением `pauseReported` (правило 11), в выходе `mentor`.
  */
 export const TakePauseUcDef = UseCaseDef.define({
   name: 'takePause',
   label: 'Взять паузу в учёбе',
   description:
-    'Студент берёт паузу в учёбе на срок (1d–90d) или продлевает идущую или кончившуюся сегодня (после занятия — и «как было»): пока пауза идёт, о простое не пишут. Паузу берёт только сам студент. Дни пауз за поток — не больше срока без занятий потока. Отказ, если студент не учится, поток не начался, программа пройдена, идёт занятие, пауза уже изменилась или срок больше остатка.',
+    'Студент берёт паузу в учёбе на срок (1d–90d) или продлевает идущую или кончившуюся сегодня (после занятия — и «как было»): пока пауза идёт, о простое не пишут. Паузу берёт только сам студент. Если пауза заходит за день, когда ментору пришло бы дело «не занимается», или сдвинулся сообщённый ему конец, ментору сообщается. Дни пауз за поток — не больше срока без занятий потока. Отказ, если студент не учится, поток не начался, программа пройдена, идёт занятие, пауза уже изменилась или срок больше остатка.',
   type: 'command',
   aggregate: StudentArDef,
   visible: true,
@@ -47,6 +48,10 @@ export const TakePauseUcDef = UseCaseDef.define({
     ),
     until: F.timestamp('конца паузы: начало дня школы после последнего дня'),
     lastDay: F.string('Последний день паузы — ГГГГ-ММ-ДД дня школы'),
+    mentor: F.picklist(
+      ['none', 'first', 'moved'],
+      'Что сообщено ментору: ничего (короткая пауза, ниже порога, «как было»), о паузе впервые или сдвиг сообщённого конца — событие pauseReported',
+    ),
     lapseAfter: v.pipe(
       v.optional(
         v.object({
@@ -73,5 +78,9 @@ export const TakePauseUcDef = UseCaseDef.define({
     StudentErrors.PAUSE_CHANGED,
     StudentErrors.PAUSE_TOO_LONG,
   ],
-  emits: [StudentEvents.pauseTaken, StudentEvents.pauseExtended],
+  emits: [
+    StudentEvents.pauseTaken,
+    StudentEvents.pauseExtended,
+    StudentEvents.pauseReported,
+  ],
 });

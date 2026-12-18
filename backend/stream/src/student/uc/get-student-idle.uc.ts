@@ -25,7 +25,8 @@ type Input = ParsedInputOf<typeof GetStudentIdleUcDef>;
  * фактами обхода (`StudentIdleFacts`); прогресс и текущий шаг —
  * `StudentProgressDqs` по снимку потока; пауза и сроки «📅» —
  * `StudentAr.pauseState`, `pauseEnds` в днях школы; конец паузы простоя —
- * последним днём школы.
+ * последним днём школы; с какого дня паузы сообщат ментору и какой день ему
+ * сообщён — `StudentAr.pauseMentor`.
  */
 export class GetStudentIdleUc extends UseCaseFromDef<
   typeof GetStudentIdleUcDef,
@@ -57,6 +58,7 @@ export class GetStudentIdleUc extends UseCaseFromDef<
     const facts = StudentIdleFacts.of(stream, student);
     const day = new SchoolDay(this.resolve.schoolZone);
     const ends = student.pauseEnds(at, facts, day);
+    const mentorDays = student.pauseMentor(at, facts, day);
     const { pauseInIdleUntil, ...idle } = student.idleState(at, facts);
     return ok({
       studentId: uuid,
@@ -70,6 +72,7 @@ export class GetStudentIdleUc extends UseCaseFromDef<
       ...(next === undefined ? {} : { next }),
       pause: student.pauseState(at, facts, day),
       ...(ends === undefined ? {} : { ends }),
+      ...mentorDays,
     });
   }
 }
