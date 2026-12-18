@@ -69,9 +69,15 @@ export class ReviewAr extends Aggregate<typeof ReviewArDef> {
       recipientId: input.recipientId,
       text: input.text,
     };
-    return ok(
-      new ReviewAr(state, [ReviewEvents.created.make(ReviewAr.ref(state))]),
-    );
+    const created = ReviewEvents.created.make({
+      reviewId: input.uuid,
+      campaignId: input.campaignId,
+      scopeId: input.scopeId,
+      authorId: input.authorId,
+      recipientId: input.recipientId,
+      direction: input.direction,
+    });
+    return ok(new ReviewAr(state, [created]));
   }
 
   /** Восстановление из хранилища — запись разобрана `ReviewArDef.state`. */
@@ -87,20 +93,20 @@ export class ReviewAr extends Aggregate<typeof ReviewArDef> {
     if (text === this.state.text) return ok();
     return this.change(at, (draft, emit) => {
       draft.text = text;
-      emit(ReviewEvents.rewritten.make(ReviewAr.ref(this.state)));
+      emit(ReviewEvents.rewritten.make(this.ref()));
       return ok();
     });
   }
 
   /** Поля событий отзыва: кто, кому, в каком окне и потоке. */
-  private static ref(state: ReviewState) {
+  private ref() {
     return {
-      reviewId: state.uuid,
-      campaignId: state.campaignId,
-      scopeId: state.scopeId,
-      authorId: state.authorId,
-      recipientId: state.recipientId,
-      direction: state.direction,
+      reviewId: this.uuid,
+      campaignId: this.state.campaignId,
+      scopeId: this.state.scopeId,
+      authorId: this.state.authorId,
+      recipientId: this.state.recipientId,
+      direction: this.state.direction,
     };
   }
 

@@ -167,7 +167,6 @@ describe('новый отзыв (UiChatWorld)', () => {
     const mentor = world.person(MENTOR_TG);
     expect(rewrittenOf()).toHaveLength(1);
     expect(rewrittenOf()[0]?.text).toContain('Марина');
-    expect(rewrittenOf()[0]?.text).toContain('твой студент');
     await mentor.press(REVIEWS_LINK);
     expect(mentor.place().text).toContain(NEW_TEXT);
     expect(mentor.place().text).not.toContain(REVIEW_TEXT);

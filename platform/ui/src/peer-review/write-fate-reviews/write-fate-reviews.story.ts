@@ -29,12 +29,12 @@ export const WriteFateReviewsStoryDef = StoryDef.define({
   outcomes: {
     sent: {
       label: '✅ Отзыв отправлен',
-      description: 'Его увидят адресат и все, кто откроет его профиль.',
+      description: 'Адресату пришло уведомление.',
       exits: [ReviewInputScreenDef.exits.sent],
     },
     updated: {
       label: '✏️ Отзыв обновлён',
-      description: 'Новый текст заменил прежний.',
+      description: 'Новый текст заменил прежний — адресату пришло уведомление.',
       exits: [ReviewInputScreenDef.exits.updated],
     },
   },

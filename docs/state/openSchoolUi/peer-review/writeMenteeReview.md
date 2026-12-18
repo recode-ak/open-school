@@ -34,5 +34,5 @@
 ### `outcomes`
 
 ```json
-[{"name":"sent","label":"✅ Отзыв отправлен","description":"Его увидят адресат и все, кто откроет его профиль.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"sent"}],"after":"back"},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"updated"}],"after":"back"}]
+[{"name":"sent","label":"✅ Отзыв отправлен","description":"Адресату пришло уведомление.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"sent"}],"after":"back"},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний — адресату пришло уведомление.","exits":[{"screen":"openSchoolUi/peer-review/reviewInput","exit":"updated"}],"after":"back"}]
 ```

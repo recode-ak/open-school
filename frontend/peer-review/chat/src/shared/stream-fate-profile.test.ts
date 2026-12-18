@@ -76,20 +76,25 @@ describe('окно судьбы — «перестал учиться»', () => 
     },
   );
 
-  test('Э-2. ментору в окне: второй абзац — прежний, имя подопечного в обоих абзацах', () => {
+  test('Э-2. ментору в окне: второй абзац — прежний, имя подопечного только в первом (без косвенного падежа)', () => {
     const stopped = introOf('mentor', 'dropped', NAME, 'stopped');
     const self = introOf('mentor', 'dropped', NAME, 'self');
 
-    expect(stopped.split(NAME)).toHaveLength(3);
+    expect(stopped.split(NAME)).toHaveLength(2);
     expect(stopped.slice(stopped.lastIndexOf('Школе'))).toBe(
       self.slice(self.lastIndexOf('Школе')),
     );
   });
 
-  test('Э-2. студент не начал — тексты те же при любом инициаторе', () => {
-    expect(textsOf('subject', 'never_started', 'stopped')).toEqual(
-      textsOf('subject', 'never_started', 'self'),
-    );
+  test('У-2. студент не начал — уход словом карточки дела: сам — «покинул», записан платформой — «перестал»', () => {
+    for (const text of textsOf('subject', 'never_started', 'self')) {
+      expect(text).toContain(LEFT);
+      expect(text).not.toContain(STOPPED);
+    }
+    for (const text of textsOf('subject', 'never_started', 'stopped')) {
+      expect(text).toContain(STOPPED);
+      expect(text).not.toContain(LEFT);
+    }
   });
 
   test('Э-2. завершил — снимок ухода не влияет: тексты с именем, без слов ухода', () => {
@@ -102,4 +107,75 @@ describe('окно судьбы — «перестал учиться»', () => 
       expect(text).not.toContain(LEFT);
     }
   });
+});
+
+/** Строки ввода отзыва для пары «кто — кому» строкой. */
+const promptOf = (
+  myRole: CampaignAuthorRole,
+  recipientRole: 'mentor' | 'student',
+  outcome: StudentOutcome,
+): string =>
+  profile
+    .askPrompt(new TextBuilder(), {
+      myRole,
+      recipientRole,
+      name: NAME,
+      subjectOutcome: outcome,
+    })
+    .build()
+    .map((fragment) => fragment.text)
+    .join('');
+
+const OUTCOMES: readonly StudentOutcome[] = [
+  'completed_passed',
+  'completed_not_passed',
+  'dropped',
+  'never_started',
+];
+const LEFT_BY: readonly (StudentLeftBy | undefined)[] = [
+  'self',
+  'stopped',
+  undefined,
+];
+
+/** Все тексты профиля по всем парам «роль — исход» и снимкам ухода. */
+const allTexts = (): readonly string[] =>
+  (['mentor', 'subject'] as const).flatMap((role) =>
+    OUTCOMES.flatMap((outcome) => [
+      ...LEFT_BY.flatMap((leftBy) => textsOf(role, outcome, leftBy)),
+      ...(role === 'mentor'
+        ? [promptOf(role, 'student', outcome)]
+        : [
+            promptOf(role, 'student', outcome),
+            promptOf(role, 'mentor', outcome),
+          ]),
+    ]),
+  );
+
+describe('окно судьбы — голос приглашений', () => {
+  test.each([
+    '(а)',
+    'выдай',
+    'Выдай',
+    'покинул обучение',
+    'завершил обучение',
+    'не начал обучение',
+    'забросил',
+    `подопечный ${NAME}`,
+    `Подопечный ${NAME}`,
+  ])('У-2. ни один текст хаба, окна и ввода не говорит «%s»', (word) => {
+    for (const text of allTexts()) expect(text).not.toContain(word);
+  });
+
+  test.each([
+    ['mentor', 'Отзыв видят все в школе и сам подопечный — с твоим именем.'],
+    ['subject', 'Отзывы видят все в школе — с твоим именем.'],
+  ] as const)(
+    'У-2. окно (%s) говорит, кто прочтёт, при любом исходе',
+    (role, line) => {
+      for (const outcome of OUTCOMES) {
+        expect(introOf(role, outcome, NAME, undefined)).toContain(line);
+      }
+    },
+  );
 });

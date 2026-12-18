@@ -5,8 +5,8 @@ import { ReviewOptions } from './review-options';
 import { WINDOW_CLOSED_TEXT } from './review-texts';
 
 /**
- * Кампания отзывов в беседе: заголовок и вводный текст по паре «роль — исход»,
- * прогресс и строки адресатов, подписанные ролью профиля. Кампании нет или
+ * Кампания отзывов в беседе: заголовок и вводный текст по паре «роль — исход»
+ * (с тем, кто прочтёт), счёт написанного, срок окна и строки адресатов, подписанные ролью профиля. Кампании нет или
  * окно закрыто — отметка вместо данных; «↩️ Мои отзывы» — только без «Назад».
  */
 export const ReviewCampaignView = ScreenPresenter.of(ReviewCampaignScreenDef, {
@@ -33,15 +33,9 @@ export const ReviewCampaignView = ScreenPresenter.of(ReviewCampaignScreenDef, {
         campaign.leftBy,
       )
       .paragraph()
-      .bold('📊 Прогресс:')
+      .text(`✍️ Написано: ${campaign.done} из ${campaign.total}`)
       .line()
-      .text('• ')
-      .bold('Написано отзывов:')
-      .text(` ${campaign.done} из ${campaign.total}`)
-      .line()
-      .text('• ')
-      .bold('Осталось времени:')
-      .text(` ${campaign.daysLeft} дн.`)
+      .text(`📅 Окно закроется через ${campaign.daysLeft} дн.`)
       .paragraph()
       .text('О ком расскажешь?');
     const rows = options.map((option) => {

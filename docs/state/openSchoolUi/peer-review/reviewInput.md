@@ -31,7 +31,7 @@
 
 ## Свойства
 
-- `hint`: Напиши отзыв — его увидят адресат и все, кто откроет его профиль
+- `hint`: Напиши отзыв — его видят все в школе, с твоим именем
 - `primary`: write
 - `examples`: toPeer, toMentorCompleted, toMentorDropped, toMentorNeverStarted, mentorToStudent, rewrite, rewriteUnnamed, rewriteLong, closed, missing, noRecipient
 
@@ -52,5 +52,5 @@
 ### `exits`
 
 ```json
-[{"name":"sent","label":"✅ Отзыв отправлен","description":"Его увидят адресат и все, кто откроет его профиль."},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний."}]
+[{"name":"sent","label":"✅ Отзыв отправлен","description":"Адресату пришло уведомление."},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний — адресату пришло уведомление."}]
 ```

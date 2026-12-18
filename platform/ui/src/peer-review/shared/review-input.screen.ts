@@ -79,7 +79,7 @@ export const ReviewInputScreenDef = ScreenDef.define({
   label: 'Отзыв',
   description:
     'Ввод отзыва адресату в окне кампании, в том числе перезапись прежнего текста.',
-  hint: 'Напиши отзыв — его увидят адресат и все, кто откроет его профиль',
+  hint: 'Напиши отзыв — его видят все в школе, с твоим именем',
   params: v.strictObject({
     campaignId: F.uuid('кампании'),
     recipientId: F.uuid('адресата отзыва'),
@@ -126,11 +126,11 @@ export const ReviewInputScreenDef = ScreenDef.define({
   exits: {
     sent: {
       label: '✅ Отзыв отправлен',
-      description: 'Его увидят адресат и все, кто откроет его профиль.',
+      description: 'Адресату пришло уведомление.',
     },
     updated: {
       label: '✏️ Отзыв обновлён',
-      description: 'Новый текст заменил прежний.',
+      description: 'Новый текст заменил прежний — адресату пришло уведомление.',
     },
   },
   examples: {

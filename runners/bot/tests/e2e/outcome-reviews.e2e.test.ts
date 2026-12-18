@@ -95,7 +95,7 @@ const MENTOR_REVIEW_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: модуль пройден';
 const WRITE_REVIEW = '✍️ Написать отзыв';
 const SENT = '✅ Отзыв отправлен';
-const READERS = 'Его увидят адресат и все, кто откроет его профиль.';
+const NOTIFIED = 'Адресату пришло уведомление.';
 
 const ANDREY_REVIEWS_CASE =
   '📋 Новое дело: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзывы, окно открыто 7 дн.';
@@ -103,7 +103,7 @@ const ANDREY_LEFT_CASE =
   '📋 Новое дело: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно открыто 7 дн.';
 const MENTOR_LEFT_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: студент покинул учёбу';
-const WRITE_REVIEWS = '✍️ Написать отзывы';
+const WRITE_REVIEWS = '✍️ Написать отзыв';
 /** Счётчик карточки отзывов Андрея: написано `done` из трёх адресатов мира. */
 const writtenOf = (done: number) => `✍️ Написано: ${done} из 3`;
 const TO_MENTOR = 'Ментор — Алексей';
@@ -333,7 +333,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
     const after = mentor().last().text;
     expect(after).toContain(SENT);
-    expect(after).toContain(READERS);
+    expect(after).toContain(NOTIFIED);
     expect(after).not.toContain(MENTOR_REVIEW_HEAD);
     expect(await settledTaskKinds(world.app, MENTOR_TG, [])).toEqual([]);
     expect(await tasksOf(world, mentorReview)).toMatchObject([
@@ -416,7 +416,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     ).toEqual([]);
   });
 
-  test('Е-8. живые карточки отзывов, окно закрылось и сверка прошла: «✍️ Написать отзывы» Андрея и «✍️ Написать отзыв» ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
+  test('Е-8. живые карточки отзывов, окно закрылось и сверка прошла: «✍️ Написать отзыв» Андрея и ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
     const mentorLine = await arrived(mentor(), MENTOR_REVIEW_CASE);
     const andreyLine = await arrived(andrey(), ANDREY_REVIEWS_CASE);
     await toCase(andrey(), andreyLine);
