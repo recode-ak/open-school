@@ -15,6 +15,7 @@ import {
   PeerReviewUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
+import type { DataOf } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { streamsCodes } from '../streams-codes';
@@ -117,6 +118,12 @@ const open = (kit: RuntimeKit) =>
   );
 
 type Opened = Awaited<ReturnType<typeof open>>;
+
+/** Заполненные тексты карточки дела. */
+const textsOf = (screen: Opened) => {
+  const card = (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+  return card?.kind === 'case' ? card.case.texts : undefined;
+};
 
 const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
@@ -408,17 +415,29 @@ describe('дело «не занимается» в «Моих задачах» 
     });
   });
 
-  test('З-8. день паузы без точки сокращения («27 мая»): внутри фразы — без точки, в конце фразы — с ней', async () => {
-    const kit = kitOf();
-    kit.ucs.answer(GetStudentIdleUcDef, () =>
-      ok(idleOf({ ...AFTER_PAUSE, pauseInIdleLastDay: '2027-05-27' })),
+  // Заполненные тексты, а не только данные: у «23 дек.» оба вида дня равны,
+  // и перепутанные в Def поля снимки не ловят.
+  test('З-8. день паузы без точки сокращения («27 мая»): внутри фразы — без точки, перед «Напоминаю» — с ней', async () => {
+    const may = { ...AFTER_PAUSE, pauseInIdleLastDay: '2027-05-27' };
+    const first = kitOf();
+    first.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(may)));
+    const reminded = kitOf();
+    reminded.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(
+        idleOf({
+          ...may,
+          mentorNoticedAt: REMINDED,
+          keep: { at: KEPT_AT, until: KEPT_UNTIL },
+        }),
+      ),
     );
 
-    const screen = await open(kit);
+    const firstTexts = textsOf(await open(first));
+    const remindedTexts = textsOf(await open(reminded));
 
-    expect(caseOf(screen)?.data).toMatchObject({
-      afterPause: { day: '27 мая', dayEnd: '27 мая.' },
-    });
+    expect(firstTexts?.lines?.[0]).toContain('27 мая —');
+    expect(firstTexts?.notice).toMatch(/27 мая$/);
+    expect(remindedTexts?.notice).toContain('27 мая. ');
   });
 
   test('З-8. паузы в потоке были, в нынешнем простое — нет: строка пауз есть, «была пауза» нет, дело студента — «Учёба стоит»', async () => {
