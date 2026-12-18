@@ -33,12 +33,12 @@
 - [x] UI: тесты и снимки → код — карточка потока, подтверждение, «Просьба отправлена», плаг дела, экран просьбы, отказ, «📨 Заявки», кнопка в «перестал учиться» → те же; Тимур US-2, US-10; Айдар US-1, US-3; Ержан US-3
 - [x] Скрипт `scripts/leave-return.ts` (отчёт, откат) → developer → служебная
 - [x] Сдача Ф2: гейт, сдвиг снимков сверх SC — нет → developer
-- [ ] Ревью Ф2 — отдельная комната (`reviews/f2-review.md`), с листом security-auditor → reviewer
-- [ ] Правки ревью Ф2, сверка правок → developer, менеджер
+- [x] Ревью Ф2 — отдельная комната (`reviews/f2-review.md`), с листом security-auditor → reviewer
+- [x] Правки ревью Ф2, сверка правок → developer, менеджер
 
 ## Ф3. Повторная запись в наборе
 
-- [ ] Бриф Ф3 (`briefs/3-reenroll.md`) → tech-lead, test-designer → Ф3
+- [x] Бриф Ф3 (`briefs/3-reenroll.md`) → tech-lead, test-designer → Ф3
 - [ ] Домен и прикладной: `reenroll`, `notLeftThisStream`, `enrollStudent` в наборе, реакции `peer-review` на `enrolled` → test-designer, developer → служебная (К-11)
 - [ ] UI: строка карточки и хвост прощания в наборе (О-1) → те же
 - [ ] Сдача Ф3: гейт → developer
