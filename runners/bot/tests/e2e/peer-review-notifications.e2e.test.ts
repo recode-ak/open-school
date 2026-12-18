@@ -13,8 +13,9 @@ import { waitUntil } from '../helpers/wait-until';
 // - Д (новый отзыв): `createReview` → адресату «новый отзыв» → ссылка →
 //   отзывы потока с текстом и автором.
 // - Е-1 (замена текста): автор переписал отзыв другим текстом → адресату
-//   «Отзыв о тебе переписан» → ссылка → карточка с новым текстом; тот же
-//   текст ещё раз — второго уведомления нет.
+//   «Отзыв о тебе переписан» → ссылка → карточка с новым текстом. Тот же
+//   текст события не даёт — `review.ar.test.ts` (Д-1) и
+//   `create-review.uc.test.ts` (Д-2): счёт уведомлений в чате это не ловит.
 // Окно отзывов открыто — дела отзывов в «Моих задачах», а не приглашения:
 // путь субъекта и ментора от «Нового дела» до записи —
 // `outcome-reviews.e2e.test.ts` (Е-2, Е-3).
@@ -143,7 +144,7 @@ describe('новый отзыв (UiChatWorld)', () => {
     expect(mentor.labels()).toContain('⬅️ К потоку');
   });
 
-  test('Е-1. замена текста — «Отзыв о тебе переписан», ссылка — карточка с новым текстом; тот же текст — без второго уведомления', async () => {
+  test('Е-1. замена текста — «Отзыв о тебе переписан», ссылка — карточка с новым текстом', async () => {
     const campaignId = await openWindow();
     const write = (text: string) =>
       writeReview(world.app, {
@@ -162,10 +163,8 @@ describe('новый отзыв (UiChatWorld)', () => {
 
     await write(NEW_TEXT);
     await waitUntil(() => rewrittenOf().length > 0);
-    await write(NEW_TEXT);
 
     const mentor = world.person(MENTOR_TG);
-    expect(rewrittenOf()).toHaveLength(1);
     expect(rewrittenOf()[0]?.text).toContain('Марина');
     await mentor.press(REVIEWS_LINK);
     expect(mentor.place().text).toContain(NEW_TEXT);
