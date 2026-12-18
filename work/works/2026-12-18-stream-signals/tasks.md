@@ -19,10 +19,10 @@
 
 ## Ф1. Старт
 
-- [ ] Домен: тесты (красный) → код — события, `isStartDue`, вид `startDue`, конверт, Def задания, сверки, реакции, получатели → test-designer, developer → Алексей US-1, US-5; Ержан US-1, US-2
-- [ ] Прикладной: тесты (красный) → код — задание, сверка, реакция, события из `activate`/`edit` → test-designer, developer → те же
-- [ ] UI: тесты и снимки (просмотр разницы до `-u`) → код — `streamLaunched`, `startDueTask`, подтверждение, строка хаба → test-designer, developer → те же; Айдар US-1, US-2; Тимур US-1, US-2
-- [ ] Сдача Ф1: гейт `bun run check`, сдвиг снимков сверх SC-1…SC-3, SC-7 — нет → developer
+- [x] Домен: тесты (красный) → код — события, `isStartDue`, вид `startDue`, конверт, Def задания, сверки, реакции, получатели → test-designer, developer → Алексей US-1, US-5; Ержан US-1, US-2
+- [x] Прикладной: тесты (красный) → код — задание, сверка, реакция, события из `activate`/`edit` → test-designer, developer → те же
+- [x] UI: тесты и снимки (просмотр разницы до `-u`) → код — `streamLaunched`, `startDueTask`, подтверждение, строка хаба → test-designer, developer → те же; Айдар US-1, US-2; Тимур US-1, US-2
+- [x] Сдача Ф1: гейт `bun run check`, сдвиг снимков сверх SC-1…SC-3, SC-7 — нет → developer
 - [ ] Ревью Ф1 — отдельная комната (`reviews/f1-review.md`) → reviewer
 - [ ] Правки ревью Ф1, сверка правок → developer, менеджер
 
