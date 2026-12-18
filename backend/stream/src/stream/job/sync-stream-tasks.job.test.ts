@@ -88,6 +88,25 @@ describe('SyncStreamTasksJob', () => {
     ]);
   });
 
+  it.each([
+    {
+      case: 'что-то изменила — строка info с числами и видом',
+      opened: 1,
+      closed: 1,
+      logged: 1,
+    },
+    { case: 'без перемен — лога нет', opened: 0, closed: 0, logged: 0 },
+  ])('сверка $case', async ({ opened, closed, logged }) => {
+    tasks.answer(SyncTasksUcDef, () => ok({ opened, closed }));
+
+    await run();
+
+    const infos = env.ctx.logs.filter(
+      (l) => l.level === 'info' && l.source === 'syncStreamTasks',
+    );
+    expect(infos).toHaveLength(logged);
+  });
+
   it('ждущих нет — пустой список тоже сверяется: так закрываются дела, которые больше не ждут', async () => {
     env.streams.seed(state('active'));
 

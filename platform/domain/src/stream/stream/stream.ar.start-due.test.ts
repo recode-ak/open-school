@@ -13,6 +13,7 @@ import type { StreamState } from './stream.state';
 
 const ORAL = new SchoolDay(LocalZone.of('Asia/Oral'));
 const TOKYO = new SchoolDay(LocalZone.of('Asia/Tokyo'));
+const CARACAS = new SchoolDay(LocalZone.of('America/Caracas'));
 
 const HOUR = 3_600_000;
 /** Старт 01.09.2026 в 19:00 школы. */
@@ -82,6 +83,13 @@ describe('StreamAr.startDueAt — момент «пора»', () => {
   it('09:00 школы в день старта — с какого момента дело ждёт', () => {
     expect(streamOf(START_EVENING).startDueAt(ORAL)).toBe(DUE);
     expect(streamOf(START_MORNING).startDueAt(ORAL)).toBe(DUE);
+  });
+
+  it('день старта начинается ровно в 04:00 UTC (школа в UTC−4) — «пора» с начала дня, а не сутками позже', () => {
+    // Старт 01.09.2026 в 19:00 Каракаса; полночь Каракаса — 04:00 UTC.
+    const stream = streamOf(Date.UTC(2026, 8, 1, 23));
+
+    expect(stream.startDueAt(CARACAS)).toBe(DUE);
   });
 });
 
