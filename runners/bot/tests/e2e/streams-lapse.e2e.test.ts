@@ -184,6 +184,13 @@ const arrived = async (
   return line;
 };
 
+/** Сообщение `messageId` чата человека в нынешней правке. */
+const lineOf = (person: BotPerson, messageId: number): BotChatLine => {
+  const line = person.lines().find((l) => l.message_id === messageId);
+  if (line === undefined) throw new Error(`нет сообщения ${messageId}`);
+  return line;
+};
+
 /** Нажатие кнопки `label` на сообщении `line` (не обязательно последнем). */
 const tapOn = (person: BotPerson, line: BotChatLine, label: string) =>
   person.tap(buttonData(line, label), line.message_id);
@@ -404,16 +411,16 @@ describe('срок без занятий: цепочка до записи «п�
     await mentor().say('/start');
     await mentor().press(MENTORING);
     await mentor().press(ACTIVE_ROW);
-    await mentor().press(STUDENTS);
-    for (
-      let step = 0;
-      step < 5 && !mentor().last().text.includes('Андрей');
-      step++
-    ) {
-      await mentor().press(NEXT);
+    // Листание и экран итога — правки одного сообщения: читаем его по
+    // `message_id`, а не последнее в чате — сообщение реакции, пришедшее по
+    // ходу, не сбивает листание.
+    const { message_id: screenId } = await mentor().press(STUDENTS);
+    const shown = () => lineOf(mentor(), screenId);
+    for (let step = 0; step < 5 && !shown().text.includes('Андрей'); step++) {
+      await tapOn(mentor(), shown(), NEXT);
     }
-    await mentor().press(OUTCOME);
-    expect(labelsOf(mentor().last())).not.toContain(ABANDON);
+    await tapOn(mentor(), shown(), OUTCOME);
+    expect(labelsOf(shown())).not.toContain(ABANDON);
 
     clockOf(world).advance(2 * DAY);
     await sweep(world);
