@@ -12,6 +12,7 @@
 
 - → Работает с агрегатом: [Студент](student.md)
 - ← Читает UC: [Исключить выпускника после «Убрать»](../../index.md#openSchoolBot/reaction-alumniRemovalExclusion), [Исключить ушедшего из группы студентов](../../index.md#openSchoolBot/reaction-studentExclusion), [Пересчитать группу после смены выбора «что дальше»](../../index.md#openSchoolBot/reaction-studentPreferenceExclusion)
+- ← Получатели из UC: [Ты больше не в группе студентов](../../openSchoolUi/streams/alumniGroupExcluded.md), [Ты больше не в группе студентов](../../openSchoolUi/streams/topicGroupExcludedOnChoice.md)
 
 ## Свойства
 

@@ -27,7 +27,7 @@
 - Действие [📋 К потоку](returnRequestSent.md#toStream) на экране [📨 Просьба отправлена](returnRequestSent.md) → [Карточка потока](streamCard.md)
 - Действие [Открыть поток](streamCatalog.md#open) на экране [📚 Потоки курсов](streamCatalog.md) → [Карточка потока](streamCard.md)
 - Действие [📝 Создать поток](streamCreate.md#create) на экране [📝 Новый поток](streamCreate.md) → [Карточка потока](streamCard.md)
-- Действие [К потоку](streamEnroll.md#toStream) на экране [📝 Запись на поток](streamEnroll.md) → [Карточка потока](streamCard.md)
+- Действие [📋 К потоку](streamEnroll.md#toStream) на экране [📝 Запись на поток](streamEnroll.md) → [Карточка потока](streamCard.md)
 - Действие [К потоку](streamEnrolled.md#toStream) на экране [✅ Запись прошла](streamEnrolled.md) → [Карточка потока](streamCard.md)
 - Действие [К потоку](streamNext.md#toStream) на экране [🤔 Что дальше?](streamNext.md) → [Карточка потока](streamCard.md)
 - Действие [📋 К потоку](streamNextChosen.md#toStream) на экране [✅ Выбор записан](streamNextChosen.md) → [Карточка потока](streamCard.md)
@@ -41,7 +41,7 @@
 - [Карточка потока](streamCard.md) → [📖 Программа модуля](../learning/streamProgram.md) (📖 Программа модуля), [📋 Мои потоки](../mentoring/mentorStreams.md) (📋 Мои потоки), [💬 Отзывы потока](../peer-review/scopeReviews.md) (💬 Отзывы), [👤 Профиль](../profile/profile.md) (👤 Ментор), [📨 Заявки](enrollmentRequests.md) (📨 Заявки), [↩️ Попроситься обратно?](returnRequestConfirm.md) (↩️ Попроситься обратно), [📋 Детали потока](streamDetails.md) (📋 Детали), [✏️ Изменить поток](streamEdit.md) (✏️ Изменить), [📝 Запись на поток](streamEnroll.md) (📝 Записаться), [🚪 Ты покинул учёбу](streamLeft.md) (🚪 Покинуть учёбу), [🤔 Что дальше?](streamNext.md) (🤔 Что дальше?), [🎓 Карточка студента](studentCard.md) (👥 Студенты)
 - [✏️ Изменить поток](streamEdit.md) → [Карточка потока](streamCard.md) (🗑️ Убрать слово, ✏️ Описание, ✏️ Кодовое слово, ✏️ Дата старта, ⬅️ К потоку), [✏️ Срок без занятий](streamIdleTerm.md) (✏️ Срок без занятий)
 - [✏️ Срок без занятий](streamIdleTerm.md) → [✏️ Изменить поток](streamEdit.md) (✍️ Новый срок)
-- [🚪 Ты покинул учёбу](streamLeft.md) → [Карточка потока](streamCard.md) (К потоку)
+- [🚪 Ты покинул учёбу](streamLeft.md) → [Карточка потока](streamCard.md) (📋 К потоку)
 
 ## Связи
 

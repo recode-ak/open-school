@@ -12,6 +12,7 @@
 
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Читает UC: [Исключить выпускников после удаления темы потока](../../index.md#openSchoolBot/reaction-topicRemovalExclusion)
+- ← Получатели из UC: [Ты больше не в группе студентов](../../openSchoolUi/streams/topicGroupExcluded.md)
 
 ## Свойства
 
