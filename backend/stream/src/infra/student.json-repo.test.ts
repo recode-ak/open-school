@@ -126,6 +126,35 @@ new RepoContract<StudentAr, StudentState, StudentRepo>({
       expect: [U1, U5],
     },
     {
+      name: 'findReturnRequested',
+      rows: [
+        row(U1, {
+          status: 'abandoned',
+          returnRequest: { at: T0 + 2, leftAt: T0 },
+        }),
+        row(U2, {
+          status: 'abandoned',
+          returnRequest: {
+            at: T0 + 2,
+            leftAt: T0,
+            declined: { at: T0 + 3, reason: 'Нет' },
+          },
+        }),
+        row(U3, { status: 'abandoned' }),
+        row(U4, { status: 'requested' }),
+        row(U5, {
+          status: 'abandoned',
+          returnRequest: {
+            at: T0 + 4,
+            leftAt: T0,
+            declined: { at: T0 + 3, reason: 'Нет' },
+          },
+        }),
+      ],
+      ask: (repo) => repo.findReturnRequested(),
+      expect: [U1, U5],
+    },
+    {
       name: 'findGraduates',
       rows: [
         row(U1, { status: 'advanced' }),

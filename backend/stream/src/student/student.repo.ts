@@ -27,6 +27,9 @@ export type StudentRepo = Repository<StudentAr> & {
   /** Ждущие заявки в идущий поток (`isRequested()`) — сверка дел ментора. */
   findRequested(): Promise<StudentAr[]>;
 
+  /** Ждущие просьбы ушедших вернуться (`hasPendingReturn()`) — сверка дел ментора. */
+  findReturnRequested(): Promise<StudentAr[]>;
+
   /** Завершённые записи (любой исход модуля, `isGraduate()`) — кандидаты пересмотра выпускников. */
   findGraduates(): Promise<StudentAr[]>;
 };

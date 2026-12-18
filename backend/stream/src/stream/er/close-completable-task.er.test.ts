@@ -81,6 +81,20 @@ describe('CloseCompletableTaskEr', () => {
     expect(closed()).toEqual(cancelled);
   });
 
+  it('ушедший попросился обратно, просьба ждёт — closeTasks «отменено» (К-9)', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      studentState('abandoned', {
+        returnRequest: { at: TEST_NOW, leftAt: TEST_NOW - 1 },
+      }),
+      graduate(),
+    );
+
+    await react(envelope(StudentEvents.returnRequested.make(ids)));
+
+    expect(closed()).toEqual(cancelled);
+  });
+
   it('студента вернули, он учится — closeTasks «отменено»', async () => {
     env.seedStreams(streamOf('active'));
     env.seedStudents(studentState('active'), graduate());

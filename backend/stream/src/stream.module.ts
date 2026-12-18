@@ -75,8 +75,10 @@ import { GetNextStreamNumberUc } from './stream-numerator/uc/get-next-stream-num
 import { CloseEnrollmentRequestTaskEr } from './student/er/close-enrollment-request-task.er';
 import { CloseIdleTasksEr } from './student/er/close-idle-tasks.er';
 import { CloseOutcomeDueTaskEr } from './student/er/close-outcome-due-task.er';
+import { CloseReturnRequestTaskEr } from './student/er/close-return-request-task.er';
 import { OpenEnrollmentRequestTaskEr } from './student/er/open-enrollment-request-task.er';
 import { OpenOutcomeDueTaskEr } from './student/er/open-outcome-due-task.er';
+import { OpenReturnRequestTaskEr } from './student/er/open-return-request-task.er';
 import { OpenStudentIdleTaskEr } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskEr } from './student/er/open-study-stalled-task.er';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
@@ -89,6 +91,7 @@ import { CompleteStepUc } from './student/uc/complete-step.uc';
 import { CompleteStudentUc } from './student/uc/complete-student.uc';
 import { ContinueSessionUc } from './student/uc/continue-session.uc';
 import { DeclineEnrollmentRequestUc } from './student/uc/decline-enrollment-request.uc';
+import { DeclineReturnRequestUc } from './student/uc/decline-return-request.uc';
 import { DismissAlumniUc } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUc } from './student/uc/drop-student.uc';
 import { EndSessionUc } from './student/uc/end-session.uc';
@@ -106,6 +109,7 @@ import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
 import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
+import { RequestReturnUc } from './student/uc/request-return.uc';
 import { ReturnSessionUc } from './student/uc/return-session.uc';
 import { SetNextPreferenceUc } from './student/uc/set-next-preference.uc';
 import { StartSessionUc } from './student/uc/start-session.uc';
@@ -199,6 +203,8 @@ export const streamMap = {
     completeStudent: CompleteStudentUc,
     dropStudent: DropStudentUc,
     reinstateStudent: ReinstateStudentUc,
+    requestReturn: RequestReturnUc,
+    declineReturnRequest: DeclineReturnRequestUc,
     getStudentProgress: GetStudentProgressUc,
     getStudentHistory: GetStudentHistoryUc,
     getStudentIdle: GetStudentIdleUc,
@@ -247,6 +253,8 @@ export const streamMap = {
     cancelOutsiderTasks: CancelOutsiderTasksEr,
     openEnrollmentRequestTask: OpenEnrollmentRequestTaskEr,
     closeEnrollmentRequestTask: CloseEnrollmentRequestTaskEr,
+    openReturnRequestTask: OpenReturnRequestTaskEr,
+    closeReturnRequestTask: CloseReturnRequestTaskEr,
     openStudyStalledTask: OpenStudyStalledTaskEr,
     openStudentIdleTask: OpenStudentIdleTaskEr,
     closeIdleTasks: CloseIdleTasksEr,

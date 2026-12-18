@@ -187,6 +187,8 @@ export function makeEnv(at = T0) {
     students.findWithOpenSession = async () =>
       rows().filter((s) => s.hasOpenSession());
     students.findGraduates = async () => rows().filter((s) => s.isGraduate());
+    students.findReturnRequested = async () =>
+      rows().filter((s) => s.hasPendingReturn());
   };
   const seedStreams = (...states: StreamState[]) => streams.seed(...states);
   return Object.assign(stand, {

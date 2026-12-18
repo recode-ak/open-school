@@ -3,6 +3,7 @@ import {
   type IdleState,
   type InactivityFacts,
   OutcomeDueTask,
+  ReturnRequestTask,
   STREAM_TASK_KINDS,
   type StreamAr,
   type StreamModuleDef,
@@ -37,6 +38,8 @@ type StudyCase = {
  * одного не останавливает другие):
  * - заявки в идущий поток — `findRequested`, ментор — поток заявки, конверт —
  *   `EnrollmentRequestTask`, момент — подача (`enrolledAt`);
+ * - просьбы ушедших вернуться — `findReturnRequested`, ментор — поток записи,
+ *   конверт — `ReturnRequestTask`, момент — подача просьбы;
  * - дела простоя — `findStudying` (D-87), ждёт ли дело — `StudentAr`
  *   (`stalledCase`, `idleCase`) с фактами обхода (`StudentIdleFacts`),
  *   конверты — `StudentIdleTasks`, момент — отметка обхода;
@@ -60,9 +63,12 @@ export class SyncStudentTasksJob extends JobFromDef<
   protected async run(job: JobRun): Promise<JobReport> {
     const { students } = this.resolve;
     const requests = await students.findRequested();
+    const returns = await students.findReturnRequested();
     const studying = await students.findStudying();
     const streams = await this.resolve.streams.findByIds([
-      ...new Set([...requests, ...studying].map((r) => r.view().streamId)),
+      ...new Set(
+        [...requests, ...returns, ...studying].map((r) => r.view().streamId),
+      ),
     ]);
     const byId = new Map(streams.map((stream) => [stream.uuid, stream]));
     const cases = this.studyCases(studying, byId);
@@ -70,6 +76,10 @@ export class SyncStudentTasksJob extends JobFromDef<
       {
         kind: STREAM_TASK_KINDS.enrollmentRequest,
         items: this.requestItems(requests, byId),
+      },
+      {
+        kind: STREAM_TASK_KINDS.returnRequest,
+        items: this.returnItems(returns, byId),
       },
       {
         kind: STREAM_TASK_KINDS.studyStalled,
@@ -138,6 +148,31 @@ export class SyncStudentTasksJob extends JobFromDef<
             mentorId,
           ),
           since: enrolledAt,
+        },
+      ];
+    });
+  }
+
+  /**
+   * Дела ждущих просьб вернуться: ментор — из потока записи, момент — подача
+   * просьбы; потока нет — пропуск.
+   */
+  private returnItems(
+    returns: readonly StudentAr[],
+    streams: ReadonlyMap<string, StreamAr>,
+  ): Sync['items'] {
+    return returns.flatMap((student) => {
+      const { uuid, userId, streamId, returnRequest } = student.view();
+      const mentorId = streams.get(streamId)?.mentorId();
+      const since = returnRequest?.pendingAt;
+      if (mentorId === undefined || since === undefined) return [];
+      return [
+        {
+          ...ReturnRequestTask.of(
+            { studentId: uuid, userId, streamId },
+            mentorId,
+          ),
+          since,
         },
       ];
     });

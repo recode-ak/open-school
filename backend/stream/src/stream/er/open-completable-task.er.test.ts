@@ -68,6 +68,13 @@ const events = {
     envelope(
       StudentEvents.requestDeclined.make({ ...ids, reason: 'Мест нет' }),
     ),
+  returnDeclined: () =>
+    envelope(
+      StudentEvents.returnDeclined.make({
+        ...ids,
+        reason: 'Поток ушёл вперёд',
+      }),
+    ),
   launched: () => envelope(StreamEvents.launched.make({ streamId: STREAM })),
 };
 
@@ -123,6 +130,24 @@ describe('OpenCompletableTaskEr', () => {
     );
 
     await react('requestDeclined');
+
+    expect(calls()).toEqual(opened);
+  });
+
+  it('отклонена последняя просьба вернуться — openTasks громко', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      studentState('abandoned', {
+        returnRequest: {
+          at: TEST_NOW - 2,
+          leftAt: TEST_NOW - 3,
+          declined: { at: TEST_NOW - 1, reason: 'Поток ушёл вперёд' },
+        },
+      }),
+      studentState('advanced', { uuid: testUuid(2), userId: testUuid(12) }),
+    );
+
+    await react('returnDeclined');
 
     expect(calls()).toEqual(opened);
   });
