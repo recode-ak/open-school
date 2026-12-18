@@ -37,7 +37,7 @@
 | **Вклад** (`contribution`) | балл вклада из кросс-анкет командных задач и явных фиксаций | D-65 | досье, задачи | [contribution-system.md](./contribution-system.md) |
 | **Цифровой паспорт** (`passport`) | витрина профиля для внешнего мира | D-65, D-72, D-79 | досье | [digital-passport.md](./metrics/digital-passport.md) |
 | **Контент** | `basedOn`, edit vs fork, Import/Export; история модулей курса | D-64, D-65, D-85 | — | [content-management.md](./content-management.md) |
-| **Школы** | школа — множественная сущность; связка автор–школа–ментор–поток | D-53, D-54, D-82 | — | [schools-system.md](./schools-system.md) |
+| **Школы** | школа — множественная сущность; связка автор–школа–ментор–поток | D-53, D-54, D-155 `dmg-core` | — | [schools-system.md](./schools-system.md) |
 
 Дискуссионное и отложенное — [deferred-features.md](./deferred-features.md).
 
