@@ -1,11 +1,12 @@
 import type { LocalZone } from '@o-scl/kernel';
 
-/** Строки ушедшего (spec leave-return SC-4, SC-6 п. 3). */
+/** Строки ушедшего (spec leave-return SC-4, SC-6 п. 3, SC-9). */
 const TEXTS = {
   self: '🚪 Ты покинул учёбу в этом потоке',
   lapsed: '🚪 Ты перестал учиться в этом потоке',
   other: '🚪 Ты покинул учёбу в этом потоке',
   kept: ' — прогресс сохранён',
+  enrolling: ' — записаться снова можно, пока идёт набор.',
   closed:
     '. Поток завершён — вернуться в него нельзя; новый поток курса — открой курс и выбери поток.',
   pending:
@@ -19,7 +20,7 @@ type How = 'self' | 'lapsed' | 'other';
 /**
  * Строки ушедшего о своей записи — одни у карточки потока и подтверждения
  * просьбы вернуться: как ушёл и прогресс, «вернуться нельзя» у закрытого
- * потока, ждущая просьба, прошлый отказ.
+ * потока, «записаться снова» в наборе, ждущая просьба, прошлый отказ.
  */
 export class LeftLines {
   private constructor() {}
@@ -32,6 +33,11 @@ export class LeftLines {
     return progress === undefined
       ? `${TEXTS[how]}${TEXTS.kept}.`
       : `${TEXTS[how]}${TEXTS.kept}: пройдено ${progress.completed} из ${progress.total} шагов.`;
+  }
+
+  /** Ушёл, поток в наборе: записаться снова, как новичок (SC-9, О-1). */
+  static enrolling(): string {
+    return `${TEXTS.self}${TEXTS.enrolling}`;
   }
 
   /** Поток завершён или в архиве: вернуться нельзя (SC-4 п. 6). */

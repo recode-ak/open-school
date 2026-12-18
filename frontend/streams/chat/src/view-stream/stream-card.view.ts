@@ -55,7 +55,8 @@ const appendLeft = (text: TextBuilder, left: Left, zone: LocalZone): void => {
  * — только признак «запись по слову». Действия и «Назад» — вид и
  * автокнопка беседы. У своей живой записи — строка про заявку; кнопка-ссылка
  * «Войти в группу» — действие экрана. Своя ушедшая запись — абзац ухода и
- * просьбы вернуться после строк потока.
+ * просьбы вернуться после строк потока; ушёл из потока в наборе — строка
+ * «записаться снова можно, пока идёт набор» над кнопками.
  */
 export const StreamCardView = ScreenPresenter.of(StreamCardScreenDef, {
   render: ({ data, context }, kit) => {
@@ -130,6 +131,9 @@ export const StreamCardView = ScreenPresenter.of(StreamCardScreenDef, {
     if (data.left !== undefined) {
       text.paragraph();
       appendLeft(text, data.left, zone);
+    }
+    if (data.leftInEnrollment === true) {
+      text.paragraph().text(LeftLines.enrolling());
     }
     if (data.groupInviteUrl !== undefined) {
       text.paragraph().text(GROUP_INVITE_TEXTS.note);

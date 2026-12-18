@@ -47,7 +47,7 @@
 ## Свойства
 
 - `hint`: Что за поток, кто ведёт и как записаться
-- `examples`: viewer, enrolled, graduate, otherStream, mentor, mentorRequests, organizer, completeBlocked, started, left, lapsed, leftNoProgress, returnPending, returnDeclined, leftClosed, noNick, temporary, longDescription
+- `examples`: viewer, enrolled, graduate, otherStream, mentor, mentorRequests, organizer, completeBlocked, started, left, lapsed, leftNoProgress, returnPending, returnDeclined, leftClosed, leftEnrolling, noNick, temporary, longDescription
 
 ### `params`
 
@@ -85,6 +85,7 @@
 | `targetAudience` | string | нет | Целевая аудитория потока |  |
 | `additional` | string | нет | Дополнительная информация потока |  |
 | `left` | object (поля — в Def) | нет | Своя ушедшая запись этого потока, поток идёт или закрыт: строки ухода и просьбы вернуться; поток в наборе — поля нет |  |
+| `leftInEnrollment` | boolean | нет | Своя запись этого потока — «ушёл», поток в наборе: строка «записаться снова можно, пока идёт набор»; иначе поля нет |  |
 | `enrollmentKey` | string | нет | Кодовое слово потока; читает только вправе править, иначе поля нет | чувствительное |
 | `activeStudentId` | string (uuid) | нет | Идентификатор живой записи студента в этом потоке |  |
 | `groupInviteUrl` | string | нет | Ссылка школы в группу студентов с заявкой; домен её не отдал — поля нет |  |

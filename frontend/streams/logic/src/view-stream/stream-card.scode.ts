@@ -120,7 +120,9 @@ const blockedOnPress = (
  * нажатия — заметка с той же причиной по свежему составу из отказа.
  * Своя ушедшая запись идущего или закрытого потока — `left` (как ушёл,
  * прогресс, своя просьба); «Попроситься обратно» — переход на подтверждение,
- * пока поток идёт и просьба не ждёт; «Записаться» у ушедшего скрыта.
+ * пока поток идёт и просьба не ждёт; «Записаться» у ушедшего скрыта. Ушёл из
+ * потока в наборе — признак `leftInEnrollment`, «Записаться» видна: запись
+ * снова, как у новичка.
  *
  * @see ./stream-card.scode.test.ts
  */
@@ -308,6 +310,12 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const left = value.isEnrolling
       ? undefined
       : await this.left(read, own, value.acceptsEntry);
+    // Ушёл до старта — в наборе записывается снова, как новичок (SC-9): строка
+    // карточки, «Записаться» видна.
+    const leftInEnrollment =
+      value.isEnrolling &&
+      own.ok &&
+      own.value.student?.outcome.category === 'abandoned';
 
     // Число ждущих заявок — только ментору потока; пусто или отказ чтения — кнопки нет.
     const requests = value.canDecideRequests
@@ -355,6 +363,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       canChooseNext,
       ...(activeStudentId === undefined ? {} : { activeStudentId }),
       ...(left === undefined ? {} : { left }),
+      ...(leftInEnrollment ? { leftInEnrollment } : {}),
       ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
       ...(requestsCount === undefined ? {} : { requestsCount }),
       ...(value.completionBlockers === undefined
@@ -364,8 +373,8 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     });
   }
   /**
-   * Своя ушедшая запись идущего или закрытого потока (набор — Ф3, сюда не
-   * доходит): как ушёл, прогресс «пройдено из» — только в идущем (отказ
+   * Своя ушедшая запись идущего или закрытого потока (набор — признак
+   * `leftInEnrollment`, сюда не доходит): как ушёл, прогресс «пройдено из» — только в идущем (отказ
    * чтения — без строки прогресса), своя просьба — как отдал домен.
    */
   private async left(

@@ -10,7 +10,8 @@ import {
 } from '../streams-world.test-kit';
 
 // Код прощания «🚪 Ты покинул учёбу» после самовыхода: запись и событие
-// `abandoned` уже в домене; экран читает только название потока (`getStream`).
+// `abandoned` уже в домене; экран читает название потока и признак набора
+// (`getStream`): в наборе хвост прощания свой (SC-9, О-1).
 // Поток не прочитан — данных нет, экран всё равно открыт: уход уже записан.
 // Действия — карточка потока и главное меню.
 
@@ -24,10 +25,26 @@ const open = (kit: RuntimeKit) =>
   );
 
 describe('прощание «🚪 Ты покинул учёбу» — данные', () => {
-  test('поток прочитан — его название в данных', async () => {
+  test('поток в наборе прочитан — название и признак набора в данных', async () => {
     const screen = await open(new StreamsWorld().withStream(streamOf(1)).kit());
 
-    expect(screen.view().data).toEqual({ streamTitle: 'Поток 1' });
+    expect(screen.view().data).toEqual({
+      streamTitle: 'Поток 1',
+      isEnrolling: true,
+    });
+  });
+
+  test('поток идёт — признак набора ложь', async () => {
+    const screen = await open(
+      new StreamsWorld()
+        .withStream(streamOf(1, { status: 'active', isEnrolling: false }))
+        .kit(),
+    );
+
+    expect(screen.view().data).toEqual({
+      streamTitle: 'Поток 1',
+      isEnrolling: false,
+    });
   });
 
   test('поток не прочитан — данных нет, экран открыт, обе двери на месте', async () => {

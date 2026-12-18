@@ -868,7 +868,8 @@ describe('карточка потока — ушедший и просьба в�
   // Своя ушедшая запись идущего или закрытого потока — поле `left`: как ушёл
   // (`abandonDetails.who`), прогресс «пройдено из» (`getStudentProgress`),
   // закрыт ли поток (`acceptsEntry` из `getStream`), своя просьба (ждёт,
-  // прошлый отказ) — из `getStudentInStream`. Набор — без `left` (Ф3).
+  // прошлый отказ) — из `getStudentInStream`. Набор — без `left`: ушедший
+  // записывается снова, у карточки — только признак `leftInEnrollment` (Ф3).
   const running = (extra: Parameters<typeof streamOf>[1] = {}) =>
     new StreamsWorld().withStream(
       streamOf(1, { status: 'active', isEnrolling: false, ...extra }),
@@ -981,7 +982,7 @@ describe('карточка потока — ушедший и просьба в�
     },
   );
 
-  test('поток в наборе: left нет, «Записаться» как у новичка (Ф3)', async () => {
+  test('поток в наборе: left нет, признак leftInEnrollment, «Записаться» как у новичка (SC-9)', async () => {
     const screen = await open(
       new StreamsWorld()
         .withStream(streamOf(1))
@@ -991,8 +992,33 @@ describe('карточка потока — ушедший и просьба в�
     );
 
     expect(leftOf(screen)).toBeUndefined();
-    expect(actionNames(screen)).toContain('enroll');
+    expect(screen.view().data).toMatchObject({ leftInEnrollment: true });
+    expect(actionOf(screen, 'enroll')?.availability).toEqual({
+      kind: 'available',
+    });
     expect(actionNames(screen)).not.toContain('askReturn');
+  });
+
+  test.each([
+    ['записи нет', (world: StreamsWorld) => world],
+    ['живая запись', (world: StreamsWorld) => world.withActive(VIEWER, STREAM)],
+  ] as const)(
+    'поток в наборе, %s: признака leftInEnrollment нет',
+    async (_, seed) => {
+      const screen = await open(
+        seed(new StreamsWorld().withStream(streamOf(1))).kit(),
+      );
+
+      expect('leftInEnrollment' in (screen.view().data as object)).toBe(false);
+    },
+  );
+
+  test('ушёл из идущего потока: признака leftInEnrollment нет, строки ухода — в left', async () => {
+    const screen = await open(
+      running().withLeftRecord(STREAM, 'self').withOwnProgress(7, 20).kit(),
+    );
+
+    expect('leftInEnrollment' in (screen.view().data as object)).toBe(false);
   });
 
   test('живая запись: left нет', async () => {

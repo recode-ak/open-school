@@ -4,7 +4,7 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/streamLeft`
 
-Прощание после ухода из потока: прогресс сохранён, дальше — карточка потока или главное меню.
+Прощание после ухода из потока: прогресс сохранён (в наборе — записаться снова можно, пока идёт набор), дальше — карточка потока или главное меню.
 
 Код: `platform/ui/src/streams/view-stream/stream-left.screen.ts`, `frontend/streams/logic/src/view-stream/stream-left.scode.ts`, `frontend/streams/chat/src/view-stream/stream-left.view.ts`
 
@@ -30,7 +30,7 @@
 ## Свойства
 
 - `hint`: Уход из потока подтверждён
-- `examples`: left
+- `examples`: left, leftEnrolling
 
 ### `params`
 
@@ -43,6 +43,7 @@
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
 | `streamTitle` | string | нет | Название потока; нет — поток не прочитан |
+| `isEnrolling` | boolean | нет | Поток в наборе: хвост — записаться снова; нет — поток не прочитан |
 
 ### `exits`
 

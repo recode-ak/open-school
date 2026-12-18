@@ -154,6 +154,11 @@ export const StreamCardFields = {
       ),
     ),
   ),
+  leftInEnrollment: v.optional(
+    F.boolean(
+      'Своя запись этого потока — «ушёл», поток в наборе: строка «записаться снова можно, пока идёт набор»; иначе поля нет',
+    ),
+  ),
   enrollmentKey: v.optional(
     F.sensitive(
       v.pipe(

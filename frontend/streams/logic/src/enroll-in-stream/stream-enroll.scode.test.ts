@@ -218,10 +218,20 @@ describe('запись на поток — данные', () => {
       ((await open(world.kit())).view().data as { blockReason?: string })
         .blockReason;
 
-    test('выбыл из этого потока — LEFT_THIS_STREAM', async () => {
-      expect(await blockReasonOf(plain().withRecord(STREAM, 'abandoned'))).toBe(
+    test('выбыл из этого потока, поток идёт — LEFT_THIS_STREAM', async () => {
+      const world = new EnrollWorld()
+        .withStream(streamOf(1, { status: 'active', isEnrolling: false }))
+        .withRecord(STREAM, 'abandoned');
+
+      expect(await blockReasonOf(world)).toBe(
         StudentErrors.LEFT_THIS_STREAM.label,
       );
+    });
+
+    test('выбыл из этого потока, поток в наборе — причины нет: записывается снова (SC-9)', async () => {
+      expect(
+        await blockReasonOf(plain().withRecord(STREAM, 'abandoned')),
+      ).toBeUndefined();
     });
 
     test('завершил этот поток (advanced) — FINISHED_THIS_STREAM', async () => {
@@ -397,10 +407,19 @@ describe('запись на поток — действия и доступно�
     });
   });
 
-  test('выбывший из этого потока — слово и «Записаться» отключены текстом LEFT_THIS_STREAM', async () => {
-    const keyScreen = await open(keyed().withRecord(STREAM, 'abandoned').kit());
+  test('выбывший из идущего потока — слово и «Записаться» отключены текстом LEFT_THIS_STREAM', async () => {
+    const running = { status: 'active', isEnrolling: false } as const;
+    const keyScreen = await open(
+      new EnrollWorld()
+        .withKeyedStream(1, KEY, running)
+        .withRecord(STREAM, 'abandoned')
+        .kit(),
+    );
     const joinScreen = await open(
-      plain().withRecord(STREAM, 'abandoned').kit(),
+      new EnrollWorld()
+        .withStream(streamOf(1, running))
+        .withRecord(STREAM, 'abandoned')
+        .kit(),
     );
 
     expect(actionOf(keyScreen, 'enterKey')?.availability).toEqual({
@@ -411,6 +430,21 @@ describe('запись на поток — действия и доступно�
       kind: 'disabled',
       text: StudentErrors.LEFT_THIS_STREAM.label,
     });
+  });
+
+  test('выбывший в наборе — как новичок: слово и «Записаться» доступны, может подать (SC-9)', async () => {
+    const keyScreen = await open(keyed().withRecord(STREAM, 'abandoned').kit());
+    const joinScreen = await open(
+      plain().withRecord(STREAM, 'abandoned').kit(),
+    );
+
+    expect(actionOf(keyScreen, 'enterKey')?.availability).toEqual({
+      kind: 'available',
+    });
+    expect(actionOf(joinScreen, 'join')?.availability).toEqual({
+      kind: 'available',
+    });
+    expect(joinScreen.view().data).toMatchObject({ canApply: true });
   });
 
   test('завершивший этот поток (advanced) — слово и «Записаться» отключены текстом FINISHED_THIS_STREAM', async () => {

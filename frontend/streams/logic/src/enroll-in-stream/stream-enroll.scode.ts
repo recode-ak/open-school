@@ -33,7 +33,8 @@ type EnrollData = DataOf<Enroll>;
  * пересчитывает (D-72).
  * Запись этого потока в учёбе — своё состояние: оба способа записи скрыты.
  * `canApply` — единственное место правила «своя запись не мешает подать
- * запись»; вид его только читает.
+ * запись» (нет записи, отклонена, ушёл из потока в наборе); вид его только
+ * читает.
  * В идущем потоке запись — заявка: способы те же, исход ведёт на «Заявка
  * отправлена». Недоступность — текст отказа правила домена; отклонённая заявка
  * ничего не блокирует. Ментор для вопросов по записи — профиль из
@@ -56,7 +57,7 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
    */
   private static busyNote(data: EnrollData): string | undefined {
     if (!data.acceptsEntry) return StudentErrors.ENROLLMENT_CLOSED.label;
-    return StreamEnrollScreenCode.ownNote(data.ownCategory);
+    return StreamEnrollScreenCode.ownNote(data.ownCategory, data.isEnrolling);
   }
 
   /**
@@ -72,20 +73,36 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
     return StreamEnrollScreenCode.busyNote(data);
   }
 
-  /** Текст отказа по записи этого потока; отклонённая заявка и отсутствие записи не блокируют. */
+  /**
+   * Текст отказа по записи этого потока; отклонённая заявка, отсутствие записи
+   * и уход из потока в наборе (запись снова, SC-9) не блокируют.
+   */
   private static ownNote(
     category: EnrollData['ownCategory'],
+    enrolling: boolean,
   ): string | undefined {
     switch (category) {
       case 'requested':
         return StudentErrors.REQUEST_PENDING.label;
       case 'abandoned':
-        return StudentErrors.LEFT_THIS_STREAM.label;
+        return enrolling ? undefined : StudentErrors.LEFT_THIS_STREAM.label;
       case 'completed':
         return StudentErrors.FINISHED_THIS_STREAM.label;
       default:
         return undefined;
     }
+  }
+
+  /**
+   * Своя запись этого потока не мешает подать запись: записи нет, заявка
+   * отклонена или ушёл из потока в наборе (запись снова, SC-9).
+   */
+  private static canApply(
+    category: EnrollData['ownCategory'],
+    enrolling: boolean,
+  ): boolean {
+    if (category === undefined || category === 'declined') return true;
+    return category === 'abandoned' && enrolling;
   }
 
   /** @param communityUrl Группа сообщества школы: связь с ментором без ника. */
@@ -173,7 +190,10 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
       acceptsEntry: stream.value.acceptsEntry,
       entryByRequest: stream.value.acceptsEntry && !stream.value.isEnrolling,
       enrolledHere: record?.inProgress === true,
-      canApply: record === undefined || record.outcome.category === 'declined',
+      canApply: StreamEnrollScreenCode.canApply(
+        record?.outcome.category,
+        stream.value.isEnrolling,
+      ),
       ...(record === undefined ? {} : { ownCategory: record.outcome.category }),
       ...(record?.declineReason === undefined
         ? {}

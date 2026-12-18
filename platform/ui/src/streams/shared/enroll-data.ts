@@ -81,7 +81,7 @@ export const StreamEnrollFields = {
   canApply: v.pipe(
     v.boolean(),
     v.description(
-      'Своя запись в этом потоке не мешает записаться или подать заявку: записи нет или заявка отклонена',
+      'Своя запись в этом потоке не мешает записаться или подать заявку: записи нет, заявка отклонена или ушёл из потока в наборе',
     ),
   ),
   ownCategory: v.optional(EnrollOwnCategory),

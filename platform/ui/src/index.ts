@@ -186,6 +186,7 @@ export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
   DROP_STUDY_AFTER,
+  DROP_STUDY_AFTER_ENROLLING,
   IDLE_MENTOR_ADVICE,
   IDLE_PAUSE_TEXTS,
   KEEP_TERM_TEXTS,
