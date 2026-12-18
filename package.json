@@ -17,7 +17,7 @@
   },
   "private": true,
   "scripts": {
-    "test": "bun test",
+    "test": "bun scripts/heavy-run-lock.ts bun test",
     "test:bot": "bun test runners/bot/",
     "gen:e2e": "bun test ./scripts/gen-e2e.e2e.ts",
     "backup": "bash scripts/backup.sh",
@@ -45,7 +45,7 @@
     "format": "bunx biome check . --write",
     "tslint": "tsc --noEmit",
     "tslint:w": "bash -c 'bun run --cwd \"${0}\" tslint'",
-    "check": "bun run --parallel --no-exit-on-error docs:check docs:links docs:gen:check lock:check lint tslint arch:check gen:e2e test",
+    "check": "bun scripts/heavy-run-lock.ts bun run --parallel --no-exit-on-error docs:check docs:links docs:gen:check lock:check lint tslint arch:check gen:e2e test",
     "check:w": "bash -c 'bun run --cwd \"${0}\" check'",
     "start:prod": "pm2 start pm2.config.cjs --env production",
     "start:prod:stop": "pm2 stop pm2.config.cjs",

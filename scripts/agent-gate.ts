@@ -23,6 +23,9 @@
  * `data/fixtures/`): чего не хватает и какой командой, код 2, шаги не идут
  * (`docs/guides/ops/commands.md`, «Свежая копия»).
  *
+ * Гейт берёт замок тяжёлого прогона сам (`scripts/heavy-run-lock.ts`): без
+ * замка у предка перезапускает себя под ним.
+ *
  * Запуск: `bun run scripts/agent-gate.ts`.
  */
 
@@ -37,6 +40,7 @@ import type {
   StepResult,
   StepRunner,
 } from './agent-gate.types';
+import { HeavyRunLock } from './heavy-run-lock';
 
 /** Сколько последних строк вывода упавшей проверки отдавать агенту */
 export const TAIL_LINES = 60;
@@ -78,12 +82,19 @@ export function gateJobs(env: Record<string, string | undefined>): number {
 /** Начало скрипта `check`: шаги параллельно и до конца (D-134 `dmg-core`) */
 export const CHECK_PREFIX = 'bun run --parallel --no-exit-on-error';
 
-/** Шаги гейта из скрипта `check`: `CHECK_PREFIX` и имена скриптов через пробел */
+/**
+ * Шаги гейта из скрипта `check`: `CHECK_PREFIX` и имена скриптов через пробел;
+ * перед ними может стоять приставка замка `HeavyRunLock.PREFIX`
+ */
 export class CheckSteps {
   constructor(private readonly script: string) {}
 
   steps(): GateStep[] {
-    const script = this.script.trim();
+    const trimmed = this.script.trim();
+    const locked = `${HeavyRunLock.PREFIX} `;
+    const script = trimmed.startsWith(locked)
+      ? trimmed.slice(locked.length).trim()
+      : trimmed;
     const names = script.startsWith(`${CHECK_PREFIX} `)
       ? script.slice(CHECK_PREFIX.length).trim().split(/\s+/)
       : [];
@@ -248,6 +259,13 @@ export function changedPaths(root: string): string[] {
 }
 
 if (import.meta.main) {
+  // Тяжёлый прогон — под замком машины: замка у предка нет — перезапуск себя под ним
+  const lock = HeavyRunLock.fromEnv();
+  const plan = lock.plan();
+  if (plan === 'take') {
+    process.exit(await lock.run([process.execPath, ...process.argv.slice(1)]));
+  }
+  if (plan === 'none') console.error(lock.unlocked('гейт фазы'));
   const root = process.cwd();
   const notReady = FreshCopy.at(root).report();
   if (notReady) {
