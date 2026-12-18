@@ -14,6 +14,7 @@ import {
   type PlugLoaded,
 } from 'dmg-ui';
 import * as v from 'valibot';
+import type { CompletionBlockers } from './complete-blocked-text.types';
 
 type Plug = typeof CompletableTaskPlugDef;
 
@@ -26,8 +27,8 @@ type Plug = typeof CompletableTaskPlugDef;
  * экран задач отказывает целиком. Число студентов — записи
  * `getStreamMembers` (без заявок, ушедшие — тоже), как «👥 Студентов» на
  * карточке потока; их отказ — карточка без числа (сведения рядом с делом,
- * D-OS-19 п. 3). «⏳ Ждёт» — от открытия дела: момента ухода последнего
- * мешавшего в записях нет; «о ком» нет. «✅ Завершить» — `completeStream` по
+ * D-OS-19 п. 3). Строки «⏳ Ждёт» нет — решение A (spec SC-5 шаг 2):
+ * момента «с какого дня можно» нет ни у места, ни в записях; «о ком» нет. «✅ Завершить» — `completeStream` по
  * потоку, «📋 К потоку» — карточка потока.
  *
  * @see ./completable-task.pcode.test.ts
@@ -80,11 +81,7 @@ export class CompletableTaskPlugCode extends PlugCode<Plug> {
   }
 
   /** Никто не мешает: «кто мешает» прочитан и пуст. */
-  private static clear(
-    blockers:
-      | { withoutOutcome: readonly string[]; requests: number }
-      | undefined,
-  ): boolean {
+  private static clear(blockers: CompletionBlockers | undefined): boolean {
     return (
       blockers !== undefined &&
       blockers.withoutOutcome.length === 0 &&

@@ -9,13 +9,23 @@ import { CloseTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { ok } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { expectOk, StubFacade, TEST_NOW, testUuid } from 'dmg-core/testing';
-import { makeEnv, STREAM } from '../uc/stream-uc.fixture';
+import {
+  makeEnv,
+  STREAM,
+  STUDENT,
+  streamOf,
+  studentState,
+  USER,
+} from '../../student/uc/student-uc.fixture';
 import { CloseCompletableTaskEr } from './close-completable-task.er';
 
-// Дело «поток можно завершить» уходит: поток завершён — «решено»; заявка в
-// идущий поток или возврат студента — «отменено».
+// Дело «поток можно завершить» уходит: поток завершён — «решено» всегда;
+// заявка в идущий поток или возврат студента — «отменено», если поток
+// больше нельзя завершить (`StreamMembersDqs.completable` по своим
+// репозиториям). Повтор или опоздание события при потоке, который всё ещё
+// можно завершить, дело не закрывают.
 
-const ids = { studentId: testUuid(2), userId: testUuid(3), streamId: STREAM };
+const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;
@@ -45,6 +55,14 @@ const react = async (event: Parameters<CloseCompletableTaskEr['handle']>[0]) =>
 
 const closed = () => tasks.received.map(({ input }) => input);
 
+const cancelled = [
+  { kind: STREAM_TASK_KINDS.completable, key: STREAM, outcome: 'cancelled' },
+];
+
+/** Второй студент потока — с итогом: запись студента в потоке была. */
+const graduate = () =>
+  studentState('advanced', { uuid: testUuid(2), userId: testUuid(12) });
+
 describe('CloseCompletableTaskEr', () => {
   it('поток завершён — closeTasks «решено»', async () => {
     await react(envelope(StreamEvents.completed.make({ streamId: STREAM })));
@@ -54,21 +72,50 @@ describe('CloseCompletableTaskEr', () => {
     ]);
   });
 
+  it('заявка в идущий поток ждёт решения — closeTasks «отменено»', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(studentState('requested'), graduate());
+
+    await react(envelope(StudentEvents.requested.make(ids)));
+
+    expect(closed()).toEqual(cancelled);
+  });
+
+  it('студента вернули, он учится — closeTasks «отменено»', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(studentState('active'), graduate());
+
+    await react(envelope(StudentEvents.reinstated.make(ids)));
+
+    expect(closed()).toEqual(cancelled);
+  });
+
   it.each([
     [
-      'заявка в идущий поток',
-      () => envelope(StudentEvents.requested.make(ids)),
+      'повтор «вернули» после нового ухода',
+      () => envelope(StudentEvents.reinstated.make(ids)),
+      'abandoned',
     ],
-    ['студента вернули', () => envelope(StudentEvents.reinstated.make(ids))],
-  ])('%s — closeTasks «отменено»', async (_, event) => {
-    await react(event());
+    [
+      'запоздалая «заявка» — уже отклонена',
+      () => envelope(StudentEvents.requested.make(ids)),
+      'declined',
+    ],
+  ] as const)(
+    '%s: поток всё ещё можно завершить — дело не закрывается',
+    async (_, event, status) => {
+      env.seedStreams(streamOf('active'));
+      env.seedStudents(studentState(status), graduate());
 
-    expect(closed()).toEqual([
-      {
-        kind: STREAM_TASK_KINDS.completable,
-        key: STREAM,
-        outcome: 'cancelled',
-      },
-    ]);
+      await react(event());
+
+      expect(closed()).toEqual([]);
+    },
+  );
+
+  it('потока нет — закрывается: завершать нечего', async () => {
+    await react(envelope(StudentEvents.requested.make(ids)));
+
+    expect(closed()).toEqual(cancelled);
   });
 });

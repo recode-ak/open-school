@@ -16,11 +16,8 @@ const names = new Map([
 ]);
 const ids = (count: number) =>
   Array.from({ length: count }, (_, i) => id(i + 1));
-const text = (
-  withoutOutcome: readonly string[],
-  requests: number,
-  known = names,
-) => CompleteBlockedText.of({ withoutOutcome, requests }, known);
+const text = (withoutOutcome: string[], requests: number, known = names) =>
+  CompleteBlockedText.of({ withoutOutcome, requests }, known);
 
 describe('CompleteBlockedText — варианты SC-4', () => {
   test('нет итога (имена) и заявка', () => {

@@ -44,6 +44,7 @@ import * as v from 'valibot';
 import type { StreamsSubject } from '../shared/streams-subject';
 import { CompleteBlockedText } from './complete-blocked-text';
 import type { CompletionBlockers } from './complete-blocked-text.types';
+import { MemberNames } from './member-names';
 
 type Card = typeof StreamCardScreenDef;
 
@@ -105,7 +106,8 @@ const blockedOnPress = (
  * ментора и скрыт, пока тот не прочитан. «Завершить» вправе завершить,
  * пока кто-то мешает (`completionBlockers` из `getStream`), отключена с
  * причиной `CompleteBlockedText`; имена — словарь «студент → имя» всех
- * студентов потока одним `getUsersByIds` с ментором; отказ завершения после
+ * студентов потока (`MemberNames`, пачками по 100), ментор — своим чтением
+ * в один id; отказ завершения после
  * нажатия — заметка с той же причиной по свежему составу из отказа.
  *
  * @see ./stream-card.scode.test.ts
@@ -235,16 +237,20 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const members = await read(GetStreamMembersUcDef, {
       streamId: params.streamId,
     });
-    // Имена всех студентов — только вправе завершить, одним чтением с
-    // ментором: по ним причина «Поток пока не завершить» и отказ после
-    // нажатия (решение П-3 брифа Ф2).
-    const memberIds =
-      value.canComplete && members.ok
-        ? (members.value?.students ?? []).map((student) => student.userId)
-        : [];
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: [value.mentorId, ...memberIds],
+    const mentor = await read(GetUsersByIdsUcDef, {
+      userIds: [value.mentorId],
     });
+    // Имена всех студентов — только вправе завершить, пачками по 100 (порог
+    // `getUsersByIds`): по ним причина «Поток пока не завершить» и отказ
+    // после нажатия (решение П-3 брифа Ф2). Ментор — своим чтением: словарь
+    // его не задевает.
+    const memberNames =
+      value.canComplete && members.ok
+        ? await MemberNames.read(
+            read,
+            (members.value?.students ?? []).map((student) => student.userId),
+          )
+        : [];
     const module = await read(GetModuleUcDef, { moduleId: value.moduleId });
     const facts = await read(ListScopeFactsUcDef, { scopeId: params.streamId });
     const own = await read(GetStudentInStreamUcDef, {
@@ -257,14 +263,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       : undefined;
     const enrollmentKey = key?.ok ? key.value.enrollmentKey : undefined;
 
-    const mentorUser = users.ok
-      ? users.value.find((user) => user.uuid === value.mentorId)
-      : undefined;
-    const memberNames = users.ok
-      ? users.value
-          .filter((user) => memberIds.includes(user.uuid))
-          .map((user) => ({ userId: user.uuid, name: user.name }))
-      : [];
+    const mentorUser = mentor.ok ? mentor.value[0] : undefined;
     // Уход доступен только за своей живой записью этого потока: её id едет в данные.
     const activeStudentId =
       own.ok && own.value.student?.inProgress

@@ -36,6 +36,7 @@ import {
   ok,
 } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
+import * as v from 'valibot';
 import { StreamsTestSet } from './streams-test-set.test-kit';
 
 // Мир тестов кода экранов потоков: что отвечают чтения и команды потоков.
@@ -277,6 +278,8 @@ export class StreamsWorld {
   readonly members = new Map<string, readonly MemberStatus[]>();
   /** Имена студентов по `userId` в профиле (`getUsersByIds`); нет — профиля нет. */
   readonly names = new Map<string, string>();
+  /** Чтение профилей отказывает, если среди id есть такой (отказ пачки). */
+  readonly namesRefusedFor = new Set<string>();
   readonly reviews = new Map<string, number>();
   readonly active = new Map<string, string>();
   /** Кодовые слова потоков: поток без записи в карте слова не требует. */
@@ -547,6 +550,19 @@ export class StreamsWorld {
     });
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
+      // Вход — по схеме UC (порог 100 id), как у домена.
+      if (!v.safeParse(GetUsersByIdsUcDef.input, call.input).success) {
+        return refuse(
+          CoreErrors.INPUT_VALIDATION.make({
+            issues: [
+              { path: 'userIds', message: 'Не более 100 пользователей' },
+            ],
+          }),
+        );
+      }
+      if (ids.some((id) => this.namesRefusedFor.has(id))) {
+        return refuse(CoreErrors.SERVER_INTERNAL.make());
+      }
       const requested = [
         ...this.requestProfiles(ids),
         ...this.memberProfiles(ids),

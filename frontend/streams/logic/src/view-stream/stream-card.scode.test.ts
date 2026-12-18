@@ -595,7 +595,7 @@ describe('карточка потока — запуск, завершение, 
 // одним `getUsersByIds` с ментором (решение П-3: и для отказа после нажатия).
 // Тексты причины — `complete-blocked-text.test.ts`; здесь — проводка.
 describe('карточка потока — «Завершить» по составу', () => {
-  test('мешающих нет: «Завершить» доступна; имена всех студентов потока — одним getUsersByIds с ментором', async () => {
+  test('мешающих нет: «Завершить» доступна; ментор — своим чтением в один id, имена всех студентов потока — следующим', async () => {
     const kit = running({ withoutOutcome: [], requests: 0 }).kit();
 
     const screen = await open(kit, MENTOR);
@@ -604,8 +604,80 @@ describe('карточка потока — «Завершить» по сост
       kind: 'available',
     });
     expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
-      { userIds: [MENTOR, ...[0, 1, 2, 3].map(memberUserId)] },
+      { userIds: [MENTOR] },
+      { userIds: [0, 1, 2, 3].map(memberUserId) },
     ]);
+  });
+
+  // Порог `getUsersByIds` — 100 id: ментор — своим чтением в один id, как до
+  // Ф2; словарь — пачками по 100. Отказ пачки — у её студентов имени нет:
+  // причина по правилу «имя есть не у всех — число».
+  const big = (
+    blockers: { withoutOutcome: string[]; requests: number },
+    count = 205,
+  ) => {
+    const world = managed({
+      status: 'active',
+      isEnrolling: false,
+      canActivate: false,
+      canComplete: true,
+      completionBlockers: blockers,
+    }).withMembers(
+      STREAM,
+      Array.from({ length: count }, () => 'advanced'),
+    );
+    world.withMemberNames(
+      Array.from({ length: count }, (_, i) => `Студент ${i}`),
+    );
+    return world;
+  };
+
+  test('205 студентов: ментор на карточке, имена — пачками 100, 100, 5; причина с именами из второй пачки', async () => {
+    const kit = big({
+      withoutOutcome: [memberUserId(150)],
+      requests: 0,
+    }).kit();
+
+    const screen = await open(kit, MENTOR);
+
+    expect(screen.view().data).toHaveProperty('mentor');
+    expect(
+      callsOf(kit, 'getUsersByIds').map(
+        (call) => (call.input as { userIds: string[] }).userIds.length,
+      ),
+    ).toEqual([1, 100, 100, 5]);
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'disabled',
+      text: 'Поток пока не завершить. Нет итога: Студент 150. Поставь итог каждому — в «👥 Студенты».',
+    });
+  });
+
+  test('ровно 100 студентов — одна пачка имён, пустой пачки нет', async () => {
+    const kit = big({ withoutOutcome: [], requests: 0 }, 100).kit();
+
+    await open(kit, MENTOR);
+
+    expect(
+      callsOf(kit, 'getUsersByIds').map(
+        (call) => (call.input as { userIds: string[] }).userIds.length,
+      ),
+    ).toEqual([1, 100]);
+  });
+
+  test('отказ одной пачки имён: ментор на карточке, мешающий из неё — без имени, причина числом', async () => {
+    const world = big({
+      withoutOutcome: [memberUserId(0), memberUserId(150)],
+      requests: 0,
+    });
+    world.namesRefusedFor.add(memberUserId(150));
+
+    const screen = await open(world.kit(), MENTOR);
+
+    expect(screen.view().data).toHaveProperty('mentor');
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'disabled',
+      text: 'Поток пока не завершить. Нет итога: 2 студента. Поставь итог каждому — в «👥 Студенты».',
+    });
   });
 
   test('мешают: «Завершить» видна, но отключена — причина SC-4 с именами из профилей и числом заявок', async () => {
