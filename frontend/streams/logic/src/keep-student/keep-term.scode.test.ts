@@ -235,6 +235,58 @@ describe('экран «Оставить» — дело ждёт решения',
   });
 });
 
+/** Студент сам взял паузу по 30 дек.: взятие сняло отметки простоя. */
+const ON_PAUSE_IDLE = {
+  idle: false,
+  stalled: false,
+  studentNoticedAt: undefined,
+  mentorNoticedAt: undefined,
+  pause: {
+    ...NO_PAUSE,
+    current: {
+      lastDay: '2026-12-30',
+      until: Date.UTC(2026, 11, 30, 19),
+      number: 1,
+      extensions: 0,
+    },
+    count: 1,
+    days: 14,
+    leftDays: 16,
+    offer: 'extend',
+  },
+};
+
+describe('экран «Оставить» — студент на паузе', () => {
+  test('Э-6. пауза идёт — состояние paused с последним днём паузы, действий решения нет', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(ON_PAUSE_IDLE)));
+
+    const screen = await open(kit);
+
+    expect(dataOf(screen)).toEqual({
+      name: NAME,
+      state: 'paused',
+      lastDay: '2026-12-30',
+    });
+    expect(actionsOf(screen)).toEqual([]);
+  });
+
+  test('Э-6. отказ решения ON_PAUSE — экран остаётся, перечитан: на паузе, без заметки', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(KeepStudentUcDef, () => {
+      kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(ON_PAUSE_IDLE)));
+      return refuse(StudentErrors.ON_PAUSE.make({ lastDay: '2026-12-30' }));
+    });
+    const screen = await open(kit);
+
+    const outcome = await act(screen, 'week');
+
+    expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
+    expect(dataOf(screen).state).toBe('paused');
+    expect(actionsOf(screen)).toEqual([]);
+  });
+});
+
 describe('экран «Оставить» — решать уже не нужно', () => {
   const awaits = {
     idle: false,

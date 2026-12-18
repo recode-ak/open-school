@@ -31,9 +31,10 @@ const TERM_WORDS: Readonly<
 
 /**
  * Экран срока паузы в беседе. Взять — заголовок жирным с потоком, что даёт
- * пауза, остаток, дни готовых сроков строкой «📅», свой срок с форматом и
+ * пауза (с какого дня узнает ментор), остаток, дни готовых сроков строкой «📅», свой срок с форматом и
  * границами кодом (как у срока потока); продлить — заголовок, нынешний
- * последний день, остаток, дни, свой срок. Сроки — одним рядом, «✍️ Свой
+ * последний день и что получит ментор (кроме кончившейся занятием), остаток,
+ * дни, свой срок. Сроки — одним рядом, «✍️ Свой
  * срок» кнопкой не показываем: строка зовёт писать сразу (основное действие).
  * Взять нельзя — строка причины и «🎓 Моя учёба»; паузы не осталось — остаток,
  * что можно сделать, «▶️ К учёбе» и «🚪 Покинуть учёбу».
@@ -54,11 +55,24 @@ export const PauseTermView = ScreenPresenter.of(PauseTermScreenDef, {
     const extend = data.view === 'extend';
     const text = new TextBuilder().bold(PauseLines.title(extend, data.title));
     if (extend && data.lastDay !== undefined) {
-      text.line().text(PauseLines.extendNow(data.lastDay, data.ended));
+      text
+        .line()
+        .text(
+          [
+            PauseLines.extendNow(data.lastDay, data.ended),
+            ...PauseLines.mentorExtend(data),
+          ].join(' '),
+        );
     } else {
       text
         .paragraph()
-        .text(PAUSE_TERM_TEXTS.gives)
+        .text(
+          [
+            PAUSE_TERM_TEXTS.gives,
+            ...PauseLines.mentorNew(data.mentorFromLastDay),
+            PAUSE_TERM_TEXTS.noReason,
+          ].join(' '),
+        )
         .line()
         .text(PAUSE_TERM_TEXTS.dayAfter);
     }

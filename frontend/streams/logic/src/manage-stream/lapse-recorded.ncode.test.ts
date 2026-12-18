@@ -83,6 +83,22 @@ describe('lapseRecorded — данные и ссылка', () => {
     ]);
   });
 
+  test('Н-4. была пауза в простое — её последний день рядом с днями', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      ok({ ...IDLE, pauseInIdleLastDay: '2026-12-23' }),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({
+        studentName: CANDIDATE_NAME,
+        streamTitle: 'Поток 1',
+        days: 34,
+        pauseLastDay: '2026-12-23',
+      }),
+    );
+  });
+
   test('Н-4. отказ чтения простоя — данные без дней', async () => {
     const stub = stubOf().answer(
       GetStudentIdleUcDef,

@@ -264,6 +264,19 @@ const menteeIdleOf = (
   ...extra,
 });
 
+/**
+ * Простой после паузы по 11 дек.: 3 дня до неё и 2 после, дело студента
+ * «Пауза закончилась» — с 12 дек., ментору — сегодня; паузы в потоке — одна.
+ */
+const AFTER_PAUSE_IDLE: Partial<OutputOf<typeof GetStudentIdleUcDef>> = {
+  days: 5,
+  studentNoticedAt: NOW - 3 * DAY,
+  mentorNoticedAt: NOW,
+  pauseInIdleLastDay: '2026-12-11',
+  pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23 },
+  lapse: { warned: false, warnAt: NOW + 25 * DAY, recordAt: NOW + 29 * DAY },
+};
+
 // — итог ждёт (ментор) —
 
 const OUTCOME_REFS = {
@@ -477,6 +490,41 @@ const CASES: readonly CardCase[] = [
         kit,
         GetStudentIdleUcDef,
         menteeIdleOf({ days: 8, mentorNoticedAt: NOW - DAY }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'после паузы: была пауза, паузы в потоке, дело студента «Пауза закончилась», прогноз',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(kit, GetStudentIdleUcDef, menteeIdleOf(AFTER_PAUSE_IDLE));
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'после паузы, напоминание: срок «Оставить» вышел',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        menteeIdleOf({
+          ...AFTER_PAUSE_IDLE,
+          days: 12,
+          mentorNoticedAt: NOW - DAY,
+          keep: { at: NOW - 7 * DAY, until: NOW - 2 * DAY },
+        }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
       reply(kit, GetUsersByIdsUcDef, [

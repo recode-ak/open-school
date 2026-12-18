@@ -14,7 +14,7 @@ import {
   StreamTitle,
   StudentName,
 } from '../shared/inactivity-data';
-import { LapseDays } from '../shared/lapse-data';
+import { LapseDays, PauseLastDay } from '../shared/lapse-data';
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import { StudentCardScreenDef } from '../view-stream-students/student-card.screen';
 
@@ -33,14 +33,14 @@ const EXAMPLE_PAYLOAD = {
  * вернуть в поток может он. Адресата выбирает `ListAbandonmentRecipientsUcDef`
  * (поле `lapseMentorId` — только у записи платформы); имя, поток и дни
  * читаются от имени ментора (нет имени — «Студент», потока — без названия,
- * простоя — без дней). Ссылка — карточка студента с выбывшими: там «Вернуть
- * в поток».
+ * простоя — без дней; была пауза в простое — «не считая паузы по …»).
+ * Ссылка — карточка студента с выбывшими: там «Вернуть в поток».
  */
 export const LapseRecordedNotificationDef = NotificationDef.define({
   name: 'lapseRecorded',
   label: 'Записали «перестал учиться»',
   description:
-    'Ментору потока сообщают, что записано «перестал учиться»: имя студента, поток, сколько дней не было занятий (не прочитано — без числа) и что предупреждения были; вернуть в поток может ментор — ссылка на карточку студента.',
+    'Ментору потока сообщают, что записано «перестал учиться»: имя студента, поток, сколько дней не было занятий (не прочитано — без числа; была пауза в простое — «не считая паузы по …») и что предупреждения были; вернуть в поток может ментор — ссылка на карточку студента.',
   event: StudentEvents.abandoned,
   recipients: {
     from: 'query',
@@ -58,6 +58,7 @@ export const LapseRecordedNotificationDef = NotificationDef.define({
     studentName: StudentName,
     streamTitle: v.optional(StreamTitle),
     days: v.optional(LapseDays),
+    pauseLastDay: v.optional(PauseLastDay),
   }),
   links: () => [StudentCardScreenDef],
   examples: {
@@ -69,6 +70,17 @@ export const LapseRecordedNotificationDef = NotificationDef.define({
         studentName: INACTIVITY_EXAMPLE.studentName,
         streamTitle: INACTIVITY_EXAMPLE.streamTitle,
         days: 34,
+      },
+    },
+    afterPause: {
+      label: 'После паузы',
+      description: 'В простое была пауза: дни без неё, «не считая паузы по …».',
+      payload: EXAMPLE_PAYLOAD,
+      data: {
+        studentName: INACTIVITY_EXAMPLE.studentName,
+        streamTitle: INACTIVITY_EXAMPLE.streamTitle,
+        days: 34,
+        pauseLastDay: '2026-12-23',
       },
     },
     noDays: {

@@ -98,6 +98,12 @@ const WarnedExit = v.object({
 const AFTER_WARNING =
   '📅 Если и после паузы учёба будет стоять: {warnAt} — предупреждение, {recordAt} — запишем, что ты перестал учиться.';
 
+/**
+ * Итог, о котором узнает ментор (`takePause.mentor` — `first`/`moved`):
+ * первой строкой, после дня паузы (SC-1 шаг 2, SC-7 шаг 2).
+ */
+const MENTOR_TOLD = ' Ментор получит сообщение.';
+
 /** Поток записи — адрес хаба после итога. */
 const ExitStream = F.uuid('потока записи — хаб после итога');
 
@@ -133,7 +139,7 @@ export const PauseTermScreenDef = ScreenDef.define({
   name: 'pauseTerm',
   label: '⏸ Пауза',
   description:
-    'Студент берёт паузу в учёбе или продлевает идущую или кончившуюся сегодня. Вид — по чтению `getStudentIdle` (`pause.offer`): взять — что даёт пауза, остаток в потоке, дни готовых сроков, свой срок сообщением (`5d`, `2w`, от 1d до остатка); продлить (на паузе, в день после неё, в день, когда её кончило занятие): нынешний или прошлый последний день, «Ещё неделя», «Ещё две недели» встык, а после занятия — «Как было — по …» и сроки от сегодня; у взятия — дни без занятий в счёте, прошлая пауза этого простоя и предупреждение, если были; нельзя — строка причины: идёт занятие, программа пройдена, поток не начался, учёба закончилась; паузы не осталось — «▶️ К учёбе» и «🚪 Покинуть учёбу». Готовые сроки: неделя и две недели — когда помещаются в остаток, «Остаток — N дн.» — когда он меньше двух недель и не неделя или человек просил больше остатка. Решение — `takePause` (продление — с концом, который видел человек); итог — заметка над хабом записи: взял, продлил или «снова на паузе», после предупреждения — со строкой «📅» дат цепочки после паузы. Больше остатка — тот же экран с заметкой и кнопкой остатка; пауза уже изменилась — свежий вид с заметкой; прочий ожидаемый отказ — свежий вид.',
+    'Студент берёт паузу в учёбе или продлевает идущую или кончившуюся сегодня. Вид — по чтению `getStudentIdle` (`pause.offer`): взять — что даёт пауза, остаток в потоке, дни готовых сроков, свой срок сообщением (`5d`, `2w`, от 1d до остатка); продлить (на паузе, в день после неё, в день, когда её кончило занятие): нынешний или прошлый последний день, «Ещё неделя», «Ещё две недели» встык, а после занятия — «Как было — по …» и сроки от сегодня; у взятия — с какого дня паузы ментор получит сообщение, дни без занятий в счёте, прошлая пауза этого простоя и предупреждение, если были; у продления (кроме кончившейся занятием) — что ментор получит сообщение с новой датой или с какого дня получит; нельзя — строка причины: идёт занятие, программа пройдена, поток не начался, учёба закончилась; паузы не осталось — «▶️ К учёбе» и «🚪 Покинуть учёбу». Готовые сроки: неделя и две недели — когда помещаются в остаток, «Остаток — N дн.» — когда он меньше двух недель и не неделя или человек просил больше остатка. Решение — `takePause` (продление — с концом, который видел человек); итог — заметка над хабом записи: взял, продлил или «снова на паузе», ментору сообщат — «Ментор получит сообщение.», после предупреждения — со строкой «📅» дат цепочки после паузы. Больше остатка — тот же экран с заметкой и кнопкой остатка; пауза уже изменилась — свежий вид с заметкой; прочий ожидаемый отказ — свежий вид.',
   hint: 'Скажи, на сколько тебя не будет: пока пауза идёт, о простое не пишем',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -196,6 +202,16 @@ export const PauseTermScreenDef = ScreenDef.define({
     warnedDay: v.optional(
       Day(
         'День предупреждения о записи «перестал учиться» в этом простое — у вида «взять»',
+      ),
+    ),
+    mentorFromLastDay: v.optional(
+      Day(
+        'С какого последнего дня паузы ментор получит сообщение (не раньше сегодня) — у видов «взять» и «продлить»',
+      ),
+    ),
+    mentorToldLastDay: v.optional(
+      Day(
+        'Последний день продлеваемой паузы, уже сообщённый ментору: сдвиг ему придёт сообщением с новой датой',
       ),
     ),
     left: v.pipe(
@@ -322,6 +338,20 @@ export const PauseTermScreenDef = ScreenDef.define({
       description: AFTER_WARNING,
       data: WarnedExit,
     },
+    takenTold: {
+      label: `⏸ Ты на паузе по {date}${MENTOR_TOLD}`,
+      description: NONE,
+      data: v.object({
+        streamId: ExitStream,
+        date: ExitDate,
+        none: NoSecondLine,
+      }),
+    },
+    takenWarnedTold: {
+      label: `⏸ Ты на паузе по {date}${MENTOR_TOLD}`,
+      description: AFTER_WARNING,
+      data: WarnedExit,
+    },
     extended: {
       label: '⏸ Пауза продлена: по {date}',
       description: NONE,
@@ -333,6 +363,20 @@ export const PauseTermScreenDef = ScreenDef.define({
     },
     extendedWarned: {
       label: '⏸ Пауза продлена: по {date}',
+      description: AFTER_WARNING,
+      data: WarnedExit,
+    },
+    extendedTold: {
+      label: `⏸ Пауза продлена: по {date}${MENTOR_TOLD}`,
+      description: NONE,
+      data: v.object({
+        streamId: ExitStream,
+        date: ExitDate,
+        none: NoSecondLine,
+      }),
+    },
+    extendedWarnedTold: {
+      label: `⏸ Пауза продлена: по {date}${MENTOR_TOLD}`,
       description: AFTER_WARNING,
       data: WarnedExit,
     },
@@ -368,6 +412,7 @@ export const PauseTermScreenDef = ScreenDef.define({
       data: {
         title: TITLE,
         view: 'new',
+        mentorFromLastDay: '2026-12-25',
         left: 30,
         term: 30,
         terms: [...NEW_TERMS],
@@ -381,6 +426,7 @@ export const PauseTermScreenDef = ScreenDef.define({
       data: {
         title: TITLE,
         view: 'new',
+        mentorFromLastDay: '2026-12-25',
         left: 9,
         term: 30,
         terms: [
@@ -402,6 +448,7 @@ export const PauseTermScreenDef = ScreenDef.define({
       data: {
         title: TITLE,
         view: 'new',
+        mentorFromLastDay: '2026-12-25',
         left: 18,
         term: 30,
         terms: [
@@ -425,6 +472,8 @@ export const PauseTermScreenDef = ScreenDef.define({
         view: 'extend',
         lastDay: '2026-12-23',
         until: Date.UTC(2026, 11, 23, 19),
+        mentorFromLastDay: '2026-12-17',
+        mentorToldLastDay: '2026-12-23',
         left: 23,
         term: 30,
         terms: [
@@ -443,6 +492,35 @@ export const PauseTermScreenDef = ScreenDef.define({
         ],
       },
     },
+    extendQuiet: {
+      label: 'Продлить короткую паузу',
+      description:
+        'Пауза по 20 дек. ментору не сообщалась: с какого дня продления он получит сообщение.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'extend',
+        lastDay: '2026-12-20',
+        until: Date.UTC(2026, 11, 20, 19),
+        mentorFromLastDay: '2026-12-25',
+        left: 27,
+        term: 30,
+        terms: [
+          {
+            key: '7d',
+            label: 'Ещё неделя',
+            kind: 'week',
+            lastDay: '2026-12-27',
+          },
+          {
+            key: '14d',
+            label: 'Ещё две недели',
+            kind: 'twoWeeks',
+            lastDay: '2027-01-03',
+          },
+        ],
+      },
+    },
     dayAfter: {
       label: 'День после паузы',
       description:
@@ -454,6 +532,7 @@ export const PauseTermScreenDef = ScreenDef.define({
         ended: 'term',
         lastDay: '2026-12-23',
         until: Date.UTC(2026, 11, 23, 19),
+        mentorFromLastDay: '2026-12-26',
         left: 23,
         term: 30,
         terms: [
@@ -511,6 +590,7 @@ export const PauseTermScreenDef = ScreenDef.define({
         title: TITLE,
         view: 'new',
         days: 3,
+        mentorFromLastDay: '2026-12-24',
         left: 30,
         term: 30,
         terms: [...NEW_TERMS],
@@ -526,6 +606,7 @@ export const PauseTermScreenDef = ScreenDef.define({
         view: 'new',
         before: '2026-12-10',
         days: 5,
+        mentorFromLastDay: '2026-12-19',
         left: 23,
         term: 30,
         terms: [...NEW_TERMS],
@@ -542,6 +623,7 @@ export const PauseTermScreenDef = ScreenDef.define({
         before: '2026-12-10',
         days: 30,
         warnedDay: '2026-12-20',
+        mentorFromLastDay: '2026-12-21',
         left: 23,
         term: 30,
         terms: [...NEW_TERMS],
@@ -557,6 +639,7 @@ export const PauseTermScreenDef = ScreenDef.define({
         view: 'new',
         days: 30,
         warnedDay: '2026-12-17',
+        mentorFromLastDay: '2026-12-19',
         left: 30,
         term: 30,
         terms: [...NEW_TERMS],

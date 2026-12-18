@@ -147,6 +147,8 @@ describe('дело «не занимается» в «Моих задачах» 
         days: 7,
         completed: 3,
         total: 12,
+        pauseLine: '',
+        pausesLine: '',
         stalledLine: expect.stringContaining('10 дек.'),
         keepLine: '',
         lapseLine: '',
@@ -366,6 +368,66 @@ describe('дело «не занимается» в «Моих задачах» 
       stalledLine: '',
       keepLine: '',
       noticeLine: expect.stringContaining(REMIND),
+    });
+  });
+});
+
+/** Пауза по 23 дек. кончилась сроком в этом простое: паузы в потоке — одна, 7 дн. */
+const AFTER_PAUSE = {
+  pauseInIdleLastDay: '2026-12-23',
+  pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23 },
+};
+
+describe('дело «не занимается» в «Моих задачах» — после паузы', () => {
+  test('З-8. пауза в нынешнем простое: строка «была пауза» с её днём, паузы в потоке, дело студента — «Пауза закончилась», «Новое дело» — с днём паузы', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(AFTER_PAUSE)));
+
+    const screen = await open(kit);
+
+    expect(caseOf(screen)?.data).toMatchObject({
+      pauseLine: expect.stringContaining('23 дек.'),
+      pausesLine: expect.stringContaining('7 дн. из 30'),
+      stalledLine: expect.stringMatching(/Пауза закончилась.*10 дек\./),
+      noticeLine: expect.stringContaining('23 дек.'),
+    });
+    expect(caseOf(screen)?.data).not.toMatchObject({
+      noticeLine: expect.stringContaining(REMIND),
+    });
+  });
+
+  test('З-8. напоминание после срока «Оставить» — с днём паузы', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(
+        idleOf({
+          ...AFTER_PAUSE,
+          mentorNoticedAt: REMINDED,
+          keep: { at: KEPT_AT, until: KEPT_UNTIL },
+        }),
+      ),
+    );
+
+    const screen = await open(kit);
+
+    expect(caseOf(screen)?.data).toMatchObject({
+      noticeLine: expect.stringMatching(/23 дек\..*Напоминаю/),
+    });
+  });
+
+  test('З-8. паузы в потоке были, в нынешнем простое — нет: строка пауз есть, «была пауза» нет, дело студента — «Учёба стоит»', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(idleOf({ pause: AFTER_PAUSE.pause })),
+    );
+
+    const screen = await open(kit);
+
+    expect(caseOf(screen)?.data).toMatchObject({
+      pauseLine: '',
+      pausesLine: expect.stringContaining('7 дн. из 30'),
+      stalledLine: expect.stringContaining('Учёба стоит'),
+      noticeLine: expect.not.stringContaining('пауза'),
     });
   });
 });

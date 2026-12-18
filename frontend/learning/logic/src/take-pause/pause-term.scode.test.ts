@@ -83,7 +83,12 @@ const kitOf = (pause: PauseState, ends?: PauseEnds) => {
   kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(pause, ends)));
   kit.ucs.answer(GetStreamUcDef, () => ok(streamOf(1)));
   kit.ucs.answer(TakePauseUcDef, () =>
-    ok({ result: 'taken', until: UNTIL, lastDay: '2026-12-23' }),
+    ok({
+      result: 'taken',
+      mentor: 'none',
+      until: UNTIL,
+      lastDay: '2026-12-23',
+    }),
   );
   kit.ucs.answer(DropStudentUcDef, () => ok({}));
   return kit;
@@ -226,7 +231,12 @@ describe('экран паузы — решение', () => {
   test('итог «продлил» — выход extended; день без точки сокращения («27 мая») — точка своя', async () => {
     const kit = kitOf(ONGOING, ONGOING_ENDS);
     kit.ucs.answer(TakePauseUcDef, () =>
-      ok({ result: 'extended', until: UNTIL, lastDay: '2027-05-27' }),
+      ok({
+        result: 'extended',
+        mentor: 'none',
+        until: UNTIL,
+        lastDay: '2027-05-27',
+      }),
     );
     const screen = await open(kit);
 
@@ -410,12 +420,18 @@ describe('экран паузы — итог', () => {
     async ({ result, term, exit }) => {
       const quiet = kitOf(STUDIED, { ...endsOf(23), asBefore: '2026-12-30' });
       quiet.ucs.answer(TakePauseUcDef, () =>
-        ok({ result, until: STUDIED_UNTIL, lastDay: '2026-12-30' }),
+        ok({
+          result,
+          mentor: 'none',
+          until: STUDIED_UNTIL,
+          lastDay: '2026-12-30',
+        }),
       );
       const warned = kitOf(STUDIED, { ...endsOf(23), asBefore: '2026-12-30' });
       warned.ucs.answer(TakePauseUcDef, () =>
         ok({
           result,
+          mentor: 'none',
           until: STUDIED_UNTIL,
           lastDay: '2026-12-30',
           lapseAfter: LAPSE_AFTER,
@@ -442,6 +458,96 @@ describe('экран паузы — итог', () => {
       });
     },
   );
+});
+
+describe('экран паузы — ментор', () => {
+  test.each([
+    { result: 'taken', mentor: 'first', exit: 'takenTold' },
+    { result: 'extended', mentor: 'first', exit: 'extendedTold' },
+    { result: 'extended', mentor: 'moved', exit: 'extendedTold' },
+  ] as const)(
+    'ментору сообщат ($mentor) — $result: выход $exit со строкой ментора; было предупреждение — со строкой «📅» тоже',
+    async ({ result, mentor, exit }) => {
+      const answer = (lapseAfter?: typeof LAPSE_AFTER) => {
+        const kit = kitOf(fresh(), endsOf(30));
+        kit.ucs.answer(TakePauseUcDef, () =>
+          ok({
+            result,
+            mentor,
+            until: UNTIL,
+            lastDay: '2026-12-23',
+            ...(lapseAfter === undefined ? {} : { lapseAfter }),
+          }),
+        );
+        return kit;
+      };
+
+      const single = await act(await open(answer()), 'term', { term: '7d' });
+      const warned = await act(await open(answer(LAPSE_AFTER)), 'term', {
+        term: '7d',
+      });
+
+      expect(single).toEqual({
+        kind: 'exited',
+        exit,
+        data: { streamId: STREAM, date: '23 дек.', none: '' },
+      });
+      expect(warned).toEqual({
+        kind: 'exited',
+        exit: exit.replace('Told', 'WarnedTold'),
+        data: {
+          streamId: STREAM,
+          date: '23 дек.',
+          warnAt: '31 дек.',
+          recordAt: '4 янв.',
+        },
+      });
+    },
+  );
+
+  test('«как было» — выход again без строки ментора, даже если домен сообщил', async () => {
+    const kit = kitOf(STUDIED, { ...endsOf(23), asBefore: '2026-12-30' });
+    kit.ucs.answer(TakePauseUcDef, () =>
+      ok({
+        result: 'extended',
+        mentor: 'first',
+        until: STUDIED_UNTIL,
+        lastDay: '2026-12-30',
+      }),
+    );
+
+    const outcome = await act(await open(kit), 'term', { term: 'asBefore' });
+
+    expect(outcome).toMatchObject({ kind: 'exited', exit: 'again' });
+  });
+
+  test('взять: с какого дня паузы ментор получит сообщение — из чтения; сообщённого дня нет', async () => {
+    const kit = kitOf(fresh(), endsOf(30));
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok({ ...idleOf(fresh(), endsOf(30)), mentorFromLastDay: '2026-12-25' }),
+    );
+
+    const data = dataOf(await open(kit));
+
+    expect(data.mentorFromLastDay).toBe('2026-12-25');
+    expect(data).not.toHaveProperty('mentorToldLastDay');
+  });
+
+  test('продлить сообщённую ментору паузу: оба дня из чтения', async () => {
+    const kit = kitOf(ONGOING, ONGOING_ENDS);
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok({
+        ...idleOf(ONGOING, ONGOING_ENDS),
+        mentorFromLastDay: '2026-12-17',
+        mentorToldLastDay: '2026-12-23',
+      }),
+    );
+
+    const data = dataOf(await open(kit));
+
+    expect(data.mentorFromLastDay).toBe('2026-12-17');
+    expect(data.mentorToldLastDay).toBe('2026-12-23');
+  });
 });
 
 describe('экран паузы — отказы', () => {

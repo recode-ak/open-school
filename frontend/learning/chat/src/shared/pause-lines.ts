@@ -55,6 +55,43 @@ export class PauseLines {
   }
 
   /**
+   * Строка о менторе у вида «взять»: с какого последнего дня паузы ему придёт
+   * одно сообщение; дня нет — строки нет.
+   */
+  static mentorNew(fromDay: string | undefined): string[] {
+    return fromDay === undefined
+      ? []
+      : [
+          DefText.fill(PAUSE_TERM_TEXTS.mentorFrom, {
+            date: LocalZone.shortDay(fromDay),
+          }),
+        ];
+  }
+
+  /**
+   * Строка о менторе у вида «продлить» (SC-7): ему уже сообщали — получит
+   * новую дату; нет — с какого дня получит. Паузу кончило занятие — строки
+   * нет: «как было» ему ничего не шлёт.
+   */
+  static mentorExtend(data: {
+    readonly ended?: 'term' | 'study';
+    readonly mentorFromLastDay?: string;
+    readonly mentorToldLastDay?: string;
+  }): string[] {
+    if (data.ended === 'study') return [];
+    if (data.mentorToldLastDay !== undefined) {
+      return [PAUSE_TERM_TEXTS.mentorTold];
+    }
+    return data.mentorFromLastDay === undefined
+      ? []
+      : [
+          DefText.fill(PAUSE_TERM_TEXTS.mentorFromExtend, {
+            date: LocalZone.shortDay(data.mentorFromLastDay),
+          }),
+        ];
+  }
+
+  /**
    * Строки последствий для счёта у вида «взять» (SC-1, SC-4): дни в счёте —
    * с прошлой паузой этого простоя или без, после предупреждения — коротко и
    * строкой о нём. Сказать нечего — пусто.

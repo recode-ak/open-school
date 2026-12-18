@@ -12,7 +12,7 @@
 
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND)
 - → Работает с агрегатом: [Студент](student.md)
-- ← Читает UC: [⏸ Пауза](../../openSchoolUi/learning/pauseTerm.md), [Учёба стоит](../../openSchoolUi/learning/index.md#studyStalledTask), [🤝 Оставить](../../openSchoolUi/streams/keepTerm.md), [Записали «перестал учиться»](../../openSchoolUi/streams/lapseRecorded.md), [Скоро запишем «перестал учиться»](../../openSchoolUi/streams/lapseWarning.md), [Студент не занимается](../../openSchoolUi/streams/index.md#studentIdleTask), [Ментор оставил в потоке](../../openSchoolUi/streams/studentKept.md), [Ты перестал учиться](../../openSchoolUi/streams/studentLapsed.md)
+- ← Читает UC: [⏸ Пауза](../../openSchoolUi/learning/pauseTerm.md), [Учёба стоит](../../openSchoolUi/learning/index.md#studyStalledTask), [🤝 Оставить](../../openSchoolUi/streams/keepTerm.md), [Записали «перестал учиться»](../../openSchoolUi/streams/lapseRecorded.md), [Студент не занимается — скоро запись](../../openSchoolUi/streams/lapseReported.md), [Скоро запишем «перестал учиться»](../../openSchoolUi/streams/lapseWarning.md), [Студент на паузе](../../openSchoolUi/streams/pauseReported.md), [Студент не занимается](../../openSchoolUi/streams/index.md#studentIdleTask), [Ментор оставил в потоке](../../openSchoolUi/streams/studentKept.md), [Ты перестал учиться](../../openSchoolUi/streams/studentLapsed.md)
 
 ## Свойства
 

@@ -5,10 +5,16 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { PausesInStream } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
-import { KeepTermScreenDef, type StudentIdleTaskPlugDef } from '@o-scl/ui';
+import {
+  IDLE_PAUSE_TEXTS,
+  KeepTermScreenDef,
+  type StudentIdleTaskPlugDef,
+} from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
+  DefText,
   PlugCode,
   type PlugGoes,
   type PlugLoadContext,
@@ -35,7 +41,10 @@ type Lapse = NonNullable<IdleAnswer['lapse']>;
  * (отметка студента, решение «Оставить», прогноз цепочки срока — даты
  * предупреждения студенту и записи «перестал учиться») — только на экране, по
  * зоне человека; строка «Нового дела» после истёкшего «Оставить» — «всё ещё не
- * занимается». «🤝 Оставить» — экран срока этой записи.
+ * занимается». Была пауза в нынешнем простое — строка «была пауза» с её
+ * днём, дело студента — «Пауза закончилась», «Новое дело» — «была пауза по
+ * …»; паузы в потоке были — строка пауз. «🤝 Оставить» — экран срока этой
+ * записи.
  *
  * @see ./student-idle-task.pcode.test.ts
  */
@@ -82,7 +91,8 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
       (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
         ?.name ?? NO_NAME;
     const streamTitle = stream.value.title;
-    const { days, keep, studentNoticedAt, lapse } = idle;
+    const { days, keep, studentNoticedAt, lapse, pauseInIdleLastDay, pause } =
+      idle;
     // Контекст личности есть только у экрана: на уведомлении строк с датами нет.
     const zone =
       context === undefined ? undefined : LocalZone.of(context.timeZone);
@@ -95,10 +105,21 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
         days,
         completed: idle.progress.completed,
         total: idle.progress.total,
+        pauseLine:
+          pauseInIdleLastDay === undefined
+            ? ''
+            : DefText.fill(IDLE_PAUSE_TEXTS.wasPause, {
+                date: LocalZone.shortDay(pauseInIdleLastDay),
+              }),
+        pausesLine: pause.count > 0 ? PausesInStream.line(pause) : '',
         stalledLine:
           zone === undefined || studentNoticedAt === undefined
             ? ''
-            : `📨 Дело «Учёба стоит» у студента с ${zone.formatShortDate(studentNoticedAt)}`,
+            : pauseInIdleLastDay === undefined
+              ? `📨 Дело «Учёба стоит» у студента с ${zone.formatShortDate(studentNoticedAt)}`
+              : DefText.fill(IDLE_PAUSE_TEXTS.pauseEnded, {
+                  date: zone.formatShortDate(studentNoticedAt),
+                }),
         keepLine:
           zone === undefined || keep === undefined
             ? ''
@@ -107,10 +128,10 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
           zone === undefined || lapse === undefined
             ? ''
             : StudentIdleTaskPlugCode.lapseLine(zone, lapse),
-        noticeLine:
-          keep === undefined
-            ? `${name} не занимается ${days} дн. в потоке «${streamTitle}»`
-            : `${name} всё ещё не занимается в потоке «${streamTitle}» — ${days} дн. Напоминаю в выбранный тобой срок`,
+        noticeLine: StudentIdleTaskPlugCode.noticeLine(
+          { name, streamTitle, days, reminded: keep !== undefined },
+          pauseInIdleLastDay,
+        ),
       },
       take: {
         who: userId,
@@ -119,6 +140,39 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
           : { since: idle.mentorNoticedAt }),
       },
     };
+  }
+
+  /**
+   * Строка «Нового дела»: первый раз — «не занимается N дн.», после «Оставить»
+   * — «всё ещё не занимается … Напоминаю»; после паузы — её день: в конце
+   * строки без точки (её ставит «Новое дело»), перед «Напоминаю» — с ней.
+   */
+  private static noticeLine(
+    notice: {
+      readonly name: string;
+      readonly streamTitle: string;
+      readonly days: number;
+      readonly reminded: boolean;
+    },
+    pauseLastDay: string | undefined,
+  ): string {
+    const { name, streamTitle, days, reminded } = notice;
+    if (!reminded) {
+      const after =
+        pauseLastDay === undefined
+          ? ''
+          : DefText.fill(IDLE_PAUSE_TEXTS.noticeAfter, {
+              date: LocalZone.shortDay(pauseLastDay),
+            });
+      return `${name} не занимается ${days} дн. в потоке «${streamTitle}»${after}`;
+    }
+    const after =
+      pauseLastDay === undefined
+        ? ''
+        : DefText.fill(IDLE_PAUSE_TEXTS.reminderAfter, {
+            date: LocalZone.sentenceEnd(LocalZone.shortDay(pauseLastDay)),
+          });
+    return `${name} всё ещё не занимается в потоке «${streamTitle}» — ${days} дн.${after} Напоминаю в выбранный тобой срок`;
   }
 
   /**

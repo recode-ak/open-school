@@ -8,6 +8,8 @@ export { ModuleOutcomeWords } from './module-outcome-words';
 export type { ModuleOutcome } from './module-outcome-words.types';
 export { PageWindow } from './page-window';
 export type { PageWindowData } from './page-window.types';
+export { PausesInStream } from './pauses-in-stream';
+export type { PausesCount } from './pauses-in-stream.types';
 export { ProfileAchievements } from './profile-achievements';
 export type {
   AchievementRead,

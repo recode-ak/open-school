@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Поток](stream.md)
-- ← Получатели из UC: [Студент не занимается — скоро запись](../../openSchoolUi/streams/lapseReported.md), [Новый студент](../../openSchoolUi/streams/studentEnrolled.md)
+- ← Получатели из UC: [Студент не занимается — скоро запись](../../openSchoolUi/streams/lapseReported.md), [Студент на паузе](../../openSchoolUi/streams/pauseReported.md), [Новый студент](../../openSchoolUi/streams/studentEnrolled.md)
 
 ## Свойства
 

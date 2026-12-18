@@ -29,7 +29,7 @@ export const TakePauseStoryDef = StoryDef.define({
     paused: {
       label: 'Пауза взята',
       description:
-        'Студент взял, продлил паузу или вернул прежний конец («как было»): хаб записи потока с заметкой о дне конца паузы; было предупреждение — ещё строка с датами цепочки после паузы.',
+        'Студент взял, продлил паузу или вернул прежний конец («как было»): хаб записи потока с заметкой о дне конца паузы; ментору сообщат — «Ментор получит сообщение.»; было предупреждение — ещё строка с датами цепочки после паузы.',
       exits: [
         PauseTermScreenDef.exits.taken,
         PauseTermScreenDef.exits.takenWarned,
@@ -37,6 +37,10 @@ export const TakePauseStoryDef = StoryDef.define({
         PauseTermScreenDef.exits.extendedWarned,
         PauseTermScreenDef.exits.again,
         PauseTermScreenDef.exits.againWarned,
+        PauseTermScreenDef.exits.takenTold,
+        PauseTermScreenDef.exits.takenWarnedTold,
+        PauseTermScreenDef.exits.extendedTold,
+        PauseTermScreenDef.exits.extendedWarnedTold,
       ],
       after: StudyHubScreenDef.atExit({ streamId: 'streamId' }),
     },

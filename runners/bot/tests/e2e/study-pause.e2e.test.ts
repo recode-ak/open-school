@@ -23,6 +23,7 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // 10-й день (+5 дней), пауза на неделю ещё идёт.
 
 const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2
+const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
@@ -38,6 +39,10 @@ const TO_TASK = '▶️ К задаче';
 const STREAM_TITLE = 'JS Core — Поток 2';
 const EXTEND = '⏸ Продлить паузу';
 const ONE_MORE_WEEK = 'Ещё неделя';
+/** Свой срок: день — пауза до 7-го дня без занятий не доходит. */
+const ONE_DAY = '1d';
+const MENTOR_TOLD = 'Ментор получит сообщение.';
+const ON_PAUSE = `на паузе в потоке «${STREAM_TITLE}» по`;
 
 /** 5-й день без занятий Андрея. */
 const FIFTH_DAY = CORE_EDUCATION_ANCHOR.getTime() - 10 * DAY;
@@ -50,6 +55,13 @@ const LAST_DAY = LocalZone.shortDay(
 /** Последний день той же паузы, продлённой на неделю встык. */
 const EXTENDED_DAY = LocalZone.shortDay(
   LocalZone.of(TEST_SCHOOL.timeZone).dayOf(FIFTH_DAY + 13 * DAY),
+);
+
+/** Последний день паузы на день, продлённой на неделю встык, — конец фразы. */
+const TOLD_DAY = LocalZone.sentenceEnd(
+  LocalZone.shortDay(
+    LocalZone.of(TEST_SCHOOL.timeZone).dayOf(FIFTH_DAY + 7 * DAY),
+  ),
 );
 
 const labelsOf = (person: BotPerson): string[] =>
@@ -79,6 +91,7 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
   let world: BotWorld;
 
   const andrey = () => world.person(ANDREY_TG);
+  const mentor = () => world.person(MENTOR_TG);
 
   beforeEach(async () => {
     world = await BotWorld.create('study-pause-e2e', {
@@ -139,5 +152,31 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
 
     await world.settled();
     expect(await openTasksOf(world, ANDREY_TG)).toBe(0);
+  });
+
+  test('ментор и пауза: пауза на день с 5-го дня — ментору ничего; продление на неделю доходит до 7-го дня — итог «Ментор получит сообщение.», ментору одно «на паузе по …»', async () => {
+    await andrey().say('/start');
+    await andrey().press(STUDY);
+    await andrey().press(PAUSE);
+    await andrey().say(ONE_DAY);
+    await world.settled();
+
+    expect(andrey().last().text).not.toContain(MENTOR_TOLD);
+    expect(
+      mentor()
+        .lines()
+        .filter((line) => line.text.includes(ON_PAUSE)),
+    ).toEqual([]);
+
+    await andrey().press(EXTEND);
+    await andrey().press(ONE_MORE_WEEK);
+    expect(andrey().last().text).toContain(MENTOR_TOLD);
+    await world.settled();
+
+    const told = mentor()
+      .lines()
+      .filter((line) => line.text.includes(ON_PAUSE));
+    expect(told).toHaveLength(1);
+    expect(told[0]?.text).toContain(`${ON_PAUSE} ${TOLD_DAY}`);
   });
 });

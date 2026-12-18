@@ -59,8 +59,9 @@ const TooLong = v.object({ leftDays: v.number() });
  * конец, который видел человек (`seenUntil`), — только у продлеваемой паузы
  * (вид «продлить»: идёт или кончилась сегодня): без него домен отказал бы
  * «пауза уже изменилась». Кончилась занятием — строка «как было» и сроки от
- * сегодня. У взятия — счёт простоя для строк последствий. Итог — выход по
- * случаю (взял, продлил, «как было», с «📅» после предупреждения); ожидаемый
+ * сегодня. У взятия — счёт простоя для строк последствий; у взятия и
+ * продления — дни ментора из чтения. Итог — выход по случаю (взял, продлил,
+ * «как было», со строкой ментора, с «📅» после предупреждения); ожидаемый
  * отказ — тот же экран, перечитанный.
  *
  * @see ./pause-term.scode.test.ts
@@ -123,7 +124,7 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
     if (!idle.ok) return idle;
     const stream = await read(GetStreamUcDef, { streamId: params.streamId });
     if (!stream.ok) return stream;
-    const { pause, next } = idle.value;
+    const { pause, next, mentorFromLastDay, mentorToldLastDay } = idle.value;
     const view = pause.offer;
     const extendable = PauseTermScreenCode.extendable(pause);
     return ok({
@@ -134,6 +135,8 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
       ...(view === 'new'
         ? PauseTermScreenCode.counted(idle.value, context.timeZone)
         : {}),
+      ...(mentorFromLastDay === undefined ? {} : { mentorFromLastDay }),
+      ...(mentorToldLastDay === undefined ? {} : { mentorToldLastDay }),
       left: pause.leftDays,
       term: pause.termDays,
       terms: PauseTermScreenCode.terms(
@@ -263,8 +266,10 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
 
   /**
    * Итог — выход по случаю, тексты у Def: новая пауза, продление или «как
-   * было» (срок входа `asBefore`); было предупреждение (`lapseAfter`, К1) —
-   * выход со строкой «📅» и датами цепочки по зоне человека.
+   * было» (срок входа `asBefore`); ментору сообщат (`mentor` — `first`,
+   * `moved`) — выход со строкой ментора, у «как было» её нет (дата прежняя,
+   * SC-7); было предупреждение (`lapseAfter`, К1) — выход со строкой «📅» и
+   * датами цепочки по зоне человека.
    */
   private static paused(
     { params, input, context }: TermStep,
@@ -278,12 +283,18 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
         : output.result === 'taken'
           ? 'taken'
           : 'extended';
+    const told = output.mentor !== 'none';
     const { lapseAfter } = output;
     if (lapseAfter === undefined) {
-      return exits[kind].with({ streamId: params.streamId, date, none: '' });
+      const exit = told && kind !== 'again' ? (`${kind}Told` as const) : kind;
+      return exits[exit].with({ streamId: params.streamId, date, none: '' });
     }
     const zone = LocalZone.of(context.timeZone);
-    return exits[`${kind}Warned`].with({
+    const exit =
+      told && kind !== 'again'
+        ? (`${kind}WarnedTold` as const)
+        : (`${kind}Warned` as const);
+    return exits[exit].with({
       streamId: params.streamId,
       date,
       warnAt: zone.formatShortDate(lapseAfter.warnAt),

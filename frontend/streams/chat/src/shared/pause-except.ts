@@ -5,8 +5,8 @@ import { DefText } from 'dmg-ui';
 /**
  * «Не считая паузы» в сообщениях цепочки «перестал учиться» (К-9а): одно
  * место, где шаблоны `LAPSE_PAUSE_TEXTS` становятся текстом, — для студента
- * и ментора. День паузы — «23 дек.» с точкой конца фразы: приставка стоит в
- * конце предложения.
+ * и ментора. День паузы в конце предложения — с точкой конца фразы
+ * («27 мая.»), внутри — без неё.
  */
 export class PauseExcept {
   private constructor() {}
@@ -17,6 +17,18 @@ export class PauseExcept {
       ? ''
       : DefText.fill(LAPSE_PAUSE_TEXTS.exceptPause, {
           date: PauseExcept.day(pauseLastDay),
+        });
+  }
+
+  /**
+   * Приставка внутри фразы — за днём идёт «;» и продолжение: «, не считая
+   * паузы по 27 мая»; паузы не было — пусто.
+   */
+  static inner(pauseLastDay: string | undefined): string {
+    return pauseLastDay === undefined
+      ? ''
+      : DefText.fill(LAPSE_PAUSE_TEXTS.exceptPause, {
+          date: LocalZone.shortDay(pauseLastDay),
         });
   }
 

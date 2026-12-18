@@ -24,8 +24,8 @@ type Step = StepContext<Screen, unknown>;
 
 /**
  * Код экрана «Оставить»: состояние дела — по чтению простоя записи
- * (`getStudentIdle`, право — у домена): ждёт ментора — `open`; иначе по
- * отметкам и прогрессу — снова занимается, решение уже принято, ждёт итога
+ * (`getStudentIdle`, право — у домена): ждёт ментора — `open`; на паузе —
+ * `paused` с её последним днём; иначе по отметкам и прогрессу — снова занимается, решение уже принято, ждёт итога
  * или больше не учится. Отказ чтения `ACCESS_DENIED`, `UNAUTHORIZED` или
  * записи нет — `left` (имя не читается); прочий отказ — экран отказывает.
  * Имя — профиль студента (нет или отказ — «Студент»). Решения — `keepStudent`
@@ -76,17 +76,25 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
     const name =
       (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
         ?.name ?? NO_NAME;
-    return ok({ name, state: KeepTermScreenCode.stateOf(idle.value) });
+    // Пауза идёт — состояние `paused` (дело ментору пауза закрыла): день — его.
+    const lastDay = idle.value.pause.current?.lastDay;
+    return ok({
+      name,
+      state: KeepTermScreenCode.stateOf(idle.value),
+      ...(lastDay === undefined ? {} : { lastDay }),
+    });
   }
 
   /**
-   * Состояние дела по чтению простоя. Не ждёт ментора: отметки ментора нет —
+   * Состояние дела по чтению простоя. Не ждёт ментора: пауза идёт — студент
+   * сам сказал, по какой день (взятие сняло отметки); отметки ментора нет —
    * цепочку сбросило действие студента; простой идёт (дело студента ждёт) —
    * ментора глушит решение «Оставить»; простой не идёт — программа пройдена
    * (ждёт итога) или запись больше не учится.
    */
   private static stateOf(idle: IdleAnswer): KeepState {
     if (idle.idle) return 'open';
+    if (idle.pause.current !== undefined) return 'paused';
     if (idle.mentorNoticedAt === undefined) return 'resumed';
     if (idle.stalled) return 'kept';
     const { completed, total } = idle.progress;

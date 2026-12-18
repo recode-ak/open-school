@@ -175,9 +175,14 @@ export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
   DROP_STUDY_AFTER,
   IDLE_MENTOR_ADVICE,
+  IDLE_PAUSE_TEXTS,
   KEEP_TERM_TEXTS,
 } from './streams/shared/idle-data';
 export { LAPSE_PAUSE_TEXTS } from './streams/shared/lapse-data';
+export {
+  PAUSE_REPORTED_TEXTS,
+  PauseReportedNotificationDef,
+} from './streams/shared/pause-reported.notification';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   GROUP_OUTSIDER_NOTES,
