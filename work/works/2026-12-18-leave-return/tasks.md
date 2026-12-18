@@ -27,7 +27,7 @@
 
 ## Ф2. Просьба вернуться
 
-- [ ] Бриф Ф2 (`briefs/2-return.md`), после ответа на О-2 → tech-lead, test-designer → Ф2
+- [ ] Бриф Ф2 (`briefs/2-return.md`) → tech-lead, test-designer → Ф2
 - [ ] Домен: тесты (красный) → код — поле, переходы, `isTerminal`, `endedAt`, события, ошибки, UC Def, вид дела, конверт, реакции, `blockers`, completable-реакции, выводы → test-designer, developer → Тимур US-1, US-3, US-5; Алексей US-1…US-3; Ержан US-1, US-2, US-4; Айдар US-2
 - [ ] Прикладной: тесты → код — UC, реакции, сверка → те же
 - [ ] UI: тесты и снимки → код — карточка потока, подтверждение, «Просьба отправлена», плаг дела, экран просьбы, отказ, «📨 Заявки», кнопка в «перестал учиться» → те же; Тимур US-2, US-10; Айдар US-1, US-3; Ержан US-3
@@ -47,7 +47,7 @@
 
 ## Ф4. Тексты ухода и группа
 
-- [ ] Бриф Ф4 (`briefs/4-texts.md`), после ответа на О-3 → tech-lead, test-designer → Ф4
+- [ ] Бриф Ф4 (`briefs/4-texts.md`) → tech-lead, test-designer → Ф4
 - [ ] Домен и прикладной: `getGroupStanding`, `label` `LEFT_THIS_STREAM` → test-designer, developer → Тимур US-7; Айдар US-4
 - [ ] UI: тексты ухода, строка о группе, `alumniGroupExcluded`, `topicGroupExcluded`, `alumniReview`, `streamCompleted`, `streamEnroll` → те же; Айдар US-5; Ержан US-5; Алексей US-4
 - [ ] Сдача Ф4: гейт, сдвиг снимков сверх SC — нет → developer

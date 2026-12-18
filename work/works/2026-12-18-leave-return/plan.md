@@ -20,7 +20,7 @@
 
 **Данные.** Записи меняются только у тех, кто попросится. При откате поле пропадает, а висящие дела менторов закрывает служебный скрипт (§ 5). **Выкатка одна — после Ф4:** без Ф4 кнопка «Попроситься обратно» соседствовала бы со старым «напиши ментору».
 
-**Ждут ответа координатора:** О-2 (строка прошлого отказа в деле — бриф Ф2) и О-3 (благодарность при «Убрать» — бриф Ф4). Ф1 от них не зависит.
+**Решено Нурболатом 2026-12-19:** О-2 — строка прошлого отказа в деле (Ф2); О-3 — благодарность при «Убрать» (Ф4); принятие по просьбе — «ментор принял твою просьбу»: признак `onRequest` в `reinstated` и два текста `studentReinstated` (Ф2).
 
 **Вопросов человеку нет:** П-4а — не новое место D-41 (§ 1).
 
@@ -52,7 +52,7 @@
 
 | Слой | Ф1 | Ф2 | Ф3 | Ф4 |
 |---|---|---|---|---|
-| домен (`platform/domain/src/stream`, `peer-review`) | классы-вычислители зон, делегирование в `StudentAr` | поле `returnRequest`; `requestReturn`, `declineReturn`, `hasPendingReturn`; `reinstate` снимает просьбу; `isTerminal`, `endedAt`; события, ошибки, правило `streamRunningForReturn`; Def `RequestReturnUcDef`, `DeclineReturnRequestUcDef`; вид дела, конверт `ReturnRequestTask`, реакции; `blockers`; completable-реакции; вывод `getStudentInStream`, `listEnrollmentRequests` | переход `reenroll`; `notLeftThisStream` — только идущий поток; `closeLeftCampaign`, `closeReviewTasks` — и на `enrolled` | `GetGroupStandingUcDef`; `label` `LEFT_THIS_STREAM` |
+| домен (`platform/domain/src/stream`, `peer-review`) | классы-вычислители зон, делегирование в `StudentAr` | поле `returnRequest`; `requestReturn`, `declineReturn`, `hasPendingReturn`; `reinstate` снимает просьбу, признак `onRequest` в `reinstated`; `isTerminal`, `endedAt`; события, ошибки, правило `streamRunningForReturn`; Def `RequestReturnUcDef`, `DeclineReturnRequestUcDef`; вид дела, конверт `ReturnRequestTask`, реакции; `blockers`; completable-реакции; вывод `getStudentInStream`, `listEnrollmentRequests` | переход `reenroll`; `notLeftThisStream` — только идущий поток; `closeLeftCampaign`, `closeReviewTasks` — и на `enrolled` | `GetGroupStandingUcDef`; `label` `LEFT_THIS_STREAM` |
 | прикладной (`backend/stream`, `backend/peer-review`) | — (тесты зелёные без правки) | UC, реакции, ветка сверки | `enrollStudent` в наборе; реакции `peer-review` | `getGroupStanding` |
 | UI (`platform/ui`, `frontend`) | — | `streamCard` (строки, кнопка), экран-подтверждение просьбы, экран «Просьба отправлена», плаг `returnRequestTask`, экран просьбы из «📨 Заявки», `returnDeclined`, строка в `enrollmentRequests`, кнопка в `studentLapsed` | строка карточки и хвост прощания в наборе (О-1) | `DROP_STUDY_AFTER`, `streamLeft`, `studentLapsed`, `stalled-data`, `pause-data`, подпись в деле; `alumniGroupExcluded`, `topicGroupExcluded`; `alumniReview`, `streamCompleted`, `streamEnroll` |
 | сборка (`runners`) | — | регистрация, снимки бота, проводка, скрипт `scripts/leave-return.ts` | снимки | то же |
@@ -73,7 +73,7 @@
 - **Цель:** ушедший просится обратно, ментор решает делом.
 - **Истории:** Тимур US-1, US-2, US-3, US-5, US-10; Айдар US-1, US-2 (частично — «ушёл сам» и «перестал учиться» различаются в деле), US-3; Алексей US-1, US-2, US-3; Ержан US-1, US-2, US-3 (частично — «Войти в группу» в сообщении о возврате, как есть), US-4.
 - **Критерии:** К-1…К-10, К-18, К-19; сценарии SC-2 (кнопка), SC-4…SC-8, SC-14.
-- **Бриф:** `briefs/2-return.md` — после сдачи Ф1, на разобранном агрегате; зависит от О-2.
+- **Бриф:** `briefs/2-return.md` — после сдачи Ф1, на разобранном агрегате.
 
 ### Ф3. Повторная запись в наборе
 
@@ -86,7 +86,7 @@
 - **Цель:** одни слова ухода везде; человек узнаёт о выводе из группы.
 - **Истории:** Тимур US-2, US-7; Айдар US-4, US-5; Алексей US-4; Ержан US-5.
 - **Критерии:** К-12…К-17; сценарии SC-1, SC-2 (тексты), SC-3, SC-10…SC-13; П-5, П-7.
-- **Бриф:** `briefs/4-texts.md`; зависит от О-3.
+- **Бриф:** `briefs/4-texts.md`.
 
 Каждая фаза: тест раньше кода; снимки — просмотр разницы до `-u`, сверка с `CI=true`; сдвиг сверх образцов spec — стоп; гейт фазы; ревью отдельной комнатой.
 
