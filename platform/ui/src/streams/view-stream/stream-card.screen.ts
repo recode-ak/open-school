@@ -30,6 +30,7 @@ import {
 } from '../shared/group-invite-data';
 import { DROP_STUDY_CONFIRM } from '../shared/idle-data';
 import { StreamCardFields } from '../shared/stream-data';
+import { STREAM_ACTIVATE_CONFIRM } from '../shared/stream-launch-data';
 import { StudentCardScreenDef } from '../view-stream-students/student-card.screen';
 import { StreamDetailsScreenDef } from './stream-details.screen';
 import { StreamEditScreenDef } from './stream-edit.screen';
@@ -179,11 +180,7 @@ export const StreamCardScreenDef = ScreenDef.define({
       description: 'Переводит поток из набора в идущие.',
       hint: 'Начать обучение: поток перейдёт из набора в идущие',
       uc: ActivateStreamUcDef,
-      confirm: {
-        label: '🚀 Запустить поток?',
-        description:
-          'Набор закроется, студенты получат первый шаг. Вернуть поток в набор нельзя.',
-      },
+      confirm: STREAM_ACTIVATE_CONFIRM,
     },
     complete: {
       label: '✅ Завершить',

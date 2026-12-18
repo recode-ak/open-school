@@ -17,6 +17,7 @@
 - Уведомление [Заявка принята](../streams/enrollmentApproved.md), событие [Заявка в идущий поток принята](../../open-school/stream/events.md#student/requestApproved) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [Шаг занятия](studyStep.md)
+- Уведомление [🚀 Поток начался](../streams/streamLaunched.md), событие [Поток запущен](../../open-school/stream/events.md#stream/launched) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Ментор знает о простое](../streams/studentKept.md), событие [Ментор выбрал, когда напомнить](../../open-school/stream/events.md#student/mentorKept) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Ментор знает о простое](../streams/studentKept.md), событие [Ментор выбрал, когда напомнить](../../open-school/stream/events.md#student/mentorKept) → [Шаг занятия](studyStep.md)
 - Уведомление [Возврат в поток](../streams/studentReinstated.md), событие [Студент возвращён в поток](../../open-school/stream/events.md#student/reinstated) → [🎓 Моя учёба](studyHub.md)

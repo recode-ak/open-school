@@ -470,6 +470,19 @@ describe('карточка потока — запуск, завершение, 
     expect(actionNames(screen)).not.toContain('activate');
   });
 
+  test('К-13. подтверждение «Запустить» называет все последствия для студентов: первый шаг и сообщение о старте', async () => {
+    const screen = await open(managed().kit(), MENTOR);
+
+    const asked = await screen.act({ action: 'activate', revision: 1, trace });
+
+    expect(asked).toEqual({
+      kind: 'confirm',
+      label: '🚀 Запустить поток?',
+      description:
+        'Набор закроется, студенты получат первый шаг и сообщение, что поток начался. Вернуть поток в набор нельзя.',
+    });
+  });
+
   test('«Завершить» — сначала подтверждение без вызова, с подтверждением поток завершён', async () => {
     const kit = managed({
       status: 'active',

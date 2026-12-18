@@ -59,10 +59,16 @@ export { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.j
 /** Кто: скрипты проверки выпуска (`scripts/pause-preview.ts`). Зачем: день школы по зоне — последний день паузы в выводе. */
 export { SchoolDay } from './school-day';
 export * from './status';
+export { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
 export { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 export { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
+export { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
+/** Кто: тесты сборки (`runners/assembly`), e2e и Job-реализация. Зачем: прогнать задание дня старта (ARC-04: снаружи только через контракт). */
+export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по потокам (ARC-04: снаружи только через контракт). */
+export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 export type { StreamView } from './stream/stream.ar';
 export { StreamErrors } from './stream/stream.errors';
 export { StreamEvents } from './stream/stream.events';
@@ -102,6 +108,7 @@ export { ListAbandonmentRecipientsUcDef } from './stream/uc/list-abandonment-rec
 export { ListCourseMentorsUcDef } from './stream/uc/list-course-mentors.uc';
 export { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-exclusions.uc';
 export { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
+export { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 export { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
 export { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 export { ListStreamsUcDef } from './stream/uc/list-streams.uc';

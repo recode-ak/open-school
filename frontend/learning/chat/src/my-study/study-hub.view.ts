@@ -12,7 +12,8 @@ import { SessionTexts } from '../shared/session-texts';
 /** Строка состояния записи — по одной на каждое состояние хаба. */
 const STATE_TEXTS: Readonly<Record<StudyRecordStateName, string>> = {
   studying: '▶️ Учишься',
-  waiting: '⏳ Поток ещё не начался — занятия откроются со стартом.',
+  waiting:
+    '⏳ Поток ещё не начался. Когда ментор его запустит, тебе придёт сообщение — занятия откроются сразу.',
   programDone: '🏆 Программа модуля пройдена. Итог поставит ментор.',
   advanced: '✅ Модуль пройден.',
   notAdvanced: '🟡 Модуль пройден, но не освоен.',

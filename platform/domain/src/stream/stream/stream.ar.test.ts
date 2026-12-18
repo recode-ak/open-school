@@ -79,7 +79,7 @@ describe('StreamAr.create — поля темы не принимает', () => 
 });
 
 describe('StreamAr.activate', () => {
-  it('enrollment → active, updatedAt и version обновлены', () => {
+  it('enrollment → active, updatedAt и version обновлены, событие launched — только streamId', () => {
     const ar = restore('enrollment');
     expectOk(ar.activate(T1));
     expect(ar.snapshot()).toEqual({
@@ -87,12 +87,25 @@ describe('StreamAr.activate', () => {
       updatedAt: T1,
       version: 1,
     });
+    expect(ar.pullEvents()).toEqual([
+      StreamEvents.launched.make({ streamId: STREAM }),
+    ]);
   });
 
-  it('из active — STREAM_NOT_ENROLLING, state не меняется', () => {
+  it('из active — STREAM_NOT_ENROLLING, state не меняется, события нет', () => {
     const ar = restore('active');
     expectErr(ar.activate(T1), 'STREAM_NOT_ENROLLING');
     expect(ar.snapshot()).toEqual(stored('active'));
+    expect(ar.pullEvents()).toEqual([]);
+  });
+
+  it('повторный запуск того же потока — отказ без второго события', () => {
+    const ar = restore('enrollment');
+    expectOk(ar.activate(T1));
+    expectErr(ar.activate(T1), 'STREAM_NOT_ENROLLING');
+    expect(ar.pullEvents()).toEqual([
+      StreamEvents.launched.make({ streamId: STREAM }),
+    ]);
   });
 });
 
@@ -489,6 +502,26 @@ describe('StreamAr.edit — набор: меняется всё', () => {
       updatedAt: T1,
       version: 1,
     });
+  });
+
+  it('смена старта — событие startRescheduled, только streamId', () => {
+    const ar = restore('enrollment');
+
+    expect(expectOk(ar.edit({ startDate: NEW_START }, T1))).toBe('changed');
+
+    expect(ar.pullEvents()).toEqual([
+      StreamEvents.startRescheduled.make({ streamId: STREAM }),
+    ]);
+  });
+
+  it('текст вместе с прежним стартом (форма шлёт всё) — changed, события нет', () => {
+    const ar = restore('enrollment');
+
+    expect(
+      expectOk(ar.edit({ title: 'Поток JS-2', startDate: START }, T1)),
+    ).toBe('changed');
+
+    expect(ar.pullEvents()).toEqual([]);
   });
 
   it('те же значения — unchanged: состояние, version и updatedAt прежние', () => {

@@ -4,9 +4,13 @@ import {
   GetStudentProgressUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { MentorStreamsScreenDef } from '@o-scl/ui';
+import {
+  MentorStreamsScreenDef,
+  StreamLaunchedNotificationDef,
+  StudyHubScreenDef,
+} from '@o-scl/ui';
 import { expectOk, testTrace } from 'dmg-core/testing';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
 import {
   CORE_EDUCATION_WORLD,
   type PersonDef,
@@ -19,7 +23,8 @@ import { deterministicUuid } from '../worlds/uuid';
 /**
  * E2E жизненного цикла потока на карточке беседы (S02m). Путь (П): ментор
  * «🛠️ Менторинг → строка потока → 🚀 Запустить → Да» — поток идёт, карточка
- * перечитана, зачисленному выдан первый шаг сквозь настоящий домен.
+ * перечитана, зачисленному выдан первый шаг сквозь настоящий домен; ему
+ * приходит «поток начался», «🎓 Начать учёбу» ведёт в «Мою учёбу» потока.
  *
  * Граница: тексты — снимки, ветки — код экрана. Подтверждение и «Нет»,
  * кнопки по правам (чужой ментор, админ), завершение и архив,
@@ -213,5 +218,24 @@ describe('E2E: жизненный цикл потока — запуск', () =>
     expect(record.steps).toHaveLength(1);
     expect(record.steps[0]?.stepId).toBe(STEP1_ID);
     expect(record.steps[0]?.status).toBe('issued');
+  });
+
+  test('после запуска зачисленный получает «поток начался» с «🎓 Начать учёбу» — она ведёт в «Мою учёбу» этого потока', async () => {
+    const learner = world.person(TG.enrolled);
+    await openStreamCard(mentor, '🟡 JS Core — набор');
+    await mentor.press(LAUNCH);
+    await mentor.press('Да');
+    await world.settled();
+
+    const launched = learner
+      .lines()
+      .findLast((line) => line.text.includes('начался'));
+    if (launched === undefined) throw new Error('нет сообщения о старте');
+    expect(launched.text).toContain('«JS Core — набор»');
+    const study = StreamLaunchedNotificationDef.linkLabel(StudyHubScreenDef);
+    if (study === undefined) throw new Error('нет ссылки на «Мою учёбу»');
+    await learner.tap(buttonData(launched, study), launched.message_id);
+
+    expect(learner.last().text).toContain('Поток: JS Core — набор');
   });
 });

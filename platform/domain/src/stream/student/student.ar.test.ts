@@ -828,6 +828,17 @@ describe('StudentAr — вопросы', () => {
     },
   );
 
+  it.each([
+    ['active', true],
+    ['enrolled', false],
+    ['abandoned', false],
+    ['requested', false],
+    ['declined', false],
+    ['advanced', false],
+  ] as const)('isLearning: %s — учится %j', (status, learning) => {
+    expect(restore(status).isLearning()).toBe(learning);
+  });
+
   // Остальные статусы — не заявка по `outcomeCategory`, таблица выше.
   it('isRequested: ждёт решения только заявка, не отклонённая', () => {
     expect(restore('requested').isRequested()).toBe(true);

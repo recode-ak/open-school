@@ -157,6 +157,7 @@ export { LapseRecordedNotificationDef } from './streams/manage-stream/lapse-reco
 export { LapseReportedNotificationDef } from './streams/manage-stream/lapse-reported.notification';
 export { LapseWarningNotificationDef } from './streams/manage-stream/lapse-warning.notification';
 export { StreamCompletedNotificationDef } from './streams/manage-stream/stream-completed.notification';
+export { StreamLaunchedNotificationDef } from './streams/manage-stream/stream-launched.notification';
 export { StreamTopicFinishedNotificationDef } from './streams/manage-stream/stream-topic-finished.notification';
 export { StreamTopicWelcomeNotificationDef } from './streams/manage-stream/stream-topic-welcome.notification';
 export { StudentGroupLeftNotificationDef } from './streams/manage-stream/student-group-left.notification';
@@ -188,6 +189,7 @@ export {
   PauseReportedNotificationDef,
 } from './streams/shared/pause-reported.notification';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
+export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
 export {
   GROUP_OUTSIDER_NOTES,
   GROUP_REQUEST_TEXTS,
@@ -198,6 +200,7 @@ export { GroupJoinRequestLingeringReminderNotificationDef } from './streams/stud
 export { StudentGroupSetupNotificationDef } from './streams/student-group/student-group-setup.notification';
 export { RequestQuestionnaireScreenDef } from './streams/view-request-questionnaire/request-questionnaire.screen';
 export { ViewRequestQuestionnaireStoryDef } from './streams/view-request-questionnaire/view-request-questionnaire.story';
+export { StartDueTaskPlugDef } from './streams/view-stream/start-due-task.plug';
 export { StreamCardScreenDef } from './streams/view-stream/stream-card.screen';
 export { StreamDetailsScreenDef } from './streams/view-stream/stream-details.screen';
 export { StreamEditScreenDef } from './streams/view-stream/stream-edit.screen';

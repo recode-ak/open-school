@@ -997,6 +997,7 @@ const JOBS = [
   'checkStudentGroup',
   'inactivitySweep',
   'noticeLingeringRequests',
+  'noticeStreamStarts',
   'remindIdleQuestionnaires',
   'removeStreamTopics',
   'requestGroupReview',
@@ -1004,6 +1005,7 @@ const JOBS = [
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
   'syncReviewTasks',
+  'syncStreamTasks',
   'syncStudentTasks',
 ] as const;
 
@@ -1018,6 +1020,7 @@ const RUN_AT_START_JOBS = [
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
   'syncReviewTasks',
+  'syncStreamTasks',
   'syncStudentTasks',
 ] as const;
 

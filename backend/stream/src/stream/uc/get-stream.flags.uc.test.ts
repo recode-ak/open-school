@@ -276,3 +276,43 @@ describe('GetStreamUc — признаки правки', () => {
     });
   });
 });
+
+// «Пора запустить» — правило потока (`StreamAr.startDue`, ветки — в
+// `stream.ar.start-due.test.ts`); здесь — проводка: день школы из зоны
+// сборки, «сейчас» — часы UC. Старт фикстуры — 01.06.2026 17:00 по школе,
+// «пора» — с 09:00 школы (04:00 UTC).
+describe('GetStreamUc — признак «пора запустить» (startDue)', () => {
+  const DUE = Date.UTC(2026, 5, 1, 4);
+  const NEXT_SCHOOL_DAY = Date.UTC(2026, 5, 1, 19);
+
+  const startDueAt = async (
+    at: number,
+    status: 'enrollment' | 'active' = 'enrollment',
+    caller: typeof mentor | typeof anonymous = mentor,
+  ) => {
+    env.streams.seed(state(status));
+    env.ctx.setNow(at);
+    const view = expectOk(await uc().handle({ streamId: STREAM }, caller, REQ));
+    return 'startDue' in view ? view.startDue : 'нет поля';
+  };
+
+  it('до момента «пора» — поля нет', async () => {
+    expect(await startDueAt(DUE - 1)).toBe('нет поля');
+  });
+
+  it('в день старта с 09:00 школы — today', async () => {
+    expect(await startDueAt(DUE)).toBe('today');
+  });
+
+  it('назавтра по школе — past', async () => {
+    expect(await startDueAt(NEXT_SCHOOL_DAY)).toBe('past');
+  });
+
+  it('поток не в наборе — поля нет', async () => {
+    expect(await startDueAt(NEXT_SCHOOL_DAY, 'active')).toBe('нет поля');
+  });
+
+  it('гость — как остальные поля потока: признак есть', async () => {
+    expect(await startDueAt(DUE, 'enrollment', anonymous)).toBe('today');
+  });
+});

@@ -34,10 +34,14 @@ import { RequestGroupReviewJob } from './group-review/job/request-group-review.j
 import type { GroupSetupRepo } from './group-setup/group-setup.repo';
 import type { GroupSetupPort } from './group-setup/group-setup.types';
 import { CheckStudentGroupJob } from './group-setup/job/check-student-group.job';
+import { CloseStartDueTaskEr } from './stream/er/close-start-due-task.er';
 import { CreateStreamTopicEr } from './stream/er/create-stream-topic.er';
 import { MarkStreamTopicFinishedEr } from './stream/er/mark-stream-topic-finished.er';
+import { SyncStartDueTaskEr } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJob } from './stream/job/announce-topic-removals.job';
+import { NoticeStreamStartsJob } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJob } from './stream/job/remove-stream-topics.job';
+import { SyncStreamTasksJob } from './stream/job/sync-stream-tasks.job';
 import type { StreamRepo } from './stream/stream.repo';
 import { ActivateStreamUc } from './stream/uc/activate-stream.uc';
 import { ArchiveStreamUc } from './stream/uc/archive-stream.uc';
@@ -57,6 +61,7 @@ import { ListAbandonmentRecipientsUc } from './stream/uc/list-abandonment-recipi
 import { ListCourseMentorsUc } from './stream/uc/list-course-mentors.uc';
 import { ListStreamGroupExclusionsUc } from './stream/uc/list-stream-group-exclusions.uc';
 import { ListStreamGroupRecipientsUc } from './stream/uc/list-stream-group-recipients.uc';
+import { ListStreamLearnersUc } from './stream/uc/list-stream-learners.uc';
 import { ListStreamMentorsUc } from './stream/uc/list-stream-mentors.uc';
 import { ListStreamTopicPlacesUc } from './stream/uc/list-stream-topic-places.uc';
 import { ListStreamsUc } from './stream/uc/list-streams.uc';
@@ -182,6 +187,7 @@ export const streamMap = {
     listStreamGroupExclusions: ListStreamGroupExclusionsUc,
     listStreamTopicPlaces: ListStreamTopicPlacesUc,
     listTopicWarningRecipients: ListTopicWarningRecipientsUc,
+    listStreamLearners: ListStreamLearnersUc,
     listAbandonmentRecipients: ListAbandonmentRecipientsUc,
     enrollStudent: EnrollStudentUc,
     approveEnrollmentRequest: ApproveEnrollmentRequestUc,
@@ -244,16 +250,20 @@ export const streamMap = {
     closeIdleTasks: CloseIdleTasksEr,
     openOutcomeDueTask: OpenOutcomeDueTaskEr,
     closeOutcomeDueTask: CloseOutcomeDueTaskEr,
+    closeStartDueTask: CloseStartDueTaskEr,
+    syncStartDueTask: SyncStartDueTaskEr,
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,
     inactivitySweep: InactivitySweepJob,
     announceTopicRemovals: AnnounceTopicRemovalsJob,
     noticeLingeringRequests: NoticeLingeringRequestsJob,
+    noticeStreamStarts: NoticeStreamStartsJob,
     removeStreamTopics: RemoveStreamTopicsJob,
     requestGroupReview: RequestGroupReviewJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
+    syncStreamTasks: SyncStreamTasksJob,
     syncStudentTasks: SyncStudentTasksJob,
   },
 } satisfies ModuleMap<typeof StreamModuleDef, StreamDeps, StreamUser>;

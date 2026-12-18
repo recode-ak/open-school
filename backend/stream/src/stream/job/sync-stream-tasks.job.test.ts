@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import {
+  STREAM_TASK_KINDS,
+  StreamModuleDef,
+  SyncStreamTasksJobDef,
+} from '@o-scl/domain/stream/contract';
+import { SyncTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
+import { ok } from 'dmg-core';
+import { ModuleFacades, Trace } from 'dmg-core/app';
+import { expectOk, StubFacade, testUuid } from 'dmg-core/testing';
+import {
+  MENTOR_ID,
+  makeEnv,
+  OTHER_ID,
+  START,
+  state,
+} from '../uc/stream-uc.fixture';
+import { SyncStreamTasksJob } from './sync-stream-tasks.job';
+
+// Сверка дел по потокам (при старте и раз в сутки, тихо): «пора запустить» —
+// потоки в наборе, которым пора (`StreamAr.isStartDue`), `since` — момент
+// «пора» (`StreamAr.startDueAt`); решение, что открыть и закрыть, — у модуля
+// задач (`syncTasks`). Старт фикстуры — 01.06.2026 17:00 по школе, «пора» — с
+// 09:00 школы (04:00 UTC), часы стенда — 15:00 школы.
+
+const A = testUuid(1);
+const B = testUuid(2);
+const DAY = 24 * 60 * 60 * 1000;
+const DUE = Date.UTC(2026, 5, 1, 4);
+
+let env: ReturnType<typeof makeEnv>;
+let tasks: StubFacade<typeof TaskModuleDef>;
+
+beforeEach(() => {
+  env = makeEnv();
+  tasks = new StubFacade(TaskModuleDef).answer(SyncTasksUcDef, () =>
+    ok({ opened: 0, closed: 0 }),
+  );
+});
+
+const run = async () =>
+  expectOk(
+    await new SyncStreamTasksJob(
+      { ...env.deps, facades: new ModuleFacades([tasks]) },
+      StreamModuleDef,
+    ).handle(Trace.forJob(SyncStreamTasksJobDef)),
+  );
+
+const synced = () =>
+  tasks.received.map(({ def, input }) => [def.name, input] as const);
+
+describe('SyncStreamTasksJob', () => {
+  it('потоки в наборе, которым пора, — один syncTasks вида: ключ и refs — поток, ментор, since — момент «пора»; не пора и идущий — не в списке', async () => {
+    env.streams.seed(
+      state('enrollment', { uuid: A }),
+      state('enrollment', {
+        uuid: B,
+        mentorId: OTHER_ID,
+        startDate: START - DAY,
+      }),
+      state('enrollment', { uuid: testUuid(3), startDate: START + DAY }),
+      state('active', { uuid: testUuid(4) }),
+    );
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+    expect(synced()).toEqual([
+      [
+        'syncTasks',
+        {
+          kind: STREAM_TASK_KINDS.startDue,
+          items: [
+            {
+              key: A,
+              refs: { streamId: A },
+              executorIds: [MENTOR_ID],
+              since: DUE,
+            },
+            {
+              key: B,
+              refs: { streamId: B },
+              executorIds: [OTHER_ID],
+              since: DUE - DAY,
+            },
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('ждущих нет — пустой список тоже сверяется: так закрываются дела, которые больше не ждут', async () => {
+    env.streams.seed(state('active'));
+
+    await run();
+
+    expect(synced()).toEqual([
+      ['syncTasks', { kind: STREAM_TASK_KINDS.startDue, items: [] }],
+    ]);
+  });
+});

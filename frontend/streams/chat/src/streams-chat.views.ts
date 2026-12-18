@@ -23,6 +23,7 @@ import { LapseRecordedView } from './manage-stream/lapse-recorded.view';
 import { LapseReportedView } from './manage-stream/lapse-reported.view';
 import { LapseWarningView } from './manage-stream/lapse-warning.view';
 import { StreamCompletedView } from './manage-stream/stream-completed.view';
+import { StreamLaunchedView } from './manage-stream/stream-launched.view';
 import { StreamTopicFinishedView } from './manage-stream/stream-topic-finished.view';
 import { StreamTopicWelcomeView } from './manage-stream/stream-topic-welcome.view';
 import { StudentGroupLeftView } from './manage-stream/student-group-left.view';
@@ -68,6 +69,7 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StreamTopicFinishedView,
   StreamTopicWelcomeView,
   StreamCompletedView,
+  StreamLaunchedView,
   TopicRemovalSoonView,
   StudyOutcomeView,
   AlumniReviewView,
