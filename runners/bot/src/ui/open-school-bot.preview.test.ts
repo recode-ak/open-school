@@ -564,6 +564,7 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [GroupOutsiderExcludedNotificationDef, 'long'],
   [GroupOutsiderExcludedNotificationDef, 'markdown'],
   [AlumniGroupExcludedNotificationDef, 'withLink'],
+  [AlumniGroupExcludedNotificationDef, 'noDate'],
   [AlumniGroupExcludedNotificationDef, 'noLink'],
   [AlumniGroupExcludedNotificationDef, 'long'],
   [AlumniGroupExcludedNotificationDef, 'markdown'],

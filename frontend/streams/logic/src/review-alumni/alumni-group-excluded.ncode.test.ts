@@ -24,8 +24,9 @@ const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 // Код сообщения выпускнику, которого убрали при пересмотре выпускников
 // (событие `alumniRemoved`; получатели — `listGroupExclusions`, одно сообщение
 // на человека — тесты `GroupExclusionsDqs`). От имени получателя: название
-// потока (`getStream`), день выпуска (`getStudentProgress` по записи из
-// payload — по зоне получателя) и ссылка «попроситься обратно»
+// потока (`getStream`), день выпуска — `completedAt` записи из payload
+// (`getStudentProgress`, по зоне получателя; без поля — дня нет, а не
+// `updatedAt`: после «Убрать» это «сегодня») и ссылка «попроситься обратно»
 // (`getGroupRequestLink`). Отказ любого чтения — данные без поля: сообщение
 // уходит. Ссылка-адрес — «Школа». Тексты — снимки примеров.
 
@@ -44,10 +45,21 @@ const LATE_EVENING = Date.UTC(2026, 5, 2, 20, 0);
 
 const percent = { completed: 20, total: 20, percent: 100 };
 
-/** Полный выход `getStudentProgress` (требование `ReadStub`); код читает только `graduatedAt`. */
-const progressOf = (graduatedAt: number | undefined) =>
+/** «Убрать» — сегодня: `updatedAt` записи и запасной момент выпуска домена. */
+const DISMISSED_AT = Date.UTC(2026, 11, 19, 9, 0);
+
+/**
+ * Полный выход `getStudentProgress` (требование `ReadStub`): запись-выпускник
+ * с `completedAt` или без него (старая запись); `graduatedAt` домена у старой
+ * записи — `updatedAt`, момент «Убрать».
+ */
+const progressOf = (completedAt: number | undefined) =>
   ok({
-    student: studentOf(CANDIDATE_USER, STREAM),
+    student: {
+      ...studentOf(CANDIDATE_USER, STREAM),
+      updatedAt: DISMISSED_AT,
+      ...(completedAt === undefined ? {} : { completedAt }),
+    },
     progress: {
       module: percent,
       projects: percent,
@@ -65,7 +77,7 @@ const progressOf = (graduatedAt: number | undefined) =>
       },
       pause: NO_PAUSE,
       tree: { projects: [] },
-      ...(graduatedAt === undefined ? {} : { graduatedAt }),
+      graduatedAt: completedAt ?? DISMISSED_AT,
     },
   });
 
@@ -106,7 +118,7 @@ describe('alumniGroupExcluded — данные', () => {
     );
   });
 
-  test('дня выпуска в ответе нет — данные без graduatedDay', async () => {
+  test('у записи нет completedAt (старая запись) — данные без graduatedDay: момент «Убрать» не выдаём за выпуск', async () => {
     const stub = stubOf().answer(
       GetStudentProgressUcDef,
       progressOf(undefined),

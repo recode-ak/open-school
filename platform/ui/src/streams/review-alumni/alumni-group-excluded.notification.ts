@@ -38,10 +38,11 @@ const EXAMPLE = {
  * тот же список, по которому бот исключает (`ListGroupExclusionsUcDef`):
  * основание осталось — сообщения нет; у человека с двумя записями-выпускниками
  * событие на каждую, а вывод и сообщение — одни (П-7, `GroupExclusionsDqs`).
- * Название потока (`getStream`), день выпуска (`getStudentProgress`, по зоне
- * получателя) и ссылку с заявкой (`getGroupRequestLink`) читает получатель;
- * нет названия или дня — без строки о выпуске, нет ссылки — без строки о
- * просьбе и без кнопки (как `groupOutsiderExcluded`, «Без ссылки»).
+ * Название потока (`getStream`), день выпуска — `completedAt` записи
+ * (`getStudentProgress`, по зоне получателя) и ссылку с заявкой
+ * (`getGroupRequestLink`) читает получатель; нет названия — без строки о
+ * выпуске, нет дня (старая запись) — спасибо без даты, нет ссылки — без
+ * строки о просьбе и без кнопки (как `groupOutsiderExcluded`, «Без ссылки»).
  */
 export const AlumniGroupExcludedNotificationDef = NotificationDef.define({
   name: 'alumniGroupExcluded',
@@ -63,7 +64,7 @@ export const AlumniGroupExcludedNotificationDef = NotificationDef.define({
         v.string(),
         v.regex(/^\d{4}-\d{2}-\d{2}$/),
         v.description(
-          'День выпуска по зоне получателя, ГГГГ-ММ-ДД; не прочитан — поля нет',
+          'День выпуска (момент завершения записи) по зоне получателя, ГГГГ-ММ-ДД; у записи его нет или не прочитан — поля нет',
         ),
       ),
     ),
@@ -85,6 +86,16 @@ export const AlumniGroupExcludedNotificationDef = NotificationDef.define({
         'Выпускника убрали при пересмотре: спасибо за поток и день выпуска; ссылка с заявкой — кнопкой «Попроситься обратно».',
       payload: EXAMPLE_PAYLOAD,
       data: { ...EXAMPLE, requestUrl: GROUP_INVITE_EXAMPLE_URL },
+    },
+    noDate: {
+      label: 'Без дня выпуска',
+      description:
+        'Старая запись без момента выпуска: спасибо за поток без даты — момент «Убрать» за выпуск не выдаём.',
+      payload: EXAMPLE_PAYLOAD,
+      data: {
+        streamTitle: EXAMPLE.streamTitle,
+        requestUrl: GROUP_INVITE_EXAMPLE_URL,
+      },
     },
     noLink: {
       label: 'Без ссылки',

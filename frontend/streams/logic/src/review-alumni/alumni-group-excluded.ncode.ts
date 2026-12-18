@@ -20,8 +20,8 @@ type Note = typeof AlumniGroupExcludedNotificationDef;
 
 /**
  * Код `alumniGroupExcluded`: от имени получателя — название потока
- * (`getStream`), день выпуска записи из payload (`getStudentProgress`, по зоне
- * получателя — `place`) и ссылка «попроситься обратно»
+ * (`getStream`), день выпуска — `completedAt` записи из payload
+ * (`getStudentProgress`, по зоне получателя — `place`; поля нет — дня нет) и ссылка «попроситься обратно»
  * (`getGroupRequestLink`). Отказ любого чтения — данные без поля: сообщение о
  * выводе уходит в любом случае. Ссылка на экран — хаб школы.
  *
@@ -33,8 +33,10 @@ export class AlumniGroupExcludedNotificationCode extends NotificationCode<Note> 
     const stream = await read(GetStreamUcDef, { streamId });
     const progress = await read(GetStudentProgressUcDef, { studentId });
     const link = await read(GetGroupRequestLinkUcDef, {});
+    // Только `completedAt`: у старой записи без него `graduatedAt` домена —
+    // `updatedAt`, а после «Убрать» это сегодня — неправда о человеке.
     const graduatedAt = progress.ok
-      ? progress.value.progress?.graduatedAt
+      ? progress.value.student.completedAt
       : undefined;
     const requestUrl = link.ok ? link.value.requestUrl : undefined;
     return ok({
