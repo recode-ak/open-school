@@ -33,6 +33,7 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
+import { ExtendablePause } from '../shared/extendable-pause';
 import type { LearningSubject } from '../shared/learning-subject';
 import { ProgramTree } from '../shared/program-tree';
 import { StudyRecordMarks } from '../shared/study-record-marks';
@@ -248,14 +249,10 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
    */
   private static pause(pause: PauseState): HubPause {
     const usedUp = pause.noneReason === 'no_left';
-    // Продлить можно без идущей паузы — значит, она кончилась сегодня; занятием —
-    // абзац «закончилась занятием» (правило дня — у домена, `offer`).
+    // Продлеваемая пауза кончилась сегодня занятием — абзац «закончилась занятием».
+    const extendable = ExtendablePause.of(pause);
     const studied =
-      pause.offer === 'extend' &&
-      pause.current === undefined &&
-      pause.last?.endedBy === 'study'
-        ? pause.last.lastDay
-        : undefined;
+      extendable?.ended === 'study' ? extendable.lastDay : undefined;
     return {
       offer: pause.offer,
       ...(pause.current === undefined
