@@ -32,7 +32,7 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // Время — управляемые часы мира: Андрей учится в идущем потоке, шаг выдан
 // за 15 дней до якоря — день N без занятий = якорь − 15 дней + N дней.
 // Обход — `InactivitySweepJob` через `world.app.runJob` (расписания в мире
-// нет). «Ровно одно» и «ничего не придёт» — после тишины `QUIET_MS`.
+// нет). «Ровно одно» и «ничего не придёт» — после покоя мира `world.settled()`.
 
 const ANDREY_TG = 1003; // «Андрей» — студент потока 2 (запись `f0f0…`)
 const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
@@ -40,8 +40,6 @@ const STREAM = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'; // «JS Core — Пото
 const RECORD = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
 
 /** День `n` без занятий Андрея: шаг выдан за 15 дней до якоря. */
 const dayOf = (n: number): number =>
@@ -172,13 +170,13 @@ const recordOf = async (world: BotWorld) =>
     ),
   ).student;
 
-/** Ждёт сообщения с `words`, затем тишины; возвращает первое такое. */
+/** Ждёт сообщения с `words`, затем покоя мира; возвращает первое такое. */
 const arrived = async (
   person: BotPerson,
   words: string,
 ): Promise<BotChatLine> => {
   await waitUntil(() => linesWith(person, words).length > 0);
-  await Bun.sleep(QUIET_MS);
+  await person.world.settled();
   const [line] = linesWith(person, words);
   if (line === undefined) throw new Error(`нет «${words}»`);
   return line;
@@ -314,7 +312,7 @@ describe('срок без занятий: цепочка до записи «п�
         linesWith(mentor(), MENTOR_REVIEW_CASE).length > 0 &&
         linesWith(andrey(), ANDREY_REVIEW_CASE).length > 0,
     );
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(linesWith(andrey(), LAPSED)).toHaveLength(1);
     const recorded = linesWith(mentor(), RECORDED_ANY);
@@ -374,7 +372,7 @@ describe('срок без занятий: цепочка до записи «п�
     await sweep(world);
     clockOf(world).advance(2 * DAY);
     await sweep(world);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(linesWith(mentor(), REPORTED_ANY)).toEqual([]);
     expect(linesWith(mentor(), RECORDED_ANY)).toEqual([]);
@@ -391,7 +389,7 @@ describe('срок без занятий: цепочка до записи «п�
     expect(andrey().last().text).toContain(DROP_CONFIRM);
     await andrey().press(YES);
     await waitUntil(() => linesWith(mentor(), LEFT).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(linesWith(andrey(), DROPPED)).toHaveLength(1);
     expect(linesWith(mentor(), RECORDED_ANY)).toEqual([]);
@@ -455,7 +453,7 @@ describe('срок без занятий: цепочка до записи «п�
     await sweep(world);
     clockOf(world).advance(DAY);
     await sweep(world);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     expect(linesWith(mentor(), REPORTED_ANY)).toEqual([]);
 
     clockOf(world).advance(DAY);
@@ -575,13 +573,13 @@ describe('лежащая кнопка «⛔ Снять с учёбы» преж�
     // экран итога с этой заметкой над ним. Новых сообщений и записей лога
     // нет, домен не вызван.
     await mentor().tap(abandon, screen.message_id);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     expect(answers() - answered).toBe(1);
     expect(world.lastAnswer()).toBe(STALE);
     expect(mentor().last().text).toBe(screen.text);
 
     await mentor().tap(yes, screen.message_id);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     expect(answers() - answered).toBe(2);
     const view = mentor().last();
     expect(view.message_id).toBe(screen.message_id);

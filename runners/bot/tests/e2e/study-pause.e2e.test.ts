@@ -27,8 +27,6 @@ const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2
 const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
 
 const STUDY = '🎓 Моя учёба';
 const PAUSE = '⏸ Пауза';
@@ -121,7 +119,7 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
 
     clockOf(world).advance(5 * DAY);
     expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     expect(await openTasksOf(world, ANDREY_TG)).toBe(0);
 
     await andrey().say('/study');

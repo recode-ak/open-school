@@ -37,7 +37,7 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // Время — управляемые часы мира: Андрей учится в идущем потоке, шаг выдан
 // за 15 дней до якоря, так что `startAt` = якорь − 10 дней — его 5-й день без
 // занятий: первый обход — на нём (дело студенту — с 3-го дня, пропущенные
-// 3–4-й обход не задевают); 7-й — ещё +2 дня. «Ровно одно» — после тишины `QUIET_MS`.
+// 3–4-й обход не задевают); 7-й — ещё +2 дня. «Ровно одно» — после покоя мира `world.settled()`.
 // Обход — `InactivitySweepJob` через `world.app.runJob` (в мире расписания
 // нет), сверка при старте — `SyncStudentTasksJob` после `world.restart()`.
 
@@ -47,8 +47,6 @@ const STREAM = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'; // «JS Core — Пото
 const RECORD = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Ожидание «ничего не придёт» — у подставного Telegram нет события «тишина». */
-const QUIET_MS = 200;
 
 const NEW_CASE = '📋 Новое дело';
 const STALLED_CASE =
@@ -170,13 +168,13 @@ const recordOf = async (world: BotWorld) =>
     ),
   ).student;
 
-/** Ждёт, пока у человека не придёт «Новое дело» с `text`, и тишины после. */
+/** Ждёт, пока у человека не придёт «Новое дело» с `text`, и покоя мира после. */
 const newCaseOf = async (
   person: BotPerson,
   text: string,
 ): Promise<BotChatLine> => {
   await waitUntil(() => linesWith(person, text).length > 0);
-  await Bun.sleep(QUIET_MS);
+  await person.world.settled();
   const [line] = linesWith(person, text);
   if (line === undefined) throw new Error(`нет «${text}»`);
   return line;
@@ -278,7 +276,7 @@ describe('простой: дело «Учёба стоит» у студента
 
     world = await world.restart();
     await syncTasks(world);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(linesWith(andrey(), NEW_CASE)).toHaveLength(1);
     await andrey().say('/start');
@@ -398,13 +396,13 @@ describe('простой: дело «не занимается» у ментор
     world = await world.restart();
     await syncTasks(world);
     await sweep(world);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
 
     clockOf(world).set(until);
     await sweep(world);
     await waitUntil(() => linesWith(mentor(), NEW_CASE).length > 1);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     const cases = linesWith(mentor(), NEW_CASE);
     expect(cases).toHaveLength(2);
@@ -469,7 +467,7 @@ describe('простой: дело «не занимается» у ментор
 
     clockOf(world).advance(30 * DAY);
     await sweep(world);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
   });
@@ -586,7 +584,7 @@ describe('простой: лежащие снимки и кнопки экран
     const lines = mentor().lines().length;
 
     await mentor().tap(button, line.message_id);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     // Фактически (dmg-ui 0.44.0): адрес кнопки не восстановлен — ответ на
     // нажатие без текста, «Прежний экран не восстановлен — начнём сначала.»
