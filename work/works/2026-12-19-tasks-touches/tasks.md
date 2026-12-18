@@ -24,11 +24,11 @@
 - [x] Прикладной: тесты (красный) → код — `RemindTasksJob`, `listMyTasks` без истёкших, `selfTouchedKinds` и сборка, `expiresAt` в делах отзывов → test-designer, developer → те же; Ержан US-5, US-6; Тимур US-4; Айдар US-2, US-3
 - [x] UI: тесты и снимки (просмотр разницы до `-u`, сверка с `CI=true`) → код — `tasksReminder`, уход `groupJoinRequestLingeringReminder` → test-designer, developer → те же
 - [x] Сдача Ф1: гейт `CI=true bun run check`, сдвиг снимков сверх SC-1, SC-2, SC-3, SC-6 — нет → developer
-- [ ] Ревью Ф1 — отдельная комната (`reviews/f1-review.md`) → reviewer
+- [x] Ревью Ф1 — отдельная комната (`reviews/f1-review.md`) → reviewer
 
 ## Ф2. Ждущий и потоки
 
-- [ ] Бриф Ф2 → tech-lead, test-designer → Ф2
+- [x] Бриф Ф2 → tech-lead, test-designer → Ф2
 - [ ] Домен и прикладной: весть ждущему, `reinstated`, час обхода, «не начинал», по В4 — `expired` → test-designer, developer → Тимур US-1…US-3, US-5; Айдар US-1, US-5, US-6; Айгерим US-1, US-3; Бахыт US-2, US-5; Алексей US-3, US-4; Ержан US-2
 - [ ] UI: весть ×3, строки хаба, тексты «не начинал», по В4/В5 → test-designer, developer → те же
 - [ ] Скрипт счёта первого запуска (`scripts/tasks-touches.ts`, только чтение) → developer (Sonnet по образцу) → служебная
