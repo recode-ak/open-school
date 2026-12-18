@@ -12,8 +12,8 @@
     "@biomejs/biome": "^2.5.13",
     "@types/bun": "latest",
     "@types/markdown-it": "^14.2.0",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.26.2",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.48.0"
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.27.0",
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.49.0"
   },
   "private": true,
   "scripts": {
