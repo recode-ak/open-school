@@ -10,6 +10,7 @@ import { ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { KEEP_TERM_TEXTS, KeepStateField } from '../shared/idle-data';
 import { INACTIVITY_EXAMPLE } from '../shared/inactivity-data';
+import { TERM_TEXTS } from '../shared/term-data';
 
 /** Имя студента в тексте выхода; профиля нет — «Студент». */
 const Name = v.pipe(
@@ -152,10 +153,7 @@ export const KeepTermScreenDef = ScreenDef.define({
             { label: 'Срок напоминания', example: '10d' },
           ),
           v.transform((text) => text.trim()),
-          v.check(
-            keepTerm,
-            'Такой срок не подходит — можно от одного дня до восьми недель.',
-          ),
+          v.check(keepTerm, `${TERM_TEXTS.badFormat} Можно от 1d до 8w.`),
         ),
       }),
     },

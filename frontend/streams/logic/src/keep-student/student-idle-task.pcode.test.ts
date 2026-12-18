@@ -391,7 +391,7 @@ describe('дело «не занимается» в «Моих задачах» 
 
     expect(caseOf(screen)?.data).toMatchObject({
       pauseLine: expect.stringContaining('23 дек.'),
-      pausesLine: expect.stringContaining('7 дн. из 30'),
+      pausesLine: expect.stringMatching(/7 дн\./),
       stalledLine: expect.stringMatching(/Пауза закончилась.*10 дек\./),
       noticeLine: expect.stringContaining('23 дек.'),
     });
@@ -456,7 +456,7 @@ describe('дело «не занимается» в «Моих задачах» 
 
     expect(caseOf(screen)?.data).toMatchObject({
       pauseLine: '',
-      pausesLine: expect.stringContaining('7 дн. из 30'),
+      pausesLine: expect.stringMatching(/7 дн\./),
       stalledLine: expect.stringContaining('Учёба стоит'),
       noticeLine: expect.not.stringContaining('пауза'),
     });

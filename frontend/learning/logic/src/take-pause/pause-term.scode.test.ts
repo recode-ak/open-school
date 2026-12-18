@@ -48,6 +48,8 @@ const NEXT = {
 };
 
 const trace = requestTrace('r-act');
+const BAD_FORMAT =
+  'Такой срок не подходит — напиши число и букву: d — дни, w — недели. Например, 10d — 10 дней, 2w — 2 недели.';
 
 /** Ответ `getStudentIdle` с паузой `pause` и днями сроков `ends`; `step: false` — текущего шага нет. */
 const idleOf = (pause: PauseState, ends?: PauseEnds, step = true) => ({
@@ -663,15 +665,21 @@ describe('экран паузы — отказы', () => {
     ]);
   });
 
-  test('свой срок не по формату — вход отклонён схемой, takePause не вызван', async () => {
-    const kit = kitOf(fresh(), endsOf(30));
-    const screen = await open(kit);
+  test.each(['3 недели', '0d'])(
+    'свой срок «%s» не по формату или меньше дня — вход отклонён с текстом формата, takePause не вызван',
+    async (term) => {
+      const kit = kitOf(fresh(), endsOf(30));
+      const screen = await open(kit);
 
-    const outcome = await act(screen, 'write', { term: '3 недели' });
+      const outcome = await act(screen, 'write', { term });
 
-    expect(outcome.kind).toBe('rejected');
-    expect(callsOf(kit, 'takePause')).toEqual([]);
-  });
+      expect(outcome).toMatchObject({
+        kind: 'rejected',
+        issues: [{ field: 'term', text: BAD_FORMAT }],
+      });
+      expect(callsOf(kit, 'takePause')).toEqual([]);
+    },
+  );
 
   test('пауза уже изменилась — экран перечитан с заметкой', async () => {
     const kit = kitOf(ONGOING, ONGOING_ENDS);

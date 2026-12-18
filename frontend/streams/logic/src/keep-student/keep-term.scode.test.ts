@@ -36,7 +36,8 @@ const NAME = 'Андрей Студентов';
 const PARAMS = { streamId: STREAM, studentId: RECORD };
 /** Напомнить с начала дня школы 27 дек. — 19:00 UTC 26 дек. (UTC+5). */
 const UNTIL = Date.UTC(2026, 11, 26, 19);
-const HINT = 'Такой срок не подходит — можно от одного дня до восьми недель.';
+const HINT =
+  'Такой срок не подходит — напиши число и букву: d — дни, w — недели. Например, 10d — 10 дней, 2w — 2 недели. Можно от 1d до 8w.';
 const DECISIONS = ['week', 'twoWeeks', 'silent', 'write'];
 
 const trace = requestTrace('r-act');
@@ -222,7 +223,7 @@ describe('экран «⏰ Напомнить позже» — дело ждёт
     },
   );
 
-  test.each(['0d', '9w', '5', 'd5'])(
+  test.each(['0d', '9w', '5', 'd5', '3 недели'])(
     'Э-4. свой срок «%s» — замечание у поля с подсказкой, UC не вызван, экран на месте',
     async (text) => {
       const kit = kitOf();

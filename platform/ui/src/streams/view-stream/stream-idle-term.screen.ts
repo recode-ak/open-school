@@ -8,6 +8,7 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamCardFields } from '../shared/stream-data';
+import { TERM_TEXTS } from '../shared/term-data';
 import { StreamEditScreenDef } from './stream-edit.screen';
 
 const STREAM = 'e1a2b3c4-2222-4a5b-8c6d-7e8f90a1b202';
@@ -92,7 +93,7 @@ export const StreamIdleTermScreenDef = ScreenDef.define({
             { label: 'Срок без занятий', example: '30d' },
           ),
           v.transform((text) => text.trim()),
-          v.check(idleTerm, 'Такой срок не подходит — можно от 10 до 90 дней.'),
+          v.check(idleTerm, `${TERM_TEXTS.badFormat} Можно от 10d до 90d.`),
         ),
       }),
       to: (): readonly AnyScreenDef[] => [StreamEditScreenDef],

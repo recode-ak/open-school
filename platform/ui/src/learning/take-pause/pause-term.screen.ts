@@ -15,6 +15,7 @@ import {
   DROP_STUDY_CONFIRM,
 } from '../../streams/shared/idle-data';
 import { SchoolDayField as Day } from '../../streams/shared/school-day-data';
+import { TERM_TEXTS } from '../../streams/shared/term-data';
 import { PAUSE_TERM_TEXTS } from '../shared/pause-data';
 import { StudyHubScreenDef } from '../shared/study-hub.screen';
 import { StudyStepScreenDef } from '../shared/study-step.screen';
@@ -274,7 +275,7 @@ export const PauseTermScreenDef = ScreenDef.define({
             { label: 'Срок паузы', example: '10d' },
           ),
           v.transform((text) => text.trim()),
-          v.check(pauseTerm, PAUSE_TERM_TEXTS.badFormat),
+          v.check(pauseTerm, TERM_TEXTS.badFormat),
         ),
       }),
     },
