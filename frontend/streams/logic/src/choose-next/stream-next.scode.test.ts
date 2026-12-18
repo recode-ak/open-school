@@ -36,6 +36,7 @@ const UNFINISHED_NOTE = STREAM_NEXT_TEXTS.unfinished;
 const STUDYING_NOTE = STREAM_NEXT_TEXTS.studying;
 const LEFT_NOTE = STREAM_NEXT_TEXTS.left;
 const NOBODY_NOTE = STREAM_NEXT_TEXTS.nobody;
+const UNDECIDED = STREAM_NEXT_TEXTS.preference.undecided;
 const NEXT_DISABLED = StudentErrors.NEXT_NOT_ALLOWED.label;
 
 /** Мир с потоком 1 и записью зрителя; нет `status` — записи нет. */
@@ -124,7 +125,7 @@ describe('«Что дальше?» — данные по исходу запис
     expect(screen.view().data).toStrictEqual({
       streamTitle: 'Поток 1',
       choiceNoteLabel: ADVANCED_NOTE,
-      preferenceLabel: 'Пока не решил',
+      preferenceLabel: UNDECIDED,
       isLastModule: true,
       canChooseNext: true,
       canChooseRepeat: true,
@@ -144,7 +145,7 @@ describe('«Что дальше?» — данные по исходу запис
     expect(screen.view().data).toStrictEqual({
       streamTitle: 'Поток 1',
       choiceNoteLabel: NOT_ADVANCED_NOTE,
-      preferenceLabel: 'Пока не решил',
+      preferenceLabel: UNDECIDED,
       canChooseNext: false,
       canChooseRepeat: true,
     });
@@ -158,7 +159,7 @@ describe('«Что дальше?» — данные по исходу запис
     expect(screen.view().data).toStrictEqual({
       streamTitle: 'Поток 1',
       choiceNoteLabel: UNFINISHED_NOTE,
-      preferenceLabel: 'Пока не решил',
+      preferenceLabel: UNDECIDED,
       canChooseNext: false,
       canChooseRepeat: true,
     });
