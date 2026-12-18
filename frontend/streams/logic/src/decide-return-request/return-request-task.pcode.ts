@@ -17,7 +17,7 @@ import {
 } from 'dmg-ui';
 import * as v from 'valibot';
 import { NO_NAME } from '../decide-enrollment-request/enrollment-requests.scode';
-import { ReturnLeft } from './return-left';
+import { ReturnLeft } from '../shared/return-left';
 
 type Plug = typeof ReturnRequestTaskPlugDef;
 

@@ -20,7 +20,7 @@ import {
   ScreenCode,
   type Transition,
 } from 'dmg-ui';
-import { ReturnLeft } from './return-left';
+import { ReturnLeft } from '../shared/return-left';
 
 type Request = typeof ReturnRequestScreenDef;
 type Params = { readonly streamId: string; readonly studentId: string };

@@ -43,6 +43,7 @@ import {
   type Transition,
 } from 'dmg-ui';
 import * as v from 'valibot';
+import { ReturnLeft } from '../shared/return-left';
 import type { StreamsSubject } from '../shared/streams-subject';
 import { CompleteBlockedText } from './complete-blocked-text';
 import type { CompletionBlockers } from './complete-blocked-text.types';
@@ -55,9 +56,6 @@ type Own = Result<OutputOf<typeof GetStudentInStreamUcDef>, DomainError>;
 
 /** Своя ушедшая запись в данных карточки. */
 type Left = NonNullable<DataOf<Card>['left']>;
-
-/** Строка ухода по тому, кто его начал: сам, платформа по сроку, прочее (старое «снят ментором», сведений нет). */
-const LEFT_HOW = { self: 'self', platform: 'lapsed', mentor: 'other' } as const;
 
 /** Ответ управления: тот же адрес — экран остаётся и перечитывает данные. */
 const stay = ({
@@ -377,17 +375,15 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
   ): Promise<Left | undefined> {
     const student = own.ok ? own.value.student : undefined;
     if (!own.ok || student?.outcome.category !== 'abandoned') return undefined;
-    const who = student.abandonDetails?.who;
-    const progress = running
-      ? await read(GetStudentProgressUcDef, { studentId: student.uuid })
-      : undefined;
-    const module = progress?.ok ? progress.value.progress?.module : undefined;
+    const progress = ReturnLeft.progress(
+      running
+        ? await read(GetStudentProgressUcDef, { studentId: student.uuid })
+        : undefined,
+    );
     const request = own.value.returnRequest;
     return {
-      how: who === undefined ? 'other' : LEFT_HOW[who],
-      ...(module === undefined
-        ? {}
-        : { progress: { completed: module.completed, total: module.total } }),
+      how: ReturnLeft.how(student),
+      ...(progress === undefined ? {} : { progress }),
       closed: !running,
       ...(request?.pendingAt === undefined
         ? {}
