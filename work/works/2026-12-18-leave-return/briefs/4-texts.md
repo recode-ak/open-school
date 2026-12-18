@@ -134,3 +134,15 @@
 - Снимки: новый `alumniGroupExcluded noDate` — текст образца дословно; прежние не сдвинулись, порядок `.snap` прежний.
 - Мутации — `mutations.md`, строка `db39f6476`: 3 мутанта, убито 3.
 - Гейт `CI=true bun run check` на `db39f6476` — 26 с, 7472 теста, 0 fail, все шаги без `Exited with code`.
+
+#### Правки ревью
+
+Ревью `reviews/f4-review.md` — «принять»; правки V1, V3, V6, V7 — `733151679`. V2, V4, V5, V8 — в итог, не правил.
+
+- **V1.** Отбор — в получателях: `topicGroupExcludedOnChoice` читает новый `ListTopicChoiceExclusionsUcDef` (system, вход `studentId`, выход как у `listGroupExclusions`). Он отдаёт тот же вывод, но только если тема потока записи удалена — `GroupExclusionsDqs.afterTopicRemoval()` по `facts.removedTopicStreamIds` (новых связей и полей нет); тема жива — пусто, сообщения нет. Загрузка записи и фактов — общая `GroupFactsCollector.ofRecord`, `ListGroupExclusionsUc` переведён на неё (его тесты не менялись). Красный до кода: тесты DQS — 3 fail «afterTopicRemoval is not a function»; тест UC — «Cannot find module».
+- **V3.** Описания `ListGroupExclusionsUcDef` (вход `alumniRemoved`, П-7: только последняя убранная запись) и реакции `alumniRemovalExclusion` (одна цель, сообщение — `alumniGroupExcluded`).
+- **V6.** Примеры двух поводов — класс `TopicGroupExcludedExamples` (`topic-group-excluded-data.ts`, `of(payload)`), свободной функции нет.
+- **V7.** Тип данных — один `TopicGroupExcluded` в `platform/ui/src/streams/choose-next/topic-group-excluded.types.ts`, экспорт из `platform/ui`; локальные `TopicExclusion` в логике и виде удалены.
+- Снимки: под `CI=true` разницы нет, `-u` не нужен.
+- Мутации — `mutations.md`, строка `733151679`: 7 мутантов, убито 7.
+- Гейт `CI=true bun run check` на `733151679` — 29 с, 7478 тестов, 0 fail, все шаги без `Exited with code`.
