@@ -13,7 +13,6 @@
 - → Перехватывает ошибку: [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Заявка уже решена](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_REQUEST_NOT_PENDING)
 - → Читает UC: [Заявка на вход в группу](../../open-school/stream/getGroupJoinRequest.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Заявка в группу студентов](decideGroupJoin.md)
-- ← Ведёт на экран: [Заявка в группу ждёт 3 дня](groupJoinRequestLingeringReminder.md)
 
 ## Состав
 

@@ -11,7 +11,8 @@
 ## Вход
 
 - Старт: [Заявка в группу студентов](groupRequest.md)
-- Уведомление [Заявка в группу ждёт 3 дня](groupJoinRequestLingeringReminder.md), событие [Заявка в группу ждёт дольше срока](../../open-school/stream/events.md#group-participant/joinRequestLingered) → [Заявка в группу студентов](groupRequest.md)
+
+Входов снаружи нет.
 
 ## Переходы
 

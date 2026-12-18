@@ -60,7 +60,7 @@ export const MentorReviewTaskPlugDef = PlugDef.define({
     ],
     facts: ['📅 Окно закроется через {daysLeft} дн.'],
     // Без точки: «Новое дело» ставит свою точку в конце строки.
-    notice: 'отзыв о подопечном — {name}, окно открыто {daysLeft} дн',
+    notice: 'отзыв о подопечном — {name}, окно закроется через {daysLeft} дн',
   },
   variants: {
     write: {

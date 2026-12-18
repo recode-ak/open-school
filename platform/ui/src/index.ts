@@ -214,7 +214,6 @@ export {
 } from './streams/shared/student-group-data';
 export { TERM_TEXTS } from './streams/shared/term-data';
 export { StreamsUiModuleDef } from './streams/streams.ui-module';
-export { GroupJoinRequestLingeringReminderNotificationDef } from './streams/student-group/group-join-request-lingering-reminder.notification';
 export { StudentGroupSetupNotificationDef } from './streams/student-group/student-group-setup.notification';
 export { RequestQuestionnaireScreenDef } from './streams/view-request-questionnaire/request-questionnaire.screen';
 export { ViewRequestQuestionnaireStoryDef } from './streams/view-request-questionnaire/view-request-questionnaire.story';

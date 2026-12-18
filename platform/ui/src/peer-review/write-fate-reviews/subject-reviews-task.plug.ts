@@ -69,9 +69,9 @@ export const SubjectReviewsTaskPlugDef = PlugDef.define({
     notice: {
       by: 'total',
       cases: {
-        1: 'учёба в потоке «{streamTitle}» закончилась — напиши отзыв ментору, окно открыто {daysLeft} дн',
+        1: 'учёба в потоке «{streamTitle}» закончилась — напиши отзыв ментору, окно закроется через {daysLeft} дн',
       },
-      else: 'учёба в потоке «{streamTitle}» закончилась — напиши отзывы, окно открыто {daysLeft} дн',
+      else: 'учёба в потоке «{streamTitle}» закончилась — напиши отзывы, окно закроется через {daysLeft} дн',
     },
   },
   variants: {
