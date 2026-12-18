@@ -7,14 +7,9 @@ import {
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { PausesInStream } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
-import {
-  IDLE_PAUSE_TEXTS,
-  KeepTermScreenDef,
-  type StudentIdleTaskPlugDef,
-} from '@o-scl/ui';
+import { KeepTermScreenDef, type StudentIdleTaskPlugDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
-  DefText,
   PlugCode,
   type PlugGoes,
   type PlugLoadContext,
@@ -25,9 +20,6 @@ import { NO_NAME } from '../decide-enrollment-request/enrollment-requests.scode'
 import type { IdleAnswer } from './keep-term.types';
 
 type Plug = typeof StudentIdleTaskPlugDef;
-
-/** Прогноз цепочки срока из чтения простоя. */
-type Lapse = NonNullable<IdleAnswer['lapse']>;
 
 /**
  * Код дела ментора «не занимается» в «Моих задачах»: `refs` задачи — по
@@ -91,48 +83,54 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
     const name =
       (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
         ?.name ?? NO_NAME;
-    const streamTitle = stream.value.title;
     const { days, keep, studentNoticedAt, lapse, pauseInIdleLastDay, pause } =
       idle;
     // Контекст личности есть только у экрана: на уведомлении строк с датами нет.
     const zone =
       context === undefined ? undefined : LocalZone.of(context.timeZone);
+    const pauseAdvice = StudentIdleTaskPlugCode.pauseAdvice(pause);
+    const afterPause =
+      pauseInIdleLastDay === undefined
+        ? undefined
+        : StudentIdleTaskPlugCode.afterPause(pauseInIdleLastDay);
     return {
       data: {
         streamId,
         studentId,
         name,
-        streamTitle,
+        streamTitle: stream.value.title,
         days,
         completed: idle.progress.completed,
         total: idle.progress.total,
-        pauseLine:
-          pauseInIdleLastDay === undefined
-            ? ''
-            : DefText.fill(IDLE_PAUSE_TEXTS.wasPause, {
-                date: LocalZone.shortDay(pauseInIdleLastDay),
-              }),
-        leftLine: StudentIdleTaskPlugCode.leftLine(pause),
         pausesLine: pause.count > 0 ? PausesInStream.line(pause) : '',
-        stalledLine:
-          zone === undefined || studentNoticedAt === undefined
-            ? ''
-            : pauseInIdleLastDay === undefined
-              ? `📨 Дело «Учёба стоит» у студента с ${zone.formatShortDate(studentNoticedAt)}`
-              : DefText.fill(IDLE_PAUSE_TEXTS.pauseEnded, {
-                  date: zone.formatShortDate(studentNoticedAt),
-                }),
-        keepLine:
-          zone === undefined || keep === undefined
-            ? ''
-            : `⏰ Напомнить позже: ${zone.formatShortDate(keep.at)}`,
-        lapseLine:
-          zone === undefined || lapse === undefined
-            ? ''
-            : StudentIdleTaskPlugCode.lapseLine(zone, lapse),
-        noticeLine: StudentIdleTaskPlugCode.noticeLine(
-          { name, streamTitle, days, reminded: keep !== undefined },
-          pauseInIdleLastDay,
+        ...(afterPause === undefined ? {} : { afterPause }),
+        ...(pauseAdvice === undefined ? {} : { pauseAdvice }),
+        ...(zone === undefined || studentNoticedAt === undefined
+          ? {}
+          : {
+              studentCase: {
+                kind:
+                  afterPause === undefined
+                    ? ('stalled' as const)
+                    : ('pauseEnded' as const),
+                since: zone.formatShortDate(studentNoticedAt),
+              },
+            }),
+        ...(zone === undefined || keep === undefined
+          ? {}
+          : { keepOn: zone.formatShortDate(keep.at) }),
+        ...(zone === undefined || lapse === undefined
+          ? {}
+          : {
+              lapse: {
+                warned: lapse.warned,
+                warnOn: zone.formatShortDate(lapse.warnAt),
+                recordOn: zone.formatShortDate(lapse.recordAt),
+              },
+            }),
+        noticeKind: StudentIdleTaskPlugCode.noticeKind(
+          keep !== undefined,
+          afterPause !== undefined,
         ),
       },
       take: {
@@ -147,56 +145,27 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
   /**
    * Совет о паузе под советом связаться: паузу можно взять (новую или
    * продлить) — подсказать её студенту; не осталось — сказать это (срок
-   * потока — в строке пауз дела); взять нельзя по другой причине — строки нет.
+   * потока — в строке пауз дела); взять нельзя по другой причине — совета нет.
    */
-  private static leftLine(pause: IdleAnswer['pause']): string {
-    if (pause.offer !== 'none') return IDLE_PAUSE_TEXTS.advice;
-    if (pause.noneReason !== 'no_left') return '';
-    return IDLE_PAUSE_TEXTS.noneLeftTask;
+  private static pauseAdvice(
+    pause: IdleAnswer['pause'],
+  ): 'take' | 'noneLeft' | undefined {
+    if (pause.offer !== 'none') return 'take';
+    return pause.noneReason === 'no_left' ? 'noneLeft' : undefined;
+  }
+
+  /** День паузы, кончившейся в этом простое: внутри фразы и в её конце. */
+  private static afterPause(lastDay: string) {
+    const day = LocalZone.shortDay(lastDay);
+    return { day, dayEnd: LocalZone.sentenceEnd(day) };
   }
 
   /**
-   * Строка «Нового дела»: первый раз — «не занимается N дн.», после «Напомнить позже»
-   * — «всё ещё не занимается … Напоминаю»; после паузы — её день: в конце
-   * строки без точки (её ставит «Новое дело»), перед «Напоминаю» — с ней.
+   * Вид строки «Нового дела»: первый раз — «не занимается N дн.», после
+   * «Напомнить позже» — напоминание; после паузы — с её днём.
    */
-  private static noticeLine(
-    notice: {
-      readonly name: string;
-      readonly streamTitle: string;
-      readonly days: number;
-      readonly reminded: boolean;
-    },
-    pauseLastDay: string | undefined,
-  ): string {
-    const { name, streamTitle, days, reminded } = notice;
-    if (!reminded) {
-      const after =
-        pauseLastDay === undefined
-          ? ''
-          : DefText.fill(IDLE_PAUSE_TEXTS.noticeAfter, {
-              date: LocalZone.shortDay(pauseLastDay),
-            });
-      return `${name} не занимается ${days} дн. в потоке «${streamTitle}»${after}`;
-    }
-    const after =
-      pauseLastDay === undefined
-        ? ''
-        : DefText.fill(IDLE_PAUSE_TEXTS.reminderAfter, {
-            date: LocalZone.sentenceEnd(LocalZone.shortDay(pauseLastDay)),
-          });
-    return `${name} всё ещё не занимается в потоке «${streamTitle}» — ${days} дн.${after} Напоминаю в выбранный тобой срок`;
-  }
-
-  /**
-   * Строка прогноза цепочки срока: до предупреждения — обе даты наперёд,
-   * после — когда оно было и когда запись. Дата не стоит перед точкой.
-   */
-  private static lapseLine(zone: LocalZone, lapse: Lapse): string {
-    const warnAt = zone.formatShortDate(lapse.warnAt);
-    const recordAt = zone.formatShortDate(lapse.recordAt);
-    return lapse.warned
-      ? `📅 Предупреждение студенту было ${warnAt}; если учёба так и будет стоять, ${recordAt} — запишем «перестал учиться»`
-      : `📅 Если учёба так и будет стоять: ${warnAt} — предупреждение студенту, ${recordAt} — запишем «перестал учиться»`;
+  private static noticeKind(reminded: boolean, afterPause: boolean) {
+    if (reminded) return afterPause ? 'reminderAfterPause' : 'reminder';
+    return afterPause ? 'firstAfterPause' : 'first';
   }
 }
