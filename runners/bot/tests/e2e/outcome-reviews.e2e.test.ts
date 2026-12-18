@@ -213,9 +213,14 @@ const forgetAndreyWindow = async (world: BotWorld) => {
   await file.write(rows.filter((row) => row.uuid !== ANDREY_WINDOW));
 };
 
-/** Программа Андрея пройдена, ментор поставил итог «пройден» мимо беседы. */
+/**
+ * Программа Андрея пройдена, ментор поставил итог «пройден» мимо беседы.
+ * Итог — после покоя мира: иначе под нагрузкой реакция «прошёл программу»
+ * открывает ментору «Пора поставить итог» уже после итога, и дело висит.
+ */
 const finishWithOutcome = async (world: BotWorld) => {
   await finishProgram(world);
+  await world.settled();
   await completeStudent(world.app, {
     callerTelegramId: MENTOR_TG,
     streamId: STREAM,
