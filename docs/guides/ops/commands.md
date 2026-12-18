@@ -11,7 +11,7 @@ bun run check               # гейт работы: шаги ниже пара�
 bun run docs:check          # дерево документации: бюджеты, подписи, ссылки, ID, индекс работ, строка входа
 bun run docs:links          # ссылки, пути в кавычках и раздел после пути — в документах; пути в комментариях кода
 bun run docs:gen            # пересобрать docs/state/ после правки Def; в check — docs:gen:check (с --check)
-bun run lock:check          # bun.lock сходится с package.json — та же проверка, что у выкатки (--frozen-lockfile --dry-run): node_modules и bun.lock не трогает
+bun run lock:check          # выкатка примет bun.lock — та же проверка, что у неё (--frozen-lockfile --dry-run); node_modules и bun.lock не трогает
 bun run lint                # biome, только проверка
 bun run format              # biome с автофиксом
 bun run tslint              # tsc --noEmit
@@ -60,7 +60,7 @@ bun run check:w <путь>      # все три
 4. `bun run graph` — пишет `.dmg/graph.json` (не в git); без него `bun run docs:links` красный на путях к нему в документах.
 5. `bun run seed:fixtures` — сеет тестовый мир в `data/fixtures/` (не в git); без него `bun test` красный на `DataDirAudit` (`runners/assembly/src/infra/data-dir-audit.test.ts`: `ENOENT … data/fixtures/users`).
 
-**Снимок для ревью** (копия на коммите, `git worktree add --detach …`) — тоже свой `bun install`. `node_modules` ссылкой на другую копию не подставлять: пакеты рабочих областей (`@o-scl/*`) в нём — ссылки на исходники той копии, и межпакетные прогоны проверяют её код, а не снимок. `bun install` в снимке изменил `bun.lock` — находка, а не шум: lock коммита отстал от `package.json`, выкатка с `--frozen-lockfile` на нём упадёт; гейт ловит это раньше шагом `lock:check`.
+**Снимок для ревью** (копия на коммите, `git worktree add --detach …`) — тоже свой `bun install`. `node_modules` ссылкой на другую копию не подставлять: пакеты рабочих областей (`@o-scl/*`) в нём — ссылки на исходники той копии, и межпакетные прогоны проверяют её код, а не снимок. `bun install` в снимке изменил `bun.lock` — находка, а не шум: lock коммита отстал от `package.json`. Выкатка с `--frozen-lockfile` падает не на любом отставании, а на новой или изменённой внешней зависимости и новом пакете рабочей области — это гейт ловит раньше шагом `lock:check`; удалённую зависимость или новую связь `workspace:*` bun допишет в lock, выкатку они не роняют.
 
 ## Ветка работы
 
