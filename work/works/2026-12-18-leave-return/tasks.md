@@ -51,12 +51,12 @@
 - [x] Домен и прикладной: `getGroupStanding`, `label` `LEFT_THIS_STREAM` → test-designer, developer → Тимур US-7; Айдар US-4
 - [x] UI: тексты ухода, строка о группе, `alumniGroupExcluded`, `topicGroupExcluded`, `alumniReview`, `streamCompleted`, `streamEnroll` → те же; Айдар US-5; Ержан US-5; Алексей US-4
 - [x] Сдача Ф4: гейт, сдвиг снимков сверх SC — нет → developer
-- [ ] Ревью Ф4 — отдельная комната (`reviews/f4-review.md`) → reviewer
-- [ ] Правки ревью Ф4, сверка правок → developer, менеджер
+- [x] Ревью Ф4 — отдельная комната (`reviews/f4-review.md`) → reviewer
+- [x] Правки ревью Ф4, сверка правок → developer, менеджер
 
 ## Приёмка и закрытие
 
-- [ ] Полный гейт работы → менеджер
+- [x] Полный гейт работы → менеджер
 - [ ] Приёмка глазами пользователя: Тимур, Айдар, Алексей (комнаты), ux → user, ux
 - [ ] Знание оседает: концепция модуля (`platform/domain/docs/stream.md`), лист голоса (`docs/product/about/voice.md` § 3 — два ✓-образца, spec «Лист голоса»), решения → documentalist, architect
 - [ ] `release-check` «Порядок»: что увидят люди на лежащем, что потеряет откат, команды скрипта → менеджер
