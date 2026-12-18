@@ -199,6 +199,14 @@ describe('дело «пора запустить» в «Моих задачах�
       when: 'вправе запустить, но ещё не пора',
       stream: streamOf(1, { canManage: true, canActivate: true }),
     },
+    {
+      when: 'пора, но права запуска нет (ментора потока сменили, задача прежнего ещё открыта)',
+      stream: streamOf(1, {
+        canManage: false,
+        canActivate: false,
+        startDue: 'today',
+      }),
+    },
   ])('$when — дела нет: карточки нет, экран открыт', async ({ stream }) => {
     const kit = kitOf();
     kit.ucs.answer(GetStreamUcDef, () => ok(stream));
@@ -241,29 +249,36 @@ describe('дело «пора запустить» в «Моих задачах�
     expect(kit.ucs.calls).toEqual([]);
   });
 
-  test.each([
-    {
-      when: 'прочий отказ чтения потока',
-      uc: GetStreamUcDef,
-      fault: 'startDueTask: отказ чтения потока SERVER_INTERNAL',
-    },
-    {
-      when: 'отказ чтения состава',
-      uc: GetStreamMembersUcDef,
-      fault: 'startDueTask: отказ чтения состава SERVER_INTERNAL',
-    },
-  ])(
-    '$when — дефект: экран задач отказывает целиком',
-    async ({ uc, fault }) => {
-      const kit = kitOf();
-      kit.ucs.answer(uc, refuse(CoreErrors.SERVER_INTERNAL.make()));
+  test('прочий отказ чтения потока — дефект: экран задач отказывает целиком', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStreamUcDef, refuse(CoreErrors.SERVER_INTERNAL.make()));
 
-      const screen = await open(kit);
+    const screen = await open(kit);
 
-      expect(screen.view().status).toBe('refused');
-      expect(faultsOf(kit)).toEqual([fault]);
-    },
-  );
+    expect(screen.view().status).toBe('refused');
+    expect(faultsOf(kit)).toEqual([
+      'startDueTask: отказ чтения потока SERVER_INTERNAL',
+    ]);
+  });
+
+  test('отказ чтения состава (сведения рядом с делом, D-OS-19 п. 3) — карточка есть без числа записанных: пояснение общее, итог запуска с хвостом; броска нет', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(
+      GetStreamMembersUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(faultsOf(kit)).toEqual([]);
+    const data = caseOf(screen)?.data;
+    expect(data).toMatchObject({
+      anyEnrolled: true,
+      launchedTail: ' — студенты получили первый шаг и сообщение',
+    });
+    expect(data).not.toHaveProperty('enrolled');
+  });
 
   test('хозяин места — уведомление: те же данные без контекста человека — день и время старта по зоне школы', async () => {
     const stub = new ReadStub()

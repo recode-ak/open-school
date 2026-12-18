@@ -28,8 +28,9 @@ type Plug = typeof StartDueTaskPlugDef;
  * (`canActivate`) и пора (`startDue`) — показ, иначе дела нет (ветвления по
  * статусу нет, D-72); отказ «потока нет», «не этому» или «гость» — дела нет,
  * прочий отказ — бросок: экран задач отказывает целиком. Число записанных —
- * «живые» записи `getStreamMembers` (отказ — бросок: без числа сведения
- * солгали бы). День и время старта — по зоне школы из сборки: так же на
+ * «живые» записи `getStreamMembers`; их отказ — карточка без строки
+ * «👥 Записано», пояснение и итог — как при записанных (сведения рядом с
+ * делом, D-OS-19 п. 3). День и время старта — по зоне школы из сборки: так же на
  * экране и в «Новом деле», у которого контекста человека нет. «⏳ Ждёт» — со
  * дня старта, «о ком» нет. «🚀 Запустить» — `activateStream` по потоку,
  * «📋 К потоку» — карточка потока.
@@ -74,15 +75,10 @@ export class StartDueTaskPlugCode extends PlugCode<Plug> {
     }
     const { title, startDate, canActivate, startDue } = stream.value;
     if (!canActivate || startDue === undefined) return undefined;
-    const members = await read(GetStreamMembersUcDef, { streamId });
-    if (!members.ok) {
-      throw new Error(
-        `startDueTask: отказ чтения состава ${members.error.code}`,
-      );
-    }
-    const enrolled = (members.value?.students ?? []).filter(
-      (student) => student.inProgress,
-    ).length;
+    const enrolled = await StartDueTaskPlugCode.enrolledOf(read, streamId);
+    // Состава нет — пояснение и итог как при записанных: «записанных нет»
+    // без числа было бы неправдой.
+    const anyEnrolled = enrolled === undefined || enrolled > 0;
     return {
       data: {
         streamId,
@@ -91,12 +87,28 @@ export class StartDueTaskPlugCode extends PlugCode<Plug> {
         startDay: this.zone.formatShortDate(startDate),
         startTime: this.clock(startDate),
         startAt: `${this.zone.formatDate(startDate)} в ${this.zone.formatTime(startDate)}`,
-        enrolled,
-        anyEnrolled: enrolled > 0,
-        launchedTail: enrolled > 0 ? START_DUE_TEXTS.launchedTail : '',
+        ...(enrolled === undefined ? {} : { enrolled }),
+        anyEnrolled,
+        launchedTail: anyEnrolled ? START_DUE_TEXTS.launchedTail : '',
       },
       take: { since: startDate },
     };
+  }
+
+  /**
+   * Сколько записано сейчас — «живые» записи `getStreamMembers`; отказ
+   * чтения — `undefined`: сведения рядом с делом, их отказ не «дела нет» и не
+   * дефект (D-OS-19 п. 3).
+   */
+  private static async enrolledOf(
+    read: PlugLoadContext<Plug>['read'],
+    streamId: string,
+  ): Promise<number | undefined> {
+    const members = await read(GetStreamMembersUcDef, { streamId });
+    if (!members.ok) return undefined;
+    return (members.value?.students ?? []).filter(
+      (student) => student.inProgress,
+    ).length;
   }
 
   /**

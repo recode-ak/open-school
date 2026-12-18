@@ -64,10 +64,10 @@ export { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 export { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
 export { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
-/** Кто: тесты сборки (`runners/assembly`), e2e и Job-реализация. Зачем: прогнать задание дня старта (ARC-04: снаружи только через контракт). */
+/** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */
 export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
-/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по потокам (ARC-04: снаружи только через контракт). */
+/** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def сверки задач по потокам (ARC-04: снаружи только через контракт). */
 export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 export type { StreamView } from './stream/stream.ar';
 export { StreamErrors } from './stream/stream.errors';
