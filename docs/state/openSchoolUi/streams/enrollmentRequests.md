@@ -12,7 +12,7 @@
 
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Заявка в поток](decideEnrollmentRequest.md)
-- ← Ведёт на экран: [✅ Принять](enrollmentRequest.md#approve), [❌ Отклонить](enrollmentRequest.md#decline), [📨 Заявки](streamCard.md#requests)
+- ← Ведёт на экран: [✅ Принять](enrollmentRequest.md#approve), [❌ Отклонить](enrollmentRequest.md#decline), [✅ Принять](returnRequest.md#approve), [❌ Отклонить](returnRequest.md#decline), [📨 Заявки](streamCard.md#requests)
 
 ## Состав
 
@@ -25,14 +25,14 @@
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
 | <a id="next"></a>След. ▶️ `openSchoolUi/streams/enrollmentRequests/next` | Следующая страница списка. | hint: Показать следующие заявки |  |
-| <a id="open"></a>Открыть заявку `openSchoolUi/streams/enrollmentRequests/open` | Заявка из строки списка: принять её или отклонить с причиной. | hint: Реши, принять ли заявку; input: { studentId: string (uuid) } | → Ведёт на экран: [📨 Заявка в поток](enrollmentRequest.md) |
+| <a id="open"></a>Открыть заявку `openSchoolUi/streams/enrollmentRequests/open` | Заявка или просьба вернуться из строки списка: принять или отклонить с причиной; просьба — экран просьбы (сторис `decideReturnRequest`). | hint: Реши, принять ли заявку; input: { studentId: string (uuid) } | → Ведёт на экран: [📨 Заявка в поток](enrollmentRequest.md), [↩️ Просьба вернуться](returnRequest.md) |
 | <a id="prev"></a>◀️ Пред. `openSchoolUi/streams/enrollmentRequests/prev` | Предыдущая страница списка. | hint: Вернуться к предыдущим заявкам |  |
 | <a id="toStream"></a>⬅️ К потоку `openSchoolUi/streams/enrollmentRequests/toStream` | Возврат на карточку потока. | hint: Вернуться к карточке потока | → Ведёт на экран: [Карточка потока](streamCard.md) |
 
 ## Свойства
 
 - `hint`: Кто просится в идущий поток
-- `examples`: page1, last, single, noName, longest, empty
+- `examples`: page1, last, single, withReturn, noName, longest, empty
 
 ### `params`
 

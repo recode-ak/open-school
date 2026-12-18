@@ -11,16 +11,16 @@
 ## Связи
 
 - → Перехватывает ошибку: [Нельзя завершить поток: есть студенты без итога или заявки без решения. Сначала поставь итог каждому и реши по заявкам.](../../open-school/stream/errors.md#stream/STREAM_STUDENTS_IN_PROGRESS), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING)
-- → Читает UC: [Модуль](../../open-school/course/getModule.md), [Факты отзывов скоупа](../../open-school/peer-review/listScopeFacts.md), [Ссылка в группу студентов](../../open-school/stream/getGroupInvite.md), [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Модуль](../../open-school/course/getModule.md), [Факты отзывов скоупа](../../open-school/peer-review/listScopeFacts.md), [Ссылка в группу студентов](../../open-school/stream/getGroupInvite.md), [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Поток](viewStream.md)
-- ← Ведёт на экран: [⬅️ К потоку](../learning/streamProgram.md#toStream), [📋 Поток](../learning/studyHub.md#toStream), [📋 Поток](../learning/studyProgress.md#toStream), [Открыть поток](../mentoring/mentorStreams.md#open), [⬅️ К потоку](../peer-review/scopeReviews.md#toStream), [🔎 Поток](../profile/profileMentoring.md#stream), [📋 К потоку](index.md#completableTask/toStream), [⬅️ К потоку](enrollmentRequests.md#toStream), [📋 К потоку](index.md#startDueTask/toStream), [Открыть поток](streamCatalog.md#open), [📝 Создать поток](streamCreate.md#create), [🗑️ Убрать слово](streamEdit.md#clearKey), [✏️ Описание](streamEdit.md#editDescription), [✏️ Кодовое слово](streamEdit.md#editKey), [✏️ Дата старта](streamEdit.md#editStart), [⬅️ К потоку](streamEdit.md#toCard), [К потоку](streamEnroll.md#toStream), [К потоку](streamEnrolled.md#toStream), [К потоку](streamLeft.md#toStream), [К потоку](streamNext.md#toStream), [📋 К потоку](streamNextChosen.md#toStream), [🔎 Поток](studentCard.md#stream), [⬅️ К потоку](studentCard.md#toStream)
-- ← Ведёт на экран: [Скоро запишем «перестал учиться»](lapseWarning.md), [Студент покинул группу](studentGroupLeft.md), [Ты перестал учиться](studentLapsed.md), [Студент покинул учёбу](studentLeft.md)
+- ← Ведёт на экран: [⬅️ К потоку](../learning/streamProgram.md#toStream), [📋 Поток](../learning/studyHub.md#toStream), [📋 Поток](../learning/studyProgress.md#toStream), [Открыть поток](../mentoring/mentorStreams.md#open), [⬅️ К потоку](../peer-review/scopeReviews.md#toStream), [🔎 Поток](../profile/profileMentoring.md#stream), [📋 К потоку](index.md#completableTask/toStream), [⬅️ К потоку](enrollmentRequests.md#toStream), [📋 К потоку](returnRequestConfirm.md#toStream), [📋 К потоку](returnRequestSent.md#toStream), [📋 К потоку](index.md#startDueTask/toStream), [Открыть поток](streamCatalog.md#open), [📝 Создать поток](streamCreate.md#create), [🗑️ Убрать слово](streamEdit.md#clearKey), [✏️ Описание](streamEdit.md#editDescription), [✏️ Кодовое слово](streamEdit.md#editKey), [✏️ Дата старта](streamEdit.md#editStart), [⬅️ К потоку](streamEdit.md#toCard), [К потоку](streamEnroll.md#toStream), [К потоку](streamEnrolled.md#toStream), [К потоку](streamLeft.md#toStream), [К потоку](streamNext.md#toStream), [📋 К потоку](streamNextChosen.md#toStream), [🔎 Поток](studentCard.md#stream), [⬅️ К потоку](studentCard.md#toStream)
+- ← Ведёт на экран: [Скоро запишем «перестал учиться»](lapseWarning.md), [Просьба вернуться не принята](returnDeclined.md), [Студент покинул группу](studentGroupLeft.md), [Ты перестал учиться](studentLapsed.md), [Студент покинул учёбу](studentLeft.md)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| Действие экрана | 16 |
+| Действие экрана | 17 |
 
 ## Действие экрана
 
@@ -28,6 +28,7 @@
 |---|---|---|---|
 | <a id="activate"></a>🚀 Запустить `openSchoolUi/streams/streamCard/activate` | Переводит поток из набора в идущие. | hint: Начать обучение: поток перейдёт из набора в идущие; confirm: 🚀 Запустить поток?; confirmDescription: Набор закроется, студенты получат первый шаг и сообщение, что поток начался. Вернуть поток в набор нельзя. | → Вызывает UC: [Запустить поток](../../open-school/stream/activateStream.md) |
 | <a id="archive"></a>📁 В архив `openSchoolUi/streams/streamCard/archive` | Убирает завершённый поток из витрины. | hint: Убрать завершённый поток из витрины; confirm: ⚠️ Отправить поток в архив?; confirmDescription: Поток будет скрыт из витрины. Студенты потеряют доступ к обучению. | → Вызывает UC: [Отправить поток в архив](../../open-school/stream/archiveStream.md) |
+| <a id="askReturn"></a>↩️ Попроситься обратно `openSchoolUi/streams/streamCard/askReturn` | Ушедший из идущего потока просится обратно: экран-подтверждение сторис `requestReturn`. Видна, пока просьба не ждёт решения и поток идёт. | hint: Ментор получит просьбу и решит | → Ведёт на экран: [↩️ Попроситься обратно?](returnRequestConfirm.md) |
 | <a id="chooseNext"></a>🤔 Что дальше? `openSchoolUi/streams/streamCard/chooseNext` | Выбор выпускника: учиться дальше, повторить модуль или пока не решать. Кнопка видна студенту этого потока при любой своей записи, а до итога недоступна с причиной. | hint: Скажи, что планируешь после потока | → Ведёт на экран: [🤔 Что дальше?](streamNext.md) |
 | <a id="complete"></a>✅ Завершить `openSchoolUi/streams/streamCard/complete` | Завершает поток, когда у каждого студента есть итог и заявок без решения нет; пока мешают — видна, но отключена с причиной: кто без итога и сколько заявок. | hint: Закрыть обучение в потоке; confirm: ⚠️ Завершить поток?; confirmDescription: Поток закроется. Перезапустить его нельзя. | → Вызывает UC: [Завершить поток](../../open-school/stream/completeStream.md) |
 | <a id="details"></a>📋 Детали `openSchoolUi/streams/streamCard/details` | Цель, результат, правила и дополнительная информация. | hint: Цель, результат и правила потока | → Ведёт на экран: [📋 Детали потока](streamDetails.md) |
@@ -46,7 +47,7 @@
 ## Свойства
 
 - `hint`: Что за поток, кто ведёт и как записаться
-- `examples`: viewer, enrolled, graduate, otherStream, mentor, mentorRequests, organizer, completeBlocked, started, noNick, temporary, longDescription
+- `examples`: viewer, enrolled, graduate, otherStream, mentor, mentorRequests, organizer, completeBlocked, started, left, lapsed, leftNoProgress, returnPending, returnDeclined, leftClosed, noNick, temporary, longDescription
 
 ### `params`
 
@@ -83,6 +84,7 @@
 | `rules` | string | нет | Правила прохождения потока |  |
 | `targetAudience` | string | нет | Целевая аудитория потока |  |
 | `additional` | string | нет | Дополнительная информация потока |  |
+| `left` | object (поля — в Def) | нет | Своя ушедшая запись этого потока, поток идёт или закрыт: строки ухода и просьбы вернуться; поток в наборе — поля нет |  |
 | `enrollmentKey` | string | нет | Кодовое слово потока; читает только вправе править, иначе поля нет | чувствительное |
 | `activeStudentId` | string (uuid) | нет | Идентификатор живой записи студента в этом потоке |  |
 | `groupInviteUrl` | string | нет | Ссылка школы в группу студентов с заявкой; домен её не отдал — поля нет |  |

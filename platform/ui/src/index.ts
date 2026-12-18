@@ -143,6 +143,10 @@ export { GroupJoinRequestLingeredNotificationDef } from './streams/decide-group-
 export { GroupJoinRequestReceivedNotificationDef } from './streams/decide-group-join/group-join-request-received.notification';
 export { GroupJoinTaskPlugDef } from './streams/decide-group-join/group-join-task.plug';
 export { GroupRequestScreenDef } from './streams/decide-group-join/group-request.screen';
+export { DecideReturnRequestStoryDef } from './streams/decide-return-request/decide-return-request.story';
+export { ReturnDeclinedNotificationDef } from './streams/decide-return-request/return-declined.notification';
+export { ReturnRequestScreenDef } from './streams/decide-return-request/return-request.screen';
+export { ReturnRequestTaskPlugDef } from './streams/decide-return-request/return-request-task.plug';
 export { EnrollInStreamStoryDef } from './streams/enroll-in-stream/enroll-in-stream.story';
 export { StreamEnrollScreenDef } from './streams/enroll-in-stream/stream-enroll.screen';
 export { StreamEnrolledScreenDef } from './streams/enroll-in-stream/stream-enrolled.screen';
@@ -168,6 +172,9 @@ export { NewStreamStoryDef } from './streams/new-stream/new-stream.story';
 export { StreamCreateScreenDef } from './streams/new-stream/stream-create.screen';
 export { StreamModulePickScreenDef } from './streams/new-stream/stream-module-pick.screen';
 export { StudentReinstatedNotificationDef } from './streams/reinstate-student/student-reinstated.notification';
+export { RequestReturnStoryDef } from './streams/request-return/request-return.story';
+export { ReturnRequestConfirmScreenDef } from './streams/request-return/return-request-confirm.screen';
+export { ReturnRequestSentScreenDef } from './streams/request-return/return-request-sent.screen';
 export { AlumniReviewScreenDef } from './streams/review-alumni/alumni-review.screen';
 export { AlumniReviewDueNotificationDef } from './streams/review-alumni/alumni-review-due.notification';
 export { ReviewAlumniStoryDef } from './streams/review-alumni/review-alumni.story';
@@ -189,6 +196,10 @@ export {
   PauseReportedNotificationDef,
 } from './streams/shared/pause-reported.notification';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
+export {
+  RETURN_DECISION_TEXTS,
+  RETURN_REQUEST_TEXTS,
+} from './streams/shared/return-request-data';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
 export {
   GROUP_OUTSIDER_NOTES,

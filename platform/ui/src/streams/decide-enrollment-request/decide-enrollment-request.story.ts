@@ -1,5 +1,6 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { ViewProfileStoryDef } from '../../profile/view-profile/view-profile.story';
+import { DecideReturnRequestStoryDef } from '../decide-return-request/decide-return-request.story';
 import { ViewStreamStoryDef } from '../view-stream/view-stream.story';
 import { EnrollmentRequestScreenDef } from './enrollment-request.screen';
 import { EnrollmentRequestsScreenDef } from './enrollment-requests.screen';
@@ -10,7 +11,8 @@ import { EnrollmentRequestsScreenDef } from './enrollment-requests.screen';
  * потока, заявку из списка, принимает её или отклоняет с причиной. После
  * решения — список заявок; к карточке потока — связь `leads` на её сторис. То
  * же решение без этой сторис — на карточке дела «Мои задачи» (вклад
- * `enrollmentRequestTask`).
+ * `enrollmentRequestTask`). Строка просьбы ушедшего вернуться в том же списке
+ * ведёт в сторис `decideReturnRequest`.
  */
 export const DecideEnrollmentRequestStoryDef = StoryDef.define({
   name: 'decideEnrollmentRequest',
@@ -30,5 +32,6 @@ export const DecideEnrollmentRequestStoryDef = StoryDef.define({
   leads: (): readonly AnyStoryDef[] => [
     ViewStreamStoryDef,
     ViewProfileStoryDef,
+    DecideReturnRequestStoryDef,
   ],
 });

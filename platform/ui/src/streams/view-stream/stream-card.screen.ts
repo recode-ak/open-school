@@ -10,6 +10,7 @@ import {
   GetStreamMembersUcDef,
   GetStreamUcDef,
   GetStudentInStreamUcDef,
+  GetStudentProgressUcDef,
   ListEnrollmentRequestsUcDef,
   StreamErrors,
   StudentErrors,
@@ -25,11 +26,16 @@ import { ProfileScreenDef } from '../../profile/view-profile/profile.screen';
 import { StreamNextScreenDef } from '../choose-next/stream-next.screen';
 import { EnrollmentRequestsScreenDef } from '../decide-enrollment-request/enrollment-requests.screen';
 import { StreamEnrollScreenDef } from '../enroll-in-stream/stream-enroll.screen';
+import { ReturnRequestConfirmScreenDef } from '../request-return/return-request-confirm.screen';
 import {
   GROUP_INVITE_EXAMPLE_URL,
   GROUP_INVITE_TEXTS,
 } from '../shared/group-invite-data';
 import { DROP_STUDY_CONFIRM } from '../shared/idle-data';
+import {
+  RETURN_REQUEST_EXAMPLE,
+  RETURN_REQUEST_TEXTS,
+} from '../shared/return-request-data';
 import { STREAM_COMPLETE_CONFIRM } from '../shared/stream-complete-data';
 import { StreamCardFields } from '../shared/stream-data';
 import { STREAM_ACTIVATE_CONFIRM } from '../shared/stream-launch-data';
@@ -87,6 +93,9 @@ const CARD = {
  * `GetStudentInStreamUcDef` (запись этого потока); экран их не пересчитывает
  * (D-72). Запись и отзывы — переходы, «Покинуть учёбу» — команда `dropStudent`
  * с подтверждением; отказ команды возвращает на карточку и перечитывает её.
+ * Своя ушедшая запись идущего или закрытого потока — строки ухода и просьбы
+ * вернуться (`left`): «Попроситься обратно» — переход на подтверждение,
+ * «Записаться» у ушедшего из идущего потока скрыта.
  * «Завершить», пока кто-то без итога или ждёт заявка, отключена с причиной;
  * отказ завершения после нажатия — заметка с той же причиной.
  *
@@ -109,6 +118,7 @@ export const StreamCardScreenDef = ScreenDef.define({
     ListScopeFactsUcDef,
     GetStreamEnrollmentKeyUcDef,
     GetStudentInStreamUcDef,
+    GetStudentProgressUcDef,
     GetGroupInviteUcDef,
     ListEnrollmentRequestsUcDef,
   ],
@@ -172,6 +182,13 @@ export const StreamCardScreenDef = ScreenDef.define({
         'Открывает экран записи на поток: кодовое слово, если оно задано, спрашивается там; в идущем потоке запись — заявка, решит ментор.',
       hint: 'Записаться на этот поток',
       to: (): readonly AnyScreenDef[] => [StreamEnrollScreenDef],
+    },
+    askReturn: {
+      label: RETURN_REQUEST_TEXTS.button,
+      description:
+        'Ушедший из идущего потока просится обратно: экран-подтверждение сторис `requestReturn`. Видна, пока просьба не ждёт решения и поток идёт.',
+      hint: 'Ментор получит просьбу и решит',
+      to: (): readonly AnyScreenDef[] => [ReturnRequestConfirmScreenDef],
     },
     drop: {
       label: '🚪 Покинуть учёбу',
@@ -381,6 +398,83 @@ export const StreamCardScreenDef = ScreenDef.define({
         canManage: true,
         canComplete: true,
         canEditDescription: true,
+      },
+    },
+    left: {
+      label: 'Ушёл сам, поток идёт',
+      description:
+        'Своя запись — «ушёл сам»: строка ухода с прогрессом и строка о просьбе, «Попроситься обратно»; «Записаться» нет.',
+      params: { streamId: STREAM },
+      data: {
+        ...CARD,
+        left: {
+          how: 'self',
+          progress: { completed: 7, total: 20 },
+          closed: false,
+        },
+      },
+    },
+    lapsed: {
+      label: 'Перестал учиться',
+      description:
+        'Записано «перестал учиться»: своя строка ухода, кнопка та же.',
+      params: { streamId: STREAM },
+      data: {
+        ...CARD,
+        left: {
+          how: 'lapsed',
+          progress: { completed: 7, total: 20 },
+          closed: false,
+        },
+      },
+    },
+    leftNoProgress: {
+      label: 'Ушёл, прогресс не прочитан',
+      description: 'Прогресс не прочитан: строка ухода без «пройдено».',
+      params: { streamId: STREAM },
+      data: { ...CARD, left: { how: 'other', closed: false } },
+    },
+    returnPending: {
+      label: 'Просьба ждёт',
+      description:
+        'Просьба ждёт решения: строка «попросился обратно» с датой вместо строки о кнопке, кнопки нет; прошлый отказ не показан.',
+      params: { streamId: STREAM },
+      data: {
+        ...CARD,
+        left: {
+          how: 'lapsed',
+          progress: { completed: 7, total: 20 },
+          closed: false,
+          pendingAt: RETURN_REQUEST_EXAMPLE.requestedAt,
+          lastDecline: RETURN_REQUEST_EXAMPLE.reason,
+        },
+      },
+    },
+    returnDeclined: {
+      label: 'Просьбу не приняли',
+      description:
+        'Ментор отклонил прошлую просьбу: строка с причиной, строка о кнопке и снова «Попроситься обратно».',
+      params: { streamId: STREAM },
+      data: {
+        ...CARD,
+        left: {
+          how: 'self',
+          progress: { completed: 7, total: 20 },
+          closed: false,
+          lastDecline: RETURN_REQUEST_EXAMPLE.reason,
+        },
+      },
+    },
+    leftClosed: {
+      label: 'Ушёл, поток завершён',
+      description:
+        'Поток завершён: вернуться в него нельзя — строка с путём в другой поток, кнопки нет.',
+      params: { streamId: STREAM },
+      data: {
+        ...CARD,
+        statusLabel: '🟢 Завершён',
+        acceptsEntry: false,
+        left: { how: 'self', closed: true },
       },
     },
     noNick: {

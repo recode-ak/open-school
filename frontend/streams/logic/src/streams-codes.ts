@@ -23,6 +23,11 @@ import {
   LapseWarningNotificationDef,
   PauseReportedNotificationDef,
   RequestQuestionnaireScreenDef,
+  ReturnDeclinedNotificationDef,
+  ReturnRequestConfirmScreenDef,
+  ReturnRequestScreenDef,
+  ReturnRequestSentScreenDef,
+  ReturnRequestTaskPlugDef,
   StartDueTaskPlugDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
@@ -450,6 +455,41 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./view-stream/completable-task.pcode')
         ).CompletableTaskPlugCode(),
+    ),
+    CodeLoader.screen(
+      ReturnRequestConfirmScreenDef,
+      async () =>
+        new (
+          await import('./request-return/return-request-confirm.scode')
+        ).ReturnRequestConfirmScreenCode(),
+    ),
+    CodeLoader.screen(
+      ReturnRequestSentScreenDef,
+      async () =>
+        new (
+          await import('./request-return/return-request-sent.scode')
+        ).ReturnRequestSentScreenCode(),
+    ),
+    CodeLoader.screen(
+      ReturnRequestScreenDef,
+      async () =>
+        new (
+          await import('./decide-return-request/return-request.scode')
+        ).ReturnRequestScreenCode(facts.now),
+    ),
+    CodeLoader.notification(
+      ReturnDeclinedNotificationDef,
+      async () =>
+        new (
+          await import('./decide-return-request/return-declined.ncode')
+        ).ReturnDeclinedNotificationCode(),
+    ),
+    CodeLoader.plug(
+      ReturnRequestTaskPlugDef,
+      async () =>
+        new (
+          await import('./decide-return-request/return-request-task.pcode')
+        ).ReturnRequestTaskPlugCode(),
     ),
     // gen:codes
   ]);

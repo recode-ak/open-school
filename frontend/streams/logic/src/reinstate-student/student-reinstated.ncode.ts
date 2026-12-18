@@ -16,6 +16,7 @@ type Note = typeof StudentReinstatedNotificationDef;
  * учёба» — общая часть уведомлений о входе (`StreamEntryNotice`) от имени
  * студента. Своё — прогресс: `module` домена как есть (DOM-18); отказ чтения
  * или ответ без расчётов — данные без `progress`: возврат важнее счётчика.
+ * Ментор принял просьбу человека (`onRequest` события) — признак в данных.
  */
 export class StudentReinstatedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
@@ -25,6 +26,7 @@ export class StudentReinstatedNotificationCode extends NotificationCode<Note> {
     });
     const module = progress.ok ? progress.value.progress?.module : undefined;
     return ok({
+      ...(payload.onRequest === true ? { onRequest: true } : {}),
       ...entry,
       ...(module === undefined
         ? {}

@@ -3,6 +3,7 @@ import {
   GetStudentIdleUcDef,
 } from '@o-scl/domain/stream/contract';
 import {
+  ReturnRequestConfirmScreenDef,
   StreamCardScreenDef,
   type StudentLapsedNotificationDef,
 } from '@o-scl/ui';
@@ -20,7 +21,9 @@ type Note = typeof StudentLapsedNotificationDef;
  * Код `studentLapsed`: название потока — от имени студента (отказ — без
  * него); была пауза в простое — дни без пауз и её последний день из
  * `getStudentIdle` (К4: при любом статусе записи), отказ — без них. Получателя (только у записи платформы) решает
- * `listAbandonmentRecipients`; ссылка — карточка потока из payload.
+ * `listAbandonmentRecipients`; ссылки — подтверждение просьбы вернуться
+ * (SC-2: действие уведомления — одно нажатие, подтверждение — экран) и
+ * карточка потока из payload.
  *
  * @see ./student-lapsed.ncode.test.ts
  */
@@ -42,6 +45,10 @@ export class StudentLapsedNotificationCode extends NotificationCode<Note> {
     _data: unknown,
     payload: NotificationPayloadOf<Note>,
   ): readonly Address[] {
-    return [StreamCardScreenDef.at({ streamId: payload.streamId })];
+    const { streamId } = payload;
+    return [
+      ReturnRequestConfirmScreenDef.at({ streamId }),
+      StreamCardScreenDef.at({ streamId }),
+    ];
   }
 }

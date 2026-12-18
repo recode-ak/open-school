@@ -28,7 +28,12 @@ const trace = requestTrace('r-act');
 const STREAM = streamId(1);
 const PAGE_SIZE = 8;
 
-type Row = { studentId: string; label: string; requestedAt: number };
+type Row = {
+  studentId: string;
+  label: string;
+  requestedAt: number;
+  return?: true;
+};
 type Data = {
   streamTitle: string;
   total: number;
@@ -248,6 +253,33 @@ describe('заявки — переходы', () => {
         streamId: STREAM,
         studentId: many(3)[1]?.studentId,
       }),
+    );
+  });
+
+  test('SC-5 п. 5. просьба вернуться среди заявок: строка с признаком return, открывает экран просьбы', async () => {
+    const back = {
+      ...requestOf(9),
+      return: { leftAt: Date.UTC(2026, 10, 12, 5) },
+    };
+    const screen = await open(world([requestOf(1), back]).kit());
+
+    expect(dataOf(screen).requests).toEqual([
+      {
+        studentId: requestOf(1).studentId,
+        label: 'Заявитель 1',
+        requestedAt: requestOf(1).requestedAt,
+      },
+      {
+        studentId: back.studentId,
+        label: 'Заявитель 9',
+        requestedAt: back.requestedAt,
+        return: true,
+      },
+    ]);
+    const outcome = await act(screen, 'open', { studentId: back.studentId });
+
+    expect(outcome).toEqual(
+      movedTo('returnRequest', { streamId: STREAM, studentId: back.studentId }),
     );
   });
 

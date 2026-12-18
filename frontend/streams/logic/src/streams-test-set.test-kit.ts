@@ -38,11 +38,12 @@ export class StreamsTestSet {
   private constructor() {}
 
   /** Реестр кода набора: настоящий для потоков, пустой для чужих модулей. */
-  static codes(): AppCodeLoaders {
+  static codes(now?: () => number): AppCodeLoaders {
     return AppCodeLoaders.ofSet(StreamsTestSet.SET, [
       streamsCodes({
         communityUrl: COMMUNITY_URL,
         schoolTimeZone: 'Asia/Oral',
+        ...(now === undefined ? {} : { now }),
       }),
       ForeignCodes.of(PeerReviewUiModuleDef),
       ForeignCodes.of(LearningUiModuleDef),

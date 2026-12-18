@@ -17,6 +17,7 @@
 - Действие [👤 Профиль](../mentoring/studentHistory.md#profile) на экране [📜 История шагов](../mentoring/studentHistory.md) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../streams/enrollmentRequest.md#profile) на экране [📨 Заявка в поток](../streams/enrollmentRequest.md) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../streams/groupRequest.md#profile) на экране [Заявка в группу студентов](../streams/groupRequest.md) → [👤 Профиль](profile.md)
+- Действие [👤 Профиль](../streams/returnRequest.md#profile) на экране [↩️ Просьба вернуться](../streams/returnRequest.md) → [👤 Профиль](profile.md)
 - Действие [👤 Ментор](../streams/streamCard.md#profile) на экране [Карточка потока](../streams/streamCard.md) → [👤 Профиль](profile.md)
 - Действие [✍️ Авторство](../streams/studentCard.md#authoring) на экране [🎓 Карточка студента](../streams/studentCard.md) → [✍️ Авторство](profileAuthoring.md)
 - Действие [🧭 Менторство](../streams/studentCard.md#mentoring) на экране [🎓 Карточка студента](../streams/studentCard.md) → [🧭 Менторство](profileMentoring.md)
@@ -37,7 +38,7 @@
 - → Ведёт в сторис: [Часовой пояс](editProfile.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md)
 - → Направляет исход: [👤 Профиль](profile.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Главное меню](../home/openMenu.md), [История шагов](../mentoring/viewStudentHistory.md), [Заявка в поток](../streams/decideEnrollmentRequest.md), [Заявка в группу студентов](../streams/decideGroupJoin.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md), [Мои задачи](../tasks/viewMyTasks.md)
+- ← Ведёт в сторис: [Главное меню](../home/openMenu.md), [История шагов](../mentoring/viewStudentHistory.md), [Заявка в поток](../streams/decideEnrollmentRequest.md), [Заявка в группу студентов](../streams/decideGroupJoin.md), [Просьба вернуться](../streams/decideReturnRequest.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md), [Мои задачи](../tasks/viewMyTasks.md)
 
 ## Свойства
 

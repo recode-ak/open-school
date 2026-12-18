@@ -4,6 +4,7 @@ import {
   GetStudentProgressUcDef,
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
+import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StudyHubScreenDef } from '../../learning/my-study/study-hub.screen';
@@ -29,8 +30,9 @@ const count = (about: string) =>
   v.pipe(v.number(), v.integer(), v.minValue(0), v.description(about));
 
 /**
- * Студент узнаёт, что ментор вернул его в идущий поток. Получатель — сам
- * студент из события. Прогресс — число домена («пройдено из всего»);
+ * Студент узнаёт, что ментор вернул его в идущий поток — по его просьбе
+ * («принял твою просьбу», признак события `onRequest`) или сам («вернул
+ * тебя»). Получатель — сам студент из события. Прогресс — число домена («пройдено из всего»);
  * не прочитался — поля нет, уведомление всё равно уходит. Ссылка в группу
  * читает `GetGroupInviteUcDef` от имени студента: есть — кнопка «Войти в
  * группу», нет или отказ — без неё. Название потока не прочиталось —
@@ -46,6 +48,11 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetStudentProgressUcDef, GetGroupInviteUcDef],
   data: v.object({
+    onRequest: v.optional(
+      F.boolean(
+        'Ментор принял просьбу человека вернуться — «ментор принял твою просьбу»; нет — «ментор вернул тебя»',
+      ),
+    ),
     streamTitle: v.optional(StreamTitle),
     progress: v.optional(
       v.pipe(
@@ -74,6 +81,18 @@ export const StudentReinstatedNotificationDef = NotificationDef.define({
         'Ментор вернул студента: прогресс сохранён, ссылка на группу есть — кнопкой.',
       payload: EXAMPLE_PAYLOAD,
       data: {
+        streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
+        progress: { completed: 7, total: 20 },
+        inviteUrl: GROUP_INVITE_EXAMPLE_URL,
+      },
+    },
+    onRequest: {
+      label: 'Просьбу приняли',
+      description:
+        'Ментор принял просьбу человека вернуться: «ментор принял твою просьбу», прогресс и ссылка на группу.',
+      payload: { ...EXAMPLE_PAYLOAD, onRequest: true },
+      data: {
+        onRequest: true,
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         progress: { completed: 7, total: 20 },
         inviteUrl: GROUP_INVITE_EXAMPLE_URL,

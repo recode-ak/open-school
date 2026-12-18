@@ -1,0 +1,215 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import {
+  EditStreamUcDef,
+  GetStudentInStreamUcDef,
+  InactivitySweepJobDef,
+  STREAM_TASK_KINDS,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
+import { expectOk, testTrace } from 'dmg-core/testing';
+import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
+import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
+import { openTaskKinds } from '../helpers/open-task-kinds';
+import type { TestClock } from '../helpers/test-clock';
+import { waitUntil } from '../helpers/wait-until';
+import { CORE_EDUCATION_ANCHOR } from '../worlds';
+
+// Просьба вернуться на `dmg-ui` (leave-return Ф2): путь сквозь сборку —
+// обход записывает «перестал учиться» → кнопка сообщения → подтверждение →
+// `requestReturn` → ментору «📋 Новое дело» → карточка дела → «Принять»
+// (`reinstateStudent`) или «Отклонить» с причиной (`declineReturnRequest`) →
+// сообщение студенту; после отказа — просьба снова с карточки потока.
+// Граница: тексты — снимки примеров и карточек дел; здесь — строки, по
+// которым видно, что путь дошёл, и состояние записи и дел домена. Мир —
+// как у `streams-lapse.e2e.test.ts`: Андрей в идущем потоке 2, срок 10 дн.,
+// запись — день 14 без занятий.
+
+const ANDREY_TG = 1003; // «Андрей» — студент потока 2
+const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
+const STREAM = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'; // «JS Core — Поток 2»
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** День `n` без занятий Андрея: шаг выдан за 15 дней до якоря. */
+const dayOf = (n: number): number =>
+  CORE_EDUCATION_ANCHOR.getTime() - 15 * DAY + n * DAY;
+
+const LAPSED = 'Ты перестал учиться в потоке «JS Core — Поток 2».';
+const ASK = '↩️ Попроситься обратно';
+const CONFIRM = '↩️ Попроситься обратно?';
+const SENT = '📨 Просьба отправлена ментору';
+const NEW_CASE =
+  '📋 Новое дело: Андрей просится обратно в поток «JS Core — Поток 2».';
+const TO_TASK = '▶️ К задаче';
+const CASE_HEAD = '↩️ Андрей просится обратно в поток «JS Core — Поток 2»';
+const APPROVE = '✅ Принять';
+const DECLINE = '❌ Отклонить';
+const YES = 'Да';
+const APPROVED = '✅ Просьба принята: Андрей снова в потоке.';
+const DECLINED_NOTE = '❌ Просьба отклонена: Андрей получит причину.';
+const BACK_IN = 'ментор принял твою просьбу';
+const REASON = 'Поток ушёл далеко вперёд — приходи в весенний.';
+const NOT_ACCEPTED =
+  '🚫 Ментор не принял просьбу вернуться в поток «JS Core — Поток 2».';
+const TO_STREAM = '📋 К потоку';
+const PAST_DECLINE = `🚫 Ментор не принял прошлую просьбу: ${REASON}`;
+const PAST_DECLINE_MENTOR = '🚫 Прошлую просьбу ты отклонил';
+const PENDING = '⏳ Ты попросился обратно';
+
+const labelsOf = (line: BotChatLine): string[] =>
+  line.keyboard.flat().map((button) => button.text);
+
+const linesWith = (person: BotPerson, words: string): BotChatLine[] =>
+  person.lines().filter((line) => line.text.includes(words));
+
+function clockOf(world: BotWorld): TestClock {
+  const { clock } = world.app;
+  if (clock === undefined) throw new Error('у мира нет часов');
+  return clock;
+}
+
+const sweep = async (world: BotWorld) =>
+  expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
+
+const userOf = (world: BotWorld, tg: number) => world.app.userByTelegramId(tg);
+
+/** Запись Андрея в потоке глазами самого Андрея. */
+const recordOf = async (world: BotWorld) =>
+  expectOk(
+    await world.app.apiApp.dispatch(
+      StreamModuleDef,
+      GetStudentInStreamUcDef.command({ streamId: STREAM }),
+      await userOf(world, ANDREY_TG),
+      testTrace(),
+    ),
+  );
+
+/** Ждёт `count` сообщений с `words`, затем покоя мира; возвращает последнее. */
+const arrived = async (
+  person: BotPerson,
+  words: string,
+  count = 1,
+): Promise<BotChatLine> => {
+  await waitUntil(() => linesWith(person, words).length >= count);
+  await person.world.settled();
+  const line = linesWith(person, words).at(-1);
+  if (line === undefined) throw new Error(`нет «${words}»`);
+  return line;
+};
+
+const tapOn = (person: BotPerson, line: BotChatLine, label: string) =>
+  person.tap(buttonData(line, label), line.message_id);
+
+describe('просьба вернуться: «перестал учиться» → просьба → решение ментора (BotWorld)', () => {
+  let world: BotWorld;
+
+  const andrey = () => world.person(ANDREY_TG);
+  const mentor = () => world.person(MENTOR_TG);
+
+  beforeEach(async () => {
+    world = await BotWorld.create('streams-return-e2e', {
+      clock: { startAt: dayOf(10) },
+    });
+    expectOk(
+      await world.app.apiApp.dispatch(
+        StreamModuleDef,
+        EditStreamUcDef.command({ streamId: STREAM, idleTerm: '10d' }),
+        await userOf(world, MENTOR_TG),
+        testTrace(),
+      ),
+    );
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  /** Дни 10, 12, 14 — обходы до записи «перестал учиться»; сообщение Андрею. */
+  const lapsed = async (): Promise<BotChatLine> => {
+    await sweep(world);
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    return arrived(andrey(), LAPSED);
+  };
+
+  /** Из сообщения «перестал учиться» — подтверждение и просьба; ментору — «Новое дело». */
+  const askFrom = async (line: BotChatLine, label = ASK, count = 1) => {
+    await tapOn(andrey(), line, label);
+    expect(andrey().last().text).toContain(CONFIRM);
+    await andrey().press(ASK);
+    expect(andrey().last().text).toContain(SENT);
+    return arrived(mentor(), NEW_CASE, count);
+  };
+
+  test('В-1. «↩️ Попроситься обратно» в «перестал учиться» → подтверждение → «Просьба отправлена»; ментору «Новое дело» → «✅ Принять» → «Да»: итог дела, Андрею «ментор принял твою просьбу», запись учится, дела просьбы нет', async () => {
+    const message = await lapsed();
+    expect(labelsOf(message)).toContain(ASK);
+
+    const newCase = await askFrom(message);
+    expect((await recordOf(world)).returnRequest?.pendingAt).toBeDefined();
+    expect(await openTaskKinds(world.app, MENTOR_TG)).toContain(
+      STREAM_TASK_KINDS.returnRequest,
+    );
+
+    await tapOn(mentor(), newCase, TO_TASK);
+    expect(mentor().last().text).toContain(CASE_HEAD);
+    await mentor().press(APPROVE);
+    await mentor().press(YES);
+    expect(mentor().last().text).toContain(APPROVED);
+
+    const back = await arrived(andrey(), BACK_IN);
+    expect(back.text).toContain('↩️ Ты снова в потоке «JS Core — Поток 2»');
+    expect(await recordOf(world)).toMatchObject({
+      student: { status: 'active' },
+    });
+    await waitUntil(
+      async () =>
+        !(await openTaskKinds(world.app, MENTOR_TG)).includes(
+          STREAM_TASK_KINDS.returnRequest,
+        ),
+    );
+  });
+
+  test('В-2. «❌ Отклонить» с причиной: Андрею причина и «📋 К потоку»; карточка — прошлый отказ и кнопка; просьба снова — ментору второе «Новое дело» с прошлым отказом; карточка — «ждёт решения»', async () => {
+    const message = await lapsed();
+    const newCase = await askFrom(message);
+
+    await tapOn(mentor(), newCase, TO_TASK);
+    await mentor().press(DECLINE);
+    await mentor().say(REASON);
+    // Отказ снова открывает дело «поток можно завершить» — его «Новое дело»
+    // приходит следом, итог — на экране задач, не последним сообщением.
+    await arrived(mentor(), DECLINED_NOTE);
+
+    const declined = await arrived(andrey(), NOT_ACCEPTED);
+    expect(declined.text).toContain(`Причина: ${REASON}`);
+    expect(await recordOf(world)).toMatchObject({
+      student: { status: 'abandoned' },
+      returnRequest: { lastDecline: { reason: REASON } },
+    });
+    expect(await openTaskKinds(world.app, MENTOR_TG)).not.toContain(
+      STREAM_TASK_KINDS.returnRequest,
+    );
+
+    // Часы мира стоят: просьба в тот же момент, что отказ, всё равно ждёт
+    // (агрегат ставит её сразу после отказа).
+    await tapOn(andrey(), declined, TO_STREAM);
+    expect(andrey().last().text).toContain(PAST_DECLINE);
+    expect(labelsOf(andrey().last())).toContain(ASK);
+    await andrey().press(ASK);
+    expect(andrey().last().text).toContain(CONFIRM);
+    await andrey().press(ASK);
+    expect(andrey().last().text).toContain(SENT);
+
+    const again = await arrived(mentor(), NEW_CASE, 2);
+    await tapOn(mentor(), again, TO_TASK);
+    expect(mentor().last().text).toContain(PAST_DECLINE_MENTOR);
+
+    await andrey().press(TO_STREAM);
+    expect(andrey().last().text).toContain(PENDING);
+    expect(andrey().last().text).not.toContain(PAST_DECLINE);
+    expect(labelsOf(andrey().last())).not.toContain(ASK);
+  });
+});

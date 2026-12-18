@@ -20,6 +20,10 @@ import { GroupJoinRequestLingeredNotificationDef } from './decide-group-join/gro
 import { GroupJoinRequestReceivedNotificationDef } from './decide-group-join/group-join-request-received.notification';
 import { GroupJoinTaskPlugDef } from './decide-group-join/group-join-task.plug';
 import { GroupRequestScreenDef } from './decide-group-join/group-request.screen';
+import { DecideReturnRequestStoryDef } from './decide-return-request/decide-return-request.story';
+import { ReturnDeclinedNotificationDef } from './decide-return-request/return-declined.notification';
+import { ReturnRequestScreenDef } from './decide-return-request/return-request.screen';
+import { ReturnRequestTaskPlugDef } from './decide-return-request/return-request-task.plug';
 import { EnrollInStreamStoryDef } from './enroll-in-stream/enroll-in-stream.story';
 import { StreamEnrollScreenDef } from './enroll-in-stream/stream-enroll.screen';
 import { StreamEnrolledScreenDef } from './enroll-in-stream/stream-enrolled.screen';
@@ -42,6 +46,9 @@ import { NewStreamStoryDef } from './new-stream/new-stream.story';
 import { StreamCreateScreenDef } from './new-stream/stream-create.screen';
 import { StreamModulePickScreenDef } from './new-stream/stream-module-pick.screen';
 import { StudentReinstatedNotificationDef } from './reinstate-student/student-reinstated.notification';
+import { RequestReturnStoryDef } from './request-return/request-return.story';
+import { ReturnRequestConfirmScreenDef } from './request-return/return-request-confirm.screen';
+import { ReturnRequestSentScreenDef } from './request-return/return-request-sent.screen';
 import { AlumniReviewScreenDef } from './review-alumni/alumni-review.screen';
 import { AlumniReviewDueNotificationDef } from './review-alumni/alumni-review-due.notification';
 import { ReviewAlumniStoryDef } from './review-alumni/review-alumni.story';
@@ -95,6 +102,9 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     RequestQuestionnaireScreenDef,
     KeepTermScreenDef,
     StreamIdleTermScreenDef,
+    ReturnRequestConfirmScreenDef,
+    ReturnRequestSentScreenDef,
+    ReturnRequestScreenDef,
     // gen:screens
   ],
   stories: [
@@ -110,6 +120,8 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     DecideEnrollmentRequestStoryDef,
     ViewRequestQuestionnaireStoryDef,
     KeepStudentStoryDef,
+    RequestReturnStoryDef,
+    DecideReturnRequestStoryDef,
     // gen:stories
   ],
   notifications: [
@@ -140,6 +152,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     LapseRecordedNotificationDef,
     StudentLapsedNotificationDef,
     PauseReportedNotificationDef,
+    ReturnDeclinedNotificationDef,
     // gen:notifications
   ],
   plugs: [
@@ -149,6 +162,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StudentIdleTaskPlugDef,
     StartDueTaskPlugDef,
     CompletableTaskPlugDef,
+    ReturnRequestTaskPlugDef,
     // gen:plugs
   ],
 });

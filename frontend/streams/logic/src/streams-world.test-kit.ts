@@ -11,20 +11,24 @@ import {
   ArchiveStreamUcDef,
   CompleteStreamUcDef,
   DeclineEnrollmentRequestUcDef,
+  DeclineReturnRequestUcDef,
   DropStudentUcDef,
   EnrollStudentUcDef,
   GetGroupInviteUcDef,
   GetStreamMembersUcDef,
   GetStreamUcDef,
   GetStudentInStreamUcDef,
+  GetStudentProgressUcDef,
   ListEnrollmentRequestsUcDef,
   ListStreamsUcDef,
   ReinstateStudentUcDef,
+  RequestReturnUcDef,
   SetNextPreferenceUcDef,
   StreamErrors,
   type StreamWithRights,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import {
   type AnyUseCaseDef,
@@ -62,6 +66,12 @@ import { StreamsTestSet } from './streams-test-set.test-kit';
 // activate мир оставляет его только ментору — `canDecideRequests`),
 // `reinstateStudent` отвечает пустым успехом или отказом
 // `withReinstateRefusal`; правила возврата тест не пересчитывает.
+// Просьба вернуться: ушедшая запись зрителя — `withLeftRecord` (как ушёл и
+// своя просьба в ответе `getStudentInStream`); `requestReturn` ставит
+// ждущую просьбу на `RETURN_AT` или отказывает `withReturnRefusal`;
+// прогресс своей записи (`getStudentProgress`) — `withOwnProgress`, без
+// него чтение отказывает. Просьбы в списке заявок — `RequestSeed.return`;
+// `declineReturnRequest` убирает строку, как решение по заявке.
 // Имена и тексты вымышленные.
 
 /** Зритель и ментор потоков. */
@@ -170,6 +180,48 @@ const moduleView = (title: string): ModuleView => ({
   version: 1,
 });
 
+/** Момент, на который мир ставит просьбу вернуться: 14.12.2026 05:00 UTC. */
+export const RETURN_AT = Date.UTC(2026, 11, 14, 5);
+
+/** Причина ухода по тому, кто его начал, — как пишет домен. */
+const LEFT_CAUSES = {
+  self: 'voluntary',
+  mentor: 'by_mentor',
+  platform: 'inactivity',
+} as const;
+
+const percentOf = (completed: number, total: number) => ({
+  completed,
+  total,
+  percent: Math.round((completed / total) * 100),
+});
+
+/**
+ * Полный блок расчётов `getStudentProgress` (выход сверяется со схемой): код
+ * экранов читает только `module` «пройдено из».
+ */
+export const progressCalcOf = (completed: number, total: number) => {
+  const module = percentOf(completed, total);
+  return {
+    module,
+    projects: percentOf(1, 4),
+    awaitsOutcome: false,
+    standing: 'on_track' as const,
+    card: {
+      moduleProgress: module,
+      medianTimeMinutes: null,
+      stepTimeBands: [],
+      hoursSinceLastActivity: 0,
+      inactiveDays: 0,
+      lagLevel: 'on_track' as const,
+      idleFromStudy: false,
+      sessions: { count: 0, closed: 0, unclosed: 0 },
+    },
+    pause: NO_PAUSE,
+    tree: { projects: [] },
+  };
+};
+
 /** Отказ UC на проводе. */
 export const refuse = (error: DomainError) => err(ErrorDef.serialize(error));
 
@@ -263,6 +315,19 @@ export type WorldRecord = {
   readonly unchosen?: true;
   /** Причина отказа у отклонённой заявки. */
   readonly declineReason?: string;
+  /** Ушедшая запись: кто начал уход (`abandonDetails.who`); нет — сведений об уходе нет. */
+  readonly leftBy?: LeftBy;
+  /** Своя просьба вернуться в ответе `getStudentInStream`. */
+  readonly returnRequest?: OwnReturn;
+};
+
+/** Кто начал уход ушедшей записи. */
+export type LeftBy = 'self' | 'mentor' | 'platform';
+
+/** Своя просьба вернуться: ждёт — дата подачи; прошлый отказ — дата и причина. */
+export type OwnReturn = {
+  readonly pendingAt?: number;
+  readonly lastDecline?: { readonly at: number; readonly reason: string };
 };
 
 /** Ждущая заявка потока мира: запись-заявка, человек, момент подачи и имя (нет — профиля нет). */
@@ -271,6 +336,11 @@ export type RequestSeed = {
   readonly userId: string;
   readonly requestedAt: number;
   readonly name?: string;
+  /** Просьба ушедшего вернуться, а не заявка: день ухода и прошлый отказ. */
+  readonly return?: {
+    readonly leftAt: number;
+    readonly lastDecline?: { readonly at: number; readonly reason: string };
+  };
 };
 
 export class StreamsWorld {
@@ -304,6 +374,18 @@ export class StreamsWorld {
   decideRefusal: DomainError | undefined;
   /** Отказ возврата выбывшего вместо ответа мира: правила возврата тест не пересчитывает. */
   reinstateRefusal: DomainError | undefined;
+  /** Отказ просьбы вернуться вместо ответа мира: правила просьбы тест не пересчитывает. */
+  returnRefusal: DomainError | undefined;
+  /** Часы кода экранов («сколько ждёт» просьба); нет — системные. */
+  clock: (() => number) | undefined;
+  /** Прогресс своей записи «пройдено из» (`getStudentProgress`); нет — чтение отказывает. */
+  ownProgress:
+    | {
+        readonly completed: number;
+        readonly total: number;
+        readonly leftBy?: LeftBy;
+      }
+    | undefined;
   /** Ссылка школы в группу студентов — ответ `getGroupInvite`; нет — ответ пустой (у человека нет основания или школа ссылки не задала). */
   groupInvite: string | undefined;
   /**
@@ -378,6 +460,41 @@ export class StreamsWorld {
       status,
       ...(completed ? { preference: preference ?? 'undecided' } : {}),
     });
+    return this;
+  }
+
+  /** Ушедшая запись зрителя в потоке `id`: кто начал уход и своя просьба вернуться. */
+  withLeftRecord(id: string, leftBy?: LeftBy, returnRequest?: OwnReturn): this {
+    this.records.set(id, {
+      status: 'abandoned',
+      ...(leftBy === undefined ? {} : { leftBy }),
+      ...(returnRequest === undefined ? {} : { returnRequest }),
+    });
+    return this;
+  }
+
+  /**
+   * Прогресс записи «пройдено `completed` из `total`» в ответе
+   * `getStudentProgress`; `leftBy` — запись ушедшая, кто начал уход.
+   */
+  withOwnProgress(completed: number, total: number, leftBy?: LeftBy): this {
+    this.ownProgress = {
+      completed,
+      total,
+      ...(leftBy === undefined ? {} : { leftBy }),
+    };
+    return this;
+  }
+
+  /** Часы кода экранов стоят на моменте `at`. */
+  withNow(at: number): this {
+    this.clock = () => at;
+    return this;
+  }
+
+  /** Просьба вернуться отказывает этой ошибкой (гонка: уже ждёт, поток не идёт, вернули). */
+  withReturnRefusal(error: DomainError): this {
+    this.returnRefusal = error;
     return this;
   }
 
@@ -478,11 +595,12 @@ export class StreamsWorld {
 
   /** Набор потоков с кодом и мир, отвечающий на чтения и команды. */
   kit(): RuntimeKit {
-    const kit = new RuntimeKit(StreamsTestSet.codes());
+    const kit = new RuntimeKit(StreamsTestSet.codes(this.clock));
     this.answerReads(kit);
     this.answerEnrollment(kit);
     this.answerNextPreference(kit);
     this.answerRequests(kit);
+    this.answerReturn(kit);
     kit.ucs.answer(ReinstateStudentUcDef, () =>
       this.reinstateRefusal === undefined
         ? ok({})
@@ -695,7 +813,12 @@ export class StreamsWorld {
       const id = (call.input as { streamId: string }).streamId;
       const record = this.records.get(id);
       if (record !== undefined)
-        return ok({ student: this.recordView(id, record) });
+        return ok({
+          student: this.recordView(id, record),
+          ...(record.returnRequest === undefined
+            ? {}
+            : { returnRequest: record.returnRequest }),
+        });
       return this.active.get(this.enrollee) === id
         ? ok({ student: this.student(this.enrollee, id) })
         : ok({});
@@ -733,6 +856,14 @@ export class StreamsWorld {
       ...(record.declineReason === undefined
         ? {}
         : { declineReason: record.declineReason }),
+      ...(record.leftBy === undefined
+        ? {}
+        : {
+            abandonDetails: {
+              who: record.leftBy,
+              cause: LEFT_CAUSES[record.leftBy],
+            },
+          }),
       ...(completed && record.unchosen !== true
         ? {
             completionDetails: {
@@ -749,7 +880,8 @@ export class StreamsWorld {
 
   /**
    * Заявки: чтение — только ментору потока (`canDecideRequests`), иначе `ACCESS_DENIED`;
-   * решение убирает заявку из списка, решённой или чужой нет — `REQUEST_NOT_PENDING`.
+   * решение убирает заявку из списка, решённой или чужой нет — `REQUEST_NOT_PENDING`
+   * (отказ просьбы — `RETURN_NOT_PENDING`).
    */
   private answerRequests(kit: RuntimeKit): void {
     kit.ucs.answer(ListEnrollmentRequestsUcDef, (call) => {
@@ -768,29 +900,80 @@ export class StreamsWorld {
       }
       return ok({
         requests: (this.requests.get(id) ?? []).map(
-          ({ studentId, userId, requestedAt }) => ({
+          ({ studentId, userId, requestedAt, return: back }) => ({
             studentId,
             userId,
             requestedAt,
+            ...(back === undefined ? {} : { return: back }),
           }),
         ),
       });
     });
-    const decide = (call: { readonly input: unknown }) => {
-      if (this.decideRefusal !== undefined) return refuse(this.decideRefusal);
+    const decide =
+      (gone: () => DomainError) => (call: { readonly input: unknown }) => {
+        if (this.decideRefusal !== undefined) return refuse(this.decideRefusal);
+        const input = call.input as { streamId: string; studentId: string };
+        const waiting = this.requests.get(input.streamId) ?? [];
+        if (!waiting.some((seed) => seed.studentId === input.studentId)) {
+          return refuse(gone());
+        }
+        this.requests.set(
+          input.streamId,
+          waiting.filter((seed) => seed.studentId !== input.studentId),
+        );
+        return ok({});
+      };
+    const notPending = () => StudentErrors.REQUEST_NOT_PENDING.make();
+    kit.ucs.answer(ApproveEnrollmentRequestUcDef, decide(notPending));
+    kit.ucs.answer(DeclineEnrollmentRequestUcDef, decide(notPending));
+    kit.ucs.answer(
+      DeclineReturnRequestUcDef,
+      decide(() => StudentErrors.RETURN_NOT_PENDING.make()),
+    );
+  }
+
+  /**
+   * Просьба вернуться: своя запись потока становится ждущей (`RETURN_AT`),
+   * прошлый отказ сохраняется; записи нет — `NOT_FOUND`. Прогресс своей записи
+   * — из `withOwnProgress`, без него чтение отказывает `NOT_FOUND`.
+   */
+  private answerReturn(kit: RuntimeKit): void {
+    kit.ucs.answer(RequestReturnUcDef, (call) => {
+      if (this.returnRefusal !== undefined) return refuse(this.returnRefusal);
       const input = call.input as { streamId: string; studentId: string };
-      const waiting = this.requests.get(input.streamId) ?? [];
-      if (!waiting.some((seed) => seed.studentId === input.studentId)) {
-        return refuse(StudentErrors.REQUEST_NOT_PENDING.make());
+      const record = this.records.get(input.streamId);
+      if (record === undefined || input.studentId !== STUDENT_RECORD) {
+        return refuse(StudentErrors.NOT_FOUND.make());
       }
-      this.requests.set(
-        input.streamId,
-        waiting.filter((seed) => seed.studentId !== input.studentId),
-      );
+      this.records.set(input.streamId, {
+        ...record,
+        returnRequest: { ...record.returnRequest, pendingAt: RETURN_AT },
+      });
       return ok({});
-    };
-    kit.ucs.answer(ApproveEnrollmentRequestUcDef, decide);
-    kit.ucs.answer(DeclineEnrollmentRequestUcDef, decide);
+    });
+    kit.ucs.answer(GetStudentProgressUcDef, () => {
+      if (this.ownProgress === undefined) {
+        return refuse(StudentErrors.NOT_FOUND.make());
+      }
+      const { leftBy } = this.ownProgress;
+      return ok({
+        student: {
+          ...studentOf(this.enrollee, streamId(1)),
+          ...(leftBy === undefined
+            ? {}
+            : {
+                status: 'abandoned' as const,
+                abandonDetails: { who: leftBy, cause: LEFT_CAUSES[leftBy] },
+                outcome: { category: 'abandoned' as const, signs: [] },
+                inProgress: false,
+              }),
+        },
+        progress: progressCalcOf(
+          this.ownProgress.completed,
+          this.ownProgress.total,
+        ),
+      });
+    });
   }
 
   /** Профили студентов с именами из `withMemberNames`, которых спросили. */

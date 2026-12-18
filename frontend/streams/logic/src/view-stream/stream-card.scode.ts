@@ -6,6 +6,7 @@ import {
   GetStreamMembersUcDef,
   GetStreamUcDef,
   GetStudentInStreamUcDef,
+  GetStudentProgressUcDef,
   ListEnrollmentRequestsUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
@@ -20,6 +21,7 @@ import {
   EnrollmentRequestsScreenDef,
   MentorStreamsScreenDef,
   ProfileScreenDef,
+  ReturnRequestConfirmScreenDef,
   ScopeReviewsScreenDef,
   StreamCardScreenDef,
   StreamDetailsScreenDef,
@@ -30,7 +32,7 @@ import {
   StreamProgramScreenDef,
   StudentCardScreenDef,
 } from '@o-scl/ui';
-import { type DomainError, ok, type Result } from 'dmg-core';
+import { type DomainError, type OutputOf, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
   Availability,
@@ -47,6 +49,15 @@ import type { CompletionBlockers } from './complete-blocked-text.types';
 import { MemberNames } from './member-names';
 
 type Card = typeof StreamCardScreenDef;
+
+/** Ответ чтения своей записи в потоке. */
+type Own = Result<OutputOf<typeof GetStudentInStreamUcDef>, DomainError>;
+
+/** Своя ушедшая запись в данных карточки. */
+type Left = NonNullable<DataOf<Card>['left']>;
+
+/** Строка ухода по тому, кто его начал: сам, платформа по сроку, прочее (старое «снят ментором», сведений нет). */
+const LEFT_HOW = { self: 'self', platform: 'lapsed', mentor: 'other' } as const;
 
 /** Ответ управления: тот же адрес — экран остаётся и перечитывает данные. */
 const stay = ({
@@ -109,6 +120,9 @@ const blockedOnPress = (
  * студентов потока (`MemberNames`, пачками по 100), ментор — своим чтением
  * в один id; отказ завершения после
  * нажатия — заметка с той же причиной по свежему составу из отказа.
+ * Своя ушедшая запись идущего или закрытого потока — `left` (как ушёл,
+ * прогресс, своя просьба); «Попроситься обратно» — переход на подтверждение,
+ * пока поток идёт и просьба не ждёт; «Записаться» у ушедшего скрыта.
  *
  * @see ./stream-card.scode.test.ts
  */
@@ -147,6 +161,10 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     enroll: {
       done: ({ params }) =>
         StreamEnrollScreenDef.at({ streamId: params.streamId }),
+    },
+    askReturn: {
+      done: ({ params }) =>
+        ReturnRequestConfirmScreenDef.at({ streamId: params.streamId }),
     },
     drop: {
       command: ({ params, data }) => ({
@@ -196,7 +214,15 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       Visible.when(
         !data.canManage &&
           data.acceptsEntry &&
-          data.activeStudentId === undefined,
+          data.activeStudentId === undefined &&
+          data.left === undefined,
+      ),
+    // Просьба — из идущего потока, пока прежняя не ждёт решения (SC-4 п. 4, 6).
+    askReturn: ({ data }) =>
+      Visible.when(
+        data.left !== undefined &&
+          !data.left.closed &&
+          data.left.pendingAt === undefined,
       ),
     drop: ({ data }) => Visible.when(data.activeStudentId !== undefined),
     activate: ({ data }) =>
@@ -281,6 +307,10 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const canChooseNext =
       own.ok && own.value.student?.outcome.category === 'completed';
 
+    const left = value.isEnrolling
+      ? undefined
+      : await this.left(read, own, value.acceptsEntry);
+
     // Число ждущих заявок — только ментору потока; пусто или отказ чтения — кнопки нет.
     const requests = value.canDecideRequests
       ? await read(ListEnrollmentRequestsUcDef, { streamId: params.streamId })
@@ -326,6 +356,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       canArchive: value.canArchive,
       canChooseNext,
       ...(activeStudentId === undefined ? {} : { activeStudentId }),
+      ...(left === undefined ? {} : { left }),
       ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
       ...(requestsCount === undefined ? {} : { requestsCount }),
       ...(value.completionBlockers === undefined
@@ -333,5 +364,37 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
         : { completionBlockers: value.completionBlockers }),
       ...(value.canComplete ? { memberNames } : {}),
     });
+  }
+  /**
+   * Своя ушедшая запись идущего или закрытого потока (набор — Ф3, сюда не
+   * доходит): как ушёл, прогресс «пройдено из» — только в идущем (отказ
+   * чтения — без строки прогресса), своя просьба — как отдал домен.
+   */
+  private async left(
+    read: LoadContext<Card, StreamsSubject>['read'],
+    own: Own,
+    running: boolean,
+  ): Promise<Left | undefined> {
+    const student = own.ok ? own.value.student : undefined;
+    if (!own.ok || student?.outcome.category !== 'abandoned') return undefined;
+    const who = student.abandonDetails?.who;
+    const progress = running
+      ? await read(GetStudentProgressUcDef, { studentId: student.uuid })
+      : undefined;
+    const module = progress?.ok ? progress.value.progress?.module : undefined;
+    const request = own.value.returnRequest;
+    return {
+      how: who === undefined ? 'other' : LEFT_HOW[who],
+      ...(module === undefined
+        ? {}
+        : { progress: { completed: module.completed, total: module.total } }),
+      closed: !running,
+      ...(request?.pendingAt === undefined
+        ? {}
+        : { pendingAt: request.pendingAt }),
+      ...(request?.lastDecline === undefined
+        ? {}
+        : { lastDecline: request.lastDecline.reason }),
+    };
   }
 }

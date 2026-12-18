@@ -5,7 +5,7 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
-import { StreamCardScreenDef } from '@o-scl/ui';
+import { ReturnRequestConfirmScreenDef, StreamCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import {
@@ -59,7 +59,7 @@ const stubOf = (idle: Record<string, unknown> = {}) =>
     .answer(GetStudentIdleUcDef, ok(idleOf(idle)));
 
 describe('studentLapsed — данные и ссылка', () => {
-  test('Н-3. поток — от имени студента; ссылка — карточка потока', async () => {
+  test('Н-3. поток — от имени студента; ссылки — подтверждение просьбы вернуться (SC-2) и карточка потока', async () => {
     const stub = stubOf();
 
     expect(await load(stub)).toEqual(ok({ streamTitle: 'Поток 1' }));
@@ -71,6 +71,7 @@ describe('studentLapsed — данные и ссылка', () => {
       },
     ]);
     expect(code.links(undefined, payload)).toEqual([
+      ReturnRequestConfirmScreenDef.at({ streamId: STREAM }),
       StreamCardScreenDef.at({ streamId: STREAM }),
     ]);
   });

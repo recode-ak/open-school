@@ -6,6 +6,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { ReturnRequestConfirmScreenDef } from '../request-return/return-request-confirm.screen';
 import {
   INACTIVITY_EXAMPLE,
   LONG_STREAM_TITLE,
@@ -13,6 +14,7 @@ import {
 } from '../shared/inactivity-data';
 import { LapseDays, PauseLastDay } from '../shared/lapse-data';
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
+import { RETURN_REQUEST_TEXTS } from '../shared/return-request-data';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
 
 /** Payload примеров: по нему код уведомления строит переход (D-UI-183). */
@@ -30,13 +32,15 @@ const EXAMPLE_PAYLOAD = {
  * в другой — через курс. Адресата выбирает `ListAbandonmentRecipientsUcDef`
  * (поле `userId` — только у записи платформы); название потока читается от
  * имени студента (не прочиталось — без него); была пауза в простое — дни и её
- * последний день (`getStudentIdle`, К4). Ссылка — карточка потока.
+ * последний день (`getStudentIdle`, К4). Ссылки — подтверждение просьбы
+ * вернуться (сторис `requestReturn`; действие уведомления — одно нажатие без
+ * подтверждения, spec § 6) и карточка потока.
  */
 export const StudentLapsedNotificationDef = NotificationDef.define({
   name: 'studentLapsed',
   label: 'Ты перестал учиться',
   description:
-    'Студенту сообщают, что записано «перестал учиться» в потоке (после паузы в простое — строка «Занятий не было N дн., не считая паузы по …»): прогресс сохранён; вернуться в этот поток — написать ментору, в другой — открыть курс и выбрать поток. Ссылка — карточка потока.',
+    'Студенту сообщают, что записано «перестал учиться» в потоке (после паузы в простое — строка «Занятий не было N дн., не считая паузы по …»): прогресс сохранён; вернуться в этот поток — написать ментору, в другой — открыть курс и выбрать поток; строка о просьбе вернуться. Ссылки — подтверждение просьбы и карточка потока.',
   event: StudentEvents.abandoned,
   recipients: {
     from: 'query',
@@ -55,7 +59,13 @@ export const StudentLapsedNotificationDef = NotificationDef.define({
     days: v.optional(LapseDays),
     pauseLastDay: v.optional(PauseLastDay),
   }),
-  links: () => [StreamCardScreenDef],
+  links: () => [
+    {
+      screen: ReturnRequestConfirmScreenDef,
+      label: RETURN_REQUEST_TEXTS.button,
+    },
+    StreamCardScreenDef,
+  ],
   examples: {
     lapsed: {
       label: 'Перестал учиться',

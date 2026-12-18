@@ -44,6 +44,7 @@ export class OpenSchoolBotCodes {
       streamsCodes({
         communityUrl: facts.communityGroup.url,
         schoolTimeZone: facts.timeZone,
+        now: appClock,
       }),
       learningCodes(),
       mentoringCodes(),

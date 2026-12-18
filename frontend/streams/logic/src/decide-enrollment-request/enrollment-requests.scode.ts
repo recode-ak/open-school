@@ -7,6 +7,7 @@ import { PageWindow, Visible } from '@o-scl/fe-app';
 import {
   EnrollmentRequestScreenDef,
   EnrollmentRequestsScreenDef,
+  ReturnRequestScreenDef,
   StreamCardScreenDef,
 } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
@@ -37,16 +38,22 @@ export const NO_NAME = 'Студент';
  * отказом домена. Имена — одно чтение `GetUsersByIdsUcDef` на показанную
  * страницу; профиля нет или чтение отказало — «Студент», экран открыт (ERR-07).
  * Подпись строки — имя, момент подачи — полем строки: «имя — день» собирает
- * вид по зоне беседы. Номер страницы за концом — последняя; адрес первой
+ * вид по зоне беседы. Просьба ушедшего вернуться — строка с признаком
+ * `return`, открывает экран просьбы (SC-5 п. 5), заявка — экран заявки. Номер страницы за концом — последняя; адрес первой
  * страницы без `page`.
  *
  * @see ./enrollment-requests.scode.test.ts
  */
 export class EnrollmentRequestsScreenCode extends ScreenCode<Screen> {
   override readonly actions: Partial<ActionSteps<Screen>> = {
+    // Просьба вернуться — свой экран (сторис `decideReturnRequest`), заявка — свой.
     open: {
-      done: ({ params, input }) =>
-        EnrollmentRequestScreenDef.at({
+      done: ({ params, input, data }) =>
+        (data.requests.find((row) => row.studentId === input.studentId)
+          ?.return === true
+          ? ReturnRequestScreenDef
+          : EnrollmentRequestScreenDef
+        ).at({
           streamId: params.streamId,
           studentId: input.studentId,
         }),
@@ -98,6 +105,7 @@ export class EnrollmentRequestsScreenCode extends ScreenCode<Screen> {
         studentId: request.studentId,
         label: names.get(request.userId) ?? NO_NAME,
         requestedAt: request.requestedAt,
+        ...(request.return === undefined ? {} : { return: true }),
       })),
       page,
       pages,
