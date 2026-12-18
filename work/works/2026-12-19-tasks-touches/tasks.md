@@ -15,7 +15,7 @@
 
 - [x] Базовая линия гейта → менеджер → служебная (журнал: pass, 7478 тестов, 30 с)
 - [x] План → tech-lead, product, test-designer, data-keeper → все
-- [ ] Заключительный круг плана — проверка отдельной комнатой (`reviews/check-plan.md`) → tech-lead, product, test-designer, data-keeper → служебная
+- [x] Заключительный круг плана — проверка отдельной комнатой (`reviews/check-plan.md`) → tech-lead, product, test-designer, data-keeper → служебная
 - [x] Бриф Ф1 (`briefs/1-core.md`) → tech-lead, test-designer → Ф1
 
 ## Ф1. Ядро касаний и сводка
