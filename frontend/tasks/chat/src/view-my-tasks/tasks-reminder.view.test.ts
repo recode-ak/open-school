@@ -60,6 +60,8 @@ describe('tasksReminder — несколько дел', () => {
     { n: 11, word: 'дел' },
     { n: 21, word: 'дело' },
     { n: 22, word: 'дела' },
+    { n: 101, word: 'дело' },
+    { n: 111, word: 'дел' },
   ])('В-3. $n → $word', ({ n, word }) => {
     const rows = Array.from({ length: n }, (_, i) => rowOf(`д${i}`));
     expect(textOf(rows, n).split('\n')[0]).toBe(`📋 Ждут тебя — ${n} ${word}:`);

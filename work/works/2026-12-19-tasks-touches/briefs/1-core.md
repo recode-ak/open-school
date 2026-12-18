@@ -99,3 +99,41 @@
 - Новое ребро модулей (кроме существующих зависимостей от `task`).
 - Нехватка `dmg-core`/`dmg-ui` (например, «не слать уведомление» при пустом списке) — черновик заявки в `work/works/2026-12-19-tasks-touches/requests/`, стоп.
 - `node_modules` не править; деструктивный git — нет; `data/` — не трогать (seed — только `DB_DIR=./data/fixtures`).
+
+## Сдача
+
+Коммиты: `6759002ba` (домен и прикладной), `d3a070ef2` (слова В5, снято напоминание организаторам), `9c5b4004c` (снят экран заявки в группу), `0a08399f6` (сводка `tasksReminder`), последний — сдача и тесты границ. `CI=true bun run check` — pass, 7529 тестов (база 7478), 28 с; гейт фазы зелёный. Мутации — [mutations.md](../mutations.md): домен и прикладной 70 → выжившие 3 (границы) закрыты тестами, 0; UI сводки 52 → 6 выживших, все эквивалентные (склонение).
+
+### Сделано
+
+- **Домен `task`:** поля `expiresAt`, `remindedAt`; `TaskAr.reminderDue/remind/expire/isExpired/refresh(…expiresAt)`, `announceReminders`; события `remindersDue`, `reminded`; DCS `TaskReminders` (кандидаты, пауза 3 сут с запасом 1 ч, `deadline` пробивает паузу, `first` по эпизоду дела); `MyTasksDqs` прячет истёкшие; `TaskSyncDcs` истёкшие не трогает; задание `RemindTasksJobDef` (`dailyAt` 04:00 UTC = 09:00 школы).
+- **Прикладной:** `RemindTasksJob` (истёкшие — `expired` без событий, своя UoW; сводка — одна UoW на исполнителя), выборки `findOpen`, `findOpenExpired`, `findByExecutor`, `findByKey` (память и JSON, `RepoContract`); `TaskDeps.selfTouchedKinds` из констант владельцев (`STREAM_SELF_TOUCHED_TASK_KINDS`, `QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS`); `syncReviewTasks` — только сверка живых окон с `expiresAt`, своё «истекло» убрано.
+- **UI:** уведомление `tasksReminder` (Def, код, вид, 6 примеров, снимки; SC-1 и SC-2 — снимки на настоящем `UiNotifier` с явным временем, `open-school-bot-task-cards.test.ts`); общий `WaitingDays` для «⏳ Ждёт» и «ждёт N дн.»; `notice` отзывов по В5-A; снято `groupJoinRequestLingeringReminder`, экран `groupRequest` и сторис `decideGroupJoin` (по решению координатора); C-DEBT-92 снят; документы — `platform/ui/docs/tasks.md` § 7, `streams.md`, `platform/domain/docs/peer-review.md`, `school.md`.
+
+### Отступления
+
+- `TaskReminders.apply(at)` сам ставит отметки и выпускает события, возвращает напомненные задачи (а не `{ remind, first } | 'skip'`): `first` считается до отметок прогона — так два организатора на одной заявке не получают `first` дважды.
+- `ReviewCampaignEvents.created` несёт `expiresAt` — нужно `openReviewTasks` для срока задачи.
+- `RemindTasksJobDef` экспортирован из контракта `task` (сборке и e2e: `runJob`).
+- e2e `outcome-reviews` Е-5/Е-8 переведены на `remindTasks`: закрывает по сроку теперь оно; Е-5 приведён к К-7 (до прогона дела нет в списке, запись ещё открыта).
+- Тесты `expiresAt` во входах `openTasks`/`syncTasks` и в конвертах отзывов писались вместе с полем, без отдельного красного запуска; проверены ручной мутацией (без поля во входе UC тест падает).
+- Удалён `GroupApplicant` (`frontend/streams/logic/src/student-group/group-applicant.ts`) — единственный потребитель ушёл с напоминанием.
+- Сняты экран `groupRequest` и сторис `decideGroupJoin` (решение координатора по UI-07); e2e решения заявки — через карточку дела в «Моих задачах».
+- «ждёт 0 дн.» не пишется: дело ждёт с сегодня — без хвоста (решено без человека).
+- В снимке SC-1 строка отзыва первая: строки по давности задач, окно отзывов открыто 14 дек. — раньше заявки (15) и итога (16); в образце spec она третья. Тексты строк — дословно образец.
+- Пустая сводка — отказ `TASKS_REMINDER_EMPTY` (`frontend/tasks/logic/src/view-my-tasks/tasks-reminder.errors.ts`): прецедент — `StreamTopicFinishedNotificationCode`; в логе `warn` «отказ уведомления» с кодом.
+
+### Пробелы
+
+- **Заявка `dmg-ui` не подана:** ни подпись ссылки по данным (черновик `requests/dmg-ui-link-label-by-data.md`), ни «не слать» без отказа — по D-DEBT-58 (не на каждый случай), решение координатора.
+- **Ночной догон:** `JobRunJsonRepo` догоняет пропущенный прогон один раз через ~3 мин после старта (`node_modules/dmg-core/src/app/job/scheduled-job-runner.ts:98-119`, store — `runners/assembly/src/open-school-app.ts:212-219`): рестарт ночью после пропуска 04:00 UTC пришлёт сводку ночью. При первом деплое истории нет — догона нет, первая сводка в ближайшие 09:00.
+- **Носитель сводки** — последняя задача кандидатов: сбой её записи роняет всю сводку исполнителя в этот прогон (`failed`, повтор завтра без двойной) — принято как редкий край.
+- **Кнопка старого напоминания организатору** («Открыть заявку» на снятый экран): человек видит «Прежний экран не восстановлен — начнём сначала.», затем главное меню «Привет, …!» с «📋 Мои задачи (N)» — путь, не тупик. Где видно: `runners/bot/tests/e2e/streams-group.e2e.test.ts`, тест «лежащая кнопка прежнего напоминания организатору».
+- **Откат:** схема дела — `v.object` (`platform/domain/src/task/task/task.state.ts:58`), прежний код новые поля молча отбрасывает при разборе (и теряет при записи).
+- `listSchoolOrganizers` оставлен: потребители `alumniReviewDue`, `studentGroupSetup`.
+- `docs/roadmap/tasks-system.md` п. 1 и концепция `platform/domain/docs/task.md` — Ф2.
+- **Убыль тестов** (что защищал → где покрыто):
+  - `group-join-request-lingering-reminder.ncode.test.ts` (имя, ник, профиля нет, ссылка) → уведомление снято (К-9); строка заявки в сводке — `group-join-task.pcode` (`notice`) и снимки `tasksReminder`;
+  - `group-request.scode.test.ts` (данные, «Принять», «Отклонить» со словом и без, `REQUEST_NOT_PENDING`, отказ политики, «Профиль») → карточка дела `group-join-task.pcode.test.ts` (решения, слово, профиля нет, отказ чтения) и e2e `streams-group`; закрытый личный чат «✉️» и «Профиль» карточки — сервис «Моих задач» (`my-tasks.scode.test.ts`);
+  - `group-request.view.test.ts` (зона на границе суток, «✉️», отказ) → вид снят; «⏳ Ждёт» карточки по зоне — `my-tasks.scode.test.ts`;
+  - 9 снимков и 2 точечных теста превью экрана, 5 записей превью напоминания → вместе с видами; e2e: тест зоны времени экрана заявки снят, решение — через карточку.

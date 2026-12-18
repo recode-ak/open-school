@@ -11,6 +11,7 @@ import { TaskReminders } from './task-reminders.dcs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const SECOND = 1000;
+const HOUR = 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 19, 4);
 const ME = testUuid(50);
 const OTHER = testUuid(51);
@@ -98,6 +99,16 @@ describe('TaskReminders', () => {
     expect(remind([due, earlier])).toEqual([due]);
   });
 
+  it('напоминали ровно 3 сут без часа назад (край запаса) — паузы нет', () => {
+    const due = task();
+    const earlier = task({
+      remindedAt: NOW - 3 * DAY + HOUR,
+      createdAt: NOW - 30 * DAY,
+    });
+
+    expect(remind([due, earlier])).toEqual([due]);
+  });
+
   it('пауза, но одно дело со сроком (deadline) — в сводку все кандидаты', () => {
     const due = task();
     const review = task({ kind: OUTCOME, expiresAt: NOW + 2 * DAY });
@@ -153,6 +164,23 @@ describe('TaskReminders — первое напоминание по эпизо�
       status: 'closed',
       outcome: 'cancelled',
       closedAt: NOW - 2 * DAY,
+      remindedAt: NOW - 9 * DAY,
+    });
+
+    expect(remindedOf(remind([due], [previous]))).toEqual([
+      expect.objectContaining({ first: false }),
+    ]);
+  });
+
+  it('смена исполнителя в один момент: прежняя снята, когда открыта новая, ей напоминали — у новой first нет', () => {
+    const due = task();
+    const previous = task({
+      key: due.key,
+      executorId: OTHER,
+      status: 'closed',
+      outcome: 'cancelled',
+      createdAt: NOW - 20 * DAY,
+      closedAt: NOW - 4 * DAY,
       remindedAt: NOW - 9 * DAY,
     });
 

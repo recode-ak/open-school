@@ -270,6 +270,11 @@ describe('TaskAr.reminderDue', () => {
       due: 'regular',
     },
     {
+      case: 'без срока: открыто ровно 3 сут без часа назад (край запаса)',
+      more: { createdAt: NOW - 3 * DAY + HOUR },
+      due: 'regular',
+    },
+    {
       case: 'закрытое давнее',
       more: { status: 'closed', outcome: 'done', closedAt: NOW - DAY },
       due: 'none',
