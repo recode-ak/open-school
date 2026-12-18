@@ -16,7 +16,13 @@ const SCRIPT = join(import.meta.dir, 'diff-mutants.ts');
 /** Потолок теста: копии дерева, прогон без мутаций и по прогону на мутант. */
 const TIMEOUT_MS = 60_000;
 
-type Verdict = { rel: string; op: string; next: string; base: string };
+type Verdict = {
+  rel: string;
+  op: string;
+  src: string;
+  next: string;
+  base: string;
+};
 
 /** Временный git-репо образца: фиксации файлов, прогон скрипта в нём. */
 class SampleRepo {
@@ -163,6 +169,72 @@ test('закрытая дверь', () => {
     },
     TIMEOUT_MS,
   );
+
+  // Ревью: имя мутанта есть на базе в другом файле — мутант там исполняется,
+  // удалённый в фазе тест — настоящая потерянная защита, не «нет имени».
+  test(
+    'сосед есть на базе в другом файле, тест удалён в фазе — «убит на базе»',
+    () => {
+      const DOOR = `export class Door {
+  constructor(private readonly open: boolean) {}
+  isOpen(): boolean {
+    return this.open;
+  }
+  isLocked(): boolean {
+    return false;
+  }
+}
+`;
+      const LABEL = `import type { Door } from './door';
+
+export const label = (door: Door) => (door.isOpen() ? 'открыта' : 'закрыта');
+`;
+      const base = repo.commit({
+        'backend/x/src/door.ts': DOOR,
+        'backend/x/src/label.ts': LABEL,
+        'backend/x/src/label.test.ts': `import { expect, test } from 'bun:test';
+import { Door } from './door';
+import { label } from './label';
+test('открытая дверь', () => {
+  expect(label(new Door(true))).toBe('открыта');
+});
+`,
+      });
+      repo.commit({
+        'backend/x/src/label.ts': `${LABEL}export const locked = (door: Door) => door.isLocked();
+`,
+        'backend/x/src/label.test.ts': `import { expect, test } from 'bun:test';
+import { Door } from './door';
+import { label } from './label';
+test('закрытая дверь', () => {
+  expect(label(new Door(false))).toBe('закрыта');
+});
+`,
+      });
+
+      const { out, verdicts } = repo.audit([
+        '--base',
+        base,
+        '--modules',
+        'x',
+        '--ops',
+        'признак',
+        '--only',
+        'label.ts',
+      ]);
+
+      const onLabel = verdicts.filter(
+        (v) =>
+          v.next ===
+          "export const label = (door: Door) => (door.isLocked() ? 'открыта' : 'закрыта');",
+      );
+      expect(
+        onLabel.map((v) => v.base),
+        out,
+      ).toEqual(['убит']);
+    },
+    TIMEOUT_MS,
+  );
 });
 
 describe('diff-mutants: имя из деструктуризации с ...rest', () => {
@@ -233,6 +305,43 @@ test('вид без секрета', () => {
         verdicts.filter((v) => v.next === LEAK),
         out,
       ).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  test(
+    'многострочная форма: без теста вида мутант «убрать secret» жив на head',
+    () => {
+      const base = repo.commit({
+        'backend/y/src/view.ts': `export type State = { notes: string[]; secret: string; title: string };
+
+export const view = (state: State) => {
+  const {
+    notes,
+    secret,
+    ...rest
+  } = state;
+  return { ...rest, count: notes.length };
+};
+`,
+        'backend/y/src/view.test.ts': COUNT_TEST,
+      });
+
+      const { out, verdicts } = repo.audit([
+        '--base',
+        base,
+        '--modules',
+        'y',
+        '--ops',
+        'деструктуризации',
+      ]);
+
+      expect(
+        verdicts
+          .filter((v) => v.src === '    secret,' && v.next === '')
+          .map((v) => v.op),
+        out,
+      ).toEqual(['убрать имя из деструктуризации']);
     },
     TIMEOUT_MS,
   );
