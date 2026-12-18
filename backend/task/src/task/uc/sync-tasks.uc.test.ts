@@ -36,7 +36,7 @@ beforeEach(() => {
 
 const makeUc = () =>
   new SyncTasksUc(
-    { app: ctx.app, facades: new ModuleFacades(), tasks },
+    { app: ctx.app, facades: new ModuleFacades(), tasks, selfTouchedKinds: [] },
     TaskModuleDef,
   );
 
@@ -74,5 +74,45 @@ describe('SyncTasksUc', () => {
       ].sort(),
     );
     expect(ctx.published).toEqual([]);
+  });
+});
+
+describe('SyncTasksUc — срок дела', () => {
+  it('новый срок у ждущего дела — открытая задача обновлена', async () => {
+    tasks.seed({
+      uuid: testUuid(10),
+      kind: KIND,
+      key: 'p1',
+      refs: { participantId: 'p1' },
+      executorId: A,
+      status: 'open',
+      createdAt: T0,
+      updatedAt: T0,
+      version: 0,
+      expiresAt: T0 + 24 * 60 * 60 * 1000,
+    });
+    const expiresAt = T0 + 7 * 24 * 60 * 60 * 1000;
+
+    expectOk(
+      await makeUc().handle(
+        {
+          kind: KIND,
+          items: [
+            {
+              key: 'p1',
+              refs: { participantId: 'p1' },
+              executorIds: [A],
+              expiresAt,
+            },
+          ],
+        },
+        SYSTEM,
+        TEST_TRACE,
+      ),
+    );
+
+    expect(tasks.saved.map((s) => [s.uuid, s.expiresAt])).toEqual([
+      [testUuid(10), expiresAt],
+    ]);
   });
 });

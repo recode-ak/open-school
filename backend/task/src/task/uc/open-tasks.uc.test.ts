@@ -38,7 +38,7 @@ beforeEach(() => {
 
 const makeUc = () =>
   new OpenTasksUc(
-    { app: ctx.app, facades: new ModuleFacades(), tasks },
+    { app: ctx.app, facades: new ModuleFacades(), tasks, selfTouchedKinds: [] },
     TaskModuleDef,
   );
 
@@ -82,6 +82,22 @@ describe('OpenTasksUc', () => {
         [B, refs, TEST_NOW],
       ].sort(),
     );
+  });
+});
+
+describe('OpenTasksUc — срок дела', () => {
+  it('срок во входе — записан у новой задачи', async () => {
+    const expiresAt = TEST_NOW + 7 * 24 * 60 * 60 * 1000;
+
+    expectOk(
+      await makeUc().handle(
+        { kind: KIND, key: KEY, refs: REFS, executorIds: [A], expiresAt },
+        SYSTEM,
+        TEST_TRACE,
+      ),
+    );
+
+    expect(tasks.saved.map((s) => s.expiresAt)).toEqual([expiresAt]);
   });
 });
 

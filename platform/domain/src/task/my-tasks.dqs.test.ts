@@ -33,7 +33,7 @@ describe('MyTasksDqs', () => {
     const late = task(testUuid(1), T1);
     const earlyB = task(testUuid(3), T0);
     const earlyA = task(testUuid(2), T0);
-    const dqs = new MyTasksDqs([late, earlyB, earlyA]);
+    const dqs = new MyTasksDqs([late, earlyB, earlyA], T1);
 
     expect([0, 1, 2].map((p) => dqs.page(p).task?.uuid)).toEqual([
       testUuid(2),
@@ -44,23 +44,29 @@ describe('MyTasksDqs', () => {
   });
 
   it('страница за краем — последняя', () => {
-    const dqs = new MyTasksDqs([task(testUuid(1), T0), task(testUuid(2), T1)]);
+    const dqs = new MyTasksDqs(
+      [task(testUuid(1), T0), task(testUuid(2), T1)],
+      T1,
+    );
 
     expect(dqs.page(7)).toEqual({ total: 2, page: 1, task: dqs.page(1).task });
     expect(dqs.page(7).task?.uuid).toBe(testUuid(2));
   });
 
   it('задач нет — total 0, page 0 без задачи', () => {
-    expect(new MyTasksDqs([]).page(3)).toEqual({ total: 0, page: 0 });
+    expect(new MyTasksDqs([], T1).page(3)).toEqual({ total: 0, page: 0 });
   });
 });
 
 describe('MyTasksDqs.pageOf', () => {
-  const dqs = new MyTasksDqs([
-    task(testUuid(1), T1),
-    task(testUuid(2), T0),
-    task(testUuid(3), T1, 'stream.groupOutsider'),
-  ]);
+  const dqs = new MyTasksDqs(
+    [
+      task(testUuid(1), T1),
+      task(testUuid(2), T0),
+      task(testUuid(3), T1, 'stream.groupOutsider'),
+    ],
+    T1,
+  );
 
   it('задача вида и ключа — её номер «давние первыми»', () => {
     expect(dqs.pageOf(KIND, testUuid(1))).toBe(1);

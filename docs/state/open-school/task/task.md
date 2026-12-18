@@ -10,13 +10,13 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Закрыть задачи](closeTasks.md), [Мои задачи](listMyTasks.md), [Открыть задачи](openTasks.md), [Сверить задачи вида](syncTasks.md)
+- ← Работает с агрегатом: [Закрыть задачи](closeTasks.md), [Мои задачи](listMyTasks.md), [Открыть задачи](openTasks.md), [Утренняя сводка дел](index.md#remindTasks), [Сверить задачи вида](syncTasks.md)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| [Событие](events.md) | 1 |
+| [Событие](events.md) | 3 |
 
 ## Свойства
 
@@ -35,6 +35,8 @@
 | `status` | "open" \| "closed" | да | Статус задачи |
 | `outcome` | "done" \| "declined" \| "expired" \| "cancelled" | нет | Исход задачи |
 | `closedAt` | integer | нет | Время закрытия |
+| `expiresAt` | integer | нет | Время до когда дело ждёт |
+| `remindedAt` | integer | нет | Время когда последний раз напомнили исполнителю |
 
 ### `statuses`
 

@@ -1,0 +1,70 @@
+import {
+  RemindTasksJobDef,
+  type TaskAr,
+  type TaskModuleDef,
+  TaskReminders,
+} from '@o-scl/domain/task';
+import { ok } from 'dmg-core';
+import { JobFromDef, type JobReport, type JobRun } from 'dmg-core/app';
+import type { TaskDeps } from '../../task.module';
+
+/**
+ * Утренняя сводка: один `now()` на прогон. (1) Открытые дела с наступившим
+ * сроком — `TaskAr.expire`, шаг на дело в своей UoW, без событий. (2)
+ * Исполнители с открытыми делами — шаг на исполнителя в своей UoW: его
+ * задачи и задачи тех же дел у всех исполнителей читаются в шаге (у
+ * второго исполнителя дела «первое» уже записано первым) → `TaskReminders`
+ * → напомненные в UoW; отметка и события пишутся вместе — сбой записи
+ * `failed` в отчёте, следующий прогон повторит, не задвоив.
+ *
+ * @see ./remind-tasks.job.test.ts
+ */
+export class RemindTasksJob extends JobFromDef<
+  typeof RemindTasksJobDef,
+  TaskDeps
+> {
+  constructor(deps: TaskDeps, module: typeof TaskModuleDef) {
+    super(RemindTasksJobDef, deps, module);
+  }
+
+  protected async run(job: JobRun): Promise<JobReport> {
+    const { tasks } = this.resolve;
+    const at = this.now();
+    const expired = await job.forEach(
+      await tasks.findOpenExpired(at),
+      async (task, uow) => {
+        const res = task.expire(at);
+        if (!res.ok) return res;
+        if (res.value === 'expired') uow.register(task, tasks);
+        return ok();
+      },
+    );
+    const executors = [
+      ...new Set((await tasks.findOpen()).map((task) => task.executorId)),
+    ];
+    const reminded = await job.forEach(executors, async (executorId, uow) => {
+      const mine = await tasks.findByExecutor(executorId);
+      const res = new TaskReminders(
+        mine,
+        await this.sameCases(mine),
+        this.resolve.selfTouchedKinds,
+      ).apply(at);
+      if (!res.ok) return res;
+      for (const task of res.value) uow.register(task, tasks);
+      return ok();
+    });
+    return {
+      processed: expired.processed + reminded.processed,
+      failed: expired.failed + reminded.failed,
+    };
+  }
+
+  /** Задачи дел открытых задач исполнителя у всех исполнителей, и закрытые. */
+  private async sameCases(mine: readonly TaskAr[]): Promise<TaskAr[]> {
+    const found: TaskAr[] = [];
+    for (const task of mine.filter((t) => t.isOpen())) {
+      found.push(...(await this.resolve.tasks.findByKey(task.kind, task.key)));
+    }
+    return found;
+  }
+}

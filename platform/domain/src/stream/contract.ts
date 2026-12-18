@@ -136,7 +136,12 @@ export type {
  * Кто: UI «Мои задачи» (карточка вида), реакции задач потоков.
  * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу.
  */
-export { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
+/** Кто: сборка приложения — зависимость модуля задач `selfTouchedKinds`. Зачем: виды со своей цепочкой касаний не входят в утреннюю сводку. */
+export {
+  STREAM_SELF_TOUCHED_TASK_KINDS,
+  STREAM_TASK_KINDS,
+  StreamTaskRefs,
+} from './stream-tasks.const';
 export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
 export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';

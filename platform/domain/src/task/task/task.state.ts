@@ -51,7 +51,9 @@ export type TaskRefs = v.InferOutput<typeof TaskRefs>;
 /**
  * Entity задачи — конверт дела: вид, ключ у владельца, его идентификаторы,
  * исполнитель и статус. Момент открытия — `createdAt`: отдельного поля нет,
- * возраст дела считается от первого появления.
+ * возраст дела считается от первого появления. Срок дела (`expiresAt`)
+ * передаёт владелец; `remindedAt` — отметка последнего напоминания. Оба
+ * необязательны: записи без них разбираются как есть.
  */
 export const TaskState = v.object({
   ...BaseEntityFields,
@@ -62,6 +64,10 @@ export const TaskState = v.object({
   status: TaskStatus,
   outcome: v.optional(TaskOutcome),
   closedAt: v.optional(F.timestamp('закрытия')),
+  expiresAt: v.optional(F.timestamp('до когда дело ждёт')),
+  remindedAt: v.optional(
+    F.timestamp('когда последний раз напомнили исполнителю'),
+  ),
 });
 
 export type TaskState = v.InferOutput<typeof TaskState>;

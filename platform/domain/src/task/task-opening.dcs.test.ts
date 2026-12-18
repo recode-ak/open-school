@@ -121,6 +121,23 @@ describe('TaskOpeningDcs', () => {
     expect(res.opened.map((t) => t.snapshot().createdAt)).toEqual([createdAt]);
   });
 
+  it('срок дела — у новой задачи; у открытой — обновлён', () => {
+    const existing = openFor(A);
+    const expiresAt = T1 + 7 * 24 * 60 * 60 * 1000;
+
+    const res = expectOk(
+      new TaskOpeningDcs([existing]).apply(
+        { ...request([A, B]), expiresAt },
+        ids(),
+        T1,
+      ),
+    );
+
+    expect(res.opened.map((t) => t.snapshot().expiresAt)).toEqual([expiresAt]);
+    expect(res.refreshed).toEqual([existing]);
+    expect(existing.snapshot().expiresAt).toBe(expiresAt);
+  });
+
   it('исполнитель повторён во входе — одна задача', () => {
     const res = expectOk(
       new TaskOpeningDcs([]).apply(request([A, A]), ids(), T1),

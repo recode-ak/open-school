@@ -32,7 +32,11 @@ import {
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
 } from '@o-scl/domain/stream/contract';
-import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
+import {
+  ListMyTasksUcDef,
+  RemindTasksJobDef,
+  TaskModuleDef,
+} from '@o-scl/domain/task/contract';
 import {
   ListUsersUcDef,
   UserModuleDef,
@@ -834,6 +838,66 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
       1,
       STREAM_TASK_KINDS.groupJoinRequest,
     ]);
+  });
+});
+
+describe('OpenSchoolApp: утренняя сводка — дела со своей цепочкой касаний в неё не входят', () => {
+  // Сборка передаёт модулю задач виды владельцев со своими напоминаниями
+  // (К-8): «Учёба стоит», «не занимается», «Завершить анкету». Остальные
+  // давние дела исполнителя — в сводке.
+  const DAY = 86_400_000;
+  const EXECUTOR = '8c8c8c8c-8c8c-48c8-88c8-8c8c8c8c8c8c';
+  let tmp: TempDir;
+  let dir: string;
+
+  beforeEach(async () => {
+    tmp = TempDir.create('open-school-app-remind-tasks-');
+    dir = tmp.path;
+    const at = Date.now() - 10 * DAY;
+    const row = (n: number, kind: string) => ({
+      uuid: `8d8d8d8d-8d8d-48d8-88d8-8d8d8d8d8d0${n}`,
+      kind,
+      key: `case-${n}`,
+      refs: { caseId: `case-${n}` },
+      executorId: EXECUTOR,
+      status: 'open',
+      createdAt: at,
+      updatedAt: at,
+      version: 0,
+    });
+    await mkdir(join(dir, 'task'), { recursive: true });
+    await writeFile(
+      join(dir, 'task', 'tasks.json'),
+      JSON.stringify([
+        row(1, STREAM_TASK_KINDS.groupJoinRequest),
+        row(2, STREAM_TASK_KINDS.studyStalled),
+        row(3, STREAM_TASK_KINDS.studentIdle),
+        row(4, QUESTIONNAIRE_TASK_KINDS.complete),
+      ]),
+    );
+  });
+
+  afterEach(async () => {
+    await apps.delivered();
+    tmp.dispose();
+  });
+
+  test('К-8: напомнено только дело без своей цепочки', async () => {
+    const bundle = apps.build(makeEnv(dir), { logger: new ConsoleLogger() });
+
+    const res = await bundle.apiApp.runJob(
+      TaskModuleDef,
+      RemindTasksJobDef,
+      Trace.forJob(RemindTasksJobDef),
+    );
+
+    expect(res.ok).toBe(true);
+    const rows = JSON.parse(
+      await readFile(join(dir, 'task', 'tasks.json'), 'utf8'),
+    ) as { kind: string; remindedAt?: number }[];
+    expect(
+      rows.filter((r) => r.remindedAt !== undefined).map((r) => r.kind),
+    ).toEqual([STREAM_TASK_KINDS.groupJoinRequest]);
   });
 });
 

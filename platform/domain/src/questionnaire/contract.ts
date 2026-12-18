@@ -54,7 +54,9 @@ export { SkipClarificationUcDef } from './questionnaire/uc/skip-clarification.uc
 export { StartByInviteUcDef } from './questionnaire/uc/start-by-invite.uc';
 export { StartQuestionnaireUcDef } from './questionnaire/uc/start-questionnaire.uc';
 export { QuestionnaireModuleDef } from './questionnaire.module';
+/** Кто: сборка приложения — зависимость модуля задач `selfTouchedKinds`. Зачем: виды со своей цепочкой касаний не входят в утреннюю сводку. */
 export {
+  QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
   QUESTIONNAIRE_TASK_KINDS,
   QuestionnaireTaskRefs,
 } from './questionnaire-tasks.const';

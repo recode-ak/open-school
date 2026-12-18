@@ -16,6 +16,7 @@ import {
   StreamModuleDef,
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream/contract';
+import { RemindTasksJobDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { JsonFile } from 'dmg-core/app';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
@@ -42,10 +43,12 @@ import { waitUntil } from '../helpers/wait-until';
 // - Е-3: Андрею дело «Отзывы после потока» → окно → адресат → назад в окно →
 //   «Назад» — дело с новым «Написано»; написано всем — дела нет;
 // - Е-4: уход Андрея → оба дела окна «ушёл»; возврат — задачи `cancelled`;
-// - Е-5: окно закрылось — карточек нет сразу, сверка — задачи `expired`;
+// - Е-5: окно закрылось — карточек нет сразу, утренняя сводка задач — задачи
+//   `expired` (по сроку дела; сверка отзывов истёкших не закрывает);
 // - Е-6: выпуск — сверки при старте заводят дела тихо;
 // - Е-7: ссылки лежащих «Студент прошёл программу» и «Окно отзывов»;
 // - Е-8: кнопка живой карточки отзывов после закрытия окна — текст окна.
+// Утренняя сводка — `runJob` задания задач, как и сверка.
 // Граница: тексты карточек дословно — тесты кода вкладов и снимки; таблица
 // закрытия задач — реакции и сверка отзывов (домен); «Новое дело» по виду —
 // `tasks.e2e.test.ts`; права записи отзыва — политика `createReview`.
@@ -384,7 +387,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     ]);
   });
 
-  test('Е-5. окно закрылось: карточек отзывов нет сразу, задачи открыты; сверка при старте — обе expired, «Нового дела» нет; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
+  test('Е-5. окно закрылось: карточек отзывов нет сразу, задачи открыты, но не в «Моих задачах»; утренняя сводка после старта — обе expired, «Нового дела» нет; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
     const line = await arrived(mentor(), MENTOR_REVIEW_CASE);
     await arrived(andrey(), ANDREY_REVIEWS_CASE);
     await toCase(mentor(), line);
@@ -396,16 +399,15 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(mentor().last().text).not.toContain(MENTOR_REVIEW_HEAD);
     await andrey().say('/tasks');
     expect(andrey().last().text).not.toContain('✍️ Написано');
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
-      mentorReview,
-      completable,
+    // Задача ещё открыта до прогона, но в «Моих задачах» её уже нет (К-7).
+    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([completable]);
+    expect(await tasksOf(world, mentorReview)).toMatchObject([
+      { status: 'open' },
     ]);
 
     const cases = linesWith(mentor(), NEW_CASE).length;
     world = await world.restart();
-    expectOk(
-      await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
-    );
+    expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
     await world.settled();
 
     expect(await tasksOf(world, mentorReview)).toMatchObject([
@@ -429,7 +431,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     ).toEqual([]);
   });
 
-  test('Е-8. живые карточки отзывов, окно закрылось и сверка прошла: «✍️ Написать отзыв» Андрея и ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
+  test('Е-8. живые карточки отзывов, окно закрылось и утренняя сводка прошла: «✍️ Написать отзыв» Андрея и ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
     const mentorLine = await arrived(mentor(), MENTOR_REVIEW_CASE);
     const andreyLine = await arrived(andrey(), ANDREY_REVIEWS_CASE);
     await toCase(andrey(), andreyLine);
@@ -438,9 +440,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
 
     clockOf(world).advance(7 * DAY + 60 * 60 * 1000);
-    expectOk(
-      await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
-    );
+    expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
     expect(await tasksOf(world, subjectReviews)).toMatchObject([
       { status: 'closed', outcome: 'expired' },
     ]);

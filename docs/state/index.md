@@ -19,9 +19,9 @@
 | Агрегат | 17 |
 | UC | 137 |
 | Реакция на событие | 31 |
-| Задание | 14 |
+| Задание | 15 |
 | Доменное правило | 20 |
-| Событие | 56 |
+| Событие | 58 |
 | Ошибка | 88 |
 
 ### Модуль
@@ -49,7 +49,7 @@
 | [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 3 · [errors.md](open-school/peer-review/errors.md) 5 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 45 · [errors.md](open-school/stream/errors.md) 58 |
-| [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 1 |
+| [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 3 |
 | [Пользователи](open-school/user/index.md) | [errors.md](open-school/user/errors.md) 2 |
 | [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 2 · [errors.md](open-school/wish/errors.md) 10 |
 

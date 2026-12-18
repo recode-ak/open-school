@@ -130,7 +130,7 @@ describe('ReviewCampaignAr.create (бывш. ReviewCampaignFactory.createStudent
     expect(two.snapshot().participants).toEqual([UUIDS.alice, UUIDS.bob]);
   });
 
-  it('событие created из create: peer-review.review-campaign.created с полными данными для UI', () => {
+  it('событие created из create: peer-review.review-campaign.created с полными данными для UI и концом окна', () => {
     const campaign = expectOk(ReviewCampaignAr.create(input(), T0));
     expect(campaign.pullEvents()).toEqual([
       ReviewCampaignEvents.created.make({
@@ -140,6 +140,7 @@ describe('ReviewCampaignAr.create (бывш. ReviewCampaignFactory.createStudent
         subjectId: UUIDS.subject,
         mentorId: UUIDS.mentor,
         subjectOutcome: 'completed_passed',
+        expiresAt: T0 + 7 * 24 * 60 * 60 * 1000,
       }),
     ]);
   });

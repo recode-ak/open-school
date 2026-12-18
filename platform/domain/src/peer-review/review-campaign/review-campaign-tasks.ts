@@ -6,7 +6,8 @@ import type {
 /**
  * Конверты дел окна отзывов — одно правило для реакции на «окно открыто» и
  * сверки: ключ — окно (у вернувшегося окна «ушёл» и «завершил» — разные
- * дела), `refs` — окно, поток и субъект. «Отзыв о подопечном» исполняет
+ * дела), `refs` — окно, поток и субъект, срок — конец окна (дело уходит
+ * из «Моих задач» с окном). «Отзыв о подопечном» исполняет
  * ментор окна, «Отзывы после потока» — субъект (адресат у него есть всегда —
  * ментор).
  */
@@ -24,13 +25,14 @@ export class ReviewCampaignTasks {
   }
 
   private static item(
-    { campaignId, scopeId, subjectId }: ReviewTaskWindow,
+    { campaignId, scopeId, subjectId, expiresAt }: ReviewTaskWindow,
     executorId: string,
   ): ReviewTaskItem {
     return {
       key: campaignId,
       refs: { campaignId, streamId: scopeId, subjectId },
       executorIds: [executorId],
+      expiresAt,
     };
   }
 }

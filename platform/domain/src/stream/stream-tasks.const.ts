@@ -27,6 +27,16 @@ export const STREAM_TASK_KINDS = {
 } as const;
 
 /**
+ * Виды задач потоков со своей цепочкой касаний: напоминают о себе сами
+ * (предупреждения простоя студенту, повтор «не занимается» ментору) —
+ * в утреннюю сводку модуля задач не входят.
+ */
+export const STREAM_SELF_TOUCHED_TASK_KINDS: readonly string[] = [
+  STREAM_TASK_KINDS.studyStalled,
+  STREAM_TASK_KINDS.studentIdle,
+];
+
+/**
  * Форма `refs` задачи по виду: какие идентификаторы потоки кладут в задачу.
  * UI разбирает ими `refs` прежде, чем дочитать карточку у потоков.
  */

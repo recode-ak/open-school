@@ -153,6 +153,7 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
       subjectId,
       mentorId,
       subjectOutcome,
+      expiresAt: state.expiresAt,
     });
     return ok(new ReviewCampaignAr(state, [created]));
   }

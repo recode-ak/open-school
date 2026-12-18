@@ -5,11 +5,7 @@ import {
   type ReviewCampaignState,
   SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review';
-import {
-  CloseTasksUcDef,
-  SyncTasksUcDef,
-  TaskModuleDef,
-} from '@o-scl/domain/task/contract';
+import { SyncTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { CoreErrors, type InputOf, ok } from 'dmg-core';
 import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk, StubFacade, testAppContext } from 'dmg-core/testing';
@@ -19,10 +15,11 @@ import { campaign, DAY, IDS, T0 } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { SyncReviewTasksJob } from './sync-review-tasks.job';
 
-// Т3 Ф6 П-8: сверка дел окон отзывов — окна, истёкшие за 7 суток, закрывает
-// исходом «истекло» (`closeTasks` обоих видов), живые сверяет `syncTasks` по
+// Т3 Ф6 П-8: сверка дел окон отзывов — живые окна сверяет `syncTasks` по
 // виду: ментору — пока не написал, субъекту — пока не написал всем; момент —
-// открытие окна. Конверты — `ReviewCampaignTasks`.
+// открытие окна, срок — конец окна. Дела истёкших окон закрывает «истекло»
+// задание сводки модуля задач (п2 Ф1), не сверка. Конверты —
+// `ReviewCampaignTasks`.
 
 const AT = T0 + 3 * DAY;
 const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
@@ -35,9 +32,9 @@ let ctx: ReturnType<typeof testAppContext>;
 beforeEach(() => {
   campaigns = new ReviewCampaignRepoFake();
   reviews = new ReviewRepoFake();
-  tasks = new StubFacade(TaskModuleDef)
-    .answer(SyncTasksUcDef, () => ok({ opened: 0, closed: 0 }))
-    .answer(CloseTasksUcDef, () => ok({}));
+  tasks = new StubFacade(TaskModuleDef).answer(SyncTasksUcDef, () =>
+    ok({ opened: 0, closed: 0 }),
+  );
   ctx = testAppContext({ at: AT });
 });
 
@@ -56,18 +53,13 @@ const run = async () =>
 
 const calls = () =>
   tasks.received.map(({ def, input }) => [def.name, input] as const);
-/** Входы вызовов одного Def по порядку. */
-const inputsOf = <D extends typeof SyncTasksUcDef | typeof CloseTasksUcDef>(
-  def: D,
-) =>
+/** Вход `syncTasks` вида. */
+const syncOf = (kind: string) =>
   tasks.received
     // `received` не типизирован по Def: отбор — по самому Def
-    .filter((call) => call.def === def)
-    .map(({ input }) => input as InputOf<D>);
-const syncOf = (kind: string) =>
-  inputsOf(SyncTasksUcDef).find((input) => input.kind === kind);
-const closesOf = (key: string) =>
-  inputsOf(CloseTasksUcDef).filter((input) => input.key === key);
+    .filter((call) => call.def === SyncTasksUcDef)
+    .map(({ input }) => input as InputOf<typeof SyncTasksUcDef>)
+    .find((input) => input.kind === kind);
 
 /** Живое окно alice: адресаты субъекта — bob и ментор (2). */
 const live = campaign({ createdAt: T0, participants: [IDS.bob] });
@@ -105,6 +97,7 @@ describe('SyncReviewTasksJob — живые окна', () => {
           refs: refsOf(live),
           executorIds: [IDS.mentor],
           since: T0,
+          expiresAt: live.expiresAt,
         },
       ],
     });
@@ -116,6 +109,7 @@ describe('SyncReviewTasksJob — живые окна', () => {
           refs: refsOf(live),
           executorIds: [IDS.alice],
           since: T0,
+          expiresAt: live.expiresAt,
         },
       ],
     });
@@ -143,7 +137,7 @@ describe('SyncReviewTasksJob — живые окна', () => {
     expect(syncOf(subjectReviews)).toEqual({ kind: subjectReviews, items: [] });
   });
 
-  it('окон нет — syncTasks каждого вида с пустым списком, closeTasks нет', async () => {
+  it('окон нет — syncTasks каждого вида с пустым списком', async () => {
     const report = await run();
 
     expect(report).toEqual({ processed: 2, failed: 0 });
@@ -155,57 +149,27 @@ describe('SyncReviewTasksJob — живые окна', () => {
 });
 
 describe('SyncReviewTasksJob — истёкшие окна', () => {
-  it('истекло 2 дня назад — closeTasks обоих видов «истекло», в сверку живых не входит', async () => {
-    const old = expired(2);
-    campaigns.seed(old);
+  it('окно истекло — в сверку живых не входит, закрытия от сверки нет', async () => {
+    campaigns.seed(expired(2));
 
-    await run();
-
-    expect(closesOf(old.uuid)).toEqual([
-      { kind: mentorReview, key: old.uuid, outcome: 'expired' },
-      { kind: subjectReviews, key: old.uuid, outcome: 'expired' },
-    ]);
-    expect(syncOf(mentorReview)?.items).toEqual([]);
-    expect(syncOf(subjectReviews)?.items).toEqual([]);
-  });
-
-  it('истекло 8 дней назад — вызова closeTasks нет', async () => {
-    campaigns.seed(expired(8));
-
-    await run();
-
-    expect(inputsOf(CloseTasksUcDef)).toEqual([]);
-  });
-
-  it('окно, закрытое возвратом (expiresAt в прошлом, до 7 дней от создания) — «истекло»', async () => {
-    const closedByReturn = campaign({
-      createdAt: T0,
-      expiresAt: T0 + DAY,
-      participants: [],
-      payload: { subjectOutcome: 'dropped', mentorId: IDS.mentor },
-    });
-    campaigns.seed(closedByReturn);
-
-    await run();
-
-    expect(closesOf(closedByReturn.uuid)).toEqual([
-      { kind: mentorReview, key: closedByReturn.uuid, outcome: 'expired' },
-      { kind: subjectReviews, key: closedByReturn.uuid, outcome: 'expired' },
+    expect(await run()).toEqual({ processed: 2, failed: 0 });
+    expect(calls()).toEqual([
+      ['syncTasks', { kind: mentorReview, items: [] }],
+      ['syncTasks', { kind: subjectReviews, items: [] }],
     ]);
   });
 
   it('отказ одного шага не останавливает остальные — сбой в отчёте и лог', async () => {
-    const old = expired(1);
-    campaigns.seed(old, live);
-    tasks.answer(CloseTasksUcDef, ({ kind }) =>
-      kind === mentorReview ? CoreErrors.SERVER_INTERNAL.err() : ok({}),
+    campaigns.seed(live);
+    tasks.answer(SyncTasksUcDef, ({ kind }) =>
+      kind === mentorReview
+        ? CoreErrors.SERVER_INTERNAL.err()
+        : ok({ opened: 0, closed: 0 }),
     );
 
     const report = await run();
 
-    expect(report).toEqual({ processed: 3, failed: 1 });
-    expect(closesOf(old.uuid)).toHaveLength(2);
-    expect(syncOf(mentorReview)?.items).toHaveLength(1);
+    expect(report).toEqual({ processed: 1, failed: 1 });
     expect(syncOf(subjectReviews)?.items).toHaveLength(1);
     expect(ctx.logs.some((l) => l.level === 'error')).toBe(true);
   });

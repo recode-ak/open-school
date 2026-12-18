@@ -4,6 +4,7 @@ import { type Identified, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import {
   expectOk,
+  TEST_NOW,
   TEST_TRACE,
   testAppContext,
   testUuid,
@@ -39,7 +40,12 @@ const row = (
 
 const listOf = (tasks: TaskRepoFake) =>
   new ListMyTasksUc(
-    { app: testAppContext().app, facades: new ModuleFacades(), tasks },
+    {
+      app: testAppContext().app,
+      facades: new ModuleFacades(),
+      tasks,
+      selfTouchedKinds: [],
+    },
     TaskModuleDef,
   );
 
@@ -49,10 +55,7 @@ describe('ListMyTasksUc', () => {
       row(testUuid(1), ME),
       row(testUuid(2), OTHER),
     );
-    const uc = new ListMyTasksUc(
-      { app: testAppContext().app, facades: new ModuleFacades(), tasks },
-      TaskModuleDef,
-    );
+    const uc = listOf(tasks);
 
     const res = await uc.handle(
       { page: 0 },
@@ -118,5 +121,46 @@ describe('ListMyTasksUc — страница дела по виду и ключ�
 
     expect(res.page).toBe(0);
     expect(res.task?.taskId).toBe(testUuid(1));
+  });
+});
+
+describe('ListMyTasksUc — срок дела', () => {
+  it('срок дела наступил час назад, сверки ещё не было — дела нет и в числе задач его нет', async () => {
+    const tasks = new TaskRepoFake().seed(
+      row(testUuid(1), ME, { expiresAt: TEST_NOW - 60 * 60 * 1000 }),
+      row(testUuid(2), ME, { createdAt: T1 }),
+    );
+
+    const res = expectOk(
+      await listOf(tasks).handle(
+        { page: 0 },
+        new UserCaller<Identified>({ uuid: ME }),
+        TEST_TRACE,
+      ),
+    );
+
+    expect(res.total).toBe(1);
+    expect(res.task?.taskId).toBe(testUuid(2));
+  });
+
+  it('«▶️ К задаче» на дело, истёкшее к нажатию, — страница page без него', async () => {
+    const tasks = new TaskRepoFake().seed(
+      row(testUuid(1), ME, { expiresAt: TEST_NOW - 60 * 60 * 1000 }),
+      row(testUuid(2), ME, { createdAt: T1 }),
+    );
+
+    const res = expectOk(
+      await listOf(tasks).handle(
+        { page: 0, task: { kind: KIND, key: testUuid(1) } },
+        new UserCaller<Identified>({ uuid: ME }),
+        TEST_TRACE,
+      ),
+    );
+
+    expect([res.total, res.page, res.task?.taskId]).toEqual([
+      1,
+      0,
+      testUuid(2),
+    ]);
   });
 });
