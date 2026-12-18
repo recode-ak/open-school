@@ -13,8 +13,9 @@ import type { PeerReviewDeps } from '../../peer-review.module';
 type Def = typeof CloseLeftCampaignErDef;
 
 /**
- * Закрытие окна «ушёл» вернувшегося студента: кампании нет (событие обогнало
- * создание, состав был недоступен) — успех без записи; закрыто ли уже окно,
+ * Закрытие окна «ушёл» вернувшегося студента: кампании нет (новая запись;
+ * событие обогнало создание — окно не откроет и `createStudentCampaign`;
+ * состав был недоступен) — успех без записи; закрыто ли уже окно,
  * решает `closeWindow` (идемпотентность — в Ar).
  */
 export class CloseLeftCampaignEr extends ReactionFromDef<Def, PeerReviewDeps> {

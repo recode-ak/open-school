@@ -24,7 +24,8 @@ type Def = typeof CreateStudentCampaignErDef;
 /**
  * Создание кампании по судьбе студента: кампания ключа (поток, студент, вид
  * судьбы) уже есть — успех без записи (идемпотентность); состав потока
- * недоступен — предупреждение и выход без кампании. Исход, адресатов и снимок
+ * недоступен — предупреждение и выход без кампании; запись ухода в составе
+ * уже не «ушёл» (записался снова в наборе, возвращён) — успех без записи. Исход, адресатов и снимок
  * «как кончилась учёба» считает `StudentFateDqs`, кампанию создаёт
  * `ReviewCampaignAr.create`.
  */
@@ -76,6 +77,9 @@ export class CreateStudentCampaignEr extends ReactionFromDef<
     }
 
     const fates = new StudentFateDqs(members.value);
+    // Ушедший уже записался снова или возвращён — окна «ушёл» нет (гонка
+    // реакций: событие возврата обогнало это).
+    if (!isCompleted && !fates.stillLeft(event.payload)) return ok();
     const fate = isCompleted
       ? fates.forCompleted(event.payload)
       : fates.forAbandoned(event.payload);

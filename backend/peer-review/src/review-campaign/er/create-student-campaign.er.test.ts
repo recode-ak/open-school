@@ -297,6 +297,42 @@ describe('CreateStudentCampaignEr — идемпотентность и дегр
   });
 });
 
+// Гонка реакций (leave-return Ф3, ответ на стоп, вариант A): событие ухода
+// дошло, когда запись уже снова «зачислен» (записался в наборе) или «учится»
+// (возвращён ментором), — окна «ушёл» нет, успех без записи.
+describe('CreateStudentCampaignEr — ушедший уже вернулся к моменту реакции', () => {
+  it.each(['enrolled', 'active'] as const)(
+    'abandoned, а запись события в составе — %s: Ok без кампании и без события',
+    async (status) => {
+      streams.answer(GetStreamMembersUcDef, () =>
+        ok(fullMembers({ ...member(SUBJECT, status), studentId: STUDENT })),
+      );
+
+      expectOk(await makeEr().handle(abandoned()));
+
+      expect(stored()).toEqual([]);
+      expect(ctx.published).toEqual([]);
+    },
+  );
+
+  it('abandoned, запись события в составе — abandoned: кампания «ушёл» создана', async () => {
+    streams.answer(GetStreamMembersUcDef, () =>
+      ok(
+        fullMembers({
+          ...member(SUBJECT, 'abandoned', true),
+          studentId: STUDENT,
+        }),
+      ),
+    );
+
+    expectOk(await makeEr().handle(abandoned()));
+
+    expect(stored().map((c) => c.payload.subjectOutcome)).toEqual([
+      'never_started',
+    ]);
+  });
+});
+
 describe('CreateStudentCampaignEr — две записи одного человека', () => {
   const SCOPE_B = '12121212-1212-4212-8212-121212121212';
   const STUDENT_B = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaabb';
