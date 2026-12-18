@@ -1,7 +1,6 @@
 import {
   GetStreamUcDef,
   GetStudentIdleUcDef,
-  type PauseState,
   StudentErrors,
   type TakePauseUcDef,
 } from '@o-scl/domain/stream/contract';

@@ -7,6 +7,8 @@ import type { ExtendablePauseView } from './extendable-pause.types';
  * кончилась сегодня (сроком или занятием; правило дня — у домена, в `offer`).
  */
 export class ExtendablePause {
+  private constructor() {}
+
   /** Продлеваемая пауза; нет — продлевать нечего. */
   static of(pause: PauseState): ExtendablePauseView | undefined {
     if (pause.offer !== 'extend') return undefined;
