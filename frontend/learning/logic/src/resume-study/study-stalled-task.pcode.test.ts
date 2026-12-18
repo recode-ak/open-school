@@ -9,6 +9,7 @@ import {
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
+  DROP_STUDY_AFTER,
   MentoringUiModuleDef,
   MyTasksScreenDef,
   PAUSE_TERM_TEXTS,
@@ -329,7 +330,7 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
     expect(outcome).toEqual({
       kind: 'stayed',
       revision: 2,
-      note: `🚪 Ты покинул учёбу в потоке «${TITLE}». Прогресс сохранён, ментору придёт уведомление. Захочешь вернуться: в этот поток — напиши ментору, в другой — открой курс и выбери поток.`,
+      note: `🚪 Ты покинул учёбу в потоке «${TITLE}». ${DROP_STUDY_AFTER.kept} ${DROP_STUDY_AFTER.back}`,
     });
   });
 

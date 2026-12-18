@@ -11,9 +11,10 @@ import {
 
 // Код прощания «🚪 Ты покинул учёбу» после самовыхода: запись и событие
 // `abandoned` уже в домене; экран читает название потока и признак набора
-// (`getStream`): в наборе хвост прощания свой (SC-9, О-1).
-// Поток не прочитан — данных нет, экран всё равно открыт: уход уже записан.
-// Действия — карточка потока и главное меню.
+// (`getStream`): в наборе хвост прощания свой (SC-9, О-1); основание остаться
+// в группе студентов (`getGroupStanding`, после ухода): нет — строка о
+// выводе из группы (SC-1, К-13). Поток не прочитан — данных нет, экран всё
+// равно открыт: уход уже записан. Действия — карточка потока и главное меню.
 
 const trace = requestTrace('r-act');
 const STREAM = streamId(1);
@@ -26,15 +27,33 @@ const open = (kit: RuntimeKit) =>
 
 describe('прощание «🚪 Ты покинул учёбу» — данные', () => {
   test('поток в наборе прочитан — название и признак набора в данных', async () => {
-    const screen = await open(new StreamsWorld().withStream(streamOf(1)).kit());
+    const screen = await open(
+      new StreamsWorld().withStream(streamOf(1)).withGroupStanding(true).kit(),
+    );
 
     expect(screen.view().data).toEqual({
       streamTitle: 'Поток 1',
       isEnrolling: true,
+      leavesGroup: false,
     });
   });
 
-  test('поток идёт — признак набора ложь', async () => {
+  test('поток идёт, основания остаться в группе нет — признак набора ложь, строка о группе', async () => {
+    const screen = await open(
+      new StreamsWorld()
+        .withStream(streamOf(1, { status: 'active', isEnrolling: false }))
+        .withGroupStanding(false)
+        .kit(),
+    );
+
+    expect(screen.view().data).toEqual({
+      streamTitle: 'Поток 1',
+      isEnrolling: false,
+      leavesGroup: true,
+    });
+  });
+
+  test('основание не прочитано — поля строки о группе нет: о выводе не говорим наугад', async () => {
     const screen = await open(
       new StreamsWorld()
         .withStream(streamOf(1, { status: 'active', isEnrolling: false }))

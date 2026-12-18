@@ -3,6 +3,7 @@ import { TEST_SCHOOL } from '@o-scl/assembly';
 import { REVIEW_TEXT_MAX_LENGTH } from '@o-scl/domain/peer-review/contract';
 import { StudentErrors } from '@o-scl/domain/stream/contract';
 import {
+  AlumniGroupExcludedNotificationDef,
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
   CourseCardScreenDef,
@@ -98,6 +99,8 @@ import {
   StudyProgressScreenDef,
   StudyStepScreenDef,
   TimeZoneScreenDef,
+  TopicGroupExcludedNotificationDef,
+  TopicGroupExcludedOnChoiceNotificationDef,
   TopicRemovalSoonNotificationDef,
   WishConfirmedNotificationDef,
   WishInvitedNotificationDef,
@@ -295,6 +298,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StreamEnrolledScreenDef, 'requested'],
   [StreamEnrolledScreenDef, 'notEnrolled'],
   [StreamLeftScreenDef, 'left'],
+  [StreamLeftScreenDef, 'leftWithBasis'],
   [StreamLeftScreenDef, 'leftEnrolling'],
   [StreamNextScreenDef, 'advanced'],
   [StreamNextScreenDef, 'advancedChosen'],
@@ -559,6 +563,16 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [GroupOutsiderExcludedNotificationDef, 'noLink'],
   [GroupOutsiderExcludedNotificationDef, 'long'],
   [GroupOutsiderExcludedNotificationDef, 'markdown'],
+  [AlumniGroupExcludedNotificationDef, 'withLink'],
+  [AlumniGroupExcludedNotificationDef, 'noLink'],
+  [AlumniGroupExcludedNotificationDef, 'long'],
+  [AlumniGroupExcludedNotificationDef, 'markdown'],
+  [TopicGroupExcludedNotificationDef, 'removed'],
+  [TopicGroupExcludedNotificationDef, 'long'],
+  [TopicGroupExcludedNotificationDef, 'markdown'],
+  [TopicGroupExcludedOnChoiceNotificationDef, 'removed'],
+  [TopicGroupExcludedOnChoiceNotificationDef, 'long'],
+  [TopicGroupExcludedOnChoiceNotificationDef, 'markdown'],
   [StudentEnrolledNotificationDef, 'enrolled'],
   [StudentEnrolledNotificationDef, 'noName'],
   [StudentEnrolledNotificationDef, 'long'],
@@ -598,6 +612,7 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [LapseReportedNotificationDef, 'long'],
   [LapseReportedNotificationDef, 'afterPause'],
   [StudentLapsedNotificationDef, 'lapsed'],
+  [StudentLapsedNotificationDef, 'withBasis'],
   [StudentLapsedNotificationDef, 'long'],
   [StudentLapsedNotificationDef, 'afterPause'],
   [LapseRecordedNotificationDef, 'named'],
@@ -1285,7 +1300,7 @@ const composedWith = async (
   ).messages;
 
 describe('запись на поток — представление', () => {
-  test('слово набирают сразу: у экрана со словом нет варианта «enterKey», «К потоку» есть', async () => {
+  test('слово набирают сразу: у экрана со словом нет варианта «enterKey», «📋 К потоку» есть', async () => {
     const options = optionsOf(await composed(StreamEnrollScreenDef, 'openKey'));
     const names = options.flatMap((option) =>
       'name' in option ? [option.name] : [],
@@ -1293,7 +1308,7 @@ describe('запись на поток — представление', () => {
 
     expect(names).not.toContain('enterKey');
     expect(names).not.toContain('join');
-    expect(options.map((option) => option.label)).toContain('К потоку');
+    expect(options.map((option) => option.label)).toContain('📋 К потоку');
   });
 });
 

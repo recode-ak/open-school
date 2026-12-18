@@ -408,7 +408,7 @@ describe('запись на поток — действия и доступно�
     });
   });
 
-  test('выбывший из идущего потока — слово и «Записаться» отключены текстом LEFT_THIS_STREAM', async () => {
+  test('выбывший из идущего потока — слово и «Записаться» скрыты: путь назад — просьба на карточке, «К потоку» (SC-10, К-17)', async () => {
     const running = { status: 'active', isEnrolling: false } as const;
     const keyScreen = await open(
       new EnrollWorld()
@@ -423,14 +423,12 @@ describe('запись на поток — действия и доступно�
         .kit(),
     );
 
-    expect(actionOf(keyScreen, 'enterKey')?.availability).toEqual({
-      kind: 'disabled',
-      text: StudentErrors.LEFT_THIS_STREAM.label,
-    });
-    expect(actionOf(joinScreen, 'join')?.availability).toEqual({
-      kind: 'disabled',
-      text: StudentErrors.LEFT_THIS_STREAM.label,
-    });
+    for (const screen of [keyScreen, joinScreen]) {
+      expect(actionNames(screen)).toEqual(['community', 'toStream']);
+      expect(actionOf(screen, 'toStream')?.availability).toEqual({
+        kind: 'available',
+      });
+    }
     expect(joinScreen.view().data).toMatchObject({ canApply: false });
   });
 

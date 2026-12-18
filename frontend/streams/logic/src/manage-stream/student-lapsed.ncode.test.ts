@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  GetGroupStandingUcDef,
   GetStreamUcDef,
   GetStudentIdleUcDef,
   StudentErrors,
@@ -23,7 +24,9 @@ const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 // — `listAbandonmentRecipients`, только у записи платформы): название потока
 // — от имени студента (отказ — без него). Была пауза в простое — дни без пауз и
 // её последний день из `getStudentIdle` (К4) для строки «не считая паузы»;
-// не было или отказ чтения — без них. Ссылка — карточка потока.
+// не было или отказ чтения — без них. Основание остаться в группе — от имени
+// студента (`getGroupStanding`): нет — строка о выводе (SC-2, К-13); отказ
+// чтения — без строки. Ссылки — подтверждение просьбы и карточка потока.
 
 const STREAM = streamId(1);
 
@@ -56,19 +59,23 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
 const stubOf = (idle: Record<string, unknown> = {}) =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1, { title: 'Поток 1' })))
-    .answer(GetStudentIdleUcDef, ok(idleOf(idle)));
+    .answer(GetStudentIdleUcDef, ok(idleOf(idle)))
+    .answer(GetGroupStandingUcDef, ok({ hasBasis: true }));
 
 describe('studentLapsed — данные и ссылка', () => {
   test('Н-3. поток — от имени студента; ссылки — подтверждение просьбы вернуться (SC-2) и карточка потока', async () => {
     const stub = stubOf();
 
-    expect(await load(stub)).toEqual(ok({ streamTitle: 'Поток 1' }));
+    expect(await load(stub)).toEqual(
+      ok({ streamTitle: 'Поток 1', leavesGroup: false }),
+    );
     expect(stub.calls).toEqual([
       { uc: 'getStream', input: { streamId: STREAM } },
       {
         uc: 'getStudentIdle',
         input: { streamId: STREAM, studentId: CANDIDATE_RECORD },
       },
+      { uc: 'getGroupStanding', input: {} },
     ]);
     expect(code.links(undefined, payload)).toEqual([
       ReturnRequestConfirmScreenDef.at({ streamId: STREAM }),
@@ -82,14 +89,19 @@ describe('studentLapsed — данные и ссылка', () => {
       err(CoreErrors.SERVER_INTERNAL.make()),
     );
 
-    expect(await load(stub)).toEqual(ok({}));
+    expect(await load(stub)).toEqual(ok({ leavesGroup: false }));
   });
 
   test('пауза в простое — дни без пауз и её последний день: «Занятий не было N дн., не считая паузы по …»', async () => {
     const stub = stubOf({ pauseInIdleLastDay: '2026-12-23' });
 
     expect(await load(stub)).toEqual(
-      ok({ streamTitle: 'Поток 1', days: 34, pauseLastDay: '2026-12-23' }),
+      ok({
+        streamTitle: 'Поток 1',
+        days: 34,
+        pauseLastDay: '2026-12-23',
+        leavesGroup: false,
+      }),
     );
   });
 
@@ -97,6 +109,28 @@ describe('studentLapsed — данные и ссылка', () => {
     const stub = stubOf().answer(
       GetStudentIdleUcDef,
       err(StudentErrors.NOT_FOUND.make()),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({ streamTitle: 'Поток 1', leavesGroup: false }),
+    );
+  });
+
+  test('основания остаться в группе нет — строка о выводе (SC-2, К-13)', async () => {
+    const stub = stubOf().answer(
+      GetGroupStandingUcDef,
+      ok({ hasBasis: false }),
+    );
+
+    expect(await load(stub)).toEqual(
+      ok({ streamTitle: 'Поток 1', leavesGroup: true }),
+    );
+  });
+
+  test('отказ чтения основания — без строки о группе, сообщение уходит', async () => {
+    const stub = stubOf().answer(
+      GetGroupStandingUcDef,
+      err(CoreErrors.SERVER_INTERNAL.make()),
     );
 
     expect(await load(stub)).toEqual(ok({ streamTitle: 'Поток 1' }));

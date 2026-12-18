@@ -31,7 +31,9 @@ type EnrollData = DataOf<Enroll>;
  * Код экрана записи: набор, вход и слово — из ответа `getStream`, запись
  * человека в этом потоке — из `getStudentInStream` (самая новая); экран их не
  * пересчитывает (D-72).
- * Запись этого потока в учёбе — своё состояние: оба способа записи скрыты.
+ * Запись этого потока в учёбе — своё состояние: оба способа записи скрыты;
+ * ушёл из этого идущего потока — тоже скрыты: путь назад — просьба на
+ * карточке, строка экрана — текст отказа правила (SC-10).
  * `canApply` — единственное место правила «своя запись не мешает подать
  * запись» (нет записи, отклонена, ушёл из потока в наборе); вид его только
  * читает.
@@ -105,6 +107,16 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
     return category === 'abandoned' && enrolling;
   }
 
+  /**
+   * Ушёл из этого идущего потока: записаться нельзя, путь назад — просьба на
+   * карточке потока (SC-10) — кнопок записи нет, только «К потоку».
+   */
+  private static leftRunning(data: EnrollData): boolean {
+    return (
+      data.ownCategory === 'abandoned' && data.acceptsEntry && !data.isEnrolling
+    );
+  }
+
   /** @param communityUrl Группа сообщества школы: связь с ментором без ника. */
   constructor(private readonly communityUrl: string) {
     super();
@@ -142,6 +154,8 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
     enterKey: ({ data }) => {
       if (!data.requiresEnrollmentKey) return Availability.hidden();
       if (data.enrolledHere) return Availability.hidden();
+      if (StreamEnrollScreenCode.leftRunning(data))
+        return Availability.hidden();
       const busy = StreamEnrollScreenCode.busyNote(data);
       if (busy !== undefined) return Availability.disabled(busy);
       return data.lockedUntil === undefined
@@ -151,6 +165,8 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
     join: ({ data }) => {
       if (data.requiresEnrollmentKey) return Availability.hidden();
       if (data.enrolledHere) return Availability.hidden();
+      if (StreamEnrollScreenCode.leftRunning(data))
+        return Availability.hidden();
       const busy = StreamEnrollScreenCode.busyNote(data);
       return busy === undefined
         ? Availability.yes()

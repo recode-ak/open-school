@@ -129,6 +129,8 @@ export { StreamNextChosenScreenDef } from './streams/choose-next/stream-next-cho
 export { STREAM_NEXT_TEXTS } from './streams/choose-next/stream-next-data';
 export { StudyOutcomeNotificationDef } from './streams/choose-next/study-outcome.notification';
 export { StudyOutcomeChangedNotificationDef } from './streams/choose-next/study-outcome-changed.notification';
+export { TopicGroupExcludedNotificationDef } from './streams/choose-next/topic-group-excluded.notification';
+export { TopicGroupExcludedOnChoiceNotificationDef } from './streams/choose-next/topic-group-excluded-on-choice.notification';
 export { DecideEnrollmentRequestStoryDef } from './streams/decide-enrollment-request/decide-enrollment-request.story';
 export { EnrollmentApprovedNotificationDef } from './streams/decide-enrollment-request/enrollment-approved.notification';
 export { EnrollmentDeclinedNotificationDef } from './streams/decide-enrollment-request/enrollment-declined.notification';
@@ -175,6 +177,7 @@ export { StudentReinstatedNotificationDef } from './streams/reinstate-student/st
 export { RequestReturnStoryDef } from './streams/request-return/request-return.story';
 export { ReturnRequestConfirmScreenDef } from './streams/request-return/return-request-confirm.screen';
 export { ReturnRequestSentScreenDef } from './streams/request-return/return-request-sent.screen';
+export { AlumniGroupExcludedNotificationDef } from './streams/review-alumni/alumni-group-excluded.notification';
 export { AlumniReviewScreenDef } from './streams/review-alumni/alumni-review.screen';
 export { AlumniReviewDueNotificationDef } from './streams/review-alumni/alumni-review-due.notification';
 export { ReviewAlumniStoryDef } from './streams/review-alumni/review-alumni.story';
@@ -187,6 +190,7 @@ export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
   DROP_STUDY_AFTER,
   DROP_STUDY_AFTER_ENROLLING,
+  GROUP_LEAVE_LINE,
   IDLE_MENTOR_ADVICE,
   IDLE_PAUSE_TEXTS,
   KEEP_TERM_TEXTS,
@@ -203,6 +207,7 @@ export {
 } from './streams/shared/return-request-data';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
 export {
+  GROUP_EXCLUDED_TEXTS,
   GROUP_OUTSIDER_NOTES,
   GROUP_REQUEST_TEXTS,
 } from './streams/shared/student-group-data';

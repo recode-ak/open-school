@@ -15,6 +15,7 @@ import {
   DropStudentUcDef,
   EnrollStudentUcDef,
   GetGroupInviteUcDef,
+  GetGroupStandingUcDef,
   GetStreamMembersUcDef,
   GetStreamUcDef,
   GetStudentInStreamUcDef,
@@ -54,6 +55,8 @@ import { StreamsTestSet } from './streams-test-set.test-kit';
 // в `EnrollWorld` (`streams-enroll-world.test-kit.ts`). Ссылку школы в группу
 // студентов (`getGroupInvite`) мир отдаёт из `withGroupInvite` как есть:
 // есть ли у человека основание, решает домен, экраны это не пересчитывают.
+// Основание остаться в группе (`getGroupStanding`) — из `withGroupStanding`;
+// без вызова чтение отказывает сбоем ядра.
 // Заявки в идущий поток: `withRequests` — ждущие заявки потока (ответ
 // `listEnrollmentRequests`, давние первыми, как отдаёт домен), чтение
 // отказывает `ACCESS_DENIED`, если зритель не ментор потока
@@ -388,6 +391,8 @@ export class StreamsWorld {
     | undefined;
   /** Ссылка школы в группу студентов — ответ `getGroupInvite`; нет — ответ пустой (у человека нет основания или школа ссылки не задала). */
   groupInvite: string | undefined;
+  /** Ответ `getGroupStanding` — есть ли основание остаться в группе; нет — чтение отказывает. */
+  groupStanding: boolean | undefined;
   /**
    * Место модуля мира в курсе для `getModulePlace`: `next` — следующий модуль,
    * `last` — модуль последний, `refused` — чтение отказывает, `unknown` — чтение
@@ -546,6 +551,12 @@ export class StreamsWorld {
   /** Место модуля неизвестно: `getModulePlace` отвечает успешно, но пусто (`ok(undefined)`). */
   withUnknownModulePlace(): this {
     this.modulePlace = 'unknown';
+    return this;
+  }
+
+  /** `getGroupStanding` отвечает признаком основания; без вызова — отказ чтения. */
+  withGroupStanding(hasBasis: boolean): this {
+    this.groupStanding = hasBasis;
     return this;
   }
 
@@ -719,6 +730,11 @@ export class StreamsWorld {
       const reviewsCount = this.reviews.get(id) ?? 0;
       return ok({ hasReviews: reviewsCount > 0, reviewsCount });
     });
+    kit.ucs.answer(GetGroupStandingUcDef, () =>
+      this.groupStanding === undefined
+        ? refuse(CoreErrors.SERVER_INTERNAL.make())
+        : ok({ hasBasis: this.groupStanding }),
+    );
     kit.ucs.answer(GetGroupInviteUcDef, () =>
       ok(this.groupInvite === undefined ? {} : { inviteUrl: this.groupInvite }),
     );

@@ -1,4 +1,5 @@
 import {
+  AlumniGroupExcludedNotificationDef,
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
   CompletableTaskPlugDef,
@@ -58,6 +59,8 @@ import {
   StudentReinstatedNotificationDef,
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
+  TopicGroupExcludedNotificationDef,
+  TopicGroupExcludedOnChoiceNotificationDef,
   TopicRemovalSoonNotificationDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
@@ -339,6 +342,27 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./review-outsiders/group-outsider-excluded.ncode')
         ).GroupOutsiderExcludedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      AlumniGroupExcludedNotificationDef,
+      async () =>
+        new (
+          await import('./review-alumni/alumni-group-excluded.ncode')
+        ).AlumniGroupExcludedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      TopicGroupExcludedNotificationDef,
+      async () =>
+        new (
+          await import('./choose-next/topic-group-excluded.ncode')
+        ).TopicGroupExcludedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      TopicGroupExcludedOnChoiceNotificationDef,
+      async () =>
+        new (
+          await import('./choose-next/topic-group-excluded-on-choice.ncode')
+        ).TopicGroupExcludedOnChoiceNotificationCode(),
     ),
     CodeLoader.plug(
       GroupJoinTaskPlugDef,

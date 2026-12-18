@@ -1,4 +1,7 @@
-import { GroupOutsiderExcludedNotificationDef } from '@o-scl/ui';
+import {
+  GROUP_EXCLUDED_TEXTS,
+  GroupOutsiderExcludedNotificationDef,
+} from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
 
 /**
@@ -11,10 +14,9 @@ import { NotificationPresenter } from 'dmg-ui/chat-ui';
 export const GroupOutsiderExcludedView = NotificationPresenter.for(
   GroupOutsiderExcludedNotificationDef,
   ({ note, requestUrl }) => {
-    const way =
-      'Вернуться можно: запишешься на поток — войдёшь в группу сам, потоки — в разделе «Школа».';
+    const way = GROUP_EXCLUDED_TEXTS.enrollBack;
     return [
-      '🚪 Ты больше не в группе студентов школы',
+      GROUP_EXCLUDED_TEXTS.title,
       'Организаторы сверяют группу по общему правилу: она — для студентов потоков школы, её менторов и организаторов.',
       ...(note === undefined ? [] : [`📝 От организатора: ${note}`]),
       requestUrl === undefined

@@ -16,6 +16,7 @@ import {
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
 import {
   GROUP_EXAMPLE_IDS,
+  GROUP_EXCLUDED_TEXTS,
   OrganizerNoteField,
 } from '../shared/student-group-data';
 
@@ -51,7 +52,7 @@ export const GroupOutsiderExcludedNotificationDef = NotificationDef.define({
   }),
   actions: {
     askBack: {
-      label: '🙋 Попроситься обратно',
+      label: GROUP_EXCLUDED_TEXTS.askBack,
       description:
         'Ссылка школы на группу с заявкой — исключённый просится обратно, организаторы увидят просьбу; адреса нет — кнопки нет.',
       link: 'requestUrl',

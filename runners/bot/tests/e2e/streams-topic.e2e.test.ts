@@ -70,6 +70,9 @@ const WHAT_NEXT = '🤔 Что дальше?';
 const WANTS_NEXT = '🎯 Хочу учиться дальше';
 const WANTS_REPEAT = '🔁 Хочу повторить';
 const MANUAL_TOPIC = 'Общий разговор';
+/** Заголовок сообщения о выводе из группы и кнопка хаба школы. */
+const EXCLUDED = '🚪 Ты больше не в группе студентов школы';
+const SCHOOL = 'Школа';
 
 const learner = (key: string, name: string, telegramId: number): PersonDef => ({
   key,
@@ -146,6 +149,12 @@ describe('E2E: тема потока в группе студентов', () => 
 
   const adv = () => world.person(ADV_TG);
   const not = () => world.person(NOT_TG);
+  /** Сообщения «Ты больше не в группе студентов школы» в чате человека. */
+  const excludedNotes = (tg: number) =>
+    world
+      .person(tg)
+      .lines()
+      .filter((line) => line.text.includes(EXCLUDED));
 
   const clock = () => {
     const { clock: current } = world.app;
@@ -197,7 +206,10 @@ describe('E2E: тема потока в группе студентов', () => 
     );
   };
 
-  const chooseNext = async (tg: number, preference: 'wants_next') => {
+  const chooseNext = async (
+    tg: number,
+    preference: 'wants_next' | 'wants_repeat' | 'undecided',
+  ) => {
     expectOk(
       await world.app.apiApp.dispatch(
         StreamModuleDef,
@@ -298,7 +310,7 @@ describe('E2E: тема потока в группе студентов', () => 
     );
   });
 
-  test('срок темы — день из сообщения: за минуту до его начала Job тему не трогает, в начале дня удаляет; исключены выпускники без выбора, остались выбравший и ментор; никому ничего не пишут; повторный прогон пуст', async () => {
+  test('срок темы — день из сообщения: за минуту до его начала Job тему не трогает, в начале дня удаляет; исключены выпускники без выбора — каждому одно «Ты больше не в группе» с «Что дальше?» (К-15), остались выбравший и ментор — им ничего; повторный прогон пуст', async () => {
     await completeTopicStream();
     const warned = [adv().lines().length, not().lines().length];
 
@@ -327,14 +339,63 @@ describe('E2E: тема потока в группе студентов', () => 
     for (const tg of [STAYER_TG, MENTOR2_TG]) {
       expect(exclusionsOf('banChatMember', tg)).toEqual([]);
     }
-    expect([adv().lines().length, not().lines().length]).toEqual(warned);
+    await waitUntil(
+      () =>
+        excludedNotes(ADV_TG).length > 0 && excludedNotes(NOT_TG).length > 0,
+    );
+    await world.settled();
+    for (const tg of [ADV_TG, NOT_TG]) {
+      const notes = excludedNotes(tg);
+      expect(notes).toHaveLength(1);
+      expect(notes[0]?.text).toContain(`«${TOPIC_TITLE}» удалена`);
+      expect(notes[0]?.keyboard.flat().map((button) => button.text)).toEqual([
+        WHAT_NEXT,
+        SCHOOL,
+      ]);
+    }
+    expect([adv().lines().length, not().lines().length]).toEqual(
+      warned.map((count) => count + 1),
+    );
     expect(world.person(STAYER_TG).lines()).toEqual([]);
+    expect(excludedNotes(MENTOR2_TG)).toEqual([]);
 
     const journal = world.api.journal.length;
     await runRemoval();
     await world.settled();
 
     expect(world.api.journal).toHaveLength(journal);
+  }, 15_000);
+
+  test('после удаления темы выбор с основанием («повторить») — тишина; «Пока не решил» — исключение и одно «Ты больше не в группе» с «Что дальше?» (К-15, П-5)', async () => {
+    await completeTopicStream();
+    clock().set(REMOVAL_START);
+    await runRemoval();
+    await waitUntil(() => excludedNotes(NOT_TG).length > 0);
+    await world.settled();
+    expect(exclusionsOf('banChatMember', STAYER_TG)).toEqual([]);
+
+    await chooseNext(STAYER_TG, 'wants_repeat');
+    await world.settled();
+
+    expect(exclusionsOf('banChatMember', STAYER_TG)).toEqual([]);
+    expect(world.person(STAYER_TG).lines()).toEqual([]);
+
+    await chooseNext(STAYER_TG, 'undecided');
+    await waitUntil(
+      () =>
+        excludedNotes(STAYER_TG).length > 0 &&
+        exclusionsOf('unbanChatMember', STAYER_TG).length > 0,
+    );
+    await world.settled();
+
+    expect(exclusionsOf('banChatMember', STAYER_TG)).toHaveLength(1);
+    const notes = excludedNotes(STAYER_TG);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]?.text).toContain(`«${TOPIC_TITLE}» удалена`);
+    expect(notes[0]?.keyboard.flat().map((button) => button.text)).toEqual([
+      WHAT_NEXT,
+      SCHOOL,
+    ]);
   }, 15_000);
 
   test('за двое суток до удаления — напоминание: выпускникам без выбора одно личное с днём и «Что дальше?»; выбравший «дальше» и менторы — ничего; до окна тихо; повторный прогон пуст', async () => {

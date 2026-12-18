@@ -5,6 +5,8 @@ import { StreamNextView } from './choose-next/stream-next.view';
 import { StreamNextChosenView } from './choose-next/stream-next-chosen.view';
 import { StudyOutcomeView } from './choose-next/study-outcome.view';
 import { StudyOutcomeChangedView } from './choose-next/study-outcome-changed.view';
+import { TopicGroupExcludedView } from './choose-next/topic-group-excluded.view';
+import { TopicGroupExcludedOnChoiceView } from './choose-next/topic-group-excluded-on-choice.view';
 import { EnrollmentApprovedView } from './decide-enrollment-request/enrollment-approved.view';
 import { EnrollmentDeclinedView } from './decide-enrollment-request/enrollment-declined.view';
 import { EnrollmentRequestView } from './decide-enrollment-request/enrollment-request.view';
@@ -37,6 +39,7 @@ import { StreamModulePickView } from './new-stream/stream-module-pick.view';
 import { StudentReinstatedView } from './reinstate-student/student-reinstated.view';
 import { ReturnRequestConfirmView } from './request-return/return-request-confirm.view';
 import { ReturnRequestSentView } from './request-return/return-request-sent.view';
+import { AlumniGroupExcludedView } from './review-alumni/alumni-group-excluded.view';
 import { AlumniReviewView } from './review-alumni/alumni-review.view';
 import { AlumniReviewDueView } from './review-alumni/alumni-review-due.view';
 import { GroupOutsiderExcludedView } from './review-outsiders/group-outsider-excluded.view';
@@ -108,5 +111,8 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   ReturnRequestSentView,
   ReturnRequestView,
   ReturnDeclinedView,
+  AlumniGroupExcludedView,
+  TopicGroupExcludedView,
+  TopicGroupExcludedOnChoiceView,
   // gen:views
 ]);
