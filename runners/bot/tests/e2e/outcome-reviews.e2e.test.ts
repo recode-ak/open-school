@@ -117,7 +117,9 @@ const STALE_ANSWER = 'Кнопка устарела.';
 const REVIEW_TEXT = 'Андрей разбирался в задачах сам и помогал другим.';
 
 const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
-const { outcomeDue } = STREAM_TASK_KINDS;
+// Поток мира после итога Андрея никого больше не учит — у ментора дело
+// «поток можно завершить» (п5 Ф2); его ветки — свои тесты.
+const { outcomeDue, completable } = STREAM_TASK_KINDS;
 
 /** Ряды клавиатуры сообщения: подписи кнопок по рядам. */
 const rowsOf = (line: BotChatLine): string[][] =>
@@ -292,8 +294,8 @@ describe('итог из дела «Пора поставить итог» (BotWo
     expect(answer?.text).toContain(OUTCOME_SET);
     expect(answer?.text).not.toContain(OUTCOME_HEAD);
     expect(
-      await settledTaskKinds(world.app, MENTOR_TG, [mentorReview]),
-    ).toEqual([mentorReview]);
+      await settledTaskKinds(world.app, MENTOR_TG, [mentorReview, completable]),
+    ).toEqual([mentorReview, completable]);
     expect(await tasksOf(world, outcomeDue)).toMatchObject([
       { key: RECORD, status: 'closed', outcome: 'done' },
     ]);
@@ -335,7 +337,9 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(after).toContain(SENT);
     expect(after).toContain(NOTIFIED);
     expect(after).not.toContain(MENTOR_REVIEW_HEAD);
-    expect(await settledTaskKinds(world.app, MENTOR_TG, [])).toEqual([]);
+    expect(await settledTaskKinds(world.app, MENTOR_TG, [completable])).toEqual(
+      [completable],
+    );
     expect(await tasksOf(world, mentorReview)).toMatchObject([
       { status: 'closed', outcome: 'done' },
     ]);
@@ -360,7 +364,10 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
     await andrey().press(BACK);
     expect(andrey().last().text).toContain(writtenOf(1));
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([mentorReview]);
+    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
+      mentorReview,
+      completable,
+    ]);
 
     const campaignId = await campaignIdOf(world, subjectReviews);
     await reviewTo(world, campaignId, MARINA_USER);
@@ -371,7 +378,10 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(await tasksOf(world, subjectReviews)).toMatchObject([
       { status: 'closed', outcome: 'done' },
     ]);
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([mentorReview]);
+    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
+      mentorReview,
+      completable,
+    ]);
   });
 
   test('Е-5. окно закрылось: карточек отзывов нет сразу, задачи открыты; сверка при старте — обе expired, «Нового дела» нет; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
@@ -386,7 +396,10 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(mentor().last().text).not.toContain(MENTOR_REVIEW_HEAD);
     await andrey().say('/tasks');
     expect(andrey().last().text).not.toContain('✍️ Написано');
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([mentorReview]);
+    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
+      mentorReview,
+      completable,
+    ]);
 
     const cases = linesWith(mentor(), NEW_CASE).length;
     world = await world.restart();

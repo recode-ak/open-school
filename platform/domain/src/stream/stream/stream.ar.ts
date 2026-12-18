@@ -13,13 +13,18 @@ import {
 } from 'dmg-core';
 import * as v from 'valibot';
 import type { SchoolDay } from '../school-day';
-import { STUDENT_GROUP_KEY } from '../student-group.const';
+import { DAY_MS, STUDENT_GROUP_KEY } from '../student-group.const';
 import type { StudentGroupKey } from '../student-group.types';
 import { DEFAULT_IDLE_TERM_DAYS } from '../study-term';
 import { StreamErrors } from './stream.errors';
 import { StreamEvents } from './stream.events';
 import { StreamState } from './stream.state';
-import type { StepPlace, StreamEntry } from './stream.types';
+import {
+  START_DUE_AT,
+  type StartDue,
+  type StepPlace,
+  type StreamEntry,
+} from './stream.types';
 import type { EditableField, StreamEdit } from './stream-edit.types';
 import { StreamEditChange } from './stream-edit-change';
 
@@ -494,6 +499,44 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
       : { community: STUDENT_GROUP_KEY, topic };
   }
 
+  /**
+   * Момент «пора запустить»: первый `START_DUE_AT` (UTC) не раньше начала
+   * дня старта по зоне школы — первый прогон задания дня старта. С него дело
+   * ментору ждёт.
+   */
+  startDueAt(day: SchoolDay): Timestamp {
+    const { startDate } = this.state;
+    // `dayOf` всегда отдаёт настоящий день, `startOf` для него определён.
+    const dayStart = day.startOf(day.dayOf(startDate)) ?? startDate;
+    const utc = new Date(dayStart);
+    const due = Date.UTC(
+      utc.getUTCFullYear(),
+      utc.getUTCMonth(),
+      utc.getUTCDate(),
+      START_DUE_AT.hour,
+      START_DUE_AT.minute,
+    );
+    return due >= dayStart ? due : due + DAY_MS;
+  }
+
+  /**
+   * Пора ли запустить поток в момент `at`: поток в наборе и наступил момент
+   * «пора» (`startDueAt`). Одно правило для задания дня старта, сверки дел,
+   * реакции на перенос старта и признака чтения.
+   */
+  isStartDue(day: SchoolDay, at: Timestamp): boolean {
+    return this.isEnrolling() && at >= this.startDueAt(day);
+  }
+
+  /**
+   * «Пора запустить» для показа: `today` — день старта по зоне школы сегодня,
+   * `past` — прошёл; не пора — `undefined`.
+   */
+  startDue(day: SchoolDay, at: Timestamp): StartDue | undefined {
+    if (!this.isStartDue(day, at)) return undefined;
+    return day.dayOf(at) === day.dayOf(this.state.startDate) ? 'today' : 'past';
+  }
+
   /** Можно ли заменить снимок контента: поток в наборе или идёт. */
   canSyncContent(): boolean {
     return SYNCABLE_STATUSES.includes(this.state.status);
@@ -506,11 +549,14 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   // ── Переходы ──
 
-  /** Запуск: набор → идёт. */
+  /** Запуск: набор → идёт, событие `launched` — один раз на поток. */
   activate(
     at: Timestamp,
   ): Result<void, RejectOf<typeof StreamArDef, 'activate'>> {
-    return this.transition('activate', at, () => ok());
+    return this.transition('activate', at, (_, emit) => {
+      emit(StreamEvents.launched.make({ streamId: this.state.uuid }));
+      return ok();
+    });
   }
 
   /**
@@ -632,8 +678,9 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    * действующим (`idleTermDays()`), а не с сырым полем. Отказ по
    * замку отменяет и тексты той же правки. Ничего не прислано —
    * `unchanged` при любом статусе; те же значения — `unchanged`: версия
-   * и `updatedAt` не растут. Событий нет: новый срок действует со
-   * следующего обхода.
+   * и `updatedAt` не растут. Смена старта — событие `startRescheduled`
+   * (повод сверить дело «пора запустить»); у прочих полей событий нет:
+   * новый срок действует со следующего обхода.
    */
   edit(
     change: StreamEdit,
@@ -656,9 +703,12 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     if (changed.includes('idleTermDays') && !this.isIdleTermEditable()) {
       return IDLE_TERM_CLOSED.err();
     }
-    return this.change(at, (draft) => {
+    return this.change(at, (draft, emit) => {
       for (const field of changed) {
         edit.writeField(draft, field, at);
+      }
+      if (changed.includes('startDate')) {
+        emit(StreamEvents.startRescheduled.make({ streamId: this.state.uuid }));
       }
       return ok('changed');
     });

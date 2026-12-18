@@ -7,6 +7,7 @@ import {
   GetStreamUcDef,
   GetStudentInStreamUcDef,
   InactivitySweepJobDef,
+  STREAM_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
@@ -335,12 +336,15 @@ describe('срок без занятий: цепочка до записи «п�
     // Дела простоя закрыты; окно «ушёл» открыло обоим по делу отзыва (Т3 Ф6)
     // — виды задач в домене, тексты карточек — у вкладов отзывов.
     const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
+    // Андрей был последним учащимся потока — у ментора ещё дело «поток можно
+    // завершить» (п5 Ф2).
+    const { completable } = STREAM_TASK_KINDS;
     expect(
       await settledTaskKinds(world.app, ANDREY_TG, [subjectReviews]),
     ).toEqual([subjectReviews]);
     expect(
-      await settledTaskKinds(world.app, MENTOR_TG, [mentorReview]),
-    ).toEqual([mentorReview]);
+      await settledTaskKinds(world.app, MENTOR_TG, [mentorReview, completable]),
+    ).toEqual([mentorReview, completable]);
 
     // Карточки дел отзывов говорят «перестал учиться», а не «покинул».
     await tapOn(mentor(), mentorCase[0] as BotChatLine, TO_TASK);

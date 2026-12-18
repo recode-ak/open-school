@@ -19,6 +19,16 @@ export type StreamStudentFact = {
   readonly neverStarted: boolean;
 };
 
+/**
+ * Кто мешает завершить идущий поток (SC-4): записи без итога — учатся,
+ * зачислены или на паузе (`userId`, давние первыми) — и число ждущих заявок.
+ * Пусто и ноль — завершать можно.
+ */
+export type CompletionBlockers = {
+  readonly withoutOutcome: readonly string[];
+  readonly requests: number;
+};
+
 /** Факт об участнике потока: запись без заявки и отклонённой заявки. */
 export type StreamMemberFact = Omit<StreamStudentFact, 'status'> & {
   readonly status: MemberStatus;
@@ -39,3 +49,14 @@ export type StepPlace = {
 
 /** Вход в поток для записи: вид входа открытого потока или `closed` — записаться нельзя. */
 export type StreamEntry = StudentEntry | 'closed';
+
+/**
+ * Час «пора запустить» по UTC (09:00 школы в UTC+5; расписания — в UTC,
+ * D-90): расписание задания дня старта и правило `StreamAr.isStartDue` —
+ * одно знание. Момент «пора» — первый такой момент не раньше начала дня
+ * старта по зоне школы: первый прогон задания в день старта.
+ */
+export const START_DUE_AT = { hour: 4, minute: 0 } as const;
+
+/** «Пора запустить» в наборе: день старта сегодня или уже прошёл. */
+export type StartDue = 'today' | 'past';

@@ -144,6 +144,40 @@ export const StreamCardFields = {
   ),
   activeStudentId: v.optional(F.uuid('живой записи студента в этом потоке')),
   groupInviteUrl: v.optional(GroupInviteUrlField),
+  completionBlockers: v.optional(
+    v.pipe(
+      v.object({
+        withoutOutcome: v.pipe(
+          v.array(F.uuid('студента без итога')),
+          v.description(
+            'Студенты без итога — учатся, зачислены или на паузе, давние первыми',
+          ),
+        ),
+        requests: v.pipe(
+          v.number(),
+          v.integer(),
+          v.minValue(0),
+          v.description('Ждущих решения заявок в поток'),
+        ),
+      }),
+      v.description(
+        'Кто мешает завершить поток — из `getStream`, только при праве завершить: есть — «✅ Завершить» отключена с причиной',
+      ),
+    ),
+  ),
+  memberNames: v.optional(
+    v.pipe(
+      v.array(
+        v.object({
+          userId: F.uuid('студента потока'),
+          name: v.pipe(v.string(), v.description('Имя студента в профиле')),
+        }),
+      ),
+      v.description(
+        'Имена студентов потока из профилей — только при праве завершить: причина «Поток пока не завершить» и отказ после нажатия называют мешающих по ним; профиля нет — строки нет',
+      ),
+    ),
+  ),
   requestsCount: v.optional(
     v.pipe(
       v.number(),

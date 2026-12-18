@@ -14,6 +14,7 @@ import {
 import { StreamIdleTermVo } from '../../study-term';
 import { StreamArDef } from '../stream.ar';
 import { StreamErrors } from '../stream.errors';
+import { StreamEvents } from '../stream.events';
 import { StreamPolicy } from '../stream.policy';
 import { StreamRules } from '../stream.rules';
 import { StreamState } from '../stream.state';
@@ -84,4 +85,5 @@ export const EditStreamUcDef = UseCaseDef.define({
     StreamErrors.IDLE_TERM_CLOSED,
     StreamErrors.ARCHIVED_READONLY,
   ],
+  emits: [StreamEvents.startRescheduled],
 });

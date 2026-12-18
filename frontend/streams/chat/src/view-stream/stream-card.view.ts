@@ -39,10 +39,21 @@ export const StreamCardView = ScreenPresenter.of(StreamCardScreenDef, {
         ? { ...option, label: `${option.label} (${data.requestsCount})` }
         : option,
     );
+    // Отключённая «Завершить» (завершать рано, SC-4) — не в ряду управления, а
+    // своим рядом внизу, где беседа ставит отключённые; доступная — на прежнем
+    // месте.
+    const completeBlocked = labelled.some(
+      (option) => option.kind === 'disabled' && option.name === 'complete',
+    );
     const options = ViewRows.of(labelled)
       .join('about', ['details', 'reviews'])
       .join('people', ['students', 'profile'])
-      .join('manage', ['edit', 'activate', 'complete', 'archive'])
+      .join(
+        'manage',
+        completeBlocked
+          ? ['edit', 'activate', 'archive']
+          : ['edit', 'activate', 'complete', 'archive'],
+      )
       .join('exits', ['myStreams', 'mainMenu']).options;
     const text = new TextBuilder()
       .bold(`📋 «${data.title}»`)

@@ -13,6 +13,7 @@ import {
 import {
   GetGroupJoinRequestUcDef,
   GetGroupOutsiderUcDef,
+  GetStreamMembersUcDef,
   GetStreamUcDef,
   GetStudentIdleUcDef,
   GetStudentProgressUcDef,
@@ -292,6 +293,67 @@ const OUTCOME_REFS = {
   userId: STUDENT,
   streamId: STREAM,
 } as const;
+
+// — пора запустить поток (ментор) —
+
+const START_DUE_REFS = { streamId: STREAM } as const;
+/** Старт сегодня в 19:00 по школе (UTC+5): «сейчас» — 14:00 школы. */
+const START_TODAY = Date.UTC(2026, 11, 15, 14);
+
+/** Записанные потока — как в выходе `getStreamMembers`: `count` зачисленных. */
+const enrolledOf = (count: number) =>
+  Array.from({ length: count }, (_, n) => ({
+    studentId: `00000000-0000-4000-8000-0000000e1${String(n).padStart(3, '0')}`,
+    userId: `00000000-0000-4000-8000-0000000a1${String(n).padStart(3, '0')}`,
+    status: 'enrolled' as const,
+    neverStarted: true,
+    inProgress: true,
+  }));
+
+/** Поток в наборе, ментор вправе запустить, «пора»; записано `count`. */
+const answerStartDue =
+  (startDue: 'today' | 'past', startDate: number, count: number) =>
+  (kit: RuntimeKit) => {
+    reply(kit, GetStreamUcDef, {
+      ...STREAM_VIEW,
+      status: 'enrollment',
+      startDate,
+      canManage: true,
+      canActivate: true,
+      startDue,
+    });
+    reply(kit, GetStreamMembersUcDef, {
+      mentorId: MENTOR,
+      students: enrolledOf(count),
+    });
+  };
+
+// — поток можно завершить (ментор) —
+
+/** Студенты идущего потока — как в выходе `getStreamMembers`: у всех итог. */
+const settledOf = (count: number) =>
+  Array.from({ length: count }, (_, n) => ({
+    studentId: `00000000-0000-4000-8000-0000000e2${String(n).padStart(3, '0')}`,
+    userId: `00000000-0000-4000-8000-0000000a2${String(n).padStart(3, '0')}`,
+    status: 'advanced' as const,
+    neverStarted: false,
+    inProgress: false,
+  }));
+
+/** Поток идёт, ментор вправе завершить, никто не мешает; студентов — `count`. */
+const answerCompletable = (count: number) => (kit: RuntimeKit) => {
+  reply(kit, GetStreamUcDef, {
+    ...STREAM_VIEW,
+    isEnrolling: false,
+    canManage: true,
+    canComplete: true,
+    completionBlockers: { withoutOutcome: [], requests: 0 },
+  });
+  reply(kit, GetStreamMembersUcDef, {
+    mentorId: MENTOR,
+    students: settledOf(count),
+  });
+};
 
 // — отзывы после потока (ментор о подопечном, студент о себе) —
 
@@ -717,6 +779,34 @@ const CASES: readonly CardCase[] = [
         profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
       ]);
     },
+  },
+  {
+    kind: STREAM_TASK_KINDS.startDue,
+    name: 'сегодня старт, записаны',
+    viewer: MENTOR,
+    refs: START_DUE_REFS,
+    answer: answerStartDue('today', START_TODAY, 8),
+  },
+  {
+    kind: STREAM_TASK_KINDS.startDue,
+    name: 'записанных нет',
+    viewer: MENTOR,
+    refs: START_DUE_REFS,
+    answer: answerStartDue('today', START_TODAY, 0),
+  },
+  {
+    kind: STREAM_TASK_KINDS.startDue,
+    name: 'день старта прошёл',
+    viewer: MENTOR,
+    refs: START_DUE_REFS,
+    answer: answerStartDue('past', START_TODAY - DAY, 8),
+  },
+  {
+    kind: STREAM_TASK_KINDS.completable,
+    name: 'никто больше не учится',
+    viewer: MENTOR,
+    refs: { streamId: STREAM },
+    answer: answerCompletable(8),
   },
   {
     kind: PEER_REVIEW_TASK_KINDS.mentorReview,

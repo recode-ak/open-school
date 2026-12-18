@@ -9,6 +9,10 @@ import { StreamErrors } from '../stream.errors';
  * `status` (D-72). Старт — одно поле `startDate` (момент): экраны показывают
  * его в зоне места, приветствие в теме — в зоне школы из сборки кода.
  * `topicRemovalDay` — день удаления живой темы для уведомлений о завершении.
+ * `startDue` — «пора запустить» по правилу потока (`StreamAr.startDue`).
+ * `completionBlockers` — кто мешает завершить (`StreamMembersDqs.blockers`):
+ * только праву управления идущим потоком (`canComplete`) — гостю, студенту и
+ * без права поля нет.
  */
 export const GetStreamUcDef = UseCaseDef.define({
   name: 'getStream',
@@ -48,7 +52,36 @@ export const GetStreamUcDef = UseCaseDef.define({
       'Вправе править кодовое слово: право правки и поток в наборе или идёт; дату старта — только в наборе',
     ),
     isEnrolling: F.boolean('Поток в наборе: студент может записаться'),
+    startDue: v.optional(
+      v.pipe(
+        v.picklist(['today', 'past']),
+        v.description(
+          'Поток в наборе и пора запустить (с 09:00 по школе в день старта): today — день старта сегодня, past — прошёл; не пора — поля нет',
+        ),
+      ),
+    ),
     acceptsEntry: F.boolean('Набор или поток идёт — вход по записи или заявке'),
+    completionBlockers: v.optional(
+      v.pipe(
+        v.object({
+          withoutOutcome: v.pipe(
+            v.array(F.uuid('студента без итога')),
+            v.description(
+              'Студенты без итога — учатся, зачислены или на паузе, давние первыми',
+            ),
+          ),
+          requests: v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description('Ждущих решения заявок в поток'),
+          ),
+        }),
+        v.description(
+          'Кто мешает завершить поток: есть только при canComplete (право управления и поток идёт); пусто и 0 — завершать можно',
+        ),
+      ),
+    ),
   }),
   errors: [StreamErrors.NOT_FOUND],
 });

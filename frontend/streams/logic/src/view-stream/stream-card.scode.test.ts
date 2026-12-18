@@ -20,6 +20,7 @@ import {
   MENTOR,
   MODULE,
   MODULE_TITLE,
+  memberUserId,
   refuse,
   START,
   STUDENT_RECORD,
@@ -66,6 +67,35 @@ const managed = (extra: Parameters<typeof streamOf>[1] = {}) =>
       ...extra,
     }),
   );
+
+/** Студенты идущего потока по порядку состава — имена в профилях. */
+const NAMES = [
+  'Мадина Оразова',
+  'Айдар Сейтказы',
+  'Тимур Ахметов',
+  'Ержан Касымов',
+];
+
+/** Подал заявку и принят после показа карточки — в составе показа его нет. */
+const NEWCOMER = '00000000-0000-4000-8000-0000000d0099';
+
+/**
+ * Ментор идущего потока: «Завершить» вправе; состав — двое учатся, итог и
+ * ушёл; «кто мешает» — ответ `getStream` (без него — поля нет).
+ */
+const running = (
+  completionBlockers?: { withoutOutcome: string[]; requests: number },
+  names: readonly (string | undefined)[] = NAMES,
+) =>
+  managed({
+    status: 'active',
+    isEnrolling: false,
+    canActivate: false,
+    canComplete: true,
+    ...(completionBlockers === undefined ? {} : { completionBlockers }),
+  })
+    .withMembers(STREAM, ['active', 'active', 'advanced', 'abandoned'])
+    .withMemberNames(names);
 
 const open = (kit: RuntimeKit, subject = VIEWER, id = STREAM) =>
   kit.runtime.open(
@@ -470,6 +500,19 @@ describe('карточка потока — запуск, завершение, 
     expect(actionNames(screen)).not.toContain('activate');
   });
 
+  test('К-13. подтверждение «Запустить» называет все последствия для студентов: первый шаг и сообщение о старте', async () => {
+    const screen = await open(managed().kit(), MENTOR);
+
+    const asked = await screen.act({ action: 'activate', revision: 1, trace });
+
+    expect(asked).toEqual({
+      kind: 'confirm',
+      label: '🚀 Запустить поток?',
+      description:
+        'Набор закроется, студенты получат первый шаг и сообщение, что поток начался. Вернуть поток в набор нельзя.',
+    });
+  });
+
   test('«Завершить» — сначала подтверждение без вызова, с подтверждением поток завершён', async () => {
     const kit = managed({
       status: 'active',
@@ -534,38 +577,236 @@ describe('карточка потока — запуск, завершение, 
     expect(actionNames(screen)).not.toContain('archive');
   });
 
-  test('отказ «студенты без исхода» — текст причины показан, экран и данные прежние', async () => {
-    const kit = managed({
+  test('К-13. подтверждение «Завершить» — новый текст: поток закроется, перезапустить нельзя', async () => {
+    const screen = await open(running().kit(), MENTOR);
+
+    const asked = await screen.act({ action: 'complete', revision: 1, trace });
+
+    expect(asked).toEqual({
+      kind: 'confirm',
+      label: '⚠️ Завершить поток?',
+      description: 'Поток закроется. Перезапустить его нельзя.',
+    });
+  });
+});
+
+// «Завершить» по составу (SC-4, К-8, К-14): «кто мешает» — `completionBlockers`
+// из `getStream` (только при `canComplete`), имена — словарь «студент → имя»
+// одним `getUsersByIds` с ментором (решение П-3: и для отказа после нажатия).
+// Тексты причины — `complete-blocked-text.test.ts`; здесь — проводка.
+describe('карточка потока — «Завершить» по составу', () => {
+  test('мешающих нет: «Завершить» доступна; ментор — своим чтением в один id, имена всех студентов потока — следующим', async () => {
+    const kit = running({ withoutOutcome: [], requests: 0 }).kit();
+
+    const screen = await open(kit, MENTOR);
+
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'available',
+    });
+    expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
+      { userIds: [MENTOR] },
+      { userIds: [0, 1, 2, 3].map(memberUserId) },
+    ]);
+  });
+
+  // Порог `getUsersByIds` — 100 id: ментор — своим чтением в один id, как до
+  // Ф2; словарь — пачками по 100. Отказ пачки — у её студентов имени нет:
+  // причина по правилу «имя есть не у всех — число».
+  const big = (
+    blockers: { withoutOutcome: string[]; requests: number },
+    count = 205,
+  ) => {
+    const world = managed({
       status: 'active',
       isEnrolling: false,
       canActivate: false,
       canComplete: true,
+      completionBlockers: blockers,
+    }).withMembers(
+      STREAM,
+      Array.from({ length: count }, () => 'advanced'),
+    );
+    world.withMemberNames(
+      Array.from({ length: count }, (_, i) => `Студент ${i}`),
+    );
+    return world;
+  };
+
+  test('205 студентов: ментор на карточке, имена — пачками 100, 100, 5; причина с именами из второй пачки', async () => {
+    const kit = big({
+      withoutOutcome: [memberUserId(150)],
+      requests: 0,
     }).kit();
+
+    const screen = await open(kit, MENTOR);
+
+    expect(screen.view().data).toHaveProperty('mentor');
+    expect(
+      callsOf(kit, 'getUsersByIds').map(
+        (call) => (call.input as { userIds: string[] }).userIds.length,
+      ),
+    ).toEqual([1, 100, 100, 5]);
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'disabled',
+      text: 'Поток пока не завершить. Нет итога: Студент 150. Поставь итог каждому — в «👥 Студенты».',
+    });
+  });
+
+  test('ровно 100 студентов — одна пачка имён, пустой пачки нет', async () => {
+    const kit = big({ withoutOutcome: [], requests: 0 }, 100).kit();
+
+    await open(kit, MENTOR);
+
+    expect(
+      callsOf(kit, 'getUsersByIds').map(
+        (call) => (call.input as { userIds: string[] }).userIds.length,
+      ),
+    ).toEqual([1, 100]);
+  });
+
+  test('отказ одной пачки имён: ментор на карточке, мешающий из неё — без имени, причина числом', async () => {
+    const world = big({
+      withoutOutcome: [memberUserId(0), memberUserId(150)],
+      requests: 0,
+    });
+    world.namesRefusedFor.add(memberUserId(150));
+
+    const screen = await open(world.kit(), MENTOR);
+
+    expect(screen.view().data).toHaveProperty('mentor');
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'disabled',
+      text: 'Поток пока не завершить. Нет итога: 2 студента. Поставь итог каждому — в «👥 Студенты».',
+    });
+  });
+
+  test('мешают: «Завершить» видна, но отключена — причина SC-4 с именами из профилей и числом заявок', async () => {
+    const screen = await open(
+      running({
+        withoutOutcome: [memberUserId(0), memberUserId(1)],
+        requests: 1,
+      }).kit(),
+      MENTOR,
+    );
+
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'disabled',
+      text: 'Поток пока не завершить. Нет итога: Мадина Оразова, Айдар Сейтказы. Ждёт решения: 1 заявка. Поставь итог каждому в «👥 Студенты» и реши по заявке в «📨 Заявки».',
+    });
+  });
+
+  test('мешает студент без профиля — причина числом', async () => {
+    const screen = await open(
+      running(
+        { withoutOutcome: [memberUserId(0), memberUserId(1)], requests: 0 },
+        ['Мадина Оразова'],
+      ).kit(),
+      MENTOR,
+    );
+
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'disabled',
+      text: 'Поток пока не завершить. Нет итога: 2 студента. Поставь итог каждому — в «👥 Студенты».',
+    });
+  });
+
+  test('без права управления (организатор, поток идёт): словарь не читается — getUsersByIds только с ментором, имён и состава в данных нет, «Завершить» скрыта', async () => {
+    const world = new StreamsWorld()
+      .withStream(
+        streamOf(1, {
+          status: 'active',
+          isEnrolling: false,
+          canEditDescription: true,
+        }),
+      )
+      .withMembers(STREAM, ['active', 'advanced'])
+      .withMemberNames(['Мадина Оразова', 'Айдар Сейтказы']);
+    const kit = world.kit();
+
+    const screen = await open(kit, VIEWER);
+
+    expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
+      { userIds: [MENTOR] },
+    ]);
+    expect(screen.view().data).not.toHaveProperty('memberNames');
+    expect(screen.view().data).not.toHaveProperty('completionBlockers');
+    expect(actionNames(screen)).not.toContain('complete');
+  });
+
+  // Гонка: при показе мешающих не было, после «Да» завершение отказало.
+  // Состав — свежий из отказа (`payload.pending`), имена — из словаря показа;
+  // карточка перечитана и показывает отключённую кнопку.
+  const race = async (
+    pending: { userId: string; status: 'active' | 'requested' }[],
+    fresh: { withoutOutcome: string[]; requests: number },
+  ) => {
+    const world = running({ withoutOutcome: [], requests: 0 });
+    const kit = world.kit();
+    const screen = await open(kit, MENTOR);
+    world.withStream({
+      ...(world.streams.get(STREAM) as NonNullable<
+        ReturnType<typeof world.streams.get>
+      >),
+      completionBlockers: fresh,
+    });
     kit.ucs.answer(
       CompleteStreamUcDef,
-      refuse(
-        StreamErrors.STUDENTS_IN_PROGRESS.make({
-          pending: [{ userId: VIEWER, status: 'active' }],
-        }),
-      ),
+      refuse(StreamErrors.STUDENTS_IN_PROGRESS.make({ pending })),
     );
-    const screen = await open(kit, MENTOR);
-    const before = screen.view().data;
-
     const outcome = await screen.act({
       action: 'complete',
       confirmed: true,
       revision: 1,
       trace,
     });
+    return { screen, outcome };
+  };
 
-    if (outcome.kind !== 'refused') throw new Error(`исход ${outcome.kind}`);
-    expect(outcome.refusal.code).toBe('STREAM_STUDENTS_IN_PROGRESS');
-    expect(outcome.refusal.text).toContain(
-      StreamErrors.STUDENTS_IN_PROGRESS.label,
+  test('К-14, гонка «студента вернули»: заметка — причина с именем, как в SC-4; карточка перечитана, «Завершить» отключена', async () => {
+    const back = memberUserId(3);
+
+    const { screen, outcome } = await race(
+      [{ userId: back, status: 'active' }],
+      {
+        withoutOutcome: [back],
+        requests: 0,
+      },
     );
-    expect(screen.view().data).toEqual(before);
-    expect(screen.view().revision).toBe(1);
+
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: 'Поток пока не завершить. Нет итога: Ержан Касымов. Поставь итог каждому — в «👥 Студенты».',
+    });
+    expect(actionOf(screen, 'complete')?.availability).toMatchObject({
+      kind: 'disabled',
+    });
+  });
+
+  test('К-14, гонка «заявка»: заметка — образец SC-4 «только заявки»', async () => {
+    const { outcome } = await race(
+      [{ userId: NEWCOMER, status: 'requested' }],
+      { withoutOutcome: [], requests: 1 },
+    );
+
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: 'Поток пока не завершить. Ждёт решения: 1 заявка — реши по ней в «📨 Заявки».',
+    });
+  });
+
+  test('К-14, край «заявку подали и приняли между показом и нажатием»: имени в словаре показа нет — число', async () => {
+    const { outcome } = await race([{ userId: NEWCOMER, status: 'active' }], {
+      withoutOutcome: [NEWCOMER],
+      requests: 0,
+    });
+
+    expect(outcome).toEqual({
+      kind: 'stayed',
+      revision: 2,
+      note: 'Поток пока не завершить. Нет итога: 1 студент. Поставь итог каждому — в «👥 Студенты».',
+    });
   });
 });
 

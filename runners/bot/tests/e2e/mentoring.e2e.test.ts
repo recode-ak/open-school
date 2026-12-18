@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   GetStudentProgressUcDef,
+  STREAM_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { openTaskKinds } from '../helpers/open-task-kinds';
 import { waitUntil } from '../helpers/wait-until';
 
 // Менторинг на боевой сборке бота (мир `core-education`: Алексей — ментор
@@ -129,15 +131,30 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     expect(andrey.lines()).toEqual([]);
 
     await mentor.press(UNFINISHED);
-    await mentor.press(YES);
+    const before = mentor.lines().length;
+    const confirm = await mentor.press(YES);
     await waitUntil(() => withText(andrey.lines(), STUDY_OUTCOME).length > 0);
     await quiet();
 
     expect((await studentRecord(ANDREY_RECORD)).status).toBe('unfinished');
-    expect(mentor.last().text).toContain('✅ Марина');
-    expect(mentor.last().text).not.toContain('Андрей');
-    expect(labelsOfLast(mentor)).toEqual(
+    // Ответ на «Да» — карточка следующего студента на месте подтверждения;
+    // Андрей учился последним — ментору одно «Новое дело» «поток можно
+    // завершить» (п5 Ф2, К-9), и больше ничего нового.
+    const card = mentor
+      .lines()
+      .find((line) => line.message_id === confirm.message_id);
+    expect(card?.text).toContain('✅ Марина');
+    expect(card?.text).not.toContain('Андрей');
+    expect(card?.keyboard.flat().map((button) => button.text)).toEqual(
       expect.arrayContaining([PROGRESS, OUTCOME]),
+    );
+    // Текст «Нового дела» держит снимок карточек бота (D-OS-22): здесь — одно
+    // новое сообщение о потоке Андрея и открытое дело «можно завершить».
+    const added = mentor.lines().slice(before);
+    expect(added).toHaveLength(1);
+    expect(added[0]?.text).toContain(ACTIVE_ROW.slice('🔵 '.length));
+    expect(await openTaskKinds(world.app, MENTOR_TG)).toContain(
+      STREAM_TASK_KINDS.completable,
     );
     // «Новое дело» об отзывах приходит независимо (окно отзывов, Т3 Ф6) —
     // считаются сообщения об итоге, а не все строки.

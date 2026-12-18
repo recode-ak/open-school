@@ -1,6 +1,7 @@
 import type { ReadonlyAr, Timestamp } from 'dmg-core';
 import type { StreamAr } from './stream/stream.ar';
 import type {
+  CompletionBlockers,
   StreamMemberFact,
   StreamStudentFact,
 } from './stream/stream.types';
@@ -60,15 +61,39 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
         (student) =>
           student.belongsToStream(this.stream.uuid) && student.isRequested(),
       )
-      .sort((a, b) => {
-        const first = a.view();
-        const second = b.view();
-        if (first.enrolledAt !== second.enrolledAt) {
-          return first.enrolledAt - second.enrolledAt;
-        }
-        if (first.uuid === second.uuid) return 0;
-        return first.uuid < second.uuid ? -1 : 1;
-      });
+      .sort(StreamMembersDqs.byEnrollment);
+  }
+
+  /**
+   * Кто мешает завершить поток: то же «не settled» (`StudentAr.isTerminal`),
+   * что у правила `studentsSettled` в `facts`, — ждущие заявки числом,
+   * остальные (учатся, зачислены, на паузе) — `userId`, давние первыми, как
+   * `requests`.
+   */
+  blockers(): CompletionBlockers {
+    const pending = this.students
+      .filter((student) => !student.isTerminal())
+      .sort(StreamMembersDqs.byEnrollment);
+    return {
+      withoutOutcome: pending
+        .filter((student) => !student.isRequested())
+        .map((student) => student.view().userId),
+      requests: pending.filter((student) => student.isRequested()).length,
+    };
+  }
+
+  /**
+   * Поток можно завершить (SC-5): идёт, в нём была хоть одна запись студента
+   * (не заявка и не отклонённая заявка) и никто не мешает (`blockers`).
+   */
+  completable(): boolean {
+    const { withoutOutcome, requests } = this.blockers();
+    return (
+      this.stream.canComplete() &&
+      this.memberFacts().length > 0 &&
+      withoutOutcome.length === 0 &&
+      requests === 0
+    );
   }
 
   /**
@@ -87,6 +112,20 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
         neverStarted: student.neverStarted(),
       };
     });
+  }
+
+  /** Давние первыми (`enrolledAt` — момент входа), при равенстве — по `uuid`. */
+  private static byEnrollment(
+    a: ReadonlyAr<StudentAr>,
+    b: ReadonlyAr<StudentAr>,
+  ): number {
+    const first = a.view();
+    const second = b.view();
+    if (first.enrolledAt !== second.enrolledAt) {
+      return first.enrolledAt - second.enrolledAt;
+    }
+    if (first.uuid === second.uuid) return 0;
+    return first.uuid < second.uuid ? -1 : 1;
   }
 
   /** Факты об участниках потока — состав без заявок и отклонённых заявок. */

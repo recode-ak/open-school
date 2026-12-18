@@ -59,10 +59,18 @@ export { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.j
 /** Кто: скрипты проверки выпуска (`scripts/pause-preview.ts`). Зачем: день школы по зоне — последний день паузы в выводе. */
 export { SchoolDay } from './school-day';
 export * from './status';
+export { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
+export { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
 export { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 export { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
+export { OpenCompletableTaskErDef } from './stream/er/open-completable-task.er';
+export { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
+/** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */
+export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
+/** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def сверки задач по потокам (ARC-04: снаружи только через контракт). */
+export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 export type { StreamView } from './stream/stream.ar';
 export { StreamErrors } from './stream/stream.errors';
 export { StreamEvents } from './stream/stream.events';
@@ -102,6 +110,7 @@ export { ListAbandonmentRecipientsUcDef } from './stream/uc/list-abandonment-rec
 export { ListCourseMentorsUcDef } from './stream/uc/list-course-mentors.uc';
 export { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-exclusions.uc';
 export { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
+export { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 export { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
 export { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 export { ListStreamsUcDef } from './stream/uc/list-streams.uc';
@@ -109,6 +118,12 @@ export { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-
 export { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-content-sync.uc';
 export { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 export { StreamModuleDef } from './stream.module';
+/**
+ * Кто: скрипт `scripts/stream-signals.ts` (отчёт до выкатки дел потоков).
+ * Зачем: то же правило «поток можно завершить» (`completable`), что у сверки
+ * задач, без второй копии.
+ */
+export { StreamMembersDqs } from './stream-members.dqs';
 export { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
 export type {
   Standing,

@@ -31,6 +31,7 @@ import { LapseRecordedNotificationDef } from './manage-stream/lapse-recorded.not
 import { LapseReportedNotificationDef } from './manage-stream/lapse-reported.notification';
 import { LapseWarningNotificationDef } from './manage-stream/lapse-warning.notification';
 import { StreamCompletedNotificationDef } from './manage-stream/stream-completed.notification';
+import { StreamLaunchedNotificationDef } from './manage-stream/stream-launched.notification';
 import { StreamTopicFinishedNotificationDef } from './manage-stream/stream-topic-finished.notification';
 import { StreamTopicWelcomeNotificationDef } from './manage-stream/stream-topic-welcome.notification';
 import { StudentGroupLeftNotificationDef } from './manage-stream/student-group-left.notification';
@@ -53,6 +54,8 @@ import { GroupJoinRequestLingeringReminderNotificationDef } from './student-grou
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
 import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
 import { ViewRequestQuestionnaireStoryDef } from './view-request-questionnaire/view-request-questionnaire.story';
+import { CompletableTaskPlugDef } from './view-stream/completable-task.plug';
+import { StartDueTaskPlugDef } from './view-stream/start-due-task.plug';
 import { StreamCardScreenDef } from './view-stream/stream-card.screen';
 import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
 import { StreamEditScreenDef } from './view-stream/stream-edit.screen';
@@ -122,6 +125,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamTopicFinishedNotificationDef,
     StreamTopicWelcomeNotificationDef,
     StreamCompletedNotificationDef,
+    StreamLaunchedNotificationDef,
     TopicRemovalSoonNotificationDef,
     StudyOutcomeNotificationDef,
     AlumniReviewDueNotificationDef,
@@ -143,6 +147,8 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     GroupOutsiderTaskPlugDef,
     EnrollmentRequestTaskPlugDef,
     StudentIdleTaskPlugDef,
+    StartDueTaskPlugDef,
+    CompletableTaskPlugDef,
     // gen:plugs
   ],
 });

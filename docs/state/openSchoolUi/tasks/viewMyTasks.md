@@ -17,7 +17,7 @@
 
 ## Переходы
 
-- [📋 Мои задачи](myTasks.md) → [⏸ Пауза](../learning/pauseTerm.md) (⏸ Продлить паузу, ⏸ Пауза), [Шаг занятия](../learning/studyStep.md) (▶️ К учёбе), [🎯 Итог](../mentoring/studentOutcome.md) (🏁 Поставить итог), [Окно отзывов](../peer-review/reviewCampaign.md) (✍️ Написать отзыв), [Отзыв](../peer-review/reviewInput.md) (✍️ Написать отзыв), [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [Участники без основания](../streams/groupOutsiders.md) (📋 Весь список), [⏰ Напомнить позже](../streams/keepTerm.md) (⏰ Напомнить позже), [📝 Анкета](../streams/requestQuestionnaire.md) (📝 Анкета), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
+- [📋 Мои задачи](myTasks.md) → [⏸ Пауза](../learning/pauseTerm.md) (⏸ Продлить паузу, ⏸ Пауза), [Шаг занятия](../learning/studyStep.md) (▶️ К учёбе), [🎯 Итог](../mentoring/studentOutcome.md) (🏁 Поставить итог), [Окно отзывов](../peer-review/reviewCampaign.md) (✍️ Написать отзыв), [Отзыв](../peer-review/reviewInput.md) (✍️ Написать отзыв), [👤 Профиль](../profile/profile.md) (👤 Профиль), [Анкета](../questionnaire/questionnaire.md) (▶️ Продолжить анкету), [Участники без основания](../streams/groupOutsiders.md) (📋 Весь список), [⏰ Напомнить позже](../streams/keepTerm.md) (⏰ Напомнить позже), [📝 Анкета](../streams/requestQuestionnaire.md) (📝 Анкета), [Карточка потока](../streams/streamCard.md) (📋 К потоку), [📋 Мои задачи](myTasks.md) (След. ▶️, ◀️ Пред.)
 
 ## Связи
 

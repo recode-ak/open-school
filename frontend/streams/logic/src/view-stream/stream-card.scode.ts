@@ -7,6 +7,7 @@ import {
   GetStreamUcDef,
   GetStudentInStreamUcDef,
   ListEnrollmentRequestsUcDef,
+  StreamErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
@@ -39,7 +40,11 @@ import {
   ScreenCode,
   type Transition,
 } from 'dmg-ui';
+import * as v from 'valibot';
 import type { StreamsSubject } from '../shared/streams-subject';
+import { CompleteBlockedText } from './complete-blocked-text';
+import type { CompletionBlockers } from './complete-blocked-text.types';
+import { MemberNames } from './member-names';
 
 type Card = typeof StreamCardScreenDef;
 
@@ -50,6 +55,46 @@ const stay = ({
   readonly params: { readonly streamId: string };
 }): Transition => StreamCardScreenDef.at({ streamId: params.streamId });
 
+/** Данные карточки, по которым строится причина «Поток пока не завершить». */
+type BlockedData = Pick<DataOf<Card>, 'memberNames'>;
+
+/** Словарь «студент → имя» из данных показа. */
+const namesOf = ({ memberNames }: BlockedData): ReadonlyMap<string, string> =>
+  new Map((memberNames ?? []).map(({ userId, name }) => [userId, name]));
+
+/**
+ * Отказ завершения после нажатия (гонка, К-14): состав — свежий из отказа
+ * (`payload.pending`: заявки — числом, остальные — без итога), имена — из
+ * словаря показа; заметка — та же причина, что у отключённой кнопки, карточка
+ * перечитывается.
+ */
+const blockedOnPress = (
+  {
+    params,
+    data,
+  }: {
+    readonly params: { readonly streamId: string };
+    readonly data: BlockedData;
+  },
+  error: DomainError,
+): Transition => {
+  const { pending } = v.parse(
+    StreamErrors.STUDENTS_IN_PROGRESS.payload,
+    error.payload,
+  );
+  const blockers: CompletionBlockers = {
+    withoutOutcome: pending
+      .filter((one) => one.status !== 'requested')
+      .map((one) => one.userId),
+    requests: pending.filter((one) => one.status === 'requested').length,
+  };
+  const reason = CompleteBlockedText.of(blockers, namesOf(data));
+  const to = StreamCardScreenDef.at({ streamId: params.streamId });
+  return reason === undefined
+    ? to
+    : { to, note: StreamCardScreenDef.notes.completeBlocked.with({ reason }) };
+};
+
 /**
  * Код карточки потока: права, признаки и статус — из ответа `GetStreamUcDef`,
  * живая запись зрителя — из `GetStudentInStreamUcDef` (запись этого потока);
@@ -58,7 +103,12 @@ const stay = ({
  * Недоступное человеку скрыто; правка потока — отдельный экран `streamEdit`.
  * Заявки читаются только при `canDecideRequests`: их число — на кнопке
  * «📨 Заявки», отказ чтения прячет только её. «Ментор» открывает профиль
- * ментора и скрыт, пока тот не прочитан.
+ * ментора и скрыт, пока тот не прочитан. «Завершить» вправе завершить,
+ * пока кто-то мешает (`completionBlockers` из `getStream`), отключена с
+ * причиной `CompleteBlockedText`; имена — словарь «студент → имя» всех
+ * студентов потока (`MemberNames`, пачками по 100), ментор — своим чтением
+ * в один id; отказ завершения после
+ * нажатия — заметка с той же причиной по свежему составу из отказа.
  *
  * @see ./stream-card.scode.test.ts
  */
@@ -118,6 +168,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     complete: {
       command: ({ params }) => ({ streamId: params.streamId }),
       done: stay,
+      caught: blockedOnPress,
     },
     archive: {
       command: ({ params }) => ({ streamId: params.streamId }),
@@ -150,8 +201,17 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     drop: ({ data }) => Visible.when(data.activeStudentId !== undefined),
     activate: ({ data }) =>
       data.canActivate ? Availability.yes() : Availability.hidden(),
-    complete: ({ data }) =>
-      data.canComplete ? Availability.yes() : Availability.hidden(),
+    // Вправе завершить, но мешают — видна и отключена с причиной (SC-4).
+    complete: ({ data }) => {
+      if (!data.canComplete) return Availability.hidden();
+      const reason =
+        data.completionBlockers === undefined
+          ? undefined
+          : CompleteBlockedText.of(data.completionBlockers, namesOf(data));
+      return reason === undefined
+        ? Availability.yes()
+        : Availability.disabled(reason);
+    },
     archive: ({ data }) =>
       data.canArchive ? Availability.yes() : Availability.hidden(),
     edit: ({ data }) =>
@@ -180,6 +240,17 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const mentor = await read(GetUsersByIdsUcDef, {
       userIds: [value.mentorId],
     });
+    // Имена всех студентов — только вправе завершить, пачками по 100 (порог
+    // `getUsersByIds`): по ним причина «Поток пока не завершить» и отказ
+    // после нажатия (решение П-3 брифа Ф2). Ментор — своим чтением: словарь
+    // его не задевает.
+    const memberNames =
+      value.canComplete && members.ok
+        ? await MemberNames.read(
+            read,
+            (members.value?.students ?? []).map((student) => student.userId),
+          )
+        : [];
     const module = await read(GetModuleUcDef, { moduleId: value.moduleId });
     const facts = await read(ListScopeFactsUcDef, { scopeId: params.streamId });
     const own = await read(GetStudentInStreamUcDef, {
@@ -257,6 +328,10 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ...(activeStudentId === undefined ? {} : { activeStudentId }),
       ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
       ...(requestsCount === undefined ? {} : { requestsCount }),
+      ...(value.completionBlockers === undefined
+        ? {}
+        : { completionBlockers: value.completionBlockers }),
+      ...(value.canComplete ? { memberNames } : {}),
     });
   }
 }

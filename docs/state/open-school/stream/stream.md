@@ -10,14 +10,14 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Запустить поток](activateStream.md), [Напомнить об удалении тем потоков](index.md#announceTopicRemovals), [Отправить поток в архив](archiveStream.md), [Завершить поток](completeStream.md), [Создать поток](createStream.md), [Создать тему потока](index.md#createStreamTopic), [Изменить поток](editStream.md), [Использование курса](getCourseUsage.md), [Поток](getStream.md), [Кодовое слово потока](getStreamEnrollmentKey.md), [Шаги уроков потока](getStreamLessonSteps.md), [Состав потока](getStreamMembers.md), [Наличие потока](getStreamPresence.md), [Прогресс студентов потока](getStreamProgress.md), [Шаг потока](getStreamStep.md), [Менторство человека](getUserMentoring.md), [Кого известить об уходе студента](listAbandonmentRecipients.md), [Менторы курса](listCourseMentors.md), [Кого исключить после удаления темы потока](listStreamGroupExclusions.md), [Получатели групповых уведомлений потока](listStreamGroupRecipients.md), [Ментор потока](listStreamMentors.md), [Место сообщения о завершении потока](listStreamTopicPlaces.md), [Потоки](listStreams.md), [Кому предупреждение о завершении потока](listTopicWarningRecipients.md), [Отметить тему потока завершённой](index.md#markStreamTopicFinished), [Предпросмотр обновления контента потока](previewStreamContentSync.md), [Удалить темы потоков по сроку](index.md#removeStreamTopics), [Обновить контент потока](syncStreamContent.md)
+- ← Работает с агрегатом: [Запустить поток](activateStream.md), [Напомнить об удалении тем потоков](index.md#announceTopicRemovals), [Отправить поток в архив](archiveStream.md), [Завершить поток](completeStream.md), [Создать поток](createStream.md), [Создать тему потока](index.md#createStreamTopic), [Изменить поток](editStream.md), [Использование курса](getCourseUsage.md), [Поток](getStream.md), [Кодовое слово потока](getStreamEnrollmentKey.md), [Шаги уроков потока](getStreamLessonSteps.md), [Состав потока](getStreamMembers.md), [Наличие потока](getStreamPresence.md), [Прогресс студентов потока](getStreamProgress.md), [Шаг потока](getStreamStep.md), [Менторство человека](getUserMentoring.md), [Кого известить об уходе студента](listAbandonmentRecipients.md), [Менторы курса](listCourseMentors.md), [Кого исключить после удаления темы потока](listStreamGroupExclusions.md), [Получатели групповых уведомлений потока](listStreamGroupRecipients.md), [Учащиеся потока](listStreamLearners.md), [Ментор потока](listStreamMentors.md), [Место сообщения о завершении потока](listStreamTopicPlaces.md), [Потоки](listStreams.md), [Кому предупреждение о завершении потока](listTopicWarningRecipients.md), [Отметить тему потока завершённой](index.md#markStreamTopicFinished), [Сказать ментору о дне старта](index.md#noticeStreamStarts), [Предпросмотр обновления контента потока](previewStreamContentSync.md), [Удалить темы потоков по сроку](index.md#removeStreamTopics), [Обновить контент потока](syncStreamContent.md), [Сверить задачи по потокам](index.md#syncStreamTasks)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
 | Доменное правило | 2 |
-| [Событие](events.md) | 6 |
+| [Событие](events.md) | 8 |
 | [Ошибка](errors.md) | 14 |
 
 ## Доменное правило

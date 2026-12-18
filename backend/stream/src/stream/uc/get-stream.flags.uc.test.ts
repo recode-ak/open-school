@@ -3,7 +3,8 @@ import { StreamAr } from '@o-scl/domain/stream';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { userSubject } from '@o-scl/domain/user/testing';
 import { UserCaller } from 'dmg-core';
-import { expectOk } from 'dmg-core/testing';
+import { expectOk, testUuid } from 'dmg-core/testing';
+import { studentState } from '../../student/uc/student-uc.fixture';
 import { GetStreamUc } from './get-stream.uc';
 import {
   admin,
@@ -273,6 +274,128 @@ describe('GetStreamUc — признаки правки', () => {
       canArchive: false,
       canEditDescription: true,
       canEditEnrollment: true,
+    });
+  });
+});
+
+// «Пора запустить» — правило потока (`StreamAr.startDue`, ветки — в
+// `stream.ar.start-due.test.ts`); здесь — проводка: день школы из зоны
+// сборки, «сейчас» — часы UC. Старт фикстуры — 01.06.2026 17:00 по школе,
+// «пора» — с 09:00 школы (04:00 UTC).
+describe('GetStreamUc — признак «пора запустить» (startDue)', () => {
+  const DUE = Date.UTC(2026, 5, 1, 4);
+  const NEXT_SCHOOL_DAY = Date.UTC(2026, 5, 1, 19);
+
+  const startDueAt = async (
+    at: number,
+    status: 'enrollment' | 'active' = 'enrollment',
+    caller: typeof mentor | typeof anonymous = mentor,
+  ) => {
+    env.streams.seed(state(status));
+    env.ctx.setNow(at);
+    const view = expectOk(await uc().handle({ streamId: STREAM }, caller, REQ));
+    return 'startDue' in view ? view.startDue : 'нет поля';
+  };
+
+  it('до момента «пора» — поля нет', async () => {
+    expect(await startDueAt(DUE - 1)).toBe('нет поля');
+  });
+
+  it('в день старта с 09:00 школы — today', async () => {
+    expect(await startDueAt(DUE)).toBe('today');
+  });
+
+  it('назавтра по школе — past', async () => {
+    expect(await startDueAt(NEXT_SCHOOL_DAY)).toBe('past');
+  });
+
+  it('поток не в наборе — поля нет', async () => {
+    expect(await startDueAt(NEXT_SCHOOL_DAY, 'active')).toBe('нет поля');
+  });
+
+  it('гость — как остальные поля потока: признак есть', async () => {
+    expect(await startDueAt(DUE, 'enrollment', anonymous)).toBe('today');
+  });
+});
+
+// «Кто мешает завершить» (SC-4): состав — `StreamMembersDqs.blockers` (ветки —
+// в его тесте); здесь — кому отдаётся: только при `canComplete` (право
+// управления и поток идёт). Записи читаются только тогда.
+describe('GetStreamUc — completionBlockers', () => {
+  let reads = 0;
+
+  const seed = (status: 'enrollment' | 'active' | 'completed') => {
+    env.streams.seed(state(status));
+    env.students.seed(
+      studentState('active', { uuid: testUuid(1), userId: testUuid(11) }),
+      studentState('advanced', { uuid: testUuid(2), userId: testUuid(12) }),
+      studentState('requested', { uuid: testUuid(3), userId: testUuid(13) }),
+    );
+    reads = 0;
+    env.students.findByStream = async (id) => {
+      reads += 1;
+      return env.students.findByStreams([id]);
+    };
+  };
+
+  it.each([
+    ['ментор потока', mentor],
+    ['админ', admin],
+  ] as const)('%s, поток идёт: без итога и число заявок', async (_, caller) => {
+    seed('active');
+
+    const view = expectOk(await uc().handle({ streamId: STREAM }, caller, REQ));
+
+    expect(view.completionBlockers).toEqual({
+      withoutOutcome: [testUuid(11)],
+      requests: 1,
+    });
+    expect(reads).toBe(1);
+  });
+
+  it.each([
+    ['гость', anonymous],
+    ['студент', student],
+    ['организатор школы', organizer],
+    ['чужой ментор', otherMentor],
+  ] as const)(
+    '%s, поток идёт: поля нет, записи не читаются',
+    async (_, caller) => {
+      seed('active');
+
+      const view = expectOk(
+        await uc().handle({ streamId: STREAM }, caller, REQ),
+      );
+
+      expect('completionBlockers' in view).toBe(false);
+      expect(reads).toBe(0);
+    },
+  );
+
+  it.each(['enrollment', 'completed'] as const)(
+    'ментор, поток %s (не идёт): поля нет, записи не читаются',
+    async (status) => {
+      seed(status);
+
+      const view = expectOk(
+        await uc().handle({ streamId: STREAM }, mentor, REQ),
+      );
+
+      expect('completionBlockers' in view).toBe(false);
+      expect(reads).toBe(0);
+    },
+  );
+
+  it('ментор, все с итогом: пусто и 0 — завершать можно', async () => {
+    env.streams.seed(state('active'));
+    env.students.seed(studentState('advanced'));
+    env.students.findByStream = async (id) => env.students.findByStreams([id]);
+
+    const view = expectOk(await uc().handle({ streamId: STREAM }, mentor, REQ));
+
+    expect(view.completionBlockers).toEqual({
+      withoutOutcome: [],
+      requests: 0,
     });
   });
 });

@@ -18,6 +18,10 @@ export const STREAM_TASK_KINDS = {
   studentIdle: 'stream.studentIdle',
   /** Студент прошёл программу и ждёт итога: дело ментору потока. */
   outcomeDue: 'stream.outcomeDue',
+  /** Наступил день старта, а поток ещё в наборе: дело ментору потока — запустить. */
+  startDue: 'stream.startDue',
+  /** Поток идёт, никто больше не учится и заявок без решения нет: дело ментору потока — завершить. */
+  completable: 'stream.completable',
 } as const;
 
 /**
@@ -51,6 +55,12 @@ export const StreamTaskRefs = {
   outcomeDue: v.object({
     studentId: F.uuid('записи студента'),
     userId: F.uuid('студента'),
+    streamId: F.uuid('потока'),
+  }),
+  startDue: v.object({
+    streamId: F.uuid('потока'),
+  }),
+  completable: v.object({
     streamId: F.uuid('потока'),
   }),
 } as const;

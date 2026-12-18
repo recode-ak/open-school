@@ -426,6 +426,14 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.state.status === 'enrolled';
   }
 
+  /**
+   * Учится: поток запущен и запись получила первый шаг (`active`).
+   * Зачисленный ещё ждёт запуска; в потоке без шагов запуск его не меняет.
+   */
+  isLearning(): boolean {
+    return this.state.status === 'active';
+  }
+
   /** Заявка в идущий поток ждёт решения ментора. */
   isRequested(): boolean {
     return this.outcomeCategory() === 'requested';

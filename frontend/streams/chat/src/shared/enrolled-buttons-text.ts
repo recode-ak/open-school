@@ -10,6 +10,9 @@ import type { AnyNotificationDef } from 'dmg-ui';
 export class EnrolledButtonsText {
   private constructor() {}
 
+  /** Что за «🎓 Начать учёбу», когда учёба начинается с начала: заявка принята, поток начался. */
+  static readonly FIRST_STEP = 'первый шаг и программа модуля';
+
   static lines(
     def: AnyNotificationDef,
     hasInvite: boolean,

@@ -7,6 +7,7 @@ export type {
   AlumniDue,
   AlumniReviewTerm,
 } from './alumni-review.types';
+export * from './completable-task';
 export * from './content-sync.types';
 export * from './contract';
 export * from './course-mentors.dqs';
@@ -44,13 +45,20 @@ export * from './school-day';
 export * from './school-student.dqs';
 export * from './session-switch.dcs';
 export * from './snapshot-diff.dqs';
+export * from './start-due-task';
 export * from './state';
 export * from './step-completion.dcs';
 export * from './stream/stream.ar';
 export { StreamPolicy } from './stream/stream.policy';
 export { StreamRules } from './stream/stream.rules';
 export type { StreamState } from './stream/stream.state';
-export type { StepPlace, StreamStudentFact } from './stream/stream.types';
+export {
+  type CompletionBlockers,
+  START_DUE_AT,
+  type StartDue,
+  type StepPlace,
+  type StreamStudentFact,
+} from './stream/stream.types';
 export * from './stream/stream-topic-title';
 export * from './stream-content-sync.dcs';
 export * from './stream-group-recipients.dqs';
@@ -64,10 +72,14 @@ export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
 export type {
+  CompletableItem,
+  CompletableRefs,
   EnrollmentRequestItem,
   EnrollmentRequestRefs,
   OutcomeDueItem,
   OutcomeDueRefs,
+  StartDueItem,
+  StartDueRefs,
   StudentIdleItem,
   StudentIdleRefs,
 } from './stream-tasks.types';

@@ -25,8 +25,20 @@ describe('BotOnlyCommands: команды, чей эффект в Telegram де�
     ).toContain('task.task.opened');
   });
 
+  test('editStream — перенос старта сверяет дело «пора запустить»: через openTasks цепочка доходит до «Нового дела» (реакция открывает тихо, но признак — объявленные события)', () => {
+    expect(commands.botEventsOf(uc(StreamModuleDef, 'editStream'))).toContain(
+      'task.task.opened',
+    );
+  });
+
+  test('activateStream — «поток начался» студентам доставляет только бот', () => {
+    expect(
+      commands.botEventsOf(uc(StreamModuleDef, 'activateStream')),
+    ).toContain('stream.stream.launched');
+  });
+
   test('чтение и команды без выхода в Telegram — разрешены', () => {
-    for (const name of ['listStreams', 'getStream', 'editStream']) {
+    for (const name of ['listStreams', 'getStream', 'archiveStream']) {
       expect(commands.botEventOf(uc(StreamModuleDef, name))).toBeUndefined();
     }
     expect(

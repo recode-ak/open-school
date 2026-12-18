@@ -32,3 +32,23 @@ export type OutcomeDueItem = {
   readonly refs: OutcomeDueRefs;
   readonly executorIds: string[];
 };
+
+/** `refs` дела «пора запустить поток»: поток. */
+export type StartDueRefs = v.InferOutput<typeof StreamTaskRefs.startDue>;
+
+/** Конверт дела «пора запустить поток»: ключ — поток, `refs` и исполнитель-ментор. */
+export type StartDueItem = {
+  readonly key: string;
+  readonly refs: StartDueRefs;
+  readonly executorIds: string[];
+};
+
+/** `refs` дела «поток можно завершить»: поток. */
+export type CompletableRefs = v.InferOutput<typeof StreamTaskRefs.completable>;
+
+/** Конверт дела «поток можно завершить»: ключ — поток, `refs` и исполнитель-ментор. */
+export type CompletableItem = {
+  readonly key: string;
+  readonly refs: CompletableRefs;
+  readonly executorIds: string[];
+};

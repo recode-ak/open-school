@@ -1,6 +1,7 @@
 import {
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
+  CompletableTaskPlugDef,
   EnrollmentApprovedNotificationDef,
   EnrollmentDeclinedNotificationDef,
   EnrollmentRequestScreenDef,
@@ -22,6 +23,7 @@ import {
   LapseWarningNotificationDef,
   PauseReportedNotificationDef,
   RequestQuestionnaireScreenDef,
+  StartDueTaskPlugDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
   StreamCompareScreenDef,
@@ -32,6 +34,7 @@ import {
   StreamEnrolledScreenDef,
   StreamEnrollScreenDef,
   StreamIdleTermScreenDef,
+  StreamLaunchedNotificationDef,
   StreamLeftScreenDef,
   StreamModulePickScreenDef,
   StreamNextChosenScreenDef,
@@ -59,7 +62,8 @@ import type { StreamsFacts } from './streams-facts.types';
 /**
  * Реестр кода модуля `streams`. Адрес сообщества школы (`facts.communityUrl`)
  * получают экраны со связью с человеком: заявки, карточка потока, запись;
- * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока.
+ * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока и дело
+ * «пора запустить».
  */
 export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
   CodeLoaders.of(StreamsUiModuleDef, [
@@ -425,6 +429,27 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./shared/pause-reported.ncode')
         ).PauseReportedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      StreamLaunchedNotificationDef,
+      async () =>
+        new (
+          await import('./manage-stream/stream-launched.ncode')
+        ).StreamLaunchedNotificationCode(),
+    ),
+    CodeLoader.plug(
+      StartDueTaskPlugDef,
+      async () =>
+        new (
+          await import('./view-stream/start-due-task.pcode')
+        ).StartDueTaskPlugCode(facts.schoolTimeZone),
+    ),
+    CodeLoader.plug(
+      CompletableTaskPlugDef,
+      async () =>
+        new (
+          await import('./view-stream/completable-task.pcode')
+        ).CompletableTaskPlugCode(),
     ),
     // gen:codes
   ]);

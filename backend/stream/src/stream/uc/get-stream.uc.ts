@@ -3,6 +3,7 @@ import {
   SchoolDay,
   type StreamAr,
   StreamErrors,
+  StreamMembersDqs,
   type StreamModuleDef,
   StreamPolicy,
 } from '@o-scl/domain/stream';
@@ -41,7 +42,9 @@ export class GetStreamUc extends UseCaseFromDef<
    * Право считает Policy, UI его не вычисляет: гость и система без человека —
    * `false`. `canX` = право И переход допустим; флаги правки — право И
    * допустимость по статусу. `topicRemovalDay` — день удаления темы
-   * в зоне школы для уведомлений о завершении.
+   * в зоне школы для уведомлений о завершении; `startDue` — «пора запустить»
+   * по правилу потока на момент чтения; `completionBlockers` — кто мешает
+   * завершить, только при `canComplete`: записи потока читаются только тогда.
    */
   protected async execute(
     _: Input,
@@ -62,19 +65,36 @@ export class GetStreamUc extends UseCaseFromDef<
     const isMentor = subject !== undefined && stream.isMentoredBy(subject.uuid);
     const view = stream.view();
     const topicRemovalDay = stream.topicRemovalDay(this.day);
+    const startDue = stream.startDue(this.day, this.now());
+    const canComplete = canManage && stream.canComplete();
+    const completionBlockers = canComplete
+      ? new StreamMembersDqs(
+          stream,
+          await this.resolve.students.findByStream(stream.uuid),
+        ).blockers()
+      : undefined;
     return ok({
       ...view,
       ...(topicRemovalDay === undefined ? {} : { topicRemovalDay }),
       canManage,
       canActivate: canManage && stream.canActivate(),
-      canComplete: canManage && stream.canComplete(),
+      canComplete,
       canDecideRequests: isMentor,
       canReinstate: isMentor && stream.isRunning(),
       canArchive: canManage && stream.canArchive(),
       canEditDescription: canEdit && stream.isDescriptionEditable(),
       canEditEnrollment: canEdit && stream.isEnrollmentKeyEditable(),
       isEnrolling: stream.isEnrolling(),
+      ...(startDue === undefined ? {} : { startDue }),
       acceptsEntry: stream.entry() !== 'closed',
+      ...(completionBlockers === undefined
+        ? {}
+        : {
+            completionBlockers: {
+              withoutOutcome: [...completionBlockers.withoutOutcome],
+              requests: completionBlockers.requests,
+            },
+          }),
     });
   }
 }
