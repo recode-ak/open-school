@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { join } from 'node:path';
+import { DATA_FILES } from '@o-scl/assembly';
 import { LocalZone } from '@o-scl/kernel';
 import {
   AT,
@@ -222,7 +224,6 @@ describe('PausePreview.render', () => {
           { streamTitle: 'Поток', name: 'Андрей', days: 6, sweepAt: SWEEP },
           { streamTitle: 'Поток', name: 'Тимур', days: 3, sweepAt: SWEEP },
         ],
-        AT,
         zone,
       ),
     ).toEqual([
@@ -267,7 +268,7 @@ describe('PausePreview.render', () => {
       ),
     ).toEqual([
       'Паузы перед откатом на 15.01.2027 12:00 (UTC): что пришлёт прежний обход в первую ночь 15.01.2027 19:00 (UTC); личные данные — только координатору.',
-      '«Поток» · Андрей · пауза идёт · по прежнему правилу 8 дн. · пришлёт: «Учёба стоит», «не занимается»',
+      '«Поток» · Андрей · пауза идёт, последний день 2027-01-05 · по прежнему правилу 8 дн. · пришлёт: «Учёба стоит», «не занимается»',
       '«Поток» · Тимур · пауза кончилась сроком, последний день 2027-01-05 · по прежнему правилу 35 дн. · пришлёт: «скоро запишем» · запись 19.01.2027 19:00 (UTC)',
       '«Поток» · Марина · пауза кончилась сроком, последний день 2027-01-05 · по прежнему правилу 40 дн. · пришлёт: ментору о записи, запись «перестал учиться» · запись 15.01.2027 19:00 (UTC)',
       '«Поток» · Ольга · пауза кончилась сроком, последний день 2027-01-05 · по прежнему правилу 1 дн. · пришлёт: ничего',
@@ -278,6 +279,36 @@ describe('PausePreview.render', () => {
 
 describe('PausePreview.run', () => {
   const at = new Date(AT).toISOString();
+
+  it('пустой список выпуска: шапка без обхода, итог 0', () => {
+    expect(PausePreview.renderRelease([], LocalZone.of('UTC'))).toEqual([
+      '«Учёба стоит» в первую ночь — никому; личные данные — только координатору.',
+      'Всего: 0',
+    ]);
+  });
+
+  it('файл студентов не разбирается — строка в error и код 1, не молча пустые цепочки', async () => {
+    const broken = await LapseDataDir.create();
+    try {
+      await Bun.write(
+        join(broken.dbDir, DATA_FILES.student),
+        JSON.stringify([{ uuid: 'x', notices: 'не массив' }]),
+      );
+      const { io, out, err } = memoryIo();
+
+      const code = await PausePreview.run(
+        ['--rollback', '--at', at],
+        broken.dbDir,
+        io,
+      );
+
+      expect(code).toBe(1);
+      expect(err).toHaveLength(1);
+      expect(out).toEqual([]);
+    } finally {
+      await broken.dispose();
+    }
+  });
 
   it.each<[string, string[], string]>([
     ['выпуск', ['--at', at], '«Учёба стоит» в первую ночь'],

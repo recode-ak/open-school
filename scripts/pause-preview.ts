@@ -109,11 +109,16 @@ export class PausePreview {
     const { rollback, at } = parsed;
     const preview = PausePreview.of(dbDir);
     const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
-    const lines = rollback
-      ? PausePreview.renderRollback(await preview.rollbackRows(at), at, zone)
-      : PausePreview.renderRelease(await preview.releaseRows(at), at, zone);
-    for (const line of lines) io.log(line);
-    return 0;
+    try {
+      const lines = rollback
+        ? PausePreview.renderRollback(await preview.rollbackRows(at), at, zone)
+        : PausePreview.renderRelease(await preview.releaseRows(at), zone);
+      for (const line of lines) io.log(line);
+      return 0;
+    } catch (error) {
+      io.error(`Данные не прочитаны: ${String(error)}`);
+      return 1;
+    }
   }
 
   /** Выпуск: у кого ближайший обход откроет «Учёба стоит», по убыванию дней. */
@@ -176,14 +181,15 @@ export class PausePreview {
   }
 
   /** Таблица выпуска для координатора: шапка, строки, итог. */
-  static renderRelease(
-    rows: readonly ReleaseRow[],
-    at: Timestamp,
-    zone: LocalZone,
-  ): string[] {
+  static renderRelease(rows: readonly ReleaseRow[], zone: LocalZone): string[] {
     const when = PausePreview.when(zone);
+    // Момент обхода — из правила нового кода (`stalledSweep`), не из
+    // константы прежнего; нет строк — обхода с делом нет
+    const first = rows[0];
+    const sweep =
+      first === undefined ? 'никому' : `обход ${when(first.sweepAt)}`;
     const lines = [
-      `«Учёба стоит» в первую ночь — обход ${when(PriorSweep.sweepAfter(at))}; личные данные — только координатору.`,
+      `«Учёба стоит» в первую ночь — ${sweep}; личные данные — только координатору.`,
     ];
     for (const row of rows) {
       lines.push(`«${row.streamTitle}» · ${row.name} · ${row.days} дн.`);
@@ -205,7 +211,7 @@ export class PausePreview {
     for (const row of rows) {
       const pause =
         row.pause === 'current'
-          ? 'пауза идёт'
+          ? `пауза идёт, последний день ${row.lastDay}`
           : `пауза кончилась сроком, последний день ${row.lastDay}`;
       const sends =
         row.sends.length === 0
@@ -281,7 +287,9 @@ export class PausePreview {
       join(this.dbDir, DATA_FILES.student),
     ).read();
     const chains = new Map<string, PriorChain>();
-    if (!v.is(StoredRecords, data)) return chains;
+    if (!v.is(StoredRecords, data)) {
+      throw new Error('файл студентов не разбирается схемой цепочки простоя');
+    }
     for (const record of data) {
       chains.set(record.uuid, {
         notices: record.notices ?? [],

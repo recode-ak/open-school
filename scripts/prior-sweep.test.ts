@@ -194,6 +194,52 @@ describe('PriorSweep.firstNight — границы цепочки срока', (
   });
 });
 
+describe('PriorSweep.firstNight — недействительные предупреждения и повтор ментору', () => {
+  const noted = chain({ notices: marks(STUDENT, MENTOR) });
+
+  it('срок подняли: предупреждения есть, простой меньше срока — тихий сброс, запись — по новой цепочке', () => {
+    const result = night(
+      idle(TERM - 1, {
+        chain: {
+          ...noted,
+          lapseWarnings: {
+            studentAt: SWEEP - 4 * DAY,
+            mentorAt: SWEEP - 2 * DAY,
+          },
+        },
+      }),
+    );
+
+    expect(result.sends).toEqual([]);
+    expect(result.recordAt).toBe(SWEEP + 5 * DAY);
+  });
+
+  it('срок «Напомнить позже» вышел, но отметка ментора новее решения — повтора нет', () => {
+    const result = night(
+      idle(7, {
+        chain: chain({
+          notices: marks(STUDENT, MENTOR),
+          mentorKeep: { at: AT - 2 * DAY, until: SWEEP - HOUR },
+        }),
+      }),
+    );
+
+    expect(result.sends).toEqual([]);
+  });
+
+  it('нет начала простоя, дней не меньше срока — цепочки срока нет', () => {
+    const result = night({
+      goes: true,
+      enrolledAt: SWEEP - (TERM + 10) * DAY,
+      termDays: TERM,
+      chain: noted,
+    });
+
+    expect(result.sends).toEqual([]);
+    expect(result.recordAt).toBeUndefined();
+  });
+});
+
 describe('PriorSweep.firstNight — простоя нет и нет начала', () => {
   it('простой не идёт — ничего, записи нет', () => {
     const result = night(idle(40, { goes: false }));
