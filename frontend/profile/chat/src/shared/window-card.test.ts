@@ -32,6 +32,7 @@ const BREAKDOWN = {
   notMastered: 0,
   unfinished: 0,
   awaitingOutcome: 0,
+  paused: 0,
 };
 
 const MENTORING: Mentoring = {

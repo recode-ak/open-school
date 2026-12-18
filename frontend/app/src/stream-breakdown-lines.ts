@@ -17,8 +17,9 @@ const OUTCOME_LINES: readonly {
 
 /**
  * Разбивка студентов потока по положению — слова шапки «Студентов» и карточки
- * «Менторство»: только ненулевые строки, без отступа. Ждущие итога входят в
- * учащихся — названы в той же строке. «Студентов — N» и статус потока в блок
+ * «Менторство»: только ненулевые строки, без отступа. Ждущие итога и на паузе
+ * входят в учащихся — названы в той же строке одной скобкой, нулевая часть не
+ * пишется. «Студентов — N» и статус потока в блок
  * не входят: их ставит экран.
  */
 export class StreamBreakdownLines {
@@ -28,11 +29,14 @@ export class StreamBreakdownLines {
   static of(summary: StreamProgressSummary): string[] {
     const lines: string[] = [];
     if (summary.studying > 0) {
-      const waiting =
-        summary.awaitingOutcome > 0
-          ? ` (из них ⏳ ждут итога: ${summary.awaitingOutcome})`
-          : '';
-      lines.push(`📚 учатся: ${summary.studying}${waiting}`);
+      const parts = [
+        ...(summary.awaitingOutcome > 0
+          ? [`⏳ ждут итога: ${summary.awaitingOutcome}`]
+          : []),
+        ...(summary.paused > 0 ? [`⏸ на паузе: ${summary.paused}`] : []),
+      ];
+      const among = parts.length === 0 ? '' : ` (из них ${parts.join(', ')})`;
+      lines.push(`📚 учатся: ${summary.studying}${among}`);
     }
     for (const { label, field } of OUTCOME_LINES) {
       if (summary[field] > 0) lines.push(`${label} ${summary[field]}`);

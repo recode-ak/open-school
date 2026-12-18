@@ -84,6 +84,7 @@ type Data = {
     notMastered: number;
     unfinished: number;
     awaitingOutcome: number;
+    paused: number;
   };
   student?: {
     studentId: string;
@@ -96,7 +97,14 @@ type Data = {
     person?: PersonVo;
     mark: string;
     state: string;
-    status?: { kind: string; days?: number };
+    status?: {
+      kind: string;
+      days?: number;
+      from?: number;
+      pauseLastDay?: string;
+      lastDay?: string;
+    };
+    pauses?: { count: number; days: number; termDays: number };
     lastActivity?: { hours: number };
     signs?: string[];
     module: { completed: number; total: number };
@@ -162,6 +170,7 @@ describe('карточка студента, вход А — шапка и вы�
     const seeds: StudentSeed[] = [
       ...students(25, 'on_track'),
       ...students(2, 'awaiting_outcome'),
+      ...students(1, 'paused'),
       ...students(3, 'left'),
       ...students(1, 'passed'),
       ...students(1, 'not_mastered'),
@@ -171,13 +180,14 @@ describe('карточка студента, вход А — шапка и вы�
 
     expect(dataOf(screen).streamTitle).toBe(TITLE);
     expect(dataOf(screen).summary).toEqual({
-      total: 33,
-      studying: 27,
+      total: 34,
+      studying: 28,
       left: 3,
       passed: 1,
       notMastered: 1,
       unfinished: 1,
       awaitingOutcome: 2,
+      paused: 1,
     });
     expect(shownId(screen)).toBe(record(0));
   });
@@ -244,7 +254,7 @@ describe('карточка студента, вход А — блок студе
         percent: 35,
         name: 'Дана Вымышленная',
         hours: 100,
-        lagReason: 'pause',
+        lagReason: 'idle',
         median: 7,
         detail: {
           module: { completed: 7, total: 20 },
@@ -264,7 +274,7 @@ describe('карточка студента, вход А — блок студе
       streamId: STREAM,
       mark: '⚠️',
       state: 'studying',
-      status: { kind: 'pause', days: 4 },
+      status: { kind: 'idle', days: 4 },
       lastActivity: { hours: 100 },
       module: { completed: 7, total: 20 },
       projects: { completed: 2, total: 5 },
@@ -273,6 +283,62 @@ describe('карточка студента, вход А — блок студе
       medianMinutes: 7,
     });
   });
+
+  // Пауза (SC-12, К-11, К-5а): статус и паузы в потоке — из `progress.pause`,
+  // начало счёта и пауза в простое — из карточки домена.
+  test('на паузе: значок ⏸, статус «на паузе по», паузы в потоке', async () => {
+    const world = worldOf([
+      seed('paused', {
+        hours: 100,
+        pauseLastDay: '2026-05-27',
+        pauses: { count: 2, days: 18 },
+      }),
+    ]);
+
+    const student = dataOf(await open(world.kit())).student;
+
+    expect(student).toMatchObject({
+      mark: '⏸',
+      status: { kind: 'paused', lastDay: '2026-05-27' },
+      pauses: { count: 2, days: 18, termDays: 30 },
+    });
+  });
+
+  test('без занятий не от последнего занятия и после паузы — начало счёта и последний день паузы', async () => {
+    const from = Date.UTC(2026, 4, 13, 4);
+    const world = worldOf([
+      seed('critical', {
+        hours: 288,
+        idleFrom: from,
+        pauseInIdleLastDay: '2026-05-27',
+      }),
+    ]);
+
+    const student = dataOf(await open(world.kit())).student;
+
+    expect(student?.status).toEqual({
+      kind: 'longIdle',
+      days: 12,
+      from,
+      pauseLastDay: '2026-05-27',
+    });
+  });
+
+  test.each(['passed', 'left'] as const)(
+    'положение %s с паузами в потоке — строка пауз есть, статуса нет (К-11)',
+    async (standing) => {
+      const world = worldOf([
+        seed(standing, { pauses: { count: 1, days: 7 } }),
+      ]);
+
+      const student = dataOf(
+        await open(world.kit(), { showLeft: true }),
+      ).student;
+
+      expect(student).not.toHaveProperty('status');
+      expect(student?.pauses).toEqual({ count: 1, days: 7, termDays: 30 });
+    },
+  );
 
   test.each(['passed', 'not_mastered', 'unfinished', 'left'] as const)(
     'положение %s: «Сейчас» (проект и урок) не отдаётся, хотя расчёты их знают',

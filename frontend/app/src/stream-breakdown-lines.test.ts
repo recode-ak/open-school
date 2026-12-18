@@ -14,6 +14,7 @@ const ZERO = {
   notMastered: 0,
   unfinished: 0,
   awaitingOutcome: 0,
+  paused: 0,
 };
 
 describe('строки разбивки потока', () => {
@@ -31,6 +32,7 @@ describe('строки разбивки потока', () => {
       unfinished: 3,
       left: 2,
       awaitingOutcome: 0,
+      paused: 0,
     });
     expect(lines.map((line) => Array.from(line)[0])).toEqual([
       '📚',
@@ -77,5 +79,23 @@ describe('строки разбивки потока', () => {
     expect(StreamBreakdownLines.of({ ...ZERO, total: 1, studying: 1 })).toEqual(
       ['📚 учатся: 1'],
     );
+  });
+
+  // На паузе — тоже часть учащихся (SC-12, «ui»): обе части — одной скобкой,
+  // нулевая не пишется.
+  test.each([
+    [
+      { awaitingOutcome: 1, paused: 2 },
+      '📚 учатся: 16 (из них ⏳ ждут итога: 1, ⏸ на паузе: 2)',
+    ],
+    [{ awaitingOutcome: 0, paused: 2 }, '📚 учатся: 16 (из них ⏸ на паузе: 2)'],
+    [
+      { awaitingOutcome: 1, paused: 0 },
+      '📚 учатся: 16 (из них ⏳ ждут итога: 1)',
+    ],
+  ] as const)('%j — «%s»', (parts, line) => {
+    expect(
+      StreamBreakdownLines.of({ ...ZERO, total: 16, studying: 16, ...parts }),
+    ).toEqual([line]);
   });
 });

@@ -1,4 +1,5 @@
-import { StreamCompareScreenDef } from '@o-scl/ui';
+import { LocalZone } from '@o-scl/kernel';
+import { LAPSE_PAUSE_TEXTS, StreamCompareScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { StandingLegend } from './standing-legend';
@@ -12,14 +13,25 @@ const SORT_WORDS: Readonly<Record<Data['sort'], string>> = {
   activity: 'по последнему занятию',
 };
 
-/** Заметка к строке словами канала. Свободная функция — локальная форма текста вида, состояния нет. */
-const noteText = (note: NonNullable<Data['students'][number]['note']>) =>
-  note.kind === 'pause' ? `пауза ${note.days} дн.` : 'ждёт итога';
+/**
+ * Заметка к строке словами канала: «без занятий N дн.[, не считая паузы]»,
+ * «пауза по <дата>» (без дней — К-5), «ждёт итога». Свободная функция —
+ * локальная форма текста вида, состояния нет.
+ */
+const noteText = (note: NonNullable<Data['students'][number]['note']>) => {
+  if (note.kind === 'awaitsOutcome') return 'ждёт итога';
+  if (note.kind === 'paused') {
+    return `пауза по ${note.lastDay === undefined ? '' : LocalZone.shortDay(note.lastDay)}`;
+  }
+  const except =
+    note.afterPause === true ? LAPSE_PAUSE_TEXTS.exceptPauseShort : '';
+  return `без занятий ${note.days ?? 0} дн.${except}`;
+};
 
 /**
  * Сравнение студентов потока в беседе: заголовок с названием, порядок
- * таблицы, строки по студенту («значок имя — N%» и заметка о паузе или
- * ожидании итога), «Страница k из n» при нескольких страницах, легенда
+ * таблицы, строки по студенту («значок имя — N%» и заметка: без занятий, на
+ * паузе или ожидание итога), «Страница k из n» при нескольких страницах, легенда
  * значков страницы. Подписи, заметки и числа готовит код экрана; здесь
  * только текст и ряды кнопок: сортировки и листание.
  */

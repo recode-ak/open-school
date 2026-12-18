@@ -44,7 +44,7 @@
 ## Свойства
 
 - `hint`: Как учится студент в потоке
-- `examples`: byStreamStudying, byStreamStudyingGuest, byStreamAwaiting, byStreamOutcome, byStreamLeft, byStreamLeftClosed, byStreamSingle, byStreamNoName, byStreamTemporary, byStreamLongest, byStreamWaiting, byStreamAllLeft, byStreamEmpty, withReviews, byPerson, byPersonFinished, byPersonLeft
+- `examples`: byStreamStudying, byStreamStudyingGuest, byStreamPaused, byStreamIdleSince, byStreamAwaiting, byStreamOutcome, byStreamLeft, byStreamLeftClosed, byStreamSingle, byStreamNoName, byStreamTemporary, byStreamLongest, byStreamWaiting, byStreamAllLeft, byStreamEmpty, withReviews, byPerson, byPersonFinished, byPersonLeft, byPersonLeftPauses
 
 ### `params`
 

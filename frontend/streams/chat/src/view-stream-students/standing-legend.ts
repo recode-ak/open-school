@@ -6,10 +6,11 @@ type Legend = DataOf<typeof StreamCompareScreenDef>['legend'];
 
 /** Слова легенды по положению: мягкие, без оценок. */
 const WORDS: Readonly<Record<Legend[number]['standing'], string>> = {
-  critical: 'долгая пауза',
+  critical: 'долго без занятий',
   awaiting_outcome: 'программа пройдена, ждёт итога',
-  lagging: 'пауза или темп ниже, чем у группы',
+  lagging: 'без занятий или темп ниже, чем у группы',
   on_track: 'учится в темпе',
+  paused: 'на паузе',
   passed: `модуль ${ModuleOutcomeWords.of('advanced')}`,
   not_mastered: ModuleOutcomeWords.of('not_advanced'),
   unfinished: `модуль ${ModuleOutcomeWords.of('unfinished')}`,

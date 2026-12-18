@@ -381,17 +381,30 @@ describe('GetStudentProgressUc — пауза', () => {
         'until',
       ]);
       expect(res.progress).not.toHaveProperty('ends');
+      // менторские поля `getStudentIdle` — нигде в публичном прогрессе
       for (const key of [
         'mentorLearnsAt',
-        'pauseInIdleLastDay',
         'mentorFromLastDay',
         'mentorToldLastDay',
+        'keepEnds',
       ]) {
         expect(res).not.toHaveProperty(key);
         expect(res.progress).not.toHaveProperty(key);
+        expect(res.progress?.card).not.toHaveProperty(key);
       }
+      // «не считая паузы по» открыт в карточке (К-5а, план § 5а), не на верхнем уровне
+      expect(res).not.toHaveProperty('pauseInIdleLastDay');
+      expect(res.progress).not.toHaveProperty('pauseInIdleLastDay');
     },
   );
+
+  it('на паузе: положение paused, карточка — начало счёта простоя', async () => {
+    const res = expectOk(await ask({}, anonymous));
+
+    expect(res.progress?.standing).toBe('paused');
+    expect(res.progress?.card.idleFrom).toBe(T0);
+    expect(res.progress?.card.idleFromStudy).toBe(false);
+  });
 
   it('охранный: кончившаяся пауза в публичном прогрессе — ключи last по списку', async () => {
     env.seedStudents(

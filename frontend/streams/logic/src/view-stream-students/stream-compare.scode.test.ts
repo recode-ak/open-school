@@ -118,14 +118,24 @@ describe('сравнение — таблица', () => {
 
   test.each([
     [
-      'долгая пауза',
+      'долго без занятий',
       named('А', 'critical', { hours: 240 }),
-      { kind: 'pause', days: 10 },
+      { kind: 'idle', days: 10 },
     ],
     [
-      'пауза',
-      named('А', 'lagging', { hours: 96, lagReason: 'pause' }),
-      { kind: 'pause', days: 4 },
+      'без занятий',
+      named('А', 'lagging', { hours: 96, lagReason: 'idle' }),
+      { kind: 'idle', days: 4 },
+    ],
+    [
+      'без занятий после паузы в простое',
+      named('А', 'critical', { hours: 240, afterPause: true }),
+      { kind: 'idle', days: 10, afterPause: true },
+    ],
+    [
+      'на паузе — последний день паузы, без дней',
+      named('А', 'paused', { hours: 240, pauseLastDay: '2026-05-27' }),
+      { kind: 'paused', lastDay: '2026-05-27' },
     ],
     ['ждёт итога', named('А', 'awaiting_outcome'), { kind: 'awaitsOutcome' }],
   ] as const)('заметка у студента: %s', async (_, student, note) => {

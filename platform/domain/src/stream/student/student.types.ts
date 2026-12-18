@@ -205,8 +205,11 @@ export const LagLevelVo = F.picklist(
 );
 export type LagLevel = v.InferOutput<typeof LagLevelVo>;
 
-/** Причина отставания: пауза в учёбе или темп ниже, чем у группы. */
-export const LagReasonVo = F.picklist(['pause', 'pace'], 'причины отставания');
+/**
+ * Причина отставания: без занятий (по часам простоя) или темп ниже, чем у
+ * группы. Не пауза: пауза — своё положение (`paused`), не отставание.
+ */
+export const LagReasonVo = F.picklist(['idle', 'pace'], 'причины отставания');
 export type LagReason = v.InferOutput<typeof LagReasonVo>;
 
 /** Отставание студента на момент расчёта. */
@@ -226,6 +229,12 @@ export const LagInfoVo = v.pipe(
     lagReason: v.pipe(
       v.optional(LagReasonVo),
       description('Причина отставания; задана только при lagLevel = lagging'),
+    ),
+    afterPause: v.pipe(
+      v.optional(v.literal(true)),
+      description(
+        'В нынешнем простое была пауза (кончилась сроком): часы — без её дней; не было — поля нет',
+      ),
     ),
   }),
   description('Отставание студента'),
@@ -313,6 +322,22 @@ export const StudentCardVo = v.pipe(
       v.optional(v.number()),
       description(
         'Часов с последнего занятия; нет — занятий не было (выдача шага не занятие)',
+      ),
+    ),
+    idleFrom: v.optional(
+      F.timestamp(
+        'начала счёта дней без занятий: позднее из последней активности и возврата в поток; нет — ни того, ни другого',
+      ),
+    ),
+    idleFromStudy: v.pipe(
+      v.boolean(),
+      description(
+        'Счёт дней без занятий начат не последним занятием (возврат в поток, запуск, одобрение, выдача шага без занятия) — экран называет начало счёта (К-5а)',
+      ),
+    ),
+    pauseInIdleLastDay: v.optional(
+      F.string(
+        'Последний день паузы, кончившейся сроком в нынешнем простое — ГГГГ-ММ-ДД дня школы; её дни не в счёте',
       ),
     ),
     sessions: SessionStatsVo,

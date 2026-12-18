@@ -10,8 +10,12 @@ const MARKS: Readonly<Record<ProgramNodeStatus, string>> = {
   locked: '🔒',
 };
 
-/** Значок текущего шага записи, которая уже не учится: человек остановился здесь. */
-const STOPPED_MARK = '⏸';
+/**
+ * Значок текущего шага записи, которая уже не учится: человек остановился
+ * здесь. «📍», как у «📍 Следующий шаг» — место в программе; «⏸» — только
+ * пауза (SC-14).
+ */
+const STOPPED_MARK = '📍';
 
 /** Строка ребёнка программы: то, что пришло в данных экрана. */
 export type ProgramRowLine = {
@@ -29,7 +33,7 @@ export type ProgramRowLine = {
 export class ProgramMarks {
   private constructor() {}
 
-  /** Значок статуса узла: «✅», «▶️», «🔒»; у остановившейся записи — «⏸». */
+  /** Значок статуса узла: «✅», «▶️», «🔒»; у остановившейся записи — «📍». */
   static mark(status: ProgramNodeStatus, stopped = false): string {
     return stopped && status === 'current' ? STOPPED_MARK : MARKS[status];
   }

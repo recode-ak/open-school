@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { ProgramMarks } from './program-marks';
 
 // Значки статуса строки программы: «✅», «▶️», «🔒»; у «в процессе» не учащейся
-// записи (признак `stopped` из данных экрана) — «⏸». Вид сам признак не
+// записи (признак `stopped` из данных экрана) — «📍», как «📍 Следующий шаг»:
+// «⏸» — только пауза (SC-14). Вид сам признак не
 // выводит: он приходит в строке.
 
 describe('значки программы', () => {
@@ -14,8 +15,8 @@ describe('значки программы', () => {
     expect(ProgramMarks.mark(status)).toBe(mark);
   });
 
-  test('«в процессе» с stopped — «⏸»', () => {
-    expect(ProgramMarks.mark('current', true)).toBe('⏸');
+  test('«в процессе» с stopped — «📍»', () => {
+    expect(ProgramMarks.mark('current', true)).toBe('📍');
   });
 
   test('stopped у пройденного и закрытого узла значок не меняет', () => {
@@ -33,7 +34,7 @@ describe('строка программы', () => {
     );
   });
 
-  test('запись не учится, шаг «в процессе» с stopped: «2. ⏸ Контракт модуля»', () => {
+  test('запись не учится, шаг «в процессе» с stopped: «2. 📍 Контракт модуля»', () => {
     expect(
       ProgramMarks.row(2, { title: TITLE, status: 'current', stopped: true }),
     ).toBe(`2. ${ProgramMarks.mark('current', true)} ${TITLE}`);

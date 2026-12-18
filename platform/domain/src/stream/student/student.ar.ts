@@ -1790,8 +1790,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       : { pauseEnded: { until: current.until } };
   }
 
-  /** Идущая в `at` пауза записи (`StudyPauses.currentOf`). */
-  private pauseAt(at: Timestamp): StudyPause | undefined {
+  /**
+   * Идущая в `at` пауза записи (`StudyPauses.currentOf`); читают и правила
+   * записи, и состав потока (положение «на паузе»).
+   */
+  pauseAt(at: Timestamp): StudyPause | undefined {
     return StudyPauses.currentOf(this.state.pauses ?? [], at);
   }
 
@@ -1937,9 +1940,10 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Пауза нынешнего простоя в `at` (`StudyPauses.inIdleOf`): кончилась
-   * сроком после начала простоя, занятий после неё не было.
+   * сроком после начала простоя, занятий после неё не было. Читают и правила
+   * простоя, и состав с карточкой («не считая паузы»).
    */
-  private pauseInIdle(at: Timestamp): StudyPause | undefined {
+  pauseInIdle(at: Timestamp): StudyPause | undefined {
     const since = this.idleSince();
     return since === undefined
       ? undefined

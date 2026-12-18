@@ -57,6 +57,7 @@ const calcOf = (completed: number, total: number) => {
       stepTimeBands: [],
       hoursSinceLastActivity: 0,
       lagLevel: 'on_track' as const,
+      idleFromStudy: false,
       sessions: { count: 0, closed: 0, unclosed: 0 },
     },
     pause: NO_PAUSE,

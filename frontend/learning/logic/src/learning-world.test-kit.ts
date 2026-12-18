@@ -83,7 +83,7 @@ export type WorldSessions = {
 /** Занятий нет: так домен отвечает у записи без занятий. */
 export const NO_SESSIONS: WorldSessions = { count: 0, closed: 0, unclosed: 0 };
 
-/** Часов без активности, после которых отставание — пауза (4 суток, как у домена). */
+/** Часов без активности, после которых отставание — без занятий (4 суток, как у домена). */
 const LAGGING_AFTER_HOURS = 96;
 
 /** Отставание и последнее занятие в карточке прогресса, как их отдаёт домен. */
@@ -436,15 +436,16 @@ const progressCard = (
       stepTimeBands: pace.bands,
       hoursSinceLastActivity: watch.hoursSinceLastActivity,
       lagLevel: watch.lagLevel,
-      // Как у домена: отставание по часам — пауза, по медиане группы — темп.
+      // Как у домена: отставание по часам — без занятий, по медиане группы — темп.
       ...(watch.lagLevel === 'lagging'
         ? {
             lagReason:
               watch.hoursSinceLastActivity > LAGGING_AFTER_HOURS
-                ? ('pause' as const)
+                ? ('idle' as const)
                 : ('pace' as const),
           }
         : {}),
+      idleFromStudy: false,
       ...(watch.hoursSinceLastStudy === undefined
         ? {}
         : { hoursSinceLastStudy: watch.hoursSinceLastStudy }),

@@ -25,7 +25,7 @@ export const StreamIdleTermView = ScreenPresenter.of(StreamIdleTermScreenDef, {
     if (data === undefined) return kit.message(StreamIdleTermScreenDef.label);
     const text = new TextBuilder()
       .text(
-        `⏸ Срок без занятий в потоке «${data.title}»: ${data.idleTermDays} дн.`,
+        `✏️ Срок без занятий в потоке «${data.title}»: ${data.idleTermDays} дн.`,
       )
       .paragraph()
       .text(TEXTS.chain)

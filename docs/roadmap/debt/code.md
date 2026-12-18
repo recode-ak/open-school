@@ -128,9 +128,6 @@
   - `frontend/peer-review/logic/src/read-scope-reviews/scope-reviews.scode.test.ts` — то же
   - `backend/peer-review/src/review-campaign/uc/get-campaign-recipients.uc.ts` — то же
   - `backend/peer-review/src/review/uc/get-my-review.uc.test.ts` — то же
-  - `frontend/learning/chat/src/shared/study-progress.view.ts` — то же
-  - `frontend/learning/logic/src/shared/study-progress.scode.ts` — то же
-  - `frontend/learning/logic/src/shared/study-progress.scode.test.ts` — то же
 - **Признак:** `Полная валидация словаря|questionnaireTarget|войти в занятие с нужного шага|мост старого механизма|мост ведёт её|GetStreamLessonStepsUcDef.+остальные — только заголовки|\bS0[2-7]\b`
 - **Корень:** `{platform,backend,frontend}/**`
 - **Причина:** найдено сверкой концепций модулей с кодом (работа `module-concepts`, 2026-12-15; листы `platform/domain/docs/dossier.md` § 3, `platform/ui/docs/learning.md` § 3, `platform/ui/docs/peer-review.md`, `platform/ui/docs/streams.md`). Источники: словарь — `backend/dossier/README.md`; вход карточки студента — `frontend/streams/logic/src/view-stream-students/student-card.scode.ts:173`; программа без занятия — коммит `e6508f414` и JSDoc `platform/ui/src/learning/shared/program-step.screen.ts`; закрытие долга — коммит `363c90069`; ui-spec в репо нет (`git ls-files | grep -i ui-spec` пусто). Правка кода, описаний и снимков состояния — вне рамки работы документов.

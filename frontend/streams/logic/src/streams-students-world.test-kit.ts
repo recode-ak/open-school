@@ -81,8 +81,18 @@ export type StudentSeed = {
   readonly hours?: number;
   /** Активности не было: часы ничего не означают. */
   readonly noActivity?: true;
-  /** Причина отставания отстающего: пауза или темп ниже группы. */
-  readonly lagReason?: 'pause' | 'pace';
+  /** Причина отставания отстающего: без занятий или темп ниже группы. */
+  readonly lagReason?: 'idle' | 'pace';
+  /** Последний день идущей паузы (`ГГГГ-ММ-ДД`) у положения `paused`: строка и `pause.current`. */
+  readonly pauseLastDay?: string;
+  /** В нынешнем простое была пауза (`lag.afterPause`). */
+  readonly afterPause?: true;
+  /** Паузы в потоке: число и дни (`pause.count`, `pause.days`); нет — пауз не было. */
+  readonly pauses?: { readonly count: number; readonly days: number };
+  /** Начало счёта простоя карточки (`card.idleFrom`) — счёт не от последнего занятия. */
+  readonly idleFrom?: number;
+  /** Последний день паузы в нынешнем простое (`card.pauseInIdleLastDay`). */
+  readonly pauseInIdleLastDay?: string;
   /** Медиана минут на шаг (карточка `getStudentProgress`); нет — шагов со временем нет. */
   readonly median?: number;
   /** Расчёты записи для `getStudentProgress`. */
@@ -95,6 +105,7 @@ const STUDYING: readonly Standing[] = [
   'awaiting_outcome',
   'lagging',
   'on_track',
+  'paused',
 ];
 
 /** Статус записи по положению строки. */
@@ -103,6 +114,7 @@ const STATUS_OF: Readonly<Record<Standing, StudentStatus>> = {
   awaiting_outcome: 'active',
   lagging: 'active',
   on_track: 'active',
+  paused: 'active',
   passed: 'advanced',
   not_mastered: 'not_advanced',
   unfinished: 'unfinished',
@@ -172,6 +184,7 @@ const summaryOf = (seeds: readonly StudentSeed[]): StreamProgressSummary => {
     notMastered: count(['not_mastered']),
     unfinished: count(['unfinished']),
     awaitingOutcome: count(['awaiting_outcome']),
+    paused: count(['paused']),
   };
 };
 
@@ -367,7 +380,11 @@ export class StudentsWorld extends StreamsWorld {
         hoursSinceLastActivity: seed.hours ?? 0,
         hasActivity: seed.noActivity !== true,
         ...(seed.lagReason === undefined ? {} : { lagReason: seed.lagReason }),
+        ...(seed.afterPause === undefined ? {} : { afterPause: true as const }),
       },
+      ...(seed.pauseLastDay === undefined
+        ? {}
+        : { pauseLastDay: seed.pauseLastDay }),
     };
   }
 
@@ -400,6 +417,24 @@ export class StudentsWorld extends StreamsWorld {
       enrolled: status === 'enrolled',
       neverStarted: false,
       passed: status === 'advanced',
+    };
+  }
+
+  /** Пауза записи: пауз не было — `NO_PAUSE`; идущая — у положения `paused`. */
+  private pauseOf(seed: StudentSeed) {
+    return {
+      ...NO_PAUSE,
+      ...(seed.pauses ?? {}),
+      ...(seed.pauseLastDay === undefined
+        ? {}
+        : {
+            current: {
+              lastDay: seed.pauseLastDay,
+              until: T0,
+              number: seed.pauses?.count ?? 1,
+              extensions: 0,
+            },
+          }),
     };
   }
 
@@ -440,9 +475,14 @@ export class StudentsWorld extends StreamsWorld {
         ...(seed.noActivity === true
           ? {}
           : { hoursSinceLastStudy: seed.hours ?? 0 }),
+        ...(seed.idleFrom === undefined ? {} : { idleFrom: seed.idleFrom }),
+        idleFromStudy: seed.idleFrom !== undefined,
+        ...(seed.pauseInIdleLastDay === undefined
+          ? {}
+          : { pauseInIdleLastDay: seed.pauseInIdleLastDay }),
         sessions: { count: 0, closed: 0, unclosed: 0 },
       },
-      pause: NO_PAUSE,
+      pause: this.pauseOf(seed),
       tree: { projects: [] },
     };
   }

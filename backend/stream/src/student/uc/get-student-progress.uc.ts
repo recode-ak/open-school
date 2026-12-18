@@ -75,8 +75,8 @@ export class GetStudentProgressUc extends UseCaseFromDef<
         days: dqs.daysInStudy(day, this.now()),
         ...(studyMs === undefined ? {} : { studyMs }),
         ...(graduatedAt === undefined ? {} : { graduatedAt }),
-        standing: dqs.standing(lag),
-        card: dqs.computeStudentCard(this.now(), lag),
+        standing: dqs.standing(this.now(), lag),
+        card: dqs.computeStudentCard(this.now(), day, lag),
         pause: student.pauseState(
           this.now(),
           StudentIdleFacts.of(stream, student),

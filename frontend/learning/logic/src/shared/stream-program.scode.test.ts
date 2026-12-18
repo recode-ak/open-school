@@ -106,7 +106,7 @@ describe('программа модуля — три аудитории', () => 
     ).toMatchObject([{ studentId: STUDENT_RECORD }]);
   });
 
-  test('запись закрыта (ушёл): те же статусы из дерева, у «в процессе» — stopped («⏸ Остановился здесь»); текущего шага и кнопки к нему нет', async () => {
+  test('запись закрыта (ушёл): те же статусы из дерева, у «в процессе» — stopped («📍 Остановился здесь»); текущего шага и кнопки к нему нет', async () => {
     const kit = new LearningWorld()
       .withProgram()
       .withRecord(STUDENT, STREAM, 'closed')

@@ -1,5 +1,6 @@
 import {
   GetStreamProgressUcDef,
+  SchoolDay,
   type StreamAr,
   StreamErrors,
   type StreamModuleDef,
@@ -19,7 +20,7 @@ type Loaded = { readonly stream: StreamAr };
 /**
  * Список студентов потока: поток и его студенты читаются по разу (не по
  * запросу на студента), строки и сводку на `this.now()` собирает
- * `StreamProgressDqs`.
+ * `StreamProgressDqs`; последний день паузы — днём школы (`schoolZone`).
  */
 export class GetStreamProgressUc extends UseCaseFromDef<
   typeof GetStreamProgressUcDef,
@@ -38,7 +39,12 @@ export class GetStreamProgressUc extends UseCaseFromDef<
   }
 
   protected async execute(_: Input, { stream }: Loaded, __: UnitOfWork) {
-    const students = await this.resolve.students.findByStream(stream.uuid);
-    return ok(new StreamProgressDqs(stream, students).build(this.now()));
+    const { students: repo, schoolZone } = this.resolve;
+    const students = await repo.findByStream(stream.uuid);
+    return ok(
+      new StreamProgressDqs(stream, students, new SchoolDay(schoolZone)).build(
+        this.now(),
+      ),
+    );
   }
 }

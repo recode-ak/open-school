@@ -26,8 +26,9 @@ type Progress = typeof StudyProgressScreenDef;
 type ProgressData = DataOf<Progress>;
 
 /**
- * Код общего экрана прогресса студента (S06): адрес — запись студента,
- * поток берётся из её прогресса. Видят все; аудиторию и имя даёт
+ * Код общего экрана прогресса студента: адрес — запись студента, поток
+ * берётся из её прогресса; статус и паузы в потоке — `StudyStatus` по
+ * карточке и паузе записи. Видят все; аудиторию и имя даёт
  * `ProgressSource`, состояние записи — `StudyRecordStates` (то же, что в
  * хабе). Числа переносит домен, экран чистит названия проекта и урока;
  * проценты полос и слова диапазонов времени считает вид. «Итог» — только ментору потока и
@@ -92,7 +93,7 @@ export class StudyProgressScreenCode extends ScreenCode<
         state,
         signs: student.outcome.signs,
       },
-      ...StudyStatus.of(state, card),
+      ...StudyStatus.of(state, card, calc.pause),
       progress: {
         title,
         module: { completed: calc.module.completed, total: calc.module.total },

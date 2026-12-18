@@ -24,7 +24,7 @@ import {
   type WorldWatch,
 } from '../learning-world.test-kit';
 
-// Код общего экрана прогресса студента (S06): адрес — запись
+// Код общего экрана прогресса студента: адрес — запись
 // студента `{ studentId }`, поток берётся из прогресса. Видят все: аудитория
 // считается по ответам UC — `student` (`getStudentInStream` вернул эту же
 // запись), `mentor` (`canManage` потока записи), `guest` (прочие: посторонний,
@@ -80,7 +80,16 @@ type Data = {
     readonly state: string;
     readonly signs?: readonly OutcomeSign[];
   };
-  readonly status?: { readonly kind: string; readonly days?: number };
+  readonly status?: {
+    readonly kind: string;
+    readonly days?: number;
+    readonly lastDay?: string;
+  };
+  readonly pauses?: {
+    readonly count: number;
+    readonly days: number;
+    readonly termDays: number;
+  };
   readonly lastActivity?: { readonly hours: number };
   readonly progress: Record<string, unknown> & {
     readonly sessions: WorldSessions;
@@ -144,19 +153,34 @@ const studentWorld = (
     .withTree(tree)
     .withPace(pace);
 
+/** Пауза примера `paused`: вторая в потоке, идёт по 27 мая. */
+const PAUSED_27_MAY = {
+  count: 2,
+  days: 18,
+  termDays: 30,
+  leftDays: 12,
+  offer: 'extend' as const,
+  current: {
+    lastDay: '2027-05-27',
+    until: Date.UTC(2027, 4, 27, 19),
+    number: 2,
+    extensions: 0,
+  },
+};
+
 /** Карточка прогресса, из которой код экрана получает данные примера: обратная к статусу. */
 const watchOf = (data: Data): WorldWatch => {
   const hours = data.lastActivity?.hours ?? 0;
   const hoursSinceLastStudy = data.lastActivity?.hours;
   switch (data.status?.kind) {
-    case 'pause':
+    case 'idle':
     case 'slowPace':
       return {
         lagLevel: 'lagging',
         hoursSinceLastActivity: hours,
         ...(hoursSinceLastStudy === undefined ? {} : { hoursSinceLastStudy }),
       };
-    case 'longPause':
+    case 'longIdle':
       return {
         lagLevel: 'critical',
         hoursSinceLastActivity: hours,
@@ -226,6 +250,13 @@ describe('прогресс студента — примеры и загрузк
       viewer: 'student',
       states: ['studying'],
       world: () => studentWorld(treeAtStep(2), NO_PACE),
+    },
+    {
+      name: 'paused',
+      what: 'на паузе по 27 мая: «на паузе по» вместо отставания, паузы в потоке',
+      viewer: 'student',
+      states: ['studying'],
+      world: () => studentWorld().withPause(PAUSED_27_MAY),
     },
     {
       name: 'guestStudying',

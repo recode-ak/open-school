@@ -43,5 +43,10 @@ export { StudyLeave } from './study-leave';
 export type { StudyLeaveKind } from './study-leave.types';
 export { StudyRecordStates } from './study-record-states';
 export { StudyStatus } from './study-status';
+export type {
+  StudyPauseState,
+  StudyStatusData,
+  StudyStatusLine,
+} from './study-status.types';
 export { StudyStatusLines } from './study-status-lines';
 export { Visible } from './visible';

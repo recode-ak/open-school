@@ -17,7 +17,7 @@ export const ProgramNodeStatus = v.pipe(
 export type ProgramNodeStatusData = v.InferOutput<typeof ProgramNodeStatus>;
 
 /**
- * Признак «⏸ Остановился здесь»: у записи, которая уже не учится, текущий шаг
+ * Признак «📍 Остановился здесь»: у записи, которая уже не учится, текущий шаг
  * дерева — место, на котором человек остановился, а не «в процессе».
  */
 export const ProgramStopped = v.pipe(

@@ -103,16 +103,19 @@ export class StudentProgressDqs {
   }
 
   /**
-   * Положение записи: ушёл — `left`, завершил — знак исхода; учащийся,
-   * прошедший программу, — `awaiting_outcome` при любом отставании (у него
-   * отставание бессмысленно), остальные — по уровню отставания. Отставание не
-   * задано (запись вне состава потока) — `on_track`.
+   * Положение записи на момент `at`: ушёл — `left`, завершил — знак исхода;
+   * учащийся, прошедший программу, — `awaiting_outcome` при любом отставании
+   * (у него отставание бессмысленно, а ментору нужно действие — даже на
+   * паузе); на паузе — `paused` при любом отставании (К-5); остальные — по
+   * уровню отставания. Отставание не задано (запись вне состава потока) —
+   * `on_track`.
    */
-  standing(lag?: LagInfo): Standing {
+  standing(at: Timestamp, lag?: LagInfo): Standing {
     if (this.student.outcomeCategory() === 'abandoned') return 'left';
     const sign = this.student.moduleSign();
     if (sign !== undefined) return sign;
     if (this.awaitsOutcome()) return 'awaiting_outcome';
+    if (this.student.pauseAt(at) !== undefined) return 'paused';
     return lag?.lagLevel ?? 'on_track';
   }
 
@@ -351,12 +354,20 @@ export class StudentProgressDqs {
   /**
    * Карточка студента на момент `at`: прогресс модуля и текущего проекта,
    * текущий урок, время по диапазонам, часы с последнего занятия (занятий
-   * не было — поля нет). Отставание — аргумент (считает
-   * `StreamMembersDqs.roster`); не задано — `on_track` и 0 часов.
+   * не было — поля нет); начало счёта дней без занятий и не последнее ли
+   * это занятие (К-5а); последний день паузы нынешнего простоя — днём школы
+   * `day`. Отставание — аргумент (считает `StreamMembersDqs.roster`); не
+   * задано — `on_track` и 0 часов.
    */
-  computeStudentCard(at: Timestamp, lag?: LagInfo): StudentCard {
+  computeStudentCard(
+    at: Timestamp,
+    day: SchoolDay,
+    lag?: LagInfo,
+  ): StudentCard {
     const position = this.stepPosition(this.student.currentStepId());
     const lastStudyAt = this.student.lastStudyAt();
+    const idleFrom = this.student.idleSince();
+    const pauseInIdle = this.student.pauseInIdle(at);
     return {
       moduleProgress: this.computeProgress(),
       currentProject: position
@@ -376,6 +387,11 @@ export class StudentProgressDqs {
       ...(lastStudyAt === undefined
         ? {}
         : { hoursSinceLastStudy: (at - lastStudyAt) / HOUR_MS }),
+      ...(idleFrom === undefined ? {} : { idleFrom }),
+      idleFromStudy: idleFrom !== undefined && idleFrom !== lastStudyAt,
+      ...(pauseInIdle === undefined
+        ? {}
+        : { pauseInIdleLastDay: day.lastDayBefore(pauseInIdle.until) }),
       sessions: this.student.sessionStats(),
     };
   }

@@ -15,6 +15,10 @@ import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StudyProgressScreenDef } from '../../learning/shared/study-progress.screen';
 import { StudyRecordState } from '../../learning/shared/study-record-state';
+import {
+  PausesCountVo,
+  StudyStatusFields,
+} from '../../learning/shared/study-status-data';
 import { StudentOutcomeScreenDef } from '../../mentoring/set-student-outcome/student-outcome.screen';
 import { PersonVo } from '../../profile/shared/person-data';
 import { ProfileAuthoringScreenDef } from '../../profile/shared/profile-authoring.screen';
@@ -42,6 +46,9 @@ const SPRING_GRADUATED = Date.UTC(2026, 5, 20, 10);
 
 /** Начало учёбы человека в примерах входа Б: 02.02.2026. */
 const SINCE = Date.UTC(2026, 1, 2, 10);
+
+/** Начало счёта дней без занятий примера «с возврата»: 13 мая, после зачисления. */
+const IDLE_FROM = Date.UTC(2027, 4, 13, 5);
 
 /** Последнее занятие человека в примерах входа Б: 14.10.2026. */
 const LAST_STUDY = Date.UTC(2026, 9, 14, 10);
@@ -87,6 +94,7 @@ const summary = (
     notMastered: number;
     unfinished: number;
     awaitingOutcome: number;
+    paused: number;
   }>,
 ) => ({
   total: 0,
@@ -96,6 +104,7 @@ const summary = (
   notMastered: 0,
   unfinished: 0,
   awaitingOutcome: 0,
+  paused: 0,
   ...fields,
 });
 
@@ -251,12 +260,13 @@ export const StudentCardScreenDef = ScreenDef.define({
       v.optional(
         v.object({
           total: count('Студентов в потоке'),
-          studying: count('Учатся, включая ждущих итога'),
+          studying: count('Учатся, включая ждущих итога и на паузе'),
           left: count('Выбыли'),
           passed: count('Модуль пройден'),
           notMastered: count('Модуль пройден, но не освоен'),
           unfinished: count('Модуль не пройден'),
           awaitingOutcome: count('Программа пройдена, ждут итога'),
+          paused: count('На паузе'),
         }),
       ),
       v.description('Вход А: сводка по всему потоку, не по фильтру'),
@@ -307,18 +317,23 @@ export const StudentCardScreenDef = ScreenDef.define({
                 kind: v.pipe(
                   v.picklist([
                     'onTrack',
-                    'pause',
+                    'idle',
                     'slowPace',
-                    'longPause',
+                    'longIdle',
                     'awaitsOutcome',
+                    'paused',
                   ]),
                   v.description('Положение учёбы'),
                 ),
-                days: v.optional(
-                  F.int('Дней паузы; есть у паузы и долгой паузы'),
-                ),
+                ...StudyStatusFields.entries,
               }),
               v.description('Положение учёбы; нет — запись не учится'),
+            ),
+          ),
+          pauses: v.pipe(
+            v.optional(PausesCountVo),
+            v.description(
+              'Паузы в потоке — у любой записи, где они были, и при итоге, и у ушедшей (К-11); не было — нет',
             ),
           ),
           lastActivity: v.optional(
@@ -537,10 +552,64 @@ export const StudentCardScreenDef = ScreenDef.define({
         student: student(2, {
           mark: '⚠️',
           person: personOf(2, { name: 'Дана Вымышленная', nick: 'dana_v' }),
-          status: { kind: 'pause', days: 4 },
+          status: { kind: 'idle', days: 4 },
           lastActivity: { hours: 96 },
         }),
         place: place(1, 3),
+      },
+    },
+    byStreamPaused: {
+      label: 'На паузе',
+      description:
+        'Студент на паузе по 27 мая: «Статус: ⏸ на паузе по …» без дней и темпа, строка пауз в потоке; в сводке «учатся» — ждущие итога и на паузе одной скобкой.',
+      params: { streamId: STREAM, studentId: record(4) },
+      data: {
+        entry: 'stream',
+        streamTitle: TITLE,
+        statusLabel: '🔵 Идёт обучение',
+        summary: summary({
+          total: 18,
+          studying: 16,
+          left: 2,
+          awaitingOutcome: 1,
+          paused: 1,
+        }),
+        canManage: true,
+        canReinstate: false,
+        student: student(4, {
+          mark: '⏸',
+          person: personOf(4, { name: 'Марина Ким', nick: 'marina_kim' }),
+          status: { kind: 'paused', lastDay: '2027-05-27' },
+          pauses: { count: 2, days: 18, termDays: 30 },
+          lastActivity: { hours: 72 },
+        }),
+        place: place(3, 18),
+      },
+    },
+    byStreamIdleSince: {
+      label: 'Без занятий с возврата, после паузы',
+      description:
+        'Счёт дней без занятий — не от последнего занятия (вернулся в поток 13 мая), и в простое была пауза по 27 мая: «🛑 Без занятий: 12 дн., с 13 мая, не считая паузы по 27 мая» рядом с «Последним занятием» 40 дн. назад.',
+      params: { streamId: STREAM, studentId: record(1) },
+      data: {
+        entry: 'stream',
+        streamTitle: TITLE,
+        statusLabel: '🔵 Идёт обучение',
+        summary: summary({ total: 3, studying: 3 }),
+        canManage: true,
+        canReinstate: false,
+        student: student(1, {
+          mark: '🛑',
+          status: {
+            kind: 'longIdle',
+            days: 12,
+            from: IDLE_FROM,
+            pauseLastDay: '2027-05-27',
+          },
+          pauses: { count: 1, days: 7, termDays: 30 },
+          lastActivity: { hours: 960 },
+        }),
+        place: place(0, 3),
       },
     },
     byStreamAwaiting: {
@@ -853,6 +922,29 @@ export const StudentCardScreenDef = ScreenDef.define({
           module: { completed: 8, total: 20 },
           medianMinutes: undefined,
           reviews: 1,
+        }),
+        place: place(2, 3),
+      },
+    },
+    byPersonLeftPauses: {
+      label: 'По человеку: ушёл, паузы были',
+      description:
+        'Карточка ушедшего, у которого в потоке были паузы: строка «⏸ Паузы в потоке» остаётся под «Статусом» (К-11).',
+      params: { userId: PERSON, studentId: record(3) },
+      data: {
+        entry: 'person',
+        streamTitle: 'Fullstack JavaScript — зима',
+        canManage: false,
+        canReinstate: false,
+        frame: { since: SINCE },
+        student: closed(3, 'left', {
+          person: undefined,
+          userId: PERSON,
+          mark: '🚫',
+          signs: ['stopped_studying'],
+          pauses: { count: 3, days: 30, termDays: 30 },
+          module: { completed: 8, total: 20 },
+          medianMinutes: undefined,
         }),
         place: place(2, 3),
       },

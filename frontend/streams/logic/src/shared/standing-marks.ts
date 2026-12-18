@@ -7,6 +7,7 @@ const MARKS: Readonly<Record<Standing, string>> = {
   awaiting_outcome: '⏳',
   lagging: '⚠️',
   on_track: '🏃',
+  paused: '⏸',
   passed: '✅',
   not_mastered: '🟡',
   unfinished: '❌',

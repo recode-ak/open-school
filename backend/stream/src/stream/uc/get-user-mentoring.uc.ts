@@ -1,5 +1,6 @@
 import {
   GetUserMentoringUcDef,
+  SchoolDay,
   type StreamModuleDef,
   UserMentoringDqs,
 } from '@o-scl/domain/stream';
@@ -32,11 +33,15 @@ export class GetUserMentoringUc extends UseCaseFromDef<
   }
 
   protected async execute({ userId }: Input, _: undefined, __: UnitOfWork) {
-    const { students, streams } = this.resolve;
+    const { students, streams, schoolZone } = this.resolve;
     const own = await streams.findAll({ mentorId: userId });
     const records = await students.findByStreams(
       own.map((stream) => stream.uuid),
     );
-    return ok(new UserMentoringDqs(own, records).build(this.now()));
+    return ok(
+      new UserMentoringDqs(own, records, new SchoolDay(schoolZone)).build(
+        this.now(),
+      ),
+    );
   }
 }

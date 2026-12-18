@@ -192,7 +192,7 @@ export class ProgramSource implements ProgramSourceData {
   }
 
   /**
-   * Строка «⏸ Остановился здесь»: шаг текущий по дереву, а запись уже не
+   * Строка «📍 Остановился здесь»: шаг текущий по дереву, а запись уже не
    * учится — человек ушёл или запись закрыта. Живой записи признака нет.
    */
   stopped(status: ProgramNodeStatusData | undefined): boolean {
