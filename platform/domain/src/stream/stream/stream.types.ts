@@ -19,6 +19,16 @@ export type StreamStudentFact = {
   readonly neverStarted: boolean;
 };
 
+/**
+ * Кто мешает завершить идущий поток (SC-4): записи без итога — учатся,
+ * зачислены или на паузе (`userId`, давние первыми) — и число ждущих заявок.
+ * Пусто и ноль — завершать можно.
+ */
+export type CompletionBlockers = {
+  readonly withoutOutcome: readonly string[];
+  readonly requests: number;
+};
+
 /** Факт об участнике потока: запись без заявки и отклонённой заявки. */
 export type StreamMemberFact = Omit<StreamStudentFact, 'status'> & {
   readonly status: MemberStatus;

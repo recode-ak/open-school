@@ -200,6 +200,7 @@ export { GroupJoinRequestLingeringReminderNotificationDef } from './streams/stud
 export { StudentGroupSetupNotificationDef } from './streams/student-group/student-group-setup.notification';
 export { RequestQuestionnaireScreenDef } from './streams/view-request-questionnaire/request-questionnaire.screen';
 export { ViewRequestQuestionnaireStoryDef } from './streams/view-request-questionnaire/view-request-questionnaire.story';
+export { CompletableTaskPlugDef } from './streams/view-stream/completable-task.plug';
 export { StartDueTaskPlugDef } from './streams/view-stream/start-due-task.plug';
 export { StreamCardScreenDef } from './streams/view-stream/stream-card.screen';
 export { StreamDetailsScreenDef } from './streams/view-stream/stream-details.screen';

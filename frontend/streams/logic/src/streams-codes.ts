@@ -1,6 +1,7 @@
 import {
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
+  CompletableTaskPlugDef,
   EnrollmentApprovedNotificationDef,
   EnrollmentDeclinedNotificationDef,
   EnrollmentRequestScreenDef,
@@ -442,6 +443,13 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./view-stream/start-due-task.pcode')
         ).StartDueTaskPlugCode(facts.schoolTimeZone),
+    ),
+    CodeLoader.plug(
+      CompletableTaskPlugDef,
+      async () =>
+        new (
+          await import('./view-stream/completable-task.pcode')
+        ).CompletableTaskPlugCode(),
     ),
     // gen:codes
   ]);

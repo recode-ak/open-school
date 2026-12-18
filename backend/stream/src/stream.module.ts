@@ -34,9 +34,11 @@ import { RequestGroupReviewJob } from './group-review/job/request-group-review.j
 import type { GroupSetupRepo } from './group-setup/group-setup.repo';
 import type { GroupSetupPort } from './group-setup/group-setup.types';
 import { CheckStudentGroupJob } from './group-setup/job/check-student-group.job';
+import { CloseCompletableTaskEr } from './stream/er/close-completable-task.er';
 import { CloseStartDueTaskEr } from './stream/er/close-start-due-task.er';
 import { CreateStreamTopicEr } from './stream/er/create-stream-topic.er';
 import { MarkStreamTopicFinishedEr } from './stream/er/mark-stream-topic-finished.er';
+import { OpenCompletableTaskEr } from './stream/er/open-completable-task.er';
 import { SyncStartDueTaskEr } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJob } from './stream/job/announce-topic-removals.job';
 import { NoticeStreamStartsJob } from './stream/job/notice-stream-starts.job';
@@ -252,6 +254,8 @@ export const streamMap = {
     closeOutcomeDueTask: CloseOutcomeDueTaskEr,
     closeStartDueTask: CloseStartDueTaskEr,
     syncStartDueTask: SyncStartDueTaskEr,
+    openCompletableTask: OpenCompletableTaskEr,
+    closeCompletableTask: CloseCompletableTaskEr,
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,

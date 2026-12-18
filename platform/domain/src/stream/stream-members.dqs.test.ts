@@ -304,3 +304,100 @@ describe('StreamMembersDqs.roster — «активен с» (возврат вы
     ]);
   });
 });
+
+// «Кто мешает завершить» (SC-4) и «можно завершить» (SC-5): одно знание «кто
+// не settled» с правилом `studentsSettled` — без итога учатся, зачислены и на
+// паузе; заявки — числом; итог, уход и отклонённая заявка не мешают.
+describe('StreamMembersDqs.blockers и completable — завершение потока', () => {
+  const record = (
+    n: number,
+    status: StudentState['status'],
+    extra: Partial<StudentState> = {},
+  ) =>
+    StudentAr.restore(
+      stored(status, {
+        uuid: testUuid(n),
+        userId: testUuid(100 + n),
+        enrolledAt: AT + n,
+        ...extra,
+      }),
+    );
+  const paused = (n: number) =>
+    record(n, 'active', {
+      pauses: [{ takenAt: AT - HOUR, until: AT + 24 * HOUR, extensions: 0 }],
+    });
+  const of = (students: readonly StudentAr[], status = 'active' as const) =>
+    new StreamMembersDqs(StreamAr.restore(streamStored(status)), students);
+
+  it('без итога — учится, зачислен и на паузе (userId, давние первыми); итог и ушедший — нет; заявка — числом; отклонённая — нигде', () => {
+    const blockers = of([
+      record(3, 'enrolled'),
+      record(1, 'active'),
+      paused(2),
+      record(4, 'advanced'),
+      record(5, 'not_advanced'),
+      record(6, 'unfinished'),
+      record(7, 'abandoned'),
+      record(8, 'requested'),
+      record(9, 'requested'),
+      record(10, 'declined'),
+    ]).blockers();
+
+    expect(blockers).toEqual({
+      withoutOutcome: [testUuid(101), testUuid(102), testUuid(103)],
+      requests: 2,
+    });
+  });
+
+  it('порядок без итога — по зачислению, при равном — по записи: от порядка во входе не зависит', () => {
+    const same = (n: number) => record(n, 'active', { enrolledAt: AT });
+
+    expect(of([same(3), same(1), same(2)]).blockers().withoutOutcome).toEqual([
+      testUuid(101),
+      testUuid(102),
+      testUuid(103),
+    ]);
+  });
+
+  it('все с итогом или ушли — блокеров нет', () => {
+    expect(
+      of([record(1, 'advanced'), record(2, 'abandoned')]).blockers(),
+    ).toEqual({ withoutOutcome: [], requests: 0 });
+  });
+
+  it('можно: поток идёт, все с итогом или ушли, есть хоть одна запись студента', () => {
+    expect(
+      of([
+        record(1, 'advanced'),
+        record(2, 'abandoned'),
+        record(3, 'declined'),
+      ]).completable(),
+    ).toBe(true);
+  });
+
+  it('можно: все ушли (например, до старта)', () => {
+    expect(of([record(1, 'abandoned')]).completable()).toBe(true);
+  });
+
+  it.each([
+    ['кто-то учится', [record(1, 'advanced'), record(2, 'active')]],
+    ['кто-то зачислен', [record(1, 'advanced'), record(2, 'enrolled')]],
+    ['кто-то на паузе', [record(1, 'advanced'), paused(2)]],
+    ['ждёт заявка', [record(1, 'advanced'), record(2, 'requested')]],
+    ['записей нет', []],
+    ['только отклонённые заявки', [record(1, 'declined')]],
+  ])('нельзя: %s', (_, students) => {
+    expect(of(students).completable()).toBe(false);
+  });
+
+  it.each(['enrollment', 'completed', 'archived'] as const)(
+    'нельзя: поток %s — не идёт',
+    (status) => {
+      expect(
+        new StreamMembersDqs(StreamAr.restore(streamStored(status)), [
+          record(1, 'advanced'),
+        ]).completable(),
+      ).toBe(false);
+    },
+  );
+});

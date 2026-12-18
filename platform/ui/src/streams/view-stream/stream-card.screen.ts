@@ -11,6 +11,7 @@ import {
   GetStreamUcDef,
   GetStudentInStreamUcDef,
   ListEnrollmentRequestsUcDef,
+  StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
@@ -29,6 +30,7 @@ import {
   GROUP_INVITE_TEXTS,
 } from '../shared/group-invite-data';
 import { DROP_STUDY_CONFIRM } from '../shared/idle-data';
+import { STREAM_COMPLETE_CONFIRM } from '../shared/stream-complete-data';
 import { StreamCardFields } from '../shared/stream-data';
 import { STREAM_ACTIVATE_CONFIRM } from '../shared/stream-launch-data';
 import { StudentCardScreenDef } from '../view-stream-students/student-card.screen';
@@ -39,6 +41,9 @@ import { StreamLeftScreenDef } from './stream-left.screen';
 const STREAM = 'e1a2b3c4-2222-4a5b-8c6d-7e8f90a1b202';
 const OTHER_STREAM = 'e1a2b3c4-5555-4a5b-8c6d-7e8f90a1b205';
 const STUDENT_RECORD = 'e1a2b3c4-6666-4a5b-8c6d-7e8f90a1b206';
+/** Студенты без итога в примере «завершать рано». */
+const BLOCKER_1 = 'e1a2b3c4-7777-4a5b-8c6d-7e8f90a1b207';
+const BLOCKER_2 = 'e1a2b3c4-8888-4a5b-8c6d-7e8f90a1b208';
 
 /** Старт потока примеров: 01.09.2026 19:00 по Уральску (UTC+5). */
 const START = Date.UTC(2026, 8, 1, 14);
@@ -82,6 +87,8 @@ const CARD = {
  * `GetStudentInStreamUcDef` (запись этого потока); экран их не пересчитывает
  * (D-72). Запись и отзывы — переходы, «Покинуть учёбу» — команда `dropStudent`
  * с подтверждением; отказ команды возвращает на карточку и перечитывает её.
+ * «Завершить», пока кто-то без итога или ждёт заявка, отключена с причиной;
+ * отказ завершения после нажатия — заметка с той же причиной.
  *
  * @see ../../../../../frontend/streams/logic/src/view-stream/stream-card.scode.test.ts
  */
@@ -89,7 +96,7 @@ export const StreamCardScreenDef = ScreenDef.define({
   name: 'streamCard',
   label: 'Карточка потока',
   description:
-    'Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать.',
+    'Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать; «Завершить» у вправе завершить видна и тогда, когда завершать рано, — отключена с причиной.',
   hint: 'Что за поток, кто ведёт и как записаться',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -184,14 +191,11 @@ export const StreamCardScreenDef = ScreenDef.define({
     },
     complete: {
       label: '✅ Завершить',
-      description: 'Завершает поток, когда у каждого студента есть исход.',
+      description:
+        'Завершает поток, когда у каждого студента есть итог и заявок без решения нет; пока мешают — видна, но отключена с причиной: кто без итога и сколько заявок.',
       hint: 'Закрыть обучение в потоке',
       uc: CompleteStreamUcDef,
-      confirm: {
-        label: '⚠️ Завершить поток?',
-        description:
-          'Это действие остановит обучение для всех студентов. Поток нельзя будет перезапустить.',
-      },
+      confirm: STREAM_COMPLETE_CONFIRM,
     },
     archive: {
       label: '📁 В архив',
@@ -223,7 +227,26 @@ export const StreamCardScreenDef = ScreenDef.define({
       hint: 'Вернуться в главное меню и выбрать другой раздел',
     },
   },
-  catches: [StudentErrors.NOT_STUDYING, StudentErrors.NOT_FOUND],
+  catches: [
+    StudentErrors.NOT_STUDYING,
+    StudentErrors.NOT_FOUND,
+    StreamErrors.STUDENTS_IN_PROGRESS,
+  ],
+  notes: {
+    completeBlocked: {
+      label: '{reason}',
+      description:
+        'Завершение отказало после нажатия: пока подтверждали, вернули студента или подали заявку. Причина — та же, что у отключённой «Завершить», по свежему составу из отказа; карточка перечитана.',
+      data: v.object({
+        reason: v.pipe(
+          v.string(),
+          v.description(
+            'Причина «Поток пока не завершить»: кто без итога (имена или число) и сколько заявок, куда идти',
+          ),
+        ),
+      }),
+    },
+  },
   exits: {
     mainMenu: {
       label: 'В главное меню',
@@ -323,6 +346,27 @@ export const StreamCardScreenDef = ScreenDef.define({
         isEnrolling: true,
         canEditDescription: true,
         canEditEnrollment: true,
+      },
+    },
+    completeBlocked: {
+      label: 'Поток идёт, завершать рано',
+      description:
+        'Двое без итога и заявка ждёт решения: «Завершить» видна, но отключена — нажатие называет, кто мешает.',
+      params: { streamId: STREAM },
+      data: {
+        ...CARD,
+        canManage: true,
+        canComplete: true,
+        canEditDescription: true,
+        requestsCount: 1,
+        completionBlockers: {
+          withoutOutcome: [BLOCKER_1, BLOCKER_2],
+          requests: 1,
+        },
+        memberNames: [
+          { userId: BLOCKER_1, name: 'Мадина Оразова' },
+          { userId: BLOCKER_2, name: 'Айдар Сейтказы' },
+        ],
       },
     },
     started: {

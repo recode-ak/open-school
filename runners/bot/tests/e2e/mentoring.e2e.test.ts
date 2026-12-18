@@ -134,9 +134,17 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     await quiet();
 
     expect((await studentRecord(ANDREY_RECORD)).status).toBe('unfinished');
-    expect(mentor.last().text).toContain('✅ Марина');
-    expect(mentor.last().text).not.toContain('Андрей');
-    expect(labelsOfLast(mentor)).toEqual(
+    // Последним в чате ментора может прийти «Новое дело» «поток можно
+    // завершить» (Андрей учился последним, п5 Ф2) — карточка студента — его
+    // последнее сообщение с кнопками карточки.
+    const card = mentor
+      .lines()
+      .findLast((line) =>
+        line.keyboard.flat().some((button) => button.text === OUTCOME),
+      );
+    expect(card?.text).toContain('✅ Марина');
+    expect(card?.text).not.toContain('Андрей');
+    expect(card?.keyboard.flat().map((button) => button.text)).toEqual(
       expect.arrayContaining([PROGRESS, OUTCOME]),
     );
     // «Новое дело» об отзывах приходит независимо (окно отзывов, Т3 Ф6) —

@@ -83,6 +83,10 @@ export type MemberStatus = NonNullable<
 export const streamId = (n: number): string =>
   `00000000-0000-4000-8000-0000000b${String(n).padStart(4, '0')}`;
 
+/** Студент потока мира по номеру в составе (`withMembers`) — `userId` в ответе `getStreamMembers`. */
+export const memberUserId = (i: number): string =>
+  `00000000-0000-4000-8000-0000000d${String(i).padStart(4, '0')}`;
+
 /** Старт потоков мира: 01.10.2026 05:00 UTC. */
 export const START = Date.UTC(2026, 9, 1, 5);
 
@@ -271,6 +275,8 @@ export type RequestSeed = {
 export class StreamsWorld {
   readonly streams = new Map<string, StreamWithRights>();
   readonly members = new Map<string, readonly MemberStatus[]>();
+  /** Имена студентов по `userId` в профиле (`getUsersByIds`); нет — профиля нет. */
+  readonly names = new Map<string, string>();
   readonly reviews = new Map<string, number>();
   readonly active = new Map<string, string>();
   /** Кодовые слова потоков: поток без записи в карте слова не требует. */
@@ -314,6 +320,14 @@ export class StreamsWorld {
   /** Студенты потока по статусам. */
   withMembers(id: string, statuses: readonly MemberStatus[]): this {
     this.members.set(id, statuses);
+    return this;
+  }
+
+  /** Имена в профилях студентов потока: по порядку состава (`memberUserId`); `undefined` — профиля нет. */
+  withMemberNames(names: readonly (string | undefined)[]): this {
+    names.forEach((name, i) => {
+      if (name !== undefined) this.names.set(memberUserId(i), name);
+    });
     return this;
   }
 
@@ -524,7 +538,7 @@ export class StreamsWorld {
         mentorId: MENTOR,
         students: statuses.map((status, i) => ({
           studentId: `00000000-0000-4000-8000-0000000c${String(i).padStart(4, '0')}`,
-          userId: `00000000-0000-4000-8000-0000000d${String(i).padStart(4, '0')}`,
+          userId: memberUserId(i),
           status,
           neverStarted: false,
           inProgress: status === 'enrolled' || status === 'active',
@@ -533,7 +547,10 @@ export class StreamsWorld {
     });
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      const requested = this.requestProfiles(ids);
+      const requested = [
+        ...this.requestProfiles(ids),
+        ...this.memberProfiles(ids),
+      ];
       if (requested.length > 0) {
         return ok([
           ...requested,
@@ -758,6 +775,26 @@ export class StreamsWorld {
     };
     kit.ucs.answer(ApproveEnrollmentRequestUcDef, decide);
     kit.ucs.answer(DeclineEnrollmentRequestUcDef, decide);
+  }
+
+  /** Профили студентов с именами из `withMemberNames`, которых спросили. */
+  memberProfiles(ids: readonly string[]): UserView[] {
+    return ids.flatMap((id) => {
+      const name = this.names.get(id);
+      return name === undefined
+        ? []
+        : [
+            {
+              uuid: id,
+              name,
+              telegramId: 4_000_000_400,
+              roles: ['GUEST'],
+              createdAt: T0,
+              updatedAt: T0,
+              version: 1,
+            },
+          ];
+    });
   }
 
   /** Профили подавших заявки: только у тех, чьё имя задано. */

@@ -20,6 +20,8 @@ export const STREAM_TASK_KINDS = {
   outcomeDue: 'stream.outcomeDue',
   /** Наступил день старта, а поток ещё в наборе: дело ментору потока — запустить. */
   startDue: 'stream.startDue',
+  /** Поток идёт, никто больше не учится и заявок без решения нет: дело ментору потока — завершить. */
+  completable: 'stream.completable',
 } as const;
 
 /**
@@ -56,6 +58,9 @@ export const StreamTaskRefs = {
     streamId: F.uuid('потока'),
   }),
   startDue: v.object({
+    streamId: F.uuid('потока'),
+  }),
+  completable: v.object({
     streamId: F.uuid('потока'),
   }),
 } as const;

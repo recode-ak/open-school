@@ -59,9 +59,11 @@ export { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.j
 /** Кто: скрипты проверки выпуска (`scripts/pause-preview.ts`). Зачем: день школы по зоне — последний день паузы в выводе. */
 export { SchoolDay } from './school-day';
 export * from './status';
+export { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
 export { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
 export { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 export { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
+export { OpenCompletableTaskErDef } from './stream/er/open-completable-task.er';
 export { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */

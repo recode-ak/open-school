@@ -54,6 +54,7 @@ import { GroupJoinRequestLingeringReminderNotificationDef } from './student-grou
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
 import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
 import { ViewRequestQuestionnaireStoryDef } from './view-request-questionnaire/view-request-questionnaire.story';
+import { CompletableTaskPlugDef } from './view-stream/completable-task.plug';
 import { StartDueTaskPlugDef } from './view-stream/start-due-task.plug';
 import { StreamCardScreenDef } from './view-stream/stream-card.screen';
 import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
@@ -147,6 +148,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     EnrollmentRequestTaskPlugDef,
     StudentIdleTaskPlugDef,
     StartDueTaskPlugDef,
+    CompletableTaskPlugDef,
     // gen:plugs
   ],
 });

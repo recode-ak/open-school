@@ -328,6 +328,33 @@ const answerStartDue =
     });
   };
 
+// — поток можно завершить (ментор) —
+
+/** Студенты идущего потока — как в выходе `getStreamMembers`: у всех итог. */
+const settledOf = (count: number) =>
+  Array.from({ length: count }, (_, n) => ({
+    studentId: `00000000-0000-4000-8000-0000000e2${String(n).padStart(3, '0')}`,
+    userId: `00000000-0000-4000-8000-0000000a2${String(n).padStart(3, '0')}`,
+    status: 'advanced' as const,
+    neverStarted: false,
+    inProgress: false,
+  }));
+
+/** Поток идёт, ментор вправе завершить, никто не мешает; студентов — `count`. */
+const answerCompletable = (count: number) => (kit: RuntimeKit) => {
+  reply(kit, GetStreamUcDef, {
+    ...STREAM_VIEW,
+    isEnrolling: false,
+    canManage: true,
+    canComplete: true,
+    completionBlockers: { withoutOutcome: [], requests: 0 },
+  });
+  reply(kit, GetStreamMembersUcDef, {
+    mentorId: MENTOR,
+    students: settledOf(count),
+  });
+};
+
 // — отзывы после потока (ментор о подопечном, студент о себе) —
 
 const CAMPAIGN = '00000000-0000-4000-8000-0000000d0101';
@@ -773,6 +800,13 @@ const CASES: readonly CardCase[] = [
     viewer: MENTOR,
     refs: START_DUE_REFS,
     answer: answerStartDue('past', START_TODAY - DAY, 8),
+  },
+  {
+    kind: STREAM_TASK_KINDS.completable,
+    name: 'никто больше не учится',
+    viewer: MENTOR,
+    refs: { streamId: STREAM },
+    answer: answerCompletable(8),
   },
   {
     kind: PEER_REVIEW_TASK_KINDS.mentorReview,

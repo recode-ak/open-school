@@ -239,6 +239,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StreamCardScreenDef, 'mentor'],
   [StreamCardScreenDef, 'organizer'],
   [StreamCardScreenDef, 'started'],
+  [StreamCardScreenDef, 'completeBlocked'],
   [StreamCardScreenDef, 'mentorRequests'],
   [StreamCardScreenDef, 'longDescription'],
   [StreamCardScreenDef, 'noNick'],

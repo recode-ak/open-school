@@ -7,6 +7,7 @@ export type {
   AlumniDue,
   AlumniReviewTerm,
 } from './alumni-review.types';
+export * from './completable-task';
 export * from './content-sync.types';
 export * from './contract';
 export * from './course-mentors.dqs';
@@ -52,6 +53,7 @@ export { StreamPolicy } from './stream/stream.policy';
 export { StreamRules } from './stream/stream.rules';
 export type { StreamState } from './stream/stream.state';
 export {
+  type CompletionBlockers,
   START_DUE_AT,
   type StartDue,
   type StepPlace,
@@ -70,6 +72,8 @@ export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
 export type {
+  CompletableItem,
+  CompletableRefs,
   EnrollmentRequestItem,
   EnrollmentRequestRefs,
   OutcomeDueItem,
