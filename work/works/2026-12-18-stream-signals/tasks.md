@@ -8,13 +8,13 @@
 - [x] Экран до spec, ответ Нурболата и координатора → менеджер → все
 - [x] Истории — 4 комнаты персон → user → все
 - [x] spec: отбор, критерии, сценарии, голос, модель → product, ux, ui, voice, domain-modeler → все
-- [ ] Заключительный круг spec: проверка отдельной комнатой (`reviews/check-spec.md`) и персоны (`reviews/verdict-*.md`); правки владельцев → все
+- [x] Заключительный круг spec: проверка отдельной комнатой (`reviews/check-spec.md`) и персоны (`reviews/verdict-*.md`); правки владельцев → все
 
 ## Проектирование
 
 - [x] Базовая линия гейта → менеджер → служебная (журнал: pass, 7032 теста, 44 с)
 - [x] План → tech-lead, product → все
-- [ ] Заключительный круг плана — проверка отдельной комнатой (`reviews/check-plan.md`) → tech-lead, product, test-designer → служебная
+- [x] Заключительный круг плана — проверка отдельной комнатой (`reviews/check-plan.md`) → tech-lead, product, test-designer → служебная
 - [x] Бриф Ф1 (`briefs/1-start.md`) → tech-lead, test-designer → Ф1
 
 ## Ф1. Старт

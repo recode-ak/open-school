@@ -10,12 +10,13 @@
 
 - **`StreamEvents.launched`** `{ streamId }` — «Поток запущен». Повод: сообщение студентам, закрытие дела «пора запустить». Выпускает `StreamAr.activate` в своём переходе (сейчас `() => ok()`), один раз на поток. `ActivateStreamUcDef.emits: [StreamEvents.launched]`.
 - **`StreamEvents.startRescheduled`** `{ streamId }` — «Дата старта перенесена». Выпускает правка потока (`StreamAr.edit`) только при фактической смене `startDate` (новое ≠ прежнее); повод — закрыть дело. `EditStreamUcDef.emits` дополняется.
-- **`StreamAr.isStartDue(day: SchoolDay, at: Timestamp): boolean`** — «пора»: поток в наборе (`isEnrolling`) и `at` не раньше 09:00 по школе в день старта (начало дня старта по `SchoolDay` + 9 ч). Час — константа рядом с расписанием задания (образец `INACTIVITY_SWEEP_AT`; 04:00 UTC = 09:00 школы). Одно правило для задания, сверки, реакции и признака `getStream` — иначе сверка в произвольный час откроет дело тихо до 09:00 и «Новое дело» потеряется (возражение проверки spec). Имя и форма — на усмотрение, решение — у агрегата.
+- **`StreamAr.isStartDue(day: SchoolDay, at: Timestamp): boolean`** — «пора»: поток в наборе (`isEnrolling`) и `at` не раньше **момента «пора»** — первого момента с временем UTC `START_DUE_AT` (04:00 UTC, 09:00 по школе в UTC+5), не раньше начала дня старта по зоне школы (`SchoolDay.startOf`). Одно знание на расписание задания и правило: константа `START_DUE_AT = { hour: 4, minute: 0 }` (UTC, образец `INACTIVITY_SWEEP_AT`, D-90: расписания — в UTC, местное время — в комментарии) — её берут и `schedule` задания, и правило. Так задание в свой первый прогон в день старта видит «пора», а сверка раньше него — «не пора» в любой зоне школы (возражение 1 проверки плана). Правило — у агрегата; задание, сверка, реакция и признак `getStream` его не повторяют.
 - **Вид дела** `STREAM_TASK_KINDS.startDue = 'stream.startDue'`, `StreamTaskRefs.startDue = { streamId }`, типы в `stream-tasks.types.ts`, конверт **`StartDueTask.of({ streamId }, mentorId)`** — ключ `streamId`, исполнитель — ментор потока (образец `outcome-due-task.ts`).
-- **Задание `noticeStreamStarts`** (Def в `stream/job/`): `dailyAt` 04:00 UTC (09:00 школы — комментарий как у `notice-lingering-requests.job.ts`), `scans: [StreamArDef]`, `calls: [OpenTasksUcDef]`, `emits: []`. Описание — что громко и почему без повторов.
-- **Сверка `syncStreamTasks`** (Def в `stream/job/`): `interval` сутки, `runAtStart: true`, `scans: [StreamArDef]`, `calls: [SyncTasksUcDef]`, `emits: []`. В Ф1 — один вид `startDue`: потоки в наборе с `isStartDue`, `since` — начало дня старта (или момент `startDate` — выбери и запиши; в карточке «⏳ Ждёт: с 1 сент.»).
-- **Реакция `closeStartDueTask`** (`stream/er/`): `on: [StreamEvents.launched]`, `calls: [CloseTasksUcDef]`.
-- **Реакция `syncStartDueTask`** (`stream/er/`): `on: [StreamEvents.startRescheduled]`, `calls: [OpenTasksUcDef, CloseTasksUcDef]`: по новому старту «пора» — `openTasks` с `quiet: true` (дату правил человек сам или организатор; дело с новым временем — в «Моих задачах»), не «пора» — `closeTasks` (SC-1 шаг 3, К-3).
+- **Задание `noticeStreamStarts`** (Def в `stream/job/`): `schedule: { kind: 'dailyAt', ...START_DUE_AT }` (комментарий — «09:00 по школе в UTC+5», как у `notice-lingering-requests.job.ts`), `scans: [StreamArDef]`, `calls: [OpenTasksUcDef]`, `emits: []`. Описание — что громко и почему без повторов. Громкое открытие из задания — уточнение D-OS-19 («Job владельца … зовёт `syncTasks`»): появление дела — наступление времени, а не событие; строку в D-OS-19 правит architect на шаге «Знание оседает» (план § 1) — в Ф1 только JSDoc со ссылкой.
+- **Сверка `syncStreamTasks`** (Def в `stream/job/`): `interval` сутки, `runAtStart: true`, `scans: [StreamArDef]`, `calls: [SyncTasksUcDef]`, `emits: []`. В Ф1 — один вид `startDue`: потоки в наборе с `isStartDue`, `since` — момент «пора» (в карточке «⏳ Ждёт: с 1 сент.»). Конверт — тот же `StartDueTask` (D-OS-19 п. 2: реакция и сверка — из одного конверта).
+- **Реакция `closeStartDueTask`** (`stream/er/`): `on: [StreamEvents.launched]`, `calls: [CloseTasksUcDef]`, исход — `done` (дело сделано; проверь словарь исходов `closeTasks`).
+- **Реакция `syncStartDueTask`** (`stream/er/`): `on: [StreamEvents.startRescheduled]`, `calls: [OpenTasksUcDef, CloseTasksUcDef]`: по новому старту «пора» — `openTasks` с `quiet: true` (дату правил человек сам или организатор; дело с новым временем — в «Моих задачах»), не «пора» — `closeTasks` с исходом `cancelled` (SC-1 шаг 3, К-3).
+- **Признаки «пора» в `getStream`** (D-72: экран не пересчитывает): `startDue?: 'today' | 'past'` — есть, только когда `isStartDue`; `today` — день старта сегодня, `past` — прошёл (заголовок «Старт … был …», К-4). Вопрос агрегата — рядом с `isStartDue`. `canActivate` в выводе уже есть.
 - **Получатели `streamLaunched`.** Query «учащиеся потока» (записи «учится» этого потока, `userId` без повторов), `callers: ['system']`, `allowAll`; форма — как `ListTopicWarningRecipientsUcDef`. Есть подходящий query — взять его и записать, какой.
 
 ### Прикладной (`backend/stream`)
@@ -24,7 +25,8 @@
 - `NoticeStreamStartsJob`: `streams.findAll({ status: 'enrollment' })` → `isStartDue(day, now)` → `job.forEach` → `this.call(OpenTasksUcDef, { kind, ...StartDueTask.of(...) })` без `quiet`.
 - `SyncStreamTasksJob`: то же отбором → `syncTasks` (тихо).
 - `CloseStartDueTaskEr` — `closeTasks` по виду и ключу `streamId` (образец `close-outcome-due-task.er.ts`); `SyncStartDueTaskEr` — читает поток, по `isStartDue` открывает тихо или закрывает.
-- Query получателей. Регистрация в `stream.module.ts`.
+- Query получателей.
+- **Регистрации** (найди все места по образцу `outcomeDue` и `openOutcomeDueTask` — `grep -rn OutcomeDue platform backend frontend runners`): Def — модуль домена `platform/domain/src/stream/stream.module.ts` (UC, ER, Job), экспорт — `contract.ts` и `index.ts`; реализации — `backend/stream/src/stream.module.ts`; UI — `platform/ui/src/streams/streams.ui-module.ts` (уведомление, вклад), коды — `frontend/streams/logic/src/streams-codes.ts` (`CodeLoader.plug`, `ncode`), виды — `frontend/streams/chat`.
 
 ### UI
 
@@ -36,9 +38,9 @@
   🎓 Начать учёбу — первый шаг и программа модуля.
   ```
 
-  Строку кнопки собрать через `EnrolledButtonsText` (без группы) или прямо — без повтора подписи (подпись — из `linkLabel`). Название потока не прочиталось — реши по образцу `enrollmentApproved` (без названия: `🚀 Поток начался — первый шаг уже ждёт тебя.`) и запиши.
+  Строку кнопки собрать через `EnrolledButtonsText` (без группы) или прямо — без повтора подписи (подпись — из `linkLabel`). **Название потока — обязательное**, как у `streamCompleted` (варианта «без названия» в spec нет — не придумывать). **Код уведомления** (`streamLaunched.ncode.ts`, образец `enrollment-approved.ncode.ts`): ссылка «🎓 Начать учёбу» ведёт в «Мою учёбу» с записью этого потока (по payload; D-UI-183).
   Примеры: обычный, «Длинное название», «Спецсимволы MarkdownV2» (как у `streamCompleted`).
-- **Плаг `startDueTask`** (место «вид дела» `TaskKindSocketDef`, ключ `STREAM_TASK_KINDS.startDue`; где лежит — рядом с карточкой потока, `platform/ui/src/streams/…`, и код в `frontend/streams/logic`). Образцы: `outcome-due-task.plug.ts` (+ `.pcode.ts`) и `enrollment-request-task.plug.ts` (вариант `uc` + `confirm`). Читает `getStream` (название, старт, статус), число записанных (`getStreamMembers` или поле `studentsCount` — как на карточке). Дела нет, если поток не в наборе или день старта не наступил (`isStartDue` — как вычисляется на экране без пересчёта: признак из `getStream`, например `startDue: boolean` в выводе — добавь и запиши). Тексты (SC-1):
+- **Плаг `startDueTask`** (место «вид дела» `TaskKindSocketDef`, ключ `STREAM_TASK_KINDS.startDue`; рядом с карточкой потока, `platform/ui/src/streams/…`, код — `frontend/streams/logic`). Образцы: `outcome-due-task.plug.ts` (+ `.pcode.ts`) и `enrollment-request-task.plug.ts` (вариант `uc` + `confirm` + `catches`). Читает `getStream` (название, старт, `canActivate`, `startDue`) и `getStreamMembers` (число записанных — как `studentsCount` на карточке). **Дела нет**, если `canActivate` ложно или `startDue` нет — ветвления по `status` нет (D-72). Отказ чтения — как у `outcomeDueTask` (D-OS-19 п. 3). Устаревшее дело (поток уже запущен другим) — `catches: [StreamErrors.NOT_ENROLLING]` у «Запустить», заметка итога — как у «уже решено» соседних вкладов; текст заметки — `label` ошибки как есть. Тексты (SC-1):
   - title: `🚀 Сегодня старт потока «{streamTitle}» — поток ещё не запущен`; день старта прошёл — `🚀 Старт потока «{streamTitle}» был {день} в {время} — поток ещё не запущен` (`{день}` — «1 сент.», как `⏳ Ждёт`);
   - итог «Запустить» при 0 записанных — `🚀 Поток «{streamTitle}» запущен.`;
   - lines: `Студенты записаны и ждут начала. Запустишь — набор закроется, каждый получит первый шаг и сообщение, что поток начался. Если старт сдвигается, поменяй дату на карточке потока.` При 0 записанных первая фраза — `Записанных пока нет — можно запустить поток или перенести дату.`;
@@ -64,8 +66,25 @@
 8. Получатели: учащиеся этого потока; ушедшие до старта, заявки, другие потоки — нет; поток без первого шага — пусто (К-7).
 9. Уведомление: текст, кнопка «🎓 Начать учёбу» → «Моя учёба»; без названия.
 10. Плаг: показ в наборе в день старта; «был …» после; 0 записанных; не в наборе или день не наступил — дела нет; отказ чтения — как у `outcomeDueTask`; «Запустить» вызывает `activateStream` с подтверждением; «К потоку» — карточка.
-11. Снимки бота: уведомление (3 примера), карточка дела (3), «Новое дело», хаб в наборе, подтверждение (если оно в снимках). Разница до `-u` — показать в отчёте; сверх SC — стоп.
-12. e2e (`runners/bot/tests/e2e/streams-topic.e2e.test.ts` или рядом), если там есть запуск: после запуска студент получает сообщение — по образцу соседних e2e, без новой обвязки.
+11. Снимки бота: уведомление (3 примера), карточка дела (3), «Новое дело», хаб в наборе. Разница до `-u` — показать в отчёте; сверх SC — стоп. **Подтверждение запуска в снимках бота нет** — его держит `docs/state` (`bun run docs:gen`, проверка `docs:gen:check`); плюс тест кода карточки, что `activate.confirm.description` — новый текст (К-13), и тест вклада — тот же объект подтверждения.
+13. Признаки `getStream`: `startDue` нет до «пора», `today` в день старта после момента «пора», `past` назавтра; не в наборе — нет; гость — как остальные поля.
+14. Устаревшее дело: «Запустить» при уже запущенном — `NOT_ENROLLING` пойман, заметка, «Мои задачи» перечитаны.
+15. Адрес ссылки уведомления — «Моя учёба» с записью этого потока.
+16. Не тронуто: `git diff main --stat -- platform/domain/src/task backend/task` пуст; схема `StreamState` и `StudentState` не менялась (`git diff main -- '*stream.state.ts' '*student.state.ts'` пуст).
+12. e2e — `runners/bot/tests/e2e/stream-lifecycle.e2e.test.ts` (там запуск): после запуска студент получает «поток начался» — по образцу соседних шагов, без новой обвязки.
+
+## Риски
+
+- **Доставка.** Уведомления идут через выходной ящик в процессе: процесс упал между записью потока и доставкой — «поток начался» теряется, сверки для него нет (свойство платформы для всех уведомлений; не чиним, строка в итог).
+- **Перезапуск около 04:00 UTC.** Сверка при старте (`runAtStart`) после момента «пора» откроет сегодняшнее дело тихо, а пропущенный прогон задания «Новое дело» не пошлёт. Риск — минуты в сутки; не чиним, строка в итог.
+- **Живые данные.** Первая сверка на проде пишет дела в `task/tasks.json` (C-DEBT-91) — счёт на проде скриптом только чтения до выкатки (plan § 5); откат безопасен — неизвестный вид «Мои задачи» пропускают (проверь и запиши, где это видно).
+
+## Границы и документы
+
+- Старые тексты — поиском по дереву, не по памяти: `grep -rn "студенты получат первый шаг. Вернуть" --exclude-dir=node_modules .` и `grep -rn "занятия откроются со стартом" --exclude-dir=node_modules .` — правятся в коде, тестах и листах (`docs/`), кроме `CHANGELOG.md` и `work/archive/`. Отказ `STREAM_NOT_STARTED` (тот же текст) — **не трогать** (spec SC-7).
+- Правила проекта — по ID из `docs/guides/architecture/rules.md`; проверка красная — `bunx dmg-core docs show <ID>`.
+- Документы состояния — `bun run docs:gen` после кода; разница в `docs/state/` — в коммит.
+- Мутации — `bunx dmg-core mutate --report` по изменённому коду каждого слоя (как `work/archive/2026-12-17-study-pause/mutations.md`): строки — в `mutations.md` работы, «Ложных» и «Пробелы» — при сдаче; выживший по делу мутант — тест.
 
 ## Сдача
 
