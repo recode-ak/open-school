@@ -77,7 +77,7 @@
 
 ## Закрытие работы
 
-- [ ] Знание оседает — documentalist; лист голоса `voice.md` § 3 (product), D-OS-10
+- [x] Знание оседает — documentalist; лист голоса `voice.md` § 3 (product), D-OS-10 (`reviews/knowledge.md`)
 - [ ] Журнал выпусков — строка «Готовится»
 - [ ] Итог — `summary.md`, `mutations.md`, разбор очередей, кандидаты журнала → ID очереди или «не берём»
 - [ ] Фасилитация
