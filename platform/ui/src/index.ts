@@ -34,6 +34,7 @@ export { LearningUiModuleDef } from './learning/learning.ui-module';
 export { MyStudyStoryDef } from './learning/my-study/my-study.story';
 export { SessionReminderNotificationDef } from './learning/my-study/session-reminder.notification';
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
+export { StudyHubScreenDef } from './learning/my-study/study-hub.screen';
 export { ResumeStudyStoryDef } from './learning/resume-study/resume-study.story';
 export { STALLED_TEXTS } from './learning/resume-study/stalled-data';
 export { StudyStalledTaskPlugDef } from './learning/resume-study/study-stalled-task.plug';
@@ -54,7 +55,6 @@ export { ProgramProjectScreenDef } from './learning/shared/program-project.scree
 export { ProgramStepScreenDef } from './learning/shared/program-step.screen';
 export { StepDoneScreenDef } from './learning/shared/step-done.screen';
 export { StreamProgramScreenDef } from './learning/shared/stream-program.screen';
-export { StudyHubScreenDef } from './learning/shared/study-hub.screen';
 export { StudyProgressScreenDef } from './learning/shared/study-progress.screen';
 export type { StudyRecordStateName } from './learning/shared/study-record-state';
 export { StudyStepScreenDef } from './learning/shared/study-step.screen';

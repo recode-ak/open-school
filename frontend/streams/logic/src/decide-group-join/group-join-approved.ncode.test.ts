@@ -9,6 +9,9 @@ import { NotificationRecipients, ReadStub } from 'dmg-ui/testing';
 import { APPLICANT, PARTICIPANT } from '../streams-group-world.test-kit';
 import { GroupJoinApprovedNotificationCode } from './group-join-approved.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления подавшему «Тебя приняли в группу студентов» (событие
 // `joinApproved`, в котором есть `userId`): ссылка школы на группу — из
 // `getGroupInvite` от имени получателя (ссылку отдаёт только тому, у кого есть
@@ -36,7 +39,9 @@ describe('groupJoinApproved — данные', () => {
       ok({ inviteUrl: URL }),
     );
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(ok({ inviteUrl: URL }));
     expect(stub.calls).toEqual([{ uc: 'getGroupInvite', input: {} }]);
@@ -45,7 +50,9 @@ describe('groupJoinApproved — данные', () => {
   test('ответ без ссылки — данные без inviteUrl, уведомление уходит', async () => {
     const stub = new ReadStub().answer(GetGroupInviteUcDef, ok({}));
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(ok({}));
   });
@@ -58,7 +65,9 @@ describe('groupJoinApproved — данные', () => {
       ),
     );
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(ok({}));
   });

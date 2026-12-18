@@ -16,8 +16,8 @@
     "@o-scl/domain": "workspace:*",
     "@o-scl/kernel": "workspace:*",
     "@o-scl/ui": "workspace:*",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.25.1",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.46.0",
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.26.2",
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.48.0",
     "valibot": "^1.5.0"
   },
   "exports": {

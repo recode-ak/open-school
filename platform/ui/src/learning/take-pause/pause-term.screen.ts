@@ -16,8 +16,8 @@ import {
 } from '../../streams/shared/idle-data';
 import { SchoolDayField as Day } from '../../streams/shared/school-day-data';
 import { TERM_TEXTS } from '../../streams/shared/term-data';
+import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import { PAUSE_TERM_TEXTS } from '../shared/pause-data';
-import { StudyHubScreenDef } from '../shared/study-hub.screen';
 import { StudyStepScreenDef } from '../shared/study-step.screen';
 
 /** Почему паузу взять нельзя — причины чтения `pause.noneReason`. */
@@ -58,18 +58,6 @@ const ExitDate = v.pipe(
   v.description(
     'Последний день паузы с точкой конца фразы: «23 дек.», «27 мая.»',
   ),
-);
-
-/**
- * Пустая вторая строка итога: выход без неё платформа не выражает —
- * `description` обязателен, пустой ловит UI-13 (обход — запись долга кода,
- * признак `{none}`). Схема держит, что здесь только пусто: человеческого
- * текста в коде нет.
- */
-const NONE = '{none}';
-const NoSecondLine = v.pipe(
-  v.literal(''),
-  v.description('Второй строки итога нет — всегда пусто'),
 );
 
 /** День цепочки после паузы по зоне человека: «31 дек.». */
@@ -332,11 +320,9 @@ export const PauseTermScreenDef = ScreenDef.define({
   exits: {
     taken: {
       label: '⏸ Ты на паузе по {date}',
-      description: NONE,
       data: v.object({
         streamId: ExitStream,
         date: ExitDate,
-        none: NoSecondLine,
       }),
     },
     takenWarned: {
@@ -346,11 +332,9 @@ export const PauseTermScreenDef = ScreenDef.define({
     },
     takenTold: {
       label: `⏸ Ты на паузе по {date}${MENTOR_TOLD}`,
-      description: NONE,
       data: v.object({
         streamId: ExitStream,
         date: ExitDate,
-        none: NoSecondLine,
       }),
     },
     takenWarnedTold: {
@@ -360,11 +344,9 @@ export const PauseTermScreenDef = ScreenDef.define({
     },
     extended: {
       label: '⏸ Пауза продлена: по {date}',
-      description: NONE,
       data: v.object({
         streamId: ExitStream,
         date: ExitDate,
-        none: NoSecondLine,
       }),
     },
     extendedWarned: {
@@ -374,11 +356,9 @@ export const PauseTermScreenDef = ScreenDef.define({
     },
     extendedTold: {
       label: `⏸ Пауза продлена: по {date}${MENTOR_TOLD}`,
-      description: NONE,
       data: v.object({
         streamId: ExitStream,
         date: ExitDate,
-        none: NoSecondLine,
       }),
     },
     extendedWarnedTold: {
@@ -388,11 +368,9 @@ export const PauseTermScreenDef = ScreenDef.define({
     },
     again: {
       label: '⏸ Ты снова на паузе по {date}',
-      description: NONE,
       data: v.object({
         streamId: ExitStream,
         date: ExitDate,
-        none: NoSecondLine,
       }),
     },
     againWarned: {

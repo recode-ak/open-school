@@ -25,6 +25,9 @@ import {
 } from '../streams-world.test-kit';
 import { PauseReportedNotificationCode } from './pause-reported.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код сообщения ментору о паузе (событие `pauseReported`): вид первой строки —
 // по `told` и прошлой паузе простоя (`moved` — продлена или изменена по
 // сдвигу сообщённого дня), совет связаться — со 2-й паузы или 2-го
@@ -129,7 +132,12 @@ const stubOf = (idle = idleOf()) =>
     .answer(GetStudentIdleUcDef, ok(idle));
 
 const load = (extra: Partial<Payload> = {}, stub = stubOf()) =>
-  code.load(stub.notificationContext({ payload: { ...payload, ...extra } }));
+  code.load(
+    stub.notificationContext({
+      place: PLACE,
+      payload: { ...payload, ...extra },
+    }),
+  );
 
 const dataOf = async (extra: Partial<Payload> = {}, stub = stubOf()) => {
   const loaded = await load(extra, stub);

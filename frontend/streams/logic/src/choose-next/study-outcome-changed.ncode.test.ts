@@ -12,6 +12,9 @@ import {
 } from '../streams-world.test-kit';
 import { StudyOutcomeChangedNotificationCode } from './study-outcome-changed.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код сообщения студенту «итог по модулю изменён»: название потока читается от
 // имени студента, новый и прежний исходы — из payload события `outcomeChanged`.
 // Других чтений нет: у последнего модуля курса поздравления в смене итога не
@@ -44,6 +47,7 @@ describe('studyOutcomeChanged — данные', () => {
 
     const result = await code.load(
       stub.notificationContext({
+        place: PLACE,
         payload: payloadOf('advanced', 'not_advanced'),
       }),
     );

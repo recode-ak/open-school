@@ -12,6 +12,9 @@ import {
 } from '../questionnaire-world.test-kit';
 import { QuestionnaireContinueNotificationCode } from './questionnaire-continue.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления «продолжим анкету»: данные — число оставшихся вопросов
 // (`total − index + 1`, читается от имени получателя) и название курса из
 // `ownerInfo`; ссылка — экран анкеты. Текст и кнопки — представление; доставку
@@ -24,7 +27,7 @@ describe('questionnaireContinue — данные', () => {
     const stub = readsOf(RespondentViews.multiple());
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf() }),
+      stub.notificationContext({ place: PLACE, payload: payloadOf() }),
     );
 
     expect(result).toStrictEqual(ok({ remaining: 2, course: COURSE_TITLE }));
@@ -43,7 +46,7 @@ describe('questionnaireContinue — данные', () => {
     const stub = readsOf(RespondentViews.text());
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf() }),
+      stub.notificationContext({ place: PLACE, payload: payloadOf() }),
     );
 
     expect(result).toStrictEqual(ok({ remaining: 1, course: COURSE_TITLE }));
@@ -58,7 +61,7 @@ describe('questionnaireContinue — данные', () => {
       const stub = readsOf(view);
 
       const result = await code.load(
-        stub.notificationContext({ payload: payloadOf() }),
+        stub.notificationContext({ place: PLACE, payload: payloadOf() }),
       );
 
       expect(result).toEqual(err(QuestionnaireErrors.NOT_IN_PROGRESS.make()));

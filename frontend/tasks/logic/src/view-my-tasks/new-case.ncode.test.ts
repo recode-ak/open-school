@@ -5,6 +5,9 @@ import type { PlugShowOf } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { NewCaseNotificationCode } from './new-case.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код «📋 Новое дело»: строка дела — из показа вклада вида дела (событие задач
 // даёт вид, ключ и `refs`); сборку показа по коду вклада и чтение от имени
 // получателя держит пакет, здесь — выбор строки и ссылка.
@@ -40,9 +43,9 @@ describe('newCase — строка дела', () => {
     const show = showOf({ title: 'Что случилось', notice: 'Строка дела' });
     const stub = new ReadStub().answerShow(TaskKindSocketDef, KIND, show);
 
-    expect(await code.load(stub.notificationContext({ payload }))).toEqual(
-      ok({ line: 'Строка дела', case: show }),
-    );
+    expect(
+      await code.load(stub.notificationContext({ place: PLACE, payload })),
+    ).toEqual(ok({ line: 'Строка дела', case: show }));
     expect(stub.shown).toEqual([
       { socket: TaskKindSocketDef.name, key: KIND, given: { refs: REFS } },
     ]);
@@ -52,17 +55,17 @@ describe('newCase — строка дела', () => {
     const show = showOf({ title: 'Что случилось' });
     const stub = new ReadStub().answerShow(TaskKindSocketDef, KIND, show);
 
-    expect(await code.load(stub.notificationContext({ payload }))).toEqual(
-      ok({ line: 'Что случилось', case: show }),
-    );
+    expect(
+      await code.load(stub.notificationContext({ place: PLACE, payload })),
+    ).toEqual(ok({ line: 'Что случилось', case: show }));
   });
 
   test('Н-3. вклад ответил «дела нет» → данных нет', async () => {
     const stub = new ReadStub().answerShow(TaskKindSocketDef, KIND, undefined);
 
-    expect(await code.load(stub.notificationContext({ payload }))).toEqual(
-      ok({}),
-    );
+    expect(
+      await code.load(stub.notificationContext({ place: PLACE, payload })),
+    ).toEqual(ok({}));
   });
 
   test('Н-3. вида нет среди вкладов места → данных нет, вклад чужого вида не спрошен', async () => {
@@ -72,9 +75,9 @@ describe('newCase — строка дела', () => {
       showOf({ title: 'Чужое' }),
     );
 
-    expect(await code.load(stub.notificationContext({ payload }))).toEqual(
-      ok({}),
-    );
+    expect(
+      await code.load(stub.notificationContext({ place: PLACE, payload })),
+    ).toEqual(ok({}));
     expect(stub.shown).toEqual([]);
   });
 });

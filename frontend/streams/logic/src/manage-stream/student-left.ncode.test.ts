@@ -13,6 +13,9 @@ import {
 } from '../streams-world.test-kit';
 import { StudentLeftNotificationCode } from './student-left.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления ментору «Студент покинул учёбу»: данные и ссылка — из общей
 // части ухода (`StreamStudentCard`) по payload своего события `abandoned`.
 // Общие ветки ухода («профиля нет», «отказ чтения») проверяются в
@@ -41,9 +44,9 @@ describe('studentLeft — общая часть ухода', () => {
     const mine = stubOf();
     const helper = stubOf();
 
-    expect(await code.load(mine.notificationContext({ payload }))).toEqual(
-      await StreamStudentCard.data(helper.read, payload),
-    );
+    expect(
+      await code.load(mine.notificationContext({ place: PLACE, payload })),
+    ).toEqual(await StreamStudentCard.data(helper.read, payload));
     expect(mine.calls).toContainEqual({
       uc: 'getStream',
       input: { streamId: payload.streamId },

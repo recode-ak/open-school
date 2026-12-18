@@ -65,6 +65,7 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
   lapse: {
     warnAt: Date.UTC(2027, 0, 12, 19),
     warned: false,
+    mentorAt: Date.UTC(2027, 0, 14, 19),
     recordAt: Date.UTC(2027, 0, 16, 19),
   },
   // «Через неделю» — 28 дек., «Через две недели» — 4 янв.
@@ -269,6 +270,7 @@ describe('экран «⏰ Напомнить позже» — сведения 
           lapse: {
             warnAt: Date.UTC(2027, 0, 12, 19),
             warned: true,
+            mentorAt: Date.UTC(2027, 0, 14, 19),
             recordAt: Date.UTC(2027, 0, 16, 19),
           },
         }),

@@ -1,5 +1,5 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
-import { StudyHubScreenDef } from '../../learning/shared/study-hub.screen';
+import { StudyHubScreenDef } from '../../learning/my-study/study-hub.screen';
 import { ViewStreamStoryDef } from '../view-stream/view-stream.story';
 import { StreamEnrollScreenDef } from './stream-enroll.screen';
 import { StreamEnrolledScreenDef } from './stream-enrolled.screen';

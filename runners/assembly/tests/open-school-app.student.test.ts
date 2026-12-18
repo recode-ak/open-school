@@ -9,11 +9,10 @@ import {
 import { userSubject } from '@o-scl/domain/user/testing';
 import { UserCaller } from 'dmg-core';
 import { InProcEventBus, type OperationRecord } from 'dmg-core/app';
-import { expectOk, TempDir, testTrace } from 'dmg-core/testing';
+import { expectOk, SettlingBus, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
-import { SettlingEventBus } from '../src/testing/settling-event-bus';
 
 // Связи stream → wish и stream → peer-review на настоящей сборке: события
 // публикует UoW модуля `stream` при настоящем UC (`dispatch`), и они доходят до
@@ -118,7 +117,7 @@ describe('OpenSchoolApp: события студента от UoW модуля s
   let tmp: TempDir;
   let dir: string;
   let app: OpenSchoolApp;
-  let bus: SettlingEventBus;
+  let bus: SettlingBus;
 
   beforeAll(async () => {
     tmp = TempDir.create('open-school-app-student-');
@@ -133,7 +132,7 @@ describe('OpenSchoolApp: события студента от UoW модуля s
       JSON.stringify([studentRow(LEARNER_ROW, LEARNER)]),
     );
     const logger = new ConsoleLogger();
-    bus = new SettlingEventBus(new InProcEventBus(logger));
+    bus = new SettlingBus(new InProcEventBus(logger));
     app = new OpenSchoolApp(env(dir), { logger, eventBus: bus });
   });
 
@@ -200,7 +199,7 @@ describe('OpenSchoolApp: неверное кодовое слово пишет �
   let tmp: TempDir;
   let dir: string;
   let app: OpenSchoolApp;
-  let bus: SettlingEventBus;
+  let bus: SettlingBus;
 
   const enroll = (word: string, requestId?: string) =>
     app.apiApp.dispatch(
@@ -229,7 +228,7 @@ describe('OpenSchoolApp: неверное кодовое слово пишет �
       ]),
     );
     const logger = new ConsoleLogger();
-    bus = new SettlingEventBus(new InProcEventBus(logger));
+    bus = new SettlingBus(new InProcEventBus(logger));
     app = new OpenSchoolApp(env(dir), { logger, eventBus: bus });
   });
 

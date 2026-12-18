@@ -8,11 +8,16 @@ import { STREAM_ID, STREAM_TITLE, streamOf } from '../courses-invites.test-kit';
 import {
   COURSE_ID,
   COURSE_TITLE,
+  courseView,
   MODULE_ID,
   MODULE_TITLE,
+  moduleView,
   USER,
 } from '../courses-wishes.test-kit';
 import { WishInvitedNotificationCode } from './wish-invited.ncode';
+
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 
 // Код уведомления «открылся набор»: данные собираются чтением от имени
 // получателя (поток и цель), ссылка берётся из payload события. Доставку и
@@ -39,21 +44,15 @@ const code = new WishInvitedNotificationCode();
 const stubOf = () =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf()))
-    .answer(
-      GetCourseUcDef,
-      ok({ uuid: COURSE_ID, title: COURSE_TITLE } as never),
-    )
-    .answer(
-      GetModuleUcDef,
-      ok({ uuid: MODULE_ID, title: MODULE_TITLE } as never),
-    );
+    .answer(GetCourseUcDef, ok(courseView()))
+    .answer(GetModuleUcDef, ok(moduleView()));
 
 describe('wishInvited — данные', () => {
   test('желание на курс: вид, название курса, название потока; модуль не читается', async () => {
     const stub = stubOf();
 
     const result = await code.load(
-      stub.notificationContext({ payload: COURSE_PAYLOAD }),
+      stub.notificationContext({ place: PLACE, payload: COURSE_PAYLOAD }),
     );
 
     expect(result).toEqual(
@@ -69,7 +68,7 @@ describe('wishInvited — данные', () => {
     const stub = stubOf();
 
     const result = await code.load(
-      stub.notificationContext({ payload: MODULE_PAYLOAD }),
+      stub.notificationContext({ place: PLACE, payload: MODULE_PAYLOAD }),
     );
 
     expect(result).toEqual(

@@ -19,6 +19,9 @@ import {
 } from '../streams-world.test-kit';
 import { StudentReinstatedNotificationCode } from './student-reinstated.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления студенту «Возвращён в поток» (событие `reinstated`).
 // Название потока, ссылка в группу и ссылка на экран — общая часть уведомлений
 // о входе (`StreamEntryNotice`), её ветки — `shared/stream-entry-notice.test.ts`.
@@ -84,7 +87,9 @@ describe('studentReinstated — данные', () => {
   test('прогресс «пройдено из» — из getStudentProgress по записи из payload', async () => {
     const stub = stubOf();
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', progress: { completed: 7, total: 20 } }),
@@ -106,7 +111,9 @@ describe('studentReinstated — данные', () => {
     async (_, answer) => {
       const stub = stubOf().answer(GetStudentProgressUcDef, answer);
 
-      const result = await code.load(stub.notificationContext({ payload }));
+      const result = await code.load(
+        stub.notificationContext({ place: PLACE, payload }),
+      );
 
       expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1' }));
     },
@@ -119,7 +126,7 @@ describe('studentReinstated — общая часть', () => {
     const helper = stubOf().answer(GetGroupInviteUcDef, ok({ inviteUrl: URL }));
 
     expect(
-      await code.load(stub.notificationContext({ payload })),
+      await code.load(stub.notificationContext({ place: PLACE, payload })),
     ).toStrictEqual(
       ok({
         ...(await StreamEntryNotice.data(helper.read, payload)),
@@ -135,7 +142,7 @@ describe('studentReinstated — общая часть', () => {
     );
 
     expect(
-      await code.load(stub.notificationContext({ payload })),
+      await code.load(stub.notificationContext({ place: PLACE, payload })),
     ).toStrictEqual(ok({ progress: { completed: 7, total: 20 } }));
   });
 

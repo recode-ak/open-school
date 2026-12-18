@@ -3,6 +3,7 @@ import {
   GetReviewOccasionsUcDef,
   ListScopeReviewsUcDef,
   type ReviewDirection,
+  type ScopeReviewsProjection,
   type StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamMembersUcDef } from '@o-scl/domain/stream/contract';
@@ -40,6 +41,10 @@ const CAMPAIGN = campaignId(1);
 const AT = Date.UTC(2026, 10, 20, 10);
 /** Итог субъекта — открытие кампании: неделя после старта потока (`AT`). */
 const SETTLED = AT + 7 * 24 * 60 * 60_000;
+
+/** Отзыв группы адресата в ответе `listScopeReviews`. */
+type ScopeReview =
+  ScopeReviewsProjection['recipients'][number]['reviews'][number];
 
 type Scope = DataOf<typeof ScopeReviewsScreenDef>;
 
@@ -88,7 +93,7 @@ const kitOf = (
   const kit = world.serve(new RuntimeKit(PeerReviewTestSet.codes()));
   kit.ucs
     .answer(ListScopeReviewsUcDef, (call) => {
-      const groups = new Map<string, unknown[]>();
+      const groups = new Map<string, ScopeReview[]>();
       reviews.forEach((spec, i) => {
         const recipientId = spec.recipientId ?? MENTOR;
         const group = groups.get(recipientId) ?? [];

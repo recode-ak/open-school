@@ -108,6 +108,10 @@ export class OpenSchoolApp {
   private readonly jobRuns: JobRunJsonRepo;
   /** Имена заданий модулей — ключи истории прогонов. */
   private readonly jobNames: readonly string[];
+  /** Очередь перевзводов: каждый ждёт предыдущий. */
+  private rescheduling: Promise<void> = Promise.resolve();
+  /** `stop()` вызван — перевзвод не запускает планировщик снова. */
+  private stopping = false;
 
   constructor(env: OpenSchoolAppEnv, ports: OpenSchoolAppPorts = {}) {
     const { dbDir } = env;
@@ -225,12 +229,18 @@ export class OpenSchoolApp {
 
   /** Запускает периодические задания модулей (D-71). */
   start(): void {
+    this.stopping = false;
     this.scheduler.start();
   }
 
-  /** Останавливает задания; идущий прогон не прерывает. */
-  stop(): void {
-    this.scheduler.stop();
+  /**
+   * Останавливает задания: новых прогонов нет, обещание — после идущих
+   * прогонов и записи их истории (D-149). Перевзвод после неё не идёт.
+   */
+  async stop(): Promise<void> {
+    this.stopping = true;
+    await this.rescheduling;
+    await this.scheduler.stop();
   }
 
   /**
@@ -239,16 +249,26 @@ export class OpenSchoolApp {
    * Задание без истории прогонов получает точку отсчёта `before` — момент до
    * перевода, иначе ему не от чего считать упущенный запуск. Перезапуск
    * планировщика догоняет каждое упущенное задание одним прогоном через
-   * стартовую задержку. В проде часы не переводятся — метод не вызывается.
+   * стартовую задержку. Вызовы — по очереди: следующий ждёт предыдущий
+   * (`stop()` планировщика ждёт идущие прогоны, D-149); после `stop()`
+   * сборки перевзвода нет. В проде часы не переводятся — метод не вызывается.
    */
-  rescheduleJobs(before: Timestamp): void {
+  rescheduleJobs(before: Timestamp): Promise<void> {
+    const run = this.rescheduling.then(() => this.reschedule(before));
+    // Очередь не рвётся на отказе: его получает вызывающий.
+    this.rescheduling = run.catch(() => {});
+    return run;
+  }
+
+  private async reschedule(before: Timestamp): Promise<void> {
+    if (this.stopping) return;
     for (const name of this.jobNames) {
-      if (this.jobRuns.getLastRunAt(name) === undefined) {
-        this.jobRuns.setLastRunAt(name, before);
+      if ((await this.jobRuns.getLastRunAt(name)) === undefined) {
+        await this.jobRuns.setLastRunAt(name, before);
       }
     }
-    this.scheduler.stop();
-    this.scheduler.start();
+    await this.scheduler.stop();
+    if (!this.stopping) this.scheduler.start();
   }
 
   /**

@@ -11,6 +11,9 @@ import {
 } from '../streams-world.test-kit';
 import { EnrollmentDeclinedNotificationCode } from './enrollment-declined.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления студенту «Заявка отклонена» (событие `requestDeclined`):
 // название потока — из `getStream` от имени студента, причина — из payload
 // (`reason`, как ввёл ментор; экранирование и длина — вид и примеры). Получатель
@@ -36,7 +39,9 @@ describe('enrollmentDeclined — данные', () => {
       ok(streamOf(1, { status: 'active' })),
     );
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', reason: REASON }),

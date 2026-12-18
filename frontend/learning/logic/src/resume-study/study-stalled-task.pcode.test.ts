@@ -359,6 +359,7 @@ describe('дело «Учёба стоит» — вид конца паузы', 
       lapse: {
         warnAt: Date.UTC(2027, 0, 19, 19),
         warned: false,
+        mentorAt: Date.UTC(2027, 0, 21, 19),
         recordAt: Date.UTC(2027, 0, 23, 19),
       },
       pause: {
@@ -435,6 +436,7 @@ describe('дело «Учёба стоит» — вид конца паузы', 
 describe('дело «Учёба стоит» — обычный вид: пауза и «📅»', () => {
   /** Прогноз записи: предупреждение 5 янв., запись 9 янв. (зона Asia/Oral). */
   const WARN_AT = Date.UTC(2027, 0, 4, 19);
+  const MENTOR_AT = Date.UTC(2027, 0, 6, 19);
   const RECORD_AT = Date.UTC(2027, 0, 8, 19);
 
   const shownWith = async (idle: ReturnType<typeof idleOf>) => {
@@ -484,7 +486,14 @@ describe('дело «Учёба стоит» — обычный вид: пауз
     '$when — строка «📅» с датами прогноза по зоне человека',
     async ({ warned, line }) => {
       const { screen } = await shownWith(
-        idleOf({ lapse: { warnAt: WARN_AT, warned, recordAt: RECORD_AT } }),
+        idleOf({
+          lapse: {
+            warnAt: WARN_AT,
+            warned,
+            mentorAt: MENTOR_AT,
+            recordAt: RECORD_AT,
+          },
+        }),
       );
 
       expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
@@ -499,7 +508,12 @@ describe('дело «Учёба стоит» — обычный вид: пауз
         GetStudentIdleUcDef,
         ok(
           idleOf({
-            lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
+            lapse: {
+              warnAt: WARN_AT,
+              warned: false,
+              mentorAt: MENTOR_AT,
+              recordAt: RECORD_AT,
+            },
           }),
         ),
       )

@@ -6,6 +6,8 @@ import { CoreErrors } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
+  courseIdOf,
+  moduleIdOf,
   movedTo,
   OWNER,
   ProfileWorld,
@@ -60,7 +62,7 @@ describe('окно «Авторство» — чтения', () => {
 
     expect(
       callsOf(kit, GetCourseUsageUcDef.name).map((call) => call.input),
-    ).toStrictEqual([{ courseId: 'course-1' }]);
+    ).toStrictEqual([{ courseId: courseIdOf(1) }]);
   });
 
   test('курсов нет — использование не читается', async () => {
@@ -86,7 +88,7 @@ describe('окно «Авторство» — чтения', () => {
   test('отказ getCourseUsage декоративен — окно открыто, курс и «Модулей» на месте, строк использования нет', async () => {
     const kit = new ProfileWorld()
       .withCourseTitles(['Основы JS'])
-      .withCourseProgram(0, ['m-1', 'm-2'])
+      .withCourseProgram(0, [moduleIdOf(1), moduleIdOf(2)])
       .kit();
     kit.ucs.answer(
       GetCourseUsageUcDef,
@@ -108,7 +110,7 @@ describe('окно «Авторство» — карточка курса', () =
   test('название, модулей по длине программы курса, использование — как отдал getCourseUsage; всего курсов', async () => {
     const world = new ProfileWorld()
       .withCourseTitles(['Основы JS'])
-      .withCourseProgram(0, ['m-1', 'm-2', 'm-3'])
+      .withCourseProgram(0, [moduleIdOf(1), moduleIdOf(2), moduleIdOf(3)])
       .withCourseUsage(0, { steps: 142, streams: 5, schools: 2, mentors: 3 });
 
     const data = await dataOf(world);

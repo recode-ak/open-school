@@ -6,8 +6,8 @@ import {
 } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
-import { PauseLines } from './pause-lines';
-import { SessionTexts } from './session-texts';
+import { PauseLines } from '../shared/pause-lines';
+import { SessionTexts } from '../shared/session-texts';
 
 /** Строка состояния записи — по одной на каждое состояние хаба. */
 const STATE_TEXTS: Readonly<Record<StudyRecordStateName, string>> = {

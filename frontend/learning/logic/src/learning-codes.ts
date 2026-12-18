@@ -50,7 +50,7 @@ export const learningCodes = (): CodeLoaders =>
     CodeLoader.screen(
       StudyHubScreenDef,
       async () =>
-        new (await import('./shared/study-hub.scode')).StudyHubScreenCode(),
+        new (await import('./my-study/study-hub.scode')).StudyHubScreenCode(),
     ),
     CodeLoader.screen(
       StudyProgressScreenDef,

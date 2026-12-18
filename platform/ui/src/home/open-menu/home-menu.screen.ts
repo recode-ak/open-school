@@ -3,7 +3,7 @@ import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { CourseCardScreenDef } from '../../courses/browse-courses/course-card.screen';
-import { StudyHubScreenDef } from '../../learning/shared/study-hub.screen';
+import { StudyHubScreenDef } from '../../learning/my-study/study-hub.screen';
 import { MentorStreamsScreenDef } from '../../mentoring/my-streams/mentor-streams.screen';
 import { ProfileScreenDef } from '../../profile/view-profile/profile.screen';
 import { SchoolHubScreenDef } from '../../school/explore-school/school-hub.screen';

@@ -155,6 +155,7 @@ export class OpenSchoolBot {
       codes,
       dispatch,
       callers,
+      people: places,
       delivery: this.conversations,
       observer: notifierObserver,
       context,

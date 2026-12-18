@@ -5,6 +5,9 @@ import { ReadStub } from 'dmg-ui/testing';
 import { streamId, streamOf } from '../streams-world.test-kit';
 import { StreamCompletedNotificationCode } from './stream-completed.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код личного уведомления выпускнику «Поток завершён»: название потока и
 // день удаления темы — из `getStream`, читается от имени получателя
 // (D-UI-23). Исход и «Что дальше?» в сообщении не участвуют: итог
@@ -25,7 +28,9 @@ describe('streamCompleted — данные', () => {
   test('название и день удаления — из getStream, других полей нет; чтение — только getStream по streamId события', async () => {
     const stub = stubOf();
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect<unknown>(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', topicRemovalDay: '2026-12-09' }),
@@ -38,7 +43,9 @@ describe('streamCompleted — данные', () => {
   test('живой темы нет (getStream без дня удаления) — данные без topicRemovalDay', async () => {
     const stub = stubOf(streamOf(1));
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect<unknown>(result).toStrictEqual(ok({ streamTitle: 'Поток 1' }));
   });

@@ -3,5 +3,4 @@ export {
   GroupParticipantId,
   GroupParticipantJsonRepo,
 } from '@o-scl/be-stream';
-export { SettlingEventBus } from './settling-event-bus';
 export { TestOpenSchoolApp } from './test-open-school-app';

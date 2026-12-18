@@ -25,11 +25,17 @@ const openHub = (kit: RuntimeKit) =>
 const answerNames = (kit: RuntimeKit, names: Record<string, string>) =>
   kit.ucs.answer(GetUsersByIdsUcDef, (call) =>
     ok(
-      (call.input as { userIds: string[] }).userIds
-        .filter((id) => names[id] !== undefined)
-        .map((id) => ({ uuid: id, name: names[id] })),
+      (call.input as { userIds: string[] }).userIds.flatMap((id) => {
+        const name = names[id];
+        return name === undefined
+          ? []
+          : [{ uuid: id, name, createdAt: STARTED }];
+      }),
     ),
   );
+
+/** Момент регистрации менторов в ответе `getUsersByIds`. */
+const STARTED = Date.UTC(2026, 5, 1, 10);
 
 const NAMES = { [MENTOR_1]: 'Алиса', [MENTOR_2]: 'Боб' };
 

@@ -4,6 +4,7 @@ import {
   GetStudentProgressUcDef,
   STREAM_TASK_KINDS,
   StudentErrors,
+  type StudentProgress,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
@@ -26,6 +27,7 @@ import {
   STUDENT_USER,
   streamId,
   streamOf,
+  studentView,
   subjectContext,
 } from '../mentoring-world.test-kit';
 
@@ -51,16 +53,41 @@ const REFS = {
 
 const trace = requestTrace('r-act');
 
+type Progress = NonNullable<StudentProgress['progress']>;
+
+/** Расчёты прогресса записи целиком, как их отдаёт домен: программа пройдена, итога нет. */
+const FULL_PROGRESS: Progress = {
+  module: { completed: 3, total: 3, percent: 100 },
+  projects: { completed: 1, total: 1, percent: 100 },
+  awaitsOutcome: false,
+  standing: 'awaiting_outcome',
+  card: {
+    moduleProgress: { completed: 3, total: 3, percent: 100 },
+    medianTimeMinutes: null,
+    stepTimeBands: [],
+    hoursSinceLastActivity: 0,
+    inactiveDays: 0,
+    lagLevel: 'on_track',
+    idleFromStudy: false,
+    sessions: { count: 0, closed: 0, unclosed: 0 },
+  },
+  pause: NO_PAUSE,
+  tree: { projects: [] },
+};
+
+/** Ответ `getStudentProgress`: запись потока `stream`, прогресс с признаком «ждёт итога». */
 /** Ответ `getStudentProgress`: запись потока `stream`, прогресс с признаком «ждёт итога». */
 const progressOf = (
-  progress: Record<string, unknown> | undefined,
+  progress: Partial<Progress> | undefined,
   stream: string = STREAM,
-) => ({
-  student: { uuid: STUDENT_RECORD, userId: STUDENT_USER, streamId: stream },
-  ...(progress === undefined ? {} : { progress }),
+): StudentProgress => ({
+  student: { ...studentView({ status: 'active' }), streamId: stream },
+  ...(progress === undefined
+    ? {}
+    : { progress: { ...FULL_PROGRESS, ...progress } }),
 });
 
-const AWAITS = {
+const AWAITS: Partial<Progress> = {
   awaitsOutcome: true,
   awaitsOutcomeSince: DONE_AT,
   // Ждёт итога — паузу взять нельзя

@@ -21,7 +21,13 @@ import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
-import { refuse, StreamsWorld } from './streams-world.test-kit';
+import {
+  MENTOR,
+  refuse,
+  START,
+  StreamsWorld,
+  streamOf,
+} from './streams-world.test-kit';
 
 // Мир студентов потока: к миру потоков добавлены два чтения. `getStreamProgress`
 // отдаёт строки и сводку в порядке, который задал тест (порядок «внимания
@@ -321,17 +327,24 @@ export class StudentsWorld extends StreamsWorld {
         );
       }
       return ok(
-        Array.from({ length: this.achievements.mentored }, (_, n) => ({
-          uuid: `mentored-${n}`,
-        })),
+        Array.from({ length: this.achievements.mentored }, (_, n) =>
+          streamOf(100 + n, { mentorId: input.mentorId }),
+        ),
       );
     });
     kit.ucs.answer(ListCoursesUcDef, () =>
       ok(
         Array.from({ length: this.achievements.courses }, (_, n) => ({
-          uuid: `course-${n}`,
+          uuid: `00000000-0000-4000-8000-0000000e${String(n).padStart(4, '0')}`,
           title: `Курс ${n + 1}`,
+          description: `Описание курса ${n + 1}`,
+          authorId: MENTOR,
+          status: 'published' as const,
           moduleIds: [],
+          stages: [],
+          createdAt: START,
+          updatedAt: START,
+          version: 1,
         })),
       ),
     );

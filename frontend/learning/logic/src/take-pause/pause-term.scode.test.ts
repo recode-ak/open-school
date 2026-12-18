@@ -226,7 +226,7 @@ describe('экран паузы — решение', () => {
     expect(outcome).toEqual({
       kind: 'exited',
       exit: 'taken',
-      data: { streamId: STREAM, date: '23 дек.', none: '' },
+      data: { streamId: STREAM, date: '23 дек.' },
     });
   });
 
@@ -250,7 +250,7 @@ describe('экран паузы — решение', () => {
     expect(outcome).toEqual({
       kind: 'exited',
       exit: 'extended',
-      data: { streamId: STREAM, date: '27 мая.', none: '' },
+      data: { streamId: STREAM, date: '27 мая.' },
     });
   });
 });
@@ -358,6 +358,7 @@ describe('экран паузы — счёт без пауз', () => {
         lapse: {
           warnAt: Date.UTC(2026, 11, 16, 19),
           warned: true,
+          mentorAt: Date.UTC(2026, 11, 18, 19),
           recordAt: Date.UTC(2026, 11, 20, 19),
         },
       }),
@@ -423,6 +424,7 @@ describe('экран паузы — счёт без пауз', () => {
         lapse: {
           warnAt: Date.UTC(2026, 11, 16, 19),
           warned: true,
+          mentorAt: Date.UTC(2026, 11, 18, 19),
           recordAt: Date.UTC(2026, 11, 20, 19),
         },
       },
@@ -435,6 +437,7 @@ describe('экран паузы — счёт без пауз', () => {
         lapse: {
           warnAt: Date.UTC(2026, 11, 20, 19),
           warned: false,
+          mentorAt: Date.UTC(2026, 11, 22, 19),
           recordAt: Date.UTC(2026, 11, 24, 19),
         },
       },
@@ -462,7 +465,12 @@ describe('экран паузы — счёт без пауз', () => {
       ok({
         ...idleOf(fresh(30), endsOf(30)),
         days: 0,
-        lapse: { warnAt: UNTIL, warned: false, recordAt: UNTIL },
+        lapse: {
+          warnAt: UNTIL,
+          warned: false,
+          mentorAt: UNTIL,
+          recordAt: UNTIL,
+        },
       }),
     );
 
@@ -521,7 +529,7 @@ describe('экран паузы — итог', () => {
       expect(single).toEqual({
         kind: 'exited',
         exit,
-        data: { streamId: STREAM, date: '30 дек.', none: '' },
+        data: { streamId: STREAM, date: '30 дек.' },
       });
       expect(twoLines).toEqual({
         kind: 'exited',
@@ -567,7 +575,7 @@ describe('экран паузы — ментор', () => {
       expect(single).toEqual({
         kind: 'exited',
         exit,
-        data: { streamId: STREAM, date: '23 дек.', none: '' },
+        data: { streamId: STREAM, date: '23 дек.' },
       });
       expect(warned).toEqual({
         kind: 'exited',

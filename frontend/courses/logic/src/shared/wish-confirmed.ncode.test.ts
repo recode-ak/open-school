@@ -4,8 +4,16 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { userOf } from '../courses-invites.test-kit';
-import { COURSE_ID, COURSE_TITLE, USER } from '../courses-wishes.test-kit';
+import {
+  COURSE_ID,
+  COURSE_TITLE,
+  courseView,
+  USER,
+} from '../courses-wishes.test-kit';
 import { WishConfirmedNotificationCode } from './wish-confirmed.ncode';
+
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 
 // Код уведомления менторам «желание подтверждено»: имя автора и название
 // курса читаются от имени ментора. Получателей (без автора) выбирает UC
@@ -18,17 +26,14 @@ const code = new WishConfirmedNotificationCode();
 const stubOf = () =>
   new ReadStub()
     .answer(GetUsersByIdsUcDef, ok([userOf({ uuid: USER, name: 'Марина' })]))
-    .answer(
-      GetCourseUcDef,
-      ok({ uuid: COURSE_ID, title: COURSE_TITLE } as never),
-    );
+    .answer(GetCourseUcDef, ok(courseView()));
 
 describe('wishConfirmed — данные', () => {
   test('имя автора желания и название курса; читаются автор по userId и курс по courseId', async () => {
     const stub = stubOf();
 
     const result = await code.load(
-      stub.notificationContext({ payload: PAYLOAD }),
+      stub.notificationContext({ place: PLACE, payload: PAYLOAD }),
     );
 
     expect(result).toEqual(ok({ name: 'Марина', course: COURSE_TITLE }));
@@ -42,7 +47,7 @@ describe('wishConfirmed — данные', () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
 
     const result = await code.load(
-      stub.notificationContext({ payload: PAYLOAD }),
+      stub.notificationContext({ place: PLACE, payload: PAYLOAD }),
     );
 
     expect(result).toEqual(ok({ course: COURSE_TITLE }));

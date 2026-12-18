@@ -12,6 +12,7 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamTitle } from '../../streams/shared/inactivity-data';
+import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import { PAUSE_TEXTS } from './pause-data';
 import { ProgramStepData } from './program-data';
 import {
@@ -28,7 +29,6 @@ import {
   STUDENT_RECORD,
 } from './program-examples';
 import { StepDoneScreenDef } from './step-done.screen';
-import { StudyHubScreenDef } from './study-hub.screen';
 
 /** Тело шага примеров: короткий текст с разметкой. */
 const CONTRACT_BODY = {

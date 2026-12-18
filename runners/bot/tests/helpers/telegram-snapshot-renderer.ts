@@ -11,12 +11,10 @@ import type { ExampleRenderer } from 'dmg-ui/testing';
 import { TELEGRAM_CAPABILITIES } from 'dmg-ui/tg-bot';
 
 /**
- * Кнопок в ряду у Telegram — `TELEGRAM_LIMITS.row`
- * (`node_modules/dmg-ui/packages/tg-bot/src/messenger/telegram.const.ts`);
- * из `dmg-ui/tg-bot` не экспортируется, сверка — тест рендерера. Ряды режет
- * порт мессенджера, а не `MessagePreview`: печать рядов — здесь.
+ * Кнопок в ряду у Telegram — возможности мессенджера пакета (D-UI-206). Ряды
+ * режет порт мессенджера, а не `MessagePreview`: печать рядов — здесь.
  */
-const TELEGRAM_ROW = 8;
+const TELEGRAM_ROW = TELEGRAM_CAPABILITIES.options.row;
 
 /** Кнопки сообщения для печати: подписи вариантов с ключом ряда и кнопки-ссылки. */
 type Buttons = {

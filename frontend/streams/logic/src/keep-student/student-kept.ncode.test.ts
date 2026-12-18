@@ -20,6 +20,9 @@ import {
 } from '../streams-world.test-kit';
 import { StudentKeptNotificationCode } from './student-kept.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления студенту «👤 Ментор знает…» (событие `mentorKept`):
 // название потока (`getStream`), текущий шаг, даты цепочки срока и пауза
 // (`getStudentIdle`) — от имени студента-получателя; даты — днями школы
@@ -89,7 +92,7 @@ const stubOf = () =>
     .answer(GetStudentIdleUcDef, ok(idleOf(NEXT)));
 
 const load = (stub: ReadStub) =>
-  code.load(stub.notificationContext({ payload }));
+  code.load(stub.notificationContext({ place: PLACE, payload }));
 
 describe('studentKept — данные и ссылка', () => {
   test('Н-1. название потока, текущий шаг, даты цепочки днями школы и остаток паузы — от имени получателя; ссылки — шаг занятия и экран срока паузы', async () => {

@@ -21,6 +21,9 @@ import {
 } from '../streams-world.test-kit';
 import { LapseWarningNotificationCode } from './lapse-warning.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код предупреждения студенту «скоро запишем „перестал учиться“» (событие
 // `lapseWarning`): название потока (`getStream`) и текущий шаг
 // (`getStudentIdle`) — от имени студента-получателя, дни — из payload.
@@ -72,7 +75,7 @@ const stubOf = () =>
     );
 
 const load = (stub: ReadStub) =>
-  code.load(stub.notificationContext({ payload }));
+  code.load(stub.notificationContext({ place: PLACE, payload }));
 
 const CARD = StreamCardScreenDef.at({ streamId: STREAM });
 const PAUSE_TERM = PauseTermScreenDef.at({

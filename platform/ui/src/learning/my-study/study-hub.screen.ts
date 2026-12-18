@@ -13,17 +13,17 @@ import * as v from 'valibot';
 import { ReviewHubScreenDef } from '../../peer-review/write-reviews/review-hub.screen';
 import { StreamCatalogScreenDef } from '../../streams/browse-streams/stream-catalog.screen';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
-import { PauseTermScreenDef } from '../take-pause/pause-term.screen';
-import { PAUSE_TEXTS } from './pause-data';
+import { PAUSE_TEXTS } from '../shared/pause-data';
 import {
   ProgramCurrentStep,
   ProgramSession,
   ProgramStepProgress,
-} from './program-data';
-import { StreamProgramScreenDef } from './stream-program.screen';
-import { StudyProgressScreenDef } from './study-progress.screen';
-import { StudyLeft, StudyRecordState } from './study-record-state';
-import { StudyStepScreenDef } from './study-step.screen';
+} from '../shared/program-data';
+import { StreamProgramScreenDef } from '../shared/stream-program.screen';
+import { StudyProgressScreenDef } from '../shared/study-progress.screen';
+import { StudyLeft, StudyRecordState } from '../shared/study-record-state';
+import { StudyStepScreenDef } from '../shared/study-step.screen';
+import { PauseTermScreenDef } from '../take-pause/pause-term.screen';
 
 /** Выбранная запись хаба: поток, состояние, прогресс модуля и текущий шаг. */
 const StudyRecord = v.pipe(

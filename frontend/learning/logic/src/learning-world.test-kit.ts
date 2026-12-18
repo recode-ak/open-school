@@ -29,7 +29,14 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
+import {
+  CoreErrors,
+  type DomainError,
+  ErrorDef,
+  err,
+  type OutputOf,
+  ok,
+} from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { LearningTestSet } from './learning-test-set.test-kit';
 
@@ -756,7 +763,7 @@ export class LearningWorld {
     const kit = new RuntimeKit(LearningTestSet.codes());
     this.answerStreams(kit);
     this.answerOwn(kit);
-    kit.ucs.answer(GetMyCampaignsUcDef, () => ok(this.campaigns));
+    kit.ucs.answer(GetMyCampaignsUcDef, () => ok([...this.campaigns]));
     this.answerProgram(kit);
     this.answerCompletion(kit);
     this.answerSession(kit);
@@ -812,6 +819,8 @@ export class LearningWorld {
           student: own.student,
           progress: {
             module: moduleProgress(tree),
+            ...progressCard(tree, NO_PACE, NO_SESSIONS, ON_TRACK),
+            standing: 'on_track' as const,
             tree,
             pause: own.seed.pause ?? pauseOf(own.student.session),
             awaitsOutcome:
@@ -835,6 +844,7 @@ export class LearningWorld {
         progress: {
           module: moduleProgress(this.tree),
           ...progressCard(this.tree, this.pace, this.sessions, this.watch),
+          standing: 'on_track' as const,
           tree: this.tree,
           pause: this.pause ?? pauseOf(this.session),
           ...(this.days === undefined ? {} : { days: this.days }),
@@ -846,10 +856,7 @@ export class LearningWorld {
     });
     kit.ucs.answer(GetStreamLessonStepsUcDef, (call) => {
       const input = call.input as { lessonIds: readonly string[] };
-      const byLesson: Record<
-        string,
-        { uuid: string; description: string; status: string }[]
-      > = {};
+      const byLesson: OutputOf<typeof GetStreamLessonStepsUcDef> = {};
       for (const item of PROGRAM_SNAPSHOT.flatMap((p) => p.lessons)) {
         if (!input.lessonIds.includes(item.lessonId)) continue;
         byLesson[item.lessonId] = item.stepIds.map((id) => {
@@ -934,7 +941,15 @@ export class LearningWorld {
       StartSessionUcDef,
       answer({ startedAt: SESSION_AT, reused: false, ...closed, ...ended }),
     );
-    kit.ucs.answer(EndSessionUcDef, answer({ durationMinutes: 85 }));
+    kit.ucs.answer(
+      EndSessionUcDef,
+      answer({
+        startedAt: SESSION_AT - 85 * 60_000,
+        endedAt: SESSION_AT,
+        durationMinutes: 85,
+        steps: 4,
+      }),
+    );
     kit.ucs.answer(
       ReturnSessionUcDef,
       answer({ idleMinutes: 60, ...closed, ...ended }),
