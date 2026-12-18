@@ -1,12 +1,6 @@
 import { ReviewReceivedNotificationDef } from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
-
-/** Кем автор приходится адресату — в тексте уведомления. */
-const RELATION_LABELS = {
-  classmate: 'твой соученик',
-  student: 'твой студент',
-  mentor: 'твой ментор',
-} as const;
+import { RELATION_LABELS } from '../shared/review-texts';
 
 /** «Новый отзыв» адресату: автор и роль; без имени — только роль. */
 export const ReviewReceivedView = NotificationPresenter.for(

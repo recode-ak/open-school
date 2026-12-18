@@ -1,6 +1,7 @@
 import { UiModuleDef } from 'dmg-ui';
 import { ReadScopeReviewsStoryDef } from './read-scope-reviews/read-scope-reviews.story';
 import { ReviewReceivedNotificationDef } from './read-scope-reviews/review-received.notification';
+import { ReviewRewrittenNotificationDef } from './read-scope-reviews/review-rewritten.notification';
 import { ScopeReviewsScreenDef } from './read-scope-reviews/scope-reviews.screen';
 import { ReviewCampaignScreenDef } from './shared/review-campaign.screen';
 import { ReviewInputScreenDef } from './shared/review-input.screen';
@@ -36,6 +37,7 @@ export const PeerReviewUiModuleDef = UiModuleDef.define({
   ],
   notifications: [
     ReviewReceivedNotificationDef,
+    ReviewRewrittenNotificationDef,
     // gen:notifications
   ],
   plugs: [

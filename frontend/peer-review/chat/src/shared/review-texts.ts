@@ -19,3 +19,10 @@ export const SIDE_LABELS: Readonly<Record<'mentor' | 'student', string>> = {
 
 /** Имени нет в профилях. */
 export const UNKNOWN_NAME = 'неизвестно';
+
+/** Кем автор отзыва приходится адресату — в уведомлениях адресату. */
+export const RELATION_LABELS = {
+  classmate: 'твой соученик',
+  student: 'твой студент',
+  mentor: 'твой ментор',
+} as const;

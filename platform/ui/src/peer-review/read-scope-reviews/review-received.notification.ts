@@ -1,25 +1,13 @@
 import { ReviewEvents } from '@o-scl/domain/peer-review/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { NotificationDef } from 'dmg-ui';
-import * as v from 'valibot';
+import {
+  REVIEW_NOTICE_PAYLOAD as EXAMPLE_PAYLOAD,
+  ReviewNoticeData,
+} from './review-notice-data';
 import { ScopeReviewsScreenDef } from './scope-reviews.screen';
 
-/** Payload примеров: по нему код уведомления строит переход к экрану (D-UI-183). */
-const EXAMPLE_PAYLOAD = {
-  reviewId: '00000000-0000-4000-8000-0000000e0301',
-  campaignId: '00000000-0000-4000-8000-0000000e0302',
-  scopeId: '00000000-0000-4000-8000-0000000e0303',
-  authorId: '00000000-0000-4000-8000-0000000e0304',
-  recipientId: '00000000-0000-4000-8000-0000000e0305',
-  direction: 'student_student',
-};
-
-const ReviewRelation = v.pipe(
-  v.picklist(['classmate', 'student', 'mentor']),
-  v.description('Кем автор приходится адресату: соученик, студент или ментор'),
-);
-
-/** Адресат узнаёт о первом отзыве о себе; перезапись текста события не даёт. */
+/** Адресат узнаёт о первом отзыве о себе; о замене текста — `reviewRewritten`. */
 export const ReviewReceivedNotificationDef = NotificationDef.define({
   name: 'reviewReceived',
   label: 'Новый отзыв',
@@ -28,12 +16,7 @@ export const ReviewReceivedNotificationDef = NotificationDef.define({
   event: ReviewEvents.created,
   recipients: { from: 'payload', fields: ['recipientId'] },
   reads: [GetUsersByIdsUcDef],
-  data: v.object({
-    name: v.optional(
-      v.pipe(v.string(), v.description('Имя автора; нет — профиль не найден')),
-    ),
-    relation: ReviewRelation,
-  }),
+  data: ReviewNoticeData,
   links: () => [ScopeReviewsScreenDef],
   examples: {
     classmate: {

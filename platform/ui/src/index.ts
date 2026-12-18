@@ -74,6 +74,7 @@ export { OpenSchoolUiSetDef } from './open-school-ui.set';
 export { PeerReviewUiModuleDef } from './peer-review/peer-review.ui-module';
 export { ReadScopeReviewsStoryDef } from './peer-review/read-scope-reviews/read-scope-reviews.story';
 export { ReviewReceivedNotificationDef } from './peer-review/read-scope-reviews/review-received.notification';
+export { ReviewRewrittenNotificationDef } from './peer-review/read-scope-reviews/review-rewritten.notification';
 export { ScopeReviewsScreenDef } from './peer-review/read-scope-reviews/scope-reviews.screen';
 export { ReviewCampaignScreenDef } from './peer-review/shared/review-campaign.screen';
 export {

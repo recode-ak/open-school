@@ -6,6 +6,7 @@ import {
   ReviewHubScreenDef,
   ReviewInputScreenDef,
   ReviewReceivedNotificationDef,
+  ReviewRewrittenNotificationDef,
   ScopeReviewsScreenDef,
   SubjectReviewsTaskPlugDef,
 } from '@o-scl/ui';
@@ -70,6 +71,13 @@ export const peerReviewCodes = (): CodeLoaders =>
         new (
           await import('./write-fate-reviews/subject-reviews-task.pcode')
         ).SubjectReviewsTaskPlugCode(),
+    ),
+    CodeLoader.notification(
+      ReviewRewrittenNotificationDef,
+      async () =>
+        new (
+          await import('./read-scope-reviews/review-rewritten.ncode')
+        ).ReviewRewrittenNotificationCode(),
     ),
     // gen:codes
   ]);

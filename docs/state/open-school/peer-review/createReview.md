@@ -11,7 +11,7 @@
 ## Связи
 
 - → Проверяет правило: [Адресат допустим для роли автора](review.md#recipientAllowed), [Окно кампании открыто](review.md#windowOpen)
-- → Публикует: [Отзыв записан впервые](events.md#review/created)
+- → Публикует: [Отзыв записан впервые](events.md#review/created), [Текст отзыва заменён](events.md#review/rewritten)
 - → Отказывает ошибкой: [Адресат недоступен по политике для роли автора](errors.md#review/REVIEW_RECIPIENT_NOT_ALLOWED), [Возможность оставлять отзывы закрыта: срок кампании истёк](errors.md#review/REVIEW_WINDOW_CLOSED), [Кампания отзывов не найдена](errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
 - → Работает с агрегатом: [Отзыв](review.md)
 - ← Вызывает UC: [✍️ Написать](../../openSchoolUi/peer-review/reviewInput.md#write)
