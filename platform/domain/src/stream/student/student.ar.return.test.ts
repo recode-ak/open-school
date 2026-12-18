@@ -218,6 +218,22 @@ describe('StudentAr.requestReturn — часы не позже отказа', ()
   });
 });
 
+describe('StudentAr.declineReturn — часы не позже просьбы', () => {
+  it('отказ, когда часы не позже просьбы, — не ждёт: момент отказа не раньше просьбы', () => {
+    const ar = declined();
+    expectOk(ar.requestReturn(DECLINED));
+
+    expectOk(ar.declineReturn('Снова нет', DECLINED));
+
+    expect(ar.hasPendingReturn()).toBe(false);
+    expect(ar.isTerminal()).toBe(true);
+    expect(ar.lastReturnDecline()).toEqual({
+      at: DECLINED + 1,
+      reason: 'Снова нет',
+    });
+  });
+});
+
 describe('StudentAr.hasPendingReturn — граница отказа', () => {
   it('отказ в тот же момент, что просьба, — отказ по ней: не ждёт', () => {
     const ar = left('self', {

@@ -884,7 +884,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Отказ ментора по ждущей просьбе вернуться: причина и момент — в просьбу,
    * запись остаётся «ушёл»; событие `returnDeclined` несёт причину. Просьба не
-   * ждёт (не было, уже решена) — `RETURN_NOT_PENDING`.
+   * ждёт (не было, уже решена) — `RETURN_NOT_PENDING`. Часы раньше просьбы
+   * (стоят, отстали) — момент отказа — момент просьбы: равный уже решает её,
+   * иначе отказ ушёл бы, а просьба ждала.
    */
   declineReturn(
     reason: string,
@@ -895,7 +897,10 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       return RETURN_NOT_PENDING.err();
     }
     return this.changeRecord(at, (draft, emit) => {
-      draft.returnRequest = { ...request, declined: { at, reason } };
+      draft.returnRequest = {
+        ...request,
+        declined: { at: Math.max(at, request.at), reason },
+      };
       emit(StudentEvents.returnDeclined.make({ ...this.ref(), reason }));
       return ok();
     });
