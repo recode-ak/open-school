@@ -13,6 +13,18 @@ export type EnrollmentRequestItem = {
   readonly executorIds: string[];
 };
 
+/** `refs` дела «просится обратно»: запись ушедшего, человек и поток. */
+export type ReturnRequestRefs = v.InferOutput<
+  typeof StreamTaskRefs.returnRequest
+>;
+
+/** Конверт дела «просится обратно»: ключ — запись ушедшего, `refs` и исполнитель-ментор. */
+export type ReturnRequestItem = {
+  readonly key: string;
+  readonly refs: ReturnRequestRefs;
+  readonly executorIds: string[];
+};
+
 /** `refs` дел простоя «Учёба стоит» и «не занимается»: запись, студент и поток. */
 export type StudentIdleRefs = v.InferOutput<typeof StreamTaskRefs.studentIdle>;
 

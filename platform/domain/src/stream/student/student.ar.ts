@@ -20,6 +20,8 @@ import {
   MEMBER_STATUSES,
   MODULE_OUTCOMES,
   type ModuleOutcome,
+  type ReturnDecline,
+  ReturnRequestVo,
   type StudentNoticeKind,
   StudentState,
   type StudyPause,
@@ -73,6 +75,8 @@ const {
   PAUSE_TOO_LONG,
   REQUEST_NOT_PENDING,
   RETURN_EXPIRED,
+  RETURN_NOT_PENDING,
+  RETURN_PENDING,
   SESSION_NOT_OPEN,
   SESSION_REQUIRED,
   SESSION_RUNNING,
@@ -82,6 +86,7 @@ const {
   STEP_NOT_ISSUED,
   STUDY_CLOSED,
   STREAM_NOT_STARTED,
+  STUDYING_THIS_STREAM,
 } = StudentErrors;
 
 export const StudentArDef = AggregateDef.define({
@@ -239,7 +244,8 @@ type NextPreference = NonNullable<
 /**
  * Студент наружу: state без отметок простоя, решения «Напомнить позже»,
  * предупреждений о записи, сырых занятий и пауз (паузы — в чтениях
- * прогресса и простоя) плюс ответы вопросов агрегата.
+ * прогресса и простоя) плюс ответы вопросов агрегата. Просьба вернуться —
+ * ответом (ждёт ли, прошлый отказ), без дня ухода.
  * Клиенты не разбирают `status` и занятия сами.
  */
 export const StudentView = v.pipe(
@@ -251,7 +257,19 @@ export const StudentView = v.pipe(
       'alumniReview',
       'studySessions',
       'pauses',
+      'returnRequest',
     ]).entries,
+    returnRequest: v.optional(
+      v.pipe(
+        v.object({
+          pendingAt: v.optional(F.timestamp('подачи ждущей просьбы вернуться')),
+          lastDecline: v.optional(ReturnRequestVo.entries.declined),
+        }),
+        v.description(
+          'Просьба вернуться: ждёт (дата подачи) и прошлый отказ ментора; нет — просьб не было',
+        ),
+      ),
+    ),
     session: StudySessionViewVo,
     outcome: v.pipe(
       v.object({
@@ -408,10 +426,31 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Поток не ждёт записи (инвариант завершения потока): завершил, ушёл или
-   * заявка отклонена. Ждущая заявка не терминальна — по ней нужно решение.
+   * заявка отклонена. Ждущие заявка и просьба ушедшего вернуться не
+   * терминальны — по ним нужно решение.
    */
   isTerminal(): boolean {
-    return !this.isInProgress() && !this.isRequested();
+    return (
+      !this.isInProgress() && !this.isRequested() && !this.hasPendingReturn()
+    );
+  }
+
+  /**
+   * Просьба ушедшего вернуться ждёт решения ментора: просьба есть, а отказа
+   * нет или он раньше неё (отказ по прошлой просьбе).
+   */
+  hasPendingReturn(): boolean {
+    const request = this.state.returnRequest;
+    if (request === undefined) return false;
+    return request.declined === undefined || request.declined.at < request.at;
+  }
+
+  /**
+   * Последний отказ ментора по просьбе вернуться — хранится и при новой
+   * ждущей просьбе (его видит ментор); просьб или отказа не было — `undefined`.
+   */
+  lastReturnDecline(): ReturnDecline | undefined {
+    return this.state.returnRequest?.declined;
   }
 
   /** Модуль пройден (`advanced`) — основание записи на следующий; остальные исходы — нет. */
@@ -457,16 +496,14 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Конец участия: у завершённой — момент выпуска (`graduatedAt`), у
-   * ушедшей — `updatedAt`. Дата ухода не хранится, поэтому приблизительная:
-   * после ухода запись меняет только `reinstate`, а он делает её живой.
-   * Живая запись и не участник — `undefined`.
+   * ушедшей — день ухода (`leftAt`). Живая запись и не участник — `undefined`.
    */
   endedAt(): Timestamp | undefined {
     switch (this.outcomeCategory()) {
       case 'completed':
         return this.graduatedAt();
       case 'abandoned':
-        return this.state.updatedAt;
+        return this.leftAt();
       default:
         return undefined;
     }
@@ -779,13 +816,15 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Возврат выбывшего: ушёл → учится с шага `resumeStepId` (его выбирает
    * вызывающий по снимку потока; нет записи шага — выдаётся в `at`). Причина
-   * ухода и цепочка простоя снимаются тихо, `activeSince = at` — отсчёт
-   * бездействия; событие `reinstated`.
+   * ухода, просьба вернуться и цепочка простоя снимаются тихо, `activeSince =
+   * at` — отсчёт бездействия; событие `reinstated`, ждала просьба — с
+   * признаком `onRequest`.
    */
   reinstate(
     resumeStepId: string,
     at: Timestamp,
   ): Result<void, RejectOf<typeof StudentArDef, 'reinstate'>> {
+    const onRequest = this.hasPendingReturn();
     return this.transition('reinstate', at, (draft, emit) => {
       delete draft.abandonDetails;
       this.clearIdle(draft);
@@ -801,7 +840,64 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       // Открытое занятие у выбывшего — порча данных (уход его закрывает); без
       // закрытия Job занятий тикал бы старое занятие вернувшегося
       this.closeOnRecordEnd(draft, at);
-      emit(StudentEvents.reinstated.make(this.ref()));
+      delete draft.returnRequest;
+      emit(
+        StudentEvents.reinstated.make(
+          onRequest ? { ...this.ref(), onRequest } : this.ref(),
+        ),
+      );
+      return ok();
+    });
+  }
+
+  /**
+   * Просьба ушедшего вернуться в поток: записывается в запись (`returnRequest`
+   * — когда подана и день ухода), статус «ушёл» не меняется; событие
+   * `returnRequested`. День ухода запоминается при первой просьбе и дальше
+   * переносится, прошлый отказ хранится до решения новой просьбы. Живая
+   * запись — `STUDYING_THIS_STREAM`, не ушедшая — `NOT_ABANDONED`, просьба уже
+   * ждёт — `RETURN_PENDING`. Идёт ли поток — правило UC.
+   */
+  requestReturn(
+    at: Timestamp,
+  ): Result<
+    void,
+    | ErrorOf<typeof STUDYING_THIS_STREAM>
+    | ErrorOf<typeof NOT_ABANDONED>
+    | ErrorOf<typeof RETURN_PENDING>
+  > {
+    if (this.isInProgress()) return STUDYING_THIS_STREAM.err();
+    if (this.outcomeCategory() !== 'abandoned') return NOT_ABANDONED.err();
+    if (this.hasPendingReturn()) return RETURN_PENDING.err();
+    const leftAt = this.leftAt();
+    const declined = this.lastReturnDecline();
+    return this.changeRecord(at, (draft, emit) => {
+      draft.returnRequest = {
+        at,
+        leftAt,
+        ...(declined === undefined ? {} : { declined }),
+      };
+      emit(StudentEvents.returnRequested.make(this.ref()));
+      return ok();
+    });
+  }
+
+  /**
+   * Отказ ментора по ждущей просьбе вернуться: причина и момент — в просьбу,
+   * запись остаётся «ушёл»; событие `returnDeclined` несёт причину. Просьба не
+   * ждёт (не было, уже решена) — `RETURN_NOT_PENDING`.
+   */
+  declineReturn(
+    reason: string,
+    at: Timestamp,
+  ): Result<void, ErrorOf<typeof RETURN_NOT_PENDING>> {
+    const request = this.state.returnRequest;
+    if (request === undefined || !this.hasPendingReturn()) {
+      return RETURN_NOT_PENDING.err();
+    }
+    return this.changeRecord(at, (draft, emit) => {
+      draft.returnRequest = { ...request, declined: { at, reason } };
+      emit(StudentEvents.returnDeclined.make({ ...this.ref(), reason }));
       return ok();
     });
   }
@@ -1504,6 +1600,30 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   // ── Служебное ──
 
+  /**
+   * День ухода ушедшей записи: запомненный в просьбе вернуться, а без неё —
+   * `updatedAt`. Без просьбы после ухода запись меняет только `reinstate`, а
+   * он делает её живой, поэтому `updatedAt` — день ухода (приблизительно);
+   * просьба сдвигает `updatedAt`, поэтому день ухода она хранит сама.
+   */
+  private leftAt(): Timestamp {
+    return this.state.returnRequest?.leftAt ?? this.state.updatedAt;
+  }
+
+  /** Просьба вернуться наружу: ждёт ли (дата подачи) и прошлый отказ. */
+  private returnView(): Pick<StudentView, 'returnRequest'> {
+    if (this.state.returnRequest === undefined) return {};
+    const lastDecline = this.lastReturnDecline();
+    return {
+      returnRequest: {
+        ...(this.hasPendingReturn()
+          ? { pendingAt: this.state.returnRequest.at }
+          : {}),
+        ...(lastDecline === undefined ? {} : { lastDecline }),
+      },
+    };
+  }
+
   private ref(): { studentId: string; userId: string; streamId: string } {
     return {
       studentId: this.state.uuid,
@@ -1572,10 +1692,12 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       alumniReview,
       studySessions,
       pauses,
+      returnRequest,
       ...rest
     } = structuredClone(this.state);
     return {
       ...rest,
+      ...this.returnView(),
       session: this.sessions().view(this.isInProgress(), at),
       outcome: {
         category: this.outcomeCategory(),

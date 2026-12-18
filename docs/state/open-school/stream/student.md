@@ -10,15 +10,15 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Принять уход из группы студентов](acceptGroupLeave.md), [Принять заявку в поток](approveEnrollmentRequest.md), [Завершить шаг](completeStep.md), [Указать исход студента](completeStudent.md), [Продолжить занятие](continueSession.md), [Отклонить заявку в поток](declineEnrollmentRequest.md), [Убрать выпускников из группы](dismissAlumni.md), [Выйти из потока](dropStudent.md), [Закончить занятие](endSession.md), [Записаться на поток](enrollStudent.md), [Запись студента](getStudent.md), [История шагов студента](getStudentHistory.md), [Простой студента](getStudentIdle.md), [Запись студента в потоке](getStudentInStream.md), [Прогресс студента](getStudentProgress.md), [Учёба человека](getUserStudy.md), [Мониторинг бездействующих студентов](index.md#inactivitySweep), [Оставить выпускников в группе](keepAlumni.md), [Напомнить ментору позже](keepStudent.md), [Пересмотр выпускников](listAlumniReview.md), [Заявки в поток](listEnrollmentRequests.md), [Кого исключить из группы студентов](listGroupExclusions.md), [Мои записи](listOwnStudents.md), [Вернуть студента в поток](reinstateStudent.md), [Вернуть занятие](returnSession.md), [Мониторинг занятий](index.md#sessionSweep), [Выбрать, что дальше](setNextPreference.md), [Начать занятие](startSession.md), [Сверить задачи по записям студентов](index.md#syncStudentTasks), [Взять паузу в учёбе](takePause.md)
+- ← Работает с агрегатом: [Принять уход из группы студентов](acceptGroupLeave.md), [Принять заявку в поток](approveEnrollmentRequest.md), [Завершить шаг](completeStep.md), [Указать исход студента](completeStudent.md), [Продолжить занятие](continueSession.md), [Отклонить заявку в поток](declineEnrollmentRequest.md), [Отклонить просьбу вернуться](declineReturnRequest.md), [Убрать выпускников из группы](dismissAlumni.md), [Выйти из потока](dropStudent.md), [Закончить занятие](endSession.md), [Записаться на поток](enrollStudent.md), [Запись студента](getStudent.md), [История шагов студента](getStudentHistory.md), [Простой студента](getStudentIdle.md), [Запись студента в потоке](getStudentInStream.md), [Прогресс студента](getStudentProgress.md), [Учёба человека](getUserStudy.md), [Мониторинг бездействующих студентов](index.md#inactivitySweep), [Оставить выпускников в группе](keepAlumni.md), [Напомнить ментору позже](keepStudent.md), [Пересмотр выпускников](listAlumniReview.md), [Заявки в поток](listEnrollmentRequests.md), [Кого исключить из группы студентов](listGroupExclusions.md), [Мои записи](listOwnStudents.md), [Вернуть студента в поток](reinstateStudent.md), [Попроситься обратно в поток](requestReturn.md), [Вернуть занятие](returnSession.md), [Мониторинг занятий](index.md#sessionSweep), [Выбрать, что дальше](setNextPreference.md), [Начать занятие](startSession.md), [Сверить задачи по записям студентов](index.md#syncStudentTasks), [Взять паузу в учёбе](takePause.md)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| Доменное правило | 10 |
-| [Событие](events.md) | 25 |
-| [Ошибка](errors.md) | 37 |
+| Доменное правило | 11 |
+| [Событие](events.md) | 27 |
+| [Ошибка](errors.md) | 40 |
 
 ## Доменное правило
 
@@ -34,6 +34,7 @@
 | <a id="streamHasSteps"></a>В потоке есть шаги `open-school/stream/student/streamHasSteps` | Зачислить можно только в поток, в снимке контента которого есть шаг. |  | → Отказывает ошибкой: [В потоке нет доступных шагов](errors.md#student/STUDENT_NO_STEPS)<br>← Проверяет правило: [Принять заявку в поток](approveEnrollmentRequest.md), [Записаться на поток](enrollStudent.md) |
 | <a id="streamOpen"></a>Поток открыт `open-school/stream/student/streamOpen` | Записаться можно в поток в наборе или идущий: в наборе — зачисление, в идущем — заявка ментору. |  | → Отказывает ошибкой: [Набор на поток закрыт.](errors.md#student/STUDENT_ENROLLMENT_CLOSED)<br>← Проверяет правило: [Принять заявку в поток](approveEnrollmentRequest.md), [Записаться на поток](enrollStudent.md) |
 | <a id="streamRunning"></a>Поток идёт `open-school/stream/student/streamRunning` | Вернуть выбывшего студента можно только в идущий поток: не в наборе, не в завершённый и не в архивный. |  | → Отказывает ошибкой: [Вернуть студента можно, пока поток идёт](errors.md#student/STUDENT_RETURN_CLOSED)<br>← Проверяет правило: [Вернуть студента в поток](reinstateStudent.md) |
+| <a id="streamRunningForReturn"></a>Поток идёт — для просьбы вернуться `open-school/stream/student/streamRunningForReturn` | Попроситься обратно можно только в идущий поток: не в наборе, не в завершённый и не в архивный. |  | → Отказывает ошибкой: [Поток уже не идёт — вернуться в него нельзя](errors.md#student/STUDENT_RETURN_REQUEST_CLOSED)<br>← Проверяет правило: [Попроситься обратно в поток](requestReturn.md) |
 
 ## Свойства
 
@@ -52,6 +53,7 @@
 | `status` | "enrolled" \| "active" \| "abandoned" \| "advanced" \| "not_advanced" \| "unfinished" \| "requested" \| "declined" | да | Статус студента: зачислен, учится, ушёл, исход модуля (пройден; пройден, но не освоен; не пройден), заявка в идущий поток или отклонённая заявка |  |
 | `declineReason` | string | нет | Причина отклонения заявки: ставит ментор потока при отказе |  |
 | `abandonDetails` | object (поля — в Def) | нет | Детали ухода студента |  |
+| `returnRequest` | object (поля — в Def) | нет | Просьба ушедшего вернуться в поток |  |
 | `completionDetails` | object (поля — в Def) | нет | Детали завершения модуля потока |  |
 | `completedAt` | integer | нет | Время завершения модуля |  |
 | `alumniReview` | object (поля — в Def) | нет | Решение организатора о выпускнике |  |

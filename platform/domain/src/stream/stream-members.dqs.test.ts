@@ -93,7 +93,7 @@ describe('StreamMembersDqs.requests', () => {
   const ids = (...students: StudentAr[]) =>
     new StreamMembersDqs(stream, students)
       .requests()
-      .map((s) => s.snapshot().uuid);
+      .map((request) => request.student.snapshot().uuid);
 
   it('только ждущие заявки: отклонённые, одобренные и участники не входят', () => {
     expect(
@@ -125,6 +125,56 @@ describe('StreamMembersDqs.requests', () => {
         at(testUuid(2), 'requested', 10),
       ),
     ).toEqual([testUuid(1), testUuid(2), testUuid(3)]);
+  });
+});
+
+describe('StreamMembersDqs.requests — просьбы ушедших вернуться', () => {
+  const left = (
+    uuid: string,
+    returnRequest: StudentState['returnRequest'],
+    enrolledAt = 1,
+  ) =>
+    StudentAr.restore(
+      stored('abandoned', {
+        uuid,
+        enrolledAt,
+        ...(returnRequest === undefined ? {} : { returnRequest }),
+      }),
+    );
+
+  it('ждущие просьбы — среди заявок, момент — подача просьбы, признак return; давние первыми', () => {
+    const requests = new StreamMembersDqs(stream, [
+      StudentAr.restore(
+        stored('requested', { uuid: testUuid(1), enrolledAt: 20 }),
+      ),
+      left(testUuid(2), { at: 30, leftAt: 5 }),
+      left(testUuid(3), { at: 10, leftAt: 5 }),
+    ]).requests();
+
+    expect(
+      requests.map(({ student, requestedAt, isReturn }) => [
+        student.snapshot().uuid,
+        requestedAt,
+        isReturn,
+      ]),
+    ).toEqual([
+      [testUuid(3), 10, true],
+      [testUuid(1), 20, false],
+      [testUuid(2), 30, true],
+    ]);
+  });
+
+  it('ушедший без просьбы и с отклонённой просьбой — не входят', () => {
+    const requests = new StreamMembersDqs(stream, [
+      left(testUuid(1), undefined),
+      left(testUuid(2), {
+        at: 10,
+        leftAt: 5,
+        declined: { at: 11, reason: 'Нет' },
+      }),
+    ]).requests();
+
+    expect(requests).toEqual([]);
   });
 });
 
@@ -347,6 +397,31 @@ describe('StreamMembersDqs.blockers и completable — завершение по
       withoutOutcome: [testUuid(101), testUuid(102), testUuid(103)],
       requests: 2,
     });
+  });
+
+  it('ушедший с ждущей просьбой вернуться — заявкой (числом), а не «без итога»; после отказа — нигде (К-9)', () => {
+    const asking = record(1, 'abandoned', {
+      returnRequest: { at: AT, leftAt: AT - HOUR },
+    });
+    const refused = record(2, 'abandoned', {
+      returnRequest: {
+        at: AT - 2 * HOUR,
+        leftAt: AT - 3 * HOUR,
+        declined: { at: AT - HOUR, reason: 'Нет' },
+      },
+    });
+
+    expect(of([asking, refused, record(3, 'requested')]).blockers()).toEqual({
+      withoutOutcome: [],
+      requests: 2,
+    });
+    expect(of([record(4, 'advanced'), asking]).completable()).toBe(false);
+    expect(of([record(4, 'advanced'), refused]).completable()).toBe(true);
+    expect(
+      of([asking, refused])
+        .facts()
+        .map((fact) => fact.settled),
+    ).toEqual([false, true]);
   });
 
   it('порядок без итога — по зачислению, при равном — по записи: от порядка во входе не зависит', () => {

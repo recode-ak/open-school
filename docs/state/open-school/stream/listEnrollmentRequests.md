@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/listEnrollmentRequests` · открыт человеку
 
-Заявки в идущий поток, по которым ментор ещё не решил, — давние первыми.
+Заявки в идущий поток и просьбы ушедших вернуться, по которым ментор ещё не решил, — давние первыми.
 
 Код: `platform/domain/src/stream/student/uc/list-enrollment-requests.uc.ts`, `backend/stream/src/student/uc/list-enrollment-requests.uc.ts`
 
@@ -30,4 +30,4 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `requests` | object[] (поля — в Def) | да | Ждущие заявки потока: давние первыми |
+| `requests` | object[] (поля — в Def) | да | Ждущие заявки и просьбы вернуться: давние первыми |

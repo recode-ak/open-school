@@ -227,4 +227,14 @@ describe('UserStudyDqs.build — ритм (от 4 недель периода)',
 
     expect(rhythmOf(worked, idle)?.periodWeeks).toBe(4);
   });
+
+  it('просьба вернуться после ухода период не растягивает: конец — день ухода (К-19)', () => {
+    const asked = record('abandoned', {
+      steps: workedAt(inWeek(0), inWeek(2)),
+      updatedAt: inWeek(9),
+      returnRequest: { at: inWeek(9), leftAt: inWeek(2, 1) },
+    });
+
+    expect(rhythmOf(asked)).toBeUndefined();
+  });
 });

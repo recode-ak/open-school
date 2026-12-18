@@ -40,6 +40,7 @@ const baseCtx = {
 const {
   streamOpen,
   streamRunning,
+  streamRunningForReturn,
   notStreamMentor,
   notLeftThisStream,
   notFinishedThisStream,
@@ -103,6 +104,26 @@ describe('streamRunning (возврат выбывшего: поток идёт,
   it('поток завершён (completed) — STUDENT_RETURN_CLOSED', () => {
     expectErr(streamRunning.check(ctxOf('completed')), 'STUDENT_RETURN_CLOSED');
   });
+});
+
+describe('streamRunningForReturn (просьба вернуться: поток идёт)', () => {
+  const ctxOf = (status: Parameters<typeof streamStored>[0]) => ({
+    stream: StreamAr.restore(streamStored(status)),
+  });
+
+  it('поток идёт (active) — ok', () => {
+    expectOk(streamRunningForReturn.check(ctxOf('active')));
+  });
+
+  it.each(['enrollment', 'completed', 'archived'] as const)(
+    'поток %s — STUDENT_RETURN_REQUEST_CLOSED',
+    (status) => {
+      expectErr(
+        streamRunningForReturn.check(ctxOf(status)),
+        'STUDENT_RETURN_REQUEST_CLOSED',
+      );
+    },
+  );
 });
 
 describe('notStreamMentor', () => {

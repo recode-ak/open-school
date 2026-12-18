@@ -696,6 +696,16 @@ describe('StudentProgressDqs.daysInStudy — дни в обучении по д�
     expect(left).toBe(3);
   });
 
+  it('ушедший попросился обратно — конец прежний, день ухода, а не день просьбы (К-19)', () => {
+    const asked = daysOf('abandoned', ENROLLED + 400 * DAY, {
+      abandonDetails: { who: 'platform', cause: 'inactivity' },
+      updatedAt: ENROLLED + 30 * DAY,
+      returnRequest: { at: ENROLLED + 30 * DAY, leftAt: ENROLLED + 2 * DAY },
+    });
+
+    expect(asked).toBe(3);
+  });
+
   it('у живой записи конец — «сейчас», updatedAt не участвует', () => {
     expect(
       daysOf('active', ENROLLED + 6 * DAY, { updatedAt: ENROLLED + DAY }),

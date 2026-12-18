@@ -5,15 +5,16 @@ import { StreamPolicy } from '../../stream/stream.policy';
 import { StudentArDef } from '../student.ar';
 
 /**
- * Ждущие решения заявки потока для его ментора
- * (`StreamPolicy.canDecideRequests`): записи потока с `isRequested()`, старые первыми;
- * `requestedAt` — момент подачи (`enrolledAt` заявки).
+ * Ждущие решения заявки потока и просьбы ушедших вернуться для его ментора
+ * (`StreamPolicy.canDecideRequests`): `StreamMembersDqs.requests`, старые
+ * первыми; `requestedAt` — момент подачи (`enrolledAt` заявки, дата просьбы),
+ * `return` — просьба вернуться.
  */
 export const ListEnrollmentRequestsUcDef = UseCaseDef.define({
   name: 'listEnrollmentRequests',
   label: 'Заявки в поток',
   description:
-    'Заявки в идущий поток, по которым ментор ещё не решил, — давние первыми.',
+    'Заявки в идущий поток и просьбы ушедших вернуться, по которым ментор ещё не решил, — давние первыми.',
   type: 'query',
   aggregate: StudentArDef,
   callers: ['user'],
@@ -24,12 +25,15 @@ export const ListEnrollmentRequestsUcDef = UseCaseDef.define({
     requests: v.pipe(
       v.array(
         v.object({
-          studentId: F.uuid('записи-заявки'),
-          userId: F.uuid('подавшего заявку'),
-          requestedAt: F.timestamp('подачи заявки'),
+          studentId: F.uuid('записи-заявки или записи ушедшего'),
+          userId: F.uuid('подавшего заявку или просьбу'),
+          requestedAt: F.timestamp('подачи заявки или просьбы'),
+          return: v.optional(
+            F.boolean('просьба ушедшего вернуться, а не заявка'),
+          ),
         }),
       ),
-      v.description('Ждущие заявки потока: давние первыми'),
+      v.description('Ждущие заявки и просьбы вернуться: давние первыми'),
     ),
   }),
   errors: [StreamErrors.NOT_FOUND],

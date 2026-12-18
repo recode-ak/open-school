@@ -2,6 +2,7 @@ import type { ReadonlyAr, Timestamp } from 'dmg-core';
 import type { StreamAr } from './stream/stream.ar';
 import type {
   CompletionBlockers,
+  PendingRequest,
   StreamMemberFact,
   StreamStudentFact,
 } from './stream/stream.types';
@@ -52,34 +53,53 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
   ) {}
 
   /**
-   * Ждущие решения заявки в поток: давние первыми (`enrolledAt` заявки —
-   * момент подачи), при равенстве — по `uuid`: порядок не зависит от входа.
+   * Ждущие решения ментора заявки в поток и просьбы ушедших вернуться
+   * (`isReturn`): давние первыми по моменту подачи (`enrolledAt` заявки, дата
+   * просьбы), при равенстве — по `uuid`: порядок не зависит от входа.
    */
-  requests(): R[] {
+  requests(): PendingRequest<R>[] {
     return this.students
       .filter(
         (student) =>
-          student.belongsToStream(this.stream.uuid) && student.isRequested(),
+          student.belongsToStream(this.stream.uuid) &&
+          StreamMembersDqs.awaitsDecision(student),
       )
-      .sort(StreamMembersDqs.byEnrollment);
+      .map((student) => {
+        const { enrolledAt, returnRequest } = student.view();
+        const pendingAt = returnRequest?.pendingAt;
+        return pendingAt === undefined
+          ? { student, requestedAt: enrolledAt, isReturn: false }
+          : { student, requestedAt: pendingAt, isReturn: true };
+      })
+      .sort(
+        (a, b) =>
+          a.requestedAt - b.requestedAt ||
+          StreamMembersDqs.byUuid(a.student, b.student),
+      );
   }
 
   /**
    * Кто мешает завершить поток: то же «не settled» (`StudentAr.isTerminal`),
-   * что у правила `studentsSettled` в `facts`, — ждущие заявки числом,
-   * остальные (учатся, зачислены, на паузе) — `userId`, давние первыми, как
-   * `requests`.
+   * что у правила `studentsSettled` в `facts`, — ждущие заявки и просьбы
+   * ушедших вернуться числом, остальные (учатся, зачислены, на паузе) —
+   * `userId`, давние первыми, как `requests`.
    */
   blockers(): CompletionBlockers {
     const pending = this.students
       .filter((student) => !student.isTerminal())
       .sort(StreamMembersDqs.byEnrollment);
+    const { awaitsDecision } = StreamMembersDqs;
     return {
       withoutOutcome: pending
-        .filter((student) => !student.isRequested())
+        .filter((student) => !awaitsDecision(student))
         .map((student) => student.view().userId),
-      requests: pending.filter((student) => student.isRequested()).length,
+      requests: pending.filter(awaitsDecision).length,
     };
+  }
+
+  /** Запись ждёт решения ментора: заявка в поток или просьба вернуться. */
+  private static awaitsDecision(student: ReadonlyAr<StudentAr>): boolean {
+    return student.isRequested() || student.hasPendingReturn();
   }
 
   /**
@@ -124,8 +144,16 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
     if (first.enrolledAt !== second.enrolledAt) {
       return first.enrolledAt - second.enrolledAt;
     }
-    if (first.uuid === second.uuid) return 0;
-    return first.uuid < second.uuid ? -1 : 1;
+    return StreamMembersDqs.byUuid(a, b);
+  }
+
+  /** Порядок по `uuid` — при равном моменте. */
+  private static byUuid(
+    a: ReadonlyAr<StudentAr>,
+    b: ReadonlyAr<StudentAr>,
+  ): number {
+    if (a.uuid === b.uuid) return 0;
+    return a.uuid < b.uuid ? -1 : 1;
   }
 
   /** Факты об участниках потока — состав без заявок и отклонённых заявок. */

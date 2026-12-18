@@ -54,6 +54,20 @@ const streamRunning = DomainRuleDef.define({
     stream.isRunning() ? ok() : StudentErrors.RETURN_CLOSED.err(),
 });
 
+/**
+ * Поток идёт — для просьбы ушедшего вернуться: то же условие, что у возврата
+ * (`streamRunning`), но отказ — словами попросившегося.
+ */
+const streamRunningForReturn = DomainRuleDef.define({
+  name: 'streamRunningForReturn',
+  label: 'Поток идёт — для просьбы вернуться',
+  description:
+    'Попроситься обратно можно только в идущий поток: не в наборе, не в завершённый и не в архивный.',
+  error: StudentErrors.RETURN_REQUEST_CLOSED,
+  check: ({ stream }: Pick<EnrollStudentCtx, 'stream'>) =>
+    stream.isRunning() ? ok() : StudentErrors.RETURN_REQUEST_CLOSED.err(),
+});
+
 /** Ментор потока не записывается в него студентом. */
 const notStreamMentor = DomainRuleDef.define({
   name: 'notStreamMentor',
@@ -220,16 +234,17 @@ const streamHasSteps = DomainRuleDef.define({
  * потока идут раньше временной блокировки. Кодовое слово — не правило: оно
  * сверяется последним в `execute`, поэтому ни один отказ правила попытку не
  * тратит. Одобрение заявки берёт отсюда «поток открыт» и «шаги»; возврат
- * выбывшего — «поток идёт».
+ * выбывшего — «поток идёт», просьба вернуться — «поток идёт» со своим отказом.
  */
 export const StudentRules = RulesDef.define({
   name: 'student',
   label: 'Правила студентов',
   description:
-    'Допустимость зачисления студента на поток, заявки в идущий поток, её одобрения и возврата выбывшего.',
+    'Допустимость зачисления студента на поток, заявки в идущий поток, её одобрения, возврата выбывшего и его просьбы вернуться.',
   rules: {
     streamOpen,
     streamRunning,
+    streamRunningForReturn,
     notStreamMentor,
     notLeftThisStream,
     notFinishedThisStream,
