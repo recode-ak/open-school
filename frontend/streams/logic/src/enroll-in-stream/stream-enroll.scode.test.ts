@@ -189,7 +189,7 @@ describe('запись на поток — данные', () => {
     });
   });
 
-  test('запись потока завершена (advanced) — категория completed в данных, enrolledHere false, причины отказа нет', async () => {
+  test('запись потока завершена (advanced), поток в наборе — категория completed в данных, enrolledHere false, подать нельзя, причины отказа нет', async () => {
     const world = plain().withRecord(STREAM, 'advanced');
 
     const screen = await open(world.kit());
@@ -197,6 +197,7 @@ describe('запись на поток — данные', () => {
     expect(screen.view().data).toMatchObject({
       ownCategory: 'completed',
       enrolledHere: false,
+      canApply: false,
     });
     expect('declineReason' in (screen.view().data as object)).toBe(false);
   });
@@ -430,6 +431,7 @@ describe('запись на поток — действия и доступно�
       kind: 'disabled',
       text: StudentErrors.LEFT_THIS_STREAM.label,
     });
+    expect(joinScreen.view().data).toMatchObject({ canApply: false });
   });
 
   test('выбывший в наборе — как новичок: слово и «Записаться» доступны, может подать (SC-9)', async () => {
