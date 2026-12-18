@@ -315,6 +315,44 @@ describe('TaskAr.reminderDue', () => {
   });
 });
 
+describe('TaskAr — вопросы сводки', () => {
+  it('isReminded: не напоминали — нет, напоминали — да', () => {
+    expect(stored().isReminded()).toBe(false);
+    expect(stored({ remindedAt: NOW - 9 * DAY }).isReminded()).toBe(true);
+  });
+
+  it('isRemindedAfter: строго позже момента; не напоминали — нет', () => {
+    const task = stored({ remindedAt: NOW - DAY });
+
+    expect(task.isRemindedAfter(NOW - DAY - 1)).toBe(true);
+    expect(task.isRemindedAfter(NOW - DAY)).toBe(false);
+    expect(stored().isRemindedAfter(NOW - 30 * DAY)).toBe(false);
+  });
+
+  it('isSameCase: тот же вид и ключ, исполнитель не важен', () => {
+    const task = stored();
+
+    expect(
+      task.isSameCase(
+        stored({ executorId: '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6' }),
+      ),
+    ).toBe(true);
+    expect(task.isSameCase(stored({ key: 'participant-2' }))).toBe(false);
+    expect(task.isSameCase(stored({ kind: 'stream.outcomeDue' }))).toBe(false);
+  });
+
+  it('isClosedSinceOpened: закрыта в момент открытия другой или позже; открытая — нет', () => {
+    const other = stored({ createdAt: NOW - 4 * DAY });
+    const closedAt = (at: number) =>
+      stored({ status: 'closed', outcome: 'cancelled', closedAt: at });
+
+    expect(closedAt(NOW - 4 * DAY).isClosedSinceOpened(other)).toBe(true);
+    expect(closedAt(NOW - 3 * DAY).isClosedSinceOpened(other)).toBe(true);
+    expect(closedAt(NOW - 4 * DAY - 1).isClosedSinceOpened(other)).toBe(false);
+    expect(stored().isClosedSinceOpened(other)).toBe(false);
+  });
+});
+
 describe('TaskAr.remind', () => {
   it.each([true, false])(
     'отметка напоминания и одно событие reminded с видом, ключом, refs, исполнителем и first = %p',
@@ -323,7 +361,7 @@ describe('TaskAr.remind', () => {
 
       expectOk(task.remind(NOW, first));
 
-      expect(task.remindedAt).toBe(NOW);
+      expect(task.snapshot().remindedAt).toBe(NOW);
       expect(task.pullEvents()).toEqual([
         {
           name: 'task.task.reminded',

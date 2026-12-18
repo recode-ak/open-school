@@ -52,7 +52,7 @@ const remindedOf = (tasks: readonly TaskAr[]) =>
     .map(([, payload]) => payload);
 
 describe('TaskReminders', () => {
-  it('два дела «пора» — одна сводка с обоими по давности, отметка у обоих; сводку несёт последняя', () => {
+  it('два дела «пора» — одна сводка с обоими по давности, отметка у обоих; сводку несёт первая (давняя) — её запись идёт первой', () => {
     const younger = task({ createdAt: NOW - 3 * DAY });
     const older = task({ kind: OUTCOME, createdAt: NOW - 5 * DAY });
     const fresh = task({ createdAt: NOW - DAY });
@@ -60,11 +60,10 @@ describe('TaskReminders', () => {
     const reminded = remind([younger, fresh, older]);
 
     expect(reminded).toEqual([older, younger]);
-    expect(reminded.map((t) => t.remindedAt)).toEqual([NOW, NOW]);
-    expect(fresh.remindedAt).toBeUndefined();
+    expect(reminded.map((t) => t.snapshot().remindedAt)).toEqual([NOW, NOW]);
+    expect(fresh.snapshot().remindedAt).toBeUndefined();
     expect(eventsOf(reminded)).toEqual([
       ['task.task.reminded', expect.objectContaining({ key: older.key })],
-      ['task.task.reminded', expect.objectContaining({ key: younger.key })],
       [
         'task.task.remindersDue',
         {
@@ -73,6 +72,7 @@ describe('TaskReminders', () => {
           total: 3,
         },
       ],
+      ['task.task.reminded', expect.objectContaining({ key: younger.key })],
     ]);
   });
 
@@ -86,7 +86,7 @@ describe('TaskReminders', () => {
     });
 
     expect(remind([due, closed])).toEqual([]);
-    expect(due.remindedAt).toBeUndefined();
+    expect(due.snapshot().remindedAt).toBeUndefined();
   });
 
   it('напоминали 3 сут без секунды назад — прогон чуть раньше, паузы нет (запас)', () => {
@@ -124,7 +124,7 @@ describe('TaskReminders', () => {
     const reminded = remind([stalled, due]);
 
     expect(reminded).toEqual([due]);
-    expect(stalled.remindedAt).toBeUndefined();
+    expect(stalled.snapshot().remindedAt).toBeUndefined();
     expect(eventsOf(reminded)).toContainEqual([
       'task.task.remindersDue',
       { executorId: ME, tasks: [due.view()], total: 2 },

@@ -14,8 +14,11 @@ import type { TaskDeps } from '../../task.module';
  * Исполнители с открытыми делами — шаг на исполнителя в своей UoW: его
  * задачи и задачи тех же дел у всех исполнителей читаются в шаге (у
  * второго исполнителя дела «первое» уже записано первым) → `TaskReminders`
- * → напомненные в UoW; отметка и события пишутся вместе — сбой записи
- * `failed` в отчёте, следующий прогон повторит, не задвоив.
+ * → напомненные в UoW, носитель сводки первым. UoW пишет по порядку и на
+ * сбое останавливается: сбой записи носителя — `failed`, ни отметок, ни
+ * событий исполнителя, следующий прогон повторит сводку целиком; сбой
+ * задачи после носителя — сводка ушла, у незаписанной задачи отметки нет,
+ * и её строка повторится в сводке после паузы (повтор, не потеря).
  *
  * @see ./remind-tasks.job.test.ts
  */
@@ -63,7 +66,8 @@ export class RemindTasksJob extends JobFromDef<
   private async sameCases(mine: readonly TaskAr[]): Promise<TaskAr[]> {
     const found: TaskAr[] = [];
     for (const task of mine.filter((t) => t.isOpen())) {
-      found.push(...(await this.resolve.tasks.findByKey(task.kind, task.key)));
+      const { kind, key } = task.view();
+      found.push(...(await this.resolve.tasks.findByKey(kind, key)));
     }
     return found;
   }

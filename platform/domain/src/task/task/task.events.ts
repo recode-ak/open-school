@@ -13,8 +13,9 @@ const CaseFields = {
 /**
  * События задач. `opened` — от `TaskAr.create` новой задачи, если открытие
  * не тихое: «тихо» решает владелец дела во входе `openTasks`, сверка
- * открывает всегда тихо. `remindersDue` и `reminded` — от `TaskAr.remind`
- * в утренней сводке (задание `remindTasks`).
+ * открывает всегда тихо. В утренней сводке (задание `remindTasks`):
+ * `reminded` — от `TaskAr.remind` каждой задачи, `remindersDue` — от
+ * `TaskAr.announceReminders` носителя сводки.
  */
 export const TaskEvents = EventDef.define('task.task', {
   opened: {

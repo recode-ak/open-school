@@ -96,21 +96,6 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
     return this.state.executorId;
   }
 
-  /** Вид дела у владельца. */
-  get kind(): string {
-    return this.state.kind;
-  }
-
-  /** Момент открытия дела у исполнителя (`createdAt`). */
-  get openedAt(): Timestamp {
-    return this.state.createdAt;
-  }
-
-  /** Когда последний раз напомнили исполнителю; не напоминали — `undefined`. */
-  get remindedAt(): Timestamp | undefined {
-    return this.state.remindedAt;
-  }
-
   /** Ключ дела у владельца. */
   get key(): string {
     return this.state.key;
@@ -131,10 +116,33 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
     return this.state.kind === kind && this.state.key === key;
   }
 
-  /** Закрыта ли в момент `at` или позже. */
-  isClosedSince(at: Timestamp): boolean {
+  /** То же дело у владельца (вид и ключ), у любого исполнителя. */
+  isSameCase(other: TaskAr): boolean {
+    return this.isFor(other.state.kind, other.state.key);
+  }
+
+  /**
+   * Закрыта ли в момент открытия `other` или позже: смена исполнителя
+   * закрывает прежнюю задачу и открывает новую в один момент.
+   */
+  isClosedSinceOpened(other: TaskAr): boolean {
     const { closedAt } = this.state;
-    return !this.isOpen() && closedAt !== undefined && closedAt >= at;
+    return (
+      !this.isOpen() &&
+      closedAt !== undefined &&
+      closedAt >= other.state.createdAt
+    );
+  }
+
+  /** Напоминали ли исполнителю об этой задаче хоть раз. */
+  isReminded(): boolean {
+    return this.state.remindedAt !== undefined;
+  }
+
+  /** Напоминали ли строго позже момента `at`; не напоминали — нет. */
+  isRemindedAfter(at: Timestamp): boolean {
+    const { remindedAt } = this.state;
+    return remindedAt !== undefined && remindedAt > at;
   }
 
   /** Наступил ли срок дела к `at` (граница включительно); срока нет — не наступит. */

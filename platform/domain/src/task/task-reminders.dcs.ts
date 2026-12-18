@@ -10,8 +10,11 @@ import { DAY_MS, REMIND_PAUSE_DAYS, REMIND_SLACK_MS } from './task/task.types';
  * последнее напоминание любой его задачи (и закрытой — иначе закрытие
  * сбрасывает паузу) моложе `REMIND_PAUSE_DAYS` суток — сводки нет, если
  * среди кандидатов нет дела со сроком; есть — в сводку идут все кандидаты.
- * Сводку (`remindersDue`) несёт последняя задача сводки: дела — по давности,
- * «всего» — открытые и не истёкшие дела исполнителя. `first` — по эпизоду
+ * Сводку (`remindersDue`) несёт первая (давняя) задача сводки и первой же
+ * возвращается: вызывающий регистрирует её первой, и UoW, которая пишет по
+ * порядку и на сбое останавливается, без записи носителя не пишет ни
+ * отметок, ни `reminded` остальных. Дела — по давности, «всего» — открытые
+ * и не истёкшие дела исполнителя. `first` — по эпизоду
  * дела (вид и ключ) ещё не напоминали ни одной задаче, у всех исполнителей. Вход — все задачи исполнителя и задачи тех же дел у всех
  * исполнителей; напомненные регистрирует вызывающий.
  *
@@ -24,12 +27,15 @@ export class TaskReminders {
     private readonly selfTouchedKinds: readonly string[],
   ) {}
 
-  /** Напомненные задачи исполнителя, давние первыми; напоминать нечего — пусто. */
+  /**
+   * Напомненные задачи исполнителя, давние первыми — первой носитель сводки;
+   * напоминать нечего — пусто.
+   */
   apply(at: Timestamp): Result<readonly TaskAr[], never> {
     const candidates = this.mine
       .filter(
         (task) =>
-          !this.selfTouchedKinds.includes(task.kind) &&
+          !this.selfTouchedKinds.some((kind) => task.isOfKind(kind)) &&
           task.reminderDue(at) !== 'none',
       )
       .sort((a, b) => (a.isOpenedBefore(b) ? -1 : b.isOpenedBefore(a) ? 1 : 0));
@@ -49,7 +55,7 @@ export class TaskReminders {
       const res = task.remind(at, first.has(task));
       if (!res.ok) return res;
     }
-    const carrier = candidates[candidates.length - 1] as TaskAr;
+    const carrier = candidates[0] as TaskAr;
     const announced = carrier.announceReminders(due, at);
     if (!announced.ok) return announced;
     return ok(candidates);
@@ -57,11 +63,8 @@ export class TaskReminders {
 
   /** Исполнителю напоминали меньше `REMIND_PAUSE_DAYS` суток назад (с запасом). */
   private paused(at: Timestamp): boolean {
-    return this.mine.some(
-      (task) =>
-        task.remindedAt !== undefined &&
-        at - task.remindedAt < REMIND_PAUSE_DAYS * DAY_MS - REMIND_SLACK_MS,
-    );
+    const since = at - (REMIND_PAUSE_DAYS * DAY_MS - REMIND_SLACK_MS);
+    return this.mine.some((task) => task.isRemindedAfter(since));
   }
 
   /**
@@ -72,15 +75,17 @@ export class TaskReminders {
    */
   private isFirst(task: TaskAr): boolean {
     const ofCase = [task, ...this.sameCases].filter((other) =>
-      other.isFor(task.kind, task.key),
+      other.isSameCase(task),
     );
-    const start = Math.min(
-      ...ofCase.filter((other) => other.isOpen()).map((o) => o.openedAt),
-    );
+    const start = ofCase
+      .filter((other) => other.isOpen())
+      .reduce((oldest, other) =>
+        other.isOpenedBefore(oldest) ? other : oldest,
+      );
     return !ofCase.some(
       (other) =>
-        (other.isOpen() || other.isClosedSince(start)) &&
-        other.remindedAt !== undefined,
+        (other.isOpen() || other.isClosedSinceOpened(start)) &&
+        other.isReminded(),
     );
   }
 }

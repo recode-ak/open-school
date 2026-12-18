@@ -96,6 +96,6 @@ describe('createTaskModule — runJob', () => {
     const [task] = await new TaskJsonRepo(
       dir().file('tasks.json'),
     ).findOpenByExecutor(EXECUTOR.uuid);
-    expect(task?.remindedAt).toBe(at);
+    expect(task?.snapshot().remindedAt).toBe(at);
   });
 });

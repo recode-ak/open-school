@@ -1170,8 +1170,12 @@ const noticeOf = async (card: CardCase): Promise<string> => {
 };
 
 // — утренняя сводка SC-1 (ментор): заявка, итог, отзыв —
-// Время явное, а не от NOW: «ждёт N дн.» — календарные дни по школе (UTC+5)
-// от since вклада до 09:00 19 дек.; остаток окна отзывов отдаёт домен.
+// Время явное, а не от NOW, и по правилу «пора» домена (`TaskAr.reminderDue`):
+// в 09:00 19 дек. сводка включает все три дела. Заявка и итог ждут больше
+// 3 сут без часа запаса (3 сут 22 ч и 3 сут 1 ч), окну отзывов до конца ровно
+// 2 сут (срок задачи — конец окна, 21 дек. 09:00 по школе; напоминание со
+// сроком). «ждёт N дн.» — календарные дни по школе (UTC+5) от since вклада;
+// остаток окна (2 дн.) отдаёт домен.
 
 /** Прогон сводки: 19.12.2026 09:00 по школе. */
 const SC1_NOW = Date.UTC(2026, 11, 19, 4);
@@ -1182,8 +1186,11 @@ const SC1_OLGA_RECORD = '00000000-0000-4000-8000-0000000e0902';
 const SC1_IVAN = '00000000-0000-4000-8000-0000000a0903';
 /** Заявка подана 15 дек. 11:00 по школе. */
 const SC1_REQUESTED_AT = Date.UTC(2026, 11, 15, 6);
-/** Ольга прошла программу 16 дек. 11:00 по школе. */
-const SC1_AWAITS_SINCE = Date.UTC(2026, 11, 16, 6);
+/** Ольга прошла программу 16 дек. 08:00 по школе: к прогону — 3 сут 1 ч. */
+const SC1_AWAITS_SINCE = Date.UTC(2026, 11, 16, 3);
+/** Окно отзывов: открыто 14 дек. 09:00 по школе, закроется 21 дек. 09:00. */
+const SC1_WINDOW_OPENED = Date.UTC(2026, 11, 14, 4);
+const SC1_WINDOW_ENDS = Date.UTC(2026, 11, 21, 4);
 
 /** Дело сводки до ключа и id задачи. */
 type Sc1Task = {
@@ -1196,7 +1203,7 @@ const SC1_CASES: readonly Sc1Task[] = [
   {
     kind: PEER_REVIEW_TASK_KINDS.mentorReview,
     refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SC1_IVAN },
-    openedAt: Date.UTC(2026, 11, 14, 9),
+    openedAt: SC1_WINDOW_OPENED,
   },
   {
     kind: STREAM_TASK_KINDS.enrollmentRequest,
@@ -1280,33 +1287,95 @@ const answerSc1 = (kit: RuntimeKit) => {
       {
         subjectId: SC1_IVAN,
         moduleOutcome: 'advanced',
-        expiresAt: Date.UTC(2026, 11, 21, 4),
+        expiresAt: SC1_WINDOW_ENDS,
         daysLeft: 2,
       },
     ),
   ]);
 };
 
-/** Сводка ментору по делам `tasks` события; всего открытых — 5. */
+/** Задача события сводки: как её отдаёт `TaskView`. */
+type Sc1TaskView = (typeof SC1_TASKS)[number];
+
+/**
+ * Сводка исполнителю `executorId` по делам `tasks` события в 09:00 19 дек.;
+ * всего открытых — `total`, чтения вкладов — `answer`.
+ */
 const reminderOf = async (
-  tasks: readonly (typeof SC1_TASKS)[number][],
+  tasks: readonly Sc1TaskView[],
+  { executorId = MENTOR, total = 5, answer = answerSc1 } = {},
 ): Promise<string> => {
   const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
-  answerSc1(kit);
-  return notifiedOn(
-    kit,
-    envelopeOf(TaskEvents.remindersDue, {
-      executorId: MENTOR,
-      tasks: tasks.map(({ taskId, kind, key, refs, openedAt }) => ({
-        taskId,
-        kind,
-        key,
-        refs: { ...refs },
-        openedAt,
-      })),
-      total: 5,
-    }),
-  );
+  answer(kit);
+  clock.set(SC1_NOW);
+  try {
+    return await notifiedOn(
+      kit,
+      envelopeOf(TaskEvents.remindersDue, {
+        executorId,
+        tasks: tasks.map(({ taskId, kind, key, refs, openedAt }) => ({
+          taskId,
+          kind,
+          key,
+          refs: { ...refs },
+          openedAt,
+        })),
+        total,
+      }),
+    );
+  } finally {
+    clock.set(NOW);
+  }
+};
+
+// — сводка студенту SC-6 и организатору SC-3 —
+
+/** Дело студента Ивана: отзыв ментору, то же окно, что у ментора в SC-1. */
+const SC6_TASK: Sc1TaskView = {
+  taskId: '00000000-0000-4000-8000-0000000f0906',
+  kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
+  key: CAMPAIGN,
+  refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SC1_IVAN },
+  openedAt: SC1_WINDOW_OPENED,
+};
+
+/** Окно отзывов Ивана: писать только ментору, до конца 2 дн. */
+const answerSc6 = (kit: RuntimeKit) => {
+  reply(kit, GetMyCampaignsUcDef, [
+    campaignOf(
+      'subject',
+      { done: 0, total: 1 },
+      {
+        subjectId: SC1_IVAN,
+        moduleOutcome: 'advanced',
+        expiresAt: SC1_WINDOW_ENDS,
+        daysLeft: 2,
+      },
+    ),
+  ]);
+  reply(kit, GetStreamUcDef, STREAM_VIEW);
+};
+
+/** Заявка Айгерим в группу: подана 16 дек. 08:00 по школе — к прогону 3 сут 1 ч. */
+const SC3_REQUESTED_AT = Date.UTC(2026, 11, 16, 3);
+
+const SC3_TASK: Sc1TaskView = {
+  taskId: '00000000-0000-4000-8000-0000000f0903',
+  kind: STREAM_TASK_KINDS.groupJoinRequest,
+  key: PARTICIPANT,
+  refs: GROUP_REFS,
+  openedAt: SC3_REQUESTED_AT,
+};
+
+const answerSc3 = (kit: RuntimeKit) => {
+  reply(kit, GetGroupJoinRequestUcDef, {
+    userId: GROUP_USER,
+    status: 'pending',
+    requestedAt: SC3_REQUESTED_AT,
+  });
+  reply(kit, GetUsersByIdsUcDef, [
+    profileOf(GROUP_USER, 'Айгерим Сериккызы', 'aigerim'),
+  ]);
 };
 
 let clock: TestClock;
@@ -1343,20 +1412,32 @@ describe('полнота снимков карточек', () => {
 
 describe('снимки утренней сводки «📋 Ждут тебя» (SC-1, SC-2)', () => {
   test('три дела ментора: отзыв, заявка, итог — по давности', async () => {
-    clock.set(SC1_NOW);
-    try {
-      expect(await reminderOf(SC1_TASKS)).toMatchSnapshot();
-    } finally {
-      clock.set(NOW);
-    }
+    expect(await reminderOf(SC1_TASKS)).toMatchSnapshot();
   });
 
   test('одно дело — заявка, ссылка на это дело', async () => {
-    clock.set(SC1_NOW);
-    try {
-      expect(await reminderOf(SC1_TASKS.slice(1, 2))).toMatchSnapshot();
-    } finally {
-      clock.set(NOW);
-    }
+    expect(await reminderOf(SC1_TASKS.slice(1, 2))).toMatchSnapshot();
+  });
+});
+
+describe('снимки утренней сводки студенту и организатору (SC-6, SC-3)', () => {
+  test('SC-6: студенту — одна строка отзыва ментору', async () => {
+    expect(
+      await reminderOf([SC6_TASK], {
+        executorId: SC1_IVAN,
+        total: 1,
+        answer: answerSc6,
+      }),
+    ).toMatchSnapshot();
+  });
+
+  test('SC-3: организатору — заявка в группу', async () => {
+    expect(
+      await reminderOf([SC3_TASK], {
+        executorId: ORGANIZER,
+        total: 1,
+        answer: answerSc3,
+      }),
+    ).toMatchSnapshot();
   });
 });

@@ -93,7 +93,7 @@ describe('RemindTasksJob', () => {
     expect(named('task.task.reminded')).toHaveLength(3);
     expect(
       [testUuid(1), testUuid(2), testUuid(3)].map(
-        (id) => tasks.restoredOrThrow(id).remindedAt,
+        (id) => tasks.restoredOrThrow(id).snapshot().remindedAt,
       ),
     ).toEqual([NOW, NOW, NOW]);
   });
@@ -153,7 +153,7 @@ describe('RemindTasksJob', () => {
     expect(named('task.task.remindersDue')).toHaveLength(2);
   });
 
-  it('сбой записи первой задачи посреди UoW исполнителя — failed, его событий нет, другому сводка ушла; повтор даёт одну сводку', async () => {
+  it('сбой записи носителя сводки (давней задачи, она пишется первой) — failed, у исполнителя ни отметок, ни событий; другому сводка ушла; повтор даёт сводку с обоими делами', async () => {
     tasks
       .seed(
         row(testUuid(1), ME, { createdAt: NOW - 5 * DAY }),
@@ -168,21 +168,28 @@ describe('RemindTasksJob', () => {
     expect(named('task.task.remindersDue').map((p) => p.executorId)).toEqual([
       OTHER,
     ]);
-    expect(tasks.restoredOrThrow(testUuid(2)).remindedAt).toBeUndefined();
+    expect(named('task.task.reminded').map((p) => p.executorId)).toEqual([
+      OTHER,
+    ]);
+    expect(
+      tasks.restoredOrThrow(testUuid(2)).snapshot().remindedAt,
+    ).toBeUndefined();
 
-    // Повтор на том же хранилище без сбоя: исполнителю — одна сводка.
+    // Повтор на том же хранилище без сбоя: исполнителю — сводка с обоими.
     tasks = new TaskRepoFake().seed(
       ...[1, 2, 3].map((i) => tasks.restoredOrThrow(testUuid(i)).snapshot()),
     );
     await run();
 
-    expect(named('task.task.remindersDue').map((p) => p.executorId)).toEqual([
-      OTHER,
-      ME,
+    const due = named('task.task.remindersDue');
+    expect(due.map((p) => p.executorId)).toEqual([OTHER, ME]);
+    expect(due[1]?.tasks).toEqual([
+      expect.objectContaining({ taskId: testUuid(1) }),
+      expect.objectContaining({ taskId: testUuid(2) }),
     ]);
   });
 
-  it('сбой записи носителя сводки (последней задачи) — failed, сводки нет; повтор сводку не задваивает', async () => {
+  it('сбой записи задачи после носителя — failed; сводка с обеими строками ушла, отметка и reminded только у носителя: незаписанное дело повторится в сводке после паузы, не потеряется', async () => {
     tasks
       .seed(
         row(testUuid(1), ME, { createdAt: NOW - 5 * DAY }),
@@ -191,11 +198,13 @@ describe('RemindTasksJob', () => {
       .failOn(testUuid(2));
 
     expect((await run()).failed).toBe(1);
-    tasks = new TaskRepoFake().seed(
-      ...[1, 2].map((i) => tasks.restoredOrThrow(testUuid(i)).snapshot()),
-    );
-    await run();
-
-    expect(named('task.task.remindersDue')).toEqual([]);
+    expect(named('task.task.remindersDue')).toHaveLength(1);
+    expect(named('task.task.reminded').map((p) => p.key)).toEqual([
+      `case-${testUuid(1)}`,
+    ]);
+    expect(tasks.restoredOrThrow(testUuid(1)).snapshot().remindedAt).toBe(NOW);
+    expect(
+      tasks.restoredOrThrow(testUuid(2)).snapshot().remindedAt,
+    ).toBeUndefined();
   });
 });
