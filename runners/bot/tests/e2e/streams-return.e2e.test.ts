@@ -207,6 +207,12 @@ describe('просьба вернуться: «перестал учиться»
     await tapOn(mentor(), again, TO_TASK);
     expect(mentor().last().text).toContain(PAST_DECLINE_MENTOR);
 
+    // Старая кнопка «перестал учиться» при ждущей просьбе — строка «ждёт»,
+    // кнопки просьбы нет (V2 ревью Ф2).
+    await tapOn(andrey(), message, ASK);
+    expect(andrey().last().text).toContain(PENDING);
+    expect(labelsOf(andrey().last())).toEqual([TO_STREAM]);
+
     await andrey().press(TO_STREAM);
     expect(andrey().last().text).toContain(PENDING);
     expect(andrey().last().text).not.toContain(PAST_DECLINE);

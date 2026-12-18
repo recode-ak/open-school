@@ -18,6 +18,8 @@ export const RETURN_REQUEST_TEXTS = {
     'Ментор получит просьбу и решит. Примет — продолжишь с того же шага, прогресс сохранён.',
   sent: '📨 Просьба отправлена ментору — бот напишет, когда он решит',
   toStream: '📋 К потоку',
+  /** Просить не о чем — запись снова учится: текст отказа `STUDYING_THIS_STREAM`. */
+  studying: StudentErrors.STUDYING_THIS_STREAM.label,
 } as const;
 
 /**

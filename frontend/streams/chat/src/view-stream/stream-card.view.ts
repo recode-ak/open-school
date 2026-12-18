@@ -7,6 +7,7 @@ import {
 } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import { LeftLines } from '../shared/left-lines';
 
 /**
  * Предел описания в карточке, знаков: остальные строки карточки укладываются
@@ -25,48 +26,23 @@ const cut = (text: string): string => {
 /** Своя ушедшая запись в данных карточки. */
 type Left = NonNullable<DataOf<typeof StreamCardScreenDef>['left']>;
 
-/** Строки ушедшего на карточке (spec leave-return SC-4, SC-6 п. 3). */
-const LEFT_TEXTS = {
-  self: '🚪 Ты покинул учёбу в этом потоке',
-  lapsed: '🚪 Ты перестал учиться в этом потоке',
-  other: '🚪 Ты покинул учёбу в этом потоке',
-  kept: ' — прогресс сохранён',
-  closed:
-    '. Поток завершён — вернуться в него нельзя; новый поток курса — открой курс и выбери поток.',
-  pending:
-    '⏳ Ты попросился обратно {day} — ждёт решения ментора, бот напишет.',
-  lastDecline: '🚫 Ментор не принял прошлую просьбу: ',
-} as const;
-
 /**
  * Строки ухода и просьбы вернуться: первая — как ушёл и прогресс (закрытый
  * поток — без прогресса, с «вернуться нельзя»); затем ждущая просьба либо
  * прошлый отказ и строка о кнопке.
  */
 const appendLeft = (text: TextBuilder, left: Left, zone: LocalZone): void => {
-  const head = LEFT_TEXTS[left.how];
   if (left.closed) {
-    text.text(`${head}${LEFT_TEXTS.closed}`);
+    text.text(LeftLines.closed(left.how));
     return;
   }
-  text.text(
-    left.progress === undefined
-      ? `${head}${LEFT_TEXTS.kept}.`
-      : `${head}${LEFT_TEXTS.kept}: пройдено ${left.progress.completed} из ${left.progress.total} шагов.`,
-  );
+  text.text(LeftLines.head(left.how, left.progress));
   if (left.pendingAt !== undefined) {
-    text
-      .line()
-      .text(
-        LEFT_TEXTS.pending.replace(
-          '{day}',
-          zone.formatShortDate(left.pendingAt),
-        ),
-      );
+    text.line().text(LeftLines.pending(left.pendingAt, zone));
     return;
   }
   if (left.lastDecline !== undefined) {
-    text.line().text(`${LEFT_TEXTS.lastDecline}${left.lastDecline}`);
+    text.line().text(LeftLines.lastDecline(left.lastDecline));
   }
   text.line().text(`${RETURN_REQUEST_TEXTS.offer}.`);
 };

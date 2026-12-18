@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { StudentErrors } from '@o-scl/domain/stream/contract';
+import {
+  GetStreamUcDef,
+  StreamErrors,
+  StudentErrors,
+} from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReturnRequestConfirmScreenDef } from '@o-scl/ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   RETURN_AT,
+  refuse,
   STUDENT_RECORD,
   StreamsWorld,
   streamId,
@@ -60,26 +65,62 @@ describe('подтверждение просьбы вернуться — да�
     expect(actionNames(screen)).toContain('request');
   });
 
+  // Вход по старой кнопке сообщения (V2 ревью Ф2): просить не о чем —
+  // состояние строкой карточки, только «К потоку».
+  test('просьба уже ждёт: дата подачи, кнопки просьбы нет', async () => {
+    const screen = await open(
+      running().withLeftRecord(STREAM, 'self', { pendingAt: RETURN_AT }).kit(),
+    );
+
+    expect(screen.view().data).toEqual({ pendingAt: RETURN_AT });
+    expect(actionNames(screen)).toEqual(['toStream']);
+  });
+
+  test.each(['completed', 'archived'] as const)(
+    'поток %s: как ушёл — для строки «вернуться нельзя», кнопки нет',
+    async (status) => {
+      const screen = await open(
+        new StreamsWorld()
+          .withStream(streamOf(1, { status, isEnrolling: false }))
+          .withLeftRecord(STREAM, 'platform')
+          .kit(),
+      );
+
+      expect(screen.view().data).toEqual({ closed: { how: 'lapsed' } });
+      expect(actionNames(screen)).toEqual(['toStream']);
+    },
+  );
+
+  test('запись снова учится: признак, кнопки нет', async () => {
+    const screen = await open(running().withRecord(STREAM, 'active').kit());
+
+    expect(screen.view().data).toEqual({ studying: true });
+    expect(actionNames(screen)).toEqual(['toStream']);
+  });
+
   test.each([
-    [
-      'просьба ждёт',
-      (world: StreamsWorld) =>
-        world.withLeftRecord(STREAM, 'self', { pendingAt: RETURN_AT }),
-    ],
-    [
-      'живая запись',
-      (world: StreamsWorld) => world.withRecord(STREAM, 'active'),
-    ],
     [
       'выпускник',
       (world: StreamsWorld) => world.withRecord(STREAM, 'advanced'),
     ],
     ['записи нет', (world: StreamsWorld) => world],
-  ])('%s: id записи нет, кнопки просьбы нет', async (_, seed) => {
+  ])('%s: данных нет, кнопки просьбы нет', async (_, seed) => {
     const screen = await open(seed(running()).kit());
 
     expect(screen.view().data).toEqual({});
     expect(actionNames(screen)).toEqual(['toStream']);
+  });
+
+  test('отказ чтения потока: просьба доступна — поток проверит домен', async () => {
+    const kit = running().withLeftRecord(STREAM, 'self').kit();
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(StreamErrors.NOT_FOUND.make({ streamId: STREAM })),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().data).toEqual({ studentId: STUDENT_RECORD });
   });
 });
 

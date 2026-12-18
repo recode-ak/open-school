@@ -1,4 +1,5 @@
 import {
+  GetStreamUcDef,
   GetStudentInStreamUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
@@ -17,6 +18,7 @@ import {
   ScreenCode,
   type Transition,
 } from 'dmg-ui';
+import { ReturnLeft } from '../shared/return-left';
 
 type Confirm = typeof ReturnRequestConfirmScreenDef;
 type Notes = typeof ReturnRequestConfirmScreenDef.notes;
@@ -43,9 +45,11 @@ const refused = (
 
 /**
  * Код подтверждения просьбы вернуться: своя запись — `GetStudentInStreamUcDef`
- * (как у карточки); id записи в данных — только у ушедшей без ждущей просьбы,
- * иначе кнопки просьбы нет. Отказы гонки — заметкой текстом отказа домена,
- * экран перечитан (SC-4 п. 5).
+ * (как у карточки), поток — `GetStreamUcDef`. id записи в данных — только у
+ * ушедшей без ждущей просьбы в идущем потоке (отказ чтения потока — тоже:
+ * проверит домен); иначе — состояние для строки: запись учится, просьба
+ * ждёт (дата), поток закрыт (как ушёл — `ReturnLeft`), прочее — пусто.
+ * Отказы гонки — заметкой текстом отказа домена, экран перечитан (SC-4 п. 5).
  *
  * @see ./return-request-confirm.scode.test.ts
  */
@@ -83,9 +87,18 @@ export class ReturnRequestConfirmScreenCode extends ScreenCode<Confirm> {
     });
     if (!own.ok) return own;
     const student = own.value.student;
-    const free =
-      student?.outcome.category === 'abandoned' &&
-      own.value.returnRequest?.pendingAt === undefined;
-    return ok(free ? { studentId: student.uuid } : {});
+    if (student?.inProgress === true) return ok({ studying: true });
+    if (student?.outcome.category !== 'abandoned') return ok({});
+    const pendingAt = own.value.returnRequest?.pendingAt;
+    if (pendingAt !== undefined) return ok({ pendingAt });
+    // Отказ чтения потока — кнопка есть: идёт ли поток, проверит домен.
+    const stream = await read(GetStreamUcDef, { streamId: params.streamId });
+    const closed =
+      stream.ok && !stream.value.isEnrolling && !stream.value.acceptsEntry;
+    return ok(
+      closed
+        ? { closed: { how: ReturnLeft.how(student) } }
+        : { studentId: student.uuid },
+    );
   }
 }

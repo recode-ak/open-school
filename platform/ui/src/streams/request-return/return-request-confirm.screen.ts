@@ -1,4 +1,5 @@
 import {
+  GetStreamUcDef,
   GetStudentInStreamUcDef,
   RequestReturnUcDef,
   StudentErrors,
@@ -9,6 +10,7 @@ import * as v from 'valibot';
 import {
   RETURN_REQUEST_EXAMPLE,
   RETURN_REQUEST_TEXTS,
+  ReturnLeftHow,
 } from '../shared/return-request-data';
 import { StreamCardScreenDef } from '../view-stream/stream-card.screen';
 import { ReturnRequestSentScreenDef } from './return-request-sent.screen';
@@ -17,9 +19,13 @@ import { ReturnRequestSentScreenDef } from './return-request-sent.screen';
  * Подтверждение просьбы вернуться — один экран на оба входа: кнопка карточки
  * потока (переход) и кнопка-ссылка сообщения «перестал учиться» (действие
  * уведомления — одно нажатие без подтверждения, spec § 6). Своя запись — из
- * `GetStudentInStreamUcDef` (та же, что у карточки); кнопка просьбы — только
- * у ушедшей записи без ждущей просьбы. Отказы команды (гонка) — заметкой
- * текстом отказа (SC-4 п. 5), экран остаётся и перечитывается.
+ * `GetStudentInStreamUcDef` (та же, что у карточки), идёт ли поток —
+ * `GetStreamUcDef`; кнопка просьбы — только у ушедшей записи без ждущей
+ * просьбы в идущем потоке. Просить не о чем (вход по старой кнопке
+ * сообщения) — состояние строкой карточки: просьба ждёт (SC-4 п. 4), поток
+ * не идёт (п. 6), запись снова учится (отказ п. 5), и только «К потоку».
+ * Отказы команды (гонка) — заметкой текстом отказа (SC-4 п. 5), экран
+ * остаётся и перечитывается.
  */
 export const ReturnRequestConfirmScreenDef = ScreenDef.define({
   name: 'returnRequestConfirm',
@@ -30,12 +36,28 @@ export const ReturnRequestConfirmScreenDef = ScreenDef.define({
   params: v.strictObject({
     streamId: F.uuid('потока'),
   }),
-  reads: [GetStudentInStreamUcDef],
+  reads: [GetStudentInStreamUcDef, GetStreamUcDef],
   data: v.object({
     studentId: v.optional(
       F.uuid(
-        'своей ушедшей записи без ждущей просьбы — адрес просьбы; иначе поля нет',
+        'своей ушедшей записи без ждущей просьбы в идущем потоке — адрес просьбы; иначе поля нет',
       ),
+    ),
+    pendingAt: v.optional(
+      F.timestamp(
+        'подачи своей ждущей просьбы — строка «⏳ Ты попросился обратно…»',
+      ),
+    ),
+    closed: v.optional(
+      v.pipe(
+        v.object({ how: ReturnLeftHow }),
+        v.description(
+          'Поток завершён или в архиве — строка ухода «вернуться нельзя» (SC-4 п. 6)',
+        ),
+      ),
+    ),
+    studying: v.optional(
+      F.boolean('Запись снова учится — «Ты уже учишься в этом потоке»'),
     ),
   }),
   actions: {
@@ -83,6 +105,27 @@ export const ReturnRequestConfirmScreenDef = ScreenDef.define({
         'Ушедший из идущего потока: текст подтверждения, «Попроситься обратно» и «К потоку».',
       params: { streamId: RETURN_REQUEST_EXAMPLE.streamId },
       data: { studentId: RETURN_REQUEST_EXAMPLE.studentId },
+    },
+    pending: {
+      label: 'Просьба уже ждёт',
+      description:
+        'Вход по старой кнопке, просьба отправлена: строка карточки «⏳ Ты попросился обратно…», только «К потоку».',
+      params: { streamId: RETURN_REQUEST_EXAMPLE.streamId },
+      data: { pendingAt: RETURN_REQUEST_EXAMPLE.requestedAt },
+    },
+    closed: {
+      label: 'Поток завершён',
+      description:
+        'Поток уже не идёт: строка ухода «вернуться нельзя», только «К потоку».',
+      params: { streamId: RETURN_REQUEST_EXAMPLE.streamId },
+      data: { closed: { how: 'lapsed' } },
+    },
+    studying: {
+      label: 'Уже учится',
+      description:
+        'Ментор уже вернул человека: «Ты уже учишься в этом потоке», только «К потоку».',
+      params: { streamId: RETURN_REQUEST_EXAMPLE.streamId },
+      data: { studying: true },
     },
   },
 });

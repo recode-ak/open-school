@@ -19,7 +19,7 @@
 
 - `type`: command
 - `callers`: user
-- `policy`: `canDecideRequest` — Ментор потока: `isStreamMentor` — Ментор потока; отказ: «Недостаточно прав для решения по заявке»
+- `policy`: `canDecideRequest` — Ментор потока: `isStreamMentor` — Ментор потока; отказ: «Недостаточно прав для решения по заявке или просьбе вернуться»
 
 ### `input`
 
