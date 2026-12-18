@@ -23,15 +23,19 @@ type Data = DataOf<Screen>;
 type Step = StepContext<Screen, unknown>;
 
 /**
- * Код экрана «Оставить»: состояние дела — по чтению простоя записи
+ * Код экрана «⏰ Напомнить позже»: состояние дела — по чтению простоя записи
  * (`getStudentIdle`, право — у домена): ждёт ментора — `open`; на паузе —
- * `paused` с её последним днём; иначе по отметкам и прогрессу — снова занимается, решение уже принято, ждёт итога
- * или больше не учится. Отказ чтения `ACCESS_DENIED`, `UNAUTHORIZED` или
+ * `paused` с её последним днём; иначе по отметкам и прогрессу — снова
+ * занимается, решение уже принято, ждёт итога или больше не учится. У `open`
+ * — день записи «перестал учиться» (после предупреждения — и его день), дни
+ * сроков кнопок (`keepEnds`) по зоне человека и пауза студента: можно взять
+ * или не осталось — остаток и срок потока; дело ждёт без прогноза или сроков
+ * — дефект чтения, бросок. Отказ чтения `ACCESS_DENIED`, `UNAUTHORIZED` или
  * записи нет — `left` (имя не читается); прочий отказ — экран отказывает.
  * Имя — профиль студента (нет или отказ — «Студент»). Решения — `keepStudent`
  * с адресом экрана и сроком кнопки или ввода; выход — с днём `until` по зоне
- * человека или без срока. Ожидаемый отказ решения — экран остаётся и
- * перечитывается: строка состояния и есть ответ.
+ * человека или без срока и с днём записи. Ожидаемый отказ решения — экран
+ * остаётся и перечитывается: строка состояния и есть ответ.
  *
  * @see ./keep-term.scode.test.ts
  */
@@ -64,6 +68,7 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
   override async load({
     params,
     read,
+    context,
   }: LoadContext<Screen>): Promise<Result<Data, DomainError>> {
     const idle = await read(GetStudentIdleUcDef, params);
     if (!idle.ok) {
@@ -78,18 +83,50 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
         ?.name ?? NO_NAME;
     // Пауза идёт — состояние `paused` (дело ментору пауза закрыла): день — его.
     const lastDay = idle.value.pause.current?.lastDay;
+    const state = KeepTermScreenCode.stateOf(idle.value);
     return ok({
       name,
-      state: KeepTermScreenCode.stateOf(idle.value),
+      state,
       ...(lastDay === undefined ? {} : { lastDay }),
+      ...(state === 'open'
+        ? KeepTermScreenCode.openFacts(
+            idle.value,
+            LocalZone.of(context.timeZone),
+          )
+        : {}),
     });
+  }
+
+  /**
+   * Сведения над сроками у `open`: дни по зоне человека. Совет о паузе —
+   * пока её можно взять или когда её не осталось; иначе (идёт занятие) —
+   * без него. Дело ждёт — домен даёт прогноз и сроки (`keepEnds` — то же
+   * условие, что решение); их нет — дефект чтения.
+   */
+  private static openFacts(idle: IdleAnswer, zone: LocalZone) {
+    const { lapse, keepEnds, pause } = idle;
+    if (lapse === undefined || keepEnds === undefined) {
+      throw new Error(
+        'keepTerm: дело ждёт, а прогноза цепочки или сроков keepEnds нет',
+      );
+    }
+    const advised = pause.offer !== 'none' || pause.noneReason === 'no_left';
+    return {
+      recordDay: zone.dayOf(lapse.recordAt),
+      ...(lapse.warned ? { warnedDay: zone.dayOf(lapse.warnAt) } : {}),
+      remindWeek: zone.dayOf(keepEnds.week),
+      remindTwoWeeks: zone.dayOf(keepEnds.twoWeeks),
+      ...(advised
+        ? { pause: { leftDays: pause.leftDays, termDays: pause.termDays } }
+        : {}),
+    };
   }
 
   /**
    * Состояние дела по чтению простоя. Не ждёт ментора: пауза идёт — студент
    * сам сказал, по какой день (взятие сняло отметки); отметки ментора нет —
    * цепочку сбросило действие студента; простой идёт (дело студента ждёт) —
-   * ментора глушит решение «Оставить»; простой не идёт — программа пройдена
+   * ментора глушит решение «Напомнить позже»; простой не идёт — программа пройдена
    * (ждёт итога) или запись больше не учится.
    */
   private static stateOf(idle: IdleAnswer): KeepState {
@@ -113,18 +150,25 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
     };
   }
 
-  /** Выход по решению: срок есть — день напоминания по зоне человека. */
+  /**
+   * Выход по решению: срок есть — день напоминания по зоне человека; в обоих
+   * — день записи «перестал учиться» из данных экрана (решение его не
+   * сдвигает). Решение есть только у `open`, а у него день записи есть.
+   */
   private static kept(
     { data, context }: Step,
     { until }: { readonly until?: number },
   ) {
+    if (data.recordDay === undefined) {
+      throw new Error('keepTerm: решение без дня записи у дела');
+    }
+    const record = LocalZone.shortDay(data.recordDay);
     return until === undefined
-      ? KeepTermScreenDef.exits.keptQuiet.with({ name: data.name })
+      ? KeepTermScreenDef.exits.keptQuiet.with({ record })
       : KeepTermScreenDef.exits.keptUntil.with({
           name: data.name,
-          date: LocalZone.sentenceEnd(
-            LocalZone.of(context.timeZone).formatShortDate(until),
-          ),
+          date: LocalZone.of(context.timeZone).formatShortDate(until),
+          record,
         });
   }
 

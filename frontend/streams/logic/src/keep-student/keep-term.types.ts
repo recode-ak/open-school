@@ -6,5 +6,5 @@ import type { DataOf } from 'dmg-ui';
 /** Ответ чтения простоя записи (`getStudentIdle`). */
 export type IdleAnswer = OutputOf<typeof GetStudentIdleUcDef>;
 
-/** Состояние дела на экране «Оставить». */
+/** Состояние дела на экране «⏰ Напомнить позже». */
 export type KeepState = DataOf<typeof KeepTermScreenDef>['state'];

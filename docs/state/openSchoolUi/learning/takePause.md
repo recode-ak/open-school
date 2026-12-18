@@ -12,6 +12,7 @@
 
 - Старт: [⏸ Пауза](pauseTerm.md)
 - Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [⏸ Пауза](pauseTerm.md)
+- Уведомление [Ментор знает о простое](../streams/studentKept.md), событие [Ментор выбрал, когда напомнить](../../open-school/stream/events.md#student/mentorKept) → [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Продлить паузу](studyHub.md#extendPause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Пауза](studyHub.md#pause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
 - Вариант [⏸ Продлить паузу](index.md#studyStalledTask/extend) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)

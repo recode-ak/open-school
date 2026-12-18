@@ -228,7 +228,7 @@ describe('StudentAr — тихий сброс цепочки простоя (Д-
     ['approve', 'requested', (ar) => ar.approve(STEP_1, MODULE, AT)],
     ['reinstate', 'abandoned', (ar) => ar.reinstate(STEP_1, AT)],
   ])(
-    '%s снимает отметки, «Оставить» и предупреждения о записи без studyResumed',
+    '%s снимает отметки, «Напомнить позже» и предупреждения о записи без studyResumed',
     (_, status, call) => {
       const ar = restore(status, chain);
 
@@ -1276,7 +1276,7 @@ describe('StudentAr.view', () => {
     expect(restore('advanced').view()).toMatchObject({ passed: true });
   });
 
-  it('учащийся с цепочкой простоя и без неё: учится, не зачислен; отметки, решение «Оставить» и предупреждения о записи наружу не отдаются', () => {
+  it('учащийся с цепочкой простоя и без неё: учится, не зачислен; отметки, решение «Напомнить позже» и предупреждения о записи наружу не отдаются', () => {
     const view = restore('active', {
       notices: [{ kind: 'inactivity_warn_mentor', sentAt: T0 }],
       mentorKeep: { at: T0 + 1, until: T0 + 7 * DAY },
@@ -1304,7 +1304,7 @@ describe('StudentAr.view', () => {
   });
 });
 
-// ── Простой: обход, дела простоя, «Оставить» (Т3 Ф4, бриф § 5.2) ──
+// ── Простой: обход, дела простоя, «Напомнить позже» (Т3 Ф4, бриф § 5.2) ──
 
 describe('StudentAr — простой: обход', () => {
   const at = (days: number, extraMs = 0) => T0 + days * DAY + extraMs;
@@ -1461,7 +1461,7 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
     expect(ar.idleCase(facts)).toBe(false);
   });
 
-  it('состояние простоя: дни, дела, отметки и решение «Оставить»', () => {
+  it('состояние простоя: дни, дела, отметки и решение «Напомнить позже»', () => {
     const mentorKeep = { at: T0 + 8 * DAY, until: T0 + 15 * DAY };
     const ar = restore('active', { notices: [student, mentor], mentorKeep });
 
@@ -1482,7 +1482,7 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
   });
 });
 
-describe('StudentAr.keep — «Оставить»', () => {
+describe('StudentAr.keep — «Напомнить позже»', () => {
   const at = (days: number, extraMs = 0) => T0 + days * DAY + extraMs;
   const student = { kind: 'inactivity_warn_student' as const, sentAt: at(5) };
   const mentor = { kind: 'inactivity_warn_mentor' as const, sentAt: at(7) };
@@ -1491,15 +1491,17 @@ describe('StudentAr.keep — «Оставить»', () => {
   const KEPT_AT = at(8);
   const UNTIL = at(15);
 
-  it('Д-5: со сроком — mentorKeep {at, until}, mentorKept {until}, отметки не тронуты; дело ментора больше не ждёт', () => {
+  it('Д-5: со сроком 7 дней — until = начало дня школы через 7 дней, mentorKeep {at, until}, mentorKept {until}, отметки не тронуты; дело ментора больше не ждёт', () => {
     const ar = restore('active', { notices });
+    // KEPT_AT — 9 июня 15:00 школы (UTC+5): срок — 16 июня 00:00 школы
+    const until = Date.UTC(2026, 5, 15, 19);
 
-    expectOk(ar.keep(UNTIL, LEARNING, ORAL, KEPT_AT));
+    expect(expectOk(ar.keep(7, LEARNING, ORAL, KEPT_AT))).toEqual({ until });
 
-    expect(ar.snapshot().mentorKeep).toEqual({ at: KEPT_AT, until: UNTIL });
+    expect(ar.snapshot().mentorKeep).toEqual({ at: KEPT_AT, until });
     expect(ar.snapshot().notices).toEqual(notices);
     expect(ar.pullEvents()).toEqual([
-      StudentEvents.mentorKept.make({ ...ids, until: UNTIL }),
+      StudentEvents.mentorKept.make({ ...ids, until }),
     ]);
     expect(ar.idleCase(LEARNING)).toBe(false);
     expect(ar.stalledCase(LEARNING)).toBe(true);
@@ -1508,7 +1510,7 @@ describe('StudentAr.keep — «Оставить»', () => {
   it('Д-5: без срока — mentorKeep {at}, событие без until', () => {
     const ar = restore('active', { notices });
 
-    expectOk(ar.keep(undefined, LEARNING, ORAL, KEPT_AT));
+    expect(expectOk(ar.keep(undefined, LEARNING, ORAL, KEPT_AT))).toEqual({});
 
     expect(ar.snapshot().mentorKeep).toEqual({ at: KEPT_AT });
     expect(ar.pullEvents()).toEqual([StudentEvents.mentorKept.make(ids)]);
@@ -1571,14 +1573,14 @@ describe('StudentAr.keep — «Оставить»', () => {
       'STUDENT_IDLE_RESUMED',
     ],
     [
-      'уже оставлен до срока',
+      'напоминание уже выбрано до срока',
       'active',
       { notices, mentorKeep: { at: KEPT_AT, until: UNTIL } },
       LEARNING,
       'STUDENT_ALREADY_KEPT',
     ],
     [
-      'уже оставлен без срока',
+      'напоминание уже выбрано без срока',
       'active',
       { notices, mentorKeep: { at: KEPT_AT } },
       LEARNING,
@@ -1589,14 +1591,118 @@ describe('StudentAr.keep — «Оставить»', () => {
     (_, status, extra, facts, code) => {
       const ar = restore(status, extra);
 
-      expectErr(ar.keep(UNTIL, facts, ORAL, at(9)), code);
+      expectErr(ar.keep(7, facts, ORAL, at(9)), code);
 
       expect(ar.snapshot()).toEqual(stored(status, extra));
       expect(ar.pullEvents()).toEqual([]);
     },
   );
 
-  it('Д-7: оставлен до T — обход в T − 1 мин молчит; сверка до обхода в T дело ментора не видит; обход в T — новая отметка и inactivityReported', () => {
+  // ── Сроки «Напомнить позже» в чтении (Ф6, К3): одно правило с `keep` ──
+
+  /** Сроки «Через неделю» и «Через две недели» в 9 июня 15:00 школы (UTC+5). */
+  const WEEK = Date.UTC(2026, 5, 15, 19); // 16 июня 00:00 школы
+  const TWO_WEEKS = Date.UTC(2026, 5, 22, 19); // 23 июня 00:00 школы
+
+  it('Д-16: дело ждёт — keepEnds: начало дня школы через 7 и 14 дней', () => {
+    const ar = restore('active', { notices });
+
+    expect(ar.keepEnds(KEPT_AT, LEARNING, ORAL)).toEqual({
+      week: WEEK,
+      twoWeeks: TWO_WEEKS,
+    });
+  });
+
+  it('Д-16: keep на 7 и 14 дней — until совпадает с keepEnds.week и twoWeeks', () => {
+    const ends = restore('active', { notices }).keepEnds(
+      KEPT_AT,
+      LEARNING,
+      ORAL,
+    );
+
+    const week = restore('active', { notices });
+    const twoWeeks = restore('active', { notices });
+    expect(expectOk(week.keep(7, LEARNING, ORAL, KEPT_AT)).until).toBe(
+      ends?.week,
+    );
+    expect(expectOk(twoWeeks.keep(14, LEARNING, ORAL, KEPT_AT)).until).toBe(
+      ends?.twoWeeks,
+    );
+  });
+
+  /** Пауза идёт с 8-го дня по 14 июня (конец — 15 июня 00:00 школы). */
+  const pausing = {
+    takenAt: at(8),
+    until: ORAL.startOfDayAfter(at(8), 7),
+    extensions: 0,
+  };
+  it.each<
+    [
+      string,
+      StudentState['status'],
+      Partial<StudentState>,
+      InactivityFacts,
+      KeepRefusal | 'STUDENT_ON_PAUSE' | undefined,
+    ]
+  >([
+    ['дело ждёт', 'active', { notices }, LEARNING, undefined],
+    ['ушёл', 'abandoned', { notices }, LEARNING, 'STUDENT_NOT_STUDYING'],
+    [
+      'поток не идёт',
+      'active',
+      { notices },
+      { ...LEARNING, streamRunning: false },
+      'STUDENT_NOT_STUDYING',
+    ],
+    [
+      'ждёт итога',
+      'active',
+      { notices },
+      { ...LEARNING, awaitsOutcome: true },
+      'STUDENT_AWAITS_OUTCOME',
+    ],
+    [
+      'на паузе',
+      'active',
+      { notices, pauses: [pausing] },
+      LEARNING,
+      'STUDENT_ON_PAUSE',
+    ],
+    [
+      'ментору не сообщено',
+      'active',
+      { notices: [student] },
+      LEARNING,
+      'STUDENT_IDLE_RESUMED',
+    ],
+    [
+      'решение действует',
+      'active',
+      { notices, mentorKeep: { at: KEPT_AT, until: UNTIL } },
+      LEARNING,
+      'STUDENT_ALREADY_KEPT',
+    ],
+  ])(
+    'Д-16: %s — keepEnds есть, только когда keep проходит (одно условие)',
+    (_, status, extra, facts, code) => {
+      const at9 = at(9);
+      // учится с `T0` — у записи есть начало простоя, как у живой
+      const record = () => restore(status, { activeSince: T0, ...extra });
+      const ends = record().keepEnds(at9, facts, ORAL);
+      const kept = record().keep(7, facts, ORAL, at9);
+
+      if (code === undefined) {
+        expect(expectOk(kept).until).toBe(ends?.week);
+        // экрану срока нужна дата записи: дело ждёт — прогноз есть
+        expect(record().lapseOutlook(at9, facts)).toBeDefined();
+      } else {
+        expectErr(kept, code);
+        expect(ends).toBeUndefined();
+      }
+    },
+  );
+
+  it('Д-7: напомнить до T — обход в T − 1 мин молчит; сверка до обхода в T дело ментора не видит; обход в T — новая отметка и inactivityReported', () => {
     const ar = restore('active', {
       notices,
       mentorKeep: { at: KEPT_AT, until: UNTIL },
@@ -1636,15 +1742,16 @@ describe('StudentAr.keep — «Оставить»', () => {
     expect(ar.needsInactivityNotice(UNTIL, LEARNING)).toBe(true);
   });
 
-  it('Д-7, границы: «Оставить» в ту же минуту, что отметка ментора, — дело не ждёт; срок вышел — обход сообщает снова', () => {
+  it('Д-7, границы: «Напомнить позже» в ту же минуту, что отметка ментора, — дело не ждёт; срок вышел — обход сообщает снова', () => {
     const MARK = at(7);
     const ar = restore('active', {
       notices: [student, { kind: 'inactivity_warn_mentor', sentAt: MARK }],
     });
-    expectOk(ar.keep(UNTIL, LEARNING, ORAL, MARK));
+    const { until } = expectOk(ar.keep(7, LEARNING, ORAL, MARK));
+    if (until === undefined) throw new Error('нет срока');
 
     expect(ar.idleCase(LEARNING)).toBe(false);
-    expect(ar.needsInactivityNotice(UNTIL, LEARNING)).toBe(true);
+    expect(ar.needsInactivityNotice(until, LEARNING)).toBe(true);
   });
 
   it('Д-8: без срока — обход через 30 дней молчит; действие студента сбрасывает цепочку (studyResumed); новый простой — снова отметка ментора', () => {
@@ -2575,7 +2682,7 @@ describe('StudentAr — занятие и бездействие', () => {
   );
 
   it.each(cases)(
-    'Д-9: %s при «Оставить» без отметок — решение снято, studyResumed',
+    'Д-9: %s при «Напомнить позже» без отметок — решение снято, studyResumed',
     (_, extra, call) => {
       const ar = restore('active', { ...extra, mentorKeep: { at: T0 } });
 
@@ -3075,10 +3182,10 @@ describe('StudentAr — срок без занятий: цепочка и зап
     expect(ar.lapseDue(at(34), facts)).toBe(true);
   });
 
-  it('Д-9: «Оставить» со сроком и без — поле не трогает, цепочка 30/32/34 как без решения', () => {
-    for (const until of [at(40), undefined]) {
+  it('Д-9: «Напомнить позже» со сроком и без — поле не трогает, цепочка 30/32/34 как без решения', () => {
+    for (const days of [32, undefined]) {
       const ar = idle();
-      expectOk(ar.keep(until, LEARNING, ORAL, at(8)));
+      expectOk(ar.keep(days, LEARNING, ORAL, at(8)));
       pull(ar);
 
       expect(sweep(ar, at(30)).map(([name]) => name)).toEqual([
@@ -3175,7 +3282,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
       [],
     ],
   ])(
-    'ментору снова в срок «Оставить» в один обход с шагом «%s» — дело ментору не тихое: ментора о записи этот обход не предупреждал',
+    'ментору снова в срок «Напомнить позже» в один обход с шагом «%s» — дело ментору не тихое: ментора о записи этот обход не предупреждал',
     (_, extra, day, facts, after) => {
       const ar = idle({
         mentorKeep: { at: at(day - 2), until: at(day) },

@@ -9,6 +9,7 @@ import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
+  IDLE_PAUSE_TEXTS,
   LearningUiModuleDef,
   MentoringUiModuleDef,
   MyTasksScreenDef,
@@ -35,10 +36,12 @@ import { StudentIdleTaskPlugCode } from './student-idle-task.pcode';
 // отметка обхода ментору. Дела нет — простой не ждёт ментора (`idle: false`),
 // чтение не этому исполнителю или записи нет, `refs` не по схеме; прочий
 // отказ — дефект. Даты строк — только на экране, по зоне человека (мир —
-// `Asia/Oral`): отметка студента, решение «Оставить» и прогноз цепочки срока
-// (`lapse` — предупреждение студенту и запись «перестал учиться»).
-// «🤝 Оставить» — переход на экран срока, UC не вызван; дату записи он не
-// сдвигает — это говорит «что будет» варианта.
+// `Asia/Oral`): отметка студента, решение «Напомнить позже» и прогноз цепочки
+// срока (`lapse` — предупреждение студенту и запись «перестал учиться»).
+// Совет о паузе — по `pause` чтения: паузу взять можно — подсказать её
+// студенту; не осталось — сказать это со сроком потока; иначе строки нет.
+// «⏰ Напомнить позже» — переход на экран срока, UC не вызван; дату записи он
+// не сдвигает — это говорит «что будет» варианта.
 // Хозяин места — подставной (`TaskCaseHost`); тексты карточки и строку
 // «Нового дела» держит снимок карточек бота — здесь показ без текстов, у
 // строк, которые собирает код, — дата, число и ветка, а не строка целиком.
@@ -118,7 +121,7 @@ type Opened = Awaited<ReturnType<typeof open>>;
 
 const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
-/** Строка «Нового дела» после истёкшего «Оставить» — с напоминанием. */
+/** Строка «Нового дела» после истёкшего «Напомнить позже» — с напоминанием. */
 const REMIND = 'Напоминаю';
 
 const faultsOf = (kit: RuntimeKit) =>
@@ -128,7 +131,7 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
 describe('дело «не занимается» в «Моих задачах» — показ', () => {
-  test('З-1. ментору сообщено впервые: имя, поток, дни и прогресс, «📨» с датой отметки студента по зоне, строка «Нового дела» без напоминания, вариант «Оставить»; о ком — студент, с какого момента — отметка ментору', async () => {
+  test('З-1. ментору сообщено впервые: имя, поток, дни и прогресс, совет о паузе, «📨» с датой отметки студента по зоне, строка «Нового дела» без напоминания, вариант «Напомнить позже»; о ком — студент, с какого момента — отметка ментору', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
@@ -148,6 +151,7 @@ describe('дело «не занимается» в «Моих задачах» 
         completed: 3,
         total: 12,
         pauseLine: '',
+        leftLine: IDLE_PAUSE_TEXTS.advice,
         pausesLine: '',
         stalledLine: expect.stringContaining('10 дек.'),
         keepLine: '',
@@ -165,7 +169,7 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(callsOf(kit, 'getUsersByIds')).toEqual([{ userIds: [STUDENT] }]);
   });
 
-  test('З-2. срок «Оставить» вышел, обход сообщил снова: строка решения с датой по зоне, строка «Нового дела» — с напоминанием', async () => {
+  test('З-2. срок «Напомнить позже» вышел, обход сообщил снова: строка решения «⏰» с датой по зоне, строка «Нового дела» — с напоминанием', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>
       ok(
@@ -182,7 +186,7 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(caseOf(screen)).toMatchObject({
       data: {
         days: 14,
-        keepLine: expect.stringContaining('13 дек.'),
+        keepLine: expect.stringMatching(/^⏰ .*: 13 дек\.$/),
         noticeLine: expect.stringContaining(REMIND),
       },
       take: { who: STUDENT, since: REMINDED },
@@ -396,7 +400,7 @@ describe('дело «не занимается» в «Моих задачах» 
     });
   });
 
-  test('З-8. напоминание после срока «Оставить» — с днём паузы', async () => {
+  test('З-8. напоминание после срока «Напомнить позже» — с днём паузы', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>
       ok(
@@ -459,8 +463,60 @@ describe('дело «не занимается» в «Моих задачах» 
   });
 });
 
-describe('дело «не занимается» в «Моих задачах» — «🤝 Оставить»', () => {
-  test('З-6. «🤝 Оставить» — переход на экран срока этой записи, UC не вызван', async () => {
+describe('дело «не занимается» в «Моих задачах» — совет о паузе', () => {
+  test.each([
+    {
+      when: 'пауза кончилась сроком вчера — продлить можно: совет тот же',
+      pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23, offer: 'extend' },
+      advice: true,
+    },
+    {
+      when: 'паузы не осталось — не совет, а срок потока',
+      pause: {
+        ...NO_PAUSE,
+        count: 2,
+        days: 30,
+        leftDays: 0,
+        offer: 'none',
+        noneReason: 'no_left',
+      },
+      advice: false,
+    },
+  ])('З-9. $when', async ({ pause, advice }) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf({ pause })));
+
+    const screen = await open(kit);
+    const data = caseOf(screen)?.data;
+
+    if (advice) {
+      expect(data).toMatchObject({ leftLine: IDLE_PAUSE_TEXTS.advice });
+    } else {
+      expect(data).toMatchObject({
+        leftLine: expect.stringContaining('30 дн.'),
+      });
+      expect(data).not.toMatchObject({ leftLine: IDLE_PAUSE_TEXTS.advice });
+    }
+  });
+
+  test('З-9. паузу взять нельзя не из-за остатка — строки совета нет', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(
+        idleOf({
+          pause: { ...NO_PAUSE, offer: 'none', noneReason: 'session' },
+        }),
+      ),
+    );
+
+    const screen = await open(kit);
+
+    expect(caseOf(screen)?.data).toMatchObject({ leftLine: '' });
+  });
+});
+
+describe('дело «не занимается» в «Моих задачах» — «⏰ Напомнить позже»', () => {
+  test('З-6. «⏰ Напомнить позже» — переход на экран срока этой записи, UC не вызван', async () => {
     const kit = kitOf();
     const screen = await open(kit);
     const before = kit.ucs.calls.length;

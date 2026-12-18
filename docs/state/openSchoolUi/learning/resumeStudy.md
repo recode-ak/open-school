@@ -12,7 +12,7 @@
 
 - Старт: [Шаг занятия](studyStep.md)
 - Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [Шаг занятия](studyStep.md)
-- Уведомление [Ментор оставил в потоке](../streams/studentKept.md), событие [Ментор оставил студента в потоке](../../open-school/stream/events.md#student/mentorKept) → [Шаг занятия](studyStep.md)
+- Уведомление [Ментор знает о простое](../streams/studentKept.md), событие [Ментор выбрал, когда напомнить](../../open-school/stream/events.md#student/mentorKept) → [Шаг занятия](studyStep.md)
 - Действие [▶️ К учёбе](pauseTerm.md#study) на экране [⏸ Пауза](pauseTerm.md) → [Шаг занятия](studyStep.md)
 - Действие [▶️ Продолжить занятие](studyHub.md#resumeSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)
 - Действие [↩️ Вернуть занятие](studyHub.md#returnSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)

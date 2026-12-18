@@ -18,13 +18,16 @@ import {
   subjectContext,
 } from '../streams-world.test-kit';
 
-// Экран «Оставить»: состояние дела — по чтению простоя (`getStudentIdle`,
-// право — у домена), имя — профиль студента (нет или отказ — «Студент»).
-// Дело ждёт — вопрос срока: неделя, две недели, «не напоминать» кнопками и
-// свой срок сообщением (проверка — схема входа UC, ввод ждёт снова). Решение
-// — `keepStudent`, выход с датой напоминания по зоне человека (мир —
-// `Asia/Oral`) или без неё. Решать не нужно — строка состояния, кнопок
-// решения нет; отказ решения с тем же смыслом перечитывает экран.
+// Экран «⏰ Напомнить позже»: состояние дела — по чтению простоя
+// (`getStudentIdle`, право — у домена), имя — профиль студента (нет или отказ
+// — «Студент»). Дело ждёт — вопрос срока: неделя, две недели, «не напоминать»
+// кнопками и свой срок сообщением (проверка — схема входа UC, ввод ждёт
+// снова); над ними — дата записи «перестал учиться» (после предупреждения — и
+// его день), остаток паузы студента и дни сроков кнопок (`keepEnds`) по зоне
+// человека (мир — `Asia/Oral`). Решение — `keepStudent`, выход с датой
+// напоминания или без неё и с датой записи. Решать не нужно — строка
+// состояния, кнопок решения нет; отказ решения с тем же смыслом перечитывает
+// экран.
 
 const STREAM = streamId(1);
 const RECORD = '00000000-0000-4000-8000-0000000e0701';
@@ -57,8 +60,29 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
     lessonIndex: 2,
   },
   pause: NO_PAUSE,
+  // предупреждение 13 янв., запись 17 янв. — обходы 00:00 школы (UTC+5)
+  lapse: {
+    warnAt: Date.UTC(2027, 0, 12, 19),
+    warned: false,
+    recordAt: Date.UTC(2027, 0, 16, 19),
+  },
+  // «Через неделю» — 28 дек., «Через две недели» — 4 янв.
+  keepEnds: {
+    week: Date.UTC(2026, 11, 27, 19),
+    twoWeeks: Date.UTC(2027, 0, 3, 19),
+  },
   ...extra,
 });
+
+/** Данные дела, которое ждёт решения: дни — по зоне человека. */
+const OPEN: DataOf<typeof KeepTermScreenDef> = {
+  name: NAME,
+  state: 'open',
+  recordDay: '2027-01-17',
+  remindWeek: '2026-12-28',
+  remindTwoWeeks: '2027-01-04',
+  pause: { leftDays: 30, termDays: 30 },
+};
 
 /** Мир: дело ждёт; после решения — оставлен (дело не ждёт). */
 const kitOf = () => {
@@ -120,13 +144,13 @@ const act = (screen: Opened, action: string, input?: unknown) =>
     ...(input === undefined ? {} : { input }),
   });
 
-describe('экран «Оставить» — дело ждёт решения', () => {
-  test('Э-1. дело ждёт: имя, состояние open, четыре действия решения; простой и профиль — по одному чтению', async () => {
+describe('экран «⏰ Напомнить позже» — дело ждёт решения', () => {
+  test('Э-1. дело ждёт: имя, состояние open, день записи, дни сроков кнопок, остаток паузы; четыре действия решения; простой и профиль — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
 
-    expect(dataOf(screen)).toEqual({ name: NAME, state: 'open' });
+    expect(dataOf(screen)).toEqual(OPEN);
     expect(actionsOf(screen)).toEqual(DECISIONS);
     expect(callsOf(kit, 'getStudentIdle')).toEqual([PARAMS]);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([{ userIds: [STUDENT] }]);
@@ -147,12 +171,12 @@ describe('экран «Оставить» — дело ждёт решения',
       expect(outcome).toEqual({
         kind: 'exited',
         exit: 'keptUntil',
-        data: { name: NAME, date: '27 дек.' },
+        data: { name: NAME, date: '27 дек.', record: '17 янв.' },
       });
     },
   );
 
-  test('Э-1. день без точки в краткой дате («27 мая») — точка конца фразы одна, своя', async () => {
+  test('Э-1. день без точки в краткой дате («27 мая») — внутри фразы без точки', async () => {
     const kit = kitOf();
     kit.ucs.answer(KeepStudentUcDef, () =>
       ok({ until: Date.UTC(2027, 4, 26, 19) }),
@@ -164,11 +188,11 @@ describe('экран «Оставить» — дело ждёт решения',
     expect(outcome).toEqual({
       kind: 'exited',
       exit: 'keptUntil',
-      data: { name: NAME, date: '27 мая.' },
+      data: { name: NAME, date: '27 мая', record: '17 янв.' },
     });
   });
 
-  test('Э-1. «🔕 Не напоминать» — keepStudent без срока, выход keptQuiet', async () => {
+  test('Э-1. «🔕 Не напоминать» — keepStudent без срока, выход keptQuiet с датой записи', async () => {
     const kit = kitOf();
     const screen = await open(kit);
 
@@ -178,7 +202,7 @@ describe('экран «Оставить» — дело ждёт решения',
     expect(outcome).toEqual({
       kind: 'exited',
       exit: 'keptQuiet',
-      data: { name: NAME },
+      data: { record: '17 янв.' },
     });
   });
 
@@ -227,12 +251,97 @@ describe('экран «Оставить» — дело ждёт решения',
     const screen = await open(kit);
 
     expect(dataOf(screen).name).toBe('Студент');
-    expect(await act(screen, 'silent')).toEqual({
+    expect(await act(screen, 'week')).toMatchObject({
       kind: 'exited',
-      exit: 'keptQuiet',
+      exit: 'keptUntil',
       data: { name: 'Студент' },
     });
   });
+});
+
+describe('экран «⏰ Напомнить позже» — сведения над сроками', () => {
+  test('Э-7. после предупреждения — день предупреждения рядом с днём записи', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(
+        idleOf({
+          lapse: {
+            warnAt: Date.UTC(2027, 0, 12, 19),
+            warned: true,
+            recordAt: Date.UTC(2027, 0, 16, 19),
+          },
+        }),
+      ),
+    );
+
+    const screen = await open(kit);
+
+    expect(dataOf(screen)).toEqual({ ...OPEN, warnedDay: '2027-01-13' });
+  });
+
+  test.each([
+    {
+      when: 'паузы не осталось — остаток 0 и срок потока',
+      pause: {
+        ...NO_PAUSE,
+        count: 3,
+        days: 30,
+        leftDays: 0,
+        offer: 'none',
+        noneReason: 'no_left',
+      },
+      expected: { leftDays: 0, termDays: 30 },
+    },
+    {
+      when: 'пауза кончилась сроком вчера — продлить можно, остаток',
+      pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23, offer: 'extend' },
+      expected: { leftDays: 23, termDays: 30 },
+    },
+    {
+      when: 'паузу взять нельзя не из-за остатка — сведения о паузе нет',
+      pause: { ...NO_PAUSE, offer: 'none', noneReason: 'session' },
+      expected: undefined,
+    },
+  ])('Э-7. $when', async ({ pause, expected }) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf({ pause })));
+
+    const screen = await open(kit);
+
+    expect(dataOf(screen).pause).toEqual(expected);
+  });
+
+  test('Э-7. дни — по зоне человека: западнее школы полночь школы — ещё вечер прежнего дня', async () => {
+    const kit = kitOf();
+    const screen = await kit.runtime.open(
+      KeepTermScreenDef.at(PARAMS),
+      RuntimeKit.options({
+        ...subjectContext(MENTOR),
+        timeZone: 'Europe/Moscow',
+      }),
+    );
+
+    expect(dataOf(screen)).toMatchObject({
+      recordDay: '2027-01-16',
+      remindWeek: '2026-12-27',
+      remindTwoWeeks: '2027-01-03',
+    });
+  });
+
+  test.each([
+    { lack: 'прогноза цепочки', extra: { lapse: undefined } },
+    { lack: 'сроков кнопок', extra: { keepEnds: undefined } },
+  ])(
+    'Э-7. дело ждёт без $lack — дефект чтения: экран отказывает',
+    async ({ extra }) => {
+      const kit = kitOf();
+      kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(extra)));
+
+      const screen = await open(kit);
+
+      expect(screen.view().status).toBe('refused');
+    },
+  );
 });
 
 /** Студент сам взял паузу по 30 дек.: взятие сняло отметки простоя. */
@@ -256,7 +365,7 @@ const ON_PAUSE_IDLE = {
   },
 };
 
-describe('экран «Оставить» — студент на паузе', () => {
+describe('экран «⏰ Напомнить позже» — студент на паузе', () => {
   test('Э-6. пауза идёт — состояние paused с последним днём паузы, действий решения нет', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(ON_PAUSE_IDLE)));
@@ -287,7 +396,7 @@ describe('экран «Оставить» — студент на паузе', (
   });
 });
 
-describe('экран «Оставить» — решать уже не нужно', () => {
+describe('экран «⏰ Напомнить позже» — решать уже не нужно', () => {
   const awaits = {
     idle: false,
     stalled: false,

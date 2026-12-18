@@ -248,7 +248,7 @@ const GROUP_REFS = { participantId: PARTICIPANT, userId: GROUP_USER } as const;
 /**
  * Простой записи у ментора — ответ `getStudentIdle` без шага и отметки
  * студента: дело ждёт с отметки ментору (`idleCase` домена — отметка есть,
- * «Оставить» нет или его срок вышел и отметка новее решения).
+ * «Напомнить позже» нет или его срок вышел и отметка новее решения).
  */
 const menteeIdleOf = (
   extra: Partial<OutputOf<typeof GetStudentIdleUcDef>>,
@@ -477,7 +477,7 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studentIdle,
-    name: 'всё заполнено: срок «Оставить» вышел, обход сообщил снова, прогноз',
+    name: 'всё заполнено: срок «Напомнить позже» вышел, обход сообщил снова, прогноз',
     viewer: MENTOR,
     refs: STUDY_REFS,
     answer: (kit) => {
@@ -506,7 +506,7 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studentIdle,
-    name: 'минимум: нет отметки студента, «Оставить» и прогноза',
+    name: 'минимум: нет отметки студента, «Напомнить позже» и прогноза',
     viewer: MENTOR,
     refs: STUDY_REFS,
     answer: (kit) => {
@@ -536,14 +536,14 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studentIdle,
-    name: 'после паузы, напоминание: срок «Оставить» вышел',
+    name: 'после паузы, напоминание: срок «Напомнить позже» вышел',
     viewer: MENTOR,
     refs: STUDY_REFS,
     answer: (kit) => {
       reply(
         kit,
         GetStudentIdleUcDef,
-        // Дело ментору — 14 дек. (2 дня после паузы), «Оставить» на день
+        // Дело ментору — 14 дек. (2 дня после паузы), «Напомнить позже» на день
         // тем же днём, напоминание — обход 15 дек.
         menteeIdleOf({
           ...AFTER_PAUSE_IDLE,
@@ -552,6 +552,33 @@ const CASES: readonly CardCase[] = [
           keep: {
             at: Date.UTC(2026, 11, 14, 5),
             until: Date.UTC(2026, 11, 14, 19),
+          },
+        }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'паузы в потоке не осталось: вместо совета о паузе — срок потока',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        menteeIdleOf({
+          mentorNoticedAt: NOW - DAY,
+          pause: {
+            ...NO_PAUSE,
+            count: 3,
+            days: 30,
+            leftDays: 0,
+            offer: 'none',
+            noneReason: 'no_left',
           },
         }),
       );

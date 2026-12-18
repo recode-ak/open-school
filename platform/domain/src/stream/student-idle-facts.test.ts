@@ -9,7 +9,7 @@ import { StudentAr } from './student/student.ar';
 import { completed, stored, T0 } from './student/student.fixture';
 import { StudentIdleFacts } from './student-idle-facts';
 
-// Факты простоя записи по её потоку — одни для обхода, сверки, «Оставить» и
+// Факты простоя записи по её потоку — одни для обхода, сверки, «Напомнить позже» и
 // чтения простоя: поток идёт, запись не ждёт итога по снимку потока, срок без
 // занятий — потока.
 describe('StudentIdleFacts.of', () => {

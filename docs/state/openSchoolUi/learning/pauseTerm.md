@@ -14,7 +14,7 @@
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md)
 - ← Включает: [Пауза в учёбе](takePause.md)
 - ← Ведёт на экран: [⏸ Продлить паузу](studyHub.md#extendPause), [⏸ Пауза](studyHub.md#pause), [⏸ Продлить паузу](index.md#studyStalledTask/extend), [⏸ Пауза](index.md#studyStalledTask/pause), [⏸ Пауза](index.md#studyStalledTask/take)
-- ← Ведёт на экран: [Скоро запишем «перестал учиться»](../streams/lapseWarning.md)
+- ← Ведёт на экран: [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), [Ментор знает о простое](../streams/studentKept.md)
 
 ## Состав
 

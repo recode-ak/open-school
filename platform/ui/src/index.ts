@@ -148,7 +148,10 @@ export { StreamEnrolledScreenDef } from './streams/enroll-in-stream/stream-enrol
 export { KeepStudentStoryDef } from './streams/keep-student/keep-student.story';
 export { KeepTermScreenDef } from './streams/keep-student/keep-term.screen';
 export { StudentIdleTaskPlugDef } from './streams/keep-student/student-idle-task.plug';
-export { StudentKeptNotificationDef } from './streams/keep-student/student-kept.notification';
+export {
+  STUDENT_KEPT_TEXTS,
+  StudentKeptNotificationDef,
+} from './streams/keep-student/student-kept.notification';
 export { LapseRecordedNotificationDef } from './streams/manage-stream/lapse-recorded.notification';
 export { LapseReportedNotificationDef } from './streams/manage-stream/lapse-reported.notification';
 export { LapseWarningNotificationDef } from './streams/manage-stream/lapse-warning.notification';

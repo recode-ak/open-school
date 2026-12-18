@@ -297,7 +297,7 @@ describe('StudentAr.takePause — что было у ментора до пау�
     });
   });
 
-  it('«Оставить» действует, дело не ждёт — «впервые» без отметки о деле', () => {
+  it('«Напомнить позже» действует, дело не ждёт — «впервые» без отметки о деле', () => {
     const ar = silent({
       notices: [mentorNotice(noticed)],
       mentorKeep: { at: noticed + DAY / 2 },

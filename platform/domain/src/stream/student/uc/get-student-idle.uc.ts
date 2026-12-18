@@ -4,13 +4,14 @@ import { StreamErrors } from '../../stream/stream.errors';
 import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentPolicy } from '../student.policy';
-import { CurrentStepVo } from '../student.types';
+import { CurrentStepVo, KeepEndsVo } from '../student.types';
 import { PauseEndsVo, PauseStateVo } from '../study-pauses.types';
 
 /**
  * Простой записи — одно чтение для карточек дел «Учёба стоит» и «не
  * занимается» и «Нового дела» обоих видов: дни, ждут ли дела (правило
- * `StudentAr`), отметки обхода, решение «Оставить», прогресс, текущий шаг и
+ * `StudentAr`), отметки обхода, решение «Напомнить позже» и сроки его кнопок
+ * (`StudentAr.keepEnds`, К3), прогресс, текущий шаг и
  * прогноз цепочки срока (`StudentAr.lapseOutlook`), пауза и последние дни
  * готовых сроков паузы (`StudentAr.pauseState`, `pauseEnds`), пауза простоя
  * и когда узнает ментор (`StudentAr.idleState`), с какого дня паузы и какой
@@ -21,7 +22,7 @@ export const GetStudentIdleUcDef = UseCaseDef.define({
   name: 'getStudentIdle',
   label: 'Простой студента',
   description:
-    'Простой записи студента для дел «Учёба стоит» и «не занимается»: дни без занятий (без дней паузы), ждут ли дела, когда сообщено студенту и ментору, решение «Оставить», прогресс, текущий шаг, даты предупреждения и записи «перестал учиться», пауза, последние дни готовых сроков паузы, пауза нынешнего простоя, когда о простое узнает ментор, с какого последнего дня паузы ему придёт сообщение и какой день ему уже сообщён. Видят сам студент и ментор потока.',
+    'Простой записи студента для дел «Учёба стоит» и «не занимается»: дни без занятий (без дней паузы), ждут ли дела, когда сообщено студенту и ментору, решение «Напомнить позже» и сроки его кнопок, прогресс, текущий шаг, даты предупреждения и записи «перестал учиться», пауза, последние дни готовых сроков паузы, пауза нынешнего простоя, когда о простое узнает ментор, с какого последнего дня паузы ему придёт сообщение и какой день ему уже сообщён. Видят сам студент и ментор потока.',
   type: 'query',
   aggregate: StudentArDef,
   callers: ['user'],
@@ -49,14 +50,14 @@ export const GetStudentIdleUcDef = UseCaseDef.define({
     keep: v.pipe(
       v.optional(
         v.object({
-          at: F.timestamp('решения «Оставить»'),
+          at: F.timestamp('решения «Напомнить позже»'),
           until: v.optional(
             F.timestamp('с какого момента напомнить; нет — без срока'),
           ),
         }),
       ),
       v.description(
-        'Решение ментора «Оставить»; нет — не решал в этот простой',
+        'Решение ментора «Напомнить позже»; нет — не решал в этот простой',
       ),
     ),
     progress: v.pipe(
@@ -108,6 +109,7 @@ export const GetStudentIdleUcDef = UseCaseDef.define({
     ),
     pause: PauseStateVo,
     ends: v.optional(PauseEndsVo),
+    keepEnds: v.optional(KeepEndsVo),
   }),
   errors: [StudentErrors.NOT_FOUND, StreamErrors.NOT_FOUND],
 });

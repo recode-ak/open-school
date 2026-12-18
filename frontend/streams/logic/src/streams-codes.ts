@@ -383,7 +383,7 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
       async () =>
         new (
           await import('./keep-student/student-kept.ncode')
-        ).StudentKeptNotificationCode(),
+        ).StudentKeptNotificationCode(facts.schoolTimeZone),
     ),
     CodeLoader.screen(
       StreamIdleTermScreenDef,

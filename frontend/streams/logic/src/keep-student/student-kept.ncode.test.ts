@@ -5,7 +5,11 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
-import { StudyHubScreenDef, StudyStepScreenDef } from '@o-scl/ui';
+import {
+  PauseTermScreenDef,
+  StudyHubScreenDef,
+  StudyStepScreenDef,
+} from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import {
@@ -16,10 +20,13 @@ import {
 } from '../streams-world.test-kit';
 import { StudentKeptNotificationCode } from './student-kept.ncode';
 
-// Код уведомления студенту «Ментор оставил тебя» (событие `mentorKept`):
-// название потока (`getStream`) и текущий шаг (`getStudentIdle`) — от имени
-// студента-получателя. Ссылка «▶️ К учёбе» — шаг занятия текущего шага;
-// шага нет или простой не прочитан — «Моя учёба» с записью этого потока.
+// Код уведомления студенту «👤 Ментор знает…» (событие `mentorKept`):
+// название потока (`getStream`), текущий шаг, даты цепочки срока и пауза
+// (`getStudentIdle`) — от имени студента-получателя; даты — днями школы
+// (зона мира — `Asia/Oral`). Ссылка «▶️ К учёбе» — шаг занятия текущего
+// шага; шага нет или простой не прочитан — «Моя учёба» с записью этого
+// потока. Пауза в потоке осталась — её остаток и ссылка «⏸ Пауза» на экран
+// срока паузы; не осталось или простой не прочитан — ни того, ни другого.
 // Название не прочитано — данные без него. Тексты — снимки примеров.
 
 const STREAM = streamId(1);
@@ -36,11 +43,19 @@ const payload = {
   until: Date.UTC(2026, 11, 26, 19),
 } as const;
 
-const code = new StudentKeptNotificationCode();
+const code = new StudentKeptNotificationCode('Asia/Oral');
 
-/** Ответ `getStudentIdle` после «Оставить»: дело ментора не ждёт. */
+/** Предупреждение 13 мая, запись 17 мая — обходы 00:00 школы (UTC+5). */
+const LAPSE = {
+  warnAt: Date.UTC(2027, 4, 12, 19),
+  warned: false,
+  recordAt: Date.UTC(2027, 4, 16, 19),
+};
+
+/** Ответ `getStudentIdle` после «Напомнить позже»: дело ментора не ждёт. */
 const idleOf = (
   next?: typeof STEP & { lessonTitle: string; lessonIndex: number },
+  extra: Record<string, unknown> = {},
 ) => ({
   studentId: CANDIDATE_RECORD,
   userId: CANDIDATE_USER,
@@ -50,8 +65,19 @@ const idleOf = (
   idle: false,
   progress: { completed: 3, total: 12 },
   pause: NO_PAUSE,
+  lapse: LAPSE,
   ...(next === undefined ? {} : { next }),
+  ...extra,
 });
+
+const NEXT = { ...STEP, lessonTitle: 'Слои', lessonIndex: 2 };
+
+/** Даты цепочки днями школы. */
+const LAPSE_DAYS = {
+  warned: false,
+  warnDay: '2027-05-13',
+  recordDay: '2027-05-17',
+};
 
 const stubOf = () =>
   new ReadStub()
@@ -59,21 +85,25 @@ const stubOf = () =>
       GetStreamUcDef,
       ok(streamOf(1, { status: 'active', title: 'Поток 1' })),
     )
-    .answer(
-      GetStudentIdleUcDef,
-      ok(idleOf({ ...STEP, lessonTitle: 'Слои', lessonIndex: 2 })),
-    );
+    .answer(GetStudentIdleUcDef, ok(idleOf(NEXT)));
 
 const load = (stub: ReadStub) =>
   code.load(stub.notificationContext({ payload }));
 
 describe('studentKept — данные и ссылка', () => {
-  test('Н-1. название потока и текущий шаг — от имени получателя; ссылка — шаг занятия', async () => {
+  test('Н-1. название потока, текущий шаг, даты цепочки днями школы и остаток паузы — от имени получателя; ссылки — шаг занятия и экран срока паузы', async () => {
     const stub = stubOf();
 
     const loaded = await load(stub);
 
-    expect(loaded).toEqual(ok({ streamTitle: 'Поток 1', next: STEP }));
+    expect(loaded).toEqual(
+      ok({
+        streamTitle: 'Поток 1',
+        next: STEP,
+        lapse: LAPSE_DAYS,
+        pause: { leftDays: 30 },
+      }),
+    );
     expect(stub.calls).toEqual([
       { uc: 'getStream', input: { streamId: STREAM } },
       {
@@ -84,29 +114,100 @@ describe('studentKept — данные и ссылка', () => {
     const data = loaded.ok ? loaded.value : undefined;
     expect(code.links(data, payload)).toEqual([
       StudyStepScreenDef.at({ streamId: STREAM, ...STEP }),
+      PauseTermScreenDef.at({
+        streamId: STREAM,
+        studentId: CANDIDATE_RECORD,
+      }),
     ]);
   });
 
-  test.each([
-    { when: 'текущего шага нет', answer: ok(idleOf()) },
-    {
-      when: 'отказ чтения простоя',
-      answer: err(StudentErrors.NOT_FOUND.make()),
-    },
-  ])(
-    'Н-1. $when — ссылка на «Моя учёба» с записью потока',
-    async ({ answer }) => {
-      const stub = stubOf().answer(GetStudentIdleUcDef, answer);
+  test('Н-1. текущего шага нет — «▶️ К учёбе» на «Моя учёба» с записью потока, пауза на месте', async () => {
+    const stub = stubOf().answer(GetStudentIdleUcDef, ok(idleOf()));
 
-      const loaded = await load(stub);
+    const loaded = await load(stub);
 
-      expect(loaded).toEqual(ok({ streamTitle: 'Поток 1' }));
-      const data = loaded.ok ? loaded.value : undefined;
-      expect(code.links(data, payload)).toEqual([
-        StudyHubScreenDef.at({ streamId: STREAM }),
-      ]);
-    },
-  );
+    expect(loaded).toEqual(
+      ok({
+        streamTitle: 'Поток 1',
+        lapse: LAPSE_DAYS,
+        pause: { leftDays: 30 },
+      }),
+    );
+    const data = loaded.ok ? loaded.value : undefined;
+    expect(code.links(data, payload)).toEqual([
+      StudyHubScreenDef.at({ streamId: STREAM }),
+      PauseTermScreenDef.at({
+        streamId: STREAM,
+        studentId: CANDIDATE_RECORD,
+      }),
+    ]);
+  });
+
+  test('Н-1. отказ чтения простоя — ни дат, ни паузы: одна ссылка на «Моя учёба»', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      err(StudentErrors.NOT_FOUND.make()),
+    );
+
+    const loaded = await load(stub);
+
+    expect(loaded).toEqual(ok({ streamTitle: 'Поток 1' }));
+    const data = loaded.ok ? loaded.value : undefined;
+    expect(code.links(data, payload)).toEqual([
+      StudyHubScreenDef.at({ streamId: STREAM }),
+    ]);
+  });
+
+  test('Н-2. паузы в потоке не осталось — ни остатка, ни ссылки «⏸ Пауза»', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      ok(
+        idleOf(NEXT, {
+          pause: {
+            ...NO_PAUSE,
+            count: 2,
+            days: 30,
+            leftDays: 0,
+            offer: 'none',
+            noneReason: 'no_left',
+          },
+        }),
+      ),
+    );
+
+    const loaded = await load(stub);
+
+    const data = loaded.ok ? loaded.value : undefined;
+    expect(data?.pause).toBeUndefined();
+    expect(code.links(data, payload)).toEqual([
+      StudyStepScreenDef.at({ streamId: STREAM, ...STEP }),
+    ]);
+  });
+
+  test('Н-2. после предупреждения — день предупреждения, которое было', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      ok(idleOf(NEXT, { lapse: { ...LAPSE, warned: true } })),
+    );
+
+    const loaded = await load(stub);
+
+    expect(loaded.ok ? loaded.value.lapse : undefined).toEqual({
+      ...LAPSE_DAYS,
+      warned: true,
+    });
+  });
+
+  test('Н-2. прогноза цепочки нет — строки «📅» нет', async () => {
+    const stub = stubOf().answer(
+      GetStudentIdleUcDef,
+      ok(idleOf(NEXT, { lapse: undefined })),
+    );
+
+    const loaded = await load(stub);
+
+    expect(loaded.ok ? loaded.value.lapse : 'отказ').toBeUndefined();
+  });
 
   test('Н-1. отказ чтения потока — данные без названия, ссылка на шаг остаётся', async () => {
     const stub = stubOf().answer(
@@ -114,6 +215,8 @@ describe('studentKept — данные и ссылка', () => {
       err(CoreErrors.SERVER_INTERNAL.make()),
     );
 
-    expect(await load(stub)).toEqual(ok({ next: STEP }));
+    expect(await load(stub)).toEqual(
+      ok({ next: STEP, lapse: LAPSE_DAYS, pause: { leftDays: 30 } }),
+    );
   });
 });

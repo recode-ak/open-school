@@ -24,11 +24,11 @@ type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
 type Input = ParsedInputOf<typeof KeepStudentUcDef>;
 
 /**
- * «Оставить» студента: запись ищется по `studentId` и должна относиться к
- * потоку входа (адрес экрана не доверенный — чужая запись `NOT_FOUND`).
- * Срок — начало дня школы через дни `StudyTerm` (обход в 19:00 UTC — полночь
- * школы: дело откроется в начале названного дня); факты — как у обхода
- * (`StudentIdleFacts`); решение и отказы — `StudentAr.keep`.
+ * «Напомнить позже» о студенте: запись ищется по `studentId` и должна
+ * относиться к потоку входа (адрес экрана не доверенный — чужая запись
+ * `NOT_FOUND`). Срок `remindIn` разбирается в дни (`StudyTerm`); момент
+ * напоминания, решение и отказы — `StudentAr.keep` (то же правило отдаёт
+ * чтение `getStudentIdle.keepEnds`); факты — как у обхода (`StudentIdleFacts`).
  */
 export class KeepStudentUc extends UseCaseFromDef<
   typeof KeepStudentUcDef,
@@ -65,17 +65,14 @@ export class KeepStudentUc extends UseCaseFromDef<
         issues: [{ path: 'remindIn', message: 'Срок вне формата или границ' }],
       });
     }
-    const day = new SchoolDay(this.resolve.schoolZone);
-    const until =
-      days === undefined ? undefined : day.startOfDayAfter(at, days);
     const kept = student.keep(
-      until,
+      days,
       StudentIdleFacts.of(stream, student),
-      day,
+      new SchoolDay(this.resolve.schoolZone),
       at,
     );
     if (!kept.ok) return kept;
     uow.register(student, this.resolve.students);
-    return ok(until === undefined ? {} : { until });
+    return ok(kept.value);
   }
 }

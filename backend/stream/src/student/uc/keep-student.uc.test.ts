@@ -3,6 +3,7 @@ import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import type { Caller } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
+import { GetStudentIdleUc } from './get-student-idle.uc';
 import { KeepStudentUc } from './keep-student.uc';
 import {
   admin,
@@ -24,10 +25,11 @@ import {
   USER,
 } from './student-uc.fixture';
 
-// Д-13: «Оставить» — только ментор потока записи (`canKeep`); срок
+// Д-13: «Напомнить позже» — только ментор потока записи (`canKeep`); срок
 // `remindIn` → начало дня школы через N дней (зона фикстуры Asia/Oral,
-// UTC+5); факты — как у обхода. Правило и порядок отказов — `StudentAr.keep`
-// (`student.ar.test.ts`, Д-5, Д-6); здесь — проводка и коды.
+// UTC+5); факты — как у обхода. Правило срока, порядок отказов и сроки
+// чтения — `StudentAr.keep`, `keepEnds` (`student.ar.test.ts`, Д-5, Д-6,
+// Д-16); здесь — проводка, коды и одно правило с `getStudentIdle.keepEnds`.
 
 const NOW = T0 + 8 * DAY; // 2026-06-09 10:00 UTC = 15:00 школы
 const notices = [
@@ -82,6 +84,22 @@ describe('KeepStudentUc — решение ментора', () => {
     expect(env.ctx.published.map((e) => e.payload)).toEqual([
       { studentId: STUDENT, userId: USER, streamId: STREAM },
     ]);
+  });
+});
+
+describe('KeepStudentUc — срок тем же правилом, что getStudentIdle.keepEnds (К3)', () => {
+  it('«1w» и «2w» — until совпадает с keepEnds.week и twoWeeks в тот же момент', async () => {
+    const read = () =>
+      new GetStudentIdleUc(env.deps, StreamModuleDef).handle(
+        { streamId: STREAM, studentId: STUDENT },
+        mentor,
+        REQ,
+      );
+    const ends = expectOk(await read()).keepEnds;
+
+    expect(expectOk(await keep({ remindIn: '1w' })).until).toBe(ends?.week);
+    env.seedStudents(idle());
+    expect(expectOk(await keep({ remindIn: '2w' })).until).toBe(ends?.twoWeeks);
   });
 });
 

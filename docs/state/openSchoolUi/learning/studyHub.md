@@ -16,7 +16,7 @@
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
 - ← Включает: [Моя учёба](myStudy.md)
 - ← Ведёт на экран: [🎓 Моя учёба](../home/homeMenu.md#study), [🎓 Моя учёба](pauseTerm.md#toStudy), [🎓 Моя учёба](programStep.md#toStudy), [⏹ Завершить занятие](stepDone.md#end), [🎓 Моя учёба](stepDone.md#toStudy), [⏹ Завершить занятие](studyHub.md#endSession), [Открыть поток](studyHub.md#open), [🗂 Мои потоки](studyHub.md#toAll), [⬅️ К учёбе](studyProgress.md#toStudy), [⏹ Завершить занятие](studyStep.md#end), [🎓 Моя учёба](studyStep.md#toStudy)
-- ← Ведёт на экран: [Занятие скоро закроется](sessionReminder.md), [Занятие закрыто по таймеру](sessionTimedOut.md), [Заявка принята](../streams/enrollmentApproved.md), [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), [Ментор оставил в потоке](../streams/studentKept.md), [Возврат в поток](../streams/studentReinstated.md)
+- ← Ведёт на экран: [Занятие скоро закроется](sessionReminder.md), [Занятие закрыто по таймеру](sessionTimedOut.md), [Заявка принята](../streams/enrollmentApproved.md), [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), [Ментор знает о простое](../streams/studentKept.md), [Возврат в поток](../streams/studentReinstated.md)
 - ← Направляет исход: [Пауза в учёбе](takePause.md), [Запись на поток](../streams/enrollInStream.md)
 
 ## Состав

@@ -38,13 +38,14 @@ type Lapse = NonNullable<IdleAnswer['lapse']>;
  * бросок: экран задач отказывает целиком. Имя
  * студента — одно `getUsersByIds` (нет или отказ — «Студент»). О ком —
  * студент, с какого момента — отметка обхода ментору. Строки с датами
- * (отметка студента, решение «Оставить», прогноз цепочки срока — даты
+ * (отметка студента, решение «Напомнить позже», прогноз цепочки срока — даты
  * предупреждения студенту и записи «перестал учиться») — только на экране, по
- * зоне человека; строка «Нового дела» после истёкшего «Оставить» — «всё ещё не
- * занимается». Была пауза в нынешнем простое — строка «была пауза» с её
- * днём, дело студента — «Пауза закончилась», «Новое дело» — «была пауза по
- * …»; паузы в потоке были — строка пауз. «🤝 Оставить» — экран срока этой
- * записи.
+ * зоне человека; строка «Нового дела» после истёкшего «Напомнить позже» —
+ * «всё ещё не занимается». Совет о паузе — по `pause` чтения: можно взять —
+ * подсказать её студенту, не осталось — это со сроком потока, иначе нет. Была
+ * пауза в нынешнем простое — строка «была пауза» с её днём, дело студента —
+ * «Пауза закончилась», «Новое дело» — «была пауза по …»; паузы в потоке были
+ * — строка пауз. «⏰ Напомнить позже» — экран срока этой записи.
  *
  * @see ./student-idle-task.pcode.test.ts
  */
@@ -111,6 +112,7 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
             : DefText.fill(IDLE_PAUSE_TEXTS.wasPause, {
                 date: LocalZone.shortDay(pauseInIdleLastDay),
               }),
+        leftLine: StudentIdleTaskPlugCode.leftLine(pause),
         pausesLine: pause.count > 0 ? PausesInStream.line(pause) : '',
         stalledLine:
           zone === undefined || studentNoticedAt === undefined
@@ -123,7 +125,7 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
         keepLine:
           zone === undefined || keep === undefined
             ? ''
-            : `🤝 Решение «Оставить»: ${zone.formatShortDate(keep.at)}`,
+            : `⏰ Напомнить позже: ${zone.formatShortDate(keep.at)}`,
         lapseLine:
           zone === undefined || lapse === undefined
             ? ''
@@ -143,7 +145,18 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
   }
 
   /**
-   * Строка «Нового дела»: первый раз — «не занимается N дн.», после «Оставить»
+   * Совет о паузе под советом связаться: паузу можно взять (новую или
+   * продлить) — подсказать её студенту; не осталось — сказать это со сроком
+   * потока; взять нельзя по другой причине — строки нет.
+   */
+  private static leftLine(pause: IdleAnswer['pause']): string {
+    if (pause.offer !== 'none') return IDLE_PAUSE_TEXTS.advice;
+    if (pause.noneReason !== 'no_left') return '';
+    return `${DefText.fill(IDLE_PAUSE_TEXTS.noneLeft, { termDays: pause.termDays })}.`;
+  }
+
+  /**
+   * Строка «Нового дела»: первый раз — «не занимается N дн.», после «Напомнить позже»
    * — «всё ещё не занимается … Напоминаю»; после паузы — её день: в конце
    * строки без точки (её ставит «Новое дело»), перед «Напоминаю» — с ней.
    */

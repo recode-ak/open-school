@@ -44,7 +44,7 @@ const restore = (
 ) =>
   StudentAr.restore(stored(status, { steps: [issued(STEP_1, T0)], ...extra }));
 
-/** Цепочка простоя: отметки обоим, «Оставить», предупреждения о записи. */
+/** Цепочка простоя: отметки обоим, «Напомнить позже», предупреждения о записи. */
 const chain: Partial<StudentState> = {
   notices: [
     { kind: 'inactivity_warn_student', sentAt: T0 - 5 * DAY },

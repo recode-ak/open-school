@@ -94,21 +94,41 @@ describe('GetStudentIdleUc', () => {
       },
       ends: { week: '2026-06-16', twoWeeks: '2026-06-23', left: '2026-07-09' },
       mentorFromLastDay: '2026-06-10', // ментору сообщено — любая пауза с сегодня
+      // «Напомнить позже» возможно — сроки кнопок: 17 и 24 июня 00:00 школы
+      keepEnds: {
+        week: Date.UTC(2026, 5, 16, 19),
+        twoWeeks: Date.UTC(2026, 5, 23, 19),
+      },
     };
 
     expect(expectOk(await read(owner))).toEqual(expected);
     expect(expectOk(await read(mentor))).toEqual(expected);
   });
 
-  it('решение «Оставить» до срока — keep в ответе, дело ментора не ждёт', async () => {
+  it('решение «Напомнить позже» до срока — keep в ответе, дело ментора не ждёт, сроков keepEnds нет', async () => {
     const keep = { at: NOW - DAY, until: NOW + 6 * DAY };
     env.seedStudents(learner({ mentorKeep: keep }));
 
-    expect(expectOk(await read(mentor))).toMatchObject({
-      stalled: true,
-      idle: false,
-      keep,
-    });
+    const idle = expectOk(await read(mentor));
+
+    expect(idle).toMatchObject({ stalled: true, idle: false, keep });
+    expect(idle.keepEnds).toBeUndefined();
+  });
+
+  it('пауза идёт — сроков keepEnds нет («Напомнить позже» отказывает ON_PAUSE)', async () => {
+    env.seedStudents(
+      learner({
+        pauses: [
+          {
+            takenAt: NOW - DAY,
+            until: Date.UTC(2026, 5, 13, 19),
+            extensions: 0,
+          },
+        ],
+      }),
+    );
+
+    expect(expectOk(await read(mentor)).keepEnds).toBeUndefined();
   });
 
   it('ждёт итога — ни одно дело не ждёт, текущего шага нет', async () => {

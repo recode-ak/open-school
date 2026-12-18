@@ -10,9 +10,9 @@ import {
   StudyTerm,
 } from './study-term';
 
-// Д-1: разбор срока `Nd`/`Nw` с границами — один на «Оставить» (1–56 дней)
+// Д-1: разбор срока `Nd`/`Nw` с границами — один на «Напомнить позже» (1–56 дней)
 // и срок потока Ф5 (10–90 дней): границы — параметр.
-describe('StudyTerm.days — срок «Оставить» (1d–8w)', () => {
+describe('StudyTerm.days — срок «Напомнить позже» (1d–8w)', () => {
   test.each([
     ['5d', 5],
     ['2w', 14],
@@ -54,7 +54,7 @@ describe('StreamIdleTermVo — схема входа срока потока', (
   });
 });
 
-describe('KeepTermVo — схема входа «Оставить»', () => {
+describe('KeepTermVo — схема входа «Напомнить позже»', () => {
   test('срок в границах — принят, вне — отказ', () => {
     expect(v.safeParse(KeepTermVo, '2w').success).toBe(true);
     expect(v.safeParse(KeepTermVo, '9w').success).toBe(false);

@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/getStudentIdle` · открыт человеку
 
-Простой записи студента для дел «Учёба стоит» и «не занимается»: дни без занятий (без дней паузы), ждут ли дела, когда сообщено студенту и ментору, решение «Оставить», прогресс, текущий шаг, даты предупреждения и записи «перестал учиться», пауза, последние дни готовых сроков паузы, пауза нынешнего простоя, когда о простое узнает ментор, с какого последнего дня паузы ему придёт сообщение и какой день ему уже сообщён. Видят сам студент и ментор потока.
+Простой записи студента для дел «Учёба стоит» и «не занимается»: дни без занятий (без дней паузы), ждут ли дела, когда сообщено студенту и ментору, решение «Напомнить позже» и сроки его кнопок, прогресс, текущий шаг, даты предупреждения и записи «перестал учиться», пауза, последние дни готовых сроков паузы, пауза нынешнего простоя, когда о простое узнает ментор, с какого последнего дня паузы ему придёт сообщение и какой день ему уже сообщён. Видят сам студент и ментор потока.
 
 Код: `platform/domain/src/stream/student/uc/get-student-idle.uc.ts`, `backend/stream/src/student/uc/get-student-idle.uc.ts`
 
@@ -12,7 +12,7 @@
 
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND)
 - → Работает с агрегатом: [Студент](student.md)
-- ← Читает UC: [⏸ Пауза](../../openSchoolUi/learning/pauseTerm.md), [Учёба стоит](../../openSchoolUi/learning/index.md#studyStalledTask), [🤝 Оставить](../../openSchoolUi/streams/keepTerm.md), [Записали «перестал учиться»](../../openSchoolUi/streams/lapseRecorded.md), [Студент не занимается — скоро запись](../../openSchoolUi/streams/lapseReported.md), [Скоро запишем «перестал учиться»](../../openSchoolUi/streams/lapseWarning.md), [Студент на паузе](../../openSchoolUi/streams/pauseReported.md), [Студент не занимается](../../openSchoolUi/streams/index.md#studentIdleTask), [Ментор оставил в потоке](../../openSchoolUi/streams/studentKept.md), [Ты перестал учиться](../../openSchoolUi/streams/studentLapsed.md)
+- ← Читает UC: [⏸ Пауза](../../openSchoolUi/learning/pauseTerm.md), [Учёба стоит](../../openSchoolUi/learning/index.md#studyStalledTask), [⏰ Напомнить позже](../../openSchoolUi/streams/keepTerm.md), [Записали «перестал учиться»](../../openSchoolUi/streams/lapseRecorded.md), [Студент не занимается — скоро запись](../../openSchoolUi/streams/lapseReported.md), [Скоро запишем «перестал учиться»](../../openSchoolUi/streams/lapseWarning.md), [Студент на паузе](../../openSchoolUi/streams/pauseReported.md), [Студент не занимается](../../openSchoolUi/streams/index.md#studentIdleTask), [Ментор знает о простое](../../openSchoolUi/streams/studentKept.md), [Ты перестал учиться](../../openSchoolUi/streams/studentLapsed.md)
 
 ## Свойства
 
@@ -39,7 +39,7 @@
 | `idle` | boolean | да | дело «не занимается» ждёт ментора |
 | `studentNoticedAt` | integer | нет | Время когда студенту сообщено о простое |
 | `mentorNoticedAt` | integer | нет | Время когда ментору сообщено о простое |
-| `keep` | object (поля — в Def) | нет | Решение ментора «Оставить»; нет — не решал в этот простой |
+| `keep` | object (поля — в Def) | нет | Решение ментора «Напомнить позже»; нет — не решал в этот простой |
 | `progress` | object (поля — в Def) | да | Прогресс по программе потока |
 | `next` | object (поля — в Def) | нет | Текущий шаг живой записи; программа пройдена — пусто |
 | `lapse` | object (поля — в Def) | нет | Даты цепочки срока без занятий; на паузе — как если бы не вернулся к её концу (К6); нет — учёба не идёт или неизвестно начало простоя |
@@ -49,3 +49,4 @@
 | `pauseInIdleLastDay` | string | нет | Последний день паузы, кончившейся сроком в нынешнем простое — ГГГГ-ММ-ДД дня школы; при любом статусе записи |
 | `pause` | object (поля — в Def) | да | Пауза в учёбе: идущая, последняя, счёт и остаток за поток |
 | `ends` | object (поля — в Def) | нет | Последние дни готовых сроков паузы; неделя и две — если помещаются в остаток |
+| `keepEnds` | object (поля — в Def) | нет | Моменты напоминания для «Через неделю» и «Через две недели» — тем же правилом, что keepStudent; есть, пока «Напомнить позже» возможно |
