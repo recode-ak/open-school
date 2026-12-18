@@ -449,3 +449,45 @@ describe('StudentAr.keep — на паузе решать не о чем', () =>
     );
   });
 });
+
+describe('StudentAr.takePause — день после паузы, о которой ментору не сообщали', () => {
+  // Пауза 3–4 июня кончилась сроком; 5 июня — продление той же паузы. Порог
+  // — без неё самой: 7-й день от начала простоя (9 июня), а не 2 дня после
+  // её конца.
+  const until = ORAL.startOfDayAfter(AT, 2);
+  const ended = () =>
+    silent({
+      pauses: [
+        {
+          takenAt: AT,
+          until,
+          extensions: 0,
+          ended: { at: until, by: 'term' },
+        },
+      ],
+    });
+  const at = T0 + 4 * DAY;
+
+  it.each<[number, string, PauseMentorTold]>([
+    [4, '2026-06-08', 'none'],
+    [5, CASE_DAY, 'first'],
+  ])('продление на %i дн. — по %s: %s', (days, lastDay, mentor) => {
+    const ar = ended();
+
+    const extended = expectOk(
+      ar.takePause({ days, seenUntil: until }, LEARNING, ORAL, at),
+    );
+
+    expect(extended).toMatchObject({ result: 'extended', lastDay, mentor });
+    const reported = pull(ar).find(
+      ([name]) => name === StudentEvents.pauseReported.name,
+    );
+    expect(reported?.[1] ?? {}).not.toHaveProperty('previousLastDay');
+  });
+
+  it('экран срока — тот же день дела', () => {
+    expect(ended().pauseMentor(at, LEARNING, ORAL)).toEqual({
+      mentorFromLastDay: CASE_DAY,
+    });
+  });
+});
