@@ -1,6 +1,6 @@
 # Бриф Ф2 «Ждущий и потоки»
 
-**Вход:** [spec.md](../spec.md) — SC-4, SC-5, SC-6 (шаг 3, В4-A), SC-7, SC-8, SC-9, SC-10; критерии К-7 (сообщение), К-10…К-16; модель и трассировка — § 4; решения человека В4–В6 — § 5. [plan.md](../plan.md) — §§ 1, 3, 4 «Ф2», 5 (совместимость). Ф1 — [briefs/1-core.md](./1-core.md), её «Сдача» (что уже есть: поля дела, `TaskReminders`, `remindTasks`, `remindersDue`, `reminded`, `expire`). Режим — новое поведение. Образцы текста утверждены человеком: формулировки — дословно из spec, сдвиг — стоп.
+**Вход (после Ф1 — её «Сдача» в [briefs/1-core.md](./1-core.md)):** [spec.md](../spec.md) — SC-4, SC-5, SC-6 (шаг 3, В4-A), SC-7, SC-8, SC-9, SC-10; критерии К-7 (сообщение), К-10…К-16; модель и трассировка — § 4; решения человека В4–В6 — § 5. [plan.md](../plan.md) — §§ 1, 3, 4 «Ф2», 5 (совместимость). Ф1 — [briefs/1-core.md](./1-core.md), её «Сдача» (что уже есть: поля дела, `TaskReminders`, `remindTasks`, `remindersDue`, `reminded`, `expire`). Режим — новое поведение. Образцы текста утверждены человеком: формулировки — дословно из spec, сдвиг — стоп.
 
 **Навыки:** как Ф1 (`node_modules/dmg-core/docs/guides/index.md`, `node_modules/dmg-ui/docs/guides/index.md`, `docs/guides/architecture/rules.md`, `docs/guides/ops/commands.md`). TDD: тест и его запуск (красный, по делу) — раньше кода. Снимки — разница до `-u`, сверка с `CI=true`.
 
@@ -14,7 +14,7 @@
 
 ### `task` (домен и прикладной)
 
-- `TaskEvents.expired { kind, key, refs, executorId }` — выпускает `TaskAr.expire` (задание `remindTasks`, Ф1); описание — потребитель у владельца (отзывы).
+- `TaskEvents.expired { kind, key, refs, executorId }` — выпускает `TaskAr.expire` (задание `remindTasks`, Ф1: сейчас истёкшие закрываются в своей UoW без событий — добавить событие туда же); описание — потребитель у владельца (отзывы). Задачи без `expiresAt` (до выкатки) сверка закрывает как раньше — без сообщения.
 - `reminded` — без изменений; `first` (эпизод, Ф1) выбирает текст вести.
 
 ### `stream`
@@ -56,6 +56,7 @@
 
 - Концепция `platform/domain/docs/task.md` — § 23 (первый потребитель события задач у владельца), § 37 (напоминания от момента дела; `remindedAt`, `expiresAt`), § 41 (истёкшее закрывает `remindTasks`).
 - D-DEBT-55 (`docs/roadmap/debt/product.md:134`) — снять по критерию (тесты реакции и счёта есть).
+- `docs/roadmap/tasks-system.md`, «Открытые вопросы» п. 1–3 — ответ этой работы (сводка, повтор, без повторных окон), снятое напоминание организаторам — убрать.
 - `bun run docs:gen`; разница `docs/state/` — в коммит. Мутации — `bunx dmg-core mutate --report`, строки — в `mutations.md`.
 
 ## Что сдать
