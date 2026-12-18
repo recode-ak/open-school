@@ -259,19 +259,19 @@ export function changedPaths(root: string): string[] {
 }
 
 if (import.meta.main) {
-  // Тяжёлый прогон — под замком машины: замка у предка нет — перезапуск себя под ним
-  const lock = HeavyRunLock.fromEnv();
-  const plan = lock.plan();
-  if (plan === 'take') {
-    process.exit(await lock.run([process.execPath, ...process.argv.slice(1)]));
-  }
-  if (plan === 'none') console.error(lock.unlocked('гейт фазы'));
   const root = process.cwd();
   const notReady = FreshCopy.at(root).report();
   if (notReady) {
     console.error(notReady);
     process.exit(2);
   }
+  // Тяжёлый прогон — под замком машины: замок не взят выше — перезапуск себя под ним
+  const lock = HeavyRunLock.fromEnv();
+  const plan = lock.plan();
+  if (plan === 'take') {
+    process.exit(await lock.run([process.execPath, ...process.argv.slice(1)]));
+  }
+  if (plan === 'none') console.error(lock.unlocked('гейт фазы'));
   const gate = new PhaseGate(
     (await CheckSteps.load(root)).steps(),
     (step) => exec(step.cmd, root),

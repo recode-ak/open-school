@@ -10,8 +10,11 @@
  *
  * Вложенный захват того же файла (внешний `flock … bun run check`, шаг `test`
  * внутри `check`) повесил бы прогон: новый дескриптор ждёт замок, который
- * держит его же предок. Поэтому замок, который держит процесс-предок
- * (`/proc/locks`), второй раз не берётся.
+ * держит его же предок. Поэтому замок второй раз не берётся, если его взяла
+ * обёртка выше (метка `HEAVY_RUN_LOCK_HELD` в среде команды) или держит
+ * процесс-предок (`/proc/locks`, Linux) — внешний `flock <замок> <команда>`.
+ * Захват дескриптором (`exec 9>…; flock 9`) держит вышедший процесс — его
+ * не узнать, такой прогон ждёт сам себя.
  *
  * Запуск: `bun scripts/heavy-run-lock.ts <команда…>`; код выхода — команды.
  */
@@ -86,6 +89,8 @@ export class ProcLocks {
 /** Замок тяжёлого прогона: один на машину, имя — из привязки к среде */
 export class HeavyRunLock {
   static readonly ENV = 'HEAVY_RUN_LOCK';
+  /** Метка в среде команды под взятым замком: вложенный захват узнаётся и без `/proc` */
+  static readonly HELD_ENV = 'HEAVY_RUN_LOCK_HELD';
   static readonly FALLBACK = '/tmp/open-school-check.lock';
   /** Приставка скриптов `package.json`, идущих под замком */
   static readonly PREFIX = 'bun scripts/heavy-run-lock.ts';
@@ -99,6 +104,7 @@ export class HeavyRunLock {
       HeavyRunLock.path(env),
       Bun.which('flock'),
       ProcLocks.system(),
+      env,
     );
   }
 
@@ -106,6 +112,9 @@ export class HeavyRunLock {
     readonly path: string,
     private readonly flock: string | null,
     private readonly procs: ProcLocks,
+    private readonly env: Record<string, string | undefined> = {},
+    private readonly log: (line: string) => void = (line) =>
+      console.error(line),
   ) {}
 
   /** Держатели замка; файла ещё нет — никто */
@@ -119,6 +128,7 @@ export class HeavyRunLock {
 
   plan(): LockPlan {
     if (this.flock === null) return 'none';
+    if (this.env[HeavyRunLock.HELD_ENV] === this.path) return 'held';
     const ancestors = new Set(this.procs.ancestors(process.pid));
     return this.holders().some((pid) => ancestors.has(pid)) ? 'held' : 'take';
   }
@@ -131,11 +141,11 @@ export class HeavyRunLock {
   /** Команда под замком (или без него — по `plan`); код выхода — команды */
   async run(cmd: string[]): Promise<number> {
     const plan = this.plan();
-    if (plan === 'none') console.error(this.unlocked(cmd.join(' ')));
+    if (plan === 'none') this.log(this.unlocked(cmd.join(' ')));
     if (plan === 'take') {
       const busy = this.holders();
       if (busy.length > 0) {
-        console.error(
+        this.log(
           `heavy-run-lock: жду замок ${this.path} (держит pid ${busy.join(', ')})`,
         );
       }
@@ -146,6 +156,10 @@ export class HeavyRunLock {
       stdin: 'inherit',
       stdout: 'inherit',
       stderr: 'inherit',
+      env:
+        plan === 'take'
+          ? { ...process.env, [HeavyRunLock.HELD_ENV]: this.path }
+          : process.env,
     });
     return proc.exited;
   }

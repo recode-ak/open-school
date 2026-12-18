@@ -109,9 +109,25 @@ describe('HeavyRunLock', () => {
   });
 
   test('нет flock — none: команда идёт без замка, код — её', async () => {
-    const bare = new HeavyRunLock(lock, null, new ProcLocks(() => undefined));
+    const said: string[] = [];
+    const bare = new HeavyRunLock(
+      lock,
+      null,
+      new ProcLocks(() => undefined),
+      {},
+      (line) => said.push(line),
+    );
     expect(bare.plan()).toBe('none');
     expect(await bare.run(['sh', '-c', 'exit 4'])).toBe(4);
+    expect(said.join()).toContain('flock нет в PATH');
+  });
+
+  test('метка в среде — held и без /proc: обёртка выше уже держит этот замок', () => {
+    const noProc = new ProcLocks(() => undefined);
+    const marked = (held: string) =>
+      new HeavyRunLock(lock, 'flock', noProc, { HEAVY_RUN_LOCK_HELD: held });
+    expect(marked(lock).plan()).toBe('held');
+    expect(marked(dir.file('other.lock')).plan()).toBe('take');
   });
 });
 
@@ -136,7 +152,8 @@ describe('bun scripts/heavy-run-lock.ts <команда>', () => {
     return { stdout, stderr, code };
   };
 
-  test('чужой прогон держит замок — команда ждёт его конца и говорит, что ждёт', async () => {
+  test('чужой прогон держит замок — команда говорит, что ждёт, и идёт после его конца', async () => {
+    const go = dir.file('go');
     const mark = dir.file('released');
     const holder = Bun.spawn(
       [
@@ -144,19 +161,45 @@ describe('bun scripts/heavy-run-lock.ts <команда>', () => {
         env.HEAVY_RUN_LOCK as string,
         'sh',
         '-c',
-        `echo held; sleep 0.3; echo released > ${mark}`,
+        `echo held; while [ ! -f ${go} ]; do sleep 0.02; done; echo released > ${mark}`,
       ],
       { stdout: 'pipe' },
     );
-    const reader = holder.stdout.getReader();
-    expect(new TextDecoder().decode((await reader.read()).value)).toContain(
+    const held = holder.stdout.getReader();
+    expect(new TextDecoder().decode((await held.read()).value)).toContain(
       'held',
     );
 
-    const out = await run(['bun', CLI, 'cat', mark]);
-    expect(out).toMatchObject({ code: 0, stdout: 'released\n' });
-    expect(out.stderr).toContain('жду замок');
+    const proc = Bun.spawn(['bun', CLI, 'cat', mark], {
+      env,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    // Держатель отпускает замок, только когда обёртка сказала, что ждёт: без опоры на время
+    const said = proc.stderr.getReader();
+    let stderr = '';
+    while (!stderr.includes('жду замок')) {
+      const { value, done } = await said.read();
+      if (done) break;
+      stderr += new TextDecoder().decode(value);
+    }
+    expect(stderr).toContain('жду замок');
+    writeFileSync(go, '');
+
+    expect(await new Response(proc.stdout).text()).toBe('released\n');
+    expect(await proc.exited).toBe(0);
     expect(await holder.exited).toBe(0);
+  });
+
+  test('команда под взятым замком получает метку HEAVY_RUN_LOCK_HELD', async () => {
+    const out = await run([
+      'bun',
+      CLI,
+      'sh',
+      '-c',
+      'printf %s "$HEAVY_RUN_LOCK_HELD"',
+    ]);
+    expect(out).toMatchObject({ code: 0, stdout: env.HEAVY_RUN_LOCK });
   });
 
   test('внешний flock того же замка — прогон не виснет', async () => {
