@@ -9,7 +9,6 @@ import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
 import { Visible } from '@o-scl/fe-app';
 import {
   type EnrollmentRequestTaskPlugDef,
-  REQUEST_QUESTIONNAIRE_TEXTS,
   RequestQuestionnaireScreenDef,
 } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -112,9 +111,6 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
         name: user?.name ?? NO_NAME,
         streamTitle: stream.value.title,
         questionnaire,
-        questionnaireLine: questionnaire
-          ? REQUEST_QUESTIONNAIRE_TEXTS.line
-          : '',
       },
       take: { who: userId, since: request.requestedAt },
     };
