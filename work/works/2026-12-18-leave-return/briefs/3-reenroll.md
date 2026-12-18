@@ -115,3 +115,11 @@
 **Хвосты.**
 - Ф4: строка о группе в прощании набора (бриф Ф4: «Набор (Ф3) — его хвост + та же строка о группе»).
 - DISC-OS-55 (второй уход окна «ушёл» не открывает) задевает и путь «ушёл в наборе → записался → ушёл снова»: без ментора он стал проще — в итог работы.
+
+#### Ответ на стоп
+
+Решение менеджера — вариант A (отступления 1–4 приняты). `722125498`:
+- `StudentFateDqs.stillLeft({ studentId })` — запись события ухода в прочитанном составе всё ещё «ушёл»; записи нет в составе — «ушёл», как прежде (`platform/domain/src/peer-review/review-campaign/student-fate.dqs.ts`).
+- `CreateStudentCampaignEr`: событие `abandoned`, а запись уже «зачислен» или «учится» (повторная запись в наборе, возврат ментором) — успех без кампании и без события (`backend/peer-review/src/review-campaign/er/create-student-campaign.er.ts`). Описание Def и JSDoc обеих сторон (`createStudentCampaign`, `closeLeftCampaign`) — гонка закрыта и при возврате ментором; концепция `platform/domain/docs/peer-review.md` § «Открывает реакция»; `docs/state` — `bun run docs:gen`.
+- Красные до кода: 4 fail `stillLeft is not a function` (`student-fate.dqs.test.ts`), 2 fail ER «запись в составе — enrolled / active» — кампания создана (`Expected [] , Received [ {…} ]`); «запись — abandoned → кампания never_started» — зелёный сразу (страж прежнего пути).
+- Гейт `CI=true bun run check` на дереве `722125498` — 26.7 с, 7431 тест, 0 fail, все шаги без `Exited with code`.
