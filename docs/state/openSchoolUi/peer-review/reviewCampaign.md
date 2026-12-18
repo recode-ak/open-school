@@ -30,7 +30,7 @@
 ## Свойства
 
 - `hint`: Выбери, о ком расскажешь, пока окно открыто
-- `examples`: student, unnamed, dropped, neverStarted, mentor, mentorDropped, stopped, mentorStopped, closed, missing
+- `examples`: student, unnamed, dropped, neverStarted, mentor, mentorDropped, stopped, neverStartedStopped, mentorStopped, closed, missing
 
 ### `params`
 

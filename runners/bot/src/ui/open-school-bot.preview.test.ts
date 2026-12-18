@@ -388,6 +388,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ReviewCampaignScreenDef, 'mentor'],
   [ReviewCampaignScreenDef, 'mentorDropped'],
   [ReviewCampaignScreenDef, 'stopped'],
+  [ReviewCampaignScreenDef, 'neverStartedStopped'],
   [ReviewCampaignScreenDef, 'mentorStopped'],
   [ReviewCampaignScreenDef, 'closed'],
   [ReviewCampaignScreenDef, 'missing'],

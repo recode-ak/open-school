@@ -34,7 +34,7 @@
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [Окно отзывов](reviewCampaign.md) `reviewCampaign` | Кампания отзывов: прогресс автора и список адресатов, о ком можно написать. | hint: Выбери, о ком расскажешь, пока окно открыто; examples: student, unnamed, dropped, neverStarted, mentor, mentorDropped, stopped, mentorStopped, closed, missing |
+| [Окно отзывов](reviewCampaign.md) `reviewCampaign` | Кампания отзывов: прогресс автора и список адресатов, о ком можно написать. | hint: Выбери, о ком расскажешь, пока окно открыто; examples: student, unnamed, dropped, neverStarted, mentor, mentorDropped, stopped, neverStartedStopped, mentorStopped, closed, missing |
 | [Как писать отзыв](reviewGuide.md) `reviewGuide` | Справка по отзыву: что и как писать. Действий нет. | hint: Короткие принципы честного и полезного отзыва; examples: default |
 | [💬 Мои отзывы](reviewHub.md) `reviewHub` | Открытые окна отзывов автора: карточка на кампанию с прогрессом, листание страницами. | hint: Выбери окно и напиши отзыв, пока оно открыто; examples: empty, student, completed, mixed, stopped, unnamedSubject, paged |
 | [Отзыв](reviewInput.md) `reviewInput` | Ввод отзыва адресату в окне кампании, в том числе перезапись прежнего текста. | hint: Напиши отзыв — его видят все в школе, с твоим именем; primary: write; examples: toPeer, toMentorCompleted, toMentorDropped, toMentorNeverStarted, mentorToStudent, rewrite, rewriteUnnamed, rewriteLong, closed, missing, noRecipient |

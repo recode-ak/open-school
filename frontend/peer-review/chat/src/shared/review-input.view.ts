@@ -2,7 +2,12 @@ import { ReviewInputScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, TextTrimmer } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from './campaign-profiles';
 import { ReviewOptions } from './review-options';
-import { READERS_ONE, WINDOW_CLOSED_TEXT } from './review-texts';
+import {
+  READERS_NOTIFIED,
+  READERS_ONE,
+  READERS_WITH_MENTEE,
+  WINDOW_CLOSED_TEXT,
+} from './review-texts';
 
 /** Принципы полезного отзыва — общий блок экрана ввода. */
 const PRINCIPLES =
@@ -41,8 +46,16 @@ export const ReviewInputView = ScreenPresenter.of(ReviewInputScreenDef, {
     const profile = CampaignProfiles.of(review.context);
     const text = profile.askHeader(new TextBuilder(), review.title);
     const name = review.name ?? FALLBACK_NAMES[review.recipientRole];
-    // Кто прочтёт — до отправки, первой строкой после заголовка.
-    text.paragraph().text(`👁 ${READERS_ONE}`).paragraph();
+    // Кто прочтёт — до отправки, первой строкой после заголовка: ментору — и
+    // сам подопечный; студенту — и что адресату придёт уведомление (при
+    // перезаписи это сказано у кнопки ниже).
+    const readers =
+      review.myRole === 'mentor'
+        ? READERS_WITH_MENTEE
+        : review.currentText === undefined
+          ? READERS_NOTIFIED
+          : READERS_ONE;
+    text.paragraph().text(`👁 ${readers}`).paragraph();
     if (review.currentText === undefined) {
       profile.askPrompt(text, {
         myRole: review.myRole,

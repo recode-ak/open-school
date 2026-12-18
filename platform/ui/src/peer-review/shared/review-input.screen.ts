@@ -72,7 +72,7 @@ const params = (recipientId: string) => ({
 
 /**
  * Ввод отзыва адресату: текст отправляют сразу. Первый отзыв — исход `sent`,
- * перезапись — `updated`; закрытое окно — отключённое действие.
+ * перезапись — `updated`, тот же текст — `unchanged`; закрытое окно — отключённое действие.
  */
 export const ReviewInputScreenDef = ScreenDef.define({
   name: 'reviewInput',
@@ -131,6 +131,10 @@ export const ReviewInputScreenDef = ScreenDef.define({
     updated: {
       label: '✏️ Отзыв обновлён',
       description: 'Новый текст заменил прежний — адресату пришло уведомление.',
+    },
+    unchanged: {
+      label: '✏️ Отзыв не изменился',
+      description: 'Текст тот же — адресату ничего не пришло.',
     },
   },
   examples: {

@@ -36,6 +36,11 @@ export const WriteReviewsStoryDef = StoryDef.define({
       description: 'Новый текст заменил прежний — адресату пришло уведомление.',
       exits: [ReviewInputScreenDef.exits.updated],
     },
+    unchanged: {
+      label: '✏️ Отзыв не изменился',
+      description: 'Текст тот же — адресату ничего не пришло.',
+      exits: [ReviewInputScreenDef.exits.unchanged],
+    },
     mainMenu: {
       label: 'В главное меню',
       description: 'Человек открывает главное меню из хаба отзывов.',
