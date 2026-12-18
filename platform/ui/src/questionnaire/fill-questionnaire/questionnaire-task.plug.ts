@@ -10,7 +10,10 @@ import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { WISH_PENDING_NOTE } from '../../courses/shared/wish-data';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
-import { QUESTIONNAIRE_ABANDON_CONFIRM } from '../shared/questionnaire-data';
+import {
+  QUESTIONNAIRE_ABANDON_CONFIRM,
+  QUESTIONNAIRE_WORDS,
+} from '../shared/questionnaire-data';
 import { QuestionnaireScreenDef } from './questionnaire.screen';
 
 /** Целое от нуля. */
@@ -35,16 +38,12 @@ export const QuestionnaireTaskPlugDef = PlugDef.define({
   reads: [GetRespondentViewUcDef, GetCourseUcDef],
   data: v.object({
     questionnaireId: F.uuid('анкеты — адрес «Продолжить» и «Прервать»'),
-    about: v.pipe(
-      v.string(),
-      v.description(
-        'Название анкеты: «Анкета по курсу «…»»; курса нет или он не прочитан — «Анкета»',
-      ),
-    ),
-    courseLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка курса «📚 Курс: …»; курса нет или он не прочитан — пусто, строки нет',
+    courseTitle: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'Название курса анкеты; курса нет или он не прочитан — нет: анкета без курса и без строки «📚 Курс»',
+        ),
       ),
     ),
     remaining: count('Сколько вопросов анкеты осталось, считая текущий'),
@@ -52,8 +51,20 @@ export const QuestionnaireTaskPlugDef = PlugDef.define({
   }),
   texts: {
     title: '📝 Завершить анкету',
-    lines: [`{about} не закончена. ${WISH_PENDING_NOTE}`],
-    facts: ['{courseLine}', '❓ Осталось вопросов: {remaining} из {total}'],
+    lines: [
+      {
+        when: 'courseTitle',
+        text: `Анкета по курсу «{courseTitle}» не закончена. ${WISH_PENDING_NOTE}`,
+        else: `Анкета не закончена. ${WISH_PENDING_NOTE}`,
+      },
+    ],
+    facts: [
+      {
+        when: 'courseTitle',
+        text: `${QUESTIONNAIRE_WORDS.course} {courseTitle}`,
+      },
+      '❓ Осталось вопросов: {remaining} из {total}',
+    ],
   },
   variants: {
     continue: {

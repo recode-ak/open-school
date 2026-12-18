@@ -120,7 +120,7 @@ const act = (
   });
 
 describe('начатая анкета в «Моих задачах» — показ', () => {
-  test('анкета в работе: данные — анкета курса, курс, сколько осталось; варианты «Продолжить» и «Прервать»; дело о себе — take пуст', async () => {
+  test('анкета в работе: данные — название курса, сколько осталось; варианты «Продолжить» и «Прервать»; дело о себе — take пуст', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
@@ -136,8 +136,7 @@ describe('начатая анкета в «Моих задачах» — пок�
       take: {},
       data: {
         questionnaireId: QUESTIONNAIRE,
-        about: expect.stringContaining(COURSE.title),
-        courseLine: expect.stringContaining(COURSE.title),
+        courseTitle: COURSE.title,
         remaining: 3,
         total: 10,
       },
@@ -153,9 +152,8 @@ describe('начатая анкета в «Моих задачах» — пок�
 
     const screen = await open(kit);
 
-    expect(caseOf(screen)?.data).toMatchObject({
-      about: 'Анкета',
-      courseLine: '',
+    expect(caseOf(screen)?.data).toEqual({
+      questionnaireId: QUESTIONNAIRE,
       remaining: 3,
       total: 10,
     });
@@ -168,9 +166,10 @@ describe('начатая анкета в «Моих задачах» — пок�
 
     const screen = await open(kit);
 
-    expect(caseOf(screen)?.data).toMatchObject({
-      about: 'Анкета',
-      courseLine: '',
+    expect(caseOf(screen)?.data).toEqual({
+      questionnaireId: QUESTIONNAIRE,
+      remaining: 3,
+      total: 10,
     });
   });
 
