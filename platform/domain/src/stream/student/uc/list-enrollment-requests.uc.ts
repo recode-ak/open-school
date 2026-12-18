@@ -3,12 +3,13 @@ import * as v from 'valibot';
 import { StreamErrors } from '../../stream/stream.errors';
 import { StreamPolicy } from '../../stream/stream.policy';
 import { StudentArDef } from '../student.ar';
+import { ReturnRequestVo } from '../student.state';
 
 /**
  * Ждущие решения заявки потока и просьбы ушедших вернуться для его ментора
  * (`StreamPolicy.canDecideRequests`): `StreamMembersDqs.requests`, старые
  * первыми; `requestedAt` — момент подачи (`enrolledAt` заявки, дата просьбы),
- * `return` — просьба вернуться.
+ * `return` — просьба вернуться: день ухода и прошлый отказ — ментору для дела.
  */
 export const ListEnrollmentRequestsUcDef = UseCaseDef.define({
   name: 'listEnrollmentRequests',
@@ -29,7 +30,15 @@ export const ListEnrollmentRequestsUcDef = UseCaseDef.define({
           userId: F.uuid('подавшего заявку или просьбу'),
           requestedAt: F.timestamp('подачи заявки или просьбы'),
           return: v.optional(
-            F.boolean('просьба ушедшего вернуться, а не заявка'),
+            v.pipe(
+              v.object({
+                leftAt: F.timestamp('ухода из потока'),
+                lastDecline: v.optional(ReturnRequestVo.entries.declined),
+              }),
+              v.description(
+                'Просьба ушедшего вернуться, а не заявка: день ухода и прошлый отказ ментора (О-2); у заявки поля нет',
+              ),
+            ),
           ),
         }),
       ),

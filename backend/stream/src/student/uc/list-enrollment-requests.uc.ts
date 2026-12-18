@@ -48,7 +48,16 @@ export class ListEnrollmentRequestsUc extends UseCaseFromDef<
       .map(({ student, requestedAt, isReturn }) => {
         const { uuid, userId } = student.view();
         const request = { studentId: uuid, userId, requestedAt };
-        return isReturn ? { ...request, return: true } : request;
+        if (!isReturn) return request;
+        const leftAt = student.endedAt() ?? requestedAt;
+        const lastDecline = student.lastReturnDecline();
+        return {
+          ...request,
+          return: {
+            leftAt,
+            ...(lastDecline === undefined ? {} : { lastDecline }),
+          },
+        };
       });
     return ok({ requests });
   }

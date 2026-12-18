@@ -162,9 +162,9 @@ export class SyncStudentTasksJob extends JobFromDef<
     streams: ReadonlyMap<string, StreamAr>,
   ): Sync['items'] {
     return returns.flatMap((student) => {
-      const { uuid, userId, streamId, returnRequest } = student.view();
+      const { uuid, userId, streamId } = student.view();
       const mentorId = streams.get(streamId)?.mentorId();
-      const since = returnRequest?.pendingAt;
+      const since = student.pendingReturnAt();
       if (mentorId === undefined || since === undefined) return [];
       return [
         {

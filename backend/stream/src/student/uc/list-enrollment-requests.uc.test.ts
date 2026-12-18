@@ -81,7 +81,7 @@ describe('ListEnrollmentRequestsUc', () => {
     });
   });
 
-  it('ждущая просьба ушедшего — среди заявок с признаком return, момент — подача просьбы; отклонённая просьба — нет', async () => {
+  it('ждущая просьба ушедшего — среди заявок со сведениями return (день ухода), момент — подача просьбы; отклонённая просьба — нет', async () => {
     env = makeEnv();
     env.seedStreams(streamOf('active'));
     env.seedStudents(
@@ -103,12 +103,38 @@ describe('ListEnrollmentRequestsUc', () => {
         studentId: testUuid(8),
         userId: testUuid(108),
         requestedAt: T0 + 2 * DAY,
-        return: true,
+        return: { leftAt: T0 + DAY },
       },
       {
         studentId: testUuid(1),
         userId: testUuid(101),
         requestedAt: T0 + 3 * DAY,
+      },
+    ]);
+  });
+
+  it('повторная просьба после отказа — в сведениях return прошлый отказ с датой и причиной (О-2)', async () => {
+    env = makeEnv();
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      row(8, 'abandoned', 0, {
+        returnRequest: {
+          at: T0 + 3 * DAY,
+          leftAt: T0 + DAY,
+          declined: { at: T0 + 2 * DAY, reason: 'Поток ушёл вперёд' },
+        },
+      }),
+    );
+
+    expect(expectOk(await list()).requests).toEqual([
+      {
+        studentId: testUuid(8),
+        userId: testUuid(108),
+        requestedAt: T0 + 3 * DAY,
+        return: {
+          leftAt: T0 + DAY,
+          lastDecline: { at: T0 + 2 * DAY, reason: 'Поток ушёл вперёд' },
+        },
       },
     ]);
   });

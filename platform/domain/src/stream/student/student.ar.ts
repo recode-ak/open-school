@@ -21,7 +21,6 @@ import {
   MODULE_OUTCOMES,
   type ModuleOutcome,
   type ReturnDecline,
-  ReturnRequestVo,
   type StudentNoticeKind,
   StudentState,
   type StudyPause,
@@ -244,8 +243,9 @@ type NextPreference = NonNullable<
 /**
  * Студент наружу: state без отметок простоя, решения «Напомнить позже»,
  * предупреждений о записи, сырых занятий и пауз (паузы — в чтениях
- * прогресса и простоя) плюс ответы вопросов агрегата. Просьба вернуться —
- * ответом (ждёт ли, прошлый отказ), без дня ухода.
+ * прогресса и простоя) плюс ответы вопросов агрегата. Просьбы вернуться в
+ * виде нет: причину отказа видят только сам человек и ментор — их чтения
+ * спрашивают агрегат (`pendingReturnAt`, `lastReturnDecline`).
  * Клиенты не разбирают `status` и занятия сами.
  */
 export const StudentView = v.pipe(
@@ -259,17 +259,6 @@ export const StudentView = v.pipe(
       'pauses',
       'returnRequest',
     ]).entries,
-    returnRequest: v.optional(
-      v.pipe(
-        v.object({
-          pendingAt: v.optional(F.timestamp('подачи ждущей просьбы вернуться')),
-          lastDecline: v.optional(ReturnRequestVo.entries.declined),
-        }),
-        v.description(
-          'Просьба вернуться: ждёт (дата подачи) и прошлый отказ ментора; нет — просьб не было',
-        ),
-      ),
-    ),
     session: StudySessionViewVo,
     outcome: v.pipe(
       v.object({
@@ -440,9 +429,15 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * нет или он раньше неё (отказ по прошлой просьбе).
    */
   hasPendingReturn(): boolean {
+    return this.pendingReturnAt() !== undefined;
+  }
+
+  /** Дата подачи ждущей просьбы вернуться; не ждёт — `undefined`. */
+  pendingReturnAt(): Timestamp | undefined {
     const request = this.state.returnRequest;
-    if (request === undefined) return false;
-    return request.declined === undefined || request.declined.at < request.at;
+    if (request === undefined) return undefined;
+    const { at, declined } = request;
+    return declined === undefined || declined.at < at ? at : undefined;
   }
 
   /**
@@ -734,7 +729,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Состояние наружу: state без `notices`, `mentorKeep`, `lapseWarnings`,
-   * `alumniReview`, `studySessions` и `pauses`, блок `session` и ответы вопросов.
+   * `alumniReview`, `studySessions`, `pauses` и `returnRequest`, блок
+   * `session` и ответы вопросов.
    */
   override view(): StudentView {
     return this.stateView();
@@ -1610,20 +1606,6 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.state.returnRequest?.leftAt ?? this.state.updatedAt;
   }
 
-  /** Просьба вернуться наружу: ждёт ли (дата подачи) и прошлый отказ. */
-  private returnView(): Pick<StudentView, 'returnRequest'> {
-    if (this.state.returnRequest === undefined) return {};
-    const lastDecline = this.lastReturnDecline();
-    return {
-      returnRequest: {
-        ...(this.hasPendingReturn()
-          ? { pendingAt: this.state.returnRequest.at }
-          : {}),
-        ...(lastDecline === undefined ? {} : { lastDecline }),
-      },
-    };
-  }
-
   private ref(): { studentId: string; userId: string; streamId: string } {
     return {
       studentId: this.state.uuid,
@@ -1697,7 +1679,6 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     } = structuredClone(this.state);
     return {
       ...rest,
-      ...this.returnView(),
       session: this.sessions().view(this.isInProgress(), at),
       outcome: {
         category: this.outcomeCategory(),

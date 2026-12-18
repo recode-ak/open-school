@@ -249,21 +249,22 @@ describe('StudentAr — запись без просьбы читается ка
   });
 });
 
-describe('StudentAr.view — просьба наружу', () => {
-  it('ждёт — дата просьбы; прошлый отказ — дата и причина; день ухода и сырое поле наружу не отдаются', () => {
-    expect(asking().view().returnRequest).toEqual({ pendingAt: ASKED });
-    expect(declined().view().returnRequest).toEqual({
-      lastDecline: { at: DECLINED, reason: 'Поток ушёл далеко вперёд' },
-    });
+describe('StudentAr.pendingReturnAt — дата ждущей просьбы', () => {
+  it('ждёт — дата подачи; отклонена или не было — нет; новая после отказа — её дата', () => {
+    expect(asking().pendingReturnAt()).toBe(ASKED);
+    expect(declined().pendingReturnAt()).toBeUndefined();
+    expect(left().pendingReturnAt()).toBeUndefined();
     const again = declined();
     expectOk(again.requestReturn(ASKED_AGAIN));
-    expect(again.view().returnRequest).toEqual({
-      pendingAt: ASKED_AGAIN,
-      lastDecline: { at: DECLINED, reason: 'Поток ушёл далеко вперёд' },
-    });
+    expect(again.pendingReturnAt()).toBe(ASKED_AGAIN);
   });
+});
 
-  it('просьбы не было — поля нет', () => {
-    expect('returnRequest' in left().view()).toBe(false);
+describe('StudentAr.view — просьба наружу не отдаётся', () => {
+  it('причина отказа — только самому человеку и ментору (план § 6): в виде записи поля нет', () => {
+    expect('returnRequest' in asking().view()).toBe(false);
+    expect(JSON.stringify(declined().view())).not.toContain(
+      'Поток ушёл далеко вперёд',
+    );
   });
 });

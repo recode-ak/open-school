@@ -65,8 +65,8 @@ export class StreamMembersDqs<R extends ReadonlyAr<StudentAr>> {
           StreamMembersDqs.awaitsDecision(student),
       )
       .map((student) => {
-        const { enrolledAt, returnRequest } = student.view();
-        const pendingAt = returnRequest?.pendingAt;
+        const { enrolledAt } = student.view();
+        const pendingAt = student.pendingReturnAt();
         return pendingAt === undefined
           ? { student, requestedAt: enrolledAt, isReturn: false }
           : { student, requestedAt: pendingAt, isReturn: true };
