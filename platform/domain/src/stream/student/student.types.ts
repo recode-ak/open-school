@@ -2,7 +2,7 @@ import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
 
 /** День простоя, с которого студенту открывается дело «Учёба стоит» (один раз на простой). */
-export const WARN_AFTER_DAYS = 5;
+export const WARN_AFTER_DAYS = 3;
 /** День простоя, с которого ментору открывается дело «не занимается» (один раз на простой). */
 export const REPORT_AFTER_DAYS = 7;
 /**

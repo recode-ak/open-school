@@ -1355,10 +1355,10 @@ describe('StudentAr — простой: обход', () => {
     ]);
   });
 
-  it('порог 5 дней: в 4 дня 23 ч сообщать нечего, в 5 дней — пора', () => {
+  it('порог 3 дня: в 2 дня 23 ч сообщать нечего, в 3 дня — пора', () => {
     const ar = restore('active');
-    expect(ar.needsInactivityNotice(at(5) - 3_600_000, LEARNING)).toBe(false);
-    expect(ar.needsInactivityNotice(at(5), LEARNING)).toBe(true);
+    expect(ar.needsInactivityNotice(at(3) - 3_600_000, LEARNING)).toBe(false);
+    expect(ar.needsInactivityNotice(at(3), LEARNING)).toBe(true);
   });
 
   it('sentAt округляется вниз до минуты (legacy slice(0,16))', () => {
@@ -1373,11 +1373,11 @@ describe('StudentAr — простой: обход', () => {
     const ar = restore('active', {
       steps: [completed(STEP_1, at(1), at(3))],
     });
-    expect(ar.needsInactivityNotice(at(7), LEARNING)).toBe(false); // 4 дня от шага
-    expect(ar.needsInactivityNotice(at(8), LEARNING)).toBe(true); // 5 дней
-    expectOk(ar.noticeInactivity(at(8), LEARNING, ORAL));
+    expect(ar.needsInactivityNotice(at(5), LEARNING)).toBe(false); // 2 дня от шага
+    expect(ar.needsInactivityNotice(at(6), LEARNING)).toBe(true); // 3 дня
+    expectOk(ar.noticeInactivity(at(6), LEARNING, ORAL));
     expect(pull(ar)).toEqual([
-      [StudentEvents.inactivityWarning.name, { ...ids, days: 5 }],
+      [StudentEvents.inactivityWarning.name, { ...ids, days: 3 }],
     ]);
   });
 
@@ -1385,8 +1385,8 @@ describe('StudentAr — простой: обход', () => {
     const ar = restore('active', {
       steps: [issued(STEP_2, at(4)), completed(STEP_1, at(0), at(2))],
     });
-    expect(ar.needsInactivityNotice(at(8), LEARNING)).toBe(false); // 4 дня от выдачи
-    expect(ar.needsInactivityNotice(at(9), LEARNING)).toBe(true);
+    expect(ar.needsInactivityNotice(at(6), LEARNING)).toBe(false); // 2 дня от выдачи
+    expect(ar.needsInactivityNotice(at(7), LEARNING)).toBe(true);
   });
 
   const studentMark = {

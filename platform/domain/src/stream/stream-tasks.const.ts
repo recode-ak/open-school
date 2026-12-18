@@ -12,7 +12,7 @@ export const STREAM_TASK_KINDS = {
   groupOutsider: 'stream.groupOutsider',
   /** Заявка в идущий поток ждёт решения ментора потока. */
   enrollmentRequest: 'stream.enrollmentRequest',
-  /** Учёба студента стоит с 5-го дня или пауза кончилась, а он не вернулся: дело самому студенту. */
+  /** Учёба студента стоит с 3-го дня или пауза кончилась, а он не вернулся: дело самому студенту. */
   studyStalled: 'stream.studyStalled',
   /** Студент не занимается с 7-го дня (после паузы — через 2 дня): дело ментору потока. */
   studentIdle: 'stream.studentIdle',
