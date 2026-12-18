@@ -35,7 +35,7 @@
 ### UI (`platform/ui/src/tasks`, `frontend/tasks`; `platform/ui/src/streams`, `frontend/streams`)
 
 - `TasksReminderNotificationDef` (`view-my-tasks/tasks-reminder.notification.ts`): `event: TaskEvents.remindersDue`, получатель `executorId`, `sockets: [{ socket: TaskKindSocketDef, at: 'cases' }]` — список показов; `data`: `cases[]` (показы по порядку `tasks`), `total`. Вклада или дела нет (решено/не отдаёт) — строки нет; не осталось ни одной — сообщения нет (уведомление пустым не уходит: проверь, как `dmg-ui` даёт «не слать», иначе — строка «📋 …» без строк недопустима → стоп и менеджеру).
-- Вид: SC-1 (несколько), SC-2 (одно — «▶️ К задаче» на дело, как `newCase`), > 10 — первые 10 и `и ещё N — в «Моих задачах»`. Строка — `notice` вклада, без него `title`; хвост ` — ждёт N дн.` по `take.since` (N — сутки вниз, как «⏳ Ждёт» экрана), нет `since` — без хвоста. Слова шапки и строки отзыва — по В5-A (выше).
+- Вид: SC-1 (несколько), SC-2 (одно — «📋 Мои задачи» — подпись одна на уведомление, решение координатора), > 10 — первые 10 и `и ещё N — в «Моих задачах»`. Строка — `notice` вклада, без него `title`; хвост ` — ждёт N дн.` по `take.since` (N — сутки вниз, как «⏳ Ждёт» экрана), нет `since` — без хвоста. Слова шапки и строки отзыва — по В5-A (выше).
 - Примеры уведомления: 3 дела, 1 дело, 12 дел, без `since`, длинная строка (CH-01, как `newCase` `long`), спецсимволы MarkdownV2.
 - `groupJoinRequestLingeringReminder` — удалить Def, код, вид, тесты, снимки, регистрацию; `GroupJoinRequestLingered` (подавшему) — не трогать. `listSchoolOrganizers` — `bunx dmg-core who-calls listSchoolOrganizers`: других нет — оставить (не мешает), запиши в сдачу.
 
