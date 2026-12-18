@@ -57,6 +57,8 @@ bun run check:w <путь>      # все три
 4. `bun run graph` — пишет `.dmg/graph.json` (не в git); без него `bun run docs:links` красный на путях к нему в документах.
 5. `bun run seed:fixtures` — сеет тестовый мир в `data/fixtures/` (не в git); без него `bun test` красный на `DataDirAudit` (`runners/assembly/src/infra/data-dir-audit.test.ts`: `ENOENT … data/fixtures/users`).
 
+**Снимок для ревью** (копия на коммите, `git worktree add --detach …`) — тоже свой `bun install`. `node_modules` ссылкой на другую копию не подставлять: пакеты рабочих областей (`@o-scl/*`) в нём — ссылки на исходники той копии, и межпакетные прогоны проверяют её код, а не снимок.
+
 ## Ветка работы
 
 Кто и когда обновляет ветку из `main`, сливает её и проверяет `main` — лист «Работы» основы (`node_modules/dmg-core/docs/product/works.md`, «Ветка работы»); здесь — команды школы.
