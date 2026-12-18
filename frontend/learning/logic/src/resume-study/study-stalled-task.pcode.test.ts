@@ -11,6 +11,7 @@ import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   MentoringUiModuleDef,
   MyTasksScreenDef,
+  PAUSE_TERM_TEXTS,
   PAUSE_TEXTS,
   PeerReviewUiModuleDef,
   StreamCardScreenDef,
@@ -389,11 +390,12 @@ describe('дело «Учёба стоит» — вид конца паузы', 
     },
   );
 
-  test('паузы не осталось — строка остатка «не осталось» со сроком потока, а не «осталось 0»', async () => {
+  test('паузы не осталось — остаток «не осталось» со сроком потока, а не «осталось 0»; пояснение — без паузы среди выходов, как на экране срока', async () => {
     const { screen } = await shownWith(endedIdle('none'));
 
     expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
       leftLine: DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
+      calmLine: PAUSE_TERM_TEXTS.noneLeftNext,
     });
   });
 

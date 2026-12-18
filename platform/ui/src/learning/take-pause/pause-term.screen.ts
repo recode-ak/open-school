@@ -227,7 +227,7 @@ export const PauseTermScreenDef = ScreenDef.define({
     term: {
       label: 'Срок паузы',
       description:
-        'Берёт или продлевает паузу готовым сроком строки (`takePause`): неделя, две недели или остаток.',
+        'Берёт или продлевает паузу готовым сроком строки (`takePause`): неделя, две недели, остаток или «как было» — прежний конец паузы, кончившейся занятием сегодня.',
       hint: 'Выбери, на сколько уходишь на паузу',
       uc: TakePauseUcDef,
       input: v.object({
@@ -526,6 +526,22 @@ export const PauseTermScreenDef = ScreenDef.define({
         view: 'new',
         before: '2026-12-10',
         days: 5,
+        left: 23,
+        term: 30,
+        terms: [...NEW_TERMS],
+      },
+    },
+    afterPauseWarned: {
+      label: 'Новая пауза после прошлой и предупреждения',
+      description:
+        'В этом простое уже была пауза по 10 дек., после неё пришло предупреждение 20 дек.: «Пауза была по …», дни до и после коротко и строка — что будет после паузы.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'new',
+        before: '2026-12-10',
+        days: 30,
+        warnedDay: '2026-12-20',
         left: 23,
         term: 30,
         terms: [...NEW_TERMS],

@@ -361,26 +361,28 @@ describe('экран паузы — счёт без пауз', () => {
     expect(data.warnedDay).toBe('2026-12-17');
   });
 
-  test('дней в счёте нет, паузы в простое и предупреждения не было — строк нет', async () => {
+  test('без паузы в простое и предупреждения — только дни в счёте', async () => {
     const data = dataOf(await open(kitOf(fresh(30), endsOf(30))));
-    const zero = await open(
-      (() => {
-        const kit = kitOf(fresh(30), endsOf(30));
-        kit.ucs.answer(GetStudentIdleUcDef, () =>
-          ok({
-            ...idleOf(fresh(30), endsOf(30)),
-            days: 0,
-            lapse: { warnAt: UNTIL, warned: false, recordAt: UNTIL },
-          }),
-        );
-        return kit;
-      })(),
-    );
 
     expect(data.days).toBe(2);
     expect('before' in data).toBe(false);
-    expect('days' in dataOf(zero)).toBe(false);
-    expect('warnedDay' in dataOf(zero)).toBe(false);
+    expect('warnedDay' in data).toBe(false);
+  });
+
+  test('дней в счёте нет и предупреждения не было — строк счёта нет', async () => {
+    const kit = kitOf(fresh(30), endsOf(30));
+    kit.ucs.answer(GetStudentIdleUcDef, () =>
+      ok({
+        ...idleOf(fresh(30), endsOf(30)),
+        days: 0,
+        lapse: { warnAt: UNTIL, warned: false, recordAt: UNTIL },
+      }),
+    );
+
+    const data = dataOf(await open(kit));
+
+    expect('days' in data).toBe(false);
+    expect('warnedDay' in data).toBe(false);
   });
 
   test('продление — строк счёта нет: их нет в образцах продления', async () => {

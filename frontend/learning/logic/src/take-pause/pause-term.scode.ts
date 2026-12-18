@@ -136,7 +136,11 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
         : {}),
       left: pause.leftDays,
       term: pause.termDays,
-      terms: PauseTermScreenCode.terms(idle.value, params.over === true),
+      terms: PauseTermScreenCode.terms(
+        idle.value,
+        params.over === true,
+        extendable?.ended === 'study',
+      ),
       ...(next === undefined
         ? {}
         : {
@@ -152,15 +156,14 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
   /**
    * Строки сроков: неделя и две недели — по дням домена; остаток — когда он
    * меньше двух недель или человек просил больше остатка, если такого срока
-   * среди готовых ещё нет. Взять паузу нельзя — строк нет.
+   * среди готовых ещё нет. Взять паузу нельзя — строк нет. `studied` —
+   * продлевается пауза, кончившаяся занятием (`extendable`): сроки от
+   * сегодня, подписи взятия — «ещё» не к месту.
    */
-  private static terms(idle: Idle, over: boolean): Term[] {
+  private static terms(idle: Idle, over: boolean, studied: boolean): Term[] {
     const { pause, ends } = idle;
     if (pause.offer === 'none' || ends === undefined) return [];
-    // Кончилась занятием — сроки от сегодня: подписи взятия, «ещё» не к месту.
-    const fromToday =
-      pause.offer === 'new' ||
-      (pause.current === undefined && pause.last?.endedBy === 'study');
+    const fromToday = pause.offer === 'new' || studied;
     const labels = TERM_LABELS[fromToday ? 'new' : 'extend'];
     const terms: Term[] = [];
     if (ends.asBefore !== undefined) {

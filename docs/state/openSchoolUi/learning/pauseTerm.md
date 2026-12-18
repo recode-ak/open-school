@@ -27,7 +27,7 @@
 |---|---|---|---|
 | <a id="drop"></a>🚪 Покинуть учёбу `openSchoolUi/learning/pauseTerm/drop` | Паузы не осталось: студент сам покидает учёбу в потоке (`dropStudent`) — то же подтверждение и итог, что у дела «Учёба стоит». | hint: Выйти из потока — прогресс останется; confirm: Покинуть учёбу?; confirmDescription: Прогресс сохранится, но ментор больше не будет тебя сопровождать. | → Вызывает UC: [Выйти из потока](../../open-school/stream/dropStudent.md) |
 | <a id="study"></a>▶️ К учёбе `openSchoolUi/learning/pauseTerm/study` | Паузы не осталось: шаг занятия текущего шага (сторис `resumeStudy`). | hint: Вернуться к учёбе с того шага, где остановился | → Ведёт на экран: [Шаг занятия](studyStep.md) |
-| <a id="term"></a>Срок паузы `openSchoolUi/learning/pauseTerm/term` | Берёт или продлевает паузу готовым сроком строки (`takePause`): неделя, две недели или остаток. | hint: Выбери, на сколько уходишь на паузу; input: { term: string } | → Вызывает UC: [Взять паузу в учёбе](../../open-school/stream/takePause.md) |
+| <a id="term"></a>Срок паузы `openSchoolUi/learning/pauseTerm/term` | Берёт или продлевает паузу готовым сроком строки (`takePause`): неделя, две недели, остаток или «как было» — прежний конец паузы, кончившейся занятием сегодня. | hint: Выбери, на сколько уходишь на паузу; input: { term: string } | → Вызывает UC: [Взять паузу в учёбе](../../open-school/stream/takePause.md) |
 | <a id="toStudy"></a>🎓 Моя учёба `openSchoolUi/learning/pauseTerm/toStudy` | Хаб учёбы записи — когда паузу взять нельзя. | hint: К своей учёбе в этом потоке | → Ведёт на экран: [🎓 Моя учёба](studyHub.md) |
 | <a id="write"></a>✍️ Свой срок `openSchoolUi/learning/pauseTerm/write` | Студент пишет свой срок сообщением: `5d` (дни) или `2w` (недели), от 1d до остатка; не по формату — замечание над видом экрана, ввод ждёт снова; больше остатка — отказ домена. | hint: Напиши срок: 5d — пять дней, 2w — две недели; input: { term: string } | → Вызывает UC: [Взять паузу в учёбе](../../open-school/stream/takePause.md) |
 
@@ -35,7 +35,7 @@
 
 - `hint`: Скажи, на сколько тебя не будет: пока пауза идёт, о простое не пишем
 - `primary`: write
-- `examples`: open, short, over, extend, dayAfter, studied, idleDays, afterPause, warned, noLeft, session, awaitsOutcome, notStarted, notStudying
+- `examples`: open, short, over, extend, dayAfter, studied, idleDays, afterPause, afterPauseWarned, warned, noLeft, session, awaitsOutcome, notStarted, notStudying
 
 ### `params`
 

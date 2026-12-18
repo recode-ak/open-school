@@ -343,6 +343,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [PauseTermScreenDef, 'idleDays'],
   [PauseTermScreenDef, 'afterPause'],
   [PauseTermScreenDef, 'warned'],
+  [PauseTermScreenDef, 'afterPauseWarned'],
   [StudyHubScreenDef, 'waiting'],
   [StudyHubScreenDef, 'programDone'],
   [StudyHubScreenDef, 'advanced'],
