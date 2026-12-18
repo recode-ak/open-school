@@ -43,6 +43,7 @@ export { GetGroupInviteUcDef } from './group-participant/uc/get-group-invite.uc'
 export { GetGroupJoinRequestUcDef } from './group-participant/uc/get-group-join-request.uc';
 export { GetGroupOutsiderUcDef } from './group-participant/uc/get-group-outsider.uc';
 export { GetGroupRequestLinkUcDef } from './group-participant/uc/get-group-request-link.uc';
+export { GetGroupStandingUcDef } from './group-participant/uc/get-group-standing.uc';
 export { KeepOutsiderUcDef } from './group-participant/uc/keep-outsider.uc';
 export { ListGroupOutsidersUcDef } from './group-participant/uc/list-group-outsiders.uc';
 export { ListJoinApprovalsUcDef } from './group-participant/uc/list-join-approvals.uc';

@@ -481,6 +481,15 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
+   * Когда организатор убрал запись при пересмотре выпускников; не убрана —
+   * `undefined`.
+   */
+  alumniRemovedAt(): Timestamp | undefined {
+    const review = this.state.alumniReview;
+    return review?.decision === 'removed' ? review.at : undefined;
+  }
+
+  /**
    * Хочет продолжить занятия: запись держит основание выпускника и
    * выбор «дальше» или «повторить». «Дальше» бывает только у `advanced` — это
    * решает `choosePreference`, вопрос читает уже записанное.

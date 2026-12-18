@@ -17,6 +17,12 @@ export type GroupFactsDeps = Pick<
   'schoolId' | 'school' | 'streams' | 'students' | 'participants'
 >;
 
+/** Человек: его записи студента и все факты оснований. */
+export type PersonBasis = {
+  readonly records: readonly StudentAr[];
+  readonly facts: GroupBasisFacts;
+};
+
 /** Участник группы без основания с его записями студента и фактами оснований. */
 export type OutsiderLoaded = GroupOutsiderCandidate & {
   readonly participant: GroupParticipantAr;
@@ -27,7 +33,7 @@ export type OutsiderLoaded = GroupOutsiderCandidate & {
 /**
  * Сборщик фактов человека группы студентов: единственное место
  * прикладного слоя, где из портов собираются роли школы, потоки с удалённой
- * темой и решение организатора о заявке. Шесть UC и query исключения по потоку
+ * темой и решение организатора о заявке. UC группы и query исключения по потоку
  * берут факты здесь; основания по ним решает `GroupBasesDqs`.
  *
  * Потоки с удалённой темой — только у выпускников: идущему студенту тема не
@@ -61,6 +67,22 @@ export class GroupFactsCollector {
     return {
       ...(await this.person(userId, records)),
       admittedByOrganizer: participant?.isAdmittedByOrganizer() === true,
+    };
+  }
+
+  /**
+   * Записи и все факты оснований человека по id: запись участника и записи
+   * студента читаются вместе. Одна загрузка для своих чтений о группе —
+   * ссылки в группу и основания остаться.
+   */
+  async ofPerson(userId: string): Promise<PersonBasis> {
+    const [participant, records] = await Promise.all([
+      this.participantOf(userId),
+      this.deps.students.findByUser(userId),
+    ]);
+    return {
+      records,
+      facts: await this.basis(userId, records, participant),
     };
   }
 

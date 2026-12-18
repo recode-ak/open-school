@@ -8,7 +8,10 @@ import type { GroupBasisFacts, GroupMemberTarget } from './student-group.types';
  * DQS «кого исключить из группы студентов» (DOM-07): ушёл с потока — исключают
  * пользователя его записи, если у него нет основания остаться. Основания
  * решает `GroupBasesDqs`; цель берётся из записи, поэтому устаревшее событие не
- * исключает вернувшегося.
+ * исключает вернувшегося. «Убрать» при пересмотре выпускников даёт событие на
+ * каждую запись человека, а вывод один (П-7): цель — только у записи, которую
+ * убрали последней (тот же момент — меньший id), — по ней же уходит одно
+ * сообщение о выводе.
  */
 export class GroupExclusionsDqs {
   private readonly bases: GroupBasesDqs;
@@ -21,7 +24,7 @@ export class GroupExclusionsDqs {
    */
   constructor(
     private readonly left: ReadonlyAr<StudentAr> | undefined,
-    userRecords: readonly ReadonlyAr<StudentAr>[],
+    private readonly userRecords: readonly ReadonlyAr<StudentAr>[],
     facts: GroupBasisFacts,
   ) {
     this.bases = new GroupBasesDqs(userRecords, facts);
@@ -31,6 +34,22 @@ export class GroupExclusionsDqs {
   exclusions(): GroupMemberTarget[] {
     if (this.left === undefined) return [];
     if (this.bases.hasBasis()) return [];
+    if (!this.decides(this.left)) return [];
     return [{ community: STUDENT_GROUP_KEY, person: this.left.view().userId }];
+  }
+
+  /**
+   * Запись решает вывод: не убрана при пересмотре (уход, смена выбора) или
+   * убрана последней среди убранных записей человека; в один момент — с
+   * меньшим id.
+   */
+  private decides(record: ReadonlyAr<StudentAr>): boolean {
+    const at = record.alumniRemovedAt();
+    if (at === undefined) return true;
+    return this.userRecords.every((other) => {
+      const otherAt = other.alumniRemovedAt();
+      if (otherAt === undefined || other.uuid === record.uuid) return true;
+      return at > otherAt || (at === otherAt && record.uuid < other.uuid);
+    });
   }
 }
