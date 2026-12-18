@@ -53,7 +53,7 @@
 - Код — только `platform/domain/src/stream/student/` (и новые файлы там); документы — `platform/domain/docs/stream.md`, `docs/state/` (генерация), строки T-DEBT-27 в `docs/roadmap/debt/tests.md`. Другие модули, UI, прикладной слой — не трогать; правка нужна — стоп.
 - `node_modules` не править; деструктивный git — нет; `data/` — не трогать.
 
-## Сдача
+## Что сдать
 
 - `CI=true bun run check` — pass; время и число тестов (база — 7208 тестов, 39 с).
 - Строк в `student.ar.ts` до и после; новые файлы и их строки.
