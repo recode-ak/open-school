@@ -1,6 +1,6 @@
 # Бриф Ф1 «Ядро касаний и сводка»
 
-**Вход:** [spec.md](../spec.md) — SC-1, SC-2, SC-3, SC-6; критерии К-1…К-9, К-15 (домен); модель и трассировка — § 4. [plan.md](../plan.md) — §§ 1, 3, 4 «Ф1», 5. Факты кода — [reviews/facts.md](../reviews/facts.md). Режим — новое поведение. Образцы текста утверждены человеком: формулировки — дословно из spec, сдвиг — стоп. **Слова сводки ждут ответа человека на В5** (spec § 5): домен и прикладной слой от него не зависят; перед UI-снимками спроси менеджера ответ.
+**Вход:** [spec.md](../spec.md) — SC-1, SC-2, SC-3, SC-6; критерии К-1…К-9, К-15 (домен); модель и трассировка — § 4. [plan.md](../plan.md) — §§ 1, 3, 4 «Ф1», 5. Факты кода — [reviews/facts.md](../reviews/facts.md). Режим — новое поведение. Образцы текста утверждены человеком: формулировки — дословно из spec, сдвиг — стоп. **В5 решён (A, spec § 5):** шапка «📋 Ждут тебя — N дела:» / «📋 Ждёт тебя: …»; `notice` отзывов — «окно закроется через {daysLeft} дн» (`mentor-review-task.plug.ts:63`, `subject-reviews-task.plug.ts:72`; меняет и строку «Нового дела» — снимки `newCase` отзывов сдвигаются ровно на это). В4 (сообщение о закрытии окна) и В6 (весть ждущему) — Ф2; событие `task.task.expired` — Ф2.
 
 **Навыки:** домен и прикладной — `node_modules/dmg-core/docs/guides/index.md` (задание — `docs/guides/job.md`); UI и каналы — `node_modules/dmg-ui/docs/guides/index.md` (место на уведомлении — `docs/guides/service-module.md`); правила проекта — `docs/guides/architecture/rules.md`; команды — `docs/guides/ops/commands.md`. Код — классы с ответственностью и API, типы — в `*.types.ts`. `biome check` и `tsc --noEmit` не глушить. TDD: тест и его запуск (красный, по делу) — раньше кода.
 
@@ -35,7 +35,7 @@
 ### UI (`platform/ui/src/tasks`, `frontend/tasks`; `platform/ui/src/streams`, `frontend/streams`)
 
 - `TasksReminderNotificationDef` (`view-my-tasks/tasks-reminder.notification.ts`): `event: TaskEvents.remindersDue`, получатель `executorId`, `sockets: [{ socket: TaskKindSocketDef, at: 'cases' }]` — список показов; `data`: `cases[]` (показы по порядку `tasks`), `total`. Вклада или дела нет (решено/не отдаёт) — строки нет; не осталось ни одной — сообщения нет (уведомление пустым не уходит: проверь, как `dmg-ui` даёт «не слать», иначе — строка «📋 …» без строк недопустима → стоп и менеджеру).
-- Вид: SC-1 (несколько), SC-2 (одно — «▶️ К задаче» на дело, как `newCase`), > 10 — первые 10 и `и ещё N — в «Моих задачах»`. Строка — `notice` вклада, без него `title`; хвост ` — ждёт N дн.` по `take.since` (N — сутки вниз, как «⏳ Ждёт» экрана), нет `since` — без хвоста. Слова шапки и строки отзыва — **по ответу В5**.
+- Вид: SC-1 (несколько), SC-2 (одно — «▶️ К задаче» на дело, как `newCase`), > 10 — первые 10 и `и ещё N — в «Моих задачах»`. Строка — `notice` вклада, без него `title`; хвост ` — ждёт N дн.` по `take.since` (N — сутки вниз, как «⏳ Ждёт» экрана), нет `since` — без хвоста. Слова шапки и строки отзыва — по В5-A (выше).
 - Примеры уведомления: 3 дела, 1 дело, 12 дел, без `since`, длинная строка (CH-01, как `newCase` `long`), спецсимволы MarkdownV2.
 - `groupJoinRequestLingeringReminder` — удалить Def, код, вид, тесты, снимки, регистрацию; `GroupJoinRequestLingered` (подавшему) — не трогать. `listSchoolOrganizers` — `bunx dmg-core who-calls listSchoolOrganizers`: других нет — оставить (не мешает), запиши в сдачу.
 
