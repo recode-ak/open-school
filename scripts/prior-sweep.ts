@@ -31,7 +31,7 @@ export const PRIOR_SWEEP_AT = { hour: 19, minute: 0 } as const;
  * читает прежний код, и пауза в простое ему неизвестна — дни он считает без
  * вычета пауз. Чистое правило над входом с диска, без чтений и записи;
  * порядок проверок — как в `StudentAr.dueNotices`/`lapseStep`/`lapseOutlook`
- * `v0.28.0`.
+ * `v0.28.0` (теперь — `StudentIdleChain`, `student-idle-chain.ts`).
  */
 export class PriorSweep {
   private constructor(private readonly idle: PriorIdle) {}

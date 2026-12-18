@@ -1621,8 +1621,10 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Идущая в `at` пауза записи (`StudyPauses.currentOf`); читают и правила
-   * записи, и состав потока (положение «на паузе»).
+   * Идущая в `at` пауза записи (`StudyPauses.currentOf`); читают
+   * `resumeStudy` и чтения потока и студента (положение «на паузе»). Правила
+   * записи (`StudentIdleChain`, `MentorKeepRule`, `StudyPauseRule`) берут её
+   * у `StudyPauses.currentOf` сами.
    */
   pauseAt(at: Timestamp): StudyPause | undefined {
     return StudyPauses.currentOf(this.state.pauses ?? [], at);

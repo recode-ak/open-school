@@ -1,5 +1,9 @@
 import type { ErrorOf } from 'dmg-core';
 import type { StudentErrors } from './student.errors';
+import type { StudentState } from './student.state';
+
+/** Поля записи, которые читает правило «Напомнить позже» (`MentorKeepRule`). */
+export type KeepRecord = Pick<StudentState, 'status' | 'pauses'>;
 
 /** Отказы «Напомнить позже» по порядку (`MentorKeepRule.keepRefusal`). */
 export type KeepError =

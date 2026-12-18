@@ -1,9 +1,8 @@
 import type { Result, Timestamp } from 'dmg-core';
 import type { SchoolDay } from '../school-day';
 import { KEEP_PRESET_DAYS } from '../study-term';
-import type { KeepError } from './mentor-keep-rule.types';
+import type { KeepError, KeepRecord } from './mentor-keep-rule.types';
 import { StudentErrors } from './student.errors';
-import type { StudentState } from './student.state';
 import type { InactivityFacts, KeepEnds } from './student.types';
 import type { StudentIdleChain } from './student-idle-chain';
 import { StudyPauses } from './study-pauses';
@@ -18,7 +17,7 @@ const { ALREADY_KEPT, AWAITS_OUTCOME, IDLE_RESUMED, NOT_STUDYING, ON_PAUSE } =
  */
 export class MentorKeepRule {
   constructor(
-    private readonly state: Pick<StudentState, 'status' | 'pauses'>,
+    private readonly state: KeepRecord,
     private readonly idle: StudentIdleChain,
   ) {}
 

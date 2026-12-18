@@ -1,4 +1,16 @@
-import type { StudyPause } from './student.state';
+import type { StudentState, StudyPause } from './student.state';
+
+/** Поля записи, которые читает правило простоя (`StudentIdleChain`). */
+export type IdleRecord = Pick<
+  StudentState,
+  | 'status'
+  | 'enrolledAt'
+  | 'activeSince'
+  | 'notices'
+  | 'mentorKeep'
+  | 'lapseWarnings'
+  | 'pauses'
+>;
 
 /**
  * Что обходу пора сделать с цепочкой срока без занятий: предупредить

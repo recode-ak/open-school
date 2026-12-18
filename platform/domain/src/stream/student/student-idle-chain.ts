@@ -15,23 +15,15 @@ import {
   type StalledSweep,
   WARN_AFTER_DAYS,
 } from './student.types';
-import type { DueNotices, LapseStep } from './student-idle-chain.types';
+import type {
+  DueNotices,
+  IdleRecord,
+  LapseStep,
+} from './student-idle-chain.types';
 import { StudyPauses } from './study-pauses';
 import type { PauseMentorTold } from './study-pauses.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Поля записи, которые читает правило простоя. */
-type IdleRecord = Pick<
-  StudentState,
-  | 'status'
-  | 'enrolledAt'
-  | 'activeSince'
-  | 'notices'
-  | 'mentorKeep'
-  | 'lapseWarnings'
-  | 'pauses'
->;
 
 /**
  * Простой записи и цепочка «перестал учиться» — одно правило для обхода
