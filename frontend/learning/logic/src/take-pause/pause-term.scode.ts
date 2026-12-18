@@ -1,7 +1,6 @@
 import {
   GetStreamUcDef,
   GetStudentIdleUcDef,
-  type PauseState,
   StudentErrors,
   type TakePauseUcDef,
 } from '@o-scl/domain/stream/contract';
@@ -24,6 +23,7 @@ import {
   type StepContext,
 } from 'dmg-ui';
 import * as v from 'valibot';
+import { ExtendablePause } from '../shared/extendable-pause';
 
 type Screen = typeof PauseTermScreenDef;
 type Data = DataOf<Screen>;
@@ -127,7 +127,7 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
     const { pause, next, mentorFromLastDay, mentorToldLastDay } = idle.value;
     const view = pause.offer;
     const mentorKnows = idle.value.mentorNoticedAt !== undefined;
-    const extendable = PauseTermScreenCode.extendable(pause);
+    const extendable = ExtendablePause.of(pause);
     return ok({
       title: stream.value.title,
       view,
@@ -208,24 +208,6 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
       });
     }
     return terms;
-  }
-
-  /**
-   * Продлеваемая пауза вида «продлить»: идущая, иначе последняя — она
-   * кончилась сегодня (сроком или занятием, правило домена в `offer`). Её
-   * конец — `seenUntil` решения.
-   */
-  private static extendable(
-    pause: PauseState,
-  ): Pick<Data, 'ended' | 'lastDay' | 'until'> | undefined {
-    if (pause.offer !== 'extend') return undefined;
-    const { current, last } = pause;
-    if (current !== undefined) {
-      return { lastDay: current.lastDay, until: current.until };
-    }
-    if (last === undefined) return undefined;
-    const ended = last.endedBy === 'study' ? 'study' : 'term';
-    return { ended, lastDay: last.lastDay, until: last.until };
   }
 
   /**
