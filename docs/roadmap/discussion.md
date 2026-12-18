@@ -322,12 +322,12 @@
 
 ### DISC-OS-60. Мелкие кандидаты Т3 «Решения ментора»
 - **Откуда:** брифы, сдачи и ревью Ф3–Ф7 Т3 (в git до `75aeb84ef`: `work/archive/2026-12-13-tasks-mentor/journal.md`, «Кандидаты»), собрано при закрытии работы, 2026-12-16.
-- **Суть:** восемь мелких мест, каждое меньше фазы; людям не видны или видны редко. Решать при следующей правке соседнего кода.
+- **Суть:** семь мелких мест, каждое меньше фазы; людям не видны или видны редко. Решать при следующей правке соседнего кода.
 - **Сейчас и альтернатива:**
   1. Описание `ownerInfo` анкеты исправлено только в `questionnaire.state.ts`; копии — `platform/domain/src/questionnaire/questionnaire/questionnaire.events.ts`, входы `startQuestionnaire` и `sendLikertInvite` (сдача Ф3). Альтернатива — одно описание, остальные ссылаются.
   2. «Как ушёл» описан в UI двумя схемами: `StudyLeft` (`platform/ui/src/learning/shared/study-record-state.ts`) и `LEFT_KINDS` экрана итога (`platform/ui/src/mentoring/set-student-outcome/student-outcome.screen.ts`) — перевести экран итога на `StudyLeft` (ревью Ф7, R1).
   3. Прежние слова в именах тестов: «Вы записаны» (`stream-enroll`, `stream-enrolled`, превью, `streams-enroll.e2e`), случай `'выбыл'` в `frontend/streams/logic/src/view-stream-students/stream-compare.scode.test.ts`; описания графа домена со «выбывшего» (`student.rules.ts`, описание `NOT_ABANDONED` в `student.errors.ts`, `student.events.ts`, `reinstate-student.uc.ts`, `get-stream.uc.ts`) — людям не показываются; заменить на «ушедшего» (ревью Ф7, R3 и сверка).
-  4. `scripts/lapse-preview.ts` берёт зону из `TEST_SCHOOL.timeZone` — значение верное, имя вводит в заблуждение на проде; `U7_SCHOOL_STATIC` из `@o-scl/assembly` не экспортируется (ревью Ф5, R4).
+  4. Снят в «Паузе в учёбе» Ф7: `U7_SCHOOL_STATIC` экспортируется из корня `@o-scl/assembly`, зону берут `lapse-preview` и `pause-preview`.
   5. Кнопка и ввод срока без занятий держатся на признаке кодового слова `canEditEnrollment`, домен — на `isIdleTermEditable`: правило слова поменяют — кнопка разойдётся с доменом (ревью Ф5, R3). Альтернатива — свой признак в выходе `getStream`.
   6. Мир `core-education` (`runners/bot/tests/worlds/core-education.ts`): у учащегося Андрея живое окно отзывов «завершил»; e2e Ф6 убирают его во временной копии (`forgetAndreyWindow`, `outcome-reviews.e2e.test.ts`). Альтернатива — поправить мир; задевает другие тесты.
   7. Гейт фазы: `DATA_FILE_RE` (`scripts/agent-gate.ts`) ловит любой `*-state.ts` — подсказка «затронут формат хранения» ложная для схем данных экрана (ревью Ф7, D1). Альтернатива — сузить шаблон до хранилищ домена.

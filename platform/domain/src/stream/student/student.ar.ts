@@ -43,6 +43,7 @@ import {
   SESSION_RETURN_WINDOW_MINUTES,
   type SessionStats,
   type SessionSummary,
+  type StalledSweep,
   type StudentEntry,
   WARN_AFTER_DAYS,
 } from './student.types';
@@ -730,6 +731,24 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       warned: warnings !== undefined,
       recordAt: this.nextSweep(mentorAt + step),
     };
+  }
+
+  /**
+   * Откроет ли ближайший обход не раньше `at` дело «Учёба стоит» (студенту
+   * не сообщено или пауза кончилась сроком) — тем же правилом, что обход
+   * (`dueNotices`), на момент самого обхода, а не `at`: 2 дня 18 часов в 12:00
+   * к обходу в 19:00 — уже 3 дня. Нет — `undefined`. Чтение для скрипта
+   * проверки выпуска; своих порогов нет.
+   */
+  stalledSweep(
+    at: Timestamp,
+    facts: InactivityFacts,
+  ): StalledSweep | undefined {
+    const sweepAt = this.nextSweep(at);
+    const due = this.dueNotices(sweepAt, facts);
+    return due.student || due.pauseEnd
+      ? { sweepAt, days: due.days }
+      : undefined;
   }
 
   /**

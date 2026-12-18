@@ -145,6 +145,18 @@ describe('StudentAr — обход закрывает истёкшую пауз�
   );
 });
 
+describe('StudentAr.stalledSweep — пауза кончилась сроком', () => {
+  it('Д-С5: кончилась сроком до обхода, обход её не закрыл — обход откроет дело «Учёба стоит» (pauseEnded)', () => {
+    const { ar, pause } = silentThenPause(20, 14);
+    const at = pause.until - 7 * HOUR;
+
+    expect(ar.stalledSweep(at, LEARNING)).toEqual({
+      sweepAt: pause.until,
+      days: 20,
+    });
+  });
+});
+
 describe('StudentAr — ментору после паузы через 2 полных дня после её конца', () => {
   it('молчал до паузы 10 дн. — не в обход конца, а через 2 дня', () => {
     const { ar, pause } = silentThenPause(10, 7);
