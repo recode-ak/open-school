@@ -28,7 +28,7 @@ const NO_NAME = 'Студент';
  * гость — дела нет; прочий отказ и отказ `getStream` — бросок: экран задач
  * отказывает целиком. Имя подопечного — одно `getUsersByIds` (нет или отказ —
  * «Студент»). О ком — подопечный; «⏳ Ждёт» нет. Чем кончилась учёба —
- * снимок окна (`FateEnding`). «✍️ Написать отзыв» — ввод отзыва подопечному.
+ * признак снимка окна (`FateEnding`), строку выбирает Def. «✍️ Написать отзыв» — ввод отзыва подопечному.
  *
  * @see ./mentor-review-task.pcode.test.ts
  */
@@ -72,13 +72,14 @@ export class MentorReviewTaskPlugCode extends PlugCode<Plug> {
     const name =
       (users.ok ? users.value.find((one) => one.uuid === subjectId) : undefined)
         ?.name ?? NO_NAME;
+    const ending = FateEnding.of(card).kind();
     return {
       data: {
         campaignId,
         subjectId,
         name,
         streamTitle: stream.value.title,
-        ending: FateEnding.of(card).mentorTail(),
+        ...(ending === undefined ? {} : { ending }),
         daysLeft: card.daysLeft,
       },
       take: { who: subjectId },

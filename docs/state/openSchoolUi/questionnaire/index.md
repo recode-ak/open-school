@@ -44,7 +44,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="questionnaireTask"></a>Начатая анкета `openSchoolUi/questionnaire/questionnaireTask` | Дело «Моих задач»: начатая анкета ждёт, когда респондент её завершит, — продолжить или прервать. | key: questionnaire.complete; data: { questionnaireId: string (uuid), about: string, courseLine: string, remaining: integer, total: integer } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Курс](../../open-school/course/getCourse.md), [Получить анкету для респондента](../../open-school/questionnaire/getRespondentView.md) |
+| <a id="questionnaireTask"></a>Начатая анкета `openSchoolUi/questionnaire/questionnaireTask` | Дело «Моих задач»: начатая анкета ждёт, когда респондент её завершит, — продолжить или прервать. | key: questionnaire.complete; data: { questionnaireId: string (uuid), courseTitle: string, remaining: integer, total: integer } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Курс](../../open-school/course/getCourse.md), [Получить анкету для респондента](../../open-school/questionnaire/getRespondentView.md) |
 
 ## Вариант вклада
 

@@ -107,7 +107,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
         subjectId: SUBJECT,
         name: SUBJECT_NAME,
         streamTitle: STREAM_TITLE,
-        ending: ': модуль пройден',
+        ending: 'advanced',
         daysLeft: 5,
       },
     });
@@ -122,25 +122,25 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     {
       when: 'итог модуля «пройден, но не освоен»',
       fate: { moduleOutcome: 'not_advanced' as const },
-      ending: ': модуль пройден, но не освоен',
+      ending: 'not_advanced',
     },
     {
       when: 'итог модуля «не пройден»',
       fate: { moduleOutcome: 'unfinished' as const },
-      ending: ': модуль не пройден',
+      ending: 'unfinished',
     },
     {
       when: 'подопечный покинул учёбу сам',
       fate: { leftBy: 'self' as const },
-      ending: ': студент покинул учёбу',
+      ending: 'self',
     },
     {
       when: 'подопечный перестал учиться',
       fate: { leftBy: 'stopped' as const },
-      ending: ': студент перестал учиться',
+      ending: 'stopped',
     },
-    { when: 'снимка нет (окно до выпуска)', fate: {}, ending: '' },
-  ])('З-2. $when — хвост первой строки', async ({ fate, ending }) => {
+    { when: 'снимка нет (окно до выпуска)', fate: {}, ending: undefined },
+  ])('З-2. $when — признак первой строки', async ({ fate, ending }) => {
     const { kitOf } = worldOf({
       myRole: 'mentor',
       recipients: [{ userId: SUBJECT }],
@@ -149,7 +149,10 @@ describe('дело «Отзыв о подопечном» в «Моих зада
 
     const screen = await open(kitOf());
 
-    expect(caseOf(screen)?.data).toMatchObject({ ending });
+    expect(
+      (caseOf(screen)?.data as { readonly ending?: string } | undefined)
+        ?.ending,
+    ).toBe(ending);
   });
 
   test('З-2. профиля подопечного нет — имя «Студент», показ есть', async () => {

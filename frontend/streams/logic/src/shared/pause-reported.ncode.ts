@@ -32,20 +32,14 @@ const ADVICE_FROM = 2;
  * если сообщение ментору о записи по прогнозу домена падает на день его дела
  * (`lapse.mentorAt` = `mentorLearnsAt`: время без занятий уже дошло до
  * срока) — тогда в этот день придёт сообщение, а не дело. Моменты — днём
- * школы, зона — при сборке: у уведомления зоны получателя нет. Отказ чтения — поля нет, сообщение уходит. Ссылка —
- * профиль студента.
+ * получателя (его зона — `place`). Отказ чтения — поля нет, сообщение
+ * уходит. Ссылка — профиль студента.
  *
  * @see ./pause-reported.ncode.test.ts
  */
 export class PauseReportedNotificationCode extends NotificationCode<Note> {
-  private readonly zone: LocalZone;
-
-  constructor(schoolTimeZone: string) {
-    super();
-    this.zone = LocalZone.of(schoolTimeZone);
-  }
-
-  override async load({ payload, read }: NotificationLoadContext<Note>) {
+  override async load({ payload, read, place }: NotificationLoadContext<Note>) {
+    const zone = LocalZone.of(place.timeZone);
     const { streamId, studentId, userId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
@@ -66,15 +60,15 @@ export class PauseReportedNotificationCode extends NotificationCode<Note> {
         payload.number >= ADVICE_FROM || payload.extensions >= ADVICE_FROM,
       ...(fresh?.mentorLearnsAt === undefined
         ? {}
-        : { caseDay: this.zone.dayOf(fresh.mentorLearnsAt) }),
+        : { caseDay: zone.dayOf(fresh.mentorLearnsAt) }),
       ...(fresh?.lapse !== undefined &&
       fresh.lapse.mentorAt === fresh.mentorLearnsAt
-        ? { recordDay: this.zone.dayOf(fresh.lapse.recordAt) }
+        ? { recordDay: zone.dayOf(fresh.lapse.recordAt) }
         : {}),
       ...(payload.idleNoticedAt === undefined ? {} : { idleClosed: true }),
       ...(payload.recordWasAt === undefined
         ? {}
-        : { record: { wasDay: this.zone.dayOf(payload.recordWasAt) } }),
+        : { record: { wasDay: zone.dayOf(payload.recordWasAt) } }),
       ...(fresh !== undefined &&
       (payload.told === 'moved' || payload.number >= ADVICE_FROM)
         ? {

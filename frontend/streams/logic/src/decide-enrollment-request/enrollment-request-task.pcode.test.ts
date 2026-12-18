@@ -45,7 +45,7 @@ import { EnrollmentRequestTaskPlugCode } from './enrollment-request-task.pcode';
 // рядом с делом: есть — строка и переход «📝 Анкета», нет или отказ чтения —
 // карточка без них; на уведомлении и без дела не читается. Тексты карточки
 // и строку «Нового дела» держит снимок карточек бота — здесь показ без
-// текстов, у строки анкеты — признак, а не строка целиком.
+// текстов: строку анкеты выбирает признак `questionnaire` веткой Def.
 
 const STREAM = streamId(1);
 const REQUEST = '00000000-0000-4000-8000-0000000e0777';
@@ -181,7 +181,6 @@ describe('заявка в идущий поток в «Моих задачах»
         name: NAME,
         streamTitle: TITLE,
         questionnaire: false,
-        questionnaireLine: '',
       },
     });
     expect(callsOf(kit, 'listEnrollmentRequests')).toEqual([
@@ -194,7 +193,7 @@ describe('заявка в идущий поток в «Моих задачах»
     ]);
   });
 
-  test('З-9. анкета есть — строка анкеты в данных и вариант «Анкета» последним; анкета читается после списка', async () => {
+  test('З-9. анкета есть — признак анкеты в данных и вариант «Анкета» последним; анкета читается после списка', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetRequestQuestionnaireUcDef, () =>
       ok({ userId: APPLICANT, questionnaire: ANSWERS }),
@@ -210,7 +209,6 @@ describe('заявка в идущий поток в «Моих задачах»
       ],
       data: {
         questionnaire: true,
-        questionnaireLine: expect.stringContaining('Анкета'),
       },
     });
     const order = kit.ucs.calls.map((call) => call.uc);
@@ -238,7 +236,6 @@ describe('заявка в идущий поток в «Моих задачах»
       expect(screen.view().status).toBe('ready');
       expect(caseOf(screen)?.data).toMatchObject({
         questionnaire: false,
-        questionnaireLine: '',
       });
       expect(caseOf(screen)?.variants.map((variant) => variant.action)).toEqual(
         ['enrollmentRequestTask.approve', 'enrollmentRequestTask.decline'],
@@ -275,7 +272,6 @@ describe('заявка в идущий поток в «Моих задачах»
 
     expect(loaded?.data).toMatchObject({
       questionnaire: false,
-      questionnaireLine: '',
     });
     expect(stub.calls.map((call) => call.uc)).not.toContain(
       'getRequestQuestionnaire',

@@ -9,13 +9,13 @@ import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
-  IDLE_PAUSE_TEXTS,
   LearningUiModuleDef,
   MentoringUiModuleDef,
   MyTasksScreenDef,
   PeerReviewUiModuleDef,
 } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
+import type { DataOf } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { streamsCodes } from '../streams-codes';
@@ -43,8 +43,8 @@ import { StudentIdleTaskPlugCode } from './student-idle-task.pcode';
 // «⏰ Напомнить позже» — переход на экран срока, UC не вызван; дату записи он
 // не сдвигает — это говорит «что будет» варианта.
 // Хозяин места — подставной (`TaskCaseHost`); тексты карточки и строку
-// «Нового дела» держит снимок карточек бота — здесь показ без текстов, у
-// строк, которые собирает код, — дата, число и ветка, а не строка целиком.
+// «Нового дела» держит снимок карточек бота — здесь показ без текстов:
+// данные — даты по зоне человека и признаки веток, строки выбирает Def.
 
 const STREAM = streamId(1);
 const RECORD = '00000000-0000-4000-8000-0000000e0701';
@@ -119,10 +119,13 @@ const open = (kit: RuntimeKit) =>
 
 type Opened = Awaited<ReturnType<typeof open>>;
 
-const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
+/** Заполненные тексты карточки дела. */
+const textsOf = (screen: Opened) => {
+  const card = (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
+  return card?.kind === 'case' ? card.case.texts : undefined;
+};
 
-/** Строка «Нового дела» после истёкшего «Напомнить позже» — с напоминанием. */
-const REMIND = 'Напоминаю';
+const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
 const faultsOf = (kit: RuntimeKit) =>
   kit.faults.map(({ error }) => (error as Error).message);
@@ -131,7 +134,7 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
 describe('дело «не занимается» в «Моих задачах» — показ', () => {
-  test('З-1. ментору сообщено впервые: имя, поток, дни и прогресс, совет о паузе, «📨» с датой отметки студента по зоне, строка «Нового дела» без напоминания, вариант «Напомнить позже»; о ком — студент, с какого момента — отметка ментору', async () => {
+  test('З-1. ментору сообщено впервые: имя, поток, дни и прогресс, совет о паузе, дело студента «Учёба стоит» с датой отметки по зоне, «Новое дело» — первое, вариант «Напомнить позже»; о ком — студент, с какого момента — отметка ментору', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
@@ -150,17 +153,11 @@ describe('дело «не занимается» в «Моих задачах» 
         days: 7,
         completed: 3,
         total: 12,
-        pauseLine: '',
-        leftLine: IDLE_PAUSE_TEXTS.advice,
+        pauseAdvice: 'take',
         pausesLine: '',
-        stalledLine: expect.stringContaining('10 дек.'),
-        keepLine: '',
-        lapseLine: '',
-        noticeLine: expect.stringContaining(NAME),
+        studentCase: { kind: 'stalled', since: '10 дек.' },
+        noticeKind: 'first',
       },
-    });
-    expect(caseOf(screen)?.data).not.toMatchObject({
-      noticeLine: expect.stringContaining(REMIND),
     });
     expect(callsOf(kit, 'getStudentIdle')).toEqual([
       { streamId: STREAM, studentId: RECORD },
@@ -169,7 +166,7 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(callsOf(kit, 'getUsersByIds')).toEqual([{ userIds: [STUDENT] }]);
   });
 
-  test('З-2. срок «Напомнить позже» вышел, обход сообщил снова: строка решения «⏰» с датой по зоне, строка «Нового дела» — с напоминанием', async () => {
+  test('З-2. срок «Напомнить позже» вышел, обход сообщил снова: день решения «⏰» по зоне, «Новое дело» — напоминание', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>
       ok(
@@ -186,8 +183,8 @@ describe('дело «не занимается» в «Моих задачах» 
     expect(caseOf(screen)).toMatchObject({
       data: {
         days: 14,
-        keepLine: expect.stringMatching(/^⏰ .*: 13 дек\.$/),
-        noticeLine: expect.stringContaining(REMIND),
+        keepOn: '13 дек.',
+        noticeKind: 'reminder',
       },
       take: { who: STUDENT, since: REMINDED },
     });
@@ -197,16 +194,14 @@ describe('дело «не занимается» в «Моих задачах» 
     {
       when: 'предупреждения ещё не было',
       warned: false,
-      line: /^📅 .*5 янв\. — предупреждение.*9 янв\. — запишем/,
     },
     {
       when: 'предупреждение было',
       warned: true,
-      line: /^📅 .*было 5 янв\.;.*9 янв\. — запишем/,
     },
   ])(
-    'Ф5 З-1. $when — строка «📅» с датами по зоне человека',
-    async ({ warned, line }) => {
+    'Ф5 З-1. $when — «📅»: признак и даты по зоне человека',
+    async ({ warned }) => {
       const kit = kitOf();
       kit.ucs.answer(GetStudentIdleUcDef, () =>
         ok(
@@ -225,7 +220,7 @@ describe('дело «не занимается» в «Моих задачах» 
       const screen = await open(kit);
 
       expect(caseOf(screen)?.data).toMatchObject({
-        lapseLine: expect.stringMatching(line),
+        lapse: { warned, warnOn: '5 янв.', recordOn: '9 янв.' },
       });
     },
   );
@@ -257,7 +252,7 @@ describe('дело «не занимается» в «Моих задачах» 
       read: stub.read,
     });
 
-    expect(loaded?.data).toMatchObject({ lapseLine: '' });
+    expect(loaded?.data.lapse).toBeUndefined();
   });
 
   test('З-3. отметки студента нет — строки «📨» нет', async () => {
@@ -268,11 +263,7 @@ describe('дело «не занимается» в «Моих задачах» 
 
     const screen = await open(kit);
 
-    expect(caseOf(screen)?.data).toMatchObject({
-      stalledLine: '',
-      keepLine: '',
-      lapseLine: '',
-    });
+    expect(caseOf(screen)?.data).not.toHaveProperty('studentCase');
   });
 
   test.each([
@@ -289,7 +280,6 @@ describe('дело «не занимается» в «Моих задачах» 
 
     expect(caseOf(screen)?.data).toMatchObject({
       name: 'Студент',
-      noticeLine: expect.stringContaining('Студент'),
     });
     expect(faultsOf(kit)).toEqual([]);
   });
@@ -378,11 +368,9 @@ describe('дело «не занимается» в «Моих задачах» 
       read: stub.read,
     });
 
-    expect(loaded?.data).toMatchObject({
-      stalledLine: '',
-      keepLine: '',
-      noticeLine: expect.stringContaining(REMIND),
-    });
+    expect(loaded?.data).not.toHaveProperty('studentCase');
+    expect(loaded?.data).not.toHaveProperty('keepOn');
+    expect(loaded?.data.noticeKind).toBe('reminder');
   });
 });
 
@@ -393,20 +381,17 @@ const AFTER_PAUSE = {
 };
 
 describe('дело «не занимается» в «Моих задачах» — после паузы', () => {
-  test('З-8. пауза в нынешнем простое: строка «была пауза» с её днём, паузы в потоке, дело студента — «Пауза закончилась», «Новое дело» — с днём паузы', async () => {
+  test('З-8. пауза в нынешнем простое: её день для «была пауза», паузы в потоке, дело студента — «Пауза закончилась», «Новое дело» — с днём паузы', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(AFTER_PAUSE)));
 
     const screen = await open(kit);
 
     expect(caseOf(screen)?.data).toMatchObject({
-      pauseLine: expect.stringContaining('23 дек.'),
+      afterPause: { day: '23 дек.', dayEnd: '23 дек.' },
       pausesLine: expect.stringMatching(/7 дн\./),
-      stalledLine: expect.stringMatching(/Пауза закончилась.*10 дек\./),
-      noticeLine: expect.stringContaining('23 дек.'),
-    });
-    expect(caseOf(screen)?.data).not.toMatchObject({
-      noticeLine: expect.stringContaining(REMIND),
+      studentCase: { kind: 'pauseEnded', since: '10 дек.' },
+      noticeKind: 'firstAfterPause',
     });
   });
 
@@ -425,10 +410,13 @@ describe('дело «не занимается» в «Моих задачах» 
     const screen = await open(kit);
 
     expect(caseOf(screen)?.data).toMatchObject({
-      noticeLine: expect.stringMatching(/23 дек\..*Напоминаю/),
+      afterPause: { day: '23 дек.' },
+      noticeKind: 'reminderAfterPause',
     });
   });
 
+  // Заполненные тексты, а не только данные: у «23 дек.» оба вида дня равны,
+  // и перепутанные в Def поля снимки не ловят.
   test('З-8. день паузы без точки сокращения («27 мая»): внутри фразы — без точки, перед «Напоминаю» — с ней', async () => {
     const may = { ...AFTER_PAUSE, pauseInIdleLastDay: '2027-05-27' };
     const first = kitOf();
@@ -444,16 +432,12 @@ describe('дело «не занимается» в «Моих задачах» 
       ),
     );
 
-    const firstData = caseOf(await open(first))?.data;
-    const remindedData = caseOf(await open(reminded))?.data;
+    const firstTexts = textsOf(await open(first));
+    const remindedTexts = textsOf(await open(reminded));
 
-    expect(firstData).toMatchObject({
-      pauseLine: expect.stringContaining('27 мая —'),
-      noticeLine: expect.stringMatching(/27 мая$/),
-    });
-    expect(remindedData).toMatchObject({
-      noticeLine: expect.stringContaining('27 мая. Напоминаю'),
-    });
+    expect(firstTexts?.lines?.[0]).toContain('27 мая —');
+    expect(firstTexts?.notice).toMatch(/27 мая$/);
+    expect(remindedTexts?.notice).toContain('27 мая. ');
   });
 
   test('З-8. паузы в потоке были, в нынешнем простое — нет: строка пауз есть, «была пауза» нет, дело студента — «Учёба стоит»', async () => {
@@ -464,11 +448,11 @@ describe('дело «не занимается» в «Моих задачах» 
 
     const screen = await open(kit);
 
+    expect(caseOf(screen)?.data).not.toHaveProperty('afterPause');
     expect(caseOf(screen)?.data).toMatchObject({
-      pauseLine: '',
       pausesLine: expect.stringMatching(/7 дн\./),
-      stalledLine: expect.stringContaining('Учёба стоит'),
-      noticeLine: expect.not.stringContaining('пауза'),
+      studentCase: { kind: 'stalled' },
+      noticeKind: 'first',
     });
   });
 });
@@ -478,7 +462,7 @@ describe('дело «не занимается» в «Моих задачах» 
     {
       when: 'защита: `offer: extend` (с открытым делом не бывает) — совет, как у `new`',
       pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23, offer: 'extend' },
-      advice: true,
+      advice: 'take',
     },
     {
       when: 'паузы не осталось — не совет, а срок потока',
@@ -490,24 +474,16 @@ describe('дело «не занимается» в «Моих задачах» 
         offer: 'none',
         noneReason: 'no_left',
       },
-      advice: false,
+      advice: 'noneLeft',
     },
   ])('З-9. $when', async ({ pause, advice }) => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf({ pause })));
 
     const screen = await open(kit);
-    const data = caseOf(screen)?.data;
 
-    if (advice) {
-      expect(data).toMatchObject({ leftLine: IDLE_PAUSE_TEXTS.advice });
-    } else {
-      // П13: сроков потока в совете нет — их говорит строка «⏸ Паузы в потоке…» ниже.
-      expect(data).toMatchObject({
-        leftLine: IDLE_PAUSE_TEXTS.noneLeftTask,
-      });
-      expect(data).not.toMatchObject({ leftLine: IDLE_PAUSE_TEXTS.advice });
-    }
+    // П13: сроков потока в совете нет — их говорит строка «⏸ Паузы в потоке…» ниже.
+    expect(caseOf(screen)?.data).toMatchObject({ pauseAdvice: advice });
   });
 
   test('З-9. паузу взять нельзя не из-за остатка — строки совета нет', async () => {
@@ -522,7 +498,7 @@ describe('дело «не занимается» в «Моих задачах» 
 
     const screen = await open(kit);
 
-    expect(caseOf(screen)?.data).toMatchObject({ leftLine: '' });
+    expect(caseOf(screen)?.data).not.toHaveProperty('pauseAdvice');
   });
 });
 

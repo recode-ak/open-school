@@ -24,7 +24,8 @@ type Note = typeof StudentKeptNotificationDef;
  * Код `studentKept` («👤 Ментор знает…»): название потока (`getStream`),
  * текущий шаг, прогноз цепочки срока и пауза (`getStudentIdle`) — от имени
  * студента-получателя; отказ любого чтения не отменяет уведомление — полей
- * нет. Даты цепочки — днями школы (зона школы, как у `pauseReported`). Пауза
+ * нет. Даты цепочки — днями получателя (его зона — `place`), как «📅» на
+ * деле «Учёба стоит». Пауза
  * осталась в потоке (`offer` не `none`) — её остаток. Ссылки: «▶️ К учёбе» —
  * шаг занятия текущего шага, без него — «Моя учёба» с записью этого потока;
  * «⏸ Пауза» — экран срока паузы записи, пока пауза осталась.
@@ -32,15 +33,8 @@ type Note = typeof StudentKeptNotificationDef;
  * @see ./student-kept.ncode.test.ts
  */
 export class StudentKeptNotificationCode extends NotificationCode<Note> {
-  /** Зона школы: даты цепочки — днями школы. */
-  private readonly zone: LocalZone;
-
-  constructor(schoolTimeZone: string) {
-    super();
-    this.zone = LocalZone.of(schoolTimeZone);
-  }
-
-  override async load({ payload, read }: NotificationLoadContext<Note>) {
+  override async load({ payload, read, place }: NotificationLoadContext<Note>) {
+    const zone = LocalZone.of(place.timeZone);
     const { streamId, studentId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
     const idle = await read(GetStudentIdleUcDef, { streamId, studentId });
@@ -64,8 +58,8 @@ export class StudentKeptNotificationCode extends NotificationCode<Note> {
         : {
             lapse: {
               warned: lapse.warned,
-              warnDay: this.zone.dayOf(lapse.warnAt),
-              recordDay: this.zone.dayOf(lapse.recordAt),
+              warnDay: zone.dayOf(lapse.warnAt),
+              recordDay: zone.dayOf(lapse.recordAt),
             },
           }),
       ...(pause === undefined || pause.offer === 'none'

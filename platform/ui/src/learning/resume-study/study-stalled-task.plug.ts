@@ -13,8 +13,10 @@ import {
   DROP_STUDY_CONFIRM,
 } from '../../streams/shared/idle-data';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
+import { PAUSE_TERM_TEXTS, PAUSE_TEXTS } from '../shared/pause-data';
 import { StudyStepScreenDef } from '../shared/study-step.screen';
 import { PauseTermScreenDef } from '../take-pause/pause-term.screen';
+import { STALLED_TEXTS } from './stalled-data';
 
 /** Учёба в потоке уже закончилась — решать дело «Учёба стоит» не нужно. */
 const STUDY_ENDED =
@@ -53,44 +55,88 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       v.minValue(0),
       v.description('Полных дней без занятий на момент чтения'),
     ),
-    title: v.pipe(
-      v.string(),
-      v.description(
-        '«Что случилось» по виду дела: учёба стоит N дн. или пауза закончилась',
+    pauseEndedOn: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'Вид конца паузы: последний день паузы для людей — «23 дек.»; нет — обычный вид («что случилось» и «Новое дело» по виду)',
+        ),
       ),
     ),
-    notice: v.pipe(
-      v.string(),
-      v.description('Строка «📋 Новое дело» по виду дела, без точки'),
-    ),
-    calmLine: v.pipe(
-      v.string(),
+    calm: v.pipe(
+      v.picklist([
+        'takePause',
+        'noPause',
+        'extendPause',
+        'newPause',
+        'noneLeft',
+      ]),
       v.description(
-        'Первая строка пояснения: что можно сделать — по тому, можно ли взять или продлить паузу (`offer`)',
+        'Первая строка пояснения — что можно сделать: обычный вид — с паузой (`offer: new`) или без; конец паузы — продлить (`extend`), снова взять (`new`) или паузы не осталось',
       ),
     ),
-    mentorLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка о менторе: знает ли он уже о простое (отметка обхода ментору); у конца паузы — когда узнает, датой',
+    mentor: v.optional(
+      v.pipe(
+        v.picklist(['soon', 'knows', 'on']),
+        v.description(
+          'Строка о менторе: узнает на 7-й день, уже знает (отметка обхода ментору); у конца паузы — узнает в день `mentorOn`; у конца паузы без дня или без зоны — нет',
+        ),
       ),
     ),
-    nextLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «📍 Следующий шаг: «…» (урок N)»; текущего шага нет — пусто',
+    mentorOn: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'Конец паузы: день, когда узнает ментор, по зоне человека — «25 дек.»',
+        ),
       ),
     ),
-    leftLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка остатка паузы в потоке: осталось N дн. или «не осталось»',
+    nextLesson: v.optional(
+      v.pipe(
+        v.object({
+          title: v.pipe(v.string(), v.description('Название урока')),
+          index: v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description('Номер урока'),
+          ),
+        }),
+        v.description(
+          'Урок текущего шага — строка «📍 Следующий шаг»; шага нет — нет',
+        ),
       ),
     ),
-    lapseLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «📅» — даты предупреждения и записи «перестал учиться» по зоне человека (прогноз `getStudentIdle.lapse`); прогноза или зоны нет — пусто',
+    left: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description('Осталось дней паузы в потоке; 0 — «не осталось»'),
+    ),
+    term: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description('Срок паузы за поток, дней'),
+    ),
+    lapseWarned: v.optional(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          'Строка «📅» (прогноз `getStudentIdle.lapse`): предупреждение уже было; прогноза или зоны нет — нет строки',
+        ),
+      ),
+    ),
+    warnAt: v.optional(
+      v.pipe(
+        v.string(),
+        v.description('«📅»: день предупреждения по зоне человека'),
+      ),
+    ),
+    recordAt: v.optional(
+      v.pipe(
+        v.string(),
+        v.description('«📅»: день записи «перестал учиться» по зоне человека'),
       ),
     ),
     next: v.pipe(
@@ -118,13 +164,57 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       ),
     ),
   }),
-  // Тексты вида — строками данных: шаблон один на вид дела, а видов два
-  // (слова — `STALLED_TEXTS`, выбор — код вклада).
+  // Виды дела — ветками по данным (слова — `STALLED_TEXTS`): конец паузы —
+  // по `pauseEndedOn`, пояснение — по `calm`, о менторе — по `mentor`.
   texts: {
-    title: '{title}',
-    lines: ['{calmLine}', '{mentorLine}'],
-    facts: ['{nextLine}', '{leftLine}', '{lapseLine}'],
-    notice: '{notice}',
+    title: {
+      when: 'pauseEndedOn',
+      text: STALLED_TEXTS.pauseTitle,
+      else: STALLED_TEXTS.title,
+    },
+    lines: [
+      {
+        by: 'calm',
+        cases: {
+          takePause: STALLED_TEXTS.calmPause,
+          noPause: STALLED_TEXTS.calm,
+          extendPause: STALLED_TEXTS.calmExtend,
+          newPause: STALLED_TEXTS.calmNew,
+          noneLeft: PAUSE_TERM_TEXTS.noneLeftNext,
+        },
+      },
+      {
+        by: 'mentor',
+        cases: {
+          soon: STALLED_TEXTS.mentorSoon,
+          knows: STALLED_TEXTS.mentorKnows,
+          on: STALLED_TEXTS.mentorOn,
+        },
+      },
+    ],
+    facts: [
+      {
+        when: 'nextLesson',
+        text: '📍 Следующий шаг: «{nextLesson.title}» (урок {nextLesson.index})',
+      },
+      {
+        by: 'left',
+        cases: { 0: PAUSE_TEXTS.noneLeft },
+        else: PAUSE_TEXTS.left,
+      },
+      {
+        by: 'lapseWarned',
+        cases: {
+          false: STALLED_TEXTS.lapseAhead,
+          true: STALLED_TEXTS.lapseWarned,
+        },
+      },
+    ],
+    notice: {
+      when: 'pauseEndedOn',
+      text: STALLED_TEXTS.pauseNotice,
+      else: STALLED_TEXTS.notice,
+    },
   },
   variants: {
     study: {

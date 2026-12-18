@@ -45,7 +45,8 @@ import { OpenSchoolBotViews } from './open-school-bot-views';
 // печать — как в Telegram (`TelegramSnapshotRenderer`): текст целиком и ряды
 // кнопок. Изменение вёрстки карточки вклада видно в diff этого снимка.
 // Случаи вида: «всё заполнено» и, где строка показа может опустеть после
-// подстановки или вариант бывает скрыт, — «минимум». Ветки показа («дела
+// подстановки или вариант бывает скрыт, — «минимум»; ветки текстов Def
+// вклада — каждая хотя бы одним случаем. Ветки показа («дела
 // нет», отказы чтений, решения) держат тесты кода вкладов
 // `*-task.pcode.test.ts`; вёрстку сервиса на условном деле (листание, «✉️»,
 // «Ждёт» сегодня) — снимок превью `myTasks`. Полнота: у каждого вклада места
@@ -319,6 +320,20 @@ const campaignOf = (
   ...fate,
 });
 
+/** Окончания учёбы, кроме «модуль пройден» и окна до снимка: случаи обоих дел отзывов. */
+const FATE_ENDINGS: readonly {
+  readonly name: string;
+  readonly fate: Partial<MyCampaignCard>;
+}[] = [
+  {
+    name: 'модуль пройден, но не освоен',
+    fate: { moduleOutcome: 'not_advanced' },
+  },
+  { name: 'модуль не пройден', fate: { moduleOutcome: 'unfinished' } },
+  { name: 'покинул учёбу сам', fate: { leftBy: 'self' } },
+  { name: 'перестал учиться', fate: { leftBy: 'stopped' } },
+];
+
 // — начатая анкета (респондент) —
 
 const QUESTIONNAIRE = '00000000-0000-4000-8000-000000000043';
@@ -446,6 +461,32 @@ const CASES: readonly CardCase[] = [
             warned: true,
             mentorAt: Date.UTC(2026, 11, 14, 19),
             recordAt: Date.UTC(2026, 11, 16, 19),
+          },
+        }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'конец паузы: паузы в потоке не осталось, дня ментору нет',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      // Ветки пояснения и строки о менторе, которых нет в других случаях:
+      // `offer: none` у конца паузы и прогноза дела ментору нет.
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        pauseEndedOf('new', {
+          mentorLearnsAt: undefined,
+          pause: {
+            count: 3,
+            days: 30,
+            termDays: 30,
+            leftDays: 0,
+            offer: 'none',
+            noneReason: 'no_left',
           },
         }),
       );
@@ -599,6 +640,32 @@ const CASES: readonly CardCase[] = [
     },
   },
   {
+    kind: STREAM_TASK_KINDS.studentIdle,
+    name: 'после предупреждения; паузу взять нельзя не из-за остатка — совета о паузе нет',
+    viewer: MENTOR,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        menteeIdleOf({
+          mentorNoticedAt: NOW - DAY,
+          pause: { ...NO_PAUSE, offer: 'none', noneReason: 'session' },
+          lapse: {
+            warned: true,
+            warnAt: NOW - DAY,
+            mentorAt: NOW + DAY,
+            recordAt: NOW + 3 * DAY,
+          },
+        }),
+      );
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+      reply(kit, GetUsersByIdsUcDef, [
+        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+      ]);
+    },
+  },
+  {
     kind: STREAM_TASK_KINDS.outcomeDue,
     name: 'ждёт итога с позднего шага',
     viewer: MENTOR,
@@ -713,6 +780,36 @@ const CASES: readonly CardCase[] = [
       reply(kit, GetStreamUcDef, STREAM_VIEW);
     },
   },
+  // Прочие окончания учёбы — ветки первой строки обоих дел отзывов.
+  ...FATE_ENDINGS.flatMap(({ name, fate }): CardCase[] => [
+    {
+      kind: PEER_REVIEW_TASK_KINDS.mentorReview,
+      name,
+      viewer: MENTOR,
+      refs: REVIEW_REFS,
+      answer: (kit) => {
+        reply(kit, GetMyCampaignsUcDef, [
+          campaignOf('mentor', { done: 0, total: 1 }, fate),
+        ]);
+        reply(kit, GetStreamUcDef, STREAM_VIEW);
+        reply(kit, GetUsersByIdsUcDef, [
+          profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
+        ]);
+      },
+    },
+    {
+      kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
+      name,
+      viewer: STUDENT,
+      refs: REVIEW_REFS,
+      answer: (kit) => {
+        reply(kit, GetMyCampaignsUcDef, [
+          campaignOf('subject', { done: 0, total: 1 }, fate),
+        ]);
+        reply(kit, GetStreamUcDef, STREAM_VIEW);
+      },
+    },
+  ]),
   {
     kind: QUESTIONNAIRE_TASK_KINDS.complete,
     name: 'с курсом',

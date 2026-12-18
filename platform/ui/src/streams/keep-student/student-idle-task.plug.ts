@@ -8,7 +8,7 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
-import { IDLE_MENTOR_ADVICE } from '../shared/idle-data';
+import { IDLE_MENTOR_ADVICE, IDLE_PAUSE_TEXTS } from '../shared/idle-data';
 import { KeepTermScreenDef } from './keep-term.screen';
 
 /** Целое от нуля. */
@@ -50,60 +50,150 @@ export const StudentIdleTaskPlugDef = PlugDef.define({
     days: count('Полных дней без занятий на момент чтения'),
     completed: count('Пройдено шагов программы'),
     total: count('Всего шагов программы'),
-    pauseLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «⏸ Была пауза по … — её дни не в счёт.»; паузы в нынешнем простое не было — пусто',
-      ),
-    ),
-    leftLine: v.pipe(
-      v.string(),
-      v.description(
-        'Совет о паузе под советом связаться: пауза осталась — «подскажи взять паузу…»; не осталось — «Паузы в потоке у студента не осталось.»; взять нельзя по другой причине — пусто',
-      ),
-    ),
     pausesLine: v.pipe(
       v.string(),
       v.description(
-        'Строка «⏸ Паузы в потоке: N, использ. M дн. из S»; пауз в потоке не было — пусто',
+        'Строка «⏸ Паузы в потоке: N, использ. M дн. из S» — слова общие с хабом учёбы и сообщением о паузе (`PausesInStream`); пауз в потоке не было — пусто',
       ),
     ),
-    stalledLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «📨 Дело «Учёба стоит» у студента с …» (после паузы — «Пауза закончилась»); отметки нет или не экран — пусто',
+    afterPause: v.optional(
+      v.pipe(
+        v.object({
+          day: v.pipe(
+            v.string(),
+            v.description('Последний день паузы: «23 дек.», «27 мая»'),
+          ),
+          dayEnd: v.pipe(
+            v.string(),
+            v.description(
+              'Тот же день в конце фразы — с точкой: «23 дек.», «27 мая.»',
+            ),
+          ),
+        }),
+        v.description(
+          'Пауза в нынешнем простое кончилась: «⏸ Была пауза по …», «Новое дело» — с её днём; не было — нет',
+        ),
       ),
     ),
-    keepLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «⏰ Напомнить позже: …» — день прежнего решения; решения нет или не экран — пусто',
+    pauseAdvice: v.optional(
+      v.pipe(
+        v.picklist(['take', 'noneLeft']),
+        v.description(
+          'Совет о паузе под советом связаться: пауза осталась — подсказать её студенту; не осталось — сказать это; взять нельзя по другой причине — нет',
+        ),
       ),
     ),
-    lapseLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «📅 …» с датами предупреждения студенту и записи «перестал учиться»; прогноза нет или не экран — пусто',
+    studentCase: v.optional(
+      v.pipe(
+        v.object({
+          kind: v.pipe(
+            v.picklist(['stalled', 'pauseEnded']),
+            v.description(
+              'Дело студента: «Учёба стоит» или после паузы — «Пауза закончилась»',
+            ),
+          ),
+          since: v.pipe(
+            v.string(),
+            v.description('День отметки студенту по зоне человека: «10 дек.»'),
+          ),
+        }),
+        v.description(
+          'Строка «📨 Дело … у студента с …»; отметки студенту нет или не экран — нет',
+        ),
       ),
     ),
-    noticeLine: v.pipe(
-      v.string(),
+    keepOn: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'День прежнего «Напомнить позже» по зоне человека: «13 дек.»; решения нет или не экран — нет',
+        ),
+      ),
+    ),
+    lapse: v.optional(
+      v.pipe(
+        v.object({
+          warned: v.pipe(
+            v.boolean(),
+            v.description('Предупреждение студенту уже было'),
+          ),
+          warnOn: v.pipe(
+            v.string(),
+            v.description('День предупреждения по зоне человека'),
+          ),
+          recordOn: v.pipe(
+            v.string(),
+            v.description('День записи «перестал учиться» по зоне человека'),
+          ),
+        }),
+        v.description(
+          'Строка «📅 …» — прогноз цепочки срока, если учёба так и будет стоять; прогноза нет или не экран — нет',
+        ),
+      ),
+    ),
+    noticeKind: v.pipe(
+      v.picklist([
+        'first',
+        'firstAfterPause',
+        'reminder',
+        'reminderAfterPause',
+      ]),
       v.description(
-        'Строка «Нового дела»: первый раз — «не занимается N дн.», после «Напомнить позже» — «всё ещё не занимается»; после паузы — «была пауза по …»',
+        'Строка «Нового дела»: первая — «не занимается N дн.», после истёкшего «Напомнить позже» — «всё ещё не занимается … Напоминаю»; после паузы — с её днём',
       ),
     ),
   }),
   texts: {
     title: '🛑 {name} не занимается {days} дн. в потоке «{streamTitle}»',
-    lines: ['{pauseLine}', IDLE_MENTOR_ADVICE, '{leftLine}'],
+    lines: [
+      {
+        when: 'afterPause',
+        text: '⏸ Была пауза по {afterPause.day} — её дни не в счёт.',
+      },
+      IDLE_MENTOR_ADVICE,
+      {
+        by: 'pauseAdvice',
+        cases: {
+          take: IDLE_PAUSE_TEXTS.advice,
+          noneLeft: IDLE_PAUSE_TEXTS.noneLeftTask,
+        },
+      },
+    ],
     facts: [
       '📊 Пройдено шагов: {completed} из {total}',
       '{pausesLine}',
-      '{stalledLine}',
-      '{keepLine}',
-      '{lapseLine}',
+      {
+        by: 'studentCase.kind',
+        cases: {
+          stalled: '📨 Дело «Учёба стоит» у студента с {studentCase.since}',
+          pauseEnded:
+            '📨 Дело «Пауза закончилась» у студента с {studentCase.since}',
+        },
+      },
+      { when: 'keepOn', text: '⏰ Напомнить позже: {keepOn}' },
+      // Дата не стоит перед точкой.
+      {
+        by: 'lapse.warned',
+        cases: {
+          false:
+            '📅 Если учёба так и будет стоять: {lapse.warnOn} — предупреждение студенту, {lapse.recordOn} — запишем «перестал учиться»',
+          true: '📅 Предупреждение студенту было {lapse.warnOn}; если учёба так и будет стоять, {lapse.recordOn} — запишем «перестал учиться»',
+        },
+      },
     ],
-    notice: '{noticeLine}',
+    // Без точки в конце: её ставит «Новое дело»; день паузы перед «Напоминаю» — с точкой.
+    notice: {
+      by: 'noticeKind',
+      cases: {
+        first: '{name} не занимается {days} дн. в потоке «{streamTitle}»',
+        firstAfterPause:
+          '{name} не занимается {days} дн. в потоке «{streamTitle}» — была пауза по {afterPause.day}',
+        reminder:
+          '{name} всё ещё не занимается в потоке «{streamTitle}» — {days} дн. Напоминаю в выбранный тобой срок',
+        reminderAfterPause:
+          '{name} всё ещё не занимается в потоке «{streamTitle}» — {days} дн., была пауза по {afterPause.dayEnd} Напоминаю в выбранный тобой срок',
+      },
+    },
   },
   variants: {
     keep: {

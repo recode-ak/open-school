@@ -125,6 +125,12 @@ type Opened = Awaited<ReturnType<typeof open>>;
 const cardOf = (screen: Opened) =>
   (screen.view().data as DataOf<typeof MyTasksScreenDef>).card;
 
+/** Заполненные тексты карточки дела. */
+const textsOf = (screen: Opened) => {
+  const card = cardOf(screen);
+  return card?.kind === 'case' ? card.case.texts : undefined;
+};
+
 const faultsOf = (kit: RuntimeKit) =>
   kit.faults.map(({ error }) => (error as Error).message);
 
@@ -173,13 +179,11 @@ describe('дело «Учёба стоит» в «Моих задачах» — 
       studentId: STUDENT_RECORD,
       streamTitle: TITLE,
       days: 5,
-      title: TITLE_LINE,
-      notice: NOTICE,
-      calmLine: STALLED_TEXTS.calmPause,
-      mentorLine: MENTOR_SOON,
-      leftLine: LEFT,
-      lapseLine: '',
-      nextLine: NEXT,
+      calm: 'takePause',
+      mentor: 'soon',
+      nextLesson: { title: 'Слои', index: 2 },
+      left: 30,
+      term: 30,
       next: STEP,
       offer: 'new',
     });
@@ -404,10 +408,11 @@ describe('дело «Учёба стоит» — вид конца паузы', 
   test('паузы не осталось — остаток «не осталось» со сроком потока, а не «осталось 0»; пояснение — без паузы среди выходов, как на экране срока', async () => {
     const { screen } = await shownWith(endedIdle('none'));
 
-    expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
-      leftLine: DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
-      calmLine: PAUSE_TERM_TEXTS.noneLeftNext,
-    });
+    const texts = textsOf(screen);
+    expect(texts?.lines?.[0]).toBe(PAUSE_TERM_TEXTS.noneLeftNext);
+    expect(texts?.facts).toContain(
+      DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
+    );
   });
 
   test.each(['extend', 'new'] as const)(
@@ -464,11 +469,12 @@ describe('дело «Учёба стоит» — обычный вид: пауз
       'studyStalledTask.study',
       'studyStalledTask.drop',
     ]);
-    expect(shown?.data).toMatchObject({
-      leftLine: DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
-      calmLine: STALLED_TEXTS.calm,
-      offer: 'none',
-    });
+    expect(shown?.data).toMatchObject({ offer: 'none' });
+    const texts = textsOf(screen);
+    expect(texts?.lines?.[0]).toBe(STALLED_TEXTS.calm);
+    expect(texts?.facts).toContain(
+      DefText.fill(PAUSE_TEXTS.noneLeft, { term: 30 }),
+    );
   });
 
   test.each([
@@ -496,9 +502,9 @@ describe('дело «Учёба стоит» — обычный вид: пауз
         }),
       );
 
-      expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
-        lapseLine: expect.stringMatching(line),
-      });
+      expect(textsOf(screen)?.facts).toContainEqual(
+        expect.stringMatching(line),
+      );
     },
   );
 
@@ -528,7 +534,7 @@ describe('дело «Учёба стоит» — обычный вид: пауз
       read: stub.read,
     });
 
-    expect(loaded?.data).toMatchObject({ lapseLine: '' });
+    expect(loaded?.data).not.toHaveProperty('lapseWarned');
   });
 
   test('«⏸ Пауза» — экран срока паузы своей записи, UC не вызван', async () => {

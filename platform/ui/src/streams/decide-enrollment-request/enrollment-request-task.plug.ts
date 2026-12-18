@@ -18,6 +18,7 @@ import {
   ENROLLMENT_DECISION_HINTS,
 } from '../shared/enrollment-request-data';
 import { REQUEST_DECIDED_NOTES } from '../shared/request-decided-data';
+import { REQUEST_QUESTIONNAIRE_TEXTS } from '../shared/request-questionnaire-data';
 import { RequestQuestionnaireScreenDef } from '../view-request-questionnaire/request-questionnaire.screen';
 
 /**
@@ -72,19 +73,13 @@ export const EnrollmentRequestTaskPlugDef = PlugDef.define({
     ),
     streamTitle: v.pipe(v.string(), v.description('Название потока')),
     questionnaire: F.boolean(
-      'Подавший завершил анкету курса — есть вариант «📝 Анкета»',
-    ),
-    questionnaireLine: v.pipe(
-      v.string(),
-      v.description(
-        'Строка «📝 Анкета курса заполнена»; анкеты нет — пусто, строки нет',
-      ),
+      'Подавший завершил анкету курса — есть строка анкеты и вариант «📝 Анкета»',
     ),
   }),
   texts: {
     title: '📨 {name} просится в поток «{streamTitle}»',
     lines: ['Поток уже идёт — без твоего решения человек ждёт.'],
-    facts: ['{questionnaireLine}'],
+    facts: [{ when: 'questionnaire', text: REQUEST_QUESTIONNAIRE_TEXTS.line }],
     notice: '{name} просится в поток «{streamTitle}»',
   },
   variants: {

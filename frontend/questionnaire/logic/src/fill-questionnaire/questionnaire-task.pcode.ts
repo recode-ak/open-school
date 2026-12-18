@@ -6,7 +6,6 @@ import {
 } from '@o-scl/domain/questionnaire/contract';
 import { QuestionnaireProgress } from '@o-scl/fe-app';
 import {
-  QUESTIONNAIRE_WORDS,
   QuestionnaireScreenDef,
   type QuestionnaireTaskPlugDef,
 } from '@o-scl/ui';
@@ -21,9 +20,6 @@ import {
 import * as v from 'valibot';
 
 type Plug = typeof QuestionnaireTaskPlugDef;
-
-/** Название анкеты без курса. */
-const UNNAMED = 'Анкета';
 
 /**
  * Код начатой анкеты в «Моих задачах»: `refs` задачи — по схеме вида анкеты;
@@ -76,10 +72,7 @@ export class QuestionnaireTaskPlugCode extends PlugCode<Plug> {
     return {
       data: {
         questionnaireId,
-        about:
-          title === undefined ? UNNAMED : QUESTIONNAIRE_WORDS.ofCourse(title),
-        courseLine:
-          title === undefined ? '' : `${QUESTIONNAIRE_WORDS.course} ${title}`,
+        ...(title === undefined ? {} : { courseTitle: title }),
         remaining: QuestionnaireProgress.remaining(question),
         total: question.total,
       },
