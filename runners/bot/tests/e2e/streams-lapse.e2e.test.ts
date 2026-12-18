@@ -418,6 +418,7 @@ describe('срок без занятий: цепочка до записи «п�
       await tapOn(mentor(), shown(), NEXT);
     }
     await tapOn(mentor(), shown(), OUTCOME);
+    expect(labelsOf(shown())).toContain(UNFINISHED);
     expect(labelsOf(shown())).not.toContain(ABANDON);
 
     clockOf(world).advance(2 * DAY);
