@@ -25,8 +25,8 @@ const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 
 // Код уведомления студенту «👤 Ментор знает…» (событие `mentorKept`):
 // название потока (`getStream`), текущий шаг, даты цепочки срока и пауза
-// (`getStudentIdle`) — от имени студента-получателя; даты — днями школы
-// (зона мира — `Asia/Oral`). Ссылка «▶️ К учёбе» — шаг занятия текущего
+// (`getStudentIdle`) — от имени студента-получателя; даты — днями получателя
+// (место мира — `Asia/Oral`). Ссылка «▶️ К учёбе» — шаг занятия текущего
 // шага; шага нет или простой не прочитан — «Моя учёба» с записью этого
 // потока. Пауза в потоке осталась — её остаток и ссылка «⏸ Пауза» на экран
 // срока паузы; не осталось или простой не прочитан — ни того, ни другого.
@@ -46,7 +46,7 @@ const payload = {
   until: Date.UTC(2026, 11, 26, 19),
 } as const;
 
-const code = new StudentKeptNotificationCode('Asia/Oral');
+const code = new StudentKeptNotificationCode();
 
 /** Предупреждение 13 мая, ментору 15 мая, запись 17 мая — обходы 00:00 школы (UTC+5). */
 const LAPSE = {
@@ -76,7 +76,7 @@ const idleOf = (
 
 const NEXT = { ...STEP, lessonTitle: 'Слои', lessonIndex: 2 };
 
-/** Даты цепочки днями школы. */
+/** Даты цепочки днями получателя (`Asia/Oral`). */
 const LAPSE_DAYS = {
   warned: false,
   warnDay: '2027-05-13',
@@ -95,7 +95,7 @@ const load = (stub: ReadStub) =>
   code.load(stub.notificationContext({ place: PLACE, payload }));
 
 describe('studentKept — данные и ссылка', () => {
-  test('Н-1. название потока, текущий шаг, даты цепочки днями школы и остаток паузы — от имени получателя; ссылки — шаг занятия и экран срока паузы', async () => {
+  test('Н-1. название потока, текущий шаг, даты цепочки днями получателя и остаток паузы — от имени получателя; ссылки — шаг занятия и экран срока паузы', async () => {
     const stub = stubOf();
 
     const loaded = await load(stub);
@@ -222,5 +222,25 @@ describe('studentKept — данные и ссылка', () => {
     expect(await load(stub)).toEqual(
       ok({ next: STEP, lapse: LAPSE_DAYS, pause: { leftDays: 30 } }),
     );
+  });
+});
+
+// C-DEBT-122: даты цепочки — по месту получателя, как «📅» на деле «Учёба
+// стоит» (SC-16 шаг 4); у студента западнее школы (Москва, UTC+3) обходы
+// 00:00 школы приходятся на вечер предыдущего дня.
+describe('studentKept — место получателя', () => {
+  test('студент западнее школы — дни предупреждения и записи его днём', async () => {
+    const loaded = await code.load(
+      stubOf().notificationContext({
+        place: { locale: 'ru-RU', timeZone: 'Europe/Moscow' },
+        payload,
+      }),
+    );
+
+    expect(loaded.ok ? loaded.value.lapse : undefined).toEqual({
+      warned: false,
+      warnDay: '2027-05-12',
+      recordDay: '2027-05-16',
+    });
   });
 });

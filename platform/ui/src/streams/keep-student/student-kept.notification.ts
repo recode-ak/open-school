@@ -11,7 +11,7 @@ import { StudyStepScreenDef } from '../../learning/shared/study-step.screen';
 import { PauseTermScreenDef } from '../../learning/take-pause/pause-term.screen';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
-import { SchoolDayField } from '../shared/school-day-data';
+import { RecipientDayField } from '../shared/school-day-data';
 
 /** Подпись ссылки к учёбе: шаг занятия или, без текущего шага, «Моя учёба». */
 const TO_STUDY = '▶️ К учёбе';
@@ -92,8 +92,8 @@ export const StudentKeptNotificationDef = NotificationDef.define({
             v.boolean(),
             v.description('Предупреждение студенту в этот простой было'),
           ),
-          warnDay: SchoolDayField('День предупреждения: было или будет'),
-          recordDay: SchoolDayField('День записи «перестал учиться»'),
+          warnDay: RecipientDayField('День предупреждения: было или будет'),
+          recordDay: RecipientDayField('День записи «перестал учиться»'),
         }),
       ),
       v.description(

@@ -59,8 +59,7 @@ import type { StreamsFacts } from './streams-facts.types';
 /**
  * Реестр кода модуля `streams`. Адрес сообщества школы (`facts.communityUrl`)
  * получают экраны со связью с человеком: заявки, карточка потока, запись;
- * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока и
- * сообщение ментору о паузе.
+ * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока.
  */
 export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
   CodeLoaders.of(StreamsUiModuleDef, [
@@ -383,7 +382,7 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
       async () =>
         new (
           await import('./keep-student/student-kept.ncode')
-        ).StudentKeptNotificationCode(facts.schoolTimeZone),
+        ).StudentKeptNotificationCode(),
     ),
     CodeLoader.screen(
       StreamIdleTermScreenDef,
@@ -425,7 +424,7 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
       async () =>
         new (
           await import('./shared/pause-reported.ncode')
-        ).PauseReportedNotificationCode(facts.schoolTimeZone),
+        ).PauseReportedNotificationCode(),
     ),
     // gen:codes
   ]);

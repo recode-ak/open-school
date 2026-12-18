@@ -16,7 +16,10 @@ import {
   StudentName,
 } from './inactivity-data';
 import { NOTICE_EXAMPLE_IDS } from './notice-example-ids';
-import { SchoolDayField as Day } from './school-day-data';
+import {
+  SchoolDayField as Day,
+  RecipientDayField as RecipientDay,
+} from './school-day-data';
 
 /**
  * Тексты сообщения ментору о паузе (SC-6). Подстановки заполняет
@@ -106,7 +109,9 @@ export const PauseReportedNotificationDef = NotificationDef.define({
       ),
     ),
     caseDay: v.optional(
-      Day('Когда придёт дело «не занимается», если учёба так и будет стоять'),
+      RecipientDay(
+        'Когда придёт дело «не занимается», если учёба так и будет стоять',
+      ),
     ),
     idleClosed: v.optional(
       v.pipe(
@@ -115,14 +120,16 @@ export const PauseReportedNotificationDef = NotificationDef.define({
       ),
     ),
     recordDay: v.optional(
-      Day(
+      RecipientDay(
         'Запись «перестал учиться», если и после паузы учёба будет стоять; есть — время без занятий уже дошло до срока (студента в этот простой предупреждали или срок вышел до паузы): в `caseDay` ментору придёт сообщение о записи, а не дело',
       ),
     ),
     record: v.optional(
       v.pipe(
         v.object({
-          wasDay: Day('Запись «перестал учиться», обещанная ментору до паузы'),
+          wasDay: RecipientDay(
+            'Запись «перестал учиться», обещанная ментору до паузы',
+          ),
         }),
         v.description(
           'Ментора предупреждали о записи «перестал учиться» — было → стало',

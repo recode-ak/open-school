@@ -34,8 +34,8 @@ const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 // продления, «дело закрыто» и прежняя дата записи — из payload. Даты и счёт
 // из `getStudentIdle` (от имени ментора) — только пока пауза та же:
 // студент успел позаниматься или продлить — их нет; «запишем» (`recordDay`)
-// — если сообщение о записи падает на день дела. Моменты — днём школы
-// (`Asia/Oral`, UTC+5): у уведомления зоны получателя нет. Имя и поток не
+// — если сообщение о записи падает на день дела. Моменты — днём получателя
+// (место мира — `Asia/Oral`, UTC+5). Имя и поток не
 // прочитались — полей нет. Тексты — снимки примеров.
 
 const STREAM = streamId(1);
@@ -123,7 +123,7 @@ const idleOf = (pause: PauseState = pauseOf(), due = false) => ({
   pause,
 });
 
-const code = new PauseReportedNotificationCode('Asia/Oral');
+const code = new PauseReportedNotificationCode();
 
 const stubOf = (idle = idleOf()) =>
   new ReadStub()
@@ -146,7 +146,7 @@ const dataOf = async (extra: Partial<Payload> = {}, stub = stubOf()) => {
 };
 
 describe('pauseReported — вид и совет', () => {
-  test('первое сообщение: на паузе, имя и поток от имени ментора, решать не нужно, когда придёт дело — днём школы; ссылка — профиль студента', async () => {
+  test('первое сообщение: на паузе, имя и поток от имени ментора, решать не нужно, когда придёт дело — днём получателя; ссылка — профиль студента', async () => {
     const stub = stubOf();
 
     expect(await load({}, stub)).toEqual(
@@ -216,7 +216,7 @@ describe('pauseReported — вид и совет', () => {
     },
   );
 
-  test('дело «не занимается» ждало — «закрыто»; ментору сообщали о записи — была днём школы, а когда запишем — recordDay', async () => {
+  test('дело «не занимается» ждало — «закрыто»; ментору сообщали о записи — была днём получателя, а когда запишем — recordDay', async () => {
     const data = await dataOf(
       {
         idleNoticedAt: RECORD_WAS_AT - DAY,
@@ -249,6 +249,30 @@ describe('pauseReported — вид и совет', () => {
 
     expect(data.recordDay).toBe(recordDay);
     expect(data.caseDay).toBe('2026-12-26');
+  });
+});
+
+// C-DEBT-122: дни — по месту получателя, как «📅» на деле «Учёба стоит»
+// (SC-16 шаг 4); у ментора западнее школы (Москва, UTC+3) обходы 00:00 школы
+// приходятся на вечер предыдущего дня.
+describe('pauseReported — место получателя', () => {
+  test('ментор западнее школы — день дела, записи и прежней записи его днём', async () => {
+    const stub = stubOf(idleOf(pauseOf(), true));
+    const loaded = await code.load(
+      stub.notificationContext({
+        place: { locale: 'ru-RU', timeZone: 'Europe/Moscow' },
+        payload: {
+          ...payload,
+          idleNoticedAt: RECORD_WAS_AT - DAY,
+          recordWasAt: RECORD_WAS_AT,
+        },
+      }),
+    );
+    const data = loaded.ok ? loaded.value : undefined;
+
+    expect(data?.caseDay).toBe('2026-12-25');
+    expect(data?.recordDay).toBe('2026-12-27');
+    expect(data?.record).toEqual({ wasDay: '2026-12-20' });
   });
 });
 
