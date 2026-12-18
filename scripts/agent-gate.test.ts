@@ -126,6 +126,14 @@ describe('CheckSteps', () => {
     ]);
   });
 
+  test('check под замком — приставка замка не шаг', () => {
+    expect(
+      new CheckSteps(`bun scripts/heavy-run-lock.ts ${PARALLEL} lint test`)
+        .steps()
+        .map((s) => s.name),
+    ).toEqual(['lint', 'test']);
+  });
+
   test.each([
     'bun run a && bun run b',
     'bun run --parallel a b',

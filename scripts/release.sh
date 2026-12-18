@@ -79,8 +79,19 @@ main() {
   fi
 
   # ── Гейт 6: полный чек ──
+  # check сам берёт замок тяжёлого прогона. Красный шаг помечен строкой
+  # «<шаг> | Exited with code N» посреди вывода — повторяем их в конце, чтобы
+  # хвост вывода называл упавший шаг.
   echo "▶ bun run check (lint + tsc + тесты)"
-  bun run check
+  local log
+  log="$(mktemp)"
+  if ! bun run check 2>&1 | tee "$log"; then
+    echo "❌ check красный, шаги:"
+    grep -E '\| Exited with code' "$log" || true
+    rm -f "$log"
+    exit 1
+  fi
+  rm -f "$log"
 
   # ── Bump версии в package.json ──
   echo "▶ Обновляю версию в package.json → ${version}"
