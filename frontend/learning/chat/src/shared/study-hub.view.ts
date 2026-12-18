@@ -61,8 +61,7 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
   render: ({ data, context }, kit) => {
     if (data === undefined) return kit.message(StudyHubScreenDef.label);
     // Однотипные — рядом: занятие с паузой, разделы учёбы, переходы из хаба.
-    // Пауза — в ряду занятия (решение Нурболата, spec § 5, п. 11): учиться
-    // сейчас или взять паузу — один выбор.
+    // Пауза — в ряду занятия: учиться сейчас или взять паузу — один выбор.
     const options = ViewRows.of(kit.options)
       .join('session', [
         'startSession',
