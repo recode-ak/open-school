@@ -1091,13 +1091,14 @@ const cardOf = async (card: CardCase): Promise<string> => {
 };
 
 /**
- * «📋 Новое дело» случая: уведомитель приложения бота на коде набора, событие
- * открытия дела у исполнителя `viewer`, ответы чтений вклада — те же, что у
- * карточки; печать — как в Telegram.
+ * Уведомление на событие: уведомитель приложения бота на коде набора, чтения —
+ * ответы `kit`; печать единственного доставленного — как в Telegram. Отказ,
+ * ошибка или пустая доставка — провал.
  */
-const noticeOf = async (card: CardCase): Promise<string> => {
-  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
-  card.answer(kit);
+const notifiedOn = async (
+  kit: RuntimeKit,
+  envelope: ReturnType<typeof envelopeOf>,
+): Promise<string> => {
   const logger = new MemoryLogger();
   const bus = new InProcEventBus(logger);
   const delivered: DeliveredNotification[] = [];
@@ -1133,21 +1134,14 @@ const noticeOf = async (card: CardCase): Promise<string> => {
   });
   const stop = notifier.start();
   try {
-    bus.publish(
-      envelopeOf(TaskEvents.opened, {
-        kind: card.kind,
-        key: keyOf(card),
-        refs: { ...card.refs },
-        executorId: card.viewer,
-      }),
-    );
+    bus.publish(envelope);
     await waitUntil(() => delivered.length > 0 || logger.records.length > 0);
   } finally {
     stop();
   }
   expect(logger.records).toEqual([]);
   const [note] = delivered;
-  if (note === undefined) throw new Error('«Новое дело» не доставлено');
+  if (note === undefined) throw new Error('уведомление не доставлено');
   return renderer.notification({
     notification: note.notification,
     data: note.data,
@@ -1155,6 +1149,164 @@ const noticeOf = async (card: CardCase): Promise<string> => {
     links: note.links,
     outlinks: note.outlinks ?? [],
   });
+};
+
+/**
+ * «📋 Новое дело» случая: событие открытия дела у исполнителя `viewer`,
+ * ответы чтений вклада — те же, что у карточки.
+ */
+const noticeOf = async (card: CardCase): Promise<string> => {
+  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+  card.answer(kit);
+  return notifiedOn(
+    kit,
+    envelopeOf(TaskEvents.opened, {
+      kind: card.kind,
+      key: keyOf(card),
+      refs: { ...card.refs },
+      executorId: card.viewer,
+    }),
+  );
+};
+
+// — утренняя сводка SC-1 (ментор): заявка, итог, отзыв —
+// Время явное, а не от NOW: «ждёт N дн.» — календарные дни по школе (UTC+5)
+// от since вклада до 09:00 19 дек.; остаток окна отзывов отдаёт домен.
+
+/** Прогон сводки: 19.12.2026 09:00 по школе. */
+const SC1_NOW = Date.UTC(2026, 11, 19, 4);
+const SC1_APPLICANT = '00000000-0000-4000-8000-0000000a0901';
+const SC1_REQUEST = '00000000-0000-4000-8000-0000000e0901';
+const SC1_OLGA = '00000000-0000-4000-8000-0000000a0902';
+const SC1_OLGA_RECORD = '00000000-0000-4000-8000-0000000e0902';
+const SC1_IVAN = '00000000-0000-4000-8000-0000000a0903';
+/** Заявка подана 15 дек. 11:00 по школе. */
+const SC1_REQUESTED_AT = Date.UTC(2026, 11, 15, 6);
+/** Ольга прошла программу 16 дек. 11:00 по школе. */
+const SC1_AWAITS_SINCE = Date.UTC(2026, 11, 16, 6);
+
+/** Дело сводки до ключа и id задачи. */
+type Sc1Task = {
+  readonly kind: string;
+  readonly refs: Readonly<Record<string, string>>;
+  readonly openedAt: number;
+};
+
+const SC1_CASES: readonly Sc1Task[] = [
+  {
+    kind: PEER_REVIEW_TASK_KINDS.mentorReview,
+    refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SC1_IVAN },
+    openedAt: Date.UTC(2026, 11, 14, 9),
+  },
+  {
+    kind: STREAM_TASK_KINDS.enrollmentRequest,
+    refs: { studentId: SC1_REQUEST, userId: SC1_APPLICANT, streamId: STREAM },
+    openedAt: SC1_REQUESTED_AT,
+  },
+  {
+    kind: STREAM_TASK_KINDS.outcomeDue,
+    refs: { studentId: SC1_OLGA_RECORD, userId: SC1_OLGA, streamId: STREAM },
+    openedAt: SC1_AWAITS_SINCE,
+  },
+];
+
+const SC1_TASKS = SC1_CASES.map((task, n) => ({
+  taskId: `00000000-0000-4000-8000-0000000f090${n}`,
+  key: Object.values(task.refs)[0] ?? '',
+  ...task,
+}));
+
+/** Чтения трёх вкладов сводки: заявка ждёт, Ольга ждёт итога, окно до 21 дек. */
+const answerSc1 = (kit: RuntimeKit) => {
+  reply(kit, ListEnrollmentRequestsUcDef, {
+    requests: [
+      {
+        studentId: SC1_REQUEST,
+        userId: SC1_APPLICANT,
+        requestedAt: SC1_REQUESTED_AT,
+      },
+    ],
+  });
+  reply(kit, GetRequestQuestionnaireUcDef, { userId: SC1_APPLICANT });
+  reply(kit, GetStreamUcDef, STREAM_VIEW);
+  reply(kit, GetUsersByIdsUcDef, [
+    profileOf(SC1_APPLICANT, 'Айгерим Сериккызы', 'aigerim'),
+    profileOf(SC1_OLGA, 'Ольга Студентова'),
+    profileOf(SC1_IVAN, 'Иван Петров'),
+  ]);
+  reply(kit, GetStudentProgressUcDef, {
+    student: {
+      uuid: SC1_OLGA_RECORD,
+      streamId: STREAM,
+      userId: SC1_OLGA,
+      enrolledAt: SC1_AWAITS_SINCE - 30 * DAY,
+      status: 'active',
+      currentStepId: '00000000-0000-4000-8000-0000000e0002',
+      steps: [],
+      createdAt: SC1_AWAITS_SINCE - 30 * DAY,
+      updatedAt: SC1_AWAITS_SINCE,
+      version: 1,
+      outcome: { category: 'in_progress', signs: [] },
+      inProgress: true,
+      enrolled: false,
+      neverStarted: false,
+      passed: false,
+      session: {},
+    },
+    progress: {
+      module: { completed: 3, total: 3, percent: 100 },
+      projects: { completed: 1, total: 1, percent: 100 },
+      awaitsOutcome: true,
+      awaitsOutcomeSince: SC1_AWAITS_SINCE,
+      standing: 'awaiting_outcome',
+      card: {
+        moduleProgress: { completed: 3, total: 3, percent: 100 },
+        medianTimeMinutes: null,
+        stepTimeBands: [],
+        hoursSinceLastActivity: 0,
+        inactiveDays: 0,
+        lagLevel: 'on_track',
+        idleFromStudy: false,
+        sessions: { count: 0, closed: 0, unclosed: 0 },
+      },
+      pause: { ...NO_PAUSE, offer: 'none', noneReason: 'awaits_outcome' },
+      tree: { projects: [] },
+    },
+  });
+  reply(kit, GetMyCampaignsUcDef, [
+    campaignOf(
+      'mentor',
+      { done: 0, total: 1 },
+      {
+        subjectId: SC1_IVAN,
+        moduleOutcome: 'advanced',
+        expiresAt: Date.UTC(2026, 11, 21, 4),
+        daysLeft: 2,
+      },
+    ),
+  ]);
+};
+
+/** Сводка ментору по делам `tasks` события; всего открытых — 5. */
+const reminderOf = async (
+  tasks: readonly (typeof SC1_TASKS)[number][],
+): Promise<string> => {
+  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+  answerSc1(kit);
+  return notifiedOn(
+    kit,
+    envelopeOf(TaskEvents.remindersDue, {
+      executorId: MENTOR,
+      tasks: tasks.map(({ taskId, kind, key, refs, openedAt }) => ({
+        taskId,
+        kind,
+        key,
+        refs: { ...refs },
+        openedAt,
+      })),
+      total: 5,
+    }),
+  );
 };
 
 let clock: TestClock;
@@ -1186,5 +1338,25 @@ describe('полнота снимков карточек', () => {
     );
     const covered = new Set(CASES.map((card) => card.kind));
     expect(kinds.filter((kind) => !covered.has(kind))).toEqual([]);
+  });
+});
+
+describe('снимки утренней сводки «📋 Ждут тебя» (SC-1, SC-2)', () => {
+  test('три дела ментора: отзыв, заявка, итог — по давности', async () => {
+    clock.set(SC1_NOW);
+    try {
+      expect(await reminderOf(SC1_TASKS)).toMatchSnapshot();
+    } finally {
+      clock.set(NOW);
+    }
+  });
+
+  test('одно дело — заявка, ссылка на это дело', async () => {
+    clock.set(SC1_NOW);
+    try {
+      expect(await reminderOf(SC1_TASKS.slice(1, 2))).toMatchSnapshot();
+    } finally {
+      clock.set(NOW);
+    }
   });
 });

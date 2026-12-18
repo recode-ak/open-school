@@ -61,6 +61,7 @@ import {
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
   TakePauseStoryDef,
+  TasksReminderNotificationDef,
   TopicGroupExcludedNotificationDef,
   TopicGroupExcludedOnChoiceNotificationDef,
   TopicRemovalSoonNotificationDef,
@@ -167,6 +168,7 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
     QuestionnaireContinueNotificationDef,
     QuestionnaireInvitedNotificationDef,
     NewCaseNotificationDef,
+    TasksReminderNotificationDef,
   ],
   entries: {
     start: {

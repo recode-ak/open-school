@@ -13,6 +13,7 @@
 - Старт: [📋 Мои задачи](myTasks.md)
 - Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`tasks`) → [📋 Мои задачи](myTasks.md)
 - Уведомление [📋 Новое дело](newCase.md), событие [Дело открыто исполнителю](../../open-school/task/events.md#task/opened) → [📋 Мои задачи](myTasks.md)
+- Уведомление [📋 Дела ждут тебя](tasksReminder.md), событие [Исполнителю пора напомнить о делах](../../open-school/task/events.md#task/remindersDue) → [📋 Мои задачи](myTasks.md)
 - Действие [📋 Мои задачи](../home/homeMenu.md#tasks) на экране [Главное меню](../home/homeMenu.md) → [📋 Мои задачи](myTasks.md)
 
 ## Переходы

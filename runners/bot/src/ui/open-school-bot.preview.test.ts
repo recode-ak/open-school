@@ -96,6 +96,7 @@ import {
   StudyOutcomeNotificationDef,
   StudyProgressScreenDef,
   StudyStepScreenDef,
+  TasksReminderNotificationDef,
   TimeZoneScreenDef,
   TopicGroupExcludedNotificationDef,
   TopicGroupExcludedOnChoiceNotificationDef,
@@ -654,6 +655,12 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [NewCaseNotificationDef, 'noCase'],
   [NewCaseNotificationDef, 'long'],
   [NewCaseNotificationDef, 'markdown'],
+  [TasksReminderNotificationDef, 'several'],
+  [TasksReminderNotificationDef, 'one'],
+  [TasksReminderNotificationDef, 'many'],
+  [TasksReminderNotificationDef, 'noSince'],
+  [TasksReminderNotificationDef, 'long'],
+  [TasksReminderNotificationDef, 'markdown'],
 ];
 
 const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [

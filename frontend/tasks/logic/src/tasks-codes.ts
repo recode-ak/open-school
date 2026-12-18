@@ -1,6 +1,7 @@
 import {
   MyTasksScreenDef,
   NewCaseNotificationDef,
+  TasksReminderNotificationDef,
   TasksUiModuleDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
@@ -23,6 +24,13 @@ export const tasksCodes = (facts: TasksFacts = {}): CodeLoaders =>
         new (
           await import('./view-my-tasks/new-case.ncode')
         ).NewCaseNotificationCode(),
+    ),
+    CodeLoader.notification(
+      TasksReminderNotificationDef,
+      async () =>
+        new (
+          await import('./view-my-tasks/tasks-reminder.ncode')
+        ).TasksReminderNotificationCode(facts.now),
     ),
     // gen:codes
   ]);

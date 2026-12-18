@@ -230,5 +230,6 @@ export { TaskKindSocketDef } from './tasks/shared/task-kind.socket';
 export { TasksUiModuleDef } from './tasks/tasks.ui-module';
 export { MyTasksScreenDef } from './tasks/view-my-tasks/my-tasks.screen';
 export { NewCaseNotificationDef } from './tasks/view-my-tasks/new-case.notification';
+export { TasksReminderNotificationDef } from './tasks/view-my-tasks/tasks-reminder.notification';
 export { ViewMyTasksStoryDef } from './tasks/view-my-tasks/view-my-tasks.story';
 // gen:exports
