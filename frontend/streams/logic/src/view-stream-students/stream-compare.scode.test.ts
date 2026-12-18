@@ -128,9 +128,9 @@ describe('сравнение — таблица', () => {
       { kind: 'idle', days: 4 },
     ],
     [
-      'без занятий: дни — полные сутки домена, не из часов (4 сут 14 ч — 4, как на экране паузы)',
-      named('А', 'lagging', { hours: 110, days: 4, lagReason: 'idle' }),
-      { kind: 'idle', days: 4 },
+      'без занятий: дни — готовые от домена (`inactiveDays`), из часов не считаются',
+      named('А', 'lagging', { hours: 110, days: 3, lagReason: 'idle' }),
+      { kind: 'idle', days: 3 },
     ],
     [
       'без занятий после паузы в простое',
