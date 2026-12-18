@@ -66,3 +66,54 @@
 - Нужно поменять ожидание теста, снимок, `StudentState`, событие или ошибку.
 - Нужна правка вне `student/` или новая связь.
 - Нехватка `dmg-core` — черновик заявки в `work/works/2026-12-18-leave-return/requests/`, стоп.
+
+## Сдача исполнителя Ф1
+
+**Статус:** готово. База сравнения `B` = `b0076b823` (`git merge-base HEAD main`). Коммиты: `9a1e57462` (простой и цепочка срока), `554de3e7e` («Напомнить позже»), `69a4e82ba` (пауза), последний — правка комментариев агрегата, `mutations.md` и эта сдача (SHA — в ответе менеджеру).
+
+**Сделано.** Три класса-вычислителя в `platform/domain/src/stream/student/`, каждый только читает, `student.ar.ts` не импортирует, часов и репозиториев нет; публичные методы `StudentAr` делегируют:
+
+| Файл | Строк | Что | Вход |
+|---|---|---|---|
+| `student-idle-chain.ts` (`StudentIdleChain`) | 425 | зона 1: `needsInactivityNotice`, `lapseDue`, `lapseOutlook`, `stalledSweep`, `stalledCase`, `idleCase`, `idleState`, `idleSince`, `idleMs`, `inactiveDays`, `dueNotices`, `noticedAt`, `hasIdleChain`, `validLapseWarnings`, `pauseInIdle`, `pauseInIdleBefore`, `mentorTold`, `mentorDueAt`; private — `studyGoes`, `idleGoes`, `lapseStep`, `fullDays`, `nextSweep` | поля записи (`Pick<StudentState, …>`) и `lastActivityAt()` агрегата |
+| `student-idle-chain.types.ts` | 24 | `DueNotices`, `LapseStep` (были в агрегате) | — |
+| `mentor-keep-rule.ts` (`MentorKeepRule`) | 77 | зона 2: `keepEnds`, `keepUntil`, `keepRefusal` | `status`, `pauses`, `StudentIdleChain` |
+| `mentor-keep-rule.types.ts` | 10 | `KeepError` (был в агрегате) | — |
+| `study-pause-rule.ts` (`StudyPauseRule`) | 120 | зона 3: `pauseBlock`, `pauseState`, `pauseEnds`, `pauseMentor`, `pauseEndedBy`; `StudyPauses` не расширен | список пауз, `{ inProgress, enrolled }` агрегата, `StudySessionLog`, `StudentIdleChain` |
+| `study-pause-rule.types.ts` | 7 | `PauseRecord` | — |
+
+`student.ar.ts`: 2106 → 1682 строк (`wc -l`). В агрегате остались переходы, все правки черновика (`noticeInactivity`, `recordLapse`, `takePause`, `keep`, `resumeStudy`, `clearIdle`, `endPause`, занятия), простые вопросы о статусе и шагах, `lastActivityAt`, `pauseAt`; вычислители строятся заново на каждый вызов из текущего `this.state` (`idle()`, `keepRule()`, `pauseRule()` — как `sessions()`), так что чтения после `change` в `takePause` (`lapseAfter`) видят новое состояние, как раньше. Тела перенесены дословно; замены — только `this.state`/`this.pauseAt(at)` → поле класса / `StudyPauses.currentOf`, `this.isInProgress()`/`isEnrolled()` → `record.inProgress`/`enrolled`, `this.lastActivityAt()` → поле. Экспорт из `index.ts`/`contract.ts` не нужен — снаружи зовут методы агрегата.
+
+Документы: `platform/domain/docs/stream.md` § 11 — «Простой (§6): правило — `student-idle-chain.ts` (команды обхода и сброс цепочки — `student.ar.ts`)»; строка `stream.md:92` (сброс цепочки действиями) верна как есть — `resumeStudy` в агрегате. `docs/state/` — `bun run docs:gen` разницы не дал (`git status --short docs/state` пусто).
+
+**Проверки (случаи брифа).**
+1. `git diff b0076b823 -- '*.test.ts' '*.snap'` — пусто. Тесты-характеризации не понадобились (ниже, «Мутации»).
+2. `git diff b0076b823 -- …/student.state.ts …/student.events.ts …/student.errors.ts` — пусто.
+3. Публичный API `StudentAr`: снят компилятором TS (скрипт на `ts.createProgram` по `student.ar.ts`, все не-private члены экземпляра и статики с полной сигнатурой, `NoTruncation`) до правки и после каждой зоны — 84 строки, `diff` пуст. Список: `activate`, `approve`, `belongsToStream`, `choosePreference`, `complete`, `completeStep`, `continueSession`, `creditStep`, `currentStepId`, `decline`, `drop`, `endSession`, `endSessionOnSwitch`, `endedAt`, `graduatedAt`, `hasCompleted`, `hasIssued`, `hasNoSteps`, `hasOpenSession`, `holdsAlumniBasis`, `idleCase`, `idleMs`, `idleSince`, `idleState`, `inactiveDays`, `isEnrolled`, `isGraduate`, `isInProgress`, `isLearning`, `isMember`, `isOwnedBy`, `isPassed`, `isRequested`, `isTerminal`, `issueStep`, `keep`, `keepEnds`, `keepInGroup`, `lapseDue`, `lapseOutlook`, `lastActivityAt`, `lastStudyAt`, `moduleSign`, `needsInactivityNotice`, `needsSessionTick`, `neverStarted`, `noteLeftGroup`, `noticeInactivity`, `outcomeCategory`, `outcomeSigns`, `pauseAt`, `pauseEnds`, `pauseInIdle`, `pauseMentor`, `pauseState`, `programDoneAt`, `recordLapse`, `reinstate`, `removeFromGroup`, `returnSession`, `reviewAnchor`, `sessionStats`, `stalledCase`, `stalledSweep`, `startSession`, `studyMoments`, `studyTimeOf`, `takePause`, `tickSession`, `view`, `viewAt`, `wantsToContinue`; статика — `create`, `restore`; унаследованные от `Aggregate` — без изменений. `tsc --noEmit` по всему репо — в гейте, зелёный.
+4. `docs/state/` — без разницы (п. 3 «Сделано»).
+
+**Гейт** (`CI=true bun run check`, все шаги `ok`): база — 7208 тестов, 33 с; после зоны 1 — 7208 / 27 с; зоны 2 — 7208 / 30 с; зоны 3 — 7208 / 59 с (машина занята соседним прогоном); итог перед этим коммитом — 7208 / 30 с. `bun test platform/domain/src/stream` — 1204 pass до и после.
+
+**Мутации.**
+- База до переноса (T-DEBT-27, шаг test-designer): `bunx dmg-core mutate --all platform/domain/src/stream/student/student.ar.ts` на `721b68f17` — 491 мутант: убито 439, выжило 12, отсеяно типами 40; 497,8 с. Выжившие — все вне зон Ф1: описания полей `StudentView` (`student.ar.ts:268-278`, 7 — строки `v.description`/`F.boolean`), `>`→`>=` в `lastActivityAt`, `programDoneAt`, `lastStudyAt` (`:601`, `:617`, `:646` — равносильны: равный момент даёт тот же максимум), `'undecided'`→`''` в `choosePreference` (`:1045`) и `&&`→`||` в `changeRecord` (`:1698`) — оба уже в T-DEBT-27. В строках зон простоя, «Напомнить позже» и паузы выживших нет — характеризация не нужна, строк в T-DEBT-27 не прибавлено. Прогон без `--report` (перебор всего файла на базе, а не изменённых строк) — итог здесь.
+- Ф1: `bunx dmg-core mutate --base b0076b823 --report …/mutations.md student-idle-chain.ts mentor-keep-rule.ts study-pause-rule.ts student.ar.ts` — 161: убито 147, выжило 0, отсеяно типами 14; 135 с. Ложных 0.
+
+**Отступления:**
+1. **`pauseAt` остался в агрегате**, хотя бриф называет его в зоне паузы: публичный вопрос в одну строку над `StudyPauses.currentOf`, его читает правка черновика `resumeStudy`; перенос дал бы делегат ради делегата. Вычислители берут идущую паузу у `StudyPauses.currentOf` сами — знание одно (`StudyPauses`).
+2. **`PAUSE_BLOCKS` (причина → отказ `takePause`) остался в агрегате** рядом с `takePause`: причину даёт `StudyPauseRule.pauseBlock`, отказ возвращает команда — переносить таблицу значило бы добавить новый метод правила, а это уже перепроектирование.
+3. **`needsInactivityNotice` и `idleSince` целиком в `StudentIdleChain`**, агрегат делегирует; `idleSince` считается в классе из `lastActivityAt()` агрегата и `activeSince` — `lastActivityAt` (общий для занятий и простоя) остался в агрегате, как велит бриф.
+4. **Каждый делегат строит вычислитель заново** и тем считает `lastActivityAt()` даже там, где он не нужен (например, `noticedAt` в `keepRefusal`): чисто, без часов; время тестов не изменилось.
+
+**Пробелы:** нет — выживших в перенесённом коде нет ни на базе, ни после (`mutations.md`).
+
+**Удалённые и изменённые тесты.** Нет: `git diff b0076b823 -- '*.test.ts' '*.snap'` пуст; убыли нет (7208 до и после).
+
+**Два вопроса.** Крайние случаи — те же, что держали тесты агрегата: каждый перенесённый оператор убит ими (161/147, 14 — типы). Лишних тестов нет: новых тестов нет, прежние остались тестами поведения агрегата (TST-08).
+
+**Сомнения.**
+- `MentorKeepRule` и `StudyPauseRule` берут `StudentIdleChain` готовым — зависимость вычислителей друг от друга (паузе нужен `mentorDueAt`, «Напомнить позже» — `noticedAt`, `idleCase`). Порядок вычислений прежний, но ревью стоит посмотреть, не удобнее ли следующей фазе (просьба вернуться) другая нарезка.
+- Описания полей `StudentView` (`student.ar.ts:268-278`) не держит ни один тест и нет их в `docs/state/` (`grep -rl 'выбывший студент не завершил ни одного шага' docs/state` — пусто): вне зон Ф1, не разбирал.
+
+**Хвосты (вне границ, не правил).**
+- `scripts/prior-sweep.ts:33` — комментарий «порядок проверок — как в `StudentAr.dueNotices`/`lapseStep`/`lapseOutlook`»: `dueNotices` и `lapseStep` теперь в `StudentIdleChain`.
+- `platform/domain/src/stream/student/student.ar.test.ts:1510` — комментарий «мутация … в `studyGoes` (`student.ar.ts:1765`)»: `studyGoes` теперь в `student-idle-chain.ts`; тест не правил (дифф тестов должен быть пуст).
