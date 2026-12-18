@@ -149,7 +149,7 @@ describe('KeepStudentUc — отказы', () => {
       'STUDENT_IDLE_RESUMED',
     ],
     [
-      'уже оставлен',
+      'напоминание уже выбрано',
       idle({ mentorKeep: { at: NOW - DAY } }),
       'STUDENT_ALREADY_KEPT',
     ],

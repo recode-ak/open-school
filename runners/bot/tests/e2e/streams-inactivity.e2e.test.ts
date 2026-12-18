@@ -362,8 +362,7 @@ describe('простой: дело «не занимается» у ментор
     ]);
 
     await mentor().press(WEEK);
-    await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
-    await Bun.sleep(QUIET_MS);
+    await world.settled();
 
     const until = (await idleOf(world)).keep?.until;
     if (until === undefined) throw new Error('нет срока «Напомнить позже»');
@@ -458,7 +457,7 @@ describe('простой: дело «не занимается» у ментор
     if (recordAt === undefined) throw new Error('нет прогноза цепочки');
 
     await mentor().press(SILENT);
-    await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
+    await world.settled();
 
     expect(mentor().last().text).toContain(KEPT_QUIET);
     expect(mentor().last().text).toContain(

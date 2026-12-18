@@ -27,7 +27,7 @@ const PARAMS = {
 const keepTerm = (text: string): boolean =>
   v.safeParse(KeepTermVo, text).success;
 
-/** День школы `ГГГГ-ММ-ДД` по зоне человека. */
+/** День `ГГГГ-ММ-ДД` по зоне человека (не день школы). */
 const Day = (about: string) =>
   v.pipe(v.string(), v.description(`${about} — ГГГГ-ММ-ДД по зоне человека`));
 

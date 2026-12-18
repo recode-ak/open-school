@@ -16,6 +16,7 @@ import {
   StudentName,
 } from './inactivity-data';
 import { NOTICE_EXAMPLE_IDS } from './notice-example-ids';
+import { SchoolDayField as Day } from './school-day-data';
 
 /**
  * Тексты сообщения ментору о паузе (SC-6). Подстановки заполняет
@@ -37,10 +38,6 @@ export const PAUSE_REPORTED_TEXTS = {
   record: 'Запись «перестал учиться» была на {was}; студент на паузе по {date}',
   recordNext: 'Если и после паузы учёба будет стоять — запишем {date}',
 } as const;
-
-/** День школы `ГГГГ-ММ-ДД`. */
-const Day = (what: string) =>
-  v.pipe(v.string(), v.description(`${what} — ГГГГ-ММ-ДД дня школы`));
 
 /** Целое от нуля. */
 const Count = (what: string) =>

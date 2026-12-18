@@ -84,7 +84,7 @@ const OPEN: DataOf<typeof KeepTermScreenDef> = {
   pause: { leftDays: 30, termDays: 30 },
 };
 
-/** Мир: дело ждёт; после решения — оставлен (дело не ждёт). */
+/** Мир: дело ждёт; после решения — напоминание выбрано (дело не ждёт). */
 const kitOf = () => {
   const kit = new RuntimeKit(StreamsTestSet.codes());
   let kept = false;
@@ -293,7 +293,7 @@ describe('экран «⏰ Напомнить позже» — сведения 
       expected: { leftDays: 0, termDays: 30 },
     },
     {
-      when: 'пауза кончилась сроком вчера — продлить можно, остаток',
+      when: 'защита: `offer: extend` (с открытым делом не бывает) — остаток, как у `new`',
       pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23, offer: 'extend' },
       expected: { leftDays: 23, termDays: 30 },
     },

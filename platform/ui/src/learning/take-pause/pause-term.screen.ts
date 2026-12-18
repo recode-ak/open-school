@@ -14,6 +14,7 @@ import {
   DROP_STUDY_AFTER,
   DROP_STUDY_CONFIRM,
 } from '../../streams/shared/idle-data';
+import { SchoolDayField as Day } from '../../streams/shared/school-day-data';
 import { PAUSE_TERM_TEXTS } from '../shared/pause-data';
 import { StudyHubScreenDef } from '../shared/study-hub.screen';
 import { StudyStepScreenDef } from '../shared/study-step.screen';
@@ -26,10 +27,6 @@ const NONE_REASONS = [
   'session',
   'no_left',
 ] as const satisfies readonly NonNullable<PauseState['noneReason']>[];
-
-/** День школы `ГГГГ-ММ-ДД`. */
-const Day = (what: string) =>
-  v.pipe(v.string(), v.description(`${what} — ГГГГ-ММ-ДД дня школы`));
 
 /** Срок принят: та же проверка, что у входа `takePause`, не своя копия. */
 const pauseTerm = (text: string): boolean =>

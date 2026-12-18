@@ -11,6 +11,7 @@ import { StudyStepScreenDef } from '../../learning/shared/study-step.screen';
 import { PauseTermScreenDef } from '../../learning/take-pause/pause-term.screen';
 import { LONG_STREAM_TITLE, StreamTitle } from '../shared/inactivity-data';
 import { NOTICE_EXAMPLE_IDS } from '../shared/notice-example-ids';
+import { SchoolDayField } from '../shared/school-day-data';
 
 /** Подпись ссылки к учёбе: шаг занятия или, без текущего шага, «Моя учёба». */
 const TO_STUDY = '▶️ К учёбе';
@@ -28,10 +29,6 @@ const EXAMPLE_STEP = {
   lessonId: '00000000-0000-4000-8000-0000000f2001',
   stepId: '00000000-0000-4000-8000-0000000f3001',
 };
-
-/** День школы `ГГГГ-ММ-ДД`. */
-const SchoolDayField = (about: string) =>
-  v.pipe(v.string(), v.description(`${about} — ГГГГ-ММ-ДД дня школы`));
 
 /**
  * Тексты «👤 Ментор знает…» (SC-16, шаг 4, К-19); строка «📅» — та же, что
@@ -70,7 +67,7 @@ export const StudentKeptNotificationDef = NotificationDef.define({
   name: 'studentKept',
   label: 'Ментор знает о простое',
   description:
-    'Студенту сообщают, что ментор знает, что учёба стоит, и может написать (название потока — не прочиталось, без него); строка «📅» — даты предупреждения и записи «перестал учиться», если учёба так и будет стоять; пока пауза осталась в потоке — «можно взять паузу» и остаток. Дата записи не сдвигается — так и сказано. Ссылки — «▶️ К учёбе» (шаг занятия текущего шага, без него — «Моя учёба») и «⏸ Пауза» (экран срока паузы, пока она осталась).',
+    'Студенту сообщают, что ментор знает, что учёба стоит, и может написать (название потока — не прочиталось, без него); строка «📅» — даты предупреждения и записи «перестал учиться», если учёба так и будет стоять; пока пауза осталась в потоке — «можно взять паузу» и остаток. Ссылки — «▶️ К учёбе» (шаг занятия текущего шага, без него — «Моя учёба») и «⏸ Пауза» (экран срока паузы, пока она осталась).',
   event: StudentEvents.mentorKept,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetStudentIdleUcDef],
