@@ -492,17 +492,39 @@ export const PauseTermScreenDef = ScreenDef.define({
         ],
       },
     },
+    openMay: {
+      label: 'Взять паузу в мае',
+      description:
+        'Как «Взять паузу», дни без точки сокращения: с какого дня паузы узнает ментор — внутри фразы.',
+      params: PARAMS,
+      data: {
+        title: TITLE,
+        view: 'new',
+        mentorFromLastDay: '2027-05-27',
+        left: 30,
+        term: 30,
+        terms: [
+          { key: '7d', label: 'Неделя', kind: 'week', lastDay: '2027-05-25' },
+          {
+            key: '14d',
+            label: 'Две недели',
+            kind: 'twoWeeks',
+            lastDay: '2027-06-01',
+          },
+        ],
+      },
+    },
     extendQuiet: {
       label: 'Продлить короткую паузу',
       description:
-        'Пауза по 20 дек. ментору не сообщалась: с какого дня продления он получит сообщение.',
+        'Пауза по 20 мая ментору не сообщалась: с какого дня продления он получит сообщение; дни без точки сокращения.',
       params: PARAMS,
       data: {
         title: TITLE,
         view: 'extend',
-        lastDay: '2026-12-20',
-        until: Date.UTC(2026, 11, 20, 19),
-        mentorFromLastDay: '2026-12-25',
+        lastDay: '2027-05-20',
+        until: Date.UTC(2027, 4, 20, 19),
+        mentorFromLastDay: '2027-05-25',
         left: 27,
         term: 30,
         terms: [
@@ -510,13 +532,13 @@ export const PauseTermScreenDef = ScreenDef.define({
             key: '7d',
             label: 'Ещё неделя',
             kind: 'week',
-            lastDay: '2026-12-27',
+            lastDay: '2027-05-27',
           },
           {
             key: '14d',
             label: 'Ещё две недели',
             kind: 'twoWeeks',
-            lastDay: '2027-01-03',
+            lastDay: '2027-06-03',
           },
         ],
       },

@@ -35,7 +35,7 @@
 
 - `hint`: Скажи, на сколько тебя не будет: пока пауза идёт, о простое не пишем
 - `primary`: write
-- `examples`: open, short, over, extend, extendQuiet, dayAfter, studied, idleDays, afterPause, afterPauseWarned, warned, noLeft, session, awaitsOutcome, notStarted, notStudying
+- `examples`: open, short, over, extend, openMay, extendQuiet, dayAfter, studied, idleDays, afterPause, afterPauseWarned, warned, noLeft, session, awaitsOutcome, notStarted, notStudying
 
 ### `params`
 

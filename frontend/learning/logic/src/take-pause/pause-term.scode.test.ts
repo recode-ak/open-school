@@ -505,7 +505,7 @@ describe('экран паузы — ментор', () => {
     },
   );
 
-  test('«как было» — выход again без строки ментора, даже если домен сообщил', async () => {
+  test('защита: «как было» — выход again без строки ментора, даже при mentor ≠ none (домен так не отвечает: дата прежняя, SC-7)', async () => {
     const kit = kitOf(STUDIED, { ...endsOf(23), asBefore: '2026-12-30' });
     kit.ucs.answer(TakePauseUcDef, () =>
       ok({

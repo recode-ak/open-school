@@ -152,12 +152,12 @@ export const KeepTermScreenDef = ScreenDef.define({
     paused: {
       label: 'Студент на паузе',
       description:
-        'Студент сам взял паузу: решать не нужно — по какой день пауза, кнопок решения нет.',
+        'Студент сам взял паузу: решать не нужно — по какой день пауза (день без точки сокращения), кнопок решения нет.',
       params: PARAMS,
       data: {
         name: INACTIVITY_EXAMPLE.studentName,
         state: 'paused',
-        lastDay: '2026-12-30',
+        lastDay: '2027-05-27',
       },
     },
     resumed: {

@@ -415,6 +415,33 @@ describe('дело «не занимается» в «Моих задачах» 
     });
   });
 
+  test('З-8. день паузы без точки сокращения («27 мая»): внутри фразы — без точки, перед «Напоминаю» — с ней', async () => {
+    const may = { ...AFTER_PAUSE, pauseInIdleLastDay: '2027-05-27' };
+    const first = kitOf();
+    first.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(may)));
+    const reminded = kitOf();
+    reminded.ucs.answer(GetStudentIdleUcDef, () =>
+      ok(
+        idleOf({
+          ...may,
+          mentorNoticedAt: REMINDED,
+          keep: { at: KEPT_AT, until: KEPT_UNTIL },
+        }),
+      ),
+    );
+
+    const firstData = caseOf(await open(first))?.data;
+    const remindedData = caseOf(await open(reminded))?.data;
+
+    expect(firstData).toMatchObject({
+      pauseLine: expect.stringContaining('27 мая —'),
+      noticeLine: expect.stringMatching(/27 мая$/),
+    });
+    expect(remindedData).toMatchObject({
+      noticeLine: expect.stringContaining('27 мая. Напоминаю'),
+    });
+  });
+
   test('З-8. паузы в потоке были, в нынешнем простое — нет: строка пауз есть, «была пауза» нет, дело студента — «Учёба стоит»', async () => {
     const kit = kitOf();
     kit.ucs.answer(GetStudentIdleUcDef, () =>

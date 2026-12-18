@@ -139,3 +139,38 @@
 **Хвосты:**
 - В § 1 брифа не было `take-pause.story.ts`: выход экрана без исхода сторис ловит только `arch:check` (UI-04). В листе брифа «новый выход → исход сторис» не напоминается.
 - Красные 7 и 8 замаскировал отказ загрузки кодов модуля (UI-06: нет загрузчика `pauseReported`). Первый общий красный прогон тестов модуля после нового уведомления в Def падает целиком, поэтому показ потребовал временного возврата файла с `HEAD`.
+
+### После ревью (`reviews/f3-ui-review.md`, дерево `f67766cf9`)
+
+**Сделано:**
+1. *(находка 1)* Тест `pause-lines.test.ts`: «паузу кончило занятие — строки ментора нет» (`mentorExtend` с `ended: 'study'` и обоими днями ментора → `[]`). Красный — удаление `pause-lines.ts:81` → 1 fail. Данные примера `studied` не трогал.
+2. *(находка 2)* Майские дни — только в примерах и тестах Ф3:
+   - `pauseReported.record` — май: день дела внутри фразы, запись в конце;
+   - `pauseTerm.extendQuiet` — май;
+   - новый пример `pauseTerm.openMay` («взять», `mentorFromLastDay` в мае);
+   - `keepTerm.paused` — `lastDay` в мае;
+   - случай З-8 в `student-idle-task.pcode.test.ts` с `pauseInIdleLastDay` в мае.
+   Красные — ручная мутация каждого из 7 мест (`sentenceEnd` снять или добавить; код каждый раз возвращался). Каждая даёт 1 fail:
+   - `pause-reported.view.ts:40` и `:75` → снимок `pauseReported record`;
+   - `pause-lines.ts:66` → `pauseTerm openMay`;
+   - `pause-lines.ts:88` → `pauseTerm extendQuiet`;
+   - `student-idle-task.pcode.ts:112` и `:173` → случай З-8 «май»;
+   - `keep-term.view.ts:52` → `keepTerm paused`.
+   Скрипт мутаций: `/tmp/claude-1000/s/402084404837/scratchpad/redmut.py`.
+3. *(находка 3)* Карточка «после паузы, напоминание»: дело ментору 14 дек., «Оставить» тем же днём на сутки, напоминание — обход 15 дек., дней — 6.
+4. *(находка 4)* e2e: `/start` ментора до паузы.
+5. *(вопрос 5, tech-lead UI)* Оставить; тест переименован: «защита: «как было» — выход again без строки ментора, даже при mentor ≠ none (домен так не отвечает: дата прежняя, SC-7)».
+
+**Снимки** — `-u` по одному файлу, в прежний файл перенесены только изменённые записи (скрипт `/tmp/claude-1000/s/402084404837/scratchpad/merge.py`, по имени записи).
+- Превью: изменены `pauseTerm extendQuiet`, `keepTerm paused`, `pauseReported record` (все из Ф3), добавлена `pauseTerm openMay`.
+- Сверка с `0ea0571c3` — `snap-check.py 0ea0571c3`, rc=0: удалено 0, добавлено 14, порядок прежний, из записей до Ф3 изменены 9 `pauseTerm` — только вставка о менторе.
+- Карточки дел: изменены 2 записи Ф3 («напоминание» и её «Новое дело»), снятых строк против `0ea0571c3` — 0.
+
+**Мутации:** код не менялся, менялись примеры и тесты — прогона `mutate` нет; вместо него — ручные мутации выше.
+
+**Проверки** (шаг):
+- `lint`, `tslint`, `arch:check` (0), `docs:check`, `docs:links`, `docs:gen:check` — чисто; `docs:gen` — 2 файла (`pauseTerm.md`, `learning/index.md`).
+- `test:w`: `frontend/streams/logic` 714/0, `frontend/streams/chat` 39/0, `frontend/learning/logic` 350/0, `frontend/learning/chat` 69/0, `platform/ui` 2/0.
+- Тесты бота (`runners/bot/src/ui/`) и e2e `study-pause`, `streams-lapse`, `streams-inactivity`, `tasks`, `study-hub` — 897/0, 524 снимка.
+
+**Поправка сдачи:** сомнение 2 о `NewCaseView` неверно. Многоточие `…` не теряет точку, а получает её («….»); таких строк нет (ревью, «Сомнения сдачи» п. 2).

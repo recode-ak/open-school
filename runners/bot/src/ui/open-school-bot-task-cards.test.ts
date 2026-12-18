@@ -519,11 +519,16 @@ const CASES: readonly CardCase[] = [
       reply(
         kit,
         GetStudentIdleUcDef,
+        // Дело ментору — 14 дек. (2 дня после паузы), «Оставить» на день
+        // тем же днём, напоминание — обход 15 дек.
         menteeIdleOf({
           ...AFTER_PAUSE_IDLE,
-          days: 12,
-          mentorNoticedAt: NOW - DAY,
-          keep: { at: NOW - 7 * DAY, until: NOW - 2 * DAY },
+          days: 6,
+          mentorNoticedAt: Date.UTC(2026, 11, 14, 19),
+          keep: {
+            at: Date.UTC(2026, 11, 14, 5),
+            until: Date.UTC(2026, 11, 14, 19),
+          },
         }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);

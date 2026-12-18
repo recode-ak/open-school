@@ -257,19 +257,19 @@ export const PauseReportedNotificationDef = NotificationDef.define({
     record: {
       label: 'Запись сдвинулась',
       description:
-        'Ментора предупреждали о записи «перестал учиться»: была на — студент на паузе — запишем после неё.',
+        'Ментора предупреждали о записи «перестал учиться»: была на — студент на паузе — запишем после неё; дни без точки сокращения — внутри фразы и в её конце.',
       payload: {
         ...PAYLOAD,
-        lastDay: '2027-01-01',
-        recordWasAt: Date.UTC(2026, 11, 20, 19),
+        lastDay: '2027-05-21',
+        recordWasAt: Date.UTC(2027, 4, 14, 19),
       },
       data: {
         ...NAMED,
         kind: 'paused',
-        lastDay: '2027-01-01',
+        lastDay: '2027-05-21',
         advice: false,
-        caseDay: '2027-01-04',
-        record: { wasDay: '2026-12-21', day: '2027-01-06' },
+        caseDay: '2027-05-24',
+        record: { wasDay: '2027-05-15', day: '2027-05-26' },
       },
     },
     stale: {

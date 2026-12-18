@@ -155,6 +155,7 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
   });
 
   test('ментор и пауза: пауза на день с 5-го дня — ментору ничего; продление на неделю доходит до 7-го дня — итог «Ментор получит сообщение.», ментору одно «на паузе по …»', async () => {
+    await mentor().say('/start');
     await andrey().say('/start');
     await andrey().press(STUDY);
     await andrey().press(PAUSE);
