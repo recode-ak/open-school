@@ -5,6 +5,9 @@ import { ReadStub } from 'dmg-ui/testing';
 import { APPLICANT, PARTICIPANT } from '../streams-group-world.test-kit';
 import { GroupJoinDeclinedNotificationCode } from './group-join-declined.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления подавшему «Заявку в группу студентов не приняли» (событие
 // `joinDeclined`): слово организатора — из payload как есть (экранирует и режет
 // по лимиту транспорт), без слова — данных без `note`. Ссылка — «Школа»
@@ -21,7 +24,9 @@ describe('groupJoinDeclined — данные', () => {
 
     const stub = new ReadStub();
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(ok({ note: 'Набор в январе' }));
     expect(stub.calls).toEqual([]);
@@ -29,7 +34,7 @@ describe('groupJoinDeclined — данные', () => {
 
   test('слова нет — данные без поля note', async () => {
     const result = await code.load(
-      new ReadStub().notificationContext({ payload: base }),
+      new ReadStub().notificationContext({ place: PLACE, payload: base }),
     );
 
     expect(result).toStrictEqual(ok({}));

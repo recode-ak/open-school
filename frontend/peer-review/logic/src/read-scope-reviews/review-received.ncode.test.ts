@@ -14,6 +14,9 @@ import {
 } from '../peer-review-campaigns.test-kit';
 import { ReviewReceivedNotificationCode } from './review-received.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления адресату о новом отзыве: имя автора читается от имени
 // адресата одним запросом, роль автора («кем приходится») — из направления
 // в payload, поток для ссылки — из `scopeId`. Нет профиля автора — данные
@@ -50,7 +53,10 @@ describe('reviewReceived — данные', () => {
       const stub = stubOf();
 
       const result = await code.load(
-        stub.notificationContext({ payload: payloadOf(direction) }),
+        stub.notificationContext({
+          place: PLACE,
+          payload: payloadOf(direction),
+        }),
       );
 
       expect(result).toEqual(ok({ name: 'Пётр Одногруппников', relation }));
@@ -60,7 +66,9 @@ describe('reviewReceived — данные', () => {
   test('вызов один — getUsersByIds по authorId', async () => {
     const stub = stubOf();
 
-    await code.load(stub.notificationContext({ payload: payloadOf() }));
+    await code.load(
+      stub.notificationContext({ place: PLACE, payload: payloadOf() }),
+    );
 
     expect(stub.calls).toEqual([
       { uc: 'getUsersByIds', input: { userIds: [PEER_A] } },
@@ -71,7 +79,10 @@ describe('reviewReceived — данные', () => {
     const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf('mentor_student') }),
+      stub.notificationContext({
+        place: PLACE,
+        payload: payloadOf('mentor_student'),
+      }),
     );
 
     expect(result).toStrictEqual(ok({ relation: 'mentor' }));
@@ -84,7 +95,7 @@ describe('reviewReceived — данные', () => {
     );
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf() }),
+      stub.notificationContext({ place: PLACE, payload: payloadOf() }),
     );
 
     expect(result).toStrictEqual(ok({ relation: 'classmate' }));

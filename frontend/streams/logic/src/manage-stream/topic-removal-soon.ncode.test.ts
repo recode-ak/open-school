@@ -14,6 +14,9 @@ import {
 } from '../streams-world.test-kit';
 import { TopicRemovalSoonNotificationCode } from './topic-removal-soon.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код напоминания «Тема потока скоро удалится» (за двое суток): название
 // потока и день удаления темы — из `getStream`, исход записи — из
 // `getStudentInStream`; оба читаются от имени получателя (D-UI-23). Дня нет —
@@ -46,7 +49,9 @@ describe('topicRemovalSoon — данные', () => {
   test('название и день удаления — из getStream, canChooseNext — «прошёл» из записи; чтения по streamId события', async () => {
     const stub = stubOf();
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toEqual(
       ok({
@@ -64,7 +69,9 @@ describe('topicRemovalSoon — данные', () => {
   test('модуль не пройден — canChooseNext: false («дальше» недоступно)', async () => {
     const stub = stubOf(undefined, recordOf(false));
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toEqual(
       ok({
@@ -78,7 +85,9 @@ describe('topicRemovalSoon — данные', () => {
   test('записи в потоке нет — canChooseNext: false, уведомление не падает', async () => {
     const stub = stubOf(undefined, recordOf());
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toEqual(
       ok({
@@ -92,7 +101,9 @@ describe('topicRemovalSoon — данные', () => {
   test('живой темы нет (getStream без дня удаления) — данные без topicRemovalDay', async () => {
     const stub = stubOf(streamOf(1));
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(
       ok({ streamTitle: 'Поток 1', canChooseNext: true }),

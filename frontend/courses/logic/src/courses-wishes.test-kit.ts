@@ -71,7 +71,8 @@ export const serveCourse = (kit: RuntimeKit) =>
 export const serveModule = (kit: RuntimeKit) =>
   kit.ucs.answer(GetModuleUcDef, ok(moduleView()));
 
-const courseView = (): CourseView => ({
+/** Курс мира: `COURSE_ID`, `COURSE_TITLE`, полный ответ `getCourse`. */
+export const courseView = (): CourseView => ({
   uuid: COURSE_ID,
   title: COURSE_TITLE,
   description: 'Первый курс',
@@ -84,7 +85,8 @@ const courseView = (): CourseView => ({
   version: 1,
 });
 
-const moduleView = (): ModuleView => ({
+/** Модуль мира: `MODULE_ID`, `MODULE_TITLE`, полный ответ `getModule`. */
+export const moduleView = (): ModuleView => ({
   uuid: MODULE_ID,
   title: MODULE_TITLE,
   description: 'Первый модуль',

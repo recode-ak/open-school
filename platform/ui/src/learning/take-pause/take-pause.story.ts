@@ -1,7 +1,7 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { MyStudyStoryDef } from '../my-study/my-study.story';
+import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import { ResumeStudyStoryDef } from '../resume-study/resume-study.story';
-import { StudyHubScreenDef } from '../shared/study-hub.screen';
 import { PauseTermScreenDef } from './pause-term.screen';
 // gen:imports
 

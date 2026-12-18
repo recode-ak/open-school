@@ -14,6 +14,9 @@ import {
 } from '../streams-world.test-kit';
 import { StudyOutcomeNotificationCode } from './study-outcome.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код итога по модулю студенту: название потока читается от имени студента,
 // исход — из payload события `completed`. У `advanced` дополнительно читается
 // место модуля в курсе: следующего модуля нет — `isLastModule` (поздравление
@@ -57,7 +60,10 @@ describe('studyOutcome — данные по исходам', () => {
     const stub = stubOf(lastPlace);
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf('advanced') }),
+      stub.notificationContext({
+        place: PLACE,
+        payload: payloadOf('advanced'),
+      }),
     );
 
     expect(result).toEqual(
@@ -77,7 +83,10 @@ describe('studyOutcome — данные по исходам', () => {
     const stub = stubOf(nextPlace);
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf('advanced') }),
+      stub.notificationContext({
+        place: PLACE,
+        payload: payloadOf('advanced'),
+      }),
     );
 
     expect(result).toStrictEqual(
@@ -92,7 +101,10 @@ describe('studyOutcome — данные по исходам', () => {
     const stub = stubOf().answer(GetModulePlaceUcDef, ok(undefined));
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf('advanced') }),
+      stub.notificationContext({
+        place: PLACE,
+        payload: payloadOf('advanced'),
+      }),
     );
 
     expect(result).toStrictEqual(
@@ -107,7 +119,10 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     const result = await code.load(
-      stub.notificationContext({ payload: payloadOf('advanced') }),
+      stub.notificationContext({
+        place: PLACE,
+        payload: payloadOf('advanced'),
+      }),
     );
 
     expect(result).toStrictEqual(
@@ -121,7 +136,7 @@ describe('studyOutcome — данные по исходам', () => {
       const stub = stubOf(lastPlace);
 
       const result = await code.load(
-        stub.notificationContext({ payload: payloadOf(outcome) }),
+        stub.notificationContext({ place: PLACE, payload: payloadOf(outcome) }),
       );
 
       expect(result).toStrictEqual(
@@ -137,7 +152,10 @@ describe('studyOutcome — срок окна отзывов', () => {
     'Н-1. исход %s — в данных срок окна отзывов 7 дн. из контракта отзывов',
     async (outcome) => {
       const result = await code.load(
-        stubOf(nextPlace).notificationContext({ payload: payloadOf(outcome) }),
+        stubOf(nextPlace).notificationContext({
+          place: PLACE,
+          payload: payloadOf(outcome),
+        }),
       );
 
       expect(result).toMatchObject(ok({ reviewWindowDays: 7 }));

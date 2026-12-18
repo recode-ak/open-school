@@ -3,6 +3,9 @@ import { SessionTimedOutNotificationDef, StudyHubScreenDef } from '@o-scl/ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { SessionTimedOutNotificationCode } from './session-timed-out.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления студенту «Занятие закрыто»: итог, таймер и срок возврата — из
 // payload события. `returnMinutes` — готовое `returnWindowMinutes` payload:
 // правило срока возврата знает домен. Ссылка — хаб потока. Манифест (примеры,
@@ -32,7 +35,10 @@ const code = new SessionTimedOutNotificationCode();
 describe('sessionTimedOut — данные', () => {
   test('итог, таймер и окно возврата из payload: returnMinutes = returnWindowMinutes, а не idleMinutes', async () => {
     const result = await code.load(
-      new ReadStub().notificationContext({ payload: payloadOf(60, 180) }),
+      new ReadStub().notificationContext({
+        place: PLACE,
+        payload: payloadOf(60, 180),
+      }),
     );
 
     expect(result).toEqual({

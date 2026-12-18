@@ -13,6 +13,7 @@ import {
   ListStreamsUcDef,
   StreamErrors,
   type StreamProgressSummary,
+  type StreamWithRights,
   type UserMentoringRow,
   type UserMentoringSummary,
   type UserStudyRow,
@@ -190,8 +191,36 @@ export const NO_USAGE: CourseUsage = {
 const titlesOf = (count: number, noun: string) =>
   Array.from({ length: count }, (_, n) => `${noun} ${n + 1}`);
 
+/** Модуль программы курса номер `n`. */
+export const moduleIdOf = (n: number) => idOf('00000014', n);
+
+/** Курс автора номер `n` (с нуля): так его отдаёт `listCourses`. */
+export const courseIdOf = (n: number) => idOf('00000010', n);
+
+/** Поток мира номер `n` (с нуля) для `listStreams`: набор, права зрителя — никаких. */
+const streamViewOf = (n: number, extra: Partial<StreamWithRights> = {}) => {
+  const id = idOf('00000011', n);
+  return {
+    uuid: id,
+    schoolId: idOf('00000012', 1),
+    mentorId: MENTOR,
+    moduleId: idOf('00000013', 1),
+    title: `Поток ${n + 1}`,
+    description: `Описание потока ${n + 1}`,
+    startDate: STREAM_START,
+    status: 'enrollment' as const,
+    contentSnapshot: [],
+    requiresEnrollmentKey: false,
+    idleTermDays: 30,
+    createdAt: CREATED_AT,
+    updatedAt: CREATED_AT,
+    version: 1,
+    ...extra,
+  };
+};
+
 const anyOf = (count: number) =>
-  Array.from({ length: count }, (_, n) => ({ uuid: `item-${n}` }));
+  Array.from({ length: count }, (_, n) => streamViewOf(n));
 
 /** Мир профиля: запись человека, его участия, отзывы и то, что он ведёт или написал. */
 export class ProfileWorld {
@@ -305,15 +334,22 @@ export class ProfileWorld {
     kit.ucs.answer(ListCoursesUcDef, () =>
       ok(
         this.courses.map((title, n) => ({
-          uuid: `course-${n}`,
+          uuid: courseIdOf(n),
           title,
+          description: `Описание курса ${n + 1}`,
+          authorId: this.person.uuid,
+          status: 'published' as const,
           moduleIds: [...(this.programs[n] ?? [])],
+          stages: [],
+          createdAt: CREATED_AT,
+          updatedAt: CREATED_AT,
+          version: 1,
         })),
       ),
     );
     kit.ucs.answer(GetCourseUsageUcDef, (call) => {
       const { courseId } = call.input as { courseId: string };
-      const n = Number(courseId.replace('course-', ''));
+      const n = Number(courseId.slice(-4));
       return ok(this.usages[n] ?? NO_USAGE);
     });
     kit.ucs.answer(GetUserMentoringUcDef, () =>
@@ -353,16 +389,33 @@ export class ProfileWorld {
             }),
           )
         : ok({
-            uuid: (call.input as { streamId: string }).streamId,
-            ...this.stream,
+            ...streamViewOf(0, {
+              uuid: (call.input as { streamId: string }).streamId,
+              status: 'completed',
+              title: this.stream.title,
+              startDate: this.stream.startDate,
+            }),
+            topicRemovalDay: undefined,
             canManage: this.stream.canManage ?? false,
+            canActivate: false,
+            canComplete: false,
+            canDecideRequests: false,
+            canReinstate: false,
+            canArchive: false,
+            canEditDescription: false,
+            canEditEnrollment: false,
+            isEnrolling: false,
+            acceptsEntry: false,
           }),
     );
     kit.ucs.answer(GetUsersByIdsUcDef, (call) =>
       ok(
-        (call.input as { userIds: string[] }).userIds
-          .filter((id) => WORLD_NAMES[id] !== undefined)
-          .map((id) => ({ uuid: id, name: WORLD_NAMES[id] })),
+        (call.input as { userIds: string[] }).userIds.flatMap((id) => {
+          const name = WORLD_NAMES[id];
+          return name === undefined
+            ? []
+            : [{ uuid: id, name, createdAt: CREATED_AT }];
+        }),
       ),
     );
     return kit;

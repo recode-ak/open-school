@@ -14,6 +14,9 @@ import {
 } from '../streams-world.test-kit';
 import { StudentEnrolledNotificationCode } from './student-enrolled.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления ментору «Новый студент» (запись в набор, без заявки).
 // Данные — из общей части (`StreamStudentCard`) по payload события `enrolled`;
 // её ветки («профиля нет», «отказ чтения») — `shared/stream-student-card.test.ts`.
@@ -40,9 +43,9 @@ describe('studentEnrolled — данные и ссылка', () => {
     const mine = stubOf();
     const helper = stubOf();
 
-    expect(await code.load(mine.notificationContext({ payload }))).toEqual(
-      await StreamStudentCard.data(helper.read, payload),
-    );
+    expect(
+      await code.load(mine.notificationContext({ place: PLACE, payload })),
+    ).toEqual(await StreamStudentCard.data(helper.read, payload));
     expect(mine.calls).toContainEqual({
       uc: 'getStream',
       input: { streamId: STREAM },

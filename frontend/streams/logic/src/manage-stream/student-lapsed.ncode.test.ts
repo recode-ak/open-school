@@ -16,6 +16,9 @@ import {
 } from '../streams-world.test-kit';
 import { StudentLapsedNotificationCode } from './student-lapsed.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код сообщения студенту «Ты перестал учиться…» (событие `abandoned`, адресат
 // — `listAbandonmentRecipients`, только у записи платформы): название потока
 // — от имени студента (отказ — без него). Была пауза в простое — дни без пауз и
@@ -35,7 +38,7 @@ const payload = {
 const code = new StudentLapsedNotificationCode();
 
 const load = (stub: ReadStub) =>
-  code.load(stub.notificationContext({ payload }));
+  code.load(stub.notificationContext({ place: PLACE, payload }));
 
 /** Ответ `getStudentIdle` ушедшей записи (К4): дни без пауз; `extra` — пауза в простое. */
 const idleOf = (extra: Record<string, unknown> = {}) => ({

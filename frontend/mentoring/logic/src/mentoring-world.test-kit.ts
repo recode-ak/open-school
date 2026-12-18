@@ -152,7 +152,7 @@ const SIGN_OF_STATUS: Partial<
 const LIVE: readonly StudentStatus[] = ['enrolled', 'active'];
 
 /** Запись студента как её отдаёт домен: статус, исход и ответы вопросов агрегата. */
-const studentView = (seed: StudentSeed) => {
+export const studentView = (seed: StudentSeed) => {
   const status = seed.status;
   const live = LIVE.includes(status);
   return {
@@ -172,7 +172,7 @@ const studentView = (seed: StudentSeed) => {
         : status === 'abandoned'
           ? ('abandoned' as const)
           : ('completed' as const),
-      signs: seed.signs ?? SIGN_OF_STATUS[status] ?? [],
+      signs: [...(seed.signs ?? SIGN_OF_STATUS[status] ?? [])],
     },
     inProgress: live,
     enrolled: status === 'enrolled',
@@ -264,7 +264,7 @@ export class MentoringWorld {
   }
 
   private answerCampaigns(kit: RuntimeKit): void {
-    kit.ucs.answer(GetMyCampaignsUcDef, () => ok(this.campaigns));
+    kit.ucs.answer(GetMyCampaignsUcDef, () => ok([...this.campaigns]));
   }
 
   private answerStreams(kit: RuntimeKit): void {
@@ -303,7 +303,7 @@ export class MentoringWorld {
       if (seed === undefined || streamId(seed.n ?? 1) !== input.streamId) {
         return refuse(StudentErrors.NOT_FOUND.make());
       }
-      return ok(this.histories.get(input.studentId) ?? []);
+      return ok([...(this.histories.get(input.studentId) ?? [])]);
     });
   }
 

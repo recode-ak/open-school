@@ -10,8 +10,8 @@ import * as v from 'valibot';
 import { StudentOutcomeScreenDef } from '../../mentoring/set-student-outcome/student-outcome.screen';
 import { StudentHistoryScreenDef } from '../../mentoring/view-student-history/student-history.screen';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
+import { StudyHubScreenDef } from '../my-study/study-hub.screen';
 import { ProgramStepProgress } from './program-data';
-import { StudyHubScreenDef } from './study-hub.screen';
 import { StudyRecordState } from './study-record-state';
 import { PausesCountVo, StudyStatusFields } from './study-status-data';
 

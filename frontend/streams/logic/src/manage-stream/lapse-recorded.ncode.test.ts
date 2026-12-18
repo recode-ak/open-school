@@ -19,6 +19,9 @@ import {
 } from '../streams-world.test-kit';
 import { LapseRecordedNotificationCode } from './lapse-recorded.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код сообщения ментору «Записали „перестал учиться“» (событие `abandoned`,
 // адресат — `listAbandonmentRecipients`, поле `lapseMentorId`): имя студента,
 // название потока и дни без занятий (`getStudentIdle`) — от имени ментора;
@@ -61,7 +64,7 @@ const stubOf = () =>
     .answer(GetStudentIdleUcDef, ok(IDLE));
 
 const load = (stub: ReadStub) =>
-  code.load(stub.notificationContext({ payload }));
+  code.load(stub.notificationContext({ place: PLACE, payload }));
 
 describe('lapseRecorded — данные и ссылка', () => {
   test('Н-4. имя, поток и дни — от имени ментора; ссылка — карточка студента с выбывшими', async () => {

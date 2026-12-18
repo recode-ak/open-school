@@ -6,6 +6,9 @@ import { ReadStub } from 'dmg-ui/testing';
 import { OUTSIDER_ONE } from '../streams-group-world.test-kit';
 import { GroupOutsiderExcludedNotificationCode } from './group-outsider-excluded.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления исключённому «Ты больше не в группе студентов» (событие
 // `outsiderExcluded`): слово организатора — из payload как есть (режет по
 // лимиту и экранирует транспорт), без слова — данных без `note`. Ссылку
@@ -31,7 +34,9 @@ describe('groupOutsiderExcluded — данные', () => {
       ok({ requestUrl: URL }),
     );
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(
       ok({ note: 'Поток закончился в мае', requestUrl: URL }),
@@ -45,7 +50,9 @@ describe('groupOutsiderExcluded — данные', () => {
       ok({ requestUrl: URL }),
     );
 
-    const result = await code.load(stub.notificationContext({ payload: base }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload: base }),
+    );
 
     expect(result).toStrictEqual(ok({ requestUrl: URL }));
   });
@@ -54,7 +61,10 @@ describe('groupOutsiderExcluded — данные', () => {
     const stub = new ReadStub().answer(GetGroupRequestLinkUcDef, ok({}));
 
     const result = await code.load(
-      stub.notificationContext({ payload: { ...base, note: 'Слово' } }),
+      stub.notificationContext({
+        place: PLACE,
+        payload: { ...base, note: 'Слово' },
+      }),
     );
 
     expect(result).toStrictEqual(ok({ note: 'Слово' }));
@@ -68,7 +78,9 @@ describe('groupOutsiderExcluded — данные', () => {
       ),
     );
 
-    const result = await code.load(stub.notificationContext({ payload: base }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload: base }),
+    );
 
     expect(result).toStrictEqual(ok({}));
   });

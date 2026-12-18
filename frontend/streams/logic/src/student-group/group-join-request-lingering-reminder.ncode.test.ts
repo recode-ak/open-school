@@ -12,6 +12,9 @@ import {
 import { candidateProfile } from '../streams-world.test-kit';
 import { GroupJoinRequestLingeringReminderNotificationCode } from './group-join-request-lingering-reminder.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код напоминания организаторам «Заявка в группу ждёт 3 дня» (событие
 // `joinRequestLingered`): имя и ник подавшего — из профиля (`GroupApplicant`),
 // который заводит регистрация гостя по заявке; читается от имени получателя.
@@ -37,7 +40,9 @@ describe('groupJoinRequestLingeringReminder — данные', () => {
       ok([{ ...profile(), nick: APPLICANT_NICK }]),
     );
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toEqual(ok({ name: APPLICANT_NAME, nick: APPLICANT_NICK }));
     expect(stub.calls).toEqual([
@@ -48,7 +53,9 @@ describe('groupJoinRequestLingeringReminder — данные', () => {
   test('у профиля нет ника — данные только с именем', async () => {
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([profile()]));
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(ok({ name: APPLICANT_NAME }));
   });
@@ -56,7 +63,9 @@ describe('groupJoinRequestLingeringReminder — данные', () => {
   test('профиля нет (пустой ответ) — данные без имени и ника, напоминание уходит', async () => {
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([]));
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(ok({}));
   });
@@ -68,7 +77,9 @@ describe('groupJoinRequestLingeringReminder — данные', () => {
     };
     const stub = new ReadStub().answer(GetUsersByIdsUcDef, ok([stranger]));
 
-    const result = await code.load(stub.notificationContext({ payload }));
+    const result = await code.load(
+      stub.notificationContext({ place: PLACE, payload }),
+    );
 
     expect(result).toStrictEqual(ok({}));
   });

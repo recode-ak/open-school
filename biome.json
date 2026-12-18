@@ -394,6 +394,7 @@
       "includes": [
         "backend/*/src/**",
         "runners/assembly/src/**",
+        "!runners/assembly/src/testing/**",
         "!**/infra/**",
         "!**/*.repo.fake.ts",
         "!**/*.test.ts",

@@ -32,19 +32,27 @@ const STUDENT_2 = '66666666-6666-4666-8666-666666666666';
 /** Старт потоков: 01.08.2026. */
 const STARTED = Date.UTC(2026, 7, 1, 4, 0);
 
+/** Поток школы в ответе `listStreams`: полная запись, как отдаёт домен. */
+const streamOf = (uuid: string, title: string) => ({
+  uuid,
+  schoolId: SCHOOL_FACTS.id,
+  mentorId: MENTOR_1,
+  moduleId: '77777777-7777-4777-8777-777777777777',
+  title,
+  description: `Описание: ${title}`,
+  startDate: STARTED,
+  status: 'completed' as const,
+  contentSnapshot: [],
+  requiresEnrollmentKey: false,
+  idleTermDays: 30,
+  createdAt: STARTED,
+  updatedAt: STARTED,
+  version: 1,
+});
+
 const STREAMS = [
-  {
-    uuid: STREAM_1,
-    schoolId: SCHOOL_FACTS.id,
-    title: 'JS Core — Поток 1',
-    startDate: STARTED,
-  },
-  {
-    uuid: STREAM_2,
-    schoolId: SCHOOL_FACTS.id,
-    title: 'JS Core — Поток 2',
-    startDate: STARTED,
-  },
+  streamOf(STREAM_1, 'JS Core — Поток 1'),
+  streamOf(STREAM_2, 'JS Core — Поток 2'),
 ];
 
 const NAMES: Record<string, string> = {
@@ -57,11 +65,18 @@ const NAMES: Record<string, string> = {
 /** Итог авторов — открытие кампаний; отзывы пишутся в следующие дни. */
 const AT = Date.UTC(2026, 8, 20, 10, 0);
 
+/** Идентификатор по виду и номеру. */
+const idOf = (kind: string, i: number) =>
+  `00000000-0000-4000-8000-${kind.padStart(8, '0')}${String(i).padStart(4, '0')}`;
+
+/** Кампания отзыва номер `i`. */
+const campaignOf = (i: number) => idOf('c', i);
+
 /** Отзыв студента о менторе в потоке `scopeId`. */
 const review = (i: number, authorId: string, scopeId = STREAM_1) => ({
-  reviewId: `r-${i}`,
+  reviewId: idOf('a', i),
   scopeId,
-  campaignId: `c-${i}`,
+  campaignId: campaignOf(i),
   authorId,
   direction: 'student_mentor' as const,
   authorOutcome: 'completed_passed' as const,
@@ -71,7 +86,7 @@ const review = (i: number, authorId: string, scopeId = STREAM_1) => ({
 
 type Group = {
   readonly recipientId: string;
-  readonly reviews: readonly ReturnType<typeof review>[];
+  readonly reviews: ReturnType<typeof review>[];
 };
 
 /** Три отзыва одному ментору — листание 1/3, 2/3, 3/3. */
@@ -97,7 +112,7 @@ const kitOf = (
     .answer(ListScopeReviewsUcDef, (call) =>
       ok({
         scopeIds: (call.input as { scopeIds: string[] }).scopeIds,
-        recipients: groups,
+        recipients: [...groups],
       }),
     )
     .answer(GetReviewOccasionsUcDef, (call) => {
@@ -121,9 +136,12 @@ const kitOf = (
     })
     .answer(GetUsersByIdsUcDef, (call) =>
       ok(
-        (call.input as { userIds: string[] }).userIds
-          .filter((id) => names[id] !== undefined)
-          .map((id) => ({ uuid: id, name: names[id] })),
+        (call.input as { userIds: string[] }).userIds.flatMap((id) => {
+          const name = names[id];
+          return name === undefined
+            ? []
+            : [{ uuid: id, name, createdAt: STARTED }];
+        }),
       ),
     );
   return kit;
@@ -207,7 +225,7 @@ describe('отзывы о школе — чтения', () => {
     });
     expect(
       kit.ucs.calls.find((call) => call.uc === 'getReviewOccasions')?.input,
-    ).toEqual({ campaignIds: ['c-1'] });
+    ).toEqual({ campaignIds: [campaignOf(1)] });
   });
 
   test('getUsersByIds — только автор и ментор показанной карточки', async () => {

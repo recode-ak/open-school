@@ -1,8 +1,5 @@
 import type { OpenSchoolApp, OpenSchoolCallerResolver } from '@o-scl/assembly';
-import {
-  type SettlingEventBus,
-  TestOpenSchoolApp,
-} from '@o-scl/assembly/testing';
+import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import type { UserAr } from '@o-scl/domain/user/contract';
 import {
   type AnyModuleDef,
@@ -12,6 +9,7 @@ import {
   UserCaller,
 } from 'dmg-core';
 import { type EventBus, type JobReport, Trace } from 'dmg-core/app';
+import type { SettlingBus } from 'dmg-core/testing';
 import { testTrace } from 'dmg-core/testing';
 import { getWorld, type WorldDefinition } from '../worlds';
 import { deterministicUuid } from '../worlds/uuid';
@@ -32,7 +30,7 @@ export interface TestApp {
   /** Общая шина событий (та же, что внутри apiApp) — подписки тестов мира */
   eventBus: EventBus;
   /** Та же шина: `delivered()` — реакции на опубликованное доставлены, без пауз */
-  bus: SettlingEventBus;
+  bus: SettlingBus;
   /** Резолвер `Caller` приложения — субъект команд DMG из stories */
   callers: OpenSchoolCallerResolver;
   /** Порт тем потоков: боевой бот привязывает к нему адаптер, повторная сборка заменяет цель */

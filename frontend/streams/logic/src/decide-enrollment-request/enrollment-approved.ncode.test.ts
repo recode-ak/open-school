@@ -14,6 +14,9 @@ import {
 } from '../streams-world.test-kit';
 import { EnrollmentApprovedNotificationCode } from './enrollment-approved.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления студенту «Заявка принята» (событие `requestApproved`).
 // Данные и ссылка — общая часть уведомлений о входе (`StreamEntryNotice`) по
 // payload; её ветки (отказ чтения потока или ссылки в группу) —
@@ -41,9 +44,9 @@ describe('enrollmentApproved — данные и ссылка', () => {
     const mine = stubOf();
     const helper = stubOf();
 
-    expect(await code.load(mine.notificationContext({ payload }))).toEqual(
-      ok(await StreamEntryNotice.data(helper.read, payload)),
-    );
+    expect(
+      await code.load(mine.notificationContext({ place: PLACE, payload })),
+    ).toEqual(ok(await StreamEntryNotice.data(helper.read, payload)));
   });
 
   test('ссылки — из StreamEntryNotice по payload', () => {

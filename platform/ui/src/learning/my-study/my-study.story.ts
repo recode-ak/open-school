@@ -9,11 +9,11 @@ import { ProgramProjectScreenDef } from '../shared/program-project.screen';
 import { ProgramStepScreenDef } from '../shared/program-step.screen';
 import { StepDoneScreenDef } from '../shared/step-done.screen';
 import { StreamProgramScreenDef } from '../shared/stream-program.screen';
-import { StudyHubScreenDef } from '../shared/study-hub.screen';
 import { StudyProgressScreenDef } from '../shared/study-progress.screen';
 import { StudyStepScreenDef } from '../shared/study-step.screen';
 import { TakePauseStoryDef } from '../take-pause/take-pause.story';
 import { ViewStudentProgressStoryDef } from '../view-student-progress/view-student-progress.story';
+import { StudyHubScreenDef } from './study-hub.screen';
 // gen:imports
 
 /**

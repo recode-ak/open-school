@@ -16,14 +16,7 @@ import {
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import {
-  CoreErrors,
-  type DomainError,
-  ErrorDef,
-  err,
-  ok,
-  type SerializedResult,
-} from 'dmg-core';
+import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 
 // Данные тестов кода экранов отзывов: мир кампаний автора и ответы пяти
@@ -96,8 +89,7 @@ export type CampaignSpec = {
 };
 
 /** Отказ UC на проводе. */
-export const refuse = (error: DomainError): SerializedResult =>
-  err(ErrorDef.serialize(error));
+export const refuse = (error: DomainError) => err(ErrorDef.serialize(error));
 
 const accessDenied = () =>
   refuse(

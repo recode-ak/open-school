@@ -1,4 +1,7 @@
-import { ListOwnStudentsUcDef } from '@o-scl/domain/stream/contract';
+import {
+  ListOwnStudentsUcDef,
+  type StudentView,
+} from '@o-scl/domain/stream/contract';
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
@@ -44,6 +47,28 @@ export const subjectContext = (
 /** Отказ UC на проводе. */
 export const refuse = (error: DomainError) => err(ErrorDef.serialize(error));
 
+const RECORD_AT = Date.UTC(2026, 11, 1, 9);
+
+/** Запись студента как её отдаёт домен: учится, без занятий; меню читает только число записей. */
+const recordOf = (n: number): StudentView => ({
+  uuid: `00000000-0000-4000-8000-0000000e1${String(n).padStart(3, '0')}`,
+  streamId: '00000000-0000-4000-8000-0000000a0001',
+  userId: '00000000-0000-4000-8000-0000000b0001',
+  enrolledAt: RECORD_AT,
+  status: 'active',
+  currentStepId: '00000000-0000-4000-8000-0000000e0002',
+  steps: [],
+  createdAt: RECORD_AT,
+  updatedAt: RECORD_AT,
+  version: 1,
+  session: {},
+  outcome: { category: 'in_progress', signs: [] },
+  inProgress: true,
+  enrolled: false,
+  neverStarted: false,
+  passed: false,
+});
+
 /** Мир меню: есть ли у человека записи студента и сколько дел ждут его решения. */
 export class HomeWorld {
   private records = 0;
@@ -65,7 +90,11 @@ export class HomeWorld {
   kit(): RuntimeKit {
     const kit = new RuntimeKit(HomeTestSet.codes());
     kit.ucs.answer(ListOwnStudentsUcDef, () =>
-      ok(Array.from({ length: this.records }, () => ({ student: {} }))),
+      ok(
+        Array.from({ length: this.records }, (_, i) => ({
+          student: recordOf(i + 1),
+        })),
+      ),
     );
     kit.ucs.answer(ListMyTasksUcDef, () => ok({ total: this.tasks, page: 0 }));
     return kit;

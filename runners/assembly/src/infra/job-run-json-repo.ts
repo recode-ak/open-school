@@ -1,15 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { dirname } from 'node:path';
 import type { Timestamp } from 'dmg-core';
-import type { JobRunRepo } from 'dmg-core/app';
+import { type JobRunRepo, JsonFile } from 'dmg-core/app';
 import type { Logger } from '../logger';
 
 /** Источник записей хранилища в логгере. */
@@ -24,30 +14,31 @@ type JobRunFile = {
 /**
  * История прогонов заданий в JSON-файле (порт `JobRunRepo`): переживает
  * рестарт, поэтому упущенный запуск догоняется один раз, а не на каждом старте.
- * Файл читается лениво при первом обращении и кэшируется — один экземпляр на
- * файл в процессе; пишется синхронно после каждого прогона, атомарно — схемой
- * `JsonFile` пакета (временный файл рядом и `rename`), но синхронно: порт
- * `JobRunRepo` синхронный. Читатель видит прежний файл или новый целиком.
+ * Файл читается лениво один раз и кэшируется — один экземпляр на файл в
+ * процессе; пишется через `JsonFile` пакета (временный файл рядом и `rename`)
+ * после каждого прогона. Хранилище одно на все задания: записи идут по
+ * очереди, иначе снимки нескольких заданий обгоняют друг друга (D-149).
  * @see node_modules/dmg-core/docs/guides/job.md
  */
 export class JobRunJsonRepo implements JobRunRepo {
-  private readonly filePath: string;
+  private readonly file: JsonFile;
   private readonly logger: Logger;
-  private cache: JobRunFile | undefined;
+  private loaded: Promise<Record<string, number>> | undefined;
+  private writing: Promise<void> = Promise.resolve();
 
   constructor(filePath: string, logger: Logger) {
-    this.filePath = filePath;
+    this.file = new JsonFile(filePath);
     this.logger = logger;
   }
 
   /** Момент последнего прогона; значение не Timestamp (строка, дробное, отрицательное, `null`) — `undefined` и предупреждение. */
-  getLastRunAt(jobName: string): Timestamp | undefined {
-    const at = this.read().lastRuns[jobName];
+  async getLastRunAt(jobName: string): Promise<Timestamp | undefined> {
+    const at = (await this.load())[jobName];
     if (at === undefined) return undefined;
     if (!Number.isSafeInteger(at) || at < 0) {
       this.logger.warn(
         SOURCE,
-        `Дата последнего прогона задания '${jobName}' в файле ${this.filePath} не читается, прогон считается отсутствующим`,
+        `Дата последнего прогона задания '${jobName}' в файле ${this.file.path} не читается, прогон считается отсутствующим`,
         { value: at },
       );
       return undefined;
@@ -55,14 +46,20 @@ export class JobRunJsonRepo implements JobRunRepo {
     return at;
   }
 
-  setLastRunAt(jobName: string, at: Timestamp): void {
-    this.write({
-      version: 1,
-      lastRuns: {
-        ...this.read().lastRuns,
-        [jobName]: at,
-      },
-    });
+  /** Запись — после чтения и после прежних записей; сбой одной не держит следующие. */
+  setLastRunAt(jobName: string, at: Timestamp): Promise<void> {
+    // Снимок цепляется к прежнему синхронно: вызовы подряд не теряют ключей.
+    const lastRuns = this.load().then((runs) => ({ ...runs, [jobName]: at }));
+    this.loaded = lastRuns;
+    this.writing = this.writing
+      .catch(() => {})
+      .then(async () =>
+        this.file.write({
+          version: 1,
+          lastRuns: await lastRuns,
+        } satisfies JobRunFile),
+      );
+    return this.writing;
   }
 
   /**
@@ -70,40 +67,17 @@ export class JobRunJsonRepo implements JobRunRepo {
    * misfire не сработает один цикл, для идемпотентных job'ов это безопаснее,
    * чем падение.
    */
-  private read(): JobRunFile {
-    if (this.cache !== undefined) return this.cache;
-
-    if (!existsSync(this.filePath)) {
-      this.cache = { version: 1, lastRuns: {} };
-      return this.cache;
-    }
-
-    try {
-      const parsed = JSON.parse(
-        readFileSync(this.filePath, 'utf8'),
-      ) as Partial<JobRunFile>;
-      this.cache = { version: 1, lastRuns: parsed.lastRuns ?? {} };
-    } catch {
-      this.logger.warn(
-        SOURCE,
-        `Файл истории прогонов ${this.filePath} повреждён, история начинается заново`,
-      );
-      this.cache = { version: 1, lastRuns: {} };
-    }
-    return this.cache;
-  }
-
-  /** Запись целиком: `<path>.<pid>.<uuid>.tmp`, затем `rename`; сбой — временный файл удаляется. */
-  private write(data: JobRunFile): void {
-    this.cache = data;
-    const tmp = `${this.filePath}.${process.pid}.${randomUUID()}.tmp`;
-    mkdirSync(dirname(this.filePath), { recursive: true });
-    try {
-      writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`);
-      renameSync(tmp, this.filePath);
-    } catch (error) {
-      rmSync(tmp, { force: true });
-      throw error;
-    }
+  private load(): Promise<Record<string, number>> {
+    this.loaded ??= this.file.read().then(
+      (parsed) => (parsed as Partial<JobRunFile> | undefined)?.lastRuns ?? {},
+      () => {
+        this.logger.warn(
+          SOURCE,
+          `Файл истории прогонов ${this.file.path} повреждён, история начинается заново`,
+        );
+        return {};
+      },
+    );
+    return this.loaded;
   }
 }

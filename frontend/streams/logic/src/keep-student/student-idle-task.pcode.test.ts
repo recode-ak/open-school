@@ -212,7 +212,12 @@ describe('дело «не занимается» в «Моих задачах» 
         ok(
           idleOf({
             keep: { at: KEPT_AT },
-            lapse: { warnAt: WARN_AT, warned, recordAt: RECORD_AT },
+            lapse: {
+              warnAt: WARN_AT,
+              warned,
+              mentorAt: WARN_AT + 2 * 86_400_000,
+              recordAt: RECORD_AT,
+            },
           }),
         ),
       );
@@ -231,7 +236,12 @@ describe('дело «не занимается» в «Моих задачах» 
         GetStudentIdleUcDef,
         ok(
           idleOf({
-            lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
+            lapse: {
+              warnAt: WARN_AT,
+              warned: false,
+              mentorAt: WARN_AT + 2 * 86_400_000,
+              recordAt: RECORD_AT,
+            },
           }),
         ),
       )

@@ -1093,7 +1093,7 @@ describe('OpenSchoolApp: планировщик заданий', () => {
 
     app.start();
     await waitRunsAfter(dir, LONG_AGO);
-    app.stop();
+    await app.stop();
 
     const runs = await readLastRuns(dir);
     expect(Object.keys(runs).sort()).toEqual([...JOBS].sort());
@@ -1111,13 +1111,13 @@ describe('OpenSchoolApp: планировщик заданий', () => {
     });
 
     app.start();
-    app.stop();
+    await app.stop();
     await new Promise((r) => setTimeout(r, 250));
     expect(await readLastRuns(dir)).toEqual(before);
 
     app.start();
     await waitRunsAfter(dir, LONG_AGO);
-    app.stop();
+    await app.stop();
 
     const runs = await readLastRuns(dir);
     for (const name of JOBS) {
@@ -1135,7 +1135,7 @@ describe('OpenSchoolApp: планировщик заданий', () => {
     try {
       await waitRunsAfter(dir, 0, RUN_AT_START_JOBS);
     } finally {
-      app.stop();
+      await app.stop();
     }
 
     expect(Object.keys(await readLastRuns(dir)).sort()).toEqual([
@@ -1225,12 +1225,31 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
       app.rescheduleJobs(before);
       await waitRunsAfter(tmp.path, before);
     } finally {
-      app.stop();
+      await app.stop();
     }
 
     const runs = await readLastRuns(tmp.path);
     for (const name of JOBS) {
       expect(runs[name] ?? 0).toBeGreaterThan(Shared.appClock() - 60_000);
+    }
+  });
+
+  test('rescheduleJobs дважды подряд без ожидания — по очереди: оба перевзвода проходят, задания догоняются', async () => {
+    const app = apps.build(makeEnv(tmp.path), {
+      logger: new ConsoleLogger(),
+      jobStartDelayMs: 10,
+    });
+    app.start();
+    try {
+      const before = Shared.appClock();
+      Shared.clockOffset.advance(24 * 60 * 60 * 1000);
+      const first = app.rescheduleJobs(before);
+      Shared.clockOffset.advance(24 * 60 * 60 * 1000);
+      const second = app.rescheduleJobs(before);
+      await Promise.all([first, second]);
+      await waitRunsAfter(tmp.path, before);
+    } finally {
+      await app.stop();
     }
   });
 });

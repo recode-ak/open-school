@@ -295,7 +295,7 @@ export class PauseTermScreenCode extends ScreenCode<Screen> {
     const { lapseAfter } = output;
     if (lapseAfter === undefined) {
       const exit = told && kind !== 'again' ? (`${kind}Told` as const) : kind;
-      return exits[exit].with({ streamId: params.streamId, date, none: '' });
+      return exits[exit].with({ streamId: params.streamId, date });
     }
     const zone = LocalZone.of(context.timeZone);
     const exit =

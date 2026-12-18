@@ -6,7 +6,7 @@ import { type BotPerson, BotWorld } from '../helpers/bot-world';
 // карточка текущего шага в одно нажатие, на настоящих записях и программе.
 // Граница: тексты — снимки, ветки хаба (выбор записи, список, исходы,
 // «поток завершён», кнопки занятия, двери) — код экрана
-// `frontend/learning/logic/src/shared/study-hub.scode.test.ts`.
+// `frontend/learning/logic/src/my-study/study-hub.scode.test.ts`.
 
 const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2, ушёл из потока 3
 

@@ -3,6 +3,9 @@ import { StudyHubScreenDef } from '@o-scl/ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { SessionReminderNotificationCode } from './session-reminder.ncode';
 
+/** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
+const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
+
 // Код уведомления студенту «Занятие скоро закроется»: минуты до закрытия — из
 // payload события (на момент прогона Job). Ссылка — хаб учёбы потока из
 // payload. Кнопки «Продолжаю» и «Завершить занятие», примеры и получатель —
@@ -25,7 +28,10 @@ const code = new SessionReminderNotificationCode();
 describe('sessionReminder — данные', () => {
   test('данные — minutesLeft из payload', async () => {
     const result = await code.load(
-      new ReadStub().notificationContext({ payload: payloadOf(10) }),
+      new ReadStub().notificationContext({
+        place: PLACE,
+        payload: payloadOf(10),
+      }),
     );
 
     expect(result).toEqual({ ok: true, value: { minutesLeft: 10 } });

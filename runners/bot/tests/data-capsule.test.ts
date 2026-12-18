@@ -4,6 +4,8 @@ import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConsoleLogger, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
+import { InProcEventBus } from 'dmg-core/app';
+import { SettlingBus } from 'dmg-core/testing';
 import { type BotPerson, BotWorld } from './helpers/bot-world';
 import { DataCapsule } from './helpers/data-capsule';
 import { createTestApp, type TestApp } from './helpers/test-app';
@@ -167,6 +169,7 @@ describe('Капсула 0.5.0: лог операций читается `bun ru
 describe('Капсула 0.5.0: история прогонов Job читается планировщиком', () => {
   let app: TestApp;
   let scheduler: OpenSchoolApp | undefined;
+  let bus: SettlingBus | undefined;
 
   beforeEach(async () => {
     app = await createTestApp('data-capsule-job', undefined, {
@@ -175,12 +178,17 @@ describe('Капсула 0.5.0: история прогонов Job читает
   });
 
   afterEach(async () => {
-    scheduler?.stop();
+    // Порядок уборки (D-149): прогоны и их история, затем реакции, затем каталог.
+    await scheduler?.stop();
+    await bus?.delivered();
     scheduler = undefined;
+    bus = undefined;
     await app.cleanup();
   });
 
   const startScheduler = () => {
+    const logger = new ConsoleLogger();
+    bus = new SettlingBus(new InProcEventBus(logger));
     scheduler = new OpenSchoolApp(
       {
         mode: 'test',
@@ -188,7 +196,7 @@ describe('Капсула 0.5.0: история прогонов Job читает
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },
-      { logger: new ConsoleLogger(), jobStartDelayMs: 0 },
+      { logger, eventBus: bus, jobStartDelayMs: 0 },
     );
     scheduler.start();
   };

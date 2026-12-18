@@ -35,6 +35,7 @@ import { envelopeOf } from '../../tests/helpers/envelope-of';
 import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
 import { TestClock } from '../../tests/helpers/test-clock';
 import { waitUntil } from '../../tests/helpers/wait-until';
+import { OPEN_SCHOOL_BOT_LOCALE } from './open-school-bot.const';
 import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
@@ -603,12 +604,47 @@ const CASES: readonly CardCase[] = [
     viewer: MENTOR,
     refs: OUTCOME_REFS,
     answer: (kit) => {
-      // Запись и прогресс велики; код вклада читает только эти поля —
-      // остальное сужением типа не дописывается.
+      // Код вклада читает запись и признак «ждёт итога»; остальное — полный
+      // выход UC нейтральными значениями (стаб сверяет схему, D-UI-204).
       reply(kit, GetStudentProgressUcDef, {
-        student: { uuid: STUDENT_RECORD, userId: STUDENT, streamId: STREAM },
-        progress: { awaitsOutcome: true, awaitsOutcomeSince: NOW - 2 * DAY },
-      } as OutputOf<typeof GetStudentProgressUcDef>);
+        student: {
+          uuid: STUDENT_RECORD,
+          streamId: STREAM,
+          userId: STUDENT,
+          enrolledAt: NOW - 30 * DAY,
+          status: 'active',
+          currentStepId: '00000000-0000-4000-8000-0000000e0002',
+          steps: [],
+          createdAt: NOW - 30 * DAY,
+          updatedAt: NOW - 2 * DAY,
+          version: 1,
+          outcome: { category: 'in_progress', signs: [] },
+          inProgress: true,
+          enrolled: false,
+          neverStarted: false,
+          passed: false,
+          session: {},
+        },
+        progress: {
+          module: { completed: 3, total: 3, percent: 100 },
+          projects: { completed: 1, total: 1, percent: 100 },
+          awaitsOutcome: true,
+          awaitsOutcomeSince: NOW - 2 * DAY,
+          standing: 'awaiting_outcome',
+          card: {
+            moduleProgress: { completed: 3, total: 3, percent: 100 },
+            medianTimeMinutes: null,
+            stepTimeBands: [],
+            hoursSinceLastActivity: 0,
+            inactiveDays: 0,
+            lagLevel: 'on_track',
+            idleFromStudy: false,
+            sessions: { count: 0, closed: 0, unclosed: 0 },
+          },
+          pause: { ...NO_PAUSE, offer: 'none', noneReason: 'awaits_outcome' },
+          tree: { projects: [] },
+        },
+      });
       reply(kit, GetStreamUcDef, STREAM_VIEW);
       reply(kit, GetUsersByIdsUcDef, [
         profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
@@ -684,11 +720,19 @@ const CASES: readonly CardCase[] = [
     refs: { questionnaireId: QUESTIONNAIRE, courseId: COURSE },
     answer: (kit) => {
       reply(kit, GetRespondentViewUcDef, respondentView());
-      // Курс велик; код вклада читает только название.
+      // Код вклада читает название; остальное — полный выход UC.
       reply(kit, GetCourseUcDef, {
         uuid: COURSE,
         title: 'Fullstack JavaScript',
-      } as OutputOf<typeof GetCourseUcDef>);
+        description: 'Курс школы',
+        authorId: MENTOR,
+        status: 'published',
+        moduleIds: [],
+        stages: [],
+        createdAt: NOW - 30 * DAY,
+        updatedAt: NOW - 30 * DAY,
+        version: 1,
+      });
     },
   },
   {
@@ -761,6 +805,12 @@ const noticeOf = async (card: CardCase): Promise<string> => {
     },
     callers: {
       resolve: async (uuid) => ok(new UserCaller(subjectOf(uuid).subject)),
+    },
+    people: {
+      place: async () => ({
+        locale: OPEN_SCHOOL_BOT_LOCALE,
+        timeZone: TEST_SCHOOL.timeZone,
+      }),
     },
     delivery: {
       deliver: async (notification) => {

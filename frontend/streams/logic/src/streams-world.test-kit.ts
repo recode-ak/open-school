@@ -32,6 +32,7 @@ import {
   type DomainError,
   ErrorDef,
   err,
+  type OutputOf,
   ok,
 } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
@@ -72,6 +73,11 @@ export const MODULE = '00000000-0000-4000-8000-0000000a0101';
 export const MODULE_TITLE = 'Основы JavaScript';
 /** Следующий модуль курса после модуля мира (`withNextModule`). */
 export const NEXT_MODULE = '00000000-0000-4000-8000-0000000a0102';
+
+/** Статус студента в составе потока — как в выходе `getStreamMembers`. */
+export type MemberStatus = NonNullable<
+  OutputOf<typeof GetStreamMembersUcDef>
+>['students'][number]['status'];
 
 /** Идентификатор потока по номеру. */
 export const streamId = (n: number): string =>
@@ -264,7 +270,7 @@ export type RequestSeed = {
 
 export class StreamsWorld {
   readonly streams = new Map<string, StreamWithRights>();
-  readonly members = new Map<string, readonly string[]>();
+  readonly members = new Map<string, readonly MemberStatus[]>();
   readonly reviews = new Map<string, number>();
   readonly active = new Map<string, string>();
   /** Кодовые слова потоков: поток без записи в карте слова не требует. */
@@ -306,7 +312,7 @@ export class StreamsWorld {
   }
 
   /** Студенты потока по статусам. */
-  withMembers(id: string, statuses: readonly string[]): this {
+  withMembers(id: string, statuses: readonly MemberStatus[]): this {
     this.members.set(id, statuses);
     return this;
   }
@@ -397,7 +403,7 @@ export class StreamsWorld {
     return this;
   }
 
-  /** Место модуля не читается: `getModulePlace` отказывает. */
+  /** Место модуля не читается: `getModulePlace` отказывает сбоем ядра. */
   withoutModulePlace(): this {
     this.modulePlace = 'refused';
     return this;
@@ -544,10 +550,10 @@ export class StreamsWorld {
         ? refuse(ModuleErrors.NOT_FOUND.make({ moduleId: id }))
         : ok(moduleView(this.moduleTitle));
     });
-    kit.ucs.answer(GetModulePlaceUcDef, (call) => {
-      const id = (call.input as { moduleId: string }).moduleId;
+    kit.ucs.answer(GetModulePlaceUcDef, () => {
+      // У UC своих ошибок нет (модуль вне курсов — пусто): отказ — сбой ядра.
       if (this.modulePlace === 'refused') {
-        return refuse(ModuleErrors.NOT_FOUND.make({ moduleId: id }));
+        return refuse(CoreErrors.SERVER_INTERNAL.make());
       }
       if (this.modulePlace === 'unknown') return ok(undefined);
       return ok({

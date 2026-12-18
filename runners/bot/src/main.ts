@@ -131,7 +131,16 @@ if (devMode && config.devTelegramId) {
   const { DevClock } = await import('../scripts/dev-clock');
   const devClock = DevClock.load(`${config.dbDir}/world.json`, clockOffset, {
     zone: LocalZone.of(app.school.timeZone),
-    onJump: (before) => app.rescheduleJobs(before),
+    // Перевзвод асинхронный (D-149): очередь — в сборке, отказ — в лог.
+    onJump: (before) =>
+      void app
+        .rescheduleJobs(before)
+        .catch((err: unknown) =>
+          logger.warn(
+            'main',
+            `Перевзвод заданий не удался: ${err instanceof Error ? err.message : String(err)}`,
+          ),
+        ),
   });
   devClockText = devClock?.statusText() ?? null;
   if (devClockText) logger.info('main', devClockText);
@@ -312,8 +321,8 @@ async function shutdown(signal: string): Promise<void> {
   logger.info('main', `Получен ${signal} — graceful shutdown`);
 
   try {
-    // 1. API: остановка периодических заданий
-    app.stop();
+    // 1. API: остановка периодических заданий — ждёт идущие прогоны (D-149)
+    await app.stop();
     // 2. Бот: отписка уведомлений, затем беседы
     await openSchoolBot.close();
     // 3. Транспорт бота

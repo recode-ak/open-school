@@ -11,6 +11,7 @@ import { CoursesUiModuleDef, MyTasksScreenDef } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { questionnaireCodes } from '../questionnaire-codes';
+import { courseViewOf } from '../questionnaire-world.test-kit';
 
 // Начатая анкета в «Моих задачах» (вклад анкет в место «вид дела»): показ —
 // анкета в работе (`getRespondentView`: сколько вопросов осталось) и курс
@@ -77,7 +78,7 @@ const kitOf = ({
     }),
   );
   kit.ucs.answer(GetCourseUcDef, () =>
-    ok({ uuid: COURSE.courseId, title: COURSE.title } as never),
+    ok(courseViewOf(COURSE.courseId, COURSE.title)),
   );
   kit.ucs.answer(AbandonUcDef, () => {
     if (current === 'completed') {

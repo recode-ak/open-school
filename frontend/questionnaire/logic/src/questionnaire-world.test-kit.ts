@@ -1,4 +1,4 @@
-import { GetCourseUcDef } from '@o-scl/domain/course/contract';
+import { type CourseView, GetCourseUcDef } from '@o-scl/domain/course/contract';
 import type { RespondentView } from '@o-scl/domain/questionnaire/contract';
 import {
   GetRespondentViewUcDef,
@@ -20,6 +20,23 @@ export const QUESTIONNAIRE_ID = '00000000-0000-4000-8000-000000000042';
 export const RESPONDENT_ID = '00000000-0000-4000-8000-000000000007';
 export const COURSE_ID = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 export const COURSE_TITLE = 'JavaScript с нуля';
+
+/** Курс мира в полном виде, как его отдаёт `getCourse`: опубликован, без программы. */
+export const courseViewOf = (
+  uuid: string = COURSE_ID,
+  title: string = COURSE_TITLE,
+): CourseView => ({
+  uuid,
+  title,
+  description: 'Курс для проверки анкеты',
+  authorId: RESPONDENT_ID,
+  status: 'published',
+  moduleIds: [],
+  stages: [],
+  createdAt: Date.UTC(2026, 7, 26, 10),
+  updatedAt: Date.UTC(2026, 7, 26, 10),
+  version: 1,
+});
 
 /** Варианты ответа: опыт (одиночный) и интересы (множественный). */
 export const EXPERIENCE = [
@@ -293,7 +310,4 @@ export const abandonedPayloadOf = (
 export const readsOf = (view: RespondentView = RespondentViews.multiple()) =>
   new ReadStub()
     .answer(GetRespondentViewUcDef, ok(view))
-    .answer(
-      GetCourseUcDef,
-      ok({ uuid: COURSE_ID, title: COURSE_TITLE } as never),
-    );
+    .answer(GetCourseUcDef, ok(courseViewOf()));
