@@ -84,7 +84,12 @@ describe('GetStudentIdleUc', () => {
         lessonTitle: 'Урок 1',
         lessonIndex: 1,
       },
-      lapse: { warnAt: WARN_AT, warned: false, recordAt: RECORD_AT },
+      lapse: {
+        warnAt: WARN_AT,
+        warned: false,
+        mentorAt: WARN_AT + 2 * DAY,
+        recordAt: RECORD_AT,
+      },
       pause: {
         count: 0,
         days: 0,
@@ -147,7 +152,7 @@ describe('GetStudentIdleUc', () => {
     expect(idle.lapse).toBeUndefined();
   });
 
-  it('после предупреждения о записи — warned и дата предупреждения', async () => {
+  it('после предупреждения о записи — warned, дата предупреждения и когда ментору придёт сообщение о записи', async () => {
     const studentAt = T0 + 32 * DAY;
     env = makeEnv(T0 + 33 * DAY);
     env.seedStreams(streamOf('active'));
@@ -156,6 +161,7 @@ describe('GetStudentIdleUc', () => {
     expect(expectOk(await read(mentor)).lapse).toEqual({
       warnAt: studentAt,
       warned: true,
+      mentorAt: studentAt + 2 * DAY + 9 * HOUR,
       recordAt: studentAt + 4 * DAY + 9 * HOUR,
     });
   });

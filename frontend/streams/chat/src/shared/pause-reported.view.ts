@@ -35,8 +35,8 @@ export const PauseReportedView = NotificationPresenter.for(
             : LocalZone.shortDay(data.wasDay),
     });
     const second = [data.advice ? IDLE_MENTOR_ADVICE : T.calm];
-    // Ментору уже сообщали о записи, студента предупреждали — «придёт
-    // сообщение» говорит строка записи (`recordNext`), здесь её не повторяем.
+    // Ментору уже сообщали о записи и запись после паузы ждёт (`recordDay`) —
+    // «придёт сообщение» говорит строка записи (`recordNext`), здесь её не повторяем.
     const inRecordLine =
       data.record !== undefined && data.recordDay !== undefined;
     if (data.caseDay !== undefined && !inRecordLine) {
@@ -67,8 +67,8 @@ class PauseReportedLines {
   private constructor() {}
 
   /**
-   * Когда придёт дело, если учёба так и будет стоять; студента предупреждали
-   * (`recordDay`) — вместо дела сообщение, а запись — в свой день.
+   * Когда придёт дело, если учёба так и будет стоять; время без занятий уже
+   * дошло до срока (`recordDay`) — вместо дела сообщение, а запись — в свой день.
    */
   static caseLine(caseDay: string, recordDay: string | undefined): string {
     const T = PAUSE_REPORTED_TEXTS;
@@ -83,8 +83,8 @@ class PauseReportedLines {
 
   /**
    * Запись «было → стало»: на какой день была, по какой день пауза и — если
-   * чтение свежее, а студента предупреждали, — когда придёт сообщение и когда
-   * запишем после паузы.
+   * чтение свежее и запись после паузы ждёт (`recordDay`), — когда придёт
+   * сообщение и когда запишем после паузы.
    */
   static record(
     record: { readonly wasDay: string },

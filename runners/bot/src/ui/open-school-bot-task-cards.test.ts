@@ -217,6 +217,7 @@ const pauseEndedOf = (
     lapse: {
       warnAt: Date.UTC(2027, 0, 9, 19),
       warned: false,
+      mentorAt: Date.UTC(2027, 0, 11, 19),
       recordAt: Date.UTC(2027, 0, 13, 19),
     },
     pause: {
@@ -274,7 +275,12 @@ const AFTER_PAUSE_IDLE: Partial<OutputOf<typeof GetStudentIdleUcDef>> = {
   mentorNoticedAt: NOW,
   pauseInIdleLastDay: '2026-12-11',
   pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23 },
-  lapse: { warned: false, warnAt: NOW + 25 * DAY, recordAt: NOW + 29 * DAY },
+  lapse: {
+    warned: false,
+    warnAt: NOW + 25 * DAY,
+    mentorAt: NOW + 27 * DAY,
+    recordAt: NOW + 29 * DAY,
+  },
 };
 
 // — итог ждёт (ментор) —
@@ -375,6 +381,7 @@ const CASES: readonly CardCase[] = [
           lapse: {
             warnAt: Date.UTC(2027, 0, 9, 19),
             warned: false,
+            mentorAt: Date.UTC(2027, 0, 11, 19),
             recordAt: Date.UTC(2027, 0, 13, 19),
           },
         }),
@@ -436,6 +443,7 @@ const CASES: readonly CardCase[] = [
           lapse: {
             warnAt: Date.UTC(2026, 11, 12, 19),
             warned: true,
+            mentorAt: Date.UTC(2026, 11, 14, 19),
             recordAt: Date.UTC(2026, 11, 16, 19),
           },
         }),
@@ -494,6 +502,7 @@ const CASES: readonly CardCase[] = [
             // Как `lapseOutlook` домена: предупреждение — простой дойдёт до
             // срока потока (30 дн.), запись — через 2 + 2 дня после него.
             warnAt: NOW + 16 * DAY,
+            mentorAt: NOW + 18 * DAY,
             recordAt: NOW + 20 * DAY,
           },
         }),

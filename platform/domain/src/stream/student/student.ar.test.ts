@@ -3368,6 +3368,7 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     expect(since(DEC_5 + 10 * H).lapseOutlook(NOW, LEARNING)).toEqual({
       warnAt: Date.UTC(2027, 0, 4, 19),
       warned: false,
+      mentorAt: Date.UTC(2027, 0, 6, 19),
       recordAt: Date.UTC(2027, 0, 8, 19),
     });
   });
@@ -3384,7 +3385,7 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     );
   });
 
-  it('после предупреждения — дата предупреждения, warned; запись — от неё +4 д по обходу', () => {
+  it('после предупреждения — дата предупреждения, warned; ментору — ближайший обход через 2 д, запись — от предупреждения +4 д по обходу', () => {
     const studentAt = Date.UTC(2027, 0, 4, 19, 5);
     const ar = StudentAr.restore(
       stored('active', {
@@ -3396,11 +3397,12 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     expect(ar.lapseOutlook(Date.UTC(2027, 0, 5), LEARNING)).toEqual({
       warnAt: studentAt,
       warned: true,
+      mentorAt: Date.UTC(2027, 0, 7, 19),
       recordAt: Date.UTC(2027, 0, 9, 19),
     });
   });
 
-  it('после предупреждения ментору — запись = ближайший обход через 2 д после него', () => {
+  it('после предупреждения ментору — сообщение ментору = его отметка, запись = ближайший обход через 2 д после него', () => {
     const ar = StudentAr.restore(
       stored('active', {
         activeSince: DEC_5 + 10 * H,
@@ -3411,9 +3413,10 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
       }),
     );
 
-    expect(ar.lapseOutlook(Date.UTC(2027, 0, 8), LEARNING)?.recordAt).toBe(
-      Date.UTC(2027, 0, 9, 19),
-    );
+    expect(ar.lapseOutlook(Date.UTC(2027, 0, 8), LEARNING)).toMatchObject({
+      mentorAt: Date.UTC(2027, 0, 7, 19),
+      recordAt: Date.UTC(2027, 0, 9, 19),
+    });
   });
 
   it('день 40 при сроке 10 без предупреждения — предупреждение на ближайшем обходе после «сейчас»', () => {
@@ -3427,6 +3430,7 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     ).toEqual({
       warnAt: Date.UTC(2027, 0, 14, 19),
       warned: false,
+      mentorAt: Date.UTC(2027, 0, 16, 19),
       recordAt: Date.UTC(2027, 0, 18, 19),
     });
   });
@@ -3444,6 +3448,7 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     ).toEqual({
       warnAt: Date.UTC(2027, 0, 14, 19),
       warned: false,
+      mentorAt: Date.UTC(2027, 0, 16, 19),
       recordAt: Date.UTC(2027, 0, 18, 19),
     });
   });

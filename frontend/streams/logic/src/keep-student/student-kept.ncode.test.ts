@@ -45,10 +45,11 @@ const payload = {
 
 const code = new StudentKeptNotificationCode('Asia/Oral');
 
-/** Предупреждение 13 мая, запись 17 мая — обходы 00:00 школы (UTC+5). */
+/** Предупреждение 13 мая, ментору 15 мая, запись 17 мая — обходы 00:00 школы (UTC+5). */
 const LAPSE = {
   warnAt: Date.UTC(2027, 4, 12, 19),
   warned: false,
+  mentorAt: Date.UTC(2027, 4, 14, 19),
   recordAt: Date.UTC(2027, 4, 16, 19),
 };
 

@@ -30,16 +30,18 @@ import { PauseReportedNotificationCode } from './pause-reported.ncode';
 // сдвигу сообщённого дня), совет связаться — со 2-й паузы или 2-го
 // продления, «дело закрыто» и прежняя дата записи — из payload. Даты и счёт
 // из `getStudentIdle` (от имени ментора) — только пока пауза та же:
-// студент успел позаниматься или продлить — их нет. Моменты — днём школы
+// студент успел позаниматься или продлить — их нет; «запишем» (`recordDay`)
+// — если сообщение о записи падает на день дела. Моменты — днём школы
 // (`Asia/Oral`, UTC+5): у уведомления зоны получателя нет. Имя и поток не
 // прочитались — полей нет. Тексты — снимки примеров.
 
 const STREAM = streamId(1);
 const OTHER_MENTOR = '00000000-0000-4000-8000-0000000a0902';
 
+const DAY = 86_400_000;
 /** Обход 00:00 по Уральску 26 дек. — дело ментору, если не вернётся. */
 const CASE_AT = Date.UTC(2026, 11, 25, 19);
-/** Запись «перестал учиться» после паузы — 6 янв. */
+/** Запись «перестал учиться» после паузы, срок ещё не вышел — 6 янв. */
 const RECORD_AT = Date.UTC(2027, 0, 5, 19);
 /** Запись, обещанная ментору до паузы, — 21 дек. */
 const RECORD_WAS_AT = Date.UTC(2026, 11, 20, 19);
@@ -83,8 +85,29 @@ const pauseOf = (lastDay = '2026-12-23'): PauseState => ({
   offer: 'extend',
 });
 
+/**
+ * Прогноз цепочки на паузе — как его даёт домен: взятие паузы снимает
+ * цепочку, `warned` всегда `false`. Срок вышел до паузы (`due`) —
+ * предупреждение в обход конца паузы, сообщение ментору о записи — в день его
+ * дела (`mentorAt` = `CASE_AT`), запись 28 дек.; не вышел — всё позже.
+ */
+const lapseOf = (due: boolean) =>
+  due
+    ? {
+        warnAt: CASE_AT - 2 * DAY,
+        warned: false,
+        mentorAt: CASE_AT,
+        recordAt: CASE_AT + 2 * DAY,
+      }
+    : {
+        warnAt: RECORD_AT - 4 * DAY,
+        warned: false,
+        mentorAt: RECORD_AT - 2 * DAY,
+        recordAt: RECORD_AT,
+      };
+
 /** Ответ `getStudentIdle` от имени ментора: на паузе, прогноз «как если бы не вернулся». */
-const idleOf = (pause: PauseState = pauseOf(), warned = false) => ({
+const idleOf = (pause: PauseState = pauseOf(), due = false) => ({
   studentId: CANDIDATE_RECORD,
   userId: CANDIDATE_USER,
   streamId: STREAM,
@@ -92,11 +115,7 @@ const idleOf = (pause: PauseState = pauseOf(), warned = false) => ({
   stalled: false,
   idle: false,
   progress: { completed: 3, total: 12 },
-  lapse: {
-    warnAt: RECORD_AT - 4 * 86_400_000,
-    warned,
-    recordAt: RECORD_AT,
-  },
+  lapse: lapseOf(due),
   mentorLearnsAt: CASE_AT,
   pause,
 });
@@ -189,10 +208,10 @@ describe('pauseReported — вид и совет', () => {
     },
   );
 
-  test('дело «не занимается» ждало — «закрыто»; ментору сообщали о записи — была днём школы, а когда запишем — recordDay (студента предупреждали)', async () => {
+  test('дело «не занимается» ждало — «закрыто»; ментору сообщали о записи — была днём школы, а когда запишем — recordDay', async () => {
     const data = await dataOf(
       {
-        idleNoticedAt: RECORD_WAS_AT - 86_400_000,
+        idleNoticedAt: RECORD_WAS_AT - DAY,
         recordWasAt: RECORD_WAS_AT,
       },
       stubOf(idleOf(pauseOf(), true)),
@@ -200,17 +219,25 @@ describe('pauseReported — вид и совет', () => {
 
     expect(data.idleClosed).toBe(true);
     expect(data.record).toEqual({ wasDay: '2026-12-21' });
-    expect(data.recordDay).toBe('2027-01-06');
+    expect(data.recordDay).toBe('2026-12-28');
   });
 
-  // П4: студента в этот простой предупреждали (`lapse.warned`) — запись
-  // «перестал учиться» ждёт, ментору перед ней придёт сообщение; не
-  // предупреждали — записи после паузы не обещаем, `recordDay` нет.
+  // П4: сообщение ментору о записи по прогнозу падает на день его дела
+  // (`lapse.mentorAt` = `mentorLearnsAt`) — в этот день придёт сообщение, а не
+  // дело, и `recordDay` — когда запишем; позже — придёт дело, `recordDay` нет.
   test.each([
-    { when: 'студента предупреждали', warned: true, recordDay: '2027-01-06' },
-    { when: 'студента не предупреждали', warned: false, recordDay: undefined },
-  ])('$when — recordDay: $recordDay', async ({ warned, recordDay }) => {
-    const data = await dataOf({}, stubOf(idleOf(pauseOf(), warned)));
+    {
+      when: 'срок вышел до паузы — сообщение о записи в день дела',
+      due: true,
+      recordDay: '2026-12-28',
+    },
+    {
+      when: 'срок не вышел — сообщение о записи позже дня дела',
+      due: false,
+      recordDay: undefined,
+    },
+  ])('$when — recordDay: $recordDay', async ({ due, recordDay }) => {
+    const data = await dataOf({}, stubOf(idleOf(pauseOf(), due)));
 
     expect(data.recordDay).toBe(recordDay);
     expect(data.caseDay).toBe('2026-12-26');

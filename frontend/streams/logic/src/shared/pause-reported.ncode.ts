@@ -29,9 +29,10 @@ const ADVICE_FROM = 2;
  * — только пока пауза та же (`pause.current.lastDay` — день события):
  * позанимался или продлил до доставки — их нет, продление придёт своим
  * сообщением; запись «перестал учиться» после паузы (`recordDay`) — только
- * если студента в этот простой предупреждали (`lapse.warned`): тогда ментору
- * до записи придёт сообщение, а не дело. Моменты — днём школы, зона — при сборке: у уведомления зоны
- * получателя нет. Отказ чтения — поля нет, сообщение уходит. Ссылка —
+ * если сообщение ментору о записи по прогнозу домена падает на день его дела
+ * (`lapse.mentorAt` = `mentorLearnsAt`: время без занятий уже дошло до
+ * срока) — тогда в этот день придёт сообщение, а не дело. Моменты — днём
+ * школы, зона — при сборке: у уведомления зоны получателя нет. Отказ чтения — поля нет, сообщение уходит. Ссылка —
  * профиль студента.
  *
  * @see ./pause-reported.ncode.test.ts
@@ -66,7 +67,8 @@ export class PauseReportedNotificationCode extends NotificationCode<Note> {
       ...(fresh?.mentorLearnsAt === undefined
         ? {}
         : { caseDay: this.zone.dayOf(fresh.mentorLearnsAt) }),
-      ...(fresh?.lapse?.warned === true
+      ...(fresh?.lapse !== undefined &&
+      fresh.lapse.mentorAt === fresh.mentorLearnsAt
         ? { recordDay: this.zone.dayOf(fresh.lapse.recordAt) }
         : {}),
       ...(payload.idleNoticedAt === undefined ? {} : { idleClosed: true }),

@@ -712,7 +712,10 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * обход, когда время без занятий (без пауз) дойдёт до срока, но не раньше
    * конца идущей паузы; ментору — ближайший обход через 2 дня после
    * предупреждения (или уже было); запись — ближайший обход через 2 дня после
-   * ментора. Даты — моменты обхода (`INACTIVITY_SWEEP_AT`).
+   * ментора. Даты — моменты обхода (`INACTIVITY_SWEEP_AT`). На паузе
+   * сообщение ментору о записи падает на день, когда ментор узнает о простое
+   * (`idleState.mentorLearnsAt`), если время без занятий уже дошло до срока:
+   * тогда в этот день ему придёт сообщение, а не дело (`quiet`).
    */
   lapseOutlook(
     at: Timestamp,
@@ -729,6 +732,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return {
       warnAt,
       warned: warnings !== undefined,
+      mentorAt,
       recordAt: this.nextSweep(mentorAt + step),
     };
   }

@@ -580,17 +580,62 @@ describe('StudentAr.idleState на паузе — как если бы не ве
     return { ar, taken };
   };
 
-  it('простой уже дошёл до срока: предупреждение — в обход конца, запись — через 4 дня; ментор узнает через 2 полных дня', () => {
+  it('простой уже дошёл до срока: предупреждение — в обход конца, запись — через 4 дня; ментор узнает через 2 полных дня — и в тот же обход ему сообщение о записи', () => {
     const { ar, taken } = warnedThenPause();
 
     expect(ar.idleState(T0 + DAY, LEARNING)).toMatchObject({
       lapse: {
         warnAt: taken.until,
         warned: false,
+        mentorAt: taken.until + 2 * DAY,
         recordAt: taken.until + 4 * DAY,
       },
       mentorLearnsAt: taken.until + 2 * DAY,
     });
+  });
+
+  // П4 приёмки: в день, когда ментор узнает о простое после паузы, ему
+  // придёт сообщение о записи, а не дело, — если сообщение о записи по
+  // прогнозу падает на тот же обход (`lapse.mentorAt` = `mentorLearnsAt`).
+  // Взятие паузы снимает цепочку, поэтому `warned` здесь всегда `false`.
+  it('ментору сообщили о записи до паузы — сообщение о записи снова в день, когда ментор узнает', () => {
+    const ar = StudentAr.restore(
+      stored('active', {
+        steps: [issued(STEP_1, T0 - 33 * DAY)],
+        lapseWarnings: { studentAt: T0 - 3 * DAY, mentorAt: T0 - DAY },
+      }),
+    );
+    const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
+
+    const state = ar.idleState(T0 + DAY, LEARNING);
+
+    expect(state.lapse?.warned).toBe(false);
+    expect(state.lapse?.mentorAt).toBe(taken.until + 2 * DAY);
+    expect(state.mentorLearnsAt).toBe(taken.until + 2 * DAY);
+  });
+
+  it('срок вышел, обход ещё не предупредил (30 полных дней до 00:00) — сообщение о записи в день, когда ментор узнает', () => {
+    const ar = StudentAr.restore(
+      stored('active', { steps: [issued(STEP_1, T0 - 30 * DAY - HOUR)] }),
+    );
+    const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
+
+    const state = ar.idleState(T0 + DAY, LEARNING);
+
+    expect(state.lapse?.mentorAt).toBe(taken.until + 2 * DAY);
+    expect(state.mentorLearnsAt).toBe(taken.until + 2 * DAY);
+  });
+
+  it('до срока день — в день, когда ментор узнает, сообщения о записи нет: оно днём позже', () => {
+    const ar = StudentAr.restore(
+      stored('active', { steps: [issued(STEP_1, T0 - 29 * DAY)] }),
+    );
+    const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
+
+    const state = ar.idleState(T0 + DAY, LEARNING);
+
+    expect(state.lapse?.mentorAt).toBe(taken.until + 3 * DAY);
+    expect(state.mentorLearnsAt).toBe(taken.until + 2 * DAY);
   });
 
   it('до срока далеко: предупреждение — когда время без паузы дойдёт до срока', () => {

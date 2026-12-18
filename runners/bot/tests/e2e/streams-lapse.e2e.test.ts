@@ -21,7 +21,8 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // человека сквозь сборку: правка потока → обход (Job) → события цепочки →
 // предупреждения студенту и ментору → переходы из них; запись платформы →
 // уход, сообщения обоим, дела простоя закрыты, окно отзывов «ушёл» и его
-// дела; экран итога без «Снять» и лежащая кнопка прежнего «⛔ Снять с учёбы».
+// дела; экран итога без «Снять» и лежащая кнопка прежнего «⛔ Снять с учёбы»;
+// пауза после предупреждения — что обещано ментору и что приходит.
 // Граница: тексты сообщений и экранов — снимки примеров и тесты кода; здесь
 // — строки, по которым видно, что путь дошёл, и фактические ряды кнопок.
 // Правило цепочки по дням (срок, +2, +4, сброс, «Напомнить позже» не сдвигает) —
@@ -91,6 +92,19 @@ const STUDENT_CARD = '🎓 Карточка студента';
 const NEVER_STARTED = 'Статус: 🚪 Не начинал';
 const START_SESSION = '▶️ Начать занятие';
 const LAPSE_LINE = '📅 Предупреждение студенту было';
+const WEEK = 'Неделя';
+/** Сообщение ментору о паузе (`pauseReported`): первая строка. */
+const ON_PAUSE = 'на паузе в потоке «JS Core — Поток 2» по';
+const CASE_DUE = 'придёт дело';
+/** Пауза с дня 10 (18 сент.) на неделю: по 24 сент.; ментор узнает 27 сент. — сообщением о записи. */
+const PAUSED_WARNED = 'на паузе в потоке «JS Core — Поток 2» по 24 сент.';
+const CASE_DUE_WARNED =
+  'Если после паузы учёба так и будет стоять, 27 сент. придёт сообщение, а 29 сент. запишем «перестал учиться».';
+/** Пауза с дня 12 (20 сент.), запись была на 23 сент.: по 26 сент.; сообщение 29 сент., запись 1 окт. */
+const RECORD_MOVED =
+  'Запись «перестал учиться» была на 23 сент.; студент на паузе по 26 сент.';
+const RECORD_NEXT =
+  'Если и после паузы учёба будет стоять — 29 сент. придёт сообщение, а 1 окт. запишем.';
 
 const STUDENTS = '👥 Студенты';
 const NEXT = 'След. ▶️';
@@ -414,6 +428,48 @@ describe('срок без занятий: цепочка до записи «п�
     expect(screen).toBeDefined();
     expect(rowsOf(screen as BotChatLine)).toEqual([[TO_STUDENT], [BACK]]);
     expect(await recordOf(world)).toMatchObject({ status: 'abandoned' });
+  });
+
+  // П4 приёмки: взятие паузы снимает цепочку, но время без занятий уже дошло
+  // до срока — в день, когда ментор узнает о простое после паузы, ему придёт
+  // сообщение о записи, а не дело. Слова и даты — spec SC-6, SC-4 шаг 3.
+  test('Л-7. предупреждён (день 10) → «⏸ Пауза» → «Неделя»: ментору «на паузе» — 27 сент. придёт сообщение, 29 сент. запишем, без «придёт дело»; обходы после паузы — сообщение о записи 27 сент. (день 19), не раньше', async () => {
+    const warning = await warned();
+
+    await tapOn(andrey(), warning, PAUSE);
+    await andrey().press(WEEK);
+    const paused = await arrived(mentor(), ON_PAUSE);
+
+    expect(paused.text).toContain(PAUSED_WARNED);
+    expect(paused.text).toContain(CASE_DUE_WARNED);
+    expect(paused.text).not.toContain(CASE_DUE);
+
+    clockOf(world).advance(7 * DAY);
+    await sweep(world);
+    clockOf(world).advance(DAY);
+    await sweep(world);
+    await Bun.sleep(QUIET_MS);
+    expect(linesWith(mentor(), REPORTED_ANY)).toEqual([]);
+
+    clockOf(world).advance(DAY);
+    await sweep(world);
+    await arrived(mentor(), REPORTED_ANY);
+    expect(linesWith(mentor(), REPORTED_ANY)).toHaveLength(1);
+  });
+
+  test('Л-8. ментору сообщили о записи (день 12) → «⏸ Пауза» → «Неделя»: ментору — запись была на 23 сент., на паузе по 26 сент.; 29 сент. придёт сообщение, 1 окт. запишем, без «придёт дело»', async () => {
+    const warning = await warned();
+    clockOf(world).advance(2 * DAY);
+    await sweep(world);
+    await arrived(mentor(), REPORTED_ANY);
+
+    await tapOn(andrey(), warning, PAUSE);
+    await andrey().press(WEEK);
+    const paused = await arrived(mentor(), ON_PAUSE);
+
+    expect(paused.text).toContain(RECORD_MOVED);
+    expect(paused.text).toContain(RECORD_NEXT);
+    expect(paused.text).not.toContain(CASE_DUE);
   });
 });
 
