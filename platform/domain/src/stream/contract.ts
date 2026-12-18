@@ -118,6 +118,12 @@ export { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-
 export { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-content-sync.uc';
 export { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 export { StreamModuleDef } from './stream.module';
+/**
+ * Кто: скрипт `scripts/stream-signals.ts` (отчёт до выкатки дел потоков).
+ * Зачем: то же правило «поток можно завершить» (`completable`), что у сверки
+ * задач, без второй копии.
+ */
+export { StreamMembersDqs } from './stream-members.dqs';
 export { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
 export type {
   Standing,
