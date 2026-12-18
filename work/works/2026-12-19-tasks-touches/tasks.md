@@ -20,10 +20,10 @@
 
 ## Ф1. Ядро касаний и сводка
 
-- [ ] Домен: тесты (красный) → код — поля дела, `TaskAr` (срок, «пора», `remind`, `expire`), `TaskReminders`, события, Def задания, вход `openTasks`/`syncTasks` → test-designer, developer → Алексей US-1, US-5; Ержан US-1, US-3; Бахыт US-1, US-4
-- [ ] Прикладной: тесты (красный) → код — `RemindTasksJob`, `listMyTasks` без истёкших, `selfTouchedKinds` и сборка, `expiresAt` в делах отзывов → test-designer, developer → те же; Ержан US-5, US-6; Тимур US-4; Айдар US-2, US-3
-- [ ] UI: тесты и снимки (просмотр разницы до `-u`, сверка с `CI=true`) → код — `tasksReminder`, уход `groupJoinRequestLingeringReminder` → test-designer, developer → те же
-- [ ] Сдача Ф1: гейт `CI=true bun run check`, сдвиг снимков сверх SC-1, SC-2, SC-3, SC-6 — нет → developer
+- [x] Домен: тесты (красный) → код — поля дела, `TaskAr` (срок, «пора», `remind`, `expire`), `TaskReminders`, события, Def задания, вход `openTasks`/`syncTasks` → test-designer, developer → Алексей US-1, US-5; Ержан US-1, US-3; Бахыт US-1, US-4
+- [x] Прикладной: тесты (красный) → код — `RemindTasksJob`, `listMyTasks` без истёкших, `selfTouchedKinds` и сборка, `expiresAt` в делах отзывов → test-designer, developer → те же; Ержан US-5, US-6; Тимур US-4; Айдар US-2, US-3
+- [x] UI: тесты и снимки (просмотр разницы до `-u`, сверка с `CI=true`) → код — `tasksReminder`, уход `groupJoinRequestLingeringReminder` → test-designer, developer → те же
+- [x] Сдача Ф1: гейт `CI=true bun run check`, сдвиг снимков сверх SC-1, SC-2, SC-3, SC-6 — нет → developer
 - [ ] Ревью Ф1 — отдельная комната (`reviews/f1-review.md`) → reviewer
 
 ## Ф2. Ждущий и потоки
