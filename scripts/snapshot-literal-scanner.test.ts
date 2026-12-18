@@ -2,12 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { SnapshotLiteralScanner } from './snapshot-literal-scanner';
 
 // Литерал снимка в тесте (D-OS-22): строка с кириллицей от 12 знаков в
-// `expect(…)` теста бота, канала модуля или общего пакета фронта, дословно
-// найденная в `.snap` своего пакета или снимков бота, — нарушение. Литерал,
-// который тот же файл подаёт на вход (эхо данных), — не нарушение. Известные —
-// храповик «файл → число»: рост и новый файл — нарушение, сокращение — тоже
-// (список правится). Файлы в памяти; тест фиксирует `path:line`, ID и
-// числа, формулировку «почему» — нет.
+// `expect(…)` теста бота, канала модуля, общего пакета фронта или кода вклада и
+// уведомления в логике модуля, дословно найденная в `.snap` своего пакета или
+// снимков бота, — нарушение. Литерал, который тот же файл подаёт на вход (эхо
+// данных), — не нарушение. Известные — храповик «файл → число»: рост и новый
+// файл — нарушение, сокращение — тоже (список правится). Файлы в памяти; тест
+// фиксирует `path:line`, ID и числа, формулировку «почему» — нет.
 
 const file = (path: string, text: string) => ({ path, text });
 
@@ -52,6 +52,16 @@ describe('SnapshotLiteralScanner: нарушения', () => {
     );
 
     expect(lines).toHaveLength(1);
+  });
+
+  it.each([
+    ['код вклада', 'frontend/tasks/logic/src/a/a-task.pcode.test.ts'],
+    ['код уведомления', 'frontend/tasks/logic/src/a/a.ncode.test.ts'],
+  ])('%s в логике модуля — в зоне, источник — снимки бота', (_, path) => {
+    const lines = scan([file(path, `expect(t).toContain('${TEXT}');`)]);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toStartWith(`${path}:1: `);
   });
 
   it('снимок своего пакета — тоже источник', () => {
@@ -108,6 +118,7 @@ describe('SnapshotLiteralScanner: не нарушения', () => {
   it.each([
     ['тест домена', 'platform/domain/src/a/a.ar.test.ts'],
     ['логика экрана', 'frontend/tasks/logic/src/a/a.scode.test.ts'],
+    ['прочий тест логики', 'frontend/tasks/logic/src/a/a-marks.test.ts'],
     ['не тест', 'runners/bot/src/ui/a.ts'],
   ])('%s — вне зоны', (_, path) => {
     expect(scan([file(path, `expect(t).toContain('${TEXT}');`)])).toEqual([]);
