@@ -42,12 +42,12 @@
 - [x] Домен и прикладной: `reenroll`, `notLeftThisStream`, `enrollStudent` в наборе, реакции `peer-review` на `enrolled` → test-designer, developer → служебная (К-11)
 - [x] UI: строка карточки и хвост прощания в наборе (О-1) → те же
 - [x] Сдача Ф3: гейт → developer
-- [ ] Ревью Ф3 — отдельная комната (`reviews/f3-review.md`) → reviewer
-- [ ] Правки ревью Ф3, сверка правок → developer, менеджер
+- [x] Ревью Ф3 — отдельная комната (`reviews/f3-review.md`) → reviewer
+- [x] Правки ревью Ф3, сверка правок → developer, менеджер
 
 ## Ф4. Тексты ухода и группа
 
-- [ ] Бриф Ф4 (`briefs/4-texts.md`) → tech-lead, test-designer → Ф4
+- [x] Бриф Ф4 (`briefs/4-texts.md`) → tech-lead, test-designer → Ф4
 - [ ] Домен и прикладной: `getGroupStanding`, `label` `LEFT_THIS_STREAM` → test-designer, developer → Тимур US-7; Айдар US-4
 - [ ] UI: тексты ухода, строка о группе, `alumniGroupExcluded`, `topicGroupExcluded`, `alumniReview`, `streamCompleted`, `streamEnroll` → те же; Айдар US-5; Ержан US-5; Алексей US-4
 - [ ] Сдача Ф4: гейт, сдвиг снимков сверх SC — нет → developer
