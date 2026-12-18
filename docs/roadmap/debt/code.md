@@ -4,7 +4,7 @@
 
 **Серия:** `C-DEBT-<n>`
 
-**Последний выданный ID:** C-DEBT-118
+**Последний выданный ID:** C-DEBT-119
 
 ---
 
@@ -20,7 +20,7 @@
 - **Место:** `platform/domain/src/course/module-courses.dqs.ts` — `firstIncluding` (любой статус) и `firstPublishedIncluding` (опубликованный), выбор первого курса в порядке файла, стартовый модуль — по одному курсу
 - **Признак:** `^\s+first(Published)?Including\(`
 - **Корень:** `platform/domain/src/course/**`
-- **Причина:** поведение v0.2.6 сохранено: UC курса выбирают курс модуля по разным правилам, `getCoursesStartingWithModule` смотрит место модуля в одном курсе, а не в кандидате; расходится только при двух и более курсах с общим модулем (в данных курс один). Единое правило зависит от архивации курсов и истории модулей.
+- **Причина:** поведение v0.2.6 сохранено: UC курса выбирают курс модуля по разным правилам, `getCoursesStartingWithModule` смотрит место модуля в одном курсе, а не в кандидате; расходится только при двух и более курсах с общим модулем (в данных курс один). Единое правило зависит от архивации курсов и истории модулей. Описания Def `getSameModules` (`platform/domain/src/course/course/uc/get-same-modules.uc.ts:17`), `getCoursesIncludingModule` (`platform/domain/src/course/course/uc/get-courses-including-module.uc.ts:18`) и `getCoursesStartingWithModule` (`platform/domain/src/course/course/uc/get-courses-starting-with-module.uc.ts:18`) обещают совпадение «в том числе исторически», а код сверяет по текущим id (`backend/course/src/course/uc/get-same-modules.uc.ts:30`, `platform/domain/src/course/course/course.ar.ts:105`); разрыв записан в [content-management.md](../content-management.md), «История замены модуля».
 - **Погашает:** инициатива «Контент» ([stages.md](../stages.md)) — [content-management.md](../content-management.md), «История замены модуля»
 - **Критерий снятия:** одно правило выбора курса модуля, `getCoursesStartingWithModule` — по кандидату; методов `firstIncluding`/`firstPublishedIncluding` нет
 
@@ -174,3 +174,11 @@
 - **Причина:** итог экрана — выход по случаю с текстом в Def (образец `keptUntil`/`keptQuiet`, `keep-term.screen.ts`), а выхода без второй строки платформа не выражает: `description` обязателен (`ItemTexts`, `node_modules/dmg-ui/packages/core/src/manifest/screen-def.types.ts:41`), пустой ловит UI-13, канал пустую часть опускает (`node_modules/dmg-ui/packages/chat-ui/src/conversation/conversation-replies.ts:508`). Обход: описание из одной подстановки пустого поля; схема `v.literal('')` держит, что человеческого текста в коде нет. Работа «Пауза в учёбе», Ф2 UI (2026-12-18); Ф3 UI — строка ментора, выходов итога 10, из них 5 с обходом.
 - **Триггер:** ответ `dmg-ui` на заявку R-61 (выход без второй строки; подана в Ф3 «Пауза в учёбе», 10 выходов итога) или второй выход-итог одной строкой на другом экране
 - **Критерий снятия:** у выхода без второй строки `description` нет (или пакет даёт свой способ), признака в Месте нет
+
+### C-DEBT-119: строки дел «Моих задач», которые собирает код вклада, а не Def
+- **Место:** `frontend/streams/logic/src/keep-student/student-idle-task.pcode.ts`, `frontend/peer-review/logic/src/write-fate-reviews/subject-reviews-task.pcode.ts`, `frontend/peer-review/logic/src/write-mentee-review/mentor-review-task.pcode.ts`, `frontend/streams/logic/src/decide-enrollment-request/enrollment-request-task.pcode.ts`, `frontend/questionnaire/logic/src/fill-questionnaire/questionnaire-task.pcode.ts` — у «Студент не занимается» `stalledLine`, `keepLine` (строка есть при значении), `lapseLine` (две ветки по `warned`), `noticeLine` (две ветки по `keep`); у «Отзывов после потока» `askLine` и `noticeLine` (ветка по числу адресатов), `endingLine` (`FateEnding.studentLine`); у «Отзыва о подопечном» `ending` (`FateEnding.mentorTail`, ветки по исходу); у заявки на поток `questionnaireLine` (строка есть при анкете); у анкеты `about` (ветка по курсу) и `courseLine` (строка есть при курсе)
+- **Признак:** `^\s+((stalled|keep|lapse|notice|ask|ending|questionnaire|course)Line|ending|about):`
+- **Корень:** `frontend/{streams,peer-review,questionnaire}/logic/src/**/*.pcode.ts`
+- **Причина:** у текстов вклада в `dmg-ui` 0.46.0 нет ветки: шаблон — строка или список строк, заполнение — только подстановка `{путь}` (`node_modules/dmg-ui/packages/core/src/manifest/plug-def.types.ts:113`, `node_modules/dmg-ui/packages/core/src/manifest/def-text.ts:27`), показ выбрасывает только строку, пустую после подстановок целиком (`node_modules/dmg-ui/packages/core/src/manifest/plug-show.ts:60`). Строка с двумя ветками или строка, которой нет без значения, пишется в коде вклада и уходит в Def подстановкой `{…Line}` — правила графа UI-13 и UI-44, голос и замер текстов её не видят. Разбор — `work/works/2026-12-18-plug-texts-check` (т17); вклад «Учёба стоит» (`frontend/learning/logic/src/resume-study/study-stalled-task.pcode.ts`) — того же вида, в Место не взят: его правит трек «Пауза в учёбе».
+- **Триггер:** выпуск `dmg-ui` с ветками текста вклада в Def (заявка agora R-63)
+- **Критерий снятия:** шаблоны веток и строк, которых нет без значения, — в Def вкладов; код вклада отдаёт данные (даты по зоне человека, признаки ветки), а не строки; снимки карточек и «📋 Новое дело» — без изменений; признака в Месте нет

@@ -31,7 +31,10 @@ import { peerReviewCodes } from '../peer-review-codes';
 // «✍️ Написать отзывы» — переход на окно отзывов, UC не вызван. Хозяин места —
 // подставной; тексты карточки и строку «Нового дела» держит снимок карточек
 // бота — здесь показ без текстов, у строк, которые собирает код, — признак
-// ветки, а не строка целиком.
+// ветки, а не строка целиком; признак — не литерал снимка (D-OS-22): ветка
+// «кому писать» — строка другая, чем у нескольких адресатов. Какая строка у
+// какой ветки — снимок карточек бота на настоящем коде вклада (случаи
+// `peer-review.subjectReviews`).
 
 const trace = requestTrace('r-act');
 
@@ -87,6 +90,10 @@ type Opened = Awaited<ReturnType<typeof open>>;
 
 const caseOf = (screen: Opened) => TaskCaseHost.caseOf(screen.view());
 
+/** Строка «кому писать» показанного дела. */
+const askLineOf = (screen: Opened) =>
+  (caseOf(screen)?.data as { readonly askLine?: string } | undefined)?.askLine;
+
 const faultsOf = (kit: RuntimeKit) =>
   kit.faults.map(({ error }) => (error as Error).message);
 
@@ -94,7 +101,7 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
 describe('дело «Отзывы после потока» в «Моих задачах» — показ', () => {
-  test('З-3. живое окно, написано 1 из 3: данные — итог учёбы, «кому писать» несколько, написано, срок, строка «Нового дела» про отзывы; вариант «Написать отзывы»; дело о себе', async () => {
+  test('З-3. живое окно, написано 1 из 3: данные — итог учёбы о потоке, строка «кому писать», написано, срок, строка «Нового дела» про отзывы; вариант «Написать отзывы»; дело о себе', async () => {
     const { id, kitOf } = worldOf();
     const kit = kitOf();
 
@@ -109,8 +116,8 @@ describe('дело «Отзывы после потока» в «Моих зад
       data: {
         campaignId: id,
         streamTitle: STREAM_TITLE,
-        endingLine: expect.stringContaining('модуль пройден'),
-        askLine: expect.stringContaining('и тем, кто учился с тобой'),
+        endingLine: expect.stringContaining(STREAM_TITLE),
+        askLine: expect.any(String),
         done: 1,
         total: 3,
         daysLeft: 6,
@@ -123,7 +130,7 @@ describe('дело «Отзывы после потока» в «Моих зад
     expect(callsOf(kit, 'getStream')).toEqual([{ streamId: STREAM_1 }]);
   });
 
-  test('З-3. адресат один — ментор (ушёл сам): итог «Ты покинул учёбу», «Напиши ментору», строка «Нового дела» — «напиши отзыв ментору»', async () => {
+  test('З-3. адресат один — ментор (ушёл сам): итог «Ты покинул учёбу», «кому писать» — не та, что у нескольких, строка «Нового дела» — «напиши отзыв ментору»', async () => {
     const { kitOf } = worldOf({
       myRole: 'subject',
       subjectOutcome: 'dropped',
@@ -133,10 +140,11 @@ describe('дело «Отзывы после потока» в «Моих зад
     });
 
     const screen = await open(kitOf());
+    const many = await open(worldOf().kitOf());
 
+    expect(askLineOf(screen)).not.toBe(askLineOf(many));
     expect(caseOf(screen)?.data).toMatchObject({
       endingLine: `✍️ Ты покинул учёбу в потоке «${STREAM_TITLE}»`,
-      askLine: expect.stringContaining('Напиши ментору, что было полезно'),
       done: 0,
       total: 1,
       daysLeft: 7,

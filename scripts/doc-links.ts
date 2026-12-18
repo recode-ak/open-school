@@ -2,7 +2,7 @@
  * Проверка ссылок документов и комментариев кода: относительные ссылки
  * Markdown, пути репо в обратных кавычках, пути репо и `@see ./…` в
  * комментариях `.ts`/`.js`, раздел «…» сразу после пути к листу — есть ли
- * такой заголовок. `dmg-core docs --check` видит только ссылки документов,
+ * такой заголовок или поле шапки (`**Поле:**` до первого `##`). `dmg-core docs --check` видит только ссылки документов,
  * достижимых от входов; этот сканер ловит и недостижимые файлы, пути в
  * кавычках и в коде. Якоря не проверяются. Запуск — `bun run docs:links`.
  * @see ./doc-links.test.ts
@@ -66,6 +66,8 @@ const LINE_COMMENT = /^\s*(?:\/\/|\/\*|\*)/;
 const TAIL_COMMENT = /\s\/\/(?=\s|$)/g;
 /** Раздел сразу после пути: `, «Раздел»`; одна вложенная пара «» внутри. */
 const SECTION = /^,?\s*«((?:[^«»]|«[^«»]*»)+)»/;
+/** Поле шапки листа: строка `**Поле:** …`; имя — раздел до первого `##`. */
+const HEADER_FIELD = /^\*\*([^*]+?):\*\*/;
 /** Ограда блока кода; отступ любой — блоки бывают внутри пунктов списка. */
 const FENCE = /^\s*(`{3,}|~{3,})/;
 /**
@@ -184,7 +186,8 @@ export class DocLinkChecker {
   }
 
   /**
-   * Раздел «…» сразу после пути к листу, которого нет среди его заголовков;
+   * Раздел «…» сразу после пути к листу, которого нет среди его заголовков
+   * и среди полей шапки (строки `**Поле:** …` до первого заголовка `##`);
    * `null` — раздела после пути нет, он найден или текста листа нет.
    */
   private absentSection(path: string, tail: string): string | null {
@@ -193,15 +196,23 @@ export class DocLinkChecker {
     const text = this.read(path.replace(/\/$/, ''));
     if (text === null) return null;
     const want = DocLinkChecker.plain(section);
-    const found = text
-      .split('\n')
+    const lines = text.split('\n');
+    const firstH2 = lines.findIndex((line) => /^##\s/.test(line));
+    const header = firstH2 === -1 ? lines : lines.slice(0, firstH2);
+    const fields = header
+      .map((line) => HEADER_FIELD.exec(line)?.[1])
+      .filter((name): name is string => name !== undefined);
+    const heads = lines
       .filter((line) => /^#{1,6}\s/.test(line))
-      .map((line) => DocLinkChecker.plain(line.replace(/^#+\s*/, '')))
-      .some(
-        (head) =>
-          head === want ||
-          (head.startsWith(want) && /^[\s:—(.,]/.test(head.slice(want.length))),
-      );
+      .map((line) => DocLinkChecker.plain(line.replace(/^#+\s*/, '')));
+    const found = [
+      ...fields.map((name) => DocLinkChecker.plain(name)),
+      ...heads,
+    ].some(
+      (head) =>
+        head === want ||
+        (head.startsWith(want) && /^[\s:—(.,]/.test(head.slice(want.length))),
+    );
     return found ? null : section;
   }
 

@@ -1,5 +1,6 @@
 // Дифференциальные мутации прод-кода модулей фазы: мутант, которого тесты HEAD не роняют, прогоняется на тестах базы фазы.
 // Убит на базе — потерянная защита (удалённый или ослабленный в фазе тест её давал). Жив и там — дыра, которая была и до фазы.
+// Убитый на базе мутант зовёт имя, которого нет во всём дереве базы (сосед — метод, новый в фазе), — «нет имени»: база упала на самом имени, не на защите.
 // Выживший на тестах head сперва сверяется со снимком (`docs:gen --check`): расхождение — его держит снимок (Б-7), базу не гоняет.
 // Снятая проверка результата (`if (!x.ok) return x;`) — ещё `tsc` пакета файла: ошибка типов — его держит тип.
 //
@@ -22,8 +23,11 @@ import { dirname, join } from 'node:path';
 import { Glob } from 'bun';
 import { Args, repoRoot, run, ScratchTree, TestRun, workDir } from './lib';
 
-/** Оператор: строка файла → её мутации (пусто — не применим). */
-type Op = { name: string; apply: (line: string, file: FileFacts) => string[] };
+/** Оператор: строка файла (и её индекс) → её мутации (пусто — не применим). */
+type Op = {
+  name: string;
+  apply: (line: string, file: FileFacts, index: number) => string[];
+};
 type Mutant = {
   module: string;
   rel: string;
@@ -33,7 +37,7 @@ type Mutant = {
   next: string;
 };
 type Verdict = Mutant & {
-  base: 'убит' | 'жив' | 'нет строки' | 'снимок' | 'тип';
+  base: 'убит' | 'жив' | 'нет строки' | 'нет имени' | 'снимок' | 'тип';
   fails: string[];
 };
 
@@ -165,6 +169,8 @@ class FileFacts {
   readonly roles: string[];
   /** Ключи констант-раскладок файла (`DATA_FILES.user`, `DATA_FILES['group-setup']`). */
   readonly constKeys = new Map<string, Set<string>>();
+  /** Индексы строк-имён многострочной деструктуризации с `...rest` (`const {`, имена, `...rest`, `} = …`). */
+  readonly restNames = new Set<number>();
 
   constructor(
     text: string,
@@ -189,6 +195,7 @@ class FileFacts {
     }
     for (const m of text.matchAll(/\bconst (\w+) = (\w+Policy)\.rules;/g))
       this.aliases.set(m[1] ?? '', m[2] ?? '');
+    this.markRestNames(text.split('\n'));
     this.subject = /\bconst subject = /.test(text)
       ? 'subject'
       : /\bcaller\.subject\(\)/.test(text)
@@ -197,6 +204,24 @@ class FileFacts {
     // в Policy — роли из её типа субъекта, иначе — все роли Policy проекта
     const own = [...repo.roles].filter((r) => text.includes(r));
     this.roles = own.length ? own : [...repo.roles];
+  }
+
+  private markRestNames(lines: string[]): void {
+    lines.forEach((line, open) => {
+      if (!/^\s*(?:const|let) \{$/.test(line)) return;
+      const names: number[] = [];
+      for (let k = open + 1; k < lines.length; k++) {
+        const item = lines[k] ?? '';
+        if (/^\s*[\w$]+(?:: [\w$]+)?,$/.test(item)) names.push(k);
+        else if (
+          /^\s*\.\.\.[\w$]+,?$/.test(item) &&
+          /^\s*\} = /.test(lines[k + 1] ?? '')
+        ) {
+          for (const n of names) this.restNames.add(n);
+          return;
+        } else return;
+      }
+    });
   }
 }
 
@@ -267,6 +292,21 @@ const ALL_OPS: Op[] = [
           .filter((k) => k !== (m[2] ?? m[3]))
           .map((k) => `${m[1]}['${k}']`),
       ),
+  },
+  // ревью Т3 Ф5: имя, снятое из списка перед `...rest`, утекает в остаток — вид отдаёт закрытое поле
+  {
+    name: 'убрать имя из деструктуризации',
+    apply: (l, f, index) => {
+      // многострочная форма: строка-имя между `const {` и `...rest`
+      if (f.restNames.has(index)) return [''];
+      const m = /^(\s*(?:const|let) \{ )(.+?), (\.\.\.[\w$]+ \} = .+)$/.exec(l);
+      const items = m?.[2]?.split(', ') ?? [];
+      if (!m || !items.every((x) => /^[\w$]+(?:: [\w$]+)?$/.test(x))) return [];
+      return items.map(
+        (item) =>
+          `${m[1]}${[...items.filter((x) => x !== item), m[3]].join(', ')}`,
+      );
+    },
   },
   rep('includes → первый', /\.includes\(/, '[0] === ('),
   rep('true → false', /\btrue\b/, 'false'),
@@ -397,7 +437,7 @@ const mutants = (m: string): Mutant[] =>
       inert(src)
         ? []
         : OPS.flatMap((op) =>
-            [...new Set(op.apply(src, file))]
+            [...new Set(op.apply(src, file, i))]
               .filter((next) => next !== src)
               .map((next) => ({
                 module: m,
@@ -476,6 +516,33 @@ class Bench {
     }
   }
 
+  /**
+   * Имя, которое мутант зовёт впервые (в строке до мутации его нет) и которого нет во всём дереве копии:
+   * соседа взяли из head (метод, новый в фазе), и на базе мутант падает на самом имени
+   * (`TypeError: … is not a function`) — ложная потерянная защита (ревью Т3 Ф4, Ф5). Имя есть где-то
+   * в дереве (ключевое слово, встроенное, метод другого файла) — мутант на базе исполнялся, вердикт прежний.
+   * Имена — вне строковых литералов; `undefined` — такого имени нет.
+   */
+  absentName(mut: Mutant): string | undefined {
+    const before = new Set(Bench.names(mut.src));
+    return Bench.names(mut.next).find(
+      (name) =>
+        !before.has(name) &&
+        run(
+          ['git', 'grep', '-q', '-w', '-F', name, '--', '*.ts'],
+          this.tree.root,
+        ).code === 1,
+    );
+  }
+
+  private static names(line: string): string[] {
+    return (
+      line
+        .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g, ' ')
+        .match(/[A-Za-z_$][\w$]*/g) ?? []
+    );
+  }
+
   /** `tsc --noEmit` ближайшего пакета файла (каталог с `package.json`) не сходится. */
   private typeFails(rel: string): boolean {
     let dir = dirname(rel);
@@ -542,7 +609,11 @@ const worker = async (k: number) => {
         ? { ...mut, base: was, fails: [] }
         : {
             ...mut,
-            base: was.killed ? 'убит' : 'жив',
+            base: !was.killed
+              ? 'жив'
+              : old.absentName(mut) !== undefined
+                ? 'нет имени'
+                : 'убит',
             fails: was.fails.slice(0, 8),
           };
     verdicts.push(v);
@@ -554,10 +625,15 @@ await Promise.all(Array.from({ length: jobs }, (_, k) => worker(k)));
 
 const lost = verdicts.filter((v) => v.base === 'убит');
 console.log(
-  `\nвыжили на HEAD: ${verdicts.length}; из них убиты на базе (потерянная защита): ${lost.length}; живы и на базе: ${verdicts.filter((v) => v.base === 'жив').length}; строки нет на базе: ${verdicts.filter((v) => v.base === 'нет строки').length}; держит снимок: ${verdicts.filter((v) => v.base === 'снимок').length}; держит тип: ${verdicts.filter((v) => v.base === 'тип').length}`,
+  `\nвыжили на HEAD: ${verdicts.length}; из них убиты на базе (потерянная защита): ${lost.length}; живы и на базе: ${verdicts.filter((v) => v.base === 'жив').length}; строки нет на базе: ${verdicts.filter((v) => v.base === 'нет строки').length}; имени нет на базе: ${verdicts.filter((v) => v.base === 'нет имени').length}; держит снимок: ${verdicts.filter((v) => v.base === 'снимок').length}; держит тип: ${verdicts.filter((v) => v.base === 'тип').length}`,
 );
 for (const v of lost)
   console.log(
     `\n${v.rel}:${v.line} [${v.op}] ${v.src.trim()}\n  на базе падают: ${v.fails.join(' | ')}`,
+  );
+// «нет имени» — построчно: вердикт снимает «убит», читатель сверяет, что база упала на имени
+for (const v of verdicts.filter((x) => x.base === 'нет имени'))
+  console.log(
+    `\nнет имени на базе: ${v.rel}:${v.line} [${v.op}] ${v.next.trim()}\n  на базе падают: ${v.fails.join(' | ')}`,
   );
 console.log(`\nподробно: ${out}`);

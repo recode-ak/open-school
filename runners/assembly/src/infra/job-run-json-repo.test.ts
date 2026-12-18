@@ -29,17 +29,17 @@ function recordingLogger(): Logger & { readonly warnings: string[] } {
 }
 
 describe('JobRunJsonRepo', () => {
+  // Каждый тест — свой файл в общем каталоге: порядок тестов не важен.
   let tmpDir: TempDir;
-  let filePath: string;
 
   beforeAll(() => {
     tmpDir = TempDir.create('job-run-store-');
-    filePath = tmpDir.file('sub', 'last-runs.json');
   });
 
   afterAll(() => tmpDir.dispose());
 
   test('get без записи — undefined', () => {
+    const filePath = tmpDir.file('empty', 'last-runs.json');
     const logger = recordingLogger();
     const store = new JobRunJsonRepo(filePath, logger);
     expect(store.getLastRunAt('job-a')).toBeUndefined();
@@ -47,6 +47,7 @@ describe('JobRunJsonRepo', () => {
   });
 
   test('set → новый экземпляр читает записанное (переживание перезагрузки)', () => {
+    const filePath = tmpDir.file('reload', 'last-runs.json');
     const at = Date.UTC(2026, 0, 1, 12);
     const writer = new JobRunJsonRepo(filePath, recordingLogger());
     writer.setLastRunAt('job-a', at);
@@ -56,6 +57,8 @@ describe('JobRunJsonRepo', () => {
   });
 
   test('повреждённый файл — история начинается заново, без падения; предупреждение с путём', () => {
+    const filePath = tmpDir.file('corrupt', 'last-runs.json');
+    mkdirSync(tmpDir.file('corrupt'), { recursive: true });
     writeFileSync(filePath, 'не-json{{{');
 
     const logger = recordingLogger();
