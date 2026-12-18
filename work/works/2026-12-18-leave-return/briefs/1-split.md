@@ -10,29 +10,38 @@
 
 Остаются в агрегате: переходы и правки черновика (`transition`, `changeRecord`, `create`, `restore`, `ref`, `stateView`, `viewAt`, всё, что пишет `draft`), простые вопросы о статусе (`is*`, `outcomeCategory`, `endedAt`, шаги).
 
-Уходят в классы-вычислители (только читают; строятся из состояния агрегата и фактов; ничего не пишут; без часов и репозиториев — DOM-14). Образец формы — `StudySessionLog` (`study-session-log.ts`), `StudyPauses` (`study-pauses.ts`):
+Уходят в классы-вычислители (только читают; ничего не пишут; без часов и репозиториев — DOM-14). **Вход класса** — состояние записи (`StudentState` или его части), уже посчитанные агрегатом величины (например, `lastActivityAt()`, `StudySessionLog`, `StudyPauses`) и факты из аргументов метода. Класс `student.ar.ts` не импортирует (цикла нет) и не считает заново то, что считает агрегат (одно знание). Образец формы — `StudySessionLog` (`study-session-log.ts`), `StudyPauses` (`study-pauses.ts`):
 
 1. **Простой и «перестал учиться»** — `needsInactivityNotice`, `lapseDue`, `lapseOutlook`, `stalledSweep`, `stalledCase`, `idleCase`, `idleState`, `idleSince`, `idleMs`, `inactiveDays`, `dueNotices` и их private-помощники (`studyGoes`, `idleGoes`, `hasIdleChain`, `noticedAt`, `validLapseWarnings`, `fullDays`, `nextSweep`, `mentorTold`, `mentorDueAt`, `pauseInIdle`, `pauseInIdleBefore`, `lapseStep`). Имя класса — по зоне (например, `StudentIdleChain`).
 2. **«Напомнить позже»** — расчёт срока и отказы (`keepUntil`, `keepRefusal`, расчёт `keepEnds`); правка черновика `keep` — в агрегате.
-3. **Пауза** — отказы и состояние (`pauseBlock`, `pauseState`, `pauseEnds`, `pauseMentor`, `pauseAt`, `pauseEndedBy`) — в `StudyPauses` или рядом с ним; правки черновика (`takePause`, `endPause`, `resumeStudy`) — в агрегате.
+3. **Пауза** — отказы и состояние (`pauseBlock`, `pauseState`, `pauseEnds`, `pauseMentor`, `pauseAt`, `pauseEndedBy`) — своим классом рядом с `StudyPauses` (сам `StudyPauses` не расширять); правки черновика (`takePause`, `endPause`, `resumeStudy`) — в агрегате.
 
-Это ориентир зон, а не список: что из названного на деле пишет черновик — остаётся; что неназванное — только читает и живёт в зоне — уходит. Агрегат около 1000 строк — ориентир, не цель: делить сверх зон не надо.
+Занятия уже живут в `StudySessionLog`: в агрегате — только правки черновика, зоной Ф1 не идут.
+
+Это ориентир зон, а не список: что из названного на деле пишет черновик — остаётся; что неназванное — только читает и живёт в зоне — уходит. Агрегат около 1600–1700 строк (зоны ≈ 400–500 строк) — ориентир, не цель: делить сверх зон не надо.
 
 Типы новых классов — в `*.types.ts` рядом. Экспорт из `index.ts`/`contract.ts` модуля — только если класс нужен снаружи (сейчас — нет: снаружи зовут методы агрегата).
 
 ## Порядок (рефакторинг под зелёными)
 
 1. База: `bun test platform/domain/src/stream` и `bun run check` — зелёные до правки; время и число — в отчёт.
-2. Зона за зоной: вынос → `bun test platform/domain/src/stream backend/stream` зелёный → коммит зоны. Красное — откат зоны, а не правка теста.
-3. Тесты агрегата — **без правки ожиданий**. Новый тест — только на класс-вычислитель, если вынос открыл ветку, которую прежние тесты не держат (сначала покажи пробел мутацией, а не догадкой). Тесты не копировать: тест метода агрегата, который теперь только делегирует, остаётся тестом поведения агрегата (TST-08).
-4. В конце — `bun run check` (с `CI=true`: без него bun пишет новые снимки сам) и мутации по новым классам: `bunx dmg-core mutate --report` — строки в `work/works/2026-12-18-leave-return/mutations.md` (образец — `work/works/2026-12-18-stream-signals/mutations.md`).
+2. Зона за зоной: вынос → полный `CI=true bun run check` (≈ 40 с) зелёный → коммит зоны. Красное — чинить перенос руками, а не тест; вернуть файл к коммиту (`git restore`, `checkout`) — только с разрешения менеджера (деструктивный git, AGENTS.md).
+3. Тесты агрегата — **без правки ожиданий**. Тесты не копировать: тест метода агрегата, который теперь только делегирует, остаётся тестом поведения агрегата (TST-08). **T-DEBT-27** (живые мутанты в `student.ar.ts`, триггер сработал): выжившие мутанты в перенесённом коде — давние пробелы; где выживший прячет ветку поведения зоны — тест-характеризация (написан и зелёный **до** переноса, зелёный после); остальные — строкой в T-DEBT-27 (`docs/roadmap/debt/tests.md`) с путём нового файла.
+4. В конце — `CI=true bun run check` (без `CI=true` bun пишет новые снимки сам) и мутации: `bunx dmg-core mutate --base <SHA базы Ф1> --report work/works/2026-12-18-leave-return/mutations.md <новые файлы> platform/domain/src/stream/student/student.ar.ts` (образец строк — `work/works/2026-12-18-stream-signals/mutations.md`; связь тестов — `node_modules/dmg-core/docs/reference/mutate.md` § 3).
 
 ## Случаи для проверки (test-designer)
 
-1. Все прежние тесты `platform/domain/src/stream`, `backend/stream`, снимки бота — зелёные, `git diff main -- '*.test.ts' '*.snap'` пуст (кроме новых тестов новых классов).
-2. `git diff main -- platform/domain/src/stream/student/student.state.ts platform/domain/src/stream/student/student.events.ts platform/domain/src/stream/student/student.errors.ts` пуст.
-3. Публичные методы `StudentAr` — тот же список и сигнатуры (сравни `grep -nE '^  [a-zA-Z]+\(' student.ar.ts` до и после — в отчёт).
+База сравнения — `B=$(git merge-base HEAD main)` на начало Ф1 (`main` уходит вперёд), записать SHA в отчёт.
+
+1. Все прежние тесты `platform/domain/src/stream`, `backend/stream`, снимки бота — зелёные, `git diff $B -- '*.test.ts' '*.snap'` пуст (кроме тестов-характеризаций, § «Порядок» п. 3).
+2. `git diff $B -- platform/domain/src/stream/student/student.state.ts platform/domain/src/stream/student/student.events.ts platform/domain/src/stream/student/student.errors.ts` пуст.
+3. Публичные методы `StudentAr` — тот же список и сигнатуры: `tsc --noEmit` по всем потребителям зелёный, плюс сравнение объявлений до и после (сигнатуры многострочные — сравнивай через `bunx tsc --declaration --emitDeclarationOnly` по файлу или вывод `d.ts` из сборки; список — в отчёт).
 4. `docs/state/` после `bun run docs:gen` — разница только в «Код:»/путях, если генератор их показывает; изменение смысла — стоп.
+
+## Документы
+
+- `platform/domain/docs/stream.md` § 11 «Связанные файлы»: «Простой (§6): правило — student.ar.ts» — после Ф1 указать новый файл зоны простоя; другие места концепции, называющие `student.ar.ts` правилом вынесенных зон, — так же (`grep -n 'student.ar' platform/domain/docs/*.md`).
+- `docs/state/` — `bun run docs:gen`; разница — в коммит (ожидается только «Код:»/пути).
 
 ## Риски
 
@@ -41,7 +50,7 @@
 
 ## Границы
 
-- Только `platform/domain/src/stream/student/` (и новые файлы там). Другие модули, UI, прикладной слой — не трогать; правка нужна — стоп.
+- Код — только `platform/domain/src/stream/student/` (и новые файлы там); документы — `platform/domain/docs/stream.md`, `docs/state/` (генерация), строки T-DEBT-27 в `docs/roadmap/debt/tests.md`. Другие модули, UI, прикладной слой — не трогать; правка нужна — стоп.
 - `node_modules` не править; деструктивный git — нет; `data/` — не трогать.
 
 ## Сдача

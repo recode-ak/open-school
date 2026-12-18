@@ -8,14 +8,14 @@
 - [x] Экран до spec, ответ Нурболата → менеджер → все
 - [x] Истории — 4 комнаты персон → user → все
 - [x] spec: отбор, критерии, сценарии, голос, модель → product, ux, ui, voice, domain-modeler → все
-- [ ] Заключительный круг spec: проверка отдельной комнатой (`reviews/check-spec.md`) и персоны (`reviews/verdict-*.md`); правки владельцев → все
+- [x] Заключительный круг spec: проверка отдельной комнатой (`reviews/check-spec.md`) и персоны (`reviews/verdict-*.md`); правки владельцев → все
 
 ## Проектирование
 
 - [x] Базовая линия гейта → менеджер → служебная (журнал: pass, 7208 тестов, 39 с)
-- [ ] План → tech-lead, product → все
-- [ ] Заключительный круг плана — проверка отдельной комнатой (`reviews/check-plan.md`) → tech-lead, product, test-designer → служебная
-- [ ] Бриф Ф1 (`briefs/1-split.md`) → tech-lead, test-designer → Ф1
+- [x] План → tech-lead, product → все
+- [x] Заключительный круг плана — проверка отдельной комнатой (`reviews/check-plan.md`) → tech-lead, product, test-designer → служебная
+- [x] Бриф Ф1 (`briefs/1-split.md`) → tech-lead, test-designer → Ф1
 
 ## Ф1. Разбор агрегата
 
@@ -27,27 +27,41 @@
 
 ## Ф2. Просьба вернуться
 
-- [ ] Бриф Ф2 (`briefs/2-return.md`) → tech-lead, test-designer → Ф2
-- [ ] Домен: тесты (красный) → код — поле, переходы, события, ошибки, UC Def, вид дела, конверт, реакции, `blockers`, `notLeftThisStream`, выводы → test-designer, developer → Тимур US-1, US-3, US-5; Алексей US-1…US-3; Ержан US-1, US-2, US-4
-- [ ] Прикладной: тесты → код — UC, реакции, сверка, `enrollStudent` в наборе → те же; Айдар US-1, US-3
-- [ ] UI: тесты и снимки → код — карточка потока, подтверждение, «Просьба отправлена», плаг дела, отказ, «📨 Заявки», кнопка в «перестал учиться» → те же; Тимур US-2, US-10
+- [ ] Бриф Ф2 (`briefs/2-return.md`), после ответа на О-2 → tech-lead, test-designer → Ф2
+- [ ] Домен: тесты (красный) → код — поле, переходы, `isTerminal`, `endedAt`, события, ошибки, UC Def, вид дела, конверт, реакции, `blockers`, completable-реакции, выводы → test-designer, developer → Тимур US-1, US-3, US-5; Алексей US-1…US-3; Ержан US-1, US-2, US-4; Айдар US-2
+- [ ] Прикладной: тесты → код — UC, реакции, сверка → те же
+- [ ] UI: тесты и снимки → код — карточка потока, подтверждение, «Просьба отправлена», плаг дела, экран просьбы, отказ, «📨 Заявки», кнопка в «перестал учиться» → те же; Тимур US-2, US-10; Айдар US-1, US-3; Ержан US-3
 - [ ] Скрипт `scripts/leave-return.ts` (отчёт, откат) → developer → служебная
 - [ ] Сдача Ф2: гейт, сдвиг снимков сверх SC — нет → developer
-- [ ] Ревью Ф2 — отдельная комната (`reviews/f2-review.md`) → reviewer
+- [ ] Ревью Ф2 — отдельная комната (`reviews/f2-review.md`), с листом security-auditor → reviewer
 - [ ] Правки ревью Ф2, сверка правок → developer, менеджер
 
-## Ф3. Тексты ухода и группа
+## Ф3. Повторная запись в наборе
 
-- [ ] Бриф Ф3 (`briefs/3-texts.md`) → tech-lead, test-designer → Ф3
-- [ ] Домен и прикладной: `getGroupStanding`, `label` `LEFT_THIS_STREAM` → test-designer, developer → Тимур US-7; Айдар US-4
-- [ ] UI: тексты ухода, строка о группе, `alumniGroupExcluded`, `topicGroupExcluded`, `alumniReview`, `streamCompleted`, `streamEnroll` → те же; Айдар US-5; Ержан US-5; Алексей US-4
-- [ ] Сдача Ф3: гейт, сдвиг снимков сверх SC — нет → developer
+- [ ] Бриф Ф3 (`briefs/3-reenroll.md`) → tech-lead, test-designer → Ф3
+- [ ] Домен и прикладной: `reenroll`, `notLeftThisStream`, `enrollStudent` в наборе, реакции `peer-review` на `enrolled` → test-designer, developer → служебная (К-11)
+- [ ] UI: строка карточки и хвост прощания в наборе (О-1) → те же
+- [ ] Сдача Ф3: гейт → developer
 - [ ] Ревью Ф3 — отдельная комната (`reviews/f3-review.md`) → reviewer
 - [ ] Правки ревью Ф3, сверка правок → developer, менеджер
 
-## Приёмка
+## Ф4. Тексты ухода и группа
+
+- [ ] Бриф Ф4 (`briefs/4-texts.md`), после ответа на О-3 → tech-lead, test-designer → Ф4
+- [ ] Домен и прикладной: `getGroupStanding`, `label` `LEFT_THIS_STREAM` → test-designer, developer → Тимур US-7; Айдар US-4
+- [ ] UI: тексты ухода, строка о группе, `alumniGroupExcluded`, `topicGroupExcluded`, `alumniReview`, `streamCompleted`, `streamEnroll` → те же; Айдар US-5; Ержан US-5; Алексей US-4
+- [ ] Сдача Ф4: гейт, сдвиг снимков сверх SC — нет → developer
+- [ ] Ревью Ф4 — отдельная комната (`reviews/f4-review.md`) → reviewer
+- [ ] Правки ревью Ф4, сверка правок → developer, менеджер
+
+## Приёмка и закрытие
 
 - [ ] Полный гейт работы → менеджер
 - [ ] Приёмка глазами пользователя: Тимур, Айдар, Алексей (комнаты), ux → user, ux
-- [ ] Знание оседает: концепции модуля, `release-check` «Порядок», `summary.md`, строка `CHANGELOG.md` → менеджер, documentalist
+- [ ] Знание оседает: концепция модуля (`platform/domain/docs/stream.md`), лист голоса (`docs/product/about/voice.md` § 3 — два ✓-образца, spec «Лист голоса»), решения → documentalist, architect
+- [ ] `release-check` «Порядок»: что увидят люди на лежащем, что потеряет откат, команды скрипта → менеджер
+- [ ] Строка `CHANGELOG.md` (в итоге — для координатора) → менеджер
+- [ ] Итог `summary.md` (расход и узкие места, хвосты, кандидаты) → менеджер
+- [ ] Заявка платформе «к сведению» по `mutations.md` — если есть находки о `dmg-core mutate` → менеджер
 - [ ] Сдача работы координатору → менеджер
+- [ ] Фасилитация — после выпуска (координатор) → facilitator
