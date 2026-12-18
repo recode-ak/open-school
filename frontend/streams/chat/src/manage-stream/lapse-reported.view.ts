@@ -1,6 +1,6 @@
+import { PauseExcept } from '@o-scl/fe-app';
 import { IDLE_MENTOR_ADVICE, LapseReportedNotificationDef } from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
-import { PauseExcept } from '../shared/pause-except';
 
 /**
  * Предупреждение ментору: кто и сколько дней не занимается в потоке, что

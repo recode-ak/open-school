@@ -181,6 +181,16 @@ describe('статус учёбы', () => {
     });
   });
 
+  test('программа пройдена на паузе: «ждёт итога» сильнее паузы, паузы в потоке остаются', () => {
+    const data = StudyStatus.of('programDone', card(), PAUSED);
+
+    expect(data).toEqual({
+      status: { kind: 'awaitsOutcome' },
+      pauses: { count: 2, days: 18, termDays: 30 },
+      lastActivity: { hours: 72 },
+    });
+  });
+
   const NO_STATUS: StudyRecordStateName[] = [
     'waiting',
     'advanced',

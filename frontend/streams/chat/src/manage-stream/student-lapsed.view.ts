@@ -1,6 +1,6 @@
+import { PauseExcept } from '@o-scl/fe-app';
 import { StudentLapsedNotificationDef } from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
-import { PauseExcept } from '../shared/pause-except';
 
 /**
  * Студенту — записано «перестал учиться»: поток (название не прочиталось —

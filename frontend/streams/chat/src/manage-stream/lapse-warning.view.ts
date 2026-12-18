@@ -1,6 +1,6 @@
+import { PauseExcept } from '@o-scl/fe-app';
 import { LapseWarningNotificationDef } from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
-import { PauseExcept } from '../shared/pause-except';
 
 /**
  * Предупреждение студенту: сколько дней он не занимается в потоке (название

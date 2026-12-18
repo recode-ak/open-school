@@ -1,6 +1,6 @@
+import { PauseExcept } from '@o-scl/fe-app';
 import { LapseRecordedNotificationDef } from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
-import { PauseExcept } from '../shared/pause-except';
 
 /**
  * Ментору — записано «перестал учиться»: кто, поток, сколько дней не было

@@ -1,11 +1,8 @@
 import { LocalZone } from '@o-scl/kernel';
-import {
-  LAPSE_PAUSE_TEXTS,
-  PAUSE_TEXTS,
-  type StudyRecordStateName,
-} from '@o-scl/ui';
+import { PAUSE_TEXTS, type StudyRecordStateName } from '@o-scl/ui';
 import { DefText } from 'dmg-ui';
 import { ModuleOutcomeWords } from './module-outcome-words';
+import { PauseExcept } from './pause-except';
 import { PausesInStream } from './pauses-in-stream';
 import { StudyLeave } from './study-leave';
 import type { StudyLeaveKind } from './study-leave.types';
@@ -143,13 +140,7 @@ export class StudyStatusLines {
       status.from === undefined
         ? ''
         : `, с ${zone.formatShortDate(status.from)}`;
-    const pause =
-      status.pauseLastDay === undefined
-        ? ''
-        : DefText.fill(LAPSE_PAUSE_TEXTS.exceptPause, {
-            date: StudyStatusLines.day(status.pauseLastDay),
-          });
-    return `${status.days ?? 0} дн.${from}${pause}`;
+    return `${status.days ?? 0} дн.${from}${PauseExcept.inner(status.pauseLastDay)}`;
   }
 
   /** День школы «23 дек.»; нет дня — пусто (данные экрана без него не бывают). */
