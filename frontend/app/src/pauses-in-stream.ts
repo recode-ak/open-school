@@ -8,8 +8,8 @@ import type { PausesCount } from './pauses-in-stream.types';
 export class PausesInStream {
   private constructor() {}
 
-  /** «⏸ Паузы в потоке: N, всего M дн. — можно до S» — взятые дни, идущая целиком. */
+  /** «⏸ Паузы в потоке: N, использ. M дн. из S» — взятые дни, идущая целиком. */
   static line({ count, days, termDays }: PausesCount): string {
-    return `⏸ Паузы в потоке: ${count}, всего ${days} дн. — можно до ${termDays}`;
+    return `⏸ Паузы в потоке: ${count}, использ. ${days} дн. из ${termDays}`;
   }
 }

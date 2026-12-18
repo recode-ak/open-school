@@ -8,7 +8,7 @@ import { PausesInStream } from './pauses-in-stream';
 describe('PausesInStream.line', () => {
   test('число пауз, взятые дни и срок потока — в одной строке', () => {
     expect(PausesInStream.line({ count: 3, days: 25, termDays: 40 })).toBe(
-      '⏸ Паузы в потоке: 3, всего 25 дн. — можно до 40',
+      '⏸ Паузы в потоке: 3, использ. 25 дн. из 40',
     );
   });
 });

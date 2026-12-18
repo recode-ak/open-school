@@ -65,7 +65,7 @@ export const StudentIdleTaskPlugDef = PlugDef.define({
     pausesLine: v.pipe(
       v.string(),
       v.description(
-        'Строка «⏸ Паузы в потоке: N, всего M дн. — можно до S»; пауз в потоке не было — пусто',
+        'Строка «⏸ Паузы в потоке: N, использ. M дн. из S»; пауз в потоке не было — пусто',
       ),
     ),
     stalledLine: v.pipe(
