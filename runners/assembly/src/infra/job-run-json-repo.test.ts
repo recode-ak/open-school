@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { TempDir } from 'dmg-core/testing';
 import { type Logger, LogLevel } from '../logger';
 import { JobRunJsonRepo } from './job-run-json-repo';
@@ -120,15 +126,23 @@ describe('JobRunJsonRepo', () => {
     });
   });
 
-  test('сбой записи — отказ обещания; следующая запись идёт', async () => {
+  test('сбой записи — отказ обещания; очередь не встаёт: следующая запись пишет и прежние отметки', async () => {
+    const dir = tmpDir.file('write-fails');
     const path = tmpDir.file('write-fails', 'last-runs.json');
+    // Каталог на месте файла: `rename` отказывает
     mkdirSync(path, { recursive: true });
     writeFileSync(tmpDir.file('write-fails', 'last-runs.json', 'x'), '');
     const repo = new JobRunJsonRepo(path, recordingLogger());
 
     await expect(repo.setLastRunAt('job-a', 1)).rejects.toThrow();
-    await expect(repo.setLastRunAt('job-b', 2)).rejects.toThrow();
-    expect(readdirSync(tmpDir.file('write-fails'))).toEqual(['last-runs.json']);
+    rmSync(path, { recursive: true });
+    await repo.setLastRunAt('job-b', 2);
+
+    expect(readdirSync(dir)).toEqual(['last-runs.json']);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
+      version: 1,
+      lastRuns: { 'job-a': 1, 'job-b': 2 },
+    });
   });
 
   test('get: ISO-строка → undefined и предупреждение; соседние числовые ключи читаются', async () => {

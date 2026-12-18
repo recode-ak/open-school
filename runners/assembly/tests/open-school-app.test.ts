@@ -1222,7 +1222,7 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     try {
       const before = Shared.appClock();
       Shared.clockOffset.advance(2 * 24 * 60 * 60 * 1000);
-      app.rescheduleJobs(before);
+      await app.rescheduleJobs(before);
       await waitRunsAfter(tmp.path, before);
     } finally {
       await app.stop();
@@ -1232,6 +1232,24 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     for (const name of JOBS) {
       expect(runs[name] ?? 0).toBeGreaterThan(Shared.appClock() - 60_000);
     }
+  });
+
+  test('rescheduleJobs после stop() планировщик не запускает: прогонов нет, start() снова возможен', async () => {
+    await seedLongAgoRuns(tmp.path);
+    const runs = await readLastRuns(tmp.path);
+    const app = apps.build(makeEnv(tmp.path), {
+      logger: new ConsoleLogger(),
+      jobStartDelayMs: 10,
+    });
+    app.start();
+    await app.stop();
+
+    await app.rescheduleJobs(Shared.appClock());
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await readLastRuns(tmp.path)).toEqual(runs);
+
+    app.start();
+    await app.stop();
   });
 
   test('rescheduleJobs дважды подряд без ожидания — по очереди: оба перевзвода проходят, задания догоняются', async () => {
