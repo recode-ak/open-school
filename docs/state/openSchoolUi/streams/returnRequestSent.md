@@ -12,7 +12,7 @@
 
 - → Читает UC: [Поток](../../open-school/stream/getStream.md)
 - ← Включает: [Попроситься обратно](requestReturn.md)
-- ← Ведёт на экран: [↩️ Попроситься обратно](returnRequestConfirm.md#request)
+- ← Ведёт на экран: [📨 Попроситься обратно](returnRequestConfirm.md#request)
 
 ## Состав
 

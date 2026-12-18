@@ -14,7 +14,7 @@
 
 ## Связи
 
-- → Ведёт на экран: [↩️ Попроситься обратно?](returnRequestConfirm.md), [Карточка потока](streamCard.md)
+- → Ведёт на экран: [📨 Попроситься обратно?](returnRequestConfirm.md), [Карточка потока](streamCard.md)
 - → Уведомляется событием: [Студент ушёл с учёбы](../../open-school/stream/events.md#student/abandoned)
 - → Читает UC: [Основание остаться в группе студентов](../../open-school/stream/getGroupStanding.md), [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md)
 - → Получатели из UC: [Кого известить об уходе студента](../../open-school/stream/listAbandonmentRecipients.md)
@@ -36,5 +36,5 @@
 ### `linkLabels`
 
 ```json
-{"openSchoolUi/streams/returnRequestConfirm":"↩️ Попроситься обратно","openSchoolUi/streams/streamCard":"📋 Карточка потока"}
+{"openSchoolUi/streams/returnRequestConfirm":"📨 Попроситься обратно","openSchoolUi/streams/streamCard":"📋 Карточка потока"}
 ```

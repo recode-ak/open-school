@@ -10,18 +10,18 @@
 
 ## Вход
 
-- Старт: [↩️ Попроситься обратно?](returnRequestConfirm.md)
-- Уведомление [Ты перестал учиться](studentLapsed.md), событие [Студент ушёл с учёбы](../../open-school/stream/events.md#student/abandoned) → [↩️ Попроситься обратно?](returnRequestConfirm.md)
-- Действие [↩️ Попроситься обратно](streamCard.md#askReturn) на экране [Карточка потока](streamCard.md) → [↩️ Попроситься обратно?](returnRequestConfirm.md)
+- Старт: [📨 Попроситься обратно?](returnRequestConfirm.md)
+- Уведомление [Ты перестал учиться](studentLapsed.md), событие [Студент ушёл с учёбы](../../open-school/stream/events.md#student/abandoned) → [📨 Попроситься обратно?](returnRequestConfirm.md)
+- Действие [📨 Попроситься обратно](streamCard.md#askReturn) на экране [Карточка потока](streamCard.md) → [📨 Попроситься обратно?](returnRequestConfirm.md)
 
 ## Переходы
 
-- [↩️ Попроситься обратно?](returnRequestConfirm.md) → [📨 Просьба отправлена](returnRequestSent.md) (↩️ Попроситься обратно), [Карточка потока](streamCard.md) (📋 К потоку)
+- [📨 Попроситься обратно?](returnRequestConfirm.md) → [📨 Просьба отправлена](returnRequestSent.md) (📨 Попроситься обратно), [Карточка потока](streamCard.md) (📋 К потоку)
 - [📨 Просьба отправлена](returnRequestSent.md) → [Карточка потока](streamCard.md) (📋 К потоку)
 
 ## Связи
 
-- → Включает: [↩️ Попроситься обратно?](returnRequestConfirm.md), [📨 Просьба отправлена](returnRequestSent.md)
+- → Включает: [📨 Попроситься обратно?](returnRequestConfirm.md), [📨 Просьба отправлена](returnRequestSent.md)
 - → Ведёт в сторис: [Поток](viewStream.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 - ← Ведёт в сторис: [Поток](viewStream.md)

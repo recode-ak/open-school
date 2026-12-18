@@ -1030,7 +1030,7 @@ describe('карточка потока — ушедший и просьба в�
     expect(actionNames(screen)).not.toContain('askReturn');
   });
 
-  test('«↩️ Попроситься обратно» — переход на подтверждение этого потока', async () => {
+  test('«📨 Попроситься обратно» — переход на подтверждение этого потока', async () => {
     const screen = await open(
       running().withLeftRecord(STREAM, 'self').withOwnProgress(7, 20).kit(),
     );

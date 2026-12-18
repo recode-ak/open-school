@@ -23,7 +23,7 @@
 - Действие [⬅️ К потоку](../peer-review/scopeReviews.md#toStream) на экране [💬 Отзывы потока](../peer-review/scopeReviews.md) → [Карточка потока](streamCard.md)
 - Действие [🔎 Поток](../profile/profileMentoring.md#stream) на экране [🧭 Менторство](../profile/profileMentoring.md) → [Карточка потока](streamCard.md)
 - Действие [⬅️ К потоку](enrollmentRequests.md#toStream) на экране [📨 Заявки](enrollmentRequests.md) → [Карточка потока](streamCard.md)
-- Действие [📋 К потоку](returnRequestConfirm.md#toStream) на экране [↩️ Попроситься обратно?](returnRequestConfirm.md) → [Карточка потока](streamCard.md)
+- Действие [📋 К потоку](returnRequestConfirm.md#toStream) на экране [📨 Попроситься обратно?](returnRequestConfirm.md) → [Карточка потока](streamCard.md)
 - Действие [📋 К потоку](returnRequestSent.md#toStream) на экране [📨 Просьба отправлена](returnRequestSent.md) → [Карточка потока](streamCard.md)
 - Действие [Открыть поток](streamCatalog.md#open) на экране [📚 Потоки курсов](streamCatalog.md) → [Карточка потока](streamCard.md)
 - Действие [📝 Создать поток](streamCreate.md#create) на экране [📝 Новый поток](streamCreate.md) → [Карточка потока](streamCard.md)
@@ -38,7 +38,7 @@
 
 ## Переходы
 
-- [Карточка потока](streamCard.md) → [📖 Программа модуля](../learning/streamProgram.md) (📖 Программа модуля), [📋 Мои потоки](../mentoring/mentorStreams.md) (📋 Мои потоки), [💬 Отзывы потока](../peer-review/scopeReviews.md) (💬 Отзывы), [👤 Профиль](../profile/profile.md) (👤 Ментор), [📨 Заявки](enrollmentRequests.md) (📨 Заявки), [↩️ Попроситься обратно?](returnRequestConfirm.md) (↩️ Попроситься обратно), [📋 Детали потока](streamDetails.md) (📋 Детали), [✏️ Изменить поток](streamEdit.md) (✏️ Изменить), [📝 Запись на поток](streamEnroll.md) (📝 Записаться), [🚪 Ты покинул учёбу](streamLeft.md) (🚪 Покинуть учёбу), [🤔 Что дальше?](streamNext.md) (🤔 Что дальше?), [🎓 Карточка студента](studentCard.md) (👥 Студенты)
+- [Карточка потока](streamCard.md) → [📖 Программа модуля](../learning/streamProgram.md) (📖 Программа модуля), [📋 Мои потоки](../mentoring/mentorStreams.md) (📋 Мои потоки), [💬 Отзывы потока](../peer-review/scopeReviews.md) (💬 Отзывы), [👤 Профиль](../profile/profile.md) (👤 Ментор), [📨 Заявки](enrollmentRequests.md) (📨 Заявки), [📨 Попроситься обратно?](returnRequestConfirm.md) (📨 Попроситься обратно), [📋 Детали потока](streamDetails.md) (📋 Детали), [✏️ Изменить поток](streamEdit.md) (✏️ Изменить), [📝 Запись на поток](streamEnroll.md) (📝 Записаться), [🚪 Ты покинул учёбу](streamLeft.md) (🚪 Покинуть учёбу), [🤔 Что дальше?](streamNext.md) (🤔 Что дальше?), [🎓 Карточка студента](studentCard.md) (👥 Студенты)
 - [✏️ Изменить поток](streamEdit.md) → [Карточка потока](streamCard.md) (🗑️ Убрать слово, ✏️ Описание, ✏️ Кодовое слово, ✏️ Дата старта, ⬅️ К потоку), [✏️ Срок без занятий](streamIdleTerm.md) (✏️ Срок без занятий)
 - [✏️ Срок без занятий](streamIdleTerm.md) → [✏️ Изменить поток](streamEdit.md) (✍️ Новый срок)
 - [🚪 Ты покинул учёбу](streamLeft.md) → [Карточка потока](streamCard.md) (📋 К потоку)

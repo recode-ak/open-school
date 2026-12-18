@@ -29,7 +29,7 @@ const STREAM = 'e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0';
 
 const ENROLL = '📝 Записаться';
 const DROP = '🚪 Покинуть учёбу';
-const ASK_RETURN = '↩️ Попроситься обратно';
+const ASK_RETURN = '📨 Попроситься обратно';
 const TO_STREAM = '📋 К потоку';
 const ENROLLED = 'Запись на поток прошла!';
 const FAREWELL_TAIL = 'запишись снова на карточке потока, пока идёт набор';

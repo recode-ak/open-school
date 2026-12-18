@@ -1,6 +1,6 @@
 <!-- dmg-core docs gen — не править -->
 
-# ↩️ Попроситься обратно?
+# 📨 Попроситься обратно?
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/returnRequestConfirm`
 
@@ -13,7 +13,7 @@
 - → Перехватывает ошибку: [Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться](../../open-school/stream/errors.md#student/STUDENT_NOT_ABANDONED), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Просьба уже отправлена — ждёт решения ментора](../../open-school/stream/errors.md#student/STUDENT_RETURN_PENDING), [Поток уже не идёт — вернуться в него нельзя](../../open-school/stream/errors.md#student/STUDENT_RETURN_REQUEST_CLOSED), [Ты уже учишься в этом потоке](../../open-school/stream/errors.md#student/STUDENT_STUDYING_THIS_STREAM)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md)
 - ← Включает: [Попроситься обратно](requestReturn.md)
-- ← Ведёт на экран: [↩️ Попроситься обратно](streamCard.md#askReturn)
+- ← Ведёт на экран: [📨 Попроситься обратно](streamCard.md#askReturn)
 - ← Ведёт на экран: [Ты перестал учиться](studentLapsed.md)
 
 ## Состав
@@ -26,7 +26,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="request"></a>↩️ Попроситься обратно `openSchoolUi/streams/returnRequestConfirm/request` | Шлёт просьбу вернуться (`requestReturn`): ментору приходит дело, человек видит «Просьба отправлена»; видна у своей ушедшей записи без ждущей просьбы. | hint: Ментор получит просьбу и решит | → Вызывает UC: [Попроситься обратно в поток](../../open-school/stream/requestReturn.md)<br>→ Ведёт на экран: [📨 Просьба отправлена](returnRequestSent.md) |
+| <a id="request"></a>📨 Попроситься обратно `openSchoolUi/streams/returnRequestConfirm/request` | Шлёт просьбу вернуться (`requestReturn`): ментору приходит дело, человек видит «Просьба отправлена»; видна у своей ушедшей записи без ждущей просьбы. | hint: Ментор получит просьбу и решит | → Вызывает UC: [Попроситься обратно в поток](../../open-school/stream/requestReturn.md)<br>→ Ведёт на экран: [📨 Просьба отправлена](returnRequestSent.md) |
 | <a id="toStream"></a>📋 К потоку `openSchoolUi/streams/returnRequestConfirm/toStream` | Карточка потока — без просьбы. | hint: Вернуться к карточке потока | → Ведёт на экран: [Карточка потока](streamCard.md) |
 
 ## Свойства
