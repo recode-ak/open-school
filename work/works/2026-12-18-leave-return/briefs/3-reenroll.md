@@ -123,3 +123,11 @@
 - `CreateStudentCampaignEr`: событие `abandoned`, а запись уже «зачислен» или «учится» (повторная запись в наборе, возврат ментором) — успех без кампании и без события (`backend/peer-review/src/review-campaign/er/create-student-campaign.er.ts`). Описание Def и JSDoc обеих сторон (`createStudentCampaign`, `closeLeftCampaign`) — гонка закрыта и при возврате ментором; концепция `platform/domain/docs/peer-review.md` § «Открывает реакция»; `docs/state` — `bun run docs:gen`.
 - Красные до кода: 4 fail `stillLeft is not a function` (`student-fate.dqs.test.ts`), 2 fail ER «запись в составе — enrolled / active» — кампания создана (`Expected [] , Received [ {…} ]`); «запись — abandoned → кампания never_started» — зелёный сразу (страж прежнего пути).
 - Гейт `CI=true bun run check` на дереве `722125498` — 26.7 с, 7431 тест, 0 fail, все шаги без `Exited with code`.
+
+#### Правки ревью
+
+По `reviews/f3-review.md`; V2, V3, V5 не правил (решение менеджера: в итог).
+
+- **V1** `9f794ed1b` — тест ER «completed, запись события в составе — advanced → кампания «завершил» создана» (`create-student-campaign.er.test.ts`, запись субъекта со `studentId` события). Убивает мутант без `!isCompleted &&` (`create-student-campaign.er.ts:82`): ручная мутация — этот тест падает (1 fail, кампании нет), без мутации — 17 pass.
+- **Мутации** по ответу на стоп — `mutations.md`, строка `9f794ed1b`: `--base 77a9aec05`, `student-fate.dqs.ts` и `create-student-campaign.er.ts` — 8 мутантов, убито 8, выжило 0.
+- **Гейт** `CI=true bun run check` на дереве `9f794ed1b` — 27.4 с, 7432 теста, 0 fail, все шаги без `Exited with code`.
