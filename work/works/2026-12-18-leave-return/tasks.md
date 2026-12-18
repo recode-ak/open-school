@@ -48,9 +48,9 @@
 ## Ф4. Тексты ухода и группа
 
 - [x] Бриф Ф4 (`briefs/4-texts.md`) → tech-lead, test-designer → Ф4
-- [ ] Домен и прикладной: `getGroupStanding`, `label` `LEFT_THIS_STREAM` → test-designer, developer → Тимур US-7; Айдар US-4
-- [ ] UI: тексты ухода, строка о группе, `alumniGroupExcluded`, `topicGroupExcluded`, `alumniReview`, `streamCompleted`, `streamEnroll` → те же; Айдар US-5; Ержан US-5; Алексей US-4
-- [ ] Сдача Ф4: гейт, сдвиг снимков сверх SC — нет → developer
+- [x] Домен и прикладной: `getGroupStanding`, `label` `LEFT_THIS_STREAM` → test-designer, developer → Тимур US-7; Айдар US-4
+- [x] UI: тексты ухода, строка о группе, `alumniGroupExcluded`, `topicGroupExcluded`, `alumniReview`, `streamCompleted`, `streamEnroll` → те же; Айдар US-5; Ержан US-5; Алексей US-4
+- [x] Сдача Ф4: гейт, сдвиг снимков сверх SC — нет → developer
 - [ ] Ревью Ф4 — отдельная комната (`reviews/f4-review.md`) → reviewer
 - [ ] Правки ревью Ф4, сверка правок → developer, менеджер
 
