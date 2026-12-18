@@ -145,6 +145,6 @@
 
 - [course.md](./course.md) — снимок программы в потоке, допуск к модулю.
 - [school.md](./school.md) — тема потока, группа студентов, основания членства.
-- Простой (§6): правило — [student.ar.ts](../src/stream/student/student.ar.ts), факты по потоку — [student-idle-facts.ts](../src/stream/student-idle-facts.ts), конверты дел — [student-idle-tasks.ts](../src/stream/student-idle-tasks.ts), срок «Напомнить позже» и срок без занятий потока — [study-term.ts](../src/stream/study-term.ts).
+- Простой (§6): правило — [student-idle-chain.ts](../src/stream/student/student-idle-chain.ts) (команды обхода и сброс цепочки — [student.ar.ts](../src/stream/student/student.ar.ts)), факты по потоку — [student-idle-facts.ts](../src/stream/student-idle-facts.ts), конверты дел — [student-idle-tasks.ts](../src/stream/student-idle-tasks.ts), срок «Напомнить позже» и срок без занятий потока — [study-term.ts](../src/stream/study-term.ts).
 - Список молчащих перед выкаткой (только чтение) — [lapse-preview.ts](../../../scripts/lapse-preview.ts); обратная правка записей платформы для отката ниже Т3 — [lapse-rollback.ts](../../../scripts/lapse-rollback.ts).
 - Решения по домену — `docs/decisions.md` (D-41, D-63, D-65; дела в «Моих задачах» — D-OS-19, уход и срок — D-OS-23).
