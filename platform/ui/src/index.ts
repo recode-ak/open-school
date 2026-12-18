@@ -139,13 +139,11 @@ export { EnrollmentRequestScreenDef } from './streams/decide-enrollment-request/
 export { EnrollmentRequestTaskPlugDef } from './streams/decide-enrollment-request/enrollment-request-task.plug';
 export { EnrollmentRequestsScreenDef } from './streams/decide-enrollment-request/enrollment-requests.screen';
 export { StudentEnrolledNotificationDef } from './streams/decide-enrollment-request/student-enrolled.notification';
-export { DecideGroupJoinStoryDef } from './streams/decide-group-join/decide-group-join.story';
 export { GroupJoinApprovedNotificationDef } from './streams/decide-group-join/group-join-approved.notification';
 export { GroupJoinDeclinedNotificationDef } from './streams/decide-group-join/group-join-declined.notification';
 export { GroupJoinRequestLingeredNotificationDef } from './streams/decide-group-join/group-join-request-lingered.notification';
 export { GroupJoinRequestReceivedNotificationDef } from './streams/decide-group-join/group-join-request-received.notification';
 export { GroupJoinTaskPlugDef } from './streams/decide-group-join/group-join-task.plug';
-export { GroupRequestScreenDef } from './streams/decide-group-join/group-request.screen';
 export { DecideReturnRequestStoryDef } from './streams/decide-return-request/decide-return-request.story';
 export { ReturnDeclinedNotificationDef } from './streams/decide-return-request/return-declined.notification';
 export { ReturnRequestScreenDef } from './streams/decide-return-request/return-request.screen';

@@ -15,13 +15,11 @@ import { EnrollmentRequestScreenDef } from './decide-enrollment-request/enrollme
 import { EnrollmentRequestTaskPlugDef } from './decide-enrollment-request/enrollment-request-task.plug';
 import { EnrollmentRequestsScreenDef } from './decide-enrollment-request/enrollment-requests.screen';
 import { StudentEnrolledNotificationDef } from './decide-enrollment-request/student-enrolled.notification';
-import { DecideGroupJoinStoryDef } from './decide-group-join/decide-group-join.story';
 import { GroupJoinApprovedNotificationDef } from './decide-group-join/group-join-approved.notification';
 import { GroupJoinDeclinedNotificationDef } from './decide-group-join/group-join-declined.notification';
 import { GroupJoinRequestLingeredNotificationDef } from './decide-group-join/group-join-request-lingered.notification';
 import { GroupJoinRequestReceivedNotificationDef } from './decide-group-join/group-join-request-received.notification';
 import { GroupJoinTaskPlugDef } from './decide-group-join/group-join-task.plug';
-import { GroupRequestScreenDef } from './decide-group-join/group-request.screen';
 import { DecideReturnRequestStoryDef } from './decide-return-request/decide-return-request.story';
 import { ReturnDeclinedNotificationDef } from './decide-return-request/return-declined.notification';
 import { ReturnRequestScreenDef } from './decide-return-request/return-request.screen';
@@ -92,7 +90,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StreamModulePickScreenDef,
     StreamCreateScreenDef,
     StreamNextScreenDef,
-    GroupRequestScreenDef,
     GroupOutsidersScreenDef,
     AlumniReviewScreenDef,
     StreamEditScreenDef,
@@ -115,7 +112,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     EnrollInStreamStoryDef,
     NewStreamStoryDef,
     ChooseNextStoryDef,
-    DecideGroupJoinStoryDef,
     ReviewOutsidersStoryDef,
     ReviewAlumniStoryDef,
     ViewStreamStudentsStoryDef,

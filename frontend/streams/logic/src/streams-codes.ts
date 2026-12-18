@@ -16,7 +16,6 @@ import {
   GroupOutsiderExcludedNotificationDef,
   GroupOutsidersScreenDef,
   GroupOutsiderTaskPlugDef,
-  GroupRequestScreenDef,
   KeepTermScreenDef,
   LapseRecordedNotificationDef,
   LapseReportedNotificationDef,
@@ -157,13 +156,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./choose-next/stream-next.scode')
         ).StreamNextScreenCode(),
-    ),
-    CodeLoader.screen(
-      GroupRequestScreenDef,
-      async () =>
-        new (
-          await import('./decide-group-join/group-request.scode')
-        ).GroupRequestScreenCode(),
     ),
     CodeLoader.screen(
       GroupOutsidersScreenDef,

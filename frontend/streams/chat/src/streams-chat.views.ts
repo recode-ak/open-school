@@ -16,7 +16,6 @@ import { GroupJoinApprovedView } from './decide-group-join/group-join-approved.v
 import { GroupJoinDeclinedView } from './decide-group-join/group-join-declined.view';
 import { GroupJoinRequestLingeredView } from './decide-group-join/group-join-request-lingered.view';
 import { GroupJoinRequestReceivedView } from './decide-group-join/group-join-request-received.view';
-import { GroupRequestView } from './decide-group-join/group-request.view';
 import { ReturnDeclinedView } from './decide-return-request/return-declined.view';
 import { ReturnRequestView } from './decide-return-request/return-request.view';
 import { StreamEnrollView } from './enroll-in-stream/stream-enroll.view';
@@ -70,7 +69,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StreamModulePickView,
   StreamCreateView,
   StreamNextView,
-  GroupRequestView,
   GroupOutsidersView,
   StreamTopicFinishedView,
   StreamTopicWelcomeView,

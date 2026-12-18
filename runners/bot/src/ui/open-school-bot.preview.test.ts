@@ -18,7 +18,6 @@ import {
   GroupJoinRequestReceivedNotificationDef,
   GroupOutsiderExcludedNotificationDef,
   GroupOutsidersScreenDef,
-  GroupRequestScreenDef,
   KeepTermScreenDef,
   LapseRecordedNotificationDef,
   LapseReportedNotificationDef,
@@ -430,15 +429,6 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ScopeReviewsScreenDef, 'toClassmate'],
   [ScopeReviewsScreenDef, 'toStudent'],
   [ScopeReviewsScreenDef, 'unknownNames'],
-  [GroupRequestScreenDef, 'pending'],
-  [GroupRequestScreenDef, 'noProfile'],
-  [GroupRequestScreenDef, 'approved'],
-  [GroupRequestScreenDef, 'declined'],
-  [GroupRequestScreenDef, 'long'],
-  [GroupRequestScreenDef, 'noNick'],
-  [GroupRequestScreenDef, 'temporary'],
-  [GroupRequestScreenDef, 'closed'],
-  [GroupRequestScreenDef, 'closedNoNick'],
   [MyTasksScreenDef, 'case'],
   [MyTasksScreenDef, 'noNick'],
   [MyTasksScreenDef, 'noProfile'],
@@ -877,26 +867,6 @@ describe('полнота таблиц снимков', () => {
 });
 
 describe('группа студентов — примеры и точечные проверки', () => {
-  test('заявка ждёт решения: варианты «approve» и «decline» есть', async () => {
-    const names = namesOf(await composed(GroupRequestScreenDef, 'pending'));
-
-    expect(names).toContain('approve');
-    expect(names).toContain('decline');
-  });
-
-  test.each(['approved', 'declined'])(
-    'заявка в примере «%s»: строка итога из данных есть, вариантов «approve» и «decline» нет',
-    async (example) => {
-      const { decisionLabel } = (await viewOf(GroupRequestScreenDef, example))
-        .data as { decisionLabel: string };
-      const messages = await composed(GroupRequestScreenDef, example);
-
-      expect(lineTextOf(messages[0])).toContain(decisionLabel);
-      expect(namesOf(messages)).not.toContain('approve');
-      expect(namesOf(messages)).not.toContain('decline');
-    },
-  );
-
   test.each(['exclude', 'keep'])(
     '«Участники без основания», пример «list»: у каждой строки данных свой вариант «%s» с её participantId',
     async (action) => {

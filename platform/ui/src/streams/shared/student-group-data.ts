@@ -1,7 +1,5 @@
-import { GroupJoinRequestStatus } from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import * as v from 'valibot';
-import { PersonVo } from '../../profile/shared/person-data';
 
 /**
  * Имя человека группы студентов (подавший заявку, вошедший без основания).
@@ -20,28 +18,6 @@ export const GroupMemberName = v.optional(
 export const GroupMemberNick = v.optional(
   v.pipe(v.string(), v.description('Ник человека; нет в профиле — поля нет')),
 );
-
-/** Поля данных экрана заявки в группу студентов. */
-export const GroupRequestFields = {
-  applicant: v.pipe(
-    v.optional(PersonVo),
-    v.description('Подавший заявку; профиль не найден — поля нет'),
-  ),
-  requestedAt: F.timestamp('подачи заявки'),
-  status: GroupJoinRequestStatus,
-  decisionLabel: v.optional(
-    v.pipe(
-      v.string(),
-      v.description('Строка итога решённой заявки; ждёт решения — поля нет'),
-    ),
-  ),
-  directClosed: v.pipe(
-    v.boolean(),
-    v.description(
-      'Личный чат подавшего с ботом закрыт — бот не сможет ему написать',
-    ),
-  ),
-};
 
 /** Строка списка «Участников без основания». */
 export const GroupOutsiderRow = v.object({
@@ -65,15 +41,9 @@ export const GroupOutsiderRow = v.object({
   ),
 });
 
-/**
- * Тексты заявки в группу студентов: заголовок — один на экран заявки и дело
- * «Моих задач» (вклад `groupJoinTask`); строки итога решённой заявки ставит
- * код экрана заявки по статусу.
- */
+/** Тексты заявки в группу студентов: заголовок дела «Моих задач» (вклад `groupJoinTask`). */
 export const GROUP_REQUEST_TEXTS = {
   head: '🙋 Заявка в группу студентов',
-  approved: '✅ Заявка принята: человек в группе студентов.',
-  declined: '❌ Заявка отклонена: в группу человек не войдёт.',
 } as const;
 
 /**
@@ -165,9 +135,6 @@ export const LONG_NICK = 'askar_zhumabaev_uralsk_school_2026';
 
 /** Имя со спецсимволами MarkdownV2 (`_`, `*`, `[`, `]`) — проверка экранирования. */
 export const MARKDOWN_NAME = 'Иван_Петров*Студентов[1]';
-
-/** Ник со спецсимволом MarkdownV2 (`_`) — проверка экранирования. */
-export const MARKDOWN_NICK = 'ivan_petrov_student';
 
 /** Имя и ник человека в примерах уведомлений и экранов группы студентов. */
 export const STUDENT_GROUP_EXAMPLE = {
