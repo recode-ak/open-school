@@ -1,0 +1,79 @@
+# Бриф Ф1 «Ядро касаний и сводка»
+
+**Вход:** [spec.md](../spec.md) — SC-1, SC-2, SC-3, SC-6; критерии К-1…К-9, К-15 (домен); модель и трассировка — § 4. [plan.md](../plan.md) — §§ 1, 3, 4 «Ф1», 5. Факты кода — [reviews/facts.md](../reviews/facts.md). Режим — новое поведение. Образцы текста утверждены человеком: формулировки — дословно из spec, сдвиг — стоп. **Слова сводки ждут ответа человека на В5** (spec § 5): домен и прикладной слой от него не зависят; перед UI-снимками спроси менеджера ответ.
+
+**Навыки:** домен и прикладной — `node_modules/dmg-core/docs/guides/index.md` (задание — `docs/guides/job.md`); UI и каналы — `node_modules/dmg-ui/docs/guides/index.md` (место на уведомлении — `docs/guides/service-module.md`); правила проекта — `docs/guides/architecture/rules.md`; команды — `docs/guides/ops/commands.md`. Код — классы с ответственностью и API, типы — в `*.types.ts`. `biome check` и `tsc --noEmit` не глушить. TDD: тест и его запуск (красный, по делу) — раньше кода.
+
+## Контракт
+
+### Домен (`platform/domain/src/task`)
+
+- `TaskState`: `expiresAt: v.optional(F.timestamp('до когда дело ждёт'))`, `remindedAt: v.optional(F.timestamp('когда последний раз напомнили исполнителю'))`. Лежащие записи без полей разбираются как есть.
+- `OpenTask`, вход `OpenTasksUcDef` и `SyncTasksUcDef.items[]`: `expiresAt?`. `TaskOpeningDcs`, `TaskSyncDcs`: новая задача — с `expiresAt`; `TaskAr.refresh(refs, expiresAt, at)` — обновляет и `expiresAt`; то же — `unchanged` без записи.
+- `TaskAr`:
+  - `isExpired(at)` — `expiresAt !== undefined && at >= expiresAt`;
+  - `expire(at)` — `close('expired', at)` для открытой истёкшей;
+  - `reminderDue(at): 'none' | 'regular' | 'deadline'` — закрытая или истёкшая — `none`; со сроком: `remindedAt` нет и `daysLeft(at)` (счёт `ReviewCampaignAr.daysLeft`: `max(1, ceil((expiresAt − at) / сутки))`) ≤ 2 — `deadline`, иначе `none`; без срока: `(remindedAt ?? createdAt) + (remindedAt ? 7 : 3) сут ≤ at` — `regular`;
+  - `remind(at)` — `remindedAt := at`;
+  - вопросы: `remindedAt`, `kind`, `isOfKind` (есть). Константы `REMIND_FIRST_AFTER_DAYS = 3`, `REMIND_REPEAT_AFTER_DAYS = 7`, `REMIND_PAUSE_DAYS = 3`, `REMIND_DEADLINE_DAYS = 2` — в `task.types.ts` или рядом с агрегатом.
+- `TaskReminders` (DCS, новый, `task-reminders.dcs.ts` + `.types.ts`): вход — задачи одного исполнителя (открытые и закрытые), задачи тех же дел у других исполнителей (для `first`), `selfTouchedKinds`, `at`; выход — `{ remind: TaskAr[]; first: Set<taskId> } | 'skip'`:
+  - кандидаты — открытые, вид не в `selfTouchedKinds`, `reminderDue ≠ none`;
+  - пауза: последний `remindedAt` любой задачи исполнителя (закрытые тоже) `> at − 3 сут` и среди кандидатов нет `deadline` — `skip`; есть `deadline` — в сводку идут **все** кандидаты;
+  - `first` по делу (вид + ключ): ни у одной задачи этого дела (всех исполнителей, закрытых тоже) нет `remindedAt`.
+- `TaskEvents`: `remindersDue { executorId, tasks: [{ taskId, kind, key, refs, openedAt }], total }` (`tasks` — по давности `openedAt`, все напоминаемые; `total` — все открытые и не истёкшие дела исполнителя, и свои цепочки); `reminded { kind, key, refs, executorId, first }`. Описания — кто потребитель (сводка UI `tasks`; весть ждущему у владельца — Ф2).
+- `RemindTasksJobDef` (`task/job/remind-tasks.job.ts`): `dailyAt` из `REMIND_AT = { hour: 4, minute: 0 }` (комментарий: 09:00 по школе, UTC+5, D-90), `scans: [TaskArDef]`, `emits: [remindersDue, reminded]`.
+- `TaskModuleDef` — задание в `jobs`.
+- `ListMyTasksUcDef` — описание: истёкшие (`expiresAt` наступил) не отдаются и не считаются.
+
+### Прикладной (`backend/task`, `backend/peer-review`, `runners/assembly`)
+
+- `TaskDeps.selfTouchedKinds: readonly string[]`; в сборке — из констант владельцев: в `platform/domain/src/stream/contract.ts` и `platform/domain/src/questionnaire/contract.ts` экспорт `…_SELF_TOUCHED_TASK_KINDS` (`stream.studyStalled`, `stream.studentIdle`; `questionnaire.complete`) рядом с `…_TASK_KINDS`, JSDoc «Кто/Зачем».
+- `RemindTasksJob`: один `now()`; (1) открытые с наступившим `expiresAt` — `expire`, каждая в своей UoW, без событий; (2) исполнители с открытыми делами — `TaskReminders`; не `skip` — одна UoW на исполнителя: `remind` всем, `remindersDue` один раз, `reminded` на каждую. Сбой записи — `failed` в отчёте; повтор прогона не задваивает (отметка и события в одной UoW). Выборки репозитория — по нужде (`findOpenExpired(at)`, задачи исполнителя, задачи по виду и ключу) — без новой схемы хранения.
+- `ListMyTasksUc` — фильтр истёкших до сортировки и среза (`total` — без них).
+- `peer-review`: конверты `ReviewCampaignTasks` — `expiresAt` окна в `openReviewTasks` и `syncReviewTasks`; своё закрытие «истекло» в `syncReviewTasks` остаётся (П-5).
+
+### UI (`platform/ui/src/tasks`, `frontend/tasks`; `platform/ui/src/streams`, `frontend/streams`)
+
+- `TasksReminderNotificationDef` (`view-my-tasks/tasks-reminder.notification.ts`): `event: TaskEvents.remindersDue`, получатель `executorId`, `sockets: [{ socket: TaskKindSocketDef, at: 'cases' }]` — список показов; `data`: `cases[]` (показы по порядку `tasks`), `total`. Вклада или дела нет (решено/не отдаёт) — строки нет; не осталось ни одной — сообщения нет (уведомление пустым не уходит: проверь, как `dmg-ui` даёт «не слать», иначе — строка «📋 …» без строк недопустима → стоп и менеджеру).
+- Вид: SC-1 (несколько), SC-2 (одно — «▶️ К задаче» на дело, как `newCase`), > 10 — первые 10 и `и ещё N — в «Моих задачах»`. Строка — `notice` вклада, без него `title`; хвост ` — ждёт N дн.` по `take.since` (N — сутки вниз, как «⏳ Ждёт» экрана), нет `since` — без хвоста. Слова шапки и строки отзыва — **по ответу В5**.
+- Примеры уведомления: 3 дела, 1 дело, 12 дел, без `since`, длинная строка (CH-01, как `newCase` `long`), спецсимволы MarkdownV2.
+- `groupJoinRequestLingeringReminder` — удалить Def, код, вид, тесты, снимки, регистрацию; `GroupJoinRequestLingered` (подавшему) — не трогать. `listSchoolOrganizers` — `bunx dmg-core who-calls listSchoolOrganizers`: других нет — оставить (не мешает), запиши в сдачу.
+
+## Случаи для тестов (test-designer)
+
+- `reminderDue`: открыто 2 сут 23 ч — `none`; 3 сут — `regular`; напоминали 6 сут назад — `none`, 7 — `regular`; закрытое — `none`; со сроком 3 дн. до конца — `none`, 2 — `deadline`, 1 — `deadline`; со сроком, уже напоминали — `none`; истёкшее — `none`; давнее (сверка, `createdAt` 128 сут назад) без `remindedAt` — `regular` (В3-A).
+- `TaskReminders`: два дела `regular` — одна сводка с обоими; напоминали 2 сут назад по закрытому делу — `skip`; то же, но одно дело `deadline` — в сводку все кандидаты; вид из `selfTouchedKinds` — не кандидат; смена исполнителя (старая задача `cancelled` с `remindedAt`, новая без) — `first` нет; два организатора на одной заявке — каждому своя сводка, `first` у дела — один раз на прогон (не дважды).
+- `RemindTasksJob`: сводка одна на исполнителя; `remindedAt` записан; истёкшее окно закрыто `expired` без событий; второй прогон того же дня — пусто; исполнитель без кандидатов — ничего.
+- `listMyTasks`: окно истекло час назад, сверки не было — дела нет, `total` меньше (критерий D-DEBT-55 п. 2).
+- `openTasks`/`syncTasks`: `expiresAt` сохранён; сверка с новым `expiresAt` — обновлён.
+- UI: снимки шести примеров; пустой список показов.
+
+## Риски
+
+- **Перезапуск около 04:00 UTC** — прогон `dailyAt` пропущен, сводка — назавтра. Не чиним, строка в сдачу.
+- **Живые данные.** Первый прогон пишет `remindedAt` давним делам и `expired` истёкшим (plan § 5). На 2026-12-19 видов сводки среди открытых нет; счёт перед выкаткой — скрипт Ф2.
+- **Откат** — прежний код поля отбрасывает при разборе (проверь `v.object` в схеме дела — не `strictObject`) — запиши, где видно.
+
+## Границы и документы
+
+- Не трогать: потоки, кроме удаления уведомления организаторам и констант «свои касания»; весть ждущему, хаб, час обхода — Ф2.
+- Правила — по ID из `docs/guides/architecture/rules.md`; красная проверка — `bunx dmg-core docs show <ID>`.
+- `bun run docs:gen` после кода; разница `docs/state/` — в коммит.
+- Мутации — `bunx dmg-core mutate --report` по изменённому коду каждого слоя: строки — в `mutations.md` работы; выживший по делу — тест.
+
+## Что сдать
+
+- `CI=true bun run check` — pass; время и число тестов (база — 7478, 30 с).
+- Убыль тестов — списком «что защищал → где покрыто».
+- Отклонения от брифа — списком с причиной.
+- Снимки: разница просмотрена до `-u`, сверена с `CI=true`; сдвиг сверх SC-1, SC-2, SC-3, SC-6 — нет.
+- Коммиты в ветку `tasks-touches` слоями или одним; сообщения на русском, со строкой `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Push нет.
+- Сдачу пиши **в этот бриф** разделом `## Сдача` с пунктами «Сделано», «Отступления», «Пробелы»; ответ менеджеру — дополнительно, не вместо. Отметки в `tasks.md` и журнал — не трогать (их ведёт менеджер).
+
+## Стоп и вопрос менеджеру
+
+- Текст сверх образцов spec или до ответа В5; сдвиг снимков сверх SC.
+- Третье поле записи дела, миграция, новое поле в записях других модулей.
+- Новое ребро модулей (кроме существующих зависимостей от `task`).
+- Нехватка `dmg-core`/`dmg-ui` (например, «не слать уведомление» при пустом списке) — черновик заявки в `work/works/2026-12-19-tasks-touches/requests/`, стоп.
+- `node_modules` не править; деструктивный git — нет; `data/` — не трогать (seed — только `DB_DIR=./data/fixtures`).
