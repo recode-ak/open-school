@@ -160,7 +160,7 @@
 - **Признак:** `Notification(Def\.define|Code|Presenter)`
 - **Корень:** `{platform/ui/src/streams,frontend/streams/*/src}/{reinstate-student,student-group,manage-stream}/**`
 - **Причина:** место уведомления — папка сторис или `shared/` модуля (`node_modules/dmg-ui/docs/reference/naming.md`, таблица видов, строка «Уведомление»; `node_modules/dmg-ui/docs/concepts/frontend-layers.md` п. 2 — папка на сторис); эти папки сторис не несут, `bun run arch:check` их не ловит. Перенос — три дерева (описание, код, представления) с импортами, вне рамки работы `module-concepts` (2026-12-15, концепция `platform/ui/docs/streams.md`). Папка `manage-stream/` — та же форма (У13 работы «Пауза в учёбе», 2026-12-18): в ней уведомлений десять, ни одной сторис; новое уведомление работа положила в `shared/` модуля (`pauseReported`).
-- **Триггер:** правка уведомлений этих папок; работа «Место организатора» (`work/index.md`, раздел «Очередь»), которая переносит дела группы на механизм задач; для `manage-stream/` — ещё пересмотр границ `streams` и `learning` (`docs/roadmap/deferred-features.md` § 1): уведомления конца потока переезжают в `learning`, остальные — в `shared/` модуля
+- **Триггер:** правка уведомлений этих папок; работа, которая переносит дела группы на механизм задач; для `manage-stream/` — ещё пересмотр границ `streams` и `learning` (`docs/roadmap/deferred-features.md` § 1): уведомления конца потока переезжают в `learning`, остальные — в `shared/` модуля
 - **Критерий снятия:** уведомления — в папке сторис, на чей экран ведёт их ссылка, или в `shared/` модуля; папок без сторис в `platform/ui/src/streams` и `frontend/streams` нет; признака в Месте нет
 
 ### C-DEBT-115: приглашение на поток читает все желания всех людей
