@@ -44,8 +44,10 @@ type Lines = Pick<
  * записи нет (`StudentErrors.NOT_FOUND`) — дела нет; прочий отказ и отказ
  * `getStream` — бросок: экран задач отказывает целиком. Дело о себе — без «о
  * ком» и «Ждёт». Строка о менторе — по отметке обхода ментору; следующий шаг
- * — урок текущего шага; шага нет — «▶️ К учёбе» скрыт. «🚪 Покинуть учёбу» —
- * `dropStudent` своей записи.
+ * — урок текущего шага; шага нет — «▶️ К учёбе» скрыт. Остаток паузы и «📅»
+ * (прогноз `getStudentIdle.lapse`, как у дела ментора) — у обоих видов одним
+ * кодом; «⏸ Пауза» обычного вида (`take`) — пока пауза осталась в потоке.
+ * «🚪 Покинуть учёбу» — `dropStudent` своей записи.
  *
  * @see ./study-stalled-task.pcode.test.ts
  */
@@ -73,11 +75,15 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
     },
     extend: ({ data }) => StudyStalledTaskPlugCode.pauseTerm(data),
     pause: ({ data }) => StudyStalledTaskPlugCode.pauseTerm(data),
+    take: ({ data }) => StudyStalledTaskPlugCode.pauseTerm(data),
   };
 
-  // Варианты паузы — только у вида конца паузы (у обычного — Ф4), по `offer`.
+  // Варианты паузы — по `offer`: `take` у обычного вида, `extend` и `pause` —
+  // у вида конца паузы (подписи и «что будет» у видов разные, SC-3, SC-9).
   override readonly availability: Partial<PlugAvailabilityFns<Plug>> = {
     study: ({ data }) => Visible.when(data.next !== undefined),
+    take: ({ data }) =>
+      Visible.when(data.pauseLastDay === undefined && data.offer === 'new'),
     extend: ({ data }) =>
       Visible.when(data.pauseLastDay !== undefined && data.offer === 'extend'),
     pause: ({ data }) =>
@@ -112,7 +118,7 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
       context === undefined ? undefined : LocalZone.of(context.timeZone);
     const lines =
       idle.pauseInIdleLastDay === undefined
-        ? StudyStalledTaskPlugCode.stalledLines(idle, streamTitle)
+        ? StudyStalledTaskPlugCode.stalledLines(idle, streamTitle, zone)
         : StudyStalledTaskPlugCode.pauseEndLines(
             idle,
             streamTitle,
@@ -156,19 +162,29 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
     });
   }
 
-  /** Строки обычного вида: учёба стоит N дн.; остатка и «📅» нет (Ф4). */
-  private static stalledLines(idle: Idle, streamTitle: string): Lines {
+  /**
+   * Строки обычного вида (SC-3): учёба стоит N дн.; пояснение — с паузой,
+   * пока её можно взять; остаток и «📅» — как у вида конца паузы.
+   */
+  private static stalledLines(
+    idle: Idle,
+    streamTitle: string,
+    zone: LocalZone | undefined,
+  ): Lines {
     const filled = { streamTitle, days: idle.days };
     return {
       title: DefText.fill(STALLED_TEXTS.title, filled),
       notice: DefText.fill(STALLED_TEXTS.notice, filled),
-      calmLine: STALLED_TEXTS.calm,
+      calmLine:
+        idle.pause.offer === 'new'
+          ? STALLED_TEXTS.calmPause
+          : STALLED_TEXTS.calm,
       mentorLine:
         idle.mentorNoticedAt === undefined
           ? STALLED_TEXTS.mentorSoon
           : STALLED_TEXTS.mentorKnows,
-      leftLine: '',
-      lapseLine: '',
+      leftLine: StudyStalledTaskPlugCode.leftLine(idle.pause),
+      lapseLine: StudyStalledTaskPlugCode.lapseLine(idle.lapse, zone),
     };
   }
 
@@ -207,25 +223,41 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
       notice: DefText.fill(STALLED_TEXTS.pauseNotice, { streamTitle }),
       calmLine: calm,
       mentorLine,
-      leftLine:
-        pause.leftDays > 0
-          ? DefText.fill(PAUSE_TEXTS.left, {
-              left: pause.leftDays,
-              term: pause.termDays,
-            })
-          : DefText.fill(PAUSE_TEXTS.noneLeft, { term: pause.termDays }),
-      lapseLine:
-        zone === undefined || lapse === undefined
-          ? ''
-          : DefText.fill(
-              lapse.warned
-                ? STALLED_TEXTS.lapseWarned
-                : STALLED_TEXTS.lapseAhead,
-              {
-                warnAt: zone.formatShortDate(lapse.warnAt),
-                recordAt: zone.formatShortDate(lapse.recordAt),
-              },
-            ),
+      leftLine: StudyStalledTaskPlugCode.leftLine(pause),
+      lapseLine: StudyStalledTaskPlugCode.lapseLine(lapse, zone),
     };
+  }
+
+  /**
+   * Остаток паузы в потоке — у обоих видов: осталось N дн. или «не
+   * осталось». Иной причины `offer: none`, кроме остатка, у дела нет: дело
+   * ждёт только идущую учёбу (`StudentAr.studyGoes`).
+   */
+  private static leftLine(pause: Idle['pause']): string {
+    return pause.leftDays > 0
+      ? DefText.fill(PAUSE_TEXTS.left, {
+          left: pause.leftDays,
+          term: pause.termDays,
+        })
+      : DefText.fill(PAUSE_TEXTS.noneLeft, { term: pause.termDays });
+  }
+
+  /**
+   * «📅» — даты предупреждения и записи по зоне человека, у обоих видов тем
+   * же прогнозом, что у дела ментора (`getStudentIdle.lapse`); без зоны
+   * (хозяин — уведомление) или без прогноза — пусто.
+   */
+  private static lapseLine(
+    lapse: Idle['lapse'],
+    zone: LocalZone | undefined,
+  ): string {
+    if (zone === undefined || lapse === undefined) return '';
+    return DefText.fill(
+      lapse.warned ? STALLED_TEXTS.lapseWarned : STALLED_TEXTS.lapseAhead,
+      {
+        warnAt: zone.formatShortDate(lapse.warnAt),
+        recordAt: zone.formatShortDate(lapse.recordAt),
+      },
+    );
   }
 }

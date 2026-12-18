@@ -4,7 +4,7 @@
 
 **Серия:** `C-DEBT-<n>`
 
-**Последний выданный ID:** C-DEBT-119
+**Последний выданный ID:** C-DEBT-120
 
 ---
 
@@ -176,9 +176,17 @@
 - **Критерий снятия:** у выхода без второй строки `description` нет (или пакет даёт свой способ), признака в Месте нет
 
 ### C-DEBT-119: строки дел «Моих задач», которые собирает код вклада, а не Def
-- **Место:** `frontend/streams/logic/src/keep-student/student-idle-task.pcode.ts`, `frontend/peer-review/logic/src/write-fate-reviews/subject-reviews-task.pcode.ts`, `frontend/peer-review/logic/src/write-mentee-review/mentor-review-task.pcode.ts`, `frontend/streams/logic/src/decide-enrollment-request/enrollment-request-task.pcode.ts`, `frontend/questionnaire/logic/src/fill-questionnaire/questionnaire-task.pcode.ts` — у «Студент не занимается» `stalledLine`, `keepLine` (строка есть при значении), `lapseLine` (две ветки по `warned`), `noticeLine` (две ветки по `keep`); у «Отзывов после потока» `askLine` и `noticeLine` (ветка по числу адресатов), `endingLine` (`FateEnding.studentLine`); у «Отзыва о подопечном» `ending` (`FateEnding.mentorTail`, ветки по исходу); у заявки на поток `questionnaireLine` (строка есть при анкете); у анкеты `about` (ветка по курсу) и `courseLine` (строка есть при курсе)
-- **Признак:** `^\s+((stalled|keep|lapse|notice|ask|ending|questionnaire|course)Line|ending|about):`
-- **Корень:** `frontend/{streams,peer-review,questionnaire}/logic/src/**/*.pcode.ts`
-- **Причина:** у текстов вклада в `dmg-ui` 0.46.0 нет ветки: шаблон — строка или список строк, заполнение — только подстановка `{путь}` (`node_modules/dmg-ui/packages/core/src/manifest/plug-def.types.ts:113`, `node_modules/dmg-ui/packages/core/src/manifest/def-text.ts:27`), показ выбрасывает только строку, пустую после подстановок целиком (`node_modules/dmg-ui/packages/core/src/manifest/plug-show.ts:60`). Строка с двумя ветками или строка, которой нет без значения, пишется в коде вклада и уходит в Def подстановкой `{…Line}` — правила графа UI-13 и UI-44, голос и замер текстов её не видят. Разбор — `work/works/2026-12-18-plug-texts-check` (т17); вклад «Учёба стоит» (`frontend/learning/logic/src/resume-study/study-stalled-task.pcode.ts`) — того же вида, в Место не взят: его правит трек «Пауза в учёбе».
+- **Место:** `frontend/streams/logic/src/keep-student/student-idle-task.pcode.ts`, `frontend/learning/logic/src/resume-study/study-stalled-task.pcode.ts`, `frontend/peer-review/logic/src/write-fate-reviews/subject-reviews-task.pcode.ts`, `frontend/peer-review/logic/src/write-mentee-review/mentor-review-task.pcode.ts`, `frontend/streams/logic/src/decide-enrollment-request/enrollment-request-task.pcode.ts`, `frontend/questionnaire/logic/src/fill-questionnaire/questionnaire-task.pcode.ts` — у «Студент не занимается» `stalledLine`, `keepLine` (строка есть при значении), `lapseLine` (две ветки по `warned`), `noticeLine` (две ветки по `keep`); у «Учёба стоит» `calmLine` (ветка по `offer`), `leftLine` (осталось / не осталось), `lapseLine` (по `warned`), заголовок и «Новое дело» по виду дела (обычный / конец паузы); у «Отзывов после потока» `askLine` и `noticeLine` (ветка по числу адресатов), `endingLine` (`FateEnding.studentLine`); у «Отзыва о подопечном» `ending` (`FateEnding.mentorTail`, ветки по исходу); у заявки на поток `questionnaireLine` (строка есть при анкете); у анкеты `about` (ветка по курсу) и `courseLine` (строка есть при курсе)
+- **Признак:** `^\s+((stalled|keep|lapse|notice|ask|ending|questionnaire|course|calm|left)Line|ending|about):`
+- **Корень:** `frontend/{streams,peer-review,questionnaire,learning}/logic/src/**/*.pcode.ts`
+- **Причина:** у текстов вклада в `dmg-ui` 0.46.0 нет ветки: шаблон — строка или список строк, заполнение — только подстановка `{путь}` (`node_modules/dmg-ui/packages/core/src/manifest/plug-def.types.ts:113`, `node_modules/dmg-ui/packages/core/src/manifest/def-text.ts:27`), показ выбрасывает только строку, пустую после подстановок целиком (`node_modules/dmg-ui/packages/core/src/manifest/plug-show.ts:60`). Строка с двумя ветками или строка, которой нет без значения, пишется в коде вклада и уходит в Def подстановкой `{…Line}` — правила графа UI-13 и UI-44, голос и замер текстов её не видят. Разбор — `work/works/2026-12-18-plug-texts-check` (т17); вклад «Учёба стоит» взят в Место работой «Пауза в учёбе», Ф4 UI (2026-12-18).
 - **Триггер:** выпуск `dmg-ui` с ветками текста вклада в Def (заявка agora R-63)
 - **Критерий снятия:** шаблоны веток и строк, которых нет без значения, — в Def вкладов; код вклада отдаёт данные (даты по зоне человека, признаки ветки), а не строки; снимки карточек и «📋 Новое дело» — без изменений; признака в Месте нет
+
+### C-DEBT-120: ссылка паузы в предупреждении — всегда «⏸ Пауза»
+- **Место:** `platform/ui/src/streams/manage-stream/lapse-warning.notification.ts` — ссылка на экран срока паузы в `links()` Def; код (`frontend/streams/logic/src/manage-stream/lapse-warning.ncode.ts`) и вид (`frontend/streams/chat/src/manage-stream/lapse-warning.view.ts`) `lapseWarning`: в день после паузы «продлить» сказано только строкой текста
+- **Признак:** `screen: PauseTermScreenDef`
+- **Корень:** `platform/ui/src/**/*.notification.ts`
+- **Причина:** подпись ссылки уведомления — одна на экран: `NotificationDef.linkLabel` берёт подпись первой ссылки на экран из `links()` (`node_modules/dmg-ui/packages/core/src/manifest/notification-def.ts:108`), а «⏸ Пауза» и «⏸ Продлить паузу» ведут на один экран `pauseTerm` (SC-4, SC-9 шаг 3). Обход У1 (`work/works/2026-12-17-study-pause/plan.md` § 1): подпись всегда «⏸ Пауза», в день после паузы строка текста — «можно продлить паузу», экран по ссылке сам открывается видом продления. Работа «Пауза в учёбе», Ф4 UI (2026-12-18).
+- **Триггер:** второй случай подписи ссылки по данным (ссылка на `pauseTerm` в другом уведомлении — `studentKept`, Ф6, — краснеет признаком вне Места) или ответ `dmg-ui` на DISC-UI-81
+- **Критерий снятия:** в предупреждении дня после паузы ссылка — «⏸ Продлить паузу» (SC-9 шаг 3), признака в Месте нет

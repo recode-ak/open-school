@@ -11,10 +11,12 @@
 ## Вход
 
 - Старт: [⏸ Пауза](pauseTerm.md)
+- Уведомление [Скоро запишем «перестал учиться»](../streams/lapseWarning.md), событие [Студенту: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseWarning) → [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Продлить паузу](studyHub.md#extendPause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Пауза](studyHub.md#pause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
 - Вариант [⏸ Продлить паузу](index.md#studyStalledTask/extend) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
 - Вариант [⏸ Пауза](index.md#studyStalledTask/pause) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
+- Вариант [⏸ Пауза](index.md#studyStalledTask/take) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
 
 ## Переходы
 

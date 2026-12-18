@@ -552,6 +552,8 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [LapseWarningNotificationDef, 'toHub'],
   [LapseWarningNotificationDef, 'long'],
   [LapseWarningNotificationDef, 'afterPause'],
+  [LapseWarningNotificationDef, 'pause'],
+  [LapseWarningNotificationDef, 'pauseExtend'],
   [LapseReportedNotificationDef, 'named'],
   [LapseReportedNotificationDef, 'noName'],
   [LapseReportedNotificationDef, 'long'],

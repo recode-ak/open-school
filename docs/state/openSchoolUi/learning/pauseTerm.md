@@ -13,7 +13,8 @@
 - → Перехватывает ошибку: [Студент прошёл программу и ждёт итога](../../open-school/stream/errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING), [Пауза уже изменилась — экран обновлён.](../../open-school/stream/errors.md#student/STUDENT_PAUSE_CHANGED), [Такой срок не подходит — в потоке на паузу осталось меньше.](../../open-school/stream/errors.md#student/STUDENT_PAUSE_TOO_LONG), [Сейчас идёт занятие — паузу можно взять, когда завершишь занятие.](../../open-school/stream/errors.md#student/STUDENT_SESSION_RUNNING), [Поток ещё не начался — занятия откроются со стартом.](../../open-school/stream/errors.md#student/STUDENT_STREAM_NOT_STARTED)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md)
 - ← Включает: [Пауза в учёбе](takePause.md)
-- ← Ведёт на экран: [⏸ Продлить паузу](studyHub.md#extendPause), [⏸ Пауза](studyHub.md#pause), [⏸ Продлить паузу](index.md#studyStalledTask/extend), [⏸ Пауза](index.md#studyStalledTask/pause)
+- ← Ведёт на экран: [⏸ Продлить паузу](studyHub.md#extendPause), [⏸ Пауза](studyHub.md#pause), [⏸ Продлить паузу](index.md#studyStalledTask/extend), [⏸ Пауза](index.md#studyStalledTask/pause), [⏸ Пауза](index.md#studyStalledTask/take)
+- ← Ведёт на экран: [Скоро запишем «перестал учиться»](../streams/lapseWarning.md)
 
 ## Состав
 

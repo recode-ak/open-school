@@ -36,7 +36,8 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // экран; права — Policy и UC.
 // Время — управляемые часы мира: Андрей учится в идущем потоке, шаг выдан
 // за 15 дней до якоря, так что `startAt` = якорь − 10 дней — его 5-й день без
-// занятий; 7-й — ещё +2 дня. «Ровно одно» — после тишины `QUIET_MS`.
+// занятий: первый обход — на нём (дело студенту — с 3-го дня, пропущенные
+// 3–4-й обход не задевают); 7-й — ещё +2 дня. «Ровно одно» — после тишины `QUIET_MS`.
 // Обход — `InactivitySweepJob` через `world.app.runJob` (в мире расписания
 // нет), сверка при старте — `SyncStudentTasksJob` после `world.restart()`.
 
@@ -66,10 +67,11 @@ const PROFILE = '👤 Профиль';
 const BACK = 'Назад';
 const YES = 'Да';
 
-const STALLED_HEAD = '⏸ Учёба в потоке «JS Core — Поток 2» стоит 5 дн.';
+const STALLED_HEAD = '⚠️ Учёба в потоке «JS Core — Поток 2» стоит 5 дн.';
 const MENTOR_SOON = 'На 7-й день о простое узнает ментор';
 const MENTOR_KNOWS = 'Ментор уже знает о простое';
 const TO_STUDY = '▶️ К учёбе';
+const PAUSE = '⏸ Пауза';
 const TO_STUDY_EFFECT = `${TO_STUDY} — откроется твой шаг`;
 const DROP = '🚪 Покинуть учёбу';
 const DROP_EFFECT = `${DROP} — учёба в этом потоке закончится`;
@@ -192,7 +194,7 @@ describe('простой: дело «Учёба стоит» у студента
     await world.cleanup();
   });
 
-  /** 5-й день: обход → «Новое дело» Андрею → «▶️ К задаче» → карточка. */
+  /** Первый обход — на 5-й день (порог — 3-й): «Новое дело» Андрею → «▶️ К задаче» → карточка. */
   const stalledCard = async (): Promise<BotChatLine> => {
     await sweep(world);
     const line = await newCaseOf(andrey(), NEW_CASE);
@@ -200,7 +202,7 @@ describe('простой: дело «Учёба стоит» у студента
     return line;
   };
 
-  test('Е-1. 5-й день: одно «Новое дело» → карточка «Учёба стоит» (ряды) → «▶️ К учёбе» — шаг с «Начать занятие» → «Назад» — та же карточка → занятие начато — дело ушло, «/tasks» — «Ничего не ждёт»', async () => {
+  test('Е-1. первый обход на 5-й день (порог — 3-й): одно «Новое дело» → карточка «Учёба стоит» (ряды) → «▶️ К учёбе» — шаг с «Начать занятие» → «Назад» — та же карточка → занятие начато — дело ушло, «/tasks» — «Ничего не ждёт»', async () => {
     await sweep(world);
     const line = await newCaseOf(andrey(), NEW_CASE);
 
@@ -215,14 +217,17 @@ describe('простой: дело «Учёба стоит» у студента
     expect(card.text).toContain(MENTOR_SOON);
     expect(card.text).toContain(TO_STUDY_EFFECT);
     expect(card.text).toContain(DROP_EFFECT);
-    expect(rowsOf(card)).toEqual([[TO_STUDY, DROP], [MAIN_MENU]]);
+    expect(rowsOf(card)).toEqual([[TO_STUDY, PAUSE, DROP], [MAIN_MENU]]);
 
     await andrey().press(TO_STUDY);
     expect(labelsOf(andrey().last())).toContain(START_SESSION);
 
     await andrey().press(BACK);
     expect(andrey().last().text).toContain(STALLED_HEAD);
-    expect(rowsOf(andrey().last())).toEqual([[TO_STUDY, DROP], [MAIN_MENU]]);
+    expect(rowsOf(andrey().last())).toEqual([
+      [TO_STUDY, PAUSE, DROP],
+      [MAIN_MENU],
+    ]);
 
     await andrey().press(TO_STUDY);
     await andrey().press(START_SESSION);

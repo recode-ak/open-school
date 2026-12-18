@@ -20,7 +20,7 @@
 | Действие экрана | 53 |
 | Действие уведомления | 3 |
 | Вклад | 1 |
-| Вариант вклада | 4 |
+| Вариант вклада | 5 |
 
 ## Сторис
 
@@ -57,7 +57,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="studyStalledTask"></a>Учёба стоит `openSchoolUi/learning/studyStalledTask` | Дело «Моих задач»: учёба студента в потоке стоит с 5-го дня или пауза кончилась сроком, а студент не вернулся (вид конца паузы) — вернуться к учёбе с текущего шага, продлить или снова взять паузу, покинуть учёбу. | key: stream.studyStalled; data: { streamId: string (uuid), studentId: string (uuid), streamTitle: string, days: integer, title: string, notice: string, calmLine: string, mentorLine: string, nextLine: string, leftLine: string, lapseLine: string, next: object, offer: "new" \| "extend" \| "none", pauseLastDay: string } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md) |
+| <a id="studyStalledTask"></a>Учёба стоит `openSchoolUi/learning/studyStalledTask` | Дело «Моих задач»: учёба студента в потоке стоит с 3-го дня или пауза кончилась сроком, а студент не вернулся (вид конца паузы) — вернуться к учёбе с текущего шага, взять, продлить или снова взять паузу, покинуть учёбу. | key: stream.studyStalled; data: { streamId: string (uuid), studentId: string (uuid), streamTitle: string, days: integer, title: string, notice: string, calmLine: string, mentorLine: string, nextLine: string, leftLine: string, lapseLine: string, next: object, offer: "new" \| "extend" \| "none", pauseLastDay: string } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md) |
 
 ## Вариант вклада
 
@@ -67,3 +67,4 @@
 | <a id="studyStalledTask/extend"></a>⏸ Продлить паузу `openSchoolUi/learning/studyStalledTask/extend` | Дело конца паузы, в день после неё: экран срока паузы видом продления (сторис `takePause`); дело уходит, когда пауза продлена. | hint: Пауза нужна дольше — продли её; kind: go; effect: выберешь срок; сегодня это та же пауза | → Ведёт на экран: [⏸ Пауза](pauseTerm.md) |
 | <a id="studyStalledTask/pause"></a>⏸ Пауза `openSchoolUi/learning/studyStalledTask/pause` | Дело конца паузы, со следующего дня после неё: экран срока паузы — новая пауза (сторис `takePause`); дело уходит, когда пауза взята. | hint: Скажи, что какое-то время учиться не сможешь; kind: go; effect: выберешь срок; это будет новая пауза | → Ведёт на экран: [⏸ Пауза](pauseTerm.md) |
 | <a id="studyStalledTask/study"></a>▶️ К учёбе `openSchoolUi/learning/studyStalledTask/study` | Открывает шаг занятия текущего шага (сторис `resumeStudy`); текущего шага нет — варианта нет. Дело остаётся, пока студент не начнёт занятие или не отметит шаг. | hint: Вернуться к учёбе с того шага, где остановился; kind: go; effect: откроется твой шаг, продолжишь с того же места | → Ведёт на экран: [Шаг занятия](studyStep.md) |
+| <a id="studyStalledTask/take"></a>⏸ Пауза `openSchoolUi/learning/studyStalledTask/take` | Обычный вид, пока пауза осталась в потоке (`offer: new`): экран срока паузы (сторис `takePause`); дело уходит, когда пауза взята. | hint: Скажи, что какое-то время учиться не сможешь; kind: go; effect: выберешь срок; пока она идёт, о простое не напишем | → Ведёт на экран: [⏸ Пауза](pauseTerm.md) |

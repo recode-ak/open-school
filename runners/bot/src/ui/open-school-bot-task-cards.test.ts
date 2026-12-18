@@ -367,7 +367,18 @@ const CASES: readonly CardCase[] = [
     viewer: STUDENT,
     refs: STUDY_REFS,
     answer: (kit) => {
-      reply(kit, GetStudentIdleUcDef, idleOf());
+      // Пауза не бралась (остаток 30 из 30); прогноз — как у дела ментора.
+      reply(
+        kit,
+        GetStudentIdleUcDef,
+        idleOf({
+          lapse: {
+            warnAt: Date.UTC(2027, 0, 9, 19),
+            warned: false,
+            recordAt: Date.UTC(2027, 0, 13, 19),
+          },
+        }),
+      );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
     },
   },
@@ -380,7 +391,20 @@ const CASES: readonly CardCase[] = [
       reply(
         kit,
         GetStudentIdleUcDef,
-        idleOf({ days: 7, mentorNoticedAt: NOW - DAY, next: undefined }),
+        // Паузы в потоке не осталось — варианта «⏸ Пауза» нет; прогноза нет.
+        idleOf({
+          days: 7,
+          mentorNoticedAt: NOW - DAY,
+          next: undefined,
+          pause: {
+            ...NO_PAUSE,
+            count: 2,
+            days: 30,
+            leftDays: 0,
+            offer: 'none',
+            noneReason: 'no_left',
+          },
+        }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
     },

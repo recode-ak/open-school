@@ -79,6 +79,7 @@ const MENTOR_REVIEW_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: студент перестал учиться';
 const ANDREY_REVIEW_HEAD = '✍️ Ты перестал учиться в потоке «JS Core — Поток 2»';
 const TO_STUDY = '▶️ К учёбе';
+const PAUSE = '⏸ Пауза';
 const DROP = '🚪 Покинуть учёбу';
 const DROP_CONFIRM = 'Покинуть учёбу?';
 /** Прощание карточки потока (`streamLeft`): поток по названию, как у дела «Учёба стоит». */
@@ -265,7 +266,7 @@ describe('срок без занятий: цепочка до записи «п�
     expect(linesWith(andrey(), WARNING_ANY)).toHaveLength(1);
     expect(warning.text).toContain(WARNING);
     // Фактически: ссылки уведомления — по ряду на ссылку (spec — одним рядом).
-    expect(rowsOf(warning)).toEqual([[TO_STUDY], [DROP]]);
+    expect(rowsOf(warning)).toEqual([[TO_STUDY], [PAUSE], [DROP]]);
     expect(linesWith(mentor(), REPORTED_ANY)).toEqual([]);
 
     await tapOn(andrey(), warning, TO_STUDY);
