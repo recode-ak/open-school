@@ -648,6 +648,7 @@
 | `openReturnRequestTask`, `closeReturnRequestTask` (ER) | реакции | новый |
 | `openCompletableTask`, `closeCompletableTask` (ER, п5) | `closeCompletableTask` — и на `returnRequested`; `openCompletableTask` — и на `returnDeclined` | меняется |
 | `peer-review`: `closeLeftCampaign`, `closeReviewTasks` | закрыть окно «ушёл» и при повторной записи в наборе (П-4) | меняется |
+| `peer-review`: `createStudentCampaign`, `StudentFateDqs.stillLeft` | окно «ушёл» не открывается, если субъект уже снова зачислен или возвращён (гонка; стоп Ф3, § 6) | меняется |
 | `wish/fulfillWish` на `enrolled` | повторная `enrolled` той же записи — сверить, что безвредна (П-4) | как есть |
 | `syncStudentTasks` | вид `returnRequest` | меняется |
 | `GetStudentInStreamUcDef` | вывод: просьба (ждёт / отказ с причиной и датой) | меняется |
