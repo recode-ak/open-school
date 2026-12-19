@@ -29,11 +29,11 @@
 ## Ф2. Ждущий и потоки
 
 - [x] Бриф Ф2 → tech-lead, test-designer → Ф2
-- [ ] Домен и прикладной: весть ждущему, `reinstated`, час обхода, «не начинал», по В4 — `expired` → test-designer, developer → Тимур US-1…US-3, US-5; Айдар US-1, US-5, US-6; Айгерим US-1, US-3; Бахыт US-2, US-5; Алексей US-3, US-4; Ержан US-2
-- [ ] UI: весть ×3, строки хаба, тексты «не начинал», по В4/В5 → test-designer, developer → те же
-- [ ] Скрипт счёта первого запуска (`scripts/tasks-touches.ts`, только чтение) → developer (Sonnet по образцу) → служебная
-- [ ] Знание: концепция `task.md`, D-DEBT-55, описание `joinRequestLingered` → documentalist, architect → служебная
-- [ ] Сдача Ф2: гейт, сдвиг снимков сверх SC-4, SC-5, SC-7…SC-10 — нет → developer
+- [x] Домен и прикладной: весть ждущему, `reinstated`, час обхода, «не начинал», по В4 — `expired` → test-designer, developer → Тимур US-1…US-3, US-5; Айдар US-1, US-5, US-6; Айгерим US-1, US-3; Бахыт US-2, US-5; Алексей US-3, US-4; Ержан US-2
+- [x] UI: весть ×3, строки хаба, тексты «не начинал», по В4/В5 → test-designer, developer → те же
+- [x] Скрипт счёта первого запуска (`scripts/tasks-touches.ts`, только чтение) → developer (Sonnet по образцу) → служебная
+- [x] Знание: концепция `task.md`, D-DEBT-55, описание `joinRequestLingered` → documentalist, architect → служебная
+- [x] Сдача Ф2: гейт, сдвиг снимков сверх SC-4, SC-5, SC-7…SC-10 — нет → developer
 - [ ] Ревью Ф2 — отдельная комната (`reviews/f2-review.md`) → reviewer
 
 ## Приёмка и закрытие
