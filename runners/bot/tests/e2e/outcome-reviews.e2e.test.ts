@@ -441,6 +441,8 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
     clockOf(world).advance(7 * DAY + 60 * 60 * 1000);
     expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
+    // Прогон шлёт сообщения о закрытом окне — ждём покоя до нажатий.
+    await world.settled();
     expect(await tasksOf(world, subjectReviews)).toMatchObject([
       { status: 'closed', outcome: 'expired' },
     ]);

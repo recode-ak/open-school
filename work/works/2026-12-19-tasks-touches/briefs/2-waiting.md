@@ -97,7 +97,6 @@
 - `windowMissed` несёт `closedAt` (момент), а не `closedOn`: день по зоне человека считает код уведомления (D-90). Вместо `missing` — `role`, `subjectId`, `written`, `total`; имя подопечного читает уведомление.
 - `returnAskedAt` — в выходе `listOwnStudents`, не в `StudentView` (вид публичный).
 - Примеры уведомлений без названия потока (`noTitle`) — сверх образцов: чтение потока может не пройти.
-- «Программа пройдена» на хабе — без даты: в образце SC-5 даты нет.
 - Признак «не начинал» — в чтении (`getStudentIdle.notStartedDays`), а не в событии `inactivityWarning`: карточка дела читает простой сама, текст растёт с днями.
 - `launchedAt` не в `StreamView`: потребитель один — цепочка простоя (`StudentIdleFacts`).
 - Данные `studyStalledTask`: новое поле `view` (`pauseEnded` | `notStarted`) — ветка из трёх видов (вложенных веток нет, D-UI-201); `pauseEndedOn` остался для подстановки.

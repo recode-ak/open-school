@@ -347,9 +347,14 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return expected === undefined || expected === key;
   }
 
-  /** Момент запуска потока; поток не запущен или запущен до поля — `undefined`. */
-  launchedAt(): Timestamp | undefined {
-    return this.state.launchedAt;
+  /**
+   * Момент `at` — момент запуска потока: так запись студента узнаёт, что
+   * учится с запуска (записан до него). Поток не запущен или запущен до поля
+   * `launchedAt` — нет.
+   */
+  isLaunchedAt(at: Timestamp | undefined): boolean {
+    const { launchedAt } = this.state;
+    return launchedAt !== undefined && launchedAt === at;
   }
 
   /**
@@ -434,7 +439,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    * Состояние наружу: копия без кодового слова и момента его смены (внутренняя
    * граница счёта попыток), с признаком наличия слова. Тема и момент её
    * удаления наружу не отдаются: в handle — id группы. Момент запуска — тоже:
-   * он нужен правилу простоя (`launchedAt()`), а не экранам.
+   * он нужен правилу простоя (`isLaunchedAt`), а не экранам.
    */
   override view(): StreamView {
     const {

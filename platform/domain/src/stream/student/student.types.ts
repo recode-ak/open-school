@@ -439,10 +439,11 @@ export type InactivityFacts = {
   /** Срок без занятий потока в днях — `StreamAr.idleTermDays()`. */
   readonly idleTermDays: number;
   /**
-   * Момент запуска потока — `StreamAr.launchedAt()`: записан до запуска тот,
-   * у кого `activeSince` равен ему. Поток запущен до поля — нет.
+   * Запись учится с запуска потока — записан до запуска (`activeSince`
+   * записи — момент запуска, `StreamAr.isLaunchedAt`). Принят в идущий поток,
+   * возвращён или поток запущен до поля `launchedAt` — нет.
    */
-  readonly launchedAt?: Timestamp;
+  readonly fromLaunch?: true;
 };
 
 /**

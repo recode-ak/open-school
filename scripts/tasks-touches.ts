@@ -151,13 +151,10 @@ export class TasksTouches {
       const written =
         new CampaignFactsDqs(campaign, mine).myFacts(executorId, runAt)
           ?.progress.done ?? 0;
-      // Правило `ReviewCampaignAr.noticeMissed` — без записи события.
+      // Правило — сам агрегат в памяти (`noticeMissed`); окно не пишется.
+      const noticed = campaign.noticeMissed(executorId, written, runAt);
       const role = campaign.authorRoleOf(executorId);
-      if (
-        campaign.isExpired(runAt) &&
-        role !== undefined &&
-        written < campaign.targetIdsFor(executorId).length
-      ) {
+      if (noticed.ok && noticed.value === 'noticed' && role !== undefined) {
         roles.push(role);
       }
     }

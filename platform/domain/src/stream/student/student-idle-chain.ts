@@ -189,31 +189,26 @@ export class StudentIdleChain {
   }
 
   /**
-   * Записан до запуска и с запуска ни одного занятия: `activeSince` — момент
-   * запуска потока (`facts.launchedAt`; принятый в идущий поток и
-   * возвращённый активны с приёма или возврата), занятий нет. Поток без
-   * момента запуска (запущен до поля) — нет.
+   * Записан до запуска и с запуска ни одного занятия: факты говорят, что
+   * запись учится с запуска (`facts.fromLaunch`; принятый в идущий поток и
+   * возвращённый активны с приёма или возврата), занятий нет.
    */
   private notStarted(facts: InactivityFacts): boolean {
-    const { launchedAt } = facts;
-    return (
-      launchedAt !== undefined &&
-      this.state.activeSince === launchedAt &&
-      this.lastStudyAt === undefined
-    );
+    return facts.fromLaunch === true && this.lastStudyAt === undefined;
   }
 
   /**
-   * Сутки от запуска до `at` вверх — для текста «поток идёт N дн., а учёба ещё
-   * не начата» (38 ч → 2); не «не начинал» (`notStarted`) — `undefined`.
+   * Сутки от запуска (он же `activeSince`) до `at` вверх — для текста «поток
+   * идёт N дн., а учёба ещё не начата» (38 ч → 2); не «не начинал» —
+   * `undefined`.
    */
   private notStartedDays(
     at: Timestamp,
     facts: InactivityFacts,
   ): number | undefined {
-    const { launchedAt } = facts;
-    if (launchedAt === undefined || !this.notStarted(facts)) return undefined;
-    return Math.ceil(Math.max(0, at - launchedAt) / DAY_MS);
+    const since = this.state.activeSince;
+    if (!this.notStarted(facts) || since === undefined) return undefined;
+    return Math.ceil(Math.max(0, at - since) / DAY_MS);
   }
 
   /**

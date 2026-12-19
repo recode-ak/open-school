@@ -5,6 +5,7 @@ import { SchoolDay } from '../school-day';
 import { StudentAr } from './student.ar';
 import { StudentEvents } from './student.events';
 import {
+  closedSession,
   completed,
   issued,
   STEP_1,
@@ -21,7 +22,8 @@ import type { InactivityFacts } from './student.types';
 // первом обходе, когда от запуска прошли целые сутки (2-й день, 09:00 школы),
 // а не на 3-й день; сутки для текста — от запуска вверх (`notStartedDays`).
 // Принятому в идущий поток, возвращённому, хоть раз занимавшемуся и потоку без
-// `launchedAt` (запущен до выкатки) — прежнее правило 3 дней. Обход — 04:00
+// `launchedAt` (запущен до выкатки) — прежнее правило 3 дней; признак «учится с
+// запуска» (`fromLaunch`) считают факты простоя (`StudentIdleFacts`). Обход — 04:00
 // UTC (09:00 школы, UTC+5).
 
 const HOUR = 60 * 60 * 1000;
@@ -38,9 +40,10 @@ const RUNNING: InactivityFacts = {
   awaitsOutcome: false,
   streamRunning: true,
   idleTermDays: 30,
-  launchedAt: LAUNCH,
+  fromLaunch: true,
 };
-const LEGACY: InactivityFacts = {
+/** Не с запуска: принят в идущий поток, возвращён, поток запущен до поля. */
+const LATER: InactivityFacts = {
   awaitsOutcome: false,
   streamRunning: true,
   idleTermDays: 30,
@@ -80,23 +83,12 @@ describe('StudentAr — записан до запуска и не начина�
     expect(ar.idleState(sweepOn(4), RUNNING).notStartedDays).toBe(3);
   });
 
-  it('принят в идущий поток (activeSince позже запуска) — прежнее правило: на 2-й день от приёма ничего, на 3-й — дело', () => {
-    const approved = LAUNCH + 2 * DAY;
-    const ar = learner(approved);
-
-    expect(sweep(ar, sweepOn(5), RUNNING)).toEqual([]);
-    expect(ar.idleState(sweepOn(5), RUNNING).notStartedDays).toBeUndefined();
-    expect(sweep(ar, sweepOn(7), RUNNING)).toEqual([
-      [StudentEvents.inactivityWarning.name, { ...ids, days: 3 }],
-    ]);
-  });
-
-  it('поток без launchedAt (запущен до выкатки) — прежнее правило 3 дней', () => {
+  it('учится не с запуска (принят в идущий поток, возвращён, поток без launchedAt — признака в фактах нет) — прежнее правило 3 дней', () => {
     const ar = learner(LAUNCH);
 
-    expect(sweep(ar, sweepOn(3), LEGACY)).toEqual([]);
-    expect(ar.idleState(sweepOn(3), LEGACY).notStartedDays).toBeUndefined();
-    expect(sweep(ar, sweepOn(5), LEGACY)).toEqual([
+    expect(sweep(ar, sweepOn(3), LATER)).toEqual([]);
+    expect(ar.idleState(sweepOn(3), LATER).notStartedDays).toBeUndefined();
+    expect(sweep(ar, sweepOn(5), LATER)).toEqual([
       [StudentEvents.inactivityWarning.name, { ...ids, days: 3 }],
     ]);
   });
@@ -104,6 +96,15 @@ describe('StudentAr — записан до запуска и не начина�
   it('одно занятие было (шаг отмечен после запуска) — не «не начинал»: 3 дек. ничего', () => {
     const ar = learner(LAUNCH, {
       steps: [completed(STEP_1, LAUNCH, LAUNCH + HOUR)],
+    });
+
+    expect(sweep(ar, sweepOn(3), RUNNING)).toEqual([]);
+    expect(ar.idleState(sweepOn(3), RUNNING).notStartedDays).toBeUndefined();
+  });
+
+  it('занятие было, но шаг не отмечен — не «не начинал»: 3 дек. ничего', () => {
+    const ar = learner(LAUNCH, {
+      studySessions: [closedSession(LAUNCH + HOUR, LAUNCH + 2 * HOUR, 'self')],
     });
 
     expect(sweep(ar, sweepOn(3), RUNNING)).toEqual([]);

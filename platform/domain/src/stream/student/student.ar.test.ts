@@ -3475,3 +3475,39 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     );
   });
 });
+
+// Ревью Ф2, V3 (принято координатором): обход в 09:00 школы, а не в полночь.
+// Порог, пересечённый ночью (00:00–09:00 школы), обход того же утра уже
+// видит: дело «Учёба стоит» и «📅» — на день раньше, чем при обходе в
+// полночь (ближе к настоящим суткам простоя). Днём — дни прежние.
+describe('StudentAr — ночная активность и обход в 09:00 (V3)', () => {
+  const NIGHT = Date.UTC(2026, 11, 10, 0); // 10 дек. 05:00 по школе
+  const sweepOn = (day: number) => Date.UTC(2026, 11, day, 4);
+  const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
+  const night = () =>
+    restore('active', {
+      activeSince: NIGHT,
+      enrolledAt: NIGHT,
+      createdAt: NIGHT,
+    });
+  const swept = (ar: StudentAr, at: number) => {
+    if (!ar.needsInactivityNotice(at, LEARNING)) return [];
+    expectOk(ar.noticeInactivity(at, LEARNING, ORAL));
+    return ar.pullEvents().map((e): [string, unknown] => [e.name, e.payload]);
+  };
+
+  it('«Учёба стоит» — 13 дек. 09:00 (при обходе в полночь было бы 14 дек.)', () => {
+    const ar = night();
+
+    expect(swept(ar, sweepOn(12))).toEqual([]);
+    expect(swept(ar, sweepOn(13))).toEqual([
+      [StudentEvents.inactivityWarning.name, { ...ids, days: 3 }],
+    ]);
+  });
+
+  it('«📅» — предупреждение 9 янв. 09:00 школы (при обходе в полночь — 10 янв.)', () => {
+    expect(night().lapseOutlook(sweepOn(13), LEARNING)?.warnAt).toBe(
+      Date.UTC(2027, 0, 9, 4),
+    );
+  });
+});
