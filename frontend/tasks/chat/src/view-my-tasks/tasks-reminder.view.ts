@@ -5,33 +5,35 @@ import { NotificationPresenter } from 'dmg-ui/chat-ui';
 type Data = NotificationDataOf<typeof TasksReminderNotificationDef>;
 type Row = Data['rows'][number];
 
-/** Сколько строк дел в сводке; остальные — «и ещё N». */
+/** Сколько строк дел в сводке; остальные — в «Ещё N». */
 const SHOWN_ROWS = 10;
 
 /**
  * Текст утренней сводки по строкам данных (выпавшие дела код уже убрал).
  * Строка — «<строка дела> — ждёт N дн.», дней нет или 0 — без хвоста. Одно
  * дело — «📋 Ждёт тебя: <строка>.» с одной точкой в конце. Несколько —
- * шапка с числом и склонением, до 10 строк «• …», за ними «и ещё N — в
- * «Моих задачах»», и «Всего в «Моих задачах»: N.» по всем открытым делам.
+ * шапка с числом показанных строк, до 10 строк «• …». Последней строкой —
+ * «Ещё N — в «Моих задачах».»: N — все открытые дела исполнителя (`total`)
+ * без показанных; показано всё — строки нет.
  */
 class ReminderText {
   private constructor() {}
 
   static of({ rows, total }: Data): string {
-    const [only, ...rest] = rows;
-    if (only !== undefined && rest.length === 0) {
-      const line = ReminderText.row(only);
-      return `📋 Ждёт тебя: ${line.endsWith('.') ? line : `${line}.`}`;
-    }
-    const hidden = rows.length - SHOWN_ROWS;
+    const shown = rows.slice(0, SHOWN_ROWS);
+    const [only, ...rest] = shown;
+    const head =
+      only !== undefined && rest.length === 0
+        ? [`📋 Ждёт тебя: ${ReminderText.sentence(ReminderText.row(only))}`]
+        : [
+            `📋 Ждут тебя — ${shown.length} ${ReminderText.cases(shown.length)}:`,
+            '',
+            ...shown.map((row) => `• ${ReminderText.row(row)}`),
+          ];
+    const more = total - shown.length;
     return [
-      `📋 Ждут тебя — ${rows.length} ${ReminderText.cases(rows.length)}:`,
-      '',
-      ...rows.slice(0, SHOWN_ROWS).map((row) => `• ${ReminderText.row(row)}`),
-      ...(hidden > 0 ? [`и ещё ${hidden} — в «Моих задачах»`] : []),
-      '',
-      `Всего в «Моих задачах»: ${total}.`,
+      ...head,
+      ...(more > 0 ? ['', `Ещё ${more} — в «Моих задачах».`] : []),
     ].join('\n');
   }
 
@@ -41,14 +43,14 @@ class ReminderText {
       : `${line} — ждёт ${waitDays} дн.`;
   }
 
-  /** «дело», «дела», «дел» — по двум последним цифрам. */
+  /** Точка в конце одна, даже если строка кончается сокращением «дн.». */
+  private static sentence(line: string): string {
+    return line.endsWith('.') ? line : `${line}.`;
+  }
+
+  /** «дела» или «дел»: в шапке от 2 до 10 строк. */
   private static cases(count: number): string {
-    const tail = count % 100;
-    if (tail > 10 && tail < 20) return 'дел';
-    const last = tail % 10;
-    if (last === 1) return 'дело';
-    if (last >= 2 && last <= 4) return 'дела';
-    return 'дел';
+    return count <= 4 ? 'дела' : 'дел';
   }
 }
 

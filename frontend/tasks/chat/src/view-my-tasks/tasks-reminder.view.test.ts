@@ -24,11 +24,21 @@ describe('tasksReminder — одно дело', () => {
   });
 
   test('В-1. без дней строка получает точку, одну', () => {
-    expect(textOf([rowOf('окно через 2 дн')], 3)).toBe(
+    expect(textOf([rowOf('окно через 2 дн')], 1)).toBe(
       '📋 Ждёт тебя: окно через 2 дн.',
     );
-    expect(textOf([rowOf('пауза по 23 дек.')], 3)).toBe(
+    expect(textOf([rowOf('пауза по 23 дек.')], 1)).toBe(
       '📋 Ждёт тебя: пауза по 23 дек.',
+    );
+  });
+
+  test('В-5. других открытых дел больше — «Ещё N — в «Моих задачах».», N — total без строки', () => {
+    expect(textOf([rowOf('первое', 4)], 4)).toBe(
+      [
+        '📋 Ждёт тебя: первое — ждёт 4 дн.',
+        '',
+        'Ещё 3 — в «Моих задачах».',
+      ].join('\n'),
     );
   });
 
@@ -38,9 +48,9 @@ describe('tasksReminder — одно дело', () => {
 });
 
 describe('tasksReminder — несколько дел', () => {
-  test('В-2. шапка с числом строк, строки, «Всего» из total', () => {
+  test('В-2. шапка с числом строк, строки, «Ещё N» — total без показанных', () => {
     const rows = [rowOf('первое', 4), rowOf('второе'), rowOf('а'), rowOf('б')];
-    expect(textOf(rows, 6)).toBe(
+    expect(textOf(rows, 10)).toBe(
       [
         '📋 Ждут тебя — 4 дела:',
         '',
@@ -49,40 +59,35 @@ describe('tasksReminder — несколько дел', () => {
         '• а',
         '• б',
         '',
-        'Всего в «Моих задачах»: 6.',
+        'Ещё 6 — в «Моих задачах».',
       ].join('\n'),
     );
   });
 
+  test('В-5. показаны все открытые дела — строки «Ещё» нет', () => {
+    const rows = [rowOf('первое'), rowOf('второе'), rowOf('а')];
+    expect(textOf(rows, 3).split('\n').at(-1)).toBe('• а');
+  });
+
   test.each([
     { n: 2, word: 'дела' },
+    { n: 4, word: 'дела' },
     { n: 5, word: 'дел' },
-    { n: 11, word: 'дел' },
-    { n: 21, word: 'дело' },
-    { n: 22, word: 'дела' },
-    { n: 101, word: 'дело' },
-    { n: 111, word: 'дел' },
+    { n: 10, word: 'дел' },
   ])('В-3. $n → $word', ({ n, word }) => {
     const rows = Array.from({ length: n }, (_, i) => rowOf(`д${i}`));
     expect(textOf(rows, n).split('\n')[0]).toBe(`📋 Ждут тебя — ${n} ${word}:`);
   });
 
-  test('В-4. больше 10 → первые 10 и «и ещё N — в «Моих задачах»»', () => {
+  test('В-4. больше 10 → первые 10, шапка по показанным, «Ещё N» — total без показанных', () => {
     const rows = Array.from({ length: 13 }, (_, i) => rowOf(`д${i}`));
-    const lines = textOf(rows, 15).split('\n');
+    const lines = textOf(rows, 17).split('\n');
 
+    // Шапка считает показанные строки, а не все 13.
+    expect(lines[0]).toMatch(/ 10 дел:$/);
     expect(lines.filter((l) => l.startsWith('• '))).toEqual(
       rows.slice(0, 10).map((r) => `• ${r.line}`),
     );
-    expect(lines.slice(-3)).toEqual([
-      'и ещё 3 — в «Моих задачах»',
-      '',
-      'Всего в «Моих задачах»: 15.',
-    ]);
-  });
-
-  test('В-4. ровно 10 → без «и ещё»', () => {
-    const rows = Array.from({ length: 10 }, (_, i) => rowOf(`д${i}`));
-    expect(textOf(rows, 10)).not.toContain('и ещё');
+    expect(lines.slice(-2)).toEqual(['', 'Ещё 7 — в «Моих задачах».']);
   });
 });

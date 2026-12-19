@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/tasks/tasksReminder`
 
-Утренняя сводка исполнителю: строка на дело, о котором пора напомнить, сколько оно ждёт, всего открытых дел и ссылка «📋 Мои задачи». Дело одно — одна строка и ссылка на это дело.
+Утренняя сводка исполнителю: строка на дело, о котором пора напомнить, сколько оно ждёт, сколько ещё открытых дел в «Моих задачах» и ссылка «📋 Мои задачи». Дело одно — одна строка и ссылка на это дело.
 
 Код: `platform/ui/src/tasks/view-my-tasks/tasks-reminder.notification.ts`, `frontend/tasks/logic/src/view-my-tasks/tasks-reminder.ncode.ts`, `frontend/tasks/chat/src/view-my-tasks/tasks-reminder.view.ts`
 
