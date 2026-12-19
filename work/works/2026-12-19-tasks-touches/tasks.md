@@ -34,10 +34,10 @@
 - [x] Скрипт счёта первого запуска (`scripts/tasks-touches.ts`, только чтение) → developer (Sonnet по образцу) → служебная
 - [x] Знание: концепция `task.md`, D-DEBT-55, описание `joinRequestLingered` → documentalist, architect → служебная
 - [x] Сдача Ф2: гейт, сдвиг снимков сверх SC-4, SC-5, SC-7…SC-10 — нет → developer
-- [ ] Ревью Ф2 — отдельная комната (`reviews/f2-review.md`) → reviewer
+- [x] Ревью Ф2 — отдельная комната (`reviews/f2-review.md`) → reviewer
 
 ## Приёмка и закрытие
 
-- [ ] Полный гейт работы `CI=true bun run check` → менеджер
+- [x] Полный гейт работы `CI=true bun run check` → менеджер
 - [ ] Приёмка глазами пользователя: Тимур, Айдар, Ержан, Алексей; ux → user, ux
 - [ ] Итог `summary.md`, release-check «Порядок», строка `CHANGELOG.md` → менеджер

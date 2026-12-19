@@ -246,7 +246,7 @@ export type {
 export { StudentIdleFacts } from './student-idle-facts';
 /**
  * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: вести ждущим).
- * Зачем: то же «ждёт итога» по снимку потока, что у реакции `noticeWaiting`.
+ * Зачем: то же «ждёт итога» по снимку потока, что у получателей вести ждущему (`listCaseWaiters`).
  */
 export { StudentProgressDqs } from './student-progress.dqs';
 /**

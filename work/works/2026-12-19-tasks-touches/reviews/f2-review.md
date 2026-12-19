@@ -59,3 +59,42 @@
 - `scripts/tasks-touches.ts` — ни одного `save`/записи; тест «байт в байт» (`scripts/tasks-touches.test.ts:209-219`).
 
 **Не просмотрено целиком:** `docs/state/` (сгенерировано), `mutations.md`, тексты `platform/domain/docs/*.md` и `platform/ui/docs/*.md` (только дифф), `learning-world.test-kit.ts`.
+
+## Сверка правок
+
+2026-12-19, та же комната. Дифф `git diff e5e235147..f20b6e31c -- . ':!work'` (a8bccef24 — V2–V6, V9; f20b6e31c — V1/V8, вариант A tech-lead'а). Свой прогон: `CI=true bun run check` дважды — `7635 pass / 0 fail`, затем `7633 pass / 2 fail` (см. «Вне границ»); `bun test outcome-reviews.e2e.test.ts tasks.e2e.test.ts` шесть раз подряд — `30 pass / 0 fail` каждый раз.
+
+**Итог: принять.** Остаток — две заметки, не блокируют.
+
+| Находка | Как закрыта | Сверено |
+|---|---|---|
+| V1 | Событий `windowMissed`/`waitNoticed` и реакций владельцев больше нет. `reviewWindowClosed` слушает `task.task.expired`, получатели — `listWindowMissers` (query, `system`, вопрос `ReviewCampaignAr.missedBy` без изменения состояния). Данные — `getWindowMiss` от имени получателя. Окно не пишется — гонки нет. | Е-8 (`outcome-reviews.e2e.test.ts:446-450`): после `settled()` по одному сообщению Андрею и ментору; 6 из 6 зелёных. `list-window-missers.uc.test.ts:73`: оба автора — получатели, окно не записано. |
+| V8 | `waitNoticed` слушает `task.task.reminded`, получатели — `listCaseWaiters` (`StudentAr.waitDays`, запись не пишется), дни — `getStudentWait` от имени студента. | `tasks.e2e.test.ts` (новый describe): `remindTasks` и `inactivitySweep` идут разом, гостю приходит весть, ментору сводка, версия записи гостя та же. |
+| «Решено до реакции → никому» | Решено до прогона: `listCaseWaiters` даёт `[]`, получателей нет (`list-case-waiters.uc.test.ts:93`). Решено между выбором получателей и загрузкой: `getStudentWait` → `STUDENT_NOT_WAITING`, исполнитель уведомлений пишет `warn` «отказ уведомления» и не шлёт (`dmg-ui/packages/core/src/server/ui-notifier.ts:450-465`). | Поведение не потерялось. |
+| V2 | `world.settled()` после прогона и проверка сообщений шага 3. | см. V1 |
+| V3 | Принято: строка в spec § 6 (`spec.md:790`), тест ночного порога и «📅» (`student.ar.test.ts`, describe «ночная активность…»). | Строку в release-check заводит менеджер в итоге работы (`tasks.md`). |
+| V4 | Скрипт зовёт `missedBy`/`missOf` и `waitDays` агрегатов. | `scripts/tasks-touches.ts:154-158,233-234` |
+| V5 | Строка из «Отступлений» снята (`briefs/2-waiting.md:143`). | ✓ |
+| V6 | `StreamAr.isLaunchedAt(at)` — вопрос; в фактах простоя признак `fromLaunch`, а не момент. Случай «принят позже, поток без поля» — в `student-idle-facts.test.ts`. | ✓ |
+| V9 | Тест «занятие было, шаг не отмечен» (`student.ar.not-started.test.ts:105`). Случай «принят позже» перенесён в тест фактов (признак не ставится). | ✓ |
+
+**Новые чтения — права и навык слоя.**
+
+- `listCaseWaiters`, `listWindowMissers`: `callers: ['system']`, `allowAll`, query, ничего не пишут. Чужой вид дела или нет записи — пусто, без отказа. Обоснование `allowAll` записано в JSDoc Def.
+- `getStudentWait`: `callers: ['user']`, `visible: true` — уведомление человеку читает только UC для человека, UI-12. Policy `canSeeWait` — `ownRecord`, только сам студент. Тест отказа ментору — `get-student-wait.uc.test.ts:71`, TST-02. `STUDENT_NOT_WAITING` (`conflict`) — в `errors`, покрыта (`:65`, TST-03).
+- `getWindowMiss`: `isWindowAuthor` — существующее правило, отказ не автору покрыт (`get-window-miss.uc.test.ts:75`).
+- Коды уведомлений читают данные от имени получателя и payload не копируют — по навыку слоя (`story-screen-notification-run.md`, «Данные уведомления не копируют payload»).
+
+### Остаток (заметки)
+
+- **V10. Устаревшие комментарии (CODE-04).**
+  - `platform/domain/src/stream/contract.ts:249` — «что у реакции `noticeWaiting`»: реакции больше нет, теперь `listCaseWaiters`/`getStudentWait`.
+  - `scripts/tasks-touches.ts:11` — «правило `noticeMissed`»: теперь `missedBy`.
+- **V11. Ветка-дубль Policy и повтор счёта.**
+  - `GetWindowMissUc.execute` возвращает `ACCESS_DENIED`, когда `missOf` пусто: Policy уже не пропустила бы такого, ветка только сужает тип — так и сказано в комментарии.
+  - `ListCaseWaitersUc` и `GetStudentWaitUc` повторяют один и тот же счёт «ждёт итога по снимку → `waitDays`» (`list-case-waiters.uc.ts:56-66`, `get-student-wait.uc.ts:44-54`). Можно отдать его одному DQS (CODE-05). Сейчас знание одно — `waitDays` и `StudentProgressDqs`, копируется только проводка.
+- V7 (`OpenOutcomeDueTaskEr` выбирает «тихо» по имени события) не трогали — заметка остаётся.
+
+### Вне границ
+
+- Второй прогон `check`: 2 fail в `runners/bot/tests/e2e/wish-questionnaire.e2e.test.ts` («нет кнопки «🎓 Хочу пройти курс»», ≈3–4 с на тест). Файл в этой работе не менялся (последний коммит — `177d5116b`). Отдельно три прогона подряд — `8 pass / 0 fail`. Нестабильность под нагрузкой, к Ф2 не относится; в долг или к наблюдениям — решает менеджер.
