@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { expectOk } from 'dmg-core/testing';
 import { StudentAr } from './student.ar';
 import {
   completed,
@@ -7,22 +6,19 @@ import {
   issued,
   STEP_1,
   STEP_2,
-  STREAM,
-  STUDENT,
   stored,
   T0,
-  USER,
 } from './student.fixture';
 import type { StudentState } from './student.state';
 
 // Весть ждущему (п2 Ф2, SC-4, К-10): ментору напомнили о деле записи —
-// заявке в поток, просьбе вернуться или итоге. Ждёт ли запись и сколько —
-// решает агрегат (`noticeWait`), реакция только проводит: ждёт —
-// `waitNoticed` с днями от «ждёт с» вниз; уже не ждёт — ничего.
+// заявке в поток, просьбе вернуться или итоге. Ждёт ли запись и сколько
+// полных суток — вопрос агрегата без изменения состояния (`waitDays`):
+// получателей вести выбирает по нему чтение `listCaseWaiters`, дни — чтение
+// `getStudentWait`; запись не пишется (ревью Ф2, V1/V8).
 
 const HOUR = 60 * 60 * 1000;
 const AT = T0 + 20 * DAY;
-const REF = { studentId: STUDENT, userId: USER, streamId: STREAM };
 
 const record = (
   status: StudentState['status'],
@@ -47,65 +43,41 @@ const finished = (done: number) =>
     steps: [completed(STEP_1, T0, T0 + DAY), completed(STEP_2, T0, done)],
   });
 
-describe('StudentAr.noticeWait — заявка в поток', () => {
-  it('заявка ждёт, первое напоминание — waitNoticed с first и днями от подачи', () => {
+/** Вопрос не меняет запись: ни событий, ни новой версии. */
+const askedQuietly = (student: StudentAr, before: StudentState) => {
+  expect(student.pullEvents()).toEqual([]);
+  expect(student.snapshot()).toEqual(before);
+};
+
+describe('StudentAr.waitDays — заявка в поток', () => {
+  it('заявка ждёт — полные сутки от подачи, запись не меняется', () => {
     const student = requested();
+    const before = student.snapshot();
 
-    expect(
-      expectOk(student.noticeWait('enrollment', true, false, T0 + 4 * DAY)),
-    ).toBe('noticed');
+    expect(student.waitDays('enrollment', false, T0 + 4 * DAY)).toBe(4);
 
-    expect(student.pullEvents()).toEqual([
-      {
-        name: 'stream.student.waitNoticed',
-        payload: { ...REF, what: 'enrollment', first: true, days: 4 },
-      },
-    ]);
+    askedQuietly(student, before);
   });
 
-  it('повтор — first: false, дни вниз (10 сут 23 ч → 10)', () => {
-    const student = requested();
-
-    expectOk(
-      student.noticeWait('enrollment', false, false, T0 + 11 * DAY - HOUR),
-    );
-
-    expect(student.pullEvents()).toEqual([
-      {
-        name: 'stream.student.waitNoticed',
-        payload: { ...REF, what: 'enrollment', first: false, days: 10 },
-      },
-    ]);
+  it('дни вниз (10 сут 23 ч → 10)', () => {
+    expect(
+      requested().waitDays('enrollment', false, T0 + 11 * DAY - HOUR),
+    ).toBe(10);
   });
 
   it.each([
     ['заявка принята', () => record('active', { steps: [issued(STEP_1, T0)] })],
     ['заявка отклонена', () => record('declined', { declineReason: 'нет' })],
-  ])('%s до реакции — unchanged, событий и изменений нет', (_, make) => {
-    const student = make();
-    const before = student.snapshot();
-
-    expect(expectOk(student.noticeWait('enrollment', true, false, AT))).toBe(
-      'unchanged',
-    );
-
-    expect(student.pullEvents()).toEqual([]);
-    expect(student.snapshot()).toEqual(before);
+  ])('%s — не ждёт', (_, make) => {
+    expect(make().waitDays('enrollment', false, AT)).toBeUndefined();
   });
 });
 
-describe('StudentAr.noticeWait — просьба вернуться', () => {
-  it('просьба ждёт — waitNoticed «return», дни от подачи просьбы', () => {
-    const student = asking(T0 + 10 * DAY);
-
-    expectOk(student.noticeWait('return', true, false, T0 + 13 * DAY));
-
-    expect(student.pullEvents()).toEqual([
-      {
-        name: 'stream.student.waitNoticed',
-        payload: { ...REF, what: 'return', first: true, days: 3 },
-      },
-    ]);
+describe('StudentAr.waitDays — просьба вернуться', () => {
+  it('просьба ждёт — дни от подачи просьбы', () => {
+    expect(asking(T0 + 10 * DAY).waitDays('return', false, T0 + 13 * DAY)).toBe(
+      3,
+    );
   });
 
   it('повторная просьба после отказа — дни от новой просьбы', () => {
@@ -117,17 +89,10 @@ describe('StudentAr.noticeWait — просьба вернуться', () => {
       },
     });
 
-    expectOk(student.noticeWait('return', true, false, T0 + 14 * DAY));
-
-    expect(student.pullEvents()).toEqual([
-      {
-        name: 'stream.student.waitNoticed',
-        payload: { ...REF, what: 'return', first: true, days: 4 },
-      },
-    ]);
+    expect(student.waitDays('return', false, T0 + 14 * DAY)).toBe(4);
   });
 
-  it('просьбу отклонили до реакции — unchanged, событий нет', () => {
+  it('просьбу отклонили — не ждёт', () => {
     const student = asking(T0 + 10 * DAY, {
       returnRequest: {
         at: T0 + 10 * DAY,
@@ -136,35 +101,28 @@ describe('StudentAr.noticeWait — просьба вернуться', () => {
       },
     });
 
-    expect(expectOk(student.noticeWait('return', true, false, AT))).toBe(
-      'unchanged',
-    );
-    expect(student.pullEvents()).toEqual([]);
+    expect(student.waitDays('return', false, AT)).toBeUndefined();
   });
 });
 
-describe('StudentAr.noticeWait — итог', () => {
-  it('ждёт итога — waitNoticed «outcome», дни от конца программы', () => {
-    const student = finished(T0 + 5 * DAY);
-
-    expectOk(student.noticeWait('outcome', true, true, T0 + 8 * DAY));
-
-    expect(student.pullEvents()).toEqual([
-      {
-        name: 'stream.student.waitNoticed',
-        payload: { ...REF, what: 'outcome', first: true, days: 3 },
-      },
-    ]);
+describe('StudentAr.waitDays — итог', () => {
+  it('ждёт итога — дни от конца программы', () => {
+    expect(finished(T0 + 5 * DAY).waitDays('outcome', true, T0 + 8 * DAY)).toBe(
+      3,
+    );
   });
 
-  it('итог поставлен до реакции — unchanged, событий нет', () => {
+  it('по снимку потока итога не ждёт (`awaitsOutcome` нет) — не ждёт', () => {
+    expect(
+      finished(T0 + 5 * DAY).waitDays('outcome', false, T0 + 8 * DAY),
+    ).toBeUndefined();
+  });
+
+  it('итог поставлен — не ждёт', () => {
     const student = record('advanced', {
       steps: [completed(STEP_1, T0, T0 + 5 * DAY)],
     });
 
-    expect(expectOk(student.noticeWait('outcome', true, false, AT))).toBe(
-      'unchanged',
-    );
-    expect(student.pullEvents()).toEqual([]);
+    expect(student.waitDays('outcome', false, AT)).toBeUndefined();
   });
 });

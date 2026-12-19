@@ -3,9 +3,10 @@ import { TEST_SCHOOL } from '@o-scl/assembly';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import {
   GetMyCampaignsUcDef,
+  GetWindowMissUcDef,
+  ListWindowMissersUcDef,
   type MyCampaignCard,
   PEER_REVIEW_TASK_KINDS,
-  ReviewCampaignEvents,
 } from '@o-scl/domain/peer-review/contract';
 import {
   GetRespondentViewUcDef,
@@ -18,10 +19,11 @@ import {
   GetStreamUcDef,
   GetStudentIdleUcDef,
   GetStudentProgressUcDef,
+  GetStudentWaitUcDef,
+  ListCaseWaitersUcDef,
   ListEnrollmentRequestsUcDef,
   STREAM_TASK_KINDS,
   type StreamWithRights,
-  StudentEvents,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef, TaskEvents } from '@o-scl/domain/task/contract';
@@ -1104,15 +1106,19 @@ const cardOf = async (card: CardCase): Promise<string> => {
   return renderer.screen(screen.view());
 };
 
+/** Доставленное: получатель и печать — как в Telegram. */
+type Delivered = { readonly recipient: string; readonly text: string };
+
 /**
- * Уведомление на событие: уведомитель приложения бота на коде набора, чтения —
- * ответы `kit`; получатель и печать единственного доставленного — как в
- * Telegram. Отказ, ошибка или пустая доставка — провал.
+ * Уведомления на события: уведомитель приложения бота на коде набора, чтения
+ * и получатели — ответы `kit`; ждёт, пока `done` по числу доставленных не
+ * скажет «всё». Отказ или ошибка в логе уведомителя — провал.
  */
-const deliveredOn = async (
+const deliveriesOn = async (
   kit: RuntimeKit,
-  envelope: ReturnType<typeof envelopeOf>,
-): Promise<{ recipient: string; text: string }> => {
+  envelopes: readonly ReturnType<typeof envelopeOf>[],
+  done: (count: number) => boolean | Promise<boolean>,
+): Promise<Delivered[]> => {
   const logger = new MemoryLogger();
   const bus = new InProcEventBus(logger);
   const delivered: DeliveredNotification[] = [];
@@ -1148,15 +1154,15 @@ const deliveredOn = async (
   });
   const stop = notifier.start();
   try {
-    bus.publish(envelope);
-    await waitUntil(() => delivered.length > 0 || logger.records.length > 0);
+    for (const envelope of envelopes) bus.publish(envelope);
+    await waitUntil(
+      async () => (await done(delivered.length)) || logger.records.length > 0,
+    );
   } finally {
     stop();
   }
   expect(logger.records).toEqual([]);
-  const [note] = delivered;
-  if (note === undefined) throw new Error('уведомление не доставлено');
-  return {
+  return delivered.map((note) => ({
     recipient: note.recipient,
     text: renderer.notification({
       notification: note.notification,
@@ -1165,7 +1171,17 @@ const deliveredOn = async (
       links: note.links,
       outlinks: note.outlinks ?? [],
     }),
-  };
+  }));
+};
+
+/** Единственное уведомление на событие; не доставлено — провал. */
+const deliveredOn = async (
+  kit: RuntimeKit,
+  envelope: ReturnType<typeof envelopeOf>,
+): Promise<Delivered> => {
+  const [note] = await deliveriesOn(kit, [envelope], (count) => count > 0);
+  if (note === undefined) throw new Error('уведомление не доставлено');
+  return note;
 };
 
 /** Печать уведомления на событие — {@link deliveredOn} без получателя. */
@@ -1466,50 +1482,119 @@ describe('снимки утренней сводки студенту и орг�
 });
 
 // Весть ждущему (SC-4) и закрытие окна отзывов (SC-6, шаг 3) — на настоящем
-// уведомителе: получатель — из события владельца, текст — образец spec.
+// уведомителе: события модуля задач (`reminded`, `expired`), получатели —
+// query владельца дела (`listCaseWaiters`, `listWindowMissers`), данные —
+// чтения от имени получателя; текст — образец spec.
 describe('снимки вестей утра: ждущему и о закрытом окне (SC-4, SC-6)', () => {
   const SUBJECT = '00000000-0000-4000-8000-0000000a0904';
+  const CAMPAIGN = '00000000-0000-4000-8000-0000000c0904';
+  /** Окно закрылось 21 дек. 09:00 по школе. */
+  const CLOSED_AT = Date.UTC(2026, 11, 21, 4);
+
+  const callsOf = (kit: RuntimeKit, uc: string) =>
+    kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
+
+  /** Дело окна исполнителя закрыто «истекло». */
+  const expiredOf = (kind: string, executorId: string) =>
+    envelopeOf(TaskEvents.expired, {
+      kind,
+      key: CAMPAIGN,
+      refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SUBJECT },
+      executorId,
+    });
+
+  /** Окно отзывов: не написали оба — получатель по исполнителю дела. */
+  const windowKit = () => {
+    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    kit.ucs.answer(ListWindowMissersUcDef, ({ input }) =>
+      ok([{ userId: (input as { executorId: string }).executorId }]),
+    );
+    // Данные — ментора: в тесте двух получателей сверяются получатели.
+    reply(kit, GetWindowMissUcDef, {
+      role: 'mentor',
+      streamId: STREAM,
+      subjectId: SUBJECT,
+      closedAt: CLOSED_AT,
+      written: 0,
+      total: 1,
+    });
+    reply(kit, GetStreamUcDef, STREAM_VIEW);
+    reply(kit, GetUsersByIdsUcDef, [profileOf(SUBJECT, 'Иван Петров')]);
+    return kit;
+  };
 
   test('SC-4: заявка в поток, первое напоминание ментору — весть подавшему', async () => {
     const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    reply(kit, ListCaseWaitersUcDef, [{ userId: STUDENT }]);
+    reply(kit, GetStudentWaitUcDef, { days: 3 });
     reply(kit, GetStreamUcDef, STREAM_VIEW);
 
     const note = await deliveredOn(
       kit,
-      envelopeOf(StudentEvents.waitNoticed, {
-        studentId: STUDENT_RECORD,
-        userId: STUDENT,
-        streamId: STREAM,
-        what: 'enrollment',
+      envelopeOf(TaskEvents.reminded, {
+        kind: STREAM_TASK_KINDS.enrollmentRequest,
+        key: STUDENT_RECORD,
+        refs: { studentId: STUDENT_RECORD, userId: STUDENT, streamId: STREAM },
+        executorId: MENTOR,
         first: true,
-        days: 3,
       }),
     );
 
     expect(note.recipient).toBe(STUDENT);
     expect(note.text).toMatchSnapshot();
+    expect(callsOf(kit, ListCaseWaitersUcDef.name)).toEqual([
+      {
+        kind: STREAM_TASK_KINDS.enrollmentRequest,
+        refs: { studentId: STUDENT_RECORD, userId: STUDENT, streamId: STREAM },
+      },
+    ]);
   });
 
   test('SC-6: окно закрылось 21 дек. 09:00 по школе, ментор не написал — ментору с именем подопечного', async () => {
-    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
-    reply(kit, GetStreamUcDef, STREAM_VIEW);
-    reply(kit, GetUsersByIdsUcDef, [profileOf(SUBJECT, 'Иван Петров')]);
+    const kit = windowKit();
 
     const note = await deliveredOn(
       kit,
-      envelopeOf(ReviewCampaignEvents.windowMissed, {
-        campaignId: '00000000-0000-4000-8000-0000000c0904',
-        userId: MENTOR,
-        role: 'mentor',
-        streamId: STREAM,
-        subjectId: SUBJECT,
-        closedAt: Date.UTC(2026, 11, 21, 4),
-        written: 0,
-        total: 1,
-      }),
+      expiredOf(PEER_REVIEW_TASK_KINDS.mentorReview, MENTOR),
     );
 
     expect(note.recipient).toBe(MENTOR);
     expect(note.text).toMatchSnapshot();
+  });
+
+  test('SC-6: ментор и студент одного окна не написали, дела истекли в одном прогоне — оба сообщения, отказов в логе нет', async () => {
+    const kit = windowKit();
+
+    const notes = await deliveriesOn(
+      kit,
+      [
+        expiredOf(PEER_REVIEW_TASK_KINDS.mentorReview, MENTOR),
+        expiredOf(PEER_REVIEW_TASK_KINDS.subjectReviews, SUBJECT),
+      ],
+      (count) => count >= 2,
+    );
+
+    expect(notes.map((note) => note.recipient).sort()).toEqual(
+      [MENTOR, SUBJECT].sort(),
+    );
+  });
+
+  test('чужой вид дела истёк — получателей нет: ни сообщения, ни отказа', async () => {
+    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    reply(kit, ListWindowMissersUcDef, []);
+
+    const notes = await deliveriesOn(
+      kit,
+      [expiredOf(STREAM_TASK_KINDS.enrollmentRequest, MENTOR)],
+      async () => {
+        if (callsOf(kit, ListWindowMissersUcDef.name).length === 0) {
+          return false;
+        }
+        await Bun.sleep(20);
+        return true;
+      },
+    );
+
+    expect(notes).toEqual([]);
   });
 });

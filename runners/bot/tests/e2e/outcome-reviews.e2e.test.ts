@@ -55,6 +55,8 @@ import { waitUntil } from '../helpers/wait-until';
 // Сверка при старте — `runJob` после `world.restart()`: перезапуск мира
 // пересобирает процесс бота, задания модулей в мире по расписанию не идут.
 
+/** Сообщение о закрытом окне без отзыва (SC-6, шаг 3) — начало; текст держит снимок. */
+const WINDOW_MISSED = '📋 Окно отзывов по потоку';
 const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2 (запись `f0f0…`)
 const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
 const MARINA_TG = 1007; // «Марина» — запись потока 2 (`f1f1…`)
@@ -441,8 +443,11 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
     clockOf(world).advance(7 * DAY + 60 * 60 * 1000);
     expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
-    // Прогон шлёт сообщения о закрытом окне — ждём покоя до нажатий.
+    // Прогон шлёт сообщения о закрытом окне — ждём покоя до нажатий. Оба не
+    // написали — каждому по одному (ревью Ф2, V1: окно не пишется, гонки нет).
     await world.settled();
+    expect(linesWith(andrey(), WINDOW_MISSED)).toHaveLength(1);
+    expect(linesWith(mentor(), WINDOW_MISSED)).toHaveLength(1);
     expect(await tasksOf(world, subjectReviews)).toMatchObject([
       { status: 'closed', outcome: 'expired' },
     ]);

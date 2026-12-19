@@ -12,6 +12,12 @@ export const StudentErrors = ErrorDef.define('STUDENT', {
     label: 'Студент не найден',
     description: 'Записи студента с таким идентификатором нет.',
   },
+  NOT_WAITING: {
+    kind: 'conflict',
+    label: 'Решение по этому делу уже принято',
+    description:
+      'Запись уже не ждёт решения ментора по делу: заявку, просьбу вернуться или итог уже решили.',
+  },
   ENROLLMENT_CLOSED: {
     kind: 'conflict',
     label: 'Набор на поток закрыт.',

@@ -19,11 +19,11 @@
 | Вид | Узлов |
 |---|---|
 | Агрегат | 2 |
-| UC | 8 |
-| Реакция на событие | 5 |
+| UC | 10 |
+| Реакция на событие | 4 |
 | Задание | 1 |
 | Доменное правило | 2 |
-| [Событие](events.md) | 4 |
+| [Событие](events.md) | 3 |
 | [Ошибка](errors.md) | 5 |
 
 ## Агрегат
@@ -42,9 +42,11 @@
 | [Мои кампании отзывов](getMyCampaigns.md) `getMyCampaigns` | Живые кампании отзывов, где пользователь — субъект окна или ментор потока: роль, как кончилась учёба, остаток окна и прогресс отзывов. | type: query; callers: user |
 | [Мой отзыв адресату](getMyReview.md) `getMyReview` | Текст моего отзыва адресату в кампании, если он уже написан. | type: query; callers: user |
 | [Поводы отзывов](getReviewOccasions.md) `getReviewOccasions` | Кампании отзывов по id: контекст, субъект, исход, ментор и момент итога — повод в карточке отзыва. | type: query; callers: user |
+| [Мои отзывы в окне к закрытию](getWindowMiss.md) `getWindowMiss` | Роль автора в окне отзывов, поток и субъект окна, момент закрытия и сколько отзывов написано из положенных; видит автор окна. | type: query; callers: user |
 | [Отзывы о человеке](listReviewsAbout.md) `listReviewsAbout` | Плоский список отзывов, адресованных указанному человеку; можно сузить потоком и ролью адресата. | type: query; callers: user |
 | [Факты отзывов скоупа](listScopeFacts.md) `listScopeFacts` | Есть ли в скоупе отзывы и сколько их. | type: query; callers: user |
 | [Отзывы скоупов](listScopeReviews.md) `listScopeReviews` | Отзывы списка скоупов по адресатам: группы в порядке первого появления, внутри — по времени создания. | type: query; callers: user |
+| [Кому сказать о закрытом окне](listWindowMissers.md) `listWindowMissers` | Исполнитель дела окна отзывов, закрытого сроком, если он написал не всем своим адресатам; дело другого вида или написано всё — пусто. | type: query; callers: system |
 
 ## Реакция на событие
 
@@ -53,7 +55,6 @@
 | <a id="closeLeftCampaign"></a>Закрыть окно отзывов об уходе вернувшегося `open-school/peer-review/closeLeftCampaign` | Когда ушедший студент возвращается в поток или снова записывается в него в наборе, окно отзывов о его уходе закрывается в этот момент; написанные отзывы остаются, новые в этом окне не принимаются. У новой записи окна об уходе нет — ничего не меняется. |  | → Подписана на: [Студент зачислен](../stream/events.md#student/enrolled), [Студент возвращён в поток](../stream/events.md#student/reinstated)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/er/close-left-campaign.er.ts`, `backend/peer-review/src/review-campaign/er/close-left-campaign.er.ts` |
 | <a id="closeReviewTasks"></a>Закрыть дела окна отзывов `open-school/peer-review/closeReviewTasks` | Когда ментор написал отзыв о подопечном, его задача закрывается как решённая; когда студент написал отзывы всем адресатам окна — его задача тоже; когда ушедший студент вернулся в поток или снова записался в него в наборе, обе задачи окна об уходе снимаются. |  | → Вызывает UC: [Закрыть задачи](../task/closeTasks.md)<br>→ Подписана на: [Отзыв записан впервые](events.md#review/created), [Студент зачислен](../stream/events.md#student/enrolled), [Студент возвращён в поток](../stream/events.md#student/reinstated) | `platform/domain/src/peer-review/review-campaign/er/close-review-tasks.er.ts`, `backend/peer-review/src/review-campaign/er/close-review-tasks.er.ts` |
 | <a id="createStudentCampaign"></a>Создать кампанию по судьбе студента `open-school/peer-review/createStudentCampaign` | Когда студент завершил модуль потока или ушёл с него, открывается окно отзывов о его судьбе для него самого и ментора; повтор того же вида судьбы для пары (поток, студент) кампанию не создаёт, а вернувшийся и завершивший студент получает окно «завершил» рядом с прежним окном «ушёл». Если к моменту создания ушедший уже снова записался в наборе или возвращён ментором, окно «ушёл» не открывается. |  | → Вызывает UC: [Состав потока](../stream/getStreamMembers.md)<br>→ Публикует: [Кампания отзывов создана](events.md#review-campaign/created)<br>→ Подписана на: [Студент ушёл с учёбы](../stream/events.md#student/abandoned), [Студент завершил модуль потока](../stream/events.md#student/completed)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/er/create-student-campaign.er.ts`, `backend/peer-review/src/review-campaign/er/create-student-campaign.er.ts` |
-| <a id="noticeWindowMissed"></a>Сообщить, что окно отзывов закрылось без отзыва `open-school/peer-review/noticeWindowMissed` | Когда окно отзывов закрылось сроком, а ментор не написал отзыв о подопечном или студент написал не всем адресатам, ему одному уходит сообщение о закрытии: окно закрылось, что не написано. Написавшему всё — ничего. |  | → Публикует: [Окно отзывов закрылось, отзыв не написан](events.md#review-campaign/windowMissed)<br>→ Подписана на: [Срок дела вышел](../task/events.md#task/expired)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/er/notice-window-missed.er.ts`, `backend/peer-review/src/review-campaign/er/notice-window-missed.er.ts` |
 | <a id="openReviewTasks"></a>Открыть дела окна отзывов `open-school/peer-review/openReviewTasks` | Когда открылось окно отзывов о судьбе студента потока, ментору открывается задача написать отзыв о подопечном, а самому студенту — написать отзывы ментору и соученикам. |  | → Вызывает UC: [Открыть задачи](../task/openTasks.md)<br>→ Подписана на: [Кампания отзывов создана](events.md#review-campaign/created) | `platform/domain/src/peer-review/review-campaign/er/open-review-tasks.er.ts`, `backend/peer-review/src/review-campaign/er/open-review-tasks.er.ts` |
 
 ## Задание

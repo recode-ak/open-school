@@ -39,7 +39,7 @@ export const STREAM_SELF_TOUCHED_TASK_KINDS: readonly string[] = [
 
 /**
  * Виды дел ментора, по напоминанию о которых ждущему уходит весть
- * (реакция `noticeWaiting`): вид дела → чего ждёт запись. Ключ и `refs`
+ * (получатели — `listCaseWaiters`): вид дела → чего ждёт запись. Ключ и `refs`
  * всех трёх — запись студента.
  */
 export const STREAM_WAIT_TASK_KINDS: Readonly<Record<string, WaitWhat>> = {

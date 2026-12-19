@@ -11,6 +11,7 @@ export {
   PEER_REVIEW_TASK_KINDS,
   PeerReviewTaskRefs,
 } from './peer-review-tasks.const';
+export type { WindowMiss } from './peer-review-tasks.types';
 /** Кто: описание UI, ввод отзыва. Зачем: пределы поля и тексты. */
 /** Кто: экраны отзывов. Зачем: роли автора и адресата по направлению — одно место. */
 export {
@@ -53,8 +54,8 @@ export {
 } from './review/uc/list-scope-reviews.uc';
 /**
  * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: сообщения о
- * закрытии окна). Зачем: тот же счёт написанного, что у реакции
- * `noticeWindowMissed`.
+ * закрытии окна). Зачем: тот же счёт написанного, что у чтения
+ * `listWindowMissers`.
  */
 export { CampaignFactsDqs } from './review-campaign/campaign-facts.dqs';
 export { REVIEW_WINDOW_DAYS } from './review-campaign/constants';
@@ -62,7 +63,6 @@ export { REVIEW_WINDOW_DAYS } from './review-campaign/constants';
 export { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign.er';
 export { CloseReviewTasksErDef } from './review-campaign/er/close-review-tasks.er';
 export { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
-export { NoticeWindowMissedErDef } from './review-campaign/er/notice-window-missed.er';
 export { OpenReviewTasksErDef } from './review-campaign/er/open-review-tasks.er';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
 export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
@@ -84,6 +84,10 @@ export {
   GetReviewOccasionsUcDef,
   type ReviewOccasions,
 } from './review-campaign/uc/get-review-occasions.uc';
+/** Кто: уведомление о закрытом окне (UI). Зачем: что у автора не написано к закрытию. */
+export { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
+/** Кто: уведомление о закрытом окне (UI). Зачем: кому оно — не написавшим. */
+export { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */
 export {
   type CampaignAuthorRole,

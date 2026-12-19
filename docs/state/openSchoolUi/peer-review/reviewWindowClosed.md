@@ -10,12 +10,13 @@
 
 ## Получатели
 
-из payload события, поля `userId`
+выход UC [Кому сказать о закрытом окне](../../open-school/peer-review/listWindowMissers.md) (ребро `recipients`), вход: `executorId` ← payload `executorId`, `kind` ← payload `kind`, `refs` ← payload `refs`; поля выхода `userId`
 
 ## Связи
 
-- → Уведомляется событием: [Окно отзывов закрылось, отзыв не написан](../../open-school/peer-review/events.md#review-campaign/windowMissed)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Уведомляется событием: [Срок дела вышел](../../open-school/task/events.md#task/expired)
+- → Читает UC: [Мои отзывы в окне к закрытию](../../open-school/peer-review/getWindowMiss.md), [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Получатели из UC: [Кому сказать о закрытом окне](../../open-school/peer-review/listWindowMissers.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства

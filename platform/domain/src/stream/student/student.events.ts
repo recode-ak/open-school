@@ -1,7 +1,7 @@
 import { EventDef, F } from 'dmg-core';
 import * as v from 'valibot';
 import { AbandonDetailsVo, MODULE_OUTCOMES } from './student.state';
-import { SessionSummaryVo, WaitWhatVo } from './student.types';
+import { SessionSummaryVo } from './student.types';
 
 /**
  * События студента потока. Публикует UoW агрегата `StudentAr`; отметки
@@ -146,19 +146,6 @@ export const StudentEvents = EventDef.define('stream.student', {
       userId: F.uuid('пользователя'),
       streamId: F.uuid('потока'),
       reason: F.string('Причина отказа'),
-    }),
-  },
-  waitNoticed: {
-    label: 'Ждущему: ментору напомнили о его деле',
-    description:
-      'Ментору напомнили утренней сводкой о деле записи — заявке в идущий поток, просьбе вернуться или итоге, — а запись всё ещё ждёт решения: first — первое напоминание по делу, days — полных суток от «ждёт с» (подача заявки, просьбы, конец программы). Публикует реакция noticeWaiting; потребитель — весть ждущему.',
-    payload: v.object({
-      studentId: F.uuid('записи студента'),
-      userId: F.uuid('ждущего'),
-      streamId: F.uuid('потока'),
-      what: WaitWhatVo,
-      first: F.boolean('первое напоминание ментору по этому делу'),
-      days: F.int('полных суток от «ждёт с»'),
     }),
   },
   inactivityWarning: {

@@ -75,7 +75,6 @@ import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-r
 import { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 import { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
 import { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
-import { NoticeWaitingErDef } from './student/er/notice-waiting.er';
 import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
 import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 import { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
@@ -101,10 +100,12 @@ import { GetStudentHistoryUcDef } from './student/uc/get-student-history.uc';
 import { GetStudentIdleUcDef } from './student/uc/get-student-idle.uc';
 import { GetStudentInStreamUcDef } from './student/uc/get-student-in-stream.uc';
 import { GetStudentProgressUcDef } from './student/uc/get-student-progress.uc';
+import { GetStudentWaitUcDef } from './student/uc/get-student-wait.uc';
 import { GetUserStudyUcDef } from './student/uc/get-user-study.uc';
 import { KeepAlumniUcDef } from './student/uc/keep-alumni.uc';
 import { KeepStudentUcDef } from './student/uc/keep-student.uc';
 import { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
+import { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
@@ -175,6 +176,8 @@ export const StreamModuleDef = ModuleDef.define({
     GetStudentProgressUcDef,
     GetStudentHistoryUcDef,
     GetStudentIdleUcDef,
+    GetStudentWaitUcDef,
+    ListCaseWaitersUcDef,
     KeepStudentUcDef,
     TakePauseUcDef,
     AcceptGroupLeaveUcDef,
@@ -228,7 +231,6 @@ export const StreamModuleDef = ModuleDef.define({
     CloseIdleTasksErDef,
     OpenOutcomeDueTaskErDef,
     CloseOutcomeDueTaskErDef,
-    NoticeWaitingErDef,
     CloseStartDueTaskErDef,
     SyncStartDueTaskErDef,
     OpenCompletableTaskErDef,

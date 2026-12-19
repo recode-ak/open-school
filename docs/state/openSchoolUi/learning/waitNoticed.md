@@ -10,12 +10,13 @@
 
 ## Получатели
 
-из payload события, поля `userId`
+выход UC [Кто ждёт по делу](../../open-school/stream/listCaseWaiters.md) (ребро `recipients`), вход: `kind` ← payload `kind`, `refs` ← payload `refs`; поля выхода `userId`
 
 ## Связи
 
-- → Уведомляется событием: [Ждущему: ментору напомнили о его деле](../../open-school/stream/events.md#student/waitNoticed)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md)
+- → Уведомляется событием: [Исполнителю напомнили о деле](../../open-school/task/events.md#task/reminded)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Сколько ждёт запись](../../open-school/stream/getStudentWait.md)
+- → Получатели из UC: [Кто ждёт по делу](../../open-school/stream/listCaseWaiters.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства

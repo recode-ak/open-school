@@ -76,30 +76,31 @@
 
 ## Сдача
 
-Коммиты: `94ec4e169` (весть ждущему, закрытие окна, хаб с датой, обход в 09:00), `92afd90ad` («учёба ещё не начата», С1-A; текст ментору, С2-B), последний — мутации, уведомления в приложении бота, сдача. `CI=true bun run check` — pass, 7615 тестов (Ф1 — 7535), 32 с. Мутации — [mutations.md](../mutations.md): 302 → 72 выживших, из них 7 закрыты тестами, 64 ложных, 1 оставлен; виды и Def UI со снимками бота — 135 → 40, 2 закрыты, 38 ложных.
+Коммиты: `94ec4e169` (весть ждущему, закрытие окна, хаб с датой, обход в 09:00), `92afd90ad` («учёба ещё не начата», С1-A; текст ментору, С2-B), `4ce31e4c7` (мутации, уведомления в приложении бота, сдача), `a8bccef24` (правки ревью V2–V6, V9), последний — правка ревью V1/V8 (вести без записи агрегатов). `CI=true bun run check` — pass, 7635 тестов (Ф1 — 7535), 26–28 с; подряд — см. «Правки ревью», V2. Мутации — [mutations.md](../mutations.md): 302 → 72 выживших, из них 7 закрыты тестами, 64 ложных, 1 оставлен; виды и Def UI со снимками бота — 135 → 40, 2 закрыты, 38 ложных.
 
 ### Сделано
 
 - **`task`:** событие `TaskEvents.expired { kind, key, refs, executorId }` — выпускает `TaskAr.expire` (переход `close`), задание `remindTasks` его публикует; `TaskReminders` — в контракте (для скрипта).
-- **`stream`, весть ждущему (SC-4):** `StudentEvents.waitNoticed { studentId, userId, streamId, what, first, days }`; вопрос агрегата `StudentAr.waitingSince(what, awaitsOutcome)` и `noticeWait(…)`; ER `noticeWaiting` на `TaskEvents.reminded` (виды `STREAM_WAIT_TASK_KINDS`; «ждёт итога» — `StudentProgressDqs` по снимку потока, только для `outcome`). Уведомление `waitNoticed` (UI `learning`): тексты SC-4 по `what` и `first`, без названия — без него.
+- **`stream`, весть ждущему (SC-4):** вопросы агрегата `StudentAr.waitingSince(what, awaitsOutcome)` и `waitDays(what, awaitsOutcome, at)` — без изменения состояния; чтение системы `listCaseWaiters` (получатели: вид дела → `STREAM_WAIT_TASK_KINDS`, запись из `refs`, «ждёт итога» — `StudentProgressDqs`) и чтение студента `getStudentWait` (сутки, `canSeeWait`, не ждёт — `NOT_WAITING`). Уведомление `waitNoticed` (UI `learning`) — на `TaskEvents.reminded`, получатели `from: 'query'`; тексты SC-4 по `what` и `first`, без названия — без него.
 - **Хаб «Моей учёбы» (SC-5):** `StudyRecord.waitingSince`; заявка и «программа пройдена» — с датой в зоне человека, ушедший с просьбой вернуться — строка «⏳ Ты попросился обратно {d} — ждёт решения ментора, бот напишет.» (`listOwnStudents.returnAskedAt`).
 - **`openOutcomeDueTask` на `reinstated`** (SC-10, D-DEBT-55 п. 1): только если запись ждёт итога, тихо; D-DEBT-55 снят.
 - **Обход простоя в 09:00 (SC-7):** `INACTIVITY_SWEEP_AT = { hour: 4, minute: 0 }`; 25 тестов цепочки переписаны на 04:00 UTC; тексты и даты в снимках не сдвинулись.
 - **«Учёба ещё не начата» (SC-8, С1-A):** `StreamState.launchedAt` (необязательное, ставит `StreamAr.activate`, наружу не отдаётся); цепочка: `activeSince` = `launchedAt` и занятий нет → отметка студенту на первом обходе после суток от запуска (`WARN_NOT_STARTED_AFTER_DAYS = 1`); `getStudentIdle.notStartedDays` — сутки от запуска вверх; `studyStalledTask` — вид «не начинал» (`data.view`, ветка `by`), конец паузы важнее; снимки карточки и «Нового дела» — дословно SC-8.
-- **Окно отзывов (SC-6, шаг 3, В4):** `ReviewCampaignEvents.windowMissed`, `ReviewCampaignAr.noticeMissed`, ER `noticeWindowMissed` на `TaskEvents.expired`; уведомление `reviewWindowClosed` (UI `peer-review`): студенту «Отзыв ментору не написан.» / «Написано: N из M.», ментору «Отзыв о подопечном не написан: {имя}.» (С2-B).
+- **Окно отзывов (SC-6, шаг 3, В4):** вопросы `ReviewCampaignAr.missedBy` и `missOf` — без изменения состояния; чтение системы `listWindowMissers` (получатели) и чтение автора `getWindowMiss` (роль, поток, субъект, закрытие, написано из скольких); уведомление `reviewWindowClosed` (UI `peer-review`) — на `TaskEvents.expired`, получатели `from: 'query'`: студенту «Отзыв ментору не написан.» / «Написано: N из M.», ментору «Отзыв о подопечном не написан: {имя}.» (С2-B).
 - **Уведомления в приложении бота:** `waitNoticed` и `reviewWindowClosed` внесены в `OpenSchoolBotUiAppDef.notifications` — без этого бот их не слал бы (нашли снимки SC-4/SC-6 на настоящем уведомителе при разборе мутантов получателя).
 - **Скрипт** `scripts/tasks-touches.ts` (только чтение): на ближайший прогон `remindTasks` — закрытия по сроку, сообщения окон, сводки, вести ждущим (по видам, первые); 5 тестов.
 - **Знание:** `platform/domain/docs/task.md` (§ 3–5, 7), `stream.md` (весть, реакция итога, обход 04:00, «не начинал», `launchedAt`), `peer-review.md`; `platform/ui/docs/learning.md`, `peer-review.md`; `docs/roadmap/tasks-system.md` (открытые вопросы 1–3 сняты); D-DEBT-55 снят; `docs/state/`.
 
 ### Отступления
 
-- `waitNoticed` несёт `studentId` (нужно уведомлению и сверке), а не только `userId`, `streamId`.
-- `windowMissed` несёт `closedAt` (момент), а не `closedOn`: день по зоне человека считает код уведомления (D-90). Вместо `missing` — `role`, `subjectId`, `written`, `total`; имя подопечного читает уведомление.
+- Событий `StudentEvents.waitNoticed` и `ReviewCampaignEvents.windowMissed` и реакций `noticeWaiting`, `noticeWindowMissed` из контракта брифа нет (ревью Ф2, V1/V8, решение координатора — вариант A): уведомления слушают события задач, получателей дают чтения системы владельца, данные — чтения от имени получателя.
+- `getWindowMiss` отдаёт момент закрытия, а не `closedOn`: день по зоне человека считает код уведомления (D-90). Имя подопечного читает уведомление.
 - `returnAskedAt` — в выходе `listOwnStudents`, не в `StudentView` (вид публичный).
 - Примеры уведомлений без названия потока (`noTitle`) — сверх образцов: чтение потока может не пройти.
 - Признак «не начинал» — в чтении (`getStudentIdle.notStartedDays`), а не в событии `inactivityWarning`: карточка дела читает простой сама, текст растёт с днями.
 - `launchedAt` не в `StreamView`: потребитель один — цепочка простоя (`StudentIdleFacts`).
 - Данные `studyStalledTask`: новое поле `view` (`pauseEnded` | `notStarted`) — ветка из трёх видов (вложенных веток нет, D-UI-201); `pauseEndedOn` остался для подстановки.
+- **Ночной порог (ревью V3, принято координатором):** у занимавшихся ночью порог, пересечённый между 00:00 и 09:00 школы, даёт дело «Учёба стоит» и «📅» на день раньше, чем при обходе в полночь: активность 10 дек. 05:00 школы — дело 13 дек. 09:00 (было 14 дек.), предупреждение 9 янв. (было 10 янв.) — ближе к настоящим суткам простоя. Тест — `student.ar.test.ts`, «ночная активность и обход в 09:00 (V3)».
 - Конец паузы в 19:00 UTC обрабатывается следующим обходом — через 9 ч (принято координатором, spec § 3 SC-6, § 6); ранний порог (00:00–09:00 школы) срабатывает в 09:00 того же дня.
 - Контракты `task`, `stream`, `peer-review` экспортируют то, что читает скрипт (ARC-04); `frontend/peer-review/logic` объявил `@o-scl/kernel` (ARC-14), `bun.lock` — `--lockfile-only`.
 
@@ -108,7 +109,7 @@
 Запуск до кода, по слоям; строки — из вывода `bun test`:
 
 - **`task` домен:** `43 pass / 1 fail` (`expire` — событие `expired`); `RemindTasksJob` `6 pass / 1 fail`.
-- **`stream` домен:** `StudentAr.noticeWait` — `0 pass / 9 fail`; «не начинал» и `launchedAt` — `107 pass / 4 fail` (2 — `student.ar.not-started`, `activate`, разбор записи потока).
+- **`stream` домен:** `StudentAr.noticeWait` — `0 pass / 9 fail` (заменён вопросом `waitDays`, см. «Правки ревью»); «не начинал» и `launchedAt` — `107 pass / 4 fail` (2 — `student.ar.not-started`, `activate`, разбор записи потока).
 - **`peer-review` домен:** `noticeMissed` — `22 pass / 5 fail`.
 - **Прикладной:** `NoticeWaitingEr`, `NoticeWindowMissedEr` — `error: Cannot find module`; `OpenOutcomeDueTaskEr` (`reinstated`) — `3 pass / 3 fail`; `ListOwnStudentsUc` — `4 pass / 1 fail`; `GetStudentIdleUc` — `18 pass / 1 fail` (схема выхода срезала поле).
 - **UI:** коды уведомлений — `error: TODO: реализовать загрузку` (2 и 4 теста); вид хаба — `15 pass / 3 fail`, код хаба — `102 pass / 3 fail`; `studyStalledTask` «не начинал» — `26 pass / 2 fail`; снимки — `CI=true`: `Snapshot creation is disabled in CI environments` (весть — 8, окно — 5, хаб — 3, SC-8 — 2, SC-4/SC-6 на уведомителе — 2, до них — `уведомление не доставлено`: уведомлений не было в приложении бота); текст ментору С2 — `596 pass / 1 fail`.
@@ -117,13 +118,30 @@
 
 ### Убыль тестов
 
-Удалённых нет. Переписаны 25 тестов цепочки простоя и пауз на час обхода 04:00 UTC (`student.ar*.test.ts`, `get-student-idle.uc.test.ts`, `take-pause.uc.test.ts`, `scripts/pause-preview.test.ts`, `scripts/lapse-preview.test.ts`) — то же поведение, новые моменты; тексты и даты дней в снимках прежние. Тест `expire` и «истёкшее без событий» `RemindTasksJob` теперь ждут событие `expired`; «`activate`» — ещё и `launchedAt`.
+После правки V1/V8 удалены тесты реакций `notice-waiting.er.test.ts` (9) и `notice-window-missed.er.test.ts` (5) вместе с реакциями: что защищали (вид дела, запись или окно из `refs`, «ждёт итога» по снимку, счёт написанного, решено — ничего, чужой вид — ничего) → `list-case-waiters.uc.test.ts` (7), `get-student-wait.uc.test.ts` (5), `list-window-missers.uc.test.ts` (4), `get-window-miss.uc.test.ts` (4); событие и запись агрегата — больше не поведение (нет записи — проверяется «запись не пишется»). Тесты `noticeWait` и `noticeMissed` переписаны на вопросы `waitDays` (10) и `missedBy`/`missOf` (8). До правки удалённых не было. Переписаны 25 тестов цепочки простоя и пауз на час обхода 04:00 UTC (`student.ar*.test.ts`, `get-student-idle.uc.test.ts`, `take-pause.uc.test.ts`, `scripts/pause-preview.test.ts`, `scripts/lapse-preview.test.ts`) — то же поведение, новые моменты; тексты и даты дней в снимках прежние. Тест `expire` и «истёкшее без событий» `RemindTasksJob` теперь ждут событие `expired`; «`activate`» — ещё и `launchedAt`.
 
 ### Пробелы
 
 - **Формат хранения потока:** `StreamState.launchedAt` — новое необязательное поле (С1-A, миграции нет); гейт подсказал взгляд data-keeper. Откат: прежний код поле отбрасывает при разборе и теряет при записи — после повторной выкатки поток без `launchedAt` получает прежнее правило 3-го дня (plan § 5). Потоки, запущенные до выкатки, правила «не начинал» не получают.
 - **Уведомление вне приложения:** нет проверки «уведомление набора не подключено ни к одному приложению UI» — пропуск нашёлся только тестом на настоящем уведомителе. Заявку не подаю (D-DEBT-58: не на каждый случай) — решение за координатором.
-- **Скрипт, ветка «итог»:** фикстура не содержит записи, ждущей итога; правило то же, что у `NoticeWaitingEr` (там покрыто).
+- **Скрипт, ветка «итог»:** фикстура не содержит записи, ждущей итога; правило то же, что у `listCaseWaiters` (там покрыто).
+- **Мутации** в `mutations.md` — по коммиту `92afd90ad`, до правок ревью; код V1/V8 (`waitDays`, `missedBy`, четыре чтения, два кода уведомлений) мутациями не прогонялся.
+- **Нестабильный чужой тест:** `runners/assembly/tests/open-school-app.oplog.test.ts:115` («прогон пишет лог…») упал в первом из шести прогонов `check` (`SyntaxError: JSON Parse error: Unterminated string`): читает лог операций, пока реакции его дописывают. Файл этой работой не тронут — сообщаю, не правлю.
 - **Скрипт, `first` при двух исполнителях одного дела** в одном прогоне может посчитаться дважды (отчёт — оценка).
 - `mentorTold` `>` → `>=` после переноса часа тестами не различим (обход теперь не совпадает с концом суток).
 - `scripts/pause-preview.ts`, текст «в первую ночь» — не тронут (скрипт другого выпуска).
+
+### Правки ревью
+
+[reviews/f2-review.md](../reviews/f2-review.md), вердикт «вернуть»; решения — координатора.
+
+- **V1 (блокировало, вариант A).** Реакция `dmg-core` события без записи агрегата выпустить не может (`Aggregate.change` поднимает версию, `UnitOfWork.commit` публикует только события зарегистрированных). Поэтому `reviewWindowClosed` слушает `TaskEvents.expired`, получатели — `listWindowMissers` (`system`, вход из payload, вопрос `ReviewCampaignAr.missedBy`), данные — `getWindowMiss` от имени получателя. `windowMissed`, `noticeWindowMissed`, `noticeMissed` убраны; окно не пишется. Тесты: оба не написали в одном прогоне → оба сообщения на настоящем уведомителе, лог пуст (`open-school-bot-task-cards.test.ts`); чужой вид → ни сообщения, ни отказа; Е-8 — по одному сообщению Андрею и ментору.
+- **V8 (та же гонка у вести ждущему, найдена при разборе V1).** `noticeWait` писал запись студента ради события — в ту же минуту 04:00 UTC её мог изменить обход простоя. Тот же вариант A: `waitNoticed` на `TaskEvents.reminded`, получатели — `listCaseWaiters` (вопрос `StudentAr.waitDays`, чужой вид → `[]`), сутки — `getStudentWait`; `StudentEvents.waitNoticed`, `noticeWaiting`, `noticeWait` убраны. Тест в сборке (`tasks.e2e.test.ts`, «Весть ждущему: сводка ментору и обход в одну минуту»): `remindTasks` и `inactivitySweep` разом — гостю весть, ментору сводка, версия записи гостя та же. На прежнем коде не запускался (там версия поднималась бы `noticeWait` — тест бы упал).
+- **V2.** Е-8 ждёт покоя (`world.settled()`) после `runJob` и проверяет сообщения шага 3 у обоих. `CI=true bun run check` шесть раз подряд: 1-й — 7634 / 1 fail (чужой `open-school-app.oplog.test.ts`, см. «Пробелы»), 2–6-й — 7635 pass / 0 fail, 26–28 с; файл Е-8 отдельно трижды — 8 / 0.
+- **V3.** Принято (см. «Отступления»); тест ночной активности — дело 13 дек., «📅» 9 янв.
+- **V4.** Скрипт зовёт вопросы агрегатов — `missedBy`/`missOf` и `waitDays`, копии правил нет; тесты скрипта — 5.
+- **V5.** Строка «Программа пройдена без даты» из «Отступлений» снята: дата есть, без даты — только запись без момента ожидания.
+- **V6.** Геттер `StreamAr.launchedAt()` заменён вопросом `isLaunchedAt(t)`; факты простоя несут признак `fromLaunch` (`StudentIdleFacts` по `activeSince` записи), сутки «не начинал» — от `activeSince`. Красный: `101 pass / 5 fail`.
+- **V7 (заметка).** Ветка `if (noticed) uow.register` ушла вместе с реакциями; «тихо» по имени события в `OpenOutcomeDueTaskEr` осталось.
+- **V9.** Тест «не начинал» с занятием без отметки шага (зелёный сразу — закрывает пробел покрытия); «принят в идущий поток» — в тесте фактов (`StudentIdleFacts`).
+- **Красный запуск правки V1/V8:** домен — вопросы `waitDays` `0 pass / 10 fail`, `missedBy`/`missOf` `22 pass / 8 fail`; прикладной — четыре чтения `error: Cannot find module`; коды уведомлений — `waitNoticed` `0 pass / 3 fail`, `reviewWindowClosed` `0 pass / 5 fail`; снимки SC-4/SC-6 — прежние тексты (`CI=true` зелёный без `-u`).

@@ -148,7 +148,6 @@ export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-r
 export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
 export { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
-export { NoticeWaitingErDef } from './student/er/notice-waiting.er';
 export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
 export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 export { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
@@ -218,10 +217,12 @@ export {
   GetStudentProgressUcDef,
   type StudentProgress,
 } from './student/uc/get-student-progress.uc';
+export { GetStudentWaitUcDef } from './student/uc/get-student-wait.uc';
 export { GetUserStudyUcDef } from './student/uc/get-user-study.uc';
 export { KeepAlumniUcDef } from './student/uc/keep-alumni.uc';
 export { KeepStudentUcDef } from './student/uc/keep-student.uc';
 export { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
+export { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';

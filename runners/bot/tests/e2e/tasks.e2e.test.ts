@@ -6,10 +6,15 @@ import { TEST_SCHOOL } from '@o-scl/assembly';
 import {
   ApproveEnrollmentRequestUcDef,
   GetStudentInStreamUcDef,
+  InactivitySweepJobDef,
   StreamModuleDef,
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream/contract';
-import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
+import {
+  ListMyTasksUcDef,
+  RemindTasksJobDef,
+  TaskModuleDef,
+} from '@o-scl/domain/task/contract';
 import {
   GroupOutsiderExcludedNotificationDef,
   GroupOutsidersScreenDef,
@@ -456,6 +461,48 @@ describe('«Мои задачи»: дни ожидания идут по час�
   });
 });
 
+// Весть ждущему (SC-4) в сборке: утренняя сводка напомнила ментору о заявке —
+// гостю «ещё ждёт». Запись студента весть не пишет (ревью Ф2, V1/V8): обход
+// простоя в ту же минуту ей не мешает, версия записи та же.
+describe('Весть ждущему: сводка ментору и обход в одну минуту (BotWorld)', () => {
+  let world: BotWorld;
+
+  const guest = () => world.person(GUEST_ENROLL_TG);
+  const mentor = () => world.person(MENTOR_TG);
+
+  beforeEach(async () => {
+    world = await BotWorld.create('tasks-wait-noticed-e2e', { clock: {} });
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  test('заявка ждёт 4 сут: remindTasks и inactivitySweep разом — гостю весть, ментору сводка, запись гостя не переписана', async () => {
+    await requestActive(guest());
+    await waitUntil(() => linesWith(mentor(), NEW_CASE).length > 0);
+    await world.settled();
+    const before = (await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM))
+      ?.version;
+    expect(before).toBeNumber();
+
+    world.app.clock?.advance(4 * 24 * 60 * 60 * 1000);
+    const [reminded, swept] = await Promise.all([
+      world.app.runJob(TaskModuleDef, RemindTasksJobDef),
+      world.app.runJob(StreamModuleDef, InactivitySweepJobDef),
+    ]);
+    expectOk(reminded);
+    expectOk(swept);
+    await world.settled();
+
+    expect(linesWith(guest(), WAIT_NOTICED)).toHaveLength(1);
+    expect(linesWith(mentor(), REMINDER_ONE)).toHaveLength(1);
+    expect(
+      (await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM))?.version,
+    ).toBe(before);
+  });
+});
+
 /** Адрес «Моих задач» с параметрами строки итога прежней версии экрана. */
 const OLD_MY_TASKS_PARAMS = {
   decidedKind: 'groupJoinRequest',
@@ -623,6 +670,10 @@ const ACTIVE_ROW = '🔵 JS Core — Поток 2';
 const ACTIVE_STREAM = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
 const ENROLL = '📝 Записаться';
 const NEW_CASE = '📋 Новое дело';
+/** Весть ждущему (SC-4) — её хвост, текст держит снимок примеров. */
+const WAIT_NOTICED = 'бот напомнил ментору';
+/** Утренняя сводка одним делом. */
+const REMINDER_ONE = '📋 Ждёт тебя';
 const NEW_CASE_REQUEST =
   '📋 Новое дело: Гость просится в поток «JS Core — Поток 2».';
 const TO_TASK = '▶️ К задаче';

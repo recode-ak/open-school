@@ -180,7 +180,7 @@ afterEach(() => data.dispose());
 
 describe('TasksTouches.run', () => {
   it('отчёт на ближайшие 04:00 UTC: закрытия, сообщения окон, сводки, вести ждущим', async () => {
-    const { io, out } = memoryIo();
+    const { io, out, err } = memoryIo();
 
     const code = await TasksTouches.run(
       ['--at', new Date(AT).toISOString()],
@@ -188,6 +188,7 @@ describe('TasksTouches.run', () => {
       io,
     );
 
+    expect(err).toEqual([]);
     expect(code).toBe(0);
     expect(out).toEqual([
       `Прогон remindTasks ${new Date(RUN).toISOString()}`,

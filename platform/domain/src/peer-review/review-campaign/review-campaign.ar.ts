@@ -9,6 +9,7 @@ import {
   type Timestamp,
 } from 'dmg-core';
 import * as v from 'valibot';
+import type { WindowMiss } from '../peer-review-tasks.types';
 import {
   type CampaignAuthorRole,
   FATE_KIND_OF_OUTCOME,
@@ -179,38 +180,33 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
   }
 
   /**
-   * Дело автора закрыто «истекло»: окно закрыто к `at`, а автор написал
-   * `written` из своих адресатов — меньше всех — событие `windowMissed` (роль,
-   * сколько из скольких, момент закрытия). Окно открыто, не автор окна или
-   * написано всё — `'unchanged'` без записи и события.
+   * Окно закрыто к `at`, а автор окна написал `written` из своих адресатов —
+   * меньше всех: ему сообщение о закрытом окне (В4-A). Вопрос без изменения
+   * состояния — окно не пишется: сообщения двум авторам одного окна идут
+   * независимо (ревью Ф2, V1). Не автор, окно открыто или написано всё — нет.
    */
-  noticeMissed(
-    userId: string,
-    written: number,
-    at: Timestamp,
-  ): Result<'noticed' | 'unchanged', never> {
+  missedBy(userId: string, written: number, at: Timestamp): boolean {
+    const miss = this.missOf(userId, written);
+    return miss !== undefined && this.isExpired(at) && written < miss.total;
+  }
+
+  /**
+   * Что у автора окна с отзывами: роль, поток и субъект окна, момент закрытия,
+   * написано `written` из скольких адресатов — данные сообщения о закрытом
+   * окне. Не автор окна — `undefined`.
+   */
+  missOf(userId: string, written: number): WindowMiss | undefined {
     const role = this.authorRoleOf(userId);
-    const total = this.targetIdsFor(userId).length;
-    if (!this.isExpired(at) || role === undefined || written >= total) {
-      return ok('unchanged');
-    }
+    if (role === undefined) return undefined;
     const { scopeId, subjectId, expiresAt } = this.state;
-    this.change(at, (_draft, emit) => {
-      emit(
-        ReviewCampaignEvents.windowMissed.make({
-          campaignId: this.uuid,
-          userId,
-          role,
-          streamId: scopeId,
-          subjectId,
-          closedAt: expiresAt,
-          written,
-          total,
-        }),
-      );
-      return ok();
-    });
-    return ok('noticed');
+    return {
+      role,
+      streamId: scopeId,
+      subjectId,
+      closedAt: expiresAt,
+      written,
+      total: this.targetIdsFor(userId).length,
+    };
   }
 
   // ── Вопросы: каркас и payload ──

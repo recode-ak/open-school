@@ -1,5 +1,10 @@
-import { ReviewCampaignEvents } from '@o-scl/domain/peer-review/contract';
+import {
+  GetWindowMissUcDef,
+  ListWindowMissersUcDef,
+  PEER_REVIEW_TASK_KINDS,
+} from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { TaskEvents } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -9,24 +14,34 @@ import {
 } from '../../streams/shared/inactivity-data';
 import { reviewCount } from './review-data';
 
-/** Payload примеров: получатель, окно и счёт (D-UI-183). */
+/** Payload примеров: дело окна студента, закрытое «истекло» (D-UI-183). */
 const EXAMPLE_PAYLOAD = {
-  campaignId: '00000000-0000-4000-8000-0000000e0401',
-  userId: '00000000-0000-4000-8000-0000000e0402',
-  role: 'subject',
-  streamId: '00000000-0000-4000-8000-0000000e0403',
-  subjectId: '00000000-0000-4000-8000-0000000e0402',
-  closedAt: Date.UTC(2026, 11, 21, 10),
-  written: 0,
-  total: 1,
-} as const;
+  kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
+  key: '00000000-0000-4000-8000-0000000e0401',
+  refs: {
+    campaignId: '00000000-0000-4000-8000-0000000e0401',
+    streamId: '00000000-0000-4000-8000-0000000e0403',
+    subjectId: '00000000-0000-4000-8000-0000000e0402',
+  },
+  executorId: '00000000-0000-4000-8000-0000000e0402',
+};
+
+/** Payload примеров ментора: его дело того же окна. */
+const MENTOR_PAYLOAD = {
+  ...EXAMPLE_PAYLOAD,
+  kind: PEER_REVIEW_TASK_KINDS.mentorReview,
+  executorId: '00000000-0000-4000-8000-0000000e0404',
+};
 
 const TITLE = 'Fullstack JavaScript — осень';
 const CLOSED_ON = '21 дек.';
 
 /**
  * Окно отзывов закрылось, а человек написал не всем (SC-6 шаг 3, В4-A): в
- * 09:00 после закрытия — ему одному, без кнопок. Студенту с одним адресатом
+ * 09:00 после закрытия — ему одному, без кнопок. Событие — дело окна
+ * закрыто «истекло» (`task.task.expired`); получатель — исполнитель, если
+ * написал не всем (`listWindowMissers`, окно не пишется — ментор и субъект
+ * одного окна получают оба); что не написано — `getWindowMiss` от его имени. Студенту с одним адресатом
  * (ментором) — «Отзыв ментору не написан.», с несколькими — «Написано: N из
  * M.»; ментору — что отзыв о подопечном не написан, с именем. День закрытия —
  * в зоне человека (D-90), без года. Название потока и имя подопечного
@@ -38,9 +53,14 @@ export const ReviewWindowClosedNotificationDef = NotificationDef.define({
   label: 'Окно отзывов закрылось',
   description:
     'Ментору или студенту, который не написал все свои отзывы, сообщают, что окно отзывов по потоку закрылось и в какой день: ментору — что отзыв о подопечном не написан, студенту — что отзыв ментору не написан или сколько написано из скольких. Написавшему всё сообщения нет; кнопок нет.',
-  event: ReviewCampaignEvents.windowMissed,
-  recipients: { from: 'payload', fields: ['userId'] },
-  reads: [GetStreamUcDef, GetUsersByIdsUcDef],
+  event: TaskEvents.expired,
+  recipients: {
+    from: 'query',
+    uc: ListWindowMissersUcDef,
+    input: { kind: 'kind', refs: 'refs', executorId: 'executorId' },
+    fields: ['userId'],
+  },
+  reads: [GetWindowMissUcDef, GetStreamUcDef, GetUsersByIdsUcDef],
   data: v.object({
     closedOn: v.pipe(
       v.string(),
@@ -78,7 +98,7 @@ export const ReviewWindowClosedNotificationDef = NotificationDef.define({
     subjectSome: {
       label: 'Студент, написал не всем',
       description: 'Адресатов трое, написан один отзыв.',
-      payload: { ...EXAMPLE_PAYLOAD, written: 1, total: 3 },
+      payload: EXAMPLE_PAYLOAD,
       data: {
         closedOn: CLOSED_ON,
         streamTitle: TITLE,
@@ -88,7 +108,7 @@ export const ReviewWindowClosedNotificationDef = NotificationDef.define({
     mentor: {
       label: 'Ментор, отзыв о подопечном',
       description: 'Ментор не написал отзыв о подопечном.',
-      payload: { ...EXAMPLE_PAYLOAD, role: 'mentor' },
+      payload: MENTOR_PAYLOAD,
       data: {
         closedOn: CLOSED_ON,
         streamTitle: TITLE,

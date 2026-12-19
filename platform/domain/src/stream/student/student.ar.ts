@@ -970,26 +970,19 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Ментору напомнили о деле записи (`what`): ждёт ли она ещё — `waitingSince`;
-   * ждёт — событие `waitNoticed` с `first` и полными сутками от «ждёт с» до
-   * `at` (вниз). Решено до напоминания — `'unchanged'` без записи и события.
+   * Сколько полных суток (вниз) запись ждёт по делу `what` к моменту `at` —
+   * от «ждёт с» (`waitingSince`); не ждёт — `undefined`. Вопрос без
+   * изменения состояния: по нему весть ждущему выбирает получателя и дни,
+   * запись не пишется (ревью Ф2, V1/V8).
    */
-  noticeWait(
+  waitDays(
     what: WaitWhat,
-    first: boolean,
     awaitsOutcome: boolean,
     at: Timestamp,
-  ): Result<'noticed' | 'unchanged', never> {
+  ): number | undefined {
     const since = this.waitingSince(what, awaitsOutcome);
-    if (since === undefined) return ok('unchanged');
-    const days = Math.floor(Math.max(0, at - since) / DAY_MS);
-    this.change(at, (_draft, emit) => {
-      emit(
-        StudentEvents.waitNoticed.make({ ...this.ref(), what, first, days }),
-      );
-      return ok();
-    });
-    return ok('noticed');
+    if (since === undefined) return undefined;
+    return Math.floor(Math.max(0, at - since) / DAY_MS);
   }
 
   /**

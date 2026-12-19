@@ -274,57 +274,53 @@ describe('ReviewCampaignAr.closeWindow — досрочное закрытие �
   });
 });
 
-describe('ReviewCampaignAr.noticeMissed — окно закрылось, отзыв не написан (В4-A)', () => {
+describe('ReviewCampaignAr.missedBy — окно закрылось, отзыв не написан (В4-A)', () => {
+  // Вопрос без изменения состояния: кому сообщение о закрытом окне решает
+  // агрегат, окно не пишется (ревью Ф2, V1 — две реакции на одно окно).
   const AFTER = T7 + 5 * 60 * 60 * 1000;
-  const missed = (author: {
-    userId: string;
-    role: 'mentor' | 'subject';
-    written: number;
-    total: number;
-  }) => [
-    ReviewCampaignEvents.windowMissed.make({
-      campaignId: UUIDS.campaign,
-      streamId: UUIDS.scope,
-      subjectId: UUIDS.subject,
-      closedAt: T7,
-      ...author,
-    }),
-  ];
 
-  it('ментор не написал отзыв о подопечном — windowMissed: роль, 0 из 1', () => {
+  it.each([
+    ['ментор не написал отзыв о подопечном', UUIDS.mentor, 0],
+    ['субъект написал не всем', UUIDS.subject, 1],
+  ])('%s — да, окно не меняется', (_, userId, written) => {
     const campaign = ar();
 
-    expect(expectOk(campaign.noticeMissed(UUIDS.mentor, 0, AFTER))).toBe(
-      'noticed',
-    );
+    expect(campaign.missedBy(userId, written, AFTER)).toBe(true);
 
-    expect(campaign.pullEvents()).toEqual(
-      missed({ userId: UUIDS.mentor, role: 'mentor', written: 0, total: 1 }),
-    );
-  });
-
-  it('субъект написал не всем — windowMissed: написано из адресатов (соученики и ментор)', () => {
-    const campaign = ar();
-
-    expectOk(campaign.noticeMissed(UUIDS.subject, 1, AFTER));
-
-    expect(campaign.pullEvents()).toEqual(
-      missed({ userId: UUIDS.subject, role: 'subject', written: 1, total: 3 }),
-    );
+    expect(campaign.pullEvents()).toEqual([]);
+    expect(campaign.snapshot()).toEqual(stored());
   });
 
   it.each([
     ['написал всё', UUIDS.subject, 3, AFTER],
     ['не автор окна (соученик)', UUIDS.alice, 0, AFTER],
     ['окно ещё открыто', UUIDS.mentor, 0, T7 - 1],
-  ])('%s — unchanged, событий и записи нет', (_, userId, written, at) => {
-    const campaign = ar();
+  ])('%s — нет', (_, userId, written, at) => {
+    expect(ar().missedBy(userId, written, at)).toBe(false);
+  });
+});
 
-    expect(expectOk(campaign.noticeMissed(userId, written, at))).toBe(
-      'unchanged',
-    );
+describe('ReviewCampaignAr.missOf — что не написано у автора окна', () => {
+  it('ментор: роль, поток, подопечный, закрытие окна, написано из адресатов', () => {
+    expect(ar().missOf(UUIDS.mentor, 0)).toEqual({
+      role: 'mentor',
+      streamId: UUIDS.scope,
+      subjectId: UUIDS.subject,
+      closedAt: T7,
+      written: 0,
+      total: 1,
+    });
+  });
 
-    expect(campaign.pullEvents()).toEqual([]);
-    expect(campaign.snapshot()).toEqual(stored());
+  it('субъект — адресаты: соученики и ментор', () => {
+    expect(ar().missOf(UUIDS.subject, 1)).toMatchObject({
+      role: 'subject',
+      written: 1,
+      total: 3,
+    });
+  });
+
+  it('не автор окна — нет', () => {
+    expect(ar().missOf(UUIDS.alice, 0)).toBeUndefined();
   });
 });

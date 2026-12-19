@@ -128,7 +128,7 @@ export class TasksTouches {
       expired: TasksTouches.block(expired.map((task) => task.snapshot().kind)),
       windowNotices: await this.windowNotices(expired, runAt),
       summaries,
-      waits: await this.waits(reminded),
+      waits: await this.waits(reminded, runAt),
     };
   }
 
@@ -151,10 +151,9 @@ export class TasksTouches {
       const written =
         new CampaignFactsDqs(campaign, mine).myFacts(executorId, runAt)
           ?.progress.done ?? 0;
-      // Правило — сам агрегат в памяти (`noticeMissed`); окно не пишется.
-      const noticed = campaign.noticeMissed(executorId, written, runAt);
-      const role = campaign.authorRoleOf(executorId);
-      if (noticed.ok && noticed.value === 'noticed' && role !== undefined) {
+      // Правило — вопрос агрегата (`missedBy`), как у `listWindowMissers`.
+      const role = campaign.missOf(executorId, written)?.role;
+      if (campaign.missedBy(executorId, written, runAt) && role !== undefined) {
         roles.push(role);
       }
     }
@@ -206,10 +205,11 @@ export class TasksTouches {
 
   /**
    * Вести ждущему: из напомненных дел видов `STREAM_WAIT_TASK_KINDS` те, у
-   * которых запись ещё ждёт (`waitingSince`); `first` — из события `reminded`.
+   * которых запись ещё ждёт (`waitDays`); `first` — из события `reminded`.
    */
   private async waits(
     reminded: readonly TaskAr[],
+    runAt: Timestamp,
   ): Promise<TouchesReport['waits']> {
     const whats: string[] = [];
     let first = 0;
@@ -230,7 +230,8 @@ export class TasksTouches {
             student,
           ).awaitsOutcome();
       }
-      if (student.waitingSince(what, awaitsOutcome) === undefined) continue;
+      // Правило — вопрос агрегата (`waitDays`), как у `listCaseWaiters`.
+      if (student.waitDays(what, awaitsOutcome, runAt) === undefined) continue;
       whats.push(what);
       if (TasksTouches.isFirst(task)) first++;
     }

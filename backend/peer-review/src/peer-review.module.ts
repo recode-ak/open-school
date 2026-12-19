@@ -10,13 +10,14 @@ import { ListScopeReviewsUc } from './review/uc/list-scope-reviews.uc';
 import { CloseLeftCampaignEr } from './review-campaign/er/close-left-campaign.er';
 import { CloseReviewTasksEr } from './review-campaign/er/close-review-tasks.er';
 import { CreateStudentCampaignEr } from './review-campaign/er/create-student-campaign.er';
-import { NoticeWindowMissedEr } from './review-campaign/er/notice-window-missed.er';
 import { OpenReviewTasksEr } from './review-campaign/er/open-review-tasks.er';
 import { SyncReviewTasksJob } from './review-campaign/job/sync-review-tasks.job';
 import type { ReviewCampaignRepo } from './review-campaign/review-campaign.repo';
 import { GetCampaignRecipientsUc } from './review-campaign/uc/get-campaign-recipients.uc';
 import { GetMyCampaignsUc } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUc } from './review-campaign/uc/get-review-occasions.uc';
+import { GetWindowMissUc } from './review-campaign/uc/get-window-miss.uc';
+import { ListWindowMissersUc } from './review-campaign/uc/list-window-missers.uc';
 // gen:defs:imports
 
 /**
@@ -35,6 +36,8 @@ export const peerReviewMap = {
   useCases: {
     getMyCampaigns: GetMyCampaignsUc,
     getCampaignRecipients: GetCampaignRecipientsUc,
+    getWindowMiss: GetWindowMissUc,
+    listWindowMissers: ListWindowMissersUc,
     createReview: CreateReviewUc,
     getMyReview: GetMyReviewUc,
     listScopeReviews: ListScopeReviewsUc,
@@ -48,7 +51,6 @@ export const peerReviewMap = {
     closeLeftCampaign: CloseLeftCampaignEr,
     openReviewTasks: OpenReviewTasksEr,
     closeReviewTasks: CloseReviewTasksEr,
-    noticeWindowMissed: NoticeWindowMissedEr,
     // gen:defs:reactions
   },
   jobs: {

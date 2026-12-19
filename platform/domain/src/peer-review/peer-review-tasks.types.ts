@@ -1,5 +1,6 @@
 import type * as v from 'valibot';
 import type { PeerReviewTaskRefs } from './peer-review-tasks.const';
+import type { CampaignAuthorRole } from './shared/campaign-fields';
 
 /** `refs` дел окна отзывов: окно, поток и субъект окна. */
 export type ReviewTaskRefs = v.InferOutput<
@@ -22,4 +23,17 @@ export type ReviewTaskWindow = {
   readonly mentorId: string;
   /** Конец окна — срок дел. */
   readonly expiresAt: number;
+};
+
+/**
+ * Что у автора окна с отзывами к его закрытию (`ReviewCampaignAr.missOf`):
+ * роль, поток (скоуп) и субъект окна, момент закрытия, написано из скольких.
+ */
+export type WindowMiss = {
+  readonly role: CampaignAuthorRole;
+  readonly streamId: string;
+  readonly subjectId: string;
+  readonly closedAt: number;
+  readonly written: number;
+  readonly total: number;
 };
