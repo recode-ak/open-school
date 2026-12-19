@@ -98,7 +98,7 @@ describe('RemindTasksJob', () => {
     ).toEqual([NOW, NOW, NOW]);
   });
 
-  it('истёкшее дело закрыто «истекло» без событий и в сводку не входит', async () => {
+  it('истёкшее дело закрыто «истекло», событие expired на дело, в сводку не входит', async () => {
     tasks.seed(
       row(testUuid(1), ME, { kind: REVIEW, expiresAt: NOW - 60 * 60 * 1000 }),
     );
@@ -110,7 +110,17 @@ describe('RemindTasksJob', () => {
       outcome: 'expired',
       closedAt: NOW,
     });
-    expect(published()).toEqual([]);
+    expect(published()).toEqual([
+      [
+        'task.task.expired',
+        {
+          kind: REVIEW,
+          key: `case-${testUuid(1)}`,
+          refs: { caseId: testUuid(1) },
+          executorId: ME,
+        },
+      ],
+    ]);
   });
 
   it('второй прогон того же дня — ни записей, ни событий', async () => {

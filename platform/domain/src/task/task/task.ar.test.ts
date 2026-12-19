@@ -197,7 +197,7 @@ describe('TaskAr.isExpired', () => {
 });
 
 describe('TaskAr.expire', () => {
-  it('открытая истёкшая — закрыта исходом expired в момент прогона, без событий', () => {
+  it('открытая истёкшая — закрыта исходом expired в момент прогона, событие expired с конвертом дела', () => {
     const task = stored({ expiresAt: NOW - HOUR });
 
     expect(expectOk(task.expire(NOW))).toBe('expired');
@@ -207,7 +207,17 @@ describe('TaskAr.expire', () => {
       outcome: 'expired',
       closedAt: NOW,
     });
-    expect(task.pullEvents()).toEqual([]);
+    expect(task.pullEvents()).toEqual([
+      {
+        name: 'task.task.expired',
+        payload: {
+          kind: 'stream.groupJoinRequest',
+          key: 'participant-1',
+          refs: { participantId: 'participant-1', userId: 'user-1' },
+          executorId: EXECUTOR,
+        },
+      },
+    ]);
   });
 
   it.each([
@@ -222,13 +232,14 @@ describe('TaskAr.expire', () => {
         closedAt: NOW - DAY,
       },
     ],
-  ] as const)('%s — unchanged, снимок не изменился', (_, more) => {
+  ] as const)('%s — unchanged, снимок не изменился, событий нет', (_, more) => {
     const task = stored(more);
     const before = task.snapshot();
 
     expect(expectOk(task.expire(NOW))).toBe('unchanged');
 
     expect(task.snapshot()).toEqual(before);
+    expect(task.pullEvents()).toEqual([]);
   });
 });
 

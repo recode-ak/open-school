@@ -12,6 +12,7 @@ import {
 } from 'dmg-core';
 import * as v from 'valibot';
 import type { SchoolDay } from '../school-day';
+import { DAY_MS } from '../student-group.const';
 import { MentorKeepRule } from './mentor-keep-rule';
 import type { KeepError } from './mentor-keep-rule.types';
 import { StudentErrors } from './student.errors';
@@ -43,6 +44,7 @@ import {
   type SessionSummary,
   type StalledSweep,
   type StudentEntry,
+  type WaitWhat,
 } from './student.types';
 import { StudentIdleChain } from './student-idle-chain';
 import { StudyPauseRule } from './study-pause-rule';
@@ -451,6 +453,24 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     if (request === undefined) return undefined;
     const { at, declined } = request;
     return declined === undefined || declined.at < at ? at : undefined;
+  }
+
+  /**
+   * С какого момента запись ждёт решения ментора по `what`: заявка в поток
+   * — подача (`enrolledAt`), пока заявка ждёт; просьба вернуться — подача
+   * ждущей просьбы; итог — конец программы (`programDoneAt`), если запись
+   * ждёт итога (`awaitsOutcome` — по снимку потока, `StudentProgressDqs`).
+   * Не ждёт — `undefined`.
+   */
+  waitingSince(what: WaitWhat, awaitsOutcome: boolean): Timestamp | undefined {
+    switch (what) {
+      case 'enrollment':
+        return this.isRequested() ? this.state.enrolledAt : undefined;
+      case 'return':
+        return this.pendingReturnAt();
+      case 'outcome':
+        return awaitsOutcome ? this.programDoneAt() : undefined;
+    }
   }
 
   /**
@@ -947,6 +967,29 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       emit(StudentEvents.returnDeclined.make({ ...this.ref(), reason }));
       return ok();
     });
+  }
+
+  /**
+   * Ментору напомнили о деле записи (`what`): ждёт ли она ещё — `waitingSince`;
+   * ждёт — событие `waitNoticed` с `first` и полными сутками от «ждёт с» до
+   * `at` (вниз). Решено до напоминания — `'unchanged'` без записи и события.
+   */
+  noticeWait(
+    what: WaitWhat,
+    first: boolean,
+    awaitsOutcome: boolean,
+    at: Timestamp,
+  ): Result<'noticed' | 'unchanged', never> {
+    const since = this.waitingSince(what, awaitsOutcome);
+    if (since === undefined) return ok('unchanged');
+    const days = Math.floor(Math.max(0, at - since) / DAY_MS);
+    this.change(at, (_draft, emit) => {
+      emit(
+        StudentEvents.waitNoticed.make({ ...this.ref(), what, first, days }),
+      );
+      return ok();
+    });
+    return ok('noticed');
   }
 
   /**

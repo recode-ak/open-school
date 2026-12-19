@@ -75,6 +75,7 @@ import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-r
 import { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 import { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
 import { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
+import { NoticeWaitingErDef } from './student/er/notice-waiting.er';
 import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
 import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 import { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
@@ -227,6 +228,7 @@ export const StreamModuleDef = ModuleDef.define({
     CloseIdleTasksErDef,
     OpenOutcomeDueTaskErDef,
     CloseOutcomeDueTaskErDef,
+    NoticeWaitingErDef,
     CloseStartDueTaskErDef,
     SyncStartDueTaskErDef,
     OpenCompletableTaskErDef,

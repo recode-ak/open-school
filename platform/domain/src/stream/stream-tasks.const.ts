@@ -1,5 +1,6 @@
 import { F } from 'dmg-core';
 import * as v from 'valibot';
+import type { WaitWhat } from './student/student.types';
 
 /**
  * Виды задач модуля потоков в «Моих задачах» — `<модуль>.<имя>` (вход
@@ -35,6 +36,17 @@ export const STREAM_SELF_TOUCHED_TASK_KINDS: readonly string[] = [
   STREAM_TASK_KINDS.studyStalled,
   STREAM_TASK_KINDS.studentIdle,
 ];
+
+/**
+ * Виды дел ментора, по напоминанию о которых ждущему уходит весть
+ * (реакция `noticeWaiting`): вид дела → чего ждёт запись. Ключ и `refs`
+ * всех трёх — запись студента.
+ */
+export const STREAM_WAIT_TASK_KINDS: Readonly<Record<string, WaitWhat>> = {
+  [STREAM_TASK_KINDS.enrollmentRequest]: 'enrollment',
+  [STREAM_TASK_KINDS.returnRequest]: 'return',
+  [STREAM_TASK_KINDS.outcomeDue]: 'outcome',
+};
 
 /**
  * Форма `refs` задачи по виду: какие идентификаторы потоки кладут в задачу.

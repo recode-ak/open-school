@@ -20,10 +20,10 @@
 |---|---|
 | Агрегат | 2 |
 | UC | 8 |
-| Реакция на событие | 4 |
+| Реакция на событие | 5 |
 | Задание | 1 |
 | Доменное правило | 2 |
-| [Событие](events.md) | 3 |
+| [Событие](events.md) | 4 |
 | [Ошибка](errors.md) | 5 |
 
 ## Агрегат
@@ -53,6 +53,7 @@
 | <a id="closeLeftCampaign"></a>Закрыть окно отзывов об уходе вернувшегося `open-school/peer-review/closeLeftCampaign` | Когда ушедший студент возвращается в поток или снова записывается в него в наборе, окно отзывов о его уходе закрывается в этот момент; написанные отзывы остаются, новые в этом окне не принимаются. У новой записи окна об уходе нет — ничего не меняется. |  | → Подписана на: [Студент зачислен](../stream/events.md#student/enrolled), [Студент возвращён в поток](../stream/events.md#student/reinstated)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/er/close-left-campaign.er.ts`, `backend/peer-review/src/review-campaign/er/close-left-campaign.er.ts` |
 | <a id="closeReviewTasks"></a>Закрыть дела окна отзывов `open-school/peer-review/closeReviewTasks` | Когда ментор написал отзыв о подопечном, его задача закрывается как решённая; когда студент написал отзывы всем адресатам окна — его задача тоже; когда ушедший студент вернулся в поток или снова записался в него в наборе, обе задачи окна об уходе снимаются. |  | → Вызывает UC: [Закрыть задачи](../task/closeTasks.md)<br>→ Подписана на: [Отзыв записан впервые](events.md#review/created), [Студент зачислен](../stream/events.md#student/enrolled), [Студент возвращён в поток](../stream/events.md#student/reinstated) | `platform/domain/src/peer-review/review-campaign/er/close-review-tasks.er.ts`, `backend/peer-review/src/review-campaign/er/close-review-tasks.er.ts` |
 | <a id="createStudentCampaign"></a>Создать кампанию по судьбе студента `open-school/peer-review/createStudentCampaign` | Когда студент завершил модуль потока или ушёл с него, открывается окно отзывов о его судьбе для него самого и ментора; повтор того же вида судьбы для пары (поток, студент) кампанию не создаёт, а вернувшийся и завершивший студент получает окно «завершил» рядом с прежним окном «ушёл». Если к моменту создания ушедший уже снова записался в наборе или возвращён ментором, окно «ушёл» не открывается. |  | → Вызывает UC: [Состав потока](../stream/getStreamMembers.md)<br>→ Публикует: [Кампания отзывов создана](events.md#review-campaign/created)<br>→ Подписана на: [Студент ушёл с учёбы](../stream/events.md#student/abandoned), [Студент завершил модуль потока](../stream/events.md#student/completed)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/er/create-student-campaign.er.ts`, `backend/peer-review/src/review-campaign/er/create-student-campaign.er.ts` |
+| <a id="noticeWindowMissed"></a>Сообщить, что окно отзывов закрылось без отзыва `open-school/peer-review/noticeWindowMissed` | Когда окно отзывов закрылось сроком, а ментор не написал отзыв о подопечном или студент написал не всем адресатам, ему одному уходит сообщение о закрытии: окно закрылось, что не написано. Написавшему всё — ничего. |  | → Публикует: [Окно отзывов закрылось, отзыв не написан](events.md#review-campaign/windowMissed)<br>→ Подписана на: [Срок дела вышел](../task/events.md#task/expired)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/er/notice-window-missed.er.ts`, `backend/peer-review/src/review-campaign/er/notice-window-missed.er.ts` |
 | <a id="openReviewTasks"></a>Открыть дела окна отзывов `open-school/peer-review/openReviewTasks` | Когда открылось окно отзывов о судьбе студента потока, ментору открывается задача написать отзыв о подопечном, а самому студенту — написать отзывы ментору и соученикам. |  | → Вызывает UC: [Открыть задачи](../task/openTasks.md)<br>→ Подписана на: [Кампания отзывов создана](events.md#review-campaign/created) | `platform/domain/src/peer-review/review-campaign/er/open-review-tasks.er.ts`, `backend/peer-review/src/review-campaign/er/open-review-tasks.er.ts` |
 
 ## Задание

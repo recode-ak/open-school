@@ -178,6 +178,41 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
     });
   }
 
+  /**
+   * Дело автора закрыто «истекло»: окно закрыто к `at`, а автор написал
+   * `written` из своих адресатов — меньше всех — событие `windowMissed` (роль,
+   * сколько из скольких, момент закрытия). Окно открыто, не автор окна или
+   * написано всё — `'unchanged'` без записи и события.
+   */
+  noticeMissed(
+    userId: string,
+    written: number,
+    at: Timestamp,
+  ): Result<'noticed' | 'unchanged', never> {
+    const role = this.authorRoleOf(userId);
+    const total = this.targetIdsFor(userId).length;
+    if (!this.isExpired(at) || role === undefined || written >= total) {
+      return ok('unchanged');
+    }
+    const { scopeId, subjectId, expiresAt } = this.state;
+    this.change(at, (_draft, emit) => {
+      emit(
+        ReviewCampaignEvents.windowMissed.make({
+          campaignId: this.uuid,
+          userId,
+          role,
+          streamId: scopeId,
+          subjectId,
+          closedAt: expiresAt,
+          written,
+          total,
+        }),
+      );
+      return ok();
+    });
+    return ok('noticed');
+  }
+
   // ── Вопросы: каркас и payload ──
 
   /** uuid скоупа кампании (для stream_fate — streamId). */

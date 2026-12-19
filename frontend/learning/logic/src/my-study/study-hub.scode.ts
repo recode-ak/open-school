@@ -54,6 +54,7 @@ type SessionDone = {
 type OwnLine = {
   readonly student: StudentView;
   readonly stream?: { readonly title: string; readonly status: string };
+  readonly returnAskedAt?: number;
 };
 
 /**
@@ -204,6 +205,7 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
           module: HubModule;
           tree: NavigationTree;
           awaitsOutcome: boolean;
+          awaitsOutcomeSince?: number;
           pause: PauseState;
         }
       | undefined,
@@ -225,12 +227,18 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
         : undefined;
     const left =
       state === 'left' ? StudyLeave.of(line.student.outcome.signs) : undefined;
+    const waitingSince = StudyHubScreenCode.waitingSince(
+      state,
+      line,
+      progress?.awaitsOutcomeSince,
+    );
     return {
       studentId: line.student.uuid,
       streamId: line.student.streamId,
       ...(line.stream === undefined ? {} : { title: line.stream.title }),
       state,
       ...(left === undefined ? {} : { left }),
+      ...(waitingSince === undefined ? {} : { waitingSince }),
       streamEnded: StudyHubScreenCode.ended(state, line.stream?.status),
       ...(module === undefined ? {} : { module }),
       ...(current === undefined ? {} : { currentStep: current }),
@@ -239,6 +247,23 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
         ? {}
         : { pause: StudyHubScreenCode.pause(progress.pause) }),
     };
+  }
+
+  /**
+   * С какого момента запись ждёт ментора (SC-5): заявка — подача
+   * (`enrolledAt` записи-заявки), программа пройдена — `awaitsOutcomeSince`
+   * прогресса, ушедший — ждущая просьба вернуться (`returnAskedAt`); иначе
+   * или момента нет — `undefined`.
+   */
+  private static waitingSince(
+    state: StudyRecordStateName,
+    line: OwnLine,
+    awaitsOutcomeSince: number | undefined,
+  ): number | undefined {
+    if (state === 'requested') return line.student.enrolledAt;
+    if (state === 'programDone') return awaitsOutcomeSince;
+    if (state === 'left') return line.returnAskedAt;
+    return undefined;
   }
 
   /**

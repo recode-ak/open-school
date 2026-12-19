@@ -77,6 +77,7 @@ import { CloseEnrollmentRequestTaskEr } from './student/er/close-enrollment-requ
 import { CloseIdleTasksEr } from './student/er/close-idle-tasks.er';
 import { CloseOutcomeDueTaskEr } from './student/er/close-outcome-due-task.er';
 import { CloseReturnRequestTaskEr } from './student/er/close-return-request-task.er';
+import { NoticeWaitingEr } from './student/er/notice-waiting.er';
 import { OpenEnrollmentRequestTaskEr } from './student/er/open-enrollment-request-task.er';
 import { OpenOutcomeDueTaskEr } from './student/er/open-outcome-due-task.er';
 import { OpenReturnRequestTaskEr } from './student/er/open-return-request-task.er';
@@ -263,6 +264,7 @@ export const streamMap = {
     openStudentIdleTask: OpenStudentIdleTaskEr,
     closeIdleTasks: CloseIdleTasksEr,
     openOutcomeDueTask: OpenOutcomeDueTaskEr,
+    noticeWaiting: NoticeWaitingEr,
     closeOutcomeDueTask: CloseOutcomeDueTaskEr,
     closeStartDueTask: CloseStartDueTaskEr,
     syncStartDueTask: SyncStartDueTaskEr,

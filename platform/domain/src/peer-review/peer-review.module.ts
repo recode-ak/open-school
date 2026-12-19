@@ -11,6 +11,7 @@ import { ListScopeReviewsUcDef } from './review/uc/list-scope-reviews.uc';
 import { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign.er';
 import { CloseReviewTasksErDef } from './review-campaign/er/close-review-tasks.er';
 import { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
+import { NoticeWindowMissedErDef } from './review-campaign/er/notice-window-missed.er';
 import { OpenReviewTasksErDef } from './review-campaign/er/open-review-tasks.er';
 import { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
 import { ReviewCampaignArDef } from './review-campaign/review-campaign.ar';
@@ -19,9 +20,9 @@ import { GetMyCampaignsUcDef } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUcDef } from './review-campaign/uc/get-review-occasions.uc';
 
 /**
- * Модуль взаимных проверок: кампании отзывов (агрегат, 3 UC, 4 ER — создание
+ * Модуль взаимных проверок: кампании отзывов (агрегат, 3 UC, 5 ER — создание
  * окна по судьбе, закрытие окна «ушёл» при возврате, открытие и закрытие дел
- * окна в «Моих задачах»; Job сверки дел) и отзывы (агрегат, 5 UC). Дела
+ * окна в «Моих задачах», сообщение о закрытии окна без отзыва; Job сверки дел) и отзывы (агрегат, 5 UC). Дела
  * окна — модуль задач (D-OS-19): ментору «Отзыв о подопечном», субъекту
  * «Отзывы после потока». Уведомления адресату — `NotificationDef` UI на
  * `ReviewEvents.created` и `ReviewEvents.rewritten`, не ER модуля.
@@ -47,6 +48,7 @@ export const PeerReviewModuleDef = ModuleDef.define({
     CloseLeftCampaignErDef,
     OpenReviewTasksErDef,
     CloseReviewTasksErDef,
+    NoticeWindowMissedErDef,
   ],
   jobs: [SyncReviewTasksJobDef],
 });

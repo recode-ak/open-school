@@ -1,4 +1,5 @@
 import { ProgressBar, type StudyLeaveKind } from '@o-scl/fe-app';
+import { LocalZone } from '@o-scl/kernel';
 import {
   PAUSE_TEXTS,
   StudyHubScreenDef,
@@ -14,7 +15,8 @@ const STATE_TEXTS: Readonly<Record<StudyRecordStateName, string>> = {
   studying: '▶️ Учишься',
   waiting:
     '⏳ Поток ещё не начался. Когда ментор его запустит, тебе придёт сообщение — занятия откроются сразу.',
-  programDone: '🏆 Программа модуля пройдена. Итог поставит ментор.',
+  programDone:
+    '🏆 Программа модуля пройдена. Итог поставит ментор — если не поставит за 3 дня, бот ему напомнит.',
   advanced: '✅ Модуль пройден.',
   notAdvanced: '🟡 Модуль пройден, но не освоен.',
   unfinished: '❌ Модуль не пройден.',
@@ -37,17 +39,42 @@ const STREAM_ENDED = '🏁 Поток завершён.';
 
 type HubRecord = NonNullable<DataOf<typeof StudyHubScreenDef>['record']>;
 
-/** Строка «Учёба:» хаба: на паузе, как ушёл или по состоянию записи. */
+/**
+ * Строка «Учёба:» хаба: на паузе, как ушёл или по состоянию записи; ждущему
+ * ментора — с какого дня ждёт (SC-5), день в зоне человека без года.
+ */
 class StudyHubLines {
   private constructor() {}
 
-  static state(record: HubRecord): string {
+  static state(record: HubRecord, timeZone: string): string {
     if (record.pause?.lastDay !== undefined) {
       return PauseLines.hubPaused(record.pause.lastDay);
+    }
+    const since = StudyHubLines.day(record, timeZone);
+    if (record.state === 'requested' && since !== undefined) {
+      return `📨 Заявка отправлена ${since} — ментор ещё не решил.`;
+    }
+    if (record.state === 'programDone' && since !== undefined) {
+      return `🏆 Программа модуля пройдена ${LocalZone.sentenceEnd(since)} Итог поставит ментор — если не поставит за 3 дня, бот ему напомнит.`;
     }
     return record.left === undefined
       ? STATE_TEXTS[record.state]
       : LEFT_TEXTS[record.left];
+  }
+
+  /** Ушедший с ждущей просьбой вернуться: строка под «Учёба:»; нет — `undefined`. */
+  static returnAsked(record: HubRecord, timeZone: string): string | undefined {
+    const since = StudyHubLines.day(record, timeZone);
+    return record.state === 'left' && since !== undefined
+      ? `⏳ Ты попросился обратно ${since} — ждёт решения ментора, бот напишет.`
+      : undefined;
+  }
+
+  /** «15 дек.» — день ожидания в зоне человека; момента нет — `undefined`. */
+  private static day(record: HubRecord, timeZone: string): string | undefined {
+    return record.waitingSince === undefined
+      ? undefined
+      : LocalZone.of(timeZone).formatShortDate(record.waitingSince);
   }
 }
 
@@ -83,7 +110,9 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
         .text(` ${record.title ?? NO_TITLE}`)
         .line()
         .bold('Учёба:')
-        .text(` ${StudyHubLines.state(record)}`);
+        .text(` ${StudyHubLines.state(record, context.timeZone)}`);
+      const asked = StudyHubLines.returnAsked(record, context.timeZone);
+      if (asked !== undefined) text.line().text(asked);
       if (record.streamEnded) text.line().text(STREAM_ENDED);
       if (record.module !== undefined) {
         text

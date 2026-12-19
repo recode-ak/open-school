@@ -42,6 +42,7 @@ export const TaskArDef = AggregateDef.define({
     opened: TaskEvents.opened,
     remindersDue: TaskEvents.remindersDue,
     reminded: TaskEvents.reminded,
+    expired: TaskEvents.expired,
   },
   errors: {},
 });
@@ -51,8 +52,9 @@ type TaskEvent = EventsOf<typeof TaskArDef>;
 /**
  * Агрегат задачи: конверт дела модуля-владельца для одного исполнителя.
  * Ошибок нет — модуль задач только хранит и отдаёт дела. События — «дело
- * открыто» новой задачи, если открытие не тихое, и напоминания утренней
- * сводки (`remind`, `announceReminders`). Правило «пора напомнить» — `reminderDue`.
+ * открыто» новой задачи, если открытие не тихое, напоминания утренней
+ * сводки (`remind`, `announceReminders`) и «срок вышел» (`expire`). Правило
+ * «пора напомнить» — `reminderDue`.
  */
 export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
   private constructor(state: TaskState, events?: readonly TaskEvent[]) {
@@ -236,13 +238,21 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
   }
 
   /**
-   * Срок дела вышел — закрыть исходом `expired`, тихо (сообщение о закрытии
-   * — событие отсюда, следующая фаза). Срок не наступил, срока нет или
-   * задача уже закрыта — `'unchanged'` без записи.
+   * Срок дела вышел — закрыть исходом `expired` и событие `expired` с
+   * конвертом дела: сообщение о закрытии решает владелец. Срок не наступил,
+   * срока нет или задача уже закрыта — `'unchanged'` без записи и события.
    */
   expire(at: Timestamp): Result<'expired' | 'unchanged', never> {
     if (!this.isOpen() || !this.isExpired(at)) return ok('unchanged');
-    const closed = this.close('expired', at);
+    const { kind, key, refs, executorId } = this.state;
+    const closed = this.transition('close', at, (draft, emit) => {
+      draft.outcome = 'expired';
+      draft.closedAt = at;
+      emit(
+        TaskEvents.expired.make({ kind, key, refs: { ...refs }, executorId }),
+      );
+      return ok();
+    });
     return closed.ok ? ok('expired') : closed;
   }
 

@@ -55,13 +55,15 @@ import {
 //  paused      — одна запись потока 1 (шаг 4 текущий, 3/5) на паузе по 30 дек.;
 //  noPauseLeft — одна запись потока 1 (шаг 4 текущий, 3/5), паузы не осталось;
 //  pauseStudied — одна запись потока 1 (шаг 4 текущий, 3/5), паузу сегодня кончило занятие;
-//  programDone — одна запись потока 1 учится, дерево пройдено (5/5);
+//  programDone — одна запись потока 1 учится, дерево пройдено (5/5), ждёт итога с 16 дек.;
 //  advanced    — одна запись потока 1, исход «пройден», поток идёт;
 //  notAdvanced — `streamId` потока 2 при живой записи потока 1 (исход, 4/5);
 //  unfinished  — `streamId` потока 2 при живой записи потока 1 (исход, 2/5);
 //  streamEnded — одна запись потока 1, исход «пройден», поток завершён;
 //  left        — `streamId` потока 2: запись ушла сама (1/5); запись потока 1 — исход;
 //  leftStopped — `streamId` потока 2: запись платформы «перестал учиться» (1/5); запись потока 1 — исход;
+//  requested   — одна запись потока 1 — заявка, поданная 15 дек.;
+//  leftAsking  — как left, и 15 дек. попросился обратно;
 //  twoLive     — две живые записи (потоки 1 и 2), адрес пуст: список;
 //  all         — четыре записи в порядке ответа: учится, пройден, не пройден, покинул учёбу;
 //  empty       — записей нет;
@@ -253,7 +255,12 @@ describe('хаб учёбы — примеры и загрузка', () => {
       what: 'программа пройдена, итога нет — без «Продолжить»',
       params: {},
       state: 'programDone',
-      world: () => worldOf({ n: 1, tree: FINISHED_TREE }),
+      world: () =>
+        worldOf({
+          n: 1,
+          tree: FINISHED_TREE,
+          awaitsOutcomeSince: Date.UTC(2026, 11, 16, 6),
+        }),
     },
     {
       name: 'advanced',
@@ -438,6 +445,36 @@ describe('хаб учёбы — примеры и загрузка', () => {
             noneReason: 'no_left',
           },
         }),
+    },
+    {
+      name: 'requested',
+      what: 'заявка ждёт решения — с какого дня ждёт: момент подачи (enrolledAt)',
+      params: {},
+      state: 'requested',
+      world: () =>
+        worldOf({
+          n: 1,
+          status: 'requested',
+          enrolledAt: Date.UTC(2026, 11, 15, 6),
+          progress: false,
+        }),
+    },
+    {
+      name: 'leftAsking',
+      what: 'покинул учёбу и попросился обратно — с какого дня ждёт: момент просьбы',
+      params: { streamId: S2 },
+      state: 'left',
+      world: () =>
+        worldOf(
+          { n: 1, status: 'advanced', tree: FINISHED_TREE },
+          {
+            n: 2,
+            status: 'abandoned',
+            tree: treeAtStep(2),
+            signs: ['left_voluntarily'],
+            returnAskedAt: Date.UTC(2026, 11, 15, 6),
+          },
+        ),
     },
     {
       name: 'empty',

@@ -10,13 +10,13 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Закрыть окно отзывов об уходе вернувшегося](index.md#closeLeftCampaign), [Создать кампанию по судьбе студента](index.md#createStudentCampaign), [Адресаты отзывов в кампании](getCampaignRecipients.md), [Мои кампании отзывов](getMyCampaigns.md), [Поводы отзывов](getReviewOccasions.md), [Сверить задачи по окнам отзывов](index.md#syncReviewTasks)
+- ← Работает с агрегатом: [Закрыть окно отзывов об уходе вернувшегося](index.md#closeLeftCampaign), [Создать кампанию по судьбе студента](index.md#createStudentCampaign), [Адресаты отзывов в кампании](getCampaignRecipients.md), [Мои кампании отзывов](getMyCampaigns.md), [Поводы отзывов](getReviewOccasions.md), [Сообщить, что окно отзывов закрылось без отзыва](index.md#noticeWindowMissed), [Сверить задачи по окнам отзывов](index.md#syncReviewTasks)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| [Событие](events.md) | 1 |
+| [Событие](events.md) | 2 |
 | [Ошибка](errors.md) | 3 |
 
 ## Свойства

@@ -10,6 +10,7 @@ import { ListScopeReviewsUc } from './review/uc/list-scope-reviews.uc';
 import { CloseLeftCampaignEr } from './review-campaign/er/close-left-campaign.er';
 import { CloseReviewTasksEr } from './review-campaign/er/close-review-tasks.er';
 import { CreateStudentCampaignEr } from './review-campaign/er/create-student-campaign.er';
+import { NoticeWindowMissedEr } from './review-campaign/er/notice-window-missed.er';
 import { OpenReviewTasksEr } from './review-campaign/er/open-review-tasks.er';
 import { SyncReviewTasksJob } from './review-campaign/job/sync-review-tasks.job';
 import type { ReviewCampaignRepo } from './review-campaign/review-campaign.repo';
@@ -47,6 +48,7 @@ export const peerReviewMap = {
     closeLeftCampaign: CloseLeftCampaignEr,
     openReviewTasks: OpenReviewTasksEr,
     closeReviewTasks: CloseReviewTasksEr,
+    noticeWindowMissed: NoticeWindowMissedEr,
     // gen:defs:reactions
   },
   jobs: {

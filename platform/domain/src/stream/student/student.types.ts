@@ -16,10 +16,19 @@ export const REPORT_AFTER_PAUSE_DAYS = 2;
  */
 export const LAPSE_STEP_DAYS = 2;
 /**
- * Час обхода простоя по UTC (00:00 Казахстана): расписание Job и прогноз дат
- * цепочки срока — одно знание.
+ * Час обхода простоя по UTC (09:00 по школе в UTC+5; расписание — в UTC,
+ * D-90): расписание Job и прогноз дат цепочки срока — одно знание.
  */
-export const INACTIVITY_SWEEP_AT = { hour: 19, minute: 0 } as const;
+export const INACTIVITY_SWEEP_AT = { hour: 4, minute: 0 } as const;
+/**
+ * Чего ждёт запись от ментора — вид вести ждущему (`waitNoticed`): заявка в
+ * идущий поток, просьба вернуться, итог за пройденную программу.
+ */
+export const WaitWhatVo = F.picklist(
+  ['enrollment', 'return', 'outcome'],
+  'чего ждёт запись: заявка в поток, просьба вернуться или итог',
+);
+export type WaitWhat = v.InferOutput<typeof WaitWhatVo>;
 /** Длина минуты в мс: единица таймера занятия и отметок простоя. */
 export const MINUTE_MS = 60 * 1000;
 /** Таймер занятия: минут без действий до автозакрытия (снимок в занятии: смена константы не меняет идущие). */

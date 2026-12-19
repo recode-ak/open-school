@@ -34,8 +34,12 @@ import { TakePauseUc } from './take-pause.uc';
 
 const NOW = T0 + 9 * DAY;
 const HOUR = 60 * 60 * 1000;
-/** Последняя активность — `T0 + DAY`; срок 30: обход 19:00 UTC того дня, когда простой дойдёт до срока. */
-const WARN_AT = T0 + 31 * DAY + 9 * HOUR;
+/**
+ * Последняя активность — `T0 + DAY` (2.06 10:00 UTC); срок 30: простой дойдёт
+ * до срока 2.07 10:00 UTC, предупреждение — ближайший обход 3.07 04:00 UTC
+ * (09:00 школы того же дня школы).
+ */
+const WARN_AT = Date.UTC(2026, 6, 3, 4);
 const RECORD_AT = WARN_AT + 4 * DAY;
 const STUDENT_AT = T0 + 6 * DAY;
 const MENTOR_AT = T0 + 8 * DAY;
@@ -158,11 +162,12 @@ describe('GetStudentIdleUc', () => {
     env.seedStreams(streamOf('active'));
     env.seedStudents(learner({ lapseWarnings: { studentAt } }));
 
+    // studentAt — 3.07 10:00 UTC; ментору — обход 6.07 04:00, запись — 8.07 04:00
     expect(expectOk(await read(mentor)).lapse).toEqual({
       warnAt: studentAt,
       warned: true,
-      mentorAt: studentAt + 2 * DAY + 9 * HOUR,
-      recordAt: studentAt + 4 * DAY + 9 * HOUR,
+      mentorAt: studentAt + 2 * DAY + 18 * HOUR,
+      recordAt: studentAt + 4 * DAY + 18 * HOUR,
     });
   });
 
@@ -252,7 +257,8 @@ describe('GetStudentIdleUc — после паузы', () => {
 
     const idle = expectOk(await read(mentor));
 
-    expect(idle.mentorLearnsAt).toBe(until + 2 * DAY);
+    // обход через 2 полных дня после конца — 12.06 04:00 UTC (09:00 школы)
+    expect(idle.mentorLearnsAt).toBe(until + 2 * DAY + 9 * HOUR);
     expect(idle.pauseInIdleLastDay).toBe('2026-06-09');
     expect(idle).not.toHaveProperty('pauseInIdleUntil');
   });

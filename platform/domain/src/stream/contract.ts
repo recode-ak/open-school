@@ -141,12 +141,14 @@ export type {
 export {
   STREAM_SELF_TOUCHED_TASK_KINDS,
   STREAM_TASK_KINDS,
+  STREAM_WAIT_TASK_KINDS,
   StreamTaskRefs,
 } from './stream-tasks.const';
 export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
 export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
 export { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
+export { NoticeWaitingErDef } from './student/er/notice-waiting.er';
 export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
 export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 export { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
@@ -184,7 +186,13 @@ export type {
   StepPosition,
   StepTimeBand,
   StudentCard,
+  WaitWhat,
 } from './student/student.types';
+/**
+ * Кто: UI учёбы — весть ждущему (`waitNoticed`). Зачем: данные вести тем же
+ * словарём «чего ждёт запись», что событие, — без копии списка.
+ */
+export { WaitWhatVo } from './student/student.types';
 export type { AbandonCause } from './student/study-outcome.types';
 /** Кто: UI паузы (хаб, экран срока, карточка). Зачем: формы состояния паузы и сроков «📅» из чтений. */
 export type { PauseEnds, PauseState } from './student/study-pauses.types';
@@ -235,6 +243,11 @@ export type {
  * цепочки срока без второго правила.
  */
 export { StudentIdleFacts } from './student-idle-facts';
+/**
+ * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: вести ждущим).
+ * Зачем: то же «ждёт итога» по снимку потока, что у реакции `noticeWaiting`.
+ */
+export { StudentProgressDqs } from './student-progress.dqs';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

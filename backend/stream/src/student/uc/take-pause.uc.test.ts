@@ -153,10 +153,12 @@ describe('TakePauseUc — «как было» и даты цепочки', () =>
     );
 
     const taken = expectOk(await take());
+    // первый обход после конца паузы (00:00 школы) — 09:00 школы, через 9 ч
+    const sweepAfterEnd = taken.until + 9 * 60 * 60 * 1000;
 
     expect(taken.lapseAfter).toEqual({
-      warnAt: taken.until,
-      recordAt: taken.until + 4 * DAY,
+      warnAt: sweepAfterEnd,
+      recordAt: sweepAfterEnd + 4 * DAY,
     });
   });
 });

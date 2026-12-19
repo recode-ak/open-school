@@ -10,7 +10,8 @@ import type { StreamDeps, StreamUser } from '../../stream.module';
 /**
  * Все записи вызывающего с потоками: порядок — `OwnStudentDqs.ordered()`
  * (живая первой, затем свежие сверху). Субъект — из вызова, `userId` во входе
- * нет. Запись без найденного потока остаётся, отдаётся без `stream`.
+ * нет. Запись без найденного потока остаётся, отдаётся без `stream`; ждущая
+ * просьба вернуться — `returnAskedAt` (`StudentAr.pendingReturnAt`).
  */
 export class ListOwnStudentsUc extends UseCaseFromDef<
   typeof ListOwnStudentsUcDef,
@@ -41,7 +42,12 @@ export class ListOwnStudentsUc extends UseCaseFromDef<
       own.map(async (student) => {
         const view = student.viewAt(this.now());
         const stream = await this.resolve.streams.findById(view.streamId);
-        return { student: view, stream: stream?.view() };
+        const returnAskedAt = student.pendingReturnAt();
+        return {
+          student: view,
+          stream: stream?.view(),
+          ...(returnAskedAt === undefined ? {} : { returnAskedAt }),
+        };
       }),
     );
     return ok(items);

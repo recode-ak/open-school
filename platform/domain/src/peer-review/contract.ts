@@ -51,11 +51,18 @@ export {
   ListScopeReviewsUcDef,
   type ScopeReviewsProjection,
 } from './review/uc/list-scope-reviews.uc';
+/**
+ * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: сообщения о
+ * закрытии окна). Зачем: тот же счёт написанного, что у реакции
+ * `noticeWindowMissed`.
+ */
+export { CampaignFactsDqs } from './review-campaign/campaign-facts.dqs';
 export { REVIEW_WINDOW_DAYS } from './review-campaign/constants';
 /** Кто: реализация ER в backend. Зачем: закрыть окно «ушёл» при возврате. */
 export { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign.er';
 export { CloseReviewTasksErDef } from './review-campaign/er/close-review-tasks.er';
 export { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
+export { NoticeWindowMissedErDef } from './review-campaign/er/notice-window-missed.er';
 export { OpenReviewTasksErDef } from './review-campaign/er/open-review-tasks.er';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
 export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';

@@ -35,6 +35,7 @@ export { MyStudyStoryDef } from './learning/my-study/my-study.story';
 export { SessionReminderNotificationDef } from './learning/my-study/session-reminder.notification';
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
 export { StudyHubScreenDef } from './learning/my-study/study-hub.screen';
+export { WaitNoticedNotificationDef } from './learning/my-study/wait-noticed.notification';
 export { ResumeStudyStoryDef } from './learning/resume-study/resume-study.story';
 export { STALLED_TEXTS } from './learning/resume-study/stalled-data';
 export { StudyStalledTaskPlugDef } from './learning/resume-study/study-stalled-task.plug';
@@ -82,6 +83,7 @@ export {
   ReviewPersonStatus,
 } from './peer-review/shared/review-card';
 export { ReviewInputScreenDef } from './peer-review/shared/review-input.screen';
+export { ReviewWindowClosedNotificationDef } from './peer-review/shared/review-window-closed.notification';
 export { SubjectReviewsTaskPlugDef } from './peer-review/write-fate-reviews/subject-reviews-task.plug';
 export { WriteFateReviewsStoryDef } from './peer-review/write-fate-reviews/write-fate-reviews.story';
 export { MentorReviewTaskPlugDef } from './peer-review/write-mentee-review/mentor-review-task.plug';

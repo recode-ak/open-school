@@ -22,9 +22,9 @@ import type { PauseMentorTold } from './study-pauses.types';
 // Пауза в учёбе, Ф3: ментору о паузе — по порогу (правило 11). День дела
 // ментору без паузы — обход, в который без неё пришло бы дело «не
 // занимается». Дни — дни школы Asia/Oral (UTC+5): T0 — 1.06 15:00 школы,
-// начало дня школы — 19:00 UTC, тот же момент, что обход простоя. Студент
-// молчит с T0: 7 полных суток — 8.06 15:00, обход — 9.06 00:00, день дела —
-// 9 июня.
+// начало дня школы — 19:00 UTC, обход простоя — 04:00 UTC (09:00 школы).
+// Студент молчит с T0: 7 полных суток — 8.06 15:00, обход — 9.06 09:00,
+// день дела — 9 июня.
 
 const ORAL = new SchoolDay(LocalZone.of('Asia/Oral'));
 const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
@@ -391,8 +391,10 @@ describe('StudentAr.pauseMentor — с какого дня паузы менто
 
 describe('StudentAr.idleState — когда узнает ментор, и без паузы', () => {
   it('без паузы — обход 7-го дня без занятий', () => {
+    // обход дня дела — 09:00 школы, через 9 ч после начала дня
+    const dayStart = ORAL.startOf(CASE_DAY) ?? Number.NaN;
     expect(silent().idleState(AT, LEARNING).mentorLearnsAt).toBe(
-      ORAL.startOf(CASE_DAY),
+      dayStart + 9 * 60 * 60 * 1000,
     );
   });
 

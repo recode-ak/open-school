@@ -46,7 +46,7 @@ beforeAll(async () => {
     studying(ID(6), recruiting, user(5), daysAgo(40)),
     // ровно срок − 4 (26 дней), профиля нет — в списке, имя «Студент»
     studying(ID(7), running, NO_USER, daysAgo(26)),
-    // 29 дней: предупреждение — на обходе через сутки после 19:00 сегодня
+    // 29 дней: предупреждение — на обходе через сутки после ближайшего (04:00 UTC завтра)
     studying(ID(8), running, user(0), daysAgo(29)),
   ]);
 });
@@ -64,23 +64,25 @@ describe('LapsePreview.rows', () => {
     ]);
   });
 
-  it('даты — моменты обхода 19:00 UTC; первый обход — признаком', async () => {
+  it('даты — моменты обхода 04:00 UTC; первый обход — признаком', async () => {
     const [silent, soon] = await LapsePreview.of(data.dbDir).rows(AT);
+    // AT — 15.01 12:00 UTC; ближайший обход — 16.01 04:00 UTC (+16 ч)
+    const sweep = AT + 16 * HOUR;
 
     expect(silent).toMatchObject({
-      warnAt: AT + 7 * HOUR,
+      warnAt: sweep,
       warned: false,
       firstSweep: true,
-      recordAt: AT + 7 * HOUR + 4 * DAY,
+      recordAt: sweep + 4 * DAY,
     });
     expect(soon).toMatchObject({
-      warnAt: AT + DAY + 7 * HOUR,
+      warnAt: sweep + DAY,
       firstSweep: false,
     });
   });
 
-  it('первый обход — только ближайший: «сейчас» ровно в 19:00, предупреждение через сутки — не первый', async () => {
-    const sweep = AT + 7 * HOUR;
+  it('первый обход — только ближайший: «сейчас» ровно в 04:00, предупреждение через сутки — не первый', async () => {
+    const sweep = AT + 16 * HOUR;
     const rows = await LapsePreview.of(data.dbDir).rows(sweep);
 
     expect(rows.map(({ days, firstSweep }) => ({ days, firstSweep }))).toEqual([

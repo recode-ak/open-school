@@ -18,10 +18,10 @@
 | Модуль | 8 |
 | Агрегат | 17 |
 | UC | 137 |
-| Реакция на событие | 31 |
+| Реакция на событие | 33 |
 | Задание | 15 |
 | Доменное правило | 20 |
-| Событие | 58 |
+| Событие | 61 |
 | Ошибка | 88 |
 
 ### Модуль
@@ -46,10 +46,10 @@
 | Модуль | Файлы |
 |---|---|
 | [Курсы](open-school/course/index.md) | [errors.md](open-school/course/errors.md) 4 |
-| [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 3 · [errors.md](open-school/peer-review/errors.md) 5 |
+| [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 4 · [errors.md](open-school/peer-review/errors.md) 5 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
-| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 45 · [errors.md](open-school/stream/errors.md) 58 |
-| [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 3 |
+| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 46 · [errors.md](open-school/stream/errors.md) 58 |
+| [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
 | [Пользователи](open-school/user/index.md) | [errors.md](open-school/user/errors.md) 2 |
 | [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 2 · [errors.md](open-school/wish/errors.md) 10 |
 
@@ -149,7 +149,7 @@
 |---|---|
 | Сторис | 38 |
 | Экран | 60 |
-| Уведомление | 40 |
+| Уведомление | 42 |
 | Действие экрана | 262 |
 | Действие уведомления | 8 |
 | Место | 1 |
