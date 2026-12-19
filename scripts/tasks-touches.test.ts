@@ -22,6 +22,9 @@ const D = ID(5); // дело со своей цепочкой касаний
 const E = ID(6);
 const P2 = ID(7);
 const MENTOR2 = ID(8);
+const F = ID(9); // второе напоминание: дело уже напоминали неделю назад
+const G = ID(10); // новый ментор дела: прежнему уже напоминали — весть не первая
+const H = ID(13); // прежний ментор дела G
 
 let data: LapseDataDir;
 
@@ -86,10 +89,15 @@ beforeEach(async () => {
     status: 'requested',
   });
   const busy = studying(ID(61), stream, ID(81), RUN - 2 * DAY);
+  const requestedLong = studying(ID(62), stream, ID(82), RUN - 12 * DAY, {
+    status: 'requested',
+  });
   await data.writeStudents([
     ...(await data.students()),
     requested,
     busy,
+    requestedLong,
+    studying(ID(63), stream, ID(83), RUN - 6 * DAY, { status: 'requested' }),
   ] as never);
   const ref = (studentId: string) => ({
     studentId,
@@ -125,6 +133,22 @@ beforeEach(async () => {
         remindedAt: RUN - DAY,
       },
     ),
+    // F: заявку уже напоминали 8 дней назад — весть не первая
+    task('stream.enrollmentRequest', F, ref(ID(62)), {
+      createdAt: RUN - 12 * DAY,
+      remindedAt: RUN - 8 * DAY,
+    }),
+    // G: дело сменило ментора — задача H закрыта после открытия задачи G,
+    // H напоминали, значит, эпизод дела уже напомнен
+    task('stream.enrollmentRequest', G, ref(ID(63)), { key: 'case-g' }),
+    task('stream.enrollmentRequest', H, ref(ID(63)), {
+      key: 'case-g',
+      createdAt: RUN - 6 * DAY,
+      status: 'closed',
+      outcome: 'cancelled',
+      closedAt: RUN - 2 * DAY,
+      remindedAt: RUN - 4 * DAY,
+    }),
     // D: своя цепочка касаний — в сводку не входит
     task('stream.studyStalled', D, ref(ID(61))),
     // Срок вышел: ментор не писал, студент написал всем, и дело без окна
@@ -173,12 +197,12 @@ describe('TasksTouches.run', () => {
       '  stream.groupJoinRequest: 1',
       'Сообщения о закрытии окна отзывов: всего 1',
       '  mentor: 1',
-      'Сводки: всего 1, строк 3',
-      '  stream.enrollmentRequest: 1',
+      'Сводки: всего 3, строк 5',
+      '  stream.enrollmentRequest: 3',
       '  stream.groupJoinRequest: 1',
       '  stream.outcomeDue: 1',
-      'Вести ждущему: всего 1, из них первых 1',
-      '  enrollment: 1',
+      'Вести ждущему: всего 3, из них первых 1',
+      '  enrollment: 3',
     ]);
   });
 
@@ -195,6 +219,23 @@ describe('TasksTouches.run', () => {
     expect(await data.fingerprint()).toEqual(before);
   });
 
+  it('битый файл данных — сообщение «Данные не прочитаны» и код 1', async () => {
+    await Bun.write(join(data.dbDir, DATA_FILES.task), '{ не json');
+    const { io, out, err } = memoryIo();
+
+    expect(
+      await TasksTouches.run(
+        ['--at', new Date(AT).toISOString()],
+        data.dbDir,
+        io,
+      ),
+    ).toBe(1);
+
+    expect(err).toHaveLength(1);
+    expect(err[0]).toStartWith('Данные не прочитаны: ');
+    expect(out).toEqual([]);
+  });
+
   it('неверный --at или незнакомый аргумент — сообщение и код 1', async () => {
     const { io, out, err } = memoryIo();
 
@@ -203,5 +244,14 @@ describe('TasksTouches.run', () => {
 
     expect(err.length).toBe(2);
     expect(out).toEqual([]);
+  });
+});
+
+describe('TasksTouches.nextRun', () => {
+  it('ровно в час задания — этот прогон; на миг позже — завтрашний', () => {
+    const run = Date.UTC(2027, 0, 16, 4);
+
+    expect(TasksTouches.nextRun(run)).toBe(run);
+    expect(TasksTouches.nextRun(run + 1)).toBe(run + DAY);
   });
 });

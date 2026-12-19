@@ -5,6 +5,7 @@ import {
   GetMyCampaignsUcDef,
   type MyCampaignCard,
   PEER_REVIEW_TASK_KINDS,
+  ReviewCampaignEvents,
 } from '@o-scl/domain/peer-review/contract';
 import {
   GetRespondentViewUcDef,
@@ -20,6 +21,7 @@ import {
   ListEnrollmentRequestsUcDef,
   STREAM_TASK_KINDS,
   type StreamWithRights,
+  StudentEvents,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef, TaskEvents } from '@o-scl/domain/task/contract';
@@ -1104,13 +1106,13 @@ const cardOf = async (card: CardCase): Promise<string> => {
 
 /**
  * Уведомление на событие: уведомитель приложения бота на коде набора, чтения —
- * ответы `kit`; печать единственного доставленного — как в Telegram. Отказ,
- * ошибка или пустая доставка — провал.
+ * ответы `kit`; получатель и печать единственного доставленного — как в
+ * Telegram. Отказ, ошибка или пустая доставка — провал.
  */
-const notifiedOn = async (
+const deliveredOn = async (
   kit: RuntimeKit,
   envelope: ReturnType<typeof envelopeOf>,
-): Promise<string> => {
+): Promise<{ recipient: string; text: string }> => {
   const logger = new MemoryLogger();
   const bus = new InProcEventBus(logger);
   const delivered: DeliveredNotification[] = [];
@@ -1154,14 +1156,23 @@ const notifiedOn = async (
   expect(logger.records).toEqual([]);
   const [note] = delivered;
   if (note === undefined) throw new Error('уведомление не доставлено');
-  return renderer.notification({
-    notification: note.notification,
-    data: note.data,
-    actions: note.actions.map((action) => action.name),
-    links: note.links,
-    outlinks: note.outlinks ?? [],
-  });
+  return {
+    recipient: note.recipient,
+    text: renderer.notification({
+      notification: note.notification,
+      data: note.data,
+      actions: note.actions.map((action) => action.name),
+      links: note.links,
+      outlinks: note.outlinks ?? [],
+    }),
+  };
 };
+
+/** Печать уведомления на событие — {@link deliveredOn} без получателя. */
+const notifiedOn = async (
+  kit: RuntimeKit,
+  envelope: ReturnType<typeof envelopeOf>,
+): Promise<string> => (await deliveredOn(kit, envelope)).text;
 
 /**
  * «📋 Новое дело» случая: событие открытия дела у исполнителя `viewer`,
@@ -1451,5 +1462,54 @@ describe('снимки утренней сводки студенту и орг�
         answer: answerSc3,
       }),
     ).toMatchSnapshot();
+  });
+});
+
+// Весть ждущему (SC-4) и закрытие окна отзывов (SC-6, шаг 3) — на настоящем
+// уведомителе: получатель — из события владельца, текст — образец spec.
+describe('снимки вестей утра: ждущему и о закрытом окне (SC-4, SC-6)', () => {
+  const SUBJECT = '00000000-0000-4000-8000-0000000a0904';
+
+  test('SC-4: заявка в поток, первое напоминание ментору — весть подавшему', async () => {
+    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    reply(kit, GetStreamUcDef, STREAM_VIEW);
+
+    const note = await deliveredOn(
+      kit,
+      envelopeOf(StudentEvents.waitNoticed, {
+        studentId: STUDENT_RECORD,
+        userId: STUDENT,
+        streamId: STREAM,
+        what: 'enrollment',
+        first: true,
+        days: 3,
+      }),
+    );
+
+    expect(note.recipient).toBe(STUDENT);
+    expect(note.text).toMatchSnapshot();
+  });
+
+  test('SC-6: окно закрылось 21 дек. 09:00 по школе, ментор не написал — ментору с именем подопечного', async () => {
+    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    reply(kit, GetStreamUcDef, STREAM_VIEW);
+    reply(kit, GetUsersByIdsUcDef, [profileOf(SUBJECT, 'Иван Петров')]);
+
+    const note = await deliveredOn(
+      kit,
+      envelopeOf(ReviewCampaignEvents.windowMissed, {
+        campaignId: '00000000-0000-4000-8000-0000000c0904',
+        userId: MENTOR,
+        role: 'mentor',
+        streamId: STREAM,
+        subjectId: SUBJECT,
+        closedAt: Date.UTC(2026, 11, 21, 4),
+        written: 0,
+        total: 1,
+      }),
+    );
+
+    expect(note.recipient).toBe(MENTOR);
+    expect(note.text).toMatchSnapshot();
   });
 });

@@ -42,6 +42,7 @@ import {
   ReviewOutsidersStoryDef,
   ReviewReceivedNotificationDef,
   ReviewRewrittenNotificationDef,
+  ReviewWindowClosedNotificationDef,
   SessionReminderNotificationDef,
   SessionTimedOutNotificationDef,
   SetStudentOutcomeStoryDef,
@@ -73,6 +74,7 @@ import {
   ViewStreamStudentsStoryDef,
   ViewStudentHistoryStoryDef,
   ViewStudentProgressStoryDef,
+  WaitNoticedNotificationDef,
   WishConfirmedNotificationDef,
   WishCourseStoryDef,
   WishInvitedNotificationDef,
@@ -169,6 +171,8 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
     QuestionnaireInvitedNotificationDef,
     NewCaseNotificationDef,
     TasksReminderNotificationDef,
+    WaitNoticedNotificationDef,
+    ReviewWindowClosedNotificationDef,
   ],
   entries: {
     start: {

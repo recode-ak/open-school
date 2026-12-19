@@ -16,6 +16,7 @@
 
 - → Уведомляется событием: [Ждущему: ментору напомнили о его деле](../../open-school/stream/events.md#student/waitNoticed)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md)
+- ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства
 

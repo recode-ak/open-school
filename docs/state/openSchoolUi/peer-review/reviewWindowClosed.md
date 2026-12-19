@@ -16,6 +16,7 @@
 
 - → Уведомляется событием: [Окно отзывов закрылось, отзыв не написан](../../open-school/peer-review/events.md#review-campaign/windowMissed)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства
 
