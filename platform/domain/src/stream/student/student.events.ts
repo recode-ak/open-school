@@ -164,7 +164,7 @@ export const StudentEvents = EventDef.define('stream.student', {
   inactivityWarning: {
     label: 'Студент не занимается',
     description:
-      'Студент не занимался 3 полных дня в идущем потоке: один раз на простой. Публикует Job inactivitySweep; потребитель — дело «Учёба стоит» студенту.',
+      'Студент не занимался 3 полных дня в идущем потоке (записан до запуска и с запуска не занимался — сутки от запуска): один раз на простой. Публикует Job inactivitySweep; потребитель — дело «Учёба стоит» студенту.',
     payload: v.object({
       studentId: F.uuid('записи студента'),
       userId: F.uuid('студента'),

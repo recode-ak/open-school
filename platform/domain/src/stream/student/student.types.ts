@@ -3,6 +3,12 @@ import * as v from 'valibot';
 
 /** День простоя, с которого студенту открывается дело «Учёба стоит» (один раз на простой). */
 export const WARN_AFTER_DAYS = 3;
+/**
+ * Записан до запуска и с запуска ни одного занятия: полных суток от запуска,
+ * с которых студенту открывается дело «Учёба стоит» — первый обход после
+ * целых суток, 2-й день потока (SC-8). Остальным — `WARN_AFTER_DAYS`.
+ */
+export const WARN_NOT_STARTED_AFTER_DAYS = 1;
 /** День простоя, с которого ментору открывается дело «не занимается» (один раз на простой). */
 export const REPORT_AFTER_DAYS = 7;
 /**
@@ -432,6 +438,11 @@ export type InactivityFacts = {
   readonly streamRunning: boolean;
   /** Срок без занятий потока в днях — `StreamAr.idleTermDays()`. */
   readonly idleTermDays: number;
+  /**
+   * Момент запуска потока — `StreamAr.launchedAt()`: записан до запуска тот,
+   * у кого `activeSince` равен ему. Поток запущен до поля — нет.
+   */
+  readonly launchedAt?: Timestamp;
 };
 
 /**
@@ -474,6 +485,11 @@ export type IdleState = {
   readonly mentorLearnsAt?: Timestamp;
   /** Конец паузы, кончившейся сроком в нынешнем простое. */
   readonly pauseInIdleUntil?: Timestamp;
+  /**
+   * Записан до запуска и с запуска ни одного занятия: суток от запуска вверх
+   * (текст «поток идёт N дн., а учёба ещё не начата»); иначе — нет.
+   */
+  readonly notStartedDays?: number;
 };
 
 /**

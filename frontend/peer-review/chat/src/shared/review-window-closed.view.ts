@@ -22,10 +22,8 @@ class WindowClosedText {
 
   private static missing(missing: Data['missing']): string {
     if (missing.role === 'mentor') {
-      // Образец spec — «Отзыв об Иване Петрове не написан.» — требует
-      // склонения имени, которого в школе нет: форма строки дела «отзыв о
-      // подопечном — {name}» до решения координатора.
-      return `Не написан отзыв о подопечном — ${missing.name}.`;
+      // Имя — в именительном (склонения в школе нет, `platform/ui/docs/peer-review.md` § 3).
+      return `Отзыв о подопечном не написан: ${missing.name}.`;
     }
     return missing.total > 1
       ? `Написано: ${missing.written} из ${missing.total}.`

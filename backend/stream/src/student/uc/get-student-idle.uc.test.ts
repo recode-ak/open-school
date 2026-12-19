@@ -171,6 +171,30 @@ describe('GetStudentIdleUc', () => {
     });
   });
 
+  it('записан до запуска и не начинал — сутки от запуска потока (launchedAt) вверх для текста (SC-8)', async () => {
+    const launched = NOW - DAY - 14 * HOUR;
+    env.seedStreams(streamOf('active', { launchedAt: launched }));
+    env.seedStudents(
+      studentState('active', {
+        activeSince: launched,
+        steps: [issued(STEP_1, launched)],
+      }),
+    );
+
+    expect(expectOk(await read()).notStartedDays).toBe(2);
+  });
+
+  it('поток без момента запуска (запущен до выкатки) — notStartedDays нет', async () => {
+    env.seedStudents(
+      studentState('active', {
+        activeSince: NOW - 2 * DAY,
+        steps: [issued(STEP_1, NOW - 2 * DAY)],
+      }),
+    );
+
+    expect(expectOk(await read())).not.toHaveProperty('notStartedDays');
+  });
+
   it('поток в наборе — без lapse', async () => {
     env.seedStreams(streamOf('enrollment'));
 

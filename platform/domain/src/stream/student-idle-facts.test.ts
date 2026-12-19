@@ -36,6 +36,13 @@ describe('StudentIdleFacts.of', () => {
     expect(StudentIdleFacts.of(own, learner).idleTermDays).toBe(14);
   });
 
+  it('момент запуска потока — в фактах (правило «не начинал», SC-8)', () => {
+    const launched = StreamAr.restore(
+      streamStored('active', { launchedAt: T0 }),
+    );
+    expect(StudentIdleFacts.of(launched, learner).launchedAt).toBe(T0);
+  });
+
   it('все шаги снимка пройдены — ждёт итога', () => {
     expect(StudentIdleFacts.of(running, finished).awaitsOutcome).toBe(true);
   });

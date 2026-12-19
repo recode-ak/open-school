@@ -619,6 +619,18 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studyStalled,
+    name: 'не начинал: записан до запуска, поток идёт 2 дн. (SC-8)',
+    viewer: STUDENT,
+    refs: STUDY_REFS,
+    answer: (kit) => {
+      // Запуск 1 дек. 19:00 UTC, обход 3 дек. 04:00 (09:00 по школе) — полных
+      // суток простоя 1, от запуска вверх — 2.
+      reply(kit, GetStudentIdleUcDef, idleOf({ days: 1, notStartedDays: 2 }));
+      reply(kit, GetStreamUcDef, STREAM_VIEW);
+    },
+  },
+  {
+    kind: STREAM_TASK_KINDS.studyStalled,
     name: 'конец паузы: день после, ментор узнает датой, следующий шаг есть',
     viewer: STUDENT,
     refs: STUDY_REFS,

@@ -79,14 +79,17 @@ describe('StreamAr.create — поля темы не принимает', () => 
 });
 
 describe('StreamAr.activate', () => {
-  it('enrollment → active, updatedAt и version обновлены, событие launched — только streamId', () => {
+  it('enrollment → active, момент запуска launchedAt, updatedAt и version обновлены, событие launched — только streamId', () => {
     const ar = restore('enrollment');
     expectOk(ar.activate(T1));
     expect(ar.snapshot()).toEqual({
       ...stored('active'),
+      launchedAt: T1,
       updatedAt: T1,
       version: 1,
     });
+    expect(ar.launchedAt()).toBe(T1);
+    expect(ar.view()).not.toHaveProperty('launchedAt');
     expect(ar.pullEvents()).toEqual([
       StreamEvents.launched.make({ streamId: STREAM }),
     ]);

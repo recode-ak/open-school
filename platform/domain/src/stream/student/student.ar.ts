@@ -1733,7 +1733,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /** Простой и цепочка срока текущего состояния. */
   private idle(): StudentIdleChain {
-    return new StudentIdleChain(this.state, this.lastActivityAt());
+    return new StudentIdleChain(
+      this.state,
+      this.lastActivityAt(),
+      this.lastStudyAt(),
+    );
   }
 
   /** «Напомнить позже» текущего состояния. */

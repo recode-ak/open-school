@@ -109,3 +109,33 @@ describe('StreamState — срок без занятий (Д-15)', () => {
     expect(parse({ ...record, idleTermDays }).success).toBe(false);
   });
 });
+
+describe('StreamState — момент запуска (п2 Ф2, С1)', () => {
+  it('поток без launchedAt (запущен до выкатки) читается, с полем — сохраняет его', () => {
+    const plain = parse({ ...record, status: 'active' });
+    const launched = parse({
+      ...record,
+      status: 'active',
+      launchedAt: Date.UTC(2026, 5, 1, 14),
+    });
+
+    expect(plain.success && 'launchedAt' in plain.output).toBe(false);
+    expect(launched.success && launched.output.launchedAt).toBe(
+      Date.UTC(2026, 5, 1, 14),
+    );
+  });
+
+  it('поток с полем прежней схемой (откат) — успех, поле отброшено', () => {
+    const previous = v.object(v.omit(StreamState, ['launchedAt']).entries);
+    const res = v.safeParse(previous, {
+      ...record,
+      status: 'active',
+      updatedAt: record.createdAt,
+      version: 0,
+      launchedAt: Date.UTC(2026, 5, 1, 14),
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.output).not.toHaveProperty('launchedAt');
+  });
+});
