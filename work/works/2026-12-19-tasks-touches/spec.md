@@ -698,13 +698,13 @@ N — сутки от момента «ждёт с» владельца (зая�
    - по исполнителю: напоминали меньше 3 дней назад (последний `remindedAt` **любой** его задачи, закрытые тоже — иначе закрытие сбрасывает паузу) и нет дела со сроком — пропуск; иначе всем его делам «пора» — `remindedAt := сейчас`;
    - события: `task.task.remindersDue { executorId, tasks: [{ taskId, kind, key, refs, openedAt }], total }` — одно на исполнителя (повод сводки; конверты — как у `opened`, `total` — все открытые дела исполнителя, известны заданию); `task.task.reminded { kind, key, refs, executorId, first }` — по делу; `first` — по **виду и ключу**: ни одной задаче этого дела (закрытым тоже) ещё не напоминали — смена ментора не даёт второй вести.
 2. **`task.task.remindersDue`** → уведомление `tasksReminder` UI-модуля `tasks`: место `taskKind` списком показов, «Всего» — `total` события.
-3. **`task.task.reminded` (`first`, виды `enrollmentRequest`, `returnRequest`, `outcomeDue`)** → реакция модуля потоков `noticeWaiting` (новая): запись всё ещё ждёт → `stream.student.waitNoticed { userId, streamId, what }` → уведомление ждущему (UI `learning` или `streams`). Новая реакция по существующей зависимости `stream → task` (`stream.module.ts:127`; концепция `platform/domain/docs/task.md:23` допускает, что владелец слушает события задач). Отвергнуто: своё задание потоков «ждёт ≥ 3 дн.» — правило «пора» дважды и расходится с паузой исполнителя (К-4). Повтор вести — с каждым напоминанием (В6-A); `first` выбирает текст «ещё ждёт» / «ждёт N дн. — снова».
+3. **`task.task.reminded`** → уведомление ждущему `waitNoticed` (UI `learning`): получатель — запрос модуля потоков «запись ещё ждёт по этому делу» (`system`; вопрос `StudentAr` без изменения состояния; виды `enrollmentRequest`, `returnRequest`, `outcomeDue`, чужой вид — никому); что ждёт, сколько дней и `first` — payload и чтение в коде уведомления. Записи и события владельца нет — нет гонки с обходом в ту же минуту (ревью Ф2, V1/V8; решил менеджер как tech-lead). Отвергнуто: реакция `noticeWaiting` + событие `waitNoticed` (пишет запись студента без изменения — конфликт версий); своё задание потоков «ждёт ≥ 3 дн.» — правило «пора» дважды.
 4. **`openTasks` / `syncTasks`** — вход дела получает необязательное «до когда» (`expiresAt`); `refresh` обновляет его. Отзывы передают `expiresAt` окна в `openReviewTasks` и `syncReviewTasks`.
 5. **`listMyTasks`** — не отдаёт и не считает дела с наступившим `expiresAt`.
 6. **`reinstateStudent` (`reinstated`)** → `openOutcomeDueTask` (тихо), если запись ждёт итога.
 7. **`inactivitySweep`** — час 04:00 UTC (09:00 школы); правило простоя для записанного до запуска и не начавшего (`lastStudyAt` пусто, `activeSince` = запуск): дело на первом обходе, когда от запуска прошли целые сутки (счёт цепочки — сутки вниз, `student-idle-chain.ts:207,397`; старт 1 дек. 19:00 → 3 дек. 09:00), признак — для текста; N в тексте — сутки от запуска вверх (38 ч → «2 дн.»).
 8. **`noticeLingeringRequests`, `joinRequestLingered`** — поведение как есть, описание меняется (без «организаторам — напоминание»); уведомление организаторам `groupJoinRequestLingeringReminder` уходит. Нужен ли кому-то ещё `listSchoolOrganizers` — проектированию.
-9. **Закрытие окна** (В4-A) — `remindTasks` закрывает истёкшее и выпускает `task.task.expired { kind, key, refs, executorId }` → у владельца (отзывы) реакция и уведомление факта тому, кто не написал (кто не написал и сколько из скольких — знает владелец; модуль задач о содержании дела не знает).
+9. **Закрытие окна** (В4-A) — `remindTasks` закрывает истёкшее и выпускает `task.task.expired { kind, key, refs, executorId }` → уведомление `reviewWindowClosed` (UI `peer-review`): получатель — запрос модуля отзывов (`system`; вопрос `ReviewCampaignAr.missedBy` без изменения состояния), данные — чтение в коде уведомления. Окно не пишется: ментор и студент не написали в одном прогоне — оба получают (ревью Ф2, V1: прежняя реакция с записью окна теряла одно сообщение).
 
 ### Модель
 
@@ -720,7 +720,7 @@ N — сутки от момента «ждёт с» владельца (зая�
 | какие виды в сводке | `[П-1]` | новый |
 | `openReviewTasks`, `syncReviewTasks` — `expiresAt` | | меняется |
 | `openOutcomeDueTask` — `on: reinstated` | D-DEBT-55 (1) | меняется |
-| `noticeWaiting` (ER), `StudentEvents.waitNoticed` | весть ждущему | новый |
+| запрос «запись ещё ждёт» (`stream`), запрос «кто не написал» (`peer-review`) | получатели уведомлений по событиям задач | новый |
 | `INACTIVITY_SWEEP_AT` | 04:00 UTC | меняется |
 | `StudentAr` — записан до запуска и не начинал: дело на 2-й день, признак для текста | правило цепочки | меняется |
 | `StreamState.launchedAt?` | момент запуска потока (ставит `StreamAr.activate`) | новый |
@@ -742,7 +742,7 @@ N — сутки от момента «ждёт с» владельца (зая�
 | SC-1.3, SC-6.3 | `listMyTasks` (без истёкших) → `myTasks` | меняется |
 | SC-1.4 | решение владельца → `closeTasks`; правило «пора» `TaskAr` | как есть / новый |
 | SC-3 (подавшей) | `noticeLingeringRequests` → `joinRequestLingered` → `groupJoinRequestLingered`; `groupJoinRequestLingeringReminder` — удаляется | меняется / удаляется |
-| SC-4 | `remindTasks` → `reminded(first)` → `noticeWaiting` → `waitNoticed` → весть ×3 | новый |
+| SC-4 | `remindTasks` → `reminded(first)` → уведомление `waitNoticed` (получатель — запрос `stream`) → весть ×3 | новый |
 | SC-5 | чтения хаба (`getStudentProgress` и др., П-6) → `studyHub` | меняется |
 | SC-6.3 | `remindTasks` → `TaskAr.expire` (П-5); сообщение — по В4 | новый |
 | SC-7, SC-8 | `inactivitySweep` (час), правило `StudentAr` → `inactivityWarning` → `openStudyStalledTask` → `newCase`; карточка `studyStalledTask` | меняется |
