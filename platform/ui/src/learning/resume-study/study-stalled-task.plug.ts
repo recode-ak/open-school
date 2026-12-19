@@ -34,6 +34,8 @@ const STUDY_ENDED =
  * шаг занятия текущего шага (сторис `resumeStudy`; шага нет — варианта нет),
  * «🚪 Покинуть учёбу» — с тем же подтверждением, что на карточке потока.
  * Дело уходит, когда студент начал занятие или отметил шаг, а не от нажатия.
+ * Вид «не начинал» — записан до запуска и с запуска ни одного занятия: дело
+ * на 2-й день, «поток идёт N дн., а учёба ещё не начата» (SC-8).
  * Вид конца паузы — то же дело, его открыл конец паузы: дата паузы, когда
  * узнает ментор, остаток, «📅» и варианты паузы по `offer` — экран срока.
  */
@@ -41,7 +43,7 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
   name: 'studyStalledTask',
   label: 'Учёба стоит',
   description:
-    'Дело «Моих задач»: учёба студента в потоке стоит с 3-го дня или пауза кончилась сроком, а студент не вернулся (вид конца паузы) — вернуться к учёбе с текущего шага, взять, продлить или снова взять паузу, покинуть учёбу.',
+    'Дело «Моих задач»: учёба студента в потоке стоит с 3-го дня (записан до запуска и не начинал — со 2-го, вид «не начинал») или пауза кончилась сроком, а студент не вернулся (вид конца паузы) — вернуться к учёбе с текущего шага, взять, продлить или снова взять паузу, покинуть учёбу.',
   socket: TaskKindSocketDef,
   key: STREAM_TASK_KINDS.studyStalled,
   reads: [GetStudentIdleUcDef, GetStreamUcDef],
@@ -53,7 +55,17 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       v.number(),
       v.integer(),
       v.minValue(0),
-      v.description('Полных дней без занятий на момент чтения'),
+      v.description(
+        'Полных дней без занятий на момент чтения; вид «не начинал» — сутки от запуска потока, вверх',
+      ),
+    ),
+    view: v.optional(
+      v.pipe(
+        v.picklist(['pauseEnded', 'notStarted']),
+        v.description(
+          'Вид дела — заголовок и «Новое дело»: конец паузы (важнее) или «не начинал» (записан до запуска, с запуска ни одного занятия); нет — обычный вид',
+        ),
+      ),
     ),
     pauseEndedOn: v.optional(
       v.pipe(
@@ -164,12 +176,15 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       ),
     ),
   }),
-  // Виды дела — ветками по данным (слова — `STALLED_TEXTS`): конец паузы —
-  // по `pauseEndedOn`, пояснение — по `calm`, о менторе — по `mentor`.
+  // Виды дела — ветками по данным (слова — `STALLED_TEXTS`): вид — по
+  // `view`, пояснение — по `calm`, о менторе — по `mentor`.
   texts: {
     title: {
-      when: 'pauseEndedOn',
-      text: STALLED_TEXTS.pauseTitle,
+      by: 'view',
+      cases: {
+        pauseEnded: STALLED_TEXTS.pauseTitle,
+        notStarted: STALLED_TEXTS.notStartedTitle,
+      },
       else: STALLED_TEXTS.title,
     },
     lines: [
@@ -211,8 +226,11 @@ export const StudyStalledTaskPlugDef = PlugDef.define({
       },
     ],
     notice: {
-      when: 'pauseEndedOn',
-      text: STALLED_TEXTS.pauseNotice,
+      by: 'view',
+      cases: {
+        pauseEnded: STALLED_TEXTS.pauseNotice,
+        notStarted: STALLED_TEXTS.notStartedNotice,
+      },
       else: STALLED_TEXTS.notice,
     },
   },

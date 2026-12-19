@@ -10,6 +10,14 @@ export const QUESTIONNAIRE_TASK_KINDS = {
   complete: 'questionnaire.complete',
 } as const;
 
+/**
+ * Виды задач анкет со своей цепочкой касаний: «продолжить анкету» через 24 ч
+ * и 7 сут простоя — в утреннюю сводку модуля задач не входят.
+ */
+export const QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS: readonly string[] = [
+  QUESTIONNAIRE_TASK_KINDS.complete,
+];
+
 /** Курс анкеты в `refs`: id курса — uuid. */
 const CourseId = F.uuid('курса анкеты');
 

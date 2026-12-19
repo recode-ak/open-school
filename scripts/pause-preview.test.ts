@@ -20,7 +20,10 @@ const ID = (n: number) =>
   `0e0e0e0e-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
+/** Прежний обход (v0.28.0, `PriorSweep`) — 19:00 UTC того же дня. */
 const SWEEP = AT + 7 * HOUR;
+/** Обход нового кода (`stalledSweep`) — 04:00 UTC следующего дня, 09:00 школы. */
+const RELEASE_SWEEP = AT + 16 * HOUR;
 
 let release: LapseDataDir;
 let rollback: LapseDataDir;
@@ -47,7 +50,8 @@ beforeAll(async () => {
   const user = (n: number) => users[n]?.uuid ?? '';
   await release.writeStudents([
     studying(ID(1), running, user(0), daysAgo(6)),
-    studying(ID(2), running, user(1), AT - (2 * DAY + 18 * HOUR)),
+    // 2 дня 9 часов сейчас — к обходу через 16 ч уже 3 дня 1 час
+    studying(ID(2), running, user(1), AT - (2 * DAY + 9 * HOUR)),
     studying(ID(3), running, user(2), daysAgo(6), {
       notices: [{ kind: 'inactivity_warn_student', sentAt: daysAgo(1) }],
     }),
@@ -124,7 +128,7 @@ afterAll(async () => {
 });
 
 describe('PausePreview.releaseRows', () => {
-  it('в списке — «6 дн. без отметки», «4 дн.» без профиля и «2 дн. 18 ч» (3 дня к обходу), по убыванию дней; отметка, 2 дня и пауза — вне', async () => {
+  it('в списке — «6 дн. без отметки», «4 дн.» без профиля и «2 дн. 9 ч» (3 дня к обходу), по убыванию дней; отметка, 2 дня и пауза — вне', async () => {
     const rows = await PausePreview.of(release.dbDir).releaseRows(AT);
 
     expect(rows.map(({ name, days }) => ({ name, days }))).toEqual([
@@ -132,7 +136,11 @@ describe('PausePreview.releaseRows', () => {
       { name: 'Студент', days: 4 },
       { name: releaseNames[1] ?? '', days: 3 },
     ]);
-    expect(rows.map(({ sweepAt }) => sweepAt)).toEqual([SWEEP, SWEEP, SWEEP]);
+    expect(rows.map(({ sweepAt }) => sweepAt)).toEqual([
+      RELEASE_SWEEP,
+      RELEASE_SWEEP,
+      RELEASE_SWEEP,
+    ]);
   });
 });
 

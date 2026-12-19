@@ -36,6 +36,30 @@ describe('StudentIdleFacts.of', () => {
     expect(StudentIdleFacts.of(own, learner).idleTermDays).toBe(14);
   });
 
+  describe('учится с запуска потока (правило «не начинал», SC-8)', () => {
+    const launched = StreamAr.restore(
+      streamStored('active', { launchedAt: T0 }),
+    );
+    const since = (activeSince: number) =>
+      StudentAr.restore(stored('active', { activeSince }));
+
+    it('записан до запуска — activeSince равен моменту запуска: признак есть', () => {
+      expect(StudentIdleFacts.of(launched, since(T0)).fromLaunch).toBe(true);
+    });
+
+    it('принят в идущий поток или возвращён — activeSince позже запуска: признака нет', () => {
+      expect(
+        StudentIdleFacts.of(launched, since(T0 + 1)).fromLaunch,
+      ).toBeUndefined();
+    });
+
+    it('поток запущен до поля launchedAt — признака нет', () => {
+      expect(
+        StudentIdleFacts.of(running, since(T0)).fromLaunch,
+      ).toBeUndefined();
+    });
+  });
+
   it('все шаги снимка пройдены — ждёт итога', () => {
     expect(StudentIdleFacts.of(running, finished).awaitsOutcome).toBe(true);
   });

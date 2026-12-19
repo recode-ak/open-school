@@ -16,7 +16,7 @@
 |---|---|
 | Сторис | 1 |
 | Экран | 1 |
-| Уведомление | 1 |
+| Уведомление | 2 |
 | Действие экрана | 4 |
 | Место | 1 |
 
@@ -37,12 +37,13 @@
 | Узел | Описание | Свойства |
 |---|---|---|
 | [📋 Новое дело](newCase.md) `newCase` | Исполнителю — одно сообщение о деле, открытом по событию: строка вида дела и ссылка «▶️ К задаче» на это дело в «Моих задачах». Сверка и дело о собственном действии сообщения не дают. | examples: notice, titleOnly, noCase, long, markdown |
+| [📋 Дела ждут тебя](tasksReminder.md) `tasksReminder` | Утренняя сводка исполнителю: строка на дело, о котором пора напомнить, сколько оно ждёт, сколько ещё открытых дел в «Моих задачах» и ссылка «📋 Мои задачи». Дело одно — одна строка и ссылка на это дело. | examples: several, one, many, noSince, long, markdown |
 
 ## Место
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="taskKind"></a>Вид дела `openSchoolUi/tasks/taskKind` | Дело другого модуля в «Моих задачах»: что случилось, сведения, варианты с «что будет»; о ком и с какого момента ждёт — для строк сервиса. | given: { refs: object }; take: { who: string (uuid), since: integer }; variants: any | ← Ставит место: [📋 Мои задачи](myTasks.md) (at: card.case), [📋 Новое дело](newCase.md) (at: case)<br>← Вкладывает в место: [Учёба стоит](../learning/index.md#studyStalledTask), [Пора поставить итог](../mentoring/index.md#outcomeDueTask), [Отзыв о подопечном](../peer-review/index.md#mentorReviewTask), [Отзывы после потока](../peer-review/index.md#subjectReviewsTask), [Начатая анкета](../questionnaire/index.md#questionnaireTask), [Поток можно завершить](../streams/index.md#completableTask), [Заявка в идущий поток](../streams/index.md#enrollmentRequestTask), [Заявка в группу студентов](../streams/index.md#groupJoinTask), [Участник без основания](../streams/index.md#groupOutsiderTask), [Просьба вернуться в поток](../streams/index.md#returnRequestTask), [Пора запустить поток](../streams/index.md#startDueTask), [Студент не занимается](../streams/index.md#studentIdleTask) |
+| <a id="taskKind"></a>Вид дела `openSchoolUi/tasks/taskKind` | Дело другого модуля в «Моих задачах»: что случилось, сведения, варианты с «что будет»; о ком и с какого момента ждёт — для строк сервиса. | given: { refs: object }; take: { who: string (uuid), since: integer }; variants: any | ← Ставит место: [📋 Мои задачи](myTasks.md) (at: card.case), [📋 Новое дело](newCase.md) (at: case), [📋 Дела ждут тебя](tasksReminder.md) (at: cases)<br>← Вкладывает в место: [Учёба стоит](../learning/index.md#studyStalledTask), [Пора поставить итог](../mentoring/index.md#outcomeDueTask), [Отзыв о подопечном](../peer-review/index.md#mentorReviewTask), [Отзывы после потока](../peer-review/index.md#subjectReviewsTask), [Начатая анкета](../questionnaire/index.md#questionnaireTask), [Поток можно завершить](../streams/index.md#completableTask), [Заявка в идущий поток](../streams/index.md#enrollmentRequestTask), [Заявка в группу студентов](../streams/index.md#groupJoinTask), [Участник без основания](../streams/index.md#groupOutsiderTask), [Просьба вернуться в поток](../streams/index.md#returnRequestTask), [Пора запустить поток](../streams/index.md#startDueTask), [Студент не занимается](../streams/index.md#studentIdleTask) |
 
 ## Свойства
 

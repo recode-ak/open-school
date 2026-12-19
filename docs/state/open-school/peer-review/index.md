@@ -19,7 +19,7 @@
 | Вид | Узлов |
 |---|---|
 | Агрегат | 2 |
-| UC | 8 |
+| UC | 10 |
 | Реакция на событие | 4 |
 | Задание | 1 |
 | Доменное правило | 2 |
@@ -42,9 +42,11 @@
 | [Мои кампании отзывов](getMyCampaigns.md) `getMyCampaigns` | Живые кампании отзывов, где пользователь — субъект окна или ментор потока: роль, как кончилась учёба, остаток окна и прогресс отзывов. | type: query; callers: user |
 | [Мой отзыв адресату](getMyReview.md) `getMyReview` | Текст моего отзыва адресату в кампании, если он уже написан. | type: query; callers: user |
 | [Поводы отзывов](getReviewOccasions.md) `getReviewOccasions` | Кампании отзывов по id: контекст, субъект, исход, ментор и момент итога — повод в карточке отзыва. | type: query; callers: user |
+| [Мои отзывы в окне к закрытию](getWindowMiss.md) `getWindowMiss` | Роль автора в окне отзывов, поток и субъект окна, момент закрытия и сколько отзывов написано из положенных; видит автор окна. | type: query; callers: user |
 | [Отзывы о человеке](listReviewsAbout.md) `listReviewsAbout` | Плоский список отзывов, адресованных указанному человеку; можно сузить потоком и ролью адресата. | type: query; callers: user |
 | [Факты отзывов скоупа](listScopeFacts.md) `listScopeFacts` | Есть ли в скоупе отзывы и сколько их. | type: query; callers: user |
 | [Отзывы скоупов](listScopeReviews.md) `listScopeReviews` | Отзывы списка скоупов по адресатам: группы в порядке первого появления, внутри — по времени создания. | type: query; callers: user |
+| [Кому сказать о закрытом окне](listWindowMissers.md) `listWindowMissers` | Исполнитель дела окна отзывов, закрытого сроком, если он написал не всем своим адресатам; дело другого вида или написано всё — пусто. | type: query; callers: system |
 
 ## Реакция на событие
 
@@ -59,4 +61,4 @@
 
 | Узел | Описание | Свойства | Связи | Код |
 |---|---|---|---|---|
-| <a id="syncReviewTasks"></a>Сверить задачи по окнам отзывов `open-school/peer-review/syncReviewTasks` | При старте и раз в сутки закрывает задачи окон отзывов, которые закрылись по времени, исходом «истекло», а задачи живых окон приводит к написанному: заводит недостающие, закрывает неактуальные без события. |  | → Вызывает UC: [Закрыть задачи](../task/closeTasks.md), [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/job/sync-review-tasks.job.ts`, `backend/peer-review/src/review-campaign/job/sync-review-tasks.job.ts` |
+| <a id="syncReviewTasks"></a>Сверить задачи по окнам отзывов `open-school/peer-review/syncReviewTasks` | При старте и раз в сутки приводит задачи живых окон отзывов к написанному: заводит недостающие со сроком — концом окна, закрывает неактуальные без события. Задачи истёкших окон закрывает по сроку утренняя сводка задач. |  | → Вызывает UC: [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/job/sync-review-tasks.job.ts`, `backend/peer-review/src/review-campaign/job/sync-review-tasks.job.ts` |

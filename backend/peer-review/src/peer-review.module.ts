@@ -16,6 +16,8 @@ import type { ReviewCampaignRepo } from './review-campaign/review-campaign.repo'
 import { GetCampaignRecipientsUc } from './review-campaign/uc/get-campaign-recipients.uc';
 import { GetMyCampaignsUc } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUc } from './review-campaign/uc/get-review-occasions.uc';
+import { GetWindowMissUc } from './review-campaign/uc/get-window-miss.uc';
+import { ListWindowMissersUc } from './review-campaign/uc/list-window-missers.uc';
 // gen:defs:imports
 
 /**
@@ -34,6 +36,8 @@ export const peerReviewMap = {
   useCases: {
     getMyCampaigns: GetMyCampaignsUc,
     getCampaignRecipients: GetCampaignRecipientsUc,
+    getWindowMiss: GetWindowMissUc,
+    listWindowMissers: ListWindowMissersUc,
     createReview: CreateReviewUc,
     getMyReview: GetMyReviewUc,
     listScopeReviews: ListScopeReviewsUc,

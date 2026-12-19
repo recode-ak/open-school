@@ -4,7 +4,6 @@ import {
   type UserPublicView,
 } from '@o-scl/domain/user/contract';
 import { CardGuard, ProfilePerson, Visible } from '@o-scl/fe-app';
-import { LocalZone } from '@o-scl/kernel';
 import {
   MyTasksScreenDef,
   ProfileScreenDef,
@@ -29,12 +28,11 @@ import type {
   ShownTask,
   TaskCase,
 } from './my-tasks.types';
+import { WaitingDays } from './waiting-days';
 
 type Screen = typeof MyTasksScreenDef;
 type Data = DataOf<Screen>;
 type Params = ParamsOf<Screen>;
-
-const DAY_MS = 86_400_000;
 
 /**
  * Код «Моих задач» — экрана сервисного модуля: задачи и фактическая страница —
@@ -90,10 +88,8 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
     if (!mine.ok) return mine;
     const { total, page, shown } = mine.value;
     if (shown === undefined) return ok({ total, page });
-    const zone = LocalZone.of(context.timeZone);
-    const days = (since: number): number =>
-      (Date.parse(zone.dayOf(this.now())) - Date.parse(zone.dayOf(since))) /
-      DAY_MS;
+    const waiting = new WaitingDays(context.timeZone, this.now());
+    const days = (since: number): number => waiting.since(since);
     return ok({
       total,
       page,

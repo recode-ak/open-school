@@ -554,3 +554,57 @@ describe('дело «Учёба стоит» — обычный вид: пауз
     expect(kit.ucs.calls).toHaveLength(before);
   });
 });
+
+// Вид «не начинал» (SC-8, К-14): записан до запуска потока и с запуска ни
+// одного занятия — чтение простоя отдаёт `notStartedDays` (сутки от запуска
+// вверх); заголовок и «Новое дело» — «поток идёт N дн., а учёба ещё не
+// начата», пояснение и варианты — как у обычного вида. Конец паузы важнее.
+describe('дело «Учёба стоит» — вид «не начинал»', () => {
+  const shownWith = async (idle: ReturnType<typeof idleOf>) => {
+    const kit = kitOf();
+    kit.ucs.answer(GetStudentIdleUcDef, () => ok(idle));
+    return open(kit);
+  };
+
+  test('К-14. записан до запуска, не начинал — заголовок и «Новое дело» «поток идёт N дн.» сутками от запуска, а не днями простоя; пояснение и варианты — обычного вида', async () => {
+    const screen = await shownWith(idleOf({ days: 1, notStartedDays: 2 }));
+
+    const filled = { streamTitle: TITLE, days: 2 };
+    expect(textsOf(screen)).toEqual({
+      title: DefText.fill(STALLED_TEXTS.notStartedTitle, filled),
+      lines: [STALLED_TEXTS.calmPause, MENTOR_SOON],
+      facts: [NEXT, LEFT],
+      notice: DefText.fill(STALLED_TEXTS.notStartedNotice, filled),
+    });
+    const shown = TaskCaseHost.caseOf(screen.view());
+    expect(shown?.data).toMatchObject({ view: 'notStarted', days: 2 });
+    expect(shown?.variants.map((variant) => variant.action)).toEqual([
+      'studyStalledTask.study',
+      'studyStalledTask.take',
+      'studyStalledTask.drop',
+    ]);
+  });
+
+  test('не начинал, но пауза кончилась сроком в этом простое — вид конца паузы', async () => {
+    const screen = await shownWith(
+      idleOf({
+        days: 3,
+        notStartedDays: 12,
+        pauseInIdleLastDay: '2026-12-23',
+        pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23, offer: 'new' },
+      }),
+    );
+
+    const texts = textsOf(screen);
+    expect(texts?.title).toBe(
+      DefText.fill(STALLED_TEXTS.pauseTitle, {
+        streamTitle: TITLE,
+        pauseEndedOn: '23 дек.',
+      }),
+    );
+    expect(TaskCaseHost.caseOf(screen.view())?.data).toMatchObject({
+      view: 'pauseEnded',
+      days: 3,
+    });
+  });
+});

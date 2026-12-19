@@ -1430,8 +1430,9 @@ describe('StudentAr — простой: обход', () => {
 });
 
 describe('StudentAr.stalledSweep — «Учёба стоит» на ближайшем обходе', () => {
-  // Момент чтения — 12:00 UTC, обход — 19:00 того же дня (+7 ч).
-  const AT = Date.UTC(2026, 5, 10, 12);
+  // Момент чтения — 21:00 UTC, обход — 04:00 UTC следующего дня (+7 ч;
+  // 09:00 школы).
+  const AT = Date.UTC(2026, 5, 9, 21);
   const SWEEP = AT + 7 * 3_600_000;
   const HOUR_MS = 3_600_000;
   const studentMark = [
@@ -1441,7 +1442,7 @@ describe('StudentAr.stalledSweep — «Учёба стоит» на ближай
   const silent = (ms: number, extra: Partial<StudentState> = {}) =>
     restore('active', { steps: [issued(STEP_1, AT - ms)], ...extra });
 
-  it('Д-С1: 6 дней молчит, отметки нет — обход в 19:00, 6 дней', () => {
+  it('Д-С1: 6 дней молчит, отметки нет — обход в 04:00 UTC, 6 дней', () => {
     const silentSix = 6 * DAY - 7 * HOUR_MS;
     expect(silent(silentSix).stalledSweep(AT, LEARNING)).toEqual({
       sweepAt: SWEEP,
@@ -1535,7 +1536,9 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
       days: 1,
       stalled: false,
       idle: false,
-      mentorLearnsAt: Date.UTC(2026, 5, 8, 19), // обход 7-го дня от зачисления
+      // обход 7-го дня от зачисления: 7 полных суток — 8.06 10:00 UTC, обход —
+      // 9.06 04:00 UTC (09:00 школы)
+      mentorLearnsAt: Date.UTC(2026, 5, 9, 4),
     });
   });
 });
@@ -3366,7 +3369,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
   });
 });
 
-// Ф5, Д-14: прогноз дат для карточки ментора — моменты обхода (19:00 UTC), а
+// Ф5, Д-14: прогноз дат для карточки ментора — моменты обхода (04:00 UTC), а
 // не «день, когда простой дошёл до срока».
 describe('StudentAr.lapseOutlook — прогноз предупреждения и записи', () => {
   const DEC_5 = Date.UTC(2026, 11, 5);
@@ -3375,32 +3378,32 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     restore('active', { activeSince: ms, enrolledAt: ms, createdAt: ms });
   const NOW = DEC_5 + 12 * H;
 
-  it('idleSince 5 дек. 10:00, срок 30 — предупреждение 4 янв. 19:00, запись 8 янв. 19:00', () => {
-    expect(since(DEC_5 + 10 * H).lapseOutlook(NOW, LEARNING)).toEqual({
-      warnAt: Date.UTC(2027, 0, 4, 19),
+  it('idleSince 5 дек. 01:00 — до часа обхода, срок 30 — предупреждение 4 янв. 04:00, запись 8 янв. 04:00', () => {
+    expect(since(DEC_5 + H).lapseOutlook(NOW, LEARNING)).toEqual({
+      warnAt: Date.UTC(2027, 0, 4, 4),
       warned: false,
-      mentorAt: Date.UTC(2027, 0, 6, 19),
-      recordAt: Date.UTC(2027, 0, 8, 19),
+      mentorAt: Date.UTC(2027, 0, 6, 4),
+      recordAt: Date.UTC(2027, 0, 8, 4),
     });
   });
 
-  it('idleSince 5 дек. 20:00 — после часа обхода: предупреждение 5 янв. 19:00', () => {
-    expect(since(DEC_5 + 20 * H).lapseOutlook(NOW, LEARNING)?.warnAt).toBe(
-      Date.UTC(2027, 0, 5, 19),
+  it('idleSince 5 дек. 05:00 — после часа обхода: предупреждение 5 янв. 04:00', () => {
+    expect(since(DEC_5 + 5 * H).lapseOutlook(NOW, LEARNING)?.warnAt).toBe(
+      Date.UTC(2027, 0, 5, 4),
     );
   });
 
-  it('idleSince ровно в 19:00 — обход того же часа через срок', () => {
-    expect(since(DEC_5 + 19 * H).lapseOutlook(NOW, LEARNING)?.warnAt).toBe(
-      Date.UTC(2027, 0, 4, 19),
+  it('idleSince ровно в 04:00 — обход того же часа через срок', () => {
+    expect(since(DEC_5 + 4 * H).lapseOutlook(NOW, LEARNING)?.warnAt).toBe(
+      Date.UTC(2027, 0, 4, 4),
     );
   });
 
   it('после предупреждения — дата предупреждения, warned; ментору — ближайший обход через 2 д, запись — от предупреждения +4 д по обходу', () => {
-    const studentAt = Date.UTC(2027, 0, 4, 19, 5);
+    const studentAt = Date.UTC(2027, 0, 4, 4, 5);
     const ar = StudentAr.restore(
       stored('active', {
-        activeSince: DEC_5 + 10 * H,
+        activeSince: DEC_5 + H,
         lapseWarnings: { studentAt },
       }),
     );
@@ -3408,25 +3411,25 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     expect(ar.lapseOutlook(Date.UTC(2027, 0, 5), LEARNING)).toEqual({
       warnAt: studentAt,
       warned: true,
-      mentorAt: Date.UTC(2027, 0, 7, 19),
-      recordAt: Date.UTC(2027, 0, 9, 19),
+      mentorAt: Date.UTC(2027, 0, 7, 4),
+      recordAt: Date.UTC(2027, 0, 9, 4),
     });
   });
 
   it('после предупреждения ментору — сообщение ментору = его отметка, запись = ближайший обход через 2 д после него', () => {
     const ar = StudentAr.restore(
       stored('active', {
-        activeSince: DEC_5 + 10 * H,
+        activeSince: DEC_5 + H,
         lapseWarnings: {
-          studentAt: Date.UTC(2027, 0, 4, 19),
-          mentorAt: Date.UTC(2027, 0, 7, 19),
+          studentAt: Date.UTC(2027, 0, 4, 4),
+          mentorAt: Date.UTC(2027, 0, 7, 4),
         },
       }),
     );
 
     expect(ar.lapseOutlook(Date.UTC(2027, 0, 8), LEARNING)).toMatchObject({
-      mentorAt: Date.UTC(2027, 0, 7, 19),
-      recordAt: Date.UTC(2027, 0, 9, 19),
+      mentorAt: Date.UTC(2027, 0, 7, 4),
+      recordAt: Date.UTC(2027, 0, 9, 4),
     });
   });
 
@@ -3434,33 +3437,33 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
     const now = DEC_5 + 40 * DAY + 2 * H;
 
     expect(
-      since(DEC_5 + 10 * H).lapseOutlook(now, {
+      since(DEC_5 + H).lapseOutlook(now, {
         ...LEARNING,
         idleTermDays: 10,
       }),
     ).toEqual({
-      warnAt: Date.UTC(2027, 0, 14, 19),
+      warnAt: Date.UTC(2027, 0, 14, 4),
       warned: false,
-      mentorAt: Date.UTC(2027, 0, 16, 19),
-      recordAt: Date.UTC(2027, 0, 18, 19),
+      mentorAt: Date.UTC(2027, 0, 16, 4),
+      recordAt: Date.UTC(2027, 0, 18, 4),
     });
   });
 
   it('предупреждение недействительно (срок увеличили) — прогноз по новому сроку, warned: false', () => {
     const ar = StudentAr.restore(
       stored('active', {
-        activeSince: DEC_5 + 10 * H,
-        lapseWarnings: { studentAt: Date.UTC(2027, 0, 4, 19) },
+        activeSince: DEC_5 + H,
+        lapseWarnings: { studentAt: Date.UTC(2027, 0, 4, 4) },
       }),
     );
 
     expect(
       ar.lapseOutlook(Date.UTC(2027, 0, 5), { ...LEARNING, idleTermDays: 40 }),
     ).toEqual({
-      warnAt: Date.UTC(2027, 0, 14, 19),
+      warnAt: Date.UTC(2027, 0, 14, 4),
       warned: false,
-      mentorAt: Date.UTC(2027, 0, 16, 19),
-      recordAt: Date.UTC(2027, 0, 18, 19),
+      mentorAt: Date.UTC(2027, 0, 16, 4),
+      recordAt: Date.UTC(2027, 0, 18, 4),
     });
   });
 
@@ -3469,6 +3472,42 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
 
     expect(ar.idleState(NOW, LEARNING).lapse).toEqual(
       ar.lapseOutlook(NOW, LEARNING),
+    );
+  });
+});
+
+// Ревью Ф2, V3 (принято координатором): обход в 09:00 школы, а не в полночь.
+// Порог, пересечённый ночью (00:00–09:00 школы), обход того же утра уже
+// видит: дело «Учёба стоит» и «📅» — на день раньше, чем при обходе в
+// полночь (ближе к настоящим суткам простоя). Днём — дни прежние.
+describe('StudentAr — ночная активность и обход в 09:00 (V3)', () => {
+  const NIGHT = Date.UTC(2026, 11, 10, 0); // 10 дек. 05:00 по школе
+  const sweepOn = (day: number) => Date.UTC(2026, 11, day, 4);
+  const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
+  const night = () =>
+    restore('active', {
+      activeSince: NIGHT,
+      enrolledAt: NIGHT,
+      createdAt: NIGHT,
+    });
+  const swept = (ar: StudentAr, at: number) => {
+    if (!ar.needsInactivityNotice(at, LEARNING)) return [];
+    expectOk(ar.noticeInactivity(at, LEARNING, ORAL));
+    return ar.pullEvents().map((e): [string, unknown] => [e.name, e.payload]);
+  };
+
+  it('«Учёба стоит» — 13 дек. 09:00 (при обходе в полночь было бы 14 дек.)', () => {
+    const ar = night();
+
+    expect(swept(ar, sweepOn(12))).toEqual([]);
+    expect(swept(ar, sweepOn(13))).toEqual([
+      [StudentEvents.inactivityWarning.name, { ...ids, days: 3 }],
+    ]);
+  });
+
+  it('«📅» — предупреждение 9 янв. 09:00 школы (при обходе в полночь — 10 янв.)', () => {
+    expect(night().lapseOutlook(sweepOn(13), LEARNING)?.warnAt).toBe(
+      Date.UTC(2027, 0, 9, 4),
     );
   });
 });

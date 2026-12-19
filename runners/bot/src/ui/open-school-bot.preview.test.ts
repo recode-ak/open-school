@@ -15,11 +15,9 @@ import {
   GroupJoinApprovedNotificationDef,
   GroupJoinDeclinedNotificationDef,
   GroupJoinRequestLingeredNotificationDef,
-  GroupJoinRequestLingeringReminderNotificationDef,
   GroupJoinRequestReceivedNotificationDef,
   GroupOutsiderExcludedNotificationDef,
   GroupOutsidersScreenDef,
-  GroupRequestScreenDef,
   KeepTermScreenDef,
   LapseRecordedNotificationDef,
   LapseReportedNotificationDef,
@@ -55,6 +53,7 @@ import {
   ReviewInputScreenDef,
   ReviewReceivedNotificationDef,
   ReviewRewrittenNotificationDef,
+  ReviewWindowClosedNotificationDef,
   SchoolCommunityScreenDef,
   SchoolHubScreenDef,
   SchoolInfoScreenDef,
@@ -98,10 +97,12 @@ import {
   StudyOutcomeNotificationDef,
   StudyProgressScreenDef,
   StudyStepScreenDef,
+  TasksReminderNotificationDef,
   TimeZoneScreenDef,
   TopicGroupExcludedNotificationDef,
   TopicGroupExcludedOnChoiceNotificationDef,
   TopicRemovalSoonNotificationDef,
+  WaitNoticedNotificationDef,
   WishConfirmedNotificationDef,
   WishInvitedNotificationDef,
 } from '@o-scl/ui';
@@ -379,6 +380,8 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StudyHubScreenDef, 'streamEnded'],
   [StudyHubScreenDef, 'left'],
   [StudyHubScreenDef, 'leftStopped'],
+  [StudyHubScreenDef, 'requested'],
+  [StudyHubScreenDef, 'leftAsking'],
   [StudyHubScreenDef, 'all'],
   [StudyHubScreenDef, 'twoLive'],
   [StudyHubScreenDef, 'empty'],
@@ -431,15 +434,6 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ScopeReviewsScreenDef, 'toClassmate'],
   [ScopeReviewsScreenDef, 'toStudent'],
   [ScopeReviewsScreenDef, 'unknownNames'],
-  [GroupRequestScreenDef, 'pending'],
-  [GroupRequestScreenDef, 'noProfile'],
-  [GroupRequestScreenDef, 'approved'],
-  [GroupRequestScreenDef, 'declined'],
-  [GroupRequestScreenDef, 'long'],
-  [GroupRequestScreenDef, 'noNick'],
-  [GroupRequestScreenDef, 'temporary'],
-  [GroupRequestScreenDef, 'closed'],
-  [GroupRequestScreenDef, 'closedNoNick'],
   [MyTasksScreenDef, 'case'],
   [MyTasksScreenDef, 'noNick'],
   [MyTasksScreenDef, 'noProfile'],
@@ -540,6 +534,19 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [ReviewRewrittenNotificationDef, 'noName'],
   [SessionReminderNotificationDef, 'at20'],
   [SessionReminderNotificationDef, 'at10'],
+  [WaitNoticedNotificationDef, 'enrollmentFirst'],
+  [WaitNoticedNotificationDef, 'returnFirst'],
+  [WaitNoticedNotificationDef, 'outcomeFirst'],
+  [WaitNoticedNotificationDef, 'enrollmentAgain'],
+  [WaitNoticedNotificationDef, 'returnAgain'],
+  [WaitNoticedNotificationDef, 'outcomeAgain'],
+  [WaitNoticedNotificationDef, 'long'],
+  [WaitNoticedNotificationDef, 'noTitle'],
+  [ReviewWindowClosedNotificationDef, 'subjectMentor'],
+  [ReviewWindowClosedNotificationDef, 'subjectSome'],
+  [ReviewWindowClosedNotificationDef, 'mentor'],
+  [ReviewWindowClosedNotificationDef, 'long'],
+  [ReviewWindowClosedNotificationDef, 'noTitle'],
   [SessionTimedOutNotificationDef, 'default'],
   [StudentLeftNotificationDef, 'left'],
   [StudentLeftNotificationDef, 'noName'],
@@ -547,11 +554,6 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [StudentGroupSetupNotificationDef, 'both'],
   [GroupJoinRequestReceivedNotificationDef, 'received'],
   [GroupJoinRequestLingeredNotificationDef, 'lingered'],
-  [GroupJoinRequestLingeringReminderNotificationDef, 'request'],
-  [GroupJoinRequestLingeringReminderNotificationDef, 'noNick'],
-  [GroupJoinRequestLingeringReminderNotificationDef, 'noProfile'],
-  [GroupJoinRequestLingeringReminderNotificationDef, 'long'],
-  [GroupJoinRequestLingeringReminderNotificationDef, 'markdown'],
   [GroupJoinDeclinedNotificationDef, 'withNote'],
   [GroupJoinDeclinedNotificationDef, 'noNote'],
   [GroupJoinDeclinedNotificationDef, 'long'],
@@ -670,6 +672,12 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [NewCaseNotificationDef, 'noCase'],
   [NewCaseNotificationDef, 'long'],
   [NewCaseNotificationDef, 'markdown'],
+  [TasksReminderNotificationDef, 'several'],
+  [TasksReminderNotificationDef, 'one'],
+  [TasksReminderNotificationDef, 'many'],
+  [TasksReminderNotificationDef, 'noSince'],
+  [TasksReminderNotificationDef, 'long'],
+  [TasksReminderNotificationDef, 'markdown'],
 ];
 
 const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [
@@ -883,26 +891,6 @@ describe('полнота таблиц снимков', () => {
 });
 
 describe('группа студентов — примеры и точечные проверки', () => {
-  test('заявка ждёт решения: варианты «approve» и «decline» есть', async () => {
-    const names = namesOf(await composed(GroupRequestScreenDef, 'pending'));
-
-    expect(names).toContain('approve');
-    expect(names).toContain('decline');
-  });
-
-  test.each(['approved', 'declined'])(
-    'заявка в примере «%s»: строка итога из данных есть, вариантов «approve» и «decline» нет',
-    async (example) => {
-      const { decisionLabel } = (await viewOf(GroupRequestScreenDef, example))
-        .data as { decisionLabel: string };
-      const messages = await composed(GroupRequestScreenDef, example);
-
-      expect(lineTextOf(messages[0])).toContain(decisionLabel);
-      expect(namesOf(messages)).not.toContain('approve');
-      expect(namesOf(messages)).not.toContain('decline');
-    },
-  );
-
   test.each(['exclude', 'keep'])(
     '«Участники без основания», пример «list»: у каждой строки данных свой вариант «%s» с её participantId',
     async (action) => {

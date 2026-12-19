@@ -97,14 +97,6 @@
 - **Триггер:** `task/tasks.json` больше ~2 000 записей или 1 МБ; жалоба на задержку главного меню. Постоянного датчика у порога нет, лог сверки пишется только при изменениях. Замер — проверкой выпуска с Т3 ([release-check.md](../../guides/testing/release-check.md), «Порядок», «После выкатки»): размер `task/tasks.json` и открытые задачи по видам после первой сверки, только чтение, data-keeper; следующий выпуск с новым видом дела — та же строка
 - **Критерий снятия:** открытые задачи человека читаются без разбора всего файла (индекс открытых, отдельное хранение закрытых или срок хранения закрытых с чисткой сверками владельцев — `sync-organizer-tasks`, `sync-questionnaire-tasks`, `sync-student-tasks`, `sync-review-tasks`); признака в Месте нет
 
-### C-DEBT-92: срок «ещё ждёт» — число в домене и литерал в текстах
-- **Место:** `frontend/streams/chat/src/student-group/group-join-request-lingering-reminder.view.ts`, `platform/ui/src/streams/student-group/group-join-request-lingering-reminder.notification.ts` — текст «ждёт 3 дня» и `label` уведомления; порог — `JOIN_REQUEST_LINGER_MS` в `platform/domain/src/stream/student-group.const.ts`
-- **Признак:** `ждёт 3 дня(\$|')`
-- **Корень:** `{frontend,platform/ui}/**/src/**`
-- **Причина:** итог против плана работы [group-answer](../../../work/archive/2026-12-12-group-answer/spec.md) (DISC-OS-38, architect). Порог «ещё ждёт» — константа домена, наружу она не экспортируется. Напоминание организаторам пишет срок литералом в тексте и в `label`, теста на совпадение нет. Меняя порог, легко забыть текст.
-- **Триггер:** правка `JOIN_REQUEST_LINGER_MS`; пересмотр напоминаний в Т4 карты [tasks](../../../work/maps/tasks.md) ([карта задач](../tasks-system.md), «Открытые вопросы», п. 1); срок станет настройкой школы
-- **Критерий снятия:** срок в тексте напоминания берётся из одного источника с порогом (полезная нагрузка уведомления или общая константа) или их совпадение проверяет тест; признака в Месте нет
-
 ### C-DEBT-100: `listUsers` и `getUserByTelegramId` отдают гостю всю запись
 - **Место:** `platform/domain/src/user/user/uc/list-users.uc.ts`, `platform/domain/src/user/user/uc/get-user-by-telegram-id.uc.ts` — `callers` с `guest`, `allowAll`, выход — вся запись (`UserView`: `telegramId`, роли, зона); у `listUsers` нет потолка `limit` и есть фильтр по `telegramId`
 - **Признак:** `output: (v\.array\()?UserView`

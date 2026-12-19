@@ -40,6 +40,9 @@ const er = () =>
     PeerReviewModuleDef,
   );
 
+/** Конец окна из события: срок обоих дел. */
+const EXPIRES_AT = TEST_NOW + 7 * 24 * 60 * 60 * 1000;
+
 const opened = (): EnvelopeOf<typeof ReviewCampaignEvents.created> => ({
   ...ReviewCampaignEvents.created.make({
     campaignId: CAMPAIGN,
@@ -48,6 +51,7 @@ const opened = (): EnvelopeOf<typeof ReviewCampaignEvents.created> => ({
     subjectId: IDS.alice,
     mentorId: IDS.mentor,
     subjectOutcome: 'completed_passed',
+    expiresAt: EXPIRES_AT,
   }),
   eventId: crypto.randomUUID(),
   occurredAt: TEST_NOW,
@@ -63,7 +67,7 @@ const refs = {
 };
 
 describe('OpenReviewTasksEr', () => {
-  it('created → openTasks дважды от системы, громко: ментору и субъекту', async () => {
+  it('created → openTasks дважды от системы, громко: ментору и субъекту, срок — конец окна', async () => {
     expectOk(await er().handle(opened()));
 
     expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([
@@ -74,6 +78,7 @@ describe('OpenReviewTasksEr', () => {
           key: CAMPAIGN,
           refs,
           executorIds: [IDS.mentor],
+          expiresAt: EXPIRES_AT,
         },
       ],
       [
@@ -83,6 +88,7 @@ describe('OpenReviewTasksEr', () => {
           key: CAMPAIGN,
           refs,
           executorIds: [IDS.alice],
+          expiresAt: EXPIRES_AT,
         },
       ],
     ]);

@@ -9,6 +9,7 @@ import {
   type Timestamp,
 } from 'dmg-core';
 import * as v from 'valibot';
+import type { WindowMiss } from '../peer-review-tasks.types';
 import {
   type CampaignAuthorRole,
   FATE_KIND_OF_OUTCOME,
@@ -153,6 +154,7 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
       subjectId,
       mentorId,
       subjectOutcome,
+      expiresAt: state.expiresAt,
     });
     return ok(new ReviewCampaignAr(state, [created]));
   }
@@ -175,6 +177,36 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
       draft.expiresAt = at;
       return ok();
     });
+  }
+
+  /**
+   * Окно закрыто к `at`, а автор окна написал `written` из своих адресатов —
+   * меньше всех: ему сообщение о закрытом окне (В4-A). Вопрос без изменения
+   * состояния — окно не пишется: сообщения двум авторам одного окна идут
+   * независимо (ревью Ф2, V1). Не автор, окно открыто или написано всё — нет.
+   */
+  missedBy(userId: string, written: number, at: Timestamp): boolean {
+    const miss = this.missOf(userId, written);
+    return miss !== undefined && this.isExpired(at) && written < miss.total;
+  }
+
+  /**
+   * Что у автора окна с отзывами: роль, поток и субъект окна, момент закрытия,
+   * написано `written` из скольких адресатов — данные сообщения о закрытом
+   * окне. Не автор окна — `undefined`.
+   */
+  missOf(userId: string, written: number): WindowMiss | undefined {
+    const role = this.authorRoleOf(userId);
+    if (role === undefined) return undefined;
+    const { scopeId, subjectId, expiresAt } = this.state;
+    return {
+      role,
+      streamId: scopeId,
+      subjectId,
+      closedAt: expiresAt,
+      written,
+      total: this.targetIdsFor(userId).length,
+    };
   }
 
   // ── Вопросы: каркас и payload ──

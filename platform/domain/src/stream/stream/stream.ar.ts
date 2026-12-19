@@ -129,6 +129,7 @@ export const StreamView = v.object({
     'topic',
     'topicRemovedAt',
     'idleTermDays',
+    'launchedAt',
   ]).entries,
   requiresEnrollmentKey: F.boolean('Для зачисления нужно кодовое слово'),
   idleTermDays: F.int(
@@ -151,6 +152,7 @@ export type CreateStream = Omit<
   | 'completedAt'
   | 'topic'
   | 'topicRemovedAt'
+  | 'launchedAt'
 >;
 
 /**
@@ -346,6 +348,16 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   }
 
   /**
+   * Момент `at` — момент запуска потока: так запись студента узнаёт, что
+   * учится с запуска (записан до него). Поток не запущен или запущен до поля
+   * `launchedAt` — нет.
+   */
+  isLaunchedAt(at: Timestamp | undefined): boolean {
+    const { launchedAt } = this.state;
+    return launchedAt !== undefined && launchedAt === at;
+  }
+
+  /**
    * Момент последней смены кодового слова: граница счёта неверных попыток
    * `undefined` — слово не меняли.
    */
@@ -426,7 +438,8 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   /**
    * Состояние наружу: копия без кодового слова и момента его смены (внутренняя
    * граница счёта попыток), с признаком наличия слова. Тема и момент её
-   * удаления наружу не отдаются: в handle — id группы.
+   * удаления наружу не отдаются: в handle — id группы. Момент запуска — тоже:
+   * он нужен правилу простоя (`isLaunchedAt`), а не экранам.
    */
   override view(): StreamView {
     const {
@@ -434,6 +447,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
       enrollmentKeyChangedAt,
       topic,
       topicRemovedAt,
+      launchedAt,
       ...rest
     } = structuredClone(this.state);
     return {
@@ -549,11 +563,15 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   // ── Переходы ──
 
-  /** Запуск: набор → идёт, событие `launched` — один раз на поток. */
+  /**
+   * Запуск: набор → идёт, момент запуска `launchedAt`, событие `launched` —
+   * один раз на поток.
+   */
   activate(
     at: Timestamp,
   ): Result<void, RejectOf<typeof StreamArDef, 'activate'>> {
-    return this.transition('activate', at, (_, emit) => {
+    return this.transition('activate', at, (draft, emit) => {
+      draft.launchedAt = at;
       emit(StreamEvents.launched.make({ streamId: this.state.uuid }));
       return ok();
     });

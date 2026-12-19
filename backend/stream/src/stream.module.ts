@@ -102,10 +102,12 @@ import { GetStudentHistoryUc } from './student/uc/get-student-history.uc';
 import { GetStudentIdleUc } from './student/uc/get-student-idle.uc';
 import { GetStudentInStreamUc } from './student/uc/get-student-in-stream.uc';
 import { GetStudentProgressUc } from './student/uc/get-student-progress.uc';
+import { GetStudentWaitUc } from './student/uc/get-student-wait.uc';
 import { GetUserStudyUc } from './student/uc/get-user-study.uc';
 import { KeepAlumniUc } from './student/uc/keep-alumni.uc';
 import { KeepStudentUc } from './student/uc/keep-student.uc';
 import { ListAlumniReviewUc } from './student/uc/list-alumni-review.uc';
+import { ListCaseWaitersUc } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
@@ -210,6 +212,8 @@ export const streamMap = {
     getStudentProgress: GetStudentProgressUc,
     getStudentHistory: GetStudentHistoryUc,
     getStudentIdle: GetStudentIdleUc,
+    getStudentWait: GetStudentWaitUc,
+    listCaseWaiters: ListCaseWaitersUc,
     keepStudent: KeepStudentUc,
     takePause: TakePauseUc,
     acceptGroupLeave: AcceptGroupLeaveUc,

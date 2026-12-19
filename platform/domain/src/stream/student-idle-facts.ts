@@ -8,7 +8,7 @@ import { DEFAULT_IDLE_TERM_DAYS } from './study-term';
 /**
  * Факты правила простоя по потоку записи — одни для обхода, сверки,
  * «Напомнить позже» и чтения простоя: поток идёт (`StreamAr.isRunning`), запись не
- * ждёт итога по снимку потока, срок без занятий потока. Поток не найден —
+ * ждёт итога по снимку потока, срок без занятий потока, учится ли запись с запуска. Поток не найден —
  * простой не идёт (срок — умолчание, его не читают).
  */
 export class StudentIdleFacts {
@@ -27,6 +27,9 @@ export class StudentIdleFacts {
     }
     return {
       streamRunning: stream.isRunning(),
+      ...(stream.isLaunchedAt(student.view().activeSince)
+        ? { fromLaunch: true }
+        : {}),
       idleTermDays: stream.idleTermDays(),
       awaitsOutcome: new StudentProgressDqs(
         stream.view().contentSnapshot,

@@ -15,6 +15,7 @@ const opened = {
   scopeId: '22222222-2222-4222-8222-222222222222',
   subjectId: '33333333-3333-4333-8333-333333333333',
   mentorId: '44444444-4444-4444-8444-444444444444',
+  expiresAt: Date.UTC(2026, 11, 21, 9),
 };
 const refs = {
   campaignId: opened.campaignId,
@@ -39,19 +40,21 @@ describe('PEER_REVIEW_TASK_KINDS', () => {
 });
 
 describe('ReviewCampaignTasks', () => {
-  it('mentorReview — ключ окно, refs окна, исполнитель ментор', () => {
+  it('mentorReview — ключ окно, refs окна, исполнитель ментор, срок — конец окна', () => {
     expect(ReviewCampaignTasks.mentorReview(opened)).toEqual({
       key: opened.campaignId,
       refs,
       executorIds: [opened.mentorId],
+      expiresAt: opened.expiresAt,
     });
   });
 
-  it('subjectReviews — ключ окно, refs окна, исполнитель субъект', () => {
+  it('subjectReviews — ключ окно, refs окна, исполнитель субъект, срок — конец окна', () => {
     expect(ReviewCampaignTasks.subjectReviews(opened)).toEqual({
       key: opened.campaignId,
       refs,
       executorIds: [opened.subjectId],
+      expiresAt: opened.expiresAt,
     });
   });
 

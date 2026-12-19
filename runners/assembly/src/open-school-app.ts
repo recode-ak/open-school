@@ -41,8 +41,14 @@ import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
-import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
-import { StreamModuleDef } from '@o-scl/domain/stream/contract';
+import {
+  QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
+  QuestionnaireModuleDef,
+} from '@o-scl/domain/questionnaire/contract';
+import {
+  STREAM_SELF_TOUCHED_TASK_KINDS,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
@@ -397,7 +403,16 @@ export class OpenSchoolApp {
       },
       {
         def: TaskModuleDef,
-        create: (deps) => createTaskModule({ ...deps, tasks: repos.tasks }),
+        create: (deps) =>
+          createTaskModule({
+            ...deps,
+            tasks: repos.tasks,
+            // Виды со своей цепочкой касаний объявляют их владельцы (D-OS-19).
+            selfTouchedKinds: [
+              ...STREAM_SELF_TOUCHED_TASK_KINDS,
+              ...QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
+            ],
+          }),
       },
     ];
     return {

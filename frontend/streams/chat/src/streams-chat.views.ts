@@ -16,7 +16,6 @@ import { GroupJoinApprovedView } from './decide-group-join/group-join-approved.v
 import { GroupJoinDeclinedView } from './decide-group-join/group-join-declined.view';
 import { GroupJoinRequestLingeredView } from './decide-group-join/group-join-request-lingered.view';
 import { GroupJoinRequestReceivedView } from './decide-group-join/group-join-request-received.view';
-import { GroupRequestView } from './decide-group-join/group-request.view';
 import { ReturnDeclinedView } from './decide-return-request/return-declined.view';
 import { ReturnRequestView } from './decide-return-request/return-request.view';
 import { StreamEnrollView } from './enroll-in-stream/stream-enroll.view';
@@ -45,7 +44,6 @@ import { AlumniReviewDueView } from './review-alumni/alumni-review-due.view';
 import { GroupOutsiderExcludedView } from './review-outsiders/group-outsider-excluded.view';
 import { GroupOutsidersView } from './review-outsiders/group-outsiders.view';
 import { PauseReportedView } from './shared/pause-reported.view';
-import { GroupJoinRequestLingeringReminderView } from './student-group/group-join-request-lingering-reminder.view';
 import { StudentGroupSetupView } from './student-group/student-group-setup.view';
 import { RequestQuestionnaireView } from './view-request-questionnaire/request-questionnaire.view';
 import { StreamCardView } from './view-stream/stream-card.view';
@@ -71,7 +69,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StreamModulePickView,
   StreamCreateView,
   StreamNextView,
-  GroupRequestView,
   GroupOutsidersView,
   StreamTopicFinishedView,
   StreamTopicWelcomeView,
@@ -94,7 +91,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   EnrollmentRequestsView,
   GroupJoinRequestReceivedView,
   GroupJoinRequestLingeredView,
-  GroupJoinRequestLingeringReminderView,
   GroupJoinDeclinedView,
   GroupJoinApprovedView,
   GroupOutsiderExcludedView,

@@ -16,6 +16,7 @@ import {
   StreamModuleDef,
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream/contract';
+import { RemindTasksJobDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { JsonFile } from 'dmg-core/app';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
@@ -42,16 +43,20 @@ import { waitUntil } from '../helpers/wait-until';
 // - Е-3: Андрею дело «Отзывы после потока» → окно → адресат → назад в окно →
 //   «Назад» — дело с новым «Написано»; написано всем — дела нет;
 // - Е-4: уход Андрея → оба дела окна «ушёл»; возврат — задачи `cancelled`;
-// - Е-5: окно закрылось — карточек нет сразу, сверка — задачи `expired`;
+// - Е-5: окно закрылось — карточек нет сразу, утренняя сводка задач — задачи
+//   `expired` (по сроку дела; сверка отзывов истёкших не закрывает);
 // - Е-6: выпуск — сверки при старте заводят дела тихо;
 // - Е-7: ссылки лежащих «Студент прошёл программу» и «Окно отзывов»;
 // - Е-8: кнопка живой карточки отзывов после закрытия окна — текст окна.
+// Утренняя сводка — `runJob` задания задач, как и сверка.
 // Граница: тексты карточек дословно — тесты кода вкладов и снимки; таблица
 // закрытия задач — реакции и сверка отзывов (домен); «Новое дело» по виду —
 // `tasks.e2e.test.ts`; права записи отзыва — политика `createReview`.
 // Сверка при старте — `runJob` после `world.restart()`: перезапуск мира
 // пересобирает процесс бота, задания модулей в мире по расписанию не идут.
 
+/** Сообщение о закрытом окне без отзыва (SC-6, шаг 3) — начало; текст держит снимок. */
+const WINDOW_MISSED = '📋 Окно отзывов по потоку';
 const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2 (запись `f0f0…`)
 const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
 const MARINA_TG = 1007; // «Марина» — запись потока 2 (`f1f1…`)
@@ -90,7 +95,7 @@ const STUDY_OUTCOME = '🎓 Итог по модулю';
 const REVIEW_LINE = '✍️ Ментор может написать отзыв о твоей учёбе';
 
 const MENTOR_REVIEW_CASE =
-  '📋 Новое дело: отзыв о подопечном — Андрей, окно открыто 7 дн.';
+  '📋 Новое дело: отзыв о подопечном — Андрей, окно закроется через 7 дн.';
 const MENTOR_REVIEW_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: модуль пройден';
 const WRITE_REVIEW = '✍️ Написать отзыв';
@@ -98,9 +103,9 @@ const SENT = '✅ Отзыв отправлен';
 const NOTIFIED = 'Адресату пришло уведомление.';
 
 const ANDREY_REVIEWS_CASE =
-  '📋 Новое дело: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзывы, окно открыто 7 дн.';
+  '📋 Новое дело: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзывы, окно закроется через 7 дн.';
 const ANDREY_LEFT_CASE =
-  '📋 Новое дело: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно открыто 7 дн.';
+  '📋 Новое дело: учёба в потоке «JS Core — Поток 2» закончилась — напиши отзыв ментору, окно закроется через 7 дн.';
 const MENTOR_LEFT_HEAD =
   '✍️ Андрей — учёба в потоке «JS Core — Поток 2» закончилась: студент покинул учёбу';
 const WRITE_REVIEWS = '✍️ Написать отзыв';
@@ -384,7 +389,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     ]);
   });
 
-  test('Е-5. окно закрылось: карточек отзывов нет сразу, задачи открыты; сверка при старте — обе expired, «Нового дела» нет; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
+  test('Е-5. окно закрылось: карточек отзывов нет сразу, задачи открыты, но не в «Моих задачах»; утренняя сводка после старта — обе expired, «Нового дела» нет; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
     const line = await arrived(mentor(), MENTOR_REVIEW_CASE);
     await arrived(andrey(), ANDREY_REVIEWS_CASE);
     await toCase(mentor(), line);
@@ -396,16 +401,15 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(mentor().last().text).not.toContain(MENTOR_REVIEW_HEAD);
     await andrey().say('/tasks');
     expect(andrey().last().text).not.toContain('✍️ Написано');
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
-      mentorReview,
-      completable,
+    // Задача ещё открыта до прогона, но в «Моих задачах» её уже нет (К-7).
+    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([completable]);
+    expect(await tasksOf(world, mentorReview)).toMatchObject([
+      { status: 'open' },
     ]);
 
     const cases = linesWith(mentor(), NEW_CASE).length;
     world = await world.restart();
-    expectOk(
-      await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
-    );
+    expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
     await world.settled();
 
     expect(await tasksOf(world, mentorReview)).toMatchObject([
@@ -429,7 +433,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
     ).toEqual([]);
   });
 
-  test('Е-8. живые карточки отзывов, окно закрылось и сверка прошла: «✍️ Написать отзыв» Андрея и ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
+  test('Е-8. живые карточки отзывов, окно закрылось и утренняя сводка прошла: «✍️ Написать отзыв» Андрея и ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
     const mentorLine = await arrived(mentor(), MENTOR_REVIEW_CASE);
     const andreyLine = await arrived(andrey(), ANDREY_REVIEWS_CASE);
     await toCase(andrey(), andreyLine);
@@ -438,9 +442,12 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
 
     clockOf(world).advance(7 * DAY + 60 * 60 * 1000);
-    expectOk(
-      await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
-    );
+    expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
+    // Прогон шлёт сообщения о закрытом окне — ждём покоя до нажатий. Оба не
+    // написали — каждому по одному (ревью Ф2, V1: окно не пишется, гонки нет).
+    await world.settled();
+    expect(linesWith(andrey(), WINDOW_MISSED)).toHaveLength(1);
+    expect(linesWith(mentor(), WINDOW_MISSED)).toHaveLength(1);
     expect(await tasksOf(world, subjectReviews)).toMatchObject([
       { status: 'closed', outcome: 'expired' },
     ]);

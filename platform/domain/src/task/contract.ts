@@ -4,7 +4,9 @@
  * схема entity сюда не входят.
  */
 
-/** Кто: UI-модуль `tasks` — уведомление «Новое дело». Зачем: исполнителю открыто новое дело. */
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать утреннюю сводку (ARC-04: снаружи только через контракт). */
+export { RemindTasksJobDef } from './task/job/remind-tasks.job';
+/** Кто: UI-модуль `tasks` — уведомления «Новое дело» и сводка; владельцы дел — весть ждущему (`reminded`). Зачем: исполнителю открыто новое дело, пора напомнить о делах. */
 export { TaskEvents } from './task/task.events';
 /**
  * `TaskKind` — кто: экран `myTasks`, параметр адреса «▶️ К задаче»; зачем:
@@ -25,3 +27,9 @@ export { OpenTasksUcDef } from './task/uc/open-tasks.uc';
 export { SyncTasksUcDef } from './task/uc/sync-tasks.uc';
 /** Кто: сборка приложения и `dependsOn` других модулей. Зачем: паспорт модуля. */
 export { TaskModuleDef } from './task.module';
+/**
+ * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: что уйдёт в
+ * первые 09:00). Зачем: то же правило сводки и паузы, что у задания
+ * `remindTasks`, без второй копии.
+ */
+export { TaskReminders } from './task-reminders.dcs';

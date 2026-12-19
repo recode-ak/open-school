@@ -22,11 +22,14 @@ import type { InactivityFacts } from './student.types';
 // дней паузы, обход закрывает истёкшую паузу и даёт дело, ментору — через
 // 2 полных дня после конца, прогноз на паузе, продление в день после паузы и
 // после занятия. Дни — дни школы Asia/Oral (UTC+5): T0 — 1.06 15:00 школы,
-// начало дня школы — 19:00 UTC, тот же момент, что обход простоя.
+// начало дня школы (и конец паузы сроком) — 19:00 UTC, обход простоя —
+// 04:00 UTC (09:00 школы), через 9 ч после начала дня школы.
 
 const ORAL = new SchoolDay(LocalZone.of('Asia/Oral'));
 const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
 const HOUR = 60 * 60 * 1000;
+/** Обход после конца паузы сроком: 09:00 школы того же дня — через 9 ч. */
+const SWEEP_AFTER_END = 9 * HOUR;
 
 /** Простой идёт: поток идёт, итога не ждёт; срок потока 30. */
 const LEARNING: InactivityFacts = {
@@ -151,7 +154,7 @@ describe('StudentAr.stalledSweep — пауза кончилась сроком'
     const at = pause.until - 7 * HOUR;
 
     expect(ar.stalledSweep(at, LEARNING)).toEqual({
-      sweepAt: pause.until,
+      sweepAt: pause.until + SWEEP_AFTER_END,
       days: 20,
     });
   });
@@ -580,17 +583,18 @@ describe('StudentAr.idleState на паузе — как если бы не ве
     return { ar, taken };
   };
 
-  it('простой уже дошёл до срока: предупреждение — в обход конца, запись — через 4 дня; ментор узнает через 2 полных дня — и в тот же обход ему сообщение о записи', () => {
+  it('простой уже дошёл до срока: предупреждение — в первый обход после конца, запись — через 4 дня; ментор узнает через 2 полных дня — и в тот же обход ему сообщение о записи', () => {
     const { ar, taken } = warnedThenPause();
+    const sweepAfterEnd = taken.until + SWEEP_AFTER_END;
 
     expect(ar.idleState(T0 + DAY, LEARNING)).toMatchObject({
       lapse: {
-        warnAt: taken.until,
+        warnAt: sweepAfterEnd,
         warned: false,
-        mentorAt: taken.until + 2 * DAY,
-        recordAt: taken.until + 4 * DAY,
+        mentorAt: sweepAfterEnd + 2 * DAY,
+        recordAt: sweepAfterEnd + 4 * DAY,
       },
-      mentorLearnsAt: taken.until + 2 * DAY,
+      mentorLearnsAt: sweepAfterEnd + 2 * DAY,
     });
   });
 
@@ -608,22 +612,24 @@ describe('StudentAr.idleState на паузе — как если бы не ве
     const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
 
     const state = ar.idleState(T0 + DAY, LEARNING);
+    const learns = taken.until + SWEEP_AFTER_END + 2 * DAY;
 
     expect(state.lapse?.warned).toBe(false);
-    expect(state.lapse?.mentorAt).toBe(taken.until + 2 * DAY);
-    expect(state.mentorLearnsAt).toBe(taken.until + 2 * DAY);
+    expect(state.lapse?.mentorAt).toBe(learns);
+    expect(state.mentorLearnsAt).toBe(learns);
   });
 
-  it('срок вышел, обход ещё не предупредил (30 полных дней до 00:00) — сообщение о записи в день, когда ментор узнает', () => {
+  it('срок вышел, обход ещё не предупредил (30 полных дней — после обхода в 04:00 UTC, до следующего) — сообщение о записи в день, когда ментор узнает', () => {
     const ar = StudentAr.restore(
       stored('active', { steps: [issued(STEP_1, T0 - 30 * DAY - HOUR)] }),
     );
     const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
 
     const state = ar.idleState(T0 + DAY, LEARNING);
+    const learns = taken.until + SWEEP_AFTER_END + 2 * DAY;
 
-    expect(state.lapse?.mentorAt).toBe(taken.until + 2 * DAY);
-    expect(state.mentorLearnsAt).toBe(taken.until + 2 * DAY);
+    expect(state.lapse?.mentorAt).toBe(learns);
+    expect(state.mentorLearnsAt).toBe(learns);
   });
 
   it('до срока день — в день, когда ментор узнает, сообщения о записи нет: оно днём позже', () => {
@@ -633,30 +639,32 @@ describe('StudentAr.idleState на паузе — как если бы не ве
     const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
 
     const state = ar.idleState(T0 + DAY, LEARNING);
+    const sweepAfterEnd = taken.until + SWEEP_AFTER_END;
 
-    expect(state.lapse?.mentorAt).toBe(taken.until + 3 * DAY);
-    expect(state.mentorLearnsAt).toBe(taken.until + 2 * DAY);
+    expect(state.lapse?.mentorAt).toBe(sweepAfterEnd + 3 * DAY);
+    expect(state.mentorLearnsAt).toBe(sweepAfterEnd + 2 * DAY);
   });
 
   it('до срока далеко: предупреждение — когда время без паузы дойдёт до срока', () => {
     const { ar, pause } = silentThenPause(5, 7);
 
     expect(ar.idleState(pause.takenAt + DAY, LEARNING).lapse?.warnAt).toBe(
-      pause.until + 25 * DAY,
+      pause.until + 25 * DAY + SWEEP_AFTER_END,
     );
   });
 
   it('день после паузы: ментор узнает через 2 дня после конца, пауза простоя — её конец; ментору сообщили — даты нет', () => {
     const { ar, pause } = silentThenPause(2, 7);
+    const sweepAfterEnd = pause.until + SWEEP_AFTER_END;
 
     expect(ar.idleState(pause.until + HOUR, LEARNING)).toMatchObject({
-      mentorLearnsAt: pause.until + 2 * DAY,
+      mentorLearnsAt: sweepAfterEnd + 2 * DAY,
       pauseInIdleUntil: pause.until,
     });
-    sweep(ar, pause.until);
-    sweep(ar, pause.until + 2 * DAY);
+    sweep(ar, sweepAfterEnd);
+    sweep(ar, sweepAfterEnd + 2 * DAY);
     expect(
-      ar.idleState(pause.until + 2 * DAY + HOUR, LEARNING).mentorLearnsAt,
+      ar.idleState(sweepAfterEnd + 2 * DAY + HOUR, LEARNING).mentorLearnsAt,
     ).toBeUndefined();
   });
 
@@ -671,7 +679,7 @@ describe('StudentAr.idleState на паузе — как если бы не ве
 });
 
 describe('StudentAr.takePause — даты цепочки после паузы в ответе (К1)', () => {
-  it('до паузы было предупреждение о записи — предупреждение в обход конца, запись через 4 дня', () => {
+  it('до паузы было предупреждение о записи — предупреждение в первый обход после конца, запись через 4 дня', () => {
     const ar = StudentAr.restore(
       stored('active', {
         steps: [issued(STEP_1, T0 - 31 * DAY)],
@@ -682,8 +690,8 @@ describe('StudentAr.takePause — даты цепочки после паузы 
     const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, T0));
 
     expect(taken.lapseAfter).toEqual({
-      warnAt: taken.until,
-      recordAt: taken.until + 4 * DAY,
+      warnAt: taken.until + SWEEP_AFTER_END,
+      recordAt: taken.until + SWEEP_AFTER_END + 4 * DAY,
     });
   });
 

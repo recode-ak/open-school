@@ -165,6 +165,45 @@ describe('TaskSyncDcs', () => {
     expect(res.closed).toEqual([]);
   });
 
+  it('срок дела: недостающему исполнителю — новая задача со сроком, открытой — срок обновлён', () => {
+    const task = open(A, 'p1');
+    const expiresAt = T1 + 7 * 24 * 60 * 60 * 1000;
+
+    const res = sync([task], {
+      kind: KIND,
+      items: [{ ...item('p1'), executorIds: [A, B], expiresAt }],
+    });
+
+    expect(res.refreshed).toEqual([task]);
+    expect(task.snapshot().expiresAt).toBe(expiresAt);
+    expect(
+      res.opened.map((t) => [t.executorId, t.snapshot().expiresAt]),
+    ).toEqual([[B, expiresAt]]);
+  });
+
+  it('срок задачи наступил, дела нет среди ждущих — сверка её не закрывает (закроет задание сводки «истекло»)', () => {
+    const expired = expectOk(
+      TaskAr.create(
+        {
+          uuid: crypto.randomUUID(),
+          kind: KIND,
+          key: 'p1',
+          refs: refsOf('p1'),
+          executorId: A,
+          announce: false,
+          expiresAt: T1,
+        },
+        T0,
+      ),
+    );
+    const gone = open(A, 'p2');
+
+    const res = sync([expired, gone], request([A], []));
+
+    expect(res.closed).toEqual([gone]);
+    expect(expired.snapshot().status).toBe('open');
+  });
+
   it('дубль у исполнителя по ключу — давняя осталась, другая закрыта', () => {
     const newer = open(A, 'p1', KIND, T1);
     const older = open(A, 'p1', KIND, T0);

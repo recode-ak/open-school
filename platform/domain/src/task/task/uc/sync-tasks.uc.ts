@@ -31,6 +31,11 @@ export const SyncTasksUcDef = UseCaseDef.define({
           since: v.optional(
             F.timestamp('с какого момента дело ждёт у владельца'),
           ),
+          expiresAt: v.optional(
+            F.timestamp(
+              'до когда дело ждёт: срок вышел — дело закрывается «истекло»',
+            ),
+          ),
         }),
       ),
       v.description('Все дела вида, которые сейчас ждут'),

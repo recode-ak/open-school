@@ -14,6 +14,7 @@ import {
   REPORT_AFTER_PAUSE_DAYS,
   type StalledSweep,
   WARN_AFTER_DAYS,
+  WARN_NOT_STARTED_AFTER_DAYS,
 } from './student.types';
 import type {
   DueNotices,
@@ -37,6 +38,8 @@ export class StudentIdleChain {
   constructor(
     private readonly state: IdleRecord,
     private readonly lastActivityAt: Timestamp | undefined,
+    /** Последнее занятие (`StudentAr.lastStudyAt`): нет — с запуска не учился. */
+    private readonly lastStudyAt: Timestamp | undefined,
   ) {}
 
   /**
@@ -109,8 +112,8 @@ export class StudentIdleChain {
   /**
    * Откроет ли ближайший обход не раньше `at` дело «Учёба стоит» (студенту
    * не сообщено или пауза кончилась сроком) — тем же правилом, что обход
-   * (`dueNotices`), на момент самого обхода, а не `at`: 2 дня 18 часов в 12:00
-   * к обходу в 19:00 — уже 3 дня. Нет — `undefined`. Чтение для скрипта
+   * (`dueNotices`), на момент самого обхода, а не `at`: 2 дня 18 часов в 21:00
+   * к обходу в 04:00 — уже 3 дня. Нет — `undefined`. Чтение для скрипта
    * проверки выпуска; своих порогов нет.
    */
   stalledSweep(
@@ -170,6 +173,7 @@ export class StudentIdleChain {
           ? this.mentorDueAt(at)
           : this.nextSweep(current.until + REPORT_AFTER_PAUSE_DAYS * DAY_MS);
     const pauseInIdleUntil = this.pauseInIdle(at)?.until;
+    const notStartedDays = this.notStartedDays(at, facts);
     return {
       days: this.inactiveDays(at),
       stalled: this.stalledCase(facts),
@@ -180,7 +184,42 @@ export class StudentIdleChain {
       ...(lapse === undefined ? {} : { lapse }),
       ...(mentorLearnsAt === undefined ? {} : { mentorLearnsAt }),
       ...(pauseInIdleUntil === undefined ? {} : { pauseInIdleUntil }),
+      ...(notStartedDays === undefined ? {} : { notStartedDays }),
     };
+  }
+
+  /**
+   * Записан до запуска и с запуска ни одного занятия: факты говорят, что
+   * запись учится с запуска (`facts.fromLaunch`; принятый в идущий поток и
+   * возвращённый активны с приёма или возврата), занятий нет.
+   */
+  private notStarted(facts: InactivityFacts): boolean {
+    return facts.fromLaunch === true && this.lastStudyAt === undefined;
+  }
+
+  /**
+   * Сутки от запуска (он же `activeSince`) до `at` вверх — для текста «поток
+   * идёт N дн., а учёба ещё не начата» (38 ч → 2); не «не начинал» —
+   * `undefined`.
+   */
+  private notStartedDays(
+    at: Timestamp,
+    facts: InactivityFacts,
+  ): number | undefined {
+    const since = this.state.activeSince;
+    if (!this.notStarted(facts) || since === undefined) return undefined;
+    return Math.ceil(Math.max(0, at - since) / DAY_MS);
+  }
+
+  /**
+   * С какого дня простоя студенту дело «Учёба стоит»: не начинал —
+   * `WARN_NOT_STARTED_AFTER_DAYS` (первый обход после целых суток от запуска),
+   * иначе — `WARN_AFTER_DAYS`.
+   */
+  private warnAfterDays(facts: InactivityFacts): number {
+    return this.notStarted(facts)
+      ? WARN_NOT_STARTED_AFTER_DAYS
+      : WARN_AFTER_DAYS;
   }
 
   /**
@@ -209,7 +248,8 @@ export class StudentIdleChain {
 
   /**
    * Кому обходу пора сообщить о простое в `at`. Простой идёт (`idleGoes`) и
-   * дней без пауз не меньше порога: студенту — с 3-го дня, если в этот
+   * дней без пауз не меньше порога: студенту — с 3-го дня (записан до запуска
+   * и не начинал — с первых целых суток от запуска, `warnAfterDays`), если в этот
    * простой не сообщено; ментору — с 7-го (была пауза в простое — через 2
    * полных дня после её конца), если не сообщено или срок «Напомнить позже» вышел
    * (`until ≤ at`), а отметка не новее решения. Истёкшую незакрытую паузу
@@ -221,7 +261,7 @@ export class StudentIdleChain {
   dueNotices(at: Timestamp, facts: InactivityFacts): DueNotices {
     const days = this.inactiveDays(at);
     const idle = this.idleGoes(at, facts);
-    const goes = idle && days >= WARN_AFTER_DAYS;
+    const goes = idle && days >= this.warnAfterDays(facts);
     const pauses = this.state.pauses ?? [];
     const close = StudyPauses.expiredOf(pauses, at);
     const inIdle = this.pauseInIdle(at);

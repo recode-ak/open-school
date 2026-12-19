@@ -12,6 +12,7 @@ import {
   StudyProgressScreenDef,
   StudyStalledTaskPlugDef,
   StudyStepScreenDef,
+  WaitNoticedNotificationDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
 // gen:imports
@@ -96,6 +97,13 @@ export const learningCodes = (): CodeLoaders =>
         new (
           await import('./take-pause/pause-term.scode')
         ).PauseTermScreenCode(),
+    ),
+    CodeLoader.notification(
+      WaitNoticedNotificationDef,
+      async () =>
+        new (
+          await import('./my-study/wait-noticed.ncode')
+        ).WaitNoticedNotificationCode(),
     ),
     // gen:codes
   ]);

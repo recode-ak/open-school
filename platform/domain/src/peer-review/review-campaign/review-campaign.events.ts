@@ -10,7 +10,8 @@ import {
  *
  * `created` — кампания отзывов создана: реакция модуля открывает субъекту и
  * ментору скоупа дела окна в «Моих задачах». Payload несёт полные данные
- * (`mentorId`, `subjectOutcome`); заголовок потока UI берёт сам.
+ * (`mentorId`, `subjectOutcome`, конец окна `expiresAt` — срок дел);
+ * заголовок потока UI берёт сам.
  */
 export const ReviewCampaignEvents = EventDef.define(
   'peer-review.review-campaign',
@@ -26,6 +27,9 @@ export const ReviewCampaignEvents = EventDef.define(
         subjectId: F.uuid('субъекта окна'),
         mentorId: F.uuid('ментора потока'),
         subjectOutcome: StudentOutcomeSchema,
+        expiresAt: F.timestamp(
+          'закрытия окна — срок дел окна в «Моих задачах»',
+        ),
       }),
     },
   },

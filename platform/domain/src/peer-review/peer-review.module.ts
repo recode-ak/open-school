@@ -17,11 +17,14 @@ import { ReviewCampaignArDef } from './review-campaign/review-campaign.ar';
 import { GetCampaignRecipientsUcDef } from './review-campaign/uc/get-campaign-recipients.uc';
 import { GetMyCampaignsUcDef } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUcDef } from './review-campaign/uc/get-review-occasions.uc';
+import { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
+import { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
 
 /**
- * Модуль взаимных проверок: кампании отзывов (агрегат, 3 UC, 4 ER — создание
+ * Модуль взаимных проверок: кампании отзывов (агрегат, 5 UC, 4 ER — создание
  * окна по судьбе, закрытие окна «ушёл» при возврате, открытие и закрытие дел
- * окна в «Моих задачах»; Job сверки дел) и отзывы (агрегат, 5 UC). Дела
+ * окна в «Моих задачах»; Job сверки дел; чтения сообщения о закрытом окне —
+ * кому и что не написано) и отзывы (агрегат, 5 UC). Дела
  * окна — модуль задач (D-OS-19): ментору «Отзыв о подопечном», субъекту
  * «Отзывы после потока». Уведомления адресату — `NotificationDef` UI на
  * `ReviewEvents.created` и `ReviewEvents.rewritten`, не ER модуля.
@@ -36,6 +39,8 @@ export const PeerReviewModuleDef = ModuleDef.define({
     GetMyCampaignsUcDef,
     GetCampaignRecipientsUcDef,
     GetReviewOccasionsUcDef,
+    GetWindowMissUcDef,
+    ListWindowMissersUcDef,
     CreateReviewUcDef,
     GetMyReviewUcDef,
     ListReviewsAboutUcDef,

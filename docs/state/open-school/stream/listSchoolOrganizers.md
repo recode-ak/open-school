@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
-- ← Получатели из UC: [Пора пересмотреть выпускников](../../openSchoolUi/streams/alumniReviewDue.md), [Заявка в группу ждёт 3 дня](../../openSchoolUi/streams/groupJoinRequestLingeringReminder.md), [Группу студентов нужно настроить](../../openSchoolUi/streams/studentGroupSetup.md)
+- ← Получатели из UC: [Пора пересмотреть выпускников](../../openSchoolUi/streams/alumniReviewDue.md), [Группу студентов нужно настроить](../../openSchoolUi/streams/studentGroupSetup.md)
 
 ## Свойства
 

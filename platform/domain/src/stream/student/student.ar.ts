@@ -12,6 +12,7 @@ import {
 } from 'dmg-core';
 import * as v from 'valibot';
 import type { SchoolDay } from '../school-day';
+import { DAY_MS } from '../student-group.const';
 import { MentorKeepRule } from './mentor-keep-rule';
 import type { KeepError } from './mentor-keep-rule.types';
 import { StudentErrors } from './student.errors';
@@ -43,6 +44,7 @@ import {
   type SessionSummary,
   type StalledSweep,
   type StudentEntry,
+  type WaitWhat,
 } from './student.types';
 import { StudentIdleChain } from './student-idle-chain';
 import { StudyPauseRule } from './study-pause-rule';
@@ -451,6 +453,24 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     if (request === undefined) return undefined;
     const { at, declined } = request;
     return declined === undefined || declined.at < at ? at : undefined;
+  }
+
+  /**
+   * С какого момента запись ждёт решения ментора по `what`: заявка в поток
+   * — подача (`enrolledAt`), пока заявка ждёт; просьба вернуться — подача
+   * ждущей просьбы; итог — конец программы (`programDoneAt`), если запись
+   * ждёт итога (`awaitsOutcome` — по снимку потока, `StudentProgressDqs`).
+   * Не ждёт — `undefined`.
+   */
+  waitingSince(what: WaitWhat, awaitsOutcome: boolean): Timestamp | undefined {
+    switch (what) {
+      case 'enrollment':
+        return this.isRequested() ? this.state.enrolledAt : undefined;
+      case 'return':
+        return this.pendingReturnAt();
+      case 'outcome':
+        return awaitsOutcome ? this.programDoneAt() : undefined;
+    }
   }
 
   /**
@@ -947,6 +967,22 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       emit(StudentEvents.returnDeclined.make({ ...this.ref(), reason }));
       return ok();
     });
+  }
+
+  /**
+   * Сколько полных суток (вниз) запись ждёт по делу `what` к моменту `at` —
+   * от «ждёт с» (`waitingSince`); не ждёт — `undefined`. Вопрос без
+   * изменения состояния: по нему весть ждущему выбирает получателя и дни,
+   * запись не пишется (ревью Ф2, V1/V8).
+   */
+  waitDays(
+    what: WaitWhat,
+    awaitsOutcome: boolean,
+    at: Timestamp,
+  ): number | undefined {
+    const since = this.waitingSince(what, awaitsOutcome);
+    if (since === undefined) return undefined;
+    return Math.floor(Math.max(0, at - since) / DAY_MS);
   }
 
   /**
@@ -1690,7 +1726,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /** Простой и цепочка срока текущего состояния. */
   private idle(): StudentIdleChain {
-    return new StudentIdleChain(this.state, this.lastActivityAt());
+    return new StudentIdleChain(
+      this.state,
+      this.lastActivityAt(),
+      this.lastStudyAt(),
+    );
   }
 
   /** «Напомнить позже» текущего состояния. */

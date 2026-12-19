@@ -2,12 +2,13 @@ import type { Timestamp } from 'dmg-core';
 import type { TaskAr } from './task/task.ar';
 import type { TaskRefs } from './task/task.state';
 
-/** Дело, которое сейчас ждёт у владельца: ключ, его идентификаторы, исполнители и момент, с которого оно ждёт. */
+/** Дело, которое сейчас ждёт у владельца: ключ, его идентификаторы, исполнители, момент, с которого оно ждёт, и срок. */
 export type TaskSyncItem = {
   readonly key: string;
   readonly refs: TaskRefs;
   readonly executorIds: readonly string[];
   readonly since?: Timestamp;
+  readonly expiresAt?: Timestamp;
 };
 
 /** Вход сверки: вид и все дела вида, что сейчас ждут, — каждое со своими исполнителями. */

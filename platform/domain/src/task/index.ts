@@ -11,12 +11,24 @@ export {
   TaskStatus,
   TaskView,
 } from './task/task.state';
-export type { OpenTask } from './task/task.types';
+export {
+  DAY_MS,
+  type OpenTask,
+  REMIND_AT,
+  REMIND_DEADLINE_DAYS,
+  REMIND_FIRST_AFTER_DAYS,
+  REMIND_PAUSE_DAYS,
+  REMIND_REPEAT_AFTER_DAYS,
+  REMIND_SLACK_MS,
+  type ReminderDue,
+  type RemindersDue,
+} from './task/task.types';
 export { TaskOpeningDcs } from './task-opening.dcs';
 export type {
   TaskOpening,
   TaskOpeningRequest,
 } from './task-opening.types';
+export { TaskReminders } from './task-reminders.dcs';
 export { TaskSyncDcs } from './task-sync.dcs';
 export type {
   TaskSync,

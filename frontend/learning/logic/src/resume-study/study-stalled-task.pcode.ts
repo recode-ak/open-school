@@ -107,15 +107,22 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
     const zone =
       context === undefined ? undefined : LocalZone.of(context.timeZone);
     const lastDay = idle.pauseInIdleLastDay;
+    // Вид дела: конец паузы важнее «не начинал»; у «не начинал» дни — сутки
+    // от запуска потока (вверх), а не дни простоя.
+    const notStarted = lastDay === undefined ? idle.notStartedDays : undefined;
     return {
       data: {
         streamId,
         studentId,
         streamTitle: stream.value.title,
-        days: idle.days,
+        days: notStarted ?? idle.days,
         ...(lastDay === undefined
           ? {}
-          : { pauseEndedOn: LocalZone.shortDay(lastDay) }),
+          : {
+              view: 'pauseEnded' as const,
+              pauseEndedOn: LocalZone.shortDay(lastDay),
+            }),
+        ...(notStarted === undefined ? {} : { view: 'notStarted' as const }),
         calm: StudyStalledTaskPlugCode.calm(pause.offer, lastDay !== undefined),
         ...StudyStalledTaskPlugCode.mentor(idle, lastDay !== undefined, zone),
         ...(next === undefined

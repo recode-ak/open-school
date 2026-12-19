@@ -100,10 +100,12 @@ import { GetStudentHistoryUcDef } from './student/uc/get-student-history.uc';
 import { GetStudentIdleUcDef } from './student/uc/get-student-idle.uc';
 import { GetStudentInStreamUcDef } from './student/uc/get-student-in-stream.uc';
 import { GetStudentProgressUcDef } from './student/uc/get-student-progress.uc';
+import { GetStudentWaitUcDef } from './student/uc/get-student-wait.uc';
 import { GetUserStudyUcDef } from './student/uc/get-user-study.uc';
 import { KeepAlumniUcDef } from './student/uc/keep-alumni.uc';
 import { KeepStudentUcDef } from './student/uc/keep-student.uc';
 import { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
+import { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
@@ -174,6 +176,8 @@ export const StreamModuleDef = ModuleDef.define({
     GetStudentProgressUcDef,
     GetStudentHistoryUcDef,
     GetStudentIdleUcDef,
+    GetStudentWaitUcDef,
+    ListCaseWaitersUcDef,
     KeepStudentUcDef,
     TakePauseUcDef,
     AcceptGroupLeaveUcDef,

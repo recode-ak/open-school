@@ -1,4 +1,5 @@
 import { ModuleDef } from 'dmg-core';
+import { RemindTasksJobDef } from './task/job/remind-tasks.job';
 import { TaskArDef } from './task/task.ar';
 import { CloseTasksUcDef } from './task/uc/close-tasks.uc';
 import { ListMyTasksUcDef } from './task/uc/list-my-tasks.uc';
@@ -33,6 +34,7 @@ export const TaskModuleDef = ModuleDef.define({
     // gen:defs:reactions
   ],
   jobs: [
+    RemindTasksJobDef,
     // gen:defs:jobs
   ],
 });

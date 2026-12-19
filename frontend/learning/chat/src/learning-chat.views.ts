@@ -3,6 +3,7 @@ import { ChatViews } from 'dmg-ui/chat-ui';
 import { SessionReminderView } from './my-study/session-reminder.view';
 import { SessionTimedOutView } from './my-study/session-timed-out.view';
 import { StudyHubView } from './my-study/study-hub.view';
+import { WaitNoticedView } from './my-study/wait-noticed.view';
 import { ProgramLessonView } from './shared/program-lesson.view';
 import { ProgramProjectView } from './shared/program-project.view';
 import { ProgramStepView } from './shared/program-step.view';
@@ -26,5 +27,6 @@ export const learningChatViews = ChatViews.of(LearningUiModuleDef, [
   StepDoneView,
   StudyStepView,
   PauseTermView,
+  WaitNoticedView,
   // gen:views
 ]);

@@ -5,6 +5,7 @@ import { ReviewRewrittenNotificationDef } from './read-scope-reviews/review-rewr
 import { ScopeReviewsScreenDef } from './read-scope-reviews/scope-reviews.screen';
 import { ReviewCampaignScreenDef } from './shared/review-campaign.screen';
 import { ReviewInputScreenDef } from './shared/review-input.screen';
+import { ReviewWindowClosedNotificationDef } from './shared/review-window-closed.notification';
 import { SubjectReviewsTaskPlugDef } from './write-fate-reviews/subject-reviews-task.plug';
 import { WriteFateReviewsStoryDef } from './write-fate-reviews/write-fate-reviews.story';
 import { MentorReviewTaskPlugDef } from './write-mentee-review/mentor-review-task.plug';
@@ -38,6 +39,7 @@ export const PeerReviewUiModuleDef = UiModuleDef.define({
   notifications: [
     ReviewReceivedNotificationDef,
     ReviewRewrittenNotificationDef,
+    ReviewWindowClosedNotificationDef,
     // gen:notifications
   ],
   plugs: [

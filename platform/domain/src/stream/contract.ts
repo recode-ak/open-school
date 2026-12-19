@@ -133,10 +133,17 @@ export type {
   StreamProgressSummary,
 } from './stream-progress.types';
 /**
- * Кто: UI «Мои задачи» (карточка вида), реакции задач потоков.
- * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу.
+ * Кто: UI «Мои задачи» (карточка вида), реакции задач потоков; сборка
+ * приложения — зависимость модуля задач `selfTouchedKinds`.
+ * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу;
+ * виды со своей цепочкой касаний не входят в утреннюю сводку.
  */
-export { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
+export {
+  STREAM_SELF_TOUCHED_TASK_KINDS,
+  STREAM_TASK_KINDS,
+  STREAM_WAIT_TASK_KINDS,
+  StreamTaskRefs,
+} from './stream-tasks.const';
 export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
 export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
 export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
@@ -178,7 +185,13 @@ export type {
   StepPosition,
   StepTimeBand,
   StudentCard,
+  WaitWhat,
 } from './student/student.types';
+/**
+ * Кто: UI учёбы — весть ждущему (`waitNoticed`). Зачем: данные вести тем же
+ * словарём «чего ждёт запись», что событие, — без копии списка.
+ */
+export { WaitWhatVo } from './student/student.types';
 export type { AbandonCause } from './student/study-outcome.types';
 /** Кто: UI паузы (хаб, экран срока, карточка). Зачем: формы состояния паузы и сроков «📅» из чтений. */
 export type { PauseEnds, PauseState } from './student/study-pauses.types';
@@ -204,10 +217,12 @@ export {
   GetStudentProgressUcDef,
   type StudentProgress,
 } from './student/uc/get-student-progress.uc';
+export { GetStudentWaitUcDef } from './student/uc/get-student-wait.uc';
 export { GetUserStudyUcDef } from './student/uc/get-user-study.uc';
 export { KeepAlumniUcDef } from './student/uc/keep-alumni.uc';
 export { KeepStudentUcDef } from './student/uc/keep-student.uc';
 export { ListAlumniReviewUcDef } from './student/uc/list-alumni-review.uc';
+export { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
@@ -229,6 +244,11 @@ export type {
  * цепочки срока без второго правила.
  */
 export { StudentIdleFacts } from './student-idle-facts';
+/**
+ * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: вести ждущим).
+ * Зачем: то же «ждёт итога» по снимку потока, что у получателей вести ждущему (`listCaseWaiters`).
+ */
+export { StudentProgressDqs } from './student-progress.dqs';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

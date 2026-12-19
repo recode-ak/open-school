@@ -43,7 +43,12 @@ beforeEach(() => {
 
 const close = () =>
   new CloseTasksUc(
-    { app: testAppContext().app, facades: new ModuleFacades(), tasks },
+    {
+      app: testAppContext().app,
+      facades: new ModuleFacades(),
+      tasks,
+      selfTouchedKinds: [],
+    },
     TaskModuleDef,
   ).handle({ kind: KIND, key: KEY, outcome: 'done' }, SYSTEM, TEST_TRACE);
 

@@ -3,6 +3,12 @@ import * as v from 'valibot';
 
 /** День простоя, с которого студенту открывается дело «Учёба стоит» (один раз на простой). */
 export const WARN_AFTER_DAYS = 3;
+/**
+ * Записан до запуска и с запуска ни одного занятия: полных суток от запуска,
+ * с которых студенту открывается дело «Учёба стоит» — первый обход после
+ * целых суток, 2-й день потока (SC-8). Остальным — `WARN_AFTER_DAYS`.
+ */
+export const WARN_NOT_STARTED_AFTER_DAYS = 1;
 /** День простоя, с которого ментору открывается дело «не занимается» (один раз на простой). */
 export const REPORT_AFTER_DAYS = 7;
 /**
@@ -16,10 +22,19 @@ export const REPORT_AFTER_PAUSE_DAYS = 2;
  */
 export const LAPSE_STEP_DAYS = 2;
 /**
- * Час обхода простоя по UTC (00:00 Казахстана): расписание Job и прогноз дат
- * цепочки срока — одно знание.
+ * Час обхода простоя по UTC (09:00 по школе в UTC+5; расписание — в UTC,
+ * D-90): расписание Job и прогноз дат цепочки срока — одно знание.
  */
-export const INACTIVITY_SWEEP_AT = { hour: 19, minute: 0 } as const;
+export const INACTIVITY_SWEEP_AT = { hour: 4, minute: 0 } as const;
+/**
+ * Чего ждёт запись от ментора — вид вести ждущему (`waitNoticed`): заявка в
+ * идущий поток, просьба вернуться, итог за пройденную программу.
+ */
+export const WaitWhatVo = F.picklist(
+  ['enrollment', 'return', 'outcome'],
+  'чего ждёт запись: заявка в поток, просьба вернуться или итог',
+);
+export type WaitWhat = v.InferOutput<typeof WaitWhatVo>;
 /** Длина минуты в мс: единица таймера занятия и отметок простоя. */
 export const MINUTE_MS = 60 * 1000;
 /** Таймер занятия: минут без действий до автозакрытия (снимок в занятии: смена константы не меняет идущие). */
@@ -423,6 +438,12 @@ export type InactivityFacts = {
   readonly streamRunning: boolean;
   /** Срок без занятий потока в днях — `StreamAr.idleTermDays()`. */
   readonly idleTermDays: number;
+  /**
+   * Запись учится с запуска потока — записан до запуска (`activeSince`
+   * записи — момент запуска, `StreamAr.isLaunchedAt`). Принят в идущий поток,
+   * возвращён или поток запущен до поля `launchedAt` — нет.
+   */
+  readonly fromLaunch?: true;
 };
 
 /**
@@ -465,6 +486,11 @@ export type IdleState = {
   readonly mentorLearnsAt?: Timestamp;
   /** Конец паузы, кончившейся сроком в нынешнем простое. */
   readonly pauseInIdleUntil?: Timestamp;
+  /**
+   * Записан до запуска и с запуска ни одного занятия: суток от запуска вверх
+   * (текст «поток идёт N дн., а учёба ещё не начата»); иначе — нет.
+   */
+  readonly notStartedDays?: number;
 };
 
 /**

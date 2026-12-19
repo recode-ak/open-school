@@ -9,17 +9,24 @@ import { CoreErrors, ok } from 'dmg-core';
 import { type EnvelopeOf, ModuleFacades } from 'dmg-core/app';
 import { expectErr, expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import {
+  DAY,
+  done,
   MENTOR_ID,
   makeEnv,
+  STEP_1,
+  STEP_2,
   STREAM,
   STUDENT,
   streamOf,
+  studentState,
   USER,
 } from '../uc/student-uc.fixture';
 import { OpenOutcomeDueTaskEr } from './open-outcome-due-task.er';
 
 // Т3 Ф6 П-1: программа пройдена → дело «Пора поставить итог» ментору потока
-// через фасад задач, громко. Конверт — `OutcomeDueTask`.
+// через фасад задач, громко. Конверт — `OutcomeDueTask`. п2 Ф2 (SC-10,
+// К-12): ментор вернул прошедшего программу — то же дело сразу, тихо; не
+// прошедшего — дела нет.
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;
@@ -83,5 +90,71 @@ describe('OpenOutcomeDueTaskEr', () => {
     tasks.answer(OpenTasksUcDef, () => CoreErrors.SERVER_INTERNAL.err());
 
     expectErr(await er().handle(finished()), 'SERVER_INTERNAL');
+  });
+});
+
+const reinstated = (): EnvelopeOf<typeof StudentEvents.reinstated> => ({
+  ...StudentEvents.reinstated.make({
+    studentId: STUDENT,
+    userId: USER,
+    streamId: STREAM,
+  }),
+  eventId: crypto.randomUUID(),
+  occurredAt: TEST_NOW,
+  aggregateId: STUDENT,
+  cause: { kind: 'request', requestId: 'r-2' },
+  correlationId: 'c-2',
+});
+
+describe('OpenOutcomeDueTaskEr — ментор вернул студента', () => {
+  it('прошёл программу и ждёт итога → openTasks ментору тихо (quiet)', async () => {
+    env.seedStudents(
+      studentState('active', {
+        currentStepId: STEP_2,
+        activeSince: TEST_NOW,
+        steps: [
+          done(STEP_1, TEST_NOW - 9 * DAY, TEST_NOW - 8 * DAY),
+          done(STEP_2, TEST_NOW - 8 * DAY, TEST_NOW - 5 * DAY),
+        ],
+      }),
+    );
+
+    expectOk(await er().handle(reinstated()));
+
+    expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([
+      [
+        'openTasks',
+        {
+          kind: STREAM_TASK_KINDS.outcomeDue,
+          key: STUDENT,
+          refs: { studentId: STUDENT, userId: USER, streamId: STREAM },
+          executorIds: [MENTOR_ID],
+          quiet: true,
+        },
+      ],
+    ]);
+  });
+
+  it('программа не пройдена → дела нет', async () => {
+    env.seedStudents(
+      studentState('active', {
+        currentStepId: STEP_2,
+        activeSince: TEST_NOW,
+        steps: [
+          done(STEP_1, TEST_NOW - 9 * DAY, TEST_NOW - 8 * DAY),
+          { stepId: STEP_2, status: 'issued', issuedAt: TEST_NOW - 8 * DAY },
+        ],
+      }),
+    );
+
+    expectOk(await er().handle(reinstated()));
+
+    expect(tasks.received).toEqual([]);
+  });
+
+  it('записи нет → дела нет, ok', async () => {
+    expectOk(await er().handle(reinstated()));
+
+    expect(tasks.received).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
 import { TaskAr, TaskArDef, type TaskState } from '@o-scl/domain/task';
+import type { Timestamp } from 'dmg-core';
 import { JsonFile, type StoredRecord, VersionedRepository } from 'dmg-core/app';
 import * as v from 'valibot';
 import type { TaskRepo } from '../task/task.repo';
@@ -8,7 +9,8 @@ const Rows = v.array(TaskArDef.state);
 /**
  * Задачи в JSON-файле (D-36, D-118): массив снапшотов. Только хранение —
  * состояние разбирает схема Def, агрегат восстанавливает `TaskAr.restore`;
- * признак «открыта» в выборках — вопрос `TaskAr.isOpen` (D-87).
+ * признаки «открыта» и «срок наступил» в выборках — вопросы `TaskAr.isOpen`
+ * и `TaskAr.isExpired` (D-87).
  * Запись — под замком: чтение → сверка версии → запись атомарны в процессе;
  * файл — через `JsonFile`.
  */
@@ -45,6 +47,24 @@ export class TaskJsonRepo
     return (await this.where((r) => r.executorId === executorId)).filter(
       (task) => task.isOpen(),
     );
+  }
+
+  async findOpen(): Promise<TaskAr[]> {
+    return (await this.where(() => true)).filter((task) => task.isOpen());
+  }
+
+  async findOpenExpired(at: Timestamp): Promise<TaskAr[]> {
+    return (await this.where((r) => r.expiresAt !== undefined)).filter(
+      (task) => task.isOpen() && task.isExpired(at),
+    );
+  }
+
+  async findByExecutor(executorId: string): Promise<TaskAr[]> {
+    return this.where((r) => r.executorId === executorId);
+  }
+
+  async findByKey(kind: string, key: string): Promise<TaskAr[]> {
+    return this.where((r) => r.kind === kind && r.key === key);
   }
 
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {

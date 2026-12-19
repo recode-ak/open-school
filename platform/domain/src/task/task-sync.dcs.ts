@@ -12,7 +12,8 @@ import type {
  * приводятся к тому, что сейчас ждёт у владельца. Исполнители — у каждого
  * дела свои: лишняя — задача, чьего ключа нет среди дел или чьего
  * исполнителя нет у её дела. Лишние и дубли закрываются исходом
- * `cancelled`; недостающие исполнителям дела открывает `TaskOpeningDcs`
+ * `cancelled`; задачу с наступившим сроком сверка не трогает — её закрывает
+ * «истекло» задание сводки (`remindTasks`); недостающие исполнителям дела открывает `TaskOpeningDcs`
  * (второго правила открытия нет), в том числе с `since` дела, — всегда
  * тихо: сверка чинит пропуск, а не сообщает о новом деле. Решает Ar
  * (`close`, `refresh`), DCS собирает. Вход — открытые задачи вида; id новых
@@ -38,6 +39,8 @@ export class TaskSyncDcs {
     const closed: TaskAr[] = [];
     const kept: TaskAr[] = [];
     for (const task of ofKind) {
+      // Истёкшую закрывает задание сводки исходом «истекло», не сверка.
+      if (task.isExpired(at)) continue;
       const stale = !items.get(task.key)?.executorIds.includes(task.executorId);
       const duplicate = !stale && this.eldestOf(ofKind, task) !== task;
       if (stale || duplicate) {

@@ -108,6 +108,32 @@ describe('ListOwnStudentsUc', () => {
     expect(res[0]?.student.uuid).toBe(GRADUATE);
     expect(res[0]?.stream).toBeUndefined();
   });
+
+  it('ушедший с ждущей просьбой вернуться — момент просьбы в элементе; отклонённая просьба — нет (п2 SC-5)', async () => {
+    env.seedStudents(
+      studentState('abandoned', {
+        uuid: REMOVED,
+        abandonDetails: { who: 'self', cause: 'voluntary' },
+        returnRequest: { at: T0 + 5 * DAY, leftAt: T0 + DAY },
+      }),
+      studentState('abandoned', {
+        uuid: GRADUATE,
+        streamId: OTHER_STREAM,
+        abandonDetails: { who: 'self', cause: 'voluntary' },
+        returnRequest: {
+          at: T0 + 5 * DAY,
+          leftAt: T0 + DAY,
+          declined: { at: T0 + 6 * DAY, reason: 'позже' },
+        },
+      }),
+    );
+
+    const res = expectOk(await ask());
+
+    const byId = new Map(res.map((item) => [item.student.uuid, item]));
+    expect(byId.get(REMOVED)?.returnAskedAt).toBe(T0 + 5 * DAY);
+    expect(byId.get(GRADUATE)).not.toHaveProperty('returnAskedAt');
+  });
 });
 
 // Окно возврата на «сейчас»: `StudentAr.view()` часов не знает,

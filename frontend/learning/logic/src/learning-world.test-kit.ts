@@ -486,6 +486,10 @@ export type OwnSeed = {
   readonly session?: WorldSession;
   /** Признак домена «ждёт итога»; по умолчанию — как считает домен: учится и дерево пройдено. */
   readonly awaitsOutcome?: boolean;
+  /** С какого момента ждёт итога (`progress.awaitsOutcomeSince`); по умолчанию — нет. */
+  readonly awaitsOutcomeSince?: number;
+  /** Ждущая просьба вернуться (`listOwnStudents.returnAskedAt`); по умолчанию — нет. */
+  readonly returnAskedAt?: number;
   /** Признаки исхода записи (`outcome.signs`); по умолчанию признаков нет. */
   readonly signs?: readonly StudentView['outcome']['signs'][number][];
   /**
@@ -800,9 +804,12 @@ export class LearningWorld {
   private answerOwn(kit: RuntimeKit): void {
     kit.ucs.answer(ListOwnStudentsUcDef, () =>
       ok(
-        this.own.map(({ student, stream }) => ({
+        this.own.map(({ seed, student, stream }) => ({
           student,
           ...(stream === undefined ? {} : { stream }),
+          ...(seed.returnAskedAt === undefined
+            ? {}
+            : { returnAskedAt: seed.returnAskedAt }),
         })),
       ),
     );
@@ -826,6 +833,9 @@ export class LearningWorld {
             awaitsOutcome:
               own.seed.awaitsOutcome ??
               awaitsOutcomeOf(own.student.inProgress, tree),
+            ...(own.seed.awaitsOutcomeSince === undefined
+              ? {}
+              : { awaitsOutcomeSince: own.seed.awaitsOutcomeSince }),
           },
         });
       }

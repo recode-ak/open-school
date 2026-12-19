@@ -7,6 +7,7 @@ import {
   ReviewInputScreenDef,
   ReviewReceivedNotificationDef,
   ReviewRewrittenNotificationDef,
+  ReviewWindowClosedNotificationDef,
   ScopeReviewsScreenDef,
   SubjectReviewsTaskPlugDef,
 } from '@o-scl/ui';
@@ -78,6 +79,13 @@ export const peerReviewCodes = (): CodeLoaders =>
         new (
           await import('./read-scope-reviews/review-rewritten.ncode')
         ).ReviewRewrittenNotificationCode(),
+    ),
+    CodeLoader.notification(
+      ReviewWindowClosedNotificationDef,
+      async () =>
+        new (
+          await import('./shared/review-window-closed.ncode')
+        ).ReviewWindowClosedNotificationCode(),
     ),
     // gen:codes
   ]);
