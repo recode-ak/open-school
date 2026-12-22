@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useTempDir } from 'dmg-core/testing';
 
@@ -55,6 +55,10 @@ class ReleaseRepo {
     this.git('commit', '-q', '-m', file);
   }
 
+  dirty(): void {
+    writeFileSync(join(this.work, 'draft.txt'), 'черновик');
+  }
+
   setCheck(command: string): void {
     const pkg = { name: 'x', version: '0.1.0', scripts: { check: command } };
     this.commit('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
@@ -72,6 +76,28 @@ class ReleaseRepo {
       env: this.env,
     });
     return { code: run.exitCode, out: `${run.stdout}${run.stderr}` };
+  }
+
+  /** `origin` отвергает теги, ветки принимает */
+  rejectTags(): void {
+    writeFileSync(
+      join(this.origin, 'hooks', 'update'),
+      '#!/bin/sh\ncase "$1" in refs/tags/*) exit 1 ;; esac\n',
+      { mode: 0o755 },
+    );
+  }
+
+  acceptTags(): void {
+    rmSync(join(this.origin, 'hooks', 'update'));
+  }
+
+  /** Коммит в `origin/main` с другой машины: здесь о нём ещё не знают */
+  commitElsewhere(): void {
+    const tree = this.git('rev-parse', 'origin/main^{tree}');
+    const args = ['commit-tree', tree, '-p', 'origin/main', '-m', 'чужой'];
+    const known = this.git('rev-parse', 'origin/main');
+    this.git('push', '-q', 'origin', `${this.git(...args)}:refs/heads/main`);
+    this.git('update-ref', 'refs/remotes/origin/main', known);
   }
 
   /** Что опубликовано: ветки и теги `origin` */
@@ -118,6 +144,7 @@ describe('scripts/release.sh', () => {
       const { code, out } = repo.release(...HOTFIX);
 
       expect(out).toContain('git merge hotfix-crash');
+      expect(out).toMatch(/[0-9a-f]{7,} fix\.txt/);
       expect(code).toBe(0);
       expect(repo.published()).toEqual([
         'refs/heads/hotfix-crash',
@@ -155,6 +182,78 @@ describe('scripts/release.sh', () => {
       expectRefusal(HOTFIX, 'невыпущенное из main');
     });
 
+    test('локальный main отстал — невыпущенное видно по origin/main', () => {
+      repo.git('push', '-q', 'origin', 'main');
+      repo.hotfix('main');
+      repo.git('branch', '-f', 'main', 'v0.1.0');
+      expectRefusal(HOTFIX, 'невыпущенное из main');
+    });
+
+    test('невыпущенное из main при двух общих предках — отказ', () => {
+      repo.git('checkout', '-q', '-b', 'topic', 'v0.1.0');
+      repo.commit('topic.txt', 'фича');
+      repo.git('checkout', '-q', 'main');
+      repo.git('merge', '-q', '--no-edit', 'topic');
+      repo.hotfix();
+      repo.release(...HOTFIX);
+      repo.git('checkout', '-q', 'main');
+      repo.git('merge', '-q', '--no-edit', 'hotfix-crash');
+      repo.git('checkout', '-q', 'hotfix-crash');
+      repo.git('merge', '-q', '--no-edit', 'topic');
+      expectRefusal(
+        ['0.1.2', 'x', '--hotfix', '--no-changelog'],
+        'невыпущенное из main',
+      );
+    });
+
+    test('в ветке нет исправления — отказ', () => {
+      repo.git('checkout', '-q', '-b', 'hotfix-crash', 'v0.1.0');
+      expectRefusal(HOTFIX, 'нет коммитов');
+    });
+
+    test('есть тег новее основы — предупреждение, не отказ', () => {
+      repo.release('0.2.0', 'фича');
+      repo.hotfix();
+      const { code, out } = repo.release(...HOTFIX);
+      expect(out).toContain('новее основы: v0.2.0');
+      expect(code).toBe(0);
+    });
+
+    test('ветка названа как тег — уходят оба', () => {
+      repo.hotfix();
+      repo.git('branch', '-m', 'v0.1.1');
+      expect(repo.release(...HOTFIX).code).toBe(0);
+      expect(repo.published()).toContain('refs/heads/v0.1.1');
+      expect(repo.published()).toContain('refs/tags/v0.1.1');
+    });
+
+    test('push сорвался — не ушло ничего; отмена из подсказки даёт повторить', () => {
+      repo.hotfix();
+      const before = repo.state();
+      repo.rejectTags();
+      const { code, out } = repo.release(...HOTFIX);
+      expect(code).toBe(1);
+      expect(repo.published()).not.toContain('refs/heads/hotfix-crash');
+
+      const undo = out.match(/git tag -d (\S+) && git reset --keep (\S+)/);
+      repo.git('tag', '-d', undo?.[1] ?? '');
+      repo.git('reset', '-q', '--keep', undo?.[2] ?? '');
+      expect(repo.state()).toBe(before);
+      repo.acceptTags();
+      expect(repo.release(...HOTFIX).code).toBe(0);
+    });
+
+    test('ветку с тем же именем удалили в origin — не мешает', () => {
+      repo.hotfix();
+      repo.commit('old.txt', 'прежняя ветка');
+      repo.git('push', '-q', 'origin', 'hotfix-crash');
+      const old = repo.git('rev-parse', 'HEAD');
+      repo.git('push', '-q', 'origin', ':hotfix-crash');
+      repo.git('update-ref', 'refs/remotes/origin/hotfix-crash', old);
+      repo.git('reset', '-q', '--hard', 'HEAD~1');
+      expect(repo.release(...HOTFIX).code).toBe(0);
+    });
+
     test('версия — не следующий патч выпущенной — отказ', () => {
       repo.hotfix();
       expectRefusal(['0.2.0', 'x', '--hotfix'], 'патч');
@@ -185,6 +284,18 @@ describe('scripts/release.sh', () => {
       expect(repo.published()).toContain('refs/tags/v0.2.0');
     });
 
+    test('main отстал от origin — отказ', () => {
+      repo.commitElsewhere();
+      expectRefusal(['0.2.0', 'фича'], 'origin/main содержит');
+    });
+
+    test('грязное дерево, занятый тег, нет секции CHANGELOG — отказ', () => {
+      expectRefusal(['0.1.0', 'x'], 'уже существует');
+      expectRefusal(['0.3.0', 'x'], 'нет секции');
+      repo.dirty();
+      expectRefusal(['0.2.0', 'x'], 'незакоммиченные');
+    });
+
     test('срочный выпуск не перенесён в main — отказ; после слияния — можно', () => {
       repo.hotfix();
       repo.release('0.1.1', 'x', '--hotfix');
@@ -210,7 +321,7 @@ describe('scripts/release.sh', () => {
       repo.hotfix();
       const inHotfix = repo.state();
       const { code, out } = repo.release('0.1.1', 'x', '--hotfix', '--dry-run');
-      expect(out).toContain('hotfix-crash v0.1.1');
+      expect(out).toContain('refs/heads/hotfix-crash refs/tags/v0.1.1');
       expect(code).toBe(0);
       expect(repo.state()).toBe(inHotfix);
     });

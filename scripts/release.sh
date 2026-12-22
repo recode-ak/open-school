@@ -22,7 +22,8 @@
 # Перед запуском: добавь секцию новой версии в CHANGELOG.md и закоммить её.
 # После запуска: на сервере — bash scripts/deploy.sh <эта же версия>.
 #
-# Отмена ДО пуша: git tag -d vX.Y.Z && git reset --soft HEAD~1
+# Отмена ДО пуша: git tag -d vX.Y.Z && git reset --keep <коммит до релиза>
+# (готовой командой скрипт печатает её сам, если push не прошёл)
 
 set -euo pipefail
 
@@ -82,7 +83,7 @@ main() {
 
   # ── Гейт 3: синхронизация с origin ──
   echo "▶ git fetch origin"
-  git fetch origin --tags --quiet
+  git fetch origin --tags --prune --quiet
   if $hotfix; then
     check_hotfix_base "$version" "$branch"
   else
@@ -125,9 +126,9 @@ main() {
     echo "⚠️  Описание не задано, в тег пойдёт «${description}»."
   fi
   # --atomic: ветка и тег уходят вместе или не уходят вовсе
-  local push=(git push origin main --follow-tags)
+  local push=(git push --atomic origin main --follow-tags)
   if $hotfix; then
-    push=(git push --atomic origin "$branch" "$tag")
+    push=(git push --atomic origin "refs/heads/${branch}" "refs/tags/${tag}")
   fi
 
   if $dry_run; then
@@ -138,6 +139,9 @@ main() {
     echo "   ${push[*]}"
     return
   fi
+
+  local before
+  before="$(git rev-parse --short HEAD)"
 
   # ── Bump версии в package.json ──
   echo "▶ Обновляю версию в package.json → ${version}"
@@ -163,14 +167,19 @@ main() {
 
   # ── Пуш ──
   echo "▶ ${push[*]}"
-  "${push[@]}"
+  if ! "${push[@]}"; then
+    echo "❌ push не прошёл. Коммит и тег ${tag} остались локально."
+    echo "   Повторить: ${push[*]}"
+    echo "   Отменить:  git tag -d ${tag} && git reset --keep ${before}"
+    exit 1
+  fi
 
   echo ""
   echo "✅ Релиз ${tag} опубликован."
   echo "   Далее на сервере: bash scripts/deploy.sh ${version}"
   if $hotfix; then
-    echo "   Затем перенеси исправление в main — слиянием, не cherry-pick:"
-    echo "     git checkout main && git merge ${branch}"
+    echo "   Затем перенеси исправление в main — слиянием, не cherry-pick; в копии с main:"
+    echo "     git merge ${branch}"
     echo "   До этого следующий релиз из main не пройдёт гейт."
   fi
 }
@@ -206,17 +215,36 @@ check_hotfix_base() {
     exit 1
   fi
 
-  local ref common
-  for ref in main origin/main; do
+  local fixes
+  fixes="$(git log --oneline "refs/tags/${base}..HEAD")"
+  if [ -z "$fixes" ]; then
+    echo "❌ В ветке ${branch} нет коммитов после ${base} — выпускать нечего."
+    exit 1
+  fi
+
+  # Ни один коммит после основы не должен лежать в main. Сравниваются множества:
+  # общих предков бывает несколько, и git merge-base назвал бы лишь одного.
+  local ref own foreign
+  for ref in refs/heads/main refs/remotes/origin/main; do
     git rev-parse -q --verify "$ref" >/dev/null || continue
-    common="$(git merge-base HEAD "$ref")"
-    if ! git merge-base --is-ancestor "$common" "refs/tags/${base}"; then
+    own="$(git rev-list "refs/tags/${base}..HEAD" --not "$ref")"
+    foreign="$(git rev-list "refs/tags/${base}..HEAD" | grep -vxF "${own:-—}" || true)"
+    if [ -n "$foreign" ]; then
       echo "❌ Ветка ${branch} несёт невыпущенное из main (${ref}):"
-      git log --oneline "refs/tags/${base}..${common}" | head -10
-      echo "   Ветка нужна от тега ${base}; в main она сливается после выпуска."
+      git log --oneline --no-walk --stdin <<<"$foreign"
+      echo "   Ветка нужна от тега ${base}. Если её саму уже слили в main до выпуска —"
+      echo "   новая ветка от ${base} и git cherry-pick исправления."
       exit 1
     fi
   done
+
+  echo "▶ На прод поверх ${base} уйдёт:"
+  echo "$fixes"
+  local newest
+  newest="$(git for-each-ref --count=1 --sort=-v:refname --format='%(refname:short)' 'refs/tags/v[0-9]*')"
+  if [ "$newest" != "$base" ]; then
+    echo "⚠️  Есть тег новее основы: ${newest}. Если на проде он, а не ${base}, deploy.sh откажет."
+  fi
 
   if git rev-parse -q --verify "refs/remotes/origin/${branch}" >/dev/null &&
     ! git merge-base --is-ancestor "refs/remotes/origin/${branch}" HEAD; then
