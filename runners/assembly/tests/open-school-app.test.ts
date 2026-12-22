@@ -1255,15 +1255,81 @@ describe('OpenSchoolApp: часы', () => {
   });
 });
 
-describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () => {
+describe('OpenSchoolApp: порт часов', () => {
   let tmp: TempDir;
 
   beforeEach(() => {
-    tmp = TempDir.create('open-school-app-clock-');
+    tmp = TempDir.create('open-school-app-clock-port-');
   });
 
   afterEach(async () => {
-    Shared.clockOffset.reset();
+    await apps.delivered();
+    tmp.dispose();
+  });
+
+  test('модули идут по переданным часам: запись oplog несёт их время', async () => {
+    const at = Date.UTC(2026, 9, 20, 12, 0);
+    const app = apps.build(makeEnv(tmp.path), {
+      logger: new ConsoleLogger(),
+      clock: () => at,
+    });
+
+    await app.apiApp.dispatch(
+      UserModuleDef,
+      ListUsersUcDef.command({}),
+      new UserCaller(ACTOR),
+      testTrace(),
+    );
+
+    const records = await new OplogFiles(tmp.path).records();
+    expect(records.map((r) => r.at)).toEqual([at]);
+    expect(app.now()).toBe(at);
+  });
+
+  test('планировщик идёт по переданным часам: догнанный прогон записан их временем', async () => {
+    let at = Date.UTC(2030, 0, 1, 12, 0);
+    const app = apps.build(makeEnv(tmp.path), {
+      logger: new ConsoleLogger(),
+      jobStartDelayMs: 10,
+      clock: () => at,
+    });
+    app.start();
+    try {
+      const before = at;
+      at += 2 * 24 * 60 * 60 * 1000;
+      await app.rescheduleJobs(before);
+      await waitRunsAfter(tmp.path, before);
+    } finally {
+      await app.stop();
+    }
+
+    const runs = await readLastRuns(tmp.path);
+    for (const name of JOBS) expect(runs[name]).toBe(at);
+  });
+
+  test('в production порт часов — отказ', () => {
+    expect(
+      () =>
+        new Shared.OpenSchoolApp(
+          { ...makeEnv(tmp.path), mode: 'production' },
+          { logger: new ConsoleLogger(), clock: () => 0 },
+        ),
+    ).toThrow('Порт clock в production');
+  });
+});
+
+describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () => {
+  let tmp: TempDir;
+  /** Сдвиг часов сборки. */
+  let shift: number;
+  const clock = () => Shared.appClock() + shift;
+
+  beforeEach(() => {
+    tmp = TempDir.create('open-school-app-clock-');
+    shift = 0;
+  });
+
+  afterEach(async () => {
     await apps.delivered();
     tmp.dispose();
   });
@@ -1272,11 +1338,12 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     const app = apps.build(makeEnv(tmp.path), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
+      clock,
     });
     app.start();
     try {
-      const before = Shared.appClock();
-      Shared.clockOffset.advance(2 * 24 * 60 * 60 * 1000);
+      const before = clock();
+      shift += 2 * 24 * 60 * 60 * 1000;
       await app.rescheduleJobs(before);
       await waitRunsAfter(tmp.path, before);
     } finally {
@@ -1285,7 +1352,7 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
 
     const runs = await readLastRuns(tmp.path);
     for (const name of JOBS) {
-      expect(runs[name] ?? 0).toBeGreaterThan(Shared.appClock() - 60_000);
+      expect(runs[name] ?? 0).toBeGreaterThan(clock() - 60_000);
     }
   });
 
@@ -1295,11 +1362,12 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     const app = apps.build(makeEnv(tmp.path), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
+      clock,
     });
     app.start();
     await app.stop();
 
-    await app.rescheduleJobs(Shared.appClock());
+    await app.rescheduleJobs(clock());
     await new Promise((r) => setTimeout(r, 100));
     expect(await readLastRuns(tmp.path)).toEqual(runs);
 
@@ -1311,13 +1379,14 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     const app = apps.build(makeEnv(tmp.path), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
+      clock,
     });
     app.start();
     try {
-      const before = Shared.appClock();
-      Shared.clockOffset.advance(24 * 60 * 60 * 1000);
+      const before = clock();
+      shift += 24 * 60 * 60 * 1000;
       const first = app.rescheduleJobs(before);
-      Shared.clockOffset.advance(24 * 60 * 60 * 1000);
+      shift += 24 * 60 * 60 * 1000;
       const second = app.rescheduleJobs(before);
       await Promise.all([first, second]);
       await waitRunsAfter(tmp.path, before);

@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type BotPerson, BotWorld } from './helpers/bot-world';
+import { OPEN_SCHOOL_BOT_CONVERSATIONS } from '../src/ui/open-school-bot.const';
+import { OpenSchoolWorld } from './helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from './helpers/open-school-world.types';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from './worlds';
 
 // Снимок беседы, записанный до переработки анкеты: экран желания курса с
@@ -88,18 +93,20 @@ const OLD_SNAPSHOT = {
 };
 
 /** Файлы каталога анкет мира: путь → есть; каталога нет — пусто. */
-async function questionnaireFiles(world: BotWorld): Promise<string[]> {
-  const dir = join(world.dbDir, 'questionnaires');
+async function questionnaireFiles(world: SchoolWorld): Promise<string[]> {
+  const dir = join(world.core.app.fixtures.dbDir, 'questionnaires');
   return existsSync(dir) ? await readdir(dir, { recursive: true }) : [];
 }
 
 describe('снимок экрана желания до переработки анкеты', () => {
-  let world: BotWorld;
-  let guest: BotPerson;
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('snapshot-wish-compat', { world: PENDING });
-    await world.api.sendMessage({
+    world = await OpenSchoolWorld.create('snapshot-wish-compat', {
+      world: PENDING,
+    });
+    await world.telegram.sendMessage({
       chat_id: GUEST_TG,
       text: OLD_TEXT,
       reply_markup: {
@@ -109,14 +116,18 @@ describe('снимок экрана желания до переработки �
         ],
       },
     });
-    await mkdir(world.conversations, { recursive: true });
+    const conversations = join(
+      world.core.app.fixtures.dbDir,
+      OPEN_SCHOOL_BOT_CONVERSATIONS,
+    );
+    await mkdir(conversations, { recursive: true });
     const file = createHash('sha256').update(String(GUEST_TG)).digest('hex');
     await writeFile(
-      join(world.conversations, `${file}.json`),
+      join(conversations, `${file}.json`),
       JSON.stringify(OLD_SNAPSHOT),
     );
-    world = await world.restart();
-    guest = world.person(GUEST_TG);
+    await world.restart();
+    guest = world.person('guest');
   });
 
   afterEach(async () => {
@@ -126,7 +137,7 @@ describe('снимок экрана желания до переработки �
   test('«▶️ Продолжить анкету» без открытой анкеты — не бросает: «Экран обновился.» на том же сообщении, кнопки нет, анкета не открыта', async () => {
     const before = await questionnaireFiles(world);
 
-    await guest.tap('q1', 1);
+    await guest.press(RESUME);
 
     expect(guest.lines()).toHaveLength(1);
     expect(guest.last().edits).toBe(1);
@@ -139,9 +150,7 @@ describe('снимок экрана желания до переработки �
     ).not.toContain(RESUME);
     expect(await questionnaireFiles(world)).toEqual(before);
     expect(
-      world.logger.records.filter(
-        (r) => r.level === 'warn' || r.level === 'error',
-      ),
+      world.core.logs.filter((r) => r.level === 'warn' || r.level === 'error'),
     ).toEqual([]);
   });
 });

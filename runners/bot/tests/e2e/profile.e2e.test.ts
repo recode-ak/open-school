@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { USER_NAME_DEFAULT } from '@o-scl/domain/user/contract';
 import { EnrollmentRequestScreenDef } from '@o-scl/ui';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // Профиль на боевой сборке: «👤 Профиль» главного меню → своя карточка →
 // «✏️ Имя» (непригодное имя не принимается, пригодное сохраняется и открывает
@@ -25,10 +29,9 @@ const NAME_HINT = 'Напиши своё настоящее имя';
 const RENAMED = '✅ Имя сохранено';
 const NEW_NAME = 'Марина Иванова';
 
-/** «Марина»: учится в «JS Core — Поток 2». */
-const MARINA_TG = 1007;
 const STUDY = '🎓 Студенчество';
 const BACK = 'Назад';
+/** Поток, где учится Марина. */
 const STUDY_STREAM = 'JS Core — Поток 2';
 const MENTORING = '🧭 Менторство';
 const NEXT = 'След. ▶️';
@@ -48,21 +51,21 @@ const rawStart = {
 };
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
-/** Тексты последних `count` сообщений: выход экрана и карточка могут прийти двумя сообщениями. */
 /** Кнопка последнего сообщения, подпись которой начинается с `prefix`. */
-const pressStarting = async (person: BotPerson, prefix: string) => {
+const pressStarting = async (person: SchoolPerson, prefix: string) => {
   const label = labelsOfLast(person).find((text) => text.startsWith(prefix));
   if (label === undefined) throw new Error(`нет кнопки «${prefix}…»`);
   await person.press(label);
 };
 
-const recent = (person: BotPerson, count = 2) =>
+/** Тексты последних `count` сообщений: выход экрана и карточка могут прийти двумя сообщениями. */
+const recent = (person: SchoolPerson, count = 2) =>
   person
     .lines()
     .slice(-count)
@@ -70,16 +73,18 @@ const recent = (person: BotPerson, count = 2) =>
     .join('\n');
 
 describe('E2E: профиль — имя и часовой пояс', () => {
-  let world: BotWorld;
-  let newbie: BotPerson;
+  let world: SchoolWorld;
+  let newbie: SchoolPerson;
 
   const view = async () =>
-    (await world.app.userByTelegramId(NEWBIE_TG)).user.view();
+    (await world.core.app.userByTelegramId(NEWBIE_TG)).user.view();
 
   beforeEach(async () => {
-    world = await BotWorld.create('profile-e2e');
+    world = await OpenSchoolWorld.create('profile-e2e', {
+      guests: { newbie: { telegram: NEWBIE_TG, name: 'Новичок' } },
+    });
     await world.receive(rawStart);
-    newbie = world.person(NEWBIE_TG);
+    newbie = world.person('newbie');
   });
 
   afterEach(async () => {
@@ -126,12 +131,12 @@ describe('E2E: профиль — имя и часовой пояс', () => {
 });
 
 describe('E2E: профиль — окна', () => {
-  let world: BotWorld;
-  let marina: BotPerson;
+  let world: SchoolWorld;
+  let marina: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('profile-windows-e2e');
-    marina = world.person(MARINA_TG);
+    world = await OpenSchoolWorld.create('profile-windows-e2e');
+    marina = world.person('marina');
     await marina.say('/start');
   });
 
@@ -159,12 +164,12 @@ describe('E2E: профиль — чужая карточка (мир с мен�
   const STREAM_ROW = `🔵 ${STUDY_STREAM}`;
   const MENTOR_ENTRY = '👤 Ментор';
 
-  let world: BotWorld;
-  let marina: BotPerson;
+  let world: SchoolWorld;
+  let marina: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('profile-other-e2e');
-    marina = world.person(MARINA_TG);
+    world = await OpenSchoolWorld.create('profile-other-e2e');
+    marina = world.person('marina');
     await marina.say('/start');
   });
 
@@ -198,20 +203,18 @@ describe('E2E: профиль — чужая карточка (мир с мен�
 });
 
 describe('E2E: профиль — вход из заявки в поток', () => {
-  const GUEST_TG = 1001; // «Гость»: отзывов о нём нет
-  const MENTOR_TG = 1004;
   const STREAM_ROW = '🔵 JS Core — Поток 2';
   const ENROLL = '📝 Записаться';
   const APPROVE = '✅ Принять';
 
-  let world: BotWorld;
-  let guest: BotPerson;
-  let mentor: BotPerson;
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
+  let mentor: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('profile-request-e2e');
-    guest = world.person(GUEST_TG);
-    mentor = world.person(MENTOR_TG);
+    world = await OpenSchoolWorld.create('profile-request-e2e');
+    guest = world.person('guest');
+    mentor = world.person('dev');
   });
 
   afterEach(async () => {

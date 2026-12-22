@@ -4,31 +4,24 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { DEV_PERSONAS } from '../../scripts/dev-persona';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OPEN_SCHOOL_BOT_CONVERSATIONS } from '../../src/ui/open-school-bot.const';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
-// Dev-режим «театр одного актёра» на боевой сборке бота:
-// - С (dev-персона): апдейты dev-чата получают автора и чат текущей персоны,
-//   ответы беседы — в dev-чат, беседа ведётся от персоны;
-// - С (порядок апдейтов): `/persona` ждёт, пока беседа того же чата ответит.
-// Граница: тексты — снимки, ветки — код; команды панели (`/persona`, список
-// ролей), подмена в группах,
-// `/log_level` по персоне — `runners/bot/scripts/dev-persona.test.ts`,
-// `src/ui/update-dispatcher.test.ts`, `src/infra/log-level-command.test.ts`.
+// Dev-режим «театр одного актёра» (`DevMode`) на боевой сборке бота: игра за
+// персону в dev-чате, порядок апдейтов, чужой апдейт от имени персоны, часы
+// приложения. Правила подмены и формы `/clock` — тесты `dmg-ui`, хранение
+// сдвига — `runners/bot/scripts/dev-mode.test.ts`.
 
 const DEV_TG = 999_111;
 const HUB_TITLE = `🏫 ${TEST_SCHOOL.name}`;
 const MENU_HINT = 'Здесь — школа, курсы и учёба. Выбери раздел.';
 
-/** Персона по ключу фикстурного мира. */
-const personaOf = (key: string): number => {
-  const found = DEV_PERSONAS.find((persona) => persona.key === key);
-  if (found === undefined) throw new Error(`нет персоны ${key}`);
-  return found.telegramId;
-};
-
 /** `/start` и «🏫 Школа» меню беседы; возвращает меню до нажатия. */
-async function enterSchool(person: BotPerson): Promise<BotChatLine> {
+async function enterSchool(person: SchoolPerson): Promise<BotChatLine> {
   await person.say('/start');
   const menu = person.last();
   await person.press('🏫 Школа');
@@ -36,40 +29,87 @@ async function enterSchool(person: BotPerson): Promise<BotChatLine> {
 }
 
 describe('dev-чат: подмена личности и команды панели', () => {
-  let world: BotWorld;
-  let dev: BotPerson;
+  let world: SchoolWorld;
+  let dev: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('dev-persona', { dev: DEV_TG });
-    dev = world.person(DEV_TG);
+    world = await OpenSchoolWorld.create('dev-persona', {
+      dev: DEV_TG,
+      guests: { player: { telegram: DEV_TG, name: 'Игрок' } },
+    });
+    dev = world.person('player');
   });
+
+  /** Файл беседы человека мира. */
+  const conversationOf = (key: string) => {
+    const file = createHash('sha256')
+      .update(String(world.person(key).data.telegram))
+      .digest('hex');
+    const { dbDir } = world.core.app.fixtures;
+    return join(dbDir, OPEN_SCHOOL_BOT_CONVERSATIONS, `${file}.json`);
+  };
 
   afterEach(async () => {
     await world.cleanup();
   });
 
-  test('персона по умолчанию: хаб и меню беседы — в dev-чате, беседа ведётся по персоне', async () => {
-    const persona = personaOf('dev');
+  test('до /persona ты — сам собой: пометки адресата нет, люди мира не тронуты', async () => {
+    await dev.say('/start');
 
+    expect(dev.last().text).toContain(MENU_HINT);
+    expect(dev.last().text).not.toContain('→ ');
+    expect(existsSync(conversationOf('dev'))).toBe(false);
+  });
+
+  test('за персону: хаб и меню — в dev-чате с её именем, беседа ведётся по персоне', async () => {
+    await dev.say('/persona dev');
     await enterSchool(dev);
+    expect(dev.last().text).toStartWith('→ Алексей\n');
     expect(dev.last().text).toContain(HUB_TITLE);
     await dev.press('↩️ Главное меню');
 
     expect(dev.last().text).toContain(MENU_HINT);
-    expect(world.person(persona).lines()).toEqual([]);
-    const file = createHash('sha256').update(String(persona)).digest('hex');
-    expect(existsSync(join(world.conversations, `${file}.json`))).toBe(true);
+    expect(world.person('dev').lines()).toEqual([]);
+    expect(existsSync(conversationOf('dev'))).toBe(true);
+  });
+
+  test('апдейт с id персоны не от dev-аккаунта до беседы не доходит', async () => {
+    await world.person('marina').say('/start');
+
+    expect(
+      world.telegram.journal.filter((c) => c.method === 'sendMessage'),
+    ).toEqual([]);
+    expect(existsSync(conversationOf('marina'))).toBe(false);
+  });
+
+  test('/clock двигает часы приложения и догоняет задания: дела людей приходят в dev-чат', async () => {
+    const before = world.core.app.now();
+
+    await dev.say('/clock +2d');
+
+    expect(world.core.app.now()).toBe(before + 2 * 24 * 60 * 60_000);
+    const texts = dev.lines().map((line) => line.text);
+    expect(texts.some((text) => text.includes('сдвиг +2 д'))).toBe(true);
+    expect(texts.some((text) => text.startsWith('→ '))).toBe(true);
   });
 
   test('порядок: /persona ждёт, пока беседа того же чата ответит на нажатие', async () => {
+    await dev.say('/persona dev');
     await enterSchool(dev);
-    const held = await dev.pressHeld('💬 Отзывы');
+    const { telegram } = world;
+    const before = telegram.journal.length;
+    const release = telegram.holdOn('editMessageText');
 
+    const pressing = dev.press('💬 Отзывы');
+    // Правка нажатия дошла до порта и ждёт: беседа ещё занята.
+    await telegram.reached((journal) =>
+      journal.slice(before).some((c) => c.method === 'editMessageText'),
+    );
     const switching = dev.say('/persona marina');
-    held.release();
-    await Promise.all([held.done, switching]);
+    release();
+    await Promise.all([pressing, switching]);
 
-    const journal = world.api.journal;
+    const { journal } = telegram;
     const answered = journal.findLastIndex(
       (c) => c.method === 'answerCallbackQuery',
     );
@@ -77,7 +117,7 @@ describe('dev-чат: подмена личности и команды пане
       (c) =>
         c.method === 'sendMessage' &&
         c.params.chat_id === DEV_TG &&
-        c.params.text.includes('Теперь ты — Марина'),
+        c.params.text.includes('Дальше ты — Марина'),
     );
     expect(switched).toBeGreaterThan(answered);
   });

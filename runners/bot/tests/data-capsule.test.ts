@@ -6,8 +6,12 @@ import { join } from 'node:path';
 import { ConsoleLogger, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
 import { InProcEventBus } from 'dmg-core/app';
 import { SettlingBus } from 'dmg-core/testing';
-import { type BotPerson, BotWorld } from './helpers/bot-world';
 import { DataCapsule } from './helpers/data-capsule';
+import { OpenSchoolWorld } from './helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from './helpers/open-school-world.types';
 import { createTestApp, type TestApp } from './helpers/test-app';
 import { waitUntil } from './helpers/wait-until';
 
@@ -25,9 +29,9 @@ const OPLOG_SCRIPT = join(import.meta.dir, '../../../scripts/oplog.ts');
 const OPLOG_TEST_TIMEOUT_MS = 15_000;
 
 /** Гость: беседа школы открыта на отзывах (1/3). */
-const SCHOOL_TG = 1001;
+const SCHOOL = 'guest';
 /** Кандидат: в истории чата карточка курса прежнего механизма и его сессия в `db/bot`. */
-const LEGACY_TG = 1002;
+const LEGACY = 'candidate';
 const JOB = 'inactivitySweep';
 /** Прогон Job в капсуле: 2026-11-25 18:59:59.990 UTC. */
 const CAPSULE_JOB_RUN = Date.UTC(2026, 10, 25, 18, 59, 59, 990);
@@ -37,15 +41,15 @@ const HUB_TITLE = `🏫 ${TEST_SCHOOL.name}`;
 const MENU_HINT = 'Здесь — школа, курсы и учёба. Выбери раздел.';
 const STALE = 'Кнопка устарела.';
 
-const lineOf = (person: BotPerson, messageId: number) =>
+const lineOf = (person: SchoolPerson, messageId: number) =>
   person.lines().find((line) => line.message_id === messageId);
 
 describe('Капсула 0.5.0: беседа школы продолжается, кнопки прежнего механизма устарели', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('data-capsule');
-    world = await DataCapsule.at(CAPSULE).mount(world);
+    world = await OpenSchoolWorld.create('data-capsule');
+    await DataCapsule.at(CAPSULE).mount(world);
   });
 
   afterEach(async () => {
@@ -56,7 +60,7 @@ describe('Капсула 0.5.0: беседа школы продолжается
   // первое нажатие на старом сообщении — «Экран обновился.» и свежий вид той
   // же карточки (D-UI-46), второе листает. Решение Нурболата, 2026-11-27.
   test('«След. ▶️» на отзывах из капсулы правит то же сообщение — «Экран обновился.», затем отзыв 2/3', async () => {
-    const school = world.person(SCHOOL_TG);
+    const school = world.person(SCHOOL);
     const reviews = school.last();
     expect(reviews.text).toContain('Отзывы о школе · 1/3');
 
@@ -74,7 +78,7 @@ describe('Капсула 0.5.0: беседа школы продолжается
   });
 
   test('«Назад» на отзывах из капсулы — хаб школы', async () => {
-    const school = world.person(SCHOOL_TG);
+    const school = world.person(SCHOOL);
 
     await school.press('Назад');
 
@@ -82,7 +86,7 @@ describe('Капсула 0.5.0: беседа школы продолжается
   });
 
   test('текст при экране школы из капсулы — «Выбери вариант.» беседы', async () => {
-    const school = world.person(SCHOOL_TG);
+    const school = world.person(SCHOOL);
 
     await school.say('привет');
 
@@ -93,13 +97,13 @@ describe('Капсула 0.5.0: беседа школы продолжается
   // кодом и штампом — не переход «к ближайшему экрану», а «Кнопка устарела.»
   // и меню; сообщение остаётся как было.
   test('«1. Синтаксис» карточки курса из капсулы — «Кнопка устарела.» и меню беседы; карточка не тронута', async () => {
-    const legacy = world.person(LEGACY_TG);
+    const legacy = world.person(LEGACY);
     const card = legacy.last();
     expect(card.text).toContain('Курс 1/');
 
     await legacy.press('1. Синтаксис');
 
-    expect(world.lastAnswer()).toBe(STALE);
+    expect(legacy.answer()).toBe(STALE);
     expect(legacy.last().message_id).not.toBe(card.message_id);
     expect(legacy.last().text).toContain(MENU_HINT);
     expect(lineOf(legacy, card.message_id)).toEqual(card);
@@ -167,13 +171,15 @@ describe('Капсула 0.5.0: лог операций читается `bun ru
 });
 
 describe('Капсула 0.5.0: история прогонов Job читается планировщиком', () => {
+  /** Часы обоих приложений: фикстур и планировщика. */
+  const clock = () => AFTER_MISSED_RUN;
   let app: TestApp;
   let scheduler: OpenSchoolApp | undefined;
   let bus: SettlingBus | undefined;
 
   beforeEach(async () => {
     app = await createTestApp('data-capsule-job', undefined, {
-      clock: { startAt: AFTER_MISSED_RUN },
+      clock,
     });
   });
 
@@ -196,7 +202,7 @@ describe('Капсула 0.5.0: история прогонов Job читает
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },
-      { logger, eventBus: bus, jobStartDelayMs: 0 },
+      { logger, eventBus: bus, clock, jobStartDelayMs: 0 },
     );
     scheduler.start();
   };

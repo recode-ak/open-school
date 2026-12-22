@@ -4,12 +4,12 @@ import { UPDATE_KEYS_SCHEMA } from './update-keys.const';
 type ParsedUpdate = v.InferOutput<typeof UPDATE_KEYS_SCHEMA>;
 
 /**
- * Чистые разборы сырого апдейта: ключ очереди и признак личного апдейта.
+ * Чистый разбор сырого апдейта: ключ очереди.
  *
  * Не класс: только статические члены (`noStaticOnlyClass`).
  */
 export const UpdateKeys = {
-  /** Разбор для `chat` и `isPrivate`: кривой апдейт — `undefined`, без броска. */
+  /** Разбор для `chat`: кривой апдейт — `undefined`, без броска. */
   parse(update: unknown): ParsedUpdate | undefined {
     const parsed = v.safeParse(UPDATE_KEYS_SCHEMA, update);
     return parsed.success ? parsed.output : undefined;
@@ -43,12 +43,5 @@ export const UpdateKeys = {
     }
     const handle = String(member);
     return handle === community || handle === studentChat ? member : undefined;
-  },
-
-  /** Апдейт личного чата: только такие проходят подмену dev. */
-  isPrivate(update: unknown): boolean {
-    const parsed = UpdateKeys.parse(update);
-    const chat = parsed?.message?.chat ?? parsed?.callback_query?.message?.chat;
-    return chat?.type === 'private';
   },
 };

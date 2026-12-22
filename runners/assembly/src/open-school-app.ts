@@ -53,7 +53,7 @@ import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
 import { LocalZone } from '@o-scl/kernel';
-import type { Identified, Timestamp } from 'dmg-core';
+import type { AnyModuleDef, Identified, Timestamp } from 'dmg-core';
 import {
   ApiApp,
   type AppContext,
@@ -96,6 +96,10 @@ export class OpenSchoolApp {
   /** Шина DMG: подписка по Def, публикация конвертов. */
   readonly eventBus: EventBus;
   readonly school: School;
+  /** Часы приложения: по ним идут модули, задания и экраны. */
+  readonly now: Clock;
+  /** Модули приложения: их задания — `jobs` Def. */
+  readonly modules: readonly AnyModuleDef[];
   readonly appResolver: OpenSchoolAppResolver;
   readonly callers: OpenSchoolCallerResolver;
   /**
@@ -131,6 +135,9 @@ export class OpenSchoolApp {
     if (env.mode === 'production' && ports.eventBus) {
       throw new Error('Порт eventBus в production: шину создаёт сборка');
     }
+    if (env.mode === 'production' && ports.clock) {
+      throw new Error('Порт clock в production: часы — системные');
+    }
 
     const school = createSchool({
       communityGroup: env.communityGroup,
@@ -145,6 +152,7 @@ export class OpenSchoolApp {
 
     const logger = ports.logger ?? new ConsoleLogger();
     const bus = ports.eventBus ?? new InProcEventBus(logger);
+    const clock = ports.clock ?? appClock;
     const appResolver: OpenSchoolAppResolver = {
       logger,
       mode: env.mode,
@@ -164,7 +172,7 @@ export class OpenSchoolApp {
     const groupSetup = new GroupSetupSlot();
 
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
-    const context = OpenSchoolApp.dmgContext(env, bus, appClock, logger);
+    const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
     const dmg = OpenSchoolApp.dmgApp(context, {
       users: new UserJsonRepo(`${dbDir}/${DATA_FILES.user}`),
       courses: new CourseJsonRepo(`${dbDir}/${DATA_FILES.course}`),
@@ -217,7 +225,7 @@ export class OpenSchoolApp {
       // По одному: на 09:00 и на догоне задания пишут одни и те же дела.
       api: new SequentialJobRuns(dmg.api),
       modules: dmg.modules,
-      clock: appClock,
+      clock,
       logger,
       store: this.jobRuns,
       ...(startDelayMs === undefined ? {} : { startDelayMs }),
@@ -226,6 +234,8 @@ export class OpenSchoolApp {
     this.apiApp = dmg.api;
     this.eventBus = bus;
     this.school = school;
+    this.now = clock;
+    this.modules = dmg.modules;
     this.appResolver = appResolver;
     this.callers = new OpenSchoolCallerResolver(dmg.api, roster);
     this.streamTopics = streamTopics;

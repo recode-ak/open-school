@@ -2,21 +2,20 @@ import { readFile } from 'node:fs/promises';
 import {
   appClock,
   ConsoleLogger,
-  clockOffset,
   FileReplayStore,
   type Logger,
   LogLevel,
   now,
   OpenSchoolApp,
   setGlobalLogger,
+  TEST_SCHOOL,
 } from '@o-scl/assembly';
-import { LocalZone } from '@o-scl/kernel';
 import { Trace } from 'dmg-core/app';
 import { TELEGRAM_ALLOWED_UPDATES, TelegramLinks } from 'dmg-ui/tg-bot';
 import { webhookCallback } from 'grammy';
-import type { DevPersonaPanel } from '../scripts/dev-persona';
+import type { DevMode } from '../scripts/dev-mode';
 import { createBot } from './bot';
-import { loadConfig, schoolListsOf } from './config';
+import { devTelegramIdOf, loadConfig, schoolListsOf } from './config';
 import { BotCommandMenu } from './infra/bot-command-menu';
 import { LogLevelCommand } from './infra/log-level-command';
 import { CompositeLogger, FileLogger, TelegramLogger } from './infra/logger';
@@ -71,18 +70,34 @@ try {
 
 const bot = createBot(config.botToken);
 
+// ══ Dev-режим: один человек играет людей тестового мира ══
+// Код — в runners/bot/scripts/dev-mode.ts (вне прод-пути): динамический импорт
+// только с dev-аккаунтом, в production его нет (`devTelegramIdOf`). Создаётся
+// до сборки: его часы (`/clock`) — часы приложения, сохранённый сдвиг действует
+// до старта заданий.
+const devTelegramId = devTelegramIdOf(config);
+let devMode: DevMode | undefined;
+if (devTelegramId !== undefined) {
+  const dev = await import('../scripts/dev-mode');
+  devMode = new dev.DevMode({
+    dev: devTelegramId,
+    dbDir: config.dbDir,
+    zone: TEST_SCHOOL.timeZone,
+    logger,
+    onShift: (before) => app.rescheduleJobs(before),
+  });
+  const clockText = devMode.clockText();
+  if (clockText) logger.info('main', clockText);
+}
+
 // Отсев повторов команд DMG по `requestId` переживает рестарт. У беседы `dmg-ui`
 // `requestId` случаен на каждое исполнение, поэтому повторная доставка апдейта
 // после падения процесса до записи снимка беседы им не отсеивается (известный
 // долг пакета `dmg-ui` о повторе действия; решение — до первого замеченного дубля).
 const replay = await FileReplayStore.open({
   dir: `${config.dbDir}/replay`,
-  clock: appClock,
+  clock: devMode?.clock ?? appClock,
 });
-// Dev-режим: один человек играет все роли фикстурного мира (ниже).
-const devMode = Boolean(
-  config.devTelegramId && process.env.NODE_ENV !== 'production',
-);
 // Корень сборки (D-50): окружение — простые данные из конфига (ARC-09).
 const app = new OpenSchoolApp(
   {
@@ -105,6 +120,7 @@ const app = new OpenSchoolApp(
     logger,
     school: schoolListsOf(config),
     ...(devMode ? { jobStartDelayMs: 5_000 } : {}),
+    ...(devMode?.clock ? { clock: devMode.clock } : {}),
   },
 );
 if (
@@ -114,39 +130,6 @@ if (
   logger.warn(
     'main',
     'SCHOOL_MENTOR_IDS / SCHOOL_ORGANIZER_IDS в production не действуют: списки школы — в коде сборки (school.ts); удали переменные из окружения',
-  );
-}
-// ══ Dev-режим: подмена личности на входе диспетчера ══
-// «Театр одного актёра»: все роли фикстурного мира — один человек.
-// Логика — в runners/bot/scripts/dev-persona.ts (вне прод-пути): подключается
-// динамическим импортом и только при DEV_TELEGRAM_ID вне production.
-// Прод-путь кода подмены не содержит; утечка DEV_TELEGRAM_ID в
-// прод-env ничего не активирует (guard по NODE_ENV).
-// Часы тестового мира (`/clock`) — только при `world.json` в каталоге данных:
-// сохранённый сдвиг применяется до старта заданий.
-let devPanel: DevPersonaPanel | null = null;
-let devClockText: string | null = null;
-if (devMode && config.devTelegramId) {
-  const { createDevPersonaPanel } = await import('../scripts/dev-persona');
-  const { DevClock } = await import('../scripts/dev-clock');
-  const devClock = DevClock.load(`${config.dbDir}/world.json`, clockOffset, {
-    zone: LocalZone.of(app.school.timeZone),
-    // Перевзвод асинхронный (D-149): очередь — в сборке, отказ — в лог.
-    onJump: (before) =>
-      void app
-        .rescheduleJobs(before)
-        .catch((err: unknown) =>
-          logger.warn(
-            'main',
-            `Перевзвод заданий не удался: ${err instanceof Error ? err.message : String(err)}`,
-          ),
-        ),
-  });
-  devClockText = devClock?.statusText() ?? null;
-  if (devClockText) logger.info('main', devClockText);
-  devPanel = createDevPersonaPanel(
-    config.devTelegramId,
-    devClock ? [devClock] : [],
   );
 }
 
@@ -164,7 +147,7 @@ const openSchoolApi = new GrammyBotApi(bot.api);
 const openSchoolBot = new OpenSchoolBot({
   app,
   school: app.school,
-  api: devPanel ? devPanel.wrapBotApi(openSchoolApi) : openSchoolApi,
+  api: devMode ? devMode.wrap(openSchoolApi) : openSchoolApi,
   bot: bot.botInfo.id,
   store: new FileConversationStore(
     `${config.dbDir}/${OPEN_SCHOOL_BOT_CONVERSATIONS}`,
@@ -227,7 +210,7 @@ if (!adminSubject.isAdmin()) {
 logger.info('main', 'Верификация бота пройдена: ADMIN подтверждён');
 
 // ══ Приём апдейтов: единственный middleware бота ══
-// Порядок внутри очереди чата: dev (команды панели, подмена автора) →
+// Порядок внутри очереди чата: dev-режим (команды, подмена автора, отказ) →
 // `/log_level` → беседа.
 UpdateDispatcher.install(bot, {
   bot: openSchoolBot,
@@ -238,7 +221,7 @@ UpdateDispatcher.install(bot, {
     adminTelegramIds: config.adminTelegramIds,
     logger,
   }),
-  ...(devPanel ? { dev: devPanel } : {}),
+  ...(devMode ? { dev: devMode } : {}),
 });
 
 // ══ Запуск: polling или webhook ══
@@ -283,13 +266,9 @@ if (config.botMode === 'webhook') {
 }
 
 // ══ Dev-режим: список персон — приветствием в чат ══
-if (devPanel && config.devTelegramId) {
-  const clockText = devClockText
-    ? `\n\n${devClockText} Перевести вперёд: /clock +46m или /clock 00:00`
-    : '';
-  const hello = `🎭 Dev-режим подмены личности активен.\n\n${devPanel.listText()}${clockText}`;
-  // В чат бота — исходный api (не обёрнутый редиректом персон)
-  await bot.api.sendMessage(config.devTelegramId, hello).catch(() => {
+if (devMode && devTelegramId !== undefined) {
+  // Исходный api: приветствие — самому dev-аккаунту
+  await bot.api.sendMessage(devTelegramId, devMode.greeting()).catch(() => {
     logger.warn(
       'main',
       'Не удалось прислать приветствие dev-режима (напиши боту /start)',

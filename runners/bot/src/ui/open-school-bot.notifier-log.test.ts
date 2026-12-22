@@ -75,6 +75,7 @@ describe('OpenSchoolBot: дефекты уведомления и экрана �
       apiApp,
       eventBus: app.eventBus,
       callers: app.callers,
+      now: app.now,
       streamTopics: app.streamTopics,
     };
   };

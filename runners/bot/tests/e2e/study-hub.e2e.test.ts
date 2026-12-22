@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // Хаб «🎓 Моя учёба» на боевой сборке бота (мир `core-education`) — путь
 // студента (П): меню → хаб живой записи → «Начать занятие» → занятие и
@@ -7,8 +11,6 @@ import { type BotPerson, BotWorld } from '../helpers/bot-world';
 // Граница: тексты — снимки, ветки хаба (выбор записи, список, исходы,
 // «поток завершён», кнопки занятия, двери) — код экрана
 // `frontend/learning/logic/src/my-study/study-hub.scode.test.ts`.
-
-const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2, ушёл из потока 3
 
 const ACTIVE_TITLE = 'JS Core — Поток 2';
 
@@ -23,17 +25,17 @@ const DONE_STEP = '✅ Выполнено';
 const END_SESSION = '⏹ Завершить занятие';
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
 describe('E2E: хаб «Моя учёба» (беседа)', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('study-hub-e2e');
+    world = await OpenSchoolWorld.create('study-hub-e2e');
   });
 
   afterEach(async () => {
@@ -41,7 +43,7 @@ describe('E2E: хаб «Моя учёба» (беседа)', () => {
   });
 
   test('живая запись (Андрей): в меню ровно одна «Моя учёба»; хаб сразу на живой записи, «🗂 Мои потоки» есть, «📋 Поток» нет, «Начать занятие» — занятие и карточка текущего шага в одно нажатие', async () => {
-    const andrey = world.person(ANDREY_TG);
+    const andrey = world.person('andrey');
     await andrey.say('/start');
     expect(
       labelsOfLast(andrey).filter((label) => label === STUDY),

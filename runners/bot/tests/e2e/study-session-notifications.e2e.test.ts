@@ -7,9 +7,9 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { BotWorld, buttonData } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { startSession } from '../helpers/student-fate';
-import { waitUntil } from '../helpers/wait-until';
 
 // Уведомления занятия на боевой сборке бота; время ведут часы мира, обход —
 // `SessionSweepJobDef`:
@@ -41,16 +41,14 @@ const RETURN_REPLY =
 const labelsOf = (line: BotChatLine) =>
   line.keyboard.flat().map((button) => button.text);
 
-describe('E2E: уведомления занятия (BotWorld, часы мира)', () => {
-  let world: BotWorld;
+describe('E2E: уведомления занятия (мир бота, часы мира)', () => {
+  let world: SchoolWorld;
   let startedAt: number;
 
   beforeEach(async () => {
-    world = await BotWorld.create('study-session-notifications-e2e', {
-      clock: {},
-    });
-    startedAt = clock().now();
-    await startSession(world.app, {
+    world = await OpenSchoolWorld.create('study-session-notifications-e2e');
+    startedAt = world.core.now();
+    await startSession(world.core.app, {
       studentTelegramId: ANDREY_TG,
       streamId: STREAM_ID,
       studentId: STUDENT_ID,
@@ -61,21 +59,13 @@ describe('E2E: уведомления занятия (BotWorld, часы мир�
     await world.cleanup();
   });
 
-  function clock() {
-    const { clock: testClock } = world.app;
-    if (testClock === undefined) throw new Error('у мира нет часов');
-    return testClock;
-  }
-
   const sweep = async () =>
-    expectOk(await world.app.runJob(StreamModuleDef, SessionSweepJobDef));
+    expectOk(await world.core.app.runJob(StreamModuleDef, SessionSweepJobDef));
 
-  /** Сообщение чата Андрея с кнопкой `label`; ждёт доставки. */
+  /** Последнее сообщение чата Андрея с кнопкой `label`. */
   const lineWith = async (label: string): Promise<BotChatLine> => {
-    const andrey = world.person(ANDREY_TG);
-    await waitUntil(() =>
-      andrey.lines().some((line) => labelsOf(line).includes(label)),
-    );
+    const andrey = world.person('andrey');
+    await world.settled();
     const line = andrey
       .lines()
       .findLast((candidate) => labelsOf(candidate).includes(label));
@@ -87,7 +77,7 @@ describe('E2E: уведомления занятия (BotWorld, часы мир�
   /** Сообщение Андрея по id — после правки на месте. */
   const lineById = (messageId: number): BotChatLine => {
     const line = world
-      .person(ANDREY_TG)
+      .person('andrey')
       .lines()
       .find((candidate) => candidate.message_id === messageId);
     if (line === undefined) throw new Error(`нет сообщения ${messageId}`);
@@ -95,9 +85,9 @@ describe('E2E: уведомления занятия (BotWorld, часы мир�
   };
 
   const sessionOf = async () => {
-    const mentor = await world.app.userByTelegramId(MENTOR_TG);
+    const mentor = await world.core.app.userByTelegramId(MENTOR_TG);
     return expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         GetStudentProgressUcDef.command({ studentId: STUDENT_ID }),
         mentor,
@@ -108,7 +98,7 @@ describe('E2E: уведомления занятия (BotWorld, часы мир�
 
   /** Напоминание за 20 минут доставлено; возвращает его сообщение. */
   const remind = async (): Promise<BotChatLine> => {
-    clock().advance((IDLE_MINUTES - 20) * MINUTE);
+    world.core.setNow(world.core.now() + (IDLE_MINUTES - 20) * MINUTE);
     await sweep();
     return lineWith(CONTINUE);
   };
@@ -116,20 +106,18 @@ describe('E2E: уведомления занятия (BotWorld, часы мир�
   /** Занятие закрыто таймером: напоминание и сообщение «Вернуть» доставлены. */
   const closeByTimer = async () => {
     const reminder = await remind();
-    clock().advance(20 * MINUTE);
+    world.core.setNow(world.core.now() + 20 * MINUTE);
     await sweep();
     return { reminder, timedOut: await lineWith(RETURN) };
   };
 
   test('одно нажатие «Продолжаю»: ответ-тост, напоминание сменилось ответом без кнопок (D-UI-150), таймер заново', async () => {
     const reminder = await remind();
-    const continuedAt = clock().now();
+    const continuedAt = world.core.now();
 
-    await world
-      .person(ANDREY_TG)
-      .tap(buttonData(reminder, CONTINUE), reminder.message_id);
+    await world.person('andrey').press(CONTINUE);
 
-    expect(world.lastAnswer()).toBe(CONTINUE_REPLY);
+    expect(world.person('andrey').answer()).toBe(CONTINUE_REPLY);
     const after = lineById(reminder.message_id);
     expect(after.text).toBe(CONTINUE_REPLY);
     expect(labelsOf(after)).toEqual([]);
@@ -142,28 +130,24 @@ describe('E2E: уведомления занятия (BotWorld, часы мир�
     expect((await sessionOf()).open).toBeUndefined();
     expect((await sessionOf()).last?.closedBy).toBe('timeout');
 
-    await world
-      .person(ANDREY_TG)
-      .tap(buttonData(timedOut, RETURN), timedOut.message_id);
+    await world.person('andrey').pressIn(timedOut.text, RETURN);
 
-    expect(world.lastAnswer()).toBe(RETURN_REPLY);
+    expect(world.person('andrey').answer()).toBe(RETURN_REPLY);
     expect((await sessionOf()).open).toBeDefined();
 
     // Закрытое после возврата занятие помнит, что его возвращали.
-    await world
-      .person(ANDREY_TG)
-      .tap(buttonData(reminder, END), reminder.message_id);
+    await world.person('andrey').pressIn(reminder.text, END);
     expect((await sessionOf()).last?.returned).toBe(true);
   });
 
   test('«Завершить занятие» из напоминания, когда занятие уже закрыто, — отказ «занятие уже закрыто»', async () => {
     const { reminder } = await closeByTimer();
 
-    await world
-      .person(ANDREY_TG)
-      .tap(buttonData(reminder, END), reminder.message_id);
+    await world.person('andrey').pressIn(reminder.text, END);
 
-    expect(world.lastAnswer()).toBe(StudentErrors.SESSION_NOT_OPEN.label);
+    expect(world.person('andrey').answer()).toBe(
+      StudentErrors.SESSION_NOT_OPEN.label,
+    );
     // Отказ ожидаемый (catches): напоминание закрыто текстом отказа.
     const after = lineById(reminder.message_id);
     expect(after.text).toBe(StudentErrors.SESSION_NOT_OPEN.label);

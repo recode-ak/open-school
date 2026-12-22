@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // Мастер «Новый поток». Пути: ментор — «🛠️ Менторинг → ➕ Создать поток» →
 // модуль → форма из четырёх шагов → «✅ Отправить» → карточка; старт вводится
@@ -10,9 +14,7 @@ import { type BotPerson, BotWorld } from '../helpers/bot-world';
 // формы, отказ поля даты, отказ UC не ментору школы — `frontend/streams`
 // (`stream-create`, `stream-module-pick`), политика и UC создания; «Ничего не
 // изменилось» и конфликт версии при правке — пакет `dmg-ui` (мастер беседы).
-// Даты — только далёкого будущего (2099): часы мира настоящие.
-
-const MENTOR_TG = 1004; // «Алексей» — ментор школы по списку мира
+// Даты — только далёкого будущего (2099): от часов мира тест не зависит.
 
 const MODULE_TITLE = 'JavaScript Основы';
 const MENTORING = '🛠️ Менторинг';
@@ -27,14 +29,14 @@ const FORM_NOTE =
   'Описание, цель, результат, правила, аудитория и «Дополнительно» возьмутся из модуля. Спрошу название, дату и время старта, место и кодовое слово.';
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
 /** Мастер до формы: «🛠️ Менторинг» → «➕ Создать поток» → модуль мира. */
-async function toForm(person: BotPerson): Promise<void> {
+async function toForm(person: SchoolPerson): Promise<void> {
   await person.say('/start');
   await person.press(MENTORING);
   await person.press(CREATE_BUTTON);
@@ -46,7 +48,7 @@ const offered = (number: number) => `Сейчас: ${MODULE_TITLE} - ${number}\n
 
 /** Форма: название, старт; место и слово пропущены — до итога. */
 async function fill(
-  person: BotPerson,
+  person: SchoolPerson,
   start: string,
   title = STREAM_TITLE,
 ): Promise<void> {
@@ -58,12 +60,12 @@ async function fill(
 }
 
 describe('E2E: мастер «Новый поток»', () => {
-  let world: BotWorld;
-  let mentor: BotPerson;
+  let world: SchoolWorld;
+  let mentor: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-create-e2e');
-    mentor = world.person(MENTOR_TG);
+    world = await OpenSchoolWorld.create('streams-create-e2e');
+    mentor = world.person('dev');
   });
 
   afterEach(async () => {

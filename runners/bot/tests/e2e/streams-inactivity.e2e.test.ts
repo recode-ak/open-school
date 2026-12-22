@@ -14,10 +14,13 @@ import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { LocalZone } from '@o-scl/kernel';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
-import { settledTaskKinds } from '../helpers/open-task-kinds';
-import type { TestClock } from '../helpers/test-clock';
-import { waitUntil } from '../helpers/wait-until';
+import { OPEN_SCHOOL_BOT_CONVERSATIONS } from '../../src/ui/open-school-bot.const';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
+import { openTaskKinds } from '../helpers/open-task-kinds';
 import { CORE_EDUCATION_ANCHOR } from '../worlds';
 
 // Простой: дела «Учёба стоит» студенту и «не занимается» ментору на
@@ -38,7 +41,7 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // за 15 дней до якоря, так что `startAt` = якорь − 10 дней — его 5-й день без
 // занятий: первый обход — на нём (дело студенту — с 3-го дня, пропущенные
 // 3–4-й обход не задевают); 7-й — ещё +2 дня. «Ровно одно» — после покоя мира `world.settled()`.
-// Обход — `InactivitySweepJob` через `world.app.runJob` (в мире расписания
+// Обход — `InactivitySweepJob` через `world.core.app.runJob` (в мире расписания
 // нет), сверка при старте — `SyncStudentTasksJob` после `world.restart()`.
 
 const ANDREY_TG = 1003; // «Андрей» — студент потока 2 (запись `f0f0…`)
@@ -120,79 +123,79 @@ const rowsOf = (line: BotChatLine): string[][] =>
   line.keyboard.map((row) => row.map((button) => button.text));
 
 /** Сообщения человека, текст которых содержит `words`. */
-const linesWith = (person: BotPerson, words: string): BotChatLine[] =>
+const linesWith = (person: SchoolPerson, words: string): BotChatLine[] =>
   person.lines().filter((line) => line.text.includes(words));
 
-function clockOf(world: BotWorld): TestClock {
-  const { clock } = world.app;
-  if (clock === undefined) throw new Error('у мира нет часов');
-  return clock;
-}
+/** Часы мира вперёд на `ms`; задания запускает тест. */
+const advance = (world: SchoolWorld, ms: number): void =>
+  world.core.setNow(world.core.now() + ms);
 
-const sweep = async (world: BotWorld) =>
-  expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
+const sweep = async (world: SchoolWorld) =>
+  expectOk(await world.core.app.runJob(StreamModuleDef, InactivitySweepJobDef));
 
-const syncTasks = async (world: BotWorld) =>
-  expectOk(await world.app.runJob(StreamModuleDef, SyncStudentTasksJobDef));
+const syncTasks = async (world: SchoolWorld) =>
+  expectOk(
+    await world.core.app.runJob(StreamModuleDef, SyncStudentTasksJobDef),
+  );
 
 /** Сколько дел ждёт человека `tg`: чтение модуля задач мимо беседы. */
-const openTasksOf = async (world: BotWorld, tg: number): Promise<number> =>
+const openTasksOf = async (world: SchoolWorld, tg: number): Promise<number> =>
   expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       TaskModuleDef,
       ListMyTasksUcDef.command({}),
-      await world.app.userByTelegramId(tg),
+      await world.core.app.userByTelegramId(tg),
       testTrace(),
     ),
   ).total;
 
 /** Простой записи Андрея глазами ментора потока. */
-const idleOf = async (world: BotWorld) =>
+const idleOf = async (world: SchoolWorld) =>
   expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       StreamModuleDef,
       GetStudentIdleUcDef.command({ streamId: STREAM, studentId: RECORD }),
-      await world.app.userByTelegramId(MENTOR_TG),
+      await world.core.app.userByTelegramId(MENTOR_TG),
       testTrace(),
     ),
   );
 
 /** Запись Андрея в потоке глазами самого Андрея. */
-const recordOf = async (world: BotWorld) =>
+const recordOf = async (world: SchoolWorld) =>
   expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       StreamModuleDef,
       GetStudentInStreamUcDef.command({ streamId: STREAM }),
-      await world.app.userByTelegramId(ANDREY_TG),
+      await world.core.app.userByTelegramId(ANDREY_TG),
       testTrace(),
     ),
   ).student;
 
-/** Ждёт, пока у человека не придёт «Новое дело» с `text`, и покоя мира после. */
+/** Мир осел, у человека есть «Новое дело» с `text`; первое такое. */
 const newCaseOf = async (
-  person: BotPerson,
+  world: SchoolWorld,
+  person: SchoolPerson,
   text: string,
 ): Promise<BotChatLine> => {
-  await waitUntil(() => linesWith(person, text).length > 0);
-  await person.world.settled();
+  await world.settled();
   const [line] = linesWith(person, text);
   if (line === undefined) throw new Error(`нет «${text}»`);
   return line;
 };
 
 /** «▶️ К задаче» на сообщении «Нового дела»: карточка дела. */
-const toCase = async (person: BotPerson, line: BotChatLine) =>
-  person.tap(buttonData(line, TO_TASK), line.message_id);
+const toCase = async (person: SchoolPerson, line: BotChatLine) =>
+  person.pressIn(line.text, TO_TASK);
 
-describe('простой: дело «Учёба стоит» у студента (BotWorld)', () => {
-  let world: BotWorld;
+describe('простой: дело «Учёба стоит» у студента (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const andrey = () => world.person(ANDREY_TG);
-  const mentor = () => world.person(MENTOR_TG);
+  const andrey = () => world.person('andrey');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-inactivity-e2e', {
-      clock: { startAt: FIFTH_DAY },
+    world = await OpenSchoolWorld.create('streams-inactivity-e2e', {
+      at: FIFTH_DAY,
     });
   });
 
@@ -203,14 +206,14 @@ describe('простой: дело «Учёба стоит» у студента
   /** Первый обход — на 5-й день (порог — 3-й): «Новое дело» Андрею → «▶️ К задаче» → карточка. */
   const stalledCard = async (): Promise<BotChatLine> => {
     await sweep(world);
-    const line = await newCaseOf(andrey(), NEW_CASE);
+    const line = await newCaseOf(world, andrey(), NEW_CASE);
     await toCase(andrey(), line);
     return line;
   };
 
   test('Е-1. первый обход на 5-й день (порог — 3-й): одно «Новое дело» → карточка «Учёба стоит» (ряды) → «▶️ К учёбе» — шаг с «Начать занятие» → «Назад» — та же карточка → занятие начато — дело ушло, «/tasks» — «Ничего не ждёт»', async () => {
     await sweep(world);
-    const line = await newCaseOf(andrey(), NEW_CASE);
+    const line = await newCaseOf(world, andrey(), NEW_CASE);
 
     expect(linesWith(andrey(), NEW_CASE)).toHaveLength(1);
     expect(line.text).toBe(STALLED_CASE);
@@ -237,7 +240,8 @@ describe('простой: дело «Учёба стоит» у студента
 
     await andrey().press(TO_STUDY);
     await andrey().press(START_SESSION);
-    await waitUntil(async () => (await openTasksOf(world, ANDREY_TG)) === 0);
+    await world.settled();
+    expect(await openTasksOf(world, ANDREY_TG)).toBe(0);
 
     // Фактически: без дел кнопки «📋 Мои задачи» в меню нет — «Мои задачи»
     // открывает команда.
@@ -255,26 +259,27 @@ describe('простой: дело «Учёба стоит» у студента
     await andrey().press(DROP);
     expect(andrey().last().text).toContain(DROP_CONFIRM);
     await andrey().press(YES);
-    await waitUntil(() => linesWith(mentor(), LEFT).length > 0);
+    await world.settled();
+    expect(linesWith(mentor(), LEFT)).not.toEqual([]);
 
     // Фактически: следом за итогом приходит «📋 Новое дело» об отзывах (окно
     // «ушёл») — итог ищем по тексту, а не последним сообщением.
     expect(linesWith(andrey(), DROPPED)).toHaveLength(1);
-    // Окно «ушёл» открывает Андрею дело отзывов (Т3 Ф6) вперегонки с показом
-    // «Моих задач»: над заметкой — его карточка или «Ничего не ждёт». Дела
+    // Окно «ушёл» открывает Андрею дело отзывов (Т3 Ф6) реакцией рядом с
+    // показом «Моих задач»: над заметкой — его карточка или «Ничего не ждёт». Дела
     // простоя закрыты — виды задач в домене, тексты карточки — у вклада.
     const { subjectReviews } = PEER_REVIEW_TASK_KINDS;
-    expect(
-      await settledTaskKinds(world.app, ANDREY_TG, [subjectReviews]),
-    ).toEqual([subjectReviews]);
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
+      subjectReviews,
+    ]);
     expect(await recordOf(world)).toMatchObject({ status: 'abandoned' });
   });
 
   test('Е-7. перезапуск со сверкой до занятия — второго «Нового дела» нет, в меню «📋 Мои задачи (1)»', async () => {
     await sweep(world);
-    await newCaseOf(andrey(), NEW_CASE);
+    await newCaseOf(world, andrey(), NEW_CASE);
 
-    world = await world.restart();
+    await world.restart();
     await syncTasks(world);
     await world.settled();
 
@@ -284,19 +289,19 @@ describe('простой: дело «Учёба стоит» у студента
   });
 });
 
-describe('простой: дело «не занимается» у ментора и «⏰ Напомнить позже» (BotWorld)', () => {
-  let world: BotWorld;
+describe('простой: дело «не занимается» у ментора и «⏰ Напомнить позже» (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const andrey = () => world.person(ANDREY_TG);
-  const mentor = () => world.person(MENTOR_TG);
+  const andrey = () => world.person('andrey');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-idle-e2e', {
-      clock: { startAt: FIFTH_DAY },
+    world = await OpenSchoolWorld.create('streams-idle-e2e', {
+      at: FIFTH_DAY,
     });
     await sweep(world);
-    await newCaseOf(andrey(), NEW_CASE);
-    clockOf(world).advance(2 * DAY);
+    await newCaseOf(world, andrey(), NEW_CASE);
+    advance(world, 2 * DAY);
   });
 
   afterEach(async () => {
@@ -306,7 +311,7 @@ describe('простой: дело «не занимается» у ментор
   /** 7-й день: обход → «Новое дело» ментору → «▶️ К задаче» → карточка. */
   const idleCard = async (): Promise<BotChatLine> => {
     await sweep(world);
-    const line = await newCaseOf(mentor(), NEW_CASE);
+    const line = await newCaseOf(world, mentor(), NEW_CASE);
     await toCase(mentor(), line);
     return line;
   };
@@ -319,7 +324,7 @@ describe('простой: дело «не занимается» у ментор
 
   test('Е-3. 7-й день: ментору одно «Новое дело» → карточка (ряды) → «⏰ Напомнить позже» → срок (ряды, дни сроков из keepEnds) → «Через неделю» → итог с датой напоминания, той же датой записи и «Ничего не ждёт»; Андрею «👤 Ментор знает…» (ряды «▶️ К учёбе», «⏸ Пауза») → «▶️ К учёбе» — шаг; его дело на месте', async () => {
     await sweep(world);
-    const line = await newCaseOf(mentor(), NEW_CASE);
+    const line = await newCaseOf(world, mentor(), NEW_CASE);
 
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
     expect(line.text).toBe(IDLE_CASE);
@@ -388,20 +393,20 @@ describe('простой: дело «не занимается» у ментор
   test('Е-4. срок «Напомнить позже» настал: перезапуск со сверкой накануне — «Нового дела» нет; обход в день срока — ментору «всё ещё не занимается» → карточка со строкой решения', async () => {
     await toKeep();
     await mentor().press(WEEK);
-    await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
+    await world.settled();
+    expect(linesWith(andrey(), KEPT_NOTICE)).toHaveLength(1);
     const until = (await idleOf(world)).keep?.until;
     if (until === undefined) throw new Error('нет срока «Напомнить позже»');
 
-    clockOf(world).set(until - DAY);
-    world = await world.restart();
+    world.core.setNow(until - DAY);
+    await world.restart();
     await syncTasks(world);
     await sweep(world);
     await world.settled();
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
 
-    clockOf(world).set(until);
+    world.core.setNow(until);
     await sweep(world);
-    await waitUntil(() => linesWith(mentor(), NEW_CASE).length > 1);
     await world.settled();
 
     const cases = linesWith(mentor(), NEW_CASE);
@@ -437,7 +442,8 @@ describe('простой: дело «не занимается» у ментор
 
     await mentor().press(KEEP);
     await mentor().say('12d');
-    await waitUntil(() => linesWith(andrey(), KEPT_NOTICE).length > 0);
+    await world.settled();
+    expect(linesWith(andrey(), KEPT_NOTICE)).toHaveLength(1);
 
     const keep = (await idleOf(world)).keep;
     if (keep?.until === undefined)
@@ -465,7 +471,7 @@ describe('простой: дело «не занимается» у ментор
       at: expect.any(Number),
     });
 
-    clockOf(world).advance(30 * DAY);
+    advance(world, 30 * DAY);
     await sweep(world);
     await world.settled();
 
@@ -479,7 +485,7 @@ describe('простой: дело «не занимается» у ментор
     const [kept] = linesWith(andrey(), KEPT_NOTICE);
     if (kept === undefined) throw new Error('нет сообщения «Ментор знает»');
 
-    await andrey().tap(buttonData(kept, PAUSE), kept.message_id);
+    await andrey().pressIn(KEPT_NOTICE, PAUSE);
     await world.settled();
 
     expect(labelsOf(andrey().last())).toContain(PAUSE_WEEK);
@@ -487,7 +493,7 @@ describe('простой: дело «не занимается» у ментор
 
   test('Е-9. охранный: беседа ментора стоит на экране срока, бот перезапущен — лежащая кнопка «Через неделю» решает (имена экрана и действий прежние)', async () => {
     await toKeep();
-    world = await world.restart();
+    await world.restart();
 
     await mentor().press(WEEK);
     await world.settled();
@@ -498,9 +504,9 @@ describe('простой: дело «не занимается» у ментор
 });
 
 /** Файл снимка беседы человека `tg`: имя — sha256 его чата. */
-const conversationFile = (world: BotWorld, tg: number): string =>
+const conversationFile = (world: SchoolWorld, tg: number): string =>
   join(
-    world.conversations,
+    join(world.core.app.fixtures.dbDir, OPEN_SCHOOL_BOT_CONVERSATIONS),
     `${createHash('sha256').update(String(tg)).digest('hex')}.json`,
   );
 
@@ -519,17 +525,17 @@ const OLD_LINK = '🛑 Кандидат на снятие';
 const NOT_RESTORED = 'Прежний экран не восстановлен — начнём сначала.';
 const GREETING = 'Привет, Алексей!';
 
-describe('простой: лежащие снимки и кнопки экрана кандидата (BotWorld)', () => {
-  let world: BotWorld;
+describe('простой: лежащие снимки и кнопки экрана кандидата (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const mentor = () => world.person(MENTOR_TG);
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-idle-old-e2e', {
-      clock: { startAt: FIFTH_DAY + 2 * DAY },
+    world = await OpenSchoolWorld.create('streams-idle-old-e2e', {
+      at: FIFTH_DAY + 2 * DAY,
     });
     await sweep(world);
-    await newCaseOf(mentor(), NEW_CASE);
+    await newCaseOf(world, mentor(), NEW_CASE);
   });
 
   afterEach(async () => {
@@ -543,12 +549,12 @@ describe('простой: лежащие снимки и кнопки экран
   const rewriteSnapshot = async (
     change: (snapshot: Snapshot) => void,
   ): Promise<void> => {
-    world = await world.restart();
+    await world.restart();
     const file = conversationFile(world, MENTOR_TG);
     const snapshot = (await Bun.file(file).json()) as Snapshot;
     change(snapshot);
     await Bun.write(file, JSON.stringify(snapshot));
-    world = await world.restart();
+    await world.restart();
   };
 
   test('Е-8. снимок беседы на экране кандидата — любое сообщение: «не восстановлен» и главное меню; снятия нет', async () => {
@@ -570,7 +576,7 @@ describe('простой: лежащие снимки и кнопки экран
   test('Е-8. кнопка-ссылка лежащего «Кандидат на снятие» — ответ без сбоя, домен не вызван, запись учится', async () => {
     const [line] = linesWith(mentor(), NEW_CASE);
     if (line === undefined) throw new Error('нет «Нового дела»');
-    const button = buttonData(line, TO_TASK);
+    const button = OpenSchoolWorld.buttonData(line, TO_TASK);
     await rewriteSnapshot((snapshot) => {
       const index = snapshot.refs.findIndex((ref) => ref.ref === button);
       if (index < 0) throw new Error('в снимке нет кнопки уведомления');
@@ -583,13 +589,17 @@ describe('простой: лежащие снимки и кнопки экран
     });
     const lines = mentor().lines().length;
 
-    await mentor().tap(button, line.message_id);
-    await world.settled();
+    const answer = await OpenSchoolWorld.tap(
+      world,
+      mentor(),
+      button,
+      line.message_id,
+    );
 
     // Фактически (dmg-ui 0.44.0): адрес кнопки не восстановлен — ответ на
     // нажатие без текста, «Прежний экран не восстановлен — начнём сначала.»
     // и главное меню; ошибок в логе нет.
-    expect(world.lastAnswer()).toBeUndefined();
+    expect(answer).toBeUndefined();
     expect(
       mentor()
         .lines()
@@ -598,7 +608,7 @@ describe('простой: лежащие снимки и кнопки экран
     ).toEqual([NOT_RESTORED, expect.stringContaining(GREETING)]);
     expect(labelsOf(mentor().last())).toContain(`${TASKS} (1)`);
     expect(
-      world.logger.records.filter((record) => record.level === 'error'),
+      world.core.logs.filter((record) => record.level === 'error'),
     ).toEqual([]);
     expect(await recordOf(world)).toMatchObject({ status: 'active' });
   });

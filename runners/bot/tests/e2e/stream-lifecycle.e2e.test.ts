@@ -10,7 +10,11 @@ import {
   StudyHubScreenDef,
 } from '@o-scl/ui';
 import { expectOk, testTrace } from 'dmg-core/testing';
-import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 import { completeStudent } from '../helpers/student-fate';
 import {
   CORE_EDUCATION_WORLD,
@@ -144,21 +148,21 @@ const LIFECYCLE_WORLD: WorldDefinition = {
 };
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
 describe('E2E: жизненный цикл потока — запуск', () => {
-  let world: BotWorld;
-  let mentor: BotPerson;
+  let world: SchoolWorld;
+  let mentor: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('stream-lifecycle-e2e', {
+    world = await OpenSchoolWorld.create('stream-lifecycle-e2e', {
       world: LIFECYCLE_WORLD,
     });
-    mentor = world.person(TG.mentor);
+    mentor = world.person('dev');
   });
 
   afterEach(async () => {
@@ -168,7 +172,10 @@ describe('E2E: жизненный цикл потока — запуск', () =>
   // ── Хелперы ──
 
   /** /start → «🛠️ Менторинг» → строка потока (листая «Мои потоки» по восемь). */
-  async function openStreamCard(person: BotPerson, row: string): Promise<void> {
+  async function openStreamCard(
+    person: SchoolPerson,
+    row: string,
+  ): Promise<void> {
     await person.say('/start');
     await person.press(MENTORING);
     while (!labelsOfLast(person).includes(row)) {
@@ -182,9 +189,9 @@ describe('E2E: жизненный цикл потока — запуск', () =>
 
   /** Поток после сценария: статус — глазами ментора-владельца. */
   async function streamState(key: string) {
-    const owner = await world.app.userByTelegramId(TG.mentor);
+    const owner = await world.core.app.userByTelegramId(TG.mentor);
     return expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         GetStreamUcDef.command({ streamId: streamId(key) }),
         owner,
@@ -195,9 +202,9 @@ describe('E2E: жизненный цикл потока — запуск', () =>
 
   /** Запись студента после сценария. */
   async function studentRecord(key: string) {
-    const owner = await world.app.userByTelegramId(TG.mentor);
+    const owner = await world.core.app.userByTelegramId(TG.mentor);
     return expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         GetStudentProgressUcDef.command({ studentId: studentId(key) }),
         owner,
@@ -225,7 +232,7 @@ describe('E2E: жизненный цикл потока — запуск', () =>
   });
 
   test('после запуска зачисленный получает «поток начался» с «🎓 Начать учёбу» — она ведёт в «Мою учёбу» этого потока', async () => {
-    const learner = world.person(TG.enrolled);
+    const learner = world.person('learner-enrolled');
     await openStreamCard(mentor, '🟡 JS Core — набор');
     await mentor.press(LAUNCH);
     await mentor.press('Да');
@@ -238,7 +245,7 @@ describe('E2E: жизненный цикл потока — запуск', () =>
     expect(launched.text).toContain('«JS Core — набор»');
     const study = StreamLaunchedNotificationDef.linkLabel(StudyHubScreenDef);
     if (study === undefined) throw new Error('нет ссылки на «Мою учёбу»');
-    await learner.tap(buttonData(launched, study), launched.message_id);
+    await learner.pressIn('начался', study);
 
     expect(learner.last().text).toContain('Поток: JS Core — набор');
   });
@@ -252,7 +259,7 @@ describe('E2E: жизненный цикл потока — запуск', () =>
     expect(labelsOfLast(mentor)).not.toContain(COMPLETE);
     const before = mentor.lines().length;
 
-    await completeStudent(world.app, {
+    await completeStudent(world.core.app, {
       callerTelegramId: TG.mentor,
       streamId: streamId('stream-launch'),
       studentId: studentId('stud-enrolled'),

@@ -22,12 +22,16 @@ import {
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import {
+  OPEN_SCHOOL_BOT_CONVERSATIONS,
   OPEN_SCHOOL_BOT_LINKS,
   OPEN_SCHOOL_BOT_STALE_ANSWER,
   OPEN_SCHOOL_BOT_TEXTS,
 } from '../../src/ui/open-school-bot.const';
-import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
-import { waitUntil } from '../helpers/wait-until';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 
 // «Мои задачи» на `dmg-ui` — экран сервиса, карточки дел — вклады потоков и
@@ -48,7 +52,7 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // подтверждения) — код вкладов (`*-task.pcode.test.ts`); гонку двух
 // организаторов держит `REQUEST_NOT_PENDING` домена и заметка вклада.
 // Реакции потоков, которые открывают и закрывают дела, идут после события без
-// порядка с беседой: тест дожидается их явно, а экран решившего от них не
+// порядка с беседой: их дожидается покой мира, а экран решившего от них не
 // зависит — дело, которое у владельца уже не ждёт, вклад не показывает, даже
 // если реакция задачу ещё не закрыла. Участник без основания: вход в группу
 // открывает дело у каждого организатора, «Оставить» на карточке закрывает его
@@ -122,12 +126,12 @@ const TASKS_WORLD: WorldDefinition = {
 };
 
 /** Сколько дел ждёт человека `tg`: чтение модуля задач мимо беседы. */
-const openTasksOf = async (world: BotWorld, tg: number): Promise<number> =>
+const openTasksOf = async (world: SchoolWorld, tg: number): Promise<number> =>
   expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       TaskModuleDef,
       ListMyTasksUcDef.command({}),
-      await world.app.userByTelegramId(tg),
+      await world.core.app.userByTelegramId(tg),
       testTrace(),
     ),
   ).total;
@@ -136,8 +140,8 @@ const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
 
 /** Отказы Telegram в заявке Аскара в группу студентов. */
-const declinesOf = (world: BotWorld) =>
-  world.api.journal.filter(
+const declinesOf = (world: SchoolWorld) =>
+  world.telegram.journal.filter(
     (call) =>
       call.method === 'declineChatJoinRequest' &&
       String(call.params.chat_id) === String(STUDENT_GROUP) &&
@@ -145,8 +149,8 @@ const declinesOf = (world: BotWorld) =>
   );
 
 /** Баны Аскара в группе студентов. */
-const bansOf = (world: BotWorld) =>
-  world.api.journal.filter(
+const bansOf = (world: SchoolWorld) =>
+  world.telegram.journal.filter(
     (call) =>
       call.method === 'banChatMember' &&
       String(call.params.chat_id) === String(STUDENT_GROUP) &&
@@ -154,22 +158,22 @@ const bansOf = (world: BotWorld) =>
   );
 
 /** Ответы Telegram на заявку Аскара в группу студентов. */
-const approvalsOf = (world: BotWorld) =>
-  world.api.journal.filter(
+const approvalsOf = (world: SchoolWorld) =>
+  world.telegram.journal.filter(
     (call) =>
       call.method === 'approveChatJoinRequest' &&
       String(call.params.chat_id) === String(STUDENT_GROUP) &&
       call.params.user_id === ASKAR_TG,
   );
 
-describe('«Мои задачи»: заявка в группу у двух организаторов (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: заявка в группу у двух организаторов (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const organizerA = () => world.person(ORGANIZER_A_TG);
-  const organizerB = () => world.person(ORGANIZER_B_TG);
+  const organizerA = () => world.person('school-organizer');
+  const organizerB = () => world.person('organizer-b');
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-e2e', { world: TASKS_WORLD });
+    world = await OpenSchoolWorld.create('tasks-e2e', { world: TASKS_WORLD });
   });
 
   afterEach(async () => {
@@ -178,9 +182,9 @@ describe('«Мои задачи»: заявка в группу у двух ор
 
   test('заявка → дело в меню и в /tasks у организатора; «Принять заявку» → approveChatJoinRequest ровно один, итог и «Ничего не ждёт»; у второго организатора дело ушло', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
-    await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
-    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /start.
-    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_A_TG)).toBeGreaterThan(0);
+    expect(linesWith(organizerA(), NEW_CASE).length).toBeGreaterThan(0);
 
     await organizerA().say('/start');
     expect(labelsOf(organizerA().last())).toContain(TASKS_BUTTON);
@@ -188,16 +192,13 @@ describe('«Мои задачи»: заявка в группу у двух ор
     await organizerA().say('/tasks');
     expect(organizerA().last().text).toContain('Аскар');
     await organizerA().press(APPROVE);
-    await waitUntil(() => approvalsOf(world).length > 0);
     await world.settled();
-
     expect(approvalsOf(world)).toHaveLength(1);
     expect(organizerA().last().text).toContain(APPROVED);
     expect(organizerA().last().text).toContain(NOTHING);
 
-    await waitUntil(
-      async () => (await openTasksOf(world, ORGANIZER_B_TG)) === 0,
-    );
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_B_TG)).toBe(0);
     await organizerB().say('/tasks');
     expect(organizerB().last().text).toContain(NOTHING);
     await organizerB().say('/start');
@@ -209,13 +210,15 @@ describe('«Мои задачи»: заявка в группу у двух ор
   });
 });
 
-describe('«Мои задачи»: отказ в заявке с карточки со словом (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: отказ в заявке с карточки со словом (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const organizerA = () => world.person(ORGANIZER_A_TG);
+  const organizerA = () => world.person('school-organizer');
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-decline-e2e', { world: TASKS_WORLD });
+    world = await OpenSchoolWorld.create('tasks-decline-e2e', {
+      world: TASKS_WORLD,
+    });
   });
 
   afterEach(async () => {
@@ -224,7 +227,8 @@ describe('«Мои задачи»: отказ в заявке с карточк�
 
   test('«Отклонить заявку»: шаг слова вместо «Да»; слово → declineChatJoinRequest ровно один, итог и «Ничего не ждёт»', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
-    await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_A_TG)).toBeGreaterThan(0);
 
     await organizerA().say('/tasks');
     await organizerA().press(DECLINE);
@@ -233,9 +237,7 @@ describe('«Мои задачи»: отказ в заявке с карточк�
     expect(declinesOf(world)).toEqual([]);
 
     await organizerA().say('Группа только для студентов');
-    await waitUntil(() => declinesOf(world).length > 0);
     await world.settled();
-
     expect(declinesOf(world)).toHaveLength(1);
     expect(approvalsOf(world)).toEqual([]);
     expect(organizerA().last().text).toContain(DECLINED);
@@ -243,13 +245,13 @@ describe('«Мои задачи»: отказ в заявке с карточк�
   });
 });
 
-describe('«Мои задачи»: начатая анкета (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: начатая анкета (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const guest = () => world.person(GUEST_TG);
+  const guest = () => world.person('guest');
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-questionnaire-e2e', {
+    world = await OpenSchoolWorld.create('tasks-questionnaire-e2e', {
       world: TASKS_WORLD,
     });
   });
@@ -276,8 +278,8 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
     await guest().press('1');
     const question = guest().last().text;
     expect(question).toMatch(/\b2\b\D+\b3\b/);
-    await waitUntil(async () => (await openTasksOf(world, GUEST_TG)) > 0);
     await world.settled();
+    expect(await openTasksOf(world, GUEST_TG)).toBeGreaterThan(0);
     // Е-8: дело о собственном действии — тихо, «Нового дела» нет.
     expect(
       guest()
@@ -299,11 +301,13 @@ describe('«Мои задачи»: начатая анкета (BotWorld)', () =
   });
 });
 
-describe('«Мои задачи»: «↩️ Главное меню» вместо «Назад» (пометка back) (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: «↩️ Главное меню» вместо «Назад» (пометка back) (мир бота)', () => {
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-back-e2e', { world: TASKS_WORLD });
+    world = await OpenSchoolWorld.create('tasks-back-e2e', {
+      world: TASKS_WORLD,
+    });
   });
 
   afterEach(async () => {
@@ -311,11 +315,11 @@ describe('«Мои задачи»: «↩️ Главное меню» вмест
   });
 
   test('меню → «Мои задачи»: «Назад» нет, «↩️ Главное меню» есть; «👤 Профиль» → «Назад» — та же карточка', async () => {
-    const organizer = world.person(ORGANIZER_A_TG);
+    const organizer = world.person('school-organizer');
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
-    await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
-    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /start.
-    await waitUntil(() => linesWith(organizer, NEW_CASE).length > 0);
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_A_TG)).toBeGreaterThan(0);
+    expect(linesWith(organizer, NEW_CASE).length).toBeGreaterThan(0);
 
     await organizer.say('/start');
     const menu = labelsOf(organizer.last());
@@ -342,14 +346,16 @@ describe('«Мои задачи»: «↩️ Главное меню» вмест
   });
 });
 
-describe('«Мои задачи»: участник без основания у двух организаторов (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: участник без основания у двух организаторов (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const organizerA = () => world.person(ORGANIZER_A_TG);
-  const organizerB = () => world.person(ORGANIZER_B_TG);
+  const organizerA = () => world.person('school-organizer');
+  const organizerB = () => world.person('organizer-b');
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-outsider-e2e', { world: TASKS_WORLD });
+    world = await OpenSchoolWorld.create('tasks-outsider-e2e', {
+      world: TASKS_WORLD,
+    });
   });
 
   afterEach(async () => {
@@ -360,9 +366,9 @@ describe('«Мои задачи»: участник без основания у
     await world.receive(
       world.updates.joined(STUDENT_GROUP, ASKAR_TG, ASKAR_TG),
     );
-    await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
-    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /start.
-    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_A_TG)).toBeGreaterThan(0);
+    expect(linesWith(organizerA(), NEW_CASE).length).toBeGreaterThan(0);
 
     await organizerA().say('/start');
     expect(labelsOf(organizerA().last())).toContain(TASKS_BUTTON);
@@ -379,21 +385,22 @@ describe('«Мои задачи»: участник без основания у
     expect(organizerA().last().text).toContain(NOTHING);
     expect(bansOf(world)).toEqual([]);
 
-    await waitUntil(
-      async () => (await openTasksOf(world, ORGANIZER_B_TG)) === 0,
-    );
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_B_TG)).toBe(0);
     await organizerB().say('/tasks');
     expect(organizerB().last().text).toContain(NOTHING);
   });
 });
 
-describe('«Мои задачи»: исключение с карточки со словом (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: исключение с карточки со словом (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const organizerA = () => world.person(ORGANIZER_A_TG);
+  const organizerA = () => world.person('school-organizer');
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-exclude-e2e', { world: TASKS_WORLD });
+    world = await OpenSchoolWorld.create('tasks-exclude-e2e', {
+      world: TASKS_WORLD,
+    });
   });
 
   afterEach(async () => {
@@ -404,7 +411,8 @@ describe('«Мои задачи»: исключение с карточки со
     await world.receive(
       world.updates.joined(STUDENT_GROUP, ASKAR_TG, ASKAR_TG),
     );
-    await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_A_TG)).toBeGreaterThan(0);
 
     await organizerA().say('/tasks');
     await organizerA().press(EXCLUDE);
@@ -417,13 +425,12 @@ describe('«Мои задачи»: исключение с карточки со
     expect(bansOf(world)).toEqual([]);
 
     await organizerA().say('Поток закончился в мае');
-    await waitUntil(() => bansOf(world).length > 0);
-    await waitUntil(() => world.person(ASKAR_TG).lines().length > 0);
     await world.settled();
+    expect(bansOf(world).length).toBeGreaterThan(0);
 
     expect(bansOf(world)).toHaveLength(1);
     expect(organizerA().last().text).toContain(EXCLUDED);
-    const lines = world.person(ASKAR_TG).lines();
+    const lines = world.person('askar').lines();
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).toContain(EXCLUDED_TEXT);
     expect(lines[0]?.text).toContain('Поток закончился в мае');
@@ -431,13 +438,12 @@ describe('«Мои задачи»: исключение с карточки со
   });
 });
 
-describe('«Мои задачи»: дни ожидания идут по часам приложения (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: дни ожидания идут по часам приложения (мир бота)', () => {
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-clock-e2e', {
+    world = await OpenSchoolWorld.create('tasks-clock-e2e', {
       world: TASKS_WORLD,
-      clock: {},
     });
   });
 
@@ -446,15 +452,16 @@ describe('«Мои задачи»: дни ожидания идут по час�
   });
 
   test('после перевода часов приложения на двое суток карточка заявки: «⏳ Ждёт: с сегодня», затем «Ждёт: 2 дн.» (часы приложения, не системные)', async () => {
-    const organizer = world.person(ORGANIZER_A_TG);
+    const organizer = world.person('school-organizer');
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
-    await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_A_TG)).toBeGreaterThan(0);
 
     await organizer.say('/tasks');
     const today = organizer.last().text;
     expect(today).not.toContain('дн.');
 
-    world.app.clock?.advance(2 * 24 * 60 * 60 * 1000);
+    world.core.setNow(world.core.now() + 2 * 24 * 60 * 60 * 1000);
     await organizer.say('/tasks');
     expect(organizer.last().text).toContain('2 дн.');
     expect(organizer.last().text).not.toBe(today);
@@ -464,14 +471,14 @@ describe('«Мои задачи»: дни ожидания идут по час�
 // Весть ждущему (SC-4) в сборке: утренняя сводка напомнила ментору о заявке —
 // гостю «ещё ждёт». Запись студента весть не пишет (ревью Ф2, V1/V8): обход
 // простоя в ту же минуту ей не мешает, версия записи та же.
-describe('Весть ждущему: сводка ментору и обход в одну минуту (BotWorld)', () => {
-  let world: BotWorld;
+describe('Весть ждущему: сводка ментору и обход в одну минуту (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const guest = () => world.person(GUEST_ENROLL_TG);
-  const mentor = () => world.person(MENTOR_TG);
+  const guest = () => world.person('guest');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-wait-noticed-e2e', { clock: {} });
+    world = await OpenSchoolWorld.create('tasks-wait-noticed-e2e');
   });
 
   afterEach(async () => {
@@ -480,16 +487,16 @@ describe('Весть ждущему: сводка ментору и обход �
 
   test('заявка ждёт 4 сут: remindTasks и inactivitySweep разом — гостю весть, ментору сводка, запись гостя не переписана', async () => {
     await requestActive(guest());
-    await waitUntil(() => linesWith(mentor(), NEW_CASE).length > 0);
     await world.settled();
+    expect(linesWith(mentor(), NEW_CASE).length).toBeGreaterThan(0);
     const before = (await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM))
       ?.version;
     expect(before).toBeNumber();
 
-    world.app.clock?.advance(4 * 24 * 60 * 60 * 1000);
+    world.core.setNow(world.core.now() + 4 * 24 * 60 * 60 * 1000);
     const [reminded, swept] = await Promise.all([
-      world.app.runJob(TaskModuleDef, RemindTasksJobDef),
-      world.app.runJob(StreamModuleDef, InactivitySweepJobDef),
+      world.core.app.runJob(TaskModuleDef, RemindTasksJobDef),
+      world.core.app.runJob(StreamModuleDef, InactivitySweepJobDef),
     ]);
     expectOk(reminded);
     expectOk(swept);
@@ -511,9 +518,9 @@ const OLD_MY_TASKS_PARAMS = {
 } as const;
 
 /** Файл снимка беседы человека `tg`: имя — sha256 его чата. */
-const conversationFile = (world: BotWorld, tg: number): string =>
+const conversationFile = (world: SchoolWorld, tg: number): string =>
   join(
-    world.conversations,
+    `${world.core.app.fixtures.dbDir}/${OPEN_SCHOOL_BOT_CONVERSATIONS}`,
     `${createHash('sha256').update(String(tg)).digest('hex')}.json`,
   );
 
@@ -546,17 +553,17 @@ type Snapshot = {
   )[];
 };
 
-describe('«Мои задачи»: лежащие снимки, ссылки и кнопки прежней версии экрана (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Мои задачи»: лежащие снимки, ссылки и кнопки прежней версии экрана (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const organizerA = () => world.person(ORGANIZER_A_TG);
+  const organizerA = () => world.person('school-organizer');
 
   /** Организатор на «Моих задачах» с заявкой Аскара; снимок беседы записан. */
   const onMyTasks = async (): Promise<void> => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
-    await waitUntil(async () => (await openTasksOf(world, ORGANIZER_A_TG)) > 0);
-    // «Новое дело» доставляется после записи дела — дождаться, иначе оно придёт после ответа на /tasks.
-    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
+    await world.settled();
+    expect(await openTasksOf(world, ORGANIZER_A_TG)).toBeGreaterThan(0);
+    expect(linesWith(organizerA(), NEW_CASE).length).toBeGreaterThan(0);
     await organizerA().say('/start');
     await organizerA().say('/tasks');
   };
@@ -568,12 +575,12 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
   const rewriteSnapshot = async (
     change: (snapshot: Snapshot) => void,
   ): Promise<void> => {
-    world = await world.restart();
+    await world.restart();
     const file = conversationFile(world, ORGANIZER_A_TG);
     const snapshot = (await Bun.file(file).json()) as Snapshot;
     change(snapshot);
     await Bun.write(file, JSON.stringify(snapshot));
-    world = await world.restart();
+    await world.restart();
   };
 
   const said = (words: string): boolean =>
@@ -582,7 +589,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
       .some((line) => line.text.includes(words));
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-old-addresses-e2e', {
+    world = await OpenSchoolWorld.create('tasks-old-addresses-e2e', {
       world: TASKS_WORLD,
     });
   });
@@ -611,7 +618,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
       ).json()) as Snapshot
     ).screen.instance.address.screen;
     const code = 'oldMyTasksLink_decided';
-    const links = join(world.dbDir, OPEN_SCHOOL_BOT_LINKS);
+    const links = join(world.core.app.fixtures.dbDir, OPEN_SCHOOL_BOT_LINKS);
     await mkdir(links, { recursive: true });
     await Bun.write(
       join(links, `${code}.json`),
@@ -627,7 +634,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
   test('кнопка прежнего показа (действие approve) после перезапуска — решения нет, «Кнопка устарела.», карточка та же, ошибок в логе нет, бот жив', async () => {
     await onMyTasks();
     const card = organizerA().last();
-    const button = buttonData(card, APPROVE);
+    const button = OpenSchoolWorld.buttonData(card, APPROVE);
     await rewriteSnapshot((snapshot) => {
       // Кнопка карточки прежней версии вела на действие экрана `approve`.
       const shown = snapshot.refs.find((ref) => ref.ref === button);
@@ -637,18 +644,17 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
 
     const lines = organizerA().lines().length;
 
-    await organizerA().tap(button, card.message_id);
-    await world.settled();
+    await organizerA().press(APPROVE);
 
     expect(approvalsOf(world)).toEqual([]);
     // Действия нет в Def (dmg-ui 0.46, D-UI-199): ответ «Кнопка устарела.»,
     // сообщений нет, карточка та же, записи лога нет; бот жив — следующая
     // команда работает.
-    expect(world.lastAnswer()).toBe(OPEN_SCHOOL_BOT_STALE_ANSWER);
+    expect(organizerA().answer()).toBe(OPEN_SCHOOL_BOT_STALE_ANSWER);
     expect(organizerA().lines()).toHaveLength(lines);
     expect(organizerA().last().text).toBe(card.text);
     expect(
-      world.logger.records
+      world.core.logs
         .filter((record) => record.level === 'error')
         .map((record) => record.message),
     ).toEqual([]);
@@ -687,19 +693,19 @@ const QUESTIONNAIRE_LINE = '📝 Анкета курса заполнена';
 const GOAL = 'Хочу освоить профессию';
 
 /** Запись человека `tg` в потоке `streamId` глазами самого человека. */
-async function studentIn(world: BotWorld, tg: number, streamId: string) {
+async function studentIn(world: SchoolWorld, tg: number, streamId: string) {
   return expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       StreamModuleDef,
       GetStudentInStreamUcDef.command({ streamId }),
-      await world.app.userByTelegramId(tg),
+      await world.core.app.userByTelegramId(tg),
       testTrace(),
     ),
   ).student;
 }
 
 /** Гость: `/start` → «🏫 Школа» → «📚 Потоки» → «JS Core — Поток 2» → «📝 Записаться» дважды — заявка. */
-async function requestActive(guest: BotPerson): Promise<void> {
+async function requestActive(guest: SchoolPerson): Promise<void> {
   await guest.say('/start');
   await guest.press('🏫 Школа');
   await guest.press('📚 Потоки');
@@ -709,7 +715,7 @@ async function requestActive(guest: BotPerson): Promise<void> {
 }
 
 /** Гость начинает анкету «Тест. Курс»: «Хочу» → «Начать анкету» → опыт «Новичок». */
-async function startPoolQuestionnaire(guest: BotPerson): Promise<void> {
+async function startPoolQuestionnaire(guest: SchoolPerson): Promise<void> {
   await guest.say('/start');
   await guest.press('📖 Курсы');
   for (
@@ -729,7 +735,7 @@ async function startPoolQuestionnaire(guest: BotPerson): Promise<void> {
  * 2»): начало — {@link startPoolQuestionnaire}, затем цель текстом, формат
  * «Вечером» и «Выходные» → итог анкеты.
  */
-async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
+async function fillPoolQuestionnaire(guest: SchoolPerson): Promise<void> {
   await startPoolQuestionnaire(guest);
   await guest.say(GOAL);
   await guest.press('1');
@@ -740,17 +746,17 @@ async function fillPoolQuestionnaire(guest: BotPerson): Promise<void> {
 }
 
 /** Сообщения человека, текст которых содержит `words`. */
-const linesWith = (person: BotPerson, words: string): BotChatLine[] =>
+const linesWith = (person: SchoolPerson, words: string): BotChatLine[] =>
   person.lines().filter((line) => line.text.includes(words));
 
-describe('«Новое дело»: заявка в идущий поток у ментора (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Новое дело»: заявка в идущий поток у ментора (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const guest = () => world.person(GUEST_ENROLL_TG);
-  const mentor = () => world.person(MENTOR_TG);
+  const guest = () => world.person('guest');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-enroll-request-e2e');
+    world = await OpenSchoolWorld.create('streams-enroll-request-e2e');
   });
 
   afterEach(async () => {
@@ -760,8 +766,8 @@ describe('«Новое дело»: заявка в идущий поток у м
   /** Заявка подана, «Новое дело» дошло до ментора; ждёт тишины — других сообщений нет. */
   const newCase = async (): Promise<BotChatLine> => {
     await requestActive(guest());
-    await waitUntil(() => linesWith(mentor(), NEW_CASE).length > 0);
     await world.settled();
+    expect(linesWith(mentor(), NEW_CASE).length).toBeGreaterThan(0);
     const [line] = linesWith(mentor(), NEW_CASE);
     if (line === undefined) throw new Error('нет «Нового дела»');
     return line;
@@ -774,7 +780,7 @@ describe('«Новое дело»: заявка в идущий поток у м
     expect(line.text).toBe(NEW_CASE_REQUEST);
     expect(labelsOf(line)).toEqual([TO_TASK]);
 
-    await mentor().tap(buttonData(line, TO_TASK), line.message_id);
+    await mentor().pressIn(line.text, TO_TASK);
     const card = mentor().last().text;
     expect(card).toContain('📨 Гость просится в поток «JS Core — Поток 2»');
     expect(card).toContain('👤 Кто: Гость');
@@ -785,7 +791,8 @@ describe('«Новое дело»: заявка в идущий поток у м
     await mentor().press(REQUEST_APPROVE);
     expect(mentor().last().text).toContain('Принять заявку?');
     await mentor().press('Да');
-    await waitUntil(() => linesWith(guest(), 'Ментор принял тебя').length > 0);
+    await world.settled();
+    expect(linesWith(guest(), 'Ментор принял тебя').length).toBeGreaterThan(0);
 
     expect(mentor().last().text).toContain(REQUEST_APPROVED);
     expect(mentor().last().text).toContain(NOTHING);
@@ -797,7 +804,7 @@ describe('«Новое дело»: заявка в идущий поток у м
   /** Карточка заявки по «▶️ К задаче» из «Нового дела». */
   const toCard = async (): Promise<BotChatLine> => {
     const line = await newCase();
-    await mentor().tap(buttonData(line, TO_TASK), line.message_id);
+    await mentor().pressIn(line.text, TO_TASK);
     return line;
   };
 
@@ -848,7 +855,8 @@ describe('«Новое дело»: заявка в идущий поток у м
     );
 
     await mentor().say('Нет мест в группе');
-    await waitUntil(() => linesWith(guest(), 'Ментор отклонил').length > 0);
+    await world.settled();
+    expect(linesWith(guest(), 'Ментор отклонил').length).toBeGreaterThan(0);
 
     expect(mentor().last().text).toContain(
       '❌ Заявка отклонена: Гость получит причину.',
@@ -866,13 +874,13 @@ describe('«Новое дело»: заявка в идущий поток у м
     const request = await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM);
     if (request === undefined) throw new Error('нет заявки гостя');
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         ApproveEnrollmentRequestUcDef.command({
           streamId: ACTIVE_STREAM,
           studentId: request.uuid,
         }),
-        await world.app.userByTelegramId(MENTOR_TG),
+        await world.core.app.userByTelegramId(MENTOR_TG),
         testTrace(),
       ),
     );
@@ -890,10 +898,11 @@ describe('«Новое дело»: заявка в идущий поток у м
     await toRequestScreen(mentor());
     await mentor().press(REQUEST_APPROVE);
     await mentor().press('Да');
-    await waitUntil(() => linesWith(guest(), 'Ментор принял тебя').length > 0);
-    await waitUntil(async () => (await openTasksOf(world, MENTOR_TG)) === 0);
+    await world.settled();
+    expect(linesWith(guest(), 'Ментор принял тебя').length).toBeGreaterThan(0);
+    expect(await openTasksOf(world, MENTOR_TG)).toBe(0);
 
-    await mentor().tap(buttonData(line, TO_TASK), line.message_id);
+    await mentor().pressIn(line.text, TO_TASK);
 
     expect(mentor().last().text).toContain(NOTHING);
   });
@@ -902,9 +911,8 @@ describe('«Новое дело»: заявка в идущий поток у м
     // Своё дело гостя — начатая анкета: без него «Ничего не ждёт» не отличить
     // от ссылки, которая вместо своих дел дала пустоту.
     await startPoolQuestionnaire(guest());
-    await waitUntil(
-      async () => (await openTasksOf(world, GUEST_ENROLL_TG)) > 0,
-    );
+    await world.settled();
+    expect(await openTasksOf(world, GUEST_ENROLL_TG)).toBeGreaterThan(0);
     await newCase();
     const request = await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM);
     if (request === undefined) throw new Error('нет заявки гостя');
@@ -917,7 +925,7 @@ describe('«Новое дело»: заявка в идущий поток у м
       ).json()) as Snapshot
     ).screen.instance.address.screen;
     const code = 'foreignTaskLink_enroll'; // 22 знака — формат LINK_CODE
-    const links = join(world.dbDir, OPEN_SCHOOL_BOT_LINKS);
+    const links = join(world.core.app.fixtures.dbDir, OPEN_SCHOOL_BOT_LINKS);
     await mkdir(links, { recursive: true });
     await Bun.write(
       join(links, `${code}.json`),
@@ -936,8 +944,8 @@ describe('«Новое дело»: заявка в идущий поток у м
   test('Е-5. перезапуск со сверкой до решения — второго «Нового дела» нет, в меню «📋 Мои задачи (1)»', async () => {
     await newCase();
 
-    world = await world.restart();
-    await world.app.runJob(StreamModuleDef, SyncStudentTasksJobDef);
+    await world.restart();
+    await world.core.app.runJob(StreamModuleDef, SyncStudentTasksJobDef);
     await world.settled();
 
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
@@ -950,15 +958,12 @@ describe('«Новое дело»: заявка в идущий поток у м
    * уведомления `enrollmentRequested` (действие `approve` ушло в Т3): подмена
    * записи кнопки в снимке беседы между остановкой и стартом.
    */
-  const staleApprove = async (): Promise<{
-    line: BotChatLine;
-    button: string;
-  }> => {
+  const staleApprove = async (): Promise<BotChatLine> => {
     const line = await newCase();
     const request = await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM);
     if (request === undefined) throw new Error('нет заявки гостя');
-    const button = buttonData(line, TO_TASK);
-    world = await world.restart();
+    const button = OpenSchoolWorld.buttonData(line, TO_TASK);
+    await world.restart();
     const file = conversationFile(world, MENTOR_TG);
     const snapshot = (await Bun.file(file).json()) as Snapshot;
     const index = snapshot.refs.findIndex((ref) => ref.ref === button);
@@ -972,20 +977,19 @@ describe('«Новое дело»: заявка в идущий поток у м
       label: REQUEST_APPROVE,
     };
     await Bun.write(file, JSON.stringify(snapshot));
-    world = await world.restart();
-    return { line, button };
+    await world.restart();
+    return line;
   };
 
   test('Е-6. лежащее «Заявка в поток» без живого экрана: «✅ Принять» прежнего уведомления — главное меню новым сообщением с «Кнопка устарела.» над ним, заявка ждёт', async () => {
-    const { line, button } = await staleApprove();
+    const line = await staleApprove();
     const lines = mentor().lines().length;
 
-    await mentor().tap(button, line.message_id);
-    await world.settled();
+    await mentor().pressIn(line.text, TO_TASK);
 
     // Без живого экрана (dmg-ui 0.46, D-UI-199): вход «в начало» новым
     // сообщением с заметкой, ответ на нажатие — без текста (spec SC-13).
-    expect(world.lastAnswer()).toBeUndefined();
+    expect(mentor().answer()).toBeUndefined();
     expect(mentor().lines()).toHaveLength(lines + 1);
     const menu = mentor().last();
     expect(
@@ -998,17 +1002,16 @@ describe('«Новое дело»: заявка в идущий поток у м
   });
 
   test('Е-6а. лежащее «Заявка в поток» при живом экране: «✅ Принять» — «Кнопка устарела.» ответом, живой экран не тронут, заявка ждёт', async () => {
-    const { line, button } = await staleApprove();
+    const line = await staleApprove();
     await mentor().say('/start');
     const live = mentor().last();
     const lines = mentor().lines().length;
 
-    await mentor().tap(button, line.message_id);
-    await world.settled();
+    await mentor().pressIn(line.text, TO_TASK);
 
     // Живой экран есть — по принципу «Прошлое сообщение — история» он не
     // трогается, ответ — текст `unknownRef` (R-43, случай Ф2).
-    expect(world.lastAnswer()).toBe(OPEN_SCHOOL_BOT_TEXTS.unknownRef);
+    expect(mentor().answer()).toBe(OPEN_SCHOOL_BOT_TEXTS.unknownRef);
     expect(mentor().lines()).toHaveLength(lines);
     expect(mentor().last()).toEqual(live);
     expect(
@@ -1018,7 +1021,7 @@ describe('«Новое дело»: заявка в идущий поток у м
 });
 
 /** «Карточка потока → «📨 Заявки» → заявка»: экран заявки у ментора. */
-async function toRequestScreen(mentor: BotPerson): Promise<void> {
+async function toRequestScreen(mentor: SchoolPerson): Promise<void> {
   await mentor.say('/start');
   await mentor.press('🏫 Школа');
   await mentor.press('📚 Потоки');
@@ -1028,20 +1031,25 @@ async function toRequestScreen(mentor: BotPerson): Promise<void> {
 }
 
 /** Кнопка последнего сообщения, подпись которой начинается с `prefix`. */
-async function pressStarting(person: BotPerson, prefix: string): Promise<void> {
+async function pressStarting(
+  person: SchoolPerson,
+  prefix: string,
+): Promise<void> {
   const label = labelsOf(person.last()).find((text) => text.startsWith(prefix));
   if (label === undefined) throw new Error(`нет кнопки «${prefix}…»`);
   await person.press(label);
 }
 
-describe('«Новое дело» у организаторов: заявка в группу и участник без основания (BotWorld)', () => {
-  let world: BotWorld;
+describe('«Новое дело» у организаторов: заявка в группу и участник без основания (мир бота)', () => {
+  let world: SchoolWorld;
 
-  const organizerA = () => world.person(ORGANIZER_A_TG);
-  const organizerB = () => world.person(ORGANIZER_B_TG);
+  const organizerA = () => world.person('school-organizer');
+  const organizerB = () => world.person('organizer-b');
 
   beforeEach(async () => {
-    world = await BotWorld.create('tasks-new-case-e2e', { world: TASKS_WORLD });
+    world = await OpenSchoolWorld.create('tasks-new-case-e2e', {
+      world: TASKS_WORLD,
+    });
   });
 
   afterEach(async () => {
@@ -1050,11 +1058,6 @@ describe('«Новое дело» у организаторов: заявка в
 
   test('Е-7. заявка в группу → каждому организатору «📋 Новое дело: Аскар просится в группу студентов.» → «▶️ К задаче» — карточка заявки; «Заявки в группу студентов» нет', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
-    await waitUntil(
-      () =>
-        linesWith(organizerA(), NEW_CASE).length > 0 &&
-        linesWith(organizerB(), NEW_CASE).length > 0,
-    );
     await world.settled();
 
     for (const organizer of [organizerA(), organizerB()]) {
@@ -1064,7 +1067,7 @@ describe('«Новое дело» у организаторов: заявка в
     }
     const [line] = linesWith(organizerA(), NEW_CASE);
     if (line === undefined) throw new Error('нет «Нового дела»');
-    await organizerA().tap(buttonData(line, TO_TASK), line.message_id);
+    await organizerA().pressIn(line.text, TO_TASK);
 
     expect(organizerA().last().text).toContain('Аскар');
     expect(labelsOf(organizerA().last())).toContain(APPROVE);
@@ -1074,8 +1077,8 @@ describe('«Новое дело» у организаторов: заявка в
     await world.receive(
       world.updates.joined(STUDENT_GROUP, ASKAR_TG, ASKAR_TG),
     );
-    await waitUntil(() => linesWith(organizerA(), NEW_CASE).length > 0);
     await world.settled();
+    expect(linesWith(organizerA(), NEW_CASE).length).toBeGreaterThan(0);
 
     expect(
       organizerA()
@@ -1086,7 +1089,7 @@ describe('«Новое дело» у организаторов: заявка в
     ]);
     const [line] = linesWith(organizerA(), NEW_CASE);
     if (line === undefined) throw new Error('нет «Нового дела»');
-    await organizerA().tap(buttonData(line, TO_TASK), line.message_id);
+    await organizerA().pressIn(line.text, TO_TASK);
     expect(organizerA().last().text).toContain(OUTSIDER_HEAD);
 
     await organizerA().press(ALL_OUTSIDERS);

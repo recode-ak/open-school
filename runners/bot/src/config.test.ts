@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
-import { loadConfig, schoolListsOf } from './config';
+import { devTelegramIdOf, loadConfig, schoolListsOf } from './config';
 
 describe('loadConfig', () => {
   const setValidEnv = () => {
@@ -263,5 +263,30 @@ describe('списки школы из окружения (ручная пров
     });
 
     expect(schoolListsOf(config)).toBeUndefined();
+  });
+});
+
+describe('dev-аккаунт (DEV_TELEGRAM_ID)', () => {
+  const base = {
+    BOT_TOKEN: 'test-token',
+    COMMUNITY_GROUP_URL: 'https://t.me/+comm',
+    COMMUNITY_GROUP_ID: '-1',
+    STUDENT_GROUP_INVITE: 'https://t.me/+stud',
+    STUDENT_GROUP_ID: '-2',
+    BOT_ADMIN_UUID: '550e8400-e29b-41d4-a716-446655440000',
+    DEV_TELEGRAM_ID: '999111',
+  };
+
+  test('вне production — id аккаунта; не задан — undefined', () => {
+    const dev = { ...base, NODE_ENV: 'development' };
+    expect(devTelegramIdOf(loadConfig(dev))).toBe(999_111);
+    expect(
+      devTelegramIdOf(loadConfig({ ...dev, DEV_TELEGRAM_ID: undefined })),
+    ).toBeUndefined();
+  });
+
+  test('production — undefined, даже если переменная задана: подмены личности нет', () => {
+    const config = loadConfig({ ...base, NODE_ENV: 'production' });
+    expect(devTelegramIdOf(config)).toBeUndefined();
   });
 });

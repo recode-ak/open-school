@@ -12,8 +12,8 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { BotWorld } from '../helpers/bot-world';
-import { waitUntil } from '../helpers/wait-until';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import {
   CORE_EDUCATION_WORLD,
   type PersonDef,
@@ -145,31 +145,33 @@ const labelsOf = (line: BotChatLine) =>
   line.keyboard.flat().map((button) => button.text);
 
 describe('E2E: тема потока в группе студентов', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
-  const adv = () => world.person(ADV_TG);
-  const not = () => world.person(NOT_TG);
+  const adv = () => world.person('adv');
+  const not = () => world.person('not');
+  /** Собеседник по id Telegram мира теста. */
+  const personOf = (tg: number) => {
+    const found = Object.entries(OpenSchoolWorld.persons(TOPIC_WORLD)).find(
+      ([, person]) => person.telegram === tg,
+    );
+    if (found === undefined) throw new Error(`нет человека мира tg=${tg}`);
+    return world.person(found[0]);
+  };
+
   /** Сообщения «Ты больше не в группе студентов школы» в чате человека. */
   const excludedNotes = (tg: number) =>
-    world
-      .person(tg)
+    personOf(tg)
       .lines()
       .filter((line) => line.text.includes(EXCLUDED));
 
-  const clock = () => {
-    const { clock: current } = world.app;
-    if (current === undefined) throw new Error('у мира нет часов');
-    return current;
-  };
-
-  const topics = () => world.api.topics(STUDENT_GROUP);
+  const topics = () => world.telegram.topics(STUDENT_GROUP);
   const topicNames = () => topics().map((one) => one.name);
   const streamTopic = () => topics().find((one) => one.message_thread_id === 2);
 
   /** Темы, созданные ботом, и тема, которую создал человек. */
   const openTopics = async (title: string) => {
     for (const name of [title, MANUAL_TOPIC]) {
-      const created = await world.api.createForumTopic({
+      const created = await world.telegram.createForumTopic({
         chat_id: STUDENT_GROUP,
         name,
       });
@@ -179,25 +181,25 @@ describe('E2E: тема потока в группе студентов', () => 
 
   const callsOf = (
     method: 'banChatMember' | 'unbanChatMember' | 'deleteForumTopic',
-  ) => world.api.journal.filter((call) => call.method === method);
+  ) => world.telegram.journal.filter((call) => call.method === method);
 
   /** Бан и разбан человека `tg` в группе студентов. */
   const exclusionsOf = (
     method: 'banChatMember' | 'unbanChatMember',
     tg: number,
   ) =>
-    world.api.journal.filter(
+    world.telegram.journal.filter(
       (call) =>
         call.method === method &&
         String(call.params.chat_id) === String(STUDENT_GROUP) &&
         call.params.user_id === tg,
     );
 
-  const caller = (tg: number) => world.app.userByTelegramId(tg);
+  const caller = (tg: number) => world.core.app.userByTelegramId(tg);
 
   const completeStream = async (streamId: string) => {
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         CompleteStreamUcDef.command({ streamId }),
         await caller(MENTOR_TG),
@@ -211,7 +213,7 @@ describe('E2E: тема потока в группе студентов', () => 
     preference: 'wants_next' | 'wants_repeat' | 'undecided',
   ) => {
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         SetNextPreferenceUcDef.command({ streamId: STREAM_TOPIC, preference }),
         await caller(tg),
@@ -222,29 +224,31 @@ describe('E2E: тема потока в группе студентов', () => 
 
   const runAnnounce = async () =>
     expectOk(
-      await world.app.runJob(StreamModuleDef, AnnounceTopicRemovalsJobDef),
+      await world.core.app.runJob(StreamModuleDef, AnnounceTopicRemovalsJobDef),
     );
 
   const runRemoval = async () =>
-    expectOk(await world.app.runJob(StreamModuleDef, RemoveStreamTopicsJobDef));
+    expectOk(
+      await world.core.app.runJob(StreamModuleDef, RemoveStreamTopicsJobDef),
+    );
 
-  /** Поток с темой завершён; ждём переименование, сообщение в тему и два личных. */
+  /** Поток с темой завершён; есть сообщение в тему и два личных. */
   const completeTopicStream = async () => {
     await openTopics(TOPIC_TITLE);
     await chooseNext(STAYER_TG, 'wants_next');
     await completeStream(STREAM_TOPIC);
-    await waitUntil(
-      () =>
-        (streamTopic()?.messages.length ?? 0) > 0 &&
-        adv().lines().length > 0 &&
-        not().lines().length > 0,
-    );
     await world.settled();
+    expect(streamTopic()?.messages.length).toBeGreaterThan(0);
+    expect(adv().lines().length).toBeGreaterThan(0);
+    expect(not().lines().length).toBeGreaterThan(0);
   };
 
   const streamRows = async () =>
     JSON.parse(
-      await readFile(join(world.dbDir, 'streams', 'streams.json'), 'utf8'),
+      await readFile(
+        join(world.core.app.fixtures.dbDir, 'streams', 'streams.json'),
+        'utf8',
+      ),
     ) as Array<{
       uuid: string;
       title: string;
@@ -253,9 +257,8 @@ describe('E2E: тема потока в группе студентов', () => 
     }>;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-topic-e2e', {
+    world = await OpenSchoolWorld.create('streams-topic-e2e', {
       world: TOPIC_WORLD,
-      clock: {},
     });
   });
 
@@ -265,7 +268,7 @@ describe('E2E: тема потока в группе студентов', () => 
 
   test('новый поток: в группе студентов создана тема с названием потока, ссылка записана в поток, в теме — одно приветствие без ссылок со стартом и местом', async () => {
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         CreateStreamUcDef.command({
           title: 'Основы JS — Поток осени',
@@ -278,7 +281,6 @@ describe('E2E: тема потока в группе студентов', () => 
         testTrace(),
       ),
     );
-    await waitUntil(() => (topics()[0]?.messages.length ?? 0) > 0);
     await world.settled();
 
     expect(topicNames()).toEqual(['Основы JS — Поток осени']);
@@ -314,20 +316,15 @@ describe('E2E: тема потока в группе студентов', () => 
     await completeTopicStream();
     const warned = [adv().lines().length, not().lines().length];
 
-    clock().set(REMOVAL_START - 60_000);
+    world.core.setNow(REMOVAL_START - 60_000);
     await runRemoval();
     await world.settled();
 
     expect(callsOf('deleteForumTopic')).toEqual([]);
     expect(topics()).toHaveLength(2);
 
-    clock().set(REMOVAL_START);
+    world.core.setNow(REMOVAL_START);
     await runRemoval();
-    await waitUntil(
-      () =>
-        exclusionsOf('unbanChatMember', ADV_TG).length > 0 &&
-        exclusionsOf('unbanChatMember', NOT_TG).length > 0,
-    );
     await world.settled();
 
     expect(callsOf('deleteForumTopic')).toHaveLength(1);
@@ -339,11 +336,6 @@ describe('E2E: тема потока в группе студентов', () => 
     for (const tg of [STAYER_TG, MENTOR2_TG]) {
       expect(exclusionsOf('banChatMember', tg)).toEqual([]);
     }
-    await waitUntil(
-      () =>
-        excludedNotes(ADV_TG).length > 0 && excludedNotes(NOT_TG).length > 0,
-    );
-    await world.settled();
     for (const tg of [ADV_TG, NOT_TG]) {
       const notes = excludedNotes(tg);
       expect(notes).toHaveLength(1);
@@ -356,37 +348,33 @@ describe('E2E: тема потока в группе студентов', () => 
     expect([adv().lines().length, not().lines().length]).toEqual(
       warned.map((count) => count + 1),
     );
-    expect(world.person(STAYER_TG).lines()).toEqual([]);
+    expect(world.person('stayer').lines()).toEqual([]);
     expect(excludedNotes(MENTOR2_TG)).toEqual([]);
 
-    const journal = world.api.journal.length;
+    const journal = world.telegram.journal.length;
     await runRemoval();
     await world.settled();
 
-    expect(world.api.journal).toHaveLength(journal);
+    expect(world.telegram.journal).toHaveLength(journal);
   }, 15_000);
 
   test('после удаления темы выбор с основанием («повторить») — тишина; «Пока не решил» — исключение и одно «Ты больше не в группе» с «Что дальше?» (К-15, П-5)', async () => {
     await completeTopicStream();
-    clock().set(REMOVAL_START);
+    world.core.setNow(REMOVAL_START);
     await runRemoval();
-    await waitUntil(() => excludedNotes(NOT_TG).length > 0);
     await world.settled();
+    expect(excludedNotes(NOT_TG)).toHaveLength(1);
     expect(exclusionsOf('banChatMember', STAYER_TG)).toEqual([]);
 
     await chooseNext(STAYER_TG, 'wants_repeat');
     await world.settled();
 
     expect(exclusionsOf('banChatMember', STAYER_TG)).toEqual([]);
-    expect(world.person(STAYER_TG).lines()).toEqual([]);
+    expect(world.person('stayer').lines()).toEqual([]);
 
     await chooseNext(STAYER_TG, 'undecided');
-    await waitUntil(
-      () =>
-        excludedNotes(STAYER_TG).length > 0 &&
-        exclusionsOf('unbanChatMember', STAYER_TG).length > 0,
-    );
     await world.settled();
+    expect(exclusionsOf('unbanChatMember', STAYER_TG)).toHaveLength(1);
 
     expect(exclusionsOf('banChatMember', STAYER_TG)).toHaveLength(1);
     const notes = excludedNotes(STAYER_TG);
@@ -402,19 +390,14 @@ describe('E2E: тема потока в группе студентов', () => 
     await completeTopicStream();
     const warned = [adv().lines().length, not().lines().length];
 
-    clock().set(ANNOUNCE_OPENS - 60_000);
+    world.core.setNow(ANNOUNCE_OPENS - 60_000);
     await runAnnounce();
     await world.settled();
 
     expect([adv().lines().length, not().lines().length]).toEqual(warned);
 
-    clock().set(ANNOUNCE_RUN);
+    world.core.setNow(ANNOUNCE_RUN);
     await runAnnounce();
-    await waitUntil(
-      () =>
-        adv().lines().length > (warned[0] ?? 0) &&
-        not().lines().length > (warned[1] ?? 0),
-    );
     await world.settled();
 
     expect([adv().lines().length, not().lines().length]).toEqual([
@@ -428,7 +411,7 @@ describe('E2E: тема потока в группе студентов', () => 
     expect(labelsOf(not().last())).toEqual([WHAT_NEXT]);
     expect(not().last().text).not.toBe(adv().last().text);
     for (const tg of [STAYER_TG, MENTOR2_TG, MENTOR_TG]) {
-      expect(world.person(tg).lines()).toEqual([]);
+      expect(personOf(tg).lines()).toEqual([]);
     }
     expect(topics()).toHaveLength(2);
 

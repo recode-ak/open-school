@@ -18,9 +18,10 @@ import {
 import { UserCaller } from 'dmg-core';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { BotWorld, buttonData } from '../helpers/bot-world';
+import { OPEN_SCHOOL_BOT_CONVERSATIONS } from '../../src/ui/open-school-bot.const';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { dropStudent } from '../helpers/student-fate';
-import { waitUntil } from '../helpers/wait-until';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 
 // Группа студентов школы на `dmg-ui`. Пути и эффекты, которых нет ниже:
@@ -69,10 +70,8 @@ const ASK_BACK = ASK_BACK_ACTION.label;
 
 const STUDENT_GROUP = TEST_SCHOOL.studentGroup.id;
 
-const GUEST_TG = 1001; // «Гость»: профиль есть, учёбы нет
 const ANDREY_TG = 1003; // «Андрей» — студент потока 2 (active)
 const MENTOR_TG = 1004; // «Алексей» — ментор потоков мира (набор и идущий)
-const MENTOR2_TG = 1009; // «Виктор» — ментор потока набора, добавленного миром
 const ROOKIE_TG = 1020; // «Новобранец» — зачислен (`enrolled`) в поток Виктора
 const QUITTER_TG = 1021; // «Бросивший» — запись `abandoned` в потоке 2
 const OLD_MENTOR_TG = 1022; // «Старый Ментор» — ведёт только завершённый поток
@@ -235,12 +234,12 @@ const hasNoteLine = (text: string) =>
 
 /** Журнал ответов на заявку (`approve`/`decline`) человеку `tg` в группе `chat`. */
 const decisionsOf = (
-  world: BotWorld,
+  world: SchoolWorld,
   method: 'approveChatJoinRequest' | 'declineChatJoinRequest',
   tg: number,
   chat: number | string = STUDENT_GROUP,
 ) =>
-  world.api.journal.filter(
+  world.telegram.journal.filter(
     (call) =>
       call.method === method &&
       String(call.params.chat_id) === String(chat) &&
@@ -249,12 +248,12 @@ const decisionsOf = (
 
 /** Журнал бана и разбана человека `tg` в группе `chat`. */
 const exclusionsOf = (
-  world: BotWorld,
+  world: SchoolWorld,
   method: 'banChatMember' | 'unbanChatMember',
   chat: number | string = STUDENT_GROUP,
   tg: number = ANDREY_TG,
 ) =>
-  world.api.journal.filter(
+  world.telegram.journal.filter(
     (call) =>
       call.method === method &&
       String(call.params.chat_id) === String(chat) &&
@@ -262,10 +261,10 @@ const exclusionsOf = (
   );
 
 /** Статус записи Андрея глазами ментора. */
-const andreyStatus = async (world: BotWorld) => {
-  const mentor = await world.app.userByTelegramId(MENTOR_TG);
+const andreyStatus = async (world: SchoolWorld) => {
+  const mentor = await world.core.app.userByTelegramId(MENTOR_TG);
   return expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       StreamModuleDef,
       GetStudentProgressUcDef.command({ studentId: ANDREY_RECORD }),
       mentor,
@@ -274,14 +273,14 @@ const andreyStatus = async (world: BotWorld) => {
   ).student.status;
 };
 
-describe('группа студентов: вступление и уход (BotWorld)', () => {
-  let world: BotWorld;
+describe('группа студентов: вступление и уход (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const mentor = () => world.person(MENTOR_TG);
-  const mentor2 = () => world.person(MENTOR2_TG);
+  const mentor = () => world.person('dev');
+  const mentor2 = () => world.person('mentor2');
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-group-e2e', {
+    world = await OpenSchoolWorld.create('streams-group-e2e', {
       world: GROUP_WORLD,
     });
   });
@@ -294,7 +293,6 @@ describe('группа студентов: вступление и уход (Bot
     await world.receive(
       world.updates.left(STUDENT_GROUP, ANDREY_TG, ANDREY_TG),
     );
-    await waitUntil(() => mentor().lines().length > 0);
     await world.settled();
 
     expect(mentor().lines()).toHaveLength(1);
@@ -312,14 +310,13 @@ describe('группа студентов: вступление и уход (Bot
   });
 
   test('после перезапуска процесса реакция одна: исключение не удваивается', async () => {
-    world = await world.restart();
+    await world.restart();
 
-    await dropStudent(world.app, {
+    await dropStudent(world.core.app, {
       studentTelegramId: ANDREY_TG,
       streamId: STREAM_ID,
       studentId: ANDREY_RECORD,
     });
-    await waitUntil(() => exclusionsOf(world, 'unbanChatMember').length > 0);
     await world.settled();
 
     expect(exclusionsOf(world, 'banChatMember')).toHaveLength(1);
@@ -327,11 +324,11 @@ describe('группа студентов: вступление и уход (Bot
   });
 });
 
-describe('группа студентов: получатель без собеседника (BotWorld)', () => {
-  let world: BotWorld;
+describe('группа студентов: получатель без собеседника (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-group-ghost-e2e', {
+    world = await OpenSchoolWorld.create('streams-group-ghost-e2e', {
       world: GHOST_WORLD,
     });
   });
@@ -344,35 +341,26 @@ describe('группа студентов: получатель без собе�
     await world.receive(
       world.updates.joined(STUDENT_GROUP, NEWCOMER_TG, NEWCOMER_TG),
     );
-    await waitUntil(
-      () =>
-        world.person(ORGANIZER_TG).lines().length > 0 &&
-        world.logger.records.some(
-          (record) =>
-            record.level === 'warn' &&
-            record.message.includes('нет собеседника'),
-        ),
-    );
     await world.settled();
 
     expect(
-      world.logger.records.some(
+      world.core.logs.some(
         (record) =>
           record.level === 'warn' && record.message.includes('нет собеседника'),
       ),
     ).toBe(true);
-    expect(world.logger.records.some((r) => r.level === 'error')).toBe(false);
-    expect(withText(world.person(ORGANIZER_TG).lines(), OUTSIDER)).toHaveLength(
+    expect(world.core.logs.some((r) => r.level === 'error')).toBe(false);
+    expect(withText(world.person('organizer').lines(), OUTSIDER)).toHaveLength(
       1,
     );
-    expect(world.person(MENTOR_TG).lines()).toEqual([]);
+    expect(world.person('dev').lines()).toEqual([]);
   });
 });
 
-describe('группа студентов: заявки на вход (BotWorld)', () => {
-  let world: BotWorld;
+describe('группа студентов: заявки на вход (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const organizer = () => world.person(ORGANIZER_TG);
+  const organizer = () => world.person('organizer');
 
   /** Заявка Аскара (персона мира) без основания. */
   const askarRequests = () =>
@@ -381,23 +369,21 @@ describe('группа студентов: заявки на вход (BotWorld)
   /** Организатор открыл карточку дела по «▶️ К задаче» «Нового дела» о заявке Аскара. */
   const openRequest = async () => {
     await askarRequests();
-    await waitUntil(
-      () => withText(organizer().lines(), REQUEST_CASE).length > 0,
-    );
+    await world.settled();
+    expect(withText(organizer().lines(), REQUEST_CASE)).not.toEqual([]);
     await organizer().press(TO_TASK);
   };
 
   /** Сообщения подавшему без «ещё ждёт решения» — его даёт путь входа через напоминание. */
   const applicantLines = () =>
     world
-      .person(NEWCOMER_TG)
+      .person('askar')
       .lines()
       .filter((line) => !line.text.includes(LINGERED_TEXT));
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-group-requests-e2e', {
+    world = await OpenSchoolWorld.create('streams-group-requests-e2e', {
       world: GROUP_WORLD,
-      clock: {},
     });
   });
 
@@ -409,11 +395,6 @@ describe('группа студентов: заявки на вход (BotWorld)
     await openRequest();
 
     await organizer().press(APPROVE);
-    await waitUntil(
-      () =>
-        decisionsOf(world, 'approveChatJoinRequest', NEWCOMER_TG).length > 0,
-    );
-    await waitUntil(() => applicantLines().length >= 2);
     await world.settled();
 
     expect(
@@ -444,11 +425,6 @@ describe('группа студентов: заявки на вход (BotWorld)
     );
 
     await organizer().say('Набор в январе');
-    await waitUntil(
-      () =>
-        decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG).length > 0,
-    );
-    await waitUntil(() => applicantLines().length >= 2);
     await world.settled();
 
     expect(
@@ -471,22 +447,19 @@ describe('группа студентов: заявки на вход (BotWorld)
 
     await organizer().press(DECLINE);
     await organizer().press('Отклонить без слова');
-    await waitUntil(
-      () =>
-        decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG).length > 0,
-    );
-    await waitUntil(() => applicantLines().length >= 2);
+    await world.settled();
+    expect(
+      decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG),
+    ).toHaveLength(1);
+    expect(applicantLines()).toHaveLength(2);
 
-    const notice = world.person(NEWCOMER_TG).last();
+    const notice = world.person('askar').last();
     expect(notice.text).toContain(DECLINED_TEXT);
     expect(hasNoteLine(notice.text)).toBe(false);
   });
 
   test('заявка с основанием (студент потока): бот одобряет молча, организатору заявка не приходит (кому «приняли» не уходит — `group-join-approved.ncode.test.ts`)', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ANDREY_TG));
-    await waitUntil(
-      () => decisionsOf(world, 'approveChatJoinRequest', ANDREY_TG).length > 0,
-    );
     await world.settled();
 
     expect(
@@ -494,26 +467,28 @@ describe('группа студентов: заявки на вход (BotWorld)
     ).toHaveLength(1);
     expect(decisionsOf(world, 'declineChatJoinRequest', ANDREY_TG)).toEqual([]);
     expect(organizer().lines()).toEqual([]);
-    expect(world.person(ANDREY_TG).lines()).toEqual([]);
+    expect(world.person('andrey').lines()).toEqual([]);
   });
 });
 
-describe('группа студентов: заявка ждёт дольше срока (BotWorld)', () => {
-  let world: BotWorld;
+describe('группа студентов: заявка ждёт дольше срока (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
   const DAY = 24 * 60 * 60 * 1000;
 
-  const organizer = () => world.person(ORGANIZER_TG);
-  const applicant = () => world.person(NEWCOMER_TG);
+  const organizer = () => world.person('organizer');
+  const applicant = () => world.person('askar');
 
   const runLinger = async () =>
     expectOk(
-      await world.app.runJob(StreamModuleDef, NoticeLingeringRequestsJobDef),
+      await world.core.app.runJob(
+        StreamModuleDef,
+        NoticeLingeringRequestsJobDef,
+      ),
     );
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-group-linger-e2e', {
+    world = await OpenSchoolWorld.create('streams-group-linger-e2e', {
       world: GROUP_WORLD,
-      clock: {},
     });
   });
 
@@ -523,24 +498,24 @@ describe('группа студентов: заявка ждёт дольше с
 
   test('заявка без основания ждёт 3 дня → подавшему «ещё ждёт решения», организатору отдельного сообщения нет; повторный прогон на следующий день — тишина', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, NEWCOMER_TG));
-    await waitUntil(() => organizer().lines().length > 0);
-    await waitUntil(() => applicant().lines().length > 0);
+    await world.settled();
+    expect(organizer().lines()).toHaveLength(1);
+    expect(applicant().lines()).toHaveLength(1);
 
     await runLinger();
     await world.settled();
     expect(applicant().lines()).toHaveLength(1);
     expect(organizer().lines()).toHaveLength(1);
 
-    world.app.clock?.advance(3 * DAY);
+    world.core.setNow(world.core.now() + 3 * DAY);
     await runLinger();
-    await waitUntil(() => applicant().lines().length >= 2);
     await world.settled();
 
     expect(applicant().lines()).toHaveLength(2);
     expect(applicant().last().text).toContain(LINGERED_TEXT);
     expect(organizer().lines()).toHaveLength(1);
 
-    world.app.clock?.advance(DAY);
+    world.core.setNow(world.core.now() + DAY);
     await runLinger();
     await world.settled();
 
@@ -549,10 +524,10 @@ describe('группа студентов: заявка ждёт дольше с
   });
 });
 
-describe('группа студентов: исключение постороннего (BotWorld)', () => {
-  let world: BotWorld;
+describe('группа студентов: исключение постороннего (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const organizer = () => world.person(ORGANIZER_TG);
+  const organizer = () => world.person('organizer');
 
   /**
    * Аскар вошёл в обход; организатор открыл «Участники без основания»:
@@ -562,14 +537,14 @@ describe('группа студентов: исключение посторон
     await world.receive(
       world.updates.joined(STUDENT_GROUP, NEWCOMER_TG, NEWCOMER_TG),
     );
-    await waitUntil(() => organizer().lines().length > 0);
-    const notice = organizer().last();
-    await organizer().tap(buttonData(notice, TO_TASK), notice.message_id);
+    await world.settled();
+    expect(organizer().lines()).toHaveLength(1);
+    await organizer().pressIn(organizer().last().text, TO_TASK);
     await organizer().press(ALL_OUTSIDERS);
   };
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-group-exclude-e2e', {
+    world = await OpenSchoolWorld.create('streams-group-exclude-e2e', {
       world: GROUP_WORLD,
     });
   });
@@ -598,11 +573,6 @@ describe('группа студентов: исключение посторон
     ).toEqual([]);
 
     await organizer().press('Да');
-    await waitUntil(
-      () =>
-        exclusionsOf(world, 'unbanChatMember', STUDENT_GROUP, NEWCOMER_TG)
-          .length > 0,
-    );
     await world.settled();
 
     expect(
@@ -611,7 +581,7 @@ describe('группа студентов: исключение посторон
     expect(
       exclusionsOf(world, 'unbanChatMember', STUDENT_GROUP, NEWCOMER_TG),
     ).toHaveLength(1);
-    const methods = world.api.journal.map((call) => call.method);
+    const methods = world.telegram.journal.map((call) => call.method);
     expect(methods.indexOf('banChatMember')).toBeLessThan(
       methods.indexOf('unbanChatMember'),
     );
@@ -622,9 +592,8 @@ describe('группа студентов: исключение посторон
         '🚪 Участник исключён из группы студентов: Аскар.',
       ),
     ).toHaveLength(1);
-    await waitUntil(() => world.person(NEWCOMER_TG).lines().length > 0);
     await world.settled();
-    const lines = world.person(NEWCOMER_TG).lines();
+    const lines = world.person('askar').lines();
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).toContain(EXCLUDED_TEXT);
     expect(hasNoteLine(lines[0]?.text ?? '')).toBe(false);
@@ -632,15 +601,17 @@ describe('группа студентов: исключение посторон
   });
 });
 
-describe('группа студентов: человек без аккаунта (BotWorld)', () => {
-  let world: BotWorld;
+describe('группа студентов: человек без аккаунта (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const organizer = () => world.person(ORGANIZER_TG);
+  const organizer = () => world.person('organizer');
 
   /** Человек с аккаунтом: бот его создаёт только по личному обращению. */
   const hasAccount = async (tg: number) =>
-    (await world.app.callers.resolveByTelegramId(tg, testTrace())) instanceof
-    UserCaller;
+    (await world.core.app.callers.resolveByTelegramId(
+      tg,
+      testTrace(),
+    )) instanceof UserCaller;
 
   /** Контроль: зарегистрированный посторонний вступил — организатору прежнее «вошёл без основания». */
   const controlOutsider = async () => {
@@ -648,22 +619,23 @@ describe('группа студентов: человек без аккаунт�
     await world.receive(
       world.updates.joined(STUDENT_GROUP, CONTROL_TG, CONTROL_TG),
     );
-    await waitUntil(
-      () => withText(organizer().lines(), OUTSIDER).length > before,
-    );
     await world.settled();
+    expect(withText(organizer().lines(), OUTSIDER).length).toBeGreaterThan(
+      before,
+    );
   };
 
   /** Контроль: заявка зарегистрированного постороннего — организатору одно сообщение. */
   const controlRequest = async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, CONTROL_TG));
-    await waitUntil(() => organizer().lines().length > 0);
     await world.settled();
+    expect(organizer().lines().length).toBeGreaterThan(0);
   };
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-group-stranger-e2e', {
+    world = await OpenSchoolWorld.create('streams-group-stranger-e2e', {
       world: GROUP_WORLD,
+      guests: { stranger: { telegram: STRANGER_TG, name: 'Незнакомец' } },
     });
   });
 
@@ -675,7 +647,6 @@ describe('группа студентов: человек без аккаунт�
     await world.receive(
       world.updates.joined(STUDENT_GROUP, STRANGER_TG, STRANGER_TG),
     );
-    await waitUntil(() => organizer().lines().length > 0);
     await world.settled();
 
     expect(
@@ -683,14 +654,8 @@ describe('группа студентов: человек без аккаунт�
     ).toHaveLength(1);
     expect(organizer().lines()).toHaveLength(1);
     expect(organizer().last().text).not.toContain(OUTSIDER);
-    for (const tg of [
-      MENTOR_TG,
-      MENTOR2_TG,
-      ANDREY_TG,
-      GUEST_TG,
-      STRANGER_TG,
-    ]) {
-      expect(world.person(tg).lines()).toEqual([]);
+    for (const key of ['dev', 'mentor2', 'andrey', 'guest', 'stranger']) {
+      expect(world.person(key).lines()).toEqual([]);
     }
     expect(await hasAccount(STRANGER_TG)).toBe(false);
 
@@ -702,7 +667,6 @@ describe('группа студентов: человек без аккаунт�
 
   test('заявка без аккаунта: отклонена, человеку одно сообщение «сначала открой бота», организатору тишина, записи нет', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, STRANGER_TG));
-    await waitUntil(() => world.person(STRANGER_TG).lines().length > 0);
     await world.settled();
 
     expect(
@@ -711,8 +675,8 @@ describe('группа студентов: человек без аккаунт�
     expect(decisionsOf(world, 'approveChatJoinRequest', STRANGER_TG)).toEqual(
       [],
     );
-    expect(world.person(STRANGER_TG).lines()).toHaveLength(1);
-    const notice = world.person(STRANGER_TG).last();
+    expect(world.person('stranger').lines()).toHaveLength(1);
+    const notice = world.person('stranger').last();
     expect(notice.text).toContain('/start');
     expect(notice.text).toMatch(/заявк/);
     expect(organizer().lines()).toEqual([]);
@@ -727,10 +691,10 @@ describe('группа студентов: человек без аккаунт�
   // «Закрыт» — и заблокировал, и не открывал новый бот после переезда.
   test('заявка того, у кого личный канал закрыт: отклонена, одно сообщение в чат заявки, организатору тишина', async () => {
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         UserModuleDef,
         SetDirectChannelUcDef.command({ directChannel: 'blocked' }),
-        await world.app.userByTelegramId(NEWCOMER_TG),
+        await world.core.app.userByTelegramId(NEWCOMER_TG),
         testTrace(),
       ),
     );
@@ -741,8 +705,8 @@ describe('группа студентов: человек без аккаунт�
     expect(
       decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG),
     ).toHaveLength(1);
-    expect(world.person(NEWCOMER_TG).lines()).toHaveLength(1);
-    const notice = world.person(NEWCOMER_TG).last();
+    expect(world.person('askar').lines()).toHaveLength(1);
+    const notice = world.person('askar').last();
     expect(notice.text).toContain('/start');
     expect(notice.text).toMatch(/заявк/);
     expect(organizer().lines()).toEqual([]);
@@ -758,21 +722,20 @@ describe('группа студентов: человек без аккаунт�
 type Snapshot = { refs: Record<string, unknown>[] };
 
 /** Файл снимка беседы человека `tg`: имя — sha256 его чата. */
-const conversationFile = (world: BotWorld, tg: number): string =>
+const conversationFile = (world: SchoolWorld, tg: number): string =>
   join(
-    world.conversations,
+    join(world.core.app.fixtures.dbDir, OPEN_SCHOOL_BOT_CONVERSATIONS),
     `${createHash('sha256').update(String(tg)).digest('hex')}.json`,
   );
 
-describe('группа студентов: лежащая кнопка прежнего напоминания организатору (BotWorld)', () => {
-  let world: BotWorld;
+describe('группа студентов: лежащая кнопка прежнего напоминания организатору (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
 
-  const organizer = () => world.person(ORGANIZER_TG);
+  const organizer = () => world.person('organizer');
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-group-old-reminder-e2e', {
+    world = await OpenSchoolWorld.create('streams-group-old-reminder-e2e', {
       world: GROUP_WORLD,
-      clock: {},
     });
   });
 
@@ -782,14 +745,12 @@ describe('группа студентов: лежащая кнопка преж�
 
   test('кнопка «Заявка в группу студентов» прежнего «ждёт 3 дня» (экран заявки снят): «Прежний экран не восстановлен…» и главное меню с «📋 Мои задачи (1)», решения нет, ошибок в логе нет', async () => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, NEWCOMER_TG));
-    await waitUntil(
-      () => withText(organizer().lines(), REQUEST_CASE).length > 0,
-    );
+    await world.settled();
     const [line] = withText(organizer().lines(), REQUEST_CASE);
     if (line === undefined) throw new Error('нет «Нового дела»');
-    const button = buttonData(line, TO_TASK);
+    const button = OpenSchoolWorld.buttonData(line, TO_TASK);
     // Снимок прежней версии: кнопка уведомления вела на экран заявки.
-    world = await world.restart();
+    await world.restart();
     const file = conversationFile(world, ORGANIZER_TG);
     const snapshot = (await Bun.file(file).json()) as Snapshot;
     const index = snapshot.refs.findIndex((ref) => ref.ref === button);
@@ -807,11 +768,10 @@ describe('группа студентов: лежащая кнопка преж�
       label: OLD_REQUEST_LINK,
     };
     await Bun.write(file, JSON.stringify(snapshot));
-    world = await world.restart();
+    await world.restart();
     const lines = organizer().lines().length;
 
-    await organizer().tap(button, line.message_id);
-    await world.settled();
+    await OpenSchoolWorld.tap(world, organizer(), button, line.message_id);
 
     expect(
       organizer()
@@ -826,6 +786,6 @@ describe('группа студентов: лежащая кнопка преж�
     expect(decisionsOf(world, 'declineChatJoinRequest', NEWCOMER_TG)).toEqual(
       [],
     );
-    expect(world.logger.records.some((r) => r.level === 'error')).toBe(false);
+    expect(world.core.logs.some((r) => r.level === 'error')).toBe(false);
   });
 });

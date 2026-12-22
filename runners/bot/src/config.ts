@@ -53,9 +53,9 @@ export const BotConfigSchema = v.object({
   // ══ Режим бота ══
   botMode: v.optional(v.picklist(['polling', 'webhook']), 'polling'),
 
-  // ══ Dev-режим: подмена личности (см. infra/dev-persona.ts) ══
-  // Только для локальной разработки: апдейты с этого telegramId
-  // получают личность фикстурной персоны (переключение /persona).
+  // ══ Dev-режим: подмена личности (runners/bot/scripts/dev-mode.ts) ══
+  // Только для локальной разработки: этот аккаунт играет людей тестового
+  // мира (`/persona`). Применяет `devTelegramIdOf`; в production не действует.
   devTelegramId: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
 
   // ══ Webhook (только если botMode = 'webhook') ══
@@ -146,6 +146,14 @@ export function loadConfig(env: BotEnv): BotConfig {
   };
 
   return v.parse(BotConfigSchema, raw);
+}
+
+/**
+ * Dev-аккаунт, если dev-режим включён. Production — `undefined`: попавшая в
+ * окружение `DEV_TELEGRAM_ID` подмену личности не включает.
+ */
+export function devTelegramIdOf(config: BotConfig): number | undefined {
+  return config.mode === 'production' ? undefined : config.devTelegramId;
 }
 
 /** Списки школы для порта `OpenSchoolAppPorts.school`. */

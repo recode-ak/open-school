@@ -1,23 +1,25 @@
 import { ReviewCampaignJsonRepo, ReviewJsonRepo } from '@o-scl/be-peer-review';
 import { WishJsonRepo } from '@o-scl/be-wish';
-import { InProcEventBus } from 'dmg-core/app';
+import { type Clock, InProcEventBus } from 'dmg-core/app';
 import { SettlingBus } from 'dmg-core/testing';
 import { ConsoleLogger } from '../console-logger';
 import { DATA_FILES } from '../data-layout';
 import { OpenSchoolApp } from '../open-school-app';
 import { TEST_SCHOOL } from '../school';
+import type { AwaitedBus } from './test-open-school-app.types';
 
 /**
  * Боевая сборка над каталогом данных теста (`mode: 'test'`, группы
  * `TEST_SCHOOL`, списки школы — `school` или `TEST_SCHOOL`) и репозитории
  * желаний и peer-review — второй экземпляр над теми же файлами, без кеша: тест
  * раннера проверяет ими сохранённое, не импортируя реализаций (ARC-08, D-OS-6).
- * Шина — `SettlingBus` над боевой: мир ждёт реакции без пауз.
+ * Шина — `SettlingBus` над боевой: мир ждёт реакции без пауз; мир бота даёт
+ * свои шину и часы (`ports`).
  */
 export class TestOpenSchoolApp {
   readonly app: OpenSchoolApp;
   /** Шина приложения: `delivered()` — реакции на опубликованное доставлены. */
-  readonly bus: SettlingBus;
+  readonly bus: AwaitedBus;
   readonly wishRepo: WishJsonRepo;
   readonly reviewCampaignRepo: ReviewCampaignJsonRepo;
   readonly reviewRepo: ReviewJsonRepo;
@@ -32,9 +34,10 @@ export class TestOpenSchoolApp {
       readonly mentorIds?: readonly string[];
       readonly organizerIds?: readonly string[];
     } = {},
+    ports: { readonly eventBus?: AwaitedBus; readonly clock?: Clock } = {},
   ) {
     const logger = new ConsoleLogger();
-    this.bus = new SettlingBus(new InProcEventBus(logger));
+    this.bus = ports.eventBus ?? new SettlingBus(new InProcEventBus(logger));
     this.app = new OpenSchoolApp(
       {
         mode: 'test',
@@ -45,6 +48,7 @@ export class TestOpenSchoolApp {
       {
         logger,
         eventBus: this.bus,
+        ...(ports.clock ? { clock: ports.clock } : {}),
         school: {
           mentors: school.mentorIds ?? TEST_SCHOOL.mentors,
           organizers: school.organizerIds ?? TEST_SCHOOL.organizers,

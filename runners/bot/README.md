@@ -20,7 +20,7 @@ runners/bot/
       open-school-bot.const.ts    # точки входа, зарезервированные команды, каталоги данных, тексты
       open-school-bot.graph.ts    # вход графа: точки входа и экраны беседы
       update-dispatcher.ts        # UpdateDispatcher — единственная дверь апдейтов (очередь чата → dev → /log_level → беседа)
-      update-keys.ts              # UpdateKeys — ключ очереди и признак личного апдейта
+      update-keys.ts              # UpdateKeys — ключ очереди апдейта
       chat-queues.ts              # ChatQueues — порядок апдейтов одного чата
       stale-buttons.ts            # StaleButtons — заглушка кнопок прошлых версий: ответ и вход /start
       telegram-guests.ts          # TelegramGuests — личное обращение: регистрация, сверка ника и признака личного канала
@@ -46,11 +46,11 @@ runners/bot/
       logger/                     # TelegramLogger, FileLogger, CompositeLogger
     shared/
       markdown.ts                 # safeConvert: Markdown → Telegram MarkdownV2 (рассылка уроков)
-  scripts/                        # dev-persona, seed-fixtures, world-check/list — инструменты фикстурного мира
+  scripts/                        # dev-mode, chat-case, seed-fixtures, world-check/list — инструменты фикстурного мира
   tests/
     helpers/
-      bot-world.ts                # BotWorld/BotPerson — боевая сборка на grammy с MemoryBotApi
-      ui-chat-world.ts            # UiChatWorld — беседа без grammy: апдейт входит в узел
+      open-school-world.ts        # OpenSchoolWorld — мир dmg-ui над боевой сборкой и копией мира данных
+      open-school-node.ts         # OpenSchoolNode — узел мира: grammy, UpdateDispatcher, OpenSchoolBot
       test-app.ts                 # createTestApp() — мир бота над TestOpenSchoolApp (@o-scl/assembly/testing)
       fixture-loader.ts           # copy-on-write фикстуры
       markdown-validator.ts       # валидатор MarkdownV2 — оракул тестов safeConvert
@@ -64,14 +64,14 @@ runners/bot/
 
 ```
 Telegram (polling / вебхук) → grammy → UpdateDispatcher
-  → ChatQueues (ключ чата) → панель dev (только личные) → /log_level → OpenSchoolBot.receive
+  → ChatQueues (ключ чата) → dev-режим → /log_level → OpenSchoolBot.receive
   → беседа dmg-ui → экран фронта → UC домена
 ```
 
 - **`UpdateDispatcher`** — единственный middleware бота: апдейт одного чата
-  обрабатывается по порядку, разные чаты друг друга не ждут. Команды панели dev
-  (`/persona`, `/clock`) отвечают в реальный чат и дальше не идут; автор личного
-  апдейта на стенде подменяется персоной.
+  обрабатывается по порядку, разные чаты друг друга не ждут. Команды dev-режима
+  (`/persona`, `/clock`) отвечают в чат и дальше не идут; автор апдейта
+  dev-аккаунта подменяется персоной, чужой апдейт от имени персоны отклоняется.
 - **`OpenSchoolBot`** принимает апдейт беседой `dmg-ui`: разбор команд и нажатий —
   `TelegramSignals` пакета, повтор доставки отсеивает снимок беседы (`SeenIds`).
 - **`StaleButtons`** отвечает на нажатие кнопки прошлых версий бота и заменяет
@@ -87,7 +87,7 @@ Telegram (polling / вебхук) → grammy → UpdateDispatcher
   (ERR-07).
 - **Канал `src/ui/`** не импортирует `../infra` и `../context` (D-OS-7,
   `UiCodeScanner`): зависимости приходят портами через конструктор, сборка — в
-  `main.ts` и `BotWorld`. Сторож — `bun run arch:check`.
+  `main.ts` и `OpenSchoolNode`. Сторож — `bun run arch:check`.
 
 ## Запуск
 
@@ -96,6 +96,10 @@ Telegram (polling / вебхук) → grammy → UpdateDispatcher
 # все роли фикстурного мира играешь ты, переключение /persona)
 bun run dev:fixtures               # свежий мир при каждом запуске
 KEEP_WORLD=1 bun run dev:fixtures  # не пересеивать: текущий мир и правки живут
+
+# Кейс живого прогона (docs/guides/testing/live-run.md)
+bun run case:walk <файл> [стенограмма]  # предпрогон в мире, без токена
+bun run case:live <файл>                # скрипт панели для web Telegram
 
 # Продакшен
 NODE_ENV=production bun run runners/bot/src/main.ts

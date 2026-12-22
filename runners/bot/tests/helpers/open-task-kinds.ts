@@ -1,7 +1,6 @@
 import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { TestApp } from './test-app';
-import { waitUntil } from './wait-until';
 
 /**
  * Виды открытых дел человека `tg` по алфавиту: чтение модуля задач мимо
@@ -29,20 +28,4 @@ export async function openTaskKinds(
     if (task !== undefined) kinds.push(task.kind);
   }
   return kinds.sort();
-}
-
-/**
- * Ждёт, пока виды открытых дел `tg` станут `kinds` (реакции идут вперегонки с
- * беседой), и возвращает фактические — проверку делает тест.
- */
-export async function settledTaskKinds(
-  app: TestApp,
-  tg: number,
-  kinds: readonly string[],
-): Promise<string[]> {
-  const expected = [...kinds].sort().join();
-  await waitUntil(
-    async () => (await openTaskKinds(app, tg)).join() === expected,
-  );
-  return openTaskKinds(app, tg);
 }

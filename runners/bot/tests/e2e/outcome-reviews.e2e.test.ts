@@ -20,16 +20,20 @@ import { RemindTasksJobDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { JsonFile } from 'dmg-core/app';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
-import { openTaskKinds, settledTaskKinds } from '../helpers/open-task-kinds';
+import { OPEN_SCHOOL_BOT_CONVERSATIONS } from '../../src/ui/open-school-bot.const';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
+import { openTaskKinds } from '../helpers/open-task-kinds';
 import {
   completeStudent,
   dropStudent,
   makeStudentActive,
   startSession,
 } from '../helpers/student-fate';
-import type { TestClock } from '../helpers/test-clock';
-import { waitUntil } from '../helpers/wait-until';
+import { CORE_EDUCATION_ANCHOR } from '../worlds';
 
 // Итог и отзывы делами «Моих задач» на боевой сборке бота (мир
 // `core-education`). Путь человека сквозь сборку: событие потоков или
@@ -134,30 +138,24 @@ const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
 
 /** Сообщения человека, текст которых содержит `words`. */
-const linesWith = (person: BotPerson, words: string): BotChatLine[] =>
+const linesWith = (person: SchoolPerson, words: string): BotChatLine[] =>
   person.lines().filter((line) => line.text.includes(words));
 
-/** Ждёт сообщение с `text` у человека и покоя мира после; возвращает первое такое. */
+/** Первое сообщение с `text` у человека — после покоя мира. */
 const arrived = async (
-  person: BotPerson,
+  world: SchoolWorld,
+  person: SchoolPerson,
   text: string,
 ): Promise<BotChatLine> => {
-  await waitUntil(() => linesWith(person, text).length > 0);
-  await person.world.settled();
+  await world.settled();
   const [line] = linesWith(person, text);
   if (line === undefined) throw new Error(`нет «${text}»`);
   return line;
 };
 
 /** «▶️ К задаче» на сообщении «Нового дела»: карточка дела. */
-const toCase = (person: BotPerson, line: BotChatLine) =>
-  person.tap(buttonData(line, TO_TASK), line.message_id);
-
-function clockOf(world: BotWorld): TestClock {
-  const { clock } = world.app;
-  if (clock === undefined) throw new Error('у мира нет часов');
-  return clock;
-}
+const toCase = (person: SchoolPerson, line: BotChatLine) =>
+  person.pressIn(line.text, TO_TASK);
 
 /** Запись задачи, как её хранит модуль задач. */
 type TaskRow = {
@@ -168,44 +166,47 @@ type TaskRow = {
 };
 
 /** Задачи вида `kind` по файлу модуля задач мира — и закрытые тоже. */
-const tasksOf = async (world: BotWorld, kind: string): Promise<TaskRow[]> => {
+const tasksOf = async (
+  world: SchoolWorld,
+  kind: string,
+): Promise<TaskRow[]> => {
   const rows = (await new JsonFile(
-    join(world.dbDir, DATA_FILES.task),
+    join(world.core.app.fixtures.dbDir, DATA_FILES.task),
   ).read()) as TaskRow[] | undefined;
   return (rows ?? []).filter((row) => row.kind === kind);
 };
 
 /** Записи отзывов окна `campaignId` по файлу отзывов мира. */
-const reviewsIn = async (world: BotWorld, campaignId: string) => {
+const reviewsIn = async (world: SchoolWorld, campaignId: string) => {
   const rows = (await new JsonFile(
-    world.app.fixtures.peerReview.reviews,
+    world.core.app.fixtures.peerReview.reviews,
   ).read()) as { campaignId: string }[] | undefined;
   return (rows ?? []).filter((row) => row.campaignId === campaignId);
 };
 
 /** Андрей отмечает шаг `stepId` в занятии — от своего имени. */
-const completeStep = async (world: BotWorld, stepId: string) => {
-  await startSession(world.app, {
+const completeStep = async (world: SchoolWorld, stepId: string) => {
+  await startSession(world.core.app, {
     studentTelegramId: ANDREY_TG,
     streamId: STREAM,
     studentId: RECORD,
   });
   expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       StreamModuleDef,
       CompleteStepUcDef.command({
         studentId: RECORD,
         streamId: STREAM,
         stepId,
       }),
-      await world.app.userByTelegramId(ANDREY_TG),
+      await world.core.app.userByTelegramId(ANDREY_TG),
       testTrace(),
     ),
   );
 };
 
 /** Андрей проходит всю программу модуля шаг за шагом. */
-const finishProgram = async (world: BotWorld) => {
+const finishProgram = async (world: SchoolWorld) => {
   for (const stepId of PROGRAM_STEPS) await completeStep(world, stepId);
 };
 
@@ -214,8 +215,8 @@ const finishProgram = async (world: BotWorld) => {
  * окно той же судьбы второй раз не открывается. Чтобы итог открыл окно и
  * дела, окно мира убирается из временной копии стенда.
  */
-const forgetAndreyWindow = async (world: BotWorld) => {
-  const file = new JsonFile(world.app.fixtures.peerReview.campaigns);
+const forgetAndreyWindow = async (world: SchoolWorld) => {
+  const file = new JsonFile(world.core.app.fixtures.peerReview.campaigns);
   const rows = (await file.read()) as { uuid: string }[];
   await file.write(rows.filter((row) => row.uuid !== ANDREY_WINDOW));
 };
@@ -225,10 +226,10 @@ const forgetAndreyWindow = async (world: BotWorld) => {
  * Итог — после покоя мира: иначе под нагрузкой реакция «прошёл программу»
  * открывает ментору «Пора поставить итог» уже после итога, и дело висит.
  */
-const finishWithOutcome = async (world: BotWorld) => {
+const finishWithOutcome = async (world: SchoolWorld) => {
   await finishProgram(world);
   await world.settled();
-  await completeStudent(world.app, {
+  await completeStudent(world.core.app, {
     callerTelegramId: MENTOR_TG,
     streamId: STREAM,
     studentId: RECORD,
@@ -237,8 +238,8 @@ const finishWithOutcome = async (world: BotWorld) => {
 };
 
 /** Окно отзывов Андрея: идентификатор кампании по задаче вида `kind`. */
-const campaignIdOf = async (world: BotWorld, kind: string) => {
-  await waitUntil(async () => (await tasksOf(world, kind)).length > 0);
+const campaignIdOf = async (world: SchoolWorld, kind: string) => {
+  await world.settled();
   const [row] = await tasksOf(world, kind);
   if (row === undefined) throw new Error(`нет задачи ${kind}`);
   return row.key;
@@ -246,26 +247,26 @@ const campaignIdOf = async (world: BotWorld, kind: string) => {
 
 /** Отзыв Андрея адресату `recipientId` мимо беседы. */
 const reviewTo = async (
-  world: BotWorld,
+  world: SchoolWorld,
   campaignId: string,
   recipientId: string,
 ) =>
   expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       PeerReviewModuleDef,
       CreateReviewUcDef.command({ campaignId, recipientId, text: REVIEW_TEXT }),
-      await world.app.userByTelegramId(ANDREY_TG),
+      await world.core.app.userByTelegramId(ANDREY_TG),
       testTrace(),
     ),
   );
 
-describe('итог из дела «Пора поставить итог» (BotWorld)', () => {
-  let world: BotWorld;
-  const andrey = () => world.person(ANDREY_TG);
-  const mentor = () => world.person(MENTOR_TG);
+describe('итог из дела «Пора поставить итог» (мир бота)', () => {
+  let world: SchoolWorld;
+  const andrey = () => world.person('andrey');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('outcome-due-e2e');
+    world = await OpenSchoolWorld.create('outcome-due-e2e');
     await forgetAndreyWindow(world);
   });
 
@@ -275,7 +276,7 @@ describe('итог из дела «Пора поставить итог» (BotWo
 
   test('Е-1. последний шаг — ментору одно «Новое дело» (без «прошёл программу») → карточка («⏳ Ждёт») → «🏁 Поставить итог» → «✅ Пройден» → «Да» → «Мои задачи» с заметкой итога, дела итога нет; Андрею «Итог по модулю» со строкой об отзыве', async () => {
     await finishProgram(world);
-    const line = await arrived(mentor(), OUTCOME_CASE);
+    const line = await arrived(world, mentor(), OUTCOME_CASE);
 
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
     expect(line.text).toBe(OUTCOME_CASE);
@@ -289,7 +290,8 @@ describe('итог из дела «Пора поставить итог» (BotWo
     await mentor().press(SET_OUTCOME);
     expect(labelsOf(mentor().last())).toContain(ADVANCED);
     await mentor().press(ADVANCED);
-    const confirm = await mentor().press(YES);
+    const confirm = mentor().place();
+    await mentor().press(YES);
 
     // Ответ на «Да» — правка того же сообщения; последним в чате может быть
     // «Новое дело: отзыв о подопечном» — реакция на тот же итог.
@@ -298,26 +300,28 @@ describe('итог из дела «Пора поставить итог» (BotWo
       .find((l) => l.message_id === confirm.message_id);
     expect(answer?.text).toContain(OUTCOME_SET);
     expect(answer?.text).not.toContain(OUTCOME_HEAD);
-    expect(
-      await settledTaskKinds(world.app, MENTOR_TG, [mentorReview, completable]),
-    ).toEqual([mentorReview, completable]);
+    await world.settled();
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
+      mentorReview,
+      completable,
+    ]);
     expect(await tasksOf(world, outcomeDue)).toMatchObject([
       { key: RECORD, status: 'closed', outcome: 'done' },
     ]);
 
-    const outcome = await arrived(andrey(), STUDY_OUTCOME);
+    const outcome = await arrived(world, andrey(), STUDY_OUTCOME);
     expect(linesWith(andrey(), STUDY_OUTCOME)).toHaveLength(1);
     expect(outcome.text).toContain(REVIEW_LINE);
   });
 });
 
-describe('отзывы делами после итога (BotWorld)', () => {
-  let world: BotWorld;
-  const andrey = () => world.person(ANDREY_TG);
-  const mentor = () => world.person(MENTOR_TG);
+describe('отзывы делами после итога (мир бота)', () => {
+  let world: SchoolWorld;
+  const andrey = () => world.person('andrey');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('outcome-reviews-e2e', { clock: {} });
+    world = await OpenSchoolWorld.create('outcome-reviews-e2e');
     await forgetAndreyWindow(world);
     await finishWithOutcome(world);
   });
@@ -327,7 +331,7 @@ describe('отзывы делами после итога (BotWorld)', () => {
   });
 
   test('Е-2. ментору одно «Новое дело» об отзыве → карточка → «✍️ Написать отзыв» → ввод → текст → «Мои задачи» с «Отзыв отправлен», дела нет; задача done, дело Андрея открыто', async () => {
-    const line = await arrived(mentor(), MENTOR_REVIEW_CASE);
+    const line = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
     expect(linesWith(mentor(), MENTOR_REVIEW_CASE)).toHaveLength(1);
     expect(linesWith(mentor(), OLD_INVITE)).toEqual([]);
 
@@ -342,17 +346,20 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(after).toContain(SENT);
     expect(after).toContain(NOTIFIED);
     expect(after).not.toContain(MENTOR_REVIEW_HEAD);
-    expect(await settledTaskKinds(world.app, MENTOR_TG, [completable])).toEqual(
-      [completable],
-    );
+    await world.settled();
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
+      completable,
+    ]);
     expect(await tasksOf(world, mentorReview)).toMatchObject([
       { status: 'closed', outcome: 'done' },
     ]);
-    expect(await openTaskKinds(world.app, ANDREY_TG)).toEqual([subjectReviews]);
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
+      subjectReviews,
+    ]);
   });
 
   test('Е-3. Андрею одно «Новое дело» об отзывах → карточка «Написано: 0 из 3» → окно → ментору → текст → окно с заметкой → «Назад» — дело «Написано: 1 из 3»; дело ментора не закрыто; написано всем — дела нет', async () => {
-    const line = await arrived(andrey(), ANDREY_REVIEWS_CASE);
+    const line = await arrived(world, andrey(), ANDREY_REVIEWS_CASE);
     expect(linesWith(andrey(), NEW_CASE)).toHaveLength(1);
 
     await toCase(andrey(), line);
@@ -369,47 +376,52 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
     await andrey().press(BACK);
     expect(andrey().last().text).toContain(writtenOf(1));
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
       mentorReview,
       completable,
     ]);
 
     const campaignId = await campaignIdOf(world, subjectReviews);
     await reviewTo(world, campaignId, MARINA_USER);
-    expect(await openTaskKinds(world.app, ANDREY_TG)).toEqual([subjectReviews]);
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
+      subjectReviews,
+    ]);
     await reviewTo(world, campaignId, await thirdRecipient(world, campaignId));
 
-    expect(await settledTaskKinds(world.app, ANDREY_TG, [])).toEqual([]);
+    await world.settled();
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([]);
     expect(await tasksOf(world, subjectReviews)).toMatchObject([
       { status: 'closed', outcome: 'done' },
     ]);
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
       mentorReview,
       completable,
     ]);
   });
 
   test('Е-5. окно закрылось: карточек отзывов нет сразу, задачи открыты, но не в «Моих задачах»; утренняя сводка после старта — обе expired, «Нового дела» нет; «✍️ Написать отзыв» на лежащей карточке — ответ без записи', async () => {
-    const line = await arrived(mentor(), MENTOR_REVIEW_CASE);
-    await arrived(andrey(), ANDREY_REVIEWS_CASE);
+    const line = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
+    await arrived(world, andrey(), ANDREY_REVIEWS_CASE);
     await toCase(mentor(), line);
     const card = mentor().last();
 
-    clockOf(world).advance(7 * DAY + 60 * 60 * 1000);
+    world.core.setNow(world.core.now() + 7 * DAY + 60 * 60 * 1000);
 
     await mentor().say('/tasks');
     expect(mentor().last().text).not.toContain(MENTOR_REVIEW_HEAD);
     await andrey().say('/tasks');
     expect(andrey().last().text).not.toContain('✍️ Написано');
     // Задача ещё открыта до прогона, но в «Моих задачах» её уже нет (К-7).
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([completable]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
+      completable,
+    ]);
     expect(await tasksOf(world, mentorReview)).toMatchObject([
       { status: 'open' },
     ]);
 
     const cases = linesWith(mentor(), NEW_CASE).length;
-    world = await world.restart();
-    expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
+    await world.restart();
+    expectOk(await world.core.app.runJob(TaskModuleDef, RemindTasksJobDef));
     await world.settled();
 
     expect(await tasksOf(world, mentorReview)).toMatchObject([
@@ -421,12 +433,16 @@ describe('отзывы делами после итога (BotWorld)', () => {
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(cases);
 
     const lines = mentor().lines().length;
-    await mentor().tap(buttonData(card, WRITE_REVIEW), card.message_id);
-    await world.settled();
+    const answer = await OpenSchoolWorld.tap(
+      world,
+      mentor(),
+      OpenSchoolWorld.buttonData(card, WRITE_REVIEW),
+      card.message_id,
+    );
     // Карточка — прошлое сообщение: после `/tasks` живой экран другой. Ответ
     // продукта на кнопку прошлого сообщения (`OPEN_SCHOOL_BOT_STALE_ANSWER` бота), новых
     // сообщений нет, отзыв не записан. Живую карточку держит Е-8.
-    expect(world.lastAnswer()).toBe(STALE_ANSWER);
+    expect(answer).toBe(STALE_ANSWER);
     expect(mentor().lines()).toHaveLength(lines);
     expect(
       await reviewsIn(world, await campaignIdOf(world, mentorReview)),
@@ -434,15 +450,15 @@ describe('отзывы делами после итога (BotWorld)', () => {
   });
 
   test('Е-8. живые карточки отзывов, окно закрылось и утренняя сводка прошла: «✍️ Написать отзыв» Андрея и ментора — «⌛ …уже закрыта» с [[Назад]], отзывов нет', async () => {
-    const mentorLine = await arrived(mentor(), MENTOR_REVIEW_CASE);
-    const andreyLine = await arrived(andrey(), ANDREY_REVIEWS_CASE);
+    const mentorLine = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
+    const andreyLine = await arrived(world, andrey(), ANDREY_REVIEWS_CASE);
     await toCase(andrey(), andreyLine);
     expect(andrey().last().text).toContain(writtenOf(0));
     await toCase(mentor(), mentorLine);
     expect(mentor().last().text).toContain(MENTOR_REVIEW_HEAD);
 
-    clockOf(world).advance(7 * DAY + 60 * 60 * 1000);
-    expectOk(await world.app.runJob(TaskModuleDef, RemindTasksJobDef));
+    world.core.setNow(world.core.now() + 7 * DAY + 60 * 60 * 1000);
+    expectOk(await world.core.app.runJob(TaskModuleDef, RemindTasksJobDef));
     // Прогон шлёт сообщения о закрытом окне — ждём покоя до нажатий. Оба не
     // написали — каждому по одному (ревью Ф2, V1: окно не пишется, гонки нет).
     await world.settled();
@@ -456,12 +472,13 @@ describe('отзывы делами после итога (BotWorld)', () => {
     ]);
 
     await andrey().press(WRITE_REVIEWS);
-    expect(world.lastAnswer()).not.toBe(STALE_ANSWER);
+    expect(andrey().answer()).not.toBe(STALE_ANSWER);
     expect(andrey().last().text).toContain(WINDOW_CLOSED);
     expect(rowsOf(andrey().last())).toEqual([[BACK]]);
 
-    await mentor().press(WRITE_REVIEW);
-    expect(world.lastAnswer()).not.toBe(STALE_ANSWER);
+    // Живое место ментора — сообщение о закрытом окне: карточка выше.
+    await mentor().pressIn(MENTOR_REVIEW_HEAD, WRITE_REVIEW);
+    expect(mentor().answer()).not.toBe(STALE_ANSWER);
     expect(mentor().last().text).toContain(WINDOW_CLOSED);
     expect(rowsOf(mentor().last())).toEqual([[BACK]]);
 
@@ -475,15 +492,15 @@ describe('отзывы делами после итога (BotWorld)', () => {
 
 /** Адресат Андрея в окне, кроме ментора и Марины: по адресатам окна. */
 async function thirdRecipient(
-  world: BotWorld,
+  world: SchoolWorld,
   campaignId: string,
 ): Promise<string> {
   const skip = [MENTOR_USER, MARINA_USER];
   const view = expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       PeerReviewModuleDef,
       GetCampaignRecipientsUcDef.command({ campaignId }),
-      await world.app.userByTelegramId(ANDREY_TG),
+      await world.core.app.userByTelegramId(ANDREY_TG),
       testTrace(),
     ),
   );
@@ -492,13 +509,13 @@ async function thirdRecipient(
   return other.userId;
 }
 
-describe('уход и возврат: дела окна «ушёл» (BotWorld)', () => {
-  let world: BotWorld;
-  const andrey = () => world.person(ANDREY_TG);
-  const mentor = () => world.person(MENTOR_TG);
+describe('уход и возврат: дела окна «ушёл» (мир бота)', () => {
+  let world: SchoolWorld;
+  const andrey = () => world.person('andrey');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('outcome-reviews-left-e2e');
+    world = await OpenSchoolWorld.create('outcome-reviews-left-e2e');
   });
 
   afterEach(async () => {
@@ -506,28 +523,29 @@ describe('уход и возврат: дела окна «ушёл» (BotWorld)'
   });
 
   test('Е-4. Андрей покидает учёбу → Андрею «напиши отзыв ментору», ментору «отзыв о подопечном» (карточка — «покинул учёбу»); ментор возвращает Андрея → обе задачи cancelled, карточек нет', async () => {
-    await dropStudent(world.app, {
+    await dropStudent(world.core.app, {
       studentTelegramId: ANDREY_TG,
       streamId: STREAM,
       studentId: RECORD,
     });
-    await arrived(andrey(), ANDREY_LEFT_CASE);
-    const line = await arrived(mentor(), MENTOR_REVIEW_CASE);
+    await arrived(world, andrey(), ANDREY_LEFT_CASE);
+    const line = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
 
     await toCase(mentor(), line);
     expect(mentor().last().text).toContain(MENTOR_LEFT_HEAD);
 
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         ReinstateStudentUcDef.command({ streamId: STREAM, studentId: RECORD }),
-        await world.app.userByTelegramId(MENTOR_TG),
+        await world.core.app.userByTelegramId(MENTOR_TG),
         testTrace(),
       ),
     );
 
-    expect(await settledTaskKinds(world.app, ANDREY_TG, [])).toEqual([]);
-    expect(await settledTaskKinds(world.app, MENTOR_TG, [])).toEqual([]);
+    await world.settled();
+    expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([]);
     expect(await tasksOf(world, mentorReview)).toMatchObject([
       { status: 'closed', outcome: 'cancelled' },
     ]);
@@ -537,12 +555,16 @@ describe('уход и возврат: дела окна «ушёл» (BotWorld)'
   });
 });
 
-describe('выпуск: сверки при старте заводят дела тихо (BotWorld)', () => {
-  let world: BotWorld;
-  const mentor = () => world.person(MENTOR_TG);
+describe('выпуск: сверки при старте заводят дела тихо (мир бота)', () => {
+  let world: SchoolWorld;
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('outcome-reviews-release-e2e');
+    // Окна отзывов самого мира (до `T+5d`) уже закрыты: живое окно — только то,
+    // что открыл тест, иначе сверка заведёт дела и по окнам мира.
+    world = await OpenSchoolWorld.create('outcome-reviews-release-e2e', {
+      at: CORE_EDUCATION_ANCHOR.getTime() + 6 * DAY,
+    });
   });
 
   afterEach(async () => {
@@ -552,47 +574,54 @@ describe('выпуск: сверки при старте заводят дела
   test('Е-6. ждущий итога и живое окно без задач → перезапуск со сверками — задачи трёх видов открыты, «Нового дела» нет, «📋 Мои задачи (2)» у ментора', async () => {
     await finishProgram(world);
     // Запись Марины в мире уже с итогом: возвращаем её в учёбу, итог — заново.
-    await makeStudentActive(world.app, MARINA_RECORD);
-    await completeStudent(world.app, {
+    await makeStudentActive(world.core.app, MARINA_RECORD);
+    await completeStudent(world.core.app, {
       callerTelegramId: MENTOR_TG,
       streamId: STREAM,
       studentId: MARINA_RECORD,
       outcome: 'advanced',
     });
-    expect(
-      await settledTaskKinds(world.app, MENTOR_TG, [mentorReview, outcomeDue]),
-    ).toEqual([mentorReview, outcomeDue]);
-    expect(
-      await settledTaskKinds(world.app, MARINA_TG, [subjectReviews]),
-    ).toEqual([subjectReviews]);
     await world.settled();
-    const cases = (person: BotPerson) => linesWith(person, NEW_CASE).length;
-    const before = [cases(mentor()), cases(world.person(MARINA_TG))];
-    await new JsonFile(join(world.dbDir, DATA_FILES.task)).write([]);
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([]);
-
-    world = await world.restart();
-    expectOk(await world.app.runJob(StreamModuleDef, SyncStudentTasksJobDef));
-    expectOk(
-      await world.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
-    );
-    await world.settled();
-
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toEqual([
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
       mentorReview,
       outcomeDue,
     ]);
-    expect(await openTaskKinds(world.app, MARINA_TG)).toEqual([subjectReviews]);
-    expect([cases(mentor()), cases(world.person(MARINA_TG))]).toEqual(before);
+    expect(await openTaskKinds(world.core.app, MARINA_TG)).toEqual([
+      subjectReviews,
+    ]);
+    const cases = (person: SchoolPerson) => linesWith(person, NEW_CASE).length;
+    const before = [cases(mentor()), cases(world.person('marina'))];
+    await new JsonFile(
+      join(world.core.app.fixtures.dbDir, DATA_FILES.task),
+    ).write([]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([]);
+
+    await world.restart();
+    expectOk(
+      await world.core.app.runJob(StreamModuleDef, SyncStudentTasksJobDef),
+    );
+    expectOk(
+      await world.core.app.runJob(PeerReviewModuleDef, SyncReviewTasksJobDef),
+    );
+    await world.settled();
+
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
+      mentorReview,
+      outcomeDue,
+    ]);
+    expect(await openTaskKinds(world.core.app, MARINA_TG)).toEqual([
+      subjectReviews,
+    ]);
+    expect([cases(mentor()), cases(world.person('marina'))]).toEqual(before);
     await mentor().say('/start');
     expect(labelsOf(mentor().last())).toContain(`${TASKS} (2)`);
   });
 });
 
 /** Файл снимка беседы человека `tg`: имя — sha256 его чата. */
-const conversationFile = (world: BotWorld, tg: number): string =>
+const conversationFile = (world: SchoolWorld, tg: number): string =>
   join(
-    world.conversations,
+    `${world.core.app.fixtures.dbDir}/${OPEN_SCHOOL_BOT_CONVERSATIONS}`,
     `${createHash('sha256').update(String(tg)).digest('hex')}.json`,
   );
 
@@ -601,12 +630,12 @@ type Snapshot = {
   refs: { ref: string; kind: string; label: string }[];
 };
 
-describe('лежащие ссылки прежних уведомлений (BotWorld)', () => {
-  let world: BotWorld;
-  const mentor = () => world.person(MENTOR_TG);
+describe('лежащие ссылки прежних уведомлений (мир бота)', () => {
+  let world: SchoolWorld;
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('outcome-reviews-old-links-e2e');
+    world = await OpenSchoolWorld.create('outcome-reviews-old-links-e2e');
     await forgetAndreyWindow(world);
   });
 
@@ -623,9 +652,9 @@ describe('лежащие ссылки прежних уведомлений (Bot
     screen: string,
     params: Record<string, string>,
     label: string,
-  ): Promise<string> => {
-    const button = buttonData(line, TO_TASK);
-    world = await world.restart();
+  ): Promise<void> => {
+    const button = OpenSchoolWorld.buttonData(line, TO_TASK);
+    await world.restart();
     const file = conversationFile(world, MENTOR_TG);
     const snapshot = (await Bun.file(file).json()) as Snapshot;
     const index = snapshot.refs.findIndex((ref) => ref.ref === button);
@@ -637,40 +666,39 @@ describe('лежащие ссылки прежних уведомлений (Bot
       label,
     } as Snapshot['refs'][number];
     await Bun.write(file, JSON.stringify(snapshot));
-    world = await world.restart();
-    return button;
+    await world.restart();
   };
 
   test('Е-7. ссылка прежнего «Студент прошёл программу» — прогресс студента; ссылка прежнего «Окно отзывов» — окно отзывов (имена экранов прежние)', async () => {
     await finishProgram(world);
-    const line = await arrived(mentor(), OUTCOME_CASE);
-    const button = await oldLink(
+    const line = await arrived(world, mentor(), OUTCOME_CASE);
+    await oldLink(
       line,
       'openSchoolUi/learning/studyProgress',
       { studentId: RECORD },
       '📊 Прогресс студента',
     );
 
-    await mentor().tap(button, line.message_id);
+    await mentor().pressIn(line.text, TO_TASK);
     expect(mentor().last().text).toContain('Андрей');
     expect(mentor().last().text).toContain('JS Core — Поток 2');
 
-    await completeStudent(world.app, {
+    await completeStudent(world.core.app, {
       callerTelegramId: MENTOR_TG,
       streamId: STREAM,
       studentId: RECORD,
       outcome: 'advanced',
     });
-    const review = await arrived(mentor(), MENTOR_REVIEW_CASE);
+    const review = await arrived(world, mentor(), MENTOR_REVIEW_CASE);
     const campaignId = await campaignIdOf(world, mentorReview);
-    const link = await oldLink(
+    await oldLink(
       review,
       'openSchoolUi/peer-review/reviewCampaign',
       { campaignId },
       'Окно отзывов',
     );
 
-    await mentor().tap(link, review.message_id);
+    await mentor().pressIn(review.text, TO_TASK);
     expect(mentor().last().text).toContain(CAMPAIGN_ASK);
     expect(labelsOf(mentor().last())).toContain('Студент — Андрей');
   });

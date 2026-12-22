@@ -11,10 +11,6 @@ import {
   MemoryBotApi,
   TestUpdates,
 } from 'dmg-ui/tg-bot/testing';
-import {
-  DevPersonaBotApi,
-  DevPersonaSwitch,
-} from '../../tests/helpers/dev-persona';
 import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
 import { FileConversationStore } from './file-conversation-store';
 import { OpenSchoolBot } from './open-school-bot';
@@ -22,12 +18,11 @@ import { OPEN_SCHOOL_BOT_RESERVED_COMMANDS } from './open-school-bot.const';
 
 // Сборка `OpenSchoolBot` целиком на подставном порте Bot API и хранилище
 // бесед в файлах: регистрация до приёма, беседа переживает пересборку,
-// битый файл — новая беседа, dev-чат с персоной, лог без данных. Вход `start`
+// битый файл — новая беседа, лог без данных. Вход `start`
 // беседы — главное меню; переход в «🏫 Школа» правит то же сообщение.
 
 const BOT = 7350009000;
 const BOT_ADMIN_UUID = 'ae00f3f6-1392-4b98-b178-41c27e794b7f';
-const DEV_TG = 999_111;
 const NEWCOMER = 424_242;
 const KNOWN = 1001;
 /** Приветствие меню новичка (имя из Telegram — «Тест») и строка «что здесь», общая для всех. */
@@ -158,40 +153,6 @@ describe('OpenSchoolBot: беседа в Telegram', () => {
     expect(logger.records.filter((r) => r.level === 'error')).toEqual([]);
     const raw = await readFile(file, 'utf8');
     expect(() => JSON.parse(raw)).not.toThrow();
-  });
-
-  test('апдейт dev-чата с персоной: ответ и правка — в dev-чате, беседа — по персоне', async () => {
-    const sw = new DevPersonaSwitch(DEV_TG);
-    const persona = sw.current.telegramId;
-    const api = new MemoryBotApi();
-    const { bot } = assemble(new DevPersonaBotApi(api, sw.redirects));
-
-    await bot.receive(sw.substitute(updates.text(DEV_TG, '/start')));
-    await bot.settled();
-
-    const sent = api.journal.filter((call) => call.method === 'sendMessage');
-    expect(sent).toHaveLength(1);
-    expect(sent[0]?.params.chat_id).toBe(DEV_TG);
-    expect(await readFile(fileOf(dir, String(persona)), 'utf8')).toContain(
-      '"version"',
-    );
-    expect(api.chat(persona)).toEqual([]);
-
-    const menu = placeOf(api, DEV_TG);
-    await bot.receive(
-      sw.substitute(
-        updates.press(DEV_TG, button(menu, '🏫 Школа'), menu.message_id),
-      ),
-    );
-    await bot.settled();
-
-    const edits = api.journal.filter(
-      (call) => call.method === 'editMessageText',
-    );
-    expect(edits).toHaveLength(1);
-    expect(edits[0]?.params).toEqual(
-      expect.objectContaining({ chat_id: DEV_TG, message_id: menu.message_id }),
-    );
   });
 
   test('лог без данных: ни telegramId, ни имени, ни текста меню', async () => {

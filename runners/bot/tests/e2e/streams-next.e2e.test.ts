@@ -9,8 +9,11 @@ import {
   WishModuleDef,
 } from '@o-scl/domain/wish/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
-import { waitUntil } from '../helpers/wait-until';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // «Что дальше?» выпускника на беседе. Пути, которых нет ниже:
 // - выпускница: карточка потока → «🤔 Что дальше?» → «🔁 Хочу повторить» →
@@ -40,14 +43,14 @@ const WANTS_NEXT = '🎯 Хочу учиться дальше';
 const CHOSEN_TO_STREAM = '📋 К потоку';
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
 /** `/start` → «🏫 Школа» → «📚 Потоки» → карточка потока 2 → «🤔 Что дальше?». */
-async function openNext(person: BotPerson): Promise<void> {
+async function openNext(person: SchoolPerson): Promise<void> {
   await person.say('/start');
   await person.press('🏫 Школа');
   await person.press('📚 Потоки');
@@ -56,10 +59,10 @@ async function openNext(person: BotPerson): Promise<void> {
 }
 
 /** Свой выбор «что дальше» человека `tg` в потоке 2 — глазами домена. */
-const nextOf = async (world: BotWorld, tg: number) => {
-  const actor = await world.app.userByTelegramId(tg);
+const nextOf = async (world: SchoolWorld, tg: number) => {
+  const actor = await world.core.app.userByTelegramId(tg);
   return expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       StreamModuleDef,
       GetStudentInStreamUcDef.command({ streamId: ACTIVE_STREAM }),
       actor,
@@ -69,12 +72,12 @@ const nextOf = async (world: BotWorld, tg: number) => {
 };
 
 describe('E2E: «Что дальше?» выпускника (беседа)', () => {
-  let world: BotWorld;
-  let marina: BotPerson;
+  let world: SchoolWorld;
+  let marina: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-next-e2e');
-    marina = world.person(MARINA_TG);
+    world = await OpenSchoolWorld.create('streams-next-e2e');
+    marina = world.person('marina');
   });
 
   afterEach(async () => {
@@ -106,9 +109,9 @@ describe('E2E: «Что дальше?» выпускника (беседа)', ()
 
   /** Активные желания человека `tg` — глазами домена: цель-модуль. */
   const activeWishes = async (tg: number) => {
-    const actor = await world.app.userByTelegramId(tg);
+    const actor = await world.core.app.userByTelegramId(tg);
     const wishes = expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         WishModuleDef,
         ListUserWishesUcDef.command({}),
         actor,
@@ -122,9 +125,9 @@ describe('E2E: «Что дальше?» выпускника (беседа)', ()
 
   /** Ментор открывает набор: новый поток модуля `moduleId`. */
   const openEnrollment = async (moduleId: string) => {
-    const mentor = await world.app.userByTelegramId(MENTOR_TG);
+    const mentor = await world.core.app.userByTelegramId(MENTOR_TG);
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         CreateStreamUcDef.command({
           title: 'Новый набор',
@@ -150,14 +153,13 @@ describe('E2E: «Что дальше?» выпускника (беседа)', ()
     await openNext(marina);
 
     await marina.press(WANTS_NEXT);
-    await waitUntil(async () => (await activeWishes(MARINA_TG)).length > 0);
+    await world.settled();
 
     expect(await activeWishes(MARINA_TG)).toEqual([
       { kind: 'module', moduleId: NEXT_MODULE },
     ]);
 
     await openEnrollment(NEXT_MODULE);
-    await waitUntil(() => invitations().length > 0);
     await world.settled();
 
     expect(invitations()).toHaveLength(1);

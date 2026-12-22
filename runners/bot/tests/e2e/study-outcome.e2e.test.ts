@@ -12,9 +12,9 @@ import {
 } from '@o-scl/domain/wish/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { completeStudent, makeStudentActive } from '../helpers/student-fate';
-import { waitUntil } from '../helpers/wait-until';
 
 // Итог модуля на боевой сборке бота:
 // - Д (`studyOutcome`): ментор поставил итог advanced → студенту одно
@@ -59,11 +59,11 @@ const withButton = (lines: readonly BotChatLine[], label: string) =>
 const withText = (lines: readonly BotChatLine[], text: string) =>
   lines.filter((line) => line.text.includes(text));
 
-describe('итог по модулю — студенту (BotWorld)', () => {
-  let world: BotWorld;
+describe('итог по модулю — студенту (мир бота)', () => {
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('study-outcome-e2e');
+    world = await OpenSchoolWorld.create('study-outcome-e2e');
   });
 
   afterEach(async () => {
@@ -75,7 +75,7 @@ describe('итог по модулю — студенту (BotWorld)', () => {
     studentId: string,
     outcome: 'advanced' | 'not_advanced' | 'unfinished',
   ) => {
-    await completeStudent(world.app, {
+    await completeStudent(world.core.app, {
       callerTelegramId: MENTOR_TG,
       streamId: STREAM_ID,
       studentId,
@@ -83,13 +83,14 @@ describe('итог по модулю — студенту (BotWorld)', () => {
     });
   };
 
-  const reopen = (studentId: string) => makeStudentActive(world.app, studentId);
+  const reopen = (studentId: string) =>
+    makeStudentActive(world.core.app, studentId);
 
   /** Выбор «что дальше» записи Марины — глазами домена. */
   const nextOfMarina = async () => {
-    const actor = await world.app.userByTelegramId(MARINA_TG);
+    const actor = await world.core.app.userByTelegramId(MARINA_TG);
     return expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         GetStudentInStreamUcDef.command({ streamId: STREAM_ID }),
         actor,
@@ -100,9 +101,9 @@ describe('итог по модулю — студенту (BotWorld)', () => {
 
   /** Активные желания Марины — цель-модуль. */
   const wishesOfMarina = async () => {
-    const actor = await world.app.userByTelegramId(MARINA_TG);
+    const actor = await world.core.app.userByTelegramId(MARINA_TG);
     return expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         WishModuleDef,
         ListUserWishesUcDef.command({}),
         actor,
@@ -112,19 +113,20 @@ describe('итог по модулю — студенту (BotWorld)', () => {
   };
 
   test('advanced: студенту ровно одно сообщение с кнопкой «Что дальше?»; по нажатию — три выбора и «К потоку»', async () => {
-    const marina = world.person(MARINA_TG);
+    const marina = world.person('marina');
     await reopen(MARINA_STUDENT);
 
     await setOutcome(MARINA_STUDENT, 'advanced');
-    await waitUntil(() => withButton(marina.lines(), WHAT_NEXT).length > 0);
     await world.settled();
+    expect(withButton(marina.lines(), WHAT_NEXT).length).toBeGreaterThan(0);
 
     const notices = withButton(marina.lines(), WHAT_NEXT);
     expect(notices).toHaveLength(1);
     expect(notices[0]?.text).toContain(STREAM_TITLE);
     expect(withText(marina.lines(), CHANGED)).toEqual([]);
 
-    await marina.press(WHAT_NEXT);
+    // После итога пришло и «Новое дело» об отзывах: кнопка — на сообщении выше.
+    await marina.pressIn(STREAM_TITLE, WHAT_NEXT);
 
     expect(marina.last().text).toContain('Что дальше?');
     expect(marina.last().text).toContain(STREAM_TITLE);
@@ -135,13 +137,13 @@ describe('итог по модулю — студенту (BotWorld)', () => {
   });
 
   test('advanced на последнем модуле курса: «🎉 Курс пройден» с кнопкой «Что дальше?»', async () => {
-    const marina = world.person(MARINA_TG);
-    const mentor = await world.app.userByTelegramId(MENTOR_TG);
-    const actor = await world.app.userByTelegramId(MARINA_TG);
+    const marina = world.person('marina');
+    const mentor = await world.core.app.userByTelegramId(MENTOR_TG);
+    const actor = await world.core.app.userByTelegramId(MARINA_TG);
 
     // Ментор открывает поток на последнем модуле, Марина (прошла первый) записывается, поток идёт.
     const stream = expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         CreateStreamUcDef.command({
           title: 'Алгоритмика — Финальный поток',
@@ -154,7 +156,7 @@ describe('итог по модулю — студенту (BotWorld)', () => {
       ),
     );
     const enrollment = expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         EnrollStudentUcDef.command({ streamId: stream.streamId }),
         actor,
@@ -165,7 +167,7 @@ describe('итог по модулю — студенту (BotWorld)', () => {
       throw new Error(`enrollStudent: исход ${enrollment.outcome}`);
     }
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         ActivateStreamUcDef.command({ streamId: stream.streamId }),
         mentor,
@@ -173,14 +175,14 @@ describe('итог по модулю — студенту (BotWorld)', () => {
       ),
     );
 
-    await completeStudent(world.app, {
+    await completeStudent(world.core.app, {
       callerTelegramId: MENTOR_TG,
       streamId: stream.streamId,
       studentId: enrollment.studentId,
       outcome: 'advanced',
     });
-    await waitUntil(() => withButton(marina.lines(), WHAT_NEXT).length > 0);
     await world.settled();
+    expect(withButton(marina.lines(), WHAT_NEXT).length).toBeGreaterThan(0);
 
     const notices = withButton(marina.lines(), WHAT_NEXT);
     expect(notices).toHaveLength(1);
@@ -188,15 +190,15 @@ describe('итог по модулю — студенту (BotWorld)', () => {
   });
 
   test('смена исхода: студенту ещё одно сообщение «итог изменён» с новым исходом и кнопкой «Что дальше?»; прежнее «итог» не повторяется; экран по ссылке показывает актуальный исход', async () => {
-    const marina = world.person(MARINA_TG);
+    const marina = world.person('marina');
     await reopen(MARINA_STUDENT);
     await setOutcome(MARINA_STUDENT, 'advanced');
-    await waitUntil(() => withButton(marina.lines(), WHAT_NEXT).length > 0);
     await world.settled();
+    expect(withButton(marina.lines(), WHAT_NEXT).length).toBeGreaterThan(0);
 
     await setOutcome(MARINA_STUDENT, 'not_advanced');
-    await waitUntil(() => withText(marina.lines(), CHANGED).length > 0);
     await world.settled();
+    expect(withText(marina.lines(), CHANGED).length).toBeGreaterThan(0);
 
     const changed = withText(marina.lines(), CHANGED);
     expect(changed).toHaveLength(1);
@@ -216,17 +218,18 @@ describe('итог по модулю — студенту (BotWorld)', () => {
   });
 
   test('смена исхода сбрасывает выбор «дальше»: желание отменено, выбор — «не решил»', async () => {
-    const marina = world.person(MARINA_TG);
+    const marina = world.person('marina');
     await reopen(MARINA_STUDENT);
     await setOutcome(MARINA_STUDENT, 'advanced');
-    await waitUntil(() => withButton(marina.lines(), WHAT_NEXT).length > 0);
-    await marina.press(WHAT_NEXT);
+    await world.settled();
+    expect(withButton(marina.lines(), WHAT_NEXT).length).toBeGreaterThan(0);
+    await marina.pressIn(STREAM_TITLE, WHAT_NEXT);
     await marina.press(WANTS_NEXT);
-    await waitUntil(async () => (await wishesOfMarina()).length > 0);
+    await world.settled();
+    expect((await wishesOfMarina()).length).toBeGreaterThan(0);
     expect(await nextOfMarina()).toBe('wants_next');
 
     await setOutcome(MARINA_STUDENT, 'not_advanced');
-    await waitUntil(async () => (await wishesOfMarina()).length === 0);
     await world.settled();
 
     expect(await wishesOfMarina()).toEqual([]);

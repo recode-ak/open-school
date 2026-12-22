@@ -1,0 +1,33 @@
+import type { Timestamp } from 'dmg-core';
+import type {
+  TelegramPerson,
+  TelegramPersonData,
+  TelegramWorld,
+} from 'dmg-ui/tg-bot/testing';
+import type { WorldDefinition } from '../worlds';
+import type { TestApp } from './test-app';
+
+/**
+ * Человек мира: имя и id Telegram; `uuid` — запись мира данных, у гостя теста
+ * её нет. `person.uuid` пакета — `testUuid(ключ)`, у школы такого человека нет.
+ */
+export type SchoolPersonData = TelegramPersonData & { readonly uuid?: string };
+
+/** Мир бота школы: `core` — часы и лог, `person(ключ)` — человек, `app` — в `core.app`. */
+export type SchoolWorld = TelegramWorld<TestApp, SchoolPersonData>;
+
+/** Собеседник мира. */
+export type SchoolPerson = TelegramPerson<SchoolPersonData>;
+
+export type SchoolWorldOptions = {
+  /** Мир данных; по умолчанию `core-education`. */
+  readonly world?: string | WorldDefinition;
+  /** Начальные часы; по умолчанию — якорь мира данных. Часы мира стоят: двигает `world.clock` и `core.setNow`. */
+  readonly at?: Timestamp;
+  /** Люди теста, которых нет в мире данных: незнакомцы и новички. */
+  readonly guests?: Readonly<Record<string, TelegramPersonData>>;
+  /** Администраторы `/log_level`. */
+  readonly adminTelegramIds?: readonly number[];
+  /** Dev-аккаунт (`DevMode`): `/persona` и `/clock`; человек мира с этим id — в `guests`. */
+  readonly dev?: number;
+};

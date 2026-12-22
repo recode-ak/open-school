@@ -7,8 +7,11 @@ import {
 import { ListMyTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { LocalZone } from '@o-scl/kernel';
 import { expectOk, testTrace } from 'dmg-core/testing';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
-import type { TestClock } from '../helpers/test-clock';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 import { CORE_EDUCATION_ANCHOR } from '../worlds';
 
 // Пауза в «Моей учёбе» на боевой сборке бота (мир `core-education`) — путь
@@ -20,11 +23,10 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // `frontend/learning/logic/src/take-pause/pause-term.scode.test.ts`, тексты —
 // снимки примеров; правило паузы и тишина обхода — домен.
 // Время — управляемые часы мира: шаг Андрея выдан за 15 дней до якоря, так
-// что `startAt` = якорь − 10 дней — его 5-й день без занятий; обход — на
+// что `at` = якорь − 10 дней — его 5-й день без занятий; обход — на
 // 10-й день (+5 дней), пауза на неделю ещё идёт.
 
 const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2
-const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -65,38 +67,32 @@ const TOLD_DAY = LocalZone.sentenceEnd(
   ),
 );
 
-const labelsOf = (person: BotPerson): string[] =>
+const labelsOf = (person: SchoolPerson): string[] =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
-function clockOf(world: BotWorld): TestClock {
-  const { clock } = world.app;
-  if (clock === undefined) throw new Error('у мира нет часов');
-  return clock;
-}
-
 /** Сколько дел ждёт человека `tg`: чтение модуля задач мимо беседы. */
-const openTasksOf = async (world: BotWorld, tg: number): Promise<number> =>
+const openTasksOf = async (world: SchoolWorld, tg: number): Promise<number> =>
   expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       TaskModuleDef,
       ListMyTasksUcDef.command({}),
-      await world.app.userByTelegramId(tg),
+      await world.core.app.userByTelegramId(tg),
       testTrace(),
     ),
   ).total;
 
 describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
-  const andrey = () => world.person(ANDREY_TG);
-  const mentor = () => world.person(MENTOR_TG);
+  const andrey = () => world.person('andrey');
+  const mentor = () => world.person('dev');
 
   beforeEach(async () => {
-    world = await BotWorld.create('study-pause-e2e', {
-      clock: { startAt: FIFTH_DAY },
+    world = await OpenSchoolWorld.create('study-pause-e2e', {
+      at: FIFTH_DAY,
     });
   });
 
@@ -117,8 +113,10 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
     expect(hub).toContain(`⏸ Ты на паузе по ${LAST_DAY}`);
     expect(hub).toContain(`Учёба: ⏸ На паузе по ${LAST_DAY}`);
 
-    clockOf(world).advance(5 * DAY);
-    expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
+    world.core.setNow(world.core.now() + 5 * DAY);
+    expectOk(
+      await world.core.app.runJob(StreamModuleDef, InactivitySweepJobDef),
+    );
     await world.settled();
     expect(await openTasksOf(world, ANDREY_TG)).toBe(0);
 
@@ -137,8 +135,10 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
     await andrey().press(PAUSE);
     await andrey().press(WEEK);
 
-    clockOf(world).advance(7 * DAY);
-    expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
+    world.core.setNow(world.core.now() + 7 * DAY);
+    expectOk(
+      await world.core.app.runJob(StreamModuleDef, InactivitySweepJobDef),
+    );
     await world.settled();
     expect(andrey().last().text).toContain(
       `📋 Новое дело: пауза в потоке «${STREAM_TITLE}» закончилась.`,
@@ -156,7 +156,9 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
   });
 
   test('дело «Учёба стоит»: обход на 5-й день → «Новое дело» → «▶️ К задаче» → «⏸ Пауза» → «Неделя» → хаб на паузе, дела нет', async () => {
-    expectOk(await world.app.runJob(StreamModuleDef, InactivitySweepJobDef));
+    expectOk(
+      await world.core.app.runJob(StreamModuleDef, InactivitySweepJobDef),
+    );
     await world.settled();
     expect(andrey().last().text).toContain(STALLED_CASE);
 

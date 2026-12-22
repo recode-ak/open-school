@@ -6,17 +6,22 @@ import {
   type DomainError,
   type ReadonlyAr,
   type Result,
+  type Timestamp,
   UserCaller,
 } from 'dmg-core';
-import { type EventBus, type JobReport, Trace } from 'dmg-core/app';
-import type { SettlingBus } from 'dmg-core/testing';
+import {
+  type Clock,
+  type EventBus,
+  type JobReport,
+  JobSchedulePlanner,
+  Trace,
+} from 'dmg-core/app';
 import { testTrace } from 'dmg-core/testing';
 import { getWorld, type WorldDefinition } from '../worlds';
 import { deterministicUuid } from '../worlds/uuid';
 import type { FixturePaths } from './fixture-loader';
 import { cleanupFixtures, loadFixtures } from './fixture-loader';
 import { ForwardedStreamTopics } from './forwarded-stream-topics';
-import { TestClock } from './test-clock';
 
 /**
  * Актор бота в тестах: зарегистрированный пользователь. Гостя регистрирует
@@ -30,7 +35,7 @@ export interface TestApp {
   /** Общая шина событий (та же, что внутри apiApp) — подписки тестов мира */
   eventBus: EventBus;
   /** Та же шина: `delivered()` — реакции на опубликованное доставлены, без пауз */
-  bus: SettlingBus;
+  bus: TestOpenSchoolApp['bus'];
   /** Резолвер `Caller` приложения — субъект команд DMG из stories */
   callers: OpenSchoolCallerResolver;
   /** Порт тем потоков: боевой бот привязывает к нему адаптер, повторная сборка заменяет цель */
@@ -51,8 +56,13 @@ export interface TestApp {
    * приложения; не человек (`UserCaller`) — ошибка теста.
    */
   userByTelegramId(telegramId: number): Promise<TestActor>;
-  /** Управляемые часы — только если заданы опцией `clock` */
-  clock?: TestClock;
+  /** Часы приложения: по ним идут модули, задания и экраны. */
+  now: Clock;
+  /**
+   * Задания, чей срок наступил между `before` и часами приложения, — по
+   * одному, как у боевого планировщика; отказ и сорванные записи — исключение.
+   */
+  runDueJobs(before: Timestamp): Promise<void>;
   /** Пути к временным фикстурам */
   fixtures: FixturePaths;
   /** Дожидается реакций шины, затем удаляет временную директорию с фикстурами */
@@ -60,7 +70,9 @@ export interface TestApp {
 }
 
 /** Якорь мира: `anchorDate` определения (по имени — из реестра) или реальное «сейчас». */
-function worldAnchor(world: string | WorldDefinition = 'core-education'): Date {
+export function worldAnchor(
+  world: string | WorldDefinition = 'core-education',
+): Date {
   const def = typeof world === 'string' ? getWorld(world) : world;
   return def?.anchorDate ?? new Date();
 }
@@ -99,43 +111,24 @@ function worldOrganizerIds(
 }
 
 /**
- * Боевая сборка приложения (`OpenSchoolApp`, D-50) над временной копией фикстур
- * мира: `dbDir` — каталог фикстур, раскладка `<dbDir>/…` та же, что у бота.
- * Репозитории желаний и peer-review и фасад курсов — второй экземпляр над
- * теми же файлами (без кеша): тесты проверяют ими сохранённое состояние.
- *
- * @param tag — метка для временной директории (обычно имя describe-блока)
- * @param world — имя или определение мира (по умолчанию `core-education`)
- * @param opts.clock — управляемые часы; `startAt` (мс или Date) не задан —
- *   старт с якоря мира (`anchorDate`), на который опираются относительные
- *   даты фикстур (`T-2d`). Без опции — реальное время. Подмена глобальна:
- *   `cleanup` возвращает её.
+ * Приложение над уже загруженными фикстурами `fixtures` мира `world`; `ports` —
+ * шина и часы мира бота (`OpenSchoolWorld`), иначе свои.
  */
-export function createTestApp(
-  tag: string | undefined,
-  world: string | WorldDefinition | undefined,
-  opts: { clock: { startAt?: number | Date } },
-): Promise<TestApp & { clock: TestClock }>;
-export function createTestApp(
-  tag?: string,
+export function assembleTestApp(
+  fixtures: FixturePaths,
   world?: string | WorldDefinition,
-): Promise<TestApp>;
-export async function createTestApp(
-  tag?: string,
-  world?: string | WorldDefinition,
-  opts: { clock?: { startAt?: number | Date } } = {},
-): Promise<TestApp> {
-  const fixtures = await loadFixtures(tag, world);
-  // Часы — после загрузки фикстур: сбой загрузки не оставит подмену `now`
-  const clock = opts.clock
-    ? new TestClock(opts.clock.startAt ?? worldAnchor(world))
-    : undefined;
+  ports: ConstructorParameters<typeof TestOpenSchoolApp>[2] = {},
+): TestApp {
   const organizerIds = worldOrganizerIds(world);
   const { app, bus, wishRepo, reviewCampaignRepo, reviewRepo } =
-    new TestOpenSchoolApp(fixtures.dbDir, {
-      mentorIds: worldMentorIds(world),
-      ...(organizerIds ? { organizerIds } : {}),
-    });
+    new TestOpenSchoolApp(
+      fixtures.dbDir,
+      {
+        mentorIds: worldMentorIds(world),
+        ...(organizerIds ? { organizerIds } : {}),
+      },
+      ports,
+    );
 
   // Слот привязывается один раз; сборки бота меняют цель пересылки
   const streamTopics = new ForwardedStreamTopics();
@@ -144,10 +137,23 @@ export async function createTestApp(
   return {
     apiApp: app.apiApp,
     eventBus: app.eventBus,
+    now: app.now,
     bus,
     callers: app.callers,
     streamTopics,
     runJob: (module, job) => app.apiApp.runJob(module, job, Trace.forJob(job)),
+    runDueJobs: async (before) => {
+      const planner = new JobSchedulePlanner();
+      for (const module of app.modules) {
+        for (const job of module.jobs) {
+          if (planner.nextRunAfter(job.schedule, before) > app.now()) continue;
+          const done = await app.apiApp.runJob(module, job, Trace.forJob(job));
+          if (!done.ok) throw new Error(`${job.name}: ${done.error.code}`);
+          const { failed } = done.value;
+          if (failed > 0) throw new Error(`${job.name}: не записано ${failed}`);
+        }
+      }
+    },
     wishRepo,
     reviewCampaignRepo,
     reviewRepo,
@@ -159,17 +165,34 @@ export async function createTestApp(
       }
       return caller;
     },
-    ...(clock ? { clock } : {}),
     fixtures,
     cleanup: async () => {
       // Реакции, пережившие тест, пишут в каталог мира: ждём их до удаления
       try {
         await bus.delivered();
       } finally {
-        // Сбой ожидания не срывает уборку: часы и каталог мира — всегда
-        clock?.restore();
         await cleanupFixtures(fixtures);
       }
     },
   };
+}
+
+/**
+ * Боевая сборка приложения (`OpenSchoolApp`, D-50) над временной копией фикстур
+ * мира: `dbDir` — каталог фикстур, раскладка `<dbDir>/…` та же, что у бота.
+ * Репозитории желаний и peer-review и фасад курсов — второй экземпляр над
+ * теми же файлами (без кеша): тесты проверяют ими сохранённое состояние.
+ *
+ * @param tag — метка для временной директории (обычно имя describe-блока)
+ * @param world — имя или определение мира (по умолчанию `core-education`)
+ * @param opts.clock — часы приложения (порт сборки); нет — системные. Якорь
+ *   относительных дат фикстур (`T-2d`) — `worldAnchor(world)`
+ */
+export async function createTestApp(
+  tag?: string,
+  world?: string | WorldDefinition,
+  opts: { clock?: Clock } = {},
+): Promise<TestApp> {
+  const fixtures = await loadFixtures(tag, world);
+  return assembleTestApp(fixtures, world, opts);
 }
