@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // Прохождение шага на настоящей сборке, студент Андрей (поток 2, один
 // выданный шаг):
@@ -12,7 +16,7 @@ import { type BotPerson, BotWorld } from '../helpers/bot-world';
 // переходы по уровням — код экранов `frontend/learning`; след в истории
 // (D-UI-52) — тесты видов шага и итога.
 
-const STUDENT_TG = 1003; // Андрей: студент потока 2 с одним выданным шагом
+// Андрей: студент потока 2 с одним выданным шагом
 const STREAM_ROW = '🔵 JS Core — Поток 2';
 const PROGRAM_BUTTON = '📖 Программа модуля';
 const COMPLETE = '✅ Выполнено';
@@ -24,17 +28,17 @@ const NEXT_LESSON = '▶️ Следующий урок';
 const FIRST_STEP_BODY = 'рекомендуется объявлять переменные через const';
 const SECOND_STEP_BODY = 'Язык JavaScript имеет динамическую типизацию';
 
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
 describe('E2E: прохождение шага', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('learning-step-e2e');
+    world = await OpenSchoolWorld.create('learning-step-e2e');
   });
 
   afterEach(async () => {
@@ -42,8 +46,8 @@ describe('E2E: прохождение шага', () => {
   });
 
   /** Человек открывает программу потока 2 с карточки потока. */
-  async function openProgram(tg: number): Promise<BotPerson> {
-    const person = world.person(tg);
+  async function openProgram(key: string): Promise<SchoolPerson> {
+    const person = world.person(key);
     await person.say('/start');
     await person.press('🏫 Школа');
     await person.press('📚 Потоки');
@@ -53,8 +57,8 @@ describe('E2E: прохождение шага', () => {
   }
 
   /** Человек начинает занятие из хаба: меню → «🎓 Моя учёба» → «Начать занятие». */
-  async function startSession(tg: number): Promise<BotPerson> {
-    const person = world.person(tg);
+  async function startSession(key: string): Promise<SchoolPerson> {
+    const person = world.person(key);
     await person.say('/start');
     await person.press(STUDY);
     await person.press(START);
@@ -62,7 +66,7 @@ describe('E2E: прохождение шага', () => {
   }
 
   test('студент: шаг программы — только материал: «К текущему шагу» с навигацией, без «Начать занятие» и «Выполнено»', async () => {
-    const student = await openProgram(STUDENT_TG);
+    const student = await openProgram('andrey');
 
     expect(labelsOfLast(student)).toContain(TO_CURRENT);
     await student.press(TO_CURRENT);
@@ -74,7 +78,7 @@ describe('E2E: прохождение шага', () => {
   });
 
   test('студент: «Выполнено» — следующий шаг и итог урока новыми сообщениями; прошлые остаются в беседе без кнопок, с отметкой нажатого (D-UI-52)', async () => {
-    const student = await startSession(STUDENT_TG);
+    const student = await startSession('andrey');
     const first = student.last();
 
     await student.press(COMPLETE);

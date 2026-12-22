@@ -6,9 +6,12 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 import { openTaskKinds } from '../helpers/open-task-kinds';
-import { waitUntil } from '../helpers/wait-until';
 
 // Менторинг на боевой сборке бота (мир `core-education`: Алексей — ментор
 // потока 2, Андрей учится в нём, Марина прошла модуль):
@@ -28,7 +31,6 @@ import { waitUntil } from '../helpers/wait-until';
 // `study-outcome.e2e.test.ts`.
 
 const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
-const ANDREY_TG = 1003; // «Андрей» — учится в потоке 2 (запись `f0f0…`)
 
 const ACTIVE_ROW = '🔵 JS Core — Поток 2';
 const ANDREY_RECORD = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
@@ -54,26 +56,26 @@ const STREAM_OF_CARD = '🔎 Поток';
 /** Сообщение студенту об итоге модуля. */
 const STUDY_OUTCOME = '🎓 Итог по модулю';
 
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
 /** Ряды клавиатуры последнего сообщения: подписи кнопок по рядам. */
-const rowsOfLast = (person: BotPerson) =>
+const rowsOfLast = (person: SchoolPerson) =>
   person.last().keyboard.map((row) => row.map((button) => button.text));
 
 const withText = (lines: readonly BotChatLine[], text: string) =>
   lines.filter((line) => line.text.includes(text));
 
 describe('E2E: менторинг — «Мои потоки», итог, история шагов', () => {
-  let world: BotWorld;
-  let mentor: BotPerson;
+  let world: SchoolWorld;
+  let mentor: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('mentoring-e2e');
-    mentor = world.person(MENTOR_TG);
+    world = await OpenSchoolWorld.create('mentoring-e2e');
+    mentor = world.person('dev');
   });
 
   afterEach(async () => {
@@ -82,9 +84,9 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
 
   /** Запись студента после сценария — глазами ментора потока. */
   const studentRecord = async (studentId: string) => {
-    const owner = await world.app.userByTelegramId(MENTOR_TG);
+    const owner = await world.core.app.userByTelegramId(MENTOR_TG);
     return expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         GetStudentProgressUcDef.command({ studentId }),
         owner,
@@ -94,13 +96,13 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
   };
 
   /** Экран «Мои потоки»: одно нажатие кнопки меню. */
-  const toMyStreams = async (person: BotPerson) => {
+  const toMyStreams = async (person: SchoolPerson) => {
     await person.say('/start');
     await person.press(MENTORING);
   };
 
   /** Карточка студента `name` потока 2: «Студенты», затем «След. ▶️», пока на карточке не он. */
-  const openStudent = async (person: BotPerson, name: string) => {
+  const openStudent = async (person: SchoolPerson, name: string) => {
     for (let step = 0; step < 5 && !person.last().text.includes(name); step++) {
       await person.press(NEXT);
     }
@@ -108,17 +110,14 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
   };
 
   /** Карточка студента `name` потока 2 — с экрана «Мои потоки»: поток, «Студенты», листание до имени. */
-  const toStudentCard = async (person: BotPerson, name: string) => {
+  const toStudentCard = async (person: SchoolPerson, name: string) => {
     await person.press(ACTIVE_ROW);
     await person.press(STUDENTS);
     await openStudent(person, name);
   };
 
-  /** Сообщений «ничего нового» студент не получил: покой мира `world.settled()`. */
-  const quiet = () => world.settled();
-
   test('итог «Не пройден»: подтверждение «Да» и «Нет» (слова — снимок), «Нет» ничего не меняет, «Да» — запись с итогом, карточка следующего студента, студенту ровно одно сообщение об итоге', async () => {
-    const andrey = world.person(ANDREY_TG);
+    const andrey = world.person('andrey');
     await toMyStreams(mentor);
     await toStudentCard(mentor, 'Андрей');
     await mentor.press(OUTCOME);
@@ -132,9 +131,11 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
 
     await mentor.press(UNFINISHED);
     const before = mentor.lines().length;
-    const confirm = await mentor.press(YES);
-    await waitUntil(() => withText(andrey.lines(), STUDY_OUTCOME).length > 0);
-    await quiet();
+    const confirm = mentor.place();
+    await mentor.press(YES);
+    // Покой мира: и «ничего лишнего не придёт»
+    await world.settled();
+    expect(withText(andrey.lines(), STUDY_OUTCOME).length).toBeGreaterThan(0);
 
     expect((await studentRecord(ANDREY_RECORD)).status).toBe('unfinished');
     // Ответ на «Да» — карточка следующего студента на месте подтверждения;
@@ -153,7 +154,7 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     const added = mentor.lines().slice(before);
     expect(added).toHaveLength(1);
     expect(added[0]?.text).toContain(ACTIVE_ROW.slice('🔵 '.length));
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toContain(
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toContain(
       STREAM_TASK_KINDS.completable,
     );
     // «Новое дело» об отзывах приходит независимо (окно отзывов, Т3 Ф6) —
