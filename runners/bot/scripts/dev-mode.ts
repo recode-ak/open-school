@@ -79,7 +79,7 @@ export class DevMode {
     ].join('\n\n');
   }
 
-  /** Полный сдвиг мира и время школы: `/clock` пакета считает от запуска. */
+  /** Сдвиг мира и время школы — для приветствия и лога. */
   clockText(): string | undefined {
     if (this.clock === undefined) return undefined;
     const at = this.clock();
@@ -88,20 +88,19 @@ export class DevMode {
     return `🕰 Часы мира: ${shift}, сейчас ${zone.formatDate(at)} ${zone.formatTime(at)}.`;
   }
 
-  /** Часы пакета поверх сохранённого сдвига; новый сдвиг — в файл, затем догон заданий. */
-  private devClock(saved = 0): DevClock {
-    const clock = new DevClock({
+  /** Часы пакета с сохранённого сдвига; новый сдвиг — в файл, затем догон заданий. */
+  private devClock(shift = 0): DevClock {
+    return new DevClock({
       zone: this.spec.zone,
       logger: this.spec.logger,
-      now: () => this.now() + saved,
-      onShift: async (before) => {
-        const clockOffsetMs = clock.clock() - this.now();
+      now: this.now,
+      shift,
+      onShift: async (before, clockOffsetMs) => {
         const world = { ...this.manifest(), clockOffsetMs };
         writeFileSync(this.worldFile, `${JSON.stringify(world, null, 2)}\n`);
         await this.spec.onShift(before);
       },
     });
-    return clock;
   }
 
   private manifest(): { name?: string; clockOffsetMs?: number } {

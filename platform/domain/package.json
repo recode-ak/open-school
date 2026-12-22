@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@o-scl/kernel": "workspace:*",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.27.2",
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.28.0",
     "valibot": "^1.0.0"
   },
   "exports": {

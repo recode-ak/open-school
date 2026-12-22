@@ -153,7 +153,7 @@ describe('OpenSchoolWorld', () => {
     });
 
     const { user } = await world.core.app.userByTelegramId(1007);
-    expect(world.person('marina').data.uuid).toBe(user.uuid);
+    expect(world.person('marina').uuid).toBe(user.uuid);
     await world.person('stranger').say('/start');
     expect(world.person('stranger').lines()).toHaveLength(1);
   });

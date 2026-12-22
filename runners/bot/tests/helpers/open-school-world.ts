@@ -1,4 +1,5 @@
 import { TEST_SCHOOL } from '@o-scl/assembly';
+import { testUuid } from 'dmg-core/testing';
 import {
   type BotApiCall,
   type BotChatLine,
@@ -72,6 +73,8 @@ export class OpenSchoolWorld {
             dev: devMode,
           }),
         persons: { ...people, ...guests },
+        personUuid: (key, person: SchoolPersonData) =>
+          person.uuid ?? testUuid(key),
         at: options.at ?? worldAnchor(world).getTime(),
         onClock: (app, before) => app.runDueJobs(before),
         cleanup,

@@ -17,7 +17,7 @@
     "@o-scl/fe-profile-chat": "workspace:*",
     "@o-scl/kernel": "workspace:*",
     "@o-scl/ui": "workspace:*",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.50.0"
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.51.0"
   },
   "exports": {
     ".": "./src/index.ts",
