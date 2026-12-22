@@ -1,5 +1,5 @@
 import { UserAr, type UserState } from '@o-scl/domain/user';
-import type { UserSubject } from '@o-scl/domain/user/contract';
+import type { UserSubject, UserView } from '@o-scl/domain/user/contract';
 import { SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
@@ -25,6 +25,13 @@ export const userState = (overrides: Partial<UserState> = {}): UserState => ({
   version: 0,
   ...overrides,
 });
+
+/** Ответ операций о записи: она же без номера и ника Telegram. */
+export const accountOf = ({
+  telegramId: _,
+  nick: _nick,
+  ...account
+}: UserState): UserView => account;
 
 export const adminState = userState({
   uuid: ADMIN_ID,
@@ -71,7 +78,7 @@ export function makeEnv() {
   const asked = { byIds: [] as string[][], filters: [] as unknown[] };
 
   users.findByTelegramId = async (telegramId: number) =>
-    rows().find((u) => u.view().telegramId === telegramId);
+    rows().find((u) => u.telegram().telegramId === telegramId);
   users.findByIds = async (ids: string[]) => {
     asked.byIds.push(ids);
     return rows()
@@ -102,6 +109,6 @@ export function makeEnv() {
     seedSelf,
     asked,
     logs: ctx.logs,
-    stored: (uuid: string) => users.restoredOrThrow(uuid).view(),
+    stored: (uuid: string) => users.restoredOrThrow(uuid).snapshot(),
   };
 }

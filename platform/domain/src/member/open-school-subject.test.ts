@@ -8,8 +8,6 @@ import { OpenSchoolSubject, type SchoolRole } from './open-school-subject';
 const account = (overrides: Partial<UserView> = {}): UserView => ({
   uuid: '11111111-1111-4111-8111-111111111111',
   name: 'Иван',
-  telegramId: 987654,
-  nick: 'ivan_u7',
   roles: ['GUEST'],
   createdAt: 1,
   updatedAt: 1,

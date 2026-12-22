@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 describe('GetUserUc', () => {
-  it('пользователь найден — публичный вид: telegramId, ролей и зоны нет', async () => {
+  it('пользователь найден — публичный вид: номера и ника Telegram, ролей и зоны нет', async () => {
     env.seed(
       userState({ roles: ['MENTOR'], nick: 'ivan', timeZone: 'Asia/Oral' }),
     );
@@ -30,7 +30,6 @@ describe('GetUserUc', () => {
     expect(expectOk(res)).toEqual({
       uuid: MEMBER_ID,
       name: 'Иван',
-      nick: 'ivan',
       createdAt: T0,
     });
   });

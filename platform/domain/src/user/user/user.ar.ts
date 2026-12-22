@@ -25,21 +25,20 @@ export const UserArDef = AggregateDef.define({
 });
 
 /**
- * Вся запись наружу — себе и системе: форма state, даты числами, `version`
- * включена. `view()` не переопределяется.
+ * Учётная запись наружу — себе, системе и администратору: всё, кроме номера и
+ * ника Telegram. Кто человек в Telegram — `telegram()`.
  */
-export const UserView = UserState;
+export const UserView = v.omit(UserState, ['telegramId', 'nick']);
 
 export type UserView = v.InferOutput<typeof UserView>;
 
 /**
- * Человек для чужих глаз: поля показа и дата регистрации.
- * `telegramId`, роли и зона — только во всей записи (`UserView`).
+ * Человек для чужих глаз: поля показа и дата регистрации. Роли и зона — в
+ * учётной записи (`UserView`), ник — операция `getTelegramNicks`.
  */
 export const UserPublicView = v.pick(UserState, [
   'uuid',
   'name',
-  'nick',
   'nameSource',
   'directChannel',
   'createdAt',
@@ -108,14 +107,38 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
     return this.hasRole('ADMIN');
   }
 
-  /** Публичный вид: собирается явно, необязательные поля — только если есть. */
-  publicView(): UserPublicView {
-    const { uuid, name, nick, nameSource, directChannel, createdAt } =
-      this.state;
+  /** Учётная запись: собирается явно, необязательные поля — только если есть. */
+  override view(): UserView {
+    const {
+      uuid,
+      name,
+      nameSource,
+      roles,
+      timeZone,
+      directChannel,
+      createdAt,
+      updatedAt,
+      version,
+    } = this.state;
     return {
       uuid,
       name,
-      ...(nick === undefined ? {} : { nick }),
+      ...(nameSource === undefined ? {} : { nameSource }),
+      roles: [...roles],
+      ...(timeZone === undefined ? {} : { timeZone }),
+      ...(directChannel === undefined ? {} : { directChannel }),
+      createdAt,
+      updatedAt,
+      version,
+    };
+  }
+
+  /** Публичный вид: собирается явно, необязательные поля — только если есть. */
+  publicView(): UserPublicView {
+    const { uuid, name, nameSource, directChannel, createdAt } = this.state;
+    return {
+      uuid,
+      name,
       ...(nameSource === undefined ? {} : { nameSource }),
       ...(directChannel === undefined ? {} : { directChannel }),
       createdAt,

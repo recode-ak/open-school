@@ -1,6 +1,6 @@
 /**
- * Контракт модуля user: агрегат `UserAr`, `UserView` (вся запись) и
- * `UserPublicView` (для чужих глаз), субъект операций `UserSubject`, Def UC,
+ * Контракт модуля user: агрегат `UserAr`, `UserView` (учётная запись) и
+ * `UserPublicView` (для чужих глаз) — без номера и ника Telegram, субъект операций `UserSubject`, Def UC,
  * ошибки, правило имени.
  */
 export { AddRoleToUserUcDef } from './user/uc/add-role-to-user.uc';

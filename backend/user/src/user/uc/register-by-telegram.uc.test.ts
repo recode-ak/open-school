@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { expectOk } from 'dmg-core/testing';
 import { RegisterByTelegramUc } from './register-by-telegram.uc';
-import { asSystem, makeEnv, REQ, T1, userState } from './user-uc.fixture';
+import {
+  accountOf,
+  asSystem,
+  makeEnv,
+  REQ,
+  T1,
+  userState,
+} from './user-uc.fixture';
 
 let env: ReturnType<typeof makeEnv>;
 const uc = () => new RegisterByTelegramUc(env.deps, UserModuleDef);
@@ -22,8 +29,6 @@ describe('RegisterByTelegramUc', () => {
     const view = expectOk(res);
     expect(view).toMatchObject({
       name: 'Гость',
-      telegramId: 777,
-      nick: 'guest_nick',
       roles: ['GUEST'],
       createdAt: T1,
       updatedAt: T1,
@@ -31,6 +36,7 @@ describe('RegisterByTelegramUc', () => {
     expect(env.users.saved).toHaveLength(1);
     expect(env.stored(view.uuid)).toMatchObject({
       telegramId: 777,
+      nick: 'guest_nick',
       roles: ['GUEST'],
     });
   });
@@ -45,7 +51,8 @@ describe('RegisterByTelegramUc', () => {
       REQ,
     );
 
-    expect(expectOk(res)).toEqual(known);
+    expect(expectOk(res)).toEqual(accountOf(known));
+    expect(env.stored(known.uuid)).toEqual(known);
     expect(env.users.saved).toEqual([]);
   });
 });

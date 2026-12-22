@@ -15,7 +15,6 @@ export type UserFilter = {
   readonly role?: UserRole;
   /** Подстрока имени, регистронезависимо. */
   readonly name?: string;
-  readonly telegramId?: number;
   /** Поле и направление `field:dir`. */
   readonly sort?: UserSort;
 };

@@ -11,15 +11,8 @@ import type { PersonVo } from '@o-scl/ui';
 export class ProfilePerson {
   private constructor() {}
 
-  /**
-   * Поля показа профиля и ник; необязательные — только если они есть. Без
-   * аргумента `nick` берётся ник профиля — для экранов, которые ещё не читают
-   * ники сами.
-   */
-  static of(
-    user: UserPublicView,
-    nick: string | undefined = user.nick,
-  ): PersonVo {
+  /** Поля показа профиля и ник; необязательные — только если они есть. */
+  static of(user: UserPublicView, nick?: string): PersonVo {
     return {
       uuid: user.uuid,
       name: user.name,

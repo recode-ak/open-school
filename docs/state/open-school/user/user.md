@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Добавить роль пользователю](addRoleToUser.md), [Моя учётная запись](getMyAccount.md), [Адреса Telegram пользователей](getTelegramAddresses.md), [Получить пользователя](getUser.md), [Учётная запись пользователя](getUserAccount.md), [Найти пользователя по Telegram ID](getUserByTelegramId.md), [Пользователи по списку UUID](getUsersByIds.md), [Список пользователей](listUsers.md), [Зарегистрировать по Telegram](registerByTelegram.md), [Снять роль у пользователя](removeRoleFromUser.md), [Сменить имя](renameUser.md), [Отметить личный канал](setDirectChannel.md), [Сменить часовую зону](setTimeZone.md), [Сверить ник](syncNick.md)
+- ← Работает с агрегатом: [Добавить роль пользователю](addRoleToUser.md), [Моя учётная запись](getMyAccount.md), [Адреса Telegram пользователей](getTelegramAddresses.md), [Ники Telegram пользователей](getTelegramNicks.md), [Получить пользователя](getUser.md), [Учётная запись пользователя](getUserAccount.md), [Найти пользователя по Telegram ID](getUserByTelegramId.md), [Пользователи по списку UUID](getUsersByIds.md), [Список пользователей](listUsers.md), [Зарегистрировать по Telegram](registerByTelegram.md), [Снять роль у пользователя](removeRoleFromUser.md), [Сменить имя](renameUser.md), [Отметить личный канал](setDirectChannel.md), [Сменить часовую зону](setTimeZone.md), [Сверить ник](syncNick.md)
 
 ## Состав
 

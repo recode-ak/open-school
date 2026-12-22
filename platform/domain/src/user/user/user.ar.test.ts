@@ -261,6 +261,51 @@ describe('UserAr.removeRole', () => {
   });
 });
 
+describe('UserAr.view', () => {
+  it('полная запись — всё, кроме номера и ника Telegram', () => {
+    const user = UserAr.restore(
+      stored({
+        roles: ['MENTOR', 'ADMIN'],
+        nick: 'ivan',
+        timeZone: 'Asia/Oral',
+        nameSource: 'given',
+        directChannel: 'blocked',
+      }),
+    );
+
+    expect(user.view()).toStrictEqual({
+      uuid: USER,
+      name: 'Иван',
+      nameSource: 'given',
+      roles: ['MENTOR', 'ADMIN'],
+      timeZone: 'Asia/Oral',
+      directChannel: 'blocked',
+      createdAt: T0,
+      updatedAt: T0,
+      version: 0,
+    });
+  });
+
+  it('необязательных полей в записи нет — нет и ключей', () => {
+    expect(UserAr.restore(stored()).view()).toStrictEqual({
+      uuid: USER,
+      name: 'Иван',
+      roles: ['GUEST'],
+      createdAt: T0,
+      updatedAt: T0,
+      version: 0,
+    });
+  });
+
+  it('роли — копия: правка ответа запись не меняет', () => {
+    const user = UserAr.restore(stored({ roles: ['MENTOR'] }));
+
+    user.view().roles.push('ADMIN');
+
+    expect(user.snapshot().roles).toEqual(['MENTOR']);
+  });
+});
+
 describe('UserAr.telegram', () => {
   it('номер и ник — и больше ничего о человеке', () => {
     const user = UserAr.restore(stored({ nick: 'ivan', roles: ['ADMIN'] }));
@@ -276,7 +321,7 @@ describe('UserAr.telegram', () => {
 });
 
 describe('UserAr.publicView', () => {
-  it('чужим — только поля показа: telegramId, ролей, зоны и версии нет', () => {
+  it('чужим — только поля показа: номера и ника Telegram, ролей, зоны и версии нет', () => {
     const user = UserAr.restore(
       stored({
         roles: ['MENTOR', 'ADMIN'],
@@ -290,14 +335,13 @@ describe('UserAr.publicView', () => {
     expect(user.publicView()).toEqual({
       uuid: USER,
       name: 'Иван',
-      nick: 'ivan',
       nameSource: 'given',
       directChannel: 'blocked',
       createdAt: T0,
     });
   });
 
-  it('нет ника, источника имени и канала — нет и ключей', () => {
+  it('нет источника имени и канала — нет и ключей', () => {
     expect(Object.keys(UserAr.restore(stored()).publicView()).sort()).toEqual([
       'createdAt',
       'name',

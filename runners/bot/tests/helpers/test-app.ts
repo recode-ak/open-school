@@ -34,7 +34,10 @@ import { ForwardedStreamTopics } from './forwarded-stream-topics';
  */
 export type TestActor = UserCaller<OpenSchoolSubject>;
 
-/** От чьего имени тесты читают запись человека целиком. */
+/** Учётная запись человека мира и ник, каким его знает резолвер. */
+export type TestAccount = UserView & { readonly nick?: string };
+
+/** От чьего имени тесты читают учётную запись человека. */
 const SYSTEM = new SystemCaller({
   kind: 'app',
   module: 'open-school-bot-tests',
@@ -69,10 +72,10 @@ export interface TestApp {
    */
   userByTelegramId(telegramId: number): Promise<TestActor>;
   /**
-   * Вся учётная запись человека (ник, роли, версия — чего в субъекте нет),
-   * прочитанная от системы; незнакомый — `undefined`.
+   * Учётная запись человека (роли, версия — чего в субъекте нет), прочитанная
+   * от системы, и его ник рядом; незнакомый — `undefined`.
    */
-  accountOf(telegramId: number): Promise<UserView | undefined>;
+  accountOf(telegramId: number): Promise<TestAccount | undefined>;
   /** Часы приложения: по ним идут модули, задания и экраны. */
   now: Clock;
   /**
@@ -184,7 +187,7 @@ export function assembleTestApp(
     },
     accountOf: async (telegramId) => {
       const trace = testTrace();
-      const caller = await app.callers.resolveByTelegramId(telegramId, trace);
+      const { caller, nick } = await app.callers.recognize(telegramId, trace);
       if (!(caller instanceof UserCaller)) return undefined;
       const account = await app.apiApp.dispatch(
         UserModuleDef,
@@ -193,7 +196,7 @@ export function assembleTestApp(
         trace,
       );
       if (!account.ok) throw new Error(`Нет записи: ${account.error.code}`);
-      return account.value;
+      return { ...account.value, ...(nick === undefined ? {} : { nick }) };
     },
     fixtures,
     cleanup: async () => {

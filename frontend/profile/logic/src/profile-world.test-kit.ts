@@ -40,8 +40,7 @@ import { ProfileTestSet } from './profile-test-set.test-kit';
 // сводка учёбы и списки «веду потоки» и «писал курсы» мир отдаёт как есть: что из них показать, решает код экрана.
 // Ник — не в записи, а отдельным чтением (`getTelegramNicks`): мир хранит ники
 // отдельно (`withNick`). Кто смотрит, определяет субъект контекста. В записи
-// человека есть `telegramId` и роли: на экран они попадать не должны. Имена
-// вымышленные.
+// человека есть роли: на экран они попадать не должны. Имена вымышленные.
 
 /** Данные карточки профиля — как их описывает Def экрана. */
 export type ProfileData = DataOf<typeof ProfileScreenDef>;
@@ -53,11 +52,10 @@ export const VIEWER = '00000000-0000-4000-8000-0000000c0002';
 /** День регистрации человека мира: 01.06.2026 10:00 UTC. */
 export const CREATED_AT = Date.UTC(2026, 5, 1, 10);
 
-/** Запись человека мира: пригодное имя, Telegram-идентификатор и роли; ник — отдельно, `withNick`. */
+/** Запись человека мира: пригодное имя и роли; ник — отдельно, `withNick`. */
 export const personOf = (extra: Partial<UserView> = {}): UserView => ({
   uuid: OWNER,
   name: 'Марина Иванова',
-  telegramId: 424_242,
   roles: ['GUEST'],
   nameSource: 'given',
   createdAt: CREATED_AT,

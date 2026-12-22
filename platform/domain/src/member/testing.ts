@@ -28,7 +28,6 @@ export function openSchoolSubject({
     account: {
       name: 'Иван',
       ...person,
-      telegramId: 1,
       roles,
       createdAt: 0,
       updatedAt: 0,

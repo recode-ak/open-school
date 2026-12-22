@@ -3,6 +3,7 @@ import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { ListUsersUc } from './list-users.uc';
 import {
+  accountOf,
   asAdmin,
   MEMBER_ID,
   makeEnv,
@@ -30,7 +31,6 @@ describe('ListUsersUc', () => {
       limit: 5,
       role: 'MENTOR',
       name: 'ив',
-      telegramId: 111,
       sort: 'name:asc',
     } as const;
 
@@ -38,7 +38,7 @@ describe('ListUsersUc', () => {
 
     expect(env.asked.filters).toEqual([filter]);
     expect(expectOk(res).map((u) => u.uuid)).toEqual([MEMBER_ID, OTHER_ID]);
-    expect(expectOk(res)[0]).toEqual(ivan);
+    expect(expectOk(res)[0]).toEqual(accountOf(ivan));
   });
 
   it('пустой вход — limit 20 и сортировка createdAt:desc по умолчанию', async () => {

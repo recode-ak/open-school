@@ -11,7 +11,6 @@ import {
   type Identified,
   type OperationRef,
   type PersonCaller,
-  type Result,
   SystemCaller,
   UserCaller,
 } from 'dmg-core';
@@ -56,7 +55,9 @@ export class OpenSchoolCallerResolver {
       this.system,
       trace,
     );
-    return this.personOf(res, 'user.getUserAccount');
+    return res.ok
+      ? this.personOf(res.value)
+      : this.guestOf(res.error, 'user.getUserAccount');
   }
 
   /** Тот же разбор по telegramId (вход бота). */
@@ -79,27 +80,30 @@ export class OpenSchoolCallerResolver {
       this.system,
       trace,
     );
-    const caller = this.personOf(res, 'user.getUserByTelegramId');
-    return res.ok && res.value.nick !== undefined
-      ? { caller, nick: res.value.nick }
-      : { caller };
+    if (!res.ok) {
+      return { caller: this.guestOf(res.error, 'user.getUserByTelegramId') };
+    }
+    const { account, nick } = res.value;
+    const caller = this.personOf(account);
+    return nick === undefined ? { caller } : { caller, nick };
   }
 
-  /** Разбор результата чтения пользователя: `Ok` → человек, `NOT_FOUND` → гость. */
-  private personOf<E extends { code: string }>(
-    res: Result<UserView, E>,
-    uc: string,
-  ): PersonCaller<OpenSchoolSubject> {
-    if (!res.ok) {
-      if (res.error.code === UserErrors.NOT_FOUND.code)
-        return new GuestCaller();
-      throw new Error(`Резолвер Caller: ${uc} вернул ${res.error.code}`);
-    }
+  /** Человек по учётной записи и списку школы. */
+  private personOf(account: UserView): UserCaller<OpenSchoolSubject> {
     return new UserCaller(
       OpenSchoolSubject.of({
-        account: res.value,
-        school: this.roster.rolesOf(res.value.uuid),
+        account,
+        school: this.roster.rolesOf(account.uuid),
       }),
     );
+  }
+
+  /** Отказ чтения пользователя: `NOT_FOUND` → гость, прочий — исключение. */
+  private guestOf(
+    error: { readonly code: string },
+    uc: string,
+  ): GuestCaller<OpenSchoolSubject> {
+    if (error.code === UserErrors.NOT_FOUND.code) return new GuestCaller();
+    throw new Error(`Резолвер Caller: ${uc} вернул ${error.code}`);
   }
 }

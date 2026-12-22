@@ -116,13 +116,6 @@ new RepoContract<UserAr, UserState, UserRepo>({
       on: 'real',
     },
     {
-      name: 'findAll: telegramId',
-      rows: six(),
-      ask: (repo) => repo.findAll({ telegramId: 123 }),
-      expect: [U1],
-      on: 'real',
-    },
-    {
       name: 'findAll: sort createdAt:asc',
       rows: six(),
       ask: (repo) => repo.findAll({ sort: 'createdAt:asc' }),
@@ -180,7 +173,6 @@ new RepoContract<UserAr, UserState, UserRepo>({
         repo.findAll({
           role: 'MENTOR',
           name: 'борис',
-          telegramId: 333,
           sort: 'createdAt:asc',
           limit: 5,
         }),

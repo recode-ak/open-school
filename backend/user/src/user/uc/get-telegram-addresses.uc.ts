@@ -31,7 +31,7 @@ export class GetTelegramAddressesUc extends UseCaseFromDef<
     const users = await this.resolve.users.findByIds(userIds);
     const byUuid = new Map(users.map((user) => [user.uuid, user]));
     const addresses = userIds.flatMap((userId) => {
-      const telegramId = byUuid.get(userId)?.view().telegramId;
+      const telegramId = byUuid.get(userId)?.telegram().telegramId;
       return telegramId === undefined ? [] : [{ userId, telegramId }];
     });
     return ok({ addresses });

@@ -5,19 +5,22 @@ import { UserErrors } from '../user.errors';
 import { UserState } from '../user.state';
 
 /**
- * Вся запись по telegramId — только системе: так резолвер `Caller` узнаёт,
- * кто пишет боту. Нет пользователя — `USER_NOT_FOUND` с telegramId.
+ * Учётная запись по telegramId — только системе: так резолвер `Caller` узнаёт,
+ * кто пишет боту. Ник — рядом с записью, для сверки с Telegram. Нет пользователя — `USER_NOT_FOUND` с telegramId.
  */
 export const GetUserByTelegramIdUcDef = UseCaseDef.define({
   name: 'getUserByTelegramId',
   label: 'Найти пользователя по Telegram ID',
   description:
-    'Вся запись пользователя по telegramId — для системы; нет пользователя — USER_NOT_FOUND.',
+    'Учётная запись пользователя по telegramId и его ник — для системы; нет пользователя — USER_NOT_FOUND.',
   type: 'query',
   aggregate: UserArDef,
   callers: ['system'],
   policy: allowAll,
   input: v.object({ telegramId: UserState.entries.telegramId }),
-  output: UserView,
+  output: v.object({
+    account: v.pipe(UserView, v.description('Учётная запись пользователя')),
+    nick: UserState.entries.nick,
+  }),
   errors: [UserErrors.NOT_FOUND],
 });

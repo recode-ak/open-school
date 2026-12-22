@@ -34,7 +34,6 @@ const UNKNOWN = '33333333-3333-4333-8333-333333333333';
 const viewOf = (overrides: Partial<UserView> = {}): UserView => ({
   uuid: KNOWN.uuid,
   name: KNOWN.name,
-  telegramId: 1,
   roles: ['GUEST'],
   createdAt: 1,
   updatedAt: 1,
@@ -151,14 +150,22 @@ describe('OpenSchoolCallerResolver: вызов getUserAccount (подмена ap
   });
 
   test('роли школы — из переданного списка, оба входа', async () => {
-    const view = viewOf();
-    const resolver = new OpenSchoolCallerResolver(
-      { dispatch: async () => ok(view) } as never,
-      new SchoolRoster([KNOWN.uuid], [KNOWN.uuid]),
-    );
+    const roster = new SchoolRoster([KNOWN.uuid], [KNOWN.uuid]);
+    const resolverWith = (answer: unknown) =>
+      new OpenSchoolCallerResolver(
+        { dispatch: async () => ok(answer) } as never,
+        roster,
+      );
 
-    const byId = (await resolver.resolve(KNOWN.uuid, testTrace())).subject();
-    const byTg = (await resolver.resolveByTelegramId(1, testTrace())).subject();
+    const byId = (
+      await resolverWith(viewOf()).resolve(KNOWN.uuid, testTrace())
+    ).subject();
+    const byTg = (
+      await resolverWith({ account: viewOf() }).resolveByTelegramId(
+        1,
+        testTrace(),
+      )
+    ).subject();
 
     for (const subject of [byId, byTg]) {
       expect(subject?.isSchoolMentor()).toBe(true);
@@ -196,13 +203,13 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
       new SchoolRoster([], []),
     );
 
-  const view = viewOf({ roles: ['MENTOR'] });
+  const found = { account: viewOf({ roles: ['MENTOR'] }) };
 
   test('getUserByTelegramId — от SystemCaller с тем же следом; найден — UserCaller', async () => {
     const calls: Call[] = [];
     const trace = testTrace();
 
-    const caller = await resolverOver(ok(view), calls).resolveByTelegramId(
+    const caller = await resolverOver(ok(found), calls).resolveByTelegramId(
       1,
       trace,
     );
@@ -252,7 +259,7 @@ describe('OpenSchoolCallerResolver.recognize', () => {
 
   test('знакомый с ником — вызывающий и ник рядом, одно чтение', async () => {
     const { resolver, dispatch } = recognizerOver(
-      ok(viewOf({ nick: 'known_nick' })),
+      ok({ account: viewOf(), nick: 'known_nick' }),
     );
 
     const { caller, nick } = await resolver.recognize(1, testTrace());
@@ -265,7 +272,7 @@ describe('OpenSchoolCallerResolver.recognize', () => {
   });
 
   test('знакомый без ника — ника нет', async () => {
-    const { resolver } = recognizerOver(ok(viewOf()));
+    const { resolver } = recognizerOver(ok({ account: viewOf() }));
 
     const known = await resolver.recognize(1, testTrace());
 

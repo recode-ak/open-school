@@ -61,6 +61,6 @@ describe('createUserModule', () => {
 
     await Promise.all([register(), register()]);
 
-    expect(await repo.findAll({ telegramId: 501 })).toHaveLength(1);
+    expect(await repo.findAll()).toHaveLength(1);
   });
 });

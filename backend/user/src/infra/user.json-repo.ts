@@ -95,12 +95,9 @@ export class UserJsonRepo
 
   /** Записи по фильтру и в порядке сортировки; лимит применяет вызывающий. */
   private async matching(filter: UserFilter): Promise<Row[]> {
-    const { role, name, telegramId, sort } = filter;
+    const { role, name, sort } = filter;
     let rows = await this.rows();
     if (role !== undefined) rows = rows.filter((r) => r.roles.includes(role));
-    if (telegramId !== undefined) {
-      rows = rows.filter((r) => r.telegramId === telegramId);
-    }
     if (name !== undefined) {
       const wanted = name.toLowerCase();
       rows = rows.filter((r) => r.name.toLowerCase().includes(wanted));

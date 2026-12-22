@@ -6,14 +6,14 @@ import { UserState } from '../user.state';
 
 /**
  * Профиль пользователя по UUID — для UI и других модулей: открыт всем, поэтому
- * отдаёт только публичный вид. Вся запись — `getMyAccount` (своя) и
+ * отдаёт только публичный вид. Учётная запись — `getMyAccount` (своя) и
  * `getUserAccount` (системе). Нет пользователя — `USER_NOT_FOUND` из `load`.
  */
 export const GetUserUcDef = UseCaseDef.define({
   name: 'getUser',
   label: 'Получить пользователя',
   description:
-    'Публичный профиль пользователя по UUID — без telegramId, ролей и зоны; нет пользователя — USER_NOT_FOUND.',
+    'Публичный профиль пользователя по UUID — без номера и ника Telegram, ролей и зоны; нет пользователя — USER_NOT_FOUND.',
   type: 'query',
   aggregate: UserArDef,
   callers: ['guest', 'user', 'system'],
