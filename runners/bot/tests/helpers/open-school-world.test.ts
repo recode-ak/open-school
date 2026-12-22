@@ -113,6 +113,24 @@ describe('OpenSchoolWorld', () => {
     expect(ran).not.toContain('remindTasks');
   });
 
+  test('экран считает по часам мира: «Ждёт» растёт вместе с ними', async () => {
+    world = await OpenSchoolWorld.create('open-school-world-screen', {
+      world: 'organizer-tasks',
+    });
+    const organizer = world.person('school-organizer');
+    const waiting = async () => {
+      await organizer.say('/tasks');
+      return /Ждёт: (\d+) дн\./.exec(organizer.place().text)?.[1];
+    };
+
+    await world.clock('+1d');
+    const first = Number(await waiting());
+    await world.clock('+2d');
+
+    expect(first).toBeGreaterThan(0);
+    expect(Number(await waiting())).toBe(first + 2);
+  });
+
   test('люди: uuid — из мира данных; незнакомец — `guests`', async () => {
     world = await OpenSchoolWorld.create('open-school-world-people', {
       guests: { stranger: { telegram: 424_242, name: 'Незнакомец' } },
