@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/user/getUserByTelegramId`
 
-Профиль пользователя по telegramId; нет пользователя — USER_NOT_FOUND.
+Вся запись пользователя по telegramId — для системы; нет пользователя — USER_NOT_FOUND.
 
 Код: `platform/domain/src/user/user/uc/get-user-by-telegram-id.uc.ts`, `backend/user/src/user/uc/get-user-by-telegram-id.uc.ts`
 
@@ -16,7 +16,7 @@
 ## Свойства
 
 - `type`: query
-- `callers`: guest, user, system
+- `callers`: system
 - `policy`: без ограничений
 
 ### `input`

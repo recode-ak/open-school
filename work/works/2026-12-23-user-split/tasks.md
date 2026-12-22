@@ -23,7 +23,7 @@
 - [x] Бриф — [2-entry.md](./briefs/2-entry.md) (Opus)
 - [x] `registerByTelegram`, сверка номера у новой записи в хранилище, `getUserByTelegramId`, `listUsers` (Opus)
 - [x] `TelegramGuests` без администратора, повтор проигравшей регистрации; `BOT_ADMIN_UUID` удалён, в том числе из `README.md` (Opus)
-- [ ] Удаление сообщества и `communityChat`; D-DEBT-20, C-DEBT-100 — сузить, снять в Ф4 (Sonnet)
+- [x] Удаление сообщества и `communityChat`; D-DEBT-20, C-DEBT-100 — сузить, снять в Ф4 (Sonnet)
 - [ ] Сдача
 - [ ] Ревью (Opus)
 

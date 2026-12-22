@@ -6,8 +6,6 @@ import { GetUserUcDef } from './user/uc/get-user.uc';
 import { GetUserAccountUcDef } from './user/uc/get-user-account.uc';
 import { GetUserByTelegramIdUcDef } from './user/uc/get-user-by-telegram-id.uc';
 import { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
-import { JoinCommunityUcDef } from './user/uc/join-community.uc';
-import { LeaveCommunityUcDef } from './user/uc/leave-community.uc';
 import { ListUsersUcDef } from './user/uc/list-users.uc';
 import { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
 import { RemoveRoleFromUserUcDef } from './user/uc/remove-role-from-user.uc';
@@ -35,8 +33,6 @@ export const UserModuleDef = ModuleDef.define({
     GetUserAccountUcDef,
     GetUserByTelegramIdUcDef,
     GetUsersByIdsUcDef,
-    JoinCommunityUcDef,
-    LeaveCommunityUcDef,
     ListUsersUcDef,
     RegisterByTelegramUcDef,
     RemoveRoleFromUserUcDef,

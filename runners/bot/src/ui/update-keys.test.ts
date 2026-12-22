@@ -8,7 +8,6 @@ import { UpdateKeys } from './update-keys';
 
 const PERSON = 1001;
 const GROUP = -100_123;
-const COMMUNITY = -100_123_456_789;
 const STUDENT_GROUP = -100_555_000_111;
 const FOREIGN = -1_007_777_777_777;
 const FROM = { id: PERSON, is_bot: false, first_name: 'Тест' };
@@ -16,7 +15,7 @@ const FROM = { id: PERSON, is_bot: false, first_name: 'Тест' };
 const updates = new TestUpdates();
 
 const chatOf = (update: unknown) =>
-  UpdateKeys.chat(update, String(COMMUNITY), String(STUDENT_GROUP));
+  UpdateKeys.chat(update, String(STUDENT_GROUP));
 
 /** Нажатие на inline-сообщении: чата в апдейте нет. */
 const inlinePress = () => ({
@@ -54,14 +53,6 @@ describe('UpdateKeys.chat: ключ очереди', () => {
   });
 
   test.each([
-    ['chat_member', () => updates.joined(COMMUNITY, PERSON, PERSON)],
-    ['my_chat_member', () => updates.botAdded(COMMUNITY, PERSON)],
-    ['chat_join_request', () => updates.joinRequest(COMMUNITY, PERSON)],
-  ])('%s группы сообщества — ключ chat.id группы', (_, make) => {
-    expect(chatOf(make())).toBe(COMMUNITY);
-  });
-
-  test.each([
     [
       'chat_member: вступил',
       () => updates.joined(STUDENT_GROUP, PERSON, PERSON),
@@ -95,22 +86,19 @@ describe('UpdateKeys.chat: ключ очереди', () => {
     expect(chatOf(make())).toBeUndefined();
   });
 
-  test.each([
-    ['группа сообщества', COMMUNITY],
-    ['группа студентов', STUDENT_GROUP],
-  ])(
-    'id группы (%s) сравнивается точно: соседний и обратный id — без очереди',
-    (_, group) => {
-      expect(chatOf(updates.joined(group - 1, PERSON, PERSON))).toBeUndefined();
-      expect(chatOf(updates.joined(-group, PERSON, PERSON))).toBeUndefined();
-    },
-  );
+  test('id группы студентов сравнивается точно: соседний и обратный id — без очереди', () => {
+    expect(
+      chatOf(updates.joined(STUDENT_GROUP - 1, PERSON, PERSON)),
+    ).toBeUndefined();
+    expect(
+      chatOf(updates.joined(-STUDENT_GROUP, PERSON, PERSON)),
+    ).toBeUndefined();
+  });
 
-  test('текст в группе школы — ключ той же группы, как у участников', () => {
-    expect([
-      chatOf(updates.groupText(COMMUNITY, PERSON, 'привет')),
-      chatOf(updates.groupText(STUDENT_GROUP, PERSON, 'привет')),
-    ]).toEqual([COMMUNITY, STUDENT_GROUP]);
+  test('текст в группе студентов — ключ той же группы, как у участников', () => {
+    expect(chatOf(updates.groupText(STUDENT_GROUP, PERSON, 'привет'))).toBe(
+      STUDENT_GROUP,
+    );
   });
 
   test('не апдейт и непригодная форма — без ключа, не бросает', () => {

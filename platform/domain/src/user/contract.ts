@@ -13,8 +13,6 @@ export { GetUserUcDef } from './user/uc/get-user.uc';
 export { GetUserAccountUcDef } from './user/uc/get-user-account.uc';
 export { GetUserByTelegramIdUcDef } from './user/uc/get-user-by-telegram-id.uc';
 export { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
-export { JoinCommunityUcDef } from './user/uc/join-community.uc';
-export { LeaveCommunityUcDef } from './user/uc/leave-community.uc';
 export { ListUsersUcDef, UserSort } from './user/uc/list-users.uc';
 export { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
 export { RemoveRoleFromUserUcDef } from './user/uc/remove-role-from-user.uc';
@@ -28,7 +26,6 @@ export { UserAr } from './user/user.ar';
 export { UserErrors } from './user/user.errors';
 /** Форма субъекта операций — карте и операциям `backend/user`. */
 export type { UserSubject } from './user/user.policy';
-export { type UserCommunity, UserCommunityName } from './user/user.state';
 /**
  * Правило имени: схема сырого имени (скрипт приведения записей) и имя по
  * умолчанию (регистрация, экран профиля).

@@ -15,14 +15,14 @@
 ## Свойства
 
 - `type`: query
-- `callers`: guest, user, system
-- `policy`: без ограничений
+- `callers`: user
+- `policy`: `canListUsers` — Администратор видит список людей; отказ: «Список людей видит только администратор»
 
 ### `input`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `limit` | integer | нет | Сколько пользователей вернуть |
+| `limit` | integer | нет | Сколько пользователей вернуть, не больше 100 |
 | `role` | "GUEST" \| "SUBSCRIBER" \| "MENTOR" \| "AUTHOR" \| "ADMIN" | нет | Роль пользователя |
 | `name` | string | нет | Подстрока имени |
 | `telegramId` | integer | нет | telegramId пользователя |

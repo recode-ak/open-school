@@ -201,7 +201,6 @@ if (config.adminTelegramIds.length > 0) {
 // `/log_level` → беседа.
 UpdateDispatcher.install(bot, {
   bot: openSchoolBot,
-  communityChat: String(app.school.communityGroup.id),
   studentChat: String(app.school.studentGroup.id),
   logger,
   admin: new LogLevelCommand({

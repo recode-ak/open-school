@@ -97,13 +97,13 @@
 - **Триггер:** `task/tasks.json` больше ~2 000 записей или 1 МБ; жалоба на задержку главного меню. Постоянного датчика у порога нет, лог сверки пишется только при изменениях. Замер — проверкой выпуска с Т3 ([release-check.md](../../guides/testing/release-check.md), «Не проверено на проде»): размер `task/tasks.json` и открытые задачи по видам после первой сверки, только чтение, data-keeper; следующий выпуск с новым видом дела — та же строка
 - **Критерий снятия:** открытые задачи человека читаются без разбора всего файла (индекс открытых, отдельное хранение закрытых или срок хранения закрытых с чисткой сверками владельцев — `sync-organizer-tasks`, `sync-questionnaire-tasks`, `sync-student-tasks`, `sync-review-tasks`); признака в Месте нет
 
-### C-DEBT-100: `listUsers` и `getUserByTelegramId` отдают гостю всю запись
-- **Место:** `platform/domain/src/user/user/uc/list-users.uc.ts`, `platform/domain/src/user/user/uc/get-user-by-telegram-id.uc.ts` — `callers` с `guest`, `allowAll`, выход — вся запись (`UserView`: `telegramId`, роли, зона); у `listUsers` нет потолка `limit` и есть фильтр по `telegramId`
+### C-DEBT-100: `listUsers` и `getUserByTelegramId` отдают всю запись
+- **Место:** `platform/domain/src/user/user/uc/list-users.uc.ts`, `platform/domain/src/user/user/uc/get-user-by-telegram-id.uc.ts` — выход — вся запись (`UserView`: `telegramId`, роли, зона); `listUsers` открыт администратору и фильтрует по `telegramId`, `getUserByTelegramId` — системе
 - **Признак:** `output: (v\.array\()?UserView`
 - **Корень:** `platform/domain/src/user/user/uc/{list-users,get-user-by-telegram-id}.uc.ts`
-- **Причина:** та же, что у снятого C-DEBT-79 (один вид на все чтения): работа `work/archive/2026-12-12-user-public-view/work.md` закрыла `getUser` и `getUsersByIds`, эти два — за её рамкой (ревью: security-auditor, находка 1). Сейчас вызывающих с канала нет: `listUsers` зовут ручной вызов (`dmg-core call`), `getUserByTelegramId` — резолвер бота от системы; гостевой вход — наследие «вход бота для незарегистрированного гостя». Открыто у product: нужен ли заместителю (`DelegateCaller`, только чтение) доступ к своей записи принципала через `getMyAccount` (`personal`), и помечать ли `telegramId` `F.sensitive`.
+- **Причина:** та же, что у снятого C-DEBT-79 (один вид на все чтения): работа `work/archive/2026-12-12-user-public-view/work.md` закрыла `getUser` и `getUsersByIds`, эти два — за её рамкой. Вызывающих с канала нет: `listUsers` зовут вручную (`dmg-core call`), `getUserByTelegramId` — резолвер бота от системы. Открыто у product: нужен ли заместителю (`DelegateCaller`, только чтение) доступ к своей записи принципала через `getMyAccount` (`personal`), и помечать ли `telegramId` `F.sensitive`.
 - **Триггер:** web-канал, внешний API или любой транспорт с прямым вызовом UC по имени — тот же, что был у C-DEBT-79
-- **Критерий снятия:** `listUsers` и `getUserByTelegramId` гостю и пользователю недоступны (`callers: ['system']`) или отдают публичный вид; у `listUsers` есть потолок `limit`; признака в Месте нет
+- **Критерий снятия:** `listUsers` — только администратору, `getUserByTelegramId` — только системе, вся запись наружу не выходит: признака в Месте нет. Снимается в Ф4 работы «Общее о человеке — отдельно от школьного» (`work/works/2026-12-23-user-split`)
 
 ### C-DEBT-110: пути машины автора в `video-summarizer`
 - **Место:** `authoring/video-summarizer/src/*.ts` — каталоги видео модуля 1 заданы абсолютными путями домашнего каталога автора (вывод — уже от каталога пакета)

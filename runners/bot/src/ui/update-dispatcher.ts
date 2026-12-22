@@ -9,8 +9,8 @@ import { UpdateKeys } from './update-keys';
 /**
  * Единая дверь приёма апдейтов бота. В слоте очереди чата: dev-режим, если он
  * есть, — ответ своей команды, апдейт (от персоны или как есть) или отказ;
- * затем `/log_level` по принятому апдейту, затем беседа. Очереди групп
- * сообщества и студентов независимы, у прочих групп очереди нет. Ответ
+ * затем `/log_level` по принятому апдейту, затем беседа. Состав группы
+ * студентов — в очереди этой группы, у состава прочих групп очереди нет. Ответ
  * `/log_level` идёт в чат исходного апдейта.
  */
 export class UpdateDispatcher {
@@ -37,11 +37,7 @@ export class UpdateDispatcher {
 
   /** Бросок беседы (по её контракту недостижим) уходит вызывающему. */
   async receive(update: unknown): Promise<void> {
-    const chat = UpdateKeys.chat(
-      update,
-      this.spec.communityChat,
-      this.spec.studentChat,
-    );
+    const chat = UpdateKeys.chat(update, this.spec.studentChat);
     const task = () => this.handle(update, chat);
     await (chat === undefined ? task() : this.queues.run(chat, task));
   }

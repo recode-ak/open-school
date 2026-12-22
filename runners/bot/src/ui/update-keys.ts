@@ -17,16 +17,12 @@ export const UpdateKeys = {
 
   /**
    * Ключ общей очереди: чат сообщения или нажатия, у нажатия без сообщения —
-   * отправитель; у апдейта участников группы школы — `chat.id` своей группы
-   * (очереди групп сообщества и студентов независимы); прочие группы — без ключа.
+   * отправитель; у апдейта участников группы студентов — `chat.id` этой группы,
+   * у апдейта участников прочих групп ключа нет.
    * Личный `my_chat_member` (блокировка и разблокировка бота) — ключ `chat.id`
    * человека: события одного человека идут по порядку.
    */
-  chat(
-    update: unknown,
-    community: string,
-    studentChat: string,
-  ): number | undefined {
+  chat(update: unknown, studentChat: string): number | undefined {
     const parsed = UpdateKeys.parse(update);
     if (parsed === undefined) return undefined;
     const own = parsed.my_chat_member?.chat;
@@ -41,7 +37,6 @@ export const UpdateKeys = {
         parsed.message?.chat.id ?? press?.message?.chat.id ?? press?.from.id
       );
     }
-    const handle = String(member);
-    return handle === community || handle === studentChat ? member : undefined;
+    return String(member) === studentChat ? member : undefined;
   },
 };

@@ -10,20 +10,13 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Добавить роль пользователю](addRoleToUser.md), [Моя учётная запись](getMyAccount.md), [Адреса Telegram пользователей](getTelegramAddresses.md), [Получить пользователя](getUser.md), [Учётная запись пользователя](getUserAccount.md), [Найти пользователя по Telegram ID](getUserByTelegramId.md), [Пользователи по списку UUID](getUsersByIds.md), [Войти в сообщество](joinCommunity.md), [Выйти из сообщества](leaveCommunity.md), [Список пользователей](listUsers.md), [Зарегистрировать гостя](registerGuest.md), [Снять роль у пользователя](removeRoleFromUser.md), [Сменить имя](renameUser.md), [Отметить личный канал](setDirectChannel.md), [Сменить часовую зону](setTimeZone.md), [Сверить ник](syncNick.md)
+- ← Работает с агрегатом: [Добавить роль пользователю](addRoleToUser.md), [Моя учётная запись](getMyAccount.md), [Адреса Telegram пользователей](getTelegramAddresses.md), [Получить пользователя](getUser.md), [Учётная запись пользователя](getUserAccount.md), [Найти пользователя по Telegram ID](getUserByTelegramId.md), [Пользователи по списку UUID](getUsersByIds.md), [Список пользователей](listUsers.md), [Зарегистрировать по Telegram](registerByTelegram.md), [Снять роль у пользователя](removeRoleFromUser.md), [Сменить имя](renameUser.md), [Отметить личный канал](setDirectChannel.md), [Сменить часовую зону](setTimeZone.md), [Сверить ник](syncNick.md)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| Доменное правило | 1 |
-| [Ошибка](errors.md) | 2 |
-
-## Доменное правило
-
-| Узел | Описание | Свойства | Связи |
-|---|---|---|---|
-| <a id="telegramIdFree"></a>Telegram ID свободен `open-school/user/user/telegramIdFree` | Регистрация гостя возможна, только если этот telegramId ещё не занят другим пользователем. |  | → Отказывает ошибкой: [Этот Telegram ID уже занят](errors.md#user/USER_TELEGRAM_ID_TAKEN)<br>← Проверяет правило: [Зарегистрировать гостя](registerGuest.md) |
+| [Ошибка](errors.md) | 1 |
 
 ## Свойства
 

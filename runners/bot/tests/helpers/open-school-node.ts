@@ -92,7 +92,6 @@ export class OpenSchoolNode implements TelegramWorldNode {
     const { logger, adminTelegramIds, dev } = this.spec;
     UpdateDispatcher.install(this.bot, {
       bot: this.openSchool,
-      communityChat: String(TEST_SCHOOL.communityGroup.id),
       studentChat: String(TEST_SCHOOL.studentGroup.id),
       logger,
       admin: new LogLevelCommand({ adminTelegramIds, logger }),

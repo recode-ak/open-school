@@ -1,24 +1,22 @@
 <!-- dmg-core docs gen — не править -->
 
-# Зарегистрировать гостя
+# Зарегистрировать по Telegram
 
-Вид: UC (`useCase`) · id: `open-school/user/registerGuest`
+Вид: UC (`useCase`) · id: `open-school/user/registerByTelegram`
 
-Создаёт пользователя с ролью GUEST на свободный telegramId: имя из Telegram (непригодное или пустое — «Без имени») и необязательный ник; личный канал бота открыт.
+Человек с этим telegramId: заведён — он же, без изменений; нет — новый с ролью GUEST, именем из Telegram (непригодное или пустое — «Без имени»), необязательным ником и открытым личным каналом бота.
 
-Код: `platform/domain/src/user/user/uc/register-guest.uc.ts`, `backend/user/src/user/uc/register-guest.uc.ts`
+Код: `platform/domain/src/user/user/uc/register-by-telegram.uc.ts`, `backend/user/src/user/uc/register-by-telegram.uc.ts`
 
 ## Связи
 
-- → Проверяет правило: [Telegram ID свободен](user.md#telegramIdFree)
-- → Отказывает ошибкой: [Этот Telegram ID уже занят](errors.md#user/USER_TELEGRAM_ID_TAKEN)
 - → Работает с агрегатом: [Пользователь](user.md)
 
 ## Свойства
 
 - `type`: command
-- `callers`: user
-- `policy`: `canRegisterGuest` — Администратор регистрирует гостей; отказ: «Только администратор может регистрировать гостей»
+- `callers`: system
+- `policy`: без ограничений
 
 ### `input`
 

@@ -2,7 +2,7 @@
 
 Модуль «User» (Пользователи) отвечает за учётные записи, роли и идентификацию
 пользователей платформы Open School. Модуль живёт на DMG: `UserModuleDef`
-(`@o-scl/domain/user/contract`) — 16 UC, агрегат `UserAr`, репозиторий сборки
+(`@o-scl/domain/user/contract`) — 14 UC, агрегат `UserAr`, репозиторий сборки
 `<dbDir>/users/users.json`.
 
 ## Ответственность
@@ -19,37 +19,44 @@ UC вызываются через корень сборки (`OpenSchoolApp`): 
 команда пакета `dmg-core call` (порядок и защита живых данных — `docs/guides/ops/data.md`):
 
 ```bash
-APP_DATA_DIR=<копия каталога данных> bunx dmg-core call user.listUsers --user <uuid>
+APP_DATA_DIR=<копия каталога данных> bunx dmg-core call user.listUsers --user <uuid администратора>
 APP_DATA_DIR=<копия каталога данных> bunx dmg-core call user.getUser --input '{"uuid":"<uuid>"}' --user <uuid>
 ```
 
 Имя UC — `<модуль>.<uc>` (имя Def). Субъект — резолвер `Caller` приложения,
 `OpenSchoolSubject` (модуль `member`): в боте — по Telegram ID, в `dmg-core call` —
 по `--user` (неизвестный — отказ). Операциям `user` от субъекта нужны только
-`uuid` и `isAdmin()` (`UserSubject`). Чтения открыты гостю, команды изменения ролей — администратору.
+`uuid` и `isAdmin()` (`UserSubject`). Публичные профили открыты всем, список людей и
+команды изменения ролей — администратору.
 
 ## Доступные действия
 
-### Чтения (гость и пользователь)
+### Чтения (все)
 
-- **`getUser`** — публичный профиль по `uuid` (без `telegramId`, ролей и зоны);
-  нет пользователя — `USER_NOT_FOUND`.
-- **`getUserByTelegramId`** — профиль по Telegram ID (вход бота для
-  незарегистрированного гостя).
-- **`getUsersByIds`** — пакет публичных профилей по списку `uuid` (до 100).
-- **`getMyAccount`** — своя запись целиком (зона, роли); только пользователь,
+Открыты гостю, пользователю и системе; в ответе — только публичный профиль (без
+`telegramId`, ролей и зоны).
+
+- **`getUser`** — профиль по `uuid`; нет пользователя — `USER_NOT_FOUND`.
+- **`getUsersByIds`** — пакет профилей по списку `uuid` (до 100).
+
+### Чтения всей записи
+
+- **`getMyAccount`** — своя запись (зона, роли); только пользователь,
   uuid — из субъекта.
-- **`getUserAccount`** — вся запись по `uuid`; только система (резолвер
+- **`listUsers`** — список с фильтрами (`role`, `name`, `telegramId`),
+  сортировкой `field:dir` и `limit` (по умолчанию 20, не больше 100); только
+  администратор.
+- **`getUserByTelegramId`** — запись по Telegram ID; только система.
+- **`getUserAccount`** — запись по `uuid`; только система (резолвер
   `Caller`).
-- **`listUsers`** — список с фильтрами (`role`, `name`, `telegramId`) и
-  сортировкой `field:dir`.
+
+### Адреса (система)
+
 - **`getTelegramAddresses`** — адреса Telegram по списку пользователей; только
   система (адресация уведомлений).
 
 ### Команды (администратор)
 
-- **`registerGuest`** — регистрация гостя (имя из Telegram необязательно: непригодное или пустое — «Без имени», `nameSource: default`; `directChannel: open`); `telegramId` должен быть свободен
-  (иначе `USER_TELEGRAM_ID_TAKEN`).
 - **`addRoleToUser`** — выдача роли; повторная выдача ничего не меняет.
 - **`removeRoleFromUser`** — снятие роли; последняя роль заменяется на `GUEST`.
 
@@ -66,16 +73,19 @@ APP_DATA_DIR=<копия каталога данных> bunx dmg-core call user.
 
 ### Команды (система)
 
-- **`joinCommunity`** — вступление в сообщество (`community`): выдаёт роль
-  `SUBSCRIBER`; повтор ничего не меняет.
-- **`leaveCommunity`** — выход из сообщества: снимает роль `SUBSCRIBER`.
+- **`registerByTelegram`** — регистрация того, кто пишет боту (`telegramId`; `name`
+  и `nick` из Telegram необязательны: непригодное или пустое имя — «Без имени»,
+  `nameSource: default`). Новый человек — роль `GUEST`, `directChannel: open`;
+  номер уже заведён — тот же человек, запись не меняется. Два вызова разом заводят
+  одну запись: второй получает `VERSION_CONFLICT`, бот повторяет команду один раз.
 
-Вызываются сигналами сообщества (`callers: ['system']`); человеку закрыты,
-`dmg-core call` их не вызывает.
+Зовёт бот при личном обращении незнакомого (`callers: ['system']`); человеку
+закрыта, `dmg-core call` её не вызывает.
 
 ## Ошибки
 
 - `USER_NOT_FOUND` — нет пользователя (по `uuid` или `telegramId`).
-- `USER_TELEGRAM_ID_TAKEN` — `telegramId` занят другим пользователем.
 - `INPUT_VALIDATION` — вход не прошёл схему UC.
-- Отказ Policy (`canManageRoles` — роли, `canRegisterGuest` — регистрация) — «Недостаточно прав для выполнения действия».
+- `VERSION_CONFLICT` (платформа) — запись изменили или завели параллельно.
+- Отказ Policy: `canManageRoles` (роли) — «Недостаточно прав для выполнения
+  действия»; `canListUsers` (список) — «Список людей видит только администратор».
