@@ -1,0 +1,142 @@
+# Бриф Ф4. Участник Open School: хранение
+
+Места и пробы — на `59b74fed6`. Поиски повтори: не сошлось — возврат tech-lead'у.
+
+## 1. Цель и режим
+
+Роль автора и личка бота — в `members/members.json`, в `users.json` — только `admin`. На прежних записях новый код читает, но не пишет и не стартует. Поведение сохраняется; выпуск — с Ф5.
+
+## 2. Границы
+
+Узел — [user](../../../../docs/state/open-school/user/index.md) и `member`. Хвост `X`: `':!docs/state' ':!work' ':!CHANGELOG.md' ':!authoring' ':!data'`.
+
+| Признак | Команда | Найдено |
+|---|---|---|
+| А. роли | `git grep -nE "roles: \|\.roles\b\|'roles'\|hasRole\|UserRole\|SUBSCRIBER\|'GUEST'" -- '*.ts' X` | 185 строк, 67 файлов; чужое — `schoolRoles`, `test-audit` |
+| Б. личка | `git grep -nE '[dD]irectChannel' -- '*.ts' X` | 131, 29 файлов |
+| В. команда лички | `git grep -l SetDirectChannelUcDef -- frontend runners scripts` | код — `telegram-guests.ts`; 4 теста |
+| Г. выдача ролей | `git grep -lE '([aA]dd\|[rR]emove)Role(To\|From)User' -- X` | вне `user` — `discussion.md` |
+| Д. сканер | `git grep -lE 'MentorRoleScanner\|mentor-role-scanner' -- X` | 6 файлов |
+| Е. документы | `git grep -lE 'GUEST\|SUBSCRIBER\|рол[ьи] записи\|directChannel' -- '*.md' X` | 8 файлов |
+
+`version` и `updatedAt` из ответа `user` читают только шесть тестов (проба `tsc`). **Вне фазы:** `UserSplit` и скрипт — Ф5.
+
+## 3. Что уже есть
+
+`gen aggregate member.member` и `gen uc` работают (проба): сборка — руками, событие `created` убрать. Образцы: `getTelegramNicks`, `TelegramNicks`, `start-refusal.test.ts`; `fetch` — `use-case.md` пакета, § 3.
+
+## 4. Контракты
+
+**`MemberAr`:** uuid записи — uuid человека; `roles` — список из `AUTHOR`, пустой допустим; `directChannel?` — `open`, `blocked`. «Закрыта — только `blocked`» — один вопрос `MemberAr`, его зовёт и субъект. `MemberView` — uuid, `roles`, `directChannel`.
+
+| Операция `member` | Кому | Поведение |
+|---|---|---|
+| `setDirectChannel` | человек, `allowAll` | о себе; записи нет — заводит; выход `{}` |
+| `grantRole`, `revokeRole` | `canManageRoles` — администратор | `{ userId, role }` → `MemberView`; человека сверяет `user.getUser` в `fetch`; снятие без записи не заводит её |
+| `getMember` | система | `{ uuid }` → `MemberView`; нет — `MEMBER_NOT_FOUND` |
+| `listClosedChannels` | человек, `visible`, `allowAll` | `{ userIds }` до 100 → `{ userIds }` закрытых в порядке входа |
+
+**`MemberJsonRepo`** — `DATA_FILES.member`; `findById`, `findByIds`.
+
+**`user`:** `admin?: true`; `roles`, `directChannel`, фильтр `role` уходят. `UserView` — uuid, имя, источник, дата регистрации, пояс, `admin`; `UserPublicView` — без лички. `grantAdmin`, `revokeAdmin`: `{ userId }` → `UserView`, право `canManageAdmins`. `USER_NOT_FOUND` — только с uuid; с номером — новая `USER_TELEGRAM_NOT_FOUND`, лишь у `getUserByTelegramId`, резолверу — «гость».
+
+**Субъект:** `of({ account, member?, school })`; помощник тестов прежний. В резолвере `MEMBER_NOT_FOUND` — без роли, иной отказ — исключение.
+
+**`OldUserRecord`** (`backend/user/src/infra/`, вход пакета): ключ `roles` в сырой строке; `is(row)`, `count(rows)`. Есть такая — `UserJsonRepo.write` бросает, но не `VersionConflict`.
+
+**Годность каталога — правило одно, в `DataDirAudit`;** страж переводит его первую находку в отказ. Обязательные файлы, `user` и `member`, — списком рядом с `DATA_FILES`. Виды находок:
+
+| Вид | Отказ стража |
+|---|---|
+| нет файла: людей, участников — разные тексты | путь, `backup.md` или `README.md` |
+| не читается, не по схеме, людей ноль (участников — можно) | как сейчас |
+| прежние записи — раньше «нет участников» | сколько; предпросмотр `bun run scripts/user-split.ts`; `rollout.md` (путь одной константой); без `--apply` |
+
+Сверх аудита в `production` страж отказывает при `world.json` — его пишет посев мира. Режим — аргументом.
+
+**Входы** зовут стража до сборки: первое чтение заводит каталог с логом (проба). `main.ts` — есть, добавить режим; `broadcast.ts` — сразу после `dbDir`, с `--send` — как `production`; `ScriptApp.create` — ещё требует `isAdmin()`; `call-app.ts` — фабрика `async`, пакет допускает.
+
+**Нет файла участников, а люди есть — отказ.** Первое сообщение завело бы файл с одной записью (проба), и следующий старт потери не увидел бы. Законного случая нет: пустой каталог отсекает файл людей; `[]` при установке велит завести `README.md`, посев и перенос пишут его всегда; «личка не прошла» — при старте был.
+
+**`TelegramGuests`:** после регистрации — `callers.resolve(<uuid ответа>)` и сверка лички, как у знакомого; отказ — `warn`.
+
+**`ClosedChannels`** (`frontend/app`), как `TelegramNicks`: `read`, `has(userId)`; отказ — ни у кого. Без профиля пометки нет.
+
+## 5. Сохраняемое поведение
+
+Права, тексты, адресаты; записи нет — писать можно. На обращение — по одному чтению `user` и `member`.
+
+## 6. Случаи
+
+**Красные до кода:**
+
+1. Права насквозь: запись `roles: ['ADMIN','AUTHOR']` — тело шага, черновик, `listUsers` — `ACCESS_DENIED`; сейчас успех.
+2. `user.json-repo.test.ts`: рядом прежняя — правка и новая отвергнуты, файл байт в байт.
+3. `data-dir-audit.test.ts`: каждый вид — ошибка; необязательного файла нет — не ошибка. `data-dir-guard.test.ts`: текст каждого вида, каталог цел; `world.json` — отказ только в `production`.
+4. Входы на прежних записях и без файла участников: `main.ts`, `broadcast.ts --send` — процессом (до `getMe`); `callApp`, `ScriptApp.create` — исключение. `NUR_UUID` не администратор — отказ.
+5. `telegram-outside.test.ts`: номер в `payload` ошибок — только у `getUserByTelegramId`; сейчас у десяти операций.
+
+**Красные отсутствием кода:**
+
+6. `member.ar.test.ts`, `RepoContract`; операции: первая запись, повтор без записи; закрытые — порядок, 100 и 101; отказ в праве — `getUser` не вызван; снятие без записи — файла нет.
+7. Доступ насквозь: 4 операции × администратор, автор, ментор, организатор, обычный, гость (`UNAUTHORIZED`) и каждый не-администратор — себе. `grantRole`, `revokeRole` с неизвестным uuid: администратору — `USER_NOT_FOUND`, прочим — отказ в праве.
+8. Резолвер: оба отказа `getMember`.
+9. `telegram-guests.test.ts`: новичок — две команды, вторая от него; вторая отказала — человек есть, `warn`, следующее сообщение допишет.
+10. Экраны: отказ чтения — `ready` без пометки; закрыт без профиля — `false`; людей не читает — вызова нет; из двоих — у своего.
+11. `MovedAudience`: личка из `members` по uuid, `blocked` — пропуск; записи нет — адресат.
+
+**Зелёные до и после:** 42 случая `open-school-app.subject.test.ts` — меняется только посев; «роль MENTOR только в записи» остаётся прежней записью, поэтому 1 и 7 — на своих каталогах.
+
+**Не ослабить:** `community.test` сверяет версию записи — читать оба файла с диска; `entry.e2e` — вместо `roles` личка `open`; `accountOf` — личка у субъекта.
+
+**Убыль:** `addRole`, `removeRole`, личка `user` → 6, 7; `STUDENT`, пустой `roles`, фильтр `role`, сканер — предмета нет.
+
+**Мутации** — после гейта, `m` и `$B` — из [брифа Ф3](./3-telegram-out.md#7-случаи). Первые две группы разом, затем третья:
+
+- `m platform/domain backend/member backend/user`
+- `m runners/{assembly,bot,moved-bot}/src`
+- `m frontend/{app,streams,tasks}`
+
+Руками: вход без стража → 4; `getUser` до права → 6; иной отказ как «нет» → 8.
+
+## 7. Критерии приёмки
+
+Случаи зелёные, `*.snap` без правок, `code=0`. `git grep -nE "SUBSCRIBER|'GUEST'" -- '*.ts'` — только тесты прежней записи; Г и Д — ноль. `docs/state/`: `member/`, `user/` (14 операций), два экрана, оглавления.
+
+## 8. Документы
+
+- `README.md:93-106` — новый вид, второй файл; `data.md` — `data/members/`; `verified-copy.md:34`, `release.md:28` — нет файла; `rules.md:37` — убрать; `member.md`, `user.md`, `product.md`, `about.md`, D-OS-12, 18, 24, DISC-OS-67, `moved-bot/README.md`.
+- **Долг.** D-DEBT-20, D-DEBT-48 — удалить. C-DEBT-100 — тоже, всей записью: `UserView` законен, `arch:check` без неё зелёный (проба). Завести новую запись серии C-DEBT (следующий номер — 123, сверить): Признак `OldUserRecord`, Корень `{backend,runners}/*/src/**`. Триггер — откат ниже выпуска не нужен. Критерий: прежних записей (и на проде), класса и скрипта нет, служебная запись бота — не администратор.
+
+## 9. Данные
+
+| Поле `users.json` | Станет | Прежний код прочтёт |
+|---|---|---|
+| uuid, даты, `version`, имя, источник, `telegramId`, `nick`, пояс | то же | да |
+| `roles` | `ADMIN` → `admin`, `AUTHOR` → `members.json`, прочие — снять | **нет**: поле обязательно |
+| `directChannel` | `members.json` | да, пометка пропадёт молча |
+
+**После отказа:** вход, запись рядом с прежней — байт в байт; личка после регистрации — человек есть, участника нет; две первые записи участника разом — вторая `VersionConflict` (проба).
+
+**Фикстуры не в git** (`.gitignore:45`): `bun run seed:fixtures` **сносит** каталог своей копии и сеет заново. Пересев — в комнате 3, не при мутациях; затем `data:audit`: ошибок 0, участников 2. Основная копия — со слова Нурболата.
+
+## 10. Комнаты
+
+В конце каждой типы и тесты зелёные; `docs:gen` — 1, 3, 4.
+
+1. **Opus, расширить:** `member` и сборка; `admin` и две операции рядом с прежними, `roles` в схеме — необязательное, `isAdmin` — по обоим видам; `PersonDef` — `admin?`, `author?`; строитель мира пишет оба вида, `members.json` — всегда. Случай 6.
+2. **Перевести** — после коммита 1; общих файлов нет, 2а и 2б разом, 2в — рядом:
+   - **2а, Opus:** субъект, резолвер, `TelegramGuests`, `test-app.ts`; тесты сборки, `student-group-guard`, `community`, e2e `entry`, `stale-buttons`, `update-stream-snapshot`. 1, 7–9.
+   - **2б, Opus:** `ClosedChannels`, два экрана с мирами, `open-school-bot-task-cards.test.ts`, `MovedAudience`, чтение `broadcast.ts`. 10, 11.
+   - **2в, Sonnet:** `tests/worlds`, прочие e2e (`streams-group` — целиком), `school-organizers.test.ts` — без `roles`; сканер, `rules.md`.
+3. **Opus, сузить:** `user` без прежнего, ошибки; `OldUserRecord`, аудит, страж, входы; строитель без `roles`; оставшиеся тесты; пересев; долг. 2–5.
+4. **Sonnet:** раздел 8.
+5. **Ревью — Opus:** reviewer, data-keeper — после мутаций.
+
+## 11. Вердикты
+
+Все четверо согласны.
+
+## 12. Сдача
+
+Пишет исполнитель.

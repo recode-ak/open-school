@@ -36,20 +36,21 @@
 - [x] Ревью (Opus): [отчёт](./reviews/3-telegram-out.md)
 
 ## Ф4. Участник Open School: хранение (П-2, П-3, П-5; К-1, К-7)
-- [ ] Бриф с разделом «Данные» (Opus)
-- [ ] `MemberAr`, хранилище, операции; `admin` в `user` (Opus)
-- [ ] Признак старой записи в хранилище `user`, отказ записи; `UserSplit`; отказ до обращения к данным на четырёх входах (`main.ts`, `broadcast.ts`, `_app.ts`, `call-app.ts`), `data:audit`; C-DEBT-100 (Opus)
-- [ ] Бот: личка второй командой после регистрации, случай «не прошла» (Opus)
-- [ ] Два экрана и рассылка старого бота (Opus)
-- [ ] Миры, фикстуры, посев тестов; `MentorRoleScanner` и его строка в `rules.md` удалены; образец `users.json` в `README.md`; D-DEBT-48 (Sonnet)
+- [x] Бриф с разделом «Данные» — [4-member.md](./briefs/4-member.md) (Opus)
+- [ ] Комната 1, расширить: `MemberAr`, хранилище, операции; `admin` в `user` рядом с прежним (Opus)
+- [ ] Комната 2а: субъект и резолвер из трёх источников; личка второй командой, случай «не прошла»; доступ к выдаче прав (Opus)
+- [ ] Комната 2б: `ClosedChannels`, два экрана, рассылка старого бота (Opus)
+- [ ] Комната 2в: миры и e2e; `MentorRoleScanner` и его строка в `rules.md` удалены (Sonnet)
+- [ ] Комната 3, сузить: `user` без `roles` и `directChannel`; `OldUserRecord`, отказ записи; аудит и страж на четырёх входах (`main.ts`, `broadcast.ts`, `_app.ts`, `call-app.ts`); пересев фикстур копии; D-DEBT-20, D-DEBT-48, C-DEBT-100, новый долг на снятие (Opus)
+- [ ] Комната 4: документы, образец `users.json` в `README.md` (Sonnet)
 - [ ] Сдача
 - [ ] Ревью: reviewer и data-keeper (Opus)
 
 ## Ф5. Перенос живых записей (П-5; К-8)
 - [ ] Бриф с разделом «Данные» (Opus)
-- [ ] `scripts/user-split.ts` и тесты (Opus)
+- [ ] `UserSplit`, `scripts/user-split.ts` и тесты (Opus)
 - [ ] Репетиция на копии фикстур кодом `v0.31.0` и новым; читает ли `v0.31.0` беседы новой версии (Opus)
-- [ ] `rollout.md` с проверками `deploy.sh` до остановки бота; строки в `release-check.md`, `data.md`, `backup.md`; долг на снятие (Opus)
+- [ ] `docs/guides/ops/user-split.md` с проверками `deploy.sh` до остановки бота; строки в `release-check.md`, `data.md`, `backup.md` (Opus)
 - [ ] Сдача
 - [ ] Ревью: reviewer и data-keeper (Opus)
 
