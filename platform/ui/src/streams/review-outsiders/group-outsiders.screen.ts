@@ -4,7 +4,10 @@ import {
   KeepOutsiderUcDef,
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+} from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -52,8 +55,8 @@ const NoteName = v.object({
 /**
  * «Участники без основания»: организатор видит вошедших в группу студентов без
  * основания и решает по каждому — исключить или оставить. Строки — из
- * `ListGroupOutsidersUcDef` в порядке домена (давние первыми), имя и ник — из
- * `GetUsersByIdsUcDef`; основание пересчитывает домен, экран его не выводит.
+ * `ListGroupOutsidersUcDef` в порядке домена (давние первыми), имя — из
+ * `GetUsersByIdsUcDef`, ник — из `GetTelegramNicksUcDef`; основание пересчитывает домен, экран его не выводит.
  * «Исключить» и «Оставить» — действия строки одного списка с подтверждением:
  * пара у строки человека (D-UI-177), имя — на «Исключить». После решения
  * список перечитывается, заметка говорит, что сделано и с кем, отказ «решать
@@ -63,10 +66,10 @@ export const GroupOutsidersScreenDef = ScreenDef.define({
   name: 'groupOutsiders',
   label: 'Участники без основания',
   description:
-    'Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы.',
+    'Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы. Отказ чтения ника — строки как без ника.',
   hint: 'Реши, кого исключить из группы, а кого оставить',
   params: v.strictObject({}),
-  reads: [ListGroupOutsidersUcDef, GetUsersByIdsUcDef],
+  reads: [ListGroupOutsidersUcDef, GetUsersByIdsUcDef, GetTelegramNicksUcDef],
   data: v.object({
     outsiders: v.pipe(
       v.array(GroupOutsiderRow),

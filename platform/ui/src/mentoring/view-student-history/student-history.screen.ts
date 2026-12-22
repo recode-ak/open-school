@@ -24,7 +24,6 @@ const TITLE = 'Fullstack JavaScript — осень';
 const PERSON = {
   uuid: '00000000-0000-4000-8000-0000000d0001',
   name: 'Алия Сеитова',
-  nick: 'aliya_seitova',
   nameSource: 'given',
 } as const;
 

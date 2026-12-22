@@ -18,7 +18,10 @@ import {
   type UserStudySummary,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
@@ -159,14 +162,10 @@ export const studentUserOf = (i: number): string =>
   `00000000-0000-4000-8000-00000010${String(i).padStart(4, '0')}`;
 
 /** Запись профиля студента мира по номеру: так её отдаёт `getUsersByIds`. */
-export const studentProfileOf = (i: number, name: string): UserView => ({
+export const studentProfileOf = (i: number, name: string): UserPublicView => ({
   uuid: studentUserOf(i),
   name,
-  telegramId: 5_000_000_000 + i,
-  roles: ['GUEST'],
   createdAt: 0,
-  updatedAt: 0,
-  version: 1,
 });
 
 /** `count` студентов в одном положении: имена «Студент 1…», проценты 50. */

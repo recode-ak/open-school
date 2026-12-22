@@ -3,10 +3,14 @@ import {
   ReinstateStudentUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import type { UserView } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { ProfilePerson } from '@o-scl/fe-app';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReturnRequestScreenDef } from '@o-scl/ui';
+import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -19,8 +23,8 @@ import {
 
 // Экран просьбы ушедшего вернуться — из «📨 Заявки» ментора: просьба — в
 // списке `listEnrollmentRequests` (есть с `return` — ждёт; нет — решена или
-// адрес чужой), попросившийся — `getUsersByIds`, как ушёл и прогресс —
-// `getStudentProgress`, «сколько ждёт» — полные дни по зоне места от подачи
+// адрес чужой), попросившийся — `getUsersByIds`, его ник —
+// `getTelegramNicks`, как ушёл и прогресс — `getStudentProgress`, «сколько ждёт» — полные дни по зоне места от подачи
 // до часов кода. Не-ментору чтение списка отказывает — экран закрыт.
 // «Принять» — `reinstateStudent` за подтверждением, «Отклонить» — причина;
 // после решения — список заявок; гонка — экран перечитан.
@@ -64,7 +68,7 @@ const world = (lastDecline?: { at: number; reason: string }) =>
     .withNow(NOW);
 
 const person = () =>
-  ProfilePerson.of(world().requestProfiles([PERSON])[0] as UserView);
+  ProfilePerson.of(world().requestProfiles([PERSON])[0] as UserPublicView);
 
 const open = (kit: RuntimeKit) =>
   kit.runtime.open(
@@ -273,5 +277,49 @@ describe('экран просьбы вернуться — решения', () =
 
     expect(screen.view().status).toBe('ready');
     expect('person' in (screen.view().data as object)).toBe(false);
+  });
+});
+
+describe('экран просьбы вернуться — ник из Telegram', () => {
+  const NICK = 'timur_a';
+  const withNick = () => world().withNick(PERSON, NICK);
+
+  test('ник попросившегося — из getTelegramNicks, одним чтением тем же списком uuid, что и человек', async () => {
+    const kit = withNick().kit();
+
+    const screen = await open(kit);
+
+    expect(screen.view().data).toMatchObject({
+      person: { uuid: PERSON, name: NAME, nick: 'timur_a' },
+    });
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([{ userIds: [PERSON] }]);
+  });
+
+  test('отказ getTelegramNicks — человек без ника, экран открыт', async () => {
+    const kit = withNick().kit();
+    kit.ucs.answer(
+      GetTelegramNicksUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect((screen.view().data as { person?: unknown }).person).toStrictEqual({
+      uuid: PERSON,
+      name: NAME,
+    });
+    expect(kit.faults).toEqual([]);
+  });
+
+  test('просьба решена — людей не спрашивают, ников тоже', async () => {
+    const seeded = withNick();
+    seeded.requests.set(STREAM, []);
+    const kit = seeded.kit();
+
+    await open(kit);
+
+    expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
   });
 });

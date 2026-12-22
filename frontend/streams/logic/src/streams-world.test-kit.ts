@@ -30,7 +30,11 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import {
   type AnyUseCaseDef,
   CoreErrors,
@@ -150,25 +154,17 @@ export const streamOf = (
 });
 
 /** Профиль ментора в ответе `getUsersByIds`. */
-const mentorProfileOf = (): UserView => ({
+const mentorProfileOf = (): UserPublicView => ({
   uuid: MENTOR,
   name: MENTOR_NAME,
-  telegramId: 4_000_000_001,
-  roles: ['MENTOR'],
   createdAt: T0,
-  updatedAt: T0,
-  version: 1,
 });
 
 /** Профиль кандидата в ответе `getUsersByIds`. */
-export const candidateProfile = (): UserView => ({
+export const candidateProfile = (): UserPublicView => ({
   uuid: CANDIDATE_USER,
   name: CANDIDATE_NAME,
-  telegramId: 4_000_000_005,
-  roles: ['GUEST'],
   createdAt: T0,
-  updatedAt: T0,
-  version: 1,
 });
 
 const moduleView = (title: string): ModuleView => ({
@@ -365,8 +361,8 @@ export class StreamsWorld {
   readonly attempts = new Map<string, AttemptsView>();
   moduleTitle: string | undefined = MODULE_TITLE;
   mentorKnown = true;
-  /** Ник ментора в профиле (`getUsersByIds`); нет — у профиля ника нет. */
-  mentorNick: string | undefined;
+  /** Ники людей мира по `userId` (`getTelegramNicks`); нет строки — ника нет. */
+  nicks: Readonly<Record<string, string>> = {};
   /** Записи зрителя по потокам: `getStudentInStream` отдаёт их, `setNextPreference` правит выбор. */
   readonly records = new Map<string, WorldRecord>();
   /** Отказ выбора «что дальше» вместо ответа мира: правила домена тест не пересчитывает. */
@@ -584,18 +580,20 @@ export class StreamsWorld {
     return this;
   }
 
-  /** Профиль ментора с ником. */
-  withMentorNick(nick: string): this {
-    this.mentorNick = nick;
+  /** Ник человека в Telegram: в профиле его нет, отдаёт `getTelegramNicks`. */
+  withNick(userId: string, nick: string): this {
+    this.nicks = { ...this.nicks, [userId]: nick };
     return this;
   }
 
-  /** Профиль ментора мира: ник — по `withMentorNick`. */
-  mentorView(): UserView {
-    return {
-      ...mentorProfileOf(),
-      ...(this.mentorNick === undefined ? {} : { nick: this.mentorNick }),
-    };
+  /** Ник ментора. */
+  withMentorNick(nick: string): this {
+    return this.withNick(MENTOR, nick);
+  }
+
+  /** Профиль ментора мира. */
+  mentorView(): UserPublicView {
+    return mentorProfileOf();
   }
 
   /** Профиль ментора не находится. */
@@ -705,6 +703,15 @@ export class StreamsWorld {
         ]);
       }
       return ok(this.mentorKnown ? [this.mentorView()] : []);
+    });
+    kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
+      const { userIds } = call.input as { userIds: readonly string[] };
+      return ok({
+        nicks: userIds.flatMap((userId) => {
+          const nick = this.nicks[userId];
+          return nick === undefined ? [] : [{ userId, nick }];
+        }),
+      });
     });
     kit.ucs.answer(GetModuleUcDef, (call) => {
       const id = (call.input as { moduleId: string }).moduleId;
@@ -993,41 +1000,19 @@ export class StreamsWorld {
   }
 
   /** Профили студентов с именами из `withMemberNames`, которых спросили. */
-  memberProfiles(ids: readonly string[]): UserView[] {
+  memberProfiles(ids: readonly string[]): UserPublicView[] {
     return ids.flatMap((id) => {
       const name = this.names.get(id);
-      return name === undefined
-        ? []
-        : [
-            {
-              uuid: id,
-              name,
-              telegramId: 4_000_000_400,
-              roles: ['GUEST'],
-              createdAt: T0,
-              updatedAt: T0,
-              version: 1,
-            },
-          ];
+      return name === undefined ? [] : [{ uuid: id, name, createdAt: T0 }];
     });
   }
 
   /** Профили подавших заявки: только у тех, чьё имя задано. */
-  requestProfiles(ids: readonly string[]): UserView[] {
+  requestProfiles(ids: readonly string[]): UserPublicView[] {
     return [...this.requests.values()].flatMap((seeds) =>
       seeds.flatMap((seed) =>
         seed.name !== undefined && ids.includes(seed.userId)
-          ? [
-              {
-                uuid: seed.userId,
-                name: seed.name,
-                telegramId: 4_000_000_300,
-                roles: ['GUEST'],
-                createdAt: T0,
-                updatedAt: T0,
-                version: 1,
-              },
-            ]
+          ? [{ uuid: seed.userId, name: seed.name, createdAt: T0 }]
           : [],
       ),
     );

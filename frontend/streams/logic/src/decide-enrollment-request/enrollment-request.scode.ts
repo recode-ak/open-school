@@ -4,7 +4,12 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { CardGuard, ProfilePerson, Visible } from '@o-scl/fe-app';
+import {
+  CardGuard,
+  ProfilePerson,
+  TelegramNicks,
+  Visible,
+} from '@o-scl/fe-app';
 import {
   EnrollmentRequestScreenDef,
   EnrollmentRequestsScreenDef,
@@ -37,7 +42,8 @@ const backToList = ({ params }: { readonly params: Params }): Transition =>
 /**
  * Код экрана заявки в идущий поток: заявка — в списке `listEnrollmentRequests`
  * потока из адреса (есть — ждёт, нет — решена или адрес чужой), подавший —
- * `getUsersByIds`, название потока — `getStream`. Не-ментору
+ * `getUsersByIds`, его ник — `TelegramNicks` (отказ — без ника), название
+ * потока — `getStream`. Не-ментору
  * чтение заявок отказывает — экран закрыт отказом домена. У решённой заявки
  * подавшего и момента подачи нет, действия скрыты; «Профиль» открывает
  * профиль подавшего (его `uuid`, а не запись заявки) и скрыт, пока профиль
@@ -104,7 +110,11 @@ export class EnrollmentRequestScreenCode extends ScreenCode<Request> {
         decisionLabel: StudentErrors.REQUEST_NOT_PENDING.label,
       });
     }
-    const users = await read(GetUsersByIdsUcDef, { userIds: [waiting.userId] });
+    const userIds = [waiting.userId];
+    const [users, nicks] = await Promise.all([
+      read(GetUsersByIdsUcDef, { userIds }),
+      TelegramNicks.read(read, userIds),
+    ]);
     const user = users.ok
       ? users.value.find((one) => one.uuid === waiting.userId)
       : undefined;
@@ -113,7 +123,7 @@ export class EnrollmentRequestScreenCode extends ScreenCode<Request> {
       ...(user === undefined
         ? {}
         : {
-            applicant: ProfilePerson.of(user),
+            applicant: ProfilePerson.of(user, nicks.of(user.uuid)),
           }),
       requestedAt: waiting.requestedAt,
       pending: true,

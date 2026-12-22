@@ -4,7 +4,10 @@ import {
   GroupParticipantErrors,
   KeepOutsiderUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+} from '@o-scl/domain/user/contract';
 import { GroupOutsidersScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -21,7 +24,8 @@ import { refuse, subjectContext } from '../streams-world.test-kit';
 
 // Экран «Участники без основания» (UI-38): строки — ответ
 // `listGroupOutsiders` в его порядке (давние первыми — порядок домена, экран
-// не пересортировывает), имя и ник — одним чтением `getUsersByIds`. Два
+// не пересортировывает), имя — одним чтением `getUsersByIds`, ник — одним
+// чтением `getTelegramNicks`. Два
 // действия строки на одном списке `outsiders` (пара у строки, D-UI-177):
 // «🚪 Исключить: <имя>» (до 44 знаков) и «✅ Оставить». Вход — только
 // `participantId`, подтверждение обязательно. Решение оставляет на том же
@@ -225,6 +229,60 @@ describe('«Участники без основания» — данные', ()
     expect(screen.view().data).toStrictEqual({ outsiders: [] });
     expect(actionNames(screen)).toEqual([]);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
+  });
+});
+
+describe('«Участники без основания» — ник из Telegram', () => {
+  test('у двоих разные ники — каждый у своей строки', async () => {
+    const kit = world().withNick(OUTSIDER_TWO.userId, 'aigerim_n').kit();
+
+    const screen = await open(kit);
+
+    expect(rowsOf(screen).map((row) => row.nick)).toEqual([
+      'askar_zh',
+      'aigerim_n',
+    ]);
+  });
+
+  test('ники читаются одним getTelegramNicks — тем же списком uuid, что и профили', async () => {
+    const kit = world().kit();
+
+    await open(kit);
+
+    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
+      { userIds: [OUTSIDER_ONE.userId, OUTSIDER_TWO.userId] },
+    ]);
+  });
+
+  test('ник есть, а профиля нет — строка без ника', async () => {
+    const kit = new GroupWorld()
+      .withOutsiders(OUTSIDER_ONE, OUTSIDER_TWO)
+      .withNick(OUTSIDER_ONE.userId, OUTSIDER_ONE_NICK)
+      .withPerson(OUTSIDER_TWO.userId, OUTSIDER_TWO_NAME)
+      .kit();
+
+    const screen = await open(kit);
+
+    expect(rowsOf(screen)[0]).not.toHaveProperty('nick');
+  });
+
+  test('отказ getTelegramNicks — строки с именами и без ников, экран открыт', async () => {
+    const kit = world().kit();
+    kit.ucs.answer(
+      GetTelegramNicksUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(rowsOf(screen).map((row) => row.name)).toEqual([
+      OUTSIDER_ONE_NAME,
+      OUTSIDER_TWO_NAME,
+    ]);
+    expect(rowsOf(screen).some((row) => 'nick' in row)).toBe(false);
+    expect(kit.faults).toEqual([]);
   });
 });
 

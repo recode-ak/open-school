@@ -5,7 +5,10 @@ import {
   GetStudentInStreamUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+} from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -74,7 +77,7 @@ const MENTOR_EXAMPLE = PersonContactExample.of(MENTOR_PERSON);
  * поэтому значение не попадает ни в адрес, ни в снимок беседы. Состояние
  * набора, записи в этом потоке и попыток — из ответов `GetStreamUcDef`,
  * `GetStudentInStreamUcDef` и `GetEnrollmentAttemptsUcDef`; ментор для
- * вопросов — `GetUsersByIdsUcDef`;
+ * вопросов — `GetUsersByIdsUcDef`, его ник — `GetTelegramNicksUcDef`;
  * экран их не пересчитывает (D-72). Счёт неверных слов ведёт домен: неверное слово —
  * исход `wrong_key`, экран остаётся и перечитывает остаток.
  *
@@ -84,7 +87,7 @@ export const StreamEnrollScreenDef = ScreenDef.define({
   name: 'streamEnroll',
   label: '📝 Запись на поток',
   description:
-    'Запись на поток: название и состояние набора из `GetStreamUcDef`, своя запись в потоке из `GetStudentInStreamUcDef`, кодовое слово полем и переход к подтверждению записи или заявки.',
+    'Запись на поток: название и состояние набора из `GetStreamUcDef`, своя запись в потоке из `GetStudentInStreamUcDef`, кодовое слово полем и переход к подтверждению записи или заявки. Отказ чтения ника ментора — экран как без ника.',
   hint: 'Записаться на поток: слово от ментора — сообщением',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -94,6 +97,7 @@ export const StreamEnrollScreenDef = ScreenDef.define({
     GetStudentInStreamUcDef,
     GetEnrollmentAttemptsUcDef,
     GetUsersByIdsUcDef,
+    GetTelegramNicksUcDef,
   ],
   data: v.object(StreamEnrollFields),
   actions: {

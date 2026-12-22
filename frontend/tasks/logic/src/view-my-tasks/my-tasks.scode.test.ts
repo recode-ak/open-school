@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ProfilePerson } from '@o-scl/fe-app';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+} from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -11,7 +13,6 @@ import {
   ALIYA,
   BAUYRZHAN,
   caseTask,
-  profileOf,
   refuse,
   SINCE,
   TasksWorld,
@@ -69,10 +70,13 @@ const threeCases = () =>
     .withPerson(BAUYRZHAN);
 
 describe('«Мои задачи» — открытие', () => {
-  test('дел нет — число 0, страница 0, карточки нет', async () => {
-    const screen = await open(new TasksWorld().kit());
+  test('дел нет — число 0, страница 0, карточки нет; ники не читаются', async () => {
+    const kit = new TasksWorld().kit();
+
+    const screen = await open(kit);
 
     expect(screen.view().data).toStrictEqual({ total: 0, page: 0 });
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
   });
 
   test('номер за краем — страница из ответа домена', async () => {
@@ -99,7 +103,11 @@ describe('«Мои задачи» — открытие', () => {
         }),
         about: {
           userId: BAUYRZHAN.userId,
-          person: ProfilePerson.of(profileOf(BAUYRZHAN)),
+          person: {
+            uuid: BAUYRZHAN.userId,
+            name: 'Бауыржан Ахметов',
+            nick: 'baur_a',
+          },
           directClosed: false,
         },
         waiting: { days: 3, since: SINCE },
@@ -107,6 +115,9 @@ describe('«Мои задачи» — открытие', () => {
     });
     expect(callsOf(kit, 'listMyTasks')).toEqual([{ page: 1 }]);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([
+      { userIds: [BAUYRZHAN.userId] },
+    ]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([
       { userIds: [BAUYRZHAN.userId] },
     ]);
   });
@@ -168,7 +179,31 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about.person');
   });
 
-  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; профили не читаются', async () => {
+  test('отказ getTelegramNicks — человек без ника, экран открыт', async () => {
+    const kit = new TasksWorld()
+      .withCase(1, { who: ALIYA })
+      .withPerson(ALIYA, 'blocked')
+      .kit();
+    kit.ucs.answer(
+      GetTelegramNicksUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(cardOf(screen)).toMatchObject({
+      about: {
+        userId: ALIYA.userId,
+        person: { name: 'Алия Студентова' },
+        directClosed: true,
+      },
+    });
+    expect(cardOf(screen)).not.toHaveProperty('about.person.nick');
+    expect(kit.faults).toEqual([]);
+  });
+
+  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; профили и ники не читаются', async () => {
     const kit = new TasksWorld().withCase(1).withPerson(ALIYA).kit();
 
     const screen = await open(kit);
@@ -177,6 +212,7 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about');
     expect(cardOf(screen)).not.toHaveProperty('waiting');
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
   });
 
   test('о ком есть, момента нет — без «Ждёт»', async () => {
@@ -281,6 +317,7 @@ describe('«Мои задачи» — вида нет среди вкладов 
       card: { kind: 'other', waitingDays: 2 },
     });
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
   });
 });
 

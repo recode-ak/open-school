@@ -10,7 +10,10 @@ import {
   StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+} from '@o-scl/domain/user/contract';
 import { ProfilePerson } from '@o-scl/fe-app';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StreamCardScreenDef } from '@o-scl/ui';
@@ -18,6 +21,7 @@ import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
+  MENTOR_NAME,
   MODULE,
   MODULE_TITLE,
   memberUserId,
@@ -159,6 +163,7 @@ describe('карточка потока — данные', () => {
       'getStream',
       'getStreamMembers',
       'getStudentInStream',
+      'getTelegramNicks',
       'getUsersByIds',
       'listScopeFacts',
     ]);
@@ -239,6 +244,44 @@ describe('карточка потока — данные', () => {
 
     expect(screen.view().data).toMatchObject({ hasReviews: false });
     expect(actionNames(screen)).not.toContain('reviews');
+  });
+});
+
+describe('карточка потока — ник ментора из Telegram', () => {
+  const withNick = () => world().withMentorNick('alexey_mentor');
+  const mentorOf = (screen: Opened) =>
+    (screen.view().data as { mentor?: unknown }).mentor;
+
+  test('ник — из getTelegramNicks, одним чтением тем же списком uuid, что и ментор', async () => {
+    const kit = withNick().kit();
+
+    const screen = await open(kit);
+
+    expect(mentorOf(screen)).toStrictEqual({
+      uuid: MENTOR,
+      name: MENTOR_NAME,
+      nick: 'alexey_mentor',
+    });
+    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
+      { userIds: [MENTOR] },
+    ]);
+  });
+
+  test('отказ getTelegramNicks — ментор без ника, карточка открыта', async () => {
+    const kit = withNick().kit();
+    kit.ucs.answer(
+      GetTelegramNicksUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(mentorOf(screen)).toStrictEqual({
+      uuid: MENTOR,
+      name: MENTOR_NAME,
+    });
+    expect(kit.faults).toEqual([]);
   });
 });
 

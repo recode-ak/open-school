@@ -1,10 +1,15 @@
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { TasksTestSet, TEST_CASE_KIND } from './tasks-test-set.test-kit';
 
-// Мир тестов кода «Моих задач»: что отвечают `listMyTasks` и `getUsersByIds`.
+// Мир тестов кода «Моих задач»: что отвечают `listMyTasks`, `getUsersByIds` и
+// `getTelegramNicks` (ники людей — отдельно от профилей).
 // Задачи мир отдаёт в том порядке, в каком их отдаёт домен (давние первыми),
 // страницу сужает так же, как домен (`MyTasksDqs`: за краем — последняя,
 // пусто — 0); правила порядка и сужения держат тесты домена. Карточку дела
@@ -58,21 +63,22 @@ export type CaseSeed = {
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
-/** Запись профиля человека мира: так её отдаёт `getUsersByIds`. */
-export const profileOf = (
+/** Профиль человека мира: так его отдаёт `getUsersByIds`; ник — отдельно. */
+const profileOf = (
   who: Person,
   directChannel?: 'open' | 'blocked',
-): UserView => ({
+): UserPublicView => ({
   uuid: who.userId,
   name: who.name,
-  nick: who.nick,
   ...(directChannel === undefined ? {} : { directChannel }),
-  telegramId: 4_000_000_100,
-  roles: ['GUEST'],
   createdAt: T0,
-  updatedAt: T0,
-  version: 1,
 });
+
+/** Ники людей мира по uuid: есть у обоих. */
+const NICKS: Readonly<Record<string, string>> = {
+  [ALIYA.userId]: ALIYA.nick,
+  [BAUYRZHAN.userId]: BAUYRZHAN.nick,
+};
 
 /** Задача условного вида дела `n`: `refs` — ответ вклада. */
 export const caseTask = (n: number, seed: CaseSeed = {}): TaskSeed => {
@@ -131,6 +137,15 @@ export class TasksWorld {
           .filter(([who]) => ids.includes(who.userId))
           .map(([who, directChannel]) => profileOf(who, directChannel)),
       );
+    });
+    kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
+      const ids = (call.input as { userIds: readonly string[] }).userIds;
+      return ok({
+        nicks: ids.flatMap((userId) => {
+          const nick = NICKS[userId];
+          return nick === undefined ? [] : [{ userId, nick }];
+        }),
+      });
     });
     return kit;
   }

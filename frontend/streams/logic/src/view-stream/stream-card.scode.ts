@@ -15,6 +15,7 @@ import {
   CardGuard,
   ProfilePerson,
   StreamStatusMarks,
+  TelegramNicks,
   Visible,
 } from '@o-scl/fe-app';
 import {
@@ -112,7 +113,8 @@ const blockedOnPress = (
  * Недоступное человеку скрыто; правка потока — отдельный экран `streamEdit`.
  * Заявки читаются только при `canDecideRequests`: их число — на кнопке
  * «📨 Заявки», отказ чтения прячет только её. «Ментор» открывает профиль
- * ментора и скрыт, пока тот не прочитан. «Завершить» вправе завершить,
+ * ментора и скрыт, пока тот не прочитан; ник ментора — `TelegramNicks`
+ * (отказ — без ника). «Завершить» вправе завершить,
  * пока кто-то мешает (`completionBlockers` из `getStream`), отключена с
  * причиной `CompleteBlockedText`; имена — словарь «студент → имя» всех
  * студентов потока (`MemberNames`, пачками по 100), ментор — своим чтением
@@ -263,9 +265,11 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const members = await read(GetStreamMembersUcDef, {
       streamId: params.streamId,
     });
-    const mentor = await read(GetUsersByIdsUcDef, {
-      userIds: [value.mentorId],
-    });
+    const mentorIds = [value.mentorId];
+    const [mentor, nicks] = await Promise.all([
+      read(GetUsersByIdsUcDef, { userIds: mentorIds }),
+      TelegramNicks.read(read, mentorIds),
+    ]);
     // Имена всех студентов — только вправе завершить, пачками по 100 (порог
     // `getUsersByIds`): по ним причина «Поток пока не завершить» и отказ
     // после нажатия (решение П-3 брифа Ф2). Ментор — своим чтением: словарь
@@ -332,7 +336,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ...(mentorUser === undefined
         ? {}
         : {
-            mentor: ProfilePerson.of(mentorUser),
+            mentor: ProfilePerson.of(mentorUser, nicks.of(mentorUser.uuid)),
           }),
       startDate: value.startDate,
       ...(value.venue === undefined ? {} : { venue: value.venue }),

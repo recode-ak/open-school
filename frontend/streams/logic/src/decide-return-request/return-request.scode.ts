@@ -4,7 +4,12 @@ import {
   ListEnrollmentRequestsUcDef,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { CardGuard, ProfilePerson, Visible } from '@o-scl/fe-app';
+import {
+  CardGuard,
+  ProfilePerson,
+  TelegramNicks,
+  Visible,
+} from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   EnrollmentRequestsScreenDef,
@@ -41,8 +46,8 @@ const backToList = ({ params }: { readonly params: Params }): Transition =>
 /**
  * Код экрана просьбы ушедшего вернуться (из «📨 Заявки»): просьба — в списке
  * `listEnrollmentRequests` потока из адреса (с `return` — ждёт; нет или это
- * заявка — решена или адрес чужой), попросившийся — `getUsersByIds`, как ушёл
- * и прогресс — `getStudentProgress` (`ReturnLeft`), «сколько ждёт» — полные
+ * заявка — решена или адрес чужой), попросившийся — `getUsersByIds`, его ник —
+ * `TelegramNicks` (отказ — без ника), как ушёл и прогресс — `getStudentProgress` (`ReturnLeft`), «сколько ждёт» — полные
  * дни по зоне места от подачи до часов кода. Не-ментору чтение списка
  * отказывает — экран закрыт. Гонка решений (`NOT_ABANDONED`,
  * `RETURN_NOT_PENDING`, `NOT_FOUND`, `RETURN_CLOSED`) перехвачена — экран
@@ -108,9 +113,11 @@ export class ReturnRequestScreenCode extends ScreenCode<Request> {
     const streamTitle = stream.value.title;
     if (request?.return === undefined)
       return ok({ streamTitle, pending: false });
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: [request.userId],
-    });
+    const userIds = [request.userId];
+    const [users, nicks] = await Promise.all([
+      read(GetUsersByIdsUcDef, { userIds }),
+      TelegramNicks.read(read, userIds),
+    ]);
     const user = users.ok
       ? users.value.find((one) => one.uuid === request.userId)
       : undefined;
@@ -121,7 +128,9 @@ export class ReturnRequestScreenCode extends ScreenCode<Request> {
     const { leftAt, lastDecline } = request.return;
     return ok({
       streamTitle,
-      ...(user === undefined ? {} : { person: ProfilePerson.of(user) }),
+      ...(user === undefined
+        ? {}
+        : { person: ProfilePerson.of(user, nicks.of(user.uuid)) }),
       left: { how: left.how, at: leftAt },
       ...(lastDecline === undefined ? {} : { lastDecline }),
       ...(left.progress === undefined ? {} : { progress: left.progress }),

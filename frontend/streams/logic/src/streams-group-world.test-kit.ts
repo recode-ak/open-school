@@ -7,7 +7,10 @@ import {
   KeepOutsiderUcDef,
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { refuse, StreamsWorld } from './streams-world.test-kit';
@@ -68,28 +71,25 @@ export type OutsiderSeed = {
   readonly since: number;
 };
 
-/** Профиль человека мира: имя, необязательный ник и личный чат с ботом (нет — открыт). */
+/** Профиль человека мира: имя и личный чат с ботом (нет — открыт); ник — отдельно, `withNick`. */
 export type PersonSeed = {
   readonly name: string;
-  readonly nick?: string;
   readonly directChannel?: 'open' | 'blocked';
 };
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
 /** Запись профиля человека мира: так её отдаёт `getUsersByIds`. */
-export const profileOf = (userId: string, person: PersonSeed): UserView => ({
+export const profileOf = (
+  userId: string,
+  person: PersonSeed,
+): UserPublicView => ({
   uuid: userId,
   name: person.name,
-  ...(person.nick === undefined ? {} : { nick: person.nick }),
   ...(person.directChannel === undefined
     ? {}
     : { directChannel: person.directChannel }),
-  telegramId: 4_000_000_100,
-  roles: ['GUEST'],
   createdAt: T0,
-  updatedAt: T0,
-  version: 1,
 });
 
 export class GroupWorld extends StreamsWorld {
@@ -132,7 +132,7 @@ export class GroupWorld extends StreamsWorld {
     return this;
   }
 
-  /** Профиль человека; без него `getUsersByIds` его не находит. */
+  /** Профиль человека и его ник; без профиля `getUsersByIds` его не находит. */
   withPerson(
     userId: string,
     name: string,
@@ -141,10 +141,9 @@ export class GroupWorld extends StreamsWorld {
   ): this {
     this.people.set(userId, {
       name,
-      ...(nick === undefined ? {} : { nick }),
       ...(directChannel === undefined ? {} : { directChannel }),
     });
-    return this;
+    return nick === undefined ? this : this.withNick(userId, nick);
   }
 
   /** Участник получил основание: решение по нему отказывает `HAS_BASIS`. */

@@ -31,7 +31,7 @@
 ## Ф3. Telegram наружу (П-3, П-4; К-3, К-6)
 - [x] Бриф — [3-telegram-out.md](./briefs/3-telegram-out.md) (Opus)
 - [ ] Виды без `telegramId` и ника (`roles` и `directChannel` остаются), `getTelegramNicks`; чтение ников; профиль как образец (Opus)
-- [ ] Остальные семь экранов и тестовые миры (Sonnet)
+- [x] Остальные семь экранов и тестовые миры (Sonnet)
 - [ ] Сдача
 - [ ] Ревью (Opus)
 

@@ -3,7 +3,10 @@ import {
   KeepAlumniUcDef,
   ListAlumniReviewUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { StreamsWorld } from './streams-world.test-kit';
@@ -53,14 +56,10 @@ export const REVIEW_MONTHS = 6;
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
-const profileOf = (userId: string, name: string): UserView => ({
+const profileOf = (userId: string, name: string): UserPublicView => ({
   uuid: userId,
   name,
-  telegramId: 4_000_000_200,
-  roles: ['GUEST'],
   createdAt: T0,
-  updatedAt: T0,
-  version: 1,
 });
 
 export class AlumniWorld extends StreamsWorld {

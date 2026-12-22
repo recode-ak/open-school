@@ -1,6 +1,9 @@
 import { GetCourseUcDef, GetModuleUcDef } from '@o-scl/domain/course/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+} from '@o-scl/domain/user/contract';
 import { ListUserWishesUcDef } from '@o-scl/domain/wish/contract';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -41,7 +44,7 @@ export const StreamInviteScreenDef = ScreenDef.define({
   name: 'streamInvite',
   label: 'Приглашение на поток',
   description:
-    'Поток, на который открыт набор для желающего: цель, старт, ментор, запись и отмена желания.',
+    'Поток, на который открыт набор для желающего: цель, старт, ментор, запись и отмена желания. Отказ чтения ника — экран как без ника у ментора.',
   hint: 'Открылся набор на поток — запишись или отмени желание',
   params: v.strictObject({
     streamId: WishTargetId('Поток'),
@@ -53,6 +56,7 @@ export const StreamInviteScreenDef = ScreenDef.define({
     GetCourseUcDef,
     GetModuleUcDef,
     GetUsersByIdsUcDef,
+    GetTelegramNicksUcDef,
     ListUserWishesUcDef,
   ],
   data: v.object({

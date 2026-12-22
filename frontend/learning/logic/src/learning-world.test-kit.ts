@@ -911,11 +911,7 @@ export class LearningWorld {
                 {
                   uuid: id,
                   name,
-                  telegramId: 4_000_000_200,
-                  roles: ['GUEST'],
                   createdAt: T0,
-                  updatedAt: T0,
-                  version: 1,
                 },
               ];
         }),

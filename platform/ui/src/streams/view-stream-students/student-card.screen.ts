@@ -64,11 +64,10 @@ const record = (i: number): string =>
 const userOf = (i: number): string =>
   `00000000-0000-4000-8000-0000000d${String(i).padStart(4, '0')}`;
 
-/** Человек в блоке студента примеров: имя задано, ник есть. */
+/** Человек в блоке студента примеров: имя задано. */
 const personOf = (i: number, fields: Partial<PersonVo> = {}): PersonVo => ({
   uuid: userOf(i),
   name: 'Алия Сеитова',
-  nick: 'aliya_seitova',
   nameSource: 'given',
   ...fields,
 });
@@ -551,7 +550,7 @@ export const StudentCardScreenDef = ScreenDef.define({
         canReinstate: false,
         student: student(2, {
           mark: '⚠️',
-          person: personOf(2, { name: 'Дана Вымышленная', nick: 'dana_v' }),
+          person: personOf(2, { name: 'Дана Вымышленная' }),
           status: { kind: 'idle', days: 4 },
           lastActivity: { hours: 96 },
         }),
@@ -578,7 +577,7 @@ export const StudentCardScreenDef = ScreenDef.define({
         canReinstate: false,
         student: student(4, {
           mark: '⏸',
-          person: personOf(4, { name: 'Марина Ким', nick: 'marina_kim' }),
+          person: personOf(4, { name: 'Марина Ким' }),
           status: { kind: 'paused', lastDay: '2027-05-27' },
           pauses: { count: 2, days: 18, termDays: 30 },
           lastActivity: { hours: 72 },
@@ -682,7 +681,7 @@ export const StudentCardScreenDef = ScreenDef.define({
         canReinstate: true,
         student: closed(3, 'left', {
           mark: '🚫',
-          person: personOf(3, { name: 'Ерлан Примеров', nick: 'erlan_p' }),
+          person: personOf(3, { name: 'Ерлан Примеров' }),
           signs: ['left_voluntarily'],
           module: { completed: 8, total: 20 },
         }),
@@ -703,7 +702,7 @@ export const StudentCardScreenDef = ScreenDef.define({
         canReinstate: false,
         student: closed(3, 'left', {
           mark: '🚫',
-          person: personOf(3, { name: 'Ерлан Примеров', nick: 'erlan_p' }),
+          person: personOf(3, { name: 'Ерлан Примеров' }),
           signs: ['left_voluntarily'],
           module: { completed: 8, total: 20 },
         }),
