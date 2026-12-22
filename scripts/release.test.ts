@@ -1,9 +1,18 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import {
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from 'bun:test';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useTempDir } from 'dmg-core/testing';
 
 const SCRIPT = join(import.meta.dir, 'release.sh');
+
+// Тест — десятки процессов git и bun: под нагрузкой полного гейта 5 с мало.
+setDefaultTimeout(30_000);
 
 /**
  * Временный репозиторий с локальным `origin`: настоящий скрипт выпуска идёт
