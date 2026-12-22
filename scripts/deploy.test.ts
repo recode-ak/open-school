@@ -251,6 +251,26 @@ describe('scripts/deploy.sh', () => {
       );
     });
 
+    test('откат: второй сбой подряд — снова скриптом новой версии', () => {
+      repo.fail('bun install');
+      repo.deploy('0.1.0', '--rollback');
+      expect(repo.deploy('0.1.0', '--rollback').out).toContain(
+        'bash <(git show v0.2.0:scripts/deploy.sh) 0.1.0 --rollback',
+      );
+    });
+
+    test('второй откат: команды зовут старший выпуск, а не развёрнутый', () => {
+      repo.git('checkout', '-q', 'main');
+      repo.commit('three.txt', 'третья');
+      repo.release('v0.3.0');
+      const newest = 'bash <(git show v0.3.0:scripts/deploy.sh)';
+      repo.git('checkout', '-q', 'v0.2.0');
+      repo.fail('backup before-rollback');
+      expect(repo.deploy('0.1.0', '--rollback').out).toContain(newest);
+      repo.fail();
+      expect(repo.deploy('0.1.0', '--rollback').out).toContain(newest);
+    });
+
     test('вперёд: повтор — обычной командой', () => {
       repo.fail('bun install');
       const { code, out } = repo.deploy('0.2.0');

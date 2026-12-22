@@ -140,9 +140,12 @@ main() {
 
   # ── 1. Остановка: бэкап и checkout без параллельной записи бота ──
   RETRY="bash scripts/deploy.sh ${version}${flag:+ ${flag}}"
-  if [ -n "$flag" ] && [ "$current" != "$tag" ]; then
-    # После checkout в копии лежит скрипт старого тега — повтор не через него
-    RETRY="bash <(git show ${current}:scripts/deploy.sh) ${version} ${flag}"
+  # При откате в копии лежит (или ляжет) скрипт старого тега, а он откатывать
+  # может не уметь: дальше — всегда скриптом старшего выпуска.
+  local latest
+  latest="$(sed 's|.*refs/tags/||' <<<"$released" | sort -V | tail -n 1)"
+  if [ -n "$flag" ]; then
+    RETRY="bash <(git show ${latest}:scripts/deploy.sh) ${version} ${flag}"
   fi
   trap report_stopped EXIT
   echo "▶ pm2 stop ${APP_NAME}"
@@ -185,8 +188,8 @@ main() {
   echo "   — старые кнопки должны работать (сессии пережили рестарт);"
   if [ -z "$flag" ]; then
     echo "   — при проблемах: bash scripts/deploy.sh <предыдущая версия> --rollback"
-  elif [ "$current" != "$tag" ]; then
-    echo "   — откатить ещё дальше: bash <(git show ${current}:scripts/deploy.sh) <версия> --rollback"
+  else
+    echo "   — откатить ещё дальше: bash <(git show ${latest}:scripts/deploy.sh) <версия> --rollback"
   fi
   echo "     (бэкап перед этим деплоем: $(ls -td data/backup/*-"$reason" 2>/dev/null | head -1))"
 }
