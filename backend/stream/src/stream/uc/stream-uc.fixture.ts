@@ -2,9 +2,9 @@ import {
   CourseModuleDef,
   GetModuleSnapshotUcDef,
 } from '@o-scl/domain/course/contract';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { StreamAr, type StreamState } from '@o-scl/domain/stream';
 import type { StudentState } from '@o-scl/domain/stream/testing';
-import { userSubject } from '@o-scl/domain/user/testing';
 import { LocalZone } from '@o-scl/kernel';
 import { GuestCaller, ok, SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
@@ -57,36 +57,23 @@ export const contentSnapshot = [
   },
 ];
 
-/** Ментор потока — по списку школы: роль записи на права не влияет. */
+/** Ментор потока, он же в списке менторов школы. */
 export const mentor = new UserCaller(
-  userSubject({ uuid: MENTOR_ID, roles: ['GUEST'] }, ['MENTOR']),
+  openSchoolSubject({ uuid: MENTOR_ID, school: ['MENTOR'] }),
 );
 /** Посторонний пользователь (не ментор этого потока и не в списке школы). */
 export const otherMentor = new UserCaller(
-  userSubject({
-    uuid: OTHER_ID,
-    roles: ['GUEST'],
-  }),
+  openSchoolSubject({ uuid: OTHER_ID }),
 );
 /** Организатор школы по списку сборки: не ментор этого потока и не админ. */
 export const organizer = new UserCaller(
-  userSubject({ uuid: ORGANIZER_ID, roles: ['GUEST'] }, ['ORGANIZER']),
+  openSchoolSubject({ uuid: ORGANIZER_ID, school: ['ORGANIZER'] }),
 );
 export const admin = new UserCaller(
-  userSubject({ uuid: OTHER_ID, roles: ['ADMIN'] }),
+  openSchoolSubject({ uuid: OTHER_ID, admin: true }),
 );
-export const student = new UserCaller(
-  userSubject({
-    uuid: OTHER_ID,
-    roles: ['GUEST'],
-  }),
-);
-export const guestRole = new UserCaller(
-  userSubject({
-    uuid: OTHER_ID,
-    roles: ['GUEST'],
-  }),
-);
+export const student = new UserCaller(openSchoolSubject({ uuid: OTHER_ID }));
+export const guestRole = new UserCaller(openSchoolSubject({ uuid: OTHER_ID }));
 export const anonymous = new GuestCaller();
 export const system = new SystemCaller<StreamUser>({
   kind: 'useCase',

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { StreamAr } from '@o-scl/domain/stream';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
 import { UserCaller } from 'dmg-core';
 import { expectOk, testUuid } from 'dmg-core/testing';
 import { studentState } from '../../student/uc/student-uc.fixture';
@@ -26,12 +26,12 @@ import {
 // canEditDescription = право правки (ментор потока, организатор,
 // админ) И поток не в архиве; canEditEnrollment — право правки И слово правится (набор или идёт).
 
-/** Ментор школы по роли, но не ментор этого потока. */
+/** Ментор школы по списку, но не ментор этого потока. */
 const schoolMentor = new UserCaller(
-  userSubject(
-    { uuid: '99999999-9999-4999-8999-999999999990', roles: ['GUEST'] },
-    ['MENTOR'],
-  ),
+  openSchoolSubject({
+    uuid: '99999999-9999-4999-8999-999999999990',
+    school: ['MENTOR'],
+  }),
 );
 
 let env: ReturnType<typeof makeEnv>;

@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   EnrollStudentUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { ListUsersUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
 import { UserCaller } from 'dmg-core';
 import type { OperationRecord } from 'dmg-core/app';
 import { TempDir, testTrace } from 'dmg-core/testing';
@@ -89,7 +89,7 @@ describe('OpenSchoolApp: лог операций', () => {
     await app.apiApp.dispatch(
       StreamModuleDef,
       EnrollStudentUcDef.command({ streamId: STREAM, enrollmentKey: KEY }),
-      new UserCaller(userSubject({ uuid: LEARNER, roles: ['SUBSCRIBER'] })),
+      new UserCaller(openSchoolSubject({ uuid: LEARNER })),
       testTrace(),
     );
 
@@ -148,7 +148,7 @@ describe('OpenSchoolApp: срок хранения лога операций', (
     await app.apiApp.dispatch(
       UserModuleDef,
       ListUsersUcDef.command({}),
-      new UserCaller(userSubject({ uuid: ADMIN, roles: ['ADMIN'] })),
+      new UserCaller(openSchoolSubject({ uuid: ADMIN, admin: true })),
       testTrace(),
     );
 

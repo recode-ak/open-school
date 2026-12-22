@@ -31,7 +31,7 @@ open-school — это современная LMS (Learning Management System), 
 - **[ui](./platform/ui/)** (`@o-scl/ui`): описание фронта — набор UI, UI-модули, сторис и экраны без кода (D-OS-7).
 
 ### Реализации (`backend/`, `frontend/`)
-- **`backend/<m>`** (`@o-scl/be-<m>`, 1:1 с модулем домена): `user`, `wish`, `course`, `stream`, `questionnaire`, `peer-review`, `dossier`.
+- **`backend/<m>`** (`@o-scl/be-<m>`, 1:1 с модулем домена): `user`, `member`, `wish`, `course`, `stream`, `questionnaire`, `peer-review`, `dossier`.
 - **`frontend/<m>/logic`** (`@o-scl/fe-<m>`) — код экранов модуля; **`frontend/<m>/chat`** (`@o-scl/fe-<m>-chat`) — представления мессенджера (D-OS-7); модули — [layout.md](./docs/guides/architecture/layout.md).
 
 ### Раннеры (`runners/`)

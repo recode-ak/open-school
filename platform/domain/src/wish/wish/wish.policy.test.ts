@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { userSubject } from '@o-scl/domain/user/testing';
 import { allowed } from 'dmg-core';
 import { WishAr } from './wish.ar';
 import {
@@ -68,17 +67,15 @@ describe('WishPolicy.canReadRequestQuestionnaire — ментор потока, 
     );
   });
 
-  // Подпись правила — `{ uuid }`, но субъект в бою — запись пользователя с
-  // ролями: администратор — с ролью ADMIN, чтобы обход ролью был виден.
+  // Подпись правила — `{ uuid }`, но субъект в бою отвечает и на вопросы о
+  // ролях: администратор отвечает «да» на `isAdmin()`, чтобы обход ролью был
+  // виден. Модуль `wish` от `member` не зависит (ARC-04) — субъект свой.
+  const admin = { uuid: ADMIN, isAdmin: () => true };
   it.each([
     ['другой ментор', user(OTHER_MENTOR), { request: request() }],
     ['подавший', user(OWNER), { request: request() }],
     ['другой студент потока', user(STUDENT_OF_STREAM), { request: request() }],
-    [
-      'администратор',
-      userSubject({ uuid: ADMIN, roles: ['ADMIN'] }),
-      { request: request() },
-    ],
+    ['администратор', admin, { request: request() }],
     [
       'ментор, заявка принята',
       user(MENTOR),

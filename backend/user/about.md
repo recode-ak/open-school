@@ -23,9 +23,10 @@ APP_DATA_DIR=<копия каталога данных> bunx dmg-core call user.
 APP_DATA_DIR=<копия каталога данных> bunx dmg-core call user.getUser --input '{"uuid":"<uuid>"}' --user <uuid>
 ```
 
-Имя UC — `<модуль>.<uc>` (имя Def). Субъект — резолвер `Caller` приложения:
-в боте это `UserAr` из Telegram-профиля, в `dmg-core call` — пользователь из
-`--user` (неизвестный — отказ). Чтения открыты гостю, команды изменения ролей — администратору.
+Имя UC — `<модуль>.<uc>` (имя Def). Субъект — резолвер `Caller` приложения,
+`OpenSchoolSubject` (модуль `member`): в боте — по Telegram ID, в `dmg-core call` —
+по `--user` (неизвестный — отказ). Операциям `user` от субъекта нужны только
+`uuid` и `isAdmin()` (`UserSubject`). Чтения открыты гостю, команды изменения ролей — администратору.
 
 ## Доступные действия
 

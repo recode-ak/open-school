@@ -12,10 +12,10 @@
 - [x] Проверка прав насквозь — зелёная до правок (Opus)
 - [x] Модуль `member`: `OpenSchoolSubject`, помощник тестов; резолвер; решение проекта (Opus)
 - [x] Образец: политика и прикладной модуль `course` (Opus)
-- [ ] `stream`, `questionnaire`, `home`, `mentoring` и их тесты (Sonnet)
+- [x] `stream`, `questionnaire`, `home`, `mentoring` и их тесты (Sonnet)
 - [x] Бот: `TelegramPeople`, `TelegramGuests`, места, типы (Opus)
-- [ ] Чистка `UserAr`, документы, снимок состояния (Sonnet)
-- [ ] Сдача
+- [x] Чистка `UserAr`, документы, снимок состояния (Sonnet)
+- [x] Сдача
 - [ ] Ревью (Opus)
 
 ## Ф2. Вход и регистрация (П-1; К-2, К-5, К-9)

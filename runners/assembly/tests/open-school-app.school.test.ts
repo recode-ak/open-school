@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import {
+  GetUserAccountUcDef,
+  UserModuleDef,
+} from '@o-scl/domain/user/contract';
+import { SystemCaller } from 'dmg-core';
 import { TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
@@ -79,6 +84,12 @@ describe('OpenSchoolApp: список школы из сборки', () => {
     const subject = (await app.callers.resolve(listed, testTrace())).subject();
 
     expect(subject?.isSchoolMentor()).toBe(true);
-    expect(subject?.hasRole('MENTOR')).toBe(false);
+    const account = await app.apiApp.dispatch(
+      UserModuleDef,
+      GetUserAccountUcDef.command({ uuid: listed }),
+      new SystemCaller({ kind: 'useCase', module: 'probe', name: 'probe' }),
+      testTrace(),
+    );
+    expect(account.ok && account.value.roles).toEqual(['GUEST']);
   });
 });

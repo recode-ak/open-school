@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { UserView } from '@o-scl/domain/user/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { allowed } from 'dmg-core';
 import { StreamAr } from '../stream/stream.ar';
 import {
@@ -13,11 +12,9 @@ import { OTHER_USER, stored, USER } from './student.fixture';
 import { StudentPolicy } from './student.policy';
 
 // Перенос `policy.test.ts` (canViewProgress, canCompleteStep, canManageStudent)
-// на Policy по Def (TST-02). Субъект — `UserAr` через `userSubject`.
+// на Policy по Def (TST-02). Субъект — `OpenSchoolSubject`.
 // `canCompleteStep` теперь действует: `isSelf` — для завершения шага и выхода.
 
-const who = (uuid: string, ...roles: UserView['roles']) =>
-  userSubject({ uuid, roles });
 const student = StudentAr.restore(stored('active'));
 const stream = StreamAr.restore(streamStored('active'));
 const ctx = { student, stream };
@@ -33,11 +30,15 @@ const { isSelf, canComplete, canReinstate, canDecideRequest } =
 // Статус записи правила не читает, текст отказа (`denyMessage`) — объявление.
 describe('StudentPolicy.isSelf', () => {
   it('владелец записи — allowed', () => {
-    expect(isSelf.evaluate(who(USER, 'GUEST'), { student })).toEqual(allowed);
+    expect(
+      isSelf.evaluate(openSchoolSubject({ uuid: USER }), { student }),
+    ).toEqual(allowed);
   });
 
   it('не владелец (даже ментор потока) — denied', () => {
-    expect(isSelf.evaluate(who(MENTOR, 'GUEST'), { student })).toMatchObject({
+    expect(
+      isSelf.evaluate(openSchoolSubject({ uuid: MENTOR }), { student }),
+    ).toMatchObject({
       allowed: false,
       rule: 'isSelf',
     });
@@ -45,33 +46,42 @@ describe('StudentPolicy.isSelf', () => {
 
   it('админ, не владелец — denied', () => {
     expect(
-      isSelf.evaluate(who(OTHER_MENTOR, 'ADMIN'), { student }),
+      isSelf.evaluate(openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }), {
+        student,
+      }),
     ).toMatchObject({ allowed: false, rule: 'isSelf' });
   });
 });
 
 describe('StudentPolicy.canComplete', () => {
   it('ментор потока — allowed', () => {
-    expect(canComplete.evaluate(who(MENTOR, 'GUEST'), ctx)).toEqual(allowed);
+    expect(
+      canComplete.evaluate(openSchoolSubject({ uuid: MENTOR }), ctx),
+    ).toEqual(allowed);
   });
 
   it('админ, не ментор потока — allowed', () => {
-    expect(canComplete.evaluate(who(OTHER_MENTOR, 'ADMIN'), ctx)).toEqual(
-      allowed,
-    );
+    expect(
+      canComplete.evaluate(
+        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        ctx,
+      ),
+    ).toEqual(allowed);
   });
 
   it('ментор чужого потока — denied', () => {
-    expect(canComplete.evaluate(who(OTHER_MENTOR, 'GUEST'), ctx)).toMatchObject(
-      {
-        allowed: false,
-        rule: 'canComplete',
-      },
-    );
+    expect(
+      canComplete.evaluate(openSchoolSubject({ uuid: OTHER_MENTOR }), ctx),
+    ).toMatchObject({
+      allowed: false,
+      rule: 'canComplete',
+    });
   });
 
   it('сам студент, не ментор и не админ — denied', () => {
-    expect(canComplete.evaluate(who(USER, 'GUEST'), ctx)).toMatchObject({
+    expect(
+      canComplete.evaluate(openSchoolSubject({ uuid: USER }), ctx),
+    ).toMatchObject({
       allowed: false,
       rule: 'canComplete',
     });
@@ -83,38 +93,49 @@ describe.each([
   ['canDecideRequest', canDecideRequest],
 ] as const)('StudentPolicy.%s — только ментор потока', (name, rule) => {
   it('ментор потока — allowed', () => {
-    expect(rule.evaluate(who(MENTOR, 'GUEST'), ctx)).toEqual(allowed);
+    expect(rule.evaluate(openSchoolSubject({ uuid: MENTOR }), ctx)).toEqual(
+      allowed,
+    );
   });
 
   it('админ, не ментор потока — denied', () => {
-    expect(rule.evaluate(who(OTHER_MENTOR, 'ADMIN'), ctx)).toMatchObject({
+    expect(
+      rule.evaluate(
+        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        ctx,
+      ),
+    ).toMatchObject({
       allowed: false,
       rule: name,
     });
   });
 
   it('сам студент — denied', () => {
-    expect(rule.evaluate(who(USER, 'GUEST'), ctx)).toMatchObject({
-      allowed: false,
-      rule: name,
-    });
+    expect(rule.evaluate(openSchoolSubject({ uuid: USER }), ctx)).toMatchObject(
+      {
+        allowed: false,
+        rule: name,
+      },
+    );
   });
 });
 
 // Д-11: «Напомнить позже» — только ментор потока записи; простой читают сам студент
-// и ментор потока. Администратор — субъект с ролью ADMIN (урок ревью Ф3, S1).
+// и ментор потока. Администратор — субъект с признаком `admin` (урок ревью Ф3, S1).
 describe('StudentPolicy.canKeep — только ментор потока', () => {
   const { canKeep } = StudentPolicy.rules;
 
   it('ментор потока — allowed', () => {
-    expect(canKeep.evaluate(who(MENTOR, 'GUEST'), ctx)).toEqual(allowed);
+    expect(canKeep.evaluate(openSchoolSubject({ uuid: MENTOR }), ctx)).toEqual(
+      allowed,
+    );
   });
 
   it.each([
-    ['ментор другого потока', who(OTHER_MENTOR, 'GUEST')],
-    ['сам студент', who(USER, 'GUEST')],
-    ['администратор', userSubject({ uuid: OTHER_MENTOR, roles: ['ADMIN'] })],
-    ['гость', who(OTHER_USER, 'GUEST')],
+    ['ментор другого потока', openSchoolSubject({ uuid: OTHER_MENTOR })],
+    ['сам студент', openSchoolSubject({ uuid: USER })],
+    ['администратор', openSchoolSubject({ uuid: OTHER_MENTOR, admin: true })],
+    ['гость', openSchoolSubject({ uuid: OTHER_USER })],
   ])('%s — denied', (_, subject) => {
     expect(canKeep.evaluate(subject, ctx)).toMatchObject({
       allowed: false,
@@ -127,16 +148,16 @@ describe('StudentPolicy.canSeeIdle — сам студент или ментор
   const { canSeeIdle } = StudentPolicy.rules;
 
   it.each([
-    ['сам студент', who(USER, 'GUEST')],
-    ['ментор потока', who(MENTOR, 'GUEST')],
+    ['сам студент', openSchoolSubject({ uuid: USER })],
+    ['ментор потока', openSchoolSubject({ uuid: MENTOR })],
   ])('%s — allowed', (_, subject) => {
     expect(canSeeIdle.evaluate(subject, ctx)).toEqual(allowed);
   });
 
   it.each([
-    ['другой студент', who(OTHER_USER, 'GUEST')],
-    ['ментор другого потока', who(OTHER_MENTOR, 'GUEST')],
-    ['администратор', userSubject({ uuid: OTHER_MENTOR, roles: ['ADMIN'] })],
+    ['другой студент', openSchoolSubject({ uuid: OTHER_USER })],
+    ['ментор другого потока', openSchoolSubject({ uuid: OTHER_MENTOR })],
+    ['администратор', openSchoolSubject({ uuid: OTHER_MENTOR, admin: true })],
   ])('%s — denied', (_, subject) => {
     expect(canSeeIdle.evaluate(subject, ctx)).toMatchObject({
       allowed: false,
@@ -151,13 +172,15 @@ describe('StudentPolicy.canPause', () => {
   const { canPause } = StudentPolicy.rules;
 
   it('сам студент — allowed', () => {
-    expect(canPause.evaluate(who(USER, 'GUEST'), { student })).toEqual(allowed);
+    expect(
+      canPause.evaluate(openSchoolSubject({ uuid: USER }), { student }),
+    ).toEqual(allowed);
   });
 
   it.each([
-    ['ментор потока', who(MENTOR, 'GUEST')],
-    ['админ', who(OTHER_MENTOR, 'ADMIN')],
-    ['чужой студент', who(OTHER_USER, 'GUEST')],
+    ['ментор потока', openSchoolSubject({ uuid: MENTOR })],
+    ['админ', openSchoolSubject({ uuid: OTHER_MENTOR, admin: true })],
+    ['чужой студент', openSchoolSubject({ uuid: OTHER_USER })],
   ])('%s — denied своим правилом и текстом', (_, subject) => {
     expect(canPause.evaluate(subject, { student })).toEqual({
       allowed: false,

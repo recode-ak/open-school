@@ -145,3 +145,15 @@
 | `module.policy.test.ts` | `canReadStepBody`: роль `MENTOR` вне списка — отказ | случай субъекта и столбец таблицы прав |
 | `module.policy.test.ts` | `canSeeUnpublished`: «ментор (роль)» стал «ментор школы», ответ — тот же отказ | столбец «ментор школы» таблицы прав |
 | `open-school-caller-resolver.test.ts` | `hasRole('MENTOR')`, `schoolRoles()`, `view().roles` | случаи субъекта; `isSchoolMentor()`, `isSchoolOrganizer()` там же |
+
+**Комната 2 (Sonnet), 2026-12-23.** Записано координатором с её отчёта.
+
+- Сделано: 18 файлов тестов `stream`, `questionnaire`, `wish`, сборки; концепция `member`, правки `user.md`, `school.md`, `backend/user/about.md`, `layout.md`; сверх раздела 9 — строка о `member` в `README.md` и `docs/product/about/product.md`; снимок состояния — новый модуль и `dependsOn` трёх модулей.
+- Убыль — 1 случай: `stream.policy.test.ts`, `canCreate`, «роль MENTOR вне списка школы» → `open-school-subject.test.ts` и столбец «роль `MENTOR` в записи» таблицы прав. У случаев «ментор школы» в политиках `stream` и `questionnaire` вход больше не несёт роли записи, ответ тот же.
+- Решено в комнате: в `wish.policy.test.ts` случай «администратор» оставлен с локальным `{ uuid, isAdmin }` — без него пропала бы проверка «администратор правило не обходит».
+- Хвост: `open-school-app.test.ts` местами передаёт субъектом запись `UserView` — так было и до фазы.
+- Гейт фазы зелёный (координатор).
+
+**Отступления:** `TelegramPeople` принимает один объект, `be-member` без `valibot`, случай «администратор» в `wish.policy.test.ts` — с локальным субъектом, а не чистым `{ uuid }`; причины — выше.
+
+**Пробелы:** мутаций нет: логика переехала без изменений (раздел 7).

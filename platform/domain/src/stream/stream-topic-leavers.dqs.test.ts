@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { SchoolRole } from '@o-scl/domain/user/contract';
+import type { SchoolRole } from '@o-scl/domain/member/contract';
 import { StreamAr } from './stream/stream.ar';
 import { STREAM, stored as streamStored } from './stream/stream.fixture';
 import { StreamTopicLeaversDqs } from './stream-topic-leavers.dqs';

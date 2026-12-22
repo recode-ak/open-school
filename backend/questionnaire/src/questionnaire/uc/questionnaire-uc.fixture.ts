@@ -1,9 +1,9 @@
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import type {
   LikertQuestionPool,
   QuestionnairePool,
   QuestionnaireState,
 } from '@o-scl/domain/questionnaire';
-import { userSubject } from '@o-scl/domain/user/testing';
 import { type OperationRef, SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
@@ -25,27 +25,19 @@ export const T0 = Date.UTC(2026, 5, 1, 10);
 export const REQ = TEST_TRACE;
 
 export const respondent = new UserCaller(
-  userSubject({
-    uuid: RESPONDENT,
-    roles: ['GUEST'],
-  }),
+  openSchoolSubject({ uuid: RESPONDENT }),
 );
 
 /** Чужой человек и администратор: не респонденты анкеты `RESPONDENT`. */
-export const outsider = new UserCaller(
-  userSubject({ uuid: OTHER_USER, roles: ['GUEST'] }),
-);
+export const outsider = new UserCaller(openSchoolSubject({ uuid: OTHER_USER }));
 export const admin = new UserCaller(
-  userSubject({ uuid: ADMIN_USER, roles: ['ADMIN'] }),
+  openSchoolSubject({ uuid: ADMIN_USER, admin: true }),
 );
 
 const FROM: OperationRef = { kind: 'useCase', module: 'probe', name: 'probe' };
 /** Вызов другого модуля за человека (`this.call`) и без человека (ER/Job). */
 export const systemFor = (uuid = RESPONDENT) =>
-  new SystemCaller(
-    FROM,
-    new UserCaller(userSubject({ uuid, roles: ['GUEST'] })),
-  );
+  new SystemCaller(FROM, new UserCaller(openSchoolSubject({ uuid })));
 export const systemAlone = new SystemCaller<QuestionnaireUser>(FROM);
 
 export const pool = (): QuestionnairePool => ({

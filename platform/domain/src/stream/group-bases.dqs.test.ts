@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { SchoolRole } from '@o-scl/domain/user/contract';
+import type { SchoolRole } from '@o-scl/domain/member/contract';
 import { GroupBasesDqs } from './group-bases.dqs';
 import { StudentAr } from './student/student.ar';
 import { STREAM, stored, T0 } from './student/student.fixture';

@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   CompleteStudentUcDef,
   DropStudentUcDef,
   EnrollStudentUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
 import { UserCaller } from 'dmg-core';
 import { InProcEventBus } from 'dmg-core/app';
 import { expectOk, SettlingBus, TempDir, testTrace } from 'dmg-core/testing';
@@ -136,9 +136,7 @@ describe('OpenSchoolApp: события студента от UoW модуля s
       await app.apiApp.dispatch(
         StreamModuleDef,
         EnrollStudentUcDef.command({ streamId: ENROLL_STREAM }),
-        new UserCaller(
-          userSubject({ uuid: RESPONDENT, roles: ['SUBSCRIBER'] }),
-        ),
+        new UserCaller(openSchoolSubject({ uuid: RESPONDENT })),
         testTrace(),
       ),
     );
@@ -159,7 +157,7 @@ describe('OpenSchoolApp: события студента от UoW модуля s
           studentId: LEARNER_ROW,
           outcome: 'advanced',
         }),
-        new UserCaller(userSubject({ uuid: MENTOR, roles: ['GUEST'] })),
+        new UserCaller(openSchoolSubject({ uuid: MENTOR })),
         testTrace(),
       ),
     );
@@ -190,9 +188,7 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
   let app: OpenSchoolApp;
   let bus: SettlingBus;
 
-  const leaver = new UserCaller(
-    userSubject({ uuid: LEAVER, roles: ['SUBSCRIBER'] }),
-  );
+  const leaver = new UserCaller(openSchoolSubject({ uuid: LEAVER }));
   const enroll = async () =>
     expectOk(
       await app.apiApp.dispatch(
@@ -304,7 +300,7 @@ describe('OpenSchoolApp: неверное кодовое слово пишет �
         streamId: KEYED_STREAM,
         enrollmentKey: word,
       }),
-      new UserCaller(userSubject({ uuid: ENROLLEE, roles: ['SUBSCRIBER'] })),
+      new UserCaller(openSchoolSubject({ uuid: ENROLLEE })),
       testTrace(requestId),
     );
 

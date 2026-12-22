@@ -12,7 +12,7 @@
 
 ## Связи
 
-- → Зависит от: [Курсы](../course/index.md), [Задачи](../task/index.md), [Пользователи](../user/index.md)
+- → Зависит от: [Курсы](../course/index.md), [Участник Open School](../member/index.md), [Задачи](../task/index.md)
 - ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Желания](../wish/index.md)
 
 ## Состав
