@@ -3,7 +3,12 @@ import path from 'node:path';
 import { LocalZone } from '@o-scl/kernel';
 import type { Clock } from 'dmg-core/app';
 import type { BotApi } from 'dmg-ui/tg-bot';
-import { DevClock, type DevInbound, DevPersonas } from 'dmg-ui/tg-bot/dev';
+import {
+  DevClock,
+  type DevInbound,
+  DevPersonas,
+  type DevPersonasSpec,
+} from 'dmg-ui/tg-bot/dev';
 import {
   extractDevPersonasFromWorld,
   getWorld,
@@ -60,14 +65,9 @@ export class DevMode {
 
   /** Приветствие при старте: люди мира с ролями и часы. */
   greeting(): string {
-    const roles = new Map(
-      extractDevPersonasFromWorld(this.world).map((p) => [p.key, p.about]),
-    );
     const people = Object.entries(DevMode.personsOf(this.world)).map(
-      ([key, { name }]) => {
-        const role = roles.get(key);
-        return `• /persona ${key} — ${name}${role ? `: ${role}` : ''}`;
-      },
+      ([key, { name, role }]) =>
+        `• /persona ${key} — ${name}${role ? `: ${role}` : ''}`,
     );
     const clock = this.clockText();
     return [
@@ -117,15 +117,21 @@ export class DevMode {
     return world;
   }
 
-  /** Кого можно играть: все люди мира, кроме служебного бот-админа. */
-  private static personsOf(world: WorldDefinition) {
+  /** Кого можно играть: все люди мира, кроме служебного бот-админа; роль — у кого есть. */
+  private static personsOf(world: WorldDefinition): DevPersonasSpec['persons'] {
+    const roles = new Map(
+      extractDevPersonasFromWorld(world).map(({ key, role }) => [key, role]),
+    );
     return Object.fromEntries(
       (world.persons ?? [])
         .filter(({ key }) => key !== 'botAdmin')
-        .map(({ key, name, telegramId }) => [
-          key,
-          { telegram: telegramId, name },
-        ]),
+        .map(({ key, name, telegramId }) => {
+          const role = roles.get(key);
+          return [
+            key,
+            { telegram: telegramId, name, ...(role ? { role } : {}) },
+          ];
+        }),
     );
   }
 

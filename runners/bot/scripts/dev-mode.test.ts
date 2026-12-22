@@ -126,6 +126,20 @@ describe('DevMode', () => {
     expect(text).not.toContain('botAdmin');
   });
 
+  test('список /persona — с ролями людей мира, без роли — только имя', async () => {
+    const reply = await say(start(), '/persona');
+
+    const lines = reply.kind === 'reply' ? reply.reply.text.split('\n') : [];
+    expect(lines).toContainEqual(
+      expect.stringMatching(
+        /^\d+\. dev — Алексей \(ментор Потока 2 и автор курсов\)$/,
+      ),
+    );
+    expect(lines).toContainEqual(
+      expect.stringMatching(/^\d+\. author — Автор курсов$/),
+    );
+  });
+
   test('мир из world.json не зарегистрирован — отказ старта с его именем', () => {
     writeFileSync(worldFile, JSON.stringify({ name: 'нет-такого' }));
     expect(start).toThrow('нет-такого');

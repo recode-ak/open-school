@@ -5,8 +5,8 @@ export interface DevPersona {
   key: string;
   /** Имя в фикстурном мире */
   name: string;
-  /** Роль в мире — для списка и лога */
-  about: string;
+  /** Роль в мире — в списке `/persona` и приветствии; без перевода строки, скобки парные */
+  role: string;
   /** Фикстурный telegramId */
   telegramId: number;
 }
@@ -28,7 +28,7 @@ export function extractDevPersonasFromWorld(
     result.push({
       key: 'dev',
       name: devPerson.name,
-      about: 'ментор Потока 2 и автор курсов',
+      role: 'ментор Потока 2 и автор курсов',
       telegramId: devPerson.telegramId,
     });
   }
@@ -39,7 +39,7 @@ export function extractDevPersonasFromWorld(
     result.push({
       key: 'mentor2',
       name: mentor2Person.name,
-      about: 'ментор Потока 1 (выпускной поток)',
+      role: 'ментор Потока 1 (выпускной поток)',
       telegramId: mentor2Person.telegramId,
     });
   }
@@ -47,16 +47,16 @@ export function extractDevPersonasFromWorld(
   // 3. Организатор школы и администратор — роли ручной проверки группы
   // студентов (заявки, пересмотр) и видимости кодового слова
   const staff = [
-    { key: 'school-organizer', about: 'организатор школы (решения по группе)' },
-    { key: 'admin', about: 'администратор платформы' },
+    { key: 'school-organizer', role: 'организатор школы (решения по группе)' },
+    { key: 'admin', role: 'администратор платформы' },
   ];
-  for (const { key, about } of staff) {
+  for (const { key, role } of staff) {
     const person = persons.find((p) => p.key === key);
     if (person) {
       result.push({
         key,
         name: person.name,
-        about,
+        role,
         telegramId: person.telegramId,
       });
     }
@@ -76,7 +76,7 @@ export function extractDevPersonasFromWorld(
     result.push({
       key: p.key,
       name: p.name,
-      about: `студент ${streamTitle}${statusText}`,
+      role: `студент ${streamTitle}${statusText}`,
       telegramId: p.telegramId,
     });
   }
@@ -88,14 +88,14 @@ export function extractDevPersonasFromWorld(
       result.push({
         key: 'guest',
         name: p.name,
-        about: 'любопытный гость (ещё не зарегистрирован в потоках)',
+        role: 'любопытный гость (ещё не зарегистрирован в потоках)',
         telegramId: p.telegramId,
       });
     } else if (p.key === 'candidate') {
       result.push({
         key: 'candidate',
         name: p.name,
-        about: 'кандидат (подписчик, воронка onboarding)',
+        role: 'кандидат (подписчик, воронка onboarding)',
         telegramId: p.telegramId,
       });
     }
