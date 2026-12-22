@@ -25,8 +25,6 @@ export type OpenSchoolBotSpec = {
   readonly bot: number;
   readonly store: ConversationStore;
   readonly logger: ServerContext['logger'];
-  /** От чьего имени бот регистрирует гостей. */
-  readonly botAdminUuid: string;
   /**
    * Наблюдатель UI беседы и уведомлений; нет — беседе `LoggedUiObserver`
    * (дефекты экранов — в лог), уведомлениям — без записи: их дефект

@@ -13,7 +13,6 @@ import { OpenSchoolBot } from './open-school-bot';
 
 /** id бота в апдейтах `TestUpdates.botAdded/botRemoved` (`TEST_UPDATES.botId`). */
 const BOT = 7_350_007_777;
-const BOT_ADMIN_UUID = 'ae00f3f6-1392-4b98-b178-41c27e794b7f';
 const COMMUNITY = TEST_SCHOOL.communityGroup.id;
 const GUEST = 1001;
 const SUBSCRIBER = 1002;
@@ -43,7 +42,6 @@ describe('OpenSchoolBot: группа сообщества', () => {
         join(app.fixtures.dbDir, 'conversations', 'open-school-bot'),
       ),
       logger: new MemoryLogger(),
-      botAdminUuid: BOT_ADMIN_UUID,
     });
     bot.start();
   });

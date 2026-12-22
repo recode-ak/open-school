@@ -3,8 +3,7 @@ import * as v from 'valibot';
 
 /**
  * Ошибки агрегата `user`. `label` — текст для пользователя; код
- * `USER_NOT_FOUND` совпадает с legacy, `USER_TELEGRAM_ID_TAKEN` добавлен
- * префикс по ERR-04 (вызывающих у прежнего кода нет).
+ * `USER_NOT_FOUND` совпадает с legacy.
  */
 export const UserErrors = ErrorDef.define('USER', {
   NOT_FOUND: {
@@ -18,13 +17,5 @@ export const UserErrors = ErrorDef.define('USER', {
         telegramId: F.int('telegramId пользователя'),
       }),
     ]),
-  },
-  TELEGRAM_ID_TAKEN: {
-    kind: 'conflict',
-    label: 'Этот Telegram ID уже занят',
-    description: 'Telegram ID принадлежит другому пользователю.',
-    payload: v.object({
-      telegramId: F.int('telegramId пользователя'),
-    }),
   },
 });

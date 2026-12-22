@@ -23,9 +23,6 @@ import { UpdateDispatcher } from '../../src/ui/update-dispatcher';
 import type { TestApp } from './test-app';
 import type { WorldLogger } from './world-logger';
 
-/** Бот-админ мира `core-education`: от его имени регистрируются гости. */
-const BOT_ADMIN_UUID = 'ae00f3f6-1392-4b98-b178-41c27e794b7f';
-
 const BOT_INFO: UserFromGetMe = {
   // Тот же id, что у `TestUpdates` (`botAdded`/`botRemoved`): иначе `my_chat_member` — чужой бот.
   id: 7_350_007_777,
@@ -75,7 +72,6 @@ export class OpenSchoolNode implements TelegramWorldNode {
         `${dbDir}/${OPEN_SCHOOL_BOT_CONVERSATIONS}`,
       ),
       logger,
-      botAdminUuid: BOT_ADMIN_UUID,
       links: {
         store: new FileLinkStore(`${dbDir}/${OPEN_SCHOOL_BOT_LINKS}`),
         url: TelegramLinks.url(BOT_INFO.username),

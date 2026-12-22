@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
-import { expectOk } from 'dmg-core/testing';
+import { expectErr, expectOk } from 'dmg-core/testing';
 import { ListUsersUc } from './list-users.uc';
 import {
-  asMember,
+  asAdmin,
   MEMBER_ID,
   makeEnv,
   OTHER_ID,
@@ -34,7 +34,7 @@ describe('ListUsersUc', () => {
       sort: 'name:asc',
     } as const;
 
-    const res = await uc().handle(filter, asMember, REQ);
+    const res = await uc().handle(filter, asAdmin, REQ);
 
     expect(env.asked.filters).toEqual([filter]);
     expect(expectOk(res).map((u) => u.uuid)).toEqual([MEMBER_ID, OTHER_ID]);
@@ -42,8 +42,18 @@ describe('ListUsersUc', () => {
   });
 
   it('пустой вход — limit 20 и сортировка createdAt:desc по умолчанию', async () => {
-    expectOk(await uc().handle({}, asMember, REQ));
+    expectOk(await uc().handle({}, asAdmin, REQ));
 
     expect(env.asked.filters).toEqual([{ limit: 20, sort: 'createdAt:desc' }]);
+  });
+
+  it('limit — не больше 100: 100 проходит, 101 — INPUT_VALIDATION, выборки нет', async () => {
+    expectOk(await uc().handle({ limit: 100 }, asAdmin, REQ));
+    expectErr(
+      await uc().handle({ limit: 101 }, asAdmin, REQ),
+      'INPUT_VALIDATION',
+    );
+
+    expect(env.asked.filters).toHaveLength(1);
   });
 });

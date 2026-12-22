@@ -11,6 +11,7 @@ import {
   ListGroupOutsidersUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
+import { ListUsersUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
 import { TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import { SettlingApps } from './settling-apps';
@@ -225,6 +226,25 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     const res = await app.apiApp.dispatch(
       QuestionnaireModuleDef,
       GetQuestionnairesByUserUcDef.command({ userId: STRANGER }),
+      await callerOf(who),
+      testTrace(),
+    );
+
+    expect(answerOf(res)).toBe(answer);
+  });
+
+  test.each<[Who, Answer]>([
+    ['администратор', 'успех'],
+    ['автор', 'ACCESS_DENIED'],
+    ['ментор школы', 'ACCESS_DENIED'],
+    ['организатор школы', 'ACCESS_DENIED'],
+    ['роль MENTOR только в записи', 'ACCESS_DENIED'],
+    ['обычный человек', 'ACCESS_DENIED'],
+    ['гость', 'UNAUTHORIZED'],
+  ])('список людей: %s — %s', async (who, answer) => {
+    const res = await app.apiApp.dispatch(
+      UserModuleDef,
+      ListUsersUcDef.command({}),
       await callerOf(who),
       testTrace(),
     );

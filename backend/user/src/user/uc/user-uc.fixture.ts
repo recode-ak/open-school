@@ -1,5 +1,6 @@
 import { UserAr, type UserState } from '@o-scl/domain/user';
-import { UserCaller } from 'dmg-core';
+import type { UserSubject } from '@o-scl/domain/user/contract';
+import { SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
 import { UserRepoFake } from '../user.repo.fake';
@@ -37,6 +38,13 @@ export const asAdmin = new UserCaller(UserAr.restore(adminState));
 export const asMember = new UserCaller(
   UserAr.restore(userState({ roles: ['MENTOR'] })),
 );
+
+/** Вызов от системы: субъекта у него нет. */
+export const asSystem = new SystemCaller<UserSubject>({
+  kind: 'app',
+  module: 'probe',
+  name: 'probe',
+});
 
 /**
  * Субъект «сам человек» без записи в репозитории: по умолчанию `MEMBER_ID`.

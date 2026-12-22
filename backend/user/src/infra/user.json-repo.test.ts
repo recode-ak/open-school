@@ -1,6 +1,8 @@
+import { describe, expect, it } from 'bun:test';
 import type { UserState } from '@o-scl/domain/user';
 import { UserAr } from '@o-scl/domain/user';
-import { expectOk, RepoContract, testUuid } from 'dmg-core/testing';
+import { VersionConflict } from 'dmg-core/app';
+import { expectOk, RepoContract, testUuid, useTempDir } from 'dmg-core/testing';
 import type { UserRepo } from '../user/user.repo';
 import { UserRepoFake } from '../user/user.repo.fake';
 import { UserJsonRepo } from './user.json-repo';
@@ -187,3 +189,51 @@ new RepoContract<UserAr, UserState, UserRepo>({
     },
   ],
 }).describe();
+
+describe('UserJsonRepo: один номер Telegram — одна запись', () => {
+  const dir = useTempDir('user-json-repo-');
+  const file = () => dir().file('users.json');
+  const stored = async (): Promise<UserState[]> => Bun.file(file()).json();
+
+  it('две новые записи с одним номером разом — одна записана, вторая — VersionConflict', async () => {
+    const repo = new UserJsonRepo(file());
+    const fresh = (uuid: string) =>
+      expectOk(UserAr.create({ uuid, name: 'Новичок', telegramId: 555 }, T0));
+
+    const [first, second] = await Promise.allSettled([
+      repo.save(fresh(U1)),
+      repo.save(fresh(U2)),
+    ]);
+
+    expect(first.status).toBe('fulfilled');
+    expect(second).toMatchObject({
+      status: 'rejected',
+      reason: expect.any(VersionConflict),
+    });
+    expect((await stored()).map((r) => r.uuid)).toEqual([U1]);
+  });
+
+  it.each([
+    [U1, U2],
+    [U2, U1],
+  ])(
+    'в файле двое с одним номером — правка %s проходит, %s цел',
+    async (edited, other) => {
+      const twins = [IVAN, { ...PETR, telegramId: IVAN.telegramId }];
+      await Bun.write(file(), JSON.stringify(twins));
+      const repo = new UserJsonRepo(file());
+      const ar = await repo.findById(edited);
+      if (ar === undefined) throw new Error('нет записи');
+      expectOk(ar.syncNick('new_nick', T0));
+
+      await repo.save(ar);
+
+      const rows = await stored();
+      expect(rows).toHaveLength(2);
+      expect(rows.find((r) => r.uuid === edited)?.nick).toBe('new_nick');
+      expect(rows.find((r) => r.uuid === other)).toEqual(
+        twins.find((r) => r.uuid === other),
+      );
+    },
+  );
+});

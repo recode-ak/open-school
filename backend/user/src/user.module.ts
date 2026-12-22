@@ -11,7 +11,7 @@ import { GetUsersByIdsUc } from './user/uc/get-users-by-ids.uc';
 import { JoinCommunityUc } from './user/uc/join-community.uc';
 import { LeaveCommunityUc } from './user/uc/leave-community.uc';
 import { ListUsersUc } from './user/uc/list-users.uc';
-import { RegisterGuestUc } from './user/uc/register-guest.uc';
+import { RegisterByTelegramUc } from './user/uc/register-by-telegram.uc';
 import { RemoveRoleFromUserUc } from './user/uc/remove-role-from-user.uc';
 import { RenameUserUc } from './user/uc/rename-user.uc';
 import { SetDirectChannelUc } from './user/uc/set-direct-channel.uc';
@@ -40,7 +40,7 @@ export const userModuleMap = {
     joinCommunity: JoinCommunityUc,
     leaveCommunity: LeaveCommunityUc,
     listUsers: ListUsersUc,
-    registerGuest: RegisterGuestUc,
+    registerByTelegram: RegisterByTelegramUc,
     removeRoleFromUser: RemoveRoleFromUserUc,
     renameUser: RenameUserUc,
     setDirectChannel: SetDirectChannelUc,

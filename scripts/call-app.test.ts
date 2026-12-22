@@ -29,7 +29,7 @@ describe('фабрика ручного вызова: call-app', () => {
     if (!caller.ok) throw new Error('ментор fixtures не найден');
     const res = await app.api.dispatchByName(
       'user',
-      { uc: 'listUsers', input: {} },
+      { uc: 'getMyAccount', input: {} },
       caller.value,
       trace(),
     );

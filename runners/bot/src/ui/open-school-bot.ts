@@ -187,7 +187,6 @@ export class OpenSchoolBot {
     this.guests = new TelegramGuests({
       api: app.apiApp,
       callers: app.callers,
-      botAdminUuid: spec.botAdminUuid,
       channel,
       logger,
       bot: spec.bot,

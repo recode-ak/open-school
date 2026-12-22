@@ -8,10 +8,10 @@ export type UserSubject = Identified & { isAdmin(): boolean };
 
 const isAdmin = (subject: UserSubject) => subject.isAdmin();
 
-const canRegisterGuest = Rule.of({
-  name: 'canRegisterGuest',
-  label: 'Администратор регистрирует гостей',
-  denyMessage: 'Только администратор может регистрировать гостей',
+const canListUsers = Rule.of({
+  name: 'canListUsers',
+  label: 'Администратор видит список людей',
+  denyMessage: 'Список людей видит только администратор',
   check: isAdmin,
 });
 
@@ -23,17 +23,17 @@ const canManageRoles = Rule.of({
 });
 
 /**
- * Права на пользователей: роли выдаёт и гостей регистрирует только
+ * Права на пользователей: роли выдаёт и список людей видит только
  * администратор — исключения `STUDENT` из legacy не переносятся.
- * Чтение открыто всем — `allowAll` в Def UC.
+ * Остальное чтение ограничено `callers` и видом ответа — `allowAll` в Def UC.
  */
 export const UserPolicy = PolicyDef.define({
   name: 'user',
   label: 'Права на пользователей',
   description:
-    'Кто регистрирует гостей и управляет ролями — администратор платформы.',
+    'Кто видит список людей и управляет ролями — администратор платформы.',
   rules: {
-    canRegisterGuest,
+    canListUsers,
     canManageRoles,
   },
 });

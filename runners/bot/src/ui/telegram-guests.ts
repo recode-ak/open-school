@@ -1,11 +1,16 @@
 import {
-  RegisterGuestUcDef,
+  RegisterByTelegramUcDef,
   SetDirectChannelUcDef,
   SyncNickUcDef,
-  UserErrors,
   UserModuleDef,
 } from '@o-scl/domain/user/contract';
-import { UserCaller } from 'dmg-core';
+import { OpenSchoolUiSetDef } from '@o-scl/ui';
+import {
+  CoreErrors,
+  type OperationRef,
+  SystemCaller,
+  UserCaller,
+} from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import * as v from 'valibot';
 import type {
@@ -14,6 +19,13 @@ import type {
   PrivateContact,
   TelegramGuestsSpec,
 } from './telegram-guests.types';
+
+/** Откуда регистрация: приём личных обращений бота. */
+const FROM: OperationRef = {
+  kind: 'app',
+  module: OpenSchoolUiSetDef.name,
+  name: 'telegramGuests',
+};
 
 const SenderSchema = v.looseObject({
   id: v.pipe(v.number(), v.integer()),
@@ -54,11 +66,13 @@ type ParsedSender = v.InferOutput<typeof SenderSchema>;
 
 /**
  * Личное обращение человека к боту до приёма апдейта: регистрация
- * незнакомого (от имени админа бота), сверка ника и признака личного канала
+ * незнакомого (от системы), сверка ника и признака личного канала
  * знакомого (от его имени). Группы класс не знает. Не бросает: отказ или сбой
  * — запись без данных человека; сценарии — в `telegram-guests.test.ts`.
  */
 export class TelegramGuests {
+  private readonly system = new SystemCaller(FROM);
+
   constructor(private readonly spec: TelegramGuestsSpec) {}
 
   async register(update: unknown): Promise<void> {
@@ -140,25 +154,28 @@ export class TelegramGuests {
       await this.reconcile(caller, nick, contact);
       return;
     }
-    if (contact.registers) await this.registerGuest(sender);
+    if (contact.registers) await this.registerNewcomer(sender);
   }
 
-  /** Незнакомый: регистрация от админа; `TELEGRAM_ID_TAKEN` (гонка) — успех. */
-  private async registerGuest(sender: GuestSender): Promise<void> {
-    const { api, callers, botAdminUuid, logger } = this.spec;
-    const admin = await callers.resolve(botAdminUuid, this.trace());
-    const result = await api.dispatch(
-      UserModuleDef,
-      RegisterGuestUcDef.command({
-        telegramId: sender.id,
-        ...(sender.firstName !== undefined ? { name: sender.firstName } : {}),
-        ...(sender.username !== undefined ? { nick: sender.username } : {}),
-      }),
-      admin,
-      this.trace(),
-    );
+  /**
+   * Незнакомый: регистрация от системы. `VERSION_CONFLICT` — его завёл
+   * параллельный вызов: команда повторяется один раз и находит того же
+   * человека; без предела повтор занял бы очередь чата.
+   */
+  private async registerNewcomer(sender: GuestSender): Promise<void> {
+    const { api, logger } = this.spec;
+    const command = RegisterByTelegramUcDef.command({
+      telegramId: sender.id,
+      ...(sender.firstName !== undefined ? { name: sender.firstName } : {}),
+      ...(sender.username !== undefined ? { nick: sender.username } : {}),
+    });
+    const attempt = () =>
+      api.dispatch(UserModuleDef, command, this.system, this.trace());
+    let result = await attempt();
+    if (!result.ok && result.error.code === CoreErrors.VERSION_CONFLICT.code) {
+      result = await attempt();
+    }
     if (result.ok) return;
-    if (result.error.code === UserErrors.TELEGRAM_ID_TAKEN.code) return;
     logger.error('TelegramGuests', 'регистрация гостя отклонена', {
       code: result.error.code,
     });

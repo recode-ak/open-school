@@ -67,7 +67,6 @@ open-school — это современная LMS (Learning Management System), 
    ```env
    # ══ Обязательные для бота ══
    BOT_TOKEN=your_telegram_bot_token
-   BOT_ADMIN_UUID=uuid_бота_пользователя
    COMMUNITY_GROUP_URL=https://t.me/your_school_group   # ссылка на сообщество
    COMMUNITY_GROUP_ID=-1001234567890                    # id группы сообщества
    STUDENT_GROUP_ID=-1001234567891                      # id группы студентов
@@ -89,8 +88,8 @@ open-school — это современная LMS (Learning Management System), 
    GEMINI_API_KEY=your_gemini_key
    DEEPSEEK_API_KEY=your_deepseek_key
    ```
-4. Начальные пользователи:
-    Создайте файл `data/users/users.json` с двумя пользователями — живым админом и системным бот-пользователем:
+4. Первый администратор:
+    Создайте файл `data/users/users.json` с собой; остальных людей бот регистрирует сам, когда они ему напишут:
     ```json
     [
       {
@@ -99,20 +98,11 @@ open-school — это современная LMS (Learning Management System), 
         "telegramId": 123456789,
         "roles": ["ADMIN", "MENTOR"],
         "createdAt": 1778676960000
-      },
-      {
-        "uuid": "550e8400-e29b-41d4-a716-446655440002",
-        "name": "Open School Bot",
-        "telegramId": 1,
-        "roles": ["ADMIN"],
-        "createdAt": 1778676960000
       }
     ]
     ```
-    - **Первый** — живой администратор (вы). Используется для CLI и ручных операций.
-    - **Второй** — системный бот-пользователь. Бот выполняет операции от его имени, что даёт чистый аудит: видно, сделал операцию человек или бот.
-    - Замените `uuid`, `name`, `telegramId` на свои; `createdAt` — миллисекунды UTC (D-16 `dmg-core`), `telegramId` — целое ≥ 1 (у бот-пользователя — любое, Telegram его не знает). Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
-    - `BOT_ADMIN_UUID` в `.env` должен указывать на **UUID бот-пользователя** (второй записи).
+    - От имени администратора идут ручные операции и вызовы из CLI.
+    - Замените `uuid`, `name`, `telegramId` на свои; `createdAt` — миллисекунды UTC (D-16 `dmg-core`), `telegramId` — целое ≥ 1. Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
 
 ## Развертывание и работа
 

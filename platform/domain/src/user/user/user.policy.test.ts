@@ -5,13 +5,12 @@ import { stored } from './user.fixture';
 import { UserPolicy } from './user.policy';
 import type { UserRole } from './user.state';
 
-// Перенос `policy.test.ts` (TST-08): canAddRole/canRemoveRole → canManageRoles,
-// canCreate → canRegisterGuest по тому же правилу «только ADMIN». Ветки
-// canCreate (С2) и isAuthor (Т4) не переносятся.
+// Перенос `policy.test.ts` (TST-08): canAddRole/canRemoveRole → canManageRoles.
+// Ветки canCreate (С2) и isAuthor (Т4) не переносятся.
 
 const who = (...roles: UserRole[]) => UserAr.restore(stored({ roles }));
 
-const { canManageRoles, canRegisterGuest } = UserPolicy.rules;
+const { canListUsers, canManageRoles } = UserPolicy.rules;
 
 describe('UserPolicy.canManageRoles', () => {
   it('админ — allowed', () => {
@@ -32,15 +31,15 @@ describe('UserPolicy.canManageRoles', () => {
   });
 });
 
-describe('UserPolicy.canRegisterGuest', () => {
+describe('UserPolicy.canListUsers', () => {
   it('админ — allowed', () => {
-    expect(canRegisterGuest.evaluate(who('ADMIN'), {})).toEqual(allowed);
+    expect(canListUsers.evaluate(who('ADMIN'), {})).toEqual(allowed);
   });
 
-  it('не админ — denied правилом canRegisterGuest', () => {
-    expect(canRegisterGuest.evaluate(who('MENTOR'), {})).toMatchObject({
+  it('не админ — denied правилом canListUsers', () => {
+    expect(canListUsers.evaluate(who('MENTOR'), {})).toMatchObject({
       allowed: false,
-      rule: 'canRegisterGuest',
+      rule: 'canListUsers',
     });
   });
 });

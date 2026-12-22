@@ -1,8 +1,9 @@
 import {
   ListUsersUcDef,
   type UserModuleDef,
+  type UserSubject,
 } from '@o-scl/domain/user/contract';
-import { type Identified, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import { type ParsedInputOf, UseCaseFromDef } from 'dmg-core/app';
 import type { UserDeps } from '../../user.module';
 
@@ -16,7 +17,7 @@ export class ListUsersUc extends UseCaseFromDef<
   typeof ListUsersUcDef,
   UserDeps,
   undefined,
-  Identified
+  UserSubject
 > {
   constructor(deps: UserDeps, module: typeof UserModuleDef) {
     super(ListUsersUcDef, deps, module);

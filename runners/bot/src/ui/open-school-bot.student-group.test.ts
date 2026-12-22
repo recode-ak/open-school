@@ -15,7 +15,6 @@ import { OpenSchoolBot } from './open-school-bot';
 // `streams-topic.e2e.test.ts`.
 
 const BOT = 7_350_007_777;
-const BOT_ADMIN_UUID = 'ae00f3f6-1392-4b98-b178-41c27e794b7f';
 
 describe('OpenSchoolBot: группа студентов', () => {
   let app: TestApp;
@@ -32,7 +31,6 @@ describe('OpenSchoolBot: группа студентов', () => {
         join(app.fixtures.dbDir, 'conversations', 'open-school-bot'),
       ),
       logger: new MemoryLogger(),
-      botAdminUuid: BOT_ADMIN_UUID,
     });
     opened.push(bot);
     return bot;

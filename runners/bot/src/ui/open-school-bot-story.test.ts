@@ -22,7 +22,6 @@ import { OPEN_SCHOOL_BOT_RESERVED_COMMANDS } from './open-school-bot.const';
 // беседы — главное меню; переход в «🏫 Школа» правит то же сообщение.
 
 const BOT = 7350009000;
-const BOT_ADMIN_UUID = 'ae00f3f6-1392-4b98-b178-41c27e794b7f';
 const NEWCOMER = 424_242;
 const KNOWN = 1001;
 /** Приветствие меню новичка (имя из Telegram — «Тест») и строка «что здесь», общая для всех. */
@@ -49,7 +48,6 @@ describe('OpenSchoolBot: беседа в Telegram', () => {
       bot: BOT,
       store: new FileConversationStore(dir),
       logger,
-      botAdminUuid: BOT_ADMIN_UUID,
       requestIds: () => `r-${++requests}`,
       epochs: () => `e${String(++epochs).padStart(4, '0')}`,
     });

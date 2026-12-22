@@ -9,7 +9,7 @@ import { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
 import { JoinCommunityUcDef } from './user/uc/join-community.uc';
 import { LeaveCommunityUcDef } from './user/uc/leave-community.uc';
 import { ListUsersUcDef } from './user/uc/list-users.uc';
-import { RegisterGuestUcDef } from './user/uc/register-guest.uc';
+import { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
 import { RemoveRoleFromUserUcDef } from './user/uc/remove-role-from-user.uc';
 import { RenameUserUcDef } from './user/uc/rename-user.uc';
 import { SetDirectChannelUcDef } from './user/uc/set-direct-channel.uc';
@@ -38,7 +38,7 @@ export const UserModuleDef = ModuleDef.define({
     JoinCommunityUcDef,
     LeaveCommunityUcDef,
     ListUsersUcDef,
-    RegisterGuestUcDef,
+    RegisterByTelegramUcDef,
     RemoveRoleFromUserUcDef,
     RenameUserUcDef,
     SetDirectChannelUcDef,

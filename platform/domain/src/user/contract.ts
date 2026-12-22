@@ -16,7 +16,7 @@ export { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
 export { JoinCommunityUcDef } from './user/uc/join-community.uc';
 export { LeaveCommunityUcDef } from './user/uc/leave-community.uc';
 export { ListUsersUcDef, UserSort } from './user/uc/list-users.uc';
-export { RegisterGuestUcDef } from './user/uc/register-guest.uc';
+export { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
 export { RemoveRoleFromUserUcDef } from './user/uc/remove-role-from-user.uc';
 export { RenameUserUcDef } from './user/uc/rename-user.uc';
 export { SetDirectChannelUcDef } from './user/uc/set-direct-channel.uc';

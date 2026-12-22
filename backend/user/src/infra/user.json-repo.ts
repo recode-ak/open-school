@@ -1,5 +1,10 @@
 import { UserAr, UserArDef } from '@o-scl/domain/user';
-import { JsonFile, type StoredRecord, VersionedRepository } from 'dmg-core/app';
+import {
+  JsonFile,
+  type StoredRecord,
+  VersionConflict,
+  VersionedRepository,
+} from 'dmg-core/app';
 import * as v from 'valibot';
 import type { UserFilter, UserRepo, UserSort } from '../user/user.repo';
 
@@ -26,6 +31,10 @@ function comparator(sort: UserSort): (a: Row, b: Row) => number {
  * Битая запись — исключение, файл не перезаписывается. Запись — через
  * `JsonFile` (D-118) и под замком: чтение → сверка версии → запись
  * атомарны в процессе.
+ *
+ * Новая запись с занятым telegramId — гонка двух регистраций, обе не нашли
+ * человека, — `VersionConflict` (UoW вернёт `VERSION_CONFLICT`). Лежащую запись
+ * с номером не сверяем: у прежних двойников правка должна проходить.
  */
 export class UserJsonRepo
   extends VersionedRepository<UserAr>
@@ -67,8 +76,16 @@ export class UserJsonRepo
   }
 
   protected async write(ar: UserAr): Promise<void> {
-    const next = (await this.rows()).filter((r) => r.uuid !== ar.uuid);
-    next.push(ar.snapshot());
+    const rows = await this.rows();
+    const row = ar.snapshot();
+    if (
+      ar.storedVersion === undefined &&
+      rows.some((r) => r.telegramId === row.telegramId)
+    ) {
+      throw new VersionConflict(this.aggregate, ar.uuid);
+    }
+    const next = rows.filter((r) => r.uuid !== ar.uuid);
+    next.push(row);
     await this.file.write(next);
   }
 

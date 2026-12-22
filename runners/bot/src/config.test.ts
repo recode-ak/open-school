@@ -9,7 +9,6 @@ describe('loadConfig', () => {
     process.env.COMMUNITY_GROUP_ID = '-1003964284604';
     process.env.STUDENT_GROUP_INVITE = 'https://t.me/+stud';
     process.env.STUDENT_GROUP_ID = '-1003960918937';
-    process.env.BOT_ADMIN_UUID = '550e8400-e29b-41d4-a716-446655440000';
     process.env.NODE_ENV = 'test';
     process.env.DB_DIR = './test-data';
   };
@@ -25,7 +24,6 @@ describe('loadConfig', () => {
     expect(config.communityGroupId).toBe(-1003964284604);
     expect(config.studentGroupInvite).toBe('https://t.me/+stud');
     expect(config.studentGroupId).toBe(-1003960918937);
-    expect(config.botAdminUuid).toBe('550e8400-e29b-41d4-a716-446655440000');
     expect(config.mode).toBe('test');
     expect(config.dbDir).toBe('./test-data');
 
@@ -48,16 +46,6 @@ describe('loadConfig', () => {
     const originalEnv = { ...process.env };
     setValidEnv();
     delete process.env.BOT_TOKEN;
-
-    expect(() => loadConfig(process.env)).toThrow();
-
-    process.env = originalEnv;
-  });
-
-  test('невалидный BOT_ADMIN_UUID выбрасывает ошибку', () => {
-    const originalEnv = { ...process.env };
-    setValidEnv();
-    process.env.BOT_ADMIN_UUID = 'not-a-uuid';
 
     expect(() => loadConfig(process.env)).toThrow();
 
@@ -153,7 +141,6 @@ describe('loadConfig', () => {
       COMMUNITY_GROUP_ID: '-1',
       STUDENT_GROUP_INVITE: 'https://t.me/+stud',
       STUDENT_GROUP_ID: '-2',
-      BOT_ADMIN_UUID: '550e8400-e29b-41d4-a716-446655440000',
       NODE_ENV: 'test',
     });
 
@@ -169,7 +156,6 @@ describe('loadConfig: WEBHOOK_SECRET', () => {
     COMMUNITY_GROUP_ID: '-1',
     STUDENT_GROUP_INVITE: 'https://t.me/+stud',
     STUDENT_GROUP_ID: '-2',
-    BOT_ADMIN_UUID: '550e8400-e29b-41d4-a716-446655440000',
     NODE_ENV: 'test',
   };
 
@@ -213,7 +199,6 @@ describe('списки школы из окружения (ручная пров
     COMMUNITY_GROUP_ID: '-1',
     STUDENT_GROUP_INVITE: 'https://t.me/+stud',
     STUDENT_GROUP_ID: '-2',
-    BOT_ADMIN_UUID: '550e8400-e29b-41d4-a716-446655440000',
     NODE_ENV: 'development',
   };
   const MENTOR = '11111111-1111-4111-8111-111111111111';
@@ -273,7 +258,6 @@ describe('dev-аккаунт (DEV_TELEGRAM_ID)', () => {
     COMMUNITY_GROUP_ID: '-1',
     STUDENT_GROUP_INVITE: 'https://t.me/+stud',
     STUDENT_GROUP_ID: '-2',
-    BOT_ADMIN_UUID: '550e8400-e29b-41d4-a716-446655440000',
     DEV_TELEGRAM_ID: '999111',
   };
 

@@ -11,7 +11,6 @@ import {
   TEST_SCHOOL,
 } from '@o-scl/assembly';
 import { OldBotRelay } from '@o-scl/moved-bot/relay';
-import { Trace } from 'dmg-core/app';
 import { TELEGRAM_ALLOWED_UPDATES, TelegramLinks } from 'dmg-ui/tg-bot';
 import { Api, webhookCallback } from 'grammy';
 import type { DevMode } from '../scripts/dev-mode';
@@ -161,7 +160,6 @@ const openSchoolBot = new OpenSchoolBot({
     `${config.dbDir}/${OPEN_SCHOOL_BOT_CONVERSATIONS}`,
   ),
   logger,
-  botAdminUuid: config.botAdminUuid,
   // Имя бота — из `getMe` после `bot.init()`, не из конфига.
   links: {
     store: new FileLinkStore(`${config.dbDir}/${OPEN_SCHOOL_BOT_LINKS}`),
@@ -197,25 +195,6 @@ if (config.adminTelegramIds.length > 0) {
     `TelegramLogger настроен для ${config.adminTelegramIds.length} админов`,
   );
 }
-
-// ══ Верификация бота при старте ══
-const adminSubject = (
-  await app.callers.resolve(
-    config.botAdminUuid,
-    Trace.fromRequest({ requestId: crypto.randomUUID() }),
-  )
-).subject();
-if (adminSubject === undefined) {
-  throw new Error(
-    `BOT_ADMIN_UUID не найден: пользователь ${config.botAdminUuid} не существует`,
-  );
-}
-if (!adminSubject.isAdmin()) {
-  throw new Error(
-    `BOT_ADMIN_UUID имеет недостаточные права: у пользователя ${config.botAdminUuid} нет роли ADMIN`,
-  );
-}
-logger.info('main', 'Верификация бота пройдена: ADMIN подтверждён');
 
 // ══ Приём апдейтов: единственный middleware бота ══
 // Порядок внутри очереди чата: dev-режим (команды, подмена автора, отказ) →

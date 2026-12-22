@@ -1242,7 +1242,7 @@ describe('OpenSchoolApp: часы', () => {
     const res = await app.apiApp.dispatch(
       UserModuleDef,
       ListUsersUcDef.command({}),
-      new UserCaller(ACTOR),
+      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid, admin: true })),
       testTrace(),
     );
     expect(res.ok).toBe(true);
@@ -1277,7 +1277,7 @@ describe('OpenSchoolApp: порт часов', () => {
     await app.apiApp.dispatch(
       UserModuleDef,
       ListUsersUcDef.command({}),
-      new UserCaller(ACTOR),
+      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid, admin: true })),
       testTrace(),
     );
 

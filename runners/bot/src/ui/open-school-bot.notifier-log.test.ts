@@ -22,7 +22,6 @@ import type { OpenSchoolBotSource } from './open-school-bot.types';
 // (двойник `apiApp`); бросок самого UC сервер UI отдаёт отказом, не дефектом.
 
 const BOT = 7_350_007_777;
-const BOT_ADMIN_UUID = 'ae00f3f6-1392-4b98-b178-41c27e794b7f';
 /** Гость: «/start» открывает главное меню. */
 const GUEST_TG = 1001;
 /** UC, который читает загрузка главного меню (`frontend/home/logic/src/open-menu/home-menu.scode.ts:64`). */
@@ -46,7 +45,6 @@ describe('OpenSchoolBot: дефекты уведомления и экрана �
         join(app.fixtures.dbDir, 'conversations', 'open-school-bot'),
       ),
       logger,
-      botAdminUuid: BOT_ADMIN_UUID,
       ...(observer !== undefined ? { observer } : {}),
     });
     bot.start();

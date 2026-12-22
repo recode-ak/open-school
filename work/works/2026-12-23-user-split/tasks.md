@@ -21,8 +21,8 @@
 ## Ф2. Вход и регистрация (П-1; К-2, К-5, К-9)
 - [x] Раздел «Доступ» плана глазами security-auditor (Opus): [отчёт](./reviews/plan-access-check.md), правки внесены
 - [x] Бриф — [2-entry.md](./briefs/2-entry.md) (Opus)
-- [ ] `registerByTelegram`, сверка номера у новой записи в хранилище, `getUserByTelegramId`, `listUsers` (Opus)
-- [ ] `TelegramGuests` без администратора, повтор проигравшей регистрации; `BOT_ADMIN_UUID` удалён, в том числе из `README.md` (Opus)
+- [x] `registerByTelegram`, сверка номера у новой записи в хранилище, `getUserByTelegramId`, `listUsers` (Opus)
+- [x] `TelegramGuests` без администратора, повтор проигравшей регистрации; `BOT_ADMIN_UUID` удалён, в том числе из `README.md` (Opus)
 - [ ] Удаление сообщества и `communityChat`; D-DEBT-20, C-DEBT-100 — сузить, снять в Ф4 (Sonnet)
 - [ ] Сдача
 - [ ] Ревью (Opus)
