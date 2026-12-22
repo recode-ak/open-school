@@ -24,7 +24,7 @@
 - [x] `registerByTelegram`, сверка номера у новой записи в хранилище, `getUserByTelegramId`, `listUsers` (Opus)
 - [x] `TelegramGuests` без администратора, повтор проигравшей регистрации; `BOT_ADMIN_UUID` удалён, в том числе из `README.md` (Opus)
 - [x] Удаление сообщества и `communityChat`; D-DEBT-20, C-DEBT-100 — сузить, снять в Ф4 (Sonnet)
-- [ ] Сдача
+- [x] Сдача
 - [ ] Ревью (Opus)
 
 ## Ф3. Telegram наружу (П-3, П-4; К-3, К-6)
