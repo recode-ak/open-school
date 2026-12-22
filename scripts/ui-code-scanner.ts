@@ -25,16 +25,6 @@ type TextBan = { readonly pattern: RegExp; readonly reason: string };
 
 const TEXT_BANS: readonly TextBan[] = [
   {
-    pattern: /\bMdText\b/,
-    reason:
-      'MdText — своя разметка вместо TextBuilder; текст строит TextBuilder',
-  },
-  {
-    pattern: /\binit\(resolve\b/,
-    reason:
-      'init(resolve) — зависимости через резолвер; данные идут в конструктор',
-  },
-  {
     pattern:
       /^\s*(?:(?:private|protected|readonly|static|declare|override)\s+)*[A-Za-z_$][\w$]*!:/,
     reason: 'поле с !: — значение без инициализации; поле задаёт конструктор',

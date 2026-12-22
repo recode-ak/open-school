@@ -148,7 +148,7 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     expect(card?.keyboard.flat().map((button) => button.text)).toEqual(
       expect.arrayContaining([PROGRESS, OUTCOME]),
     );
-    // Текст «Нового дела» держит снимок карточек бота (D-OS-22): здесь — одно
+    // Текст «Нового дела» держит снимок карточек бота: здесь — одно
     // новое сообщение о потоке Андрея и открытое дело «можно завершить».
     const added = mentor.lines().slice(before);
     expect(added).toHaveLength(1);
