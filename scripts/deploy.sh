@@ -14,7 +14,7 @@
 #   5. bun install --frozen-lockfile
 #   6. Запуск всех app pm2.config.cjs (delete — до checkout, start, save)
 #      + smoke-check
-# Сбой после остановки: бот лежит, скрипт печатает, что делать.
+# Сбой после остановки: бот лежит, скрипт печатает команду повтора.
 #
 # Запуск — по конфигу, а не `pm2 restart <имя>`: restart по имени берёт
 # сохранённые в pm2 args и не видит смены пути точки входа в новом теге.
@@ -43,10 +43,11 @@ APP_NAME="o-school-bot" # имя приложения из pm2.config.cjs
 
 # Сбой между остановкой и запуском: сам бота не поднимает — после checkout
 # код и зависимости могут не сойтись.
+RETRY=""
 report_stopped() {
   echo ""
   echo "❌ Выкатка сорвалась: бот ОСТАНОВЛЕН, код — $(git describe --tags)."
-  echo "   Устрани причину выше и повтори ту же команду."
+  echo "   Устрани причину выше и повтори: ${RETRY}"
 }
 
 main() {
@@ -138,6 +139,11 @@ main() {
   fi
 
   # ── 1. Остановка: бэкап и checkout без параллельной записи бота ──
+  RETRY="bash scripts/deploy.sh ${version}${flag:+ ${flag}}"
+  if [ -n "$flag" ] && [ "$current" != "$tag" ]; then
+    # После checkout в копии лежит скрипт старого тега — повтор не через него
+    RETRY="bash <(git show ${current}:scripts/deploy.sh) ${version} ${flag}"
+  fi
   trap report_stopped EXIT
   echo "▶ pm2 stop ${APP_NAME}"
   pm2 stop "$APP_NAME" || echo "   (не запущен — продолжаем)"
@@ -165,7 +171,7 @@ main() {
   echo "▶ pm2 start pm2.config.cjs → save"
   pm2 start pm2.config.cjs --env production
   trap - EXIT
-  pm2 save
+  pm2 save || echo "⚠️  Бот запущен, но список pm2 не сохранён: повтори pm2 save"
 
   # ── 6. Smoke-check ──
   echo "▶ Ожидание старта (5 сек)…"

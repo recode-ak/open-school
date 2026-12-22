@@ -71,6 +71,11 @@ class ProdRepo extends TempGitRepo {
     writeFileSync(this.failures, steps.map((step) => `${step}\n`).join(''));
   }
 
+  /** Занятый индекс git: checkout сорвётся, чтение — нет */
+  lockIndex(): void {
+    writeFileSync(join(this.work, '.git', 'index.lock'), '');
+  }
+
   /** Срочное исправление `v0.1.1` от `v0.1.0`, в `main` не перенесённое */
   hotfix(): void {
     this.git('checkout', '-q', '--detach', 'v0.1.0');
@@ -220,7 +225,7 @@ describe('scripts/deploy.sh', () => {
   describe('сбой шага', () => {
     const expectStopped = (out: string, code: number, tag: string) => {
       expect(out).toContain(`бот ОСТАНОВЛЕН, код — ${tag}`);
-      expect(code).toBe(1);
+      expect(code).not.toBe(0);
       expect(repo.deployed()).toBe(tag);
       expect(repo.called().join('\n')).not.toContain('pm2 start');
     };
@@ -231,10 +236,33 @@ describe('scripts/deploy.sh', () => {
       expectStopped(out, code, 'v0.2.0');
     });
 
-    test('зависимости не встали — запуска нет', () => {
+    test('checkout сорвался — прежний код не выдан за новый', () => {
+      repo.lockIndex();
+      const { code, out } = repo.deploy('0.1.0', '--rollback');
+      expectStopped(out, code, 'v0.2.0');
+    });
+
+    test('откат: повтор — скриптом новой версии, в копии уже старый', () => {
       repo.fail('bun install');
       const { code, out } = repo.deploy('0.1.0', '--rollback');
       expectStopped(out, code, 'v0.1.0');
+      expect(out).toContain(
+        'bash <(git show v0.2.0:scripts/deploy.sh) 0.1.0 --rollback',
+      );
+    });
+
+    test('вперёд: повтор — обычной командой', () => {
+      repo.fail('bun install');
+      const { code, out } = repo.deploy('0.2.0');
+      expectStopped(out, code, 'v0.2.0');
+      expect(out).toContain('повтори: bash scripts/deploy.sh 0.2.0');
+    });
+
+    test('список pm2 не сохранён — бот запущен, скрипт предупреждает', () => {
+      repo.fail('pm2 save');
+      const { code, out } = repo.deploy('0.2.0');
+      expect(out).toContain('повтори pm2 save');
+      expect(code).toBe(0);
     });
 
     test('запуск не прошёл — код 1, а не «завершён»', () => {
