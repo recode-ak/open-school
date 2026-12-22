@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Нельзя завершить студента: он не учится.](errors.md#student/STUDENT_NOT_COMPLETABLE), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [✅ Пройден](../../openSchoolUi/mentoring/studentOutcome.md#advanced), [🟡 Пройден, но не освоен](../../openSchoolUi/mentoring/studentOutcome.md#notAdvanced), [❌ Не пройден](../../openSchoolUi/mentoring/studentOutcome.md#unfinished)
+- ← Выполняет: [Выбирает, что дальше](../student-path/index.md#next), [Ждёт итога](../student-path/index.md#result)
 
 ## Свойства
 

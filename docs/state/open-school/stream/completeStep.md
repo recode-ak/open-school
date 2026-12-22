@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Сначала начни занятие — шаг отмечается только внутри занятия.](errors.md#student/STUDENT_SESSION_REQUIRED), [Шаг уже выдан этому студенту.](errors.md#student/STUDENT_STEP_ALREADY_ISSUED), [Отметить можно только текущий шаг.](errors.md#student/STUDENT_STEP_NOT_CURRENT), [Шаг не найден в структуре потока](errors.md#student/STUDENT_STEP_NOT_IN_STREAM), [Нельзя завершить шаг: он не был выдан студенту.](errors.md#student/STUDENT_STEP_NOT_ISSUED), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [✅ Выполнено](../../openSchoolUi/learning/studyStep.md#complete)
+- ← Выполняет: [Учится](../student-path/index.md#study)
 
 ## Свойства
 

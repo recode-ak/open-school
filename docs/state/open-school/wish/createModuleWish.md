@@ -15,6 +15,7 @@
 - → Отказывает ошибкой: [Желание уже выражено](errors.md#wish/WISH_ALREADY_EXISTS), [Модуль не найден](errors.md#wish/WISH_MODULE_NOT_FOUND)
 - → Работает с агрегатом: [Желание](wish.md)
 - ← Вызывает UC: [🎓 Хочу пройти модуль](../../openSchoolUi/courses/moduleWish.md#want)
+- ← Выполняет: [Хочет учиться](../student-path/index.md#want)
 
 ## Свойства
 

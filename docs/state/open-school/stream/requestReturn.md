@@ -15,6 +15,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться](errors.md#student/STUDENT_NOT_ABANDONED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Просьба уже отправлена — ждёт решения ментора](errors.md#student/STUDENT_RETURN_PENDING), [Поток уже не идёт — вернуться в него нельзя](errors.md#student/STUDENT_RETURN_REQUEST_CLOSED), [Ты уже учишься в этом потоке](errors.md#student/STUDENT_STUDYING_THIS_STREAM)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [📨 Попроситься обратно](../../openSchoolUi/streams/returnRequestConfirm.md#request)
+- ← Выполняет: [Ушёл, но может вернуться](../student-path/index.md#left)
 
 ## Свойства
 

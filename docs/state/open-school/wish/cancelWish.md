@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Отменить можно только выраженное или подтверждённое желание](errors.md#wish/WISH_NOT_CANCELLABLE), [Желание не найдено](errors.md#wish/WISH_NOT_FOUND)
 - → Работает с агрегатом: [Желание](wish.md)
 - ← Вызывает UC: [🗑️ Отменить желание](../../openSchoolUi/courses/courseWish.md#cancel), [🗑️ Отменить желание](../../openSchoolUi/courses/moduleWish.md#cancel)
+- ← Выполняет: [Ждёт набора](../student-path/index.md#open)
 
 ## Свойства
 

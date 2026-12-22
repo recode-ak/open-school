@@ -16,6 +16,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Набор на поток закрыт.](errors.md#student/STUDENT_ENROLLMENT_CLOSED), [Ты уже прошёл этот поток — записаться в него снова нельзя](errors.md#student/STUDENT_FINISHED_THIS_STREAM), [Ты уже учился в этом потоке — попросись обратно на карточке потока, решит ментор](errors.md#student/STUDENT_LEFT_THIS_STREAM), [Ты ведёшь этот поток — записаться в него студентом нельзя](errors.md#student/STUDENT_MENTOR_CANNOT_ENROLL), [В потоке нет доступных шагов](errors.md#student/STUDENT_NO_STEPS), [Сначала пройди предыдущий модуль курса](errors.md#student/STUDENT_PREREQUISITE_NOT_PASSED), [Заявка уже подана — ментор ещё не решил](errors.md#student/STUDENT_REQUEST_PENDING), [Ты уже учишься в этом потоке](errors.md#student/STUDENT_STUDYING_THIS_STREAM), [Слишком много неверных слов](errors.md#student/STUDENT_TOO_MANY_ATTEMPTS)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [🔑 Ввести слово](../../openSchoolUi/streams/streamEnroll.md#enterKey), [📝 Записаться](../../openSchoolUi/streams/streamEnroll.md#join)
+- ← Выполняет: [Записывается в поток](../student-path/index.md#join)
 
 ## Свойства
 

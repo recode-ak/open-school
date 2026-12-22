@@ -15,6 +15,7 @@
 - → Отказывает ошибкой: [Адресат недоступен по политике для роли автора](errors.md#review/REVIEW_RECIPIENT_NOT_ALLOWED), [Возможность оставлять отзывы закрыта: срок кампании истёк](errors.md#review/REVIEW_WINDOW_CLOSED), [Кампания отзывов не найдена](errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
 - → Работает с агрегатом: [Отзыв](review.md)
 - ← Вызывает UC: [✍️ Написать](../../openSchoolUi/peer-review/reviewInput.md#write)
+- ← Выполняет: [Пишут отзывы](../review/index.md#writing)
 
 ## Свойства
 

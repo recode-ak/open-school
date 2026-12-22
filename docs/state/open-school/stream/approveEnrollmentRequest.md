@@ -15,6 +15,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Набор на поток закрыт.](errors.md#student/STUDENT_ENROLLMENT_CLOSED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [В потоке нет доступных шагов](errors.md#student/STUDENT_NO_STEPS), [Заявка уже рассмотрена](errors.md#student/STUDENT_REQUEST_NOT_PENDING)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [✅ Принять](../../openSchoolUi/streams/enrollmentRequest.md#approve), [✅ Принять](../../openSchoolUi/streams/index.md#enrollmentRequestTask/approve)
+- ← Выполняет: [Записывается в поток](../student-path/index.md#join)
 
 ## Свойства
 

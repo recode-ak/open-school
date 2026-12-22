@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Анкета не активна](errors.md#questionnaire/QUESTIONNAIRE_NOT_ACTIVE), [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
 - ← Вызывает UC: [⏹ Прервать анкету](../../openSchoolUi/questionnaire/questionnaire.md#abandon), [🙅 Я передумал](../../openSchoolUi/questionnaire/questionnaire.md#reconsider), [⏹ Прервать анкету](../../openSchoolUi/questionnaire/index.md#questionnaireTask/abandon)
+- ← Выполняет: [Отвечает на вопросы](../survey/index.md#answering)
 
 ## Свойства
 

@@ -13,6 +13,7 @@
 - → Публикует: [Анкета запущена](events.md#questionnaire/started)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
 - ← Вызывает UC: [Выразить желание пройти курс](../wish/createCourseWish.md)
+- ← Выполняет: [Получает анкету](../survey/index.md#started)
 
 ## Свойства
 

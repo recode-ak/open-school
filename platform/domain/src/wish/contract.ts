@@ -1,8 +1,14 @@
 /**
- * Контракт модуля wish: паспорт модуля, Def UC, события и ошибки;
+ * Контракт модуля wish: паспорт модуля, Def UC и реакций, события и ошибки;
  * Ar, Policy и DQS — по нужде зависимых (D-45, D-69).
  */
 
+/** Кто: процесс «Путь студента». Зачем: реакции желаний на его этапах (ARC-04). */
+export { AbandonWishErDef } from './wish/er/abandon-wish.er';
+export { ConfirmWishErDef } from './wish/er/confirm-wish.er';
+export { FulfillWishErDef } from './wish/er/fulfill-wish.er';
+export { InviteWishersErDef } from './wish/er/invite-wishers.er';
+export { WishFromNextChoiceErDef } from './wish/er/wish-from-next-choice.er';
 /** Кто: stories бота (каталог курсов), `dmg-core call`. Зачем: отмена желания. */
 export { CancelWishUcDef } from './wish/uc/cancel-wish.uc';
 /** Кто: stories бота, `dmg-core call`. Зачем: фиксация желания пройти курс. */

@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [«Дальше» доступно только при итоге «Пройден».](errors.md#student/STUDENT_NEXT_NOT_ALLOWED), [Выбор «что дальше» — только после завершения потока](errors.md#student/STUDENT_NOT_COMPLETED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [🤔 Пока не решил](../../openSchoolUi/streams/streamNext.md#undecided), [🎯 Хочу учиться дальше](../../openSchoolUi/streams/streamNext.md#wantsNext), [🔁 Хочу повторить](../../openSchoolUi/streams/streamNext.md#wantsRepeat)
+- ← Выполняет: [Выбирает, что дальше](../student-path/index.md#next)
 
 ## Свойства
 
