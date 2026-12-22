@@ -1,6 +1,6 @@
 # Мир бота, dev-режим и панель — из `dmg-ui` (т41) — spec
 
-> Трек, вид — рефакторинг, режим — поведение сохраняется. Заведено координатором 2026-12-22 по согласованной с Нурболатом очереди «до крупных фич». Ветка `bot-world-platform`, копия `~/dev/worktrees/open-school/bot-world-platform`. Процесс — [рефакторинг](../../../node_modules/dmg-core/docs/product/processes/refactoring.md). План — `plan.md`, показать Нурболату до кода.
+> Трек, вид — рефакторинг, режим — поведение сохраняется. Заведено координатором 2026-12-22 по согласованной с Нурболатом очереди «до крупных фич». Ветка `bot-world-platform`, копия `~/dev/worktrees/open-school/bot-world-platform`. Процесс — [рефакторинг](../../../node_modules/dmg-core/docs/product/processes/refactoring.md). План — `plan.md` (в git до `0a1a33fb6`), показать Нурболату до кода.
 
 ## 0. Саммари
 
