@@ -47,6 +47,9 @@ export const UserPublicView = v.pick(UserState, [
 
 export type UserPublicView = v.InferOutput<typeof UserPublicView>;
 
+/** Кто человек в Telegram: номер и ник; ника может не быть. */
+export type UserTelegram = Pick<UserState, 'telegramId' | 'nick'>;
+
 /** Вход создания: имя и ник — сырые, из Telegram. Роль — всегда гость. */
 export type CreateUser = {
   uuid: string;
@@ -117,6 +120,12 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
       ...(directChannel === undefined ? {} : { directChannel }),
       createdAt,
     };
+  }
+
+  /** Номер и ник — операциям о Telegram; нет ника — нет и ключа. */
+  telegram(): UserTelegram {
+    const { telegramId, nick } = this.state;
+    return { telegramId, ...(nick === undefined ? {} : { nick }) };
   }
 
   // ── Мутации ──

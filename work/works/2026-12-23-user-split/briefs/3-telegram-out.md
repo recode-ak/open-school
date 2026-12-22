@@ -149,4 +149,22 @@ m frontend/streams  # Б
 
 ## 15. Сдача
 
-Пишет исполнитель.
+**Комната 1 (Opus), 2026-12-23** — операция, `TelegramNicks`, профиль. Записано координатором с её отчёта; поиски раздела 2 сошлись (21, 10, 27).
+
+**Образец перевода экрана** — профиль (`frontend/profile/logic/src/view-profile/profile.scode.ts`, `.scode.test.ts`, `profile-world.test-kit.ts`, `platform/ui/src/profile/view-profile/profile.screen.ts`):
+
+1. **Def:** `GetTelegramNicksUcDef` — в `reads` рядом с чтением людей; в `description` — что при отказе чтения ника экран как без ника. `data` и действия прежние.
+2. **Мир — первым:** профиль людей — **без `nick`**, иначе временное умолчание `ProfilePerson.of` спрячет забытый аргумент; ники — отдельным полем `nicks: Record<uuid, ник>`, менять методом вида `withNick(nick | undefined)`; ответ `GetTelegramNicksUcDef` — по `userIds` входа.
+3. **Тест:** ник — литералом; вход `getTelegramNicks` — один вызов с тем же списком uuid, что у людей; отказ (`refuse(CoreErrors.SERVER_INTERNAL.make())`) → `ready`, ключа `nick` нет, `kit.faults` пуст, где есть `community` — кнопка видна; где людей не читают — вызовов нет; в списках всех чтений — `'getTelegramNicks'`.
+4. **Красный:** мир и тест готовы, код старый → ника в данных нет.
+5. **Код:** `Promise.all([read(GetUsersByIdsUcDef, { userIds }), TelegramNicks.read(read, userIds)])`, затем `ProfilePerson.of(user, nicks.of(user.uuid))`. Проверку `ok` и `try` вокруг ников не писать.
+6. Где людей не спрашивают, `TelegramNicks.read` стоит за тем же условием: пустой список класс сам не отсекает.
+7. Чтение в помощнике (`mentorOf` у записи, `aboutOf` и `profile` у «Моих задач») — ники читать там же.
+8. «Без основания» `ProfilePerson` не использует: ник строки — `nicks.of(row.userId)`, только если профиль найден.
+9. JSDoc — ник из `TelegramNicks`. Проверка: убрать второй аргумент `ProfilePerson.of` — тест обязан упасть.
+
+**Красный запуск комнаты 1:** 2, 3 — модулей нет; 4 — ника из аргумента нет; 5 — `telegram` не функция; 6 (профиль) — на старом коде экрана 4 красных.
+
+**Прогоны комнаты 1:** `runners`, `scripts` — 1952/0; `frontend`, `platform`, `backend` — 5733/0. **Поломки руками** — восемь, все пойманы.
+
+**Хвосты для сужения:** умолчание `nick = user.nick`; `getTelegramAddresses` — на `telegram()`, порядок в его тесте совпадает с порядком фейка (проверка порядка, вероятно, ничего не ловит); `user-uc.fixture.ts` — `findByTelegramId` и `stored`; `telegramId` в `personOf` мира профиля.

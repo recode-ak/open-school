@@ -9,6 +9,7 @@ export {
   GetTelegramAddressesUcDef,
   type TelegramAddresses,
 } from './user/uc/get-telegram-addresses.uc';
+export { GetTelegramNicksUcDef } from './user/uc/get-telegram-nicks.uc';
 export { GetUserUcDef } from './user/uc/get-user.uc';
 export { GetUserAccountUcDef } from './user/uc/get-user-account.uc';
 export { GetUserByTelegramIdUcDef } from './user/uc/get-user-by-telegram-id.uc';

@@ -4,6 +4,7 @@ import {
   ProfileAchievements,
   ProfilePerson,
   ProfileWindows,
+  TelegramNicks,
   Visible,
 } from '@o-scl/fe-app';
 import {
@@ -30,7 +31,9 @@ type Screen = typeof ProfileScreenDef;
  * Код карточки «Профиль»: цель — `userId` адреса, без него — субъект; свой —
  * цель совпала с субъектом. Данные от «свой» не зависят: от него только
  * действия владельца. Запись человека — обязательное чтение, остальные
- * идут параллельно и декоративны: отказ скрывает строку сводки участия. Сводка участия — `ProfileAchievements`.
+ * идут параллельно и декоративны: отказ скрывает строку сводки участия, отказ
+ * ников — карточка как без ника. Сводка участия — `ProfileAchievements`, ник —
+ * `TelegramNicks`.
  *
  * @see ./profile.scode.test.ts
  */
@@ -75,14 +78,15 @@ export class ProfileScreenCode extends ScreenCode<Screen, ProfileSubject> {
     if (context.subject === undefined) throw new Error('profile без субъекта');
     const userId = params.userId ?? context.subject.uuid;
 
-    const [user, earned] = await Promise.all([
+    const [user, earned, nicks] = await Promise.all([
       read(GetUserUcDef, { uuid: userId }),
       ProfileAchievements.load(read, userId),
+      TelegramNicks.read(read, [userId]),
     ]);
     if (!user.ok) return user;
 
     return ok({
-      person: ProfilePerson.of(user.value),
+      person: ProfilePerson.of(user.value, nicks.of(userId)),
       createdAt: user.value.createdAt,
       owner: userId === context.subject.uuid,
       participation: earned.participation,

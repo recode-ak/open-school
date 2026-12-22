@@ -2,6 +2,7 @@ import { ModuleDef } from 'dmg-core';
 import { AddRoleToUserUcDef } from './user/uc/add-role-to-user.uc';
 import { GetMyAccountUcDef } from './user/uc/get-my-account.uc';
 import { GetTelegramAddressesUcDef } from './user/uc/get-telegram-addresses.uc';
+import { GetTelegramNicksUcDef } from './user/uc/get-telegram-nicks.uc';
 import { GetUserUcDef } from './user/uc/get-user.uc';
 import { GetUserAccountUcDef } from './user/uc/get-user-account.uc';
 import { GetUserByTelegramIdUcDef } from './user/uc/get-user-by-telegram-id.uc';
@@ -28,6 +29,7 @@ export const UserModuleDef = ModuleDef.define({
   useCases: [
     AddRoleToUserUcDef,
     GetTelegramAddressesUcDef,
+    GetTelegramNicksUcDef,
     GetMyAccountUcDef,
     GetUserUcDef,
     GetUserAccountUcDef,

@@ -4,6 +4,7 @@ import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import { AddRoleToUserUc } from './user/uc/add-role-to-user.uc';
 import { GetMyAccountUc } from './user/uc/get-my-account.uc';
 import { GetTelegramAddressesUc } from './user/uc/get-telegram-addresses.uc';
+import { GetTelegramNicksUc } from './user/uc/get-telegram-nicks.uc';
 import { GetUserUc } from './user/uc/get-user.uc';
 import { GetUserAccountUc } from './user/uc/get-user-account.uc';
 import { GetUserByTelegramIdUc } from './user/uc/get-user-by-telegram-id.uc';
@@ -30,6 +31,7 @@ export const userModuleMap = {
   useCases: {
     addRoleToUser: AddRoleToUserUc,
     getTelegramAddresses: GetTelegramAddressesUc,
+    getTelegramNicks: GetTelegramNicksUc,
     getMyAccount: GetMyAccountUc,
     getUser: GetUserUc,
     getUserAccount: GetUserAccountUc,

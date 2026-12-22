@@ -261,6 +261,20 @@ describe('UserAr.removeRole', () => {
   });
 });
 
+describe('UserAr.telegram', () => {
+  it('номер и ник — и больше ничего о человеке', () => {
+    const user = UserAr.restore(stored({ nick: 'ivan', roles: ['ADMIN'] }));
+
+    expect(user.telegram()).toStrictEqual({ telegramId: 123, nick: 'ivan' });
+  });
+
+  it('ника нет — нет и ключа', () => {
+    expect(UserAr.restore(stored()).telegram()).toStrictEqual({
+      telegramId: 123,
+    });
+  });
+});
+
 describe('UserAr.publicView', () => {
   it('чужим — только поля показа: telegramId, ролей, зоны и версии нет', () => {
     const user = UserAr.restore(

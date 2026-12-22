@@ -50,4 +50,6 @@ export type {
   StudyStatusLine,
 } from './study-status.types';
 export { StudyStatusLines } from './study-status-lines';
+export { TelegramNicks } from './telegram-nicks';
+export type { TelegramNicksRead } from './telegram-nicks.types';
 export { Visible } from './visible';
