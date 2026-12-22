@@ -677,7 +677,7 @@ describe('группа студентов: человек без аккаунт�
     );
     expect(world.person('stranger').lines()).toHaveLength(1);
     const notice = world.person('stranger').last();
-    expect(notice.text).toContain('/start');
+    expect(notice.text).toContain('нажми «Старт»');
     expect(notice.text).toMatch(/заявк/);
     expect(organizer().lines()).toEqual([]);
     expect(await hasAccount(STRANGER_TG)).toBe(false);
@@ -707,7 +707,7 @@ describe('группа студентов: человек без аккаунт�
     ).toHaveLength(1);
     expect(world.person('askar').lines()).toHaveLength(1);
     const notice = world.person('askar').last();
-    expect(notice.text).toContain('/start');
+    expect(notice.text).toContain('нажми «Старт»');
     expect(notice.text).toMatch(/заявк/);
     expect(organizer().lines()).toEqual([]);
 

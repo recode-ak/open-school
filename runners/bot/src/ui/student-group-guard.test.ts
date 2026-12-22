@@ -191,7 +191,9 @@ describe('StudentGroupGuard', () => {
       expect(sentChats()).toEqual([REQUEST_CHAT]);
       const [notice] = textsOf(REQUEST_CHAT);
       expect(notice).toMatch(/аккаунт/);
-      expect(notice).toContain('/start');
+      expect(notice).toContain('нажми «Старт»');
+      // Текст может доставить и старый бот (D-DEBT-38): «этот чат» был бы не тот.
+      expect(notice).not.toMatch(/этот бот|этом чате/);
       expect(notice).toMatch(/заявк/);
     });
 
@@ -222,7 +224,9 @@ describe('StudentGroupGuard', () => {
       expect(sentChats()).toEqual([REQUEST_CHAT]);
       const [notice] = textsOf(REQUEST_CHAT);
       expect(notice).not.toMatch(/аккаунт/);
-      expect(notice).toContain('/start');
+      expect(notice).toContain('нажми «Старт»');
+      // Текст может доставить и старый бот (D-DEBT-38): «этот чат» был бы не тот.
+      expect(notice).not.toMatch(/этот бот|этом чате/);
       expect(notice).toMatch(/заявк/);
     });
 

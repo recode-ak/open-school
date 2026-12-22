@@ -28,6 +28,9 @@ const BLOCKED = {
 const NOTICE: SendMessageParams = { chat_id: 42, text: 'Открылся набор' };
 const MOVED_LINE =
   'Этот бот переехал. Ответить можно в новом: @open_school_bot';
+// Заявку в группу от не открывшего новый бот школа отклоняет: порядок важен.
+const MOVED_LINKS_LINE =
+  'Этот бот переехал. Сначала открой новый, @open_school_bot, и нажми «Старт», потом перейди по ссылке ниже.';
 const OPEN_NEW = {
   text: 'Открыть новый бот',
   url: 'https://t.me/open_school_bot',
@@ -59,8 +62,8 @@ class Bots {
         },
       }),
       logger: {
-        info: (_source, message) => this.log.push(message),
-        warn: (_source, message) => this.log.push(message),
+        info: (_source, message) => this.log.push(`info ${message}`),
+        warn: (_source, message) => this.log.push(`warn ${message}`),
       },
     });
   }
@@ -102,7 +105,7 @@ describe('OldBotRelay — старый бот доставляет то, что 
     });
   });
 
-  test('кнопки уведомления в старом боте мертвы — уходят, ссылки остаются, выделение текста прежнее', async () => {
+  test('кнопки уведомления в старом боте мертвы — уходят; ссылка — вторым шагом после нового бота, выделение текста прежнее', async () => {
     const bots = new Bots(CHAT_NOT_FOUND);
     const link = { text: 'Войти в группу', url: 'https://t.me/+abc' };
     const entities = [{ type: 'bold', offset: 0, length: 8 }] as const;
@@ -119,10 +122,10 @@ describe('OldBotRelay — старый бот доставляет то, что 
     expect(bots.viaOld).toEqual([
       {
         chat_id: 42,
-        text: `Открылся набор\n\n${MOVED_LINE}`,
+        text: `Открылся набор\n\n${MOVED_LINKS_LINE}`,
         entities,
         link_preview_options: { is_disabled: true },
-        reply_markup: { inline_keyboard: [[link], [OPEN_NEW]] },
+        reply_markup: { inline_keyboard: [[OPEN_NEW], [link]] },
       },
     ]);
   });
@@ -160,10 +163,27 @@ describe('OldBotRelay — старый бот доставляет то, что 
     },
   );
 
-  test('старый тоже не смог — приложение видит отказ нового', async () => {
-    const bots = new Bots(CHAT_NOT_FOUND, async () => BLOCKED);
+  test.each([BLOCKED, CHAT_NOT_FOUND])(
+    'старый тоже не достаёт человека ($description) — отказ нового, админов не тревожим',
+    async (refusal) => {
+      const bots = new Bots(CHAT_NOT_FOUND, async () => refusal);
+
+      expect(await bots.api.sendMessage(NOTICE)).toEqual(CHAT_NOT_FOUND);
+      expect(bots.log).toEqual([
+        `info старый бот не доставил: ${refusal.error_code} ${refusal.description}`,
+      ]);
+    },
+  );
+
+  test('токен старого бота отозван — предупреждение админам', async () => {
+    const bots = new Bots(CHAT_NOT_FOUND, async () => ({
+      ok: false,
+      error_code: 401,
+      description: 'Unauthorized',
+    }));
 
     expect(await bots.api.sendMessage(NOTICE)).toEqual(CHAT_NOT_FOUND);
+    expect(bots.log).toEqual(['warn старый бот не доставил: 401 Unauthorized']);
   });
 
   test('сбой сети у старого — отказ нового, в логе нет текста ошибки: в нём бывает токен', async () => {
@@ -176,7 +196,7 @@ describe('OldBotRelay — старый бот доставляет то, что 
     expect(bots.log).toHaveLength(1);
   });
 
-  test('беседа пакета считает уведомление доставленным: повтор события второго сообщения не даст', async () => {
+  test('мессенджер пакета принимает ответ как доставку: id проходит его схему', async () => {
     const bots = new Bots(CHAT_NOT_FOUND);
     const quiet = { debug() {}, info() {}, warn() {}, error() {} };
     const messenger = new TelegramMessenger({ api: bots.api, logger: quiet });

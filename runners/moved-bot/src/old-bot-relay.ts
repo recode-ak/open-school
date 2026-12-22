@@ -58,22 +58,24 @@ export class OldBotRelay {
     params: SendMessageParams,
   ): Promise<BotApiResult<unknown>> {
     const result = await this.next.sendMessage(params);
-    if (result.ok || !OldBotRelay.neverOpened(params, result)) return result;
+    // Id группы отрицательный: старого бота в группах нет.
+    if (result.ok || params.chat_id < 0 || !OldBotRelay.neverOpened(result)) {
+      return result;
+    }
     return (await this.delivered(params))
       ? { ok: true, result: { message_id: OldBotRelay.FOREIGN_MESSAGE } }
       : result;
   }
 
-  /** Личный чат (id группы отрицательный) и отказ «не открывал». */
-  private static neverOpened(
-    { chat_id }: SendMessageParams,
-    { description }: BotApiRefusal,
-  ): boolean {
+  /** Человек бота не открывал. */
+  private static neverOpened({ description }: BotApiRefusal): boolean {
     const text = description.toLowerCase();
-    return (
-      chat_id > 0 &&
-      OldBotRelay.NEVER_OPENED.some((reason) => text.includes(reason))
-    );
+    return OldBotRelay.NEVER_OPENED.some((reason) => text.includes(reason));
+  }
+
+  /** Человек боту недоступен: не открывал, заблокировал или удалён. */
+  private static unreachable(refusal: BotApiRefusal): boolean {
+    return refusal.error_code === 403 || OldBotRelay.neverOpened(refusal);
   }
 
   /** Не бросает: сбой старого бота — отказ нового, как без пересылки. */
@@ -85,7 +87,9 @@ export class OldBotRelay {
         logger.info(OldBotRelay.SOURCE, 'доставил старый бот');
         return true;
       }
-      logger.warn(
+      // Человек недоступен и старому — обычный итог; `warn` уходит админам в Telegram.
+      const level = OldBotRelay.unreachable(sent) ? 'info' : 'warn';
+      logger[level](
         OldBotRelay.SOURCE,
         `старый бот не доставил: ${sent.error_code} ${sent.description}`,
       );
@@ -98,23 +102,36 @@ export class OldBotRelay {
 
   /** То же сообщение от старого бота: строка о переезде — в конце, выделения текста не сдвигаются. */
   private forwarded(params: SendMessageParams): SendMessageParams {
-    const moved = `${params.text}\n\nЭтот бот переехал. Ответить можно в новом: @${this.spec.username}`;
-    return {
-      ...params,
-      text: moved.length > OldBotRelay.TEXT_LIMIT ? params.text : moved,
-      reply_markup: this.keyboard(params.reply_markup),
-    };
-  }
-
-  /** Кнопки-ссылки и «Открыть новый бот»; кнопки с данными нажатия в старом боте не работают. */
-  private keyboard(markup?: InlineKeyboardMarkup): InlineKeyboardMarkup {
-    const links = (markup?.inline_keyboard ?? [])
-      .map((row) => row.filter((button) => 'url' in button))
-      .filter((row) => row.length > 0);
+    const links = OldBotRelay.links(params.reply_markup);
+    const moved = `${params.text}\n\n${this.movedLine(links.length > 0)}`;
     const open = {
       text: 'Открыть новый бот',
       url: `https://t.me/${this.spec.username}`,
     };
-    return { inline_keyboard: [...links, [open]] };
+    return {
+      ...params,
+      text: moved.length > OldBotRelay.TEXT_LIMIT ? params.text : moved,
+      reply_markup: { inline_keyboard: [[open], ...links] },
+    };
+  }
+
+  /**
+   * Ссылки уведомлений ведут в группу студентов, а заявку того, кто новый
+   * бот не открыл, школа отклоняет: со ссылкой строка называет порядок.
+   */
+  private movedLine(linked: boolean): string {
+    const { username } = this.spec;
+    return linked
+      ? `Этот бот переехал. Сначала открой новый, @${username}, и нажми «Старт», потом перейди по ссылке ниже.`
+      : `Этот бот переехал. Ответить можно в новом: @${username}`;
+  }
+
+  /** Кнопки-ссылки; кнопки с данными нажатия в старом боте не работают. */
+  private static links(
+    markup?: InlineKeyboardMarkup,
+  ): InlineKeyboardMarkup['inline_keyboard'] {
+    return (markup?.inline_keyboard ?? [])
+      .map((row) => row.filter((button) => 'url' in button))
+      .filter((row) => row.length > 0);
   }
 }
