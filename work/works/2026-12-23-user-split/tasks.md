@@ -41,7 +41,7 @@
 - [x] Комната 2а: субъект и резолвер из трёх источников; личка второй командой, случай «не прошла»; доступ к выдаче прав (Opus)
 - [x] Комната 2б: `ClosedChannels`, два экрана, рассылка старого бота (Opus)
 - [x] Комната 2в: миры и e2e; `MentorRoleScanner` и его строка в `rules.md` удалены (Sonnet)
-- [ ] Комната 3, сузить: `user` без `roles` и `directChannel`; `OldUserRecord`, отказ записи; аудит и страж на четырёх входах (`main.ts`, `broadcast.ts`, `_app.ts`, `call-app.ts`); пересев фикстур копии; D-DEBT-20, D-DEBT-48, C-DEBT-100, новый долг на снятие (Opus)
+- [x] Комната 3, сузить: `user` без `roles` и `directChannel`; `OldUserRecord`, отказ записи; аудит и страж на четырёх входах (`main.ts`, `broadcast.ts`, `_app.ts`, `call-app.ts`); пересев фикстур копии; D-DEBT-20, D-DEBT-48, C-DEBT-100, новый долг на снятие (Opus)
 - [ ] Комната 4: документы, образец `users.json` в `README.md` (Sonnet)
 - [ ] Сдача
 - [ ] Ревью: reviewer и data-keeper (Opus)
@@ -50,11 +50,12 @@
 - [ ] Бриф с разделом «Данные» (Opus)
 - [ ] `UserSplit`, `scripts/user-split.ts` и тесты (Opus)
 - [ ] Репетиция на копии фикстур кодом `v0.31.0` и новым; читает ли `v0.31.0` беседы новой версии (Opus)
-- [ ] `docs/guides/ops/user-split.md` с проверками `deploy.sh` до остановки бота; строки в `release-check.md`, `data.md`, `backup.md` (Opus)
+- [ ] `docs/guides/ops/user-split.md` (на него и на `scripts/user-split.ts` ссылается отказ старта; `world.json` в каталоге прода быть не должно) с проверками `deploy.sh` до остановки бота; строки в `release-check.md`, `data.md`, `backup.md` (Opus)
 - [ ] Сдача
 - [ ] Ревью: reviewer и data-keeper (Opus)
 
 ## Закрытие
+- [ ] Слияние: в основной копии 4 теста `DataDirAudit` читают `data/fixtures` — до пересева (слово Нурболата: там может быть его мир) они красные
 - [ ] Приёмка: кейс живого прогона — первое сообщение нового человека, профиль с ником и без, «Мои задачи» с закрытой личкой, «Участники без основания»
 - [ ] Знание оседает: концепции `user` и `member`, определение продукта («Роли», «Модули»), `backend/user/about.md`, D-OS-12 и D-OS-18; строка журнала выпусков
 - [ ] Итог (`summary.md`); разбор очередей: помечать ли `telegramId` `F.sensitive` и нужен ли заместителю доступ к своей записи (открытые вопросы C-DEBT-100); D-DEBT-20, D-DEBT-48, C-DEBT-100, DISC-OS-67 (операция выдачи сменила имя); кандидат — номер Telegram в `wish.invited`

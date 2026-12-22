@@ -19,12 +19,12 @@
 |---|---|
 | Модуль | 9 |
 | Агрегат | 18 |
-| UC | 147 |
+| UC | 144 |
 | Реакция на событие | 31 |
 | Задание | 15 |
 | Доменное правило | 19 |
 | Событие | 59 |
-| Ошибка | 89 |
+| Ошибка | 90 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -49,7 +49,7 @@
 | [Анкеты](open-school/questionnaire/index.md) `questionnaire` | Анкеты респондентов: запуск, заполнение, завершение. |  |
 | [Потоки](open-school/stream/index.md) `stream` | Потоки обучения по модулям курсов и участие студентов в них. |  |
 | [Задачи](open-school/task/index.md) `task` | Мои задачи: дела других модулей, которые ждут решения исполнителя, — открытие, закрытие и список своих открытых. |  |
-| [Пользователи](open-school/user/index.md) `user` | Учётные записи пользователей школы и их роли. |  |
+| [Пользователи](open-school/user/index.md) `user` | Учётные записи пользователей: кто этот человек, как он входит и администратор ли он. |  |
 | [Желания](open-school/wish/index.md) `wish` | Желания пользователей пройти курс или модуль: фиксация сразу или после анкеты, отмена и реализация зачислением на поток. |  |
 
 ### Свойства
@@ -66,7 +66,7 @@
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 45 · [errors.md](open-school/stream/errors.md) 59 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
-| [Пользователи](open-school/user/index.md) | [errors.md](open-school/user/errors.md) 1 |
+| [Пользователи](open-school/user/index.md) | [errors.md](open-school/user/errors.md) 2 |
 | [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 2 · [errors.md](open-school/wish/errors.md) 10 |
 
 <a id="openSchoolBot"></a>

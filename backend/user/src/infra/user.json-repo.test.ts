@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it } from 'bun:test';
 import type { UserState } from '@o-scl/domain/user';
 import { UserAr } from '@o-scl/domain/user';
 import { VersionConflict } from 'dmg-core/app';
@@ -23,24 +23,22 @@ const row = (
   uuid: string,
   name: string,
   telegramId: number,
-  roles: UserState['roles'],
   createdAt: number,
 ): UserState => ({
   uuid,
   name,
   telegramId,
-  roles,
   createdAt,
   updatedAt: createdAt,
   version: 0,
 });
 
-const IVAN = row(U1, 'Иван', 123, ['GUEST'], at(5, 1));
-const PETR = row(U2, 'Петр', 456, ['MENTOR'], at(5, 1));
-const MARIA = row(U3, 'Мария', 789, ['ADMIN'], at(5, 1));
-const PETR_GUEST = row(U4, 'Петр Гость', 111, ['GUEST'], at(1, 1, 10));
-const ANNA = row(U5, 'Анна', 222, ['MENTOR'], at(3, 15, 14));
-const BORIS = row(U6, 'Борис', 333, ['GUEST', 'MENTOR'], at(6, 1, 8));
+const IVAN = row(U1, 'Иван', 123, at(5, 1));
+const PETR = row(U2, 'Петр', 456, at(5, 1));
+const MARIA = row(U3, 'Мария', 789, at(5, 1));
+const PETR_GUEST = row(U4, 'Петр Гость', 111, at(1, 1, 10));
+const ANNA = row(U5, 'Анна', 222, at(3, 15, 14));
+const BORIS = row(U6, 'Борис', 333, at(6, 1, 8));
 
 const six = (): UserState[] => [IVAN, PETR, MARIA, PETR_GUEST, ANNA, BORIS];
 
@@ -82,14 +80,6 @@ new RepoContract<UserAr, UserState, UserRepo>({
       rows: six(),
       ask: (repo) => repo.findAll({}),
       expect: [U1, U2, U3, U4, U5, U6],
-      order: 'any',
-      on: 'real',
-    },
-    {
-      name: 'findAll: role',
-      rows: six(),
-      ask: (repo) => repo.findAll({ role: 'MENTOR' }),
-      expect: [U2, U5, U6],
       order: 'any',
       on: 'real',
     },
@@ -152,10 +142,10 @@ new RepoContract<UserAr, UserState, UserRepo>({
       on: 'real',
     },
     {
-      name: 'findAll: role + sort name:asc',
+      name: 'findAll: name + sort name:asc',
       rows: six(),
-      ask: (repo) => repo.findAll({ role: 'GUEST', sort: 'name:asc' }),
-      expect: [U6, U1, U4],
+      ask: (repo) => repo.findAll({ name: 'а', sort: 'name:asc' }),
+      expect: [U5, U1, U3],
       on: 'real',
     },
     {
@@ -171,7 +161,6 @@ new RepoContract<UserAr, UserState, UserRepo>({
       rows: six(),
       ask: (repo) =>
         repo.findAll({
-          role: 'MENTOR',
           name: 'борис',
           sort: 'createdAt:asc',
           limit: 5,
@@ -228,4 +217,60 @@ describe('UserJsonRepo: один номер Telegram — одна запись',
       );
     },
   );
+});
+
+// Прежний вид — ключ `roles`: схема его отбрасывает, и первая же запись стёрла
+// бы роль автора и личку всех, кого ещё не перенесли.
+describe('UserJsonRepo: рядом лежит запись прежнего вида', () => {
+  const dir = useTempDir('user-json-repo-old-');
+  const file = () => dir().file('users.json');
+  const OLD = { ...IVAN, roles: ['ADMIN', 'AUTHOR'], directChannel: 'blocked' };
+  const before = JSON.stringify([OLD, PETR], null, 1);
+
+  /** Отказ записи; прошла — ошибка теста. */
+  const refusalOf = (ar: UserAr) =>
+    new UserJsonRepo(file()).save(ar).then(
+      () => {
+        throw new Error('запись прошла');
+      },
+      (error: Error) => error,
+    );
+
+  const known = async (uuid: string) => {
+    const ar = await new UserJsonRepo(file()).findById(uuid);
+    if (ar === undefined) throw new Error('нет записи');
+    expectOk(ar.syncNick('new_nick', T0));
+    return ar;
+  };
+
+  beforeEach(() => Bun.write(file(), before));
+
+  it.each([
+    ['правка соседа', () => known(U2)],
+    ['правка самой прежней', () => known(U1)],
+    [
+      'новый человек',
+      async () =>
+        expectOk(
+          UserAr.create({ uuid: U3, name: 'Новичок', telegramId: 555 }, T0),
+        ),
+    ],
+  ])('%s — отказ, но не VersionConflict; файл байт в байт', async (_, edit) => {
+    const error = await refusalOf(await edit());
+
+    expect(error.message).toContain('прежнего вида — 1');
+    expect(error).not.toBeInstanceOf(VersionConflict);
+    expect(await Bun.file(file()).text()).toBe(before);
+  });
+
+  it('читается, но прав и лички не даёт', async () => {
+    const ar = await new UserJsonRepo(file()).findById(U1);
+
+    expect(ar?.isAdmin()).toBe(false);
+    expect(ar?.view()).toEqual({
+      uuid: U1,
+      name: OLD.name,
+      createdAt: OLD.createdAt,
+    });
+  });
 });

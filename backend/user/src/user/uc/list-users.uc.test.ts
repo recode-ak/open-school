@@ -29,7 +29,6 @@ describe('ListUsersUc', () => {
     env.seed(ivan, maria);
     const filter = {
       limit: 5,
-      role: 'MENTOR',
       name: 'ив',
       sort: 'name:asc',
     } as const;

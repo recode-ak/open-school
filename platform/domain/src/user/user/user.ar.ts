@@ -8,7 +8,7 @@ import {
 } from 'dmg-core';
 import * as v from 'valibot';
 import { UserErrors } from './user.errors';
-import { type UserDirectChannel, type UserRole, UserState } from './user.state';
+import { UserState } from './user.state';
 import { USER_NAME_DEFAULT, UserName } from './user-name';
 
 /**
@@ -18,29 +18,37 @@ import { USER_NAME_DEFAULT, UserName } from './user-name';
 export const UserArDef = AggregateDef.define({
   name: 'user',
   label: 'Пользователь',
-  description: 'Учётная запись пользователя школы: профиль и роли.',
+  description:
+    'Учётная запись пользователя: профиль, вход через Telegram и признак администратора.',
   state: UserState,
   events: {},
   errors: UserErrors,
 });
 
 /**
- * Учётная запись наружу — себе, системе и администратору: всё, кроме номера и
- * ника Telegram. Кто человек в Telegram — `telegram()`.
+ * Учётная запись наружу — себе, системе и администратору: без номера и ника
+ * Telegram и без версии записи. Кто человек в Telegram — `telegram()`.
  */
-export const UserView = v.omit(UserState, ['telegramId', 'nick']);
+export const UserView = v.pick(UserState, [
+  'uuid',
+  'name',
+  'nameSource',
+  'timeZone',
+  'admin',
+  'createdAt',
+]);
 
 export type UserView = v.InferOutput<typeof UserView>;
 
 /**
- * Человек для чужих глаз: поля показа и дата регистрации. Роли и зона — в
- * учётной записи (`UserView`), ник — операция `getTelegramNicks`.
+ * Человек для чужих глаз: поля показа и дата регистрации. Зона и признак
+ * администратора — в учётной записи (`UserView`), ник — операция
+ * `getTelegramNicks`.
  */
 export const UserPublicView = v.pick(UserState, [
   'uuid',
   'name',
   'nameSource',
-  'directChannel',
   'createdAt',
 ]);
 
@@ -49,7 +57,7 @@ export type UserPublicView = v.InferOutput<typeof UserPublicView>;
 /** Кто человек в Telegram: номер и ник; ника может не быть. */
 export type UserTelegram = Pick<UserState, 'telegramId' | 'nick'>;
 
-/** Вход создания: имя и ник — сырые, из Telegram. Роль — всегда гость. */
+/** Вход создания: имя и ник — сырые, из Telegram. */
 export type CreateUser = {
   uuid: string;
   telegramId: number;
@@ -58,10 +66,8 @@ export type CreateUser = {
 };
 
 /**
- * Агрегат User — учётная запись и её роли.
- *
- * Новый пользователь — гость; роли добавляются и снимаются идемпотентно, без
- * роли пользователь не остаётся (возвращается `GUEST`).
+ * Агрегат User — учётная запись: имя, зона, вход через Telegram, администратор
+ * ли человек. Роли приложения и личка бота — не здесь, а в модуле `member`.
  */
 export class UserAr extends Aggregate<typeof UserArDef, UserView> {
   private constructor(state: UserState) {
@@ -69,9 +75,9 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
   }
 
   /**
-   * Новый гость: роль `GUEST`, личный канал открыт — регистрация и есть личное
-   * обращение к боту. Пригодное имя — очищенное, без `nameSource`; непригодное
-   * или нет — «Без имени» и `nameSource: 'default'`. Пустой ник не пишется.
+   * Новый человек, не администратор. Пригодное имя — очищенное, без
+   * `nameSource`; непригодное или нет — «Без имени» и `nameSource: 'default'`.
+   * Пустой ник не пишется.
    */
   static create(input: CreateUser, at: Timestamp): Result<UserAr, never> {
     const parsed = v.safeParse(UserName, input.name ?? '');
@@ -80,8 +86,6 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
       ...UserAr.newState(input.uuid, at),
       name: parsed.success ? parsed.output : USER_NAME_DEFAULT,
       telegramId: input.telegramId,
-      roles: ['GUEST'],
-      directChannel: 'open',
     };
     if (!parsed.success) state.nameSource = 'default';
     if (nick !== undefined && nick !== '') {
@@ -97,52 +101,28 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
 
   // ── Вопросы ──
 
-  /** Есть ли у пользователя роль. */
-  hasRole(role: UserRole): boolean {
-    return this.state.roles?.includes(role) ?? false;
-  }
-
-  /** Администратор платформы: признак `admin` или прежняя роль `ADMIN`. */
+  /** Администратор платформы. */
   isAdmin(): boolean {
-    return this.state.admin === true || this.hasRole('ADMIN');
+    return this.state.admin === true;
   }
 
   /** Учётная запись: собирается явно, необязательные поля — только если есть. */
   override view(): UserView {
-    const {
-      uuid,
-      name,
-      nameSource,
-      roles,
-      admin,
-      timeZone,
-      directChannel,
-      createdAt,
-      updatedAt,
-      version,
-    } = this.state;
+    const { timeZone, admin } = this.state;
     return {
-      uuid,
-      name,
-      ...(nameSource === undefined ? {} : { nameSource }),
-      ...(roles === undefined ? {} : { roles: [...roles] }),
-      ...(admin === undefined ? {} : { admin }),
+      ...this.publicView(),
       ...(timeZone === undefined ? {} : { timeZone }),
-      ...(directChannel === undefined ? {} : { directChannel }),
-      createdAt,
-      updatedAt,
-      version,
+      ...(admin === undefined ? {} : { admin }),
     };
   }
 
   /** Публичный вид: собирается явно, необязательные поля — только если есть. */
   publicView(): UserPublicView {
-    const { uuid, name, nameSource, directChannel, createdAt } = this.state;
+    const { uuid, name, nameSource, createdAt } = this.state;
     return {
       uuid,
       name,
       ...(nameSource === undefined ? {} : { nameSource }),
-      ...(directChannel === undefined ? {} : { directChannel }),
       createdAt,
     };
   }
@@ -155,52 +135,22 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
 
   // ── Мутации ──
 
-  /** Добавление роли; роль уже есть — ничего не меняется. */
-  addRole(role: UserRole, at: Timestamp): Result<void, never> {
-    if (this.hasRole(role)) return ok();
-    return this.change(at, (draft) => {
-      draft.roles = [...(draft.roles ?? []), role];
-      return ok();
-    });
-  }
-
-  /**
-   * Снятие роли; роли нет — ничего не меняется. Последняя снятая роль
-   * оставляет `GUEST` — без роли пользователь не остаётся. `ADMIN` — то же,
-   * что `revokeAdmin`: иначе остался бы признак `admin`.
-   */
-  removeRole(role: UserRole, at: Timestamp): Result<void, never> {
-    if (role === 'ADMIN') return this.revokeAdmin(at);
-    if (!this.hasRole(role)) return ok();
-    return this.change(at, (draft) => {
-      draft.roles = this.rolesWithout(role);
-      return ok();
-    });
-  }
-
-  /** Назначение администратором; признак уже есть — без изменений. */
+  /** Назначение администратором; уже администратор — без изменений. */
   grantAdmin(at: Timestamp): Result<void, never> {
-    if (this.state.admin === true) return ok();
+    if (this.isAdmin()) return ok();
     return this.change(at, (draft) => {
       draft.admin = true;
       return ok();
     });
   }
 
-  /** Снятие администратора обоими видами: признак и прежняя роль `ADMIN`. */
+  /** Снятие администратора; не администратор — без изменений. */
   revokeAdmin(at: Timestamp): Result<void, never> {
     if (!this.isAdmin()) return ok();
     return this.change(at, (draft) => {
       delete draft.admin;
-      if (draft.roles !== undefined) draft.roles = this.rolesWithout('ADMIN');
       return ok();
     });
-  }
-
-  /** Роли без этой; ни одной не осталось — `GUEST`. */
-  private rolesWithout(role: UserRole): UserRole[] {
-    const rest = (this.state.roles ?? []).filter((mine) => mine !== role);
-    return rest.length === 0 ? ['GUEST'] : rest;
   }
 
   /**
@@ -242,18 +192,6 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
     return this.change(at, (draft) => {
       if (next === undefined) delete draft.nick;
       else draft.nick = next;
-      return ok();
-    });
-  }
-
-  /** Признак личного канала от самого человека; тот же — без изменений. */
-  setDirectChannel(
-    channel: UserDirectChannel,
-    at: Timestamp,
-  ): Result<void, never> {
-    if (this.state.directChannel === channel) return ok();
-    return this.change(at, (draft) => {
-      draft.directChannel = channel;
       return ok();
     });
   }

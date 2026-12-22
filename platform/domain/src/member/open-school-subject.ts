@@ -42,9 +42,7 @@ export class OpenSchoolSubject {
     school,
   }: OpenSchoolSubjectSource): OpenSchoolSubject {
     return new OpenSchoolSubject(account.uuid, {
-      // Прежняя роль `ADMIN` — пока её читает и сам `user`.
-      admin:
-        account.admin === true || account.roles?.includes('ADMIN') === true,
+      admin: account.admin === true,
       author: member?.roles.includes('AUTHOR') ?? false,
       school: [...school],
       name: account.name,

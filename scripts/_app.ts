@@ -5,7 +5,12 @@
  * Nur из резолвера приложения (гость недопустим: он видел бы не то, что
  * администратор), вызов — `dispatch` (D-49). Таймеры job'ов не запускаются.
  */
-import { type Logger, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
+import {
+  DataDirGuard,
+  type Logger,
+  OpenSchoolApp,
+  TEST_SCHOOL,
+} from '@o-scl/assembly';
 import {
   type AnyModuleDef,
   type AnyUseCaseDef,
@@ -38,12 +43,14 @@ export class ScriptApp {
 
   /**
    * Собирает приложение над каталогом `dbDir` (по умолчанию `DB_DIR` или
-   * `data`). Нет пользователя `NUR_UUID` в каталоге — исключение.
+   * `data`). Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет
+   * или он не администратор — исключение.
    */
   static async create(
     options: { dbDir?: string; logger?: Logger } = {},
   ): Promise<ScriptApp> {
     const dbDir = options.dbDir ?? process.env.DB_DIR ?? 'data';
+    await new DataDirGuard(dbDir, 'development').ensureReady();
     const app = new OpenSchoolApp(
       {
         mode: 'development',
@@ -62,6 +69,12 @@ export class ScriptApp {
       throw new Error(
         `пользователь ${NUR_UUID} не найден в ${dbDir}/users/users.json: ` +
           'скрипт работает от имени администратора, гостевой субъект недопустим',
+      );
+    }
+    if (!caller.user.isAdmin()) {
+      throw new Error(
+        `пользователь ${NUR_UUID} в ${dbDir}/users/users.json не администратор: ` +
+          'скрипт работает от имени администратора',
       );
     }
     return new ScriptApp(app, caller, trace);

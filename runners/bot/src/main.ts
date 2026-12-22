@@ -39,7 +39,7 @@ const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
 const config = loadConfig(process.env);
 
 // До первого писателя в `dbDir`: лог dev-режима, отсев повторов, приложение.
-await new DataDirGuard(config.dbDir).ensureReady();
+await new DataDirGuard(config.dbDir, config.mode).ensureReady();
 
 // ══ Инициализация логгера ══
 const consoleLogger = new ConsoleLogger();

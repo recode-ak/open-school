@@ -75,8 +75,6 @@ const ACTOR: UserView = {
   uuid: '22222222-2222-4222-8222-222222222222',
   name: 'Тестовый актор',
   createdAt: Date.UTC(2026, 5, 1),
-  updatedAt: Date.UTC(2026, 5, 1),
-  version: 0,
 };
 
 /** Сборки файла: уборка каталога — после их реакций (`delivered()`). */

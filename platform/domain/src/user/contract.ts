@@ -3,7 +3,6 @@
  * `UserPublicView` (для чужих глаз) — без номера и ника Telegram, субъект операций `UserSubject`, Def UC,
  * ошибки, правило имени.
  */
-export { AddRoleToUserUcDef } from './user/uc/add-role-to-user.uc';
 export { GetMyAccountUcDef } from './user/uc/get-my-account.uc';
 export {
   GetTelegramAddressesUcDef,
@@ -17,10 +16,8 @@ export { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
 export { GrantAdminUcDef } from './user/uc/grant-admin.uc';
 export { ListUsersUcDef, UserSort } from './user/uc/list-users.uc';
 export { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
-export { RemoveRoleFromUserUcDef } from './user/uc/remove-role-from-user.uc';
 export { RenameUserUcDef } from './user/uc/rename-user.uc';
 export { RevokeAdminUcDef } from './user/uc/revoke-admin.uc';
-export { SetDirectChannelUcDef } from './user/uc/set-direct-channel.uc';
 export { SetTimeZoneUcDef } from './user/uc/set-time-zone.uc';
 export { SyncNickUcDef } from './user/uc/sync-nick.uc';
 export type { UserPublicView, UserView } from './user/user.ar';

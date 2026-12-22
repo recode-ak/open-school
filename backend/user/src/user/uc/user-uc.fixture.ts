@@ -19,17 +19,18 @@ export const userState = (overrides: Partial<UserState> = {}): UserState => ({
   uuid: MEMBER_ID,
   name: 'Иван',
   telegramId: 111,
-  roles: ['GUEST'],
   createdAt: T0,
   updatedAt: T0,
   version: 0,
   ...overrides,
 });
 
-/** Ответ операций о записи: она же без номера и ника Telegram. */
+/** Ответ операций о записи: без Telegram, даты изменения и версии. */
 export const accountOf = ({
   telegramId: _,
   nick: _nick,
+  updatedAt: _updatedAt,
+  version: _version,
   ...account
 }: UserState): UserView => account;
 
@@ -37,14 +38,12 @@ export const adminState = userState({
   uuid: ADMIN_ID,
   name: 'Админ',
   telegramId: 1,
-  roles: ['ADMIN'],
+  admin: true,
 });
 
 /** Субъекты вызова: Policy зовёт `subject.isAdmin()`, поэтому это настоящий `UserAr`. */
 export const asAdmin = new UserCaller(UserAr.restore(adminState));
-export const asMember = new UserCaller(
-  UserAr.restore(userState({ roles: ['MENTOR'] })),
-);
+export const asMember = new UserCaller(UserAr.restore(userState()));
 
 /** Вызов от системы: субъекта у него нет. */
 export const asSystem = new SystemCaller<UserSubject>({

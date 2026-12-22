@@ -35,7 +35,7 @@ import { ForwardedStreamTopics } from './forwarded-stream-topics';
 export type TestActor = UserCaller<OpenSchoolSubject>;
 
 /** Учётная запись человека мира; ник и личка — какими их знает резолвер. */
-export type TestAccount = Omit<UserView, 'directChannel'> & {
+export type TestAccount = UserView & {
   readonly nick?: string;
   /** Нет — неизвестно: участник не заведён или бот о личке не знает. */
   readonly directChannel: ReturnType<OpenSchoolSubject['directChannel']>;

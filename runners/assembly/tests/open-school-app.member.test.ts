@@ -26,6 +26,7 @@ const MEMBERS = 'members/members.json';
 const at = Date.UTC(2026, 5, 1, 10);
 const MODULE = testUuid('module');
 const STEP = testUuid('step');
+const DRAFT = testUuid('draft');
 
 const uuidOf = (person: string) => testUuid(`person:${person}`);
 
@@ -47,7 +48,7 @@ const author = (person: string) => ({
   version: 0,
 });
 
-/** Опубликованный шаг чужого модуля: обычному человеку его тело закрыто. */
+/** Шаги чужого модуля, опубликованный и черновик: обычному человеку их тело закрыто. */
 const COURSE = {
   'courses/modules.json': [
     {
@@ -68,6 +69,15 @@ const COURSE = {
       description: 'Шаг',
       content: 'Текст шага',
       status: 'published',
+      createdAt: at,
+    },
+    {
+      uuid: DRAFT,
+      moduleId: MODULE,
+      kind: 'text',
+      description: 'Черновик',
+      content: 'Текст черновика',
+      status: 'draft',
       createdAt: at,
     },
   ],
@@ -121,12 +131,12 @@ const answerOf = (
   res: { ok: true } | { ok: false; error: { code: string } },
 ) => (res.ok ? 'успех' : res.error.code);
 
-/** Право автора насквозь: тело опубликованного шага. */
-const readStep = async (person: string) =>
+/** Тело шага чужого модуля: опубликованного — право автора, черновика — администратора. */
+const readStep = async (person: string, stepId = STEP) =>
   answerOf(
     await app.apiApp.dispatch(
       CourseModuleDef,
-      GetStepUcDef.command({ stepId: STEP }),
+      GetStepUcDef.command({ stepId }),
       await callerOf(person),
       testTrace(),
     ),
@@ -299,9 +309,37 @@ describe('OpenSchoolApp: кто раздаёт права', () => {
 });
 
 describe('OpenSchoolApp: прежняя запись человека прав не даёт', () => {
-  test('роль AUTHOR только в users.json — тело шага закрыто', async () => {
-    app = await appOver([user('прежний автор', 1, { roles: ['AUTHOR'] })], []);
+  const PERSON = 'прежний администратор и автор';
 
-    expect(await readStep('прежний автор')).toBe('ACCESS_DENIED');
+  beforeEach(async () => {
+    app = await appOver(
+      [
+        user(PERSON, 1, {
+          roles: ['ADMIN', 'AUTHOR'],
+          directChannel: 'blocked',
+        }),
+      ],
+      [],
+    );
+  });
+
+  test('запись читается: человек узнан, личка неизвестна', async () => {
+    const caller = await callerOf(PERSON);
+
+    expect(caller.kind).toBe('user');
+    expect(caller.subject()?.name()).toBe('Человек 1');
+    expect(caller.subject()?.directChannel()).toBeUndefined();
+  });
+
+  test('роль AUTHOR — тело опубликованного шага закрыто', async () => {
+    expect(await readStep(PERSON)).toBe('ACCESS_DENIED');
+  });
+
+  test('роль ADMIN — черновик закрыт', async () => {
+    expect(await readStep(PERSON, DRAFT)).toBe('ACCESS_DENIED');
+  });
+
+  test('роль ADMIN — список людей закрыт', async () => {
+    expect(await listUsers(PERSON)).toBe('ACCESS_DENIED');
   });
 });

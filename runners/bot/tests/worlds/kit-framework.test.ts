@@ -187,34 +187,30 @@ describe('world-kit: каркас и базовые инварианты', () =>
       );
     });
 
-    it('администратор и автор — в записи пользователя прежним и новым видом, автор — ещё и участник', () => {
+    it('администратор — признак пользователя, автор — роль участника; прочим — ни признака, ни записи', () => {
       const { users, members } = buildWorldState({
         anchorDate: anchor,
         persons: [
           person({
-            key: 'by-roles',
-            name: 'Ролями',
+            key: 'both',
+            name: 'Оба',
             telegramId: 1,
-            roles: ['ADMIN', 'MENTOR', 'AUTHOR'],
-          }),
-          person({
-            key: 'by-flags',
-            name: 'Признаками',
-            telegramId: 2,
             admin: true,
             author: true,
           }),
+          person({ key: 'author', name: 'Автор', telegramId: 2, author: true }),
           person({ key: 'admin', name: 'Админ', telegramId: 3, admin: true }),
           person({ key: 'nobody', name: 'Никто', telegramId: 4 }),
         ],
       });
 
-      expect(users.map(({ roles, admin }) => ({ roles, admin }))).toEqual([
-        { roles: ['ADMIN', 'MENTOR', 'AUTHOR'], admin: true },
-        { roles: ['ADMIN', 'AUTHOR'], admin: true },
-        { roles: ['ADMIN'], admin: true },
-        { roles: ['GUEST'], admin: undefined },
+      expect(users.map((user) => user.admin)).toEqual([
+        true,
+        undefined,
+        true,
+        undefined,
       ]);
+      expect(users.some((user) => 'roles' in user)).toBe(false);
       expect(members).toEqual(
         users.slice(0, 2).map(({ uuid, createdAt }) => ({
           uuid,

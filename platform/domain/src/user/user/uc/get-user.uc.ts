@@ -13,7 +13,7 @@ export const GetUserUcDef = UseCaseDef.define({
   name: 'getUser',
   label: 'Получить пользователя',
   description:
-    'Публичный профиль пользователя по UUID — без номера и ника Telegram, ролей и зоны; нет пользователя — USER_NOT_FOUND.',
+    'Публичный профиль пользователя по UUID — без номера и ника Telegram, зоны и признака администратора; нет пользователя — USER_NOT_FOUND.',
   type: 'query',
   aggregate: UserArDef,
   callers: ['guest', 'user', 'system'],

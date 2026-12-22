@@ -8,7 +8,6 @@ import type {
   StreamState,
   StudentState,
 } from '@o-scl/domain/stream/testing';
-import type { UserRole } from '@o-scl/domain/user/testing';
 import { assertWorldInvariants } from './invariants';
 import { resolveRelativeTime } from './relative-time';
 import type {
@@ -78,18 +77,6 @@ function defaultPhases(moduleIds: readonly string[]): WorldCourse['phases'] {
 }
 
 /**
- * Роли персоны прежним видом записи: заданные `roles` и признаки `admin`,
- * `author`. Пока записи лежат обоими видами, мир пишет их одинаково, каким бы
- * видом персону ни описали; без ролей — `GUEST`.
- */
-function personRoles(p: PersonDef): UserRole[] {
-  const roles = new Set(p.roles);
-  if (p.admin) roles.add('ADMIN');
-  if (p.author) roles.add('AUTHOR');
-  return roles.size === 0 ? ['GUEST'] : [...roles];
-}
-
-/**
  * Собирает типизированный WorldState из декларативного описания мира.
  */
 export function buildWorldState(
@@ -119,22 +106,20 @@ export function buildWorldState(
       anchorDate,
     );
 
-    const roles = personRoles(p);
     const user: WorldUser = {
       uuid,
       name: p.name,
       telegramId: p.telegramId,
-      roles,
       createdAt,
       updatedAt: createdAt,
       version: 0,
     };
 
-    if (roles.includes('ADMIN')) user.admin = true;
+    if (p.admin) user.admin = true;
     if (p.nick) {
       user.nick = p.nick;
     }
-    if (roles.includes('AUTHOR')) {
+    if (p.author) {
       members.push({
         uuid,
         roles: ['AUTHOR'],

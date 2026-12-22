@@ -4,14 +4,12 @@ import type { MemberView } from './member/member.ar';
 import { OpenSchoolSubject, type SchoolRole } from './open-school-subject';
 
 // Субъект приложения: ответы из трёх источников — учётной записи, участника и
-// списка школы. Роль MENTOR записи и менторство школы — разные вещи.
+// списка школы.
 
 const account = (overrides: Partial<UserView> = {}): UserView => ({
   uuid: '11111111-1111-4111-8111-111111111111',
   name: 'Иван',
   createdAt: 1,
-  updatedAt: 1,
-  version: 0,
   ...overrides,
 });
 
@@ -48,10 +46,8 @@ describe('OpenSchoolSubject: роли', () => {
   it.each<[string, Partial<UserView>, Sources, Partial<typeof NOBODY>]>([
     ['участника нет, в списке школы нет — никто', {}, {}, {}],
     ['участник без ролей — никто', {}, { member: member() }, {}],
-    ['роль ADMIN записи', { roles: ['ADMIN'] }, {}, { admin: true }],
     ['признак admin записи', { admin: true }, {}, { admin: true }],
     ['роль AUTHOR участника', {}, { member: AUTHOR }, { author: true }],
-    ['роль AUTHOR записи автором не делает', { roles: ['AUTHOR'] }, {}, {}],
     ['ментор по списку школы', {}, { school: ['MENTOR'] }, { mentor: true }],
     [
       'организатор по списку школы',
@@ -59,7 +55,6 @@ describe('OpenSchoolSubject: роли', () => {
       { school: ['ORGANIZER'] },
       { organizer: true },
     ],
-    ['роль MENTOR записи ментором не делает', { roles: ['MENTOR'] }, {}, {}],
     [
       'роли из всех источников вместе',
       { admin: true },

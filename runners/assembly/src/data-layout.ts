@@ -47,6 +47,15 @@ export const DATA_FILES = {
   task: 'task/tasks.json',
 } as const satisfies Readonly<Record<string, string>>;
 
+/**
+ * Файлы, без которых каталог не годен к работе: пропавший бот завёл бы с первой
+ * записью заново и потери не заметил. Остальных у новой установки ещё нет.
+ */
+export const REQUIRED_FILES = [
+  'user',
+  'member',
+] as const satisfies readonly (keyof typeof DATA_FILES)[];
+
 /** История прогонов заданий (`JobRunJsonRepo`) — не агрегат. */
 export const JOB_RUNS_FILE = 'jobs/last-runs.json';
 

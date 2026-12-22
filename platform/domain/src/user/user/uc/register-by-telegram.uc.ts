@@ -13,7 +13,7 @@ export const RegisterByTelegramUcDef = UseCaseDef.define({
   name: 'registerByTelegram',
   label: 'Зарегистрировать по Telegram',
   description:
-    'Человек с этим telegramId: заведён — он же, без изменений; нет — новый с ролью GUEST, именем из Telegram (непригодное или пустое — «Без имени»), необязательным ником и открытым личным каналом бота.',
+    'Человек с этим telegramId: заведён — он же, без изменений; нет — новый с именем из Telegram (непригодное или пустое — «Без имени») и необязательным ником.',
   type: 'command',
   aggregate: UserArDef,
   callers: ['system'],

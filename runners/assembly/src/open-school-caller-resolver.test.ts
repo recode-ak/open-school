@@ -48,8 +48,6 @@ const viewOf = (overrides: Partial<UserView> = {}): UserView => ({
   uuid: KNOWN.uuid,
   name: KNOWN.name,
   createdAt: 1,
-  updatedAt: 1,
-  version: 0,
   ...overrides,
 });
 
@@ -192,9 +190,9 @@ describe('OpenSchoolCallerResolver.resolve (подмена api)', () => {
     expect(calls).toHaveLength(0);
   });
 
-  test('роль MENTOR в записи вне списка школы — школьных ролей нет', async () => {
+  test('человека нет в списках школы — школьных ролей нет', async () => {
     const { resolver } = resolverOver(
-      { getUserAccount: ok(viewOf({ roles: ['MENTOR'] })) },
+      { getUserAccount: ok(viewOf()) },
       new SchoolRoster([UNKNOWN], [UNKNOWN]),
     );
 
@@ -227,9 +225,9 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
     expect(caller.subject()?.uuid).toBe(KNOWN.uuid);
   });
 
-  test('USER_NOT_FOUND — GuestCaller', async () => {
+  test('USER_TELEGRAM_NOT_FOUND — GuestCaller', async () => {
     const { resolver } = resolverOver({
-      getUserByTelegramId: err({ code: UserErrors.NOT_FOUND.code }),
+      getUserByTelegramId: err({ code: UserErrors.TELEGRAM_NOT_FOUND.code }),
     });
 
     const caller = await resolver.resolveByTelegramId(1, testTrace());
@@ -277,7 +275,7 @@ describe('OpenSchoolCallerResolver.recognize', () => {
 
   test('незнакомый — гость без ника', async () => {
     const { resolver } = resolverOver({
-      getUserByTelegramId: err({ code: UserErrors.NOT_FOUND.code }),
+      getUserByTelegramId: err({ code: UserErrors.TELEGRAM_NOT_FOUND.code }),
     });
 
     const unknown = await resolver.recognize(1, testTrace());

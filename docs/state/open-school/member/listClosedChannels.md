@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Участник](member.md)
+- ← Читает UC: [Участники без основания](../../openSchoolUi/streams/groupOutsiders.md), [📋 Мои задачи](../../openSchoolUi/tasks/myTasks.md)
 
 ## Свойства
 

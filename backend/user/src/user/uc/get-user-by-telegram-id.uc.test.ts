@@ -39,12 +39,12 @@ describe('GetUserByTelegramIdUc', () => {
     expect(expectOk(res)).toStrictEqual({ account: accountOf(known) });
   });
 
-  it('пользователя нет — USER_NOT_FOUND с telegramId в payload', async () => {
+  it('пользователя нет — USER_TELEGRAM_NOT_FOUND с номером в payload', async () => {
     env.seed(userState({ telegramId: 555 }));
 
     const error = expectErr(
       await uc().handle({ telegramId: 556 }, asSystem, REQ),
-      'USER_NOT_FOUND',
+      'USER_TELEGRAM_NOT_FOUND',
     );
 
     expect(error.payload).toEqual({ telegramId: 556 });

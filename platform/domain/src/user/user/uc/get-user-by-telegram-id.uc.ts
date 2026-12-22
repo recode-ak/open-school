@@ -6,13 +6,14 @@ import { UserState } from '../user.state';
 
 /**
  * Учётная запись по telegramId — только системе: так резолвер `Caller` узнаёт,
- * кто пишет боту. Ник — рядом с записью, для сверки с Telegram. Нет пользователя — `USER_NOT_FOUND` с telegramId.
+ * кто пишет боту. Ник — рядом с записью, для сверки с Telegram. Нет
+ * пользователя — `USER_TELEGRAM_NOT_FOUND`.
  */
 export const GetUserByTelegramIdUcDef = UseCaseDef.define({
   name: 'getUserByTelegramId',
   label: 'Найти пользователя по Telegram ID',
   description:
-    'Учётная запись пользователя по telegramId и его ник — для системы; нет пользователя — USER_NOT_FOUND.',
+    'Учётная запись пользователя по telegramId и его ник — для системы; нет пользователя — USER_TELEGRAM_NOT_FOUND.',
   type: 'query',
   aggregate: UserArDef,
   callers: ['system'],
@@ -22,5 +23,5 @@ export const GetUserByTelegramIdUcDef = UseCaseDef.define({
     account: v.pipe(UserView, v.description('Учётная запись пользователя')),
     nick: UserState.entries.nick,
   }),
-  errors: [UserErrors.NOT_FOUND],
+  errors: [UserErrors.TELEGRAM_NOT_FOUND],
 });

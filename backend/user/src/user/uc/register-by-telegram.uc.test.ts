@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 describe('RegisterByTelegramUc', () => {
-  it('новый человек: роль GUEST, ник, время часов, запись сохранена', async () => {
+  it('новый человек: не администратор, ник, время часов, запись сохранена', async () => {
     const res = await uc().handle(
       { telegramId: 777, name: 'Гость', nick: 'guest_nick' },
       asSystem,
@@ -27,17 +27,16 @@ describe('RegisterByTelegramUc', () => {
     );
 
     const view = expectOk(res);
-    expect(view).toMatchObject({
-      name: 'Гость',
-      roles: ['GUEST'],
-      createdAt: T1,
-      updatedAt: T1,
-    });
+    expect(view).toEqual({ uuid: view.uuid, name: 'Гость', createdAt: T1 });
     expect(env.users.saved).toHaveLength(1);
-    expect(env.stored(view.uuid)).toMatchObject({
+    expect(env.stored(view.uuid)).toEqual({
+      uuid: view.uuid,
+      name: 'Гость',
       telegramId: 777,
       nick: 'guest_nick',
-      roles: ['GUEST'],
+      createdAt: T1,
+      updatedAt: T1,
+      version: 0,
     });
   });
 

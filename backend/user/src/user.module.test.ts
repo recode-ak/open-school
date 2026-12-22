@@ -38,7 +38,6 @@ describe('createUserModule', () => {
       ),
     );
 
-    expect(registered.roles).toEqual(['GUEST']);
     expect((await repo.findByTelegramId(501))?.snapshot()).toMatchObject({
       uuid: registered.uuid,
       name: 'Новичок',

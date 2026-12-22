@@ -64,7 +64,7 @@ export class OpenSchoolCallerResolver {
     );
     return res.ok
       ? this.personOf(res.value, trace)
-      : this.guestOf(res.error, 'user.getUserAccount');
+      : this.guestOf(res.error, GetUserAccountUcDef.name, UserErrors.NOT_FOUND);
   }
 
   /** Тот же разбор по telegramId (вход бота). */
@@ -88,7 +88,13 @@ export class OpenSchoolCallerResolver {
       trace,
     );
     if (!res.ok) {
-      return { caller: this.guestOf(res.error, 'user.getUserByTelegramId') };
+      return {
+        caller: this.guestOf(
+          res.error,
+          GetUserByTelegramIdUcDef.name,
+          UserErrors.TELEGRAM_NOT_FOUND,
+        ),
+      };
     }
     const { account, nick } = res.value;
     const caller = await this.personOf(account, trace);
@@ -127,12 +133,13 @@ export class OpenSchoolCallerResolver {
     );
   }
 
-  /** Отказ чтения пользователя: `NOT_FOUND` → гость, прочий — исключение. */
+  /** Отказ чтения пользователя: `absent` — человека нет → гость, прочий — исключение. */
   private guestOf(
     error: { readonly code: string },
     uc: string,
+    absent: { readonly code: string },
   ): GuestCaller<OpenSchoolSubject> {
-    if (error.code === UserErrors.NOT_FOUND.code) return new GuestCaller();
-    throw new Error(`Резолвер Caller: ${uc} вернул ${error.code}`);
+    if (error.code === absent.code) return new GuestCaller();
+    throw new Error(`Резолвер Caller: user.${uc} вернул ${error.code}`);
   }
 }

@@ -1,5 +1,4 @@
 import { ModuleDef } from 'dmg-core';
-import { AddRoleToUserUcDef } from './user/uc/add-role-to-user.uc';
 import { GetMyAccountUcDef } from './user/uc/get-my-account.uc';
 import { GetTelegramAddressesUcDef } from './user/uc/get-telegram-addresses.uc';
 import { GetTelegramNicksUcDef } from './user/uc/get-telegram-nicks.uc';
@@ -10,10 +9,8 @@ import { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
 import { GrantAdminUcDef } from './user/uc/grant-admin.uc';
 import { ListUsersUcDef } from './user/uc/list-users.uc';
 import { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
-import { RemoveRoleFromUserUcDef } from './user/uc/remove-role-from-user.uc';
 import { RenameUserUcDef } from './user/uc/rename-user.uc';
 import { RevokeAdminUcDef } from './user/uc/revoke-admin.uc';
-import { SetDirectChannelUcDef } from './user/uc/set-direct-channel.uc';
 import { SetTimeZoneUcDef } from './user/uc/set-time-zone.uc';
 import { SyncNickUcDef } from './user/uc/sync-nick.uc';
 import { UserArDef } from './user/user.ar';
@@ -25,11 +22,11 @@ import { UserArDef } from './user/user.ar';
 export const UserModuleDef = ModuleDef.define({
   name: 'user',
   label: 'Пользователи',
-  description: 'Учётные записи пользователей школы и их роли.',
+  description:
+    'Учётные записи пользователей: кто этот человек, как он входит и администратор ли он.',
   dependsOn: [],
   aggregates: [UserArDef],
   useCases: [
-    AddRoleToUserUcDef,
     GetTelegramAddressesUcDef,
     GetTelegramNicksUcDef,
     GetMyAccountUcDef,
@@ -40,10 +37,8 @@ export const UserModuleDef = ModuleDef.define({
     GrantAdminUcDef,
     ListUsersUcDef,
     RegisterByTelegramUcDef,
-    RemoveRoleFromUserUcDef,
     RenameUserUcDef,
     RevokeAdminUcDef,
-    SetDirectChannelUcDef,
     SetTimeZoneUcDef,
     SyncNickUcDef,
   ],

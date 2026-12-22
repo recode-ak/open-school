@@ -16,7 +16,7 @@ import type {
   StreamState,
   StudentState,
 } from '@o-scl/domain/stream/testing';
-import type { UserRole, UserState } from '@o-scl/domain/user/testing';
+import type { UserState } from '@o-scl/domain/user/testing';
 import type { WishState } from '@o-scl/domain/wish/testing';
 
 /**
@@ -86,11 +86,9 @@ export interface PersonDef {
   uuid?: string;
   name: string;
   telegramId: number;
-  /** Прежний вид ролей записи; рядом — `admin` и `author`. */
-  roles?: UserRole[];
-  /** Администратор платформы. */
+  /** Администратор платформы — признак записи пользователя. */
   admin?: true;
-  /** Автор контента. */
+  /** Автор контента — роль записи участника. */
   author?: true;
   registeredAt?: string;
   nick?: string;

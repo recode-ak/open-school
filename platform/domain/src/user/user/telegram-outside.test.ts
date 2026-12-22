@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { toJsonSchema } from 'dmg-core';
 import { UserModuleDef } from '../user.module';
 
 // Номер и ник Telegram наружу: через какие операции и кому. Тест, а не снимок
@@ -14,12 +15,18 @@ const mentions = (schema: unknown, field: string): boolean => {
   return Object.values(schema).some((part) => mentions(part, field));
 };
 
+/** Схемы операции: вход, выход и `payload` каждой её ошибки. */
+const schemasOf = (uc: (typeof UserModuleDef.useCases)[number]) => {
+  const { input, output } = uc.normalize();
+  const errors = uc.errors.map((error) => toJsonSchema(error.payload));
+  return { input, output, errors };
+};
+
 /** Операции, у которых поле есть на этой стороне, и кто их вызывает. */
-const operationsWith = (field: string, side: 'input' | 'output') =>
+const operationsWith = (field: string, side: Row['side']) =>
   Object.fromEntries(
     UserModuleDef.useCases
-      .map((uc) => uc.normalize())
-      .filter((uc) => mentions(uc[side], field))
+      .filter((uc) => mentions(schemasOf(uc)[side], field))
       .map((uc) => [uc.name, uc.callers]),
   );
 
@@ -27,8 +34,8 @@ const operationsWith = (field: string, side: 'input' | 'output') =>
 type Row = {
   readonly title: string;
   readonly field: 'telegramId' | 'nick';
-  readonly side: 'input' | 'output';
-  readonly operations: ReturnType<typeof operationsWith>;
+  readonly side: 'input' | 'output' | 'errors';
+  readonly operations: Readonly<Record<string, readonly string[]>>;
 };
 
 describe('Telegram наружу', () => {
@@ -57,7 +64,19 @@ describe('Telegram наружу', () => {
         registerByTelegram: ['system'],
       },
     },
+    {
+      title: 'номер в отказе — только тому, кто по номеру и искал',
+      field: 'telegramId',
+      side: 'errors',
+      operations: { getUserByTelegramId: ['system'] },
+    },
+    {
+      title: 'ника в отказах нет',
+      field: 'nick',
+      side: 'errors',
+      operations: {},
+    },
   ])('$title', ({ field, side, operations }) => {
-    expect(operationsWith(field, side)).toEqual(operations);
+    expect<Row['operations']>(operationsWith(field, side)).toEqual(operations);
   });
 });

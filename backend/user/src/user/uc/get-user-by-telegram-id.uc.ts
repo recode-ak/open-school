@@ -10,7 +10,7 @@ import type { UserDeps } from '../../user.module';
 
 type Input = ParsedInputOf<typeof GetUserByTelegramIdUcDef>;
 
-/** Загруженное — контекст ответа и источник `USER_NOT_FOUND`. */
+/** Загруженное — контекст ответа и источник `USER_TELEGRAM_NOT_FOUND`. */
 type Loaded = { readonly user: UserAr };
 
 export class GetUserByTelegramIdUc extends UseCaseFromDef<
@@ -25,7 +25,9 @@ export class GetUserByTelegramIdUc extends UseCaseFromDef<
 
   protected async load({ telegramId }: Input) {
     const user = await this.resolve.users.findByTelegramId(telegramId);
-    return user ? ok({ user }) : UserErrors.NOT_FOUND.err({ telegramId });
+    return user
+      ? ok({ user })
+      : UserErrors.TELEGRAM_NOT_FOUND.err({ telegramId });
   }
 
   protected async execute(_: Input, { user }: Loaded) {

@@ -20,10 +20,8 @@ beforeEach(() => {
 });
 
 describe('GetUserUc', () => {
-  it('пользователь найден — публичный вид: номера и ника Telegram, ролей и зоны нет', async () => {
-    env.seed(
-      userState({ roles: ['MENTOR'], nick: 'ivan', timeZone: 'Asia/Oral' }),
-    );
+  it('пользователь найден — публичный вид: номера и ника Telegram, признака администратора и зоны нет', async () => {
+    env.seed(userState({ admin: true, nick: 'ivan', timeZone: 'Asia/Oral' }));
 
     const res = await uc().handle({ uuid: MEMBER_ID }, asMember, REQ);
 

@@ -4,7 +4,8 @@
  * бот первым писать не может. Порядок — студенты, начавшие или заполнившие
  * анкету, остальные; кто заблокировал бота, — пропуск и счёт.
  *
- * Только чтение `DB_DIR`: ничего не записывает. Без `--send` — сухой прогон:
+ * Только чтение `DB_DIR`: ничего не записывает; негодный каталог — отказ
+ * (`DataDirGuard`), с `--send` — и тестовый мир. Без `--send` — сухой прогон:
  * число адресатов по группам и текст, без отправки.
  *
  * Использование (на сервере, из корня рабочей копии, после выкатки переезда):
@@ -19,7 +20,7 @@
  * Повторный запуск без `--from` напишет всем ещё раз.
  */
 import { join, resolve } from 'node:path';
-import { DATA_FILES } from '@o-scl/assembly';
+import { DATA_FILES, DataDirGuard } from '@o-scl/assembly';
 import { Api } from 'grammy';
 import { MovedAudience } from '../src/moved-audience';
 import type {
@@ -40,27 +41,27 @@ if (!Number.isInteger(from) || from < 1) {
   throw new Error('--from: номер позиции с 1');
 }
 const dbDir = resolve(process.env.DB_DIR || './data');
+// На неперенесённых записях и без файла участников «закрытых нет» — неправда:
+// написали бы заблокировавшим. Отправка настоящим людям — как production.
+await new DataDirGuard(
+  dbDir,
+  send ? 'production' : 'development',
+).ensureReady();
 const start = new MovedBotStart(process.env);
 const tokens = start.tokens();
 
-/** Список записей файла данных; обязательного файла нет — отказ, прочего — пусто. */
-async function records<T>(file: string, required: boolean): Promise<T[]> {
+/** Список записей файла данных; файла нет — пусто (обязательные проверил страж). */
+async function records<T>(file: string): Promise<T[]> {
   const handle = Bun.file(join(dbDir, file));
-  if (!(await handle.exists())) {
-    if (required) throw new Error(`нет файла ${join(dbDir, file)}`);
-    return [];
-  }
-  return (await handle.json()) as T[];
+  return (await handle.exists()) ? ((await handle.json()) as T[]) : [];
 }
 
 const audience = new MovedAudience({
-  users: await records<AudienceUser>(DATA_FILES.user, true),
-  // Без файла участников «закрытых нет» — неправда: написали бы заблокировавшим.
-  members: await records<AudienceMember>(DATA_FILES.member, true),
-  students: await records<AudienceStudent>(DATA_FILES.student, false),
+  users: await records<AudienceUser>(DATA_FILES.user),
+  members: await records<AudienceMember>(DATA_FILES.member),
+  students: await records<AudienceStudent>(DATA_FILES.student),
   questionnaires: await records<AudienceQuestionnaire>(
     DATA_FILES.questionnaire,
-    false,
   ),
 });
 

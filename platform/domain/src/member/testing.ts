@@ -31,8 +31,6 @@ export function openSchoolSubject({
       ...person,
       ...(admin ? { admin } : {}),
       createdAt: 0,
-      updatedAt: 0,
-      version: 0,
     },
     member: {
       uuid: person.uuid,
