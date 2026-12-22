@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { ConsoleLogger, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
+import {
+  NoticeStreamStartsJobDef,
+  STREAM_TASK_KINDS,
+  StreamModuleDef,
+  SyncStreamTasksJobDef,
+} from '@o-scl/domain/stream/contract';
+import { RemindTasksJobDef } from '@o-scl/domain/task/contract';
+import { InProcEventBus } from 'dmg-core/app';
+import { expectOk, SettlingBus } from 'dmg-core/testing';
+import { createTestApp, type TestApp } from './helpers/test-app';
+import type { TestClock } from './helpers/test-clock';
+import { waitUntil } from './helpers/wait-until';
+
+// Подъём после простоя: 09:00 и час сверки упущены, планировщик догоняет все
+// задания разом. Задания пишут одни и те же дела — прогоны идут по одному:
+// сверка и «день старта» не открывают одно дело дважды, сводка не срывается
+// на деле, которое в ту же минуту закрывает сверка.
+
+/** Поля записи дела на диске, которые читает тест. */
+type StoredTask = {
+  readonly uuid: string;
+  readonly kind: string;
+  readonly key: string;
+  readonly status: string;
+  readonly createdAt: number;
+  readonly remindedAt?: number;
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Задания, которые пишут дела потока и встречаются на догоне. */
+const JOBS = [
+  NoticeStreamStartsJobDef,
+  SyncStreamTasksJobDef,
+  RemindTasksJobDef,
+];
+
+describe('Догон заданий после простоя: дела пишутся по очереди', () => {
+  let app: TestApp & { clock: TestClock };
+  let school: OpenSchoolApp | undefined;
+  let bus: SettlingBus | undefined;
+
+  const tasksFile = () => join(app.fixtures.dbDir, 'task', 'tasks.json');
+  const runsFile = () => join(app.fixtures.dbDir, 'jobs', 'last-runs.json');
+
+  const startDueTasks = async (): Promise<StoredTask[]> =>
+    ((await Bun.file(tasksFile()).json()) as StoredTask[]).filter(
+      (task) => task.kind === STREAM_TASK_KINDS.startDue,
+    );
+
+  /** Подъём бота: все `JOBS` просрочены на двое суток; ждёт их прогоны и реакции. */
+  const catchUp = async (): Promise<void> => {
+    const missed = app.clock.now() - 2 * DAY;
+    await mkdir(join(app.fixtures.dbDir, 'jobs'), { recursive: true });
+    await Bun.write(
+      runsFile(),
+      JSON.stringify({
+        version: 1,
+        lastRuns: Object.fromEntries(JOBS.map((job) => [job.name, missed])),
+      }),
+    );
+    const logger = new ConsoleLogger();
+    bus = new SettlingBus(new InProcEventBus(logger));
+    school = new OpenSchoolApp(
+      {
+        mode: 'test',
+        dbDir: app.fixtures.dbDir,
+        communityGroup: TEST_SCHOOL.communityGroup,
+        studentGroup: TEST_SCHOOL.studentGroup,
+      },
+      { logger, eventBus: bus, jobStartDelayMs: 0 },
+    );
+    school.start();
+    await waitUntil(async () => {
+      const { lastRuns } = (await Bun.file(runsFile()).json()) as {
+        lastRuns: Record<string, number>;
+      };
+      return JOBS.every((job) => (lastRuns[job.name] ?? 0) > missed);
+    });
+    await school.stop();
+    await bus.delivered();
+  };
+
+  beforeEach(async () => {
+    app = await createTestApp('jobs-catch-up', undefined, { clock: {} });
+  });
+
+  afterEach(async () => {
+    // Порядок уборки (D-149): прогоны и их история, затем реакции, затем каталог.
+    await school?.stop();
+    await bus?.delivered();
+    school = undefined;
+    bus = undefined;
+    await app.cleanup();
+  });
+
+  test('день старта наступил за время простоя — у ментора одно дело «пора запустить» на поток', async () => {
+    await catchUp();
+
+    const keys = (await startDueTasks()).map((task) => task.key);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys).toEqual([...new Set(keys)]);
+  });
+
+  test('устаревшее дело закрывает сверка, сводка о живом деле уходит тем же утром', async () => {
+    expectOk(await app.runJob(StreamModuleDef, NoticeStreamStartsJobDef));
+    const [live] = await startDueTasks();
+    if (live === undefined) throw new Error('в мире нет потока, которому пора');
+    // Потока у дела больше нет, а событие закрытия потеряно.
+    const stale = {
+      ...live,
+      uuid: crypto.randomUUID(),
+      key: crypto.randomUUID(),
+      createdAt: live.createdAt - 1,
+    };
+    await Bun.write(tasksFile(), JSON.stringify([live, stale]));
+    app.clock.advance(4 * DAY);
+
+    await catchUp();
+
+    const after = new Map((await startDueTasks()).map((t) => [t.uuid, t]));
+    expect(after.get(stale.uuid)?.status).toBe('closed');
+    expect(after.get(live.uuid)?.remindedAt).toBe(app.clock.now());
+  });
+});
