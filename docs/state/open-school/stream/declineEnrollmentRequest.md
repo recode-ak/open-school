@@ -14,7 +14,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Заявка уже рассмотрена](errors.md#student/STUDENT_REQUEST_NOT_PENDING)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [❌ Отклонить](../../openSchoolUi/streams/enrollmentRequest.md#decline), [❌ Отклонить](../../openSchoolUi/streams/index.md#enrollmentRequestTask/decline)
-- ← Выполняет: [Записывается в поток](../student-path/index.md#join)
+- ← Выполняет: [Ведёт поток](../mentor-stream/index.md#lead), [Записывается в поток](../student-path/index.md#join)
 
 ## Свойства
 

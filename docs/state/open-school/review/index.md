@@ -22,7 +22,7 @@
 
 ## Связи
 
-- ← Вкладывает процесс: [Ушёл, но может вернуться](../student-path/index.md#left), [Выбирает, что дальше](../student-path/index.md#next)
+- ← Вкладывает процесс: [Ставит итоги](../mentor-stream/index.md#outcomes), [Ушёл, но может вернуться](../student-path/index.md#left), [Выбирает, что дальше](../student-path/index.md#next)
 
 ## Состав
 
