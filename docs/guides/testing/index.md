@@ -6,7 +6,7 @@
 |---|---|
 | тестовые данные для сквозных тестов и ручной проверки бота: миры, `dev:fixtures`, `/clock` | [test-worlds.md](./test-worlds.md) |
 | ручная проверка перед релизом: подготовка живого прогона, порядок, замечания | [release-check.md](./release-check.md) |
-| готовишь живой прогон или альбом экранов: панель, кейс, предпрогон, ловушки | [live-run.md](./live-run.md) |
+| готовишь живой прогон или альбом экранов: команды кейса, dev-бот, ловушки | [live-run.md](./live-run.md) |
 | что и на каком уровне тестировать в домене и прикладном слое | `node_modules/dmg-core/docs/reference/testing.md` |
 | что и на каком уровне тестировать в UI и каналах | `node_modules/dmg-ui/docs/reference/testing.md` |
 | как проверять экран в чате | `docs/guides/architecture/ui-module.md` § 3 |

@@ -213,7 +213,7 @@ orchestrator (spec трека `u7-layout`, Р-5, ФР-5), 2026-11-25.
 ### D-OS-6. Помощники тестов — у владельца: внутри пакета — относительным путём, между пакетами — вход `/testing` владельца; псевдонимов `paths` нет.
 
 Опирается на D-OS-2 (ARC-15) и заготовку трека (§3.4 п. 4); уточняет D-OS-1 (заменено D-OS-7; тест канала и `runners/<r>/tests/`).
-- Миры (`tests/worlds`), транспорт, часы (`TestClock`), фикстуры и `createTestApp` бота — в `runners/bot/tests/`. Код и тесты раннера берут их относительным путём (бывший `@o-scl/test-helpers/*`); код раннера друг на друга — тоже (бывший `@o-scl/bot/*`).
+- Миры (`tests/worlds`), мир бота (`OpenSchoolWorld` над `TelegramWorld` `dmg-ui`), фикстуры и `createTestApp` бота — в `runners/bot/tests/`. Код и тесты раннера берут их относительным путём (бывший `@o-scl/test-helpers/*`); код раннера друг на друга — тоже (бывший `@o-scl/bot/*`).
 - Сборка для тестов — `TestOpenSchoolApp` (`@o-scl/assembly/testing`): боевой `OpenSchoolApp` над каталогом теста и репозитории проверки (желания, кампании и отзывы peer-review). Раннер проверяет сохранённое, не импортируя реализаций: `be-*` у раннера не объявлены.
 - Фикстуры домена — `@o-scl/domain/<m>/testing`; факты школы — тестовые данные кода модуля (`frontend/school/logic/src/school-facts.test-kit.ts`), входа `/testing` нет (D-OS-7).
 - Корневой `tsconfig.json` без `paths`; preload тестов (`scripts/test-preload.ts`) — у корня, раннера и сборки.

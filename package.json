@@ -38,6 +38,8 @@
     "seed:fixtures": "bun run runners/bot/scripts/seed-fixtures.ts",
     "world:check": "bun run runners/bot/scripts/world-check.ts",
     "world:list": "bun run runners/bot/scripts/world-list.ts",
+    "case:walk": "bun run runners/bot/scripts/chat-case.ts walk",
+    "case:live": "bun run runners/bot/scripts/chat-case.ts live",
     "dev:fixtures": "bun run seed:fixtures && DB_DIR=./data/fixtures NODE_ENV=development bun run runners/bot/src/main.ts",
     "test:w": "bash -c 'bun run --cwd \"${0}\" test'",
     "lint": "bunx biome check .",
