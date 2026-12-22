@@ -22,9 +22,11 @@ import {
   OPEN_SCHOOL_BOT_CONVERSATIONS,
   OPEN_SCHOOL_BOT_LINKS,
 } from '../../src/ui/open-school-bot.const';
-import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
-import type { TestClock } from '../helpers/test-clock';
-import { waitUntil } from '../helpers/wait-until';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // Запись на поток в беседе. Пути, которых нет ниже:
 // - гость: карточка → «📝 Записаться» → экран записи → «Записаться» → «Вы
@@ -49,7 +51,6 @@ import { waitUntil } from '../helpers/wait-until';
 
 const GUEST_TG = 1001; // «Гость» — записывается
 const CANDIDATE_TG = 1002; // «Кандидат» — открывает ссылку и приглашение
-const ANDREY_TG = 1003; // «Андрей» — студент потока 2
 const MENTOR_TG = 1004; // «Алексей» — ментор всех потоков мира
 
 /** «JS Core — Поток 1»: набор, кодового слова нет, группа задана. */
@@ -89,7 +90,7 @@ const LINK_PREFIX = 'start=';
 const numbersIn = (text: string): string[] => text.match(/\d+/g) ?? [];
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
@@ -104,7 +105,7 @@ const urlOfLine = (line: BotChatLine, label: string): string | undefined => {
   return button !== undefined && 'url' in button ? button.url : undefined;
 };
 
-const urlOf = (person: BotPerson, label: string): string | undefined => {
+const urlOf = (person: SchoolPerson, label: string): string | undefined => {
   const button = person
     .last()
     .keyboard.flat()
@@ -119,7 +120,7 @@ function linkCodeOf(text: string): string {
 }
 
 /** `/start` → «🏫 Школа» → «📚 Потоки» → карточка потока по строке каталога. */
-async function openCard(person: BotPerson, row: string): Promise<void> {
+async function openCard(person: SchoolPerson, row: string): Promise<void> {
   await person.say('/start');
   await person.press('🏫 Школа');
   await person.press('📚 Потоки');
@@ -127,16 +128,16 @@ async function openCard(person: BotPerson, row: string): Promise<void> {
 }
 
 /** Карточка потока → «📝 Записаться» → экран записи беседы. */
-async function openEnroll(person: BotPerson, row: string): Promise<void> {
+async function openEnroll(person: SchoolPerson, row: string): Promise<void> {
   await openCard(person, row);
   await person.press(ENROLL);
 }
 
 /** Запись человека `tg` в потоке `streamId` (`GetStudentInStream`): есть — запись, нет — `undefined`. */
-async function studentIn(world: BotWorld, tg: number, streamId: string) {
-  const actor = await world.app.userByTelegramId(tg);
+async function studentIn(world: SchoolWorld, tg: number, streamId: string) {
+  const actor = await world.core.app.userByTelegramId(tg);
   const result = expectOk(
-    await world.app.apiApp.dispatch(
+    await world.core.app.apiApp.dispatch(
       StreamModuleDef,
       GetStudentInStreamUcDef.command({ streamId }),
       actor,
@@ -147,12 +148,12 @@ async function studentIn(world: BotWorld, tg: number, streamId: string) {
 }
 
 describe('E2E: запись на поток (экран беседы)', () => {
-  let world: BotWorld;
-  let guest: BotPerson;
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-enroll-e2e');
-    guest = world.person(GUEST_TG);
+    world = await OpenSchoolWorld.create('streams-enroll-e2e');
+    guest = world.person('guest');
   });
 
   afterEach(async () => {
@@ -196,10 +197,10 @@ describe('E2E: запись на поток (экран беседы)', () => {
 });
 
 describe('E2E: приглашение → запись', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-enroll-invite-e2e');
+    world = await OpenSchoolWorld.create('streams-enroll-invite-e2e');
   });
 
   afterEach(async () => {
@@ -207,11 +208,11 @@ describe('E2E: приглашение → запись', () => {
   });
 
   test('6. «Приглашение на поток» → «Записаться» — экран записи беседы; ещё раз — «Вы записаны», студент создан', async () => {
-    const wisher = world.person(CANDIDATE_TG);
-    const mentor = await world.app.userByTelegramId(MENTOR_TG);
-    const candidate = await world.app.userByTelegramId(CANDIDATE_TG);
+    const wisher = world.person('candidate');
+    const mentor = await world.core.app.userByTelegramId(MENTOR_TG);
+    const candidate = await world.core.app.userByTelegramId(CANDIDATE_TG);
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         WishModuleDef,
         CreateCourseWishUcDef.command({
           courseId: 'fafafafa-baba-4aba-8aba-babababababa',
@@ -221,7 +222,7 @@ describe('E2E: приглашение → запись', () => {
       ),
     );
     const stream = expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         CreateStreamUcDef.command({
           title: 'Основы JS — Поток осени',
@@ -233,7 +234,8 @@ describe('E2E: приглашение → запись', () => {
         testTrace(),
       ),
     );
-    await waitUntil(() => wisher.lines().length > 0);
+    await world.settled();
+    expect(wisher.lines().length).toBeGreaterThan(0);
     await wisher.press(INVITE_LINK);
 
     await wisher.press(ENROLL);
@@ -252,19 +254,17 @@ describe('E2E: приглашение → запись', () => {
   });
 });
 
-function clockOf(world: BotWorld): TestClock {
-  const { clock } = world.app;
-  if (clock === undefined) throw new Error('у мира нет часов');
-  return clock;
-}
+/** Часы мира вперёд на `ms`; задания запускает тест. */
+const advance = (world: SchoolWorld, ms: number): void =>
+  world.core.setNow(world.core.now() + ms);
 
 describe('E2E: лимит попыток кодового слова', () => {
-  let world: BotWorld;
-  let guest: BotPerson;
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-enroll-limit-e2e', { clock: {} });
-    guest = world.person(GUEST_TG);
+    world = await OpenSchoolWorld.create('streams-enroll-limit-e2e');
+    guest = world.person('guest');
   });
 
   afterEach(async () => {
@@ -294,12 +294,12 @@ describe('E2E: лимит попыток кодового слова', () => {
     await openEnroll(guest, KEYED_ROW);
     for (const word of ['wrong-1', 'wrong-2', 'wrong-3']) await guest.say(word);
 
-    clockOf(world).advance(14 * MINUTE);
+    advance(world, 14 * MINUTE);
     await guest.press(ENROLL_TO_STREAM);
     await guest.press(ENROLL);
     expect(guest.last().text).toContain(LOCK_NOTE);
 
-    clockOf(world).advance(MINUTE);
+    advance(world, MINUTE);
     await guest.press(ENROLL_TO_STREAM);
     await guest.press(ENROLL);
 
@@ -314,19 +314,19 @@ describe('E2E: лимит попыток кодового слова', () => {
 });
 
 describe('E2E: слово идёт беседе', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   afterEach(async () => {
     await world.cleanup();
   });
 
   test('7. ссылка на экран записи: слово после неё — беседе, запись создана', async () => {
-    world = await BotWorld.create('streams-enroll-link-e2e');
-    const other = world.person(CANDIDATE_TG);
+    world = await OpenSchoolWorld.create('streams-enroll-link-e2e');
+    const other = world.person('candidate');
     await openEnroll(other, KEYED_ROW);
     await other.say('/link');
     const code = linkCodeOf(other.last().text);
-    const guest = world.person(GUEST_TG);
+    const guest = world.person('guest');
 
     await guest.say(`/start ${code}`);
     await guest.say(KEY);
@@ -339,10 +339,10 @@ describe('E2E: слово идёт беседе', () => {
 });
 
 describe('E2E: страж секрета — кодового слова нет вне данных потока', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-enroll-secret-e2e');
+    world = await OpenSchoolWorld.create('streams-enroll-secret-e2e');
   });
 
   afterEach(async () => {
@@ -354,7 +354,9 @@ describe('E2E: страж секрета — кодового слова нет 
     readonly { readonly name: string; readonly text: string }[]
   > {
     const found: { name: string; text: string }[] = [];
-    for (const name of await readdir(world.dbDir, { recursive: true })) {
+    for (const name of await readdir(world.core.app.fixtures.dbDir, {
+      recursive: true,
+    })) {
       if (
         name === 'streams' ||
         name === 'streams.json' ||
@@ -362,7 +364,7 @@ describe('E2E: страж секрета — кодового слова нет 
       ) {
         continue;
       }
-      const file = path.join(world.dbDir, name);
+      const file = path.join(world.core.app.fixtures.dbDir, name);
       if (!(await stat(file)).isFile()) continue;
       found.push({ name, text: await readFile(file, 'utf8') });
     }
@@ -371,7 +373,7 @@ describe('E2E: страж секрета — кодового слова нет 
 
   // oplog — `runners/assembly/tests/open-school-app.oplog.test.ts`, replay — юнит `FileReplayStore`.
   test('9. после неверного слова, `/link`, верного слова и ещё одного `/link` — ни слова, ни неверного значения в беседах, ссылках и логе', async () => {
-    const guest = world.person(GUEST_TG);
+    const guest = world.person('guest');
     const WRONG = 'wrong-word-77';
     await openEnroll(guest, KEYED_ROW);
     await guest.say(WRONG);
@@ -396,12 +398,16 @@ describe('E2E: страж секрета — кодового слова нет 
       expect(
         files.filter((file) => file.text.includes(secret)).map((f) => f.name),
       ).toEqual([]);
-      expect(JSON.stringify(world.logger.records)).not.toContain(secret);
+      expect(JSON.stringify(world.core.logs)).not.toContain(secret);
     }
     // Файл попыток лежит среди данных потоков, поэтому сверяем отдельно: в нём
     // пара, счёт и моменты, слов нет
     const attempts = await readFile(
-      path.join(world.dbDir, 'streams', 'enrollment-attempts.json'),
+      path.join(
+        world.core.app.fixtures.dbDir,
+        'streams',
+        'enrollment-attempts.json',
+      ),
       'utf8',
     );
     expect(attempts).not.toContain(WRONG);
@@ -413,14 +419,14 @@ const APPROVE = '✅ Принять';
 const REQUESTS = '📨 Заявки';
 
 describe('E2E: вход в идущий поток заявкой', () => {
-  let world: BotWorld;
-  let guest: BotPerson;
-  let mentor: BotPerson;
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
+  let mentor: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-enroll-request-e2e');
-    guest = world.person(GUEST_TG);
-    mentor = world.person(MENTOR_TG);
+    world = await OpenSchoolWorld.create('streams-enroll-request-e2e');
+    guest = world.person('guest');
+    mentor = world.person('dev');
   });
 
   afterEach(async () => {
@@ -449,9 +455,7 @@ describe('E2E: вход в идущий поток заявкой', () => {
     await mentor.press(APPROVE);
     await mentor.press('Да');
 
-    await waitUntil(() =>
-      guest.lines().some((line) => line.text.includes('Ментор принял тебя')),
-    );
+    await world.settled();
     const approved = guest
       .lines()
       .findLast((line) => line.text.includes('Ментор принял тебя'));
@@ -471,7 +475,7 @@ describe('E2E: вход в идущий поток заявкой', () => {
     );
     expect(open.text).not.toBe(StudyHubScreenDef.label);
     expect(approved.text).toContain(`${open.text} — `);
-    await guest.tap(buttonData(approved, open.text), approved.message_id);
+    await guest.pressIn('Ментор принял тебя', open.text);
 
     expect(guest.last().text).toContain(`Поток: ${ACTIVE_TITLE}`);
   });
@@ -485,9 +489,7 @@ describe('E2E: вход в идущий поток заявкой', () => {
 
     await mentor.say('Нет мест в группе');
 
-    await waitUntil(() =>
-      guest.lines().some((line) => line.text.includes('Ментор отклонил')),
-    );
+    await world.settled();
     const declined = guest
       .lines()
       .findLast((line) => line.text.includes('Ментор отклонил'));
@@ -505,32 +507,33 @@ const PREV = '◀️ Пред.';
 const REINSTATE = '↩️ Вернуть в поток';
 
 describe('E2E: возврат выбывшего в идущий поток', () => {
-  let world: BotWorld;
-  let andrey: BotPerson;
-  let mentor: BotPerson;
+  let world: SchoolWorld;
+  let andrey: SchoolPerson;
+  let mentor: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-return-e2e');
-    andrey = world.person(ANDREY_TG);
-    mentor = world.person(MENTOR_TG);
+    world = await OpenSchoolWorld.create('streams-return-e2e');
+    andrey = world.person('andrey');
+    mentor = world.person('dev');
   });
 
   afterEach(async () => {
     await world.cleanup();
   });
 
-  /** Андрей покидает учёбу потока 2 сам; ждём уведомления ментору — дальше экраны ментора не перебьются. */
+  /** Андрей покидает учёбу потока 2 сам; ментор уведомлён — дальше экраны ментора не перебьются. */
   const andreyLeaves = async () => {
     await openCard(andrey, ACTIVE_ROW);
     await andrey.press(DROP);
     await andrey.press('Да');
-    await waitUntil(() =>
+    await world.settled();
+    expect(
       mentor.lines().some((line) => line.text.includes('покинул учёбу')),
-    );
+    ).toBe(true);
   };
 
   /** «Студенты потока» со скрытыми выбывшими → «Показать выбывших» → листание назад до карточки Андрея (выбывшие в порядке домена первые). */
-  const toLeftCard = async (person: BotPerson) => {
+  const toLeftCard = async (person: SchoolPerson) => {
     await person.press(STUDENTS);
     await person.press(SHOW_LEFT);
     for (
@@ -557,9 +560,7 @@ describe('E2E: возврат выбывшего в идущий поток', ()
     await mentor.press(REINSTATE);
     await mentor.press('Да');
 
-    await waitUntil(() =>
-      andrey.lines().some((line) => line.text.includes('ментор вернул тебя')),
-    );
+    await world.settled();
     const returned = andrey
       .lines()
       .findLast((line) => line.text.includes('ментор вернул тебя'));
@@ -580,7 +581,7 @@ describe('E2E: возврат выбывшего в идущий поток', ()
     );
     expect(open.text).not.toBe(StudyHubScreenDef.label);
     expect(returned.text).toContain(`${open.text} — `);
-    await andrey.tap(buttonData(returned, open.text), returned.message_id);
+    await andrey.pressIn('ментор вернул тебя', open.text);
 
     expect(andrey.last().text).toContain(`Поток: ${ACTIVE_TITLE}`);
   });

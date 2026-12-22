@@ -22,7 +22,6 @@ import { deterministicUuid } from '../worlds/uuid';
 import type { FixturePaths } from './fixture-loader';
 import { cleanupFixtures, loadFixtures } from './fixture-loader';
 import { ForwardedStreamTopics } from './forwarded-stream-topics';
-import { TestClock } from './test-clock';
 
 /**
  * Актор бота в тестах: зарегистрированный пользователь. Гостя регистрирует
@@ -64,8 +63,6 @@ export interface TestApp {
    * одному, как у боевого планировщика; отказ и сорванные записи — исключение.
    */
   runDueJobs(before: Timestamp): Promise<void>;
-  /** Управляемые часы — только если заданы опцией `clock` */
-  clock?: TestClock;
   /** Пути к временным фикстурам */
   fixtures: FixturePaths;
   /** Дожидается реакций шины, затем удаляет временную директорию с фикстурами */
@@ -188,46 +185,14 @@ export function assembleTestApp(
  *
  * @param tag — метка для временной директории (обычно имя describe-блока)
  * @param world — имя или определение мира (по умолчанию `core-education`)
- * @param opts.clock — управляемые часы; `startAt` (мс или Date) не задан —
- *   старт с якоря мира (`anchorDate`), на который опираются относительные
- *   даты фикстур (`T-2d`). Без опции — реальное время. Подмена глобальна:
- *   `cleanup` возвращает её.
+ * @param opts.clock — часы приложения (порт сборки); нет — системные. Якорь
+ *   относительных дат фикстур (`T-2d`) — `worldAnchor(world)`
  */
-export function createTestApp(
-  tag: string | undefined,
-  world: string | WorldDefinition | undefined,
-  opts: { clock: { startAt?: number | Date } },
-): Promise<TestApp & { clock: TestClock }>;
-export function createTestApp(
-  tag?: string,
-  world?: string | WorldDefinition,
-  opts?: { clock?: Clock },
-): Promise<TestApp>;
 export async function createTestApp(
   tag?: string,
   world?: string | WorldDefinition,
-  opts: { clock?: Clock | { startAt?: number | Date } } = {},
+  opts: { clock?: Clock } = {},
 ): Promise<TestApp> {
   const fixtures = await loadFixtures(tag, world);
-  if (typeof opts.clock === 'function') {
-    return assembleTestApp(fixtures, world, { clock: opts.clock });
-  }
-  // Часы — после загрузки фикстур: сбой загрузки не оставит подмену `now`
-  const clock = opts.clock
-    ? new TestClock(opts.clock.startAt ?? worldAnchor(world))
-    : undefined;
-  const app = assembleTestApp(fixtures, world);
-  if (clock === undefined) return app;
-  return {
-    ...app,
-    clock,
-    cleanup: async () => {
-      try {
-        await app.cleanup();
-      } finally {
-        // Сбой уборки не оставит подмену часов
-        clock.restore();
-      }
-    },
-  };
+  return assembleTestApp(fixtures, world, opts);
 }

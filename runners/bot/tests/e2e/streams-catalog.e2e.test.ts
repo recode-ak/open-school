@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // Каталог и карточка потоков в беседе. Пути: гость — школа → потоки →
 // карточка → отзывы → «К потоку» → «Назад» до каталога (П); `/link` на
@@ -7,9 +11,6 @@ import { type BotPerson, BotWorld } from '../helpers/bot-world';
 // Граница: тексты — снимки, ветки — код экрана. Экраны «Студенты», прогресс,
 // сравнение — `frontend/streams` (`stream-students`, `stream-compare`) и
 // `frontend/learning` (`study-progress`); здесь их не повторяем.
-
-const GUEST_TG = 1001; // «Гость» — читатель каталога
-const CANDIDATE_TG = 1002; // чужой человек, открывающий ссылку
 
 const STREAM_TITLE = 'JS Core — Поток 2';
 const STREAM_ROW = `🔵 ${STREAM_TITLE}`;
@@ -19,7 +20,7 @@ const FIXTURE_REVIEW = 'Ментор давал понятную обратну�
 const LINK_PREFIX = 'start=';
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
@@ -32,12 +33,12 @@ function linkCodeOf(text: string): string {
 }
 
 describe('E2E: каталог и карточка потоков', () => {
-  let world: BotWorld;
-  let guest: BotPerson;
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-catalog-e2e');
-    guest = world.person(GUEST_TG);
+    world = await OpenSchoolWorld.create('streams-catalog-e2e');
+    guest = world.person('guest');
     await guest.say('/start');
     await guest.press('🏫 Школа');
   });
@@ -74,7 +75,7 @@ describe('E2E: каталог и карточка потоков', () => {
     await guest.say('/link');
     const code = linkCodeOf(guest.last().text);
     expect(code).toHaveLength(22);
-    const candidate = world.person(CANDIDATE_TG);
+    const candidate = world.person('candidate');
     await candidate.say(`/start ${code}`);
 
     expect(candidate.last().text).toContain(STREAM_TITLE);
@@ -87,7 +88,6 @@ describe('E2E: каталог и карточка потоков', () => {
 // студент (выданные шаги) и гость (без тел) — `program-lesson.scode.test.ts`
 // и UC шагов потока; здесь не повторяем.
 
-const MENTOR_TG = 1004; // ментор `dev` потока
 const PROGRAM_BUTTON = '📖 Программа модуля';
 const NUMBERED = /^\d+\. /;
 const FIRST_STEP_BODY = 'рекомендуется объявлять переменные через const';
@@ -95,7 +95,7 @@ const SECOND_STEP_BODY = 'Язык JavaScript имеет динамическу�
 
 /** Нажать первую кнопку последнего сообщения, чья подпись подходит под шаблон. */
 async function pressMatching(
-  person: BotPerson,
+  person: SchoolPerson,
   pattern: RegExp,
 ): Promise<string> {
   const label = labelsOfLast(person).find((text) => pattern.test(text));
@@ -109,19 +109,19 @@ async function pressMatching(
 }
 
 describe('E2E: программа модуля', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-program-e2e');
+    world = await OpenSchoolWorld.create('streams-program-e2e');
   });
 
   afterEach(async () => {
     await world.cleanup();
   });
 
-  /** Человек открывает карточку потока 2 из каталога школы. */
-  async function openCard(tg: number): Promise<BotPerson> {
-    const person = world.person(tg);
+  /** Человек мира `key` открывает карточку потока 2 из каталога школы. */
+  async function openCard(key: string): Promise<SchoolPerson> {
+    const person = world.person(key);
     await person.say('/start');
     await person.press('🏫 Школа');
     await person.press('📚 Потоки');
@@ -130,7 +130,7 @@ describe('E2E: программа модуля', () => {
   }
 
   test('ментор: программа → проект → урок → шаг с телом → «Назад» до карточки', async () => {
-    const mentor = await openCard(MENTOR_TG);
+    const mentor = await openCard('dev');
 
     await mentor.press(PROGRAM_BUTTON);
     expect(mentor.last().text).toContain('Программа модуля');

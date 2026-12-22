@@ -8,8 +8,8 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
-import { BotWorld } from '../helpers/bot-world';
-import { waitUntil } from '../helpers/wait-until';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import {
   CORE_EDUCATION_WORLD,
   type PersonDef,
@@ -171,11 +171,11 @@ const labelsOf = (line: BotChatLine) =>
   line.keyboard.flat().map((button) => button.text);
 
 describe('E2E: пересмотр выпускников', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
-  const organizer = () => world.person(ORGANIZER_TG);
+  const organizer = () => world.person('organizer');
 
-  const caller = (tg: number) => world.app.userByTelegramId(tg);
+  const caller = (tg: number) => world.core.app.userByTelegramId(tg);
 
   /** «Дальше»/«повторить» выбирает сам выпускник; срок пересмотра идёт от выпуска, а не от выбора. */
   const choose = async (
@@ -183,7 +183,7 @@ describe('E2E: пересмотр выпускников', () => {
     preference: 'wants_next' | 'wants_repeat',
   ) =>
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         SetNextPreferenceUcDef.command({ streamId: STREAM_OLD, preference }),
         await caller(tg),
@@ -194,7 +194,7 @@ describe('E2E: пересмотр выпускников', () => {
   /** Кому пора по домену, глазами организатора: людей в порядке «давние первыми». */
   const listed = async () =>
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         ListAlumniReviewUcDef.command({}),
         await caller(ORGANIZER_TG),
@@ -203,20 +203,30 @@ describe('E2E: пересмотр выпускников', () => {
     ).alumni.map((row) => row.userId);
 
   const runReview = async () =>
-    expectOk(await world.app.runJob(StreamModuleDef, RequestGroupReviewJobDef));
+    expectOk(
+      await world.core.app.runJob(StreamModuleDef, RequestGroupReviewJobDef),
+    );
+
+  /** Собеседник по id Telegram мира теста. */
+  const personOf = (tg: number) => {
+    const found = Object.entries(OpenSchoolWorld.persons(ALUMNI_WORLD)).find(
+      ([, person]) => person.telegram === tg,
+    );
+    if (found === undefined) throw new Error(`нет человека мира tg=${tg}`);
+    return world.person(found[0]);
+  };
 
   /** Уведомления «Пора пересмотреть выпускников» в чате человека. */
   const noticesOf = (tg: number) =>
-    world
-      .person(tg)
+    personOf(tg)
       .lines()
       .filter((line) => line.text.includes(DUE_HEAD));
 
   /** Прогон Job и ожидание `count` уведомлений организатору. */
   const askOrganizers = async (count: number) => {
     await runReview();
-    await waitUntil(() => noticesOf(ORGANIZER_TG).length >= count);
     await world.settled();
+    expect(noticesOf(ORGANIZER_TG).length).toBeGreaterThanOrEqual(count);
   };
 
   /** Бан и разбан человека `tg` в группе студентов. */
@@ -224,7 +234,7 @@ describe('E2E: пересмотр выпускников', () => {
     method: 'banChatMember' | 'unbanChatMember',
     tg: number,
   ) =>
-    world.api.journal.filter(
+    world.telegram.journal.filter(
       (call) =>
         call.method === method &&
         String(call.params.chat_id) === String(STUDENT_GROUP) &&
@@ -233,13 +243,12 @@ describe('E2E: пересмотр выпускников', () => {
 
   /** Сообщения «Ты больше не в группе студентов школы» в чате человека. */
   const excludedNotes = (tg: number) =>
-    world
-      .person(tg)
+    personOf(tg)
       .lines()
       .filter((line) => line.text.includes(EXCLUDED));
 
   const bans = () =>
-    world.api.journal.filter((call) => call.method === 'banChatMember');
+    world.telegram.journal.filter((call) => call.method === 'banChatMember');
 
   /** Организатор открыл экран по ссылке последнего уведомления. */
   const openScreen = async () => {
@@ -261,9 +270,8 @@ describe('E2E: пересмотр выпускников', () => {
   };
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-alumni-review-e2e', {
+    world = await OpenSchoolWorld.create('streams-alumni-review-e2e', {
       world: ALUMNI_WORLD,
-      clock: {},
     });
     await choose(BAURZHAN_TG, 'wants_next');
     await choose(DIANA_TG, 'wants_repeat');
@@ -307,11 +315,6 @@ describe('E2E: пересмотр выпускников', () => {
     );
 
     await organizer().press(YES);
-    await waitUntil(
-      () =>
-        exclusionsOf('unbanChatMember', AIGUL_TG).length > 0 &&
-        exclusionsOf('unbanChatMember', BAURZHAN_TG).length > 0,
-    );
     await world.settled();
 
     for (const tg of [AIGUL_TG, BAURZHAN_TG]) {
@@ -322,11 +325,6 @@ describe('E2E: пересмотр выпускников', () => {
     for (const tg of [DIANA_TG, ERLAN_TG, ANDREY_TG, MENTOR2_TG, MENTOR_TG]) {
       expect(exclusionsOf('banChatMember', tg)).toEqual([]);
     }
-    await waitUntil(
-      () =>
-        excludedNotes(AIGUL_TG).length > 0 &&
-        excludedNotes(BAURZHAN_TG).length > 0,
-    );
     await world.settled();
     for (const tg of [AIGUL_TG, BAURZHAN_TG]) {
       const notes = excludedNotes(tg);

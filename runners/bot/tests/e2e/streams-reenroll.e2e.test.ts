@@ -6,9 +6,12 @@ import {
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
-import { type BotPerson, BotWorld, buttonData } from '../helpers/bot-world';
-import { openTaskKinds, settledTaskKinds } from '../helpers/open-task-kinds';
-import { waitUntil } from '../helpers/wait-until';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
+import { openTaskKinds } from '../helpers/open-task-kinds';
 
 // Ушёл до старта — записался снова (leave-return Ф3, SC-9, К-11): путь
 // сквозь сборку — карточка потока в наборе → «📝 Записаться» → уход с
@@ -38,32 +41,32 @@ const NEW_STUDENT = 'Новый студент в потоке «JS Core — П�
 
 const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
 
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
     .map((button) => button.text);
 
 /** `/start` → «🏫 Школа» → «📚 Потоки» → карточка потока 1. */
-async function openCard(person: BotPerson): Promise<void> {
+async function openCard(person: SchoolPerson): Promise<void> {
   await person.say('/start');
   await person.press('🏫 Школа');
   await person.press('📚 Потоки');
   await person.press(ROW);
 }
 
-describe('E2E: ушёл до старта — записался снова (BotWorld)', () => {
-  let world: BotWorld;
-  let guest: BotPerson;
-  let mentor: BotPerson;
+describe('E2E: ушёл до старта — записался снова (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
+  let mentor: SchoolPerson;
 
   /** Запись гостя в потоке 1 глазами самого гостя. */
   const record = async () =>
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         GetStudentInStreamUcDef.command({ streamId: STREAM }),
-        await world.app.userByTelegramId(GUEST_TG),
+        await world.core.app.userByTelegramId(GUEST_TG),
         testTrace(),
       ),
     ).student;
@@ -72,9 +75,9 @@ describe('E2E: ушёл до старта — записался снова (Bot
     mentor.lines().filter((line) => line.text.includes(NEW_STUDENT));
 
   beforeEach(async () => {
-    world = await BotWorld.create('streams-reenroll-e2e');
-    guest = world.person(GUEST_TG);
-    mentor = world.person(MENTOR_TG);
+    world = await OpenSchoolWorld.create('streams-reenroll-e2e');
+    guest = world.person('guest');
+    mentor = world.person('dev');
   });
 
   afterEach(async () => {
@@ -87,22 +90,29 @@ describe('E2E: ушёл до старта — записался снова (Bot
     await guest.press(ENROLL);
     expect(guest.last().text).toContain(ENROLLED);
     const first = await record();
-    await waitUntil(() => newStudentNotes().length === 1);
+    await world.settled();
+    expect(newStudentNotes()).toHaveLength(1);
 
     await openCard(guest);
     await guest.press(DROP);
     await guest.press('Да');
-    const farewell = guest.last();
+    // Следом за прощанием приходит «Новое дело» окна «ушёл» — ищем по тексту.
+    const farewell = guest
+      .lines()
+      .findLast((line) => line.text.includes(FAREWELL_TAIL));
 
-    expect(farewell.text).toContain(FAREWELL_TAIL);
+    expect(farewell).toBeDefined();
     expect((await record())?.status).toBe('abandoned');
-    // Окно «ушёл»: дела ментору и гостю приходят вперегонки с беседой.
-    expect(
-      await settledTaskKinds(world.app, GUEST_TG, [subjectReviews]),
-    ).toEqual([subjectReviews]);
-    expect(await openTaskKinds(world.app, MENTOR_TG)).toContain(mentorReview);
+    // Окно «ушёл»: дела ментору и гостю — реакции шины.
+    await world.settled();
+    expect(await openTaskKinds(world.core.app, GUEST_TG)).toEqual([
+      subjectReviews,
+    ]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).toContain(
+      mentorReview,
+    );
 
-    await guest.tap(buttonData(farewell, TO_STREAM), farewell.message_id);
+    await guest.pressIn(FAREWELL_TAIL, TO_STREAM);
 
     expect(guest.last().text).toContain(CARD_LINE);
     expect(labelsOfLast(guest)).toContain(ENROLL);
@@ -115,17 +125,18 @@ describe('E2E: ушёл до старта — записался снова (Bot
     const again = await record();
     expect(again?.uuid).toBe(first?.uuid);
     expect(again?.status).toBe('enrolled');
-    await waitUntil(() => newStudentNotes().length === 2);
-    expect(await settledTaskKinds(world.app, GUEST_TG, [])).toEqual([]);
-    expect(await openTaskKinds(world.app, MENTOR_TG)).not.toContain(
+    await world.settled();
+    expect(newStudentNotes()).toHaveLength(2);
+    expect(await openTaskKinds(world.core.app, GUEST_TG)).toEqual([]);
+    expect(await openTaskKinds(world.core.app, MENTOR_TG)).not.toContain(
       mentorReview,
     );
 
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         StreamModuleDef,
         ActivateStreamUcDef.command({ streamId: STREAM }),
-        await world.app.userByTelegramId(MENTOR_TG),
+        await world.core.app.userByTelegramId(MENTOR_TG),
         testTrace(),
       ),
     );
