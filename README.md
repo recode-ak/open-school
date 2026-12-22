@@ -82,7 +82,7 @@ open-school — это современная LMS (Learning Management System), 
    DB_DIR=./data                  # директория JSON-хранилищ (по умолчанию)
    ADMIN_TELEGRAM_IDS=123,456     # ID админов для логов в Telegram
    LOGGER_BOT_TOKEN=...           # токен отдельного бота для логов
-   OLD_BOT_TOKEN=...              # только прод: старый бот @u7_school_bot, отвечает «переехал» (runners/moved-bot)
+   OLD_BOT_TOKEN=...              # только прод: старый бот @u7_school_bot, отвечает «переехал» и доставляет уведомления не открывшим новый (runners/moved-bot)
    DEV_TELEGRAM_ID=123456789      # только для разработки
 
    # ══ API ключи для ИИ (если используется w3school) ══

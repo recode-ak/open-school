@@ -10,9 +10,10 @@ import {
   setGlobalLogger,
   TEST_SCHOOL,
 } from '@o-scl/assembly';
+import { OldBotRelay } from '@o-scl/moved-bot/relay';
 import { Trace } from 'dmg-core/app';
 import { TELEGRAM_ALLOWED_UPDATES, TelegramLinks } from 'dmg-ui/tg-bot';
-import { webhookCallback } from 'grammy';
+import { Api, webhookCallback } from 'grammy';
 import type { DevMode } from '../scripts/dev-mode';
 import { createBot } from './bot';
 import { devTelegramIdOf, loadConfig, schoolListsOf } from './config';
@@ -143,7 +144,14 @@ await new BotCommandMenu(bot.api, logger).clear();
 app.groupSetup.bind(
   new TelegramGroupSetup(bot.api, app.school.studentGroup.id),
 );
-const openSchoolApi = new GrammyBotApi(bot.api);
+// Временно (D-DEBT-38): кто новый бот не открывал, тому пишет старый.
+// Снять — оставить `new GrammyBotApi(bot.api)`.
+const openSchoolApi = OldBotRelay.wrap(new GrammyBotApi(bot.api), {
+  env: process.env,
+  connect: (token) => new GrammyBotApi(new Api(token)),
+  username: bot.botInfo.username,
+  logger,
+});
 const openSchoolBot = new OpenSchoolBot({
   app,
   school: app.school,
