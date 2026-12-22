@@ -4,6 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { OpenSchoolWorld } from '../tests/helpers/open-school-world';
+import type { SchoolWorld } from '../tests/helpers/open-school-world.types';
 import { ChatCaseCommand } from './chat-case-command';
 
 // Прохождение кейса и скрипт панели — `tests/e2e/stream-late-enrollment.e2e.test.ts`.
@@ -37,16 +38,25 @@ describe('ChatCaseCommand', () => {
       await caseFile('probe.case.ts', PROBE),
     );
 
-    using create = spyOn(OpenSchoolWorld, 'create');
+    const opened: SchoolWorld[] = [];
+    const create = OpenSchoolWorld.create;
+    using spy = spyOn(OpenSchoolWorld, 'create').mockImplementation(
+      async (...args) => {
+        const world = await create(...args);
+        opened.push(world);
+        return world;
+      },
+    );
 
     const { transcript, failure } = await command.walk('core-education');
-    const world = await create.mock.results[0]?.value;
 
     expect(failure).toContain('шаг 2');
     expect(failure).toContain('Такого текста нет');
     expect(transcript).toContain('### 2.');
-    expect(world.core.app.fixtures.dbDir).toBeString();
-    expect(existsSync(world.core.app.fixtures.dbDir)).toBe(false);
+    expect(
+      opened.map((world) => existsSync(world.core.app.fixtures.dbDir)),
+    ).toEqual([false]);
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   test('мира нет — отказ со списком миров', async () => {
