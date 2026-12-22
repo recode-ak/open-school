@@ -1,12 +1,10 @@
 import type { ServerContext } from 'dmg-ui/server';
+import type { DevInbound } from 'dmg-ui/tg-bot/dev';
 import type { OpenSchoolBot } from './open-school-bot';
 
-/** Панель dev-режима, как её видит диспетчер. */
+/** Dev-режим, как его видит диспетчер: ответ команды, апдейт беседе или отказ. */
 export type UpdateDispatcherDev = {
-  /** Ответ команды панели на апдейт; `null` — не команда панели. */
-  command(update: unknown): string | null;
-  /** Копия апдейта с автором и чатом текущей персоны. */
-  substitute(update: unknown): unknown;
+  receive(update: unknown): Promise<DevInbound>;
 };
 
 /** Админ-команда (`/log_level`), как её видит диспетчер. */

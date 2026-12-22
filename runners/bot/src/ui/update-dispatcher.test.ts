@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { MemoryLogger } from 'dmg-core/testing';
+import type { DevInbound } from 'dmg-ui/tg-bot/dev';
 import { TestUpdates } from 'dmg-ui/tg-bot/testing';
 import { Bot, BotError } from 'grammy';
 import type { Update, UserFromGetMe } from 'grammy/types';
 import { UpdateDispatcher } from './update-dispatcher';
 
-// Приём апдейтов: единая дверь бота. Порядок в слоте очереди чата — команда
-// панели dev или подмена автора, `/log_level` по подменённому апдейту, затем
-// беседа. Беседа, панель dev и команда админа — подставные порты: здесь
+// Приём апдейтов: единая дверь бота. Порядок в слоте очереди чата — приём
+// dev-режима (ответ, апдейт или отказ), `/log_level` по принятому апдейту, затем
+// беседа. Беседа, dev-режим и команда админа — подставные порты: здесь
 // проверяется порядок и развод, а не их работа.
 
 const PERSON = 1001;
@@ -43,7 +44,7 @@ const gate = () => {
   return { opened, open };
 };
 
-/** Автор и чат текущей персоны вместо dev-чата — как подмена панели. */
+/** Автор и чат текущей персоны вместо dev-чата — как подмена dev-режима. */
 const asPersona = (update: unknown): unknown => {
   const copy = structuredClone(update) as {
     message?: { from?: { id: number }; chat?: { id: number } };
@@ -62,11 +63,8 @@ type RigOptions = {
   /** Что делает беседа при приёме `n`-го апдейта (с 1): держит, бросает. */
   readonly onReceive?: (update: unknown, n: number) => Promise<void> | void;
   readonly reply?: (chat: number, text: string) => Promise<void> | void;
-  /** Панель dev: подмена автора и ответ команды. */
-  readonly dev?: {
-    readonly substitute?: (update: unknown) => unknown;
-    readonly command?: (update: unknown) => string | null;
-  };
+  /** Приём dev-режима. */
+  readonly dev?: (update: unknown) => DevInbound;
   /** Команда админа: что она признаёт своим и что отвечает (`undefined` — тишина). */
   readonly admin?: {
     readonly matches: (update: unknown) => boolean;
@@ -74,13 +72,24 @@ type RigOptions = {
   };
 };
 
+/** Подмена личных апдейтов dev-чата персоной. */
+const substituting = (update: unknown): DevInbound => ({
+  kind: 'update',
+  update: asPersona(update),
+});
+
+/** `/persona` — ответ в dev-чат, прочее — как есть. */
+const answering = (update: unknown): DevInbound =>
+  textOf(update) === '/persona'
+    ? { kind: 'reply', reply: { chat_id: DEV, text: '🎭 роль' } }
+    : { kind: 'update', update };
+
 /** Диспетчер на подставных портах; всё, что они приняли, — в журналах. */
 const rig = (options: RigOptions = {}) => {
   const journal: string[] = [];
   const received: unknown[] = [];
   const replies: { chat: number; text: string }[] = [];
-  const substituted: unknown[] = [];
-  const commands: unknown[] = [];
+  const seenByDev: unknown[] = [];
   const logger = new MemoryLogger();
   const bot = {
     receive: async (update: unknown) => {
@@ -89,14 +98,11 @@ const rig = (options: RigOptions = {}) => {
       await options.onReceive?.(update, received.length);
     },
   };
-  const dev = options.dev && {
-    substitute: (update: unknown) => {
-      substituted.push(update);
-      return (options.dev?.substitute ?? asPersona)(update);
-    },
-    command: (update: unknown) => {
-      commands.push(update);
-      return options.dev?.command?.(update) ?? null;
+  const { dev: inbound } = options;
+  const dev = inbound && {
+    receive: async (update: unknown) => {
+      seenByDev.push(update);
+      return inbound(update);
     },
   };
   const dispatcher = new UpdateDispatcher({
@@ -117,8 +123,7 @@ const rig = (options: RigOptions = {}) => {
     journal,
     received,
     replies,
-    substituted,
-    commands,
+    seenByDev,
     logger,
   };
 };
@@ -212,29 +217,23 @@ describe('UpdateDispatcher: группы школы', () => {
     },
   );
 
-  test('подмена dev и команды панели в группах не применяются, в том числе от dev', async () => {
-    const { dispatcher, received, substituted, commands, replies } = rig({
-      dev: {
-        command: (update) => (textOf(update) === '/persona' ? 'ответ' : null),
-      },
+  test('dev-режим видит и группы: отказ до беседы не доходит, прочее — исходным объектом', async () => {
+    const { dispatcher, received, seenByDev, replies } = rig({
+      dev: (update) =>
+        textOf(update) === 'чужой'
+          ? { kind: 'ignored' }
+          : { kind: 'update', update },
     });
-    const own = [
-      updates.joined(COMMUNITY, DEV, DEV),
-      updates.groupText(COMMUNITY, DEV, '/persona'),
-      updates.groupText(STUDENT_GROUP, DEV, '/persona'),
-      updates.botAdded(STUDENT_GROUP, DEV),
-      updates.groupText(FOREIGN, DEV, '/persona'),
-    ];
+    const refused = updates.groupText(STUDENT_GROUP, PERSONA, 'чужой');
+    const own = updates.groupText(STUDENT_GROUP, DEV, '/persona');
 
-    for (const update of own) await dispatcher.receive(update);
+    await dispatcher.receive(refused);
+    await dispatcher.receive(own);
 
-    expect(substituted).toEqual([]);
-    expect(commands).toEqual([]);
+    expect(seenByDev).toEqual([refused, own]);
+    expect(received).toHaveLength(1);
+    expect(received[0]).toBe(own);
     expect(replies).toEqual([]);
-    expect(received).toEqual(own);
-    own.forEach((update, i) => {
-      expect(received[i]).toBe(update);
-    });
   });
 
   test('второй апдейт группы сообщества ждёт, пока беседа держит первый', async () => {
@@ -286,7 +285,7 @@ describe('UpdateDispatcher: группы школы', () => {
 });
 
 describe('UpdateDispatcher: dev', () => {
-  test('без панели dev апдейт и команда `/persona` идут беседе как есть', async () => {
+  test('без dev-режима апдейт и команда `/persona` идут беседе как есть', async () => {
     const { dispatcher, received, replies } = rig();
     const text = updates.text(DEV, '/persona');
     const press = updates.press(DEV, 'k3f9a1', 1);
@@ -299,42 +298,53 @@ describe('UpdateDispatcher: dev', () => {
     expect(replies).toEqual([]);
   });
 
-  test('личный апдейт от dev, не команда панели, — беседе подменённая копия', async () => {
-    const { dispatcher, received, substituted } = rig({ dev: {} });
+  test('принятый апдейт — беседе тем, каким его отдал dev-режим', async () => {
+    const { dispatcher, received, seenByDev } = rig({ dev: substituting });
     const original = updates.text(DEV, 'привет');
-    const seen = asPersona(original);
 
     await dispatcher.receive(original);
 
-    expect(substituted).toEqual([original]);
-    expect(received).toEqual([seen]);
-    expect(received[0]).not.toBe(original);
-    expect(original.message.from.id).toBe(DEV);
+    expect(seenByDev).toEqual([original]);
+    expect(received).toEqual([asPersona(original)]);
   });
 
-  test('команда панели — ответ в реальный чат, беседе не доходит, подмены нет', async () => {
-    const { dispatcher, received, replies, substituted, commands } = rig({
-      dev: {
-        command: (update) => (textOf(update) === '/persona' ? '🎭 роль' : null),
+  test('ответ команды — в чат ответа, беседе и команде админа не доходит', async () => {
+    const asked: unknown[] = [];
+    const { dispatcher, received, replies } = rig({
+      dev: answering,
+      admin: {
+        matches: (update) => {
+          asked.push(update);
+          return false;
+        },
+        answer: () => undefined,
       },
     });
-    const command = updates.text(DEV, '/persona');
 
-    await dispatcher.receive(command);
+    await dispatcher.receive(updates.text(DEV, '/persona'));
 
-    expect(commands).toEqual([command]);
     expect(replies).toEqual([{ chat: DEV, text: '🎭 роль' }]);
     expect(received).toEqual([]);
-    expect(substituted).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  test('отказ — тишина: ни беседы, ни команды админа, ни ответа', async () => {
+    const { dispatcher, received, replies } = rig({
+      dev: () => ({ kind: 'ignored' }),
+      admin: { matches: () => true, answer: () => 'уровень' },
+    });
+
+    await dispatcher.receive(updates.text(PERSONA, '/log_level debug'));
+
+    expect(received).toEqual([]);
+    expect(replies).toEqual([]);
   });
 
   test('`/persona` ждёт, пока предыдущий апдейт того же чата обработан', async () => {
     const held = holdFirst();
     const { dispatcher, received, replies, journal } = rig({
       onReceive: held.onReceive,
-      dev: {
-        command: (update) => (textOf(update) === '/persona' ? '🎭 роль' : null),
-      },
+      dev: answering,
     });
 
     const pending = dispatcher.receive(updates.press(DEV, 'k3f9a1', 1));
@@ -348,29 +358,6 @@ describe('UpdateDispatcher: dev', () => {
     expect(replies).toEqual([{ chat: DEV, text: '🎭 роль' }]);
     expect(received).toHaveLength(1);
     expect(journal).toEqual(['беседа', 'ответ']);
-  });
-
-  test('нажатие от dev — беседе подменённая копия: команда панели его не берёт', async () => {
-    const { dispatcher, received } = rig({
-      dev: {
-        substitute: (update) => ({ ...(update as object), substituted: true }),
-      },
-    });
-    const press = updates.press(DEV, 'k3f9a1', 1);
-
-    await dispatcher.receive(press);
-
-    expect(received).toEqual([{ ...press, substituted: true }]);
-  });
-
-  test('чужой апдейт при панели dev идёт через подмену панели: она решает, чей он', async () => {
-    const { dispatcher, received, substituted } = rig({ dev: {} });
-    const stranger = updates.text(OTHER, 'привет');
-
-    await dispatcher.receive(stranger);
-
-    expect(substituted).toEqual([stranger]);
-    expect(received[0]).toBe(stranger);
   });
 });
 
@@ -420,7 +407,7 @@ describe('UpdateDispatcher: /log_level', () => {
   test('автор — по подменённому апдейту, ответ — в реальный dev-чат', async () => {
     const taken: unknown[] = [];
     const { dispatcher, replies, received } = rig({
-      dev: {},
+      dev: substituting,
       admin: {
         matches: (update) => {
           taken.push(update);
@@ -468,7 +455,10 @@ describe('UpdateDispatcher: /log_level', () => {
 describe('UpdateDispatcher: сбои', () => {
   test('сбой отправки ответа — не бросает; в лог имя ошибки, без текста и адреса с токеном', async () => {
     const { dispatcher, logger, received } = rig({
-      dev: { command: () => '🎭 секретный ответ' },
+      dev: () => ({
+        kind: 'reply',
+        reply: { chat_id: DEV, text: '🎭 секретный ответ' },
+      }),
       reply: () => {
         throw new TypeError(`https://api.telegram.org/bot${TOKEN}/sendMessage`);
       },

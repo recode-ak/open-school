@@ -11,14 +11,10 @@ import type {
   SchoolWorld,
 } from '../helpers/open-school-world.types';
 
-// Dev-режим «театр одного актёра» на боевой сборке бота:
-// - С (dev-персона): апдейты dev-чата получают автора и чат текущей персоны,
-//   ответы беседы — в dev-чат, беседа ведётся от персоны;
-// - С (порядок апдейтов): `/persona` ждёт, пока беседа того же чата ответит.
-// Граница: тексты — снимки, ветки — код; команды панели (`/persona`, список
-// ролей), подмена в группах,
-// `/log_level` по персоне — `runners/bot/scripts/dev-persona.test.ts`,
-// `src/ui/update-dispatcher.test.ts`, `src/infra/log-level-command.test.ts`.
+// Dev-режим «театр одного актёра» (`DevMode`) на боевой сборке бота: игра за
+// персону в dev-чате, порядок апдейтов, чужой апдейт от имени персоны, часы
+// приложения. Правила подмены и формы `/clock` — тесты `dmg-ui`, хранение
+// сдвига — `runners/bot/scripts/dev-mode.test.ts`.
 
 const DEV_TG = 999_111;
 const HUB_TITLE = `🏫 ${TEST_SCHOOL.name}`;
@@ -44,30 +40,59 @@ describe('dev-чат: подмена личности и команды пане
     dev = world.person('player');
   });
 
+  /** Файл беседы человека мира. */
+  const conversationOf = (key: string) => {
+    const file = createHash('sha256')
+      .update(String(world.person(key).data.telegram))
+      .digest('hex');
+    const { dbDir } = world.core.app.fixtures;
+    return join(dbDir, OPEN_SCHOOL_BOT_CONVERSATIONS, `${file}.json`);
+  };
+
   afterEach(async () => {
     await world.cleanup();
   });
 
-  test('персона по умолчанию: хаб и меню беседы — в dev-чате, беседа ведётся по персоне', async () => {
-    const persona = world.person('dev');
+  test('до /persona ты — сам собой: пометки адресата нет, люди мира не тронуты', async () => {
+    await dev.say('/start');
 
+    expect(dev.last().text).toContain(MENU_HINT);
+    expect(dev.last().text).not.toContain('→ ');
+    expect(existsSync(conversationOf('dev'))).toBe(false);
+  });
+
+  test('за персону: хаб и меню — в dev-чате с её именем, беседа ведётся по персоне', async () => {
+    await dev.say('/persona dev');
     await enterSchool(dev);
+    expect(dev.last().text).toStartWith('→ Алексей\n');
     expect(dev.last().text).toContain(HUB_TITLE);
     await dev.press('↩️ Главное меню');
 
     expect(dev.last().text).toContain(MENU_HINT);
-    expect(persona.lines()).toEqual([]);
-    const file = createHash('sha256')
-      .update(String(persona.data.telegram))
-      .digest('hex');
-    const conversations = join(
-      world.core.app.fixtures.dbDir,
-      OPEN_SCHOOL_BOT_CONVERSATIONS,
-    );
-    expect(existsSync(join(conversations, `${file}.json`))).toBe(true);
+    expect(world.person('dev').lines()).toEqual([]);
+    expect(existsSync(conversationOf('dev'))).toBe(true);
+  });
+
+  test('апдейт с id персоны не от dev-аккаунта до беседы не доходит', async () => {
+    await world.person('marina').say('/start');
+
+    expect(
+      world.telegram.journal.filter((c) => c.method === 'sendMessage'),
+    ).toEqual([]);
+    expect(existsSync(conversationOf('marina'))).toBe(false);
+  });
+
+  test('/clock двигает часы приложения', async () => {
+    const before = world.core.app.now();
+
+    await dev.say('/clock +2d');
+
+    expect(world.core.app.now()).toBe(before + 2 * 24 * 60 * 60_000);
+    expect(dev.last().text).toContain('сдвиг +2 д');
   });
 
   test('порядок: /persona ждёт, пока беседа того же чата ответит на нажатие', async () => {
+    await dev.say('/persona dev');
     await enterSchool(dev);
     const { telegram } = world;
     const before = telegram.journal.length;
@@ -90,7 +115,7 @@ describe('dev-чат: подмена личности и команды пане
       (c) =>
         c.method === 'sendMessage' &&
         c.params.chat_id === DEV_TG &&
-        c.params.text.includes('Теперь ты — Марина'),
+        c.params.text.includes('Дальше ты — Марина'),
     );
     expect(switched).toBeGreaterThan(answered);
   });

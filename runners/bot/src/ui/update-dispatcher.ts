@@ -7,11 +7,11 @@ import type {
 import { UpdateKeys } from './update-keys';
 
 /**
- * Единая дверь приёма апдейтов бота. В слоте очереди чата: команда панели dev
- * или подмена автора (только личные апдейты), затем `/log_level` по
- * подменённому апдейту, затем беседа. Апдейты групп идут беседе исходными;
- * очереди групп сообщества и студентов независимы, у прочих групп очереди нет.
- * Ответы команд идут в чат исходного апдейта.
+ * Единая дверь приёма апдейтов бота. В слоте очереди чата: dev-режим, если он
+ * есть, — ответ своей команды, апдейт (от персоны или как есть) или отказ;
+ * затем `/log_level` по принятому апдейту, затем беседа. Очереди групп
+ * сообщества и студентов независимы, у прочих групп очереди нет. Ответ
+ * `/log_level` идёт в чат исходного апдейта.
  */
 export class UpdateDispatcher {
   private readonly queues = new ChatQueues();
@@ -51,15 +51,15 @@ export class UpdateDispatcher {
     chat: number | undefined,
   ): Promise<void> {
     const { dev, admin, bot } = this.spec;
-    const personal = UpdateKeys.isPrivate(update);
-    if (dev && personal) {
-      const command = dev.command(update);
-      if (command !== null) {
-        await this.reply(chat, command);
-        return;
-      }
+    const inbound = dev
+      ? await dev.receive(update)
+      : ({ kind: 'update', update } as const);
+    if (inbound.kind === 'ignored') return;
+    if (inbound.kind === 'reply') {
+      await this.reply(inbound.reply.chat_id, inbound.reply.text);
+      return;
     }
-    const seen = dev && personal ? dev.substitute(update) : update;
+    const seen = inbound.update;
     if (admin?.matches(seen)) {
       const answer = admin.answer(seen);
       if (answer !== undefined) await this.reply(chat, answer);

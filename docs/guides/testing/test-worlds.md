@@ -58,5 +58,5 @@
 
 - `runners/bot/tests/worlds/` — world-kit и миры (`core-education`, `organizer-tasks`, `minimal`), `world-check.ts` — проверка мира
 - `runners/bot/scripts/seed-fixtures.ts` — посев мира в `data/fixtures/`
-- `runners/bot/scripts/dev-persona.ts` — персоны dev-режима из реестра мира (`tests/worlds/dev-persona-loader.ts`)
+- `runners/bot/scripts/dev-mode.ts` — dev-режим: люди загруженного мира, часы и их сдвиг; роли для приветствия — `tests/worlds/dev-persona-loader.ts`
 - [live-run.md](./live-run.md) — виды проверки бота, живой прогон; миры тестов бота — [ui-module.md](../architecture/ui-module.md) § 3

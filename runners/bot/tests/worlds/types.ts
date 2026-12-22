@@ -75,14 +75,6 @@ export interface WorldState {
   questionnaires: QuestionnaireView[];
 }
 
-/** Персона dev-режима (для реестра /persona). */
-export interface DevPersonaInfo {
-  key: string;
-  name: string;
-  about: string;
-  telegramId: number;
-}
-
 /** Декларативное описание персоны */
 export interface PersonDef {
   key: string;

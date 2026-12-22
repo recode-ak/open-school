@@ -1,8 +1,10 @@
+import { TEST_SCHOOL } from '@o-scl/assembly';
 import {
   type BotApiCall,
   type BotChatLine,
   TelegramWorld,
 } from 'dmg-ui/tg-bot/testing';
+import { DevMode } from '../../scripts/dev-mode';
 import { deterministicUuid, getWorld, type WorldDefinition } from '../worlds';
 import { cleanupFixtures, loadFixtures } from './fixture-loader';
 import { OpenSchoolNode } from './open-school-node';
@@ -40,16 +42,35 @@ export class OpenSchoolWorld {
     const cleanup = () => cleanupFixtures(fixtures);
     try {
       let logger = new WorldLogger();
+      let devMode: DevMode | undefined;
       return await TelegramWorld.create({
         app: (ports) => {
           logger = new WorldLogger(ports.logger.records);
-          return assembleTestApp(fixtures, world, {
+          // Как в `main.ts`: dev-режим — до сборки, его часы — часы приложения
+          if (dev !== undefined) {
+            devMode = new DevMode({
+              dev,
+              dbDir: fixtures.dbDir,
+              zone: TEST_SCHOOL.timeZone,
+              logger,
+              onShift: (before) => app.runDueJobs(before),
+              now: ports.clock,
+            });
+          }
+          const app = assembleTestApp(fixtures, world, {
             eventBus: ports.bus,
-            clock: ports.clock,
+            clock: devMode?.clock ?? ports.clock,
           });
+          return app;
         },
         bot: (app, ports) =>
-          new OpenSchoolNode({ app, ports, logger, adminTelegramIds, dev }),
+          new OpenSchoolNode({
+            app,
+            ports,
+            logger,
+            adminTelegramIds,
+            dev: devMode,
+          }),
         persons: { ...people, ...guests },
         at: options.at ?? worldAnchor(world).getTime(),
         onClock: (app, before) => app.runDueJobs(before),

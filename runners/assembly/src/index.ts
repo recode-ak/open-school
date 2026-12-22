@@ -4,7 +4,6 @@ export type {
   TopicOutcome,
 } from '@o-scl/be-stream';
 export { appClock } from './app-clock';
-export { ClockOffset, clockOffset } from './clock-offset';
 export { ConsoleLogger } from './console-logger';
 export { DATA_FILES } from './data-layout';
 export type {

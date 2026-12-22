@@ -3,9 +3,8 @@ import { TestUpdates } from 'dmg-ui/tg-bot/testing';
 import { privateBotStatus } from '../../tests/helpers/private-bot-status';
 import { UpdateKeys } from './update-keys';
 
-// Ключи приёма апдейта: чат — ключ очереди (`UpdateKeys.chat`), личный ли
-// апдейт — условие подмены dev (`UpdateKeys.isPrivate`). Чистые разборы
-// сырого апдейта: форме не верят, кривой апдейт — без ключа и не личный.
+// Ключ приёма апдейта: чат — ключ очереди (`UpdateKeys.chat`). Чистый разбор
+// сырого апдейта: форме не верят, кривой апдейт — без ключа.
 
 const PERSON = 1001;
 const GROUP = -100_123;
@@ -128,46 +127,6 @@ describe('UpdateKeys.chat: ключ очереди', () => {
 
     expect(broken.map((update) => chatOf(update))).toEqual(
       broken.map(() => undefined),
-    );
-  });
-});
-
-describe('UpdateKeys.isPrivate: личный апдейт', () => {
-  test('личный текст и нажатие — да; группа, нажатие без сообщения — нет', () => {
-    const flags = [
-      UpdateKeys.isPrivate(updates.text(PERSON, 'привет')),
-      UpdateKeys.isPrivate(updates.press(PERSON, 'k3f9a1', 1)),
-      UpdateKeys.isPrivate(groupPress('k3f9a1')),
-      UpdateKeys.isPrivate(updates.groupText(GROUP, PERSON, 'привет')),
-      UpdateKeys.isPrivate(inlinePress()),
-    ];
-
-    expect(flags).toEqual([true, true, false, false, false]);
-  });
-
-  test('события участников — не личные: группы (в том числе студентов) и личный my_chat_member, подмена dev их не трогает', () => {
-    const flags = [
-      UpdateKeys.isPrivate(updates.joined(STUDENT_GROUP, PERSON, PERSON)),
-      UpdateKeys.isPrivate(updates.botAdded(COMMUNITY, PERSON)),
-      UpdateKeys.isPrivate(updates.joinRequest(FOREIGN, PERSON)),
-      UpdateKeys.isPrivate(privateBotStatus(PERSON, 'kicked')),
-    ];
-
-    expect(flags).toEqual([false, false, false, false]);
-  });
-
-  test('не апдейт и непригодная форма — не личный, не бросает', () => {
-    const broken: unknown[] = [
-      null,
-      undefined,
-      'апдейт',
-      42,
-      {},
-      { update_id: 1 },
-    ];
-
-    expect(broken.map((update) => UpdateKeys.isPrivate(update))).toEqual(
-      broken.map(() => false),
     );
   });
 });

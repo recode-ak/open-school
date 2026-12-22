@@ -46,7 +46,7 @@ runners/bot/
       logger/                     # TelegramLogger, FileLogger, CompositeLogger
     shared/
       markdown.ts                 # safeConvert: Markdown → Telegram MarkdownV2 (рассылка уроков)
-  scripts/                        # dev-persona, seed-fixtures, world-check/list — инструменты фикстурного мира
+  scripts/                        # dev-mode, seed-fixtures, world-check/list — инструменты фикстурного мира
   tests/
     helpers/
       bot-world.ts                # BotWorld/BotPerson — боевая сборка на grammy с MemoryBotApi
