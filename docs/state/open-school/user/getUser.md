@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_NOT_FOUND)
 - → Работает с агрегатом: [Пользователь](user.md)
+- ← Вызывает UC: [Выдать роль платформы](../member/grantRole.md), [Снять роль платформы](../member/revokeRole.md)
 - ← Читает UC: [👤 Профиль](../../openSchoolUi/profile/profile.md)
 
 ## Свойства

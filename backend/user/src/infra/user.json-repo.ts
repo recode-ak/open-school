@@ -97,7 +97,7 @@ export class UserJsonRepo
   private async matching(filter: UserFilter): Promise<Row[]> {
     const { role, name, sort } = filter;
     let rows = await this.rows();
-    if (role !== undefined) rows = rows.filter((r) => r.roles.includes(role));
+    if (role !== undefined) rows = rows.filter((r) => r.roles?.includes(role));
     if (name !== undefined) {
       const wanted = name.toLowerCase();
       rows = rows.filter((r) => r.name.toLowerCase().includes(wanted));

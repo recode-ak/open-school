@@ -22,6 +22,7 @@ import type {
   WorldCourse,
   WorldDefinition,
   WorldLesson,
+  WorldMember,
   WorldModule,
   WorldReview,
   WorldState,
@@ -77,6 +78,18 @@ function defaultPhases(moduleIds: readonly string[]): WorldCourse['phases'] {
 }
 
 /**
+ * Роли персоны прежним видом записи: заданные `roles` и признаки `admin`,
+ * `author`. Пока записи лежат обоими видами, мир пишет их одинаково, каким бы
+ * видом персону ни описали; без ролей — `GUEST`.
+ */
+function personRoles(p: PersonDef): UserRole[] {
+  const roles = new Set(p.roles);
+  if (p.admin) roles.add('ADMIN');
+  if (p.author) roles.add('AUTHOR');
+  return roles.size === 0 ? ['GUEST'] : [...roles];
+}
+
+/**
  * Собирает типизированный WorldState из декларативного описания мира.
  */
 export function buildWorldState(
@@ -95,7 +108,8 @@ export function buildWorldState(
   const streamUuidByKey = new Map<string, string>();
   const campaignUuidByKey = new Map<string, string>();
 
-  // 1. Сборка пользователей (PersonDef -> WorldUser)
+  // 1. Сборка пользователей и участников (PersonDef -> WorldUser, WorldMember)
+  const members: WorldMember[] = [];
   const users: WorldUser[] = (def.persons ?? []).map((p: PersonDef) => {
     const uuid = p.uuid ?? deterministicUuid(`person:${p.key}`);
     userUuidByKey.set(p.key, uuid);
@@ -105,18 +119,29 @@ export function buildWorldState(
       anchorDate,
     );
 
+    const roles = personRoles(p);
     const user: WorldUser = {
       uuid,
       name: p.name,
       telegramId: p.telegramId,
-      roles: p.roles as UserRole[],
+      roles,
       createdAt,
       updatedAt: createdAt,
       version: 0,
     };
 
+    if (roles.includes('ADMIN')) user.admin = true;
     if (p.nick) {
       user.nick = p.nick;
+    }
+    if (roles.includes('AUTHOR')) {
+      members.push({
+        uuid,
+        roles: ['AUTHOR'],
+        createdAt,
+        updatedAt: createdAt,
+        version: 0,
+      });
     }
 
     return user;
@@ -512,6 +537,7 @@ export function buildWorldState(
 
   const state: WorldState = {
     users,
+    members,
     streams,
     students,
     groupParticipants,

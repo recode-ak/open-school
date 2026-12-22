@@ -34,6 +34,7 @@ describe('OpenSchoolSubject: роли', () => {
   it.each<[string, Partial<UserView>, SchoolRole[], Partial<typeof NOBODY>]>([
     ['гость вне списка школы — никто', {}, [], {}],
     ['роль ADMIN записи', { roles: ['ADMIN'] }, [], { admin: true }],
+    ['признак admin записи', { admin: true }, [], { admin: true }],
     ['роль AUTHOR записи', { roles: ['AUTHOR'] }, [], { author: true }],
     ['ментор по списку школы', {}, ['MENTOR'], { mentor: true }],
     ['организатор по списку школы', {}, ['ORGANIZER'], { organizer: true }],

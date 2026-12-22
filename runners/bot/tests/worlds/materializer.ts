@@ -132,6 +132,7 @@ async function writeWorldFiles(
   manifest: WorldManifest,
 ): Promise<void> {
   await mkdir(path.join(targetDir, 'users'), { recursive: true });
+  await mkdir(path.join(targetDir, 'members'), { recursive: true });
   await mkdir(path.join(targetDir, 'streams'), { recursive: true });
   await mkdir(path.join(targetDir, 'courses'), { recursive: true });
   await mkdir(path.join(targetDir, 'peer-review'), { recursive: true });
@@ -148,6 +149,13 @@ async function writeWorldFiles(
   await writeFile(
     path.join(targetDir, 'users', 'users.json'),
     usersJson,
+    'utf-8',
+  );
+
+  // Пишется всегда, и пустым: без файла участников каталог неполный
+  await writeFile(
+    path.join(targetDir, DATA_FILES.member),
+    JSON.stringify(state.members, null, 2),
     'utf-8',
   );
 

@@ -33,9 +33,11 @@ export class OpenSchoolSubject {
   ) {}
 
   static of({ account, school }: OpenSchoolSubjectSource): OpenSchoolSubject {
+    const hasRole = (role: 'ADMIN' | 'AUTHOR') =>
+      account.roles?.includes(role) ?? false;
     return new OpenSchoolSubject(account.uuid, {
-      admin: account.roles.includes('ADMIN'),
-      author: account.roles.includes('AUTHOR'),
+      admin: account.admin === true || hasRole('ADMIN'),
+      author: hasRole('AUTHOR'),
       school: [...school],
       name: account.name,
       nameSource: account.nameSource,

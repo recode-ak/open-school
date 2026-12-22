@@ -1,6 +1,9 @@
 import type { UserView } from '@o-scl/domain/user/contract';
 import { OpenSchoolSubject, type SchoolRole } from './open-school-subject';
 
+/** Миры бота: запись участника на диске (`members.json`) и её роли. */
+export type { MemberRole, MemberState } from './member/member.state';
+
 /** Человек теста: кто он в Open School — словами ролей, а не полями записи. */
 export type OpenSchoolSubjectInit = {
   readonly uuid: string;
@@ -21,7 +24,7 @@ export function openSchoolSubject({
   school = [],
   ...person
 }: OpenSchoolSubjectInit): OpenSchoolSubject {
-  const roles: UserView['roles'] = ['GUEST'];
+  const roles: NonNullable<UserView['roles']> = ['GUEST'];
   if (admin) roles.push('ADMIN');
   if (author) roles.push('AUTHOR');
   return OpenSchoolSubject.of({

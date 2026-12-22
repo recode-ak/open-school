@@ -9,10 +9,12 @@ import { GetUserUc } from './user/uc/get-user.uc';
 import { GetUserAccountUc } from './user/uc/get-user-account.uc';
 import { GetUserByTelegramIdUc } from './user/uc/get-user-by-telegram-id.uc';
 import { GetUsersByIdsUc } from './user/uc/get-users-by-ids.uc';
+import { GrantAdminUc } from './user/uc/grant-admin.uc';
 import { ListUsersUc } from './user/uc/list-users.uc';
 import { RegisterByTelegramUc } from './user/uc/register-by-telegram.uc';
 import { RemoveRoleFromUserUc } from './user/uc/remove-role-from-user.uc';
 import { RenameUserUc } from './user/uc/rename-user.uc';
+import { RevokeAdminUc } from './user/uc/revoke-admin.uc';
 import { SetDirectChannelUc } from './user/uc/set-direct-channel.uc';
 import { SetTimeZoneUc } from './user/uc/set-time-zone.uc';
 import { SyncNickUc } from './user/uc/sync-nick.uc';
@@ -37,10 +39,12 @@ export const userModuleMap = {
     getUserAccount: GetUserAccountUc,
     getUserByTelegramId: GetUserByTelegramIdUc,
     getUsersByIds: GetUsersByIdsUc,
+    grantAdmin: GrantAdminUc,
     listUsers: ListUsersUc,
     registerByTelegram: RegisterByTelegramUc,
     removeRoleFromUser: RemoveRoleFromUserUc,
     renameUser: RenameUserUc,
+    revokeAdmin: RevokeAdminUc,
     setDirectChannel: SetDirectChannelUc,
     setTimeZone: SetTimeZoneUc,
     syncNick: SyncNickUc,

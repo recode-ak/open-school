@@ -19,7 +19,7 @@
 | Вид | Узлов |
 |---|---|
 | Агрегат | 1 |
-| UC | 15 |
+| UC | 17 |
 | [Ошибка](errors.md) | 1 |
 
 ## Агрегат
@@ -40,10 +40,12 @@
 | [Учётная запись пользователя](getUserAccount.md) `getUserAccount` | Учётная запись пользователя по UUID — для системы; нет пользователя — USER_NOT_FOUND. | type: query; callers: system |
 | [Найти пользователя по Telegram ID](getUserByTelegramId.md) `getUserByTelegramId` | Учётная запись пользователя по telegramId и его ник — для системы; нет пользователя — USER_NOT_FOUND. | type: query; callers: system |
 | [Пользователи по списку UUID](getUsersByIds.md) `getUsersByIds` | Публичные профили пользователей одним запросом; ненайденные пропускаются, порядок — как во входе. | type: query; callers: guest, user, system |
+| [Назначить администратором](grantAdmin.md) `grantAdmin` | Делает человека администратором платформы; уже администратор — состояние не меняется. | type: command; callers: user |
 | [Список пользователей](listUsers.md) `listUsers` | Пользователи с фильтрами по роли и имени, сортировкой и лимитом; по умолчанию — 20 последних созданных. | type: query; callers: user |
 | [Зарегистрировать по Telegram](registerByTelegram.md) `registerByTelegram` | Человек с этим telegramId: заведён — он же, без изменений; нет — новый с ролью GUEST, именем из Telegram (непригодное или пустое — «Без имени»), необязательным ником и открытым личным каналом бота. | type: command; callers: system |
 | [Снять роль у пользователя](removeRoleFromUser.md) `removeRoleFromUser` | Снимает роль у пользователя; без ролей он остаётся гостем, отсутствующая роль состояние не меняет. | type: command; callers: user |
 | [Сменить имя](renameUser.md) `renameUser` | Человек задаёт своё имя: вход очищается и проверяется правилом имени, источник имени становится «задано человеком». То же имя, уже заданное человеком, состояние не меняет. | type: command; callers: user |
+| [Снять администратора](revokeAdmin.md) `revokeAdmin` | Снимает у человека права администратора платформы; не администратор — состояние не меняется. | type: command; callers: user |
 | [Отметить личный канал](setDirectChannel.md) `setDirectChannel` | Записывает, можно ли писать человеку в личку бота: open — написал боту, blocked — заблокировал бота или не открыл новый бот после переезда; тот же признак состояние не меняет. | type: command; callers: user |
 | [Сменить часовую зону](setTimeZone.md) `setTimeZone` | Человек задаёт свою часовую зону или сбрасывает её к зоне школы; та же зона состояние не меняет. | type: command; callers: user |
 | [Сверить ник](syncNick.md) `syncNick` | Записывает ник человека из Telegram: края обрезаются, пустой или отсутствующий снимает ник; тот же ник состояние не меняет. | type: command; callers: user |

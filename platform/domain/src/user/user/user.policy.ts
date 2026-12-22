@@ -22,8 +22,15 @@ const canManageRoles = Rule.of({
   check: isAdmin,
 });
 
+const canManageAdmins = Rule.of({
+  name: 'canManageAdmins',
+  label: 'Администратор назначает администраторов',
+  denyMessage: 'Недостаточно прав для выполнения действия',
+  check: isAdmin,
+});
+
 /**
- * Права на пользователей: роли выдаёт и список людей видит только
+ * Права на пользователей: администраторов назначает, роли выдаёт и список людей видит только
  * администратор — исключения `STUDENT` из legacy не переносятся.
  * Остальное чтение ограничено `callers` и видом ответа — `allowAll` в Def UC.
  */
@@ -31,9 +38,10 @@ export const UserPolicy = PolicyDef.define({
   name: 'user',
   label: 'Права на пользователей',
   description:
-    'Кто видит список людей и управляет ролями — администратор платформы.',
+    'Кто видит список людей, назначает администраторов и управляет ролями — администратор платформы.',
   rules: {
     canListUsers,
+    canManageAdmins,
     canManageRoles,
   },
 });

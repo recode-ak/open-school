@@ -121,7 +121,9 @@ export function checkWorldInvariants(state: WorldState): InvariantViolation[] {
   for (const c of state.courses) {
     const author = usersById.get(c.authorId);
     if (author) {
-      const hasAuthorRole = author.roles.some((r) => r === 'AUTHOR');
+      const hasAuthorRole = state.members.some(
+        (m) => m.uuid === author.uuid && m.roles.includes('AUTHOR'),
+      );
       if (!hasAuthorRole) {
         violations.push({
           code: 'AUTHOR_ROLE_MISMATCH',
@@ -226,7 +228,7 @@ export function checkWorldInvariants(state: WorldState): InvariantViolation[] {
       });
     }
     if (
-      user.roles.some((r) => SCHOOL_ROLES.includes(r)) ||
+      user.roles?.some((r) => SCHOOL_ROLES.includes(r)) ||
       streamMentorIds.has(gp.userId)
     ) {
       violations.push({

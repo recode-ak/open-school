@@ -8,7 +8,7 @@ import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
 
-/** Модули приложения, чьи агрегаты хранятся в `DB_DIR` (у `dossier` и `member` агрегатов нет). */
+/** Модули приложения, чьи агрегаты хранятся в `DB_DIR` (у `dossier` агрегатов нет). */
 export const DATA_MODULES = [
   UserModuleDef,
   MemberModuleDef,
@@ -28,6 +28,7 @@ export const DATA_MODULES = [
  */
 export const DATA_FILES = {
   user: 'users/users.json',
+  member: 'members/members.json',
   course: 'courses/courses.json',
   module: 'courses/modules.json',
   lesson: 'courses/lessons.json',

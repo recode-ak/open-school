@@ -27,7 +27,7 @@
 
 ## 4. Контракты
 
-**`MemberAr`:** uuid записи — uuid человека; `roles` — список из `AUTHOR`, пустой допустим; `directChannel?` — `open`, `blocked`. «Закрыта — только `blocked`» — один вопрос `MemberAr`, его зовёт и субъект. `MemberView` — uuid, `roles`, `directChannel`.
+**`MemberAr`:** uuid записи — uuid человека; `roles` — список из `AUTHOR`, пустой допустим; `directChannel?` — `open`, `blocked`. «Закрыта — только `blocked`» — один класс `DirectChannel` (`isClosed()`), его зовут `MemberAr` и субъект: статику в агрегате запрещает DOM-19. `MemberView` — uuid, `roles`, `directChannel`.
 
 | Операция `member` | Кому | Поведение |
 |---|---|---|
@@ -126,10 +126,10 @@
 
 1. **Opus, расширить:** `member` и сборка; `admin` и две операции рядом с прежними, `roles` в схеме — необязательное, `isAdmin` — по обоим видам; `PersonDef` — `admin?`, `author?`; строитель мира пишет оба вида, `members.json` — всегда. Случай 6.
 2. **Перевести** — после коммита 1; общих файлов нет, 2а и 2б разом, 2в — рядом:
-   - **2а, Opus:** субъект, резолвер, `TelegramGuests`, `test-app.ts`; тесты сборки, `student-group-guard`, `community`, e2e `entry`, `stale-buttons`, `update-stream-snapshot`. 1, 7–9.
+   - **2а, Opus:** субъект, резолвер, `TelegramGuests`, `test-app.ts`; тесты сборки, `student-group-guard`, `community`, e2e `entry`, `stale-buttons`, `streams-group` (закрывает личку командой — поведение субъекта), `update-stream-snapshot`. 1, 7–9.
    - **2б, Opus:** `ClosedChannels`, два экрана с мирами, `open-school-bot-task-cards.test.ts`, `MovedAudience`, чтение `broadcast.ts`. 10, 11.
-   - **2в, Sonnet:** `tests/worlds`, прочие e2e (`streams-group` — целиком), `school-organizers.test.ts` — без `roles`; сканер, `rules.md`.
-3. **Opus, сузить:** `user` без прежнего, ошибки; `OldUserRecord`, аудит, страж, входы; строитель без `roles`; оставшиеся тесты; пересев; долг. 2–5.
+   - **2в, Sonnet:** `tests/worlds`, прочие e2e, `school-organizers.test.ts` — без `roles`; сканер, `rules.md`.
+3. **Opus, сузить:** `user` без прежнего, ошибки; `OldUserRecord`, аудит, страж, входы; строитель без `roles`; оставшиеся тесты, `profile-world.test-kit.ts`; пересев; долг. 2–5.
 4. **Sonnet:** раздел 8.
 5. **Ревью — Opus:** reviewer, data-keeper — после мутаций.
 
@@ -139,4 +139,10 @@
 
 ## 12. Сдача
 
-Пишет исполнитель.
+**Комната 1 (Opus), 2026-12-23** — расширить. Записано координатором с её отчёта.
+
+- **Сделано:** `member` целиком (домен, `backend`, сборка, `DATA_FILES.member`); `admin`, `grantAdmin`, `revokeAdmin` рядом с прежним, `isAdmin` — по обоим видам; строитель мира пишет оба вида и `members.json` — всегда.
+- **Красный запуск:** `member.ar` — 15, операции — 24, `user` в домене — 18, `grant-admin` и `revoke-admin` — модулей нет, миры — 2. `RepoContract` (6) зелёный сразу: репозиторий дал генератор.
+- **Поломки руками:** 18, поймано 17; выжила подмена пути участников на `DATA_FILES.user` в сборке — закрывает случай 7 чтением `members.json` с диска (2а).
+- **Прогоны:** `platform`, `backend`, `frontend` — 5835/0; `runners`, `scripts` — 1954/0. `arch:check` — одно нарушение UI-11: `listClosedChannels` ещё не зовёт ни один экран; снимает 2б.
+- **Отступления:** класс `DirectChannel` вместо вопроса `MemberAr`; `MemberAr.isAuthor` не заведён — спрашивает только субъект; `revokeAdmin` и `removeRole('ADMIN')` снимают оба вида.

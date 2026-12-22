@@ -10,7 +10,11 @@ import {
   type StepRepo,
 } from '@o-scl/be-course';
 import { createDossierModule } from '@o-scl/be-dossier';
-import { createMemberModule } from '@o-scl/be-member';
+import {
+  createMemberModule,
+  MemberJsonRepo,
+  type MemberRepo,
+} from '@o-scl/be-member';
 import {
   createPeerReviewModule,
   ReviewCampaignJsonRepo,
@@ -176,6 +180,7 @@ export class OpenSchoolApp {
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
     const dmg = OpenSchoolApp.dmgApp(context, {
       users: new UserJsonRepo(`${dbDir}/${DATA_FILES.user}`),
+      members: new MemberJsonRepo(`${dbDir}/${DATA_FILES.member}`),
       courses: new CourseJsonRepo(`${dbDir}/${DATA_FILES.course}`),
       modules: new ModuleJsonRepo(`${dbDir}/${DATA_FILES.module}`),
       lessons: new LessonJsonRepo(`${dbDir}/${DATA_FILES.lesson}`),
@@ -324,6 +329,7 @@ export class OpenSchoolApp {
     context: AppContext,
     repos: {
       readonly users: UserRepo;
+      readonly members: MemberRepo;
       readonly courses: CourseRepo;
       readonly modules: ModuleRepo;
       readonly lessons: LessonRepo;
@@ -357,7 +363,8 @@ export class OpenSchoolApp {
       },
       {
         def: MemberModuleDef,
-        create: (deps) => createMemberModule(deps),
+        create: (deps) =>
+          createMemberModule({ ...deps, members: repos.members }),
       },
       {
         def: CourseModuleDef,

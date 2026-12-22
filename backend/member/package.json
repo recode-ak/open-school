@@ -5,15 +5,16 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test",
     "lint": "bunx biome check .",
     "tslint": "tsc --noEmit",
     "format": "bunx biome check . --write",
-    "check": "bun run lint && bun run tslint && bun test --pass-with-no-tests"
+    "check": "bun run lint && bun run tslint && bun test"
   },
   "dependencies": {
     "@o-scl/domain": "workspace:*",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.29.0"
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.29.0",
+    "valibot": "^1.0.0"
   },
   "exports": {
     ".": "./src/index.ts"

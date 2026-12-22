@@ -99,12 +99,12 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
 
   /** Есть ли у пользователя роль. */
   hasRole(role: UserRole): boolean {
-    return this.state.roles.includes(role);
+    return this.state.roles?.includes(role) ?? false;
   }
 
-  /** Администратор платформы. */
+  /** Администратор платформы: признак `admin` или прежняя роль `ADMIN`. */
   isAdmin(): boolean {
-    return this.hasRole('ADMIN');
+    return this.state.admin === true || this.hasRole('ADMIN');
   }
 
   /** Учётная запись: собирается явно, необязательные поля — только если есть. */
@@ -114,6 +114,7 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
       name,
       nameSource,
       roles,
+      admin,
       timeZone,
       directChannel,
       createdAt,
@@ -124,7 +125,8 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
       uuid,
       name,
       ...(nameSource === undefined ? {} : { nameSource }),
-      roles: [...roles],
+      ...(roles === undefined ? {} : { roles: [...roles] }),
+      ...(admin === undefined ? {} : { admin }),
       ...(timeZone === undefined ? {} : { timeZone }),
       ...(directChannel === undefined ? {} : { directChannel }),
       createdAt,
@@ -157,22 +159,48 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
   addRole(role: UserRole, at: Timestamp): Result<void, never> {
     if (this.hasRole(role)) return ok();
     return this.change(at, (draft) => {
-      draft.roles.push(role);
+      draft.roles = [...(draft.roles ?? []), role];
       return ok();
     });
   }
 
   /**
    * Снятие роли; роли нет — ничего не меняется. Последняя снятая роль
-   * оставляет `GUEST` — без роли пользователь не остаётся.
+   * оставляет `GUEST` — без роли пользователь не остаётся. `ADMIN` — то же,
+   * что `revokeAdmin`: иначе остался бы признак `admin`.
    */
   removeRole(role: UserRole, at: Timestamp): Result<void, never> {
+    if (role === 'ADMIN') return this.revokeAdmin(at);
     if (!this.hasRole(role)) return ok();
     return this.change(at, (draft) => {
-      const rest = draft.roles.filter((mine) => mine !== role);
-      draft.roles = rest.length === 0 ? ['GUEST'] : rest;
+      draft.roles = this.rolesWithout(role);
       return ok();
     });
+  }
+
+  /** Назначение администратором; признак уже есть — без изменений. */
+  grantAdmin(at: Timestamp): Result<void, never> {
+    if (this.state.admin === true) return ok();
+    return this.change(at, (draft) => {
+      draft.admin = true;
+      return ok();
+    });
+  }
+
+  /** Снятие администратора обоими видами: признак и прежняя роль `ADMIN`. */
+  revokeAdmin(at: Timestamp): Result<void, never> {
+    if (!this.isAdmin()) return ok();
+    return this.change(at, (draft) => {
+      delete draft.admin;
+      if (draft.roles !== undefined) draft.roles = this.rolesWithout('ADMIN');
+      return ok();
+    });
+  }
+
+  /** Роли без этой; ни одной не осталось — `GUEST`. */
+  private rolesWithout(role: UserRole): UserRole[] {
+    const rest = (this.state.roles ?? []).filter((mine) => mine !== role);
+    return rest.length === 0 ? ['GUEST'] : rest;
   }
 
   /**

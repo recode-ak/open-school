@@ -25,10 +25,23 @@ describe('UserState — роли и имя', () => {
   });
 
   it.each([
+    {
+      title: 'admin: false — нет признака, а не «нет»',
+      value: { ...record, admin: false },
+    },
     { title: 'пустой roles', value: { ...record, roles: [] } },
     { title: 'пустой nick после trim', value: { ...record, nick: '  ' } },
   ])('отклоняет: $title', ({ value }) => {
     expect(parse(value).success).toBe(false);
+  });
+});
+
+describe('UserState — новый вид администратора', () => {
+  it('запись без roles с admin читается', () => {
+    const { roles: _, ...fresh } = record;
+    const res = parse({ ...fresh, admin: true });
+    expect(res.success && res.output).toMatchObject({ admin: true });
+    expect(res.success && 'roles' in res.output).toBe(false);
   });
 });
 

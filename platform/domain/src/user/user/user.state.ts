@@ -55,10 +55,20 @@ export const UserState = v.object({
     F.int('telegramId пользователя'),
     v.minValue(1, 'telegramId должен быть положительным'),
   ),
-  roles: v.pipe(
-    v.array(UserRoleName),
-    v.description('Роли пользователя в порядке выдачи'),
-    v.minLength(1, 'Пользователь должен иметь хотя бы одну роль'),
+  /** Прежний вид: уходит, когда роли читает только `member`, а администратора — `admin`. */
+  roles: v.optional(
+    v.pipe(
+      v.array(UserRoleName),
+      v.description('Роли пользователя в порядке выдачи'),
+      v.minLength(1, 'Пользователь должен иметь хотя бы одну роль'),
+    ),
+  ),
+  /** Нет поля — не администратор. */
+  admin: v.optional(
+    v.pipe(
+      v.literal(true),
+      v.description('Администратор платформы; нет поля — не администратор'),
+    ),
   ),
   nick: v.optional(trimmed('Ник в Telegram')),
   /** Нет поля — зона школы (старые записи читаются без миграции). */

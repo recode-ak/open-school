@@ -4,6 +4,7 @@ import type {
   ModuleState,
   StepState,
 } from '@o-scl/domain/course/testing';
+import type { MemberState } from '@o-scl/domain/member/testing';
 import type {
   ReviewDirection,
   StudentOutcome,
@@ -49,12 +50,13 @@ export interface WorldReview {
   updatedAt?: number;
 }
 
-/** Курс, модуль, урок, шаг, пользователь в мире — state агрегата как есть. */
+/** Курс, модуль, урок, шаг, пользователь, участник в мире — state агрегата как есть. */
 export type WorldCourse = CourseState;
 export type WorldModule = ModuleState;
 export type WorldLesson = LessonState;
 export type WorldStep = StepState;
 export type WorldUser = UserState;
+export type WorldMember = MemberState;
 
 /**
  * WorldState — центральный объект состояния мира.
@@ -62,6 +64,7 @@ export type WorldUser = UserState;
  */
 export interface WorldState {
   users: WorldUser[];
+  members: WorldMember[];
   streams: StreamState[];
   students: StudentState[];
   groupParticipants: GroupParticipantState[];
@@ -81,7 +84,12 @@ export interface PersonDef {
   uuid?: string;
   name: string;
   telegramId: number;
-  roles: UserRole[];
+  /** Прежний вид ролей записи; рядом — `admin` и `author`. */
+  roles?: UserRole[];
+  /** Администратор платформы. */
+  admin?: true;
+  /** Автор контента. */
+  author?: true;
   registeredAt?: string;
   nick?: string;
   about?: string;

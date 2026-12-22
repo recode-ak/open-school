@@ -3,7 +3,7 @@ import { expectOk } from 'dmg-core/testing';
 import * as v from 'valibot';
 import { UserAr, UserArDef } from './user.ar';
 import { stored, T0, T1, USER } from './user.fixture';
-import type { UserRole } from './user.state';
+import type { UserRole, UserState } from './user.state';
 import { USER_NAME_DEFAULT } from './user-name';
 
 // Перенос `a-root.test.ts` (create/register/addRole) на Ar по Def (TST-08).
@@ -261,6 +261,89 @@ describe('UserAr.removeRole', () => {
   });
 });
 
+/** Администратор записан прежним видом, новым и обоими сразу. */
+const ADMINS: { title: string; facts: Partial<UserState> }[] = [
+  { title: 'роль ADMIN', facts: { roles: ['ADMIN'] } },
+  { title: 'признак admin', facts: { admin: true } },
+  { title: 'и роль, и признак', facts: { roles: ['ADMIN'], admin: true } },
+  { title: 'признак без roles', facts: { roles: undefined, admin: true } },
+];
+
+describe('UserAr.isAdmin', () => {
+  it.each(ADMINS)('$title — администратор', ({ facts }) => {
+    expect(UserAr.restore(stored(facts)).isAdmin()).toBe(true);
+  });
+
+  it.each([
+    { title: 'другие роли', facts: { roles: ['AUTHOR', 'MENTOR'] } },
+    { title: 'нет ни roles, ни admin', facts: { roles: undefined } },
+  ] satisfies typeof ADMINS)('$title — нет', ({ facts }) => {
+    expect(UserAr.restore(stored(facts)).isAdmin()).toBe(false);
+  });
+});
+
+describe('UserAr.grantAdmin', () => {
+  it('признак записан, роли целы, version и updatedAt обновлены', () => {
+    const ar = restore('AUTHOR');
+    expectOk(ar.grantAdmin(T1));
+    expect(ar.snapshot()).toEqual({
+      ...stored({ roles: ['AUTHOR'], admin: true }),
+      updatedAt: T1,
+      version: 1,
+    });
+  });
+
+  it('признак уже есть — без изменений', () => {
+    const ar = UserAr.restore(stored({ admin: true }));
+    expectOk(ar.grantAdmin(T1));
+    expect(ar.snapshot()).toEqual(stored({ admin: true }));
+  });
+});
+
+describe('UserAr.revokeAdmin', () => {
+  it.each(ADMINS)(
+    '$title — больше не администратор, ключа admin нет',
+    ({ facts }) => {
+      const ar = UserAr.restore(stored(facts));
+      expectOk(ar.revokeAdmin(T1));
+      expect(ar.isAdmin()).toBe(false);
+      expect('admin' in ar.snapshot()).toBe(false);
+      expect(ar.snapshot()).toMatchObject({ updatedAt: T1, version: 1 });
+    },
+  );
+
+  it('прочие роли остаются', () => {
+    const ar = restore('ADMIN', 'AUTHOR');
+    expectOk(ar.revokeAdmin(T1));
+    expect(ar.snapshot().roles).toEqual(['AUTHOR']);
+  });
+
+  it('не администратор — без изменений', () => {
+    const ar = restore('AUTHOR');
+    expectOk(ar.revokeAdmin(T1));
+    expect(ar.snapshot()).toEqual(stored({ roles: ['AUTHOR'] }));
+  });
+});
+
+// Пока лежат оба вида записи: прежние операции не оставляют администратора
+// снятым наполовину и читают запись без `roles`.
+describe('UserAr: прежние роли рядом с признаком admin', () => {
+  it.each(ADMINS)(
+    'removeRole ADMIN, $title — не администратор',
+    ({ facts }) => {
+      const ar = UserAr.restore(stored(facts));
+      expectOk(ar.removeRole('ADMIN', T1));
+      expect(ar.isAdmin()).toBe(false);
+    },
+  );
+
+  it('addRole к записи без roles — список из одной роли', () => {
+    const ar = UserAr.restore(stored({ roles: undefined }));
+    expectOk(ar.addRole('AUTHOR', T1));
+    expect(ar.snapshot().roles).toEqual(['AUTHOR']);
+  });
+});
+
 describe('UserAr.view', () => {
   it('полная запись — всё, кроме номера и ника Telegram', () => {
     const user = UserAr.restore(
@@ -297,10 +380,23 @@ describe('UserAr.view', () => {
     });
   });
 
+  it('администратор новым видом — admin в ответе, ключа roles нет', () => {
+    const { roles: _, ...record } = stored({ admin: true });
+
+    expect(UserAr.restore(record).view()).toStrictEqual({
+      uuid: USER,
+      name: 'Иван',
+      admin: true,
+      createdAt: T0,
+      updatedAt: T0,
+      version: 0,
+    });
+  });
+
   it('роли — копия: правка ответа запись не меняет', () => {
     const user = UserAr.restore(stored({ roles: ['MENTOR'] }));
 
-    user.view().roles.push('ADMIN');
+    user.view().roles?.push('ADMIN');
 
     expect(user.snapshot().roles).toEqual(['MENTOR']);
   });
