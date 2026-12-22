@@ -1,0 +1,201 @@
+import {
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from 'bun:test';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
+import { useTempDir } from 'dmg-core/testing';
+import { TempGitRepo } from './git-repo.test-kit';
+
+const SCRIPT = join(import.meta.dir, 'deploy.sh');
+
+// Тест — десятки процессов git: под нагрузкой полного гейта 5 с мало.
+setDefaultTimeout(30_000);
+
+/**
+ * Рабочая копия «прода» с локальным `origin`: настоящий скрипт выкатки идёт
+ * целиком, `pm2`, `bun`, `sleep` и бэкап — заглушки, которые пишут вызов и
+ * развёрнутый в этот миг тег. Выпущены `v0.1.0` и `v0.2.0`, стоит `v0.2.0`.
+ */
+class ProdRepo extends TempGitRepo {
+  private readonly calls: string;
+
+  constructor(work: string, origin: string, bin: string) {
+    super(work, origin);
+    this.calls = join(bin, 'calls.log');
+    const log = (name: string) =>
+      `#!/bin/sh\necho "${name} $* @$(git describe --tags)" >> "${this.calls}"\n`;
+    mkdirSync(bin);
+    for (const name of ['pm2', 'bun', 'sleep']) {
+      writeFileSync(join(bin, name), log(name), { mode: 0o755 });
+    }
+    this.env.PATH = `${bin}${delimiter}${process.env.PATH}`;
+
+    mkdirSync(join(work, 'scripts'));
+    this.commit('scripts/backup.sh', log('backup'));
+    this.release('v0.1.0');
+    this.commit('feature.txt', 'фича');
+    this.release('v0.2.0');
+    this.git('checkout', '-q', 'v0.2.0');
+  }
+
+  /** Тег на `HEAD`, отправленный в origin */
+  release(tag: string): void {
+    this.git('tag', '-a', tag, '-m', tag);
+    this.git('push', '-q', 'origin', `refs/tags/${tag}`);
+  }
+
+  /** Срочное исправление `v0.1.1` от `v0.1.0`, в `main` не перенесённое */
+  hotfix(): void {
+    this.git('checkout', '-q', '--detach', 'v0.1.0');
+    this.commit('fix.txt', 'исправление');
+    this.release('v0.1.1');
+  }
+
+  deploy(...args: string[]) {
+    return this.bash(SCRIPT, ...args);
+  }
+
+  write(file: string): void {
+    writeFileSync(join(this.work, file), 'черновик');
+  }
+
+  deployed(): string {
+    return this.git('describe', '--tags');
+  }
+
+  called(): string[] {
+    if (!existsSync(this.calls)) return [];
+    return readFileSync(this.calls, 'utf8').trim().split('\n');
+  }
+}
+
+describe('scripts/deploy.sh', () => {
+  const dir = useTempDir('deploy-');
+  let repo: ProdRepo;
+
+  beforeEach(() => {
+    const tmp = dir();
+    repo = new ProdRepo(
+      tmp.file('work'),
+      tmp.file('origin.git'),
+      tmp.file('bin'),
+    );
+  });
+
+  /** Отказ: код 1, причина названа, бот не остановлен, код на месте */
+  const expectRefusal = (version: string, reason: string) => {
+    const before = repo.git('rev-parse', 'HEAD');
+    const { code, out } = repo.deploy(version);
+    expect(out).toContain(reason);
+    expect(code).toBe(1);
+    expect(repo.called()).toEqual([]);
+    expect(repo.git('rev-parse', 'HEAD')).toBe(before);
+  };
+
+  const steps = (reason: string, from: string, to: string) => [
+    `pm2 stop o-school-bot @${from}`,
+    `backup ${reason} @${from}`,
+    `bun install --frozen-lockfile @${to}`,
+    `pm2 delete pm2.config.cjs @${to}`,
+    `pm2 start pm2.config.cjs --env production @${to}`,
+    `pm2 save @${to}`,
+  ];
+
+  describe('вперёд', () => {
+    test('остановка и снимок — на прежнем теге, запуск — на новом', () => {
+      repo.git('checkout', '-q', 'v0.1.0');
+      repo.git('branch', '-f', 'main', 'v0.1.0');
+      const { code, out } = repo.deploy('0.2.0');
+      expect(out).not.toContain('Откат:');
+      expect(code).toBe(0);
+      expect(repo.called().slice(0, 6)).toEqual(
+        steps('before-deploy', 'v0.1.0', 'v0.2.0'),
+      );
+    });
+
+    test('та же версия ещё раз — выкатка, не откат', () => {
+      const { code, out } = repo.deploy('0.2.0');
+      expect(out).not.toContain('Откат:');
+      expect(code).toBe(0);
+    });
+
+    test('развёрнутое срочное исправление не вошло в тег — отказ', () => {
+      repo.hotfix();
+      expectRefusal('0.2.0', 'v0.1.1');
+    });
+  });
+
+  describe('откат', () => {
+    test('на выпущенный тег: снимок before-rollback, код прежний', () => {
+      const { code, out } = repo.deploy('0.1.0');
+      expect(out).toContain('Откат: v0.2.0 → v0.1.0');
+      expect(code).toBe(0);
+      expect(repo.deployed()).toBe('v0.1.0');
+      expect(repo.called().slice(0, 6)).toEqual(
+        steps('before-rollback', 'v0.2.0', 'v0.1.0'),
+      );
+    });
+
+    test('после отката — снова вперёд', () => {
+      expect(repo.deploy('0.1.0').code).toBe(0);
+      expect(repo.deploy('0.2.0').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.2.0');
+    });
+
+    test('на срочный патч прежней версии, которого нет в развёрнутой', () => {
+      repo.hotfix();
+      repo.git('checkout', '-q', 'v0.2.0');
+      expect(repo.deploy('0.1.1').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.1.1');
+    });
+
+    test('версии сравниваются числами: 0.10.0 новее 0.2.0', () => {
+      repo.commit('ten.txt', 'десятая');
+      repo.release('v0.10.0');
+      const { code, out } = repo.deploy('0.2.0');
+      expect(out).toContain('Откат: v0.10.0 → v0.2.0');
+      expect(code).toBe(0);
+    });
+  });
+
+  describe('невыпущенное — отказ в обе стороны', () => {
+    test('коммит на сервере поверх тега', () => {
+      repo.commit('content.txt', 'урок с сервера');
+      expectRefusal('0.1.0', 'content.txt');
+      expectRefusal('0.2.0', 'content.txt');
+    });
+
+    test('коммит в локальном main', () => {
+      repo.git('checkout', '-q', 'main');
+      repo.commit('content.txt', 'урок с сервера');
+      repo.git('checkout', '-q', 'v0.2.0');
+      expectRefusal('0.1.0', "'main'");
+    });
+
+    test('тег поставлен на сервере и не отправлен — коммит не выпущен', () => {
+      repo.commit('content.txt', 'урок с сервера');
+      repo.git('tag', '-a', 'v0.3.0', '-m', 'v0.3.0');
+      expectRefusal('0.1.0', 'content.txt');
+      expectRefusal('0.3.0', 'v0.3.0 не найден');
+    });
+  });
+
+  test('грязная копия, неизвестный тег, не версия — отказ', () => {
+    expectRefusal('0.9.0', 'v0.9.0 не найден');
+    expectRefusal('v0.1.0', 'Укажи версию');
+    repo.write('draft.txt');
+    expectRefusal('0.1.0', 'не чистая');
+  });
+
+  test('ветка названа как тег — разворачивается тег', () => {
+    repo.git('branch', 'v0.1.0', 'v0.2.0');
+    expect(repo.deploy('0.1.0').code).toBe(0);
+    expect(repo.git('rev-parse', 'HEAD')).toBe(
+      repo.git('rev-parse', 'refs/tags/v0.1.0^{commit}'),
+    );
+  });
+});

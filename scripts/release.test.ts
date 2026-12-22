@@ -5,9 +5,10 @@ import {
   setDefaultTimeout,
   test,
 } from 'bun:test';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useTempDir } from 'dmg-core/testing';
+import { TempGitRepo } from './git-repo.test-kit';
 
 const SCRIPT = join(import.meta.dir, 'release.sh');
 
@@ -19,49 +20,14 @@ setDefaultTimeout(30_000);
  * целиком, наружу ничего не уходит. `check` в нём — заглушка.
  * История: `v0.1.0` в `main`, следом в `main` — невыпущенная фича.
  */
-class ReleaseRepo {
-  private readonly env: Record<string, string | undefined>;
-
-  constructor(
-    private readonly work: string,
-    private readonly origin: string,
-  ) {
-    const inherited = Object.entries(process.env).filter(
-      ([name]) => !name.startsWith('GIT_'),
-    );
-    this.env = {
-      ...Object.fromEntries(inherited),
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_CONFIG_NOSYSTEM: '1',
-      GIT_AUTHOR_NAME: 'test',
-      GIT_AUTHOR_EMAIL: 'test@example.com',
-      GIT_COMMITTER_NAME: 'test',
-      GIT_COMMITTER_EMAIL: 'test@example.com',
-    };
-    mkdirSync(work);
-    this.git('init', '-q', '-b', 'main');
-    this.git('init', '-q', '--bare', '-b', 'main', origin);
-    this.git('remote', 'add', 'origin', origin);
+class ReleaseRepo extends TempGitRepo {
+  constructor(work: string, origin: string) {
+    super(work, origin);
     this.setCheck('true');
     this.commit('CHANGELOG.md', '## [0.1.0]\n## [0.1.1]\n## [0.2.0]\n');
     this.git('tag', '-a', 'v0.1.0', '-m', 'v0.1.0');
     this.git('push', '-q', 'origin', 'main', '--follow-tags');
     this.commit('feature.txt', 'незаконченная фича');
-  }
-
-  git(...args: string[]): string {
-    const run = Bun.spawnSync(['git', ...args], {
-      cwd: this.work,
-      env: this.env,
-    });
-    if (!run.success) throw new Error(`git ${args}: ${run.stderr}`);
-    return run.stdout.toString().trim();
-  }
-
-  commit(file: string, text: string): void {
-    writeFileSync(join(this.work, file), text);
-    this.git('add', '.');
-    this.git('commit', '-q', '-m', file);
   }
 
   dirty(): void {
@@ -80,11 +46,7 @@ class ReleaseRepo {
   }
 
   release(...args: string[]) {
-    const run = Bun.spawnSync(['bash', SCRIPT, ...args], {
-      cwd: this.work,
-      env: this.env,
-    });
-    return { code: run.exitCode, out: `${run.stdout}${run.stderr}` };
+    return this.bash(SCRIPT, ...args);
   }
 
   /** `origin` отвергает теги, ветки принимает */

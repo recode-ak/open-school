@@ -162,7 +162,7 @@ pm2 logs o-school-bot       # логи
 ```bash
 bash scripts/deploy.sh X.Y.Z
 ```
-Скрипт: проверит чистоту рабочей копии и тег → остановит бота → сделает бэкап
+Скрипт: проверит чистоту рабочей копии, тег и невыпущенные коммиты → остановит бота → сделает бэкап
 данных (`data/backup/<timestamp>-before-deploy/`, в `meta.txt` — версия ещё
 развёрнутого кода) → `git checkout vX.Y.Z` → `bun install --frozen-lockfile` →
 запустит по `pm2.config.cjs` (`pm2 delete` → `start` → `save`; restart по имени
@@ -181,9 +181,10 @@ bash scripts/deploy.sh X.Y.Z
 - после смены раскладки workspaces в `node_modules` остаются висячие
   симлинки — лечит `rm -rf node_modules && bun install --frozen-lockfile`.
 
-**Откат:** `bash scripts/deploy.sh <предыдущая версия>`. Если менялась схема
-данных — сначала восстанови бэкап с совпадающей версией в `meta.txt`:
-`rsync -a --exclude manifest.json --exclude meta.txt data/backup/<каталог>/ data/`.
+**Откат:** `bash scripts/deploy.sh <предыдущая версия>` — возвращается только
+код. Снимок данных не восстанавливай: он стёр бы всё, что записано после
+выкатки. Что снять до отката и когда снимок всё же нужен —
+[backup.md](./docs/guides/ops/backup.md#правила).
 
 **Бэкап вручную:** `bash scripts/backup.sh planned` — копирует все
 JSON-хранилища (включая `data/bot/*` — сессии бота) в

@@ -5,7 +5,8 @@
 #   bash scripts/deploy.sh 0.1.0
 #
 # Что делает:
-#   1. Гейты: чистая рабочая копия, тег существует в origin, нет коммитов вне тега
+#   1. Гейты: чистая рабочая копия, тег есть в origin, нет невыпущенных
+#      коммитов, тег не теряет развёрнутое исправление
 #   2. Остановка бота — бэкап и checkout без параллельной записи
 #   3. Бэкап данных → data/backup/<timestamp>-before-deploy/ (в meta.txt —
 #      версия ещё развёрнутого кода: снимок для отката)
@@ -19,13 +20,14 @@
 # Релиз с миграцией данных выкатывается по своему документу выкатки:
 # миграции идут между checkout и запуском, скрипт их не делает.
 #
-# Откат на предыдущую версию:
+# Откат — та же команда с версией старше развёрнутой:
 #   bash scripts/deploy.sh <предыдущая версия>
-#   Снимок данных до выкатки не восстанавливай — он стёр бы всё после
-#   выкатки; когда он всё же нужен и что снять до отката —
-#   docs/guides/ops/backup.md, «Правила». Восстановление —
-#   там же, «Восстановление»:
-#     rsync -a --exclude manifest.json --exclude meta.txt data/backup/<каталог>/ data/
+#   Возвращается только код, данные остаются как есть; снимок —
+#   before-rollback. Что снять до отката и когда нужен снимок данных —
+#   docs/guides/ops/backup.md, «Правила».
+#   После отката здесь лежит deploy.sh старого тега. Если он откатывать не
+#   умеет (v0.30.0 и старше), следующий откат — скриптом новой версии:
+#     bash <(git show v<новая>:scripts/deploy.sh) <версия>
 #
 # После деплоя: отправь боту тестовое сообщение и нажми кнопку старого
 # экрана — диалог должен продолжиться (персистентность сессий).
@@ -59,39 +61,64 @@ main() {
   fi
 
   # ── Гейт: тег есть в origin ──
+  # Список — из origin, а не локальный: тег, поставленный на сервере и не
+  # отправленный, коммиты выпущенными не делает.
   echo "▶ git fetch origin --tags"
   git fetch origin --tags --prune
-  if ! git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
-    echo "❌ Тег ${tag} не найден. Сначала сделай релиз локально (scripts/release.sh)."
+  local released
+  released="$(git ls-remote --tags --refs origin 'refs/tags/v*')"
+  if [[ "${released}"$'\n' != *$'\t'"refs/tags/${tag}"$'\n'* ]]; then
+    echo "❌ Тег ${tag} не найден в origin. Сначала сделай релиз локально (scripts/release.sh)."
     exit 1
   fi
+  local released_shas
+  mapfile -t released_shas < <(cut -f1 <<<"$released")
 
-  # ── Гейт: в HEAD/main не должно быть коммитов вне тега ──
+  # ── Гейт: в HEAD/main нет невыпущенных коммитов ──
   # Иначе checkout молча выкинет их содержимое из рабочего каталога
   # (например, контентную доставку, закоммиченную на сервере).
+  local ref unreleased
   for ref in HEAD main; do
     git rev-parse -q --verify "${ref}" >/dev/null 2>&1 || continue
-    lost="$(git rev-list --count "${tag}..${ref}")"
-    if [ "${lost}" -gt 0 ]; then
-      echo "❌ В '${ref}' ${lost} коммит(ов), которых нет в ${tag}:"
-      git log --oneline "${tag}..${ref}" | head -10
+    unreleased="$(git rev-list --count "${ref}" --not "${released_shas[@]}")"
+    if [ "${unreleased}" -gt 0 ]; then
+      echo "❌ В '${ref}' ${unreleased} коммит(ов), которых нет ни в одном теге origin:"
+      git log --oneline -10 "${ref}" --not "${released_shas[@]}"
       echo "   Деплой отбросил бы их содержимое из рабочего каталога."
       echo "   Запушь их → release.sh с ними → деплой нового тега."
       exit 1
     fi
   done
 
+  # ── Гейт: вперёд — только с развёрнутым; назад — откат ──
+  local current dropped reason="before-deploy"
+  current="$(git for-each-ref --count=1 --merged HEAD --sort=-v:refname \
+    --format='%(refname:strip=2)' 'refs/tags/v*')"
+  dropped="$(git rev-list --count "refs/tags/${tag}..HEAD")"
+  if [ "${dropped}" -gt 0 ]; then
+    if [ "$(printf '%s\n' "$tag" "$current" | sort -V | tail -n 1)" = "$tag" ]; then
+      echo "❌ Развёрнутое (${current}) не вошло в ${tag} — ${dropped} коммит(ов):"
+      git log --oneline -10 "refs/tags/${tag}..HEAD"
+      echo "   Срочное исправление не перенесено в main? Слей его → release.sh → деплой нового тега."
+      exit 1
+    fi
+    reason="before-rollback"
+    echo "▶ Откат: ${current} → ${tag}, уходят коммиты: ${dropped}"
+    echo "   Данные остаются как есть: docs/guides/ops/backup.md, «Правила»."
+  fi
+
   # ── 1. Остановка: бэкап и checkout без параллельной записи бота ──
   echo "▶ pm2 stop ${APP_NAME}"
   pm2 stop "$APP_NAME" || echo "   (не запущен — продолжаем)"
 
   # ── 2. Бэкап данных — ВСЕГДА перед обновлением ──
-  echo "▶ Бэкап данных (before-deploy)"
-  bash scripts/backup.sh before-deploy
+  echo "▶ Бэкап данных (${reason})"
+  bash scripts/backup.sh "$reason"
 
   # ── 3. Checkout тега ──
   echo "▶ git checkout ${tag}"
-  git checkout --quiet "$tag"
+  # Полное имя: ветка с именем тега не должна развернуться вместо него
+  git checkout --quiet "refs/tags/${tag}"
   echo "   Развёрнута версия: $(git describe --tags)"
 
   # ── 4. Зависимости ──
@@ -117,7 +144,7 @@ main() {
   echo "✅ Деплой ${tag} завершён. Отправь боту тестовое сообщение:"
   echo "   — старые кнопки должны работать (сессии пережили рестарт);"
   echo "   — при проблемах: bash scripts/deploy.sh <предыдущая версия>"
-  echo "     (бэкап перед этим деплоем: $(ls -td data/backup/*-before-deploy 2>/dev/null | head -1))"
+  echo "     (бэкап перед этим деплоем: $(ls -td data/backup/*-"$reason" 2>/dev/null | head -1))"
 }
 
 # main вызывается последней строкой: к этому моменту bash уже дочитал весь
