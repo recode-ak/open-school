@@ -12,7 +12,9 @@
 #      версия ещё развёрнутого кода: снимок для отката)
 #   4. git checkout vX.Y.Z — деплой по тегу, не по main
 #   5. bun install --frozen-lockfile
-#   6. Запуск всех app pm2.config.cjs (delete → start → save) + smoke-check
+#   6. Запуск всех app pm2.config.cjs (delete — до checkout, start, save)
+#      + smoke-check
+# Сбой после остановки: бот лежит, скрипт печатает, что делать.
 #
 # Запуск — по конфигу, а не `pm2 restart <имя>`: restart по имени берёт
 # сохранённые в pm2 args и не видит смены пути точки входа в новом теге.
@@ -20,14 +22,14 @@
 # Релиз с миграцией данных выкатывается по своему документу выкатки:
 # миграции идут между checkout и запуском, скрипт их не делает.
 #
-# Откат — та же команда с версией старше развёрнутой:
-#   bash scripts/deploy.sh <предыдущая версия>
-#   Возвращается только код, данные остаются как есть; снимок —
-#   before-rollback. Что снять до отката и когда нужен снимок данных —
+# Откат — версия старше развёрнутой, только с флагом:
+#   bash scripts/deploy.sh <предыдущая версия> --rollback
+#   Живые данные остаются как есть (контент курсов — из тега); снимок —
+#   before-rollback. Что снять ДО отката и когда нужен снимок данных —
 #   docs/guides/ops/backup.md, «Правила».
 #   После отката здесь лежит deploy.sh старого тега. Если он откатывать не
 #   умеет (v0.30.0 и старше), следующий откат — скриптом новой версии:
-#     bash <(git show v<новая>:scripts/deploy.sh) <версия>
+#     bash <(git show v<новая>:scripts/deploy.sh) <версия> --rollback
 #
 # После деплоя: отправь боту тестовое сообщение и нажми кнопку старого
 # экрана — диалог должен продолжиться (персистентность сессий).
@@ -39,11 +41,23 @@ set -euo pipefail
 
 APP_NAME="o-school-bot" # имя приложения из pm2.config.cjs
 
+# Сбой между остановкой и запуском: сам бота не поднимает — после checkout
+# код и зависимости могут не сойтись.
+report_stopped() {
+  echo ""
+  echo "❌ Выкатка сорвалась: бот ОСТАНОВЛЕН, код — $(git describe --tags)."
+  echo "   Устрани причину выше и повтори ту же команду."
+}
+
 main() {
-  local version="${1:-}"
+  local version="${1:-}" flag="${2:-}"
   if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "❌ Укажи версию (тег без 'v'): bash scripts/deploy.sh 0.1.0"
     echo "   Список тегов: git fetch --tags && git tag -l | sort -V"
+    exit 1
+  fi
+  if [ $# -gt 2 ] || [[ -n "$flag" && "$flag" != "--rollback" ]]; then
+    echo "❌ Не понимаю: ${*:2}. После версии бывает только --rollback."
     exit 1
   fi
 
@@ -67,6 +81,7 @@ main() {
   git fetch origin --tags --prune
   local released
   released="$(git ls-remote --tags --refs origin 'refs/tags/v*')"
+  released="$(grep -E '/v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$released" || true)"
   if [[ "${released}"$'\n' != *$'\t'"refs/tags/${tag}"$'\n'* ]]; then
     echo "❌ Тег ${tag} не найден в origin. Сначала сделай релиз локально (scripts/release.sh)."
     exit 1
@@ -90,24 +105,40 @@ main() {
     fi
   done
 
-  # ── Гейт: вперёд — только с развёрнутым; назад — откат ──
-  local current dropped reason="before-deploy"
-  current="$(git for-each-ref --count=1 --merged HEAD --sort=-v:refname \
-    --format='%(refname:strip=2)' 'refs/tags/v*')"
-  dropped="$(git rev-list --count "refs/tags/${tag}..HEAD")"
-  if [ "${dropped}" -gt 0 ]; then
-    if [ "$(printf '%s\n' "$tag" "$current" | sort -V | tail -n 1)" = "$tag" ]; then
-      echo "❌ Развёрнутое (${current}) не вошло в ${tag} — ${dropped} коммит(ов):"
-      git log --oneline -10 "refs/tags/${tag}..HEAD"
-      echo "   Срочное исправление не перенесено в main? Слей его → release.sh → деплой нового тега."
-      exit 1
+  # ── Гейт: вперёд — только с развёрнутым, назад — только с --rollback ──
+  local current="" name dropped newest
+  while read -r name; do
+    if git merge-base --is-ancestor "refs/tags/${name}" HEAD; then
+      current="$name"
+      break
     fi
+  done < <(sed 's|.*refs/tags/||' <<<"$released" | sort -rV)
+  dropped="$(git rev-list --count "refs/tags/${tag}..HEAD")"
+  newest="$(printf '%s\n' "$tag" "$current" | sort -V | tail -n 1)"
+  if [ "$newest" = "$tag" ] && [ "$dropped" -gt 0 ]; then
+    echo "❌ Развёрнутое (${current}) не вошло в ${tag} — ${dropped} коммит(ов):"
+    git log --oneline -10 "refs/tags/${tag}..HEAD"
+    echo "   Срочное исправление не перенесено в main? Слей его → release.sh → деплой нового тега."
+    exit 1
+  fi
+  if [ "$newest" != "$tag" ] && [ -z "$flag" ]; then
+    echo "❌ ${tag} старше развёрнутой ${current}: это откат, уйдут коммиты: ${dropped}."
+    echo "   Сначала — что снять до отката: docs/guides/ops/backup.md, «Правила»."
+    echo "   Затем: bash scripts/deploy.sh ${version} --rollback"
+    exit 1
+  fi
+  if [ "$newest" = "$tag" ] && [ "$tag" != "$current" ] && [ -n "$flag" ]; then
+    echo "❌ ${tag} новее развёрнутой ${current}: это не откат, убери --rollback."
+    exit 1
+  fi
+  local reason="before-deploy"
+  if [ -n "$flag" ]; then
     reason="before-rollback"
     echo "▶ Откат: ${current} → ${tag}, уходят коммиты: ${dropped}"
-    echo "   Данные остаются как есть: docs/guides/ops/backup.md, «Правила»."
   fi
 
   # ── 1. Остановка: бэкап и checkout без параллельной записи бота ──
+  trap report_stopped EXIT
   echo "▶ pm2 stop ${APP_NAME}"
   pm2 stop "$APP_NAME" || echo "   (не запущен — продолжаем)"
 
@@ -116,6 +147,11 @@ main() {
   bash scripts/backup.sh "$reason"
 
   # ── 3. Checkout тега ──
+  # Удаляются все app конфига (бот и старый бот o-school-moved-bot, D-DEBT-38):
+  # иначе живой процесс остался бы с аргументами прошлого тега. До checkout —
+  # по конфигу развёрнутого: app, которого в новом теге нет, не осиротеет.
+  echo "▶ pm2 delete pm2.config.cjs"
+  pm2 delete pm2.config.cjs || true
   echo "▶ git checkout ${tag}"
   # Полное имя: ветка с именем тега не должна развернуться вместо него
   git checkout --quiet "refs/tags/${tag}"
@@ -126,11 +162,9 @@ main() {
   bun install --frozen-lockfile
 
   # ── 5. Запуск по конфигу нового тега ──
-  # Удаляются все app конфига (бот и старый бот o-school-moved-bot, D-DEBT-38):
-  # иначе живой процесс остался бы с аргументами прошлого тега.
-  echo "▶ pm2 delete pm2.config.cjs → start pm2.config.cjs → save"
-  pm2 delete pm2.config.cjs || true
+  echo "▶ pm2 start pm2.config.cjs → save"
   pm2 start pm2.config.cjs --env production
+  trap - EXIT
   pm2 save
 
   # ── 6. Smoke-check ──
@@ -143,7 +177,11 @@ main() {
   echo ""
   echo "✅ Деплой ${tag} завершён. Отправь боту тестовое сообщение:"
   echo "   — старые кнопки должны работать (сессии пережили рестарт);"
-  echo "   — при проблемах: bash scripts/deploy.sh <предыдущая версия>"
+  if [ -z "$flag" ]; then
+    echo "   — при проблемах: bash scripts/deploy.sh <предыдущая версия> --rollback"
+  elif [ "$current" != "$tag" ]; then
+    echo "   — откатить ещё дальше: bash <(git show ${current}:scripts/deploy.sh) <версия> --rollback"
+  fi
   echo "     (бэкап перед этим деплоем: $(ls -td data/backup/*-"$reason" 2>/dev/null | head -1))"
 }
 

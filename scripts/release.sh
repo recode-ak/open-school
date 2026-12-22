@@ -244,7 +244,7 @@ check_hotfix_base() {
   local newest
   newest="$(git for-each-ref --count=1 --sort=-v:refname --format='%(refname:strip=2)' 'refs/tags/v[0-9]*')"
   if [ "$newest" != "$base" ]; then
-    echo "⚠️  Есть тег новее основы: ${newest}. Если на проде он, а не ${base}, выкатка станет откатом: его новое уйдёт с прода."
+    echo "⚠️  Есть тег новее основы: ${newest}. Если на проде он, а не ${base}, deploy.sh примет патч только откатом (--rollback): новое уйдёт с прода."
   fi
 
   if git rev-parse -q --verify "refs/remotes/origin/${branch}" >/dev/null &&
