@@ -9,7 +9,7 @@ import type { TestApp } from './test-app';
 
 /**
  * Человек мира: имя и id Telegram; `uuid` — запись мира данных, у гостя теста
- * её нет. `person.uuid` пакета — `testUuid(ключ)`, у школы такого человека нет.
+ * её нет, и `person.uuid` — `testUuid(ключ)`.
  */
 export type SchoolPersonData = TelegramPersonData & { readonly uuid?: string };
 

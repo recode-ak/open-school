@@ -71,7 +71,6 @@ import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
 import { DATA_FILES, JOB_RUNS_FILE, OPLOG_DIR } from './data-layout';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
-import { SequentialJobRuns } from './infra/sequential-job-runs';
 import type { Logger } from './logger';
 import type {
   OpenSchoolAppEnv,
@@ -222,8 +221,7 @@ export class OpenSchoolApp {
     this.jobRuns = new JobRunJsonRepo(`${dbDir}/${JOB_RUNS_FILE}`, logger);
     this.jobNames = dmg.modules.flatMap((m) => m.jobs.map((j) => j.name));
     this.scheduler = new InProcJobScheduler({
-      // По одному: на 09:00 и на догоне задания пишут одни и те же дела.
-      api: new SequentialJobRuns(dmg.api),
+      api: dmg.api,
       modules: dmg.modules,
       clock,
       logger,

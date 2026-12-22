@@ -69,7 +69,12 @@ describe('DevMode', () => {
     await say(second, '/clock +2d');
 
     expect(world().clockOffsetMs).toBe(3 * DAY + 3 * HOUR);
-    expect(start().clock?.()).toBe(SYSTEM_NOW + 3 * DAY + 3 * HOUR);
+    const third = start();
+    expect(third.clock?.()).toBe(SYSTEM_NOW + 3 * DAY + 3 * HOUR);
+    const status = await say(third, '/clock');
+    expect(status.kind === 'reply' && status.reply.text).toContain(
+      'сдвиг +3 д 3 ч',
+    );
   });
 
   test('колбэк сдвига — после записи сдвига, с моментом до перевода', async () => {
