@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  MemberModuleDef,
   SetDirectChannelUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
+} from '@o-scl/domain/member/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type { SchoolWorld } from '../helpers/open-school-world.types';
@@ -92,7 +92,7 @@ describe('старая кнопка в личном чате: «Кнопка у�
     // здесь он уже стоит, чтобы сравнение данных домена оставалось строгим.
     expectOk(
       await world.core.app.apiApp.dispatch(
-        UserModuleDef,
+        MemberModuleDef,
         SetDirectChannelUcDef.command({ directChannel: 'open' }),
         await world.core.app.userByTelegramId(ANDREY_TG),
         testTrace(),

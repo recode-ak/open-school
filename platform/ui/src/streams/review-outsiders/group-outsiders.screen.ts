@@ -1,3 +1,4 @@
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
   ExcludeOutsiderUcDef,
   GroupParticipantErrors,
@@ -56,7 +57,9 @@ const NoteName = v.object({
  * «Участники без основания»: организатор видит вошедших в группу студентов без
  * основания и решает по каждому — исключить или оставить. Строки — из
  * `ListGroupOutsidersUcDef` в порядке домена (давние первыми), имя — из
- * `GetUsersByIdsUcDef`, ник — из `GetTelegramNicksUcDef`; основание пересчитывает домен, экран его не выводит.
+ * `GetUsersByIdsUcDef`, ник — из `GetTelegramNicksUcDef`, пометка о закрытом
+ * личном чате — из `ListClosedChannelsUcDef`; основание пересчитывает домен,
+ * экран его не выводит.
  * «Исключить» и «Оставить» — действия строки одного списка с подтверждением:
  * пара у строки человека (D-UI-177), имя — на «Исключить». После решения
  * список перечитывается, заметка говорит, что сделано и с кем, отказ «решать
@@ -66,10 +69,15 @@ export const GroupOutsidersScreenDef = ScreenDef.define({
   name: 'groupOutsiders',
   label: 'Участники без основания',
   description:
-    'Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы. Отказ чтения ника — строки как без ника.',
+    'Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы. Отказ чтения ника — строки как без ника, отказ чтения закрытых чатов — без пометок.',
   hint: 'Реши, кого исключить из группы, а кого оставить',
   params: v.strictObject({}),
-  reads: [ListGroupOutsidersUcDef, GetUsersByIdsUcDef, GetTelegramNicksUcDef],
+  reads: [
+    ListGroupOutsidersUcDef,
+    GetUsersByIdsUcDef,
+    GetTelegramNicksUcDef,
+    ListClosedChannelsUcDef,
+  ],
   data: v.object({
     outsiders: v.pipe(
       v.array(GroupOutsiderRow),

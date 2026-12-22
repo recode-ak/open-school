@@ -34,8 +34,12 @@ import { ForwardedStreamTopics } from './forwarded-stream-topics';
  */
 export type TestActor = UserCaller<OpenSchoolSubject>;
 
-/** Учётная запись человека мира и ник, каким его знает резолвер. */
-export type TestAccount = UserView & { readonly nick?: string };
+/** Учётная запись человека мира; ник и личка — какими их знает резолвер. */
+export type TestAccount = Omit<UserView, 'directChannel'> & {
+  readonly nick?: string;
+  /** Нет — неизвестно: участник не заведён или бот о личке не знает. */
+  readonly directChannel: ReturnType<OpenSchoolSubject['directChannel']>;
+};
 
 /** От чьего имени тесты читают учётную запись человека. */
 const SYSTEM = new SystemCaller({
@@ -72,8 +76,8 @@ export interface TestApp {
    */
   userByTelegramId(telegramId: number): Promise<TestActor>;
   /**
-   * Учётная запись человека (роли, версия — чего в субъекте нет), прочитанная
-   * от системы, и его ник рядом; незнакомый — `undefined`.
+   * Учётная запись человека, прочитанная от системы, рядом его ник и личка —
+   * от резолвера; незнакомый — `undefined`.
    */
   accountOf(telegramId: number): Promise<TestAccount | undefined>;
   /** Часы приложения: по ним идут модули, задания и экраны. */
@@ -196,7 +200,11 @@ export function assembleTestApp(
         trace,
       );
       if (!account.ok) throw new Error(`Нет записи: ${account.error.code}`);
-      return { ...account.value, ...(nick === undefined ? {} : { nick }) };
+      return {
+        ...account.value,
+        directChannel: caller.user.directChannel(),
+        ...(nick === undefined ? {} : { nick }),
+      };
     },
     fixtures,
     cleanup: async () => {

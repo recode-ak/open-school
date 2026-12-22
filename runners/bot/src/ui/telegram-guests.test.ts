@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { join } from 'node:path';
 import {
+  MemberModuleDef,
   SetDirectChannelUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
+} from '@o-scl/domain/member/contract';
 import { UserCaller } from 'dmg-core';
 import { expectOk, MemoryLogger, testTrace } from 'dmg-core/testing';
 import { TestUpdates } from 'dmg-ui/tg-bot/testing';
@@ -14,10 +14,11 @@ import { TelegramGuests } from './telegram-guests';
 import type { TelegramGuestsSpec } from './telegram-guests.types';
 
 // Личное обращение человека к боту: регистрация незнакомого (от
-// системы, сырое имя и ник из Telegram), сверка ника и признака личного
-// канала знакомого (от имени самого человека), `my_chat_member` личного
-// чата. Групп класс не знает. Правила имени, ника и признака — в домене
-// (`user-name.test.ts`, `user.ar.test.ts`): здесь только проводка.
+// системы, сырое имя и ник из Telegram) и следом его личка, сверка ника и
+// признака личного канала знакомого (от имени самого человека),
+// `my_chat_member` личного чата. Групп класс не знает. Правила имени, ника и
+// признака — в домене (`user-name.test.ts`, `user.ar.test.ts`,
+// `member.ar.test.ts`): здесь только проводка.
 
 type Dispatch = TelegramGuestsSpec['api']['dispatch'];
 type Callers = TelegramGuestsSpec['callers'];
@@ -41,7 +42,6 @@ const GUEST_WORLD: WorldDefinition = {
       key: 'nicked',
       name: 'Ника',
       telegramId: NICKED,
-      roles: ['GUEST'],
       registeredAt: 'T-10d',
       nick: 'old_nick',
     },
@@ -74,11 +74,12 @@ describe('TelegramGuests', () => {
   let refusals: Map<string, { code: string; kind: string }>;
   let dispatch: ReturnType<typeof mock<Dispatch>>;
   let lookup: ReturnType<typeof mock<Callers['recognize']>>;
+  let resolve: ReturnType<typeof mock<Callers['resolve']>>;
 
   const guests = () =>
     new TelegramGuests({
       api: { dispatch },
-      callers: { recognize: lookup },
+      callers: { recognize: lookup, resolve },
       channel: CHANNEL,
       logger,
       bot: BOT,
@@ -121,7 +122,7 @@ describe('TelegramGuests', () => {
     const actor = await app.userByTelegramId(telegramId);
     expectOk(
       await app.apiApp.dispatch(
-        UserModuleDef,
+        MemberModuleDef,
         SetDirectChannelUcDef.command({ directChannel: 'blocked' }),
         actor,
         testTrace(),
@@ -147,6 +148,9 @@ describe('TelegramGuests', () => {
     lookup = mock<Callers['recognize']>((telegramId, trace) =>
       app.callers.recognize(telegramId, trace),
     );
+    resolve = mock<Callers['resolve']>((uuid, trace) =>
+      app.callers.resolve(uuid, trace),
+    );
   });
 
   afterEach(async () => {
@@ -154,19 +158,62 @@ describe('TelegramGuests', () => {
   });
 
   describe('регистрация незнакомого', () => {
-    test('текст в личном чате — зарегистрирован с именем из Telegram одним вызовом и одним чтением', async () => {
+    test('текст в личном чате — зарегистрирован с именем из Telegram, следом личка от него самого; поиск по номеру один', async () => {
       await guests().register(updates.text(NEWCOMER, 'привет'));
 
-      expect((await found(NEWCOMER))?.name).toBe('Тест');
-      expect(ucs()).toEqual(['registerByTelegram']);
+      const newcomer = await found(NEWCOMER);
+      expect(newcomer?.name).toBe('Тест');
+      expect(newcomer?.directChannel).toBe('open');
+      expect(ucs()).toEqual(['registerByTelegram', 'setDirectChannel']);
+      expect(callerUuid('setDirectChannel')).toBe(newcomer?.uuid);
       expect(lookup).toHaveBeenCalledTimes(1);
+      expect(resolve.mock.calls.map(([uuid]) => uuid)).toEqual([
+        newcomer?.uuid,
+      ]);
+    });
+
+    test('личка отклонена — человек зарегистрирован, warn с кодом без данных; следующее сообщение её допишет', async () => {
+      refusals.set('setDirectChannel', conflict.error);
+      const register = guests();
+
+      await register.register(updates.text(NEWCOMER, 'привет'));
+
+      expect((await found(NEWCOMER))?.name).toBe('Тест');
+      expect((await found(NEWCOMER))?.directChannel).toBeUndefined();
+      const warns = logger.records.filter((r) => r.level === 'warn');
+      expect(warns).toHaveLength(1);
+      expect(JSON.stringify(warns)).toContain('setDirectChannel');
+      expect(JSON.stringify(warns)).toContain('VERSION_CONFLICT');
+      expect(JSON.stringify(logger.records)).not.toContain(String(NEWCOMER));
+      expect(logger.records.filter((r) => r.level === 'error')).toEqual([]);
+
+      refusals.clear();
+      dispatch.mockClear();
+      await register.register(updates.text(NEWCOMER, 'ещё раз'));
+
+      expect(ucs()).toEqual(['setDirectChannel']);
+      expect((await found(NEWCOMER))?.directChannel).toBe('open');
+    });
+
+    test('сбой чтения человека после регистрации — он зарегистрирован, error без данных, без броска', async () => {
+      resolve.mockImplementation(async () => {
+        throw new TypeError(`чтение ${NEWCOMER} недоступно`);
+      });
+
+      await guests().register(updates.text(NEWCOMER, 'привет'));
+
+      expect(await found(NEWCOMER)).toBeDefined();
+      expect(ucs()).toEqual(['registerByTelegram']);
+      const errors = logger.records.filter((r) => r.level === 'error');
+      expect(errors).toHaveLength(1);
+      expect(JSON.stringify(logger.records)).not.toContain(String(NEWCOMER));
     });
 
     test('нажатие кнопки — тоже зарегистрирован', async () => {
       await guests().register(updates.press(NEWCOMER, 'ab12', 1));
 
       expect(await found(NEWCOMER)).toBeDefined();
-      expect(ucs()).toEqual(['registerByTelegram']);
+      expect(ucs()).toEqual(['registerByTelegram', 'setDirectChannel']);
     });
 
     test.each([
@@ -208,7 +255,11 @@ describe('TelegramGuests', () => {
 
       await guests().register(updates.text(NEWCOMER, 'привет'));
 
-      expect(ucs()).toEqual(['registerByTelegram', 'registerByTelegram']);
+      expect(ucs()).toEqual([
+        'registerByTelegram',
+        'registerByTelegram',
+        'setDirectChannel',
+      ]);
       expect(await recordsOf(NEWCOMER)).toBe(1);
       expect(logger.records.filter((r) => r.level === 'error')).toEqual([]);
     });

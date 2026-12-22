@@ -84,7 +84,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '11111111-1111-1111-1111-111111111111',
       name: 'Гость',
       telegramId: 1001,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
     {
@@ -92,7 +91,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '22222222-2222-2222-2222-222222222222',
       name: 'Кандидат',
       telegramId: 1002,
-      roles: ['SUBSCRIBER'],
       registeredAt: 'T-80d',
     },
     {
@@ -100,7 +98,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '33333333-3333-3333-3333-333333333333',
       name: 'Андрей',
       telegramId: 1003,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
     {
@@ -108,7 +105,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '44444444-4444-4444-4444-444444444444',
       name: 'Алексей',
       telegramId: 1004,
-      roles: ['MENTOR', 'AUTHOR'],
+      author: true,
       registeredAt: 'T-90d',
     },
     {
@@ -116,7 +113,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '55555555-5555-5555-5555-555555555555',
       name: 'Администратор',
       telegramId: 1005,
-      roles: ['ADMIN'],
+      admin: true,
       registeredAt: 'T-90d',
     },
     {
@@ -124,7 +121,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '66666666-6666-6666-6666-666666666666',
       name: 'Автор курсов',
       telegramId: 1006,
-      roles: ['AUTHOR'],
+      author: true,
       registeredAt: 'T-90d',
     },
     {
@@ -132,7 +129,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: 'ae00f3f6-1392-4b98-b178-41c27e794b7f',
       name: 'Бот-админ',
       telegramId: 8781337572,
-      roles: ['ADMIN'],
+      admin: true,
       registeredAt: 'T-90d',
     },
     {
@@ -140,7 +137,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '77777777-7777-4777-8777-777777777777',
       name: 'Марина',
       telegramId: 1007,
-      roles: ['GUEST'],
       registeredAt: 'T-40d',
     },
     {
@@ -148,7 +144,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '88888888-8888-4888-8888-888888888888',
       name: 'Олег',
       telegramId: 1008,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
     {
@@ -156,7 +151,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '99999999-9999-4999-8999-999999999999',
       name: 'Виктор',
       telegramId: 1009,
-      roles: ['MENTOR'],
       registeredAt: 'T-90d',
     },
     {
@@ -166,7 +160,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e',
       name: 'Ольга',
       telegramId: 1099,
-      roles: ['SUBSCRIBER'],
       registeredAt: 'T-90d',
     },
     {
@@ -174,7 +167,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: 'aaaa0001-0000-4000-8000-000000000001',
       name: 'Дмитрий',
       telegramId: 100000011,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
     {
@@ -182,7 +174,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: 'aaaa0002-0000-4000-8000-000000000002',
       name: 'Иван',
       telegramId: 100000012,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
     {
@@ -190,7 +181,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '10101010-1010-4010-8010-101010101010',
       name: 'Данияр',
       telegramId: 1010,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
     {
@@ -198,7 +188,6 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '10111011-1011-4011-8011-101110111011',
       name: 'Руслан',
       telegramId: 1011,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
   ],

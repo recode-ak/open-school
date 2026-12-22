@@ -34,7 +34,6 @@
 | TST-06 | `bun run check` и `bun run arch:check` |
 | TST-08 | лишние тесты — признаки Б-n [каталога](../../roadmap/debt/README.md) § 3.1; что и на каком уровне проверять — пирамида пакета (`testing.md`); каждое удаление — строкой «что защищал → где покрыто / почему не нужно» |
 | TST-09 | тесты `*.ui-app.test.ts`, `*.scode.test.ts`, `*.ncode.test.ts` не читают Def как данные (`…Def.entries`, `.outcomes`, `.actions`, `.screens`, `.stories`, `.notifications`, `.modules`, `.params`, `.leads`, `.normalize`, `Object.keys/values/entries(…Def`, `ids.screen/story/notification(`; `…Def.at(…)` открыт) — `UiAppTestScanner`; остальное TST-09 (состав, `callers`, метки, переходы) — снимок `docs/state/` и ревью, признаки Б-7, Б-21, Б-22 — [каталог](../../roadmap/debt/README.md) § 3.1 |
-| D-OS-12 | роль MENTOR записи (`.isMentor()` или ссылка `.isMentor` — вызов с аргументом не в счёт; `.hasRole(…)`/`.roles.includes(…)` с литералом `MENTOR`) вне `platform/domain/src/user/`, тестов и комментариев — `MentorRoleScanner` |
 | D-OS-20 | одинаковый строковый литерал или кусок шаблона с кириллицей от 12 знаков в двух и более местах из `frontend/<m>/chat/src` и `frontend/app/src` (без тестов, комментариев, импортов; у шаблона с подстановкой — каждый статический кусок, знаки у разреза сняты); известные копии — список `KNOWN_TEXT_COPIES` (текст и модули) с записью долга, известный текст в другом наборе модулей и снятая копия в списке — тоже нарушения — `TextCopyScanner` |
 
 Тестирование бота — [ui-module.md](./ui-module.md) § 3 и [test-worlds.md](../testing/test-worlds.md).

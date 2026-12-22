@@ -1,4 +1,10 @@
-import { OpenSchoolSubject } from '@o-scl/domain/member/contract';
+import {
+  GetMemberUcDef,
+  MemberErrors,
+  MemberModuleDef,
+  type MemberView,
+  OpenSchoolSubject,
+} from '@o-scl/domain/member/contract';
 import {
   GetUserAccountUcDef,
   GetUserByTelegramIdUcDef,
@@ -19,7 +25,7 @@ import type { RecognizedPerson } from './open-school-caller-resolver.types';
 import type { SchoolRoster } from './school/school-roster';
 
 /**
- * Откуда вызов `user.getUserAccount` при разборе вызывающего (D-51): UC
+ * Откуда вызовы `user` и `member` при разборе вызывающего (D-51): эти UC —
  * только для системы, резолвер — вход корня сборки.
  */
 const RESOLVER: OperationRef = {
@@ -30,11 +36,12 @@ const RESOLVER: OperationRef = {
 
 /**
  * Резолвер `Caller` приложения: идентичность из транспорта →
- * человек на входе. Пользователя читает модуль `user` от системы; субъект —
- * `OpenSchoolSubject` (D-OS-24) из учётной записи и списка школы, в обоих
- * входах. Нет идентичности или пользователя нет — гость; прочий отказ UC —
- * исключение (ERR-01): тихий гость спрятал бы дефект транспорта или
- * конфигурации за отказом в правах.
+ * человек на входе. Пользователя читает модуль `user`, участника — `member`,
+ * оба от системы; субъект — `OpenSchoolSubject` (D-OS-24) из них и списка
+ * школы, в обоих входах. Нет идентичности или пользователя нет — гость;
+ * участника нет — человек без ролей платформы. Прочий отказ UC — исключение
+ * (ERR-01): тихий гость или человек без роли спрятал бы дефект транспорта,
+ * данных или конфигурации за отказом в правах.
  */
 export class OpenSchoolCallerResolver {
   private readonly system = new SystemCaller<OpenSchoolSubject>(RESOLVER);
@@ -56,7 +63,7 @@ export class OpenSchoolCallerResolver {
       trace,
     );
     return res.ok
-      ? this.personOf(res.value)
+      ? this.personOf(res.value, trace)
       : this.guestOf(res.error, 'user.getUserAccount');
   }
 
@@ -71,7 +78,7 @@ export class OpenSchoolCallerResolver {
 
   /**
    * Кто пишет боту: вызывающий и ник его записи одним чтением
-   * `user.getUserByTelegramId` от системы.
+   * `user.getUserByTelegramId` от системы; участник — ещё одним.
    */
   async recognize(telegramId: number, trace: Trace): Promise<RecognizedPerson> {
     const res = await this.api.dispatch(
@@ -84,17 +91,39 @@ export class OpenSchoolCallerResolver {
       return { caller: this.guestOf(res.error, 'user.getUserByTelegramId') };
     }
     const { account, nick } = res.value;
-    const caller = this.personOf(account);
+    const caller = await this.personOf(account, trace);
     return nick === undefined ? { caller } : { caller, nick };
   }
 
-  /** Человек по учётной записи и списку школы. */
-  private personOf(account: UserView): UserCaller<OpenSchoolSubject> {
+  /** Человек по учётной записи, участнику и списку школы. */
+  private async personOf(
+    account: UserView,
+    trace: Trace,
+  ): Promise<UserCaller<OpenSchoolSubject>> {
     return new UserCaller(
       OpenSchoolSubject.of({
         account,
+        member: await this.memberOf(account.uuid, trace),
         school: this.roster.rolesOf(account.uuid),
       }),
+    );
+  }
+
+  /** Участник человека: `NOT_FOUND` → не заведён, прочий отказ — исключение. */
+  private async memberOf(
+    uuid: string,
+    trace: Trace,
+  ): Promise<MemberView | undefined> {
+    const res = await this.api.dispatch(
+      MemberModuleDef,
+      GetMemberUcDef.command({ uuid }),
+      this.system,
+      trace,
+    );
+    if (res.ok) return res.value;
+    if (res.error.code === MemberErrors.NOT_FOUND.code) return undefined;
+    throw new Error(
+      `Резолвер Caller: member.getMember вернул ${res.error.code}`,
     );
   }
 

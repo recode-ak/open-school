@@ -23,21 +23,25 @@ import { SettlingApps } from './settling-apps';
 
 const at = Date.UTC(2026, 5, 1, 10);
 
-/** Люди: роли записи — здесь, менторы и организаторы школы — портом `school`. */
-const ROLES = {
-  администратор: ['ADMIN'],
-  автор: ['AUTHOR'],
-  'ментор школы': ['GUEST'],
-  'организатор школы': ['GUEST'],
-  'роль MENTOR только в записи': ['MENTOR'],
-  'обычный человек': ['GUEST'],
+/**
+ * Люди: поля записи человека — здесь, роль автора — записью участника, менторы
+ * и организаторы школы — портом `school`. «Роль MENTOR только в записи» —
+ * запись прежнего вида.
+ */
+const RECORDS = {
+  администратор: { admin: true },
+  автор: {},
+  'ментор школы': {},
+  'организатор школы': {},
+  'роль MENTOR только в записи': { roles: ['MENTOR'] },
+  'обычный человек': {},
 } as const;
 
-type Person = keyof typeof ROLES;
+type Person = keyof typeof RECORDS;
 type Who = Person | 'гость';
 type Answer = 'успех' | 'ACCESS_DENIED' | 'UNAUTHORIZED';
 
-const PEOPLE = Object.keys(ROLES) as Person[];
+const PEOPLE = Object.keys(RECORDS) as Person[];
 const uuidOf = (person: Person) => testUuid(`person:${person}`);
 
 /** Посторонний: автор модуля и владелец анкет — никто из вызывающих. */
@@ -58,15 +62,18 @@ const step = (uuid: string, status: 'published' | 'draft') => ({
   createdAt: at,
 });
 
-/** Файлы данных: люди и опубликованный модуль с двумя шагами. */
+/** Файлы данных: люди, участники и опубликованный модуль с двумя шагами. */
 const FILES = {
   'users/users.json': PEOPLE.map((person, i) => ({
     uuid: uuidOf(person),
     name: `Человек ${i + 1}`,
     telegramId: i + 1,
-    roles: ROLES[person],
     createdAt: at,
+    ...RECORDS[person],
   })),
+  'members/members.json': [
+    { uuid: uuidOf('автор'), roles: ['AUTHOR'], createdAt: at },
+  ],
   'courses/modules.json': [
     {
       uuid: MODULE,

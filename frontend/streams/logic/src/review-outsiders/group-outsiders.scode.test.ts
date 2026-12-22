@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
   ExcludeOutsiderUcDef,
   GroupParticipantErrors,
@@ -25,7 +26,8 @@ import { refuse, subjectContext } from '../streams-world.test-kit';
 // Экран «Участники без основания» (UI-38): строки — ответ
 // `listGroupOutsiders` в его порядке (давние первыми — порядок домена, экран
 // не пересортировывает), имя — одним чтением `getUsersByIds`, ник — одним
-// чтением `getTelegramNicks`. Два
+// чтением `getTelegramNicks`, пометка «личный чат закрыт» — одним чтением
+// `listClosedChannels`. Два
 // действия строки на одном списке `outsiders` (пара у строки, D-UI-177):
 // «🚪 Исключить: <имя>» (до 44 знаков) и «✅ Оставить». Вход — только
 // `participantId`, подтверждение обязательно. Решение оставляет на том же
@@ -166,46 +168,59 @@ describe('«Участники без основания» — данные', ()
     expect(rowsOf(screen).every((row) => row.name === undefined)).toBe(true);
   });
 
-  test.each([
-    ['закрыт (blocked)', 'blocked', true],
-    ['открыт (open)', 'open', false],
-    ['признака нет', undefined, false],
-  ] as const)(
-    'личный чат %s — directClosed у строки',
-    async (_, directChannel, directClosed) => {
-      const kit = new GroupWorld()
-        .withOutsiders(OUTSIDER_ONE)
-        .withPerson(
-          OUTSIDER_ONE.userId,
-          OUTSIDER_ONE_NAME,
-          OUTSIDER_ONE_NICK,
-          directChannel,
-        )
-        .kit();
+  test('список пуст — данные без строк, действия «Исключить» и «Оставить» скрыты; профили не читаются', async () => {
+    const kit = new GroupWorld().kit();
 
-      const screen = await open(kit);
+    const screen = await open(kit);
 
-      expect(rowsOf(screen)[0]?.directClosed).toBe(directClosed);
-    },
-  );
+    expect(screen.view().data).toStrictEqual({ outsiders: [] });
+    expect(actionNames(screen)).toEqual([]);
+    expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
+    expect(callsOf(kit, 'listClosedChannels')).toEqual([]);
+  });
+});
 
-  test('закрыт чат только у одного из двух — directClosed только у его строки', async () => {
+describe('«Участники без основания» — личный чат закрыт', () => {
+  test('закрыт у второго из двух — directClosed только у его строки', async () => {
+    const kit = world().withClosedChannel(OUTSIDER_TWO.userId).kit();
+
+    const screen = await open(kit);
+
+    expect(rowsOf(screen).map((row) => row.directClosed)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  test('закрытые читаются одним listClosedChannels — тем же списком uuid, что и профили', async () => {
+    const kit = world().kit();
+
+    await open(kit);
+
+    expect(
+      callsOf(kit, 'listClosedChannels').map((call) => call.input),
+    ).toEqual([{ userIds: [OUTSIDER_ONE.userId, OUTSIDER_TWO.userId] }]);
+  });
+
+  test('чат закрыт, а профиля нет — строка без пометки', async () => {
     const kit = new GroupWorld()
       .withOutsiders(OUTSIDER_ONE, OUTSIDER_TWO)
-      .withPerson(OUTSIDER_ONE.userId, OUTSIDER_ONE_NAME, undefined, 'blocked')
-      .withPerson(OUTSIDER_TWO.userId, OUTSIDER_TWO_NAME, undefined, 'open')
+      .withPerson(OUTSIDER_TWO.userId, OUTSIDER_TWO_NAME)
+      .withClosedChannel(OUTSIDER_ONE.userId)
+      .withClosedChannel(OUTSIDER_TWO.userId)
       .kit();
 
     const screen = await open(kit);
 
     expect(rowsOf(screen).map((row) => row.directClosed)).toEqual([
-      true,
       false,
+      true,
     ]);
   });
 
-  test('отказ getUsersByIds — directClosed false у всех строк', async () => {
-    const kit = world().kit();
+  test('отказ getUsersByIds — без пометки и у того, чей чат закрыт', async () => {
+    const kit = world().withClosedChannel(OUTSIDER_ONE.userId).kit();
     kit.ucs.answer(
       GetUsersByIdsUcDef,
       refuse(
@@ -221,15 +236,25 @@ describe('«Участники без основания» — данные', ()
     ]);
   });
 
-  test('список пуст — данные без строк, действия «Исключить» и «Оставить» скрыты; профили не читаются', async () => {
-    const kit = new GroupWorld().kit();
+  test('отказ listClosedChannels — строки с именами и без пометок, экран открыт', async () => {
+    const kit = world().withClosedChannel(OUTSIDER_ONE.userId).kit();
+    kit.ucs.answer(
+      ListClosedChannelsUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
 
     const screen = await open(kit);
 
-    expect(screen.view().data).toStrictEqual({ outsiders: [] });
-    expect(actionNames(screen)).toEqual([]);
-    expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
-    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
+    expect(screen.view().status).toBe('ready');
+    expect(rowsOf(screen).map((row) => row.name)).toEqual([
+      OUTSIDER_ONE_NAME,
+      OUTSIDER_TWO_NAME,
+    ]);
+    expect(rowsOf(screen).map((row) => row.directClosed)).toEqual([
+      false,
+      false,
+    ]);
+    expect(kit.faults).toEqual([]);
   });
 });
 

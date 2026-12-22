@@ -23,6 +23,7 @@ import { DATA_FILES } from '@o-scl/assembly';
 import { Api } from 'grammy';
 import { MovedAudience } from '../src/moved-audience';
 import type {
+  AudienceMember,
   AudienceQuestionnaire,
   AudienceStudent,
   AudienceUser,
@@ -42,7 +43,7 @@ const dbDir = resolve(process.env.DB_DIR || './data');
 const start = new MovedBotStart(process.env);
 const tokens = start.tokens();
 
-/** Список записей файла данных; файла нет — пусто (кроме пользователей). */
+/** Список записей файла данных; обязательного файла нет — отказ, прочего — пусто. */
 async function records<T>(file: string, required: boolean): Promise<T[]> {
   const handle = Bun.file(join(dbDir, file));
   if (!(await handle.exists())) {
@@ -54,6 +55,8 @@ async function records<T>(file: string, required: boolean): Promise<T[]> {
 
 const audience = new MovedAudience({
   users: await records<AudienceUser>(DATA_FILES.user, true),
+  // Без файла участников «закрытых нет» — неправда: написали бы заблокировавшим.
+  members: await records<AudienceMember>(DATA_FILES.member, true),
   students: await records<AudienceStudent>(DATA_FILES.student, false),
   questionnaires: await records<AudienceQuestionnaire>(
     DATA_FILES.questionnaire,

@@ -22,7 +22,6 @@ const sampleWorldDef1: WorldDefinition = {
       key: 'u1',
       name: 'Пользователь 1',
       telegramId: 1001,
-      roles: ['MENTOR'],
       registeredAt: 'T-10d',
     },
   ],

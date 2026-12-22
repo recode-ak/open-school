@@ -538,6 +538,9 @@ export function buildWorldState(
   const state: WorldState = {
     users,
     members,
+    schoolMentorIds: (def.mentors ?? []).flatMap(
+      (key) => userUuidByKey.get(key) ?? [],
+    ),
     streams,
     students,
     groupParticipants,

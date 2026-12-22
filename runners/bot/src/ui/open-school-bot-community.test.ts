@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { TEST_SCHOOL } from '@o-scl/assembly';
+import { DATA_FILES, TEST_SCHOOL } from '@o-scl/assembly';
 import { MemoryLogger } from 'dmg-core/testing';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
 import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
@@ -8,14 +8,13 @@ import { FileConversationStore } from './file-conversation-store';
 import { OpenSchoolBot } from './open-school-bot';
 
 // Группа сообщества на сборке `OpenSchoolBot`: бот в ней ничего не делает —
-// ни ролей, ни записей, ни сообщений. Роли по фикстурам мира: 1001 GUEST,
-// 1002 SUBSCRIBER (роль остаётся в данных, но сигнал её не меняет).
+// ни записей, ни сообщений. Люди мира — 1001 и 1002: оба известны боту.
 
 /** id бота в апдейтах `TestUpdates.botAdded/botRemoved` (`TEST_UPDATES.botId`). */
 const BOT = 7_350_007_777;
 const COMMUNITY = TEST_SCHOOL.communityGroup.id;
 const GUEST = 1001;
-const SUBSCRIBER = 1002;
+const CANDIDATE = 1002;
 
 describe('OpenSchoolBot: группа сообщества', () => {
   let app: TestApp;
@@ -23,10 +22,14 @@ describe('OpenSchoolBot: группа сообщества', () => {
   let api: MemoryBotApi;
   let bot: OpenSchoolBot;
 
-  const viewOf = async (telegramId: number) => {
-    const account = await app.accountOf(telegramId);
-    if (account === undefined) throw new Error('нет пользователя');
-    return account;
+  /** Записи людей и участников с диска — с версиями: лишняя запись видна. */
+  const recordsNow = async () => {
+    const read = (file: string) =>
+      Bun.file(join(app.fixtures.dbDir, file)).text();
+    return {
+      users: await read(DATA_FILES.user),
+      members: await read(DATA_FILES.member),
+    };
   };
 
   beforeEach(async () => {
@@ -59,14 +62,17 @@ describe('OpenSchoolBot: группа сообщества', () => {
       'заявка на вступление',
       (user: number) => updates.joinRequest(COMMUNITY, user),
     ],
-  ])('%s — роли и версия записи те же, бот молчит', async (_, make) => {
-    const before = [await viewOf(GUEST), await viewOf(SUBSCRIBER)];
+  ])('%s — записи человека и участника те же, бот молчит', async (_, make) => {
+    // Оба — люди мира: иначе сравнение ничего бы не держало.
+    await app.userByTelegramId(GUEST);
+    await app.userByTelegramId(CANDIDATE);
+    const before = await recordsNow();
 
     await bot.receive(make(GUEST));
-    await bot.receive(make(SUBSCRIBER));
+    await bot.receive(make(CANDIDATE));
     await bot.settled();
 
-    expect([await viewOf(GUEST), await viewOf(SUBSCRIBER)]).toEqual(before);
+    expect(await recordsNow()).toEqual(before);
     expect(api.journal.filter((call) => call.method === 'sendMessage')).toEqual(
       [],
     );

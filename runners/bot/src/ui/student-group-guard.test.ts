@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import {
+  MemberModuleDef,
   SetDirectChannelUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
+} from '@o-scl/domain/member/contract';
 import { expectOk, MemoryLogger, testTrace } from 'dmg-core/testing';
 import { TelegramMessenger } from 'dmg-ui/tg-bot';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
@@ -114,7 +114,7 @@ describe('StudentGroupGuard', () => {
     const actor = await app.userByTelegramId(telegramId);
     expectOk(
       await app.apiApp.dispatch(
-        UserModuleDef,
+        MemberModuleDef,
         SetDirectChannelUcDef.command({ directChannel: 'blocked' }),
         actor,
         testTrace(),

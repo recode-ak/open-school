@@ -6,7 +6,7 @@ import type { ServerContext } from 'dmg-ui/server';
 
 export type TelegramGuestsSpec = {
   readonly api: Pick<ApiApp<Identified>, 'dispatch'>;
-  readonly callers: Pick<OpenSchoolCallerResolver, 'recognize'>;
+  readonly callers: Pick<OpenSchoolCallerResolver, 'recognize' | 'resolve'>;
   readonly channel: string;
   readonly logger: ServerContext['logger'];
   /** id бота проекта: личный `my_chat_member` читается только про него. */

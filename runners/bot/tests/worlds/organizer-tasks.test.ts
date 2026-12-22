@@ -75,9 +75,7 @@ describe('Мир organizer-tasks: проверка и реестр', () => {
   it('участник без основания с ролью школы — отказ', () => {
     const bad: WorldDefinition = {
       ...ORGANIZER_TASKS_WORLD,
-      persons: (ORGANIZER_TASKS_WORLD.persons ?? []).map((p) =>
-        p.key === 'askar' ? { ...p, roles: ['MENTOR'] } : p,
-      ),
+      mentors: [...(ORGANIZER_TASKS_WORLD.mentors ?? []), 'askar'],
     };
 
     const result = checkWorld(bad, { logger: () => {} });
@@ -87,6 +85,24 @@ describe('Мир organizer-tasks: проверка и реестр', () => {
       'OUTSIDER_HAS_SCHOOL_ROLE',
     );
   });
+
+  it.each([{ admin: true }, { author: true }] as const)(
+    'участник без основания — администратор или автор (%o) — отказ',
+    (flag) => {
+      const bad: WorldDefinition = {
+        ...ORGANIZER_TASKS_WORLD,
+        persons: (ORGANIZER_TASKS_WORLD.persons ?? []).map((p) =>
+          p.key === 'askar' ? { ...p, ...flag } : p,
+        ),
+      };
+
+      const result = checkWorld(bad, { logger: () => {} });
+
+      expect(result.violations.map((v) => v.code)).toContain(
+        'OUTSIDER_HAS_SCHOOL_ROLE',
+      );
+    },
+  );
 
   it('запись участника о человеке, которого нет в мире, — отказ', () => {
     const bad: WorldDefinition = {

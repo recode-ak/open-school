@@ -1,7 +1,7 @@
 /**
  * Контрактные проверки архитектуры (TST-06): граф Def, слои, единицы выноса,
- * долг, код UI, чтение роли MENTOR, тесты `*.ui-app.test.ts` и копии текстов
- * между фронт-модулями (D-OS-20).
+ * долг, код UI, тесты `*.ui-app.test.ts` и копии текстов между фронт-модулями
+ * (D-OS-20).
  * Запуск — `bun run arch:check`, код выхода 1 при нарушениях.
  * @see docs/guides/architecture/naming.md
  */
@@ -14,7 +14,6 @@ import {
   reportArchCheck,
 } from 'dmg-core/arch';
 import { DEBT_MD, DomainArch } from './domain-arch';
-import { MentorRoleScanner } from './mentor-role-scanner';
 import { TextCopyScanner } from './text-copy-scanner';
 import { UiAppTestScanner } from './ui-app-test-scanner';
 import { UiCodeScanner } from './ui-code-scanner';
@@ -64,9 +63,8 @@ async function runnerPackages(root: string): Promise<Record<string, string>> {
 
 /**
  * Проверки проекта сверх `ArchChecker`: поля записей долга, код UI (D-OS-7),
- * чтение роли MENTOR записи (D-OS-12), тесты приложения UI, кода экрана и
- * уведомления (TST-09), копии текстов (D-OS-20). Читают исходники раскладки
- * долга. Возвращает строки нарушений.
+ * тесты приложения UI, кода экрана и уведомления (TST-09), копии текстов
+ * (D-OS-20). Читают исходники раскладки долга. Возвращает строки нарушений.
  */
 export async function runProjectChecks(root = '.'): Promise<string[]> {
   const input = await DebtChecker.read(root, DEBT_LAYOUT);
@@ -74,7 +72,6 @@ export async function runProjectChecks(root = '.'): Promise<string[]> {
   return [
     ...DEBT_CHECKER.report(input),
     ...new UiCodeScanner(packages).check(input.code),
-    ...new MentorRoleScanner().check(input.code),
     ...new UiAppTestScanner().check(input.code),
     ...new TextCopyScanner().check(input.code),
   ];

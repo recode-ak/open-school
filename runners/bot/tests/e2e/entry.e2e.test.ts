@@ -77,11 +77,11 @@ describe('/start: новый человек', () => {
     },
   });
 
-  test('регистрирует гостя с именем и ником, показывает меню беседы; сбоев и данных человека в логе нет', async () => {
+  test('регистрирует гостя с именем и ником, личка открыта, показывает меню беседы; сбоев и данных человека в логе нет', async () => {
     await world.receive(rawStart(9001));
 
     const account = await world.core.app.accountOf(NEWCOMER_TG);
-    expect(account?.roles).toEqual(['GUEST']);
+    expect(account?.directChannel).toBe('open');
     expect(account?.name).toBe('Анна');
     expect(account?.nick).toBe('anna_u7');
     const newcomer = world.person('newcomer');

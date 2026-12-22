@@ -21,7 +21,6 @@ const testWorldDef: WorldDefinition = {
       key: 'u-seed',
       name: 'Seed Person',
       telegramId: 99911,
-      roles: ['GUEST'],
       registeredAt: 'T-1d',
     },
   ],

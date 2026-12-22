@@ -74,6 +74,16 @@ describe('UiAppTestScanner: без нарушений', () => {
     expect(scan(file(TEST, text))).toEqual([]);
   });
 
+  it('строки-комментарии (//, *, /*) пропускаются', () => {
+    const text = [
+      '// не Object.keys(SchoolHubScreenDef.actions)',
+      ' * не SchoolHubScreenDef.actions',
+      '/* не ids.screen(SchoolHubScreenDef) */',
+    ].join('\n');
+
+    expect(scan(file(TEST, text))).toEqual([]);
+  });
+
   it('файл не *.ui-app.test.ts — не проверяется', () => {
     const text = 'const a = Object.keys(ExploreSchoolStoryDef.outcomes);';
 

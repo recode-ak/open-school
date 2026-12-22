@@ -65,6 +65,8 @@ export type WorldMember = MemberState;
 export interface WorldState {
   users: WorldUser[];
   members: WorldMember[];
+  /** Менторы школы мира (`mentors` определения), uuid; в файлы не пишутся. */
+  schoolMentorIds: string[];
   streams: StreamState[];
   students: StudentState[];
   groupParticipants: GroupParticipantState[];

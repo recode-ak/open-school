@@ -26,7 +26,6 @@ const worldOf = (organizers: readonly string[]): WorldDefinition => ({
       key: 'organizer',
       name: 'Организатор',
       telegramId: ORGANIZER_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
   ],

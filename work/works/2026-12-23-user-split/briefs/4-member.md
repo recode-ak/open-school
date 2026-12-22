@@ -146,3 +146,30 @@
 - **Поломки руками:** 18, поймано 17; выжила подмена пути участников на `DATA_FILES.user` в сборке — закрывает случай 7 чтением `members.json` с диска (2а).
 - **Прогоны:** `platform`, `backend`, `frontend` — 5835/0; `runners`, `scripts` — 1954/0. `arch:check` — одно нарушение UI-11: `listClosedChannels` ещё не зовёт ни один экран; снимает 2б.
 - **Отступления:** класс `DirectChannel` вместо вопроса `MemberAr`; `MemberAr.isAuthor` не заведён — спрашивает только субъект; `revokeAdmin` и `removeRole('ADMIN')` снимают оба вида.
+
+**Комната 2в (Sonnet)** — миры, e2e, сканер.
+
+- Персоны без `roles`: `ADMIN` → `admin`, `AUTHOR` → `author`, прочие сняты; права те же. Ожидания тестов прежние.
+- Правило мира «вошедший без основания» читало роль `MENTOR` записи — теперь список `mentors` (настоящий источник, D-OS-12), администратора, автора и ментора потока; для этого в `WorldState` — `schoolMentorIds`, в файлы мира не пишется. Организатора правило не проверяло и раньше.
+- `MentorRoleScanner` удалён; пропуск строк-комментариев в `LineScanner` держит `ui-app-test-scanner.test.ts`.
+- **Убыль:** `mentor-role-scanner.test.ts` — 11, предмета нет; добавлено 3.
+- **Комнате 3:** `builder.ts` (`personRoles`), `types.ts` (`PersonDef.roles`), `kit-framework.test.ts` — случай о двойной записи.
+- **Комнате 4:** `docs/decisions.md` — D-OS-12 («Проверка», «Отвергнуто», «Переиграть»), D-OS-24; `platform/domain/docs/school.md:108`, `member.md:22`, `platform/ui/docs/streams.md:22`.
+
+**Комната 2б (Opus)** — экраны и рассылка.
+
+- `ClosedChannels` в `frontend/app`; «Участники без основания» и «Мои задачи» читают `listClosedChannels` тем же списком uuid, что людей; UI-11 снят. `MovedAudience` берёт личку из участников по uuid, правило — `DirectChannel`; `members.json` рассылке обязателен.
+- **Красный запуск:** «без основания» — 3, «Мои задачи» — 3, `MovedAudience` — 3, `broadcast.ts` — 2, `ClosedChannels` — модуля нет. **Поломки руками:** 10, все пойманы.
+- **Прогоны:** `frontend/{app,streams,tasks}` — 1239/0; `moved-bot` и карточки дел — 143/0; `arch:check` — 0.
+- **Убыль:** у двух экранов случаи «`blocked`, `open`, нет признака» сведены к «закрыт у второго из двух»; `open` и «неизвестно» различает `list-closed-channels.uc.test.ts`.
+- **Комнате 3:** страж в `broadcast.ts` — до него прежние `users.json` рядом с `members.json: []` дают заблокировавших адресатами; `broadcast.test.ts` — текст отказа и записи участников по схеме; `docs:gen`.
+- **Комнате 4:** `runners/moved-bot/README.md`; `docs/guides/architecture/ui-module.md:62` — `ClosedChannels`.
+
+**Комната 2а (Opus)** — субъект, резолвер, `TelegramGuests`.
+
+- Автор и личка — из `member`, администратор — из учётной записи (пока по обоим видам); одно чтение `getMember` после учётной записи, гостю — нет. После регистрации — `callers.resolve(<uuid>)` и `member.setDirectChannel` от самого человека; отказ — `warn`, человек остаётся.
+- `open-school-app.member.test.ts` — случай 7 и часть случая 1; пути файлов литералами, выжившая у комнаты 1 поломка закрыта.
+- **Красный запуск:** 24 красных: субъект — 5, резолвер — 7, `telegram-guests` — 5, прочие — 7. **Поломки руками:** 12 из 12.
+- **Прогоны:** `runners`, `scripts` — 2013/0; `platform`, `backend`, `frontend` — 5841/0; права — 42/0, менялся только посев.
+- **Убыль:** `account.roles` в `school.test` и `entry.e2e` — роли в посеве нет, вместо неё личка `open`; `community` сверяет оба файла целиком; «роль `AUTHOR` записи — автор» перевёрнут: автором не делает.
+- **Комнате 3:** случай 1 — `['ADMIN','AUTHOR']`, черновик, `listUsers`; снять `account.roles` в субъекте и его тесте, `viewOf({ roles })` у резолвера, лишний `Omit` в `test-app.ts`; `'GUEST'` — в `profile-person.test.ts:15`, `profile-world.test-kit.ts:59`, `builder.ts:89`, `kit-framework.test.ts:216`; `user.setDirectChannel` больше никто не зовёт.

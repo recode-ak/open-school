@@ -1,9 +1,13 @@
+import type { MemberView } from '@o-scl/domain/member/contract';
+
 /** Запись пользователя `users/users.json` — поля, которые читает рассылка. */
 export type AudienceUser = {
   readonly uuid: string;
   readonly telegramId: number;
-  readonly directChannel?: string;
 };
+
+/** Запись участника `members/members.json`: uuid — человека, личка бота. */
+export type AudienceMember = Pick<MemberView, 'uuid' | 'directChannel'>;
 
 /** Запись студента `streams/students.json`: чей и в каком статусе. */
 export type AudienceStudent = {
@@ -20,6 +24,7 @@ export type AudienceQuestionnaire = {
 /** Данные для выбора адресатов — как лежат в `DB_DIR`. */
 export type AudienceData = {
   readonly users: readonly AudienceUser[];
+  readonly members: readonly AudienceMember[];
   readonly students: readonly AudienceStudent[];
   readonly questionnaires: readonly AudienceQuestionnaire[];
 };

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
   GetMyCampaignsUcDef,
   GetWindowMissUcDef,
@@ -108,8 +109,9 @@ const personOf = (uuid: string, name: string, nick?: string): PersonSeed => ({
 });
 
 /**
- * Люди мира отвечают двумя чтениями, как домен: профили — `getUsersByIds`,
- * ники тех, о ком спросили, — `getTelegramNicks`.
+ * Люди мира отвечают тремя чтениями, как домен: профили — `getUsersByIds`,
+ * ники тех, о ком спросили, — `getTelegramNicks`; личка бота открыта у всех —
+ * `listClosedChannels` пуст.
  */
 const replyPeople = (kit: RuntimeKit, people: readonly PersonSeed[]): void => {
   reply(
@@ -117,6 +119,7 @@ const replyPeople = (kit: RuntimeKit, people: readonly PersonSeed[]): void => {
     GetUsersByIdsUcDef,
     people.map((person) => person.profile),
   );
+  reply(kit, ListClosedChannelsUcDef, { userIds: [] });
   kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
     const { userIds } = call.input as { userIds: readonly string[] };
     return ok({

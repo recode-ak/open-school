@@ -3,7 +3,7 @@ import {
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { RowLabel, TelegramNicks } from '@o-scl/fe-app';
+import { ClosedChannels, RowLabel, TelegramNicks } from '@o-scl/fe-app';
 import { GroupOutsidersScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -76,9 +76,10 @@ const whileListed = ({ data }: { readonly data: DataOf<Outsiders> }) =>
 /**
  * Код экрана «Участники без основания»: строки — из `ListGroupOutsidersUcDef`
  * в порядке домена, имя — одним чтением `GetUsersByIdsUcDef` (отказ или нет
- * профиля — строка без имени и ника), ник — `TelegramNicks` (отказ — без ника). `directClosed` строки — личный чат с ботом
- * закрыт (`directChannel: 'blocked'`); профиля нет — `false`. «Исключить» и
- * «Оставить» — пара у строки, берут участника из строки; после решения список
+ * профиля — строка без имени и ника), ник — `TelegramNicks` (отказ — без
+ * ника). `directClosed` строки — личный чат с ботом закрыт, `ClosedChannels`
+ * (отказ — без пометок); профиля нет — `false`. «Исключить» и «Оставить» —
+ * пара у строки, берут участника из строки; после решения список
  * перечитывается с заметкой и именем; `NOT_OUTSIDER`, `HAS_BASIS` и
  * `NOT_FOUND` перехвачены — у каждого своя заметка «решать уже не нужно».
  * Основания и право считает домен.
@@ -103,9 +104,10 @@ export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
     if (!list.ok) return list;
     if (list.value.length === 0) return ok({ outsiders: [] });
     const userIds = list.value.map((row) => row.userId);
-    const [users, nicks] = await Promise.all([
+    const [users, nicks, closed] = await Promise.all([
       read(GetUsersByIdsUcDef, { userIds }),
       TelegramNicks.read(read, userIds),
+      ClosedChannels.read(read, userIds),
     ]);
     const profiles = users.ok ? users.value : [];
     const people = list.value.map((row) => {
@@ -121,7 +123,7 @@ export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
         ...(user === undefined ? {} : { name: user.name }),
         ...(nick === undefined ? {} : { nick }),
         since: row.since,
-        directClosed: user?.directChannel === 'blocked',
+        directClosed: user !== undefined && closed.has(row.userId),
         keepLabel: KEEP_LABEL,
       })),
     });

@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import {
-  GetUserAccountUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
-import { SystemCaller } from 'dmg-core';
 import { TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
@@ -64,7 +59,7 @@ describe('OpenSchoolApp: список школы из сборки', () => {
     expect(app.school.mentors).toEqual([...U7_SCHOOL_STATIC.mentors]);
   });
 
-  test('callers строится над ростером школы: uuid из списка менторов — isSchoolMentor() true, без роли MENTOR в записи', async () => {
+  test('callers строится над ростером школы: uuid из списка менторов — isSchoolMentor() true, роли в записи нет', async () => {
     const listed = '22222222-2222-4222-8222-222222222222';
     await mkdir(join(tmp.path, 'users'), { recursive: true });
     await Bun.write(
@@ -74,7 +69,6 @@ describe('OpenSchoolApp: список школы из сборки', () => {
           uuid: listed,
           name: 'Ментор школы',
           telegramId: 11,
-          roles: ['GUEST'],
           createdAt: Date.UTC(2026, 5, 1),
         },
       ]),
@@ -84,12 +78,5 @@ describe('OpenSchoolApp: список школы из сборки', () => {
     const subject = (await app.callers.resolve(listed, testTrace())).subject();
 
     expect(subject?.isSchoolMentor()).toBe(true);
-    const account = await app.apiApp.dispatch(
-      UserModuleDef,
-      GetUserAccountUcDef.command({ uuid: listed }),
-      new SystemCaller({ kind: 'useCase', module: 'probe', name: 'probe' }),
-      testTrace(),
-    );
-    expect(account.ok && account.value.roles).toEqual(['GUEST']);
   });
 });

@@ -79,7 +79,6 @@ const learner = (key: string, name: string, telegramId: number): PersonDef => ({
   uuid: id('person', key),
   name,
   telegramId,
-  roles: ['GUEST'],
   registeredAt: 'T-400d',
 });
 
@@ -132,7 +131,6 @@ const ALUMNI_WORLD: WorldDefinition = {
       key: 'organizer',
       name: 'Организатор',
       telegramId: ORGANIZER_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-400d',
     },
     learner('aigul', 'Айгуль', AIGUL_TG),

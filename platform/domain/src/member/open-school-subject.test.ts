@@ -1,24 +1,35 @@
 import { describe, expect, it } from 'bun:test';
 import type { UserView } from '@o-scl/domain/user/contract';
+import type { MemberView } from './member/member.ar';
 import { OpenSchoolSubject, type SchoolRole } from './open-school-subject';
 
-// Субъект приложения: ответы из двух источников — учётной записи и списка
-// школы. Роль MENTOR записи и менторство школы — разные вещи.
+// Субъект приложения: ответы из трёх источников — учётной записи, участника и
+// списка школы. Роль MENTOR записи и менторство школы — разные вещи.
 
 const account = (overrides: Partial<UserView> = {}): UserView => ({
   uuid: '11111111-1111-4111-8111-111111111111',
   name: 'Иван',
-  roles: ['GUEST'],
   createdAt: 1,
   updatedAt: 1,
   version: 0,
   ...overrides,
 });
 
+const member = (overrides: Partial<MemberView> = {}): MemberView => ({
+  uuid: account().uuid,
+  roles: [],
+  ...overrides,
+});
+
 const subject = (
   overrides: Partial<UserView> = {},
-  school: readonly SchoolRole[] = [],
-) => OpenSchoolSubject.of({ account: account(overrides), school });
+  sources: { member?: MemberView; school?: readonly SchoolRole[] } = {},
+) =>
+  OpenSchoolSubject.of({
+    account: account(overrides),
+    member: sources.member,
+    school: sources.school ?? [],
+  });
 
 /** Все вопросы о ролях разом: видно и лишнее «да». */
 const rolesOf = (one: OpenSchoolSubject) => ({
@@ -31,22 +42,32 @@ const rolesOf = (one: OpenSchoolSubject) => ({
 const NOBODY = { admin: false, author: false, mentor: false, organizer: false };
 
 describe('OpenSchoolSubject: роли', () => {
-  it.each<[string, Partial<UserView>, SchoolRole[], Partial<typeof NOBODY>]>([
-    ['гость вне списка школы — никто', {}, [], {}],
-    ['роль ADMIN записи', { roles: ['ADMIN'] }, [], { admin: true }],
-    ['признак admin записи', { admin: true }, [], { admin: true }],
-    ['роль AUTHOR записи', { roles: ['AUTHOR'] }, [], { author: true }],
-    ['ментор по списку школы', {}, ['MENTOR'], { mentor: true }],
-    ['организатор по списку школы', {}, ['ORGANIZER'], { organizer: true }],
-    ['роль MENTOR записи ментором не делает', { roles: ['MENTOR'] }, [], {}],
+  type Sources = Parameters<typeof subject>[1];
+  const AUTHOR = member({ roles: ['AUTHOR'] });
+
+  it.each<[string, Partial<UserView>, Sources, Partial<typeof NOBODY>]>([
+    ['участника нет, в списке школы нет — никто', {}, {}, {}],
+    ['участник без ролей — никто', {}, { member: member() }, {}],
+    ['роль ADMIN записи', { roles: ['ADMIN'] }, {}, { admin: true }],
+    ['признак admin записи', { admin: true }, {}, { admin: true }],
+    ['роль AUTHOR участника', {}, { member: AUTHOR }, { author: true }],
+    ['роль AUTHOR записи автором не делает', { roles: ['AUTHOR'] }, {}, {}],
+    ['ментор по списку школы', {}, { school: ['MENTOR'] }, { mentor: true }],
     [
-      'роли из обоих источников вместе',
-      { roles: ['ADMIN', 'AUTHOR'] },
-      ['MENTOR', 'ORGANIZER'],
+      'организатор по списку школы',
+      {},
+      { school: ['ORGANIZER'] },
+      { organizer: true },
+    ],
+    ['роль MENTOR записи ментором не делает', { roles: ['MENTOR'] }, {}, {}],
+    [
+      'роли из всех источников вместе',
+      { admin: true },
+      { member: AUTHOR, school: ['MENTOR', 'ORGANIZER'] },
       { admin: true, author: true, mentor: true, organizer: true },
     ],
-  ])('%s', (_, record, school, expected) => {
-    expect(rolesOf(subject(record, school))).toEqual({
+  ])('%s', (_, record, sources, expected) => {
+    expect(rolesOf(subject(record, sources))).toEqual({
       ...NOBODY,
       ...expected,
     });
@@ -75,13 +96,22 @@ describe('OpenSchoolSubject: сведения о человеке', () => {
   );
 
   it.each([
-    { directChannel: undefined, reachable: true },
-    { directChannel: 'open' as const, reachable: true },
-    { directChannel: 'blocked' as const, reachable: false },
+    { known: undefined, directChannel: undefined, reachable: true },
+    { known: member(), directChannel: undefined, reachable: true },
+    {
+      known: member({ directChannel: 'open' }),
+      directChannel: 'open' as const,
+      reachable: true,
+    },
+    {
+      known: member({ directChannel: 'blocked' }),
+      directChannel: 'blocked' as const,
+      reachable: false,
+    },
   ])(
-    'личка бота $directChannel — можно ли писать: $reachable',
-    ({ directChannel, reachable }) => {
-      const one = subject({ directChannel });
+    'личка бота из участника: $directChannel — можно ли писать: $reachable',
+    ({ known, directChannel, reachable }) => {
+      const one = subject({}, known === undefined ? {} : { member: known });
 
       expect(one.directChannel()).toBe(directChannel);
       expect(one.isDirectChannelReachable()).toBe(reachable);

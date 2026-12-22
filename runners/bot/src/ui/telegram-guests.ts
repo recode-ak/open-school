@@ -1,6 +1,9 @@
 import {
-  RegisterByTelegramUcDef,
+  MemberModuleDef,
   SetDirectChannelUcDef,
+} from '@o-scl/domain/member/contract';
+import {
+  RegisterByTelegramUcDef,
   SyncNickUcDef,
   UserModuleDef,
 } from '@o-scl/domain/user/contract';
@@ -14,6 +17,7 @@ import {
 import { Trace } from 'dmg-core/app';
 import * as v from 'valibot';
 import type {
+  DirectChannelTarget,
   GuestSender,
   KnownPerson,
   PrivateContact,
@@ -66,9 +70,10 @@ type ParsedSender = v.InferOutput<typeof SenderSchema>;
 
 /**
  * Личное обращение человека к боту до приёма апдейта: регистрация
- * незнакомого (от системы), сверка ника и признака личного канала
- * знакомого (от его имени). Группы класс не знает. Не бросает: отказ или сбой
- * — запись без данных человека; сценарии — в `telegram-guests.test.ts`.
+ * незнакомого (от системы) и его личка (от него самого), сверка ника и
+ * признака личного канала знакомого (от его имени). Группы класс не знает. Не
+ * бросает: отказ или сбой — запись без данных человека; сценарии — в
+ * `telegram-guests.test.ts`.
  */
 export class TelegramGuests {
   private readonly system = new SystemCaller(FROM);
@@ -154,16 +159,19 @@ export class TelegramGuests {
       await this.reconcile(caller, nick, contact);
       return;
     }
-    if (contact.registers) await this.registerNewcomer(sender);
+    if (contact.registers) await this.registerNewcomer(contact);
   }
 
   /**
    * Незнакомый: регистрация от системы. `VERSION_CONFLICT` — его завёл
    * параллельный вызов: команда повторяется один раз и находит того же
-   * человека; без предела повтор занял бы очередь чата.
+   * человека; без предела повтор занял бы очередь чата. Следом личка — уже от
+   * имени человека; не записалась — он всё равно зарегистрирован, и личку
+   * допишет сверка его следующего обращения.
    */
-  private async registerNewcomer(sender: GuestSender): Promise<void> {
-    const { api, logger } = this.spec;
+  private async registerNewcomer(contact: PrivateContact): Promise<void> {
+    const { api, callers, logger } = this.spec;
+    const { sender } = contact;
     const command = RegisterByTelegramUcDef.command({
       telegramId: sender.id,
       ...(sender.firstName !== undefined ? { name: sender.firstName } : {}),
@@ -175,10 +183,16 @@ export class TelegramGuests {
     if (!result.ok && result.error.code === CoreErrors.VERSION_CONFLICT.code) {
       result = await attempt();
     }
-    if (result.ok) return;
-    logger.error('TelegramGuests', 'регистрация гостя отклонена', {
-      code: result.error.code,
-    });
+    if (!result.ok) {
+      logger.error('TelegramGuests', 'регистрация гостя отклонена', {
+        code: result.error.code,
+      });
+      return;
+    }
+    const caller = await callers.resolve(result.value.uuid, this.trace());
+    if (caller instanceof UserCaller) {
+      await this.syncDirectChannel(caller, contact.directChannel);
+    }
   }
 
   /**
@@ -190,35 +204,40 @@ export class TelegramGuests {
     nick: string | undefined,
     contact: PrivateContact,
   ): Promise<void> {
-    const { api, logger } = this.spec;
-    const warn = (uc: string, code: string) =>
-      logger.warn('TelegramGuests', 'сверка данных человека отклонена', {
-        uc,
-        code,
-      });
-    if (contact.sender.username !== nick) {
-      const result = await api.dispatch(
+    const { username } = contact.sender;
+    if (username !== nick) {
+      const result = await this.spec.api.dispatch(
         UserModuleDef,
-        SyncNickUcDef.command({
-          ...(contact.sender.username !== undefined
-            ? { nick: contact.sender.username }
-            : {}),
-        }),
+        SyncNickUcDef.command(username === undefined ? {} : { nick: username }),
         known,
         this.trace(),
       );
-      if (!result.ok) warn(SyncNickUcDef.name, result.error.code);
+      if (!result.ok) this.warn(SyncNickUcDef.name, result.error.code);
     }
-    if (known.user.directChannel() !== contact.directChannel) {
-      const result = await api.dispatch(
-        UserModuleDef,
-        SetDirectChannelUcDef.command({
-          directChannel: contact.directChannel,
-        }),
-        known,
-        this.trace(),
-      );
-      if (!result.ok) warn(SetDirectChannelUcDef.name, result.error.code);
-    }
+    await this.syncDirectChannel(known, contact.directChannel);
+  }
+
+  /** Признак канала от имени самого человека — только при расхождении. */
+  private async syncDirectChannel(
+    known: KnownPerson,
+    directChannel: DirectChannelTarget,
+  ): Promise<void> {
+    if (known.user.directChannel() === directChannel) return;
+    const result = await this.spec.api.dispatch(
+      MemberModuleDef,
+      SetDirectChannelUcDef.command({ directChannel }),
+      known,
+      this.trace(),
+    );
+    if (!result.ok) this.warn(SetDirectChannelUcDef.name, result.error.code);
+  }
+
+  /** Отказ сверки: приём обращения идёт дальше. */
+  private warn(uc: string, code: string): void {
+    this.spec.logger.warn(
+      'TelegramGuests',
+      'сверка данных человека отклонена',
+      { uc, code },
+    );
   }
 }

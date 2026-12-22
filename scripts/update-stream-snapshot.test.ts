@@ -19,7 +19,7 @@ beforeEach(async () => {
     uuid: NUR_UUID,
     name: 'Nur',
     telegramId: 1,
-    roles: ['ADMIN', 'MENTOR'],
+    admin: true,
     createdAt: Date.UTC(2026, 5, 25, 12),
   });
   await Bun.write(usersFile, JSON.stringify(users));

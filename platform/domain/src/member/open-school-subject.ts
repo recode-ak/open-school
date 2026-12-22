@@ -1,11 +1,15 @@
 import type { UserView } from '@o-scl/domain/user/contract';
+import { DirectChannel } from './member/direct-channel';
+import type { MemberView } from './member/member.ar';
 
 /** Роль человека в школе сборки: её задаёт список школы, запись её не хранит. */
 export type SchoolRole = 'MENTOR' | 'ORGANIZER';
 
-/** Источники субъекта: учётная запись и роли по списку школы. */
+/** Источники субъекта: учётная запись, участник и роли по списку школы. */
 export type OpenSchoolSubjectSource = {
   readonly account: UserView;
+  /** Нет — записи участника не заводили: ролей платформы нет, личка неизвестна. */
+  readonly member?: MemberView | undefined;
   readonly school: readonly SchoolRole[];
 };
 
@@ -17,13 +21,13 @@ type SubjectFacts = {
   readonly name: string;
   readonly nameSource: UserView['nameSource'];
   readonly timeZone: UserView['timeZone'];
-  readonly directChannel: UserView['directChannel'];
+  readonly directChannel: MemberView['directChannel'];
 };
 
 /**
  * Человек в Open School — субъект `Caller` приложения (D-OS-24): собирает
- * ответы о правах и показе из учётной записи и списка школы. Откуда ответ,
- * знает только `of`; мутаций нет. Telegram в нём нет: номер —
+ * ответы о правах и показе из учётной записи, участника и списка школы. Откуда
+ * ответ, знает только `of`; мутаций нет. Telegram в нём нет: номер —
  * `user.getTelegramAddresses`, ник — `recognize` резолвера.
  */
 export class OpenSchoolSubject {
@@ -32,17 +36,21 @@ export class OpenSchoolSubject {
     private readonly facts: SubjectFacts,
   ) {}
 
-  static of({ account, school }: OpenSchoolSubjectSource): OpenSchoolSubject {
-    const hasRole = (role: 'ADMIN' | 'AUTHOR') =>
-      account.roles?.includes(role) ?? false;
+  static of({
+    account,
+    member,
+    school,
+  }: OpenSchoolSubjectSource): OpenSchoolSubject {
     return new OpenSchoolSubject(account.uuid, {
-      admin: account.admin === true || hasRole('ADMIN'),
-      author: hasRole('AUTHOR'),
+      // Прежняя роль `ADMIN` — пока её читает и сам `user`.
+      admin:
+        account.admin === true || account.roles?.includes('ADMIN') === true,
+      author: member?.roles.includes('AUTHOR') ?? false,
       school: [...school],
       name: account.name,
       nameSource: account.nameSource,
       timeZone: account.timeZone,
-      directChannel: account.directChannel,
+      directChannel: member?.directChannel,
     });
   }
 
@@ -73,7 +81,7 @@ export class OpenSchoolSubject {
 
   /** Можно ли писать в личку бота: неизвестный признак считается `open`. */
   isDirectChannelReachable(): boolean {
-    return this.facts.directChannel !== 'blocked';
+    return !new DirectChannel(this.facts.directChannel).isClosed();
   }
 
   name(): string {
@@ -86,7 +94,7 @@ export class OpenSchoolSubject {
   }
 
   /** Признак лички бота; нет — неизвестно, писать можно. */
-  directChannel(): UserView['directChannel'] {
+  directChannel(): MemberView['directChannel'] {
     return this.facts.directChannel;
   }
 }

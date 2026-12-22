@@ -1,3 +1,4 @@
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
 import {
   GetTelegramNicksUcDef,
@@ -8,14 +9,16 @@ import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { TasksTestSet, TEST_CASE_KIND } from './tasks-test-set.test-kit';
 
-// Мир тестов кода «Моих задач»: что отвечают `listMyTasks`, `getUsersByIds` и
-// `getTelegramNicks` (ники людей — отдельно от профилей).
+// Мир тестов кода «Моих задач»: что отвечают `listMyTasks`, `getUsersByIds`,
+// `getTelegramNicks` и `listClosedChannels` (ники людей и закрытые лички —
+// отдельно от профилей).
 // Задачи мир отдаёт в том порядке, в каком их отдаёт домен (давние первыми),
 // страницу сужает так же, как домен (`MyTasksDqs`: за краем — последняя,
 // пусто — 0); правила порядка и сужения держат тесты домена. Карточку дела
 // приносит условный вклад набора (`TasksTestSet`): его ответ задаёт `refs`
 // задачи — о ком, с какого момента и ждёт ли дело ещё. Профили —
-// `withPerson`; кого нет — тот без профиля. Часы кода экрана — `NOW`. Имена
+// `withPerson`; кого нет — тот без профиля; закрытая личка —
+// `withClosedChannel`. Часы кода экрана — `NOW`. Имена
 // вымышленные.
 
 /** Сейчас в тестах: 11.12.2026 07:00 UTC — 12:00 по Уральску. */
@@ -63,14 +66,10 @@ export type CaseSeed = {
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
-/** Профиль человека мира: так его отдаёт `getUsersByIds`; ник — отдельно. */
-const profileOf = (
-  who: Person,
-  directChannel?: 'open' | 'blocked',
-): UserPublicView => ({
+/** Профиль человека мира: так его отдаёт `getUsersByIds`; ник и личка — отдельно. */
+const profileOf = (who: Person): UserPublicView => ({
   uuid: who.userId,
   name: who.name,
-  ...(directChannel === undefined ? {} : { directChannel }),
   createdAt: T0,
 });
 
@@ -105,8 +104,10 @@ type Call = { readonly input: unknown };
 export class TasksWorld {
   /** Открытые задачи зрителя в порядке домена. */
   private readonly tasks: TaskSeed[] = [];
-  /** Люди с профилем и их личный чат с ботом (нет — открыт); прочие — без профиля. */
-  private readonly people = new Map<Person, 'open' | 'blocked' | undefined>();
+  /** Люди с профилем; прочие — без профиля. */
+  private readonly people = new Set<Person>();
+  /** Люди, у которых личка бота закрыта. */
+  private readonly closedChannels = new Set<string>();
 
   /** Задача условного вида: задачи — в порядке вызовов. */
   withCase(n: number, seed: CaseSeed = {}): this {
@@ -120,9 +121,15 @@ export class TasksWorld {
     return this;
   }
 
-  /** Профиль человека; без него `getUsersByIds` его не находит. `blocked` — личный чат закрыт. */
-  withPerson(who: Person, directChannel?: 'open' | 'blocked'): this {
-    this.people.set(who, directChannel);
+  /** Профиль человека; без него `getUsersByIds` его не находит. */
+  withPerson(who: Person): this {
+    this.people.add(who);
+    return this;
+  }
+
+  /** Личка бота у человека закрыта: он есть в ответе `listClosedChannels`. */
+  withClosedChannel(who: Person): this {
+    this.closedChannels.add(who.userId);
     return this;
   }
 
@@ -134,9 +141,13 @@ export class TasksWorld {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
       return ok(
         [...this.people]
-          .filter(([who]) => ids.includes(who.userId))
-          .map(([who, directChannel]) => profileOf(who, directChannel)),
+          .filter((who) => ids.includes(who.userId))
+          .map((who) => profileOf(who)),
       );
+    });
+    kit.ucs.answer(ListClosedChannelsUcDef, (call) => {
+      const ids = (call.input as { userIds: readonly string[] }).userIds;
+      return ok({ userIds: ids.filter((id) => this.closedChannels.has(id)) });
     });
     kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;

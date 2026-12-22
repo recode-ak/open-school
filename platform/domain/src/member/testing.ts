@@ -1,4 +1,5 @@
 import type { UserView } from '@o-scl/domain/user/contract';
+import type { MemberView } from './member/member.ar';
 import { OpenSchoolSubject, type SchoolRole } from './open-school-subject';
 
 /** Миры бота: запись участника на диске (`members.json`) и её роли. */
@@ -10,9 +11,8 @@ export type OpenSchoolSubjectInit = {
   readonly admin?: true;
   readonly author?: true;
   readonly school?: readonly SchoolRole[];
-} & Partial<
-  Pick<UserView, 'name' | 'nameSource' | 'timeZone' | 'directChannel'>
->;
+} & Partial<Pick<UserView, 'name' | 'nameSource' | 'timeZone'>> &
+  Partial<Pick<MemberView, 'directChannel'>>;
 
 /**
  * Субъект `OpenSchoolSubject` для тестов вне модуля `member`; без признаков —
@@ -22,19 +22,22 @@ export function openSchoolSubject({
   admin,
   author,
   school = [],
+  directChannel,
   ...person
 }: OpenSchoolSubjectInit): OpenSchoolSubject {
-  const roles: NonNullable<UserView['roles']> = ['GUEST'];
-  if (admin) roles.push('ADMIN');
-  if (author) roles.push('AUTHOR');
   return OpenSchoolSubject.of({
     account: {
       name: 'Иван',
       ...person,
-      roles,
+      ...(admin ? { admin } : {}),
       createdAt: 0,
       updatedAt: 0,
       version: 0,
+    },
+    member: {
+      uuid: person.uuid,
+      roles: author ? ['AUTHOR'] : [],
+      ...(directChannel === undefined ? {} : { directChannel }),
     },
     school,
   });

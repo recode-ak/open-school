@@ -1,3 +1,4 @@
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
   ApproveJoinRequestUcDef,
   DeclineJoinRequestUcDef,
@@ -23,7 +24,8 @@ import { refuse, StreamsWorld } from './streams-world.test-kit';
 // строка отвечает `NOT_OUTSIDER`, а участник, у которого появилось основание,
 // — `HAS_BASIS` (и строка тоже исчезает: список пересчитан). Правила самого
 // домена тест не пересчитывает. Профили людей — `withPerson`; кого нет —
-// тот без профиля. Имена вымышленные. Отдельно от `StreamsWorld`, чтобы
+// тот без профиля. Закрытая личка — отдельно от профиля, `withClosedChannel`.
+// Имена вымышленные. Отдельно от `StreamsWorld`, чтобы
 // остальные экраны потоков не зависели от этих чтений.
 
 /** Организатор школы — зритель экранов группы студентов. */
@@ -71,10 +73,9 @@ export type OutsiderSeed = {
   readonly since: number;
 };
 
-/** Профиль человека мира: имя и личный чат с ботом (нет — открыт); ник — отдельно, `withNick`. */
+/** Профиль человека мира; ник и закрытая личка — отдельно: `withNick`, `withClosedChannel`. */
 export type PersonSeed = {
   readonly name: string;
-  readonly directChannel?: 'open' | 'blocked';
 };
 
 const T0 = Date.UTC(2026, 7, 26, 10);
@@ -86,9 +87,6 @@ export const profileOf = (
 ): UserPublicView => ({
   uuid: userId,
   name: person.name,
-  ...(person.directChannel === undefined
-    ? {}
-    : { directChannel: person.directChannel }),
   createdAt: T0,
 });
 
@@ -101,6 +99,8 @@ export class GroupWorld extends StreamsWorld {
   readonly basisHolders = new Set<string>();
   /** Люди с профилем; прочие — без профиля. */
   private readonly people = new Map<string, PersonSeed>();
+  /** Люди, у которых личка бота закрыта. */
+  private readonly closedChannels = new Set<string>();
 
   /** Заявка `PARTICIPANT` от `APPLICANT`: по умолчанию ждёт решения, подана в `REQUESTED_AT`. */
   withRequest(extra: Partial<RequestSeed> = {}): this {
@@ -133,17 +133,15 @@ export class GroupWorld extends StreamsWorld {
   }
 
   /** Профиль человека и его ник; без профиля `getUsersByIds` его не находит. */
-  withPerson(
-    userId: string,
-    name: string,
-    nick?: string,
-    directChannel?: 'open' | 'blocked',
-  ): this {
-    this.people.set(userId, {
-      name,
-      ...(directChannel === undefined ? {} : { directChannel }),
-    });
+  withPerson(userId: string, name: string, nick?: string): this {
+    this.people.set(userId, { name });
     return nick === undefined ? this : this.withNick(userId, nick);
+  }
+
+  /** Личка бота у человека закрыта: он есть в ответе `listClosedChannels`. */
+  withClosedChannel(userId: string): this {
+    this.closedChannels.add(userId);
+    return this;
   }
 
   /** Участник получил основание: решение по нему отказывает `HAS_BASIS`. */
@@ -169,6 +167,10 @@ export class GroupWorld extends StreamsWorld {
           return person === undefined ? [] : [profileOf(id, person)];
         }),
       );
+    });
+    kit.ucs.answer(ListClosedChannelsUcDef, (call) => {
+      const ids = (call.input as { userIds: readonly string[] }).userIds;
+      return ok({ userIds: ids.filter((id) => this.closedChannels.has(id)) });
     });
   }
 

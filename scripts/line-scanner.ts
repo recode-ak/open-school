@@ -1,8 +1,7 @@
 /**
  * Общий построчный сканер правил по тексту файлов: отбор файлов корня, поиск
  * первого признака в строке, пропуск строк-комментариев. Основа
- * `MentorRoleScanner` и `UiAppTestScanner`.
- * @see ./mentor-role-scanner.test.ts
+ * `UiAppTestScanner`.
  * @see ./ui-app-test-scanner.test.ts
  */
 

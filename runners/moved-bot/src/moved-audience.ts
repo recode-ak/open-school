@@ -1,3 +1,4 @@
+import { DirectChannel } from '@o-scl/domain/member/contract';
 import type {
   AudienceCounts,
   AudienceData,
@@ -9,8 +10,9 @@ import type {
  * Адресаты рассылки «бот переехал» (D-DEBT-38) по данным `DB_DIR`: все
  * пользователи с личным Telegram id, по порядку — студенты (запись студента,
  * кроме отклонённой заявки),
- * затем начавшие или заполнившие анкету, затем остальные. Кто заблокировал
- * бота (`directChannel: blocked`), — пропуск и счёт. Только чтение.
+ * затем начавшие или заполнившие анкету, затем остальные. У кого личка
+ * закрыта (запись участника, `DirectChannel`), — пропуск и счёт; записи
+ * участника нет — адресат. Только чтение.
  */
 export class MovedAudience {
   /** Статусы анкеты, при которых человек — «заполнял анкету». */
@@ -38,8 +40,9 @@ export class MovedAudience {
     );
     // Один Telegram id — один адресат; группа — старшая из его записей.
     const groups = new Map<number, AudienceGroup>();
+    const closed = this.closed();
     for (const user of this.valid()) {
-      if (user.directChannel === 'blocked') continue;
+      if (closed.has(user.uuid)) continue;
       const group: AudienceGroup = students.has(user.uuid)
         ? 'student'
         : respondents.has(user.uuid)
@@ -64,9 +67,10 @@ export class MovedAudience {
 
   /** Сколько пропущено: заблокировали бота (по Telegram id). */
   blocked(): number {
+    const closed = this.closed();
     return new Set(
       this.valid()
-        .filter((u) => u.directChannel === 'blocked')
+        .filter((u) => closed.has(u.uuid))
         .map((u) => u.telegramId),
     ).size;
   }
@@ -80,6 +84,15 @@ export class MovedAudience {
       questionnaire: count('questionnaire'),
       other: count('other'),
     };
+  }
+
+  /** Люди с закрытой личкой: uuid записи участника — uuid человека. */
+  private closed(): ReadonlySet<string> {
+    return new Set(
+      this.data.members
+        .filter((m) => new DirectChannel(m.directChannel).isClosed())
+        .map((m) => m.uuid),
+    );
   }
 
   /** Пользователи с личным Telegram id: целый положительный (у групп — отрицательный). */

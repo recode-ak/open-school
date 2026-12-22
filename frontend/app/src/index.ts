@@ -1,4 +1,6 @@
 export { CardGuard } from './card-guard';
+export { ClosedChannels } from './closed-channels';
+export type { ClosedChannelsRead } from './closed-channels.types';
 export { ContactNick } from './contact-nick';
 export { CountedNoun, type CountedNounForms } from './counted-noun';
 export { LevelTitle } from './level-title';

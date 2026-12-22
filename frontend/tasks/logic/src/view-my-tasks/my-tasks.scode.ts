@@ -5,6 +5,7 @@ import {
 } from '@o-scl/domain/user/contract';
 import {
   CardGuard,
+  ClosedChannels,
   ProfilePerson,
   TelegramNicks,
   Visible,
@@ -48,7 +49,8 @@ type Params = ParamsOf<Screen>;
  * карточка `other` с днями от открытия задачи. По `take` вклада: `who` —
  * «о ком» одним `getUsersByIds` (профиля нет или отказ — без человека,
  * `directClosed` false), ник человека — там же, `TelegramNicks` (отказ —
- * человек без ника), `since` — календарные дни ожидания по зоне места.
+ * человек без ника), закрытая личка бота — `ClosedChannels` (отказ — без
+ * пометки), `since` — календарные дни ожидания по зоне места.
  * Открыт по ссылке «▶️ К задаче» (`kind` и `key`) — первое чтение со своим
  * делом: страницу выбирает домен среди открытых задач вызывающего; закрытое
  * или чужое — страница адреса. Листание ведёт по номеру — ключ уходит.
@@ -195,20 +197,22 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
   }
 
   /**
-   * «О ком» по человеку дела: профиль и ник — по чтению на каждое; профиля нет
-   * или отказ — без человека, ника нет или отказ — человек без ника.
+   * «О ком» по человеку дела: профиль, ник и закрытая личка — по чтению на
+   * каждое; профиля нет или отказ — без человека и без пометки, ника нет или
+   * отказ — человек без ника, отказ о личке — без пометки.
    */
   private static async aboutOf(userId: string, read: MyTasksRead) {
-    const [user, nicks] = await Promise.all([
+    const [user, nicks, closed] = await Promise.all([
       MyTasksScreenCode.profile(userId, read),
       TelegramNicks.read(read, [userId]),
+      ClosedChannels.read(read, [userId]),
     ]);
     return {
       userId,
       ...(user === undefined
         ? {}
         : { person: ProfilePerson.of(user, nicks.of(userId)) }),
-      directClosed: user?.directChannel === 'blocked',
+      directClosed: user !== undefined && closed.has(userId),
     };
   }
 
