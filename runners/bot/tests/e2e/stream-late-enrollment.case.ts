@@ -11,7 +11,7 @@ const MENTORING = ['/start', 'Менторинг', STREAM] as const;
  * «Принять», «Отклонить», возврат выбывшего. Мир — `core-education`. Идёт в
  * мире (`bun run case:walk`) и на панели (`bun run case:live`) — порядок в
  * `docs/guides/testing/live-run.md`. Каждый шаг ждёт свой последний экран: без
- * ожидания панель закроет шаг по первому ответу бота.
+ * ожидания неверный экран не станет неудачей.
  */
 export const chatCase: ChatCase = {
   title: 'Запись в идущий поток',
