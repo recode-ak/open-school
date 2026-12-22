@@ -413,6 +413,7 @@
         "@o-scl/fe-tasks": "workspace:*",
         "@o-scl/fe-tasks-chat": "workspace:*",
         "@o-scl/kernel": "workspace:*",
+        "@o-scl/moved-bot": "workspace:*",
         "@o-scl/ui": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.28.1",
         "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.52.0",
@@ -426,6 +427,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@o-scl/assembly": "workspace:*",
+        "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.52.0",
         "grammy": "^1.41.1",
       },
     },

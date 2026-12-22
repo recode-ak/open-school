@@ -15,6 +15,15 @@ describe('MovedBot — старый бот отвечает «переехал»
     expect(reply?.press).toBeUndefined();
   });
 
+  test('текст не обещает, что старый бот молчит: важное он ещё пересылает (п19)', () => {
+    const reply = moved.reply({ message: { chat: personal, text: 'привет' } });
+
+    expect(reply?.text).not.toContain('приходят только туда');
+    expect(reply?.text).toContain(
+      'Важное я пока перешлю и сюда, но ответить можно только там.',
+    );
+  });
+
   test('старая ссылка на экран — та же ссылка нового бота', () => {
     const reply = moved.reply({
       message: { chat: personal, text: '/start courses' },

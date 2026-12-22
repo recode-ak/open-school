@@ -14,7 +14,7 @@
 | Платформа приложения | `@o-scl/kernel` (`platform/kernel`, D-OS-3); `@o-scl/domain` (`platform/domain/src/<m>`, вход модуля — `@o-scl/domain/<m>/contract`); описание фронта `@o-scl/ui` (`platform/ui/src`, D-OS-7) |
 | Реализации: бэк | `backend/<m>/src` (`@o-scl/be-<m>`, 1:1 с модулем домена) |
 | Реализации: фронт | `frontend/<m>/logic/src` (`@o-scl/fe-<m>`) и `frontend/<m>/<канал>/src` (`@o-scl/fe-<m>-<канал>`); модули — каталоги `frontend/` (D-OS-7); общий код над доменом двух и более модулей — `frontend/app/src` (`@o-scl/fe-app`, слой `fe-app`, D-OS-8); канал бота Telegram в проекте — `chat` (D-OS-2), web-канал (`web-ui`) не подключён; как устроен — [frontend.md](./frontend.md) |
-| Раннеры | сборка `@o-scl/assembly` (`runners/assembly`, D-OS-4); процесс бота `@o-scl/bot` (`runners/bot`: оболочка канала `src/ui/`); старый бот `@o-scl/moved-bot` (`runners/moved-bot`: «бот переехал», без приложения и данных; снимается по D-DEBT-38); операции — через `appApi` |
+| Раннеры | сборка `@o-scl/assembly` (`runners/assembly`, D-OS-4); процесс бота `@o-scl/bot` (`runners/bot`: оболочка канала `src/ui/`); старый бот `@o-scl/moved-bot` (`runners/moved-bot`: «бот переехал» и запасная доставка — обёртка порта Bot API в `runners/bot/src/main.ts`; без приложения и данных; снимается по D-DEBT-38); операции — через `appApi` |
 
 `authoring/*` — инструменты авторов контента вне осей (проверяются как раннеры, ARC-08). Как правила с ID ложатся на пакеты — [rules.md](./rules.md).
 

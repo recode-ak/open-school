@@ -1,7 +1,7 @@
 /**
  * PM2 Ecosystem Config — production-запуск o-school-bot и старого бота
- * o-school-moved-bot (D-DEBT-38: на любое сообщение — «бот переехал»; снять
- * через 6–12 месяцев после переезда — удалить app и runners/moved-bot).
+ * o-school-moved-bot (D-DEBT-38: на любое сообщение — «бот переехал»;
+ * выпилить через 6–12 месяцев после переезда — удалить app и runners/moved-bot).
  *
  * Использование:
  *   pm2 start pm2.config.cjs --env production
