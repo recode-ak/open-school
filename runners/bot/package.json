@@ -38,8 +38,8 @@
     "@o-scl/kernel": "workspace:*",
     "@o-scl/moved-bot": "workspace:*",
     "@o-scl/ui": "workspace:*",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.28.1",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.52.0",
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.29.0",
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.53.0",
     "grammy": "^1.41.1",
     "markdown-to-telegram": "^0.0.7",
     "valibot": "^1.5.0"
