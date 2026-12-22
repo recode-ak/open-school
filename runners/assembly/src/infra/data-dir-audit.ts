@@ -47,10 +47,12 @@ export class DataDirAudit {
     this.dbDir = dbDir;
   }
 
-  async run(): Promise<AuditReport> {
+  /** Все файлы или только файлы агрегатов `only`. */
+  async run(only?: readonly (keyof typeof DATA_FILES)[]): Promise<AuditReport> {
     const files: AuditFile[] = [];
     const issues: AuditIssue[] = [];
     for (const aggregate of MODULES.flatMap((m) => m.aggregates)) {
+      if (only?.every((name) => name !== aggregate.name)) continue;
       const file = FILES[aggregate.name];
       if (file === undefined) {
         issues.push({ file: aggregate.name, message: 'нет пути в DATA_FILES' });

@@ -12,6 +12,7 @@ export type {
   AuditReport,
 } from './infra/data-dir-audit';
 export { DataDirAudit } from './infra/data-dir-audit';
+export { DataDirGuard } from './infra/data-dir-guard';
 export { FileReplayStore } from './infra/file-replay-store';
 export type { Logger } from './logger';
 export {

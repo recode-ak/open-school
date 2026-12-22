@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import {
   appClock,
   ConsoleLogger,
+  DataDirGuard,
   FileReplayStore,
   type Logger,
   LogLevel,
@@ -36,6 +37,9 @@ import { UpdateDispatcher } from './ui/update-dispatcher';
 const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
 
 const config = loadConfig(process.env);
+
+// До первого писателя в `dbDir`: лог dev-режима, отсев повторов, приложение.
+await new DataDirGuard(config.dbDir).ensureReady();
 
 // ══ Инициализация логгера ══
 const consoleLogger = new ConsoleLogger();
