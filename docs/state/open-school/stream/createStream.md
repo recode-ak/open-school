@@ -16,6 +16,7 @@
 - → Отказывает ошибкой: [Модуль не найден](../course/errors.md#module/MODULE_NOT_FOUND), [Время старта уже прошло — укажи дату и время позже текущих](errors.md#stream/STREAM_START_IN_PAST)
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Вызывает UC: [📝 Создать поток](../../openSchoolUi/streams/streamCreate.md#create)
+- ← Выполняет: [Ждёт набора](../student-path/index.md#open)
 
 ## Свойства
 

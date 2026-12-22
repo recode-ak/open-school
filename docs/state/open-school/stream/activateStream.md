@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Недопустимый переход статуса. Поток не может быть запущен.](errors.md#stream/STREAM_NOT_ENROLLING), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND)
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Вызывает UC: [🚀 Запустить](../../openSchoolUi/streams/index.md#startDueTask/activate), [🚀 Запустить](../../openSchoolUi/streams/streamCard.md#activate)
+- ← Выполняет: [Ждёт запуска потока](../student-path/index.md#start)
 
 ## Свойства
 

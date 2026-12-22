@@ -2,6 +2,10 @@ import { AppDef } from 'dmg-core';
 import { CourseModuleDef } from './course/contract';
 import { DossierModuleDef } from './dossier/contract';
 import { PeerReviewModuleDef } from './peer-review/contract';
+import { IdleProcessDef } from './processes/idle.process';
+import { ReviewProcessDef } from './processes/review.process';
+import { StudentPathProcessDef } from './processes/student-path.process';
+import { SurveyProcessDef } from './processes/survey.process';
 import { QuestionnaireModuleDef } from './questionnaire/contract';
 import { StreamModuleDef } from './stream/contract';
 import { TaskModuleDef } from './task/contract';
@@ -9,7 +13,7 @@ import { UserModuleDef } from './user/contract';
 import { WishModuleDef } from './wish/contract';
 // gen:imports
 
-/** Манифест приложения: полный состав модулей (MAN-15). */
+/** Манифест приложения: полный состав модулей (MAN-15) и процессы (D-168 `dmg-core`). */
 export const OpenSchoolAppDef = AppDef.define({
   name: 'open-school',
   label: 'Платформа школ Open School',
@@ -26,5 +30,11 @@ export const OpenSchoolAppDef = AppDef.define({
     DossierModuleDef,
     TaskModuleDef,
     // gen:modules
+  ],
+  processes: [
+    StudentPathProcessDef,
+    SurveyProcessDef,
+    IdleProcessDef,
+    ReviewProcessDef,
   ],
 });

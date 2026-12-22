@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Уточнение не ожидается](errors.md#questionnaire/QUESTIONNAIRE_CLARIFICATION_NOT_PENDING), [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND), [Анкета уже завершена](errors.md#questionnaire/QUESTIONNAIRE_NOT_IN_PROGRESS), [Вопрос не текущий](errors.md#questionnaire/QUESTIONNAIRE_QUESTION_NOT_CURRENT)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
 - ← Вызывает UC: [⏭️ Пропустить](../../openSchoolUi/questionnaire/questionnaire.md#skip)
+- ← Выполняет: [Отвечает на вопросы](../survey/index.md#answering)
 
 ## Свойства
 

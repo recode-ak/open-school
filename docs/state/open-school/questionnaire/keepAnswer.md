@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND), [Анкета уже завершена](errors.md#questionnaire/QUESTIONNAIRE_NOT_IN_PROGRESS), [Нет ответа, который можно оставить](errors.md#questionnaire/QUESTIONNAIRE_NO_ANSWER_TO_KEEP), [Вопрос не текущий](errors.md#questionnaire/QUESTIONNAIRE_QUESTION_NOT_CURRENT)
 - → Работает с агрегатом: [Анкета](questionnaire.md)
 - ← Вызывает UC: [След. ▶️](../../openSchoolUi/questionnaire/questionnaire.md#keep)
+- ← Выполняет: [Отвечает на вопросы](../survey/index.md#answering)
 
 ## Свойства
 

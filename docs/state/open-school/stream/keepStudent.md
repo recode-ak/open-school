@@ -14,6 +14,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Напоминание уже выбрано](errors.md#student/STUDENT_ALREADY_KEPT), [Студент прошёл программу и ждёт итога](errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент снова занимается](errors.md#student/STUDENT_IDLE_RESUMED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](errors.md#student/STUDENT_NOT_STUDYING), [Студент на паузе — решать не о чем.](errors.md#student/STUDENT_ON_PAUSE)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [🔕 Не напоминать](../../openSchoolUi/streams/keepTerm.md#silent), [Через две недели](../../openSchoolUi/streams/keepTerm.md#twoWeeks), [Через неделю](../../openSchoolUi/streams/keepTerm.md#week), [✍️ Свой срок](../../openSchoolUi/streams/keepTerm.md#write)
+- ← Выполняет: [Ментор узнаёт о простое](../idle/index.md#told)
 
 ## Свойства
 
