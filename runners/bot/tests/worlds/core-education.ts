@@ -188,7 +188,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
     {
       key: 'student-passed',
       uuid: '10101010-1010-4010-8010-101010101010',
-      name: 'Дмитрий',
+      name: 'Данияр',
       telegramId: 1010,
       roles: ['GUEST'],
       registeredAt: 'T-90d',
@@ -196,7 +196,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
     {
       key: 'student-dropped',
       uuid: '10111011-1011-4011-8011-101110111011',
-      name: 'Иван',
+      name: 'Руслан',
       telegramId: 1011,
       roles: ['GUEST'],
       registeredAt: 'T-90d',

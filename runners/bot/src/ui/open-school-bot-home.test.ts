@@ -3,8 +3,9 @@ import { TEST_SCHOOL } from '@o-scl/assembly';
 import { HomeMenuScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
 import type { RenderContext } from 'dmg-ui';
 import { ExamplePreview } from 'dmg-ui/testing';
+import { OpenSchoolWorld } from '../../tests/helpers/open-school-world';
+import type { SchoolWorld } from '../../tests/helpers/open-school-world.types';
 import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
-import { UiChatWorld } from '../../tests/helpers/ui-chat-world';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
@@ -15,11 +16,6 @@ import { OpenSchoolBotViews } from './open-school-bot-views';
 // скрывает только «Моя учёба». Дверь «👤 Профиль» — у
 // всех, перед «❓ Помощь»; состав дверей по ролям (в том числе админа) —
 // `home-menu.scode.test.ts`, здесь — боевой путь прав.
-
-/** Люди мира `core-education`: у Андрея записи студента есть, у ментора — нет. */
-const GUEST_TG = 1001;
-const STUDENT_TG = 1003;
-const MENTOR_TG = 1004;
 
 const baseContext: RenderContext = {
   locale: 'ru-RU',
@@ -90,10 +86,10 @@ describe('снимки примеров «Главного меню» по со�
 });
 
 describe('«Главное меню» на Telegram', () => {
-  let world: UiChatWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('home-menu-story');
+    world = await OpenSchoolWorld.create('home-menu-story');
   });
 
   afterEach(async () => {
@@ -103,18 +99,18 @@ describe('«Главное меню» на Telegram', () => {
   test.each([
     [
       'студент',
-      STUDENT_TG,
+      'andrey',
       ['🏫 Школа', '📖 Курсы', '🎓 Моя учёба', '👤 Профиль', '❓ Помощь'],
     ],
     [
       'ментор школы',
-      MENTOR_TG,
+      'dev',
       ['🏫 Школа', '📖 Курсы', '🛠️ Менторинг', '👤 Профиль', '❓ Помощь'],
     ],
   ])(
     '/start — меню: %s видит свои кнопки по порядку',
-    async (_title, telegramId, labels) => {
-      const person = world.person(telegramId);
+    async (_title, key, labels) => {
+      const person = world.person(key);
 
       await person.say('/start');
 
@@ -123,19 +119,18 @@ describe('«Главное меню» на Telegram', () => {
   );
 
   test('«❓ Помощь» — как /help: одно новое сообщение справки беседы с разделами, меню не правится; снимок справки', async () => {
-    const person = world.person(STUDENT_TG);
+    const person = world.person('andrey');
     await person.say('/start');
     await person.say('/help');
     const byCommand = person.place();
     await person.press('Вернуться');
     const menu = person.place();
-    const before = person.calls().length;
+    const before = OpenSchoolWorld.calls(world, person).length;
 
     await person.press('❓ Помощь');
 
     expect(
-      person
-        .calls()
+      OpenSchoolWorld.calls(world, person)
         .slice(before)
         .map((call) => call.method),
     ).toEqual(['sendMessage']);
@@ -149,7 +144,7 @@ describe('«Главное меню» на Telegram', () => {
   });
 
   test('справка из меню — снимок разделов: тексты пакета видны школе при подъёме; «Команды» называет /start — вход в меню (`ConversationsSpec.start`)', async () => {
-    const person = world.person(STUDENT_TG);
+    const person = world.person('andrey');
     await person.say('/start');
     await person.press('❓ Помощь');
     const sections = person.labels().filter((label) => label !== 'Вернуться');
@@ -165,16 +160,18 @@ describe('«Главное меню» на Telegram', () => {
   });
 
   test('«❓ Помощь» → «Вернуться» — главное меню последним сообщением', async () => {
-    const person = world.person(STUDENT_TG);
+    const person = world.person('andrey');
     await person.say('/start');
     const menu = person.place();
 
     await person.press('❓ Помощь');
     const help = person.place();
-    const before = person.calls().length;
+    const before = OpenSchoolWorld.calls(world, person).length;
     await person.press('Вернуться');
 
-    expect(person.calls().slice(before).at(-1)?.method).toBe('sendMessage');
+    expect(
+      OpenSchoolWorld.calls(world, person).slice(before).at(-1)?.method,
+    ).toBe('sendMessage');
     expect(person.last().message_id).toBeGreaterThan(help.message_id);
     expect(person.place().message_id).toBe(person.last().message_id);
     expect(person.place().text).toBe(menu.text);
@@ -184,7 +181,7 @@ describe('«Главное меню» на Telegram', () => {
   });
 
   test('сбой порта чтения записей: «Моя учёба» скрыта, остальное на месте; дефекта нет', async () => {
-    const api = world.app.apiApp;
+    const api = world.core.app.apiApp;
     const original = api.dispatchByName.bind(api);
     spyOn(api, 'dispatchByName').mockImplementation(
       (module, command, ...rest) => {
@@ -193,7 +190,7 @@ describe('«Главное меню» на Telegram', () => {
         return original(module, command, ...rest);
       },
     );
-    const person = world.person(STUDENT_TG);
+    const person = world.person('andrey');
 
     await person.say('/start');
 

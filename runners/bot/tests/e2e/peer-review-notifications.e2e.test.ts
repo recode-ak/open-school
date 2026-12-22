@@ -4,10 +4,10 @@ import {
   PeerReviewModuleDef,
 } from '@o-scl/domain/peer-review/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 import type { TestApp } from '../helpers/test-app';
-import { UiChatWorld } from '../helpers/ui-chat-world';
-import { waitUntil } from '../helpers/wait-until';
 
 // Уведомление отзывов на сборке `OpenSchoolBot` (мир `core-education`):
 // - Д (новый отзыв): `createReview` → адресату «новый отзыв» → ссылка →
@@ -62,11 +62,7 @@ async function campaignOf(
   subjectId: string,
   streamId = STREAM_ID,
 ) {
-  await waitUntil(
-    async () =>
-      (await app.reviewCampaignRepo.findBySubject(streamId, subjectId)) !==
-      undefined,
-  );
+  await app.bus.delivered();
   const campaign = await app.reviewCampaignRepo.findBySubject(
     streamId,
     subjectId,
@@ -100,11 +96,11 @@ async function writeReview(
   );
 }
 
-describe('новый отзыв (UiChatWorld)', () => {
-  let world: UiChatWorld;
+describe('новый отзыв (мир бота)', () => {
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('pr-review-chat');
+    world = await OpenSchoolWorld.create('pr-review-chat');
   });
 
   afterEach(async () => {
@@ -113,26 +109,26 @@ describe('новый отзыв (UiChatWorld)', () => {
 
   /** Окно Марины открыто: кампания записана ER (дела отзывов здесь не проверяем). */
   async function openWindow(): Promise<string> {
-    await completeMarina(world.app);
-    return (await campaignOf(world.app, SUBJECT_USER_ID)).uuid;
+    await completeMarina(world.core.app);
+    return (await campaignOf(world.core.app, SUBJECT_USER_ID)).uuid;
   }
 
-  const noticesOf = (tg: number) =>
+  const notices = () =>
     world
-      .person(tg)
+      .person('dev')
       .lines()
       .filter((line) => line.text.includes(NEW_REVIEW));
 
   test('нажатие ссылки — отзывы потока: текст отзыва и подпись автора', async () => {
     const campaignId = await openWindow();
-    await writeReview(world.app, {
+    await writeReview(world.core.app, {
       authorTg: SUBJECT_TG,
       campaignId,
       recipientId: MENTOR_USER_ID,
       text: REVIEW_TEXT,
     });
-    const mentor = world.person(MENTOR_TG);
-    await waitUntil(() => noticesOf(MENTOR_TG).length > 0);
+    const mentor = world.person('dev');
+    await world.settled();
 
     await mentor.press(REVIEWS_LINK);
 
@@ -147,7 +143,7 @@ describe('новый отзыв (UiChatWorld)', () => {
   test('Е-1. замена текста — «Отзыв о тебе переписан», ссылка — карточка с новым текстом', async () => {
     const campaignId = await openWindow();
     const write = (text: string) =>
-      writeReview(world.app, {
+      writeReview(world.core.app, {
         authorTg: SUBJECT_TG,
         campaignId,
         recipientId: MENTOR_USER_ID,
@@ -155,16 +151,16 @@ describe('новый отзыв (UiChatWorld)', () => {
       });
     const rewrittenOf = () =>
       world
-        .person(MENTOR_TG)
+        .person('dev')
         .lines()
         .filter((line) => line.text.includes(REWRITTEN));
     await write(REVIEW_TEXT);
-    await waitUntil(() => noticesOf(MENTOR_TG).length > 0);
+    await world.settled();
 
     await write(NEW_TEXT);
-    await waitUntil(() => rewrittenOf().length > 0);
+    await world.settled();
 
-    const mentor = world.person(MENTOR_TG);
+    const mentor = world.person('dev');
     expect(rewrittenOf()[0]?.text).toContain('Марина');
     await mentor.press(REVIEWS_LINK);
     expect(mentor.place().text).toContain(NEW_TEXT);

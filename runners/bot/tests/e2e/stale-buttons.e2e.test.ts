@@ -6,12 +6,13 @@ import {
   UserModuleDef,
 } from '@o-scl/domain/user/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
-import { UiChatWorld } from '../helpers/ui-chat-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 
 // Кнопка старого механизма в сообщении прошлой версии бота (П: замена экрана):
 // нажатие в своём личном чате — «Кнопка устарела.» и главное меню новым
 // сообщением; из кнопки ничего не исполняется, данные кнопки не пишутся в лог.
-// Здесь — проводка заглушки в узел бота (`OpenSchoolBot.receive`, без grammy).
+// Здесь — проводка заглушки в узел бота (`OpenSchoolBot.receive`).
 // Граница: тексты — снимки, ветки — код заглушки: классы кодов, чужой чат и группа, отказ и сбой порта, повтор
 // `update_id` — юнит `src/ui/stale-buttons.test.ts`; меню — снимки «Главного
 // меню»; регистрация нового человека — `entry.e2e.test.ts`.
@@ -58,10 +59,10 @@ async function domainFiles(dbDir: string): Promise<Record<string, string>> {
 }
 
 describe('старая кнопка в личном чате: «Кнопка устарела.» и меню', () => {
-  let world: UiChatWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('stale-buttons');
+    world = await OpenSchoolWorld.create('stale-buttons');
   });
 
   afterEach(async () => {
@@ -69,34 +70,36 @@ describe('старая кнопка в личном чате: «Кнопка у�
   });
 
   /** Сообщение прошлой жизни бота с одной кнопкой `code`: так оно лежит в истории чата. */
-  const plant = async (tg: number, code: string) => {
-    await world.api.sendMessage({
-      chat_id: tg,
+  const plant = async (code: string) => {
+    await world.telegram.sendMessage({
+      chat_id: ANDREY_TG,
       text: PAST_SCREEN,
       reply_markup: {
         inline_keyboard: [[{ text: PAST_BUTTON, callback_data: code }]],
       },
     });
-    return world.person(tg).last();
+    return world.person('andrey').last();
   };
 
   const answers = () =>
-    world.api.journal.filter((call) => call.method === 'answerCallbackQuery');
+    world.telegram.journal.filter(
+      (call) => call.method === 'answerCallbackQuery',
+    );
 
   test('подтверждение с uuid записи: один ответ, меню новым сообщением, домен не тронут, лог без данных', async () => {
-    const person = world.person(ANDREY_TG);
+    const person = world.person('andrey');
     // Первое личное обращение знакомого пишет признак `open` один раз;
     // здесь он уже стоит, чтобы сравнение данных домена оставалось строгим.
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         UserModuleDef,
         SetDirectChannelUcDef.command({ directChannel: 'open' }),
-        await world.app.userByTelegramId(ANDREY_TG),
+        await world.core.app.userByTelegramId(ANDREY_TG),
         testTrace(),
       ),
     );
-    const old = await plant(ANDREY_TG, OLD_CODE);
-    const domain = await domainFiles(world.app.fixtures.dbDir);
+    const old = await plant(OLD_CODE);
+    const domain = await domainFiles(world.core.app.fixtures.dbDir);
 
     await world.receive(
       world.updates.press(ANDREY_TG, OLD_CODE, old.message_id),
@@ -109,14 +112,14 @@ describe('старая кнопка в личном чате: «Кнопка у�
     expect(person.last().text).toContain(MENU_HINT);
     expect(person.labels()).toEqual(STUDENT_MENU);
     expect(person.lines()[0]).toEqual(old);
-    expect(await domainFiles(world.app.fixtures.dbDir)).toEqual(domain);
+    expect(await domainFiles(world.core.app.fixtures.dbDir)).toEqual(domain);
     // Никому, кроме нажавшего: студент, чью запись называет код, ничего не получил.
-    for (const call of world.api.journal) {
+    for (const call of world.telegram.journal) {
       if (call.method === 'sendMessage') {
         expect(call.params.chat_id).toBe(ANDREY_TG);
       }
     }
-    const dump = JSON.stringify(world.logger.records);
+    const dump = JSON.stringify(world.core.logs);
     expect(dump).not.toContain(OLD_CODE);
     expect(dump).not.toContain(String(ANDREY_TG));
     expect(dump).not.toContain(ANDREY_STUDENT);

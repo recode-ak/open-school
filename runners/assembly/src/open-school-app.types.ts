@@ -1,4 +1,4 @@
-import type { AppMode, EventBus, ReplayStore } from 'dmg-core/app';
+import type { AppMode, Clock, EventBus, ReplayStore } from 'dmg-core/app';
 import type { Logger } from './logger';
 import type { School } from './school';
 /**
@@ -31,6 +31,8 @@ export type OpenSchoolAppPorts = {
   };
   /** Шина событий для тестов: мир ждёт доставку реакций без пауз; в production порт — исключение. Не задана — своя `InProcEventBus`. */
   readonly eventBus?: EventBus;
+  /** Часы приложения — тестового мира и dev-режима (`/clock`); в production порт — исключение. Не заданы — `appClock`. */
+  readonly clock?: Clock;
   /** Задержка первого прогона задания после `start()`, мс (D-71). */
   readonly jobStartDelayMs?: number;
 };

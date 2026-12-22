@@ -6,10 +6,16 @@ import {
   type DomainError,
   type ReadonlyAr,
   type Result,
+  type Timestamp,
   UserCaller,
 } from 'dmg-core';
-import { type EventBus, type JobReport, Trace } from 'dmg-core/app';
-import type { SettlingBus } from 'dmg-core/testing';
+import {
+  type Clock,
+  type EventBus,
+  type JobReport,
+  JobSchedulePlanner,
+  Trace,
+} from 'dmg-core/app';
 import { testTrace } from 'dmg-core/testing';
 import { getWorld, type WorldDefinition } from '../worlds';
 import { deterministicUuid } from '../worlds/uuid';
@@ -30,7 +36,7 @@ export interface TestApp {
   /** Общая шина событий (та же, что внутри apiApp) — подписки тестов мира */
   eventBus: EventBus;
   /** Та же шина: `delivered()` — реакции на опубликованное доставлены, без пауз */
-  bus: SettlingBus;
+  bus: TestOpenSchoolApp['bus'];
   /** Резолвер `Caller` приложения — субъект команд DMG из stories */
   callers: OpenSchoolCallerResolver;
   /** Порт тем потоков: боевой бот привязывает к нему адаптер, повторная сборка заменяет цель */
@@ -51,6 +57,13 @@ export interface TestApp {
    * приложения; не человек (`UserCaller`) — ошибка теста.
    */
   userByTelegramId(telegramId: number): Promise<TestActor>;
+  /** Часы приложения: по ним идут модули, задания и экраны. */
+  now: Clock;
+  /**
+   * Задания, чей срок наступил между `before` и часами приложения, — по
+   * одному, как у боевого планировщика; отказ задания — исключение.
+   */
+  runDueJobs(before: Timestamp): Promise<void>;
   /** Управляемые часы — только если заданы опцией `clock` */
   clock?: TestClock;
   /** Пути к временным фикстурам */
@@ -60,7 +73,9 @@ export interface TestApp {
 }
 
 /** Якорь мира: `anchorDate` определения (по имени — из реестра) или реальное «сейчас». */
-function worldAnchor(world: string | WorldDefinition = 'core-education'): Date {
+export function worldAnchor(
+  world: string | WorldDefinition = 'core-education',
+): Date {
   const def = typeof world === 'string' ? getWorld(world) : world;
   return def?.anchorDate ?? new Date();
 }
@@ -99,6 +114,71 @@ function worldOrganizerIds(
 }
 
 /**
+ * Приложение над уже загруженными фикстурами `fixtures` мира `world`; `ports` —
+ * шина и часы мира бота (`OpenSchoolWorld`), иначе свои.
+ */
+export function assembleTestApp(
+  fixtures: FixturePaths,
+  world?: string | WorldDefinition,
+  ports: ConstructorParameters<typeof TestOpenSchoolApp>[2] = {},
+): TestApp {
+  const organizerIds = worldOrganizerIds(world);
+  const { app, bus, wishRepo, reviewCampaignRepo, reviewRepo } =
+    new TestOpenSchoolApp(
+      fixtures.dbDir,
+      {
+        mentorIds: worldMentorIds(world),
+        ...(organizerIds ? { organizerIds } : {}),
+      },
+      ports,
+    );
+
+  // Слот привязывается один раз; сборки бота меняют цель пересылки
+  const streamTopics = new ForwardedStreamTopics();
+  app.streamTopics.bind(streamTopics);
+
+  return {
+    apiApp: app.apiApp,
+    eventBus: app.eventBus,
+    now: app.now,
+    bus,
+    callers: app.callers,
+    streamTopics,
+    runJob: (module, job) => app.apiApp.runJob(module, job, Trace.forJob(job)),
+    runDueJobs: async (before) => {
+      const planner = new JobSchedulePlanner();
+      for (const module of app.modules) {
+        for (const job of module.jobs) {
+          if (planner.nextRunAfter(job.schedule, before) > app.now()) continue;
+          const done = await app.apiApp.runJob(module, job, Trace.forJob(job));
+          if (!done.ok) throw new Error(`${job.name}: ${done.error.code}`);
+        }
+      }
+    },
+    wishRepo,
+    reviewCampaignRepo,
+    reviewRepo,
+    userByTelegramId: async (telegramId) => {
+      const trace = testTrace();
+      const caller = await app.callers.resolveByTelegramId(telegramId, trace);
+      if (!(caller instanceof UserCaller)) {
+        throw new Error(`Нет пользователя фикстуры tg=${telegramId}`);
+      }
+      return caller;
+    },
+    fixtures,
+    cleanup: async () => {
+      // Реакции, пережившие тест, пишут в каталог мира: ждём их до удаления
+      try {
+        await bus.delivered();
+      } finally {
+        await cleanupFixtures(fixtures);
+      }
+    },
+  };
+}
+
+/**
  * Боевая сборка приложения (`OpenSchoolApp`, D-50) над временной копией фикстур
  * мира: `dbDir` — каталог фикстур, раскладка `<dbDir>/…` та же, что у бота.
  * Репозитории желаний и peer-review и фасад курсов — второй экземпляр над
@@ -130,45 +210,17 @@ export async function createTestApp(
   const clock = opts.clock
     ? new TestClock(opts.clock.startAt ?? worldAnchor(world))
     : undefined;
-  const organizerIds = worldOrganizerIds(world);
-  const { app, bus, wishRepo, reviewCampaignRepo, reviewRepo } =
-    new TestOpenSchoolApp(fixtures.dbDir, {
-      mentorIds: worldMentorIds(world),
-      ...(organizerIds ? { organizerIds } : {}),
-    });
-
-  // Слот привязывается один раз; сборки бота меняют цель пересылки
-  const streamTopics = new ForwardedStreamTopics();
-  app.streamTopics.bind(streamTopics);
-
+  const app = assembleTestApp(fixtures, world);
+  if (clock === undefined) return app;
   return {
-    apiApp: app.apiApp,
-    eventBus: app.eventBus,
-    bus,
-    callers: app.callers,
-    streamTopics,
-    runJob: (module, job) => app.apiApp.runJob(module, job, Trace.forJob(job)),
-    wishRepo,
-    reviewCampaignRepo,
-    reviewRepo,
-    userByTelegramId: async (telegramId) => {
-      const trace = testTrace();
-      const caller = await app.callers.resolveByTelegramId(telegramId, trace);
-      if (!(caller instanceof UserCaller)) {
-        throw new Error(`Нет пользователя фикстуры tg=${telegramId}`);
-      }
-      return caller;
-    },
-    ...(clock ? { clock } : {}),
-    fixtures,
+    ...app,
+    clock,
     cleanup: async () => {
-      // Реакции, пережившие тест, пишут в каталог мира: ждём их до удаления
       try {
-        await bus.delivered();
+        await app.cleanup();
       } finally {
-        // Сбой ожидания не срывает уборку: часы и каталог мира — всегда
-        clock?.restore();
-        await cleanupFixtures(fixtures);
+        // Сбой уборки не оставит подмену часов
+        clock.restore();
       }
     },
   };

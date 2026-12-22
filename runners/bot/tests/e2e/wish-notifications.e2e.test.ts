@@ -12,9 +12,9 @@ import type { AnyEventDef } from 'dmg-core';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import * as v from 'valibot';
 import { envelopeOf } from '../helpers/envelope-of';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import type { TestApp } from '../helpers/test-app';
-import { UiChatWorld } from '../helpers/ui-chat-world';
-import { waitUntil } from '../helpers/wait-until';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 
 // Уведомления о желаниях на сборке `OpenSchoolBot` (доставку читаем по чату
@@ -34,8 +34,6 @@ const INVITE_LINK = 'Приглашение на поток';
 
 const WISHER_TG = 1002; // «Кандидат»
 const MENTOR_TG = 1004; // «Алексей», ментор всех потоков мира
-const MENTOR2_TG = 1009; // «Виктор»: в `core-education` без потоков
-const MARINA_TG = 1007; // «Марина», не ментор
 
 const MARINA_UUID = '77777777-7777-4777-8777-777777777777';
 
@@ -104,11 +102,13 @@ function publish<E extends AnyEventDef>(
   );
 }
 
-describe('приглашение на поток (UiChatWorld)', () => {
-  let world: UiChatWorld;
+describe('приглашение на поток (мир бота)', () => {
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('wish-invite-chat', TWO_MENTORS_WORLD);
+    world = await OpenSchoolWorld.create('wish-invite-chat', {
+      world: TWO_MENTORS_WORLD,
+    });
   });
 
   afterEach(async () => {
@@ -116,9 +116,9 @@ describe('приглашение на поток (UiChatWorld)', () => {
   });
 
   test('нажатие ссылки открывает экран приглашения: поток, «Записаться» и «Отменить желание»', async () => {
-    const wisher = world.person(WISHER_TG);
-    await openEnrollment(world.app);
-    await waitUntil(() => wisher.lines().length > 0);
+    const wisher = world.person('candidate');
+    await openEnrollment(world.core.app);
+    await world.settled();
 
     await wisher.press(INVITE_LINK);
 
@@ -128,11 +128,13 @@ describe('приглашение на поток (UiChatWorld)', () => {
   });
 });
 
-describe('желание подтверждено (UiChatWorld)', () => {
-  let world: UiChatWorld;
+describe('желание подтверждено (мир бота)', () => {
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('wish-confirmed-chat', TWO_MENTORS_WORLD);
+    world = await OpenSchoolWorld.create('wish-confirmed-chat', {
+      world: TWO_MENTORS_WORLD,
+    });
   });
 
   afterEach(async () => {
@@ -140,24 +142,19 @@ describe('желание подтверждено (UiChatWorld)', () => {
   });
 
   test('автор — не ментор: каждому ментору курса по одному сообщению с именем автора и курсом, автору — ничего', async () => {
-    publish(world.app, WishEvents.confirmed, {
+    publish(world.core.app, WishEvents.confirmed, {
       userId: MARINA_UUID,
       courseId: COURSE_ID,
     });
 
-    await waitUntil(
-      () =>
-        world.person(MENTOR_TG).lines().length > 0 &&
-        world.person(MENTOR2_TG).lines().length > 0,
-    );
     await world.settled();
 
-    for (const tg of [MENTOR_TG, MENTOR2_TG]) {
-      const lines = world.person(tg).lines();
+    for (const key of ['dev', 'mentor2']) {
+      const lines = world.person(key).lines();
       expect(lines).toHaveLength(1);
       expect(lines[0]?.text).toContain('Марина');
       expect(lines[0]?.text).toContain(COURSE_TITLE);
     }
-    expect(world.person(MARINA_TG).lines()).toEqual([]);
+    expect(world.person('marina').lines()).toEqual([]);
   });
 });

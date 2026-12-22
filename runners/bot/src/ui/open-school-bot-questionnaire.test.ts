@@ -15,11 +15,11 @@ import { type AnyEventDef, type OperationRef, SystemCaller } from 'dmg-core';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import * as v from 'valibot';
 import { envelopeOf } from '../../tests/helpers/envelope-of';
-import {
-  type UiChatPerson,
-  UiChatWorld,
-} from '../../tests/helpers/ui-chat-world';
-import { waitUntil } from '../../tests/helpers/wait-until';
+import { OpenSchoolWorld } from '../../tests/helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../../tests/helpers/open-school-world.types';
 
 // Анкета в беседе: мир `core-education` на боевой сборке, респондент — Марина
 // (1007). Анкету создаёт домен, вход на экран — ссылка уведомления (путь от
@@ -127,26 +127,26 @@ const ABANDON = '⏹ Прервать анкету';
 const BACK_BUTTON = 'Назад';
 
 describe('анкета в беседе', () => {
-  let world: UiChatWorld;
-  let person: UiChatPerson;
+  let world: SchoolWorld;
+  let person: SchoolPerson;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('questionnaire-chat');
-    person = world.person(MARINA_TG);
+    world = await OpenSchoolWorld.create('questionnaire-chat');
+    person = world.person('marina');
   });
 
   afterEach(async () => {
     await world.cleanup();
   });
 
-  const respondent = () => world.app.userByTelegramId(MARINA_TG);
+  const respondent = () => world.core.app.userByTelegramId(MARINA_TG);
 
   /** Стандартная анкета за Марину — как её создаёт владелец (желание). */
   const startStandard = async (
     pool: ReturnType<typeof SINGLES>,
   ): Promise<string> => {
     const created = expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         QuestionnaireModuleDef,
         StartQuestionnaireUcDef.command({
           pool,
@@ -162,7 +162,7 @@ describe('анкета в беседе', () => {
   /** Приглашение Лайкерта: анкета создаётся, событие `invited` доходит до бота. */
   const inviteLikert = async (): Promise<string> => {
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         QuestionnaireModuleDef,
         SendLikertInviteUcDef.command({
           pool: LIKERT(),
@@ -173,7 +173,7 @@ describe('анкета в беседе', () => {
       ),
     );
     const list = expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         QuestionnaireModuleDef,
         GetQuestionnairesByUserUcDef.command({
           userId: MARINA_UUID,
@@ -185,7 +185,7 @@ describe('анкета в беседе', () => {
     );
     const invited = list.at(0);
     if (invited === undefined) throw new Error('Лайкерт-анкеты нет');
-    await waitUntil(() => person.lines().length > 0);
+    await world.settled();
     return invited.uuid;
   };
 
@@ -194,7 +194,7 @@ describe('анкета в беседе', () => {
     event: E,
     payload: v.InferInput<E['payload']>,
   ): void => {
-    world.app.eventBus.publish(
+    world.core.app.eventBus.publish(
       envelopeOf(event, v.parse(event.payload, payload) as never, {
         eventId: crypto.randomUUID(),
         occurredAt: Date.now(),
@@ -214,14 +214,14 @@ describe('анкета в беседе', () => {
   const openByLink = async (questionnaireId: string): Promise<void> => {
     const before = person.lines().length;
     publish(QuestionnaireEvents.continueInvite, eventPayload(questionnaireId));
-    await waitUntil(() => person.lines().length > before);
+    await world.settled();
     await person.press(CONTINUE_LINK);
   };
 
   /** Что домен считает текущим для Марины. */
   const viewOf = async (questionnaireId: string) =>
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         QuestionnaireModuleDef,
         GetRespondentViewUcDef.command({ questionnaireId }),
         await respondent(),
@@ -231,7 +231,7 @@ describe('анкета в беседе', () => {
 
   const statusOf = async (questionnaireId: string) =>
     expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         QuestionnaireModuleDef,
         GetQuestionnaireUcDef.command({ questionnaireId }),
         await respondent(),
@@ -258,7 +258,6 @@ describe('анкета в беседе', () => {
       const id = await startStandard(SINGLES());
 
       publish(QuestionnaireEvents.continueInvite, eventPayload(id));
-      await waitUntil(() => person.lines().length > 0);
       await world.settled();
 
       expect(person.lines()).toHaveLength(1);
@@ -285,7 +284,7 @@ describe('анкета в беседе', () => {
 
       await person.press('1');
 
-      expect(person.calls().at(-1)).toEqual(
+      expect(OpenSchoolWorld.calls(world, person).at(-1)).toEqual(
         expect.objectContaining({
           method: 'editMessageText',
           params: expect.objectContaining({
@@ -304,7 +303,9 @@ describe('анкета в беседе', () => {
       const stale = buttonOf('1');
       await person.press('1');
 
-      await world.receivePress(MARINA_TG, stale.data, stale.line.message_id);
+      await world.receive(
+        world.updates.press(MARINA_TG, stale.data, stale.line.message_id),
+      );
 
       expect((await viewOf(id)).question?.index).toBe(2);
     });

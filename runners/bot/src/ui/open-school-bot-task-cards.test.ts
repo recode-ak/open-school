@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { TEST_SCHOOL } from '@o-scl/assembly';
+import { appClock, TEST_SCHOOL } from '@o-scl/assembly';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import {
   GetMyCampaignsUcDef,
@@ -1124,7 +1124,7 @@ const deliveriesOn = async (
   const delivered: DeliveredNotification[] = [];
   const notifier = new UiNotifier({
     app: OpenSchoolBotUiAppDef,
-    codes: OpenSchoolBotCodes.of(TEST_SCHOOL),
+    codes: OpenSchoolBotCodes.of(TEST_SCHOOL, appClock),
     dispatch: {
       dispatch: ({ module, uc, input }) =>
         kit.ucs.call({

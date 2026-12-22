@@ -6,8 +6,11 @@ import {
 } from '@o-scl/domain/questionnaire/contract';
 import type { WishStatus } from '@o-scl/domain/wish/testing';
 import { expectOk, testTrace } from 'dmg-core/testing';
-import { type UiChatPerson, UiChatWorld } from '../helpers/ui-chat-world';
-import { waitUntil } from '../helpers/wait-until';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 
 // Желание на курс в беседе: мир `core-education` на сборке `OpenSchoolBot`.
 // - П (вход в анкету): «Хочу» в карточке курса с анкетой — одно
@@ -54,12 +57,12 @@ const TRIM_WARNING = 'текст обрезан по лимиту мессенд
 const UX_CARD = 'UX/UI Дизайн с нуля';
 
 describe('желание на анкетный курс (беседа)', () => {
-  let world: UiChatWorld;
-  let guest: UiChatPerson;
+  let world: SchoolWorld;
+  let guest: SchoolPerson;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('wish-questionnaire-chat');
-    guest = world.person(GUEST_TG);
+    world = await OpenSchoolWorld.create('wish-questionnaire-chat');
+    guest = world.person('guest');
   });
 
   afterEach(async () => {
@@ -70,7 +73,7 @@ describe('желание на анкетный курс (беседа)', () => {
 
   /** Карточка курса: меню → «Курсы» → листание, пока в тексте нет названия. */
   const openCard = async (
-    person: UiChatPerson,
+    person: SchoolPerson,
     title: string,
   ): Promise<void> => {
     await person.say('/start');
@@ -83,17 +86,20 @@ describe('желание на анкетный курс (беседа)', () => {
   };
 
   const userOf = async (telegramId: number) =>
-    world.app.userByTelegramId(telegramId);
+    world.core.app.userByTelegramId(telegramId);
 
   const wishStatuses = async (
     telegramId: number,
     courseId: string,
   ): Promise<WishStatus[]> => {
     const { user } = await userOf(telegramId);
-    const wishes = await world.app.wishRepo.findAllByUserAndTarget(user.uuid, {
-      kind: 'course',
-      courseId,
-    });
+    const wishes = await world.core.app.wishRepo.findAllByUserAndTarget(
+      user.uuid,
+      {
+        kind: 'course',
+        courseId,
+      },
+    );
     return wishes.map((wish) => wish.snapshot().status);
   };
 
@@ -103,9 +109,7 @@ describe('желание на анкетный курс (беседа)', () => {
     courseId = POOL_COURSE_ID,
     telegramId = GUEST_TG,
   ): Promise<void> => {
-    await waitUntil(async () =>
-      (await wishStatuses(telegramId, courseId)).includes(status),
-    );
+    await world.settled();
     expect(await wishStatuses(telegramId, courseId)).toContain(status);
   };
 
@@ -116,7 +120,7 @@ describe('желание на анкетный курс (беседа)', () => {
   ): Promise<QuestionnaireView[]> => {
     const caller = await userOf(telegramId);
     return expectOk(
-      await world.app.apiApp.dispatch(
+      await world.core.app.apiApp.dispatch(
         QuestionnaireModuleDef,
         GetQuestionnairesByUserUcDef.command({
           userId: caller.user.uuid,
@@ -150,12 +154,12 @@ describe('желание на анкетный курс (беседа)', () => {
     return text;
   };
 
-  const said = (person: UiChatPerson, words: string): boolean =>
+  const said = (person: SchoolPerson, words: string): boolean =>
     person.lines().some((line) => line.text.includes(words));
 
   /** Желание на курс с анкетой с его карточки: человек на «Приглашении». */
   const wantFromCard = async (
-    person: UiChatPerson = guest,
+    person: SchoolPerson = guest,
     card = POOL_CARD,
   ): Promise<void> => {
     await openCard(person, card);
@@ -163,7 +167,7 @@ describe('желание на анкетный курс (беседа)', () => {
   };
 
   /** Тело «Приглашения»: текст пула без `/cancel`, кнопки входа и отказа. */
-  const expectInvitation = async (person: UiChatPerson): Promise<void> => {
+  const expectInvitation = async (person: SchoolPerson): Promise<void> => {
     expect(person.place().text).toContain(await inviteTextOf());
     // Е-11 (Т3 Ф3): строка на входе — кто и когда увидит ответы.
     expect(person.place().text).toContain(
@@ -176,7 +180,7 @@ describe('желание на анкетный курс (беседа)', () => {
   };
 
   /** Один вопрос пула «UX/UI» ответом «первый вариант» (множественный — с «След.», текстовый — сообщением). */
-  const answerFirst = async (person: UiChatPerson): Promise<void> => {
+  const answerFirst = async (person: SchoolPerson): Promise<void> => {
     const text = person.place().text;
     if (text.includes('Напиши ответ сообщением.')) {
       await person.say('Хочу освоить профессию');
@@ -189,7 +193,7 @@ describe('желание на анкетный курс (беседа)', () => {
   };
 
   /** Дойти до итога анкеты: первый вариант везде, где спрашивают. */
-  const answerUxToEnd = async (person: UiChatPerson): Promise<void> => {
+  const answerUxToEnd = async (person: SchoolPerson): Promise<void> => {
     for (let step = 0; step < 12; step += 1) {
       if (person.place().text.includes('✅ Анкета завершена')) return;
       await answerFirst(person);
@@ -205,7 +209,6 @@ describe('желание на анкетный курс (беседа)', () => {
       const before = guest.lines().length;
 
       await guest.press(WANT);
-      await waitUntil(() => guest.labels().includes(BEGIN));
       await world.settled();
 
       await expectInvitation(guest);
@@ -250,7 +253,7 @@ describe('желание на анкетный курс (беседа)', () => {
         abandonReason: 'by_user',
       });
 
-      await waitUntil(() => guest.labels().includes(WANT));
+      await world.settled();
       await guest.press(WANT);
 
       await expectInvitation(guest);
@@ -293,7 +296,7 @@ describe('желание на анкетный курс (беседа)', () => {
 
       expect(said(guest, 'Желание пройти курс закреплено.')).toBe(true);
       expect(guest.place().text).toContain(POOL_CARD);
-      await waitUntil(() => guest.labels().includes(MY_WISH));
+      await world.settled();
       expect(guest.labels()).toContain(MY_WISH);
       expect(guest.labels()).not.toContain(WANT);
     });
@@ -309,7 +312,7 @@ describe('желание на анкетный курс (беседа)', () => {
       expect(guest.place().text).toMatch(/\b2\b\D+\b3\b/);
 
       await openCard(guest, POOL_CARD);
-      await waitUntil(() => guest.labels().includes(MY_WISH));
+      await world.settled();
       await guest.press(MY_WISH);
       expect(guest.labels()).toContain(RESUME);
       await guest.press(RESUME);
@@ -350,7 +353,7 @@ describe('желание на анкетный курс (беседа)', () => {
       await guest.press('Да');
 
       await waitWish('abandoned');
-      await waitUntil(() => guest.labels().includes(WANT));
+      await world.settled();
 
       expect(guest.labels()).toContain(WANT);
       expect(guest.labels()).not.toContain(MY_WISH);
@@ -373,7 +376,7 @@ describe('желание на анкетный курс (беседа)', () => {
       await answerUxToEnd(guest);
 
       expect(guest.place().text).toContain('✅ Анкета завершена');
-      expect(JSON.stringify(world.logger.records)).not.toContain(TRIM_WARNING);
+      expect(JSON.stringify(world.core.logs)).not.toContain(TRIM_WARNING);
     });
   });
 });

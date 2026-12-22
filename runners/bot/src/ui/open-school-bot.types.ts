@@ -11,7 +11,7 @@ import type { BotApi } from 'dmg-ui/tg-bot';
  */
 export type OpenSchoolBotSource = Pick<
   OpenSchoolApp,
-  'apiApp' | 'eventBus' | 'callers'
+  'apiApp' | 'eventBus' | 'callers' | 'now'
 > & {
   readonly streamTopics: Pick<OpenSchoolApp['streamTopics'], 'bind'>;
 };

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
-import {
-  type UiChatPerson,
-  UiChatWorld,
-} from '../../tests/helpers/ui-chat-world';
+import { OpenSchoolWorld } from '../../tests/helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../../tests/helpers/open-school-world.types';
 
 // Сценарий экранов школы на порте Bot API: апдейты
 // Telegram через `TelegramUpdates` в узел бесед `openSchoolBot` на
@@ -14,22 +15,19 @@ import {
 // сообщения. Листание отзывов, «Инфо» и «Назад» из отзывов — `frontend/school`
 // (`*.scode.test.ts`, снимки) и `conversation-path.test.ts` пакета `dmg-ui`.
 
-/** Зарегистрированный человек мира: отзывы читает вызывающий `user`. */
-const PERSON_TG = 1001;
-
 const HUB_TITLE = `🏫 ${TEST_SCHOOL.name}`;
 
 /** `/start` → главное меню → «🏫 Школа»: хаб правкой сообщения меню. */
-const openHub = async (person: UiChatPerson): Promise<void> => {
+const openHub = async (person: SchoolPerson): Promise<void> => {
   await person.say('/start');
   await person.press('🏫 Школа');
 };
 
 describe('экраны школы на Telegram', () => {
-  let world: UiChatWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await UiChatWorld.create('school-screens-story');
+    world = await OpenSchoolWorld.create('school-screens-story');
   });
 
   afterEach(async () => {
@@ -37,13 +35,15 @@ describe('экраны школы на Telegram', () => {
   });
 
   test('/start → «🏫 Школа» — хаб: правка сообщения меню без ссылки на сообщество, кнопка «Сообщество» и кнопки разделов', async () => {
-    const person = world.person(PERSON_TG);
+    const person = world.person('guest');
 
     await openHub(person);
 
-    const sent = person.calls().filter((call) => call.method === 'sendMessage');
+    const sent = OpenSchoolWorld.calls(world, person).filter(
+      (call) => call.method === 'sendMessage',
+    );
     expect(sent).toHaveLength(1);
-    const hub = person.calls().at(-1);
+    const hub = OpenSchoolWorld.calls(world, person).at(-1);
     if (hub?.method !== 'editMessageText') {
       throw new Error('хаб — не правка сообщения');
     }
@@ -67,7 +67,7 @@ describe('экраны школы на Telegram', () => {
   });
 
   test('хаб → Сообщество → /back → хаб', async () => {
-    const person = world.person(PERSON_TG);
+    const person = world.person('guest');
     await openHub(person);
     await person.press('👥 Сообщество');
     expect(person.place().text).not.toContain(HUB_TITLE);
@@ -79,7 +79,7 @@ describe('экраны школы на Telegram', () => {
   });
 
   test('/start → «👤 Профиль» → «✏️ Имя» — форма имени без «Пример:» и без «След.» (№ 21)', async () => {
-    const person = world.person(PERSON_TG);
+    const person = world.person('guest');
     await person.say('/start');
     await person.press('👤 Профиль');
 
@@ -91,14 +91,14 @@ describe('экраны школы на Telegram', () => {
   });
 
   describe('«🕐 Часовой пояс»', () => {
-    const openZones = async (person: UiChatPerson): Promise<void> => {
+    const openZones = async (person: SchoolPerson): Promise<void> => {
       await person.say('/start');
       await person.press('👤 Профиль');
       await person.press('🕐 Часовой пояс');
     };
 
     test('число, набранное текстом, выбирает строку списка — не уходит в «Своя зона» с замечанием', async () => {
-      const person = world.person(PERSON_TG);
+      const person = world.person('guest');
       await openZones(person);
 
       await person.say('4');
@@ -108,7 +108,7 @@ describe('экраны школы на Telegram', () => {
     });
 
     test('неизвестная зона текстом — замечание, экран остаётся; повторный ввод ставит зону', async () => {
-      const person = world.person(PERSON_TG);
+      const person = world.person('guest');
       await openZones(person);
 
       await person.say('Foo/Bar');

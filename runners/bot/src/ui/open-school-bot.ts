@@ -99,7 +99,7 @@ export class OpenSchoolBot {
       locale: OPEN_SCHOOL_BOT_LOCALE,
     });
     const messenger = new TelegramMessenger({ api, logger });
-    const codes = OpenSchoolBotCodes.of(school);
+    const codes = OpenSchoolBotCodes.of(school, app.now);
     const views = OpenSchoolBotViews.of();
     const observer = spec.observer ?? new LoggedUiObserver(logger);
     // Дефект кода уведомления `UiNotifier` пишет в лог сам (D-UI-171):

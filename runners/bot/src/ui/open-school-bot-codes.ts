@@ -10,6 +10,7 @@ import { SchoolCodes, type SchoolFacts } from '@o-scl/fe-school';
 import { streamsCodes } from '@o-scl/fe-streams';
 import { tasksCodes } from '@o-scl/fe-tasks';
 import { OpenSchoolUiSetDef } from '@o-scl/ui';
+import type { Clock } from 'dmg-core/app';
 import { AppCodeLoaders, type CodeLoaders } from 'dmg-ui';
 import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 
@@ -20,23 +21,26 @@ type BotSchoolFacts = SchoolFacts & { readonly timeZone: string };
 export class OpenSchoolBotCodes {
   private constructor() {}
 
-  /** Приложение `openSchoolBot` — исполнитель беседы. */
-  static of(facts: BotSchoolFacts): AppCodeLoaders {
+  /** Приложение `openSchoolBot` — исполнитель беседы; `now` — часы приложения. */
+  static of(facts: BotSchoolFacts, now: Clock): AppCodeLoaders {
     return AppCodeLoaders.of(
       OpenSchoolBotUiAppDef,
-      OpenSchoolBotCodes.modules(facts),
+      OpenSchoolBotCodes.modules(facts, now),
     );
   }
 
   /** Набор целиком — превью и примеры CH-01. */
-  static ofSet(facts: BotSchoolFacts): AppCodeLoaders {
+  static ofSet(facts: BotSchoolFacts, now: Clock = appClock): AppCodeLoaders {
     return AppCodeLoaders.ofSet(
       OpenSchoolUiSetDef,
-      OpenSchoolBotCodes.modules(facts),
+      OpenSchoolBotCodes.modules(facts, now),
     );
   }
 
-  private static modules(facts: BotSchoolFacts): readonly CodeLoaders[] {
+  private static modules(
+    facts: BotSchoolFacts,
+    now: Clock,
+  ): readonly CodeLoaders[] {
     return [
       homeCodes(),
       SchoolCodes.of(facts),
@@ -44,7 +48,7 @@ export class OpenSchoolBotCodes {
       streamsCodes({
         communityUrl: facts.communityGroup.url,
         schoolTimeZone: facts.timeZone,
-        now: appClock,
+        now,
       }),
       learningCodes(),
       mentoringCodes(),
@@ -56,7 +60,7 @@ export class OpenSchoolBotCodes {
         schoolTimeZone: facts.timeZone,
       }),
       // «Сколько ждёт» — по часам приложения, которые двигает dev `/clock`.
-      tasksCodes({ now: appClock }),
+      tasksCodes({ now }),
     ];
   }
 }
