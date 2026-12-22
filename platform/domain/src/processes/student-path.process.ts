@@ -41,7 +41,8 @@ import { SurveyProcessDef } from './survey.process';
  *
  * На этапах — операции, которые двигают человека по пути или зовут того, чей
  * сейчас ход. Вне процесса: закрытие и сверка дел, ход занятия (закончить,
- * продолжить, вернуть), группа студентов и темы потоков, чтения.
+ * продолжить, вернуть), правка, архив и обновление программы потока (новые
+ * шаги снимают «ждёт итога»), группа студентов и темы потоков, чтения.
  */
 export const StudentPathProcessDef = ProcessDef.define({
   name: 'student-path',
@@ -77,11 +78,13 @@ export const StudentPathProcessDef = ProcessDef.define({
     open: {
       label: 'Ждёт набора',
       description:
-        'Ментор создаёт поток — всем, кто ждёт этот курс или модуль, уходит приглашение.',
+        'Ментор создаёт поток — приглашение уходит тем, кто ждёт этот модуль или курс, который с него начинается.',
       who: ['mentor', 'program', 'student'],
       operations: [CreateStreamUcDef, InviteWishersErDef, CancelWishUcDef],
       next: [
         { when: 'получил приглашение', to: 'join' },
+        { when: 'поток уже открыт, записывается сам', to: 'join' },
+        { when: 'выпускник сменил выбор или ментор исправил итог', to: 'next' },
         { when: 'отменил желание', outcome: 'cancelled' },
       ],
     },
@@ -102,6 +105,7 @@ export const StudentPathProcessDef = ProcessDef.define({
         { when: 'заявка в идущий поток принята', to: 'study' },
         { when: 'заявка отклонена, можно подать снова', to: 'join' },
         { when: 'не записался, желание осталось', to: 'open' },
+        { when: 'не записался, желания не было', outcome: 'cancelled' },
       ],
     },
     start: {
@@ -122,13 +126,14 @@ export const StudentPathProcessDef = ProcessDef.define({
     study: {
       label: 'Учится',
       description:
-        'Проходит шаги на занятиях. Пауза — тоже учёба. Перестал заниматься — рядом идёт вложенный процесс.',
-      who: ['student'],
+        'Проходит шаги на занятиях. Пауза — тоже учёба. Перестал заниматься — программа и ментор помогают вернуться или остановиться.',
+      who: ['student', 'mentor'],
       operations: [
         StartSessionUcDef,
         CompleteStepUcDef,
         TakePauseUcDef,
         DropStudentUcDef,
+        CompleteStudentUcDef,
       ],
       nested: {
         process: IdleProcessDef,
@@ -140,7 +145,7 @@ export const StudentPathProcessDef = ProcessDef.define({
       },
       next: [
         { when: 'прошёл программу', to: 'result' },
-        { when: 'ментор подводит итог раньше', to: 'result' },
+        { when: 'ментор поставил итог раньше', to: 'next' },
         { when: 'ушёл сам', to: 'left' },
       ],
     },
@@ -162,7 +167,7 @@ export const StudentPathProcessDef = ProcessDef.define({
     next: {
       label: 'Выбирает, что дальше',
       description:
-        'Учиться дальше, повторить модуль или пока не решать. Рядом 7 дней открыто окно отзывов — выбор его не ждёт.',
+        'Учиться дальше (если модуль пройден), повторить его или пока не решать. Рядом 7 дней открыто окно отзывов — выбор его не ждёт.',
       who: ['student', 'mentor', 'program'],
       operations: [
         SetNextPreferenceUcDef,
@@ -197,6 +202,7 @@ export const StudentPathProcessDef = ProcessDef.define({
       },
       next: [
         { when: 'ментор вернул в поток', to: 'study' },
+        { when: 'ментор вернул, программа уже пройдена', to: 'result' },
         { when: 'ушёл до старта и записывается снова', to: 'join' },
         { when: 'ментор отказал, можно попроситься снова', to: 'left' },
         { when: 'поток завершён, вернуться нельзя', outcome: 'left' },

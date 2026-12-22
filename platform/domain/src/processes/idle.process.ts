@@ -28,7 +28,7 @@ export const IdleProcessDef = ProcessDef.define({
     noticed: {
       label: 'Программа замечает простой',
       description:
-        'Три дня без занятий или пауза кончилась, а человек не вернулся, — студенту приходит дело «Учёба стоит».',
+        'Три дня без занятий (после запуска ни разу не занимался — сутки) или пауза кончилась, а человек не вернулся, — студенту приходит дело «Учёба стоит».',
       who: ['program'],
       operations: [InactivitySweepJobDef, OpenStudyStalledTaskErDef],
       next: [{ when: 'студенту написали', to: 'decides' }],
@@ -42,7 +42,7 @@ export const IdleProcessDef = ProcessDef.define({
         { when: 'начал занятие', outcome: 'resumed' },
         { when: 'взял паузу', outcome: 'paused' },
         { when: 'ушёл сам', outcome: 'gone' },
-        { when: 'молчит неделю', to: 'told' },
+        { when: 'не занимается уже неделю', to: 'told' },
         { when: 'вышел срок потока без занятий', to: 'lapse' },
       ],
     },
@@ -59,6 +59,7 @@ export const IdleProcessDef = ProcessDef.define({
       next: [
         { when: 'решил поговорить', to: 'talk' },
         { when: 'выбрал «Напомнить позже»', to: 'told' },
+        { when: 'выбрал «Не напоминать»', to: 'decides' },
         { when: 'студент отозвался сам', to: 'decides' },
         { when: 'вышел срок потока без занятий', to: 'lapse' },
       ],
@@ -73,11 +74,12 @@ export const IdleProcessDef = ProcessDef.define({
     lapse: {
       label: 'Программа предупреждает, что учёба закончится',
       description:
-        'Срок без занятий у потока свой. Сначала предупреждение студенту, через 2 дня — ментору, ещё через 2 — запись «перестал учиться».',
-      who: ['program'],
+        'Срок без занятий у потока свой. Сначала предупреждение студенту, через 2 дня — ментору, ещё через 2 — запись «перестал учиться». Ментор увеличил срок — предупреждения снимаются.',
+      who: ['program', 'mentor'],
       operations: [InactivitySweepJobDef],
       next: [
-        { when: 'студент отозвался', to: 'decides' },
+        { when: 'студент отозвался или срок увеличен', to: 'decides' },
+        { when: 'ментор решил поговорить', to: 'talk' },
         { when: 'так и не отозвался', outcome: 'gone' },
       ],
     },

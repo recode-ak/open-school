@@ -29,7 +29,7 @@ export const ReviewProcessDef = ProcessDef.define({
     writing: {
       label: 'Пишут отзывы',
       description:
-        'Студент — ментору и соученикам, ментор — студенту. Отзыв можно не писать; написанный — переписать, пока окно открыто.',
+        'После итога студент пишет ментору и соученикам, после ухода — только ментору; ментор пишет студенту. Отзыв можно не писать; написанный — переписать, пока окно открыто.',
       who: ['student', 'mentor', 'program'],
       operations: [CreateReviewUcDef, CloseLeftCampaignErDef],
       next: [
