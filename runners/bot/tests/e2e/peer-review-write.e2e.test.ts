@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { type BotPerson, BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
 import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 import type { TestApp } from '../helpers/test-app';
-import { waitUntil } from '../helpers/wait-until';
 
 // Написать отзыв на боевой сборке бота (Марина завершила поток — окно открыто):
 // - П: хаб «Моя учёба» → «✍️ Написать отзывы» → кампания → адресат → ввод →
@@ -37,7 +40,7 @@ const SHORT_TEXT = 'abc12';
 const SENT = '✅ Отзыв отправлен';
 
 /** Подписи кнопок последнего сообщения человека. */
-const labelsOfLast = (person: BotPerson) =>
+const labelsOfLast = (person: SchoolPerson) =>
   person
     .last()
     .keyboard.flat()
@@ -61,49 +64,45 @@ async function reviewsBy(
  * `completed` теперь публикуется только при первой постановке исхода —
  * перед итогом возвращаем запись в учёбу в копии стенда.
  */
-async function completeMarina(world: BotWorld): Promise<void> {
-  await makeStudentActive(world.app, STUDENT_ID);
-  await completeStudent(world.app, {
+async function completeMarina(world: SchoolWorld): Promise<void> {
+  await makeStudentActive(world.core.app, STUDENT_ID);
+  await completeStudent(world.core.app, {
     callerTelegramId: MENTOR_TG,
     streamId: STREAM_ID,
     studentId: STUDENT_ID,
     outcome: 'advanced',
   });
-  await waitUntil(
-    () =>
-      world
-        .person(MARINA_TG)
-        .lines()
-        .some((line) => line.text.includes(NEW_CASE)) &&
-      world
-        .person(MENTOR_TG)
-        .lines()
-        .some((line) => line.text.includes(NEW_CASE)),
-  );
   await world.settled();
+  for (const key of ['marina', 'dev']) {
+    const texts = world
+      .person(key)
+      .lines()
+      .map((line) => line.text);
+    expect(texts).toContainEqual(expect.stringContaining(NEW_CASE));
+  }
 }
 
 /** Хаб «Мои отзывы» по двери хаба: меню → `door` («Моя учёба» или «Менторинг») → «Написать отзывы». */
-async function openHub(person: BotPerson, door: string): Promise<void> {
+async function openHub(person: SchoolPerson, door: string): Promise<void> {
   await person.say('/start');
   await person.press(door);
   await person.press(WRITE_REVIEWS);
 }
 
 /** Хаб (уже открыт) → кампания Марины → «Ментор — Алексей»: экран ввода отзыва. */
-async function openInput(person: BotPerson): Promise<void> {
+async function openInput(person: SchoolPerson): Promise<void> {
   await person.press(HUB_CARD);
   await person.press(TO_MENTOR);
 }
 
 describe('написать отзыв из хаба', () => {
-  let world: BotWorld;
-  let marina: BotPerson;
+  let world: SchoolWorld;
+  let marina: SchoolPerson;
 
   beforeEach(async () => {
-    world = await BotWorld.create('pr-write-hub');
+    world = await OpenSchoolWorld.create('pr-write-hub');
     await completeMarina(world);
-    marina = world.person(MARINA_TG);
+    marina = world.person('marina');
     await openHub(marina, STUDY);
   });
 
@@ -131,7 +130,7 @@ describe('написать отзыв из хаба', () => {
     expect(marina.last().text).toContain(HUB_TITLE);
     expect(marina.last().text).toMatch(/Написано: 1 из 3/);
     expect(marina.last().text).toMatch(/📅 Окно закроется через \d+ дн\./);
-    const written = await reviewsBy(world.app, MARINA_USER_ID);
+    const written = await reviewsBy(world.core.app, MARINA_USER_ID);
     expect(written).toHaveLength(1);
     expect(written[0]?.recipientId).toBe(MENTOR_USER_ID);
     expect(written[0]?.text).toBe(REVIEW_TEXT);
@@ -142,7 +141,7 @@ describe('написать отзыв из хаба', () => {
     await marina.say(SHORT_TEXT);
     await marina.say(REVIEW_TEXT);
 
-    const dump = JSON.stringify(world.logger.records);
+    const dump = JSON.stringify(world.core.logs);
     expect(dump).not.toContain(REVIEW_TEXT);
     expect(dump).not.toContain(SHORT_TEXT);
     expect(dump).not.toContain('Алексей');

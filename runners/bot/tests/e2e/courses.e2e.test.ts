@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 
 // Курсы на боевой сборке бота:
@@ -9,9 +10,6 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 //   `/start courses` — каталог без кода.
 // Граница: тексты — снимки, двери каталога — код экрана; транзит пакета
 // (разбор кода, неизвестный код, коллизия, отказ внутри беседы) — `dmg-ui`.
-
-const GUEST_TG = 1001; // «Гость»
-const CANDIDATE_TG = 1002; // «Кандидат»
 
 const CANDIDATE_UUID = '22222222-2222-2222-2222-222222222222';
 
@@ -47,10 +45,10 @@ function linkCodeOf(text: string): string {
 }
 
 describe('каталог курсов', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('courses-catalog');
+    world = await OpenSchoolWorld.create('courses-catalog');
   });
 
   afterEach(async () => {
@@ -58,7 +56,7 @@ describe('каталог курсов', () => {
   });
 
   test('«📖 Курсы» меню беседы: каталог правит меню на месте', async () => {
-    const guest = world.person(GUEST_TG);
+    const guest = world.person('guest');
     await guest.say('/start');
     const menu = guest.last();
 
@@ -70,10 +68,10 @@ describe('каталог курсов', () => {
 });
 
 describe('ссылки на экраны', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('courses-links', {
+    world = await OpenSchoolWorld.create('courses-links', {
       world: WISHES_WORLD,
     });
   });
@@ -84,7 +82,7 @@ describe('ссылки на экраны', () => {
 
   /** Экран желания курса «Основы программирования» у Кандидата, у которого желание выражено: из каталога. */
   async function openCandidateWish() {
-    const candidate = world.person(CANDIDATE_TG);
+    const candidate = world.person('candidate');
     await candidate.say('/start');
     await candidate.press('📖 Курсы');
     await candidate.press('🎯 Моё желание');
@@ -101,7 +99,7 @@ describe('ссылки на экраны', () => {
     await candidate.say('/link');
     const code = linkCodeOf(candidate.last().text);
     expect(code).toHaveLength(22);
-    const guest = world.person(GUEST_TG);
+    const guest = world.person('guest');
     await guest.say(`/start ${code}`);
 
     expect(guest.last().text).toContain(COURSE_TITLE);
@@ -115,7 +113,7 @@ describe('ссылки на экраны', () => {
   });
 
   test('/start courses — ссылка на каталог без кода: каталог беседы', async () => {
-    const guest = world.person(GUEST_TG);
+    const guest = world.person('guest');
 
     await guest.say('/start courses');
 

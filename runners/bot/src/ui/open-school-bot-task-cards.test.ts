@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { appClock, TEST_SCHOOL } from '@o-scl/assembly';
+import { describe, expect, test } from 'bun:test';
+import { TEST_SCHOOL } from '@o-scl/assembly';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import {
   GetMyCampaignsUcDef,
@@ -38,7 +38,6 @@ import { MemoryUiObserver } from 'dmg-ui/testing';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { envelopeOf } from '../../tests/helpers/envelope-of';
 import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
-import { TestClock } from '../../tests/helpers/test-clock';
 import { waitUntil } from '../../tests/helpers/wait-until';
 import { OPEN_SCHOOL_BOT_LOCALE } from './open-school-bot.const';
 import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
@@ -68,6 +67,10 @@ import { OpenSchoolBotViews } from './open-school-bot-views';
 /** «Сейчас» снимков: 15.12.2026 09:00 UTC. */
 const NOW = Date.UTC(2026, 11, 15, 9);
 const DAY = 86_400_000;
+
+/** Часы карточек и уведомителя: стоят на `NOW`, случай сводки переводит на свой миг. */
+let time = NOW;
+const clock = () => time;
 
 const MENTOR = '00000000-0000-4000-8000-0000000a0002';
 const STUDENT = '00000000-0000-4000-8000-0000000a0003';
@@ -1082,7 +1085,7 @@ const keyOf = (card: CardCase): string => Object.values(card.refs)[0] ?? '';
 
 /** Карточка случая: «Мои задачи» с одной задачей вида — текст и ряды, как в Telegram. */
 const cardOf = async (card: CardCase): Promise<string> => {
-  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
   reply(kit, ListMyTasksUcDef, {
     total: 1,
     page: 0,
@@ -1124,7 +1127,7 @@ const deliveriesOn = async (
   const delivered: DeliveredNotification[] = [];
   const notifier = new UiNotifier({
     app: OpenSchoolBotUiAppDef,
-    codes: OpenSchoolBotCodes.of(TEST_SCHOOL, appClock),
+    codes: OpenSchoolBotCodes.of(TEST_SCHOOL, clock),
     dispatch: {
       dispatch: ({ module, uc, input }) =>
         kit.ucs.call({
@@ -1195,7 +1198,7 @@ const notifiedOn = async (
  * ответы чтений вклада — те же, что у карточки.
  */
 const noticeOf = async (card: CardCase): Promise<string> => {
-  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
   card.answer(kit);
   return notifiedOn(
     kit,
@@ -1344,9 +1347,9 @@ const reminderOf = async (
   tasks: readonly Sc1TaskView[],
   { executorId = MENTOR, total = 5, answer = answerSc1 } = {},
 ): Promise<string> => {
-  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+  const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
   answer(kit);
-  clock.set(SC1_NOW);
+  time = SC1_NOW;
   try {
     return await notifiedOn(
       kit,
@@ -1363,7 +1366,7 @@ const reminderOf = async (
       }),
     );
   } finally {
-    clock.set(NOW);
+    time = NOW;
   }
 };
 
@@ -1416,12 +1419,6 @@ const answerSc3 = (kit: RuntimeKit) => {
     profileOf(GROUP_USER, 'Айгерим Сериккызы', 'aigerim'),
   ]);
 };
-
-let clock: TestClock;
-beforeAll(() => {
-  clock = new TestClock(NOW);
-});
-afterAll(() => clock.restore());
 
 describe('снимки карточек видов дела «Моих задач»', () => {
   for (const card of CASES) {
@@ -1505,7 +1502,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
 
   /** Окно отзывов: не написали оба — получатель по исполнителю дела. */
   const windowKit = () => {
-    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
     kit.ucs.answer(ListWindowMissersUcDef, ({ input }) =>
       ok([{ userId: (input as { executorId: string }).executorId }]),
     );
@@ -1524,7 +1521,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
   };
 
   test('SC-4: заявка в поток, первое напоминание ментору — весть подавшему', async () => {
-    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
     reply(kit, ListCaseWaitersUcDef, [{ userId: STUDENT }]);
     reply(kit, GetStudentWaitUcDef, { days: 3 });
     reply(kit, GetStreamUcDef, STREAM_VIEW);
@@ -1580,7 +1577,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
   });
 
   test('чужой вид дела истёк — получателей нет: ни сообщения, ни отказа', async () => {
-    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL));
+    const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
     reply(kit, ListWindowMissersUcDef, []);
 
     const notes = await deliveriesOn(

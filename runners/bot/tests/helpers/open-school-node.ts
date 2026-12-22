@@ -8,6 +8,10 @@ import type {
 } from 'dmg-ui/tg-bot/testing';
 import { Bot } from 'grammy';
 import type { Update, UserFromGetMe } from 'grammy/types';
+import {
+  createDevPersonaPanel,
+  type DevPersonaPanel,
+} from '../../scripts/dev-persona';
 import type { BotContext } from '../../src/context';
 import { LogLevelCommand } from '../../src/infra/log-level-command';
 import { FileConversationStore } from '../../src/ui/file-conversation-store';
@@ -46,6 +50,8 @@ type NodeSpec = {
   readonly logger: WorldLogger;
   /** Администраторы `/log_level`. */
   readonly adminTelegramIds: readonly number[];
+  /** Чат подмены личности. */
+  readonly dev?: number | undefined;
 };
 
 /**
@@ -56,16 +62,20 @@ type NodeSpec = {
 export class OpenSchoolNode implements TelegramWorldNode {
   private readonly bot: Bot<BotContext>;
   private readonly openSchool: OpenSchoolBot;
+  private readonly panel: DevPersonaPanel | undefined;
 
   constructor(private readonly spec: NodeSpec) {
     const { app, ports, logger } = spec;
     const { dbDir } = app.fixtures;
     const logged = new LoggedUiObserver(logger);
     this.bot = OpenSchoolNode.grammy(ports.telegram);
+    this.panel =
+      spec.dev === undefined ? undefined : createDevPersonaPanel(spec.dev);
+    const api = new GrammyBotApi(this.bot.api);
     this.openSchool = new OpenSchoolBot({
       app,
       school: TEST_SCHOOL,
-      api: new GrammyBotApi(this.bot.api),
+      api: this.panel ? this.panel.wrapBotApi(api) : api,
       bot: BOT_INFO.id,
       store: new FileConversationStore(
         `${dbDir}/${OPEN_SCHOOL_BOT_CONVERSATIONS}`,
@@ -96,6 +106,7 @@ export class OpenSchoolNode implements TelegramWorldNode {
       studentChat: String(TEST_SCHOOL.studentGroup.id),
       logger,
       admin: new LogLevelCommand({ adminTelegramIds, logger }),
+      ...(this.panel ? { dev: this.panel } : {}),
     });
   }
 

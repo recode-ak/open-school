@@ -201,13 +201,17 @@ export function createTestApp(
 export function createTestApp(
   tag?: string,
   world?: string | WorldDefinition,
+  opts?: { clock?: Clock },
 ): Promise<TestApp>;
 export async function createTestApp(
   tag?: string,
   world?: string | WorldDefinition,
-  opts: { clock?: { startAt?: number | Date } } = {},
+  opts: { clock?: Clock | { startAt?: number | Date } } = {},
 ): Promise<TestApp> {
   const fixtures = await loadFixtures(tag, world);
+  if (typeof opts.clock === 'function') {
+    return assembleTestApp(fixtures, world, { clock: opts.clock });
+  }
   // Часы — после загрузки фикстур: сбой загрузки не оставит подмену `now`
   const clock = opts.clock
     ? new TestClock(opts.clock.startAt ?? worldAnchor(world))

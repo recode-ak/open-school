@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type BotPerson, BotWorld } from './helpers/bot-world';
 import { DataCapsule } from './helpers/data-capsule';
+import { OpenSchoolWorld } from './helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from './helpers/open-school-world.types';
 
 // Приёмка миграции снимков бесед на сборке беседы школы: `FileConversationStore`
 // плюс сборка бота читают снимок версии 1 (прод до мастера). Ловит случай, когда
@@ -16,7 +20,6 @@ import { DataCapsule } from './helpers/data-capsule';
 // файле.
 
 const CAPSULE = join(import.meta.dir, 'fixtures', 'data-capsule');
-const SCHOOL_TG = 1001;
 const INTERRUPTED = 'Ввод прервался — начни заново.';
 const CHOOSE = 'Выбери вариант.';
 
@@ -27,31 +30,22 @@ const OLD_DRAFT = {
   address: { screen: 'openSchoolUi/streams/streamEnroll', params: {} },
 };
 
-const mentions = (person: BotPerson, phrase: string): number =>
+const mentions = (person: SchoolPerson, phrase: string): number =>
   person.lines().filter((line) => line.text.includes(phrase)).length;
 
 describe('снимок версии 1 с черновиком — «Ввод прервался — начни заново.»', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   beforeEach(async () => {
-    world = await BotWorld.create('snapshot-draft-compat');
-    world = await DataCapsule.at(CAPSULE).mount(
-      world,
-      async (conversations) => {
-        const files = await readdir(conversations);
-        expect(files).toHaveLength(1);
-        const file = join(conversations, files[0] as string);
-        const snapshot = (await Bun.file(file).json()) as Record<
-          string,
-          unknown
-        >;
-        expect(snapshot.version).toBe(1);
-        await Bun.write(
-          file,
-          JSON.stringify({ ...snapshot, draft: OLD_DRAFT }),
-        );
-      },
-    );
+    world = await OpenSchoolWorld.create('snapshot-draft-compat');
+    await DataCapsule.at(CAPSULE).mount(world, async (conversations) => {
+      const files = await readdir(conversations);
+      expect(files).toHaveLength(1);
+      const file = join(conversations, files[0] as string);
+      const snapshot = (await Bun.file(file).json()) as Record<string, unknown>;
+      expect(snapshot.version).toBe(1);
+      await Bun.write(file, JSON.stringify({ ...snapshot, draft: OLD_DRAFT }));
+    });
   });
 
   afterEach(async () => {
@@ -59,7 +53,7 @@ describe('снимок версии 1 с черновиком — «Ввод п�
   });
 
   test('первый сигнал беседы — фраза о прерванном вводе, второй — без неё, экран жив', async () => {
-    const school = world.person(SCHOOL_TG);
+    const school = world.person('guest');
 
     await school.say('привет');
 

@@ -1,4 +1,8 @@
-import { type BotApiCall, TelegramWorld } from 'dmg-ui/tg-bot/testing';
+import {
+  type BotApiCall,
+  type BotChatLine,
+  TelegramWorld,
+} from 'dmg-ui/tg-bot/testing';
 import { deterministicUuid, getWorld, type WorldDefinition } from '../worlds';
 import { cleanupFixtures, loadFixtures } from './fixture-loader';
 import { OpenSchoolNode } from './open-school-node';
@@ -25,7 +29,7 @@ export class OpenSchoolWorld {
     tag: string,
     options: SchoolWorldOptions = {},
   ): Promise<SchoolWorld> {
-    const { world, guests, adminTelegramIds = [] } = options;
+    const { world, guests, adminTelegramIds = [], dev } = options;
     const people = OpenSchoolWorld.persons(world);
     for (const key of Object.keys(guests ?? {})) {
       if (Object.hasOwn(people, key)) {
@@ -45,7 +49,7 @@ export class OpenSchoolWorld {
           });
         },
         bot: (app, ports) =>
-          new OpenSchoolNode({ app, ports, logger, adminTelegramIds }),
+          new OpenSchoolNode({ app, ports, logger, adminTelegramIds, dev }),
         persons: { ...people, ...guests },
         at: options.at ?? worldAnchor(world).getTime(),
         onClock: (app, before) => app.runDueJobs(before),
@@ -83,5 +87,40 @@ export class OpenSchoolWorld {
         call.method !== 'setMyCommands' &&
         call.params.chat_id === person.data.telegram,
     );
+  }
+
+  /** `callback_data` нажимаемой кнопки `label` сообщения `line`; нет — исключение. */
+  static buttonData(line: BotChatLine, label: string): string {
+    const found = line.keyboard
+      .flat()
+      .find((button) => button.text === label && 'callback_data' in button);
+    if (found === undefined || !('callback_data' in found)) {
+      throw new Error(`нет кнопки «${label}»`);
+    }
+    return found.callback_data;
+  }
+
+  /**
+   * Нажатие мимо экрана: `data` на сообщении `messageId`, даже если кнопки там
+   * уже нет (устаревшая, чужая). Живая кнопка — `person.press` и `pressIn`.
+   * Возвращает текст ответа на нажатие: `person.answer()` его не видит.
+   */
+  static async tap(
+    world: SchoolWorld,
+    person: SchoolPerson,
+    data: string,
+    messageId: number,
+  ): Promise<string | undefined> {
+    const update = world.updates.press(person.data.telegram, data, messageId);
+    await world.receive(update);
+    for (const call of world.telegram.journal) {
+      if (
+        call.method === 'answerCallbackQuery' &&
+        call.params.callback_query_id === update.callback_query.id
+      ) {
+        return call.params.text;
+      }
+    }
+    throw new Error('на нажатие нет ответа');
   }
 }

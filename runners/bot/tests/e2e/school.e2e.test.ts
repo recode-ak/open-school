@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { BotWorld } from '../helpers/bot-world';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type { SchoolWorld } from '../helpers/open-school-world.types';
 
 // Сквозной путь школы на боевой сборке бота (П): меню беседы → хаб → отзывы
 // → листание → каталог потоков → хаб → «↩️ Главное меню» → меню беседы —
@@ -9,26 +10,26 @@ import { BotWorld } from '../helpers/bot-world';
 // (сообщество, пустые отзывы, имена «неизвестно») — код экранов школы
 // (`frontend/school`) и `src/ui/open-school-bot-screens.test.ts`.
 
-const GUEST_TG = 1001;
-
 describe('E2E: школа', () => {
-  let world: BotWorld;
+  let world: SchoolWorld;
 
   afterEach(async () => {
     await world.cleanup();
   });
 
   test('сквозной: меню → хаб → отзывы → листание → каталог потоков → хаб → главное меню', async () => {
-    world = await BotWorld.create('school-e2e');
-    const guest = world.person(GUEST_TG);
+    world = await OpenSchoolWorld.create('school-e2e');
+    const guest = world.person('guest');
 
     await guest.say('/start');
-    const menu = await guest.press('🏫 Школа');
+    const menu = guest.place();
+    await guest.press('🏫 Школа');
     // Беседа правит меню в хаб на месте: сообщение то же.
     expect(guest.last().message_id).toBe(menu.message_id);
     expect(guest.last().text).toContain('U7 School');
 
-    const hub = await guest.press('💬 Отзывы');
+    const hub = guest.place();
+    await guest.press('💬 Отзывы');
     const first = guest.lines().find((l) => l.message_id === hub.message_id);
     const card = first?.text ?? '';
     expect(card).toMatch(/1\/\d+/);

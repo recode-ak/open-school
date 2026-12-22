@@ -28,4 +28,6 @@ export type SchoolWorldOptions = {
   readonly guests?: Readonly<Record<string, TelegramPersonData>>;
   /** Администраторы `/log_level`. */
   readonly adminTelegramIds?: readonly number[];
+  /** Чат подмены личности (`/persona`) — до Ф3 т41 на прежней панели. */
+  readonly dev?: number;
 };

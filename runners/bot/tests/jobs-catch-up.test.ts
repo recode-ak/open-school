@@ -11,8 +11,7 @@ import {
 import { RemindTasksJobDef } from '@o-scl/domain/task/contract';
 import { InProcEventBus } from 'dmg-core/app';
 import { expectOk, SettlingBus } from 'dmg-core/testing';
-import { createTestApp, type TestApp } from './helpers/test-app';
-import type { TestClock } from './helpers/test-clock';
+import { createTestApp, type TestApp, worldAnchor } from './helpers/test-app';
 import { waitUntil } from './helpers/wait-until';
 
 // Подъём после простоя: 09:00 и час сверки упущены, планировщик догоняет все
@@ -39,7 +38,10 @@ const JOBS = [
 ];
 
 describe('Догон заданий после простоя: дела пишутся по очереди', () => {
-  let app: TestApp & { clock: TestClock };
+  let app: TestApp;
+  let time: number;
+  /** Часы обоих приложений: посева и поднятого после простоя. */
+  const clock = () => time;
   let school: OpenSchoolApp | undefined;
   let bus: SettlingBus | undefined;
 
@@ -53,7 +55,7 @@ describe('Догон заданий после простоя: дела пишу
 
   /** Подъём бота: все `JOBS` просрочены на двое суток; ждёт их прогоны и реакции. */
   const catchUp = async (): Promise<void> => {
-    const missed = app.clock.now() - 2 * DAY;
+    const missed = time - 2 * DAY;
     await mkdir(join(app.fixtures.dbDir, 'jobs'), { recursive: true });
     await Bun.write(
       runsFile(),
@@ -71,7 +73,7 @@ describe('Догон заданий после простоя: дела пишу
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },
-      { logger, eventBus: bus, jobStartDelayMs: 0 },
+      { logger, eventBus: bus, clock, jobStartDelayMs: 0 },
     );
     school.start();
     await waitUntil(async () => {
@@ -85,7 +87,8 @@ describe('Догон заданий после простоя: дела пишу
   };
 
   beforeEach(async () => {
-    app = await createTestApp('jobs-catch-up', undefined, { clock: {} });
+    time = worldAnchor().getTime();
+    app = await createTestApp('jobs-catch-up', undefined, { clock });
   });
 
   afterEach(async () => {
@@ -117,12 +120,12 @@ describe('Догон заданий после простоя: дела пишу
       createdAt: live.createdAt - 1,
     };
     await Bun.write(tasksFile(), JSON.stringify([live, stale]));
-    app.clock.advance(4 * DAY);
+    time += 4 * DAY;
 
     await catchUp();
 
     const after = new Map((await startDueTasks()).map((t) => [t.uuid, t]));
     expect(after.get(stale.uuid)?.status).toBe('closed');
-    expect(after.get(live.uuid)?.remindedAt).toBe(app.clock.now());
+    expect(after.get(live.uuid)?.remindedAt).toBe(time);
   });
 });
