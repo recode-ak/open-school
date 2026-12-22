@@ -35,9 +35,9 @@
 
 ## 5. Понятия и запреты кода
 
-- Дата и время — `LocalZone` по зоне места (D-90); тексты — `TextBuilder`, без `MdText`; примеры вместо спеки — D-80.
+- Дата и время — `LocalZone` по зоне места (D-90); тексты — `TextBuilder`; примеры вместо спеки — D-80.
 - Данные приложения (сведения школы) — в конструктор кода через `<M>Codes.of(facts)`; тип данных сборки — в `logic` ([naming.md](./naming.md), «Фронт»).
-- Запреты кода фронта (`UiCodeScanner`, `scripts/ui-code-scanner.ts`, в `arch:check`): `MdText`, `init(resolve)`, поля с `!:`, `AsyncLocalStorage` — данные и контекст идут в конструктор и параметром.
+- Запреты кода фронта (`UiCodeScanner`, `scripts/ui-code-scanner.ts`, в `arch:check`): поля с `!:`, `AsyncLocalStorage` — данные и контекст идут в конструктор и параметром.
 
 ## 6. Ревью среза UI
 

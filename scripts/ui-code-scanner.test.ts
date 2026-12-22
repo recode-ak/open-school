@@ -135,8 +135,6 @@ describe('UiCodeScanner: канал — запрет выхода за ката�
 describe('UiCodeScanner: запреты текста — канал, описание, фронт', () => {
   const TEXT = [
     'const a = 1;',
-    'type T = MdText;',
-    'story.init(resolve);',
     'class A {',
     '  private x!: number;',
     '}',
@@ -144,15 +142,13 @@ describe('UiCodeScanner: запреты текста — канал, описа�
   ].join('\n');
 
   for (const path of [CHANNEL, UI, FRONT, FRONT_APP]) {
-    it(`${path}: MdText, init(resolve, поле x!:, AsyncLocalStorage — по строке`, () => {
+    it(`${path}: поле x!:, AsyncLocalStorage — по строке`, () => {
       const lines = scan(file(path, TEXT));
 
-      expect(lines).toHaveLength(4);
-      expect(at(lines, path, 2)[0]).toContain('MdText');
-      expect(at(lines, path, 3)[0]).toContain('init(resolve');
-      expect(at(lines, path, 5)).toHaveLength(1);
-      expect(at(lines, path, 7)[0]).toContain('AsyncLocalStorage');
-      expect(at(lines, path, 7)[0]).toContain('D-76');
+      expect(lines).toHaveLength(2);
+      expect(at(lines, path, 3)).toHaveLength(1);
+      expect(at(lines, path, 5)[0]).toContain('AsyncLocalStorage');
+      expect(at(lines, path, 5)[0]).toContain('D-76');
     });
   }
 });
@@ -160,7 +156,7 @@ describe('UiCodeScanner: запреты текста — канал, описа�
 describe('UiCodeScanner: охват', () => {
   it('файл вне зон не проверяется', () => {
     const text = [
-      "import { md, type MdText } from '../../shared/markdown';",
+      '  private x!: number;',
       'const store = new AsyncLocalStorage();',
     ].join('\n');
 
