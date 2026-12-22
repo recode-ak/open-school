@@ -8,7 +8,7 @@ import {
   spyOn,
   test,
 } from 'bun:test';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { GroupParticipantId } from '@o-scl/be-stream';
 import type { ContentSnapshot } from '@o-scl/domain/course/contract';
@@ -67,6 +67,7 @@ import * as Shared from '../src';
 import { ConsoleLogger } from '../src/console-logger';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { OplogFiles } from './oplog-files';
 import { SettlingApps } from './settling-apps';
 
 /** Пользователь-субъект для вызовов UC через `dispatch`. */
@@ -378,19 +379,6 @@ async function createStream(bundle: OpenSchoolApp): Promise<string> {
   return created.value.streamId;
 }
 
-/** Записи лога операций приложения (`<dbDir>/oplog/*.jsonl`). */
-async function oplogRecords(dbDir: string): Promise<OperationRecord[]> {
-  const dir = join(dbDir, 'oplog');
-  const files = await readdir(dir).catch(() => [] as string[]);
-  const lines = await Promise.all(
-    files.map(async (f) => (await readFile(join(dir, f), 'utf8')).split('\n')),
-  );
-  return lines
-    .flat()
-    .filter((l) => l !== '')
-    .map((l) => JSON.parse(l) as OperationRecord);
-}
-
 /** Ждёт, пока в логе операций появятся реакции wish с именами `names`. */
 async function waitReactions(
   dbDir: string,
@@ -399,7 +387,7 @@ async function waitReactions(
   const deadline = Date.now() + 3000;
   let seen: string[] = [];
   while (Date.now() < deadline) {
-    seen = (await oplogRecords(dbDir))
+    seen = (await new OplogFiles(dbDir).records())
       .filter((r) => r.module === 'wish' && r.kind === 'eventReaction')
       .map((r) => r.op);
     if (names.every((n) => seen.includes(n))) break;
@@ -494,7 +482,7 @@ async function waitModuleReaction(
 ): Promise<OperationRecord | undefined> {
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
-    const found = (await oplogRecords(dbDir)).find(
+    const found = (await new OplogFiles(dbDir).records()).find(
       (r) => r.module === module && r.kind === 'eventReaction' && r.op === op,
     );
     if (found) return found;
@@ -1259,7 +1247,7 @@ describe('OpenSchoolApp: часы', () => {
     );
     expect(res.ok).toBe(true);
 
-    const records = (await oplogRecords(dir)).filter(
+    const records = (await new OplogFiles(dir).records()).filter(
       (r) => r.module === 'user' && r.op === 'listUsers',
     );
     expect(records).toHaveLength(1);

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   CompleteStudentUcDef,
@@ -9,11 +9,12 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { userSubject } from '@o-scl/domain/user/testing';
 import { UserCaller } from 'dmg-core';
-import { InProcEventBus, type OperationRecord } from 'dmg-core/app';
+import { InProcEventBus } from 'dmg-core/app';
 import { expectOk, SettlingBus, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { OplogFiles } from './oplog-files';
 
 // Связи stream → wish и stream → peer-review на настоящей сборке: события
 // публикует UoW модуля `stream` при настоящем UC (`dispatch`), и они доходят до
@@ -89,23 +90,11 @@ const env = (dbDir: string): OpenSchoolAppEnv => ({
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
 });
 
-async function oplogRecords(dbDir: string): Promise<OperationRecord[]> {
-  const dir = join(dbDir, 'oplog');
-  const files = await readdir(dir).catch(() => [] as string[]);
-  const lines = await Promise.all(
-    files.map(async (f) => (await readFile(join(dir, f), 'utf8')).split('\n')),
-  );
-  return lines
-    .flat()
-    .filter((l) => l !== '')
-    .map((l) => JSON.parse(l) as OperationRecord);
-}
-
 /** Ждёт записи реакции `module/op` в логе операций. */
 async function waitReaction(dbDir: string, module: string, op: string) {
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
-    const found = (await oplogRecords(dbDir)).filter(
+    const found = (await new OplogFiles(dbDir).records()).filter(
       (r) => r.module === module && r.op === op && r.kind === 'eventReaction',
     );
     if (found.length > 0) return found;
@@ -258,7 +247,7 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
     };
     const [opened] = await json<Campaign[]>('peer-review/campaigns.json');
     expect(opened?.payload.subjectOutcome).toBe('never_started');
-    const before = (await oplogRecords(dir)).length;
+    const before = (await new OplogFiles(dir).records()).length;
 
     const again = await enroll();
     await bus.delivered();
@@ -281,7 +270,7 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
     expect(windowTasks.map((t) => t.outcome)).toEqual(
       windowTasks.map(() => 'cancelled'),
     );
-    const reactions = (await oplogRecords(dir))
+    const reactions = (await new OplogFiles(dir).records())
       .slice(before)
       .filter((r) => r.kind === 'eventReaction');
     expect(reactions.map((r) => `${r.module}/${r.op}`).sort()).toEqual([

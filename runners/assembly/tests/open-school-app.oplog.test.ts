@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   EnrollStudentUcDef,
@@ -12,6 +12,7 @@ import type { OperationRecord } from 'dmg-core/app';
 import { TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { OplogFiles } from './oplog-files';
 import { SettlingApps } from './settling-apps';
 
 // Лог операций приложения (`<dbDir>/oplog`): один прогон на настоящей сборке.
@@ -69,16 +70,6 @@ const env = (dbDir: string): OpenSchoolAppEnv => ({
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
 });
 
-/** Сырые строки лога операций приложения (`<dbDir>/oplog/*.jsonl`). */
-async function oplogLines(dbDir: string): Promise<string[]> {
-  const dir = join(dbDir, 'oplog');
-  const files = await readdir(dir).catch(() => [] as string[]);
-  const lines = await Promise.all(
-    files.map(async (f) => (await readFile(join(dir, f), 'utf8')).split('\n')),
-  );
-  return lines.flat().filter((l) => l !== '');
-}
-
 describe('OpenSchoolApp: лог операций', () => {
   let tmp: TempDir;
   let lines: string[];
@@ -102,7 +93,7 @@ describe('OpenSchoolApp: лог операций', () => {
       testTrace(),
     );
 
-    lines = await oplogLines(tmp.path);
+    lines = await new OplogFiles(tmp.path).lines();
   });
 
   afterAll(async () => {
