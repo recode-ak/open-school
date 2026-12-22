@@ -16,14 +16,14 @@
 - [x] Бот: `TelegramPeople`, `TelegramGuests`, места, типы (Opus)
 - [x] Чистка `UserAr`, документы, снимок состояния (Sonnet)
 - [x] Сдача
-- [ ] Ревью (Opus)
+- [x] Ревью (Opus): [отчёт](./reviews/1-subject.md), правки внесены
 
 ## Ф2. Вход и регистрация (П-1; К-2, К-5, К-9)
 - [x] Раздел «Доступ» плана глазами security-auditor (Opus): [отчёт](./reviews/plan-access-check.md), правки внесены
 - [ ] Бриф (Opus)
 - [ ] `registerByTelegram`, сверка номера у новой записи в хранилище, `getUserByTelegramId`, `listUsers` (Opus)
 - [ ] `TelegramGuests` без администратора, повтор проигравшей регистрации; `BOT_ADMIN_UUID` удалён, в том числе из `README.md` (Opus)
-- [ ] Удаление сообщества и `communityChat`; D-DEBT-20, C-DEBT-100 (Sonnet)
+- [ ] Удаление сообщества и `communityChat`; D-DEBT-20, C-DEBT-100 — сузить (Sonnet)
 - [ ] Сдача
 - [ ] Ревью (Opus)
 
@@ -37,7 +37,7 @@
 ## Ф4. Участник Open School: хранение (П-2, П-3, П-5; К-1, К-7)
 - [ ] Бриф с разделом «Данные» (Opus)
 - [ ] `MemberAr`, хранилище, операции; `admin` в `user` (Opus)
-- [ ] Признак старой записи в хранилище `user`, отказ записи; `UserSplit`; отказ старта до обращения к данным, `data:audit` (Opus)
+- [ ] Признак старой записи в хранилище `user`, отказ записи; `UserSplit`; отказ до обращения к данным на четырёх входах (`main.ts`, `broadcast.ts`, `_app.ts`, `call-app.ts`), `data:audit`; C-DEBT-100 (Opus)
 - [ ] Бот: личка второй командой после регистрации, случай «не прошла» (Opus)
 - [ ] Два экрана и рассылка старого бота (Opus)
 - [ ] Миры, фикстуры, посев тестов; `MentorRoleScanner` и его строка в `rules.md` удалены; образец `users.json` в `README.md`; D-DEBT-48 (Sonnet)
