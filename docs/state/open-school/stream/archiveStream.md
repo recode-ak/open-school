@@ -13,6 +13,7 @@
 - → Отказывает ошибкой: [Поток уже находится в архиве.](errors.md#stream/STREAM_ALREADY_ARCHIVED), [В архив можно отправить только завершённый поток.](errors.md#stream/STREAM_NOT_COMPLETED), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND)
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Вызывает UC: [📁 В архив](../../openSchoolUi/streams/streamCard.md#archive)
+- ← Выполняет: [Убирает поток в архив](../mentor-stream/index.md#archive)
 
 ## Свойства
 

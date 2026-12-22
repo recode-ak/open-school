@@ -15,7 +15,7 @@
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться](errors.md#student/STUDENT_NOT_ABANDONED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Вернуть студента можно, пока поток идёт](errors.md#student/STUDENT_RETURN_CLOSED)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [✅ Принять](../../openSchoolUi/streams/returnRequest.md#approve), [✅ Принять](../../openSchoolUi/streams/index.md#returnRequestTask/approve), [↩️ Вернуть в поток](../../openSchoolUi/streams/studentCard.md#reinstate)
-- ← Выполняет: [Ушёл, но может вернуться](../student-path/index.md#left)
+- ← Выполняет: [Ведёт поток](../mentor-stream/index.md#lead), [Ушёл, но может вернуться](../student-path/index.md#left)
 
 ## Свойства
 

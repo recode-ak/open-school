@@ -37,7 +37,7 @@
 
 ## Связи
 
-- ← Вкладывает процесс: [Учится](../student-path/index.md#study)
+- ← Вкладывает процесс: [Ведёт поток](../mentor-stream/index.md#lead), [Учится](../student-path/index.md#study)
 
 ## Состав
 

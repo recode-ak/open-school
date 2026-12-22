@@ -3,6 +3,7 @@ import { CourseModuleDef } from './course/contract';
 import { DossierModuleDef } from './dossier/contract';
 import { PeerReviewModuleDef } from './peer-review/contract';
 import { IdleProcessDef } from './processes/idle.process';
+import { MentorStreamProcessDef } from './processes/mentor-stream.process';
 import { ReviewProcessDef } from './processes/review.process';
 import { StudentPathProcessDef } from './processes/student-path.process';
 import { SurveyProcessDef } from './processes/survey.process';
@@ -33,6 +34,7 @@ export const OpenSchoolAppDef = AppDef.define({
   ],
   processes: [
     StudentPathProcessDef,
+    MentorStreamProcessDef,
     SurveyProcessDef,
     IdleProcessDef,
     ReviewProcessDef,
