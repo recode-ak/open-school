@@ -28,8 +28,10 @@ import { ReviewProcessDef } from './review.process';
  * этап. Отменить набор нельзя: из него один ход — запуск.
  *
  * Запустить, завершить, убрать в архив и поставить итог может и
- * администратор. Вне процесса: закрытие и сверка дел, правка текстов потока,
- * обновление программы потока (скрипт), темы потоков и группа студентов.
+ * администратор; изменить поток — ещё и организатор школы. Вне процесса:
+ * закрытие и сверка дел, правка текстов потока, обновление программы потока
+ * (скрипт), исправление итога после завершения, темы потоков и группа
+ * студентов.
  */
 export const MentorStreamProcessDef = ProcessDef.define({
   name: 'mentor-stream',
@@ -44,7 +46,7 @@ export const MentorStreamProcessDef = ProcessDef.define({
     plan: {
       label: 'Решает открыть поток',
       description:
-        'Человек заполнил анкету курса — программа пишет менторам, которые вели этот курс. Ментор выбирает модуль, дату старта и кодовое слово.',
+        'Человек заполнил анкету курса — программа пишет менторам, которые вели или ведут потоки этого курса. Ментор выбирает модуль, дату старта и, если нужно, кодовое слово.',
       who: ['mentor', 'program'],
       operations: [ConfirmWishErDef, CreateStreamUcDef],
       next: [{ when: 'поток создан', to: 'recruit' }],
@@ -52,7 +54,7 @@ export const MentorStreamProcessDef = ProcessDef.define({
     recruit: {
       label: 'Набирает студентов',
       description:
-        'Программа приглашает тех, кто ждёт этот модуль; люди записываются сами. Дату старта и кодовое слово можно поменять.',
+        'Программа приглашает тех, кто ждёт этот модуль или курс, который с него начинается; люди записываются сами. Дату старта и кодовое слово можно поменять.',
       who: ['mentor', 'student', 'program'],
       operations: [InviteWishersErDef, EnrollStudentUcDef, EditStreamUcDef],
       next: [
@@ -73,13 +75,13 @@ export const MentorStreamProcessDef = ProcessDef.define({
       ],
       next: [
         { when: 'поток запущен', to: 'lead' },
-        { when: 'перенёс старт', to: 'recruit' },
+        { when: 'перенёс старт на другой день', to: 'recruit' },
       ],
     },
     lead: {
       label: 'Ведёт поток',
       description:
-        'Решает по заявкам в идущий поток и по просьбам вернуться. Кто-то перестал заниматься — помогает вернуться; остальные в это время учатся.',
+        'Решает по заявкам в идущий поток и по просьбам вернуться. Кто-то перестал заниматься — помогает вернуться, может увеличить срок без занятий. Кто-то ушёл — 7 дней открыто окно отзывов о нём.',
       who: ['mentor', 'program', 'student'],
       operations: [
         OpenEnrollmentRequestTaskErDef,
@@ -88,6 +90,7 @@ export const MentorStreamProcessDef = ProcessDef.define({
         OpenReturnRequestTaskErDef,
         ReinstateStudentUcDef,
         DeclineReturnRequestUcDef,
+        EditStreamUcDef,
       ],
       nested: {
         process: IdleProcessDef,
@@ -114,24 +117,28 @@ export const MentorStreamProcessDef = ProcessDef.define({
       },
       next: [
         { when: 'кто-то ещё учится или ждёт решения', to: 'lead' },
-        { when: 'итог есть у всех, заявок и просьб нет', to: 'finish' },
+        {
+          when: 'итог есть у всех, кто не ушёл, заявок и просьб нет',
+          to: 'finish',
+        },
       ],
     },
     finish: {
       label: 'Завершает поток',
       description:
-        'Программа заводит ментору дело «поток можно завершить». После завершения ни записаться, ни вернуться нельзя.',
+        'Если студенты были, программа заводит ментору дело «поток можно завершить». После завершения ни записаться, ни вернуться нельзя.',
       who: ['mentor', 'program'],
       operations: [OpenCompletableTaskErDef, CompleteStreamUcDef],
       next: [
         { when: 'поток завершён', to: 'archive' },
         { when: 'пришла заявка или просьба вернуться', to: 'lead' },
+        { when: 'ментор сам вернул ушедшего', to: 'lead' },
       ],
     },
     archive: {
       label: 'Убирает поток в архив',
       description:
-        'Поток уходит из витрины, студенты теряют доступ к обучению. Можно и не убирать.',
+        'Поток больше нельзя менять, в каталоге он — среди архивных. Материалы студентам остаются. Можно и не убирать.',
       who: ['mentor'],
       operations: [ArchiveStreamUcDef],
       next: [

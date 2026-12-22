@@ -2,6 +2,7 @@ import { ProcessDef } from 'dmg-core';
 import { OpenSchoolActors } from '../open-school.actors';
 import {
   DropStudentUcDef,
+  EditStreamUcDef,
   InactivitySweepJobDef,
   KeepStudentUcDef,
   OpenStudentIdleTaskErDef,
@@ -76,7 +77,7 @@ export const IdleProcessDef = ProcessDef.define({
       description:
         'Срок без занятий у потока свой. Сначала предупреждение студенту, через 2 дня — ментору, ещё через 2 — запись «перестал учиться». Ментор увеличил срок — предупреждения снимаются.',
       who: ['program', 'mentor'],
-      operations: [InactivitySweepJobDef],
+      operations: [InactivitySweepJobDef, EditStreamUcDef],
       next: [
         { when: 'студент отозвался или срок увеличен', to: 'decides' },
         { when: 'ментор решил поговорить', to: 'talk' },
