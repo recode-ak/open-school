@@ -225,6 +225,12 @@ describe('scripts/release.sh', () => {
       expect(repo.release(...HOTFIX).code).toBe(0);
       expect(repo.published()).toContain('refs/heads/v0.1.1');
       expect(repo.published()).toContain('refs/tags/v0.1.1');
+
+      repo.commit('fix2.txt', 'ещё');
+      const next = ['0.1.2', 'ещё', '--hotfix', '--no-changelog'];
+      const { code, out } = repo.release(...next);
+      expect(out).not.toContain('новее основы');
+      expect(code).toBe(0);
     });
 
     test('push сорвался — не ушло ничего; отмена из подсказки даёт повторить', () => {
@@ -282,6 +288,13 @@ describe('scripts/release.sh', () => {
         repo.git('rev-parse', 'HEAD'),
       );
       expect(repo.published()).toContain('refs/tags/v0.2.0');
+    });
+
+    test('push сорвался — main тоже не ушёл', () => {
+      const main = repo.git('rev-parse', 'origin/main');
+      repo.rejectTags();
+      expect(repo.release('0.2.0', 'фича').code).toBe(1);
+      expect(repo.git('ls-remote', 'origin', 'main')).toStartWith(main);
     });
 
     test('main отстал от origin — отказ', () => {

@@ -62,15 +62,15 @@ main() {
 
   # ── Гейт 1: ветка ──
   local branch
-  branch="$(git rev-parse --abbrev-ref HEAD)" # вне ветки — «HEAD»
+  branch="$(git branch --show-current)" # вне ветки — пусто
   if $hotfix; then
-    if [ "$branch" = "main" ] || [ "$branch" = "HEAD" ]; then
-      echo "❌ --hotfix выпускается с ветки от тега (сейчас: ${branch}):"
+    if [ "$branch" = "main" ] || [ -z "$branch" ]; then
+      echo "❌ --hotfix выпускается с ветки от тега (сейчас: ${branch:-вне ветки}):"
       echo "   git checkout -b hotfix-<имя> <тег на проде>"
       exit 1
     fi
   elif [ "$branch" != "main" ]; then
-    echo "❌ Релиз делается из main (сейчас: ${branch}). Срочный патч с ветки от тега — с флагом --hotfix."
+    echo "❌ Релиз делается из main (сейчас: ${branch:-вне ветки}). Срочный патч с ветки от тега — с флагом --hotfix."
     exit 1
   fi
 
@@ -224,11 +224,12 @@ check_hotfix_base() {
 
   # Ни один коммит после основы не должен лежать в main. Сравниваются множества:
   # общих предков бывает несколько, и git merge-base назвал бы лишь одного.
-  local ref own foreign
+  local ref foreign
   for ref in refs/heads/main refs/remotes/origin/main; do
     git rev-parse -q --verify "$ref" >/dev/null || continue
-    own="$(git rev-list "refs/tags/${base}..HEAD" --not "$ref")"
-    foreign="$(git rev-list "refs/tags/${base}..HEAD" | grep -vxF "${own:-—}" || true)"
+    foreign="$(comm -23 \
+      <(git rev-list "refs/tags/${base}..HEAD" | sort) \
+      <(git rev-list "refs/tags/${base}..HEAD" --not "$ref" | sort))"
     if [ -n "$foreign" ]; then
       echo "❌ Ветка ${branch} несёт невыпущенное из main (${ref}):"
       git log --oneline --no-walk --stdin <<<"$foreign"
@@ -241,7 +242,7 @@ check_hotfix_base() {
   echo "▶ На прод поверх ${base} уйдёт:"
   echo "$fixes"
   local newest
-  newest="$(git for-each-ref --count=1 --sort=-v:refname --format='%(refname:short)' 'refs/tags/v[0-9]*')"
+  newest="$(git for-each-ref --count=1 --sort=-v:refname --format='%(refname:strip=2)' 'refs/tags/v[0-9]*')"
   if [ "$newest" != "$base" ]; then
     echo "⚠️  Есть тег новее основы: ${newest}. Если на проде он, а не ${base}, deploy.sh откажет."
   fi
