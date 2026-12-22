@@ -8,7 +8,7 @@
 
 **Не защищены git** — живые данные, удаление или перезапись = безвозвратная потеря:
 
-- `data/users/`, `data/streams/`, `data/jobs/`, `data/wish/`, `data/questionnaires/`, `data/peer-review/`, `data/task/`, `data/bot/`; точный путь файла агрегата — `DATA_FILES` в `runners/assembly/src/data-layout.ts`, не по имени модуля;
+- `data/users/`, `data/members/`, `data/streams/`, `data/jobs/`, `data/wish/`, `data/questionnaires/`, `data/peer-review/`, `data/task/`, `data/bot/`; точный путь файла агрегата — `DATA_FILES` в `runners/assembly/src/data-layout.ts`, не по имени модуля;
 - `data/conversations/` — снимки бесед `dmg-ui`, файл на собеседника, имя — sha256 собеседника; входит в бэкап;
 - `data/links/` — ссылки на экраны бота: `open-school-bot/<код>.json` с адресом экрана; параметры адреса — данные человека; входит в бэкап;
 - `data/backup/`, `data/backup-adhoc/` — снимки и ручные копии;

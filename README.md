@@ -44,7 +44,7 @@ open-school — это современная LMS (Learning Management System), 
 
 ## Роли пользователей
 
-Кто что может — роли записи, роли в школе и участие: [docs/product/about/product.md](./docs/product/about/product.md), «Роли».
+Кто что может — администратор и роли платформы, роли в школе и участие: [docs/product/about/product.md](./docs/product/about/product.md), «Роли».
 
 ## Подготовка к запуску
 
@@ -88,20 +88,25 @@ open-school — это современная LMS (Learning Management System), 
    GEMINI_API_KEY=your_gemini_key
    DEEPSEEK_API_KEY=your_deepseek_key
    ```
-4. Первый администратор:
-    Создайте файл `data/users/users.json` с собой; остальных людей бот регистрирует сам, когда они ему напишут:
+4. Первый администратор. Нужны два файла; остальных людей бот регистрирует сам, когда они ему напишут.
+    `data/users/users.json` — с собой:
     ```json
     [
       {
         "uuid": "550e8400-e29b-41d4-a716-446655440001",
         "name": "Никита",
         "telegramId": 123456789,
-        "roles": ["ADMIN", "MENTOR"],
+        "admin": true,
         "createdAt": 1778676960000
       }
     ]
     ```
-    - Без этого файла, с пустым списком или с записью не по схеме бот не стартует ни в каком режиме: иначе при опечатке в `DB_DIR` он завёл бы известных людей заново.
+    `data/members/members.json` — пустой список (роль автора и личка бота):
+    ```json
+    []
+    ```
+    - Без любого из двух файлов, с пустым списком людей, с записью не по схеме или с записью людей прежнего вида (ключ `roles`) бот не стартует ни в каком режиме: иначе при опечатке в `DB_DIR` он завёл бы известных людей заново, а роль автора и личка пропали бы молча.
+    - `[]` заводят только при новой установке: на работавшей пропавший файл участников восстанавливают из бэкапа.
     - От имени администратора идут ручные операции и вызовы из CLI.
     - Замените `uuid`, `name`, `telegramId` на свои; `createdAt` — миллисекунды UTC (D-16 `dmg-core`), `telegramId` — целое ≥ 1. Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
 
@@ -180,8 +185,8 @@ bash scripts/deploy.sh X.Y.Z
 
 **Бэкап вручную:** `bash scripts/backup.sh planned` — копирует все
 JSON-хранилища (включая `data/bot/*` — сессии бота) в
-`data/backup/<timestamp>-<reason>/`. Рантайм-данные (`data/users`, `data/bot`,
-`data/backup`) в git не коммитятся.
+`data/backup/<timestamp>-<reason>/`. Рантайм-данные (`data/users`, `data/members`,
+`data/bot`, `data/backup`) в git не коммитятся.
 
 ### Dev-режим с фикстурами
 

@@ -16,6 +16,7 @@ data/backup/
     manifest.json      # тип, причина, git-версия, sha256 файлов, verify
     meta.txt           # совместимость со старыми deploy/rollback-инструкциями
     users/users.json
+    members/members.json
     streams/streams.json
     ...
   2026-10-01T183000Z-before-deploy/
