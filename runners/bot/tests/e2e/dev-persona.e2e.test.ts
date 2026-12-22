@@ -82,13 +82,15 @@ describe('dev-чат: подмена личности и команды пане
     expect(existsSync(conversationOf('marina'))).toBe(false);
   });
 
-  test('/clock двигает часы приложения', async () => {
+  test('/clock двигает часы приложения и догоняет задания: дела людей приходят в dev-чат', async () => {
     const before = world.core.app.now();
 
     await dev.say('/clock +2d');
 
     expect(world.core.app.now()).toBe(before + 2 * 24 * 60 * 60_000);
-    expect(dev.last().text).toContain('сдвиг +2 д');
+    const texts = dev.lines().map((line) => line.text);
+    expect(texts.some((text) => text.includes('сдвиг +2 д'))).toBe(true);
+    expect(texts.some((text) => text.startsWith('→ '))).toBe(true);
   });
 
   test('порядок: /persona ждёт, пока беседа того же чата ответит на нажатие', async () => {

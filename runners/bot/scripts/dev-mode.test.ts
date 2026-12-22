@@ -22,6 +22,8 @@ describe('DevMode', () => {
   let worldFile: string;
   /** Моменты до перевода и сдвиг, уже лежащий в файле, когда позвали колбэк. */
   let shifts: { before: number; saved: unknown }[];
+  /** Догон заданий продукта после записи о вызове. */
+  let catchUp: () => Promise<void>;
 
   beforeEach(() => {
     tmp = TempDir.create('dev-mode-');
@@ -31,6 +33,7 @@ describe('DevMode', () => {
       JSON.stringify({ name: 'core-education', hash: 'h' }),
     );
     shifts = [];
+    catchUp = async () => {};
   });
   afterEach(() => tmp.dispose());
 
@@ -44,6 +47,7 @@ describe('DevMode', () => {
       logger: new MemoryLogger(),
       onShift: (before) => {
         shifts.push({ before, saved: world().clockOffsetMs });
+        return catchUp();
       },
       now: () => SYSTEM_NOW,
     });
@@ -79,6 +83,18 @@ describe('DevMode', () => {
     ]);
   });
 
+  test('догон заданий сорвался — ответ говорит об этом, сдвиг сохранён', async () => {
+    catchUp = async () => {
+      throw new Error('сбой догона');
+    };
+
+    const reply = await say(start(), '/clock +1d');
+
+    const text = reply.kind === 'reply' ? reply.reply.text : '';
+    expect(text).toContain('Колбэк сдвига не удался');
+    expect(world().clockOffsetMs).toBe(DAY);
+  });
+
   test('без world.json часов нет: /clock — обычный текст, файл не появляется', async () => {
     tmp.dispose();
     const mode = start();
@@ -110,11 +126,24 @@ describe('DevMode', () => {
     expect(start).toThrow('нет-такого');
   });
 
+  test.each([
+    [23 * HOUR + 59 * 60_000, 'сдвиг +23 ч 59 мин,'],
+    // Доли минуты — не часть сдвига
+    [DAY + 20_000, 'сдвиг +1 д,'],
+  ])('сдвиг %d мс — крупными единицами', (clockOffsetMs, text) => {
+    writeFileSync(
+      worldFile,
+      JSON.stringify({ name: 'core-education', clockOffsetMs }),
+    );
+    expect(start().clockText()).toContain(text);
+  });
+
   test('приветствие: люди с ролями и полный сдвиг, в том числе после перезапуска', async () => {
     const fresh = start().greeting();
     expect(fresh).toContain(
       '/persona dev — Алексей: ментор Потока 2 и автор курсов',
     );
+    expect(fresh).toContain('сам собой.\n\n• /persona ');
     // Роли у автора нет — строка без неё
     expect(fresh).toContain('/persona author — Автор курсов\n');
     expect(fresh).toContain('сдвига нет, сейчас 08.12.2026 15:30');

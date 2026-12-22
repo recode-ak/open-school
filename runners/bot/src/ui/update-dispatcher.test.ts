@@ -311,7 +311,11 @@ describe('UpdateDispatcher: dev', () => {
   test('ответ команды — в чат ответа, беседе и команде админа не доходит', async () => {
     const asked: unknown[] = [];
     const { dispatcher, received, replies } = rig({
-      dev: answering,
+      // Чат ответа называет dev-режим, а не апдейт
+      dev: () => ({
+        kind: 'reply',
+        reply: { chat_id: OTHER, text: '🎭 роль' },
+      }),
       admin: {
         matches: (update) => {
           asked.push(update);
@@ -323,7 +327,7 @@ describe('UpdateDispatcher: dev', () => {
 
     await dispatcher.receive(updates.text(DEV, '/persona'));
 
-    expect(replies).toEqual([{ chat: DEV, text: '🎭 роль' }]);
+    expect(replies).toEqual([{ chat: OTHER, text: '🎭 роль' }]);
     expect(received).toEqual([]);
     expect(asked).toEqual([]);
   });
