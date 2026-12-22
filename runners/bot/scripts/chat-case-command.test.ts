@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { OpenSchoolWorld } from '../tests/helpers/open-school-world';
 import { ChatCaseCommand } from './chat-case-command';
 
 // Прохождение кейса и скрипт панели — `tests/e2e/stream-late-enrollment.e2e.test.ts`.
@@ -30,16 +32,21 @@ const PROBE = `export const chatCase = {
 };`;
 
 describe('ChatCaseCommand', () => {
-  test('шаг не сошёлся — неудача с номером шага и стенограмма вместе с ним', async () => {
+  test('шаг не сошёлся — неудача с номером шага и стенограмма вместе с ним, мир убран', async () => {
     const command = await ChatCaseCommand.load(
       await caseFile('probe.case.ts', PROBE),
     );
 
+    using create = spyOn(OpenSchoolWorld, 'create');
+
     const { transcript, failure } = await command.walk('core-education');
+    const world = await create.mock.results[0]?.value;
 
     expect(failure).toContain('шаг 2');
     expect(failure).toContain('Такого текста нет');
     expect(transcript).toContain('### 2.');
+    expect(world.core.app.fixtures.dbDir).toBeString();
+    expect(existsSync(world.core.app.fixtures.dbDir)).toBe(false);
   });
 
   test('мира нет — отказ со списком миров', async () => {
