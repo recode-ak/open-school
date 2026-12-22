@@ -129,4 +129,19 @@
 
 ## 13. Сдача
 
-Пишет исполнитель.
+**Комната 1 (Opus), 2026-12-23.** tech-lead: согласен — поиски раздела 2 сошлись (16, 11, 4, 17), контракты ложатся на код. Записано координатором с её отчёта.
+
+- Сделано: модуль `member`, резолвер с `recognize`, `UserSubject`, `course`, бот, D-OS-24, правка D-OS-12. Сверх своей части ради целого типа — исходники `stream`, `questionnaire`, `mentoring` без тестов.
+- Отклонения: `TelegramPeople` принимает один объект `{ api, callers, channel }`; у `be-member` нет зависимости `valibot` (вернуть в Ф4). Запись у субъекта читали ещё два файла — `entry.e2e.test.ts`, `profile.e2e.test.ts`; переведены на `accountOf` мира.
+- Прогоны: проверка прав — 35/0, файл не изменён; `runners/assembly/src` и `runners/bot` с ней — 1409/0; `course`, `member`, `user`, `home`, `mentoring` — 599/0.
+
+Убыль тестов:
+
+| Файл | Случай | Чем держится |
+|---|---|---|
+| `user.school-roles.test.ts` (удалён, 6) | роли из списка школы; роль `MENTOR` записи ментором не делает | `open-school-subject.test.ts` |
+| там же | в записи и видах нет ролей школы | тип: `UserAr` о школе не знает |
+| `user.ar.test.ts` | `isNameDefault` (3), `isDirectChannelReachable` (3) | перенесены в `open-school-subject.test.ts` |
+| `module.policy.test.ts` | `canReadStepBody`: роль `MENTOR` вне списка — отказ | случай субъекта и столбец таблицы прав |
+| `module.policy.test.ts` | `canSeeUnpublished`: «ментор (роль)» стал «ментор школы», ответ — тот же отказ | столбец «ментор школы» таблицы прав |
+| `open-school-caller-resolver.test.ts` | `hasRole('MENTOR')`, `schoolRoles()`, `view().roles` | случаи субъекта; `isSchoolMentor()`, `isSchoolOrganizer()` там же |

@@ -1,6 +1,5 @@
 // DMG-модуль пользователей: учётные записи, роли, адреса Telegram.
-import { type UserAr, UserModuleDef } from '@o-scl/domain/user/contract';
-import type { ReadonlyAr } from 'dmg-core';
+import { UserModuleDef, type UserSubject } from '@o-scl/domain/user/contract';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import { AddRoleToUserUc } from './user/uc/add-role-to-user.uc';
 import { GetMyAccountUc } from './user/uc/get-my-account.uc';
@@ -27,7 +26,7 @@ export type UserDeps = ModuleDeps & {
 
 /**
  * Карта «Def → класс» модуля пользователей (API-05): субъект приложения —
- * `ReadonlyAr<UserAr>`: его Policy ролей читает `isAdmin`.
+ * `UserSubject`: его Policy ролей читает `isAdmin`.
  */
 export const userModuleMap = {
   useCases: {
@@ -50,14 +49,14 @@ export const userModuleMap = {
   },
   reactions: {},
   jobs: {},
-} satisfies ModuleMap<typeof UserModuleDef, UserDeps, ReadonlyAr<UserAr>>;
+} satisfies ModuleMap<typeof UserModuleDef, UserDeps, UserSubject>;
 
 /**
  * DMG-модуль пользователей — владелец UC контракта; фасад для других
  * модулей — `new ModuleFacade(createUserModule(deps))` (D-43).
  */
 export function createUserModule(deps: UserDeps) {
-  return new ModuleFromDef<typeof UserModuleDef, UserDeps, ReadonlyAr<UserAr>>(
+  return new ModuleFromDef<typeof UserModuleDef, UserDeps, UserSubject>(
     UserModuleDef,
     userModuleMap,
     deps,

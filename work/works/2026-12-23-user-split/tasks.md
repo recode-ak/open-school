@@ -10,10 +10,10 @@
 ## Ф1. Субъект приложения (П-2; К-1)
 - [x] Бриф — [1-subject.md](./briefs/1-subject.md) (Opus)
 - [x] Проверка прав насквозь — зелёная до правок (Opus)
-- [ ] Модуль `member`: `OpenSchoolSubject`, помощник тестов; резолвер; решение проекта (Opus)
-- [ ] Образец: политика и прикладной модуль `course` (Opus)
+- [x] Модуль `member`: `OpenSchoolSubject`, помощник тестов; резолвер; решение проекта (Opus)
+- [x] Образец: политика и прикладной модуль `course` (Opus)
 - [ ] `stream`, `questionnaire`, `home`, `mentoring` и их тесты (Sonnet)
-- [ ] Бот: `TelegramPeople`, `TelegramGuests`, места, типы (Opus)
+- [x] Бот: `TelegramPeople`, `TelegramGuests`, места, типы (Opus)
 - [ ] Чистка `UserAr`, документы, снимок состояния (Sonnet)
 - [ ] Сдача
 - [ ] Ревью (Opus)

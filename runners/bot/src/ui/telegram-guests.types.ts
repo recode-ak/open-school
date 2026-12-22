@@ -1,15 +1,12 @@
 import type { OpenSchoolCallerResolver } from '@o-scl/assembly';
-import type { UserAr } from '@o-scl/domain/user/contract';
-import type { Identified, ReadonlyAr, UserCaller } from 'dmg-core';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
+import type { Identified, UserCaller } from 'dmg-core';
 import type { ApiApp } from 'dmg-core/app';
 import type { ServerContext } from 'dmg-ui/server';
 
 export type TelegramGuestsSpec = {
   readonly api: Pick<ApiApp<Identified>, 'dispatch'>;
-  readonly callers: Pick<
-    OpenSchoolCallerResolver,
-    'resolve' | 'resolveByTelegramId'
-  >;
+  readonly callers: Pick<OpenSchoolCallerResolver, 'resolve' | 'recognize'>;
   /** Бот регистрирует гостей от имени админа: политика UC не ослабляется. */
   readonly botAdminUuid: string;
   readonly channel: string;
@@ -19,7 +16,7 @@ export type TelegramGuestsSpec = {
 };
 
 /** Вызывающий — известный человек. */
-export type KnownPerson = UserCaller<ReadonlyAr<UserAr>>;
+export type KnownPerson = UserCaller<OpenSchoolSubject>;
 
 /** Отправитель из сырого апдейта: только поля, нужные регистрации и сверке. */
 export type GuestSender = {

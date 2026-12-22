@@ -1,10 +1,10 @@
-import type { UserAr } from '@o-scl/domain/user/contract';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import { PolicyDef, type ReadonlyAr, Rule } from 'dmg-core';
 import type { StreamAr } from '../stream/stream.ar';
 import type { StudentAr } from './student.ar';
 
-/** Субъект прав студента: вопросы ролей — у `UserAr` (D-69). */
-type StudentSubject = Pick<ReadonlyAr<UserAr>, 'uuid' | 'isAdmin'>;
+/** Субъект прав студента: вопросы ролей — у `OpenSchoolSubject`. */
+type StudentSubject = Pick<OpenSchoolSubject, 'uuid' | 'isAdmin'>;
 
 /** Контекст прав на запись студента. */
 export type StudentCtx = { readonly student: ReadonlyAr<StudentAr> };

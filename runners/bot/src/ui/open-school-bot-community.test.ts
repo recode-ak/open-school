@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
-import { UserCaller } from 'dmg-core';
-import { MemoryLogger, testTrace } from 'dmg-core/testing';
+import { MemoryLogger } from 'dmg-core/testing';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
 import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
 import { FileConversationStore } from './file-conversation-store';
@@ -26,12 +25,9 @@ describe('OpenSchoolBot: группа сообщества', () => {
   let bot: OpenSchoolBot;
 
   const viewOf = async (telegramId: number) => {
-    const caller = await app.callers.resolveByTelegramId(
-      telegramId,
-      testTrace(),
-    );
-    if (!(caller instanceof UserCaller)) throw new Error('нет пользователя');
-    return caller.user.view();
+    const account = await app.accountOf(telegramId);
+    if (account === undefined) throw new Error('нет пользователя');
+    return account;
   };
 
   beforeEach(async () => {

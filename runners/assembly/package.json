@@ -18,6 +18,7 @@
   "dependencies": {
     "@o-scl/be-course": "workspace:*",
     "@o-scl/be-dossier": "workspace:*",
+    "@o-scl/be-member": "workspace:*",
     "@o-scl/be-peer-review": "workspace:*",
     "@o-scl/be-questionnaire": "workspace:*",
     "@o-scl/be-stream": "workspace:*",

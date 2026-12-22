@@ -1,10 +1,10 @@
-import { PolicyDef, Rule } from 'dmg-core';
+import { type Identified, PolicyDef, Rule } from 'dmg-core';
 
 /**
- * Субъект прав пользователя — ответ на вопрос «администратор ли он»:
- * агрегат пользователя, `ReadonlyAr` которого видит чужой код (D-69).
+ * Субъект операций модуля — форма, а не класс: кто вызвал и администратор ли
+ * он. Субъект приложения ей отвечает, сам модуль его не знает.
  */
-type UserSubject = { isAdmin(): boolean };
+export type UserSubject = Identified & { isAdmin(): boolean };
 
 const isAdmin = (subject: UserSubject) => subject.isAdmin();
 

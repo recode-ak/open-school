@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { type UserAr, UserModuleDef } from '@o-scl/domain/user/contract';
-import { type ReadonlyAr, SystemCaller } from 'dmg-core';
+import { UserModuleDef, type UserSubject } from '@o-scl/domain/user/contract';
+import { SystemCaller } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { LeaveCommunityUc } from './leave-community.uc';
 import {
@@ -16,7 +16,7 @@ import {
 
 let env: ReturnType<typeof makeEnv>;
 const uc = () => new LeaveCommunityUc(env.deps, UserModuleDef);
-const system = new SystemCaller<ReadonlyAr<UserAr>>({
+const system = new SystemCaller<UserSubject>({
   kind: 'useCase',
   module: 'probe',
   name: 'probe',

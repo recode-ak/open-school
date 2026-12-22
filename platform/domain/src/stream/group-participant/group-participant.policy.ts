@@ -1,9 +1,9 @@
-import type { UserAr } from '@o-scl/domain/user/contract';
-import { PolicyDef, type ReadonlyAr, Rule } from 'dmg-core';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
+import { PolicyDef, Rule } from 'dmg-core';
 
-/** Субъект прав по группе студентов: вопросы ролей — у `UserAr` (D-69). */
+/** Субъект прав по группе студентов: вопросы ролей — у `OpenSchoolSubject`. */
 type GroupParticipantSubject = Pick<
-  ReadonlyAr<UserAr>,
+  OpenSchoolSubject,
   'uuid' | 'isSchoolOrganizer' | 'isAdmin'
 >;
 

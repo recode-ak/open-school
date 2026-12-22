@@ -1,7 +1,9 @@
+import type {
+  OpenSchoolSubject,
+  SchoolRole,
+} from '@o-scl/domain/member/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream';
-import type { SchoolRole, UserAr } from '@o-scl/domain/user/contract';
 import type { LocalZone } from '@o-scl/kernel';
-import type { ReadonlyAr } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { EnrollmentAttemptRepo } from './enrollment-attempt/enrollment-attempt.repo';
 import { GetEnrollmentAttemptsUc } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
@@ -120,8 +122,8 @@ import { StartSessionUc } from './student/uc/start-session.uc';
 import { TakePauseUc } from './student/uc/take-pause.uc';
 import type { StreamTopicsPort } from './topics/stream-topics.types';
 
-/** Субъект потока: права спрашиваются у `UserAr` (`StreamPolicy`). */
-export type StreamUser = ReadonlyAr<UserAr>;
+/** Субъект потока: права спрашиваются у `OpenSchoolSubject` (`StreamPolicy`). */
+export type StreamUser = OpenSchoolSubject;
 
 /**
  * Порт школы для модуля потоков: роли человека (основание остаться в группе

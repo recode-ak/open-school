@@ -61,9 +61,6 @@ export type CreateUser = {
   nick?: string | undefined;
 };
 
-/** Роль человека в школе сборки: её задаёт список школы, запись её не хранит. */
-export type SchoolRole = 'MENTOR' | 'ORGANIZER';
-
 /**
  * Агрегат User — учётная запись и её роли.
  *
@@ -71,15 +68,8 @@ export type SchoolRole = 'MENTOR' | 'ORGANIZER';
  * роли пользователь не остаётся (возвращается `GUEST`).
  */
 export class UserAr extends Aggregate<typeof UserArDef, UserView> {
-  /** Выжимка ролей школы: транзитна, в state, `snapshot()` и запись не входит. */
-  private readonly rolesInSchool: readonly SchoolRole[];
-
-  private constructor(
-    state: UserState,
-    schoolRoles: readonly SchoolRole[] = [],
-  ) {
+  private constructor(state: UserState) {
     super(UserArDef, state);
-    this.rolesInSchool = [...schoolRoles];
   }
 
   /**
@@ -104,15 +94,9 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
     return ok(new UserAr(state));
   }
 
-  /**
-   * Восстановление из хранилища — запись разобрана `UserArDef.state`.
-   * Роли школы задаёт сборка (`SchoolRoster`); без аргумента выжимка пуста.
-   */
-  static restore(
-    snapshot: UserState,
-    schoolRoles: readonly SchoolRole[] = [],
-  ): UserAr {
-    return new UserAr(snapshot, schoolRoles);
+  /** Восстановление из хранилища — запись разобрана `UserArDef.state`. */
+  static restore(snapshot: UserState): UserAr {
+    return new UserAr(snapshot);
   }
 
   // ── Вопросы ──
@@ -125,36 +109,6 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
   /** Администратор платформы. */
   isAdmin(): boolean {
     return this.hasRole('ADMIN');
-  }
-
-  /** Автор контента (роль `AUTHOR`; не путать с автором конкретного модуля). */
-  isAuthor(): boolean {
-    return this.hasRole('AUTHOR');
-  }
-
-  /** Роли человека в школе по списку сборки (не роли записи). */
-  schoolRoles(): readonly SchoolRole[] {
-    return [...this.rolesInSchool];
-  }
-
-  /** Ментор школы по списку сборки. */
-  isSchoolMentor(): boolean {
-    return this.rolesInSchool.includes('MENTOR');
-  }
-
-  /** Организатор школы по списку сборки. */
-  isSchoolOrganizer(): boolean {
-    return this.rolesInSchool.includes('ORGANIZER');
-  }
-
-  /** Имя подставлено по умолчанию — человека стоит попросить назвать себя. */
-  isNameDefault(): boolean {
-    return this.state.nameSource === 'default';
-  }
-
-  /** Можно ли писать в личку бота: неизвестный признак считается `open`. */
-  isDirectChannelReachable(): boolean {
-    return this.state.directChannel !== 'blocked';
   }
 
   /** Публичный вид: собирается явно, необязательные поля — только если есть. */

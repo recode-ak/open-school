@@ -1,7 +1,6 @@
 // DMG-модуль курсов: UC чтения курсов и срезов `module`, `lesson`, `step`.
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
-import type { UserAr } from '@o-scl/domain/user/contract';
-import type { ReadonlyAr } from 'dmg-core';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { CourseRepo } from './course/course.repo';
 import { GetCourseUc } from './course/uc/get-course.uc';
@@ -25,8 +24,8 @@ import { GetSnapshotStepsUc } from './step/uc/get-snapshot-steps.uc';
 import { GetStepUc } from './step/uc/get-step.uc';
 import { GetStepsByLessonsUc } from './step/uc/get-steps-by-lessons.uc';
 
-/** Субъект курсов: права спрашиваются у `UserAr` (`ModulePolicy`). */
-export type CourseUser = ReadonlyAr<UserAr>;
+/** Субъект курсов: права спрашиваются у `OpenSchoolSubject` (`ModulePolicy`). */
+export type CourseUser = OpenSchoolSubject;
 
 /**
  * Резолвер DMG-модуля курсов: платформа и репозитории срезов `course`,

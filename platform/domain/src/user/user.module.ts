@@ -19,7 +19,7 @@ import { UserArDef } from './user/user.ar';
 
 /**
  * Модуль пользователей: UC на Def, репозиторий сборки — `<dbDir>/users/users.json`.
- * Субъект операций — `UserAr` (D-69).
+ * Субъект операций — форма `UserSubject`.
  */
 export const UserModuleDef = ModuleDef.define({
   name: 'user',

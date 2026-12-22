@@ -10,6 +10,7 @@ import {
   type StepRepo,
 } from '@o-scl/be-course';
 import { createDossierModule } from '@o-scl/be-dossier';
+import { createMemberModule } from '@o-scl/be-member';
 import {
   createPeerReviewModule,
   ReviewCampaignJsonRepo,
@@ -40,6 +41,7 @@ import { createUserModule, UserJsonRepo, type UserRepo } from '@o-scl/be-user';
 import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
 import {
   QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
@@ -313,8 +315,8 @@ export class OpenSchoolApp {
   }
 
   /**
-   * Приложение DMG: все модули по `dependsOn` — `user`, `course`, `wish`,
-   * `peer-review` (кампании), `questionnaire`, `stream`, `dossier`, `task` —
+   * Приложение DMG: все модули по `dependsOn` — `user`, `member`, `course`,
+   * `wish`, `peer-review` (кампании), `questionnaire`, `stream`, `dossier`, `task` —
    * на своих репозиториях, собранные `ApiApp` пакета (D-50). `modules` — их
    * Def для планировщика заданий (D-71).
    */
@@ -352,6 +354,10 @@ export class OpenSchoolApp {
       {
         def: UserModuleDef,
         create: (deps) => createUserModule({ ...deps, users: repos.users }),
+      },
+      {
+        def: MemberModuleDef,
+        create: (deps) => createMemberModule(deps),
       },
       {
         def: CourseModuleDef,

@@ -65,14 +65,14 @@ describe('TelegramGuests', () => {
   let updates: TestUpdates;
   let refusals: Map<string, { code: string; kind: string }>;
   let dispatch: ReturnType<typeof mock<Dispatch>>;
-  let lookup: ReturnType<typeof mock<Callers['resolveByTelegramId']>>;
+  let lookup: ReturnType<typeof mock<Callers['recognize']>>;
 
   const guests = () =>
     new TelegramGuests({
       api: { dispatch },
       callers: {
         resolve: (uuid, trace) => app.callers.resolve(uuid, trace),
-        resolveByTelegramId: lookup,
+        recognize: lookup,
       },
       botAdminUuid: BOT_ADMIN_UUID,
       channel: CHANNEL,
@@ -91,13 +91,7 @@ describe('TelegramGuests', () => {
     return caller instanceof UserCaller ? caller.user.uuid : undefined;
   };
 
-  const found = async (telegramId: number) => {
-    const caller = await app.callers.resolveByTelegramId(
-      telegramId,
-      testTrace(),
-    );
-    return caller instanceof UserCaller ? caller.user.view() : undefined;
-  };
+  const found = (telegramId: number) => app.accountOf(telegramId);
 
   /** Личный текст; поля `from` дополняют тестовый апдейт (ник, имя). */
   const textFrom = (user: number, extra: Record<string, unknown> = {}) => {
@@ -139,8 +133,8 @@ describe('TelegramGuests', () => {
       }
       return app.apiApp.dispatch(module, command, caller, trace);
     });
-    lookup = mock<Callers['resolveByTelegramId']>((telegramId, trace) =>
-      app.callers.resolveByTelegramId(telegramId, trace),
+    lookup = mock<Callers['recognize']>((telegramId, trace) =>
+      app.callers.recognize(telegramId, trace),
     );
   });
 

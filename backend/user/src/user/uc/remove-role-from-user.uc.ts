@@ -3,8 +3,9 @@ import {
   type UserAr,
   UserErrors,
   type UserModuleDef,
+  type UserSubject,
 } from '@o-scl/domain/user/contract';
-import { ok, type ReadonlyAr } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type UnitOfWork,
@@ -21,7 +22,7 @@ export class RemoveRoleFromUserUc extends UseCaseFromDef<
   typeof RemoveRoleFromUserUcDef,
   UserDeps,
   Loaded,
-  ReadonlyAr<UserAr>
+  UserSubject
 > {
   constructor(deps: UserDeps, module: typeof UserModuleDef) {
     super(RemoveRoleFromUserUcDef, deps, module);

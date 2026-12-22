@@ -218,34 +218,6 @@ describe('UserAr.setDirectChannel', () => {
   });
 });
 
-describe('UserAr — вопросы об имени и канале', () => {
-  it.each([
-    { nameSource: undefined, expected: false },
-    { nameSource: 'given' as const, expected: false },
-    { nameSource: 'default' as const, expected: true },
-  ])(
-    'isNameDefault: nameSource $nameSource — $expected',
-    ({ nameSource, expected }) => {
-      expect(UserAr.restore(stored({ nameSource })).isNameDefault()).toBe(
-        expected,
-      );
-    },
-  );
-
-  it.each([
-    { directChannel: undefined, expected: true },
-    { directChannel: 'open' as const, expected: true },
-    { directChannel: 'blocked' as const, expected: false },
-  ])(
-    'isDirectChannelReachable: directChannel $directChannel — $expected',
-    ({ directChannel, expected }) => {
-      expect(
-        UserAr.restore(stored({ directChannel })).isDirectChannelReachable(),
-      ).toBe(expected);
-    },
-  );
-});
-
 describe('UserAr.addRole', () => {
   it('добавляет роль, version и updatedAt обновлены', () => {
     const ar = restore('ADMIN');

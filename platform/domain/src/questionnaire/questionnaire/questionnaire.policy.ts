@@ -1,9 +1,9 @@
-import type { UserAr } from '@o-scl/domain/user/contract';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import { PolicyDef, type ReadonlyAr, Rule } from 'dmg-core';
 import type { QuestionnaireAr } from './questionnaire.ar';
 
-/** Субъект прав анкеты: вопросы ролей — у `UserAr` (D-69). */
-type QuestionnaireSubject = Pick<ReadonlyAr<UserAr>, 'uuid' | 'isAdmin'>;
+/** Субъект прав анкеты: вопросы ролей — у `OpenSchoolSubject`. */
+type QuestionnaireSubject = Pick<OpenSchoolSubject, 'uuid' | 'isAdmin'>;
 
 /** Контекст прав на анкету: анкета, над которой действие. */
 export type QuestionnaireCtx = {

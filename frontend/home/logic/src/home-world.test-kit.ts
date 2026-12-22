@@ -27,14 +27,14 @@ export const PERSON_NAME = 'Алия';
 
 /**
  * Поддельный субъект канала: то, что экран читает у человека (`isSchoolMentor`,
- * `isAdmin`, `isNameDefault`, `view().name`); настоящий `UserAr` — боевой путь
+ * `isAdmin`, `isNameDefault`, `name`); настоящий `OpenSchoolSubject` — боевой путь
  * мировых тестов. Сид `nameSource: 'default'` — временное имя.
  */
 export const personOf = (seed: PersonSeed = {}) => ({
   isSchoolMentor: () => seed.mentor === true,
   isAdmin: () => seed.admin === true,
   isNameDefault: () => seed.nameSource === 'default',
-  view: () => ({ name: seed.name ?? PERSON_NAME }),
+  name: () => seed.name ?? PERSON_NAME,
 });
 
 /** Контекст рендера с субъектом; `undefined` — нет человека. */

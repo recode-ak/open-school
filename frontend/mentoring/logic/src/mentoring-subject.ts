@@ -1,5 +1,4 @@
-import type { UserAr } from '@o-scl/domain/user/contract';
-import type { ReadonlyAr } from 'dmg-core';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 
 /**
  * Субъект экранов модуля `mentoring`: тот, чьи потоки читаются, и носитель
@@ -7,6 +6,6 @@ import type { ReadonlyAr } from 'dmg-core';
  * контексте канала — `subject`.
  */
 export type MentoringSubject = Pick<
-  ReadonlyAr<UserAr>,
+  OpenSchoolSubject,
   'uuid' | 'isSchoolMentor' | 'isSchoolOrganizer' | 'isAdmin'
 >;

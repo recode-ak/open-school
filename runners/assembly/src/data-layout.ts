@@ -1,5 +1,6 @@
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
 import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
@@ -7,9 +8,10 @@ import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
 
-/** Модули приложения, чьи агрегаты хранятся в `DB_DIR` (у `dossier` агрегатов нет). */
+/** Модули приложения, чьи агрегаты хранятся в `DB_DIR` (у `dossier` и `member` агрегатов нет). */
 export const DATA_MODULES = [
   UserModuleDef,
+  MemberModuleDef,
   CourseModuleDef,
   WishModuleDef,
   PeerReviewModuleDef,

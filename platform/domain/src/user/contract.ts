@@ -1,7 +1,7 @@
 /**
- * Контракт модуля user: агрегат `UserAr` (субъект `Caller`, D-69), `UserView`
- * (вся запись) и `UserPublicView` (для чужих глаз),
- * Def UC, ошибки, правило имени.
+ * Контракт модуля user: агрегат `UserAr`, `UserView` (вся запись) и
+ * `UserPublicView` (для чужих глаз), субъект операций `UserSubject`, Def UC,
+ * ошибки, правило имени.
  */
 export { AddRoleToUserUcDef } from './user/uc/add-role-to-user.uc';
 export { GetMyAccountUcDef } from './user/uc/get-my-account.uc';
@@ -22,13 +22,12 @@ export { RenameUserUcDef } from './user/uc/rename-user.uc';
 export { SetDirectChannelUcDef } from './user/uc/set-direct-channel.uc';
 export { SetTimeZoneUcDef } from './user/uc/set-time-zone.uc';
 export { SyncNickUcDef } from './user/uc/sync-nick.uc';
-export type { SchoolRole, UserPublicView, UserView } from './user/user.ar';
-/**
- * Агрегат пользователя: субъект `Caller`, вопросы ролей для Policy клиентов;
- * чужой код видит `ReadonlyAr<UserAr>` (D-69).
- */
+export type { UserPublicView, UserView } from './user/user.ar';
+/** Агрегат пользователя — операциям `backend/user`. */
 export { UserAr } from './user/user.ar';
 export { UserErrors } from './user/user.errors';
+/** Форма субъекта операций — карте и операциям `backend/user`. */
+export type { UserSubject } from './user/user.policy';
 export { type UserCommunity, UserCommunityName } from './user/user.state';
 /**
  * Правило имени: схема сырого имени (скрипт приведения записей) и имя по

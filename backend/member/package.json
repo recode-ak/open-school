@@ -1,0 +1,21 @@
+{
+  "name": "@o-scl/be-member",
+  "version": "0.1.0",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "bun test --pass-with-no-tests",
+    "lint": "bunx biome check .",
+    "tslint": "tsc --noEmit",
+    "format": "bunx biome check . --write",
+    "check": "bun run lint && bun run tslint && bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@o-scl/domain": "workspace:*",
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.29.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

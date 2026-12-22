@@ -76,8 +76,11 @@ describe('E2E: профиль — имя и часовой пояс', () => {
   let world: SchoolWorld;
   let newbie: SchoolPerson;
 
-  const view = async () =>
-    (await world.core.app.userByTelegramId(NEWBIE_TG)).user.view();
+  const view = async () => {
+    const account = await world.core.app.accountOf(NEWBIE_TG);
+    if (account === undefined) throw new Error('новичок не зарегистрирован');
+    return account;
+  };
 
   beforeEach(async () => {
     world = await OpenSchoolWorld.create('profile-e2e', {

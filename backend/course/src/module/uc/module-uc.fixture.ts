@@ -1,5 +1,5 @@
 import { ModuleAr, type ModuleState } from '@o-scl/domain/course';
-import { userSubject } from '@o-scl/domain/user/testing';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { GuestCaller, SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
@@ -19,35 +19,20 @@ export const LESSON = '33333333-3333-4333-8333-333333333333';
 export const REQ = TEST_TRACE;
 export const T0 = Date.UTC(2026, 6, 8, 18, 35);
 
-/** Автор модуля — без роли AUTHOR (авторство по uuid). */
-export const author = new UserCaller(
-  userSubject({ uuid: AUTHOR_ID, roles: ['MENTOR'] }),
-);
-/** Автор модуля без роли ментора: авторство — по uuid. */
-export const plainAuthor = new UserCaller(
-  userSubject({ uuid: AUTHOR_ID, roles: ['GUEST'] }),
-);
-export const student = new UserCaller(
-  userSubject({
-    uuid: OTHER_ID,
-    roles: ['GUEST'],
-  }),
-);
+/** Автор модуля — без роли AUTHOR и менторства: авторство по uuid. */
+export const author = new UserCaller(openSchoolSubject({ uuid: AUTHOR_ID }));
+export const student = new UserCaller(openSchoolSubject({ uuid: OTHER_ID }));
 /** Ментор школы, но не автор модуля: тело шага читает, черновик — нет. */
 export const otherMentor = new UserCaller(
-  userSubject({ uuid: OTHER_ID, roles: ['GUEST'] }, ['MENTOR']),
+  openSchoolSubject({ uuid: OTHER_ID, school: ['MENTOR'] }),
 );
 /** Администратор: видит неопубликованное в любом модуле. */
 export const admin = new UserCaller(
-  userSubject({ uuid: OTHER_ID, roles: ['ADMIN'] }),
+  openSchoolSubject({ uuid: OTHER_ID, admin: true }),
 );
 /** Роль AUTHOR, но не автор этого модуля (читает тело шага, черновики — нет). */
 export const roleAuthor = new UserCaller(
-  userSubject({ uuid: OTHER_ID, roles: ['AUTHOR'] }),
-);
-/** Подписчик: как студент, права на тело шага нет. */
-export const subscriber = new UserCaller(
-  userSubject({ uuid: OTHER_ID, roles: ['SUBSCRIBER'] }),
+  openSchoolSubject({ uuid: OTHER_ID, author: true }),
 );
 export const anonymous = new GuestCaller();
 /** Системный вызов без человека: субъекта нет, при человеке — `CourseUser`. */

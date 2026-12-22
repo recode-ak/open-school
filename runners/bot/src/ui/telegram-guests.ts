@@ -132,12 +132,12 @@ export class TelegramGuests {
 
   private async ensure(contact: PrivateContact): Promise<void> {
     const { sender } = contact;
-    const known = await this.spec.callers.resolveByTelegramId(
+    const { caller, nick } = await this.spec.callers.recognize(
       sender.id,
       this.trace(),
     );
-    if (known instanceof UserCaller) {
-      await this.reconcile(known, contact);
+    if (caller instanceof UserCaller) {
+      await this.reconcile(caller, nick, contact);
       return;
     }
     if (contact.registers) await this.registerGuest(sender);
@@ -166,20 +166,20 @@ export class TelegramGuests {
 
   /**
    * Знакомый: ник, затем признак канала — каждый только при расхождении, от
-   * имени самого человека. Отказ одного не мешает другому.
+   * имени самого человека. Отказ одного не мешает другому. `nick` — из записи.
    */
   private async reconcile(
     known: KnownPerson,
+    nick: string | undefined,
     contact: PrivateContact,
   ): Promise<void> {
-    const view = known.user.view();
     const { api, logger } = this.spec;
     const warn = (uc: string, code: string) =>
       logger.warn('TelegramGuests', 'сверка данных человека отклонена', {
         uc,
         code,
       });
-    if (contact.sender.username !== view.nick) {
+    if (contact.sender.username !== nick) {
       const result = await api.dispatch(
         UserModuleDef,
         SyncNickUcDef.command({
@@ -192,7 +192,7 @@ export class TelegramGuests {
       );
       if (!result.ok) warn(SyncNickUcDef.name, result.error.code);
     }
-    if (view.directChannel !== contact.directChannel) {
+    if (known.user.directChannel() !== contact.directChannel) {
       const result = await api.dispatch(
         UserModuleDef,
         SetDirectChannelUcDef.command({

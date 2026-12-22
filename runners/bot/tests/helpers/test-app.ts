@@ -1,11 +1,16 @@
 import type { OpenSchoolApp, OpenSchoolCallerResolver } from '@o-scl/assembly';
 import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
-import type { UserAr } from '@o-scl/domain/user/contract';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
+import {
+  GetUserAccountUcDef,
+  UserModuleDef,
+  type UserView,
+} from '@o-scl/domain/user/contract';
 import {
   type AnyModuleDef,
   type DomainError,
-  type ReadonlyAr,
   type Result,
+  SystemCaller,
   type Timestamp,
   UserCaller,
 } from 'dmg-core';
@@ -27,7 +32,14 @@ import { ForwardedStreamTopics } from './forwarded-stream-topics';
  * Актор бота в тестах: зарегистрированный пользователь. Гостя регистрирует
  * `TelegramGuests`.
  */
-export type TestActor = UserCaller<ReadonlyAr<UserAr>>;
+export type TestActor = UserCaller<OpenSchoolSubject>;
+
+/** От чьего имени тесты читают запись человека целиком. */
+const SYSTEM = new SystemCaller({
+  kind: 'app',
+  module: 'open-school-bot-tests',
+  name: 'accountOf',
+});
 
 export interface TestApp {
   /** Полноценный ApiApp со всеми модулями */
@@ -56,6 +68,11 @@ export interface TestApp {
    * приложения; не человек (`UserCaller`) — ошибка теста.
    */
   userByTelegramId(telegramId: number): Promise<TestActor>;
+  /**
+   * Вся учётная запись человека (ник, роли, версия — чего в субъекте нет),
+   * прочитанная от системы; незнакомый — `undefined`.
+   */
+  accountOf(telegramId: number): Promise<UserView | undefined>;
   /** Часы приложения: по ним идут модули, задания и экраны. */
   now: Clock;
   /**
@@ -164,6 +181,19 @@ export function assembleTestApp(
         throw new Error(`Нет пользователя фикстуры tg=${telegramId}`);
       }
       return caller;
+    },
+    accountOf: async (telegramId) => {
+      const trace = testTrace();
+      const caller = await app.callers.resolveByTelegramId(telegramId, trace);
+      if (!(caller instanceof UserCaller)) return undefined;
+      const account = await app.apiApp.dispatch(
+        UserModuleDef,
+        GetUserAccountUcDef.command({ uuid: caller.user.uuid }),
+        SYSTEM,
+        trace,
+      );
+      if (!account.ok) throw new Error(`Нет записи: ${account.error.code}`);
+      return account.value;
     },
     fixtures,
     cleanup: async () => {

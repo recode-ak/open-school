@@ -2,8 +2,9 @@ import {
   RegisterGuestUcDef,
   UserAr,
   type UserModuleDef,
+  type UserSubject,
 } from '@o-scl/domain/user/contract';
-import { ok, type ReadonlyAr } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type UnitOfWork,
@@ -14,13 +15,13 @@ import type { UserDeps } from '../../user.module';
 type Input = ParsedInputOf<typeof RegisterGuestUcDef>;
 
 /** Контекст правила `telegramIdFree`: держатель telegramId, если он есть. */
-type Loaded = { readonly holder?: ReadonlyAr<UserAr> };
+type Loaded = { readonly holder?: UserAr };
 
 export class RegisterGuestUc extends UseCaseFromDef<
   typeof RegisterGuestUcDef,
   UserDeps,
   Loaded,
-  ReadonlyAr<UserAr>
+  UserSubject
 > {
   constructor(deps: UserDeps, module: typeof UserModuleDef) {
     super(RegisterGuestUcDef, deps, module);

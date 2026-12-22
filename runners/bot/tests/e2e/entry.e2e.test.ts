@@ -80,12 +80,10 @@ describe('/start: новый человек', () => {
   test('регистрирует гостя с именем и ником, показывает меню беседы; сбоев и данных человека в логе нет', async () => {
     await world.receive(rawStart(9001));
 
-    const view = (
-      await world.core.app.userByTelegramId(NEWCOMER_TG)
-    ).user.view();
-    expect(view.roles).toEqual(['GUEST']);
-    expect(view.name).toBe('Анна');
-    expect(view.nick).toBe('anna_u7');
+    const account = await world.core.app.accountOf(NEWCOMER_TG);
+    expect(account?.roles).toEqual(['GUEST']);
+    expect(account?.name).toBe('Анна');
+    expect(account?.nick).toBe('anna_u7');
     const newcomer = world.person('newcomer');
     expect(newcomer.last().text).toContain('👋 Привет, Анна!');
     expect(newcomer.last().text).toContain(MENU_HINT);
