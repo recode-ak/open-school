@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { EventDef } from 'dmg-core';
+import { EventDef, ok } from 'dmg-core';
 import type { EventEnvelope } from 'dmg-core/app';
 import * as v from 'valibot';
 import { OpenSchoolWorld } from './open-school-world';
@@ -111,6 +111,22 @@ describe('OpenSchoolWorld', () => {
     ran.length = 0;
     await w.clock('+1m');
     expect(ran).not.toContain('remindTasks');
+  });
+
+  test('сорванные записи задания — исключение шага часов, а не тишина', async () => {
+    world = await OpenSchoolWorld.create('open-school-world-failed');
+    world.core.app.apiApp.runJob = async () =>
+      ok({ processed: 1, failed: 3 }) as never;
+
+    await expect(world.clock('+1d')).rejects.toThrow('не записано 3');
+  });
+
+  test('гость с ключом человека мира — отказ, а не подмена', async () => {
+    await expect(
+      OpenSchoolWorld.create('open-school-world-guest-key', {
+        guests: { marina: { telegram: 424_242, name: 'Чужой' } },
+      }),
+    ).rejects.toThrow('«marina» уже есть в мире данных');
   });
 
   test('экран считает по часам мира: «Ждёт» растёт вместе с ними', async () => {

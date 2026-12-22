@@ -61,7 +61,7 @@ export interface TestApp {
   now: Clock;
   /**
    * Задания, чей срок наступил между `before` и часами приложения, — по
-   * одному, как у боевого планировщика; отказ задания — исключение.
+   * одному, как у боевого планировщика; отказ и сорванные записи — исключение.
    */
   runDueJobs(before: Timestamp): Promise<void>;
   /** Управляемые часы — только если заданы опцией `clock` */
@@ -152,6 +152,8 @@ export function assembleTestApp(
           if (planner.nextRunAfter(job.schedule, before) > app.now()) continue;
           const done = await app.apiApp.runJob(module, job, Trace.forJob(job));
           if (!done.ok) throw new Error(`${job.name}: ${done.error.code}`);
+          const { failed } = done.value;
+          if (failed > 0) throw new Error(`${job.name}: не записано ${failed}`);
         }
       }
     },

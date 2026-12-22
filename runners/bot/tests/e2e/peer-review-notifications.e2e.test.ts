@@ -129,6 +129,7 @@ describe('новый отзыв (мир бота)', () => {
     });
     const mentor = world.person('dev');
     await world.settled();
+    expect(notices()).toHaveLength(1);
 
     await mentor.press(REVIEWS_LINK);
 

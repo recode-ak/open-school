@@ -15,6 +15,7 @@ import { WorldLogger } from './world-logger';
  * Мир бота школы: `TelegramWorld` пакета над боевой сборкой приложения и
  * копией мира данных. Своего API нет — шаги, люди, часы, перезапуск и
  * стенограмма у мира пакета (`node_modules/dmg-ui/docs/guides/bot-checks.md`).
+ * `core.logs` — записи узла бота; модули и задания приложения пишут в консоль.
  */
 export class OpenSchoolWorld {
   private constructor() {}
@@ -25,6 +26,12 @@ export class OpenSchoolWorld {
     options: SchoolWorldOptions = {},
   ): Promise<SchoolWorld> {
     const { world, guests, adminTelegramIds = [] } = options;
+    const people = OpenSchoolWorld.persons(world);
+    for (const key of Object.keys(guests ?? {})) {
+      if (Object.hasOwn(people, key)) {
+        throw new Error(`OpenSchoolWorld: «${key}» уже есть в мире данных`);
+      }
+    }
     const fixtures = await loadFixtures(tag, world);
     const cleanup = () => cleanupFixtures(fixtures);
     try {
@@ -39,7 +46,7 @@ export class OpenSchoolWorld {
         },
         bot: (app, ports) =>
           new OpenSchoolNode({ app, ports, logger, adminTelegramIds }),
-        persons: { ...OpenSchoolWorld.persons(world), ...guests },
+        persons: { ...people, ...guests },
         at: options.at ?? worldAnchor(world).getTime(),
         onClock: (app, before) => app.runDueJobs(before),
         cleanup,

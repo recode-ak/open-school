@@ -212,7 +212,6 @@ describe('анкета в беседе', () => {
 
   /** Напоминание «продолжим» и вход по ссылке: экран открыт на текущем вопросе. */
   const openByLink = async (questionnaireId: string): Promise<void> => {
-    const before = person.lines().length;
     publish(QuestionnaireEvents.continueInvite, eventPayload(questionnaireId));
     await world.settled();
     await person.press(CONTINUE_LINK);
