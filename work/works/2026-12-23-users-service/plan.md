@@ -75,6 +75,7 @@
 ### Ф3. Сбой — не гость (Н-1…Н-6; К-3, К-6, К-7)
 - **Трогает:** резолвер и всех, кто берёт его ответ (`TelegramGuests`, `TelegramPeople`, `StudentGroupGuard`, `SchoolPersonPlaces`, `OpenSchoolBot`, `_app.ts`, `call-app.ts`), `People`, `OpenSchoolSubject`, `WishInvitationDcs`, `grantRole`, `revokeRole`, посев мира.
 - **Посев и сторож — одним коммитом:** без посева 27 красных. Обновить `materializer.test.ts` и `kit-framework.test.ts`.
+- **`personal: true` у `grantRole` и `revokeRole`** — совет `open-users`: заместитель модератора не выдаст роль себе. Сейчас заместителей в школе нет (`git grep DelegateCaller` — пусто), людям не видно; красный тест — заместителю `UNAUTHORIZED`.
 - **Отказ всего чтения у приглашений** ловит `InviteWishersEr.askReach`, а не `WishInvitationDcs`.
 - **Приёмка:** случаи Н-1…Н-6. Красные до реализации — Н-2, Н-3, Н-5, Н-6; «сторож при сбое никого не трогает» зелёный и до, и после.
 - **Комната:** одна (тяжёлая). Ревью отдельно, затем живой прогон.
