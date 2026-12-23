@@ -23,7 +23,6 @@ export type {
   AchievementSources,
   AchievementsLoaded,
 } from './profile-achievements.types';
-export { ProfilePerson } from './profile-person';
 export { ProfileWindows } from './profile-windows';
 export type {
   SwitchAvailability,
@@ -53,5 +52,4 @@ export type {
   StudyStatusLine,
 } from './study-status.types';
 export { StudyStatusLines } from './study-status-lines';
-export { TelegramNicks } from './telegram-nicks';
 export { Visible } from './visible';
