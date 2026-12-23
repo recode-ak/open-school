@@ -22,11 +22,11 @@ const ctx = { student, stream };
 const { isSelf, canComplete, canReinstate, canDecideRequest } =
   StudentPolicy.rules;
 
-// `isSelf` роль не читает: владелец — allowed, чужой (ментор потока) и админ —
-// denied. Админ и сам студент — роли, которые пропускает соседнее правило, —
+// `isSelf` роль не читает: владелец — allowed, чужой (ментор потока) и модератор —
+// denied. Модератор и сам студент — роли, которые пропускает соседнее правило, —
 // отдельной строкой в каждом правиле, которое их не пропускает: `canComplete`
 // (сам студент — denied), `canReinstate`, `canDecideRequest`
-// (`mentorOnly`: админ-не-ментор и сам студент — denied).
+// (`mentorOnly`: модератор-не-ментор и сам студент — denied).
 // Статус записи правила не читает, текст отказа (`denyMessage`) — объявление.
 describe('StudentPolicy.isSelf', () => {
   it('владелец записи — allowed', () => {
@@ -44,11 +44,14 @@ describe('StudentPolicy.isSelf', () => {
     });
   });
 
-  it('админ, не владелец — denied', () => {
+  it('модератор, не владелец — denied', () => {
     expect(
-      isSelf.evaluate(openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }), {
-        student,
-      }),
+      isSelf.evaluate(
+        openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true }),
+        {
+          student,
+        },
+      ),
     ).toMatchObject({ allowed: false, rule: 'isSelf' });
   });
 });
@@ -60,10 +63,10 @@ describe('StudentPolicy.canComplete', () => {
     ).toEqual(allowed);
   });
 
-  it('админ, не ментор потока — allowed', () => {
+  it('модератор, не ментор потока — allowed', () => {
     expect(
       canComplete.evaluate(
-        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true }),
         ctx,
       ),
     ).toEqual(allowed);
@@ -78,7 +81,7 @@ describe('StudentPolicy.canComplete', () => {
     });
   });
 
-  it('сам студент, не ментор и не админ — denied', () => {
+  it('сам студент, не ментор и не модератор — denied', () => {
     expect(
       canComplete.evaluate(openSchoolSubject({ uuid: USER }), ctx),
     ).toMatchObject({
@@ -98,10 +101,10 @@ describe.each([
     );
   });
 
-  it('админ, не ментор потока — denied', () => {
+  it('модератор, не ментор потока — denied', () => {
     expect(
       rule.evaluate(
-        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true }),
         ctx,
       ),
     ).toMatchObject({
@@ -121,7 +124,7 @@ describe.each([
 });
 
 // Д-11: «Напомнить позже» — только ментор потока записи; простой читают сам студент
-// и ментор потока. Администратор — субъект с признаком `admin` (урок ревью Ф3, S1).
+// и ментор потока. Модератор — субъект с признаком `moderator` (урок ревью Ф3, S1).
 describe('StudentPolicy.canKeep — только ментор потока', () => {
   const { canKeep } = StudentPolicy.rules;
 
@@ -134,7 +137,7 @@ describe('StudentPolicy.canKeep — только ментор потока', () 
   it.each([
     ['ментор другого потока', openSchoolSubject({ uuid: OTHER_MENTOR })],
     ['сам студент', openSchoolSubject({ uuid: USER })],
-    ['администратор', openSchoolSubject({ uuid: OTHER_MENTOR, admin: true })],
+    ['модератор', openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true })],
     ['гость', openSchoolSubject({ uuid: OTHER_USER })],
   ])('%s — denied', (_, subject) => {
     expect(canKeep.evaluate(subject, ctx)).toMatchObject({
@@ -157,7 +160,7 @@ describe('StudentPolicy.canSeeIdle — сам студент или ментор
   it.each([
     ['другой студент', openSchoolSubject({ uuid: OTHER_USER })],
     ['ментор другого потока', openSchoolSubject({ uuid: OTHER_MENTOR })],
-    ['администратор', openSchoolSubject({ uuid: OTHER_MENTOR, admin: true })],
+    ['модератор', openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true })],
   ])('%s — denied', (_, subject) => {
     expect(canSeeIdle.evaluate(subject, ctx)).toMatchObject({
       allowed: false,
@@ -166,7 +169,7 @@ describe('StudentPolicy.canSeeIdle — сам студент или ментор
   });
 });
 
-// Паузу берёт только сам студент: ни ментор потока, ни админ (spec § 1);
+// Паузу берёт только сам студент: ни ментор потока, ни модератор (spec § 1);
 // свой текст отказа — у `isSelf` он о шагах и занятиях.
 describe('StudentPolicy.canPause', () => {
   const { canPause } = StudentPolicy.rules;
@@ -179,7 +182,7 @@ describe('StudentPolicy.canPause', () => {
 
   it.each([
     ['ментор потока', openSchoolSubject({ uuid: MENTOR })],
-    ['админ', openSchoolSubject({ uuid: OTHER_MENTOR, admin: true })],
+    ['модератор', openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true })],
     ['чужой студент', openSchoolSubject({ uuid: OTHER_USER })],
   ])('%s — denied своим правилом и текстом', (_, subject) => {
     expect(canPause.evaluate(subject, { student })).toEqual({

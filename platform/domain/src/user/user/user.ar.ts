@@ -18,32 +18,29 @@ import { USER_NAME_DEFAULT, UserName } from './user-name';
 export const UserArDef = AggregateDef.define({
   name: 'user',
   label: 'Пользователь',
-  description:
-    'Учётная запись пользователя: профиль, вход через Telegram и признак администратора.',
+  description: 'Учётная запись пользователя: профиль и вход через Telegram.',
   state: UserState,
   events: {},
   errors: UserErrors,
 });
 
 /**
- * Учётная запись наружу — себе, системе и администратору: без номера и ника
- * Telegram и без версии записи. Кто человек в Telegram — `telegram()`.
+ * Учётная запись наружу — себе и системе: без номера и ника Telegram и без
+ * версии записи. Кто человек в Telegram — `telegram()`.
  */
 export const UserView = v.pick(UserState, [
   'uuid',
   'name',
   'nameSource',
   'timeZone',
-  'admin',
   'createdAt',
 ]);
 
 export type UserView = v.InferOutput<typeof UserView>;
 
 /**
- * Человек для чужих глаз: поля показа и дата регистрации. Зона и признак
- * администратора — в учётной записи (`UserView`), ник — операция
- * `getTelegramNicks`.
+ * Человек для чужих глаз: поля показа и дата регистрации. Зона — в учётной
+ * записи (`UserView`), ник — операция `getTelegramNicks`.
  */
 export const UserPublicView = v.pick(UserState, [
   'uuid',
@@ -66,8 +63,8 @@ export type CreateUser = {
 };
 
 /**
- * Агрегат User — учётная запись: имя, зона, вход через Telegram, администратор
- * ли человек. Роли приложения и личка бота — не здесь, а в модуле `member`.
+ * Агрегат User — учётная запись: имя, зона, вход через Telegram. Роли и личка
+ * бота — не здесь, а в модуле `member`.
  */
 export class UserAr extends Aggregate<typeof UserArDef, UserView> {
   private constructor(state: UserState) {
@@ -75,7 +72,7 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
   }
 
   /**
-   * Новый человек, не администратор. Пригодное имя — очищенное, без
+   * Новый человек. Пригодное имя — очищенное, без
    * `nameSource`; непригодное или нет — «Без имени» и `nameSource: 'default'`.
    * Пустой ник не пишется.
    */
@@ -101,18 +98,12 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
 
   // ── Вопросы ──
 
-  /** Администратор платформы. */
-  isAdmin(): boolean {
-    return this.state.admin === true;
-  }
-
   /** Учётная запись: собирается явно, необязательные поля — только если есть. */
   override view(): UserView {
-    const { timeZone, admin } = this.state;
+    const { timeZone } = this.state;
     return {
       ...this.publicView(),
       ...(timeZone === undefined ? {} : { timeZone }),
-      ...(admin === undefined ? {} : { admin }),
     };
   }
 
@@ -134,24 +125,6 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
   }
 
   // ── Мутации ──
-
-  /** Назначение администратором; уже администратор — без изменений. */
-  grantAdmin(at: Timestamp): Result<void, never> {
-    if (this.isAdmin()) return ok();
-    return this.change(at, (draft) => {
-      draft.admin = true;
-      return ok();
-    });
-  }
-
-  /** Снятие администратора; не администратор — без изменений. */
-  revokeAdmin(at: Timestamp): Result<void, never> {
-    if (!this.isAdmin()) return ok();
-    return this.change(at, (draft) => {
-      delete draft.admin;
-      return ok();
-    });
-  }
 
   /**
    * Имя, заданное человеком: приходит очищенным схемой `UserName` входа UC,

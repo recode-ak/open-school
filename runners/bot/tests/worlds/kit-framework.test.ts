@@ -187,7 +187,7 @@ describe('world-kit: каркас и базовые инварианты', () =>
       );
     });
 
-    it('администратор — признак пользователя, автор — роль участника; прочим — ни признака, ни записи', () => {
+    it('модератор и автор — роли участника; прочим записи участника нет, у человека ролей нет', () => {
       const { users, members } = buildWorldState({
         anchorDate: anchor,
         persons: [
@@ -195,30 +195,32 @@ describe('world-kit: каркас и базовые инварианты', () =>
             key: 'both',
             name: 'Оба',
             telegramId: 1,
-            admin: true,
+            moderator: true,
             author: true,
           }),
           person({ key: 'author', name: 'Автор', telegramId: 2, author: true }),
-          person({ key: 'admin', name: 'Админ', telegramId: 3, admin: true }),
+          person({
+            key: 'admin',
+            name: 'Админ',
+            telegramId: 3,
+            moderator: true,
+          }),
           person({ key: 'nobody', name: 'Никто', telegramId: 4 }),
         ],
       });
 
-      expect(users.map((user) => user.admin)).toEqual([
-        true,
-        undefined,
-        true,
-        undefined,
-      ]);
-      expect(users.some((user) => 'roles' in user)).toBe(false);
+      expect(users.some((user) => 'roles' in user || 'admin' in user)).toBe(
+        false,
+      );
+      const rolesOf = [['MODERATOR', 'AUTHOR'], ['AUTHOR'], ['MODERATOR']];
       expect(members).toEqual(
-        users.slice(0, 2).map(({ uuid, createdAt }) => ({
+        users.slice(0, 3).map(({ uuid, createdAt }, index) => ({
           uuid,
-          roles: ['AUTHOR'],
+          roles: rolesOf[index],
           createdAt,
           updatedAt: createdAt,
           version: 0,
-        })),
+        })) as typeof members,
       );
     });
 

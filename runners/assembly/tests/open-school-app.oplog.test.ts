@@ -6,7 +6,7 @@ import {
   EnrollStudentUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { ListUsersUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
 import { UserCaller } from 'dmg-core';
 import type { OperationRecord } from 'dmg-core/app';
 import { TempDir, testTrace } from 'dmg-core/testing';
@@ -20,7 +20,7 @@ import { SettlingApps } from './settling-apps';
 // сборки. Метки остальных полей держат снимок `docs/state` и тесты меток
 // модулей, поведение маски — пакет (`RecordMask`, `SensitiveMask`).
 
-const ADMIN = '10000000-0000-4000-8000-000000000001';
+const PERSON = '10000000-0000-4000-8000-000000000001';
 const MENTOR = '10000000-0000-4000-8000-000000000004';
 const LEARNER = '10000000-0000-4000-8000-000000000005';
 const STREAM = '20000000-0000-4000-8000-000000000003';
@@ -147,8 +147,8 @@ describe('OpenSchoolApp: срок хранения лога операций', (
     const app = apps.build(env(dir), { logger: new ConsoleLogger() });
     await app.apiApp.dispatch(
       UserModuleDef,
-      ListUsersUcDef.command({}),
-      new UserCaller(openSchoolSubject({ uuid: ADMIN, admin: true })),
+      GetUsersByIdsUcDef.command({ userIds: [PERSON] }),
+      new UserCaller(openSchoolSubject({ uuid: PERSON })),
       testTrace(),
     );
 

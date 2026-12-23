@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/keepAnswer` · открыт человеку
 
-Оставляет запись ответа как есть и переходит к следующему вопросу; в конце маршрута завершает анкету событием completed. Чужую анкету трогать нельзя, администратору тоже.
+Оставляет запись ответа как есть и переходит к следующему вопросу; в конце маршрута завершает анкету событием completed. Чужую анкету трогать нельзя, модератору тоже.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/keep-answer.uc.ts`, `backend/questionnaire/src/questionnaire/uc/keep-answer.uc.ts`
 

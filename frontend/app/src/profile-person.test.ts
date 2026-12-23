@@ -3,7 +3,7 @@ import { ProfilePerson } from './profile-person';
 
 // Человек для экрана: из профиля идут только поля показа, ник — отдельным
 // аргументом (его читает `TelegramNicks`). Зона и признак
-// администратора на экран, в данные и в уведомление попадать не должны.
+// модератора на экран, в данные и в уведомление попадать не должны.
 
 const STAMP = Date.UTC(2026, 5, 1, 10);
 
@@ -12,13 +12,13 @@ const MARINA = {
   uuid: '00000000-0000-4000-8000-0000000c0001',
   name: 'Марина Иванова',
   nameSource: 'given' as const,
-  admin: true,
+  moderator: true,
   timeZone: 'Asia/Almaty',
   createdAt: STAMP,
 };
 
 describe('человек для экрана', () => {
-  test('поля показа и ник из аргумента; зоны и признака администратора нет', () => {
+  test('поля показа и ник из аргумента; зоны и признака модератора нет', () => {
     expect(ProfilePerson.of(MARINA, 'marina_u7')).toStrictEqual({
       uuid: MARINA.uuid,
       name: 'Марина Иванова',

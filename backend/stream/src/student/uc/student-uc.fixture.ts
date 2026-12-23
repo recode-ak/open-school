@@ -39,13 +39,13 @@ import { StudentRepoFake } from '../student.repo.fake';
 
 export {
   ALUMNI_REVIEW_MONTHS,
-  admin,
   anonymous,
   contentSnapshot,
   guestRole,
   MENTOR_ID,
   MODULE,
   mentor,
+  moderator,
   OTHER_ID,
   otherMentor,
   REQ,

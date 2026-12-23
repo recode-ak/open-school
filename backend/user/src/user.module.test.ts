@@ -60,6 +60,6 @@ describe('createUserModule', () => {
 
     await Promise.all([register(), register()]);
 
-    expect(await repo.findAll()).toHaveLength(1);
+    expect(await Bun.file(dir().file('users.json')).json()).toHaveLength(1);
   });
 });

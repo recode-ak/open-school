@@ -1,10 +1,10 @@
 import { BaseEntityFields, F } from 'dmg-core';
 import * as v from 'valibot';
 
-/** Роль платформы: её выдаёт администратор, в списках школы её нет. */
+/** Роли платформы: выдаёт модератор, в списках школы их нет. */
 export const MemberRoleName = F.picklist(
-  ['AUTHOR'],
-  'Роль платформы: AUTHOR — автор контента',
+  ['AUTHOR', 'MODERATOR'],
+  'Роль платформы: AUTHOR — автор контента; MODERATOR — модератор Open School',
 );
 
 export type MemberRole = v.InferOutput<typeof MemberRoleName>;

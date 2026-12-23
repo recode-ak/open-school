@@ -2,19 +2,19 @@ import { describe, expect, it } from 'bun:test';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { QuestionnaireAr } from './questionnaire.ar';
 import {
-  ADMIN_USER,
+  MODERATOR_USER,
   OTHER_USER,
   RESPONDENT,
   stored,
 } from './questionnaire.fixture';
 import { QuestionnairePolicy } from './questionnaire.policy';
 
-// Правила смотрят на респондента анкеты и на `isAdmin()` субъекта; остальные
+// Правила смотрят на респондента анкеты и на `isModerator()` субъекта; остальные
 // роли они не различают — отказ проверен одной строкой.
 
 const questionnaire = QuestionnaireAr.restore(stored('in_progress'));
 const ctx = { questionnaire };
-const { hasRespondent, isRespondent, isAdmin, canAccess, canListFor } =
+const { hasRespondent, isRespondent, isModerator, canAccess, canListFor } =
   QuestionnairePolicy.rules;
 
 describe('QuestionnairePolicy.hasRespondent', () => {
@@ -47,10 +47,10 @@ describe('QuestionnairePolicy.isRespondent', () => {
     });
   });
 
-  it('admin, не респондент — denied', () => {
+  it('moderator, не респондент — denied', () => {
     expect(
       isRespondent.evaluate(
-        openSchoolSubject({ uuid: ADMIN_USER, admin: true }),
+        openSchoolSubject({ uuid: MODERATOR_USER, moderator: true }),
         ctx,
       ),
     ).toMatchObject({
@@ -60,23 +60,25 @@ describe('QuestionnairePolicy.isRespondent', () => {
   });
 });
 
-describe('QuestionnairePolicy.isAdmin', () => {
-  it('роль admin — allowed', () => {
+describe('QuestionnairePolicy.isModerator', () => {
+  it('роль moderator — allowed', () => {
     expect(
-      isAdmin.evaluate(openSchoolSubject({ uuid: ADMIN_USER, admin: true }), {})
-        .allowed,
+      isModerator.evaluate(
+        openSchoolSubject({ uuid: MODERATOR_USER, moderator: true }),
+        {},
+      ).allowed,
     ).toBe(true);
   });
 
-  it('не админ (ментор) — denied', () => {
+  it('не модератор (ментор) — denied', () => {
     expect(
-      isAdmin.evaluate(
+      isModerator.evaluate(
         openSchoolSubject({ uuid: OTHER_USER, school: ['MENTOR'] }),
         {},
       ),
     ).toMatchObject({
       allowed: false,
-      rule: 'isAdmin',
+      rule: 'isModerator',
     });
   });
 });
@@ -88,16 +90,16 @@ describe('QuestionnairePolicy.canAccess', () => {
     ).toBe(true);
   });
 
-  it('admin читает и правит чужую анкету — allowed', () => {
+  it('moderator читает и правит чужую анкету — allowed', () => {
     expect(
       canAccess.evaluate(
-        openSchoolSubject({ uuid: ADMIN_USER, admin: true }),
+        openSchoolSubject({ uuid: MODERATOR_USER, moderator: true }),
         ctx,
       ).allowed,
     ).toBe(true);
   });
 
-  it('чужой не-админ — denied', () => {
+  it('чужой не модератор — denied', () => {
     expect(
       canAccess.evaluate(openSchoolSubject({ uuid: OTHER_USER }), ctx),
     ).toMatchObject({
@@ -116,10 +118,10 @@ describe('QuestionnairePolicy.canListFor', () => {
     ).toBe(true);
   });
 
-  it('admin — чужой список allowed', () => {
+  it('moderator — чужой список allowed', () => {
     expect(
       canListFor.evaluate(
-        openSchoolSubject({ uuid: ADMIN_USER, admin: true }),
+        openSchoolSubject({ uuid: MODERATOR_USER, moderator: true }),
         { userId: RESPONDENT },
       ).allowed,
     ).toBe(true);

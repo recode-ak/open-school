@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/goBack` · открыт человеку
 
-Делает текущим предыдущий вопрос маршрута; ответы не меняются, ожидаемое уточнение сбрасывается. Чужую анкету трогать нельзя, администратору тоже.
+Делает текущим предыдущий вопрос маршрута; ответы не меняются, ожидаемое уточнение сбрасывается. Чужую анкету трогать нельзя, модератору тоже.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/go-back.uc.ts`, `backend/questionnaire/src/questionnaire/uc/go-back.uc.ts`
 

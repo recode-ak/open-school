@@ -5,17 +5,17 @@ import type { ModuleAr } from './module.ar';
 /** Субъект прав модуля: вопросы ролей — у `OpenSchoolSubject`. */
 type ModuleSubject = Pick<
   OpenSchoolSubject,
-  'uuid' | 'isAdmin' | 'isSchoolMentor' | 'isAuthor'
+  'uuid' | 'isModerator' | 'isSchoolMentor' | 'isAuthor'
 >;
 
 /** Контекст прав на модуль: модуль, над которым действие. */
 export type ModuleCtx = { readonly module: ReadonlyAr<ModuleAr> };
 
-const isAdmin = Rule.of({
-  name: 'isAdmin',
-  label: 'Администратор',
+const isModerator = Rule.of({
+  name: 'isModerator',
+  label: 'Модератор',
   denyMessage: 'Нет доступа к модулю',
-  check: (subject: ModuleSubject) => subject.isAdmin(),
+  check: (subject: ModuleSubject) => subject.isModerator(),
 });
 
 const isSchoolMentor = Rule.of({
@@ -42,31 +42,31 @@ const isModuleAuthor = Rule.of({
 
 /**
  * Права на модули. Чтение открыто всем — `allowAll` в Def UC; неопубликованное
- * видят администратор и автор модуля (роль `AUTHOR` не требуется); тело
+ * видят модератор и автор модуля (роль `AUTHOR` не требуется); тело
  * опубликованного шага — ещё и ментор школы по списку и роль `AUTHOR`.
  */
 export const ModulePolicy = PolicyDef.define({
   name: 'module',
   label: 'Права на модули',
   description:
-    'Кто видит неопубликованный модуль — администратор и автор модуля; тело опубликованного шага — ещё и ментор школы и автор (роль).',
+    'Кто видит неопубликованный модуль — модератор и автор модуля; тело опубликованного шага — ещё и ментор школы и автор (роль).',
   rules: {
     canSeeUnpublished: Rule.anyOf(
       {
         name: 'canSeeUnpublished',
-        label: 'Администратор или автор модуля',
+        label: 'Модератор или автор модуля',
         denyMessage: 'Нет доступа к модулю',
       },
-      isAdmin,
+      isModerator,
       isModuleAuthor,
     ),
     canReadStepBody: Rule.anyOf(
       {
         name: 'canReadStepBody',
-        label: 'Администратор, автор модуля, ментор школы или автор',
+        label: 'Модератор, автор модуля, ментор школы или автор',
         denyMessage: 'Нет доступа к содержимому шага',
       },
-      isAdmin,
+      isModerator,
       isModuleAuthor,
       isSchoolMentor,
       hasAuthorRole,

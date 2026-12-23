@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/user/getMyAccount` · открыт человеку
 
-Человек читает свою учётную запись: имя, часовую зону, признак администратора — без номера и ника Telegram.
+Человек читает свою учётную запись: имя, часовую зону — без номера и ника Telegram.
 
 Код: `platform/domain/src/user/user/uc/get-my-account.uc.ts`, `backend/user/src/user/uc/get-my-account.uc.ts`
 
@@ -32,5 +32,4 @@ _Полей нет._
 | `name` | string | да | Имя пользователя |
 | `nameSource` | "default" \| "given" | нет | Источник имени: default — имя по умолчанию, временное; given — задано самим человеком. Нет поля — имя из Telegram, пригодное |
 | `timeZone` | string | нет | Часовая зона (имя IANA) |
-| `admin` | true | нет | Администратор платформы; нет поля — не администратор |
 | `createdAt` | integer | да | Время создания |

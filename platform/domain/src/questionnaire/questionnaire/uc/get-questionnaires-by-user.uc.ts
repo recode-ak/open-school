@@ -13,7 +13,7 @@ export const GetQuestionnairesByUserUcDef = UseCaseDef.define({
   name: 'getQuestionnairesByUser',
   label: 'Получить анкеты пользователя',
   description:
-    'Возвращает анкеты респондента. Свой список читает сам пользователь, чужой — администратор. Необязательные фильтры: статус, вид, курс.',
+    'Возвращает анкеты респондента. Свой список читает сам пользователь, чужой — модератор. Необязательные фильтры: статус, вид, курс.',
   type: 'query',
   aggregate: QuestionnaireArDef,
   callers: ['user'],

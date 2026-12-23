@@ -31,22 +31,33 @@ const subject = (
 
 /** Все вопросы о ролях разом: видно и лишнее «да». */
 const rolesOf = (one: OpenSchoolSubject) => ({
-  admin: one.isAdmin(),
+  moderator: one.isModerator(),
   author: one.isAuthor(),
   mentor: one.isSchoolMentor(),
   organizer: one.isSchoolOrganizer(),
 });
 
-const NOBODY = { admin: false, author: false, mentor: false, organizer: false };
+const NOBODY = {
+  moderator: false,
+  author: false,
+  mentor: false,
+  organizer: false,
+};
 
 describe('OpenSchoolSubject: роли', () => {
   type Sources = Parameters<typeof subject>[1];
   const AUTHOR = member({ roles: ['AUTHOR'] });
+  const MODERATOR = member({ roles: ['MODERATOR'] });
 
   it.each<[string, Partial<UserView>, Sources, Partial<typeof NOBODY>]>([
     ['участника нет, в списке школы нет — никто', {}, {}, {}],
     ['участник без ролей — никто', {}, { member: member() }, {}],
-    ['признак admin записи', { admin: true }, {}, { admin: true }],
+    [
+      'роль MODERATOR участника',
+      {},
+      { member: MODERATOR },
+      { moderator: true },
+    ],
     ['роль AUTHOR участника', {}, { member: AUTHOR }, { author: true }],
     ['ментор по списку школы', {}, { school: ['MENTOR'] }, { mentor: true }],
     [
@@ -57,9 +68,12 @@ describe('OpenSchoolSubject: роли', () => {
     ],
     [
       'роли из всех источников вместе',
-      { admin: true },
-      { member: AUTHOR, school: ['MENTOR', 'ORGANIZER'] },
-      { admin: true, author: true, mentor: true, organizer: true },
+      {},
+      {
+        member: member({ roles: ['MODERATOR', 'AUTHOR'] }),
+        school: ['MENTOR', 'ORGANIZER'],
+      },
+      { moderator: true, author: true, mentor: true, organizer: true },
     ],
   ])('%s', (_, record, sources, expected) => {
     expect(rolesOf(subject(record, sources))).toEqual({

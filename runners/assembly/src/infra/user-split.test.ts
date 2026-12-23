@@ -106,16 +106,16 @@ const OLD: readonly Row[] = [
   person(6, { roles: ['MENTOR'], ...dates }),
   person(7, { roles: ['GUEST'], ...dates }),
   person(8, { roles: ['AUTHOR'], ...dates }),
+  person(9, { roles: ['GUEST', 'ADMIN'], ...dates }),
 ];
 
 const NEW: readonly Row[] = [
-  person(1, { ...dates, admin: true }),
+  person(1, dates),
   person(2, {
     ...dates,
     nick: 'second',
     timeZone: 'Asia/Oral',
     nameSource: 'given',
-    admin: true,
   }),
   person(3, { createdAt: T1 }),
   { ...person(4), name: '  Имя с краями ', ...dates },
@@ -123,6 +123,7 @@ const NEW: readonly Row[] = [
   person(6, dates),
   person(7, dates),
   person(8, dates),
+  person(9, dates),
 ];
 
 const member = (n: number, roles: string[], more: Row = {}): Row => ({
@@ -135,12 +136,13 @@ const member = (n: number, roles: string[], more: Row = {}): Row => ({
 });
 
 const NEW_MEMBERS: readonly Row[] = [
-  member(1, ['AUTHOR'], { directChannel: 'blocked' }),
-  member(2, [], { directChannel: 'open' }),
+  member(1, ['MODERATOR', 'AUTHOR'], { directChannel: 'blocked' }),
+  member(2, ['MODERATOR'], { directChannel: 'open' }),
   { ...member(3, ['AUTHOR'], { directChannel: 'blocked' }), updatedAt: T1 },
   member(4, [], { directChannel: 'blocked' }),
   member(5, [], { directChannel: 'open' }),
   member(8, ['AUTHOR']),
+  member(9, ['MODERATOR']),
 ];
 
 describe('UserSplit: перенос', () => {
@@ -157,7 +159,7 @@ describe('UserSplit: перенос', () => {
     expect((await new DataDirAudit(dbDir()).run()).issues).toEqual([]);
   });
 
-  test('ни автора, ни лички — участников пустой список', async () => {
+  test('ни ролей, ни лички — участников пустой список', async () => {
     await put(USERS, [person(1, { roles: ['GUEST'], ...dates })]);
 
     expect(await move('forward')).toEqual({ kind: 'done' });
@@ -192,13 +194,14 @@ describe('UserSplit: обратный перенос', () => {
   test('права и личка — в записях людей, пишется только их файл', async () => {
     await put(USERS, [
       ...NEW.slice(0, 6),
-      person(7, { ...dates, admin: true }),
+      person(7, dates),
       person(8, dates),
       person(9, dates),
       person(10, dates),
     ]);
     const members = [
       ...NEW_MEMBERS.slice(0, 5),
+      member(7, ['MODERATOR']),
       member(8, []),
       member(9, ['AUTHOR'], { directChannel: 'open' }),
       member(20, ['AUTHOR']),
@@ -364,6 +367,18 @@ describe('UserSplit: помеха — не пишется ничего', () => {
       ],
     },
     {
+      title:
+        'admin без roles у всех — промежуточный вид, права молча не теряются',
+      direction,
+      users: [fresh(1, { admin: true }), fresh(2, { admin: true })],
+      members: [],
+      found: [
+        mixture('прежних 0, новых 0, смешанных 2'),
+        `${USERS} | ${id(1)} | admin | поле другого вида записи`,
+        `${USERS} | ${id(2)} | admin | поле другого вида записи`,
+      ],
+    },
+    {
       title: 'смешанная запись единственная',
       direction,
       users: [old(1, { admin: true })],
@@ -418,9 +433,9 @@ describe('UserSplit: помеха — не пишется ничего', () => {
     {
       title: 'новая запись не по схеме',
       direction,
-      users: [fresh(1, { admin: false })],
+      users: [fresh(1, { telegramId: 0 })],
       members: [],
-      found: [`${USERS} | ${id(1)} | admin | не по схеме`],
+      found: [`${USERS} | ${id(1)} | telegramId | не по схеме`],
     },
     {
       title: 'новые люди, файла участников нет',
@@ -705,9 +720,11 @@ describe('UserSplit: сверка', () => {
     spoiled(USERS, 2, 'updatedAt', T2 + 1),
     spoiled(USERS, 3, 'updatedAt', T1),
     spoiled(USERS, 2, 'version', 4),
-    spoiled(USERS, 2, 'admin', undefined),
     spoiled(USERS, 6, 'admin', true),
-    spoiled(MEMBERS, 1, 'roles', []),
+    spoiled(MEMBERS, 1, 'roles', ['AUTHOR']),
+    spoiled(MEMBERS, 1, 'roles', ['MODERATOR']),
+    spoiled(MEMBERS, 9, 'roles', []),
+    spoiled(MEMBERS, 8, 'roles', ['MODERATOR']),
     spoiled(MEMBERS, 5, 'roles', ['AUTHOR']),
     spoiled(MEMBERS, 8, 'roles', ['AUTHOR', 'AUTHOR']),
     spoiled(MEMBERS, 1, 'directChannel', undefined),
@@ -834,13 +851,11 @@ describe('UserSplit: сверка', () => {
     await put(USERS, OLD, SNAPSHOT);
     /** Перенесённые поля — в начало записи. */
     const moveFirst = (rows: readonly Row[]) =>
-      rows.map(({ roles, directChannel, admin, ...rest }) => ({
-        ...(admin === undefined ? {} : { admin }),
+      rows.map(({ roles, directChannel, ...rest }) => ({
         ...(roles === undefined ? {} : { roles }),
         ...(directChannel === undefined ? {} : { directChannel }),
         ...rest,
       }));
-    await put(USERS, moveFirst(NEW));
 
     expect(await UserSplit.at(dbDir()).verify(tmp().file(SNAPSHOT))).toEqual(
       [],
@@ -862,12 +877,18 @@ describe('UserSplit.verify: каталог сам по себе', () => {
     { title: 'сошлось', users: NEW, members: NEW_MEMBERS, found: [] },
     {
       title: 'записи прежние',
-      users: OLD.slice(6),
+      users: OLD.slice(6, 8),
       members: [],
       found: [
         `${USERS} | ${id(7)} | roles | запись прежнего вида`,
         `${USERS} | ${id(8)} | roles | запись прежнего вида`,
       ],
+    },
+    {
+      title: 'ключ admin без roles',
+      users: [...NEW, person(10, { ...dates, admin: true })],
+      members: NEW_MEMBERS,
+      found: [`${USERS} | ${id(10)} | admin | запись прежнего вида`],
     },
     {
       title: 'нет файла участников',
@@ -882,9 +903,9 @@ describe('UserSplit.verify: каталог сам по себе', () => {
     },
     {
       title: 'человек не по схеме',
-      users: [...NEW, person(9, { ...dates, telegramId: 0 })],
+      users: [...NEW, person(10, { ...dates, telegramId: 0 })],
       members: NEW_MEMBERS,
-      found: [`${USERS} | ${id(9)} | telegramId | не по схеме`],
+      found: [`${USERS} | ${id(10)} | telegramId | не по схеме`],
     },
   ])('$title', async ({ users, members, found }) => {
     await put(USERS, users);

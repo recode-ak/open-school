@@ -14,12 +14,12 @@ import { HomeTestSet } from './home-test-set.test-kit';
 // Содержимое записей меню не читает — нужно только их число, поэтому запись
 // мира — минимум, которого хватает ответу. Имена вымышленные.
 
-/** Человек мира: ментор школы и админ — признаки субъекта, а не данные мира. */
+/** Человек мира: ментор школы и модератор — признаки субъекта, а не данные мира. */
 export type PersonSeed = {
   readonly name?: string;
   readonly nameSource?: 'default' | 'given';
   readonly mentor?: boolean;
-  readonly admin?: boolean;
+  readonly moderator?: boolean;
 };
 
 /** Имя человека мира по умолчанию — как в примерах экрана. */
@@ -27,12 +27,12 @@ export const PERSON_NAME = 'Алия';
 
 /**
  * Поддельный субъект канала: то, что экран читает у человека (`isSchoolMentor`,
- * `isAdmin`, `isNameDefault`, `name`); настоящий `OpenSchoolSubject` — боевой путь
+ * `isModerator`, `isNameDefault`, `name`); настоящий `OpenSchoolSubject` — боевой путь
  * мировых тестов. Сид `nameSource: 'default'` — временное имя.
  */
 export const personOf = (seed: PersonSeed = {}) => ({
   isSchoolMentor: () => seed.mentor === true,
-  isAdmin: () => seed.admin === true,
+  isModerator: () => seed.moderator === true,
   isNameDefault: () => seed.nameSource === 'default',
   name: () => seed.name ?? PERSON_NAME,
 });

@@ -15,7 +15,7 @@ export type OpenSchoolSubjectSource = {
 
 /** Что субъект помнит о человеке: ни номера Telegram, ни ника. */
 type SubjectFacts = {
-  readonly admin: boolean;
+  readonly moderator: boolean;
   readonly author: boolean;
   readonly school: readonly SchoolRole[];
   readonly name: string;
@@ -42,7 +42,7 @@ export class OpenSchoolSubject {
     school,
   }: OpenSchoolSubjectSource): OpenSchoolSubject {
     return new OpenSchoolSubject(account.uuid, {
-      admin: account.admin === true,
+      moderator: member?.roles.includes('MODERATOR') ?? false,
       author: member?.roles.includes('AUTHOR') ?? false,
       school: [...school],
       name: account.name,
@@ -52,9 +52,9 @@ export class OpenSchoolSubject {
     });
   }
 
-  /** Администратор платформы. */
-  isAdmin(): boolean {
-    return this.facts.admin;
+  /** Модератор Open School: роль участника. */
+  isModerator(): boolean {
+    return this.facts.moderator;
   }
 
   /** Автор контента (роль; не путать с автором конкретного модуля). */

@@ -3,9 +3,9 @@ import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { GetStreamEnrollmentKeyUc } from './get-stream-enrollment-key.uc';
 import {
-  admin,
   makeEnv,
   mentor,
+  moderator,
   otherMentor,
   REQ,
   STREAM,
@@ -13,7 +13,7 @@ import {
 } from './stream-uc.fixture';
 
 // Кодовое слово потока: query читает только право правки — ментор
-// потока, организатор школы, админ. `getStream` слово не отдаёт никому;
+// потока, организатор школы, модератор. `getStream` слово не отдаёт никому;
 // здесь — единственное место чтения.
 
 let env: ReturnType<typeof makeEnv>;
@@ -57,7 +57,7 @@ describe('GetStreamEnrollmentKeyUc', () => {
     });
   });
 
-  it('поток чужой школы — STREAM_NOT_FOUND даже для админа, слова нет', async () => {
+  it('поток чужой школы — STREAM_NOT_FOUND даже для модератора, слова нет', async () => {
     env.streams.seed(
       state('enrollment', {
         schoolId: 'b0000000-0000-4000-8000-000000000002',
@@ -65,7 +65,7 @@ describe('GetStreamEnrollmentKeyUc', () => {
       }),
     );
 
-    const res = await uc().handle(input, admin, REQ);
+    const res = await uc().handle(input, moderator, REQ);
 
     expect(expectErr(res, 'STREAM_NOT_FOUND').payload).toEqual({
       streamId: STREAM,

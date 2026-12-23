@@ -113,7 +113,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: '55555555-5555-5555-5555-555555555555',
       name: 'Администратор',
       telegramId: 1005,
-      admin: true,
+      moderator: true,
       registeredAt: 'T-90d',
     },
     {
@@ -129,7 +129,7 @@ export const CORE_EDUCATION_WORLD: WorldDefinition = {
       uuid: 'ae00f3f6-1392-4b98-b178-41c27e794b7f',
       name: 'Бот-админ',
       telegramId: 8781337572,
-      admin: true,
+      moderator: true,
       registeredAt: 'T-90d',
     },
     {

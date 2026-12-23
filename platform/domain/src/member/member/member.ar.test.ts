@@ -69,6 +69,16 @@ describe('MemberAr: роли', () => {
     );
   });
 
+  it('вторая роль встаёт рядом с первой, снимается только названная', () => {
+    const ar = MemberAr.restore(stored({ roles: ['AUTHOR'] }));
+
+    expectOk(ar.grantRole('MODERATOR', T1));
+    expect(ar.snapshot().roles).toEqual(['AUTHOR', 'MODERATOR']);
+
+    expectOk(ar.revokeRole('AUTHOR', T1));
+    expect(ar.snapshot().roles).toEqual(['MODERATOR']);
+  });
+
   it('роль уже есть — без изменений', () => {
     const ar = MemberAr.restore(stored({ roles: ['AUTHOR'] }));
 

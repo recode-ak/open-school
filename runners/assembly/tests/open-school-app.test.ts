@@ -39,7 +39,7 @@ import {
   TaskModuleDef,
 } from '@o-scl/domain/task/contract';
 import {
-  ListUsersUcDef,
+  GetUsersByIdsUcDef,
   UserModuleDef,
   type UserView,
 } from '@o-scl/domain/user/contract';
@@ -1237,14 +1237,14 @@ describe('OpenSchoolApp: часы', () => {
 
     const res = await app.apiApp.dispatch(
       UserModuleDef,
-      ListUsersUcDef.command({}),
-      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid, admin: true })),
+      GetUsersByIdsUcDef.command({ userIds: [ACTOR.uuid] }),
+      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid })),
       testTrace(),
     );
     expect(res.ok).toBe(true);
 
     const records = (await new OplogFiles(dir).records()).filter(
-      (r) => r.module === 'user' && r.op === 'listUsers',
+      (r) => r.module === 'user' && r.op === 'getUsersByIds',
     );
     expect(records).toHaveLength(1);
     expect(records[0]?.at).toBe(frozen.getTime());
@@ -1272,8 +1272,8 @@ describe('OpenSchoolApp: порт часов', () => {
 
     await app.apiApp.dispatch(
       UserModuleDef,
-      ListUsersUcDef.command({}),
-      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid, admin: true })),
+      GetUsersByIdsUcDef.command({ userIds: [ACTOR.uuid] }),
+      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid })),
       testTrace(),
     );
 

@@ -9,10 +9,10 @@ import * as v from 'valibot';
 import type { StreamUser } from '../../stream.module';
 import { DeclineReturnRequestUc } from './decline-return-request.uc';
 import {
-  admin,
   DAY,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   otherMentor,
   owner,
@@ -86,7 +86,7 @@ describe('DeclineReturnRequestUc', () => {
   });
 
   it.each([
-    ['админ', admin],
+    ['модератор', moderator],
     ['ментор другого потока', otherMentor],
     ['сам ушедший', owner],
   ])('%s — ACCESS_DENIED, ничего не записано', async (_, caller) => {

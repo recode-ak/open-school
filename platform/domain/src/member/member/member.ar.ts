@@ -28,7 +28,7 @@ export const MemberArDef = AggregateDef.define({
   errors: MemberErrors,
 });
 
-/** Участник наружу — системе и администратору: без дат и версии записи. */
+/** Участник наружу — системе и модератору: без дат и версии записи. */
 export const MemberView = v.pick(MemberState, [
   'uuid',
   'roles',

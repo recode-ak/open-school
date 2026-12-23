@@ -19,8 +19,8 @@ import {
 
 // Ждущие заявки потока для ментора (решение 17): только `requested` этого
 // потока, старые первыми; `requestedAt` — момент подачи (`enrolledAt`).
-// Права — `StreamPolicy.canDecideRequests`: только ментор потока; админ без
-// роли ментора отказ (решения по заявкам — не за админом).
+// Права — `StreamPolicy.canDecideRequests`: только ментор потока; модератор без
+// роли ментора отказ (решения по заявкам — не за модератором).
 
 let env: ReturnType<typeof makeEnv>;
 const list = (caller: Caller<StreamUser> = mentor, streamId: string = STREAM) =>

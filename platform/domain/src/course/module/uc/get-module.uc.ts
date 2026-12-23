@@ -12,7 +12,7 @@ export const GetModuleUcDef = UseCaseDef.define({
   name: 'getModule',
   label: 'Модуль',
   description:
-    'Модуль по идентификатору: неопубликованный виден автору и администратору, остальным — отказ.',
+    'Модуль по идентификатору: неопубликованный виден автору и модератору, остальным — отказ.',
   type: 'query',
   aggregate: ModuleArDef,
   callers: ['user', 'guest'],

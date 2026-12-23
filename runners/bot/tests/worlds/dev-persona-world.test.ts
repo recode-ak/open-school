@@ -42,7 +42,7 @@ describe('мир dev:fixtures и списки школы', () => {
     );
   });
 
-  test('организатор и администратор — персоны для /persona', () => {
+  test('организатор и модератор — персоны для /persona', () => {
     const keys = extractDevPersonasFromWorld(CORE_EDUCATION_WORLD).map(
       (p) => p.key,
     );

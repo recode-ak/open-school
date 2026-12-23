@@ -12,10 +12,10 @@ import { GroupParticipantId } from './group-participant-id';
 
 export { organizer } from '../stream/uc/stream-uc.fixture';
 export {
-  admin,
   guestRole,
   makeEnv,
   mentor,
+  moderator,
   REQ,
   STREAM,
   system,

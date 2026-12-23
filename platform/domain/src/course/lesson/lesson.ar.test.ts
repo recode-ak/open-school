@@ -29,7 +29,7 @@ describe('LessonAr.viewFor — без права на неопубликован
   });
 });
 
-describe('LessonAr.viewFor — с правом на неопубликованное (автор, админ)', () => {
+describe('LessonAr.viewFor — с правом на неопубликованное (автор, модератор)', () => {
   it('черновик виден', () => {
     expect(restore('draft').viewFor(true)?.status).toBe('draft');
   });

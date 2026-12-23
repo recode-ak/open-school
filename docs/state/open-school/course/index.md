@@ -41,15 +41,15 @@
 | [Запись на курс](getCourseEnrollment.md) `getCourseEnrollment` | Доступен ли курс для записи и с какого модуля она начинается — для других модулей. | type: query; callers: system |
 | [Курсы, включающие модуль](getCoursesIncludingModule.md) `getCoursesIncludingModule` | Какие из переданных курсов включают модуль в свою программу, в том числе исторически, — для других модулей. | type: query; callers: system |
 | [Курсы, начинающиеся с модуля](getCoursesStartingWithModule.md) `getCoursesStartingWithModule` | Какие из переданных курсов начинаются с модуля: он стартовый в опубликованном курсе, и курс включает его, в том числе исторически, — для других модулей. | type: query; callers: system |
-| [Урок](getLesson.md) `getLesson` | Урок по идентификатору: неопубликованный виден автору и администратору модуля-владельца, остальным — отказ. | type: query; callers: user, guest |
-| [Модуль](getModule.md) `getModule` | Модуль по идентификатору: неопубликованный виден автору и администратору, остальным — отказ. | type: query; callers: user, guest |
+| [Урок](getLesson.md) `getLesson` | Урок по идентификатору: неопубликованный виден автору и модератору модуля-владельца, остальным — отказ. | type: query; callers: user, guest |
+| [Модуль](getModule.md) `getModule` | Модуль по идентификатору: неопубликованный виден автору и модератору, остальным — отказ. | type: query; callers: user, guest |
 | [Запись на модуль](getModuleEnrollment.md) `getModuleEnrollment` | Входит ли модуль в программу опубликованного курса, на который можно записаться, — для других модулей. | type: query; callers: system |
 | [Место модуля в курсе](getModulePlace.md) `getModulePlace` | Место модуля в программе опубликованного курса: соседи по порядку и этап; модуль вне курсов — пусто. Система спрашивает следующий модуль для желания после выбора «учиться дальше». | type: query; callers: user, guest, system |
 | [Условие допуска к модулю](getModulePrerequisite.md) `getModulePrerequisite` | Допуск к записи на модуль: нужен ли пройденный предыдущий модуль курса и можно ли его определить — для других модулей. | type: query; callers: system |
 | [Снимок контента модуля](getModuleSnapshot.md) `getModuleSnapshot` | Дерево опубликованных проектов, уроков и шагов модуля на текущий момент — для других модулей. | type: query; callers: user, guest, system |
 | [Тот же модуль](getSameModules.md) `getSameModules` | Какие из переданных модулей исторически тот же модуль, что указанный, — для других модулей. | type: query; callers: system |
 | [Шаги снимка потока](getSnapshotSteps.md) `getSnapshotSteps` | Шаги по списку идентификаторов в порядке списка, любого статуса — для чтения материалов потока по снимку; отсутствующие пропускаются. | type: query; callers: system |
-| [Шаг](getStep.md) `getStep` | Шаг по идентификатору: опубликованный — администратору, автору модуля, ментору и автору (роль); неопубликованный — администратору и автору модуля, остальным — отказ. | type: query; callers: user, guest |
+| [Шаг](getStep.md) `getStep` | Шаг по идентификатору: опубликованный — модератору, автору модуля, ментору и автору (роль); неопубликованный — модератору и автору модуля, остальным — отказ. | type: query; callers: user, guest |
 | [Шаги уроков](getStepsByLessons.md) `getStepsByLessons` | Шаги уроков по порядку прохождения — для навигации по уроку; невидимые шаги пропускаются. | type: query; callers: user, guest |
 | [Курсы](listCourses.md) `listCourses` | Список курсов с фильтрами по статусу, автору и названию — с программой и этапами. | type: query; callers: user, guest |
 | [Модули](listModules.md) `listModules` | Список модулей с фильтрами по статусу, автору, названию и тегам — карточками без проектов. | type: query; callers: user, guest |

@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 describe('RegisterByTelegramUc', () => {
-  it('новый человек: не администратор, ник, время часов, запись сохранена', async () => {
+  it('новый человек: ник, время часов, запись сохранена', async () => {
     const res = await uc().handle(
       { telegramId: 777, name: 'Гость', nick: 'guest_nick' },
       asSystem,

@@ -5,12 +5,12 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
 import { ReinstateStudentUc } from './reinstate-student.uc';
 import {
-  admin,
   DAY,
   done,
   issued,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   REQ,
   STEP_1,
@@ -95,8 +95,8 @@ describe('ReinstateStudentUc — возврат', () => {
 });
 
 describe('ReinstateStudentUc — отказы', () => {
-  it('админ, не ментор потока — ACCESS_DENIED, ничего не записано', async () => {
-    expectErr(await reinstate(admin), 'ACCESS_DENIED');
+  it('модератор, не ментор потока — ACCESS_DENIED, ничего не записано', async () => {
+    expectErr(await reinstate(moderator), 'ACCESS_DENIED');
 
     expect(stored().status).toBe('abandoned');
     untouched();

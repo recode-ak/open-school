@@ -13,7 +13,7 @@ export const GetLessonUcDef = UseCaseDef.define({
   name: 'getLesson',
   label: 'Урок',
   description:
-    'Урок по идентификатору: неопубликованный виден автору и администратору модуля-владельца, остальным — отказ.',
+    'Урок по идентификатору: неопубликованный виден автору и модератору модуля-владельца, остальным — отказ.',
   type: 'query',
   aggregate: LessonArDef,
   callers: ['user', 'guest'],

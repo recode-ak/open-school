@@ -26,9 +26,9 @@ export const student = new UserCaller(openSchoolSubject({ uuid: OTHER_ID }));
 export const otherMentor = new UserCaller(
   openSchoolSubject({ uuid: OTHER_ID, school: ['MENTOR'] }),
 );
-/** Администратор: видит неопубликованное в любом модуле. */
-export const admin = new UserCaller(
-  openSchoolSubject({ uuid: OTHER_ID, admin: true }),
+/** Модератор: видит неопубликованное в любом модуле. */
+export const moderator = new UserCaller(
+  openSchoolSubject({ uuid: OTHER_ID, moderator: true }),
 );
 /** Роль AUTHOR, но не автор этого модуля (читает тело шага, черновики — нет). */
 export const roleAuthor = new UserCaller(

@@ -10,12 +10,11 @@ const tmp = useTempDir('data-dir-guard-');
 const PEOPLE = 'users/users.json';
 const MEMBERS = 'members/members.json';
 
-/** Запись из README.md: без `updatedAt` и `version`, как у первого администратора. */
+/** Запись из README.md: без `updatedAt` и `version`, как у первого модератора. */
 const PERSON = {
   uuid: '550e8400-e29b-41d4-a716-446655440001',
   name: 'Никита',
   telegramId: 123456789,
-  admin: true,
   createdAt: 1778676960000,
 };
 const BROKEN = {
@@ -30,7 +29,7 @@ const BROKEN_TOO = {
 const OLD = { ...PERSON, roles: ['ADMIN', 'MENTOR'] };
 const MEMBER = {
   uuid: PERSON.uuid,
-  roles: ['AUTHOR'],
+  roles: ['MODERATOR', 'AUTHOR'],
   createdAt: PERSON.createdAt,
 };
 
@@ -76,7 +75,12 @@ describe('DataDirGuard', () => {
       title: 'файла участников нет',
       files: { [PEOPLE]: list(PERSON) },
       file: MEMBERS,
-      says: ['нет файла участников', 'роль автора', 'backup.md', 'README.md'],
+      says: [
+        'нет файла участников',
+        'роли и личка бота',
+        'backup.md',
+        'README.md',
+      ],
     },
     {
       title: 'список людей пуст',
@@ -141,6 +145,13 @@ describe('DataDirGuard', () => {
         'bun run scripts/user-split.ts',
         'docs/guides/ops/user-split.md',
       ],
+    },
+    {
+      title:
+        'ключ admin без roles — вид, который ни одна версия не писала в прод',
+      files: { ...READY, [PEOPLE]: list(PERSON, { ...PERSON, admin: true }) },
+      file: PEOPLE,
+      says: ['прежнего вида — 1', 'bun run scripts/user-split.ts'],
     },
   ])(
     '$title — отказ с причиной и путём, каталог прежний',

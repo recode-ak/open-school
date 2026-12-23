@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/user/getUser` · открыт человеку
 
-Публичный профиль пользователя по UUID — без номера и ника Telegram, зоны и признака администратора; нет пользователя — USER_NOT_FOUND.
+Публичный профиль пользователя по UUID — без номера и ника Telegram и зоны; нет пользователя — USER_NOT_FOUND.
 
 Код: `platform/domain/src/user/user/uc/get-user.uc.ts`, `backend/user/src/user/uc/get-user.uc.ts`
 

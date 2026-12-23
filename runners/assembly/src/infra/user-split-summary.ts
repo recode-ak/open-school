@@ -45,7 +45,7 @@ export class UserSplitSummary {
     return {
       people: this.users.length,
       old,
-      admins: this.names(({ admin }) => admin),
+      moderators: this.names(({ moderator }) => moderator),
       authors: this.names(({ author }) => author),
       channels: { open, blocked, unknown: this.named.length - open - blocked },
       members:
@@ -95,6 +95,6 @@ export class UserSplitSummary {
   }
 
   private static rightsOf(this: void, { person }: Named): string {
-    return `${person.admin} ${person.author}`;
+    return `${person.moderator} ${person.author}`;
   }
 }

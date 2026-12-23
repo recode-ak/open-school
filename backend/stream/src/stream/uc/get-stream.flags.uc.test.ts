@@ -7,10 +7,10 @@ import { expectOk, testUuid } from 'dmg-core/testing';
 import { studentState } from '../../student/uc/student-uc.fixture';
 import { GetStreamUc } from './get-stream.uc';
 import {
-  admin,
   anonymous,
   makeEnv,
   mentor,
+  moderator,
   organizer,
   otherMentor,
   REQ,
@@ -24,7 +24,7 @@ import {
 // canActivate/canComplete/canArchive = право управления И переход допустим по
 // Def; isEnrolling — «поток в наборе» (не зависит от права управления).
 // canEditDescription = право правки (ментор потока, организатор,
-// админ) И поток не в архиве; canEditEnrollment — право правки И слово правится (набор или идёт).
+// модератор) И поток не в архиве; canEditEnrollment — право правки И слово правится (набор или идёт).
 
 /** Ментор школы по списку, но не ментор этого потока. */
 const schoolMentor = new UserCaller(
@@ -139,10 +139,12 @@ describe('GetStreamUc — canDecideRequests и canReinstate: только мен
     });
   });
 
-  it('админ, не ментор: оба false, canManage остаётся true', async () => {
+  it('модератор, не ментор: оба false, canManage остаётся true', async () => {
     env.streams.seed(state('active'));
 
-    const view = expectOk(await uc().handle({ streamId: STREAM }, admin, REQ));
+    const view = expectOk(
+      await uc().handle({ streamId: STREAM }, moderator, REQ),
+    );
 
     expect(view).toMatchObject({
       canManage: true,
@@ -206,7 +208,7 @@ describe('GetStreamUc — признаки правки', () => {
     });
   });
 
-  // Право есть у ментора потока, админа и организатора: статус закрывает
+  // Право есть у ментора потока, модератора и организатора: статус закрывает
   // признак — по строке на различие вопросов Ar (`isDescriptionEditable`,
   // `isEnrollmentKeyEditable`) и на подмену роли через `||`.
   it.each([
@@ -214,7 +216,7 @@ describe('GetStreamUc — признаки правки', () => {
     ['ментор потока', 'active', true, true, mentor],
     ['ментор потока', 'completed', true, false, mentor],
     ['ментор потока', 'archived', false, false, mentor],
-    ['админ', 'archived', false, false, admin],
+    ['модератор', 'archived', false, false, moderator],
     ['организатор школы', 'archived', false, false, organizer],
   ] as const)(
     '%s вправе править, статус %s: признаки правки по замкам Ar',
@@ -340,7 +342,7 @@ describe('GetStreamUc — completionBlockers', () => {
 
   it.each([
     ['ментор потока', mentor],
-    ['админ', admin],
+    ['модератор', moderator],
   ] as const)('%s, поток идёт: без итога и число заявок', async (_, caller) => {
     seed('active');
 

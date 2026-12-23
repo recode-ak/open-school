@@ -40,7 +40,7 @@ describe('ModuleAr.viewFor — без права на неопубликован
   });
 });
 
-describe('ModuleAr.viewFor — с правом на неопубликованное (автор, админ)', () => {
+describe('ModuleAr.viewFor — с правом на неопубликованное (автор, модератор)', () => {
   it('draft виден целиком («автор видит модуль целиком»)', () => {
     const ar = restore('draft', { projects: [project('published')] });
     const view = ar.viewFor(true);

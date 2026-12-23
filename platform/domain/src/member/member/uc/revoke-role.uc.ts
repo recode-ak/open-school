@@ -6,7 +6,7 @@ import { MemberPolicy } from '../member.policy';
 import { MemberRoleName, MemberState } from '../member.state';
 
 /**
- * Снятие роли платформы: право — администратор (`canManageRoles`), есть ли
+ * Снятие роли платформы: право — модератор (`canManageRoles`), есть ли
  * такой человек — спрашивает `user` после права. Роли нет — состояние не
  * меняется, записи участника нет — она и не заводится.
  */

@@ -6,7 +6,7 @@ import {
   VersionedRepository,
 } from 'dmg-core/app';
 import * as v from 'valibot';
-import type { UserFilter, UserRepo, UserSort } from '../user/user.repo';
+import type { UserRepo } from '../user/user.repo';
 import { OldUserRecord } from './old-user-record';
 
 /**
@@ -16,15 +16,6 @@ import { OldUserRecord } from './old-user-record';
 const Rows = v.array(UserArDef.state);
 
 type Row = v.InferOutput<typeof Rows>[number];
-
-/** Порядок legacy: `<`/`>` по значению поля, `dir` меняет знак. */
-function comparator(sort: UserSort): (a: Row, b: Row) => number {
-  const sign = sort.endsWith(':asc') ? 1 : -1;
-  if (sort.startsWith('name')) {
-    return (a, b) => sign * (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-  }
-  return (a, b) => sign * (a.createdAt - b.createdAt);
-}
 
 /**
  * Пользователи в JSON-файле: массив снапшотов. Только хранение — запись
@@ -38,7 +29,7 @@ function comparator(sort: UserSort): (a: Row, b: Row) => number {
  * с номером не сверяем: у прежних двойников правка должна проходить.
  *
  * Записи прежнего вида (`OldUserRecord`) читаются, но писать рядом с ними нельзя:
- * файл пишется целиком, схема стёрла бы у них роль автора и личку.
+ * файл пишется целиком, схема стёрла бы у них роли и личку.
  */
 export class UserJsonRepo
   extends VersionedRepository<UserAr>
@@ -68,13 +59,6 @@ export class UserJsonRepo
     return this.where((r) => wanted.has(r.uuid));
   }
 
-  async findAll(filter: UserFilter = {}): Promise<UserAr[]> {
-    const rows = await this.matching(filter);
-    const limited =
-      filter.limit === undefined ? rows : rows.slice(0, filter.limit);
-    return limited.map((row) => UserAr.restore(row));
-  }
-
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {
     return (await this.rows()).find((r) => r.uuid === uuid);
   }
@@ -102,18 +86,6 @@ export class UserJsonRepo
 
   private async where(match: (row: Row) => boolean): Promise<UserAr[]> {
     return (await this.rows()).filter(match).map((row) => UserAr.restore(row));
-  }
-
-  /** Записи по фильтру и в порядке сортировки; лимит применяет вызывающий. */
-  private async matching(filter: UserFilter): Promise<Row[]> {
-    const { name, sort } = filter;
-    let rows = await this.rows();
-    if (name !== undefined) {
-      const wanted = name.toLowerCase();
-      rows = rows.filter((r) => r.name.toLowerCase().includes(wanted));
-    }
-    if (sort !== undefined) rows.sort(comparator(sort));
-    return rows;
   }
 
   private async rows(): Promise<Row[]> {

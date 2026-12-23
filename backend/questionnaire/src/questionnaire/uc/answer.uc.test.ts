@@ -6,9 +6,9 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { QuestionnaireUser } from '../../questionnaire.module';
 import { AnswerUc } from './answer.uc';
 import {
-  admin,
   MISSING,
   makeEnv,
+  moderator,
   OWNER_INFO,
   QUESTIONNAIRE,
   REQ,
@@ -19,7 +19,7 @@ import {
 } from './questionnaire-uc.fixture';
 
 // UC `answer`: ответ на текущий вопрос по коду вопроса. Policy — `isRespondent`:
-// администратор за респондента не отвечает. Правила ответа — в агрегате
+// модератор за респондента не отвечает. Правила ответа — в агрегате
 // (`questionnaire.ar.test.ts`); здесь — проводка: загрузка, запись, отказ Ar,
 // событие завершения, доступ (TST-03).
 
@@ -128,9 +128,9 @@ describe('AnswerUc — отказы', () => {
 });
 
 describe('AnswerUc — доступ (isRespondent)', () => {
-  // Чужого человека не пускает и `canAccess`; администратора — только `isRespondent`.
-  it('администратор — ACCESS_DENIED, ответ не записан и не опубликован', async () => {
-    expectErr(await run(to('q1', 'yes'), admin), 'ACCESS_DENIED');
+  // Чужого человека не пускает и `canAccess`; модератора — только `isRespondent`.
+  it('модератор — ACCESS_DENIED, ответ не записан и не опубликован', async () => {
+    expectErr(await run(to('q1', 'yes'), moderator), 'ACCESS_DENIED');
     untouched();
     expect(env.stored().answers).toEqual([]);
   });

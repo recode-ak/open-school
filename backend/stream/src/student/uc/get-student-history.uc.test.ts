@@ -5,13 +5,13 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
 import { GetStudentHistoryUc } from './get-student-history.uc';
 import {
-  admin,
   closedSession,
   done,
   issued,
   MINUTE,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   owner,
   REQ,
@@ -60,7 +60,10 @@ beforeEach(() => {
 
 describe('GetStudentHistoryUc — отбор записи', () => {
   it('студента с таким идентификатором нет — STUDENT_NOT_FOUND', async () => {
-    expectErr(await ask(admin, { studentId: UNKNOWN }), 'STUDENT_NOT_FOUND');
+    expectErr(
+      await ask(moderator, { studentId: UNKNOWN }),
+      'STUDENT_NOT_FOUND',
+    );
   });
 
   it('потока нет — STREAM_NOT_FOUND { streamId }', async () => {
@@ -75,7 +78,7 @@ describe('GetStudentHistoryUc — отбор записи', () => {
   it('запись другого потока — STUDENT_NOT_FOUND, а не её история', async () => {
     env.seedStudents(studentState('active', { streamId: OTHER_STREAM }));
 
-    expectErr(await ask(admin), 'STUDENT_NOT_FOUND');
+    expectErr(await ask(moderator), 'STUDENT_NOT_FOUND');
   });
 });
 

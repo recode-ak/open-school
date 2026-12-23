@@ -6,7 +6,7 @@ import {
 import { expectErr, expectOk, testTrace, useTempDir } from 'dmg-core/testing';
 import { MemberJsonRepo } from './infra/member.json-repo';
 import {
-  asAdmin,
+  asModerator,
   asPerson,
   makeEnv,
   PERSON_ID,
@@ -48,7 +48,7 @@ describe('createMemberModule', () => {
     expectOk(
       await module.dispatch(
         RevokeRoleUcDef.command({ userId: PERSON_ID, role: 'AUTHOR' }),
-        asAdmin,
+        asModerator,
         testTrace(),
       ),
     );

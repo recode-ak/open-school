@@ -86,8 +86,8 @@ export interface PersonDef {
   uuid?: string;
   name: string;
   telegramId: number;
-  /** Администратор платформы — признак записи пользователя. */
-  admin?: true;
+  /** Модератор — роль записи участника. */
+  moderator?: true;
   /** Автор контента — роль записи участника. */
   author?: true;
   registeredAt?: string;

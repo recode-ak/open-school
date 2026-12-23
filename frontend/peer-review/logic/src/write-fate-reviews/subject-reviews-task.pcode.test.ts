@@ -79,7 +79,7 @@ const open = (kit: RuntimeKit) =>
         hasRole: () => false,
         isSchoolMentor: () => false,
         isSchoolOrganizer: () => false,
-        isAdmin: () => false,
+        isModerator: () => false,
       },
     }),
   );

@@ -3,10 +3,10 @@ import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { EditStreamUc } from './edit-stream.uc';
 import {
-  admin,
   FUTURE_START,
   makeEnv,
   mentor,
+  moderator,
   otherMentor,
   REQ,
   START,
@@ -71,12 +71,12 @@ describe('EditStreamUc — права и поиск', () => {
     expect(error.payload).toEqual({ streamId: other });
   });
 
-  it('поток чужой школы — тот же «не найден», даже для админа', async () => {
+  it('поток чужой школы — тот же «не найден», даже для модератора', async () => {
     env.streams.seed(
       state('enrollment', { schoolId: 'b0000000-0000-4000-8000-000000000002' }),
     );
 
-    const res = await uc().handle({ ...base, title: 'Другое' }, admin, REQ);
+    const res = await uc().handle({ ...base, title: 'Другое' }, moderator, REQ);
 
     expect(expectErr(res, 'STREAM_NOT_FOUND').payload).toEqual({
       streamId: STREAM,

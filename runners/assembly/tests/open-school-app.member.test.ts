@@ -6,17 +6,12 @@ import {
   MemberModuleDef,
   RevokeRoleUcDef,
 } from '@o-scl/domain/member/contract';
-import {
-  GrantAdminUcDef,
-  ListUsersUcDef,
-  RevokeAdminUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
+import type { MemberRole } from '@o-scl/domain/member/testing';
 import { TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import { SettlingApps } from './settling-apps';
 
-// Кто раздаёт права: администратора — `user`, роль автора — `member`. Насквозь:
+// Кто раздаёт права: обе роли — `member`, модуль `user` ролей не знает. Насквозь:
 // вызывающий — из `app.callers`, итог — файлами каталога. Пути файлов — словами,
 // не из `DATA_FILES`: тест держит, что роль и личка лежат отдельно от людей.
 
@@ -40,9 +35,9 @@ const user = (person: string, i: number, extra: object = {}) => ({
   ...extra,
 });
 
-const author = (person: string) => ({
+const member = (person: string, ...roles: MemberRole[]) => ({
   uuid: uuidOf(person),
-  roles: ['AUTHOR'],
+  roles,
   createdAt: at,
   updatedAt: at,
   version: 0,
@@ -131,7 +126,7 @@ const answerOf = (
   res: { ok: true } | { ok: false; error: { code: string } },
 ) => (res.ok ? 'успех' : res.error.code);
 
-/** Тело шага чужого модуля: опубликованного — право автора, черновика — администратора. */
+/** Тело шага чужого модуля: опубликованного — право автора, черновика — модератора. */
 const readStep = async (person: string, stepId = STEP) =>
   answerOf(
     await app.apiApp.dispatch(
@@ -142,55 +137,34 @@ const readStep = async (person: string, stepId = STEP) =>
     ),
   );
 
-/** Право администратора насквозь: список людей. */
-const listUsers = async (person: string) =>
+/** Выдача роли от имени человека `who`. */
+const grant = (role: MemberRole) => async (who: string, userId: string) =>
   answerOf(
     await app.apiApp.dispatch(
-      UserModuleDef,
-      ListUsersUcDef.command({}),
-      await callerOf(person),
+      MemberModuleDef,
+      GrantRoleUcDef.command({ userId, role }),
+      await callerOf(who),
+      testTrace(),
+    ),
+  );
+
+/** Снятие роли от имени человека `who`. */
+const revoke = (role: MemberRole) => async (who: string, userId: string) =>
+  answerOf(
+    await app.apiApp.dispatch(
+      MemberModuleDef,
+      RevokeRoleUcDef.command({ userId, role }),
+      await callerOf(who),
       testTrace(),
     ),
   );
 
 /** Операции, которые раздают права: `who` — над человеком `userId`. */
 const OPERATIONS = {
-  grantAdmin: async (who: string, userId: string) =>
-    answerOf(
-      await app.apiApp.dispatch(
-        UserModuleDef,
-        GrantAdminUcDef.command({ userId }),
-        await callerOf(who),
-        testTrace(),
-      ),
-    ),
-  revokeAdmin: async (who: string, userId: string) =>
-    answerOf(
-      await app.apiApp.dispatch(
-        UserModuleDef,
-        RevokeAdminUcDef.command({ userId }),
-        await callerOf(who),
-        testTrace(),
-      ),
-    ),
-  grantRole: async (who: string, userId: string) =>
-    answerOf(
-      await app.apiApp.dispatch(
-        MemberModuleDef,
-        GrantRoleUcDef.command({ userId, role: 'AUTHOR' }),
-        await callerOf(who),
-        testTrace(),
-      ),
-    ),
-  revokeRole: async (who: string, userId: string) =>
-    answerOf(
-      await app.apiApp.dispatch(
-        MemberModuleDef,
-        RevokeRoleUcDef.command({ userId, role: 'AUTHOR' }),
-        await callerOf(who),
-        testTrace(),
-      ),
-    ),
+  'выдать модератора': grant('MODERATOR'),
+  'снять модератора': revoke('MODERATOR'),
+  'выдать автора': grant('AUTHOR'),
+  'снять автора': revoke('AUTHOR'),
 };
 
 type Operation = keyof typeof OPERATIONS;
@@ -202,7 +176,7 @@ const filesNow = async () => ({
   members: await Bun.file(join(tmp.path, MEMBERS)).text(),
 });
 
-type Row = { uuid: string; admin?: boolean; roles?: string[] };
+type Row = { uuid: string; roles?: string[] };
 
 /** Запись человека в файле каталога. */
 const rowOf = async (file: string, person: string) => {
@@ -211,7 +185,7 @@ const rowOf = async (file: string, person: string) => {
 };
 
 describe('OpenSchoolApp: кто раздаёт права', () => {
-  /** Не администраторы — каждый пробует и над другим, и над собой. */
+  /** Не модераторы — каждый пробует и над другим, и над собой. */
   const PLAIN = [
     'автор',
     'ментор школы',
@@ -222,17 +196,21 @@ describe('OpenSchoolApp: кто раздаёт права', () => {
   beforeEach(async () => {
     app = await appOver(
       [
-        user('администратор', 1, { admin: true }),
-        // Есть что снять: и признак администратора, и роль автора.
-        user('другой', 2, { admin: true }),
+        user('модератор', 1),
+        user('другой', 2),
         ...PLAIN.map((person, i) => user(person, i + 3)),
       ],
-      [author('другой'), author('автор')],
+      [
+        member('модератор', 'MODERATOR'),
+        // Есть что снять: обе роли.
+        member('другой', 'MODERATOR', 'AUTHOR'),
+        member('автор', 'AUTHOR'),
+      ],
     );
   });
 
-  test.each(ALL)('%s: администратор — успех', async (operation) => {
-    expect(await OPERATIONS[operation]('администратор', uuidOf('другой'))).toBe(
+  test.each(ALL)('%s: модератор — успех', async (operation) => {
+    expect(await OPERATIONS[operation]('модератор', uuidOf('другой'))).toBe(
       'успех',
     );
   });
@@ -257,8 +235,8 @@ describe('OpenSchoolApp: кто раздаёт права', () => {
   );
 
   test.each(
-    (['grantRole', 'revokeRole'] as const).flatMap((operation) => [
-      { operation, who: 'администратор', answer: 'USER_NOT_FOUND' },
+    ALL.flatMap((operation) => [
+      { operation, who: 'модератор', answer: 'USER_NOT_FOUND' },
       ...PLAIN.map((who) => ({ operation, who, answer: 'ACCESS_DENIED' })),
       { operation, who: 'гость', answer: 'UNAUTHORIZED' },
     ]),
@@ -278,33 +256,33 @@ describe('OpenSchoolApp: кто раздаёт права', () => {
     const person = 'обычный человек';
     expect(await readStep(person)).toBe('ACCESS_DENIED');
 
-    await OPERATIONS.grantRole('администратор', uuidOf(person));
+    await OPERATIONS['выдать автора']('модератор', uuidOf(person));
 
     expect((await rowOf(MEMBERS, person))?.roles).toEqual(['AUTHOR']);
     expect(await readStep(person)).toBe('успех');
 
-    await OPERATIONS.revokeRole('администратор', uuidOf(person));
+    await OPERATIONS['снять автора']('модератор', uuidOf(person));
 
     expect((await rowOf(MEMBERS, person))?.roles).toEqual([]);
     expect(await readStep(person)).toBe('ACCESS_DENIED');
     expect((await filesNow()).users).toBe(users);
   });
 
-  test('администратор живёт в users.json: назначен — список людей открыт, снят — закрыт, members.json не тронут', async () => {
-    const { members } = await filesNow();
+  test('модератор живёт в members.json: выдан — черновик открыт, снят — закрыт, users.json не тронут', async () => {
+    const { users } = await filesNow();
     const person = 'обычный человек';
-    expect(await listUsers(person)).toBe('ACCESS_DENIED');
+    expect(await readStep(person, DRAFT)).toBe('ACCESS_DENIED');
 
-    await OPERATIONS.grantAdmin('администратор', uuidOf(person));
+    await OPERATIONS['выдать модератора']('модератор', uuidOf(person));
 
-    expect((await rowOf(USERS, person))?.admin).toBe(true);
-    expect(await listUsers(person)).toBe('успех');
+    expect((await rowOf(MEMBERS, person))?.roles).toEqual(['MODERATOR']);
+    expect(await readStep(person, DRAFT)).toBe('успех');
 
-    await OPERATIONS.revokeAdmin('администратор', uuidOf(person));
+    await OPERATIONS['снять модератора']('модератор', uuidOf(person));
 
-    expect((await rowOf(USERS, person))?.admin).toBeUndefined();
-    expect(await listUsers(person)).toBe('ACCESS_DENIED');
-    expect((await filesNow()).members).toBe(members);
+    expect((await rowOf(MEMBERS, person))?.roles).toEqual([]);
+    expect(await readStep(person, DRAFT)).toBe('ACCESS_DENIED');
+    expect((await filesNow()).users).toBe(users);
   });
 });
 
@@ -337,9 +315,5 @@ describe('OpenSchoolApp: прежняя запись человека прав �
 
   test('роль ADMIN — черновик закрыт', async () => {
     expect(await readStep(PERSON, DRAFT)).toBe('ACCESS_DENIED');
-  });
-
-  test('роль ADMIN — список людей закрыт', async () => {
-    expect(await listUsers(PERSON)).toBe('ACCESS_DENIED');
   });
 });

@@ -49,7 +49,7 @@ describe('WishPolicy.canReadRequestQuestionnaire — ментор потока, 
   const MENTOR = '1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a';
   const OTHER_MENTOR = '2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a6b';
   const STUDENT_OF_STREAM = '3f4a5b6c-7d8e-4f9a-8b1c-2d3e4f5a6b7c';
-  const ADMIN = '4a5b6c7d-8e9f-4a0b-9c2d-3e4f5a6b7c8d';
+  const MODERATOR = '4a5b6c7d-8e9f-4a0b-9c2d-3e4f5a6b7c8d';
   const request = (
     category: Category = 'requested',
   ): RequestQuestionnaireCtx['request'] => ({
@@ -68,14 +68,14 @@ describe('WishPolicy.canReadRequestQuestionnaire — ментор потока, 
   });
 
   // Подпись правила — `{ uuid }`, но субъект в бою отвечает и на вопросы о
-  // ролях: администратор отвечает «да» на `isAdmin()`, чтобы обход ролью был
+  // ролях: модератор отвечает «да» на `isModerator()`, чтобы обход ролью был
   // виден. Модуль `wish` от `member` не зависит (ARC-04) — субъект свой.
-  const admin = { uuid: ADMIN, isAdmin: () => true };
+  const moderator = { uuid: MODERATOR, isModerator: () => true };
   it.each([
     ['другой ментор', user(OTHER_MENTOR), { request: request() }],
     ['подавший', user(OWNER), { request: request() }],
     ['другой студент потока', user(STUDENT_OF_STREAM), { request: request() }],
-    ['администратор', admin, { request: request() }],
+    ['модератор', moderator, { request: request() }],
     [
       'ментор, заявка принята',
       user(MENTOR),

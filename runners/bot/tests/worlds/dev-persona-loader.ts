@@ -13,7 +13,7 @@ export interface DevPersona {
 
 /**
  * Извлекает список dev-персон из определения мира.
- * Порядок: dev (ментор) первым, затем ментор №2, организатор и администратор,
+ * Порядок: dev (ментор) первым, затем ментор №2, организатор и модератор,
  * затем студенты.
  */
 export function extractDevPersonasFromWorld(
@@ -44,11 +44,11 @@ export function extractDevPersonasFromWorld(
     });
   }
 
-  // 3. Организатор школы и администратор — роли ручной проверки группы
+  // 3. Организатор школы и модератор — роли ручной проверки группы
   // студентов (заявки, пересмотр) и видимости кодового слова
   const staff = [
     { key: 'school-organizer', role: 'организатор школы (решения по группе)' },
-    { key: 'admin', role: 'администратор платформы' },
+    { key: 'admin', role: 'модератор платформы' },
   ];
   for (const { key, role } of staff) {
     const person = persons.find((p) => p.key === key);

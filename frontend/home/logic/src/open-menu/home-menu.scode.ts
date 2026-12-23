@@ -27,7 +27,7 @@ type Screen = typeof HomeMenuScreenDef;
  * Код «Главного меню»: данные — имя субъекта, признак записей студента
  * (`listOwnStudents`) и число дел, которые ждут решения человека
  * (`listMyTasks`). Отказ чтения скрывает только свою кнопку: «Моя учёба» или
- * «Мои задачи». «Менторинг» — по субъекту: ментор школы или админ; это показ, а
+ * «Мои задачи». «Менторинг» — по субъекту: ментор школы или модератор; это показ, а
  * не защита — права на потоки проверяет UC. Имя временное — в приветствие
  * не идёт, вместо него признак `nameMissing`. Субъекта нет — состав гостя.
  *
@@ -50,7 +50,8 @@ export class HomeMenuScreenCode extends ScreenCode<Screen, HomeSubject> {
       data.hasStudy ? Availability.yes() : Availability.hidden(),
     tasks: ({ data }) => Visible.when(data.tasksCount !== undefined),
     mentoring: ({ subject }) =>
-      subject !== undefined && (subject.isSchoolMentor() || subject.isAdmin())
+      subject !== undefined &&
+      (subject.isSchoolMentor() || subject.isModerator())
         ? Availability.yes()
         : Availability.hidden(),
   };

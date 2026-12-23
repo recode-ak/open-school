@@ -3,7 +3,7 @@ import { PolicyDef, type ReadonlyAr, Rule } from 'dmg-core';
 import type { QuestionnaireAr } from './questionnaire.ar';
 
 /** Субъект прав анкеты: вопросы ролей — у `OpenSchoolSubject`. */
-type QuestionnaireSubject = Pick<OpenSchoolSubject, 'uuid' | 'isAdmin'>;
+type QuestionnaireSubject = Pick<OpenSchoolSubject, 'uuid' | 'isModerator'>;
 
 /** Контекст прав на анкету: анкета, над которой действие. */
 export type QuestionnaireCtx = {
@@ -27,11 +27,11 @@ const isRespondent = Rule.of<QuestionnaireSubject, QuestionnaireCtx>({
   check: (subject, ctx) => ctx.questionnaire.isOf(subject.uuid),
 });
 
-const isAdmin = Rule.of<QuestionnaireSubject, unknown>({
-  name: 'isAdmin',
-  label: 'Администратор',
+const isModerator = Rule.of<QuestionnaireSubject, unknown>({
+  name: 'isModerator',
+  label: 'Модератор',
   denyMessage: 'Недостаточно прав',
-  check: (subject) => subject.isAdmin(),
+  check: (subject) => subject.isModerator(),
 });
 
 const isSelf = Rule.of<QuestionnaireSubject, QuestionnairesCtx>({
@@ -43,35 +43,35 @@ const isSelf = Rule.of<QuestionnaireSubject, QuestionnairesCtx>({
 
 /**
  * Права на анкеты. Запуск анкеты — только за человека-респондента;
- * читает и меняет анкету её респондент или администратор; список анкет
- * пользователя — сам пользователь или администратор.
+ * читает и меняет анкету её респондент или модератор; список анкет
+ * пользователя — сам пользователь или модератор.
  */
 export const QuestionnairePolicy = PolicyDef.define({
   name: 'questionnaire',
   label: 'Права на анкеты',
   description:
-    'Кто запускает анкету — человек-респондент; кто читает и меняет — респондент или администратор.',
+    'Кто запускает анкету — человек-респондент; кто читает и меняет — респондент или модератор.',
   rules: {
     hasRespondent,
     isRespondent,
-    isAdmin,
+    isModerator,
     canAccess: Rule.anyOf(
       {
         name: 'canAccess',
-        label: 'Респондент или администратор',
+        label: 'Респондент или модератор',
         denyMessage: 'Нет доступа к анкете',
       },
       isRespondent,
-      isAdmin,
+      isModerator,
     ),
     canListFor: Rule.anyOf(
       {
         name: 'canListFor',
-        label: 'Свой список или администратор',
+        label: 'Свой список или модератор',
         denyMessage: 'Нет доступа к списку анкет пользователя',
       },
       isSelf,
-      isAdmin,
+      isModerator,
     ),
   },
 });

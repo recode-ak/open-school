@@ -14,7 +14,7 @@ export const REQ = TEST_TRACE;
 export const T0 = Date.UTC(2026, 5, 1, 10);
 export const T1 = Date.UTC(2026, 5, 2, 12);
 
-export const ADMIN_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+export const MODERATOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const PERSON_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export const OTHER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 /** Человека с этим uuid нет и в `user`. */
@@ -31,11 +31,11 @@ export const memberState = (
   ...overrides,
 });
 
-const caller = (uuid: string, admin: boolean) =>
-  new UserCaller<MemberSubject>({ uuid, isAdmin: () => admin });
+const caller = (uuid: string, moderator: boolean) =>
+  new UserCaller<MemberSubject>({ uuid, isModerator: () => moderator });
 
-export const asAdmin = caller(ADMIN_ID, true);
-/** Сам человек, не администратор. */
+export const asModerator = caller(MODERATOR_ID, true);
+/** Сам человек, не модератор. */
 export const asPerson = caller(PERSON_ID, false);
 
 /** Вызов от системы: субъекта у него нет. */

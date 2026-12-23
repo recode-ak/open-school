@@ -108,9 +108,7 @@ export const StudentOutcomeScreenDef = ScreenDef.define({
     ),
     canManage: v.pipe(
       v.boolean(),
-      v.description(
-        'Человек управляет потоком: ментор потока или администратор',
-      ),
+      v.description('Человек управляет потоком: ментор потока или модератор'),
     ),
   }),
   actions: {

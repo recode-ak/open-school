@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/skipClarification` · открыт человеку
 
-Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed. Чужую анкету трогать нельзя, администратору тоже.
+Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed. Чужую анкету трогать нельзя, модератору тоже.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/skip-clarification.uc.ts`, `backend/questionnaire/src/questionnaire/uc/skip-clarification.uc.ts`
 
