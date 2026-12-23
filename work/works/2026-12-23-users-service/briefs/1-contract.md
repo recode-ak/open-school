@@ -170,3 +170,18 @@ people.value.nameOf(id); // карточке отзыва — card.build(people.
 | `telegram-outside.test.ts` модуля | `platform/ui/src/open-school-ui.set.telegram.test.ts`; `callers` — `docs/state/` |
 | `telegram-nicks.test.ts`, `profile-person.test.ts` | `people.test.ts` |
 | отказ `getTelegramNicks` в профиле и заявке | чтение одно; отказ `getUsersByIds` — там же |
+
+### Комната 2
+
+Готово: экраны, уведомления и вклады `courses`, `learning`, `mentoring`, `peer-review`, `school`, `streams`, `tasks` читают людей через `People`; миры и тесты § 8; удалены `member-names.ts`, `telegram-nicks.ts`, `profile-person.ts`. Всё легло на образцы.
+
+- **Отступления:** `ProgressRead` (`learning/shared/progress-source.ts`) — тип стал `ReadPort`: прежний с `DomainError` не подходил `People`. Модули переводились одним проходом, тесты гонялись по `frontend` целиком, а не после каждого; коммиты — по парам модулей.
+- **Красный до кода:** новых тестов нет — режим «поведение сохраняется».
+- **Правки тестов:** форма ответов чтений, миры, названия тестов про ник и пачки; ожидания данных и текстов прежние, снимки не менялись. `stream-card`, 205 студентов — чтения `[1, 205]`.
+- **Проверки:** `bun run format` — без правок; `tsc --noEmit` — 0 ошибок; `bun test` — 8011 зелёных, 686 файлов; `scripts/agent-gate.ts` — зелёный. e2e «лог без данных» — зелёный. `dmg-core mutate` не гонялся.
+- **Хвосты:** `group-outsiders.scode.test.ts`, «ник есть, а профиля нет» — после объединения чтений ник без профиля невозможен, тест проверяет это только миром.
+
+| Удалён | Где покрыто |
+|---|---|
+| «отказ `getTelegramNicks`» — `streamInvite`, `streamEnroll`, `returnRequest`, «Участники без основания», `streamCard`, «Мои задачи» | чтение одно; отказ `getUsersByIds` — в тех же файлах |
+| `stream-card`, «ровно 100 студентов» | порога нет; «205 студентов» |
