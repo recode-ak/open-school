@@ -44,6 +44,6 @@ export type UsersMovePreview = {
   readonly members?: readonly MemberRow[];
   /** Есть хоть одна — записывать нельзя. */
   readonly issues: readonly UsersMoveIssue[];
-  /** `members.json` уже лежит и совпал с собранным. */
-  readonly collected: boolean;
+  /** `members.json` уже лежит; помех нет — значит, совпал с собранным. */
+  readonly lies: boolean;
 };

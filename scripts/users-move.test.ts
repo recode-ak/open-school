@@ -261,7 +261,7 @@ describe('помеха — код 1, вопроса нет, каталог пр�
     {
       title: 'записи не по схеме',
       users: [
-        person(1, ['OWNER'], { telegramId: 'номер-строкой' }),
+        person(1, ['OWNER', 'OWNER2'], { telegramId: 'номер-строкой' }),
         person(2, []),
         person(3, 'ADMIN', { directChannel: null }),
         person(4, ['GUEST'], { telegramId: 0, createdAt: 'вчера' }),
@@ -336,7 +336,7 @@ describe('помеха — код 1, вопроса нет, каталог пр�
     {
       title: 'members.json — список не записей',
       users: PEOPLE,
-      files: { [MEMBERS]: [null] },
+      files: { [MEMBERS]: ['тайная строка'] },
       says: [`${MEMBERS} — уже лежит и не читается: индекс 0 — это не запись`],
     },
     {
@@ -449,6 +449,16 @@ describe('помеха — код 1, вопроса нет, каталог пр�
     expect(out).toContain(
       `Пропуск ${id(4)}: роли — MENTOR; личка — неизвестна; ссылок — не меньше 0`,
     );
+  });
+
+  test('файл не прочесть, а номер у двоих — число ссылок тоже «не меньше»', async () => {
+    put(USERS, [
+      person(1, ['GUEST'], { telegramId: 777_000_555 }),
+      person(2, ['GUEST'], { telegramId: 777_000_555 }),
+    ]);
+    symlinkSync(tmp().file('нет-такого'), join(dbDir(), 'x.json'));
+
+    expect((await run()).err[1]).toEndWith('ссылок на запись — не меньше 0');
   });
 });
 
@@ -614,6 +624,7 @@ describe('неверный вызов — код 1, данные не читаю
     [['--write']],
     [['copy']],
     [['members', '--apply']],
+    [['members', '--skp', id(4)]],
     [['members', id(4)]],
     [['members', '--skip']],
     [['members', '--skip', '']],
@@ -629,6 +640,16 @@ describe('неверный вызов — код 1, данные не читаю
     expect(err).toEqual([USAGE]);
     expect(asked).toEqual([]);
     expect(contents()).toEqual(before);
+  });
+
+  test('DB_DIR от текущего каталога — первой строкой полный путь', async () => {
+    const { io, out } = memoryIo();
+
+    await UsersMoveScript.run(['members'], 'нет-такого', io);
+
+    expect(out).toEqual([
+      `Каталог данных: ${join(process.cwd(), 'нет-такого')}`,
+    ]);
   });
 
   test.each([undefined, ''])('DB_DIR %p', async (dir) => {

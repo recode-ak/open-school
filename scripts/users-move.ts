@@ -99,7 +99,7 @@ export class UsersMoveScript {
 
   private async collect({ skips, write }: MembersCall): Promise<number> {
     const seen = await this.members.preview(skips);
-    const { source, members, issues } = seen;
+    const { source, members, issues, lies } = seen;
     this.show(seen);
     if (members === undefined || issues.length > 0) {
       this.list(
@@ -108,7 +108,7 @@ export class UsersMoveScript {
       );
       return 1;
     }
-    if (seen.collected) {
+    if (lies) {
       this.io.log('Уже собрано и сошлось');
       return 0;
     }

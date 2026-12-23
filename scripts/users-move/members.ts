@@ -53,7 +53,6 @@ export class UsersMoveMembers {
       source.issues.length === 0
         ? moving.map(UsersMoveMembers.member)
         : undefined;
-    const lying = UsersMoveMembers.lying(target, members);
     return {
       source: source.file,
       skipped: skipped.map((person) => ({
@@ -61,7 +60,7 @@ export class UsersMoveMembers {
         refs: refs.count(person.uuid),
         refsExact: refs.issues.length === 0,
       })),
-      ...(members && { members }),
+      members,
       issues: [
         ...source.issues,
         ...UsersMoveMembers.twinIssues(twins, refs),
@@ -70,10 +69,9 @@ export class UsersMoveMembers {
           ? UsersMoveMembers.skipIssues(skips, new Set(present), refs)
           : []),
         ...refs.issues,
-        ...lying,
+        ...UsersMoveMembers.lying(target, members),
       ],
-      collected:
-        !target.file.missing && members !== undefined && lying.length === 0,
+      lies: !target.file.missing,
     };
   }
 
@@ -129,7 +127,7 @@ export class UsersMoveMembers {
         ...(roles.includes('ADMIN') ? ['MODERATOR'] : []),
         ...(roles.includes('AUTHOR') ? ['AUTHOR'] : []),
       ],
-      ...(directChannel && { directChannel }),
+      directChannel,
     });
   }
 
