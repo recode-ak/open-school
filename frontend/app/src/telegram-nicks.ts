@@ -1,29 +1,18 @@
-import { GetTelegramNicksUcDef } from '@o-scl/domain/user/contract';
-import type { TelegramNicksRead } from './telegram-nicks.types';
+import { People } from './people';
+import type { PeopleRead } from './people.types';
 
-/**
- * Ники Telegram людей экрана: одно чтение на всех, дальше — ник каждого.
- * Декоративны: отказ чтения — ников нет, экран открыт.
- *
- * @see ./telegram-nicks.test.ts
- */
+/** Временно: ник — `People.contactOf`; уходит с переводом последнего экрана (т52, Ф1). */
 export class TelegramNicks {
-  private constructor(private readonly byUser: ReadonlyMap<string, string>) {}
+  private constructor(private readonly people: People) {}
 
-  /** Читает ники — тем же списком uuid, что и самих людей. */
   static async read(
-    read: TelegramNicksRead,
+    read: PeopleRead,
     userIds: readonly string[],
   ): Promise<TelegramNicks> {
-    const answer = await read(GetTelegramNicksUcDef, { userIds: [...userIds] });
-    const nicks = answer.ok ? answer.value.nicks : [];
-    return new TelegramNicks(
-      new Map(nicks.map(({ userId, nick }) => [userId, nick])),
-    );
+    return new TelegramNicks(await People.readOrNone(read, userIds));
   }
 
-  /** Ник человека; нет ника или чтение отказало — `undefined`. */
   of(userId: string): string | undefined {
-    return this.byUser.get(userId);
+    return this.people.contactOf(userId)?.nick;
   }
 }

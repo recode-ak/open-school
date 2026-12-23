@@ -20,14 +20,12 @@ import {
   type UserStudySummary,
 } from '@o-scl/domain/stream/contract';
 import {
-  GetMyAccountUcDef,
-  GetTelegramNicksUcDef,
   GetUsersByIdsUcDef,
-  GetUserUcDef,
   RenameUserUcDef,
   SetTimeZoneUcDef,
   type UserView,
 } from '@o-scl/domain/user/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import type { ProfileScreenDef } from '@o-scl/ui';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
@@ -35,12 +33,10 @@ import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { ProfileTestSet } from './profile-test-set.test-kit';
 
 // Мир тестов кода профиля: что отвечают чтения и команды человека. Карточка
-// и настройки читают одну запись человека (`getUser` — публичный вид, `getMyAccount` —
-// своя запись) и не пересчитывают её;
+// и настройки читают человека одним `getUsersByIds` и не пересчитывают его;
 // сводка учёбы и списки «веду потоки» и «писал курсы» мир отдаёт как есть: что из них показать, решает код экрана.
-// Ник — не в записи, а отдельным чтением (`getTelegramNicks`): мир хранит ники
-// отдельно (`withNick`). Кто смотрит, определяет субъект контекста. В записи
-// человека есть зона: на экран она попадать не должна. Имена вымышленные.
+// Кто смотрит, определяет субъект контекста. В записи человека есть номер
+// Telegram и зона: в карточку они попадать не должны. Имена вымышленные.
 
 /** Данные карточки профиля — как их описывает Def экрана. */
 export type ProfileData = DataOf<typeof ProfileScreenDef>;
@@ -52,14 +48,16 @@ export const VIEWER = '00000000-0000-4000-8000-0000000c0002';
 /** День регистрации человека мира: 01.06.2026 10:00 UTC. */
 export const CREATED_AT = Date.UTC(2026, 5, 1, 10);
 
-/** Запись человека мира: пригодное имя; ник — отдельно, `withNick`. */
-export const personOf = (extra: Partial<UserView> = {}): UserView => ({
-  uuid: OWNER,
-  name: 'Марина Иванова',
-  nameSource: 'given',
-  createdAt: CREATED_AT,
-  ...extra,
-});
+/** Запись человека мира: пригодное имя и ник. */
+export const personOf = (extra: Partial<UserView> = {}): UserView =>
+  userOf({
+    uuid: OWNER,
+    name: 'Марина Иванова',
+    nameSource: 'given',
+    nick: 'marina_u7',
+    createdAt: CREATED_AT,
+    ...extra,
+  });
 
 /** Участие в потоке номер `n`: запись и поток. */
 export const studyRow = (
@@ -222,8 +220,6 @@ const anyOf = (count: number) =>
 /** Мир профиля: запись человека, его участия, отзывы и то, что он ведёт или написал. */
 export class ProfileWorld {
   private person = personOf();
-  /** Ники людей мира по uuid; нет строки — ника нет. */
-  private nicks: Readonly<Record<string, string>> = { [OWNER]: 'marina_u7' };
   private study: readonly UserStudyRow[] = [];
   private studySummary: UserStudySummary | undefined;
   private mentored = 0;
@@ -248,7 +244,8 @@ export class ProfileWorld {
 
   /** Ник человека в Telegram; `undefined` — ника нет. По умолчанию — `marina_u7`. */
   withNick(nick: string | undefined): this {
-    this.nicks = nick === undefined ? {} : { [OWNER]: nick };
+    const { nick: _, ...person } = this.person;
+    this.person = nick === undefined ? person : { ...person, nick };
     return this;
   }
 
@@ -319,18 +316,6 @@ export class ProfileWorld {
   /** Набор профиля с кодом и мир, отвечающий на чтения и команды. */
   kit(): RuntimeKit {
     const kit = new RuntimeKit(ProfileTestSet.codes());
-    kit.ucs.answer(GetUserUcDef, () => ok(this.person));
-    kit.ucs.answer(GetTelegramNicksUcDef, (call) =>
-      ok({
-        nicks: (call.input as { userIds: string[] }).userIds.flatMap(
-          (userId) => {
-            const nick = this.nicks[userId];
-            return nick === undefined ? [] : [{ userId, nick }];
-          },
-        ),
-      }),
-    );
-    kit.ucs.answer(GetMyAccountUcDef, () => ok(this.person));
     kit.ucs.answer(RenameUserUcDef, () => ok(this.person));
     kit.ucs.answer(SetTimeZoneUcDef, (call) => {
       const { timeZone } = call.input as { timeZone?: string };
@@ -424,12 +409,11 @@ export class ProfileWorld {
           }),
     );
     kit.ucs.answer(GetUsersByIdsUcDef, (call) =>
-      ok(
-        (call.input as { userIds: string[] }).userIds.flatMap((id) => {
-          const name = WORLD_NAMES[id];
-          return name === undefined
-            ? []
-            : [{ uuid: id, name, createdAt: CREATED_AT }];
+      usersFound(
+        ...(call.input as { userIds: string[] }).userIds.flatMap((uuid) => {
+          if (uuid === OWNER) return [this.person];
+          const name = WORLD_NAMES[uuid];
+          return name === undefined ? [] : [userOf({ uuid, name })];
         }),
       ),
     );

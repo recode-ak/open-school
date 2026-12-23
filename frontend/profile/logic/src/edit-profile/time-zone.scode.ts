@@ -1,6 +1,7 @@
-import { GetMyAccountUcDef } from '@o-scl/domain/user/contract';
+import { UserErrors } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { TimeZoneScreenDef } from '@o-scl/ui';
-import { type DomainError, ok, type Result } from 'dmg-core';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
   type DataOf,
@@ -44,10 +45,14 @@ export class TimeZoneScreenCode extends ScreenCode<Screen, ProfileSubject> {
     if (context.subject === undefined) {
       throw new Error('timeZone без субъекта');
     }
-    const user = await read(GetMyAccountUcDef, {});
-    if (!user.ok) return user;
+    const { uuid } = context.subject;
+    const people = await People.read(read, [uuid]);
+    if (!people.ok) return people;
+    if (people.value.personOf(uuid) === undefined) {
+      return err(UserErrors.NOT_FOUND.make({ uuid }));
+    }
     const at = this.now();
-    const zone = user.value.timeZone;
+    const zone = people.value.timeZoneOf(uuid);
     const zones = TimeZoneChoices.rows(at, zone);
     const school = TimeZoneChoices.school(this.schoolZone, at);
     return ok(

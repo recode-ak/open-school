@@ -5,6 +5,7 @@ import {
   type ReviewOccasions,
 } from '@o-scl/domain/peer-review/contract';
 import type { ReviewCard, ReviewPersonStatus } from '@o-scl/ui';
+import type { People } from './people';
 import type {
   OccasionStream,
   PlacedReview,
@@ -12,6 +13,8 @@ import type {
 } from './review-card.types';
 
 type Occasion = ReviewOccasions['occasions'][number];
+/** Карточке хватает имён людей. */
+type PeopleNames = Pick<People, 'nameOf'>;
 type Side = ReviewCard['author']['role'];
 
 /** Статус студента в потоке → статус участника на карточке. */
@@ -96,7 +99,7 @@ export class ReviewCardOf {
   }
 
   build(
-    names: ReadonlyMap<string, string>,
+    people: PeopleNames,
     members: readonly StreamMember[] = [],
     stream?: OccasionStream,
   ): ReviewCard {
@@ -106,15 +109,15 @@ export class ReviewCardOf {
     return {
       ...(this.occasion === undefined
         ? {}
-        : { occasion: ReviewCardOf.occasionOf(this.occasion, names, stream) }),
+        : { occasion: ReviewCardOf.occasionOf(this.occasion, people, stream) }),
       writtenAt: review.createdAt,
       author: ReviewCardOf.person(
-        names.get(review.authorId),
+        people.nameOf(review.authorId),
         author,
         author === 'student' ? review.authorOutcome : undefined,
       ),
       recipient: ReviewCardOf.person(
-        names.get(recipientId),
+        people.nameOf(recipientId),
         recipient,
         recipient === 'student' ? this.recipientStatus(members) : undefined,
       ),
@@ -125,10 +128,10 @@ export class ReviewCardOf {
   /** Шапка повода: начало учёбы — старт потока, если он не позже итога. */
   private static occasionOf(
     occasion: Occasion,
-    names: ReadonlyMap<string, string>,
+    people: PeopleNames,
     stream: OccasionStream | undefined,
   ): NonNullable<ReviewCard['occasion']> {
-    const mentor = names.get(occasion.mentorId);
+    const mentor = people.nameOf(occasion.mentorId);
     const startedBefore =
       stream !== undefined && stream.startDate <= occasion.openedAt;
     return {

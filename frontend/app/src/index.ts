@@ -13,6 +13,7 @@ export type { PageWindowData } from './page-window.types';
 export { PauseExcept } from './pause-except';
 export { PausesInStream } from './pauses-in-stream';
 export type { PausesCount } from './pauses-in-stream.types';
+export { People } from './people';
 export { ProfileAchievements } from './profile-achievements';
 export type {
   AchievementRead,
@@ -53,5 +54,4 @@ export type {
 } from './study-status.types';
 export { StudyStatusLines } from './study-status-lines';
 export { TelegramNicks } from './telegram-nicks';
-export type { TelegramNicksRead } from './telegram-nicks.types';
 export { Visible } from './visible';

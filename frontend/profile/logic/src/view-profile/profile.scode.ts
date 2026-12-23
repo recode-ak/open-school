@@ -1,10 +1,9 @@
-import { GetUserUcDef } from '@o-scl/domain/user/contract';
+import { UserErrors } from '@o-scl/domain/user/contract';
 import {
   ContactNick,
+  People,
   ProfileAchievements,
-  ProfilePerson,
   ProfileWindows,
-  TelegramNicks,
   Visible,
 } from '@o-scl/fe-app';
 import {
@@ -14,7 +13,7 @@ import {
   StudentCardScreenDef,
   TimeZoneScreenDef,
 } from '@o-scl/ui';
-import { type DomainError, ok, type Result } from 'dmg-core';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
   type AvailabilityFns,
@@ -30,10 +29,9 @@ type Screen = typeof ProfileScreenDef;
 /**
  * Код карточки «Профиль»: цель — `userId` адреса, без него — субъект; свой —
  * цель совпала с субъектом. Данные от «свой» не зависят: от него только
- * действия владельца. Запись человека — обязательное чтение, остальные
- * идут параллельно и декоративны: отказ скрывает строку сводки участия, отказ
- * ников — карточка как без ника. Сводка участия — `ProfileAchievements`, ник —
- * `TelegramNicks`.
+ * действия владельца. Человек — обязательное чтение (`People`): его нет
+ * или чтение отказало — отказ экрана. Остальные идут параллельно и декоративны:
+ * отказ скрывает строку сводки участия. Сводка — `ProfileAchievements`.
  *
  * @see ./profile.scode.test.ts
  */
@@ -78,16 +76,20 @@ export class ProfileScreenCode extends ScreenCode<Screen, ProfileSubject> {
     if (context.subject === undefined) throw new Error('profile без субъекта');
     const userId = params.userId ?? context.subject.uuid;
 
-    const [user, earned, nicks] = await Promise.all([
-      read(GetUserUcDef, { uuid: userId }),
+    const [people, earned] = await Promise.all([
+      People.read(read, [userId]),
       ProfileAchievements.load(read, userId),
-      TelegramNicks.read(read, [userId]),
     ]);
-    if (!user.ok) return user;
+    if (!people.ok) return people;
+    const person = people.value.contactOf(userId);
+    const createdAt = people.value.registeredAt(userId);
+    if (person === undefined || createdAt === undefined) {
+      return err(UserErrors.NOT_FOUND.make({ uuid: userId }));
+    }
 
     return ok({
-      person: ProfilePerson.of(user.value, nicks.of(userId)),
-      createdAt: user.value.createdAt,
+      person,
+      createdAt,
       owner: userId === context.subject.uuid,
       participation: earned.participation,
       communityUrl: this.facts.communityUrl,

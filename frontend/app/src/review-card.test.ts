@@ -38,11 +38,17 @@ const reviewOf = (
   ...extra,
 });
 
-const NAMES = new Map([
-  [AUTHOR, 'Иван Студент'],
-  [OWNER, 'Марина Иванова'],
-  [MENTOR, 'Алексей Ментор'],
-]);
+const namesOf = (names: ReadonlyMap<string, string>) => ({
+  nameOf: (uuid: string) => names.get(uuid),
+});
+
+const NAMES = namesOf(
+  new Map([
+    [AUTHOR, 'Иван Студент'],
+    [OWNER, 'Марина Иванова'],
+    [MENTOR, 'Алексей Ментор'],
+  ]),
+);
 
 const STREAM = { title: 'JS Core — Поток 1', startDate: STREAM_START };
 
@@ -220,7 +226,7 @@ describe('карточка отзыва — автор и адресат', () =>
   });
 
   test('имя не найдено — поля name нет у автора, адресата и ментора повода', () => {
-    const card = cardOf(OWNER).build(new Map(), [], STREAM);
+    const card = cardOf(OWNER).build(namesOf(new Map()), [], STREAM);
 
     expect(card.author).toStrictEqual({
       role: 'student',
