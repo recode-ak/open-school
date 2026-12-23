@@ -16,46 +16,79 @@ const PERSON = {
 const PEOPLE = 'users/users.json';
 const MEMBERS = 'members/members.json';
 
+/** Адрес сервиса людей: страж к нему не ходит, порт закрыт. */
+const SERVICE = 'http://127.0.0.1:9';
+const NOT_READY = 'Каталог данных не готов';
+
 type Case = {
   readonly title: string;
   readonly files: Readonly<Record<string, unknown>>;
   readonly mode: 'development' | 'production';
-  readonly says: string;
+  /** `USERS_URL` процесса; нет — люди из файла каталога. */
+  readonly usersUrl?: string;
+  readonly says: readonly string[];
 };
 
 // Порядок в `main.ts`: проверка данных раньше лога в каталоге данных, отсева
 // повторов и сети. `development` — там писателей больше (`bot.log`). Каталог
 // запуска — временный: `.env*` проекта не подхватываются; прокси закрыт —
 // сорвись проверка, процесс до Telegram не дойдёт. Тексты всех отказов —
-// `data-dir-guard.test.ts`; здесь — что вход зовёт стража и со своим режимом.
+// `data-dir-guard.test.ts`; здесь — что вход зовёт стража, со своим режимом и
+// источником людей. Отказы по адресу — раньше стража, текст у них свой.
 test.each<Case>([
   {
     title: 'файла людей нет',
     files: {},
     mode: 'development',
-    says: PEOPLE,
+    says: [NOT_READY, PEOPLE],
   },
   {
     title: 'записи людей прежнего вида',
     files: { [PEOPLE]: [{ ...PERSON, roles: ['ADMIN'] }], [MEMBERS]: [] },
     mode: 'development',
-    says: 'прежнего вида — 1',
+    says: [NOT_READY, 'прежнего вида — 1'],
   },
   {
     title: 'файла участников нет',
     files: { [PEOPLE]: [PERSON] },
     mode: 'development',
-    says: MEMBERS,
+    says: [NOT_READY, MEMBERS],
   },
   {
     title: 'тестовый мир в production',
     files: { [PEOPLE]: [PERSON], [MEMBERS]: [], 'world.json': {} },
     mode: 'production',
-    says: 'world.json',
+    usersUrl: SERVICE,
+    says: [NOT_READY, 'world.json'],
+  },
+  {
+    title: 'production без адреса сервиса людей',
+    files: { [PEOPLE]: [PERSON], [MEMBERS]: [] },
+    mode: 'production',
+    says: ['USERS_URL обязателен в production'],
+  },
+  {
+    title: 'негодный адрес сервиса людей',
+    files: { [PEOPLE]: [PERSON], [MEMBERS]: [] },
+    mode: 'production',
+    usersUrl: 'localhost:4000',
+    says: ['USERS_URL — адрес сервиса людей'],
+  },
+  {
+    title: 'один номер Telegram у двух людей',
+    files: {
+      [PEOPLE]: [
+        PERSON,
+        { ...PERSON, uuid: '550e8400-e29b-41d4-a716-446655440002' },
+      ],
+      [MEMBERS]: [],
+    },
+    mode: 'development',
+    says: [NOT_READY, 'номер Telegram — тот же'],
   },
 ])(
   '$title — процесс бота завершается с отказом, каталог данных прежний',
-  async ({ files, mode, says }) => {
+  async ({ files, mode, usersUrl, says }) => {
     const dbDir = tmp().file('data');
     mkdirSync(dbDir);
     for (const [file, content] of Object.entries(files)) {
@@ -72,6 +105,7 @@ test.each<Case>([
         STUDENT_GROUP_ID: '-2',
         STUDENT_GROUP_INVITE: 'https://t.me/+test',
         DB_DIR: dbDir,
+        ...(usersUrl === undefined ? {} : { USERS_URL: usersUrl }),
         HTTPS_PROXY: 'http://127.0.0.1:9',
       },
       stdin: 'ignore',
@@ -83,8 +117,8 @@ test.each<Case>([
     const stderr = await new Response(bot.stderr).text();
 
     expect(await bot.exited).toBe(1);
-    expect(stderr).toContain('Каталог данных не готов');
-    expect(stderr).toContain(says);
+    for (const text of says) expect(stderr).toContain(text);
+    expect(stderr).not.toContain(String(PERSON.telegramId));
     expect(readdirSync(dbDir, { recursive: true }).sort()).toEqual(before);
   },
   20_000,
