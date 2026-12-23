@@ -23,6 +23,10 @@ const BROKEN = {
   uuid: '550e8400-e29b-41d4-a716-446655440002',
   telegramId: 'не число',
 };
+const BROKEN_TOO = {
+  ...BROKEN,
+  uuid: '550e8400-e29b-41d4-a716-446655440003',
+};
 const OLD = { ...PERSON, roles: ['ADMIN', 'MENTOR'] };
 const MEMBER = {
   uuid: PERSON.uuid,
@@ -99,6 +103,18 @@ describe('DataDirGuard', () => {
       says: [
         'файл людей',
         `записей с ошибкой — 1, первая — индекс 1 (${BROKEN.uuid})`,
+      ],
+    },
+    {
+      title: 'ошибки в обоих файлах и прежняя запись рядом',
+      files: {
+        [PEOPLE]: list(PERSON, BROKEN, BROKEN_TOO, OLD),
+        [MEMBERS]: list({ ...MEMBER, roles: ['ADMIN'] }),
+      },
+      file: PEOPLE,
+      says: [
+        'файл людей',
+        `записей с ошибкой — 2, первая — индекс 1 (${BROKEN.uuid})`,
       ],
     },
     {

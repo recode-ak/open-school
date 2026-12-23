@@ -124,6 +124,21 @@ ADHOC_BACKUP_DIR=~/u7-backups bun run backup:adhoc before-x data/courses
 3. Запустить: `pm2 start o-school-bot`.
 4. Проверить диалог бота тестовым сообщением.
 
+### Один файл участников
+
+Пропал только `data/members/members.json` — вернуть один файл, а не снимок; пропал и файл людей — порядок выше. Бота остановить, снимок взять последний, **в котором файл есть**: до переноса участников его там нет (и `users.json` прежнего вида), после пропажи — тоже. Нет такого — остановиться, `[]` руками не заводить.
+
+```bash
+pm2 stop o-school-bot
+ls -1tr data/backup/*/members/members.json | tail -n 1   # снимок
+bash scripts/backup.sh --verify data/backup/<снимок>
+mkdir -p data/members && cp -n data/backup/<снимок>/members/members.json data/members/
+bun run data:audit && pm2 start o-school-bot
+bun run oplog --module member --op grantRole --since <время снимка>   # и revokeRole; найденное повторить
+```
+
+Личка поправится сама, когда человек напишет боту; кто остановил бота после снимка, до этого числится достижимым.
+
 ## Правила
 
 - Копия перед выкаткой восстанавливается отдельно и сверяется — [проверенная копия](./verified-copy.md).

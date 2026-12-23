@@ -45,7 +45,7 @@
 - [x] Комната 4: документы, образец `users.json` в `README.md` (Sonnet)
 - [x] Сдача
 - [x] Ревью: reviewer, data-keeper, security-auditor (Opus): [отчёт](./reviews/4-member.md)
-- [ ] Доработка по ревью: пропавший на ходу `members.json`, строка `release.md`, вопросы C-DEBT-100, счёт в отказе стража (Opus)
+- [x] Доработка по ревью: пропавший на ходу `members.json`, строка `release.md`, вопросы C-DEBT-100, счёт в отказе стража (Opus)
 
 ## Ф5. Перенос живых записей (П-5; К-8)
 - [ ] Бриф с разделом «Данные» (Opus)

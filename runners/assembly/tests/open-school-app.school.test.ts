@@ -73,6 +73,7 @@ describe('OpenSchoolApp: список школы из сборки', () => {
         },
       ]),
     );
+    await Bun.write(join(tmp.path, 'members', 'members.json'), '[]');
     const app = appWith({ mentors: [listed] });
 
     const subject = (await app.callers.resolve(listed, testTrace())).subject();

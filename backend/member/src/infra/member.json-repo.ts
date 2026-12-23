@@ -10,6 +10,10 @@ const Rows = v.array(MemberArDef.state);
  * состояние разбирает схема Def, агрегат восстанавливает `MemberAr.restore`.
  * Запись — под замком: чтение → сверка версии → запись атомарны в процессе;
  * файл — через `JsonFile`.
+ *
+ * Файла нет — исключение и на чтение, и на запись, файл не заводится: «никого
+ * нет» молча сняло бы роль автора и личку со всех, а первая запись скрыла бы
+ * потерю. Пустой список заводит установка (`README.md`).
  */
 export class MemberJsonRepo
   extends VersionedRepository<MemberAr>
@@ -47,6 +51,9 @@ export class MemberJsonRepo
 
   private async rows() {
     const raw = await this.file.read();
-    return raw === undefined ? [] : v.parse(Rows, raw);
+    if (raw === undefined) {
+      throw new Error(`Нет файла участников: ${this.file.path}`);
+    }
+    return v.parse(Rows, raw);
   }
 }

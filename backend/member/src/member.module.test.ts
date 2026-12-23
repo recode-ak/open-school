@@ -21,7 +21,8 @@ describe('createMemberModule', () => {
   let repo: MemberJsonRepo;
   let module: ReturnType<typeof createMemberModule>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await Bun.write(dir().file('members.json'), '[]');
     repo = new MemberJsonRepo(dir().file('members.json'));
     module = createMemberModule({ ...makeEnv().deps, members: repo });
   });
@@ -43,7 +44,7 @@ describe('createMemberModule', () => {
     });
   });
 
-  it('снятие роли без записи участника — файла так и нет', async () => {
+  it('снятие роли без записи участника — запись не заводится', async () => {
     expectOk(
       await module.dispatch(
         RevokeRoleUcDef.command({ userId: PERSON_ID, role: 'AUTHOR' }),
@@ -52,7 +53,7 @@ describe('createMemberModule', () => {
       ),
     );
 
-    expect(await Bun.file(dir().file('members.json')).exists()).toBe(false);
+    expect(await Bun.file(dir().file('members.json')).text()).toBe('[]');
   });
 
   it('две первые записи человека разом — одна записана, вторая VERSION_CONFLICT', async () => {

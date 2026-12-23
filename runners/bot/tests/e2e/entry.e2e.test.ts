@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { TEST_SCHOOL } from '@o-scl/assembly';
+import { existsSync } from 'node:fs';
+import { readFile, rename } from 'node:fs/promises';
+import { join } from 'node:path';
+import { DATA_FILES, TEST_SCHOOL } from '@o-scl/assembly';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type {
@@ -13,7 +16,9 @@ import type {
 //   первый текст без экрана — меню; команда `/study` с аргументами — хаб;
 // - С: перезапуск посреди экрана — кнопка прежнего сообщения правит его же;
 // - Н: тексты проекта вместо текстов беседы (`closed`, `unknownRef` в
-//   `OPEN_SCHOOL_BOT_TEXTS`); лог всей сборки без данных человека.
+//   `OPEN_SCHOOL_BOT_TEXTS`); лог всей сборки без данных человека;
+// - О: файл участников пропал при работающем боте — молчание, а не человек без
+//   ролей; файл вернули — без перезапуска всё как было.
 // Граница: тексты — снимки; разбор команд (регистр, `@бот`, параметр
 // `/start`), `/help`, `/cancel`, `/back`, `/link`, повтор `update_id`, виды
 // апдейтов, которых беседа не читает, — тесты пакета `dmg-ui`; очередь и
@@ -224,5 +229,58 @@ describe('лог без данных', () => {
     expect(dump).not.toContain(HUB_TITLE);
     expect(dump).not.toContain('Главное меню');
     expect(dump).not.toContain(closed);
+  });
+});
+
+describe('файл участников пропал при работающем боте', () => {
+  const AUTHOR_TG = 1006;
+  let world: SchoolWorld;
+
+  beforeEach(async () => {
+    world = await OpenSchoolWorld.create('entry-members-lost', {
+      guests: { newcomer: { telegram: NEWCOMER_TG, name: 'Анна' } },
+    });
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  test('бот молчит и пишет ошибки, файл не заводит; вернули файл — автор прежний, новичок получает меню', async () => {
+    const { app } = world.core;
+    const author = world.person('author');
+    const newcomer = world.person('newcomer');
+    const file = join(app.fixtures.dbDir, DATA_FILES.member);
+    await author.say('/start');
+    const menu = author.lines();
+    const saved = await readFile(file, 'utf8');
+    await rename(file, `${file}.lost`);
+
+    await OpenSchoolWorld.tap(
+      world,
+      author,
+      OpenSchoolWorld.buttonData(author.last(), '🏫 Школа'),
+      author.last().message_id,
+    );
+    await author.say('/start');
+    await newcomer.say('/start');
+
+    expect(author.lines()).toEqual(menu);
+    expect(newcomer.lines()).toEqual([]);
+    expect(problemsOf(world).map((r) => r.level)).toContain('error');
+    await expect(app.userByTelegramId(AUTHOR_TG)).rejects.toThrow(
+      'member.getMember',
+    );
+    expect(existsSync(file)).toBe(false);
+
+    await rename(`${file}.lost`, file);
+    expect(await readFile(file, 'utf8')).toBe(saved);
+    expect((await app.userByTelegramId(AUTHOR_TG)).user.isAuthor()).toBe(true);
+    await author.say('/start');
+    await newcomer.say('/start');
+
+    expect(author.last().text).toContain(MENU_HINT);
+    expect(author.lines()).toHaveLength(menu.length + 1);
+    expect(newcomer.last().text).toContain(MENU_HINT);
   });
 });
