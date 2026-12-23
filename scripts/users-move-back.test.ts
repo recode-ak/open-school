@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { rmSync } from 'node:fs';
+import { relative } from 'node:path';
 import { useTempDir } from 'dmg-core/testing';
 import type { LapseScriptIo } from './lapse.types';
 import {
@@ -360,8 +361,10 @@ test('снимок сервиса — вместо копии: она не ну�
     })),
   );
   const snapshot = dir.file('снимок.json');
+  // Путь — от каталога, где оператор: у данных он другой.
+  const typed = relative(process.cwd(), snapshot);
 
-  const { code, out } = await run(['--snapshot', snapshot, '--write'], ['да']);
+  const { code, out } = await run(['--snapshot', typed, '--write'], ['да']);
 
   expect(code).toBe(0);
   expect(out[1]).toBe(`Люди — снимок сервиса ${snapshot}: 4`);
@@ -437,6 +440,18 @@ describe('помеха — код 1, вопроса нет, каталог пр�
         `Человек ${id(6)} — номер Telegram тот же, что у ${id(BOT)}: лишнего — в --skip`,
       ],
       skip: 6,
+    },
+    {
+      title: 'у прежнего без записи участника номер служебного бота',
+      data: {
+        ...SAME,
+        members: members.slice(1),
+        people: [view(1, botTwin), ...people.slice(1)],
+      },
+      says: [
+        `Человек ${id(1)} — номер Telegram тот же, что у ${id(BOT)}: лишнего — в --skip`,
+      ],
+      skip: 1,
     },
     {
       title: 'номер прежнего участника — у нового: сервис его потерял',

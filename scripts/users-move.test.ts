@@ -379,7 +379,8 @@ describe('помеха — код 1, вопроса нет, каталог пр�
       // Нулевой и единичный — исключения сервиса.
       person(3, ['GUEST'], { uuid: '00000000-0000-0000-0000-000000000000' }),
       person(4, ['GUEST'], { uuid: 'FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF' }),
-      person(5, ['GUEST'], { uuid: 'ABCDEF00-0000-7000-B000-00000000000A' }),
+      person(5, ['GUEST'], { uuid: 'ABCDEF00-0000-8000-B000-00000000000A' }),
+      person(6, ['GUEST'], { uuid: '66666666-0000-9000-8000-000000000006' }),
     ]);
 
     const { code, err } = await run(args);
@@ -390,6 +391,7 @@ describe('помеха — код 1, вопроса нет, каталог пр�
     expect(err.slice(1)).toEqual([
       `  ${USERS}: ${NO_VERSION} — ${refused}`,
       `  ${USERS}: 22222222-2222-4222-7222-222222222222 — ${refused}`,
+      `  ${USERS}: 66666666-0000-9000-8000-000000000006 — ${refused}`,
     ]);
   });
 

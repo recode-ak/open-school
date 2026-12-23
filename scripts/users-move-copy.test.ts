@@ -208,11 +208,17 @@ describe('сервис не ответил как надо — код 1, леж�
   const NO_ANSWER = 'сервис людей — Люди не прочитаны: SERVICE_UNAVAILABLE';
   const LIES = `${COPY} — уже лежит: отложи её и повтори`;
   const cases = [
-    { title: 'молчит', spoil: silence, says: NO_ANSWER },
+    {
+      title: 'молчит',
+      spoil: silence,
+      says: NO_ANSWER,
+      breaks: 'Люди не прочитаны: SERVICE_UNAVAILABLE',
+    },
     {
       title: 'не знает участника',
       spoil: () => serve([view(1), view(3)]),
       says: `${MEMBERS}: ${id(2)} — сервис людей такого не знает`,
+      breaks: `${DRAFT}: ${id(2)} — записи нет`,
     },
     {
       title: 'отвечает не по договору',
@@ -222,6 +228,7 @@ describe('сервис не ответил как надо — код 1, леж�
           value: { users: [{ ...view(1), name: 7 }], unavailable: [] },
         }),
       says: 'сервис людей — Люди не прочитаны: SERVER_INTERNAL',
+      breaks: 'Люди не прочитаны: SERVER_INTERNAL',
     },
   ];
 
@@ -246,7 +253,7 @@ describe('сервис не ответил как надо — код 1, леж�
     expect(logged.join('\n')).not.toMatch(PRIVATE);
   });
 
-  test.each(cases)('пока ждали ответа, $title', async ({ spoil }) => {
+  test.each(cases)('пока ждали ответа, $title', async ({ spoil, breaks }) => {
     dir.put(MEMBERS, MEMBER_ROWS);
     const before = dir.contents();
 
@@ -258,7 +265,8 @@ describe('сервис не ответил как надо — код 1, леж�
     });
 
     expect(code).toBe(1);
-    expect(err[0]).toStartWith('Запись сорвалась: ');
+    // Причина — та, что была: уборка черновика её не заслоняет.
+    expect(err[0]).toBe(`Запись сорвалась: ${breaks}`);
     expect(err[1]).toBe(
       `Файла ${COPY} нет, ${MEMBERS} прежний: устрани причину и повтори команду`,
     );
