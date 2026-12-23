@@ -14,6 +14,14 @@ export type {
 export { DataDirAudit } from './infra/data-dir-audit';
 export { DataDirGuard } from './infra/data-dir-guard';
 export { FileReplayStore } from './infra/file-replay-store';
+export { UserSplit } from './infra/user-split';
+export type {
+  SplitDirection,
+  SplitIssue,
+  SplitOutcome,
+  SplitPreview,
+  SplitSummary,
+} from './infra/user-split.types';
 export type { Logger } from './logger';
 export {
   getGlobalLogger,

@@ -170,8 +170,9 @@
   - `backend/user/src/infra/old-user-record.ts`, `backend/user/src/infra/old-user-record.test.ts`, `backend/user/src/infra/index.ts` — признак прежней записи `users.json` (ключ `roles`) и его тест
   - `backend/user/src/infra/user.json-repo.ts` — рядом с прежней записью хранилище не пишет
   - `runners/assembly/src/infra/data-dir-audit.ts` — прежние записи — каталог не годен; отказ с порядком переноса — `runners/assembly/src/infra/data-dir-guard.ts`
+  - `runners/assembly/src/infra/user-split*.ts` — перенос записей и обратно (`UserSplit`): помехи, сверка, предпросмотр; экспорт — `runners/assembly/src/index.ts`
 - **Признак:** `OldUserRecord`
 - **Корень:** `{backend,runners}/*/src/**`
 - **Причина:** роль автора и личка бота переехали из записи пользователя к участнику, администратор — из `roles` в `admin` (работа «Общее о человеке — отдельно от школьного», `work/works/2026-12-23-user-split`). Схема прежние поля отбрасывает: первая же запись файла стёрла бы их у всех, кого ещё не перенесли, — поэтому до переноса бот не стартует и не пишет.
 - **Триггер:** откат на выпуск, который пишет записи прежнего вида, больше не нужен
-- **Критерий снятия:** записей прежнего вида нет — и на проде; класса `OldUserRecord`, отказа о них и скрипта переноса нет; служебная запись бота — не администратор; признака в Месте нет
+- **Критерий снятия:** записей прежнего вида нет — и на проде; класса `OldUserRecord`, отказа о них, `UserSplit`, скрипта `scripts/user-split.ts` с тестом и документа `docs/guides/ops/user-split.md` со ссылками на него нет; снимков `before-user-split` и `before-user-split-rollback` в `data/backup` сервера нет — удалены с «да» Нурболата; служебная запись бота — не администратор; признака в Месте нет

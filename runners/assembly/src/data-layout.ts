@@ -57,6 +57,9 @@ export const REQUIRED_FILES = [
   'member',
 ] as const satisfies readonly (keyof typeof DATA_FILES)[];
 
+/** Манифест тестового мира: его пишет посев (`seed:fixtures`), в живых данных его нет. */
+export const WORLD_FILE = 'world.json';
+
 /** История прогонов заданий (`JobRunJsonRepo`) — не агрегат. */
 export const JOB_RUNS_FILE = 'jobs/last-runs.json';
 

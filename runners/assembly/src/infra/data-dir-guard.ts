@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { AppMode } from 'dmg-core/app';
-import { DATA_FILES, REQUIRED_FILES } from '../data-layout';
+import { DATA_FILES, REQUIRED_FILES, WORLD_FILE } from '../data-layout';
 import { type AuditIssue, DataDirAudit } from './data-dir-audit';
 
 /** Чьи записи в обязательном файле — словом отказа. */
@@ -15,9 +15,6 @@ const RESTORE =
 
 /** Порядок переноса записей прежнего вида — вместе с выпуском, который их не принимает. */
 const USER_SPLIT_GUIDE = 'docs/guides/ops/user-split.md';
-
-/** Манифест тестового мира: его пишет посев (`seed:fixtures`). */
-const WORLD_FILE = 'world.json';
 
 /**
  * Готов ли каталог данных `DB_DIR` к работе: вход, который пишет в данные или
