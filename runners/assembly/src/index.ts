@@ -38,3 +38,4 @@ export {
   U7_SCHOOL_STATIC,
 } from './school';
 export { SchoolRoster } from './school/school-roster';
+export { usersSource } from './users-source';
