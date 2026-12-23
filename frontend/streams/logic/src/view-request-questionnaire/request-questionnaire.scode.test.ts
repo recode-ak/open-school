@@ -59,11 +59,7 @@ const kitOf = () => {
       {
         uuid: APPLICANT,
         name: NAME,
-        telegramId: 4_000_000_101,
-        roles: ['GUEST'],
         createdAt: COMPLETED_AT,
-        updatedAt: COMPLETED_AT,
-        version: 1,
       },
     ]),
   );

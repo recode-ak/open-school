@@ -8,13 +8,7 @@ import {
 } from 'dmg-core';
 import * as v from 'valibot';
 import { UserErrors } from './user.errors';
-import {
-  COMMUNITY_ROLES,
-  type UserCommunity,
-  type UserDirectChannel,
-  type UserRole,
-  UserState,
-} from './user.state';
+import { UserState } from './user.state';
 import { USER_NAME_DEFAULT, UserName } from './user-name';
 
 /**
@@ -24,36 +18,46 @@ import { USER_NAME_DEFAULT, UserName } from './user-name';
 export const UserArDef = AggregateDef.define({
   name: 'user',
   label: 'Пользователь',
-  description: 'Учётная запись пользователя школы: профиль и роли.',
+  description:
+    'Учётная запись пользователя: профиль, вход через Telegram и признак администратора.',
   state: UserState,
   events: {},
   errors: UserErrors,
 });
 
 /**
- * Вся запись наружу — себе и системе: форма state, даты числами, `version`
- * включена. `view()` не переопределяется.
+ * Учётная запись наружу — себе, системе и администратору: без номера и ника
+ * Telegram и без версии записи. Кто человек в Telegram — `telegram()`.
  */
-export const UserView = UserState;
+export const UserView = v.pick(UserState, [
+  'uuid',
+  'name',
+  'nameSource',
+  'timeZone',
+  'admin',
+  'createdAt',
+]);
 
 export type UserView = v.InferOutput<typeof UserView>;
 
 /**
- * Человек для чужих глаз: поля показа и дата регистрации.
- * `telegramId`, роли и зона — только во всей записи (`UserView`).
+ * Человек для чужих глаз: поля показа и дата регистрации. Зона и признак
+ * администратора — в учётной записи (`UserView`), ник — операция
+ * `getTelegramNicks`.
  */
 export const UserPublicView = v.pick(UserState, [
   'uuid',
   'name',
-  'nick',
   'nameSource',
-  'directChannel',
   'createdAt',
 ]);
 
 export type UserPublicView = v.InferOutput<typeof UserPublicView>;
 
-/** Вход создания: имя и ник — сырые, из Telegram. Роль — всегда гость. */
+/** Кто человек в Telegram: номер и ник; ника может не быть. */
+export type UserTelegram = Pick<UserState, 'telegramId' | 'nick'>;
+
+/** Вход создания: имя и ник — сырые, из Telegram. */
 export type CreateUser = {
   uuid: string;
   telegramId: number;
@@ -61,31 +65,19 @@ export type CreateUser = {
   nick?: string | undefined;
 };
 
-/** Роль человека в школе сборки: её задаёт список школы, запись её не хранит. */
-export type SchoolRole = 'MENTOR' | 'ORGANIZER';
-
 /**
- * Агрегат User — учётная запись и её роли.
- *
- * Новый пользователь — гость; роли добавляются и снимаются идемпотентно, без
- * роли пользователь не остаётся (возвращается `GUEST`).
+ * Агрегат User — учётная запись: имя, зона, вход через Telegram, администратор
+ * ли человек. Роли приложения и личка бота — не здесь, а в модуле `member`.
  */
 export class UserAr extends Aggregate<typeof UserArDef, UserView> {
-  /** Выжимка ролей школы: транзитна, в state, `snapshot()` и запись не входит. */
-  private readonly rolesInSchool: readonly SchoolRole[];
-
-  private constructor(
-    state: UserState,
-    schoolRoles: readonly SchoolRole[] = [],
-  ) {
+  private constructor(state: UserState) {
     super(UserArDef, state);
-    this.rolesInSchool = [...schoolRoles];
   }
 
   /**
-   * Новый гость: роль `GUEST`, личный канал открыт — регистрация и есть личное
-   * обращение к боту. Пригодное имя — очищенное, без `nameSource`; непригодное
-   * или нет — «Без имени» и `nameSource: 'default'`. Пустой ник не пишется.
+   * Новый человек, не администратор. Пригодное имя — очищенное, без
+   * `nameSource`; непригодное или нет — «Без имени» и `nameSource: 'default'`.
+   * Пустой ник не пишется.
    */
   static create(input: CreateUser, at: Timestamp): Result<UserAr, never> {
     const parsed = v.safeParse(UserName, input.name ?? '');
@@ -94,8 +86,6 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
       ...UserAr.newState(input.uuid, at),
       name: parsed.success ? parsed.output : USER_NAME_DEFAULT,
       telegramId: input.telegramId,
-      roles: ['GUEST'],
-      directChannel: 'open',
     };
     if (!parsed.success) state.nameSource = 'default';
     if (nick !== undefined && nick !== '') {
@@ -104,105 +94,63 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
     return ok(new UserAr(state));
   }
 
-  /**
-   * Восстановление из хранилища — запись разобрана `UserArDef.state`.
-   * Роли школы задаёт сборка (`SchoolRoster`); без аргумента выжимка пуста.
-   */
-  static restore(
-    snapshot: UserState,
-    schoolRoles: readonly SchoolRole[] = [],
-  ): UserAr {
-    return new UserAr(snapshot, schoolRoles);
+  /** Восстановление из хранилища — запись разобрана `UserArDef.state`. */
+  static restore(snapshot: UserState): UserAr {
+    return new UserAr(snapshot);
   }
 
   // ── Вопросы ──
 
-  /** Есть ли у пользователя роль. */
-  hasRole(role: UserRole): boolean {
-    return this.state.roles.includes(role);
-  }
-
   /** Администратор платформы. */
   isAdmin(): boolean {
-    return this.hasRole('ADMIN');
+    return this.state.admin === true;
   }
 
-  /** Автор контента (роль `AUTHOR`; не путать с автором конкретного модуля). */
-  isAuthor(): boolean {
-    return this.hasRole('AUTHOR');
-  }
-
-  /** Роли человека в школе по списку сборки (не роли записи). */
-  schoolRoles(): readonly SchoolRole[] {
-    return [...this.rolesInSchool];
-  }
-
-  /** Ментор школы по списку сборки. */
-  isSchoolMentor(): boolean {
-    return this.rolesInSchool.includes('MENTOR');
-  }
-
-  /** Организатор школы по списку сборки. */
-  isSchoolOrganizer(): boolean {
-    return this.rolesInSchool.includes('ORGANIZER');
-  }
-
-  /** Имя подставлено по умолчанию — человека стоит попросить назвать себя. */
-  isNameDefault(): boolean {
-    return this.state.nameSource === 'default';
-  }
-
-  /** Можно ли писать в личку бота: неизвестный признак считается `open`. */
-  isDirectChannelReachable(): boolean {
-    return this.state.directChannel !== 'blocked';
+  /** Учётная запись: собирается явно, необязательные поля — только если есть. */
+  override view(): UserView {
+    const { timeZone, admin } = this.state;
+    return {
+      ...this.publicView(),
+      ...(timeZone === undefined ? {} : { timeZone }),
+      ...(admin === undefined ? {} : { admin }),
+    };
   }
 
   /** Публичный вид: собирается явно, необязательные поля — только если есть. */
   publicView(): UserPublicView {
-    const { uuid, name, nick, nameSource, directChannel, createdAt } =
-      this.state;
+    const { uuid, name, nameSource, createdAt } = this.state;
     return {
       uuid,
       name,
-      ...(nick === undefined ? {} : { nick }),
       ...(nameSource === undefined ? {} : { nameSource }),
-      ...(directChannel === undefined ? {} : { directChannel }),
       createdAt,
     };
   }
 
+  /** Номер и ник — операциям о Telegram; нет ника — нет и ключа. */
+  telegram(): UserTelegram {
+    const { telegramId, nick } = this.state;
+    return { telegramId, ...(nick === undefined ? {} : { nick }) };
+  }
+
   // ── Мутации ──
 
-  /** Добавление роли; роль уже есть — ничего не меняется. */
-  addRole(role: UserRole, at: Timestamp): Result<void, never> {
-    if (this.hasRole(role)) return ok();
+  /** Назначение администратором; уже администратор — без изменений. */
+  grantAdmin(at: Timestamp): Result<void, never> {
+    if (this.isAdmin()) return ok();
     return this.change(at, (draft) => {
-      draft.roles.push(role);
+      draft.admin = true;
       return ok();
     });
   }
 
-  /**
-   * Снятие роли; роли нет — ничего не меняется. Последняя снятая роль
-   * оставляет `GUEST` — без роли пользователь не остаётся.
-   */
-  removeRole(role: UserRole, at: Timestamp): Result<void, never> {
-    if (!this.hasRole(role)) return ok();
+  /** Снятие администратора; не администратор — без изменений. */
+  revokeAdmin(at: Timestamp): Result<void, never> {
+    if (!this.isAdmin()) return ok();
     return this.change(at, (draft) => {
-      const rest = draft.roles.filter((mine) => mine !== role);
-      draft.roles = rest.length === 0 ? ['GUEST'] : rest;
+      delete draft.admin;
       return ok();
     });
-  }
-
-  /** Вход в сообщество: выдаёт его роль (повтор — без изменений). */
-  joinCommunity(community: UserCommunity, at: Timestamp): Result<void, never> {
-    return this.addRole(COMMUNITY_ROLES[community], at);
-  }
-
-  /** Выход из сообщества: снимает его роль (нет роли — без изменений). */
-  leaveCommunity(community: UserCommunity, at: Timestamp): Result<void, never> {
-    return this.removeRole(COMMUNITY_ROLES[community], at);
   }
 
   /**
@@ -244,18 +192,6 @@ export class UserAr extends Aggregate<typeof UserArDef, UserView> {
     return this.change(at, (draft) => {
       if (next === undefined) delete draft.nick;
       else draft.nick = next;
-      return ok();
-    });
-  }
-
-  /** Признак личного канала от самого человека; тот же — без изменений. */
-  setDirectChannel(
-    channel: UserDirectChannel,
-    at: Timestamp,
-  ): Result<void, never> {
-    if (this.state.directChannel === channel) return ok();
-    return this.change(at, (draft) => {
-      draft.directChannel = channel;
       return ok();
     });
   }

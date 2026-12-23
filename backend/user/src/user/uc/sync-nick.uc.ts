@@ -3,8 +3,9 @@ import {
   type UserAr,
   UserErrors,
   type UserModuleDef,
+  type UserSubject,
 } from '@o-scl/domain/user/contract';
-import { type Caller, ok, type ReadonlyAr } from 'dmg-core';
+import { type Caller, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type UnitOfWork,
@@ -21,14 +22,14 @@ export class SyncNickUc extends UseCaseFromDef<
   typeof SyncNickUcDef,
   UserDeps,
   Loaded,
-  ReadonlyAr<UserAr>
+  UserSubject
 > {
   constructor(deps: UserDeps, module: typeof UserModuleDef) {
     super(SyncNickUcDef, deps, module);
   }
 
   /** Субъект читается заново: устаревший снимок раннера не влияет на запись. */
-  protected async load(_: Input, caller: Caller<ReadonlyAr<UserAr>>) {
+  protected async load(_: Input, caller: Caller<UserSubject>) {
     const { uuid } = this.subject(caller);
     const user = await this.resolve.users.findById(uuid);
     return user ? ok({ user }) : UserErrors.NOT_FOUND.err({ uuid });

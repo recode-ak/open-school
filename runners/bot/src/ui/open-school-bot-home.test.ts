@@ -28,7 +28,7 @@ const baseContext: RenderContext = {
 const subjectOf = (mentor: boolean) => ({
   isSchoolMentor: () => mentor,
   isAdmin: () => false,
-  view: () => ({ name: 'Алия' }),
+  name: () => 'Алия',
 });
 
 const preview = (subject: ReturnType<typeof subjectOf> | undefined) =>

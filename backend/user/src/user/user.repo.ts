@@ -1,8 +1,4 @@
-import type {
-  UserAr,
-  UserRole,
-  UserSort as UserSortSchema,
-} from '@o-scl/domain/user';
+import type { UserAr, UserSort as UserSortSchema } from '@o-scl/domain/user';
 import type { Repository } from 'dmg-core/app';
 import type { InferOutput } from 'valibot';
 
@@ -12,10 +8,8 @@ export type UserSort = InferOutput<typeof UserSortSchema>;
 /** Необязательные условия выборки пользователей; заданные объединяются по «и». */
 export type UserFilter = {
   readonly limit?: number;
-  readonly role?: UserRole;
   /** Подстрока имени, регистронезависимо. */
   readonly name?: string;
-  readonly telegramId?: number;
   /** Поле и направление `field:dir`. */
   readonly sort?: UserSort;
 };

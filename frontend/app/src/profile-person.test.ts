@@ -1,48 +1,44 @@
 import { describe, expect, test } from 'bun:test';
-import type { UserView } from '@o-scl/domain/user/contract';
 import { ProfilePerson } from './profile-person';
 
-// Человек для экрана: из записи идут только поля показа. В записи есть
-// Telegram-идентификатор и роли — на экран, в данные и в уведомление они
-// попадать не должны.
+// Человек для экрана: из профиля идут только поля показа, ник — отдельным
+// аргументом (его читает `TelegramNicks`). Зона и признак
+// администратора на экран, в данные и в уведомление попадать не должны.
 
 const STAMP = Date.UTC(2026, 5, 1, 10);
 
-/** Запись человека со всеми полями: пригодное имя, ник, Telegram-идентификатор и роли. */
-const personOf = (extra: Partial<UserView> = {}): UserView => ({
+/** Человек без ника; полей больше, чем нужно показу, — лишние на экран не идут. */
+const MARINA = {
   uuid: '00000000-0000-4000-8000-0000000c0001',
   name: 'Марина Иванова',
-  telegramId: 424_242,
-  roles: ['GUEST'],
-  nick: 'marina_u7',
-  nameSource: 'given',
+  nameSource: 'given' as const,
+  admin: true,
+  timeZone: 'Asia/Almaty',
   createdAt: STAMP,
-  updatedAt: STAMP,
-  version: 0,
-  ...extra,
-});
+};
 
 describe('человек для экрана', () => {
-  test('приватность: от записи со всеми полями идут только uuid, name, nick, nameSource', () => {
-    const person = ProfilePerson.of(personOf({ directChannel: 'blocked' }));
-
-    expect(Object.keys(person).sort()).toEqual([
-      'name',
-      'nameSource',
-      'nick',
-      'uuid',
-    ]);
+  test('поля показа и ник из аргумента; зоны и признака администратора нет', () => {
+    expect(ProfilePerson.of(MARINA, 'marina_u7')).toStrictEqual({
+      uuid: MARINA.uuid,
+      name: 'Марина Иванова',
+      nick: 'marina_u7',
+      nameSource: 'given',
+    });
   });
 
-  test('запись без необязательных полей — без этих ключей', () => {
-    const user = personOf({
-      nick: undefined,
-      nameSource: undefined,
-    });
+  test('ник — аргумент, а не поле профиля', () => {
+    const outdated = { ...MARINA, nick: 'old_nick' };
 
-    expect(ProfilePerson.of(user)).toStrictEqual({
-      uuid: user.uuid,
-      name: user.name,
+    expect(ProfilePerson.of(outdated, 'marina_u7').nick).toBe('marina_u7');
+  });
+
+  test('ника и источника имени нет — нет и ключей', () => {
+    const { nameSource: _, ...user } = MARINA;
+
+    expect(ProfilePerson.of(user, undefined)).toStrictEqual({
+      uuid: MARINA.uuid,
+      name: 'Марина Иванова',
     });
   });
 });

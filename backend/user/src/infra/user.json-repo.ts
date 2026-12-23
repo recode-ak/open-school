@@ -1,7 +1,13 @@
 import { UserAr, UserArDef } from '@o-scl/domain/user';
-import { JsonFile, type StoredRecord, VersionedRepository } from 'dmg-core/app';
+import {
+  JsonFile,
+  type StoredRecord,
+  VersionConflict,
+  VersionedRepository,
+} from 'dmg-core/app';
 import * as v from 'valibot';
 import type { UserFilter, UserRepo, UserSort } from '../user/user.repo';
+import { OldUserRecord } from './old-user-record';
 
 /**
  * Схема файла: разбирает только Def агрегата (D-36) — он же дописывает
@@ -26,6 +32,13 @@ function comparator(sort: UserSort): (a: Row, b: Row) => number {
  * Битая запись — исключение, файл не перезаписывается. Запись — через
  * `JsonFile` (D-118) и под замком: чтение → сверка версии → запись
  * атомарны в процессе.
+ *
+ * Новая запись с занятым telegramId — гонка двух регистраций, обе не нашли
+ * человека, — `VersionConflict` (UoW вернёт `VERSION_CONFLICT`). Лежащую запись
+ * с номером не сверяем: у прежних двойников правка должна проходить.
+ *
+ * Записи прежнего вида (`OldUserRecord`) читаются, но писать рядом с ними нельзя:
+ * файл пишется целиком, схема стёрла бы у них роль автора и личку.
  */
 export class UserJsonRepo
   extends VersionedRepository<UserAr>
@@ -67,8 +80,23 @@ export class UserJsonRepo
   }
 
   protected async write(ar: UserAr): Promise<void> {
-    const next = (await this.rows()).filter((r) => r.uuid !== ar.uuid);
-    next.push(ar.snapshot());
+    const raw = await this.file.read();
+    const old = OldUserRecord.count(raw);
+    if (old > 0) {
+      throw new Error(
+        `Запись в файл людей отклонена: в нём записей прежнего вида — ${old}, их надо перенести`,
+      );
+    }
+    const rows = UserJsonRepo.parse(raw);
+    const row = ar.snapshot();
+    if (
+      ar.storedVersion === undefined &&
+      rows.some((r) => r.telegramId === row.telegramId)
+    ) {
+      throw new VersionConflict(this.aggregate, ar.uuid);
+    }
+    const next = rows.filter((r) => r.uuid !== ar.uuid);
+    next.push(row);
     await this.file.write(next);
   }
 
@@ -78,12 +106,8 @@ export class UserJsonRepo
 
   /** Записи по фильтру и в порядке сортировки; лимит применяет вызывающий. */
   private async matching(filter: UserFilter): Promise<Row[]> {
-    const { role, name, telegramId, sort } = filter;
+    const { name, sort } = filter;
     let rows = await this.rows();
-    if (role !== undefined) rows = rows.filter((r) => r.roles.includes(role));
-    if (telegramId !== undefined) {
-      rows = rows.filter((r) => r.telegramId === telegramId);
-    }
     if (name !== undefined) {
       const wanted = name.toLowerCase();
       rows = rows.filter((r) => r.name.toLowerCase().includes(wanted));
@@ -93,7 +117,10 @@ export class UserJsonRepo
   }
 
   private async rows(): Promise<Row[]> {
-    const raw = await this.file.read();
+    return UserJsonRepo.parse(await this.file.read());
+  }
+
+  private static parse(raw: unknown): Row[] {
     return raw === undefined ? [] : v.parse(Rows, raw);
   }
 }

@@ -4,14 +4,14 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/enrollmentRequest`
 
-Заявка человека в идущий поток: название потока, имя подавшего с ником-ссылкой (без ника — только имя), момент подачи и действия «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль» подавшего; решённая заявка показывает итог.
+Заявка человека в идущий поток: название потока, имя подавшего с ником-ссылкой (без ника — только имя), момент подачи и действия «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль» подавшего; решённая заявка показывает итог. Отказ чтения ника — экран как без ника.
 
 Код: `platform/ui/src/streams/decide-enrollment-request/enrollment-request.screen.ts`, `frontend/streams/logic/src/decide-enrollment-request/enrollment-request.scode.ts`, `frontend/streams/chat/src/decide-enrollment-request/enrollment-request.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Заявка уже рассмотрена](../../open-school/stream/errors.md#student/STUDENT_REQUEST_NOT_PENDING)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Ники Telegram пользователей](../../open-school/user/getTelegramNicks.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Заявка в поток](decideEnrollmentRequest.md)
 - ← Ведёт на экран: [Открыть заявку](enrollmentRequests.md#open)
 

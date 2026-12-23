@@ -14,12 +14,10 @@ export type UpdateDispatcherAdmin = {
   answer(update: unknown): string | undefined;
 };
 
-/** Состав `UpdateDispatcher`: беседа, группы школы, порты ответа и dev. */
+/** Состав `UpdateDispatcher`: беседа, группа студентов, порты ответа и dev. */
 export type UpdateDispatcherSpec = {
   readonly bot: Pick<OpenSchoolBot, 'receive'>;
-  /** Handle группы сообщества (`String(chat.id)`). */
-  readonly communityChat: string;
-  /** Handle группы студентов. */
+  /** Handle группы студентов (`String(chat.id)`). */
   readonly studentChat: string;
   /** Отправка простого текста в чат; сбой не должен ломать приём. */
   readonly reply: (chat: number, text: string) => Promise<void>;

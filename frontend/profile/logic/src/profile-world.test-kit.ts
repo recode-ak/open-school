@@ -21,6 +21,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import {
   GetMyAccountUcDef,
+  GetTelegramNicksUcDef,
   GetUsersByIdsUcDef,
   GetUserUcDef,
   RenameUserUcDef,
@@ -37,8 +38,9 @@ import { ProfileTestSet } from './profile-test-set.test-kit';
 // и настройки читают одну запись человека (`getUser` — публичный вид, `getMyAccount` —
 // своя запись) и не пересчитывают её;
 // сводка учёбы и списки «веду потоки» и «писал курсы» мир отдаёт как есть: что из них показать, решает код экрана.
-// Кто смотрит, определяет субъект контекста. В записи человека есть
-// `telegramId` и роли: на экран они попадать не должны. Имена вымышленные.
+// Ник — не в записи, а отдельным чтением (`getTelegramNicks`): мир хранит ники
+// отдельно (`withNick`). Кто смотрит, определяет субъект контекста. В записи
+// человека есть зона и признак администратора: на экран они попадать не должны. Имена вымышленные.
 
 /** Данные карточки профиля — как их описывает Def экрана. */
 export type ProfileData = DataOf<typeof ProfileScreenDef>;
@@ -50,17 +52,12 @@ export const VIEWER = '00000000-0000-4000-8000-0000000c0002';
 /** День регистрации человека мира: 01.06.2026 10:00 UTC. */
 export const CREATED_AT = Date.UTC(2026, 5, 1, 10);
 
-/** Запись человека мира: пригодное имя, ник, Telegram-идентификатор и роли. */
+/** Запись человека мира: пригодное имя; ник — отдельно, `withNick`. */
 export const personOf = (extra: Partial<UserView> = {}): UserView => ({
   uuid: OWNER,
   name: 'Марина Иванова',
-  telegramId: 424_242,
-  roles: ['GUEST'],
-  nick: 'marina_u7',
   nameSource: 'given',
   createdAt: CREATED_AT,
-  updatedAt: CREATED_AT,
-  version: 0,
   ...extra,
 });
 
@@ -225,6 +222,8 @@ const anyOf = (count: number) =>
 /** Мир профиля: запись человека, его участия, отзывы и то, что он ведёт или написал. */
 export class ProfileWorld {
   private person = personOf();
+  /** Ники людей мира по uuid; нет строки — ника нет. */
+  private nicks: Readonly<Record<string, string>> = { [OWNER]: 'marina_u7' };
   private study: readonly UserStudyRow[] = [];
   private studySummary: UserStudySummary | undefined;
   private mentored = 0;
@@ -244,6 +243,12 @@ export class ProfileWorld {
   /** Запись человека: поля поверх `personOf()`. */
   withPerson(extra: Partial<UserView>): this {
     this.person = personOf(extra);
+    return this;
+  }
+
+  /** Ник человека в Telegram; `undefined` — ника нет. По умолчанию — `marina_u7`. */
+  withNick(nick: string | undefined): this {
+    this.nicks = nick === undefined ? {} : { [OWNER]: nick };
     return this;
   }
 
@@ -315,6 +320,16 @@ export class ProfileWorld {
   kit(): RuntimeKit {
     const kit = new RuntimeKit(ProfileTestSet.codes());
     kit.ucs.answer(GetUserUcDef, () => ok(this.person));
+    kit.ucs.answer(GetTelegramNicksUcDef, (call) =>
+      ok({
+        nicks: (call.input as { userIds: string[] }).userIds.flatMap(
+          (userId) => {
+            const nick = this.nicks[userId];
+            return nick === undefined ? [] : [{ userId, nick }];
+          },
+        ),
+      }),
+    );
     kit.ucs.answer(GetMyAccountUcDef, () => ok(this.person));
     kit.ucs.answer(RenameUserUcDef, () => ok(this.person));
     kit.ucs.answer(SetTimeZoneUcDef, (call) => {

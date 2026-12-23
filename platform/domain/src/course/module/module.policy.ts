@@ -1,10 +1,10 @@
-import type { UserAr } from '@o-scl/domain/user/contract';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import { PolicyDef, type ReadonlyAr, Rule } from 'dmg-core';
 import type { ModuleAr } from './module.ar';
 
-/** Субъект прав модуля: вопросы ролей — у `UserAr` (D-69). */
+/** Субъект прав модуля: вопросы ролей — у `OpenSchoolSubject`. */
 type ModuleSubject = Pick<
-  ReadonlyAr<UserAr>,
+  OpenSchoolSubject,
   'uuid' | 'isAdmin' | 'isSchoolMentor' | 'isAuthor'
 >;
 

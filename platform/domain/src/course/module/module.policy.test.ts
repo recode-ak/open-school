@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { UserView } from '@o-scl/domain/user/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { allowed } from 'dmg-core';
 import { ModuleAr } from './module.ar';
 import { AUTHOR, OTHER, stored } from './module.fixture';
@@ -10,44 +9,45 @@ import { ModulePolicy } from './module.policy';
 // canReadProject (через viewFor, см. module.ar.test.ts) на `canSeeUnpublished`.
 // canCreate / canEdit / canAddProject не переносятся (authoring удалён).
 // Пересмотр неопубликованное видят только админ и автор модуля; тело
-// опубликованного шага — ещё и ментор школы по списку (не роль MENTOR) и роль
-// AUTHOR (canReadStepBody).
+// опубликованного шага — ещё и ментор школы и роль «Автор» (canReadStepBody).
+// Откуда роль берётся — `open-school-subject.test.ts`.
 
-const who = (uuid: string, ...roles: UserView['roles']) =>
-  userSubject({ uuid, roles });
-/** Субъект с выжимкой школы: роль в списке школы, а не роль записи. */
-const inSchool = (
-  uuid: string,
-  schoolRoles: Array<'MENTOR' | 'ORGANIZER'>,
-  ...roles: UserView['roles']
-) => userSubject({ uuid, roles }, schoolRoles);
 const ctx = { module: ModuleAr.restore(stored('draft')) };
 
 const { canSeeUnpublished } = ModulePolicy.rules;
 
 describe('ModulePolicy.canSeeUnpublished', () => {
   it('админ, не автор — allowed', () => {
-    expect(canSeeUnpublished.evaluate(who(OTHER, 'ADMIN'), ctx)).toEqual(
-      allowed,
-    );
+    expect(
+      canSeeUnpublished.evaluate(
+        openSchoolSubject({ uuid: OTHER, admin: true }),
+        ctx,
+      ),
+    ).toEqual(allowed);
   });
 
-  it('автор без роли AUTHOR (MENTOR) — allowed', () => {
-    expect(canSeeUnpublished.evaluate(who(AUTHOR, 'MENTOR'), ctx)).toEqual(
-      allowed,
-    );
+  it('автор модуля без роли AUTHOR — allowed', () => {
+    expect(
+      canSeeUnpublished.evaluate(openSchoolSubject({ uuid: AUTHOR }), ctx),
+    ).toEqual(allowed);
   });
 
-  it('ментор (роль), не автор — denied (пересмотр)', () => {
-    expect(canSeeUnpublished.evaluate(who(OTHER, 'MENTOR'), ctx)).toMatchObject(
-      { allowed: false, rule: 'canSeeUnpublished' },
-    );
+  it('ментор школы, не автор — denied (пересмотр)', () => {
+    expect(
+      canSeeUnpublished.evaluate(
+        openSchoolSubject({ uuid: OTHER, school: ['MENTOR'] }),
+        ctx,
+      ),
+    ).toMatchObject({ allowed: false, rule: 'canSeeUnpublished' });
   });
 
-  it('ментор с ролью AUTHOR, но чужой модуль — denied', () => {
-    expect(canSeeUnpublished.evaluate(who(OTHER, 'AUTHOR'), ctx)).toMatchObject(
-      { allowed: false, rule: 'canSeeUnpublished' },
-    );
+  it('роль AUTHOR, но чужой модуль — denied', () => {
+    expect(
+      canSeeUnpublished.evaluate(
+        openSchoolSubject({ uuid: OTHER, author: true }),
+        ctx,
+      ),
+    ).toMatchObject({ allowed: false, rule: 'canSeeUnpublished' });
   });
 });
 
@@ -55,37 +55,44 @@ describe('ModulePolicy.canReadStepBody', () => {
   const { canReadStepBody } = ModulePolicy.rules;
 
   it('админ, не автор — allowed', () => {
-    expect(canReadStepBody.evaluate(who(OTHER, 'ADMIN'), ctx)).toEqual(allowed);
+    expect(
+      canReadStepBody.evaluate(
+        openSchoolSubject({ uuid: OTHER, admin: true }),
+        ctx,
+      ),
+    ).toEqual(allowed);
   });
 
-  it('автор модуля без ролей MENTOR/AUTHOR — allowed', () => {
-    expect(canReadStepBody.evaluate(who(AUTHOR, 'GUEST'), ctx)).toEqual(
-      allowed,
-    );
+  it('автор модуля без роли AUTHOR и менторства — allowed', () => {
+    expect(
+      canReadStepBody.evaluate(openSchoolSubject({ uuid: AUTHOR }), ctx),
+    ).toEqual(allowed);
   });
 
   it('ментор школы по списку, не автор — allowed', () => {
     expect(
-      canReadStepBody.evaluate(inSchool(OTHER, ['MENTOR'], 'GUEST'), ctx),
+      canReadStepBody.evaluate(
+        openSchoolSubject({ uuid: OTHER, school: ['MENTOR'] }),
+        ctx,
+      ),
     ).toEqual(allowed);
-  });
-
-  it('роль MENTOR вне списка школы, не автор — denied', () => {
-    expect(canReadStepBody.evaluate(who(OTHER, 'MENTOR'), ctx)).toMatchObject({
-      allowed: false,
-      rule: 'canReadStepBody',
-    });
   });
 
   it('организатор школы без менторства, не автор — denied', () => {
     expect(
-      canReadStepBody.evaluate(inSchool(OTHER, ['ORGANIZER'], 'GUEST'), ctx),
+      canReadStepBody.evaluate(
+        openSchoolSubject({ uuid: OTHER, school: ['ORGANIZER'] }),
+        ctx,
+      ),
     ).toMatchObject({ allowed: false, rule: 'canReadStepBody' });
   });
 
   it('роль AUTHOR, чужой модуль — allowed', () => {
-    expect(canReadStepBody.evaluate(who(OTHER, 'AUTHOR'), ctx)).toEqual(
-      allowed,
-    );
+    expect(
+      canReadStepBody.evaluate(
+        openSchoolSubject({ uuid: OTHER, author: true }),
+        ctx,
+      ),
+    ).toEqual(allowed);
   });
 });

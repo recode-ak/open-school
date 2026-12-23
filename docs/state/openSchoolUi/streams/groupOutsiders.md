@@ -4,14 +4,14 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/groupOutsiders`
 
-Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы.
+Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы. Отказ чтения ника — строки как без ника, отказ чтения закрытых чатов — без пометок.
 
 Код: `platform/ui/src/streams/review-outsiders/group-outsiders.screen.ts`, `frontend/streams/logic/src/review-outsiders/group-outsiders.scode.ts`, `frontend/streams/chat/src/review-outsiders/group-outsiders.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [У участника появилось основание — решать нечего](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_HAS_BASIS), [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Участник уже не в списке](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_OUTSIDER)
-- → Читает UC: [Участники без основания](../../open-school/stream/listGroupOutsiders.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [У кого закрыта личка бота](../../open-school/member/listClosedChannels.md), [Участники без основания](../../open-school/stream/listGroupOutsiders.md), [Ники Telegram пользователей](../../open-school/user/getTelegramNicks.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Участники без основания](reviewOutsiders.md)
 - ← Ведёт на экран: [📋 Весь список](index.md#groupOutsiderTask/list)
 

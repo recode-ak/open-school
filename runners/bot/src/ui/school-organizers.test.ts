@@ -26,7 +26,6 @@ const worldOf = (organizers: readonly string[]): WorldDefinition => ({
       key: 'organizer',
       name: 'Организатор',
       telegramId: ORGANIZER_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
   ],
@@ -44,7 +43,11 @@ describe('SchoolOrganizers', () => {
     app = await createTestApp('school-organizers', worldOf(keys));
     return new SchoolOrganizers({
       api: app.apiApp,
-      people: new TelegramPeople(app.callers, CHANNEL),
+      people: new TelegramPeople({
+        api: app.apiApp,
+        callers: app.callers,
+        channel: CHANNEL,
+      }),
       channel: CHANNEL,
     });
   };

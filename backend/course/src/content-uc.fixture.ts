@@ -17,13 +17,11 @@ export {
   OTHER_ID,
   otherMentor,
   PROJECT_PUBLISHED,
-  plainAuthor,
   projectState,
   REQ,
   roleAuthor,
   state as moduleState,
   student,
-  subscriber,
   system,
   T0,
 } from './module/uc/module-uc.fixture';

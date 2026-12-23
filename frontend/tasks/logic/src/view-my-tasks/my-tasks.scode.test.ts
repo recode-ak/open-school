@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ProfilePerson } from '@o-scl/fe-app';
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+} from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -11,7 +14,6 @@ import {
   ALIYA,
   BAUYRZHAN,
   caseTask,
-  profileOf,
   refuse,
   SINCE,
   TasksWorld,
@@ -22,7 +24,8 @@ import {
 // тесты); карточку дела приносит вклад владельца в место «вид дела» — здесь
 // условный вклад набора (`TasksTestSet`), показ и решения вкладов потоков и
 // анкет держат их тесты кода вклада. Сервис по `take` вклада пишет «о ком»
-// (одно чтение `getUsersByIds` на экран) и «сколько ждёт» (календарные дни по
+// (по одному чтению `getUsersByIds`, `getTelegramNicks` и
+// `listClosedChannels` на экран) и «сколько ждёт» (календарные дни по
 // зоне места); дело, на которое вклад ответил «дела нет», не показывает и не
 // считает; вид без вклада — карточка `other` с днями от открытия задачи.
 // Тексты — снимки примеров.
@@ -69,10 +72,14 @@ const threeCases = () =>
     .withPerson(BAUYRZHAN);
 
 describe('«Мои задачи» — открытие', () => {
-  test('дел нет — число 0, страница 0, карточки нет', async () => {
-    const screen = await open(new TasksWorld().kit());
+  test('дел нет — число 0, страница 0, карточки нет; ники и закрытые лички не читаются', async () => {
+    const kit = new TasksWorld().kit();
+
+    const screen = await open(kit);
 
     expect(screen.view().data).toStrictEqual({ total: 0, page: 0 });
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
+    expect(callsOf(kit, 'listClosedChannels')).toEqual([]);
   });
 
   test('номер за краем — страница из ответа домена', async () => {
@@ -99,7 +106,11 @@ describe('«Мои задачи» — открытие', () => {
         }),
         about: {
           userId: BAUYRZHAN.userId,
-          person: ProfilePerson.of(profileOf(BAUYRZHAN)),
+          person: {
+            uuid: BAUYRZHAN.userId,
+            name: 'Бауыржан Ахметов',
+            nick: 'baur_a',
+          },
           directClosed: false,
         },
         waiting: { days: 3, since: SINCE },
@@ -107,6 +118,12 @@ describe('«Мои задачи» — открытие', () => {
     });
     expect(callsOf(kit, 'listMyTasks')).toEqual([{ page: 1 }]);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([
+      { userIds: [BAUYRZHAN.userId] },
+    ]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([
+      { userIds: [BAUYRZHAN.userId] },
+    ]);
+    expect(callsOf(kit, 'listClosedChannels')).toEqual([
       { userIds: [BAUYRZHAN.userId] },
     ]);
   });
@@ -121,26 +138,47 @@ describe('«Мои задачи» — открытие', () => {
 
 describe('«Мои задачи» — о ком дело', () => {
   test.each([
-    { when: 'закрыт (blocked)', directChannel: 'blocked', directClosed: true },
-    { when: 'открыт (open)', directChannel: 'open', directClosed: false },
-    { when: 'признака нет', directChannel: undefined, directClosed: false },
-  ] as const)(
-    'личный чат $when — directClosed $directClosed',
-    async ({ directChannel, directClosed }) => {
-      const kit = new TasksWorld()
-        .withCase(1, { who: ALIYA })
-        .withPerson(ALIYA, directChannel)
-        .kit();
+    { who: ALIYA, page: 0, directClosed: false },
+    { who: BAUYRZHAN, page: 1, directClosed: true },
+  ])(
+    'личный чат закрыт только у второго из двух: дело о человеке $who.name — directClosed $directClosed',
+    async ({ who, page, directClosed }) => {
+      const kit = threeCases().withClosedChannel(BAUYRZHAN).kit();
 
-      const screen = await open(kit);
+      const screen = await open(kit, page);
 
-      expect(cardOf(screen)).toMatchObject({ about: { directClosed } });
+      expect(cardOf(screen)).toMatchObject({
+        about: { userId: who.userId, directClosed },
+      });
     },
   );
 
-  test('профиля нет — о ком без человека, directClosed false', async () => {
+  test('отказ listClosedChannels — человек без пометки, экран открыт', async () => {
+    const kit = new TasksWorld()
+      .withCase(1, { who: ALIYA })
+      .withPerson(ALIYA)
+      .withClosedChannel(ALIYA)
+      .kit();
+    kit.ucs.answer(
+      ListClosedChannelsUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(cardOf(screen)).toMatchObject({
+      about: { person: { name: 'Алия Студентова' }, directClosed: false },
+    });
+    expect(kit.faults).toEqual([]);
+  });
+
+  test('профиля нет, а чат закрыт — о ком без человека, directClosed false', async () => {
     const screen = await open(
-      new TasksWorld().withCase(1, { who: ALIYA }).kit(),
+      new TasksWorld()
+        .withCase(1, { who: ALIYA })
+        .withClosedChannel(ALIYA)
+        .kit(),
     );
 
     expect(cardOf(screen)).toMatchObject({
@@ -152,7 +190,8 @@ describe('«Мои задачи» — о ком дело', () => {
   test('чтение профилей отказало — о ком без человека, экран открыт', async () => {
     const kit = new TasksWorld()
       .withCase(1, { who: ALIYA })
-      .withPerson(ALIYA, 'blocked')
+      .withPerson(ALIYA)
+      .withClosedChannel(ALIYA)
       .kit();
     kit.ucs.answer(
       GetUsersByIdsUcDef,
@@ -168,7 +207,32 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about.person');
   });
 
-  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; профили не читаются', async () => {
+  test('отказ getTelegramNicks — человек без ника, экран открыт', async () => {
+    const kit = new TasksWorld()
+      .withCase(1, { who: ALIYA })
+      .withPerson(ALIYA)
+      .withClosedChannel(ALIYA)
+      .kit();
+    kit.ucs.answer(
+      GetTelegramNicksUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(cardOf(screen)).toMatchObject({
+      about: {
+        userId: ALIYA.userId,
+        person: { name: 'Алия Студентова' },
+        directClosed: true,
+      },
+    });
+    expect(cardOf(screen)).not.toHaveProperty('about.person.nick');
+    expect(kit.faults).toEqual([]);
+  });
+
+  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; профили, ники и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().withCase(1).withPerson(ALIYA).kit();
 
     const screen = await open(kit);
@@ -177,6 +241,8 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about');
     expect(cardOf(screen)).not.toHaveProperty('waiting');
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
+    expect(callsOf(kit, 'listClosedChannels')).toEqual([]);
   });
 
   test('о ком есть, момента нет — без «Ждёт»', async () => {
@@ -281,6 +347,8 @@ describe('«Мои задачи» — вида нет среди вкладов 
       card: { kind: 'other', waitingDays: 2 },
     });
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
+    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
+    expect(callsOf(kit, 'listClosedChannels')).toEqual([]);
   });
 });
 

@@ -18,7 +18,7 @@ export class SchoolPersonPlaces implements PersonPlaces {
       locale,
       timeZone:
         caller instanceof UserCaller
-          ? (caller.user.view().timeZone ?? timeZone)
+          ? (caller.user.timeZone() ?? timeZone)
           : timeZone,
     };
   }

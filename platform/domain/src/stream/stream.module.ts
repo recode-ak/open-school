@@ -1,6 +1,6 @@
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
-import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
 import { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
@@ -126,7 +126,7 @@ export const StreamModuleDef = ModuleDef.define({
   name: 'stream',
   label: 'Потоки',
   description: 'Потоки обучения по модулям курсов и участие студентов в них.',
-  dependsOn: [UserModuleDef, CourseModuleDef, TaskModuleDef],
+  dependsOn: [MemberModuleDef, CourseModuleDef, TaskModuleDef],
   aggregates: [
     StreamArDef,
     StudentArDef,

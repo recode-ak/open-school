@@ -41,10 +41,6 @@ export const BotConfigSchema = v.object({
     ['test', 'development', 'production'] as const satisfies readonly AppMode[],
     'NODE_ENV должен быть test, development или production',
   ),
-  botAdminUuid: v.pipe(
-    v.string(),
-    v.uuid('BOT_ADMIN_UUID должен быть валидным UUID'),
-  ),
   dbDir: v.optional(
     v.pipe(v.string(), v.nonEmpty('DB_DIR не может быть пустым')),
     './data',
@@ -129,7 +125,6 @@ export function loadConfig(env: BotEnv): BotConfig {
       : undefined,
     studentGroupInvite: env.STUDENT_GROUP_INVITE,
     mode: env.NODE_ENV,
-    botAdminUuid: env.BOT_ADMIN_UUID,
     botMode: env.BOT_MODE,
     webhookUrl: env.WEBHOOK_URL,
     webhookPort: env.WEBHOOK_PORT ? Number(env.WEBHOOK_PORT) : undefined,

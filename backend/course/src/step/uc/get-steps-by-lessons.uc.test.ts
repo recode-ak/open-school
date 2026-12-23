@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { expectOk } from 'dmg-core/testing';
 import {
+  author,
   LESSON_1,
   LESSON_2,
   lessonState,
@@ -11,7 +12,6 @@ import {
   OTHER_ID,
   OTHER_MODULE,
   otherMentor,
-  plainAuthor,
   REQ,
   STEP_1,
   STEP_2,
@@ -76,7 +76,7 @@ describe('GetStepsByLessonsUc — модули шагов', () => {
       textStep(STEP_2, 'draft', { moduleId: OTHER_MODULE }),
     );
 
-    const result = expectOk(await get([LESSON_1], plainAuthor));
+    const result = expectOk(await get([LESSON_1], author));
 
     expect(result[LESSON_1]?.map((s) => s.uuid)).toEqual([STEP_1]);
   });

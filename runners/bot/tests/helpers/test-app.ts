@@ -1,11 +1,16 @@
 import type { OpenSchoolApp, OpenSchoolCallerResolver } from '@o-scl/assembly';
 import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
-import type { UserAr } from '@o-scl/domain/user/contract';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
+import {
+  GetUserAccountUcDef,
+  UserModuleDef,
+  type UserView,
+} from '@o-scl/domain/user/contract';
 import {
   type AnyModuleDef,
   type DomainError,
-  type ReadonlyAr,
   type Result,
+  SystemCaller,
   type Timestamp,
   UserCaller,
 } from 'dmg-core';
@@ -27,7 +32,21 @@ import { ForwardedStreamTopics } from './forwarded-stream-topics';
  * Актор бота в тестах: зарегистрированный пользователь. Гостя регистрирует
  * `TelegramGuests`.
  */
-export type TestActor = UserCaller<ReadonlyAr<UserAr>>;
+export type TestActor = UserCaller<OpenSchoolSubject>;
+
+/** Учётная запись человека мира; ник и личка — какими их знает резолвер. */
+export type TestAccount = UserView & {
+  readonly nick?: string;
+  /** Нет — неизвестно: участник не заведён или бот о личке не знает. */
+  readonly directChannel: ReturnType<OpenSchoolSubject['directChannel']>;
+};
+
+/** От чьего имени тесты читают учётную запись человека. */
+const SYSTEM = new SystemCaller({
+  kind: 'app',
+  module: 'open-school-bot-tests',
+  name: 'accountOf',
+});
 
 export interface TestApp {
   /** Полноценный ApiApp со всеми модулями */
@@ -56,6 +75,11 @@ export interface TestApp {
    * приложения; не человек (`UserCaller`) — ошибка теста.
    */
   userByTelegramId(telegramId: number): Promise<TestActor>;
+  /**
+   * Учётная запись человека, прочитанная от системы, рядом его ник и личка —
+   * от резолвера; незнакомый — `undefined`.
+   */
+  accountOf(telegramId: number): Promise<TestAccount | undefined>;
   /** Часы приложения: по ним идут модули, задания и экраны. */
   now: Clock;
   /**
@@ -164,6 +188,23 @@ export function assembleTestApp(
         throw new Error(`Нет пользователя фикстуры tg=${telegramId}`);
       }
       return caller;
+    },
+    accountOf: async (telegramId) => {
+      const trace = testTrace();
+      const { caller, nick } = await app.callers.recognize(telegramId, trace);
+      if (!(caller instanceof UserCaller)) return undefined;
+      const account = await app.apiApp.dispatch(
+        UserModuleDef,
+        GetUserAccountUcDef.command({ uuid: caller.user.uuid }),
+        SYSTEM,
+        trace,
+      );
+      if (!account.ok) throw new Error(`Нет записи: ${account.error.code}`);
+      return {
+        ...account.value,
+        directChannel: caller.user.directChannel(),
+        ...(nick === undefined ? {} : { nick }),
+      };
     },
     fixtures,
     cleanup: async () => {

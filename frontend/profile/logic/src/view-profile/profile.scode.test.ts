@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { GetUserStudyUcDef } from '@o-scl/domain/stream/contract';
-import { GetUserUcDef, UserErrors } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUserUcDef,
+  UserErrors,
+} from '@o-scl/domain/user/contract';
 import { ProfileScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -166,17 +170,51 @@ describe('профиль — данные', () => {
 });
 
 describe('профиль — цена чтений', () => {
-  test('карточка читает человека и достижения, отзывов не читает; getUserMentoring не зовётся', async () => {
+  test('карточка читает человека, его ник и достижения, отзывов не читает; getUserMentoring не зовётся', async () => {
     const kit = fullWorld().kit();
 
     await open(kit, VIEWER, OWNER);
 
     expect([...kit.ucs.names()].sort()).toEqual([
+      'getTelegramNicks',
       'getUser',
       'getUserStudy',
       'listCourses',
       'listStreams',
     ]);
+  });
+});
+
+describe('профиль — ник из Telegram', () => {
+  test('ник — из getTelegramNicks, одним чтением о человеке карточки', async () => {
+    const kit = new ProfileWorld().kit();
+
+    const screen = await open(kit, VIEWER, OWNER);
+
+    expect(dataOf(screen).person).toEqual({
+      uuid: OWNER,
+      name: 'Марина Иванова',
+      nick: 'marina_u7',
+      nameSource: 'given',
+    });
+    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
+      { userIds: [OWNER] },
+    ]);
+  });
+
+  test('отказ getTelegramNicks — карточка как без ника: экран открыт, кнопка группы видна', async () => {
+    const kit = new ProfileWorld().kit();
+    kit.ucs.answer(
+      GetTelegramNicksUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit, VIEWER, OWNER);
+
+    expect(screen.view().status).toBe('ready');
+    expect(dataOf(screen).person).not.toHaveProperty('nick');
+    expect(actionNames(screen)).toContain('community');
+    expect(kit.faults).toEqual([]);
   });
 });
 
@@ -257,7 +295,7 @@ describe('профиль — кнопка группы сообщества', ()
     userId: string | undefined,
     nick: string | undefined,
   ) => {
-    const world = new ProfileWorld().withPerson({ nick });
+    const world = new ProfileWorld().withNick(nick);
     return actionNames(await open(world.kit(), subject, userId)).includes(
       'community',
     );

@@ -95,6 +95,17 @@ class ProdRepo extends TempGitRepo {
     return this.git('describe', '--tags');
   }
 
+  /** Всё, что выкатка могла бы изменить; кроме тегов: их приносит `git fetch` ворот */
+  state(): string {
+    return [
+      this.git('rev-parse', 'HEAD'),
+      this.git('branch', '--show-current'),
+      this.git('status', '--porcelain', '--ignored'),
+      this.git('for-each-ref', 'refs/heads'),
+      ...this.called(),
+    ].join('\n');
+  }
+
   called(): string[] {
     if (!existsSync(this.calls)) return [];
     return readFileSync(this.calls, 'utf8').trim().split('\n');
@@ -326,6 +337,59 @@ describe('scripts/deploy.sh', () => {
       repo.commit('content.txt', 'урок с сервера');
       repo.release('vera');
       expectRefusal('0.1.0', 'content.txt');
+    });
+  });
+
+  describe('--dry-run', () => {
+    /** Ворота пройдены: код 0, сказано, что сделал бы, — и ничего не тронуто */
+    const expectDry = (args: string[], plan: string) => {
+      const before = repo.state();
+      const { code, out } = repo.deploy(...args, '--dry-run');
+      expect(out).toContain('Сухой прогон');
+      expect(out).toContain(plan);
+      expect(code).toBe(0);
+      expect(repo.called()).toEqual([]);
+      expect(repo.state()).toBe(before);
+    };
+
+    test('вперёд: тег остаётся прежним, бот не остановлен', () => {
+      repo.releaseElsewhere('v0.3.0');
+      expectDry(['0.3.0'], 'v0.2.0 → v0.3.0');
+      expect(repo.deployed()).toBe('v0.2.0');
+    });
+
+    test('откат: флаги в любом порядке', () => {
+      expectDry(['0.1.0', '--rollback'], 'Откат: v0.2.0 → v0.1.0');
+      const { code, out } = repo.deploy('0.1.0', '--dry-run', '--rollback');
+      expect(out).toContain('Сухой прогон');
+      expect(code).toBe(0);
+      expect(repo.called()).toEqual([]);
+    });
+
+    test('ворота те же: каждые красные — отказ, а не «пройдены»', () => {
+      const dry = (version: string, ...flags: string[]) => [
+        version,
+        ...flags,
+        '--dry-run',
+      ];
+      expectRefusal(dry('0.9.0'), 'v0.9.0 не найден');
+      expectRefusal(dry('0.1.0'), 'это откат');
+      repo.releaseElsewhere('v0.3.0');
+      expectRefusal(dry('0.3.0', '--rollback'), 'не откат');
+      repo.write('draft.txt');
+      expectRefusal(dry('0.2.0'), 'не чистая');
+    });
+
+    test('невыпущенный коммит и потерянное исправление — отказ', () => {
+      repo.hotfix();
+      expectRefusal(['0.2.0', '--dry-run'], 'не вошло в v0.2.0');
+      repo.commit('content.txt', 'урок с сервера');
+      expectRefusal(['0.1.0', '--rollback', '--dry-run'], 'content.txt');
+    });
+
+    test('опечатка во флаге — отказ, а не выкатка', () => {
+      expectRefusal(['0.2.0', '--dryrun'], '--dryrun');
+      expectRefusal(['0.1.0', '--rollback', '--dryrun'], '--dryrun');
     });
   });
 

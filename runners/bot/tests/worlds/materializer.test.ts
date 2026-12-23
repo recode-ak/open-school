@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { DATA_FILES } from '@o-scl/assembly';
 import { StreamStatus } from '@o-scl/domain/stream/contract';
 import {
   cleanupWorldFixtures,
@@ -21,7 +22,6 @@ const sampleWorldDef1: WorldDefinition = {
       key: 'u1',
       name: 'Пользователь 1',
       telegramId: 1001,
-      roles: ['MENTOR'],
       registeredAt: 'T-10d',
     },
   ],
@@ -142,6 +142,25 @@ describe('Материализатор и кеш миров (World Materializer)
     expect(users).toBeArray();
     expect(users.length).toBe(1);
     expect(users[0].name).toBe('Пользователь 1');
+  });
+
+  it('members.json пишется всегда: авторы мира, без них — пустой список', async () => {
+    const membersOf = async (world: WorldDefinition) => {
+      const { dbDir } = await materializeWorld(world, {
+        cacheDir: TEST_CACHE_DIR,
+      });
+      return JSON.parse(
+        await readFile(path.join(dbDir, DATA_FILES.member), 'utf-8'),
+      );
+    };
+
+    expect(await membersOf(sampleWorldDef1)).toEqual([]);
+    expect(
+      await membersOf({
+        name: 'test-author',
+        persons: [{ key: 'a1', name: 'Автор', telegramId: 1002, author: true }],
+      }),
+    ).toMatchObject([{ roles: ['AUTHOR'] }]);
   });
 
   it('повторный запрос без изменений мира не пересобирает (wasCached: true)', async () => {

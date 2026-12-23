@@ -4,6 +4,7 @@ import { SystemCaller } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { GetUserAccountUc } from './get-user-account.uc';
 import {
+  accountOf,
   MEMBER_ID,
   MISSING_ID,
   makeEnv,
@@ -11,7 +12,7 @@ import {
   userState,
 } from './user-uc.fixture';
 
-// Вся запись по uuid — системе (резолвер `Caller`); `callers` держит снимок
+// Учётная запись по uuid — системе (резолвер `Caller`); `callers` держит снимок
 // `docs/state/`, здесь — проводка.
 
 let env: ReturnType<typeof makeEnv>;
@@ -27,13 +28,13 @@ beforeEach(() => {
 });
 
 describe('GetUserAccountUc', () => {
-  it('запись найдена — вся: telegramId, роли, зона', async () => {
-    const state = userState({ roles: ['MENTOR'], timeZone: 'Asia/Oral' });
+  it('запись найдена — с признаком администратора и зоной', async () => {
+    const state = userState({ admin: true, timeZone: 'Asia/Oral' });
     env.seed(state);
 
     const res = await uc().handle({ uuid: MEMBER_ID }, system, REQ);
 
-    expect(expectOk(res)).toEqual(state);
+    expect(expectOk(res)).toEqual(accountOf(state));
   });
 
   it('записи нет — USER_NOT_FOUND с uuid в payload', async () => {

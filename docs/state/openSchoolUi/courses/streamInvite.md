@@ -4,13 +4,13 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/courses/streamInvite`
 
-Поток, на который открыт набор для желающего: цель, старт, ментор, запись и отмена желания.
+Поток, на который открыт набор для желающего: цель, старт, ментор, запись и отмена желания. Отказ чтения ника — экран как без ника у ментора.
 
 Код: `platform/ui/src/courses/answer-invite/stream-invite.screen.ts`, `frontend/courses/logic/src/answer-invite/stream-invite.scode.ts`, `frontend/courses/chat/src/answer-invite/stream-invite.view.ts`
 
 ## Связи
 
-- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Модуль](../../open-school/course/getModule.md), [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md), [Мои желания](../../open-school/wish/listUserWishes.md)
+- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Модуль](../../open-school/course/getModule.md), [Поток](../../open-school/stream/getStream.md), [Ники Telegram пользователей](../../open-school/user/getTelegramNicks.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md), [Мои желания](../../open-school/wish/listUserWishes.md)
 - ← Включает: [Приглашение на поток](answerInvite.md)
 - ← Ведёт на экран: [Открылся набор](wishInvited.md)
 

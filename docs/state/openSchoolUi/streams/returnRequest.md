@@ -4,14 +4,14 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/returnRequest`
 
-Просьба ушедшего вернуться в идущий поток: кто, как и когда ушёл, прошлый отказ, прогресс, сколько ждёт; «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль»; решённая просьба показывает итог.
+Просьба ушедшего вернуться в идущий поток: кто, как и когда ушёл, прошлый отказ, прогресс, сколько ждёт; «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль»; решённая просьба показывает итог. Отказ чтения ника — экран как без ника.
 
 Код: `platform/ui/src/streams/decide-return-request/return-request.screen.ts`, `frontend/streams/logic/src/decide-return-request/return-request.scode.ts`, `frontend/streams/chat/src/decide-return-request/return-request.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться](../../open-school/stream/errors.md#student/STUDENT_NOT_ABANDONED), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Вернуть студента можно, пока поток идёт](../../open-school/stream/errors.md#student/STUDENT_RETURN_CLOSED), [Просьба уже рассмотрена](../../open-school/stream/errors.md#student/STUDENT_RETURN_NOT_PENDING)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Ники Telegram пользователей](../../open-school/user/getTelegramNicks.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Просьба вернуться](decideReturnRequest.md)
 - ← Ведёт на экран: [Открыть заявку](enrollmentRequests.md#open)
 

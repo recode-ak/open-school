@@ -78,7 +78,6 @@ const learner = (key: string, name: string, telegramId: number): PersonDef => ({
   key,
   name,
   telegramId,
-  roles: ['GUEST'],
   registeredAt: 'T-90d',
 });
 

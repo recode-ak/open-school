@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import type { SchoolRole } from '@o-scl/domain/member/contract';
 import {
   STUDENT_GROUP_KEY,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import type { SchoolRole } from '@o-scl/domain/user/contract';
 import { expectOk } from 'dmg-core/testing';
 import {
   approvedBy,

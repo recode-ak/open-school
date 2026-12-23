@@ -1,11 +1,10 @@
-import type { UserAr } from '@o-scl/domain/user/contract';
-import type { ReadonlyAr } from 'dmg-core';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 
 /**
  * Субъект экрана «Главное меню»: роли для двери «Менторинг», имя для
  * приветствия и вопрос «имя временное?»; в контексте канала — `subject`.
  */
 export type HomeSubject = Pick<
-  ReadonlyAr<UserAr>,
-  'isSchoolMentor' | 'isAdmin' | 'isNameDefault' | 'view'
+  OpenSchoolSubject,
+  'isSchoolMentor' | 'isAdmin' | 'isNameDefault' | 'name'
 >;

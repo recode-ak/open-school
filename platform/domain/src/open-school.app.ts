@@ -1,6 +1,7 @@
 import { AppDef } from 'dmg-core';
 import { CourseModuleDef } from './course/contract';
 import { DossierModuleDef } from './dossier/contract';
+import { MemberModuleDef } from './member/contract';
 import { PeerReviewModuleDef } from './peer-review/contract';
 import { IdleProcessDef } from './processes/idle.process';
 import { MentorStreamProcessDef } from './processes/mentor-stream.process';
@@ -23,6 +24,7 @@ export const OpenSchoolAppDef = AppDef.define({
   scale: 'school',
   modules: [
     UserModuleDef,
+    MemberModuleDef,
     CourseModuleDef,
     QuestionnaireModuleDef,
     StreamModuleDef,

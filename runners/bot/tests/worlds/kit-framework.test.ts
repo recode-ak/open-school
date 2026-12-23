@@ -90,7 +90,7 @@ describe('world-kit: каркас и базовые инварианты', () =>
         key: 'mentor',
         name: 'Dev Mentor',
         telegramId: 1004,
-        roles: ['MENTOR', 'AUTHOR'],
+        author: true,
         registeredAt: 'T-90d',
       });
 
@@ -98,7 +98,6 @@ describe('world-kit: каркас и базовые инварианты', () =>
         key: 'andrey',
         name: 'Андрей',
         telegramId: 1003,
-        roles: ['GUEST'],
         registeredAt: 'T-60d',
       });
 
@@ -188,12 +187,47 @@ describe('world-kit: каркас и базовые инварианты', () =>
       );
     });
 
+    it('администратор — признак пользователя, автор — роль участника; прочим — ни признака, ни записи', () => {
+      const { users, members } = buildWorldState({
+        anchorDate: anchor,
+        persons: [
+          person({
+            key: 'both',
+            name: 'Оба',
+            telegramId: 1,
+            admin: true,
+            author: true,
+          }),
+          person({ key: 'author', name: 'Автор', telegramId: 2, author: true }),
+          person({ key: 'admin', name: 'Админ', telegramId: 3, admin: true }),
+          person({ key: 'nobody', name: 'Никто', telegramId: 4 }),
+        ],
+      });
+
+      expect(users.map((user) => user.admin)).toEqual([
+        true,
+        undefined,
+        true,
+        undefined,
+      ]);
+      expect(users.some((user) => 'roles' in user)).toBe(false);
+      expect(members).toEqual(
+        users.slice(0, 2).map(({ uuid, createdAt }) => ({
+          uuid,
+          roles: ['AUTHOR'],
+          createdAt,
+          updatedAt: createdAt,
+          version: 0,
+        })),
+      );
+    });
+
     it('сборка падает с ошибкой, если исход кампании противоречит статусу студента', () => {
       const pMentor = person({
         key: 'mentor',
         name: 'Dev Mentor',
         telegramId: 1004,
-        roles: ['MENTOR', 'AUTHOR'],
+        author: true,
         registeredAt: 'T-90d',
       });
 
@@ -201,7 +235,6 @@ describe('world-kit: каркас и базовые инварианты', () =>
         key: 'andrey',
         name: 'Андрей',
         telegramId: 1003,
-        roles: ['GUEST'],
         registeredAt: 'T-60d',
       });
 
@@ -260,7 +293,7 @@ describe('world-kit: каркас и базовые инварианты', () =>
         key: 'mentor',
         name: 'Dev Mentor',
         telegramId: 1004,
-        roles: ['MENTOR', 'AUTHOR'],
+        author: true,
         registeredAt: 'T-90d',
       });
 
@@ -268,7 +301,6 @@ describe('world-kit: каркас и базовые инварианты', () =>
         key: 'andrey',
         name: 'Андрей',
         telegramId: 1003,
-        roles: ['GUEST'],
         registeredAt: 'T-60d',
       });
 

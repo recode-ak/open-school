@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { SystemCaller, UserCaller } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import {
@@ -89,9 +89,7 @@ describe('GetModuleSnapshotUc — успех', () => {
       moduleState('draft', { projects: [projectState('published')] }),
     );
     env.lessons.seed(lessonState(LESSON_1, 'published'));
-    const mentor = new UserCaller(
-      userSubject({ uuid: AUTHOR_ID, roles: ['GUEST'] }),
-    );
+    const mentor = new UserCaller(openSchoolSubject({ uuid: AUTHOR_ID }));
 
     expect(expectOk(await snapshot(asSystemFor(mentor)))).toHaveLength(1);
   });

@@ -1,5 +1,6 @@
 import { UserAr, type UserState } from '@o-scl/domain/user';
-import { UserCaller } from 'dmg-core';
+import type { UserSubject, UserView } from '@o-scl/domain/user/contract';
+import { SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
 import { UserRepoFake } from '../user.repo.fake';
@@ -18,25 +19,38 @@ export const userState = (overrides: Partial<UserState> = {}): UserState => ({
   uuid: MEMBER_ID,
   name: 'Иван',
   telegramId: 111,
-  roles: ['GUEST'],
   createdAt: T0,
   updatedAt: T0,
   version: 0,
   ...overrides,
 });
 
+/** Ответ операций о записи: без Telegram, даты изменения и версии. */
+export const accountOf = ({
+  telegramId: _,
+  nick: _nick,
+  updatedAt: _updatedAt,
+  version: _version,
+  ...account
+}: UserState): UserView => account;
+
 export const adminState = userState({
   uuid: ADMIN_ID,
   name: 'Админ',
   telegramId: 1,
-  roles: ['ADMIN'],
+  admin: true,
 });
 
 /** Субъекты вызова: Policy зовёт `subject.isAdmin()`, поэтому это настоящий `UserAr`. */
 export const asAdmin = new UserCaller(UserAr.restore(adminState));
-export const asMember = new UserCaller(
-  UserAr.restore(userState({ roles: ['MENTOR'] })),
-);
+export const asMember = new UserCaller(UserAr.restore(userState()));
+
+/** Вызов от системы: субъекта у него нет. */
+export const asSystem = new SystemCaller<UserSubject>({
+  kind: 'app',
+  module: 'probe',
+  name: 'probe',
+});
 
 /**
  * Субъект «сам человек» без записи в репозитории: по умолчанию `MEMBER_ID`.
@@ -63,7 +77,7 @@ export function makeEnv() {
   const asked = { byIds: [] as string[][], filters: [] as unknown[] };
 
   users.findByTelegramId = async (telegramId: number) =>
-    rows().find((u) => u.view().telegramId === telegramId);
+    rows().find((u) => u.telegram().telegramId === telegramId);
   users.findByIds = async (ids: string[]) => {
     asked.byIds.push(ids);
     return rows()
@@ -94,6 +108,6 @@ export function makeEnv() {
     seedSelf,
     asked,
     logs: ctx.logs,
-    stored: (uuid: string) => users.restoredOrThrow(uuid).view(),
+    stored: (uuid: string) => users.restoredOrThrow(uuid).snapshot(),
   };
 }

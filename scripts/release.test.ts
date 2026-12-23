@@ -261,6 +261,15 @@ describe('scripts/release.sh', () => {
       expect(repo.published()).toContain('refs/tags/v0.2.0');
     });
 
+    test('подсказка: сначала «Migration» выпуска, потом deploy.sh', () => {
+      const { out } = repo.release('0.2.0', 'фича');
+      const hint = out.slice(out.indexOf('опубликован'));
+      expect(hint).toContain('«Migration»');
+      expect(hint.indexOf('«Migration»')).toBeLessThan(
+        hint.indexOf('scripts/deploy.sh 0.2.0'),
+      );
+    });
+
     test('push сорвался — main тоже не ушёл', () => {
       const main = repo.git('rev-parse', 'origin/main');
       repo.rejectTags();

@@ -31,7 +31,7 @@ open-school — это современная LMS (Learning Management System), 
 - **[ui](./platform/ui/)** (`@o-scl/ui`): описание фронта — набор UI, UI-модули, сторис и экраны без кода (D-OS-7).
 
 ### Реализации (`backend/`, `frontend/`)
-- **`backend/<m>`** (`@o-scl/be-<m>`, 1:1 с модулем домена): `user`, `wish`, `course`, `stream`, `questionnaire`, `peer-review`, `dossier`.
+- **`backend/<m>`** (`@o-scl/be-<m>`, 1:1 с модулем домена): `user`, `member`, `wish`, `course`, `stream`, `questionnaire`, `peer-review`, `dossier`.
 - **`frontend/<m>/logic`** (`@o-scl/fe-<m>`) — код экранов модуля; **`frontend/<m>/chat`** (`@o-scl/fe-<m>-chat`) — представления мессенджера (D-OS-7); модули — [layout.md](./docs/guides/architecture/layout.md).
 
 ### Раннеры (`runners/`)
@@ -44,7 +44,7 @@ open-school — это современная LMS (Learning Management System), 
 
 ## Роли пользователей
 
-Кто что может — роли записи, роли в школе и участие: [docs/product/about/product.md](./docs/product/about/product.md), «Роли».
+Кто что может — администратор и роли платформы, роли в школе и участие: [docs/product/about/product.md](./docs/product/about/product.md), «Роли».
 
 ## Подготовка к запуску
 
@@ -67,7 +67,6 @@ open-school — это современная LMS (Learning Management System), 
    ```env
    # ══ Обязательные для бота ══
    BOT_TOKEN=your_telegram_bot_token
-   BOT_ADMIN_UUID=uuid_бота_пользователя
    COMMUNITY_GROUP_URL=https://t.me/your_school_group   # ссылка на сообщество
    COMMUNITY_GROUP_ID=-1001234567890                    # id группы сообщества
    STUDENT_GROUP_ID=-1001234567891                      # id группы студентов
@@ -89,30 +88,27 @@ open-school — это современная LMS (Learning Management System), 
    GEMINI_API_KEY=your_gemini_key
    DEEPSEEK_API_KEY=your_deepseek_key
    ```
-4. Начальные пользователи:
-    Создайте файл `data/users/users.json` с двумя пользователями — живым админом и системным бот-пользователем:
+4. Первый администратор. Нужны два файла; остальных людей бот регистрирует сам, когда они ему напишут.
+    `data/users/users.json` — с собой:
     ```json
     [
       {
         "uuid": "550e8400-e29b-41d4-a716-446655440001",
         "name": "Никита",
         "telegramId": 123456789,
-        "roles": ["ADMIN", "MENTOR"],
-        "createdAt": 1778676960000
-      },
-      {
-        "uuid": "550e8400-e29b-41d4-a716-446655440002",
-        "name": "Open School Bot",
-        "telegramId": 1,
-        "roles": ["ADMIN"],
+        "admin": true,
         "createdAt": 1778676960000
       }
     ]
     ```
-    - **Первый** — живой администратор (вы). Используется для CLI и ручных операций.
-    - **Второй** — системный бот-пользователь. Бот выполняет операции от его имени, что даёт чистый аудит: видно, сделал операцию человек или бот.
-    - Замените `uuid`, `name`, `telegramId` на свои; `createdAt` — миллисекунды UTC (D-16 `dmg-core`), `telegramId` — целое ≥ 1 (у бот-пользователя — любое, Telegram его не знает). Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
-    - `BOT_ADMIN_UUID` в `.env` должен указывать на **UUID бот-пользователя** (второй записи).
+    `data/members/members.json` — пустой список (роль автора и личка бота):
+    ```json
+    []
+    ```
+    - Без любого из двух файлов, с пустым списком людей, с записью не по схеме или с записью людей прежнего вида (ключ `roles`; перенос — [user-split.md](./docs/guides/ops/user-split.md)) бот не стартует ни в каком режиме: иначе при опечатке в `DB_DIR` он завёл бы известных людей заново, а без файла участников не отвечал бы никому.
+    - `[]` заводят только при новой установке: на работавшей пропавший файл участников восстанавливают из бэкапа.
+    - От имени администратора идут ручные операции и вызовы из CLI.
+    - Замените `uuid`, `name`, `telegramId` на свои; `createdAt` — миллисекунды UTC (D-16 `dmg-core`), `telegramId` — целое ≥ 1. Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
 
 ## Развертывание и работа
 
@@ -171,7 +167,8 @@ bash scripts/deploy.sh X.Y.Z
 продолжиться.
 
 Релиз с миграцией данных — по своему документу выкатки, не скриптом (миграции
-идут между checkout и запуском). Уроки выкатки v0.3.0:
+идут между checkout и запуском); перенос записей людей —
+[user-split.md](./docs/guides/ops/user-split.md). Уроки выкатки v0.3.0:
 - бот останавливается **до** бэкапа: в `meta.txt` снимка — версия для отката;
 - миграция — только при остановленном боте: сухой прогон → сверка → `--write`;
 - `bun run` грузит `.env`/`.env.local`, но не `.env.production` — `DB_DIR`
@@ -185,12 +182,13 @@ bash scripts/deploy.sh X.Y.Z
 [backup.md](./docs/guides/ops/backup.md#правила), затем
 `bash scripts/deploy.sh <предыдущая версия> --rollback`. Живые данные остаются
 как есть: снимок не восстанавливай, он стёр бы всё, что записано после выкатки
-(исключение — там же).
+(исключение — там же). Записи людей уже перенесены к участникам — сначала обратный
+перенос: [user-split.md](./docs/guides/ops/user-split.md#откат).
 
 **Бэкап вручную:** `bash scripts/backup.sh planned` — копирует все
 JSON-хранилища (включая `data/bot/*` — сессии бота) в
-`data/backup/<timestamp>-<reason>/`. Рантайм-данные (`data/users`, `data/bot`,
-`data/backup`) в git не коммитятся.
+`data/backup/<timestamp>-<reason>/`. Рантайм-данные (`data/users`, `data/members`,
+`data/bot`, `data/backup`) в git не коммитятся.
 
 ### Dev-режим с фикстурами
 

@@ -20,7 +20,8 @@
 #   6. git push: main с тегами; при --hotfix — ветка и тег
 #
 # Перед запуском: добавь секцию новой версии в CHANGELOG.md и закоммить её.
-# После запуска: на сервере — bash scripts/deploy.sh <эта же версия>.
+# После запуска: «Migration» этой версии в CHANGELOG.md; записи меняются — на
+# сервере по документу выкатки, нет — bash scripts/deploy.sh <эта же версия>.
 #
 # Отмена ДО пуша: git tag -d vX.Y.Z && git reset --keep <коммит до релиза>
 # (готовой командой скрипт печатает её сам, если push не прошёл)
@@ -176,7 +177,9 @@ main() {
 
   echo ""
   echo "✅ Релиз ${tag} опубликован."
-  echo "   Далее на сервере: bash scripts/deploy.sh ${version}"
+  echo "   Далее — «Migration» версии ${version} в CHANGELOG.md. Записи меняются — на сервере"
+  echo "   по документу выкатки, который там назван; deploy.sh данные не переносит."
+  echo "   Не меняются — на сервере: bash scripts/deploy.sh ${version}"
   if $hotfix; then
     echo "   Затем перенеси исправление в main — слиянием, не cherry-pick; в копии с main:"
     echo "     git merge ${branch}"

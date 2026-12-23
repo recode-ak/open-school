@@ -8,7 +8,6 @@ import type {
   StreamState,
   StudentState,
 } from '@o-scl/domain/stream/testing';
-import type { UserRole } from '@o-scl/domain/user/testing';
 import { assertWorldInvariants } from './invariants';
 import { resolveRelativeTime } from './relative-time';
 import type {
@@ -22,6 +21,7 @@ import type {
   WorldCourse,
   WorldDefinition,
   WorldLesson,
+  WorldMember,
   WorldModule,
   WorldReview,
   WorldState,
@@ -95,7 +95,8 @@ export function buildWorldState(
   const streamUuidByKey = new Map<string, string>();
   const campaignUuidByKey = new Map<string, string>();
 
-  // 1. Сборка пользователей (PersonDef -> WorldUser)
+  // 1. Сборка пользователей и участников (PersonDef -> WorldUser, WorldMember)
+  const members: WorldMember[] = [];
   const users: WorldUser[] = (def.persons ?? []).map((p: PersonDef) => {
     const uuid = p.uuid ?? deterministicUuid(`person:${p.key}`);
     userUuidByKey.set(p.key, uuid);
@@ -109,14 +110,23 @@ export function buildWorldState(
       uuid,
       name: p.name,
       telegramId: p.telegramId,
-      roles: p.roles as UserRole[],
       createdAt,
       updatedAt: createdAt,
       version: 0,
     };
 
+    if (p.admin) user.admin = true;
     if (p.nick) {
       user.nick = p.nick;
+    }
+    if (p.author) {
+      members.push({
+        uuid,
+        roles: ['AUTHOR'],
+        createdAt,
+        updatedAt: createdAt,
+        version: 0,
+      });
     }
 
     return user;
@@ -512,6 +522,10 @@ export function buildWorldState(
 
   const state: WorldState = {
     users,
+    members,
+    schoolMentorIds: (def.mentors ?? []).flatMap(
+      (key) => userUuidByKey.get(key) ?? [],
+    ),
     streams,
     students,
     groupParticipants,

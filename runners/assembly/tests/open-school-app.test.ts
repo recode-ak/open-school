@@ -12,6 +12,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { GroupParticipantId } from '@o-scl/be-stream';
 import type { ContentSnapshot } from '@o-scl/domain/course/contract';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   AbandonUcDef,
   AnswerUcDef,
@@ -42,7 +43,6 @@ import {
   UserModuleDef,
   type UserView,
 } from '@o-scl/domain/user/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
 import {
   CancelWishUcDef,
   CreateCourseWishUcDef,
@@ -74,11 +74,7 @@ import { SettlingApps } from './settling-apps';
 const ACTOR: UserView = {
   uuid: '22222222-2222-4222-8222-222222222222',
   name: 'Тестовый актор',
-  telegramId: 1,
-  roles: ['GUEST'],
   createdAt: Date.UTC(2026, 5, 1),
-  updatedAt: Date.UTC(2026, 5, 1),
-  version: 0,
 };
 
 /** Сборки файла: уборка каталога — после их реакций (`delivered()`). */
@@ -359,7 +355,7 @@ async function seedCourse(dbDir: string): Promise<void> {
 }
 
 const MENTOR = new UserCaller(
-  userSubject({ uuid: ACTOR.uuid, roles: ['GUEST'] }, ['MENTOR']),
+  openSchoolSubject({ uuid: ACTOR.uuid, school: ['MENTOR'] }),
 );
 
 /** Поток создаёт ментор (Def UC `createStream`); возвращает его uuid. */
@@ -502,7 +498,7 @@ describe('OpenSchoolApp: заявка в группу открывает и за
   let bundle: OpenSchoolApp;
 
   const organizer = (uuid: string) =>
-    new UserCaller(userSubject({ uuid, roles: ['GUEST'] }, ['ORGANIZER']));
+    new UserCaller(openSchoolSubject({ uuid, school: ['ORGANIZER'] }));
 
   const myTasks = async (uuid: string) => {
     const res = await bundle.apiApp.dispatch(
@@ -628,7 +624,7 @@ describe('OpenSchoolApp: участник без основания открыв
   let bundle: OpenSchoolApp;
 
   const organizer = (uuid: string) =>
-    new UserCaller(userSubject({ uuid, roles: ['GUEST'] }, ['ORGANIZER']));
+    new UserCaller(openSchoolSubject({ uuid, school: ['ORGANIZER'] }));
 
   const myTasks = async (uuid: string) => {
     const res = await bundle.apiApp.dispatch(
@@ -696,7 +692,7 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
   let dir: string;
 
   const organizer = (uuid: string) =>
-    new UserCaller(userSubject({ uuid, roles: ['GUEST'] }, ['ORGANIZER']));
+    new UserCaller(openSchoolSubject({ uuid, school: ['ORGANIZER'] }));
 
   const assemble = (organizers: string[]) =>
     apps.build(makeEnv(dir), {
@@ -1242,7 +1238,7 @@ describe('OpenSchoolApp: часы', () => {
     const res = await app.apiApp.dispatch(
       UserModuleDef,
       ListUsersUcDef.command({}),
-      new UserCaller(ACTOR),
+      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid, admin: true })),
       testTrace(),
     );
     expect(res.ok).toBe(true);
@@ -1277,7 +1273,7 @@ describe('OpenSchoolApp: порт часов', () => {
     await app.apiApp.dispatch(
       UserModuleDef,
       ListUsersUcDef.command({}),
-      new UserCaller(ACTOR),
+      new UserCaller(openSchoolSubject({ uuid: ACTOR.uuid, admin: true })),
       testTrace(),
     );
 

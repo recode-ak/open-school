@@ -85,7 +85,11 @@ export class OpenSchoolBot {
     this.logger = logger;
     this.api = api;
     const channel = OpenSchoolBotUiAppDef.channel;
-    const people = new TelegramPeople(app.callers, channel);
+    const people = new TelegramPeople({
+      api: app.apiApp,
+      callers: app.callers,
+      channel,
+    });
     const dispatch = new ApiAppDispatch(app.apiApp);
     const context = { bus: app.eventBus, logger };
     const server = new UiServer({
@@ -183,7 +187,6 @@ export class OpenSchoolBot {
     this.guests = new TelegramGuests({
       api: app.apiApp,
       callers: app.callers,
-      botAdminUuid: spec.botAdminUuid,
       channel,
       logger,
       bot: spec.bot,

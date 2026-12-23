@@ -64,7 +64,7 @@ const COMPLETE = '✅ Завершить';
 const COMPLETE_BLOCKED = '🚫 ✅ Завершить';
 
 function learner(key: string, name: string, telegramId: number): PersonDef {
-  return { key, name, telegramId, roles: ['GUEST'], registeredAt: 'T-90d' };
+  return { key, name, telegramId, registeredAt: 'T-90d' };
 }
 
 const LAUNCH_STREAM: StreamDef = {

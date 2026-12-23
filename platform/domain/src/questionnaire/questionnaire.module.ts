@@ -1,5 +1,5 @@
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
-import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
 import { CloseQuestionnaireTaskErDef } from './questionnaire/er/close-questionnaire-task.er';
 import { OpenQuestionnaireTaskErDef } from './questionnaire/er/open-questionnaire-task.er';
@@ -28,7 +28,7 @@ export const QuestionnaireModuleDef = ModuleDef.define({
   name: 'questionnaire',
   label: 'Анкеты',
   description: 'Анкеты респондентов: запуск, заполнение, завершение.',
-  dependsOn: [UserModuleDef, TaskModuleDef],
+  dependsOn: [MemberModuleDef, TaskModuleDef],
   aggregates: [QuestionnaireArDef],
   useCases: [
     StartQuestionnaireUcDef,

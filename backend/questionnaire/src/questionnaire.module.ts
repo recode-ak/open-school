@@ -1,6 +1,5 @@
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire';
-import type { UserAr } from '@o-scl/domain/user/contract';
-import type { ReadonlyAr } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import { CloseQuestionnaireTaskEr } from './questionnaire/er/close-questionnaire-task.er';
 import { OpenQuestionnaireTaskEr } from './questionnaire/er/open-questionnaire-task.er';
@@ -21,8 +20,8 @@ import { SkipClarificationUc } from './questionnaire/uc/skip-clarification.uc';
 import { StartByInviteUc } from './questionnaire/uc/start-by-invite.uc';
 import { StartQuestionnaireUc } from './questionnaire/uc/start-questionnaire.uc';
 
-/** Субъект анкеты: права спрашиваются у `UserAr` (`QuestionnairePolicy`). */
-export type QuestionnaireUser = ReadonlyAr<UserAr>;
+/** Субъект анкеты: права спрашиваются у `OpenSchoolSubject` (`QuestionnairePolicy`). */
+export type QuestionnaireUser = OpenSchoolSubject;
 
 /** Резолвер модуля анкет: платформа и репозиторий анкет. */
 export type QuestionnaireDeps = ModuleDeps & {

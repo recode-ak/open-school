@@ -3,14 +3,14 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import {
+  MemberModuleDef,
+  SetDirectChannelUcDef,
+} from '@o-scl/domain/member/contract';
+import {
   GetStudentProgressUcDef,
   NoticeLingeringRequestsJobDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import {
-  SetDirectChannelUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
 import {
   GroupOutsiderExcludedNotificationDef,
   GroupOutsidersScreenDef,
@@ -130,14 +130,12 @@ const GROUP_WORLD: WorldDefinition = {
       key: 'rookie',
       name: 'Новобранец',
       telegramId: ROOKIE_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-5d',
     },
     {
       key: 'quitter',
       name: 'Бросивший',
       telegramId: QUITTER_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-30d',
       nick: 'quit_er',
     },
@@ -145,21 +143,18 @@ const GROUP_WORLD: WorldDefinition = {
       key: 'oldMentor',
       name: 'Старый Ментор',
       telegramId: OLD_MENTOR_TG,
-      roles: ['MENTOR'],
       registeredAt: 'T-90d',
     },
     {
       key: 'organizer',
       name: 'Организатор',
       telegramId: ORGANIZER_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-90d',
     },
     {
       key: 'askar',
       name: 'Аскар',
       telegramId: NEWCOMER_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-3d',
       nick: 'askar_zh',
     },
@@ -167,7 +162,6 @@ const GROUP_WORLD: WorldDefinition = {
       key: 'control',
       name: 'Контроль',
       telegramId: CONTROL_TG,
-      roles: ['GUEST'],
       registeredAt: 'T-3d',
     },
   ],
@@ -692,7 +686,7 @@ describe('группа студентов: человек без аккаунт�
   test('заявка того, у кого личный канал закрыт: отклонена, одно сообщение в чат заявки, организатору тишина', async () => {
     expectOk(
       await world.core.app.apiApp.dispatch(
-        UserModuleDef,
+        MemberModuleDef,
         SetDirectChannelUcDef.command({ directChannel: 'blocked' }),
         await world.core.app.userByTelegramId(NEWCOMER_TG),
         testTrace(),

@@ -3,23 +3,15 @@ import { expectOk } from 'dmg-core/testing';
 import * as v from 'valibot';
 import { UserAr, UserArDef } from './user.ar';
 import { stored, T0, T1, USER } from './user.fixture';
-import type { UserRole } from './user.state';
 import { USER_NAME_DEFAULT } from './user-name';
-
-// Перенос `a-root.test.ts` (create/register/addRole) на Ar по Def (TST-08).
-// «Нарушение инвариантов бросает» не переносится: Ar не бросает (TST-09).
-
-const restore = (...roles: UserRole[]) => UserAr.restore(stored({ roles }));
 
 const input = { uuid: USER, telegramId: 789, name: 'Анна' };
 
 describe('UserAr.create', () => {
-  it('новый гость: GUEST, directChannel open, createdAt = updatedAt = at, version 0', () => {
+  it('новый человек: не администратор, createdAt = updatedAt = at, version 0', () => {
     const ar = expectOk(UserAr.create(input, T0));
-    expect(ar.snapshot()).toEqual({
+    expect(ar.snapshot()).toStrictEqual({
       ...input,
-      roles: ['GUEST'],
-      directChannel: 'open',
       createdAt: T0,
       updatedAt: T0,
       version: 0,
@@ -194,128 +186,113 @@ describe('UserAr.syncNick', () => {
   });
 });
 
-describe('UserAr.setDirectChannel', () => {
-  it('смена open → blocked: version и updatedAt обновлены', () => {
-    const ar = UserAr.restore(stored({ directChannel: 'open' }));
-    expectOk(ar.setDirectChannel('blocked', T1));
-    expect(ar.snapshot()).toEqual({
-      ...stored({ directChannel: 'blocked' }),
-      updatedAt: T1,
-      version: 1,
-    });
+describe('UserAr: администратор', () => {
+  it('признак есть — администратор, нет — нет', () => {
+    expect(UserAr.restore(stored({ admin: true })).isAdmin()).toBe(true);
+    expect(UserAr.restore(stored()).isAdmin()).toBe(false);
   });
 
-  it('тот же признак — без изменений', () => {
-    const ar = UserAr.restore(stored({ directChannel: 'blocked' }));
-    expectOk(ar.setDirectChannel('blocked', T1));
-    expect(ar.snapshot()).toEqual(stored({ directChannel: 'blocked' }));
-  });
-
-  it('из неизвестного (нет поля) — записывается', () => {
+  it('назначение: признак записан, version и updatedAt обновлены', () => {
     const ar = UserAr.restore(stored());
-    expectOk(ar.setDirectChannel('open', T1));
-    expect(ar.snapshot()).toMatchObject({ directChannel: 'open', version: 1 });
-  });
-});
-
-describe('UserAr — вопросы об имени и канале', () => {
-  it.each([
-    { nameSource: undefined, expected: false },
-    { nameSource: 'given' as const, expected: false },
-    { nameSource: 'default' as const, expected: true },
-  ])(
-    'isNameDefault: nameSource $nameSource — $expected',
-    ({ nameSource, expected }) => {
-      expect(UserAr.restore(stored({ nameSource })).isNameDefault()).toBe(
-        expected,
-      );
-    },
-  );
-
-  it.each([
-    { directChannel: undefined, expected: true },
-    { directChannel: 'open' as const, expected: true },
-    { directChannel: 'blocked' as const, expected: false },
-  ])(
-    'isDirectChannelReachable: directChannel $directChannel — $expected',
-    ({ directChannel, expected }) => {
-      expect(
-        UserAr.restore(stored({ directChannel })).isDirectChannelReachable(),
-      ).toBe(expected);
-    },
-  );
-});
-
-describe('UserAr.addRole', () => {
-  it('добавляет роль, version и updatedAt обновлены', () => {
-    const ar = restore('ADMIN');
-    expectOk(ar.addRole('SUBSCRIBER', T1));
+    expectOk(ar.grantAdmin(T1));
     expect(ar.snapshot()).toEqual({
-      ...stored({ roles: ['ADMIN', 'SUBSCRIBER'] }),
+      ...stored({ admin: true }),
       updatedAt: T1,
       version: 1,
     });
   });
 
-  it('роль уже есть — ok без изменений (version и updatedAt те же)', () => {
-    const ar = restore('ADMIN');
-    expectOk(ar.addRole('ADMIN', T1));
-    expect(ar.snapshot()).toEqual(stored({ roles: ['ADMIN'] }));
+  it('уже администратор — без изменений', () => {
+    const ar = UserAr.restore(stored({ admin: true }));
+    expectOk(ar.grantAdmin(T1));
+    expect(ar.snapshot()).toEqual(stored({ admin: true }));
   });
-});
 
-describe('UserAr.removeRole', () => {
-  it('снимает роль, остальные остаются', () => {
-    const ar = restore('MENTOR', 'ADMIN');
-    expectOk(ar.removeRole('MENTOR', T1));
-    expect(ar.snapshot()).toEqual({
-      ...stored({ roles: ['ADMIN'] }),
+  it('снятие: ключа admin нет, version и updatedAt обновлены', () => {
+    const ar = UserAr.restore(stored({ admin: true }));
+    expectOk(ar.revokeAdmin(T1));
+    expect(ar.snapshot()).toStrictEqual({
+      ...stored(),
       updatedAt: T1,
       version: 1,
     });
   });
 
-  it('последняя роль снята — остаётся GUEST', () => {
-    const ar = restore('ADMIN');
-    expectOk(ar.removeRole('ADMIN', T1));
-    expect(ar.snapshot().roles).toEqual(['GUEST']);
-    expect(ar.snapshot().version).toBe(1);
-  });
-
-  it('роли нет — ok без изменений', () => {
-    const ar = restore('ADMIN');
-    expectOk(ar.removeRole('MENTOR', T1));
-    expect(ar.snapshot()).toEqual(stored({ roles: ['ADMIN'] }));
+  it('снимать нечего — без изменений', () => {
+    const ar = UserAr.restore(stored());
+    expectOk(ar.revokeAdmin(T1));
+    expect(ar.snapshot()).toEqual(stored());
   });
 });
 
-describe('UserAr.publicView', () => {
-  it('чужим — только поля показа: telegramId, ролей, зоны и версии нет', () => {
+describe('UserAr.view', () => {
+  it('учётная запись — без номера и ника Telegram, даты изменения и версии', () => {
     const user = UserAr.restore(
       stored({
-        roles: ['MENTOR', 'ADMIN'],
+        admin: true,
         nick: 'ivan',
         timeZone: 'Asia/Oral',
         nameSource: 'given',
-        directChannel: 'blocked',
       }),
     );
 
-    expect(user.publicView()).toEqual({
+    expect(user.view()).toStrictEqual({
       uuid: USER,
       name: 'Иван',
-      nick: 'ivan',
       nameSource: 'given',
-      directChannel: 'blocked',
+      timeZone: 'Asia/Oral',
+      admin: true,
       createdAt: T0,
     });
   });
 
-  it('нет ника, источника имени и канала — нет и ключей', () => {
-    expect(Object.keys(UserAr.restore(stored()).publicView()).sort()).toEqual([
-      'createdAt',
-      'name',
-      'uuid',
-    ]);
+  it('необязательных полей в записи нет — нет и ключей', () => {
+    expect(UserAr.restore(stored()).view()).toStrictEqual({
+      uuid: USER,
+      name: 'Иван',
+      createdAt: T0,
+    });
+  });
+});
+
+describe('UserAr.telegram', () => {
+  it('номер и ник — и больше ничего о человеке', () => {
+    const user = UserAr.restore(stored({ nick: 'ivan', admin: true }));
+
+    expect(user.telegram()).toStrictEqual({ telegramId: 123, nick: 'ivan' });
+  });
+
+  it('ника нет — нет и ключа', () => {
+    expect(UserAr.restore(stored()).telegram()).toStrictEqual({
+      telegramId: 123,
+    });
+  });
+});
+
+describe('UserAr.publicView', () => {
+  it('чужим — только поля показа: Telegram, признака администратора и зоны нет', () => {
+    const user = UserAr.restore(
+      stored({
+        admin: true,
+        nick: 'ivan',
+        timeZone: 'Asia/Oral',
+        nameSource: 'given',
+      }),
+    );
+
+    expect(user.publicView()).toStrictEqual({
+      uuid: USER,
+      name: 'Иван',
+      nameSource: 'given',
+      createdAt: T0,
+    });
+  });
+
+  it('нет источника имени — нет и ключа', () => {
+    expect(UserAr.restore(stored()).publicView()).toStrictEqual({
+      uuid: USER,
+      name: 'Иван',
+      createdAt: T0,
+    });
   });
 });

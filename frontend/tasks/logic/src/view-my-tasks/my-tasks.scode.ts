@@ -3,7 +3,13 @@ import {
   GetUsersByIdsUcDef,
   type UserPublicView,
 } from '@o-scl/domain/user/contract';
-import { CardGuard, ProfilePerson, Visible } from '@o-scl/fe-app';
+import {
+  CardGuard,
+  ClosedChannels,
+  ProfilePerson,
+  TelegramNicks,
+  Visible,
+} from '@o-scl/fe-app';
 import {
   MyTasksScreenDef,
   ProfileScreenDef,
@@ -42,7 +48,9 @@ type Params = ParamsOf<Screen>;
  * её ещё не закрыла: на её месте соседняя. Вида нет среди вкладов места —
  * карточка `other` с днями от открытия задачи. По `take` вклада: `who` —
  * «о ком» одним `getUsersByIds` (профиля нет или отказ — без человека,
- * `directClosed` false), `since` — календарные дни ожидания по зоне места.
+ * `directClosed` false), ник человека — там же, `TelegramNicks` (отказ —
+ * человек без ника), закрытая личка бота — `ClosedChannels` (отказ — без
+ * пометки), `since` — календарные дни ожидания по зоне места.
  * Открыт по ссылке «▶️ К задаче» (`kind` и `key`) — первое чтение со своим
  * делом: страницу выбирает домен среди открытых задач вызывающего; закрытое
  * или чужое — страница адреса. Листание ведёт по номеру — ключ уходит.
@@ -188,13 +196,23 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
     return plugs.show(TaskKindSocketDef, task.kind, { refs: task.refs });
   }
 
-  /** «О ком» по человеку дела: профиль одним чтением; нет или отказ — без человека. */
+  /**
+   * «О ком» по человеку дела: профиль, ник и закрытая личка — по чтению на
+   * каждое; профиля нет или отказ — без человека и без пометки, ника нет или
+   * отказ — человек без ника, отказ о личке — без пометки.
+   */
   private static async aboutOf(userId: string, read: MyTasksRead) {
-    const user = await MyTasksScreenCode.profile(userId, read);
+    const [user, nicks, closed] = await Promise.all([
+      MyTasksScreenCode.profile(userId, read),
+      TelegramNicks.read(read, [userId]),
+      ClosedChannels.read(read, [userId]),
+    ]);
     return {
       userId,
-      ...(user === undefined ? {} : { person: ProfilePerson.of(user) }),
-      directClosed: user?.directChannel === 'blocked',
+      ...(user === undefined
+        ? {}
+        : { person: ProfilePerson.of(user, nicks.of(userId)) }),
+      directClosed: user !== undefined && closed.has(userId),
     };
   }
 

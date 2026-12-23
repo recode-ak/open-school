@@ -5,8 +5,8 @@ import { UserErrors } from '../user.errors';
 import { UserState } from '../user.state';
 
 /**
- * Вся запись по UUID — только системе: резолвер `Caller` строит из неё
- * субъекта (роли, зона). Субъекта у вызова нет — отдельный системный UC с
+ * Учётная запись по UUID — только системе: резолвер `Caller` строит из неё
+ * субъекта (администратор ли, имя, зона). Субъекта у вызова нет — отдельный системный UC с
  * `allowAll` (caller.md пакета, § 2 п. 3). Людям — `getUser` (публичный вид) и
  * `getMyAccount` (своя запись).
  */
@@ -14,7 +14,7 @@ export const GetUserAccountUcDef = UseCaseDef.define({
   name: 'getUserAccount',
   label: 'Учётная запись пользователя',
   description:
-    'Вся запись пользователя по UUID — для системы; нет пользователя — USER_NOT_FOUND.',
+    'Учётная запись пользователя по UUID — для системы; нет пользователя — USER_NOT_FOUND.',
   type: 'query',
   aggregate: UserArDef,
   callers: ['system'],

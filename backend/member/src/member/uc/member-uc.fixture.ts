@@ -1,0 +1,67 @@
+import type { MemberState, MemberSubject } from '@o-scl/domain/member';
+import {
+  GetUserUcDef,
+  UserErrors,
+  UserModuleDef,
+} from '@o-scl/domain/user/contract';
+import { ok, SystemCaller, UserCaller } from 'dmg-core';
+import { ModuleFacades } from 'dmg-core/app';
+import { StubFacade, TEST_TRACE, testAppContext } from 'dmg-core/testing';
+import { MemberRepoFake } from '../member.repo.fake';
+
+/** Общие данные тестов UC участника: фейк репозитория, `user` — `StubFacade`. */
+export const REQ = TEST_TRACE;
+export const T0 = Date.UTC(2026, 5, 1, 10);
+export const T1 = Date.UTC(2026, 5, 2, 12);
+
+export const ADMIN_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+export const PERSON_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+export const OTHER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+/** Человека с этим uuid нет и в `user`. */
+export const UNKNOWN_ID = '99999999-9999-4999-8999-999999999999';
+
+export const memberState = (
+  overrides: Partial<MemberState> = {},
+): MemberState => ({
+  uuid: PERSON_ID,
+  roles: [],
+  createdAt: T0,
+  updatedAt: T0,
+  version: 0,
+  ...overrides,
+});
+
+const caller = (uuid: string, admin: boolean) =>
+  new UserCaller<MemberSubject>({ uuid, isAdmin: () => admin });
+
+export const asAdmin = caller(ADMIN_ID, true);
+/** Сам человек, не администратор. */
+export const asPerson = caller(PERSON_ID, false);
+
+/** Вызов от системы: субъекта у него нет. */
+export const asSystem = new SystemCaller<MemberSubject>({
+  kind: 'app',
+  module: 'probe',
+  name: 'probe',
+});
+
+/** Окружение UC: часы на `T1`; `user` знает всех, кроме `UNKNOWN_ID`. */
+export function makeEnv() {
+  const members = new MemberRepoFake();
+  const users = new StubFacade(UserModuleDef);
+  users.answer(GetUserUcDef, ({ uuid }) =>
+    uuid === UNKNOWN_ID
+      ? UserErrors.NOT_FOUND.err({ uuid })
+      : ok({ uuid, name: 'Иван', createdAt: T0 }),
+  );
+  return {
+    deps: {
+      app: testAppContext({ at: T1 }).app,
+      facades: new ModuleFacades([users]),
+      members,
+    },
+    members,
+    users,
+    stored: (uuid: string) => members.restoredOrThrow(uuid).snapshot(),
+  };
+}

@@ -1,3 +1,4 @@
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
   ApproveJoinRequestUcDef,
   DeclineJoinRequestUcDef,
@@ -7,7 +8,10 @@ import {
   KeepOutsiderUcDef,
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { refuse, StreamsWorld } from './streams-world.test-kit';
@@ -20,7 +24,8 @@ import { refuse, StreamsWorld } from './streams-world.test-kit';
 // строка отвечает `NOT_OUTSIDER`, а участник, у которого появилось основание,
 // — `HAS_BASIS` (и строка тоже исчезает: список пересчитан). Правила самого
 // домена тест не пересчитывает. Профили людей — `withPerson`; кого нет —
-// тот без профиля. Имена вымышленные. Отдельно от `StreamsWorld`, чтобы
+// тот без профиля. Закрытая личка — отдельно от профиля, `withClosedChannel`.
+// Имена вымышленные. Отдельно от `StreamsWorld`, чтобы
 // остальные экраны потоков не зависели от этих чтений.
 
 /** Организатор школы — зритель экранов группы студентов. */
@@ -68,28 +73,21 @@ export type OutsiderSeed = {
   readonly since: number;
 };
 
-/** Профиль человека мира: имя, необязательный ник и личный чат с ботом (нет — открыт). */
+/** Профиль человека мира; ник и закрытая личка — отдельно: `withNick`, `withClosedChannel`. */
 export type PersonSeed = {
   readonly name: string;
-  readonly nick?: string;
-  readonly directChannel?: 'open' | 'blocked';
 };
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
 /** Запись профиля человека мира: так её отдаёт `getUsersByIds`. */
-export const profileOf = (userId: string, person: PersonSeed): UserView => ({
+export const profileOf = (
+  userId: string,
+  person: PersonSeed,
+): UserPublicView => ({
   uuid: userId,
   name: person.name,
-  ...(person.nick === undefined ? {} : { nick: person.nick }),
-  ...(person.directChannel === undefined
-    ? {}
-    : { directChannel: person.directChannel }),
-  telegramId: 4_000_000_100,
-  roles: ['GUEST'],
   createdAt: T0,
-  updatedAt: T0,
-  version: 1,
 });
 
 export class GroupWorld extends StreamsWorld {
@@ -101,6 +99,8 @@ export class GroupWorld extends StreamsWorld {
   readonly basisHolders = new Set<string>();
   /** Люди с профилем; прочие — без профиля. */
   private readonly people = new Map<string, PersonSeed>();
+  /** Люди, у которых личка бота закрыта. */
+  private readonly closedChannels = new Set<string>();
 
   /** Заявка `PARTICIPANT` от `APPLICANT`: по умолчанию ждёт решения, подана в `REQUESTED_AT`. */
   withRequest(extra: Partial<RequestSeed> = {}): this {
@@ -132,18 +132,15 @@ export class GroupWorld extends StreamsWorld {
     return this;
   }
 
-  /** Профиль человека; без него `getUsersByIds` его не находит. */
-  withPerson(
-    userId: string,
-    name: string,
-    nick?: string,
-    directChannel?: 'open' | 'blocked',
-  ): this {
-    this.people.set(userId, {
-      name,
-      ...(nick === undefined ? {} : { nick }),
-      ...(directChannel === undefined ? {} : { directChannel }),
-    });
+  /** Профиль человека и его ник; без профиля `getUsersByIds` его не находит. */
+  withPerson(userId: string, name: string, nick?: string): this {
+    this.people.set(userId, { name });
+    return nick === undefined ? this : this.withNick(userId, nick);
+  }
+
+  /** Личка бота у человека закрыта: он есть в ответе `listClosedChannels`. */
+  withClosedChannel(userId: string): this {
+    this.closedChannels.add(userId);
     return this;
   }
 
@@ -170,6 +167,10 @@ export class GroupWorld extends StreamsWorld {
           return person === undefined ? [] : [profileOf(id, person)];
         }),
       );
+    });
+    kit.ucs.answer(ListClosedChannelsUcDef, (call) => {
+      const ids = (call.input as { userIds: readonly string[] }).userIds;
+      return ok({ userIds: ids.filter((id) => this.closedChannels.has(id)) });
     });
   }
 

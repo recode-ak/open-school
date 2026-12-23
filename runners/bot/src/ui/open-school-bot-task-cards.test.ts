@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
+import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
   GetMyCampaignsUcDef,
   GetWindowMissUcDef,
@@ -27,7 +28,11 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef, TaskEvents } from '@o-scl/domain/task/contract';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
 import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
 import { type AnyUseCaseDef, type OutputOf, ok, UserCaller } from 'dmg-core';
@@ -92,17 +97,40 @@ const reply = <U extends AnyUseCaseDef>(
   kit.ucs.answer(uc, () => ok(value));
 };
 
-/** Профиль человека: так его отдаёт `getUsersByIds`. */
-const profileOf = (uuid: string, name: string, nick?: string): UserView => ({
-  uuid,
-  name,
+/** Человек мира: профиль и ник в Telegram — ника может не быть. */
+type PersonSeed = {
+  readonly profile: UserPublicView;
+  readonly nick?: string;
+};
+
+const personOf = (uuid: string, name: string, nick?: string): PersonSeed => ({
+  profile: { uuid, name, createdAt: NOW - 90 * DAY },
   ...(nick === undefined ? {} : { nick }),
-  telegramId: 4_000_000_200,
-  roles: ['GUEST'],
-  createdAt: NOW - 90 * DAY,
-  updatedAt: NOW - 90 * DAY,
-  version: 1,
 });
+
+/**
+ * Люди мира отвечают тремя чтениями, как домен: профили — `getUsersByIds`,
+ * ники тех, о ком спросили, — `getTelegramNicks`; личка бота открыта у всех —
+ * `listClosedChannels` пуст.
+ */
+const replyPeople = (kit: RuntimeKit, people: readonly PersonSeed[]): void => {
+  reply(
+    kit,
+    GetUsersByIdsUcDef,
+    people.map((person) => person.profile),
+  );
+  reply(kit, ListClosedChannelsUcDef, { userIds: [] });
+  kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
+    const { userIds } = call.input as { userIds: readonly string[] };
+    return ok({
+      nicks: people.flatMap(({ profile, nick }) =>
+        nick === undefined || !userIds.includes(profile.uuid)
+          ? []
+          : [{ userId: profile.uuid, nick }],
+      ),
+    });
+  });
+};
 
 /** Идущий поток мира: так его отдаёт `getStream`. */
 const STREAM_VIEW: StreamWithRights = {
@@ -174,9 +202,7 @@ const answerRequest = (kit: RuntimeKit) => {
     ],
   });
   reply(kit, GetStreamUcDef, STREAM_VIEW);
-  reply(kit, GetUsersByIdsUcDef, [
-    profileOf(APPLICANT, 'Бауыржан Ахметов', 'baur_a'),
-  ]);
+  replyPeople(kit, [personOf(APPLICANT, 'Бауыржан Ахметов', 'baur_a')]);
 };
 
 // — просьба вернуться (ментор) —
@@ -218,9 +244,7 @@ const answerReturn =
       ],
     });
     reply(kit, GetStreamUcDef, STREAM_VIEW);
-    reply(kit, GetUsersByIdsUcDef, [
-      profileOf(RETURNER, 'Тимур Ахметов', nick),
-    ]);
+    replyPeople(kit, [personOf(RETURNER, 'Тимур Ахметов', nick)]);
     reply(kit, GetStudentProgressUcDef, {
       student: {
         uuid: RETURN_RECORD,
@@ -708,9 +732,7 @@ const CASES: readonly CardCase[] = [
         status: 'pending',
         requestedAt: NOW - 2 * DAY,
       });
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(GROUP_USER, 'Айгерим Серикова', 'aigerim_s'),
-      ]);
+      replyPeople(kit, [personOf(GROUP_USER, 'Айгерим Серикова', 'aigerim_s')]);
     },
   },
   {
@@ -724,9 +746,7 @@ const CASES: readonly CardCase[] = [
         status: 'listed',
         since: NOW - 10 * DAY,
       });
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(GROUP_USER, 'Айгерим Серикова', 'aigerim_s'),
-      ]);
+      replyPeople(kit, [personOf(GROUP_USER, 'Айгерим Серикова', 'aigerim_s')]);
     },
   },
   {
@@ -754,9 +774,7 @@ const CASES: readonly CardCase[] = [
         }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -771,9 +789,7 @@ const CASES: readonly CardCase[] = [
         menteeIdleOf({ days: 8, mentorNoticedAt: NOW - DAY }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -784,9 +800,7 @@ const CASES: readonly CardCase[] = [
     answer: (kit) => {
       reply(kit, GetStudentIdleUcDef, menteeIdleOf(AFTER_PAUSE_IDLE));
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -811,9 +825,7 @@ const CASES: readonly CardCase[] = [
         }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -838,9 +850,7 @@ const CASES: readonly CardCase[] = [
         }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -864,9 +874,7 @@ const CASES: readonly CardCase[] = [
         }),
       );
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -917,9 +925,7 @@ const CASES: readonly CardCase[] = [
         },
       });
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -964,9 +970,7 @@ const CASES: readonly CardCase[] = [
         ),
       ]);
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -979,9 +983,7 @@ const CASES: readonly CardCase[] = [
         campaignOf('mentor', { done: 0, total: 1 }),
       ]);
       reply(kit, GetStreamUcDef, STREAM_VIEW);
-      reply(kit, GetUsersByIdsUcDef, [
-        profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-      ]);
+      replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
     },
   },
   {
@@ -1024,9 +1026,7 @@ const CASES: readonly CardCase[] = [
           campaignOf('mentor', { done: 0, total: 1 }, fate),
         ]);
         reply(kit, GetStreamUcDef, STREAM_VIEW);
-        reply(kit, GetUsersByIdsUcDef, [
-          profileOf(STUDENT, 'Мадина Оразова', 'madina_o'),
-        ]);
+        replyPeople(kit, [personOf(STUDENT, 'Мадина Оразова', 'madina_o')]);
       },
     },
     {
@@ -1278,10 +1278,10 @@ const answerSc1 = (kit: RuntimeKit) => {
   });
   reply(kit, GetRequestQuestionnaireUcDef, { userId: SC1_APPLICANT });
   reply(kit, GetStreamUcDef, STREAM_VIEW);
-  reply(kit, GetUsersByIdsUcDef, [
-    profileOf(SC1_APPLICANT, 'Айгерим Сериккызы', 'aigerim'),
-    profileOf(SC1_OLGA, 'Ольга Студентова'),
-    profileOf(SC1_IVAN, 'Иван Петров'),
+  replyPeople(kit, [
+    personOf(SC1_APPLICANT, 'Айгерим Сериккызы', 'aigerim'),
+    personOf(SC1_OLGA, 'Ольга Студентова'),
+    personOf(SC1_IVAN, 'Иван Петров'),
   ]);
   reply(kit, GetStudentProgressUcDef, {
     student: {
@@ -1415,9 +1415,7 @@ const answerSc3 = (kit: RuntimeKit) => {
     status: 'pending',
     requestedAt: SC3_REQUESTED_AT,
   });
-  reply(kit, GetUsersByIdsUcDef, [
-    profileOf(GROUP_USER, 'Айгерим Сериккызы', 'aigerim'),
-  ]);
+  replyPeople(kit, [personOf(GROUP_USER, 'Айгерим Сериккызы', 'aigerim')]);
 };
 
 describe('снимки карточек видов дела «Моих задач»', () => {
@@ -1516,7 +1514,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
       total: 1,
     });
     reply(kit, GetStreamUcDef, STREAM_VIEW);
-    reply(kit, GetUsersByIdsUcDef, [profileOf(SUBJECT, 'Иван Петров')]);
+    replyPeople(kit, [personOf(SUBJECT, 'Иван Петров')]);
     return kit;
   };
 

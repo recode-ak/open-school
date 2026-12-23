@@ -6,14 +6,15 @@
  * `TEST_SCHOOL` в режиме `development` (как `_app.ts`): школа бота вызываемым
  * UC не нужна. `start()` не объявлен: таймеры Job в одноразовом вызове не
  * нужны, реакции подписываются в конструкторе приложения. Окружения фабрика
- * не читает (ARC-09): каталог приходит аргументом.
+ * не читает (ARC-09): каталог приходит аргументом, негодный — отказ до сборки
+ * (`DataDirGuard`).
  *
  * Поверх пакета — два отказа, которых у `dmg-core call` нет: команды «только
  * через бота» (`BotOnlyCommands`) и неизвестный `--user`.
  *
  * @see node_modules/dmg-core/docs/guides/call.md
  */
-import { OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
+import { DataDirGuard, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
 import { OpenSchoolAppDef } from '@o-scl/domain';
 import { type AnyUseCaseDef, ErrorDef, ok } from 'dmg-core';
 import type { CallApp } from 'dmg-core/cli';
@@ -43,7 +44,8 @@ class OpenSchoolCallApp {
 
   private constructor(private readonly app: OpenSchoolApp) {}
 
-  static over(dataDir: string): CallApp {
+  static async over(dataDir: string): Promise<CallApp> {
+    await new DataDirGuard(dataDir, 'development').ensureReady();
     const app = new OpenSchoolApp({
       mode: 'development',
       dbDir: dataDir,
@@ -88,4 +90,5 @@ class OpenSchoolCallApp {
   }
 }
 
-export default (dataDir: string): CallApp => OpenSchoolCallApp.over(dataDir);
+export default (dataDir: string): Promise<CallApp> =>
+  OpenSchoolCallApp.over(dataDir);

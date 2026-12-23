@@ -1,39 +1,39 @@
-import { PolicyDef, Rule } from 'dmg-core';
+import { type Identified, PolicyDef, Rule } from 'dmg-core';
 
 /**
- * Субъект прав пользователя — ответ на вопрос «администратор ли он»:
- * агрегат пользователя, `ReadonlyAr` которого видит чужой код (D-69).
+ * Субъект операций модуля — форма, а не класс: кто вызвал и администратор ли
+ * он. Субъект приложения ей отвечает, сам модуль его не знает.
  */
-type UserSubject = { isAdmin(): boolean };
+export type UserSubject = Identified & { isAdmin(): boolean };
 
 const isAdmin = (subject: UserSubject) => subject.isAdmin();
 
-const canRegisterGuest = Rule.of({
-  name: 'canRegisterGuest',
-  label: 'Администратор регистрирует гостей',
-  denyMessage: 'Только администратор может регистрировать гостей',
+const canListUsers = Rule.of({
+  name: 'canListUsers',
+  label: 'Администратор видит список людей',
+  denyMessage: 'Список людей видит только администратор',
   check: isAdmin,
 });
 
-const canManageRoles = Rule.of({
-  name: 'canManageRoles',
-  label: 'Администратор управляет ролями',
+const canManageAdmins = Rule.of({
+  name: 'canManageAdmins',
+  label: 'Администратор назначает администраторов',
   denyMessage: 'Недостаточно прав для выполнения действия',
   check: isAdmin,
 });
 
 /**
- * Права на пользователей: роли выдаёт и гостей регистрирует только
- * администратор — исключения `STUDENT` из legacy не переносятся.
- * Чтение открыто всем — `allowAll` в Def UC.
+ * Права на пользователей: администраторов назначает и список людей видит только
+ * администратор.
+ * Остальное чтение ограничено `callers` и видом ответа — `allowAll` в Def UC.
  */
 export const UserPolicy = PolicyDef.define({
   name: 'user',
   label: 'Права на пользователей',
   description:
-    'Кто регистрирует гостей и управляет ролями — администратор платформы.',
+    'Кто видит список людей и назначает администраторов — администратор платформы.',
   rules: {
-    canRegisterGuest,
-    canManageRoles,
+    canListUsers,
+    canManageAdmins,
   },
 });

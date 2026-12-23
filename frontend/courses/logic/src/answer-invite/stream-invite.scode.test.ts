@@ -3,17 +3,22 @@ import {
   GetStreamUcDef,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetTelegramNicksUcDef,
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import type { WishState } from '@o-scl/domain/wish/testing';
-import { ProfilePerson } from '@o-scl/fe-app';
 import { StreamInviteScreenDef } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR_ID,
+  NICKS,
   START,
   STREAM_ID,
   STREAM_TITLE,
+  serveNicks,
   streamOf,
   userOf,
 } from '../courses-invites.test-kit';
@@ -45,16 +50,24 @@ const trace = requestTrace('r-act');
 
 type Options = {
   readonly stream?: Partial<StreamWithRights>;
-  /** Профили по `getUsersByIds`; по умолчанию — ментор с ником. */
-  readonly users?: readonly UserView[];
+  /** Профили по `getUsersByIds`; по умолчанию — ментор. */
+  readonly users?: readonly UserPublicView[];
+  /** Ники по `getTelegramNicks`; по умолчанию — у ментора есть. */
+  readonly nicks?: Readonly<Record<string, string>>;
   readonly wishes?: WishState[];
 };
 
-/** Поток, цель, профили и желания отвечают; отдельные ответы тест заменяет через `kit.ucs`. */
-const kitOf = ({ stream, users = [userOf()], wishes = [] }: Options = {}) => {
+/** Поток, цель, профили, ники и желания отвечают; отдельные ответы тест заменяет через `kit.ucs`. */
+const kitOf = ({
+  stream,
+  users = [userOf()],
+  nicks = NICKS,
+  wishes = [],
+}: Options = {}) => {
   const kit = new RuntimeKit(CoursesTestSet.codes());
   kit.ucs.answer(GetStreamUcDef, ok(streamOf(stream)));
   kit.ucs.answer(GetUsersByIdsUcDef, ok([...users]));
+  serveNicks(kit, nicks);
   serveCourse(kit);
   serveModule(kit);
   serveWishes(kit, wishes);
@@ -84,6 +97,13 @@ const actionOf = (screen: Opened, name: string) =>
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc);
 
+/** Ментор так, как его ждёт экран: профиль и ник из Telegram. */
+const MENTOR_PERSON = {
+  uuid: MENTOR_ID,
+  name: 'Алия Нурланова',
+  nick: 'aliya_mentor',
+};
+
 const course = (extra: Partial<WishState> = {}) =>
   wishState('expressed', courseTarget(), extra);
 
@@ -102,7 +122,7 @@ describe('приглашение — данные', () => {
       isEnrolling: true,
       acceptsEntry: true,
       mentor: {
-        person: ProfilePerson.of(userOf()),
+        person: MENTOR_PERSON,
         communityUrl: COMMUNITY_URL,
       },
       canCancel: true,
@@ -114,6 +134,9 @@ describe('приглашение — данные', () => {
       { courseId: COURSE_ID },
     ]);
     expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
+      { userIds: [MENTOR_ID] },
+    ]);
+    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
       { userIds: [MENTOR_ID] },
     ]);
     expect(callsOf(kit, 'getModule')).toEqual([]);
@@ -133,7 +156,7 @@ describe('приглашение — данные', () => {
       isEnrolling: true,
       acceptsEntry: true,
       mentor: {
-        person: ProfilePerson.of(userOf()),
+        person: MENTOR_PERSON,
         communityUrl: COMMUNITY_URL,
       },
       canCancel: false,
@@ -167,22 +190,40 @@ describe('приглашение — данные', () => {
   });
 });
 
+describe('приглашение — ник ментора из Telegram', () => {
+  test('отказ getTelegramNicks — ментор без ника: экран открыт, кнопка группы видна', async () => {
+    const kit = kitOf();
+    kit.ucs.answer(
+      GetTelegramNicksUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(screen.view().data).toHaveProperty('mentor.person.name');
+    expect(screen.view().data).not.toHaveProperty('mentor.person.nick');
+    expect(actionOf(screen, 'community')).toBeDefined();
+    expect(kit.faults).toEqual([]);
+  });
+});
+
 describe('приглашение — «Группа сообщества»', () => {
-  const communityShown = async (users: readonly UserView[]) =>
-    (await open(kitOf({ users })))
+  const communityShown = async (options: Options) =>
+    (await open(kitOf(options)))
       .view()
       .actions.some((action) => action.name === 'community');
 
   test.each([
-    ['ника нет', userOf({ nick: undefined }), true],
-    ['ник недопустимого вида', userOf({ nick: 'aliya mentor' }), true],
-    ['ник допустимого вида', userOf(), false],
-  ] as const)('%s: кнопка доступна=%p', async (_title, mentor, shown) => {
-    expect(await communityShown([mentor])).toBe(shown);
+    ['ника нет', {}, true],
+    ['ник недопустимого вида', { [MENTOR_ID]: 'aliya mentor' }, true],
+    ['ник допустимого вида', NICKS, false],
+  ] as const)('%s: кнопка доступна=%p', async (_title, nicks, shown) => {
+    expect(await communityShown({ nicks })).toBe(shown);
   });
 
   test('профиля ментора нет — кнопки нет', async () => {
-    expect(await communityShown([])).toBe(false);
+    expect(await communityShown({ users: [] })).toBe(false);
   });
 });
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { type UserAr, UserModuleDef } from '@o-scl/domain/user/contract';
-import { type ReadonlyAr, SystemCaller } from 'dmg-core';
+import { UserModuleDef, type UserSubject } from '@o-scl/domain/user/contract';
+import { SystemCaller } from 'dmg-core';
 import { expectOk } from 'dmg-core/testing';
 import { GetTelegramAddressesUc } from './get-telegram-addresses.uc';
 import {
@@ -14,7 +14,7 @@ import {
 
 let env: ReturnType<typeof makeEnv>;
 const uc = () => new GetTelegramAddressesUc(env.deps, UserModuleDef);
-const system = new SystemCaller<ReadonlyAr<UserAr>>({
+const system = new SystemCaller<UserSubject>({
   kind: 'useCase',
   module: 'probe',
   name: 'probe',
@@ -30,19 +30,20 @@ beforeEach(() => {
 
 describe('GetTelegramAddressesUc', () => {
   it('адреса как есть, в порядке входа, одним запросом', async () => {
+    // Фейк отдаёт записи в обратном порядке: порядок входа держит операция.
     const res = await uc().handle(
-      { userIds: [OTHER_ID, MEMBER_ID] },
+      { userIds: [MEMBER_ID, OTHER_ID] },
       system,
       REQ,
     );
 
     expect(expectOk(res)).toEqual({
       addresses: [
-        { userId: OTHER_ID, telegramId: 222 },
         { userId: MEMBER_ID, telegramId: 111 },
+        { userId: OTHER_ID, telegramId: 222 },
       ],
     });
-    expect(env.asked.byIds).toEqual([[OTHER_ID, MEMBER_ID]]);
+    expect(env.asked.byIds).toEqual([[MEMBER_ID, OTHER_ID]]);
   });
 
   it('нет профиля — пользователя нет в ответе, без ошибки', async () => {

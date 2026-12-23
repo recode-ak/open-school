@@ -10,7 +10,6 @@ export const stored = (overrides: Partial<UserState> = {}): UserState => ({
   uuid: USER,
   name: 'Иван',
   telegramId: 123,
-  roles: ['GUEST'],
   createdAt: T0,
   updatedAt: T0,
   version: 0,

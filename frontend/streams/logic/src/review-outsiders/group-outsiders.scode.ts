@@ -3,7 +3,7 @@ import {
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { RowLabel } from '@o-scl/fe-app';
+import { ClosedChannels, RowLabel, TelegramNicks } from '@o-scl/fe-app';
 import { GroupOutsidersScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -75,10 +75,11 @@ const whileListed = ({ data }: { readonly data: DataOf<Outsiders> }) =>
 
 /**
  * Код экрана «Участники без основания»: строки — из `ListGroupOutsidersUcDef`
- * в порядке домена, имя и ник — одним чтением `GetUsersByIdsUcDef` (отказ или
- * нет профиля — строка без имени). `directClosed` строки — личный чат с ботом
- * закрыт (`directChannel: 'blocked'`); профиля нет — `false`. «Исключить» и
- * «Оставить» — пара у строки, берут участника из строки; после решения список
+ * в порядке домена, имя — одним чтением `GetUsersByIdsUcDef` (отказ или нет
+ * профиля — строка без имени и ника), ник — `TelegramNicks` (отказ — без
+ * ника). `directClosed` строки — личный чат с ботом закрыт, `ClosedChannels`
+ * (отказ — без пометок); профиля нет — `false`. «Исключить» и «Оставить» —
+ * пара у строки, берут участника из строки; после решения список
  * перечитывается с заметкой и именем; `NOT_OUTSIDER`, `HAS_BASIS` и
  * `NOT_FOUND` перехвачены — у каждого своя заметка «решать уже не нужно».
  * Основания и право считает домен.
@@ -102,22 +103,27 @@ export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
     const list = await read(ListGroupOutsidersUcDef, {});
     if (!list.ok) return list;
     if (list.value.length === 0) return ok({ outsiders: [] });
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: list.value.map((row) => row.userId),
-    });
+    const userIds = list.value.map((row) => row.userId);
+    const [users, nicks, closed] = await Promise.all([
+      read(GetUsersByIdsUcDef, { userIds }),
+      TelegramNicks.read(read, userIds),
+      ClosedChannels.read(read, userIds),
+    ]);
     const profiles = users.ok ? users.value : [];
-    const people = list.value.map((row) => ({
-      row,
-      user: profiles.find((one) => one.uuid === row.userId),
-    }));
+    const people = list.value.map((row) => {
+      const user = profiles.find((one) => one.uuid === row.userId);
+      // Ник без профиля не показывается: строка целиком «без имени».
+      const nick = user === undefined ? undefined : nicks.of(row.userId);
+      return { row, user, nick };
+    });
     return ok({
-      outsiders: people.map(({ row, user }) => ({
+      outsiders: people.map(({ row, user, nick }) => ({
         participantId: row.key,
         label: RowLabel.fit(`${ROW_PREFIX}${GroupMemberName.of(user?.name)}`),
         ...(user === undefined ? {} : { name: user.name }),
-        ...(user?.nick === undefined ? {} : { nick: user.nick }),
+        ...(nick === undefined ? {} : { nick }),
         since: row.since,
-        directClosed: user?.directChannel === 'blocked',
+        directClosed: user !== undefined && closed.has(row.userId),
         keepLabel: KEEP_LABEL,
       })),
     });

@@ -17,14 +17,14 @@
 
 | Вид | Узлов |
 |---|---|
-| Модуль | 8 |
-| Агрегат | 17 |
-| UC | 141 |
+| Модуль | 9 |
+| Агрегат | 18 |
+| UC | 144 |
 | Реакция на событие | 31 |
 | Задание | 15 |
-| Доменное правило | 20 |
+| Доменное правило | 19 |
 | Событие | 59 |
-| Ошибка | 89 |
+| Ошибка | 90 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -44,11 +44,12 @@
 |---|---|---|
 | [Курсы](open-school/course/index.md) `course` | Курсы, модули, уроки и шаги учебного контента. |  |
 | [Досье](open-school/dossier/index.md) `dossier` | Агрегация фактов об учёбе студента (peer-review, sessions, stream) в досье; предъявление — модуль passport. Пока — только схемы навыков (категории, баллы); агрегатов, UC, ER и Job нет. |  |
+| [Участник Open School](open-school/member/index.md) `member` | Кто человек в Open School: роли платформы, личка бота и субъект вызова, которого спрашивают права модулей. |  |
 | [Взаимные проверки](open-school/peer-review/index.md) `peer-review` | Кампании и рецензии взаимных проверок студентов. |  |
 | [Анкеты](open-school/questionnaire/index.md) `questionnaire` | Анкеты респондентов: запуск, заполнение, завершение. |  |
 | [Потоки](open-school/stream/index.md) `stream` | Потоки обучения по модулям курсов и участие студентов в них. |  |
 | [Задачи](open-school/task/index.md) `task` | Мои задачи: дела других модулей, которые ждут решения исполнителя, — открытие, закрытие и список своих открытых. |  |
-| [Пользователи](open-school/user/index.md) `user` | Учётные записи пользователей школы и их роли. |  |
+| [Пользователи](open-school/user/index.md) `user` | Учётные записи пользователей: кто этот человек, как он входит и администратор ли он. |  |
 | [Желания](open-school/wish/index.md) `wish` | Желания пользователей пройти курс или модуль: фиксация сразу или после анкеты, отмена и реализация зачислением на поток. |  |
 
 ### Свойства
@@ -60,6 +61,7 @@
 | Модуль | Файлы |
 |---|---|
 | [Курсы](open-school/course/index.md) | [errors.md](open-school/course/errors.md) 4 |
+| [Участник Open School](open-school/member/index.md) | [errors.md](open-school/member/errors.md) 1 |
 | [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 3 · [errors.md](open-school/peer-review/errors.md) 5 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 45 · [errors.md](open-school/stream/errors.md) 59 |

@@ -15,7 +15,6 @@ const PERSON = 1001;
 const OTHER = 2002;
 const DEV = 999_111;
 const PERSONA = 1004;
-const COMMUNITY = -100_123_456_789;
 const STUDENT_GROUP = -100_555_000_111;
 const FOREIGN = -1_007_777_777_777;
 const TOKEN = '123456:AAH-secret_token';
@@ -107,7 +106,6 @@ const rig = (options: RigOptions = {}) => {
   };
   const dispatcher = new UpdateDispatcher({
     bot,
-    communityChat: String(COMMUNITY),
     studentChat: String(STUDENT_GROUP),
     reply: async (chat, text) => {
       replies.push({ chat, text });
@@ -187,7 +185,7 @@ describe('UpdateDispatcher: очередь чата', () => {
   });
 });
 
-describe('UpdateDispatcher: группы школы', () => {
+describe('UpdateDispatcher: группы', () => {
   const kinds = (group: number) =>
     [
       ['вступил (chat_member)', () => updates.joined(group, PERSON, PERSON)],
@@ -199,7 +197,6 @@ describe('UpdateDispatcher: группы школы', () => {
     ] as const;
 
   test.each([
-    ['сообщества', COMMUNITY],
     ['студентов', STUDENT_GROUP],
     ['прочая', FOREIGN],
   ])(
@@ -236,11 +233,11 @@ describe('UpdateDispatcher: группы школы', () => {
     expect(replies).toEqual([]);
   });
 
-  test('второй апдейт группы сообщества ждёт, пока беседа держит первый', async () => {
+  test('второй апдейт группы студентов ждёт, пока беседа держит первый', async () => {
     const held = holdFirst();
     const { dispatcher, received } = rig({ onReceive: held.onReceive });
-    const first = updates.joined(COMMUNITY, PERSON, PERSON);
-    const second = updates.left(COMMUNITY, PERSON, PERSON);
+    const first = updates.joined(STUDENT_GROUP, PERSON, PERSON);
+    const second = updates.left(STUDENT_GROUP, PERSON, PERSON);
 
     const pending = dispatcher.receive(first);
     await held.started;
@@ -253,32 +250,17 @@ describe('UpdateDispatcher: группы школы', () => {
     expect(received).toEqual([first, second]);
   });
 
-  test('апдейт прочей группы очередь сообщества не ждёт и доходит до беседы', async () => {
+  test('апдейт прочей группы очередь студентов не ждёт и доходит до беседы', async () => {
     const held = holdFirst();
     const { dispatcher, received } = rig({ onReceive: held.onReceive });
-    const community = updates.joined(COMMUNITY, PERSON, PERSON);
+    const students = updates.joined(STUDENT_GROUP, PERSON, PERSON);
     const foreign = updates.joined(FOREIGN, OTHER, OTHER);
 
-    const pending = dispatcher.receive(community);
+    const pending = dispatcher.receive(students);
     await held.started;
     await dispatcher.receive(foreign);
 
-    expect(received).toEqual([community, foreign]);
-    held.release();
-    await pending;
-  });
-
-  test('очереди групп сообщества и студентов независимы', async () => {
-    const held = holdFirst();
-    const { dispatcher, received } = rig({ onReceive: held.onReceive });
-    const community = updates.joined(COMMUNITY, PERSON, PERSON);
-    const students = updates.joined(STUDENT_GROUP, OTHER, OTHER);
-
-    const pending = dispatcher.receive(community);
-    await held.started;
-    await dispatcher.receive(students);
-
-    expect(received).toEqual([community, students]);
+    expect(received).toEqual([students, foreign]);
     held.release();
     await pending;
   });
@@ -515,7 +497,6 @@ describe('UpdateDispatcher.install: единая точка установки �
             received.push(update);
           },
         },
-        communityChat: String(COMMUNITY),
         studentChat: String(STUDENT_GROUP),
         logger,
       },

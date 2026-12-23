@@ -4,7 +4,7 @@ import { UserArDef, UserView } from '../user.ar';
 import { UserErrors } from '../user.errors';
 
 /**
- * Своя запись целиком — зона, роли, telegramId: субъект — сам человек,
+ * Своя учётная запись — имя, зона, администратор ли: субъект — сам человек,
  * `allowAll` явно (чужую запись не прочесть по построению: uuid во входе нет).
  * Нет записи — `USER_NOT_FOUND`.
  */
@@ -12,7 +12,7 @@ export const GetMyAccountUcDef = UseCaseDef.define({
   name: 'getMyAccount',
   label: 'Моя учётная запись',
   description:
-    'Человек читает свою запись целиком: часовую зону, роли, telegramId.',
+    'Человек читает свою учётную запись: имя, часовую зону, признак администратора — без номера и ника Telegram.',
   type: 'query',
   aggregate: UserArDef,
   callers: ['user'],

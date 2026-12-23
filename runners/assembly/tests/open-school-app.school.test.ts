@@ -59,7 +59,7 @@ describe('OpenSchoolApp: список школы из сборки', () => {
     expect(app.school.mentors).toEqual([...U7_SCHOOL_STATIC.mentors]);
   });
 
-  test('callers строится над ростером школы: uuid из списка менторов — isSchoolMentor() true, без роли MENTOR в записи', async () => {
+  test('callers строится над ростером школы: uuid из списка менторов — isSchoolMentor() true, роли в записи нет', async () => {
     const listed = '22222222-2222-4222-8222-222222222222';
     await mkdir(join(tmp.path, 'users'), { recursive: true });
     await Bun.write(
@@ -69,16 +69,15 @@ describe('OpenSchoolApp: список школы из сборки', () => {
           uuid: listed,
           name: 'Ментор школы',
           telegramId: 11,
-          roles: ['GUEST'],
           createdAt: Date.UTC(2026, 5, 1),
         },
       ]),
     );
+    await Bun.write(join(tmp.path, 'members', 'members.json'), '[]');
     const app = appWith({ mentors: [listed] });
 
     const subject = (await app.callers.resolve(listed, testTrace())).subject();
 
     expect(subject?.isSchoolMentor()).toBe(true);
-    expect(subject?.hasRole('MENTOR')).toBe(false);
   });
 });

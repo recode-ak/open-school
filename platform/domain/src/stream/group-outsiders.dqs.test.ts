@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { SchoolRole } from '@o-scl/domain/user/contract';
+import type { SchoolRole } from '@o-scl/domain/member/contract';
 import { GroupOutsidersDqs } from './group-outsiders.dqs';
 import { GroupParticipantAr } from './group-participant/group-participant.ar';
 import {

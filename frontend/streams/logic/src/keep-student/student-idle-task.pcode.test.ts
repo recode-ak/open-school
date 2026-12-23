@@ -100,11 +100,7 @@ const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {
       {
         uuid: STUDENT,
         name: NAME,
-        telegramId: 4_000_000_701,
-        roles: ['GUEST'],
         createdAt: STUDENT_NOTICED,
-        updatedAt: STUDENT_NOTICED,
-        version: 1,
       },
     ]),
   );

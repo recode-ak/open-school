@@ -15,7 +15,10 @@ import {
   StreamErrors,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import {
+  GetUsersByIdsUcDef,
+  type UserPublicView,
+} from '@o-scl/domain/user/contract';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 
@@ -281,12 +284,8 @@ export const streamOf = (
 });
 
 /** Профиль из `getUsersByIds`. */
-export const userOf = (uuid: string, name: string) => ({
+export const userOf = (uuid: string, name: string): UserPublicView => ({
   uuid,
   name,
-  telegramId: 4_000_000_001,
-  roles: ['STUDENT'],
   createdAt: T0,
-  updatedAt: T0,
-  version: 1,
 });

@@ -9,7 +9,7 @@ describe('world:check — валидатор мира', () => {
       key: 'mentor',
       name: 'Dev Mentor',
       telegramId: 1004,
-      roles: ['MENTOR', 'AUTHOR'],
+      author: true,
       registeredAt: 'T-90d',
     });
 
@@ -17,7 +17,6 @@ describe('world:check — валидатор мира', () => {
       key: 'andrey',
       name: 'Андрей',
       telegramId: 1003,
-      roles: ['GUEST'],
       registeredAt: 'T-60d',
     });
 

@@ -66,7 +66,7 @@ export class HomeMenuScreenCode extends ScreenCode<Screen, HomeSubject> {
     const subject = context.subject;
     const nameMissing = subject?.isNameDefault() ?? false;
     return ok({
-      name: nameMissing ? '' : (subject?.view().name ?? ''),
+      name: nameMissing ? '' : (subject?.name() ?? ''),
       hasStudy: own.ok && own.value.length > 0,
       nameMissing,
       ...(tasks.ok && tasks.value.total > 0

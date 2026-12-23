@@ -13,7 +13,7 @@ type Input = ParsedInputOf<typeof GetUserAccountUcDef>;
 /** Загруженное — контекст ответа и источник `USER_NOT_FOUND`. */
 type Loaded = { readonly user: UserAr };
 
-/** Вся запись по uuid — системе (резолвер `Caller`). */
+/** Учётная запись по uuid — системе (резолвер `Caller`). */
 export class GetUserAccountUc extends UseCaseFromDef<
   typeof GetUserAccountUcDef,
   UserDeps,

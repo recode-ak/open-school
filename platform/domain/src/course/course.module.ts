@@ -1,4 +1,4 @@
-import { UserModuleDef } from '@o-scl/domain/user/contract';
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { ModuleDef } from 'dmg-core';
 import { CourseArDef } from './course/course.ar';
 import { GetCourseUcDef } from './course/uc/get-course.uc';
@@ -30,7 +30,7 @@ export const CourseModuleDef = ModuleDef.define({
   name: 'course',
   label: 'Курсы',
   description: 'Курсы, модули, уроки и шаги учебного контента.',
-  dependsOn: [UserModuleDef],
+  dependsOn: [MemberModuleDef],
   aggregates: [CourseArDef, ModuleArDef, LessonArDef, StepArDef],
   useCases: [
     GetCourseUcDef,

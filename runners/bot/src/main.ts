@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import {
   appClock,
   ConsoleLogger,
+  DataDirGuard,
   FileReplayStore,
   type Logger,
   LogLevel,
@@ -11,7 +12,6 @@ import {
   TEST_SCHOOL,
 } from '@o-scl/assembly';
 import { OldBotRelay } from '@o-scl/moved-bot/relay';
-import { Trace } from 'dmg-core/app';
 import { TELEGRAM_ALLOWED_UPDATES, TelegramLinks } from 'dmg-ui/tg-bot';
 import { Api, webhookCallback } from 'grammy';
 import type { DevMode } from '../scripts/dev-mode';
@@ -37,6 +37,9 @@ import { UpdateDispatcher } from './ui/update-dispatcher';
 const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
 
 const config = loadConfig(process.env);
+
+// До первого писателя в `dbDir`: лог dev-режима, отсев повторов, приложение.
+await new DataDirGuard(config.dbDir, config.mode).ensureReady();
 
 // ══ Инициализация логгера ══
 const consoleLogger = new ConsoleLogger();
@@ -161,7 +164,6 @@ const openSchoolBot = new OpenSchoolBot({
     `${config.dbDir}/${OPEN_SCHOOL_BOT_CONVERSATIONS}`,
   ),
   logger,
-  botAdminUuid: config.botAdminUuid,
   // Имя бота — из `getMe` после `bot.init()`, не из конфига.
   links: {
     store: new FileLinkStore(`${config.dbDir}/${OPEN_SCHOOL_BOT_LINKS}`),
@@ -198,31 +200,11 @@ if (config.adminTelegramIds.length > 0) {
   );
 }
 
-// ══ Верификация бота при старте ══
-const adminSubject = (
-  await app.callers.resolve(
-    config.botAdminUuid,
-    Trace.fromRequest({ requestId: crypto.randomUUID() }),
-  )
-).subject();
-if (adminSubject === undefined) {
-  throw new Error(
-    `BOT_ADMIN_UUID не найден: пользователь ${config.botAdminUuid} не существует`,
-  );
-}
-if (!adminSubject.isAdmin()) {
-  throw new Error(
-    `BOT_ADMIN_UUID имеет недостаточные права: у пользователя ${config.botAdminUuid} нет роли ADMIN`,
-  );
-}
-logger.info('main', 'Верификация бота пройдена: ADMIN подтверждён');
-
 // ══ Приём апдейтов: единственный middleware бота ══
 // Порядок внутри очереди чата: dev-режим (команды, подмена автора, отказ) →
 // `/log_level` → беседа.
 UpdateDispatcher.install(bot, {
   bot: openSchoolBot,
-  communityChat: String(app.school.communityGroup.id),
   studentChat: String(app.school.studentGroup.id),
   logger,
   admin: new LogLevelCommand({

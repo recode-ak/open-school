@@ -8,27 +8,37 @@ const record = {
   uuid: USER,
   name: 'Иван',
   telegramId: 123,
-  roles: ['GUEST'],
   createdAt: Date.UTC(2026, 5, 25, 12),
 };
 
 const parse = (value: unknown) => v.safeParse(UserArDef.state, value);
 
-describe('UserState — роли и имя', () => {
+describe('UserState — поля', () => {
   it('имя обрезается по краям', () => {
     const res = parse({ ...record, name: '  Иван  ' });
     expect(res.success && res.output.name).toBe('Иван');
   });
 
-  it('запись со STUDENT отклоняется: роль снята (скрипт миграции чистит данные)', () => {
-    expect(parse({ ...record, roles: ['STUDENT'] }).success).toBe(false);
-  });
-
   it.each([
-    { title: 'пустой roles', value: { ...record, roles: [] } },
+    {
+      title: 'admin: false — нет признака, а не «нет»',
+      value: { ...record, admin: false },
+    },
     { title: 'пустой nick после trim', value: { ...record, nick: '  ' } },
   ])('отклоняет: $title', ({ value }) => {
     expect(parse(value).success).toBe(false);
+  });
+});
+
+describe('UserState — запись прежнего вида', () => {
+  it('читается без ролей и лички: администратором роль ADMIN не делает', () => {
+    const old = { ...record, roles: ['ADMIN'], directChannel: 'blocked' };
+    const res = parse(old);
+    expect(res.success && res.output).toEqual({
+      ...record,
+      updatedAt: record.createdAt,
+      version: 0,
+    });
   });
 });
 

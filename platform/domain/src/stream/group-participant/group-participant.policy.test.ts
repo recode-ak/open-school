@@ -1,39 +1,40 @@
 import { describe, expect, it } from 'bun:test';
-import type { UserView } from '@o-scl/domain/user/contract';
-import { userSubject } from '@o-scl/domain/user/testing';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { allowed } from 'dmg-core';
 import { OTHER_USER, USER } from './group-participant.fixture';
 import { GroupParticipantPolicy } from './group-participant.policy';
 
 // Кто решает по заявкам и постороннему в группе студентов:
 // организатор школы по списку сборки или администратор. Ментор школы, студент
-// и гость — нет; роль `ORGANIZER` в записи без списка школы права не даёт
-// (как `MENTOR` у `canCreate`). Субъект — `UserAr` через `userSubject`.
+// и гость — нет. Откуда роль берётся — `open-school-subject.test.ts`.
 
 const { canDecide } = GroupParticipantPolicy.rules;
-
-const who = (uuid: string, ...roles: UserView['roles']) =>
-  userSubject({ uuid, roles });
-const inSchool = (
-  uuid: string,
-  schoolRoles: Array<'MENTOR' | 'ORGANIZER'>,
-  ...roles: UserView['roles']
-) => userSubject({ uuid, roles }, schoolRoles);
 
 describe('GroupParticipantPolicy.canDecide', () => {
   it('организатор школы по списку — allowed', () => {
     expect(
-      canDecide.evaluate(inSchool(USER, ['ORGANIZER'], 'GUEST'), {}),
+      canDecide.evaluate(
+        openSchoolSubject({ uuid: USER, school: ['ORGANIZER'] }),
+        {},
+      ),
     ).toEqual(allowed);
   });
 
   it('администратор — allowed, даже вне списка школы', () => {
-    expect(canDecide.evaluate(who(OTHER_USER, 'ADMIN'), {})).toEqual(allowed);
+    expect(
+      canDecide.evaluate(
+        openSchoolSubject({ uuid: OTHER_USER, admin: true }),
+        {},
+      ),
+    ).toEqual(allowed);
   });
 
   it('ментор школы — denied', () => {
     expect(
-      canDecide.evaluate(inSchool(USER, ['MENTOR'], 'MENTOR'), {}).allowed,
+      canDecide.evaluate(
+        openSchoolSubject({ uuid: USER, school: ['MENTOR'] }),
+        {},
+      ).allowed,
     ).toBe(false);
   });
 });

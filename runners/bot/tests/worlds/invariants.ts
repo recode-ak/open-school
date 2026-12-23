@@ -121,7 +121,9 @@ export function checkWorldInvariants(state: WorldState): InvariantViolation[] {
   for (const c of state.courses) {
     const author = usersById.get(c.authorId);
     if (author) {
-      const hasAuthorRole = author.roles.some((r) => r === 'AUTHOR');
+      const hasAuthorRole = state.members.some(
+        (m) => m.uuid === author.uuid && m.roles.includes('AUTHOR'),
+      );
       if (!hasAuthorRole) {
         violations.push({
           code: 'AUTHOR_ROLE_MISMATCH',
@@ -202,9 +204,15 @@ export function checkWorldInvariants(state: WorldState): InvariantViolation[] {
   }
 
   // 6. Участники группы студентов: человек есть в мире; вошедший без
-  // основания — не студент и без роли школы (иначе у него было бы основание)
-  const SCHOOL_ROLES = ['MENTOR', 'AUTHOR', 'ADMIN'];
-  const streamMentorIds = new Set(state.streams.map((s) => s.mentorId));
+  // основания — не студент и без роли школы (иначе у него было бы основание).
+  // Роль здесь: ментор школы или потока, автор, администратор
+  const staffIds = new Set([
+    ...state.schoolMentorIds,
+    ...state.streams.map((s) => s.mentorId),
+    ...state.members
+      .filter((m) => m.roles.includes('AUTHOR'))
+      .map((m) => m.uuid),
+  ]);
   for (const gp of state.groupParticipants) {
     const user = usersById.get(gp.userId);
     if (!user) {
@@ -225,10 +233,7 @@ export function checkWorldInvariants(state: WorldState): InvariantViolation[] {
         id: gp.uuid,
       });
     }
-    if (
-      user.roles.some((r) => SCHOOL_ROLES.includes(r)) ||
-      streamMentorIds.has(gp.userId)
-    ) {
+    if (user.admin || staffIds.has(gp.userId)) {
       violations.push({
         code: 'OUTSIDER_HAS_SCHOOL_ROLE',
         message: `Вошедший без основания "${user.name}" имеет роль школы: основание у него есть`,

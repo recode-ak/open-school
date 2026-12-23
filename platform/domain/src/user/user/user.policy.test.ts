@@ -3,44 +3,24 @@ import { allowed } from 'dmg-core';
 import { UserAr } from './user.ar';
 import { stored } from './user.fixture';
 import { UserPolicy } from './user.policy';
-import type { UserRole } from './user.state';
 
-// Перенос `policy.test.ts` (TST-08): canAddRole/canRemoveRole → canManageRoles,
-// canCreate → canRegisterGuest по тому же правилу «только ADMIN». Ветки
-// canCreate (С2) и isAuthor (Т4) не переносятся.
+const admin = UserAr.restore(stored({ admin: true }));
+const person = UserAr.restore(stored());
 
-const who = (...roles: UserRole[]) => UserAr.restore(stored({ roles }));
+const { canListUsers, canManageAdmins } = UserPolicy.rules;
 
-const { canManageRoles, canRegisterGuest } = UserPolicy.rules;
-
-describe('UserPolicy.canManageRoles', () => {
-  it('админ — allowed', () => {
-    expect(canManageRoles.evaluate(who('ADMIN'), {})).toEqual(allowed);
+describe.each([
+  { name: 'canListUsers', rule: canListUsers },
+  { name: 'canManageAdmins', rule: canManageAdmins },
+])('UserPolicy.$name', ({ name, rule }) => {
+  it('администратор — allowed', () => {
+    expect(rule.evaluate(admin, {})).toEqual(allowed);
   });
 
-  it('админ среди других ролей — allowed', () => {
-    expect(canManageRoles.evaluate(who('MENTOR', 'ADMIN'), {})).toEqual(
-      allowed,
-    );
-  });
-
-  it('не админ — denied правилом canManageRoles', () => {
-    expect(canManageRoles.evaluate(who('MENTOR'), {})).toMatchObject({
+  it('не администратор — denied этим правилом', () => {
+    expect(rule.evaluate(person, {})).toMatchObject({
       allowed: false,
-      rule: 'canManageRoles',
-    });
-  });
-});
-
-describe('UserPolicy.canRegisterGuest', () => {
-  it('админ — allowed', () => {
-    expect(canRegisterGuest.evaluate(who('ADMIN'), {})).toEqual(allowed);
-  });
-
-  it('не админ — denied правилом canRegisterGuest', () => {
-    expect(canRegisterGuest.evaluate(who('MENTOR'), {})).toMatchObject({
-      allowed: false,
-      rule: 'canRegisterGuest',
+      rule: name,
     });
   });
 });

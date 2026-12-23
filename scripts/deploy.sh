@@ -3,6 +3,10 @@
 #
 # Использование (из корня рабочей копии):
 #   bash scripts/deploy.sh 0.1.0
+#   bash scripts/deploy.sh 0.1.0 --dry-run   # только гейты: бот работает дальше
+#
+# --dry-run (и вместе с --rollback) — те же гейты и выход до остановки бота:
+# ни снимка, ни checkout, ни pm2; `git fetch` лишь добавляет теги.
 #
 # Что делает:
 #   1. Гейты: чистая рабочая копия, тег есть в origin, нет невыпущенных
@@ -51,16 +55,22 @@ report_stopped() {
 }
 
 main() {
-  local version="${1:-}" flag="${2:-}"
+  local version="${1:-}" flag="" dry_run=false arg
   if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "❌ Укажи версию (тег без 'v'): bash scripts/deploy.sh 0.1.0"
     echo "   Список тегов: git fetch --tags && git tag -l | sort -V"
     exit 1
   fi
-  if [ $# -gt 2 ] || [[ -n "$flag" && "$flag" != "--rollback" ]]; then
-    echo "❌ Не понимаю: ${*:2}. После версии бывает только --rollback."
-    exit 1
-  fi
+  for arg in "${@:2}"; do
+    case "$arg" in
+      --rollback) flag="$arg" ;;
+      --dry-run) dry_run=true ;;
+      *)
+        echo "❌ Не понимаю: ${*:2}. После версии бывают только --rollback и --dry-run."
+        exit 1
+        ;;
+    esac
+  done
 
   # Работаем строго из корня репо
   cd "$(git rev-parse --show-toplevel)"
@@ -138,7 +148,6 @@ main() {
     echo "▶ Откат: ${current} → ${tag}, уходят коммиты: ${dropped}"
   fi
 
-  # ── 1. Остановка: бэкап и checkout без параллельной записи бота ──
   RETRY="bash scripts/deploy.sh ${version}${flag:+ ${flag}}"
   # При откате в копии лежит (или ляжет) скрипт старого тега, а он откатывать
   # может не уметь: дальше — всегда скриптом старшего выпуска.
@@ -147,6 +156,17 @@ main() {
   if [ -n "$flag" ]; then
     RETRY="bash <(git show ${latest}:scripts/deploy.sh) ${version} ${flag}"
   fi
+
+  # Ниже этой строки — изменения: сухой прогон дальше не идёт
+  if $dry_run; then
+    echo ""
+    echo "✅ Сухой прогон: гейты пройдены, ничего не изменено, бот не тронут (${current} → ${tag})."
+    echo "   Записи меняются («Migration» версии в CHANGELOG.md) — дальше по документу выкатки, не этим скриптом."
+    echo "   Иначе настоящий ход: ${RETRY}"
+    return
+  fi
+
+  # ── 1. Остановка: бэкап и checkout без параллельной записи бота ──
   trap report_stopped EXIT
   echo "▶ pm2 stop ${APP_NAME}"
   pm2 stop "$APP_NAME" || echo "   (не запущен — продолжаем)"

@@ -4,13 +4,13 @@ import {
   GetModuleSnapshotUcDef,
   type ModulePrerequisite,
 } from '@o-scl/domain/course/contract';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import type {
   StreamState,
   StudentAr,
   StudentState,
 } from '@o-scl/domain/stream';
 import { closedSession, openSession } from '@o-scl/domain/stream/testing';
-import { userSubject } from '@o-scl/domain/user/testing';
 import { ok, type Result, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { StubFacade, testAppContext } from 'dmg-core/testing';
@@ -66,15 +66,8 @@ export const DAY = 24 * 60 * 60 * 1000;
 export const MINUTE = 60_000;
 
 /** Владелец записи студента и посторонний пользователь. */
-export const owner = new UserCaller(
-  userSubject({ uuid: USER, roles: ['GUEST'] }),
-);
-export const stranger = new UserCaller(
-  userSubject({
-    uuid: OTHER_ID,
-    roles: ['GUEST'],
-  }),
-);
+export const owner = new UserCaller(openSchoolSubject({ uuid: USER }));
+export const stranger = new UserCaller(openSchoolSubject({ uuid: OTHER_ID }));
 
 /** Вердикт курса (D-65) — ответ заглушки `getModulePrerequisite`. */
 type Prerequisite = Result<ModulePrerequisite, never>;

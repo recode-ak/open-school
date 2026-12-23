@@ -4,7 +4,7 @@
 
 **Серия:** `C-DEBT-<n>`
 
-**Последний выданный ID:** C-DEBT-122
+**Последний выданный ID:** C-DEBT-123
 
 ---
 
@@ -97,14 +97,6 @@
 - **Триггер:** `task/tasks.json` больше ~2 000 записей или 1 МБ; жалоба на задержку главного меню. Постоянного датчика у порога нет, лог сверки пишется только при изменениях. Замер — проверкой выпуска с Т3 ([release-check.md](../../guides/testing/release-check.md), «Не проверено на проде»): размер `task/tasks.json` и открытые задачи по видам после первой сверки, только чтение, data-keeper; следующий выпуск с новым видом дела — та же строка
 - **Критерий снятия:** открытые задачи человека читаются без разбора всего файла (индекс открытых, отдельное хранение закрытых или срок хранения закрытых с чисткой сверками владельцев — `sync-organizer-tasks`, `sync-questionnaire-tasks`, `sync-student-tasks`, `sync-review-tasks`); признака в Месте нет
 
-### C-DEBT-100: `listUsers` и `getUserByTelegramId` отдают гостю всю запись
-- **Место:** `platform/domain/src/user/user/uc/list-users.uc.ts`, `platform/domain/src/user/user/uc/get-user-by-telegram-id.uc.ts` — `callers` с `guest`, `allowAll`, выход — вся запись (`UserView`: `telegramId`, роли, зона); у `listUsers` нет потолка `limit` и есть фильтр по `telegramId`
-- **Признак:** `output: (v\.array\()?UserView`
-- **Корень:** `platform/domain/src/user/user/uc/{list-users,get-user-by-telegram-id}.uc.ts`
-- **Причина:** та же, что у снятого C-DEBT-79 (один вид на все чтения): работа `work/archive/2026-12-12-user-public-view/work.md` закрыла `getUser` и `getUsersByIds`, эти два — за её рамкой (ревью: security-auditor, находка 1). Сейчас вызывающих с канала нет: `listUsers` зовут ручной вызов (`dmg-core call`), `getUserByTelegramId` — резолвер бота от системы; гостевой вход — наследие «вход бота для незарегистрированного гостя». Открыто у product: нужен ли заместителю (`DelegateCaller`, только чтение) доступ к своей записи принципала через `getMyAccount` (`personal`), и помечать ли `telegramId` `F.sensitive`.
-- **Триггер:** web-канал, внешний API или любой транспорт с прямым вызовом UC по имени — тот же, что был у C-DEBT-79
-- **Критерий снятия:** `listUsers` и `getUserByTelegramId` гостю и пользователю недоступны (`callers: ['system']`) или отдают публичный вид; у `listUsers` есть потолок `limit`; признака в Месте нет
-
 ### C-DEBT-110: пути машины автора в `video-summarizer`
 - **Место:** `authoring/video-summarizer/src/*.ts` — каталоги видео модуля 1 заданы абсолютными путями домашнего каталога автора (вывод — уже от каталога пакета)
 - **Признак:** `'/home/[a-z]+/`
@@ -172,3 +164,15 @@
 - **Причина:** подпись ссылки уведомления — одна на экран: `NotificationDef.linkLabel` берёт подпись первой ссылки на экран из `links()` (`node_modules/dmg-ui/packages/core/src/manifest/notification-def.ts:108`), а «⏸ Пауза» и «⏸ Продлить паузу» ведут на один экран `pauseTerm` (SC-4, SC-9 шаг 3). Обход У1 (`work/works/2026-12-17-study-pause/plan.md` § 1, в git до `fbb1920ae`): подпись всегда «⏸ Пауза», в день после паузы строка текста — «можно продлить паузу», экран по ссылке сам открывается видом продления. Работа «Пауза в учёбе», Ф4 UI (2026-12-18).
 - **Триггер:** уведомлению со ссылкой на `pauseTerm` нужна подпись «⏸ Продлить паузу» (ссылка вне Места краснеет признаком) или ответ `dmg-ui` на DISC-UI-81
 - **Критерий снятия:** в предупреждении дня после паузы ссылка — «⏸ Продлить паузу» (SC-9 шаг 3), признака в Месте нет
+
+### C-DEBT-123: записи людей прежнего вида — распознавание и отказ
+- **Место:**
+  - `backend/user/src/infra/old-user-record.ts`, `backend/user/src/infra/old-user-record.test.ts`, `backend/user/src/infra/index.ts` — признак прежней записи `users.json` (ключ `roles`) и его тест
+  - `backend/user/src/infra/user.json-repo.ts` — рядом с прежней записью хранилище не пишет
+  - `runners/assembly/src/infra/data-dir-audit.ts` — прежние записи — каталог не годен; отказ с порядком переноса — `runners/assembly/src/infra/data-dir-guard.ts`
+  - `runners/assembly/src/infra/user-split*.ts` — перенос записей и обратно (`UserSplit`): помехи, сверка, предпросмотр; экспорт — `runners/assembly/src/index.ts`
+- **Признак:** `OldUserRecord`
+- **Корень:** `{backend,runners}/*/src/**`
+- **Причина:** роль автора и личка бота переехали из записи пользователя к участнику, администратор — из `roles` в `admin` (работа «Общее о человеке — отдельно от школьного», `work/works/2026-12-23-user-split`). Схема прежние поля отбрасывает: первая же запись файла стёрла бы их у всех, кого ещё не перенесли, — поэтому до переноса бот не стартует и не пишет.
+- **Триггер:** откат на выпуск, который пишет записи прежнего вида, больше не нужен
+- **Критерий снятия:** записей прежнего вида нет — и на проде; класса `OldUserRecord`, отказа о них, `UserSplit`, скрипта `scripts/user-split.ts` с тестом и документа `docs/guides/ops/user-split.md` со ссылками на него нет; снимков `before-user-split` и `before-user-split-rollback` в `data/backup` сервера нет — удалены с «да» Нурболата; служебная запись бота — не администратор; признака в Месте нет

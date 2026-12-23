@@ -6,7 +6,12 @@ import {
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { ListUserWishesUcDef } from '@o-scl/domain/wish/contract';
-import { ContactNick, ProfilePerson, Visible } from '@o-scl/fe-app';
+import {
+  ContactNick,
+  ProfilePerson,
+  TelegramNicks,
+  Visible,
+} from '@o-scl/fe-app';
 import {
   CourseWishScreenDef,
   ModuleWishScreenDef,
@@ -33,7 +38,8 @@ type InviteData = DataOf<Invite>;
  * Код `streamInvite`: данные читаются при открытии, поэтому набор и право
  * отмены свежие; отмена — переход на экран желания цели. Профиль ментора
  * необязателен: без него экран открывается без строки «Ментор»; с ним ментор
- * идёт в данные вместе с адресом сообщества — связь с ним строит вид.
+ * идёт в данные вместе с адресом сообщества — связь с ним строит вид. Ник
+ * ментора — `TelegramNicks`; отказ его чтения — ментор без ника.
  */
 export class StreamInviteScreenCode extends ScreenCode<Invite, CoursesSubject> {
   /** @param communityUrl Группа сообщества школы: связь с ментором без ника. */
@@ -90,9 +96,11 @@ export class StreamInviteScreenCode extends ScreenCode<Invite, CoursesSubject> {
     if (!title.ok) return title;
     const wishes = await read(ListUserWishesUcDef, {});
     if (!wishes.ok) return wishes;
-    const mentor = await read(GetUsersByIdsUcDef, {
-      userIds: [stream.value.mentorId],
-    });
+    const userIds = [stream.value.mentorId];
+    const [mentor, nicks] = await Promise.all([
+      read(GetUsersByIdsUcDef, { userIds }),
+      TelegramNicks.read(read, userIds),
+    ]);
     const profile = mentor.ok ? mentor.value[0] : undefined;
     return ok({
       kind: params.kind,
@@ -106,7 +114,7 @@ export class StreamInviteScreenCode extends ScreenCode<Invite, CoursesSubject> {
         ? {}
         : {
             mentor: {
-              person: ProfilePerson.of(profile),
+              person: ProfilePerson.of(profile, nicks.of(profile.uuid)),
               communityUrl: this.communityUrl,
             },
           }),

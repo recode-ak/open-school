@@ -1,5 +1,5 @@
+import type { SchoolRole } from '@o-scl/domain/member/contract';
 import type { GroupParticipantState } from '@o-scl/domain/stream';
-import type { SchoolRole } from '@o-scl/domain/user/contract';
 import {
   type makeEnv,
   SCHOOL,

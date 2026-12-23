@@ -1,4 +1,6 @@
 export { CardGuard } from './card-guard';
+export { ClosedChannels } from './closed-channels';
+export type { ClosedChannelsRead } from './closed-channels.types';
 export { ContactNick } from './contact-nick';
 export { CountedNoun, type CountedNounForms } from './counted-noun';
 export { LevelTitle } from './level-title';
@@ -50,4 +52,6 @@ export type {
   StudyStatusLine,
 } from './study-status.types';
 export { StudyStatusLines } from './study-status-lines';
+export { TelegramNicks } from './telegram-nicks';
+export type { TelegramNicksRead } from './telegram-nicks.types';
 export { Visible } from './visible';

@@ -1,5 +1,6 @@
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
 import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
@@ -10,6 +11,7 @@ import { WishModuleDef } from '@o-scl/domain/wish/contract';
 /** Модули приложения, чьи агрегаты хранятся в `DB_DIR` (у `dossier` агрегатов нет). */
 export const DATA_MODULES = [
   UserModuleDef,
+  MemberModuleDef,
   CourseModuleDef,
   WishModuleDef,
   PeerReviewModuleDef,
@@ -26,6 +28,7 @@ export const DATA_MODULES = [
  */
 export const DATA_FILES = {
   user: 'users/users.json',
+  member: 'members/members.json',
   course: 'courses/courses.json',
   module: 'courses/modules.json',
   lesson: 'courses/lessons.json',
@@ -43,6 +46,19 @@ export const DATA_FILES = {
   'stream-numerator': 'streams/stream-numerators.json',
   task: 'task/tasks.json',
 } as const satisfies Readonly<Record<string, string>>;
+
+/**
+ * Файлы, без которых каталог не годен к работе: людей бот завёл бы с первой
+ * записью заново и потери не заметил, без участников не узнал бы никого (хранилище
+ * отказывает). Остальных у новой установки ещё нет.
+ */
+export const REQUIRED_FILES = [
+  'user',
+  'member',
+] as const satisfies readonly (keyof typeof DATA_FILES)[];
+
+/** Манифест тестового мира: его пишет посев (`seed:fixtures`), в живых данных его нет. */
+export const WORLD_FILE = 'world.json';
 
 /** История прогонов заданий (`JobRunJsonRepo`) — не агрегат. */
 export const JOB_RUNS_FILE = 'jobs/last-runs.json';
