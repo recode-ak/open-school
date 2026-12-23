@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Поводы отзывов](../../open-school/peer-review/getReviewOccasions.md), [Отзывы скоупов](../../open-school/peer-review/listScopeReviews.md), [Поток](../../open-school/stream/getStream.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поводы отзывов](../../open-school/peer-review/getReviewOccasions.md), [Отзывы скоупов](../../open-school/peer-review/listScopeReviews.md), [Поток](../../open-school/stream/getStream.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Отзывы потока](readScopeReviews.md)
 - ← Ведёт на экран: [💬 Отзывы](../streams/streamCard.md#reviews)
 - ← Ведёт на экран: [Новый отзыв](reviewReceived.md), [Отзыв переписан](reviewRewritten.md)

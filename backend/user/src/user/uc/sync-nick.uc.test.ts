@@ -2,7 +2,16 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { SyncNickUc } from './sync-nick.uc';
-import { MEMBER_ID, makeEnv, REQ, selfCaller, T1 } from './user-uc.fixture';
+import {
+  asSystem,
+  MEMBER_ID,
+  makeEnv,
+  REQ,
+  selfCaller,
+  T1,
+  userState,
+  viewOf,
+} from './user-uc.fixture';
 
 // Проводка: субъект из вызова, ветки Ar — в `user.ar.test.ts`. Раннер зовёт
 // UC только при расхождении ника; повторный вызов — безопасная идемпотентность.
@@ -15,10 +24,12 @@ beforeEach(() => {
 });
 
 describe('SyncNickUc', () => {
-  it('ник сменился: ответ пуст, запись сохранена', async () => {
+  it('ник сменился: ответ — человек с новым ником, запись сохранена', async () => {
     const self = env.seedSelf({ nick: 'old' });
 
-    expect(expectOk(await uc().handle({ nick: 'new' }, self, REQ))).toEqual({});
+    const view = expectOk(await uc().handle({ nick: 'new' }, self, REQ));
+
+    expect(view).toEqual(viewOf(userState({ nick: 'new' })));
 
     expect(env.stored(MEMBER_ID)).toMatchObject({
       nick: 'new',
@@ -50,5 +61,14 @@ describe('SyncNickUc', () => {
     );
 
     expect(error.payload).toEqual({ uuid: MEMBER_ID });
+  });
+
+  it('система без человека — UNAUTHORIZED, записи нет', async () => {
+    expectErr(
+      await uc().handle({ nick: 'new' }, asSystem, REQ),
+      'UNAUTHORIZED',
+    );
+
+    expect(env.users.saved).toEqual([]);
   });
 });

@@ -176,6 +176,7 @@ describe('UserJsonRepo: рядом лежит запись прежнего ви
     expect(ar?.view()).toEqual({
       uuid: U1,
       name: OLD.name,
+      telegramId: OLD.telegramId,
       createdAt: OLD.createdAt,
     });
   });

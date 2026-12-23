@@ -2,7 +2,7 @@ import {
   RegisterByTelegramUcDef,
   UserAr,
   type UserModuleDef,
-} from '@o-scl/domain/user/contract';
+} from '@o-scl/domain/user';
 import { type Identified, ok } from 'dmg-core';
 import {
   type ParsedInputOf,

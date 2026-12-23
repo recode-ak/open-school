@@ -14,12 +14,12 @@ import type {
  * набора.
  *
  * Чужие знания (стартовый ли модуль в курсе, тот ли модуль, есть ли поток,
- * какой у пользователя адрес) домену недоступны, поэтому операция идёт
+ * какой у человека номер Telegram) домену недоступны, поэтому операция идёт
  * «вопрос → ответ» в два раунда:
  * 1. `matchQuestion()` — какие цели желаний набор затрагивает (вопросы к
  *    курсам по виду цели);
  * 2. `reachQuestion(match)` — только если есть совпавшие: существует ли
- *    поток и каковы адреса их пользователей;
+ *    поток и кто их пользователи;
  * затем `invite(match, reach)` — пригласить. Что приглашаемо и чья цель
  * совпала — отвечает каждый `WishAr`; сервис собирает батч и применяет ответы.
  */
@@ -42,7 +42,7 @@ export class WishInvitationDcs {
     };
   }
 
-  /** Раунд 2: вопросы о потоке и адресах; пустой объект — совпавших нет. */
+  /** Раунд 2: вопросы о потоке и людях; пустой объект — совпавших нет. */
   reachQuestion(match: InvitationMatchAnswer): InvitationReachQuestion {
     const userIds = [
       ...new Set(this.matched(match).map((w) => w.addresseeId())),
@@ -50,13 +50,13 @@ export class WishInvitationDcs {
     if (userIds.length === 0) return {};
     return {
       stream: { streamId: this.streamId },
-      addresses: { userIds },
+      people: { userIds },
     };
   }
 
   /**
    * Приглашает совпавших и возвращает приглашённых — их регистрирует
-   * вызывающий. Потока нет — никого; без адреса — в `unreachable`.
+   * вызывающий. Потока нет — никого; человек неизвестен — в `unreachable`.
    */
   invite(
     match: InvitationMatchAnswer,
@@ -72,7 +72,7 @@ export class WishInvitationDcs {
       return ok({ invited: [], unreachable: [] });
     }
     const telegramIds = new Map(
-      (reach.addresses?.addresses ?? []).map((a) => [a.userId, a.telegramId]),
+      (reach.people?.users ?? []).map((one) => [one.uuid, one.telegramId]),
     );
     const invited: WishAr[] = [];
     const unreachable = new Set<string>();

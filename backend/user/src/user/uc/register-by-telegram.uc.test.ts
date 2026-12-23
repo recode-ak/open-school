@@ -3,12 +3,12 @@ import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { expectOk } from 'dmg-core/testing';
 import { RegisterByTelegramUc } from './register-by-telegram.uc';
 import {
-  accountOf,
   asSystem,
   makeEnv,
   REQ,
   T1,
   userState,
+  viewOf,
 } from './user-uc.fixture';
 
 let env: ReturnType<typeof makeEnv>;
@@ -27,7 +27,13 @@ describe('RegisterByTelegramUc', () => {
     );
 
     const view = expectOk(res);
-    expect(view).toEqual({ uuid: view.uuid, name: 'Гость', createdAt: T1 });
+    expect(view).toEqual({
+      uuid: view.uuid,
+      name: 'Гость',
+      telegramId: 777,
+      nick: 'guest_nick',
+      createdAt: T1,
+    });
     expect(env.users.saved).toHaveLength(1);
     expect(env.stored(view.uuid)).toEqual({
       uuid: view.uuid,
@@ -50,7 +56,7 @@ describe('RegisterByTelegramUc', () => {
       REQ,
     );
 
-    expect(expectOk(res)).toEqual(accountOf(known));
+    expect(expectOk(res)).toEqual(viewOf(known));
     expect(env.stored(known.uuid)).toEqual(known);
     expect(env.users.saved).toEqual([]);
   });

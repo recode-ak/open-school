@@ -1,8 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
-import {
-  GetTelegramAddressesUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
 import { err, GuestCaller, ok, SystemCaller, UserCaller } from 'dmg-core';
 import { testUuid } from 'dmg-core/testing';
 import { TelegramPeople } from './telegram-people';
@@ -23,9 +20,15 @@ const setup = () => {
     async (_module, command) => {
       const { userIds } = command.input as { userIds: string[] };
       return ok({
-        addresses: userIds
-          .filter((userId) => userId === UUID)
-          .map((userId) => ({ userId, telegramId: KNOWN_TG })),
+        users: userIds
+          .filter((uuid) => uuid === UUID)
+          .map((uuid) => ({
+            uuid,
+            name: 'Иван',
+            telegramId: KNOWN_TG,
+            createdAt: 1,
+          })),
+        unavailable: [],
       }) as never;
     },
   );
@@ -71,9 +74,7 @@ describe('TelegramPeople', () => {
     expect(answer).toHaveBeenCalledTimes(1);
     const [module, command, caller] = answer.mock.calls[0] ?? [];
     expect(module).toBe(UserModuleDef);
-    expect(command).toEqual(
-      GetTelegramAddressesUcDef.command({ userIds: [UUID] }),
-    );
+    expect(command).toEqual(GetUsersByIdsUcDef.command({ userIds: [UUID] }));
     expect(caller).toBeInstanceOf(SystemCaller);
   });
 

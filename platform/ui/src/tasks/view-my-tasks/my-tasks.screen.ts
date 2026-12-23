@@ -1,9 +1,6 @@
 import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import { ListMyTasksUcDef, TaskKind } from '@o-scl/domain/task/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, PlugShow, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -133,7 +130,7 @@ const CASE_CARD = {
  * дела» (`TaskKindSocketDef`, путь `card.case`): что случилось, сведения,
  * варианты с «что будет» и заметками итога; дело, которое у владельца уже не
  * ждёт, вклад не показывает — экран его не показывает и не считает. «О ком»
- * (одним `GetUsersByIdsUcDef`, ник — `GetTelegramNicksUcDef`, закрытый личный
+ * (имя и ник — одним `GetUsersByIdsUcDef`, закрытый личный
  * чат — `ListClosedChannelsUcDef`), «сколько ждёт», «Профиль» и листание —
  * сервиса; вида без вклада — карточка «реши по сообщению». По ссылке
  * «▶️ К задаче» (`kind` и `key`) — карточка этого дела среди своих открытых; закрытое или
@@ -144,7 +141,7 @@ export const MyTasksScreenDef = ScreenDef.define({
   name: 'myTasks',
   label: '📋 Мои задачи',
   description:
-    'Дела, которые ждут меня, по одному: «k из N» и карточка дела. Карточку приносит модуль-владелец дела: что случилось, сведения и варианты решения — у каждого «что будет»; после решения на месте карточки — следующее дело и заметка итога. О ком дело — имя и ник-ссылка, строка о закрытом личном чате, если бот не сможет человеку написать, и «Профиль»; сколько дело ждёт — дни с даты начала. Дело, которое уже не ждёт, не показывается и не считается. Дел нет — «Ничего не ждёт»; дело вида без карточки — «реши по сообщению-уведомлению». Отказ чтения ника — человек без ника, отказ чтения закрытого чата — без строки о нём.',
+    'Дела, которые ждут меня, по одному: «k из N» и карточка дела. Карточку приносит модуль-владелец дела: что случилось, сведения и варианты решения — у каждого «что будет»; после решения на месте карточки — следующее дело и заметка итога. О ком дело — имя и ник-ссылка, строка о закрытом личном чате, если бот не сможет человеку написать, и «Профиль»; сколько дело ждёт — дни с даты начала. Дело, которое уже не ждёт, не показывается и не считается. Дел нет — «Ничего не ждёт»; дело вида без карточки — «реши по сообщению-уведомлению». Отказ чтения человека — «о ком» без имени и ника, отказ чтения закрытого чата — без строки о нём.',
   hint: 'Дела, которые ждут тебя',
   params: v.strictObject({
     page: v.optional(
@@ -164,12 +161,7 @@ export const MyTasksScreenDef = ScreenDef.define({
       ),
     ),
   }),
-  reads: [
-    ListMyTasksUcDef,
-    GetUsersByIdsUcDef,
-    GetTelegramNicksUcDef,
-    ListClosedChannelsUcDef,
-  ],
+  reads: [ListMyTasksUcDef, GetUsersByIdsUcDef, ListClosedChannelsUcDef],
   data: v.object({
     total: count('Сколько дел ждёт меня'),
     page: count('Фактический номер карточки с нуля; дел нет — 0'),

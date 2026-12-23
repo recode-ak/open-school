@@ -29,10 +29,10 @@ const trimmed = (label: string) =>
 export const UserState = v.object({
   ...BaseEntityFields,
   /** Мягкая схема: правило имени (`UserName`) — на вводе, старые записи читаются. */
-  name: trimmed('Имя пользователя'),
+  name: trimmed('Имя человека'),
   telegramId: v.pipe(
-    F.int('telegramId пользователя'),
-    v.minValue(1, 'telegramId должен быть положительным'),
+    F.int('Номер Telegram человека'),
+    v.minValue(1, 'Номер Telegram должен быть положительным'),
   ),
   nick: v.optional(trimmed('Ник в Telegram')),
   /** Нет поля — зона школы (старые записи читаются без миграции). */

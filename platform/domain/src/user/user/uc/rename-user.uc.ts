@@ -4,20 +4,16 @@ import { UserArDef, UserView } from '../user.ar';
 import { UserErrors } from '../user.errors';
 import { UserName } from '../user-name';
 
-/**
- * Смена своего имени: субъект — сам человек (`UserCaller`), чужую запись не
- * изменить по построению — права не проверяются, `allowAll` явно. Правило
- * имени — схема входа `UserName`: непригодное отклоняется до Ar.
- */
+/** Правится тот, от чьего имени вызов: сам человек или операция приложения от его имени. */
 export const RenameUserUcDef = UseCaseDef.define({
   name: 'renameUser',
   label: 'Сменить имя',
   description:
-    'Человек задаёт своё имя: вход очищается и проверяется правилом имени, источник имени становится «задано человеком». То же имя, уже заданное человеком, состояние не меняет.',
+    'Человек задаёт своё имя: оно очищается и проверяется, источник становится given. То же имя, уже заданное человеком, ничего не меняет. Система без человека — UNAUTHORIZED.',
+  visible: true,
   type: 'command',
   aggregate: UserArDef,
-  callers: ['user'],
-  visible: true,
+  callers: ['user', 'system'],
   policy: allowAll,
   input: v.object({
     name: F.meaning(UserName, {

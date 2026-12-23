@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { USER_NAME_DEFAULT, UserModuleDef } from '@o-scl/domain/user/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { RenameUserUc } from './rename-user.uc';
-import { MEMBER_ID, makeEnv, REQ, selfCaller, T1 } from './user-uc.fixture';
+import {
+  asSystem,
+  MEMBER_ID,
+  makeEnv,
+  REQ,
+  selfCaller,
+  T1,
+} from './user-uc.fixture';
 
 // Проводка: субъект из вызова, правило имени — схема `UserName` (её тест — в
 // домене), ветки Ar — в `user.ar.test.ts`. `callers` и разбор схем — фреймворк.
@@ -59,6 +66,15 @@ describe('RenameUserUc', () => {
     );
 
     expect(error.payload).toEqual({ uuid: MEMBER_ID });
+    expect(env.users.saved).toEqual([]);
+  });
+
+  it('система без человека — UNAUTHORIZED, записи нет', async () => {
+    expectErr(
+      await uc().handle({ name: 'Марина' }, asSystem, REQ),
+      'UNAUTHORIZED',
+    );
+
     expect(env.users.saved).toEqual([]);
   });
 });

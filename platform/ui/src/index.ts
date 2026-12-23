@@ -100,7 +100,11 @@ export {
 } from './profile/shared/achievement-data';
 export { MENTORING_STATUSES } from './profile/shared/mentoring-data';
 export { ParticipationVo } from './profile/shared/participation-data';
-export { PersonContactVo, PersonVo } from './profile/shared/person-data';
+export {
+  NamedPersonVo,
+  PersonContactVo,
+  PersonVo,
+} from './profile/shared/person-data';
 export { ProfileAuthoringScreenDef } from './profile/shared/profile-authoring.screen';
 export { ProfileMentoringScreenDef } from './profile/shared/profile-mentoring.screen';
 export { ProfileReviewsScreenDef } from './profile/shared/profile-reviews.screen';

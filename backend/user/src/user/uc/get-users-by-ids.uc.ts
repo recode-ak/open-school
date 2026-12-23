@@ -1,19 +1,11 @@
-import {
-  GetUsersByIdsUcDef,
-  type UserModuleDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserModuleDef } from '@o-scl/domain/user';
 import { type Identified, ok } from 'dmg-core';
 import { type ParsedInputOf, UseCaseFromDef } from 'dmg-core/app';
 import type { UserDeps } from '../../user.module';
 
 type Input = ParsedInputOf<typeof GetUsersByIdsUcDef>;
 
-/**
- * Публичные профили одним запросом к порту: дубли отбрасываются, порядок — как во
- * входе, ненайденные пропускаются с предупреждением в журнал (UI рисует
- * запасной вариант карточки). Пустой вход — пустой ответ без запроса.
- */
+/** Порядок входа, без повторов; неизвестные пропускаются. */
 export class GetUsersByIdsUc extends UseCaseFromDef<
   typeof GetUsersByIdsUcDef,
   UserDeps,
@@ -29,28 +21,12 @@ export class GetUsersByIdsUc extends UseCaseFromDef<
   }
 
   protected async execute({ userIds }: Input) {
-    if (userIds.length === 0) return ok([]);
-
     const unique = [...new Set(userIds)];
     const found = await this.resolve.users.findByIds(unique);
-    const byUuid = new Map(found.map((user) => [user.uuid, user]));
-    const views: UserPublicView[] = [];
-    const missing: string[] = [];
-    for (const uuid of unique) {
-      const user = byUuid.get(uuid);
-      if (user === undefined) {
-        missing.push(uuid);
-      } else {
-        views.push(user.publicView());
-      }
-    }
-    if (missing.length > 0) {
-      this.resolve.app.logger.warn(
-        'user',
-        'get-users-by-ids: часть пользователей не найдена',
-        { missing },
-      );
-    }
-    return ok(views);
+    const views = new Map(found.map((user) => [user.uuid, user.view()]));
+    return ok({
+      users: unique.flatMap((uuid) => views.get(uuid) ?? []),
+      unavailable: [],
+    });
   }
 }

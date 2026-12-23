@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'bun:test';
-import type { UserView } from '@o-scl/domain/user/contract';
 import type { MemberView } from './member/member.ar';
-import { OpenSchoolSubject, type SchoolRole } from './open-school-subject';
+import {
+  OpenSchoolSubject,
+  type OpenSchoolSubjectSource,
+  type SchoolRole,
+} from './open-school-subject';
 
 // Субъект приложения: ответы из трёх источников — учётной записи, участника и
 // списка школы.
 
-const account = (overrides: Partial<UserView> = {}): UserView => ({
+type Account = OpenSchoolSubjectSource['account'];
+
+const account = (overrides: Partial<Account> = {}): Account => ({
   uuid: '11111111-1111-4111-8111-111111111111',
   name: 'Иван',
-  createdAt: 1,
   ...overrides,
 });
 
@@ -20,7 +24,7 @@ const member = (overrides: Partial<MemberView> = {}): MemberView => ({
 });
 
 const subject = (
-  overrides: Partial<UserView> = {},
+  overrides: Partial<Account> = {},
   sources: { member?: MemberView; school?: readonly SchoolRole[] } = {},
 ) =>
   OpenSchoolSubject.of({
@@ -49,7 +53,7 @@ describe('OpenSchoolSubject: роли', () => {
   const AUTHOR = member({ roles: ['AUTHOR'] });
   const MODERATOR = member({ roles: ['MODERATOR'] });
 
-  it.each<[string, Partial<UserView>, Sources, Partial<typeof NOBODY>]>([
+  it.each<[string, Partial<Account>, Sources, Partial<typeof NOBODY>]>([
     ['участника нет, в списке школы нет — никто', {}, {}, {}],
     ['участник без ролей — никто', {}, { member: member() }, {}],
     [

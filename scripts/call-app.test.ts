@@ -66,7 +66,7 @@ describe('фабрика ручного вызова: call-app', () => {
     if (!caller.ok) throw new Error('ментор fixtures не найден');
     const res = await app.api.dispatchByName(
       'user',
-      { uc: 'getMyAccount', input: {} },
+      { uc: 'getUsersByIds', input: { userIds: [MENTOR] } },
       caller.value,
       trace(),
     );

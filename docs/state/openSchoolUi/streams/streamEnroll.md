@@ -4,14 +4,14 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/streamEnroll`
 
-Запись на поток: название и состояние набора из `GetStreamUcDef`, своя запись в потоке из `GetStudentInStreamUcDef`, кодовое слово полем и переход к подтверждению записи или заявки. Отказ чтения ника ментора — экран как без ника.
+Запись на поток: название и состояние набора из `GetStreamUcDef`, своя запись в потоке из `GetStudentInStreamUcDef`, кодовое слово полем и переход к подтверждению записи или заявки. Отказ чтения ментора — экран без него.
 
 Код: `platform/ui/src/streams/enroll-in-stream/stream-enroll.screen.ts`, `frontend/streams/logic/src/enroll-in-stream/stream-enroll.scode.ts`, `frontend/streams/chat/src/enroll-in-stream/stream-enroll.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [Слишком много неверных слов](../../open-school/stream/errors.md#student/STUDENT_TOO_MANY_ATTEMPTS) (field: enrollmentKey)
-- → Читает UC: [Попытки записаться на поток](../../open-school/stream/getEnrollmentAttempts.md), [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Ники Telegram пользователей](../../open-school/user/getTelegramNicks.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Попытки записаться на поток](../../open-school/stream/getEnrollmentAttempts.md), [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Запись на поток](enrollInStream.md)
 - ← Ведёт на экран: [📝 Записаться](../courses/streamInvite.md#enroll), [📝 Записаться](streamCard.md#enroll)
 - ← Ведёт на экран: [Заявка отклонена](enrollmentDeclined.md)

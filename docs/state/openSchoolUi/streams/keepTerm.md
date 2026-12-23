@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [Напоминание уже выбрано](../../open-school/stream/errors.md#student/STUDENT_ALREADY_KEPT), [Студент прошёл программу и ждёт итога](../../open-school/stream/errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент снова занимается](../../open-school/stream/errors.md#student/STUDENT_IDLE_RESUMED), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING), [Студент на паузе — решать не о чем.](../../open-school/stream/errors.md#student/STUDENT_ON_PAUSE)
-- → Читает UC: [Простой студента](../../open-school/stream/getStudentIdle.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Простой студента](../../open-school/stream/getStudentIdle.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Напомнить позже](keepStudent.md)
 - ← Ведёт на экран: [⏰ Напомнить позже](index.md#studentIdleTask/keep)
 

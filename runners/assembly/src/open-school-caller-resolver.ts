@@ -6,8 +6,8 @@ import {
   OpenSchoolSubject,
 } from '@o-scl/domain/member/contract';
 import {
-  GetUserAccountUcDef,
   GetUserByTelegramIdUcDef,
+  GetUsersByIdsUcDef,
   UserErrors,
   UserModuleDef,
   type UserView,
@@ -58,13 +58,15 @@ export class OpenSchoolCallerResolver {
     if (uuid === undefined) return new GuestCaller();
     const res = await this.api.dispatch(
       UserModuleDef,
-      GetUserAccountUcDef.command({ uuid }),
+      GetUsersByIdsUcDef.command({ userIds: [uuid] }),
       this.system,
       trace,
     );
-    return res.ok
-      ? this.personOf(res.value, trace)
-      : this.guestOf(res.error, GetUserAccountUcDef.name, UserErrors.NOT_FOUND);
+    if (!res.ok) throw this.fault(GetUsersByIdsUcDef.name, res.error);
+    const known = res.value.users.find((user) => user.uuid === uuid);
+    return known === undefined
+      ? new GuestCaller()
+      : this.personOf(known, trace);
   }
 
   /** Тот же разбор по telegramId (вход бота). */
@@ -88,20 +90,17 @@ export class OpenSchoolCallerResolver {
       trace,
     );
     if (!res.ok) {
-      return {
-        caller: this.guestOf(
-          res.error,
-          GetUserByTelegramIdUcDef.name,
-          UserErrors.TELEGRAM_NOT_FOUND,
-        ),
-      };
+      if (res.error.code !== UserErrors.TELEGRAM_NOT_FOUND.code) {
+        throw this.fault(GetUserByTelegramIdUcDef.name, res.error);
+      }
+      return { caller: new GuestCaller() };
     }
-    const { account, nick } = res.value;
-    const caller = await this.personOf(account, trace);
+    const { nick } = res.value;
+    const caller = await this.personOf(res.value, trace);
     return nick === undefined ? { caller } : { caller, nick };
   }
 
-  /** Человек по учётной записи, участнику и списку школы. */
+  /** Вызывающий по записи человека, участнику и списку школы. */
   private async personOf(
     account: UserView,
     trace: Trace,
@@ -133,13 +132,8 @@ export class OpenSchoolCallerResolver {
     );
   }
 
-  /** Отказ чтения пользователя: `absent` — человека нет → гость, прочий — исключение. */
-  private guestOf(
-    error: { readonly code: string },
-    uc: string,
-    absent: { readonly code: string },
-  ): GuestCaller<OpenSchoolSubject> {
-    if (error.code === absent.code) return new GuestCaller();
-    throw new Error(`Резолвер Caller: user.${uc} вернул ${error.code}`);
+  /** Отказ чтения пользователя, который не значит «такого нет». */
+  private fault(uc: string, error: { readonly code: string }): Error {
+    return new Error(`Резолвер Caller: user.${uc} вернул ${error.code}`);
   }
 }

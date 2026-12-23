@@ -1,4 +1,4 @@
-import { GetUserUcDef, UserErrors } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, UserErrors } from '@o-scl/domain/user/contract';
 import { UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { MemberArDef, MemberView } from '../member.ar';
@@ -19,7 +19,7 @@ export const GrantRoleUcDef = UseCaseDef.define({
   aggregate: MemberArDef,
   callers: ['user'],
   policy: MemberPolicy.rules.canManageRoles,
-  calls: [GetUserUcDef],
+  calls: [GetUsersByIdsUcDef],
   input: v.object({
     userId: MemberState.entries.uuid,
     role: MemberRoleName,

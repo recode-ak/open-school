@@ -6,7 +6,7 @@ import {
   GetStreamPresenceUcDef,
   StreamEvents,
 } from '@o-scl/domain/stream/contract';
-import { GetTelegramAddressesUcDef } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { EventReactionDef } from 'dmg-core';
 import { WishArDef } from '../wish.ar';
 import { WishEvents } from '../wish.events';
@@ -27,7 +27,7 @@ export const InviteWishersErDef = EventReactionDef.define({
     GetCoursesStartingWithModuleUcDef,
     GetSameModulesUcDef,
     GetStreamPresenceUcDef,
-    GetTelegramAddressesUcDef,
+    GetUsersByIdsUcDef,
   ],
   emits: [WishEvents.invited],
 });

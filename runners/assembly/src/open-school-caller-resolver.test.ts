@@ -8,8 +8,8 @@ import {
   OpenSchoolSubject,
 } from '@o-scl/domain/member/contract';
 import {
-  GetUserAccountUcDef,
   GetUserByTelegramIdUcDef,
+  GetUsersByIdsUcDef,
   UserErrors,
   UserModuleDef,
   type UserView,
@@ -22,7 +22,7 @@ import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
 import { SchoolRoster } from './school/school-roster';
 
 // Резолвер `Caller` корня сборки (D-50): идентичность из транспорта →
-// человек на входе; учётную запись и участника читают UC `user` и `member` от
+// человек на входе; человека и участника читают UC `user` и `member` от
 // системы (D-51), субъект — `OpenSchoolSubject`. Его ответы — в
 // `open-school-subject.test.ts`.
 
@@ -46,6 +46,7 @@ const UNKNOWN = '33333333-3333-4333-8333-333333333333';
 const viewOf = (overrides: Partial<UserView> = {}): UserView => ({
   uuid: KNOWN.uuid,
   name: KNOWN.name,
+  telegramId: KNOWN.telegramId,
   createdAt: 1,
   ...overrides,
 });
@@ -57,6 +58,9 @@ const memberOf = (overrides: Partial<MemberView> = {}): MemberView => ({
   ...overrides,
 });
 
+/** Ответ `getUsersByIds`: известные люди. */
+const found = (...users: UserView[]) => ok({ users, unavailable: [] });
+
 type Dispatch = ConstructorParameters<
   typeof OpenSchoolCallerResolver
 >[0]['dispatch'];
@@ -64,7 +68,7 @@ type Call = Parameters<Dispatch>;
 
 /** Ответы операций, которые зовёт резолвер; участника нет — обычный случай. */
 type Answers = {
-  readonly getUserAccount?: unknown;
+  readonly getUsersByIds?: unknown;
   readonly getUserByTelegramId?: unknown;
   readonly getMember?: unknown;
 };
@@ -140,12 +144,14 @@ describe('OpenSchoolCallerResolver: приложение целиком', () => 
 describe('OpenSchoolCallerResolver.resolve (подмена api)', () => {
   test('человек, затем участник — от SystemCaller (D-51) с тем же следом', async () => {
     const trace = testTrace();
-    const { resolver, calls } = resolverOver({ getUserAccount: ok(viewOf()) });
+    const { resolver, calls } = resolverOver({
+      getUsersByIds: found(viewOf()),
+    });
 
     await resolver.resolve(KNOWN.uuid, trace);
 
     expect(calls.map(([module, command]) => [module, command])).toEqual([
-      [UserModuleDef, GetUserAccountUcDef.command({ uuid: KNOWN.uuid })],
+      [UserModuleDef, GetUsersByIdsUcDef.command({ userIds: [KNOWN.uuid] })],
       [MemberModuleDef, GetMemberUcDef.command({ uuid: KNOWN.uuid })],
     ]);
     for (const [, , caller, passed] of calls) {
@@ -159,20 +165,18 @@ describe('OpenSchoolCallerResolver.resolve (подмена api)', () => {
     }
   });
 
-  test('USER_NOT_FOUND — GuestCaller, участника не читает', async () => {
-    const { resolver, ucs } = resolverOver({
-      getUserAccount: err({ code: UserErrors.NOT_FOUND.code }),
-    });
+  test('человека нет в ответе — GuestCaller, участника не читает', async () => {
+    const { resolver, ucs } = resolverOver({ getUsersByIds: found() });
 
     const caller = await resolver.resolve(KNOWN.uuid, testTrace());
 
     expect(caller).toBeInstanceOf(GuestCaller);
-    expect(ucs()).toEqual(['getUserAccount']);
+    expect(ucs()).toEqual(['getUsersByIds']);
   });
 
-  test('прочий отказ getUserAccount — исключение с кодом (ERR-01)', async () => {
+  test('прочий отказ getUsersByIds — исключение с кодом (ERR-01)', async () => {
     const { resolver } = resolverOver({
-      getUserAccount: err({ code: 'UNAUTHORIZED' }),
+      getUsersByIds: err({ code: 'UNAUTHORIZED' }),
     });
 
     await expect(resolver.resolve(KNOWN.uuid, testTrace())).rejects.toThrow(
@@ -191,7 +195,7 @@ describe('OpenSchoolCallerResolver.resolve (подмена api)', () => {
 
   test('человека нет в списках школы — школьных ролей нет', async () => {
     const { resolver } = resolverOver(
-      { getUserAccount: ok(viewOf()) },
+      { getUsersByIds: found(viewOf()) },
       new SchoolRoster([UNKNOWN], [UNKNOWN]),
     );
 
@@ -206,7 +210,7 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
   test('getUserByTelegramId — от SystemCaller с тем же следом; найден — UserCaller', async () => {
     const trace = testTrace();
     const { resolver, calls } = resolverOver({
-      getUserByTelegramId: ok({ account: viewOf() }),
+      getUserByTelegramId: ok(viewOf()),
     });
 
     const caller = await resolver.resolveByTelegramId(1, trace);
@@ -248,7 +252,7 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
 describe('OpenSchoolCallerResolver.recognize', () => {
   test('знакомый с ником — вызывающий и ник рядом; человек и участник — по одному чтению', async () => {
     const { resolver, ucs } = resolverOver(
-      { getUserByTelegramId: ok({ account: viewOf(), nick: 'known_nick' }) },
+      { getUserByTelegramId: ok(viewOf({ nick: 'known_nick' })) },
       new SchoolRoster([KNOWN.uuid], []),
     );
 
@@ -263,7 +267,7 @@ describe('OpenSchoolCallerResolver.recognize', () => {
 
   test('знакомый без ника — ника нет', async () => {
     const { resolver } = resolverOver({
-      getUserByTelegramId: ok({ account: viewOf() }),
+      getUserByTelegramId: ok(viewOf()),
     });
 
     const known = await resolver.recognize(1, testTrace());
@@ -308,8 +312,8 @@ describe.each([
   },
 ])('OpenSchoolCallerResolver.$entry: источники субъекта', ({ personBy }) => {
   const FOUND = {
-    getUserAccount: ok(viewOf()),
-    getUserByTelegramId: ok({ account: viewOf() }),
+    getUsersByIds: found(viewOf()),
+    getUserByTelegramId: ok(viewOf()),
   };
 
   test('роль автора и личка — из участника', async () => {

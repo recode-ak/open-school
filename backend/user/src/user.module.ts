@@ -1,12 +1,7 @@
-// DMG-модуль пользователей: учётные записи, адреса Telegram.
+// DMG-модуль пользователей: кто этот человек.
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import type { Identified } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
-import { GetMyAccountUc } from './user/uc/get-my-account.uc';
-import { GetTelegramAddressesUc } from './user/uc/get-telegram-addresses.uc';
-import { GetTelegramNicksUc } from './user/uc/get-telegram-nicks.uc';
-import { GetUserUc } from './user/uc/get-user.uc';
-import { GetUserAccountUc } from './user/uc/get-user-account.uc';
 import { GetUserByTelegramIdUc } from './user/uc/get-user-by-telegram-id.uc';
 import { GetUsersByIdsUc } from './user/uc/get-users-by-ids.uc';
 import { RegisterByTelegramUc } from './user/uc/register-by-telegram.uc';
@@ -26,13 +21,8 @@ export type UserDeps = ModuleDeps & {
  */
 export const userModuleMap = {
   useCases: {
-    getTelegramAddresses: GetTelegramAddressesUc,
-    getTelegramNicks: GetTelegramNicksUc,
-    getMyAccount: GetMyAccountUc,
-    getUser: GetUserUc,
-    getUserAccount: GetUserAccountUc,
-    getUserByTelegramId: GetUserByTelegramIdUc,
     getUsersByIds: GetUsersByIdsUc,
+    getUserByTelegramId: GetUserByTelegramIdUc,
     registerByTelegram: RegisterByTelegramUc,
     renameUser: RenameUserUc,
     setTimeZone: SetTimeZoneUc,

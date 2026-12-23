@@ -1,7 +1,4 @@
-import {
-  GetTelegramAddressesUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
 import { OpenSchoolUiSetDef } from '@o-scl/ui';
 import { type OperationRef, SystemCaller, UserCaller } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
@@ -39,17 +36,17 @@ export class TelegramPeople {
   async peerOf(uuid: string): Promise<string | undefined> {
     const result = await this.spec.api.dispatch(
       UserModuleDef,
-      GetTelegramAddressesUcDef.command({ userIds: [uuid] }),
+      GetUsersByIdsUcDef.command({ userIds: [uuid] }),
       this.system,
       this.trace(),
     );
     if (!result.ok) {
       throw new Error(
-        `TelegramPeople: user.getTelegramAddresses вернул ${result.error.code}`,
+        `TelegramPeople: user.getUsersByIds вернул ${result.error.code}`,
       );
     }
-    const [address] = result.value.addresses;
-    return address === undefined ? undefined : String(address.telegramId);
+    const known = result.value.users.find((user) => user.uuid === uuid);
+    return known === undefined ? undefined : String(known.telegramId);
   }
 
   private trace(): Trace {

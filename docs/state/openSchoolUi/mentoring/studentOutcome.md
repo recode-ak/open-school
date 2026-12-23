@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [Нельзя завершить студента: он не учится.](../../open-school/stream/errors.md#student/STUDENT_NOT_COMPLETABLE), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Итог студента](setStudentOutcome.md)
 - ← Ведёт на экран: [🎯 Итог](../learning/studyProgress.md#result), [🏁 Поставить итог](index.md#outcomeDueTask/outcome), [🎯 Итог](../streams/studentCard.md#result)
 

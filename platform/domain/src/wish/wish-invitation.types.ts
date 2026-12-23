@@ -3,7 +3,7 @@ import type {
   GetSameModulesUcDef,
 } from '@o-scl/domain/course/contract';
 import type { GetStreamPresenceUcDef } from '@o-scl/domain/stream/contract';
-import type { GetTelegramAddressesUcDef } from '@o-scl/domain/user/contract';
+import type { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import type { InputOf, OutputOf } from 'dmg-core';
 import type { WishAr } from './wish/wish.ar';
 
@@ -23,23 +23,23 @@ export type InvitationMatchAnswer = {
 };
 
 /**
- * Раунд 2: вопросы о потоке и адресах — готовые входы UC потоков и
+ * Раунд 2: вопросы о потоке и людях — готовые входы UC потоков и
  * пользователей. Задаются вместе и только если есть совпавшие желания.
  */
 export type InvitationReachQuestion = {
   readonly stream?: InputOf<typeof GetStreamPresenceUcDef>;
-  readonly addresses?: InputOf<typeof GetTelegramAddressesUcDef>;
+  readonly people?: InputOf<typeof GetUsersByIdsUcDef>;
 };
 
 /** Ответы потоков и пользователей на `InvitationReachQuestion`. */
 export type InvitationReachAnswer = {
   readonly stream?: OutputOf<typeof GetStreamPresenceUcDef>;
-  readonly addresses?: OutputOf<typeof GetTelegramAddressesUcDef>;
+  readonly people?: OutputOf<typeof GetUsersByIdsUcDef>;
 };
 
 /**
  * Итог приглашения: приглашённые желания (их регистрирует вызывающий) и
- * пользователи без адреса — для предупреждения в логе.
+ * пользователи без номера Telegram — для предупреждения в логе.
  */
 export type InvitationOutcome = {
   readonly invited: readonly WishAr[];

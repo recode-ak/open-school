@@ -34,7 +34,7 @@ describe('GrantRoleUc', () => {
 
     expect(env.stored(PERSON_ID).roles).toEqual(['AUTHOR']);
     expect(env.users.received.map((call) => call.input)).toEqual([
-      { uuid: PERSON_ID },
+      { userIds: [PERSON_ID] },
     ]);
   });
 

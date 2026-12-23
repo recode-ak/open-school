@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Отзывы](writeReviews.md)
 - ← Ведёт на экран: [✍️ Написать отзывы](../learning/studyHub.md#writeReviews), [✍️ Написать отзывы](../mentoring/mentorStreams.md#writeReviews), [↩️ Мои отзывы](reviewCampaign.md#hub), [↩️ Мои отзывы](reviewGuide.md#hub), [↩️ Мои отзывы](reviewInput.md#hub)
 

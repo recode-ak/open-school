@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Поводы отзывов](../../open-school/peer-review/getReviewOccasions.md), [Отзывы скоупов](../../open-school/peer-review/listScopeReviews.md), [Потоки](../../open-school/stream/listStreams.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поводы отзывов](../../open-school/peer-review/getReviewOccasions.md), [Отзывы скоупов](../../open-school/peer-review/listScopeReviews.md), [Потоки](../../open-school/stream/listStreams.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Знакомство со школой](exploreSchool.md)
 - ← Ведёт на экран: [💬 Отзывы](schoolHub.md#reviews)
 

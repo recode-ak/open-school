@@ -4,13 +4,13 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/profile/profile`
 
-Карточка человека: имя (временное — «Без имени», как есть), ник-ссылка, дата регистрации, название школы, сводка участия — сколько потоков учился, сколько вёл, сколько курсов написал (только то, что есть). Владелец (без userId или со своим) видит «Имя» и «Часовой пояс»; чужой — без ника, подсказку со ссылкой на группу сообщества. Кнопки окон «Студенчество», «Менторство» и «Авторство» — у всех, по участию. Чтения потоков, «веду потоки», курсов декоративны: отказ скрывает свою строку; отказ чтения ника — карточка как без ника.
+Карточка человека: имя (временное — «Без имени», как есть), ник-ссылка, дата регистрации, название школы, сводка участия — сколько потоков учился, сколько вёл, сколько курсов написал (только то, что есть). Владелец (без userId или со своим) видит «Имя» и «Часовой пояс»; чужой — без ника, подсказку со ссылкой на группу сообщества. Кнопки окон «Студенчество», «Менторство» и «Авторство» — у всех, по участию. Чтения потоков, «веду потоки», курсов декоративны: отказ скрывает свою строку; человека нет или его чтение отказало — отказ экрана.
 
 Код: `platform/ui/src/profile/view-profile/profile.screen.ts`, `frontend/profile/logic/src/view-profile/profile.scode.ts`, `frontend/profile/chat/src/view-profile/profile.view.ts`
 
 ## Связи
 
-- → Читает UC: [Курсы](../../open-school/course/listCourses.md), [Учёба человека](../../open-school/stream/getUserStudy.md), [Потоки](../../open-school/stream/listStreams.md), [Ники Telegram пользователей](../../open-school/user/getTelegramNicks.md), [Получить пользователя](../../open-school/user/getUser.md)
+- → Читает UC: [Курсы](../../open-school/course/listCourses.md), [Учёба человека](../../open-school/stream/getUserStudy.md), [Потоки](../../open-school/stream/listStreams.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Профиль](viewProfile.md)
 - ← Ведёт на экран: [👤 Профиль](../home/homeMenu.md#profile), [👤 Профиль](../mentoring/studentHistory.md#profile), [👤 Профиль](../streams/enrollmentRequest.md#profile), [👤 Профиль](../streams/returnRequest.md#profile), [👤 Ментор](../streams/streamCard.md#profile), [👤 Профиль](../streams/studentCard.md#profile), [👤 Профиль](../tasks/myTasks.md#profile)
 - ← Ведёт на экран: [Студент не занимается — скоро запись](../streams/lapseReported.md), [Студент на паузе](../streams/pauseReported.md)

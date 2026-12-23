@@ -40,7 +40,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="outcomeDueTask"></a>Пора поставить итог `openSchoolUi/mentoring/outcomeDueTask` | Дело «Моих задач»: студент прошёл программу модуля и ждёт итога — ментору перейти на экран итога. | key: stream.outcomeDue; data: { streamId: string (uuid), studentId: string (uuid), name: string, streamTitle: string } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md) |
+| <a id="outcomeDueTask"></a>Пора поставить итог `openSchoolUi/mentoring/outcomeDueTask` | Дело «Моих задач»: студент прошёл программу модуля и ждёт итога — ментору перейти на экран итога. | key: stream.outcomeDue; data: { streamId: string (uuid), studentId: string (uuid), name: string, streamTitle: string } | → Вкладывает в место: [Вид дела](../tasks/index.md#taskKind)<br>→ Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) |
 
 ## Вариант вклада
 

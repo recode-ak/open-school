@@ -7,7 +7,7 @@ export type SchoolRole = 'MENTOR' | 'ORGANIZER';
 
 /** Источники субъекта: учётная запись, участник и роли по списку школы. */
 export type OpenSchoolSubjectSource = {
-  readonly account: UserView;
+  readonly account: Pick<UserView, 'uuid' | 'name' | 'nameSource' | 'timeZone'>;
   /** Нет — записи участника не заводили: ролей платформы нет, личка неизвестна. */
   readonly member?: MemberView | undefined;
   readonly school: readonly SchoolRole[];
@@ -27,8 +27,8 @@ type SubjectFacts = {
 /**
  * Человек в Open School — субъект `Caller` приложения (D-OS-24): собирает
  * ответы о правах и показе из учётной записи, участника и списка школы. Откуда
- * ответ, знает только `of`; мутаций нет. Telegram в нём нет: номер —
- * `user.getTelegramAddresses`, ник — `recognize` резолвера.
+ * ответ, знает только `of`; мутаций нет. Telegram в нём нет: номер
+ * и ник — в ответах `user`, субъект их не берёт.
  */
 export class OpenSchoolSubject {
   private constructor(

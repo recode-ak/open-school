@@ -4,24 +4,18 @@ import { UserArDef, UserView } from '../user.ar';
 import { UserErrors } from '../user.errors';
 import { UserState } from '../user.state';
 
-/**
- * Смена своей часовой зоны: субъект — сам человек, `allowAll` явно (чужую
- * запись не изменить по построению). Нет зоны во входе — сброс к зоне школы;
- * неизвестная зона отклоняется схемой входа.
- */
+/** Правится тот, от чьего имени вызов: сам человек или операция приложения от его имени. */
 export const SetTimeZoneUcDef = UseCaseDef.define({
   name: 'setTimeZone',
-  label: 'Сменить часовую зону',
+  label: 'Сменить часовой пояс',
   description:
-    'Человек задаёт свою часовую зону или сбрасывает её к зоне школы; та же зона состояние не меняет.',
+    'Человек задаёт свой часовой пояс; нет поля — «не задан», приложение берёт свой. Тот же пояс ничего не меняет. Система без человека — UNAUTHORIZED.',
+  visible: true,
   type: 'command',
   aggregate: UserArDef,
-  callers: ['user'],
-  visible: true,
+  callers: ['user', 'system'],
   policy: allowAll,
-  input: v.object({
-    timeZone: UserState.entries.timeZone,
-  }),
+  input: v.object({ timeZone: UserState.entries.timeZone }),
   output: UserView,
   errors: [UserErrors.NOT_FOUND],
 });

@@ -2,7 +2,7 @@ import type { OpenSchoolApp, OpenSchoolCallerResolver } from '@o-scl/assembly';
 import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import {
-  GetUserAccountUcDef,
+  GetUserByTelegramIdUcDef,
   UserModuleDef,
   type UserView,
 } from '@o-scl/domain/user/contract';
@@ -34,9 +34,8 @@ import { ForwardedStreamTopics } from './forwarded-stream-topics';
  */
 export type TestActor = UserCaller<OpenSchoolSubject>;
 
-/** Учётная запись человека мира; ник и личка — какими их знает резолвер. */
+/** Запись человека мира; личка — какой её знает резолвер. */
 export type TestAccount = UserView & {
-  readonly nick?: string;
   /** Нет — неизвестно: участник не заведён или бот о личке не знает. */
   readonly directChannel: ReturnType<OpenSchoolSubject['directChannel']>;
 };
@@ -76,8 +75,8 @@ export interface TestApp {
    */
   userByTelegramId(telegramId: number): Promise<TestActor>;
   /**
-   * Учётная запись человека, прочитанная от системы, рядом его ник и личка —
-   * от резолвера; незнакомый — `undefined`.
+   * Учётная запись человека, прочитанная от системы, рядом личка — от
+   * резолвера; незнакомый — `undefined`.
    */
   accountOf(telegramId: number): Promise<TestAccount | undefined>;
   /** Часы приложения: по ним идут модули, задания и экраны. */
@@ -191,11 +190,11 @@ export function assembleTestApp(
     },
     accountOf: async (telegramId) => {
       const trace = testTrace();
-      const { caller, nick } = await app.callers.recognize(telegramId, trace);
+      const caller = await app.callers.resolveByTelegramId(telegramId, trace);
       if (!(caller instanceof UserCaller)) return undefined;
       const account = await app.apiApp.dispatch(
         UserModuleDef,
-        GetUserAccountUcDef.command({ uuid: caller.user.uuid }),
+        GetUserByTelegramIdUcDef.command({ telegramId }),
         SYSTEM,
         trace,
       );
@@ -203,7 +202,6 @@ export function assembleTestApp(
       return {
         ...account.value,
         directChannel: caller.user.directChannel(),
-        ...(nick === undefined ? {} : { nick }),
       };
     },
     fixtures,

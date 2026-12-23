@@ -16,7 +16,7 @@
 
 - → Ведёт на экран: [Карточка потока](streamCard.md)
 - → Уведомляется событием: [Студент ушёл из группы студентов](../../open-school/stream/events.md#student/leftGroup)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - → Получатели из UC: [Получатели групповых уведомлений потока](../../open-school/stream/listStreamGroupRecipients.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 

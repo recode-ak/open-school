@@ -1,5 +1,4 @@
-import { UserAr, type UserState } from '@o-scl/domain/user';
-import type { UserView } from '@o-scl/domain/user/contract';
+import { UserAr, type UserState, type UserView } from '@o-scl/domain/user';
 import { type Identified, SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
@@ -25,14 +24,12 @@ export const userState = (overrides: Partial<UserState> = {}): UserState => ({
   ...overrides,
 });
 
-/** Ответ операций о записи: без Telegram, даты изменения и версии. */
-export const accountOf = ({
-  telegramId: _,
-  nick: _nick,
+/** Ответ операций о записи: человек целиком, без даты изменения и версии. */
+export const viewOf = ({
   updatedAt: _updatedAt,
   version: _version,
-  ...account
-}: UserState): UserView => account;
+  ...view
+}: UserState): UserView => view;
 
 /** Субъект вызова — сам человек. */
 export const asMember = new UserCaller(UserAr.restore(userState()));
@@ -69,7 +66,7 @@ export function makeEnv() {
   const asked = { byIds: [] as string[][] };
 
   users.findByTelegramId = async (telegramId: number) =>
-    rows().find((u) => u.telegram().telegramId === telegramId);
+    rows().find((u) => u.view().telegramId === telegramId);
   users.findByIds = async (ids: string[]) => {
     asked.byIds.push(ids);
     return rows()

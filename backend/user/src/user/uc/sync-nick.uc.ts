@@ -1,9 +1,8 @@
 import {
   SyncNickUcDef,
   type UserAr,
-  UserErrors,
   type UserModuleDef,
-} from '@o-scl/domain/user/contract';
+} from '@o-scl/domain/user';
 import { type Caller, type Identified, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
@@ -11,6 +10,7 @@ import {
   UseCaseFromDef,
 } from 'dmg-core/app';
 import type { UserDeps } from '../../user.module';
+import { OwnUser } from '../own-user';
 
 type Input = ParsedInputOf<typeof SyncNickUcDef>;
 
@@ -27,16 +27,13 @@ export class SyncNickUc extends UseCaseFromDef<
     super(SyncNickUcDef, deps, module);
   }
 
-  /** Субъект читается заново: устаревший снимок раннера не влияет на запись. */
-  protected async load(_: Input, caller: Caller<Identified>) {
-    const { uuid } = this.subject(caller);
-    const user = await this.resolve.users.findById(uuid);
-    return user ? ok({ user }) : UserErrors.NOT_FOUND.err({ uuid });
+  protected load(_: Input, caller: Caller<Identified>) {
+    return OwnUser.of(this.resolve.users, caller);
   }
 
   protected async execute({ nick }: Input, { user }: Loaded, uow: UnitOfWork) {
     user.syncNick(nick, this.now());
     uow.register(user, this.resolve.users);
-    return ok({});
+    return ok(user.view());
   }
 }

@@ -3,7 +3,7 @@ import {
   GetSameModulesUcDef,
 } from '@o-scl/domain/course/contract';
 import { GetStreamPresenceUcDef } from '@o-scl/domain/stream/contract';
-import { GetTelegramAddressesUcDef } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
   type InvitationMatchAnswer,
   type InvitationMatchQuestion,
@@ -104,7 +104,7 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
     return ok(answer);
   }
 
-  /** Раунд 2: спрашивает поток и адреса пользователей, если есть о чём. */
+  /** Раунд 2: спрашивает поток и людей, если есть о чём. */
   private async askReach(
     question: InvitationReachQuestion,
     caller: SystemCaller,
@@ -121,15 +121,15 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
       if (!stream.ok) return stream;
       answer = { ...answer, stream: stream.value };
     }
-    if (question.addresses) {
-      const addresses = await this.call(
-        GetTelegramAddressesUcDef,
-        question.addresses,
+    if (question.people) {
+      const people = await this.call(
+        GetUsersByIdsUcDef,
+        question.people,
         caller,
         trace,
       );
-      if (!addresses.ok) return addresses;
-      answer = { ...answer, addresses: addresses.value };
+      if (!people.ok) return people;
+      answer = { ...answer, people: people.value };
     }
     return ok(answer);
   }

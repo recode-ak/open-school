@@ -16,7 +16,7 @@
 
 - → Ведёт на экран: [💬 Отзывы потока](scopeReviews.md)
 - → Уведомляется событием: [Отзыв записан впервые](../../open-school/peer-review/events.md#review/created)
-- → Читает UC: [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства

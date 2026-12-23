@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { SetTimeZoneUc } from './set-time-zone.uc';
-import { MEMBER_ID, makeEnv, REQ, selfCaller, T1 } from './user-uc.fixture';
+import {
+  asSystem,
+  MEMBER_ID,
+  makeEnv,
+  REQ,
+  selfCaller,
+  T1,
+} from './user-uc.fixture';
 
 // Проводка: субъект из вызова, ветки Ar — в `user.ar.test.ts`. Приведение
 // регистра зоны — тест `TimeZoneVo` в kernel.
@@ -54,5 +61,14 @@ describe('SetTimeZoneUc', () => {
     );
 
     expect(error.payload).toEqual({ uuid: MEMBER_ID });
+  });
+
+  it('система без человека — UNAUTHORIZED, записи нет', async () => {
+    expectErr(
+      await uc().handle({ timeZone: 'Asia/Oral' }, asSystem, REQ),
+      'UNAUTHORIZED',
+    );
+
+    expect(env.users.saved).toEqual([]);
   });
 });

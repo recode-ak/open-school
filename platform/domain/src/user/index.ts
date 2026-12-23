@@ -1,8 +1,4 @@
-// Domain слой @o-scl/user
-export { GetUserUcDef } from './user/uc/get-user.uc';
-export { GetUserByTelegramIdUcDef } from './user/uc/get-user-by-telegram-id.uc';
-export { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
-export { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
-export * from './user/user.ar';
-export { UserErrors } from './user/user.errors';
+// Домен модуля user для своего пакета реализации (включая контракт).
+export * from './contract';
+export { type CreateUser, UserAr, UserArDef } from './user/user.ar';
 export * from './user/user.state';

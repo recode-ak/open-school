@@ -20,7 +20,7 @@ import {
   StudyStatusFields,
 } from '../../learning/shared/study-status-data';
 import { StudentOutcomeScreenDef } from '../../mentoring/set-student-outcome/student-outcome.screen';
-import { PersonVo } from '../../profile/shared/person-data';
+import { NamedPersonVo } from '../../profile/shared/person-data';
 import { ProfileAuthoringScreenDef } from '../../profile/shared/profile-authoring.screen';
 import { ProfileMentoringScreenDef } from '../../profile/shared/profile-mentoring.screen';
 import { ProfileReviewsScreenDef } from '../../profile/shared/profile-reviews.screen';
@@ -65,7 +65,10 @@ const userOf = (i: number): string =>
   `00000000-0000-4000-8000-0000000d${String(i).padStart(4, '0')}`;
 
 /** Человек в блоке студента примеров: имя задано. */
-const personOf = (i: number, fields: Partial<PersonVo> = {}): PersonVo => ({
+const personOf = (
+  i: number,
+  fields: Partial<NamedPersonVo> = {},
+): NamedPersonVo => ({
   uuid: userOf(i),
   name: 'Алия Сеитова',
   nameSource: 'given',
@@ -303,7 +306,7 @@ export const StudentCardScreenDef = ScreenDef.define({
             'Отзывов о студенте за этот поток в роли студента; чтение отказало — 0',
           ),
           person: v.pipe(
-            v.optional(PersonVo),
+            v.optional(NamedPersonVo),
             v.description(
               'Человек (вход А); профиль не прочитан или вход Б — поля нет',
             ),

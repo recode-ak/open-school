@@ -1,9 +1,4 @@
 import { ModuleDef } from 'dmg-core';
-import { GetMyAccountUcDef } from './user/uc/get-my-account.uc';
-import { GetTelegramAddressesUcDef } from './user/uc/get-telegram-addresses.uc';
-import { GetTelegramNicksUcDef } from './user/uc/get-telegram-nicks.uc';
-import { GetUserUcDef } from './user/uc/get-user.uc';
-import { GetUserAccountUcDef } from './user/uc/get-user-account.uc';
 import { GetUserByTelegramIdUcDef } from './user/uc/get-user-by-telegram-id.uc';
 import { GetUsersByIdsUcDef } from './user/uc/get-users-by-ids.uc';
 import { RegisterByTelegramUcDef } from './user/uc/register-by-telegram.uc';
@@ -20,17 +15,12 @@ export const UserModuleDef = ModuleDef.define({
   name: 'user',
   label: 'Пользователи',
   description:
-    'Учётные записи пользователей: кто этот человек и как он входит.',
+    'Кто этот человек: uuid, имя, Telegram, часовой пояс. Ролей и прав здесь нет — их ведёт приложение.',
   dependsOn: [],
   aggregates: [UserArDef],
   useCases: [
-    GetTelegramAddressesUcDef,
-    GetTelegramNicksUcDef,
-    GetMyAccountUcDef,
-    GetUserUcDef,
-    GetUserAccountUcDef,
-    GetUserByTelegramIdUcDef,
     GetUsersByIdsUcDef,
+    GetUserByTelegramIdUcDef,
     RegisterByTelegramUcDef,
     RenameUserUcDef,
     SetTimeZoneUcDef,

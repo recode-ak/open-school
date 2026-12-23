@@ -28,11 +28,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef, TaskEvents } from '@o-scl/domain/task/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
 import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
 import { type AnyUseCaseDef, type OutputOf, ok, UserCaller } from 'dmg-core';
@@ -97,39 +93,21 @@ const reply = <U extends AnyUseCaseDef>(
   kit.ucs.answer(uc, () => ok(value));
 };
 
-/** Человек мира: профиль и ник в Telegram — ника может не быть. */
-type PersonSeed = {
-  readonly profile: UserPublicView;
-  readonly nick?: string;
-};
-
-const personOf = (uuid: string, name: string, nick?: string): PersonSeed => ({
-  profile: { uuid, name, createdAt: NOW - 90 * DAY },
+const personOf = (uuid: string, name: string, nick?: string): UserView => ({
+  uuid,
+  name,
+  telegramId: 100_000_001,
   ...(nick === undefined ? {} : { nick }),
+  createdAt: NOW - 90 * DAY,
 });
 
 /**
- * Люди мира отвечают тремя чтениями, как домен: профили — `getUsersByIds`,
- * ники тех, о ком спросили, — `getTelegramNicks`; личка бота открыта у всех —
- * `listClosedChannels` пуст.
+ * Люди мира отвечают двумя чтениями, как домен: люди с никами —
+ * `getUsersByIds`; личка бота открыта у всех — `listClosedChannels` пуст.
  */
-const replyPeople = (kit: RuntimeKit, people: readonly PersonSeed[]): void => {
-  reply(
-    kit,
-    GetUsersByIdsUcDef,
-    people.map((person) => person.profile),
-  );
+const replyPeople = (kit: RuntimeKit, people: readonly UserView[]): void => {
+  reply(kit, GetUsersByIdsUcDef, { users: [...people], unavailable: [] });
   reply(kit, ListClosedChannelsUcDef, { userIds: [] });
-  kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
-    const { userIds } = call.input as { userIds: readonly string[] };
-    return ok({
-      nicks: people.flatMap(({ profile, nick }) =>
-        nick === undefined || !userIds.includes(profile.uuid)
-          ? []
-          : [{ userId: profile.uuid, nick }],
-      ),
-    });
-  });
 };
 
 /** Идущий поток мира: так его отдаёт `getStream`. */

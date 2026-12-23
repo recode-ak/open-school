@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - ← Включает: [Моя учёба](myStudy.md), [Прогресс студента](viewStudentProgress.md)
 - ← Ведёт на экран: [📊 Мой прогресс](studyHub.md#toProgress), [⬅️ К студенту](../mentoring/studentHistory.md#toStudent), [📊 Прогресс](../streams/studentCard.md#progress)
 

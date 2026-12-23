@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md), [Анкета подавшего заявку](../../open-school/wish/getRequestQuestionnaire.md)
+- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md), [Анкета подавшего заявку](../../open-school/wish/getRequestQuestionnaire.md)
 - ← Включает: [Анкета подавшего заявку](viewRequestQuestionnaire.md)
 - ← Ведёт на экран: [📝 Анкета](index.md#enrollmentRequestTask/questionnaire)
 

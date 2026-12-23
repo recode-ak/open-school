@@ -187,7 +187,7 @@ describe('UserAr.syncNick', () => {
 });
 
 describe('UserAr.view', () => {
-  it('учётная запись — без номера и ника Telegram, даты изменения и версии', () => {
+  it('человек целиком — без даты изменения и версии', () => {
     const user = UserAr.restore(
       stored({
         nick: 'ivan',
@@ -200,6 +200,8 @@ describe('UserAr.view', () => {
       uuid: USER,
       name: 'Иван',
       nameSource: 'given',
+      telegramId: 123,
+      nick: 'ivan',
       timeZone: 'Asia/Oral',
       createdAt: T0,
     });
@@ -209,47 +211,7 @@ describe('UserAr.view', () => {
     expect(UserAr.restore(stored()).view()).toStrictEqual({
       uuid: USER,
       name: 'Иван',
-      createdAt: T0,
-    });
-  });
-});
-
-describe('UserAr.telegram', () => {
-  it('номер и ник — и больше ничего о человеке', () => {
-    const user = UserAr.restore(stored({ nick: 'ivan' }));
-
-    expect(user.telegram()).toStrictEqual({ telegramId: 123, nick: 'ivan' });
-  });
-
-  it('ника нет — нет и ключа', () => {
-    expect(UserAr.restore(stored()).telegram()).toStrictEqual({
       telegramId: 123,
-    });
-  });
-});
-
-describe('UserAr.publicView', () => {
-  it('чужим — только поля показа: Telegram и зоны нет', () => {
-    const user = UserAr.restore(
-      stored({
-        nick: 'ivan',
-        timeZone: 'Asia/Oral',
-        nameSource: 'given',
-      }),
-    );
-
-    expect(user.publicView()).toStrictEqual({
-      uuid: USER,
-      name: 'Иван',
-      nameSource: 'given',
-      createdAt: T0,
-    });
-  });
-
-  it('нет источника имени — нет и ключа', () => {
-    expect(UserAr.restore(stored()).publicView()).toStrictEqual({
-      uuid: USER,
-      name: 'Иван',
       createdAt: T0,
     });
   });

@@ -3,7 +3,7 @@ import {
   type UserAr,
   UserErrors,
   type UserModuleDef,
-} from '@o-scl/domain/user/contract';
+} from '@o-scl/domain/user';
 import { type Identified, ok } from 'dmg-core';
 import { type ParsedInputOf, UseCaseFromDef } from 'dmg-core/app';
 import type { UserDeps } from '../../user.module';
@@ -31,10 +31,6 @@ export class GetUserByTelegramIdUc extends UseCaseFromDef<
   }
 
   protected async execute(_: Input, { user }: Loaded) {
-    const { nick } = user.telegram();
-    return ok({
-      account: user.view(),
-      ...(nick === undefined ? {} : { nick }),
-    });
+    return ok(user.view());
   }
 }

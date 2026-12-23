@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/user/registerByTelegram`
 
-Человек с этим telegramId: заведён — он же, без изменений; нет — новый с именем из Telegram (непригодное или пустое — «Без имени») и необязательным ником.
+Человек с этим номером: есть — он же, без изменений; нет — новый. Непригодное или пустое имя становится «Без имени». Повтор и одновременный второй запрос получают того же человека.
 
 Код: `platform/domain/src/user/user/uc/register-by-telegram.uc.ts`, `backend/user/src/user/uc/register-by-telegram.uc.ts`
 
@@ -22,8 +22,8 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `telegramId` | integer | да | telegramId пользователя |
-| `name` | string | нет | Имя из Telegram как есть; непригодное или пустое — имя по умолчанию |
+| `telegramId` | integer | да | Номер Telegram человека |
+| `name` | string | нет | Имя из Telegram как есть |
 | `nick` | string | нет | Ник в Telegram |
 
 ### `output`
@@ -31,7 +31,9 @@
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
 | `uuid` | string (uuid) | да | Идентификатор сущности |
-| `name` | string | да | Имя пользователя |
+| `name` | string | да | Имя человека |
 | `nameSource` | "default" \| "given" | нет | Источник имени: default — имя по умолчанию, временное; given — задано самим человеком. Нет поля — имя из Telegram, пригодное |
+| `telegramId` | integer | да | Номер Telegram человека |
+| `nick` | string | нет | Ник в Telegram |
 | `timeZone` | string | нет | Часовая зона (имя IANA) |
 | `createdAt` | integer | да | Время создания |

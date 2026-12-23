@@ -16,7 +16,7 @@
 
 - → Ведёт на экран: [👤 Профиль](../profile/profile.md)
 - → Уведомляется событием: [Ментору: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseReported)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
 - → Получатели из UC: [Ментор потока](../../open-school/stream/listStreamMentors.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 

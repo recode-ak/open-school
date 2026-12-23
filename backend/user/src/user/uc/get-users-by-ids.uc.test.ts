@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import type { UserState } from '@o-scl/domain/user';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
-import { expectErr, expectOk } from 'dmg-core/testing';
+import { expectOk } from 'dmg-core/testing';
 import { GetUsersByIdsUc } from './get-users-by-ids.uc';
 import {
   asMember,
@@ -12,22 +11,17 @@ import {
   REQ,
   THIRD_ID,
   userState,
+  viewOf,
 } from './user-uc.fixture';
 
-// Перенос `api/user/get-users-by-ids-uc.test.ts` (5 → 4: «возвращает всех»
-// слилось с порядком). Порог 100 — граница схемы входа Def. Ответ — публичный
-// вид: записи фикстур без ника, источника имени и канала.
+// Ответ — человек целиком; `unavailable` заполняет подключение к сервису, у
+// своего модуля он пуст.
 
 let env: ReturnType<typeof makeEnv>;
 const uc = () => new GetUsersByIdsUc(env.deps, UserModuleDef);
 const ivan = userState({ name: 'Иван' });
 const maria = userState({ uuid: OTHER_ID, name: 'Мария', telegramId: 222 });
 const nina = userState({ uuid: THIRD_ID, name: 'Нина', telegramId: 333 });
-const shown = ({ uuid, name, createdAt }: UserState) => ({
-  uuid,
-  name,
-  createdAt,
-});
 
 beforeEach(() => {
   env = makeEnv();
@@ -35,44 +29,41 @@ beforeEach(() => {
 });
 
 describe('GetUsersByIdsUc', () => {
-  it('пустой вход — пустой список, репозиторий не спрашивается', async () => {
-    expect(expectOk(await uc().handle({ userIds: [] }, asMember, REQ))).toEqual(
-      [],
-    );
-    expect(env.asked.byIds).toEqual([]);
-  });
-
-  it('порядок запроса и дедуп: повтор uuid не удваивает карточку', async () => {
+  it('порядок запроса и дедуп: повтор uuid не удваивает человека', async () => {
+    // Фейк отдаёт записи в обратном порядке: порядок входа держит операция.
     const res = await uc().handle(
       { userIds: [OTHER_ID, MEMBER_ID, OTHER_ID, THIRD_ID] },
       asMember,
       REQ,
     );
 
-    expect(expectOk(res)).toEqual([maria, ivan, nina].map(shown));
+    expect(expectOk(res)).toEqual({
+      users: [maria, ivan, nina].map(viewOf),
+      unavailable: [],
+    });
     expect(env.asked.byIds).toEqual([[OTHER_ID, MEMBER_ID, THIRD_ID]]);
   });
 
-  it('часть не найдена — вернулись найденные, пропуск — warn в журнале', async () => {
+  it('неизвестного нет ни в users, ни в unavailable', async () => {
     const res = await uc().handle(
       { userIds: [MEMBER_ID, MISSING_ID] },
       asMember,
       REQ,
     );
 
-    expect(expectOk(res)).toEqual([shown(ivan)]);
-    const warns = env.logs.filter((r) => r.level === 'warn');
-    expect(warns).toHaveLength(1);
-    expect(warns[0]?.source).toBe('user');
+    expect(expectOk(res)).toEqual({ users: [viewOf(ivan)], unavailable: [] });
   });
 
-  it('больше 100 идентификаторов — INPUT_VALIDATION, репозиторий не спрашивается', async () => {
-    const userIds = Array.from({ length: 101 }, () => crypto.randomUUID());
+  it('больше 100 идентификаторов — ответ одним запросом к репозиторию', async () => {
+    const strangers = Array.from({ length: 100 }, () => crypto.randomUUID());
 
-    expectErr(
-      await uc().handle({ userIds }, asMember, REQ),
-      'INPUT_VALIDATION',
+    const res = await uc().handle(
+      { userIds: [...strangers, MEMBER_ID] },
+      asMember,
+      REQ,
     );
-    expect(env.asked.byIds).toEqual([]);
+
+    expect(expectOk(res).users).toEqual([viewOf(ivan)]);
+    expect(env.asked.byIds).toHaveLength(1);
   });
 });

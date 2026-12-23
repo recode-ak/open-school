@@ -9,10 +9,7 @@ import {
   StreamEvents,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramAddressesUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
 import {
   WishEvents,
   WishModuleDef,
@@ -70,13 +67,19 @@ function courseAnswers(startingCourseIds: string[]) {
 const streamExists = (exists: boolean) =>
   streams.answer(GetStreamPresenceUcDef, () => ok({ exists }));
 
-/** Ответ пользователей: адреса есть только у перечисленных. */
-const addressed = (...userIds: string[]) =>
-  users.answer(GetTelegramAddressesUcDef, (input) =>
+/** Ответ пользователей: известны только перечисленные. */
+const knownUsers = (...userIds: string[]) =>
+  users.answer(GetUsersByIdsUcDef, (input) =>
     ok({
-      addresses: input.userIds
+      users: input.userIds
         .filter((id) => userIds.includes(id))
-        .map((userId) => ({ userId, telegramId: TELEGRAM })),
+        .map((uuid) => ({
+          uuid,
+          name: 'Иван',
+          telegramId: TELEGRAM,
+          createdAt: CREATED,
+        })),
+      unavailable: [],
     }),
   );
 
@@ -87,7 +90,7 @@ beforeEach(() => {
   users = new StubFacade(UserModuleDef);
   courseAnswers([]);
   streamExists(true);
-  addressed(USER);
+  knownUsers(USER);
   ctx = testAppContext();
 });
 
@@ -163,7 +166,7 @@ describe('InviteWishersEr — course-желания', () => {
     });
   });
 
-  it('цель не совпала — желание не зовётся, поток и адреса не спрашиваются', async () => {
+  it('цель не совпала — желание не зовётся, поток и люди не спрашиваются', async () => {
     seed(courseWish('expressed'));
 
     expectOk(await makeEr().handle(created()));
@@ -213,7 +216,7 @@ describe('InviteWishersEr — module-желания', () => {
       'getCoursesStartingWithModule',
       'getSameModules',
       'getStreamPresence',
-      'getTelegramAddresses',
+      'getUsersByIds',
     ]);
   });
 });
@@ -227,7 +230,7 @@ describe('InviteWishersEr — кого приглашать', () => {
 });
 
 describe('InviteWishersEr — поток и адресаты', () => {
-  it('у адресата нет telegramId — пропуск с предупреждением, остальные приглашены', async () => {
+  it('адресат неизвестен — пропуск с предупреждением, остальные приглашены', async () => {
     const reachable = moduleWish('expressed', MODULE, USER);
     seed(reachable, moduleWish('expressed', MODULE, OTHER_USER));
 
@@ -271,9 +274,7 @@ describe('InviteWishersEr — отказ других модулей', () => {
 describe('InviteWishersEr — отказ пользователей', () => {
   it('отказ пользователей → ошибка, ничего не опубликовано', async () => {
     seed(moduleWish('expressed'));
-    users.answer(GetTelegramAddressesUcDef, () =>
-      CoreErrors.SERVER_INTERNAL.err(),
-    );
+    users.answer(GetUsersByIdsUcDef, () => CoreErrors.SERVER_INTERNAL.err());
 
     expectErr(await makeEr().handle(created()), 'SERVER_INTERNAL');
 
