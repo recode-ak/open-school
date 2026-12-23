@@ -1,6 +1,6 @@
 import { STUDENT_GROUP_KEY } from '@o-scl/domain/stream/contract';
 import { OpenSchoolUiSetDef } from '@o-scl/ui';
-import { type Identified, ok } from 'dmg-core';
+import type { Identified } from 'dmg-core';
 import type { UiObserver } from 'dmg-ui';
 import {
   type ChatCommunitySpec,
@@ -110,12 +110,6 @@ export class OpenSchoolBot {
     // `LoggedUiObserver` дал бы вторую строку. Наблюдатель сборки (тесты) —
     // по-прежнему видит его записи.
     const notifierObserver: UiObserver = spec.observer ?? { record: () => {} };
-    const callers = {
-      resolve: async (
-        uuid: string,
-        trace: Parameters<typeof app.callers.resolve>[1],
-      ) => ok(await app.callers.resolve(uuid, trace)),
-    };
     this.conversations = new Conversations({
       app: OpenSchoolBotUiAppDef,
       codes,
@@ -127,7 +121,7 @@ export class OpenSchoolBot {
       logger,
       people: (sender) => people.uuidOf(sender),
       peers: (uuid) => people.peerOf(uuid),
-      callers,
+      callers: app.callers,
       places,
       texts: OPEN_SCHOOL_BOT_TEXTS,
       start: new TelegramEntryTable(OPEN_SCHOOL_BOT_ENTRY_POINTS).start(),
@@ -158,7 +152,7 @@ export class OpenSchoolBot {
       app: OpenSchoolBotUiAppDef,
       codes,
       dispatch,
-      callers,
+      callers: app.callers,
       people: places,
       delivery: this.conversations,
       observer: notifierObserver,
@@ -190,11 +184,17 @@ export class OpenSchoolBot {
       channel,
       logger,
       bot: spec.bot,
+      messenger,
     });
     this.guard = new StudentGroupGuard({
       callers: app.callers,
       messenger,
-      organizers: new SchoolOrganizers({ api: app.apiApp, people, channel }),
+      organizers: new SchoolOrganizers({
+        api: app.apiApp,
+        people,
+        channel,
+        logger,
+      }),
       studentGroup,
       bot: spec.bot,
       channel,
@@ -242,13 +242,14 @@ export class OpenSchoolBot {
 
   /**
    * Один апдейт Telegram: заглушка кнопок прежнего механизма, личное
-   * обращение человека (регистрация, сверка), сторож группы студентов, затем
-   * приём; не бросает, сбой — запись без данных.
+   * обращение человека (регистрация, сверка; сервис людей молчит — «попробуй
+   * позже»), сторож группы студентов, затем приём; не бросает, сбой — запись
+   * без данных.
    */
   async receive(update: unknown): Promise<void> {
     try {
       const seen = await this.stale.intercept(update);
-      await this.guests.register(seen);
+      if (!(await this.guests.register(seen))) return;
       if (!(await this.guard.admits(seen))) return;
       await this.telegram.receive(seen);
     } catch (error) {

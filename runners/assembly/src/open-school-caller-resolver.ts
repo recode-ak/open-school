@@ -13,14 +13,18 @@ import {
   type UserView,
 } from '@o-scl/domain/user/contract';
 import {
+  CoreErrors,
   GuestCaller,
   type Identified,
   type OperationRef,
+  ok,
   type PersonCaller,
+  type Result,
   SystemCaller,
   UserCaller,
 } from 'dmg-core';
 import type { ApiApp, Trace } from 'dmg-core/app';
+import type { UsersUnavailable } from 'open-users/connect';
 import type { SchoolRoster } from './school/school-roster';
 
 /**
@@ -33,12 +37,16 @@ const RESOLVER: OperationRef = {
   name: 'resolveCaller',
 };
 
+/** Кто пришёл; отказ — сервис людей молчит, а в копии человека нет. */
+type Recognized = Result<PersonCaller<OpenSchoolSubject>, UsersUnavailable>;
+
 /**
  * Резолвер `Caller` приложения: идентичность из транспорта →
  * человек на входе. Пользователя читает модуль `user`, участника — `member`,
  * оба от системы; субъект — `OpenSchoolSubject` (D-OS-24) из них и списка
  * школы, в обоих входах. Нет идентичности или пользователя нет — гость;
- * участника нет — человек без ролей платформы. Прочий отказ UC — исключение
+ * участника нет — человек без ролей платформы. Сервис людей молчит — отказ
+ * `SERVICE_UNAVAILABLE`, а не гость. Прочий отказ UC — исключение
  * (ERR-01): тихий гость или человек без роли спрятал бы дефект транспорта,
  * данных или конфигурации за отказом в правах.
  */
@@ -50,22 +58,21 @@ export class OpenSchoolCallerResolver {
     private readonly roster: SchoolRoster,
   ) {}
 
-  async resolve(
-    uuid: string | undefined,
-    trace: Trace,
-  ): Promise<PersonCaller<OpenSchoolSubject>> {
-    if (uuid === undefined) return new GuestCaller();
+  async resolve(uuid: string | undefined, trace: Trace): Promise<Recognized> {
+    if (uuid === undefined) return ok(new GuestCaller());
     const res = await this.api.dispatch(
       UserModuleDef,
       GetUsersByIdsUcDef.command({ userIds: [uuid] }),
       this.system,
       trace,
     );
-    if (!res.ok) throw this.fault(GetUsersByIdsUcDef.name, res.error);
-    const known = res.value.users.find((user) => user.uuid === uuid);
-    return known === undefined
-      ? new GuestCaller()
-      : new UserCaller(await this.subjectOf(known, trace));
+    if (!res.ok) return this.refusal(GetUsersByIdsUcDef.name, res.error);
+    const { users, unavailable } = res.value;
+    const known = users.find((user) => user.uuid === uuid);
+    if (known !== undefined) return ok(await this.known(known, trace));
+    return unavailable.includes(uuid)
+      ? this.unavailable()
+      : ok(new GuestCaller());
   }
 
   /**
@@ -75,18 +82,24 @@ export class OpenSchoolCallerResolver {
   async resolveByTelegramId(
     telegramId: number,
     trace: Trace,
-  ): Promise<PersonCaller<OpenSchoolSubject>> {
+  ): Promise<Recognized> {
     const res = await this.api.dispatch(
       UserModuleDef,
       GetUserByTelegramIdUcDef.command({ telegramId }),
       this.system,
       trace,
     );
-    if (res.ok) return new UserCaller(await this.subjectOf(res.value, trace));
-    if (res.error.code === UserErrors.TELEGRAM_NOT_FOUND.code) {
-      return new GuestCaller();
-    }
-    throw this.fault(GetUserByTelegramIdUcDef.name, res.error);
+    if (res.ok) return ok(await this.known(res.value, trace));
+    return res.error.code === UserErrors.TELEGRAM_NOT_FOUND.code
+      ? ok(new GuestCaller())
+      : this.refusal(GetUserByTelegramIdUcDef.name, res.error);
+  }
+
+  private async known(
+    account: UserView,
+    trace: Trace,
+  ): Promise<PersonCaller<OpenSchoolSubject>> {
+    return new UserCaller(await this.subjectOf(account, trace));
   }
 
   /**
@@ -119,8 +132,15 @@ export class OpenSchoolCallerResolver {
     );
   }
 
-  /** Отказ чтения пользователя, который не значит «такого нет». */
-  private fault(uc: string, error: { readonly code: string }): Error {
-    return new Error(`Резолвер Caller: user.${uc} вернул ${error.code}`);
+  /** Отказ чтения пользователя, который не значит «такого нет»; не сбой сервиса — исключение. */
+  private refusal(uc: string, error: { readonly code: string }) {
+    if (error.code === CoreErrors.SERVICE_UNAVAILABLE.code) {
+      return this.unavailable();
+    }
+    throw new Error(`Резолвер Caller: user.${uc} вернул ${error.code}`);
+  }
+
+  private unavailable() {
+    return CoreErrors.SERVICE_UNAVAILABLE.err({ service: UserModuleDef.name });
   }
 }

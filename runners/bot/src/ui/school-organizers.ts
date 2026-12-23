@@ -18,7 +18,8 @@ const FROM: OperationRef = {
  * Организаторы школы как адресаты Telegram: список из сборки (query
  * `listSchoolOrganizers` от системы, тот же источник, что у уведомлений)
  * в id личных чатов. Организатор без профиля или без Telegram пропускается,
- * повторы убираются, порядок — как в сборке. Отказ запроса — пусто.
+ * повторы убираются, порядок — как в сборке. Отказ запроса — пусто. Номер не
+ * прочитан (сервис людей молчит) — запись в лог, остальным сообщение уйдёт.
  */
 export class SchoolOrganizers {
   private readonly system = new SystemCaller(FROM);
@@ -27,7 +28,7 @@ export class SchoolOrganizers {
 
   /** id личных чатов организаторов строками. */
   async peers(): Promise<string[]> {
-    const { api, people, channel } = this.spec;
+    const { api, channel } = this.spec;
     const result = await api.dispatch(
       StreamModuleDef,
       ListSchoolOrganizersUcDef.command({}),
@@ -40,9 +41,20 @@ export class SchoolOrganizers {
     if (!result.ok) return [];
     const peers = new Set<string>();
     for (const { userId } of result.value) {
-      const peer = await people.peerOf(userId);
+      const peer = await this.peerOf(userId);
       if (peer !== undefined) peers.add(peer);
     }
     return [...peers];
+  }
+
+  private async peerOf(userId: string): Promise<string | undefined> {
+    try {
+      return await this.spec.people.peerOf(userId);
+    } catch (error) {
+      this.spec.logger.error('SchoolOrganizers', 'организатор пропущен', {
+        error: error instanceof Error ? error.name : typeof error,
+      });
+      return undefined;
+    }
   }
 }

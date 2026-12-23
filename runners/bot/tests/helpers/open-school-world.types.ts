@@ -26,6 +26,11 @@ export type SchoolWorldOptions = {
   readonly at?: Timestamp;
   /** Люди теста, которых нет в мире данных: незнакомцы и новички. */
   readonly guests?: Readonly<Record<string, TelegramPersonData>>;
+  /**
+   * Сервис людей молчит: адрес есть, порт закрыт. Копия бота готова — в ней все
+   * люди мира, кроме ключей `missing`.
+   */
+  readonly silent?: { readonly missing: readonly string[] };
   /** Администраторы `/log_level`. */
   readonly adminTelegramIds?: readonly number[];
   /** Dev-аккаунт (`DevMode`): `/persona` и `/clock`; человек мира с этим id — в `guests`. */

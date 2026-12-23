@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { SetTimeZoneUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
+import { CoreErrors } from 'dmg-core';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
 import { OPEN_SCHOOL_BOT_LOCALE } from './open-school-bot.const';
@@ -61,6 +62,22 @@ describe('SchoolPersonPlaces', () => {
 
   test('человека нет (гость) — зона школы, язык тот же', async () => {
     expect(await places().place(UNKNOWN_UUID, testTrace())).toEqual({
+      locale: OPEN_SCHOOL_BOT_LOCALE,
+      timeZone: TEST_SCHOOL.timeZone,
+    });
+  });
+
+  test('человек недоступен — зона школы: отказ экрана даст его чтение, а не место', async () => {
+    const silent = new SchoolPersonPlaces({
+      callers: {
+        resolve: async () =>
+          CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'user' }),
+      },
+      timeZone: TEST_SCHOOL.timeZone,
+      locale: OPEN_SCHOOL_BOT_LOCALE,
+    });
+
+    expect(await silent.place(UNKNOWN_UUID, testTrace())).toEqual({
       locale: OPEN_SCHOOL_BOT_LOCALE,
       timeZone: TEST_SCHOOL.timeZone,
     });

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import {
   GetQuestionnairesByUserUcDef,
@@ -35,6 +35,10 @@ const create = async (files: Readonly<Record<string, unknown>>) => {
 };
 
 describe('ScriptApp.create', () => {
+  afterEach(() => {
+    delete process.env.USERS_URL;
+  });
+
   test('модератор — приложение работает от его имени', async () => {
     const app = await create({
       [PEOPLE]: [NUR],
@@ -75,6 +79,14 @@ describe('ScriptApp.create', () => {
   test('человек есть, но не модератор — отказ', async () => {
     await expect(create({ [PEOPLE]: [NUR], [MEMBERS]: [] })).rejects.toThrow(
       'не модератор',
+    );
+  });
+
+  test('сервис людей молчит — отказ с его кодом, а не «не найден»', async () => {
+    process.env.USERS_URL = 'http://127.0.0.1:9';
+
+    await expect(create({ [MEMBERS]: [MODERATOR] })).rejects.toThrow(
+      'SERVICE_UNAVAILABLE',
     );
   });
 

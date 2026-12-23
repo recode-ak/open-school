@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { TempDir, testTrace } from 'dmg-core/testing';
+import { expectOk, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
@@ -84,7 +84,9 @@ describe('OpenSchoolApp: список школы из сборки', () => {
     await Bun.write(join(tmp.path, 'members', 'members.json'), '[]');
     const app = appWith({ mentors: [listed] });
 
-    const subject = (await app.callers.resolve(listed, testTrace())).subject();
+    const subject = expectOk(
+      await app.callers.resolve(listed, testTrace()),
+    ).subject();
 
     expect(subject?.isSchoolMentor()).toBe(true);
   });

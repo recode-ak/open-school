@@ -53,6 +53,17 @@ describe('StreamStudentCard — данные', () => {
     expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1' }));
   });
 
+  test('сервис людей молчит — данные без имени, уведомление уходит', async () => {
+    const stub = stubOf().answer(
+      GetUsersByIdsUcDef,
+      CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'user' }),
+    );
+
+    const result = await StreamStudentCard.data(stub.read, payload);
+
+    expect(result).toStrictEqual(ok({ streamTitle: 'Поток 1' }));
+  });
+
   test('отказ getStream — отказ загрузки, уведомления нет', async () => {
     const refused = StreamErrors.NOT_FOUND.make({ streamId: STREAM });
     const stub = stubOf().answer(GetStreamUcDef, err(refused));

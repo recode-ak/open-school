@@ -11,7 +11,7 @@ import {
   ListGroupOutsidersUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { TempDir, testTrace, testUuid } from 'dmg-core/testing';
+import { expectOk, TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import { usersSource } from '../src/users-source';
 import { SettlingApps } from './settling-apps';
@@ -137,8 +137,13 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     tmp.dispose();
   });
 
-  const callerOf = (who: Who) =>
-    app.callers.resolve(who === 'гость' ? undefined : uuidOf(who), testTrace());
+  const callerOf = async (who: Who) =>
+    expectOk(
+      await app.callers.resolve(
+        who === 'гость' ? undefined : uuidOf(who),
+        testTrace(),
+      ),
+    );
 
   const getStep = async (stepId: string, who: Who) =>
     app.apiApp.dispatch(

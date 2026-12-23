@@ -4,6 +4,11 @@ import {
   MemberModuleDef,
   SetDirectChannelUcDef,
 } from '@o-scl/domain/member/contract';
+import {
+  RegisterByTelegramUcDef,
+  UserModuleDef,
+} from '@o-scl/domain/user/contract';
+import { CoreErrors, SystemCaller } from 'dmg-core';
 import { expectOk, MemoryLogger, testTrace } from 'dmg-core/testing';
 import { TelegramMessenger } from 'dmg-ui/tg-bot';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
@@ -119,6 +124,30 @@ describe('StudentGroupGuard', () => {
         actor,
         testTrace(),
       ),
+    );
+  };
+
+  /**
+   * Человек пришёл через другого бота: сервис его знает, боту школы он не
+   * писал — записи участника нет.
+   */
+  const cameElsewhere = async (telegramId: number) => {
+    expectOk(
+      await app.apiApp.dispatch(
+        UserModuleDef,
+        RegisterByTelegramUcDef.command({ telegramId, name: 'Аскар' }),
+        new SystemCaller({ kind: 'app', module: 'polis', name: 'visitors' }),
+        testTrace(),
+      ),
+    );
+  };
+
+  /** Сервис людей молчит, а в копии `silent` нет. */
+  const unavailable = (silent: number) => {
+    lookup.mockImplementation(async (telegramId, trace) =>
+      telegramId === silent
+        ? CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'user' })
+        : app.callers.resolveByTelegramId(telegramId, trace),
     );
   };
 
@@ -521,6 +550,82 @@ describe('StudentGroupGuard', () => {
         expect(exclusions('banChatMember')).toHaveLength(1);
       },
     );
+  });
+
+  describe('известен сервису людей, но боту школы не писал — без аккаунта', () => {
+    beforeEach(() => cameElsewhere(STRANGER));
+
+    test('заявка — отклонена с тем же сообщением, что у незнакомого', async () => {
+      const admitted = await guard().admits(requestedBy(STRANGER));
+
+      expect(admitted).toBe(false);
+      expect(decisions('declineChatJoinRequest')).toHaveLength(1);
+      expect(textsOf(REQUEST_CHAT)[0]).toMatch(/ещё нет аккаунта/);
+    });
+
+    test('вошёл сам — убран, организаторы знают', async () => {
+      const admitted = await guard().admits(joinedAs(STRANGER, STRANGER));
+
+      expect(admitted).toBe(false);
+      expect(exclusions('banChatMember')).toHaveLength(1);
+      expect(sentChats()).toEqual(ORGANIZERS.map(Number));
+    });
+
+    test('добавил другого — ему не пишем, пишем организаторам', async () => {
+      await cameElsewhere(OTHER_STRANGER);
+
+      await guard().admits(joinedAs(STRANGER, OTHER_STRANGER));
+
+      expect(sentChats()).toEqual(ORGANIZERS.map(Number));
+    });
+
+    test('написал боту школы — запись участника есть, заявка и вход проходят', async () => {
+      const actor = await app.userByTelegramId(STRANGER);
+      expectOk(
+        await app.apiApp.dispatch(
+          MemberModuleDef,
+          SetDirectChannelUcDef.command({ directChannel: 'open' }),
+          actor,
+          testTrace(),
+        ),
+      );
+
+      expect(await guard().admits(requestedBy(STRANGER))).toBe(true);
+      expect(await guard().admits(joinedAs(STRANGER, STRANGER))).toBe(true);
+      expect(api.journal).toEqual([]);
+    });
+  });
+
+  describe('человек недоступен: сервис людей молчит', () => {
+    test.each([
+      ['заявка', () => requestedBy(STRANGER)],
+      ['вступление', () => joinedAs(STRANGER, STRANGER)],
+    ])(
+      '%s — никого не трогаем: Bot API не тронут, error с кодом без данных, апдейт дальше не идёт',
+      async (_, make) => {
+        unavailable(STRANGER);
+
+        const admitted = await guard().admits(make());
+
+        expect(admitted).toBe(false);
+        expect(api.journal).toEqual([]);
+        expect(errors()).toHaveLength(1);
+        expect(JSON.stringify(errors())).toContain('SERVICE_UNAVAILABLE');
+        expectNoPersonalData();
+      },
+    );
+
+    test('недоступен добавивший — вошедший без аккаунта убран, пишем организаторам', async () => {
+      unavailable(KNOWN);
+
+      const admitted = await guard().admits(joinedAs(STRANGER, KNOWN));
+
+      expect(admitted).toBe(false);
+      expect(exclusions('banChatMember')).toHaveLength(1);
+      expect(sentChats()).toEqual(ORGANIZERS.map(Number));
+      expect(errors()).toHaveLength(1);
+      expectNoPersonalData();
+    });
   });
 
   describe('сбой чтения человека', () => {

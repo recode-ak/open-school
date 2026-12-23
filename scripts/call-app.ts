@@ -7,11 +7,11 @@
  * UC не нужна. `start()` не объявлен: таймеры Job в одноразовом вызове не
  * нужны, реакции подписываются в конструкторе приложения. Каталог приходит
  * аргументом, негодный — отказ до сборки (`DataDirGuard`). Из окружения — только
- * `USERS_URL`: с ним люди — в живом сервисе, и команды `user` правят их даже на
- * копии каталога.
+ * `USERS_URL`: с ним люди читаются из живого сервиса.
  *
- * Поверх пакета — два отказа, которых у `dmg-core call` нет: команды «только
- * через бота» (`BotOnlyCommands`) и неизвестный `--user`.
+ * Поверх пакета — три отказа, которых у `dmg-core call` нет: команды «только
+ * через бота» (`BotOnlyCommands`), команды `user` при людях в сервисе — они
+ * правили бы живых людей и с копии каталога — и неизвестный `--user`.
  *
  * @see node_modules/dmg-core/docs/guides/call.md
  */
@@ -22,7 +22,8 @@ import {
   usersSource,
 } from '@o-scl/assembly';
 import { OpenSchoolAppDef } from '@o-scl/domain';
-import { type AnyUseCaseDef, ErrorDef, ok } from 'dmg-core';
+import { UserModuleDef } from '@o-scl/domain/user/contract';
+import { type AnyUseCaseDef, ErrorDef } from 'dmg-core';
 import type { CallApp } from 'dmg-core/cli';
 import * as v from 'valibot';
 import { BotOnlyCommands } from './bot-only-commands';
@@ -36,6 +37,13 @@ const CallErrors = ErrorDef.define('CALL', {
       'Telegram-половину команды (тема, уведомления, группа) делает только бот: из ручного вызова домен записался бы, а она нет.',
     payload: v.object({ uc: v.string(), event: v.string() }),
   },
+  PEOPLE_IN_SERVICE: {
+    kind: 'access',
+    label: 'Люди — в живом сервисе, ручной вызов их не правит',
+    description:
+      'Задан `USERS_URL`: команда модуля `user` изменила бы живого человека, даже когда каталог данных — копия.',
+    payload: v.object({ uc: v.string() }),
+  },
   USER_NOT_FOUND: {
     kind: 'not_found',
     label: 'Пользователь не найден',
@@ -48,7 +56,10 @@ const CallErrors = ErrorDef.define('CALL', {
 class OpenSchoolCallApp {
   private readonly botOnly = BotOnlyCommands.openSchool();
 
-  private constructor(private readonly app: OpenSchoolApp) {}
+  private constructor(
+    private readonly app: OpenSchoolApp,
+    private readonly peopleInService: boolean,
+  ) {}
 
   static async over(
     dataDir: string,
@@ -63,41 +74,47 @@ class OpenSchoolCallApp {
       communityGroup: TEST_SCHOOL.communityGroup,
       studentGroup: TEST_SCHOOL.studentGroup,
     });
-    return new OpenSchoolCallApp(app).shape();
+    return new OpenSchoolCallApp(app, 'url' in users).shape();
   }
 
   private shape(): CallApp {
     return {
       api: {
-        dispatchByName: async (module, command, caller, trace) => {
-          const event = this.botEventOf(module, command.uc);
-          if (event !== undefined) {
-            return CallErrors.BOT_ONLY.err({
-              uc: `${module}.${command.uc}`,
-              event,
-            });
-          }
-          return this.app.apiApp.dispatchByName(module, command, caller, trace);
-        },
+        dispatchByName: async (module, command, caller, trace) =>
+          this.refusalOf(module, command.uc) ??
+          this.app.apiApp.dispatchByName(module, command, caller, trace),
       },
       callers: {
         resolve: async (user, trace) => {
           const caller = await this.app.callers.resolve(user, trace);
-          if (user !== undefined && caller.kind === 'guest') {
-            return CallErrors.USER_NOT_FOUND.err({ user });
-          }
-          return ok(caller);
+          return caller.ok &&
+            caller.value.kind === 'guest' &&
+            user !== undefined
+            ? CallErrors.USER_NOT_FOUND.err({ user })
+            : caller;
         },
       },
     };
   }
 
-  /** Событие бота, до которого доходит UC; неизвестный UC — не наш отказ (пакет вернёт «не найден»). */
-  private botEventOf(module: string, uc: string): string | undefined {
+  /** Отказ команде до вызова; неизвестный UC — не наш отказ (пакет вернёт «не найден»). */
+  private refusalOf(module: string, name: string) {
     const def: AnyUseCaseDef | undefined = OpenSchoolAppDef.modules
       .find((m) => m.name === module)
-      ?.useCases.find((d) => d.name === uc);
-    return def === undefined ? undefined : this.botOnly.botEventOf(def);
+      ?.useCases.find((d) => d.name === name);
+    if (def === undefined) return undefined;
+    const uc = `${module}.${name}`;
+    if (
+      this.peopleInService &&
+      module === UserModuleDef.name &&
+      def.type === 'command'
+    ) {
+      return CallErrors.PEOPLE_IN_SERVICE.err({ uc });
+    }
+    const event = this.botOnly.botEventOf(def);
+    return event === undefined
+      ? undefined
+      : CallErrors.BOT_ONLY.err({ uc, event });
   }
 }
 

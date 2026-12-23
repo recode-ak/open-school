@@ -12,7 +12,7 @@ import {
   UserModuleDef,
 } from '@o-scl/domain/user/contract';
 import { SystemCaller } from 'dmg-core';
-import { TempDir, testTrace, testUuid } from 'dmg-core/testing';
+import { expectOk, TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import { usersSource } from '../src/users-source';
 import { SettlingApps } from './settling-apps';
@@ -123,10 +123,12 @@ afterEach(async () => {
   tmp.dispose();
 });
 
-const callerOf = (person: string) =>
-  app.callers.resolve(
-    person === 'гость' ? undefined : uuidOf(person),
-    testTrace(),
+const callerOf = async (person: string) =>
+  expectOk(
+    await app.callers.resolve(
+      person === 'гость' ? undefined : uuidOf(person),
+      testTrace(),
+    ),
   );
 
 const answerOf = (

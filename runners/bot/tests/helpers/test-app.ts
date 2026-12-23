@@ -21,7 +21,7 @@ import {
   JobSchedulePlanner,
   Trace,
 } from 'dmg-core/app';
-import { testTrace } from 'dmg-core/testing';
+import { expectOk, testTrace } from 'dmg-core/testing';
 import { getWorld, type WorldDefinition } from '../worlds';
 import { deterministicUuid } from '../worlds/uuid';
 import type { FixturePaths } from './fixture-loader';
@@ -182,7 +182,9 @@ export function assembleTestApp(
     reviewRepo,
     userByTelegramId: async (telegramId) => {
       const trace = testTrace();
-      const caller = await app.callers.resolveByTelegramId(telegramId, trace);
+      const caller = expectOk(
+        await app.callers.resolveByTelegramId(telegramId, trace),
+      );
       if (!(caller instanceof UserCaller)) {
         throw new Error(`Нет пользователя фикстуры tg=${telegramId}`);
       }
@@ -190,7 +192,9 @@ export function assembleTestApp(
     },
     accountOf: async (telegramId) => {
       const trace = testTrace();
-      const caller = await app.callers.resolveByTelegramId(telegramId, trace);
+      const caller = expectOk(
+        await app.callers.resolveByTelegramId(telegramId, trace),
+      );
       if (!(caller instanceof UserCaller)) return undefined;
       const account = await app.apiApp.dispatch(
         UserModuleDef,

@@ -1,4 +1,4 @@
-import { UserCaller } from 'dmg-core';
+import { ok, type Result, UserCaller } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import type { Message } from 'dmg-ui/chat-ui';
 import * as v from 'valibot';
@@ -94,10 +94,10 @@ export class StudentGroupGuard {
 
   private async onRequest(request: JoinRequest): Promise<boolean> {
     const { messenger, studentGroup } = this.spec;
-    const known = await this.read(request.from.id);
-    if (known instanceof UserCaller && known.user.isDirectChannelReachable()) {
-      return true;
-    }
+    const read = await this.read(request.from.id);
+    if (!read.ok) return this.unread(read.error);
+    const known = read.value;
+    if (known?.user.isDirectChannelReachable()) return true;
     const declined = await messenger.community.decline(
       studentGroup,
       String(request.from.id),
@@ -124,7 +124,9 @@ export class StudentGroupGuard {
     ) {
       return true;
     }
-    if ((await this.read(user.id)) !== undefined) return true;
+    const read = await this.read(user.id);
+    if (!read.ok) return this.unread(read.error);
+    if (read.value !== undefined) return true;
 
     const newcomer = StudentGroupGuard.newcomerOf(user);
     const removed = await this.spec.messenger.community.exclude(
@@ -177,7 +179,12 @@ export class StudentGroupGuard {
       return { known: false };
     }
     try {
-      const person = await this.read(adder.id);
+      const read = await this.read(adder.id);
+      if (!read.ok) {
+        this.unread(read.error);
+        return { known: true };
+      }
+      const person = read.value;
       if (person === undefined) return { known: false };
       return person.user.isDirectChannelReachable()
         ? { known: true, peer: String(adder.id) }
@@ -194,16 +201,39 @@ export class StudentGroupGuard {
     return (await this.spec.messenger.notify(peer, message)).ok;
   }
 
-  /** Человек по telegramId: `UserCaller` или `undefined` (аккаунта нет). */
-  private async read(telegramId: number): Promise<KnownPerson | undefined> {
-    const caller = await this.spec.callers.resolveByTelegramId(
+  /**
+   * Человек недоступен: есть ли у него аккаунт, неизвестно, поэтому его не
+   * трогаем. Апдейт обработан здесь — ответ `admits`.
+   */
+  private unread(error: { readonly code: string }): false {
+    this.spec.logger.error('StudentGroupGuard', 'человек не узнан', {
+      code: error.code,
+    });
+    return false;
+  }
+
+  /**
+   * Человек по telegramId: `UserCaller` или `undefined` — аккаунта нет. Без
+   * записи участника — тоже: сервис людей знает его по другому боту, а боту
+   * школы он не писал, и написать ему нельзя.
+   */
+  private async read(
+    telegramId: number,
+  ): Promise<Result<KnownPerson | undefined, { readonly code: string }>> {
+    const read = await this.spec.callers.resolveByTelegramId(
       telegramId,
       Trace.fromRequest({
         requestId: crypto.randomUUID(),
         channel: { name: this.spec.channel },
       }),
     );
-    return caller instanceof UserCaller ? caller : undefined;
+    if (!read.ok) return read;
+    const caller = read.value;
+    return ok(
+      caller instanceof UserCaller && caller.user.isMember()
+        ? caller
+        : undefined,
+    );
   }
 
   private static isIn(member: ParsedMember): boolean {

@@ -144,7 +144,7 @@ describe('Материализатор и кеш миров (World Materializer)
     expect(users[0].name).toBe('Пользователь 1');
   });
 
-  it('members.json пишется всегда: авторы мира, без них — пустой список', async () => {
+  it('members.json пишется всегда: участник — каждый человек мира, людей нет — пустой список', async () => {
     const membersOf = async (world: WorldDefinition) => {
       const { dbDir } = await materializeWorld(world, {
         cacheDir: TEST_CACHE_DIR,
@@ -154,13 +154,16 @@ describe('Материализатор и кеш миров (World Materializer)
       );
     };
 
-    expect(await membersOf(sampleWorldDef1)).toEqual([]);
+    expect(await membersOf({ name: 'test-empty' })).toEqual([]);
     expect(
       await membersOf({
         name: 'test-author',
-        persons: [{ key: 'a1', name: 'Автор', telegramId: 1002, author: true }],
+        persons: [
+          { key: 'a1', name: 'Автор', telegramId: 1002, author: true },
+          { key: 's1', name: 'Студент', telegramId: 1003 },
+        ],
       }),
-    ).toMatchObject([{ roles: ['AUTHOR'] }]);
+    ).toMatchObject([{ roles: ['AUTHOR'] }, { roles: [] }]);
   });
 
   it('повторный запрос без изменений мира не пересобирает (wasCached: true)', async () => {

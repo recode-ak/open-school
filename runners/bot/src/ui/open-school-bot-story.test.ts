@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { UserCaller } from 'dmg-core';
-import { MemoryLogger, testTrace } from 'dmg-core/testing';
+import { expectOk, MemoryLogger, testTrace } from 'dmg-core/testing';
 import type { BotApi } from 'dmg-ui/tg-bot';
 import {
   type BotChatLine,
@@ -101,7 +101,9 @@ describe('OpenSchoolBot: беседа в Telegram', () => {
     await bot.receive(updates.text(NEWCOMER, '/start'));
     await bot.settled();
 
-    const caller = await app.callers.resolveByTelegramId(NEWCOMER, testTrace());
+    const caller = expectOk(
+      await app.callers.resolveByTelegramId(NEWCOMER, testTrace()),
+    );
     expect(caller).toBeInstanceOf(UserCaller);
     const sent = api.journal.filter((call) => call.method === 'sendMessage');
     expect(sent).toHaveLength(1);

@@ -2,6 +2,7 @@ import { ReviewCampaignJsonRepo, ReviewJsonRepo } from '@o-scl/be-peer-review';
 import { WishJsonRepo } from '@o-scl/be-wish';
 import { type Clock, InProcEventBus } from 'dmg-core/app';
 import { SettlingBus } from 'dmg-core/testing';
+import type { UsersSource } from 'open-users/connect';
 import { ConsoleLogger } from '../console-logger';
 import { DATA_FILES } from '../data-layout';
 import { OpenSchoolApp } from '../open-school-app';
@@ -15,7 +16,8 @@ import type { AwaitedBus } from './test-open-school-app.types';
  * желаний и peer-review — второй экземпляр над теми же файлами, без кеша: тест
  * раннера проверяет ими сохранённое, не импортируя реализаций (ARC-08, D-OS-6).
  * Шина — `SettlingBus` над боевой: мир ждёт реакции без пауз; мир бота даёт
- * свои шину и часы (`ports`).
+ * свои шину и часы (`ports`). Люди — из файла каталога; `ports.users` — другой
+ * источник, например молчащий сервис.
  */
 export class TestOpenSchoolApp {
   readonly app: OpenSchoolApp;
@@ -35,7 +37,11 @@ export class TestOpenSchoolApp {
       readonly mentorIds?: readonly string[];
       readonly organizerIds?: readonly string[];
     } = {},
-    ports: { readonly eventBus?: AwaitedBus; readonly clock?: Clock } = {},
+    ports: {
+      readonly eventBus?: AwaitedBus;
+      readonly clock?: Clock;
+      readonly users?: UsersSource;
+    } = {},
   ) {
     const logger = new ConsoleLogger();
     this.bus = ports.eventBus ?? new SettlingBus(new InProcEventBus(logger));
@@ -43,7 +49,7 @@ export class TestOpenSchoolApp {
       {
         mode: 'test',
         dbDir,
-        users: usersSource(dbDir, undefined),
+        users: ports.users ?? usersSource(dbDir, undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

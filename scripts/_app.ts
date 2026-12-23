@@ -12,6 +12,7 @@ import {
   TEST_SCHOOL,
   usersSource,
 } from '@o-scl/assembly';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import {
   type AnyModuleDef,
   type AnyUseCaseDef,
@@ -19,6 +20,7 @@ import {
   type OutputOf,
   type Result,
   UseCaseDef,
+  type UserCaller,
 } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 
@@ -26,10 +28,7 @@ import { Trace } from 'dmg-core/app';
 export const NUR_UUID = '8d9a56f6-51e7-49f0-ba58-2832b157e718';
 
 /** Субъект запросов: модератор из резолвера приложения. */
-type ModeratorCaller = Extract<
-  Awaited<ReturnType<OpenSchoolApp['callers']['resolve']>>,
-  { kind: 'user' }
->;
+type ModeratorCaller = UserCaller<OpenSchoolSubject>;
 
 /** Отказ UC: то, что скрипту нужно для сообщения оператору. */
 export type UcRejection = { code: string; label: string; payload?: unknown };
@@ -44,8 +43,8 @@ export class ScriptApp {
 
   /**
    * Собирает приложение над каталогом `dbDir` (по умолчанию `DB_DIR` или
-   * `data`), люди — по `USERS_URL` или из каталога. Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет
-   * или он не модератор — исключение.
+   * `data`), люди — по `USERS_URL` или из каталога. Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет,
+   * он не модератор или сервис людей молчит — исключение.
    */
   static async create(
     options: { dbDir?: string; logger?: Logger } = {},
@@ -67,7 +66,13 @@ export class ScriptApp {
       requestId: crypto.randomUUID(),
       channel: { name: 'cli' },
     });
-    const caller = await app.callers.resolve(NUR_UUID, trace);
+    const read = await app.callers.resolve(NUR_UUID, trace);
+    if (!read.ok) {
+      throw new Error(
+        `пользователь ${NUR_UUID} не прочитан: ${read.error.code}`,
+      );
+    }
+    const caller = read.value;
     if (caller.kind !== 'user') {
       throw new Error(
         `пользователь ${NUR_UUID} не найден: ` +

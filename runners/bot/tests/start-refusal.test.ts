@@ -15,6 +15,8 @@ const PERSON = {
 };
 const PEOPLE = 'users/users.json';
 const MEMBERS = 'members/members.json';
+/** Копия людей бота: путь ей даёт только `main.ts`. */
+const COPY = 'users/users-copy.json';
 
 /** Адрес сервиса людей: страж к нему не ходит, порт закрыт. */
 const SERVICE = 'http://127.0.0.1:9';
@@ -27,6 +29,42 @@ type Case = {
   /** `USERS_URL` процесса; нет — люди из файла каталога. */
   readonly usersUrl?: string;
   readonly says: readonly string[];
+};
+
+const listing = (dir: string) => readdirSync(dir, { recursive: true }).sort();
+
+/** Процесс бота над каталогом с этими файлами — до его отказа. */
+const start = async ({
+  files,
+  mode,
+  usersUrl,
+}: Pick<Case, 'files' | 'mode' | 'usersUrl'>) => {
+  const dbDir = tmp().file('data');
+  mkdirSync(dbDir);
+  for (const [file, content] of Object.entries(files)) {
+    await Bun.write(join(dbDir, file), JSON.stringify(content));
+  }
+  const before = listing(dbDir);
+  const bot = Bun.spawn([process.execPath, MAIN], {
+    cwd: tmp().path,
+    env: {
+      NODE_ENV: mode,
+      BOT_TOKEN: '1:test',
+      COMMUNITY_GROUP_URL: 'https://t.me/test',
+      COMMUNITY_GROUP_ID: '-1',
+      STUDENT_GROUP_ID: '-2',
+      STUDENT_GROUP_INVITE: 'https://t.me/+test',
+      DB_DIR: dbDir,
+      ...(usersUrl === undefined ? {} : { USERS_URL: usersUrl }),
+      HTTPS_PROXY: 'http://127.0.0.1:9',
+    },
+    stdin: 'ignore',
+    stdout: 'ignore',
+    stderr: 'pipe',
+    timeout: 15_000,
+  });
+  const stderr = await new Response(bot.stderr).text();
+  return { exitCode: await bot.exited, stderr, dbDir, before };
 };
 
 // Порядок в `main.ts`: проверка данных раньше лога в каталоге данных, отсева
@@ -76,38 +114,31 @@ test.each<Case>([
   },
 ])(
   '$title — процесс бота завершается с отказом, каталог данных прежний',
-  async ({ files, mode, usersUrl, says }) => {
-    const dbDir = tmp().file('data');
-    mkdirSync(dbDir);
-    for (const [file, content] of Object.entries(files)) {
-      await Bun.write(join(dbDir, file), JSON.stringify(content));
-    }
-    const before = readdirSync(dbDir, { recursive: true }).sort();
-    const bot = Bun.spawn([process.execPath, MAIN], {
-      cwd: tmp().path,
-      env: {
-        NODE_ENV: mode,
-        BOT_TOKEN: '1:test',
-        COMMUNITY_GROUP_URL: 'https://t.me/test',
-        COMMUNITY_GROUP_ID: '-1',
-        STUDENT_GROUP_ID: '-2',
-        STUDENT_GROUP_INVITE: 'https://t.me/+test',
-        DB_DIR: dbDir,
-        ...(usersUrl === undefined ? {} : { USERS_URL: usersUrl }),
-        HTTPS_PROXY: 'http://127.0.0.1:9',
-      },
-      stdin: 'ignore',
-      stdout: 'ignore',
-      stderr: 'pipe',
-      timeout: 15_000,
-    });
+  async (refusal) => {
+    const { exitCode, stderr, dbDir, before } = await start(refusal);
 
-    const stderr = await new Response(bot.stderr).text();
-
-    expect(await bot.exited).toBe(1);
-    for (const text of says) expect(stderr).toContain(text);
+    expect(exitCode).toBe(1);
+    for (const text of refusal.says) expect(stderr).toContain(text);
     expect(stderr).not.toContain(String(PERSON.telegramId));
-    expect(readdirSync(dbDir, { recursive: true }).sort()).toEqual(before);
+    expect(listing(dbDir)).toEqual(before);
   },
   20_000,
 );
+
+// Копию читает сборка, а не страж: пустой каталог отсева повторов к ней уже
+// есть. Файл цел: по нему возвращают людей, если их потерял сервис.
+test('копия людей битая — отказ с именем файла, файл прежний', async () => {
+  const copy = [{ user: PERSON }];
+
+  const { exitCode, stderr, dbDir } = await start({
+    files: { [MEMBERS]: [], [COPY]: copy },
+    mode: 'production',
+    usersUrl: SERVICE,
+  });
+
+  expect(exitCode).toBe(1);
+  expect(stderr).toContain(COPY);
+  expect(stderr).toContain('испорчен');
+  expect(stderr).not.toContain(String(PERSON.telegramId));
+  expect(await Bun.file(join(dbDir, COPY)).json()).toEqual(copy);
+}, 20_000);

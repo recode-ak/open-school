@@ -1,6 +1,14 @@
 import { describe, expect, mock, test } from 'bun:test';
+import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import { GetUsersByIdsUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
-import { err, GuestCaller, ok, SystemCaller, UserCaller } from 'dmg-core';
+import {
+  CoreErrors,
+  err,
+  GuestCaller,
+  ok,
+  SystemCaller,
+  UserCaller,
+} from 'dmg-core';
 import { testUuid } from 'dmg-core/testing';
 import { TelegramPeople } from './telegram-people';
 import type { TelegramPeopleSpec } from './telegram-people.types';
@@ -10,11 +18,13 @@ import type { TelegramPeopleSpec } from './telegram-people.types';
 const UUID = testUuid(1);
 const KNOWN_TG = 1001;
 
-const person = new UserCaller({ uuid: UUID } as never);
+const person = new UserCaller<OpenSchoolSubject>({ uuid: UUID } as never);
 
 const setup = () => {
-  const resolveByTelegramId = mock(async (telegramId: number) =>
-    telegramId === KNOWN_TG ? person : new GuestCaller(),
+  const resolveByTelegramId = mock<
+    TelegramPeopleSpec['callers']['resolveByTelegramId']
+  >(async (telegramId) =>
+    ok(telegramId === KNOWN_TG ? person : new GuestCaller()),
   );
   const answer = mock<TelegramPeopleSpec['api']['dispatch']>(
     async (_module, command) => {
@@ -34,7 +44,7 @@ const setup = () => {
   );
   const people = new TelegramPeople({
     api: { dispatch: answer },
-    callers: { resolveByTelegramId } as never,
+    callers: { resolveByTelegramId },
     channel: 'dmg-ui-dialog',
   });
   return { people, answer, resolveByTelegramId };
@@ -51,6 +61,17 @@ describe('TelegramPeople', () => {
     const { people } = setup();
 
     expect(await people.uuidOf('424242')).toBeUndefined();
+  });
+
+  test('uuidOf недоступного — исключение с кодом: незнакомым он не становится', async () => {
+    const { people, resolveByTelegramId } = setup();
+    resolveByTelegramId.mockImplementation(async () =>
+      CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'user' }),
+    );
+
+    await expect(people.uuidOf(String(KNOWN_TG))).rejects.toThrow(
+      'SERVICE_UNAVAILABLE',
+    );
   });
 
   test('uuidOf нецифрового отправителя — undefined без вызова резолвера', async () => {
@@ -91,5 +112,14 @@ describe('TelegramPeople', () => {
     );
 
     await expect(people.peerOf(UUID)).rejects.toThrow('INPUT_VALIDATION');
+  });
+
+  test('peerOf недоступного — исключение, а не «нет такого»', async () => {
+    const { people, answer } = setup();
+    answer.mockImplementation(
+      async () => ok({ users: [], unavailable: [UUID] }) as never,
+    );
+
+    await expect(people.peerOf(UUID)).rejects.toThrow('SERVICE_UNAVAILABLE');
   });
 });

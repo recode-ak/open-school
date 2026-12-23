@@ -14,8 +14,15 @@ import {
   UserModuleDef,
   type UserView,
 } from '@o-scl/domain/user/contract';
-import { err, GuestCaller, ok, SystemCaller, UserCaller } from 'dmg-core';
-import { TempDir, testTrace } from 'dmg-core/testing';
+import {
+  CoreErrors,
+  err,
+  GuestCaller,
+  ok,
+  SystemCaller,
+  UserCaller,
+} from 'dmg-core';
+import { expectErr, expectOk, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from './console-logger';
 import { OpenSchoolApp } from './open-school-app';
 import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
@@ -124,7 +131,7 @@ describe('OpenSchoolCallerResolver: приложение целиком', () => 
   });
 
   test('найденный пользователь — UserCaller, субъект — OpenSchoolSubject по записям человека и участника', async () => {
-    const caller = await app.callers.resolve(KNOWN.uuid, testTrace());
+    const caller = expectOk(await app.callers.resolve(KNOWN.uuid, testTrace()));
 
     expect(caller).toBeInstanceOf(UserCaller);
     const subject = caller.subject();
@@ -137,7 +144,7 @@ describe('OpenSchoolCallerResolver: приложение целиком', () => 
   });
 
   test('неизвестный uuid — GuestCaller', async () => {
-    const caller = await app.callers.resolve(UNKNOWN, testTrace());
+    const caller = expectOk(await app.callers.resolve(UNKNOWN, testTrace()));
 
     expect(caller).toBeInstanceOf(GuestCaller);
   });
@@ -170,7 +177,7 @@ describe('OpenSchoolCallerResolver.resolve (подмена api)', () => {
   test('человека нет в ответе — GuestCaller, участника не читает', async () => {
     const { resolver, ucs } = resolverOver({ getUsersByIds: found() });
 
-    const caller = await resolver.resolve(KNOWN.uuid, testTrace());
+    const caller = expectOk(await resolver.resolve(KNOWN.uuid, testTrace()));
 
     expect(caller).toBeInstanceOf(GuestCaller);
     expect(ucs()).toEqual(['getUsersByIds']);
@@ -189,7 +196,7 @@ describe('OpenSchoolCallerResolver.resolve (подмена api)', () => {
   test('без uuid api не вызывается', async () => {
     const { resolver, calls } = resolverOver({});
 
-    const caller = await resolver.resolve(undefined, testTrace());
+    const caller = expectOk(await resolver.resolve(undefined, testTrace()));
 
     expect(caller).toBeInstanceOf(GuestCaller);
     expect(calls).toHaveLength(0);
@@ -201,7 +208,9 @@ describe('OpenSchoolCallerResolver.resolve (подмена api)', () => {
       new SchoolRoster([UNKNOWN], [UNKNOWN]),
     );
 
-    const subject = (await resolver.resolve(KNOWN.uuid, testTrace())).subject();
+    const subject = expectOk(
+      await resolver.resolve(KNOWN.uuid, testTrace()),
+    ).subject();
 
     expect(subject?.isSchoolMentor()).toBe(false);
     expect(subject?.isSchoolOrganizer()).toBe(false);
@@ -215,7 +224,7 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
       getUserByTelegramId: ok(viewOf()),
     });
 
-    const caller = await resolver.resolveByTelegramId(1, trace);
+    const caller = expectOk(await resolver.resolveByTelegramId(1, trace));
 
     const [call] = calls;
     if (call === undefined) throw new Error('getUserByTelegramId не вызван');
@@ -245,7 +254,7 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
       getUserByTelegramId: err({ code: UserErrors.TELEGRAM_NOT_FOUND.code }),
     });
 
-    const caller = await resolver.resolveByTelegramId(1, testTrace());
+    const caller = expectOk(await resolver.resolveByTelegramId(1, testTrace()));
 
     expect(caller).toBeInstanceOf(GuestCaller);
   });
@@ -259,6 +268,44 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
       'UNAUTHORIZED',
     );
   });
+});
+
+// Недоступен — не гость: гостем человек молча потерял бы права.
+describe('OpenSchoolCallerResolver: сервис людей молчит', () => {
+  const SILENT = CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'user' });
+
+  test.each([
+    {
+      title: 'resolve, отказ чтения',
+      answers: { getUsersByIds: SILENT },
+      personBy: (resolver: OpenSchoolCallerResolver) =>
+        resolver.resolve(KNOWN.uuid, testTrace()),
+    },
+    {
+      title: 'resolve, человек в `unavailable`',
+      answers: {
+        getUsersByIds: ok({ users: [], unavailable: [KNOWN.uuid] }),
+      },
+      personBy: (resolver: OpenSchoolCallerResolver) =>
+        resolver.resolve(KNOWN.uuid, testTrace()),
+    },
+    {
+      title: 'resolveByTelegramId, отказ чтения',
+      answers: { getUserByTelegramId: SILENT },
+      personBy: (resolver: OpenSchoolCallerResolver) =>
+        resolver.resolveByTelegramId(1, testTrace()),
+    },
+  ])(
+    '$title — SERVICE_UNAVAILABLE, участника не читает',
+    async ({ answers, personBy }) => {
+      const { resolver, ucs } = resolverOver(answers);
+
+      const error = expectErr(await personBy(resolver), 'SERVICE_UNAVAILABLE');
+
+      expect(error.payload).toEqual({ service: 'user' });
+      expect(ucs()).toHaveLength(1);
+    },
+  );
 });
 
 // Участник и список школы — в обоих входах одинаково: по uuid и по telegramId.
@@ -285,7 +332,7 @@ describe.each([
       getMember: ok(memberOf({ roles: ['AUTHOR'], directChannel: 'blocked' })),
     });
 
-    const subject = (await personBy(resolver)).subject();
+    const subject = expectOk(await personBy(resolver)).subject();
 
     expect(subject?.isAuthor()).toBe(true);
     expect(subject?.directChannel()).toBe('blocked');
@@ -297,7 +344,7 @@ describe.each([
       getMember: err({ code: MemberErrors.NOT_FOUND.code }),
     });
 
-    const caller = await personBy(resolver);
+    const caller = expectOk(await personBy(resolver));
 
     expect(caller).toBeInstanceOf(UserCaller);
     expect(caller.subject()?.isAuthor()).toBe(false);
@@ -321,7 +368,7 @@ describe.each([
       new SchoolRoster([KNOWN.uuid], [KNOWN.uuid]),
     );
 
-    const subject = (await personBy(resolver)).subject();
+    const subject = expectOk(await personBy(resolver)).subject();
 
     expect(subject?.isSchoolMentor()).toBe(true);
     expect(subject?.isSchoolOrganizer()).toBe(true);
