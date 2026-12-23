@@ -2,15 +2,13 @@
 
 # Пользователь
 
-Вид: Агрегат (`aggregate`) · id: `open-school/user/user`
+Вид: Агрегат (`aggregate`) · id: `open-school/user/user` · внешний модуль
 
 Человек: имя, часовой пояс и вход через Telegram.
 
-Код: `platform/domain/src/user/user/user.ar.ts`
-
 ## Связи
 
-- ← Работает с агрегатом: [Человек по номеру Telegram](getUserByTelegramId.md), [Люди по списку uuid](getUsersByIds.md), [Зарегистрировать по Telegram](registerByTelegram.md), [Сменить имя](renameUser.md), [Сменить часовой пояс](setTimeZone.md), [Сверить ник](syncNick.md)
+- ← Работает с агрегатом: [Человек по номеру Telegram](getUserByTelegramId.md) (внешний модуль), [Люди по списку uuid](getUsersByIds.md) (внешний модуль), [Зарегистрировать по Telegram](registerByTelegram.md) (внешний модуль), [Сменить имя](renameUser.md) (внешний модуль), [Сменить часовой пояс](setTimeZone.md) (внешний модуль), [Сверить ник](syncNick.md) (внешний модуль)
 
 ## Состав
 

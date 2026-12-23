@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { OldUserRecord } from '@o-scl/be-user';
 import * as v from 'valibot';
 import { DATA_FILES, DATA_MODULES, REQUIRED_FILES } from '../data-layout';
+import { OldUserRecord } from './old-user-record';
 
 /** Что аудиту нужно от `*ModuleDef`: имя и схема `state` каждого агрегата. */
 type AuditedModule = {

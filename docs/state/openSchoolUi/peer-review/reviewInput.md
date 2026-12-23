@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [Адресат недоступен по политике для роли автора](../../open-school/peer-review/errors.md#review/REVIEW_RECIPIENT_NOT_ALLOWED), [Возможность оставлять отзывы закрыта: срок кампании истёк](../../open-school/peer-review/errors.md#review/REVIEW_WINDOW_CLOSED), [Кампания отзывов не найдена](../../open-school/peer-review/errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
-- → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Мой отзыв адресату](../../open-school/peer-review/getMyReview.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Мой отзыв адресату](../../open-school/peer-review/getMyReview.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзыв о подопечном](writeMenteeReview.md), [Отзывы](writeReviews.md)
 - ← Ведёт на экран: [✍️ Написать отзыв](index.md#mentorReviewTask/write), [Написать отзыв](reviewCampaign.md#open), [Открыть окно](reviewHub.md#open)
 

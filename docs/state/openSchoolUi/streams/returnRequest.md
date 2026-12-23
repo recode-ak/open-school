@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться](../../open-school/stream/errors.md#student/STUDENT_NOT_ABANDONED), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Вернуть студента можно, пока поток идёт](../../open-school/stream/errors.md#student/STUDENT_RETURN_CLOSED), [Просьба уже рассмотрена](../../open-school/stream/errors.md#student/STUDENT_RETURN_NOT_PENDING)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Просьба вернуться](decideReturnRequest.md)
 - ← Ведёт на экран: [Открыть заявку](enrollmentRequests.md#open)
 

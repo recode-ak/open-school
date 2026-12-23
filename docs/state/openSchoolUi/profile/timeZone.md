@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Часовой пояс](editProfile.md)
 - ← Ведёт на экран: [🕐 Часовой пояс](profile.md#timeZone)
 
@@ -24,8 +24,8 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="pick"></a>Выбрать город `openSchoolUi/profile/timeZone/pick` | Человек выбирает город списка — его зона становится зоной показа дат и времени; экран остаётся. | hint: Нажми номер города — даты и время покажу по его времени; input: { timeZone: "Asia/Oral" \| "Asia/Aqtau" \| "Asia/Almaty" \| "Europe/Moscow" \| "Asia/Yekaterinburg" \| "Asia/Tashkent" \| "Asia/Bishkek" \| "Europe/Kyiv" \| "Europe/Berlin" \| "UTC" } | → Вызывает UC: [Сменить часовой пояс](../../open-school/user/setTimeZone.md) |
-| <a id="write"></a>✍️ Своя зона `openSchoolUi/profile/timeZone/write` | Человек пишет имя своей зоны IANA (`Europe/Berlin`, `Asia/Dubai`) — для города вне списка; неизвестное имя получает замечание над видом экрана, экран остаётся. | hint: Твоего города нет в списке — напиши свою зону; input: { timeZone: string } | → Вызывает UC: [Сменить часовой пояс](../../open-school/user/setTimeZone.md) |
+| <a id="pick"></a>Выбрать город `openSchoolUi/profile/timeZone/pick` | Человек выбирает город списка — его зона становится зоной показа дат и времени; экран остаётся. | hint: Нажми номер города — даты и время покажу по его времени; input: { timeZone: "Asia/Oral" \| "Asia/Aqtau" \| "Asia/Almaty" \| "Europe/Moscow" \| "Asia/Yekaterinburg" \| "Asia/Tashkent" \| "Asia/Bishkek" \| "Europe/Kyiv" \| "Europe/Berlin" \| "UTC" } | → Вызывает UC: [Сменить часовой пояс](../../open-school/user/setTimeZone.md) (внешний модуль) |
+| <a id="write"></a>✍️ Своя зона `openSchoolUi/profile/timeZone/write` | Человек пишет имя своей зоны IANA (`Europe/Berlin`, `Asia/Dubai`) — для города вне списка; неизвестное имя получает замечание над видом экрана, экран остаётся. | hint: Твоего города нет в списке — напиши свою зону; input: { timeZone: string } | → Вызывает UC: [Сменить часовой пояс](../../open-school/user/setTimeZone.md) (внешний модуль) |
 
 ## Свойства
 

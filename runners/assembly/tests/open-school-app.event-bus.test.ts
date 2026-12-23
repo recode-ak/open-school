@@ -4,6 +4,7 @@ import { TempDir } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { usersSource } from '../src/users-source';
 
 // Порт шины — для тестов: мир ждёт доставку реакций без пауз. Без порта
 // сборка создаёт свою `InProcEventBus`; в production порт — исключение.
@@ -11,6 +12,7 @@ import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 const env = (dbDir: string): OpenSchoolAppEnv => ({
   mode: 'test',
   dbDir,
+  users: usersSource(dbDir, undefined),
   communityGroup: { id: 1, url: 'https://t.me/test-comm' },
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
 });

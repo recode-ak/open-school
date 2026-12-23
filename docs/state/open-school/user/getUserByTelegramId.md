@@ -2,16 +2,14 @@
 
 # Человек по номеру Telegram
 
-Вид: UC (`useCase`) · id: `open-school/user/getUserByTelegramId`
+Вид: UC (`useCase`) · id: `open-school/user/getUserByTelegramId` · внешний модуль
 
 Человек с этим номером; нет такого — USER_TELEGRAM_NOT_FOUND.
 
-Код: `platform/domain/src/user/user/uc/get-user-by-telegram-id.uc.ts`, `backend/user/src/user/uc/get-user-by-telegram-id.uc.ts`
-
 ## Связи
 
-- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_TELEGRAM_NOT_FOUND)
-- → Работает с агрегатом: [Пользователь](user.md)
+- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_TELEGRAM_NOT_FOUND) (внешний модуль)
+- → Работает с агрегатом: [Пользователь](user.md) (внешний модуль)
 
 ## Свойства
 

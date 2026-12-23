@@ -67,6 +67,7 @@ import * as Shared from '../src';
 import { ConsoleLogger } from '../src/console-logger';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { usersSource } from '../src/users-source';
 import { OplogFiles } from './oplog-files';
 import { SettlingApps } from './settling-apps';
 
@@ -86,6 +87,7 @@ function makeEnv(dbDir: string): OpenSchoolAppEnv {
   return {
     mode: 'test',
     dbDir,
+    users: usersSource(dbDir, undefined),
     communityGroup: { id: 1, url: 'https://t.me/test-comm' },
     studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
   };

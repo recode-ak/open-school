@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [У участника появилось основание — решать нечего](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_HAS_BASIS), [Участник группы не найден](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND), [Участник уже не в списке](../../open-school/stream/errors.md#group-participant/GROUP_PARTICIPANT_NOT_OUTSIDER)
-- → Читает UC: [У кого закрыта личка бота](../../open-school/member/listClosedChannels.md), [Участники без основания](../../open-school/stream/listGroupOutsiders.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [У кого закрыта личка бота](../../open-school/member/listClosedChannels.md), [Участники без основания](../../open-school/stream/listGroupOutsiders.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Участники без основания](reviewOutsiders.md)
 - ← Ведёт на экран: [📋 Весь список](index.md#groupOutsiderTask/list)
 

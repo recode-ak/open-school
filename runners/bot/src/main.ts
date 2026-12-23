@@ -10,6 +10,7 @@ import {
   OpenSchoolApp,
   setGlobalLogger,
   TEST_SCHOOL,
+  usersSource,
 } from '@o-scl/assembly';
 import { OldBotRelay } from '@o-scl/moved-bot/relay';
 import { TELEGRAM_ALLOWED_UPDATES, TelegramLinks } from 'dmg-ui/tg-bot';
@@ -107,6 +108,7 @@ const app = new OpenSchoolApp(
   {
     mode: config.mode,
     dbDir: config.dbDir,
+    users: usersSource(config.dbDir, undefined),
     communityGroup: {
       id: config.communityGroupId,
       url: config.communityGroupUrl,

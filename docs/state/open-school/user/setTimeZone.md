@@ -2,16 +2,14 @@
 
 # Сменить часовой пояс
 
-Вид: UC (`useCase`) · id: `open-school/user/setTimeZone` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/user/setTimeZone` · открыт человеку · внешний модуль
 
 Человек задаёт свой часовой пояс; нет поля — «не задан», приложение берёт свой. Тот же пояс ничего не меняет. Система без человека — UNAUTHORIZED.
 
-Код: `platform/domain/src/user/user/uc/set-time-zone.uc.ts`, `backend/user/src/user/uc/set-time-zone.uc.ts`
-
 ## Связи
 
-- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_NOT_FOUND)
-- → Работает с агрегатом: [Пользователь](user.md)
+- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_NOT_FOUND) (внешний модуль)
+- → Работает с агрегатом: [Пользователь](user.md) (внешний модуль)
 - ← Вызывает UC: [Выбрать город](../../openSchoolUi/profile/timeZone.md#pick), [✍️ Своя зона](../../openSchoolUi/profile/timeZone.md#write)
 
 ## Свойства

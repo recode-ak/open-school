@@ -2,16 +2,14 @@
 
 # Сверить ник
 
-Вид: UC (`useCase`) · id: `open-school/user/syncNick`
+Вид: UC (`useCase`) · id: `open-school/user/syncNick` · внешний модуль
 
 Записывает ник человека из Telegram; пустой или нет — ник снят. Тот же ник ничего не меняет. Система без человека — UNAUTHORIZED.
 
-Код: `platform/domain/src/user/user/uc/sync-nick.uc.ts`, `backend/user/src/user/uc/sync-nick.uc.ts`
-
 ## Связи
 
-- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_NOT_FOUND)
-- → Работает с агрегатом: [Пользователь](user.md)
+- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_NOT_FOUND) (внешний модуль)
+- → Работает с агрегатом: [Пользователь](user.md) (внешний модуль)
 
 ## Свойства
 

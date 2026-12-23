@@ -16,7 +16,7 @@
 
 - → Ведёт на экран: [🎓 Карточка студента](studentCard.md)
 - → Уведомляется событием: [Студент зачислен](../../open-school/stream/events.md#student/enrolled)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - → Получатели из UC: [Ментор потока](../../open-school/stream/listStreamMentors.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 

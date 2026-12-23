@@ -1,4 +1,5 @@
 import type { AppMode, Clock, EventBus, ReplayStore } from 'dmg-core/app';
+import type { UsersSource } from 'open-users/connect';
 import type { Logger } from './logger';
 import type { School } from './school';
 /**
@@ -9,6 +10,8 @@ export type OpenSchoolAppEnv = {
   readonly mode: AppMode;
   /** Каталог данных: репозитории — `<dbDir>/…`, лог операций — `<dbDir>/oplog`. */
   readonly dbDir: string;
+  /** Откуда люди: сервис или файл каталога — `usersSource`. */
+  readonly users: UsersSource;
   /** Группа сообщества школы. */
   readonly communityGroup: { readonly id: number; readonly url: string };
   /** Группа студентов школы. */

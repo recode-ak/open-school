@@ -129,7 +129,9 @@ afterAll(async () => {
 
 describe('PausePreview.releaseRows', () => {
   it('в списке — «6 дн. без отметки», «4 дн.» без профиля и «2 дн. 9 ч» (3 дня к обходу), по убыванию дней; отметка, 2 дня и пауза — вне', async () => {
-    const rows = await PausePreview.of(release.dbDir).releaseRows(AT);
+    const rows = await PausePreview.of(release.dbDir, undefined).releaseRows(
+      AT,
+    );
 
     expect(rows.map(({ name, days }) => ({ name, days }))).toEqual([
       { name: releaseNames[0] ?? '', days: 6 },
@@ -146,7 +148,9 @@ describe('PausePreview.releaseRows', () => {
 
 describe('PausePreview.rollbackRows', () => {
   const byName = async () => {
-    const rows = await PausePreview.of(rollback.dbDir).rollbackRows(AT);
+    const rows = await PausePreview.of(rollback.dbDir, undefined).rollbackRows(
+      AT,
+    );
     const result = new Map<string, RollbackRow>();
     for (const row of rows) result.set(row.name, row);
     return { rows, result };
@@ -327,6 +331,7 @@ describe('PausePreview.run', () => {
       const code = await PausePreview.run(
         ['--rollback', '--at', at],
         broken.dbDir,
+        undefined,
         io,
       );
 
@@ -347,7 +352,7 @@ describe('PausePreview.run', () => {
       const before = await rollback.fingerprint();
       const { io, out, err } = memoryIo();
 
-      const code = await PausePreview.run(args, rollback.dbDir, io);
+      const code = await PausePreview.run(args, rollback.dbDir, undefined, io);
 
       expect(err).toEqual([]);
       expect(code).toBe(0);
@@ -359,7 +364,12 @@ describe('PausePreview.run', () => {
   it('откат печатает имена с паузами и не печатает остальных', async () => {
     const { io, out } = memoryIo();
 
-    await PausePreview.run(['--rollback', '--at', at], rollback.dbDir, io);
+    await PausePreview.run(
+      ['--rollback', '--at', at],
+      rollback.dbDir,
+      undefined,
+      io,
+    );
 
     expect(out.join('\n')).toContain(rollbackNames[1] ?? '?');
     expect(out.join('\n')).not.toContain(rollbackNames[4] ?? '?');
@@ -371,7 +381,7 @@ describe('PausePreview.run', () => {
   ])('%s — строка в error и код 1', async (_, args) => {
     const { io, out, err } = memoryIo();
 
-    expect(await PausePreview.run(args, rollback.dbDir, io)).toBe(1);
+    expect(await PausePreview.run(args, rollback.dbDir, undefined, io)).toBe(1);
     expect(err).toHaveLength(1);
     expect(out).toEqual([]);
   });

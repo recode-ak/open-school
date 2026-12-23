@@ -16,8 +16,9 @@ import type {
   StreamState,
   StudentState,
 } from '@o-scl/domain/stream/testing';
-import type { UserState } from '@o-scl/domain/user/testing';
+import type { UserModuleDef } from '@o-scl/domain/user/contract';
 import type { WishState } from '@o-scl/domain/wish/testing';
+import type { StateOf } from 'dmg-core';
 
 /**
  * Кампания в мире — state кампании, даты — `Timestamp` (мс UTC).
@@ -55,7 +56,8 @@ export type WorldCourse = CourseState;
 export type WorldModule = ModuleState;
 export type WorldLesson = LessonState;
 export type WorldStep = StepState;
-export type WorldUser = UserState;
+/** Запись человека — по договору `open-users`: своего типа состояния пакет не отдаёт. */
+export type WorldUser = StateOf<(typeof UserModuleDef)['aggregates'][0]>;
 export type WorldMember = MemberState;
 
 /**

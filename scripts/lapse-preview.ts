@@ -19,9 +19,13 @@
  * не вставлять. На живых данных — только с разрешения Нурболата.
  */
 import { join } from 'node:path';
-import { DATA_FILES, U7_SCHOOL_STATIC } from '@o-scl/assembly';
+import {
+  DATA_FILES,
+  SchoolPeople,
+  U7_SCHOOL_STATIC,
+  usersSource,
+} from '@o-scl/assembly';
 import { StreamJsonRepo, StudentJsonRepo } from '@o-scl/be-stream';
-import { UserJsonRepo } from '@o-scl/be-user';
 import { StudentIdleFacts } from '@o-scl/domain/stream/contract';
 import { LocalZone } from '@o-scl/kernel';
 import type { Timestamp } from 'dmg-core';
@@ -46,10 +50,15 @@ const consoleIo: LapseScriptIo = {
  * спрашивает прогноз у записи; ничего не пишет.
  */
 export class LapsePreview {
-  private constructor(private readonly dbDir: string) {}
+  private constructor(
+    private readonly dbDir: string,
+    private readonly people: SchoolPeople,
+  ) {}
 
-  static of(dbDir: string): LapsePreview {
-    return new LapsePreview(dbDir);
+  /** `usersUrl` — адрес сервиса людей (`USERS_URL`); нет — файл каталога. */
+  static of(dbDir: string, usersUrl: string | undefined): LapsePreview {
+    const source = usersSource(dbDir, usersUrl);
+    return new LapsePreview(dbDir, new SchoolPeople(source, 'development'));
   }
 
   /**
@@ -59,6 +68,7 @@ export class LapsePreview {
   static async run(
     args: readonly string[],
     dbDir: string,
+    usersUrl: string | undefined,
     io: LapseScriptIo,
   ): Promise<number> {
     const at = LapsePreview.moment(args);
@@ -66,7 +76,7 @@ export class LapsePreview {
       io.error('--at — момент ISO, например 2027-01-15T12:00:00Z');
       return 1;
     }
-    const rows = await LapsePreview.of(dbDir).rows(at);
+    const rows = await LapsePreview.of(dbDir, usersUrl).rows(at);
     const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
     for (const line of LapsePreview.render(rows, at, zone)) io.log(line);
     return 0;
@@ -86,13 +96,8 @@ export class LapsePreview {
       ).map((stream) => [stream.uuid, stream]),
     );
     const userIds = [...new Set(students.map((s) => s.view().userId))];
-    const names = new Map(
-      (
-        await new UserJsonRepo(join(this.dbDir, DATA_FILES.user)).findByIds(
-          userIds,
-        )
-      ).map((user) => [user.uuid, user.view().name]),
-    );
+    const { users } = await this.people.byIds(userIds);
+    const names = new Map(users.map((user) => [user.uuid, user.name]));
     const rows: LapseRow[] = [];
     for (const student of students) {
       const { streamId, userId } = student.view();
@@ -154,6 +159,7 @@ if (import.meta.main) {
     await LapsePreview.run(
       Bun.argv.slice(2),
       process.env.DB_DIR ?? 'data',
+      process.env.USERS_URL,
       consoleIo,
     ),
   );

@@ -16,7 +16,7 @@
 
 - → Ведёт на экран: [🎓 Карточка студента](studentCard.md)
 - → Уведомляется событием: [Студент ушёл с учёбы](../../open-school/stream/events.md#student/abandoned)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Простой студента](../../open-school/stream/getStudentIdle.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - → Получатели из UC: [Кого известить об уходе студента](../../open-school/stream/listAbandonmentRecipients.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 

@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Заявка в поток](decideEnrollmentRequest.md)
 - ← Ведёт на экран: [✅ Принять](enrollmentRequest.md#approve), [❌ Отклонить](enrollmentRequest.md#decline), [✅ Принять](returnRequest.md#approve), [❌ Отклонить](returnRequest.md#decline), [📨 Заявки](streamCard.md#requests)
 

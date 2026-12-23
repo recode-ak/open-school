@@ -41,7 +41,6 @@ import {
   StudentJsonRepo,
 } from '@o-scl/be-stream';
 import { createTaskModule, TaskJsonRepo, type TaskRepo } from '@o-scl/be-task';
-import { createUserModule, UserJsonRepo, type UserRepo } from '@o-scl/be-user';
 import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
@@ -56,7 +55,6 @@ import {
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
-import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
 import { LocalZone } from '@o-scl/kernel';
 import type { AnyModuleDef, Identified, Timestamp } from 'dmg-core';
@@ -73,6 +71,7 @@ import {
   JsonlOperationLog,
   type ModuleFactory,
 } from 'dmg-core/app';
+import { type UsersSource, users } from 'open-users/connect';
 import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
 import { DATA_FILES, JOB_RUNS_FILE, OPLOG_DIR } from './data-layout';
@@ -179,7 +178,7 @@ export class OpenSchoolApp {
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
     const dmg = OpenSchoolApp.dmgApp(context, {
-      users: new UserJsonRepo(`${dbDir}/${DATA_FILES.user}`),
+      people: env.users,
       members: new MemberJsonRepo(`${dbDir}/${DATA_FILES.member}`),
       courses: new CourseJsonRepo(`${dbDir}/${DATA_FILES.course}`),
       modules: new ModuleJsonRepo(`${dbDir}/${DATA_FILES.module}`),
@@ -322,13 +321,14 @@ export class OpenSchoolApp {
   /**
    * Приложение DMG: все модули по `dependsOn` — `user`, `member`, `course`,
    * `wish`, `peer-review` (кампании), `questionnaire`, `stream`, `dossier`, `task` —
-   * на своих репозиториях, собранные `ApiApp` пакета (D-50). `modules` — их
+   * на своих репозиториях, собранные `ApiApp` пакета (D-50); `user` — внешний,
+   * из пакета `open-users` по источнику `people`. `modules` — их
    * Def для планировщика заданий (D-71).
    */
   private static dmgApp(
     context: AppContext,
     repos: {
-      readonly users: UserRepo;
+      readonly people: UsersSource;
       readonly members: MemberRepo;
       readonly courses: CourseRepo;
       readonly modules: ModuleRepo;
@@ -357,10 +357,7 @@ export class OpenSchoolApp {
     },
   ) {
     const factories: ModuleFactory<Identified>[] = [
-      {
-        def: UserModuleDef,
-        create: (deps) => createUserModule({ ...deps, users: repos.users }),
-      },
+      users(repos.people),
       {
         def: MemberModuleDef,
         create: (deps) =>

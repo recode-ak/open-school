@@ -10,6 +10,7 @@ import {
   type Logger,
   OpenSchoolApp,
   TEST_SCHOOL,
+  usersSource,
 } from '@o-scl/assembly';
 import {
   type AnyModuleDef,
@@ -55,6 +56,7 @@ export class ScriptApp {
       {
         mode: 'development',
         dbDir,
+        users: usersSource(dbDir, process.env.USERS_URL),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

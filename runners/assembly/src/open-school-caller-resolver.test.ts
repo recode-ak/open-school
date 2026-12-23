@@ -20,6 +20,7 @@ import { ConsoleLogger } from './console-logger';
 import { OpenSchoolApp } from './open-school-app';
 import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
 import { SchoolRoster } from './school/school-roster';
+import { usersSource } from './users-source';
 
 // Резолвер `Caller` корня сборки (D-50): идентичность из транспорта →
 // человек на входе; человека и участника читают UC `user` и `member` от
@@ -110,6 +111,7 @@ describe('OpenSchoolCallerResolver: приложение целиком', () => 
       {
         mode: 'test',
         dbDir: dir,
+        users: usersSource(dir, undefined),
         communityGroup: { id: 1, url: 'https://t.me/test-comm' },
         studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
       },

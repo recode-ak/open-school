@@ -54,7 +54,7 @@ afterAll(() => data.dispose());
 
 describe('LapsePreview.rows', () => {
   it('в списке — учащиеся идущего потока с простоем ≥ срок − 4, по дате записи', async () => {
-    const rows = await LapsePreview.of(data.dbDir).rows(AT);
+    const rows = await LapsePreview.of(data.dbDir, undefined).rows(AT);
 
     expect(rows.map(({ name, days, term }) => ({ name, days, term }))).toEqual([
       { name: names[0] ?? '', days: 40, term: 30 },
@@ -65,7 +65,9 @@ describe('LapsePreview.rows', () => {
   });
 
   it('даты — моменты обхода 04:00 UTC; первый обход — признаком', async () => {
-    const [silent, soon] = await LapsePreview.of(data.dbDir).rows(AT);
+    const [silent, soon] = await LapsePreview.of(data.dbDir, undefined).rows(
+      AT,
+    );
     // AT — 15.01 12:00 UTC; ближайший обход — 16.01 04:00 UTC (+16 ч)
     const sweep = AT + 16 * HOUR;
 
@@ -83,7 +85,7 @@ describe('LapsePreview.rows', () => {
 
   it('первый обход — только ближайший: «сейчас» ровно в 04:00, предупреждение через сутки — не первый', async () => {
     const sweep = AT + 16 * HOUR;
-    const rows = await LapsePreview.of(data.dbDir).rows(sweep);
+    const rows = await LapsePreview.of(data.dbDir, undefined).rows(sweep);
 
     expect(rows.map(({ days, firstSweep }) => ({ days, firstSweep }))).toEqual([
       { days: 40, firstSweep: true },
@@ -134,6 +136,7 @@ describe('LapsePreview.run', () => {
     const code = await LapsePreview.run(
       ['--at', new Date(AT).toISOString()],
       data.dbDir,
+      undefined,
       io,
     );
 
@@ -147,7 +150,9 @@ describe('LapsePreview.run', () => {
   it('неверный --at — сообщение и код 1', async () => {
     const { io, err } = memoryIo();
 
-    expect(await LapsePreview.run(['--at', 'вчера'], data.dbDir, io)).toBe(1);
+    expect(
+      await LapsePreview.run(['--at', 'вчера'], data.dbDir, undefined, io),
+    ).toBe(1);
     expect(err).toHaveLength(1);
   });
 });

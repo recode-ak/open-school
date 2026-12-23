@@ -2,16 +2,14 @@
 
 # Сменить имя
 
-Вид: UC (`useCase`) · id: `open-school/user/renameUser` · открыт человеку
+Вид: UC (`useCase`) · id: `open-school/user/renameUser` · открыт человеку · внешний модуль
 
 Человек задаёт своё имя: оно очищается и проверяется, источник становится given. То же имя, уже заданное человеком, ничего не меняет. Система без человека — UNAUTHORIZED.
 
-Код: `platform/domain/src/user/user/uc/rename-user.uc.ts`, `backend/user/src/user/uc/rename-user.uc.ts`
-
 ## Связи
 
-- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_NOT_FOUND)
-- → Работает с агрегатом: [Пользователь](user.md)
+- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_NOT_FOUND) (внешний модуль)
+- → Работает с агрегатом: [Пользователь](user.md) (внешний модуль)
 - ← Вызывает UC: [✏️ Имя](../../openSchoolUi/profile/profile.md#rename)
 
 ## Свойства

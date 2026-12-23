@@ -13,6 +13,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
+import { usersSource } from '../src/users-source';
 import { SettlingApps } from './settling-apps';
 
 // Права насквозь: запись человека и список школы → вызывающий → операция.
@@ -23,24 +24,21 @@ import { SettlingApps } from './settling-apps';
 const at = Date.UTC(2026, 5, 1, 10);
 
 /**
- * Люди: поля записи человека — здесь, модератор и автор — записью участника, менторы
- * и организаторы школы — портом `school`. «Роль MENTOR только в записи» —
- * запись прежнего вида.
+ * Люди: модератор и автор — записью участника, менторы и организаторы школы —
+ * портом `school`; в записи человека прав нет ни у кого.
  */
-const RECORDS = {
-  модератор: {},
-  автор: {},
-  'ментор школы': {},
-  'организатор школы': {},
-  'роль MENTOR только в записи': { roles: ['MENTOR'] },
-  'обычный человек': {},
-} as const;
+const PEOPLE = [
+  'модератор',
+  'автор',
+  'ментор школы',
+  'организатор школы',
+  'обычный человек',
+] as const;
 
-type Person = keyof typeof RECORDS;
+type Person = (typeof PEOPLE)[number];
 type Who = Person | 'гость';
 type Answer = 'успех' | 'ACCESS_DENIED' | 'UNAUTHORIZED';
 
-const PEOPLE = Object.keys(RECORDS) as Person[];
 const uuidOf = (person: Person) => testUuid(`person:${person}`);
 
 /** Посторонний: автор модуля и владелец анкет — никто из вызывающих. */
@@ -68,7 +66,6 @@ const FILES = {
     name: `Человек ${i + 1}`,
     telegramId: i + 1,
     createdAt: at,
-    ...RECORDS[person],
   })),
   'members/members.json': [
     { uuid: uuidOf('модератор'), roles: ['MODERATOR'], createdAt: at },
@@ -122,6 +119,7 @@ describe('OpenSchoolApp: права людей насквозь', () => {
       {
         mode: 'test',
         dbDir: tmp.path,
+        users: usersSource(tmp.path, undefined),
         communityGroup: { id: 1, url: 'https://t.me/test-comm' },
         studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
       },
@@ -159,7 +157,6 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     ['автор', 'успех'],
     ['ментор школы', 'успех'],
     ['организатор школы', 'ACCESS_DENIED'],
-    ['роль MENTOR только в записи', 'ACCESS_DENIED'],
     ['обычный человек', 'ACCESS_DENIED'],
     ['гость', 'ACCESS_DENIED'],
   ])('опубликованный шаг: %s — %s', async (who, answer) => {
@@ -171,7 +168,6 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'ACCESS_DENIED'],
     ['организатор школы', 'ACCESS_DENIED'],
-    ['роль MENTOR только в записи', 'ACCESS_DENIED'],
     ['обычный человек', 'ACCESS_DENIED'],
     ['гость', 'ACCESS_DENIED'],
   ])('черновик шага чужого модуля: %s — %s', async (who, answer) => {
@@ -183,7 +179,6 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'успех'],
     ['организатор школы', 'ACCESS_DENIED'],
-    ['роль MENTOR только в записи', 'ACCESS_DENIED'],
     ['обычный человек', 'ACCESS_DENIED'],
     ['гость', 'UNAUTHORIZED'],
   ])('создать поток: %s — %s', async (who, answer) => {
@@ -207,7 +202,6 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'ACCESS_DENIED'],
     ['организатор школы', 'успех'],
-    ['роль MENTOR только в записи', 'ACCESS_DENIED'],
     ['обычный человек', 'ACCESS_DENIED'],
     ['гость', 'UNAUTHORIZED'],
   ])('участники группы без основания: %s — %s', async (who, answer) => {
@@ -226,7 +220,6 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'ACCESS_DENIED'],
     ['организатор школы', 'ACCESS_DENIED'],
-    ['роль MENTOR только в записи', 'ACCESS_DENIED'],
     ['обычный человек', 'ACCESS_DENIED'],
     ['гость', 'UNAUTHORIZED'],
   ])('анкеты другого человека: %s — %s', async (who, answer) => {

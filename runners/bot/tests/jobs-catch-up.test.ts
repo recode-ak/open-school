@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ConsoleLogger, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
+import {
+  ConsoleLogger,
+  OpenSchoolApp,
+  TEST_SCHOOL,
+  usersSource,
+} from '@o-scl/assembly';
 import {
   NoticeStreamStartsJobDef,
   STREAM_TASK_KINDS,
@@ -70,6 +75,7 @@ describe('Догон заданий после простоя: дела пишу
       {
         mode: 'test',
         dbDir: app.fixtures.dbDir,
+        users: usersSource(app.fixtures.dbDir, undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

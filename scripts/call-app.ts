@@ -14,7 +14,12 @@
  *
  * @see node_modules/dmg-core/docs/guides/call.md
  */
-import { DataDirGuard, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
+import {
+  DataDirGuard,
+  OpenSchoolApp,
+  TEST_SCHOOL,
+  usersSource,
+} from '@o-scl/assembly';
 import { OpenSchoolAppDef } from '@o-scl/domain';
 import { type AnyUseCaseDef, ErrorDef, ok } from 'dmg-core';
 import type { CallApp } from 'dmg-core/cli';
@@ -49,6 +54,7 @@ class OpenSchoolCallApp {
     const app = new OpenSchoolApp({
       mode: 'development',
       dbDir: dataDir,
+      users: usersSource(dataDir, process.env.USERS_URL),
       communityGroup: TEST_SCHOOL.communityGroup,
       studentGroup: TEST_SCHOOL.studentGroup,
     });

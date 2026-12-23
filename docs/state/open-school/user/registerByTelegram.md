@@ -2,15 +2,13 @@
 
 # Зарегистрировать по Telegram
 
-Вид: UC (`useCase`) · id: `open-school/user/registerByTelegram`
+Вид: UC (`useCase`) · id: `open-school/user/registerByTelegram` · внешний модуль
 
 Человек с этим номером: есть — он же, без изменений; нет — новый. Непригодное или пустое имя становится «Без имени». Повтор и одновременный второй запрос получают того же человека.
 
-Код: `platform/domain/src/user/user/uc/register-by-telegram.uc.ts`, `backend/user/src/user/uc/register-by-telegram.uc.ts`
-
 ## Связи
 
-- → Работает с агрегатом: [Пользователь](user.md)
+- → Работает с агрегатом: [Пользователь](user.md) (внешний модуль)
 
 ## Свойства
 

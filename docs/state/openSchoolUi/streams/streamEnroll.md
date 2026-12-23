@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [Слишком много неверных слов](../../open-school/stream/errors.md#student/STUDENT_TOO_MANY_ATTEMPTS) (field: enrollmentKey)
-- → Читает UC: [Попытки записаться на поток](../../open-school/stream/getEnrollmentAttempts.md), [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Попытки записаться на поток](../../open-school/stream/getEnrollmentAttempts.md), [Поток](../../open-school/stream/getStream.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Запись на поток](enrollInStream.md)
 - ← Ведёт на экран: [📝 Записаться](../courses/streamInvite.md#enroll), [📝 Записаться](streamCard.md#enroll)
 - ← Ведёт на экран: [Заявка отклонена](enrollmentDeclined.md)

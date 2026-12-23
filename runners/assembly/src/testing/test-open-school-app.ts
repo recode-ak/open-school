@@ -6,6 +6,7 @@ import { ConsoleLogger } from '../console-logger';
 import { DATA_FILES } from '../data-layout';
 import { OpenSchoolApp } from '../open-school-app';
 import { TEST_SCHOOL } from '../school';
+import { usersSource } from '../users-source';
 import type { AwaitedBus } from './test-open-school-app.types';
 
 /**
@@ -42,6 +43,7 @@ export class TestOpenSchoolApp {
       {
         mode: 'test',
         dbDir,
+        users: usersSource(dbDir, undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

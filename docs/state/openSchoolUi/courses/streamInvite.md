@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Модуль](../../open-school/course/getModule.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md), [Мои желания](../../open-school/wish/listUserWishes.md)
+- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Модуль](../../open-school/course/getModule.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль), [Мои желания](../../open-school/wish/listUserWishes.md)
 - ← Включает: [Приглашение на поток](answerInvite.md)
 - ← Ведёт на экран: [Открылся набор](wishInvited.md)
 

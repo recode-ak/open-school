@@ -11,7 +11,7 @@
 ## Связи
 
 - → Ставит место: [Вид дела](index.md#taskKind) (at: card.case)
-- → Читает UC: [У кого закрыта личка бота](../../open-school/member/listClosedChannels.md), [Мои задачи](../../open-school/task/listMyTasks.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [У кого закрыта личка бота](../../open-school/member/listClosedChannels.md), [Мои задачи](../../open-school/task/listMyTasks.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Открывает экран: [Мои задачи](../../index.md#openSchoolBot/enter-tasks)
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
 - ← Включает: [Мои задачи](viewMyTasks.md)

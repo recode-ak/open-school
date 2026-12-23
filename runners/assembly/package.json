@@ -23,12 +23,11 @@
     "@o-scl/be-questionnaire": "workspace:*",
     "@o-scl/be-stream": "workspace:*",
     "@o-scl/be-task": "workspace:*",
-    "@o-scl/be-user": "workspace:*",
     "@o-scl/be-wish": "workspace:*",
     "@o-scl/domain": "workspace:*",
     "@o-scl/kernel": "workspace:*",
     "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.30.0",
-    "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.2.0",
+    "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.1",
     "valibot": "^1.0.0"
   }
 }

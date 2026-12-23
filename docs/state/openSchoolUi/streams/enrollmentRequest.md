@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Заявка уже рассмотрена](../../open-school/stream/errors.md#student/STUDENT_REQUEST_NOT_PENDING)
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Заявка в поток](decideEnrollmentRequest.md)
 - ← Ведёт на экран: [Открыть заявку](enrollmentRequests.md#open)
 

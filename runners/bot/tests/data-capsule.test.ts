@@ -3,7 +3,12 @@ import { existsSync } from 'node:fs';
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ConsoleLogger, OpenSchoolApp, TEST_SCHOOL } from '@o-scl/assembly';
+import {
+  ConsoleLogger,
+  OpenSchoolApp,
+  TEST_SCHOOL,
+  usersSource,
+} from '@o-scl/assembly';
 import { InProcEventBus } from 'dmg-core/app';
 import { SettlingBus } from 'dmg-core/testing';
 import { DataCapsule } from './helpers/data-capsule';
@@ -199,6 +204,7 @@ describe('Капсула 0.5.0: история прогонов Job читает
       {
         mode: 'test',
         dbDir: app.fixtures.dbDir,
+        users: usersSource(app.fixtures.dbDir, undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

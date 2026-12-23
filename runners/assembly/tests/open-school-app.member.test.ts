@@ -7,8 +7,14 @@ import {
   RevokeRoleUcDef,
 } from '@o-scl/domain/member/contract';
 import type { MemberRole } from '@o-scl/domain/member/testing';
+import {
+  RegisterByTelegramUcDef,
+  UserModuleDef,
+} from '@o-scl/domain/user/contract';
+import { SystemCaller } from 'dmg-core';
 import { TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
+import { usersSource } from '../src/users-source';
 import { SettlingApps } from './settling-apps';
 
 // Кто раздаёт права: обе роли — `member`, модуль `user` ролей не знает. Насквозь:
@@ -95,6 +101,7 @@ const appOver = async (
     {
       mode: 'test',
       dbDir: tmp.path,
+      users: usersSource(tmp.path, undefined),
       communityGroup: { id: 1, url: 'https://t.me/test-comm' },
       studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
     },
@@ -286,34 +293,22 @@ describe('OpenSchoolApp: кто раздаёт права', () => {
   });
 });
 
-describe('OpenSchoolApp: прежняя запись человека прав не даёт', () => {
+// Страж не пускает такой каталог ни в один вход (`data-dir-guard.test.ts`);
+// здесь — что и мимо него роли не пропадут молча.
+test('прежняя запись человека: чтение и регистрация — отказ, роли и личка в файле целы', async () => {
   const PERSON = 'прежний администратор и автор';
+  const old = { roles: ['ADMIN', 'AUTHOR'], directChannel: 'blocked' };
+  app = await appOver([user(PERSON, 1, old)], []);
+  const before = await filesNow();
 
-  beforeEach(async () => {
-    app = await appOver(
-      [
-        user(PERSON, 1, {
-          roles: ['ADMIN', 'AUTHOR'],
-          directChannel: 'blocked',
-        }),
-      ],
-      [],
-    );
-  });
+  await expect(callerOf(PERSON)).rejects.toThrow('SERVER_INTERNAL');
+  const registered = await app.apiApp.dispatch(
+    UserModuleDef,
+    RegisterByTelegramUcDef.command({ telegramId: 2, name: 'Новичок' }),
+    new SystemCaller({ kind: 'app', module: 'test', name: 'register' }),
+    testTrace(),
+  );
 
-  test('запись читается: человек узнан, личка неизвестна', async () => {
-    const caller = await callerOf(PERSON);
-
-    expect(caller.kind).toBe('user');
-    expect(caller.subject()?.name()).toBe('Человек 1');
-    expect(caller.subject()?.directChannel()).toBeUndefined();
-  });
-
-  test('роль AUTHOR — тело опубликованного шага закрыто', async () => {
-    expect(await readStep(PERSON)).toBe('ACCESS_DENIED');
-  });
-
-  test('роль ADMIN — черновик закрыт', async () => {
-    expect(await readStep(PERSON, DRAFT)).toBe('ACCESS_DENIED');
-  });
+  expect(answerOf(registered)).toBe('SERVER_INTERNAL');
+  expect(await filesNow()).toEqual(before);
 });

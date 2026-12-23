@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Пересмотр выпускников](../../open-school/stream/listAlumniReview.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Пересмотр выпускников](../../open-school/stream/listAlumniReview.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Пересмотр выпускников](reviewAlumni.md)
 - ← Ведёт на экран: [Пора пересмотреть выпускников](alumniReviewDue.md)
 
