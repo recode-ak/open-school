@@ -180,6 +180,24 @@ describe('DataDirAudit: годен ли каталог', () => {
     ]);
   });
 
+  test('записи не по схеме — по одной находке: ни лишних полей, ни двойников по пустому номеру', async () => {
+    const { telegramId: _, ...numberless } = PERSON;
+    writeFiles({
+      [USERS]: people(
+        { ...numberless, directChannel: 'open' },
+        { ...numberless, uuid: '550e8400-e29b-41d4-a716-446655440008' },
+      ),
+      [MEMBERS]: '[]',
+    });
+
+    const { issues } = await auditOf().run();
+
+    expect(issues.map(({ kind, index }) => `${kind} ${index}`)).toEqual([
+      'invalid 0',
+      'invalid 1',
+    ]);
+  });
+
   test.each<{ title: string; files: Readonly<Record<string, string>> }>([
     { title: 'нет', files: {} },
     { title: 'лежит прежний', files: { [USERS]: people(OLD) } },
