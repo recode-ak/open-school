@@ -43,7 +43,7 @@
 - [x] Комната 2в: миры и e2e; `MentorRoleScanner` и его строка в `rules.md` удалены (Sonnet)
 - [x] Комната 3, сузить: `user` без `roles` и `directChannel`; `OldUserRecord`, отказ записи; аудит и страж на четырёх входах (`main.ts`, `broadcast.ts`, `_app.ts`, `call-app.ts`); пересев фикстур копии; D-DEBT-20, D-DEBT-48, C-DEBT-100, новый долг на снятие (Opus)
 - [x] Комната 4: документы, образец `users.json` в `README.md` (Sonnet)
-- [ ] Сдача
+- [x] Сдача
 - [ ] Ревью: reviewer и data-keeper (Opus)
 
 ## Ф5. Перенос живых записей (П-5; К-8)
