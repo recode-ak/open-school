@@ -143,7 +143,7 @@ export class StudentGroupGuard {
     newcomer: GroupNewcomer,
     removed: boolean,
   ): Promise<void> {
-    const { peer } = await this.adderPeer(adder, newcomer);
+    const peer = await this.adderPeer(adder, newcomer);
     if (removed && peer !== undefined) {
       if (await this.send(peer, this.notices.removedByAdder(newcomer))) return;
     }
@@ -167,33 +167,29 @@ export class StudentGroupGuard {
   }
 
   /**
-   * Добавивший: `known` — это известный человек (не сам вошедший, не бот),
-   * `peer` — его чат, если личный канал открыт. Сбой чтения — `error` без
-   * данных: вошедший уже убран, сообщить должны организаторы.
+   * Чат добавившего: он известен, это не сам вошедший и не бот, личный канал
+   * открыт. Недоступен или сбой чтения — `error` без данных: вошедший уже
+   * убран, сообщить должны организаторы.
    */
   private async adderPeer(
     adder: ParsedSender,
     newcomer: GroupNewcomer,
-  ): Promise<{ known: boolean; peer?: string }> {
-    if (adder.id === newcomer.id || adder.is_bot === true) {
-      return { known: false };
-    }
+  ): Promise<string | undefined> {
+    if (adder.id === newcomer.id || adder.is_bot === true) return undefined;
     try {
       const read = await this.read(adder.id);
       if (!read.ok) {
         this.unread(read.error);
-        return { known: true };
+        return undefined;
       }
-      const person = read.value;
-      if (person === undefined) return { known: false };
-      return person.user.isDirectChannelReachable()
-        ? { known: true, peer: String(adder.id) }
-        : { known: true };
+      return read.value?.user.isDirectChannelReachable()
+        ? String(adder.id)
+        : undefined;
     } catch (error) {
       this.spec.logger.error('StudentGroupGuard', 'сбой чтения добавившего', {
         error: error instanceof Error ? error.name : typeof error,
       });
-      return { known: true };
+      return undefined;
     }
   }
 

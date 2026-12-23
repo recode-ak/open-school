@@ -96,7 +96,7 @@ describe('фабрика ручного вызова: call-app', () => {
       process.env.USERS_URL = 'http://127.0.0.1:9';
       return open();
     };
-    const codeOf = async (module: string, uc: string, input: unknown) => {
+    const refusalOf = async (module: string, uc: string, input: unknown) => {
       const app = await openLive();
       const res = await app.api.dispatchByName(
         module,
@@ -104,7 +104,7 @@ describe('фабрика ручного вызова: call-app', () => {
         new GuestCaller(),
         trace(),
       );
-      return res.ok ? 'ok' : (res.error as { code: string }).code;
+      return res.ok ? undefined : res.error;
     };
 
     afterEach(() => {
@@ -114,17 +114,23 @@ describe('фабрика ручного вызова: call-app', () => {
     test.each(['registerByTelegram', 'renameUser', 'setTimeZone', 'syncNick'])(
       'команда user.%s — отказ до вызова UC: каталог — копия, а люди живые',
       async (uc) => {
-        expect(await codeOf('user', uc, {})).toBe('CALL_PEOPLE_IN_SERVICE');
+        expect(await refusalOf('user', uc, {})).toMatchObject({
+          code: 'CALL_PEOPLE_IN_SERVICE',
+          payload: { uc: `user.${uc}` },
+        });
       },
     );
 
     test('чтение user и команда школы доходят до приложения', async () => {
-      expect(await codeOf('user', 'getUsersByIds', { userIds: [MENTOR] })).toBe(
-        'SERVICE_UNAVAILABLE',
-      );
       expect(
-        await codeOf('member', 'grantRole', { userId: MENTOR, role: 'AUTHOR' }),
-      ).toBe('UNAUTHORIZED');
+        await refusalOf('user', 'getUsersByIds', { userIds: [MENTOR] }),
+      ).toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+      expect(
+        await refusalOf('member', 'grantRole', {
+          userId: MENTOR,
+          role: 'AUTHOR',
+        }),
+      ).toMatchObject({ code: 'UNAUTHORIZED' });
     });
 
     test('resolve при молчащем сервисе — его отказ, а не «пользователь не найден»', async () => {

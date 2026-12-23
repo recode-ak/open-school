@@ -5,6 +5,7 @@ import { SettlingBus } from 'dmg-core/testing';
 import type { UsersSource } from 'open-users/connect';
 import { ConsoleLogger } from '../console-logger';
 import { DATA_FILES } from '../data-layout';
+import { LogLevel } from '../logger';
 import { OpenSchoolApp } from '../open-school-app';
 import { TEST_SCHOOL } from '../school';
 import { usersSource } from '../users-source';
@@ -44,6 +45,9 @@ export class TestOpenSchoolApp {
     } = {},
   ) {
     const logger = new ConsoleLogger();
+    // Каждый вызов молчащего сервиса — `warn` со стеком: сотня таких строк
+    // вытеснила бы из хвоста гейта имя красного теста.
+    if (ports.users) logger.setLogLevel(LogLevel.ERROR);
     this.bus = ports.eventBus ?? new SettlingBus(new InProcEventBus(logger));
     this.app = new OpenSchoolApp(
       {
