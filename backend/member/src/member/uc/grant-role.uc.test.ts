@@ -9,6 +9,7 @@ import {
   memberState,
   PERSON_ID,
   REQ,
+  SILENT_ID,
   T1,
   UNKNOWN_ID,
 } from './member-uc.fixture';
@@ -68,6 +69,16 @@ describe('GrantRoleUc', () => {
     );
 
     expect(error.payload).toEqual({ uuid: UNKNOWN_ID });
+    expect(env.members.saved).toEqual([]);
+  });
+
+  it('человек недоступен — SERVICE_UNAVAILABLE, а не «нет такого»; участник не заведён', async () => {
+    const error = expectErr(
+      await grant(asModerator, SILENT_ID),
+      'SERVICE_UNAVAILABLE',
+    );
+
+    expect(error.payload).toEqual({ service: 'user' });
     expect(env.members.saved).toEqual([]);
   });
 

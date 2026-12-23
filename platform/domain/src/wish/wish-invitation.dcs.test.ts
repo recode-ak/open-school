@@ -173,12 +173,34 @@ describe('WishInvitationDcs.invite — пригласить по ответам'
     expect(lost1.pullEvents()).toEqual([]);
   });
 
+  it('человек недоступен — отдельно от неизвестных (без повторов), остальные приглашены', () => {
+    const silent1 = wish('expressed', course(COURSE_A), USER_B);
+    const silent2 = wish('expressed', module(OTHER_MODULE), USER_B);
+    const ok1 = wish('expressed', course(COURSE_A), USER_A);
+    const res = expectOk(
+      dcs([silent1, silent2, ok1]).invite(
+        match,
+        {
+          stream: { exists: true },
+          people: { ...known([USER_A, 42]), unavailable: [USER_B] },
+        },
+        T1,
+      ),
+    );
+    expect(res).toEqual({
+      invited: [ok1],
+      unreachable: [],
+      unavailable: [USER_B],
+    });
+    expect(silent1.pullEvents()).toEqual([]);
+  });
+
   it('потока нет — никого не зовём и ничего не предупреждаем', () => {
     const w = wish('expressed', course(COURSE_A));
     const res = expectOk(
       dcs([w]).invite(match, { ...reach, stream: { exists: false } }, T1),
     );
-    expect(res).toEqual({ invited: [], unreachable: [] });
+    expect(res).toEqual({ invited: [], unreachable: [], unavailable: [] });
     expect(w.pullEvents()).toEqual([]);
   });
 });
@@ -200,7 +222,7 @@ describe('WishInvitationDcs — отсев приглашённых на это�
 
     const res = expectOk(dcs([invited]).invite(match, reach, T1));
 
-    expect(res).toEqual({ invited: [], unreachable: [] });
+    expect(res).toEqual({ invited: [], unreachable: [], unavailable: [] });
     expect(invited.pullEvents()).toEqual([]);
   });
 

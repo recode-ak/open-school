@@ -3,7 +3,7 @@ import { GetUserStudyUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
 import { ProfileScreenDef } from '@o-scl/ui';
-import { CoreErrors } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { COMMUNITY_URL, SCHOOL_NAME } from '../profile-test-set.test-kit';
 import {
@@ -221,17 +221,27 @@ describe('профиль — отказы чтений', () => {
     },
   );
 
-  test('человека нет — отказ экрана USER_NOT_FOUND', async () => {
-    const kit = new ProfileWorld().kit();
-    kit.ucs.answer(GetUsersByIdsUcDef, usersFound());
+  test.each([
+    ['человека нет', usersFound(), 'USER_NOT_FOUND'],
+    [
+      'человек недоступен',
+      ok({ users: [], unavailable: [OWNER] }),
+      'SERVICE_UNAVAILABLE',
+    ],
+  ] as const)(
+    '%s — отказ экрана со своим кодом',
+    async (_title, answer, code) => {
+      const kit = new ProfileWorld().kit();
+      kit.ucs.answer(GetUsersByIdsUcDef, answer);
 
-    const screen = await open(kit, VIEWER, OWNER);
+      const screen = await open(kit, VIEWER, OWNER);
 
-    expect(screen.view()).toMatchObject({
-      status: 'refused',
-      refusal: { code: 'USER_NOT_FOUND' },
-    });
-  });
+      expect(screen.view()).toMatchObject({
+        status: 'refused',
+        refusal: { code },
+      });
+    },
+  );
 
   test('чтение человека отказало — отказ экрана с его кодом', async () => {
     const kit = new ProfileWorld().kit();

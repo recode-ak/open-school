@@ -22,6 +22,7 @@ type SubjectFacts = {
   readonly nameSource: UserView['nameSource'];
   readonly timeZone: UserView['timeZone'];
   readonly directChannel: MemberView['directChannel'];
+  readonly member: boolean;
 };
 
 /**
@@ -49,7 +50,16 @@ export class OpenSchoolSubject {
       nameSource: account.nameSource,
       timeZone: account.timeZone,
       directChannel: member?.directChannel,
+      member: member !== undefined,
     });
+  }
+
+  /**
+   * Есть запись участника: человек писал боту Open School. Нет — его знает
+   * только общий сервис людей, например по боту polis.
+   */
+  isMember(): boolean {
+    return this.facts.member;
   }
 
   /** Модератор Open School: роль участника. */

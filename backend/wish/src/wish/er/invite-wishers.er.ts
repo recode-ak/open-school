@@ -13,7 +13,13 @@ import {
   WishInvitationDcs,
   type WishModuleDef,
 } from '@o-scl/domain/wish';
-import { type CoreError, ok, type Result, type SystemCaller } from 'dmg-core';
+import {
+  type CoreError,
+  CoreErrors,
+  ok,
+  type Result,
+  type SystemCaller,
+} from 'dmg-core';
 import {
   type ReactionEnvelopeOf,
   ReactionFromDef,
@@ -68,6 +74,12 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
         `У желающего ${userId} нет telegramId — приглашение не отправлено`,
       );
     }
+    for (const userId of outcome.value.unavailable) {
+      this.resolve.app.logger.warn(
+        this.def.name,
+        `Желающий ${userId} недоступен: сервис людей молчит — приглашение не отправлено и не повторится`,
+      );
+    }
     return ok();
   }
 
@@ -104,7 +116,10 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
     return ok(answer);
   }
 
-  /** Раунд 2: спрашивает поток и людей, если есть о чём. */
+  /**
+   * Раунд 2: спрашивает поток и людей, если есть о чём. Сервис людей молчит —
+   * не отказ реакции: недоступны все спрошенные.
+   */
   private async askReach(
     question: InvitationReachQuestion,
     caller: SystemCaller,
@@ -128,8 +143,14 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
         caller,
         trace,
       );
-      if (!people.ok) return people;
-      answer = { ...answer, people: people.value };
+      if (people.ok) {
+        answer = { ...answer, people: people.value };
+      } else if (people.error.code === CoreErrors.SERVICE_UNAVAILABLE.code) {
+        const { userIds } = question.people;
+        answer = { ...answer, people: { users: [], unavailable: userIds } };
+      } else {
+        return people;
+      }
     }
     return ok(answer);
   }

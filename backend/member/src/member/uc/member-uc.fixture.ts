@@ -15,6 +15,8 @@ export const PERSON_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export const OTHER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 /** Человека с этим uuid нет и в `user`. */
 export const UNKNOWN_ID = '99999999-9999-4999-8999-999999999999';
+/** Сервис людей молчит, а в копии его нет. */
+export const SILENT_ID = '88888888-8888-4888-8888-888888888888';
 
 export const memberState = (
   overrides: Partial<MemberState> = {},
@@ -41,16 +43,16 @@ export const asSystem = new SystemCaller<MemberSubject>({
   name: 'probe',
 });
 
-/** Окружение UC: часы на `T1`; `user` знает всех, кроме `UNKNOWN_ID`. */
+/** Окружение UC: часы на `T1`; `user` знает всех, кроме `UNKNOWN_ID` и `SILENT_ID`. */
 export function makeEnv() {
   const members = new MemberRepoFake();
   const users = new StubFacade(UserModuleDef);
   users.answer(GetUsersByIdsUcDef, ({ userIds }) =>
     ok({
       users: userIds
-        .filter((uuid) => uuid !== UNKNOWN_ID)
+        .filter((uuid) => uuid !== UNKNOWN_ID && uuid !== SILENT_ID)
         .map((uuid) => ({ uuid, name: 'Иван', telegramId: 1, createdAt: T0 })),
-      unavailable: [],
+      unavailable: userIds.filter((uuid) => uuid === SILENT_ID),
     }),
   );
   return {

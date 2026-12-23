@@ -1,30 +1,42 @@
-import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import {
+  GetUsersByIdsUcDef,
+  UserErrors,
+  UserModuleDef,
+  type UserView,
+} from '@o-scl/domain/user/contract';
 import type { NamedPersonVo, PersonVo } from '@o-scl/ui';
-import { ok, type Result } from 'dmg-core';
+import { CoreErrors, ok, type Result } from 'dmg-core';
 import type { PeopleRead, PeopleRefusal } from './people.types';
 
 /**
  * Люди экрана: одно чтение на всех, дальше — вопросы о каждом по uuid.
  * Единственное место, где человек целиком превращается в данные экрана: номер
  * Telegram не отдаёт ни один вопрос, ник — только `contactOf`, его зовут экраны, где
- * с человеком связываются. Неизвестный человек — `undefined`.
+ * с человеком связываются. Неизвестный и недоступный человек — `undefined`:
+ * экран открыт, вид «без имени». Кому человек обязателен — `refusalOf`.
  *
  * @see ./people.test.ts
  */
 export class People {
-  private constructor(private readonly byId: ReadonlyMap<string, UserView>) {}
+  private constructor(
+    private readonly byId: ReadonlyMap<string, UserView>,
+    private readonly unavailable: ReadonlySet<string>,
+  ) {}
 
-  /** Люди — условие экрана: отказ чтения возвращается как есть. */
+  /**
+   * Люди — условие экрана: отказ чтения возвращается как есть. Молчащий сервис
+   * — не отказ: недоступны все спрошенные.
+   */
   static async read(
     read: PeopleRead,
     userIds: readonly string[],
   ): Promise<Result<People, PeopleRefusal>> {
     if (userIds.length === 0) return ok(People.none());
     const found = await read(GetUsersByIdsUcDef, { userIds: [...userIds] });
-    if (!found.ok) return found;
-    return ok(
-      new People(new Map(found.value.users.map((user) => [user.uuid, user]))),
-    );
+    if (found.ok) return ok(People.of(found.value));
+    return found.error.code === CoreErrors.SERVICE_UNAVAILABLE.code
+      ? ok(People.of({ users: [], unavailable: userIds }))
+      : found;
   }
 
   /** Люди — украшение экрана: отказ чтения — никого, экран открыт (ERR-07). */
@@ -37,7 +49,27 @@ export class People {
   }
 
   private static none(): People {
-    return new People(new Map());
+    return People.of({ users: [], unavailable: [] });
+  }
+
+  private static of(answer: {
+    readonly users: readonly UserView[];
+    readonly unavailable: readonly string[];
+  }): People {
+    return new People(
+      new Map(answer.users.map((user) => [user.uuid, user])),
+      new Set(answer.unavailable),
+    );
+  }
+
+  /**
+   * Отказ экрана, где человек и есть экран, а здесь его нет: недоступен — не
+   * «нет такого».
+   */
+  refusalOf(uuid: string) {
+    return this.unavailable.has(uuid)
+      ? CoreErrors.SERVICE_UNAVAILABLE.make({ service: UserModuleDef.name })
+      : UserErrors.NOT_FOUND.make({ uuid });
   }
 
   nameOf(uuid: string): string | undefined {

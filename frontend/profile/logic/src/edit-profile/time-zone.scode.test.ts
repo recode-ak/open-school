@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
 import { TimeZoneScreenDef } from '@o-scl/ui';
-import { CoreErrors } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { SCHOOL_TIME_ZONE } from '../profile-test-set.test-kit';
@@ -141,6 +141,11 @@ describe('часовой пояс — данные', () => {
 describe('часовой пояс — отказ экрана', () => {
   test.each([
     ['человека нет', usersFound(), 'USER_NOT_FOUND'],
+    [
+      'человек недоступен',
+      ok({ users: [], unavailable: [OWNER] }),
+      'SERVICE_UNAVAILABLE',
+    ],
     [
       'чтение отказало',
       refuse(CoreErrors.SERVER_INTERNAL.make()),

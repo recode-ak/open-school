@@ -1,4 +1,3 @@
-import { UserErrors } from '@o-scl/domain/user/contract';
 import { People } from '@o-scl/fe-app';
 import { TimeZoneScreenDef } from '@o-scl/ui';
 import { type DomainError, err, ok, type Result } from 'dmg-core';
@@ -49,7 +48,7 @@ export class TimeZoneScreenCode extends ScreenCode<Screen, ProfileSubject> {
     const people = await People.read(read, [uuid]);
     if (!people.ok) return people;
     if (people.value.personOf(uuid) === undefined) {
-      return err(UserErrors.NOT_FOUND.make({ uuid }));
+      return err(people.value.refusalOf(uuid));
     }
     const at = this.now();
     const zone = people.value.timeZoneOf(uuid);

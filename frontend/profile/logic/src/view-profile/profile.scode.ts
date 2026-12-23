@@ -1,4 +1,3 @@
-import { UserErrors } from '@o-scl/domain/user/contract';
 import {
   ContactNick,
   People,
@@ -29,8 +28,8 @@ type Screen = typeof ProfileScreenDef;
 /**
  * Код карточки «Профиль»: цель — `userId` адреса, без него — субъект; свой —
  * цель совпала с субъектом. Данные от «свой» не зависят: от него только
- * действия владельца. Человек — обязательное чтение (`People`): его нет
- * или чтение отказало — отказ экрана. Остальные идут параллельно и декоративны:
+ * действия владельца. Человек — обязательное чтение (`People`): его нет,
+ * он недоступен или чтение отказало — отказ экрана. Остальные идут параллельно и декоративны:
  * отказ скрывает строку сводки участия. Сводка — `ProfileAchievements`.
  *
  * @see ./profile.scode.test.ts
@@ -84,7 +83,7 @@ export class ProfileScreenCode extends ScreenCode<Screen, ProfileSubject> {
     const person = people.value.contactOf(userId);
     const createdAt = people.value.registeredAt(userId);
     if (person === undefined || createdAt === undefined) {
-      return err(UserErrors.NOT_FOUND.make({ uuid: userId }));
+      return err(people.value.refusalOf(userId));
     }
 
     return ok({

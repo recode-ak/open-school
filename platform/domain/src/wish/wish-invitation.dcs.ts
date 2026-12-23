@@ -56,7 +56,8 @@ export class WishInvitationDcs {
 
   /**
    * Приглашает совпавших и возвращает приглашённых — их регистрирует
-   * вызывающий. Потока нет — никого; человек неизвестен — в `unreachable`.
+   * вызывающий. Потока нет — никого; человек неизвестен — в `unreachable`,
+   * недоступен — в `unavailable`.
    */
   invite(
     match: InvitationMatchAnswer,
@@ -69,24 +70,31 @@ export class WishInvitationDcs {
   > {
     const matched = this.matched(match);
     if (reach.stream?.exists !== true || matched.length === 0) {
-      return ok({ invited: [], unreachable: [] });
+      return ok({ invited: [], unreachable: [], unavailable: [] });
     }
     const telegramIds = new Map(
       (reach.people?.users ?? []).map((one) => [one.uuid, one.telegramId]),
     );
+    const silent = new Set(reach.people?.unavailable);
     const invited: WishAr[] = [];
     const unreachable = new Set<string>();
+    const unavailable = new Set<string>();
     for (const wish of matched) {
-      const telegramId = telegramIds.get(wish.addresseeId());
+      const userId = wish.addresseeId();
+      const telegramId = telegramIds.get(userId);
       if (telegramId === undefined) {
-        unreachable.add(wish.addresseeId());
+        (silent.has(userId) ? unavailable : unreachable).add(userId);
         continue;
       }
       const res = wish.invite(at, { streamId: this.streamId, telegramId });
       if (!res.ok) return res;
       invited.push(wish);
     }
-    return ok({ invited, unreachable: [...unreachable] });
+    return ok({
+      invited,
+      unreachable: [...unreachable],
+      unavailable: [...unavailable],
+    });
   }
 
   /**

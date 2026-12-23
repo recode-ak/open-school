@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { CoreErrors, err } from 'dmg-core';
+import { CoreErrors, err, ok } from 'dmg-core';
+import { expectOk } from 'dmg-core/testing';
 import { ReadStub } from 'dmg-ui/testing';
 import { People } from './people';
 import { userOf, usersFound } from './users-found.test-kit';
@@ -113,7 +114,7 @@ describe('люди экрана — чтение', () => {
     expect(stub.calls).toEqual([]);
   });
 
-  test('отказ: read — отказ с его кодом, readOrNone — людей нет', async () => {
+  test('иной отказ: read — отказ с его кодом, readOrNone — людей нет', async () => {
     const strict = await People.read(refused().read, [MARINA.uuid]);
     const soft = await People.readOrNone(refused().read, [MARINA.uuid]);
 
@@ -122,5 +123,56 @@ describe('люди экрана — чтение', () => {
       error: { code: 'SERVER_INTERNAL' },
     });
     expect(soft.nameOf(MARINA.uuid)).toBeUndefined();
+  });
+});
+
+describe('люди экрана — сервис молчит', () => {
+  const silent = () =>
+    new ReadStub().answer(
+      GetUsersByIdsUcDef,
+      CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'user' }),
+    );
+  const partly = () =>
+    new ReadStub().answer(
+      GetUsersByIdsUcDef,
+      ok({ users: [MARINA], unavailable: [ASKAR.uuid] }),
+    );
+
+  test.each([
+    ['read', People.read] as const,
+    [
+      'readOrNone',
+      async (...args: Parameters<typeof People.readOrNone>) =>
+        ok(await People.readOrNone(...args)),
+    ] as const,
+  ])(
+    '%s: недоступны все — не отказ: экран открыт без имён, о каждом — SERVICE_UNAVAILABLE',
+    async (_, read) => {
+      const people = expectOk(
+        await read(silent().read, [MARINA.uuid, ASKAR.uuid]),
+      );
+
+      for (const uuid of [MARINA.uuid, ASKAR.uuid]) {
+        expect(people.nameOf(uuid)).toBeUndefined();
+        expect(people.refusalOf(uuid)).toMatchObject({
+          code: 'SERVICE_UNAVAILABLE',
+          payload: { service: 'user' },
+        });
+      }
+    },
+  );
+
+  test('недоступен один: остальные с именами, о нём — SERVICE_UNAVAILABLE, о неизвестном — USER_NOT_FOUND', async () => {
+    const people = expectOk(
+      await People.read(partly().read, [MARINA.uuid, ASKAR.uuid, STRANGER]),
+    );
+
+    expect(people.nameOf(MARINA.uuid)).toBe('Марина Иванова');
+    expect(people.nameOf(ASKAR.uuid)).toBeUndefined();
+    expect(people.refusalOf(ASKAR.uuid).code).toBe('SERVICE_UNAVAILABLE');
+    expect(people.refusalOf(STRANGER)).toMatchObject({
+      code: 'USER_NOT_FOUND',
+      payload: { uuid: STRANGER },
+    });
   });
 });

@@ -18,6 +18,7 @@
 
 - `type`: command
 - `callers`: user
+- `personal`: true
 - `policy`: `canManageRoles` — Модератор управляет ролями платформы; отказ: «Недостаточно прав для выполнения действия»
 
 ### `input`

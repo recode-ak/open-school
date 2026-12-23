@@ -67,8 +67,8 @@ function courseAnswers(startingCourseIds: string[]) {
 const streamExists = (exists: boolean) =>
   streams.answer(GetStreamPresenceUcDef, () => ok({ exists }));
 
-/** Ответ пользователей: известны только перечисленные. */
-const knownUsers = (...userIds: string[]) =>
+/** Ответ пользователей: известны только перечисленные, `unavailable` недоступны. */
+const knownUsers = (userIds: string[], unavailable: string[] = []) =>
   users.answer(GetUsersByIdsUcDef, (input) =>
     ok({
       users: input.userIds
@@ -79,7 +79,7 @@ const knownUsers = (...userIds: string[]) =>
           telegramId: TELEGRAM,
           createdAt: CREATED,
         })),
-      unavailable: [],
+      unavailable,
     }),
   );
 
@@ -90,7 +90,7 @@ beforeEach(() => {
   users = new StubFacade(UserModuleDef);
   courseAnswers([]);
   streamExists(true);
-  knownUsers(USER);
+  knownUsers([USER]);
   ctx = testAppContext();
 });
 
@@ -141,6 +141,10 @@ const asked = () =>
   [course, streams, users].flatMap((f) =>
     f.received.map(({ def, input }) => ({ uc: def.name, input })),
   );
+
+/** Запись о том, кого не позвали из-за сбоя. */
+const lostTo = (userId: string) =>
+  `Желающий ${userId} недоступен: сервис людей молчит — приглашение не отправлено и не повторится`;
 
 const warnings = () => ctx.logs.filter((l) => l.level === 'warn');
 
@@ -267,6 +271,37 @@ describe('InviteWishersEr — отказ других модулей', () => {
         kind: 'eventReaction',
         result: { ok: false, error },
       }),
+    ]);
+  });
+});
+
+describe('InviteWishersEr — сервис людей молчит', () => {
+  it('в копии не все — недоступный пропущен с предупреждением о потере, остальные приглашены', async () => {
+    const reachable = moduleWish('expressed', MODULE, USER);
+    seed(reachable, moduleWish('expressed', MODULE, OTHER_USER));
+    knownUsers([USER], [OTHER_USER]);
+
+    expectOk(await makeEr().handle(created()));
+
+    expect(ctx.published.map((e) => e.aggregateId)).toEqual([reachable.uuid]);
+    expect(warnings().map((l) => l.message)).toEqual([lostTo(OTHER_USER)]);
+  });
+
+  it('в копии никого — реакция не отказывает, предупреждение о каждом', async () => {
+    seed(
+      moduleWish('expressed', MODULE, USER),
+      moduleWish('expressed', MODULE, OTHER_USER),
+    );
+    users.answer(GetUsersByIdsUcDef, () =>
+      CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'user' }),
+    );
+
+    expectOk(await makeEr().handle(created()));
+
+    expect(ctx.published).toEqual([]);
+    expect(warnings().map((l) => l.message)).toEqual([
+      lostTo(USER),
+      lostTo(OTHER_USER),
     ]);
   });
 });

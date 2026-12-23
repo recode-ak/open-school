@@ -8,6 +8,7 @@ import {
   memberState,
   PERSON_ID,
   REQ,
+  SILENT_ID,
   T1,
   UNKNOWN_ID,
 } from './member-uc.fixture';
@@ -63,6 +64,14 @@ describe('RevokeRoleUc', () => {
     );
 
     expect(error.payload).toEqual({ uuid: UNKNOWN_ID });
+  });
+
+  it('человек недоступен — SERVICE_UNAVAILABLE, роль на месте', async () => {
+    env.members.seed(memberState({ uuid: SILENT_ID, roles: ['AUTHOR'] }));
+
+    expectErr(await revoke(asModerator, SILENT_ID), 'SERVICE_UNAVAILABLE');
+
+    expect(env.members.saved).toEqual([]);
   });
 
   it.each([PERSON_ID, UNKNOWN_ID])(

@@ -131,6 +131,19 @@ describe('OpenSchoolSubject: сведения о человеке', () => {
     },
   );
 
+  it.each([
+    { title: 'записи участника нет', known: undefined, expected: false },
+    {
+      title: 'запись без ролей, личка неизвестна',
+      known: member(),
+      expected: true,
+    },
+  ])('isMember: $title — $expected', ({ known, expected }) => {
+    const one = subject({}, known === undefined ? {} : { member: known });
+
+    expect(one.isMember()).toBe(expected);
+  });
+
   it('в JSON нет номера Telegram и ника', () => {
     const json = JSON.stringify(subject());
 

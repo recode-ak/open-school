@@ -38,10 +38,12 @@ export type InvitationReachAnswer = {
 };
 
 /**
- * Итог приглашения: приглашённые желания (их регистрирует вызывающий) и
- * пользователи без номера Telegram — для предупреждения в логе.
+ * Итог приглашения: приглашённые желания (их регистрирует вызывающий) и кого
+ * не позвали — для предупреждения в логе: `unreachable` модуль `user` не
+ * знает, `unavailable` — сервис людей молчал.
  */
 export type InvitationOutcome = {
   readonly invited: readonly WishAr[];
   readonly unreachable: readonly string[];
+  readonly unavailable: readonly string[];
 };
