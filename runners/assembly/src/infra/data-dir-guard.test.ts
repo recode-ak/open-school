@@ -141,9 +141,9 @@ describe('DataDirGuard', () => {
       files: { [PEOPLE]: list(OLD, PERSON, OLD) },
       file: PEOPLE,
       says: [
-        'прежнего вида — 2',
-        'bun run scripts/user-split.ts',
-        'docs/guides/ops/user-split.md',
+        'в файле людей',
+        'прежнего вида — 2: их принимает сервис людей',
+        'docs/guides/ops/users-move.md',
       ],
     },
     {
@@ -151,7 +151,7 @@ describe('DataDirGuard', () => {
         'ключ admin без roles — вид, который ни одна версия не писала в прод',
       files: { ...READY, [PEOPLE]: list(PERSON, { ...PERSON, admin: true }) },
       file: PEOPLE,
-      says: ['прежнего вида — 1', 'bun run scripts/user-split.ts'],
+      says: ['прежнего вида — 1', 'docs/guides/ops/users-move.md'],
     },
   ])(
     '$title — отказ с причиной и путём, каталог прежний',
@@ -166,12 +166,6 @@ describe('DataDirGuard', () => {
       expect(contents()).toEqual(before);
     },
   );
-
-  test('прежние записи: отказ зовёт на предпросмотр, а не на перенос', async () => {
-    write({ [PEOPLE]: list(OLD) });
-
-    expect(await refusal()).not.toContain('--apply');
-  });
 
   test('каталога данных нет — отказ, каталог не создан', async () => {
     const dbDir = tmp().file('опечатка');

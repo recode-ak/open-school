@@ -13,8 +13,8 @@ const WHOSE: Readonly<Record<string, string>> = {
 const RESTORE =
   'Данные пропали — docs/guides/ops/backup.md, новая установка — README.md, «Установка»';
 
-/** Порядок переноса записей прежнего вида — вместе с выпуском, который их не принимает. */
-const USER_SPLIT_GUIDE = 'docs/guides/ops/user-split.md';
+/** Порядок переезда людей в сервис: записи прежнего вида принимает он, а не школа. */
+const USERS_MOVE_GUIDE = 'docs/guides/ops/users-move.md';
 
 /**
  * Готов ли каталог данных `DB_DIR` к работе: вход, который пишет в данные или
@@ -56,7 +56,7 @@ export class DataDirGuard {
       case 'empty':
         return `в файле ${whose} ${path} нет ни одной записи. ${RESTORE}`;
       case 'old':
-        return `в файле ${whose} ${path} записей прежнего вида — ${issue.count}: роли и личку бота надо перенести к участникам. Посмотреть, что перенесётся, — bun run scripts/user-split.ts, порядок — ${USER_SPLIT_GUIDE}`;
+        return `в файле ${whose} ${path} записей прежнего вида — ${issue.count}: их принимает сервис людей. Порядок — ${USERS_MOVE_GUIDE}`;
       case 'unreadable':
         return DataDirGuard.unread(
           `${whose} ${path}`,
