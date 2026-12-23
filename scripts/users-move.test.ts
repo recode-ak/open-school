@@ -451,6 +451,34 @@ describe('помеха — код 1, вопроса нет, каталог пр�
     );
   });
 
+  test('ссылка на каталог обходится: и там человек назван — помеха', async () => {
+    put(USERS, PEOPLE);
+    mkdirSync(tmp().file('снаружи'));
+    writeFileSync(tmp().file('снаружи', 'a.json'), id(4));
+    symlinkSync(tmp().file('снаружи'), join(dbDir(), 'links'));
+
+    const { code, err } = await run(skip(4));
+
+    expect(code).toBe(1);
+    expect(err.slice(1)).toEqual([
+      expect.stringContaining('на него ссылаются: links/a.json — 1;'),
+    ]);
+  });
+
+  test('ссылки по кругу — обход кончается, каталог считается один раз', async () => {
+    put(USERS, PEOPLE);
+    put('streams/students.json', [id(4)]);
+    symlinkSync(dbDir(), join(dbDir(), 'streams/наверх'));
+    symlinkSync(join(dbDir(), 'streams'), join(dbDir(), 'streams/сам'));
+
+    const { out, err } = await run(skip(4));
+
+    expect(out).toContain(
+      `Пропуск ${id(4)}: роли — MENTOR; личка — неизвестна; ссылок — 1`,
+    );
+    expect(err).toHaveLength(2);
+  });
+
   test('файл не прочесть, а номер у двоих — число ссылок тоже «не меньше»', async () => {
     put(USERS, [
       person(1, ['GUEST'], { telegramId: 777_000_555 }),

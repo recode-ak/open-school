@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { UsersMoveIssue } from './users-move.types';
 
@@ -25,6 +25,8 @@ export class UsersMoveRefs {
   /** uuid → файл → сколько раз. */
   private readonly found: ReadonlyMap<string, Map<string, number>>;
   private readonly unread: UsersMoveIssue[] = [];
+  /** Пройденные каталоги, настоящим путём: ссылки по кругу не зациклят обход. */
+  private readonly seen = new Set<string>();
 
   private constructor(
     private readonly dbDir: string,
@@ -58,16 +60,17 @@ export class UsersMoveRefs {
   }
 
   private async scan(dir: string): Promise<void> {
-    const entries = await this.attempt(dir, (path) =>
-      readdir(path, { withFileTypes: true }),
-    );
-    if (entries === undefined) return;
-    entries.sort((a, b) => (a.name < b.name ? -1 : 1));
-    for (const entry of entries) {
-      if (dir === '' && ASIDE.has(entry.name)) continue;
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) await this.scan(path);
-      else await this.search(path);
+    const real = await this.attempt(dir, (path) => realpath(path));
+    if (real === undefined || this.seen.has(real)) return;
+    this.seen.add(real);
+    const names = await this.attempt(dir, (path) => readdir(path));
+    for (const name of names?.sort() ?? []) {
+      if (dir === '' && ASIDE.has(name)) continue;
+      const path = join(dir, name);
+      // Вид — у цели: символическая ссылка на каталог обходится как каталог.
+      const target = await this.attempt(path, (full) => stat(full));
+      if (target?.isDirectory()) await this.scan(path);
+      else if (target !== undefined) await this.search(path);
     }
   }
 
