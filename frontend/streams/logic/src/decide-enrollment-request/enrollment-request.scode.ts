@@ -3,13 +3,7 @@ import {
   ListEnrollmentRequestsUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import {
-  CardGuard,
-  ProfilePerson,
-  TelegramNicks,
-  Visible,
-} from '@o-scl/fe-app';
+import { CardGuard, People, Visible } from '@o-scl/fe-app';
 import {
   EnrollmentRequestScreenDef,
   EnrollmentRequestsScreenDef,
@@ -41,10 +35,9 @@ const backToList = ({ params }: { readonly params: Params }): Transition =>
 
 /**
  * Код экрана заявки в идущий поток: заявка — в списке `listEnrollmentRequests`
- * потока из адреса (есть — ждёт, нет — решена или адрес чужой), подавший —
- * `getUsersByIds`, его ник — `TelegramNicks` (отказ — без ника), название
- * потока — `getStream`. Не-ментору
- * чтение заявок отказывает — экран закрыт отказом домена. У решённой заявки
+ * потока из адреса (есть — ждёт, нет — решена или адрес чужой), подавший с
+ * ником — `People` (отказ — экран без него), название потока — `getStream`.
+ * Не-ментору чтение заявок отказывает — экран закрыт отказом домена. У решённой заявки
  * подавшего и момента подачи нет, действия скрыты; «Профиль» открывает
  * профиль подавшего (его `uuid`, а не запись заявки) и скрыт, пока профиль
  * не прочитан. Гонка двух решающих (`REQUEST_NOT_PENDING`,
@@ -110,21 +103,11 @@ export class EnrollmentRequestScreenCode extends ScreenCode<Request> {
         decisionLabel: StudentErrors.REQUEST_NOT_PENDING.label,
       });
     }
-    const userIds = [waiting.userId];
-    const [users, nicks] = await Promise.all([
-      read(GetUsersByIdsUcDef, { userIds }),
-      TelegramNicks.read(read, userIds),
-    ]);
-    const user = users.ok
-      ? users.value.find((one) => one.uuid === waiting.userId)
-      : undefined;
+    const people = await People.readOrNone(read, [waiting.userId]);
+    const applicant = people.contactOf(waiting.userId);
     return ok({
       streamTitle: stream.value.title,
-      ...(user === undefined
-        ? {}
-        : {
-            applicant: ProfilePerson.of(user, nicks.of(user.uuid)),
-          }),
+      ...(applicant === undefined ? {} : { applicant }),
       requestedAt: waiting.requestedAt,
       pending: true,
     });

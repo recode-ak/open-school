@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { StudentErrors } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
-import { ProfilePerson } from '@o-scl/fe-app';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { EnrollmentRequestScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -21,8 +16,7 @@ import {
 
 // Экран заявки в идущий поток для ментора: заявка — в списке
 // `listEnrollmentRequests` (есть — ждёт, нет — решена или чужая), подавший
-// (человек и адрес сообщества) — `getUsersByIds`, его ник —
-// `getTelegramNicks`, название потока — `getStream`. Не-ментор получает отказ
+// с ником — `getUsersByIds`, название потока — `getStream`. Не-ментор получает отказ
 // чтения домена — экран закрыт. Решённая заявка: строка «Заявка уже
 // рассмотрена», действий нет. «Принять» — за подтверждением, «Отклонить» — форма
 // с причиной (поле `reason` из домена: пустая отклоняется схемой, пределы 1…500);
@@ -59,10 +53,6 @@ const world = () =>
       },
     ]);
 
-/** Подавший так, как его собирает код: поля показа записи профиля. */
-const applicant = () =>
-  ProfilePerson.of(world().requestProfiles([APPLICANT])[0] as UserPublicView);
-
 const open = (kit: RuntimeKit, subject = MENTOR, studentId = REQUEST) =>
   kit.runtime.open(
     EnrollmentRequestScreenDef.at({ streamId: STREAM, studentId }),
@@ -97,7 +87,7 @@ describe('экран заявки — данные', () => {
 
     expect(screen.view().data).toStrictEqual({
       streamTitle: 'Поток 1',
-      applicant: applicant(),
+      applicant: { uuid: APPLICANT, name: NAME },
       requestedAt: REQUESTED_AT,
       pending: true,
     });
@@ -329,7 +319,7 @@ describe('экран заявки — ник из Telegram', () => {
   const NICK = 'aliya_student';
   const withNick = () => world().withNick(APPLICANT, NICK);
 
-  test('ник подавшего — из getTelegramNicks, одним чтением тем же списком uuid, что и человек', async () => {
+  test('подавший — с ником, одним чтением', async () => {
     const kit = withNick().kit();
 
     const screen = await open(kit);
@@ -337,36 +327,16 @@ describe('экран заявки — ник из Telegram', () => {
     expect(screen.view().data).toMatchObject({
       applicant: { uuid: APPLICANT, name: NAME, nick: 'aliya_student' },
     });
-    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
+    expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
       { userIds: [APPLICANT] },
     ]);
   });
 
-  test('отказ getTelegramNicks — подавший без ника, экран открыт', async () => {
-    const kit = withNick().kit();
-    kit.ucs.answer(
-      GetTelegramNicksUcDef,
-      refuse(CoreErrors.SERVER_INTERNAL.make()),
-    );
-
-    const screen = await open(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(screen.view().data).toStrictEqual({
-      streamTitle: 'Поток 1',
-      applicant: { uuid: APPLICANT, name: NAME },
-      requestedAt: REQUESTED_AT,
-      pending: true,
-    });
-    expect(kit.faults).toEqual([]);
-  });
-
-  test('заявка решена — людей не спрашивают, ников тоже', async () => {
+  test('заявка решена — людей не спрашивают', async () => {
     const kit = withNick().kit();
 
     await open(kit, MENTOR, '00000000-0000-4000-8000-0000000e0999');
 
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
-    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
   });
 });

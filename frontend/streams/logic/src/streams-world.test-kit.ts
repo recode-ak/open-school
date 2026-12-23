@@ -30,11 +30,8 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
   type AnyUseCaseDef,
   CoreErrors,
@@ -45,7 +42,6 @@ import {
   ok,
 } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
-import * as v from 'valibot';
 import { StreamsTestSet } from './streams-test-set.test-kit';
 
 // Мир тестов кода экранов потоков: что отвечают чтения и команды потоков.
@@ -154,18 +150,12 @@ export const streamOf = (
 });
 
 /** Профиль ментора в ответе `getUsersByIds`. */
-const mentorProfileOf = (): UserPublicView => ({
-  uuid: MENTOR,
-  name: MENTOR_NAME,
-  createdAt: T0,
-});
+const mentorProfileOf = (): UserView =>
+  userOf({ uuid: MENTOR, name: MENTOR_NAME });
 
 /** Профиль кандидата в ответе `getUsersByIds`. */
-export const candidateProfile = (): UserPublicView => ({
-  uuid: CANDIDATE_USER,
-  name: CANDIDATE_NAME,
-  createdAt: T0,
-});
+export const candidateProfile = (): UserView =>
+  userOf({ uuid: CANDIDATE_USER, name: CANDIDATE_NAME });
 
 const moduleView = (title: string): ModuleView => ({
   uuid: MODULE,
@@ -361,7 +351,7 @@ export class StreamsWorld {
   readonly attempts = new Map<string, AttemptsView>();
   moduleTitle: string | undefined = MODULE_TITLE;
   mentorKnown = true;
-  /** Ники людей мира по `userId` (`getTelegramNicks`); нет строки — ника нет. */
+  /** Ники людей мира по `userId` (`getUsersByIds`); нет строки — ника нет. */
   nicks: Readonly<Record<string, string>> = {};
   /** Записи зрителя по потокам: `getStudentInStream` отдаёт их, `setNextPreference` правит выбор. */
   readonly records = new Map<string, WorldRecord>();
@@ -580,7 +570,7 @@ export class StreamsWorld {
     return this;
   }
 
-  /** Ник человека в Telegram: в профиле его нет, отдаёт `getTelegramNicks`. */
+  /** Ник человека в Telegram — в его ответе `getUsersByIds`. */
   withNick(userId: string, nick: string): this {
     this.nicks = { ...this.nicks, [userId]: nick };
     return this;
@@ -592,7 +582,7 @@ export class StreamsWorld {
   }
 
   /** Профиль ментора мира. */
-  mentorView(): UserPublicView {
+  mentorView(): UserView {
     return mentorProfileOf();
   }
 
@@ -677,41 +667,21 @@ export class StreamsWorld {
     });
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      // Вход — по схеме UC (порог 100 id), как у домена.
-      if (!v.safeParse(GetUsersByIdsUcDef.input, call.input).success) {
-        return refuse(
-          CoreErrors.INPUT_VALIDATION.make({
-            issues: [
-              { path: 'userIds', message: 'Не более 100 пользователей' },
-            ],
-          }),
-        );
-      }
       if (ids.some((id) => this.namesRefusedFor.has(id))) {
         return refuse(CoreErrors.SERVER_INTERNAL.make());
       }
-      const requested = [
-        ...this.requestProfiles(ids),
-        ...this.memberProfiles(ids),
-      ];
-      if (requested.length > 0) {
-        return ok([
-          ...requested,
-          ...(this.mentorKnown && ids.includes(MENTOR)
-            ? [this.mentorView()]
-            : []),
-        ]);
-      }
-      return ok(this.mentorKnown ? [this.mentorView()] : []);
-    });
-    kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
-      const { userIds } = call.input as { userIds: readonly string[] };
-      return ok({
-        nicks: userIds.flatMap((userId) => {
-          const nick = this.nicks[userId];
-          return nick === undefined ? [] : [{ userId, nick }];
+      const mentor =
+        this.mentorKnown && ids.includes(MENTOR) ? [this.mentorView()] : [];
+      return usersFound(
+        ...[
+          ...this.requestProfiles(ids),
+          ...this.memberProfiles(ids),
+          ...mentor,
+        ].map((user) => {
+          const nick = this.nicks[user.uuid];
+          return nick === undefined ? user : { ...user, nick };
         }),
-      });
+      );
     });
     kit.ucs.answer(GetModuleUcDef, (call) => {
       const id = (call.input as { moduleId: string }).moduleId;
@@ -1000,19 +970,19 @@ export class StreamsWorld {
   }
 
   /** Профили студентов с именами из `withMemberNames`, которых спросили. */
-  memberProfiles(ids: readonly string[]): UserPublicView[] {
+  memberProfiles(ids: readonly string[]): UserView[] {
     return ids.flatMap((id) => {
       const name = this.names.get(id);
-      return name === undefined ? [] : [{ uuid: id, name, createdAt: T0 }];
+      return name === undefined ? [] : [userOf({ uuid: id, name })];
     });
   }
 
   /** Профили подавших заявки: только у тех, чьё имя задано. */
-  requestProfiles(ids: readonly string[]): UserPublicView[] {
+  requestProfiles(ids: readonly string[]): UserView[] {
     return [...this.requests.values()].flatMap((seeds) =>
       seeds.flatMap((seed) =>
         seed.name !== undefined && ids.includes(seed.userId)
-          ? [{ uuid: seed.userId, name: seed.name, createdAt: T0 }]
+          ? [userOf({ uuid: seed.userId, name: seed.name })]
           : [],
       ),
     );
