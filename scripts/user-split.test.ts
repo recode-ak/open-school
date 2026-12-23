@@ -23,6 +23,13 @@ const SCRIPT = join(import.meta.dir, 'user-split.ts');
 const id = testUuid;
 const T1 = 1778676960000;
 
+// Тексты — поведение: по ним оператор при стоящем боте решает, что делать.
+const GUIDE = 'docs/guides/ops/user-split.md';
+const RESTORE = `Бота не запускать, верни снимок — ${GUIDE}`;
+const USAGE = `Не понимаю вызов. Можно: без флагов, --apply, --rollback, --rollback --apply, --check [<каталог снимка>]. Порядок — ${GUIDE}`;
+const WORLD =
+  '  world.json — тестовый мир: в production новая версия не запустится';
+
 type Row = Readonly<Record<string, unknown>>;
 
 const person = (n: number, roles: string[], more: Row = {}): Row => ({
@@ -177,16 +184,21 @@ describe('предпросмотр', () => {
       person(5, ['GUEST'], { telegramId: 'номер-строкой' }),
       person(6, ['GUEST'], { uuid: 'тайный uuid' }),
     ]);
+    put('world.json', '{}');
 
     for (const args of [[], ['--apply']]) {
       const { code, out, err, asked } = await run(args, ['да']);
 
       expect(code).toBe(1);
       expect(asked).toEqual([]);
+      expect(err).toEqual([
+        'Переносить нельзя: 4',
+        `  ${USERS}: ${id(4)}, roles — неизвестное значение`,
+        `  ${USERS}: ${id(5)}, telegramId — не по схеме`,
+        `  ${USERS}: индекс 5, uuid — не по схеме`,
+        WORLD,
+      ]);
       const said = [...out, ...err].join('\n');
-      expect(said).toContain(`${id(4)}, roles`);
-      expect(said).toContain(`${id(5)}, telegramId`);
-      expect(said).toContain('индекс 5, uuid');
       expect(said).not.toMatch(/тайн|secret|OWNER|777|номер-строкой/i);
     }
   });
@@ -224,7 +236,7 @@ describe('запись', () => {
     expect(out.slice(-3)).toEqual([
       `записано: ${MEMBERS}`,
       `записано: ${USERS}`,
-      expect.stringContaining('Сверка сошлась'),
+      'Сверка сошлась: права, личка и прочие поля — как до переноса',
     ]);
   });
 
@@ -236,7 +248,23 @@ describe('запись', () => {
 
     expect(code).toBe(0);
     expect(asked).toEqual([]);
-    expect(out.at(-1)).toContain('нечего');
+    expect(out).toEqual([
+      `Каталог данных: ${dbDir()}`,
+      'Перенос: роль автора и личка — из записей людей к участникам',
+      'Людей: 9, из них прежнего вида: 0',
+      'Администраторы: 2',
+      `  ${NUR_UUID}`,
+      `  ${id(3)}`,
+      'Авторы: 3',
+      `  ${id(2)}`,
+      `  ${id(3)}`,
+      `  ${id(8)}`,
+      'Личка: open — 2, blocked — 2, неизвестна — 5',
+      'Участников: 6, из них без человека: 0',
+      'Повторяющихся номеров Telegram: 2, из них с разными правами: 1',
+      `  ${id(7)}, ${id(8)}, ${id(9)}`,
+      'Переносить нечего: записи уже нового вида. Те ли в них права и личка — --check <снимок>',
+    ]);
     expect(contents()).toEqual(before);
   });
 
@@ -256,6 +284,7 @@ describe('запись', () => {
       const again = await run(args, ['да']);
       expect(again.code).toBe(0);
       expect(again.asked).toEqual([]);
+      expect(again.out.at(-1)).toBe('Возвращать нечего: записи прежнего вида');
     },
   );
 
@@ -294,7 +323,9 @@ describe('запись', () => {
     });
 
     expect(code).toBe(1);
-    expect(err.join('\n')).toContain('бот не остановлен');
+    expect(err).toEqual([
+      'Ничего не записано: файлы изменились после предпросмотра — бот не остановлен? Проверь pm2 status и начни заново',
+    ]);
     expect(contents()).toEqual({ [join(dbDir(), USERS)]: text(changed) });
   });
 
@@ -309,7 +340,7 @@ describe('запись', () => {
     });
 
     expect(code).toBe(1);
-    expect(err.join('\n')).toContain('world.json');
+    expect(err).toEqual(['Ничего не записано, переносить нельзя: 1', WORLD]);
     expect(contents()[join(dbDir(), USERS)]).toBe(text(OLD));
   });
 
@@ -327,26 +358,68 @@ describe('запись', () => {
     });
 
     expect(code).toBe(1);
-    expect(err.join('\n')).toContain(`${USERS}: ${id(4)}, nick`);
-    expect(err.at(-1)).toContain('верни снимок');
+    expect(err).toEqual([
+      'Записано, но сверка не сошлась: 1',
+      `  ${USERS}: ${id(4)}, nick — не то, что до переноса`,
+      RESTORE,
+    ]);
   });
 
-  test('запись сорвалась — код 1: что записано и что повтор безопасен', async () => {
-    put(USERS, OLD);
+  const intact = (done: string) =>
+    `Записано до сбоя: ${done}. Файл людей прежний целиком: устрани причину и повтори команду`;
 
-    const { code, err } = await run(['--apply'], ['да'], {
-      log: (line) => {
-        // Вместо каталога файл: временный файл записи рядом не создать.
-        if (line !== `записано: ${MEMBERS}`) return;
+  test.each<{
+    title: string;
+    /** Ломает каталог перед запуском. */
+    before?: () => void;
+    /** Ломает сразу после строки «записано». */
+    after?: () => void;
+    at?: string;
+    advice: string;
+  }>([
+    {
+      title: 'на первом файле',
+      // Вместо каталога участников файл: писать некуда.
+      before: () => put('members', 'x'),
+      advice: intact('ничего'),
+    },
+    {
+      title: 'между файлами',
+      at: MEMBERS,
+      // Вместо каталога файл: временный файл записи рядом не создать.
+      after: () => {
         rmSync(join(dbDir(), 'users'), { recursive: true });
         writeFileSync(join(dbDir(), 'users'), '');
       },
-    });
+      advice: intact(MEMBERS),
+    },
+    {
+      title: 'после файла людей, до сверки',
+      at: USERS,
+      after: () => {
+        throw new Error('обрыв связи');
+      },
+      advice: `Файл людей записан, но не сверен. ${RESTORE}`,
+    },
+  ])(
+    'запись сорвалась $title — код 1 и что делать',
+    async ({ before, after, at, advice }) => {
+      put(USERS, OLD);
+      before?.();
 
-    expect(code).toBe(1);
-    expect(err[0]).toContain('Запись сорвалась');
-    expect(err.at(-1)).toContain(MEMBERS);
-  });
+      const { code, err } = await run(['--apply'], ['да'], {
+        log: (line) => {
+          if (line === `записано: ${at}`) after?.();
+        },
+      });
+
+      expect(code).toBe(1);
+      expect(err).toEqual([
+        expect.stringMatching(/^Запись сорвалась: ./),
+        advice,
+      ]);
+    },
+  );
 });
 
 describe('--check', () => {
@@ -354,12 +427,20 @@ describe('--check', () => {
     await splitDone();
     const before = contents();
 
-    expect((await run(['--check'])).code).toBe(0);
+    const alone = await run(['--check']);
     const { code, out } = await run(['--check', SNAPSHOT()]);
 
+    expect(alone.code).toBe(0);
+    expect(alone.out).toEqual([
+      `Каталог данных: ${dbDir()}`,
+      'Оба файла годны. С тем, что было до переноса, не сверялись: --check <снимок>',
+    ]);
     expect(code).toBe(0);
-    expect(out[0]).toBe(`Каталог данных: ${dbDir()}`);
-    expect(out[1]).toContain(SNAPSHOT());
+    expect(out).toEqual([
+      `Каталог данных: ${dbDir()}`,
+      `Снимок: ${SNAPSHOT()}`,
+      'Сверка сошлась: права, личка и прочие поля — как в снимке',
+    ]);
     expect(contents()).toEqual(before);
   });
 
@@ -378,7 +459,10 @@ describe('--check', () => {
     const { code, err } = await run(['--check', SNAPSHOT()]);
 
     expect(code).toBe(1);
-    expect(err.join('\n')).toContain(`${USERS}: ${id(9)}`);
+    expect(err).toEqual([
+      'Сверка не сошлась: 1',
+      `  ${USERS}: ${id(9)}, uuid — лишняя запись`,
+    ]);
   });
 });
 
@@ -401,7 +485,7 @@ describe('отказ до чтения данных', () => {
 
     expect(code).toBe(1);
     expect(out).toEqual([`Каталог данных: ${dbDir()}`]);
-    expect(err.join('\n')).toContain('--rollback');
+    expect(err).toEqual([USAGE]);
     expect(asked).toEqual([]);
     expect(contents()).toEqual(before);
   });

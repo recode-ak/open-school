@@ -71,8 +71,13 @@ const move = async (
     : split.rollback(seen, written);
 };
 
-const places = (issues: readonly SplitIssue[]) =>
-  issues.map(({ file, record, field }) => [file, record, field]);
+/** Помеха строкой целиком: по ней оператор решает, что делать, — сверяется литералом. */
+const lines = (issues: readonly SplitIssue[]) =>
+  issues.map(({ file, record, field, problem }) =>
+    [file, record, field, problem]
+      .filter((part) => part !== undefined)
+      .join(' | '),
+  );
 
 /** Прежние записи: все сочетания ролей, лички и полей, которых может не быть. */
 const OLD: readonly Row[] = [
@@ -263,168 +268,232 @@ describe('UserSplit: помеха — не пишется ничего', () => {
     readonly users?: unknown;
     readonly members?: unknown;
     readonly world?: true;
-    readonly found: readonly (readonly [string, string?, string?])[];
+    readonly found: readonly string[];
   };
   const old = (n: number, more: Row = {}) =>
     person(n, { ...dates, roles: ['GUEST'], ...more });
   const fresh = (n: number, more: Row = {}) => person(n, { ...dates, ...more });
   const { uuid: _, ...nameless } = old(2);
+  const { uuid: __, ...another } = old(3);
+  const mixture = (counts: string) =>
+    `${USERS} | прежние и новые записи вперемешку (${counts}): верни снимок`;
+  const unknown = (n: number, field: string) =>
+    `${USERS} | ${id(n)} | ${field} | неизвестное значение`;
 
   /** Своё у файла людей — одинаково в обе стороны. */
   const inBoth = (['forward', 'back'] as const).flatMap((direction): Case[] => [
-    { title: 'файла людей нет', direction, members: [], found: [[USERS]] },
+    {
+      title: 'файла людей нет',
+      direction,
+      members: [],
+      found: [`${USERS} | нет файла`],
+    },
     {
       title: 'люди — не JSON',
       direction,
       users: '[{ "name"',
       members: [],
-      found: [[USERS]],
+      found: [`${USERS} | не читается: не JSON`],
     },
     {
       title: 'люди — не список',
       direction,
       users: {},
       members: [],
-      found: [[USERS]],
+      found: [`${USERS} | не читается: не список записей`],
     },
     {
       title: 'в списке людей не запись',
       direction,
       users: [old(1), null],
       members: [],
-      found: [[USERS, 'индекс 1']],
+      found: [`${USERS} | индекс 1 | это не запись`],
     },
     {
       title: 'людей ни одного',
       direction,
       users: [],
       members: [],
-      found: [[USERS]],
+      found: [`${USERS} | ни одной записи`],
     },
     {
       title: 'uuid человека повторяется',
       direction,
       users: [old(1), old(2), old(1)],
       members: [],
-      found: [[USERS, id(1), 'uuid']],
+      found: [`${USERS} | ${id(1)} | uuid | uuid повторяется`],
     },
     {
-      title: 'у человека нет uuid',
+      title: 'у двоих нет uuid — не повтор друг друга',
       direction,
-      users: [old(1), nameless],
+      users: [old(1), nameless, another],
       members: [],
-      found: [[USERS, 'индекс 1', 'uuid']],
+      found: [
+        `${USERS} | индекс 1 | uuid | не по схеме`,
+        `${USERS} | индекс 2 | uuid | не по схеме`,
+      ],
     },
     {
       title: 'прежние и новые вперемешку',
       direction,
       users: [old(1), fresh(2), old(3)],
       members: [],
-      found: [[USERS], [USERS, id(2), 'roles']],
+      found: [
+        mixture('прежних 2, новых 1, смешанных 0'),
+        `${USERS} | ${id(2)} | roles | запись новая`,
+      ],
     },
     {
       title: 'запись с roles и admin',
       direction,
       users: [old(1), old(2, { admin: true })],
       members: [],
-      found: [[USERS], [USERS, id(2), 'admin']],
+      found: [
+        mixture('прежних 1, новых 0, смешанных 1'),
+        `${USERS} | ${id(2)} | admin | поле другого вида записи`,
+      ],
     },
     {
       title: 'новая запись с личкой',
       direction,
       users: [fresh(1), fresh(2, { directChannel: 'open' })],
       members: [],
-      found: [[USERS], [USERS, id(2), 'directChannel']],
+      found: [
+        mixture('прежних 0, новых 1, смешанных 1'),
+        `${USERS} | ${id(2)} | directChannel | поле другого вида записи`,
+      ],
     },
     {
       title: 'смешанная запись единственная',
       direction,
       users: [old(1, { admin: true })],
       members: [],
-      found: [[USERS], [USERS, id(1), 'admin']],
+      found: [
+        mixture('прежних 0, новых 0, смешанных 1'),
+        `${USERS} | ${id(1)} | admin | поле другого вида записи`,
+      ],
     },
     {
       title: 'неизвестная роль',
       direction,
       users: [old(1), old(2, { roles: ['GUEST', 'OWNER'] })],
       members: [],
-      found: [[USERS, id(2), 'roles']],
+      found: [unknown(2, 'roles')],
     },
     {
       title: 'ролей пустой список',
       direction,
       users: [old(1, { roles: [] })],
       members: [],
-      found: [[USERS, id(1), 'roles']],
+      found: [unknown(1, 'roles')],
     },
     {
       title: 'роли не списком',
       direction,
       users: [old(1, { roles: 'ADMIN' })],
       members: [],
-      found: [[USERS, id(1), 'roles']],
+      found: [unknown(1, 'roles')],
     },
     {
       title: 'неизвестная личка',
       direction,
       users: [old(1, { directChannel: 'closed' })],
       members: [],
-      found: [[USERS, id(1), 'directChannel']],
+      found: [unknown(1, 'directChannel')],
     },
     {
       title: 'личка null',
       direction,
       users: [old(1, { directChannel: null })],
       members: [],
-      found: [[USERS, id(1), 'directChannel']],
+      found: [unknown(1, 'directChannel')],
     },
     {
       title: 'прежняя запись не по схеме',
       direction,
       users: [old(1, { telegramId: 'не число' })],
       members: [],
-      found: [[USERS, id(1), 'telegramId']],
+      found: [`${USERS} | ${id(1)} | telegramId | не по схеме`],
     },
     {
       title: 'новая запись не по схеме',
       direction,
       users: [fresh(1, { admin: false })],
       members: [],
-      found: [[USERS, id(1), 'admin']],
+      found: [`${USERS} | ${id(1)} | admin | не по схеме`],
     },
     {
       title: 'новые люди, файла участников нет',
       direction,
       users: [fresh(1)],
-      found: [[MEMBERS]],
+      found: [`${MEMBERS} | нет файла`],
     },
     {
       title: 'новые люди, участники — не список',
       direction,
       users: [fresh(1)],
       members: {},
-      found: [[MEMBERS]],
+      found: [`${MEMBERS} | не читается: не список записей`],
     },
     {
       title: 'новые люди, участники — не JSON',
       direction,
       users: [fresh(1)],
       members: '[{ "uuid"',
-      found: [[MEMBERS]],
+      found: [`${MEMBERS} | не читается: не JSON`],
     },
     {
       title: 'новые люди, участник не по схеме',
       direction,
       users: [fresh(1)],
       members: [member(1, ['ADMIN'])],
-      found: [[MEMBERS, id(1), 'roles.0']],
+      found: [`${MEMBERS} | ${id(1)} | roles.0 | не по схеме`],
     },
     {
       title: 'новые люди, участник повторяется',
       direction,
       users: [fresh(1)],
       members: [member(1, []), member(1, ['AUTHOR'])],
-      found: [[MEMBERS, id(1), 'uuid']],
+      found: [`${MEMBERS} | ${id(1)} | uuid | uuid повторяется`],
+    },
+    ...[
+      { title: 'первой в списке людей не запись', users: [null, old(1)], n: 0 },
+      { title: 'в списке людей строка', users: [old(1), 'строка'], n: 1 },
+      { title: 'в списке людей список', users: [old(1), []], n: 1 },
+    ].map(({ title, users, n }) => ({
+      title,
+      direction,
+      users,
+      members: [],
+      found: [`${USERS} | индекс ${n} | это не запись`],
+    })),
+    {
+      title: 'прежних меньше, чем новых',
+      direction,
+      users: [old(1), fresh(2), fresh(3)],
+      members: [],
+      found: [
+        mixture('прежних 1, новых 2, смешанных 0'),
+        `${USERS} | ${id(1)} | roles | запись прежняя`,
+      ],
+    },
+    {
+      title: 'прежних и новых поровну — называются новые',
+      direction,
+      users: [old(1), fresh(2)],
+      members: [],
+      found: [
+        mixture('прежних 1, новых 1, смешанных 0'),
+        `${USERS} | ${id(2)} | roles | запись новая`,
+      ],
+    },
+    {
+      // Участник по такой записи годен: помеха — только у человека.
+      title: 'прежняя запись автора не по схеме',
+      direction,
+      users: [old(1, { roles: ['AUTHOR'], telegramId: 'не число' })],
+      members: [],
+      found: [`${USERS} | ${id(1)} | telegramId | не по схеме`],
     },
   ]);
 
@@ -435,13 +504,15 @@ describe('UserSplit: помеха — не пишется ничего', () => {
       direction: 'forward',
       users: [old(1)],
       world: true,
-      found: [['world.json']],
+      found: [
+        'world.json | тестовый мир: в production новая версия не запустится',
+      ],
     },
     {
       title: 'прежние люди, файла участников нет',
       direction: 'back',
       users: [old(1)],
-      found: [[MEMBERS]],
+      found: [`${MEMBERS} | нет файла`],
     },
   ])(
     '$direction: $title',
@@ -455,9 +526,7 @@ describe('UserSplit: помеха — не пишется ничего', () => {
       const { blockers } = await UserSplit.at(dbDir()).preview(direction);
       const outcome = await move(direction);
 
-      expect(places(blockers)).toEqual(
-        found.map(([file, record, field]) => [file, record, field]),
-      );
+      expect(lines(blockers)).toEqual([...found]);
       expect(outcome).toEqual({ kind: 'blocked', issues: blockers });
       expect(contents()).toEqual(before);
     },
@@ -476,8 +545,7 @@ describe('UserSplit: помеха — не пишется ничего', () => {
 
     const { blockers } = await UserSplit.at(dbDir()).preview('forward');
 
-    expect(places(blockers)).toEqual([[USERS, undefined, undefined]]);
-    expect(blockers[0]?.problem).toContain('не читается');
+    expect(lines(blockers)).toEqual([`${USERS} | не читается: EISDIR`]);
   });
 });
 
@@ -592,7 +660,8 @@ describe('UserSplit: сверка', () => {
   type Spoil = {
     readonly title: string;
     readonly spoil: (users: Rows, members: Rows) => void;
-    readonly found: readonly [string, string | undefined, string | undefined];
+    /** Строка расхождения — одна: соседних порча не даёт. */
+    readonly found: string;
   };
   const at = (rows: Rows, n: number) => {
     const row = rows.find(({ uuid }) => uuid === id(n));
@@ -614,8 +683,14 @@ describe('UserSplit: сверка', () => {
   ): Spoil => ({
     title: `${file}: ${field} → ${JSON.stringify(value)}`,
     spoil: set(file, n, field, value),
-    found: [file, id(n), field],
+    found: `${file} | ${id(n)} | ${field} | не то, что до переноса`,
   });
+  const reordered = (file: string): string =>
+    `${file} | порядок записей | не как до переноса`;
+  const missing = (file: string, n: number): string =>
+    `${file} | ${id(n)} | uuid | запись пропала`;
+  const extra = (file: string, n: number): string =>
+    `${file} | ${id(n)} | uuid | лишняя запись`;
 
   /** Порча, которую каждый файл по отдельности переживает: схема её не видит. */
   const AFTER_FORWARD: Spoil[] = [
@@ -648,37 +723,42 @@ describe('UserSplit: сверка', () => {
         const { uuid, ...rest } = at(users, 6);
         users[5] = { ...rest, uuid };
       },
-      found: [USERS, id(6), 'порядок полей'],
+      found: `${USERS} | ${id(6)} | порядок полей | не как до переноса`,
     },
     {
       title: 'порядок людей',
       spoil: (users) => users.reverse(),
-      found: [USERS, undefined, 'порядок записей'],
+      found: reordered(USERS),
     },
     {
       title: 'порядок участников',
       spoil: (_, members) => members.reverse(),
-      found: [MEMBERS, undefined, 'порядок записей'],
+      found: reordered(MEMBERS),
     },
     {
       title: 'человек пропал',
       spoil: (users) => users.splice(6, 1),
-      found: [USERS, id(7), 'uuid'],
+      found: missing(USERS, 7),
     },
     {
       title: 'человек лишний',
       spoil: (users) => users.push({ ...at(users, 7), uuid: id(30) }),
-      found: [USERS, id(30), 'uuid'],
+      found: extra(USERS, 30),
+    },
+    {
+      title: 'человек записан дважды',
+      spoil: (users) => users.push({ ...at(users, 7) }),
+      found: reordered(USERS),
     },
     {
       title: 'участник пропал',
       spoil: (_, members) => members.splice(1, 1),
-      found: [MEMBERS, id(2), 'uuid'],
+      found: missing(MEMBERS, 2),
     },
     {
       title: 'участник лишний',
       spoil: (_, members) => members.push({ ...member(7, []) }),
-      found: [MEMBERS, id(7), 'uuid'],
+      found: extra(MEMBERS, 7),
     },
   ];
 
@@ -697,9 +777,9 @@ describe('UserSplit: сверка', () => {
       });
 
       if (outcome.kind !== 'mismatch') throw new Error(outcome.kind);
-      expect(places(outcome.issues)).toContainEqual([...found]);
+      expect(lines(outcome.issues)).toEqual([found]);
       const checked = await UserSplit.at(dbDir()).verify(tmp().file(SNAPSHOT));
-      expect(places(checked)).toContainEqual([...found]);
+      expect(lines(checked)).toContain(found);
     },
   );
 
@@ -715,7 +795,7 @@ describe('UserSplit: сверка', () => {
     {
       title: 'порядок людей',
       spoil: (users) => users.reverse(),
-      found: [USERS, undefined, 'порядок записей'],
+      found: reordered(USERS),
     },
   ];
 
@@ -732,7 +812,7 @@ describe('UserSplit: сверка', () => {
       });
 
       if (outcome.kind !== 'mismatch') throw new Error(outcome.kind);
-      expect(places(outcome.issues)).toContainEqual([...found]);
+      expect(lines(outcome.issues)).toEqual([found]);
     },
   );
 
@@ -742,10 +822,33 @@ describe('UserSplit: сверка', () => {
     const outcome = await move('forward', (file) => writeNow(file, '['));
 
     if (outcome.kind !== 'mismatch') throw new Error(outcome.kind);
-    expect(places(outcome.issues)).toEqual([
-      [USERS, undefined, undefined],
-      [MEMBERS, undefined, undefined],
+    expect(lines(outcome.issues)).toEqual([
+      `${USERS} | не читается: не JSON`,
+      `${MEMBERS} | не читается: не JSON`,
     ]);
+  });
+
+  test('место перенесённых полей в записи не сверяется', async () => {
+    await put(USERS, NEW);
+    await put(MEMBERS, NEW_MEMBERS);
+    await put(USERS, OLD, SNAPSHOT);
+    /** Перенесённые поля — в начало записи. */
+    const moveFirst = (rows: readonly Row[]) =>
+      rows.map(({ roles, directChannel, admin, ...rest }) => ({
+        ...(admin === undefined ? {} : { admin }),
+        ...(roles === undefined ? {} : { roles }),
+        ...(directChannel === undefined ? {} : { directChannel }),
+        ...rest,
+      }));
+    await put(USERS, moveFirst(NEW));
+
+    expect(await UserSplit.at(dbDir()).verify(tmp().file(SNAPSHOT))).toEqual(
+      [],
+    );
+    const outcome = await move('back', () =>
+      writeNow(USERS, moveFirst(rowsOf(USERS))),
+    );
+    expect(outcome).toEqual({ kind: 'done' });
   });
 });
 
@@ -754,7 +857,7 @@ describe('UserSplit.verify: каталог сам по себе', () => {
     title: string;
     users: unknown;
     members?: unknown;
-    found: readonly (readonly [string, string?, string?])[];
+    found: readonly string[];
   }>([
     { title: 'сошлось', users: NEW, members: NEW_MEMBERS, found: [] },
     {
@@ -762,22 +865,26 @@ describe('UserSplit.verify: каталог сам по себе', () => {
       users: OLD.slice(6),
       members: [],
       found: [
-        [USERS, id(7), 'roles'],
-        [USERS, id(8), 'roles'],
+        `${USERS} | ${id(7)} | roles | запись прежнего вида`,
+        `${USERS} | ${id(8)} | roles | запись прежнего вида`,
       ],
     },
-    { title: 'нет файла участников', users: NEW, found: [[MEMBERS]] },
+    {
+      title: 'нет файла участников',
+      users: NEW,
+      found: [`${MEMBERS} | нет файла`],
+    },
     {
       title: 'участник без человека',
       users: NEW,
       members: [...NEW_MEMBERS, member(20, ['AUTHOR'])],
-      found: [[MEMBERS, id(20), 'uuid']],
+      found: [`${MEMBERS} | ${id(20)} | uuid | участник без человека`],
     },
     {
       title: 'человек не по схеме',
       users: [...NEW, person(9, { ...dates, telegramId: 0 })],
       members: NEW_MEMBERS,
-      found: [[USERS, id(9), 'telegramId']],
+      found: [`${USERS} | ${id(9)} | telegramId | не по схеме`],
     },
   ])('$title', async ({ users, members, found }) => {
     await put(USERS, users);
@@ -786,24 +893,24 @@ describe('UserSplit.verify: каталог сам по себе', () => {
 
     const issues = await UserSplit.at(dbDir()).verify();
 
-    expect(places(issues)).toEqual(
-      found.map(([file, record, field]) => [file, record, field]),
-    );
+    expect(lines(issues)).toEqual([...found]);
     expect(contents()).toEqual(before);
   });
 
+  const NOT_OLD = 'сверять не с чем: в нём не прежние записи людей';
+
   test.each([
-    ['его нет', undefined],
-    ['он нового вида', NEW],
-    ['он не читается', '['],
-  ])('снимок: %s — сверять не с чем, ошибка', async (_, snapshot) => {
+    ['его нет', undefined, 'нет файла'],
+    ['он нового вида', NEW, NOT_OLD],
+    ['он пуст', [], NOT_OLD],
+    ['он не читается', '[', 'не читается: не JSON'],
+  ])('снимок: %s — сверять не с чем, ошибка', async (_, snapshot, problem) => {
     await put(USERS, NEW);
     await put(MEMBERS, NEW_MEMBERS);
     if (snapshot !== undefined) await put(USERS, snapshot, SNAPSHOT);
 
     const issues = await UserSplit.at(dbDir()).verify(tmp().file(SNAPSHOT));
 
-    expect(issues.length).toBeGreaterThan(0);
-    expect(issues.every(({ file }) => file.startsWith('снимок'))).toBe(true);
+    expect(lines(issues)).toEqual([`снимок ${USERS} | ${problem}`]);
   });
 });
