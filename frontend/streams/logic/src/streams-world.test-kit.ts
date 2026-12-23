@@ -581,6 +581,16 @@ export class StreamsWorld {
     return this.withNick(MENTOR, nick);
   }
 
+  /** Ответ `getUsersByIds`: люди с никами из `withNick`. */
+  found(users: readonly UserView[]) {
+    return usersFound(
+      ...users.map((user) => {
+        const nick = this.nicks[user.uuid];
+        return nick === undefined ? user : { ...user, nick };
+      }),
+    );
+  }
+
   /** Профиль ментора мира. */
   mentorView(): UserView {
     return mentorProfileOf();
@@ -672,16 +682,11 @@ export class StreamsWorld {
       }
       const mentor =
         this.mentorKnown && ids.includes(MENTOR) ? [this.mentorView()] : [];
-      return usersFound(
-        ...[
-          ...this.requestProfiles(ids),
-          ...this.memberProfiles(ids),
-          ...mentor,
-        ].map((user) => {
-          const nick = this.nicks[user.uuid];
-          return nick === undefined ? user : { ...user, nick };
-        }),
-      );
+      return this.found([
+        ...this.requestProfiles(ids),
+        ...this.memberProfiles(ids),
+        ...mentor,
+      ]);
     });
     kit.ucs.answer(GetModuleUcDef, (call) => {
       const id = (call.input as { moduleId: string }).moduleId;

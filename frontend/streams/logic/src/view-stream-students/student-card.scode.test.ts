@@ -8,7 +8,6 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ProfilePerson } from '@o-scl/fe-app';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { type PersonVo, StudentCardScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -16,7 +15,6 @@ import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   type StudentSeed,
   StudentsWorld,
-  studentProfileOf,
   studentRecordOf,
   students,
   studentUserOf,
@@ -269,7 +267,7 @@ describe('карточка студента, вход А — блок студе
 
     expect(dataOf(screen).student).toMatchObject({
       studentId: record(0),
-      person: ProfilePerson.of(studentProfileOf(0, 'Дана Вымышленная')),
+      person: { uuid: studentUserOf(0), name: 'Дана Вымышленная' },
       userId: studentUserOf(0),
       streamId: STREAM,
       mark: '⚠️',

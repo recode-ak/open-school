@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { StreamCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
@@ -24,7 +25,7 @@ const payload = { streamId: STREAM, userId: CANDIDATE_USER } as const;
 const stubOf = () =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1)))
-    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]));
+    .answer(GetUsersByIdsUcDef, usersFound(candidateProfile()));
 
 const sortedCalls = (stub: ReadStub) =>
   [...stub.calls].sort((a, b) => a.uc.localeCompare(b.uc));
@@ -45,7 +46,7 @@ describe('StreamStudentCard — данные', () => {
   });
 
   test('профиля нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
-    const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
+    const stub = stubOf().answer(GetUsersByIdsUcDef, usersFound());
 
     const result = await StreamStudentCard.data(stub.read, payload);
 

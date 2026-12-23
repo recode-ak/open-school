@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { StreamStudentCard } from '../shared/stream-student-card';
@@ -37,7 +38,7 @@ const code = new StudentLeftNotificationCode();
 const stubOf = () =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1)))
-    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]));
+    .answer(GetUsersByIdsUcDef, usersFound(candidateProfile()));
 
 describe('studentLeft — общая часть ухода', () => {
   test('load делегирует в StreamStudentCard данные по payload события abandoned', async () => {

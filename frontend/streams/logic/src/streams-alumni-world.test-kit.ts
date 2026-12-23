@@ -3,10 +3,8 @@ import {
   KeepAlumniUcDef,
   ListAlumniReviewUcDef,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { userOf } from '@o-scl/fe-app/testing';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { StreamsWorld } from './streams-world.test-kit';
@@ -56,11 +54,8 @@ export const REVIEW_MONTHS = 6;
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
-const profileOf = (userId: string, name: string): UserPublicView => ({
-  uuid: userId,
-  name,
-  createdAt: T0,
-});
+const profileOf = (userId: string, name: string): UserView =>
+  userOf({ uuid: userId, name, createdAt: T0 });
 
 export class AlumniWorld extends StreamsWorld {
   /** Строки списка в порядке ответа. */
@@ -90,7 +85,7 @@ export class AlumniWorld extends StreamsWorld {
     const kit = super.kit();
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      return ok(
+      return this.found(
         ids.flatMap((id) => {
           const name = this.people.get(id);
           return name === undefined ? [] : [profileOf(id, name)];

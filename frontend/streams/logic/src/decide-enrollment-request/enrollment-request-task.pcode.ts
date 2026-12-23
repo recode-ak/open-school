@@ -4,9 +4,8 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
-import { Visible } from '@o-scl/fe-app';
+import { People, Visible } from '@o-scl/fe-app';
 import {
   type EnrollmentRequestTaskPlugDef,
   RequestQuestionnaireScreenDef,
@@ -97,10 +96,7 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
         `enrollmentRequestTask: отказ чтения потока ${stream.error.code}`,
       );
     }
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const user = users.ok
-      ? users.value.find((one) => one.uuid === userId)
-      : undefined;
+    const people = await People.readOrNone(read, [userId]);
     const questionnaire =
       host === 'screen' &&
       (await this.questionnaireOf(read, studentId)) !== undefined;
@@ -108,7 +104,7 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
       data: {
         streamId,
         studentId,
-        name: user?.name ?? NO_NAME,
+        name: people.nameOf(userId) ?? NO_NAME,
         streamTitle: stream.value.title,
         questionnaire,
       },

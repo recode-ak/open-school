@@ -8,10 +8,8 @@ import {
   KeepOutsiderUcDef,
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { userOf } from '@o-scl/fe-app/testing';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { refuse, StreamsWorld } from './streams-world.test-kit';
@@ -81,14 +79,8 @@ export type PersonSeed = {
 const T0 = Date.UTC(2026, 7, 26, 10);
 
 /** Запись профиля человека мира: так её отдаёт `getUsersByIds`. */
-export const profileOf = (
-  userId: string,
-  person: PersonSeed,
-): UserPublicView => ({
-  uuid: userId,
-  name: person.name,
-  createdAt: T0,
-});
+export const profileOf = (userId: string, person: PersonSeed): UserView =>
+  userOf({ uuid: userId, name: person.name, createdAt: T0 });
 
 export class GroupWorld extends StreamsWorld {
   /** Заявка мира; нет — `getGroupJoinRequest` отказывает `NOT_FOUND`. */
@@ -161,7 +153,7 @@ export class GroupWorld extends StreamsWorld {
   private answerProfiles(kit: RuntimeKit): void {
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      return ok(
+      return this.found(
         ids.flatMap((id) => {
           const person = this.people.get(id);
           return person === undefined ? [] : [profileOf(id, person)];

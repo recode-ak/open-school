@@ -1,5 +1,5 @@
 import { ListAlumniReviewUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { AlumniReviewScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -85,17 +85,17 @@ export class AlumniReviewScreenCode extends ScreenCode<Review> {
     if (!list.ok) return list;
     const { reviewMonths, alumni } = list.value;
     if (alumni.length === 0) return ok({ reviewMonths, alumni: [] });
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: alumni.map((row) => row.userId),
-    });
-    const profiles = users.ok ? users.value : [];
+    const people = await People.readOrNone(
+      read,
+      alumni.map((row) => row.userId),
+    );
     return ok({
       reviewMonths,
       alumni: alumni.map((row) => {
-        const user = profiles.find((one) => one.uuid === row.userId);
+        const name = people.nameOf(row.userId);
         return {
           userId: row.userId,
-          ...(user === undefined ? {} : { name: user.name }),
+          ...(name === undefined ? {} : { name }),
           streamTitle: row.streamTitle,
           lastStudiedAt: row.lastStudiedAt,
           nextPreference: row.nextPreference,

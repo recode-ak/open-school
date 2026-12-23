@@ -2,7 +2,7 @@ import {
   GetStudentIdleUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import { KeepTermScreenDef } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok, type Result } from 'dmg-core';
@@ -77,10 +77,8 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
         : idle;
     }
     const { userId } = idle.value;
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const name =
-      (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
-        ?.name ?? NO_NAME;
+    const people = await People.readOrNone(read, [userId]);
+    const name = people.nameOf(userId) ?? NO_NAME;
     // Пауза идёт — состояние `paused` (дело ментору пауза закрыла): день — его.
     const lastDay = idle.value.pause.current?.lastDay;
     const state = KeepTermScreenCode.stateOf(idle.value);

@@ -2,8 +2,7 @@ import {
   GetStreamUcDef,
   ListEnrollmentRequestsUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { PageWindow, Visible } from '@o-scl/fe-app';
+import { PageWindow, People, Visible } from '@o-scl/fe-app';
 import {
   EnrollmentRequestScreenDef,
   EnrollmentRequestsScreenDef,
@@ -89,21 +88,16 @@ export class EnrollmentRequestsScreenCode extends ScreenCode<Screen> {
 
     const all = listed.value.requests;
     const { rows, page, pages } = PageWindow.of(all, params.page, PAGE_SIZE);
-    const users =
-      rows.length === 0
-        ? undefined
-        : await read(GetUsersByIdsUcDef, {
-            userIds: rows.map((request) => request.userId),
-          });
-    const names = new Map(
-      users?.ok ? users.value.map((user) => [user.uuid, user.name]) : [],
+    const people = await People.readOrNone(
+      read,
+      rows.map((request) => request.userId),
     );
     return ok({
       streamTitle: stream.value.title,
       total: all.length,
       requests: rows.map((request) => ({
         studentId: request.studentId,
-        label: names.get(request.userId) ?? NO_NAME,
+        label: people.nameOf(request.userId) ?? NO_NAME,
         requestedAt: request.requestedAt,
         ...(request.return === undefined ? {} : { return: true }),
       })),

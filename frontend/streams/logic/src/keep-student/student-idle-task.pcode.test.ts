@@ -7,7 +7,12 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
+import {
+  movedTo,
+  TaskCaseHost,
+  userOf,
+  usersFound,
+} from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
   MentoringUiModuleDef,
@@ -96,13 +101,13 @@ const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {
     ok(streamOf(1, { status: 'active', title: TITLE })),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok([
-      {
+    usersFound(
+      userOf({
         uuid: STUDENT,
         name: NAME,
         createdAt: STUDENT_NOTICED,
-      },
-    ]),
+      }),
+    ),
   );
   return kit;
 };
@@ -240,7 +245,7 @@ describe('дело «не занимается» в «Моих задачах» 
         GetStreamUcDef,
         ok(streamOf(1, { status: 'active', title: TITLE })),
       )
-      .answer(GetUsersByIdsUcDef, ok([]));
+      .answer(GetUsersByIdsUcDef, usersFound());
 
     const loaded = await new StudentIdleTaskPlugCode().load({
       host: 'notification',
@@ -263,7 +268,7 @@ describe('дело «не занимается» в «Моих задачах» 
   });
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
@@ -356,7 +361,7 @@ describe('дело «не занимается» в «Моих задачах» 
         GetStreamUcDef,
         ok(streamOf(1, { status: 'active', title: TITLE })),
       )
-      .answer(GetUsersByIdsUcDef, ok([]));
+      .answer(GetUsersByIdsUcDef, usersFound());
 
     const loaded = await new StudentIdleTaskPlugCode().load({
       host: 'notification',

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { StudentCardScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
@@ -36,7 +37,7 @@ const code = new StudentEnrolledNotificationCode();
 const stubOf = () =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1)))
-    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]));
+    .answer(GetUsersByIdsUcDef, usersFound(candidateProfile()));
 
 describe('studentEnrolled — данные и ссылка', () => {
   test('load делегирует в StreamStudentCard данные по payload события enrolled', async () => {

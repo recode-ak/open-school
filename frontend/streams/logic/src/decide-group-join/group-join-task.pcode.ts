@@ -3,7 +3,7 @@ import {
   GroupParticipantErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import type { GroupJoinTaskPlugDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
@@ -58,12 +58,9 @@ export class GroupJoinTaskPlugCode extends PlugCode<Plug> {
       throw new Error(`groupJoinTask: отказ чтения заявки ${code}`);
     }
     if (request.value.status !== 'pending') return undefined;
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const user = users.ok
-      ? users.value.find((one) => one.uuid === userId)
-      : undefined;
+    const people = await People.readOrNone(read, [userId]);
     return {
-      data: { participantId, name: GroupMemberName.of(user?.name) },
+      data: { participantId, name: GroupMemberName.of(people.nameOf(userId)) },
       take: { who: userId, since: request.value.requestedAt },
     };
   }

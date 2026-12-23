@@ -7,6 +7,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import {
   OpenSchoolUiSetDef,
   PauseReportedNotificationDef,
@@ -128,7 +129,7 @@ const code = new PauseReportedNotificationCode();
 const stubOf = (idle = idleOf()) =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1, { title: 'Поток 1' })))
-    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]))
+    .answer(GetUsersByIdsUcDef, usersFound(candidateProfile()))
     .answer(GetStudentIdleUcDef, ok(idle));
 
 const load = (extra: Partial<Payload> = {}, stub = stubOf()) =>
@@ -329,7 +330,7 @@ describe('pauseReported — чтение при доставке', () => {
   );
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: err(CoreErrors.SERVER_INTERNAL.make()),

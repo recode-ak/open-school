@@ -2,7 +2,7 @@ import {
   GetStreamUcDef,
   GetStudentIdleUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import {
   type LapseRecordedNotificationDef,
   StudentCardScreenDef,
@@ -31,11 +31,9 @@ export class LapseRecordedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
     const { streamId, studentId, userId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
+    const people = await People.readOrNone(read, [userId]);
     const idle = await read(GetStudentIdleUcDef, { streamId, studentId });
-    const studentName = users.ok
-      ? users.value.find((user) => user.uuid === userId)?.name
-      : undefined;
+    const studentName = people.nameOf(userId);
     return ok({
       ...(studentName === undefined ? {} : { studentName }),
       ...(stream.ok ? { streamTitle: stream.value.title } : {}),

@@ -10,7 +10,12 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
-import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
+import {
+  movedTo,
+  TaskCaseHost,
+  userOf,
+  usersFound,
+} from '@o-scl/fe-app/testing';
 import {
   EnrollmentRequestScreenDef,
   LearningUiModuleDef,
@@ -108,13 +113,13 @@ const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {
     ok(streamOf(1, { status: 'active', title: TITLE })),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok([
-      {
+    usersFound(
+      userOf({
         uuid: APPLICANT,
         name: NAME,
         createdAt: REQUESTED_AT,
-      },
-    ]),
+      }),
+    ),
   );
   const decide = () => {
     if (!pending) return refuse(StudentErrors.REQUEST_NOT_PENDING.make());
@@ -258,7 +263,7 @@ describe('заявка в идущий поток в «Моих задачах»
         GetStreamUcDef,
         ok(streamOf(1, { status: 'active', title: TITLE })),
       )
-      .answer(GetUsersByIdsUcDef, ok([]));
+      .answer(GetUsersByIdsUcDef, usersFound());
 
     const loaded = await new EnrollmentRequestTaskPlugCode().load({
       host: 'notification',
@@ -275,7 +280,7 @@ describe('заявка в идущий поток в «Моих задачах»
   });
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),
@@ -433,7 +438,7 @@ describe('заявка в идущий поток в «Моих задачах»
 
   test('З-4. профиля нет — заметка итога «Студент»', async () => {
     const kit = kitOf();
-    kit.ucs.answer(GetUsersByIdsUcDef, ok([]));
+    kit.ucs.answer(GetUsersByIdsUcDef, usersFound());
     const screen = await open(kit);
 
     const outcome = await act(screen, 'approve', { confirmed: true });

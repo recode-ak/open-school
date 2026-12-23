@@ -2,8 +2,7 @@ import {
   GroupParticipantErrors,
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ClosedChannels, RowLabel, TelegramNicks } from '@o-scl/fe-app';
+import { ClosedChannels, People, RowLabel } from '@o-scl/fe-app';
 import { GroupOutsidersScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -75,9 +74,8 @@ const whileListed = ({ data }: { readonly data: DataOf<Outsiders> }) =>
 
 /**
  * Код экрана «Участники без основания»: строки — из `ListGroupOutsidersUcDef`
- * в порядке домена, имя — одним чтением `GetUsersByIdsUcDef` (отказ или нет
- * профиля — строка без имени и ника), ник — `TelegramNicks` (отказ — без
- * ника). `directClosed` строки — личный чат с ботом закрыт, `ClosedChannels`
+ * в порядке домена, имя и ник — одним чтением `People` (отказ или нет
+ * профиля — строка без имени и ника). `directClosed` строки — личный чат с ботом закрыт, `ClosedChannels`
  * (отказ — без пометок); профиля нет — `false`. «Исключить» и «Оставить» —
  * пара у строки, берут участника из строки; после решения список
  * перечитывается с заметкой и именем; `NOT_OUTSIDER`, `HAS_BASIS` и
@@ -104,24 +102,20 @@ export class GroupOutsidersScreenCode extends ScreenCode<Outsiders> {
     if (!list.ok) return list;
     if (list.value.length === 0) return ok({ outsiders: [] });
     const userIds = list.value.map((row) => row.userId);
-    const [users, nicks, closed] = await Promise.all([
-      read(GetUsersByIdsUcDef, { userIds }),
-      TelegramNicks.read(read, userIds),
+    const [people, closed] = await Promise.all([
+      People.readOrNone(read, userIds),
       ClosedChannels.read(read, userIds),
     ]);
-    const profiles = users.ok ? users.value : [];
-    const people = list.value.map((row) => {
-      const user = profiles.find((one) => one.uuid === row.userId);
-      // Ник без профиля не показывается: строка целиком «без имени».
-      const nick = user === undefined ? undefined : nicks.of(row.userId);
-      return { row, user, nick };
-    });
+    const rows = list.value.map((row) => ({
+      row,
+      user: people.contactOf(row.userId),
+    }));
     return ok({
-      outsiders: people.map(({ row, user, nick }) => ({
+      outsiders: rows.map(({ row, user }) => ({
         participantId: row.key,
         label: RowLabel.fit(`${ROW_PREFIX}${GroupMemberName.of(user?.name)}`),
         ...(user === undefined ? {} : { name: user.name }),
-        ...(nick === undefined ? {} : { nick }),
+        ...(user?.nick === undefined ? {} : { nick: user.nick }),
         since: row.since,
         directClosed: user !== undefined && closed.has(row.userId),
         keepLabel: KEEP_LABEL,
