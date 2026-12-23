@@ -1,0 +1,169 @@
+# Бриф Ф2. Замена
+
+Проба — копия `a68a92b78` со слитой `users-move` (`f053b9ea0`), пакет `v0.2.0`. **Начинать, когда Ф1 т54 — в `main`, а `main` — в этой ветке.**
+
+## 1. Цель и режим
+
+Людей отдаёт пакет `open-users`; источник — `USERS_URL` или файл каталога. **Поведение сохраняется** ([spec](../spec.md) § 2): изменившийся снимок — находка.
+
+## 2. Проба
+
+| Вопрос | Ответ |
+|---|---|
+| `tsc` | домен, бэкенд, фронт, `platform/ui` — без правок |
+| `arch:check` | UI-11, UI-12, ARC-02, ARC-06, ARC-14, `MAN-*` — 0 |
+| `docs gen` | `user` — «внешний модуль» |
+| бот на `{ people: [], file }` | сквозные тесты зелёные; процесс на `data/fixtures` прошёл стража и сборку, `users.json` прежний |
+| `Visitors` | подходит с явным `Visitors<OpenSchoolSubject>`; пять регистраций разом — один человек |
+| production на файле | исключение сборки |
+| двойники номера, uuid | `SERVER_INTERNAL` на чтении |
+| прежний вид; файла нет | **пакет не отказывает:** регистрация стёрла роли и личку у всех; пустой каталог завела заново |
+| негодный адрес | «Invalid URL», без имени переменной |
+| `bun test` | 7755 зелёных, 10 красных (§ 7); снимки прежние |
+
+## 3. Границы
+
+Пути сборки — от `runners/assembly/src/`, бота — от `runners/bot/`.
+
+| Файлы | Что |
+|---|---|
+| `package.json` домена, сборки, бота; `bun.lock` | `open-users` по тегу `v0.2.0`; из сборки убрать `@o-scl/be-user` |
+| `biome.json` | `"!open-users"` в обе секции домена |
+| `platform/domain/src/user/` | удалить всё, кроме `contract.ts`: `export * from 'open-users';` |
+| `backend/user/` | удалить; `old-user-record.ts` с тестом **перенести** в `infra/` |
+| `users-source.ts`, `school-people.ts` | новые |
+| `open-school-app.ts`, `.types.ts` | `users(env.users)` вместо фабрики и репозитория |
+| `data-layout.ts`, `index.ts` | `USERS_COPY_FILE`; экспорт нового |
+| `infra/data-dir-{audit,guard}.ts` | источник, двойники |
+| `open-school-caller-resolver.ts` | `subjectOf` — открытый; `recognize` и `.types.ts` удалить |
+| `src/config.ts`, `src/main.ts` | `USERS_URL`; источник — до стража |
+| `src/ui/telegram-guests.ts`, `.types.ts` | на `Visitors` |
+| `tests/worlds/types.ts` | `WorldUser` |
+| `scripts/`: `_app`, `call-app`, `data-audit`, `lapse-preview`, `pause-preview`, `test-preload` | источник |
+| `runners/moved-bot/`: `scripts/broadcast.ts`, `src/moved-audience*.ts` | кому слать |
+| `testing/test-open-school-app.ts` и 10 тестов с `OpenSchoolAppEnv` (назовёт `tsc`) | поле `users` |
+
+**Вне фазы:** ответ Н-2, `Result` у резолвера, посев участников (Ф3); `scripts/users-move*`, `backup.sh`, `users-move.md`, `verified-copy.md` (т54).
+
+## 4. Что берём готовым
+
+`open-users/connect`: `users`, `Visitors`, `UsersSource`.
+
+## 5. Контракты
+
+**`usersSource(dbDir, url, copy?)`** → `UsersSource`; функция: выбор без состояния.
+- `url: string | undefined` обязателен в подписи: забыть нельзя.
+- Нет или пусто — `{ people: [], file }` на `DATA_FILES.user` (он остаётся); есть — `{ url, app: 'open-school', copy? }`.
+- Не `http(s)` — исключение с именем `USERS_URL`: одно правило на бота, скрипты и рассылку.
+
+**`USERS_COPY_FILE`** = `users/users-copy.json` — копия бота. **`OpenSchoolAppEnv.users`** — обязательное поле.
+
+**`SchoolPeople`** — люди для скриптов без записи в каталог (`OpenSchoolApp` пишет `oplog`).
+- `new SchoolPeople(source, mode)`; `byIds(uuids)` → `{ users, unavailable }`; отказ — исключение с кодом, без данных людей.
+- Внутри — `ApiApp` с одним `users(source)` и пустым логом операций. Берут превью, рассылка и `copy` т54.
+
+**`DataDirGuard(dbDir, mode, source)`, `DataDirAudit(dbDir, source)`**
+- Без адреса: файла людей нет, он пуст, прежнего вида или с двойниками — отказ. С адресом файл не читается и не требуется.
+- Находка `twins`: поле и индексы двух записей, **без значения номера**. Есть прежний вид — двойников не ищем.
+- «Нет файла людей» у обоих называет `DB_DIR` и `USERS_URL`. Участники и `world.json` — как сейчас.
+
+**Бот.** `BotConfig.usersUrl`; production без него — отказ `loadConfig` с именем переменной. `main.ts`: `loadConfig` → `usersSource` с копией → страж → остальное.
+
+**`TelegramGuests`.** `callers` — только `subjectOf`. `visitors.byTelegram(…, { register: contact.registers })`, затем личка от имени человека. Не узнан — `error` с кодом (ответ — Ф3).
+- **Повтор `VERSION_CONFLICT` удалить:** пакет повторяет сам.
+- Ник сверяет система от имени человека.
+- Прочий отказ — исключение пакета: в журнале имя ошибки без кода, причину пишет ядро.
+
+**`resolveByTelegramId`** — своим `getUserByTelegramId`: ник не трогает.
+
+**`WorldUser`** = `StateOf<(typeof UserModuleDef)['aggregates'][0]>`.
+
+**Скрипты.** `USERS_URL` читает точка входа, класс получает источник параметром; копии нет.
+- Превью: страж (`development`) до чтения; отказ — сообщение и код 1.
+- `_app.ts`: «не найден» — без пути к `users.json`.
+- `broadcast.ts`: кому — участники, номера — `SchoolPeople`. Сервис молчит — исключение, рассылка не начата; кого сервис не знает — числом. `--send` без адреса отвергает пакет.
+- `test-preload.ts` удаляет `USERS_URL` из окружения: с ним тесты `_app` и `call-app` идут к сервису.
+
+## 6. Случаи
+
+| # | Случай | Где |
+|---|---|---|
+| 1 | нет, пусто, `http`, `https`, с копией — источник; не адрес, `ftp:` — отказ с именем переменной | `users-source` |
+| 2 | с файла: известный и неизвестный, каталог прежний, `oplog` нет; закрытый порт — исключение; production на файле — отказ | `school-people` |
+| 3 | двойники номера; uuid — находка без номера; с прежним видом — только `old` | `data-dir-audit` |
+| 4 | с адресом: файла людей нет, лежит прежний — годен; нет участников — отказ | там же, `data-dir-guard` |
+| 5 | без адреса: «нет файла» называет `USERS_URL`; двойники — отказ | `data-dir-guard` |
+| 6 | production без `USERS_URL` — отказ, с ним — `usersUrl` | `config` |
+| 7 | два обращения новичка разом — одна запись | `telegram-guests` |
+| 8 | поиск по номеру: `syncNick` не вызван (зелёный и до кода) | резолвер |
+| 9 | процесс бота: production без адреса, негодный адрес, двойники — отказ, каталог прежний | `start-refusal` |
+| 10 | прежний вид; нет файла людей — отказ обоих превью | их тесты |
+| 11 | `data-audit` без файла людей: с адресом — код 0, без — код 1 и имя переменной | процессом |
+| 12 | рассылка: участник без человека — в числе; закрытый порт — код 1, адресатов нет | `broadcast` |
+
+**Не повторяем** имя, пояс, копию, паузу: их держит пакет. Сервис с копией — К-6, Ф3.
+
+**Мутации** — да, защита данных: `infra/data-dir-*`, `users-source`, `school-people`.
+
+## 7. Покраснеют по делу
+
+| Тест | Что делать |
+|---|---|
+| `open-school-app.school`, «поле `mentors`» | источник — адрес |
+| `config`, 3 случая production; `start-refusal`, «тестовый мир» | `USERS_URL` в окружение |
+| `telegram-guests`: два `VERSION_CONFLICT` | удалить; взамен — случай 7 |
+| там же: «иной отказ» | один `error` без номера; кода нет |
+| там же: `syncNick` «от имени человека», 2 | человек — `caller.subject()` |
+| резолвер, `recognize`, 4 | удалить: есть `resolveByTelegramId` |
+| `moved-audience`, «записи участника нет — адресат» | удалить: люди приходят по участникам |
+
+Тесты `backend/user` и домена `user` уходят с кодом; в сдаче — «что защищал → где покрыто».
+
+## 8. Критерии приёмки
+
+- К-1, К-2, К-4 spec; случаи § 6; гейт зелёный.
+- Пусто: `git grep -nE "be-user|backend/user|user/testing|UserJsonRepo|recognize\(" -- ':!work' ':!docs/state' ':!CHANGELOG.md' ':!data' ':!authoring' ':!docs/decisions.md'`.
+- Правила: ARC-02, ARC-09, ARC-12, ARC-14, CODE-02.
+
+## 9. Документы
+
+Поиск — командой § 8 и `git grep -nE "users\.json|UserAr\b|UserState|user-name|DataDirGuard|[gG]etTelegram(Addresses|Nicks)" -- docs platform README.md runners`.
+
+| Где | Что |
+|---|---|
+| `platform/domain/docs/user.md`, `member.md` | модуль внешний, ссылки — на договор пакета; ник сверяет `Visitors` |
+| `docs/guides/architecture/layout.md`, `naming.md`; `docs/product/about/tech-stack.md` | пакет и подъём тега; образец `testing.ts` — `wish` |
+| `docs/guides/ops/release.md`, `data.md`, `commands.md` | отказы: нет адреса, негодный, двойники; `USERS_URL` у скриптов; предупреждение § 10 |
+| `README.md` | `USERS_URL`; первый модератор на сервисе: `[]` в `members.json`, написать боту, роль — в появившуюся запись |
+| `runners/moved-bot/README.md`, JSDoc | источник людей |
+| `discussion.md`, DISC-OS-68 | путь к `user.state.ts` |
+| `debt/code.md`, C-DEBT-123 | новые места; **барьер один — страж** |
+| `docs/decisions.md` | `D-OS-25`: внешний модуль, `USERS_URL` или файл, страж раньше источника, журнал операций `user` ведёт сервис. D-OS-24: вид человека один, `recognize` нет. Строка 75: номер — `getUsersByIds` |
+| `lint-fixtures/…/m/arc-02.ts.txt`; `CHANGELOG.md` | `@o-scl/be-member`; `USERS_URL` обязателен в production |
+
+## 10. Данные и риски
+
+- **Формат записи прежний** (план, § 1); тесты — во временном каталоге.
+- **Барьер один:** вход без стража молча портит людей. Входы: `main.ts`, `_app.ts`, `call-app.ts`, оба превью, `broadcast.ts`.
+- **`dmg-core call` с `USERS_URL` на копии каталога правит живых людей.**
+- **Битая копия** старту не мешает, но бот не узнает никого; проверка — `copy` т54.
+- **До посева Ф3** рассылка на тестовом мире видит только участников.
+
+## 11. Комнаты
+
+1. **Opus, по одному случаю:** весь код § 3, поле `users` в тестах, случаи 1–8 с их тестами § 7, места C-DEBT-123, `docs:gen`. На выходе красные только `docs:check`, `docs:links`, `start-refusal`.
+2. **Sonnet, пачкой:** случаи 9–12, остаток § 7, документы, гейт.
+
+Ревью — отдельно (Opus).
+
+## 12. Решено без человека
+
+- **Класс источника** → функция; класс — только чтение для скриптов. Переиграть — свернуть.
+- **Где разбирать адрес** → `usersSource`: отказ нужен и скриптам; в `config.ts` — обязательность. Переиграть — схемой там.
+
+## 13. Вердикты
+
+- tech-lead: согласен — файлы и красные тесты из пробы.
+- architect: согласен — `open-users/connect` видят только сборка и бот.
+- data-keeper: согласен — страж на шести входах, номера в отказах нет.
+- test-designer: согласен — у К-1, К-2, К-4 есть случаи.
