@@ -29,7 +29,6 @@ export type {
   OpenSchoolAppResolver,
 } from './open-school-app.types';
 export { OpenSchoolCallerResolver } from './open-school-caller-resolver';
-export type { RecognizedPerson } from './open-school-caller-resolver.types';
 export type { School } from './school';
 export {
   createSchool,

@@ -21,7 +21,6 @@ import {
   UserCaller,
 } from 'dmg-core';
 import type { ApiApp, Trace } from 'dmg-core/app';
-import type { RecognizedPerson } from './open-school-caller-resolver.types';
 import type { SchoolRoster } from './school/school-roster';
 
 /**
@@ -66,52 +65,40 @@ export class OpenSchoolCallerResolver {
     const known = res.value.users.find((user) => user.uuid === uuid);
     return known === undefined
       ? new GuestCaller()
-      : this.personOf(known, trace);
+      : new UserCaller(await this.subjectOf(known, trace));
   }
 
-  /** Тот же разбор по telegramId (вход бота). */
+  /**
+   * Тот же разбор по telegramId (группа, доставка). Ник не сверяется: рядом с
+   * одним номером его нет, и сверка сняла бы его у человека.
+   */
   async resolveByTelegramId(
     telegramId: number,
     trace: Trace,
   ): Promise<PersonCaller<OpenSchoolSubject>> {
-    const { caller } = await this.recognize(telegramId, trace);
-    return caller;
-  }
-
-  /**
-   * Кто пишет боту: вызывающий и ник его записи одним чтением
-   * `user.getUserByTelegramId` от системы; участник — ещё одним.
-   */
-  async recognize(telegramId: number, trace: Trace): Promise<RecognizedPerson> {
     const res = await this.api.dispatch(
       UserModuleDef,
       GetUserByTelegramIdUcDef.command({ telegramId }),
       this.system,
       trace,
     );
-    if (!res.ok) {
-      if (res.error.code !== UserErrors.TELEGRAM_NOT_FOUND.code) {
-        throw this.fault(GetUserByTelegramIdUcDef.name, res.error);
-      }
-      return { caller: new GuestCaller() };
+    if (res.ok) return new UserCaller(await this.subjectOf(res.value, trace));
+    if (res.error.code === UserErrors.TELEGRAM_NOT_FOUND.code) {
+      return new GuestCaller();
     }
-    const { nick } = res.value;
-    const caller = await this.personOf(res.value, trace);
-    return nick === undefined ? { caller } : { caller, nick };
+    throw this.fault(GetUserByTelegramIdUcDef.name, res.error);
   }
 
-  /** Вызывающий по записи человека, участнику и списку школы. */
-  private async personOf(
-    account: UserView,
-    trace: Trace,
-  ): Promise<UserCaller<OpenSchoolSubject>> {
-    return new UserCaller(
-      OpenSchoolSubject.of({
-        account,
-        member: await this.memberOf(account.uuid, trace),
-        school: this.roster.rolesOf(account.uuid),
-      }),
-    );
+  /**
+   * Субъект по записи человека, участнику и списку школы. Открыт для
+   * `Visitors` пакета `open-users`: человека он читает сам, права — отсюда.
+   */
+  async subjectOf(account: UserView, trace: Trace): Promise<OpenSchoolSubject> {
+    return OpenSchoolSubject.of({
+      account,
+      member: await this.memberOf(account.uuid, trace),
+      school: this.roster.rolesOf(account.uuid),
+    });
   }
 
   /** Участник человека: `NOT_FOUND` → не заведён, прочий отказ — исключение. */

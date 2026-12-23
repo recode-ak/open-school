@@ -230,6 +230,16 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
     expect(caller.subject()?.uuid).toBe(KNOWN.uuid);
   });
 
+  test('ник не сверяет: по номеру спрашивают и группа, и доставка, а ника Telegram там нет', async () => {
+    const { resolver, ucs } = resolverOver({
+      getUserByTelegramId: ok(viewOf({ nick: 'known_nick' })),
+    });
+
+    await resolver.resolveByTelegramId(1, testTrace());
+
+    expect(ucs()).toEqual(['getUserByTelegramId', 'getMember']);
+  });
+
   test('USER_TELEGRAM_NOT_FOUND — GuestCaller', async () => {
     const { resolver } = resolverOver({
       getUserByTelegramId: err({ code: UserErrors.TELEGRAM_NOT_FOUND.code }),
@@ -246,55 +256,6 @@ describe('OpenSchoolCallerResolver.resolveByTelegramId', () => {
     });
 
     await expect(resolver.resolveByTelegramId(1, testTrace())).rejects.toThrow(
-      'UNAUTHORIZED',
-    );
-  });
-});
-
-describe('OpenSchoolCallerResolver.recognize', () => {
-  test('знакомый с ником — вызывающий и ник рядом; человек и участник — по одному чтению', async () => {
-    const { resolver, ucs } = resolverOver(
-      { getUserByTelegramId: ok(viewOf({ nick: 'known_nick' })) },
-      new SchoolRoster([KNOWN.uuid], []),
-    );
-
-    const { caller, nick } = await resolver.recognize(1, testTrace());
-
-    expect(caller).toBeInstanceOf(UserCaller);
-    expect(caller.subject()?.uuid).toBe(KNOWN.uuid);
-    expect(caller.subject()?.isSchoolMentor()).toBe(true);
-    expect(nick).toBe('known_nick');
-    expect(ucs()).toEqual(['getUserByTelegramId', 'getMember']);
-  });
-
-  test('знакомый без ника — ника нет', async () => {
-    const { resolver } = resolverOver({
-      getUserByTelegramId: ok(viewOf()),
-    });
-
-    const known = await resolver.recognize(1, testTrace());
-
-    expect(known.caller).toBeInstanceOf(UserCaller);
-    expect(known.nick).toBeUndefined();
-  });
-
-  test('незнакомый — гость без ника', async () => {
-    const { resolver } = resolverOver({
-      getUserByTelegramId: err({ code: UserErrors.TELEGRAM_NOT_FOUND.code }),
-    });
-
-    const unknown = await resolver.recognize(1, testTrace());
-
-    expect(unknown.caller).toBeInstanceOf(GuestCaller);
-    expect(unknown.nick).toBeUndefined();
-  });
-
-  test('прочий отказ — исключение с кодом', async () => {
-    const { resolver } = resolverOver({
-      getUserByTelegramId: err({ code: 'UNAUTHORIZED' }),
-    });
-
-    await expect(resolver.recognize(1, testTrace())).rejects.toThrow(
       'UNAUTHORIZED',
     );
   });
