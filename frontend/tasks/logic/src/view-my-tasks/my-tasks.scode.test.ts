@@ -69,7 +69,7 @@ const threeCases = () =>
     .withPerson(BAUYRZHAN);
 
 describe('«Мои задачи» — открытие', () => {
-  test('дел нет — число 0, страница 0, карточки нет; ники и закрытые лички не читаются', async () => {
+  test('дел нет — число 0, страница 0, карточки нет; люди и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().kit();
 
     const screen = await open(kit);
@@ -201,7 +201,7 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about.person');
   });
 
-  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; профили, ники и закрытые лички не читаются', async () => {
+  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; люди и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().withCase(1).withPerson(ALIYA).kit();
 
     const screen = await open(kit);

@@ -71,7 +71,7 @@ export type OutsiderSeed = {
   readonly since: number;
 };
 
-/** Профиль человека мира; ник и закрытая личка — отдельно: `withNick`, `withClosedChannel`. */
+/** Человек мира; ник добавляет `withNick`, закрытую личку — `withClosedChannel`. */
 export type PersonSeed = {
   readonly name: string;
 };

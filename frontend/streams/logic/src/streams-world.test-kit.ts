@@ -337,7 +337,7 @@ export class StreamsWorld {
   readonly members = new Map<string, readonly MemberStatus[]>();
   /** Имена студентов по `userId` в профиле (`getUsersByIds`); нет — профиля нет. */
   readonly names = new Map<string, string>();
-  /** Чтение профилей отказывает, если среди id есть такой (отказ пачки). */
+  /** Чтение профилей отказывает, если среди id есть такой. */
   readonly namesRefusedFor = new Set<string>();
   readonly reviews = new Map<string, number>();
   readonly active = new Map<string, string>();

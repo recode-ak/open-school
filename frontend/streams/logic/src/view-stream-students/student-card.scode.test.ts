@@ -9,7 +9,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
-import { type PersonVo, StudentCardScreenDef } from '@o-scl/ui';
+import { type NamedPersonVo, StudentCardScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
@@ -92,7 +92,7 @@ type Data = {
     graduatedAt?: number;
     studyMs?: number;
     reviews: number;
-    person?: PersonVo;
+    person?: NamedPersonVo;
     mark: string;
     state: string;
     status?: {

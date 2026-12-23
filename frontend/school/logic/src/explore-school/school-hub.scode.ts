@@ -50,7 +50,7 @@ export class SchoolHubScreenCode extends ScreenCode<Hub> {
     const people = await People.readOrNone(read, this.facts.mentors);
     return this.facts.mentors.flatMap((mentorId) => {
       const name = people.nameOf(mentorId);
-      return name === undefined || name === '' ? [] : [name];
+      return name === undefined ? [] : [name];
     });
   }
 }

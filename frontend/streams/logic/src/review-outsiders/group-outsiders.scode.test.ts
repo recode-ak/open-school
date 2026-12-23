@@ -264,28 +264,6 @@ describe('«Участники без основания» — ник из Teleg
       'aigerim_n',
     ]);
   });
-
-  test('люди с никами читаются одним getUsersByIds', async () => {
-    const kit = world().kit();
-
-    await open(kit);
-
-    expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
-      { userIds: [OUTSIDER_ONE.userId, OUTSIDER_TWO.userId] },
-    ]);
-  });
-
-  test('ник есть, а профиля нет — строка без ника', async () => {
-    const kit = new GroupWorld()
-      .withOutsiders(OUTSIDER_ONE, OUTSIDER_TWO)
-      .withNick(OUTSIDER_ONE.userId, OUTSIDER_ONE_NICK)
-      .withPerson(OUTSIDER_TWO.userId, OUTSIDER_TWO_NAME)
-      .kit();
-
-    const screen = await open(kit);
-
-    expect(rowsOf(screen)[0]).not.toHaveProperty('nick');
-  });
 });
 
 describe('«Участники без основания» — «Исключить»', () => {

@@ -288,7 +288,7 @@ describe('экран просьбы вернуться — ник из Telegram'
     expect(callsOf(kit, 'getUsersByIds')).toEqual([{ userIds: [PERSON] }]);
   });
 
-  test('просьба решена — людей не спрашивают, ников тоже', async () => {
+  test('просьба решена — людей не спрашивают', async () => {
     const seeded = withNick();
     seeded.requests.set(STREAM, []);
     const kit = seeded.kit();

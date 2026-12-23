@@ -567,7 +567,7 @@ describe('запись на поток — ментор для вопросов 
     }
   });
 
-  test('экран смотрит управляющий потоком — mentor в данных нет, профиль и ник не читаются', async () => {
+  test('экран смотрит управляющий потоком — mentor в данных нет, человек не читается', async () => {
     const world = new EnrollWorld()
       .withStream(streamOf(1, { canManage: true }))
       .withMentorNick(NICK);

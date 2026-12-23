@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { StepHistoryEntry } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
-import { type PersonVo, StudentHistoryScreenDef } from '@o-scl/ui';
+import { type NamedPersonVo, StudentHistoryScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
@@ -53,7 +53,7 @@ type Row = {
 
 type Data = {
   streamTitle: string;
-  person?: PersonVo;
+  person?: NamedPersonVo;
   steps: Row[];
   view: 'steps' | 'day' | 'week';
   day?: { date: string; part: number; parts: number };

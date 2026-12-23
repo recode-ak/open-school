@@ -26,10 +26,13 @@ const fieldsOf = (schema: unknown): Field[] => {
 };
 
 const isNumber = ({ name, about }: Field) =>
-  /telegram|^tg/i.test(name) || /номер\S* telegram|telegram\s?id/i.test(about);
+  /telegram|^tg|chat_?id/i.test(name) ||
+  /номер\S* telegram|telegram\s?id|telegram-идентификатор|идентификатор\S* (?:в )?telegram/i.test(
+    about,
+  );
 
 const isNick = ({ name, about }: Field) =>
-  /nick/i.test(name) || /^ник(?!\p{L})/iu.test(about);
+  /nick|username/i.test(name) || /^ник(?!\p{L})|t\.me\//iu.test(about);
 
 /** Имена мест, где такое поле есть хотя бы в одной схеме. */
 const placesWith = (places: readonly Place[], wanted: typeof isNick) =>
@@ -42,15 +45,26 @@ const placesWith = (places: readonly Place[], wanted: typeof isNick) =>
 
 const modules = OpenSchoolUiSetDef.modules;
 
-/** Экраны: данные и адрес — он уходит в ссылки. */
+/** Данные заметок: их человек читает после нажатия. */
+const notesOf = (notes: Readonly<Record<string, { readonly data?: Schema }>>) =>
+  Object.values(notes).flatMap(({ data }) => data ?? []);
+
+/** Экраны: данные, адрес — он уходит в ссылки — и заметки. */
 const screens: Place[] = modules
   .flatMap((module) => module.screens)
-  .map(({ name, data, params }) => ({ name, schemas: [data, params] }));
+  .map(({ name, data, params, notes }) => ({
+    name,
+    schemas: [data, params, ...notesOf(notes)],
+  }));
 
-/** Уведомления и вклады в чужие экраны: их данные. */
-const others: Place[] = modules
-  .flatMap((module) => [...module.notifications, ...(module.plugs ?? [])])
-  .map(({ name, data }) => ({ name, schemas: [data] }));
+/** Уведомления — с заметками — и вклады в чужие экраны. */
+const others: Place[] = modules.flatMap((module) => [
+  ...module.notifications.map(({ name, data, notes }) => ({
+    name,
+    schemas: [data, ...notesOf(notes)],
+  })),
+  ...(module.plugs ?? []).map(({ name, data }) => ({ name, schemas: [data] })),
+]);
 
 /** Отказы операций: `payload` доходит до экрана вместе с отказом. */
 const domain: readonly AnyModuleDef[] = OpenSchoolAppDef.modules;
