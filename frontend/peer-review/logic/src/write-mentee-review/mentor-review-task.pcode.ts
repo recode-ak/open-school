@@ -3,7 +3,7 @@ import {
   PeerReviewTaskRefs,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { type MentorReviewTaskPlugDef, ReviewInputScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
@@ -68,10 +68,8 @@ export class MentorReviewTaskPlugCode extends PlugCode<Plug> {
         `mentorReviewTask: отказ чтения потока ${stream.error.code}`,
       );
     }
-    const users = await read(GetUsersByIdsUcDef, { userIds: [subjectId] });
-    const name =
-      (users.ok ? users.value.find((one) => one.uuid === subjectId) : undefined)
-        ?.name ?? NO_NAME;
+    const people = await People.readOrNone(read, [subjectId]);
+    const name = people.nameOf(subjectId) ?? NO_NAME;
     const ending = FateEnding.of(card).kind();
     return {
       data: {

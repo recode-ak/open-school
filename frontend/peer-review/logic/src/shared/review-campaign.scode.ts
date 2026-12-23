@@ -3,7 +3,7 @@ import {
   GetMyCampaignsUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import {
   type ReviewCampaignScreenDef,
   ReviewHubScreenDef,
@@ -80,15 +80,10 @@ export class ReviewCampaignScreenCode extends ScreenCode<Screen> {
         ...(subjectId === undefined ? [] : [subjectId]),
       ]),
     ];
-    const names = new Map<string, string>();
-    // Адресатов нет, а автор — студент: читать нечего.
-    if (userIds.length > 0) {
-      const users = await read(GetUsersByIdsUcDef, { userIds });
-      if (!users.ok) return users;
-      for (const user of users.value) names.set(user.uuid, user.name);
-    }
+    const people = await People.read(read, userIds);
+    if (!people.ok) return people;
     const subjectName =
-      subjectId === undefined ? undefined : names.get(subjectId);
+      subjectId === undefined ? undefined : people.value.nameOf(subjectId);
     return ok({
       status: 'open',
       campaign: {
@@ -102,7 +97,7 @@ export class ReviewCampaignScreenCode extends ScreenCode<Screen> {
         total: card.progress.total,
         daysLeft: window.view.daysLeft,
         recipients: shown.map((item) => {
-          const name = names.get(item.userId);
+          const name = people.value.nameOf(item.userId);
           return {
             userId: item.userId,
             label: name ?? UNNAMED,

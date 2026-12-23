@@ -4,7 +4,7 @@ import {
   GetMyReviewUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import {
   ReviewGuideScreenDef,
   ReviewHubScreenDef,
@@ -96,13 +96,9 @@ export class ReviewInputScreenCode extends ScreenCode<Screen> {
 
     const stream = await read(GetStreamUcDef, { streamId: card.scopeId });
     if (!stream.ok) return stream;
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: [params.recipientId],
-    });
-    if (!users.ok) return users;
-    const name = users.value.find(
-      (user) => user.uuid === params.recipientId,
-    )?.name;
+    const people = await People.read(read, [params.recipientId]);
+    if (!people.ok) return people;
+    const name = people.value.nameOf(params.recipientId);
 
     let currentText: string | undefined;
     if (recipient.hasMyReview) {

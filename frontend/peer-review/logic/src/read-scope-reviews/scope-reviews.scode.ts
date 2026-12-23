@@ -6,8 +6,12 @@ import {
   GetStreamMembersUcDef,
   GetStreamUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ReviewCardOf, ReviewFeed, type StreamMember } from '@o-scl/fe-app';
+import {
+  People,
+  ReviewCardOf,
+  ReviewFeed,
+  type StreamMember,
+} from '@o-scl/fe-app';
 import { ScopeReviewsScreenDef, StreamCardScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -90,12 +94,11 @@ export class ScopeReviewsScreenCode extends ScreenCode<Screen> {
       members = roster.value?.students ?? [];
     }
 
-    const users = await read(GetUsersByIdsUcDef, { userIds: card.people });
-    if (!users.ok) return users;
-    const names = new Map(users.value.map((user) => [user.uuid, user.name]));
+    const people = await People.read(read, card.people);
+    if (!people.ok) return people;
 
     return ok({
-      review: card.build(names, members, stream.value),
+      review: card.build(people.value, members, stream.value),
       index,
       total,
     });

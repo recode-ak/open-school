@@ -15,10 +15,8 @@ import {
   StreamErrors,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { userOf as personOf, usersFound } from '@o-scl/fe-app/testing';
 import { CoreErrors, type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 
@@ -234,8 +232,8 @@ export class ReviewWorld {
       })
       .answer(GetUsersByIdsUcDef, (call) => {
         const { userIds } = call.input as { userIds: string[] };
-        return ok(
-          userIds
+        return usersFound(
+          ...userIds
             .filter((id) => this.names.has(id))
             .map((id) => userOf(id, this.names.get(id) ?? '')),
         );
@@ -284,8 +282,5 @@ export const streamOf = (
 });
 
 /** Профиль из `getUsersByIds`. */
-export const userOf = (uuid: string, name: string): UserPublicView => ({
-  uuid,
-  name,
-  createdAt: T0,
-});
+export const userOf = (uuid: string, name: string): UserView =>
+  personOf({ uuid, name, createdAt: T0 });

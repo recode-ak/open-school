@@ -15,10 +15,8 @@ import {
   StudentErrors,
   type StudentStatus,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { MentoringTestSet } from './mentoring-test-set.test-kit';
@@ -51,11 +49,8 @@ const MODULE = '00000000-0000-4000-8000-0000000a0101';
 const T0 = Date.UTC(2026, 7, 26, 10);
 
 /** Запись профиля человека мира: так её отдаёт `getUsersByIds`. */
-export const profileOf = (uuid: string, name: string): UserPublicView => ({
-  uuid,
-  name,
-  createdAt: T0,
-});
+export const profileOf = (uuid: string, name: string): UserView =>
+  userOf({ uuid, name, createdAt: T0 });
 
 /** Идентификатор потока по номеру. */
 export const streamId = (n: number): string =>
@@ -340,8 +335,8 @@ export class MentoringWorld {
   private answerUsers(kit: RuntimeKit): void {
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      return ok(
-        ids.flatMap((id) => {
+      return usersFound(
+        ...ids.flatMap((id) => {
           const name = this.people.get(id);
           return name === undefined ? [] : [profileOf(id, name)];
         }),

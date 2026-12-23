@@ -4,7 +4,7 @@ import {
   StreamTaskRefs,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { type OutcomeDueTaskPlugDef, StudentOutcomeScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
@@ -71,10 +71,8 @@ export class OutcomeDueTaskPlugCode extends PlugCode<Plug> {
         `outcomeDueTask: отказ чтения потока ${stream.error.code}`,
       );
     }
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const name =
-      (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
-        ?.name ?? NO_NAME;
+    const people = await People.readOrNone(read, [userId]);
+    const name = people.nameOf(userId) ?? NO_NAME;
     const since = progress.awaitsOutcomeSince;
     return {
       data: { streamId, studentId, name, streamTitle: stream.value.title },

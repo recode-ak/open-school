@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { ReviewDirection } from '@o-scl/domain/peer-review/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { ScopeReviewsScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
@@ -39,7 +40,7 @@ const code = new ReviewReceivedNotificationCode();
 const stubOf = () =>
   new ReadStub().answer(
     GetUsersByIdsUcDef,
-    ok([userOf(PEER_A, 'Пётр Одногруппников')]),
+    usersFound(userOf(PEER_A, 'Пётр Одногруппников')),
   );
 
 describe('reviewReceived — данные', () => {
@@ -76,7 +77,7 @@ describe('reviewReceived — данные', () => {
   });
 
   test('профиля автора нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
-    const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
+    const stub = stubOf().answer(GetUsersByIdsUcDef, usersFound());
 
     const result = await code.load(
       stub.notificationContext({
@@ -91,7 +92,7 @@ describe('reviewReceived — данные', () => {
   test('в ответе чужой профиль — имени автора нет', async () => {
     const stub = stubOf().answer(
       GetUsersByIdsUcDef,
-      ok([userOf(MENTOR, 'Алексей Ментор')]),
+      usersFound(userOf(MENTOR, 'Алексей Ментор')),
     );
 
     const result = await code.load(
