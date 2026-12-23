@@ -12,7 +12,7 @@
 
 ```bash
 cd /srv/open-school
-NEW=X.Y.Z      # номер выпуска с переносом
+NEW=0.32.0     # номер выпуска с переносом
 OLD=0.31.0     # версия, которая стоит до него
 DATA=/srv/open-school/data
 COPY="$HOME/open-school-v${NEW:?}"
@@ -49,7 +49,7 @@ bash <(git show "v${NEW:?}:scripts/deploy.sh") "$NEW" --dry-run
 
 ## Бот стоит
 
-**4. Остановка, снимок, сверка.** ⚠️ **Выяснить до выкатки (впишет координатор):** не поднимет ли `bot-health` из server-ops остановленного бота; поднимет — приостановить его здесь.
+**4. Остановка, снимок, сверка.** Остановленного бота никто не поднимет: `bot-health` и `health-check` из server-ops только читают (сверено 2026-12-23). Тревоги «не online» в Telegram, пока бот стоит, ожидаемы. Не начинать за 15 минут до планового снимка (каждые 4 часа от 00:00 UTC) и до 21:00 UTC — удаления тем потоков.
 ```bash
 pm2 stop o-school-bot; pm2 status
 ```
@@ -104,7 +104,7 @@ bash <(git show "v${NEW:?}:scripts/deploy.sh") "${OLD:?}" --rollback
 ```bash
 bash <(git show "v${NEW:?}:scripts/deploy.sh") "${OLD:?}" --rollback --dry-run
 ```
-**2. Остановка и снимок.** `bot-health` — как в шаге 4. **Увидеть:** `stopped`, `code=0`. **Отказ:** данные новые, вернуть бота: `pm2 start o-school-bot`.
+**2. Остановка и снимок.** Тревоги и время — как в шаге 4. **Увидеть:** `stopped`, `code=0`. **Отказ:** данные новые, вернуть бота: `pm2 start o-school-bot`.
 ```bash
 pm2 stop o-school-bot; pm2 status; bash scripts/backup.sh --name=before-user-split-rollback; echo "code=$?"
 ```
