@@ -206,6 +206,35 @@ describe('DataDirGuard', () => {
     expect(await refusal('production', service)).toContain('тестовый мир');
   });
 
+  // Имя файла говорит, пройдена ли граница переезда: поработай бот раньше неё,
+  // возврат к прежней версии потерял бы новых людей.
+  test.each([
+    ['участники остались от прошлой попытки', { [MEMBERS]: list(MEMBER) }],
+    ['участников ещё нет', {}],
+  ])(
+    'люди в сервисе, а прежний файл на месте, %s — отказ на лист переезда',
+    async (_, files) => {
+      write({ ...files, [PEOPLE]: list(OLD, OLD) });
+      const before = contents();
+
+      const message = await refusal('production', 'http://127.0.0.1:9');
+
+      expect(message).toContain('переезд людей не закончен');
+      expect(message).toContain(tmp().file(PEOPLE));
+      expect(message).toContain('прежнего вида — 2');
+      expect(message).toContain('docs/guides/ops/users-move.md, «Где мы»');
+      expect(message).not.toContain('backup.md');
+      expect(message).not.toContain(PERSON.name);
+      expect(contents()).toEqual(before);
+    },
+  );
+
+  test('люди в сервисе, рядом свой файл людей нового вида — проходит', async () => {
+    write(READY);
+
+    expect(await refusal('production', 'http://127.0.0.1:9')).toBeUndefined();
+  });
+
   test('каталога данных нет — отказ, каталог не создан', async () => {
     const dbDir = tmp().file('опечатка');
 

@@ -1,8 +1,11 @@
-import { DATA_FILES } from '@o-scl/assembly';
+import { DATA_FILES, OldUserRecord, USERS_COPY_FILE } from '@o-scl/assembly';
+import { MemberModuleDef } from '@o-scl/domain/member/contract';
+import { UserView } from '@o-scl/domain/user/contract';
 import { BaseEntityFields } from 'dmg-core';
 import * as v from 'valibot';
 import { UsersMoveFile } from './file';
-import type { PriorUser, UsersMoveIssue } from './users-move.types';
+import { UsersMoveRows } from './rows';
+import type { MemberRow, PriorUser } from './users-move.types';
 
 /**
  * Прежняя запись: только поля, которые берёт сборка. Имя, ник и пояс проверит
@@ -20,73 +23,38 @@ const PriorUserSchema = v.object({
   updatedAt: v.optional(BaseEntityFields.updatedAt),
 });
 
-/** Люди прежнего `users.json`: годные записи и всё, что в файле негодно. */
+const [MemberDef] = MemberModuleDef.aggregates;
+
+/** Строка копии людей — `{ user, at }`: так её пишет подключение `open-users`. */
+const userOf = (row: unknown): unknown =>
+  UsersMoveFile.isRecord(row) ? row.user : undefined;
+
+/** Файлы, из которых собирают команды: каждый — своей схемой. */
 export class UsersMoveSource {
-  private constructor(
-    readonly file: UsersMoveFile,
-    /** Годные записи в порядке файла. */
-    readonly people: readonly PriorUser[],
-    /** Пусто — годен весь файл. */
-    readonly issues: readonly UsersMoveIssue[],
-  ) {}
+  constructor(private readonly dbDir: string) {}
 
-  static async read(dbDir: string): Promise<UsersMoveSource> {
-    const file = await UsersMoveFile.read(dbDir, DATA_FILES.user);
-    const { rows = [], problem = 'ни одной записи' } = file;
-    if (rows.length === 0) {
-      return new UsersMoveSource(file, [], [{ at: file.file, problem }]);
-    }
-    const people: PriorUser[] = [];
-    const issues: UsersMoveIssue[] = [];
-    for (const [index, row] of rows.entries()) {
-      const parsed = v.safeParse(PriorUserSchema, row);
-      if (parsed.success) people.push(parsed.output);
-      else {
-        issues.push({
-          at: file.at(row, index),
-          problem: UsersMoveSource.problemOf(row, parsed.issues),
-        });
-      }
-    }
-    return new UsersMoveSource(file, people, [
-      ...issues,
-      ...UsersMoveSource.repeats(file, rows),
-    ]);
+  /** Прежние люди: до границы переезда. */
+  users(): Promise<UsersMoveRows<PriorUser>> {
+    return UsersMoveRows.read(this.dbDir, DATA_FILES.user, PriorUserSchema);
   }
 
-  /** Есть ли запись с этим uuid, пусть и негодная. */
-  has(uuid: string): boolean {
-    return (this.file.rows ?? []).some(
-      (row) => UsersMoveFile.uuidOf(row)?.toLowerCase() === uuid,
-    );
+  /** Они же после границы, под новым именем. */
+  movedUsers(): Promise<UsersMoveRows<PriorUser>> {
+    const file = OldUserRecord.MOVED_FILE;
+    return UsersMoveRows.read(this.dbDir, file, PriorUserSchema);
   }
 
-  /** Имена негодных полей; сообщение схемы цитирует значение — наружу не идёт. */
-  private static problemOf(
-    row: unknown,
-    issues: readonly v.BaseIssue<unknown>[],
-  ): string {
-    if (!UsersMoveFile.isRecord(row)) return 'это не запись';
-    const fields = new Set(issues.map(({ path }) => String(path?.[0]?.key)));
-    return `не по схеме: ${[...fields].join(', ')}`;
+  members(): Promise<UsersMoveRows<MemberRow>> {
+    return UsersMoveRows.read(this.dbDir, DATA_FILES.member, MemberDef.state);
   }
 
-  private static repeats(
-    file: UsersMoveFile,
-    rows: readonly unknown[],
-  ): UsersMoveIssue[] {
-    const byUuid = Map.groupBy(rows.keys(), (index) =>
-      UsersMoveFile.uuidOf(rows[index])?.toLowerCase(),
-    );
-    return [...byUuid].flatMap(([uuid, indexes]) =>
-      uuid === undefined || indexes.length === 1
-        ? []
-        : [
-            {
-              at: `${file.file}: ${uuid}`,
-              problem: `uuid у нескольких записей: индексы ${indexes.join(', ')}`,
-            },
-          ],
-    );
+  /** Люди сервиса, как их помнит школа. */
+  copy(file: string = USERS_COPY_FILE): Promise<UsersMoveRows<UserView>> {
+    return UsersMoveRows.read(this.dbDir, file, UserView, userOf);
+  }
+
+  /** Все люди сервиса: файл из его снимка, полным путём. */
+  snapshot(path: string): Promise<UsersMoveRows<UserView>> {
+    return UsersMoveRows.read(this.dbDir, path, UserView);
   }
 }

@@ -1,58 +1,39 @@
 import { describe, expect, test } from 'bun:test';
 import {
   mkdirSync,
-  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { testUuid, useTempDir } from 'dmg-core/testing';
 import type { LapseScriptIo } from './lapse.types';
 import { memoryIo } from './lapse-data.test-kit';
 import { UsersMoveScript } from './users-move';
+import {
+  DONE,
+  DRY,
+  GUIDE,
+  id,
+  MEMBERS,
+  member,
+  person,
+  type Row,
+  T1,
+  text,
+  USERS,
+  UsersMoveDir,
+} from './users-move.test-kit';
 
+// Команда `members` и общее у всех команд: вызов, разговор, запуск процессом.
 // Все данные — временный каталог ОС и вымышленные люди: скрипт пишет права.
 const tmp = useTempDir('users-move-');
 
-const USERS = 'users/users.json';
-const MEMBERS = 'members/members.json';
+/** Такие писали руками: школе годен, сервису нет. */
+const NO_VERSION = '11111111-1111-1111-1111-111111111111';
+
 const SCRIPT = join(import.meta.dir, 'users-move.ts');
-
-const id = testUuid;
-const T1 = 1778676960000;
-const T2 = 1778676999000;
-
-// Тексты — поведение: по ним оператор при стоящем боте решает, что делать.
-const GUIDE = 'docs/guides/ops/users-move.md';
-const USAGE = `Не понимаю вызов. Можно: DB_DIR=<каталог> bun run scripts/users-move.ts members [--skip <uuid>]… [--write]. Порядок — ${GUIDE}`;
-const DRY = 'Ничего не записано. Записать — то же с --write';
-const DONE = 'Уже собрано и сошлось';
-
-type Row = Readonly<Record<string, unknown>>;
-
-/** Запись `users.json` версии v0.31.0. */
-const person = (n: number, roles: unknown, more: Row = {}): Row => ({
-  uuid: id(n),
-  name: `Тайное имя ${n}`,
-  nick: `secret_nick_${n}`,
-  telegramId: 777_000_000 + n,
-  roles,
-  createdAt: T1,
-  updatedAt: T2,
-  version: 3,
-  ...more,
-});
-
-const member = (n: number, roles: string[], more: Row = {}): Row => ({
-  uuid: id(n),
-  createdAt: T1,
-  updatedAt: T2,
-  version: 0,
-  roles,
-  ...more,
-});
 
 const PEOPLE: readonly Row[] = [
   person(1, ['ADMIN', 'GUEST'], { directChannel: 'open' }),
@@ -67,42 +48,18 @@ const COLLECTED: readonly Row[] = [
   member(4, []),
 ];
 
-const text = (content: unknown) =>
-  typeof content === 'string' ? content : JSON.stringify(content, undefined, 2);
-
 const dbDir = () => tmp().file('data');
+const dir = new UsersMoveDir(dbDir);
+const put = (file: string, content: unknown) => dir.put(file, content);
+const readRows = (file: string) => dir.rows(file);
+const contents = () => dir.contents();
 
-const put = (file: string, content: unknown) => {
-  mkdirSync(dirname(join(dbDir(), file)), { recursive: true });
-  writeFileSync(join(dbDir(), file), text(content));
-};
-
-const readRows = (file: string): unknown =>
-  JSON.parse(readFileSync(join(dbDir(), file), 'utf8'));
-
-/** Всё содержимое каталога: путь → текст файла. */
-const contents = () =>
-  Object.fromEntries(
-    readdirSync(dbDir(), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name))
-      .sort()
-      .map((path) => [path, readFileSync(path, 'utf8')]),
-  );
-
-/** Запуск `members` с ответами на вопросы; `io` — подмена части ввода-вывода. */
-const run = async (
+/** Запуск `members`. */
+const run = (
   args: readonly string[] = [],
   answers: string[] = [],
   io: Partial<LapseScriptIo> = {},
-) => {
-  const memory = memoryIo(answers);
-  const code = await UsersMoveScript.run(['members', ...args], dbDir(), {
-    ...memory.io,
-    ...io,
-  });
-  return { code, out: memory.out, err: memory.err, asked: memory.asked };
-};
+) => dir.run(['members', ...args], answers, io);
 
 const skip = (...people: number[]) => people.flatMap((n) => ['--skip', id(n)]);
 
@@ -411,6 +368,31 @@ describe('помеха — код 1, вопроса нет, каталог пр�
     expect(contents()).toEqual(before);
   });
 
+  // Сервис отвергает такой uuid вместе со всем списком, а приём — и пропуск с ним.
+  test.each<{ title: string; args: string[] }>([
+    { title: 'переезжает', args: [] },
+    { title: 'пропускается', args: ['--skip', NO_VERSION] },
+  ])('uuid, которого не примет сервис, $title — назван', async ({ args }) => {
+    put(USERS, [
+      person(1, ['ADMIN'], { uuid: NO_VERSION }),
+      person(2, ['GUEST'], { uuid: '22222222-2222-4222-7222-222222222222' }),
+      // Нулевой и единичный — исключения сервиса.
+      person(3, ['GUEST'], { uuid: '00000000-0000-0000-0000-000000000000' }),
+      person(4, ['GUEST'], { uuid: 'FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF' }),
+      person(5, ['GUEST'], { uuid: 'ABCDEF00-0000-7000-B000-00000000000A' }),
+    ]);
+
+    const { code, err } = await run(args);
+
+    expect(code).toBe(1);
+    const refused =
+      'uuid без версии или варианта: сервис людей его не примет, и пропуск (--skip) с ним тоже';
+    expect(err.slice(1)).toEqual([
+      `  ${USERS}: ${NO_VERSION} — ${refused}`,
+      `  ${USERS}: 22222222-2222-4222-7222-222222222222 — ${refused}`,
+    ]);
+  });
+
   test('при помехе видно, кого пропускают: роли, личка, число ссылок', async () => {
     put(USERS, PEOPLE);
     put('streams/students.json', [id(1), id(1)]);
@@ -646,12 +628,26 @@ describe('запись', () => {
 });
 
 describe('неверный вызов — код 1, данные не читаются', () => {
+  const script = 'bun run scripts/users-move.ts';
+  const USAGE = [
+    `Не понимаю вызов. Порядок — ${GUIDE}. Можно:`,
+    `  DB_DIR=<каталог> ${script} members [--skip <uuid>]… [--write]`,
+    `  DB_DIR=<каталог> USERS_URL=<адрес> ${script} copy [--write]`,
+    `  DB_DIR=<каталог> ${script} back --bot <uuid> [--snapshot <файл>] [--skip <uuid>]… [--write]`,
+  ];
+
   test.each([
     [[]],
     [['member']],
     [['--write']],
-    [['copy']],
+    [['toString']],
     [['members', '--apply']],
+    [['members', '--bot', id(1)]],
+    [['copy', '--skip', id(1)]],
+    [['back']],
+    [['back', '--bot']],
+    [['back', '--bot', id(1), '--bot', id(2)]],
+    [['back', '--bot', id(1), '--snapshot', 'a', '--snapshot', 'b']],
     [['members', '--skp', id(4)]],
     [['members', id(4)]],
     [['members', '--skip']],
@@ -663,9 +659,9 @@ describe('неверный вызов — код 1, данные не читаю
     const before = contents();
     const { io, out, err, asked } = memoryIo(['да']);
 
-    expect(await UsersMoveScript.run(args, dbDir(), io)).toBe(1);
+    expect(await UsersMoveScript.run(args, { DB_DIR: dbDir() }, io)).toBe(1);
     expect(out).toEqual([`Каталог данных: ${dbDir()}`]);
-    expect(err).toEqual([USAGE]);
+    expect(err).toEqual(USAGE);
     expect(asked).toEqual([]);
     expect(contents()).toEqual(before);
   });
@@ -673,17 +669,19 @@ describe('неверный вызов — код 1, данные не читаю
   test('DB_DIR от текущего каталога — первой строкой полный путь', async () => {
     const { io, out } = memoryIo();
 
-    await UsersMoveScript.run(['members'], 'нет-такого', io);
+    await UsersMoveScript.run(['members'], { DB_DIR: 'нет-такого' }, io);
 
     expect(out).toEqual([
       `Каталог данных: ${join(process.cwd(), 'нет-такого')}`,
     ]);
   });
 
-  test.each([undefined, ''])('DB_DIR %p', async (dir) => {
+  test.each([undefined, ''])('DB_DIR %p', async (db) => {
     const { io, out, err } = memoryIo(['да']);
 
-    expect(await UsersMoveScript.run(['members', '--write'], dir, io)).toBe(1);
+    expect(
+      await UsersMoveScript.run(['members', '--write'], { DB_DIR: db }, io),
+    ).toBe(1);
     expect(out).toEqual([]);
     expect(err).toEqual(['Не задан DB_DIR — каталог данных, полным путём']);
   });

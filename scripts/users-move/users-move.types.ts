@@ -35,15 +35,37 @@ export type UsersMoveSkipped = {
   readonly refsExact: boolean;
 };
 
-/** Что лежит в каталоге и что из этого соберётся. */
+/** Что увидела команда: из чего соберёт, что соберёт и что мешает. */
 export type UsersMovePreview = {
-  /** Прежний файл людей, каким его видели: перед записью сверяется с диском. */
-  readonly source: UsersMoveFile;
-  readonly skipped: readonly UsersMoveSkipped[];
-  /** Собранные участники; нет — в файле людей есть негодная запись. */
-  readonly members?: readonly MemberRow[];
+  /** Исходные файлы, какими их видели: перед записью и после сверяются с диском. */
+  readonly sources: readonly UsersMoveFile[];
+  /** Собранные записи; нет — собирать не из чего. */
+  readonly rows?: readonly { readonly uuid: string }[];
   /** Есть хоть одна — записывать нельзя. */
   readonly issues: readonly UsersMoveIssue[];
-  /** `members.json` уже лежит; помех нет — значит, совпал с собранным. */
+  /** Файл уже лежит; помех нет — значит, совпал с собранным. */
   readonly lies: boolean;
+};
+
+/** Команда переезда: разговор с оператором у всех один. */
+export interface UsersMoveCommand<P extends UsersMovePreview> {
+  /** Какой файл появится, от каталога данных. */
+  readonly target: string;
+  /** Что в нём — «сколько чего»: «участников». */
+  readonly noun: string;
+  /** Только читает. */
+  preview(): Promise<P>;
+  /** Отчёт о том, что увидено: числа, uuid, имена полей. */
+  report(seen: P): string[];
+  /** Пишет увиденное. Файл за это время изменился — не пишет и называет его. */
+  write(seen: P): Promise<string | undefined>;
+  /** Записанное — с диска. */
+  verify(seen: P): Promise<UsersMoveIssue[]>;
+}
+
+export type UsersMoveMembersPreview = UsersMovePreview & {
+  /** Людей в прежнем файле; нет — он не прочёлся. */
+  readonly people?: number;
+  readonly skipped: readonly UsersMoveSkipped[];
+  readonly rows?: readonly MemberRow[];
 };

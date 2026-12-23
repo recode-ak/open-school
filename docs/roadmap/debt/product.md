@@ -128,8 +128,8 @@
 - **Причина:** слово Нурболата 2026-12-24: «возможно в проекте есть код, защита, скрипты которые нужны на период перехода, если таковые есть надо где то закрепить что их надо не забыть удалить».
 - **Правило, пока идут т52 и т54:** новое временное — строкой в этот список тем же коммитом.
 - **Код:**
-  - признак и отказ на записях людей прежнего вида, имя перенесённого файла и отказ «люди уже в сервисе» — C-DEBT-123; их случаи — в тестах `data-dir-audit`, `data-dir-guard`, `start-refusal`, `_app`, `call-app`, `broadcast`, `lapse-preview`, `pause-preview` и последний тест `open-school-app.member.test.ts`;
-  - скрипт переезда со всеми командами, и обратная сборка, и наполнение копии, — C-DEBT-130;
+  - признак и отказ на записях людей прежнего вида, имя перенесённого файла (и его экспорт из сборки), отказы «люди уже в сервисе» и «переезд людей не закончен» — C-DEBT-123; их случаи — в тестах `data-dir-audit`, `data-dir-guard`, `start-refusal`, `_app`, `call-app`, `broadcast`, `lapse-preview`, `pause-preview` и последний тест `open-school-app.member.test.ts`;
+  - скрипт переезда со всеми командами — `members`, `copy`, `back` — и тремя тестами — C-DEBT-130; вместе с ним — черновик копии `users/users-copy.json.draft`, если остался после обрыва;
   - `scripts/backup.sh`, чистка старых снимков: источником назван `data/users/users.json`, после переезда такого файла нет;
   - скрипты отката прошлых выпусков: `scripts/lapse-rollback.ts`, `scripts/leave-return.ts`, обратная правка в `scripts/pause-preview.ts`. После переезда ниже `v0.31.0` не откатываются; что из них ещё нужно не откату — решить при уборке.
 - **Документы:** `docs/guides/ops/users-move.md` и строка о нём в `docs/guides/ops/index.md`; строка о `scripts/users-move.ts` в `docs/guides/ops/data.md`; строка о переезде в `docs/roadmap/index.md`; рецепт `*-before-users-move` в `docs/guides/ops/backup.md`; строки о записях прежнего вида и об отложенном прежнем файле и запрет обычной выкатки и отката в `docs/guides/ops/release.md`; абзац о записях прежнего вида в `README.md`; шаги «Ниже `v0.…`» в `docs/guides/testing/release-check.md`; `docs/roadmap/users-move.md` — раньше, при закрытии т54.

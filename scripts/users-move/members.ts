@@ -1,18 +1,17 @@
-import { join, resolve } from 'node:path';
 import { DATA_FILES } from '@o-scl/assembly';
 import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { BaseEntityFields } from 'dmg-core';
-import { JsonFile } from 'dmg-core/app';
 import * as v from 'valibot';
-import { UsersMoveFile } from './file';
 import { UsersMoveRefs } from './refs';
+import { UsersMoveReport } from './report';
 import { UsersMoveSource } from './source';
 import { UsersMoveTarget } from './target';
 import type {
   MemberRow,
   PriorUser,
+  UsersMoveCommand,
   UsersMoveIssue,
-  UsersMovePreview,
+  UsersMoveMembersPreview,
 } from './users-move.types';
 
 const [MemberDef] = MemberModuleDef.aggregates;
@@ -23,21 +22,25 @@ const [MemberDef] = MemberModuleDef.aggregates;
  * Прежний файл не меняется, поэтому сверка после записи — тот же предпросмотр:
  * собрать заново и сравнить с лежащим.
  */
-export class UsersMoveMembers {
-  private constructor(readonly dbDir: string) {}
+export class UsersMoveMembers
+  implements UsersMoveCommand<UsersMoveMembersPreview>
+{
+  readonly target = DATA_FILES.member;
+  readonly noun = 'участников';
 
-  /** `dbDir` — полным путём или от текущего каталога. */
-  static at(dbDir: string): UsersMoveMembers {
-    return new UsersMoveMembers(resolve(dbDir));
-  }
+  /** `dbDir` — полным путём; `skips` — uuid, как их ввели. */
+  constructor(
+    private readonly dbDir: string,
+    private readonly skips: readonly string[],
+  ) {}
 
-  /** Только читает; `skips` — uuid, как их ввели. */
-  async preview(skips: readonly string[]): Promise<UsersMovePreview> {
+  async preview(): Promise<UsersMoveMembersPreview> {
+    const { skips } = this;
     const [source, target] = await Promise.all([
-      UsersMoveSource.read(this.dbDir),
-      UsersMoveTarget.read(this.dbDir),
+      new UsersMoveSource(this.dbDir).users(),
+      this.readTarget(),
     ]);
-    const { people } = source;
+    const { rows: people } = source;
     const wanted = new Set(skips.map((uuid) => uuid.toLowerCase()));
     const present = [...wanted].filter((uuid) => source.has(uuid));
     const skipped = present.flatMap((uuid) =>
@@ -49,70 +52,59 @@ export class UsersMoveMembers {
       ...present,
       ...twins.flat().map(({ uuid }) => uuid),
     ]);
-    const members =
+    const rows =
       source.issues.length === 0
         ? moving.map(UsersMoveMembers.member)
         : undefined;
     return {
-      source: source.file,
+      sources: [source.file],
+      ...(source.file.rows ? { people: source.file.rows.length } : {}),
       skipped: skipped.map((person) => ({
         person,
         refs: refs.count(person.uuid),
         refsExact: refs.issues.length === 0,
       })),
-      members,
+      ...(rows === undefined ? {} : { rows }),
       issues: [
         ...source.issues,
+        ...source.refused(),
         ...UsersMoveMembers.twinIssues(twins, refs),
         // Файл людей не прочёлся — о пропускаемых сказать нечего.
         ...(source.file.rows
           ? UsersMoveMembers.skipIssues(skips, new Set(present), refs)
           : []),
         ...refs.issues,
-        ...UsersMoveMembers.lying(target, members),
+        ...target.lying(rows),
       ],
       lies: !target.file.missing,
     };
   }
 
-  /**
-   * Пишет собранных, если каталог всё ещё тот, что видел предпросмотр (`source` —
-   * его файл людей). Иначе не пишет и отдаёт файл, который за это время изменился.
-   */
-  async write(
-    source: UsersMoveFile,
-    members: readonly MemberRow[],
-  ): Promise<string | undefined> {
-    const { now, target } = await this.reread();
-    if (!now.sameAs(source)) return source.file;
-    if (!target.file.missing) return target.file.file;
-    await new JsonFile(join(this.dbDir, DATA_FILES.member)).write(members);
-    return undefined;
-  }
-
-  /** Записанное — с диска: те ли участники и прежний ли файл людей. */
-  async verify(
-    source: UsersMoveFile,
-    members: readonly MemberRow[],
-  ): Promise<UsersMoveIssue[]> {
-    const { now, target } = await this.reread();
-    const { problem } = target;
+  report({ people, skipped, rows }: UsersMoveMembersPreview): string[] {
     return [
-      ...(problem === undefined
-        ? target.compare(members)
-        : [{ at: target.file.file, problem }]),
-      ...(now.sameAs(source)
+      ...(people === undefined ? [] : [`Людей в файле: ${people}`]),
+      ...skipped.map(UsersMoveReport.skipped),
+      ...(rows === undefined
         ? []
-        : [{ at: source.file, problem: 'изменился во время записи' }]),
+        : [
+            `Участников будет: ${rows.length}`,
+            ...UsersMoveReport.holders('Модераторы', rows, 'MODERATOR'),
+            ...UsersMoveReport.holders('Авторы', rows, 'AUTHOR'),
+            UsersMoveReport.channels(rows),
+          ]),
     ];
   }
 
-  private async reread() {
-    const [now, target] = await Promise.all([
-      UsersMoveFile.read(this.dbDir, DATA_FILES.user),
-      UsersMoveTarget.read(this.dbDir),
-    ]);
-    return { now, target };
+  async write({ sources, rows = [] }: UsersMoveMembersPreview) {
+    return (await this.readTarget()).write(sources, rows);
+  }
+
+  async verify({ sources, rows = [] }: UsersMoveMembersPreview) {
+    return (await this.readTarget()).verify(sources, rows);
+  }
+
+  private readTarget(): Promise<UsersMoveTarget> {
+    return UsersMoveTarget.read(this.dbDir, this.target, DATA_FILES.user);
   }
 
   /** Участник прежней записи: пометки прав не дают, `ADMIN` — `MODERATOR`. */
@@ -179,23 +171,5 @@ export class UsersMoveMembers {
       ];
     });
     return [...unknown, ...referred];
-  }
-
-  /** Помехи лежащего файла; сравнить не с чем — только нечитаемый. */
-  private static lying(
-    target: UsersMoveTarget,
-    members: readonly MemberRow[] | undefined,
-  ): UsersMoveIssue[] {
-    if (target.file.missing) return [];
-    const { problem } = target;
-    if (problem !== undefined) {
-      return [
-        {
-          at: target.file.file,
-          problem: `уже лежит и не читается: ${problem}`,
-        },
-      ];
-    }
-    return members === undefined ? [] : target.compare(members);
   }
 }
