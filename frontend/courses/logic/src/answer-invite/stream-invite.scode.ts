@@ -4,14 +4,8 @@ import {
   GetModuleUcDef,
 } from '@o-scl/domain/course/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { ListUserWishesUcDef } from '@o-scl/domain/wish/contract';
-import {
-  ContactNick,
-  ProfilePerson,
-  TelegramNicks,
-  Visible,
-} from '@o-scl/fe-app';
+import { ContactNick, People, Visible } from '@o-scl/fe-app';
 import {
   CourseWishScreenDef,
   ModuleWishScreenDef,
@@ -38,8 +32,8 @@ type InviteData = DataOf<Invite>;
  * Код `streamInvite`: данные читаются при открытии, поэтому набор и право
  * отмены свежие; отмена — переход на экран желания цели. Профиль ментора
  * необязателен: без него экран открывается без строки «Ментор»; с ним ментор
- * идёт в данные вместе с адресом сообщества — связь с ним строит вид. Ник
- * ментора — `TelegramNicks`; отказ его чтения — ментор без ника.
+ * идёт в данные вместе с адресом сообщества — связь с ним строит вид. Ментор с
+ * ником — `People`.
  */
 export class StreamInviteScreenCode extends ScreenCode<Invite, CoursesSubject> {
   /** @param communityUrl Группа сообщества школы: связь с ментором без ника. */
@@ -96,12 +90,9 @@ export class StreamInviteScreenCode extends ScreenCode<Invite, CoursesSubject> {
     if (!title.ok) return title;
     const wishes = await read(ListUserWishesUcDef, {});
     if (!wishes.ok) return wishes;
-    const userIds = [stream.value.mentorId];
-    const [mentor, nicks] = await Promise.all([
-      read(GetUsersByIdsUcDef, { userIds }),
-      TelegramNicks.read(read, userIds),
-    ]);
-    const profile = mentor.ok ? mentor.value[0] : undefined;
+    const { mentorId } = stream.value;
+    const people = await People.readOrNone(read, [mentorId]);
+    const mentor = people.contactOf(mentorId);
     return ok({
       kind: params.kind,
       title: title.value,
@@ -110,11 +101,11 @@ export class StreamInviteScreenCode extends ScreenCode<Invite, CoursesSubject> {
       requiresEnrollmentKey: stream.value.requiresEnrollmentKey,
       isEnrolling: stream.value.isEnrolling,
       acceptsEntry: stream.value.acceptsEntry,
-      ...(profile === undefined
+      ...(mentor === undefined
         ? {}
         : {
             mentor: {
-              person: ProfilePerson.of(profile, nicks.of(profile.uuid)),
+              person: mentor,
               communityUrl: this.communityUrl,
             },
           }),

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { userOf } from '../courses-invites.test-kit';
@@ -25,7 +26,10 @@ const code = new WishConfirmedNotificationCode();
 
 const stubOf = () =>
   new ReadStub()
-    .answer(GetUsersByIdsUcDef, ok([userOf({ uuid: USER, name: 'Марина' })]))
+    .answer(
+      GetUsersByIdsUcDef,
+      usersFound(userOf({ uuid: USER, name: 'Марина' })),
+    )
     .answer(GetCourseUcDef, ok(courseView()));
 
 describe('wishConfirmed — данные', () => {
@@ -44,7 +48,7 @@ describe('wishConfirmed — данные', () => {
   });
 
   test('профиля автора нет (пустой ответ) — данные без имени, уведомление уходит', async () => {
-    const stub = stubOf().answer(GetUsersByIdsUcDef, ok([]));
+    const stub = stubOf().answer(GetUsersByIdsUcDef, usersFound());
 
     const result = await code.load(
       stub.notificationContext({ place: PLACE, payload: PAYLOAD }),

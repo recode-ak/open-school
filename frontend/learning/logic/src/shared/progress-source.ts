@@ -5,15 +5,10 @@ import {
   StreamErrors,
   type StudentView,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import {
-  type DomainError,
-  err,
-  type InputOf,
-  type OutputOf,
-  ok,
-  type Result,
-} from 'dmg-core';
+import type { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
+import type { ReadPort } from 'dmg-ui';
 import type { ProgramAudience } from './program-source';
 import type { ProgressCalc, ProgressSourceData } from './progress-source.types';
 
@@ -25,10 +20,7 @@ type ProgressUcs =
   | typeof GetUsersByIdsUcDef;
 
 /** Чтение прогресса: те же query UC, что объявлены в `reads` экрана. */
-export type ProgressRead = <U extends ProgressUcs>(
-  uc: U,
-  input: InputOf<U>,
-) => Promise<Result<OutputOf<U>, DomainError>>;
+export type ProgressRead = ReadPort<{ readonly reads: ProgressUcs[] }>;
 
 /**
  * Источник экрана прогресса студента: запись по `studentId`, её поток,
@@ -93,7 +85,7 @@ export class ProgressSource implements ProgressSourceData {
     userId: string,
   ): Promise<string | undefined> {
     // Имя — украшение экрана: отказ чтения не закрывает его и в данные не идёт (ERR-07).
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    return users.ok ? users.value[0]?.name : undefined;
+    const people = await People.readOrNone(read, [userId]);
+    return people.nameOf(userId);
   }
 }

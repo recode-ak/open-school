@@ -29,6 +29,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
   CoreErrors,
   type DomainError,
@@ -902,18 +903,12 @@ export class LearningWorld {
   private answerUsers(kit: RuntimeKit): void {
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      return ok(
-        ids.flatMap((id) => {
+      return usersFound(
+        ...ids.flatMap((id) => {
           const name = this.people.get(id);
           return name === undefined
             ? []
-            : [
-                {
-                  uuid: id,
-                  name,
-                  createdAt: T0,
-                },
-              ];
+            : [userOf({ uuid: id, name, createdAt: T0 })];
         }),
       );
     });

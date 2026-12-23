@@ -1,10 +1,6 @@
 import type { StreamWithRights } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
-import { ok } from 'dmg-core';
-import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
+import type { UserView } from '@o-scl/domain/user/contract';
+import { userOf as personOf } from '@o-scl/fe-app/testing';
 import { MODULE_ID } from './courses-wishes.test-kit';
 
 /** Поток, его ментор и старт потока приглашения. */
@@ -46,32 +42,26 @@ export const streamOf = (
   ...extra,
 });
 
-/** Профиль из `getUsersByIds`: ментор; ник — отдельно, `serveNicks`. */
-export const userOf = (
-  extra: Partial<UserPublicView> = {},
-): UserPublicView => ({
-  uuid: MENTOR_ID,
-  name: 'Алия Нурланова',
-  createdAt: T0,
-  ...extra,
-});
+/** Человек из `getUsersByIds`: ментор; ник — поле `nick`, `withNicks`. */
+export const userOf = (extra: Partial<UserView> = {}): UserView =>
+  personOf({
+    uuid: MENTOR_ID,
+    name: 'Алия Нурланова',
+    createdAt: T0,
+    ...extra,
+  });
 
 /** Ники людей мира по uuid: у ментора потока — есть. */
 export const NICKS: Readonly<Record<string, string>> = {
   [MENTOR_ID]: 'aliya_mentor',
 };
 
-/** `getTelegramNicks` — ники тех, о ком спросили; нет строки — ника нет. */
-export const serveNicks = (
-  kit: RuntimeKit,
+/** Люди с никами тех, у кого он есть; нет строки — ника нет. */
+export const withNicks = (
+  users: readonly UserView[],
   nicks: Readonly<Record<string, string>> = NICKS,
-): void => {
-  kit.ucs.answer(GetTelegramNicksUcDef, (call) =>
-    ok({
-      nicks: (call.input as { userIds: string[] }).userIds.flatMap((userId) => {
-        const nick = nicks[userId];
-        return nick === undefined ? [] : [{ userId, nick }];
-      }),
-    }),
-  );
-};
+): UserView[] =>
+  users.map((user) => {
+    const nick = nicks[user.uuid];
+    return nick === undefined ? user : { ...user, nick };
+  });

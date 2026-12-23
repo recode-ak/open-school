@@ -1,5 +1,5 @@
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import type { WishConfirmedNotificationDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
 import { NotificationCode, type NotificationLoadContext } from 'dmg-ui';
@@ -10,13 +10,13 @@ type Note = typeof WishConfirmedNotificationDef;
 export class WishConfirmedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
     const { userId, courseId } = payload;
-    const authors = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    if (!authors.ok) return authors;
+    const people = await People.read(read, [userId]);
+    if (!people.ok) return people;
     const course = await read(GetCourseUcDef, { courseId });
     if (!course.ok) return course;
-    const author = authors.value[0];
+    const name = people.value.nameOf(userId);
     return ok({
-      ...(author === undefined ? {} : { name: author.name }),
+      ...(name === undefined ? {} : { name }),
       course: course.value.title,
     });
   }
