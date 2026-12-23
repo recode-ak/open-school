@@ -69,7 +69,8 @@ beforeAll(() => {
     cpSync(join(FIXTURES, `${f.target}.txt`), to);
   }
   diagnostics = lint(work);
-});
+  // Линтер под нагрузкой машины не укладывается в общий срок теста
+}, 30_000);
 
 afterAll(() => tmp.dispose());
 

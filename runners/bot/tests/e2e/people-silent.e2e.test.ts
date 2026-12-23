@@ -59,6 +59,11 @@ describe('E2E: сервис людей молчит', () => {
         UNKNOWN_PERSON,
         UNKNOWN_PERSON,
       ]);
+      // Апдейт до бесед не дошёл: они ответили бы на нажатие ещё раз
+      const answers = world.telegram.journal.filter(
+        (call) => call.method === 'answerCallbackQuery',
+      );
+      expect(answers).toHaveLength(1);
     },
   );
 
