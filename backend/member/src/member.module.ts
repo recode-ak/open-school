@@ -16,7 +16,7 @@ export type MemberDeps = ModuleDeps & {
 
 /**
  * Карта «Def → класс» модуля member (API-05); субъект — `MemberSubject`: право
- * на роли спрашивает администратора.
+ * на роли спрашивает модератора.
  */
 export const memberMap = {
   useCases: {

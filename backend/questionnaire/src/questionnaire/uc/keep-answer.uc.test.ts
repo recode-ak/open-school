@@ -5,9 +5,9 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { QuestionnaireUser } from '../../questionnaire.module';
 import { KeepAnswerUc } from './keep-answer.uc';
 import {
-  admin,
   MISSING,
   makeEnv,
+  moderator,
   OWNER_INFO,
   QUESTIONNAIRE,
   REQ,
@@ -88,9 +88,9 @@ describe('KeepAnswerUc', () => {
 });
 
 describe('KeepAnswerUc — доступ (isRespondent)', () => {
-  // Чужого человека не пускает и `canAccess`; администратора — только `isRespondent`.
-  it('администратор — ACCESS_DENIED, ничего не записано', async () => {
-    expectErr(await run(to('q2'), admin), 'ACCESS_DENIED');
+  // Чужого человека не пускает и `canAccess`; модератора — только `isRespondent`.
+  it('модератор — ACCESS_DENIED, ничего не записано', async () => {
+    expectErr(await run(to('q2'), moderator), 'ACCESS_DENIED');
     untouched();
   });
 });

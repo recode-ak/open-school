@@ -139,11 +139,11 @@ const context: RenderContext = {
 const codes = () => OpenSchoolBotCodes.ofSet(TEST_SCHOOL);
 
 /** Субъект с ролями школы: «Мои потоки» показывают «➕ Создать поток» по `isSchoolMentor()`. */
-const subjectWith = (roles: { mentor?: boolean; admin?: boolean }) => ({
+const subjectWith = (roles: { mentor?: boolean; moderator?: boolean }) => ({
   uuid: '00000000-0000-4000-8000-0000000a0002',
   isSchoolMentor: () => roles.mentor === true,
   isSchoolOrganizer: () => false,
-  isAdmin: () => roles.admin === true,
+  isModerator: () => roles.moderator === true,
 });
 
 const preview = (subject?: ReturnType<typeof subjectWith>) =>

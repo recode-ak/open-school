@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/course/getModule` · открыт человеку
 
-Модуль по идентификатору: неопубликованный виден автору и администратору, остальным — отказ.
+Модуль по идентификатору: неопубликованный виден автору и модератору, остальным — отказ.
 
 Код: `platform/domain/src/course/module/uc/get-module.uc.ts`, `backend/course/src/module/uc/get-module.uc.ts`
 

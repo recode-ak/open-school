@@ -273,7 +273,7 @@ export const StudentCardScreenDef = ScreenDef.define({
     canManage: v.pipe(
       v.boolean(),
       v.description(
-        'Человек управляет потоком показанной записи: ментор потока или администратор',
+        'Человек управляет потоком показанной записи: ментор потока или модератор',
       ),
     ),
     canReinstate: v.pipe(

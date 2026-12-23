@@ -11,7 +11,6 @@ import {
   ListGroupOutsidersUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import { ListUsersUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
 import { TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import { SettlingApps } from './settling-apps';
@@ -24,12 +23,12 @@ import { SettlingApps } from './settling-apps';
 const at = Date.UTC(2026, 5, 1, 10);
 
 /**
- * Люди: поля записи человека — здесь, роль автора — записью участника, менторы
+ * Люди: поля записи человека — здесь, модератор и автор — записью участника, менторы
  * и организаторы школы — портом `school`. «Роль MENTOR только в записи» —
  * запись прежнего вида.
  */
 const RECORDS = {
-  администратор: { admin: true },
+  модератор: {},
   автор: {},
   'ментор школы': {},
   'организатор школы': {},
@@ -72,6 +71,7 @@ const FILES = {
     ...RECORDS[person],
   })),
   'members/members.json': [
+    { uuid: uuidOf('модератор'), roles: ['MODERATOR'], createdAt: at },
     { uuid: uuidOf('автор'), roles: ['AUTHOR'], createdAt: at },
   ],
   'courses/modules.json': [
@@ -155,7 +155,7 @@ describe('OpenSchoolApp: права людей насквозь', () => {
   ) => (res.ok ? 'успех' : res.error.code);
 
   test.each<[Who, Answer]>([
-    ['администратор', 'успех'],
+    ['модератор', 'успех'],
     ['автор', 'успех'],
     ['ментор школы', 'успех'],
     ['организатор школы', 'ACCESS_DENIED'],
@@ -167,7 +167,7 @@ describe('OpenSchoolApp: права людей насквозь', () => {
   });
 
   test.each<[Who, Answer]>([
-    ['администратор', 'успех'],
+    ['модератор', 'успех'],
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'ACCESS_DENIED'],
     ['организатор школы', 'ACCESS_DENIED'],
@@ -179,7 +179,7 @@ describe('OpenSchoolApp: права людей насквозь', () => {
   });
 
   test.each<[Who, Answer]>([
-    ['администратор', 'ACCESS_DENIED'],
+    ['модератор', 'ACCESS_DENIED'],
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'успех'],
     ['организатор школы', 'ACCESS_DENIED'],
@@ -203,7 +203,7 @@ describe('OpenSchoolApp: права людей насквозь', () => {
   });
 
   test.each<[Who, Answer]>([
-    ['администратор', 'успех'],
+    ['модератор', 'успех'],
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'ACCESS_DENIED'],
     ['организатор школы', 'успех'],
@@ -222,7 +222,7 @@ describe('OpenSchoolApp: права людей насквозь', () => {
   });
 
   test.each<[Who, Answer]>([
-    ['администратор', 'успех'],
+    ['модератор', 'успех'],
     ['автор', 'ACCESS_DENIED'],
     ['ментор школы', 'ACCESS_DENIED'],
     ['организатор школы', 'ACCESS_DENIED'],
@@ -233,25 +233,6 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     const res = await app.apiApp.dispatch(
       QuestionnaireModuleDef,
       GetQuestionnairesByUserUcDef.command({ userId: STRANGER }),
-      await callerOf(who),
-      testTrace(),
-    );
-
-    expect(answerOf(res)).toBe(answer);
-  });
-
-  test.each<[Who, Answer]>([
-    ['администратор', 'успех'],
-    ['автор', 'ACCESS_DENIED'],
-    ['ментор школы', 'ACCESS_DENIED'],
-    ['организатор школы', 'ACCESS_DENIED'],
-    ['роль MENTOR только в записи', 'ACCESS_DENIED'],
-    ['обычный человек', 'ACCESS_DENIED'],
-    ['гость', 'UNAUTHORIZED'],
-  ])('список людей: %s — %s', async (who, answer) => {
-    const res = await app.apiApp.dispatch(
-      UserModuleDef,
-      ListUsersUcDef.command({}),
       await callerOf(who),
       testTrace(),
     );

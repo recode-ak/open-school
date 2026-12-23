@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/course/getLesson`
 
-Урок по идентификатору: неопубликованный виден автору и администратору модуля-владельца, остальным — отказ.
+Урок по идентификатору: неопубликованный виден автору и модератору модуля-владельца, остальным — отказ.
 
 Код: `platform/domain/src/course/lesson/uc/get-lesson.uc.ts`, `backend/course/src/lesson/uc/get-lesson.uc.ts`
 

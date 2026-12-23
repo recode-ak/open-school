@@ -35,7 +35,7 @@ import { MentoringTestSet } from './mentoring-test-set.test-kit';
 
 /** Ментор потоков мира и его ближайшие соседи по ролям. */
 export const MENTOR = '00000000-0000-4000-8000-0000000a0002';
-export const ADMIN = '00000000-0000-4000-8000-0000000a0006';
+export const MODERATOR = '00000000-0000-4000-8000-0000000a0006';
 export const OTHER_MENTOR = '00000000-0000-4000-8000-0000000a0007';
 export const ORGANIZER = '00000000-0000-4000-8000-0000000a0008';
 export const GUEST = '00000000-0000-4000-8000-0000000a0001';
@@ -102,11 +102,11 @@ export const managedStream = (
 /** Отказ UC на проводе. */
 export const refuse = (error: DomainError) => err(ErrorDef.serialize(error));
 
-/** Роли школы субъекта: что отвечают `isSchoolMentor()`, `isSchoolOrganizer()` и `isAdmin()`. */
+/** Роли школы субъекта: что отвечают `isSchoolMentor()`, `isSchoolOrganizer()` и `isModerator()`. */
 export type SubjectRoles = {
   readonly mentor?: boolean;
   readonly organizer?: boolean;
-  readonly admin?: boolean;
+  readonly moderator?: boolean;
 };
 
 /** Ментор школы: роли по умолчанию у субъекта «Моих потоков». */
@@ -125,7 +125,7 @@ export const subjectContext = (
     hasRole: () => false,
     isSchoolMentor: () => roles.mentor === true,
     isSchoolOrganizer: () => roles.organizer === true,
-    isAdmin: () => roles.admin === true,
+    isModerator: () => roles.moderator === true,
   },
 });
 

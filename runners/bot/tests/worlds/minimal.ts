@@ -11,7 +11,7 @@ const definition: WorldDefinition = {
       key: 'dev',
       name: 'Разработчик Dev',
       telegramId: 999999999,
-      admin: true,
+      moderator: true,
       registeredAt: '2026-09-01T00:00:00.000Z',
     },
   ],

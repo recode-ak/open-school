@@ -205,13 +205,11 @@ export function checkWorldInvariants(state: WorldState): InvariantViolation[] {
 
   // 6. Участники группы студентов: человек есть в мире; вошедший без
   // основания — не студент и без роли школы (иначе у него было бы основание).
-  // Роль здесь: ментор школы или потока, автор, администратор
+  // Роль здесь: ментор школы или потока, автор, модератор
   const staffIds = new Set([
     ...state.schoolMentorIds,
     ...state.streams.map((s) => s.mentorId),
-    ...state.members
-      .filter((m) => m.roles.includes('AUTHOR'))
-      .map((m) => m.uuid),
+    ...state.members.filter((m) => m.roles.length > 0).map((m) => m.uuid),
   ]);
   for (const gp of state.groupParticipants) {
     const user = usersById.get(gp.userId);
@@ -233,7 +231,7 @@ export function checkWorldInvariants(state: WorldState): InvariantViolation[] {
         id: gp.uuid,
       });
     }
-    if (user.admin || staffIds.has(gp.userId)) {
+    if (staffIds.has(gp.userId)) {
       violations.push({
         code: 'OUTSIDER_HAS_SCHOOL_ROLE',
         message: `Вошедший без основания "${user.name}" имеет роль школы: основание у него есть`,

@@ -3,8 +3,8 @@ import { MemberModuleDef } from '@o-scl/domain/member';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { ListClosedChannelsUc } from './list-closed-channels.uc';
 import {
-  ADMIN_ID,
   asPerson,
+  MODERATOR_ID,
   makeEnv,
   memberState,
   OTHER_ID,
@@ -45,12 +45,12 @@ describe('ListClosedChannelsUc', () => {
   it('личка открыта, неизвестна или записи нет — нет в ответе', async () => {
     env.members.seed(
       memberState({ directChannel: 'open' }),
-      memberState({ uuid: ADMIN_ID, roles: ['AUTHOR'] }),
+      memberState({ uuid: MODERATOR_ID, roles: ['AUTHOR'] }),
       memberState({ uuid: OTHER_ID, directChannel: 'blocked' }),
     );
 
     expect(
-      expectOk(await list([PERSON_ID, ADMIN_ID, UNKNOWN_ID, OTHER_ID])),
+      expectOk(await list([PERSON_ID, MODERATOR_ID, UNKNOWN_ID, OTHER_ID])),
     ).toEqual({ userIds: [OTHER_ID] });
   });
 

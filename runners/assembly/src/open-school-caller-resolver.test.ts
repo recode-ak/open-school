@@ -31,13 +31,12 @@ const KNOWN = {
   uuid: '22222222-2222-4222-8222-222222222222',
   name: 'Известный пользователь',
   telegramId: 1,
-  admin: true,
   createdAt: Date.UTC(2026, 5, 1),
 };
 /** Запись `members.json` того же человека. */
 const MEMBER = {
   uuid: KNOWN.uuid,
-  roles: ['AUTHOR'],
+  roles: ['MODERATOR', 'AUTHOR'],
   directChannel: 'blocked',
   createdAt: Date.UTC(2026, 5, 1),
 };
@@ -126,7 +125,7 @@ describe('OpenSchoolCallerResolver: приложение целиком', () => 
     expect(subject).toBeInstanceOf(OpenSchoolSubject);
     expect(subject?.uuid).toBe(KNOWN.uuid);
     expect(subject?.name()).toBe(KNOWN.name);
-    expect(subject?.isAdmin()).toBe(true);
+    expect(subject?.isModerator()).toBe(true);
     expect(subject?.isAuthor()).toBe(true);
     expect(subject?.isDirectChannelReachable()).toBe(false);
   });

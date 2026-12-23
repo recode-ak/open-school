@@ -75,99 +75,6 @@ new RepoContract<UserAr, UserState, UserRepo>({
       expect: [U1, U3],
       order: 'any',
     },
-    {
-      name: 'findAll',
-      rows: six(),
-      ask: (repo) => repo.findAll({}),
-      expect: [U1, U2, U3, U4, U5, U6],
-      order: 'any',
-      on: 'real',
-    },
-    {
-      name: 'findAll: name',
-      rows: six(),
-      ask: (repo) => repo.findAll({ name: 'Иван' }),
-      expect: [U1],
-      on: 'real',
-    },
-    {
-      name: 'findAll: name — подстрока',
-      rows: six(),
-      ask: (repo) => repo.findAll({ name: 'Петр' }),
-      expect: [U2, U4],
-      order: 'any',
-      on: 'real',
-    },
-    {
-      name: 'findAll: name — регистронезависимо',
-      rows: six(),
-      ask: (repo) => repo.findAll({ name: 'мария' }),
-      expect: [U3],
-      on: 'real',
-    },
-    {
-      name: 'findAll: sort createdAt:asc',
-      rows: six(),
-      ask: (repo) => repo.findAll({ sort: 'createdAt:asc' }),
-      expect: [U4, U5, U1, U2, U3, U6],
-      on: 'real',
-    },
-    {
-      name: 'findAll: sort createdAt:desc',
-      rows: six(),
-      ask: (repo) => repo.findAll({ sort: 'createdAt:desc' }),
-      expect: [U6, U1, U2, U3, U5, U4],
-      on: 'real',
-    },
-    {
-      name: 'findAll: sort name:asc',
-      rows: six(),
-      ask: (repo) => repo.findAll({ sort: 'name:asc' }),
-      expect: [U5, U6, U1, U3, U2, U4],
-      on: 'real',
-    },
-    {
-      name: 'findAll: limit',
-      rows: six(),
-      ask: (repo) => repo.findAll({ limit: 2 }),
-      expect: [U1, U2],
-      order: 'any',
-      on: 'real',
-    },
-    {
-      name: 'findAll: limit 0',
-      rows: six(),
-      ask: (repo) => repo.findAll({ limit: 0 }),
-      expect: [],
-      on: 'real',
-    },
-    {
-      name: 'findAll: name + sort name:asc',
-      rows: six(),
-      ask: (repo) => repo.findAll({ name: 'а', sort: 'name:asc' }),
-      expect: [U5, U1, U3],
-      on: 'real',
-    },
-    {
-      name: 'findAll: name + limit',
-      rows: six(),
-      ask: (repo) => repo.findAll({ name: 'Петр', limit: 1 }),
-      expect: [U2],
-      order: 'any',
-      on: 'real',
-    },
-    {
-      name: 'findAll: все условия',
-      rows: six(),
-      ask: (repo) =>
-        repo.findAll({
-          name: 'борис',
-          sort: 'createdAt:asc',
-          limit: 5,
-        }),
-      expect: [U6],
-      on: 'real',
-    },
   ],
 }).describe();
 
@@ -220,7 +127,7 @@ describe('UserJsonRepo: один номер Telegram — одна запись',
 });
 
 // Прежний вид — ключ `roles`: схема его отбрасывает, и первая же запись стёрла
-// бы роль автора и личку всех, кого ещё не перенесли.
+// бы роли и личку всех, кого ещё не перенесли.
 describe('UserJsonRepo: рядом лежит запись прежнего вида', () => {
   const dir = useTempDir('user-json-repo-old-');
   const file = () => dir().file('users.json');
@@ -266,7 +173,6 @@ describe('UserJsonRepo: рядом лежит запись прежнего ви
   it('читается, но прав и лички не даёт', async () => {
     const ar = await new UserJsonRepo(file()).findById(U1);
 
-    expect(ar?.isAdmin()).toBe(false);
     expect(ar?.view()).toEqual({
       uuid: U1,
       name: OLD.name,

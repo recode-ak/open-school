@@ -170,7 +170,7 @@ const subjectOf = (uuid: string) => ({
     hasRole: () => false,
     isSchoolMentor: () => uuid === MENTOR,
     isSchoolOrganizer: () => false,
-    isAdmin: () => false,
+    isModerator: () => false,
   },
 });
 

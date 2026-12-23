@@ -1,6 +1,6 @@
 import { UserAr, type UserState } from '@o-scl/domain/user';
-import type { UserSubject, UserView } from '@o-scl/domain/user/contract';
-import { SystemCaller, UserCaller } from 'dmg-core';
+import type { UserView } from '@o-scl/domain/user/contract';
+import { type Identified, SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
 import { UserRepoFake } from '../user.repo.fake';
@@ -10,7 +10,7 @@ export const REQ = TEST_TRACE;
 export const T0 = Date.UTC(2026, 5, 1, 10);
 export const T1 = Date.UTC(2026, 5, 2, 12);
 
-export const ADMIN_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+export const THIRD_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const MEMBER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export const OTHER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 export const MISSING_ID = '99999999-9999-4999-8999-999999999999';
@@ -34,19 +34,11 @@ export const accountOf = ({
   ...account
 }: UserState): UserView => account;
 
-export const adminState = userState({
-  uuid: ADMIN_ID,
-  name: 'Админ',
-  telegramId: 1,
-  admin: true,
-});
-
-/** Субъекты вызова: Policy зовёт `subject.isAdmin()`, поэтому это настоящий `UserAr`. */
-export const asAdmin = new UserCaller(UserAr.restore(adminState));
+/** Субъект вызова — сам человек. */
 export const asMember = new UserCaller(UserAr.restore(userState()));
 
 /** Вызов от системы: субъекта у него нет. */
-export const asSystem = new SystemCaller<UserSubject>({
+export const asSystem = new SystemCaller<Identified>({
   kind: 'app',
   module: 'probe',
   name: 'probe',
@@ -62,7 +54,7 @@ export const selfCaller = (overrides: Partial<UserState> = {}) =>
 /**
  * Окружение UC: часы стоят на `T1`, фейк репозитория с подключёнными к его
  * памяти выборками (`findByTelegramId`, `findByIds` — в обратном порядке,
- * чтобы порядок запроса держал UC; `findAll` запоминает фильтр в `filters`).
+ * чтобы порядок запроса держал UC).
  */
 export function makeEnv() {
   const ctx = testAppContext({ at: T1 });
@@ -74,7 +66,7 @@ export function makeEnv() {
       .map((id) => users.restored(id))
       .filter((u): u is UserAr => u !== undefined);
   };
-  const asked = { byIds: [] as string[][], filters: [] as unknown[] };
+  const asked = { byIds: [] as string[][] };
 
   users.findByTelegramId = async (telegramId: number) =>
     rows().find((u) => u.telegram().telegramId === telegramId);
@@ -83,10 +75,6 @@ export function makeEnv() {
     return rows()
       .filter((u) => ids.includes(u.uuid))
       .reverse();
-  };
-  users.findAll = async (filter: unknown) => {
-    asked.filters.push(filter);
-    return rows();
   };
 
   const seed = (...states: UserState[]) => {

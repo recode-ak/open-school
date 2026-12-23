@@ -3,7 +3,7 @@ import { MemberModuleDef } from '@o-scl/domain/member';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { GrantRoleUc } from './grant-role.uc';
 import {
-  asAdmin,
+  asModerator,
   asPerson,
   makeEnv,
   memberState,
@@ -14,7 +14,7 @@ import {
 } from './member-uc.fixture';
 
 let env: ReturnType<typeof makeEnv>;
-const grant = (caller = asAdmin, userId = PERSON_ID) =>
+const grant = (caller = asModerator, userId = PERSON_ID) =>
   new GrantRoleUc(env.deps, MemberModuleDef).handle(
     { userId, role: 'AUTHOR' },
     caller,
@@ -62,14 +62,17 @@ describe('GrantRoleUc', () => {
   });
 
   it('человека нет — USER_NOT_FOUND, участник не заведён', async () => {
-    const error = expectErr(await grant(asAdmin, UNKNOWN_ID), 'USER_NOT_FOUND');
+    const error = expectErr(
+      await grant(asModerator, UNKNOWN_ID),
+      'USER_NOT_FOUND',
+    );
 
     expect(error.payload).toEqual({ uuid: UNKNOWN_ID });
     expect(env.members.saved).toEqual([]);
   });
 
   it.each([PERSON_ID, UNKNOWN_ID])(
-    'не администратор — отказ в праве, user не спрошен: %s',
+    'не модератор — отказ в праве, user не спрошен: %s',
     async (userId) => {
       const error = expectErr(await grant(asPerson, userId), 'ACCESS_DENIED');
 

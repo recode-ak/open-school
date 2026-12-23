@@ -14,7 +14,7 @@ import { OpenSchoolBotViews } from './open-school-bot-views';
 // `core-education` на боевой сборке: что видит гость, студент и ментор
 // после `/start`, «❓ Помощь» — справка беседы пакета, как `/help`, сбой чтения записей
 // скрывает только «Моя учёба». Дверь «👤 Профиль» — у
-// всех, перед «❓ Помощь»; состав дверей по ролям (в том числе админа) —
+// всех, перед «❓ Помощь»; состав дверей по ролям (в том числе модератора) —
 // `home-menu.scode.test.ts`, здесь — боевой путь прав.
 
 const baseContext: RenderContext = {
@@ -27,7 +27,7 @@ const baseContext: RenderContext = {
 /** Поддельный субъект: то, что меню читает у человека; настоящий — боевой путь мирового теста. */
 const subjectOf = (mentor: boolean) => ({
   isSchoolMentor: () => mentor,
-  isAdmin: () => false,
+  isModerator: () => false,
   name: () => 'Алия',
 });
 

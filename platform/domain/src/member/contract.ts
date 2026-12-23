@@ -12,13 +12,13 @@ export { DirectChannel } from './member/direct-channel';
 export type { MemberView } from './member/member.ar';
 /** Кто: резолвер сборки. Зачем: «записи участника нет» — не сбой. */
 export { MemberErrors } from './member/member.errors';
-/** Кто: резолвер сборки. Зачем: роль автора и личка для субъекта вызова. */
+/** Кто: резолвер сборки. Зачем: роли платформы и личка для субъекта вызова. */
 export { GetMemberUcDef } from './member/uc/get-member.uc';
-/** Кто: администратор вызовом по имени. Зачем: назначить автора контента. */
+/** Кто: модератор вызовом по имени. Зачем: назначить автора контента или модератора. */
 export { GrantRoleUcDef } from './member/uc/grant-role.uc';
 /** Кто: экраны, где человеку собираются писать. Зачем: пометка «личка закрыта». */
 export { ListClosedChannelsUcDef } from './member/uc/list-closed-channels.uc';
-/** Кто: администратор вызовом по имени. Зачем: снять роль автора. */
+/** Кто: модератор вызовом по имени. Зачем: снять роль платформы. */
 export { RevokeRoleUcDef } from './member/uc/revoke-role.uc';
 /** Кто: бот от имени человека. Зачем: написал в личку или заблокировал бота. */
 export { SetDirectChannelUcDef } from './member/uc/set-direct-channel.uc';

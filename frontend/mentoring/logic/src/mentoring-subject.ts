@@ -7,5 +7,5 @@ import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
  */
 export type MentoringSubject = Pick<
   OpenSchoolSubject,
-  'uuid' | 'isSchoolMentor' | 'isSchoolOrganizer' | 'isAdmin'
+  'uuid' | 'isSchoolMentor' | 'isSchoolOrganizer' | 'isModerator'
 >;

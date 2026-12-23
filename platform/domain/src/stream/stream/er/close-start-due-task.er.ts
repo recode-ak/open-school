@@ -7,7 +7,7 @@ export const CloseStartDueTaskErDef = EventReactionDef.define({
   name: 'closeStartDueTask',
   label: 'Закрыть дело «пора запустить»',
   description:
-    'Когда поток запущен — с карточки, из дела или администратором, — дело «пора запустить» у ментора закрывается как решённое.',
+    'Когда поток запущен — с карточки, из дела или модератором, — дело «пора запустить» у ментора закрывается как решённое.',
   on: [StreamEvents.launched],
   touches: [],
   calls: [CloseTasksUcDef],

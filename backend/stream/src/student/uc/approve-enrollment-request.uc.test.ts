@@ -5,12 +5,12 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
 import { ApproveEnrollmentRequestUc } from './approve-enrollment-request.uc';
 import {
-  admin,
   DAY,
   issued,
   MODULE,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   REQ,
   STEP_1,
@@ -92,8 +92,8 @@ describe('ApproveEnrollmentRequestUc — одобрение', () => {
 });
 
 describe('ApproveEnrollmentRequestUc — отказы', () => {
-  it('админ, не ментор потока — ACCESS_DENIED, ничего не записано', async () => {
-    expectErr(await approve(admin), 'ACCESS_DENIED');
+  it('модератор, не ментор потока — ACCESS_DENIED, ничего не записано', async () => {
+    expectErr(await approve(moderator), 'ACCESS_DENIED');
 
     expect(stored().status).toBe('requested');
     untouched();

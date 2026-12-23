@@ -63,7 +63,14 @@ export class UserSplitBlockers {
     const people = users.rows ?? [];
     const old = people.flatMap((row, index) =>
       OldUserRecord.is(row)
-        ? [blockers.atUser(row, index, 'roles', 'запись прежнего вида')]
+        ? [
+            blockers.atUser(
+              row,
+              index,
+              'roles' in row ? 'roles' : 'admin',
+              'запись прежнего вида',
+            ),
+          ]
         : [],
     );
     return [
@@ -134,7 +141,7 @@ export class UserSplitBlockers {
       ...rows.flatMap((row, index) => {
         const kind = kinds[index];
         if (kind === 'mixed') {
-          const field = OldUserRecord.is(row) ? 'admin' : 'directChannel';
+          const field = 'admin' in row ? 'admin' : 'directChannel';
           return [this.atUser(row, index, field, 'поле другого вида записи')];
         }
         if (kind !== rare) return [];
@@ -186,8 +193,10 @@ export class UserSplitBlockers {
     );
   }
 
+  /** `admin` не писала в прод ни одна версия: чьи это права, перенос не гадает. */
   private static kindOf(row: SplitRow): Kind {
-    if (OldUserRecord.is(row)) return 'admin' in row ? 'mixed' : 'old';
+    if ('admin' in row) return 'mixed';
+    if (OldUserRecord.is(row)) return 'old';
     return 'directChannel' in row ? 'mixed' : 'new';
   }
 

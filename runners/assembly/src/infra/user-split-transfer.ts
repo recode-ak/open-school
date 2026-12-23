@@ -2,7 +2,7 @@ import type { SplitRow } from './user-split.types';
 
 /**
  * Перенос записей между прежним видом (`roles` и личка — у человека) и новым
- * (`admin` — у человека, автор и личка — у участника). Чистый: записи — сырые,
+ * (роли и личка — у участника; `ADMIN` там — `MODERATOR`). Чистый: записи — сырые,
  * уже проверенные `UserSplitBlockers`; прочие поля переходят как лежат. Сверяет
  * результат не он, а `UserSplitCheck`, своим чтением.
  */
@@ -27,38 +27,39 @@ export class UserSplitTransfer {
     members: readonly SplitRow[],
   ): readonly SplitRow[] {
     const byUuid = new Map(members.map((row) => [row.uuid, row]));
-    return users.map(({ admin, ...rest }) => {
-      const member = byUuid.get(rest.uuid);
+    return users.map((row) => {
+      const member = byUuid.get(row.uuid);
       const roles = [
-        ...(admin === true ? ['ADMIN'] : []),
+        ...(UserSplitTransfer.has(member, 'MODERATOR') ? ['ADMIN'] : []),
         ...(UserSplitTransfer.has(member, 'AUTHOR') ? ['AUTHOR'] : []),
       ];
       return {
-        ...rest,
+        ...row,
         roles: roles.length > 0 ? roles : ['GUEST'],
         ...UserSplitTransfer.channelOf(member),
       };
     });
   }
 
-  /** Человек нового вида; не администратор — без ключа: `false` схема не читает. */
+  /** Человек нового вида: ролей и лички в нём нет. */
   static person(row: SplitRow): SplitRow {
     const { roles, directChannel, ...rest } = row;
-    return UserSplitTransfer.has(row, 'ADMIN')
-      ? { ...rest, admin: true }
-      : rest;
+    return rest;
   }
 
-  /** Участник — только у автора и у человека с известной личкой. */
+  /** Участник — только у человека с ролью или с известной личкой. */
   static member(row: SplitRow): SplitRow | undefined {
-    const author = UserSplitTransfer.has(row, 'AUTHOR');
-    if (!author && row.directChannel === undefined) return undefined;
+    const roles = [
+      ...(UserSplitTransfer.has(row, 'ADMIN') ? ['MODERATOR'] : []),
+      ...(UserSplitTransfer.has(row, 'AUTHOR') ? ['AUTHOR'] : []),
+    ];
+    if (roles.length === 0 && row.directChannel === undefined) return undefined;
     return {
       uuid: row.uuid,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt ?? row.createdAt,
       version: 0,
-      roles: author ? ['AUTHOR'] : [],
+      roles,
       ...UserSplitTransfer.channelOf(row),
     };
   }

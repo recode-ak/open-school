@@ -6,5 +6,5 @@ import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
  */
 export type HomeSubject = Pick<
   OpenSchoolSubject,
-  'isSchoolMentor' | 'isAdmin' | 'isNameDefault' | 'name'
+  'isSchoolMentor' | 'isModerator' | 'isNameDefault' | 'name'
 >;

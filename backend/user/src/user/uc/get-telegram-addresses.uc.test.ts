@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { UserModuleDef, type UserSubject } from '@o-scl/domain/user/contract';
-import { SystemCaller } from 'dmg-core';
+import { UserModuleDef } from '@o-scl/domain/user/contract';
+import { type Identified, SystemCaller } from 'dmg-core';
 import { expectOk } from 'dmg-core/testing';
 import { GetTelegramAddressesUc } from './get-telegram-addresses.uc';
 import {
@@ -14,7 +14,7 @@ import {
 
 let env: ReturnType<typeof makeEnv>;
 const uc = () => new GetTelegramAddressesUc(env.deps, UserModuleDef);
-const system = new SystemCaller<UserSubject>({
+const system = new SystemCaller<Identified>({
   kind: 'useCase',
   module: 'probe',
   name: 'probe',

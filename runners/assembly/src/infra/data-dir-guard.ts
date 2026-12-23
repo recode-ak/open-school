@@ -51,12 +51,12 @@ export class DataDirGuard {
     switch (issue.kind) {
       case 'missing':
         return issue.file === DATA_FILES.member
-          ? `нет файла ${whose} ${path}: в нём роль автора и личка бота, пустой список вместо него стёр бы их молча. ${RESTORE}`
+          ? `нет файла ${whose} ${path}: в нём роли и личка бота, пустой список вместо него стёр бы их молча. ${RESTORE}`
           : `нет файла ${whose} ${path}. Проверь DB_DIR. ${RESTORE}`;
       case 'empty':
         return `в файле ${whose} ${path} нет ни одной записи. ${RESTORE}`;
       case 'old':
-        return `в файле ${whose} ${path} записей прежнего вида — ${issue.count}: роль автора и личку бота надо перенести к участникам. Посмотреть, что перенесётся, — bun run scripts/user-split.ts, порядок — ${USER_SPLIT_GUIDE}`;
+        return `в файле ${whose} ${path} записей прежнего вида — ${issue.count}: роли и личку бота надо перенести к участникам. Посмотреть, что перенесётся, — bun run scripts/user-split.ts, порядок — ${USER_SPLIT_GUIDE}`;
       case 'unreadable':
         return DataDirGuard.unread(
           `${whose} ${path}`,

@@ -19,7 +19,7 @@ export const GetStreamStepUcDef = UseCaseDef.define({
   name: 'getStreamStep',
   label: 'Шаг потока',
   description:
-    'Шаг из программы потока для его студента, ментора или администратора — независимо от статуса шага в курсе.',
+    'Шаг из программы потока для его студента, ментора или модератора — независимо от статуса шага в курсе.',
   type: 'query',
   aggregate: StreamArDef,
   callers: ['user'],

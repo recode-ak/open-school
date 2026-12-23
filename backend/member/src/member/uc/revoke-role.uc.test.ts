@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { MemberModuleDef } from '@o-scl/domain/member';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import {
-  asAdmin,
+  asModerator,
   asPerson,
   makeEnv,
   memberState,
@@ -14,7 +14,7 @@ import {
 import { RevokeRoleUc } from './revoke-role.uc';
 
 let env: ReturnType<typeof makeEnv>;
-const revoke = (caller = asAdmin, userId = PERSON_ID) =>
+const revoke = (caller = asModerator, userId = PERSON_ID) =>
   new RevokeRoleUc(env.deps, MemberModuleDef).handle(
     { userId, role: 'AUTHOR' },
     caller,
@@ -58,7 +58,7 @@ describe('RevokeRoleUc', () => {
 
   it('человека нет — USER_NOT_FOUND', async () => {
     const error = expectErr(
-      await revoke(asAdmin, UNKNOWN_ID),
+      await revoke(asModerator, UNKNOWN_ID),
       'USER_NOT_FOUND',
     );
 
@@ -66,7 +66,7 @@ describe('RevokeRoleUc', () => {
   });
 
   it.each([PERSON_ID, UNKNOWN_ID])(
-    'не администратор — отказ в праве, user не спрошен: %s',
+    'не модератор — отказ в праве, user не спрошен: %s',
     async (userId) => {
       env.members.seed(memberState({ roles: ['AUTHOR'] }));
 

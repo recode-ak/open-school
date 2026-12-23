@@ -936,7 +936,7 @@ describe('карточка студента, вход А — «↩️ Верну
     },
   );
 
-  test('админ, не ментор: выбывший, canReinstate false при управляющем и идущем потоке (status active, acceptsEntry) — кнопки нет: экран смотрит только canReinstate, «идёт» не выводит (D-72)', async () => {
+  test('модератор, не ментор: выбывший, canReinstate false при управляющем и идущем потоке (status active, acceptsEntry) — кнопки нет: экран смотрит только canReinstate, «идёт» не выводит (D-72)', async () => {
     const kit = new StudentsWorld()
       .withStream(
         streamOf(1, {

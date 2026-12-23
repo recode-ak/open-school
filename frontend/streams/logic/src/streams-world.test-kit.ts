@@ -64,7 +64,7 @@ import { StreamsTestSet } from './streams-test-set.test-kit';
 // Заявки в идущий поток: `withRequests` — ждущие заявки потока (ответ
 // `listEnrollmentRequests`, давние первыми, как отдаёт домен), чтение
 // отказывает `ACCESS_DENIED`, если зритель не ментор потока
-// (`canDecideRequests`; админ — отказ, D-72); `approveEnrollmentRequest` и
+// (`canDecideRequests`; модератор — отказ, D-72); `approveEnrollmentRequest` и
 // `declineEnrollmentRequest` убирают заявку из списка, решённую или чужую —
 // `REQUEST_NOT_PENDING`.
 // Верное слово в идущем потоке (`isEnrolling` false при `acceptsEntry`) даёт

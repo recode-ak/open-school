@@ -65,12 +65,12 @@ export const mentor = new UserCaller(
 export const otherMentor = new UserCaller(
   openSchoolSubject({ uuid: OTHER_ID }),
 );
-/** Организатор школы по списку сборки: не ментор этого потока и не админ. */
+/** Организатор школы по списку сборки: не ментор этого потока и не модератор. */
 export const organizer = new UserCaller(
   openSchoolSubject({ uuid: ORGANIZER_ID, school: ['ORGANIZER'] }),
 );
-export const admin = new UserCaller(
-  openSchoolSubject({ uuid: OTHER_ID, admin: true }),
+export const moderator = new UserCaller(
+  openSchoolSubject({ uuid: OTHER_ID, moderator: true }),
 );
 export const student = new UserCaller(openSchoolSubject({ uuid: OTHER_ID }));
 export const guestRole = new UserCaller(openSchoolSubject({ uuid: OTHER_ID }));

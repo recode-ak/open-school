@@ -17,9 +17,9 @@ import { StreamPolicy } from './stream.policy';
 
 // Перенос `policy.test.ts` (canCreate, прежний canEdit → canManage) на Policy по Def (TST-02):
 // canCreate — ментор школы (откуда роль — `open-school-subject.test.ts`);
-// canManage — ментор потока или админ (организатор школы права управления не получает);
-// canEdit — ментор потока, организатор школы или админ.
-// canReadContent — студент этого потока, ментор потока или админ.
+// canManage — ментор потока или модератор (организатор школы права управления не получает);
+// canEdit — ментор потока, организатор школы или модератор.
+// canReadContent — студент этого потока, ментор потока или модератор.
 
 const OTHER_STREAM = '0b6f2c1e-8a4d-4f3b-9c2e-1d5a7b9e3f11';
 
@@ -37,9 +37,12 @@ describe('StreamPolicy.canCreate', () => {
     ).toEqual(allowed);
   });
 
-  it('админ без списка школы — denied (как в legacy)', () => {
+  it('модератор без списка школы — denied (как в legacy)', () => {
     expect(
-      canCreate.evaluate(openSchoolSubject({ uuid: MENTOR, admin: true }), {}),
+      canCreate.evaluate(
+        openSchoolSubject({ uuid: MENTOR, moderator: true }),
+        {},
+      ),
     ).toMatchObject({
       allowed: false,
       rule: 'canCreate',
@@ -63,10 +66,10 @@ describe('StreamPolicy.canManage', () => {
     ).toEqual(allowed);
   });
 
-  it('админ, не ментор потока — allowed', () => {
+  it('модератор, не ментор потока — allowed', () => {
     expect(
       canManage.evaluate(
-        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true }),
         ctx,
       ),
     ).toEqual(allowed);
@@ -98,10 +101,10 @@ describe('StreamPolicy.canDecideRequests', () => {
     ).toEqual(allowed);
   });
 
-  it('админ, не ментор потока — denied: решения по заявкам не за админом', () => {
+  it('модератор, не ментор потока — denied: решения по заявкам не за модератором', () => {
     expect(
       canDecideRequests.evaluate(
-        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true }),
         ctx,
       ),
     ).toMatchObject({ allowed: false, rule: 'canDecideRequests' });
@@ -124,10 +127,10 @@ describe('StreamPolicy.canEdit', () => {
     ).toEqual(allowed);
   });
 
-  it('админ, не ментор потока — allowed', () => {
+  it('модератор, не ментор потока — allowed', () => {
     expect(
       canEdit.evaluate(
-        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true }),
         ctx,
       ),
     ).toEqual(allowed);
@@ -210,10 +213,10 @@ describe('StreamPolicy.canReadContent', () => {
     ).toEqual(allowed);
   });
 
-  it('администратор — allowed', () => {
+  it('модератор — allowed', () => {
     expect(
       canReadContent.evaluate(
-        openSchoolSubject({ uuid: OTHER_MENTOR, admin: true }),
+        openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true }),
         {
           stream,
           student: undefined,
@@ -239,7 +242,7 @@ describe('StreamPolicy.canReadContent', () => {
 
 // canReadStep (замок по прогрессу): студент потока читает шаг, только если
 // шаг в его прогрессе (`StudentAr.hasIssued` — completed или issued); ментор
-// потока и админ — любой шаг. Контекст — как у canReadContent плюс `stepId`.
+// потока и модератор — любой шаг. Контекст — как у canReadContent плюс `stepId`.
 describe('StreamPolicy.canReadStep', () => {
   const { canReadStep } = StreamPolicy.rules;
   const stream = StreamAr.restore(stored('active'));
@@ -291,7 +294,7 @@ describe('StreamPolicy.canReadStep', () => {
 
   it.each([
     ['ментор потока вне списка школы', openSchoolSubject({ uuid: MENTOR })],
-    ['администратор', openSchoolSubject({ uuid: OTHER_MENTOR, admin: true })],
+    ['модератор', openSchoolSubject({ uuid: OTHER_MENTOR, moderator: true })],
   ])('%s: не выданный студентам шаг — allowed', (_, subject) => {
     expect(
       canReadStep.evaluate(subject, {

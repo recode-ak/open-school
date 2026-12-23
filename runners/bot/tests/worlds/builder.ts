@@ -2,6 +2,7 @@ import { U7_SCHOOL_ID } from '@o-scl/assembly';
 import { GroupParticipantId } from '@o-scl/assembly/testing';
 import type { ProjectEntity } from '@o-scl/domain/course/testing';
 import { Status } from '@o-scl/domain/course/testing';
+import type { MemberRole } from '@o-scl/domain/member/testing';
 import type { StudentOutcome } from '@o-scl/domain/peer-review/contract';
 import type {
   GroupParticipantState,
@@ -115,14 +116,16 @@ export function buildWorldState(
       version: 0,
     };
 
-    if (p.admin) user.admin = true;
     if (p.nick) {
       user.nick = p.nick;
     }
-    if (p.author) {
+    const roles: MemberRole[] = [];
+    if (p.moderator) roles.push('MODERATOR');
+    if (p.author) roles.push('AUTHOR');
+    if (roles.length > 0) {
       members.push({
         uuid,
-        roles: ['AUTHOR'],
+        roles,
         createdAt,
         updatedAt: createdAt,
         version: 0,

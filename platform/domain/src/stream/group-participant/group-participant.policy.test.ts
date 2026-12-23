@@ -5,7 +5,7 @@ import { OTHER_USER, USER } from './group-participant.fixture';
 import { GroupParticipantPolicy } from './group-participant.policy';
 
 // Кто решает по заявкам и постороннему в группе студентов:
-// организатор школы по списку сборки или администратор. Ментор школы, студент
+// организатор школы по списку сборки или модератор. Ментор школы, студент
 // и гость — нет. Откуда роль берётся — `open-school-subject.test.ts`.
 
 const { canDecide } = GroupParticipantPolicy.rules;
@@ -20,10 +20,10 @@ describe('GroupParticipantPolicy.canDecide', () => {
     ).toEqual(allowed);
   });
 
-  it('администратор — allowed, даже вне списка школы', () => {
+  it('модератор — allowed, даже вне списка школы', () => {
     expect(
       canDecide.evaluate(
-        openSchoolSubject({ uuid: OTHER_USER, admin: true }),
+        openSchoolSubject({ uuid: OTHER_USER, moderator: true }),
         {},
       ),
     ).toEqual(allowed);

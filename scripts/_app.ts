@@ -1,9 +1,9 @@
 /**
- * `_app.ts` — сборка приложения для скриптов, вызывающих UC от имени администратора.
+ * `_app.ts` — сборка приложения для скриптов, вызывающих UC от имени модератора.
  *
- * Корень сборки `OpenSchoolApp` (D-50) над каталогом данных, субъект — администратор
+ * Корень сборки `OpenSchoolApp` (D-50) над каталогом данных, субъект — модератор
  * Nur из резолвера приложения (гость недопустим: он видел бы не то, что
- * администратор), вызов — `dispatch` (D-49). Таймеры job'ов не запускаются.
+ * модератор), вызов — `dispatch` (D-49). Таймеры job'ов не запускаются.
  */
 import {
   DataDirGuard,
@@ -24,8 +24,8 @@ import { Trace } from 'dmg-core/app';
 /** UUID автора-ментора (Нур) — субъект запросов скриптов. */
 export const NUR_UUID = '8d9a56f6-51e7-49f0-ba58-2832b157e718';
 
-/** Субъект запросов: администратор из резолвера приложения. */
-type AdminCaller = Extract<
+/** Субъект запросов: модератор из резолвера приложения. */
+type ModeratorCaller = Extract<
   Awaited<ReturnType<OpenSchoolApp['callers']['resolve']>>,
   { kind: 'user' }
 >;
@@ -33,18 +33,18 @@ type AdminCaller = Extract<
 /** Отказ UC: то, что скрипту нужно для сообщения оператору. */
 export type UcRejection = { code: string; label: string; payload?: unknown };
 
-/** Приложение и субъект администратора: один экземпляр на запуск скрипта. */
+/** Приложение и субъект модератора: один экземпляр на запуск скрипта. */
 export class ScriptApp {
   private constructor(
     private readonly app: OpenSchoolApp,
-    private readonly caller: AdminCaller,
+    private readonly caller: ModeratorCaller,
     private readonly trace: Trace,
   ) {}
 
   /**
    * Собирает приложение над каталогом `dbDir` (по умолчанию `DB_DIR` или
    * `data`). Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет
-   * или он не администратор — исключение.
+   * или он не модератор — исключение.
    */
   static async create(
     options: { dbDir?: string; logger?: Logger } = {},
@@ -68,13 +68,13 @@ export class ScriptApp {
     if (caller.kind !== 'user') {
       throw new Error(
         `пользователь ${NUR_UUID} не найден в ${dbDir}/users/users.json: ` +
-          'скрипт работает от имени администратора, гостевой субъект недопустим',
+          'скрипт работает от имени модератора, гостевой субъект недопустим',
       );
     }
-    if (!caller.user.isAdmin()) {
+    if (!caller.user.isModerator()) {
       throw new Error(
-        `пользователь ${NUR_UUID} в ${dbDir}/users/users.json не администратор: ` +
-          'скрипт работает от имени администратора',
+        `пользователь ${NUR_UUID} по ${dbDir}/members/members.json не модератор: ` +
+          'скрипт работает от имени модератора',
       );
     }
     return new ScriptApp(app, caller, trace);

@@ -4,7 +4,7 @@ import { UserSplitFile } from './user-split-file';
 import type { UserSplitPerson } from './user-split-person';
 
 /** Поля, которые перенос добавляет и убирает: место в записи у них не сверяется. */
-const MOVED: ReadonlySet<string> = new Set(['roles', 'directChannel', 'admin']);
+const MOVED: ReadonlySet<string> = new Set(['roles', 'directChannel']);
 
 /**
  * Сверка записанного с людьми до переноса: состав и порядок записей и каждое
@@ -24,7 +24,7 @@ export class UserSplitCheck {
     const forward = direction === 'forward';
     const people = before.map((was) => ({
       ...was.rest,
-      ...(forward ? UserSplitCheck.newRights(was) : UserSplitCheck.old(was)),
+      ...(forward ? {} : UserSplitCheck.old(was)),
     }));
     return [
       ...UserSplitCheck.table(DATA_FILES.user, people, users),
@@ -39,13 +39,9 @@ export class UserSplitCheck {
     ];
   }
 
-  private static newRights(was: UserSplitPerson): SplitRow {
-    return was.admin ? { admin: true } : {};
-  }
-
   private static old(was: UserSplitPerson): SplitRow {
     const rights = [
-      was.admin ? 'ADMIN' : undefined,
+      was.moderator ? 'ADMIN' : undefined,
       was.author ? 'AUTHOR' : undefined,
     ].filter((role) => role !== undefined);
     return {
@@ -56,12 +52,16 @@ export class UserSplitCheck {
 
   private static member(was: UserSplitPerson): SplitRow {
     const { uuid, createdAt, updatedAt = createdAt } = was.rest;
+    const roles = [
+      was.moderator ? 'MODERATOR' : undefined,
+      was.author ? 'AUTHOR' : undefined,
+    ].filter((role) => role !== undefined);
     return {
       uuid,
       createdAt,
       updatedAt,
       version: 0,
-      roles: was.author ? ['AUTHOR'] : [],
+      roles,
       directChannel: was.directChannel,
     };
   }

@@ -19,19 +19,13 @@ describe('UserState — поля', () => {
     expect(res.success && res.output.name).toBe('Иван');
   });
 
-  it.each([
-    {
-      title: 'admin: false — нет признака, а не «нет»',
-      value: { ...record, admin: false },
-    },
-    { title: 'пустой nick после trim', value: { ...record, nick: '  ' } },
-  ])('отклоняет: $title', ({ value }) => {
-    expect(parse(value).success).toBe(false);
+  it('отклоняет: пустой nick после trim', () => {
+    expect(parse({ ...record, nick: '  ' }).success).toBe(false);
   });
 });
 
 describe('UserState — запись прежнего вида', () => {
-  it('читается без ролей и лички: администратором роль ADMIN не делает', () => {
+  it('читается без ролей и лички', () => {
     const old = { ...record, roles: ['ADMIN'], directChannel: 'blocked' };
     const res = parse(old);
     expect(res.success && res.output).toEqual({

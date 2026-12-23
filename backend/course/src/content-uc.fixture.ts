@@ -10,10 +10,10 @@ import { StepRepoFake } from './step/step.repo.fake';
 
 export {
   AUTHOR_ID,
-  admin,
   anonymous,
   author,
   MODULE,
+  moderator,
   OTHER_ID,
   otherMentor,
   PROJECT_PUBLISHED,

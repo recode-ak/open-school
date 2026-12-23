@@ -9,9 +9,9 @@ import * as v from 'valibot';
 import type { StreamUser } from '../../stream.module';
 import { DeclineEnrollmentRequestUc } from './decline-enrollment-request.uc';
 import {
-  admin,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   REQ,
   STREAM,
@@ -110,8 +110,8 @@ describe('DeclineEnrollmentRequestUc', () => {
     expectOk(await decline());
   });
 
-  it('админ, не ментор потока — ACCESS_DENIED, запись и события не тронуты', async () => {
-    expectErr(await decline(admin), 'ACCESS_DENIED');
+  it('модератор, не ментор потока — ACCESS_DENIED, запись и события не тронуты', async () => {
+    expectErr(await decline(moderator), 'ACCESS_DENIED');
 
     expect(stored().status).toBe('requested');
     expect(env.students.saved).toEqual([]);

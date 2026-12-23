@@ -5,10 +5,10 @@ import { ModuleAr } from './module.ar';
 import { AUTHOR, OTHER, stored } from './module.fixture';
 import { ModulePolicy } from './module.policy';
 
-// Перенос `policy.test.ts`: canRead (4), isAuthor (2), isAdminOrAuthor (3),
+// Перенос `policy.test.ts`: canRead (4), isAuthor (2), isModeratorOrAuthor (3),
 // canReadProject (через viewFor, см. module.ar.test.ts) на `canSeeUnpublished`.
 // canCreate / canEdit / canAddProject не переносятся (authoring удалён).
-// Пересмотр неопубликованное видят только админ и автор модуля; тело
+// Пересмотр неопубликованное видят только модератор и автор модуля; тело
 // опубликованного шага — ещё и ментор школы и роль «Автор» (canReadStepBody).
 // Откуда роль берётся — `open-school-subject.test.ts`.
 
@@ -17,10 +17,10 @@ const ctx = { module: ModuleAr.restore(stored('draft')) };
 const { canSeeUnpublished } = ModulePolicy.rules;
 
 describe('ModulePolicy.canSeeUnpublished', () => {
-  it('админ, не автор — allowed', () => {
+  it('модератор, не автор — allowed', () => {
     expect(
       canSeeUnpublished.evaluate(
-        openSchoolSubject({ uuid: OTHER, admin: true }),
+        openSchoolSubject({ uuid: OTHER, moderator: true }),
         ctx,
       ),
     ).toEqual(allowed);
@@ -54,10 +54,10 @@ describe('ModulePolicy.canSeeUnpublished', () => {
 describe('ModulePolicy.canReadStepBody', () => {
   const { canReadStepBody } = ModulePolicy.rules;
 
-  it('админ, не автор — allowed', () => {
+  it('модератор, не автор — allowed', () => {
     expect(
       canReadStepBody.evaluate(
-        openSchoolSubject({ uuid: OTHER, admin: true }),
+        openSchoolSubject({ uuid: OTHER, moderator: true }),
         ctx,
       ),
     ).toEqual(allowed);

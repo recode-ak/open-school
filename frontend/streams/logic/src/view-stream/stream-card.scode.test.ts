@@ -1360,7 +1360,7 @@ describe('карточка потока — «📨 Заявки»', () => {
     expect(actionNames(screen)).not.toContain('requests');
   });
 
-  test('админ (canManage true, canDecideRequests false): список не читается, поля и кнопки нет', async () => {
+  test('модератор (canManage true, canDecideRequests false): список не читается, поля и кнопки нет', async () => {
     const kit = managed().withRequests(STREAM, many(2)).kit();
 
     const screen = await open(kit, MENTOR);

@@ -2,7 +2,7 @@
  * `_course-client.ts` — клиент курса для скриптов распространения.
  *
  * Собирает корень сборки `OpenSchoolApp` (D-50) над каталогом данных скрипта и вызывает
- * query-UC модуля `course` через `dispatch` (D-49) от имени администратора:
+ * query-UC модуля `course` через `dispatch` (D-49) от имени модератора:
  * `listModules`, `getModuleSnapshot`, `getLesson`, `getStep`. Отказ UC —
  * исключение скрипта (ERR-01).
  *
@@ -49,7 +49,7 @@ export class CourseClient {
 
   /**
    * Собирает приложение над каталогом `DB_DIR` (по умолчанию `data`) от имени
-   * администратора. `silent` — без служебных логов модулей.
+   * модератора. `silent` — без служебных логов модулей.
    */
   static async create(
     options: { silent?: boolean } = {},

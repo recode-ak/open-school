@@ -82,7 +82,7 @@ export const StreamCardFields = {
   ),
   canManage: v.pipe(
     v.boolean(),
-    v.description('Человек управляет потоком: ментор или администратор'),
+    v.description('Человек управляет потоком: ментор или модератор'),
   ),
   canActivate: v.pipe(
     v.boolean(),

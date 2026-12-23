@@ -10,7 +10,7 @@ import type { SplitRow } from './user-split.types';
 export class UserSplitPerson {
   private constructor(
     readonly uuid: unknown,
-    readonly admin: boolean,
+    readonly moderator: boolean,
     readonly author: boolean,
     readonly directChannel: unknown,
     /** Поля, которых перенос не касается, — в порядке записи. */
@@ -18,13 +18,13 @@ export class UserSplitPerson {
   ) {}
 
   static of(row: SplitRow, member: SplitRow | undefined): UserSplitPerson {
-    const { roles, directChannel, admin, ...rest } = row;
+    const { roles, directChannel, ...rest } = row;
     const old = OldUserRecord.is(row);
     const source = old ? row : member;
     const held = Array.isArray(source?.roles) ? source.roles : [];
     return new UserSplitPerson(
       row.uuid,
-      old ? held.includes('ADMIN') : admin === true,
+      held.includes(old ? 'ADMIN' : 'MODERATOR'),
       held.includes('AUTHOR'),
       source?.directChannel,
       rest,
@@ -40,8 +40,8 @@ export class UserSplitPerson {
     return users.map((row) => UserSplitPerson.of(row, byUuid.get(row.uuid)));
   }
 
-  /** Есть что хранить у участника: роль автора или известная личка. */
+  /** Есть что хранить у участника: роль или известная личка. */
   isMember(): boolean {
-    return this.author || this.directChannel !== undefined;
+    return this.moderator || this.author || this.directChannel !== undefined;
   }
 }

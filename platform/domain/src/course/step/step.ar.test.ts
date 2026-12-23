@@ -29,7 +29,7 @@ describe('StepAr.viewFor — без права на неопубликованн
   });
 });
 
-describe('StepAr.viewFor — с правом на неопубликованное (автор, админ)', () => {
+describe('StepAr.viewFor — с правом на неопубликованное (автор, модератор)', () => {
   it('черновик виден', () => {
     expect(StepAr.restore(storedText('draft')).viewFor(true)?.status).toBe(
       'draft',

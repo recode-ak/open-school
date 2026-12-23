@@ -12,17 +12,24 @@ beforeEach(async () => {
   // Свой свежий мир на каждый тест: dev-мир `data/fixtures` меняется ручной
   // проверкой, а тесты меняют курс и поток — порядок тестов не важен.
   await seedWorldFixtures({ targetDir: dir, force: true });
-  // Фикстуры без администратора: скрипт работает от имени Nur.
+  // Фикстуры без модератора: скрипт работает от имени Nur.
   const usersFile = join(dir, 'users/users.json');
   const users = (await Bun.file(usersFile).json()) as unknown[];
   users.push({
     uuid: NUR_UUID,
     name: 'Nur',
     telegramId: 1,
-    admin: true,
     createdAt: Date.UTC(2026, 5, 25, 12),
   });
   await Bun.write(usersFile, JSON.stringify(users));
+  const membersFile = join(dir, 'members/members.json');
+  const members = (await Bun.file(membersFile).json()) as unknown[];
+  members.push({
+    uuid: NUR_UUID,
+    roles: ['MODERATOR'],
+    createdAt: Date.UTC(2026, 5, 25, 12),
+  });
+  await Bun.write(membersFile, JSON.stringify(members));
 });
 afterEach(() => rm(dir, { recursive: true, force: true }));
 

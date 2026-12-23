@@ -6,7 +6,7 @@ import type { StreamAr } from './stream.ar';
 /** Субъект прав потока: вопросы ролей — у `OpenSchoolSubject`. */
 type StreamSubject = Pick<
   OpenSchoolSubject,
-  'uuid' | 'isSchoolMentor' | 'isSchoolOrganizer' | 'isAdmin'
+  'uuid' | 'isSchoolMentor' | 'isSchoolOrganizer' | 'isModerator'
 >;
 
 /** Контекст прав на поток: поток, над которым действие. */
@@ -35,11 +35,11 @@ const isStreamMentor = Rule.of({
     ctx.stream.isMentoredBy(subject.uuid),
 });
 
-const isAdmin = Rule.of({
-  name: 'isAdmin',
-  label: 'Администратор',
+const isModerator = Rule.of({
+  name: 'isModerator',
+  label: 'Модератор',
   denyMessage: 'Недостаточно прав для управления потоком',
-  check: (subject: StreamSubject) => subject.isAdmin(),
+  check: (subject: StreamSubject) => subject.isModerator(),
 });
 
 const isSchoolOrganizer = Rule.of({
@@ -71,30 +71,30 @@ const hasIssuedStep = Rule.of({
 });
 
 /**
- * Права на потоки. Создаёт поток ментор школы по списку сборки (администратор
- * без списка — нет, как в legacy); управляет ментор потока или администратор;
- * правит настройки ментор потока, организатор школы или администратор.
+ * Права на потоки. Создаёт поток ментор школы по списку сборки (модератор
+ * без списка — нет, как в legacy); управляет ментор потока или модератор;
+ * правит настройки ментор потока, организатор школы или модератор.
  * Заявки в поток видит и решает только ментор потока (`canDecideRequests`;
- * согласовано с `StudentPolicy.canDecideRequest`: админ не решает).
+ * согласовано с `StudentPolicy.canDecideRequest`: модератор не решает).
  * Чтение потока открыто всем — `allowAll` в Def UC; материалы по снимку
  * (`canReadContent`) — участнику потока (с любым исходом; заявка и
- * отклонённая заявка — не участник), его ментору и администратору.
+ * отклонённая заявка — не участник), его ментору и модератору.
  */
 export const StreamPolicy = PolicyDef.define({
   name: 'stream',
   label: 'Права на потоки',
   description:
-    'Кто создаёт поток — ментор школы; кто управляет потоком — его ментор или администратор; кто правит настройки и видит кодовое слово — его ментор, организатор школы или администратор; кто читает материалы потока — его студент (не по заявке), ментор или администратор.',
+    'Кто создаёт поток — ментор школы; кто управляет потоком — его ментор или модератор; кто правит настройки и видит кодовое слово — его ментор, организатор школы или модератор; кто читает материалы потока — его студент (не по заявке), ментор или модератор.',
   rules: {
     canCreate,
     canManage: Rule.anyOf(
       {
         name: 'canManage',
-        label: 'Ментор потока или администратор',
+        label: 'Ментор потока или модератор',
         denyMessage: 'Недостаточно прав для управления потоком',
       },
       isStreamMentor,
-      isAdmin,
+      isModerator,
     ),
     canDecideRequests: Rule.anyOf(
       {
@@ -107,33 +107,32 @@ export const StreamPolicy = PolicyDef.define({
     canEdit: Rule.anyOf(
       {
         name: 'canEdit',
-        label: 'Ментор потока, организатор школы или администратор',
+        label: 'Ментор потока, организатор школы или модератор',
         denyMessage: 'Недостаточно прав для правки потока',
       },
       isStreamMentor,
       isSchoolOrganizer,
-      isAdmin,
+      isModerator,
     ),
     canReadContent: Rule.anyOf(
       {
         name: 'canReadContent',
-        label: 'Студент потока, ментор потока или администратор',
+        label: 'Студент потока, ментор потока или модератор',
         denyMessage: CONTENT_DENIED,
       },
       isStreamStudent,
       isStreamMentor,
-      isAdmin,
+      isModerator,
     ),
     canReadStep: Rule.anyOf(
       {
         name: 'canReadStep',
-        label:
-          'Студент потока с выданным шагом, ментор потока или администратор',
+        label: 'Студент потока с выданным шагом, ментор потока или модератор',
         denyMessage: CONTENT_DENIED,
       },
       hasIssuedStep,
       isStreamMentor,
-      isAdmin,
+      isModerator,
     ),
   },
 });

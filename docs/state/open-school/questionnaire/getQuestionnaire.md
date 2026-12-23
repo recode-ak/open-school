@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/getQuestionnaire`
 
-Возвращает анкету с ответами и состоянием. Читает респондент или администратор.
+Возвращает анкету с ответами и состоянием. Читает респондент или модератор.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/get-questionnaire.uc.ts`, `backend/questionnaire/src/questionnaire/uc/get-questionnaire.uc.ts`
 
@@ -17,7 +17,7 @@
 
 - `type`: query
 - `callers`: user
-- `policy`: `canAccess` — Респондент или администратор: `isRespondent` — Респондент анкеты или `isAdmin` — Администратор; отказ: «Нет доступа к анкете»
+- `policy`: `canAccess` — Респондент или модератор: `isRespondent` — Респондент анкеты или `isModerator` — Модератор; отказ: «Нет доступа к анкете»
 
 ### `input`
 

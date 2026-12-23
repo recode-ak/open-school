@@ -8,7 +8,7 @@ import { USER_NAME_DEFAULT } from './user-name';
 const input = { uuid: USER, telegramId: 789, name: 'Анна' };
 
 describe('UserAr.create', () => {
-  it('новый человек: не администратор, createdAt = updatedAt = at, version 0', () => {
+  it('новый человек: createdAt = updatedAt = at, version 0', () => {
     const ar = expectOk(UserAr.create(input, T0));
     expect(ar.snapshot()).toStrictEqual({
       ...input,
@@ -186,50 +186,10 @@ describe('UserAr.syncNick', () => {
   });
 });
 
-describe('UserAr: администратор', () => {
-  it('признак есть — администратор, нет — нет', () => {
-    expect(UserAr.restore(stored({ admin: true })).isAdmin()).toBe(true);
-    expect(UserAr.restore(stored()).isAdmin()).toBe(false);
-  });
-
-  it('назначение: признак записан, version и updatedAt обновлены', () => {
-    const ar = UserAr.restore(stored());
-    expectOk(ar.grantAdmin(T1));
-    expect(ar.snapshot()).toEqual({
-      ...stored({ admin: true }),
-      updatedAt: T1,
-      version: 1,
-    });
-  });
-
-  it('уже администратор — без изменений', () => {
-    const ar = UserAr.restore(stored({ admin: true }));
-    expectOk(ar.grantAdmin(T1));
-    expect(ar.snapshot()).toEqual(stored({ admin: true }));
-  });
-
-  it('снятие: ключа admin нет, version и updatedAt обновлены', () => {
-    const ar = UserAr.restore(stored({ admin: true }));
-    expectOk(ar.revokeAdmin(T1));
-    expect(ar.snapshot()).toStrictEqual({
-      ...stored(),
-      updatedAt: T1,
-      version: 1,
-    });
-  });
-
-  it('снимать нечего — без изменений', () => {
-    const ar = UserAr.restore(stored());
-    expectOk(ar.revokeAdmin(T1));
-    expect(ar.snapshot()).toEqual(stored());
-  });
-});
-
 describe('UserAr.view', () => {
   it('учётная запись — без номера и ника Telegram, даты изменения и версии', () => {
     const user = UserAr.restore(
       stored({
-        admin: true,
         nick: 'ivan',
         timeZone: 'Asia/Oral',
         nameSource: 'given',
@@ -241,7 +201,6 @@ describe('UserAr.view', () => {
       name: 'Иван',
       nameSource: 'given',
       timeZone: 'Asia/Oral',
-      admin: true,
       createdAt: T0,
     });
   });
@@ -257,7 +216,7 @@ describe('UserAr.view', () => {
 
 describe('UserAr.telegram', () => {
   it('номер и ник — и больше ничего о человеке', () => {
-    const user = UserAr.restore(stored({ nick: 'ivan', admin: true }));
+    const user = UserAr.restore(stored({ nick: 'ivan' }));
 
     expect(user.telegram()).toStrictEqual({ telegramId: 123, nick: 'ivan' });
   });
@@ -270,10 +229,9 @@ describe('UserAr.telegram', () => {
 });
 
 describe('UserAr.publicView', () => {
-  it('чужим — только поля показа: Telegram, признака администратора и зоны нет', () => {
+  it('чужим — только поля показа: Telegram и зоны нет', () => {
     const user = UserAr.restore(
       stored({
-        admin: true,
         nick: 'ivan',
         timeZone: 'Asia/Oral',
         nameSource: 'given',

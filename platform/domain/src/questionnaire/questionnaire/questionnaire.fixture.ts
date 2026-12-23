@@ -6,7 +6,7 @@ import type { QuestionnaireState } from './questionnaire.state';
 export const QUESTIONNAIRE = '00000000-0000-4000-8000-000000000042';
 export const RESPONDENT = '00000000-0000-4000-8000-000000000007';
 export const OTHER_USER = '00000000-0000-4000-8000-000000000008';
-export const ADMIN_USER = '00000000-0000-4000-8000-000000000009';
+export const MODERATOR_USER = '00000000-0000-4000-8000-000000000009';
 export const COURSE = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 
 export const HOUR = 60 * 60 * 1000;

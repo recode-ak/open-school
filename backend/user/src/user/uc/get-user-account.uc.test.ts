@@ -28,8 +28,8 @@ beforeEach(() => {
 });
 
 describe('GetUserAccountUc', () => {
-  it('запись найдена — с признаком администратора и зоной', async () => {
-    const state = userState({ admin: true, timeZone: 'Asia/Oral' });
+  it('запись найдена — с зоной', async () => {
+    const state = userState({ timeZone: 'Asia/Oral' });
     env.seed(state);
 
     const res = await uc().handle({ uuid: MEMBER_ID }, system, REQ);

@@ -18,7 +18,7 @@
 
 - `type`: command
 - `callers`: user
-- `policy`: `canAccess` — Респондент или администратор: `isRespondent` — Респондент анкеты или `isAdmin` — Администратор; отказ: «Нет доступа к анкете»
+- `policy`: `canAccess` — Респондент или модератор: `isRespondent` — Респондент анкеты или `isModerator` — Модератор; отказ: «Нет доступа к анкете»
 
 ### `input`
 

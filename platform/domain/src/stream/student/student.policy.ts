@@ -4,7 +4,7 @@ import type { StreamAr } from '../stream/stream.ar';
 import type { StudentAr } from './student.ar';
 
 /** Субъект прав студента: вопросы ролей — у `OpenSchoolSubject`. */
-type StudentSubject = Pick<OpenSchoolSubject, 'uuid' | 'isAdmin'>;
+type StudentSubject = Pick<OpenSchoolSubject, 'uuid' | 'isModerator'>;
 
 /** Контекст прав на запись студента. */
 export type StudentCtx = { readonly student: ReadonlyAr<StudentAr> };
@@ -38,19 +38,19 @@ const isStreamMentor = (denyMessage: string) =>
       ctx.stream.isMentoredBy(subject.uuid),
   });
 
-const isAdmin = (denyMessage: string) =>
+const isModerator = (denyMessage: string) =>
   Rule.of({
-    name: 'isAdmin',
-    label: 'Администратор',
+    name: 'isModerator',
+    label: 'Модератор',
     denyMessage,
-    check: (subject: StudentSubject) => subject.isAdmin(),
+    check: (subject: StudentSubject) => subject.isModerator(),
   });
 
 const mentorOrAdmin = (name: string, denyMessage: string) =>
   Rule.anyOf(
-    { name, label: 'Ментор потока или администратор', denyMessage },
+    { name, label: 'Ментор потока или модератор', denyMessage },
     isStreamMentor(denyMessage),
-    isAdmin(denyMessage),
+    isModerator(denyMessage),
   );
 
 const selfOrMentor = (name: string, denyMessage: string) =>
@@ -70,10 +70,10 @@ const mentorOnly = (name: string, denyMessage: string) =>
  * Права на студента. Завершать шаг, вести занятие, выходить из потока и
  * проситься обратно может сам студент (`isSelf`; в легаси шаг не
  * проверялся); паузу берёт только сам студент (`canPause` — свой текст
- * отказа). Указывать исход — ментор потока студента или администратор;
+ * отказа). Указывать исход — ментор потока студента или модератор;
  * решать по заявке в идущий поток и по просьбе вернуться (`canDecideRequest`),
  * возвращать выбывшего и «Напомнить позже» о не занимающемся — только ментор потока
- * (админ не решает: ментор иначе не узнал бы об этом). Простой записи видят
+ * (модератор не решает: ментор иначе не узнал бы об этом). Простой записи видят
  * сам студент и ментор потока, сколько запись ждёт решения — сам студент. Учёбу никто, кроме самого студента, не
  * заканчивает: запись «перестал учиться» делает платформа (D-OS-23). Прочие
  * запросы чтения — `allowAll`.
@@ -82,7 +82,7 @@ export const StudentPolicy = PolicyDef.define({
   name: 'student',
   label: 'Права на студентов',
   description:
-    'Кто завершает шаги, ведёт занятие, выходит из потока и просится обратно — сам студент; паузу берёт только сам студент; кто указывает исход — ментор потока или администратор; кто решает по заявке в поток и по просьбе вернуться, возвращает выбывшего и оставляет не занимающегося — только ментор потока; простой записи видят сам студент и ментор потока; сколько запись ждёт решения — сам студент.',
+    'Кто завершает шаги, ведёт занятие, выходит из потока и просится обратно — сам студент; паузу берёт только сам студент; кто указывает исход — ментор потока или модератор; кто решает по заявке в поток и по просьбе вернуться, возвращает выбывшего и оставляет не занимающегося — только ментор потока; простой записи видят сам студент и ментор потока; сколько запись ждёт решения — сам студент.',
   rules: {
     isSelf,
     canPause: ownRecord('canPause', 'Паузу берёт только сам студент'),

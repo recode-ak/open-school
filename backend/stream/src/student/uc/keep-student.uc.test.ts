@@ -6,12 +6,12 @@ import type { StreamUser } from '../../stream.module';
 import { GetStudentIdleUc } from './get-student-idle.uc';
 import { KeepStudentUc } from './keep-student.uc';
 import {
-  admin,
   DAY,
   done,
   issued,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   owner,
   REQ,
@@ -121,7 +121,7 @@ describe('KeepStudentUc — отказы', () => {
 
   it.each([
     ['сам студент', owner],
-    ['администратор', admin],
+    ['модератор', moderator],
   ])('%s — ACCESS_DENIED, запись не тронута', async (_, caller) => {
     expectErr(await keep({}, caller), 'ACCESS_DENIED');
     untouched();

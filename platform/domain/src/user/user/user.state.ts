@@ -34,13 +34,6 @@ export const UserState = v.object({
     F.int('telegramId пользователя'),
     v.minValue(1, 'telegramId должен быть положительным'),
   ),
-  /** Нет поля — не администратор. */
-  admin: v.optional(
-    v.pipe(
-      v.literal(true),
-      v.description('Администратор платформы; нет поля — не администратор'),
-    ),
-  ),
   nick: v.optional(trimmed('Ник в Telegram')),
   /** Нет поля — зона школы (старые записи читаются без миграции). */
   timeZone: v.optional(TimeZoneVo),

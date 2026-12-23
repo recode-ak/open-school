@@ -41,7 +41,7 @@ export class EditStreamUc extends UseCaseFromDef<
 
   /**
    * Поток ищется только в своей школе: чужой для сборки — тот же `NOT_FOUND`,
-   * что и несуществующий, даже для администратора.
+   * что и несуществующий, даже для модератора.
    */
   protected async load({ streamId, startDate }: Input) {
     const stream = await this.resolve.streams.findById(streamId);

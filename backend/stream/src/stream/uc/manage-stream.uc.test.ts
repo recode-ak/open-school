@@ -16,7 +16,7 @@ import {
 } from './stream-uc.fixture';
 
 // Перенос `api/stream/{activate,complete,archive}-stream-uc.test.ts`.
-// Общее: управляет ментор потока или админ (Policy canManage), чужой ментор —
+// Общее: управляет ментор потока или модератор (Policy canManage), чужой ментор —
 // ACCESS_DENIED, нет потока — STREAM_NOT_FOUND { streamId }.
 
 /** Отказ с кодом: форма, общая для трёх команд (код сужает `expectErr`). */

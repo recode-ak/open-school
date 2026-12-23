@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/getStreamLessonSteps` · открыт человеку
 
-Шаги уроков из программы потока по порядку прохождения, для его студента, ментора или администратора — независимо от статуса шагов в курсе; урока вне программы в ответе нет.
+Шаги уроков из программы потока по порядку прохождения, для его студента, ментора или модератора — независимо от статуса шагов в курсе; урока вне программы в ответе нет.
 
 Код: `platform/domain/src/stream/stream/uc/get-stream-lesson-steps.uc.ts`, `backend/stream/src/stream/uc/get-stream-lesson-steps.uc.ts`
 
@@ -19,7 +19,7 @@
 
 - `type`: query
 - `callers`: user
-- `policy`: `canReadContent` — Студент потока, ментор потока или администратор: `isStreamStudent` — Студент потока или `isStreamMentor` — Ментор потока или `isAdmin` — Администратор; отказ: «Нет доступа к материалам потока»
+- `policy`: `canReadContent` — Студент потока, ментор потока или модератор: `isStreamStudent` — Студент потока или `isStreamMentor` — Ментор потока или `isModerator` — Модератор; отказ: «Нет доступа к материалам потока»
 
 ### `input`
 

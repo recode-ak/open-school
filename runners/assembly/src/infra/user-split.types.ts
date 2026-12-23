@@ -21,7 +21,7 @@ export type SplitSummary = {
   readonly people: number;
   /** Сколько записей прежнего вида. */
   readonly old: number;
-  readonly admins: readonly string[];
+  readonly moderators: readonly string[];
   readonly authors: readonly string[];
   readonly channels: {
     readonly open: number;

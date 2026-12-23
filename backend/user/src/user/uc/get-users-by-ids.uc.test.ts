@@ -4,14 +4,13 @@ import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { GetUsersByIdsUc } from './get-users-by-ids.uc';
 import {
-  ADMIN_ID,
-  adminState,
   asMember,
   MEMBER_ID,
   MISSING_ID,
   makeEnv,
   OTHER_ID,
   REQ,
+  THIRD_ID,
   userState,
 } from './user-uc.fixture';
 
@@ -23,6 +22,7 @@ let env: ReturnType<typeof makeEnv>;
 const uc = () => new GetUsersByIdsUc(env.deps, UserModuleDef);
 const ivan = userState({ name: 'Иван' });
 const maria = userState({ uuid: OTHER_ID, name: 'Мария', telegramId: 222 });
+const nina = userState({ uuid: THIRD_ID, name: 'Нина', telegramId: 333 });
 const shown = ({ uuid, name, createdAt }: UserState) => ({
   uuid,
   name,
@@ -31,7 +31,7 @@ const shown = ({ uuid, name, createdAt }: UserState) => ({
 
 beforeEach(() => {
   env = makeEnv();
-  env.seed(ivan, maria, adminState);
+  env.seed(ivan, maria, nina);
 });
 
 describe('GetUsersByIdsUc', () => {
@@ -44,13 +44,13 @@ describe('GetUsersByIdsUc', () => {
 
   it('порядок запроса и дедуп: повтор uuid не удваивает карточку', async () => {
     const res = await uc().handle(
-      { userIds: [OTHER_ID, MEMBER_ID, OTHER_ID, ADMIN_ID] },
+      { userIds: [OTHER_ID, MEMBER_ID, OTHER_ID, THIRD_ID] },
       asMember,
       REQ,
     );
 
-    expect(expectOk(res)).toEqual([maria, ivan, adminState].map(shown));
-    expect(env.asked.byIds).toEqual([[OTHER_ID, MEMBER_ID, ADMIN_ID]]);
+    expect(expectOk(res)).toEqual([maria, ivan, nina].map(shown));
+    expect(env.asked.byIds).toEqual([[OTHER_ID, MEMBER_ID, THIRD_ID]]);
   });
 
   it('часть не найдена — вернулись найденные, пропуск — warn в журнале', async () => {

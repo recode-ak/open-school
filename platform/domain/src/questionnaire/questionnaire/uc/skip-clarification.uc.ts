@@ -10,7 +10,7 @@ export const SkipClarificationUcDef = UseCaseDef.define({
   name: 'skipClarification',
   label: 'Пропустить уточнение к ответу',
   description:
-    'Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed. Чужую анкету трогать нельзя, администратору тоже.',
+    'Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed. Чужую анкету трогать нельзя, модератору тоже.',
   type: 'command',
   aggregate: QuestionnaireArDef,
   callers: ['user'],

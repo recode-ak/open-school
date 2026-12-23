@@ -17,7 +17,7 @@ import { GetLessonUc } from './get-lesson.uc';
 
 // Перенос `api/lesson/get-lesson-uc.test.ts` (4) на Def UC. Видимость урока
 // считает `ModulePolicy.canSeeUnpublished` с модулем-владельцем: автор и
-// администратор видят любой статус, остальные — только `published`. Отказ —
+// модератор видят любой статус, остальные — только `published`. Отказ —
 // базовый ACCESS_DENIED (не LESSON_ACCESS_DENIED). Правила видимости —
 // `platform/domain/src/course/module/module.policy.test.ts`, представление урока —
 // `lesson.ar.test.ts` (TST-08).

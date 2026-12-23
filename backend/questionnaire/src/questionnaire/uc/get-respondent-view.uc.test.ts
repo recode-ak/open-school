@@ -5,9 +5,9 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { QuestionnaireUser } from '../../questionnaire.module';
 import { GetRespondentViewUc } from './get-respondent-view.uc';
 import {
-  admin,
   MISSING,
   makeEnv,
+  moderator,
   outsider,
   QUESTIONNAIRE,
   REQ,
@@ -17,7 +17,7 @@ import {
 } from './questionnaire-uc.fixture';
 
 // UC `getRespondentView`: то, что видит респондент — вид `RespondentView`, не
-// состояние анкеты. Читает респондент или администратор (`canAccess`); ничего не пишет.
+// состояние анкеты. Читает респондент или модератор (`canAccess`); ничего не пишет.
 
 let env: ReturnType<typeof makeEnv>;
 const run = (
@@ -97,9 +97,9 @@ describe('GetRespondentViewUc', () => {
     });
   });
 
-  it('администратор читает чужую анкету', async () => {
+  it('модератор читает чужую анкету', async () => {
     env.seed(state('in_progress'));
-    expect(expectOk(await run(admin)).questionnaireId).toBe(QUESTIONNAIRE);
+    expect(expectOk(await run(moderator)).questionnaireId).toBe(QUESTIONNAIRE);
   });
 
   it('чужой человек — ACCESS_DENIED', async () => {

@@ -1,8 +1,7 @@
 /**
  * user-split — перенос записей людей для выпуска, который прежних не принимает:
- * роль автора и личка — из `users/users.json` к участникам в
- * `members/members.json`, администратор — из `roles` в `admin`. И обратно — для
- * отката с него. Сам перенос, помехи и сверка — `UserSplit` сборки.
+ * роли и личка — из `users/users.json` к участникам в `members/members.json`,
+ * `ADMIN` становится `MODERATOR`. И обратно — для отката с него. Сам перенос, помехи и сверка — `UserSplit` сборки.
  *
  * Использование:
  *   DB_DIR=<каталог> bun run scripts/user-split.ts                      # предпросмотр
@@ -39,8 +38,8 @@ const GUIDE = 'docs/guides/ops/user-split.md';
 const USAGE = `Не понимаю вызов. Можно: без флагов, --apply, --rollback, --rollback --apply, --check [<каталог снимка>]. Порядок — ${GUIDE}`;
 
 const TITLES: Readonly<Record<SplitDirection, string>> = {
-  forward: 'Перенос: роль автора и личка — из записей людей к участникам',
-  back: 'Обратный перенос: роль автора и личка — от участников в записи людей',
+  forward: 'Перенос: роли и личка — из записей людей к участникам',
+  back: 'Обратный перенос: роли и личка — от участников в записи людей',
 };
 
 const NOTHING: Readonly<Record<SplitDirection, string>> = {
@@ -213,8 +212,8 @@ export class UserSplitScript {
       for (const uuid of uuids) log(`  ${uuid}`);
     };
     log(`Людей: ${all.people}, из них прежнего вида: ${all.old}`);
-    log(`Администраторы: ${all.admins.length}`);
-    list(all.admins);
+    log(`Модераторы: ${all.moderators.length}`);
+    list(all.moderators);
     log(`Авторы: ${all.authors.length}`);
     list(all.authors);
     log(
@@ -236,9 +235,11 @@ export class UserSplitScript {
       `Повторяющихся номеров Telegram: ${all.twins}, из них с разными правами: ${twinsApart.length}`,
     );
     list(twinsApart.map((uuids) => uuids.join(', ')));
-    if (!all.admins.includes(NUR_UUID)) {
+    if (!all.moderators.includes(NUR_UUID)) {
       log(
-        `Внимание: ${NUR_UUID} не администратор — бот запустится, а скрипты от имени администратора откажут`,
+        direction === 'forward'
+          ? `Внимание: ${NUR_UUID} не модератор — бот запустится, а скрипты от имени модератора откажут`
+          : `Внимание: ${NUR_UUID} не модератор. Прежняя версия не стартует, если среди модераторов нет BOT_ADMIN_UUID`,
       );
     }
   }

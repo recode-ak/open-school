@@ -5,13 +5,13 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import type { StreamUser } from '../../stream.module';
 import { GetStudentIdleUc } from './get-student-idle.uc';
 import {
-  admin,
   closedSession,
   DAY,
   done,
   issued,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   owner,
   REQ,
@@ -203,7 +203,7 @@ describe('GetStudentIdleUc', () => {
 
   it.each([
     ['посторонний', stranger],
-    ['администратор', admin],
+    ['модератор', moderator],
   ])('%s — ACCESS_DENIED', async (_, caller) => {
     expectErr(await read(caller), 'ACCESS_DENIED');
   });

@@ -10,7 +10,7 @@ export const GetQuestionnaireUcDef = UseCaseDef.define({
   name: 'getQuestionnaire',
   label: 'Получить анкету',
   description:
-    'Возвращает анкету с ответами и состоянием. Читает респондент или администратор.',
+    'Возвращает анкету с ответами и состоянием. Читает респондент или модератор.',
   type: 'query',
   aggregate: QuestionnaireArDef,
   callers: ['user'],

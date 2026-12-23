@@ -3,9 +3,8 @@ import {
   type UserAr,
   UserErrors,
   type UserModuleDef,
-  type UserSubject,
 } from '@o-scl/domain/user/contract';
-import { type Caller, ok } from 'dmg-core';
+import { type Caller, type Identified, ok } from 'dmg-core';
 import { type ParsedInputOf, UseCaseFromDef } from 'dmg-core/app';
 import type { UserDeps } from '../../user.module';
 
@@ -18,14 +17,14 @@ export class GetMyAccountUc extends UseCaseFromDef<
   typeof GetMyAccountUcDef,
   UserDeps,
   Loaded,
-  UserSubject
+  Identified
 > {
   constructor(deps: UserDeps, module: typeof UserModuleDef) {
     super(GetMyAccountUcDef, deps, module);
   }
 
   /** Субъект читается заново: устаревший снимок раннера не попадает в ответ. */
-  protected async load(_: Input, caller: Caller<UserSubject>) {
+  protected async load(_: Input, caller: Caller<Identified>) {
     const { uuid } = this.subject(caller);
     const user = await this.resolve.users.findById(uuid);
     return user ? ok({ user }) : UserErrors.NOT_FOUND.err({ uuid });

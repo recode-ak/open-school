@@ -86,8 +86,8 @@ describe('Мир organizer-tasks: проверка и реестр', () => {
     );
   });
 
-  it.each([{ admin: true }, { author: true }] as const)(
-    'участник без основания — администратор или автор (%o) — отказ',
+  it.each([{ moderator: true }, { author: true }] as const)(
+    'участник без основания — модератор или автор (%o) — отказ',
     (flag) => {
       const bad: WorldDefinition = {
         ...ORGANIZER_TASKS_WORLD,

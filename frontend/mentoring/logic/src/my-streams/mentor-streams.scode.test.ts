@@ -5,9 +5,9 @@ import { MentorStreamsScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
-  ADMIN,
   MENTOR,
   MentoringWorld,
+  MODERATOR,
   OTHER_MENTOR,
   refuse,
   type SubjectRoles,
@@ -24,7 +24,7 @@ import {
 // без статуса. Страница — 8 строк, номер за концом — последняя. Текущий
 // переключатель фильтра отключён. Экран открыт любому: чужих потоков в нём нет,
 // потому что чтение отбирает по человеку, а не по роли. «➕ Создать поток» —
-// показ по праву `StreamPolicy.rules.canCreate` (ментор школы; админ без роли
+// показ по праву `StreamPolicy.rules.canCreate` (ментор школы; модератор без роли
 // ментора не создаёт; защита — в `createStream`, D-UI-29). «✍️ Написать отзывы» —
 // по живой кампании с ролью `mentor` и адресатами; отказ чтения кампаний
 // скрывает только эту дверь (`data.hasReviews`).
@@ -289,7 +289,7 @@ describe('мои потоки — состояния и переходы', () =>
 
 describe('мои потоки — «➕ Создать поток» по праву создания', () => {
   test('право создания не выдано (человек без ролей школы): кнопки нет; остальные роли — `StreamPolicy.canCreate`', async () => {
-    const screen = await open(mixed().kit(), {}, ADMIN, {});
+    const screen = await open(mixed().kit(), {}, MODERATOR, {});
 
     expect(actionNames(screen)).not.toContain('create');
   });

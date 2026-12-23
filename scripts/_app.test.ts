@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
-import { ListUsersUcDef, UserModuleDef } from '@o-scl/domain/user/contract';
+import {
+  GetQuestionnairesByUserUcDef,
+  QuestionnaireModuleDef,
+} from '@o-scl/domain/questionnaire/contract';
 import { useTempDir } from 'dmg-core/testing';
 import { NUR_UUID, ScriptApp } from './_app';
 
-// Скрипты пишут в данные от имени администратора: негодный каталог и не
-// администратор — отказ до первой записи.
+// Скрипты пишут в данные от имени модератора: негодный каталог и не
+// модератор — отказ до первой записи.
 
 const dir = useTempDir('script-app-');
 
@@ -14,6 +17,12 @@ const NUR = {
   name: 'Нур',
   telegramId: 1,
   createdAt: 1778676960000,
+};
+/** Запись участника: роль — здесь, а не у человека. */
+const MODERATOR = {
+  uuid: NUR_UUID,
+  roles: ['MODERATOR'],
+  createdAt: NUR.createdAt,
 };
 const PEOPLE = 'users/users.json';
 const MEMBERS = 'members/members.json';
@@ -26,15 +35,20 @@ const create = async (files: Readonly<Record<string, unknown>>) => {
 };
 
 describe('ScriptApp.create', () => {
-  test('администратор — приложение работает от его имени', async () => {
+  test('модератор — приложение работает от его имени', async () => {
     const app = await create({
-      [PEOPLE]: [{ ...NUR, admin: true }],
-      [MEMBERS]: [],
+      [PEOPLE]: [NUR],
+      [MEMBERS]: [MODERATOR],
     });
 
-    const res = await app.run(UserModuleDef, ListUsersUcDef, {});
+    // Анкеты другого человека открыты только модератору.
+    const res = await app.run(
+      QuestionnaireModuleDef,
+      GetQuestionnairesByUserUcDef,
+      { userId: crypto.randomUUID() },
+    );
 
-    expect(res.ok && res.value.map((one) => one.uuid)).toEqual([NUR_UUID]);
+    expect(res.ok).toBe(true);
   });
 
   test.each([
@@ -45,7 +59,7 @@ describe('ScriptApp.create', () => {
     },
     {
       title: 'файла участников нет',
-      files: { [PEOPLE]: [{ ...NUR, admin: true }] },
+      files: { [PEOPLE]: [NUR] },
       says: MEMBERS,
     },
   ])('$title — отказ, каталог прежний', async ({ files, says }) => {
@@ -58,9 +72,9 @@ describe('ScriptApp.create', () => {
     );
   });
 
-  test('человек есть, но не администратор — отказ', async () => {
+  test('человек есть, но не модератор — отказ', async () => {
     await expect(create({ [PEOPLE]: [NUR], [MEMBERS]: [] })).rejects.toThrow(
-      'не администратор',
+      'не модератор',
     );
   });
 

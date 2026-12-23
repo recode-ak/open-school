@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/getQuestionnairesByUser` · открыт человеку
 
-Возвращает анкеты респондента. Свой список читает сам пользователь, чужой — администратор. Необязательные фильтры: статус, вид, курс.
+Возвращает анкеты респондента. Свой список читает сам пользователь, чужой — модератор. Необязательные фильтры: статус, вид, курс.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/get-questionnaires-by-user.uc.ts`, `backend/questionnaire/src/questionnaire/uc/get-questionnaires-by-user.uc.ts`
 
@@ -17,7 +17,7 @@
 
 - `type`: query
 - `callers`: user
-- `policy`: `canListFor` — Свой список или администратор: `isSelf` — Свой список или `isAdmin` — Администратор; отказ: «Нет доступа к списку анкет пользователя»
+- `policy`: `canListFor` — Свой список или модератор: `isSelf` — Свой список или `isModerator` — Модератор; отказ: «Нет доступа к списку анкет пользователя»
 
 ### `input`
 
