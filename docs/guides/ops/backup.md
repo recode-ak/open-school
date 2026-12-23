@@ -126,13 +126,13 @@ ADHOC_BACKUP_DIR=~/u7-backups bun run backup:adhoc before-x data/courses
 
 ### Один файл участников
 
-Пропал только `data/members/members.json` — вернуть один файл, а не снимок; пропал и файл людей — порядок выше. Бота остановить, снимок взять последний, **в котором файл есть**: до переноса участников его там нет (и `users.json` прежнего вида), после пропажи — тоже. Нет такого — остановиться, `[]` руками не заводить.
+Пропал только `data/members/members.json` — вернуть один файл, а не снимок; пропал и файл людей — порядок выше. Бота остановить, снимок — последний, **в котором файл есть, но не раньше последнего с прежними записями людей** (`"roles"` в `users.json`): в прежних и до них файл участников устарел — вернулись бы снятые права. Нет такого — остановиться, `[]` руками не заводить.
 
 ```bash
 pm2 stop o-school-bot
-ls -1tr data/backup/*/members/members.json | tail -n 1   # снимок
-bash scripts/backup.sh --verify data/backup/<снимок>
-mkdir -p data/members && cp -n data/backup/<снимок>/members/members.json data/members/
+s=; for d in data/backup/*/; do if grep -qs '"roles"' "$d/users/users.json"; then s=; elif [ -s "$d/members/members.json" ]; then s="${d%/}"; fi; done; echo "снимок: ${s:-нет — остановиться}"
+bash scripts/backup.sh --verify "${s:?}"
+mkdir -p data/members && cp -n "${s:?}/members/members.json" data/members/
 bun run data:audit && pm2 start o-school-bot
 bun run oplog --module member --op grantRole --since <время снимка>   # и revokeRole; найденное повторить
 ```

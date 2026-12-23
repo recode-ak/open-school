@@ -49,7 +49,7 @@ bash <(git show "v${NEW:?}:scripts/deploy.sh") "$NEW" --dry-run
 
 ## Бот стоит
 
-**4. Остановка, снимок, сверка.**
+**4. Остановка, снимок, сверка.** ⚠️ **Выяснить до выкатки (впишет координатор):** не поднимет ли `bot-health` из server-ops остановленного бота; поднимет — приостановить его здесь.
 ```bash
 pm2 stop o-school-bot; pm2 status
 ```
@@ -69,15 +69,15 @@ pm2 delete pm2.config.cjs; git checkout --quiet "refs/tags/v${NEW:?}" && git des
 ```
 **Увидеть:** номер выпуска, `code=0`. **Отказ:** бот стоит, данные прежние — повторить; снова отказ — «Возврат до запуска», блок Б.
 
-**6. Перенос, сверка, запуск.** На вопрос скрипта ответить `да`.
+**6. Перенос, сверка, запуск.** На вопрос скрипта ответить `да`. Снимок уже не свежий — команда не переносит.
 ```bash
-(cd "${COPY:?}" && DB_DIR="${DATA:?}" bun run scripts/user-split.ts --apply); echo "code=$?"
+{ cmp "${SNAP:?}/users/users.json" "${DATA:?}/users/users.json" || { echo "снимок устарел: не переношу"; false; }; } && (cd "${COPY:?}" && DB_DIR="${DATA:?}" bun run scripts/user-split.ts --apply); echo "code=$?"
 ```
 ```bash
 (cd "${COPY:?}" && DB_DIR="${DATA:?}" bun run scripts/user-split.ts --check "${SNAP:?}"); echo "code=$?"
 DB_DIR="${DATA:?}" bun run data:audit > "${OUT:?}/audit-2.txt" 2>&1 < /dev/null; grep -E '^Ошибок|^users/|^members/' "$OUT/audit-2.txt"
 ```
-**Увидеть:** две строки «записано», дважды «Сверка сошлась» и `code=0`, «Ошибок: 0»; людей и участников — сколько в предпросмотре. **Отказ:** бот стоит. Строк «записано» нет или одна — `users.json` прежний, повторить `--apply`. Обе есть, а сверка или аудит красные — «Возврат до запуска», А и Б.
+**Увидеть:** две строки «записано», дважды «Сверка сошлась» и `code=0`, «Ошибок: 0»; людей и участников — сколько в предпросмотре. **Отказ:** бот стоит. «Снимок устарел», а «записано» ещё не было — после снимка кто-то писал: остановить его (`pm2 status`), повторить второй и третий блоки шага 4, затем этот; «записано» уже было — это сам перенос, сразу следующий блок. Строк «записано» нет или одна — `users.json` прежний, повторить `--apply`. Обе есть, а сверка или аудит красные — «Возврат до запуска», А и Б.
 ```bash
 pm2 start pm2.config.cjs --env production && pm2 save; sleep 5; pm2 status; pm2 logs o-school-bot --lines 20 --nostream
 ```
@@ -89,12 +89,12 @@ pm2 start pm2.config.cjs --env production && pm2 save; sleep 5; pm2 status; pm2 
 
 Только пока новая версия не запускалась. А — вернуть из снимка один файл; неудачный перенос останется в `data/backup-adhoc/`, а `members.json` прежняя версия не читает. Б — прежний код и запуск.
 ```bash
-bash scripts/backup-adhoc.sh user-split-failed data/users data/members && cp "${SNAP:?}/users/users.json" "${DATA:?}/users/users.json" && cmp "$SNAP/users/users.json" "$DATA/users/users.json" && echo "вернул"
+if grep -q '"roles"' "${SNAP:?}/users/users.json"; then bash scripts/backup-adhoc.sh user-split-failed data/users data/members && cp "$SNAP/users/users.json" "${DATA:?}/users/users.json" && cmp "$SNAP/users/users.json" "$DATA/users/users.json" && echo "вернул"; else echo "не копирую: в снимке не прежние записи — в SNAP взять снимок раньше"; fi
 ```
 ```bash
 bash <(git show "v${NEW:?}:scripts/deploy.sh") "${OLD:?}" --rollback
 ```
-**Увидеть:** А — «вернул»; Б — «✅ Деплой v0.31.0 завершён», бот `online`, перезапусков 0 («завершён» скрипт печатает и упавшему боту). **Отказ:** бот стоит; Б назвал причину и команду повтора.
+**Увидеть:** А — «вернул»; Б — «✅ Деплой v0.31.0 завершён», бот `online`, перезапусков 0 («завершён» скрипт печатает и упавшему боту). **Отказ:** бот стоит; Б назвал причину и команду повтора. А не копирует — `ls -1d "$DATA"/backup/*-before-user-split`, в `SNAP` — предыдущий, повторить А.
 
 ## Откат
 
@@ -104,11 +104,11 @@ bash <(git show "v${NEW:?}:scripts/deploy.sh") "${OLD:?}" --rollback
 ```bash
 bash <(git show "v${NEW:?}:scripts/deploy.sh") "${OLD:?}" --rollback --dry-run
 ```
-**2. Остановка и снимок.** **Увидеть:** `stopped`, `code=0`. **Отказ:** данные новые, вернуть бота: `pm2 start o-school-bot`.
+**2. Остановка и снимок.** `bot-health` — как в шаге 4. **Увидеть:** `stopped`, `code=0`. **Отказ:** данные новые, вернуть бота: `pm2 start o-school-bot`.
 ```bash
 pm2 stop o-school-bot; pm2 status; bash scripts/backup.sh --name=before-user-split-rollback; echo "code=$?"
 ```
-**3. Обратный перенос:** предпросмотр, затем запись с ответом `да`. **Увидеть:** «записано», «Сверка сошлась», оба `code=0`. **Отказ:** бот стоит. Нет «записано» — данные новые, `pm2 start o-school-bot`; есть, а сверка красная — третий блок.
+**3. Обратный перенос:** предпросмотр, затем запись с ответом `да`. **Увидеть:** «записано», «Сверка сошлась», оба `code=0`. **Отказ:** бот стоит. Нет «записано» — данные новые, `pm2 start o-school-bot`; есть, а сверка красная — третий блок; он не копирует — в `BACK` предыдущий снимок этого отката, повторить строку `if`.
 ```bash
 (cd "${COPY:?}" && DB_DIR="${DATA:?}" bun run scripts/user-split.ts --rollback); echo "code=$?"
 ```
@@ -116,7 +116,8 @@ pm2 stop o-school-bot; pm2 status; bash scripts/backup.sh --name=before-user-spl
 (cd "${COPY:?}" && DB_DIR="${DATA:?}" bun run scripts/user-split.ts --rollback --apply); echo "code=$?"
 ```
 ```bash
-BACK="$(ls -1d "${DATA:?}"/backup/*-before-user-split-rollback | tail -n 1)"; cp "${BACK:?}/users/users.json" "$DATA/users/users.json" && cmp "$BACK/users/users.json" "$DATA/users/users.json" && pm2 start o-school-bot
+BACK="$(ls -1d "${DATA:?}"/backup/*-before-user-split-rollback | tail -n 1)"; echo "снимок: $BACK"
+if [ -s "${BACK:?}/users/users.json" ] && ! grep -q '"roles"' "$BACK/users/users.json"; then cp "$BACK/users/users.json" "${DATA:?}/users/users.json" && cmp "$BACK/users/users.json" "$DATA/users/users.json" && pm2 start o-school-bot; else echo "не копирую: в снимке не новые записи — в BACK взять снимок раньше"; fi
 ```
 **4. Прежний код:** блок Б «Возврата до запуска», затем аудит. **Увидеть:** «Ошибок: 0». **Отказ:** повторить команду, которую напечатал Б. Снимок, снятый самим Б, для возврата не годится: записи прежние, а в `meta.txt` — новая версия.
 ```bash
@@ -137,7 +138,8 @@ DB_DIR="${DATA:?}" bun run data:audit > "${OUT:?}/audit-3.txt" 2>&1 < /dev/null;
 | прежняя | «Ошибок: 0» | — | обратного переноса не было — ниже |
 | новая | записи прежнего вида | шаг 5, затем 6 | пункт 4 |
 | новая | «Ошибок: 0» | шаг 6 с `--check`; бот уже `online` — только проверка в боте | пункт 2 |
-| любая | иное | «Возврат до запуска», А и Б | третий блок пункта 3 |
+| любая | ничего не напечатал: `$COPY` нет или не достроена | блок шага 1, затем снова аудит | то же |
+| любая | иное | «Возврат до запуска», А и Б, — только если новая версия не запускалась (стоит прежняя или в `pm2 status` нет `o-school-bot`); запускалась — «Откат» | третий блок пункта 3 |
 
 - **Запустили обычный `deploy.sh`.** Бот не стартует, данные целы: блок Б «Возврата до запуска», выкатка — с шага 1.
 - **Откатили без обратного переноса.** `v0.31.0` публикует меню и падает, `users.json` цел: пункты 2 и 3 отката, затем `pm2 start o-school-bot` и аудит пункта 4.
