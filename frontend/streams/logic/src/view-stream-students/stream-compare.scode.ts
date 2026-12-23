@@ -3,8 +3,7 @@ import {
   GetStreamUcDef,
   type StreamProgressRow,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { PageWindow, Visible } from '@o-scl/fe-app';
+import { PageWindow, People, Visible } from '@o-scl/fe-app';
 import { StreamCompareScreenDef, StudentCardScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -109,7 +108,10 @@ export class StreamCompareScreenCode extends ScreenCode<Screen> {
       params.page,
       PAGE_SIZE,
     );
-    const names = await this.namesOf(read, rows);
+    const people = await People.readOrNone(
+      read,
+      rows.map((row) => row.userId),
+    );
 
     return ok({
       streamTitle: stream.value.title,
@@ -123,7 +125,7 @@ export class StreamCompareScreenCode extends ScreenCode<Screen> {
         return {
           label: StudentRowLabel.of(
             StandingMarks.mark(row.standing),
-            names.get(row.userId),
+            people.nameOf(row.userId),
             row.progress.percent,
           ),
           ...(note === undefined ? {} : { note }),
@@ -155,20 +157,6 @@ export class StreamCompareScreenCode extends ScreenCode<Screen> {
           ...(row.lag.afterPause === true ? { afterPause: true } : {}),
         }
       : undefined;
-  }
-
-  /** Имена показанной страницы одним чтением; страница пуста — чтения нет. */
-  private async namesOf(
-    read: LoadContext<Screen>['read'],
-    rows: readonly StreamProgressRow[],
-  ): Promise<ReadonlyMap<string, string>> {
-    if (rows.length === 0) return new Map();
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: rows.map((row) => row.userId),
-    });
-    // Имя — украшение строки: отказ чтения не закрывает таблицу, строка без имени (ERR-07).
-    if (!users.ok) return new Map();
-    return new Map(users.value.map((user) => [user.uuid, user.name]));
   }
 
   /** Пустая таблица не сортируется: кнопок нет; текущая сортировка скрыта — её называет текст экрана. */

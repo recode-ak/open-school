@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { TempDir, testTrace } from 'dmg-core/testing';
+import { expectOk, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 import { U7_SCHOOL_STATIC } from '../src/school';
+import { usersSource } from '../src/users-source';
 
 // Школа в сборке: списки менторов и организаторов задаёт сборка, не окружение.
 // Выбор между переопределением и статикой — `createSchool` (`school.test.ts`);
@@ -14,6 +15,7 @@ import { U7_SCHOOL_STATIC } from '../src/school';
 const env = (dbDir: string): OpenSchoolAppEnv => ({
   mode: 'test',
   dbDir,
+  users: usersSource(dbDir, undefined),
   communityGroup: { id: 1, url: 'https://t.me/test-comm' },
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
 });
@@ -51,7 +53,13 @@ describe('OpenSchoolApp: список школы из сборки', () => {
 
   test('окружение списков не задаёт: поле `mentors` окружения игнорируется', () => {
     const app = new OpenSchoolApp(
-      { ...env(tmp.path), mode: 'production', mentors: ['from-env'] } as never,
+      {
+        ...env(tmp.path),
+        mode: 'production',
+        // Люди из файла — не для production: сервис, до которого дело не доходит.
+        users: usersSource(tmp.path, 'http://127.0.0.1:9'),
+        mentors: ['from-env'],
+      } as never,
       { logger: new ConsoleLogger() },
     );
 
@@ -76,7 +84,9 @@ describe('OpenSchoolApp: список школы из сборки', () => {
     await Bun.write(join(tmp.path, 'members', 'members.json'), '[]');
     const app = appWith({ mentors: [listed] });
 
-    const subject = (await app.callers.resolve(listed, testTrace())).subject();
+    const subject = expectOk(
+      await app.callers.resolve(listed, testTrace()),
+    ).subject();
 
     expect(subject?.isSchoolMentor()).toBe(true);
   });

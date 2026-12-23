@@ -57,6 +57,13 @@ export const OPEN_SCHOOL_BOT_LINKS = 'links/open-school-bot';
  */
 export const OPEN_SCHOOL_BOT_STALE_ANSWER = 'Кнопка устарела.';
 
+/**
+ * Сервис людей молчит, а в копии человека нет: он мог писать боту и раньше,
+ * поэтому не приветствие новичка (D-OS-25).
+ */
+export const OPEN_SCHOOL_BOT_UNKNOWN_PERSON =
+  'Сейчас не могу тебя узнать: часть школы не отвечает. Попробуй через пару минут.';
+
 /** Тексты беседы, которые приложение заменяет (D-UI-92 пакета). */
 export const OPEN_SCHOOL_BOT_TEXTS: ConversationTextOverrides = {
   closed: OPEN_SCHOOL_BOT_STALE_ANSWER,

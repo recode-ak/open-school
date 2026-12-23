@@ -4,9 +4,9 @@ import {
   MemberModuleDef,
   SetDirectChannelUcDef,
 } from '@o-scl/domain/member/contract';
-import { UserCaller } from 'dmg-core';
 import { expectOk, MemoryLogger, testTrace } from 'dmg-core/testing';
-import { TestUpdates } from 'dmg-ui/tg-bot/testing';
+import { TelegramMessenger } from 'dmg-ui/tg-bot';
+import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
 import { privateBotStatus } from '../../tests/helpers/private-bot-status';
 import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../../tests/worlds';
@@ -15,9 +15,9 @@ import type { TelegramGuestsSpec } from './telegram-guests.types';
 
 // Личное обращение человека к боту: регистрация незнакомого (от
 // системы, сырое имя и ник из Telegram) и следом его личка, сверка ника и
-// признака личного канала знакомого (от имени самого человека),
+// признака личного канала знакомого,
 // `my_chat_member` личного чата. Групп класс не знает. Правила имени, ника и
-// признака — в домене (`user-name.test.ts`, `user.ar.test.ts`,
+// признака — в домене (в тестах пакета `open-users`,
 // `member.ar.test.ts`): здесь только проводка.
 
 type Dispatch = TelegramGuestsSpec['api']['dispatch'];
@@ -25,6 +25,8 @@ type Callers = TelegramGuestsSpec['callers'];
 
 const BOT = 7_350_007_777;
 const CHANNEL = 'dmg-ui-dialog';
+const UNKNOWN_PERSON =
+  'Сейчас не могу тебя узнать: часть школы не отвечает. Попробуй через пару минут.';
 const NEWCOMER = 424_242;
 const KNOWN = 1001;
 const NICKED = 1050;
@@ -48,16 +50,6 @@ const GUEST_WORLD: WorldDefinition = {
   ],
 };
 
-/** Отказ записи: человека с этим номером только что завёл другой вызов. */
-const conflict = {
-  ok: false,
-  error: {
-    code: 'VERSION_CONFLICT',
-    kind: 'conflict',
-    label: 'VERSION_CONFLICT',
-  },
-};
-
 /** Сырое сообщение с произвольным отправителем и чатом. */
 const rawMessage = (
   from: Record<string, unknown>,
@@ -71,30 +63,35 @@ describe('TelegramGuests', () => {
   let app: TestApp;
   let logger: MemoryLogger;
   let updates: TestUpdates;
+  let api: MemoryBotApi;
   let refusals: Map<string, { code: string; kind: string }>;
   let dispatch: ReturnType<typeof mock<Dispatch>>;
-  let lookup: ReturnType<typeof mock<Callers['recognize']>>;
-  let resolve: ReturnType<typeof mock<Callers['resolve']>>;
+  let subjectOf: ReturnType<typeof mock<Callers['subjectOf']>>;
 
   const guests = () =>
     new TelegramGuests({
       api: { dispatch },
-      callers: { recognize: lookup, resolve },
+      callers: { subjectOf },
       channel: CHANNEL,
       logger,
       bot: BOT,
+      messenger: new TelegramMessenger({ api, logger }),
     });
 
-  /** Имена UC, которые класс вызвал, по порядку. */
-  const ucs = () => dispatch.mock.calls.map(([, command]) => command.uc);
+  const LOOKUP = 'getUserByTelegramId';
 
-  /** uuid человека, от имени которого первый раз вызван UC `uc`. */
-  const callerUuid = (uc: string) => {
-    const caller = dispatch.mock.calls.find(
-      ([, command]) => command.uc === uc,
-    )?.[2];
-    return caller instanceof UserCaller ? caller.user.uuid : undefined;
-  };
+  const called = () => dispatch.mock.calls.map(([, command]) => command.uc);
+
+  /** Команды, которые дошли до модулей, по порядку. */
+  const ucs = () => called().filter((uc) => uc !== LOOKUP);
+
+  /** Сколько раз человека искали по номеру. */
+  const lookups = () => called().filter((uc) => uc === LOOKUP).length;
+
+  /** uuid человека, от имени которого первый раз вызван UC `uc`: им самим или системой за него. */
+  const callerUuid = (uc: string) =>
+    dispatch.mock.calls.find(([, command]) => command.uc === uc)?.[2].subject()
+      ?.uuid;
 
   const found = (telegramId: number) => app.accountOf(telegramId);
 
@@ -134,6 +131,7 @@ describe('TelegramGuests', () => {
     app = await createTestApp('telegram-guests', GUEST_WORLD);
     logger = new MemoryLogger();
     updates = new TestUpdates();
+    api = new MemoryBotApi();
     refusals = new Map();
     dispatch = mock<Dispatch>(async (module, command, caller, trace) => {
       const refusal = refusals.get(command.uc);
@@ -145,11 +143,8 @@ describe('TelegramGuests', () => {
       }
       return app.apiApp.dispatch(module, command, caller, trace);
     });
-    lookup = mock<Callers['recognize']>((telegramId, trace) =>
-      app.callers.recognize(telegramId, trace),
-    );
-    resolve = mock<Callers['resolve']>((uuid, trace) =>
-      app.callers.resolve(uuid, trace),
+    subjectOf = mock<Callers['subjectOf']>((user, trace) =>
+      app.callers.subjectOf(user, trace),
     );
   });
 
@@ -159,21 +154,23 @@ describe('TelegramGuests', () => {
 
   describe('регистрация незнакомого', () => {
     test('текст в личном чате — зарегистрирован с именем из Telegram, следом личка от него самого; поиск по номеру один', async () => {
-      await guests().register(updates.text(NEWCOMER, 'привет'));
+      expect(await guests().register(updates.text(NEWCOMER, 'привет'))).toBe(
+        true,
+      );
 
       const newcomer = await found(NEWCOMER);
       expect(newcomer?.name).toBe('Тест');
       expect(newcomer?.directChannel).toBe('open');
       expect(ucs()).toEqual(['registerByTelegram', 'setDirectChannel']);
       expect(callerUuid('setDirectChannel')).toBe(newcomer?.uuid);
-      expect(lookup).toHaveBeenCalledTimes(1);
-      expect(resolve.mock.calls.map(([uuid]) => uuid)).toEqual([
-        newcomer?.uuid,
-      ]);
+      expect(lookups()).toBe(1);
     });
 
     test('личка отклонена — человек зарегистрирован, warn с кодом без данных; следующее сообщение её допишет', async () => {
-      refusals.set('setDirectChannel', conflict.error);
+      refusals.set('setDirectChannel', {
+        code: 'VERSION_CONFLICT',
+        kind: 'conflict',
+      });
       const register = guests();
 
       await register.register(updates.text(NEWCOMER, 'привет'));
@@ -196,7 +193,7 @@ describe('TelegramGuests', () => {
     });
 
     test('сбой чтения человека после регистрации — он зарегистрирован, error без данных, без броска', async () => {
-      resolve.mockImplementation(async () => {
+      subjectOf.mockImplementation(async () => {
         throw new TypeError(`чтение ${NEWCOMER} недоступно`);
       });
 
@@ -245,34 +242,17 @@ describe('TelegramGuests', () => {
       expect((await found(NEWCOMER))?.nick).toBe('anna_u7');
     });
 
-    test('параллельная регистрация успела раньше (VERSION_CONFLICT) — повтор находит того же человека, error нет', async () => {
-      dispatch.mockImplementationOnce(
-        async (module, command, caller, trace) => {
-          await app.apiApp.dispatch(module, command, caller, trace);
-          return conflict as never;
-        },
-      );
+    test('два обращения новичка разом — одна запись, error нет', async () => {
+      const register = guests();
 
-      await guests().register(updates.text(NEWCOMER, 'привет'));
-
-      expect(ucs()).toEqual([
-        'registerByTelegram',
-        'registerByTelegram',
-        'setDirectChannel',
+      await Promise.all([
+        register.register(updates.text(NEWCOMER, 'привет')),
+        register.register(updates.text(NEWCOMER, 'ещё раз')),
       ]);
+
       expect(await recordsOf(NEWCOMER)).toBe(1);
+      expect((await found(NEWCOMER))?.directChannel).toBe('open');
       expect(logger.records.filter((r) => r.level === 'error')).toEqual([]);
-    });
-
-    test('VERSION_CONFLICT и на повторе — ровно два вызова, один error с кодом', async () => {
-      refusals.set('registerByTelegram', conflict.error);
-
-      await guests().register(updates.text(NEWCOMER, 'привет'));
-
-      expect(ucs()).toEqual(['registerByTelegram', 'registerByTelegram']);
-      const errors = logger.records.filter((r) => r.level === 'error');
-      expect(errors).toHaveLength(1);
-      expect(JSON.stringify(errors)).toContain('VERSION_CONFLICT');
     });
 
     test('иной отказ — один вызов, error с кодом без telegramId, без броска', async () => {
@@ -291,11 +271,17 @@ describe('TelegramGuests', () => {
     });
 
     test('сбой поиска человека — error без telegramId и текста ошибки, без броска, регистрации нет', async () => {
-      lookup.mockImplementation(async () => {
+      dispatch.mockImplementation(async () => {
         throw new TypeError(`поиск ${NEWCOMER} недоступен`);
       });
 
-      await guests().register(updates.text(NEWCOMER, 'привет'));
+      const admitted = await guests().register(
+        updates.text(NEWCOMER, 'привет'),
+      );
+
+      // Поломка, а не молчащий сервис: дальше решает беседа.
+      expect(admitted).toBe(true);
+      expect(api.journal).toEqual([]);
 
       const errors = logger.records.filter((r) => r.level === 'error');
       expect(errors).toHaveLength(1);
@@ -304,6 +290,54 @@ describe('TelegramGuests', () => {
       expect(ucs()).toEqual([]);
       expect(await found(NEWCOMER)).toBeUndefined();
     });
+  });
+
+  describe('сервис людей молчит, в копии человека нет', () => {
+    beforeEach(() => {
+      refusals.set(LOOKUP, { code: 'SERVICE_UNAVAILABLE', kind: 'internal' });
+    });
+
+    const sent = () => api.chat(NEWCOMER).map((line) => line.text);
+
+    test('сообщение — «попробуй через пару минут», апдейт дальше не идёт, не зарегистрирован; error с кодом без номера', async () => {
+      const admitted = await guests().register(
+        updates.text(NEWCOMER, 'привет'),
+      );
+
+      expect(admitted).toBe(false);
+      expect(sent()).toEqual([UNKNOWN_PERSON]);
+      expect(ucs()).toEqual([]);
+      const errors = logger.records.filter((r) => r.level === 'error');
+      expect(errors).toHaveLength(1);
+      expect(JSON.stringify(errors)).toContain('SERVICE_UNAVAILABLE');
+      expect(JSON.stringify(logger.records)).not.toContain(String(NEWCOMER));
+    });
+
+    test('нажатие — то же сообщение, кнопка перестаёт ждать', async () => {
+      const press = updates.press(NEWCOMER, 'ab12', 1);
+
+      const admitted = await guests().register(press);
+
+      expect(admitted).toBe(false);
+      expect(sent()).toEqual([UNKNOWN_PERSON]);
+      expect(
+        api.journal.filter((call) => call.method === 'answerCallbackQuery'),
+      ).toMatchObject([
+        { params: { callback_query_id: press.callback_query.id } },
+      ]);
+    });
+
+    test.each(['kicked', 'member'] as const)(
+      'статус бота в личке (%s) — апдейт дальше не идёт, ответа нет',
+      async (status) => {
+        const admitted = await guests().register(
+          privateBotStatus(NEWCOMER, status),
+        );
+
+        expect(admitted).toBe(false);
+        expect(api.journal).toEqual([]);
+      },
+    );
   });
 
   describe('кто не регистрируется', () => {
@@ -364,18 +398,18 @@ describe('TelegramGuests', () => {
       async (_, make) => {
         const register = guests();
 
-        await register.register(make(NEWCOMER));
+        expect(await register.register(make(NEWCOMER))).toBe(true);
         await register.register(make(KNOWN));
 
         expect(ucs()).toEqual([]);
-        expect(lookup).not.toHaveBeenCalled();
+        expect(lookups()).toBe(0);
         expect(await found(NEWCOMER)).toBeUndefined();
       },
     );
   });
 
   describe('ник знакомого', () => {
-    test('сменился — один syncNick от имени самого человека', async () => {
+    test('сменился — один syncNick за самого человека', async () => {
       const before = await found(NICKED);
 
       await guests().register(textFrom(NICKED, { username: 'new_nick' }));
@@ -406,9 +440,9 @@ describe('TelegramGuests', () => {
     test('отказ сверки — warn с кодом без данных, приём не падает, признак всё равно записан', async () => {
       refusals.set('syncNick', { code: 'VERSION_CONFLICT', kind: 'conflict' });
 
-      await expect(
-        guests().register(textFrom(NICKED, { username: 'new_nick' })),
-      ).resolves.toBeUndefined();
+      expect(
+        await guests().register(textFrom(NICKED, { username: 'new_nick' })),
+      ).toBe(true);
 
       const warns = logger.records.filter((r) => r.level === 'warn');
       expect(warns).toHaveLength(1);
@@ -437,7 +471,7 @@ describe('TelegramGuests', () => {
     test('одно чтение человека на обращение, даже если расходятся и ник, и признак', async () => {
       await guests().register(textFrom(NICKED, { username: 'new_nick' }));
 
-      expect(lookup).toHaveBeenCalledTimes(1);
+      expect(lookups()).toBe(1);
       expect(ucs()).toEqual(['syncNick', 'setDirectChannel']);
     });
 
@@ -458,9 +492,7 @@ describe('TelegramGuests', () => {
         kind: 'conflict',
       });
 
-      await expect(
-        guests().register(updates.text(KNOWN, 'привет')),
-      ).resolves.toBeUndefined();
+      expect(await guests().register(updates.text(KNOWN, 'привет'))).toBe(true);
 
       const warns = logger.records.filter((r) => r.level === 'warn');
       expect(warns).toHaveLength(1);

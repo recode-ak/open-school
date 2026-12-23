@@ -3,7 +3,7 @@ import {
   RECIPIENT_ROLE,
   type ReviewDirection,
 } from '@o-scl/domain/peer-review/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import {
   type ReviewReceivedNotificationDef,
   ScopeReviewsScreenDef,
@@ -36,13 +36,9 @@ export class ReviewAuthorNotice {
     payload: Payload,
     read: NotificationLoadContext<Note>['read'],
   ) {
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: [payload.authorId],
-    });
-    if (!users.ok) return users;
-    const name = users.value.find(
-      (user) => user.uuid === payload.authorId,
-    )?.name;
+    const people = await People.read(read, [payload.authorId]);
+    if (!people.ok) return people;
+    const name = people.value.nameOf(payload.authorId);
     return ok({
       ...(name === undefined ? {} : { name }),
       relation: ReviewAuthorNotice.relation(payload.direction),

@@ -8,7 +8,12 @@ import {
   STREAM_TASK_KINDS,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
+import {
+  movedTo,
+  TaskCaseHost,
+  userOf,
+  usersFound,
+} from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
   MentoringUiModuleDef,
@@ -70,13 +75,13 @@ const kitOf = ({
     ),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok([
-      {
+    usersFound(
+      userOf({
         uuid: OUTSIDER,
         name: NAME,
         createdAt: JOINED_AT,
-      },
-    ]),
+      }),
+    ),
   );
   const decide = (to: GroupOutsiderStatus) => () => {
     if (current !== 'listed') {
@@ -209,7 +214,7 @@ describe('участник без основания в «Моих задача�
   });
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),

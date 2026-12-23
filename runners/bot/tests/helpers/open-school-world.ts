@@ -1,4 +1,10 @@
-import { TEST_SCHOOL } from '@o-scl/assembly';
+import { join } from 'node:path';
+import {
+  DATA_FILES,
+  TEST_SCHOOL,
+  USERS_COPY_FILE,
+  usersSource,
+} from '@o-scl/assembly';
 import { testUuid } from 'dmg-core/testing';
 import {
   type BotApiCall,
@@ -32,7 +38,7 @@ export class OpenSchoolWorld {
     tag: string,
     options: SchoolWorldOptions = {},
   ): Promise<SchoolWorld> {
-    const { world, guests, adminTelegramIds = [], dev } = options;
+    const { world, guests, adminTelegramIds = [], dev, silent } = options;
     const people = OpenSchoolWorld.persons(world);
     for (const key of Object.keys(guests ?? {})) {
       if (Object.hasOwn(people, key)) {
@@ -44,6 +50,12 @@ export class OpenSchoolWorld {
     try {
       let logger = new WorldLogger();
       let devMode: DevMode | undefined;
+      const users =
+        silent &&
+        (await OpenSchoolWorld.silentService(
+          fixtures.dbDir,
+          silent.missing.map((key) => people[key]?.uuid),
+        ));
       return await TelegramWorld.create({
         app: (ports) => {
           logger = new WorldLogger(ports.logger.records);
@@ -61,6 +73,7 @@ export class OpenSchoolWorld {
           const app = assembleTestApp(fixtures, world, {
             eventBus: ports.bus,
             clock: devMode?.clock ?? ports.clock,
+            ...(users === undefined ? {} : { users }),
           });
           return app;
         },
@@ -84,6 +97,25 @@ export class OpenSchoolWorld {
       await cleanup();
       throw error;
     }
+  }
+
+  /**
+   * Источник-сервис с закрытым портом и копией людей каталога без `missing`.
+   * Возраст копии `0`: свежая ответила бы сама, и сбоя тест не увидел бы.
+   */
+  private static async silentService(
+    dbDir: string,
+    missing: readonly (string | undefined)[],
+  ) {
+    const people: { readonly uuid: string }[] = await Bun.file(
+      join(dbDir, DATA_FILES.user),
+    ).json();
+    const copy = join(dbDir, USERS_COPY_FILE);
+    const entries = people
+      .filter(({ uuid }) => !missing.includes(uuid))
+      .map((user) => ({ user, at: 0 }));
+    await Bun.write(copy, JSON.stringify(entries));
+    return usersSource(dbDir, 'http://127.0.0.1:9', copy);
   }
 
   /** Люди мира данных по ключу — собеседники мира и персоны dev-режима. */

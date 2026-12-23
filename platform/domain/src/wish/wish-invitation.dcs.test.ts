@@ -98,9 +98,20 @@ describe('WishInvitationDcs.reachQuestion — раунд 2, о потоке и �
       }),
     ).toEqual({
       stream: { streamId: STREAM },
-      addresses: { userIds: [USER_A, USER_B] },
+      people: { userIds: [USER_A, USER_B] },
     });
   });
+});
+
+/** Ответ `user`: известные люди с номерами Telegram. */
+const known = (...people: [uuid: string, telegramId: number][]) => ({
+  users: people.map(([uuid, telegramId]) => ({
+    uuid,
+    name: 'Иван',
+    telegramId,
+    createdAt: T1,
+  })),
+  unavailable: [],
 });
 
 describe('WishInvitationDcs.invite — пригласить по ответам', () => {
@@ -110,12 +121,7 @@ describe('WishInvitationDcs.invite — пригласить по ответам'
   };
   const reach = {
     stream: { exists: true },
-    addresses: {
-      addresses: [
-        { userId: USER_A, telegramId: 42 },
-        { userId: USER_B, telegramId: 43 },
-      ],
-    },
+    people: known([USER_A, 42], [USER_B, 43]),
   };
 
   it('приглашает совпавших: событие с потоком и telegramId адресата', () => {
@@ -148,7 +154,7 @@ describe('WishInvitationDcs.invite — пригласить по ответам'
     expect(other.pullEvents()).toEqual([]);
   });
 
-  it('нет адреса — недостижимый userId (без повторов), остальные приглашены', () => {
+  it('человек неизвестен — недостижимый userId (без повторов), остальные приглашены', () => {
     const lost1 = wish('expressed', course(COURSE_A), USER_B);
     const lost2 = wish('expressed', module(OTHER_MODULE), USER_B);
     const ok1 = wish('expressed', course(COURSE_A), USER_A);
@@ -157,7 +163,7 @@ describe('WishInvitationDcs.invite — пригласить по ответам'
         match,
         {
           stream: { exists: true },
-          addresses: { addresses: [{ userId: USER_A, telegramId: 42 }] },
+          people: known([USER_A, 42]),
         },
         T1,
       ),
@@ -167,12 +173,34 @@ describe('WishInvitationDcs.invite — пригласить по ответам'
     expect(lost1.pullEvents()).toEqual([]);
   });
 
+  it('человек недоступен — отдельно от неизвестных (без повторов), остальные приглашены', () => {
+    const silent1 = wish('expressed', course(COURSE_A), USER_B);
+    const silent2 = wish('expressed', module(OTHER_MODULE), USER_B);
+    const ok1 = wish('expressed', course(COURSE_A), USER_A);
+    const res = expectOk(
+      dcs([silent1, silent2, ok1]).invite(
+        match,
+        {
+          stream: { exists: true },
+          people: { ...known([USER_A, 42]), unavailable: [USER_B] },
+        },
+        T1,
+      ),
+    );
+    expect(res).toEqual({
+      invited: [ok1],
+      unreachable: [],
+      unavailable: [USER_B],
+    });
+    expect(silent1.pullEvents()).toEqual([]);
+  });
+
   it('потока нет — никого не зовём и ничего не предупреждаем', () => {
     const w = wish('expressed', course(COURSE_A));
     const res = expectOk(
       dcs([w]).invite(match, { ...reach, stream: { exists: false } }, T1),
     );
-    expect(res).toEqual({ invited: [], unreachable: [] });
+    expect(res).toEqual({ invited: [], unreachable: [], unavailable: [] });
     expect(w.pullEvents()).toEqual([]);
   });
 });
@@ -181,7 +209,7 @@ describe('WishInvitationDcs — отсев приглашённых на это�
   const match = { courses: { courseIds: [COURSE_A] } };
   const reach = {
     stream: { exists: true },
-    addresses: { addresses: [{ userId: USER_A, telegramId: 42 }] },
+    people: known([USER_A, 42]),
   };
   const invitedTo = (streamId: string) =>
     wish('expressed', course(COURSE_A), USER_A, {
@@ -194,7 +222,7 @@ describe('WishInvitationDcs — отсев приглашённых на это�
 
     const res = expectOk(dcs([invited]).invite(match, reach, T1));
 
-    expect(res).toEqual({ invited: [], unreachable: [] });
+    expect(res).toEqual({ invited: [], unreachable: [], unavailable: [] });
     expect(invited.pullEvents()).toEqual([]);
   });
 

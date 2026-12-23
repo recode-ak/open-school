@@ -12,7 +12,7 @@
 
 ## Связи
 
-- → Зависит от: [Пользователи](../user/index.md)
+- → Зависит от: [Пользователи](../user/index.md) (внешний модуль)
 - ← Зависит от: [Курсы](../course/index.md), [Анкеты](../questionnaire/index.md), [Потоки](../stream/index.md)
 
 ## Состав
@@ -34,7 +34,7 @@
 | Узел | Описание | Свойства |
 |---|---|---|
 | [Участник по человеку](getMember.md) `getMember` | Роли платформы и личка бота человека по его uuid — для системы; записи участника нет — MEMBER_NOT_FOUND. | type: query; callers: system |
-| [Выдать роль платформы](grantRole.md) `grantRole` | Выдаёт человеку роль платформы; роль уже есть — состояние не меняется. Нет человека — USER_NOT_FOUND. | type: command; callers: user |
+| [Выдать роль платформы](grantRole.md) `grantRole` | Выдаёт человеку роль платформы; роль уже есть — состояние не меняется. Нет человека — USER_NOT_FOUND. | type: command; callers: user; personal: true |
 | [У кого закрыта личка бота](listClosedChannels.md) `listClosedChannels` | Те из переданных людей, кому бот не может написать в личку; порядок — как во входе. | type: query; callers: user |
-| [Снять роль платформы](revokeRole.md) `revokeRole` | Снимает у человека роль платформы; роли или записи участника нет — ничего не меняется. Нет человека — USER_NOT_FOUND. | type: command; callers: user |
+| [Снять роль платформы](revokeRole.md) `revokeRole` | Снимает у человека роль платформы; роли или записи участника нет — ничего не меняется. Нет человека — USER_NOT_FOUND. | type: command; callers: user; personal: true |
 | [Отметить личный канал](setDirectChannel.md) `setDirectChannel` | Записывает, можно ли писать человеку в личку бота: open — написал боту, blocked — заблокировал бота или не открыл новый бот после переезда; тот же признак состояние не меняет. | type: command; callers: user |

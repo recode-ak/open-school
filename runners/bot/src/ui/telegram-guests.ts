@@ -1,21 +1,14 @@
 import {
   MemberModuleDef,
+  type OpenSchoolSubject,
   SetDirectChannelUcDef,
 } from '@o-scl/domain/member/contract';
-import {
-  RegisterByTelegramUcDef,
-  SyncNickUcDef,
-  UserModuleDef,
-} from '@o-scl/domain/user/contract';
-import { OpenSchoolUiSetDef } from '@o-scl/ui';
-import {
-  CoreErrors,
-  type OperationRef,
-  SystemCaller,
-  UserCaller,
-} from 'dmg-core';
+import { UserCaller } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
+import { TextBuilder } from 'dmg-ui/chat-ui';
+import { Visitors } from 'open-users/connect';
 import * as v from 'valibot';
+import { OPEN_SCHOOL_BOT_UNKNOWN_PERSON } from './open-school-bot.const';
 import type {
   DirectChannelTarget,
   GuestSender,
@@ -23,13 +16,6 @@ import type {
   PrivateContact,
   TelegramGuestsSpec,
 } from './telegram-guests.types';
-
-/** Откуда регистрация: приём личных обращений бота. */
-const FROM: OperationRef = {
-  kind: 'app',
-  module: OpenSchoolUiSetDef.name,
-  name: 'telegramGuests',
-};
 
 const SenderSchema = v.looseObject({
   id: v.pipe(v.number(), v.integer()),
@@ -59,36 +45,60 @@ const UpdateSchema = v.looseObject({
   message: v.optional(SourceSchema),
   callback_query: v.optional(
     v.looseObject({
+      id: v.string(),
       from: SenderSchema,
       message: v.optional(v.looseObject({ chat: ChatSchema })),
     }),
   ),
 });
 
+/** Прочий отказ `Visitors` — исключение с кодом в `cause`. */
+const RefusalSchema = v.object({ cause: v.object({ code: v.string() }) });
+
 type ParsedUpdate = v.InferOutput<typeof UpdateSchema>;
 type ParsedSender = v.InferOutput<typeof SenderSchema>;
 
 /**
- * Личное обращение человека к боту до приёма апдейта: регистрация
- * незнакомого (от системы) и его личка (от него самого), сверка ника и
- * признака личного канала знакомого (от его имени). Группы класс не знает. Не
- * бросает: отказ или сбой — запись без данных человека; сценарии — в
- * `telegram-guests.test.ts`.
+ * Личное обращение человека к боту до приёма апдейта. Кто пришёл — `Visitors`
+ * пакета `open-users`: регистрация незнакомого и сверка ника знакомого, от
+ * системы. Своё здесь — личка: участник отмечает её от имени самого человека.
+ * Группы класс не знает. Сервис людей молчит, а в копии человека нет — ответ
+ * «попробуй позже». Не бросает: отказ или сбой — запись без данных человека;
+ * сценарии — в `telegram-guests.test.ts`.
  */
 export class TelegramGuests {
-  private readonly system = new SystemCaller(FROM);
+  private readonly visitors: Visitors<OpenSchoolSubject>;
 
-  constructor(private readonly spec: TelegramGuestsSpec) {}
+  constructor(private readonly spec: TelegramGuestsSpec) {
+    const { api, callers, logger } = spec;
+    this.visitors = new Visitors<OpenSchoolSubject>({
+      api,
+      logger,
+      subject: (user, trace) => callers.subjectOf(user, trace),
+    });
+  }
 
-  async register(update: unknown): Promise<void> {
+  /**
+   * Идти ли апдейту к приёму: `false` — человек не узнан, потому что сервис
+   * людей молчит, и обращение обработано здесь.
+   */
+  async register(update: unknown): Promise<boolean> {
     try {
       const contact = this.contactOf(update);
-      if (contact !== undefined) await this.ensure(contact);
+      return contact === undefined || (await this.ensure(contact));
     } catch (error) {
       this.spec.logger.error('TelegramGuests', 'сбой регистрации гостя', {
         error: error instanceof Error ? error.name : typeof error,
+        ...TelegramGuests.codeOf(error),
       });
+      return true;
     }
+  }
+
+  /** Код отказа, которым `Visitors` не узнал человека; текст ошибки в журнал не идёт. */
+  private static codeOf(error: unknown): { readonly code?: string } {
+    const refusal = v.safeParse(RefusalSchema, error);
+    return refusal.success ? { code: refusal.output.cause.code } : {};
   }
 
   private contactOf(update: unknown): PrivateContact | undefined {
@@ -109,6 +119,7 @@ export class TelegramGuests {
       sender: TelegramGuests.senderOf(from),
       directChannel: 'open',
       registers: true,
+      ...(press === undefined ? {} : { press: press.id }),
     };
   }
 
@@ -149,72 +160,51 @@ export class TelegramGuests {
     });
   }
 
-  private async ensure(contact: PrivateContact): Promise<void> {
-    const { sender } = contact;
-    const { caller, nick } = await this.spec.callers.recognize(
-      sender.id,
-      this.trace(),
-    );
-    if (caller instanceof UserCaller) {
-      await this.reconcile(caller, nick, contact);
-      return;
-    }
-    if (contact.registers) await this.registerNewcomer(contact);
-  }
-
   /**
-   * Незнакомый: регистрация от системы. `VERSION_CONFLICT` — его завёл
-   * параллельный вызов: команда повторяется один раз и находит того же
-   * человека; без предела повтор занял бы очередь чата. Следом личка — уже от
-   * имени человека; не записалась — он всё равно зарегистрирован, и личку
-   * допишет сверка его следующего обращения.
+   * Знакомый — ник сверен, незнакомый — заведён, если обращение регистрирует:
+   * это `Visitors`, он же повторяет регистрацию, которую обогнал другой вызов.
+   * Следом личка — уже от имени человека; не записалась — её допишет сверка
+   * следующего обращения. `false` — не узнан: сервис людей молчит.
    */
-  private async registerNewcomer(contact: PrivateContact): Promise<void> {
-    const { api, callers, logger } = this.spec;
-    const { sender } = contact;
-    const command = RegisterByTelegramUcDef.command({
-      telegramId: sender.id,
-      ...(sender.firstName !== undefined ? { name: sender.firstName } : {}),
-      ...(sender.username !== undefined ? { nick: sender.username } : {}),
-    });
-    const attempt = () =>
-      api.dispatch(UserModuleDef, command, this.system, this.trace());
-    let result = await attempt();
-    if (!result.ok && result.error.code === CoreErrors.VERSION_CONFLICT.code) {
-      result = await attempt();
-    }
-    if (!result.ok) {
-      logger.error('TelegramGuests', 'регистрация гостя отклонена', {
-        code: result.error.code,
+  private async ensure(contact: PrivateContact): Promise<boolean> {
+    const { id, firstName, username } = contact.sender;
+    const visitor = await this.visitors.byTelegram(
+      { telegramId: id, name: firstName, nick: username },
+      this.trace(),
+      { register: contact.registers },
+    );
+    if (!visitor.ok) {
+      this.spec.logger.error('TelegramGuests', 'человек не узнан', {
+        code: visitor.error.code,
       });
-      return;
+      await this.askToRetry(contact);
+      return false;
     }
-    const caller = await callers.resolve(result.value.uuid, this.trace());
+    const { caller } = visitor.value;
     if (caller instanceof UserCaller) {
       await this.syncDirectChannel(caller, contact.directChannel);
     }
+    return true;
   }
 
   /**
-   * Знакомый: ник, затем признак канала — каждый только при расхождении, от
-   * имени самого человека. Отказ одного не мешает другому. `nick` — из записи.
+   * Сообщению и нажатию — «попробуй позже», кнопка перестаёт ждать. Смене
+   * статуса бота отвечать некому: человек ничего не спрашивал.
    */
-  private async reconcile(
-    known: KnownPerson,
-    nick: string | undefined,
-    contact: PrivateContact,
-  ): Promise<void> {
-    const { username } = contact.sender;
-    if (username !== nick) {
-      const result = await this.spec.api.dispatch(
-        UserModuleDef,
-        SyncNickUcDef.command(username === undefined ? {} : { nick: username }),
-        known,
-        this.trace(),
-      );
-      if (!result.ok) this.warn(SyncNickUcDef.name, result.error.code);
-    }
-    await this.syncDirectChannel(known, contact.directChannel);
+  private async askToRetry({
+    sender,
+    registers,
+    press,
+  }: PrivateContact): Promise<void> {
+    if (!registers) return;
+    const { messenger } = this.spec;
+    const peer = String(sender.id);
+    await messenger.notify(peer, {
+      kind: 'text',
+      text: TextBuilder.of(OPEN_SCHOOL_BOT_UNKNOWN_PERSON),
+      options: [],
+    });
+    if (press !== undefined) await messenger.answer(peer, press);
   }
 
   /** Признак канала от имени самого человека — только при расхождении. */

@@ -3,7 +3,7 @@ import {
   GetSameModulesUcDef,
 } from '@o-scl/domain/course/contract';
 import { GetStreamPresenceUcDef } from '@o-scl/domain/stream/contract';
-import { GetTelegramAddressesUcDef } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
   type InvitationMatchAnswer,
   type InvitationMatchQuestion,
@@ -13,7 +13,13 @@ import {
   WishInvitationDcs,
   type WishModuleDef,
 } from '@o-scl/domain/wish';
-import { type CoreError, ok, type Result, type SystemCaller } from 'dmg-core';
+import {
+  type CoreError,
+  CoreErrors,
+  ok,
+  type Result,
+  type SystemCaller,
+} from 'dmg-core';
 import {
   type ReactionEnvelopeOf,
   ReactionFromDef,
@@ -68,6 +74,12 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
         `У желающего ${userId} нет telegramId — приглашение не отправлено`,
       );
     }
+    for (const userId of outcome.value.unavailable) {
+      this.resolve.app.logger.warn(
+        this.def.name,
+        `Желающий ${userId} недоступен: сервис людей молчит — приглашение не отправлено и не повторится`,
+      );
+    }
     return ok();
   }
 
@@ -104,7 +116,10 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
     return ok(answer);
   }
 
-  /** Раунд 2: спрашивает поток и адреса пользователей, если есть о чём. */
+  /**
+   * Раунд 2: спрашивает поток и людей, если есть о чём. Сервис людей молчит —
+   * не отказ реакции: недоступны все спрошенные.
+   */
   private async askReach(
     question: InvitationReachQuestion,
     caller: SystemCaller,
@@ -121,15 +136,21 @@ export class InviteWishersEr extends ReactionFromDef<Def, WishDeps> {
       if (!stream.ok) return stream;
       answer = { ...answer, stream: stream.value };
     }
-    if (question.addresses) {
-      const addresses = await this.call(
-        GetTelegramAddressesUcDef,
-        question.addresses,
+    if (question.people) {
+      const people = await this.call(
+        GetUsersByIdsUcDef,
+        question.people,
         caller,
         trace,
       );
-      if (!addresses.ok) return addresses;
-      answer = { ...answer, addresses: addresses.value };
+      if (people.ok) {
+        answer = { ...answer, people: people.value };
+      } else if (people.error.code === CoreErrors.SERVICE_UNAVAILABLE.code) {
+        const { userIds } = question.people;
+        answer = { ...answer, people: { users: [], unavailable: userIds } };
+      } else {
+        return people;
+      }
     }
     return ok(answer);
   }

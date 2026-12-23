@@ -6,6 +6,7 @@ import {
 } from '@o-scl/domain/course/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import { RequestQuestionnaireScreenDef } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
@@ -55,13 +56,13 @@ const kitOf = () => {
     }),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok([
-      {
+    usersFound(
+      userOf({
         uuid: APPLICANT,
         name: NAME,
         createdAt: COMPLETED_AT,
-      },
-    ]),
+      }),
+    ),
   );
   kit.ucs.answer(GetCourseUcDef, () => ok(course));
   return kit;
@@ -110,7 +111,7 @@ describe('анкета подавшего заявку — показ', () => {
   });
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),

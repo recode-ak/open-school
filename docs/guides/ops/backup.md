@@ -23,7 +23,7 @@ data/backup/
     ...
 ```
 
-Каждый снимок **самодостаточен и самоописан**. Старые снимки без
+Каждый снимок **самодостаточен и самоописан**. С `USERS_URL` людей бэкапит сервис `open-users`: `users/users-copy.json` школы — копия на сбой, а не источник людей. Старые снимки без
 `manifest.json` (в т.ч. ручные `enroll-*`, `stream-snapshot-*`) ретенция не
 трогает.
 
@@ -133,7 +133,7 @@ pm2 stop o-school-bot
 s=; for d in data/backup/20*/; do case "$d" in *-before-users-move/) s=;; *) [ -s "$d/members/members.json" ] && s="${d%/}";; esac; done; echo "снимок: ${s:-нет — остановиться}"
 bash scripts/backup.sh --verify "${s:?}"
 mkdir -p data/members && cp -n "${s:?}/members/members.json" data/members/
-bun run data:audit && pm2 start o-school-bot
+bun --env-file=.env.production run data:audit && pm2 start o-school-bot
 bun run oplog --module member --op grantRole --since <время снимка>   # и revokeRole; найденное повторить
 ```
 

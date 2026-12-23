@@ -6,6 +6,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { StudentCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
@@ -60,7 +61,7 @@ const IDLE = {
 const stubOf = () =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1, { title: 'Поток 1' })))
-    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]))
+    .answer(GetUsersByIdsUcDef, usersFound(candidateProfile()))
     .answer(GetStudentIdleUcDef, ok(IDLE));
 
 const load = (stub: ReadStub) =>
@@ -115,7 +116,7 @@ describe('lapseRecorded — данные и ссылка', () => {
 
   test('Н-4. профиля нет, поток не прочитан — без имени и названия', async () => {
     const stub = stubOf()
-      .answer(GetUsersByIdsUcDef, ok([]))
+      .answer(GetUsersByIdsUcDef, usersFound())
       .answer(GetStreamUcDef, err(CoreErrors.SERVER_INTERNAL.make()));
 
     expect(await load(stub)).toEqual(ok({ days: 34 }));

@@ -1,4 +1,4 @@
-import { GetUserUcDef, UserErrors } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, UserErrors } from '@o-scl/domain/user/contract';
 import { UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { MemberArDef, MemberView } from '../member.ar';
@@ -8,7 +8,8 @@ import { MemberRoleName, MemberState } from '../member.state';
 /**
  * Выдача роли платформы: право — модератор (`canManageRoles`), есть ли
  * такой человек — спрашивает `user` после права. Записи участника нет —
- * заводится; роль уже есть — состояние не меняется.
+ * заводится; роль уже есть — состояние не меняется. Заместителю закрыта
+ * (`personal`): он выдал бы роль себе.
  */
 export const GrantRoleUcDef = UseCaseDef.define({
   name: 'grantRole',
@@ -18,8 +19,9 @@ export const GrantRoleUcDef = UseCaseDef.define({
   type: 'command',
   aggregate: MemberArDef,
   callers: ['user'],
+  personal: true,
   policy: MemberPolicy.rules.canManageRoles,
-  calls: [GetUserUcDef],
+  calls: [GetUsersByIdsUcDef],
   input: v.object({
     userId: MemberState.entries.uuid,
     role: MemberRoleName,

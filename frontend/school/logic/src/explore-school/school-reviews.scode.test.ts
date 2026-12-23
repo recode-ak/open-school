@@ -5,6 +5,7 @@ import {
 } from '@o-scl/domain/peer-review/contract';
 import { ListStreamsUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import { SchoolReviewsScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
 import type { ScreenInstance } from 'dmg-ui';
@@ -135,12 +136,12 @@ const kitOf = (
       });
     })
     .answer(GetUsersByIdsUcDef, (call) =>
-      ok(
-        (call.input as { userIds: string[] }).userIds.flatMap((id) => {
+      usersFound(
+        ...(call.input as { userIds: string[] }).userIds.flatMap((id) => {
           const name = names[id];
           return name === undefined
             ? []
-            : [{ uuid: id, name, createdAt: STARTED }];
+            : [userOf({ uuid: id, name, createdAt: STARTED })];
         }),
       ),
     );

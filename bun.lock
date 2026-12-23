@@ -97,15 +97,6 @@
         "valibot": "^1.0.0",
       },
     },
-    "backend/user": {
-      "name": "@o-scl/be-user",
-      "version": "0.1.0",
-      "dependencies": {
-        "@o-scl/domain": "workspace:*",
-        "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.30.0",
-        "valibot": "^1.0.0",
-      },
-    },
     "backend/wish": {
       "name": "@o-scl/be-wish",
       "version": "0.1.0",
@@ -356,6 +347,7 @@
       "dependencies": {
         "@o-scl/kernel": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.30.0",
+        "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.1",
         "valibot": "^1.0.0",
       },
     },
@@ -388,11 +380,11 @@
         "@o-scl/be-questionnaire": "workspace:*",
         "@o-scl/be-stream": "workspace:*",
         "@o-scl/be-task": "workspace:*",
-        "@o-scl/be-user": "workspace:*",
         "@o-scl/be-wish": "workspace:*",
         "@o-scl/domain": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.30.0",
+        "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.1",
         "valibot": "^1.0.0",
       },
     },
@@ -429,6 +421,7 @@
         "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.55.0",
         "grammy": "^1.41.1",
         "markdown-to-telegram": "^0.0.7",
+        "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.1",
         "valibot": "^1.5.0",
       },
     },
@@ -481,8 +474,6 @@
     "@o-scl/be-stream": ["@o-scl/be-stream@workspace:backend/stream"],
 
     "@o-scl/be-task": ["@o-scl/be-task@workspace:backend/task"],
-
-    "@o-scl/be-user": ["@o-scl/be-user@workspace:backend/user"],
 
     "@o-scl/be-wish": ["@o-scl/be-wish@workspace:backend/wish"],
 
@@ -751,6 +742,8 @@
     "node-fetch": ["node-fetch@2.7.0", "", { "dependencies": { "whatwg-url": "^5.0.0" }, "peerDependencies": { "encoding": "^0.1.0" }, "optionalPeers": ["encoding"] }, "sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A=="],
 
     "nth-check": ["nth-check@2.1.1", "", { "dependencies": { "boolbase": "^1.0.0" } }, "sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w=="],
+
+    "open-users": ["open-users@git+ssh://git@github.com/recode-ak/open-users.git#1ba865239cbbee828212eb1dd8bdd7e8a2b74150", { "peerDependencies": { "dmg-core": ">=0.30.0", "valibot": "^1.5.0" } }, "1ba865239cbbee828212eb1dd8bdd7e8a2b74150"],
 
     "openai": ["openai@6.49.0", "", { "peerDependencies": { "@aws-sdk/credential-provider-node": ">=3.972.0 <4", "@smithy/hash-node": ">=4.3.0 <5", "@smithy/signature-v4": ">=5.4.0 <6", "ws": "^8.18.0", "zod": "^3.25 || ^4.0" }, "optionalPeers": ["@aws-sdk/credential-provider-node", "@smithy/hash-node", "@smithy/signature-v4", "ws", "zod"] }, "sha512-aYCc0C6L864eR6WSYIwQGyXriw/nIyZx0ObvhzOEVuk0zoBDpynjSbrionWI7q65B5H8jJX0DXR9snEzM6bfPg=="],
 

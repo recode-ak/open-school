@@ -3,12 +3,9 @@ import {
   GetStreamUcDef,
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import type { WishState } from '@o-scl/domain/wish/testing';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { StreamInviteScreenDef } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -18,9 +15,9 @@ import {
   START,
   STREAM_ID,
   STREAM_TITLE,
-  serveNicks,
   streamOf,
   userOf,
+  withNicks,
 } from '../courses-invites.test-kit';
 import { COMMUNITY_URL, CoursesTestSet } from '../courses-test-set.test-kit';
 import {
@@ -51,8 +48,8 @@ const trace = requestTrace('r-act');
 type Options = {
   readonly stream?: Partial<StreamWithRights>;
   /** Профили по `getUsersByIds`; по умолчанию — ментор. */
-  readonly users?: readonly UserPublicView[];
-  /** Ники по `getTelegramNicks`; по умолчанию — у ментора есть. */
+  readonly users?: readonly UserView[];
+  /** Ники людей; по умолчанию — у ментора есть. */
   readonly nicks?: Readonly<Record<string, string>>;
   readonly wishes?: WishState[];
 };
@@ -66,8 +63,7 @@ const kitOf = ({
 }: Options = {}) => {
   const kit = new RuntimeKit(CoursesTestSet.codes());
   kit.ucs.answer(GetStreamUcDef, ok(streamOf(stream)));
-  kit.ucs.answer(GetUsersByIdsUcDef, ok([...users]));
-  serveNicks(kit, nicks);
+  kit.ucs.answer(GetUsersByIdsUcDef, usersFound(...withNicks(users, nicks)));
   serveCourse(kit);
   serveModule(kit);
   serveWishes(kit, wishes);
@@ -136,9 +132,6 @@ describe('приглашение — данные', () => {
     expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
       { userIds: [MENTOR_ID] },
     ]);
-    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
-      { userIds: [MENTOR_ID] },
-    ]);
     expect(callsOf(kit, 'getModule')).toEqual([]);
   });
 
@@ -187,24 +180,6 @@ describe('приглашение — данные', () => {
 
     expect(screen.view().status).toBe('ready');
     expect('mentor' in (screen.view().data as object)).toBe(false);
-  });
-});
-
-describe('приглашение — ник ментора из Telegram', () => {
-  test('отказ getTelegramNicks — ментор без ника: экран открыт, кнопка группы видна', async () => {
-    const kit = kitOf();
-    kit.ucs.answer(
-      GetTelegramNicksUcDef,
-      refuse(CoreErrors.SERVER_INTERNAL.make()),
-    );
-
-    const screen = await open(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(screen.view().data).toHaveProperty('mentor.person.name');
-    expect(screen.view().data).not.toHaveProperty('mentor.person.nick');
-    expect(actionOf(screen, 'community')).toBeDefined();
-    expect(kit.faults).toEqual([]);
   });
 });
 

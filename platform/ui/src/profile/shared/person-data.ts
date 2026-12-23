@@ -43,6 +43,12 @@ export const PERSON_EXAMPLE_COMMUNITY = 'https://t.me/+communityInvite';
 /** Человек в строке экрана. */
 export type PersonVo = v.InferOutput<typeof PersonVo>;
 
+/** Человек без ника — экранам, где его только называют; связь — в его профиле. */
+export const NamedPersonVo = v.omit(PersonVo, ['nick']);
+
+/** Человек без ника. */
+export type NamedPersonVo = v.InferOutput<typeof NamedPersonVo>;
+
 /**
  * Человек и адрес сообщества школы — то, с чем строится связь с ним
  * (`ContactLinks`): ник — ссылка, без ника — группа сообщества. Входные

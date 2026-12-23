@@ -4,7 +4,7 @@ import {
   type WindowMiss,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import type { ReviewWindowClosedNotificationDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
@@ -62,10 +62,8 @@ export class ReviewWindowClosedNotificationCode extends NotificationCode<Note> {
   ): Promise<Missing> {
     const { role, subjectId, written, total } = miss;
     if (role === 'subject') return { role, written, total };
-    const users = await read(GetUsersByIdsUcDef, { userIds: [subjectId] });
-    const name =
-      (users.ok ? users.value.find((one) => one.uuid === subjectId) : undefined)
-        ?.name ?? NO_NAME;
+    const people = await People.readOrNone(read, [subjectId]);
+    const name = people.nameOf(subjectId) ?? NO_NAME;
     return { role, name };
   }
 }

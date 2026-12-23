@@ -187,7 +187,7 @@ describe('world-kit: каркас и базовые инварианты', () =>
       );
     });
 
-    it('модератор и автор — роли участника; прочим записи участника нет, у человека ролей нет', () => {
+    it('запись участника — каждому: модератор и автор — его роли; у человека ролей нет', () => {
       const { users, members } = buildWorldState({
         anchorDate: anchor,
         persons: [
@@ -212,9 +212,9 @@ describe('world-kit: каркас и базовые инварианты', () =>
       expect(users.some((user) => 'roles' in user || 'admin' in user)).toBe(
         false,
       );
-      const rolesOf = [['MODERATOR', 'AUTHOR'], ['AUTHOR'], ['MODERATOR']];
+      const rolesOf = [['MODERATOR', 'AUTHOR'], ['AUTHOR'], ['MODERATOR'], []];
       expect(members).toEqual(
-        users.slice(0, 3).map(({ uuid, createdAt }, index) => ({
+        users.map(({ uuid, createdAt }, index) => ({
           uuid,
           roles: rolesOf[index],
           createdAt,

@@ -1,17 +1,13 @@
 import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { TasksTestSet, TEST_CASE_KIND } from './tasks-test-set.test-kit';
 
-// Мир тестов кода «Моих задач»: что отвечают `listMyTasks`, `getUsersByIds`,
-// `getTelegramNicks` и `listClosedChannels` (ники людей и закрытые лички —
-// отдельно от профилей).
+// Мир тестов кода «Моих задач»: что отвечают `listMyTasks`, `getUsersByIds`
+// (человек с ником) и `listClosedChannels` (закрытые лички — отдельно от людей).
 // Задачи мир отдаёт в том порядке, в каком их отдаёт домен (давние первыми),
 // страницу сужает так же, как домен (`MyTasksDqs`: за краем — последняя,
 // пусто — 0); правила порядка и сужения держат тесты домена. Карточку дела
@@ -66,12 +62,16 @@ export type CaseSeed = {
 
 const T0 = Date.UTC(2026, 7, 26, 10);
 
-/** Профиль человека мира: так его отдаёт `getUsersByIds`; ник и личка — отдельно. */
-const profileOf = (who: Person): UserPublicView => ({
-  uuid: who.userId,
-  name: who.name,
-  createdAt: T0,
-});
+/** Человек мира: так его отдаёт `getUsersByIds`; личка — отдельно. */
+const profileOf = (who: Person): UserView => {
+  const nick = NICKS[who.userId];
+  return userOf({
+    uuid: who.userId,
+    name: who.name,
+    createdAt: T0,
+    ...(nick === undefined ? {} : { nick }),
+  });
+};
 
 /** Ники людей мира по uuid: есть у обоих. */
 const NICKS: Readonly<Record<string, string>> = {
@@ -139,8 +139,8 @@ export class TasksWorld {
     kit.ucs.answer(ListMyTasksUcDef, (call) => this.page(call));
     kit.ucs.answer(GetUsersByIdsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
-      return ok(
-        [...this.people]
+      return usersFound(
+        ...[...this.people]
           .filter((who) => ids.includes(who.userId))
           .map((who) => profileOf(who)),
       );
@@ -148,15 +148,6 @@ export class TasksWorld {
     kit.ucs.answer(ListClosedChannelsUcDef, (call) => {
       const ids = (call.input as { userIds: readonly string[] }).userIds;
       return ok({ userIds: ids.filter((id) => this.closedChannels.has(id)) });
-    });
-    kit.ucs.answer(GetTelegramNicksUcDef, (call) => {
-      const ids = (call.input as { userIds: readonly string[] }).userIds;
-      return ok({
-        nicks: ids.flatMap((userId) => {
-          const nick = NICKS[userId];
-          return nick === undefined ? [] : [{ userId, nick }];
-        }),
-      });
     });
     return kit;
   }

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { ok } from 'dmg-core';
+import { MemoryLogger, testUuid } from 'dmg-core/testing';
 import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../../tests/worlds';
 import { SchoolOrganizers } from './school-organizers';
@@ -49,6 +51,7 @@ describe('SchoolOrganizers', () => {
         channel: CHANNEL,
       }),
       channel: CHANNEL,
+      logger: new MemoryLogger(),
     });
   };
 
@@ -73,6 +76,29 @@ describe('SchoolOrganizers', () => {
     expect(await organizers.peers()).toEqual([]);
   });
 
+  test('номер организатора не прочитан — он пропущен с error без данных, остальные остались', async () => {
+    const [silent, known] = [testUuid(1), testUuid(2)];
+    const logger = new MemoryLogger();
+    const organizers = new SchoolOrganizers({
+      api: {
+        dispatch: async () =>
+          ok([{ userId: silent }, { userId: known }]) as never,
+      },
+      people: {
+        peerOf: async (uuid) => {
+          if (uuid === silent) throw new TypeError(`чтение ${uuid} недоступно`);
+          return String(ORGANIZER_TG);
+        },
+      },
+      channel: CHANNEL,
+      logger,
+    });
+
+    expect(await organizers.peers()).toEqual([String(ORGANIZER_TG)]);
+    expect(logger.records.map((r) => r.level)).toEqual(['error']);
+    expect(JSON.stringify(logger.records)).not.toContain(silent);
+  });
+
   test('запрос списка отклонён — пусто, без броска', async () => {
     const dispatch = mock<SchoolOrganizersSpec['api']['dispatch']>(
       async () =>
@@ -85,6 +111,7 @@ describe('SchoolOrganizers', () => {
       api: { dispatch },
       people: { peerOf: async () => String(ORGANIZER_TG) },
       channel: CHANNEL,
+      logger: new MemoryLogger(),
     });
 
     expect(await organizers.peers()).toEqual([]);

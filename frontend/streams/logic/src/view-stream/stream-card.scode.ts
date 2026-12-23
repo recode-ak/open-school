@@ -10,14 +10,7 @@ import {
   ListEnrollmentRequestsUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import {
-  CardGuard,
-  ProfilePerson,
-  StreamStatusMarks,
-  TelegramNicks,
-  Visible,
-} from '@o-scl/fe-app';
+import { CardGuard, People, StreamStatusMarks, Visible } from '@o-scl/fe-app';
 import {
   EnrollmentRequestsScreenDef,
   MentorStreamsScreenDef,
@@ -48,7 +41,6 @@ import { ReturnLeft } from '../shared/return-left';
 import type { StreamsSubject } from '../shared/streams-subject';
 import { CompleteBlockedText } from './complete-blocked-text';
 import type { CompletionBlockers } from './complete-blocked-text.types';
-import { MemberNames } from './member-names';
 
 type Card = typeof StreamCardScreenDef;
 
@@ -113,11 +105,11 @@ const blockedOnPress = (
  * Недоступное человеку скрыто; правка потока — отдельный экран `streamEdit`.
  * Заявки читаются только при `canDecideRequests`: их число — на кнопке
  * «📨 Заявки», отказ чтения прячет только её. «Ментор» открывает профиль
- * ментора и скрыт, пока тот не прочитан; ник ментора — `TelegramNicks`
+ * ментора и скрыт, пока тот не прочитан; ник ментора — вместе с ним, `People`
  * (отказ — без ника). «Завершить» вправе завершить,
  * пока кто-то мешает (`completionBlockers` из `getStream`), отключена с
  * причиной `CompleteBlockedText`; имена — словарь «студент → имя» всех
- * студентов потока (`MemberNames`, пачками по 100), ментор — своим чтением
+ * студентов потока (`People`, одним чтением), ментор — своим чтением
  * в один id; отказ завершения после
  * нажатия — заметка с той же причиной по свежему составу из отказа.
  * Своя ушедшая запись идущего или закрытого потока — `left` (как ушёл,
@@ -265,22 +257,21 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const members = await read(GetStreamMembersUcDef, {
       streamId: params.streamId,
     });
-    const mentorIds = [value.mentorId];
-    const [mentor, nicks] = await Promise.all([
-      read(GetUsersByIdsUcDef, { userIds: mentorIds }),
-      TelegramNicks.read(read, mentorIds),
-    ]);
-    // Имена всех студентов — только вправе завершить, пачками по 100 (порог
-    // `getUsersByIds`): по ним причина «Поток пока не завершить» и отказ
-    // после нажатия (решение П-3 брифа Ф2). Ментор — своим чтением: словарь
-    // его не задевает.
-    const memberNames =
+    // Два чтения: ментор — отдельно от имён студентов, чтобы отказ имён не
+    // снимал его с карточки.
+    const mentors = await People.readOrNone(read, [value.mentorId]);
+    const mentor = mentors.contactOf(value.mentorId);
+    // Имена всех студентов — только вправе завершить: по ним причина «Поток
+    // пока не завершить» и отказ после нажатия (решение П-3 брифа Ф2).
+    const studentIds =
       value.canComplete && members.ok
-        ? await MemberNames.read(
-            read,
-            (members.value?.students ?? []).map((student) => student.userId),
-          )
+        ? (members.value?.students ?? []).map((student) => student.userId)
         : [];
+    const students = await People.readOrNone(read, studentIds);
+    const memberNames = studentIds.flatMap((userId) => {
+      const name = students.nameOf(userId);
+      return name === undefined ? [] : [{ userId, name }];
+    });
     const module = await read(GetModuleUcDef, { moduleId: value.moduleId });
     const facts = await read(ListScopeFactsUcDef, { scopeId: params.streamId });
     const own = await read(GetStudentInStreamUcDef, {
@@ -293,7 +284,6 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       : undefined;
     const enrollmentKey = key?.ok ? key.value.enrollmentKey : undefined;
 
-    const mentorUser = mentor.ok ? mentor.value[0] : undefined;
     // Уход доступен только за своей живой записью этого потока: её id едет в данные.
     const activeStudentId =
       own.ok && own.value.student?.inProgress
@@ -333,11 +323,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     return ok({
       title: value.title,
       description: value.description,
-      ...(mentorUser === undefined
-        ? {}
-        : {
-            mentor: ProfilePerson.of(mentorUser, nicks.of(mentorUser.uuid)),
-          }),
+      ...(mentor === undefined ? {} : { mentor }),
       startDate: value.startDate,
       ...(value.venue === undefined ? {} : { venue: value.venue }),
       studentsCount: members.ok ? (members.value?.students.length ?? 0) : 0,

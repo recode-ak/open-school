@@ -1,6 +1,6 @@
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import { People } from '@o-scl/fe-app';
 import type { RequestQuestionnaireScreenDef } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok, type Result } from 'dmg-core';
 import { type DataOf, type LoadContext, ScreenCode } from 'dmg-ui';
@@ -32,10 +32,8 @@ export class RequestQuestionnaireScreenCode extends ScreenCode<Screen> {
         : answers;
     }
     const { userId, questionnaire } = answers.value;
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const name =
-      (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
-        ?.name ?? NO_NAME;
+    const people = await People.readOrNone(read, [userId]);
+    const name = people.nameOf(userId) ?? NO_NAME;
     if (questionnaire === undefined) return ok({ state: 'none', name });
     const course = await read(GetCourseUcDef, {
       courseId: questionnaire.courseId,

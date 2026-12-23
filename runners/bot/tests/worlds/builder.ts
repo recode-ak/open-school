@@ -122,15 +122,15 @@ export function buildWorldState(
     const roles: MemberRole[] = [];
     if (p.moderator) roles.push('MODERATOR');
     if (p.author) roles.push('AUTHOR');
-    if (roles.length > 0) {
-      members.push({
-        uuid,
-        roles,
-        createdAt,
-        updatedAt: createdAt,
-        version: 0,
-      });
-    }
+    // Каждому, и без роли: каждый человек мира писал боту. Без записи участника
+    // сторож группы принял бы его за человека без аккаунта.
+    members.push({
+      uuid,
+      roles,
+      createdAt,
+      updatedAt: createdAt,
+      version: 0,
+    });
 
     return user;
   });

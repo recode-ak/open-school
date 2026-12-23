@@ -1,13 +1,21 @@
 import { describe, expect, test } from 'bun:test';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { TimeZoneScreenDef } from '@o-scl/ui';
+import { CoreErrors, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { SCHOOL_TIME_ZONE } from '../profile-test-set.test-kit';
-import { OWNER, ProfileWorld, subjectContext } from '../profile-world.test-kit';
+import {
+  OWNER,
+  ProfileWorld,
+  refuse,
+  subjectContext,
+} from '../profile-world.test-kit';
 import { TimeZoneChoices } from '../time-zone-choices';
 
-// Код экрана «Часовой пояс»: зона человека из его записи (`getMyAccount`:
-// своя запись по субъекту) и список городов `TimeZoneChoices.rows` — строки выбора с
+// Код экрана «Часовой пояс»: зона человека из его записи (`getUsersByIds`
+// по субъекту) и список городов `TimeZoneChoices.rows` — строки выбора с
 // отметкой текущей. Зоны нет — в данных только список; зона вне списка
 // показывается своим именем, ни одна строка не отмечена. Выбор строки (`pick`)
 // и текст с зоной (`write`) зовут `setTimeZone` и остаются на этом экране: он
@@ -63,8 +71,8 @@ describe('часовой пояс — данные', () => {
 
     const screen = await open(kit);
 
-    expect(callsOf(kit, 'getMyAccount').map((call) => call.input)).toEqual([
-      {},
+    expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
+      { userIds: [OWNER] },
     ]);
     const data = dataOf(screen);
     expect(data).toMatchObject({
@@ -127,6 +135,32 @@ describe('часовой пояс — данные', () => {
       zoneOffset: 'UTC+4',
     });
     expect(data.zones.some((zone) => zone.current)).toBe(false);
+  });
+});
+
+describe('часовой пояс — отказ экрана', () => {
+  test.each([
+    ['человека нет', usersFound(), 'USER_NOT_FOUND'],
+    [
+      'человек недоступен',
+      ok({ users: [], unavailable: [OWNER] }),
+      'SERVICE_UNAVAILABLE',
+    ],
+    [
+      'чтение отказало',
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+      'SERVER_INTERNAL',
+    ],
+  ] as const)('%s', async (_title, answer, code) => {
+    const kit = new ProfileWorld().kit();
+    kit.ucs.answer(GetUsersByIdsUcDef, answer);
+
+    const screen = await open(kit);
+
+    expect(screen.view()).toMatchObject({
+      status: 'refused',
+      refusal: { code },
+    });
   });
 });
 

@@ -6,6 +6,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { userOf, usersFound } from '@o-scl/fe-app/testing';
 import { KeepTermScreenDef } from '@o-scl/ui';
 import { CoreErrors, type DomainError, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
@@ -98,13 +99,13 @@ const kitOf = () => {
     ),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok([
-      {
+    usersFound(
+      userOf({
         uuid: STUDENT,
         name: NAME,
         createdAt: UNTIL,
-      },
-    ]),
+      }),
+    ),
   );
   kit.ucs.answer(KeepStudentUcDef, ({ input }) => {
     kept = true;
@@ -238,7 +239,7 @@ describe('экран «⏰ Напомнить позже» — дело ждёт
   );
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),

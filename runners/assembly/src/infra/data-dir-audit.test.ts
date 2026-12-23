@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { TempDir } from 'dmg-core/testing';
+import { usersSource } from '../users-source';
 import { DataDirAudit } from './data-dir-audit';
 
 let tmp: TempDir;
@@ -30,6 +31,7 @@ const copyFixtures = () => {
 
 const USERS = 'users/users.json';
 const MEMBERS = 'members/members.json';
+const SERVICE = 'http://127.0.0.1:9';
 
 const PERSON = {
   uuid: '550e8400-e29b-41d4-a716-446655440001',
@@ -38,6 +40,10 @@ const PERSON = {
   createdAt: 1778676960000,
 };
 const OLD = { ...PERSON, roles: ['ADMIN'] };
+
+/** Аудит каталога; `usersUrl` — люди в сервисе. */
+const auditOf = (usersUrl?: string, dbDir = tmp.path) =>
+  new DataDirAudit(dbDir, usersSource(dbDir, usersUrl));
 
 /** Каталог с этими файлами: содержимое — текстом. */
 const writeFiles = (files: Readonly<Record<string, string>>) => {
@@ -51,9 +57,12 @@ describe('DataDirAudit: годен ли каталог', () => {
   const people = (...rows: object[]) => JSON.stringify(rows);
 
   /** Находки каталога: вид и файл. */
-  const findings = async (files: Readonly<Record<string, string>>) => {
+  const findings = async (
+    files: Readonly<Record<string, string>>,
+    usersUrl?: string,
+  ) => {
     writeFiles(files);
-    const { ok, issues } = await new DataDirAudit(tmp.path).run();
+    const { ok, issues } = await auditOf(usersUrl).run();
     expect(ok).toBe(issues.length === 0);
     return issues.map(({ kind, file }) => `${kind} ${file}`);
   };
@@ -114,7 +123,7 @@ describe('DataDirAudit: годен ли каталог', () => {
   test('прежние записи — одной находкой, с числом', async () => {
     writeFiles({ [USERS]: people(OLD, PERSON, OLD), [MEMBERS]: '[]' });
 
-    const { issues } = await new DataDirAudit(tmp.path).run();
+    const { issues } = await auditOf().run();
 
     expect(issues).toEqual([
       {
@@ -125,13 +134,87 @@ describe('DataDirAudit: годен ли каталог', () => {
       },
     ]);
   });
+
+  test.each([
+    {
+      title: 'один номер Telegram у двоих',
+      twin: { uuid: '550e8400-e29b-41d4-a716-446655440009' },
+      message: 'номер Telegram — тот же, что у записи 0',
+    },
+    {
+      title: 'один uuid у двоих',
+      twin: { telegramId: 987654321 },
+      message: 'uuid — тот же, что у записи 0',
+    },
+  ])('$title — ошибка без самого номера', async ({ twin, message }) => {
+    const other = {
+      ...PERSON,
+      uuid: '550e8400-e29b-41d4-a716-446655440008',
+      telegramId: 5,
+    };
+    writeFiles({
+      [USERS]: people(PERSON, other, { ...PERSON, ...twin }),
+      [MEMBERS]: '[]',
+    });
+
+    const { ok, issues } = await auditOf().run();
+
+    expect(ok).toBe(false);
+    expect(issues).toEqual([{ kind: 'twins', file: USERS, index: 2, message }]);
+  });
+
+  test('лишнее поле у человека — ошибка: open-users такой файл не читает', async () => {
+    writeFiles({
+      [USERS]: people({ ...PERSON, directChannel: 'open' }),
+      [MEMBERS]: '[]',
+    });
+
+    expect((await auditOf().run()).issues).toEqual([
+      {
+        kind: 'invalid',
+        file: USERS,
+        index: 0,
+        uuid: PERSON.uuid,
+        message: 'лишние поля: directChannel',
+      },
+    ]);
+  });
+
+  test('записи не по схеме — по одной находке: ни лишних полей, ни двойников по пустому номеру', async () => {
+    const { telegramId: _, ...numberless } = PERSON;
+    writeFiles({
+      [USERS]: people(
+        { ...numberless, directChannel: 'open' },
+        { ...numberless, uuid: '550e8400-e29b-41d4-a716-446655440008' },
+      ),
+      [MEMBERS]: '[]',
+    });
+
+    const { issues } = await auditOf().run();
+
+    expect(issues.map(({ kind, index }) => `${kind} ${index}`)).toEqual([
+      'invalid 0',
+      'invalid 1',
+    ]);
+  });
+
+  test.each<{ title: string; files: Readonly<Record<string, string>> }>([
+    { title: 'нет', files: {} },
+    { title: 'лежит прежний', files: { [USERS]: people(OLD) } },
+  ])('люди в сервисе, файла людей $title — годен', async ({ files }) => {
+    expect(await findings({ ...files, [MEMBERS]: '[]' }, SERVICE)).toEqual([]);
+  });
+
+  test('люди в сервисе — участники по-прежнему обязательны', async () => {
+    expect(await findings({}, SERVICE)).toEqual([`missing ${MEMBERS}`]);
+  });
 });
 
 describe('DataDirAudit', () => {
   test('валидная копия фикстур — 0 ошибок, по файлам число записей', async () => {
     copyFixtures();
 
-    const report = await new DataDirAudit(tmp.path).run();
+    const report = await auditOf().run();
 
     expect(report.issues).toEqual([]);
     expect(report.ok).toBe(true);
@@ -155,7 +238,7 @@ describe('DataDirAudit', () => {
     broken.telegramId = 'не число';
     writeFileSync(path, JSON.stringify(users));
 
-    const report = await new DataDirAudit(tmp.path).run();
+    const report = await auditOf().run();
 
     expect(report.ok).toBe(false);
     expect(report.issues).toHaveLength(1);
@@ -169,12 +252,16 @@ describe('DataDirAudit', () => {
   });
 
   test('каталога нет — все файлы missing, ошибка только об обязательных', async () => {
-    const report = await new DataDirAudit(tmp.file('опечатка')).run();
+    const report = await auditOf(undefined, tmp.file('опечатка')).run();
 
     expect(report.ok).toBe(false);
     expect(report.files.every((f) => f.missing && f.records === 0)).toBe(true);
     expect(report.issues).toEqual([
-      { kind: 'missing', file: USERS, message: 'нет файла' },
+      {
+        kind: 'missing',
+        file: USERS,
+        message: 'нет файла; люди в сервисе — задай USERS_URL',
+      },
       { kind: 'missing', file: MEMBERS, message: 'нет файла' },
     ]);
   });
@@ -183,7 +270,7 @@ describe('DataDirAudit', () => {
     copyFixtures();
     writeFileSync(tmp.file('wish/wishes.json'), '{ не json');
 
-    const report = await new DataDirAudit(tmp.path).run();
+    const report = await auditOf().run();
 
     expect(report.ok).toBe(false);
     expect(report.issues.map((i) => i.file)).toEqual(['wish/wishes.json']);
@@ -193,7 +280,7 @@ describe('DataDirAudit', () => {
     copyFixtures();
     const before = readFileSync(tmp.file('users/users.json'), 'utf8');
 
-    await new DataDirAudit(tmp.path).run();
+    await auditOf().run();
 
     expect(readFileSync(tmp.file('users/users.json'), 'utf8')).toBe(before);
   });

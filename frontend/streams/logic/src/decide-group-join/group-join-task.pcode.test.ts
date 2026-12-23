@@ -7,7 +7,7 @@ import {
   STREAM_TASK_KINDS,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { TaskCaseHost } from '@o-scl/fe-app/testing';
+import { TaskCaseHost, userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
   MentoringUiModuleDef,
@@ -67,16 +67,16 @@ const kitOf = ({
     ok({ userId: APPLICANT, status: current, requestedAt: REQUESTED_AT }),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok(
-      profile
+    usersFound(
+      ...(profile
         ? [
-            {
+            userOf({
               uuid: APPLICANT,
               name: NAME,
               createdAt: REQUESTED_AT,
-            },
+            }),
           ]
-        : [],
+        : []),
     ),
   );
   const decide = (to: Status) => () => {
@@ -204,7 +204,7 @@ describe('заявка в группу в «Моих задачах» — пок
   });
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: refuse(CoreErrors.SERVER_INTERNAL.make()),

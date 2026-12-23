@@ -8,7 +8,7 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StudyProgressScreenDef } from '../../learning/shared/study-progress.screen';
-import { PersonVo } from '../../profile/shared/person-data';
+import { NamedPersonVo } from '../../profile/shared/person-data';
 import { ProfileScreenDef } from '../../profile/view-profile/profile.screen';
 
 /** Поток примеров: поток хаба. */
@@ -155,7 +155,7 @@ export const StudentHistoryScreenDef = ScreenDef.define({
   data: v.object({
     streamTitle: v.pipe(v.string(), v.description('Название потока')),
     person: v.pipe(
-      v.optional(PersonVo),
+      v.optional(NamedPersonVo),
       v.description('Студент; профиль не найден — поля нет'),
     ),
     steps: v.pipe(

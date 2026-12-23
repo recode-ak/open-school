@@ -30,11 +30,7 @@ export function openSchoolSubject({
   if (moderator) roles.push('MODERATOR');
   if (author) roles.push('AUTHOR');
   return OpenSchoolSubject.of({
-    account: {
-      name: 'Иван',
-      ...person,
-      createdAt: 0,
-    },
+    account: { name: 'Иван', ...person },
     member: {
       uuid: person.uuid,
       roles,

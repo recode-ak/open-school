@@ -15,7 +15,7 @@
 ## Связи
 
 - → Уведомляется событием: [Желание подтверждено](../../open-school/wish/events.md#wish/confirmed)
-- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Курс](../../open-school/course/getCourse.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - → Получатели из UC: [Менторы курса](../../open-school/stream/listCourseMentors.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 

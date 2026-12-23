@@ -6,10 +6,7 @@ import {
   ReinstateStudentUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -51,15 +48,15 @@ const PENDING = { ...WAITING, progress: { completed: 7, total: 20 } } as const;
  * Просьба ушедшего вернуться — из «📨 Заявки» карточки потока: те же
  * сведения и решения, что у дела «Моих задач» (spec SC-5 п. 5). Просьба — из
  * `ListEnrollmentRequestsUcDef` (нет в списке — решена; там же день ухода и
- * прошлый отказ — чтение ментора), имя — `GetUsersByIdsUcDef`, ник —
- * `GetTelegramNicksUcDef`, как ушёл и прогресс — `GetStudentProgressUcDef`. Не-ментору экран закрыт отказом
+ * прошлый отказ — чтение ментора), имя и ник —
+ * `GetUsersByIdsUcDef`, как ушёл и прогресс — `GetStudentProgressUcDef`. Не-ментору экран закрыт отказом
  * чтения. Параметры адреса недоверены.
  */
 export const ReturnRequestScreenDef = ScreenDef.define({
   name: 'returnRequest',
   label: '↩️ Просьба вернуться',
   description:
-    'Просьба ушедшего вернуться в идущий поток: кто, как и когда ушёл, прошлый отказ, прогресс, сколько ждёт; «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль»; решённая просьба показывает итог. Отказ чтения ника — экран как без ника.',
+    'Просьба ушедшего вернуться в идущий поток: кто, как и когда ушёл, прошлый отказ, прогресс, сколько ждёт; «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль»; решённая просьба показывает итог. Отказ чтения человека — экран без него.',
   hint: 'Реши, вернуть ли человека в поток',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -69,7 +66,6 @@ export const ReturnRequestScreenDef = ScreenDef.define({
     GetStreamUcDef,
     ListEnrollmentRequestsUcDef,
     GetUsersByIdsUcDef,
-    GetTelegramNicksUcDef,
     GetStudentProgressUcDef,
   ],
   data: v.object({

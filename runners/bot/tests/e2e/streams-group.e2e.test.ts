@@ -602,10 +602,9 @@ describe('группа студентов: человек без аккаунт�
 
   /** Человек с аккаунтом: бот его создаёт только по личному обращению. */
   const hasAccount = async (tg: number) =>
-    (await world.core.app.callers.resolveByTelegramId(
-      tg,
-      testTrace(),
-    )) instanceof UserCaller;
+    expectOk(
+      await world.core.app.callers.resolveByTelegramId(tg, testTrace()),
+    ) instanceof UserCaller;
 
   /** Контроль: зарегистрированный посторонний вступил — организатору прежнее «вошёл без основания». */
   const controlOutsider = async () => {

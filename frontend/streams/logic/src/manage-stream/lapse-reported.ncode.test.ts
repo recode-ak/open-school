@@ -6,6 +6,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { ProfileScreenDef } from '@o-scl/ui';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
@@ -57,7 +58,7 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
 const stubOf = () =>
   new ReadStub()
     .answer(GetStreamUcDef, ok(streamOf(1, { title: 'Поток 1' })))
-    .answer(GetUsersByIdsUcDef, ok([candidateProfile()]))
+    .answer(GetUsersByIdsUcDef, usersFound(candidateProfile()))
     .answer(GetStudentIdleUcDef, ok(idleOf()));
 
 const load = (stub: ReadStub) =>
@@ -82,7 +83,7 @@ describe('lapseReported — данные и ссылка', () => {
   });
 
   test.each([
-    { when: 'профиля нет', answer: ok([]) },
+    { when: 'профиля нет', answer: usersFound() },
     {
       when: 'отказ чтения профилей',
       answer: err(CoreErrors.SERVER_INTERNAL.make()),

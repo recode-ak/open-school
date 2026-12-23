@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Рассылка «бот переехал» старым ботом всем пользователям (D-DEBT-38): новый
+ * Рассылка «бот переехал» старым ботом всем участникам (D-DEBT-38): новый
  * бот первым писать не может. Порядок — студенты, начавшие или заполнившие
  * анкету, остальные; кто заблокировал бота, — пропуск и счёт.
  *
@@ -14,20 +14,25 @@
  *   … --send --from 120   # продолжить с позиции после обрыва или остановки
  *
  * Окружение: `OLD_BOT_TOKEN` (шлёт он), `BOT_TOKEN` (username нового — `getMe`),
- * `DB_DIR` (по умолчанию `./data`). Темп — 10 сообщений в секунду; 429, сбой
+ * `DB_DIR` (по умолчанию `./data`), `USERS_URL` — сервис людей, с номерами Telegram
+ * (без него — файл каталога, и `--send` отказывает: это не для production). Темп — 10 сообщений в секунду; 429, сбой
  * сети и 5xx — ожидание и до 3 повторов; 5 отказов подряд — остановка с
  * позицией для `--from`. Порядок адресатов при тех же данных один и тот же.
  * Повторный запуск без `--from` напишет всем ещё раз.
  */
 import { join, resolve } from 'node:path';
-import { DATA_FILES, DataDirGuard } from '@o-scl/assembly';
+import {
+  DATA_FILES,
+  DataDirGuard,
+  SchoolPeople,
+  usersSource,
+} from '@o-scl/assembly';
 import { Api } from 'grammy';
 import { MovedAudience } from '../src/moved-audience';
 import type {
   AudienceMember,
   AudienceQuestionnaire,
   AudienceStudent,
-  AudienceUser,
 } from '../src/moved-audience.types';
 import { MovedBot } from '../src/moved-bot';
 import { MovedBotStart } from '../src/moved-bot-start';
@@ -43,10 +48,9 @@ if (!Number.isInteger(from) || from < 1) {
 const dbDir = resolve(process.env.DB_DIR || './data');
 // На неперенесённых записях и без файла участников «закрытых нет» — неправда:
 // написали бы заблокировавшим. Отправка настоящим людям — как production.
-await new DataDirGuard(
-  dbDir,
-  send ? 'production' : 'development',
-).ensureReady();
+const mode = send ? 'production' : 'development';
+const source = usersSource(dbDir, process.env.USERS_URL);
+await new DataDirGuard(dbDir, mode, source).ensureReady();
 const start = new MovedBotStart(process.env);
 const tokens = start.tokens();
 
@@ -56,9 +60,16 @@ async function records<T>(file: string): Promise<T[]> {
   return (await handle.exists()) ? ((await handle.json()) as T[]) : [];
 }
 
+// Кому слать — участники: списка людей сервис не отдаёт. Он молчит — исключение:
+// половине людей не напишем.
+const members = await records<AudienceMember>(DATA_FILES.member);
+const people = await new SchoolPeople(source, mode).byIds(
+  members.map((member) => member.uuid),
+);
+
 const audience = new MovedAudience({
-  users: await records<AudienceUser>(DATA_FILES.user),
-  members: await records<AudienceMember>(DATA_FILES.member),
+  users: people.users,
+  members,
   students: await records<AudienceStudent>(DATA_FILES.student),
   questionnaires: await records<AudienceQuestionnaire>(
     DATA_FILES.questionnaire,
@@ -71,7 +82,7 @@ console.info(
   [
     `Каталог данных: ${dbDir}`,
     `Адресаты: ${recipients.length} — студенты ${counts.student}, анкета ${counts.questionnaire}, остальные ${counts.other}`,
-    `Пропуск — заблокировали бота: ${audience.blocked()}`,
+    `Пропуск — заблокировали бота: ${audience.blocked()}, нет среди людей: ${members.length - people.users.length}`,
   ].join('\n'),
 );
 

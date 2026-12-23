@@ -4,11 +4,7 @@ import {
   GetStudentInStreamUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
-import { ProfilePerson } from '@o-scl/fe-app';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { STREAM_ENROLL_TEXTS, StreamEnrollScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -28,7 +24,7 @@ import {
 
 // Код экрана записи на поток: данные — из `getStream`, `getStudentInStream`
 // (запись человека в этом потоке) и `getEnrollmentAttempts`, ментор — из
-// `getUsersByIds`, его ник — из `getTelegramNicks`; живая запись в
+// `getUsersByIds` (с ником); живая запись в
 // другом потоке на экран не влияет, правила записи и счёт попыток экран
 // не пересчитывает (D-72). Поток идёт — вход заявкой (`acceptsEntry`, нет
 // `isEnrolling`): слово спрашивается как в наборе, исход `requested` ведёт на
@@ -46,8 +42,8 @@ import {
 // («Осталось попыток») — `stream-enroll.view.test.ts`.
 
 /** Ментор так, как его собирает код: поля показа профиля и адрес сообщества. */
-const mentorData = (world: EnrollWorld) => ({
-  person: ProfilePerson.of(world.mentorView()),
+const mentorData = () => ({
+  person: { uuid: MENTOR, name: MENTOR_NAME },
   communityUrl: COMMUNITY_URL,
 });
 
@@ -99,7 +95,7 @@ describe('запись на поток — данные', () => {
       isEnrolling: true,
       acceptsEntry: true,
       entryByRequest: false,
-      mentor: mentorData(plain()),
+      mentor: mentorData(),
       enrolledHere: false,
       canApply: true,
       attemptsLeft: ENROLLMENT_ATTEMPTS_LIMIT,
@@ -135,7 +131,7 @@ describe('запись на поток — данные', () => {
       isEnrolling: true,
       acceptsEntry: true,
       entryByRequest: false,
-      mentor: mentorData(plain()),
+      mentor: mentorData(),
       enrolledHere: false,
       canApply: true,
       attemptsLeft,
@@ -157,7 +153,7 @@ describe('запись на поток — данные', () => {
       isEnrolling: true,
       acceptsEntry: true,
       entryByRequest: false,
-      mentor: mentorData(plain()),
+      mentor: mentorData(),
       enrolledHere: false,
       canApply: true,
       attemptsLeft: 0,
@@ -524,7 +520,7 @@ describe('запись на поток — ментор для вопросов 
   const mentorOf = (screen: Awaited<ReturnType<typeof open>>) =>
     (screen.view().data as { mentor?: unknown }).mentor;
 
-  test('профиль ментора прочитан — в данных mentor { person, communityUrl } (адрес из параметра фабрики streamsCodes); читается getUsersByIds по mentorId потока, ник — из getTelegramNicks тем же списком', async () => {
+  test('профиль ментора прочитан — в данных mentor { person, communityUrl } (адрес из параметра фабрики streamsCodes); читается одним getUsersByIds по mentorId потока, ментор — с ником', async () => {
     const kit = plain().withMentorNick(NICK).kit();
 
     const screen = await open(kit);
@@ -536,27 +532,6 @@ describe('запись на поток — ментор для вопросов 
     expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
       { userIds: [MENTOR] },
     ]);
-    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
-      { userIds: [MENTOR] },
-    ]);
-  });
-
-  test('отказ getTelegramNicks — ментор без ника, экран открыт, кнопка «Группа сообщества» видна', async () => {
-    const kit = plain().withMentorNick(NICK).kit();
-    kit.ucs.answer(
-      GetTelegramNicksUcDef,
-      refuse(CoreErrors.SERVER_INTERNAL.make()),
-    );
-
-    const screen = await open(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(mentorOf(screen)).toStrictEqual({
-      person: { uuid: MENTOR, name: MENTOR_NAME },
-      communityUrl: COMMUNITY_URL,
-    });
-    expect(actionNames(screen)).toContain('community');
-    expect(kit.faults).toEqual([]);
   });
 
   test.each([
@@ -592,7 +567,7 @@ describe('запись на поток — ментор для вопросов 
     }
   });
 
-  test('экран смотрит управляющий потоком — mentor в данных нет, профиль и ник не читаются', async () => {
+  test('экран смотрит управляющий потоком — mentor в данных нет, человек не читается', async () => {
     const world = new EnrollWorld()
       .withStream(streamOf(1, { canManage: true }))
       .withMentorNick(NICK);
@@ -602,7 +577,6 @@ describe('запись на поток — ментор для вопросов 
 
     expect('mentor' in (screen.view().data as object)).toBe(false);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
-    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
   });
 });
 

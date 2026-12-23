@@ -4,8 +4,7 @@ import {
   type MyCampaignCard,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { PageWindow } from '@o-scl/fe-app';
+import { PageWindow, People } from '@o-scl/fe-app';
 import {
   ReviewCampaignScreenDef,
   ReviewHubScreenDef,
@@ -84,8 +83,8 @@ export class ReviewHubScreenCode extends ScreenCode<Screen> {
       offset,
     } = PageWindow.of(listed.value, params.page, size);
 
-    const names = await this.subjectNames(read, shown);
-    if (!names.ok) return names;
+    const subjects = await this.subjects(read, shown);
+    if (!subjects.ok) return subjects;
 
     const titles = new Map<string, string>();
     const cards: Card[] = [];
@@ -106,7 +105,9 @@ export class ReviewHubScreenCode extends ScreenCode<Screen> {
         recipientId = view.value.recipients[0]?.userId;
       }
       const subjectName =
-        card.myRole === 'mentor' ? names.value.get(card.subjectId) : undefined;
+        card.myRole === 'mentor'
+          ? subjects.value.nameOf(card.subjectId)
+          : undefined;
       const no = offset + index + 1;
       cards.push({
         campaignId: card.campaignId,
@@ -129,11 +130,11 @@ export class ReviewHubScreenCode extends ScreenCode<Screen> {
     return ok({ page, pages, cards });
   }
 
-  /** Имена субъектов менторских карточек страницы — одним запросом. */
-  private async subjectNames(
+  /** Субъекты менторских карточек страницы — одним запросом. */
+  private async subjects(
     read: LoadContext<Screen>['read'],
     shown: readonly MyCampaignCard[],
-  ): Promise<Result<Map<string, string>, DomainError>> {
+  ) {
     const userIds = [
       ...new Set(
         shown
@@ -141,11 +142,6 @@ export class ReviewHubScreenCode extends ScreenCode<Screen> {
           .map((card) => card.subjectId),
       ),
     ];
-    const names = new Map<string, string>();
-    if (userIds.length === 0) return ok(names);
-    const users = await read(GetUsersByIdsUcDef, { userIds });
-    if (!users.ok) return users;
-    for (const user of users.value) names.set(user.uuid, user.name);
-    return ok(names);
+    return People.read(read, userIds);
   }
 }

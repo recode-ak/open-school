@@ -283,10 +283,11 @@
                       "!..",
                       "!./**",
                       "!../**",
+                      "!open-users",
                       "!@o-scl/kernel",
                       "!@o-scl/domain/**"
                     ],
-                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), valibot и kernel приложения"
+                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), valibot, kernel приложения и договор open-users"
                   }
                 ]
               }
@@ -320,10 +321,11 @@
                       "!..",
                       "!./**",
                       "!../**",
+                      "!open-users",
                       "!@o-scl/kernel",
                       "!@o-scl/domain/**"
                     ],
-                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), valibot и kernel приложения"
+                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), valibot, kernel приложения и договор open-users"
                   },
                   {
                     "group": ["**/*.state", "**/state"],

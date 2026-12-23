@@ -2,10 +2,13 @@ import { ReviewCampaignJsonRepo, ReviewJsonRepo } from '@o-scl/be-peer-review';
 import { WishJsonRepo } from '@o-scl/be-wish';
 import { type Clock, InProcEventBus } from 'dmg-core/app';
 import { SettlingBus } from 'dmg-core/testing';
+import type { UsersSource } from 'open-users/connect';
 import { ConsoleLogger } from '../console-logger';
 import { DATA_FILES } from '../data-layout';
+import { LogLevel } from '../logger';
 import { OpenSchoolApp } from '../open-school-app';
 import { TEST_SCHOOL } from '../school';
+import { usersSource } from '../users-source';
 import type { AwaitedBus } from './test-open-school-app.types';
 
 /**
@@ -14,7 +17,8 @@ import type { AwaitedBus } from './test-open-school-app.types';
  * желаний и peer-review — второй экземпляр над теми же файлами, без кеша: тест
  * раннера проверяет ими сохранённое, не импортируя реализаций (ARC-08, D-OS-6).
  * Шина — `SettlingBus` над боевой: мир ждёт реакции без пауз; мир бота даёт
- * свои шину и часы (`ports`).
+ * свои шину и часы (`ports`). Люди — из файла каталога; `ports.users` — другой
+ * источник, например молчащий сервис.
  */
 export class TestOpenSchoolApp {
   readonly app: OpenSchoolApp;
@@ -34,14 +38,22 @@ export class TestOpenSchoolApp {
       readonly mentorIds?: readonly string[];
       readonly organizerIds?: readonly string[];
     } = {},
-    ports: { readonly eventBus?: AwaitedBus; readonly clock?: Clock } = {},
+    ports: {
+      readonly eventBus?: AwaitedBus;
+      readonly clock?: Clock;
+      readonly users?: UsersSource;
+    } = {},
   ) {
     const logger = new ConsoleLogger();
+    // Каждый вызов молчащего сервиса — `warn` со стеком: сотня таких строк
+    // вытеснила бы из хвоста гейта имя красного теста.
+    if (ports.users) logger.setLogLevel(LogLevel.ERROR);
     this.bus = ports.eventBus ?? new SettlingBus(new InProcEventBus(logger));
     this.app = new OpenSchoolApp(
       {
         mode: 'test',
         dbDir,
+        users: ports.users ?? usersSource(dbDir, undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

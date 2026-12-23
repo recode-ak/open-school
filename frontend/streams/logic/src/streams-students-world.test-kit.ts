@@ -18,10 +18,8 @@ import {
   type UserStudySummary,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
-import {
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
+import { userOf } from '@o-scl/fe-app/testing';
 import { ok } from 'dmg-core';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
@@ -162,11 +160,8 @@ export const studentUserOf = (i: number): string =>
   `00000000-0000-4000-8000-00000010${String(i).padStart(4, '0')}`;
 
 /** Запись профиля студента мира по номеру: так её отдаёт `getUsersByIds`. */
-export const studentProfileOf = (i: number, name: string): UserPublicView => ({
-  uuid: studentUserOf(i),
-  name,
-  createdAt: 0,
-});
+export const studentProfileOf = (i: number, name: string): UserView =>
+  userOf({ uuid: studentUserOf(i), name, createdAt: 0 });
 
 /** `count` студентов в одном положении: имена «Студент 1…», проценты 50. */
 export const students = (
@@ -286,7 +281,7 @@ export class StudentsWorld extends StreamsWorld {
           ? [studentProfileOf(seed.user ?? no, seed.name)]
           : [],
       );
-      return ok([...named, ...this.requestProfiles(userIds)]);
+      return this.found([...named, ...this.requestProfiles(userIds)]);
     });
     kit.ucs.answer(GetUserStudyUcDef, () =>
       ok({

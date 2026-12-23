@@ -1,15 +1,5 @@
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
-import {
-  GetUsersByIdsUcDef,
-  type UserPublicView,
-} from '@o-scl/domain/user/contract';
-import {
-  CardGuard,
-  ClosedChannels,
-  ProfilePerson,
-  TelegramNicks,
-  Visible,
-} from '@o-scl/fe-app';
+import { CardGuard, ClosedChannels, People, Visible } from '@o-scl/fe-app';
 import {
   MyTasksScreenDef,
   ProfileScreenDef,
@@ -48,8 +38,7 @@ type Params = ParamsOf<Screen>;
  * её ещё не закрыла: на её месте соседняя. Вида нет среди вкладов места —
  * карточка `other` с днями от открытия задачи. По `take` вклада: `who` —
  * «о ком» одним `getUsersByIds` (профиля нет или отказ — без человека,
- * `directClosed` false), ник человека — там же, `TelegramNicks` (отказ —
- * человек без ника), закрытая личка бота — `ClosedChannels` (отказ — без
+ * `directClosed` false), человек — с ником, закрытая личка бота — `ClosedChannels` (отказ — без
  * пометки), `since` — календарные дни ожидания по зоне места.
  * Открыт по ссылке «▶️ К задаче» (`kind` и `key`) — первое чтение со своим
  * делом: страницу выбирает домен среди открытых задач вызывающего; закрытое
@@ -197,34 +186,21 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
   }
 
   /**
-   * «О ком» по человеку дела: профиль, ник и закрытая личка — по чтению на
-   * каждое; профиля нет или отказ — без человека и без пометки, ника нет или
-   * отказ — человек без ника, отказ о личке — без пометки.
+   * «О ком» по человеку дела: человек с ником и закрытая личка — по чтению на
+   * каждое; профиля нет или отказ — без человека и без пометки, отказ о личке —
+   * без пометки.
    */
   private static async aboutOf(userId: string, read: MyTasksRead) {
-    const [user, nicks, closed] = await Promise.all([
-      MyTasksScreenCode.profile(userId, read),
-      TelegramNicks.read(read, [userId]),
+    const [people, closed] = await Promise.all([
+      People.readOrNone(read, [userId]),
       ClosedChannels.read(read, [userId]),
     ]);
+    const person = people.contactOf(userId);
     return {
       userId,
-      ...(user === undefined
-        ? {}
-        : { person: ProfilePerson.of(user, nicks.of(userId)) }),
-      directClosed: user !== undefined && closed.has(userId),
+      ...(person === undefined ? {} : { person }),
+      directClosed: person !== undefined && closed.has(userId),
     };
-  }
-
-  /** Профиль человека; нет или чтение отказало — `undefined`. */
-  private static async profile(
-    userId: string,
-    read: MyTasksRead,
-  ): Promise<UserPublicView | undefined> {
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    return users.ok
-      ? users.value.find((one) => one.uuid === userId)
-      : undefined;
   }
 
   /** «О ком» карточки из данных шага; без него «Профиль» скрыт доступностью. */

@@ -4,8 +4,7 @@ import {
   type ModuleOutcome,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ModuleOutcomeWords } from '@o-scl/fe-app';
+import { ModuleOutcomeWords, People } from '@o-scl/fe-app';
 import { StudentCardScreenDef, StudentOutcomeScreenDef } from '@o-scl/ui';
 import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
@@ -91,10 +90,8 @@ export class StudentOutcomeScreenCode extends ScreenCode<
     const canManage = stream.value.canManage;
 
     // Имя — украшение экрана, не условие: отказ чтения не закрывает его (ERR-07).
-    const users = await read(GetUsersByIdsUcDef, { userIds: [student.userId] });
-    const studentName = users.ok
-      ? users.value.find((user) => user.uuid === student.userId)?.name
-      : undefined;
+    const people = await People.readOrNone(read, [student.userId]);
+    const studentName = people.nameOf(student.userId);
     return ok({
       streamTitle: stream.value.title,
       ...(studentName === undefined ? {} : { studentName }),

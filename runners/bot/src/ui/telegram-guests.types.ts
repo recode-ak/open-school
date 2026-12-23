@@ -3,14 +3,17 @@ import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import type { Identified, UserCaller } from 'dmg-core';
 import type { ApiApp } from 'dmg-core/app';
 import type { ServerContext } from 'dmg-ui/server';
+import type { TelegramMessenger } from 'dmg-ui/tg-bot';
 
 export type TelegramGuestsSpec = {
   readonly api: Pick<ApiApp<Identified>, 'dispatch'>;
-  readonly callers: Pick<OpenSchoolCallerResolver, 'recognize' | 'resolve'>;
+  readonly callers: Pick<OpenSchoolCallerResolver, 'subjectOf'>;
   readonly channel: string;
   readonly logger: ServerContext['logger'];
   /** id бота проекта: личный `my_chat_member` читается только про него. */
   readonly bot: number;
+  /** Ответ тому, кого не узнали: сервис людей молчит. */
+  readonly messenger: Pick<TelegramMessenger, 'notify' | 'answer'>;
 };
 
 /** Вызывающий — известный человек. */
@@ -32,4 +35,6 @@ export type PrivateContact = {
   readonly directChannel: DirectChannelTarget;
   /** Регистрирует только сообщение или нажатие: личный `my_chat_member` — нет. */
   readonly registers: boolean;
+  /** Нажатие, которое ждёт ответа. */
+  readonly press?: string;
 };

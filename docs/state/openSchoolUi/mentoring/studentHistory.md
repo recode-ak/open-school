@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Поток](../../open-school/stream/getStream.md), [История шагов студента](../../open-school/stream/getStudentHistory.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Поток](../../open-school/stream/getStream.md), [История шагов студента](../../open-school/stream/getStudentHistory.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [История шагов](viewStudentHistory.md)
 - ← Ведёт на экран: [📜 История шагов](../learning/studyProgress.md#history)
 

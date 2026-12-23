@@ -1,4 +1,4 @@
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import {
   SchoolCommunityScreenDef,
   SchoolHubScreenDef,
@@ -47,11 +47,10 @@ export class SchoolHubScreenCode extends ScreenCode<Hub> {
    * пустой ответ — менторов нет. Менторов у школы нет — вызова нет.
    */
   private async mentorNames(read: ReadPort<Hub>): Promise<string[]> {
-    if (this.facts.mentors.length === 0) return [];
-    const users = await read(GetUsersByIdsUcDef, {
-      userIds: [...this.facts.mentors],
+    const people = await People.readOrNone(read, this.facts.mentors);
+    return this.facts.mentors.flatMap((mentorId) => {
+      const name = people.nameOf(mentorId);
+      return name === undefined ? [] : [name];
     });
-    if (!users.ok) return [];
-    return users.value.map((user) => user.name).filter((name) => name !== '');
   }
 }

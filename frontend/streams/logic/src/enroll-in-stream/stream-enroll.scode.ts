@@ -5,13 +5,7 @@ import {
   GetStudentInStreamUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import {
-  ContactNick,
-  ProfilePerson,
-  TelegramNicks,
-  Visible,
-} from '@o-scl/fe-app';
+import { ContactNick, People, Visible } from '@o-scl/fe-app';
 import {
   STREAM_ENROLL_TEXTS,
   StreamCardScreenDef,
@@ -44,9 +38,8 @@ type EnrollData = DataOf<Enroll>;
  * читает.
  * В идущем потоке запись — заявка: способы те же, исход ведёт на «Заявка
  * отправлена». Недоступность — текст отказа правила домена; отклонённая заявка
- * ничего не блокирует. Ментор для вопросов по записи — профиль из
- * `getUsersByIds`, его ник — `TelegramNicks` (отказ — без ника),
- * управляющему он не нужен; в данные он идёт вместе с
+ * ничего не блокирует. Ментор для вопросов по записи — человек с ником
+ * (`People`), управляющему он не нужен; в данные он идёт вместе с
  * адресом сообщества школы (`communityUrl` из параметра фабрики): связь с
  * ним строит вид. Способ записи выбирает
  * `requiresEnrollmentKey`: со словом — поле `enterKey`, без слова — кнопка
@@ -238,17 +231,11 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
     read: LoadContext<Enroll, StreamsSubject>['read'],
     mentorId: string,
   ): Promise<EnrollData['mentor']> {
-    const userIds = [mentorId];
-    const [users, nicks] = await Promise.all([
-      read(GetUsersByIdsUcDef, { userIds }),
-      TelegramNicks.read(read, userIds),
-    ]);
-    const profile = users.ok
-      ? users.value.find((user) => user.uuid === mentorId)
-      : undefined;
-    if (profile === undefined) return undefined;
+    const people = await People.readOrNone(read, [mentorId]);
+    const person = people.contactOf(mentorId);
+    if (person === undefined) return undefined;
     return {
-      person: ProfilePerson.of(profile, nicks.of(profile.uuid)),
+      person,
       communityUrl: this.communityUrl,
     };
   }

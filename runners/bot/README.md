@@ -96,6 +96,7 @@ Telegram (polling / вебхук) → grammy → UpdateDispatcher
 # все роли фикстурного мира играешь ты, переключение /persona)
 bun run dev:fixtures               # свежий мир при каждом запуске
 KEEP_WORLD=1 bun run dev:fixtures  # не пересеивать: текущий мир и правки живут
+# Люди мира — из файла: USERS_URL из .env команда не берёт, иначе персонажи попали бы в сервис
 
 # Кейс живого прогона (docs/guides/testing/live-run.md)
 bun run case:walk <файл> [стенограмма]  # предпрогон в мире, без токена

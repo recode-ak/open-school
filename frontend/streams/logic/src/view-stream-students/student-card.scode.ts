@@ -9,12 +9,11 @@ import {
   StudentErrors,
   type UserStudyRow,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import {
   CardGuard,
   ListPlace,
+  People,
   ProfileAchievements,
-  ProfilePerson,
   ProfileWindows,
   ProgramTitle,
   StreamStatusMarks,
@@ -23,7 +22,7 @@ import {
   Visible,
 } from '@o-scl/fe-app';
 import {
-  type PersonVo,
+  type NamedPersonVo,
   ProfileAuthoringScreenDef,
   ProfileMentoringScreenDef,
   ProfileReviewsScreenDef,
@@ -402,11 +401,9 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
   private async personOf(
     read: Read,
     userId: string,
-  ): Promise<PersonVo | undefined> {
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    if (!users.ok) return undefined;
-    const user = users.value.find((one) => one.uuid === userId);
-    return user === undefined ? undefined : ProfilePerson.of(user);
+  ): Promise<NamedPersonVo | undefined> {
+    const people = await People.readOrNone(read, [userId]);
+    return people.personOf(userId);
   }
 
   /** Поток адреса входа А: действия «по потоку» скрыты на входе Б, вызов без потока — дефект кода. */
@@ -420,7 +417,7 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
   }
 
   /** Человек показанного студента: «Профиль» без него скрыт, вызов без человека — дефект кода. */
-  private shownPerson(data: Data): PersonVo {
+  private shownPerson(data: Data): NamedPersonVo {
     return CardGuard.required(
       this.shown(data).person,
       'studentCard',

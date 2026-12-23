@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Читает UC: [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Знакомство со школой](exploreSchool.md)
 - ← Ведёт на экран: [🏫 Школа](../home/homeMenu.md#school)
 - ← Ведёт на экран: [Ты больше не в группе студентов](../streams/alumniGroupExcluded.md), [Заявку в группу не приняли](../streams/groupJoinDeclined.md), [Тебя исключили из группы](../streams/groupOutsiderExcluded.md), [Ты больше не в группе студентов](../streams/topicGroupExcluded.md), [Ты больше не в группе студентов](../streams/topicGroupExcludedOnChoice.md)

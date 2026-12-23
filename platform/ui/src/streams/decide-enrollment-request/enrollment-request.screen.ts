@@ -5,10 +5,7 @@ import {
   ListEnrollmentRequestsUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -35,8 +32,8 @@ const APPLICANT = {
 
 /**
  * Заявка в идущий поток: ментор решает, пускать ли человека. Заявка — из
- * `ListEnrollmentRequestsUcDef` (нет в списке — решена), имя и поток — из
- * `GetUsersByIdsUcDef` и `GetStreamUcDef`, ник — из `GetTelegramNicksUcDef`. Не-ментору экран закрыт отказом
+ * `ListEnrollmentRequestsUcDef` (нет в списке — решена), подавший с ником и поток — из
+ * `GetUsersByIdsUcDef` и `GetStreamUcDef`. Не-ментору экран закрыт отказом
  * чтения. Гонку решающих ловят `catches`; отказы правил одобрения человек
  * видит текстом. Параметры адреса недоверены.
  */
@@ -44,18 +41,13 @@ export const EnrollmentRequestScreenDef = ScreenDef.define({
   name: 'enrollmentRequest',
   label: '📨 Заявка в поток',
   description:
-    'Заявка человека в идущий поток: название потока, имя подавшего с ником-ссылкой (без ника — только имя), момент подачи и действия «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль» подавшего; решённая заявка показывает итог. Отказ чтения ника — экран как без ника.',
+    'Заявка человека в идущий поток: название потока, имя подавшего с ником-ссылкой (без ника — только имя), момент подачи и действия «Принять» с подтверждением, «Отклонить» с обязательной причиной и «Профиль» подавшего; решённая заявка показывает итог. Отказ чтения подавшего — экран без него.',
   hint: 'Реши, принять ли заявку в идущий поток',
   params: v.strictObject({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи-заявки'),
   }),
-  reads: [
-    GetStreamUcDef,
-    ListEnrollmentRequestsUcDef,
-    GetUsersByIdsUcDef,
-    GetTelegramNicksUcDef,
-  ],
+  reads: [GetStreamUcDef, ListEnrollmentRequestsUcDef, GetUsersByIdsUcDef],
   data: v.object(EnrollmentRequestFields),
   actions: {
     approve: {

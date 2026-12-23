@@ -5,7 +5,8 @@ import type { SchoolPersonPlacesSpec } from './school-person-places.types';
 
 /**
  * Место личности на показ экрана: часовой пояс человека, если задан, иначе
- * школы; язык один. Сбой резолвера идёт вверх: тот же сбой уронил бы сборку
+ * школы; язык один. Человек недоступен — тоже зона школы: отказ экрана даст его
+ * чтение, места портом не отказать. Прочий сбой резолвера идёт вверх: тот же сбой уронил бы сборку
  * экрана.
  */
 export class SchoolPersonPlaces implements PersonPlaces {
@@ -13,13 +14,11 @@ export class SchoolPersonPlaces implements PersonPlaces {
 
   async place(uuid: string, trace: Trace) {
     const { callers, timeZone, locale } = this.spec;
-    const caller = await callers.resolve(uuid, trace);
-    return {
-      locale,
-      timeZone:
-        caller instanceof UserCaller
-          ? (caller.user.timeZone() ?? timeZone)
-          : timeZone,
-    };
+    const read = await callers.resolve(uuid, trace);
+    const own =
+      read.ok && read.value instanceof UserCaller
+        ? read.value.user.timeZone()
+        : undefined;
+    return { locale, timeZone: own ?? timeZone };
   }
 }

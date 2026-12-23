@@ -11,6 +11,7 @@
 | Ось | Пакеты open-school |
 |---|---|
 | Фреймворк | `dmg-core`, `dmg-ui` — по git-тегу (D-61), в проекте только для чтения; как править — [commands.md](../ops/commands.md), «Подъём пакета платформы» |
+| Внешний модуль | `open-users` — люди (`user`), общий с polis, по git-тегу (D-OS-25): своей реализации в `backend/` нет, в домене школы — только `user/contract.ts` с реэкспортом пакета; источник людей выбирает `USERS_URL` |
 | Платформа приложения | `@o-scl/kernel` (`platform/kernel`, D-OS-3); `@o-scl/domain` (`platform/domain/src/<m>`, вход модуля — `@o-scl/domain/<m>/contract`); описание фронта `@o-scl/ui` (`platform/ui/src`, D-OS-7) |
 | Реализации: бэк | `backend/<m>/src` (`@o-scl/be-<m>`, 1:1 с модулем домена) |
 | Реализации: фронт | `frontend/<m>/logic/src` (`@o-scl/fe-<m>`) и `frontend/<m>/<канал>/src` (`@o-scl/fe-<m>-<канал>`); модули — каталоги `frontend/` (D-OS-7); общий код над доменом двух и более модулей — `frontend/app/src` (`@o-scl/fe-app`, слой `fe-app`, D-OS-8); канал бота Telegram в проекте — `chat` (D-OS-2), web-канал (`web-ui`) не подключён; как устроен — [frontend.md](./frontend.md) |

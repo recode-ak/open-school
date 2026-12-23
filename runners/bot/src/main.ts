@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   appClock,
   ConsoleLogger,
@@ -10,6 +11,8 @@ import {
   OpenSchoolApp,
   setGlobalLogger,
   TEST_SCHOOL,
+  USERS_COPY_FILE,
+  usersSource,
 } from '@o-scl/assembly';
 import { OldBotRelay } from '@o-scl/moved-bot/relay';
 import { TELEGRAM_ALLOWED_UPDATES, TelegramLinks } from 'dmg-ui/tg-bot';
@@ -39,7 +42,13 @@ const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
 const config = loadConfig(process.env);
 
 // До первого писателя в `dbDir`: лог dev-режима, отсев повторов, приложение.
-await new DataDirGuard(config.dbDir, config.mode).ensureReady();
+// Источник людей один у стража и сборки; негодный USERS_URL — отказ здесь же.
+const users = usersSource(
+  config.dbDir,
+  config.usersUrl,
+  join(config.dbDir, USERS_COPY_FILE),
+);
+await new DataDirGuard(config.dbDir, config.mode, users).ensureReady();
 
 // ══ Инициализация логгера ══
 const consoleLogger = new ConsoleLogger();
@@ -107,6 +116,7 @@ const app = new OpenSchoolApp(
   {
     mode: config.mode,
     dbDir: config.dbDir,
+    users,
     communityGroup: {
       id: config.communityGroupId,
       url: config.communityGroupUrl,

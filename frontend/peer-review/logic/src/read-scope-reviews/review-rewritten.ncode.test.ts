@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { ScopeReviewsScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
@@ -37,7 +38,7 @@ describe('reviewRewritten', () => {
   test('данные — имя автора из getUsersByIds и кем приходится по направлению', async () => {
     const stub = new ReadStub().answer(
       GetUsersByIdsUcDef,
-      ok([userOf(PEER_A, 'Пётр Одногруппников')]),
+      usersFound(userOf(PEER_A, 'Пётр Одногруппников')),
     );
 
     const result = await code.load(

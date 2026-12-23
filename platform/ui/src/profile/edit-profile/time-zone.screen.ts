@@ -1,5 +1,5 @@
 import {
-  GetMyAccountUcDef,
+  GetUsersByIdsUcDef,
   SetTimeZoneUcDef,
 } from '@o-scl/domain/user/contract';
 import { ScreenDef } from 'dmg-ui';
@@ -61,7 +61,7 @@ export const TimeZoneScreenDef = ScreenDef.define({
     'Свой часовой пояс: какой задан — город и смещение от UTC (или что время идёт по зоне школы) и список из десяти городов с отметкой текущего. Строку списка выбирают номером или кнопкой; города нет в списке — зону IANA пишут текстом (`Europe/Berlin`), неизвестное имя получает замечание над видом экрана и человек остаётся на экране. После выбора экран остаётся, строка «Сейчас» обновляется.',
   hint: 'Выбери город или впиши свою зону — даты покажу по его времени',
   params: v.strictObject({}),
-  reads: [GetMyAccountUcDef],
+  reads: [GetUsersByIdsUcDef],
   data: v.object({
     zones: v.pipe(
       v.array(ZoneRowVo),

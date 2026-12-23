@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -24,7 +21,7 @@ import {
 // тесты); карточку дела приносит вклад владельца в место «вид дела» — здесь
 // условный вклад набора (`TasksTestSet`), показ и решения вкладов потоков и
 // анкет держат их тесты кода вклада. Сервис по `take` вклада пишет «о ком»
-// (по одному чтению `getUsersByIds`, `getTelegramNicks` и
+// (по одному чтению `getUsersByIds` и
 // `listClosedChannels` на экран) и «сколько ждёт» (календарные дни по
 // зоне места); дело, на которое вклад ответил «дела нет», не показывает и не
 // считает; вид без вклада — карточка `other` с днями от открытия задачи.
@@ -72,13 +69,13 @@ const threeCases = () =>
     .withPerson(BAUYRZHAN);
 
 describe('«Мои задачи» — открытие', () => {
-  test('дел нет — число 0, страница 0, карточки нет; ники и закрытые лички не читаются', async () => {
+  test('дел нет — число 0, страница 0, карточки нет; люди и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().kit();
 
     const screen = await open(kit);
 
     expect(screen.view().data).toStrictEqual({ total: 0, page: 0 });
-    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
+    expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
     expect(callsOf(kit, 'listClosedChannels')).toEqual([]);
   });
 
@@ -118,9 +115,6 @@ describe('«Мои задачи» — открытие', () => {
     });
     expect(callsOf(kit, 'listMyTasks')).toEqual([{ page: 1 }]);
     expect(callsOf(kit, 'getUsersByIds')).toEqual([
-      { userIds: [BAUYRZHAN.userId] },
-    ]);
-    expect(callsOf(kit, 'getTelegramNicks')).toEqual([
       { userIds: [BAUYRZHAN.userId] },
     ]);
     expect(callsOf(kit, 'listClosedChannels')).toEqual([
@@ -207,32 +201,7 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about.person');
   });
 
-  test('отказ getTelegramNicks — человек без ника, экран открыт', async () => {
-    const kit = new TasksWorld()
-      .withCase(1, { who: ALIYA })
-      .withPerson(ALIYA)
-      .withClosedChannel(ALIYA)
-      .kit();
-    kit.ucs.answer(
-      GetTelegramNicksUcDef,
-      refuse(CoreErrors.SERVER_INTERNAL.make()),
-    );
-
-    const screen = await open(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(cardOf(screen)).toMatchObject({
-      about: {
-        userId: ALIYA.userId,
-        person: { name: 'Алия Студентова' },
-        directClosed: true,
-      },
-    });
-    expect(cardOf(screen)).not.toHaveProperty('about.person.nick');
-    expect(kit.faults).toEqual([]);
-  });
-
-  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; профили, ники и закрытые лички не читаются', async () => {
+  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; люди и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().withCase(1).withPerson(ALIYA).kit();
 
     const screen = await open(kit);
@@ -241,7 +210,6 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about');
     expect(cardOf(screen)).not.toHaveProperty('waiting');
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
-    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
     expect(callsOf(kit, 'listClosedChannels')).toEqual([]);
   });
 
@@ -347,7 +315,6 @@ describe('«Мои задачи» — вида нет среди вкладов 
       card: { kind: 'other', waitingDays: 2 },
     });
     expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
-    expect(callsOf(kit, 'getTelegramNicks')).toEqual([]);
     expect(callsOf(kit, 'listClosedChannels')).toEqual([]);
   });
 });

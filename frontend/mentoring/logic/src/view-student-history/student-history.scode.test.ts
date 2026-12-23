@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { StepHistoryEntry } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { ProfilePerson } from '@o-scl/fe-app';
 import { movedTo } from '@o-scl/fe-app/testing';
-import { type PersonVo, StudentHistoryScreenDef } from '@o-scl/ui';
+import { type NamedPersonVo, StudentHistoryScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
@@ -11,7 +10,6 @@ import {
   historyStepId,
   issuedAtOf,
   MentoringWorld,
-  profileOf,
   refuse,
   STUDENT_NAME,
   STUDENT_RECORD,
@@ -55,7 +53,7 @@ type Row = {
 
 type Data = {
   streamTitle: string;
-  person?: PersonVo;
+  person?: NamedPersonVo;
   steps: Row[];
   view: 'steps' | 'day' | 'week';
   day?: { date: string; part: number; parts: number };
@@ -136,7 +134,7 @@ const actionNames = (screen: Opened) =>
   screen.view().actions.map((action) => action.name);
 
 /** Студент так, как его собирает код: поля показа записи профиля. */
-const STUDENT_PERSON = ProfilePerson.of(profileOf(STUDENT_USER, STUDENT_NAME));
+const STUDENT_PERSON = { uuid: STUDENT_USER, name: STUDENT_NAME };
 
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc);

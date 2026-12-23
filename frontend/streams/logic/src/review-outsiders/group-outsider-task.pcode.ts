@@ -3,7 +3,7 @@ import {
   GroupParticipantErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import {
   GroupOutsidersScreenDef,
   type GroupOutsiderTaskPlugDef,
@@ -68,12 +68,9 @@ export class GroupOutsiderTaskPlugCode extends PlugCode<Plug> {
     }
     const { status, since } = outsider.value;
     if (status !== 'listed') return undefined;
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const user = users.ok
-      ? users.value.find((one) => one.uuid === userId)
-      : undefined;
+    const people = await People.readOrNone(read, [userId]);
     return {
-      data: { participantId, name: GroupMemberName.of(user?.name) },
+      data: { participantId, name: GroupMemberName.of(people.nameOf(userId)) },
       take: { who: userId, ...(since === undefined ? {} : { since }) },
     };
   }

@@ -4,8 +4,7 @@ import {
   StreamTaskRefs,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { PausesInStream } from '@o-scl/fe-app';
+import { PausesInStream, People } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import { KeepTermScreenDef, type StudentIdleTaskPlugDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -79,10 +78,8 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
         `studentIdleTask: отказ чтения потока ${stream.error.code}`,
       );
     }
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const name =
-      (users.ok ? users.value.find((one) => one.uuid === userId) : undefined)
-        ?.name ?? NO_NAME;
+    const people = await People.readOrNone(read, [userId]);
+    const name = people.nameOf(userId) ?? NO_NAME;
     const { days, keep, studentNoticedAt, lapse, pauseInIdleLastDay, pause } =
       idle;
     // Контекст личности есть только у экрана: на уведомлении строк с датами нет.

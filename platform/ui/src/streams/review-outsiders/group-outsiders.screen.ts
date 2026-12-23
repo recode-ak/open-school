@@ -5,10 +5,7 @@ import {
   KeepOutsiderUcDef,
   ListGroupOutsidersUcDef,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -56,8 +53,8 @@ const NoteName = v.object({
 /**
  * «Участники без основания»: организатор видит вошедших в группу студентов без
  * основания и решает по каждому — исключить или оставить. Строки — из
- * `ListGroupOutsidersUcDef` в порядке домена (давние первыми), имя — из
- * `GetUsersByIdsUcDef`, ник — из `GetTelegramNicksUcDef`, пометка о закрытом
+ * `ListGroupOutsidersUcDef` в порядке домена (давние первыми), имя и ник — из
+ * `GetUsersByIdsUcDef`, пометка о закрытом
  * личном чате — из `ListClosedChannelsUcDef`; основание пересчитывает домен,
  * экран его не выводит.
  * «Исключить» и «Оставить» — действия строки одного списка с подтверждением:
@@ -69,15 +66,10 @@ export const GroupOutsidersScreenDef = ScreenDef.define({
   name: 'groupOutsiders',
   label: 'Участники без основания',
   description:
-    'Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы. Отказ чтения ника — строки как без ника, отказ чтения закрытых чатов — без пометок.',
+    'Вошедшие в группу студентов без основания: имя, ник и момент входа, у кого личный чат с ботом закрыт — пометка ✉️; у каждого человека «Исключить» и «Оставить» с подтверждением. Оставленного больше не спрашивают, пока он не выйдет из группы. Отказ чтения людей — строки без имён и ников, отказ чтения закрытых чатов — без пометок.',
   hint: 'Реши, кого исключить из группы, а кого оставить',
   params: v.strictObject({}),
-  reads: [
-    ListGroupOutsidersUcDef,
-    GetUsersByIdsUcDef,
-    GetTelegramNicksUcDef,
-    ListClosedChannelsUcDef,
-  ],
+  reads: [ListGroupOutsidersUcDef, GetUsersByIdsUcDef, ListClosedChannelsUcDef],
   data: v.object({
     outsiders: v.pipe(
       v.array(GroupOutsiderRow),

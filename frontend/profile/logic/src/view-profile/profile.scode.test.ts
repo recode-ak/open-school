@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { GetUserStudyUcDef } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUserUcDef,
-  UserErrors,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { ProfileScreenDef } from '@o-scl/ui';
-import { CoreErrors } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { COMMUNITY_URL, SCHOOL_NAME } from '../profile-test-set.test-kit';
 import {
@@ -74,8 +71,8 @@ describe('профиль — чья карточка и чьи действия'
       const screen = await open(kit, subject, userId);
 
       expect(dataOf(screen).owner).toBe(owner);
-      expect(callsOf(kit, 'getUser').map((call) => call.input)).toEqual([
-        { uuid: OWNER },
+      expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
+        { userIds: [OWNER] },
       ]);
     },
   );
@@ -170,15 +167,14 @@ describe('профиль — данные', () => {
 });
 
 describe('профиль — цена чтений', () => {
-  test('карточка читает человека, его ник и достижения, отзывов не читает; getUserMentoring не зовётся', async () => {
+  test('карточка читает человека одним чтением и достижения, отзывов не читает; getUserMentoring не зовётся', async () => {
     const kit = fullWorld().kit();
 
     await open(kit, VIEWER, OWNER);
 
     expect([...kit.ucs.names()].sort()).toEqual([
-      'getTelegramNicks',
-      'getUser',
       'getUserStudy',
+      'getUsersByIds',
       'listCourses',
       'listStreams',
     ]);
@@ -186,8 +182,8 @@ describe('профиль — цена чтений', () => {
 });
 
 describe('профиль — ник из Telegram', () => {
-  test('ник — из getTelegramNicks, одним чтением о человеке карточки', async () => {
-    const kit = new ProfileWorld().kit();
+  test('человек карточки — с ником; номера и пояса в данных нет', async () => {
+    const kit = new ProfileWorld().withPerson({ timeZone: 'Asia/Oral' }).kit();
 
     const screen = await open(kit, VIEWER, OWNER);
 
@@ -197,24 +193,6 @@ describe('профиль — ник из Telegram', () => {
       nick: 'marina_u7',
       nameSource: 'given',
     });
-    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
-      { userIds: [OWNER] },
-    ]);
-  });
-
-  test('отказ getTelegramNicks — карточка как без ника: экран открыт, кнопка группы видна', async () => {
-    const kit = new ProfileWorld().kit();
-    kit.ucs.answer(
-      GetTelegramNicksUcDef,
-      refuse(CoreErrors.SERVER_INTERNAL.make()),
-    );
-
-    const screen = await open(kit, VIEWER, OWNER);
-
-    expect(screen.view().status).toBe('ready');
-    expect(dataOf(screen).person).not.toHaveProperty('nick');
-    expect(actionNames(screen)).toContain('community');
-    expect(kit.faults).toEqual([]);
   });
 });
 
@@ -243,18 +221,40 @@ describe('профиль — отказы чтений', () => {
     },
   );
 
-  test('человека нет (getUser: USER_NOT_FOUND) — отказ экрана', async () => {
+  test.each([
+    ['человека нет', usersFound(), 'USER_NOT_FOUND'],
+    [
+      'человек недоступен',
+      ok({ users: [], unavailable: [OWNER] }),
+      'SERVICE_UNAVAILABLE',
+    ],
+  ] as const)(
+    '%s — отказ экрана со своим кодом',
+    async (_title, answer, code) => {
+      const kit = new ProfileWorld().kit();
+      kit.ucs.answer(GetUsersByIdsUcDef, answer);
+
+      const screen = await open(kit, VIEWER, OWNER);
+
+      expect(screen.view()).toMatchObject({
+        status: 'refused',
+        refusal: { code },
+      });
+    },
+  );
+
+  test('чтение человека отказало — отказ экрана с его кодом', async () => {
     const kit = new ProfileWorld().kit();
     kit.ucs.answer(
-      GetUserUcDef,
-      refuse(UserErrors.NOT_FOUND.make({ uuid: OWNER })),
+      GetUsersByIdsUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
     );
 
     const screen = await open(kit, VIEWER, OWNER);
 
     expect(screen.view()).toMatchObject({
       status: 'refused',
-      refusal: { code: 'USER_NOT_FOUND' },
+      refusal: { code: 'SERVER_INTERNAL' },
     });
   });
 });

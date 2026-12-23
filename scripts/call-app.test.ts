@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
+import { GuestCaller } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { useTempDir } from 'dmg-core/testing';
 import { seedWorldFixtures } from '../runners/bot/tests/worlds';
@@ -66,7 +67,7 @@ describe('фабрика ручного вызова: call-app', () => {
     if (!caller.ok) throw new Error('ментор fixtures не найден');
     const res = await app.api.dispatchByName(
       'user',
-      { uc: 'getMyAccount', input: {} },
+      { uc: 'getUsersByIds', input: { userIds: [MENTOR] } },
       caller.value,
       trace(),
     );
@@ -87,6 +88,73 @@ describe('фабрика ручного вызова: call-app', () => {
     if (res.ok) return;
     expect((res.error as { code: string }).code).toBe('CALL_BOT_ONLY');
     expect(JSON.stringify(res.error)).toContain('stream.stream.created');
+  });
+
+  describe('люди в живом сервисе: задан USERS_URL', () => {
+    /** Порт закрыт: команда, дошедшая до модуля, — «сервис недоступен». */
+    const openLive = () => {
+      process.env.USERS_URL = 'http://127.0.0.1:9';
+      return open();
+    };
+    const refusalOf = async (module: string, uc: string, input: unknown) => {
+      const app = await openLive();
+      const res = await app.api.dispatchByName(
+        module,
+        { uc, input },
+        new GuestCaller(),
+        trace(),
+      );
+      return res.ok ? undefined : res.error;
+    };
+
+    afterEach(() => {
+      delete process.env.USERS_URL;
+    });
+
+    test.each(['registerByTelegram', 'renameUser', 'setTimeZone', 'syncNick'])(
+      'команда user.%s — отказ до вызова UC: каталог — копия, а люди живые',
+      async (uc) => {
+        expect(await refusalOf('user', uc, {})).toMatchObject({
+          code: 'CALL_PEOPLE_IN_SERVICE',
+          payload: { uc: `user.${uc}` },
+        });
+      },
+    );
+
+    test('чтение user и команда школы доходят до приложения', async () => {
+      expect(
+        await refusalOf('user', 'getUsersByIds', { userIds: [MENTOR] }),
+      ).toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+      expect(
+        await refusalOf('member', 'grantRole', {
+          userId: MENTOR,
+          role: 'AUTHOR',
+        }),
+      ).toMatchObject({ code: 'UNAUTHORIZED' });
+    });
+
+    test('resolve при молчащем сервисе — его отказ, а не «пользователь не найден»', async () => {
+      const app = await openLive();
+      const res = await app.callers.resolve(MENTOR, trace());
+
+      expect(res).toMatchObject({
+        ok: false,
+        error: { code: 'SERVICE_UNAVAILABLE' },
+      });
+    });
+  });
+
+  test('без USERS_URL команда user правит людей каталога', async () => {
+    const app = await open();
+    const caller = await app.callers.resolve(MENTOR, trace());
+    if (!caller.ok) throw new Error('ментор fixtures не найден');
+    const res = await app.api.dispatchByName(
+      'user',
+      { uc: 'renameUser', input: { name: 'Новое Имя' } },
+      caller.value,
+      trace(),
+    );
+    expect(res).toMatchObject({ ok: true, value: { name: 'Новое Имя' } });
   });
 
   test('resolve известного uuid — ok с пользователем', async () => {

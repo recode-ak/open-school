@@ -10,11 +10,7 @@ import {
   StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
-import { ProfilePerson } from '@o-scl/fe-app';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StreamCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
@@ -128,7 +124,7 @@ describe('карточка потока — данные', () => {
     expect(screen.view().data).toStrictEqual({
       title: 'Поток 1',
       description: 'Описание потока 1',
-      mentor: ProfilePerson.of(world().mentorView()),
+      mentor: { uuid: MENTOR, name: MENTOR_NAME },
       startDate: START,
       studentsCount: 3,
       statusLabel: '🟡 Набор открыт',
@@ -163,7 +159,6 @@ describe('карточка потока — данные', () => {
       'getStream',
       'getStreamMembers',
       'getStudentInStream',
-      'getTelegramNicks',
       'getUsersByIds',
       'listScopeFacts',
     ]);
@@ -252,7 +247,7 @@ describe('карточка потока — ник ментора из Telegram'
   const mentorOf = (screen: Opened) =>
     (screen.view().data as { mentor?: unknown }).mentor;
 
-  test('ник — из getTelegramNicks, одним чтением тем же списком uuid, что и ментор', async () => {
+  test('ментор — с ником, одним чтением', async () => {
     const kit = withNick().kit();
 
     const screen = await open(kit);
@@ -262,26 +257,9 @@ describe('карточка потока — ник ментора из Telegram'
       name: MENTOR_NAME,
       nick: 'alexey_mentor',
     });
-    expect(callsOf(kit, 'getTelegramNicks').map((call) => call.input)).toEqual([
+    expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
       { userIds: [MENTOR] },
     ]);
-  });
-
-  test('отказ getTelegramNicks — ментор без ника, карточка открыта', async () => {
-    const kit = withNick().kit();
-    kit.ucs.answer(
-      GetTelegramNicksUcDef,
-      refuse(CoreErrors.SERVER_INTERNAL.make()),
-    );
-
-    const screen = await open(kit);
-
-    expect(screen.view().status).toBe('ready');
-    expect(mentorOf(screen)).toStrictEqual({
-      uuid: MENTOR,
-      name: MENTOR_NAME,
-    });
-    expect(kit.faults).toEqual([]);
   });
 });
 
@@ -653,9 +631,9 @@ describe('карточка потока — «Завершить» по сост
     ]);
   });
 
-  // Порог `getUsersByIds` — 100 id: ментор — своим чтением в один id, как до
-  // Ф2; словарь — пачками по 100. Отказ пачки — у её студентов имени нет:
-  // причина по правилу «имя есть не у всех — число».
+  // Ментор — своим чтением в один id, имена студентов — вторым, любой длины.
+  // Отказ чтения имён ментора не снимает: причина по правилу «имя есть не у
+  // всех — число».
   const big = (
     blockers: { withoutOutcome: string[]; requests: number },
     count = 205,
@@ -676,7 +654,7 @@ describe('карточка потока — «Завершить» по сост
     return world;
   };
 
-  test('205 студентов: ментор на карточке, имена — пачками 100, 100, 5; причина с именами из второй пачки', async () => {
+  test('205 студентов: ментор на карточке, имена — одним чтением; причина с именем из середины списка', async () => {
     const kit = big({
       withoutOutcome: [memberUserId(150)],
       requests: 0,
@@ -689,26 +667,14 @@ describe('карточка потока — «Завершить» по сост
       callsOf(kit, 'getUsersByIds').map(
         (call) => (call.input as { userIds: string[] }).userIds.length,
       ),
-    ).toEqual([1, 100, 100, 5]);
+    ).toEqual([1, 205]);
     expect(actionOf(screen, 'complete')?.availability).toEqual({
       kind: 'disabled',
       text: 'Поток пока не завершить. Нет итога: Студент 150. Поставь итог каждому — в «👥 Студенты».',
     });
   });
 
-  test('ровно 100 студентов — одна пачка имён, пустой пачки нет', async () => {
-    const kit = big({ withoutOutcome: [], requests: 0 }, 100).kit();
-
-    await open(kit, MENTOR);
-
-    expect(
-      callsOf(kit, 'getUsersByIds').map(
-        (call) => (call.input as { userIds: string[] }).userIds.length,
-      ),
-    ).toEqual([1, 100]);
-  });
-
-  test('отказ одной пачки имён: ментор на карточке, мешающий из неё — без имени, причина числом', async () => {
+  test('отказ чтения имён: ментор на карточке, мешающие — без имён, причина числом', async () => {
     const world = big({
       withoutOutcome: [memberUserId(0), memberUserId(150)],
       requests: 0,

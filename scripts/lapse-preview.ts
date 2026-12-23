@@ -4,10 +4,12 @@
  * так и будет стоять. Строка проверки выпуска Т3 Ф5 (решение по каждому — до
  * выкатки).
  *
- * Только чтение: каталог `DB_DIR` (по умолчанию `data`), репозитории потоков,
- * записей и пользователей без записи; факты — `StudentIdleFacts`, прогноз —
+ * Только чтение: каталог `DB_DIR` (по умолчанию `data`), репозитории потоков
+ * и записей — без записи; факты — `StudentIdleFacts`, прогноз —
  * `StudentAr.lapseOutlook` (то же правило, что у обхода). В списке —
  * учащиеся идущих потоков с простоем не меньше срока потока − 4 дня.
+ *
+ * Люди — из сервиса по `USERS_URL`, без него — из файла каталога.
  *
  * Использование:
  *   DB_DIR=<каталог> bun run scripts/lapse-preview.ts [--at <ISO>]
@@ -19,9 +21,14 @@
  * не вставлять. На живых данных — только с разрешения Нурболата.
  */
 import { join } from 'node:path';
-import { DATA_FILES, U7_SCHOOL_STATIC } from '@o-scl/assembly';
+import {
+  DATA_FILES,
+  DataDirGuard,
+  SchoolPeople,
+  U7_SCHOOL_STATIC,
+  usersSource,
+} from '@o-scl/assembly';
 import { StreamJsonRepo, StudentJsonRepo } from '@o-scl/be-stream';
-import { UserJsonRepo } from '@o-scl/be-user';
 import { StudentIdleFacts } from '@o-scl/domain/stream/contract';
 import { LocalZone } from '@o-scl/kernel';
 import type { Timestamp } from 'dmg-core';
@@ -46,19 +53,25 @@ const consoleIo: LapseScriptIo = {
  * спрашивает прогноз у записи; ничего не пишет.
  */
 export class LapsePreview {
-  private constructor(private readonly dbDir: string) {}
+  private constructor(
+    private readonly dbDir: string,
+    private readonly people: SchoolPeople,
+  ) {}
 
-  static of(dbDir: string): LapsePreview {
-    return new LapsePreview(dbDir);
+  /** `usersUrl` — адрес сервиса людей (`USERS_URL`); нет — файл каталога. */
+  static of(dbDir: string, usersUrl: string | undefined): LapsePreview {
+    const source = usersSource(dbDir, usersUrl);
+    return new LapsePreview(dbDir, new SchoolPeople(source, 'development'));
   }
 
   /**
    * Запуск из терминала: `--at <ISO>` или сейчас; таблица в вывод, код 0;
-   * неверный момент — сообщение и код 1.
+   * неверный момент или негодный каталог (`DataDirGuard`) — сообщение и код 1.
    */
   static async run(
     args: readonly string[],
     dbDir: string,
+    usersUrl: string | undefined,
     io: LapseScriptIo,
   ): Promise<number> {
     const at = LapsePreview.moment(args);
@@ -66,10 +79,20 @@ export class LapsePreview {
       io.error('--at — момент ISO, например 2027-01-15T12:00:00Z');
       return 1;
     }
-    const rows = await LapsePreview.of(dbDir).rows(at);
-    const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
-    for (const line of LapsePreview.render(rows, at, zone)) io.log(line);
-    return 0;
+    try {
+      await new DataDirGuard(
+        dbDir,
+        'development',
+        usersSource(dbDir, usersUrl),
+      ).ensureReady();
+      const rows = await LapsePreview.of(dbDir, usersUrl).rows(at);
+      const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
+      for (const line of LapsePreview.render(rows, at, zone)) io.log(line);
+      return 0;
+    } catch (error) {
+      io.error(`Данные не прочитаны: ${String(error)}`);
+      return 1;
+    }
   }
 
   /** Строки списка на момент `at`, по дате записи. */
@@ -86,13 +109,8 @@ export class LapsePreview {
       ).map((stream) => [stream.uuid, stream]),
     );
     const userIds = [...new Set(students.map((s) => s.view().userId))];
-    const names = new Map(
-      (
-        await new UserJsonRepo(join(this.dbDir, DATA_FILES.user)).findByIds(
-          userIds,
-        )
-      ).map((user) => [user.uuid, user.view().name]),
-    );
+    const { users } = await this.people.byIds(userIds);
+    const names = new Map(users.map((user) => [user.uuid, user.name]));
     const rows: LapseRow[] = [];
     for (const student of students) {
       const { streamId, userId } = student.view();
@@ -154,6 +172,7 @@ if (import.meta.main) {
     await LapsePreview.run(
       Bun.argv.slice(2),
       process.env.DB_DIR ?? 'data',
+      process.env.USERS_URL,
       consoleIo,
     ),
   );

@@ -5,7 +5,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import type { ReturnRequestTaskPlugDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -80,10 +80,7 @@ export class ReturnRequestTaskPlugCode extends PlugCode<Plug> {
         `returnRequestTask: отказ чтения потока ${stream.error.code}`,
       );
     }
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    const user = users.ok
-      ? users.value.find((one) => one.uuid === userId)
-      : undefined;
+    const people = await People.readOrNone(read, [userId]);
     const progress = await read(GetStudentProgressUcDef, { studentId });
     const left = ReturnLeft.of(progress);
     // Контекст личности есть только у экрана: на уведомлении строк с днями нет.
@@ -94,7 +91,7 @@ export class ReturnRequestTaskPlugCode extends PlugCode<Plug> {
       data: {
         streamId,
         studentId,
-        name: user?.name ?? NO_NAME,
+        name: people.nameOf(userId) ?? NO_NAME,
         streamTitle: stream.value.title,
         ...(zone === undefined
           ? {}

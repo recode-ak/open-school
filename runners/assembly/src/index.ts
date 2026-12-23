@@ -5,7 +5,7 @@ export type {
 } from '@o-scl/be-stream';
 export { appClock } from './app-clock';
 export { ConsoleLogger } from './console-logger';
-export { DATA_FILES } from './data-layout';
+export { DATA_FILES, USERS_COPY_FILE } from './data-layout';
 export type {
   AuditFile,
   AuditIssue,
@@ -29,7 +29,6 @@ export type {
   OpenSchoolAppResolver,
 } from './open-school-app.types';
 export { OpenSchoolCallerResolver } from './open-school-caller-resolver';
-export type { RecognizedPerson } from './open-school-caller-resolver.types';
 export type { School } from './school';
 export {
   createSchool,
@@ -38,3 +37,5 @@ export {
   U7_SCHOOL_STATIC,
 } from './school';
 export { SchoolRoster } from './school/school-roster';
+export { SchoolPeople } from './school-people';
+export { usersSource } from './users-source';

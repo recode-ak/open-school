@@ -3,8 +3,7 @@ import {
   ListReviewsAboutUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { PageWindow, ReviewCardOf, Visible } from '@o-scl/fe-app';
+import { PageWindow, People, ReviewCardOf, Visible } from '@o-scl/fe-app';
 import { ProfileReviewsScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -82,13 +81,12 @@ export class ProfileReviewsScreenCode extends ScreenCode<
       { recipientId: params.userId, review },
       occasions.value.occasions[0],
     );
-    const users = await read(GetUsersByIdsUcDef, { userIds: card.people });
-    if (!users.ok) return users;
+    const people = await People.read(read, card.people);
+    if (!people.ok) return people;
 
-    const names = new Map(users.value.map((user) => [user.uuid, user.name]));
     return ok({
       review: card.build(
-        names,
+        people.value,
         [],
         stream.ok
           ? { title: stream.value.title, startDate: stream.value.startDate }

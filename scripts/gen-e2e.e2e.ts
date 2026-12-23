@@ -29,10 +29,11 @@ const PACKAGE = relative(REPO, LAYOUT.package(MODULE)?.dir ?? '');
 const APP_DEF = relative(REPO, LAYOUT.appDefFile() ?? '');
 /** Каталоги пакетов, которые копируются целиком: kernel, домен и реализации бэка (описания фронта генератор не трогает). */
 const COPIED = ['platform/kernel', 'platform/domain', 'backend/*'];
-/** Внешние пакеты кода и тестов среза — ссылки на установку репо; `dmg-ui` нужен `providers` конфига. */
+/** Внешние пакеты кода и тестов среза — ссылки на установку репо; `open-users` — модуль `user`, `dmg-ui` нужен `providers` конфига. */
 const VENDORS = [
   'dmg-core',
   'dmg-ui',
+  'open-users',
   'valibot',
   '@valibot/to-json-schema',
   '@types/bun',

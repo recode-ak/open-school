@@ -1,17 +1,15 @@
 <!-- dmg-core docs gen — не править -->
 
-# Найти пользователя по Telegram ID
+# Человек по номеру Telegram
 
-Вид: UC (`useCase`) · id: `open-school/user/getUserByTelegramId`
+Вид: UC (`useCase`) · id: `open-school/user/getUserByTelegramId` · внешний модуль
 
-Учётная запись пользователя по telegramId и его ник — для системы; нет пользователя — USER_TELEGRAM_NOT_FOUND.
-
-Код: `platform/domain/src/user/user/uc/get-user-by-telegram-id.uc.ts`, `backend/user/src/user/uc/get-user-by-telegram-id.uc.ts`
+Человек с этим номером; нет такого — USER_TELEGRAM_NOT_FOUND.
 
 ## Связи
 
-- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_TELEGRAM_NOT_FOUND)
-- → Работает с агрегатом: [Пользователь](user.md)
+- → Отказывает ошибкой: [Пользователь не найден](errors.md#user/USER_TELEGRAM_NOT_FOUND) (внешний модуль)
+- → Работает с агрегатом: [Пользователь](user.md) (внешний модуль)
 
 ## Свойства
 
@@ -23,11 +21,16 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `telegramId` | integer | да | telegramId пользователя |
+| `telegramId` | integer | да | Номер Telegram человека |
 
 ### `output`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `account` | object (поля — в Def) | да | Учётная запись пользователя |
+| `uuid` | string (uuid) | да | Идентификатор сущности |
+| `name` | string | да | Имя человека |
+| `nameSource` | "default" \| "given" | нет | Источник имени: default — имя по умолчанию, временное; given — задано самим человеком. Нет поля — имя из Telegram, пригодное |
+| `telegramId` | integer | да | Номер Telegram человека |
 | `nick` | string | нет | Ник в Telegram |
+| `timeZone` | string | нет | Часовая зона (имя IANA) |
+| `createdAt` | integer | да | Время создания |

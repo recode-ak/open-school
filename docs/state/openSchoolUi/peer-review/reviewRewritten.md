@@ -16,7 +16,7 @@
 
 - → Ведёт на экран: [💬 Отзывы потока](scopeReviews.md)
 - → Уведомляется событием: [Текст отзыва заменён](../../open-school/peer-review/events.md#review/rewritten)
-- → Читает UC: [Пользователи по списку UUID](../../open-school/user/getUsersByIds.md)
+- → Читает UC: [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства

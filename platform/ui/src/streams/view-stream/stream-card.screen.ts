@@ -15,10 +15,7 @@ import {
   StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import {
-  GetTelegramNicksUcDef,
-  GetUsersByIdsUcDef,
-} from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -94,7 +91,7 @@ const CARD = {
  * Карточка потока: описание, ментор, старт, студенты, отзывы и действия по
  * правам. Признаки и статус — из ответа `GetStreamUcDef`, живая запись — из
  * `GetStudentInStreamUcDef` (запись этого потока); экран их не пересчитывает
- * (D-72). Ник ментора — из `GetTelegramNicksUcDef`. Запись и отзывы — переходы, «Покинуть учёбу» — команда `dropStudent`
+ * (D-72). Ментор с ником — из `GetUsersByIdsUcDef`. Запись и отзывы — переходы, «Покинуть учёбу» — команда `dropStudent`
  * с подтверждением; отказ команды возвращает на карточку и перечитывает её.
  * Своя ушедшая запись идущего или закрытого потока — строки ухода и просьбы
  * вернуться (`left`): «Попроситься обратно» — переход на подтверждение,
@@ -110,7 +107,7 @@ export const StreamCardScreenDef = ScreenDef.define({
   name: 'streamCard',
   label: 'Карточка потока',
   description:
-    'Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать; «Завершить» у вправе завершить видна и тогда, когда завершать рано, — отключена с причиной. Отказ чтения ника ментора — карточка как без ника.',
+    'Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать; «Завершить» у вправе завершить видна и тогда, когда завершать рано, — отключена с причиной. Отказ чтения ментора — карточка без него.',
   hint: 'Что за поток, кто ведёт и как записаться',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -119,7 +116,6 @@ export const StreamCardScreenDef = ScreenDef.define({
     GetStreamUcDef,
     GetStreamMembersUcDef,
     GetUsersByIdsUcDef,
-    GetTelegramNicksUcDef,
     GetModuleUcDef,
     ListScopeFactsUcDef,
     GetStreamEnrollmentKeyUcDef,

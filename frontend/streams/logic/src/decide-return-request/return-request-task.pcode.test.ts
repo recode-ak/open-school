@@ -10,7 +10,7 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { TaskCaseHost } from '@o-scl/fe-app/testing';
+import { TaskCaseHost, userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
   MentoringUiModuleDef,
@@ -138,13 +138,13 @@ const kitOf = (
     ok(streamOf(1, { status: 'active', title: TITLE })),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok([
-      {
+    usersFound(
+      userOf({
         uuid: PERSON,
         name: NAME,
         createdAt: LEFT_AT,
-      },
-    ]),
+      }),
+    ),
   );
   kit.ucs.answer(GetStudentProgressUcDef, () => progressOf(seed.who));
   const decide = (refusal: DomainError) => () => {
@@ -265,7 +265,7 @@ describe('просьба вернуться в «Моих задачах» — �
 
   test('профиля нет — имя «Студент»', async () => {
     const kit = kitOf();
-    kit.ucs.answer(GetUsersByIdsUcDef, ok([]));
+    kit.ucs.answer(GetUsersByIdsUcDef, usersFound());
 
     const screen = await open(kit);
 
@@ -282,7 +282,7 @@ describe('просьба вернуться в «Моих задачах» — �
         GetStreamUcDef,
         ok(streamOf(1, { status: 'active', title: TITLE })),
       )
-      .answer(GetUsersByIdsUcDef, ok([]))
+      .answer(GetUsersByIdsUcDef, usersFound())
       .answer(GetStudentProgressUcDef, progressOf('platform'));
 
     const loaded = await new ReturnRequestTaskPlugCode().load({

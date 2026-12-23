@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DATA_FILES } from '@o-scl/assembly';
 import { LocalZone } from '@o-scl/kernel';
@@ -129,7 +130,9 @@ afterAll(async () => {
 
 describe('PausePreview.releaseRows', () => {
   it('в списке — «6 дн. без отметки», «4 дн.» без профиля и «2 дн. 9 ч» (3 дня к обходу), по убыванию дней; отметка, 2 дня и пауза — вне', async () => {
-    const rows = await PausePreview.of(release.dbDir).releaseRows(AT);
+    const rows = await PausePreview.of(release.dbDir, undefined).releaseRows(
+      AT,
+    );
 
     expect(rows.map(({ name, days }) => ({ name, days }))).toEqual([
       { name: releaseNames[0] ?? '', days: 6 },
@@ -146,7 +149,9 @@ describe('PausePreview.releaseRows', () => {
 
 describe('PausePreview.rollbackRows', () => {
   const byName = async () => {
-    const rows = await PausePreview.of(rollback.dbDir).rollbackRows(AT);
+    const rows = await PausePreview.of(rollback.dbDir, undefined).rollbackRows(
+      AT,
+    );
     const result = new Map<string, RollbackRow>();
     for (const row of rows) result.set(row.name, row);
     return { rows, result };
@@ -306,6 +311,39 @@ describe('PausePreview.render', () => {
 });
 
 describe('PausePreview.run', () => {
+  it.each([
+    {
+      title: 'записи людей прежнего вида',
+      spoil: async (path: string) => {
+        const [person]: object[] = await Bun.file(path).json();
+        await Bun.write(
+          path,
+          JSON.stringify([{ ...person, roles: ['GUEST'] }]),
+        );
+      },
+      says: 'прежнего вида — 1',
+    },
+    {
+      title: 'файла людей нет',
+      spoil: (path: string) => rm(path),
+      says: 'нет файла людей',
+    },
+  ])('$title — код 1 и причина, списка нет', async ({ spoil, says }) => {
+    const broken = await LapseDataDir.create();
+    try {
+      await spoil(join(broken.dbDir, DATA_FILES.user));
+      const { io, out, err } = memoryIo();
+
+      const code = await PausePreview.run([], broken.dbDir, undefined, io);
+
+      expect(code).toBe(1);
+      expect(err.join('\n')).toContain(says);
+      expect(out).toEqual([]);
+    } finally {
+      await broken.dispose();
+    }
+  });
+
   const at = new Date(AT).toISOString();
 
   it('пустой список выпуска: шапка без обхода, итог 0', () => {
@@ -327,6 +365,7 @@ describe('PausePreview.run', () => {
       const code = await PausePreview.run(
         ['--rollback', '--at', at],
         broken.dbDir,
+        undefined,
         io,
       );
 
@@ -347,7 +386,7 @@ describe('PausePreview.run', () => {
       const before = await rollback.fingerprint();
       const { io, out, err } = memoryIo();
 
-      const code = await PausePreview.run(args, rollback.dbDir, io);
+      const code = await PausePreview.run(args, rollback.dbDir, undefined, io);
 
       expect(err).toEqual([]);
       expect(code).toBe(0);
@@ -359,7 +398,12 @@ describe('PausePreview.run', () => {
   it('откат печатает имена с паузами и не печатает остальных', async () => {
     const { io, out } = memoryIo();
 
-    await PausePreview.run(['--rollback', '--at', at], rollback.dbDir, io);
+    await PausePreview.run(
+      ['--rollback', '--at', at],
+      rollback.dbDir,
+      undefined,
+      io,
+    );
 
     expect(out.join('\n')).toContain(rollbackNames[1] ?? '?');
     expect(out.join('\n')).not.toContain(rollbackNames[4] ?? '?');
@@ -371,7 +415,7 @@ describe('PausePreview.run', () => {
   ])('%s — строка в error и код 1', async (_, args) => {
     const { io, out, err } = memoryIo();
 
-    expect(await PausePreview.run(args, rollback.dbDir, io)).toBe(1);
+    expect(await PausePreview.run(args, rollback.dbDir, undefined, io)).toBe(1);
     expect(err).toHaveLength(1);
     expect(out).toEqual([]);
   });

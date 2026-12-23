@@ -1,4 +1,4 @@
-import { GetUserUcDef, UserErrors } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef, UserErrors } from '@o-scl/domain/user/contract';
 import { UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { MemberArDef, MemberView } from '../member.ar';
@@ -8,7 +8,8 @@ import { MemberRoleName, MemberState } from '../member.state';
 /**
  * Снятие роли платформы: право — модератор (`canManageRoles`), есть ли
  * такой человек — спрашивает `user` после права. Роли нет — состояние не
- * меняется, записи участника нет — она и не заводится.
+ * меняется, записи участника нет — она и не заводится. Заместителю закрыта
+ * (`personal`), как и выдача.
  */
 export const RevokeRoleUcDef = UseCaseDef.define({
   name: 'revokeRole',
@@ -18,8 +19,9 @@ export const RevokeRoleUcDef = UseCaseDef.define({
   type: 'command',
   aggregate: MemberArDef,
   callers: ['user'],
+  personal: true,
   policy: MemberPolicy.rules.canManageRoles,
-  calls: [GetUserUcDef],
+  calls: [GetUsersByIdsUcDef],
   input: v.object({
     userId: MemberState.entries.uuid,
     role: MemberRoleName,

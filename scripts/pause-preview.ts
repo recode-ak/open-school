@@ -14,9 +14,11 @@
  * кода; на остановленном боте (запись могла измениться между чтениями).
  *
  * Только чтение: каталог `DB_DIR` (по умолчанию `data`), репозитории
- * потоков, записей и пользователей без записи; цепочка простоя — сырым
+ * потоков и записей — без записи; цепочка простоя — сырым
  * чтением `streams/students.json` (не `snapshot()`). Зона дат — зона школы
  * (`U7_SCHOOL_STATIC.timeZone`).
+ *
+ * Люди — из сервиса по `USERS_URL`, без него — из файла каталога.
  *
  * Использование:
  *   DB_DIR=<каталог> bun run scripts/pause-preview.ts [--rollback] [--at <ISO>]
@@ -28,9 +30,14 @@
  * не вставлять. На живых данных — только с разрешения Нурболата.
  */
 import { join } from 'node:path';
-import { DATA_FILES, U7_SCHOOL_STATIC } from '@o-scl/assembly';
+import {
+  DATA_FILES,
+  DataDirGuard,
+  SchoolPeople,
+  U7_SCHOOL_STATIC,
+  usersSource,
+} from '@o-scl/assembly';
 import { StreamJsonRepo, StudentJsonRepo } from '@o-scl/be-stream';
-import { UserJsonRepo } from '@o-scl/be-user';
 import { SchoolDay, StudentIdleFacts } from '@o-scl/domain/stream/contract';
 import { LocalZone } from '@o-scl/kernel';
 import type { Timestamp } from 'dmg-core';
@@ -84,19 +91,26 @@ const consoleIo: LapseScriptIo = {
  * записи и профили; ничего не пишет.
  */
 export class PausePreview {
-  private constructor(private readonly dbDir: string) {}
+  private constructor(
+    private readonly dbDir: string,
+    private readonly people: SchoolPeople,
+  ) {}
 
-  static of(dbDir: string): PausePreview {
-    return new PausePreview(dbDir);
+  /** `usersUrl` — адрес сервиса людей (`USERS_URL`); нет — файл каталога. */
+  static of(dbDir: string, usersUrl: string | undefined): PausePreview {
+    const source = usersSource(dbDir, usersUrl);
+    return new PausePreview(dbDir, new SchoolPeople(source, 'development'));
   }
 
   /**
    * Запуск из терминала: `[--rollback] [--at <ISO>]`; таблица в вывод, код 0;
-   * неверный момент или незнакомый аргумент — сообщение и код 1.
+   * неверный момент, незнакомый аргумент или негодный каталог (`DataDirGuard`) —
+   * сообщение и код 1.
    */
   static async run(
     args: readonly string[],
     dbDir: string,
+    usersUrl: string | undefined,
     io: LapseScriptIo,
   ): Promise<number> {
     const parsed = PausePreview.parse(args);
@@ -107,9 +121,14 @@ export class PausePreview {
       return 1;
     }
     const { rollback, at } = parsed;
-    const preview = PausePreview.of(dbDir);
     const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
     try {
+      await new DataDirGuard(
+        dbDir,
+        'development',
+        usersSource(dbDir, usersUrl),
+      ).ensureReady();
+      const preview = PausePreview.of(dbDir, usersUrl);
       const lines = rollback
         ? PausePreview.renderRollback(await preview.rollbackRows(at), at, zone)
         : PausePreview.renderRelease(await preview.releaseRows(at), zone);
@@ -273,13 +292,8 @@ export class PausePreview {
       ).map((stream) => [stream.uuid, stream]),
     );
     const userIds = [...new Set(students.map((s) => s.view().userId))];
-    const names = new Map(
-      (
-        await new UserJsonRepo(join(this.dbDir, DATA_FILES.user)).findByIds(
-          userIds,
-        )
-      ).map((user) => [user.uuid, user.view().name]),
-    );
+    const { users } = await this.people.byIds(userIds);
+    const names = new Map(users.map((user) => [user.uuid, user.name]));
     return { students, streams, names };
   }
 
@@ -312,6 +326,7 @@ if (import.meta.main) {
     await PausePreview.run(
       Bun.argv.slice(2),
       process.env.DB_DIR ?? 'data',
+      process.env.USERS_URL,
       consoleIo,
     ),
   );

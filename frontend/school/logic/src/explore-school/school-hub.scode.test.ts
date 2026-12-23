@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { movedTo } from '@o-scl/fe-app/testing';
+import { movedTo, userOf, usersFound } from '@o-scl/fe-app/testing';
 import { SchoolHubScreenDef } from '@o-scl/ui';
-import { CoreErrors, ErrorDef, err, ok } from 'dmg-core';
+import { CoreErrors, ErrorDef, err } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import { MENTOR_1, MENTOR_2, SCHOOL_FACTS } from '../school-facts.test-kit';
 import type { SchoolFacts } from '../school-facts.types';
@@ -24,12 +24,12 @@ const openHub = (kit: RuntimeKit) =>
 /** `getUsersByIds` отвечает профилями из `names` по порядку входа. */
 const answerNames = (kit: RuntimeKit, names: Record<string, string>) =>
   kit.ucs.answer(GetUsersByIdsUcDef, (call) =>
-    ok(
-      (call.input as { userIds: string[] }).userIds.flatMap((id) => {
+    usersFound(
+      ...(call.input as { userIds: string[] }).userIds.flatMap((id) => {
         const name = names[id];
         return name === undefined
           ? []
-          : [{ uuid: id, name, createdAt: STARTED }];
+          : [userOf({ uuid: id, name, createdAt: STARTED })];
       }),
     ),
   );

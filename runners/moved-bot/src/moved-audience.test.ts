@@ -75,19 +75,6 @@ describe('MovedAudience — кому рассылка «бот переехал�
     expect(audience.blocked()).toBe(1);
   });
 
-  test('записи участника нет — адресат, что бы ни лежало в записи пользователя', () => {
-    const stale = { ...user('stale', 1), directChannel: 'blocked' };
-    const audience = new MovedAudience({
-      users: [stale],
-      members: [member('other', 'blocked')],
-      students: [],
-      questionnaires: [],
-    });
-
-    expect(audience.recipients()).toEqual([{ chatId: 1, group: 'other' }]);
-    expect(audience.blocked()).toBe(0);
-  });
-
   test('число адресатов по группам — для сухого прогона', () => {
     const audience = new MovedAudience({
       users: [user('a', 1), user('b', 2), user('c', 3)],

@@ -4,11 +4,10 @@ import {
   GetStudentProgressUcDef,
   type StepHistoryEntry,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { CardGuard, PageWindow, ProfilePerson, Visible } from '@o-scl/fe-app';
+import { CardGuard, PageWindow, People, Visible } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
-  type PersonVo,
+  type NamedPersonVo,
   ProfileScreenDef,
   StudentHistoryScreenDef,
   StudyProgressScreenDef,
@@ -167,14 +166,12 @@ export class StudentHistoryScreenCode extends ScreenCode<Screen> {
   private async personOf(
     read: LoadContext<Screen>['read'],
     studentId: string,
-  ): Promise<PersonVo | undefined> {
+  ): Promise<NamedPersonVo | undefined> {
     const progress = await read(GetStudentProgressUcDef, { studentId });
     if (!progress.ok) return undefined;
     const userId = progress.value.student.userId;
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
-    if (!users.ok) return undefined;
-    const user = users.value.find((one) => one.uuid === userId);
-    return user === undefined ? undefined : ProfilePerson.of(user);
+    const people = await People.readOrNone(read, [userId]);
+    return people.personOf(userId);
   }
 
   private rowOf(entry: StepHistoryEntry): Row {

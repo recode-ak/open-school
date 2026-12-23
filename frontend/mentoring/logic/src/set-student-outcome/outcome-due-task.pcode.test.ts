@@ -8,7 +8,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
+import { movedTo, TaskCaseHost, usersFound } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
   MyTasksScreenDef,
@@ -108,7 +108,7 @@ const kitOf = (refs: Readonly<Record<string, string>> = REFS) => {
     ok(streamOf(1, { status: 'active', title: TITLE })),
   );
   kit.ucs.answer(GetUsersByIdsUcDef, () =>
-    ok([profileOf(STUDENT_USER, STUDENT_NAME)]),
+    usersFound(profileOf(STUDENT_USER, STUDENT_NAME)),
   );
   return kit;
 };
@@ -170,7 +170,7 @@ describe('дело «Пора поставить итог» в «Моих зад
 
   test('З-1. профиля студента нет — имя «Студент», показ есть', async () => {
     const kit = kitOf();
-    kit.ucs.answer(GetUsersByIdsUcDef, ok([]));
+    kit.ucs.answer(GetUsersByIdsUcDef, usersFound());
 
     const screen = await open(kit);
 

@@ -4,7 +4,7 @@ import {
   type MemberModuleDef,
   type MemberSubject,
 } from '@o-scl/domain/member';
-import { GetUserUcDef } from '@o-scl/domain/user/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { type Caller, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
@@ -13,6 +13,7 @@ import {
   UseCaseFromDef,
 } from 'dmg-core/app';
 import type { MemberDeps } from '../../member.module';
+import { KnownPerson } from '../known-person';
 
 type Input = ParsedInputOf<typeof GrantRoleUcDef>;
 
@@ -41,7 +42,13 @@ export class GrantRoleUc extends UseCaseFromDef<
     caller: Caller<MemberSubject>,
     trace: Trace,
   ) {
-    return this.call(GetUserUcDef, { uuid: userId }, caller, trace);
+    const found = await this.call(
+      GetUsersByIdsUcDef,
+      { userIds: [userId] },
+      caller,
+      trace,
+    );
+    return found.ok ? KnownPerson.of(userId, found.value) : found;
   }
 
   protected async execute(

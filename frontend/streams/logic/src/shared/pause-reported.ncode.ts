@@ -2,7 +2,7 @@ import {
   GetStreamUcDef,
   GetStudentIdleUcDef,
 } from '@o-scl/domain/stream/contract';
-import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { People } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import { type PauseReportedNotificationDef, ProfileScreenDef } from '@o-scl/ui';
 import { ok } from 'dmg-core';
@@ -42,11 +42,9 @@ export class PauseReportedNotificationCode extends NotificationCode<Note> {
     const zone = LocalZone.of(place.timeZone);
     const { streamId, studentId, userId } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
-    const users = await read(GetUsersByIdsUcDef, { userIds: [userId] });
+    const people = await People.readOrNone(read, [userId]);
     const idle = await read(GetStudentIdleUcDef, { streamId, studentId });
-    const studentName = users.ok
-      ? users.value.find((user) => user.uuid === userId)?.name
-      : undefined;
+    const studentName = people.nameOf(userId);
     const fresh =
       idle.ok && idle.value.pause.current?.lastDay === payload.lastDay
         ? idle.value

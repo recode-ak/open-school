@@ -6,6 +6,7 @@ import {
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { usersFound } from '@o-scl/fe-app/testing';
 import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import {
@@ -62,7 +63,7 @@ const stubOk = (miss = missOf('subject')) =>
   new ReadStub()
     .answer(GetWindowMissUcDef, ok(miss))
     .answer(GetStreamUcDef, ok(streamOf(STREAM_1, STREAM_TITLE)))
-    .answer(GetUsersByIdsUcDef, ok([userOf(SUBJECT, 'Иван Петров')]));
+    .answer(GetUsersByIdsUcDef, usersFound(userOf(SUBJECT, 'Иван Петров')));
 
 const code = new ReviewWindowClosedNotificationCode();
 
