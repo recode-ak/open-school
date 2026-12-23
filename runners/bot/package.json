@@ -42,7 +42,7 @@
     "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.55.0",
     "grammy": "^1.41.1",
     "markdown-to-telegram": "^0.0.7",
-    "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.1",
+    "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2",
     "valibot": "^1.5.0"
   }
 }
