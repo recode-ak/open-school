@@ -1,6 +1,6 @@
 import type { MemberView } from '@o-scl/domain/member/contract';
 
-/** Запись пользователя `users/users.json` — поля, которые читает рассылка. */
+/** Человек из `open-users` — поля, которые читает рассылка. */
 export type AudienceUser = {
   readonly uuid: string;
   readonly telegramId: number;
@@ -21,7 +21,7 @@ export type AudienceQuestionnaire = {
   readonly status: string;
 };
 
-/** Данные для выбора адресатов — как лежат в `DB_DIR`. */
+/** Данные для выбора адресатов: люди — из `open-users`, остальное — как в `DB_DIR`. */
 export type AudienceData = {
   readonly users: readonly AudienceUser[];
   readonly members: readonly AudienceMember[];

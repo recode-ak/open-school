@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { DATA_FILES } from '@o-scl/assembly';
 import { LocalZone } from '@o-scl/kernel';
 import {
   AT,
@@ -129,6 +132,39 @@ describe('LapsePreview.render', () => {
 });
 
 describe('LapsePreview.run', () => {
+  it.each([
+    {
+      title: 'записи людей прежнего вида',
+      spoil: async (path: string) => {
+        const [person]: object[] = await Bun.file(path).json();
+        await Bun.write(
+          path,
+          JSON.stringify([{ ...person, roles: ['GUEST'] }]),
+        );
+      },
+      says: 'прежнего вида — 1',
+    },
+    {
+      title: 'файла людей нет',
+      spoil: (path: string) => rm(path),
+      says: 'нет файла людей',
+    },
+  ])('$title — код 1 и причина, списка нет', async ({ spoil, says }) => {
+    const broken = await LapseDataDir.create();
+    try {
+      await spoil(join(broken.dbDir, DATA_FILES.user));
+      const { io, out, err } = memoryIo();
+
+      const code = await LapsePreview.run([], broken.dbDir, undefined, io);
+
+      expect(code).toBe(1);
+      expect(err.join('\n')).toContain(says);
+      expect(out).toEqual([]);
+    } finally {
+      await broken.dispose();
+    }
+  });
+
   it('--at: таблица в вывод, код 0, файлы данных — те же байты', async () => {
     const before = await data.fingerprint();
     const { io, out, err } = memoryIo();

@@ -5,7 +5,7 @@ export type {
 } from '@o-scl/be-stream';
 export { appClock } from './app-clock';
 export { ConsoleLogger } from './console-logger';
-export { DATA_FILES } from './data-layout';
+export { DATA_FILES, USERS_COPY_FILE } from './data-layout';
 export type {
   AuditFile,
   AuditIssue,

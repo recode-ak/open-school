@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AppMode } from 'dmg-core/app';
 import { useTempDir } from 'dmg-core/testing';
+import { usersSource } from '../users-source';
 import { DataDirGuard } from './data-dir-guard';
 
 const tmp = useTempDir('data-dir-guard-');
@@ -57,11 +58,13 @@ const contents = () =>
   );
 
 /** Текст отказа; проверка прошла — `undefined`. */
-const refusal = (mode: AppMode = 'development') =>
-  new DataDirGuard(tmp().path, mode).ensureReady().then(
-    () => undefined,
-    (error: Error) => error.message,
-  );
+const refusal = (mode: AppMode = 'development', usersUrl?: string) =>
+  new DataDirGuard(tmp().path, mode, usersSource(tmp().path, usersUrl))
+    .ensureReady()
+    .then(
+      () => undefined,
+      (error: Error) => error.message,
+    );
 
 describe('DataDirGuard', () => {
   test.each<{ title: string; files: Files; file: string; says: string[] }>([
@@ -69,7 +72,22 @@ describe('DataDirGuard', () => {
       title: 'файла людей нет',
       files: { [MEMBERS]: '[]' },
       file: PEOPLE,
-      says: ['нет файла людей', 'Проверь DB_DIR', 'backup.md', 'README.md'],
+      says: [
+        'нет файла людей',
+        'Проверь DB_DIR',
+        'USERS_URL',
+        'backup.md',
+        'README.md',
+      ],
+    },
+    {
+      title: 'один номер у двоих',
+      files: {
+        ...READY,
+        [PEOPLE]: list(PERSON, { ...PERSON, uuid: BROKEN.uuid }),
+      },
+      file: PEOPLE,
+      says: ['в файле людей', 'запись 1', 'номер Telegram', 'записи 0'],
     },
     {
       title: 'файла участников нет',
@@ -167,11 +185,36 @@ describe('DataDirGuard', () => {
     },
   );
 
+  test('людей уже перенесли, а USERS_URL не задан — на лист переезда, а не к снимку', async () => {
+    write({ [MEMBERS]: '[]', 'users/users-v0.31.0.json': list(OLD) });
+
+    const message = await refusal();
+
+    expect(message).toContain('задай USERS_URL');
+    expect(message).toContain('снимок не восстанавливать');
+    expect(message).toContain('docs/guides/ops/users-move.md, «Где мы»');
+    expect(message).not.toContain('backup.md');
+  });
+
+  test('люди в сервисе — файл людей не нужен, участники и запрет тестового мира прежние', async () => {
+    const service = 'http://127.0.0.1:9';
+
+    expect(await refusal('production', service)).toContain(MEMBERS);
+    write({ [MEMBERS]: '[]' });
+    expect(await refusal('production', service)).toBeUndefined();
+    write({ 'world.json': '{}' });
+    expect(await refusal('production', service)).toContain('тестовый мир');
+  });
+
   test('каталога данных нет — отказ, каталог не создан', async () => {
     const dbDir = tmp().file('опечатка');
 
     await expect(
-      new DataDirGuard(dbDir, 'development').ensureReady(),
+      new DataDirGuard(
+        dbDir,
+        'development',
+        usersSource(dbDir, undefined),
+      ).ensureReady(),
     ).rejects.toThrow(join(dbDir, PEOPLE));
     expect(readdirSync(tmp().path)).toEqual([]);
   });
@@ -184,6 +227,9 @@ describe('DataDirGuard', () => {
     expect(message).toBeString();
     expect(message).not.toContain(BROKEN.name);
     expect(message).not.toContain(BROKEN.telegramId);
+
+    write({ [PEOPLE]: list(PERSON, { ...PERSON, uuid: BROKEN.uuid }) });
+    expect(await refusal()).not.toContain(String(PERSON.telegramId));
   });
 
   test('люди и участники читаются — проходит; прочие файлы не проверяются', async () => {

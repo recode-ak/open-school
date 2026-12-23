@@ -116,6 +116,7 @@ describe('loadConfig', () => {
     const originalEnv = { ...process.env };
     setValidEnv();
     process.env.NODE_ENV = 'production';
+    process.env.USERS_URL = 'http://127.0.0.1:9';
 
     const config = loadConfig(process.env);
     expect(config.mode).toBe('production');
@@ -146,6 +147,34 @@ describe('loadConfig', () => {
 
     expect(config.botToken).toBe('literal-token');
     expect(config.dbDir).toBe('./data');
+  });
+});
+
+describe('loadConfig: USERS_URL', () => {
+  const base = {
+    BOT_TOKEN: 'test-token',
+    COMMUNITY_GROUP_URL: 'https://t.me/+comm',
+    COMMUNITY_GROUP_ID: '-1',
+    STUDENT_GROUP_INVITE: 'https://t.me/+stud',
+    STUDENT_GROUP_ID: '-2',
+  };
+  const USERS_URL = 'http://127.0.0.1:4100';
+
+  test.each([undefined, ''])(
+    'production без адреса (%p) — отказ с именем переменной',
+    (url) => {
+      expect(() =>
+        loadConfig({ ...base, NODE_ENV: 'production', USERS_URL: url }),
+      ).toThrow('USERS_URL');
+    },
+  );
+
+  test('адрес читается в usersUrl; вне production не обязателен', () => {
+    const production = { ...base, NODE_ENV: 'production', USERS_URL };
+    expect(loadConfig(production).usersUrl).toBe(USERS_URL);
+
+    const development = { ...base, NODE_ENV: 'development' };
+    expect(loadConfig(development).usersUrl).toBeUndefined();
   });
 });
 
@@ -243,6 +272,7 @@ describe('списки школы из окружения (ручная пров
     const config = loadConfig({
       ...base,
       NODE_ENV: 'production',
+      USERS_URL: 'http://127.0.0.1:9',
       SCHOOL_MENTOR_IDS: MENTOR,
       SCHOOL_ORGANIZER_IDS: ORGANIZER,
     });
@@ -270,7 +300,11 @@ describe('dev-аккаунт (DEV_TELEGRAM_ID)', () => {
   });
 
   test('production — undefined, даже если переменная задана: подмены личности нет', () => {
-    const config = loadConfig({ ...base, NODE_ENV: 'production' });
+    const config = loadConfig({
+      ...base,
+      NODE_ENV: 'production',
+      USERS_URL: 'http://127.0.0.1:9',
+    });
     expect(devTelegramIdOf(config)).toBeUndefined();
   });
 });

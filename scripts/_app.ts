@@ -44,19 +44,20 @@ export class ScriptApp {
 
   /**
    * Собирает приложение над каталогом `dbDir` (по умолчанию `DB_DIR` или
-   * `data`). Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет
+   * `data`), люди — по `USERS_URL` или из каталога. Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет
    * или он не модератор — исключение.
    */
   static async create(
     options: { dbDir?: string; logger?: Logger } = {},
   ): Promise<ScriptApp> {
     const dbDir = options.dbDir ?? process.env.DB_DIR ?? 'data';
-    await new DataDirGuard(dbDir, 'development').ensureReady();
+    const users = usersSource(dbDir, process.env.USERS_URL);
+    await new DataDirGuard(dbDir, 'development', users).ensureReady();
     const app = new OpenSchoolApp(
       {
         mode: 'development',
         dbDir,
-        users: usersSource(dbDir, process.env.USERS_URL),
+        users,
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },
@@ -69,7 +70,7 @@ export class ScriptApp {
     const caller = await app.callers.resolve(NUR_UUID, trace);
     if (caller.kind !== 'user') {
       throw new Error(
-        `пользователь ${NUR_UUID} не найден в ${dbDir}/users/users.json: ` +
+        `пользователь ${NUR_UUID} не найден: ` +
           'скрипт работает от имени модератора, гостевой субъект недопустим',
       );
     }

@@ -6,6 +6,9 @@
  * `docs/roadmap/debt/code.md`.
  */
 export class OldUserRecord {
+  /** Куда переезд откладывает прежний файл людей: он есть — люди уже в сервисе. */
+  static readonly MOVED_FILE = 'users/users-v0.31.0.json';
+
   private constructor() {}
 
   static is(row: unknown): boolean {

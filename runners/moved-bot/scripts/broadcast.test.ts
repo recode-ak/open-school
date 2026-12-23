@@ -25,6 +25,8 @@ afterEach(async () => {
 const SCRIPT = join(import.meta.dir, 'broadcast.ts');
 const OPEN = '00000000-0000-4000-8000-0000000a0001';
 const BLOCKED = '00000000-0000-4000-8000-0000000a0002';
+const STRANGER = '00000000-0000-4000-8000-0000000a0003';
+const LOST = '00000000-0000-4000-8000-0000000a0004';
 
 /** Каталог с данными файлов `files`; путь к нему. */
 type Files = Readonly<
@@ -41,7 +43,14 @@ const dataDir = async (files: Files): Promise<string> => {
   return dbDir;
 };
 
-const run = async (dbDir: string, ...args: string[]) => {
+const run = (dbDir: string, ...args: string[]) => runWith({}, dbDir, ...args);
+
+/** Запуск с добавкой к окружению. */
+const runWith = async (
+  extra: Readonly<Record<string, string>>,
+  dbDir: string,
+  ...args: string[]
+) => {
   const script = Bun.spawn([process.execPath, SCRIPT, ...args], {
     cwd: root,
     env: {
@@ -49,6 +58,7 @@ const run = async (dbDir: string, ...args: string[]) => {
       BOT_TOKEN: '2:new',
       DB_DIR: dbDir,
       HTTPS_PROXY: 'http://127.0.0.1:9',
+      ...extra,
     },
     stdin: 'ignore',
     stdout: 'pipe',
@@ -86,6 +96,32 @@ test('личка — из файла участников: заблокиров�
 
   expect(stdout).toContain('Адресаты: 1 ');
   expect(stdout).toContain('заблокировали бота: 1');
+}, 20_000);
+
+test('адресаты — участники: человек без записи участника не в счёт, участник без человека — числом', async () => {
+  const dbDir = await dataDir({
+    user: [...USERS, person(STRANGER, 103)],
+    member: [...MEMBERS, member(LOST, 'open')],
+  });
+
+  const { stdout } = await run(dbDir);
+
+  expect(stdout).toContain('Адресаты: 1 ');
+  expect(stdout).toContain('нет среди людей: 1');
+}, 20_000);
+
+test('сервис людей молчит — рассылка не начата, адресатов не называет', async () => {
+  const dbDir = await dataDir({ member: MEMBERS });
+
+  const { code, stdout, stderr } = await runWith(
+    { USERS_URL: 'http://127.0.0.1:9' },
+    dbDir,
+    '--send',
+  );
+
+  expect(code).toBe(1);
+  expect(stderr).toContain('SERVICE_UNAVAILABLE');
+  expect(stdout).not.toContain('Адресаты');
 }, 20_000);
 
 test.each<{ title: string; files: Files; says: string }>([

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { UsersSource } from 'open-users/connect';
 import * as v from 'valibot';
 import { DATA_FILES, DATA_MODULES, REQUIRED_FILES } from '../data-layout';
 import { OldUserRecord } from './old-user-record';
@@ -23,14 +24,15 @@ const REQUIRED: ReadonlySet<string> = new Set(
 /**
  * Вид находки: `missing` — нет обязательного файла; `unreadable` — не JSON или не
  * список; `invalid` — запись не по схеме; `empty` — людей ни одного; `old` —
- * записи людей прежнего вида.
+ * записи людей прежнего вида; `twins` — uuid или номер Telegram у двух людей.
  */
 export type AuditIssueKind =
   | 'missing'
   | 'unreadable'
   | 'invalid'
   | 'empty'
-  | 'old';
+  | 'old'
+  | 'twins';
 
 /** Чем каталог не годен: без `index` — о файле целиком. */
 export type AuditIssue = {
@@ -58,16 +60,17 @@ export type AuditReport = {
 /**
  * Годен ли каталог данных — единственное правило о нём: обязательные файлы есть
  * (`REQUIRED_FILES`), люди есть и не прежнего вида, каждая запись каждого файла
- * из `DATA_FILES` — по схеме `state` своего агрегата, как читает repo. Находки —
- * в порядке файлов `DATA_MODULES`, люди первыми. Не пишет и не бросает.
+ * из `DATA_FILES` — по схеме `state` своего агрегата, как читает repo; у людей —
+ * ни двойников, ни лишних полей: иначе `open-users` не прочтёт весь файл. Люди в
+ * сервисе (`people` — адрес) — их файла в каталоге нет, и смотреть в него незачем.
+ * Находки — в порядке файлов `DATA_MODULES`, люди первыми. Не пишет и не бросает.
  * Инварианты уровня repo (`CourseProgramInvariant`) не проверяются.
  */
 export class DataDirAudit {
-  private readonly dbDir: string;
-
-  constructor(dbDir: string) {
-    this.dbDir = dbDir;
-  }
+  constructor(
+    private readonly dbDir: string,
+    private readonly people: UsersSource,
+  ) {}
 
   /** Все файлы или только файлы агрегатов `only`. */
   async run(only?: readonly (keyof typeof DATA_FILES)[]): Promise<AuditReport> {
@@ -84,6 +87,7 @@ export class DataDirAudit {
         });
         continue;
       }
+      if (file === DATA_FILES.user && 'url' in this.people) continue;
       files.push(this.audit(file, aggregate.state, issues));
     }
     return { ok: issues.length === 0, files, issues };
@@ -97,7 +101,11 @@ export class DataDirAudit {
     const path = join(this.dbDir, file);
     if (!existsSync(path)) {
       if (REQUIRED.has(file)) {
-        issues.push({ kind: 'missing', file, message: 'нет файла' });
+        const message =
+          file === DATA_FILES.user
+            ? 'нет файла; люди в сервисе — задай USERS_URL'
+            : 'нет файла';
+        issues.push({ kind: 'missing', file, message });
       }
       return { file, missing: true, records: 0 };
     }
@@ -134,13 +142,20 @@ export class DataDirAudit {
           .join('; '),
       });
     });
-    if (file === DATA_FILES.user) DataDirAudit.auditPeople(rows, issues);
+    if (file === DATA_FILES.user) {
+      DataDirAudit.auditPeople(rows, schema, issues);
+    }
     return { file, missing: false, records: rows.length };
   }
 
-  /** Своё у файла людей: хотя бы один человек и ни одной записи прежнего вида. */
+  /**
+   * Своё у файла людей: хотя бы один человек, ни одной записи прежнего вида, ни
+   * лишних полей, ни двойников. Прежний вид — находка одна: такой файл разбирает
+   * переезд, а не школа.
+   */
   private static auditPeople(
     rows: readonly unknown[],
+    schema: v.GenericSchema,
     issues: AuditIssue[],
   ): void {
     const file = DATA_FILES.user;
@@ -151,6 +166,51 @@ export class DataDirAudit {
     if (count > 0) {
       const message = `записей прежнего вида: ${count}`;
       issues.push({ kind: 'old', file, count, message });
+      return;
+    }
+    rows.forEach((row, index) => {
+      const extra = DataDirAudit.extraFields(schema, row);
+      if (extra.length === 0) return;
+      const uuid = DataDirAudit.uuidOf(row);
+      issues.push({
+        kind: 'invalid',
+        file,
+        index,
+        ...(uuid === undefined ? {} : { uuid }),
+        message: `лишние поля: ${extra.join(', ')}`,
+      });
+    });
+    DataDirAudit.auditTwins(rows, issues);
+  }
+
+  /** Поля, которых нет в разобранной записи; запись не по схеме — уже находка. */
+  private static extraFields(schema: v.GenericSchema, row: unknown): string[] {
+    const parsed = v.safeParse(schema, row);
+    if (!parsed.success) return [];
+    const known = Object.keys(parsed.output as object);
+    return Object.keys(row as object).filter((field) => !known.includes(field));
+  }
+
+  /** Один uuid или номер Telegram у двух записей; сам номер в сообщение не идёт. */
+  private static auditTwins(
+    rows: readonly unknown[],
+    issues: AuditIssue[],
+  ): void {
+    for (const [field, label] of [
+      ['uuid', 'uuid'],
+      ['telegramId', 'номер Telegram'],
+    ] as const) {
+      const first = new Map<unknown, number>();
+      rows.forEach((row, index) => {
+        const value = (row as Record<string, unknown> | null)?.[field];
+        if (value === undefined) return;
+        const same = first.get(value);
+        if (same === undefined) first.set(value, index);
+        else {
+          const message = `${label} — тот же, что у записи ${same}`;
+          issues.push({ kind: 'twins', file: DATA_FILES.user, index, message });
+        }
+      });
     }
   }
 

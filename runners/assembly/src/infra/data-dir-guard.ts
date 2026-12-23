@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { AppMode } from 'dmg-core/app';
+import type { UsersSource } from 'open-users/connect';
 import { DATA_FILES, REQUIRED_FILES, WORLD_FILE } from '../data-layout';
 import { type AuditIssue, DataDirAudit } from './data-dir-audit';
+import { OldUserRecord } from './old-user-record';
 
 /** Чьи записи в обязательном файле — словом отказа. */
 const WHOSE: Readonly<Record<string, string>> = {
@@ -19,8 +21,9 @@ const USERS_MOVE_GUIDE = 'docs/guides/ops/users-move.md';
 /**
  * Готов ли каталог данных `DB_DIR` к работе: вход, который пишет в данные или
  * пишет по ним людям, зовёт `ensureReady` до первого обращения к каталогу.
- * Хранилище людей на пропавший файл отвечает «никого нет»: бот завёл бы известных
- * заново с новыми uuid; без файла участников он молчал бы всем. Что негодно,
+ * `open-users` на пропавший файл людей отвечает «никого нет»: бот завёл бы известных
+ * заново с новыми uuid; без файла участников он молчал бы всем. Источник людей
+ * (`people`) — тот же, что уходит в сборку: люди в сервисе — их файл не нужен. Что негодно,
  * решает `DataDirAudit`, здесь — его первая находка словами отказа; своё — только
  * тестовый мир в production. Только читает.
  */
@@ -30,8 +33,9 @@ export class DataDirGuard {
   constructor(
     private readonly dbDir: string,
     private readonly mode: AppMode,
+    people: UsersSource,
   ) {
-    this.audit = new DataDirAudit(dbDir);
+    this.audit = new DataDirAudit(dbDir, people);
   }
 
   /** Данные не готовы — исключение с причиной и путём к файлу, без данных людей. */
@@ -52,11 +56,13 @@ export class DataDirGuard {
       case 'missing':
         return issue.file === DATA_FILES.member
           ? `нет файла ${whose} ${path}: в нём роли и личка бота, пустой список вместо него стёр бы их молча. ${RESTORE}`
-          : `нет файла ${whose} ${path}. Проверь DB_DIR. ${RESTORE}`;
+          : this.noPeople(path);
       case 'empty':
         return `в файле ${whose} ${path} нет ни одной записи. ${RESTORE}`;
       case 'old':
         return `в файле ${whose} ${path} записей прежнего вида — ${issue.count}: их принимает сервис людей. Порядок — ${USERS_MOVE_GUIDE}`;
+      case 'twins':
+        return `в файле ${whose} ${path} запись ${issue.index}: ${issue.message}. open-users такой файл не читает`;
       case 'unreadable':
         return DataDirGuard.unread(
           `${whose} ${path}`,
@@ -73,6 +79,14 @@ export class DataDirGuard {
         );
       }
     }
+  }
+
+  /** Файла людей нет: опечатка, потеря — или переезд, и тогда снимок вернул бы прежних людей. */
+  private noPeople(path: string): string {
+    const moved = resolve(this.dbDir, OldUserRecord.MOVED_FILE);
+    return existsSync(moved)
+      ? `нет файла людей ${path}, а рядом — ${moved}: люди уже в сервисе, задай USERS_URL; снимок не восстанавливать. Порядок — ${USERS_MOVE_GUIDE}, «Где мы»`
+      : `нет файла людей ${path}. Проверь DB_DIR; люди в сервисе — задай USERS_URL. ${RESTORE}`;
   }
 
   private static unread(which: string, why: string): string {

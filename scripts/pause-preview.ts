@@ -18,6 +18,8 @@
  * чтением `streams/students.json` (не `snapshot()`). Зона дат — зона школы
  * (`U7_SCHOOL_STATIC.timeZone`).
  *
+ * Люди — из сервиса по `USERS_URL`, без него — из файла каталога.
+ *
  * Использование:
  *   DB_DIR=<каталог> bun run scripts/pause-preview.ts [--rollback] [--at <ISO>]
  *
@@ -30,6 +32,7 @@
 import { join } from 'node:path';
 import {
   DATA_FILES,
+  DataDirGuard,
   SchoolPeople,
   U7_SCHOOL_STATIC,
   usersSource,
@@ -101,7 +104,8 @@ export class PausePreview {
 
   /**
    * Запуск из терминала: `[--rollback] [--at <ISO>]`; таблица в вывод, код 0;
-   * неверный момент или незнакомый аргумент — сообщение и код 1.
+   * неверный момент, незнакомый аргумент или негодный каталог (`DataDirGuard`) —
+   * сообщение и код 1.
    */
   static async run(
     args: readonly string[],
@@ -117,9 +121,14 @@ export class PausePreview {
       return 1;
     }
     const { rollback, at } = parsed;
-    const preview = PausePreview.of(dbDir, usersUrl);
     const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
     try {
+      await new DataDirGuard(
+        dbDir,
+        'development',
+        usersSource(dbDir, usersUrl),
+      ).ensureReady();
+      const preview = PausePreview.of(dbDir, usersUrl);
       const lines = rollback
         ? PausePreview.renderRollback(await preview.rollbackRows(at), at, zone)
         : PausePreview.renderRelease(await preview.releaseRows(at), zone);

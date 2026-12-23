@@ -5,9 +5,10 @@
  * Корень сборки `OpenSchoolApp` над каталогом `dataDir` со школой
  * `TEST_SCHOOL` в режиме `development` (как `_app.ts`): школа бота вызываемым
  * UC не нужна. `start()` не объявлен: таймеры Job в одноразовом вызове не
- * нужны, реакции подписываются в конструкторе приложения. Окружения фабрика
- * не читает (ARC-09): каталог приходит аргументом, негодный — отказ до сборки
- * (`DataDirGuard`).
+ * нужны, реакции подписываются в конструкторе приложения. Каталог приходит
+ * аргументом, негодный — отказ до сборки (`DataDirGuard`). Из окружения — только
+ * `USERS_URL`: с ним люди — в живом сервисе, и команды `user` правят их даже на
+ * копии каталога.
  *
  * Поверх пакета — два отказа, которых у `dmg-core call` нет: команды «только
  * через бота» (`BotOnlyCommands`) и неизвестный `--user`.
@@ -49,12 +50,16 @@ class OpenSchoolCallApp {
 
   private constructor(private readonly app: OpenSchoolApp) {}
 
-  static async over(dataDir: string): Promise<CallApp> {
-    await new DataDirGuard(dataDir, 'development').ensureReady();
+  static async over(
+    dataDir: string,
+    usersUrl: string | undefined,
+  ): Promise<CallApp> {
+    const users = usersSource(dataDir, usersUrl);
+    await new DataDirGuard(dataDir, 'development', users).ensureReady();
     const app = new OpenSchoolApp({
       mode: 'development',
       dbDir: dataDir,
-      users: usersSource(dataDir, process.env.USERS_URL),
+      users,
       communityGroup: TEST_SCHOOL.communityGroup,
       studentGroup: TEST_SCHOOL.studentGroup,
     });
@@ -97,4 +102,4 @@ class OpenSchoolCallApp {
 }
 
 export default (dataDir: string): Promise<CallApp> =>
-  OpenSchoolCallApp.over(dataDir);
+  OpenSchoolCallApp.over(dataDir, process.env.USERS_URL);

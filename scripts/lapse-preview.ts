@@ -9,6 +9,8 @@
  * `StudentAr.lapseOutlook` (то же правило, что у обхода). В списке —
  * учащиеся идущих потоков с простоем не меньше срока потока − 4 дня.
  *
+ * Люди — из сервиса по `USERS_URL`, без него — из файла каталога.
+ *
  * Использование:
  *   DB_DIR=<каталог> bun run scripts/lapse-preview.ts [--at <ISO>]
  *
@@ -21,6 +23,7 @@
 import { join } from 'node:path';
 import {
   DATA_FILES,
+  DataDirGuard,
   SchoolPeople,
   U7_SCHOOL_STATIC,
   usersSource,
@@ -63,7 +66,7 @@ export class LapsePreview {
 
   /**
    * Запуск из терминала: `--at <ISO>` или сейчас; таблица в вывод, код 0;
-   * неверный момент — сообщение и код 1.
+   * неверный момент или негодный каталог (`DataDirGuard`) — сообщение и код 1.
    */
   static async run(
     args: readonly string[],
@@ -76,10 +79,20 @@ export class LapsePreview {
       io.error('--at — момент ISO, например 2027-01-15T12:00:00Z');
       return 1;
     }
-    const rows = await LapsePreview.of(dbDir, usersUrl).rows(at);
-    const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
-    for (const line of LapsePreview.render(rows, at, zone)) io.log(line);
-    return 0;
+    try {
+      await new DataDirGuard(
+        dbDir,
+        'development',
+        usersSource(dbDir, usersUrl),
+      ).ensureReady();
+      const rows = await LapsePreview.of(dbDir, usersUrl).rows(at);
+      const zone = LocalZone.of(U7_SCHOOL_STATIC.timeZone);
+      for (const line of LapsePreview.render(rows, at, zone)) io.log(line);
+      return 0;
+    } catch (error) {
+      io.error(`Данные не прочитаны: ${String(error)}`);
+      return 1;
+    }
   }
 
   /** Строки списка на момент `at`, по дате записи. */
