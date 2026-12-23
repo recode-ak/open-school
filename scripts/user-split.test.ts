@@ -168,6 +168,17 @@ describe('предпросмотр', () => {
     expect(out.at(-1)).toContain('скрипты');
   });
 
+  test('обратно без модератора — не обещает, что бот запустится', async () => {
+    put(USERS, [person(1, ['AUTHOR'], { uuid: NUR_UUID })]);
+    await run(['--apply'], ['да']);
+
+    const { code, out } = await run(['--rollback']);
+
+    expect(code).toBe(0);
+    expect(out.at(-1)).toContain('BOT_ADMIN_UUID');
+    expect(out.at(-1)).not.toContain('бот запустится');
+  });
+
   test('участники уже лежат — сказано, что файл заменится', async () => {
     put(USERS, OLD);
     put(MEMBERS, '[]');

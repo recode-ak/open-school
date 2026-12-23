@@ -8,7 +8,7 @@ import type { ChatCase } from 'dmg-ui/tg-bot/testing';
  */
 export const chatCase: ChatCase = {
   title: 'т49: человек и участник',
-  version: 1,
+  version: 2,
   steps: [
     // Свой профиль: имя и дата — из учётной записи, ника в своей карточке нет.
     {
@@ -37,6 +37,13 @@ export const chatCase: ChatCase = {
       who: 'school-organizer',
       path: ['/start', 'Мои задачи (2)', 'Профиль'],
       expect: ['Аскар Жумабаев', '@askar_zh'],
+    },
+    // Модератор — роль участника (т51): чужой поток открыт ему целиком.
+    {
+      who: 'admin',
+      path: ['/start', 'Школа', 'Потоки', 'JS Core — Поток 2'],
+      expect: 'JS Core — Поток 2',
+      expectBtn: ['Студенты', 'Изменить'],
     },
     // Студент и ментор — имена на карточках потока.
     {

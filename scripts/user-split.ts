@@ -237,7 +237,9 @@ export class UserSplitScript {
     list(twinsApart.map((uuids) => uuids.join(', ')));
     if (!all.moderators.includes(NUR_UUID)) {
       log(
-        `Внимание: ${NUR_UUID} не модератор — бот запустится, а скрипты от имени модератора откажут`,
+        direction === 'forward'
+          ? `Внимание: ${NUR_UUID} не модератор — бот запустится, а скрипты от имени модератора откажут`
+          : `Внимание: ${NUR_UUID} не модератор. Прежняя версия не стартует, если среди модераторов нет BOT_ADMIN_UUID`,
       );
     }
   }
