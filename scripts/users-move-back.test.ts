@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { rmSync } from 'node:fs';
+import { rmSync, symlinkSync } from 'node:fs';
 import { relative } from 'node:path';
 import { useTempDir } from 'dmg-core/testing';
 import type { LapseScriptIo } from './lapse.types';
@@ -51,6 +51,9 @@ const put = ({ prior, members, people }: Data) => {
     );
   }
 };
+
+const OF_COPY =
+  '  в копии нет тех, о ком школа не спрашивала, и правок, которых она не читала: они только в снимке сервиса';
 
 const run = (
   args: readonly string[] = [],
@@ -111,6 +114,7 @@ test('предпросмотр: числа, uuid, имена полей; кат�
   expect(out).toEqual([
     `Каталог данных: ${dir.path}`,
     `Люди — копия школы ${COPY}: 4`,
+    OF_COPY,
     'Прежних записей: 5',
     `Служебный бот: ${id(BOT)} — запись прежняя`,
     'Изменённые: 2',
@@ -126,6 +130,7 @@ test('предпросмотр: числа, uuid, имена полей; кат�
     'Не участники — роли и личка прежние: 1',
     `  ${id(5)}`,
     'Ушли — номер Telegram у другого: 0',
+    'Пропущены: 0',
     'Записей будет: 7',
     'Администраторы: 2',
     `  ${id(BOT)}`,
@@ -368,6 +373,7 @@ test('снимок сервиса — вместо копии: она не ну�
 
   expect(code).toBe(0);
   expect(out[1]).toBe(`Люди — снимок сервиса ${snapshot}: 4`);
+  expect(out).not.toContain(OF_COPY);
   expect(out.at(-1)).toBe(
     `Сошлось: людей прежнего файла — 5, ${MOVED}, ${MEMBERS}, ${snapshot} прежние`,
   );
@@ -437,7 +443,7 @@ describe('помеха — код 1, вопроса нет, каталог пр�
         people: [...people, view(6, botTwin)],
       },
       says: [
-        `Человек ${id(6)} — номер Telegram тот же, что у ${id(BOT)}: лишнего — в --skip`,
+        `Человек ${id(6)} — номер Telegram тот же, что у ${id(BOT)}; ссылок на запись — 0: лишнего — в --skip`,
       ],
       skip: 6,
     },
@@ -449,7 +455,7 @@ describe('помеха — код 1, вопроса нет, каталог пр�
         people: [view(1, botTwin), ...people.slice(1)],
       },
       says: [
-        `Человек ${id(1)} — номер Telegram тот же, что у ${id(BOT)}: лишнего — в --skip`,
+        `Человек ${id(1)} — номер Telegram тот же, что у ${id(BOT)}; ссылок на запись — 0: лишнего — в --skip`,
       ],
       skip: 1,
     },
@@ -463,8 +469,8 @@ describe('помеха — код 1, вопроса нет, каталог пр�
         ],
       },
       says: [
-        `Человек ${id(1)} — номер Telegram тот же, что у ${id(6)}: лишнего — в --skip`,
-        `Человек ${id(6)} — номер Telegram тот же, что у ${id(1)}: лишнего — в --skip`,
+        `Человек ${id(1)} — номер Telegram тот же, что у ${id(6)}; ссылок на запись — 0: лишнего — в --skip`,
+        `Человек ${id(6)} — номер Telegram тот же, что у ${id(1)}; ссылок на запись — 0: лишнего — в --skip`,
       ],
       skip: 6,
     },
@@ -497,6 +503,31 @@ describe('помеха — код 1, вопроса нет, каталог пр�
     }
   });
 
+  test('номер у двоих: у кого в школе записи, видно по числу ссылок', async () => {
+    put({
+      ...SAME,
+      people: [
+        ...people.slice(1),
+        view(6, { telegramId: person(1, []).telegramId }),
+      ],
+    });
+    dir.put('streams/streams.json', [{ mentor: id(1), students: [id(1)] }]);
+
+    const { err } = await run();
+
+    expect(err.slice(1)).toEqual([
+      expect.stringContaining(`${id(6)}; ссылок на запись — 2:`),
+      expect.stringContaining(`${id(1)}; ссылок на запись — 0:`),
+    ]);
+
+    // Файл не прочесть — сосчитаны не все, но откат из-за этого не стоит.
+    symlinkSync('нет-такого', dir.file('битая'));
+    expect((await run()).err.slice(1)).toEqual([
+      expect.stringContaining('ссылок на запись — не меньше 2:'),
+      expect.stringContaining('ссылок на запись — не меньше 0:'),
+    ]);
+  });
+
   test('--skip прежнего, чей номер у нового, — он и уходит', async () => {
     put({
       ...SAME,
@@ -511,6 +542,54 @@ describe('помеха — код 1, вопроса нет, каталог пр�
 
     expect(code).toBe(0);
     expect(out).toContain(`  ${id(1)}: номер у ${id(6)}`);
+  });
+
+  test('пропущенные — каждый с тем, что с ним станет; в «Не участники» их нет', async () => {
+    const twin = { telegramId: person(3, []).telegramId };
+    put({
+      prior: [...PRIOR, person(5, ['MENTOR'])],
+      members: [
+        member(1, [], { directChannel: 'blocked' }),
+        ...members.slice(1),
+        member(6, ['MODERATOR', 'AUTHOR']),
+        member(7, []),
+        member(8, []),
+      ],
+      people: [
+        view(1, { name: 'Тайное новое' }),
+        ...people.slice(1),
+        view(6),
+        view(7, { telegramId: person(2, []).telegramId }),
+        view(9, twin),
+        view(BOT),
+      ],
+    });
+    dir.put('streams/streams.json', [{ students: [id(6), id(1)] }]);
+    const skipped = [1, 2, 3, 6, 8, 9, BOT].map((n) => id(n));
+
+    const { code, out, err } = await run(
+      [...skipped, id(1)].flatMap((uuid) => ['--skip', uuid.toUpperCase()]),
+    );
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    const from = out.indexOf('Пропущены: 7');
+    expect(out.slice(from + 1, from + 8)).toEqual([
+      `  ${id(1)}: запись прежняя, роли — ADMIN, GUEST, личка — открыта; не внесено: name, roles, directChannel`,
+      `  ${id(2)}: в файле не будет, его номер Telegram у ${id(7)}; пропадут роли — AUTHOR, ссылок на него — 0`,
+      `  ${id(3)}: запись прежняя, роли — GUEST, личка — неизвестна; не внесено: ничего, перемен нет`,
+      `  ${id(6)}: в файле не будет, напишет боту — получит новый uuid; пропадут роли — ADMIN, AUTHOR, ссылок на него — 1`,
+      `  ${id(8)}: в файле не будет, напишет боту — получит новый uuid; пропадут роли — нет, ссылок на него — 0`,
+      `  ${id(9)}: в файле не будет, его номер Telegram у ${id(3)}; пропадут роли — нет, ссылок на него — 0`,
+      `  ${id(BOT)}: служебный бот, запись и так прежняя`,
+    ]);
+    expect(out).toContain('Не участники — роли и личка прежние: 1');
+    expect(out).toContain(`  ${id(5)}`);
+    expect(out).toContain('Изменённые: 0');
+    expect(out).toContain(
+      'Среди людей сервиса нет — имя, ник, пояс и номер прежние: 0',
+    );
+    expect(out.join('\n')).not.toMatch(PRIVATE);
   });
 
   test('--skip прежнего — о нём ничего нового', async () => {
@@ -597,6 +676,31 @@ describe('запись', () => {
     ]);
 
     expect(out).toContain(`Служебный бот: ${uuid} — запись прежняя`);
+  });
+
+  test('uuid заглавными в прежнем файле — тот же человек: перемены внесены, второй записи нет', async () => {
+    const uuid = 'abcdef00-0000-4000-8000-00000000000';
+    const old = [1, 2].map((n) =>
+      person(n, ['GUEST'], { uuid: `${uuid}${n}`.toUpperCase() }),
+    );
+    put({
+      prior: [BOT_ROW, ...old],
+      members: [1, 2].map((n) =>
+        member(n, ['AUTHOR'], { uuid: `${uuid}${n}` }),
+      ),
+      // Второго сервис не знает: прежняя запись есть, и помехи нет.
+      people: [view(1, { uuid: `${uuid}1`, name: 'Тайное новое' })],
+    });
+
+    const { code, err } = await write();
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(dir.rows(USERS)).toEqual([
+      BOT_ROW,
+      { ...old[0], name: 'Тайное новое', roles: ['GUEST', 'AUTHOR'] },
+      { ...old[1], roles: ['GUEST', 'AUTHOR'] },
+    ]);
   });
 
   test.each([MOVED, MEMBERS, COPY, USERS])(

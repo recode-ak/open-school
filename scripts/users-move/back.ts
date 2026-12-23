@@ -2,6 +2,7 @@ import { DATA_FILES, OldUserRecord, USERS_COPY_FILE } from '@o-scl/assembly';
 import { BaseEntityFields } from 'dmg-core';
 import * as v from 'valibot';
 import { UsersMoveRebuild } from './rebuild';
+import { UsersMoveRefs } from './refs';
 import { UsersMoveReport } from './report';
 import { UsersMoveSource } from './source';
 import { UsersMoveTarget } from './target';
@@ -23,6 +24,8 @@ type BackCall = {
 type BackPreview = UsersMovePreview & {
   /** Нет — какой-то исходный файл негоден или неверен служебный бот. */
   readonly built?: UsersMoveRebuild;
+  /** Ссылки школы на тех, о ком решает оператор: пропущенные и пары. */
+  readonly refs: UsersMoveRefs;
   /** Записей прежнего файла и людей сервиса. */
   readonly prior: number;
   readonly people: number;
@@ -61,33 +64,45 @@ export class UsersMoveBack implements UsersMoveCommand<BackPreview> {
             this.call,
           )
         : undefined;
+    const refs = await UsersMoveRefs.find(
+      this.dbDir,
+      [...(built?.passed ?? []), ...(built?.clashes ?? [])].map(
+        ({ uuid }) => uuid,
+      ),
+    );
     const known = [...members.rows, ...people.rows];
     return {
       sources: [prior.file, members.file, people.file],
       ...(built === undefined ? {} : { built, rows: built.rows }),
+      refs,
       prior: prior.rows.length,
       people: people.rows.length,
       issues: [
         ...issues,
         ...(readable ? UsersMoveBack.skipIssues(skips, known) : []),
         ...this.lost(built),
-        ...(built?.clashes ?? []),
+        ...UsersMoveBack.clashes(built, refs),
         ...target.lying(built?.rows),
       ],
       lies: !target.file.missing,
     };
   }
 
-  report({ built, prior, people }: BackPreview): string[] {
+  report({ built, refs, prior, people }: BackPreview): string[] {
     if (built === undefined) return [];
     const { snapshot } = this.call;
     const from =
       snapshot === undefined
         ? `копия школы ${USERS_COPY_FILE}`
         : `снимок сервиса ${snapshot}`;
-    const { rows, changed, added, guests, stale, kept, gone } = built;
+    const { rows, changed, added, guests, stale, kept, gone, passed } = built;
     return [
       `Люди — ${from}: ${people}`,
+      ...(snapshot === undefined
+        ? [
+            '  в копии нет тех, о ком школа не спрашивала, и правок, которых она не читала: они только в снимке сервиса',
+          ]
+        : []),
       `Прежних записей: ${prior}`,
       `Служебный бот: ${built.bot} — запись прежняя`,
       ...UsersMoveReport.list(
@@ -107,6 +122,10 @@ export class UsersMoveBack implements UsersMoveCommand<BackPreview> {
       ...UsersMoveReport.list(
         'Ушли — номер Telegram у другого',
         gone.map(({ uuid, to }) => `${uuid}: номер у ${to}`),
+      ),
+      ...UsersMoveReport.list(
+        'Пропущены',
+        passed.map((one) => UsersMoveReport.passed(one, refs)),
       ),
       `Записей будет: ${rows.length}`,
       ...UsersMoveReport.holders('Администраторы', rows, 'ADMIN'),
@@ -165,6 +184,17 @@ export class UsersMoveBack implements UsersMoveCommand<BackPreview> {
             },
           ];
     });
+  }
+
+  /** Один номер у двоих: у кого в школе есть записи, видно по числу ссылок. */
+  private static clashes(
+    built: UsersMoveRebuild | undefined,
+    refs: UsersMoveRefs,
+  ): UsersMoveIssue[] {
+    return (built?.clashes ?? []).map(({ uuid, others }) => ({
+      at: `Человек ${uuid}`,
+      problem: `номер Telegram тот же, что у ${others.join(', ')}; ссылок на запись — ${UsersMoveReport.refs(refs, uuid)}: лишнего — в --skip`,
+    }));
   }
 
   /** Участники, о которых неизвестно ничего: собрать запись не из чего. */

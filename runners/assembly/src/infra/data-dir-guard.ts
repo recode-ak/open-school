@@ -62,10 +62,16 @@ export class DataDirGuard {
     if (!('url' in this.people)) return undefined;
     const audit = new DataDirAudit(this.dbDir, { people: [] });
     const { issues } = await audit.run(['user']);
+    // Не читается — прежний ли он, не сказать; после переезда его тут нет вовсе.
     const old = issues.find(({ kind }) => kind === 'old');
-    return old === undefined
-      ? undefined
-      : `переезд людей не закончен: задан USERS_URL, а в ${resolve(this.dbDir, old.file)} записей прежнего вида — ${old.count}. Порядок — ${USERS_MOVE_GUIDE}, «Где мы»`;
+    const lying = old ?? issues.find(({ kind }) => kind === 'unreadable');
+    if (lying === undefined) return undefined;
+    const path = resolve(this.dbDir, lying.file);
+    const what =
+      old === undefined
+        ? `${path} не читается`
+        : `в ${path} записей прежнего вида — ${old.count}`;
+    return `переезд людей не закончен: задан USERS_URL, а ${what}. Порядок — ${USERS_MOVE_GUIDE}, «Где мы»`;
   }
 
   private textOf(issue: AuditIssue, issues: readonly AuditIssue[]): string {

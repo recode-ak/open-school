@@ -229,6 +229,16 @@ describe('DataDirGuard', () => {
     },
   );
 
+  test('люди в сервисе, а файл людей на месте и не читается — чей он, не сказать: отказ', async () => {
+    write({ [MEMBERS]: list(MEMBER), [PEOPLE]: '[{' });
+
+    const message = await refusal('production', 'http://127.0.0.1:9');
+
+    expect(message).toContain('переезд людей не закончен');
+    expect(message).toContain(`${tmp().file(PEOPLE)} не читается`);
+    expect(message).toContain('docs/guides/ops/users-move.md, «Где мы»');
+  });
+
   test('люди в сервисе, рядом свой файл людей нового вида — проходит', async () => {
     write(READY);
 

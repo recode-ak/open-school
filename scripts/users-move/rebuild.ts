@@ -5,7 +5,7 @@ import type {
   MemberRow,
   PriorRole,
   PriorUser,
-  UsersMoveIssue,
+  UsersMovePassed,
 } from './users-move.types';
 
 /** Поля, которые после переезда ведёт сервис людей. */
@@ -59,22 +59,23 @@ export class UsersMoveRebuild {
   readonly gone: { uuid: string; to: string }[] = [];
   /** Участники, о которых нет ни прежней записи, ни ответа сервиса. */
   readonly lost: readonly string[];
-  /** Один номер у двоих, и кто из них верен, программа не знает. */
-  readonly clashes: readonly UsersMoveIssue[];
+  /** Один номер у двоих, и кто из них верен, программа не знает: `others` — второй. */
+  readonly clashes: readonly { uuid: string; others: readonly string[] }[];
+  /** Каждый из `skips`, о ком есть что не внести, и что с ним станет. */
+  readonly passed: readonly UsersMovePassed[];
 
+  private readonly skipped: ReadonlySet<string>;
+  /** Чего не внесли пропущенным: uuid строчными → имена полей. */
+  private readonly withheld = new Map<string, readonly string[]>();
   private readonly members: ReadonlyMap<string, MemberRow>;
   private readonly people: ReadonlyMap<string, UserView>;
 
   constructor({ prior, members, people }: Source, { bot, skips }: Options) {
-    const skipped = new Set(skips.map((uuid) => uuid.toLowerCase()));
-    const taken = <T extends { readonly uuid: string }>(rows: readonly T[]) =>
-      new Map(
-        rows
-          .map((row) => [row.uuid.toLowerCase(), row] as const)
-          .filter(([key]) => !skipped.has(key)),
-      );
-    this.members = taken(members);
-    this.people = taken(people);
+    this.skipped = new Set(skips.map((uuid) => uuid.toLowerCase()));
+    const byKey = <T extends { readonly uuid: string }>(rows: readonly T[]) =>
+      new Map(rows.map((row) => [row.uuid.toLowerCase(), row] as const));
+    this.members = byKey(members);
+    this.people = byKey(people);
     const botKey = bot.toLowerCase();
     this.bot =
       prior.rows.find(({ uuid }) => uuid.toLowerCase() === botKey)?.uuid ?? bot;
@@ -85,15 +86,23 @@ export class UsersMoveRebuild {
       this.renewed(person, prior.file.rows?.[index]),
     );
     const fresh = [...this.people]
-      .filter(([key]) => !known.has(key))
+      .filter(([key]) => !known.has(key) && !this.skipped.has(key))
       .map(([, user]) => this.fresh(user));
     this.lost = [...this.members]
-      .filter(([key]) => !known.has(key) && !this.people.has(key))
+      .filter(
+        ([key]) =>
+          !known.has(key) && !this.people.has(key) && !this.skipped.has(key),
+      )
       .map(([, { uuid }]) => uuid);
 
     const entries = this.withoutGone([...old, ...fresh]);
     this.clashes = UsersMoveRebuild.clashesOf(entries);
     this.rows = entries.map(({ row }) => row);
+    const priors = byKey(prior.rows);
+    // Кого нет ни там, ни там, тот — помеха вызова; в нём может быть и не uuid.
+    this.passed = [...this.skipped]
+      .filter((key) => this.members.has(key) || this.people.has(key))
+      .map((key) => this.passedOf(key, priors));
   }
 
   /** Прежняя запись с тем, что изменилось; ничего — она сама. */
@@ -104,8 +113,6 @@ export class UsersMoveRebuild {
     const key = uuid.toLowerCase();
     const user = this.people.get(key);
     const member = this.members.get(key);
-    if (member === undefined) this.kept.push(uuid);
-    else if (user === undefined) this.stale.push(uuid);
     const next: Record<string, unknown> = { ...prior };
     const set = (field: string, value: unknown) => {
       if (value === undefined) delete next[field];
@@ -116,8 +123,14 @@ export class UsersMoveRebuild {
       set('roles', UsersMoveRebuild.roles(person.roles, member));
       set('directChannel', member.directChannel);
     }
-    const live = user !== undefined || member !== undefined;
     const fields = UsersMoveFile.differing(prior, next);
+    if (this.skipped.has(key)) {
+      this.withheld.set(key, fields);
+      return { row: prior, live: false };
+    }
+    if (member === undefined) this.kept.push(uuid);
+    else if (user === undefined) this.stale.push(uuid);
+    const live = user !== undefined || member !== undefined;
     if (fields.length === 0) return { row: prior, live };
     this.changed.push({ uuid, fields });
     return { row: next as BackRow, live };
@@ -141,15 +154,44 @@ export class UsersMoveRebuild {
     return { row, live: true };
   }
 
-  /** Роли платформы — от участника, пометки — прежние; без роли — `GUEST`. */
-  private static roles(
-    prior: readonly PriorRole[],
-    { roles }: MemberRow,
-  ): PriorRole[] {
-    const held: PriorRole[] = [
+  /** Что станет с пропущенным: записи уже собраны. */
+  private passedOf(
+    key: string,
+    priors: ReadonlyMap<string, PriorUser>,
+  ): UsersMovePassed {
+    const prior = priors.get(key);
+    const member = this.members.get(key);
+    const uuid = (prior ?? member ?? this.people.get(key))?.uuid ?? key;
+    if (uuid === this.bot) return { uuid, fate: 'bot' };
+    if (prior && this.rows.some((row) => row.uuid === uuid)) {
+      const withheld = this.withheld.get(key) ?? [];
+      return { uuid, fate: 'prior', person: prior, withheld };
+    }
+    const number = this.people.get(key)?.telegramId ?? prior?.telegramId;
+    const holder = this.rows.find(({ telegramId }) => telegramId === number);
+    const roles = member ? UsersMoveRebuild.held(member) : (prior?.roles ?? []);
+    return {
+      uuid,
+      fate: 'absent',
+      roles: roles.filter((role) => role === 'ADMIN' || role === 'AUTHOR'),
+      ...(holder === undefined ? {} : { holder: holder.uuid }),
+    };
+  }
+
+  /** Роли платформы участника — прежними словами. */
+  private static held({ roles }: MemberRow): PriorRole[] {
+    return [
       ...(roles.includes('MODERATOR') ? (['ADMIN'] as const) : []),
       ...(roles.includes('AUTHOR') ? (['AUTHOR'] as const) : []),
     ];
+  }
+
+  /** Роли платформы — от участника, пометки — прежние; без роли — `GUEST`. */
+  private static roles(
+    prior: readonly PriorRole[],
+    member: MemberRow,
+  ): PriorRole[] {
+    const held = UsersMoveRebuild.held(member);
     const kept = prior.filter(
       (role) => (role !== 'ADMIN' && role !== 'AUTHOR') || held.includes(role),
     );
@@ -175,22 +217,19 @@ export class UsersMoveRebuild {
     });
   }
 
-  private static clashesOf(entries: readonly Entry[]): UsersMoveIssue[] {
+  private static clashesOf(entries: readonly Entry[]) {
     const byNumber = Map.groupBy(entries, ({ row }) => row.telegramId);
     return [...byNumber.values()].flatMap((group) =>
       group.length === 1
         ? []
         : group
             .filter(({ live }) => live)
-            .map(({ row: { uuid } }) => {
-              const others = group
+            .map(({ row: { uuid } }) => ({
+              uuid,
+              others: group
                 .map(({ row }) => row.uuid)
-                .filter((other) => other !== uuid);
-              return {
-                at: `Человек ${uuid}`,
-                problem: `номер Telegram тот же, что у ${others.join(', ')}: лишнего — в --skip`,
-              };
-            }),
+                .filter((other) => other !== uuid),
+            })),
     );
   }
 }

@@ -35,6 +35,26 @@ export type UsersMoveSkipped = {
   readonly refsExact: boolean;
 };
 
+/** Что станет с тем, кого `back` пропускает. */
+export type UsersMovePassed = { readonly uuid: string } & (
+  | { readonly fate: 'bot' }
+  | {
+      /** Запись прежняя. */
+      readonly fate: 'prior';
+      readonly person: PriorUser;
+      /** Имена полей, перемены которых не внесены. */
+      readonly withheld: readonly string[];
+    }
+  | {
+      /** В файле его не будет. */
+      readonly fate: 'absent';
+      /** Роли платформы, которые пропадут. */
+      readonly roles: readonly PriorRole[];
+      /** Чья запись с его номером: прежняя версия узнает в нём этого человека. */
+      readonly holder?: string;
+    }
+);
+
 /** Что увидела команда: из чего соберёт, что соберёт и что мешает. */
 export type UsersMovePreview = {
   /** Исходные файлы, какими их видели: перед записью и после сверяются с диском. */

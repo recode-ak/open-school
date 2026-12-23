@@ -133,13 +133,12 @@ export class UsersMoveMembers
     twins: readonly (readonly PriorUser[])[],
     refs: UsersMoveRefs,
   ): UsersMoveIssue[] {
-    const least = refs.issues.length === 0 ? '' : 'не меньше ';
     return twins.flatMap((same) =>
       same.map((person) => {
         const others = same.filter((other) => other !== person);
         return {
           at: `${DATA_FILES.user}: ${person.uuid}`,
-          problem: `номер Telegram тот же, что у ${others.map(({ uuid }) => uuid).join(', ')}; ссылок на запись — ${least}${refs.count(person.uuid)}`,
+          problem: `номер Telegram тот же, что у ${others.map(({ uuid }) => uuid).join(', ')}; ссылок на запись — ${UsersMoveReport.refs(refs, person.uuid)}`,
         };
       }),
     );

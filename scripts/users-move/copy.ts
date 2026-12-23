@@ -6,6 +6,7 @@ import {
   USERS_COPY_FILE,
   usersSource,
 } from '@o-scl/assembly';
+import { UsersMoveCopyLog } from './copy-log';
 import { UsersMoveFile } from './file';
 import { UsersMoveSource } from './source';
 import type {
@@ -91,7 +92,11 @@ export class UsersMoveCopy implements UsersMoveCommand<CopyPreview> {
     const draft = resolve(this.dbDir, DRAFT_FILE);
     await rm(draft, { force: true });
     try {
-      await this.people(draft).byIds(rows.map(({ uuid }) => uuid));
+      const log = new UsersMoveCopyLog();
+      await this.people(draft, log).byIds(rows.map(({ uuid }) => uuid));
+      if (log.unsaved !== undefined) {
+        throw new Error(`${DRAFT_FILE} — не записан: ${log.unsaved}`);
+      }
       const issues = await this.differing(DRAFT_FILE, rows);
       if (issues.length > 0) {
         throw new Error(
@@ -128,10 +133,11 @@ export class UsersMoveCopy implements UsersMoveCommand<CopyPreview> {
   }
 
   /** Люди сервиса; `copy` — файл, в который подключение пишет ответы. */
-  private people(copy?: string): SchoolPeople {
+  private people(copy?: string, log = new UsersMoveCopyLog()): SchoolPeople {
     return new SchoolPeople(
       usersSource(this.dbDir, this.url, copy),
       'production',
+      log,
     );
   }
 

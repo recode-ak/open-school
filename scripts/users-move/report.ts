@@ -1,4 +1,9 @@
-import type { MemberRow, UsersMoveSkipped } from './users-move.types';
+import type { UsersMoveRefs } from './refs';
+import type {
+  MemberRow,
+  UsersMovePassed,
+  UsersMoveSkipped,
+} from './users-move.types';
 
 type Channel = MemberRow['directChannel'];
 
@@ -42,7 +47,36 @@ export class UsersMoveReport {
       refsExact,
     }: UsersMoveSkipped,
   ): string {
-    const channel = directChannel ? CHANNELS[directChannel] : 'неизвестна';
-    return `Пропуск ${uuid}: роли — ${roles.join(', ')}; личка — ${channel}; ссылок — ${refsExact ? '' : 'не меньше '}${refs}`;
+    return `Пропуск ${uuid}: роли — ${roles.join(', ')}; личка — ${UsersMoveReport.channel(directChannel)}; ссылок — ${refsExact ? '' : 'не меньше '}${refs}`;
+  }
+
+  /** Пропущенный при обратной сборке — чем для него это кончится. */
+  static passed(passed: UsersMovePassed, refs: UsersMoveRefs): string {
+    const { uuid } = passed;
+    switch (passed.fate) {
+      case 'bot':
+        return `${uuid}: служебный бот, запись и так прежняя`;
+      case 'prior': {
+        const { roles, directChannel } = passed.person;
+        const withheld = passed.withheld.join(', ') || 'ничего, перемен нет';
+        return `${uuid}: запись прежняя, роли — ${roles.join(', ')}, личка — ${UsersMoveReport.channel(directChannel)}; не внесено: ${withheld}`;
+      }
+      case 'absent': {
+        const { holder, roles } = passed;
+        const next = holder
+          ? `его номер Telegram у ${holder}`
+          : 'напишет боту — получит новый uuid';
+        return `${uuid}: в файле не будет, ${next}; пропадут роли — ${roles.join(', ') || 'нет'}, ссылок на него — ${UsersMoveReport.refs(refs, uuid)}`;
+      }
+    }
+  }
+
+  /** Число ссылок школы на человека; какой-то файл не прочёлся — не меньше. */
+  static refs(refs: UsersMoveRefs, uuid: string): string {
+    return `${refs.issues.length === 0 ? '' : 'не меньше '}${refs.count(uuid)}`;
+  }
+
+  private static channel(channel: Channel): string {
+    return channel ? CHANNELS[channel] : 'неизвестна';
   }
 }

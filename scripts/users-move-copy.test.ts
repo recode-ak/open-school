@@ -222,10 +222,16 @@ describe('сервис не ответил как надо — код 1, леж�
     },
     {
       title: 'отвечает не по договору',
+      // Негодное — из тех значений, что выдали бы человека: их цитирует схема.
       spoil: () =>
         answer({
           ok: true,
-          value: { users: [{ ...view(1), name: 7 }], unavailable: [] },
+          value: {
+            users: [
+              { ...view(1), telegramId: '777000001', timeZone: 'тайный пояс' },
+            ],
+            unavailable: [],
+          },
         }),
       says: 'сервис людей — Люди не прочитаны: SERVER_INTERNAL',
       breaks: 'Люди не прочитаны: SERVER_INTERNAL',
@@ -270,7 +276,7 @@ describe('сервис не ответил как надо — код 1, леж�
     expect(err[1]).toBe(
       `Файла ${COPY} нет, ${MEMBERS} прежний: устрани причину и повтори команду`,
     );
-    expect(err.join('\n')).not.toMatch(PRIVATE);
+    expect([...err, ...logged].join('\n')).not.toMatch(PRIVATE);
     expect(dir.contents()).toEqual(before);
   });
 });
@@ -389,6 +395,28 @@ describe('пока ждали ответа', () => {
     expect(dir.contents()).toEqual(changed);
   });
 
+  test('участники сменились, пока шла запись, — «не сошлось», а не готово', async () => {
+    dir.put(MEMBERS, MEMBER_ROWS);
+
+    const { code, out, err } = await run(['--write'], [], {
+      prompt: () => {
+        const honest = handle;
+        handle = (request) => {
+          dir.put(MEMBERS, [...MEMBER_ROWS, member(9, [])]);
+          return honest(request);
+        };
+        return 'да';
+      },
+    });
+
+    expect(code).toBe(1);
+    expect(out.at(-1)).toBe(`Записано: ${COPY}`);
+    expect(err).toEqual([
+      `Записано, но не сошлось: 1. Бота не запускать, порядок — ${GUIDE}`,
+      `  ${MEMBERS} — изменился во время записи`,
+    ]);
+  });
+
   test('бот поднялся, пока сервис отвечал, — его копия не затёрта', async () => {
     dir.put(MEMBERS, MEMBER_ROWS);
     const own = [{ user: view(9), at: 1 }];
@@ -420,7 +448,8 @@ test('файл не записать — код 1, копии нет, повто
 
   chmodSync(dir.file('users'), 0o755);
   expect(code).toBe(1);
-  expect(err[0]).toStartWith('Запись сорвалась: ');
+  // Причина — одной строкой, без списка всех участников.
+  expect(err[0]).toBe(`Запись сорвалась: ${DRAFT} — не записан: EACCES`);
   expect(existsSync(dir.file(COPY))).toBe(false);
   expect((await run(['--write'], ['да'])).code).toBe(0);
 });
