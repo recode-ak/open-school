@@ -12,7 +12,7 @@
 
 ```bash
 cd /srv/open-school
-NEW=0.32.0     # номер выпуска с переносом
+NEW=X.Y.Z      # номер выпуска с переносом; 0.32.0 отменён 2026-12-23
 OLD=0.31.0     # версия, которая стоит до него
 DATA=/srv/open-school/data
 COPY="$HOME/open-school-v${NEW:?}"
