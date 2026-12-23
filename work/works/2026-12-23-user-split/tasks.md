@@ -48,10 +48,10 @@
 - [x] Доработка по ревью: пропавший на ходу `members.json`, строка `release.md`, вопросы C-DEBT-100, счёт в отказе стража (Opus)
 
 ## Ф5. Перенос живых записей (П-5; К-8)
-- [ ] Бриф с разделом «Данные» (Opus)
-- [ ] `UserSplit`, `scripts/user-split.ts` и тесты (Opus)
-- [ ] Репетиция на копии фикстур кодом `v0.31.0` и новым; читает ли `v0.31.0` беседы новой версии (Opus)
-- [ ] `docs/guides/ops/user-split.md` (на него и на `scripts/user-split.ts` ссылается отказ старта; `world.json` в каталоге прода быть не должно) с проверками `deploy.sh` до остановки бота; строки в `release-check.md`, `data.md`, `backup.md` (Opus)
+- [x] Бриф с разделом «Данные» — [5-transfer.md](./briefs/5-transfer.md) (Opus)
+- [ ] Комната 1: `UserSplit`, `scripts/user-split.ts` и тесты (Opus)
+- [ ] Комната 2: `docs/guides/ops/user-split.md` (на него и на скрипт ссылается отказ старта), `deploy.sh --dry-run`, подсказка `release.sh`, ссылки (Opus)
+- [ ] Комната 3: репетиция на копии прежних фикстур кодом `v0.31.0` и новым, беседы, команды документа (Opus)
 - [ ] Сдача
 - [ ] Ревью: reviewer и data-keeper (Opus)
 
