@@ -187,7 +187,7 @@
 
 | Удалён | Где покрыто |
 |---|---|
-| `backend/user`: операции, гонка записи; домен `user`: имя, состояние, агрегат | тесты тех же имён в репо `open-users` |
+| `backend/user`: операции, гонка записи; домен `user`: имя, состояние, агрегат | тесты в репо `open-users`; отдельных файлов там шесть, `get-user-by-telegram-id`, `get-users-by-ids`, `rename-user`, `set-time-zone` и `sync-nick` держат `user.module.test.ts` и `user.ar.test.ts` |
 | «рядом с прежней записью не пишет», «читается, но прав не даёт» | `open-school-app.member`: отказ, файл цел; страж на входах |
 | `telegram-guests`, `VERSION_CONFLICT`, 2 | повтор — у пакета; здесь — случай 7 |
 | резолвер, `recognize`, 4 | `resolveByTelegramId`; ник — `telegram-guests` |

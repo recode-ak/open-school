@@ -74,18 +74,6 @@ test.each<Case>([
     usersUrl: 'localhost:4000',
     says: ['USERS_URL — адрес сервиса людей'],
   },
-  {
-    title: 'один номер Telegram у двух людей',
-    files: {
-      [PEOPLE]: [
-        PERSON,
-        { ...PERSON, uuid: '550e8400-e29b-41d4-a716-446655440002' },
-      ],
-      [MEMBERS]: [],
-    },
-    mode: 'development',
-    says: [NOT_READY, 'номер Telegram — тот же'],
-  },
 ])(
   '$title — процесс бота завершается с отказом, каталог данных прежний',
   async ({ files, mode, usersUrl, says }) => {
