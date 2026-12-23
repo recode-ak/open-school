@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@o-scl/domain": "workspace:*",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.29.0",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.54.0",
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.30.0",
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.55.0",
     "valibot": "^1.5.0"
   },
   "exports": {
