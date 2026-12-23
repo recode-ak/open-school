@@ -24,6 +24,7 @@ open-school — это современная LMS (Learning Management System), 
 
 ### Фреймворк
 - **dmg-core**, **dmg-ui** (внешние пакеты, свои репо `recode-ak/dmg-core`, `recode-ak/dmg-ui`, D-61): платформа DMG — Def, Ar, Policy, UC/ER/Job, генератор, проверки архитектуры (`node_modules/dmg-core/docs/index.md`); UI на манифестах (`node_modules/dmg-ui/llms.txt`).
+- **open-users** (внешний пакет, репо `recode-ak/open-users`, D-OS-25): модуль людей `user`, общий с polis (`node_modules/open-users/docs/guides/connect.md`).
 
 ### Платформа приложения (`platform/`)
 - **[kernel](./platform/kernel/)** (`@o-scl/kernel`): общее под доменом — `TimeZoneVo`, `LocalZone` (D-OS-3).
@@ -31,7 +32,7 @@ open-school — это современная LMS (Learning Management System), 
 - **[ui](./platform/ui/)** (`@o-scl/ui`): описание фронта — набор UI, UI-модули, сторис и экраны без кода (D-OS-7).
 
 ### Реализации (`backend/`, `frontend/`)
-- **`backend/<m>`** (`@o-scl/be-<m>`, 1:1 с модулем домена): `user`, `member`, `wish`, `course`, `stream`, `questionnaire`, `peer-review`, `dossier`.
+- **`backend/<m>`** (`@o-scl/be-<m>`, 1:1 с модулем домена; у `user` реализация — в `open-users`): `member`, `wish`, `course`, `stream`, `questionnaire`, `peer-review`, `dossier`.
 - **`frontend/<m>/logic`** (`@o-scl/fe-<m>`) — код экранов модуля; **`frontend/<m>/chat`** (`@o-scl/fe-<m>-chat`) — представления мессенджера (D-OS-7); модули — [layout.md](./docs/guides/architecture/layout.md).
 
 ### Раннеры (`runners/`)
@@ -79,6 +80,7 @@ open-school — это современная LMS (Learning Management System), 
    WEBHOOK_PATH=/webhook          # путь webhook (по умолчанию)
    WEBHOOK_PORT=8443              # порт webhook (по умолчанию)
    DB_DIR=./data                  # директория JSON-хранилищ (по умолчанию)
+   USERS_URL=http://127.0.0.1:<порт>   # сервис людей open-users; в production обязателен, без него люди — из DB_DIR/users/users.json
    ADMIN_TELEGRAM_IDS=123,456     # ID админов для логов в Telegram
    LOGGER_BOT_TOKEN=...           # токен отдельного бота для логов
    OLD_BOT_TOKEN=...              # только прод: старый бот @u7_school_bot, отвечает «переехал» и доставляет уведомления не открывшим новый (runners/moved-bot)
@@ -88,7 +90,15 @@ open-school — это современная LMS (Learning Management System), 
    GEMINI_API_KEY=your_gemini_key
    DEEPSEEK_API_KEY=your_deepseek_key
    ```
-4. Первый модератор. Нужны два файла; остальных людей бот регистрирует сам, когда они ему напишут.
+4. Откуда люди и первый модератор. Людей отдаёт модуль `open-users`; откуда он их берёт, решает `USERS_URL`. Роли школы в любом случае лежат в `data/members/members.json`. Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
+
+    **С сервисом людей** (`USERS_URL` задан; на проде — всегда). Сервис — отдельный процесс из репозитория `recode-ak/open-users`, на той же машине; команда запуска — в гайде команд того репозитория. Если в окружении есть `HTTP_PROXY`, задай `NO_PROXY=127.0.0.1`.
+    1. Подними сервис и впиши его адрес в `USERS_URL` (`.env`, на проде — `.env.production`).
+    2. Заведи `data/members/members.json` с пустым списком `[]`.
+    3. Запусти бота и напиши ему в личку: он заведёт тебя в сервисе, а в `members.json` появится твоя запись участника.
+    4. Останови бота, в этой записи поставь `"roles": ["MODERATOR"]` и запусти снова.
+
+    **Без сервиса** (только разработка и тесты: в production бот без `USERS_URL` не стартует). Нужны два файла; остальных людей бот регистрирует сам, когда они ему напишут.
     `data/users/users.json` — с собой:
     ```json
     [
@@ -110,10 +120,15 @@ open-school — это современная LMS (Learning Management System), 
       }
     ]
     ```
-    - Без любого из двух файлов, с пустым списком людей, с записью не по схеме или с записью людей прежнего вида (ключ `roles` или `admin`; их принимает сервис людей — [users-move.md](./docs/guides/ops/users-move.md)) бот не стартует ни в каком режиме: иначе при опечатке в `DB_DIR` он завёл бы известных людей заново, а без файла участников не отвечал бы никому.
-    - Файл участников руками заводят только при новой установке: на работавшей пропавший восстанавливают из бэкапа, иначе у всех пропадут роли и личка.
-    - От имени модератора идут ручные операции и вызовы из CLI.
-    - Замените `uuid` в обоих файлах, `name`, `telegramId` на свои; `createdAt` — миллисекунды UTC (D-16 `dmg-core`), `telegramId` — целое ≥ 1. Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
+    - Замени `uuid` в обоих файлах, `name`, `telegramId` на свои; `createdAt` — миллисекунды UTC (D-16 `dmg-core`), `telegramId` — целое ≥ 1. Лишние поля у человека — отказ.
+
+    **Отказ старта.** Иначе при опечатке в `DB_DIR` бот завёл бы известных людей заново, а без файла участников не отвечал бы никому.
+    - Нет файла участников или запись в нём не по схеме — отказ при любом источнике.
+    - Без `USERS_URL` — отказ, если файла людей нет, список пуст, запись не по схеме или с лишним полем, номер Telegram или `uuid` у двоих.
+    - Записи людей прежнего вида (ключ `roles` или `admin`) без `USERS_URL` — тоже отказ: их принимает сервис людей — [users-move.md](./docs/guides/ops/users-move.md).
+    - Файл участников на работавшей установке руками не заводят и не опустошают: пропавший восстанавливают из бэкапа, иначе у всех пропадут роли и личка.
+
+    От имени модератора идут ручные операции и вызовы из CLI.
 
 ## Развертывание и работа
 
@@ -136,7 +151,7 @@ bun run runners/bot/src/main.ts
 Прод работает под pm2 (конфиг — `pm2.config.cjs`, приложение `o-school-bot`;
 рядом — старый бот `o-school-moved-bot`, `runners/moved-bot`, D-DEBT-38).
 Секреты берутся из `.env.production` **в корне репозитория** (те же переменные,
-что и в `.env`; `NODE_ENV=production` pm2 выставляет сам).
+что и в `.env`, включая обязательный `USERS_URL`; `NODE_ENV=production` pm2 выставляет сам).
 
 ```bash
 bun run start:prod           # первый запуск (на прод-сервере)
@@ -192,7 +207,8 @@ bash scripts/deploy.sh X.Y.Z
 
 **Бэкап вручную:** `bash scripts/backup.sh planned` — копирует все
 JSON-хранилища (включая `data/bot/*` — сессии бота) в
-`data/backup/<timestamp>-<reason>/`. Рантайм-данные (`data/users`, `data/members`,
+`data/backup/<timestamp>-<reason>/`. С `USERS_URL` людей хранит сервис и бэкапит
+он же; в `data/users/` школы — только копия на случай его сбоя. Рантайм-данные (`data/users`, `data/members`,
 `data/bot`, `data/backup`) в git не коммитятся.
 
 ### Dev-режим с фикстурами

@@ -1,4 +1,4 @@
 // expect: ARC-02 error
-import { x } from '@o-scl/be-user';
+import { x } from '@o-scl/be-member';
 
 export const a = x;

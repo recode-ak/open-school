@@ -57,4 +57,4 @@
 
  Маски ARC-06/07 в `biome.json` больше не пополняются: объявление держит ARC-14, границы — `LayerChecker`.
 
-Вход модуля домена для других — `contract.ts` (D-45): генератор создаёт заготовку `contract.ts`, дальше он пишется по образцу `platform/domain/src/wish/contract.ts`. Второй вход — `testing.ts` (D-70): фикстуры владельца для тестов зависимых (`@o-scl/domain/<m>/testing`), импортирует только тестовый код; образец — `platform/domain/src/user/testing.ts`.
+Вход модуля домена для других — `contract.ts` (D-45): генератор создаёт заготовку `contract.ts`, дальше он пишется по образцу `platform/domain/src/wish/contract.ts`. Второй вход — `testing.ts` (D-70): фикстуры владельца для тестов зависимых (`@o-scl/domain/<m>/testing`), импортирует только тестовый код; образец — `platform/domain/src/wish/testing.ts`.

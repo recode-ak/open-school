@@ -71,7 +71,7 @@ bun run check:w <путь>      # все три
 
 ## Подъём пакета платформы
 
-`dmg-core` и `dmg-ui` живут в своих репо, подключены по тегу `git+ssh://git@github.com/recode-ak/<пакет>.git#vX.Y.Z`; `node_modules/<пакет>` — только для чтения. Что нужно проекту и принадлежит платформе, правится в платформе, а не обходится: порядок заявки — `node_modules/dmg-core/docs/product/platform/processes/request.md`; правка, меняющая контракт пакета, — сначала решение в `docs/decisions.md` пакета. Выпуск версии `dmg-core` — его `RELEASING.md`; почему по тегу — D-61 ([decisions.md](../../decisions.md)).
+`dmg-core`, `dmg-ui` и `open-users` живут в своих репо, подключены по тегу `git+ssh://git@github.com/recode-ak/<пакет>.git#vX.Y.Z`; `node_modules/<пакет>` — только для чтения. Что нужно проекту и принадлежит платформе, правится в платформе, а не обходится: порядок заявки — `node_modules/dmg-core/docs/product/platform/processes/request.md`; правка, меняющая контракт пакета, — сначала решение в `docs/decisions.md` пакета. `open-users` — модуль людей, общий с polis (D-OS-25): правка — в его репо, тег поднимается тем же порядком; объявлен в `package.json` домена, сборки и бота. Выпуск версии `dmg-core` — его `RELEASING.md`; почему по тегу — D-61 ([decisions.md](../../decisions.md)).
 
 1. Правка в репо пакета — по его TDD и документации (вход — `llms.txt` пакета). Зелёные `bun run check` и проверка поставки: `bun run e2e` у `dmg-core`, `bun run smoke` у `dmg-ui`; коммит там.
 2. Версия: `version` в `package.json` пакета → тег `vX.Y.Z` → push `main` и тега (у `dmg-core` — `RELEASING.md`, «Обновление пакета у потребителя»; у `dmg-ui` тот же порядок). Push пакета — с подтверждения Нурболата.

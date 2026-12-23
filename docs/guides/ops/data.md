@@ -8,7 +8,7 @@
 
 **Не защищены git** — живые данные, удаление или перезапись = безвозвратная потеря:
 
-- `data/users/`, `data/members/`, `data/streams/`, `data/jobs/`, `data/wish/`, `data/questionnaires/`, `data/peer-review/`, `data/task/`, `data/bot/`; точный путь файла агрегата — `DATA_FILES` в `runners/assembly/src/data-layout.ts`, не по имени модуля;
+- `data/users/` (без `USERS_URL` — файл людей `users.json`; с ним — копия бота на случай сбоя сервиса `users-copy.json`, людей хранит сервис), `data/members/`, `data/streams/`, `data/jobs/`, `data/wish/`, `data/questionnaires/`, `data/peer-review/`, `data/task/`, `data/bot/`; точный путь файла агрегата — `DATA_FILES` в `runners/assembly/src/data-layout.ts`, не по имени модуля;
 - `data/conversations/` — снимки бесед `dmg-ui`, файл на собеседника, имя — sha256 собеседника; входит в бэкап;
 - `data/links/` — ссылки на экраны бота: `open-school-bot/<код>.json` с адресом экрана; параметры адреса — данные человека; входит в бэкап;
 - `data/backup/`, `data/backup-adhoc/` — снимки и ручные копии;
@@ -19,13 +19,16 @@
 
 ## Скрипты и команды
 
-Использовать их, а не ручные операции:
+Использовать их, а не ручные операции.
+
+**Откуда люди.** `dmg-core call`, скрипты от имени модератора, `data:audit`, предпросмотры и рассылка берут людей там же, где бот: по `USERS_URL` из окружения — из сервиса `open-users`, без него — из файла `DB_DIR`. Копию бота они не читают и не пишут. `bun run` сам грузит `.env`, но не `.env.production`: на проде — `bun --env-file=.env.production run …`.
 
 - `bun run backup` (= `bash scripts/backup.sh <причина>`) — **системный** бэкап в `data/backup/` (ротация, offsite; server-ops). `bun run backup:adhoc <причина> <путь...>` (или `--courses`) — ручная копия «на всякий случай» в `data/backup-adhoc/`: в ротацию и offsite не попадает.
 - Точечные операции — скрипты `scripts/` (`distribute-lesson.ts`, `distribute-mentor.ts`, `update-stream-snapshot.ts`, `list-lessons.ts`), а не ручная правка JSON.
   - `update-stream-snapshot.ts` — привести идущий поток к текущей версии модуля через UC `stream` (предпросмотр → подтверждение → применение, `--dry-run` — только предпросмотр); перед применением на живых данных — остановить бота и `bun run backup`.
 - `scripts/users-move.ts members` — собрать `members/members.json` (роли и личка бота) из прежнего `users/users.json`, не меняя его; без `--write` — только предпросмотр, `DB_DIR` обязателен. На живых данных — только по [users-move.md](./users-move.md).
 - Ручной вызов UC — `APP_DATA_DIR=<каталог> bunx dmg-core call <модуль>.<uc> --input '<json>' --user <uuid> [--live]` (гайд — `node_modules/dmg-core/docs/guides/call.md`; фабрика — `scripts/call-app.ts`, секция `call` в `.dmg/config.json`).
+  - **С `USERS_URL` в окружении (в том числе из `.env`) команды `user` правят живых людей в сервисе — и на копии каталога.** Для проверки на копии адрес убрать: `USERS_URL= bunx dmg-core call …`.
   - Каталог данных — только `APP_DATA_DIR`; корень живых данных `data` (на проде — `/srv/open-school/data`, тот же относительный путь) защищён: без `--live` вызов отказывает до загрузки приложения. `data/fixtures` лежит внутри `data` и тоже требует `--live`, поэтому проверка на фикстурах — **на копии вне `data/`** (`cp -a data/fixtures <каталог вне data>`), `--live` не ставить.
   - **`--live`** (живой каталог) — только с явного подтверждения Нурболата именно на этот вызов: бот остановлен (`pm2 stop o-school-bot`), перед вызовом — `bun run backup`; команда пишет в живые JSON и запускает реакции других модулей.
   - Вызывающий — явный `--user` (умолчания нет); неизвестный uuid — отказ, не гость. Вывод несёт данные целиком, в том числе личные: в общие каналы не вставлять; операция пишется в лог операций с каналом `cli`.

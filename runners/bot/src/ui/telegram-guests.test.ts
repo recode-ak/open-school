@@ -16,7 +16,7 @@ import type { TelegramGuestsSpec } from './telegram-guests.types';
 // системы, сырое имя и ник из Telegram) и следом его личка, сверка ника и
 // признака личного канала знакомого,
 // `my_chat_member` личного чата. Групп класс не знает. Правила имени, ника и
-// признака — в домене (`user-name.test.ts`, `user.ar.test.ts`,
+// признака — в домене (в тестах пакета `open-users`,
 // `member.ar.test.ts`): здесь только проводка.
 
 type Dispatch = TelegramGuestsSpec['api']['dispatch'];
