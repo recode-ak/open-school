@@ -203,7 +203,7 @@ bash scripts/deploy.sh X.Y.Z
 `bash scripts/deploy.sh <предыдущая версия> --rollback`. Живые данные остаются
 как есть: снимок не восстанавливай, он стёр бы всё, что записано после выкатки
 (исключение — там же). Люди уже переехали в сервис — обычный откат запрещён:
-[users-move.md](./docs/guides/ops/users-move.md#откат).
+[users-move-back.md](./docs/guides/ops/users-move-back.md#откат).
 
 **Бэкап вручную:** `bash scripts/backup.sh planned` — копирует все
 JSON-хранилища (включая `data/bot/*` — сессии бота) в

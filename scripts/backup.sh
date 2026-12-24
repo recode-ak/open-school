@@ -110,7 +110,7 @@ while [ $# -gt 0 ]; do
       ;;
     --prune)
       bc_begin --service "$SERVICE" --type "$TYPE" --backup-dir "$BACKUP_DIR" \
-               --source data/users/users.json --reason prune >/dev/null
+               --source "$FINGERPRINT_FILE" --reason prune >/dev/null
       bc_prune 7 4 6
       exit 0
       ;;

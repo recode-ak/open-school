@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import { BaseEntityFields } from 'dmg-core';
 import * as v from 'valibot';
 
@@ -13,8 +13,10 @@ const MISSING: ReadonlySet<unknown> = new Set(['ENOENT', 'ENOTDIR']);
  */
 export class UsersMoveFile {
   private constructor(
-    /** Путь относительно каталога данных. */
+    /** Как назван: от каталога данных, чужой (снимок сервиса) — полным путём. */
     readonly file: string,
+    /** Полный путь. */
+    readonly path: string,
     readonly missing: boolean,
     readonly bytes?: Buffer,
     readonly rows?: readonly unknown[],
@@ -22,23 +24,18 @@ export class UsersMoveFile {
   ) {}
 
   static async read(dbDir: string, file: string): Promise<UsersMoveFile> {
-    let bytes: Buffer;
+    const path = resolve(dbDir, file);
+    let bytes: Buffer | undefined;
+    const unread = (problem: string, missing = false) =>
+      new UsersMoveFile(file, path, missing, bytes, undefined, problem);
     try {
-      bytes = await readFile(join(dbDir, file));
+      bytes = await readFile(path);
     } catch (error) {
       const { code } = error as NodeJS.ErrnoException;
       return MISSING.has(code)
-        ? new UsersMoveFile(file, true, undefined, undefined, 'нет файла')
-        : new UsersMoveFile(
-            file,
-            false,
-            undefined,
-            undefined,
-            `не открыть: ${code}`,
-          );
+        ? unread('нет файла', true)
+        : unread(`не открыть: ${code}`);
     }
-    const unread = (problem: string) =>
-      new UsersMoveFile(file, false, bytes, undefined, problem);
     let rows: unknown;
     try {
       rows = JSON.parse(bytes.toString('utf8'));
@@ -46,12 +43,39 @@ export class UsersMoveFile {
       return unread('не JSON');
     }
     return Array.isArray(rows)
-      ? new UsersMoveFile(file, false, bytes, rows)
+      ? new UsersMoveFile(file, path, false, bytes, rows)
       : unread('не список записей');
   }
 
+  /** Какие из файлов уже не те, что были прочитаны, — по байтам. */
+  static async changed(
+    dbDir: string,
+    files: readonly UsersMoveFile[],
+  ): Promise<string[]> {
+    const now = await Promise.all(
+      files.map(({ file }) => UsersMoveFile.read(dbDir, file)),
+    );
+    return files
+      .filter((file, i) => !now[i]?.sameAs(file))
+      .map(({ file }) => file);
+  }
+
+  /** Имена полей с разными значениями; нет поля и `undefined` — одно. */
+  static differing(one: unknown, other: unknown): string[] {
+    const fields = (row: unknown) =>
+      new Map(
+        Object.entries(row ?? {}).map(([name, value]) => [
+          name,
+          JSON.stringify(value),
+        ]),
+      );
+    const [left, right] = [fields(one), fields(other)];
+    const names = new Set([...left.keys(), ...right.keys()]);
+    return [...names].filter((name) => left.get(name) !== right.get(name));
+  }
+
   /** Байт в байт тот же, что `other`. */
-  sameAs(other: UsersMoveFile): boolean {
+  private sameAs(other: UsersMoveFile): boolean {
     return (
       this.bytes !== undefined &&
       other.bytes !== undefined &&

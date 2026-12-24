@@ -24,8 +24,8 @@ const USERS_MOVE_GUIDE = 'docs/guides/ops/users-move.md';
  * `open-users` на пропавший файл людей отвечает «никого нет»: бот завёл бы известных
  * заново с новыми uuid; без файла участников он молчал бы всем. Источник людей
  * (`people`) — тот же, что уходит в сборку: люди в сервисе — их файл не нужен. Что негодно,
- * решает `DataDirAudit`, здесь — его первая находка словами отказа; своё — только
- * тестовый мир в production. Только читает.
+ * решает `DataDirAudit`, здесь — его первая находка словами отказа; своё — тестовый
+ * мир в production и незаконченный переезд. Только читает.
  */
 export class DataDirGuard {
   private readonly audit: DataDirAudit;
@@ -33,13 +33,17 @@ export class DataDirGuard {
   constructor(
     private readonly dbDir: string,
     private readonly mode: AppMode,
-    people: UsersSource,
+    private readonly people: UsersSource,
   ) {
     this.audit = new DataDirAudit(dbDir, people);
   }
 
   /** Данные не готовы — исключение с причиной и путём к файлу, без данных людей. */
   async ensureReady(): Promise<void> {
+    const unmoved = await this.unmovedProblem();
+    if (unmoved !== undefined) {
+      throw new Error(`Каталог данных не готов: ${unmoved}`);
+    }
     const { issues } = await this.audit.run(REQUIRED_FILES);
     const [first] = issues;
     const problem =
@@ -47,6 +51,27 @@ export class DataDirGuard {
     if (problem !== undefined) {
       throw new Error(`Каталог данных не готов: ${problem}`);
     }
+  }
+
+  /**
+   * Люди в сервисе, а прежний их файл на месте. По его имени решают, работала ли
+   * новая версия и можно ли просто вернуть прежнюю, поэтому до переименования
+   * она не стартует. Временно, до конца отката: долг — в `docs/roadmap/debt/code.md`.
+   */
+  private async unmovedProblem(): Promise<string | undefined> {
+    if (!('url' in this.people)) return undefined;
+    const audit = new DataDirAudit(this.dbDir, { people: [] });
+    const { issues } = await audit.run(['user']);
+    // Не читается — прежний ли он, не сказать; после переезда его тут нет вовсе.
+    const old = issues.find(({ kind }) => kind === 'old');
+    const lying = old ?? issues.find(({ kind }) => kind === 'unreadable');
+    if (lying === undefined) return undefined;
+    const path = resolve(this.dbDir, lying.file);
+    const what =
+      old === undefined
+        ? `${path} не читается`
+        : `в ${path} записей прежнего вида — ${old.count}`;
+    return `переезд людей не закончен: задан USERS_URL, а ${what}. Порядок — ${USERS_MOVE_GUIDE}, «Где мы»`;
   }
 
   private textOf(issue: AuditIssue, issues: readonly AuditIssue[]): string {

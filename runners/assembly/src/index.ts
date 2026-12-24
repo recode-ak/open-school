@@ -14,6 +14,7 @@ export type {
 export { DataDirAudit } from './infra/data-dir-audit';
 export { DataDirGuard } from './infra/data-dir-guard';
 export { FileReplayStore } from './infra/file-replay-store';
+export { OldUserRecord } from './infra/old-user-record';
 export type { Logger } from './logger';
 export {
   getGlobalLogger,

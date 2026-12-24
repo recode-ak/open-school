@@ -56,11 +56,14 @@ describe('createMemberModule', () => {
     expect(await Bun.file(dir().file('members.json')).text()).toBe('[]');
   });
 
-  it('две первые записи человека разом — одна записана, вторая VERSION_CONFLICT', async () => {
-    const [first, second] = await Promise.all([set('open'), set('blocked')]);
+  // Кто из двух успеет первым, не задано: файл пишется на диск
+  it('две первые записи человека разом — одна записана, другая VERSION_CONFLICT', async () => {
+    const [open, blocked] = await Promise.all([set('open'), set('blocked')]);
 
-    expectOk(first);
-    expectErr(second, 'VERSION_CONFLICT');
-    expect((await repo.findById(PERSON_ID))?.view().directChannel).toBe('open');
+    expectErr(open.ok ? blocked : open, 'VERSION_CONFLICT');
+    expectOk(open.ok ? open : blocked);
+    expect((await repo.findById(PERSON_ID))?.view().directChannel).toBe(
+      open.ok ? 'open' : 'blocked',
+    );
   });
 });

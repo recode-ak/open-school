@@ -13,6 +13,7 @@ import {
 import { type UsersSource, users } from 'open-users/connect';
 import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
+import type { Logger } from './logger';
 
 /** Откуда вызов `user`: чтение людей мимо приложения. */
 const FROM: OperationRef = {
@@ -32,8 +33,12 @@ const NO_OPLOG: OperationLog = { append: async () => {} };
 export class SchoolPeople {
   private readonly api: ApiApp<Identified>;
 
-  constructor(source: UsersSource, mode: AppMode) {
-    const logger = new ConsoleLogger();
+  /** `logger` — свой у того, чей вывод остаётся в терминале оператора. */
+  constructor(
+    source: UsersSource,
+    mode: AppMode,
+    logger: Logger = new ConsoleLogger(),
+  ) {
     const bus = new InProcEventBus(logger);
     this.api = new ApiApp<Identified>(
       {
