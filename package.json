@@ -1,6 +1,6 @@
 {
   "name": "open-school",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "module": "index.ts",
   "dependencies": {
     "@valibot/to-json-schema": "^1.8.0",
