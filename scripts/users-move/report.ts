@@ -71,9 +71,19 @@ export class UsersMoveReport {
     }
   }
 
-  /** Число ссылок школы на человека; какой-то файл не прочёлся — не меньше. */
+  /**
+   * Число ссылок школы на человека и в каких каталогах: `conversations` — лишь
+   * беседа с ботом, а не учёба. Какой-то файл не прочёлся — не меньше.
+   */
   static refs(refs: UsersMoveRefs, uuid: string): string {
-    return `${refs.issues.length === 0 ? '' : 'не меньше '}${refs.count(uuid)}`;
+    const least = refs.issues.length === 0 ? '' : 'не меньше ';
+    const dirs = Map.groupBy(refs.in(uuid), ([file]) => file.split('/')[0]);
+    const places = [...dirs].map(
+      ([dir, files]) =>
+        `${dir} — ${files.reduce((sum, [, times]) => sum + times, 0)}`,
+    );
+    const where = places.length === 0 ? '' : ` (${places.join(', ')})`;
+    return `${least}${refs.count(uuid)}${where}`;
   }
 
   private static channel(channel: Channel): string {

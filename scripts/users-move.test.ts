@@ -261,7 +261,7 @@ describe('помеха — код 1, вопроса нет, каталог пр�
       files: { 'streams/students.json': [{ userId: id(3) }, { by: id(3) }] },
       says: [
         `${USERS}: ${id(1)} — номер Telegram тот же, что у ${id(3)}; ссылок на запись — 0`,
-        `${USERS}: ${id(3)} — номер Telegram тот же, что у ${id(1)}; ссылок на запись — 2`,
+        `${USERS}: ${id(3)} — номер Telegram тот же, что у ${id(1)}; ссылок на запись — 2 (streams — 2)`,
       ],
     },
     {

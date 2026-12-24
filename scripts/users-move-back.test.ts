@@ -512,19 +512,26 @@ describe('помеха — код 1, вопроса нет, каталог пр�
       ],
     });
     dir.put('streams/streams.json', [{ mentor: id(1), students: [id(1)] }]);
+    // Беседу с ботом держит каждый, кто ему написал: это ещё не учёба.
+    dir.put('conversations/bot/a.json', { person: id(1) });
+    dir.put('conversations/bot/b.json', { person: id(6) });
 
     const { err } = await run();
 
     expect(err.slice(1)).toEqual([
-      expect.stringContaining(`${id(6)}; ссылок на запись — 2:`),
-      expect.stringContaining(`${id(1)}; ссылок на запись — 0:`),
+      expect.stringContaining(
+        `${id(6)}; ссылок на запись — 3 (conversations — 1, streams — 2):`,
+      ),
+      expect.stringContaining(
+        `${id(1)}; ссылок на запись — 1 (conversations — 1):`,
+      ),
     ]);
 
     // Файл не прочесть — сосчитаны не все, но откат из-за этого не стоит.
     symlinkSync('нет-такого', dir.file('битая'));
     expect((await run()).err.slice(1)).toEqual([
-      expect.stringContaining('ссылок на запись — не меньше 2:'),
-      expect.stringContaining('ссылок на запись — не меньше 0:'),
+      expect.stringContaining('ссылок на запись — не меньше 3 ('),
+      expect.stringContaining('ссылок на запись — не меньше 1 ('),
     ]);
   });
 
@@ -578,7 +585,7 @@ describe('помеха — код 1, вопроса нет, каталог пр�
       `  ${id(1)}: запись прежняя, роли — ADMIN, GUEST, личка — открыта; не внесено: name, roles, directChannel`,
       `  ${id(2)}: в файле не будет, его номер Telegram у ${id(7)}; пропадут роли — AUTHOR, ссылок на него — 0`,
       `  ${id(3)}: запись прежняя, роли — GUEST, личка — неизвестна; не внесено: ничего, перемен нет`,
-      `  ${id(6)}: в файле не будет, напишет боту — получит новый uuid; пропадут роли — ADMIN, AUTHOR, ссылок на него — 1`,
+      `  ${id(6)}: в файле не будет, напишет боту — получит новый uuid; пропадут роли — ADMIN, AUTHOR, ссылок на него — 1 (streams — 1)`,
       `  ${id(8)}: в файле не будет, напишет боту — получит новый uuid; пропадут роли — нет, ссылок на него — 0`,
       `  ${id(9)}: в файле не будет, его номер Telegram у ${id(3)}; пропадут роли — нет, ссылок на него — 0`,
       `  ${id(BOT)}: служебный бот, запись и так прежняя`,
@@ -678,28 +685,45 @@ describe('запись', () => {
     expect(out).toContain(`Служебный бот: ${uuid} — запись прежняя`);
   });
 
-  test('uuid заглавными в прежнем файле — тот же человек: перемены внесены, второй записи нет', async () => {
-    const uuid = 'abcdef00-0000-4000-8000-00000000000';
-    const old = [1, 2].map((n) =>
-      person(n, ['GUEST'], { uuid: `${uuid}${n}`.toUpperCase() }),
-    );
+  test('uuid заглавными, где бы ни лежал, — тот же человек: перемены внесены, второй записи нет', async () => {
+    const uuid = (n: number) => `abcdef00-0000-4000-8000-00000000000${n}`;
+    const upper = (n: number) => uuid(n).toUpperCase();
+    const bot = { ...BOT_ROW, uuid: upper(9) };
+    const old = person(1, ['GUEST'], { uuid: upper(1) });
+    const alone = person(2, ['GUEST'], { uuid: upper(2) });
+    const other = person(3, ['GUEST'], { uuid: uuid(3) });
     put({
-      prior: [BOT_ROW, ...old],
-      members: [1, 2].map((n) =>
-        member(n, ['AUTHOR'], { uuid: `${uuid}${n}` }),
-      ),
-      // Второго сервис не знает: прежняя запись есть, и помехи нет.
-      people: [view(1, { uuid: `${uuid}1`, name: 'Тайное новое' })],
+      prior: [bot, old, alone, other],
+      members: [
+        member(1, ['AUTHOR'], { uuid: uuid(1) }),
+        // Сервис его не знает: прежняя запись есть, и помехи нет.
+        member(2, ['AUTHOR'], { uuid: uuid(2) }),
+        member(3, ['AUTHOR'], { uuid: upper(3) }),
+        member(4, ['AUTHOR'], { uuid: uuid(4) }),
+      ],
+      people: [
+        view(1, { uuid: uuid(1), name: 'Тайное новое' }),
+        view(3, { uuid: upper(3), name: 'Тайное новое' }),
+        view(4, { uuid: upper(4) }),
+      ],
     });
 
-    const { code, err } = await write();
+    const { code, out, err } = await dir.run(
+      ['back', '--bot', uuid(9), '--write'],
+      ['да'],
+    );
 
     expect(err).toEqual([]);
     expect(code).toBe(0);
+    expect(out).toContain(`Служебный бот: ${upper(9)} — запись прежняя`);
+    const roles = ['GUEST', 'AUTHOR'];
     expect(dir.rows(USERS)).toEqual([
-      BOT_ROW,
-      { ...old[0], name: 'Тайное новое', roles: ['GUEST', 'AUTHOR'] },
-      { ...old[1], roles: ['GUEST', 'AUTHOR'] },
+      bot,
+      { ...old, name: 'Тайное новое', roles },
+      { ...alone, roles },
+      // Запись остаётся со своим uuid, каким он лежал.
+      { ...other, name: 'Тайное новое', roles },
+      { ...person(4, roles, { uuid: upper(4) }), version: 0 },
     ]);
   });
 
