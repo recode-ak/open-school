@@ -178,7 +178,7 @@
 - **Критерий снятия:** записей прежнего вида нет — и на проде; класса `OldUserRecord` и отказа о них нет; служебная запись бота — не модератор; признака в Месте нет
 
 ### C-DEBT-130: переезд людей в сервис — разовый скрипт
-- **Место:** `scripts/users-move.ts`, `scripts/users-move/*.ts`, `scripts/users-move.test-kit.ts` — сборка участников из `users.json` версии `v0.31.0`, наполнение копии людей до запуска, обратная сборка `users.json` для отката; тесты — `scripts/users-move.test.ts`, `scripts/users-move-copy.test.ts`, `scripts/users-move-back.test.ts`, порядок — `docs/guides/ops/users-move.md`
+- **Место:** `scripts/users-move.ts`, `scripts/users-move/*.ts`, `scripts/users-move.test-kit.ts` — сборка участников из `users.json` версии `v0.31.0`, наполнение копии людей до запуска, обратная сборка `users.json` для отката; тесты — `scripts/users-move.test.ts`, `scripts/users-move-copy.test.ts`, `scripts/users-move-back.test.ts`, порядок — `docs/guides/ops/users-move.md` и листы, на которые он ведёт
 - **Признак:** `UsersMove`
 - **Корень:** `scripts/**`
 - **Причина:** люди школы переезжают в общий сервис `open-users` один раз (работа `work/works/2026-12-24-users-move`): роли и личка остаются у школы, и собрать их можно только из прежнего файла. После переезда скрипт нужен лишь откату на `v0.31.0`.

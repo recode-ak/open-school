@@ -125,7 +125,7 @@ DB_DIR=<каталог> bun run scripts/users-move.ts members [--skip <uuid>]…
 
 | Где | Что |
 |---|---|
-| `docs/guides/ops/users-move.md` — новый, вместо `user-split.md` | что делает `members`, помехи и что с ними делать; раздел «Откат»; первой строкой — «выкатывать по листу нельзя, пока в нём нет наполнения копии и обратной сборки»; второй — запрет обычного отката из черновика. Порядок — из [черновика](../rollout.md), без придуманных команд |
+| `docs/guides/ops/users-move.md` — новый, вместо `user-split.md` | что делает `members`, помехи и что с ними делать; раздел «Откат»; первой строкой — «выкатывать по листу нельзя, пока в нём нет наполнения копии и обратной сборки»; второй — запрет обычного отката из черновика. Порядок — из черновика (в git — `3ea62650b`), без придуманных команд |
 | `docs/guides/ops/backup.md`, «Один файл участников» | признак `"roles"` больше ничего не значит. Станет: последний снимок с `members.json` **после последнего `*-before-users-move`** — иначе вернулись бы снятые права прежней жизни. Проверен на четырёх положениях: `s=; for d in data/backup/20*/; do case "$d" in *-before-users-move/) s=;; *) [ -s "$d/members/members.json" ] && s="${d%/}";; esac; done` |
 | `docs/guides/ops/`: `backup.md` «Правила», `verified-copy.md`, `release.md` (3 места), `index.md`, `data.md`; `docs/guides/testing/release-check.md` (2); `docs/product/processes/release.md`; `README.md` (3) | ссылка и смысл: записи людей не переписываются |
 | `docs/roadmap/users-move.md` | ссылка; сама заготовка живёт до закрытия работы |

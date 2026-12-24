@@ -92,7 +92,7 @@
 - **Затем:** слияние в `main` координатором.
 
 ### Ф2. Копия, откат, репетиция (К-4…К-7, К-9) — после слияния т52
-- **Трогает:** `scripts/users-move*` (`copy`, `back`), `runners/assembly/src/infra/data-dir-guard.ts` (отказ с адресом), `scripts/backup.sh` (источник `--prune`), `docs/guides/ops/users-move.md` из [черновика](./rollout.md), `verified-copy.md`, `release-check.md`, `backup.md`, `release.md`, `docs/product/processes/release.md`.
+- **Трогает:** `scripts/users-move*` (`copy`, `back`), `runners/assembly/src/infra/data-dir-guard.ts` (отказ с адресом), `scripts/backup.sh` (источник `--prune`), `docs/guides/ops/users-move.md` из черновика (в git — `3ea62650b`), `verified-copy.md`, `release-check.md`, `backup.md`, `release.md`, `docs/product/processes/release.md`.
 - **Первым шагом** — сверить пять условий к т52; бриф пишется тогда же.
 - **Бриф:** [2-copy-back.md](./briefs/2-copy-back.md).
 - **Приёмка:** репетиция § 5 целиком, `bun run check`.
