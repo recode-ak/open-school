@@ -18,8 +18,8 @@
 cd /srv/open-school
 NEW=X.Y.Z       # номер выпуска с переездом; после него вышел новее — его номер
 OLD=0.31.0      # версия до переезда
-HASH=6bcd405    # коммит сервиса open-users
 SCHOOL=/srv/open-school; DATA="$SCHOOL/data"; SERVICE=/srv/open-users; URL=http://127.0.0.1:4519
+HASH="$(cat "$SERVICE/.tools/deployed" 2>/dev/null || echo 6bcd405)"    # коммит сервиса: на котором работает; ещё не работал — 6bcd405
 CODE="$HOME/users-move/new"; PRIOR="$HOME/users-move/old"; OUT="$HOME/users-move/out"; mkdir -p -m 700 "$OUT"
 BOT="$(grep '^BOT_ADMIN_UUID=' .env.production | tail -n 1 | cut -d= -f2 | tr -d "\"' ")"
 [ -e "$OUT/skip" ] || echo "${BOT:?}" > "$OUT/skip"
@@ -35,14 +35,22 @@ aside() {
 }
 where() {
   pm2 status; echo "код школы: $(git -C "$SCHOOL" describe --tags)"
-  echo "в data/users: $(ls "$DATA/users" | tr '\n' ' ')"; echo "участники: $(ls "$DATA/members" 2>/dev/null || echo нет)"
+  echo "в data/users: $(ls "$DATA/users" | tr '\n' ' ')"; echo "участники: $(ls "$DATA/members" 2>/dev/null | grep . || echo нет)"
   echo "последний снимок переезда: $(ls -1d "$DATA"/backup/*users-move* 2>/dev/null | tail -n 1)"
   echo "сервис: код $(git -C "$SERVICE" rev-parse --short HEAD 2>/dev/null), файл людей: $(ls "$SERVICE/data" 2>/dev/null | grep -x user.user.json || echo нет), health $(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$URL/health")"
 }
-ls "$DATA/users"; echo "пропускаем: ${SKIP[*]}"
+foreign() {   # сделано ли в сервисе что-то мимо школы с тех пор, как она вернулась на прежнюю версию
+  local s at out
+  [ -e "$SERVICE/data/user.user.json" ] || [ -e "$SERVICE/data/oplog" ] || { echo "сервис пуст: уже очищен"; return; }
+  s="$(ls -1d "$DATA"/backup/*-before-users-move-rollback 2>/dev/null | tail -n 1)"; [ -n "$s" ] || s="$(ls -1d "$DATA"/backup/*-before-users-move | head -n 1)"
+  s="${s##*/}"; at="${s:0:13}:${s:13:2}:${s:15:2}"; out="$(people compare "$DATA/users/users.json" "${SKIP[@]}" 2>&1)"
+  echo "$out"; echo "правка в сервисе позже ${at}Z — чужая (один только ник — нет: его бот возьмёт из Telegram):"
+  echo "$out" | awk -v at="$at" '/: файл людей, /{ran=1} /^(Только в сервисе|Один номер|Не разобрать)/{bad=1; print "  " $0} /^Другие поля у/ && !/: nick; файл/ && $NF>at {bad=1; print "  " $0} END{print (ran && !bad && length(at)==19) ? "ЧУЖОГО НЕТ" : "СТОП: разобрать каждую строку"}'
+}
+ls "$DATA/users"; echo "пропускаем: ${SKIP[*]}; сервис: $HASH"
 ```
 
-**Увидеть:** файлы каталога людей и `--skip` с uuid. **Отказ:** ничего не тронуто; uuid нет — `BOT_ADMIN_UUID` в `.env.production` не найден, остановиться.
+**Увидеть:** файлы каталога людей, `--skip` с uuid, коммит сервиса. **Отказ:** ничего не тронуто; uuid нет — `BOT_ADMIN_UUID` в `.env.production` не найден, остановиться.
 
 **Отложить файл** — `aside <путь от data/>`: переносит в новый каталог `data/backup-adhoc/`, не удаляет. **Список пропусков поправить:** добавить — `echo <uuid> >> "$OUT/skip"`, никого не пропускать — `: > "$OUT/skip"`; затем снова «Переменные» и [шаг 3](./users-move-rollout.md#бот-работает) целиком.
 
@@ -57,13 +65,14 @@ where
 | В `data/users/` | Последний снимок | Код | Где остановились и что дальше |
 |---|---|---|---|
 | `users.json` | нет, `before-users-move` | `v0.31.0` | бот `online` — ничего не сделано, [с шага 1](./users-move-rollout.md); стоит — с шага 5; бросаем — `pm2 start o-school-bot`, а нет его в списке pm2 — [«Возврат»](./users-move-back.md#возврат-до-запуска) |
-| `users.json`, может быть и копия | нет, `before-users-move` | новый | граница не пройдена, новая версия не работала, даже если её запускали (и обычным `deploy.sh`). Снимок есть — дальше с шага 6: сделанное назовёт себя само; нет снимка или бросаем — [«Возврат»](./users-move-back.md#возврат-до-запуска) |
+| `users.json`, может быть и копия | нет, `before-users-move`, `after-users-move` | новый | граница не пройдена, новая версия не работала, даже если её запускали (и обычным `deploy.sh`). Снимок есть — дальше с шага 6: сделанное назовёт себя само; нет снимка или бросаем — [«Возврат»](./users-move-back.md#возврат-до-запуска) |
 | `users-v0.31.0.json` | `before-users-move`, `after-users-move` | новый | граница пройдена, даже если запуск не удался: `members.json` — живые роли и личка, не откладывать и не собирать заново, снимок и `users.json` не возвращать. Бот не `online` — шаг 12; `online`, а снимка `after-users-move` нет — последняя строка шага 12; переехали, а бот плох — [«Откат»](./users-move-back.md#откат) |
 | `users-v0.31.0.json` | `before-users-move-rollback` | новый | откат остановился до сборки, ничего не изменено: [«Откат»](./users-move-back.md#откат) с шага 1; передумали — `pm2 start o-school-bot` |
 | `users-v0.31.0.json` | любой | `v0.31.0` | [откатили без обратной сборки](./users-move-back.md#откатили-без-обратной-сборки) |
-| оба | `before-users-move-rollback` | любой | обратная сборка записала `users.json`: [«Откат»](./users-move-back.md#откат), с шага 4 |
+| оба | `before-users-move-rollback` | новый | «участники: members.json» — сборка записала `users.json`: [«Откат»](./users-move-back.md#откат), шаг 1 (`PEOPLE` и `back` живут только в терминале), затем с шага 4. «участники: нет» — обрыв в шаге 6: повторить его, затем шаг 7 |
+| оба | любой | `v0.31.0` | прежняя версия уже на собранном файле: `users.json` **живой, не откладывать и не собирать заново**. Повторить шаг 6 отката, работающего бота не останавливать; бот не `online` — затем шаг 7 |
 | `users.json` | `before-users-move-rollback` | любой | бот не `online` или код новый — откат, шаг 7; `online` на `v0.31.0` — откат закончен, дальше только [второй переезд](./users-move-back.md#второй-переезд) |
-| ни одного | — | — | не тот каталог или данные пропали: `DATA` верен — [backup.md](./backup.md#восстановление), снимком не старше переезда, если он был |
+| ни одного | — | — | сначала `ls -R "$DATA"/backup-adhoc/*-users-move`: лежат в последнем каталоге — вернуть `mv -n` всё, что в нём (`members.json` — в `members/`, прочее — в `users/`), и снова `where`. Нет там — не тот каталог или данные пропали: `DATA` верен — [backup.md](./backup.md#восстановление), снимком не старше переезда, если он был |
 
 ## Помехи
 
@@ -95,5 +104,5 @@ where
 - **Срок отката — неделя от запуска;** потом — уборка (т55, D-DEBT-61), удаление `users-v0.31.0.json` и снимков `*-users-move*` — с отдельным «да». До неё не удалять `BOT_ADMIN_UUID` из `.env.production` — `v0.31.0` без него не стартует — и `~/users-move`: по этим копиям кода идёт откат.
 - **Порядок приложений:** polis — сразу, людей он не заводит; за ним — бот u7-dev.
 - **Снимок школы — только не старше переезда:** в более ранних нет участников и лежит `users.json`, то есть снят замок. Один `members.json` — [backup.md](./backup.md#один-файл-участников).
-- **Копия испорчена, бот не стартует** (или её нет — тогда не запускать): `pm2 stop o-school-bot`, `aside users/users-copy.json`, шаг 9, `pm2 start o-school-bot`.
+- **Копия испорчена, бот не стартует** (или её нет — тогда не запускать): `pm2 stop o-school-bot`, `aside users/users-copy.json`, [шаг 9](./users-move-rollout.md#бот-стоит), `pm2 start o-school-bot`. Строка «Приложение не спрашивало» здесь — пришедшие в другое приложение, не отказ.
 - **Команды проекта** — с адресом: `bun --env-file=.env.production run …`. Остаток обрыва `*.tmp` и `*.draft` в `data/users/` — имена и номера людей: `aside`.

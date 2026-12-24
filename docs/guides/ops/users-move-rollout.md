@@ -17,9 +17,9 @@ git fetch origin --tags --prune && git worktree add --detach "${CODE:?}" "refs/t
 git worktree add --detach "${PRIOR:?}" "refs/tags/v${OLD:?}" && (cd "$PRIOR" && bun install --frozen-lockfile); echo "code=$?"
 grep -q '^USERS_URL=' .env.production || printf '\nUSERS_URL=%s\n' "$URL" >> .env.production; grep '^USERS_URL=' .env.production
 bash <(git show "v${NEW:?}:scripts/deploy.sh") "$NEW" --dry-run
-grep -rnE 'users/users\.json|pm2 (re)?start' ~/server-ops --include='*.sh' --include='*.env' --include='*.ts' < /dev/null
+grep -rnE 'users/users\.json|pm2' ~/server-ops --include='*.sh' --include='*.env' --include='*.ts' < /dev/null
 ```
-**Увидеть:** дважды `code=0`; `USERS_URL=http://127.0.0.1:4519`; «✅ Сухой прогон: гейты пройдены» (совет «настоящий ход» не выполнять); последняя команда — пусто или строки, которые остановленного бота не поднимут и `users.json` не потребуют; нашлась такая — остановиться, это правка server-ops со своим «да». **Отказ:** бот работает, данные прежние. «already exists» — копия уже есть: `git -C "$CODE" describe --tags` называет нужный тег — идти дальше, нет — `git worktree remove "$CODE"` и повторить.
+**Увидеть:** дважды `code=0`; `USERS_URL=http://127.0.0.1:4519`; «✅ Сухой прогон: гейты пройдены» (совет «настоящий ход» не выполнять); последняя команда — пусто или строки, которые остановленного бота не поднимут (`restart`, `reload`, `start`) и `users.json` не потребуют: прочесть каждую; нашлась такая — остановиться, это правка server-ops со своим «да». **Отказ:** бот работает, данные прежние. «already exists» — копия уже есть: `git -C "$CODE" describe --tags` называет нужный тег — идти дальше, нет — `git worktree remove "$CODE"` и повторить.
 
 **3. Предпросмотр.** Только читает.
 ```bash
@@ -68,7 +68,7 @@ people import "$DATA/users/users.json" "${SKIP[@]}" --write
 (cd "${SERVICE:?}" && bash scripts/deploy.sh "${HASH:?}"); echo "code=$?"
 people compare "$DATA/users/users.json" "${SKIP[@]}"
 ```
-**Увидеть:** «Записано и сверено: N» — столько же, сколько участников; «✅ open-users», «pm2 save не сделан» здесь верно: школа стоит; «Расхождений нет», `code=0`. **Отказ:** «в сервисе уже есть люди» или «уже вызывали операции» после обрыва — приём прошёл, решает сверка. Не сошлось, сервис не поднялся — «Возврат».
+**Увидеть:** «Записано и сверено: N» — столько же, сколько участников; «✅ open-users», «pm2 save не сделан» здесь верно: школа стоит; «Расхождений нет»; `code=0` — все три. **Отказ:** «в сервисе уже есть люди» или «уже вызывали операции» после обрыва — приём прошёл, решает сверка. Не сошлось, сервис не поднялся — «Возврат».
 
 **9. Копия людей бота.** Бот стоит: поднятый затёр бы готовую.
 ```bash
@@ -99,4 +99,4 @@ pm2 start pm2.config.cjs --env production; sleep 8; pm2 status; pm2 logs o-schoo
 echo "бот стоял, минут: $(( ($(date +%s) - $(cat "${OUT:?}/stopped")) / 60 ))"
 bash scripts/backup.sh --name=after-users-move; people compare "$DATA/users/users-copy.json"; pm2 save
 ```
-**Увидеть:** `open-users`, `o-school-bot`, `o-school-moved-bot` — `online`, перезапусков 0; «Бот запущен»; снимок; «Расхождений нет». Написать боту, открыть «Профиль» и «Мои задачи», нажать кнопку старого экрана. **Отказ:** люди уже могли написать — причину чинить на новой версии ([release.md](./release.md#аварии)) или «Откат».
+**Увидеть:** `open-users`, `o-school-bot`, `o-school-moved-bot` — `online`, перезапусков 0; «Бот запущен»; снимок; «Расхождений нет». Написать боту, открыть «Профиль» и «Мои задачи», нажать кнопку старого экрана. **Отказ:** люди уже могли написать — причину чинить на новой версии ([release.md](./release.md#аварии)), затем `pm2 delete pm2.config.cjs` и блок заново; не чинится — «Откат».
