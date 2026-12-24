@@ -374,6 +374,9 @@ test('снимок сервиса — вместо копии: она не ну�
   expect(code).toBe(0);
   expect(out[1]).toBe(`Люди — снимок сервиса ${snapshot}: 4`);
   expect(out).not.toContain(OF_COPY);
+  expect(out[2]).toBe(
+    `  с копией школы не сверен (${COPY} — не JSON): урезан ли он, не видно`,
+  );
   expect(out.at(-1)).toBe(
     `Сошлось: людей прежнего файла — 5, ${MOVED}, ${MEMBERS}, ${snapshot} прежние`,
   );
@@ -387,6 +390,85 @@ test('снимок сервиса — вместо копии: она не ну�
       roles: ['GUEST'],
     },
   ]);
+});
+
+describe('снимок сервиса сверяется с копией школы', () => {
+  const snapshot = (...users: object[]) => {
+    dir.put('снимок.json', users);
+    return ['--snapshot', dir.file('снимок.json')];
+  };
+  const people = SAME.people ?? [];
+
+  test('есть каждый из копии — сказано, сколько их; пришедший мимо школы не помеха', async () => {
+    put({
+      ...SAME,
+      people: [
+        ...people,
+        view(6, { uuid: 'ABCDEF00-0000-4000-8000-00000000000A' }),
+      ],
+    });
+
+    const { code, out } = await run(
+      snapshot(
+        ...people,
+        view(7),
+        view(6, { uuid: 'abcdef00-0000-4000-8000-00000000000a' }),
+      ),
+    );
+
+    expect(code).toBe(0);
+    expect(out[2]).toBe('  сверен с копией школы: в нём есть каждый из 4');
+  });
+
+  test('источник урезан — назван каждый, кого знает копия, хоть число людей и не меньше; --skip не выход', async () => {
+    // 1 и 2 — из прежнего файла, 7 и 6 — новые, 6 — участник: без сверки у
+    // первых молча остался бы старый профиль, а 7 пропал бы. Каждый — один раз.
+    const six = 'abcdef00-0000-4000-8000-000000000006';
+    put({
+      ...SAME,
+      members: [
+        ...(SAME.members as Row[]),
+        member(6, [], { uuid: six.replace('abc', 'AbC') }),
+      ],
+      people: [...people, view(7), view(6, { uuid: six.toUpperCase() })],
+    });
+    const before = dir.contents();
+    const args = snapshot(view(3), view(8), view(9), view(10));
+
+    const { code, out, err, asked } = await run(
+      [...args, '--skip', id(1), '--write'],
+      ['да'],
+    );
+
+    expect(code).toBe(1);
+    expect(asked).toEqual([]);
+    expect(err).toEqual([
+      `Помехи: 4. Ничего не записано, порядок — ${GUIDE}`,
+      ...[id(1), id(2), id(7), six.toUpperCase()].map(
+        (uuid) =>
+          `  ${dir.file('снимок.json')}: ${uuid} — нет, а копия школы его знает: источник урезан или старше копии. Сними снимок заново либо возьми копию школы`,
+      ),
+    ]);
+    expect(out[2]).toBe('  сверен с копией школы: нет 4 из 5');
+    expect([...out, ...err].join('\n')).not.toMatch(PRIVATE);
+    expect(dir.has(USERS)).toBe(false);
+    expect(Object.keys(dir.contents()).sort()).toEqual(
+      [...Object.keys(before), dir.file('снимок.json')].sort(),
+    );
+    // Выход — сама копия: она знает каждого из них.
+    expect((await run()).code).toBe(0);
+  });
+
+  test('копии нет — сверять не с чем, помехи нет, и это сказано', async () => {
+    put({ ...SAME, people: undefined });
+
+    const { code, out } = await run(snapshot(...people));
+
+    expect(code).toBe(0);
+    expect(out[2]).toBe(
+      `  с копией школы не сверен (${COPY} — нет файла): урезан ли он, не видно`,
+    );
+  });
 });
 
 describe('помеха — код 1, вопроса нет, каталог прежний', () => {
