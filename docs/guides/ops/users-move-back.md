@@ -45,7 +45,7 @@ unset PEOPLE; (cd "${SERVICE:?}" && bash scripts/backup.sh manual --force) && PE
 
 **4. Сборка и сверка.**
 ```bash
-back --write
+back --write <<< "да"
 ```
 ```bash
 back > "${OUT:?}/back-2.txt" 2>&1; tail -n 2 "$OUT/back-2.txt"; diff "$OUT/back-1.txt" "$OUT/back-2.txt"

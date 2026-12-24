@@ -64,7 +64,7 @@ pm2 delete pm2.config.cjs; git checkout --quiet "refs/tags/v${NEW:?}" && git des
 
 **7. Участники** — раньше приёма: он одноразовый.
 ```bash
-move members "${SKIP[@]}" --write
+move members "${SKIP[@]}" --write <<< "да"
 ```
 ```bash
 move members "${SKIP[@]}" | tail -n 2
@@ -81,7 +81,7 @@ people compare "$DATA/users/users.json" "${SKIP[@]}"
 
 **9. Копия людей бота.** Бот стоит: поднятый затёр бы готовую.
 ```bash
-move copy --write
+move copy --write <<< "да"
 ```
 ```bash
 people compare "$DATA/users/users-copy.json"
