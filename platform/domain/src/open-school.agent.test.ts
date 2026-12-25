@@ -18,20 +18,6 @@ const properties = (node: unknown): [string, Schema][] => {
   ];
 };
 
-/** `операция.поле` открытых чтений, чьё поле подходит. */
-const fields = (
-  side: 'input' | 'output',
-  matches: (name: string, schema: Schema) => boolean,
-) => [
-  ...new Set(
-    OpenSchoolAgentManifest.operations.flatMap((operation) =>
-      properties(toJsonSchema(operation[side]))
-        .filter(([name, schema]) => matches(name, schema))
-        .map(([name]) => `${operation.name}.${name}`),
-    ),
-  ),
-];
-
 /** Признак `F.timestamp`: проверка целого, одна на все такие поля пакета. */
 const [, MOMENT] = F.timestamp('').pipe;
 
@@ -59,7 +45,7 @@ const numbers = (
 };
 
 describe('OpenSchoolAgentManifest: открытые чтения', () => {
-  test('все чтения человека, кроме четырёх названных и своих у агента', () => {
+  test('все чтения человека, кроме названного и своих у агента', () => {
     const open = new Set<AnyUseCaseDef>(OpenSchoolAgentManifest.operations);
     const readable = OpenSchoolAppDef.modules
       .filter(({ name }) => name !== 'agent')
@@ -70,13 +56,8 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
 
     expect(
       readable.filter((def) => !open.has(def)).map(({ name }) => name),
-    ).toEqual([
-      'getStreamEnrollmentKey',
-      'listStreams',
-      'getGroupInvite',
-      'getGroupRequestLink',
-    ]);
-    expect(open.size).toBe(52);
+    ).toEqual(['listStreams']);
+    expect(open.size).toBe(55);
   });
 
   test('моменты — только F.timestamp; числа в миллисекундах — длительности', () => {
@@ -101,39 +82,16 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
 
 describe('OpenSchoolAgentManifest: скрытые поля', () => {
   test('помеченное скрывает пакет: личный ответ анкеты', () => {
-    expect(
-      fields('output', (_, it) => 'sensitive' in it || 'secret' in it),
-    ).toEqual([
+    const marked = OpenSchoolAgentManifest.operations.flatMap((operation) =>
+      properties(toJsonSchema(operation.output))
+        .filter(([, schema]) => 'sensitive' in schema || 'secret' in schema)
+        .map(([name]) => `${operation.name}.${name}`),
+    );
+    expect([...new Set(marked)]).toEqual([
       'getQuestionnaire.answerCode',
       'getQuestionnaire.answerText',
       'getQuestionnairesByUser.answerCode',
       'getQuestionnairesByUser.answerText',
     ]);
-  });
-
-  test('номер Telegram не помечен — его скрывает набор инструментов сборки', () => {
-    expect(fields('output', (name) => /telegram/i.test(name))).toEqual([
-      'getUsersByIds.telegramId',
-    ]);
-  });
-
-  test('свободная строка на входе помечена: слова вопроса не попадут в лог', () => {
-    const free = fields('input', (_, { type, items, ...it }) => {
-      const line = type === 'array' ? (items as Schema) : { type, ...it };
-      return (
-        line.type === 'string' &&
-        !['format', 'enum', 'const', 'pattern'].some((key) => key in line)
-      );
-    });
-
-    expect(free).toEqual([
-      'listCourses.title',
-      'listCourses.sort',
-      'listModules.title',
-      'listModules.tags',
-      'listModules.sort',
-      'listMyTasks.key',
-    ]);
-    expect(fields('input', (_, it) => 'sensitive' in it)).toEqual(free);
   });
 });

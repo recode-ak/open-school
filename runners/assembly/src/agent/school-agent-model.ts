@@ -1,7 +1,6 @@
 import { QUESTIONS_PER_DAY } from '@o-scl/domain';
 import type { AgentModel, AgentReply, AgentRequest } from 'dmg-core/agent/app';
 import type { AgentUsage } from './agent-usage';
-import { AnswerText } from './answer-text';
 
 /** Одно сообщение Telegram, в единицах UTF-16. */
 const LONGEST = 4096;
@@ -16,7 +15,7 @@ const LIMIT_REACHED = `На сегодня это всё: ${QUESTIONS_PER_DAY} �
 
 /**
  * Модель агента школы — обёртка порта: держит предел дня и считает неудачи,
- * чистит и укорачивает текст ответа, после `stop()` не берёт новых вопросов.
+ * укорачивает текст ответа, после `stop()` не берёт новых вопросов.
  * Без `usage` (модель выключена) не считает.
  */
 export class SchoolAgentModel implements AgentModel {
@@ -89,17 +88,17 @@ export class SchoolAgentModel implements AgentModel {
     return reply.calls.length === 0 || request >= REQUESTS_PER_QUESTION;
   }
 
-  /** Ответ в границах: чистый короткий текст, не больше 16 вызовов. */
+  /** Ответ в границах: короткий текст, не больше 16 вызовов. */
   private fit(reply: AgentReply): AgentReply {
     if (reply.kind === 'calls') {
       // Лишние отброшены до истории: модель видит только исполненное.
       return { ...reply, calls: reply.calls.slice(0, CALLS_PER_REPLY) };
     }
     if (reply.kind !== 'text') return reply;
-    const answer = AnswerText.of(reply.text);
-    return answer.isEmpty()
+    const text = reply.text.trim();
+    return text === ''
       ? { kind: 'failed', reason: 'empty' }
-      : { kind: 'text', text: this.fitted(answer.toString()) };
+      : { kind: 'text', text: this.fitted(text) };
   }
 
   /** Человек видит одно сообщение — и помнить разговор должен не больше. */

@@ -42,6 +42,9 @@ const UNFINISHED = testUuid('agent-reads:unfinished');
 
 const SECRET = 'Боюсь потерять работу';
 const OWNER_MARK = 'метка-владельца-анкеты';
+/** Поток в наборе с кодовым словом. */
+const KEYED = 'e4e4e4e4-e4e4-e4e4-e4e4-e4e4e4e4e4e4';
+const KEY = 'secret123';
 
 /** Анкета из двух вопросов; `asked` — курс и личный ли первый вопрос. */
 const questionnaire = (
@@ -176,6 +179,7 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     read('course__getModuleSnapshot', { moduleId: MODULE }),
     read('stream__getStream', { streamId: LIVE }),
     read('stream__listStreamCards'),
+    read('stream__getStreamEnrollmentKey', { streamId: KEYED }),
     read('stream__getStreamMembers', { streamId: LIVE }),
     read('stream__getStreamProgress', { streamId: LIVE }),
     read('stream__getStreamStep', { streamId: LIVE, stepId: STEP }),
@@ -222,6 +226,8 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     read('stream__getStudentInStream', { streamId: LIVE }),
     read('stream__getEnrollmentAttempts', { streamId: LIVE }),
     read('stream__getGroupStanding'),
+    read('stream__getGroupInvite'),
+    read('stream__getGroupRequestLink'),
     read('wish__listUserWishes'),
     read('peer-review__getMyCampaigns'),
     read('peer-review__getCampaignRecipients', { campaignId: CAMPAIGN }),
@@ -279,7 +285,7 @@ describe('E2E: чтения агента — что уходит модели', 
     );
   });
 
-  test('номеров Telegram, слов личного ответа, данных владельца анкеты и кодового слова нет ни в одном теле', () => {
+  test('номеров Telegram, слов личного ответа, данных владельца анкеты нет ни в одном теле', () => {
     const outside = probe.bodies.join('\n');
     const people = answer(seenBy('getUsersByIds')).users;
     expect(people).toHaveLength(persons.length);
@@ -293,7 +299,7 @@ describe('E2E: чтения агента — что уходит модели', 
       answerCode: '[redacted]',
       answerText: '[redacted]',
     });
-    for (const hidden of [SECRET, OWNER_MARK, 'secret123']) {
+    for (const hidden of [SECRET, OWNER_MARK]) {
       expect(outside).not.toContain(hidden);
     }
   });
@@ -338,6 +344,22 @@ describe('E2E: чтения агента — что уходит модели', 
       'Нет доступа к списку анкет пользователя',
     ]);
     expect(probe.bodies.slice(before).join('\n')).not.toContain('q1');
+  });
+
+  test('кодовое слово — ментору потока; студент и чужой ментор получают слова отказа', async () => {
+    const word = [
+      read('stream__getStreamEnrollmentKey', { streamId: KEYED }),
+      read('stream__getStream', { streamId: KEYED }),
+    ];
+    const [own] = await probe.ask('dev', word);
+    expect(answer(own as AgentSeen)).toEqual({ enrollmentKey: KEY });
+
+    for (const person of ['andrey', 'mentor2']) {
+      const before = probe.bodies.length;
+      const [key] = await probe.ask(person, word);
+      expect(key?.text).toBe('Недостаточно прав для правки потока');
+      expect(probe.bodies.slice(before).join('\n')).not.toContain(KEY);
+    }
   });
 
   test('итоги курса — числа законченных потоков', () => {

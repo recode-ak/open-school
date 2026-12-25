@@ -22,7 +22,7 @@
 - [x] `member/getMe`: Def, UC, тест (Sonnet, US-3)
 - [x] `biome.json` и D-OS-7, паспорт с семью чтениями, `AgentModuleDef` в приложении и сборке, порт `model`, граф (Opus, US-3)
 - [x] `DeepSeekModel` и тесты на подменённом `fetch`; `DEEPSEEK_API_KEY` в `config.ts`; выключенная модель без ключа (Opus, US-3)
-- [x] `SchoolAgentModel`: вырезание uuid (чистку ссылок убрали в Ф2), `telegramId` не доходит до модели, `stop()`; `loggerBot` раньше приложения, порог лога источника агента (Opus, US-6)
+- [x] `SchoolAgentModel`: вырезание uuid (убрано в Ф4, ссылок — в Ф2), `telegramId` не доходит до модели, `stop()`; `loggerBot` раньше приложения, порог лога источника агента (Opus, US-6)
 - [x] UI агента, вход `/agent`, место «Моя учёба», сквозной тест бота (Sonnet, US-3)
 - [x] Сдача
 - [x] Ревью отдельной комнатой, с security-auditor (Opus)

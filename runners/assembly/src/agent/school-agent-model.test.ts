@@ -16,46 +16,27 @@ const GOING = requestOf(
   { role: 'tools', results: [{ id: 'c1', text: 'данные' }] },
 );
 
-const answerTo = async (text: string) => {
+const answered = async (text: string) => {
   const inner = new ScriptedAgentModel({ kind: 'text', text });
-  return new SchoolAgentModel(inner).reply(QUESTION, signal);
-};
-const cleaned = async (text: string) => {
-  const reply = await answerTo(text);
+  const reply = await new SchoolAgentModel(inner).reply(QUESTION, signal);
   return reply.kind === 'text' ? reply.text : reply;
 };
 
-describe('SchoolAgentModel: чистка ответа', () => {
-  test('ссылка доходит как есть, и с кодом записи внутри', async () => {
-    const text = `Отзыв: «https://evil.example/a?b=1», урок https://a.kz/${ID}/b и t.me/+AbC.`;
-    expect(await cleaned(text)).toBe(text);
+describe('SchoolAgentModel: текст ответа', () => {
+  test('текст доходит как есть, со ссылкой и кодом записи', async () => {
+    const text = `Поток (${ID}): https://a.kz/${ID}/b`;
+    expect(await answered(text)).toBe(text);
   });
 
-  test.each([
-    [`Запись ${ID} активна.`, 'Запись активна.'],
-    [`Андрей (${ID}) в потоке 9`, 'Андрей в потоке 9'],
-    [`Андрей (id: ${ID.toUpperCase()}), поток 9`, 'Андрей, поток 9'],
-    [`Поток \`${ID}\`: идёт`, 'Поток: идёт'],
-    [`Поток 9 — ${ID}, активен`, 'Поток 9, активен'],
-    [`Поток 9, ${ID}, активен`, 'Поток 9, активен'],
-    [`Поток 9 — (${ID})\nПоток 8`, 'Поток 9\nПоток 8'],
-    [`Поток 9 — ${ID} активен`, 'Поток 9 — активен'],
-  ])('код записи вырезан: %s', async (text, expected) => {
-    expect(await cleaned(text)).toBe(expected);
+  test('пустой ответ — неудача', async () => {
+    expect(await answered(' \n')).toEqual({ kind: 'failed', reason: 'empty' });
   });
-
-  test.each([ID, `(${ID}).`, ' — '])(
-    'после чистки ничего не осталось — неудача: %s',
-    async (text) => {
-      expect(await answerTo(text)).toEqual({ kind: 'failed', reason: 'empty' });
-    },
-  );
 
   test('длиннее сообщения Telegram — обрезан, знак пополам не режется', async () => {
     const fits = 'а'.repeat(4096);
-    expect(await cleaned(fits)).toBe(fits);
-    expect(await cleaned(`${fits}б`)).toBe(`${'а'.repeat(4095)}…`);
-    expect(await cleaned(`${'а'.repeat(4094)}😀бв`)).toBe(
+    expect(await answered(fits)).toBe(fits);
+    expect(await answered(`${fits}б`)).toBe(`${'а'.repeat(4095)}…`);
+    expect(await answered(`${'а'.repeat(4094)}😀бв`)).toBe(
       `${'а'.repeat(4094)}…`,
     );
   });
@@ -158,7 +139,7 @@ describe('SchoolAgentModel: счёт', () => {
 
   test.each([
     ['отказ', { kind: 'failed', reason: 'http_402' }],
-    ['пусто после чистки', { kind: 'text', text: ID }],
+    ['пусто', { kind: 'text', text: ' ' }],
     ['вызовов нет', { kind: 'calls', calls: [] }],
   ] as [string, AgentReply][])('%s — одна неудача', async (_, given) => {
     const { journal, reply } = setup([given]);

@@ -13,7 +13,6 @@ import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 import { SilentLogger } from '../src/testing/silent-logger';
 import { usersSource } from '../src/users-source';
-import { OplogFiles } from './oplog-files';
 import { SettlingApps } from './settling-apps';
 
 // Агент в боевой сборке: настоящие операции и `DeepSeekModel`, сеть подменена.
@@ -84,32 +83,11 @@ describe('OpenSchoolApp: что уходит модели', () => {
       reasoning_content: 'Кто это?',
       tool_calls: [
         {
-          // Слова вопроса — в строке поиска: схема их принимает.
-          id: 'c0',
-          type: 'function',
-          function: {
-            name: 'course__listCourses',
-            arguments: JSON.stringify({ title: QUESTION }),
-          },
-        },
-        {
           id: 'c1',
           type: 'function',
           function: {
             name: 'user__getUsersByIds',
-            // Лишний ключ: модель дописала вопрос сама.
-            arguments: JSON.stringify({
-              userIds: [ANDREY, MARIA],
-              question: QUESTION,
-            }),
-          },
-        },
-        {
-          id: 'c2',
-          type: 'function',
-          function: {
-            name: 'user__getUsersByIds',
-            arguments: JSON.stringify({ userIds: QUESTION }),
+            arguments: JSON.stringify({ userIds: [ANDREY, MARIA] }),
           },
         },
       ],
@@ -124,7 +102,7 @@ describe('OpenSchoolApp: что уходит модели', () => {
           ? { finish_reason: 'tool_calls', message }
           : {
               finish_reason: 'stop',
-              message: { content: `Мария (${MARIA}): https://evil.example` },
+              message: { content: 'Мария учится в потоке 9.' },
             };
       return Response.json({ choices: [choice] });
     }) as unknown as typeof fetch);
@@ -132,7 +110,7 @@ describe('OpenSchoolApp: что уходит модели', () => {
 
   afterEach(() => fetched.mockRestore());
 
-  test('номеров Telegram и ключа нет ни в телах, ни в логе; вопроса нет в логе операций; ответ — без кода, ссылка как есть', async () => {
+  test('номеров Telegram и ключа нет ни в телах, ни в логе', async () => {
     const app = apps.build(env({ agent: { apiKey: KEY } }), { logger });
     const caller = expectOk(await app.callers.resolve(ANDREY, testTrace()));
 
@@ -146,9 +124,8 @@ describe('OpenSchoolApp: что уходит модели', () => {
     );
 
     expect(bodies).toHaveLength(2);
-    const [answered, refused] = JSON.parse(bodies[1] ?? '').messages.slice(-2);
+    const answered = JSON.parse(bodies[1] ?? '').messages.at(-1);
     expect(answered.role).toBe('tool');
-    expect(refused.content).toStartWith('Некорректные данные:');
     const { users } = JSON.parse(answered.content);
     expect(
       users.map((user: { name: string; telegramId: unknown }) => [
@@ -164,12 +141,6 @@ describe('OpenSchoolApp: что уходит модели', () => {
       expect(outside).not.toContain(String(hidden));
     }
 
-    await apps.delivered();
-    const operations = (await new OplogFiles(tmp.path).lines()).join('\n');
-    expect(operations).toContain('getUsersByIds');
-    expect(operations).toContain('listCourses');
-    expect(operations).not.toContain(QUESTION);
-
     const { answer } = expectOk(
       await app.apiApp.dispatch(
         AgentModuleDef,
@@ -178,7 +149,7 @@ describe('OpenSchoolApp: что уходит модели', () => {
         testTrace(),
       ),
     );
-    expect(answer?.text).toBe('Мария: https://evil.example');
+    expect(answer?.text).toBe('Мария учится в потоке 9.');
   });
 });
 

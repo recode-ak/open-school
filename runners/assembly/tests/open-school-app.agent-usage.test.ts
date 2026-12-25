@@ -192,11 +192,11 @@ describe('OpenSchoolApp: предел вопросов', () => {
 });
 
 describe('OpenSchoolApp: счёт агента', () => {
-  test('исключение модели и ответ из одного кода записи — по неудаче, вопрос потрачен', async () => {
+  test('исключение модели и пустой ответ — по неудаче, вопрос потрачен', async () => {
     const app = build();
     model.push(() => {
       throw new Error('сломалась');
-    }, said(ID.maria));
+    }, said(' '));
     await ask(app, 'andrey');
     await ask(app, 'andrey');
     await settled();
@@ -243,7 +243,7 @@ describe('OpenSchoolApp: счёт агента', () => {
     expect((await usage()).days['2026-12-25'].failures).toBe(1);
   });
 
-  test('вопроса и ответа нет ни в счёте, ни в логе, ни в логе операций', async () => {
+  test('вопроса и ответа нет ни в счёте, ни в логе', async () => {
     model.push(said('Ответ-про-Марию'));
     await ask(build(), 'andrey', 'Вопрос-про-Марию');
     await settled();

@@ -31,10 +31,13 @@ import {
   GetCourseOutcomesUcDef,
   GetCourseUsageUcDef,
   GetEnrollmentAttemptsUcDef,
+  GetGroupInviteUcDef,
   GetGroupJoinRequestUcDef,
   GetGroupOutsiderUcDef,
+  GetGroupRequestLinkUcDef,
   GetGroupStandingUcDef,
   GetNextStreamNumberUcDef,
+  GetStreamEnrollmentKeyUcDef,
   GetStreamLessonStepsUcDef,
   GetStreamMembersUcDef,
   GetStreamProgressUcDef,
@@ -66,9 +69,9 @@ export const QUESTIONS_PER_DAY = 20;
 
 /**
  * Паспорт агента: какие чтения ему открыты и куда ведут кнопки под ответом.
- * Права у операций свои — агент зовёт их от имени спросившего. Помеченное в
- * агрегате поле модель не видит. Открыты все чтения человека, кроме четырёх:
- * кодовое слово и ссылки в группу — секреты, `listStreams` заменяют карточки.
+ * Права у операций свои — агент зовёт их от имени спросившего. Помеченное поле
+ * ответа модель не видит. Открыты все чтения человека, кроме `listStreams`:
+ * его ответ слишком велик, те же потоки отдают карточки.
  */
 export const OpenSchoolAgentManifest = AgentManifest.define({
   operations: [
@@ -90,6 +93,7 @@ export const OpenSchoolAgentManifest = AgentManifest.define({
     GetQuestionnairesByUserUcDef,
     GetStreamUcDef,
     ListStreamCardsUcDef,
+    GetStreamEnrollmentKeyUcDef,
     GetStreamMembersUcDef,
     GetStreamProgressUcDef,
     GetStreamStepUcDef,
@@ -109,6 +113,8 @@ export const OpenSchoolAgentManifest = AgentManifest.define({
     GetEnrollmentAttemptsUcDef,
     ListAlumniReviewUcDef,
     GetGroupStandingUcDef,
+    GetGroupInviteUcDef,
+    GetGroupRequestLinkUcDef,
     GetGroupJoinRequestUcDef,
     GetGroupOutsiderUcDef,
     ListGroupOutsidersUcDef,

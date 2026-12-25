@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Ты больше не в группе студентов](../../openSchoolUi/streams/alumniGroupExcluded.md), [Тебя исключили из группы](../../openSchoolUi/streams/groupOutsiderExcluded.md)
 
 ## Свойства

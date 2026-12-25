@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Заявка принята](../../openSchoolUi/streams/enrollmentApproved.md), [Тебя приняли в группу](../../openSchoolUi/streams/groupJoinApproved.md), [Карточка потока](../../openSchoolUi/streams/streamCard.md), [✅ Запись прошла](../../openSchoolUi/streams/streamEnrolled.md), [Возврат в поток](../../openSchoolUi/streams/studentReinstated.md)
 
 ## Свойства
