@@ -123,6 +123,8 @@ describe('AgentUsageFile', () => {
     await chmod(tmp.file('agent'), 0o500);
     await mark(open(), 1);
     expect(errors()).toHaveLength(1);
+    // По коду видно, место кончилось или права.
+    expect(JSON.stringify(errors())).toContain('EACCES');
   });
 
   test('settled ждёт начатое изменение; счёт не трогали — файла нет', async () => {

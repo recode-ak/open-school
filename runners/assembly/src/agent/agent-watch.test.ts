@@ -17,6 +17,7 @@ const LAUNCH = Date.UTC(2027, 0, 1, 7);
 
 const money = (total: number, over: Partial<MoneyAmount> = {}) =>
   ({
+    available: true,
     amounts: [{ currency: 'USD', total, ...over }],
     low: total < 2,
   }) as AgentBalance;
@@ -101,8 +102,34 @@ describe('AgentWatch', () => {
       expect(sent).toHaveLength(1);
     });
 
+    test('агент уже не отвечает — другой текст, с суммой и без; одно сообщение на падение', async () => {
+      const gone =
+        '💰 DeepSeek: деньги кончились, агент не отвечает. Пополни баланс.';
+      const watch = watchOf();
+      balance = { available: false, amounts: [], low: true };
+      await watch.tick();
+      await watch.tick();
+      expect(sent).toEqual([gone]);
+
+      balance = money(9);
+      await watch.tick();
+      balance = { ...money(0.05), available: false };
+      await watch.tick();
+      expect(sent).toEqual([gone, gone]);
+    });
+
+    test.each([
+      [-0.05, '−$0,05'],
+      [-0.001, '$0,00'],
+    ])('ушёл в минус: %p — %s', async (total, words) => {
+      balance = money(total);
+      await watchOf().tick();
+      expect(sent).toEqual([low(words)]);
+    });
+
     test('юани и две валюты — своими знаками', async () => {
       balance = {
+        available: true,
         amounts: [
           { currency: 'USD', total: 0 },
           { currency: 'CNY', total: 14.2 },

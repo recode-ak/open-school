@@ -89,6 +89,9 @@ export type MoneyAmount = {
 
 /** Счёт поставщика; `low` — пора пополнять. */
 export type AgentBalance = {
+  /** Нет — денег не хватает на запросы, агент уже не отвечает. */
+  readonly available: boolean;
+  /** Пусто — только у счёта, где денег уже нет. */
   readonly amounts: readonly MoneyAmount[];
   readonly low: boolean;
 };

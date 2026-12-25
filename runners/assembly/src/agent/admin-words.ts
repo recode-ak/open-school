@@ -30,7 +30,10 @@ export class AdminWords {
     });
   }
 
-  lowBalance({ amounts }: AgentBalance): string {
+  lowBalance({ available, amounts }: AgentBalance): string {
+    if (!available) {
+      return '💰 DeepSeek: деньги кончились, агент не отвечает. Пополни баланс.';
+    }
     const left = amounts.map((amount) => this.money(amount)).join(' и ');
     return `💰 DeepSeek: осталось ${left}. Пополни, иначе агент перестанет отвечать.`;
   }
@@ -67,7 +70,9 @@ export class AdminWords {
   }
 
   private money({ currency, total }: MoneyAmount): string {
-    return `${SIGN[currency]}${total.toFixed(2).replace('.', ',')}`;
+    const cents = Math.round(total * 100);
+    const sum = (Math.abs(cents) / 100).toFixed(2).replace('.', ',');
+    return `${cents < 0 ? '−' : ''}${SIGN[currency]}${sum}`;
   }
 
   private plural(

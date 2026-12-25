@@ -39,6 +39,7 @@ describe('DeepSeekBalance', () => {
   test('запрос — GET с ключом в заголовке, без перенаправлений и со сроком', async () => {
     respond = () => body(true, ['USD', '9.00']);
     expect(await read()).toEqual({
+      available: true,
       amounts: [{ currency: 'USD', total: 9 }],
       low: false,
     });
@@ -73,7 +74,7 @@ describe('DeepSeekBalance', () => {
       ],
       true,
     ],
-    ['счёт закрыт', false, [['USD', '9.00']], true],
+    ['денег не хватает на запрос', false, [['USD', '9.00']], true],
   ] as [string, boolean, Info[], boolean][])(
     'низкий ли баланс: %s',
     async (_, available, infos, low) => {
@@ -82,8 +83,36 @@ describe('DeepSeekBalance', () => {
     },
   );
 
+  test('денег нет, сумм нет — низкий', async () => {
+    respond = () => body(false);
+    expect(await read()).toEqual({ available: false, amounts: [], low: true });
+    expect(logger.records).toEqual([]);
+  });
+
+  test('ключ не принят — один error на полосу, успешный ответ её кончает', async () => {
+    const balance = new DeepSeekBalance({ apiKey: KEY, logger });
+    const errors = () =>
+      logger.records.filter(({ level }) => level === 'error');
+    const answers = async (...statuses: number[]) => {
+      for (const status of statuses) {
+        respond = () =>
+          status === 200
+            ? body(true, ['USD', '9.00'])
+            : new Response(KEY, { status });
+        await balance.read();
+      }
+    };
+    await answers(401, 401, 503, 401);
+    expect(errors().map(({ message }) => message)).toEqual([
+      'Ключ DeepSeek не принят, агент не отвечает',
+    ]);
+    await answers(200, 401);
+    expect(errors()).toHaveLength(2);
+    expect(JSON.stringify(logger.records)).not.toContain(KEY);
+  });
+
   test.each([
-    ['отказ', () => new Response(KEY, { status: 401 }), 'http_401'],
+    ['отказ', () => new Response(KEY, { status: 503 }), 'http_503'],
     ['не JSON', () => new Response('<html>'), 'bad_body'],
     ['пустой список', () => body(true), 'bad_body'],
     ['сумма не число', () => body(true, ['USD', 'много']), 'bad_body'],

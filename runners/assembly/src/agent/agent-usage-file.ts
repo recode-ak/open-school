@@ -115,6 +115,10 @@ export class AgentUsageFile {
     this.logger.error(AGENT_LOG, message, {
       path: this.file.path,
       error: error instanceof Error ? error.name : typeof error,
+      // Ошибка диска: имя у всех «Error», причина — в коде.
+      ...(error instanceof Error && 'code' in error
+        ? { code: error.code }
+        : {}),
     });
   }
 }
