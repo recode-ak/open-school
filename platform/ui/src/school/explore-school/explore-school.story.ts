@@ -1,6 +1,5 @@
 import { type AnyStoryDef, StoryDef } from 'dmg-ui';
 import { BrowseStreamsStoryDef } from '../../streams/browse-streams/browse-streams.story';
-import { HowAgentWorksStoryDef } from '../how-agent-works/how-agent-works.story';
 import { SchoolCommunityScreenDef } from './school-community.screen';
 import { SchoolHubScreenDef } from './school-hub.screen';
 import { SchoolInfoScreenDef } from './school-info.screen';
@@ -8,7 +7,7 @@ import { SchoolReviewsScreenDef } from './school-reviews.screen';
 
 /**
  * Сторис «Знакомство со школой»: хаб, сведения, отзывы и сообщество; из хаба
- * человек уходит в каталог потоков и в рассказ об агенте — `leads`; исход — главное меню.
+ * человек уходит в каталог потоков — `leads`; исход — главное меню.
  */
 export const ExploreSchoolStoryDef = StoryDef.define({
   name: 'exploreSchool',
@@ -33,8 +32,5 @@ export const ExploreSchoolStoryDef = StoryDef.define({
       after: 'home',
     },
   },
-  leads: (): readonly AnyStoryDef[] => [
-    BrowseStreamsStoryDef,
-    HowAgentWorksStoryDef,
-  ],
+  leads: (): readonly AnyStoryDef[] => [BrowseStreamsStoryDef],
 });

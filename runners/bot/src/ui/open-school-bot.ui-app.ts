@@ -1,4 +1,5 @@
 import {
+  AboutAgentScreenDef,
   AlumniGroupExcludedNotificationDef,
   AlumniReviewDueNotificationDef,
   AnswerInviteStoryDef,
@@ -88,7 +89,7 @@ import {
 import { UiAppDef } from 'dmg-ui';
 import { DIALOG_CHANNEL } from 'dmg-ui/chat-ui';
 
-/** Приложение UI платформы в Telegram-боте: беседа мессенджера, входы — главное меню, каталог курсов, учёба, мои задачи, новый поток, агент. */
+/** Приложение UI платформы в Telegram-боте: беседа мессенджера, входы — главное меню, каталог курсов, учёба, мои задачи, новый поток, агент и рассказ о нём. */
 export const OpenSchoolBotUiAppDef = UiAppDef.define({
   name: 'openSchoolBot',
   label: 'Бот платформы',
@@ -209,5 +210,11 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
       address: MyTasksScreenDef.at({}),
     },
     agent: OpenSchoolAgentUi.entry,
+    aboutAgent: {
+      label: 'Как работает агент',
+      description:
+        'Рассказ об агенте: команда `/about_agent`, её называет «❓ Помощь».',
+      address: AboutAgentScreenDef.at({}),
+    },
   },
 });

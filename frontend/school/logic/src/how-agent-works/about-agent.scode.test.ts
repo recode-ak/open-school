@@ -32,4 +32,16 @@ describe('как работает агент', () => {
       address: { screen: 'openSchoolUi/agent/agent', params: { fresh: true } },
     });
   });
+
+  test('«Главное меню» — выход', async () => {
+    const screen = await openAbout();
+
+    expect(
+      await screen.act({
+        action: 'mainMenu',
+        revision: 1,
+        trace: requestTrace('r-act'),
+      }),
+    ).toEqual({ kind: 'exited', exit: 'mainMenu' });
+  });
 });

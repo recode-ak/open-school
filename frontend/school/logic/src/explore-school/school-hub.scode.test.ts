@@ -122,7 +122,6 @@ describe('хаб школы — двери без параметров', () => {
   test.each([
     ['community', movedTo('schoolCommunity', {})],
     ['info', movedTo('schoolInfo', {})],
-    ['agent', movedTo('aboutAgent', {})],
     ['streams', movedTo('streamCatalog', {})],
     ['mainMenu', { kind: 'exited', exit: 'mainMenu' }],
   ] as const)('дверь «%s» → экран', async (action, expected) => {

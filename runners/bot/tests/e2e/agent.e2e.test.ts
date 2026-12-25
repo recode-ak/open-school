@@ -43,6 +43,26 @@ describe('E2E: агент (беседа)', () => {
     await world.cleanup();
   });
 
+  test('«❓ Помощь» называет агента и рассказ о нём; команда рассказа открывает экран, из него — в меню, «Спросить» — разговор', async () => {
+    const andrey = await start(new ScriptedAgentModel());
+    await andrey.say('/start');
+
+    await andrey.press('❓ Помощь');
+    expect(andrey.last().text).toContain(
+      'Спроси агента своими словами: /agent\nКак он работает и куда уходят вопросы: /about_agent',
+    );
+
+    await andrey.say('/about_agent');
+    expect(andrey.last().text).toStartWith('🤖 Агент — это ИИ.');
+    await andrey.press('↩️ Главное меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
+
+    await andrey.say('/about_agent');
+
+    await andrey.press('Спросить');
+    expect(andrey.last().text).toStartWith('💬 Спроси о школе');
+  });
+
   test('/agent с вопросом — модель читает записи спросившего, ответ новым сообщением, кнопка ведёт в учёбу', async () => {
     const model = new ScriptedAgentModel(
       listed,

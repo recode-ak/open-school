@@ -3,8 +3,8 @@ import { OpenSchoolAgentUi } from '../../open-school-agent-ui';
 import { AboutAgentScreenDef } from './about-agent.screen';
 
 /**
- * Сторис «Как работает агент»: один экран; входы — хаб школы и место агента.
- * Дальше человек спрашивает — связь `leads`; своих исходов нет.
+ * Сторис «Как работает агент»: один экран; входы — команда из «Помощи» и место агента.
+ * Дальше человек спрашивает — связь `leads`; исход — главное меню.
  */
 export const HowAgentWorksStoryDef = StoryDef.define({
   name: 'howAgentWorks',
@@ -16,6 +16,13 @@ export const HowAgentWorksStoryDef = StoryDef.define({
   goal: 'чтобы решить, спрашивать ли агента и верить ли ответу',
   start: AboutAgentScreenDef,
   screens: [AboutAgentScreenDef],
-  outcomes: {},
+  outcomes: {
+    mainMenu: {
+      label: 'В главное меню',
+      description: 'Человек открывает главное меню.',
+      exits: [AboutAgentScreenDef.exits.mainMenu],
+      after: 'home',
+    },
+  },
   leads: (): readonly AnyStoryDef[] => [OpenSchoolAgentUi.story],
 });

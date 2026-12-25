@@ -1,6 +1,5 @@
 import { People } from '@o-scl/fe-app';
 import {
-  AboutAgentScreenDef,
   SchoolCommunityScreenDef,
   SchoolHubScreenDef,
   SchoolInfoScreenDef,
@@ -25,7 +24,6 @@ export class SchoolHubScreenCode extends ScreenCode<Hub> {
     community: { done: () => SchoolCommunityScreenDef.at({}) },
     info: { done: () => SchoolInfoScreenDef.at({}) },
     reviews: { done: () => SchoolReviewsScreenDef.at({ page: 0 }) },
-    agent: { done: () => AboutAgentScreenDef.at({}) },
     streams: { done: () => StreamCatalogScreenDef.at({}) },
     mainMenu: { done: () => SchoolHubScreenDef.exits.mainMenu.with() },
   };
