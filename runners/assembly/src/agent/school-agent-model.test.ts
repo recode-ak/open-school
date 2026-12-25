@@ -4,7 +4,7 @@ import { ScriptedAgentModel, type ScriptedReply } from 'dmg-core/testing';
 import { ASKED_BY, requestOf } from './agent-request.fixture';
 import type { AgentUsage } from './agent-usage';
 import type { AgentAdmission } from './agent-usage.types';
-import { SchoolAgentModel } from './school-agent-model';
+import { REQUESTS_PER_QUESTION, SchoolAgentModel } from './school-agent-model';
 
 const ID = '3f2b8c1a-9d4e-4f6a-8b7c-1234567890ab';
 const signal = new AbortController().signal;
@@ -183,11 +183,11 @@ describe('SchoolAgentModel: счёт', () => {
     expect(inner.requests).toEqual([]);
   });
 
-  test('вызовы в 8-м обращении — неудача, в 7-м — нет', async () => {
+  test('вызовы в последнем обращении — неудача, в предпоследнем — нет', async () => {
     const { journal, reply } = setup([calls(1), calls(1)]);
-    await reply(after(6));
+    await reply(after(REQUESTS_PER_QUESTION - 2));
     expect(journal).toEqual([]);
-    await reply(after(7));
+    await reply(after(REQUESTS_PER_QUESTION - 1));
     expect(journal).toEqual(['неудача']);
   });
 

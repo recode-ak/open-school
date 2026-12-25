@@ -8,6 +8,7 @@ import {
   testTrace,
   testUuid,
 } from 'dmg-core/testing';
+import { REQUESTS_PER_QUESTION } from '../src/agent/school-agent-model';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppPorts } from '../src/open-school-app.types';
 import { SilentLogger } from '../src/testing/silent-logger';
@@ -232,14 +233,14 @@ describe('OpenSchoolApp: счёт агента', () => {
 
   test('вызовы в последнем обращении — одна неудача', async () => {
     model.push(
-      ...Array.from({ length: 8 }, (_, n) => ({
+      ...Array.from({ length: REQUESTS_PER_QUESTION }, (_, n) => ({
         kind: 'calls' as const,
         calls: [{ id: `c${n}`, tool: 'member__getMe', input: {} }],
       })),
     );
     expect(await ask(build(), 'andrey')).toBeUndefined();
     await settled();
-    expect(model.requests).toHaveLength(8);
+    expect(model.requests).toHaveLength(REQUESTS_PER_QUESTION);
     expect((await usage()).days['2026-12-25'].failures).toBe(1);
   });
 

@@ -6,7 +6,7 @@ import type { AgentUsage } from './agent-usage';
 const LONGEST = 4096;
 
 /** Обращений к модели на вопрос: столько же получает модуль агента. */
-export const REQUESTS_PER_QUESTION = 8;
+export const REQUESTS_PER_QUESTION = 12;
 
 /** Вызовов инструментов за один ответ модели. */
 const CALLS_PER_REPLY = 16;
