@@ -42,9 +42,13 @@ import {
 } from '@o-scl/be-stream';
 import { createTaskModule, TaskJsonRepo, type TaskRepo } from '@o-scl/be-task';
 import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
+import { OpenSchoolAgentManifest, OpenSchoolAppDef } from '@o-scl/domain';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
-import { MemberModuleDef } from '@o-scl/domain/member/contract';
+import {
+  MemberModuleDef,
+  type OpenSchoolSubject,
+} from '@o-scl/domain/member/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
 import {
   QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
@@ -58,6 +62,12 @@ import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
 import { LocalZone } from '@o-scl/kernel';
 import type { AnyModuleDef, Identified, Timestamp } from 'dmg-core';
+import { AgentModuleDef } from 'dmg-core/agent';
+import {
+  type AgentModel,
+  createAgentModule,
+  TalkMemoryRepo,
+} from 'dmg-core/agent/app';
 import {
   ApiApp,
   type AppContext,
@@ -72,6 +82,11 @@ import {
   type ModuleFactory,
 } from 'dmg-core/app';
 import { type UsersSource, users } from 'open-users/connect';
+import { DeepSeekModel } from './agent/deepseek-model';
+import { DisabledModel } from './agent/disabled-model';
+import { OPEN_SCHOOL_AGENT_PROMPT } from './agent/open-school-agent.prompt';
+import { SchoolAgentModel } from './agent/school-agent-model';
+import { SchoolOperationTools } from './agent/school-operation-tools';
 import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
 import { DATA_FILES, JOB_RUNS_FILE, OPLOG_DIR } from './data-layout';
@@ -117,6 +132,11 @@ export class OpenSchoolApp {
    */
   readonly groupSetup: GroupSetupSlot;
 
+  /** Модель агента; `stop()` — новых вопросов не брать. */
+  readonly agent: SchoolAgentModel;
+
+  /** Модель агента без ключа — о ней говорит `start()`. */
+  private readonly agentOff: DisabledModel | undefined;
   /** Задания модулей по расписанию (D-71): запускает `start()`, снимает `stop()`. */
   private readonly scheduler: InProcJobScheduler;
   /** История прогонов заданий: точка отсчёта расписания после перевода часов. */
@@ -141,6 +161,9 @@ export class OpenSchoolApp {
     }
     if (env.mode === 'production' && ports.clock) {
       throw new Error('Порт clock в production: часы — системные');
+    }
+    if (env.mode === 'production' && ports.model) {
+      throw new Error('Порт model в production: модель агента — DeepSeek');
     }
 
     const school = createSchool({
@@ -174,6 +197,10 @@ export class OpenSchoolApp {
     const streamTopics = new StreamTopicsSlot();
     // Держатель порта настроек группы: адаптер бота привяжется там же.
     const groupSetup = new GroupSetupSlot();
+
+    // ══ Агент: модель по ключу или порту ══
+    const model = ports.model ?? OpenSchoolApp.agentModel(env.agent?.apiKey);
+    const agent = new SchoolAgentModel(model);
 
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
@@ -220,6 +247,7 @@ export class OpenSchoolApp {
       streamNumberBase: school.streamNumberBase,
       topics: streamTopics,
       groupSetup,
+      agent,
     });
 
     const startDelayMs = ports.jobStartDelayMs;
@@ -244,14 +272,26 @@ export class OpenSchoolApp {
     this.callers = new OpenSchoolCallerResolver(dmg.api, roster);
     this.streamTopics = streamTopics;
     this.groupSetup = groupSetup;
+    this.agent = agent;
+    this.agentOff = model instanceof DisabledModel ? model : undefined;
 
     // Реакции модулей — на шину до первого `dispatch` (события UC идут в outbox).
     dmg.api.subscribe();
   }
 
-  /** Запускает периодические задания модулей (D-71). */
+  /**
+   * Запускает периодические задания модулей (D-71). Агент в production без
+   * годного ключа — запись `error`: приложение работает, ответов нет.
+   */
   start(): void {
     this.stopping = false;
+    if (this.agentOff && this.appResolver.mode === 'production') {
+      this.appResolver.logger.error(
+        'open-school-app',
+        'Агент не отвечает: проверь DEEPSEEK_API_KEY',
+        { reason: this.agentOff.reason },
+      );
+    }
     this.scheduler.start();
   }
 
@@ -291,6 +331,13 @@ export class OpenSchoolApp {
     }
     await this.scheduler.stop();
     if (!this.stopping) this.scheduler.start();
+  }
+
+  /** Модель по ключу; ключа нет или он негоден — выключенная. */
+  private static agentModel(apiKey: string | undefined): AgentModel {
+    if (apiKey === undefined) return new DisabledModel('no_key');
+    if (!DeepSeekModel.accepts(apiKey)) return new DisabledModel('bad_key');
+    return new DeepSeekModel({ apiKey });
   }
 
   /**
@@ -354,6 +401,7 @@ export class OpenSchoolApp {
       readonly topics: StreamDeps['topics'];
       readonly groupSetups: StreamDeps['groupSetups'];
       readonly groupSetup: StreamDeps['groupSetup'];
+      readonly agent: AgentModel;
     },
   ) {
     const factories: ModuleFactory<Identified>[] = [
@@ -434,9 +482,36 @@ export class OpenSchoolApp {
             ],
           }),
       },
+      {
+        def: AgentModuleDef,
+        create: (deps) =>
+          createAgentModule<OpenSchoolSubject>({
+            ...deps,
+            model: repos.agent,
+            prompt: OPEN_SCHOOL_AGENT_PROMPT,
+            manifest: OpenSchoolAgentManifest,
+            sets: [
+              new SchoolOperationTools({
+                app: OpenSchoolAppDef,
+                manifest: OpenSchoolAgentManifest,
+                api: () => api,
+              }),
+            ],
+            asker: (caller) => {
+              const person = caller.subject();
+              return {
+                ...(person === undefined ? {} : { name: person.name() }),
+                timeZone: person?.timeZone() ?? repos.schoolZone.name,
+              };
+            },
+            // Разговор — в памяти: перезапуск его забывает.
+            talks: new TalkMemoryRepo(),
+          }),
+      },
     ];
+    const api = new ApiApp<Identified>(context, factories);
     return {
-      api: new ApiApp<Identified>(context, factories),
+      api,
       modules: factories.map((f) => f.def),
     };
   }

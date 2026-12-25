@@ -1,6 +1,7 @@
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
 import { MemberArDef } from './member/member.ar';
+import { GetMeUcDef } from './member/uc/get-me.uc';
 import { GetMemberUcDef } from './member/uc/get-member.uc';
 import { GrantRoleUcDef } from './member/uc/grant-role.uc';
 import { ListClosedChannelsUcDef } from './member/uc/list-closed-channels.uc';
@@ -32,6 +33,7 @@ export const MemberModuleDef = ModuleDef.define({
     RevokeRoleUcDef,
     GetMemberUcDef,
     ListClosedChannelsUcDef,
+    GetMeUcDef,
     // gen:defs:useCases
   ],
   reactions: [

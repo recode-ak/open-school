@@ -18,13 +18,13 @@
 
 ## Ф1. Первый ответ
 
-- [ ] Бриф `briefs/1-first-answer.md` (Opus, служебная)
-- [ ] `member/getMe`: Def, UC, тест (Sonnet, US-3)
-- [ ] `biome.json` и D-OS-7, паспорт с семью чтениями, `AgentModuleDef` в приложении и сборке, порт `model`, граф (Opus, US-3)
-- [ ] `DeepSeekModel` и тесты на подменённом `fetch`; `DEEPSEEK_API_KEY` в `config.ts`; выключенная модель без ключа (Opus, US-3)
-- [ ] `SchoolAgentModel`: чистка ссылок и uuid, `telegramId` не доходит до модели, `stop()`; `loggerBot` раньше приложения, порог лога источника агента (Opus, US-6)
-- [ ] UI агента, вход `/agent`, место «Моя учёба», сквозной тест бота (Sonnet, US-3)
-- [ ] Сдача
+- [x] Бриф `briefs/1-first-answer.md` (Opus, служебная)
+- [x] `member/getMe`: Def, UC, тест (Sonnet, US-3)
+- [x] `biome.json` и D-OS-7, паспорт с семью чтениями, `AgentModuleDef` в приложении и сборке, порт `model`, граф (Opus, US-3)
+- [x] `DeepSeekModel` и тесты на подменённом `fetch`; `DEEPSEEK_API_KEY` в `config.ts`; выключенная модель без ключа (Opus, US-3)
+- [x] `SchoolAgentModel`: чистка ссылок и uuid, `telegramId` не доходит до модели, `stop()`; `loggerBot` раньше приложения, порог лога источника агента (Opus, US-6)
+- [x] UI агента, вход `/agent`, место «Моя учёба», сквозной тест бота (Sonnet, US-3)
+- [x] Сдача
 - [ ] Ревью отдельной комнатой, с security-auditor (Opus)
 
 ## Ф2. Предел и деньги

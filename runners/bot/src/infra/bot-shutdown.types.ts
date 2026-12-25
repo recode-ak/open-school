@@ -4,6 +4,8 @@ import type { Logger } from 'dmg-core/app';
 export type BotShutdownSpec = {
   /** Закрывает приём: новых апдейтов нет, начатые запросы доведены. */
   readonly intake: () => Promise<void>;
+  /** Модель агента: после `stop()` новых вопросов не берёт. */
+  readonly agent: { stop(): void };
   /** Приложение: задания по расписанию. */
   readonly app: { stop(): Promise<void> };
   /** Приём апдейтов: счёт принятого и ожидание его конца. */

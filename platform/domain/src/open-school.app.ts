@@ -1,4 +1,5 @@
 import { AppDef } from 'dmg-core';
+import { AgentModuleDef } from 'dmg-core/agent';
 import { CourseModuleDef } from './course/contract';
 import { DossierModuleDef } from './dossier/contract';
 import { MemberModuleDef } from './member/contract';
@@ -32,6 +33,7 @@ export const OpenSchoolAppDef = AppDef.define({
     PeerReviewModuleDef,
     DossierModuleDef,
     TaskModuleDef,
+    AgentModuleDef,
     // gen:modules
   ],
   processes: [

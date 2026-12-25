@@ -45,6 +45,18 @@ export class TelegramLogger implements Logger {
     }
   }
 
+  /** Логгер администраторов с порогами бота по источникам. */
+  static forAdmins(bot: Bot<BotContext>, adminIds: number[]): TelegramLogger {
+    const logger = new TelegramLogger(bot, adminIds);
+    // INFO в Telegram — только от явно разрешённых источников
+    logger.setSourceLevel('main', LogLevel.INFO);
+    logger.setSourceLevel('top-menu', LogLevel.INFO);
+    // Агент: неудача модели на вопрос — `warn`, при сбое DeepSeek их поток;
+    // в личку — только поломка.
+    logger.setSourceLevel('ask', LogLevel.ERROR);
+    return logger;
+  }
+
   setLogLevel(level: LogLevel): void {
     this.level = level;
   }

@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND)
 - → Работает с агрегатом: [Студент](student.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [📜 История шагов](../../openSchoolUi/mentoring/studentHistory.md)
 
 ## Свойства

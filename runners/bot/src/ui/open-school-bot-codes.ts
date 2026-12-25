@@ -9,9 +9,10 @@ import { questionnaireCodes } from '@o-scl/fe-questionnaire';
 import { SchoolCodes, type SchoolFacts } from '@o-scl/fe-school';
 import { streamsCodes } from '@o-scl/fe-streams';
 import { tasksCodes } from '@o-scl/fe-tasks';
-import { OpenSchoolUiSetDef } from '@o-scl/ui';
+import { OpenSchoolAgentUi, OpenSchoolUiSetDef } from '@o-scl/ui';
 import type { Clock } from 'dmg-core/app';
 import { AppCodeLoaders, type CodeLoaders } from 'dmg-ui';
+import { agentCodes } from 'dmg-ui/agent';
 import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 
 /** Сведения школы для сборки кода: экранам школы и профиля (зона — «Часовой пояс»). */
@@ -61,6 +62,7 @@ export class OpenSchoolBotCodes {
       }),
       // «Сколько ждёт» — по часам приложения, которые двигает dev `/clock`.
       tasksCodes({ now }),
+      agentCodes(OpenSchoolAgentUi),
     ];
   }
 }

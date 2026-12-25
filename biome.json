@@ -135,6 +135,7 @@
                     "group": [
                       "**",
                       "!dmg-ui",
+                      "!dmg-ui/agent",
                       "!dmg-core",
                       "!valibot",
                       "!@o-scl/**",
@@ -142,7 +143,7 @@
                       "!./**",
                       "!../**"
                     ],
-                    "message": "D-OS-7: описание и код модуля фронта берут из npm только dmg-ui, dmg-core, valibot; пакеты проекта — по слоям фронта"
+                    "message": "D-OS-7: описание и код модуля фронта берут из npm только dmg-ui, dmg-ui/agent, dmg-core, valibot; пакеты проекта — по слоям фронта"
                   }
                 ]
               }
@@ -284,10 +285,11 @@
                       "!./**",
                       "!../**",
                       "!open-users",
+                      "!dmg-core/agent",
                       "!@o-scl/kernel",
                       "!@o-scl/domain/**"
                     ],
-                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), valibot, kernel приложения и договор open-users"
+                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), dmg-core/agent, valibot, kernel приложения и договор open-users"
                   }
                 ]
               }
@@ -322,10 +324,11 @@
                       "!./**",
                       "!../**",
                       "!open-users",
+                      "!dmg-core/agent",
                       "!@o-scl/kernel",
                       "!@o-scl/domain/**"
                     ],
-                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), valibot, kernel приложения и договор open-users"
+                    "message": "ARC-02: домен импортирует только корень dmg-core (ядро и Def-классы), dmg-core/agent, valibot, kernel приложения и договор open-users"
                   },
                   {
                     "group": ["**/*.state", "**/state"],

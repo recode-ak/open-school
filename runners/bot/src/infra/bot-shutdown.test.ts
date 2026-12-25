@@ -23,6 +23,7 @@ describe('BotShutdown', () => {
   ) =>
     new BotShutdown({
       intake: step('приём'),
+      agent: { stop: () => journal.push('агент') },
       app: { stop: step('задания') },
       bot: { close: step('беседы') },
       logger,
@@ -50,11 +51,12 @@ describe('BotShutdown', () => {
     time = 1_000;
   });
 
-  test('порядок: приём, задания, начатое, беседы, выход 0', async () => {
+  test('порядок: приём, вопросы агенту, задания, начатое, беседы, выход 0', async () => {
     await shutdown().signal('SIGTERM');
 
     expect(journal).toEqual([
       'приём',
+      'агент',
       'задания',
       'начатое',
       'беседы',
@@ -73,7 +75,13 @@ describe('BotShutdown', () => {
     closing.resolve();
     await done;
 
-    expect(journal).toEqual(['задания', 'начатое', 'беседы', 'выход 0']);
+    expect(journal).toEqual([
+      'агент',
+      'задания',
+      'начатое',
+      'беседы',
+      'выход 0',
+    ]);
   });
 
   test('начатое дождались: беседы закрыты и выход — после него', async () => {
@@ -82,12 +90,12 @@ describe('BotShutdown', () => {
       'SIGTERM',
     );
     await Bun.sleep(0);
-    expect(journal).toEqual(['приём', 'задания']);
+    expect(journal).toEqual(['приём', 'агент', 'задания']);
 
     work.resolve();
     await done;
 
-    expect(journal).toEqual(['приём', 'задания', 'беседы', 'выход 0']);
+    expect(journal).toEqual(['приём', 'агент', 'задания', 'беседы', 'выход 0']);
   });
 
   test('начатое зависло — выход по сроку, в логе шаг и число брошенного', async () => {
@@ -96,7 +104,7 @@ describe('BotShutdown', () => {
       updates: { pending: 3, settled: () => new Promise(() => {}) },
     }).signal('SIGTERM');
 
-    expect(journal).toEqual(['приём', 'задания', 'выход 0']);
+    expect(journal).toEqual(['приём', 'агент', 'задания', 'выход 0']);
     expect(logged('warn')).toContain('начатые обработки');
     expect(logged('warn')).toContain('брошено обработок: 3');
   });
@@ -112,7 +120,7 @@ describe('BotShutdown', () => {
       app: { stop: slow('задания') },
     }).signal('SIGTERM');
 
-    expect(journal).toEqual(['приём', 'выход 0']);
+    expect(journal).toEqual(['приём', 'агент', 'выход 0']);
   });
 
   test('сбой шага — в лог шаг и имя ошибки без её текста, следующие шаги идут', async () => {
@@ -123,7 +131,13 @@ describe('BotShutdown', () => {
       },
     }).signal('SIGTERM');
 
-    expect(journal).toEqual(['задания', 'начатое', 'беседы', 'выход 0']);
+    expect(journal).toEqual([
+      'агент',
+      'задания',
+      'начатое',
+      'беседы',
+      'выход 0',
+    ]);
     expect(logged('error')).toContain('приём апдейтов');
     expect(logged('error')).toContain('TypeError');
     expect(JSON.stringify(logger.records)).not.toContain(TOKEN);
@@ -133,14 +147,15 @@ describe('BotShutdown', () => {
     const work = Promise.withResolvers<void>();
     const one = shutdown({ updates: { settled: () => work.promise } });
     const done = one.signal('SIGINT');
+    await Bun.sleep(0);
     time += 1_999;
     await one.signal('SIGINT');
-    expect(journal).toEqual(['приём', 'задания']);
+    expect(journal).toEqual(['приём', 'агент', 'задания']);
 
     work.resolve();
     await done;
 
-    expect(journal).toEqual(['приём', 'задания', 'беседы', 'выход 0']);
+    expect(journal).toEqual(['приём', 'агент', 'задания', 'беседы', 'выход 0']);
     expect(logged('warn')).toBe('');
   });
 
@@ -153,7 +168,7 @@ describe('BotShutdown', () => {
     time += 2_000;
     await one.signal('SIGINT');
 
-    expect(journal).toEqual(['приём', 'задания', 'выход 1']);
+    expect(journal).toEqual(['приём', 'агент', 'задания', 'выход 1']);
     expect(logged('warn')).toContain('брошено обработок: 2');
   });
 

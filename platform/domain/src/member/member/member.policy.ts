@@ -2,7 +2,10 @@ import { PolicyDef, Rule } from 'dmg-core';
 import type { OpenSchoolSubject } from '../open-school-subject';
 
 /** Субъект операций модуля: вопросы ролей — у `OpenSchoolSubject`. */
-export type MemberSubject = Pick<OpenSchoolSubject, 'uuid' | 'isModerator'>;
+export type MemberSubject = Pick<
+  OpenSchoolSubject,
+  'uuid' | 'isModerator' | 'isAuthor' | 'isSchoolMentor' | 'isSchoolOrganizer'
+>;
 
 const canManageRoles = Rule.of({
   name: 'canManageRoles',

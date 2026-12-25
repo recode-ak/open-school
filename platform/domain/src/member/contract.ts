@@ -12,6 +12,8 @@ export { DirectChannel } from './member/direct-channel';
 export type { MemberView } from './member/member.ar';
 /** Кто: резолвер сборки. Зачем: «записи участника нет» — не сбой. */
 export { MemberErrors } from './member/member.errors';
+/** Кто: агент от имени человека. Зачем: свой uuid и роли спросившего. */
+export { GetMeUcDef } from './member/uc/get-me.uc';
 /** Кто: резолвер сборки. Зачем: роли платформы и личка для субъекта вызова. */
 export { GetMemberUcDef } from './member/uc/get-member.uc';
 /** Кто: модератор вызовом по имени. Зачем: назначить автора контента или модератора. */

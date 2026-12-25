@@ -835,6 +835,14 @@ const WITHOUT_SNAPSHOT: Readonly<Record<string, string>> = {
     'предельный текст на 4096 знаков: точечная проверка «ввод отзыва — цитата перезаписи»',
   'scopeReviews longest':
     'предельный текст на 4096 знаков: точечная проверка «предельный отзыв»',
+  'agent invitation':
+    'экран пакета dmg-ui: снимок — там, наше место — agent.e2e.test.ts',
+  'agent answer':
+    'экран пакета dmg-ui: снимок — там, наше место — agent.e2e.test.ts',
+  'agent failed':
+    'экран пакета dmg-ui: снимок — там, наше место — agent.e2e.test.ts',
+  'agent changed':
+    'экран пакета dmg-ui: снимок — там, наше место — agent.e2e.test.ts',
 };
 
 describe('полнота таблиц снимков', () => {

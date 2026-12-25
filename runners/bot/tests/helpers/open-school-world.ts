@@ -38,7 +38,14 @@ export class OpenSchoolWorld {
     tag: string,
     options: SchoolWorldOptions = {},
   ): Promise<SchoolWorld> {
-    const { world, guests, adminTelegramIds = [], dev, silent } = options;
+    const {
+      world,
+      guests,
+      adminTelegramIds = [],
+      dev,
+      silent,
+      model,
+    } = options;
     const people = OpenSchoolWorld.persons(world);
     for (const key of Object.keys(guests ?? {})) {
       if (Object.hasOwn(people, key)) {
@@ -74,6 +81,7 @@ export class OpenSchoolWorld {
             eventBus: ports.bus,
             clock: devMode?.clock ?? ports.clock,
             ...(users === undefined ? {} : { users }),
+            ...(model === undefined ? {} : { model }),
           });
           return app;
         },

@@ -1,3 +1,4 @@
+import type { AgentModel } from 'dmg-core/agent/app';
 import type { AppMode, Clock, EventBus, ReplayStore } from 'dmg-core/app';
 import type { UsersSource } from 'open-users/connect';
 import type { Logger } from './logger';
@@ -18,6 +19,8 @@ export type OpenSchoolAppEnv = {
   readonly studentGroup: { readonly id: number; readonly inviteUrl: string };
   /** Отсев повторов команд DMG (D-56); не задан — в памяти процесса. Бот — файловый `<dbDir>/replay`. */
   readonly replay?: ReplayStore;
+  /** Ключ модели агента; не задан — агент отвечает отказом, остальное работает. */
+  readonly agent?: { readonly apiKey: string };
 };
 
 /**
@@ -36,6 +39,8 @@ export type OpenSchoolAppPorts = {
   readonly eventBus?: EventBus;
   /** Часы приложения — тестового мира и dev-режима (`/clock`); в production порт — исключение. Не заданы — `appClock`. */
   readonly clock?: Clock;
+  /** Модель агента для тестов; в production порт — исключение. Не задана — DeepSeek по ключу `env.agent`. */
+  readonly model?: AgentModel;
   /** Задержка первого прогона задания после `start()`, мс (D-71). */
   readonly jobStartDelayMs?: number;
 };

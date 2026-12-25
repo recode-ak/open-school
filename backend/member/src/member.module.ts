@@ -1,6 +1,7 @@
 import { MemberModuleDef, type MemberSubject } from '@o-scl/domain/member';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { MemberRepo } from './member/member.repo';
+import { GetMeUc } from './member/uc/get-me.uc';
 import { GetMemberUc } from './member/uc/get-member.uc';
 import { GrantRoleUc } from './member/uc/grant-role.uc';
 import { ListClosedChannelsUc } from './member/uc/list-closed-channels.uc';
@@ -25,6 +26,7 @@ export const memberMap = {
     revokeRole: RevokeRoleUc,
     getMember: GetMemberUc,
     listClosedChannels: ListClosedChannelsUc,
+    getMe: GetMeUc,
     // gen:defs:useCases
   },
   reactions: {

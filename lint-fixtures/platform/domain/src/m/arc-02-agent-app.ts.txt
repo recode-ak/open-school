@@ -1,0 +1,4 @@
+// expect: ARC-02 error
+import { OperationTools } from 'dmg-core/agent/app';
+
+export const a = OperationTools;

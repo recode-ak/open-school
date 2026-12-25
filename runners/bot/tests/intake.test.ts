@@ -170,6 +170,7 @@ describe('приём апдейтов бота', () => {
     // Приём закрыт, а очередь чата занята: так вебхук отвечает 500 через 10 с
     const stopped = new BotShutdown({
       intake: async () => {},
+      agent: { stop: () => {} },
       app: { stop: async () => {} },
       updates: node,
       bot: node,

@@ -64,7 +64,7 @@ if (config.mode === 'development') {
 const loggers: CompositeLogger = new CompositeLogger(loggersList);
 setGlobalLogger(loggers);
 
-// TelegramLogger создадим после createBot, но пока есть только consoleLogger
+// TelegramLogger добавится ниже, до сборки приложения
 const logger = loggers;
 
 // ══ Логирование активного тестового мира (при наличии world.json в dbDir) ══
@@ -103,6 +103,25 @@ if (devTelegramId !== undefined) {
   if (clockText) logger.info('main', clockText);
 }
 
+// ══ TelegramLogger — только если указаны adminTelegramIds ══
+// До сборки приложения: её записи (сбой старта, агент без ключа) — тоже администраторам.
+if (config.adminTelegramIds.length > 0) {
+  if (!config.loggerBotToken) {
+    throw new Error(
+      'LOGGER_BOT_TOKEN обязателен, когда указаны ADMIN_TELEGRAM_IDS',
+    );
+  }
+  // Создаём отдельный bot только для TelegramLogger (он не запущен, только API)
+  const loggerBot = createBot(config.loggerBotToken);
+  loggers.addLogger(
+    TelegramLogger.forAdmins(loggerBot, config.adminTelegramIds),
+  );
+  loggers.info(
+    'main',
+    `TelegramLogger настроен для ${config.adminTelegramIds.length} админов`,
+  );
+}
+
 // Отсев повторов команд DMG по `requestId` переживает рестарт. У беседы `dmg-ui`
 // `requestId` случаен на каждое исполнение, поэтому повторная доставка апдейта
 // после падения процесса до записи снимка беседы им не отсеивается (известный
@@ -126,6 +145,9 @@ const app = new OpenSchoolApp(
       inviteUrl: config.studentGroupInvite,
     },
     replay,
+    ...(config.deepseekApiKey === undefined
+      ? {}
+      : { agent: { apiKey: config.deepseekApiKey } }),
   },
   // Списки школы вне production — для ручной проверки, НЕ УДАЛЯТЬ
   // (`schoolListsOf`, config.ts); в production порт не передаётся.
@@ -189,26 +211,6 @@ openSchoolBot.start(); // подписки уведомлений dmg-ui — р�
 // ══ Старт периодических заданий (Job) ══
 // Ошибка одиночного прогона логируется внутри планировщика, процесс не падает.
 app.start();
-
-// ══ TelegramLogger — только если указаны adminTelegramIds ══
-if (config.adminTelegramIds.length > 0) {
-  if (!config.loggerBotToken) {
-    throw new Error(
-      'LOGGER_BOT_TOKEN обязателен, когда указаны ADMIN_TELEGRAM_IDS',
-    );
-  }
-  // Создаём отдельный bot только для TelegramLogger (он не запущен, только API)
-  const loggerBot = createBot(config.loggerBotToken);
-  const telegramLogger = new TelegramLogger(loggerBot, config.adminTelegramIds);
-  // INFO в Telegram — только от явно разрешённых источников
-  telegramLogger.setSourceLevel('main', LogLevel.INFO);
-  telegramLogger.setSourceLevel('top-menu', LogLevel.INFO);
-  loggers.addLogger(telegramLogger);
-  loggers.info(
-    'main',
-    `TelegramLogger настроен для ${config.adminTelegramIds.length} админов`,
-  );
-}
 
 // ══ Приём апдейтов: единственный middleware бота ══
 // Порядок внутри очереди чата: dev-режим (команды, подмена автора, отказ) →
@@ -285,6 +287,7 @@ if (devMode && devTelegramId !== undefined) {
 // ══ Остановка: SIGINT / SIGTERM ══
 const shutdown = new BotShutdown({
   intake: closeIntake,
+  agent: app.agent,
   app,
   updates,
   bot: openSchoolBot,

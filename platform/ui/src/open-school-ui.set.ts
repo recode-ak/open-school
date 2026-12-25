@@ -4,6 +4,7 @@ import { CoursesUiModuleDef } from './courses/courses.ui-module';
 import { HomeUiModuleDef } from './home/home.ui-module';
 import { LearningUiModuleDef } from './learning/learning.ui-module';
 import { MentoringUiModuleDef } from './mentoring/mentoring.ui-module';
+import { OpenSchoolAgentUi } from './open-school-agent-ui';
 import { PeerReviewUiModuleDef } from './peer-review/peer-review.ui-module';
 import { ProfileUiModuleDef } from './profile/profile.ui-module';
 import { QuestionnaireUiModuleDef } from './questionnaire/questionnaire.ui-module';
@@ -28,5 +29,6 @@ export const OpenSchoolUiSetDef = UiSetDef.define({
     QuestionnaireUiModuleDef,
     ProfileUiModuleDef,
     TasksUiModuleDef,
+    OpenSchoolAgentUi.module,
   ],
 });

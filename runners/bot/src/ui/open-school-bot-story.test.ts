@@ -171,7 +171,7 @@ describe('OpenSchoolBot: беседа в Telegram', () => {
 
   // Меню команд: точки `menu` приложения, затем зарезервированные
   // команды беседы с описаниями проекта; область — личные чаты.
-  test('publishMenu: один setMyCommands — start, study, tasks, cancel, help, link для личных чатов', async () => {
+  test('publishMenu: один setMyCommands — start, study, tasks, agent, cancel, help, link для личных чатов', async () => {
     const api = new MemoryBotApi();
     const { bot } = assemble(api);
 
@@ -181,7 +181,7 @@ describe('OpenSchoolBot: беседа в Telegram', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.params).toEqual({
       commands: [
-        ...['start', 'study', 'tasks'].map((command) => ({
+        ...['start', 'study', 'tasks', 'agent'].map((command) => ({
           command,
           description: expect.any(String),
         })),

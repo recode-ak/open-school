@@ -56,6 +56,8 @@ export interface TestApp {
   bus: TestOpenSchoolApp['bus'];
   /** Резолвер `Caller` приложения — субъект команд DMG из stories */
   callers: OpenSchoolCallerResolver;
+  /** Модель агента: `stop()` — новых вопросов не брать */
+  agent: OpenSchoolApp['agent'];
   /** Порт тем потоков: боевой бот привязывает к нему адаптер, повторная сборка заменяет цель */
   streamTopics: ForwardedStreamTopics;
   /** Репозиторий желаний — для проверки статусов в тестах */
@@ -163,6 +165,7 @@ export function assembleTestApp(
     now: app.now,
     bus,
     callers: app.callers,
+    agent: app.agent,
     streamTopics,
     runJob: (module, job) => app.apiApp.runJob(module, job, Trace.forJob(job)),
     runDueJobs: async (before) => {

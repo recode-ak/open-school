@@ -71,6 +71,7 @@ export { SetStudentOutcomeStoryDef } from './mentoring/set-student-outcome/set-s
 export { StudentOutcomeScreenDef } from './mentoring/set-student-outcome/student-outcome.screen';
 export { StudentHistoryScreenDef } from './mentoring/view-student-history/student-history.screen';
 export { ViewStudentHistoryStoryDef } from './mentoring/view-student-history/view-student-history.story';
+export { OpenSchoolAgentUi } from './open-school-agent-ui';
 export { OpenSchoolUiSetDef } from './open-school-ui.set';
 export { PeerReviewUiModuleDef } from './peer-review/peer-review.ui-module';
 export { ReadScopeReviewsStoryDef } from './peer-review/read-scope-reviews/read-scope-reviews.story';

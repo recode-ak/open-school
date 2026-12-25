@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import type { AgentModel } from 'dmg-core/agent/app';
+import { ScriptedAgentModel, type ScriptedReply } from 'dmg-core/testing';
+import { OpenSchoolWorld } from '../helpers/open-school-world';
+import type {
+  SchoolPerson,
+  SchoolWorld,
+} from '../helpers/open-school-world.types';
+
+// Агент в боте на боевой сборке (мир `core-education`): модель поддельная —
+// здесь путь человека, а не качество ответов. Разговор и «Выйти» проверяет
+// пакет (`tg-agent/agent-world.test.ts` в `dmg-ui`).
+
+const FAILED =
+  'Сейчас ответить не получилось. Попробуй ещё раз чуть позже. Остальное в боте работает как обычно.';
+const STREAM = 'JS Core — Поток 2';
+
+const said = (text: string): ScriptedReply => ({ kind: 'text', text });
+const listed: ScriptedReply = {
+  kind: 'calls',
+  calls: [{ id: 'c1', tool: 'stream__listOwnStudents', input: {} }],
+};
+const offered: ScriptedReply = {
+  kind: 'calls',
+  calls: [{ id: 'c2', tool: 'offer_place', input: { place: 'study' } }],
+};
+
+describe('E2E: агент (беседа)', () => {
+  let world: SchoolWorld;
+
+  const start = async (model?: AgentModel) => {
+    world = await OpenSchoolWorld.create('agent-e2e', model ? { model } : {});
+    return world.person('andrey');
+  };
+  const labels = (person: SchoolPerson) =>
+    person
+      .last()
+      .keyboard.flat()
+      .map((button) => button.text);
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  test('/agent с вопросом — модель читает записи спросившего, ответ новым сообщением, кнопка ведёт в учёбу', async () => {
+    const model = new ScriptedAgentModel(
+      listed,
+      offered,
+      said('Ты в потоке «JS Core — Поток 2».'),
+    );
+    const andrey = await start(model);
+    await andrey.say('/start');
+    const before = andrey.lines().length;
+
+    await andrey.say('/agent где я остановился?');
+
+    expect(andrey.lines()).toHaveLength(before + 1);
+    expect(andrey.last().text).toBe('Ты в потоке «JS Core — Поток 2».');
+    expect(model.requests[0]?.messages).toEqual([
+      { role: 'user', text: 'где я остановился?' },
+    ]);
+    const read = model.requests[1]?.messages.at(-1);
+    if (read?.role !== 'tools') throw new Error('инструмент не вызван');
+    expect(read.results[0]?.refused).toBeUndefined();
+    expect(read.results[0]?.text).toContain(STREAM);
+
+    await andrey.press('Моя учёба');
+    expect(andrey.last().text).toContain(STREAM);
+    expect(labels(andrey)).toContain('▶️ Начать занятие');
+  });
+
+  test('без ключа — отказ словами, меню работает', async () => {
+    const andrey = await start();
+
+    await andrey.say('/agent где я остановился?');
+    expect(andrey.last().text).toBe(FAILED);
+
+    await andrey.say('/start');
+    expect(labels(andrey)).toContain('🎓 Моя учёба');
+  });
+
+  test('остановка при двух вопросах подряд: первый отвечен, второй модель не звал', async () => {
+    const asked = Promise.withResolvers<void>();
+    const gate = Promise.withResolvers<void>();
+    const model = new ScriptedAgentModel(
+      async () => {
+        asked.resolve();
+        await gate.promise;
+        return listed as never;
+      },
+      said('Первый ответ.'),
+      said('Второй ответ.'),
+    );
+    const andrey = await start(model);
+    const { telegram: id } = andrey.data;
+    const first = world.receive(world.updates.text(id, '/agent первый'));
+    await asked.promise;
+    const second = world.receive(world.updates.text(id, 'второй'));
+    await Bun.sleep(20);
+
+    world.core.app.agent.stop();
+    gate.resolve();
+    await Promise.all([first, second]);
+
+    const texts = andrey.lines().map((line) => line.text);
+    expect(texts).toContain('Первый ответ.');
+    expect(texts.at(-1)).toBe(FAILED);
+    const questions = model.requests.map(({ messages }) => messages.at(-1));
+    expect(questions).not.toContainEqual({ role: 'user', text: 'второй' });
+    expect(model.requests).toHaveLength(2);
+  });
+});

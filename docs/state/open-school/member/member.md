@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Участник по человеку](getMember.md), [Выдать роль платформы](grantRole.md), [У кого закрыта личка бота](listClosedChannels.md), [Снять роль платформы](revokeRole.md), [Отметить личный канал](setDirectChannel.md)
+- ← Работает с агрегатом: [Кто я](getMe.md), [Участник по человеку](getMember.md), [Выдать роль платформы](grantRole.md), [У кого закрыта личка бота](listClosedChannels.md), [Снять роль платформы](revokeRole.md), [Отметить личный канал](setDirectChannel.md)
 
 ## Состав
 
