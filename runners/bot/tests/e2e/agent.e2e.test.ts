@@ -9,7 +9,7 @@ import type {
 } from '../helpers/open-school-world.types';
 
 // Агент в боте на боевой сборке (мир `core-education`): модель поддельная —
-// здесь путь человека, а не качество ответов. Разговор и «Выйти» проверяет
+// здесь путь человека, а не качество ответов. Сам разговор проверяет
 // пакет (`tg-agent/agent-world.test.ts` в `dmg-ui`).
 
 const FAILED =
@@ -61,6 +61,24 @@ describe('E2E: агент (беседа)', () => {
 
     await andrey.press('Спросить');
     expect(andrey.last().text).toStartWith('💬 Спроси о школе');
+  });
+
+  test('«Вернуться в меню» — меню, откуда бы ни пришёл к агенту', async () => {
+    const andrey = await start(new ScriptedAgentModel(said('Да.')));
+
+    await andrey.say('/agent я учусь?');
+    await andrey.press('Вернуться в меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
+
+    await andrey.say('/study');
+    await andrey.say('/agent');
+    await andrey.press('Вернуться в меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
+
+    await andrey.say('/about_agent');
+    await andrey.press('Спросить');
+    await andrey.press('Вернуться в меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
   });
 
   test('/agent с вопросом — модель читает записи спросившего, ответ новым сообщением, кнопка ведёт в учёбу', async () => {

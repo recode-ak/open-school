@@ -26,7 +26,7 @@
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
 | <a id="ask"></a>Спросить `openSchoolUi/agent/agent/ask` | Задаёт агенту вопрос. | hint: напиши вопрос сообщением; input: { text: string } | → Вызывает UC: [Спросить агента](../../open-school/agent/ask.md) |
-| <a id="finish"></a>Выйти `openSchoolUi/agent/agent/finish` | Заканчивает разговор. | back: true | → Вызывает UC: [Закончить разговор](../../open-school/agent/endTalk.md) |
+| <a id="finish"></a>Вернуться в меню `openSchoolUi/agent/agent/finish` | Заканчивает разговор. | back: true | → Вызывает UC: [Закончить разговор](../../open-school/agent/endTalk.md) |
 | <a id="toAbout"></a>Как работает агент `openSchoolUi/agent/agent/toAbout` | Переход по ответу агента: Как работает агент. |  | → Ведёт на экран: [Как работает агент](../school/aboutAgent.md) |
 | <a id="toCourses"></a>Курсы `openSchoolUi/agent/agent/toCourses` | Переход по ответу агента: Курсы. |  | → Ведёт на экран: [Карточка курса](../courses/courseCard.md) |
 | <a id="toProfile"></a>Профиль `openSchoolUi/agent/agent/toProfile` | Переход по ответу агента: Профиль. |  | → Ведёт на экран: [👤 Профиль](../profile/profile.md) |
