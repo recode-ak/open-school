@@ -2,18 +2,28 @@
 
 [Spec](./spec.md), [план](./plan.md). В скобках — модель исполнителя и история; «служебная» — без истории. Работа идёт в своей ветке; в `main` — после приёмки.
 
-- [ ] Заключительный круг плана — отдельной комнатой: architect, security-auditor, data-keeper, test-designer (Opus, служебная)
+- [x] Заключительный круг плана — отдельной комнатой: architect, security-auditor, data-keeper, test-designer (Opus, служебная)
 - [x] Правки spec по разделу 1 плана: счёт — класс сборки, экран — своя сторис (координатор, служебная)
+- [ ] План утверждён Нурболатом по саммари
+- [ ] Свежая ветка и копия (`docs/guides/ops/commands.md`)
+
+## Ф0. Приём
+
+- [ ] Бриф `briefs/0-intake.md` (Opus, служебная)
+- [ ] Очередь чата до передачи пакету: `UpdateDispatcher`, `OpenSchoolBot.receive` (Opus, служебная)
+- [ ] Остановка классом: порядок, общий срок 65 с, `kill_timeout` (Opus, служебная)
+- [ ] `sendChatAction` в `GrammyBotApi` (Sonnet, служебная)
+- [ ] Сдача
+- [ ] Ревью отдельной комнатой (Opus)
 
 ## Ф1. Первый ответ
 
 - [ ] Бриф `briefs/1-first-answer.md` (Opus, служебная)
 - [ ] `member/getMe`: Def, UC, тест (Sonnet, US-3)
-- [ ] `biome.json`, паспорт с семью чтениями, `AgentModuleDef` в приложении и сборке, порт `model`, граф (Opus, US-3)
+- [ ] `biome.json` и D-OS-7, паспорт с семью чтениями, `AgentModuleDef` в приложении и сборке, порт `model`, граф (Opus, US-3)
 - [ ] `DeepSeekModel` и тесты на подменённом `fetch`; `DEEPSEEK_API_KEY` в `config.ts`; выключенная модель без ключа (Opus, US-3)
-- [ ] `SchoolAgentModel`: чистка ссылок; порог лога источника агента (Opus, US-6)
+- [ ] `SchoolAgentModel`: чистка ссылок, `stop()`; `loggerBot` раньше приложения, порог лога источника агента (Opus, US-6)
 - [ ] UI агента, вход `/agent`, место «Моя учёба», сквозной тест бота (Sonnet, US-3)
-- [ ] Приём без ожидания, порядок остановки, `kill_timeout`, «печатает…» (Opus, US-3)
 - [ ] Сдача
 - [ ] Ревью отдельной комнатой, с security-auditor (Opus)
 
@@ -33,7 +43,7 @@
 - [ ] `stream/getCourseOutcomes` и `CourseOutcomesDqs` (Opus, US-7)
 - [ ] Вид анкеты без `ownerInfo`; типы тестовых миров — на состояние (Opus, US-2)
 - [ ] Моменты отзывов через `F.timestamp` (Sonnet, US-6)
-- [ ] Паспорт целиком: тест закрытых, моментов, размера описаний и отказа прав (Opus, US-1, US-2, US-5)
+- [ ] Паспорт целиком: тест закрытых, моментов, размера описаний и отказа прав (Opus, US-1, US-2, US-4, US-5)
 - [ ] Сдача
 - [ ] Ревью отдельной комнатой, с security-auditor (Opus)
 
