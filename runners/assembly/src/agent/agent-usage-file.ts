@@ -76,7 +76,7 @@ export class AgentUsageFile {
     const fresh: AgentUsageState = {
       version: 1,
       days: {},
-      lowBalance: false,
+      balance: 'enough',
       reported: false,
     };
     let found: unknown;

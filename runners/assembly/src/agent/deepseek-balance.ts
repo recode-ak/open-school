@@ -1,7 +1,12 @@
 import * as v from 'valibot';
 import type { Logger } from '../logger';
 import { AGENT_LOG } from './agent-log';
-import type { AgentBalance, DeepSeekBalanceSpec } from './agent-usage.types';
+import type {
+  AgentBalance,
+  BalanceLevel,
+  DeepSeekBalanceSpec,
+  MoneyAmount,
+} from './agent-usage.types';
 
 /** https://api-docs.deepseek.com/api/get-user-balance, прочитано 2026-12-25. */
 const URL = 'https://api.deepseek.com/user/balance';
@@ -82,12 +87,15 @@ export class DeepSeekBalance {
       total: total_balance,
     }));
     return {
-      available: is_available,
       amounts,
-      low:
-        !is_available ||
-        amounts.every(({ currency, total }) => total < LOW[currency]),
+      level: is_available ? this.levelOf(amounts) : 'empty',
     };
+  }
+
+  private levelOf(amounts: readonly MoneyAmount[]): BalanceLevel {
+    return amounts.every(({ currency, total }) => total < LOW[currency])
+      ? 'low'
+      : 'enough';
   }
 
   private unread(reason: string): undefined {

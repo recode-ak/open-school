@@ -17,9 +17,8 @@ const LAUNCH = Date.UTC(2027, 0, 1, 7);
 
 const money = (total: number, over: Partial<MoneyAmount> = {}) =>
   ({
-    available: true,
     amounts: [{ currency: 'USD', total, ...over }],
-    low: total < 2,
+    level: total < 2 ? 'low' : 'enough',
   }) as AgentBalance;
 const low = (total: string) =>
   `💰 DeepSeek: осталось ${total}. Пополни, иначе агент перестанет отвечать.`;
@@ -102,20 +101,49 @@ describe('AgentWatch', () => {
       expect(sent).toHaveLength(1);
     });
 
-    test('агент уже не отвечает — другой текст, с суммой и без; одно сообщение на падение', async () => {
-      const gone =
-        '💰 DeepSeek: деньги кончились, агент не отвечает. Пополни баланс.';
-      const watch = watchOf();
-      balance = { available: false, amounts: [], low: true };
-      await watch.tick();
-      await watch.tick();
-      expect(sent).toEqual([gone]);
+    const EMPTY: AgentBalance = { amounts: [], level: 'empty' };
+    const gone =
+      '💰 DeepSeek: деньги кончились, агент не отвечает. Пополни баланс.';
+    test.each<[string, AgentBalance[], string[]]>([
+      [
+        'низкий, кончились, снова низкий — по сообщению',
+        [
+          money(2.5),
+          money(1.84),
+          EMPTY,
+          EMPTY,
+          money(1.5),
+          money(5),
+          money(1.9),
+        ],
+        [low('$1,84'), gone, low('$1,90')],
+      ],
+      ['сразу кончились — одно', [money(9), EMPTY, EMPTY, money(1.5)], [gone]],
+      [
+        'хватило на запросы и снова кончились — ещё раз',
+        [EMPTY, money(1.5), { ...money(0.05), level: 'empty' }],
+        [gone, gone],
+      ],
+    ])('%s', async (_, balances, texts) => {
+      for (const next of balances) {
+        balance = next;
+        await watchOf().tick();
+        file = new AgentUsageFile(tmp.file('usage.json'), logger);
+      }
+      expect(sent).toEqual(texts);
+    });
 
-      balance = money(9);
+    test('«кончились» не дошло — повтор, хотя о низком уже знают', async () => {
+      const watch = watchOf();
+      balance = money(1);
       await watch.tick();
-      balance = { ...money(0.05), available: false };
+      balance = EMPTY;
+      delivered = false;
       await watch.tick();
-      expect(sent).toEqual([gone, gone]);
+      delivered = true;
+      await watch.tick();
+      await watch.tick();
+      expect(sent).toEqual([low('$1,00'), gone, gone]);
     });
 
     test.each([
@@ -129,12 +157,11 @@ describe('AgentWatch', () => {
 
     test('юани и две валюты — своими знаками', async () => {
       balance = {
-        available: true,
         amounts: [
           { currency: 'USD', total: 0 },
           { currency: 'CNY', total: 14.2 },
         ],
-        low: true,
+        level: 'low',
       };
       await watchOf().tick();
       expect(sent).toEqual([low('$0,00 и ¥14,20')]);

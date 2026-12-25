@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { SilentLogger } from '../testing/silent-logger';
+import type { BalanceLevel } from './agent-usage.types';
 import { DeepSeekBalance } from './deepseek-balance';
 
 const KEY = 'sk-test-9Z';
@@ -39,9 +40,8 @@ describe('DeepSeekBalance', () => {
   test('запрос — GET с ключом в заголовке, без перенаправлений и со сроком', async () => {
     respond = () => body(true, ['USD', '9.00']);
     expect(await read()).toEqual({
-      available: true,
       amounts: [{ currency: 'USD', total: 9 }],
-      low: false,
+      level: 'enough',
     });
     const [[url, init] = ['', {}]] = calls;
     expect(url).toBe('https://api.deepseek.com/user/balance');
@@ -52,10 +52,10 @@ describe('DeepSeekBalance', () => {
   });
 
   test.each([
-    ['ровно $2', true, [['USD', '2.00']], false],
-    ['$1,99', true, [['USD', '1.99']], true],
-    ['ровно ¥15', true, [['CNY', '15.00']], false],
-    ['¥14,99', true, [['CNY', '14.99']], true],
+    ['ровно $2', true, [['USD', '2.00']], 'enough'],
+    ['$1,99', true, [['USD', '1.99']], 'low'],
+    ['ровно ¥15', true, [['CNY', '15.00']], 'enough'],
+    ['¥14,99', true, [['CNY', '14.99']], 'low'],
     [
       'в одной из валют хватает',
       true,
@@ -63,7 +63,7 @@ describe('DeepSeekBalance', () => {
         ['USD', '0.00'],
         ['CNY', '90'],
       ],
-      false,
+      'enough',
     ],
     [
       'мало в обеих',
@@ -72,20 +72,20 @@ describe('DeepSeekBalance', () => {
         ['USD', '0.00'],
         ['CNY', '3'],
       ],
-      true,
+      'low',
     ],
-    ['денег не хватает на запрос', false, [['USD', '9.00']], true],
-  ] as [string, boolean, Info[], boolean][])(
-    'низкий ли баланс: %s',
-    async (_, available, infos, low) => {
+    ['денег не хватает на запрос', false, [['USD', '9.00']], 'empty'],
+  ] as [string, boolean, Info[], BalanceLevel][])(
+    'уровень баланса: %s',
+    async (_, available, infos, level) => {
       respond = () => body(available, ...infos);
-      expect((await read())?.low).toBe(low);
+      expect((await read())?.level).toBe(level);
     },
   );
 
-  test('денег нет, сумм нет — низкий', async () => {
+  test('денег нет, сумм нет — кончились', async () => {
     respond = () => body(false);
-    expect(await read()).toEqual({ available: false, amounts: [], low: true });
+    expect(await read()).toEqual({ amounts: [], level: 'empty' });
     expect(logger.records).toEqual([]);
   });
 

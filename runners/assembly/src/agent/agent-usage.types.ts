@@ -39,6 +39,10 @@ const UsageDay = v.object({
 });
 export type AgentUsageDay = v.InferOutput<typeof UsageDay>;
 
+/** Уровни баланса по убыванию: на `empty` агент уже не отвечает. */
+export const BALANCE_LEVELS = ['enough', 'low', 'empty'] as const;
+export type BalanceLevel = (typeof BALANCE_LEVELS)[number];
+
 /** Содержимое файла счёта. Имён, вопросов и ответов здесь нет. */
 export const AgentUsageState = v.object({
   version: v.literal(1),
@@ -46,8 +50,8 @@ export const AgentUsageState = v.object({
   launchedAt: v.optional(Count),
   /** По дню школы `ГГГГ-ММ-ДД`. */
   days: v.record(v.string(), UsageDay),
-  /** Администраторы знают, что баланс низкий. */
-  lowBalance: v.boolean(),
+  /** Какой уровень баланса знают администраторы. */
+  balance: v.picklist(BALANCE_LEVELS),
   /** Отчёт недели отправлен. */
   reported: v.boolean(),
 });
@@ -87,13 +91,11 @@ export type MoneyAmount = {
   readonly total: number;
 };
 
-/** Счёт поставщика; `low` — пора пополнять. */
+/** Счёт поставщика. */
 export type AgentBalance = {
-  /** Нет — денег не хватает на запросы, агент уже не отвечает. */
-  readonly available: boolean;
-  /** Пусто — только у счёта, где денег уже нет. */
+  /** Пусто — только на уровне `empty`. */
   readonly amounts: readonly MoneyAmount[];
-  readonly low: boolean;
+  readonly level: BalanceLevel;
 };
 
 /** Чем пользуется `AgentWatch`. */

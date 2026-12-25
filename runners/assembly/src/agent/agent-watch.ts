@@ -1,6 +1,6 @@
 import { AdminWords } from './admin-words';
 import { AGENT_LOG } from './agent-log';
-import type { AgentWatchSpec } from './agent-usage.types';
+import { type AgentWatchSpec, BALANCE_LEVELS } from './agent-usage.types';
 
 const HOUR_MS = 3_600_000;
 const WEEK_MS = 7 * 24 * HOUR_MS;
@@ -82,11 +82,14 @@ export class AgentWatch {
     const { file, balance } = this.spec;
     const now = await balance.read();
     if (now === undefined) return;
-    const known = await file.read((state) => state.lowBalance);
-    if (now.low === known) return;
-    if (now.low && !(await this.notified(this.words.lowBalance(now)))) return;
+    const known = await file.read((state) => state.balance);
+    if (now.level === known) return;
+    // Стало хуже — сообщение, стало лучше — только новая отметка.
+    const worse =
+      BALANCE_LEVELS.indexOf(now.level) > BALANCE_LEVELS.indexOf(known);
+    if (worse && !(await this.notified(this.words.balance(now)))) return;
     await file.change((state) => {
-      state.lowBalance = now.low;
+      state.balance = now.level;
     });
   }
 

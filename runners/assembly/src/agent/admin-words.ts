@@ -30,8 +30,8 @@ export class AdminWords {
     });
   }
 
-  lowBalance({ available, amounts }: AgentBalance): string {
-    if (!available) {
+  balance({ level, amounts }: AgentBalance): string {
+    if (level === 'empty') {
       return '💰 DeepSeek: деньги кончились, агент не отвечает. Пополни баланс.';
     }
     const left = amounts.map((amount) => this.money(amount)).join(' и ');

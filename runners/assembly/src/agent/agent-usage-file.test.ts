@@ -33,7 +33,7 @@ describe('AgentUsageFile', () => {
       version: 1,
       launchedAt: 7,
       days: {},
-      lowBalance: false,
+      balance: 'enough',
       reported: false,
     });
     expect(await open().read((state) => state.launchedAt)).toBe(7);
@@ -59,7 +59,7 @@ describe('AgentUsageFile', () => {
     ['чужая версия', '{"version":2,"days":{}}'],
     [
       'чужая форма',
-      '{"version":1,"days":{"2026-12-25":{"people":{}}},"lowBalance":false,"reported":false}',
+      '{"version":1,"days":{"2026-12-25":{"people":{}}},"balance":"enough","reported":false}',
     ],
   ])('%s — отложен рядом как был, error, счёт заново', async (_, text) => {
     await Bun.write(path, text);
