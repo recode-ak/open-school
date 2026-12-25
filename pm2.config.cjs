@@ -47,7 +47,9 @@ module.exports = {
       max_restarts: 10,
       min_uptime: '10s',
       restart_delay: 5000,
-      kill_timeout: 10_000,
+      // Больше срока остановки бота — SHUTDOWN_DEADLINE_MS
+      // (runners/bot/src/infra/bot-shutdown.ts), 65 с
+      kill_timeout: 75_000,
       listen_timeout: 15_000,
       watch: false,
     },

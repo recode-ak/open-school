@@ -103,6 +103,11 @@ export class OpenSchoolNode implements TelegramWorldNode {
     await this.bot.handleUpdate(update as Update);
   }
 
+  /** Сколько принятых апдейтов ещё не закончено. */
+  get pending(): number {
+    return this.openSchool.pending;
+  }
+
   settled(): Promise<void> {
     return this.openSchool.settled();
   }

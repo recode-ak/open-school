@@ -5,15 +5,15 @@
 - [x] Заключительный круг плана — отдельной комнатой: architect, security-auditor, data-keeper, test-designer (Opus, служебная)
 - [x] Правки spec по разделу 1 плана: счёт — класс сборки, экран — своя сторис (координатор, служебная)
 - [x] План утверждён Нурболатом по саммари
-- [ ] Свежая ветка и копия (`docs/guides/ops/commands.md`)
+- [x] Свежая ветка и копия (`docs/guides/ops/commands.md`)
 
 ## Ф0. Приём
 
-- [ ] Бриф `briefs/0-intake.md` (Opus, служебная)
-- [ ] Очередь чата до передачи пакету: `UpdateDispatcher`, `OpenSchoolBot.receive` (Opus, служебная)
-- [ ] Остановка классом: порядок, общий срок 65 с, `kill_timeout` (Opus, служебная)
-- [ ] `sendChatAction` в `GrammyBotApi` (Sonnet, служебная)
-- [ ] Сдача
+- [x] Бриф `briefs/0-intake.md` (Opus, служебная)
+- [x] Очередь чата до передачи пакету: `UpdateDispatcher`, `OpenSchoolBot.receive` (Opus, служебная)
+- [x] Остановка классом: порядок, общий срок 65 с, `kill_timeout` (Opus, служебная)
+- [x] `sendChatAction` в `GrammyBotApi` (Sonnet, служебная)
+- [x] Сдача
 - [ ] Ревью отдельной комнатой (Opus)
 
 ## Ф1. Первый ответ

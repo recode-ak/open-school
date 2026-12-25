@@ -44,6 +44,7 @@ import { StaleButtons } from './stale-buttons';
 import { StudentGroupGuard } from './student-group-guard';
 import { TelegramGuests } from './telegram-guests';
 import { TelegramPeople } from './telegram-people';
+import { UpdatesInFlight } from './updates-in-flight';
 
 /**
  * Порты перевода групп сообщества: ключ, handle, личность в обе стороны.
@@ -76,6 +77,7 @@ export class OpenSchoolBot {
     CommunitiesSpec<Identified>,
     'messenger' | 'dispatch' | 'context'
   >;
+  private readonly inFlight = new UpdatesInFlight();
   private stopNotifier: (() => void) | undefined;
   private readonly logger: OpenSchoolBotSpec['logger'];
   private readonly api: BotApi;
@@ -243,15 +245,28 @@ export class OpenSchoolBot {
   /**
    * Один апдейт Telegram: заглушка кнопок прежнего механизма, личное
    * обращение человека (регистрация, сверка; сервис людей молчит — «попробуй
-   * позже»), сторож группы студентов, затем приём; не бросает, сбой — запись
-   * без данных.
+   * позже»), сторож группы студентов, затем приём. Разрешается, когда апдейт
+   * передан пакету или отсеян: порядок дальше держат очереди пакета, а конец
+   * обработки ждёт `settled`. Не бросает, сбой — запись без данных.
    */
   async receive(update: unknown): Promise<void> {
+    const handed = Promise.withResolvers<void>();
+    this.inFlight.add(
+      this.process(update, handed.resolve).finally(handed.resolve),
+    );
+    await handed.promise;
+  }
+
+  /** Обработка апдейта до конца; `handed` — он передан пакету. */
+  private async process(update: unknown, handed: () => void): Promise<void> {
     try {
       const seen = await this.stale.intercept(update);
       if (!(await this.guests.register(seen))) return;
       if (!(await this.guard.admits(seen))) return;
-      await this.telegram.receive(seen);
+      // До `handed` пакет уже поставил отметку прихода и очередь собеседника
+      const done = this.telegram.receive(seen);
+      handed();
+      await done;
     } catch (error) {
       this.logger.error('OpenSchoolBot', 'сбой приёма апдейта', {
         error: error instanceof Error ? error.name : typeof error,
@@ -259,8 +274,17 @@ export class OpenSchoolBot {
     }
   }
 
-  /** Разрешается, когда беседы обработали всё принятое. */
+  /** Сколько принятых апдейтов ещё не закончено. */
+  get pending(): number {
+    return this.inFlight.size;
+  }
+
+  /**
+   * Разрешается, когда закончено всё принятое — личное и групповое — и беседы
+   * отдали уведомления.
+   */
   async settled(): Promise<void> {
+    await this.inFlight.idle();
     await this.conversations.settled();
   }
 

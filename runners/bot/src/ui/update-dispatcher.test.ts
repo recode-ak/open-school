@@ -326,7 +326,7 @@ describe('UpdateDispatcher: dev', () => {
     expect(replies).toEqual([]);
   });
 
-  test('`/persona` ждёт, пока предыдущий апдейт того же чата обработан', async () => {
+  test('`/persona` ждёт, пока предыдущий апдейт того же чата передан беседе', async () => {
     const held = holdFirst();
     const { dispatcher, received, replies, journal } = rig({
       onReceive: held.onReceive,

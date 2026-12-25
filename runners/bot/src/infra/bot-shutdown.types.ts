@@ -1,0 +1,27 @@
+import type { Logger } from 'dmg-core/app';
+
+/** Что `BotShutdown` останавливает и чем пользуется. */
+export type BotShutdownSpec = {
+  /** Закрывает приём: новых апдейтов нет, начатые запросы доведены. */
+  readonly intake: () => Promise<void>;
+  /** Приложение: задания по расписанию. */
+  readonly app: { stop(): Promise<void> };
+  readonly bot: {
+    /** Сколько принятых апдейтов ещё не закончено. */
+    readonly pending: number;
+    settled(): Promise<void>;
+    close(): Promise<void>;
+  };
+  readonly logger: Logger;
+  readonly exit: (code: number) => void;
+  /** Текущее время, мс. */
+  readonly now: () => number;
+  /** Общий срок остановки от первого сигнала, мс. */
+  readonly deadlineMs: number;
+};
+
+/** Шаг остановки; `name` — для лога. */
+export type BotShutdownStep = {
+  readonly name: string;
+  readonly run: () => Promise<void>;
+};

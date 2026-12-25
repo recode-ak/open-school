@@ -7,7 +7,6 @@ import {
   FileReplayStore,
   type Logger,
   LogLevel,
-  now,
   OpenSchoolApp,
   setGlobalLogger,
   TEST_SCHOOL,
@@ -21,6 +20,7 @@ import type { DevMode } from '../scripts/dev-mode';
 import { createBot } from './bot';
 import { devTelegramIdOf, loadConfig, schoolListsOf } from './config';
 import { BotCommandMenu } from './infra/bot-command-menu';
+import { BotShutdown, SHUTDOWN_DEADLINE_MS } from './infra/bot-shutdown';
 import { LogLevelCommand } from './infra/log-level-command';
 import { CompositeLogger, FileLogger, TelegramLogger } from './infra/logger';
 import { StartGuard } from './infra/start-guard';
@@ -225,7 +225,8 @@ UpdateDispatcher.install(bot, {
 });
 
 // ══ Запуск: polling или webhook ══
-let server: ReturnType<typeof Bun.serve> | undefined;
+/** Закрывает приём: новых апдейтов нет, начатые запросы доведены. */
+let closeIntake: () => Promise<void>;
 if (config.botMode === 'webhook') {
   const webhookUrl = config.webhookUrl;
   if (!webhookUrl) {
@@ -249,19 +250,24 @@ if (config.botMode === 'webhook') {
 
   const handler = webhookCallback(bot, 'bun');
 
-  server = Bun.serve({
+  const server = Bun.serve({
     hostname: '127.0.0.1',
     port: config.webhookPort,
     maxRequestBodySize: WEBHOOK_MAX_BODY_BYTES,
     fetch: (req) => webhook.fetch(req, handler),
   });
+  closeIntake = () => server.stop();
 
   logger.info(
     'main',
     `Бот запущен в режиме webhook на порту ${config.webhookPort}`,
   );
 } else {
-  bot.start({ allowed_updates: [...TELEGRAM_ALLOWED_UPDATES] });
+  const polling = bot.start({ allowed_updates: [...TELEGRAM_ALLOWED_UPDATES] });
+  // `bot.stop()` не ждёт взятую пачку — её конец даёт обещание `start`
+  closeIntake = async () => {
+    await Promise.all([bot.stop(), polling]);
+  };
   logger.info('main', 'Бот запущен в режиме polling');
 }
 
@@ -276,49 +282,15 @@ if (devMode && devTelegramId !== undefined) {
   });
 }
 
-// ══ Graceful shutdown: SIGINT / SIGTERM ══
-// Обёртки запуска (bun run и т.п.) дублируют сигнал: одиночный Ctrl+C
-// доходит дважды — напрямую от терминала + пересылка от обёртки.
-// Дубликат в первые FORCE_EXIT_MS игнорируем; сигнал спустя паузу
-// (реальное второе нажатие при зависшем shutdown) — форс-выход.
-const FORCE_EXIT_MS = 2000;
-let shuttingDown = false;
-let firstSignalAt = 0;
-async function shutdown(signal: string): Promise<void> {
-  const currentMs = now().getTime();
-  if (shuttingDown) {
-    if (currentMs - firstSignalAt < FORCE_EXIT_MS) {
-      logger.debug('main', `Дубликат ${signal} — игнорирую, graceful уже идёт`);
-      return;
-    }
-    // Повторный сигнал спустя паузу — немедленный выход (не ждём зависших операций)
-    logger.warn('main', `Повторный ${signal} — немедленный выход`);
-    process.exit(1);
-  }
-  shuttingDown = true;
-  firstSignalAt = currentMs;
-  logger.info('main', `Получен ${signal} — graceful shutdown`);
-
-  try {
-    // 1. API: остановка периодических заданий — ждёт идущие прогоны (D-149)
-    await app.stop();
-    // 2. Бот: отписка уведомлений, затем беседы
-    await openSchoolBot.close();
-    // 3. Транспорт бота
-    if (config.botMode === 'webhook') {
-      server?.stop(true);
-    } else {
-      await bot.stop();
-    }
-  } catch (err) {
-    logger.error(
-      'main',
-      `Ошибка при завершении: ${err instanceof Error ? err.name : typeof err}`,
-    );
-  }
-
-  logger.info('main', 'Graceful shutdown завершён');
-  process.exit(0);
-}
-process.on('SIGINT', () => void shutdown('SIGINT'));
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
+// ══ Остановка: SIGINT / SIGTERM ══
+const shutdown = new BotShutdown({
+  intake: closeIntake,
+  app,
+  bot: openSchoolBot,
+  logger,
+  exit: (code) => process.exit(code),
+  now: () => performance.now(),
+  deadlineMs: SHUTDOWN_DEADLINE_MS,
+});
+process.on('SIGINT', () => void shutdown.signal('SIGINT'));
+process.on('SIGTERM', () => void shutdown.signal('SIGTERM'));
