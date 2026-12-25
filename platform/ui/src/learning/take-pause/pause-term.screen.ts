@@ -248,7 +248,7 @@ export const PauseTermScreenDef = ScreenDef.define({
     write: {
       label: '✍️ Свой срок',
       description:
-        'Студент пишет свой срок сообщением: `5d` (дни) или `2w` (недели), от 1d до остатка; не по формату — замечание над видом экрана, ввод ждёт снова; больше остатка — отказ домена.',
+        'Студент пишет свой срок сообщением: `5d` (дни) или `2w` (недели), от 1d до остатка; не по формату — замечание отдельным сообщением, экран на месте, ввод ждёт снова; больше остатка — отказ домена.',
       hint: 'Напиши срок: 5d — пять дней, 2w — две недели',
       uc: TakePauseUcDef,
       input: v.object({
@@ -263,7 +263,10 @@ export const PauseTermScreenDef = ScreenDef.define({
             { label: 'Срок паузы', example: '10d' },
           ),
           v.transform((text) => text.trim()),
-          v.check(pauseTerm, TERM_TEXTS.badFormat),
+          v.check(
+            pauseTerm,
+            `${TERM_TEXTS.badFormat} Можно от 1d, но не больше остатка паузы.`,
+          ),
         ),
       }),
     },

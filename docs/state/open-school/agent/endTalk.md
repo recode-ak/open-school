@@ -9,7 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Разговор](talk.md)
-- ← Вызывает UC: [Выйти](../../openSchoolUi/agent/agent.md#finish)
+- ← Вызывает UC: [Вернуться в меню](../../openSchoolUi/agent/agent.md#finish)
 
 ## Свойства
 

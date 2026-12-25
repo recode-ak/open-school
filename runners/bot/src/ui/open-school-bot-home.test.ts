@@ -118,7 +118,7 @@ describe('«Главное меню» на Telegram', () => {
     },
   );
 
-  test('«❓ Помощь» — как /help: одно новое сообщение справки беседы с разделами, меню не правится; снимок справки', async () => {
+  test('«❓ Помощь» — как /help: одно новое сообщение справки беседы карточками, меню не правится; снимок справки', async () => {
     const person = world.person('andrey');
     await person.say('/start');
     await person.say('/help');
@@ -143,20 +143,34 @@ describe('«Главное меню» на Telegram', () => {
     expect({ text: help.text, buttons: person.labels() }).toMatchSnapshot();
   });
 
-  test('справка из меню — снимок разделов: тексты пакета видны школе при подъёме; «Команды» называет /start — вход в меню (`ConversationsSpec.start`)', async () => {
+  test('карточки справки листаются в том же сообщении — снимок: текст пакета виден школе при подъёме', async () => {
     const person = world.person('andrey');
     await person.say('/start');
     await person.press('❓ Помощь');
-    const sections = person.labels().filter((label) => label !== 'Вернуться');
+    const { message_id: first } = person.place();
 
-    const texts: Record<string, string> = {};
-    for (const section of sections) {
-      await person.press(section);
-      texts[section] = person.place().text;
-      await person.press('К справке');
+    const cards = [person.place().text];
+    while (person.labels().includes('След. ▶️')) {
+      await person.press('След. ▶️');
+      expect(person.place().message_id).toBe(first);
+      cards.push(person.place().text);
     }
 
-    expect(texts).toMatchSnapshot();
+    expect(cards).toHaveLength(2);
+    expect(cards).toMatchSnapshot();
+  });
+
+  test('/help на другом экране — только о нём, карточки — кнопкой', async () => {
+    const person = world.person('andrey');
+    await person.say('/start');
+    await person.press('🏫 Школа');
+
+    await person.say('/help');
+    expect(person.place().text).toStartWith('Справка: ');
+    expect(person.place().text).not.toContain('Работа с агентом');
+
+    await person.press('Как работать с ботом');
+    expect(person.place().text).toStartWith('Как работать с ботом · 1 из 2');
   });
 
   test('«❓ Помощь» → «Вернуться» — главное меню последним сообщением', async () => {

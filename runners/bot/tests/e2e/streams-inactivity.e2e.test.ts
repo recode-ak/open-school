@@ -103,7 +103,6 @@ const recordKept = (day: string) =>
 const KEPT_QUIET = '✅ Напоминать не буду.';
 const BAD_TERM =
   'Такой срок не подходит — напиши число и букву: d — дни, w — недели. Например, 10d — 10 дней, 2w — 2 недели. Можно от 1d до 8w.';
-const TERM_FORMAT = '5d — пять дней, 2w — две недели';
 const KEPT_NOTICE =
   '👤 Ментор знает, что учёба в потоке «JS Core — Поток 2» стоит';
 /** Срок паузы на экране «⏸ Пауза» — по нему видно, что экран открылся. */
@@ -419,21 +418,18 @@ describe('простой: дело «не занимается» у ментор
     expect(rowsOf(mentor().last())).toEqual([[KEEP], [PROFILE], [MAIN_MENU]]);
   });
 
-  test('Е-5. свой срок: «9w» — отказ над экраном срока, формат один раз, кнопки сроков и «Назад» на месте, решения нет; «Назад» — карточка; «⏰ Напомнить позже» → «12d» — итог с датой через 12 дней', async () => {
+  test('Е-5. свой срок: «9w» — отказ отдельным сообщением с форматом, кнопки сроков и «Назад» на месте, решения нет; «Назад» — карточка; «⏰ Напомнить позже» → «12d» — итог с датой через 12 дней', async () => {
     await toKeep();
 
     await mentor().say('9w');
-    // Отказ первого текста (dmg-ui 0.46, D-UI-199): экран срока с замечанием
-    // над ним — кнопки сроков и «Назад» на месте, отмены нет, ввод ждёт
-    // снова. Формат срока звучит один раз — в подсказке экрана.
+    // Отказ первого текста (D-UI-229): отдельное сообщение само говорит, что
+    // вводить; экран срока выше, кнопки сроков и «Назад» живы, ввод ждёт снова.
     const refused = mentor().last();
     expect(refused.text).toContain(BAD_TERM);
-    expect(refused.text).toContain(KEEP_QUESTION);
-    expect(refused.text.indexOf(BAD_TERM)).toBeLessThan(
-      refused.text.indexOf(KEEP_QUESTION),
-    );
-    expect(refused.text.split(TERM_FORMAT)).toHaveLength(2);
-    expect(rowsOf(refused)).toEqual([[WEEK, TWO_WEEKS], [SILENT], [BACK]]);
+    expect(refused.text).not.toContain(KEEP_QUESTION);
+    const screen = mentor().place();
+    expect(screen.text).toContain(KEEP_QUESTION);
+    expect(rowsOf(screen)).toEqual([[WEEK, TWO_WEEKS], [SILENT], [BACK]]);
     expect((await idleOf(world)).keep).toBeUndefined();
 
     await mentor().press(BACK);

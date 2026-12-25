@@ -9,7 +9,7 @@ import type {
 } from '../helpers/open-school-world.types';
 
 // Агент в боте на боевой сборке (мир `core-education`): модель поддельная —
-// здесь путь человека, а не качество ответов. Разговор и «Выйти» проверяет
+// здесь путь человека, а не качество ответов. Сам разговор проверяет
 // пакет (`tg-agent/agent-world.test.ts` в `dmg-ui`).
 
 const FAILED =
@@ -43,24 +43,58 @@ describe('E2E: агент (беседа)', () => {
     await world.cleanup();
   });
 
-  test('«❓ Помощь» называет агента и рассказ о нём; команда рассказа открывает экран, из него — в меню, «Спросить» — разговор', async () => {
+  test('«❓ Помощь» — вторая карточка рассказывает об агенте, «Спросить» с неё — разговор', async () => {
     const andrey = await start(new ScriptedAgentModel());
     await andrey.say('/start');
 
     await andrey.press('❓ Помощь');
-    expect(andrey.last().text).toContain(
-      'Спроси агента своими словами: /agent\nКак он работает и куда уходят вопросы: /about_agent',
+    expect(andrey.last().text).toStartWith('Как работать с ботом · 1 из 2');
+    await andrey.press('След. ▶️');
+    expect(andrey.last().text).toStartWith(
+      'Работа с агентом · 2 из 2\n\nСпроси своими словами: кнопка ниже или команда /agent.',
     );
-
-    await andrey.say('/about_agent');
-    expect(andrey.last().text).toStartWith('🤖 Агент — это ИИ.');
-    await andrey.press('↩️ Главное меню');
-    expect(andrey.last().text).toStartWith('👋 Привет');
-
-    await andrey.say('/about_agent');
+    expect(andrey.last().text).toContain('уходят в сервис DeepSeek');
+    expect(andrey.last().text).toContain('20 вопросов в день');
 
     await andrey.press('Спросить');
     expect(andrey.last().text).toStartWith('💬 Спроси о школе');
+  });
+
+  test('ответ ведёт на «Как работает агент»: тот же рассказ, из него — в меню', async () => {
+    const andrey = await start(
+      new ScriptedAgentModel(
+        {
+          kind: 'calls',
+          calls: [{ id: 'c1', tool: 'offer_place', input: { place: 'about' } }],
+        },
+        said('Вопросы уходят в DeepSeek.'),
+      ),
+    );
+
+    await andrey.say('/agent куда уходят вопросы?');
+    await andrey.press('Как работает агент');
+    expect(andrey.last().text).toStartWith('🤖 Агент — это ИИ.');
+    await andrey.press('↩️ Главное меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
+  });
+
+  test('«Вернуться в меню» — меню, откуда бы ни пришёл к агенту', async () => {
+    const andrey = await start(new ScriptedAgentModel(said('Да.')));
+
+    await andrey.say('/agent я учусь?');
+    await andrey.press('Вернуться в меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
+
+    await andrey.say('/study');
+    await andrey.say('/agent');
+    await andrey.press('Вернуться в меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
+
+    await andrey.press('❓ Помощь');
+    await andrey.press('След. ▶️');
+    await andrey.press('Спросить');
+    await andrey.press('Вернуться в меню');
+    expect(andrey.last().text).toStartWith('👋 Привет');
   });
 
   test('/agent с вопросом — модель читает записи спросившего, ответ новым сообщением, кнопка ведёт в учёбу', async () => {

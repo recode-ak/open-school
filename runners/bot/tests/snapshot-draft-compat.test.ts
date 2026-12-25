@@ -21,7 +21,8 @@ import type {
 
 const CAPSULE = join(import.meta.dir, 'fixtures', 'data-capsule');
 const INTERRUPTED = 'Ввод прервался — начни заново.';
-const NO_TEXT = 'Текст я здесь не разбираю — нажми кнопку ниже.';
+const NO_TEXT =
+  'Сейчас я не жду текста, поэтому сообщение не принято — его никто не прочтёт. Выбери кнопку выше.';
 
 /** Черновик прежней версии: читатель отбрасывает его, не разбирая. */
 const OLD_DRAFT = {
@@ -62,7 +63,7 @@ describe('снимок версии 1 с черновиком — «Ввод п�
     await school.say('ещё раз');
 
     expect(mentions(school, INTERRUPTED)).toBe(1);
-    expect(school.last().text).toStartWith(NO_TEXT);
-    expect(school.last().text).toContain('Отзывы о школе · 1/3');
+    expect(school.last().text).toBe(NO_TEXT);
+    expect(school.place().text).toContain('Отзывы о школе · 1/3');
   });
 });
