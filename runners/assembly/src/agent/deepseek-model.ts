@@ -78,10 +78,19 @@ export class DeepSeekModel implements AgentModel {
   private readonly authorize: () => string;
 
   private readonly spent: DeepSeekModelSpec['spent'];
+  private readonly send: NonNullable<DeepSeekModelSpec['fetch']>;
+  /** Поля тела сверх боевых. */
+  private readonly settings: object;
 
-  constructor({ apiKey, spent }: DeepSeekModelSpec) {
+  constructor(spec: DeepSeekModelSpec) {
+    const { apiKey, spent, thinking, maxTokens } = spec;
     this.authorize = () => `Bearer ${apiKey}`;
     this.spent = spent;
+    this.send = spec.fetch ?? ((url, init) => fetch(url, init));
+    this.settings = {
+      ...(thinking && { thinking: { type: thinking } }),
+      ...(maxTokens && { max_tokens: maxTokens }),
+    };
   }
 
   /** Встанет ли ключ в заголовок: иначе `fetch` бросал бы на каждом вопросе. */
@@ -108,7 +117,7 @@ export class DeepSeekModel implements AgentModel {
     signal: AbortSignal,
   ): Promise<DeepSeekResponse | undefined> {
     try {
-      const response = await fetch(URL, {
+      const response = await this.send(URL, {
         method: 'POST',
         // Иначе ключ уйдёт на адрес, названный в ответе.
         redirect: 'error',
@@ -223,6 +232,7 @@ export class DeepSeekModel implements AgentModel {
               function: { name, description, parameters: input },
             })),
           }),
+      ...this.settings,
     };
   }
 

@@ -3,6 +3,9 @@ export type {
   TopicFailure,
   TopicOutcome,
 } from '@o-scl/be-stream';
+export type { AgentTokens } from './agent/agent-usage.types';
+export { DeepSeekModel } from './agent/deepseek-model';
+export { DeepSeekPrice } from './agent/deepseek-price';
 export { appClock } from './app-clock';
 export { ConsoleLogger } from './console-logger';
 export { DATA_FILES, USERS_COPY_FILE } from './data-layout';

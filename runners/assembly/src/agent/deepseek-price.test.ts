@@ -34,4 +34,9 @@ describe('DeepSeekPrice', () => {
     const usd = new DeepSeekPrice(moment).usd({ hit: 0, miss: 0, output: M });
     expect(usd).toBeCloseTo(peak ? 1.2 : 0.6, 9);
   });
+
+  test('верхняя цена — цена пика', () => {
+    const tokens = { hit: M, miss: M, output: M };
+    expect(DeepSeekPrice.highestUsd(tokens)).toBeCloseTo(1.506, 9);
+  });
 });

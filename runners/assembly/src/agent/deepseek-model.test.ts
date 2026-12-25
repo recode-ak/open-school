@@ -52,6 +52,25 @@ beforeEach(() => {
 afterEach(() => fetched.mockRestore());
 
 describe('DeepSeekModel: запрос', () => {
+  test('настройки пробы — в теле; своя отправка — вместо общей', async () => {
+    const own: string[] = [];
+    const model = new DeepSeekModel({
+      apiKey: KEY,
+      thinking: 'disabled',
+      maxTokens: 4000,
+      fetch: async (_url, init) => {
+        own.push(String(init.body));
+        return said('Ок');
+      },
+    });
+    await model.reply(requestOf(QUESTION), AbortSignal.timeout(20_000));
+    expect(sent).toEqual([]);
+    expect(JSON.parse(own[0] ?? '')).toMatchObject({
+      thinking: { type: 'disabled' },
+      max_tokens: 4000,
+    });
+  });
+
   test('адрес, заголовки и тело целиком; перенаправление — отказ', async () => {
     expect(await ask()).toEqual({ kind: 'text', text: 'Ок' });
 

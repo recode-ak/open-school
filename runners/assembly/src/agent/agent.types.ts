@@ -6,6 +6,14 @@ export type DeepSeekModelSpec = {
   readonly apiKey: string;
   /** Токены каждого посчитанного ответа, в том числе негодного человеку. */
   readonly spent?: (tokens: AgentTokens) => void;
+  /**
+   * Настройки пробы. Не заданы — в запросе их нет, действуют умолчания
+   * поставщика: размышление включено, вывод — до 64K токенов.
+   */
+  readonly thinking?: 'enabled' | 'disabled';
+  readonly maxTokens?: number;
+  /** Отправка запроса; не задана — `fetch`. Проба держит здесь предел денег. */
+  readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
 };
 
 /** Почему модель выключена: ключа нет или он не встанет в заголовок запроса. */

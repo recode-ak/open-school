@@ -27,8 +27,19 @@ export class DeepSeekPrice {
   /** `at` — когда поставщик ответил. */
   constructor(private readonly at: Timestamp) {}
 
-  usd({ hit, miss, output }: AgentTokens): number {
-    const price = this.isPeak() ? PRICE.peak : PRICE.usual;
+  /** Дороже этого токены не стоят ни в какой час. */
+  static highestUsd(tokens: AgentTokens): number {
+    return DeepSeekPrice.at(PRICE.peak, tokens);
+  }
+
+  usd(tokens: AgentTokens): number {
+    return DeepSeekPrice.at(this.isPeak() ? PRICE.peak : PRICE.usual, tokens);
+  }
+
+  private static at(
+    price: AgentTokens,
+    { hit, miss, output }: AgentTokens,
+  ): number {
     return (
       (hit * price.hit + miss * price.miss + output * price.output) / PER_TOKENS
     );
