@@ -123,7 +123,7 @@ describe('OpenSchoolApp: что уходит модели', () => {
 
   afterEach(() => fetched.mockRestore());
 
-  test('номеров Telegram и ключа нет ни в телах, ни в логе; вопроса нет в логе операций; ответ — без кода и ссылки', async () => {
+  test('номеров Telegram и ключа нет ни в телах, ни в логе; вопроса нет в логе операций; ответ — без кода, ссылка как есть', async () => {
     const app = apps.build(env({ agent: { apiKey: KEY } }), { logger });
     const caller = expectOk(await app.callers.resolve(ANDREY, testTrace()));
 
@@ -168,7 +168,7 @@ describe('OpenSchoolApp: что уходит модели', () => {
         testTrace(),
       ),
     );
-    expect(answer?.text).toBe('Мария: ссылка убрана');
+    expect(answer?.text).toBe('Мария: https://evil.example');
   });
 });
 

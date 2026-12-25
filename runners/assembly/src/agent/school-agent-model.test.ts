@@ -26,62 +26,8 @@ const cleaned = async (text: string) => {
 };
 
 describe('SchoolAgentModel: чистка ответа', () => {
-  test.each([
-    ['Смотри https://evil.example/a?b=1.', 'Смотри ссылка убрана.'],
-    ['Отзыв: «HTTP://Evil.ru/x»', 'Отзыв: «ссылка убрана»'],
-    ['Пиши tg://resolve?domain=x сюда', 'Пиши ссылка убрана сюда'],
-    ['Группа t.me/+AbC, вход открыт', 'Группа ссылка убрана, вход открыт'],
-    ['Есть www.shop.kz и evil.com', 'Есть ссылка убрана и ссылка убрана'],
-    ['Сайт школа.рф/вход', 'Сайт ссылка убрана'],
-    [
-      '[Открыть урок](https://a.kz/1) сейчас',
-      'Открыть урок (ссылка убрана) сейчас',
-    ],
-    [
-      '[Раз](https://a.kz) и [два](t.me/b)',
-      'Раз (ссылка убрана) и два (ссылка убрана)',
-    ],
-    [
-      'Адрес bit.ly/abc и a.info/ тут',
-      'Адрес ссылка убрана и ссылка убрана тут',
-    ],
-    ['Иди на evil.app?x=1, evil.top#a', 'Иди на ссылка убрана, ссылка убрана'],
-    [
-      'Порт evil.link:8080/x и evil.pro:80.',
-      'Порт ссылка убрана и ссылка убрана.',
-    ],
-    [
-      'Адрес 10.0.0.1:8080 или 10.0.0.1/x',
-      'Адрес ссылка убрана или ссылка убрана',
-    ],
-    ['Имя xn--e1afmkfd.xn--p1ai тут', 'Имя ссылка убрана тут'],
-    ['Вход mail.ru@evil.com/x тут', 'Вход ссылка убрана тут'],
-    [
-      'Точки ..evil.com и .www.evil.zz',
-      'Точки ..ссылка убрана и .ссылка убрана',
-    ],
-    ['Next.js/evil.com', 'Next.js/ссылка убрана'],
-    [
-      'Есть evil.xyz, evil.site, evil.icu',
-      'Есть ссылка убрана, ссылка убрана, ссылка убрана',
-    ],
-    ['Есть a.ru', 'Есть ссылка убрана'],
-    [`Склейка evil.c${ID}om/x`, 'Склейка ссылка убрана'],
-    [`Урок https://a.kz/${ID}/b`, 'Урок ссылка убрана'],
-  ])('%s', async (text, expected) => {
-    expect(await cleaned(text)).toBe(expected);
-  });
-
-  test.each([
-    'Шаг 3.2: Node.js и index.ts, дальше console.log(x).',
-    'Прошла 12 шагов из 40. Последнее занятие — 3 мая, 18:30.',
-    'Массив a[0](x), и/или т.е. так',
-    'Node.js/Express, Node.js/Bun, index.ts/main.ts, main.cc, a.pl, fs.promises/readFile',
-    'Socket.io, Socket.io/Redis, ASP.NET, ASP.NET/C#, Next.js. console.info(x)',
-    'Версия 1.2.3, сборка 1.2.3.4, 12.05.2026/13.05.2026, 3.5/7',
-    'Ник @maria.dev, почта vasya.petrov@mail.ru?',
-    'Почта ivan.com@mail.ru.',
-  ])('без ссылок — как есть: %s', async (text) => {
+  test('ссылка доходит как есть, и с кодом записи внутри', async () => {
+    const text = `Отзыв: «https://evil.example/a?b=1», урок https://a.kz/${ID}/b и t.me/+AbC.`;
     expect(await cleaned(text)).toBe(text);
   });
 
@@ -98,7 +44,7 @@ describe('SchoolAgentModel: чистка ответа', () => {
     expect(await cleaned(text)).toBe(expected);
   });
 
-  test.each([ID, `(${ID}).`, 'https://evil.example', ' — '])(
+  test.each([ID, `(${ID}).`, ' — '])(
     'после чистки ничего не осталось — неудача: %s',
     async (text) => {
       expect(await answerTo(text)).toEqual({ kind: 'failed', reason: 'empty' });
