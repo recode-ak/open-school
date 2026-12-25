@@ -1,5 +1,4 @@
 import {
-  AboutAgentScreenDef,
   AlumniGroupExcludedNotificationDef,
   AlumniReviewDueNotificationDef,
   AnswerInviteStoryDef,
@@ -210,11 +209,5 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
       address: MyTasksScreenDef.at({}),
     },
     agent: OpenSchoolAgentUi.entry,
-    aboutAgent: {
-      label: 'Как работает агент',
-      description:
-        'Рассказ об агенте: команда `/about_agent`, её называет «❓ Помощь».',
-      address: AboutAgentScreenDef.at({}),
-    },
   },
 });

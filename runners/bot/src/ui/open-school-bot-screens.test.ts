@@ -112,9 +112,9 @@ describe('экраны школы на Telegram', () => {
       await openZones(person);
 
       await person.say('Foo/Bar');
-      expect(person.place().text).toContain('Не знаю такой зоны');
-      // Отказ первого текста — вид экрана с замечанием, не шаг поля (D-UI-199):
-      // список зон и «Назад» на месте, «❌ Отмена» нет.
+      expect(person.last().text).toContain('Не знаю такой зоны');
+      // Отказ первого текста — отдельным сообщением, не шаг поля (D-UI-229):
+      // список зон и «Назад» выше живы, «❌ Отмена» нет.
       expect(person.labels()).toContain('Назад');
       expect(person.labels()).toContain('1');
       expect(person.labels()).not.toContain('❌ Отмена');

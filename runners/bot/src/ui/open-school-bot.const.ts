@@ -1,7 +1,6 @@
-import {
-  type ChatEntryPointSpec,
-  type ConversationTextOverrides,
-  HELP_SECTION_TEXTS,
+import type {
+  ChatEntryPointSpec,
+  ConversationTextOverrides,
 } from 'dmg-ui/chat-ui';
 import type { UiChannelSpec } from 'dmg-ui/graph';
 
@@ -20,8 +19,7 @@ export const OPEN_SCHOOL_CHANNELS: readonly UiChannelSpec[] = [
  * Ссылки `t.me/<бот>?start=<ключ>`: `courses` — каталог, `newStream` —
  * мастер нового потока, `study` — хаб «Моя учёба»; команда `/study` открывает
  * тот же хаб без ссылки, команда `/tasks` — «Мои задачи», команда
- * `/agent` — разговор с агентом, вопрос можно дописать к ней; `/about_agent` —
- * рассказ о нём, в меню команд её нет: называет «❓ Помощь». Точки `menu` —
+ * `/agent` — разговор с агентом, вопрос можно дописать к ней. Точки `menu` —
  * команды `/start`, `/study`, `/tasks` и `/agent` в меню команд бота
  * (`OpenSchoolBot.publishMenu`).
  */
@@ -33,7 +31,6 @@ export const OPEN_SCHOOL_BOT_ENTRY_POINTS: readonly ChatEntryPointSpec[] = [
   { entry: 'study', via: 'menu', key: 'study' },
   { entry: 'tasks', via: 'menu', key: 'tasks' },
   { entry: 'agent', via: 'menu', key: 'agent' },
-  { entry: 'aboutAgent', via: 'command', key: 'about_agent' },
 ];
 
 /**
@@ -69,28 +66,8 @@ export const OPEN_SCHOOL_BOT_STALE_ANSWER = 'Кнопка устарела.';
 export const OPEN_SCHOOL_BOT_UNKNOWN_PERSON =
   'Сейчас не могу тебя узнать: часть школы не отвечает. Попробуй через пару минут.';
 
-/**
- * Справка беседы: тексты разделов — пакета, перед ними — агент школы. Своей
- * кнопки справка пакета не берёт, поэтому рассказ об агенте — командой.
- */
-const HELP: ConversationTextOverrides['help'] = {
-  ...HELP_SECTION_TEXTS,
-  heading: [
-    '🤖 Спроси агента своими словами: /agent',
-    'Как он работает и куда уходят вопросы: /about_agent',
-    '',
-    HELP_SECTION_TEXTS.heading,
-  ].join('\n'),
-  buttons: { ...HELP_SECTION_TEXTS.buttons, revision: 1 },
-  input: { ...HELP_SECTION_TEXTS.input, revision: 1 },
-  more: { ...HELP_SECTION_TEXTS.more, revision: 1 },
-  notices: { ...HELP_SECTION_TEXTS.notices, revision: 1 },
-  commands: { ...HELP_SECTION_TEXTS.commands, revision: 1 },
-};
-
 /** Тексты беседы, которые приложение заменяет (D-UI-92 пакета). */
 export const OPEN_SCHOOL_BOT_TEXTS: ConversationTextOverrides = {
   closed: OPEN_SCHOOL_BOT_STALE_ANSWER,
   unknownRef: OPEN_SCHOOL_BOT_STALE_ANSWER,
-  help: HELP,
 };

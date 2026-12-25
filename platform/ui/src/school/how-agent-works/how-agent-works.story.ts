@@ -3,7 +3,7 @@ import { OpenSchoolAgentUi } from '../../open-school-agent-ui';
 import { AboutAgentScreenDef } from './about-agent.screen';
 
 /**
- * Сторис «Как работает агент»: один экран; входы — команда из «Помощи» и место агента.
+ * Сторис «Как работает агент»: один экран; вход — место, которое называет ответ агента.
  * Дальше человек спрашивает — связь `leads`; исход — главное меню.
  */
 export const HowAgentWorksStoryDef = StoryDef.define({

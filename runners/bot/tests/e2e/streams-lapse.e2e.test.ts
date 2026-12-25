@@ -226,15 +226,12 @@ describe('срок без занятий: правка потока (OpenSchoolW
     expect(rowsOf(mentor().last())).toEqual([[BACK]]);
 
     await mentor().say('9d');
-    // Отказ первого текста (dmg-ui 0.46, D-UI-199): экран срока с замечанием
-    // над ним, «Назад» на месте, ввод ждёт снова — без шага поля и отмены.
+    // Отказ первого текста (D-UI-229): отдельным сообщением; экран срока выше,
+    // «Назад» жив, ввод ждёт снова — без шага поля и отмены.
     expect(mentor().last().text).toContain(BAD_TERM);
-    expect(mentor().last().text).toContain(`${TERM_HEAD}: 30 дн.`);
-    expect(
-      mentor().last().text.indexOf(BAD_TERM) <
-        mentor().last().text.indexOf(TERM_HEAD),
-    ).toBe(true);
-    expect(rowsOf(mentor().last())).toEqual([[BACK]]);
+    expect(mentor().last().text).not.toContain(TERM_HEAD);
+    expect(mentor().place().text).toContain(`${TERM_HEAD}: 30 дн.`);
+    expect(rowsOf(mentor().place())).toEqual([[BACK]]);
     expect(await termOf(world)).toBe(30);
 
     await mentor().say('10d');

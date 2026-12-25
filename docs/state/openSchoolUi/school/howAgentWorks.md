@@ -11,7 +11,6 @@
 ## Вход
 
 - Старт: [Как работает агент](aboutAgent.md)
-- Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`aboutAgent`) → [Как работает агент](aboutAgent.md)
 - Действие [Как работает агент](../agent/agent.md#toAbout) на экране [Агент](../agent/agent.md) → [Как работает агент](aboutAgent.md)
 
 ## Переходы

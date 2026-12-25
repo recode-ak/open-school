@@ -11,13 +11,6 @@ const openAbout = () =>
   );
 
 describe('как работает агент', () => {
-  test('открытие — число вопросов в день', async () => {
-    const view = (await openAbout()).view();
-
-    expect(view.status).toBe('ready');
-    expect(view.data).toEqual({ questionsPerDay: 20 });
-  });
-
   test('«Спросить» — новый разговор с агентом', async () => {
     const screen = await openAbout();
 

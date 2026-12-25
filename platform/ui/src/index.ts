@@ -127,6 +127,7 @@ export { SchoolCommunityScreenDef } from './school/explore-school/school-communi
 export { SchoolHubScreenDef } from './school/explore-school/school-hub.screen';
 export { SchoolInfoScreenDef } from './school/explore-school/school-info.screen';
 export { SchoolReviewsScreenDef } from './school/explore-school/school-reviews.screen';
+export { ABOUT_AGENT_TEXT } from './school/how-agent-works/about-agent.const';
 export { AboutAgentScreenDef } from './school/how-agent-works/about-agent.screen';
 export { HowAgentWorksStoryDef } from './school/how-agent-works/how-agent-works.story';
 export { SchoolUiModuleDef } from './school/school.ui-module';

@@ -31,7 +31,8 @@ const HUB_TITLE = `🏫 ${TEST_SCHOOL.name}`;
 const MENU_HINT = 'Здесь — школа, курсы и учёба. Выбери раздел.';
 const MAIN_MENU = '↩️ Главное меню';
 const REVIEWS = '💬 Отзывы';
-const NO_TEXT = 'Текст я здесь не разбираю — нажми кнопку ниже.';
+const NO_TEXT =
+  'Сейчас я не жду текста, поэтому сообщение не принято — его никто не прочтёт. Выбери кнопку выше.';
 /** Текст проекта на кнопку ушедшего экрана `dmg-ui` (замена текстов беседы). */
 const STALE_BUTTON = 'Кнопка устарела.';
 
@@ -138,7 +139,7 @@ describe('перезапуск посреди экрана школы', () => {
     await world.cleanup();
   });
 
-  test('«💬 Отзывы» правит то же сообщение, текст — беседе', async () => {
+  test('«💬 Отзывы» правит то же сообщение; на текст — отдельный ответ, экран на месте', async () => {
     await enterSchool(guest);
     const hub = guest.last();
     const edited = lineOf(guest, hub.message_id)?.edits ?? 0;
@@ -149,8 +150,9 @@ describe('перезапуск посреди экрана школы', () => {
     expect(guest.last().message_id).toBe(hub.message_id);
 
     await guest.say('привет');
-    expect(guest.last().text).toStartWith(NO_TEXT);
-    expect(guest.last().text).toContain('Отзывы о школе · 1/3');
+    expect(guest.last().text).toBe(NO_TEXT);
+    expect(guest.place().message_id).toBe(hub.message_id);
+    expect(guest.place().text).toContain('Отзывы о школе · 1/3');
   });
 });
 
