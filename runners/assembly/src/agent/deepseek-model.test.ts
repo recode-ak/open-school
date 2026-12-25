@@ -249,6 +249,25 @@ describe('DeepSeekModel: сбои', () => {
     expect(sent).toHaveLength(2);
   });
 
+  test('обрыв при чтении тела — тот же один повтор и network', async () => {
+    const broken = () =>
+      new Response(
+        new ReadableStream({
+          start: (stream) => {
+            stream.enqueue(new TextEncoder().encode('{"choices":'));
+            stream.error(new Error(`обрыв ${KEY}`));
+          },
+        }),
+      );
+    answer = (n) => (n === 1 ? broken() : said('Дочитал'));
+    expect(await ask()).toEqual({ kind: 'text', text: 'Дочитал' });
+
+    sent = [];
+    answer = broken;
+    expect(await ask()).toEqual({ kind: 'failed', reason: 'network' });
+    expect(sent).toHaveLength(2);
+  });
+
   test('срок вышел во время запроса или паузы — aborted без повтора', async () => {
     answer = (_, { signal }) =>
       new Promise((_resolve, reject) =>
@@ -281,6 +300,7 @@ describe('DeepSeekModel: сбои', () => {
       kind: 'failed',
       reason: 'aborted',
     });
+    expect(sent).toHaveLength(1);
   });
 });
 

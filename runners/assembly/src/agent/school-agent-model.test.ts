@@ -39,7 +39,33 @@ describe('SchoolAgentModel: чистка ответа', () => {
       '[Раз](https://a.kz) и [два](t.me/b)',
       'Раз (ссылка убрана) и два (ссылка убрана)',
     ],
-    ['Адрес bit.example/abc тут', 'Адрес ссылка убрана тут'],
+    [
+      'Адрес bit.ly/abc и a.info/ тут',
+      'Адрес ссылка убрана и ссылка убрана тут',
+    ],
+    ['Иди на evil.app?x=1, evil.top#a', 'Иди на ссылка убрана, ссылка убрана'],
+    [
+      'Порт evil.link:8080/x и evil.pro:80.',
+      'Порт ссылка убрана и ссылка убрана.',
+    ],
+    [
+      'Адрес 10.0.0.1:8080 или 10.0.0.1/x',
+      'Адрес ссылка убрана или ссылка убрана',
+    ],
+    ['Имя xn--e1afmkfd.xn--p1ai тут', 'Имя ссылка убрана тут'],
+    ['Вход mail.ru@evil.com/x тут', 'Вход ссылка убрана тут'],
+    [
+      'Точки ..evil.com и .www.evil.zz',
+      'Точки ..ссылка убрана и .ссылка убрана',
+    ],
+    ['Next.js/evil.com', 'Next.js/ссылка убрана'],
+    [
+      'Есть evil.xyz, evil.site, evil.icu',
+      'Есть ссылка убрана, ссылка убрана, ссылка убрана',
+    ],
+    ['Есть a.ru', 'Есть ссылка убрана'],
+    [`Склейка evil.c${ID}om/x`, 'Склейка ссылка убрана'],
+    [`Урок https://a.kz/${ID}/b`, 'Урок ссылка убрана'],
   ])('%s', async (text, expected) => {
     expect(await cleaned(text)).toBe(expected);
   });
@@ -48,6 +74,11 @@ describe('SchoolAgentModel: чистка ответа', () => {
     'Шаг 3.2: Node.js и index.ts, дальше console.log(x).',
     'Прошла 12 шагов из 40. Последнее занятие — 3 мая, 18:30.',
     'Массив a[0](x), и/или т.е. так',
+    'Node.js/Express, Node.js/Bun, index.ts/main.ts, main.cc, a.pl, fs.promises/readFile',
+    'Socket.io, Socket.io/Redis, ASP.NET, ASP.NET/C#, Next.js. console.info(x)',
+    'Версия 1.2.3, сборка 1.2.3.4, 12.05.2026/13.05.2026, 3.5/7',
+    'Ник @maria.dev, почта vasya.petrov@mail.ru?',
+    'Почта ivan.com@mail.ru.',
   ])('без ссылок — как есть: %s', async (text) => {
     expect(await cleaned(text)).toBe(text);
   });
@@ -57,6 +88,10 @@ describe('SchoolAgentModel: чистка ответа', () => {
     [`Андрей (${ID}) в потоке 9`, 'Андрей в потоке 9'],
     [`Андрей (id: ${ID.toUpperCase()}), поток 9`, 'Андрей, поток 9'],
     [`Поток \`${ID}\`: идёт`, 'Поток: идёт'],
+    [`Поток 9 — ${ID}, активен`, 'Поток 9, активен'],
+    [`Поток 9, ${ID}, активен`, 'Поток 9, активен'],
+    [`Поток 9 — (${ID})\nПоток 8`, 'Поток 9\nПоток 8'],
+    [`Поток 9 — ${ID} активен`, 'Поток 9 — активен'],
   ])('код записи вырезан: %s', async (text, expected) => {
     expect(await cleaned(text)).toBe(expected);
   });
@@ -67,6 +102,15 @@ describe('SchoolAgentModel: чистка ответа', () => {
       expect(await answerTo(text)).toEqual({ kind: 'failed', reason: 'empty' });
     },
   );
+
+  test('длиннее сообщения Telegram — обрезан, знак пополам не режется', async () => {
+    const fits = 'а'.repeat(4096);
+    expect(await cleaned(fits)).toBe(fits);
+    expect(await cleaned(`${fits}б`)).toBe(`${'а'.repeat(4095)}…`);
+    expect(await cleaned(`${'а'.repeat(4094)}😀бв`)).toBe(
+      `${'а'.repeat(4094)}…`,
+    );
+  });
 
   test('вызовы и неудача проходят как есть', async () => {
     const replies: AgentReply[] = [

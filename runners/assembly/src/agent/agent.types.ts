@@ -28,3 +28,11 @@ export type DeepSeekMessage =
       readonly tool_call_id: string;
       readonly content: string;
     };
+
+/** Ответ поставщика, дочитанный до конца; у отказа текста нет. */
+export type DeepSeekResponse = {
+  readonly ok: boolean;
+  readonly status: number;
+  readonly headers: Headers;
+  readonly text: string;
+};

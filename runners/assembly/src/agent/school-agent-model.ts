@@ -1,8 +1,11 @@
 import type { AgentModel, AgentReply, AgentRequest } from 'dmg-core/agent/app';
 import { AnswerText } from './answer-text';
 
+/** Одно сообщение Telegram, в единицах UTF-16. */
+const LONGEST = 4096;
+
 /**
- * Модель агента школы — обёртка порта: чистит текст ответа и после `stop()`
+ * Модель агента школы — обёртка порта: чистит и укорачивает текст ответа и после `stop()`
  * не берёт новых вопросов.
  */
 export class SchoolAgentModel implements AgentModel {
@@ -26,6 +29,13 @@ export class SchoolAgentModel implements AgentModel {
     const answer = AnswerText.of(reply.text);
     return answer.isEmpty()
       ? { kind: 'failed', reason: 'empty' }
-      : { kind: 'text', text: answer.toString() };
+      : { kind: 'text', text: this.fitted(answer.toString()) };
+  }
+
+  /** Человек видит одно сообщение — и помнить разговор должен не больше. */
+  private fitted(text: string): string {
+    if (text.length <= LONGEST) return text;
+    // Половина знака на срезе — не знак.
+    return `${text.slice(0, LONGEST - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
   }
 }

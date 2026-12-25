@@ -7,7 +7,11 @@ import type {
   AgentRequest,
 } from 'dmg-core/agent/app';
 import * as v from 'valibot';
-import type { DeepSeekMessage, DeepSeekModelSpec } from './agent.types';
+import type {
+  DeepSeekMessage,
+  DeepSeekModelSpec,
+  DeepSeekResponse,
+} from './agent.types';
 
 const URL = 'https://api.deepseek.com/chat/completions';
 const MODEL = 'deepseek-flash';
@@ -78,11 +82,14 @@ export class DeepSeekModel implements AgentModel {
     return this.read(await this.post(body, signal), signal);
   }
 
-  /** Ответ поставщика; нет — обрыв. Тело отказа закрыто: там присланное нами. */
+  /**
+   * Ответ поставщика, дочитанный до конца; нет — обрыв. Тело отказа закрыто:
+   * там присланное нами.
+   */
   private async post(
     body: string,
     signal: AbortSignal,
-  ): Promise<Response | undefined> {
+  ): Promise<DeepSeekResponse | undefined> {
     try {
       const response = await fetch(URL, {
         method: 'POST',
@@ -95,8 +102,10 @@ export class DeepSeekModel implements AgentModel {
         body,
         signal,
       });
-      if (!response.ok) await response.body?.cancel().catch(() => {});
-      return response;
+      const { ok, status, headers } = response;
+      if (ok) return { ok, status, headers, text: await response.text() };
+      await response.body?.cancel().catch(() => {});
+      return { ok, status, headers, text: '' };
     } catch {
       // Ошибка `fetch` дальше не идёт: в её тексте бывают заголовки.
       return undefined;
@@ -104,7 +113,9 @@ export class DeepSeekModel implements AgentModel {
   }
 
   /** Пауза перед единственным повтором; `undefined` — повтор не поможет. */
-  private pauseAfter(response: Response | undefined): number | undefined {
+  private pauseAfter(
+    response: DeepSeekResponse | undefined,
+  ): number | undefined {
     if (response === undefined) return PAUSE_MS;
     const { status, headers } = response;
     if (status !== 429 && status < 500) return undefined;
@@ -114,15 +125,14 @@ export class DeepSeekModel implements AgentModel {
     return pause >= 0 && pause <= LONGEST_PAUSE_MS ? pause : undefined;
   }
 
-  private async read(
-    response: Response | undefined,
+  private read(
+    response: DeepSeekResponse | undefined,
     signal: AbortSignal,
-  ): Promise<AgentReply> {
+  ): AgentReply {
     if (signal.aborted) return this.failed('aborted');
     if (response === undefined) return this.failed('network');
     if (!response.ok) return this.failed(`http_${response.status}`);
-    const raw: unknown = await response.json().catch(() => undefined);
-    if (signal.aborted) return this.failed('aborted');
+    const raw = this.json(response.text);
     if (!v.is(Body, raw)) return this.failed('bad_body');
     const [{ finish_reason, message }] = raw.choices;
     if (finish_reason === 'tool_calls') return this.called(message);
@@ -152,11 +162,16 @@ export class DeepSeekModel implements AgentModel {
    * модель поправится.
    */
   private inputOf(args: string): Record<string, unknown> {
+    const parsed = v.safeParse(CallInput, this.json(args));
+    return parsed.success ? parsed.output : {};
+  }
+
+  /** Разобранный JSON; не JSON — `undefined`. */
+  private json(text: string): unknown {
     try {
-      const parsed = v.safeParse(CallInput, JSON.parse(args));
-      return parsed.success ? parsed.output : {};
+      return JSON.parse(text);
     } catch {
-      return {};
+      return undefined;
     }
   }
 

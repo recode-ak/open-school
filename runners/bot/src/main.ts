@@ -104,7 +104,7 @@ if (devTelegramId !== undefined) {
 }
 
 // ══ TelegramLogger — только если указаны adminTelegramIds ══
-// До сборки приложения: её записи (сбой старта, агент без ключа) — тоже администраторам.
+// До сборки приложения: её запись «агент без ключа» — тоже администраторам.
 if (config.adminTelegramIds.length > 0) {
   if (!config.loggerBotToken) {
     throw new Error(

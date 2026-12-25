@@ -14,12 +14,14 @@ import { type Logger, LogLevel } from '../src/logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 import { usersSource } from '../src/users-source';
+import { OplogFiles } from './oplog-files';
 import { SettlingApps } from './settling-apps';
 
 // Агент в боевой сборке: настоящие операции и `DeepSeekModel`, сеть подменена.
 // Поэтому «номер не уходит» проверяется по телу запроса, а не по данным внутри.
 
 const KEY = 'sk-test-7Q';
+const QUESTION = 'Кто такая Мария?';
 const ANDREY = testUuid('person:andrey');
 const MARIA = testUuid('person:maria');
 const TELEGRAM = { andrey: 771_002_003, maria: 881_004_005 };
@@ -96,7 +98,19 @@ describe('OpenSchoolApp: что уходит модели', () => {
           type: 'function',
           function: {
             name: 'user__getUsersByIds',
-            arguments: JSON.stringify({ userIds: [ANDREY, MARIA] }),
+            // Лишний ключ: модель дописала вопрос сама.
+            arguments: JSON.stringify({
+              userIds: [ANDREY, MARIA],
+              question: QUESTION,
+            }),
+          },
+        },
+        {
+          id: 'c2',
+          type: 'function',
+          function: {
+            name: 'user__getUsersByIds',
+            arguments: JSON.stringify({ userIds: QUESTION }),
           },
         },
       ],
@@ -119,22 +133,23 @@ describe('OpenSchoolApp: что уходит модели', () => {
 
   afterEach(() => fetched.mockRestore());
 
-  test('номера Telegram, спросившего и ключа в телах и логе нет; ответ — без кода и ссылки', async () => {
+  test('номеров Telegram и ключа нет ни в телах, ни в логе; вопроса нет в логе операций; ответ — без кода и ссылки', async () => {
     const app = apps.build(env({ agent: { apiKey: KEY } }), { logger });
     const caller = expectOk(await app.callers.resolve(ANDREY, testTrace()));
 
     expectOk(
       await app.apiApp.dispatch(
         AgentModuleDef,
-        AskUcDef.command({ text: 'Кто такая Мария?', fresh: false }),
+        AskUcDef.command({ text: QUESTION, fresh: false }),
         caller,
         testTrace(),
       ),
     );
 
     expect(bodies).toHaveLength(2);
-    const answered = JSON.parse(bodies[1] ?? '').messages.at(-1);
+    const [answered, refused] = JSON.parse(bodies[1] ?? '').messages.slice(-2);
     expect(answered.role).toBe('tool');
+    expect(refused.content).toStartWith('Некорректные данные:');
     const { users } = JSON.parse(answered.content);
     expect(
       users.map((user: { name: string; telegramId: unknown }) => [
@@ -149,6 +164,11 @@ describe('OpenSchoolApp: что уходит модели', () => {
     for (const hidden of [TELEGRAM.andrey, TELEGRAM.maria, KEY]) {
       expect(outside).not.toContain(String(hidden));
     }
+
+    await apps.delivered();
+    const operations = (await new OplogFiles(tmp.path).lines()).join('\n');
+    expect(operations).toContain('getUsersByIds');
+    expect(operations).not.toContain(QUESTION);
 
     const { answer } = expectOk(
       await app.apiApp.dispatch(

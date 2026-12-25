@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { OpenSchoolAgentManifest, OpenSchoolAppDef } from '@o-scl/domain';
 import { GuestCaller } from 'dmg-core';
 import { testTrace } from 'dmg-core/testing';
@@ -7,14 +7,30 @@ import { SchoolOperationTools } from './school-operation-tools';
 // Настоящую операцию и тело запроса держит `open-school-app.agent.test.ts`;
 // здесь — глубина и отказ, которых семь чтений сами не дают.
 
-const calling = (tool: string, value?: unknown) =>
+/** Входы, дошедшие до операций. */
+let dispatched: unknown[];
+beforeEach(() => {
+  dispatched = [];
+});
+
+const calling = (
+  tool: string,
+  value?: unknown,
+  input: unknown = { userIds: [] },
+) =>
   new SchoolOperationTools({
     app: OpenSchoolAppDef,
     manifest: OpenSchoolAgentManifest,
-    api: () => ({ dispatchByName: async () => ({ ok: true, value }) }) as never,
+    api: () =>
+      ({
+        dispatchByName: async (_module: string, called: unknown) => {
+          dispatched.push(called);
+          return { ok: true, value };
+        },
+      }) as never,
   }).call({
     tool,
-    input: { userIds: [] },
+    input,
     caller: new GuestCaller(),
     trace: testTrace(),
     timeZone: 'Asia/Oral',
@@ -38,6 +54,33 @@ describe('SchoolOperationTools', () => {
         },
       ],
       unavailable: [],
+    });
+  });
+
+  test('вход не по схеме — слова отказа, операция не вызвана', async () => {
+    const { text, refused } = await calling('user__getUsersByIds', undefined, {
+      userIds: 'Кто такая Мария?',
+    });
+    expect(refused).toBe(true);
+    expect(text).toStartWith('Некорректные данные:\n- userIds:');
+    expect(dispatched).toEqual([]);
+  });
+
+  test('операции — только разобранное по схеме', async () => {
+    const value = { users: [], unavailable: [] };
+    await calling('user__getUsersByIds', value, {
+      userIds: [],
+      question: 'Кто такая Мария?',
+    });
+    expect(dispatched).toEqual([
+      { uc: 'getUsersByIds', input: { userIds: [] } },
+    ]);
+  });
+
+  test('операция вне паспорта — нет инструмента, полей её входа не видно', async () => {
+    expect(await calling('stream__getStream', undefined, {})).toEqual({
+      text: 'Такого инструмента нет.',
+      refused: true,
     });
   });
 
