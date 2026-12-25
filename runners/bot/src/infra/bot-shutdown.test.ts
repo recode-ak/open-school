@@ -17,23 +17,23 @@ describe('BotShutdown', () => {
   };
 
   const shutdown = (
-    over: Partial<Omit<BotShutdownSpec, 'bot'>> & {
-      bot?: Partial<BotShutdownSpec['bot']>;
+    over: Partial<Omit<BotShutdownSpec, 'updates'>> & {
+      updates?: Partial<BotShutdownSpec['updates']>;
     } = {},
   ) =>
     new BotShutdown({
       intake: step('приём'),
       app: { stop: step('задания') },
+      bot: { close: step('беседы') },
       logger,
       exit: (code) => journal.push(`выход ${code}`),
       now: () => time,
       deadlineMs: FAR_MS,
       ...over,
-      bot: {
+      updates: {
         pending: 0,
         settled: step('начатое'),
-        close: step('беседы'),
-        ...over.bot,
+        ...over.updates,
       },
     });
 
@@ -78,7 +78,7 @@ describe('BotShutdown', () => {
 
   test('начатое дождались: беседы закрыты и выход — после него', async () => {
     const work = Promise.withResolvers<void>();
-    const done = shutdown({ bot: { settled: () => work.promise } }).signal(
+    const done = shutdown({ updates: { settled: () => work.promise } }).signal(
       'SIGTERM',
     );
     await Bun.sleep(0);
@@ -93,7 +93,7 @@ describe('BotShutdown', () => {
   test('начатое зависло — выход по сроку, в логе шаг и число брошенного', async () => {
     await shutdown({
       deadlineMs: SHORT_MS,
-      bot: { pending: 3, settled: () => new Promise(() => {}) },
+      updates: { pending: 3, settled: () => new Promise(() => {}) },
     }).signal('SIGTERM');
 
     expect(journal).toEqual(['приём', 'задания', 'выход 0']);
@@ -131,7 +131,7 @@ describe('BotShutdown', () => {
 
   test('дубль сигнала раньше 2 с не мешает остановке', async () => {
     const work = Promise.withResolvers<void>();
-    const one = shutdown({ bot: { settled: () => work.promise } });
+    const one = shutdown({ updates: { settled: () => work.promise } });
     const done = one.signal('SIGINT');
     time += 1_999;
     await one.signal('SIGINT');
@@ -146,7 +146,7 @@ describe('BotShutdown', () => {
 
   test('повторный сигнал через 2 с — немедленный выход 1 с числом брошенного', async () => {
     const one = shutdown({
-      bot: { pending: 2, settled: () => new Promise(() => {}) },
+      updates: { pending: 2, settled: () => new Promise(() => {}) },
     });
     void one.signal('SIGINT');
     await Bun.sleep(0);

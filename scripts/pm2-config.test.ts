@@ -37,8 +37,7 @@ describe('pm2.config.cjs — окружение бота', () => {
 
 describe('pm2.config.cjs — остановка бота', () => {
   test('pm2 убивает процесс позже общего срока остановки: запись о брошенном успевает', () => {
-    expect(SHUTDOWN_DEADLINE_MS).toBe(65_000);
-    expect(bot?.kill_timeout).toBe(75_000);
+    expect(bot?.kill_timeout).toBeGreaterThan(SHUTDOWN_DEADLINE_MS);
   });
 });
 

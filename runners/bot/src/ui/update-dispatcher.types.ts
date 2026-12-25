@@ -16,7 +16,7 @@ export type UpdateDispatcherAdmin = {
 
 /** Состав `UpdateDispatcher`: беседа, группа студентов, порты ответа и dev. */
 export type UpdateDispatcherSpec = {
-  readonly bot: Pick<OpenSchoolBot, 'receive'>;
+  readonly bot: Pick<OpenSchoolBot, 'receive' | 'settled'>;
   /** Handle группы студентов (`String(chat.id)`). */
   readonly studentChat: string;
   /** Отправка простого текста в чат; сбой не должен ломать приём. */

@@ -213,7 +213,7 @@ if (config.adminTelegramIds.length > 0) {
 // ══ Приём апдейтов: единственный middleware бота ══
 // Порядок внутри очереди чата: dev-режим (команды, подмена автора, отказ) →
 // `/log_level` → беседа.
-UpdateDispatcher.install(bot, {
+const updates = UpdateDispatcher.install(bot, {
   bot: openSchoolBot,
   studentChat: String(app.school.studentGroup.id),
   logger,
@@ -286,6 +286,7 @@ if (devMode && devTelegramId !== undefined) {
 const shutdown = new BotShutdown({
   intake: closeIntake,
   app,
+  updates,
   bot: openSchoolBot,
   logger,
   exit: (code) => process.exit(code),

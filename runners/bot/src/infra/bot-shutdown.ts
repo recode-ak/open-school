@@ -84,16 +84,16 @@ export class BotShutdown {
   }
 
   private steps(): readonly BotShutdownStep[] {
-    const { intake, app, bot } = this.spec;
+    const { intake, app, updates, bot } = this.spec;
     return [
       { name: 'приём апдейтов', run: intake },
       { name: 'задания', run: () => app.stop() },
-      { name: 'начатые обработки', run: () => bot.settled() },
+      { name: 'начатые обработки', run: () => updates.settled() },
       { name: 'беседы', run: () => bot.close() },
     ];
   }
 
   private dropped(): string {
-    return `брошено обработок: ${this.spec.bot.pending}`;
+    return `брошено обработок: ${this.spec.updates.pending}`;
   }
 }

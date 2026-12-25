@@ -6,3 +6,4 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-25 | 8b3ae6067 | 8b3ae6067 | 30 | 15 | 13 | 0 | 3 — равносильны (`grammy-bot-api.ts:129`, `open-school-bot.ts:255`, `bot-shutdown.ts:68`) | прочие 10 — записи лога, закрыты строкой ниже; пропущено: runners/bot/src/main.ts — нет тестов; таймаут: runners/bot/src/ui/updates-in-flight.ts:23, runners/bot/src/ui/updates-in-flight.ts:23 | 713.5 | 0.32.0 |
 | 2026-12-25 | 8b3ae6067 | 8b3ae6067 | 22 | 21 | 1 | 0 | 1 — `bot-shutdown.ts:68`, снятие таймера перед выходом | нет | 23.7 | 0.32.0 |
+| 2026-12-25 | f1b3a6fd3 | f1b3a6fd3 | 8 | 7 | 1 | 0 | 0 | выживший `update-dispatcher.ts:54` (ожидание бесед в `settled`) — пробел, закрыт тестом, проверен ручной мутацией; пропущено: bot-shutdown.types.ts, main.ts, update-dispatcher.types.ts — нет тестов | 157.9 | 0.32.0 |

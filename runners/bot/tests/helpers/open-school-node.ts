@@ -56,8 +56,9 @@ type NodeSpec = {
 export class OpenSchoolNode implements TelegramWorldNode {
   private readonly bot: Bot<BotContext>;
   private readonly openSchool: OpenSchoolBot;
+  private readonly updates: UpdateDispatcher;
 
-  constructor(private readonly spec: NodeSpec) {
+  constructor(spec: NodeSpec) {
     const { app, ports, logger } = spec;
     const { dbDir } = app.fixtures;
     const logged = new LoggedUiObserver(logger);
@@ -85,12 +86,8 @@ export class OpenSchoolNode implements TelegramWorldNode {
       },
       ...ports.ids,
     });
-  }
-
-  start(): void {
-    this.openSchool.start();
-    const { logger, adminTelegramIds, dev } = this.spec;
-    UpdateDispatcher.install(this.bot, {
+    const { adminTelegramIds, dev } = spec;
+    this.updates = UpdateDispatcher.install(this.bot, {
       bot: this.openSchool,
       studentChat: String(TEST_SCHOOL.studentGroup.id),
       logger,
@@ -99,17 +96,21 @@ export class OpenSchoolNode implements TelegramWorldNode {
     });
   }
 
+  start(): void {
+    this.openSchool.start();
+  }
+
   async receive(update: unknown): Promise<void> {
     await this.bot.handleUpdate(update as Update);
   }
 
   /** Сколько принятых апдейтов ещё не закончено. */
   get pending(): number {
-    return this.openSchool.pending;
+    return this.updates.pending;
   }
 
   settled(): Promise<void> {
-    return this.openSchool.settled();
+    return this.updates.settled();
   }
 
   close(): Promise<void> {

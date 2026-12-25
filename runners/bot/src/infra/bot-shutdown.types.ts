@@ -6,12 +6,14 @@ export type BotShutdownSpec = {
   readonly intake: () => Promise<void>;
   /** Приложение: задания по расписанию. */
   readonly app: { stop(): Promise<void> };
-  readonly bot: {
+  /** Приём апдейтов: счёт принятого и ожидание его конца. */
+  readonly updates: {
     /** Сколько принятых апдейтов ещё не закончено. */
     readonly pending: number;
     settled(): Promise<void>;
-    close(): Promise<void>;
   };
+  /** Беседы и уведомления. */
+  readonly bot: { close(): Promise<void> };
   readonly logger: Logger;
   readonly exit: (code: number) => void;
   /** Текущее время, мс. */

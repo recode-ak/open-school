@@ -4,9 +4,10 @@ import { DATA_FILES, TEST_SCHOOL } from '@o-scl/assembly';
 import { AcceptGroupJoinUcDef } from '@o-scl/domain/stream/contract';
 import { MemoryUiObserver } from 'dmg-ui/testing';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
-import { OpenSchoolNode } from '../../tests/helpers/open-school-node';
-import { createTestApp, type TestApp } from '../../tests/helpers/test-app';
-import { WorldLogger } from '../../tests/helpers/world-logger';
+import { BotShutdown } from '../src/infra/bot-shutdown';
+import { OpenSchoolNode } from './helpers/open-school-node';
+import { createTestApp, type TestApp } from './helpers/test-app';
+import { WorldLogger } from './helpers/world-logger';
 
 // Приём апдейтов целиком: grammy, `UpdateDispatcher` и `OpenSchoolBot`. Долгая
 // обработка одного чата не держит ни другой чат, ни обработчик grammy; её
@@ -18,7 +19,7 @@ const SECOND = 1002;
 /** Незнакомый боту человек. */
 const NEWCOMER = 7_350_004_321;
 
-describe('OpenSchoolBot: приём', () => {
+describe('приём апдейтов бота', () => {
   let app: TestApp;
   let api: MemoryBotApi;
   let updates: TestUpdates;
@@ -150,6 +151,45 @@ describe('OpenSchoolBot: приём', () => {
 
     release();
     await wait;
+    expect(node.pending).toBe(0);
+  });
+
+  test('остановка ждёт и апдейт, стоящий за отсеянным в очереди чата', async () => {
+    const group = TEST_SCHOOL.studentGroup.id;
+    const exits: number[] = [];
+    // Первый: отклонение заявки незнакомого висит в Telegram, потом — отсев
+    const releaseFirst = api.holdOn('declineChatJoinRequest');
+    holdJoins();
+    const first = node.receive(updates.joinRequest(group, NEWCOMER));
+    const second = node.receive(updates.joined(group, FIRST, FIRST));
+    await api.reached((journal) =>
+      journal.some((call) => call.method === 'declineChatJoinRequest'),
+    );
+    const accepted = node.pending;
+
+    // Приём закрыт, а очередь чата занята: так вебхук отвечает 500 через 10 с
+    const stopped = new BotShutdown({
+      intake: async () => {},
+      app: { stop: async () => {} },
+      updates: node,
+      bot: node,
+      logger,
+      exit: (code) => exits.push(code),
+      now: () => performance.now(),
+      deadlineMs: 5_000,
+    }).signal('SIGTERM');
+    await Bun.sleep(0);
+    releaseFirst();
+    await Promise.all([first, second]);
+    await Bun.sleep(20);
+
+    expect(exits).toEqual([]);
+    expect(node.pending).toBe(1);
+    expect(accepted).toBe(2);
+
+    release();
+    await stopped;
+    expect(exits).toEqual([0]);
     expect(node.pending).toBe(0);
   });
 
