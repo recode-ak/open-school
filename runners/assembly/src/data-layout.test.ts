@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { resolve } from 'node:path';
 import {
   AGENT_USAGE_FILE,
+  AGENT_WEEK_FILE,
   DATA_FILES,
   DATA_MODULES,
   JOB_RUNS_FILE,
@@ -17,6 +19,7 @@ const OUTSIDE_BACKUP = [
   'fixtures',
   'sources',
   'fullstack-js',
+  'agent-week',
 ];
 
 describe('DATA_FILES', () => {
@@ -45,5 +48,19 @@ describe('DATA_FILES', () => {
       return rest.length === 0 || OUTSIDE_BACKUP.includes(dir ?? '');
     });
     expect(outside).toEqual([]);
+  });
+
+  test('список исключений — тот же, что в скрипте бэкапа', async () => {
+    const script = await Bun.file(
+      resolve(import.meta.dir, '../../../scripts/backup.sh'),
+    ).text();
+    const listed = script.match(/^EXCLUDE=\(\n([\s\S]*?)^\)/m)?.[1] ?? '';
+    const excluded = [...listed.matchAll(/^\s*"([^"]+)"/gm)].map(([, d]) => d);
+    expect(excluded.toSorted()).toEqual(OUTSIDE_BACKUP.toSorted());
+  });
+
+  // Личные вопросы людей: копия в снимке пережила бы удаление файла (D-DEBT-63).
+  test('запись недели агента в бэкап не попадает', () => {
+    expect(OUTSIDE_BACKUP).toContain(AGENT_WEEK_FILE.split('/')[0] ?? '');
   });
 });

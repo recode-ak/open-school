@@ -4,8 +4,8 @@ import type { AgentTokens } from './agent-usage.types';
 export type DeepSeekModelSpec = {
   /** Ключ API: окружение читает точка входа раннера (ARC-09). */
   readonly apiKey: string;
-  /** Токены каждого посчитанного ответа, в том числе негодного человеку. */
-  readonly spent?: (tokens: AgentTokens) => void;
+  /** Токены каждого посчитанного ответа, в том числе негодного человеку, и `signal` его вопроса. */
+  readonly spent?: (tokens: AgentTokens, signal: AbortSignal) => void;
   /**
    * Настройки пробы. Не заданы — в запросе их нет, действуют умолчания
    * поставщика: размышление включено, вывод — до 64K токенов.

@@ -95,13 +95,14 @@ describe('E2E: агент (беседа)', () => {
     });
   });
 
-  test('вопроса и ответа нет ни в файлах данных, ни в логе бота', async () => {
+  test('вопрос и ответ — только в записи недели: в других файлах данных и в логе бота их нет', async () => {
     const andrey = await start(
       new ScriptedAgentModel(said('Ответ-про-Марину')),
     );
     await andrey.say('/agent Вопрос-про-Марину');
     expect(andrey.last().text).toBe('Ответ-про-Марину');
     await world.core.app.bus.delivered();
+    await world.core.app.settled();
 
     const { dbDir } = world.core.app.fixtures;
     const files = [...new Bun.Glob('**/*').scanSync({ cwd: dbDir, dot: true })];
@@ -114,7 +115,7 @@ describe('E2E: агент (беседа)', () => {
       if (file.startsWith('oplog/')) journal += text;
     }
     expect(journal).toContain('"op":"ask"');
-    expect(kept).toEqual([]);
+    expect(kept).toEqual(['agent-week/questions.jsonl']);
     expect(JSON.stringify(world.core.logs)).not.toContain('про-Марину');
   });
 

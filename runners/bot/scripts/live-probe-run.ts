@@ -108,6 +108,7 @@ export class ProbeRun {
     const ask = AskUcDef.command({ text: question.text, fresh: true });
     const asked = await apiApp.dispatch(AgentModuleDef, ask, caller, trace);
     const ms = performance.now() - started;
+    await this.app.settled();
     const { last, request } = this.model;
     const about = {
       question,

@@ -58,6 +58,8 @@ export interface TestApp {
   callers: OpenSchoolCallerResolver;
   /** Модель агента: `stop()` — новых вопросов не брать */
   agent: OpenSchoolApp['agent'];
+  /** Счёт агента и запись недели — на диске */
+  settled: () => Promise<void>;
   /** Порт тем потоков: боевой бот привязывает к нему адаптер, повторная сборка заменяет цель */
   streamTopics: ForwardedStreamTopics;
   /** Репозиторий желаний — для проверки статусов в тестах */
@@ -166,6 +168,7 @@ export function assembleTestApp(
     bus,
     callers: app.callers,
     agent: app.agent,
+    settled: () => app.settled(),
     streamTopics,
     runJob: (module, job) => app.apiApp.runJob(module, job, Trace.forJob(job)),
     runDueJobs: async (before) => {
@@ -216,6 +219,7 @@ export function assembleTestApp(
       // Реакции, пережившие тест, пишут в каталог мира: ждём их до удаления
       try {
         await bus.delivered();
+        await app.settled();
       } finally {
         await cleanupFixtures(fixtures);
       }

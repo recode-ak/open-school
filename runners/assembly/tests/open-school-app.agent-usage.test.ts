@@ -9,6 +9,7 @@ import {
   testUuid,
 } from 'dmg-core/testing';
 import { REQUESTS_PER_QUESTION } from '../src/agent/school-agent-model';
+import { AGENT_USAGE_FILE, AGENT_WEEK_FILE } from '../src/data-layout';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppPorts } from '../src/open-school-app.types';
 import { SilentLogger } from '../src/testing/silent-logger';
@@ -259,7 +260,7 @@ describe('OpenSchoolApp: счёт агента', () => {
     expect(written).not.toContain('про-Марию');
   });
 
-  test('без ключа счёта нет', async () => {
+  test('без ключа нет ни счёта, ни записи недели', async () => {
     const app = apps.build(
       {
         mode: 'test',
@@ -273,9 +274,9 @@ describe('OpenSchoolApp: счёт агента', () => {
     built.push(app);
     await ask(app, 'andrey');
     await settled();
-    expect(await Bun.file(tmp.file('agent', 'usage.json')).exists()).toBe(
-      false,
-    );
+    for (const file of [AGENT_USAGE_FILE, AGENT_WEEK_FILE]) {
+      expect(await Bun.file(tmp.file(file)).exists()).toBe(false);
+    }
   });
 });
 
@@ -333,6 +334,23 @@ describe('OpenSchoolApp: отчёт недели', () => {
     expect(sent).toEqual([
       'Агент за неделю, 25 декабря – 1 января: 3 вопроса от 3 человек: студенты 0, гости 2, менторы 1, организаторы 0, модераторы 0. Предел дня — 0 раз. Не ответил — 0. Расход — $1,26.',
     ]);
+  });
+
+  test('запись недели: вопрос с токенами и ценой; ключа и номера Telegram в ней нет', async () => {
+    const app = await started();
+    await ask(app, 'andrey', 'Где я сейчас?');
+    await settled();
+    const text = await Bun.file(tmp.file(AGENT_WEEK_FILE)).text();
+    expect(JSON.parse(text)).toMatchObject({
+      askedBy: ID.andrey,
+      question: 'Где я сейчас?',
+      answer: 'Да',
+      tokens: { hit: 0, miss: 1_000_000, output: 100_000 },
+      // 07:00 UTC пятницы — пик.
+      usd: expect.closeTo(0.42, 9),
+    });
+    expect(text).not.toContain('sk-test');
+    expect(text).not.toContain('telegram');
   });
 
   test('администраторов нет — одно предупреждение при старте, проверок нет', async () => {

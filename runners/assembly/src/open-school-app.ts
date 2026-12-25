@@ -88,6 +88,7 @@ import { AgentUsage } from './agent/agent-usage';
 import type { AgentAsker, AgentTokens } from './agent/agent-usage.types';
 import { AgentUsageFile } from './agent/agent-usage-file';
 import { AgentWatch } from './agent/agent-watch';
+import { AgentWeekLog } from './agent/agent-week-log';
 import { DeepSeekBalance } from './agent/deepseek-balance';
 import { DeepSeekModel } from './agent/deepseek-model';
 import { DisabledModel } from './agent/disabled-model';
@@ -101,6 +102,7 @@ import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
 import {
   AGENT_USAGE_FILE,
+  AGENT_WEEK_FILE,
   DATA_FILES,
   JOB_RUNS_FILE,
   OPLOG_DIR,
@@ -152,6 +154,7 @@ export class OpenSchoolApp {
 
   /** Счёт вопросов и расхода агента. */
   private readonly agentUsage: AgentUsageFile;
+  private readonly agentWeekLog: AgentWeekLog;
   /** Баланс и отчёт недели; модели DeepSeek нет — нет и его. */
   private readonly agentWatch: AgentWatch | undefined;
   /** Модель агента без ключа — о ней говорит `start()`. */
@@ -231,15 +234,24 @@ export class OpenSchoolApp {
       callers: () => this.callers,
       studies: (caller, trace) => this.studies(caller, trace),
     });
+    const agentWeekLog = new AgentWeekLog({
+      path: `${dbDir}/${AGENT_WEEK_FILE}`,
+      clock,
+      logger,
+    });
     const model =
       ports.model ??
-      OpenSchoolApp.agentModel(env.agent?.apiKey, (tokens) => {
+      OpenSchoolApp.agentModel(env.agent?.apiKey, (tokens, signal) => {
         void usage.spent(tokens);
+        agentWeekLog.spent(tokens, signal);
       });
     const agent =
       model instanceof DisabledModel
         ? new SchoolAgentModel(model)
         : new SchoolAgentModel(model, usage);
+    // Снаружи всего: записан тот ответ, который увидит человек.
+    const answering =
+      model instanceof DisabledModel ? agent : agentWeekLog.over(agent);
 
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
@@ -286,7 +298,7 @@ export class OpenSchoolApp {
       streamNumberBase: school.streamNumberBase,
       topics: streamTopics,
       groupSetup,
-      agent,
+      agent: answering,
     });
 
     const startDelayMs = ports.jobStartDelayMs;
@@ -313,6 +325,7 @@ export class OpenSchoolApp {
     this.groupSetup = groupSetup;
     this.agent = agent;
     this.agentUsage = agentUsage;
+    this.agentWeekLog = agentWeekLog;
     this.agentWatch =
       env.agent && model instanceof DeepSeekModel
         ? new AgentWatch({
@@ -365,6 +378,7 @@ export class OpenSchoolApp {
   async settled(): Promise<void> {
     await this.agentWatch?.settled();
     await this.agentUsage.settled();
+    await this.agentWeekLog.settled();
   }
 
   /** Есть ли у человека живая запись в потоке; отказ чтения — исключение. */
@@ -410,7 +424,7 @@ export class OpenSchoolApp {
   /** Модель по ключу; ключа нет или он негоден — выключенная. */
   private static agentModel(
     apiKey: string | undefined,
-    spent: (tokens: AgentTokens) => void,
+    spent: (tokens: AgentTokens, signal: AbortSignal) => void,
   ): AgentModel {
     if (apiKey === undefined) return new DisabledModel('no_key');
     if (!DeepSeekModel.accepts(apiKey)) return new DisabledModel('bad_key');

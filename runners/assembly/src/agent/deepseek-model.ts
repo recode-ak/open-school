@@ -157,7 +157,7 @@ export class DeepSeekModel implements AgentModel {
   ): AgentReply {
     const raw = response?.ok ? this.json(response.text) : undefined;
     // Посчитанное оплачено, даже если ответ человеку не дойдёт.
-    this.count(raw);
+    this.count(raw, signal);
     if (signal.aborted) return this.failed('aborted');
     if (response === undefined) return this.failed('network');
     if (!response.ok) return this.failed(`http_${response.status}`);
@@ -171,7 +171,7 @@ export class DeepSeekModel implements AgentModel {
     return { kind: 'text', text };
   }
 
-  private count(raw: unknown): void {
+  private count(raw: unknown, signal: AbortSignal): void {
     if (!v.is(Spent, raw)) return;
     const {
       prompt_tokens,
@@ -182,7 +182,10 @@ export class DeepSeekModel implements AgentModel {
     const cached =
       prompt_cache_hit_tokens ?? prompt_tokens_details?.cached_tokens ?? 0;
     const hit = Math.min(cached, prompt_tokens);
-    this.spent?.({ hit, miss: prompt_tokens - hit, output: completion_tokens });
+    this.spent?.(
+      { hit, miss: prompt_tokens - hit, output: completion_tokens },
+      signal,
+    );
   }
 
   private called(message: Message): AgentReply {

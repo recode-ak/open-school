@@ -108,6 +108,7 @@ export class AgentProbe {
   async dispose(): Promise<void> {
     this.network.mockRestore();
     await this.bus.delivered();
+    await this.app.settled();
     await cleanupFixtures(this.fixtures);
   }
 
