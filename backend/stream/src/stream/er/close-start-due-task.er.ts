@@ -16,8 +16,8 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof CloseStartDueTaskErDef;
 
 /**
- * Поток запущен — дело «пора запустить» этого потока закрывается как
- * решённое. Отказ модуля задач — ответ реакции (лог); остаток закроет сверка.
+ * Поток запущен — задача «пора запустить» этого потока закрывается как
+ * решённая. Отказ модуля задач — ответ реакции (лог); остаток закроет сверка.
  */
 export class CloseStartDueTaskEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {

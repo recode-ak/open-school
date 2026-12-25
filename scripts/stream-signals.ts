@@ -1,19 +1,19 @@
 /**
- * stream-signals — выкатка и откат дел потоков п5: «пора запустить поток»
+ * stream-signals — выкатка и откат задач потоков п5: «пора запустить поток»
  * (`stream.startDue`) и «поток можно завершить» (`stream.completable`).
  *
- * Отчёт до выкатки (по умолчанию, только чтение): по `DB_DIR` — какие дела
+ * Отчёт до выкатки (по умолчанию, только чтение): по `DB_DIR` — какие задачи
  * откроет первая сверка: потоки в наборе, у которых уже «пора»
  * (`StreamAr.isStartDue`), и идущие потоки, которые «можно завершить»
  * (`StreamMembersDqs.completable`). Правила — доменные, те же, что у
  * `SyncStreamTasksJob`. Число и для каждого потока: `uuid`, название, вид.
  * `--at <ISO>` — момент выкатки, по умолчанию сейчас.
  *
- * Откат (`--rollback`): прежний код не знает этих видов дел, а «Мои задачи»
+ * Откат (`--rollback`): прежний код не знает этих видов задач, а «Мои задачи»
  * на нём показали бы их без обработчика. Без `--apply` — только отчёт:
  * число и `uuid` открытых задач двух видов в `task/tasks.json`. С `--apply` —
  * отчёт, вопрос в терминале и запись только на «да»: задачи закрываются так
- * же, как модуль задач закрывает дело, — `TaskAr.close('cancelled')` (поля те же): статус
+ * же, как модуль задач закрывает задачу, — `TaskAr.close('cancelled')` (поля те же): статус
  * `closed`, исход `cancelled`, `closedAt` = `updatedAt` = момент записи,
  * `version` + 1. Остальные записи и поля файла не трогаются; запись —
  * `JsonFile` (атомарно).
@@ -44,7 +44,7 @@ import * as v from 'valibot';
 import type { LapseScriptIo } from './lapse.types';
 import type { SignalArgs, SignalKind, SignalRow } from './stream-signals.types';
 
-/** Виды дел п5 — единственное, что трогает откат. */
+/** Виды задач п5 — единственное, что трогает откат. */
 const KINDS: readonly SignalKind[] = [
   STREAM_TASK_KINDS.startDue,
   STREAM_TASK_KINDS.completable,
@@ -59,7 +59,7 @@ const StoredTask = v.looseObject({
 });
 const StoredTasks = v.array(StoredTask);
 
-/** Исход, с которым модуль задач закрывает дело, снятое владельцем. */
+/** Исход, с которым модуль задач закрывает задачу, снятую владельцем. */
 const CANCELLED: TaskOutcome = 'cancelled';
 
 /** Ответ оператора, который разрешает запись. */
@@ -71,7 +71,7 @@ const consoleIo: LapseScriptIo = {
   prompt: (question) => prompt(question),
 };
 
-/** Выкатка и откат дел потоков п5 над каталогом данных. */
+/** Выкатка и откат задач потоков п5 над каталогом данных. */
 export class StreamSignals {
   private constructor(private readonly dbDir: string) {}
 
@@ -107,7 +107,7 @@ export class StreamSignals {
     }
   }
 
-  /** Дела, которые откроет первая сверка в момент `at`. */
+  /** Задачи, которые откроет первая сверка в момент `at`. */
   async rows(at: Timestamp): Promise<SignalRow[]> {
     const streams = new StreamJsonRepo(join(this.dbDir, DATA_FILES.stream));
     const students = new StudentJsonRepo(join(this.dbDir, DATA_FILES.student));
@@ -144,7 +144,7 @@ export class StreamSignals {
   private async report(at: Timestamp, io: LapseScriptIo): Promise<number> {
     const rows = await this.rows(at);
     io.log(
-      `Дела, которые откроет первая сверка на ${new Date(at).toISOString()}:`,
+      `Задачи, которые откроет первая сверка на ${new Date(at).toISOString()}:`,
     );
     for (const row of rows) {
       io.log(`  ${row.streamId} · «${row.title}» · ${row.kind}`);

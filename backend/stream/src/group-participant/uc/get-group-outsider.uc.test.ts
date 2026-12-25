@@ -17,7 +17,7 @@ import {
 } from '../group-participant-uc.fixture';
 import { GetGroupOutsiderUc } from './get-group-outsider.uc';
 
-// Участник без основания для карточки дела: человек, момент входа и решение
+// Участник без основания для карточки задачи: человек, момент входа и решение
 // по нему. Ветки решения — `group-outsider-status.dqs.test.ts`; здесь —
 // проводка одним сценарием, отказ по отсутствию записи и Policy.
 

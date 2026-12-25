@@ -4,7 +4,7 @@
  */
 export { PeerReviewModuleDef } from './peer-review.module';
 /**
- * Кто: UI «Мои задачи» (вклады дел отзывов), реакции и сверка задач отзывов.
+ * Кто: UI «Мои задачи» (вклады задач отзывов), реакции и сверка задач отзывов.
  * Зачем: вид задачи отзывов и форма её `refs` — UI разбирает по ним задачу.
  */
 export {
@@ -67,7 +67,7 @@ export { OpenReviewTasksErDef } from './review-campaign/er/open-review-tasks.er'
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
 export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
 export { ReviewCampaignErrors } from './review-campaign/review-campaign.errors';
-/** Кто: ER создания кампании и дел окна, адаптеры. Зачем: событие открытия окна. */
+/** Кто: ER создания кампании и задач окна, адаптеры. Зачем: событие открытия окна. */
 export { ReviewCampaignEvents } from './review-campaign/review-campaign.events';
 /** Кто: stories бота. Зачем: адресаты автора в окне. */
 export {

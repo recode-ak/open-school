@@ -12,7 +12,7 @@ import {
 import { TaskRepoFake } from '../task.repo.fake';
 import { OpenTasksUc } from './open-tasks.uc';
 
-// Проводка: выборка открытых задач дела → `TaskOpeningDcs` → запись в UoW.
+// Проводка: выборка открытых задач повода → `TaskOpeningDcs` → запись в UoW.
 // Ветки открытия (новая, обновлённая, повтор исполнителя) держит DCS.
 
 const KIND = 'stream.groupJoinRequest';
@@ -85,7 +85,7 @@ describe('OpenTasksUc', () => {
   });
 });
 
-describe('OpenTasksUc — срок дела', () => {
+describe('OpenTasksUc — срок задачи', () => {
   it('срок во входе — записан у новой задачи', async () => {
     const expiresAt = TEST_NOW + 7 * 24 * 60 * 60 * 1000;
 
@@ -101,7 +101,7 @@ describe('OpenTasksUc — срок дела', () => {
   });
 });
 
-describe('OpenTasksUc — событие «дело открыто»', () => {
+describe('OpenTasksUc — событие «задача открыта»', () => {
   it('по событию на новую задачу — имя и payload', async () => {
     expectOk(await open([A, B]));
 
@@ -127,7 +127,7 @@ describe('OpenTasksUc — событие «дело открыто»', () => {
     expect(ctx.published).toEqual([]);
   });
 
-  it('прежняя задача дела закрыта — открытие снова даёт событие (новая задача)', async () => {
+  it('прежняя задача повода закрыта — открытие снова даёт событие (новая задача)', async () => {
     tasks.seed({
       uuid: testUuid(10),
       kind: KIND,

@@ -22,7 +22,7 @@ type Missing = NotificationDataOf<Note>['missing'];
 const NO_NAME = 'Студент';
 
 /**
- * Код `reviewWindowClosed`: на закрытое «истекло» дело окна читает от имени
+ * Код `reviewWindowClosed`: на закрытую «истекло» задачу окна читает от имени
  * получателя, что у него не написано (`getWindowMiss` по `refs.campaignId`;
  * отказ — сообщения нет); день закрытия — в зоне получателя (D-90),
  * «21 дек.»; название потока — из `getStream` (отказ — без названия); ментору

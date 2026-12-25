@@ -642,7 +642,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Момент «программа пройдена» — поздняя отметка `completedAt` шагов записи,
    * в том числе зачтённых синхронизацией (зачёт тоже делает программу
-   * пройденной). `since` дела «Пора поставить итог» у сверки и вклада;
+   * пройденной). `since` задачи «Пора поставить итог» у сверки и вклада;
    * ждёт ли запись итога — `StudentProgressDqs.awaitsOutcome`. Шагов с
    * отметкой нет — `undefined`.
    */
@@ -737,7 +737,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.idle().lapseOutlook(at, facts);
   }
 
-  /** Откроет ли ближайший обход дело «Учёба стоит» (`StudentIdleChain.stalledSweep`). */
+  /** Откроет ли ближайший обход задача «Учёба стоит» (`StudentIdleChain.stalledSweep`). */
   stalledSweep(
     at: Timestamp,
     facts: InactivityFacts,
@@ -745,12 +745,12 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.idle().stalledSweep(at, facts);
   }
 
-  /** Ждёт ли дело «Учёба стоит» студента (`StudentIdleChain.stalledCase`). */
+  /** Ждёт ли задача «Учёба стоит» студента (`StudentIdleChain.stalledCase`). */
   stalledCase(facts: InactivityFacts): boolean {
     return this.idle().stalledCase(facts);
   }
 
-  /** Ждёт ли дело ментора «не занимается» (`StudentIdleChain.idleCase`). */
+  /** Ждёт ли задача ментора «не занимается» (`StudentIdleChain.idleCase`). */
   idleCase(facts: InactivityFacts): boolean {
     return this.idle().idleCase(facts);
   }
@@ -783,7 +783,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Активация при запуске потока: зачислен → учится; `activeSince = at` —
    * простой не старше запуска, даже если шаг выдан давно. Цепочка простоя
-   * снимается тихо: у зачисленного дел простоя нет.
+   * снимается тихо: у зачисленного задач простоя нет.
    */
   activate(
     at: Timestamp,
@@ -970,7 +970,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Сколько полных суток (вниз) запись ждёт по делу `what` к моменту `at` —
+   * Сколько полных суток (вниз) запись ждёт по задаче `what` к моменту `at` —
    * от «ждёт с» (`waitingSince`); не ждёт — `undefined`. Вопрос без
    * изменения состояния: по нему весть ждущему выбирает получателя и дни,
    * запись не пишется (ревью Ф2, V1/V8).
@@ -1428,8 +1428,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * `inactivityWarning` студенту и `inactivityReported` ментору — по разу на
    * простой; ментору снова, когда вышел срок «Напомнить позже». Цепочка
    * срока — там же: предупреждение студенту (`lapseWarning`), ментору
-   * (`lapseReported`) или тихий сброс недействительных предупреждений. Дело
-   * конца паузы и дело ментору — тихо (`quiet`), если тот же обход
+   * (`lapseReported`) или тихий сброс недействительных предупреждений. Задача
+   * конца паузы и задача ментору — тихо (`quiet`), если тот же обход
    * предупредил о записи. Нечего делать — без изменений.
    */
   noticeInactivity(
@@ -1529,7 +1529,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * `SESSION_RUNNING`; конец, который видел человек (`seenUntil`), не совпал с
    * продлеваемой паузой, или «как было» не к паузе, кончившейся занятием
    * сегодня, — `PAUSE_CHANGED`; срок больше остатка за поток — `PAUSE_TOO_LONG`
-   * с остатком. Снимает цепочку простоя (дела закроет реакция); были
+   * с остатком. Снимает цепочку простоя (задачи закроет реакция); были
    * действительные предупреждения о записи — в ответе даты цепочки «если не
    * вернётся к концу паузы» (`lapseAfter`, прогноз `lapseOutlook`).
    */
@@ -1648,7 +1648,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * «Напомнить позже» ментора: решение `{at, until?}` глушит дело «не
+   * «Напомнить позже» ментора: решение `{at, until?}` глушит задачу «не
    * занимается» до `until` — начало дня школы через `days` дней
    * (`MentorKeepRule.keepUntil`; нет дней — до нового простоя), событие
    * `mentorKept`; отметки и дата записи «перестал учиться» не трогаются.
@@ -1840,7 +1840,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * Действие студента (шаг, начало, продолжение, возврат занятия) сбрасывает
    * цепочку простоя и кончает идущую паузу (`study`); непустая цепочка или
-   * пауза — событие `studyResumed` (дела простоя уходят).
+   * пауза — событие `studyResumed` (задачи простоя уходят).
    */
   private resumeStudy(
     draft: StudentState,

@@ -5,7 +5,7 @@ import * as v from 'valibot';
 import { OutcomeDueTask } from './outcome-due-task';
 import { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
 
-// Т3 Ф6 Д-3: дело «Пора поставить итог» — ключ запись студента, исполнитель —
+// Т3 Ф6 Д-3: задача «Пора поставить итог» — ключ запись студента, исполнитель —
 // ментор потока; вид проходит словарь видов задач.
 
 const refs = {

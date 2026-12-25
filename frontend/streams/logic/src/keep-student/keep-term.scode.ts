@@ -23,13 +23,13 @@ type Data = DataOf<Screen>;
 type Step = StepContext<Screen, unknown>;
 
 /**
- * Код экрана «⏰ Напомнить позже»: состояние дела — по чтению простоя записи
+ * Код экрана «⏰ Напомнить позже»: состояние задачи — по чтению простоя записи
  * (`getStudentIdle`, право — у домена): ждёт ментора — `open`; на паузе —
  * `paused` с её последним днём; иначе по отметкам и прогрессу — снова
  * занимается, решение уже принято, ждёт итога или больше не учится. У `open`
  * — день записи «перестал учиться» (после предупреждения — и его день), дни
  * сроков кнопок (`keepEnds`) по зоне человека и пауза студента: можно взять
- * или не осталось — остаток и срок потока; дело ждёт без прогноза или сроков
+ * или не осталось — остаток и срок потока; задача ждёт без прогноза или сроков
  * — дефект чтения, бросок. Отказ чтения `ACCESS_DENIED`, `UNAUTHORIZED` или
  * записи нет — `left` (имя не читается); прочий отказ — экран отказывает.
  * Имя — профиль студента (нет или отказ — «Студент»). Решения — `keepStudent`
@@ -79,7 +79,7 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
     const { userId } = idle.value;
     const people = await People.readOrNone(read, [userId]);
     const name = people.nameOf(userId) ?? NO_NAME;
-    // Пауза идёт — состояние `paused` (дело ментору пауза закрыла): день — его.
+    // Пауза идёт — состояние `paused` (задача ментору пауза закрыла): день — его.
     const lastDay = idle.value.pause.current?.lastDay;
     const state = KeepTermScreenCode.stateOf(idle.value);
     return ok({
@@ -98,14 +98,14 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
   /**
    * Сведения над сроками у `open`: дни по зоне человека. Совет о паузе —
    * пока её можно взять или когда её не осталось; иначе (идёт занятие) —
-   * без него. Дело ждёт — домен даёт прогноз и сроки (`keepEnds` — то же
+   * без него. Задача ждёт — домен даёт прогноз и сроки (`keepEnds` — то же
    * условие, что решение); их нет — дефект чтения.
    */
   private static openFacts(idle: IdleAnswer, zone: LocalZone) {
     const { lapse, keepEnds, pause } = idle;
     if (lapse === undefined || keepEnds === undefined) {
       throw new Error(
-        'keepTerm: дело ждёт, а прогноза цепочки или сроков keepEnds нет',
+        'keepTerm: задача ждёт, а прогноза цепочки или сроков keepEnds нет',
       );
     }
     const advised = pause.offer !== 'none' || pause.noneReason === 'no_left';
@@ -121,9 +121,9 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
   }
 
   /**
-   * Состояние дела по чтению простоя. Не ждёт ментора: пауза идёт — студент
+   * Состояние задачи по чтению простоя. Не ждёт ментора: пауза идёт — студент
    * сам сказал, по какой день (взятие сняло отметки); отметки ментора нет —
-   * цепочку сбросило действие студента; простой идёт (дело студента ждёт) —
+   * цепочку сбросило действие студента; простой идёт (задача студента ждёт) —
    * ментора глушит решение «Напомнить позже»; простой не идёт — программа пройдена
    * (ждёт итога) или запись больше не учится.
    */
@@ -158,7 +158,7 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
     { until }: { readonly until?: number },
   ) {
     if (data.recordDay === undefined) {
-      throw new Error('keepTerm: решение без дня записи у дела');
+      throw new Error('keepTerm: решение без дня записи у задачи');
     }
     const record = LocalZone.shortDay(data.recordDay);
     return until === undefined
@@ -175,7 +175,7 @@ export class KeepTermScreenCode extends ScreenCode<Screen> {
     return KeepTermScreenDef.at(params);
   }
 
-  /** Решения — только пока дело ждёт; иначе кнопок нет. */
+  /** Решения — только пока задача ждёт; иначе кнопок нет. */
   private static whenOpen({ data }: { readonly data: Data }) {
     return data.state === 'open' ? Availability.yes() : Availability.hidden();
   }

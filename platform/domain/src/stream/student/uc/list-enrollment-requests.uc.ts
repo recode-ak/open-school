@@ -9,7 +9,7 @@ import { ReturnRequestVo } from '../student.state';
  * Ждущие решения заявки потока и просьбы ушедших вернуться для его ментора
  * (`StreamPolicy.canDecideRequests`): `StreamMembersDqs.requests`, старые
  * первыми; `requestedAt` — момент подачи (`enrolledAt` заявки, дата просьбы),
- * `return` — просьба вернуться: день ухода и прошлый отказ — ментору для дела.
+ * `return` — просьба вернуться: день ухода и прошлый отказ — ментору для задачи.
  */
 export const ListEnrollmentRequestsUcDef = UseCaseDef.define({
   name: 'listEnrollmentRequests',

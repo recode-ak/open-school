@@ -11,8 +11,8 @@ import { expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import { makeEnv, STREAM, STUDENT, USER } from '../uc/student-uc.fixture';
 import { CloseReturnRequestTaskEr } from './close-return-request-task.er';
 
-// Просьба вернуться решена → дело уходит у ментора: `closeTasks` по записи
-// ушедшего с исходом «решено» — при принятии в деле, возврате кнопкой
+// Просьба вернуться решена → задача уходит у ментора: `closeTasks` по записи
+// ушедшего с исходом «решено» — при принятии в задаче, возврате кнопкой
 // карточки студента (просьба снята) и отказе.
 
 let env: ReturnType<typeof makeEnv>;

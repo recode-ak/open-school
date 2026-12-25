@@ -22,9 +22,9 @@ import { campaign, DAY, IDS } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { CloseReviewTasksEr } from './close-review-tasks.er';
 
-// Т3 Ф6 П-7: дела окна уходят по таблице брифа § 5.3 — отзыв ментора
-// закрывает его дело, отзыв субъекта — своё, только когда написано всем
-// адресатам; возврат студента снимает оба дела окна «ушёл».
+// Т3 Ф6 П-7: задачи окна уходят по таблице брифа § 5.3 — отзыв ментора
+// закрывает его задачу, отзыв субъекта — свою, только когда написано всем
+// адресатам; возврат студента снимает обе задачи окна «ушёл».
 
 const STUDENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
@@ -103,7 +103,7 @@ const closes = () =>
 describe('CloseReviewTasksEr — отзыв записан', () => {
   beforeEach(() => campaigns.seed(completedWindow));
 
-  it('автор — ментор окна → «Отзыв о подопечном» решено; дело субъекта не тронуто', async () => {
+  it('автор — ментор окна → «Отзыв о подопечном» решено; задача субъекта не тронута', async () => {
     reviews.seed(
       ...factReviews(
         [{ authorId: IDS.mentor, recipientId: IDS.alice }],
@@ -138,7 +138,7 @@ describe('CloseReviewTasksEr — отзыв записан', () => {
     expect(closes()).toEqual([]);
   });
 
-  it('автор — субъект, написано 3 из 3 → «Отзывы после потока» решено; дело ментора не тронуто', async () => {
+  it('автор — субъект, написано 3 из 3 → «Отзывы после потока» решено; задача ментора не тронута', async () => {
     reviews.seed(
       ...factReviews(
         [IDS.bob, IDS.carol, IDS.mentor].map((recipientId) => ({
@@ -178,7 +178,7 @@ describe('CloseReviewTasksEr — отзыв записан', () => {
 });
 
 describe('CloseReviewTasksEr — возврат студента', () => {
-  it('окно «ушёл» пары есть → оба дела окна отменены', async () => {
+  it('окно «ушёл» пары есть → обе задачи окна отменены', async () => {
     const left = leftWindow();
     campaigns.seed(left);
 
@@ -214,7 +214,7 @@ describe('CloseReviewTasksEr — возврат студента', () => {
 });
 
 // Ушедший до старта записался снова в наборе (Ф3 leave-return, П-4а): событие
-// — `enrolled` той же записи; дела окна «ушёл» снимаются, как при возврате.
+// — `enrolled` той же записи; задачи окна «ушёл» снимаются, как при возврате.
 // У новой записи окна «ушёл» нет — вызова нет.
 const enrolled = () =>
   ({
@@ -228,7 +228,7 @@ const enrolled = () =>
   }) as const;
 
 describe('CloseReviewTasksEr — записался снова в наборе (enrolled)', () => {
-  it('окно «ушёл» пары есть → оба дела окна отменены', async () => {
+  it('окно «ушёл» пары есть → обе задачи окна отменены', async () => {
     const left = leftWindow({
       payload: { subjectOutcome: 'never_started', mentorId: IDS.mentor },
     });

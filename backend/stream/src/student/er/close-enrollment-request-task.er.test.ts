@@ -17,7 +17,7 @@ import {
 } from '../uc/student-uc.fixture';
 import { CloseEnrollmentRequestTaskEr } from './close-enrollment-request-task.er';
 
-// Заявка в идущий поток решена → дело уходит у ментора: `closeTasks` по
+// Заявка в идущий поток решена → задача уходит у ментора: `closeTasks` по
 // записи-заявке с исходом «решено» — и при принятии, и при отказе.
 
 let env: ReturnType<typeof makeEnv>;

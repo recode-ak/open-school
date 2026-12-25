@@ -12,7 +12,7 @@ import type { GroupParticipantState } from './group-participant/group-participan
 import { StudentAr } from './student/student.ar';
 import { stored as studentStored } from './student/student.fixture';
 
-// Решение по одному участнику без основания — для карточки дела и строки
+// Решение по одному участнику без основания — для карточки задачи и строки
 // итога. «В списке ли» решает `GroupOutsidersDqs` (основания — его ветки), здесь —
 // только порядок: исключён, оставлен, в списке, иначе «уже не ждёт».
 

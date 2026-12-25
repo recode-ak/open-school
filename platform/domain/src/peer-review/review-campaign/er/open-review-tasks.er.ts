@@ -3,14 +3,14 @@ import { EventReactionDef } from 'dmg-core';
 import { ReviewCampaignEvents } from '../review-campaign.events';
 
 /**
- * Окно отзывов открыто — два дела в «Моих задачах» (громко: «Новое дело»):
+ * Окно отзывов открыто — две задачи в «Моих задачах» (громко: «Новая задача»):
  * ментору «Отзыв о подопечном», субъекту «Отзывы после потока». Конверты —
- * `ReviewCampaignTasks`; окна без дел (выпуск, сбой реакции) заводит сверка
+ * `ReviewCampaignTasks`; окна без задач (выпуск, сбой реакции) заводит сверка
  * тихо.
  */
 export const OpenReviewTasksErDef = EventReactionDef.define({
   name: 'openReviewTasks',
-  label: 'Открыть дела окна отзывов',
+  label: 'Открыть задачи окна отзывов',
   description:
     'Когда открылось окно отзывов о судьбе студента потока, ментору открывается задача написать отзыв о подопечном, а самому студенту — написать отзывы ментору и соученикам.',
   on: [ReviewCampaignEvents.created],

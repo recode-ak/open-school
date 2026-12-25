@@ -32,7 +32,7 @@ const EXAMPLE_STEP = {
 
 /**
  * Тексты «👤 Ментор знает…» (SC-16, шаг 4, К-19); строка «📅» — та же, что
- * на деле «Учёба стоит» (`STALLED_TEXTS.lapseAhead`, `lapseWarned`).
+ * на задаче «Учёба стоит» (`STALLED_TEXTS.lapseAhead`, `lapseWarned`).
  * `{streamTitle}` — название потока; `{leftDays}` — остаток паузы.
  */
 export const STUDENT_KEPT_TEXTS = {

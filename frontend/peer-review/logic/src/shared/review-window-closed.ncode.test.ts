@@ -22,7 +22,7 @@ import {
 import { ReviewWindowClosedNotificationCode } from './review-window-closed.ncode';
 
 // Код сообщения о закрытии окна отзывов (`reviewWindowClosed`, SC-6 шаг 3,
-// В4-A) на `task.task.expired` дела окна: что у получателя не написано —
+// В4-A) на `task.task.expired` задачи окна: что у получателя не написано —
 // `getWindowMiss` по `refs.campaignId` от его имени; день закрытия — в зоне
 // получателя, без года; ментору — имя подопечного из `getUsersByIds`,
 // студенту — счёт. Название потока — из `getStream`, отказ — без него.
@@ -35,7 +35,7 @@ const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 /** 21 дек. 20:00 UTC — в Уральске уже 22 дек. 01:00. */
 const LATE = Date.UTC(2026, 11, 21, 20);
 
-/** Дело окна, закрытое «истекло»: исполнитель — получатель. */
+/** Задача окна, закрытая «истекло»: исполнитель — получатель. */
 const payloadOf = (role: 'mentor' | 'subject') => ({
   kind:
     role === 'mentor'

@@ -64,7 +64,7 @@ export const ReturnRequestConfirmScreenDef = ScreenDef.define({
     request: {
       label: RETURN_REQUEST_TEXTS.button,
       description:
-        'Шлёт просьбу вернуться (`requestReturn`): ментору приходит дело, человек видит «Просьба отправлена»; видна у своей ушедшей записи без ждущей просьбы.',
+        'Шлёт просьбу вернуться (`requestReturn`): ментору приходит задача, человек видит «Просьба отправлена»; видна у своей ушедшей записи без ждущей просьбы.',
       hint: 'Ментор получит просьбу и решит',
       uc: RequestReturnUcDef,
       to: (): readonly AnyScreenDef[] => [ReturnRequestSentScreenDef],

@@ -205,7 +205,7 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
     tasks: {
       label: 'Мои задачи',
       description:
-        'Мои задачи — дела, которые ждут меня: кнопка меню и команда `/tasks`.',
+        'Мои задачи — задачи, которые ждут меня: кнопка меню и команда `/tasks`.',
       address: MyTasksScreenDef.at({}),
     },
     agent: OpenSchoolAgentUi.entry,

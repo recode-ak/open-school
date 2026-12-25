@@ -17,10 +17,10 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof OpenStudyStalledTaskErDef;
 
 /**
- * Обход сообщил студенту о простое или о конце паузы — дело «Учёба стоит»
+ * Обход сообщил студенту о простое или о конце паузы — задача «Учёба стоит»
  * ему самому: `openTasks` с конвертом `StudentIdleTasks.stalled` (тем же, что
  * у сверки), громко; `pauseEnded` с `quiet` — тихо. Отказ модуля задач —
- * ответ реакции (лог); пропущенное дело чинит сверка `syncStudentTasks`
+ * ответ реакции (лог); пропущенная задача чинит сверка `syncStudentTasks`
  * тихо.
  */
 export class OpenStudyStalledTaskEr extends ReactionFromDef<Def, StreamDeps> {

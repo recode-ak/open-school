@@ -28,7 +28,7 @@ import {
 import { TakePauseUc } from './take-pause.uc';
 
 // Д-14: простой записи одним чтением — сам студент и ментор потока видят
-// одно и то же; правило «ждёт ли дело» — `StudentAr` (Д-4), факты — как у
+// одно и то же; правило «ждёт ли задача» — `StudentAr` (Д-4), факты — как у
 // обхода; прогресс и текущий шаг — по снимку потока фикстуры. Д-18 (Ф5):
 // прогноз цепочки срока — `StudentAr.lapseOutlook` (Д-14), здесь — проводка.
 
@@ -70,7 +70,7 @@ beforeEach(() => {
 });
 
 describe('GetStudentIdleUc', () => {
-  it('студент и ментор читают одно и то же: дни, оба дела ждут, отметки, прогресс, текущий шаг', async () => {
+  it('студент и ментор читают одно и то же: дни, обе задачи ждут, отметки, прогресс, текущий шаг', async () => {
     const expected = {
       studentId: STUDENT,
       userId: USER,
@@ -114,7 +114,7 @@ describe('GetStudentIdleUc', () => {
     expect(expectOk(await read(mentor))).toEqual(expected);
   });
 
-  it('решение «Напомнить позже» до срока — keep в ответе, дело ментора не ждёт, сроков keepEnds нет', async () => {
+  it('решение «Напомнить позже» до срока — keep в ответе, задача ментора не ждёт, сроков keepEnds нет', async () => {
     const keep = { at: NOW - DAY, until: NOW + 6 * DAY };
     env.seedStudents(learner({ mentorKeep: keep }));
 
@@ -140,7 +140,7 @@ describe('GetStudentIdleUc', () => {
     expect(expectOk(await read(mentor)).keepEnds).toBeUndefined();
   });
 
-  it('ждёт итога — ни одно дело не ждёт, текущего шага нет', async () => {
+  it('ждёт итога — ни одна задача не ждёт, текущего шага нет', async () => {
     env.seedStudents(
       learner({ steps: [done(STEP_1), done(STEP_2)], currentStepId: STEP_2 }),
     );

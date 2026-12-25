@@ -122,7 +122,7 @@ export { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-conten
 export { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 export { StreamModuleDef } from './stream.module';
 /**
- * Кто: скрипт `scripts/stream-signals.ts` (отчёт до выкатки дел потоков).
+ * Кто: скрипт `scripts/stream-signals.ts` (отчёт до выкатки задач потоков).
  * Зачем: то же правило «поток можно завершить» (`completable`), что у сверки
  * задач, без второй копии.
  */

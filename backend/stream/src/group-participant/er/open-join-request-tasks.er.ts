@@ -16,9 +16,9 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof OpenJoinRequestTasksErDef;
 
 /**
- * Заявка ждёт решения — дело в «Моих задачах» каждого организатора школы:
+ * Заявка ждёт решения — задача в «Моих задачах» каждого организатора школы:
  * `openTasks` с ключом-участником и `refs` для карточки. Отказ модуля
- * задач — ответ реакции (лог); пропущенное дело чинит сверка.
+ * задач — ответ реакции (лог); пропущенная задача чинит сверка.
  */
 export class OpenJoinRequestTasksEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {

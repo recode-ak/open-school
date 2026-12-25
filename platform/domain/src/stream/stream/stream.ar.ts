@@ -545,7 +545,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   /**
    * Момент «пора запустить»: первый `START_DUE_AT` (UTC) не раньше начала
-   * дня старта по зоне школы — первый прогон задания дня старта. С него дело
+   * дня старта по зоне школы — первый прогон задания дня старта. С него задача
    * ментору ждёт.
    */
   startDueAt(day: SchoolDay): Timestamp {
@@ -565,7 +565,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   /**
    * Пора ли запустить поток в момент `at`: поток в наборе и наступил момент
-   * «пора» (`startDueAt`). Одно правило для задания дня старта, сверки дел,
+   * «пора» (`startDueAt`). Одно правило для задания дня старта, сверки задач,
    * реакции на перенос старта и признака чтения.
    */
   isStartDue(day: SchoolDay, at: Timestamp): boolean {
@@ -727,7 +727,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    * замку отменяет и тексты той же правки. Ничего не прислано —
    * `unchanged` при любом статусе; те же значения — `unchanged`: версия
    * и `updatedAt` не растут. Смена старта — событие `startRescheduled`
-   * (повод сверить дело «пора запустить»); у прочих полей событий нет:
+   * (повод сверить задачу «пора запустить»); у прочих полей событий нет:
    * новый срок действует со следующего обхода.
    */
   edit(

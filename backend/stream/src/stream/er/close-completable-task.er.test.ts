@@ -19,11 +19,11 @@ import {
 } from '../../student/uc/student-uc.fixture';
 import { CloseCompletableTaskEr } from './close-completable-task.er';
 
-// Дело «поток можно завершить» уходит: поток завершён — «решено» всегда;
+// Задача «поток можно завершить» уходит: поток завершён — «решено» всегда;
 // заявка в идущий поток или возврат студента — «отменено», если поток
 // больше нельзя завершить (`StreamMembersDqs.completable` по своим
 // репозиториям). Повтор или опоздание события при потоке, который всё ещё
-// можно завершить, дело не закрывают.
+// можно завершить, задачу не закрывают.
 
 const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
 
@@ -116,7 +116,7 @@ describe('CloseCompletableTaskEr', () => {
       'declined',
     ],
   ] as const)(
-    '%s: поток всё ещё можно завершить — дело не закрывается',
+    '%s: поток всё ещё можно завершить — задача не закрывается',
     async (_, event, status) => {
       env.seedStreams(streamOf('active'));
       env.seedStudents(studentState(status), graduate());

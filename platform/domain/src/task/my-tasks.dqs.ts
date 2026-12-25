@@ -4,7 +4,7 @@ import type { TaskAr } from './task/task.ar';
 
 /**
  * Мои задачи по одной (DOM-07): открытые задачи исполнителя, давние первыми
- * (`isOpenedBefore`); дела с наступившим к `at` сроком (`isExpired`) не
+ * (`isOpenedBefore`); задачи с наступившим к `at` сроком (`isExpired`) не
  * показываются и не считаются, даже если задание их ещё не закрыло.
  * Страница за краем — последняя, задач нет — страница 0 без задачи. Порядок
  * — правило домена, выборка репозитория его не знает (D-87).
@@ -26,7 +26,7 @@ export class MyTasksDqs {
     return { total, page, task: this.ordered[page] };
   }
 
-  /** Номер (с нуля) задачи дела `kind`/`key`; такой среди этих задач нет — `undefined`. */
+  /** Номер (с нуля) задачи повода `kind`/`key`; такой среди этих задач нет — `undefined`. */
   pageOf(kind: string, key: string): number | undefined {
     const at = this.ordered.findIndex((task) => task.isFor(kind, key));
     return at < 0 ? undefined : at;

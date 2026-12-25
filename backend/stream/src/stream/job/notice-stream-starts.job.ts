@@ -13,8 +13,8 @@ import type { StreamDeps } from '../../stream.module';
 /**
  * День старта: потоки в наборе, которым пора (`StreamAr.isStartDue`), — по
  * одному `openTasks` громко (без `quiet`), конверт — `StartDueTask`. Отказ у
- * одного потока не останавливает другие (`forEach`). Повторов нет: открытое
- * дело `openTasks` только обновляет.
+ * одного потока не останавливает другие (`forEach`). Повторов нет: открытая
+ * задача `openTasks` только обновляет.
  *
  * @see ./notice-stream-starts.job.test.ts
  */

@@ -24,7 +24,7 @@ export const ReviewProcessDef = ProcessDef.define({
         'После итога и после ухода. Об одном уходе из потока окно бывает один раз: ушёл снова — второго нет.',
       who: ['program'],
       operations: [CreateStudentCampaignErDef, OpenReviewTasksErDef],
-      next: [{ when: 'студенту и ментору пришло дело', to: 'writing' }],
+      next: [{ when: 'студенту и ментору пришла задача', to: 'writing' }],
     },
     writing: {
       label: 'Пишут отзывы',

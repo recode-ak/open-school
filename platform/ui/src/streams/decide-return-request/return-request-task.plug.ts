@@ -45,20 +45,20 @@ const DECLINE_DECIDED = [
 ];
 
 /**
- * Вклад потоков в «Мои задачи» (место «вид дела», ключ — вид дела «просится
+ * Вклад потоков в «Мои задачи» (место «вид задачи», ключ — вид задачи «просится
  * обратно»): ушедший просится обратно в идущий поток, решает ментор. Читает
  * то же, что экран просьбы: список ждущих (`listEnrollmentRequests` — чтение
  * ментора: день ухода и прошлый отказ), поток, имя, прогресс и как ушёл
  * (`getStudentProgress`). «Принять» — возврат `reinstateStudent` с
  * подтверждением; «Отклонить» — с обязательной причиной. Заметки — итог с
  * именем и «уже решено» по коду отказа; поток перестал идти — заметка
- * отказа возврата, дело остаётся.
+ * отказа возврата, задача остаётся.
  */
 export const ReturnRequestTaskPlugDef = PlugDef.define({
   name: 'returnRequestTask',
   label: 'Просьба вернуться в поток',
   description:
-    'Дело «Моих задач»: ушедший просится обратно в идущий поток — принять (продолжит с того же шага) или отклонить с причиной.',
+    'Задача «Моих задач»: ушедший просится обратно в идущий поток — принять (продолжит с того же шага) или отклонить с причиной.',
   socket: TaskKindSocketDef,
   key: STREAM_TASK_KINDS.returnRequest,
   reads: [
@@ -76,14 +76,14 @@ export const ReturnRequestTaskPlugDef = PlugDef.define({
       { when: 'lastDecline', text: RETURN_DECISION_TEXTS.lastDecline },
       { when: 'progress', text: RETURN_DECISION_TEXTS.progress },
     ],
-    // Без точки в конце: её ставит «Новое дело».
+    // Без точки в конце: её ставит «Новая задача».
     notice: '{name} просится обратно в поток «{streamTitle}»',
   },
   variants: {
     approve: {
       label: '✅ Принять',
       description:
-        'Возвращает человека в поток (`reinstateStudent`): продолжит с того же шага, прогресс сохранён, ему уходит сообщение; на месте карточки — следующее дело с заметкой итога.',
+        'Возвращает человека в поток (`reinstateStudent`): продолжит с того же шага, прогресс сохранён, ему уходит сообщение; на месте карточки — следующая задача с заметкой итога.',
       hint: RETURN_DECISION_HINTS.approve,
       effect: RETURN_DECISION_TEXTS.approveEffect,
       uc: ReinstateStudentUcDef,
@@ -100,7 +100,7 @@ export const ReturnRequestTaskPlugDef = PlugDef.define({
     decline: {
       label: '❌ Отклонить',
       description:
-        'Отклоняет просьбу с причиной, которую увидит человек; попроситься снова он может. Подтверждение — ввод причины; на месте карточки — следующее дело с заметкой итога.',
+        'Отклоняет просьбу с причиной, которую увидит человек; попроситься снова он может. Подтверждение — ввод причины; на месте карточки — следующая задача с заметкой итога.',
       hint: RETURN_DECISION_HINTS.decline,
       effect: RETURN_DECISION_TEXTS.declineEffect,
       uc: DeclineReturnRequestUcDef,

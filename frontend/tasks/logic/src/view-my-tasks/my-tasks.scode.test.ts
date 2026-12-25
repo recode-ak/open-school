@@ -18,12 +18,12 @@ import {
 
 // «Мои задачи» — экран сервисного модуля: задачи и фактическую страницу
 // отдаёт `listMyTasks` (порядок и сужение страницы — правило домена, его
-// тесты); карточку дела приносит вклад владельца в место «вид дела» — здесь
+// тесты); карточку задачи приносит вклад владельца в место «вид задачи» — здесь
 // условный вклад набора (`TasksTestSet`), показ и решения вкладов потоков и
 // анкет держат их тесты кода вклада. Сервис по `take` вклада пишет «о ком»
 // (по одному чтению `getUsersByIds` и
 // `listClosedChannels` на экран) и «сколько ждёт» (календарные дни по
-// зоне места); дело, на которое вклад ответил «дела нет», не показывает и не
+// зоне места); задача, на которую вклад ответил «задачи нет», не показывает и не
 // считает; вид без вклада — карточка `other` с днями от открытия задачи.
 // Тексты — снимки примеров.
 
@@ -48,7 +48,7 @@ const dataOf = (screen: Opened) =>
 
 const cardOf = (screen: Opened) => dataOf(screen).card;
 
-/** Дело страницы — `caseId` показа вклада; дел нет или `other` — его вид. */
+/** Задача страницы — `caseId` показа вклада; задач нет или `other` — её вид. */
 const shownCase = (screen: Opened) => {
   const card = cardOf(screen);
   return card?.kind === 'case'
@@ -59,7 +59,7 @@ const shownCase = (screen: Opened) => {
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-/** Три дела об Алии, Бауыржане и Алии; ждут с `SINCE`; профили есть у обоих. */
+/** Три задачи об Алии, Бауыржане и Алии; ждут с `SINCE`; профили есть у обоих. */
 const threeCases = () =>
   new TasksWorld()
     .withCase(1, { who: ALIYA, since: SINCE })
@@ -69,7 +69,7 @@ const threeCases = () =>
     .withPerson(BAUYRZHAN);
 
 describe('«Мои задачи» — открытие', () => {
-  test('дел нет — число 0, страница 0, карточки нет; люди и закрытые лички не читаются', async () => {
+  test('задач нет — число 0, страница 0, карточки нет; люди и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().kit();
 
     const screen = await open(kit);
@@ -85,7 +85,7 @@ describe('«Мои задачи» — открытие', () => {
     expect(screen.view().data).toMatchObject({ total: 3, page: 2 });
   });
 
-  test('дело вида с вкладом — показ вклада с refs задачи, о ком и сколько ждёт; профили — одним чтением', async () => {
+  test('задача вида с вкладом — показ вклада с refs задачи, о ком и сколько ждёт; профили — одним чтением', async () => {
     const kit = threeCases().kit();
 
     const screen = await open(kit, 1);
@@ -122,7 +122,7 @@ describe('«Мои задачи» — открытие', () => {
     ]);
   });
 
-  test('два дела одного вида — два дела, у каждого свой показ', async () => {
+  test('две задачи одного вида — две задачи, у каждой свой показ', async () => {
     const screen = await open(threeCases().kit(), 2);
 
     expect(dataOf(screen).total).toBe(3);
@@ -130,12 +130,12 @@ describe('«Мои задачи» — открытие', () => {
   });
 });
 
-describe('«Мои задачи» — о ком дело', () => {
+describe('«Мои задачи» — о ком задача', () => {
   test.each([
     { who: ALIYA, page: 0, directClosed: false },
     { who: BAUYRZHAN, page: 1, directClosed: true },
   ])(
-    'личный чат закрыт только у второго из двух: дело о человеке $who.name — directClosed $directClosed',
+    'личный чат закрыт только у второго из двух: задача о человеке $who.name — directClosed $directClosed',
     async ({ who, page, directClosed }) => {
       const kit = threeCases().withClosedChannel(BAUYRZHAN).kit();
 
@@ -201,7 +201,7 @@ describe('«Мои задачи» — о ком дело', () => {
     expect(cardOf(screen)).not.toHaveProperty('about.person');
   });
 
-  test('дело о себе (без who и since) — ни о ком, ни сколько ждёт; люди и закрытые лички не читаются', async () => {
+  test('задача о себе (без who и since) — ни о ком, ни сколько ждёт; люди и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().withCase(1).withPerson(ALIYA).kit();
 
     const screen = await open(kit);
@@ -252,8 +252,8 @@ describe('«Мои задачи» — дни ожидания по зоне ме
   });
 });
 
-describe('«Мои задачи» — вклад ответил «дела нет»', () => {
-  // Дело у владельца уже не ждёт (решено этим или чужим нажатием, анкета не в
+describe('«Мои задачи» — вклад ответил «задачи нет»', () => {
+  // Задача у владельца уже не ждёт (решена этим или чужим нажатием, анкета не в
   // работе), а задачу ещё не закрыла реакция владельца: экран её не
   // показывает и не считает — на её месте соседняя.
   test.each([
@@ -285,7 +285,7 @@ describe('«Мои задачи» — вклад ответил «дела не�
       expected: { total: 1, page: 0, shown: caseTask(3).key },
     },
     {
-      when: 'единственное — дел нет',
+      when: 'единственная — задач нет',
       world: new TasksWorld().withCase(1, { gone: true }),
       page: 0,
       expected: { total: 0, page: 0, shown: undefined },
@@ -322,13 +322,13 @@ describe('«Мои задачи» — вида нет среди вкладов 
 describe('«Мои задачи» — какие действия видны', () => {
   test.each([
     {
-      when: 'дел нет',
+      when: 'задач нет',
       world: new TasksWorld(),
       page: 0,
       names: ['mainMenu'],
     },
     {
-      when: 'дело без вклада — без вариантов и профиля',
+      when: 'задача без вклада — без вариантов и профиля',
       world: new TasksWorld().withTask({ ...caseTask(1), kind: 'wish.other' }),
       page: 0,
       names: ['mainMenu'],
@@ -358,7 +358,7 @@ describe('«Мои задачи» — какие действия видны', (
       names: ['mainMenu', 'testCase.open'],
     },
     {
-      when: 'дело о себе — без «Профиля»',
+      when: 'задача о себе — без «Профиля»',
       world: new TasksWorld().withCase(1).withPerson(ALIYA),
       page: 0,
       names: ['mainMenu', 'testCase.open'],
@@ -383,7 +383,7 @@ describe('«Мои задачи» — двери', () => {
   });
 });
 
-describe('«Мои задачи» — по ссылке «▶️ К задаче» (вид и ключ дела)', () => {
+describe('«Мои задачи» — по ссылке «▶️ К задаче» (вид и ключ задачи)', () => {
   const openAt = (kit: RuntimeKit, params: { kind?: string; key?: string }) =>
     kit.runtime.open(
       MyTasksScreenDef.at(params),
@@ -391,7 +391,7 @@ describe('«Мои задачи» — по ссылке «▶️ К задаче
     );
   const third = caseTask(3);
 
-  test('С-10. своё открытое дело — первое чтение с делом, его карточка на его странице, счёт прежний', async () => {
+  test('С-10. своя открытая задача — первое чтение с задачей, её карточка на её странице, счёт прежний', async () => {
     const kit = threeCases().kit();
 
     const screen = await openAt(kit, { kind: TEST_CASE_KIND, key: third.key });
@@ -404,7 +404,7 @@ describe('«Мои задачи» — по ссылке «▶️ К задаче
     expect(shownCase(screen)).toBe(third.key);
   });
 
-  test('С-11. дело найдено, вклад ответил «дела нет» — соседняя карточка, ушедшее не в счёте', async () => {
+  test('С-11. задача найдена, вклад ответил «задачи нет» — соседняя карточка, ушедшее не в счёте', async () => {
     const kit = new TasksWorld()
       .withCase(1)
       .withCase(2, { gone: true })
@@ -424,7 +424,7 @@ describe('«Мои задачи» — по ссылке «▶️ К задаче
     { only: 'вид', params: { kind: TEST_CASE_KIND } },
     { only: 'ключ', params: { key: caseTask(3).key } },
   ])(
-    'С-12. только $only — как без ключа: дело в чтение не идёт',
+    'С-12. только $only — как без ключа: задача в чтение не идёт',
     async ({ params }) => {
       const kit = threeCases().kit();
 
@@ -435,7 +435,7 @@ describe('«Мои задачи» — по ссылке «▶️ К задаче
     },
   );
 
-  test('С-13. дело не найдено (закрыто или чужое) — первая карточка', async () => {
+  test('С-13. задача не найдена (закрыта или чужая) — первая карточка', async () => {
     const screen = await openAt(threeCases().kit(), {
       kind: TEST_CASE_KIND,
       key: caseTask(9).key,
@@ -445,7 +445,7 @@ describe('«Мои задачи» — по ссылке «▶️ К задаче
     expect(shownCase(screen)).toBe(caseTask(1).key);
   });
 
-  test('С-13. дело не найдено и дел нет — «Ничего не ждёт»', async () => {
+  test('С-13. задача не найдена и задач нет — «Ничего не ждёт»', async () => {
     const screen = await openAt(new TasksWorld().kit(), {
       kind: TEST_CASE_KIND,
       key: third.key,

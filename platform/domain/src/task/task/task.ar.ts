@@ -28,7 +28,7 @@ export const TaskArDef = AggregateDef.define({
   name: 'task',
   label: 'Задача',
   description:
-    'Дело, которое ждёт исполнителя: открывается и закрывается командами модуля-владельца, исполнитель видит свои открытые.',
+    'Задача, которая ждёт исполнителя: открывается и закрывается командами модуля-владельца, исполнитель видит свои открытые.',
   state: TaskState,
   statuses: {
     open: { label: 'Открыта' },
@@ -50,9 +50,9 @@ export const TaskArDef = AggregateDef.define({
 type TaskEvent = EventsOf<typeof TaskArDef>;
 
 /**
- * Агрегат задачи: конверт дела модуля-владельца для одного исполнителя.
- * Ошибок нет — модуль задач только хранит и отдаёт дела. События — «дело
- * открыто» новой задачи, если открытие не тихое, напоминания утренней
+ * Агрегат задачи: конверт задачи модуля-владельца для одного исполнителя.
+ * Ошибок нет — модуль задач только хранит и отдаёт задачи. События — «задача
+ * открыта» новой задачи, если открытие не тихое, напоминания утренней
  * сводки (`remind`, `announceReminders`) и «срок вышел» (`expire`). Правило
  * «пора напомнить» — `reminderDue`.
  */
@@ -98,7 +98,7 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
     return this.state.executorId;
   }
 
-  /** Ключ дела у владельца. */
+  /** Ключ задачи у владельца. */
   get key(): string {
     return this.state.key;
   }
@@ -113,12 +113,12 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
     return this.state.kind === kind;
   }
 
-  /** Это дело вида `kind` с ключом `key` у владельца. */
+  /** Эта задача вида `kind` с ключом `key` у владельца. */
   isFor(kind: string, key: string): boolean {
     return this.state.kind === kind && this.state.key === key;
   }
 
-  /** То же дело у владельца (вид и ключ), у любого исполнителя. */
+  /** Та же задача у владельца (вид и ключ), у любого исполнителя. */
   isSameCase(other: TaskAr): boolean {
     return this.isFor(other.state.kind, other.state.key);
   }
@@ -147,17 +147,17 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
     return remindedAt !== undefined && remindedAt > at;
   }
 
-  /** Наступил ли срок дела к `at` (граница включительно); срока нет — не наступит. */
+  /** Наступил ли срок задачи к `at` (граница включительно); срока нет — не наступит. */
   isExpired(at: Timestamp): boolean {
     const { expiresAt } = this.state;
     return expiresAt !== undefined && at >= expiresAt;
   }
 
   /**
-   * Пора ли напомнить исполнителю о деле в `at`. Закрытое и истёкшее — нет.
-   * Дело со сроком — один раз, когда до срока `REMIND_DEADLINE_DAYS` дней
-   * или меньше (дни — вверх, как остаток окна отзывов). Дело без срока —
-   * через `REMIND_FIRST_AFTER_DAYS` суток от момента дела, дальше — через
+   * Пора ли напомнить исполнителю о задаче в `at`. Закрытая и истёкшая — нет.
+   * Задача со сроком — один раз, когда до срока `REMIND_DEADLINE_DAYS` дней
+   * или меньше (дни — вверх, как остаток окна отзывов). Задача без срока —
+   * через `REMIND_FIRST_AFTER_DAYS` суток от момента задачи, дальше — через
    * `REMIND_REPEAT_AFTER_DAYS` от прошлого напоминания, с запасом
    * `REMIND_SLACK_MS` на время прогона. Пауза исполнителя —
    * не здесь, а в сводке (`TaskReminders`).
@@ -193,7 +193,7 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
 
   /**
    * Новые идентификаторы и срок владельца у открытой задачи; момент открытия
-   * не двигается — возраст дела от первого появления (Р-1). Те же `refs` и
+   * не двигается — возраст задачи от первого появления (Р-1). Те же `refs` и
    * срок — `'unchanged'` без записи: суточная сверка не переписывает задачи.
    * Закрытая — без изменений (Р-2).
    */
@@ -227,7 +227,7 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
 
   /**
    * Закрыть с исходом. Закрытая — повтор без изменений и без отказа (Р-3):
-   * дело могли закрыть дважды — решение и сверка.
+   * задача могли закрыть дважды — решение и сверка.
    */
   close(outcome: TaskOutcome, at: Timestamp): Result<void, never> {
     return this.transition('close', at, (draft) => {
@@ -238,8 +238,8 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
   }
 
   /**
-   * Срок дела вышел — закрыть исходом `expired` и событие `expired` с
-   * конвертом дела: сообщение о закрытии решает владелец. Срок не наступил,
+   * Срок задачи вышел — закрыть исходом `expired` и событие `expired` с
+   * конвертом задачи: сообщение о закрытии решает владелец. Срок не наступил,
    * срока нет или задача уже закрыта — `'unchanged'` без записи и события.
    */
   expire(at: Timestamp): Result<'expired' | 'unchanged', never> {
@@ -257,8 +257,8 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
   }
 
   /**
-   * Напомнили исполнителю о деле в `at`: отметка `remindedAt` и событие
-   * `reminded`; `first` — по эпизоду дела раньше не напоминали никому
+   * Напомнили исполнителю о задаче в `at`: отметка `remindedAt` и событие
+   * `reminded`; `first` — по эпизоду задачи раньше не напоминали никому
    * (решает `TaskReminders`).
    */
   remind(at: Timestamp, first: boolean): Result<void, never> {

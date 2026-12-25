@@ -15,9 +15,9 @@ import { campaign, DAY, IDS, T0 } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { SyncReviewTasksJob } from './sync-review-tasks.job';
 
-// Т3 Ф6 П-8: сверка дел окон отзывов — живые окна сверяет `syncTasks` по
+// Т3 Ф6 П-8: сверка задач окон отзывов — живые окна сверяет `syncTasks` по
 // виду: ментору — пока не написал, субъекту — пока не написал всем; момент —
-// открытие окна, срок — конец окна. Дела истёкших окон закрывает «истекло»
+// открытие окна, срок — конец окна. Задачи истёкших окон закрывает «истекло»
 // задание сводки модуля задач (п2 Ф1), не сверка. Конверты —
 // `ReviewCampaignTasks`.
 
@@ -78,7 +78,7 @@ const expired = (daysAgo: number, over: Partial<ReviewCampaignState> = {}) =>
   });
 
 describe('SyncReviewTasksJob — живые окна', () => {
-  it('ментор не писал, субъект 1 из 2 — оба дела, since — открытие окна', async () => {
+  it('ментор не писал, субъект 1 из 2 — обе задачи, since — открытие окна', async () => {
     campaigns.seed(live);
     reviews.seed(
       ...factReviews(
@@ -118,7 +118,7 @@ describe('SyncReviewTasksJob — живые окна', () => {
     );
   });
 
-  it('ментор написал — дела ментора нет; субъект написал всем — дела субъекта нет', async () => {
+  it('ментор написал — задачи ментора нет; субъект написал всем — задачи субъекта нет', async () => {
     campaigns.seed(live);
     reviews.seed(
       ...factReviews(

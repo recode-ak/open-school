@@ -6,7 +6,7 @@ import { GroupParticipantErrors } from '../group-participant.errors';
 import { GroupParticipantPolicy } from '../group-participant.policy';
 
 /**
- * Участник без основания для карточки дела организатора: человек, момент
+ * Участник без основания для карточки задачи организатора: человек, момент
  * входа и решение по нему. Видят те, кто вправе решать (`canDecide`). Записи
  * участника нет — `NOT_FOUND`.
  */
@@ -14,7 +14,7 @@ export const GetGroupOutsiderUcDef = UseCaseDef.define({
   name: 'getGroupOutsider',
   label: 'Участник без основания',
   description:
-    'Вход участника в группу без основания и решение по нему — для карточки дела организатора.',
+    'Вход участника в группу без основания и решение по нему — для карточки задачи организатора.',
   type: 'query',
   aggregate: GroupParticipantArDef,
   callers: ['user'],

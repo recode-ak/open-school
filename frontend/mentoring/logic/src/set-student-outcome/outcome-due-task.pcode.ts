@@ -21,10 +21,10 @@ type Plug = typeof OutcomeDueTaskPlugDef;
 const NO_NAME = 'Студент';
 
 /**
- * Код дела ментора «Пора поставить итог» в «Моих задачах»: `refs` задачи — по
+ * Код задачи ментора «Пора поставить итог» в «Моих задачах»: `refs` задачи — по
  * схеме вида; запись — одно чтение прогресса (`getStudentProgress`): ждёт
  * итога в потоке задачи — показ; не ждёт, запись другого потока, отказ «нет
- * записи», «не этому» или «гость» — дела нет; прочий отказ и отказ
+ * записи», «не этому» или «гость» — задачи нет; прочий отказ и отказ
  * `getStream` — бросок: экран задач отказывает целиком. Имя студента — одно
  * `getUsersByIds` (нет или отказ — «Студент»). О ком — студент, с какого
  * момента — поздняя отметка шага (`awaitsOutcomeSince`; нет — без «Ждёт»).
@@ -33,7 +33,7 @@ const NO_NAME = 'Студент';
  * @see ./outcome-due-task.pcode.test.ts
  */
 export class OutcomeDueTaskPlugCode extends PlugCode<Plug> {
-  /** Отказы чтения записи, при которых дела нет — не дефект. */
+  /** Отказы чтения записи, при которых задачи нет — не дефект. */
   private static readonly NO_CASE: readonly string[] = [
     StudentErrors.NOT_FOUND.code,
     CoreErrors.ACCESS_DENIED.code,

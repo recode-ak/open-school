@@ -17,12 +17,12 @@ import { GroupParticipantId } from '../group-participant-id';
 type Def = typeof CancelOutsiderTasksErDef;
 
 /**
- * Участник без основания вышел или зачислен — дело уходит у всех организаторов:
- * `closeTasks` с исходом «снято». Ключ дела — id участника, он выводится из
+ * Участник без основания вышел или зачислен — задача уходит у всех организаторов:
+ * `closeTasks` с исходом «снято». Ключ задачи — id участника, он выводится из
  * `userId` (у событий студента id участника нет) так же, как в
  * `AcceptOutsiderLeaveUc`. Основания не проверяем: зачисление всегда даёт
  * основание «учится», выход снимает вход; повтор закрытия ничего не меняет.
- * Отказ модуля задач — ответ реакции (лог), дело закроет сверка.
+ * Отказ модуля задач — ответ реакции (лог), задача закроет сверка.
  */
 export class CancelOutsiderTasksEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {

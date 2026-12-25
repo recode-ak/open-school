@@ -53,7 +53,7 @@ const close = () =>
   ).handle({ kind: KIND, key: KEY, outcome: 'done' }, SYSTEM, TEST_TRACE);
 
 describe('CloseTasksUc', () => {
-  it('задачи дела закрыты у всех исполнителей; чужое дело не тронуто', async () => {
+  it('задачи повода закрыты у всех исполнителей; чужая задача не тронута', async () => {
     tasks.seed(
       row(testUuid(1)),
       row(testUuid(2), { executorId: testUuid(51) }),

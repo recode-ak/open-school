@@ -22,7 +22,7 @@ export const SurveyProcessDef = ProcessDef.define({
     started: {
       label: 'Получает анкету',
       description:
-        'Программа открывает анкету, как только человек захотел на курс, и заводит ему дело «Завершить анкету».',
+        'Программа открывает анкету, как только человек захотел на курс, и заводит ему задачу «Завершить анкету».',
       who: ['program'],
       operations: [StartQuestionnaireUcDef, OpenQuestionnaireTaskErDef],
       next: [{ when: 'анкета открыта', to: 'answering' }],

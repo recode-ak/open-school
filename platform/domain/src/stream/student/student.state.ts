@@ -51,7 +51,7 @@ export const StepRecordVo = v.pipe(
 
 /**
  * Вид отметки простоя: студенту или ментору сообщено в этот простой. По
- * отметке обход не сообщает второй раз, а дело простоя «ждёт» (`StudentAr`).
+ * отметке обход не сообщает второй раз, а задача простоя «ждёт» (`StudentAr`).
  */
 export const StudentNoticeKind = F.picklist(
   ['inactivity_warn_student', 'inactivity_warn_mentor'],

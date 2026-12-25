@@ -12,8 +12,8 @@ import * as v from 'valibot';
 type Note = typeof WaitNoticedNotificationDef;
 
 /**
- * Код `waitNoticed` на напоминание ментору о деле записи
- * (`task.task.reminded`): чего ждёт — по виду дела
+ * Код `waitNoticed` на напоминание ментору о задаче записи
+ * (`task.task.reminded`): чего ждёт — по виду задачи
  * (`STREAM_WAIT_TASK_KINDS`), первое ли напоминание — из payload; сутки —
  * `getStudentWait` своей записи от имени человека (уже не ждёт — отказ,
  * вести нет); название потока — от его имени (отказ — без названия: весть
@@ -23,10 +23,10 @@ export class WaitNoticedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
     const { kind, first } = payload;
     const what = STREAM_WAIT_TASK_KINDS[kind];
-    // Получатель есть только у дел записи этих видов (`listCaseWaiters`);
+    // Получатель есть только у задач записи этих видов (`listCaseWaiters`);
     // иначе — дефект.
     if (what === undefined) {
-      throw new Error(`waitNoticed: вид дела ${kind} — не ожидание записи`);
+      throw new Error(`waitNoticed: вид задачи ${kind} — не ожидание записи`);
     }
     const { studentId, streamId } = v.parse(
       StreamTaskRefs.enrollmentRequest,

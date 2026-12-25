@@ -13,7 +13,7 @@ export const PEER_REVIEW_TASK_KINDS = {
   subjectReviews: 'peer-review.subjectReviews',
 } as const;
 
-/** `refs` дела окна отзывов: окно, поток и субъект окна. */
+/** `refs` задачи окна отзывов: окно, поток и субъект окна. */
 const CampaignTaskRefs = v.object({
   campaignId: F.uuid('кампании отзывов'),
   streamId: F.uuid('потока — скоупа окна'),

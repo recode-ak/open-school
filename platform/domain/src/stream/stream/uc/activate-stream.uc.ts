@@ -8,7 +8,7 @@ import { StreamPolicy } from '../stream.policy';
 /**
  * Запуск потока: набор → идёт. Первый шаг студентам выдаёт прикладной слой
  * после записи потока (мост к legacy-студентам). Событие `launched` —
- * повод сообщения студентам и закрытия дела «пора запустить».
+ * повод сообщения студентам и закрытия задачи «пора запустить».
  */
 export const ActivateStreamUcDef = UseCaseDef.define({
   name: 'activateStream',

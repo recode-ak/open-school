@@ -19,11 +19,11 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof OpenOutcomeDueTaskErDef;
 
 /**
- * Дело «Пора поставить итог» ментору потока: `openTasks` с конвертом
+ * Задача «Пора поставить итог» ментору потока: `openTasks` с конвертом
  * `OutcomeDueTask` (тем же, что у сверки). Студент прошёл программу
  * (`programFinished`) — громко. Ментор вернул студента (`reinstated`) — только
  * если запись ждёт итога по снимку потока (`StudentProgressDqs`), тихо:
- * вернул он сам. Потока нет — дела нет (сверка его тоже не заведёт),
+ * вернул он сам. Потока нет — задачи нет (сверка её тоже не заведёт),
  * предупреждение в лог. Отказ модуля задач — ответ реакции (лог), остаток
  * заведёт сверка.
  */
@@ -43,7 +43,7 @@ export class OpenOutcomeDueTaskEr extends ReactionFromDef<Def, StreamDeps> {
     if (!stream) {
       this.resolve.app.logger.warn(
         this.def.name,
-        'Поток записи не найден — дела нет',
+        'Поток записи не найден — задачи нет',
         { streamId, studentId },
       );
       return ok();

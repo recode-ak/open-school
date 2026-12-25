@@ -33,7 +33,7 @@ export type PriorIdle = {
   readonly chain: PriorChain;
 };
 
-/** Что пришлёт прежний обход: дела и записи — по именам правила `v0.28.0`. */
+/** Что пришлёт прежний обход: задачи и записи — по именам правила `v0.28.0`. */
 export type PriorSend =
   | 'stalled'
   | 'idle'

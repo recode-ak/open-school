@@ -45,23 +45,23 @@ import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
-// Снимки карточки каждого вида дела «📋 Мои задачи»: настоящий код экрана
+// Снимки карточки каждого вида задачи «📋 Мои задачи»: настоящий код экрана
 // задач и код вклада вида в наборе бота, подставлен только домен (ответы UC);
 // печать — как в Telegram (`TelegramSnapshotRenderer`): текст целиком и ряды
 // кнопок. Изменение вёрстки карточки вклада видно в diff этого снимка.
 // Случаи вида: «всё заполнено» и, где строка показа может опустеть после
 // подстановки или вариант бывает скрыт, — «минимум»; ветки текстов Def
-// вклада — каждая хотя бы одним случаем. Ветки показа («дела
+// вклада — каждая хотя бы одним случаем. Ветки показа («задачи
 // нет», отказы чтений, решения) держат тесты кода вкладов
-// `*-task.pcode.test.ts`; вёрстку сервиса на условном деле (листание, «✉️»,
+// `*-task.pcode.test.ts`; вёрстку сервиса на условной задаче (листание, «✉️»,
 // «Ждёт» сегодня) — снимок превью `myTasks`. Полнота: у каждого вклада места
-// «вид дела» набора есть случай. Часы заморожены: «⏳ Ждёт» считает дни от
+// «вид задачи» набора есть случай. Часы заморожены: «⏳ Ждёт» считает дни от
 // «сейчас».
-// «📋 Новое дело» тех же случаев — настоящий уведомитель приложения бота
-// (`UiNotifier`) на событии открытия дела: вклад грузится хозяином
+// «📋 Новая задача» тех же случаев — настоящий уведомитель приложения бота
+// (`UiNotifier`) на событии открытия задачи: вклад грузится хозяином
 // «уведомление» (данные бывают другими, чем на экране), строка — `notice`
 // вклада; примеры `newCase` в превью — только условный вклад. Анкета
-// (`questionnaire.complete`) на живом пути «Нового дела» не даёт — дело о
+// (`questionnaire.complete`) на живом пути «Новой задачи» не даёт — задача о
 // собственном действии (Е-8, `tasks.e2e.test.ts`); её снимок — запасная
 // строка «что случилось» на случай, если вклад станет громким.
 
@@ -152,7 +152,7 @@ const subjectOf = (uuid: string) => ({
   },
 });
 
-/** Случай снимка: дело вида `kind` у `viewer`, ответы чтений вклада — `answer`. */
+/** Случай снимка: задача вида `kind` у `viewer`, ответы чтений вклада — `answer`. */
 type CardCase = {
   readonly kind: string;
   readonly name: string;
@@ -308,7 +308,7 @@ const idleOf = (
 });
 
 /**
- * Простой дела конца паузы, остаток 23 из 30: `extend` — пауза по 14 дек.
+ * Простой задачи конца паузы, остаток 23 из 30: `extend` — пауза по 14 дек.
  * кончилась сроком, сегодня (15 дек.) день после; `new` — пауза по 12 дек.,
  * день после прошёл.
  */
@@ -355,7 +355,7 @@ const GROUP_REFS = { participantId: PARTICIPANT, userId: GROUP_USER } as const;
 
 /**
  * Простой записи у ментора — ответ `getStudentIdle` без шага и отметки
- * студента: дело ждёт с отметки ментору (`idleCase` домена — отметка есть,
+ * студента: задача ждёт с отметки ментору (`idleCase` домена — отметка есть,
  * «Напомнить позже» нет или его срок вышел и отметка новее решения).
  */
 const menteeIdleOf = (
@@ -373,7 +373,7 @@ const menteeIdleOf = (
 });
 
 /**
- * Простой после паузы по 11 дек.: 3 дня до неё и 2 после, дело студента
+ * Простой после паузы по 11 дек.: 3 дня до неё и 2 после, задача студента
  * «Пауза закончилась» — с 12 дек., ментору — сегодня; паузы в потоке — одна.
  */
 const AFTER_PAUSE_IDLE: Partial<OutputOf<typeof GetStudentIdleUcDef>> = {
@@ -486,7 +486,7 @@ const campaignOf = (
   ...fate,
 });
 
-/** Окончания учёбы, кроме «модуль пройден» и окна до снимка: случаи обоих дел отзывов. */
+/** Окончания учёбы, кроме «модуль пройден» и окна до снимка: случаи обеих задач отзывов. */
 const FATE_ENDINGS: readonly {
   readonly name: string;
   readonly fate: Partial<MyCampaignCard>;
@@ -583,7 +583,7 @@ const CASES: readonly CardCase[] = [
     viewer: STUDENT,
     refs: STUDY_REFS,
     answer: (kit) => {
-      // Пауза не бралась (остаток 30 из 30); прогноз — как у дела ментора.
+      // Пауза не бралась (остаток 30 из 30); прогноз — как у задачи ментора.
       reply(
         kit,
         GetStudentIdleUcDef,
@@ -680,7 +680,7 @@ const CASES: readonly CardCase[] = [
     refs: STUDY_REFS,
     answer: (kit) => {
       // Ветки пояснения и строки о менторе, которых нет в других случаях:
-      // `offer: none` у конца паузы и прогноза дела ментору нет.
+      // `offer: none` у конца паузы и прогноза задачи ментору нет.
       reply(
         kit,
         GetStudentIdleUcDef,
@@ -772,7 +772,7 @@ const CASES: readonly CardCase[] = [
   },
   {
     kind: STREAM_TASK_KINDS.studentIdle,
-    name: 'после паузы: была пауза, паузы в потоке, дело студента «Пауза закончилась», прогноз',
+    name: 'после паузы: была пауза, паузы в потоке, задача студента «Пауза закончилась», прогноз',
     viewer: MENTOR,
     refs: STUDY_REFS,
     answer: (kit) => {
@@ -790,7 +790,7 @@ const CASES: readonly CardCase[] = [
       reply(
         kit,
         GetStudentIdleUcDef,
-        // Дело ментору — 14 дек. (2 дня после паузы), «Напомнить позже» на день
+        // Задача ментору — 14 дек. (2 дня после паузы), «Напомнить позже» на день
         // тем же днём, напоминание — обход 15 дек.
         menteeIdleOf({
           ...AFTER_PAUSE_IDLE,
@@ -992,7 +992,7 @@ const CASES: readonly CardCase[] = [
       reply(kit, GetStreamUcDef, STREAM_VIEW);
     },
   },
-  // Прочие окончания учёбы — ветки первой строки обоих дел отзывов.
+  // Прочие окончания учёбы — ветки первой строки обеих задач отзывов.
   ...FATE_ENDINGS.flatMap(({ name, fate }): CardCase[] => [
     {
       kind: PEER_REVIEW_TASK_KINDS.mentorReview,
@@ -1056,8 +1056,8 @@ const CASES: readonly CardCase[] = [
 const renderer = new TelegramSnapshotRenderer(OpenSchoolBotViews.ofSet());
 
 /**
- * Ключ дела у владельца — один id (`refs` первым полем), как в домене: адрес
- * «Моих задач» в ссылке «Нового дела» держит ключ до 100 знаков.
+ * Ключ задачи у владельца — один id (`refs` первым полем), как в домене: адрес
+ * «Моих задач» в ссылке «Новой задачи» держит ключ до 100 знаков.
  */
 const keyOf = (card: CardCase): string => Object.values(card.refs)[0] ?? '';
 
@@ -1172,7 +1172,7 @@ const notifiedOn = async (
 ): Promise<string> => (await deliveredOn(kit, envelope)).text;
 
 /**
- * «📋 Новое дело» случая: событие открытия дела у исполнителя `viewer`,
+ * «📋 Новая задача» случая: событие открытия задачи у исполнителя `viewer`,
  * ответы чтений вклада — те же, что у карточки.
  */
 const noticeOf = async (card: CardCase): Promise<string> => {
@@ -1191,7 +1191,7 @@ const noticeOf = async (card: CardCase): Promise<string> => {
 
 // — утренняя сводка SC-1 (ментор): заявка, итог, отзыв —
 // Время явное, а не от NOW, и по правилу «пора» домена (`TaskAr.reminderDue`):
-// в 09:00 19 дек. сводка включает все три дела. Заявка и итог ждут больше
+// в 09:00 19 дек. сводка включает все три задачи. Заявка и итог ждут больше
 // 3 сут без часа запаса (3 сут 22 ч и 3 сут 1 ч), окну отзывов до конца ровно
 // 2 сут (срок задачи — конец окна, 21 дек. 09:00 по школе; напоминание со
 // сроком). «ждёт N дн.» — календарные дни по школе (UTC+5) от since вклада;
@@ -1212,7 +1212,7 @@ const SC1_AWAITS_SINCE = Date.UTC(2026, 11, 16, 3);
 const SC1_WINDOW_OPENED = Date.UTC(2026, 11, 14, 4);
 const SC1_WINDOW_ENDS = Date.UTC(2026, 11, 21, 4);
 
-/** Дело сводки до ключа и id задачи. */
+/** Задача сводки до ключа и id задачи. */
 type Sc1Task = {
   readonly kind: string;
   readonly refs: Readonly<Record<string, string>>;
@@ -1318,7 +1318,7 @@ const answerSc1 = (kit: RuntimeKit) => {
 type Sc1TaskView = (typeof SC1_TASKS)[number];
 
 /**
- * Сводка исполнителю `executorId` по делам `tasks` события в 09:00 19 дек.;
+ * Сводка исполнителю `executorId` по задачам `tasks` события в 09:00 19 дек.;
  * всего открытых — `total`, чтения вкладов — `answer`.
  */
 const reminderOf = async (
@@ -1350,7 +1350,7 @@ const reminderOf = async (
 
 // — сводка студенту SC-6 и организатору SC-3 —
 
-/** Дело студента Ивана: отзыв ментору, то же окно, что у ментора в SC-1. */
+/** Задача студента Ивана: отзыв ментору, то же окно, что у ментора в SC-1. */
 const SC6_TASK: Sc1TaskView = {
   taskId: '00000000-0000-4000-8000-0000000f0906',
   kind: PEER_REVIEW_TASK_KINDS.subjectReviews,
@@ -1396,7 +1396,7 @@ const answerSc3 = (kit: RuntimeKit) => {
   replyPeople(kit, [personOf(GROUP_USER, 'Айгерим Сериккызы', 'aigerim')]);
 };
 
-describe('снимки карточек видов дела «Моих задач»', () => {
+describe('снимки карточек видов задачи «Моих задач»', () => {
   for (const card of CASES) {
     test(`${card.kind} ${card.name}`, async () => {
       expect(await cardOf(card)).toMatchSnapshot();
@@ -1404,7 +1404,7 @@ describe('снимки карточек видов дела «Моих зада�
   }
 });
 
-describe('снимки «📋 Новое дело» видов дела', () => {
+describe('снимки «📋 Новая задача» видов задачи', () => {
   for (const card of CASES) {
     test(`${card.kind} ${card.name}`, async () => {
       expect(await noticeOf(card)).toMatchSnapshot();
@@ -1413,7 +1413,7 @@ describe('снимки «📋 Новое дело» видов дела', () => 
 });
 
 describe('полнота снимков карточек', () => {
-  test('у каждого вклада места «вид дела» набора — случай снимка', () => {
+  test('у каждого вклада места «вид задачи» набора — случай снимка', () => {
     const kinds = OpenSchoolUiSetDef.plugsOf(MyTasksScreenDef).map(
       (plug) => plug.key,
     );
@@ -1423,11 +1423,11 @@ describe('полнота снимков карточек', () => {
 });
 
 describe('снимки утренней сводки «📋 Ждут тебя» (SC-1, SC-2)', () => {
-  test('три дела ментора: отзыв, заявка, итог — по давности', async () => {
+  test('три задачи ментора: отзыв, заявка, итог — по давности', async () => {
     expect(await reminderOf(SC1_TASKS)).toMatchSnapshot();
   });
 
-  test('одно дело — заявка, ссылка на это дело', async () => {
+  test('одна задача — заявка, ссылка на эту задачу', async () => {
     expect(await reminderOf(SC1_TASKS.slice(1, 2))).toMatchSnapshot();
   });
 });
@@ -1456,7 +1456,7 @@ describe('снимки утренней сводки студенту и орг�
 
 // Весть ждущему (SC-4) и закрытие окна отзывов (SC-6, шаг 3) — на настоящем
 // уведомителе: события модуля задач (`reminded`, `expired`), получатели —
-// query владельца дела (`listCaseWaiters`, `listWindowMissers`), данные —
+// query владельца задачи (`listCaseWaiters`, `listWindowMissers`), данные —
 // чтения от имени получателя; текст — образец spec.
 describe('снимки вестей утра: ждущему и о закрытом окне (SC-4, SC-6)', () => {
   const SUBJECT = '00000000-0000-4000-8000-0000000a0904';
@@ -1467,7 +1467,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
   const callsOf = (kit: RuntimeKit, uc: string) =>
     kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-  /** Дело окна исполнителя закрыто «истекло». */
+  /** Задача окна исполнителя закрыта «истекло». */
   const expiredOf = (kind: string, executorId: string) =>
     envelopeOf(TaskEvents.expired, {
       kind,
@@ -1476,7 +1476,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
       executorId,
     });
 
-  /** Окно отзывов: не написали оба — получатель по исполнителю дела. */
+  /** Окно отзывов: не написали оба — получатель по исполнителю задачи. */
   const windowKit = () => {
     const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
     kit.ucs.answer(ListWindowMissersUcDef, ({ input }) =>
@@ -1535,7 +1535,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
     expect(note.text).toMatchSnapshot();
   });
 
-  test('SC-6: ментор и студент одного окна не написали, дела истекли в одном прогоне — оба сообщения, отказов в логе нет', async () => {
+  test('SC-6: ментор и студент одного окна не написали, задачи истекли в одном прогоне — оба сообщения, отказов в логе нет', async () => {
     const kit = windowKit();
 
     const notes = await deliveriesOn(
@@ -1552,7 +1552,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
     );
   });
 
-  test('чужой вид дела истёк — получателей нет: ни сообщения, ни отказа', async () => {
+  test('чужой вид задачи истёк — получателей нет: ни сообщения, ни отказа', async () => {
     const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
     reply(kit, ListWindowMissersUcDef, []);
 

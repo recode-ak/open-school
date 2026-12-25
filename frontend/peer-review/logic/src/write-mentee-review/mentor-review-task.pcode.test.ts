@@ -21,15 +21,15 @@ import {
 } from '../peer-review-campaigns.test-kit';
 import { peerReviewCodes } from '../peer-review-codes';
 
-// Дело ментора «Отзыв о подопечном» в «Моих задачах» (вклад отзывов в место
-// «вид дела»): показ — своё живое окно из `getMyCampaigns` (по потоку
+// Задача ментора «Отзыв о подопечном» в «Моих задачах» (вклад отзывов в место
+// «вид задачи»): показ — своё живое окно из `getMyCampaigns` (по потоку
 // задачи), название потока и имя подопечного; «о ком» — подопечный, «⏳
-// Ждёт» нет. Чем кончилась учёба — снимок окна (`FateEnding`). Дела нет —
+// Ждёт» нет. Чем кончилась учёба — снимок окна (`FateEnding`). Задачи нет —
 // отзыв написан, окна нет среди моих (закрыто или чужое), роль не ментор,
 // гость, `refs` не по схеме; прочий отказ и отказ `getStream` — дефект.
 // «✍️ Написать отзыв» — переход на ввод отзыва подопечному, UC не вызван.
 // Хозяин места — подставной (`TaskCaseHost`); тексты карточки и строку
-// «Нового дела» держит снимок карточек бота — здесь показ без текстов.
+// «Новой задачи» держит снимок карточек бота — здесь показ без текстов.
 
 const SUBJECT_NAME = NAMES[SUBJECT] as string;
 const trace = requestTrace('r-act');
@@ -48,7 +48,7 @@ const refsOf = (campaignId: string) => ({
   subjectId: SUBJECT,
 });
 
-/** Мир дела: окно `spec` в мире ментора; задача — по этому окну, если `refs` не заданы. */
+/** Мир задачи: окно `spec` в мире ментора; задача — по этому окну, если `refs` не заданы. */
 const worldOf = (spec: CampaignSpec = MENTOR_WINDOW) => {
   const world = new ReviewWorld();
   const id = world.add(spec);
@@ -89,7 +89,7 @@ const faultsOf = (kit: RuntimeKit) =>
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-describe('дело «Отзыв о подопечном» в «Моих задачах» — показ', () => {
+describe('задача «Отзыв о подопечном» в «Моих задачах» — показ', () => {
   test('З-2. живое окно, ментор не написал: данные — имя подопечного, поток, итог, срок; вариант «Написать отзыв»; о ком — подопечный, «Ждёт» нет', async () => {
     const { id, kitOf } = worldOf();
     const kit = kitOf();
@@ -166,7 +166,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     expect(faultsOf(kit)).toEqual([]);
   });
 
-  test('З-2. ментор уже написал — дела нет', async () => {
+  test('З-2. ментор уже написал — задачи нет', async () => {
     const { kitOf } = worldOf({
       ...MENTOR_WINDOW,
       recipients: [{ userId: SUBJECT, hasMyReview: true }],
@@ -178,7 +178,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     expect(caseOf(screen)).toBeUndefined();
   });
 
-  test('З-2. окно закрылось — карточки среди моих нет: дела нет', async () => {
+  test('З-2. окно закрылось — карточки среди моих нет: задачи нет', async () => {
     const { world, id, kitOf } = worldOf();
     world.close(id);
 
@@ -188,7 +188,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     expect(caseOf(screen)).toBeUndefined();
   });
 
-  test('З-2. задача о чужом окне — среди моих его нет: дела нет', async () => {
+  test('З-2. задача о чужом окне — среди моих его нет: задачи нет', async () => {
     const { kitOf } = worldOf();
 
     const screen = await open(
@@ -198,7 +198,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     expect(caseOf(screen)).toBeUndefined();
   });
 
-  test('З-2. роль в окне — субъект, не ментор: дела нет', async () => {
+  test('З-2. роль в окне — субъект, не ментор: задачи нет', async () => {
     const { kitOf } = worldOf({ ...MENTOR_WINDOW, myRole: 'subject' });
 
     const screen = await open(kitOf());
@@ -206,7 +206,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     expect(caseOf(screen)).toBeUndefined();
   });
 
-  test('З-2. отказ UNAUTHORIZED (гость) — дела нет, экран открыт', async () => {
+  test('З-2. отказ UNAUTHORIZED (гость) — задачи нет, экран открыт', async () => {
     const { kitOf } = worldOf();
     const kit = kitOf();
     kit.ucs.answer(
@@ -221,7 +221,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
     expect(faultsOf(kit)).toEqual([]);
   });
 
-  test('З-2. refs не по схеме вида — дела нет, ничего не читают', async () => {
+  test('З-2. refs не по схеме вида — задачи нет, ничего не читают', async () => {
     const { kitOf } = worldOf();
     const kit = kitOf({ campaignId: 'не-uuid' });
 
@@ -271,7 +271,7 @@ describe('дело «Отзыв о подопечном» в «Моих зада
   });
 });
 
-describe('дело «Отзыв о подопечном» — «✍️ Написать отзыв»', () => {
+describe('задача «Отзыв о подопечном» — «✍️ Написать отзыв»', () => {
   test('З-2. «✍️ Написать отзыв» — переход на ввод отзыва подопечному в этом окне, UC не вызван', async () => {
     const { id, kitOf } = worldOf();
     const kit = kitOf();

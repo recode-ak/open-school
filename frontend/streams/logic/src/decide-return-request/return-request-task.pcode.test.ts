@@ -35,16 +35,16 @@ import {
 import { ReturnRequestTaskPlugCode } from './return-request-task.pcode';
 
 // Просьба ушедшего вернуться в «Моих задачах» (вклад потоков в место «вид
-// дела»): показ — просьба в списке ждущих потока (`listEnrollmentRequests`
+// задачи»): показ — просьба в списке ждущих потока (`listEnrollmentRequests`
 // — чтение ментора: день ухода и прошлый отказ), название потока
 // (`getStream`), имя одним `getUsersByIds`, как ушёл и прогресс —
 // `getStudentProgress`; дни — коротко по зоне места (на уведомлении зоны нет
-// — строк с днями нет). Дела нет — просьбы нет в списке, чтение списка не
+// — строк с днями нет). Задачи нет — просьбы нет в списке, чтение списка не
 // этому исполнителю или потока нет, `refs` не по схеме; прочий отказ —
 // дефект. Решения — `reinstateStudent` с подтверждением и
 // `declineReturnRequest` с причиной; заметки — итог с именем, «уже решено»
 // по коду, «поток не идёт» — текстом отказа. Тексты карточки и строку
-// «Нового дела» держит снимок карточек бота.
+// «Новой задачи» держит снимок карточек бота.
 
 const STREAM = streamId(1);
 const RECORD = '00000000-0000-4000-8000-0000000e0888';
@@ -300,7 +300,7 @@ describe('просьба вернуться в «Моих задачах» — �
     });
   });
 
-  test('в списке есть заявка с тем же id, но не просьба — дела нет', async () => {
+  test('в списке есть заявка с тем же id, но не просьба — задачи нет', async () => {
     const kit = kitOf();
     kit.ucs.answer(
       ListEnrollmentRequestsUcDef,
@@ -316,7 +316,7 @@ describe('просьба вернуться в «Моих задачах» — �
     expect(caseOf(screen)).toBeUndefined();
   });
 
-  test('просьбы нет в списке (решена) — дела нет', async () => {
+  test('просьбы нет в списке (решена) — задачи нет', async () => {
     const kit = kitOf();
     kit.ucs.answer(ListEnrollmentRequestsUcDef, ok({ requests: [] }));
 
@@ -336,7 +336,7 @@ describe('просьба вернуться в «Моих задачах» — �
     { error: StreamErrors.NOT_FOUND.make({ streamId: STREAM }) },
     { error: CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }) },
   ])(
-    'отказ чтения списка $error.code — дела нет, экран открыт',
+    'отказ чтения списка $error.code — задачи нет, экран открыт',
     async ({ error }) => {
       const kit = kitOf();
       kit.ucs.answer(ListEnrollmentRequestsUcDef, refuse(error));
@@ -348,7 +348,7 @@ describe('просьба вернуться в «Моих задачах» — �
     },
   );
 
-  test('refs не по схеме — дела нет, ничего не читают', async () => {
+  test('refs не по схеме — задачи нет, ничего не читают', async () => {
     const kit = kitOf(undefined, { studentId: 'не-uuid' });
 
     const screen = await open(kit);
@@ -391,7 +391,7 @@ describe('просьба вернуться в «Моих задачах» — �
     expect(callsOf(kit, 'reinstateStudent')).toEqual([]);
   });
 
-  test('«Принять» → «Да» — reinstateStudent с потоком и записью, заметка итога; дело ушло', async () => {
+  test('«Принять» → «Да» — reinstateStudent с потоком и записью, заметка итога; задача ушла', async () => {
     const kit = kitOf();
     const screen = await open(kit);
 
@@ -436,7 +436,7 @@ describe('просьба вернуться в «Моих задачах» — �
     expect(callsOf(kit, 'declineReturnRequest')).toEqual([]);
   });
 
-  const DECIDED = 'ℹ️ Это дело уже решено.';
+  const DECIDED = 'ℹ️ Эта задача уже решена.';
   const APPROVE = {
     variant: 'approve',
     uc: ReinstateStudentUcDef,
@@ -457,7 +457,7 @@ describe('просьба вернуться в «Моих задачах» — �
       { error, note: DECIDED, ...APPROVE },
       { error, note: DECIDED, ...DECLINE },
     ]),
-    // Гонка план § 7: дело осталось после возврата кнопкой карточки.
+    // Гонка план § 7: задача осталась после возврата кнопкой карточки.
     { error: StudentErrors.NOT_ABANDONED.make(), note: DECIDED, ...APPROVE },
     {
       error: StudentErrors.RETURN_NOT_PENDING.make(),

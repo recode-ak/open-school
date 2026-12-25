@@ -13,7 +13,7 @@ import { RemindTasksJob } from './remind-tasks.job';
 // сводки, пауза и «первое» — `TaskReminders` (их ветки — тесты домена).
 // Здесь — проводка: одно «сейчас» на прогон, истёкшие закрыты тихо, одна
 // UoW на исполнителя, виды со своей цепочкой — из зависимостей модуля,
-// «первое» по делу считается по записанному (у второго исполнителя дела —
+// «первое» по задаче считается по записанному (у второго исполнителя той же задачи —
 // уже не первое), повтор прогона молчит.
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -72,7 +72,7 @@ const named = (name: string) =>
     .map((e) => e.payload as Record<string, unknown>);
 
 describe('RemindTasksJob', () => {
-  it('сводка — одна на исполнителя, отметка у всех её дел', async () => {
+  it('сводка — одна на исполнителя, отметка у всех её задач', async () => {
     tasks.seed(
       row(testUuid(1), ME),
       row(testUuid(2), ME, { kind: OUTCOME, createdAt: NOW - 5 * DAY }),
@@ -98,7 +98,7 @@ describe('RemindTasksJob', () => {
     ).toEqual([NOW, NOW, NOW]);
   });
 
-  it('истёкшее дело закрыто «истекло», событие expired на дело, в сводку не входит', async () => {
+  it('истёкшая задача закрыта «истекло», событие expired на задачу, в сводку не входит', async () => {
     tasks.seed(
       row(testUuid(1), ME, { kind: REVIEW, expiresAt: NOW - 60 * 60 * 1000 }),
     );
@@ -135,7 +135,7 @@ describe('RemindTasksJob', () => {
     expect(ctx.published).toHaveLength(events);
   });
 
-  it('у исполнителя только свежее дело и дело своей цепочки касаний — ничего', async () => {
+  it('у исполнителя только свежая задача и задача своей цепочки касаний — ничего', async () => {
     tasks.seed(
       row(testUuid(1), ME, { createdAt: NOW - DAY }),
       row(testUuid(2), ME, { kind: STALLED, createdAt: NOW - 20 * DAY }),
@@ -147,7 +147,7 @@ describe('RemindTasksJob', () => {
     expect(published()).toEqual([]);
   });
 
-  it('два организатора на одной заявке — две сводки, first у дела один раз', async () => {
+  it('два организатора на одной заявке — две сводки, first у задачи один раз', async () => {
     tasks.seed(
       row(testUuid(1), ME, { key: 'request-1' }),
       row(testUuid(2), OTHER, { key: 'request-1' }),
@@ -163,7 +163,7 @@ describe('RemindTasksJob', () => {
     expect(named('task.task.remindersDue')).toHaveLength(2);
   });
 
-  it('сбой записи носителя сводки (давней задачи, она пишется первой) — failed, у исполнителя ни отметок, ни событий; другому сводка ушла; повтор даёт сводку с обоими делами', async () => {
+  it('сбой записи носителя сводки (давней задачи, она пишется первой) — failed, у исполнителя ни отметок, ни событий; другому сводка ушла; повтор даёт сводку с обеими задачами', async () => {
     tasks
       .seed(
         row(testUuid(1), ME, { createdAt: NOW - 5 * DAY }),
@@ -199,7 +199,7 @@ describe('RemindTasksJob', () => {
     ]);
   });
 
-  it('сбой записи задачи после носителя — failed; сводка с обеими строками ушла, отметка и reminded только у носителя: незаписанное дело повторится в сводке после паузы, не потеряется', async () => {
+  it('сбой записи задачи после носителя — failed; сводка с обеими строками ушла, отметка и reminded только у носителя: незаписанная задача повторится в сводке после паузы, не потеряется', async () => {
     tasks
       .seed(
         row(testUuid(1), ME, { createdAt: NOW - 5 * DAY }),

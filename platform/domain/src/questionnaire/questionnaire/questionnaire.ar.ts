@@ -740,7 +740,7 @@ export class QuestionnaireAr extends Aggregate<
     return this.state.updatedAt ?? this.state.createdAt;
   }
 
-  /** Чья анкета и чьи данные: с этим выходят события и строится дело респондента. */
+  /** Чья анкета и чьи данные: с этим выходят события и строится задача респондента. */
   ref(): QuestionnaireRef {
     return refOf(this.state);
   }

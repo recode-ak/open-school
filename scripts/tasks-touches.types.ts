@@ -5,7 +5,7 @@ export type TouchesArgs = {
   readonly at: Timestamp;
 };
 
-/** Число по ключу (вид дела, роль, чего ждёт запись). */
+/** Число по ключу (вид задачи, роль, чего ждёт запись). */
 export type Counts = ReadonlyMap<string, number>;
 
 /** Блок отчёта: общее число и разбивка. */
@@ -19,7 +19,7 @@ export type SummariesBlock = TouchesBlock & {
   readonly executors: number;
 };
 
-/** Вести ждущему: всего, из них по делу напоминали впервые, и по `what`. */
+/** Вести ждущему: всего, из них по задаче напоминали впервые, и по `what`. */
 export type WaitBlock = TouchesBlock & {
   readonly first: number;
 };

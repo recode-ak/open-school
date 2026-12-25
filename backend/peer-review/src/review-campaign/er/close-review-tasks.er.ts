@@ -20,10 +20,10 @@ type Closing = InputOf<typeof CloseTasksUcDef>;
 const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
 
 /**
- * Дела окна отзывов уходят по таблице брифа Т3 Ф6 § 5.3: отзыв ментора окна —
+ * Задачи окна отзывов уходят по таблице брифа Т3 Ф6 § 5.3: отзыв ментора окна —
  * «Отзыв о подопечном» решено; отзыв субъекта — «Отзывы после потока» решено,
  * когда написано всем адресатам (`CampaignFactsDqs.myFacts`); возврат
- * студента или его повторная запись в наборе (`enrolled`) — оба дела его окна
+ * студента или его повторная запись в наборе (`enrolled`) — обе задачи его окна
  * «ушёл» отменены. Кампании нет — `ok` без вызова. Отказ модуля задач — ответ
  * реакции (лог); остаток чинит сверка.
  */
@@ -49,7 +49,7 @@ export class CloseReviewTasksEr extends ReactionFromDef<Def, PeerReviewDeps> {
     return ok();
   }
 
-  /** Отзыв записан: дело автора окна, если его отзыв дело закрывает. */
+  /** Отзыв записан: задача автора окна, если его отзыв задачу закрывает. */
   private async onReview(review: {
     readonly campaignId: string;
     readonly authorId: string;
@@ -76,7 +76,7 @@ export class CloseReviewTasksEr extends ReactionFromDef<Def, PeerReviewDeps> {
   }
 
   /**
-   * Студент вернулся или снова записался в наборе: оба дела его окна «ушёл»
+   * Студент вернулся или снова записался в наборе: обе задачи его окна «ушёл»
    * в этом потоке сняты; окна нет (новая запись) — закрывать нечего.
    */
   private async onLeftClosed(student: {

@@ -23,10 +23,10 @@ import {
 } from '../uc/student-uc.fixture';
 import { OpenOutcomeDueTaskEr } from './open-outcome-due-task.er';
 
-// Т3 Ф6 П-1: программа пройдена → дело «Пора поставить итог» ментору потока
+// Т3 Ф6 П-1: программа пройдена → задача «Пора поставить итог» ментору потока
 // через фасад задач, громко. Конверт — `OutcomeDueTask`. п2 Ф2 (SC-10,
-// К-12): ментор вернул прошедшего программу — то же дело сразу, тихо; не
-// прошедшего — дела нет.
+// К-12): ментор вернул прошедшего программу — та же задача сразу, тихо; не
+// прошедшего — задачи нет.
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;
@@ -135,7 +135,7 @@ describe('OpenOutcomeDueTaskEr — ментор вернул студента', 
     ]);
   });
 
-  it('программа не пройдена → дела нет', async () => {
+  it('программа не пройдена → задачи нет', async () => {
     env.seedStudents(
       studentState('active', {
         currentStepId: STEP_2,
@@ -152,7 +152,7 @@ describe('OpenOutcomeDueTaskEr — ментор вернул студента', 
     expect(tasks.received).toEqual([]);
   });
 
-  it('записи нет → дела нет, ok', async () => {
+  it('записи нет → задачи нет, ok', async () => {
     expectOk(await er().handle(reinstated()));
 
     expect(tasks.received).toEqual([]);

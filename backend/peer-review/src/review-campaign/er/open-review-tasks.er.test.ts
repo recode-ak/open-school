@@ -19,7 +19,7 @@ import { IDS } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { OpenReviewTasksEr } from './open-review-tasks.er';
 
-// Т3 Ф6 П-6: окно отзывов открыто → два дела громко: «Отзыв о подопечном»
+// Т3 Ф6 П-6: окно отзывов открыто → две задачи громко: «Отзыв о подопечном»
 // ментору и «Отзывы после потока» субъекту. Конверт — `ReviewCampaignTasks`.
 
 const CAMPAIGN = '3aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -40,7 +40,7 @@ const er = () =>
     PeerReviewModuleDef,
   );
 
-/** Конец окна из события: срок обоих дел. */
+/** Конец окна из события: срок обеих задач. */
 const EXPIRES_AT = TEST_NOW + 7 * 24 * 60 * 60 * 1000;
 
 const opened = (): EnvelopeOf<typeof ReviewCampaignEvents.created> => ({

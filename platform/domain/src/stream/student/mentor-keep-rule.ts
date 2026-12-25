@@ -40,7 +40,7 @@ export class MentorKeepRule {
 
   /**
    * Срок «Напомнить позже» в `days` дней от `at`: начало дня школы (19:00 UTC
-   * накануне) — дело откроет обход названного дня в 09:00 школы. Одно
+   * накануне) — задача откроет обход названного дня в 09:00 школы. Одно
    * место правила для команды (`keep`) и чтения (`keepEnds`).
    */
   keepUntil(at: Timestamp, days: number, day: SchoolDay): Timestamp {
@@ -51,7 +51,7 @@ export class MentorKeepRule {
    * Почему «Напомнить позже» нельзя в `at`, по порядку: не учится или поток
    * не идёт — `NOT_STUDYING`; ждёт итога — `AWAITS_OUTCOME`; пауза идёт —
    * `ON_PAUSE` с её последним днём школы; ментору не сообщено —
-   * `IDLE_RESUMED`; дело не ждёт, решение действует — `ALREADY_KEPT`. Можно
+   * `IDLE_RESUMED`; задача не ждёт, решение действует — `ALREADY_KEPT`. Можно
    * — `undefined`.
    */
   keepRefusal(

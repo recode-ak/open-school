@@ -6,7 +6,7 @@ import { StudentPolicy } from '../student.policy';
 import { WaitWhatVo } from '../student.types';
 
 /**
- * Сколько своя запись ждёт решения ментора по делу `what` — для вести
+ * Сколько своя запись ждёт решения ментора по задаче `what` — для вести
  * ждущему (SC-4): полные сутки от «ждёт с» (`StudentAr.waitDays`). Читает
  * сам студент — получатель вести. Уже не ждёт — `NOT_WAITING`.
  */

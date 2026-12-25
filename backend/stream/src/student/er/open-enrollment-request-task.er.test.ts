@@ -18,8 +18,8 @@ import {
 } from '../uc/student-uc.fixture';
 import { OpenEnrollmentRequestTaskEr } from './open-enrollment-request-task.er';
 
-// Заявка в идущий поток ждёт решения → дело ментору потока через фасад задач
-// (`StubFacade` по Def, ARC-06), громко. Конверт дела — `EnrollmentRequestTask`.
+// Заявка в идущий поток ждёт решения → задача ментору потока через фасад задач
+// (`StubFacade` по Def, ARC-06), громко. Конверт задачи — `EnrollmentRequestTask`.
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;

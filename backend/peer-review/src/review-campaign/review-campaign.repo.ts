@@ -30,7 +30,7 @@ export type ReviewCampaignRepo = Repository<ReviewCampaignAr> & {
 
   /**
    * Кампании, окно которых закрывается позже `since` (`expiresAt > since`):
-   * живые и истёкшие после `since` — сверка дел отзывов.
+   * живые и истёкшие после `since` — сверка задач отзывов.
    */
   findExpiringAfter(since: number): Promise<ReviewCampaignAr[]>;
 };

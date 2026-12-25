@@ -18,7 +18,7 @@ type Input = ParsedInputOf<typeof GetGroupOutsiderUcDef>;
 type Loaded = { readonly outsider: OutsiderLoaded | undefined };
 
 /**
- * Участник без основания для карточки дела: человек, момент входа и решение
+ * Участник без основания для карточки задачи: человек, момент входа и решение
  * по нему (`GroupOutsiderStatusDqs`). Записи и роли читаются по человеку
  * участника, как у `excludeOutsider`; грузятся до Policy, чтобы отказ права
  * не раскрывал чужому, есть ли участник.

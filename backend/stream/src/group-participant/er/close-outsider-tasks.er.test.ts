@@ -11,7 +11,7 @@ import { expectErr, expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import { makeEnv, PARTICIPANT, USER } from '../group-participant-uc.fixture';
 import { CloseOutsiderTasksEr } from './close-outsider-tasks.er';
 
-// По участнику без основания решили → дело уходит у всех организаторов:
+// По участнику без основания решили → задача уходит у всех организаторов:
 // `closeTasks` по участнику с исходом «решено» — и при исключении, и когда
 // оставили.
 

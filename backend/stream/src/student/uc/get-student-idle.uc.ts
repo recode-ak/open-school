@@ -21,7 +21,7 @@ type Input = ParsedInputOf<typeof GetStudentIdleUcDef>;
 /**
  * Простой записи на момент запроса: запись ищется по `studentId` и должна
  * относиться к потоку входа (`refs` задачи и адрес экрана не доверенные).
- * Дни, дела, отметки и прогноз цепочки срока — `StudentAr.idleState` с
+ * Дни, задачи, отметки и прогноз цепочки срока — `StudentAr.idleState` с
  * фактами обхода (`StudentIdleFacts`); прогресс и текущий шаг —
  * `StudentProgressDqs` по снимку потока; пауза и сроки «📅» —
  * `StudentAr.pauseState`, `pauseEnds` в днях школы; конец паузы простоя —

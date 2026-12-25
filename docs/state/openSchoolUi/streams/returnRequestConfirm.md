@@ -26,7 +26,7 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="request"></a>📨 Попроситься обратно `openSchoolUi/streams/returnRequestConfirm/request` | Шлёт просьбу вернуться (`requestReturn`): ментору приходит дело, человек видит «Просьба отправлена»; видна у своей ушедшей записи без ждущей просьбы. | hint: Ментор получит просьбу и решит | → Вызывает UC: [Попроситься обратно в поток](../../open-school/stream/requestReturn.md)<br>→ Ведёт на экран: [📨 Просьба отправлена](returnRequestSent.md) |
+| <a id="request"></a>📨 Попроситься обратно `openSchoolUi/streams/returnRequestConfirm/request` | Шлёт просьбу вернуться (`requestReturn`): ментору приходит задача, человек видит «Просьба отправлена»; видна у своей ушедшей записи без ждущей просьбы. | hint: Ментор получит просьбу и решит | → Вызывает UC: [Попроситься обратно в поток](../../open-school/stream/requestReturn.md)<br>→ Ведёт на экран: [📨 Просьба отправлена](returnRequestSent.md) |
 | <a id="toStream"></a>📋 К потоку `openSchoolUi/streams/returnRequestConfirm/toStream` | Карточка потока — без просьбы. | hint: Вернуться к карточке потока | → Ведёт на экран: [Карточка потока](streamCard.md) |
 
 ## Свойства

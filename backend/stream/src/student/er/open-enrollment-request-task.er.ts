@@ -17,10 +17,10 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof OpenEnrollmentRequestTaskErDef;
 
 /**
- * Заявка в идущий поток ждёт решения — дело ментору потока: `openTasks` с
+ * Заявка в идущий поток ждёт решения — задача ментору потока: `openTasks` с
  * конвертом `EnrollmentRequestTask` (тем же, что у сверки), громко. Потока
- * нет — дела нет (сверка его тоже не заведёт), предупреждение в лог. Отказ
- * модуля задач — ответ реакции (лог); пропущенное дело чинит сверка
+ * нет — задачи нет (сверка её тоже не заведёт), предупреждение в лог. Отказ
+ * модуля задач — ответ реакции (лог); пропущенная задача чинит сверка
  * `syncStudentTasks`.
  */
 export class OpenEnrollmentRequestTaskEr extends ReactionFromDef<
@@ -42,7 +42,7 @@ export class OpenEnrollmentRequestTaskEr extends ReactionFromDef<
     if (!stream) {
       this.resolve.app.logger.warn(
         this.def.name,
-        'Поток заявки не найден — дела нет',
+        'Поток заявки не найден — задачи нет',
         { streamId, studentId },
       );
       return ok();

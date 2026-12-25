@@ -280,7 +280,7 @@ export const PauseTermScreenDef = ScreenDef.define({
     drop: {
       label: '🚪 Покинуть учёбу',
       description:
-        'Паузы не осталось: студент сам покидает учёбу в потоке (`dropStudent`) — то же подтверждение и итог, что у дела «Учёба стоит».',
+        'Паузы не осталось: студент сам покидает учёбу в потоке (`dropStudent`) — то же подтверждение и итог, что у задачи «Учёба стоит».',
       hint: 'Выйти из потока — прогресс останется',
       uc: DropStudentUcDef,
       confirm: DROP_STUDY_CONFIRM,

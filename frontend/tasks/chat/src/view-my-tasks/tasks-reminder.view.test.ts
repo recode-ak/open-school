@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { TasksReminderView } from './tasks-reminder.view';
 
-// Утренняя сводка: форма — по числу строк в данных (выпавшие дела код уже
+// Утренняя сводка: форма — по числу строк в данных (выпавшие задачи код уже
 // убрал). Полные тексты примеров — снимки (`open-school-bot.preview.test.ts`,
 // `tasksReminder`; SC-1 с настоящими вкладами — `open-school-bot-task-cards`);
 // здесь — склейка строк, хвост «ждёт N дн.», склонение и обрезка списка.
@@ -16,7 +16,7 @@ const rowOf = (line: string, waitDays?: number) => ({
 const textOf = (rows: ReturnType<typeof rowOf>[], total: number) =>
   TasksReminderView.text({ rows, cases: [], total });
 
-describe('tasksReminder — одно дело', () => {
+describe('tasksReminder — одна задача', () => {
   test('В-1. строка с днями → «Ждёт тебя: <строка> — ждёт N дн.»', () => {
     expect(textOf([rowOf('первое', 4)], 1)).toBe(
       '📋 Ждёт тебя: первое — ждёт 4 дн.',
@@ -32,7 +32,7 @@ describe('tasksReminder — одно дело', () => {
     );
   });
 
-  test('В-5. других открытых дел больше — «Ещё N — в «Моих задачах».», N — total без строки', () => {
+  test('В-5. других открытых задач больше — «Ещё N — в «Моих задачах».», N — total без строки', () => {
     expect(textOf([rowOf('первое', 4)], 4)).toBe(
       [
         '📋 Ждёт тебя: первое — ждёт 4 дн.',
@@ -47,12 +47,12 @@ describe('tasksReminder — одно дело', () => {
   });
 });
 
-describe('tasksReminder — несколько дел', () => {
+describe('tasksReminder — несколько задач', () => {
   test('В-2. шапка с числом строк, строки, «Ещё N» — total без показанных', () => {
     const rows = [rowOf('первое', 4), rowOf('второе'), rowOf('а'), rowOf('б')];
     expect(textOf(rows, 10)).toBe(
       [
-        '📋 Ждут тебя — 4 дела:',
+        '📋 Ждут тебя — 4 задачи:',
         '',
         '• первое — ждёт 4 дн.',
         '• второе',
@@ -64,16 +64,16 @@ describe('tasksReminder — несколько дел', () => {
     );
   });
 
-  test('В-5. показаны все открытые дела — строки «Ещё» нет', () => {
+  test('В-5. показаны все открытые задачи — строки «Ещё» нет', () => {
     const rows = [rowOf('первое'), rowOf('второе'), rowOf('а')];
     expect(textOf(rows, 3).split('\n').at(-1)).toBe('• а');
   });
 
   test.each([
-    { n: 2, word: 'дела' },
-    { n: 4, word: 'дела' },
-    { n: 5, word: 'дел' },
-    { n: 10, word: 'дел' },
+    { n: 2, word: 'задачи' },
+    { n: 4, word: 'задачи' },
+    { n: 5, word: 'задач' },
+    { n: 10, word: 'задач' },
   ])('В-3. $n → $word', ({ n, word }) => {
     const rows = Array.from({ length: n }, (_, i) => rowOf(`д${i}`));
     expect(textOf(rows, n).split('\n')[0]).toBe(`📋 Ждут тебя — ${n} ${word}:`);
@@ -84,7 +84,7 @@ describe('tasksReminder — несколько дел', () => {
     const lines = textOf(rows, 17).split('\n');
 
     // Шапка считает показанные строки, а не все 13.
-    expect(lines[0]).toMatch(/ 10 дел:$/);
+    expect(lines[0]).toMatch(/ 10 задач:$/);
     expect(lines.filter((l) => l.startsWith('• '))).toEqual(
       rows.slice(0, 10).map((r) => `• ${r.line}`),
     );

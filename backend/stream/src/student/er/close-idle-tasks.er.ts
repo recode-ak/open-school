@@ -17,17 +17,17 @@ type Def = typeof CloseIdleTasksErDef;
 type Closing = Pick<InputOf<typeof CloseTasksUcDef>, 'kind' | 'outcome'>;
 
 const { studyStalled, studentIdle } = STREAM_TASK_KINDS;
-/** Обе дела простоя уходят: «Учёба стоит» — с исходом `stalled`, «не занимается» отменено. */
+/** Обе задачи простоя уходят: «Учёба стоит» — с исходом `stalled`, «не занимается» отменено. */
 const both = (stalled: Closing['outcome']): readonly Closing[] => [
   { kind: studyStalled, outcome: stalled },
   { kind: studentIdle, outcome: 'cancelled' },
 ];
 
 /**
- * Дела простоя уходят по событиям записи: `closeTasks` по записи студента.
- * «Решено» — решение исполнителя дела: студент вернулся к учёбе, взял или
+ * Задачи простоя уходят по событиям записи: `closeTasks` по записи студента.
+ * «Решено» — решение исполнителя задачи: студент вернулся к учёбе, взял или
  * продлил паузу, сам покинул учёбу («Учёба стоит»), ментор решил
- * «Напомнить позже» («не занимается», дело студента остаётся); остальное —
+ * «Напомнить позже» («не занимается», задача студента остаётся); остальное —
  * «отменено». Отказ модуля задач — ответ реакции (лог); остаток закроет
  * сверка.
  */
@@ -54,7 +54,7 @@ export class CloseIdleTasksEr extends ReactionFromDef<Def, StreamDeps> {
     return ok();
   }
 
-  /** Какие дела простоя закрыть и с каким исходом — таблица брифа Т3 Ф4 § 5.5. */
+  /** Какие задачи простоя закрыть и с каким исходом — таблица брифа Т3 Ф4 § 5.5. */
   private closings(event: ReactionEnvelopeOf<Def>): readonly Closing[] {
     switch (event.name) {
       case 'stream.student.studyResumed':

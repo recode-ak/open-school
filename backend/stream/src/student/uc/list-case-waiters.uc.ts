@@ -17,7 +17,7 @@ import type { StreamDeps } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof ListCaseWaitersUcDef>;
 
-/** Дело записи, которая может ждать: что ждёт, запись и её поток. */
+/** Задача записи, которая может ждать: что ждёт, запись и её поток. */
 type Loaded =
   | {
       readonly what: WaitWhat;
@@ -27,10 +27,10 @@ type Loaded =
   | undefined;
 
 /**
- * Получатели вести ждущему — query уведомления `waitNoticed`: вид дела →
+ * Получатели вести ждущему — query уведомления `waitNoticed`: вид задачи →
  * чего ждёт запись (`STREAM_WAIT_TASK_KINDS`), запись — `refs.studentId`;
  * ждёт ли — `StudentAr.waitDays` («ждёт итога» — `StudentProgressDqs` по
- * снимку потока). Дело чужого вида или записи нет — пусто. Зовёт система
+ * снимку потока). Задача чужого вида или записи нет — пусто. Зовёт система
  * без субъекта; ничего не пишет.
  */
 export class ListCaseWaitersUc extends UseCaseFromDef<

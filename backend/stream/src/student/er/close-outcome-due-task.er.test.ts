@@ -17,7 +17,7 @@ import {
 } from '../uc/student-uc.fixture';
 import { CloseOutcomeDueTaskEr } from './close-outcome-due-task.er';
 
-// Т3 Ф6 П-2: дело «Пора поставить итог» уходит с итогом («решено») и с уходом
+// Т3 Ф6 П-2: задача «Пора поставить итог» уходит с итогом («решено») и с уходом
 // («отменено»), по записи студента. Снятие «ждёт итога» синхронизацией
 // события не даёт — его закрывает сверка.
 
@@ -90,7 +90,7 @@ describe('CloseOutcomeDueTaskEr', () => {
         ),
       'cancelled',
     ],
-  ])('%s → closeTasks дела итога по записи', async (_, make, outcome) => {
+  ])('%s → closeTasks задачи итога по записи', async (_, make, outcome) => {
     expectOk(await er().handle(make()));
 
     expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([

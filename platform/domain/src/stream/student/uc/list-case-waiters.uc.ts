@@ -4,8 +4,8 @@ import * as v from 'valibot';
 import { StudentArDef } from '../student.ar';
 
 /**
- * Получатели вести ждущему (SC-4): ментору напомнили о деле записи
- * (`task.task.reminded`), а запись всё ещё ждёт — её человек. Вид дела вне
+ * Получатели вести ждущему (SC-4): ментору напомнили о задаче записи
+ * (`task.task.reminded`), а запись всё ещё ждёт — её человек. Вид задачи вне
  * `STREAM_WAIT_TASK_KINDS`, записи нет или уже не ждёт — пусто. Ждёт ли —
  * вопрос `StudentAr.waitDays`, запись не пишется (ревью Ф2, V1/V8). Выход —
  * массив объектов: так его читают получатели `from: 'query'` в `dmg-ui`.
@@ -13,9 +13,9 @@ import { StudentArDef } from '../student.ar';
  */
 export const ListCaseWaitersUcDef = UseCaseDef.define({
   name: 'listCaseWaiters',
-  label: 'Кто ждёт по делу',
+  label: 'Кто ждёт по задаче',
   description:
-    'Человек записи, которая всё ещё ждёт решения по делу ментора — заявке в поток, просьбе вернуться или итогу; дело другого вида или уже решено — пусто.',
+    'Человек записи, которая всё ещё ждёт решения по задаче ментора — заявке в поток, просьбе вернуться или итогу; задача другого вида или уже решено — пусто.',
   type: 'query',
   aggregate: StudentArDef,
   callers: ['system'],
@@ -24,7 +24,7 @@ export const ListCaseWaitersUcDef = UseCaseDef.define({
     kind: TaskKind,
     refs: v.pipe(
       v.record(v.string(), v.string()),
-      v.description('Ссылки дела: у дел записи — studentId'),
+      v.description('Ссылки задачи: у задач записи — studentId'),
     ),
   }),
   output: v.pipe(
@@ -36,7 +36,7 @@ export const ListCaseWaitersUcDef = UseCaseDef.define({
         ),
       }),
     ),
-    v.description('Ждущий по делу; не ждёт или чужой вид — пусто'),
+    v.description('Ждущий по задаче; не ждёт или чужой вид — пусто'),
   ),
   errors: [],
 });

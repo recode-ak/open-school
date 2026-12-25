@@ -18,8 +18,8 @@ import {
 } from '../uc/student-uc.fixture';
 import { OpenReturnRequestTaskEr } from './open-return-request-task.er';
 
-// Ушедший попросился обратно → дело ментору потока через фасад задач
-// (`StubFacade` по Def, ARC-06), громко. Конверт дела — `ReturnRequestTask`.
+// Ушедший попросился обратно → задача ментору потока через фасад задач
+// (`StubFacade` по Def, ARC-06), громко. Конверт задачи — `ReturnRequestTask`.
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;

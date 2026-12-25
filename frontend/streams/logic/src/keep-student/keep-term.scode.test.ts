@@ -19,9 +19,9 @@ import {
   subjectContext,
 } from '../streams-world.test-kit';
 
-// Экран «⏰ Напомнить позже»: состояние дела — по чтению простоя
+// Экран «⏰ Напомнить позже»: состояние задачи — по чтению простоя
 // (`getStudentIdle`, право — у домена), имя — профиль студента (нет или отказ
-// — «Студент»). Дело ждёт — вопрос срока: неделя, две недели, «не напоминать»
+// — «Студент»). Задача ждёт — вопрос срока: неделя, две недели, «не напоминать»
 // кнопками и свой срок сообщением (проверка — схема входа UC, ввод ждёт
 // снова); над ними — дата записи «перестал учиться» (после предупреждения — и
 // его день), остаток паузы студента и дни сроков кнопок (`keepEnds`) по зоне
@@ -43,7 +43,7 @@ const DECISIONS = ['week', 'twoWeeks', 'silent', 'write'];
 
 const trace = requestTrace('r-act');
 
-/** Ответ `getStudentIdle`: 7-й день, дело ментору ждёт решения. */
+/** Ответ `getStudentIdle`: 7-й день, задача ментору ждёт решения. */
 const idleOf = (extra: Record<string, unknown> = {}) => ({
   studentId: RECORD,
   userId: STUDENT,
@@ -77,7 +77,7 @@ const idleOf = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-/** Данные дела, которое ждёт решения: дни — по зоне человека. */
+/** Данные задачи, которая ждёт решения: дни — по зоне человека. */
 const OPEN: DataOf<typeof KeepTermScreenDef> = {
   name: NAME,
   state: 'open',
@@ -87,7 +87,7 @@ const OPEN: DataOf<typeof KeepTermScreenDef> = {
   pause: { leftDays: 30, termDays: 30 },
 };
 
-/** Мир: дело ждёт; после решения — напоминание выбрано (дело не ждёт). */
+/** Мир: задача ждёт; после решения — напоминание выбрано (задача не ждёт). */
 const kitOf = () => {
   const kit = new RuntimeKit(StreamsTestSet.codes());
   let kept = false;
@@ -143,8 +143,8 @@ const act = (screen: Opened, action: string, input?: unknown) =>
     ...(input === undefined ? {} : { input }),
   });
 
-describe('экран «⏰ Напомнить позже» — дело ждёт решения', () => {
-  test('Э-1. дело ждёт: имя, состояние open, день записи, дни сроков кнопок, остаток паузы; четыре действия решения; простой и профиль — по одному чтению', async () => {
+describe('экран «⏰ Напомнить позже» — задача ждёт решения', () => {
+  test('Э-1. задача ждёт: имя, состояние open, день записи, дни сроков кнопок, остаток паузы; четыре действия решения; простой и профиль — по одному чтению', async () => {
     const kit = kitOf();
 
     const screen = await open(kit);
@@ -293,7 +293,7 @@ describe('экран «⏰ Напомнить позже» — сведения 
       expected: { leftDays: 0, termDays: 30 },
     },
     {
-      when: 'защита: `offer: extend` (с открытым делом не бывает) — остаток, как у `new`',
+      when: 'защита: `offer: extend` (с открытой задачей не бывает) — остаток, как у `new`',
       pause: { ...NO_PAUSE, count: 1, days: 7, leftDays: 23, offer: 'extend' },
       expected: { leftDays: 23, termDays: 30 },
     },
@@ -332,7 +332,7 @@ describe('экран «⏰ Напомнить позже» — сведения 
     { lack: 'прогноза цепочки', extra: { lapse: undefined } },
     { lack: 'сроков кнопок', extra: { keepEnds: undefined } },
   ])(
-    'Э-7. дело ждёт без $lack — дефект чтения: экран отказывает',
+    'Э-7. задача ждёт без $lack — дефект чтения: экран отказывает',
     async ({ extra }) => {
       const kit = kitOf();
       kit.ucs.answer(GetStudentIdleUcDef, () => ok(idleOf(extra)));

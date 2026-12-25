@@ -68,7 +68,7 @@ export class GetMyCampaignsUc extends UseCaseFromDef<
         scopeId: ar.scopeId,
         subjectId: ar.subjectId,
         expiresAt: ar.expiresAt,
-        // Исход субъекта и как кончилась учёба — тексты хаба, окна и дел
+        // Исход субъекта и как кончилась учёба — тексты хаба, окна и задач
         // отзывов по паре «роль — судьба»
         subjectOutcome: ar.subjectOutcome,
         ...(moduleOutcome === undefined ? {} : { moduleOutcome }),

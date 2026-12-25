@@ -11,8 +11,8 @@ import {
 import { LeaveReturn } from './leave-return';
 
 // Просьба вернуться (leave-return Ф2): отчёт — записи с просьбой (ждёт или
-// отклонена) и открытые дела `stream.returnRequest`; откат — закрыть только
-// эти дела, остальное не трогать. Причины отказа в отчёт не попадают.
+// отклонена) и открытые задачи `stream.returnRequest`; откат — закрыть только
+// эти задачи, остальное не трогать. Причины отказа в отчёт не попадают.
 // Данные — временный каталог ОС, не `data/`.
 
 const ID = (n: number) =>
@@ -95,7 +95,7 @@ beforeEach(async () => {
 afterEach(() => data.dispose());
 
 describe('LeaveReturn.run — отчёт', () => {
-  it('записи с просьбой — ждёт и отклонена, открытые дела просьбы; причины нет, ничего не пишет', async () => {
+  it('записи с просьбой — ждёт и отклонена, открытые задачи просьбы; причины нет, ничего не пишет', async () => {
     const before = await data.fingerprint();
     const { io, out, asked } = memoryIo();
 
@@ -104,7 +104,7 @@ describe('LeaveReturn.run — отчёт', () => {
     const text = out.join('\n');
     expect(code).toBe(0);
     expect(out).toContain('Записи с просьбой вернуться:');
-    expect(out).toContain('Открытые дела просьбы:');
+    expect(out).toContain('Открытые задачи просьбы:');
     expect(text).toContain(`${ID(60)} · `);
     expect(text).toContain('ждёт');
     expect(text).toContain(`${ID(61)} · `);
@@ -115,7 +115,7 @@ describe('LeaveReturn.run — отчёт', () => {
     expect(text).toContain(ID(1));
     expect(text).not.toContain(ID(2));
     expect(text).not.toContain(ID(3));
-    expect(text).toContain('Открытых дел просьбы: 1');
+    expect(text).toContain('Открытых задач просьбы: 1');
     expect(asked).toEqual([]);
     expect(await data.fingerprint()).toEqual(before);
   });
@@ -181,7 +181,7 @@ describe('LeaveReturn.run — отчёт', () => {
 });
 
 describe('LeaveReturn.run --rollback', () => {
-  it('без --apply — отчёт об открытых делах просьбы, ничего не пишет', async () => {
+  it('без --apply — отчёт об открытых задачах просьбы, ничего не пишет', async () => {
     const before = await data.fingerprint();
     const { io, out, asked } = memoryIo();
 
@@ -189,7 +189,7 @@ describe('LeaveReturn.run --rollback', () => {
 
     const text = out.join('\n');
     expect(code).toBe(0);
-    expect(out).toContain('Открытые дела просьбы вернуться:');
+    expect(out).toContain('Открытые задачи просьбы вернуться:');
     expect(text).toContain(ID(1));
     expect(text).toContain('Всего: 1');
     expect(asked).toEqual([]);

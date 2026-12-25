@@ -29,7 +29,7 @@ import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 // снимки; исходы not_advanced/unfinished и доступность выбора — код
 // уведомления и экрана `frontend/streams`; одно событие на смену исхода —
 // агрегат студента; нет собеседника — пакет `dmg-ui`. Конец программы —
-// дело ментору «Пора поставить итог» (`outcome-reviews.e2e.test.ts`, Е-1).
+// задача ментору «Пора поставить итог» (`outcome-reviews.e2e.test.ts`, Е-1).
 
 const MENTOR_TG = 1004; // «Алексей» — ментор потоков мира
 const MARINA_TG = 1007; // «Марина» — запись потока 2 (`f1f1…`), прошла модуль
@@ -125,7 +125,7 @@ describe('итог по модулю — студенту (мир бота)', ()
     expect(notices[0]?.text).toContain(STREAM_TITLE);
     expect(withText(marina.lines(), CHANGED)).toEqual([]);
 
-    // После итога пришло и «Новое дело» об отзывах: кнопка — на сообщении выше.
+    // После итога пришло и «Новая задача» об отзывах: кнопка — на сообщении выше.
     await marina.pressIn(STREAM_TITLE, WHAT_NEXT);
 
     expect(marina.last().text).toContain('Что дальше?');

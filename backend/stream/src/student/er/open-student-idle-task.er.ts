@@ -17,11 +17,11 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof OpenStudentIdleTaskErDef;
 
 /**
- * Обход сообщил ментору о простое студента — дело «не занимается» ментору
+ * Обход сообщил ментору о простое студента — задача «не занимается» ментору
  * потока: `openTasks` с конвертом `StudentIdleTasks.idle` (тем же, что у
  * сверки), громко (`quiet` события — тихо); повтор в срок «Напомнить позже» —
  * новая задача после закрытой.
- * Потока нет — дела нет (сверка его тоже не заведёт), предупреждение в лог.
+ * Потока нет — задачи нет (сверка её тоже не заведёт), предупреждение в лог.
  * Отказ модуля задач — ответ реакции (лог).
  */
 export class OpenStudentIdleTaskEr extends ReactionFromDef<Def, StreamDeps> {
@@ -40,7 +40,7 @@ export class OpenStudentIdleTaskEr extends ReactionFromDef<Def, StreamDeps> {
     if (!stream) {
       this.resolve.app.logger.warn(
         this.def.name,
-        'Поток записи не найден — дела нет',
+        'Поток записи не найден — задачи нет',
         { streamId, studentId },
       );
       return ok();

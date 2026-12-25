@@ -23,13 +23,13 @@ import {
 } from '../uc/questionnaire-uc.fixture';
 import { OpenQuestionnaireTaskEr } from './open-questionnaire-task.er';
 
-// Анкета запущена → дело «Завершить анкету» её респонденту через фасад задач
+// Анкета запущена → задача «Завершить анкету» её респонденту через фасад задач
 // (`StubFacade` по Def, ARC-06): только обычная анкета, курс — из `ownerInfo`.
 // Ветки открытия (новая, обновлённая, повтор) держит `TaskOpeningDcs`.
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;
-/** Открытые дела глазами стаба: вход `openTasks`, без повторов. */
+/** Открытые задачи глазами стаба: вход `openTasks`, без повторов. */
 let opened: Set<string>;
 
 beforeEach(() => {
@@ -110,7 +110,7 @@ describe('OpenQuestionnaireTaskEr', () => {
     ]);
   });
 
-  it('started likert-анкеты → дела нет, вызовов нет', async () => {
+  it('started likert-анкеты → задачи нет, вызовов нет', async () => {
     expectOk(await er().handle(started('likert')));
 
     expect(tasks.received).toEqual([]);
@@ -129,7 +129,7 @@ describe('OpenQuestionnaireTaskEr', () => {
     );
   });
 
-  it('повтор started с новым eventId — то же дело, событий нет', async () => {
+  it('повтор started с новым eventId — та же задача, событий нет', async () => {
     const reaction = er();
     await expect(
       expectIdempotentReaction({

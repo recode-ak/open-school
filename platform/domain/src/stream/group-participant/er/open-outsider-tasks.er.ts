@@ -3,8 +3,8 @@ import { EventReactionDef } from 'dmg-core';
 import { GroupParticipantEvents } from '../group-participant.events';
 
 /**
- * В группу вошёл участник без основания — дело в «Моих задачах» каждого
- * организатора школы. Ключ дела — участник группы, `refs` — участник и
+ * В группу вошёл участник без основания — задача в «Моих задачах» каждого
+ * организатора школы. Ключ задачи — участник группы, `refs` — участник и
  * человек.
  */
 export const OpenOutsiderTasksErDef = EventReactionDef.define({

@@ -3,8 +3,8 @@ import { EventReactionDef } from 'dmg-core';
 import { GroupParticipantEvents } from '../group-participant.events';
 
 /**
- * По участнику без основания решили — исключили или оставили — дело уходит
- * у всех организаторов, где бы его ни решили.
+ * По участнику без основания решили — исключили или оставили — задача уходит
+ * у всех организаторов, где бы её ни решили.
  */
 export const CloseOutsiderTasksErDef = EventReactionDef.define({
   name: 'closeOutsiderTasks',

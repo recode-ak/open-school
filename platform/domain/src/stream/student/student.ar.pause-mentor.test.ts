@@ -19,12 +19,12 @@ import type { StudentState } from './student.state';
 import type { InactivityFacts } from './student.types';
 import type { PauseMentorTold } from './study-pauses.types';
 
-// Пауза в учёбе, Ф3: ментору о паузе — по порогу (правило 11). День дела
-// ментору без паузы — обход, в который без неё пришло бы дело «не
+// Пауза в учёбе, Ф3: ментору о паузе — по порогу (правило 11). День задачи
+// ментору без паузы — обход, в который без неё пришло бы задача «не
 // занимается». Дни — дни школы Asia/Oral (UTC+5): T0 — 1.06 15:00 школы,
 // начало дня школы — 19:00 UTC, обход простоя — 04:00 UTC (09:00 школы).
 // Студент молчит с T0: 7 полных суток — 8.06 15:00, обход — 9.06 09:00,
-// день дела — 9 июня.
+// день задачи — 9 июня.
 
 const ORAL = new SchoolDay(LocalZone.of('Asia/Oral'));
 const ids = { studentId: STUDENT, userId: USER, streamId: STREAM };
@@ -36,7 +36,7 @@ const LEARNING: InactivityFacts = {
   idleTermDays: 30,
 };
 
-/** День дела ментору без паузы у записи, молчащей с T0. */
+/** День задачи ментору без паузы у записи, молчащей с T0. */
 const CASE_DAY = '2026-06-09';
 
 /** Взятие паузы — 3.06 15:00 школы, третий день молчания. */
@@ -53,7 +53,7 @@ const pull = (ar: StudentAr) =>
   ar.pullEvents().map((e): [string, unknown] => [e.name, e.payload]);
 
 describe('StudentAr.takePause — ментору о паузе по порогу (правило 11)', () => {
-  it('последний день — за день до дня дела: ментору ничего, конец не помнится', () => {
+  it('последний день — за день до дня задачи: ментору ничего, конец не помнится', () => {
     const ar = silent();
 
     const taken = expectOk(ar.takePause({ days: 6 }, LEARNING, ORAL, AT));
@@ -68,7 +68,7 @@ describe('StudentAr.takePause — ментору о паузе по порогу
     ]);
   });
 
-  it('последний день — день дела: одно сообщение «впервые», конец помнится', () => {
+  it('последний день — день задачи: одно сообщение «впервые», конец помнится', () => {
     const ar = silent();
 
     const taken = expectOk(ar.takePause({ days: 7 }, LEARNING, ORAL, AT));
@@ -128,7 +128,7 @@ describe('StudentAr.takePause — продление и порог ментор�
     ]);
   });
 
-  it('продление, которое довело паузу до дня дела, — сообщение «впервые», без прежнего дня', () => {
+  it('продление, которое довело паузу до дня задачи, — сообщение «впервые», без прежнего дня', () => {
     const { ar } = pausedFor(2);
 
     const extended = extend(ar, 5, AT + DAY);
@@ -234,7 +234,7 @@ describe('StudentAr.takePause — снова после занятия, мент
 });
 
 describe('StudentAr.takePause — новая пауза в том же простое', () => {
-  // Первая пауза 2–3 июня кончилась сроком, студент не вернулся: день дела
+  // Первая пауза 2–3 июня кончилась сроком, студент не вернулся: день задачи
   // ментору — через 2 полных дня после её конца (6 июня), а не 9 июня.
   const first = {
     takenAt: T0 + DAY,
@@ -244,7 +244,7 @@ describe('StudentAr.takePause — новая пауза в том же прос�
   };
   const at = T0 + 4 * DAY;
 
-  it('последний день — до дня дела после прошлой паузы: ментору ничего', () => {
+  it('последний день — до дня задачи после прошлой паузы: ментору ничего', () => {
     const ar = silent({ pauses: [first] });
 
     const taken = expectOk(ar.takePause({ days: 1 }, LEARNING, ORAL, at));
@@ -252,7 +252,7 @@ describe('StudentAr.takePause — новая пауза в том же прос�
     expect(taken).toMatchObject({ lastDay: '2026-06-05', mentor: 'none' });
   });
 
-  it('последний день — день дела после прошлой паузы: «впервые», прошлая пауза названа', () => {
+  it('последний день — день задачи после прошлой паузы: «впервые», прошлая пауза названа', () => {
     const ar = silent({ pauses: [first] });
 
     const taken = expectOk(ar.takePause({ days: 2 }, LEARNING, ORAL, at));
@@ -288,7 +288,7 @@ describe('StudentAr.takePause — что было у ментора до пау�
   const noticed = T0 + 8 * DAY;
   const at = T0 + 9 * DAY;
 
-  it('дело «не занимается» ждёт — пауза на день: «впервые», когда ментору сообщено о простое', () => {
+  it('задача «не занимается» ждёт — пауза на день: «впервые», когда ментору сообщено о простое', () => {
     const ar = silent({ notices: [mentorNotice(noticed)] });
 
     expect(reportedOnDay(ar, at)).toMatchObject({
@@ -297,7 +297,7 @@ describe('StudentAr.takePause — что было у ментора до пау�
     });
   });
 
-  it('«Напомнить позже» действует, дело не ждёт — «впервые» без отметки о деле', () => {
+  it('«Напомнить позже» действует, задача не ждёт — «впервые» без отметки о задаче', () => {
     const ar = silent({
       notices: [mentorNotice(noticed)],
       mentorKeep: { at: noticed + DAY / 2 },
@@ -334,7 +334,7 @@ describe('StudentAr.takePause — что было у ментора до пау�
 
 describe('StudentAr.takePause — запись без начала простоя (N3)', () => {
   // Нет шагов и activeSince: обход считает дни от зачисления (29 мая) —
-  // день дела ментору 6 июня; так же и порог паузы.
+  // день задачи ментору 6 июня; так же и порог паузы.
   const record = () =>
     StudentAr.restore(stored('active', { enrolledAt: T0 - 3 * DAY }));
 
@@ -391,7 +391,7 @@ describe('StudentAr.pauseMentor — с какого дня паузы менто
 
 describe('StudentAr.idleState — когда узнает ментор, и без паузы', () => {
   it('без паузы — обход 7-го дня без занятий', () => {
-    // обход дня дела — 09:00 школы, через 9 ч после начала дня
+    // обход дня задачи — 09:00 школы, через 9 ч после начала дня
     const dayStart = ORAL.startOf(CASE_DAY) ?? Number.NaN;
     expect(silent().idleState(AT, LEARNING).mentorLearnsAt).toBe(
       dayStart + 9 * 60 * 60 * 1000,
@@ -487,7 +487,7 @@ describe('StudentAr.takePause — день после паузы, о котор�
     expect(reported?.[1] ?? {}).not.toHaveProperty('previousLastDay');
   });
 
-  it('экран срока — тот же день дела', () => {
+  it('экран срока — тот же день задачи', () => {
     expect(ended().pauseMentor(at, LEARNING, ORAL)).toEqual({
       mentorFromLastDay: CASE_DAY,
     });

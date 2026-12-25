@@ -64,7 +64,7 @@ describe('NoticeStreamStartsJob', () => {
     ]);
   });
 
-  it('день старта не наступил, поток идёт или завершён — дела нет', async () => {
+  it('день старта не наступил, поток идёт или завершён — задачи нет', async () => {
     env.streams.seed(
       state('enrollment', { uuid: A, startDate: START + DAY }),
       state('active', { uuid: B }),

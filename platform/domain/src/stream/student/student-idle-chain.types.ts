@@ -22,7 +22,7 @@ export type LapseStep = 'student' | 'mentor' | 'reset';
 /**
  * Ответ правила обхода: дни простоя, отметки 3/7, шаг цепочки срока и конец
  * паузы — `close` (истёкшая незакрытая пауза) и `pauseEnd` (её конец даёт
- * дело студенту).
+ * задачу студенту).
  */
 export type DueNotices = {
   readonly days: number;

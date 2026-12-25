@@ -80,7 +80,7 @@ describe('StreamAr.isStartDue — «пора запустить»', () => {
 });
 
 describe('StreamAr.startDueAt — момент «пора»', () => {
-  it('09:00 школы в день старта — с какого момента дело ждёт', () => {
+  it('09:00 школы в день старта — с какого момента задача ждёт', () => {
     expect(streamOf(START_EVENING).startDueAt(ORAL)).toBe(DUE);
     expect(streamOf(START_MORNING).startDueAt(ORAL)).toBe(DUE);
   });

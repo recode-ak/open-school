@@ -19,7 +19,7 @@ type Loaded = {
 type Input = ParsedInputOf<typeof GetStudentWaitUcDef>;
 
 /**
- * Сколько своя запись ждёт по делу — дни вести ждущему: `StudentAr.waitDays`
+ * Сколько своя запись ждёт по задаче — дни вести ждущему: `StudentAr.waitDays`
  * («ждёт итога» — `StudentProgressDqs` по снимку потока; потока нет — не
  * ждёт). Не ждёт — `NOT_WAITING`.
  */

@@ -20,39 +20,39 @@ import { ForeignCodes } from 'dmg-ui/testing';
 import * as v from 'valibot';
 import { tasksCodes } from './tasks-codes';
 
-/** Вид дела условного вклада — ключ в месте «вид дела». */
+/** Вид задачи условного вклада — ключ в месте «вид задачи». */
 export const TEST_CASE_KIND = 'test.case';
 
 /**
- * Условный вклад в место «вид дела»: сервис не знает своих потребителей,
+ * Условный вклад в место «вид задачи»: сервис не знает своих потребителей,
  * поэтому его тест берёт свой вклад, а не вклады потоков и анкет. Вариант —
  * ссылка: решение и заметки вклада держат тесты кода вкладов у владельцев.
  */
 const TestCasePlugDef = PlugDef.define({
   name: 'testCase',
-  label: 'Условное дело',
-  description: 'Дело условного модуля для тестов кода «Моих задач».',
+  label: 'Условная задача',
+  description: 'Задача условного модуля для тестов кода «Моих задач».',
   socket: TaskKindSocketDef,
   key: TEST_CASE_KIND,
   reads: [],
   data: v.object({
-    caseId: F.uuid('дела'),
-    url: F.string('Адрес дела'),
+    caseId: F.uuid('задачи'),
+    url: F.string('Адрес задачи'),
   }),
-  texts: { title: '📌 Дело {caseId}', lines: ['Сведения дела'] },
+  texts: { title: '📌 Задача {caseId}', lines: ['Сведения задачи'] },
   variants: {
     open: {
       label: '🔗 Открыть',
-      description: 'Ссылка на дело.',
-      effect: 'откроет дело',
+      description: 'Ссылка на задачу.',
+      effect: 'откроет задачу',
       link: 'url',
     },
   },
 });
 
 /**
- * Код условного вклада: ответ — по `refs` задачи. `gone` — «дела нет»;
- * `who` и `since` — о ком и с какого момента дело ждёт (нет — поля нет).
+ * Код условного вклада: ответ — по `refs` задачи. `gone` — «задачи нет»;
+ * `who` и `since` — о ком и с какого момента задача ждёт (нет — поля нет).
  */
 class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
   override async load({
@@ -72,11 +72,11 @@ class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
   }
 }
 
-/** Условный модуль-потребитель места «вид дела». */
+/** Условный модуль-потребитель места «вид задачи». */
 const TestUiModuleDef = UiModuleDef.define({
   name: 'test',
   label: 'Условный модуль',
-  description: 'Потребитель места «вид дела» для тестов кода «Моих задач».',
+  description: 'Потребитель места «вид задачи» для тестов кода «Моих задач».',
   screens: [],
   stories: [],
   plugs: [TestCasePlugDef],
@@ -86,7 +86,7 @@ const TestUiModuleDef = UiModuleDef.define({
  * Набор `tasks` под именем и приложением полного набора: тесты кода экрана не
  * зависят от прочих модулей (UI-06). «Профиль» ведёт в чужой модуль — он в
  * наборе с пустым реестром: код чужого экрана в тесте не открывается, адрес
- * перехода — открывается. Карточку дела приносит условный вклад.
+ * перехода — открывается. Карточку задачи приносит условный вклад.
  */
 export class TasksTestSet {
   private static readonly SET = UiSetDef.define({

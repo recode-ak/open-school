@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/getGroupOutsider` · открыт человеку
 
-Вход участника в группу без основания и решение по нему — для карточки дела организатора.
+Вход участника в группу без основания и решение по нему — для карточки задачи организатора.
 
 Код: `platform/domain/src/stream/group-participant/uc/get-group-outsider.uc.ts`, `backend/stream/src/group-participant/uc/get-group-outsider.uc.ts`
 

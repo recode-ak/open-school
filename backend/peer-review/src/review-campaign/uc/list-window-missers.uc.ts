@@ -16,7 +16,7 @@ import type { PeerReviewDeps } from '../../peer-review.module';
 
 type Input = ParsedInputOf<typeof ListWindowMissersUcDef>;
 
-/** Окно дела и отзывы исполнителя в нём; дело не окна или окна нет — нет. */
+/** Окно задачи и отзывы исполнителя в нём; задача не окна или окна нет — нет. */
 type Loaded =
   | {
       readonly campaign: ReviewCampaignAr;
@@ -24,12 +24,12 @@ type Loaded =
     }
   | undefined;
 
-/** Виды дел окна отзывов — их истечение и есть закрытие окна для исполнителя. */
+/** Виды задач окна отзывов — их истечение и есть закрытие окна для исполнителя. */
 const REVIEW_KINDS: readonly string[] = Object.values(PEER_REVIEW_TASK_KINDS);
 
 /**
  * Получатели сообщения о закрытом окне — query уведомления
- * `reviewWindowClosed`: дело вида `PEER_REVIEW_TASK_KINDS`, окно —
+ * `reviewWindowClosed`: задача вида `PEER_REVIEW_TASK_KINDS`, окно —
  * `refs.campaignId`; сколько написал исполнитель — `CampaignFactsDqs`, кому
  * сообщение — `ReviewCampaignAr.missedBy`. Зовёт система без субъекта;
  * ничего не пишет.

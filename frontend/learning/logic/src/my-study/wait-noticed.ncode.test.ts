@@ -14,8 +14,8 @@ import { WaitNoticedNotificationCode } from './wait-noticed.ncode';
 /** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
 const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 
-// Код вести ждущему (`waitNoticed`, SC-4) на `task.task.reminded` дела
-// записи: чего ждёт — по виду дела, первое ли напоминание — из payload,
+// Код вести ждущему (`waitNoticed`, SC-4) на `task.task.reminded` задачи
+// записи: чего ждёт — по виду задачи, первое ли напоминание — из payload,
 // сутки — `getStudentWait` своей записи от имени человека (уже не ждёт —
 // вести нет); название потока — из `getStream`, отказ — весть без названия.
 // Тексты шести видов — снимки примеров (`open-school-bot.preview.test.ts`,
@@ -36,7 +36,7 @@ const payload = {
 const code = new WaitNoticedNotificationCode();
 
 describe('waitNoticed — данные', () => {
-  test('что — по виду дела, первое ли — из payload, сутки — getStudentWait своей записи, название — getStream', async () => {
+  test('что — по виду задачи, первое ли — из payload, сутки — getStudentWait своей записи, название — getStream', async () => {
     const stub = new ReadStub()
       .answer(GetStudentWaitUcDef, ok({ days: 10 }))
       .answer(GetStreamUcDef, ok(streamOf(1)));

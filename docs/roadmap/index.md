@@ -12,12 +12,12 @@
 
 - [metrics-system.md](./metrics/metrics-system.md) — берёшь работу о метриках или профиле: что собираем о человеке и какой модуль за что отвечает
 - [metrics-conception.md](./metrics/metrics-conception.md) — нужна формула или шкала метрики студента: категории, веса, агрегация
-- [peer-review-system.md](./metrics/peer-review-system.md) — берёшь следующую работу по отзывам: анкеты в кампании, приглашения делами, кампании по сессиям
+- [peer-review-system.md](./metrics/peer-review-system.md) — берёшь следующую работу по отзывам: анкеты в кампании, приглашения задачами, кампании по сессиям
 - [digital-passport.md](./metrics/digital-passport.md) — работа о том, как выпускник предъявляет пройденный путь миру
 - [contribution-system.md](./contribution-system.md) — работа о вкладе человека в школу и сообщество
 - [schools-system.md](./schools-system.md) — решение задевает вторую школу на платформе или связку автор, школа, ментор, поток
 - [sessions-system.md](./sessions-system.md) — работа о фиксации встреч людей: парное программирование, код-ревью
-- [tasks-system.md](./tasks-system.md) — берёшь следующий трек задач и уведомлений или новое дело в «Мои задачи»
+- [tasks-system.md](./tasks-system.md) — берёшь следующий трек задач и уведомлений или новую задачу в «Мои задачи»
 - [content-management.md](./content-management.md) — работа о том, как автор меняет курс, не ломая идущие потоки; модуль заменён новым, и нужна связь «это тот же модуль»
 - [my-profile.md](./my-profile.md) — берёшь следующую работу по профилю человека: что предстоит и почему не вошло в первую очередь
 - [deferred-features.md](./deferred-features.md) — ищешь отложенную фичу или решаешь, не отложено ли похожее

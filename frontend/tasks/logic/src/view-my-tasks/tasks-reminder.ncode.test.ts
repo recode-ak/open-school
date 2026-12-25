@@ -5,10 +5,10 @@ import type { PlugShowOf } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { TasksReminderNotificationCode } from './tasks-reminder.ncode';
 
-// Код утренней сводки: строки дел — из показов вкладов по порядку дел события
+// Код утренней сводки: строки задач — из показов вкладов по порядку задач события
 // (давние первыми), «ждёт N дн.» — календарные дни по зоне получателя от
-// `since` вклада; дела без вклада или «дела нет» выпадают, не осталось ни
-// одного — отказ, сообщения нет. Сборку показа держит пакет.
+// `since` вклада; задачи без вклада или «задачи нет» выпадают, не осталось ни
+// одной — отказ, сообщения нет. Сборку показа держит пакет.
 
 /** Место получателя: зона школы UTC+5. */
 const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
@@ -56,7 +56,7 @@ const showOf = (
 const code = new TasksReminderNotificationCode(() => NOW);
 
 describe('tasksReminder — строки сводки', () => {
-  test('Н-1. два дела → строки по порядку события: notice, без него title; показы в данных, total из события', async () => {
+  test('Н-1. две задачи → строки по порядку события: notice, без него title; показы в данных, total из события', async () => {
     const first = showOf(KIND, 1, { title: 'Что первое', notice: 'Первое' });
     const second = showOf(OTHER_KIND, 2, { title: 'Что второе' });
     const stub = new ReadStub()
@@ -125,7 +125,7 @@ describe('tasksReminder — строки сводки', () => {
     expect(loaded.ok && loaded.value.rows[0]?.waitDays).toBe(0);
   });
 
-  test('Н-3. вклад ответил «дела нет» и вида нет среди вкладов → строк нет, остальные по порядку', async () => {
+  test('Н-3. вклад ответил «задачи нет» и вида нет среди вкладов → строк нет, остальные по порядку', async () => {
     const kept = showOf(KIND, 3, { title: 'Осталось' });
     const stub = new ReadStub()
       .answerShow(TaskKindSocketDef, OTHER_KIND, undefined)
@@ -162,7 +162,7 @@ describe('tasksReminder — строки сводки', () => {
 
 describe('tasksReminder — ссылка «📋 Мои задачи»', () => {
   const row = (n: number) => ({ kind: KIND, key: keyOf(n), line: 'Строка' });
-  test('Н-5. одна строка → «Мои задачи» на этом деле', () => {
+  test('Н-5. одна строка → «Мои задачи» на этой задаче', () => {
     expect(code.links({ rows: [row(2)], cases: [], total: 2 })).toEqual([
       MyTasksScreenDef.at({ kind: KIND, key: keyOf(2) }),
     ]);

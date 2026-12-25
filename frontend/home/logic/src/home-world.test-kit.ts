@@ -8,7 +8,7 @@ import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { HomeTestSet } from './home-test-set.test-kit';
 
 // Мир тестов кода главного меню: чтения — `listOwnStudents` (есть ли у
-// человека записи студента) и `listMyTasks` (сколько дел ждут его решения;
+// человека записи студента) и `listMyTasks` (сколько задач ждут его решения;
 // задачи меню не читает — только число). Кто смотрит, определяет субъект
 // контекста: доступность «Менторинга» читается с него, а не из мира.
 // Содержимое записей меню не читает — нужно только их число, поэтому запись
@@ -69,7 +69,7 @@ const recordOf = (n: number): StudentView => ({
   passed: false,
 });
 
-/** Мир меню: есть ли у человека записи студента и сколько дел ждут его решения. */
+/** Мир меню: есть ли у человека записи студента и сколько задач ждут его решения. */
 export class HomeWorld {
   private records = 0;
   private tasks = 0;
@@ -80,13 +80,13 @@ export class HomeWorld {
     return this;
   }
 
-  /** Решения человека ждут `count` дел. */
+  /** Решения человека ждут `count` задач. */
   withTasks(count: number): this {
     this.tasks = count;
     return this;
   }
 
-  /** Набор меню с кодом и мир, отвечающий на чтения записей и дел. */
+  /** Набор меню с кодом и мир, отвечающий на чтения записей и задач. */
   kit(): RuntimeKit {
     const kit = new RuntimeKit(HomeTestSet.codes());
     kit.ucs.answer(ListOwnStudentsUcDef, () =>

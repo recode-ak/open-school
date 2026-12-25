@@ -14,7 +14,7 @@ import type { TaskDeps } from '../../task.module';
 type Input = ParsedInputOf<typeof OpenTasksUcDef>;
 
 /**
- * Открыть дело исполнителям: открытые задачи дела → `TaskOpeningDcs` →
+ * Открыть задачу исполнителям: открытые задачи повода → `TaskOpeningDcs` →
  * новые и обновлённые в UoW. Id новых задач — `crypto.randomUUID`.
  */
 export class OpenTasksUc extends UseCaseFromDef<

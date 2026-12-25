@@ -21,14 +21,14 @@ import { COMMUNITY_URL } from '../streams-test-set.test-kit';
 import { refuse, subjectContext } from '../streams-world.test-kit';
 
 // Заявка в группу студентов в «Моих задачах» (вклад потоков в место «вид
-// дела»): показ — заявка, которая ждёт (`getGroupJoinRequest`), и имя
+// задачи»): показ — заявка, которая ждёт (`getGroupJoinRequest`), и имя
 // подавшего одним `getUsersByIds`; «о ком» и «с какого момента» — `take`.
-// Дела нет — заявка не ждёт, её нет или она не этому организатору, `refs` не
+// Задачи нет — заявка не ждёт, её нет или она не этому организатору, `refs` не
 // по схеме; прочий отказ чтения — дефект, экран задач отказывает целиком.
 // Решения — UC потоков (право и статус — домен потоков), заметки — итог с
 // именем и «уже решено» по коду. Хозяин места — подставной (`TaskCaseHost`):
 // «о ком», «Ждёт» и листание держит тест кода экрана задач; тексты карточки
-// и строку «Нового дела» держит снимок карточек бота — здесь показ без
+// и строку «Новой задачи» держит снимок карточек бота — здесь показ без
 // текстов.
 
 const ORGANIZER = '00000000-0000-4000-8000-0000000a0006';
@@ -144,7 +144,7 @@ describe('заявка в группу в «Моих задачах» — пок
   });
 
   test.each(['approved', 'declined'] as const)(
-    'заявка %s — дела нет: карточки нет, экран открыт',
+    'заявка %s — задачи нет: карточки нет, экран открыт',
     async (status) => {
       const screen = await open(kitOf({ status }));
 
@@ -167,7 +167,7 @@ describe('заявка в группу в «Моих задачах» — пок
     },
     { error: CoreErrors.UNAUTHORIZED.make({ callerKind: 'guest' }) },
   ])(
-    'отказ чтения заявки $error.code — дела нет: карточки нет, экран открыт',
+    'отказ чтения заявки $error.code — задачи нет: карточки нет, экран открыт',
     async ({ error }) => {
       const kit = kitOf();
       kit.ucs.answer(GetGroupJoinRequestUcDef, refuse(error));
@@ -194,7 +194,7 @@ describe('заявка в группу в «Моих задачах» — пок
     ]);
   });
 
-  test('refs не по схеме вида — дела нет, заявку не читают', async () => {
+  test('refs не по схеме вида — задачи нет, заявку не читают', async () => {
     const kit = kitOf({ refs: { participantId: 'не-uuid' } });
 
     const screen = await open(kit);
@@ -223,7 +223,7 @@ describe('заявка в группу в «Моих задачах» — пок
 });
 
 describe('заявка в группу в «Моих задачах» — решения', () => {
-  test('«Принять» — approveJoinRequest с участником, заметка с именем; дело ушло с экрана', async () => {
+  test('«Принять» — approveJoinRequest с участником, заметка с именем; задача ушла с экрана', async () => {
     const kit = kitOf();
     const screen = await open(kit);
 
@@ -290,7 +290,7 @@ describe('заявка в группу в «Моих задачах» — реш
   const REFUSALS = [
     [
       GroupParticipantErrors.REQUEST_NOT_PENDING.make(),
-      'ℹ️ Это дело уже решено.',
+      'ℹ️ Эта задача уже решена.',
     ],
     [
       GroupParticipantErrors.NOT_FOUND.make({ participantId: PARTICIPANT }),

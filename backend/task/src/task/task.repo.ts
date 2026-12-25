@@ -11,7 +11,7 @@ import type { Repository } from 'dmg-core/app';
 export type TaskRepo = Repository<TaskAr> & {
   /** Задача по UUID. */
   findById(uuid: string): Promise<TaskAr | undefined>;
-  /** Открытые задачи дела — вида и ключа — у всех исполнителей. */
+  /** Открытые задачи повода — вида и ключа — у всех исполнителей. */
   findOpenByKey(kind: string, key: string): Promise<TaskAr[]>;
   /** Открытые задачи вида у всех исполнителей. */
   findOpenByKind(kind: string): Promise<TaskAr[]>;
@@ -23,6 +23,6 @@ export type TaskRepo = Repository<TaskAr> & {
   findOpenExpired(at: Timestamp): Promise<TaskAr[]>;
   /** Все задачи исполнителя, и закрытые. */
   findByExecutor(executorId: string): Promise<TaskAr[]>;
-  /** Все задачи дела — вида и ключа — у всех исполнителей, и закрытые. */
+  /** Все задачи повода — вида и ключа — у всех исполнителей, и закрытые. */
   findByKey(kind: string, key: string): Promise<TaskAr[]>;
 };

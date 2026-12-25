@@ -13,7 +13,7 @@ import { SyncTasksUc } from './sync-tasks.uc';
 
 // Проводка: выборка открытых задач вида → `TaskSyncDcs` → новые, обновлённые
 // и закрытые в UoW, выход — числа. Ветки сверки держит DCS; сверка открывает
-// тихо — событий «дело открыто» нет.
+// тихо — событий «задача открыта» нет.
 
 const KIND = 'stream.groupJoinRequest';
 const A = testUuid(1);
@@ -41,7 +41,7 @@ const makeUc = () =>
   );
 
 describe('SyncTasksUc', () => {
-  it('лишняя закрыта, ждущее дело открыто: записаны обе, выход {opened: 1, closed: 1}, событий нет', async () => {
+  it('лишняя закрыта, ждущая задача открыта: записаны обе, выход {opened: 1, closed: 1}, событий нет', async () => {
     tasks.seed({
       uuid: testUuid(10),
       kind: KIND,
@@ -77,8 +77,8 @@ describe('SyncTasksUc', () => {
   });
 });
 
-describe('SyncTasksUc — срок дела', () => {
-  it('новый срок у ждущего дела — открытая задача обновлена', async () => {
+describe('SyncTasksUc — срок задачи', () => {
+  it('новый срок у ждущей задачи — открытая задача обновлена', async () => {
     tasks.seed({
       uuid: testUuid(10),
       kind: KIND,

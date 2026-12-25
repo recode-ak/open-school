@@ -18,9 +18,9 @@ import type { StreamDeps } from '../../stream.module';
 type Def = typeof SyncStartDueTaskErDef;
 
 /**
- * Старт перенесён — дело «пора запустить» по новому старту
+ * Старт перенесён — задача «пора запустить» по новому старту
  * (`StreamAr.isStartDue`): пора — `openTasks` тихо (дату правил человек сам,
- * дело с новым временем — в «Моих задачах»), не пора — `closeTasks`
+ * задача с новым временем — в «Моих задачах»), не пора — `closeTasks`
  * «отменено»; в новый день старта его громко откроет задание. Потока нет —
  * ничего (предупреждение в лог). Отказ модуля задач — ответ реакции;
  * остаток сверит сверка.
@@ -44,7 +44,7 @@ export class SyncStartDueTaskEr extends ReactionFromDef<Def, StreamDeps> {
     if (!stream) {
       this.resolve.app.logger.warn(
         this.def.name,
-        'Поток не найден — дело не сверяется',
+        'Поток не найден — задача не сверяется',
         { streamId },
       );
       return ok();

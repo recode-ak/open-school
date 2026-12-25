@@ -3,8 +3,8 @@ import { EventReactionDef } from 'dmg-core';
 import { StudentEvents } from '../student.events';
 
 /**
- * Ушедший попросился обратно — дело в «Моих задачах» ментора потока
- * (громко: «Новое дело»). Ключ дела — запись ушедшего, `refs` — запись,
+ * Ушедший попросился обратно — задача в «Моих задачах» ментора потока
+ * (громко: «Новая задача»). Ключ задачи — запись ушедшего, `refs` — запись,
  * человек и поток (`ReturnRequestTask`).
  */
 export const OpenReturnRequestTaskErDef = EventReactionDef.define({

@@ -19,13 +19,13 @@ describe('BotOnlyCommands: команды, чей эффект в Telegram де�
     );
   });
 
-  test('completeStudent — через цепочку реакций (окно отзывов → дела отзывов) доходит до «Нового дела», его доставляет бот', () => {
+  test('completeStudent — через цепочку реакций (окно отзывов → задачи отзывов) доходит до «Новой задачи», его доставляет бот', () => {
     expect(
       commands.botEventsOf(uc(StreamModuleDef, 'completeStudent')),
     ).toContain('task.task.opened');
   });
 
-  test('editStream — перенос старта сверяет дело «пора запустить»: через openTasks цепочка доходит до «Нового дела» (реакция открывает тихо, но признак — объявленные события)', () => {
+  test('editStream — перенос старта сверяет задачу «пора запустить»: через openTasks цепочка доходит до «Новой задачи» (реакция открывает тихо, но признак — объявленные события)', () => {
     expect(commands.botEventsOf(uc(StreamModuleDef, 'editStream'))).toContain(
       'task.task.opened',
     );

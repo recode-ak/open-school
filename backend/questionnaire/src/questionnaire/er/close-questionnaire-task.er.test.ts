@@ -16,7 +16,7 @@ import {
 } from '../uc/questionnaire-uc.fixture';
 import { CloseQuestionnaireTaskEr } from './close-questionnaire-task.er';
 
-// Анкета завершена или прервана → дело «Завершить анкету» уходит:
+// Анкета завершена или прервана → задача «Завершить анкету» уходит:
 // `closeTasks` по анкете — завершённая «решено», прерванная по любой причине
 // «отменено».
 

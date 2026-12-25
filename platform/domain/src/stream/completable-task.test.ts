@@ -5,7 +5,7 @@ import * as v from 'valibot';
 import { CompletableTask } from './completable-task';
 import { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
 
-// Дело «поток можно завершить»: ключ — поток, исполнитель — ментор потока;
+// Задача «поток можно завершить»: ключ — поток, исполнитель — ментор потока;
 // вид проходит словарь видов задач.
 
 const STREAM = testUuid(1);

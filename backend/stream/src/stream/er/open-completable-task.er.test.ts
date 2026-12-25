@@ -21,7 +21,7 @@ import {
 } from '../../student/uc/student-uc.fixture';
 import { OpenCompletableTaskEr } from './open-completable-task.er';
 
-// Последний мешавший решён — дело «поток можно завершить» ментору громко
+// Последний мешавший решён — задача «поток можно завершить» ментору громко
 // (`openTasks` без `quiet`): после итога, ухода, отклонения заявки и запуска
 // (все записанные ушли до старта). Мешают ещё — ничего. Правило «можно» —
 // `StreamMembersDqs.completable` (ветки — его тест); здесь — проводка: поток
@@ -181,7 +181,7 @@ describe('OpenCompletableTaskEr', () => {
     expect(calls()).toEqual([]);
   });
 
-  it('запуск, записей студентов не было — дела нет', async () => {
+  it('запуск, записей студентов не было — задачи нет', async () => {
     env.seedStreams(streamOf('active'));
 
     await react('launched');

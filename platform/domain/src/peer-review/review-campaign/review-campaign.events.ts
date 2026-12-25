@@ -9,8 +9,8 @@ import {
  * События агрегата `review-campaign`.
  *
  * `created` — кампания отзывов создана: реакция модуля открывает субъекту и
- * ментору скоупа дела окна в «Моих задачах». Payload несёт полные данные
- * (`mentorId`, `subjectOutcome`, конец окна `expiresAt` — срок дел);
+ * ментору скоупа задачи окна в «Моих задачах». Payload несёт полные данные
+ * (`mentorId`, `subjectOutcome`, конец окна `expiresAt` — срок задач);
  * заголовок потока UI берёт сам.
  */
 export const ReviewCampaignEvents = EventDef.define(
@@ -19,7 +19,7 @@ export const ReviewCampaignEvents = EventDef.define(
     created: {
       label: 'Кампания отзывов создана',
       description:
-        'Открыто окно сбора отзывов о судьбе студента потока; потребитель — дела субъекту и ментору в «Моих задачах».',
+        'Открыто окно сбора отзывов о судьбе студента потока; потребитель — задачи субъекту и ментору в «Моих задачах».',
       payload: v.object({
         campaignId: F.uuid('кампании отзывов'),
         context: CampaignContextSchema,
@@ -28,7 +28,7 @@ export const ReviewCampaignEvents = EventDef.define(
         mentorId: F.uuid('ментора потока'),
         subjectOutcome: StudentOutcomeSchema,
         expiresAt: F.timestamp(
-          'закрытия окна — срок дел окна в «Моих задачах»',
+          'закрытия окна — срок задач окна в «Моих задачах»',
         ),
       }),
     },

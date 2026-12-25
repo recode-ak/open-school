@@ -82,7 +82,7 @@ describe('dev-чат: подмена личности и команды пане
     expect(existsSync(conversationOf('marina'))).toBe(false);
   });
 
-  test('/clock двигает часы приложения и догоняет задания: дела людей приходят в dev-чат', async () => {
+  test('/clock двигает часы приложения и догоняет задания: задачи людей приходят в dev-чат', async () => {
     const before = world.core.app.now();
 
     await dev.say('/clock +2d');

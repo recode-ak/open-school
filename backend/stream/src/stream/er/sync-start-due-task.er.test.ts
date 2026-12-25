@@ -21,7 +21,7 @@ import {
 } from '../uc/stream-uc.fixture';
 import { SyncStartDueTaskEr } from './sync-start-due-task.er';
 
-// Старт перенесён — дело «пора запустить» сверяется по новому старту
+// Старт перенесён — задача «пора запустить» сверяется по новому старту
 // (`StreamAr.isStartDue`): пора — `openTasks` тихо, не пора — `closeTasks`
 // «отменено». Часы стенда — 01.06.2026 15:00 по школе.
 

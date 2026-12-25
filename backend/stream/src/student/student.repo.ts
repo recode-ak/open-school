@@ -24,10 +24,10 @@ export type StudentRepo = Repository<StudentAr> & {
    */
   findWithOpenSession(): Promise<StudentAr[]>;
 
-  /** Ждущие заявки в идущий поток (`isRequested()`) — сверка дел ментора. */
+  /** Ждущие заявки в идущий поток (`isRequested()`) — сверка задач ментора. */
   findRequested(): Promise<StudentAr[]>;
 
-  /** Ждущие просьбы ушедших вернуться (`hasPendingReturn()`) — сверка дел ментора. */
+  /** Ждущие просьбы ушедших вернуться (`hasPendingReturn()`) — сверка задач ментора. */
   findReturnRequested(): Promise<StudentAr[]>;
 
   /** Завершённые записи (любой исход модуля, `isGraduate()`) — кандидаты пересмотра выпускников. */

@@ -23,9 +23,9 @@ import {
 import { SyncQuestionnaireTasksJob } from './sync-questionnaire-tasks.job';
 
 // Задание собирает обычные анкеты в работе и зовёт `syncTasks` один раз для
-// вида «Завершить анкету» от системы задания: у каждого дела свой исполнитель —
+// вида «Завершить анкету» от системы задания: у каждой задачи свой исполнитель —
 // респондент. Ветки сверки — `TaskSyncDcs`; правило курса в `refs` — тесты
-// реакции `openQuestionnaireTask` (общий конверт дела).
+// реакции `openQuestionnaireTask` (общий конверт задачи).
 
 const STARTED_EARLIER = T0 - 48 * HOUR;
 
@@ -51,7 +51,7 @@ const inputs = () =>
   tasks.received.map(({ def, input }) => [def.name, input] as const);
 
 describe('SyncQuestionnaireTasksJob', () => {
-  it('две обычные анкеты в работе — один вызов syncTasks от системы, у каждого дела свой респондент', async () => {
+  it('две обычные анкеты в работе — один вызов syncTasks от системы, у каждой задачи свой респондент', async () => {
     env.seed(
       state('in_progress'),
       state('in_progress', {
@@ -91,7 +91,7 @@ describe('SyncQuestionnaireTasksJob', () => {
     expect(tasks.received[0]?.caller.kind).toBe('system');
   });
 
-  it('завершённая, прерванная и likert-анкета — не дела', async () => {
+  it('завершённая, прерванная и likert-анкета — не задачи', async () => {
     env.seed(
       state('completed', { completedAt: T0 }),
       state('abandoned', { uuid: OTHER_QUESTIONNAIRE }),
@@ -107,7 +107,7 @@ describe('SyncQuestionnaireTasksJob', () => {
     ]);
   });
 
-  it('анкет в работе нет — вызов с пустыми items: так закрываются дела ушедших анкет', async () => {
+  it('анкет в работе нет — вызов с пустыми items: так закрываются задачи ушедших анкет', async () => {
     const report = await run();
 
     expect(report).toEqual({ processed: 1, failed: 0 });

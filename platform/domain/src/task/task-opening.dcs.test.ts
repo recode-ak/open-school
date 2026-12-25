@@ -4,7 +4,7 @@ import { TaskAr } from './task/task.ar';
 import { TaskOpeningDcs } from './task-opening.dcs';
 import type { TaskOpening, TaskOpeningRequest } from './task-opening.types';
 
-// Открытие дела исполнителям: у кого открытой задачи нет — новая, у кого
+// Открытие задачи исполнителям: у кого открытой задачи нет — новая, у кого
 // есть — обновлены `refs`, момент открытия прежний (Р-1). Вход — открытые
 // задачи этого вида и ключа (выборка UC), id новых задач — фабрика вызывающего.
 
@@ -110,7 +110,7 @@ describe('TaskOpeningDcs', () => {
   });
 
   it.each([
-    ['в прошлом — момент дела', T0, T0],
+    ['в прошлом — момент задачи', T0, T0],
     ['в будущем — момент вызова', T1 + 1000, T1],
     ['не задан — момент вызова', undefined, T1],
   ])('since %s', (_, since, createdAt) => {
@@ -121,7 +121,7 @@ describe('TaskOpeningDcs', () => {
     expect(res.opened.map((t) => t.snapshot().createdAt)).toEqual([createdAt]);
   });
 
-  it('срок дела — у новой задачи; у открытой — обновлён', () => {
+  it('срок задачи — у новой задачи; у открытой — обновлён', () => {
     const existing = openFor(A);
     const expiresAt = T1 + 7 * 24 * 60 * 60 * 1000;
 
@@ -153,13 +153,13 @@ describe('TaskOpeningDcs', () => {
   });
 });
 
-/** Исполнители, которым ушло событие «дело открыто», по задачам итога. */
+/** Исполнители, которым ушло событие «задача открыта», по задачам итога. */
 const announced = (res: TaskOpening) =>
   [...res.opened, ...res.refreshed].flatMap((t) =>
     t.pullEvents().map((e) => [e.name, e.payload.executorId]),
   );
 
-describe('TaskOpeningDcs — событие «дело открыто»', () => {
+describe('TaskOpeningDcs — событие «задача открыта»', () => {
   it('новому исполнителю — задача с событием', () => {
     const res = expectOk(new TaskOpeningDcs([]).apply(request([A]), ids(), T1));
 

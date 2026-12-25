@@ -68,7 +68,7 @@ import type { StreamsFacts } from './streams-facts.types';
 /**
  * Реестр кода модуля `streams`. Адрес сообщества школы (`facts.communityUrl`)
  * получают экраны со связью с человеком: заявки, карточка потока, запись;
- * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока и дело
+ * зону школы (`facts.schoolTimeZone`) — приветствие в теме потока и задача
  * «пора запустить».
  */
 export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>

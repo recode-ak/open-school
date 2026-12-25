@@ -178,9 +178,9 @@ describe('OpenSchoolApp: события студента от UoW модуля s
 });
 
 // Ушёл до старта и записался снова (leave-return Ф3, SC-9, П-4, П-4а) на
-// настоящей сборке: уход в наборе открывает окно отзывов «ушёл» и дело
+// настоящей сборке: уход в наборе открывает окно отзывов «ушёл» и задача
 // ментору (`createStudentCampaign`, `openReviewTasks`); повторная запись — та
-// же запись, событие `enrolled` закрывает окно и дело (`closeLeftCampaign`,
+// же запись, событие `enrolled` закрывает окно и задачу (`closeLeftCampaign`,
 // `closeReviewTasks`), а прочие его потребители (`fulfillWish`,
 // `cancelOutsiderTasks`) отвечают успехом. Ветки реакций — у тестов ER.
 describe('OpenSchoolApp: ушёл в наборе и записался снова — окно «ушёл» закрыто, реакции enrolled без ошибок', () => {
@@ -221,7 +221,7 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
     tmp.dispose();
   });
 
-  test('запись → уход → запись снова: та же запись «зачислен», окно и дело «ушёл» закрыты, реакции второй enrolled — успех', async () => {
+  test('запись → уход → запись снова: та же запись «зачислен», окно и задача «ушёл» закрыты, реакции второй enrolled — успех', async () => {
     const first = await enroll();
     if (first.outcome !== 'enrolled') throw new Error(first.outcome);
     await bus.delivered();

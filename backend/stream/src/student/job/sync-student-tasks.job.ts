@@ -22,7 +22,7 @@ import type { StreamDeps } from '../../stream.module';
 type Sync = InputOf<typeof SyncTasksUcDef>;
 
 /**
- * Учащийся с потоком для сверки: `refs` дела, ментор потока, запись, факты
+ * Учащийся с потоком для сверки: `refs` задачи, ментор потока, запись, факты
  * обхода (в том числе «ждёт итога») и правило простоя записи.
  */
 type StudyCase = {
@@ -40,15 +40,15 @@ type StudyCase = {
  *   `EnrollmentRequestTask`, момент — подача (`enrolledAt`);
  * - просьбы ушедших вернуться — `findReturnRequested`, ментор — поток записи,
  *   конверт — `ReturnRequestTask`, момент — подача просьбы;
- * - дела простоя — `findStudying` (D-87), ждёт ли дело — `StudentAr`
+ * - задачи простоя — `findStudying` (D-87), ждёт ли задача — `StudentAr`
  *   (`stalledCase`, `idleCase`) с фактами обхода (`StudentIdleFacts`),
  *   конверты — `StudentIdleTasks`, момент — отметка обхода;
- * - дело «Пора поставить итог» — те же учащиеся, ждёт ли — факт обхода
+ * - задача «Пора поставить итог» — те же учащиеся, ждёт ли — факт обхода
  *   `awaitsOutcome` (`StudentProgressDqs`), конверт — `OutcomeDueTask`,
  *   момент — поздняя отметка шага (`StudentAr.programDoneAt`).
  * Потоки всех записей — одним чтением; запись без потока — пропуск. Решение,
  * что открыть и закрыть, — у модуля задач (`syncTasks`, тихо). Пустой список
- * тоже сверяется — так закрываются дела, которые больше не ждут.
+ * тоже сверяется — так закрываются задачи, которые больше не ждут.
  *
  * @see student/job/sync-student-tasks.job.test.ts
  */
@@ -132,7 +132,7 @@ export class SyncStudentTasksJob extends JobFromDef<
     });
   }
 
-  /** Дела ждущих заявок: ментор — из потока заявки; потока нет — пропуск. */
+  /** Задачи ждущих заявок: ментор — из потока заявки; потока нет — пропуск. */
   private requestItems(
     requests: readonly StudentAr[],
     streams: ReadonlyMap<string, StreamAr>,
@@ -154,7 +154,7 @@ export class SyncStudentTasksJob extends JobFromDef<
   }
 
   /**
-   * Дела ждущих просьб вернуться: ментор — из потока записи, момент — подача
+   * Задачи ждущих просьб вернуться: ментор — из потока записи, момент — подача
    * просьбы; потока нет — пропуск.
    */
   private returnItems(

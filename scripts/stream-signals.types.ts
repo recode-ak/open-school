@@ -1,9 +1,9 @@
 import type { Timestamp } from 'dmg-core';
 
-/** Вид дела потока, которое откроет первая сверка. */
+/** Вид задачи потока, которую откроет первая сверка. */
 export type SignalKind = 'stream.startDue' | 'stream.completable';
 
-/** Строка отчёта до выкатки: поток и дело, которое для него откроется. */
+/** Строка отчёта до выкатки: поток и задача, которая для него откроется. */
 export type SignalRow = {
   readonly streamId: string;
   readonly title: string;

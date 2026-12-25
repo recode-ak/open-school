@@ -11,9 +11,9 @@
  *      исполнитель написал не всем адресатам (вопрос `ReviewCampaignAr.missedBy`);
  *   3. сводки — `TaskReminders` по открытым задачам каждого исполнителя
  *      (агрегаты меняются только в памяти);
- *   4. вести ждущим — из напомненных дел видов `STREAM_WAIT_TASK_KINDS`
+ *   4. вести ждущим — из напомненных задач видов `STREAM_WAIT_TASK_KINDS`
  *      те, у которых запись ещё ждёт (правило `noticeWait`).
- * Печатает только числа, виды дел и роли: имён, текстов и `uuid` нет.
+ * Печатает только числа, виды задач и роли: имён, текстов и `uuid` нет.
  *
  * Использование:
  *   DB_DIR=<каталог> bun run scripts/tasks-touches.ts [--at <ISO>]
@@ -51,7 +51,7 @@ type TaskAr = Awaited<ReturnType<TaskJsonRepo['findOpen']>>[number];
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-/** Виды дел окна отзывов: их закрытие по сроку — закрытие окна для исполнителя. */
+/** Виды задач окна отзывов: их закрытие по сроку — закрытие окна для исполнителя. */
 const REVIEW_KINDS: readonly string[] = Object.values(PEER_REVIEW_TASK_KINDS);
 
 /** Виды со своей цепочкой касаний — как у сборки приложения. */
@@ -132,7 +132,7 @@ export class TasksTouches {
     };
   }
 
-  /** Сообщения окон: роль автора по закрытым делам окон, где написано не всё. */
+  /** Сообщения окон: роль автора по закрытым задачам окон, где написано не всё. */
   private async windowNotices(
     expired: readonly TaskAr[],
     runAt: Timestamp,
@@ -161,7 +161,7 @@ export class TasksTouches {
   }
 
   /**
-   * Сводки: `TaskReminders` на каждого исполнителя открытых дел, как у
+   * Сводки: `TaskReminders` на каждого исполнителя открытых задач, как у
    * задания. Истёкшие в сводку не входят (`reminderDue` для них `none`,
    * «всего» их не считает). Агрегаты меняются в памяти, на диск не пишутся.
    */
@@ -193,7 +193,7 @@ export class TasksTouches {
     };
   }
 
-  /** Задачи дел открытых задач исполнителя у всех исполнителей, и закрытые. */
+  /** Задачи поводов открытых задач исполнителя у всех исполнителей, и закрытые. */
   private async sameCases(mine: readonly TaskAr[]): Promise<TaskAr[]> {
     const found: TaskAr[] = [];
     for (const task of mine.filter((t) => t.isOpen())) {
@@ -204,7 +204,7 @@ export class TasksTouches {
   }
 
   /**
-   * Вести ждущему: из напомненных дел видов `STREAM_WAIT_TASK_KINDS` те, у
+   * Вести ждущему: из напомненных задач видов `STREAM_WAIT_TASK_KINDS` те, у
    * которых запись ещё ждёт (`waitDays`); `first` — из события `reminded`.
    */
   private async waits(

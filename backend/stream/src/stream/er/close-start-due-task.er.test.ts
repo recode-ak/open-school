@@ -11,8 +11,8 @@ import { expectErr, expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import { makeEnv, STREAM } from '../uc/stream-uc.fixture';
 import { CloseStartDueTaskEr } from './close-start-due-task.er';
 
-// Поток запущен (с карточки, из дела, модератором) — дело «пора
-// запустить» этого потока закрывается как решённое.
+// Поток запущен (с карточки, из задачи, модератором) — задача «пора
+// запустить» этого потока закрывается как решённая.
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;

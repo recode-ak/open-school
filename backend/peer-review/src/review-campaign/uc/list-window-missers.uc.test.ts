@@ -18,10 +18,10 @@ import { campaign, DAY, IDS } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { ListWindowMissersUc } from './list-window-missers.uc';
 
-// В4-A (п2 Ф2): окно отзывов закрылось сроком — дело исполнителя закрыто
+// В4-A (п2 Ф2): окно отзывов закрылось сроком — задача исполнителя закрыта
 // «истекло». Получатели сообщения о закрытом окне — не написавшие всем
 // (`ReviewCampaignAr.missedBy`, ветки — тест домена); здесь — проводка: вид
-// дела, окно из refs, счёт написанного. Окно не пишется: ментор и субъект
+// задачи, окно из refs, счёт написанного. Окно не пишется: ментор и субъект
 // одного окна в одном прогоне получают оба (ревью Ф2, V1).
 
 const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
@@ -101,7 +101,7 @@ describe('ListWindowMissersUc', () => {
     expect(await ask(subjectReviews, IDS.alice)).toEqual([]);
   });
 
-  it('дело чужого вида (заявка в поток) — никому', async () => {
+  it('задача чужого вида (заявка в поток) — никому', async () => {
     expect(await ask(STREAM_TASK_KINDS.enrollmentRequest, IDS.mentor)).toEqual(
       [],
     );

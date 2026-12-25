@@ -16,8 +16,8 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 
 // Пауза в «Моей учёбе» на боевой сборке бота (мир `core-education`) — путь
 // студента: хаб → «⏸ Пауза» → «Неделя» → хаб записи с итогом и «на паузе»;
-// дело «Учёба стоит» (с 3-го дня) → «⏸ Пауза» → срок → хаб, дело ушло;
-// пока пауза идёт, обход простоя дела не открывает; «▶️ Начать занятие» на
+// задача «Учёба стоит» (с 3-го дня) → «⏸ Пауза» → срок → хаб, задача ушла;
+// пока пауза идёт, обход простоя задачи не открывает; «▶️ Начать занятие» на
 // паузе — шаг с заметкой «пауза закончилась», хаб снова «▶️ Учишься».
 // Граница: виды экрана срока, строки сроков и отказы — код экрана
 // `frontend/learning/logic/src/take-pause/pause-term.scode.test.ts`, тексты —
@@ -44,8 +44,8 @@ const ONE_MORE_WEEK = 'Ещё неделя';
 const ONE_DAY = '1d';
 const MENTOR_TOLD = 'Ментор получит сообщение.';
 const ON_PAUSE = `на паузе в потоке «${STREAM_TITLE}» по`;
-/** «Новое дело» обычного вида «Учёба стоит»: первый обход — на 5-й день. */
-const STALLED_CASE = `📋 Новое дело: учёба в потоке «${STREAM_TITLE}» стоит 5 дн.`;
+/** «Новая задача» обычного вида «Учёба стоит»: первый обход — на 5-й день. */
+const STALLED_CASE = `📋 Новая задача: учёба в потоке «${STREAM_TITLE}» стоит 5 дн.`;
 
 /** 5-й день без занятий Андрея. */
 const FIFTH_DAY = CORE_EDUCATION_ANCHOR.getTime() - 10 * DAY;
@@ -73,7 +73,7 @@ const labelsOf = (person: SchoolPerson): string[] =>
     .keyboard.flat()
     .map((button) => button.text);
 
-/** Сколько дел ждёт человека `tg`: чтение модуля задач мимо беседы. */
+/** Сколько задач ждёт человека `tg`: чтение модуля задач мимо беседы. */
 const openTasksOf = async (world: SchoolWorld, tg: number): Promise<number> =>
   expectOk(
     await world.core.app.apiApp.dispatch(
@@ -100,7 +100,7 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
     await world.cleanup();
   });
 
-  test('хаб → «⏸ Пауза» → «Неделя» → хаб на паузе; обход на 10-й день — дела нет; «▶️ Начать занятие» кончает паузу', async () => {
+  test('хаб → «⏸ Пауза» → «Неделя» → хаб на паузе; обход на 10-й день — задачи нет; «▶️ Начать занятие» кончает паузу', async () => {
     await andrey().say('/start');
     await andrey().press(STUDY);
     expect(labelsOf(andrey())).toContain(PAUSE);
@@ -129,7 +129,7 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
     expect(andrey().last().text).toContain(STUDYING);
   });
 
-  test('пауза истекла, не вернулся: обход дня после → «Новое дело» конца паузы → «⏸ Продлить паузу» → «Ещё неделя» → хаб, дела нет', async () => {
+  test('пауза истекла, не вернулся: обход дня после → «Новая задача» конца паузы → «⏸ Продлить паузу» → «Ещё неделя» → хаб, задачи нет', async () => {
     await andrey().say('/start');
     await andrey().press(STUDY);
     await andrey().press(PAUSE);
@@ -141,7 +141,7 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
     );
     await world.settled();
     expect(andrey().last().text).toContain(
-      `📋 Новое дело: пауза в потоке «${STREAM_TITLE}» закончилась.`,
+      `📋 Новая задача: пауза в потоке «${STREAM_TITLE}» закончилась.`,
     );
 
     await andrey().press(TO_TASK);
@@ -155,7 +155,7 @@ describe('E2E: пауза в «Моей учёбе» (беседа)', () => {
     expect(await openTasksOf(world, ANDREY_TG)).toBe(0);
   });
 
-  test('дело «Учёба стоит»: обход на 5-й день → «Новое дело» → «▶️ К задаче» → «⏸ Пауза» → «Неделя» → хаб на паузе, дела нет', async () => {
+  test('задача «Учёба стоит»: обход на 5-й день → «Новая задача» → «▶️ К задаче» → «⏸ Пауза» → «Неделя» → хаб на паузе, задачи нет', async () => {
     expectOk(
       await world.core.app.runJob(StreamModuleDef, InactivitySweepJobDef),
     );

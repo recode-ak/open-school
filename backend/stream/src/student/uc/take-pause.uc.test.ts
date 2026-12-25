@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe('TakePauseUc — сам студент берёт паузу', () => {
-  it('«1w»: пауза до начала дня школы через 7 дней, запись, pauseTaken; заходит за день дела ментору (9.06) — pauseReported', async () => {
+  it('«1w»: пауза до начала дня школы через 7 дней, запись, pauseTaken; заходит за день задачи ментору (9.06) — pauseReported', async () => {
     const until = Date.UTC(2026, 5, 10, 19); // 11.06 00:00 школы
 
     expect(expectOk(await take())).toEqual({

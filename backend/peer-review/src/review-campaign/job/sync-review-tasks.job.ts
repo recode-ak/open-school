@@ -16,18 +16,18 @@ import {
 } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../../peer-review.module';
 
-/** Вход `syncTasks` одного вида: дела живых окон, которые ещё ждут. */
+/** Вход `syncTasks` одного вида: задачи живых окон, которые ещё ждут. */
 type Sync = InputOf<typeof SyncTasksUcDef>;
 
 const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
 
 /**
- * Сверка дел окон отзывов, шаг — `syncTasks` вида (`job.forEach`: отказ
+ * Сверка задач окон отзывов, шаг — `syncTasks` вида (`job.forEach`: отказ
  * одного не останавливает другой): живые окна (`findExpiringAfter`) —
  * «Отзыв о подопечном», пока ментор не написал, «Отзывы после потока», пока
  * субъект не написал всем (`CampaignFactsDqs.myFacts`); момент — открытие
- * окна, срок — его конец. Дела истёкших окон закрывает «истекло» задание
- * сводки модуля задач по сроку дела, сверка их не трогает (п2 Ф1); дело без
+ * окна, срок — его конец. Задачи истёкших окон закрывает «истекло» задание
+ * сводки модуля задач по сроку задачи, сверка их не трогает (п2 Ф1); задача без
  * срока (заведено до него) у истёкшего окна сверка закроет как лишнее
  * (`cancelled`). Пустой список тоже сверяется.
  *
@@ -109,7 +109,7 @@ export class SyncReviewTasksJob extends JobFromDef<
     return facts !== undefined && facts.progress.done < facts.progress.total;
   }
 
-  /** Конверт дела окна с моментом — открытие окна, со сроком — конец окна. */
+  /** Конверт задачи окна с моментом — открытие окна, со сроком — конец окна. */
   private since(
     campaign: ReviewCampaignAr,
     envelope: typeof ReviewCampaignTasks.mentorReview,

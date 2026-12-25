@@ -3,7 +3,7 @@ import { EventReactionDef } from 'dmg-core';
 import { GroupParticipantEvents } from '../group-participant.events';
 
 /**
- * Заявка решена — дело уходит у всех организаторов, где бы его ни решили:
+ * Заявка решена — задача уходит у всех организаторов, где бы её ни решили:
  * одобрена (организатором или по основанию) или отклонена.
  */
 export const CloseJoinRequestTasksErDef = EventReactionDef.define({

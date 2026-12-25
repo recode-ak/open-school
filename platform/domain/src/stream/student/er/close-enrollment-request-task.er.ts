@@ -3,8 +3,8 @@ import { EventReactionDef } from 'dmg-core';
 import { StudentEvents } from '../student.events';
 
 /**
- * Заявка в идущий поток решена — дело уходит, где бы его ни решили: на
- * карточке дела или на экране заявки. Других выходов из заявки нет.
+ * Заявка в идущий поток решена — задача уходит, где бы её ни решили: на
+ * карточке задачи или на экране заявки. Других выходов из заявки нет.
  */
 export const CloseEnrollmentRequestTaskErDef = EventReactionDef.define({
   name: 'closeEnrollmentRequestTask',

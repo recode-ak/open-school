@@ -26,7 +26,7 @@ const PAGE_SIZE = 8;
 
 /**
  * Имя подавшего, когда профиля нет или он не прочитан: подпись строки списка
- * и имя в карточке дела заявки (`enrollment-request-task.pcode.ts`).
+ * и имя в карточке задачи заявки (`enrollment-request-task.pcode.ts`).
  */
 export const NO_NAME = 'Студент';
 

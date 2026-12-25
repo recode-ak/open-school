@@ -11,7 +11,7 @@ import { expectErr, expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import { makeEnv, STREAM, STUDENT, USER } from '../uc/student-uc.fixture';
 import { OpenStudyStalledTaskEr } from './open-study-stalled-task.er';
 
-// П-1: обход сообщил студенту о простое или конце паузы → дело «Учёба стоит»
+// П-1: обход сообщил студенту о простое или конце паузы → задача «Учёба стоит»
 // ему самому через фасад задач, громко; конец паузы в обход предупреждения о
 // записи — тихо. Конверт — `StudentIdleTasks.stalled`.
 
@@ -75,7 +75,7 @@ describe('OpenStudyStalledTaskEr', () => {
     }),
   });
 
-  it('pauseEnded → то же дело «Учёба стоит» студенту (дело конца паузы); громко', async () => {
+  it('pauseEnded → та же задача «Учёба стоит» студенту (задача конца паузы); громко', async () => {
     expectOk(await er().handle(ended(false)));
 
     expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([
@@ -91,7 +91,7 @@ describe('OpenStudyStalledTaskEr', () => {
     ]);
   });
 
-  it('pauseEnded с quiet (тот же обход предупредил о записи) — дело тихо', async () => {
+  it('pauseEnded с quiet (тот же обход предупредил о записи) — задача тихо', async () => {
     expectOk(await er().handle(ended(true)));
 
     expect(tasks.received[0]?.input).toMatchObject({ quiet: true });

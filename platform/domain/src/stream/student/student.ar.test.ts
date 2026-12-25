@@ -1315,7 +1315,7 @@ describe('StudentAr.view', () => {
   });
 });
 
-// ── Простой: обход, дела простоя, «Напомнить позже» (Т3 Ф4, бриф § 5.2) ──
+// ── Простой: обход, задачи простоя, «Напомнить позже» (Т3 Ф4, бриф § 5.2) ──
 
 describe('StudentAr — простой: обход', () => {
   const at = (days: number, extraMs = 0) => T0 + days * DAY + extraMs;
@@ -1450,12 +1450,12 @@ describe('StudentAr.stalledSweep — «Учёба стоит» на ближай
     });
   });
 
-  it('Д-С2: отметка студенту уже есть — дела не будет', () => {
+  it('Д-С2: отметка студенту уже есть — задачи не будет', () => {
     const ar = silent(6 * DAY, { notices: studentMark });
     expect(ar.stalledSweep(AT, LEARNING)).toBeUndefined();
   });
 
-  it('Д-С3: 2 дня 18 часов в момент чтения — к обходу 3 дня: дело откроется', () => {
+  it('Д-С3: 2 дня 18 часов в момент чтения — к обходу 3 дня: задача откроется', () => {
     const silentMs = 2 * DAY + 18 * HOUR_MS;
     expect(silent(silentMs).stalledSweep(AT, LEARNING)).toEqual({
       sweepAt: SWEEP,
@@ -1469,7 +1469,7 @@ describe('StudentAr.stalledSweep — «Учёба стоит» на ближай
     expect(ar.stalledSweep(AT, LEARNING)).toBeUndefined();
   });
 
-  it('Д-С5: пауза идёт и в обход — дела нет', () => {
+  it('Д-С5: пауза идёт и в обход — задачи нет', () => {
     const pauses = [{ takenAt: AT - DAY, until: AT + 3 * DAY, extensions: 0 }];
     expect(silent(6 * DAY, { pauses }).stalledSweep(AT, LEARNING)).toBe(
       undefined,
@@ -1477,7 +1477,7 @@ describe('StudentAr.stalledSweep — «Учёба стоит» на ближай
   });
 });
 
-describe('StudentAr — простой: ждут ли дела (stalledCase, idleCase)', () => {
+describe('StudentAr — простой: ждут ли задачи (stalledCase, idleCase)', () => {
   const student = {
     kind: 'inactivity_warn_student' as const,
     sentAt: T0 + 5 * DAY,
@@ -1487,7 +1487,7 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
     sentAt: T0 + 7 * DAY,
   };
 
-  it('Д-4: отметок нет — не ждёт ни одно (сверка в день порога раньше обхода дело не заведёт)', () => {
+  it('Д-4: отметок нет — не ждёт ни одна (сверка в день порога раньше обхода задача не заведёт)', () => {
     const ar = restore('active');
     expect(ar.stalledCase(LEARNING)).toBe(false);
     expect(ar.idleCase(LEARNING)).toBe(false);
@@ -1514,13 +1514,13 @@ describe('StudentAr — простой: ждут ли дела (stalledCase, idl
     ['итог unfinished', 'unfinished', LEARNING],
     ['заявка', 'requested', LEARNING],
     ['заявка отклонена', 'declined', LEARNING],
-  ])('Д-4: с отметками, но %s — не ждёт ни одно', (_, status, facts) => {
+  ])('Д-4: с отметками, но %s — не ждёт ни одна', (_, status, facts) => {
     const ar = restore(status, { notices: [student, mentor] });
     expect(ar.stalledCase(facts)).toBe(false);
     expect(ar.idleCase(facts)).toBe(false);
   });
 
-  it('состояние простоя: дни, дела, отметки и решение «Напомнить позже»', () => {
+  it('состояние простоя: дни, задачи, отметки и решение «Напомнить позже»', () => {
     const mentorKeep = { at: T0 + 8 * DAY, until: T0 + 15 * DAY };
     const ar = restore('active', { notices: [student, mentor], mentorKeep });
 
@@ -1552,7 +1552,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
   const KEPT_AT = at(8);
   const UNTIL = at(15);
 
-  it('Д-5: со сроком 7 дней — until = начало дня школы через 7 дней, mentorKeep {at, until}, mentorKept {until}, отметки не тронуты; дело ментора больше не ждёт', () => {
+  it('Д-5: со сроком 7 дней — until = начало дня школы через 7 дней, mentorKeep {at, until}, mentorKept {until}, отметки не тронуты; задача ментора больше не ждёт', () => {
     const ar = restore('active', { notices });
     // KEPT_AT — 9 июня 15:00 школы (UTC+5): срок — 16 июня 00:00 школы
     const until = Date.UTC(2026, 5, 15, 19);
@@ -1665,7 +1665,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
   const WEEK = Date.UTC(2026, 5, 15, 19); // 16 июня 00:00 школы
   const TWO_WEEKS = Date.UTC(2026, 5, 22, 19); // 23 июня 00:00 школы
 
-  it('Д-16: дело ждёт — keepEnds: начало дня школы через 7 и 14 дней', () => {
+  it('Д-16: задача ждёт — keepEnds: начало дня школы через 7 и 14 дней', () => {
     const ar = restore('active', { notices });
 
     expect(ar.keepEnds(KEPT_AT, LEARNING, ORAL)).toEqual({
@@ -1706,7 +1706,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
       KeepRefusal | 'STUDENT_ON_PAUSE' | undefined,
     ]
   >([
-    ['дело ждёт', 'active', { notices }, LEARNING, undefined],
+    ['задача ждёт', 'active', { notices }, LEARNING, undefined],
     ['ушёл', 'abandoned', { notices }, LEARNING, 'STUDENT_NOT_STUDYING'],
     [
       'поток не идёт',
@@ -1754,7 +1754,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
 
       if (code === undefined) {
         expect(expectOk(kept).until).toBe(ends?.week);
-        // экрану срока нужна дата записи: дело ждёт — прогноз есть
+        // экрану срока нужна дата записи: задача ждёт — прогноз есть
         expect(record().lapseOutlook(at9, facts)).toBeDefined();
       } else {
         expectErr(kept, code);
@@ -1763,7 +1763,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
     },
   );
 
-  it('Д-7: напомнить до T — обход в T − 1 мин молчит; сверка до обхода в T дело ментора не видит; обход в T — новая отметка и inactivityReported', () => {
+  it('Д-7: напомнить до T — обход в T − 1 мин молчит; сверка до обхода в T задача ментора не видит; обход в T — новая отметка и inactivityReported', () => {
     const ar = restore('active', {
       notices,
       mentorKeep: { at: KEPT_AT, until: UNTIL },
@@ -1803,7 +1803,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
     expect(ar.needsInactivityNotice(UNTIL, LEARNING)).toBe(true);
   });
 
-  it('Д-7, границы: «Напомнить позже» в ту же минуту, что отметка ментора, — дело не ждёт; срок вышел — обход сообщает снова', () => {
+  it('Д-7, границы: «Напомнить позже» в ту же минуту, что отметка ментора, — задача не ждёт; срок вышел — обход сообщает снова', () => {
     const MARK = at(7);
     const ar = restore('active', {
       notices: [student, { kind: 'inactivity_warn_mentor', sentAt: MARK }],
@@ -3343,7 +3343,7 @@ describe('StudentAr — срок без занятий: цепочка и зап
       [],
     ],
   ])(
-    'ментору снова в срок «Напомнить позже» в один обход с шагом «%s» — дело ментору не тихое: ментора о записи этот обход не предупреждал',
+    'ментору снова в срок «Напомнить позже» в один обход с шагом «%s» — задача ментору не тихое: ментора о записи этот обход не предупреждал',
     (_, extra, day, facts, after) => {
       const ar = idle({
         mentorKeep: { at: at(day - 2), until: at(day) },
@@ -3478,7 +3478,7 @@ describe('StudentAr.lapseOutlook — прогноз предупреждения
 
 // Ревью Ф2, V3 (принято координатором): обход в 09:00 школы, а не в полночь.
 // Порог, пересечённый ночью (00:00–09:00 школы), обход того же утра уже
-// видит: дело «Учёба стоит» и «📅» — на день раньше, чем при обходе в
+// видит: задача «Учёба стоит» и «📅» — на день раньше, чем при обходе в
 // полночь (ближе к настоящим суткам простоя). Днём — дни прежние.
 describe('StudentAr — ночная активность и обход в 09:00 (V3)', () => {
   const NIGHT = Date.UTC(2026, 11, 10, 0); // 10 дек. 05:00 по школе

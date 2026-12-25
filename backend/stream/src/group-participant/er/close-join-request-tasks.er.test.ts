@@ -11,7 +11,7 @@ import { expectErr, expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import { makeEnv, PARTICIPANT, USER } from '../group-participant-uc.fixture';
 import { CloseJoinRequestTasksEr } from './close-join-request-tasks.er';
 
-// Заявка решена → дело уходит у всех организаторов: `closeTasks` по
+// Заявка решена → задача уходит у всех организаторов: `closeTasks` по
 // участнику с исходом «решено» — и при одобрении, и при отказе.
 
 let env: ReturnType<typeof makeEnv>;

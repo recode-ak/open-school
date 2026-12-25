@@ -7,7 +7,7 @@ import {
 } from '../peer-review-tasks.const';
 import { ReviewCampaignTasks } from './review-campaign-tasks';
 
-// Т3 Ф6 Д-7: дела отзывов окна — ключ окно, исполнитель ментор или субъект;
+// Т3 Ф6 Д-7: задачи отзывов окна — ключ окно, исполнитель ментор или субъект;
 // виды проходят словарь видов задач (`peer-review.`, не `peerReview.`).
 
 const opened = {

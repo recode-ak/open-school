@@ -28,22 +28,22 @@ type Data = PlugDataOf<Plug>;
 type Idle = OutputOf<typeof GetStudentIdleUcDef>;
 
 /**
- * Код дела студента «Учёба стоит» в «Моих задачах»: `refs` задачи — по
+ * Код задачи студента «Учёба стоит» в «Моих задачах»: `refs` задачи — по
  * схеме вида; простой своей записи — одно чтение с политикой
  * (`getStudentIdle`): ждёт студента (`stalled`) — показ; не ждёт, отказ
- * `ACCESS_DENIED` (дело не этому исполнителю), `UNAUTHORIZED` (гость) или
- * записи нет (`StudentErrors.NOT_FOUND`) — дела нет; прочий отказ и отказ
- * `getStream` — бросок: экран задач отказывает целиком. Дело о себе — без «о
+ * `ACCESS_DENIED` (задача не этому исполнителю), `UNAUTHORIZED` (гость) или
+ * записи нет (`StudentErrors.NOT_FOUND`) — задачи нет; прочий отказ и отказ
+ * `getStream` — бросок: экран задач отказывает целиком. Задача о себе — без «о
  * ком» и «Ждёт». Строка о менторе — по отметке обхода ментору; следующий шаг
  * — урок текущего шага; шага нет — «▶️ К учёбе» скрыт. Остаток паузы и «📅»
- * (прогноз `getStudentIdle.lapse`, как у дела ментора) — у обоих видов одним
+ * (прогноз `getStudentIdle.lapse`, как у задачи ментора) — у обоих видов одним
  * кодом; «⏸ Пауза» обычного вида (`take`) — пока пауза осталась в потоке.
  * «🚪 Покинуть учёбу» — `dropStudent` своей записи.
  *
  * @see ./study-stalled-task.pcode.test.ts
  */
 export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
-  /** Отказы чтения простоя, при которых дела нет — не дефект. */
+  /** Отказы чтения простоя, при которых задачи нет — не дефект. */
   private static readonly NO_CASE: readonly string[] = [
     CoreErrors.ACCESS_DENIED.code,
     CoreErrors.UNAUTHORIZED.code,
@@ -107,7 +107,7 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
     const zone =
       context === undefined ? undefined : LocalZone.of(context.timeZone);
     const lastDay = idle.pauseInIdleLastDay;
-    // Вид дела: конец паузы важнее «не начинал»; у «не начинал» дни — сутки
+    // Вид задачи: конец паузы важнее «не начинал»; у «не начинал» дни — сутки
     // от запуска потока (вверх), а не дни простоя.
     const notStarted = lastDay === undefined ? idle.notStartedDays : undefined;
     return {
@@ -175,7 +175,7 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
   /**
    * Строка о менторе: по отметке обхода ментору — уже знает; иначе обычный
    * вид — «на 7-й день», конец паузы — день, когда узнает (по зоне человека:
-   * дело висит несколько дней); без зоны или без дня — строки нет.
+   * задача висит несколько дней); без зоны или без дня — строки нет.
    */
   private static mentor(
     idle: Idle,

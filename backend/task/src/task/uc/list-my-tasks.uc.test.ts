@@ -77,7 +77,7 @@ describe('ListMyTasksUc', () => {
   });
 });
 
-describe('ListMyTasksUc — страница дела по виду и ключу', () => {
+describe('ListMyTasksUc — страница задачи по виду и ключу', () => {
   // Мои: давняя (1), поздняя (2), закрытая (3); чужая открытая (4).
   const tasks = () =>
     new TaskRepoFake().seed(
@@ -98,7 +98,7 @@ describe('ListMyTasksUc — страница дела по виду и ключ�
       ),
     );
 
-  it('дело найдено — его страница при любом page', async () => {
+  it('задача найдена — её страница при любом page', async () => {
     const res = await list({ page: 0, task: { kind: KIND, key: testUuid(2) } });
 
     expect(res).toMatchObject({ total: 2, page: 1 });
@@ -124,8 +124,8 @@ describe('ListMyTasksUc — страница дела по виду и ключ�
   });
 });
 
-describe('ListMyTasksUc — срок дела', () => {
-  it('срок дела наступил час назад, сверки ещё не было — дела нет и в числе задач его нет', async () => {
+describe('ListMyTasksUc — срок задачи', () => {
+  it('срок задачи наступил час назад, сверки ещё не было — задачи нет и в числе задач его нет', async () => {
     const tasks = new TaskRepoFake().seed(
       row(testUuid(1), ME, { expiresAt: TEST_NOW - 60 * 60 * 1000 }),
       row(testUuid(2), ME, { createdAt: T1 }),
@@ -143,7 +143,7 @@ describe('ListMyTasksUc — срок дела', () => {
     expect(res.task?.taskId).toBe(testUuid(2));
   });
 
-  it('«▶️ К задаче» на дело, истёкшее к нажатию, — страница page без него', async () => {
+  it('«▶️ К задаче» на задачу, истёкшую к нажатию, — страница page без неё', async () => {
     const tasks = new TaskRepoFake().seed(
       row(testUuid(1), ME, { expiresAt: TEST_NOW - 60 * 60 * 1000 }),
       row(testUuid(2), ME, { createdAt: T1 }),

@@ -6,7 +6,7 @@
 
 Вид: UI-модуль (`uiModule`) · id: `openSchoolUi/tasks`
 
-Дела, которые ждут меня: карточки по одной, давние первыми, с действием прямо на карточке.
+Задачи, которые ждут меня: карточки по одной, давние первыми, с действием прямо на карточке.
 
 Код: `platform/ui/src/tasks/tasks.ui-module.ts`
 
@@ -24,23 +24,23 @@
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [Мои задачи](viewMyTasks.md) `viewMyTasks` | Человек разбирает дела, которые ждут его: смотрит карточку дела и делает его — решает прямо на карточке или переходит туда, где его заканчивают. | hint: Дела, которые ждут тебя; callers: user; goal: чтобы не упустить дела, которые ждут меня; start: openSchoolUi/tasks/myTasks |
+| [Мои задачи](viewMyTasks.md) `viewMyTasks` | Человек разбирает задачи, которые ждут его: смотрит карточку задачи и делает её — решает прямо на карточке или переходит туда, где его заканчивают. | hint: Задачи, которые ждут тебя; callers: user; goal: чтобы не упустить задачи, которые ждут меня; start: openSchoolUi/tasks/myTasks |
 
 ## Экран
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [📋 Мои задачи](myTasks.md) `myTasks` | Дела, которые ждут меня, по одному: «k из N» и карточка дела. Карточку приносит модуль-владелец дела: что случилось, сведения и варианты решения — у каждого «что будет»; после решения на месте карточки — следующее дело и заметка итога. О ком дело — имя и ник-ссылка, строка о закрытом личном чате, если бот не сможет человеку написать, и «Профиль»; сколько дело ждёт — дни с даты начала. Дело, которое уже не ждёт, не показывается и не считается. Дел нет — «Ничего не ждёт»; дело вида без карточки — «реши по сообщению-уведомлению». Отказ чтения человека — «о ком» без имени и ника, отказ чтения закрытого чата — без строки о нём. | hint: Дела, которые ждут тебя; examples: case, noNick, noProfile, closedChat, today, self, disabledVariant, other, empty, long |
+| [📋 Мои задачи](myTasks.md) `myTasks` | Задачи, которые ждут меня, по одному: «k из N» и карточка задачи. Карточку приносит модуль-владелец задачи: что случилось, сведения и варианты решения — у каждого «что будет»; после решения на месте карточки — следующая задача и заметка итога. О ком задача — имя и ник-ссылка, строка о закрытом личном чате, если бот не сможет человеку написать, и «Профиль»; сколько задача ждёт — дни с даты начала. Задача, которая уже не ждёт, не показывается и не считается. Задач нет — «Ничего не ждёт»; задача вида без карточки — «реши по сообщению-уведомлению». Отказ чтения человека — «о ком» без имени и ника, отказ чтения закрытого чата — без строки о нём. | hint: Задачи, которые ждут тебя; examples: case, noNick, noProfile, closedChat, today, self, disabledVariant, other, empty, long |
 
 ## Уведомление
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [📋 Новое дело](newCase.md) `newCase` | Исполнителю — одно сообщение о деле, открытом по событию: строка вида дела и ссылка «▶️ К задаче» на это дело в «Моих задачах». Сверка и дело о собственном действии сообщения не дают. | examples: notice, titleOnly, noCase, long, markdown |
-| [📋 Дела ждут тебя](tasksReminder.md) `tasksReminder` | Утренняя сводка исполнителю: строка на дело, о котором пора напомнить, сколько оно ждёт, сколько ещё открытых дел в «Моих задачах» и ссылка «📋 Мои задачи». Дело одно — одна строка и ссылка на это дело. | examples: several, one, many, noSince, long, markdown |
+| [📋 Новая задача](newCase.md) `newCase` | Исполнителю — одно сообщение о задаче, открытой по событию: строка вида задачи и ссылка «▶️ К задаче» на эту задачу в «Моих задачах». Сверка и задача о собственном действии сообщения не дают. | examples: notice, titleOnly, noCase, long, markdown |
+| [📋 Задачи ждут тебя](tasksReminder.md) `tasksReminder` | Утренняя сводка исполнителю: строка на задачу, о которой пора напомнить, сколько она ждёт, сколько ещё открытых задач в «Моих задачах» и ссылка «📋 Мои задачи». Задача одна — одна строка и ссылка на эту задачу. | examples: several, one, many, noSince, long, markdown |
 
 ## Место
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="taskKind"></a>Вид дела `openSchoolUi/tasks/taskKind` | Дело другого модуля в «Моих задачах»: что случилось, сведения, варианты с «что будет»; о ком и с какого момента ждёт — для строк сервиса. | given: { refs: object }; take: { who: string (uuid), since: integer }; variants: any | ← Ставит место: [📋 Мои задачи](myTasks.md) (at: card.case), [📋 Новое дело](newCase.md) (at: case), [📋 Дела ждут тебя](tasksReminder.md) (at: cases)<br>← Вкладывает в место: [Учёба стоит](../learning/index.md#studyStalledTask), [Пора поставить итог](../mentoring/index.md#outcomeDueTask), [Отзыв о подопечном](../peer-review/index.md#mentorReviewTask), [Отзывы после потока](../peer-review/index.md#subjectReviewsTask), [Начатая анкета](../questionnaire/index.md#questionnaireTask), [Поток можно завершить](../streams/index.md#completableTask), [Заявка в идущий поток](../streams/index.md#enrollmentRequestTask), [Заявка в группу студентов](../streams/index.md#groupJoinTask), [Участник без основания](../streams/index.md#groupOutsiderTask), [Просьба вернуться в поток](../streams/index.md#returnRequestTask), [Пора запустить поток](../streams/index.md#startDueTask), [Студент не занимается](../streams/index.md#studentIdleTask) |
+| <a id="taskKind"></a>Вид задачи `openSchoolUi/tasks/taskKind` | Задача другого модуля в «Моих задачах»: что случилось, сведения, варианты с «что будет»; о ком и с какого момента ждёт — для строк сервиса. | given: { refs: object }; take: { who: string (uuid), since: integer }; variants: any | ← Ставит место: [📋 Мои задачи](myTasks.md) (at: card.case), [📋 Новая задача](newCase.md) (at: case), [📋 Задачи ждут тебя](tasksReminder.md) (at: cases)<br>← Вкладывает в место: [Учёба стоит](../learning/index.md#studyStalledTask), [Пора поставить итог](../mentoring/index.md#outcomeDueTask), [Отзыв о подопечном](../peer-review/index.md#mentorReviewTask), [Отзывы после потока](../peer-review/index.md#subjectReviewsTask), [Начатая анкета](../questionnaire/index.md#questionnaireTask), [Поток можно завершить](../streams/index.md#completableTask), [Заявка в идущий поток](../streams/index.md#enrollmentRequestTask), [Заявка в группу студентов](../streams/index.md#groupJoinTask), [Участник без основания](../streams/index.md#groupOutsiderTask), [Просьба вернуться в поток](../streams/index.md#returnRequestTask), [Пора запустить поток](../streams/index.md#startDueTask), [Студент не занимается](../streams/index.md#studentIdleTask) |

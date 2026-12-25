@@ -161,7 +161,7 @@ describe('Мир organizer-tasks: посев', () => {
     expect(outsiders[0]?.isOutsider()).toBe(true);
   });
 
-  it('давность дел: заявка Алии подана позже, чем Аскар вошёл без основания', async () => {
+  it('давность задач: заявка Алии подана позже, чем Аскар вошёл без основания', async () => {
     const state = buildWorldState(ORGANIZER_TASKS_WORLD);
     const day = 24 * 60 * 60 * 1000;
     const request = state.groupParticipants.find((p) => p.request);

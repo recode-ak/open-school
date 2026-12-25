@@ -23,7 +23,7 @@ import {
 } from '../group-participant-uc.fixture';
 import { OpenOutsiderTasksEr } from './open-outsider-tasks.er';
 
-// Вошёл участник без основания → дело каждому организатору школы через фасад задач
+// Вошёл участник без основания → задача каждому организатору школы через фасад задач
 // (`StubFacade` по Def, ARC-06). Ветки открытия (новая, обновлённая, повтор
 // исполнителя) держит `TaskOpeningDcs` модуля задач.
 
@@ -33,7 +33,7 @@ const OUTSIDER = '31313131-3131-4313-8313-313131313131';
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;
-/** Открытые дела глазами стаба: вход `openTasks`, без повторов. */
+/** Открытые задачи глазами стаба: вход `openTasks`, без повторов. */
 let opened: Set<string>;
 
 beforeEach(() => {
@@ -100,7 +100,7 @@ describe('OpenOutsiderTasksEr', () => {
     );
   });
 
-  it('повтор outsiderJoined с новым eventId — то же дело, событий нет', async () => {
+  it('повтор outsiderJoined с новым eventId — та же задача, событий нет', async () => {
     const reaction = er();
     await expect(
       expectIdempotentReaction({

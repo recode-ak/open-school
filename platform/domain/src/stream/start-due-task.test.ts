@@ -5,7 +5,7 @@ import * as v from 'valibot';
 import { StartDueTask } from './start-due-task';
 import { STREAM_TASK_KINDS, StreamTaskRefs } from './stream-tasks.const';
 
-// Дело «пора запустить поток»: ключ — поток, исполнитель — ментор потока;
+// Задача «пора запустить поток»: ключ — поток, исполнитель — ментор потока;
 // вид проходит словарь видов задач.
 
 const STREAM = testUuid(1);

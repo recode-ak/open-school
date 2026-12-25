@@ -18,7 +18,7 @@ import {
 } from '../uc/student-uc.fixture';
 import { OpenStudentIdleTaskEr } from './open-student-idle-task.er';
 
-// П-2: обход сообщил ментору о простое → дело «не занимается» ментору потока
+// П-2: обход сообщил ментору о простое → задача «не занимается» ментору потока
 // через фасад задач, громко. Конверт — `StudentIdleTasks.idle`.
 
 let env: ReturnType<typeof makeEnv>;
@@ -72,7 +72,7 @@ describe('OpenStudentIdleTaskEr', () => {
     expect(tasks.received[0]?.input).not.toHaveProperty('quiet');
   });
 
-  it('quiet (тот же обход предупредил ментора о записи) — дело тихо', async () => {
+  it('quiet (тот же обход предупредил ментора о записи) — задача тихо', async () => {
     expectOk(await er().handle(reported(true)));
 
     expect(tasks.received[0]?.input).toMatchObject({ quiet: true });

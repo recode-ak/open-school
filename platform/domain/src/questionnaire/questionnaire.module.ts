@@ -22,7 +22,7 @@ import { StartQuestionnaireUcDef } from './questionnaire/uc/start-questionnaire.
 
 /**
  * Паспорт модуля анкет: агрегат, 13 UC, напоминания о незавершённых анкетах, две реакции
- * и сверка дела «Завершить анкету» в модуле задач (владелец вида, D-OS-19).
+ * и сверка задачи «Завершить анкету» в модуле задач (владелец вида, D-OS-19).
  */
 export const QuestionnaireModuleDef = ModuleDef.define({
   name: 'questionnaire',

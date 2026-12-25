@@ -12,7 +12,7 @@ import { expectErr, expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import { makeEnv, PARTICIPANT, USER } from '../group-participant-uc.fixture';
 import { CancelOutsiderTasksEr } from './cancel-outsider-tasks.er';
 
-// Участник без основания вышел или зачислен на поток → дело уходит у всех
+// Участник без основания вышел или зачислен на поток → задача уходит у всех
 // организаторов: `closeTasks` по участнику (ключ из `userId`) с исходом «снято».
 
 let env: ReturnType<typeof makeEnv>;

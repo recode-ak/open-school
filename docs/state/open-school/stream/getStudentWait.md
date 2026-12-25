@@ -10,10 +10,10 @@
 
 ## Связи
 
-- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Решение по этому делу уже принято](errors.md#student/STUDENT_NOT_WAITING)
+- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Решение по этой задаче уже принято](errors.md#student/STUDENT_NOT_WAITING)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [Ментору напомнили о твоём деле](../../openSchoolUi/learning/waitNoticed.md)
+- ← Читает UC: [Ментору напомнили о твоей задаче](../../openSchoolUi/learning/waitNoticed.md)
 
 ## Свойства
 

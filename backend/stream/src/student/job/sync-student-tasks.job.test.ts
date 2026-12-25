@@ -23,7 +23,7 @@ import {
 } from '../uc/student-uc.fixture';
 import { SyncStudentTasksJob } from './sync-student-tasks.job';
 
-// Задание собирает ждущее в записях — заявки в идущий поток и дела простоя
+// Задание собирает ждущее в записях — заявки в идущий поток и задачи простоя
 // (по отметкам обхода, правило — `StudentAr`, Д-4) — находит потоки одним
 // чтением и зовёт `syncTasks` по одному разу на вид от системы задания.
 // Конверты — `EnrollmentRequestTask`, `StudentIdleTasks`; ветки сверки —
@@ -244,9 +244,9 @@ describe('SyncStudentTasksJob', () => {
   });
 });
 
-// П-4: дела простоя — по отметкам обхода и правилу `StudentAr` (Д-4), а не по
-// дням: сверка раньше обхода в день порога дела не заводит.
-describe('SyncStudentTasksJob — дела простоя', () => {
+// П-4: задачи простоя — по отметкам обхода и правилу `StudentAr` (Д-4), а не по
+// дням: сверка раньше обхода в день порога задачи не заводит.
+describe('SyncStudentTasksJob — задачи простоя', () => {
   const NOW = T0 + 10 * DAY;
   const STUDENT_AT = T0 + 5 * DAY;
   const MENTOR_AT = T0 + 7 * DAY;
@@ -342,7 +342,7 @@ describe('SyncStudentTasksJob — дела простоя', () => {
       [],
     ],
   ] as const)(
-    '%s — дел простоя нет сверх ожидаемых',
+    '%s — задач простоя нет сверх ожидаемых',
     async (_, state, stalled, mentor) => {
       env.seedStudents(state);
 
@@ -353,7 +353,7 @@ describe('SyncStudentTasksJob — дела простоя', () => {
     },
   );
 
-  it('запись в потоке в наборе — дел нет; поток не найден — пропуск', async () => {
+  it('запись в потоке в наборе — задач нет; поток не найден — пропуск', async () => {
     env.seedStreams(streamOf('enrollment'));
     env.seedStudents(
       idle({ notices: [studentMark, mentorMark] }),
@@ -385,10 +385,10 @@ describe('SyncStudentTasksJob — дела простоя', () => {
   });
 });
 
-// Т3 Ф6 П-3: дело «Пора поставить итог» — по правилу «ждёт итога»
+// Т3 Ф6 П-3: задача «Пора поставить итог» — по правилу «ждёт итога»
 // (`StudentIdleFacts`/`StudentProgressDqs`), момент — поздняя отметка шага
 // (`StudentAr.programDoneAt`), ментор — поток записи.
-describe('SyncStudentTasksJob — дело «Пора поставить итог»', () => {
+describe('SyncStudentTasksJob — задача «Пора поставить итог»', () => {
   const A = testUuid(41);
   const USER = testUuid(51);
   const LATE = T0 + 2 * DAY;
@@ -461,7 +461,7 @@ describe('SyncStudentTasksJob — дело «Пора поставить ито�
     ],
     ['заявка', studentState('requested', { uuid: A, steps: [...allDone] })],
     ['поток не найден — пропуск', awaiting({ streamId: GONE_STREAM })],
-  ] as const)('%s — дела нет', async (_, state) => {
+  ] as const)('%s — задачи нет', async (_, state) => {
     env.seedStudents(state);
 
     await run();
@@ -469,7 +469,7 @@ describe('SyncStudentTasksJob — дело «Пора поставить ито�
     expect(syncOf(outcomeDue)).toEqual({ kind: outcomeDue, items: [] });
   });
 
-  it('ждущий итога — дел простоя нет, прежние виды не тронуты', async () => {
+  it('ждущий итога — задач простоя нет, прежние виды не тронуты', async () => {
     env.seedStudents(awaiting());
 
     await run();

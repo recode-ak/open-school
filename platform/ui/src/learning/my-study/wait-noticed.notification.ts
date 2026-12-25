@@ -14,7 +14,7 @@ import {
   StreamTitle,
 } from '../../streams/shared/inactivity-data';
 
-/** Payload примеров: ментору напомнили о деле записи (D-UI-183). */
+/** Payload примеров: ментору напомнили о задаче записи (D-UI-183). */
 const EXAMPLE_PAYLOAD = {
   kind: STREAM_TASK_KINDS.enrollmentRequest,
   key: '00000000-0000-4000-8000-0000000e0301',
@@ -27,7 +27,7 @@ const EXAMPLE_PAYLOAD = {
   first: true,
 };
 
-/** Payload примеров по виду дела и первому ли напоминанию. */
+/** Payload примеров по виду задачи и первому ли напоминанию. */
 const payloadOf = (kind: keyof typeof STREAM_TASK_KINDS, first: boolean) => ({
   ...EXAMPLE_PAYLOAD,
   kind: STREAM_TASK_KINDS[kind],
@@ -49,9 +49,9 @@ const TITLE = 'Fullstack JavaScript — осень';
  */
 export const WaitNoticedNotificationDef = NotificationDef.define({
   name: 'waitNoticed',
-  label: 'Ментору напомнили о твоём деле',
+  label: 'Ментору напомнили о твоей задаче',
   description:
-    'Человеку, который ждёт решения ментора — по заявке в поток, просьбе вернуться или итогу за пройденную программу, — сообщают, что дело не забыто: бот напомнил ментору, и сколько дней оно ждёт, если напоминание не первое. Ответ придёт сюда же; кнопок нет.',
+    'Человеку, который ждёт решения ментора — по заявке в поток, просьбе вернуться или итогу за пройденную программу, — сообщают, что задача не забыта: бот напомнил ментору, и сколько дней оно ждёт, если напоминание не первое. Ответ придёт сюда же; кнопок нет.',
   event: TaskEvents.reminded,
   recipients: {
     from: 'query',
@@ -62,7 +62,7 @@ export const WaitNoticedNotificationDef = NotificationDef.define({
   reads: [GetStudentWaitUcDef, GetStreamUcDef],
   data: v.object({
     what: WaitWhatVo,
-    first: F.boolean('первое напоминание ментору по этому делу'),
+    first: F.boolean('первое напоминание ментору по этой задаче'),
     days: F.int('полных суток от «ждёт с»'),
     streamTitle: v.optional(StreamTitle),
   }),

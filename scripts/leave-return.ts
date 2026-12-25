@@ -1,6 +1,6 @@
 /**
  * leave-return — выкатка и откат просьбы вернуться (работа «Уход и возврат»,
- * Ф2): поле записи `StudentState.returnRequest` и дело ментора
+ * Ф2): поле записи `StudentState.returnRequest` и задача ментора
  * `stream.returnRequest`.
  *
  * Отчёт (по умолчанию, только чтение): по `DB_DIR` — записи с просьбой
@@ -9,10 +9,10 @@
  * не попадают.
  *
  * Откат (`--rollback`): прежний код поле записи отбрасывает (люди остаются
- * «ушёл», просьбы пропадают), а вид дела не знает — «Мои задачи» показали бы
+ * «ушёл», просьбы пропадают), а вид задачи не знает — «Мои задачи» показали бы
  * его без обработчика. Без `--apply` — только отчёт: число и `uuid` открытых
  * задач вида. С `--apply` — отчёт, вопрос в терминале и запись только на
- * «да»: задачи закрываются так же, как модуль задач закрывает дело, —
+ * «да»: задачи закрываются так же, как модуль задач закрывает задачу, —
  * `TaskAr.close('cancelled')` (поля те же): статус `closed`, исход
  * `cancelled`, `closedAt` = `updatedAt` = момент записи, `version` + 1.
  * Остальные записи и поля файла не трогаются; записи студентов — тоже;
@@ -38,7 +38,7 @@ import * as v from 'valibot';
 import type { LapseScriptIo } from './lapse.types';
 import type { LeaveReturnArgs } from './leave-return.types';
 
-/** Вид дела просьбы — единственное, что трогает откат. */
+/** Вид задачи просьбы — единственное, что трогает откат. */
 const KIND = STREAM_TASK_KINDS.returnRequest;
 
 /** Запись задачи на диске — только то, что читает откат; прочее не трогается. */
@@ -63,7 +63,7 @@ const StoredStudent = v.looseObject({
 });
 const StoredStudents = v.array(StoredStudent);
 
-/** Исход, с которым модуль задач закрывает дело, снятое владельцем. */
+/** Исход, с которым модуль задач закрывает задачу, снятую владельцем. */
 const CANCELLED: TaskOutcome = 'cancelled';
 
 /** Ответ оператора, который разрешает запись. */
@@ -123,9 +123,9 @@ export class LeaveReturn {
     io.log(`Записей с просьбой: ${asked.length}`);
     const open = await this.openTasks(io);
     if (open === undefined) return 1;
-    io.log('Открытые дела просьбы:');
+    io.log('Открытые задачи просьбы:');
     for (const row of open) io.log(`  ${row.uuid} · ${row.kind}`);
-    io.log(`Открытых дел просьбы: ${open.length}`);
+    io.log(`Открытых задач просьбы: ${open.length}`);
     return 0;
   }
 
@@ -161,7 +161,7 @@ export class LeaveReturn {
     const open = data.filter(
       (row) => row.status === 'open' && row.kind === KIND,
     );
-    io.log('Открытые дела просьбы вернуться:');
+    io.log('Открытые задачи просьбы вернуться:');
     for (const row of open) io.log(`  ${row.uuid} · ${row.kind}`);
     io.log(`Всего: ${open.length}`);
     if (!apply || open.length === 0) return 0;

@@ -11,7 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Задача](task.md)
-- ← Вызывает UC: [Закрыть дела окна отзывов](../peer-review/index.md#closeReviewTasks), [Закрыть задачу «Завершить анкету»](../questionnaire/index.md#closeQuestionnaireTask), [Снять задачи по участнику без основания](../stream/index.md#cancelOutsiderTasks), [Закрыть дело «поток можно завершить»](../stream/index.md#closeCompletableTask), [Закрыть задачу по заявке в поток](../stream/index.md#closeEnrollmentRequestTask), [Закрыть дела простоя](../stream/index.md#closeIdleTasks), [Закрыть задачи по заявке в группу](../stream/index.md#closeJoinRequestTasks), [Закрыть дело «Пора поставить итог»](../stream/index.md#closeOutcomeDueTask), [Закрыть задачи по участнику без основания](../stream/index.md#closeOutsiderTasks), [Закрыть задачу по просьбе вернуться](../stream/index.md#closeReturnRequestTask), [Закрыть дело «пора запустить»](../stream/index.md#closeStartDueTask), [Сверить дело «пора запустить» по новому старту](../stream/index.md#syncStartDueTask)
+- ← Вызывает UC: [Закрыть задачи окна отзывов](../peer-review/index.md#closeReviewTasks), [Закрыть задачу «Завершить анкету»](../questionnaire/index.md#closeQuestionnaireTask), [Снять задачи по участнику без основания](../stream/index.md#cancelOutsiderTasks), [Закрыть задачу «поток можно завершить»](../stream/index.md#closeCompletableTask), [Закрыть задачу по заявке в поток](../stream/index.md#closeEnrollmentRequestTask), [Закрыть задачи простоя](../stream/index.md#closeIdleTasks), [Закрыть задачи по заявке в группу](../stream/index.md#closeJoinRequestTasks), [Закрыть задачу «Пора поставить итог»](../stream/index.md#closeOutcomeDueTask), [Закрыть задачи по участнику без основания](../stream/index.md#closeOutsiderTasks), [Закрыть задачу по просьбе вернуться](../stream/index.md#closeReturnRequestTask), [Закрыть задачу «пора запустить»](../stream/index.md#closeStartDueTask), [Сверить задачу «пора запустить» по новому старту](../stream/index.md#syncStartDueTask)
 
 ## Свойства
 
@@ -23,8 +23,8 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `kind` | string | да | Вид задачи: модуль-владелец и имя дела |
-| `key` | string | да | Ключ дела у владельца |
+| `kind` | string | да | Вид задачи: модуль-владелец и имя задачи |
+| `key` | string | да | Ключ задачи у владельца |
 | `outcome` | "done" \| "declined" \| "expired" \| "cancelled" | да | Исход задачи |
 
 ### `output`

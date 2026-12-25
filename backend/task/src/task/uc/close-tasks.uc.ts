@@ -10,7 +10,7 @@ import type { TaskDeps } from '../../task.module';
 type Input = ParsedInputOf<typeof CloseTasksUcDef>;
 
 /**
- * Закрыть дело у всех исполнителей: открытые задачи вида и ключа получают
+ * Закрыть задачу у всех исполнителей: открытые задачи вида и ключа получают
  * исход; открытых нет — запись не нужна.
  */
 export class CloseTasksUc extends UseCaseFromDef<

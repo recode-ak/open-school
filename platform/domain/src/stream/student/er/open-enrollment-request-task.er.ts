@@ -3,8 +3,8 @@ import { EventReactionDef } from 'dmg-core';
 import { StudentEvents } from '../student.events';
 
 /**
- * Заявка в идущий поток ждёт решения — дело в «Моих задачах» ментора
- * потока (громко: «Новое дело»). Ключ дела — запись-заявка, `refs` — заявка,
+ * Заявка в идущий поток ждёт решения — задача в «Моих задачах» ментора
+ * потока (громко: «Новая задача»). Ключ задачи — запись-заявка, `refs` — заявка,
  * подавший и поток (`EnrollmentRequestTask`).
  */
 export const OpenEnrollmentRequestTaskErDef = EventReactionDef.define({

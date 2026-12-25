@@ -126,12 +126,12 @@ describe('TaskAr.refresh', () => {
 });
 
 describe('TaskAr.key', () => {
-  it('ключ дела у владельца', () => {
+  it('ключ задачи у владельца', () => {
     expect(opened().key).toBe('participant-1');
   });
 });
 
-// ── Срок дела и напоминания ──
+// ── Срок задачи и напоминания ──
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -147,7 +147,7 @@ const stored = (more: Partial<TaskState> = {}) =>
     ...more,
   });
 
-describe('TaskAr.create — срок дела', () => {
+describe('TaskAr.create — срок задачи', () => {
   it('срок во входе — в записи задачи', () => {
     const task = expectOk(
       TaskAr.create({ ...openInput, expiresAt: T0 + 7 * DAY }, T0),
@@ -157,7 +157,7 @@ describe('TaskAr.create — срок дела', () => {
   });
 });
 
-describe('TaskAr.refresh — срок дела', () => {
+describe('TaskAr.refresh — срок задачи', () => {
   it('те же refs, новый срок — refreshed, срок обновлён, момент открытия прежний', () => {
     const task = opened();
 
@@ -197,7 +197,7 @@ describe('TaskAr.isExpired', () => {
 });
 
 describe('TaskAr.expire', () => {
-  it('открытая истёкшая — закрыта исходом expired в момент прогона, событие expired с конвертом дела', () => {
+  it('открытая истёкшая — закрыта исходом expired в момент прогона, событие expired с конвертом задачи', () => {
     const task = stored({ expiresAt: NOW - HOUR });
 
     expect(expectOk(task.expire(NOW))).toBe('expired');
@@ -261,7 +261,7 @@ describe('TaskAr.reminderDue', () => {
       due: 'regular',
     },
     {
-      case: 'давнее дело сверки (128 сут), не напоминали (В3-A)',
+      case: 'давняя задача сверки (128 сут), не напоминали (В3-A)',
       more: { createdAt: NOW - 128 * DAY },
       due: 'regular',
     },
@@ -390,7 +390,7 @@ describe('TaskAr.remind', () => {
 });
 
 describe('TaskAr.announceReminders', () => {
-  it('событие remindersDue исполнителю задачи: дела сводки и всего', () => {
+  it('событие remindersDue исполнителю задачи: задачи сводки и всего', () => {
     const task = stored();
     const due = { tasks: [task.view()], total: 4 };
 
