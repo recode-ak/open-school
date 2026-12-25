@@ -24,13 +24,16 @@ describe('TelegramLogger.forAdmins', () => {
     expect(sent[0]?.text).toContain('no_key');
   });
 
-  test('неудача модели на вопрос — не каждому администратору в личку, поломка — да', () => {
-    const { logger, sent } = loggerOf();
-    logger.warn('ask', 'Модель не ответила');
-    expect(sent).toEqual([]);
-    logger.error('ask', 'Набор сломан');
-    expect(sent).toHaveLength(2);
-  });
+  test.each(['ask', 'agent-usage', 'admin-notice'])(
+    '%s: сбой поставщика и отправки — не администраторам в личку, поломка — да',
+    (source) => {
+      const { logger, sent } = loggerOf();
+      logger.warn(source, 'Модель не ответила');
+      expect(sent).toEqual([]);
+      logger.error(source, 'Набор сломан');
+      expect(sent).toHaveLength(2);
+    },
+  );
 
   test('info — только от main и top-menu', () => {
     const { logger, sent } = loggerOf();

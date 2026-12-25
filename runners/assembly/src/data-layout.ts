@@ -64,6 +64,9 @@ export const WORLD_FILE = 'world.json';
 /** История прогонов заданий (`JobRunJsonRepo`) — не агрегат. */
 export const JOB_RUNS_FILE = 'jobs/last-runs.json';
 
+/** Счёт вопросов и расхода агента (`AgentUsageFile`) — не агрегат. */
+export const AGENT_USAGE_FILE = 'agent/usage.json';
+
 /**
  * Копия людей бота на случай сбоя сервиса: её пишет подключение `open-users`, не
  * агрегат. Файл — одному процессу: скриптам этот путь не давать.

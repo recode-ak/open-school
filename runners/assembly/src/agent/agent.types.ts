@@ -1,7 +1,11 @@
+import type { AgentTokens } from './agent-usage.types';
+
 /** Настройка `DeepSeekModel`. */
 export type DeepSeekModelSpec = {
   /** Ключ API: окружение читает точка входа раннера (ARC-09). */
   readonly apiKey: string;
+  /** Токены каждого посчитанного ответа, в том числе негодного человеку. */
+  readonly spent?: (tokens: AgentTokens) => void;
 };
 
 /** Почему модель выключена: ключа нет или он не встанет в заголовок запроса. */

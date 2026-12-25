@@ -24,7 +24,7 @@ describe('BotShutdown', () => {
     new BotShutdown({
       intake: step('приём'),
       agent: { stop: () => journal.push('агент') },
-      app: { stop: step('задания') },
+      app: { stop: step('задания'), settled: async () => {} },
       bot: { close: step('беседы') },
       logger,
       exit: (code) => journal.push(`выход ${code}`),
@@ -51,8 +51,10 @@ describe('BotShutdown', () => {
     time = 1_000;
   });
 
-  test('порядок: приём, вопросы агенту, задания, начатое, беседы, выход 0', async () => {
-    await shutdown().signal('SIGTERM');
+  test('порядок: приём, вопросы агенту, задания, начатое, беседы, счёт агента, выход 0', async () => {
+    await shutdown({
+      app: { stop: step('задания'), settled: step('счёт') },
+    }).signal('SIGTERM');
 
     expect(journal).toEqual([
       'приём',
@@ -60,6 +62,7 @@ describe('BotShutdown', () => {
       'задания',
       'начатое',
       'беседы',
+      'счёт',
       'выход 0',
     ]);
     expect(logged('warn')).toBe('');
@@ -117,7 +120,7 @@ describe('BotShutdown', () => {
     await shutdown({
       deadlineMs: SHORT_MS,
       intake: slow('приём'),
-      app: { stop: slow('задания') },
+      app: { stop: slow('задания'), settled: async () => {} },
     }).signal('SIGTERM');
 
     expect(journal).toEqual(['приём', 'агент', 'выход 0']);

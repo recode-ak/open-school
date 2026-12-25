@@ -6,8 +6,8 @@ export type BotShutdownSpec = {
   readonly intake: () => Promise<void>;
   /** Модель агента: после `stop()` новых вопросов не берёт. */
   readonly agent: { stop(): void };
-  /** Приложение: задания по расписанию. */
-  readonly app: { stop(): Promise<void> };
+  /** Приложение: задания по расписанию; `settled()` дописывает счёт агента. */
+  readonly app: { stop(): Promise<void>; settled(): Promise<void> };
   /** Приём апдейтов: счёт принятого и ожидание его конца. */
   readonly updates: {
     /** Сколько принятых апдейтов ещё не закончено. */

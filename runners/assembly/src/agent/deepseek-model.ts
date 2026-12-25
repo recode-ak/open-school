@@ -48,6 +48,20 @@ const Body = v.object({
   ),
 });
 
+const Count = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
+
+/** Расход ответа: вход из кэша — часть всего входа. */
+const Spent = v.object({
+  usage: v.object({
+    prompt_tokens: Count,
+    completion_tokens: Count,
+    prompt_cache_hit_tokens: v.nullish(Count),
+    prompt_tokens_details: v.nullish(
+      v.object({ cached_tokens: v.nullish(Count) }),
+    ),
+  }),
+});
+
 type Message = v.InferOutput<typeof Body>['choices'][0]['message'];
 
 /** Вход инструмента — объект; прочее отвечающая операция не разберёт. */
@@ -63,8 +77,11 @@ export class DeepSeekModel implements AgentModel {
   /** Ключ — только внутри функции: инспекция объекта его не покажет. */
   private readonly authorize: () => string;
 
-  constructor({ apiKey }: DeepSeekModelSpec) {
+  private readonly spent: DeepSeekModelSpec['spent'];
+
+  constructor({ apiKey, spent }: DeepSeekModelSpec) {
     this.authorize = () => `Bearer ${apiKey}`;
+    this.spent = spent;
   }
 
   /** Встанет ли ключ в заголовок: иначе `fetch` бросал бы на каждом вопросе. */
@@ -129,10 +146,12 @@ export class DeepSeekModel implements AgentModel {
     response: DeepSeekResponse | undefined,
     signal: AbortSignal,
   ): AgentReply {
+    const raw = response?.ok ? this.json(response.text) : undefined;
+    // Посчитанное оплачено, даже если ответ человеку не дойдёт.
+    this.count(raw);
     if (signal.aborted) return this.failed('aborted');
     if (response === undefined) return this.failed('network');
     if (!response.ok) return this.failed(`http_${response.status}`);
-    const raw = this.json(response.text);
     if (!v.is(Body, raw)) return this.failed('bad_body');
     const [{ finish_reason, message }] = raw.choices;
     if (finish_reason === 'tool_calls') return this.called(message);
@@ -141,6 +160,20 @@ export class DeepSeekModel implements AgentModel {
     const text = message.content ?? '';
     if (text.trim() === '') return this.failed('empty');
     return { kind: 'text', text };
+  }
+
+  private count(raw: unknown): void {
+    if (!v.is(Spent, raw)) return;
+    const {
+      prompt_tokens,
+      completion_tokens,
+      prompt_cache_hit_tokens,
+      prompt_tokens_details,
+    } = raw.usage;
+    const cached =
+      prompt_cache_hit_tokens ?? prompt_tokens_details?.cached_tokens ?? 0;
+    const hit = Math.min(cached, prompt_tokens);
+    this.spent?.({ hit, miss: prompt_tokens - hit, output: completion_tokens });
   }
 
   private called(message: Message): AgentReply {

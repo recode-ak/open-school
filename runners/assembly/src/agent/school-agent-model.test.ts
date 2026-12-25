@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import type { AgentReply } from 'dmg-core/agent/app';
-import { ScriptedAgentModel } from 'dmg-core/testing';
-import { requestOf } from './agent-request.fixture';
+import { ScriptedAgentModel, type ScriptedReply } from 'dmg-core/testing';
+import { ASKED_BY, requestOf } from './agent-request.fixture';
+import type { AgentUsage } from './agent-usage';
+import type { AgentAdmission } from './agent-usage.types';
 import { SchoolAgentModel } from './school-agent-model';
 
 const ID = '3f2b8c1a-9d4e-4f6a-8b7c-1234567890ab';
@@ -139,5 +141,139 @@ describe('SchoolAgentModel: остановка', () => {
       kind: 'text',
       text: 'Ответ',
     });
+  });
+});
+
+describe('SchoolAgentModel: счёт', () => {
+  const setup = (
+    replies: ScriptedReply[],
+    admission: AgentAdmission = 'open',
+  ) => {
+    const journal: string[] = [];
+    const inner = new ScriptedAgentModel(...replies);
+    const usage: Pick<AgentUsage, 'ask' | 'failed'> = {
+      ask: async (askedBy) => {
+        journal.push(`вопрос ${askedBy === ASKED_BY}`);
+        return admission;
+      },
+      failed: async () => {
+        journal.push('неудача');
+      },
+    };
+    const abort = new AbortController();
+    const model = new SchoolAgentModel(inner, usage);
+    const reply = (request = QUESTION) => model.reply(request, abort.signal);
+    return { journal, inner, abort, model, reply };
+  };
+  const calls = (count: number): AgentReply => ({
+    kind: 'calls',
+    calls: Array.from({ length: count }, (_, n) => ({
+      id: `c${n}`,
+      tool: 'x',
+      input: {},
+    })),
+    carry: { content: '' },
+  });
+  /** Запрос вопроса, в котором модель уже звала инструменты `times` раз. */
+  const after = (times: number) =>
+    requestOf(
+      { role: 'user', text: 'Прошлый?' },
+      { role: 'agent', text: 'Прошлый ответ' },
+      { role: 'user', text: 'Где я?' },
+      ...Array.from({ length: times }, () => [
+        { role: 'agent' as const, calls: [{ id: 'c', tool: 'x', input: {} }] },
+        { role: 'tools' as const, results: [{ id: 'c', text: 'да' }] },
+      ]).flat(),
+    );
+
+  test('считается вопрос, а не обращение', async () => {
+    const { journal, reply } = setup([calls(1), { kind: 'text', text: 'Да' }]);
+    await reply();
+    await reply(GOING);
+    expect(journal).toEqual(['вопрос true']);
+  });
+
+  test('предел — текст, не распознан — неудача; модель не вызвана', async () => {
+    const limit = setup([], 'limit');
+    expect(await limit.reply()).toEqual({
+      kind: 'text',
+      text: 'На сегодня это всё: 20 вопросов в день. Завтра можно снова.',
+    });
+    expect(limit.journal).toEqual(['вопрос true']);
+
+    const unknown = setup([], 'unknown');
+    expect(await unknown.reply()).toEqual({
+      kind: 'failed',
+      reason: 'unknown_asker',
+    });
+    expect(unknown.journal).toEqual(['вопрос true', 'неудача']);
+    expect([...limit.inner.requests, ...unknown.inner.requests]).toEqual([]);
+  });
+
+  test.each([
+    ['отказ', { kind: 'failed', reason: 'http_402' }],
+    ['пусто после чистки', { kind: 'text', text: ID }],
+    ['вызовов нет', { kind: 'calls', calls: [] }],
+  ] as [string, AgentReply][])('%s — одна неудача', async (_, given) => {
+    const { journal, reply } = setup([given]);
+    await reply();
+    expect(journal).toEqual(['вопрос true', 'неудача']);
+  });
+
+  test('исключение модели — неудача, и само исключение дальше', async () => {
+    const { journal, reply } = setup([
+      () => {
+        throw new TypeError('сломалась');
+      },
+    ]);
+    await expect(reply()).rejects.toThrow('сломалась');
+    expect(journal).toEqual(['вопрос true', 'неудача']);
+  });
+
+  test('срок вышел во время инструмента — неудача без обращения к модели', async () => {
+    const { journal, reply, abort } = setup([calls(1)]);
+    await reply();
+    abort.abort();
+    expect(journal).toEqual(['вопрос true', 'неудача']);
+  });
+
+  test('срок вышел, пока модель думала: её отказ второй неудачи не даёт', async () => {
+    const { journal, reply, abort } = setup([
+      () => {
+        abort.abort();
+        return { kind: 'failed', reason: 'aborted' };
+      },
+    ]);
+    await reply();
+    expect(journal).toEqual(['вопрос true', 'неудача']);
+  });
+
+  test('срок вышел, пока вопрос считали, — модель не вызвана', async () => {
+    const { inner, reply, abort } = setup([]);
+    const asked = reply();
+    abort.abort();
+    expect(await asked).toEqual({ kind: 'failed', reason: 'aborted' });
+    expect(inner.requests).toEqual([]);
+  });
+
+  test('вызовы в 8-м обращении — неудача, в 7-м — нет', async () => {
+    const { journal, reply } = setup([calls(1), calls(1)]);
+    await reply(after(6));
+    expect(journal).toEqual([]);
+    await reply(after(7));
+    expect(journal).toEqual(['неудача']);
+  });
+
+  test('вызовов больше 16 — первые 16, размышление цело', async () => {
+    const { reply } = setup([calls(17), calls(16)]);
+    expect(await reply()).toEqual(calls(16));
+    expect(await reply(GOING)).toEqual(calls(16));
+  });
+
+  test('отказ после остановки не считается', async () => {
+    const { journal, model, reply } = setup([]);
+    model.stop();
+    await reply();
+    expect(journal).toEqual([]);
   });
 });

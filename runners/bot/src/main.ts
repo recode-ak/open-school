@@ -19,6 +19,7 @@ import { Api, webhookCallback } from 'grammy';
 import type { DevMode } from '../scripts/dev-mode';
 import { createBot } from './bot';
 import { devTelegramIdOf, loadConfig, schoolListsOf } from './config';
+import { AdminNotice } from './infra/admin-notice';
 import { BotCommandMenu } from './infra/bot-command-menu';
 import { BotShutdown, SHUTDOWN_DEADLINE_MS } from './infra/bot-shutdown';
 import { LogLevelCommand } from './infra/log-level-command';
@@ -105,6 +106,7 @@ if (devTelegramId !== undefined) {
 
 // ══ TelegramLogger — только если указаны adminTelegramIds ══
 // До сборки приложения: её запись «агент без ключа» — тоже администраторам.
+let adminNotice: AdminNotice | undefined;
 if (config.adminTelegramIds.length > 0) {
   if (!config.loggerBotToken) {
     throw new Error(
@@ -116,6 +118,11 @@ if (config.adminTelegramIds.length > 0) {
   loggers.addLogger(
     TelegramLogger.forAdmins(loggerBot, config.adminTelegramIds),
   );
+  adminNotice = new AdminNotice({
+    api: new Api(config.loggerBotToken, { timeoutSeconds: 10 }),
+    adminIds: config.adminTelegramIds,
+    logger,
+  });
   loggers.info(
     'main',
     `TelegramLogger настроен для ${config.adminTelegramIds.length} админов`,
@@ -155,6 +162,9 @@ const app = new OpenSchoolApp(
   {
     logger,
     school: schoolListsOf(config),
+    ...(adminNotice
+      ? { notifyAdmins: (text: string) => adminNotice.send(text) }
+      : {}),
     ...(devMode ? { jobStartDelayMs: 5_000 } : {}),
     ...(devMode?.clock ? { clock: devMode.clock } : {}),
   },

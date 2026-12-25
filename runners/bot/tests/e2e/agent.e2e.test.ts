@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
 import type { AgentModel } from 'dmg-core/agent/app';
 import { ScriptedAgentModel, type ScriptedReply } from 'dmg-core/testing';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
@@ -67,6 +68,31 @@ describe('E2E: агент (беседа)', () => {
     await andrey.press('Моя учёба');
     expect(andrey.last().text).toContain(STREAM);
     expect(labels(andrey)).toContain('▶️ Начать занятие');
+  });
+
+  test('счёт знает, кто спросил: у кого живая запись — студент, у прошедшего её нет — гость', async () => {
+    const model = new ScriptedAgentModel(
+      ...Array.from({ length: 5 }, () => said('Да.')),
+    );
+    await start(model);
+    const groups: Record<string, string> = {};
+    for (const key of ['andrey', 'student-passed', 'guest', 'admin'] as const) {
+      const person = world.person(key);
+      await person.say('/agent где я?');
+      const usage = await Bun.file(
+        join(world.core.app.fixtures.dbDir, 'agent/usage.json'),
+      ).json();
+      const [day] = Object.values<{
+        people: Record<string, { group: string }>;
+      }>(usage.days);
+      groups[key] = day?.people[person.uuid]?.group ?? 'нет';
+    }
+    expect(groups).toEqual({
+      andrey: 'student',
+      'student-passed': 'guest',
+      guest: 'guest',
+      admin: 'moderator',
+    });
   });
 
   test('без ключа — отказ словами, меню работает', async () => {

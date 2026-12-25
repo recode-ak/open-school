@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { DATA_FILES, DATA_MODULES, JOB_RUNS_FILE } from './data-layout';
+import {
+  AGENT_USAGE_FILE,
+  DATA_FILES,
+  DATA_MODULES,
+  JOB_RUNS_FILE,
+} from './data-layout';
 
 const MODULES = DATA_MODULES;
 
@@ -31,12 +36,14 @@ describe('DATA_FILES', () => {
   // Бэкап берёт всё в `data/`, кроме перечисленных каталогов: файл агрегата
   // входит в него без правки скрипта, пока лежит в подкаталоге вне списка.
   test('файлы данных лежат в подкаталогах, которые бэкап берёт целиком', () => {
-    const outside = [...Object.values(DATA_FILES), JOB_RUNS_FILE].filter(
-      (file) => {
-        const [dir, ...rest] = file.split('/');
-        return rest.length === 0 || OUTSIDE_BACKUP.includes(dir ?? '');
-      },
-    );
+    const outside = [
+      ...Object.values(DATA_FILES),
+      JOB_RUNS_FILE,
+      AGENT_USAGE_FILE,
+    ].filter((file) => {
+      const [dir, ...rest] = file.split('/');
+      return rest.length === 0 || OUTSIDE_BACKUP.includes(dir ?? '');
+    });
     expect(outside).toEqual([]);
   });
 });

@@ -4,15 +4,14 @@ import { AgentModuleDef, AskUcDef, GetAnswerUcDef } from 'dmg-core/agent';
 import type { AgentModel } from 'dmg-core/agent/app';
 import {
   expectOk,
-  MemoryLogger,
   ScriptedAgentModel,
   TempDir,
   testTrace,
   testUuid,
 } from 'dmg-core/testing';
-import { type Logger, LogLevel } from '../src/logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { SilentLogger } from '../src/testing/silent-logger';
 import { usersSource } from '../src/users-source';
 import { OplogFiles } from './oplog-files';
 import { SettlingApps } from './settling-apps';
@@ -25,15 +24,6 @@ const QUESTION = 'Кто такая Мария?';
 const ANDREY = testUuid('person:andrey');
 const MARIA = testUuid('person:maria');
 const TELEGRAM = { andrey: 771_002_003, maria: 881_004_005 };
-
-/** Записи — в память; пороги ничего не отсекают. */
-class SilentLogger extends MemoryLogger implements Logger {
-  setLogLevel(): void {}
-  getLogLevel(): LogLevel {
-    return LogLevel.DEBUG;
-  }
-  setSourceLevel(): void {}
-}
 
 const apps = new SettlingApps();
 let tmp: TempDir;
@@ -192,6 +182,7 @@ describe('OpenSchoolApp: модель агента', () => {
     });
     app.start();
     await app.stop();
+    await app.settled();
     return logger.records.filter(({ level }) => level === 'error');
   };
 
@@ -205,6 +196,8 @@ describe('OpenSchoolApp: модель агента', () => {
   test('ключ не встанет в заголовок — bad_key, самого ключа в логе нет', async () => {
     const records = await startErrors(production({ apiKey: 'sk секрет' }));
     expect(JSON.stringify(records)).toContain('bad_key');
+    // Баланс с таким ключом не спрашивают: проверка о себе не заявила.
+    expect(JSON.stringify(logger.records)).not.toContain('agent-usage');
     expect(JSON.stringify(logger.records)).not.toContain('секрет');
   });
 

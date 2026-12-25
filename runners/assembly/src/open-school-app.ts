@@ -55,6 +55,7 @@ import {
   QuestionnaireModuleDef,
 } from '@o-scl/domain/questionnaire/contract';
 import {
+  ListOwnStudentsUcDef,
   STREAM_SELF_TOUCHED_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
@@ -80,16 +81,30 @@ import {
   InProcReplayStore,
   JsonlOperationLog,
   type ModuleFactory,
+  type Trace,
 } from 'dmg-core/app';
 import { type UsersSource, users } from 'open-users/connect';
+import { AgentUsage } from './agent/agent-usage';
+import type { AgentAsker, AgentTokens } from './agent/agent-usage.types';
+import { AgentUsageFile } from './agent/agent-usage-file';
+import { AgentWatch } from './agent/agent-watch';
+import { DeepSeekBalance } from './agent/deepseek-balance';
 import { DeepSeekModel } from './agent/deepseek-model';
 import { DisabledModel } from './agent/disabled-model';
 import { OPEN_SCHOOL_AGENT_PROMPT } from './agent/open-school-agent.prompt';
-import { SchoolAgentModel } from './agent/school-agent-model';
+import {
+  REQUESTS_PER_QUESTION,
+  SchoolAgentModel,
+} from './agent/school-agent-model';
 import { SchoolOperationTools } from './agent/school-operation-tools';
 import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
-import { DATA_FILES, JOB_RUNS_FILE, OPLOG_DIR } from './data-layout';
+import {
+  AGENT_USAGE_FILE,
+  DATA_FILES,
+  JOB_RUNS_FILE,
+  OPLOG_DIR,
+} from './data-layout';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
 import type { Logger } from './logger';
 import type {
@@ -135,6 +150,10 @@ export class OpenSchoolApp {
   /** Модель агента; `stop()` — новых вопросов не брать. */
   readonly agent: SchoolAgentModel;
 
+  /** Счёт вопросов и расхода агента. */
+  private readonly agentUsage: AgentUsageFile;
+  /** Баланс и отчёт недели; модели DeepSeek нет — нет и его. */
+  private readonly agentWatch: AgentWatch | undefined;
   /** Модель агента без ключа — о ней говорит `start()`. */
   private readonly agentOff: DisabledModel | undefined;
   /** Задания модулей по расписанию (D-71): запускает `start()`, снимает `stop()`. */
@@ -199,8 +218,28 @@ export class OpenSchoolApp {
     const groupSetup = new GroupSetupSlot();
 
     // ══ Агент: модель по ключу или порту ══
-    const model = ports.model ?? OpenSchoolApp.agentModel(env.agent?.apiKey);
-    const agent = new SchoolAgentModel(model);
+    const schoolZone = LocalZone.of(school.timeZone);
+    const agentUsage = new AgentUsageFile(
+      `${dbDir}/${AGENT_USAGE_FILE}`,
+      logger,
+    );
+    const usage = new AgentUsage({
+      file: agentUsage,
+      clock,
+      zone: schoolZone,
+      logger,
+      callers: () => this.callers,
+      studies: (caller, trace) => this.studies(caller, trace),
+    });
+    const model =
+      ports.model ??
+      OpenSchoolApp.agentModel(env.agent?.apiKey, (tokens) => {
+        void usage.spent(tokens);
+      });
+    const agent =
+      model instanceof DisabledModel
+        ? new SchoolAgentModel(model)
+        : new SchoolAgentModel(model, usage);
 
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
@@ -238,7 +277,7 @@ export class OpenSchoolApp {
       schoolId: school.id,
       school: roster,
       // День старта потока — день школы: зона приходит из сборки.
-      schoolZone: LocalZone.of(school.timeZone),
+      schoolZone,
       // Срок жизни темы завершённого потока — свойство школы.
       topicLifetimeDays: school.topicLifetimeDays,
       // Срок пересмотра выпускника — тоже свойство школы.
@@ -273,6 +312,18 @@ export class OpenSchoolApp {
     this.streamTopics = streamTopics;
     this.groupSetup = groupSetup;
     this.agent = agent;
+    this.agentUsage = agentUsage;
+    this.agentWatch =
+      env.agent && model instanceof DeepSeekModel
+        ? new AgentWatch({
+            file: agentUsage,
+            clock,
+            zone: schoolZone,
+            logger,
+            balance: new DeepSeekBalance({ ...env.agent, logger }),
+            notify: ports.notifyAdmins,
+          })
+        : undefined;
     this.agentOff = model instanceof DisabledModel ? model : undefined;
 
     // Реакции модулей — на шину до первого `dispatch` (события UC идут в outbox).
@@ -280,7 +331,7 @@ export class OpenSchoolApp {
   }
 
   /**
-   * Запускает периодические задания модулей (D-71). Агент в production без
+   * Запускает периодические задания модулей (D-71) и проверку баланса агента. Агент в production без
    * годного ключа — запись `error`: приложение работает, ответов нет.
    */
   start(): void {
@@ -292,17 +343,40 @@ export class OpenSchoolApp {
         { reason: this.agentOff.reason },
       );
     }
+    this.agentWatch?.start();
     this.scheduler.start();
   }
 
   /**
-   * Останавливает задания: новых прогонов нет, обещание — после идущих
+   * Останавливает задания и проверку баланса: новых прогонов нет, обещание — после идущих
    * прогонов и записи их истории (D-149). Перевзвод после неё не идёт.
    */
   async stop(): Promise<void> {
     this.stopping = true;
+    this.agentWatch?.stop();
     await this.rescheduling;
     await this.scheduler.stop();
+  }
+
+  /**
+   * Дожидается идущей проверки баланса и дописывает счёт агента. Зовут после
+   * `stop()` и конца начатых ответов.
+   */
+  async settled(): Promise<void> {
+    await this.agentWatch?.settled();
+    await this.agentUsage.settled();
+  }
+
+  /** Есть ли у человека живая запись в потоке; отказ чтения — исключение. */
+  private async studies(caller: AgentAsker, trace: Trace): Promise<boolean> {
+    const own = await this.apiApp.dispatch(
+      StreamModuleDef,
+      ListOwnStudentsUcDef.command({}),
+      caller,
+      trace,
+    );
+    if (!own.ok) throw new Error(`stream.listOwnStudents: ${own.error.code}`);
+    return own.value.some(({ student }) => student.inProgress);
   }
 
   /**
@@ -334,10 +408,13 @@ export class OpenSchoolApp {
   }
 
   /** Модель по ключу; ключа нет или он негоден — выключенная. */
-  private static agentModel(apiKey: string | undefined): AgentModel {
+  private static agentModel(
+    apiKey: string | undefined,
+    spent: (tokens: AgentTokens) => void,
+  ): AgentModel {
     if (apiKey === undefined) return new DisabledModel('no_key');
     if (!DeepSeekModel.accepts(apiKey)) return new DisabledModel('bad_key');
-    return new DeepSeekModel({ apiKey });
+    return new DeepSeekModel({ apiKey, spent });
   }
 
   /**
@@ -490,6 +567,7 @@ export class OpenSchoolApp {
             model: repos.agent,
             prompt: OPEN_SCHOOL_AGENT_PROMPT,
             manifest: OpenSchoolAgentManifest,
+            limits: { requests: REQUESTS_PER_QUESTION },
             sets: [
               new SchoolOperationTools({
                 app: OpenSchoolAppDef,

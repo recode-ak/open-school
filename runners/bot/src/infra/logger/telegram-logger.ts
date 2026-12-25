@@ -51,9 +51,12 @@ export class TelegramLogger implements Logger {
     // INFO в Telegram — только от явно разрешённых источников
     logger.setSourceLevel('main', LogLevel.INFO);
     logger.setSourceLevel('top-menu', LogLevel.INFO);
-    // Агент: неудача модели на вопрос — `warn`, при сбое DeepSeek их поток;
-    // в личку — только поломка.
-    logger.setSourceLevel('ask', LogLevel.ERROR);
+    // Агент: неудача на вопрос, непрочитанный баланс и недошедшее сообщение —
+    // `warn`, при сбое DeepSeek их поток; в личку — только поломка. Число
+    // неудач — в отчёте недели.
+    for (const source of ['ask', 'agent-usage', 'admin-notice']) {
+      logger.setSourceLevel(source, LogLevel.ERROR);
+    }
     return logger;
   }
 

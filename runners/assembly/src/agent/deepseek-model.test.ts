@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { AgentMessage } from 'dmg-core/agent/app';
 import { ASKED_BY, requestOf } from './agent-request.fixture';
+import type { AgentTokens } from './agent-usage.types';
 import { DeepSeekModel } from './deepseek-model';
 
 // Сети нет: `fetch` подменён. Формат — api-docs.deepseek.com, 2026-12-25.
@@ -310,5 +311,70 @@ describe('DeepSeekModel: ключ', () => {
     for (const key of ['', 'sk test', 'ключ', 'sk\nx']) {
       expect(DeepSeekModel.accepts(key)).toBe(false);
     }
+  });
+});
+
+describe('DeepSeekModel: расход', () => {
+  /** Что модель сообщила о расходе на ответ с таким `usage`. */
+  const spentOn = async (
+    body: Record<string, unknown>,
+    init: ResponseInit = {},
+    signal = new AbortController().signal,
+  ) => {
+    const spent: AgentTokens[] = [];
+    answer = () => Response.json(body, init);
+    const model = new DeepSeekModel({
+      apiKey: KEY,
+      spent: (tokens) => spent.push(tokens),
+    });
+    await model.reply(requestOf(QUESTION), signal);
+    return spent;
+  };
+  const choices = [{ finish_reason: 'stop', message: { content: 'Да' } }];
+
+  test('кэш, мимо кэша и выход — порознь', async () => {
+    const usage = {
+      prompt_tokens: 100,
+      completion_tokens: 7,
+      prompt_cache_hit_tokens: 60,
+      prompt_cache_miss_tokens: 40,
+    };
+    expect(await spentOn({ choices, usage })).toEqual([
+      { hit: 60, miss: 40, output: 7 },
+    ]);
+  });
+
+  test('кэш — во вложенном поле или не назван', async () => {
+    const usage = { prompt_tokens: 100, completion_tokens: 7 };
+    expect(
+      await spentOn({
+        choices,
+        usage: { ...usage, prompt_tokens_details: { cached_tokens: 30 } },
+      }),
+    ).toEqual([{ hit: 30, miss: 70, output: 7 }]);
+    expect(await spentOn({ choices, usage })).toEqual([
+      { hit: 0, miss: 100, output: 7 },
+    ]);
+  });
+
+  test('негодный для человека ответ оплачен — тоже расход', async () => {
+    const usage = { prompt_tokens: 5, completion_tokens: 7 };
+    const cut = [{ finish_reason: 'length', message: { content: 'Д' } }];
+    expect(await spentOn({ choices: cut, usage })).toHaveLength(1);
+    expect(await spentOn({ choices: [], usage })).toHaveLength(1);
+    expect(
+      await spentOn({ choices, usage }, {}, AbortSignal.abort()),
+    ).toHaveLength(1);
+  });
+
+  test('отказ, `usage` нет или он не числа — расхода нет, ответ прежний', async () => {
+    const usage = { prompt_tokens: 5, completion_tokens: 7 };
+    expect(await spentOn({ usage }, { status: 402 })).toEqual([]);
+    expect(await spentOn({ choices })).toEqual([]);
+    expect(
+      await spentOn({ choices, usage: { ...usage, prompt_tokens: -1 } }),
+    ).toEqual([]);
+    answer = () => Response.json({ choices, usage: 'много' });
+    expect(await ask()).toEqual({ kind: 'text', text: 'Да' });
   });
 });

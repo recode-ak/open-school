@@ -41,6 +41,11 @@ export type OpenSchoolAppPorts = {
   readonly clock?: Clock;
   /** Модель агента для тестов; в production порт — исключение. Не задана — DeepSeek по ключу `env.agent`. */
   readonly model?: AgentModel;
+  /**
+   * Сообщение администраторам: расход агента. `true` — дошло хотя бы одному.
+   * Не задан — баланс и отчёт не проверяются, при старте `warn`.
+   */
+  readonly notifyAdmins?: (text: string) => Promise<boolean>;
   /** Задержка первого прогона задания после `start()`, мс (D-71). */
   readonly jobStartDelayMs?: number;
 };
