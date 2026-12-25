@@ -13,12 +13,13 @@
 - ← Открывает экран: [Спросить агента](../../index.md#openSchoolBot/enter-agent)
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
 - ← Включает: [Спросить агента](askAgent.md)
+- ← Ведёт на экран: [Спросить](../school/aboutAgent.md#ask)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| Действие экрана | 3 |
+| Действие экрана | 8 |
 
 ## Действие экрана
 
@@ -26,7 +27,12 @@
 |---|---|---|---|
 | <a id="ask"></a>Спросить `openSchoolUi/agent/agent/ask` | Задаёт агенту вопрос. | hint: напиши вопрос сообщением; input: { text: string } | → Вызывает UC: [Спросить агента](../../open-school/agent/ask.md) |
 | <a id="finish"></a>Выйти `openSchoolUi/agent/agent/finish` | Заканчивает разговор. | back: true | → Вызывает UC: [Закончить разговор](../../open-school/agent/endTalk.md) |
+| <a id="toAbout"></a>Как работает агент `openSchoolUi/agent/agent/toAbout` | Переход по ответу агента: Как работает агент. |  | → Ведёт на экран: [Как работает агент](../school/aboutAgent.md) |
+| <a id="toCourses"></a>Курсы `openSchoolUi/agent/agent/toCourses` | Переход по ответу агента: Курсы. |  | → Ведёт на экран: [Карточка курса](../courses/courseCard.md) |
+| <a id="toProfile"></a>Профиль `openSchoolUi/agent/agent/toProfile` | Переход по ответу агента: Профиль. |  | → Ведёт на экран: [👤 Профиль](../profile/profile.md) |
+| <a id="toStreams"></a>Мои потоки `openSchoolUi/agent/agent/toStreams` | Переход по ответу агента: Мои потоки. |  | → Ведёт на экран: [📋 Мои потоки](../mentoring/mentorStreams.md) |
 | <a id="toStudy"></a>Моя учёба `openSchoolUi/agent/agent/toStudy` | Переход по ответу агента: Моя учёба. |  | → Ведёт на экран: [🎓 Моя учёба](../learning/studyHub.md) |
+| <a id="toTasks"></a>Мои задачи `openSchoolUi/agent/agent/toTasks` | Переход по ответу агента: Мои задачи. |  | → Ведёт на экран: [📋 Мои задачи](../tasks/myTasks.md) |
 
 ## Свойства
 

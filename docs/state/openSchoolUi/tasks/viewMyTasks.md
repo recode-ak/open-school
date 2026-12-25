@@ -14,6 +14,7 @@
 - Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`tasks`) → [📋 Мои задачи](myTasks.md)
 - Уведомление [📋 Новое дело](newCase.md), событие [Дело открыто исполнителю](../../open-school/task/events.md#task/opened) → [📋 Мои задачи](myTasks.md)
 - Уведомление [📋 Дела ждут тебя](tasksReminder.md), событие [Исполнителю пора напомнить о делах](../../open-school/task/events.md#task/remindersDue) → [📋 Мои задачи](myTasks.md)
+- Действие [Мои задачи](../agent/agent.md#toTasks) на экране [Агент](../agent/agent.md) → [📋 Мои задачи](myTasks.md)
 - Действие [📋 Мои задачи](../home/homeMenu.md#tasks) на экране [Главное меню](../home/homeMenu.md) → [📋 Мои задачи](myTasks.md)
 
 ## Переходы
@@ -25,7 +26,7 @@
 - → Включает: [📋 Мои задачи](myTasks.md)
 - → Ведёт в сторис: [Профиль](../profile/viewProfile.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Главное меню](../home/openMenu.md)
+- ← Ведёт в сторис: [Спросить агента](../agent/askAgent.md), [Главное меню](../home/openMenu.md)
 
 ## Свойства
 

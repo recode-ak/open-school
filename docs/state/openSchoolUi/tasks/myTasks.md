@@ -15,7 +15,7 @@
 - ← Открывает экран: [Мои задачи](../../index.md#openSchoolBot/enter-tasks)
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
 - ← Включает: [Мои задачи](viewMyTasks.md)
-- ← Ведёт на экран: [📋 Мои задачи](../home/homeMenu.md#tasks), [След. ▶️](myTasks.md#next), [◀️ Пред.](myTasks.md#prev)
+- ← Ведёт на экран: [Мои задачи](../agent/agent.md#toTasks), [📋 Мои задачи](../home/homeMenu.md#tasks), [След. ▶️](myTasks.md#next), [◀️ Пред.](myTasks.md#prev)
 - ← Ведёт на экран: [📋 Новое дело](newCase.md), [📋 Дела ждут тебя](tasksReminder.md)
 
 ## Состав

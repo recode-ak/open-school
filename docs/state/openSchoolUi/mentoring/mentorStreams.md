@@ -12,7 +12,7 @@
 
 - → Читает UC: [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Потоки](../../open-school/stream/listStreams.md)
 - ← Включает: [Мои потоки](myStreams.md)
-- ← Ведёт на экран: [🛠️ Менторинг](../home/homeMenu.md#mentoring), [📋 Мои потоки](../streams/streamCard.md#myStreams), [📋 Мои потоки](../streams/streamCreate.md#myStreams), [📋 Мои потоки](../streams/streamModulePick.md#myStreams)
+- ← Ведёт на экран: [Мои потоки](../agent/agent.md#toStreams), [🛠️ Менторинг](../home/homeMenu.md#mentoring), [📋 Мои потоки](../streams/streamCard.md#myStreams), [📋 Мои потоки](../streams/streamCreate.md#myStreams), [📋 Мои потоки](../streams/streamModulePick.md#myStreams)
 
 ## Состав
 

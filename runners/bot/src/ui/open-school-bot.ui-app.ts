@@ -20,6 +20,7 @@ import {
   GroupJoinRequestReceivedNotificationDef,
   GroupOutsiderExcludedNotificationDef,
   HomeMenuScreenDef,
+  HowAgentWorksStoryDef,
   KeepStudentStoryDef,
   LapseRecordedNotificationDef,
   LapseReportedNotificationDef,
@@ -97,6 +98,7 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
   stories: [
     OpenMenuStoryDef,
     ExploreSchoolStoryDef,
+    HowAgentWorksStoryDef,
     AnswerInviteStoryDef,
     BrowseCoursesStoryDef,
     BrowseStreamsStoryDef,

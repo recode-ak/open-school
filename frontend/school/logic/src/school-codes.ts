@@ -1,4 +1,5 @@
 import {
+  AboutAgentScreenDef,
   SchoolCommunityScreenDef,
   SchoolHubScreenDef,
   SchoolInfoScreenDef,
@@ -45,6 +46,13 @@ export class SchoolCodes {
           new (
             await import('./explore-school/school-reviews.scode')
           ).SchoolReviewsScreenCode(facts),
+      ),
+      CodeLoader.screen(
+        AboutAgentScreenDef,
+        async () =>
+          new (
+            await import('./how-agent-works/about-agent.scode')
+          ).AboutAgentScreenCode(),
       ),
     ]);
   }

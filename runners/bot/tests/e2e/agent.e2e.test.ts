@@ -13,7 +13,7 @@ import type {
 // пакет (`tg-agent/agent-world.test.ts` в `dmg-ui`).
 
 const FAILED =
-  'Сейчас ответить не получилось. Попробуй ещё раз чуть позже. Остальное в боте работает как обычно.';
+  'Сейчас ответить не получилось. Попробуй позже или посмотри в меню бота.';
 const STREAM = 'JS Core — Поток 2';
 
 const said = (text: string): ScriptedReply => ({ kind: 'text', text });
@@ -93,6 +93,29 @@ describe('E2E: агент (беседа)', () => {
       guest: 'guest',
       admin: 'moderator',
     });
+  });
+
+  test('вопроса и ответа нет ни в файлах данных, ни в логе бота', async () => {
+    const andrey = await start(
+      new ScriptedAgentModel(said('Ответ-про-Марину')),
+    );
+    await andrey.say('/agent Вопрос-про-Марину');
+    expect(andrey.last().text).toBe('Ответ-про-Марину');
+    await world.core.app.bus.delivered();
+
+    const { dbDir } = world.core.app.fixtures;
+    const files = [...new Bun.Glob('**/*').scanSync({ cwd: dbDir, dot: true })];
+    expect(files).toContain('agent/usage.json');
+    const kept: string[] = [];
+    let journal = '';
+    for (const file of files) {
+      const text = await Bun.file(join(dbDir, file)).text();
+      if (text.includes('про-Марину')) kept.push(file);
+      if (file.startsWith('oplog/')) journal += text;
+    }
+    expect(journal).toContain('"op":"ask"');
+    expect(kept).toEqual([]);
+    expect(JSON.stringify(world.core.logs)).not.toContain('про-Марину');
   });
 
   test('без ключа — отказ словами, меню работает', async () => {

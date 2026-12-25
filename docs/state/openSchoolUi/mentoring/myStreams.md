@@ -11,6 +11,7 @@
 ## Вход
 
 - Старт: [📋 Мои потоки](mentorStreams.md)
+- Действие [Мои потоки](../agent/agent.md#toStreams) на экране [Агент](../agent/agent.md) → [📋 Мои потоки](mentorStreams.md)
 - Действие [🛠️ Менторинг](../home/homeMenu.md#mentoring) на экране [Главное меню](../home/homeMenu.md) → [📋 Мои потоки](mentorStreams.md)
 - Действие [📋 Мои потоки](../streams/streamCard.md#myStreams) на экране [Карточка потока](../streams/streamCard.md) → [📋 Мои потоки](mentorStreams.md)
 - Действие [📋 Мои потоки](../streams/streamCreate.md#myStreams) на экране [📝 Новый поток](../streams/streamCreate.md) → [📋 Мои потоки](mentorStreams.md)
@@ -25,7 +26,7 @@
 - → Включает: [📋 Мои потоки](mentorStreams.md)
 - → Ведёт в сторис: [Отзывы](../peer-review/writeReviews.md), [Новый поток](../streams/newStream.md), [Поток](../streams/viewStream.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Главное меню](../home/openMenu.md), [Новый поток](../streams/newStream.md), [Поток](../streams/viewStream.md)
+- ← Ведёт в сторис: [Спросить агента](../agent/askAgent.md), [Главное меню](../home/openMenu.md), [Новый поток](../streams/newStream.md), [Поток](../streams/viewStream.md)
 
 ## Свойства
 

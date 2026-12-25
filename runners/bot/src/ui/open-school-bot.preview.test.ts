@@ -3,6 +3,7 @@ import { TEST_SCHOOL } from '@o-scl/assembly';
 import { REVIEW_TEXT_MAX_LENGTH } from '@o-scl/domain/peer-review/contract';
 import { StudentErrors } from '@o-scl/domain/stream/contract';
 import {
+  AboutAgentScreenDef,
   AlumniGroupExcludedNotificationDef,
   AlumniReviewDueNotificationDef,
   AlumniReviewScreenDef,
@@ -200,6 +201,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [SchoolHubScreenDef, 'full'],
   [SchoolHubScreenDef, 'noMentors'],
   [SchoolCommunityScreenDef, 'full'],
+  [AboutAgentScreenDef, 'full'],
   [SchoolInfoScreenDef, 'withSite'],
   [SchoolInfoScreenDef, 'noSite'],
   [SchoolReviewsScreenDef, 'empty'],

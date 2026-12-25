@@ -131,5 +131,13 @@ export const OpenSchoolAgentManifest = AgentManifest.define({
     ListScopeFactsUcDef,
     ListMyTasksUcDef,
   ],
-  places: { study: 'Моя учёба' },
+  // Строка места — слова для модели; подпись кнопки — в `OpenSchoolAgentUi`.
+  places: {
+    tasks: 'Дела, которые ждут спросившего',
+    study: 'Учёба спросившего: шаг, занятие, пауза',
+    streams: 'Потоки, которые он ведёт, — только ментору',
+    courses: 'Каталог курсов, потоки и запись',
+    profile: 'Профиль спросившего: имя, часовой пояс, отзывы о нём',
+    about: 'Как работает агент: что читает, куда уходят вопросы, предел в день',
+  },
 });
