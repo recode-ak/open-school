@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND)
 - → Работает с агрегатом: [Студент](student.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [📨 Заявка в поток](../../openSchoolUi/streams/enrollmentRequest.md), [Заявка в идущий поток](../../openSchoolUi/streams/index.md#enrollmentRequestTask), [📨 Заявки](../../openSchoolUi/streams/enrollmentRequests.md), [↩️ Просьба вернуться](../../openSchoolUi/streams/returnRequest.md), [Просьба вернуться в поток](../../openSchoolUi/streams/index.md#returnRequestTask), [Карточка потока](../../openSchoolUi/streams/streamCard.md)
 
 ## Свойства

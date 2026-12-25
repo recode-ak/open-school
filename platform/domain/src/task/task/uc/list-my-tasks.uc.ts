@@ -23,7 +23,13 @@ export const ListMyTasksUcDef = UseCaseDef.define({
   input: v.object({
     page: v.optional(v.pipe(F.int('Номер страницы с нуля'), v.minValue(0))),
     task: v.pipe(
-      v.optional(v.object({ kind: TaskKind, key: TaskState.entries.key })),
+      v.optional(
+        v.object({
+          kind: TaskKind,
+          // Скрыт от лога операций: агент может положить сюда слова вопроса.
+          key: F.sensitive(TaskState.entries.key),
+        }),
+      ),
       v.description('Дело, на котором открыть список'),
     ),
   }),

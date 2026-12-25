@@ -254,6 +254,17 @@ describe('QuestionnaireAr.restore и вопросы статуса', () => {
   });
 });
 
+describe('QuestionnaireAr.view', () => {
+  it('копия: правка вида не меняет анкету', () => {
+    const ar = atText();
+    const count = ar.view().questionPool.questions.length;
+
+    ar.view().questionPool.questions.pop();
+
+    expect(ar.view().questionPool.questions).toHaveLength(count);
+  });
+});
+
 describe('QuestionnaireAr.answer — принятые ответы', () => {
   it('одиночный выбор: ответ записан, answeredAt = at, следующий вопрос текущий, событий нет', () => {
     const ar = inProgress();

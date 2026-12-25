@@ -38,13 +38,13 @@
 
 ## Ф3. Данные
 
-- [ ] Бриф `briefs/3-reads.md` (Opus, служебная)
-- [ ] `stream/listStreamCards` (Sonnet, US-8, US-9, US-10)
-- [ ] `stream/getCourseOutcomes` и `CourseOutcomesDqs` (Opus, US-7)
-- [ ] Вид анкеты без `ownerInfo`; типы тестовых миров — на состояние (Opus, US-2)
-- [ ] Моменты отзывов через `F.timestamp` (Sonnet, US-6)
-- [ ] Паспорт целиком: тест закрытых, моментов, размера описаний и отказа прав (Opus, US-1, US-2, US-4, US-5)
-- [ ] Сдача
+- [x] Бриф `briefs/3-reads.md` (Opus, служебная)
+- [x] `stream/listStreamCards` (Sonnet, US-8, US-9, US-10)
+- [x] `stream/getCourseOutcomes` и `CourseOutcomesDqs` (Opus, US-7)
+- [x] Вид анкеты без `ownerInfo`; типы тестовых миров — на состояние (Opus, US-2)
+- [x] Моменты отзывов через `F.timestamp` (Sonnet, US-6)
+- [x] Паспорт целиком: тест закрытых, моментов, размера описаний и отказа прав (Opus, US-1, US-2, US-4, US-5)
+- [x] Сдача
 - [ ] Ревью отдельной комнатой, с security-auditor (Opus)
 
 ## Ф4. Слова

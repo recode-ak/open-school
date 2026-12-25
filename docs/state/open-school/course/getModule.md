@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Модуль не найден](errors.md#module/MODULE_NOT_FOUND)
 - → Работает с агрегатом: [Модуль](module.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Карточка курса](../../openSchoolUi/courses/courseCard.md), [Карточка урока](../../openSchoolUi/courses/lessonCard.md), [Карточка модуля](../../openSchoolUi/courses/moduleCard.md), [Желание пройти модуль](../../openSchoolUi/courses/moduleWish.md), [Карточка проекта](../../openSchoolUi/courses/projectCard.md), [Карточка этапа](../../openSchoolUi/courses/stageCard.md), [Приглашение на поток](../../openSchoolUi/courses/streamInvite.md), [Открылся набор](../../openSchoolUi/courses/wishInvited.md), [Карточка потока](../../openSchoolUi/streams/streamCard.md), [📝 Новый поток](../../openSchoolUi/streams/streamCreate.md), [🤔 Что дальше?](../../openSchoolUi/streams/streamNext.md), [✅ Выбор записан](../../openSchoolUi/streams/streamNextChosen.md)
 
 ## Свойства

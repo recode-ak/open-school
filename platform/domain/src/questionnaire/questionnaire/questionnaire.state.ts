@@ -137,7 +137,13 @@ export const QuestionnaireState = v.variant('kind', [
 
 export type QuestionnaireState = v.InferOutput<typeof QuestionnaireState>;
 
-/** Анкета наружу: копия состояния, даты — числа UTC (DOM-17). */
-export const QuestionnaireView = QuestionnaireState;
+/**
+ * Анкета наружу: состояние без данных владельца, даты — числа UTC (DOM-17).
+ * `ownerInfo` нужен только владельцу, он получает его в событиях.
+ */
+export const QuestionnaireView = v.variant('kind', [
+  v.omit(StandardQuestionnaireState, ['ownerInfo']),
+  v.omit(LikertQuestionnaireState, ['ownerInfo']),
+]);
 
-export type QuestionnaireView = QuestionnaireState;
+export type QuestionnaireView = v.InferOutput<typeof QuestionnaireView>;

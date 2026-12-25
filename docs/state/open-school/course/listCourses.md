@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Курс](course.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Карточка курса](../../openSchoolUi/courses/courseCard.md), [👤 Профиль](../../openSchoolUi/profile/profile.md), [✍️ Авторство](../../openSchoolUi/profile/profileAuthoring.md), [🧭 Менторство](../../openSchoolUi/profile/profileMentoring.md), [🎓 Карточка студента](../../openSchoolUi/streams/studentCard.md)
 
 ## Свойства
@@ -21,13 +22,13 @@
 
 ### `input`
 
-| Поле | Тип | Обязательное | Описание |
-|---|---|---|---|
-| `status` | "draft" \| "published" \| "archived" | нет | Только курсы в этом статусе; без него — опубликованные |
-| `authorId` | string (uuid) | нет | Только курсы этого автора |
-| `title` | string | нет | Подстрока заголовка курса без учёта регистра |
-| `sort` | string | нет | Порядок: `createdAt\|title:asc\|desc` |
-| `limit` | integer | нет | Сколько курсов вернуть |
+| Поле | Тип | Обязательное | Описание | Метка |
+|---|---|---|---|---|
+| `status` | "draft" \| "published" \| "archived" | нет | Только курсы в этом статусе; без него — опубликованные |  |
+| `authorId` | string (uuid) | нет | Только курсы этого автора |  |
+| `title` | string | нет | Подстрока заголовка курса без учёта регистра | чувствительное |
+| `sort` | string | нет | Порядок: `createdAt\|title:asc\|desc` | чувствительное |
+| `limit` | integer | нет | Сколько курсов вернуть |  |
 
 ### `output`
 

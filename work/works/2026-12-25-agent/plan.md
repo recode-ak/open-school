@@ -108,7 +108,7 @@
 
 - `member/getMe` — uuid и роли из субъекта вызова, хранилища не читает.
 - `stream/listStreamCards` — вид без `contentSnapshot`; фильтры — как у `listStreams`.
-- `stream/getCourseOutcomes` — `CourseOutcomesDqs` по потокам `completed` и `archived` модулей курса: начали, прошли, не прошли, не закончили, ушли по `abandonDetails.cause`. Заявки и отклонённые не считаются.
+- `stream/getCourseOutcomes` — `CourseOutcomesDqs` по потокам `completed` и `archived` модулей курса: начали (`started`), прошли (`passed`), прошли, но не освоили (`notMastered`), не прошли (`unfinished`), без итога (`noOutcome`), ушли (`left`: сами, перестали учиться, причина не записана). Слова — как на экранах; сумма исходов равна «начали». Заявки и отклонённые не считаются.
 
 ### Экран и слова
 

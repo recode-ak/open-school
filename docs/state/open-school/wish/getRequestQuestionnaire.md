@@ -12,6 +12,7 @@
 
 - → Вызывает UC: [Курсы, включающие модуль](../course/getCoursesIncludingModule.md), [Ответы анкеты курса](../questionnaire/getCourseAnswers.md), [Поток](../stream/getStream.md), [Запись студента](../stream/getStudent.md)
 - → Работает с агрегатом: [Желание](wish.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Заявка в идущий поток](../../openSchoolUi/streams/index.md#enrollmentRequestTask), [📝 Анкета](../../openSchoolUi/streams/requestQuestionnaire.md)
 
 ## Свойства

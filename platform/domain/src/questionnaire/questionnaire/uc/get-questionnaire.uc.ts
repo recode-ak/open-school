@@ -5,7 +5,7 @@ import { QuestionnaireErrors } from '../questionnaire.errors';
 import { QuestionnairePolicy } from '../questionnaire.policy';
 import { QuestionnaireView } from '../questionnaire.state';
 
-/** Анкета целиком: состояние с числовыми датами (DOM-17). */
+/** Анкета с пулом вопросов и ответами; даты — числа (DOM-17). */
 export const GetQuestionnaireUcDef = UseCaseDef.define({
   name: 'getQuestionnaire',
   label: 'Получить анкету',

@@ -1,4 +1,4 @@
-import { allowAll, UseCaseDef } from 'dmg-core';
+import { allowAll, F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { CourseArDef, CourseView } from '../course.ar';
 import { CourseState } from '../course.state';
@@ -19,6 +19,7 @@ export const ListCoursesUcDef = UseCaseDef.define({
   callers: ['user', 'guest'],
   visible: true,
   policy: allowAll,
+  // Свободные строки скрыты от лога операций: агент может положить в них слова вопроса.
   input: v.object({
     status: v.pipe(
       v.optional(entries.status),
@@ -29,11 +30,11 @@ export const ListCoursesUcDef = UseCaseDef.define({
       v.description('Только курсы этого автора'),
     ),
     title: v.pipe(
-      v.optional(v.string()),
+      v.optional(F.sensitive(v.string())),
       v.description('Подстрока заголовка курса без учёта регистра'),
     ),
     sort: v.pipe(
-      v.optional(v.string()),
+      v.optional(F.sensitive(v.string())),
       v.description('Порядок: `createdAt|title:asc|desc`'),
     ),
     limit: v.pipe(

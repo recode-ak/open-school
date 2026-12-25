@@ -68,7 +68,6 @@ const openQuestionnaire = (): QuestionnaireView => ({
       { question: 'Любишь JavaScript?', questionCode: 'q1', type: 'text' },
     ],
   },
-  ownerInfo: { courseId: COURSE_ID },
   completedAt: null,
   createdAt: Date.UTC(2026, 7, 26, 10),
   updatedAt: Date.UTC(2026, 7, 26, 10),

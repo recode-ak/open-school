@@ -155,7 +155,7 @@ export function makeEnv(at = T0) {
       { status, kind, courseId }: QuestionnaireFilter = {},
     ) =>
       rows().filter((q) => {
-        const s = q.view();
+        const s = q.snapshot();
         return (
           q.isOf(userId) &&
           (status === undefined || s.status === status) &&
@@ -165,14 +165,14 @@ export function makeEnv(at = T0) {
       });
     questionnaires.findIdle = async ({ idleMs, at: now, kinds }) =>
       rows().filter((q) => {
-        const s = q.view();
+        const s = q.snapshot();
         if (kinds && !kinds.includes(s.kind)) return false;
         if (s.status !== 'invited' && s.status !== 'in_progress') return false;
         return q.idleFor(now) >= idleMs;
       });
   };
   const stored = (id = QUESTIONNAIRE) =>
-    questionnaires.restoredOrThrow(id).view();
+    questionnaires.restoredOrThrow(id).snapshot();
   const events = () => ctx.published.map((e) => [e.name, e.payload] as const);
   return { ctx, questionnaires, deps, seed, stored, events, rows };
 }

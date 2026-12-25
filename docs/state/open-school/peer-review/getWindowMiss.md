@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Кампания отзывов не найдена](errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
 - → Работает с агрегатом: [Кампания отзывов](review-campaign.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Окно отзывов закрылось](../../openSchoolUi/peer-review/reviewWindowClosed.md)
 
 ## Свойства

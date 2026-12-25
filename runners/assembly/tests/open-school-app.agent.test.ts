@@ -84,6 +84,15 @@ describe('OpenSchoolApp: что уходит модели', () => {
       reasoning_content: 'Кто это?',
       tool_calls: [
         {
+          // Слова вопроса — в строке поиска: схема их принимает.
+          id: 'c0',
+          type: 'function',
+          function: {
+            name: 'course__listCourses',
+            arguments: JSON.stringify({ title: QUESTION }),
+          },
+        },
+        {
           id: 'c1',
           type: 'function',
           function: {
@@ -158,6 +167,7 @@ describe('OpenSchoolApp: что уходит модели', () => {
     await apps.delivered();
     const operations = (await new OplogFiles(tmp.path).lines()).join('\n');
     expect(operations).toContain('getUsersByIds');
+    expect(operations).toContain('listCourses');
     expect(operations).not.toContain(QUESTION);
 
     const { answer } = expectOk(

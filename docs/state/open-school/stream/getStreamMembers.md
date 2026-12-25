@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Поток](stream.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Вызывает UC: [Создать кампанию по судьбе студента](../peer-review/index.md#createStudentCampaign)
 - ← Читает UC: [💬 Отзывы потока](../../openSchoolUi/peer-review/scopeReviews.md), [Поток можно завершить](../../openSchoolUi/streams/index.md#completableTask), [Пора запустить поток](../../openSchoolUi/streams/index.md#startDueTask), [Карточка потока](../../openSchoolUi/streams/streamCard.md)
 

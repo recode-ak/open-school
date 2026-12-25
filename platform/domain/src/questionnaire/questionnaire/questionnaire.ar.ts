@@ -29,6 +29,7 @@ import {
   type AnswerVo,
   type QuestionnaireState,
   QuestionnaireState as QuestionnaireStateSchema,
+  type QuestionnaireView,
 } from './questionnaire.state';
 import type {
   AnsweredQuestionVo,
@@ -162,7 +163,10 @@ type QuestionnaireEvent = EventsOf<typeof QuestionnaireArDef>;
  * Анкета респондента. Жизненный цикл — в `QuestionnaireArDef.transitions`;
  * ответы — через `change`.
  */
-export class QuestionnaireAr extends Aggregate<typeof QuestionnaireArDef> {
+export class QuestionnaireAr extends Aggregate<
+  typeof QuestionnaireArDef,
+  QuestionnaireView
+> {
   private readonly engine: QuestionnaireEngine;
 
   private constructor(
@@ -263,10 +267,13 @@ export class QuestionnaireAr extends Aggregate<typeof QuestionnaireArDef> {
     return this.dueReminder(at) !== undefined;
   }
 
-  /**
-   * Анкета глазами респондента (ответ «под сценарий», D-72). `view()` базы —
-   * состояние — не трогается.
-   */
+  /** Анкета наружу — без данных владельца. */
+  override view(): QuestionnaireView {
+    const { ownerInfo, ...view } = structuredClone(this.state);
+    return view;
+  }
+
+  /** Анкета глазами респондента (ответ «под сценарий», D-72). */
   respondentView(): RespondentView {
     const { uuid, kind, status, questionPool: pool } = this.state;
     const view: RespondentView = {
@@ -733,7 +740,8 @@ export class QuestionnaireAr extends Aggregate<typeof QuestionnaireArDef> {
     return this.state.updatedAt ?? this.state.createdAt;
   }
 
-  private ref(): QuestionnaireRef {
+  /** Чья анкета и чьи данные: с этим выходят события и строится дело респондента. */
+  ref(): QuestionnaireRef {
     return refOf(this.state);
   }
 }

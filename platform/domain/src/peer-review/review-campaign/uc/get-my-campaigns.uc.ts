@@ -4,7 +4,6 @@ import * as v from 'valibot';
 import {
   CampaignAuthorRoleSchema,
   CampaignContextSchema,
-  epochMsField,
   StudentLeftBySchema,
   StudentOutcomeSchema,
 } from '../../shared/campaign-fields';
@@ -20,7 +19,7 @@ const MyCampaignCard = v.object({
   scopeId: F.uuid('скоупа кампании'),
   subjectId: F.uuid('субъекта окна'),
   myRole: CampaignAuthorRoleSchema,
-  expiresAt: epochMsField('закрытия окна'),
+  expiresAt: F.timestamp('закрытия окна'),
   subjectOutcome: StudentOutcomeSchema,
   moduleOutcome: v.optional(
     F.picklist(

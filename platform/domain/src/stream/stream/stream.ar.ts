@@ -139,6 +139,20 @@ export const StreamView = v.object({
 
 export type StreamView = v.InferOutput<typeof StreamView>;
 
+/** Карточка потока: кто, что и когда — без программы и описания. */
+export const StreamCardVo = v.pick(StreamState, [
+  'uuid',
+  'title',
+  'moduleId',
+  'mentorId',
+  'schoolId',
+  'status',
+  'startDate',
+  'completedAt',
+]);
+
+export type StreamCard = v.InferOutput<typeof StreamCardVo>;
+
 /**
  * Вход создания: поля state, которые задаёт вызывающий; статус — всегда набор.
  * Следы темы и завершения ставит только переход Ar.
@@ -454,6 +468,22 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
       ...rest,
       requiresEnrollmentKey: Boolean(enrollmentKey),
       idleTermDays: this.idleTermDays(),
+    };
+  }
+
+  /** Карточка потока: без программы и описания. */
+  card(): StreamCard {
+    const { uuid, title, moduleId, mentorId, schoolId, ...rest } = this.state;
+    const { status, startDate, completedAt } = rest;
+    return {
+      uuid,
+      title,
+      moduleId,
+      mentorId,
+      schoolId,
+      status,
+      startDate,
+      ...(completedAt !== undefined && { completedAt }),
     };
   }
 

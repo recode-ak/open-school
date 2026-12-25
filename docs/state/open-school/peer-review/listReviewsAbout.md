@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Отзыв](review.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [🧭 Менторство](../../openSchoolUi/profile/profileMentoring.md), [📥 Отзывы](../../openSchoolUi/profile/profileReviews.md), [🎓 Карточка студента](../../openSchoolUi/streams/studentCard.md)
 
 ## Свойства
@@ -31,4 +32,4 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `reviews` | object[] (поля — в Def, отпечаток 0c45) | да | Новые наверху |
+| `reviews` | object[] (поля — в Def, отпечаток 1c91) | да | Новые наверху |

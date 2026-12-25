@@ -13,6 +13,7 @@
 - → Вызывает UC: [Курс](../course/getCourse.md), [Снимок контента модуля](../course/getModuleSnapshot.md)
 - → Отказывает ошибкой: [Курс не найден](../course/errors.md#course/COURSE_NOT_FOUND), [Модуль не найден](../course/errors.md#module/MODULE_NOT_FOUND)
 - → Работает с агрегатом: [Поток](stream.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [✍️ Авторство](../../openSchoolUi/profile/profileAuthoring.md)
 
 ## Свойства

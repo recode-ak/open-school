@@ -5,7 +5,7 @@ import { testTrace } from 'dmg-core/testing';
 import { SchoolOperationTools } from './school-operation-tools';
 
 // Настоящую операцию и тело запроса держит `open-school-app.agent.test.ts`;
-// здесь — глубина и отказ, которых семь чтений сами не дают.
+// здесь — глубина и отказ, которых чтения сами не дают, и объём описаний.
 
 /** Входы, дошедшие до операций. */
 let dispatched: unknown[];
@@ -38,6 +38,16 @@ const calling = (
   });
 
 describe('SchoolOperationTools', () => {
+  test('описания всех чтений — не больше 25 тысяч знаков: они едут в каждом обращении', () => {
+    const tools = new SchoolOperationTools({
+      app: OpenSchoolAppDef,
+      manifest: OpenSchoolAgentManifest,
+      api: () => ({}) as never,
+    }).tools();
+    expect(tools).toHaveLength(52);
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(25_000);
+  });
+
   test('номер Telegram скрыт на любой глубине, остальное — как есть', async () => {
     const { text } = await calling('user__getUsersByIds', {
       users: [
@@ -78,7 +88,7 @@ describe('SchoolOperationTools', () => {
   });
 
   test('операция вне паспорта — нет инструмента, полей её входа не видно', async () => {
-    expect(await calling('stream__getStream', undefined, {})).toEqual({
+    expect(await calling('stream__listStreams', undefined, {})).toEqual({
       text: 'Такого инструмента нет.',
       refused: true,
     });
