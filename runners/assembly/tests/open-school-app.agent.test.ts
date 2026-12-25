@@ -36,7 +36,7 @@ const env = (over: Partial<OpenSchoolAppEnv> = {}): OpenSchoolAppEnv => ({
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
   ...over,
 });
-/** Окружение production: люди — сервис, до которого задача не доходит. */
+/** Окружение production: люди — сервис, до которого дело не доходит. */
 const production = (agent?: { apiKey: string }) =>
   env({
     mode: 'production',

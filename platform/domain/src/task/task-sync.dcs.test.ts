@@ -7,7 +7,7 @@ import type { TaskSyncItem, TaskSyncRequest } from './task-sync.types';
 
 // Сверка задач вида с тем, что сейчас ждёт у владельца: что открыть, что
 // обновить, что закрыть. Вход — открытые задачи вида у всех исполнителей
-// (выборка UC) и задачи со своими исполнителями; открытие задачи — через
+// (выборка UC) и поводы со своими исполнителями; открытие задачи — через
 // `TaskOpeningDcs` (Р-1).
 
 const KIND = 'stream.groupJoinRequest';
@@ -30,7 +30,7 @@ const item = (key: string, since?: number): Item => ({
   refs: refsOf(key),
   since,
 });
-/** Одни исполнители у всех задач — как у организаторов. */
+/** Одни исполнители у всех поводов — как у организаторов. */
 const request = (
   executorIds: string[],
   items: Item[],
@@ -39,7 +39,7 @@ const request = (
   kind,
   items: items.map((i) => ({ ...i, executorIds })),
 });
-/** Свои исполнители у каждой задачи — как у анкет. */
+/** Свои исполнители у каждого повода — как у анкет. */
 const perItem = (
   items: [key: string, executorIds: string[]][],
 ): TaskSyncRequest => ({
@@ -72,7 +72,7 @@ const sync = (tasks: TaskAr[], req: TaskSyncRequest) =>
   expectOk(new TaskSyncDcs(tasks).apply(req, ids(), T1));
 
 describe('TaskSyncDcs', () => {
-  it('открытых нет: две задачи × два исполнителя — четыре новые, createdAt — since задачи', () => {
+  it('открытых нет: два повода × два исполнителя — четыре новые, createdAt — since повода', () => {
     const res = sync(
       [],
       request([A, B], [item('p1', T_OLD), item('p2', T_MID)]),
@@ -94,7 +94,7 @@ describe('TaskSyncDcs', () => {
     );
   });
 
-  it('ключа задачи нет среди задач — закрыта cancelled в at, остальные не тронуты', () => {
+  it('ключа задачи нет среди поводов — закрыта cancelled в at, остальные не тронуты', () => {
     const gone = open(A, 'p1');
     const stays = open(A, 'p2');
 
@@ -145,7 +145,7 @@ describe('TaskSyncDcs', () => {
     expect(res).toEqual({ opened: [], refreshed: [], closed: [] });
   });
 
-  it('другие refs у ждущей задачи — задача в refreshed, момент открытия прежний', () => {
+  it('другие refs у ждущего повода — задача в refreshed, момент открытия прежний', () => {
     const task = open(A, 'p1');
 
     const res = sync(
@@ -181,7 +181,7 @@ describe('TaskSyncDcs', () => {
     ).toEqual([[B, expiresAt]]);
   });
 
-  it('срок задачи наступил, задачи нет среди ждущих — сверка её не закрывает (закроет задание сводки «истекло»)', () => {
+  it('срок задачи наступил, повода нет среди ждущих — сверка её не закрывает (закроет задание сводки «истекло»)', () => {
     const expired = expectOk(
       TaskAr.create(
         {
@@ -216,7 +216,7 @@ describe('TaskSyncDcs', () => {
     expect(res.opened).toEqual([]);
   });
 
-  describe('исполнители у каждой задачи', () => {
+  describe('исполнители у каждого повода', () => {
     it('задача одного исполнителя не закрывает задачу другого', () => {
       const a = open(A, 'q1');
       const b = open(B, 'q2');
@@ -232,7 +232,7 @@ describe('TaskSyncDcs', () => {
       expect(res).toEqual({ opened: [], refreshed: [], closed: [] });
     });
 
-    it('исполнителя нет у её задачи, хотя он есть у другого, — закрыта, исполнителю задачи открыта', () => {
+    it('исполнителя нет у её повода, хотя он есть у другого, — закрыта, исполнителю повода открыта', () => {
       const mine = open(A, 'q1');
       const stranger = open(A, 'q2');
 
@@ -250,7 +250,7 @@ describe('TaskSyncDcs', () => {
       expect(res.opened.map((t) => [t.executorId, t.key])).toEqual([[B, 'q2']]);
     });
 
-    it('у задачи нет исполнителей — закрыты задачи только этой задачи', () => {
+    it('у повода нет исполнителей — закрыты задачи только этого повода', () => {
       const emptied = open(A, 'q1');
       const stays = open(A, 'q2');
 
@@ -269,7 +269,7 @@ describe('TaskSyncDcs', () => {
   });
 
   describe('края', () => {
-    it('задач нет — закрыты все задачи вида', () => {
+    it('поводов нет — закрыты все задачи вида', () => {
       const tasks = [open(A, 'p1'), open(B, 'p2')];
 
       const res = sync(tasks, request([A, B], []));
@@ -287,7 +287,7 @@ describe('TaskSyncDcs', () => {
       expect(res.opened).toEqual([]);
     });
 
-    it('ключ повторён среди задач — одна задача на исполнителя, берётся первая', () => {
+    it('ключ повторён среди поводов — одна задача на исполнителя, берётся первый', () => {
       const res = sync(
         [],
         request([A], [item('p1', T_OLD), item('p1', T_MID)]),
@@ -309,7 +309,7 @@ describe('TaskSyncDcs', () => {
 });
 
 describe('TaskSyncDcs — тихо', () => {
-  it('недостающая задача и недостающий исполнитель у известной задачи открыты без событий', () => {
+  it('недостающая задача и недостающий исполнитель у известного повода открыты без событий', () => {
     const res = sync(
       [open(A, 'p1')],
       request([A, B], [item('p1'), item('p2')]),

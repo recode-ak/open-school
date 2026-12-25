@@ -21,7 +21,7 @@ type Def = typeof CloseQuestionnaireTaskErDef;
  * `closeTasks` по анкете, завершённая — «решено», прерванная по любой
  * причине — «отменено». Вид анкеты не проверяем: у likert-анкеты задачи нет,
  * а закрытие без открытых задач ничего не пишет. Отказ модуля задач — ответ
- * реакции (лог), задача закроет сверка.
+ * реакции (лог), задачу закроет сверка.
  */
 export class CloseQuestionnaireTaskEr extends ReactionFromDef<
   Def,

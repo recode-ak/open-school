@@ -18,7 +18,7 @@ type Def = typeof OpenOutsiderTasksErDef;
 /**
  * Вошёл участник без основания — задача в «Моих задачах» каждого организатора
  * школы: `openTasks` с ключом-участником и `refs` для карточки. Отказ модуля
- * задач — ответ реакции (лог); пропущенная задача чинит сверка.
+ * задач — ответ реакции (лог); пропущенную задачу чинит сверка.
  */
 export class OpenOutsiderTasksEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {

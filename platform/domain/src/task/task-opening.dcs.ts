@@ -8,7 +8,7 @@ import type { TaskOpening, TaskOpeningRequest } from './task-opening.types';
  * позже `at`; не тихо — с событием «задача открыта»; срок задачи — как дан), у
  * кого есть — `refresh` (`refs` и срок, момент открытия прежний, Р-1, без
  * события; в `refreshed` — только изменённые). Повтор исполнителя во входе даёт одну задачу. Вход —
- * открытые задачи этой задачи; id новых задач даёт вызывающий.
+ * открытые задачи этого повода; id новых задач даёт вызывающий.
  */
 export class TaskOpeningDcs {
   constructor(private readonly openTasks: readonly TaskAr[]) {}

@@ -737,7 +737,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.idle().lapseOutlook(at, facts);
   }
 
-  /** Откроет ли ближайший обход задача «Учёба стоит» (`StudentIdleChain.stalledSweep`). */
+  /** Откроет ли ближайший обход задачу «Учёба стоит» (`StudentIdleChain.stalledSweep`). */
   stalledSweep(
     at: Timestamp,
     facts: InactivityFacts,

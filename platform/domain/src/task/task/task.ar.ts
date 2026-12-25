@@ -118,7 +118,7 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
     return this.state.kind === kind && this.state.key === key;
   }
 
-  /** Та же задача у владельца (вид и ключ), у любого исполнителя. */
+  /** Тот же повод у владельца (вид и ключ), у любого исполнителя. */
   isSameCase(other: TaskAr): boolean {
     return this.isFor(other.state.kind, other.state.key);
   }
@@ -227,7 +227,7 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
 
   /**
    * Закрыть с исходом. Закрытая — повтор без изменений и без отказа (Р-3):
-   * задача могли закрыть дважды — решение и сверка.
+   * задачу могли закрыть дважды — решение и сверка.
    */
   close(outcome: TaskOutcome, at: Timestamp): Result<void, never> {
     return this.transition('close', at, (draft) => {
@@ -258,7 +258,7 @@ export class TaskAr extends Aggregate<typeof TaskArDef, TaskView> {
 
   /**
    * Напомнили исполнителю о задаче в `at`: отметка `remindedAt` и событие
-   * `reminded`; `first` — по эпизоду задачи раньше не напоминали никому
+   * `reminded`; `first` — по эпизоду повода раньше не напоминали никому
    * (решает `TaskReminders`).
    */
   remind(at: Timestamp, first: boolean): Result<void, never> {

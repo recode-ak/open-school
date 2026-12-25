@@ -35,7 +35,7 @@ const HUB_TITLE = '💬 Мои отзывы';
 const HUB_CARD = `1. Поток «${STREAM_TITLE}»`;
 const TO_MENTOR = 'Ментор — Алексей';
 const BACK = 'Назад';
-const REVIEW_TEXT = 'Ментор объяснял терпеливо и по задаче.';
+const REVIEW_TEXT = 'Ментор объяснял терпеливо и по делу.';
 const SHORT_TEXT = 'abc12';
 const SENT = '✅ Отзыв отправлен';
 

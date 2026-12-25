@@ -127,7 +127,7 @@ describe('Догон заданий после простоя: задачи пи
   );
 
   test(
-    'устаревшая задача закрывает сверка, сводка о живой задаче уходит тем же утром',
+    'устаревшую задачу закрывает сверка, сводка о живой задаче уходит тем же утром',
     async () => {
       expectOk(await app.runJob(StreamModuleDef, NoticeStreamStartsJobDef));
       const [live] = await startDueTasks();

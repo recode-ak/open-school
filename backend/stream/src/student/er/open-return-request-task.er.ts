@@ -20,7 +20,7 @@ type Def = typeof OpenReturnRequestTaskErDef;
  * Ушедший попросился обратно — задача ментору потока: `openTasks` с конвертом
  * `ReturnRequestTask` (тем же, что у сверки), громко. Потока нет — задачи нет
  * (сверка её тоже не заведёт), предупреждение в лог. Отказ модуля задач —
- * ответ реакции (лог); пропущенная задача чинит сверка `syncStudentTasks`.
+ * ответ реакции (лог); пропущенную задачу чинит сверка `syncStudentTasks`.
  */
 export class OpenReturnRequestTaskEr extends ReactionFromDef<Def, StreamDeps> {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {

@@ -56,7 +56,7 @@ describe('OpenSchoolApp: список школы из сборки', () => {
       {
         ...env(tmp.path),
         mode: 'production',
-        // Люди из файла — не для production: сервис, до которого задача не доходит.
+        // Люди из файла — не для production: сервис, до которого дело не доходит.
         users: usersSource(tmp.path, 'http://127.0.0.1:9'),
         mentors: ['from-env'],
       } as never,

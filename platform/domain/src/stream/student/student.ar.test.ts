@@ -1487,7 +1487,7 @@ describe('StudentAr — простой: ждут ли задачи (stalledCase,
     sentAt: T0 + 7 * DAY,
   };
 
-  it('Д-4: отметок нет — не ждёт ни одна (сверка в день порога раньше обхода задача не заведёт)', () => {
+  it('Д-4: отметок нет — не ждёт ни одна (сверка в день порога раньше обхода задачу не заведёт)', () => {
     const ar = restore('active');
     expect(ar.stalledCase(LEARNING)).toBe(false);
     expect(ar.idleCase(LEARNING)).toBe(false);
@@ -1763,7 +1763,7 @@ describe('StudentAr.keep — «Напомнить позже»', () => {
     },
   );
 
-  it('Д-7: напомнить до T — обход в T − 1 мин молчит; сверка до обхода в T задача ментора не видит; обход в T — новая отметка и inactivityReported', () => {
+  it('Д-7: напомнить до T — обход в T − 1 мин молчит; сверка до обхода в T задачу ментора не видит; обход в T — новая отметка и inactivityReported', () => {
     const ar = restore('active', {
       notices,
       mentorKeep: { at: KEPT_AT, until: UNTIL },

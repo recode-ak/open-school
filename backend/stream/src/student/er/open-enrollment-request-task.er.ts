@@ -20,7 +20,7 @@ type Def = typeof OpenEnrollmentRequestTaskErDef;
  * Заявка в идущий поток ждёт решения — задача ментору потока: `openTasks` с
  * конвертом `EnrollmentRequestTask` (тем же, что у сверки), громко. Потока
  * нет — задачи нет (сверка её тоже не заведёт), предупреждение в лог. Отказ
- * модуля задач — ответ реакции (лог); пропущенная задача чинит сверка
+ * модуля задач — ответ реакции (лог); пропущенную задачу чинит сверка
  * `syncStudentTasks`.
  */
 export class OpenEnrollmentRequestTaskEr extends ReactionFromDef<

@@ -134,7 +134,7 @@ export const TasksReminderNotificationDef = NotificationDef.define({
     several: {
       label: 'Несколько задач',
       description:
-        'Три задачи: две ждут дни, у третьего момента «ждёт с» нет — без хвоста; открытых задач больше — «Ещё 2».',
+        'Три задачи: две ждут дни, у третьей момента «ждёт с» нет — без хвоста; открытых задач больше — «Ещё 2».',
       ...SampleReminder.of(
         [
           { line: 'первая задача ждёт решения', waitDays: 4 },

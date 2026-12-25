@@ -2,7 +2,7 @@ import type { Timestamp } from 'dmg-core';
 import type { TaskAr } from './task/task.ar';
 import type { TaskRefs } from './task/task.state';
 
-/** Задача, которая сейчас ждёт у владельца: ключ, его идентификаторы, исполнители, момент, с которого она ждёт, и срок. */
+/** Повод, который сейчас ждёт у владельца: ключ, его идентификаторы, исполнители, момент, с которого он ждёт, и срок. */
 export type TaskSyncItem = {
   readonly key: string;
   readonly refs: TaskRefs;
@@ -11,7 +11,7 @@ export type TaskSyncItem = {
   readonly expiresAt?: Timestamp;
 };
 
-/** Вход сверки: вид и все задачи вида, что сейчас ждут, — каждое со своими исполнителями. */
+/** Вход сверки: вид и все поводы вида, что сейчас ждут, — каждый со своими исполнителями. */
 export type TaskSyncRequest = {
   readonly kind: string;
   readonly items: readonly TaskSyncItem[];
