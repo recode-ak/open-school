@@ -36,4 +36,4 @@
 | `mentorId` | string (uuid) | да | Идентификатор ментора потока |
 | `subjectOutcome` | "completed_passed" \| "completed_not_passed" \| "dropped" \| "never_started" | да | исход судьбы студента |
 | `daysLeft` | integer | да | Остаток окна в днях (0 — окно закрыто) |
-| `recipients` | object[] (поля — в Def) | да | Адресаты автора в порядке показа |
+| `recipients` | object[] (поля — в Def, отпечаток f015) | да | Адресаты автора в порядке показа |

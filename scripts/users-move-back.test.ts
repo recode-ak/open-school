@@ -444,7 +444,7 @@ describe('снимок сервиса сверяется с копией шко�
     expect(asked).toEqual([]);
     expect(err).toEqual([
       `Помехи: 4. Ничего не записано, порядок — ${GUIDE}`,
-      ...[id(1), id(2), id(7), six.toUpperCase()].map(
+      ...[id(1), id(2), id(7), six].map(
         (uuid) =>
           `  ${dir.file('снимок.json')}: ${uuid} — нет, а копия школы его знает: источник урезан или старше копии. Сними снимок заново либо возьми копию школы`,
       ),
@@ -797,7 +797,7 @@ describe('запись', () => {
 
     expect(err).toEqual([]);
     expect(code).toBe(0);
-    expect(out).toContain(`Служебный бот: ${upper(9)} — запись прежняя`);
+    expect(out).toContain(`Служебный бот: ${uuid(9)} — запись прежняя`);
     const roles = ['GUEST', 'AUTHOR'];
     expect(dir.rows(USERS)).toEqual([
       bot,
@@ -805,7 +805,8 @@ describe('запись', () => {
       { ...alone, roles },
       // Запись остаётся со своим uuid, каким он лежал.
       { ...other, name: 'Тайное новое', roles },
-      { ...person(4, roles, { uuid: upper(4) }), version: 0 },
+      // Новая — строчными: так uuid отдаёт схема (D-170 dmg-core).
+      { ...person(4, roles, { uuid: uuid(4) }), version: 0 },
     ]);
   });
 

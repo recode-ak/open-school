@@ -31,7 +31,7 @@ const HUB_TITLE = `🏫 ${TEST_SCHOOL.name}`;
 const MENU_HINT = 'Здесь — школа, курсы и учёба. Выбери раздел.';
 const MAIN_MENU = '↩️ Главное меню';
 const REVIEWS = '💬 Отзывы';
-const CHOOSE = 'Выбери вариант.';
+const NO_TEXT = 'Текст я здесь не разбираю — нажми кнопку ниже.';
 /** Текст проекта на кнопку ушедшего экрана `dmg-ui` (замена текстов беседы). */
 const STALE_BUTTON = 'Кнопка устарела.';
 
@@ -149,7 +149,8 @@ describe('перезапуск посреди экрана школы', () => {
     expect(guest.last().message_id).toBe(hub.message_id);
 
     await guest.say('привет');
-    expect(guest.last().text).toBe(CHOOSE);
+    expect(guest.last().text).toStartWith(NO_TEXT);
+    expect(guest.last().text).toContain('Отзывы о школе · 1/3');
   });
 });
 

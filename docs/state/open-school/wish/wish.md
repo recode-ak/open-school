@@ -40,7 +40,7 @@
 | `updatedAt` | integer | да | Время изменения |
 | `version` | integer | нет | Версия сущности (оптимистичная блокировка) |
 | `userId` | string (uuid) | да | Идентификатор пользователя |
-| `target` | object \| object (поля — в Def) | да | Цель желания |
+| `target` | object \| object (поля — в Def, отпечаток 3ab9) | да | Цель желания |
 | `status` | "expressed" \| "pending" \| "confirmed" \| "cancelled" \| "abandoned" \| "fulfilled" | да | Статус желания |
 | `invitedStreamIds` | string (uuid)[] | нет | Потоки, на которые желающий уже приглашён |
 | `chosenAfterStreamId` | string (uuid) | нет | Желание создано выбором «что дальше» выпускника этого потока; нет — выражено самим |

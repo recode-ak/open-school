@@ -51,7 +51,7 @@
 | `additional` | string | нет | Дополнительные материалы |  |
 | `targetAudience` | string | нет | Целевая аудитория |  |
 | `completedAt` | integer | нет | Время завершения потока |  |
-| `contentSnapshot` | object[] (поля — в Def) | да | Снимок контента модуля на момент создания потока |  |
+| `contentSnapshot` | object[] (поля — в Def, отпечаток d569) | да | Снимок контента модуля на момент создания потока |  |
 | `requiresEnrollmentKey` | boolean | да | Для зачисления нужно кодовое слово |  |
 | `idleTermDays` | integer | да | Срок без занятий в днях: свой срок потока или 30 по умолчанию |  |
 

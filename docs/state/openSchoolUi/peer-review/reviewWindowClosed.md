@@ -29,4 +29,4 @@
 |---|---|---|---|
 | `closedOn` | string | да | День закрытия окна для людей — «21 дек.», в зоне человека |
 | `streamTitle` | string | нет | Название потока |
-| `missing` | object \| object (поля — в Def) | да |  |
+| `missing` | object \| object (поля — в Def, отпечаток af24) | да |  |

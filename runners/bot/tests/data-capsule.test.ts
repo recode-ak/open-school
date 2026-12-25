@@ -90,12 +90,15 @@ describe('Капсула 0.5.0: беседа школы продолжается
     expect(school.last().text).toContain(HUB_TITLE);
   });
 
-  test('текст при экране школы из капсулы — «Выбери вариант.» беседы', async () => {
+  test('текст при экране школы из капсулы — беседа говорит, что текста не ждёт, и показывает экран', async () => {
     const school = world.person(SCHOOL);
 
     await school.say('привет');
 
-    expect(school.last().text).toBe('Выбери вариант.');
+    expect(school.last().text).toStartWith(
+      'Текст я здесь не разбираю — нажми кнопку ниже.',
+    );
+    expect(school.last().text).toContain('Отзывы о школе');
   });
 
   // Сообщение и сессия прежнего механизма пережили выкладку: кнопка со старым
