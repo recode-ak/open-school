@@ -85,8 +85,8 @@
 
 ## Закрытие
 
-- [ ] Знание — владельцам: `docs/guides/ops/release.md` (ключ, отказ без него, 75 с), `docs/guides/ops/data.md` (файл счёта), `docs/guides/architecture/frontend.md` (приём), решение проекта о счёте; `bun run docs:gen` (Sonnet, служебная)
-- [ ] Строка в «Ждёт выпуска» `docs/guides/testing/release-check.md`: что люди увидят на старом после выкатки, что потеряет откат (Sonnet, служебная)
+- [x] Знание — владельцам: `docs/guides/ops/release.md` (ключ, отказ без него, 75 с), `docs/guides/ops/data.md` (файл счёта), `docs/guides/architecture/frontend.md` (приём), решение проекта о счёте; `bun run docs:gen` (Sonnet, служебная)
+- [x] Строка в «Ждёт выпуска» `docs/guides/testing/release-check.md`: что люди увидят на старом после выкатки, что потеряет откат (Sonnet, служебная)
 - [ ] `summary.md`: итог, хвосты, кандидаты в очередь; spec и план приведены к сделанному (Opus, служебная)
 - [ ] Фасилитация (координатор, служебная)
 
