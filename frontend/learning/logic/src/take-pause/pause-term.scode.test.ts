@@ -49,7 +49,7 @@ const NEXT = {
 
 const trace = requestTrace('r-act');
 const BAD_FORMAT =
-  'Такой срок не подходит — напиши число и букву: d — дни, w — недели. Например, 10d — 10 дней, 2w — 2 недели.';
+  'Такой срок не подходит — напиши число и букву: d — дни, w — недели. Например, 10d — 10 дней, 2w — 2 недели. Можно от 1d, но не больше остатка паузы.';
 
 /** Ответ `getStudentIdle` с паузой `pause` и днями сроков `ends`; `step: false` — текущего шага нет. */
 const idleOf = (pause: PauseState, ends?: PauseEnds, step = true) => ({
