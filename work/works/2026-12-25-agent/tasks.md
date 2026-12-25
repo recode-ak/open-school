@@ -4,7 +4,7 @@
 
 - [x] Заключительный круг плана — отдельной комнатой: architect, security-auditor, data-keeper, test-designer (Opus, служебная)
 - [x] Правки spec по разделу 1 плана: счёт — класс сборки, экран — своя сторис (координатор, служебная)
-- [ ] План утверждён Нурболатом по саммари
+- [x] План утверждён Нурболатом по саммари
 - [ ] Свежая ветка и копия (`docs/guides/ops/commands.md`)
 
 ## Ф0. Приём
@@ -22,7 +22,7 @@
 - [ ] `member/getMe`: Def, UC, тест (Sonnet, US-3)
 - [ ] `biome.json` и D-OS-7, паспорт с семью чтениями, `AgentModuleDef` в приложении и сборке, порт `model`, граф (Opus, US-3)
 - [ ] `DeepSeekModel` и тесты на подменённом `fetch`; `DEEPSEEK_API_KEY` в `config.ts`; выключенная модель без ключа (Opus, US-3)
-- [ ] `SchoolAgentModel`: чистка ссылок, `stop()`; `loggerBot` раньше приложения, порог лога источника агента (Opus, US-6)
+- [ ] `SchoolAgentModel`: чистка ссылок и uuid, `telegramId` не доходит до модели, `stop()`; `loggerBot` раньше приложения, порог лога источника агента (Opus, US-6)
 - [ ] UI агента, вход `/agent`, место «Моя учёба», сквозной тест бота (Sonnet, US-3)
 - [ ] Сдача
 - [ ] Ревью отдельной комнатой, с security-auditor (Opus)
