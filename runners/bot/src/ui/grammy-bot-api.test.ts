@@ -144,4 +144,16 @@ describe('GrammyBotApi', () => {
       description: 'Bad Request: message to delete not found',
     });
   });
+
+  test('sendChatAction — параметры уходят как есть, успех — { ok: true, result }', async () => {
+    const api = connect({ status: 200, body: { ok: true, result: true } });
+
+    expect(
+      await api.sendChatAction({ chat_id: 7350001234, action: 'typing' }),
+    ).toEqual({ ok: true, result: true });
+    expect(lastRequest).toEqual({
+      method: 'sendChatAction',
+      body: { chat_id: 7350001234, action: 'typing' },
+    });
+  });
 });

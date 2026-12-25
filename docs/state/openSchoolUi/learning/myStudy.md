@@ -21,6 +21,7 @@
 - Уведомление [Ментор знает о простое](../streams/studentKept.md), событие [Ментор выбрал, когда напомнить](../../open-school/stream/events.md#student/mentorKept) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Ментор знает о простое](../streams/studentKept.md), событие [Ментор выбрал, когда напомнить](../../open-school/stream/events.md#student/mentorKept) → [Шаг занятия](studyStep.md)
 - Уведомление [Возврат в поток](../streams/studentReinstated.md), событие [Студент возвращён в поток](../../open-school/stream/events.md#student/reinstated) → [🎓 Моя учёба](studyHub.md)
+- Действие [Моя учёба](../agent/agent.md#toStudy) на экране [Агент](../agent/agent.md) → [🎓 Моя учёба](studyHub.md)
 - Действие [🎓 Моя учёба](../home/homeMenu.md#study) на экране [Главное меню](../home/homeMenu.md) → [🎓 Моя учёба](studyHub.md)
 - Действие [▶️ К учёбе](pauseTerm.md#study) на экране [⏸ Пауза](pauseTerm.md) → [Шаг занятия](studyStep.md)
 - Действие [🎓 Моя учёба](pauseTerm.md#toStudy) на экране [⏸ Пауза](pauseTerm.md) → [🎓 Моя учёба](studyHub.md)
@@ -47,7 +48,7 @@
 - → Включает: [Урок программы](programLesson.md), [Проект программы](programProject.md), [Шаг программы](programStep.md), [Шаг завершён](stepDone.md), [📖 Программа модуля](streamProgram.md), [🎓 Моя учёба](studyHub.md), [📊 Прогресс студента](studyProgress.md), [Шаг занятия](studyStep.md)
 - → Ведёт в сторис: [Пауза в учёбе](takePause.md), [Прогресс студента](viewStudentProgress.md), [Итог студента](../mentoring/setStudentOutcome.md), [История шагов](../mentoring/viewStudentHistory.md), [Отзывы](../peer-review/writeReviews.md), [Каталог потоков](../streams/browseStreams.md), [Поток](../streams/viewStream.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Главное меню](../home/openMenu.md), [К учёбе](resumeStudy.md), [Пауза в учёбе](takePause.md)
+- ← Ведёт в сторис: [Спросить агента](../agent/askAgent.md), [Главное меню](../home/openMenu.md), [К учёбе](resumeStudy.md), [Пауза в учёбе](takePause.md)
 
 ## Свойства
 

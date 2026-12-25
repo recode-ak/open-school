@@ -1,5 +1,5 @@
 import { F } from 'dmg-core';
-import * as v from 'valibot';
+import type * as v from 'valibot';
 
 /**
  * Исход судьбы студента — 4-значная проекция:
@@ -58,10 +58,3 @@ export const CampaignAuthorRoleSchema = F.picklist(
 );
 
 export type CampaignAuthorRole = v.InferOutput<typeof CampaignAuthorRoleSchema>;
-
-/**
- * Момент времени на выходе (UC, payload ошибок): строго число — мс от эпохи,
- * UTC. Для чтения записей — `F.timestamp`.
- */
-export const epochMsField = (label: string) =>
-  v.pipe(v.number(), v.integer(), v.description(`Время ${label} (мс, UTC)`));

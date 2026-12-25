@@ -1,4 +1,5 @@
 import type { Timestamp } from 'dmg-core';
+import type { AgentModel } from 'dmg-core/agent/app';
 import type {
   TelegramPerson,
   TelegramPersonData,
@@ -35,4 +36,6 @@ export type SchoolWorldOptions = {
   readonly adminTelegramIds?: readonly number[];
   /** Dev-аккаунт (`DevMode`): `/persona` и `/clock`; человек мира с этим id — в `guests`. */
   readonly dev?: number;
+  /** Модель агента; нет — ключа нет, агент отвечает отказом. */
+  readonly model?: AgentModel;
 };

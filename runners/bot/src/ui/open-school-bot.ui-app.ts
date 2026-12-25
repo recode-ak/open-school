@@ -20,6 +20,7 @@ import {
   GroupJoinRequestReceivedNotificationDef,
   GroupOutsiderExcludedNotificationDef,
   HomeMenuScreenDef,
+  HowAgentWorksStoryDef,
   KeepStudentStoryDef,
   LapseRecordedNotificationDef,
   LapseReportedNotificationDef,
@@ -30,6 +31,7 @@ import {
   NewCaseNotificationDef,
   NewStreamStoryDef,
   OpenMenuStoryDef,
+  OpenSchoolAgentUi,
   OpenSchoolUiSetDef,
   PauseReportedNotificationDef,
   QuestionnaireContinueNotificationDef,
@@ -86,7 +88,7 @@ import {
 import { UiAppDef } from 'dmg-ui';
 import { DIALOG_CHANNEL } from 'dmg-ui/chat-ui';
 
-/** Приложение UI платформы в Telegram-боте: беседа мессенджера, входы — главное меню, каталог курсов, учёба, мои задачи, новый поток. */
+/** Приложение UI платформы в Telegram-боте: беседа мессенджера, входы — главное меню, каталог курсов, учёба, мои задачи, новый поток, агент. */
 export const OpenSchoolBotUiAppDef = UiAppDef.define({
   name: 'openSchoolBot',
   label: 'Бот платформы',
@@ -96,6 +98,7 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
   stories: [
     OpenMenuStoryDef,
     ExploreSchoolStoryDef,
+    HowAgentWorksStoryDef,
     AnswerInviteStoryDef,
     BrowseCoursesStoryDef,
     BrowseStreamsStoryDef,
@@ -129,6 +132,7 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
     FillQuestionnaireStoryDef,
     ViewProfileStoryDef,
     EditProfileStoryDef,
+    OpenSchoolAgentUi.story,
   ],
   notifications: [
     WishInvitedNotificationDef,
@@ -204,5 +208,6 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
         'Мои задачи — дела, которые ждут меня: кнопка меню и команда `/tasks`.',
       address: MyTasksScreenDef.at({}),
     },
+    agent: OpenSchoolAgentUi.entry,
   },
 });

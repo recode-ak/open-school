@@ -18,8 +18,9 @@ export const OPEN_SCHOOL_CHANNELS: readonly UiChannelSpec[] = [
  * (`TelegramUpdates`, TG-05). Граф показывает «/start → меню» этой сборки.
  * Ссылки `t.me/<бот>?start=<ключ>`: `courses` — каталог, `newStream` —
  * мастер нового потока, `study` — хаб «Моя учёба»; команда `/study` открывает
- * тот же хаб без ссылки, команда `/tasks` — «Мои задачи». Точки `menu` —
- * команды `/start`, `/study` и `/tasks` в меню команд бота
+ * тот же хаб без ссылки, команда `/tasks` — «Мои задачи», команда
+ * `/agent` — разговор с агентом, вопрос можно дописать к ней. Точки `menu` —
+ * команды `/start`, `/study`, `/tasks` и `/agent` в меню команд бота
  * (`OpenSchoolBot.publishMenu`).
  */
 export const OPEN_SCHOOL_BOT_ENTRY_POINTS: readonly ChatEntryPointSpec[] = [
@@ -29,6 +30,7 @@ export const OPEN_SCHOOL_BOT_ENTRY_POINTS: readonly ChatEntryPointSpec[] = [
   { entry: 'study', via: 'link', key: 'study' },
   { entry: 'study', via: 'menu', key: 'study' },
   { entry: 'tasks', via: 'menu', key: 'tasks' },
+  { entry: 'agent', via: 'menu', key: 'agent' },
 ];
 
 /**

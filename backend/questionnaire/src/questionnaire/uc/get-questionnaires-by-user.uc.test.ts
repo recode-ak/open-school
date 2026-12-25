@@ -51,6 +51,7 @@ describe('GetQuestionnairesByUserUc', () => {
       [QUESTIONNAIRE, 'standard'],
       [OTHER_QUESTIONNAIRE, 'likert'],
     ]);
+    for (const view of list) expect(view).not.toHaveProperty('ownerInfo');
   });
 
   it('чужой человек — ACCESS_DENIED, список чужих анкет не отдан', async () => {

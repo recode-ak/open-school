@@ -12,7 +12,8 @@
 
 - → Отказывает ошибкой: [Курс не найден](errors.md#course/COURSE_NOT_FOUND)
 - → Работает с агрегатом: [Курс](course.md)
-- ← Вызывает UC: [Использование курса](../stream/getCourseUsage.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
+- ← Вызывает UC: [Итоги курса](../stream/getCourseOutcomes.md), [Использование курса](../stream/getCourseUsage.md)
 - ← Читает UC: [Карточка курса](../../openSchoolUi/courses/courseCard.md), [Желание пройти курс](../../openSchoolUi/courses/courseWish.md), [Карточка урока](../../openSchoolUi/courses/lessonCard.md), [Карточка модуля](../../openSchoolUi/courses/moduleCard.md), [Карточка проекта](../../openSchoolUi/courses/projectCard.md), [Карточка этапа](../../openSchoolUi/courses/stageCard.md), [Приглашение на поток](../../openSchoolUi/courses/streamInvite.md), [Желание подтверждено](../../openSchoolUi/courses/wishConfirmed.md), [Открылся набор](../../openSchoolUi/courses/wishInvited.md), [Продолжим анкету](../../openSchoolUi/questionnaire/questionnaireContinue.md), [Начатая анкета](../../openSchoolUi/questionnaire/index.md#questionnaireTask), [📝 Анкета](../../openSchoolUi/streams/requestQuestionnaire.md)
 
 ## Свойства

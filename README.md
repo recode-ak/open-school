@@ -86,9 +86,9 @@ open-school — это современная LMS (Learning Management System), 
    OLD_BOT_TOKEN=...              # только прод: старый бот @u7_school_bot, отвечает «переехал» и доставляет уведомления не открывшим новый (runners/moved-bot)
    DEV_TELEGRAM_ID=123456789      # только для разработки
 
-   # ══ API ключи для ИИ (если используется w3school) ══
-   GEMINI_API_KEY=your_gemini_key
-   DEEPSEEK_API_KEY=your_deepseek_key
+   # ══ API ключи для ИИ ══
+   GEMINI_API_KEY=your_gemini_key       # только w3school
+   DEEPSEEK_API_KEY=your_deepseek_key   # агент бота и w3school; без ключа бот работает, агент отвечает отказом
    ```
 4. Откуда люди и первый модератор. Людей отдаёт модуль `open-users`; откуда он их берёт, решает `USERS_URL`. Роли школы в любом случае лежат в `data/members/members.json`. Для разработки проще фикстуры: `bun run seed:fixtures` и `DB_DIR=./data/fixtures`.
 

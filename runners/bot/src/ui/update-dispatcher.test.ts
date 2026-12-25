@@ -62,6 +62,8 @@ type RigOptions = {
   /** Что делает беседа при приёме `n`-го апдейта (с 1): держит, бросает. */
   readonly onReceive?: (update: unknown, n: number) => Promise<void> | void;
   readonly reply?: (chat: number, text: string) => Promise<void> | void;
+  /** Когда беседы отдали уведомления. */
+  readonly settled?: Promise<void>;
   /** Приём dev-режима. */
   readonly dev?: (update: unknown) => DevInbound;
   /** Команда админа: что она признаёт своим и что отвечает (`undefined` — тишина). */
@@ -95,6 +97,9 @@ const rig = (options: RigOptions = {}) => {
       received.push(update);
       journal.push('беседа');
       await options.onReceive?.(update, received.length);
+    },
+    settled: async () => {
+      await options.settled;
     },
   };
   const { dev: inbound } = options;
@@ -326,7 +331,7 @@ describe('UpdateDispatcher: dev', () => {
     expect(replies).toEqual([]);
   });
 
-  test('`/persona` ждёт, пока предыдущий апдейт того же чата обработан', async () => {
+  test('`/persona` ждёт, пока предыдущий апдейт того же чата передан беседе', async () => {
     const held = holdFirst();
     const { dispatcher, received, replies, journal } = rig({
       onReceive: held.onReceive,
@@ -478,6 +483,26 @@ describe('UpdateDispatcher: сбои', () => {
   });
 });
 
+describe('UpdateDispatcher: принятое закончено', () => {
+  test('апдейтов в работе нет, но беседы ещё отдают уведомления — `settled` ждёт их', async () => {
+    const notified = gate();
+    const { dispatcher } = rig({ settled: notified.opened });
+    await dispatcher.receive(updates.text(PERSON, 'привет'));
+    let settled = false;
+
+    const waiting = dispatcher.settled().then(() => {
+      settled = true;
+    });
+    await Bun.sleep(0);
+    expect(dispatcher.pending).toBe(0);
+    expect(settled).toBe(false);
+
+    notified.open();
+    await waiting;
+    expect(settled).toBe(true);
+  });
+});
+
 describe('UpdateDispatcher.install: единая точка установки в grammy', () => {
   const botOf = () => {
     const bot = new Bot('1:TEST', { botInfo: BOT_INFO });
@@ -496,6 +521,7 @@ describe('UpdateDispatcher.install: единая точка установки �
           receive: async (update: unknown) => {
             received.push(update);
           },
+          settled: async () => {},
         },
         studentChat: String(STUDENT_GROUP),
         logger,

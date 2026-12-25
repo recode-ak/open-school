@@ -93,32 +93,41 @@ describe('dev-чат: подмена личности и команды пане
     expect(texts.some((text) => text.startsWith('→ '))).toBe(true);
   });
 
-  test('порядок: /persona ждёт, пока беседа того же чата ответит на нажатие', async () => {
+  test('/persona не ждёт ответа на нажатие: ответ приходит прежней персоне, дальше пишет новая', async () => {
     await dev.say('/persona dev');
     await enterSchool(dev);
     const { telegram } = world;
     const before = telegram.journal.length;
     const release = telegram.holdOn('editMessageText');
+    const texts = (method: string) =>
+      telegram.journal
+        .slice(before)
+        .flatMap((c) =>
+          c.method === method && 'text' in c.params ? [c.params.text] : [],
+        );
 
     const pressing = dev.press('💬 Отзывы');
     // Правка нажатия дошла до порта и ждёт: беседа ещё занята.
-    await telegram.reached((journal) =>
-      journal.slice(before).some((c) => c.method === 'editMessageText'),
-    );
+    await telegram.reached(() => texts('editMessageText').length === 1);
     const switching = dev.say('/persona marina');
-    release();
+    try {
+      await telegram.reached(() =>
+        texts('sendMessage').some((text) =>
+          text?.includes('Дальше ты — Марина'),
+        ),
+      );
+    } finally {
+      release();
+    }
     await Promise.all([pressing, switching]);
 
-    const { journal } = telegram;
-    const answered = journal.findLastIndex(
-      (c) => c.method === 'answerCallbackQuery',
-    );
-    const switched = journal.findIndex(
-      (c) =>
-        c.method === 'sendMessage' &&
-        c.params.chat_id === DEV_TG &&
-        c.params.text.includes('Дальше ты — Марина'),
-    );
-    expect(switched).toBeGreaterThan(answered);
+    expect(texts('editMessageText')).toEqual([
+      expect.stringMatching(/^→ Алексей\n/),
+    ]);
+    expect(existsSync(conversationOf('marina'))).toBe(false);
+
+    await dev.say('/start');
+    expect(dev.last().text).toStartWith('→ Марина\n');
+    expect(existsSync(conversationOf('marina'))).toBe(true);
   });
 });

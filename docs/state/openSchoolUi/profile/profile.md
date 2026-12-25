@@ -12,7 +12,7 @@
 
 - → Читает UC: [Курсы](../../open-school/course/listCourses.md), [Учёба человека](../../open-school/stream/getUserStudy.md), [Потоки](../../open-school/stream/listStreams.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Профиль](viewProfile.md)
-- ← Ведёт на экран: [👤 Профиль](../home/homeMenu.md#profile), [👤 Профиль](../mentoring/studentHistory.md#profile), [👤 Профиль](../streams/enrollmentRequest.md#profile), [👤 Профиль](../streams/returnRequest.md#profile), [👤 Ментор](../streams/streamCard.md#profile), [👤 Профиль](../streams/studentCard.md#profile), [👤 Профиль](../tasks/myTasks.md#profile)
+- ← Ведёт на экран: [Профиль](../agent/agent.md#toProfile), [👤 Профиль](../home/homeMenu.md#profile), [👤 Профиль](../mentoring/studentHistory.md#profile), [👤 Профиль](../streams/enrollmentRequest.md#profile), [👤 Профиль](../streams/returnRequest.md#profile), [👤 Ментор](../streams/streamCard.md#profile), [👤 Профиль](../streams/studentCard.md#profile), [👤 Профиль](../tasks/myTasks.md#profile)
 - ← Ведёт на экран: [Студент не занимается — скоро запись](../streams/lapseReported.md), [Студент на паузе](../streams/pauseReported.md)
 - ← Направляет исход: [Профиль](viewProfile.md)
 

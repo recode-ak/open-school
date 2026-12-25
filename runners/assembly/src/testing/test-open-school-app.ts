@@ -1,5 +1,6 @@
 import { ReviewCampaignJsonRepo, ReviewJsonRepo } from '@o-scl/be-peer-review';
 import { WishJsonRepo } from '@o-scl/be-wish';
+import type { AgentModel } from 'dmg-core/agent/app';
 import { type Clock, InProcEventBus } from 'dmg-core/app';
 import { SettlingBus } from 'dmg-core/testing';
 import type { UsersSource } from 'open-users/connect';
@@ -18,7 +19,8 @@ import type { AwaitedBus } from './test-open-school-app.types';
  * раннера проверяет ими сохранённое, не импортируя реализаций (ARC-08, D-OS-6).
  * Шина — `SettlingBus` над боевой: мир ждёт реакции без пауз; мир бота даёт
  * свои шину и часы (`ports`). Люди — из файла каталога; `ports.users` — другой
- * источник, например молчащий сервис.
+ * источник, например молчащий сервис; `ports.model` — модель агента, без неё он
+ * отвечает отказом.
  */
 export class TestOpenSchoolApp {
   readonly app: OpenSchoolApp;
@@ -42,6 +44,7 @@ export class TestOpenSchoolApp {
       readonly eventBus?: AwaitedBus;
       readonly clock?: Clock;
       readonly users?: UsersSource;
+      readonly model?: AgentModel;
     } = {},
   ) {
     const logger = new ConsoleLogger();
@@ -61,6 +64,7 @@ export class TestOpenSchoolApp {
         logger,
         eventBus: this.bus,
         ...(ports.clock ? { clock: ports.clock } : {}),
+        ...(ports.model ? { model: ports.model } : {}),
         school: {
           mentors: school.mentorIds ?? TEST_SCHOOL.mentors,
           organizers: school.organizerIds ?? TEST_SCHOOL.organizers,

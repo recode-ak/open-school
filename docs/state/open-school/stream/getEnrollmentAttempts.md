@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND)
 - → Работает с агрегатом: [Попытки ввода кодового слова](enrollment-attempt.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [📝 Запись на поток](../../openSchoolUi/streams/streamEnroll.md)
 
 ## Свойства

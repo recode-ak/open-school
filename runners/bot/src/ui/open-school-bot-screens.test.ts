@@ -78,6 +78,22 @@ describe('экраны школы на Telegram', () => {
     expect(person.place().text).toContain(HUB_TITLE);
   });
 
+  test('хаб → «Как работает агент» → «Спросить» — приглашение; «Назад» с экрана — хаб', async () => {
+    const person = world.person('guest');
+    await openHub(person);
+    await person.press('🤖 Как работает агент');
+    expect(person.place().text).toContain('20 вопросов в день');
+    await person.press('Назад');
+    expect(person.place().text).toContain(HUB_TITLE);
+
+    await person.press('🤖 Как работает агент');
+    await person.press('Спросить');
+
+    expect(person.last().text).toBe(
+      '💬 Спроси о школе своими словами: об учёбе, потоке, курсе, отзывах. Отвечает ИИ (DeepSeek), он может ошибиться.',
+    );
+  });
+
   test('/start → «👤 Профиль» → «✏️ Имя» — форма имени без «Пример:» и без «След.» (№ 21)', async () => {
     const person = world.person('guest');
     await person.say('/start');

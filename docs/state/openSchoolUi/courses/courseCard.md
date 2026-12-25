@@ -15,7 +15,7 @@
 - ← Открывает экран: [Курсы](../../index.md#openSchoolBot/enter-courses)
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
 - ← Включает: [Каталог курсов](browseCourses.md)
-- ← Ведёт на экран: [След. курс ▶️](courseCard.md#next), [◀️ Пред. курс](courseCard.md#prev), [📖 Курсы](../home/homeMenu.md#courses)
+- ← Ведёт на экран: [Курсы](../agent/agent.md#toCourses), [След. курс ▶️](courseCard.md#next), [◀️ Пред. курс](courseCard.md#prev), [📖 Курсы](../home/homeMenu.md#courses)
 
 ## Состав
 

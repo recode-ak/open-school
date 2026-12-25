@@ -20,8 +20,9 @@ runners/bot/
       open-school-bot.const.ts    # точки входа, зарезервированные команды, каталоги данных, тексты
       open-school-bot.graph.ts    # вход графа: точки входа и экраны беседы
       update-dispatcher.ts        # UpdateDispatcher — единственная дверь апдейтов (очередь чата → dev → /log_level → беседа)
+      updates-in-flight.ts        # UpdatesInFlight — принятое, но не законченное: ожидание и счёт для остановки
       update-keys.ts              # UpdateKeys — ключ очереди апдейта
-      chat-queues.ts              # ChatQueues — порядок апдейтов одного чата
+      chat-queues.ts              # ChatQueues — порядок апдейтов одного чата до передачи беседе
       stale-buttons.ts            # StaleButtons — заглушка кнопок прошлых версий: ответ и вход /start
       telegram-guests.ts          # TelegramGuests — личное обращение: регистрация, сверка ника и признака личного канала
       student-group-guard.ts      # StudentGroupGuard — «в группе студентов нужен аккаунт»: заявка и прямое вступление
@@ -42,6 +43,7 @@ runners/bot/
       bot-command-menu.ts         # BotCommandMenu — clear(): снимает область default меню команд
       telegram-webhook.ts         # вебхук grammy (прод)
       start-guard.ts              # сторож старта: единственный экземпляр бота
+      bot-shutdown.ts             # BotShutdown — остановка: приём → задания → начатое → беседы, общий срок
       telegram-group-setup.ts     # настройка группы школы
       logger/                     # TelegramLogger, FileLogger, CompositeLogger
     shared/
@@ -69,7 +71,8 @@ Telegram (polling / вебхук) → grammy → UpdateDispatcher
 ```
 
 - **`UpdateDispatcher`** — единственный middleware бота: апдейт одного чата
-  обрабатывается по порядку, разные чаты друг друга не ждут. Команды dev-режима
+  передаётся беседе по порядку, разные чаты друг друга не ждут; конца ответа
+  очередь не ждёт — дальше порядок держит `dmg-ui`. Команды dev-режима
   (`/persona`, `/clock`) отвечают в чат и дальше не идут; автор апдейта
   dev-аккаунта подменяется персоной, чужой апдейт от имени персоны отклоняется.
 - **`OpenSchoolBot`** принимает апдейт беседой `dmg-ui`: разбор команд и нажатий —

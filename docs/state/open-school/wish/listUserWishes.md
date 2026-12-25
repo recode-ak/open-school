@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Желание](wish.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Карточка курса](../../openSchoolUi/courses/courseCard.md), [Желание пройти курс](../../openSchoolUi/courses/courseWish.md), [Желание пройти модуль](../../openSchoolUi/courses/moduleWish.md), [Приглашение на поток](../../openSchoolUi/courses/streamInvite.md)
 
 ## Свойства

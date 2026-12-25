@@ -66,7 +66,7 @@ export const GetStudentProgressUcDef = UseCaseDef.define({
           studyMs: v.pipe(
             v.optional(F.int('Время на шагах, мс')),
             v.description(
-              'Сумма времени в занятиях по шагам; данных о времени нет — поля нет',
+              'Сумма времени в занятиях по шагам, миллисекунд; данных о времени нет — поля нет',
             ),
           ),
           graduatedAt: v.pipe(

@@ -71,6 +71,7 @@ export { SetStudentOutcomeStoryDef } from './mentoring/set-student-outcome/set-s
 export { StudentOutcomeScreenDef } from './mentoring/set-student-outcome/student-outcome.screen';
 export { StudentHistoryScreenDef } from './mentoring/view-student-history/student-history.screen';
 export { ViewStudentHistoryStoryDef } from './mentoring/view-student-history/view-student-history.story';
+export { OpenSchoolAgentUi } from './open-school-agent-ui';
 export { OpenSchoolUiSetDef } from './open-school-ui.set';
 export { PeerReviewUiModuleDef } from './peer-review/peer-review.ui-module';
 export { ReadScopeReviewsStoryDef } from './peer-review/read-scope-reviews/read-scope-reviews.story';
@@ -126,6 +127,8 @@ export { SchoolCommunityScreenDef } from './school/explore-school/school-communi
 export { SchoolHubScreenDef } from './school/explore-school/school-hub.screen';
 export { SchoolInfoScreenDef } from './school/explore-school/school-info.screen';
 export { SchoolReviewsScreenDef } from './school/explore-school/school-reviews.screen';
+export { AboutAgentScreenDef } from './school/how-agent-works/about-agent.screen';
+export { HowAgentWorksStoryDef } from './school/how-agent-works/how-agent-works.story';
 export { SchoolUiModuleDef } from './school/school.ui-module';
 export { BrowseStreamsStoryDef } from './streams/browse-streams/browse-streams.story';
 export { StreamCatalogScreenDef } from './streams/browse-streams/stream-catalog.screen';

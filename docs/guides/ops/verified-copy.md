@@ -19,9 +19,9 @@ rsync -a --exclude=/manifest.json --exclude=/meta.txt "${SNAP:?}"/ "${COPY:?}"/
 DB_DIR=data bun --env-file=.env.production run data:audit           # живые: записей по видам
 DB_DIR="${COPY:?}" bun --env-file=.env.production run data:audit    # восстановленные
 echo "разошлось:"
-rsync -rcni --delete --exclude=/{backup,backup-adhoc,oplog,replay,fixtures,sources,fullstack-js} data/ "${COPY:?}"/ | grep '^[*>]' || echo "ничего"
+rsync -rcni --delete --exclude=/{backup,backup-adhoc,oplog,replay,agent-week,fixtures,sources,fullstack-js} data/ "${COPY:?}"/ | grep '^[*>]' || echo "ничего"
 echo "записано после снимка:"
-find data -type f -newer "${SNAP:?}/manifest.json" -not -path 'data/backup*' -not -path 'data/oplog/*' -not -path 'data/replay/*'
+find data -type f -newer "${SNAP:?}/manifest.json" -not -path 'data/backup*' -not -path 'data/oplog/*' -not -path 'data/replay/*' -not -path 'data/agent-week/*'
 ); echo "code=$?"
 ```
 

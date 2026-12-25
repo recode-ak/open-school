@@ -8,7 +8,8 @@ import { questionnaireChatViews } from '@o-scl/fe-questionnaire-chat';
 import { schoolChatViews } from '@o-scl/fe-school-chat';
 import { streamsChatViews } from '@o-scl/fe-streams-chat';
 import { tasksChatViews } from '@o-scl/fe-tasks-chat';
-import { OpenSchoolUiSetDef } from '@o-scl/ui';
+import { OpenSchoolAgentUi, OpenSchoolUiSetDef } from '@o-scl/ui';
+import { agentChatViews } from 'dmg-ui/agent';
 import { AppChatViews } from 'dmg-ui/chat-ui';
 import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 
@@ -29,6 +30,7 @@ export class OpenSchoolBotViews {
       questionnaireChatViews,
       profileChatViews,
       tasksChatViews,
+      agentChatViews(OpenSchoolAgentUi),
     ]);
   }
 
@@ -45,6 +47,7 @@ export class OpenSchoolBotViews {
       questionnaireChatViews,
       profileChatViews,
       tasksChatViews,
+      agentChatViews(OpenSchoolAgentUi),
     ]);
   }
 }

@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Урок не найден](errors.md#lesson/LESSON_NOT_FOUND), [Модуль не найден](errors.md#module/MODULE_NOT_FOUND)
 - → Работает с агрегатом: [Урок](lesson.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 
 ## Свойства
 

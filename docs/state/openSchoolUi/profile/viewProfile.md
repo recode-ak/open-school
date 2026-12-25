@@ -13,6 +13,7 @@
 - Старт: [👤 Профиль](profile.md)
 - Уведомление [Студент не занимается — скоро запись](../streams/lapseReported.md), событие [Ментору: скоро запишем «перестал учиться»](../../open-school/stream/events.md#student/lapseReported) → [👤 Профиль](profile.md)
 - Уведомление [Студент на паузе](../streams/pauseReported.md), событие [Ментору сообщено: студент на паузе](../../open-school/stream/events.md#student/pauseReported) → [👤 Профиль](profile.md)
+- Действие [Профиль](../agent/agent.md#toProfile) на экране [Агент](../agent/agent.md) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../home/homeMenu.md#profile) на экране [Главное меню](../home/homeMenu.md) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../mentoring/studentHistory.md#profile) на экране [📜 История шагов](../mentoring/studentHistory.md) → [👤 Профиль](profile.md)
 - Действие [👤 Профиль](../streams/enrollmentRequest.md#profile) на экране [📨 Заявка в поток](../streams/enrollmentRequest.md) → [👤 Профиль](profile.md)
@@ -37,7 +38,7 @@
 - → Ведёт в сторис: [Часовой пояс](editProfile.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md)
 - → Направляет исход: [👤 Профиль](profile.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Главное меню](../home/openMenu.md), [История шагов](../mentoring/viewStudentHistory.md), [Заявка в поток](../streams/decideEnrollmentRequest.md), [Просьба вернуться](../streams/decideReturnRequest.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md), [Мои задачи](../tasks/viewMyTasks.md)
+- ← Ведёт в сторис: [Спросить агента](../agent/askAgent.md), [Главное меню](../home/openMenu.md), [История шагов](../mentoring/viewStudentHistory.md), [Заявка в поток](../streams/decideEnrollmentRequest.md), [Просьба вернуться](../streams/decideReturnRequest.md), [Поток](../streams/viewStream.md), [Студенты потока](../streams/viewStreamStudents.md), [Мои задачи](../tasks/viewMyTasks.md)
 
 ## Свойства
 

@@ -10,7 +10,8 @@ const { entries } = StreamState;
 /**
  * Кодовое слово потока: читает только право правки — ментор потока,
  * организатор школы, модератор. `getStream` слово не отдаёт никому;
- * здесь — единственное место чтения. Данные для выхода строит
+ * здесь — единственное место чтения. Выход без метки: слово видит и агент,
+ * когда спросил тот, кто вправе править; лог чтений ответов не пишет. Данные для выхода строит
  * `StreamAr.enrollmentKeyView` (DOM-04).
  */
 export const GetStreamEnrollmentKeyUcDef = UseCaseDef.define({
@@ -26,12 +27,7 @@ export const GetStreamEnrollmentKeyUcDef = UseCaseDef.define({
   input: v.object({ streamId: entries.uuid }),
   output: v.object({
     enrollmentKey: v.optional(
-      F.sensitive(
-        v.pipe(
-          v.string(),
-          v.description('Кодовое слово для зачисления; нет — свободная запись'),
-        ),
-      ),
+      F.string('Кодовое слово для зачисления; нет — свободная запись'),
     ),
   }),
   errors: [StreamErrors.NOT_FOUND],

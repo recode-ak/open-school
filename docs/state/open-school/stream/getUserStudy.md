@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Студент](student.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [👤 Профиль](../../openSchoolUi/profile/profile.md), [✍️ Авторство](../../openSchoolUi/profile/profileAuthoring.md), [🧭 Менторство](../../openSchoolUi/profile/profileMentoring.md), [🎓 Карточка студента](../../openSchoolUi/streams/studentCard.md)
 
 ## Свойства

@@ -12,6 +12,7 @@
 
 - Старт: [Карточка курса](courseCard.md)
 - Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`courses`) → [Карточка курса](courseCard.md)
+- Действие [Курсы](../agent/agent.md#toCourses) на экране [Агент](../agent/agent.md) → [Карточка курса](courseCard.md)
 - Действие [📖 Курсы](../home/homeMenu.md#courses) на экране [Главное меню](../home/homeMenu.md) → [Карточка курса](courseCard.md)
 
 ## Переходы
@@ -27,7 +28,7 @@
 - → Включает: [Карточка курса](courseCard.md), [Карточка урока](lessonCard.md), [Карточка модуля](moduleCard.md), [Карточка проекта](projectCard.md), [Карточка этапа](stageCard.md)
 - → Ведёт в сторис: [Желание пройти курс](wishCourse.md), [Заполнение анкеты](../questionnaire/fillQuestionnaire.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
-- ← Ведёт в сторис: [Главное меню](../home/openMenu.md)
+- ← Ведёт в сторис: [Спросить агента](../agent/askAgent.md), [Главное меню](../home/openMenu.md)
 
 ## Свойства
 

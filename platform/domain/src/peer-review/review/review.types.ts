@@ -1,6 +1,6 @@
 import { F } from 'dmg-core';
 import * as v from 'valibot';
-import { epochMsField, StudentOutcomeSchema } from '../shared/campaign-fields';
+import { StudentOutcomeSchema } from '../shared/campaign-fields';
 import { ReviewDirectionSchema, type ReviewRole } from './review.state';
 
 /**
@@ -33,7 +33,7 @@ export const ReviewSnapshotSchema = v.object({
   direction: ReviewDirectionSchema,
   authorOutcome: v.optional(StudentOutcomeSchema),
   text: v.pipe(v.string(), v.description('Текст отзыва')),
-  createdAt: epochMsField('создания отзыва'),
+  createdAt: F.timestamp('создания отзыва'),
 });
 
 export type ReviewSnapshot = v.InferOutput<typeof ReviewSnapshotSchema>;

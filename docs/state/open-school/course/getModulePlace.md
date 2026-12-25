@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Курс](course.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Вызывает UC: [Желание по выбору «что дальше»](../wish/index.md#wishFromNextChoice)
 - ← Читает UC: [🤔 Что дальше?](../../openSchoolUi/streams/streamNext.md), [✅ Выбор записан](../../openSchoolUi/streams/streamNextChosen.md), [🎓 Итог по модулю](../../openSchoolUi/streams/studyOutcome.md)
 

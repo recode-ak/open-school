@@ -11,6 +11,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Шаг](step.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Карточка урока](../../openSchoolUi/courses/lessonCard.md), [Карточка проекта](../../openSchoolUi/courses/projectCard.md)
 
 ## Свойства

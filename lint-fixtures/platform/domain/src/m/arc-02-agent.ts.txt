@@ -1,0 +1,4 @@
+// expect: none
+import { AgentManifest } from 'dmg-core/agent';
+
+export const a = AgentManifest;

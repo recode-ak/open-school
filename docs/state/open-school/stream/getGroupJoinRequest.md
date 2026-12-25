@@ -12,6 +12,7 @@
 
 - → Отказывает ошибкой: [Участник группы не найден](errors.md#group-participant/GROUP_PARTICIPANT_NOT_FOUND)
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Заявка в группу студентов](../../openSchoolUi/streams/index.md#groupJoinTask)
 
 ## Свойства

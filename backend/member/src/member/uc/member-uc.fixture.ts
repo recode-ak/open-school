@@ -30,7 +30,13 @@ export const memberState = (
 });
 
 const caller = (uuid: string, moderator: boolean) =>
-  new UserCaller<MemberSubject>({ uuid, isModerator: () => moderator });
+  new UserCaller<MemberSubject>({
+    uuid,
+    isModerator: () => moderator,
+    isAuthor: () => false,
+    isSchoolMentor: () => false,
+    isSchoolOrganizer: () => false,
+  });
 
 export const asModerator = caller(MODERATOR_ID, true);
 /** Сам человек, не модератор. */

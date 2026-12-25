@@ -2,6 +2,7 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamCatalogScreenDef } from '../../streams/browse-streams/stream-catalog.screen';
+import { HowAgentWorksStoryDef } from '../how-agent-works/how-agent-works.story';
 import { SchoolCommunityScreenDef } from './school-community.screen';
 import { SchoolInfoScreenDef } from './school-info.screen';
 import { SchoolReviewsScreenDef } from './school-reviews.screen';
@@ -18,7 +19,7 @@ const HUB_EXAMPLE = {
 
 /**
  * Хаб школы: визитная карточка, имена менторов; переходы на каталог потоков,
- * сведения, отзывы и сообщество, выход в главное меню.
+ * сведения, отзывы, сообщество и рассказ об агенте, выход в главное меню.
  */
 export const SchoolHubScreenDef = ScreenDef.define({
   name: 'schoolHub',
@@ -58,6 +59,12 @@ export const SchoolHubScreenDef = ScreenDef.define({
       description: 'Адрес и контакты школы.',
       hint: 'Как нас найти и куда написать',
       to: (): readonly AnyScreenDef[] => [SchoolInfoScreenDef],
+    },
+    agent: {
+      label: '🤖 Как работает агент',
+      description: 'Кто отвечает на вопросы и куда они уходят.',
+      hint: 'Кто отвечает на вопросы и куда они уходят',
+      to: (): readonly AnyScreenDef[] => [HowAgentWorksStoryDef.start],
     },
     mainMenu: {
       label: '↩️ Главное меню',

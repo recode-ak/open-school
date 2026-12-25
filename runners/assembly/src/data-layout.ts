@@ -64,6 +64,15 @@ export const WORLD_FILE = 'world.json';
 /** История прогонов заданий (`JobRunJsonRepo`) — не агрегат. */
 export const JOB_RUNS_FILE = 'jobs/last-runs.json';
 
+/** Счёт вопросов и расхода агента (`AgentUsageFile`) — не агрегат. */
+export const AGENT_USAGE_FILE = 'agent/usage.json';
+
+/**
+ * Запись вопросов первой недели (`AgentWeekLog`), уборка — D-DEBT-63. Каталог
+ * свой: бэкап его не берёт (`EXCLUDE` в `scripts/backup.sh`).
+ */
+export const AGENT_WEEK_FILE = 'agent-week/questions.jsonl';
+
 /**
  * Копия людей бота на случай сбоя сервиса: её пишет подключение `open-users`, не
  * агрегат. Файл — одному процессу: скриптам этот путь не давать.

@@ -42,15 +42,20 @@ import {
 } from '@o-scl/be-stream';
 import { createTaskModule, TaskJsonRepo, type TaskRepo } from '@o-scl/be-task';
 import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
+import { OpenSchoolAgentManifest, OpenSchoolAppDef } from '@o-scl/domain';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
-import { MemberModuleDef } from '@o-scl/domain/member/contract';
+import {
+  MemberModuleDef,
+  type OpenSchoolSubject,
+} from '@o-scl/domain/member/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
 import {
   QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
   QuestionnaireModuleDef,
 } from '@o-scl/domain/questionnaire/contract';
 import {
+  ListOwnStudentsUcDef,
   STREAM_SELF_TOUCHED_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
@@ -58,6 +63,12 @@ import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
 import { LocalZone } from '@o-scl/kernel';
 import type { AnyModuleDef, Identified, Timestamp } from 'dmg-core';
+import { AgentModuleDef } from 'dmg-core/agent';
+import {
+  type AgentModel,
+  createAgentModule,
+  TalkMemoryRepo,
+} from 'dmg-core/agent/app';
 import {
   ApiApp,
   type AppContext,
@@ -70,11 +81,32 @@ import {
   InProcReplayStore,
   JsonlOperationLog,
   type ModuleFactory,
+  type Trace,
 } from 'dmg-core/app';
 import { type UsersSource, users } from 'open-users/connect';
+import { AgentUsage } from './agent/agent-usage';
+import type { AgentAsker, AgentTokens } from './agent/agent-usage.types';
+import { AgentUsageFile } from './agent/agent-usage-file';
+import { AgentWatch } from './agent/agent-watch';
+import { AgentWeekLog } from './agent/agent-week-log';
+import { DeepSeekBalance } from './agent/deepseek-balance';
+import { DeepSeekModel } from './agent/deepseek-model';
+import { DisabledModel } from './agent/disabled-model';
+import { OPEN_SCHOOL_AGENT_PROMPT } from './agent/open-school-agent.prompt';
+import {
+  REQUESTS_PER_QUESTION,
+  SchoolAgentModel,
+} from './agent/school-agent-model';
+import { SchoolOperationTools } from './agent/school-operation-tools';
 import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
-import { DATA_FILES, JOB_RUNS_FILE, OPLOG_DIR } from './data-layout';
+import {
+  AGENT_USAGE_FILE,
+  AGENT_WEEK_FILE,
+  DATA_FILES,
+  JOB_RUNS_FILE,
+  OPLOG_DIR,
+} from './data-layout';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
 import type { Logger } from './logger';
 import type {
@@ -117,6 +149,16 @@ export class OpenSchoolApp {
    */
   readonly groupSetup: GroupSetupSlot;
 
+  /** Модель агента; `stop()` — новых вопросов не брать. */
+  readonly agent: SchoolAgentModel;
+
+  /** Счёт вопросов и расхода агента. */
+  private readonly agentUsage: AgentUsageFile;
+  private readonly agentWeekLog: AgentWeekLog;
+  /** Баланс и отчёт недели; модели DeepSeek нет — нет и его. */
+  private readonly agentWatch: AgentWatch | undefined;
+  /** Модель агента без ключа — о ней говорит `start()`. */
+  private readonly agentOff: DisabledModel | undefined;
   /** Задания модулей по расписанию (D-71): запускает `start()`, снимает `stop()`. */
   private readonly scheduler: InProcJobScheduler;
   /** История прогонов заданий: точка отсчёта расписания после перевода часов. */
@@ -141,6 +183,9 @@ export class OpenSchoolApp {
     }
     if (env.mode === 'production' && ports.clock) {
       throw new Error('Порт clock в production: часы — системные');
+    }
+    if (env.mode === 'production' && ports.model) {
+      throw new Error('Порт model в production: модель агента — DeepSeek');
     }
 
     const school = createSchool({
@@ -174,6 +219,39 @@ export class OpenSchoolApp {
     const streamTopics = new StreamTopicsSlot();
     // Держатель порта настроек группы: адаптер бота привяжется там же.
     const groupSetup = new GroupSetupSlot();
+
+    // ══ Агент: модель по ключу или порту ══
+    const schoolZone = LocalZone.of(school.timeZone);
+    const agentUsage = new AgentUsageFile(
+      `${dbDir}/${AGENT_USAGE_FILE}`,
+      logger,
+    );
+    const usage = new AgentUsage({
+      file: agentUsage,
+      clock,
+      zone: schoolZone,
+      logger,
+      callers: () => this.callers,
+      studies: (caller, trace) => this.studies(caller, trace),
+    });
+    const agentWeekLog = new AgentWeekLog({
+      path: `${dbDir}/${AGENT_WEEK_FILE}`,
+      clock,
+      logger,
+    });
+    const model =
+      ports.model ??
+      OpenSchoolApp.agentModel(env.agent?.apiKey, (tokens, signal) => {
+        void usage.spent(tokens);
+        agentWeekLog.spent(tokens, signal);
+      });
+    const agent =
+      model instanceof DisabledModel
+        ? new SchoolAgentModel(model)
+        : new SchoolAgentModel(model, usage);
+    // Снаружи всего: записан тот ответ, который увидит человек.
+    const answering =
+      model instanceof DisabledModel ? agent : agentWeekLog.over(agent);
 
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
@@ -211,7 +289,7 @@ export class OpenSchoolApp {
       schoolId: school.id,
       school: roster,
       // День старта потока — день школы: зона приходит из сборки.
-      schoolZone: LocalZone.of(school.timeZone),
+      schoolZone,
       // Срок жизни темы завершённого потока — свойство школы.
       topicLifetimeDays: school.topicLifetimeDays,
       // Срок пересмотра выпускника — тоже свойство школы.
@@ -220,6 +298,7 @@ export class OpenSchoolApp {
       streamNumberBase: school.streamNumberBase,
       topics: streamTopics,
       groupSetup,
+      agent: answering,
     });
 
     const startDelayMs = ports.jobStartDelayMs;
@@ -244,25 +323,74 @@ export class OpenSchoolApp {
     this.callers = new OpenSchoolCallerResolver(dmg.api, roster);
     this.streamTopics = streamTopics;
     this.groupSetup = groupSetup;
+    this.agent = agent;
+    this.agentUsage = agentUsage;
+    this.agentWeekLog = agentWeekLog;
+    this.agentWatch =
+      env.agent && model instanceof DeepSeekModel
+        ? new AgentWatch({
+            file: agentUsage,
+            clock,
+            zone: schoolZone,
+            logger,
+            balance: new DeepSeekBalance({ ...env.agent, logger }),
+            notify: ports.notifyAdmins,
+          })
+        : undefined;
+    this.agentOff = model instanceof DisabledModel ? model : undefined;
 
     // Реакции модулей — на шину до первого `dispatch` (события UC идут в outbox).
     dmg.api.subscribe();
   }
 
-  /** Запускает периодические задания модулей (D-71). */
+  /**
+   * Запускает периодические задания модулей (D-71) и проверку баланса агента. Агент в production без
+   * годного ключа — запись `error`: приложение работает, ответов нет.
+   */
   start(): void {
     this.stopping = false;
+    if (this.agentOff && this.appResolver.mode === 'production') {
+      this.appResolver.logger.error(
+        'open-school-app',
+        'Агент не отвечает: проверь DEEPSEEK_API_KEY',
+        { reason: this.agentOff.reason },
+      );
+    }
+    this.agentWatch?.start();
     this.scheduler.start();
   }
 
   /**
-   * Останавливает задания: новых прогонов нет, обещание — после идущих
+   * Останавливает задания и проверку баланса: новых прогонов нет, обещание — после идущих
    * прогонов и записи их истории (D-149). Перевзвод после неё не идёт.
    */
   async stop(): Promise<void> {
     this.stopping = true;
+    this.agentWatch?.stop();
     await this.rescheduling;
     await this.scheduler.stop();
+  }
+
+  /**
+   * Дожидается идущей проверки баланса и дописывает счёт агента. Зовут после
+   * `stop()` и конца начатых ответов.
+   */
+  async settled(): Promise<void> {
+    await this.agentWatch?.settled();
+    await this.agentUsage.settled();
+    await this.agentWeekLog.settled();
+  }
+
+  /** Есть ли у человека живая запись в потоке; отказ чтения — исключение. */
+  private async studies(caller: AgentAsker, trace: Trace): Promise<boolean> {
+    const own = await this.apiApp.dispatch(
+      StreamModuleDef,
+      ListOwnStudentsUcDef.command({}),
+      caller,
+      trace,
+    );
+    if (!own.ok) throw new Error(`stream.listOwnStudents: ${own.error.code}`);
+    return own.value.some(({ student }) => student.inProgress);
   }
 
   /**
@@ -291,6 +419,16 @@ export class OpenSchoolApp {
     }
     await this.scheduler.stop();
     if (!this.stopping) this.scheduler.start();
+  }
+
+  /** Модель по ключу; ключа нет или он негоден — выключенная. */
+  private static agentModel(
+    apiKey: string | undefined,
+    spent: (tokens: AgentTokens, signal: AbortSignal) => void,
+  ): AgentModel {
+    if (apiKey === undefined) return new DisabledModel('no_key');
+    if (!DeepSeekModel.accepts(apiKey)) return new DisabledModel('bad_key');
+    return new DeepSeekModel({ apiKey, spent });
   }
 
   /**
@@ -354,6 +492,7 @@ export class OpenSchoolApp {
       readonly topics: StreamDeps['topics'];
       readonly groupSetups: StreamDeps['groupSetups'];
       readonly groupSetup: StreamDeps['groupSetup'];
+      readonly agent: AgentModel;
     },
   ) {
     const factories: ModuleFactory<Identified>[] = [
@@ -434,9 +573,37 @@ export class OpenSchoolApp {
             ],
           }),
       },
+      {
+        def: AgentModuleDef,
+        create: (deps) =>
+          createAgentModule<OpenSchoolSubject>({
+            ...deps,
+            model: repos.agent,
+            prompt: OPEN_SCHOOL_AGENT_PROMPT,
+            manifest: OpenSchoolAgentManifest,
+            limits: { requests: REQUESTS_PER_QUESTION },
+            sets: [
+              new SchoolOperationTools({
+                app: OpenSchoolAppDef,
+                manifest: OpenSchoolAgentManifest,
+                api: () => api,
+              }),
+            ],
+            asker: (caller) => {
+              const person = caller.subject();
+              return {
+                ...(person === undefined ? {} : { name: person.name() }),
+                timeZone: person?.timeZone() ?? repos.schoolZone.name,
+              };
+            },
+            // Разговор — в памяти: перезапуск его забывает.
+            talks: new TalkMemoryRepo(),
+          }),
+      },
     ];
+    const api = new ApiApp<Identified>(context, factories);
     return {
-      api: new ApiApp<Identified>(context, factories),
+      api,
       modules: factories.map((f) => f.def),
     };
   }

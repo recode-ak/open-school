@@ -243,15 +243,20 @@ export class OpenSchoolBot {
   /**
    * Один апдейт Telegram: заглушка кнопок прежнего механизма, личное
    * обращение человека (регистрация, сверка; сервис людей молчит — «попробуй
-   * позже»), сторож группы студентов, затем приём; не бросает, сбой — запись
-   * без данных.
+   * позже»), сторож группы студентов, затем приём. Разрешается в
+   * конце обработки; `handed` — раньше, когда апдейт передан пакету: порядок
+   * дальше держат его очереди. Отсеянный не передаётся. Не бросает, сбой —
+   * запись без данных.
    */
-  async receive(update: unknown): Promise<void> {
+  async receive(update: unknown, handed?: () => void): Promise<void> {
     try {
       const seen = await this.stale.intercept(update);
       if (!(await this.guests.register(seen))) return;
       if (!(await this.guard.admits(seen))) return;
-      await this.telegram.receive(seen);
+      // До `handed` пакет уже поставил отметку прихода и очередь собеседника
+      const done = this.telegram.receive(seen);
+      handed?.();
+      await done;
     } catch (error) {
       this.logger.error('OpenSchoolBot', 'сбой приёма апдейта', {
         error: error instanceof Error ? error.name : typeof error,
@@ -259,7 +264,7 @@ export class OpenSchoolBot {
     }
   }
 
-  /** Разрешается, когда беседы обработали всё принятое. */
+  /** Разрешается, когда беседы обработали всё принятое и отдали уведомления. */
   async settled(): Promise<void> {
     await this.conversations.settled();
   }

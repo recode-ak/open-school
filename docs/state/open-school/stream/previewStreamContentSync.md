@@ -13,6 +13,7 @@
 - → Вызывает UC: [Снимок контента модуля](../course/getModuleSnapshot.md)
 - → Отказывает ошибкой: [Модуль не найден](../course/errors.md#module/MODULE_NOT_FOUND), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND)
 - → Работает с агрегатом: [Поток](stream.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 
 ## Свойства
 

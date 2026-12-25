@@ -55,6 +55,9 @@ export const BotConfigSchema = v.pipe(
     // Годность адреса — `usersSource` сборки: то же правило у скриптов.
     usersUrl: v.optional(v.string()),
 
+    // ══ Агент: ключ DeepSeek; не задан — отвечает отказом, бот работает ══
+    deepseekApiKey: v.optional(v.string()),
+
     // ══ Режим бота ══
     botMode: v.optional(v.picklist(['polling', 'webhook']), 'polling'),
 
@@ -138,6 +141,7 @@ export function loadConfig(env: BotEnv): BotConfig {
       ? Number(env.STUDENT_GROUP_ID)
       : undefined,
     studentGroupInvite: env.STUDENT_GROUP_INVITE,
+    deepseekApiKey: env.DEEPSEEK_API_KEY?.trim() || undefined,
     mode: env.NODE_ENV,
     botMode: env.BOT_MODE,
     webhookUrl: env.WEBHOOK_URL,

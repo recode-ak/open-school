@@ -11,14 +11,17 @@ import type { StreamUser } from '../../stream.module';
 import { GetStreamUc } from './get-stream.uc';
 import { GetStreamMembersUc } from './get-stream-members.uc';
 import { GetStreamPresenceUc } from './get-stream-presence.uc';
+import { ListStreamCardsUc } from './list-stream-cards.uc';
 import { ListStreamsUc } from './list-streams.uc';
 import {
   anonymous,
   MENTOR_ID,
+  MODULE,
   makeEnv,
   mentor,
   REQ,
   SCHOOL,
+  START,
   STREAM,
   state,
   student,
@@ -179,6 +182,47 @@ describe('ListStreamsUc', () => {
       expect(list[0]?.schoolId).toBe(SCHOOL);
     },
   );
+});
+
+describe('ListStreamCardsUc', () => {
+  const uc = () => new ListStreamCardsUc(env.deps, StreamModuleDef);
+
+  it('карточка — без программы, описания и кодового слова; гостю открыто', async () => {
+    env.answerWith(
+      state('completed', { completedAt: T0, enrollmentKey: 'секрет' }),
+      state('enrollment', { uuid: U1 }),
+    );
+
+    const [done, open] = expectOk(await uc().handle({}, anonymous, REQ));
+
+    const card = {
+      title: 'Поток JS-1',
+      moduleId: MODULE,
+      mentorId: MENTOR_ID,
+      schoolId: SCHOOL,
+      startDate: START,
+    };
+    expect(done).toEqual({
+      ...card,
+      uuid: STREAM,
+      status: 'completed',
+      completedAt: T0,
+    });
+    expect(open).toStrictEqual({ ...card, uuid: U1, status: 'enrollment' });
+  });
+
+  it('фильтр уходит в репозиторий как есть', async () => {
+    env.answerWith(state('active'));
+    const filter = {
+      status: 'active',
+      mentorId: MENTOR_ID,
+      schoolId: SCHOOL,
+    } as const;
+
+    expectOk(await uc().handle(filter, student, REQ));
+
+    expect(env.asked.filter).toEqual(filter);
+  });
 });
 
 describe('GetStreamMembersUc', () => {

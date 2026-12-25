@@ -4,7 +4,7 @@
 
 **Серия:** `D-DEBT-<n>`
 
-**Последний выданный ID:** D-DEBT-61
+**Последний выданный ID:** D-DEBT-63
 
 ---
 
@@ -141,3 +141,50 @@
 - **Не снимать по ошибке — это навсегда:** отказ старта без людей и участников, на двойниках и на тестовом мире в production; отказ на лишних полях у человека; `USERS_URL`, отказ без него в production и на негодном адресе, копия людей; люди из файла без `USERS_URL` — для разработки и тестов; запись участника каждому, кто писал боту.
 - **Триггер:** вышел срок, на который держим возврат на `v0.31.0` (неделя от запуска: Нурболат, 2026-12-24, «polis сразу, храним неделю»), — в очереди это т55
 - **Критерий снятия:** каждая строка списка удалена или о ней записано, почему остаётся; C-DEBT-123 и C-DEBT-130 закрыты; `git grep -nE "v0\.31\.0|users-move|BOT_ADMIN_UUID|прежнего вида"` вне архива работ, журнала выпусков и решений — пусто, кроме случаев о прежней форме записи студента (`platform/domain/src/stream/`)
+
+### D-DEBT-63: запись вопросов агенту за первую неделю — выводы и уборка
+- **Суть:** первые 7 суток после выпуска агента школа пишет вопросы людей и его ответы в `/srv/open-school/data/agent-week/questions.jsonl` (`AgentWeekLog`). Запись кончается сама, но файл, код и фраза на экране «Первую неделю школа записывает…» остаются, пока их не уберут.
+- **Причина:** решение Нурболата 2026-12-26: вместо показа на выдуманных данных смотрим настоящие вопросы, лог ведём неделю, потом выводы; тогда же: «подготовь инструкцию что надо сделать когда завершим логи, что удалить, что подправить».
+- **Шаг 1. Пора ли.** На сервере, в `/srv/open-school`: `head -1 data/agent-week/questions.jsonl | cut -c1-31; date -u +%FT%TZ` — начало записи и сейчас, оба по UTC; текста вопроса команда не показывает. Прошло 7 суток — неделя кончилась, новых строк не будет. Файла нет — вопросов ещё не было или их не записать: в логе бота ищи «Вопрос не записан в запись недели».
+- **Шаг 2. Забрать файл** на ноутбук, вне репо: `install -d -m 700 ~/agent-week && scp -p <сервер>:/srv/open-school/data/agent-week/questions.jsonl ~/agent-week/`. На сервере только читать. В репо, чаты и `data/backup-adhoc/` не копировать: каждая копия — ещё одно место для шага 8. Прочитанное агентом остаётся и в стенограмме его сессии.
+- **Шаг 3. Выводы — Нурболату.** Строка — один вопрос: `at`, `askedBy` (uuid), `question`, `answer` или `failure`, `calls` (`tool`, `input`, `refused`, `size`), `ms`, `tokens`, `usd`. Числа без текстов:
+  ```bash
+  bun -e '
+  const all = (await Bun.file(`${process.env.HOME}/agent-week/questions.jsonl`).text()).trim().split("\n").map((line) => JSON.parse(line));
+  const tally = (keys) => keys.reduce((sum, key) => ({ ...sum, [key]: (sum[key] ?? 0) + 1 }), {});
+  const day = ({ at }) => new Date(at).toLocaleDateString("sv", { timeZone: "Asia/Almaty" });
+  const usd = {};
+  for (const one of all) usd[day(one)] = (usd[day(one)] ?? 0) + one.usd;
+  const ms = all.map((one) => one.ms).sort((a, b) => a - b);
+  console.log({
+    вопросов: all.length, людей: new Set(all.map((one) => one.askedBy)).size,
+    неудачи: tally(all.flatMap(({ failure }) => failure ?? [])),
+    отказы: tally(all.flatMap(({ calls }) => calls.filter((call) => call.refused).map((call) => call.tool))),
+    чтения: tally(all.flatMap(({ calls }) => calls.map((call) => call.tool))),
+    "время, мс": { половина: ms[ms.length >> 1], наибольшее: ms.at(-1) },
+    "вопросов по дням": tally(all.map(day)), "$ по дням": usd,
+  });' < /dev/null
+  ```
+  - Коды неудач: `timeout` — вышла минута; `limit` — кончились обращения к модели; `no_calls`, `empty`, `length` — модель не договорила; `http_…` — отказ DeepSeek; `network` — сеть; `bad_body` — ответ DeepSeek не разобран; `error` — исключение; `stopped` — бот останавливали; `unknown_asker` — человек не распознан.
+  - Прочитать вопросы и ответы: о чём спрашивают; какие ответы неверны и почему — не позвал нужное чтение, прочёл не так, выдумал; чего в данных нет. Предел дня — обычный ответ «На сегодня это всё…».
+  - Нурболату — темы, доля неудач по кодам, неверные ответы примерами без имён, цена и время вопроса, расход по дням. Что чинить — решает он.
+- **Шаг 4. Исправить по находкам:** правила ответа и карта чтений — `runners/assembly/src/agent/open-school-agent.prompt.ts`; закрытое или недостающее чтение — паспорт `platform/domain/src/open-school.agent.ts`.
+- **Шаг 5. Убрать из кода:**
+  - удалить `runners/assembly/src/agent/agent-week-log.ts`, `agent-week-log.types.ts`, `agent-week-log.test.ts`;
+  - `runners/assembly/src/open-school-app.ts`: импорты `AgentWeekLog` и `AGENT_WEEK_FILE`, поле и переменная `agentWeekLog`, её `spent` и `settled`, `answering` — в `dmgApp` снова уходит `agent`;
+  - `signal` вторым аргументом `spent`: `runners/assembly/src/agent/agent.types.ts`, `deepseek-model.ts`, `OpenSchoolApp.agentModel`;
+  - `AGENT_WEEK_FILE` — `runners/assembly/src/data-layout.ts`;
+  - тесты: «запись недели агента в бэкап не попадает» в `runners/assembly/src/data-layout.test.ts` (сверка списка со скриптом остаётся); «запись недели: вопрос с токенами и ценой…» и `AGENT_WEEK_FILE` в «без ключа нет ни счёта, ни записи недели» — `runners/assembly/tests/open-school-app.agent-usage.test.ts`;
+  - `runners/bot/tests/e2e/agent.e2e.test.ts`: тесту о файлах данных вернуть имя «вопроса и ответа нет ни в файлах данных, ни в логе бота» и `expect(kept).toEqual([])`;
+  - `settled()` в помощниках тестов бота и в пробе остаётся: он ждёт и счёт.
+- **Шаг 6. Вернуть слова.** `frontend/school/chat/src/how-agent-works/about-agent.view.ts` — вместо двух предложений о записи дословно «Школа вопросы не хранит, ментор их не видит.»; снимок `aboutAgent full` — той же заменой в `runners/bot/src/ui/__snapshots__/open-school-bot.preview.test.ts.snap`. В документах — `docs/guides/ops/data.md` (строка `data/agent-week/`), `docs/guides/ops/release.md`, строка «Ждёт выпуска» в `docs/guides/testing/release-check.md`; SC-1, К-5, К-12 и строка «тексты вопросов» spec агента — там, куда её содержание перешло при закрытии работы: ищи `git grep -n "Первую неделю школа"`; архив работы не правится.
+- **Шаг 7. Выпустить и выкатить** это обычным порядком (`docs/product/processes/release.md`). **Строку `agent-week` в `EXCLUDE` пока не трогать:** без неё файл, ещё лежащий на сервере, забрал бы ближайший снимок.
+- **Шаг 8. Удалить записи** — после выкатки: раньше нельзя, прежний код начал бы неделю заново. Каждое место — с отдельным «да» Нурболата на это удаление:
+  - на сервере `/srv/open-school/data/agent-week/` — каталог с одним файлом `questions.jsonl`;
+  - на ноутбуке `~/agent-week/`; `data/agent-week/` в рабочих копиях, где бота запускали с ключом;
+  - проверить `ls -d data/backup/*/agent-week data/backup-adhoc/*/agent-week` на сервере: должно быть пусто. Не пусто — был откат на версию без `EXCLUDE` или ручная копия: показать Нурболату; ротация снимков — до полугода, срок вывоза с сервера — в `server-ops`.
+- **Шаг 9. Последним — исключение бэкапа,** отдельным коммитом после шага 8: `agent-week` в `EXCLUDE` (`scripts/backup.sh`), в `OUTSIDE_BACKUP` (`data-layout.test.ts`), в обеих командах `docs/guides/ops/verified-copy.md` и строка в `docs/guides/ops/backup.md`. Уходит со следующим выпуском. Эту запись удалить тогда же.
+- **Откат выпуска, пока файл лежит:** прежний `scripts/backup.sh` каталога не исключает, снимок — каждые 4 часа. До отката спросить Нурболата: удалить файл или принять копии в снимках. Удалять — только у остановленного бота, иначе следующий вопрос создаст файл заново: `pm2 stop o-school-bot` → забрать (шаг 2) → удалить с «да» → `bash scripts/deploy.sh <прежняя> --rollback`.
+- **Проверка:** `git grep -nE "AgentWeekLog|agentWeekLog|AGENT_WEEK|agent-week|Первую неделю школа|запис[ьи] недели|D-DEBT-63" -- ':!work' ':!CHANGELOG.md'`. После шага 6 — только места шага 9 и эта запись; после шага 9 — только «Последний выданный ID» этого реестра, если он всё ещё 63. Экран «Как работает агент» в боте — с прежней фразой.
+- **Триггер:** прошло 7 суток от первой строки файла
+- **Критерий снятия:** выводы у Нурболата, шаги 5–9 сделаны, проверка чистая

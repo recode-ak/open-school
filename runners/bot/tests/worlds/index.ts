@@ -1,3 +1,4 @@
+export { AGENT_PROBE_WORLD } from './agent-probe';
 export { buildWorldState } from './builder';
 export {
   campaign,

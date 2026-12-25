@@ -49,6 +49,7 @@ import { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 import { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 import { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 import { EditStreamUcDef } from './stream/uc/edit-stream.uc';
+import { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 import { GetStreamUcDef } from './stream/uc/get-stream.uc';
 import { GetStreamEnrollmentKeyUcDef } from './stream/uc/get-stream-enrollment-key.uc';
@@ -60,6 +61,7 @@ import { GetStreamStepUcDef } from './stream/uc/get-stream-step.uc';
 import { GetUserMentoringUcDef } from './stream/uc/get-user-mentoring.uc';
 import { ListAbandonmentRecipientsUcDef } from './stream/uc/list-abandonment-recipients.uc';
 import { ListCourseMentorsUcDef } from './stream/uc/list-course-mentors.uc';
+import { ListStreamCardsUcDef } from './stream/uc/list-stream-cards.uc';
 import { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-exclusions.uc';
 import { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 import { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
@@ -146,6 +148,7 @@ export const StreamModuleDef = ModuleDef.define({
     GetStreamUcDef,
     GetStreamEnrollmentKeyUcDef,
     ListStreamsUcDef,
+    ListStreamCardsUcDef,
     GetStreamMembersUcDef,
     GetStreamProgressUcDef,
     GetStreamPresenceUcDef,
@@ -154,6 +157,7 @@ export const StreamModuleDef = ModuleDef.define({
     PreviewStreamContentSyncUcDef,
     SyncStreamContentUcDef,
     GetCourseUsageUcDef,
+    GetCourseOutcomesUcDef,
     ListCourseMentorsUcDef,
     ListStreamMentorsUcDef,
     ListStreamGroupRecipientsUcDef,

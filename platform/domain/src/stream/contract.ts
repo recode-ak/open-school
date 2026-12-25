@@ -86,6 +86,7 @@ export { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 export { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 export { EditStreamUcDef } from './stream/uc/edit-stream.uc';
+export { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 export { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 export {
   GetStreamUcDef,
@@ -109,6 +110,7 @@ export { GetStreamStepUcDef } from './stream/uc/get-stream-step.uc';
 export { GetUserMentoringUcDef } from './stream/uc/get-user-mentoring.uc';
 export { ListAbandonmentRecipientsUcDef } from './stream/uc/list-abandonment-recipients.uc';
 export { ListCourseMentorsUcDef } from './stream/uc/list-course-mentors.uc';
+export { ListStreamCardsUcDef } from './stream/uc/list-stream-cards.uc';
 export { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-exclusions.uc';
 export { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 export { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';

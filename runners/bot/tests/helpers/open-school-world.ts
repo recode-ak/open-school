@@ -21,7 +21,7 @@ import type {
   SchoolWorld,
   SchoolWorldOptions,
 } from './open-school-world.types';
-import { assembleTestApp, worldAnchor } from './test-app';
+import { assembleTestApp, type TestApp, worldAnchor } from './test-app';
 import { WorldLogger } from './world-logger';
 
 /**
@@ -38,7 +38,14 @@ export class OpenSchoolWorld {
     tag: string,
     options: SchoolWorldOptions = {},
   ): Promise<SchoolWorld> {
-    const { world, guests, adminTelegramIds = [], dev, silent } = options;
+    const {
+      world,
+      guests,
+      adminTelegramIds = [],
+      dev,
+      silent,
+      model,
+    } = options;
     const people = OpenSchoolWorld.persons(world);
     for (const key of Object.keys(guests ?? {})) {
       if (Object.hasOwn(people, key)) {
@@ -46,7 +53,12 @@ export class OpenSchoolWorld {
       }
     }
     const fixtures = await loadFixtures(tag, world);
-    const cleanup = () => cleanupFixtures(fixtures);
+    // Перезапуск собирает приложение заново: пишут в каталог все сборки мира.
+    const apps: TestApp[] = [];
+    const cleanup = async () => {
+      for (const app of apps) await app.settled();
+      await cleanupFixtures(fixtures);
+    };
     try {
       let logger = new WorldLogger();
       let devMode: DevMode | undefined;
@@ -74,7 +86,9 @@ export class OpenSchoolWorld {
             eventBus: ports.bus,
             clock: devMode?.clock ?? ports.clock,
             ...(users === undefined ? {} : { users }),
+            ...(model === undefined ? {} : { model }),
           });
+          apps.push(app);
           return app;
         },
         bot: (app, ports) =>

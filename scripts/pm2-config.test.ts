@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createRequire } from 'node:module';
+import { SHUTDOWN_DEADLINE_MS } from '../runners/bot/src/infra/bot-shutdown';
 
 /**
  * Конфиг pm2 — только прод: бот запускается с `--env-file .env.production`,
@@ -11,6 +12,7 @@ type Pm2App = {
   readonly args: string;
   readonly env?: Record<string, string>;
   readonly env_production?: Record<string, string>;
+  readonly kill_timeout?: number;
 };
 
 const require = createRequire(import.meta.url);
@@ -30,6 +32,12 @@ describe('pm2.config.cjs — окружение бота', () => {
     expect(bot?.env_production?.NODE_ENV ?? bot?.env?.NODE_ENV).toBe(
       'production',
     );
+  });
+});
+
+describe('pm2.config.cjs — остановка бота', () => {
+  test('pm2 убивает процесс позже общего срока остановки: запись о брошенном успевает', () => {
+    expect(bot?.kill_timeout).toBeGreaterThan(SHUTDOWN_DEADLINE_MS);
   });
 });
 

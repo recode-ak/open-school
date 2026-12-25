@@ -42,6 +42,23 @@ describe('loadConfig', () => {
     process.env = originalEnv;
   });
 
+  test('ключ модели агента: без пробелов по краям; нет или пустой — агент выключен', () => {
+    const env = {
+      BOT_TOKEN: 'test-token',
+      COMMUNITY_GROUP_URL: 'https://t.me/+comm',
+      COMMUNITY_GROUP_ID: '-1',
+      STUDENT_GROUP_INVITE: 'https://t.me/+stud',
+      STUDENT_GROUP_ID: '-2',
+      NODE_ENV: 'test',
+    };
+    const keyOf = (DEEPSEEK_API_KEY?: string) =>
+      loadConfig({ ...env, DEEPSEEK_API_KEY }).deepseekApiKey;
+
+    expect(keyOf(' sk-1\n')).toBe('sk-1');
+    expect(keyOf()).toBeUndefined();
+    expect(keyOf('  ')).toBeUndefined();
+  });
+
   test('отсутствующий BOT_TOKEN выбрасывает ошибку', () => {
     const originalEnv = { ...process.env };
     setValidEnv();

@@ -13,6 +13,7 @@
 - → Вызывает UC: [Шаги снимка потока](../course/getSnapshotSteps.md)
 - → Отказывает ошибкой: [Шаг не найден](../course/errors.md#step/STEP_NOT_FOUND), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND)
 - → Работает с агрегатом: [Поток](stream.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Шаг программы](../../openSchoolUi/learning/programStep.md), [Шаг занятия](../../openSchoolUi/learning/studyStep.md)
 
 ## Свойства

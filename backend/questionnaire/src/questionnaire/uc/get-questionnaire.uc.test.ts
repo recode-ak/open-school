@@ -7,7 +7,6 @@ import { GetQuestionnaireUc } from './get-questionnaire.uc';
 import {
   MISSING,
   makeEnv,
-  OWNER_INFO,
   QUESTIONNAIRE,
   REQ,
   respondent,
@@ -34,13 +33,13 @@ beforeEach(() => {
 });
 
 describe('GetQuestionnaireUc', () => {
-  it('отдаёт вид анкеты: state с датами-числами', async () => {
+  it('отдаёт вид анкеты: state с датами-числами, без данных владельца', async () => {
     const view = expectOk(await run());
+    expect(view).not.toHaveProperty('ownerInfo');
     expect(view).toMatchObject({
       uuid: QUESTIONNAIRE,
       kind: 'standard',
       status: 'in_progress',
-      ownerInfo: OWNER_INFO,
       createdAt: T0,
       updatedAt: T0 + 5,
     });

@@ -1,0 +1,4 @@
+// expect: none
+import { AgentUi } from 'dmg-ui/agent';
+
+export const a = AgentUi;

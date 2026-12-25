@@ -54,14 +54,9 @@ export class SyncQuestionnaireTasksJob extends JobFromDef<
   }
 
   private item(questionnaire: QuestionnaireAr) {
-    const { uuid, respondentId, ownerInfo, createdAt } = questionnaire.view();
     return {
-      ...QuestionnaireCompleteTask.of({
-        questionnaireId: uuid,
-        respondentId,
-        ownerInfo,
-      }),
-      since: createdAt,
+      ...QuestionnaireCompleteTask.of(questionnaire.ref()),
+      since: questionnaire.view().createdAt,
     };
   }
 }

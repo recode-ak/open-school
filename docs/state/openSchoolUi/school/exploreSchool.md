@@ -20,12 +20,12 @@
 
 ## Переходы
 
-- [Школа](schoolHub.md) → [Сообщество школы](schoolCommunity.md) (👥 Сообщество), [О школе](schoolInfo.md) (ℹ️ Инфо), [Отзывы о школе](schoolReviews.md) (💬 Отзывы), [📚 Потоки курсов](../streams/streamCatalog.md) (📚 Потоки)
+- [Школа](schoolHub.md) → [Как работает агент](aboutAgent.md) (🤖 Как работает агент), [Сообщество школы](schoolCommunity.md) (👥 Сообщество), [О школе](schoolInfo.md) (ℹ️ Инфо), [Отзывы о школе](schoolReviews.md) (💬 Отзывы), [📚 Потоки курсов](../streams/streamCatalog.md) (📚 Потоки)
 
 ## Связи
 
 - → Включает: [Сообщество школы](schoolCommunity.md), [Школа](schoolHub.md), [О школе](schoolInfo.md), [Отзывы о школе](schoolReviews.md)
-- → Ведёт в сторис: [Каталог потоков](../streams/browseStreams.md)
+- → Ведёт в сторис: [Как работает агент](howAgentWorks.md), [Каталог потоков](../streams/browseStreams.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 - ← Ведёт в сторис: [Главное меню](../home/openMenu.md)
 

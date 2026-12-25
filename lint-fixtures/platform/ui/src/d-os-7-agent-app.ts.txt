@@ -1,0 +1,4 @@
+// expect: D-OS-7 error
+import { OperationTools } from 'dmg-core/agent/app';
+
+export const a = OperationTools;
