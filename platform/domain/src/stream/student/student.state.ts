@@ -232,6 +232,36 @@ export const ReturnRequestVo = v.pipe(
 );
 
 /**
+ * Период участия в потоке: `came` — как пришёл (записался сам, принят или
+ * возвращён ментором), `gone` — чем кончился; нет — участвует. `unknown` —
+ * период восстановлен по записи, сделанной до появления поля. `idleDays` —
+ * сколько дней без занятий было, когда запись кончила платформа.
+ */
+export const StudentStayVo = v.pipe(
+  v.object({
+    from: F.timestamp('начала участия в потоке'),
+    came: F.picklist(
+      ['self', 'accepted', 'unknown'],
+      'того, как человек пришёл: сам, принят ментором, неизвестно (прежние записи)',
+    ),
+    gone: v.optional(
+      v.pipe(
+        v.object({
+          at: F.timestamp('ухода из потока'),
+          by: F.picklist(
+            ['self', 'platform', 'mentor', 'unknown'],
+            'инициатора ухода: сам, платформа по сроку без занятий; mentor и unknown — только в прежних записях',
+          ),
+          idleDays: v.optional(F.int('Дней без занятий на момент ухода')),
+        }),
+        v.description('Уход из потока; нет — участвует'),
+      ),
+    ),
+  }),
+  v.description('Период участия студента в потоке'),
+);
+
+/**
  * Решение организатора при пересмотре выпускников: «оставить» или
  * «убрать». Последнее решение одно: новое заменяет предыдущее, «убрано»
  * окончательно для этой записи.
@@ -308,6 +338,18 @@ export const StudentState = v.object({
   // Момент завершения модуля: от него идёт срок пересмотра выпускника.
   // У старых записей поля нет — срок берётся от `updatedAt`.
   completedAt: v.optional(F.timestamp('завершения модуля')),
+  // Кто поставил нынешний исход; у прежних записей неизвестен
+  outcomeBy: v.optional(F.uuid('поставившего исход')),
+  // Нет — запись сделана до поля: период восстанавливает `StudentStays`;
+  // прежний код при откате поле отбрасывает
+  stays: v.optional(
+    v.pipe(
+      v.array(StudentStayVo),
+      v.description(
+        'Периоды участия от старых к новым; открыт только последний',
+      ),
+    ),
+  ),
   alumniReview: v.optional(AlumniReviewVo),
   currentStepId: F.uuid('текущего шага'),
   steps: v.pipe(v.array(StepRecordVo), v.description('Шаги студента')),
@@ -343,6 +385,7 @@ export const StudentState = v.object({
 
 export type StudentState = v.InferOutput<typeof StudentState>;
 export type StepRecord = StudentState['steps'][number];
+export type StudentStay = v.InferOutput<typeof StudentStayVo>;
 export type StudentNoticeKind = v.InferOutput<typeof StudentNoticeKind>;
 export type MentorKeep = v.InferOutput<typeof MentorKeepVo>;
 export type LapseWarnings = v.InferOutput<typeof LapseWarningsVo>;

@@ -76,6 +76,9 @@ describe('ActivateStreamUc', () => {
 
     expect(statusOf()).toBe('active');
     expect(env.streams.saved).toHaveLength(1);
+    expect(env.streams.saved[0]).toMatchObject({
+      launchedBy: mentor.subject().uuid,
+    });
   });
 
   it('из active — STREAM_NOT_ENROLLING, студенты не тронуты, ничего не записано', async () => {
@@ -121,6 +124,7 @@ describe('CompleteStreamUc — тема потока', () => {
     expect(env.streams.restoredOrThrow(STREAM).snapshot()).toMatchObject({
       status: 'completed',
       completedAt: T0,
+      completedBy: mentor.subject().uuid,
       topic: { handle: HANDLE, removeAt: REMOVE_AT },
     });
   });

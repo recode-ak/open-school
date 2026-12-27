@@ -69,6 +69,7 @@ new RepoContract<StreamAr, StreamState, StreamRepo>({
         {
           uuid,
           schoolId: SCHOOL_A,
+          number: 1,
           title: 'Поток',
           description: 'Описание',
           mentorId: MENTOR,

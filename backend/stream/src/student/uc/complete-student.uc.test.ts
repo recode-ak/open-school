@@ -46,6 +46,7 @@ describe('CompleteStudentUc', () => {
     expect(expectOk(await run('not_advanced'))).toEqual({});
 
     expect(stored().status).toBe('not_advanced');
+    expect(stored().outcomeBy).toBe(mentor.subject().uuid);
     expect(stored().completionDetails).toEqual({
       nextPreference: 'undecided',
     });

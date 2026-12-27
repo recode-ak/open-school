@@ -8,6 +8,7 @@ import {
   closedSession,
   DAY,
   issued,
+  MENTOR,
   openSession,
   STEP_1,
   STREAM,
@@ -479,7 +480,7 @@ describe('StudentAr — уход и итог кончают идущую пау�
   it('итог модуля на паузе: пауза кончилась итогом', () => {
     const ar = restore('active', { pauses: [pause()] });
 
-    expectOk(ar.complete('advanced', 'module', at));
+    expectOk(ar.complete('advanced', 'module', MENTOR, at));
 
     expect(ar.snapshot().pauses).toEqual([
       pause({ ended: { at, by: 'outcome' } }),
@@ -614,7 +615,10 @@ describe('StudentAr — выпуск не меняет записей без п�
   it.each<[string, (ar: StudentAr) => unknown]>([
     ['начать занятие', (ar) => expectOk(ar.startSession(T0))],
     ['покинуть учёбу', (ar) => expectOk(ar.drop(T0))],
-    ['итог модуля', (ar) => expectOk(ar.complete('advanced', 'module', T0))],
+    [
+      'итог модуля',
+      (ar) => expectOk(ar.complete('advanced', 'module', MENTOR, T0)),
+    ],
     [
       'обход простоя',
       (ar) => expectOk(ar.noticeInactivity(T0 + 5 * DAY, LEARNING, ORAL)),

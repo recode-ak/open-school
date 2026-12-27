@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { STUDENT_GROUP_KEY } from '../student-group.const';
-import { type CreateStream, StreamAr } from './stream.ar';
+import { type CreateStream, StreamAr, StreamView } from './stream.ar';
 import { StreamEvents } from './stream.events';
 import {
   MENTOR,
@@ -32,6 +32,7 @@ const restore = (
 const input = {
   uuid: STREAM,
   schoolId: SCHOOL,
+  number: 1,
   title: 'Поток JS-1',
   description: 'Основной поток курса JavaScript',
   mentorId: MENTOR,
@@ -62,6 +63,20 @@ describe('StreamAr.create', () => {
   });
 });
 
+describe('StreamView — память для polis наружу не отдаётся', () => {
+  it('номера и тех, кто запустил и завершил, нет ни в виде, ни в его схеме', () => {
+    const view = restore('completed', {
+      number: 7,
+      launchedBy: MENTOR,
+      completedBy: MENTOR,
+    }).view();
+    for (const key of ['number', 'launchedBy', 'completedBy']) {
+      expect(view).not.toHaveProperty(key);
+      expect(Object.keys(StreamView.entries)).not.toContain(key);
+    }
+  });
+});
+
 // Тема, завершение и их следы ставят только переходы Ar: вход создания их не
 // принимает (тип `CreateStream`). Проверка — компилятором: лишнее
 // поле — ошибка, а `@ts-expect-error` без ошибки сам краснеет в `tsc`.
@@ -88,16 +103,18 @@ describe('StreamAr.isLaunchedAt', () => {
 describe('StreamAr.activate', () => {
   it('enrollment → active, момент запуска launchedAt, updatedAt и version обновлены, событие launched — только streamId', () => {
     const ar = restore('enrollment');
-    expectOk(ar.activate(T1));
+    expectOk(ar.activate(MENTOR, T1));
     expect(ar.snapshot()).toEqual({
       ...stored('active'),
       launchedAt: T1,
+      launchedBy: MENTOR,
       updatedAt: T1,
       version: 1,
     });
     expect(ar.isLaunchedAt(T1)).toBe(true);
     expect(ar.isLaunchedAt(T1 + 1)).toBe(false);
     expect(ar.view()).not.toHaveProperty('launchedAt');
+    expect(ar.view()).not.toHaveProperty('launchedBy');
     expect(ar.pullEvents()).toEqual([
       StreamEvents.launched.make({ streamId: STREAM }),
     ]);
@@ -105,15 +122,15 @@ describe('StreamAr.activate', () => {
 
   it('из active — STREAM_NOT_ENROLLING, state не меняется, события нет', () => {
     const ar = restore('active');
-    expectErr(ar.activate(T1), 'STREAM_NOT_ENROLLING');
+    expectErr(ar.activate(MENTOR, T1), 'STREAM_NOT_ENROLLING');
     expect(ar.snapshot()).toEqual(stored('active'));
     expect(ar.pullEvents()).toEqual([]);
   });
 
   it('повторный запуск того же потока — отказ без второго события', () => {
     const ar = restore('enrollment');
-    expectOk(ar.activate(T1));
-    expectErr(ar.activate(T1), 'STREAM_NOT_ENROLLING');
+    expectOk(ar.activate(MENTOR, T1));
+    expectErr(ar.activate(MENTOR, T1), 'STREAM_NOT_ENROLLING');
     expect(ar.pullEvents()).toEqual([
       StreamEvents.launched.make({ streamId: STREAM }),
     ]);
@@ -123,9 +140,9 @@ describe('StreamAr.activate', () => {
 describe('StreamAr.complete', () => {
   it('active → completed: completedAt = at, version растёт, событие completed — только streamId', () => {
     const ar = restore('active');
-    expectOk(ar.complete(T1, REMOVE_AT));
+    expectOk(ar.complete(MENTOR, T1, REMOVE_AT));
     expect(ar.snapshot()).toEqual({
-      ...stored('completed', { completedAt: T1 }),
+      ...stored('completed', { completedAt: T1, completedBy: MENTOR }),
       updatedAt: T1,
       version: 1,
     });
@@ -137,11 +154,12 @@ describe('StreamAr.complete', () => {
   it('тема жива: срок удаления записывается в topic.removeAt, handle прежний', () => {
     const ar = restore('active', { topic: { handle: HANDLE } });
 
-    expectOk(ar.complete(T1, REMOVE_AT));
+    expectOk(ar.complete(MENTOR, T1, REMOVE_AT));
 
     expect(ar.snapshot()).toEqual({
       ...stored('completed', {
         completedAt: T1,
+        completedBy: MENTOR,
         topic: { handle: HANDLE, removeAt: REMOVE_AT },
       }),
       updatedAt: T1,
@@ -154,7 +172,7 @@ describe('StreamAr.complete', () => {
 
   it('из enrollment — STREAM_NOT_ACTIVE, state и события не меняются', () => {
     const ar = restore('enrollment');
-    expectErr(ar.complete(T1, REMOVE_AT), 'STREAM_NOT_ACTIVE');
+    expectErr(ar.complete(MENTOR, T1, REMOVE_AT), 'STREAM_NOT_ACTIVE');
     expect(ar.snapshot()).toEqual(stored('enrollment'));
     expect(ar.pullEvents()).toEqual([]);
   });
@@ -386,6 +404,7 @@ describe('StreamAr.view (D-60, С1)', () => {
       enrollmentKey: 'секрет',
       enrollmentKeyChangedAt: T0,
       completedAt: T1,
+      completedBy: MENTOR,
       topic: { handle: HANDLE, removeAt: REMOVE_AT, announcedAt: REMOVE_AT },
       topicRemovedAt: T2,
     }).view();
@@ -874,6 +893,7 @@ describe('StreamAr.markTopicRemoved — тему удалил бот', () => {
   it('живая тема: removed, topic стирается, topicRemovedAt = at, событие topicRemoved', () => {
     const ar = restore('completed', {
       completedAt: T1,
+      completedBy: MENTOR,
       ...live(REMOVE_AT),
     });
 

@@ -11,6 +11,7 @@ import {
   DAY,
   input,
   issued,
+  MENTOR,
   MINUTE,
   MODULE,
   openSession,
@@ -59,6 +60,7 @@ describe('StudentAr.create — вход в набор (entry enrollment)', () =>
       status: 'enrolled',
       currentStepId: STEP_1,
       steps: [],
+      stays: [{ from: T0, came: 'self' }],
       createdAt: T0,
       updatedAt: T0,
       version: 0,
@@ -439,7 +441,7 @@ describe('StudentAr.complete', () => {
     'из active с исходом %s — Ok, nextPreference undecided, первая постановка публикует completed',
     (outcome) => {
       const ar = restore('active');
-      expectOk(ar.complete(outcome, MODULE, T1));
+      expectOk(ar.complete(outcome, MODULE, MENTOR, T1));
       expect(ar.snapshot().status).toBe(outcome);
       expect(ar.snapshot().completionDetails).toEqual({
         nextPreference: 'undecided',
@@ -460,7 +462,7 @@ describe('StudentAr.complete', () => {
     'смена исхода %s → %s — Ok, статус новый, вместо completed — outcomeChanged с прежним исходом',
     (from, to) => {
       const ar = restore(from, { completedAt: T0 });
-      expectOk(ar.complete(to, MODULE, T1));
+      expectOk(ar.complete(to, MODULE, MENTOR, T1));
       expect(ar.snapshot().status).toBe(to);
       expect(ar.pullEvents()).toEqual([changed(from, to)]);
     },
@@ -476,7 +478,7 @@ describe('StudentAr.complete', () => {
         completedAt: T0,
         completionDetails: { nextPreference: preference },
       });
-      expectOk(ar.complete(to, MODULE, T1));
+      expectOk(ar.complete(to, MODULE, MENTOR, T1));
       expect(ar.snapshot().completionDetails).toEqual({
         nextPreference: 'undecided',
       });
@@ -498,7 +500,7 @@ describe('StudentAr.complete', () => {
       completedAt: T0,
       completionDetails: { nextPreference: 'wants_repeat' },
     });
-    expectOk(ar.complete('not_advanced', MODULE, T1));
+    expectOk(ar.complete('not_advanced', MODULE, MENTOR, T1));
     expect(ar.snapshot().completionDetails).toEqual({
       nextPreference: 'wants_repeat',
     });
@@ -511,13 +513,16 @@ describe('StudentAr.complete', () => {
       completedAt: T0,
       completionDetails: { nextPreference: 'undecided' },
     });
-    expectOk(ar.complete('unfinished', MODULE, T1));
+    expectOk(ar.complete('unfinished', MODULE, MENTOR, T1));
     expect(ar.pullEvents()).toEqual([changed('advanced', 'unfinished')]);
   });
 
   it('из abandoned — STUDENT_NOT_COMPLETABLE, событий нет, статус прежний', () => {
     const ar = restore('abandoned');
-    expectErr(ar.complete('unfinished', MODULE, T1), 'STUDENT_NOT_COMPLETABLE');
+    expectErr(
+      ar.complete('unfinished', MODULE, MENTOR, T1),
+      'STUDENT_NOT_COMPLETABLE',
+    );
     expect(ar.pullEvents()).toEqual([]);
     expect(ar.snapshot().status).toBe('abandoned');
   });
@@ -538,7 +543,7 @@ describe('StudentAr.complete — момент завершения', () => {
   it('ставит completedAt = at на верхнем уровне записи, completionDetails его не содержит', () => {
     const ar = restore('active');
 
-    expectOk(ar.complete('advanced', MODULE, T1));
+    expectOk(ar.complete('advanced', MODULE, MENTOR, T1));
 
     expect(ar.snapshot().completedAt).toBe(T1);
     expect(ar.snapshot().completionDetails).toEqual({
@@ -549,7 +554,7 @@ describe('StudentAr.complete — момент завершения', () => {
   it('смена исхода переставляет completedAt на момент новой оценки', () => {
     const ar = restore('advanced', { completedAt: T0 });
 
-    expectOk(ar.complete('not_advanced', MODULE, T1));
+    expectOk(ar.complete('not_advanced', MODULE, MENTOR, T1));
 
     expect(ar.snapshot().completedAt).toBe(T1);
   });
@@ -2466,7 +2471,7 @@ describe('StudentAr — исход записи закрывает открыт�
     [
       'complete(advanced)',
       'active',
-      (ar: StudentAr) => ar.complete('advanced', MODULE, T1),
+      (ar: StudentAr) => ar.complete('advanced', MODULE, MENTOR, T1),
       'completed',
     ],
   ] as const;

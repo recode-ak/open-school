@@ -57,6 +57,7 @@ describe('CreateStreamUc — успех', () => {
       uuid: streamId,
       schoolId: SCHOOL,
       mentorId: MENTOR_ID,
+      number: 10,
       title: 'Новый курс',
       description: 'Описание',
       moduleId: MODULE,
@@ -188,6 +189,7 @@ describe('CreateStreamUc — номер потока', () => {
       updatedAt: T0,
       version: 1,
     });
+    expect(env.streams.saved[0]).toMatchObject({ number: 10 });
   });
 
   it('нумератор уже есть: счёт продолжается от lastNumber, основание не читается', async () => {
@@ -205,6 +207,7 @@ describe('CreateStreamUc — номер потока', () => {
       lastNumber: 42,
       version: 4,
     });
+    expect(env.streams.saved[0]).toMatchObject({ number: 42 });
     expect(writtenAggregates()).toEqual(['stream-numerator', 'stream']);
   });
 });
