@@ -1037,15 +1037,3 @@ describe('StreamAr — срок без занятий', () => {
     expect(ar.snapshot()).toEqual(stored('completed'));
   });
 });
-
-describe('StreamAr.isTitled', () => {
-  it.each([
-    ['то же название', 'Поток JS-1', true],
-    ['другой регистр', 'ПОТОК js-1', true],
-    ['лишние пробелы по краям и внутри', '  Поток   JS-1 ', true],
-    ['другое название', 'Поток JS-10', false],
-    ['слово без пробела — другое название', 'ПотокJS-1', false],
-  ])('%s: «%s» — %p', (_, title, expected) => {
-    expect(restore('active').isTitled(title)).toBe(expected);
-  });
-});

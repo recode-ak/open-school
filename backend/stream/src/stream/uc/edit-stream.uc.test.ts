@@ -314,6 +314,25 @@ describe('EditStreamUc — название занято', () => {
     nothingWritten();
   });
 
+  it('название занято в другой школе — правка проходит', async () => {
+    env.streams.seed(
+      state('enrollment'),
+      state('active', {
+        uuid: OTHER_STREAM,
+        title: 'Поток JS-2',
+        schoolId: 'b0000000-0000-4000-8000-000000000002',
+      }),
+    );
+
+    const res = await uc().handle(
+      { ...base, title: 'Поток JS-2' },
+      mentor,
+      REQ,
+    );
+
+    expect(expectOk(res)).toEqual({ changed: true });
+  });
+
   it('своё же название в другом регистре — правка проходит', async () => {
     seed('Поток JS-2');
 

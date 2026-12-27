@@ -1,7 +1,6 @@
 /**
- * Название потока для сравнения: регистр, лишние пробелы и начертание букв
- * не различают — человек прочёл бы такие названия как одно. Так же сравнивает
- * имена polis: иначе название, принятое школой, он бы отверг.
+ * Название потока для сравнения: регистр, лишние пробелы, начертание букв и
+ * невидимые знаки не различают — человек прочёл бы такие названия как одно.
  */
 export class StreamTitle {
   private readonly key: string;
@@ -15,6 +14,11 @@ export class StreamTitle {
   }
 
   private static keyOf(title: string): string {
-    return title.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
+    return title
+      .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+      .normalize('NFKC')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
   }
 }

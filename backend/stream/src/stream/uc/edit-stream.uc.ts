@@ -31,7 +31,7 @@ type Fetched = { readonly others: readonly StreamAr[] };
 /**
  * Правка потока: старт приходит моментом UTC, правило «не в прошлом» видит
  * его, только когда он изменился — форма шлёт и прежний старт, а у старого
- * потока он уже прошёл. Инвариант по статусу решает `StreamAr.edit`.
+ * потока он уже прошёл. Название — так же: прежнее правило не проверяет. Инвариант по статусу решает `StreamAr.edit`.
  */
 export class EditStreamUc extends UseCaseFromDef<
   typeof EditStreamUcDef,
