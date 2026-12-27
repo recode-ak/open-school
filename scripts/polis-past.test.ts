@@ -1,15 +1,22 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { DATA_FILES, U7_SCHOOL_ID } from '@o-scl/assembly';
 import {
+  AddParticipantUcDef,
+  EndParticipationUcDef,
+  FoundPolisUcDef,
   GetParticipantsUcDef,
   GetPolisUcDef,
   PolisModuleDef,
+  SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import {
+  CompleteProjectUcDef,
+  CreateProjectUcDef,
   ListProjectsUcDef,
   ProjectsModuleDef,
 } from '@o-scl/domain/projects/contract';
 import type { StreamState, StudentState } from '@o-scl/domain/stream/testing';
+import { CoreErrors } from 'dmg-core';
 import { expectOk, testUuid, useTempDir } from 'dmg-core/testing';
 import { type CompaniesSource, company } from 'open-polis/connect';
 import { NUR_UUID, ScriptApp } from './_app';
@@ -177,6 +184,29 @@ const files = () =>
     ),
   );
 
+const COMMANDS: readonly unknown[] = [
+  FoundPolisUcDef,
+  CreateProjectUcDef,
+  AddParticipantUcDef,
+  EndParticipationUcDef,
+  SetOutcomeUcDef,
+  CompleteProjectUcDef,
+];
+const refusal = (code: string) => ({ ok: false, error: { code } });
+
+/** Встать между скриптом и polis: `answer` решает, что тот услышит. */
+const answering = async (
+  answer: (uc: unknown, send: () => Promise<unknown>) => Promise<unknown>,
+) => {
+  const app = await openLive();
+  const run = app.run.bind(app) as (...args: unknown[]) => Promise<unknown>;
+  const asApp = app.runAsApp.bind(app) as typeof run;
+  spyOn(app, 'run').mockImplementation(((...args: unknown[]) =>
+    answer(args[1], () => run(...args))) as never);
+  spyOn(app, 'runAsApp').mockImplementation(((...args: unknown[]) =>
+    answer(args[2], () => asApp(...args))) as never);
+};
+
 const inPolis = async () => {
   const app = await openLive();
   const projects = expectOk(
@@ -254,6 +284,7 @@ describe('polis-past: запись', () => {
     const refused = await run([...LIVE, ...left(), '--write', PAST], ['нет']);
     expect(refused.code).toBe(1);
     expect(refused.asked[0]).toContain(URL);
+    expect(refused.asked[0]).toContain('«U7 School»');
     expect(await inPolis()).toEqual([]);
   });
 
@@ -269,7 +300,7 @@ describe('polis-past: запись', () => {
     const before = await files();
     const res = await write(PAST);
     expect(res).toMatchObject({ code: 0, err: '' });
-    expect(res.out).toContain('перенесён; сверке осталось шагов 0');
+    expect(res.out).toContain('перенесён');
 
     expect(await inPolis()).toEqual([
       {
@@ -303,7 +334,6 @@ describe('polis-past: запись', () => {
     await numbered();
     const res = await write(RUNNING);
     expect(res.code).toBe(0);
-    expect(res.out).toContain('сверке осталось шагов 0');
     const [running] = await inPolis();
     expect(running?.state).toBe('open');
     expect(running?.people).toEqual([
@@ -347,6 +377,63 @@ describe('polis-past: запись', () => {
     expect([res.code, res.waits]).toEqual([0, [10_000]]);
   });
 
+  test('ответ на каждую команду потерян — повтор узнаёт сделанное', async () => {
+    await numbered();
+    const lost = new Set<unknown>();
+    await answering(async (uc, send) => {
+      const res = await send();
+      if (!COMMANDS.includes(uc) || lost.has(uc)) return res;
+      lost.add(uc);
+      return refusal(CoreErrors.SERVICE_UNAVAILABLE.code);
+    });
+    expect(await write(PAST)).toMatchObject({
+      code: 0,
+      err: '',
+      waits: COMMANDS.map(() => 10_000),
+    });
+    expect(lost.size).toBe(COMMANDS.length);
+    const [passed] = await inPolis();
+    expect(passed?.people.map(([, periods]) => periods)).toEqual([
+      [[day('2026-06-02'), undefined]],
+      [[day('2026-06-02'), { ...day('2026-06-12'), approximate: true }]],
+    ]);
+  });
+
+  test('polis отказал посреди потока — дальше не идёт и следующий не начинает', async () => {
+    await numbered();
+    const sent: unknown[] = [];
+    await answering(async (uc, send) => {
+      if (COMMANDS.includes(uc)) sent.push(uc);
+      if (uc !== AddParticipantUcDef) return send();
+      return refusal(CoreErrors.ACCESS_DENIED.code);
+    });
+    const res = await write(PAST, RUNNING);
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('addParticipant — ACCESS_DENIED');
+    expect(sent).toEqual([
+      FoundPolisUcDef,
+      CreateProjectUcDef,
+      AddParticipantUcDef,
+    ]);
+  });
+
+  test('после записи в polis не то — не «перенесён»', async () => {
+    await numbered();
+    await answering(async (uc, send) =>
+      uc === CompleteProjectUcDef ? { ok: true, value: {} } : send(),
+    );
+    const res = await write(PAST);
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('осталось: шагов 1');
+  });
+
+  test('polis молчит при чтении — не «потока там нет»', async () => {
+    source.down = true;
+    const res = await run([...LIVE, ...left()]);
+    expect([res.code, res.out]).toEqual([1, '']);
+    expect(res.err).toContain('SERVICE_UNAVAILABLE');
+  });
+
   test('чужой id потока — отказ до вопроса', async () => {
     await numbered();
     const res = await write(testUuid('нет такого'));
@@ -374,7 +461,27 @@ describe('polis-past: номера', () => {
     expect((await run(['numbers', '--write'])).out).toContain('есть у всех');
   });
 
+  test('без «да» номера не пишет', async () => {
+    const before = await files();
+    const res = await run(['numbers', '--write'], ['нет']);
+    expect([res.code, res.asked.length]).toEqual([1, 1]);
+    expect(await files()).toEqual(before);
+  });
+
+  test('записанный номер занят, последний до системы — ещё можно', async () => {
+    const rows = [
+      { ...stream(PAST, 1, 'completed'), title: 'Другое', number: 9 },
+      stream(RUNNING, 9, 'active'),
+    ];
+    await Bun.write(dir().file(DATA_FILES.stream), JSON.stringify(rows));
+    expect((await run(['numbers'])).err).toContain('номер занят');
+
+    await Bun.write(dir().file(DATA_FILES.stream), JSON.stringify([rows[1]]));
+    expect((await run(['numbers'])).out).toContain('→ 9');
+  });
+
   test.each([
+    ['ноль', [0, 1], 'номер не от 1 до 9'],
     ['повтор', [1, 1], 'номер занят'],
     ['больше выданных до системы', [1, 10], 'номер не от 1 до 9'],
   ])('%s — не пишет ничего', async (_, [a = 0, b = 0], why) => {

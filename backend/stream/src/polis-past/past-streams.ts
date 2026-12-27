@@ -14,7 +14,6 @@ import type {
   PastNow,
   PastNumber,
   PastPlan,
-  PastRest,
   PastSource,
   PastStreamAbout,
   PastStreamsInput,
@@ -80,15 +79,17 @@ export class PastStreams {
     return new StreamPolisName(prefix, moduleTitle, number).text();
   }
 
-  /** `now` нет — polis потока не знает. */
+  /**
+   * `now` нет — polis потока не знает. Переносить нечего, а сверка видит
+   * расхождение — тоже помеха: молча «перенесён» сказать нельзя.
+   */
   plan(streamId: string, name: string, now: PastNow | undefined): PastPlan {
-    return new PastStream(this.source(this.found(streamId), name), now).plan();
-  }
-
-  rest(streamId: string, name: string, now: PastNow | undefined): PastRest {
     const source = this.source(this.found(streamId), name);
-    const { steps, gaps } = new StreamPolisDcs(source, now).diff();
-    return { steps: steps.length, gaps: gaps.map(({ kind }) => kind) };
+    const plan = new PastStream(source, now).plan();
+    if (plan.steps.length > 0 || plan.problems.length > 0) return plan;
+    const { gaps } = new StreamPolisDcs(source, now).diff();
+    const problems = gaps.map(({ kind }) => `расхождение со сверкой: ${kind}`);
+    return { ...plan, problems };
   }
 
   private number(stream: StreamAr): PastNumber {

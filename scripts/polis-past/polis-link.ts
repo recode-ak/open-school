@@ -18,6 +18,7 @@ import {
 } from '@o-scl/domain/projects/contract';
 import { CoreErrors, ok, type Result } from 'dmg-core';
 import type { ScriptApp, UcRejection } from '../_app';
+import type { PastSchool } from './polis-past.types';
 
 const NAME = 'polis-past';
 /** Сколько polis держит запрос в очереди: раньше исход неизвестен. */
@@ -69,16 +70,17 @@ export class PolisLink {
     });
   }
 
-  /** Кто в полисе уже с голосом. */
-  async voices(
-    polisId: string,
-  ): Promise<Result<ReadonlySet<string>, UcRejection>> {
+  /** Полис школы: название и у кого в нём голос. */
+  async school(polisId: string): Promise<Result<PastSchool, UcRejection>> {
     const polis = await this.app.run(PolisModuleDef, GetPolisUcDef, {
       polisId,
     });
     if (!polis.ok) return polis;
     const voiced = polis.value.members.filter((it) => it.voiceSince);
-    return ok(new Set(voiced.map(({ person }) => person.personId)));
+    return ok({
+      name: polis.value.name,
+      voices: new Set(voiced.map(({ person }) => person.personId)),
+    });
   }
 
   /** Шаг; сделанный прежней попыткой — удача, молчание — ещё две попытки. */

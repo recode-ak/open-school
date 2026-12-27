@@ -33,21 +33,31 @@ export class PastRecord {
     if (this.stay === undefined) return undefined;
     const gone = this.gone();
     const outcome = this.outcome();
+    const outcomeDay = this.outcomeDay();
     return {
       userId: this.view.userId,
       came: this.came(),
       ...(gone && { gone }),
       ...(outcome && { outcome }),
+      ...(outcomeDay && { outcomeDay }),
     };
   }
 
   /** Почему эту запись переносить рано; `closed` — день закрытия потока. */
-  problems(closed: PastDay | undefined): readonly string[] {
+  problems(
+    closed: PastDay | undefined,
+    participant: Participant | undefined,
+  ): readonly string[] {
     const person = this.person();
     if (person === undefined) return [];
-    const { came, gone, outcome } = person;
-    const outcomeDay = this.outcomeDay();
+    const { stream, moverId, leftAt } = this.source;
+    const { userId, came, gone, outcome, outcomeDay } = person;
     const found = [
+      userId === stream.mentorId() && 'студент сам ведёт поток',
+      userId === moverId && 'студент сам переносит поток',
+      this.isForeign(participant) && 'в polis другой период этого человека',
+      gone && !leftAt.has(this.view.uuid) && 'день ухода не подтверждён',
+      closed && came.day > closed.day && `приход позже закрытия: ${came.day}`,
       gone && gone.day < came.day && `уход раньше прихода: ${gone.day}`,
       gone &&
         closed &&
@@ -60,7 +70,7 @@ export class PastRecord {
     ];
     return found
       .filter((it): it is string => typeof it === 'string')
-      .map((it) => `${person.userId}: ${it}`);
+      .map((it) => `${userId}: ${it}`);
   }
 
   /** Все дни записи — проверить, что уже наступили. */
@@ -77,10 +87,9 @@ export class PastRecord {
     if (this.stay === undefined) return [];
     const { ids } = this.source;
     const periodId = ids.periodId(this.view.uuid, this.stay);
-    const periods = participant?.periods ?? [];
-    const period = periods.find((it) => it.periodId === periodId);
-    // Чужой период — тот же приход, записанный до отката версии: второго не надо.
-    if (period === undefined && periods.length > 0) return [];
+    const period = participant?.periods.find((it) => it.periodId === periodId);
+    // Помеха, см. `problems`: второго периода не заводим.
+    if (this.isForeign(participant)) return [];
     const about = {
       polisId: ids.polisId,
       personId: this.view.userId,
@@ -98,6 +107,14 @@ export class PastRecord {
       moves.push({ day: gone.day, step: { name: 'endParticipation', input } });
     }
     return moves;
+  }
+
+  /** В polis есть периоды человека, но не этот: их завёл не перенос. */
+  private isForeign(participant: Participant | undefined): boolean {
+    if (this.stay === undefined || participant === undefined) return false;
+    const { periods } = participant;
+    const mine = this.source.ids.periodId(this.view.uuid, this.stay);
+    return periods.length > 0 && !periods.some((it) => it.periodId === mine);
   }
 
   outcomeStep(
@@ -132,15 +149,19 @@ export class PastRecord {
 
   /**
    * День записи. Первый шаг раньше неё — учился до записи, позже запуска —
-   * принят в идущий поток по заявке: тогда верен день шага.
+   * принят в идущий поток по заявке: тогда верен день шага. Шаг после ухода —
+   * уже следующего периода. `enrolledAt` новая запись переписывает, поэтому
+   * день — из периода.
    */
   private came(): PastDay {
     const { enrolledAt, steps } = this.view;
-    const enrolled = pastDay(enrolledAt);
+    const enrolled = pastDay(this.stay?.from ?? enrolledAt);
     const issuedAt = steps[0]?.issuedAt;
     if (issuedAt === undefined || this.launchedAt === undefined)
       return enrolled;
     const issued = pastDay(issuedAt);
+    const gone = this.gone();
+    if (gone !== undefined && issued.day > gone.day) return enrolled;
     if (issued.day < enrolled.day) return pastDay(issuedAt, true);
     if (issued.day === enrolled.day) return enrolled;
     return issued.day > pastDay(this.launchedAt).day

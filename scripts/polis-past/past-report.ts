@@ -33,8 +33,8 @@ export class PastReport {
       `${name} · ${about.streamId}`,
       `  заведён ${this.day(founded)}, ${closed ? `закрыт ${this.day(closed)}` : 'не закрывается'}; ведёт ${about.leaderId}, переносит ${NUR_UUID}`,
       ...people.map(
-        ({ userId, came, gone, outcome }) =>
-          `  ${userId}: пришёл ${this.day(came)}${gone ? `, ушёл ${this.day(gone)}` : ''}${outcome ? `, ${outcome}` : ''}`,
+        ({ userId, came, gone, outcome, outcomeDay }) =>
+          `  ${userId}: пришёл ${this.day(came)}${gone ? `, ушёл ${this.day(gone)}` : ''}${outcome ? `, ${outcome}${outcomeDay ? ` ${this.day(outcomeDay)}` : ''}` : ''}`,
       ),
       ...problems.map((problem) => `  ПОМЕХА ${problem}`),
       `  людей ${people.length}, шагов ${steps.length}`,

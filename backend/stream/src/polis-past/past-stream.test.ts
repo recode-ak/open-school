@@ -89,7 +89,9 @@ const plan = (
       ids,
       name: 'u7-school/Ядро - 7',
       moverId: MOVER,
-      leftAt: new Map(),
+      leftAt: new Map(
+        [ANNA, BORIS].map((it) => [RECORD(it), on('2026-06-20')]),
+      ),
       at: on('2026-12-27'),
       ...extra,
     },
@@ -242,6 +244,34 @@ describe('PastStream: дни', () => {
     expect(plan([edge]).people[0]?.came).toEqual(day('2026-06-02'));
   });
 
+  it('записался снова после ухода — прошлому периоду верен прежний приход', () => {
+    const stays = [
+      {
+        from: on('2026-06-02'),
+        came: 'unknown' as const,
+        gone: { at: on('2026-06-20'), by: 'self' as const },
+      },
+      { from: on('2026-12-20'), came: 'accepted' as const },
+    ];
+    const back = student(ANNA, 'active', {
+      enrolledAt: on('2026-12-20'),
+      ...issued('2026-12-21'),
+      stays: stays as never,
+    });
+    const it = plan([back], { stream: stream({ status: 'active' }) });
+    expect(it.people[0]?.came).toEqual(day('2026-06-02'));
+    expect(it.problems).toEqual([]);
+  });
+
+  it('шаги идут по дням, а не по порядку записей', () => {
+    const late = passed({ enrolledAt: on('2026-06-04') });
+    const { steps } = plan([late, student(BORIS, 'abandoned')]);
+    const people = steps.flatMap(({ name, input }) =>
+      name === 'addParticipant' ? [input.personId] : [],
+    );
+    expect(people).toEqual([BORIS, ANNA]);
+  });
+
   it('день ухода из прежней копии главнее затёртого в записи', () => {
     const left = student(ANNA, 'abandoned', { updatedAt: on('2026-12-06') });
     const leftAt = new Map([[RECORD(ANNA), on('2026-06-12')]]);
@@ -255,7 +285,35 @@ describe('PastStream: чего писать нельзя', () => {
   it.each([
     [
       'уход позже закрытия',
-      () => plan([student(ANNA, 'abandoned', { updatedAt: on('2026-12-06') })]),
+      () =>
+        plan([student(ANNA, 'abandoned')], {
+          leftAt: new Map([[RECORD(ANNA), on('2026-07-02')]]),
+        }),
+    ],
+    [
+      'день ухода не подтверждён',
+      () =>
+        plan([student(ANNA, 'abandoned')], {
+          stream: stream({ status: 'active' }),
+          leftAt: new Map(),
+        }),
+    ],
+    [
+      'приход позже закрытия',
+      () =>
+        plan([
+          student(ANNA, 'active', { enrolledAt: on('2026-07-05'), steps: [] }),
+        ]),
+    ],
+    [
+      'две записи',
+      () => plan([passed(), passed({ uuid: testUuid('вторая') })]),
+    ],
+    ['ведёт поток', () => plan([student(MENTOR, 'active')])],
+    ['переносит', () => plan([student(MOVER, 'active')])],
+    [
+      'день закрытия неизвестен',
+      () => plan([passed()], { stream: stream({ status: 'archived' }) }),
     ],
     [
       'уход раньше прихода',
@@ -269,9 +327,35 @@ describe('PastStream: чего писать нельзя', () => {
       () => plan([passed({ completedAt: on('2026-06-01') })]),
     ],
     ['день ещё не наступил', () => plan([passed()], { at: on('2026-06-15') })],
+    [
+      'день ещё не наступил: 2026-07-01',
+      () => plan([passed()], { at: on('2026-06-30') }),
+    ],
+    [
+      'день ещё не наступил: 2026-06-30',
+      () =>
+        plan([passed()], {
+          stream: stream({ status: 'active' }),
+          at: on('2026-06-29'),
+        }),
+    ],
     ['дня исхода нет', () => plan([student(ANNA, 'advanced')])],
   ])('%s', (problem, make) => {
     expect(make().problems.join('; ')).toContain(problem);
+  });
+
+  it('всё в один день — можно', () => {
+    const one = on('2026-06-05');
+    const students = [
+      passed({ enrolledAt: one, completedAt: one }),
+      student(BORIS, 'abandoned', { enrolledAt: one }),
+    ];
+    const it = plan(students, {
+      stream: stream({ completedAt: one }),
+      leftAt: new Map([[RECORD(BORIS), one]]),
+      at: one,
+    });
+    expect(it.problems).toEqual([]);
   });
 
   it('в polis поток закрыт, а в школе идёт', () => {
@@ -365,9 +449,10 @@ describe('PastStream: повтор', () => {
     expect(names(it)).toEqual(expected as never);
   });
 
-  it('после отката школа забыла периоды: чужой период в polis второго не заводит', () => {
-    const known = now([{ periodId: 'прежний', came }]);
-    expect(names(plan([left], {}, known))).toEqual(['completeProject']);
+  it('чужой период в polis — помеха: второго не заводит', () => {
+    const it = plan([left], {}, now([{ periodId: 'прежний', came }]));
+    expect(names(it)).not.toContain('addParticipant');
+    expect(it.problems.join()).toContain('в polis другой период');
   });
 
   it('исход уже тот же — шага нет', () => {

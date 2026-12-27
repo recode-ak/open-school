@@ -13,13 +13,14 @@
  * названные потоки, по ответу «да», и перечитывает их. Оборвалось — запусти то
  * же ещё раз: id считаются из записей школы, второго полиса или периода не
  * будет. `--school` — uuid полиса школы, `--left` — моменты ухода из прежних
- * копий (`PastLeft`).
+ * копий (`PastLeft`); ушедший, которого в файле нет, — помеха.
  *
  * `POLIS_URL` из окружения не берётся (D-OS-27): адрес живого polis называют
  * сами. Файлы школы перенос не меняет. `numbers --write` меняет: дописывает
  * прежним потокам номер из названия в `streams.json`.
  *
- * Код 0 — помех нет и всё сошлось. В выводе — uuid, без имён.
+ * Код 0 — помех нет. По живому polis «шагов 0» без помех — поток перенесён и
+ * сверка с ним согласна. «~» — день примерный. В выводе — uuid, без имён.
  *
  * ⚠️ Запись в живой polis и номера в живых данных — только с «да» Нурболата:
  * день в polis не исправить. Номера — при остановленном боте и после
@@ -50,7 +51,11 @@ import type { LapseScriptIo } from './lapse.types';
 import { PolisPastCall } from './polis-past/args';
 import { PastReport } from './polis-past/past-report';
 import { PolisLink } from './polis-past/polis-link';
-import type { PastRow, PolisPastArgs } from './polis-past/polis-past.types';
+import type {
+  PastRow,
+  PastSchool,
+  PolisPastArgs,
+} from './polis-past/polis-past.types';
 
 /** Ответ оператора, который разрешает запись. */
 const YES = 'да';
@@ -138,7 +143,10 @@ export class PolisPast {
     if (chosen === undefined) return 1;
     const rows: PastRow[] = [];
     for (const about of chosen) rows.push(await this.row(about));
-    for (const line of new PastReport(rows, await this.voices()).lines()) {
+    const school = await this.school();
+    const voices = school?.voices ?? new Set<string>();
+    if (school) io.log(`Полис школы: «${school.name}», ${polisUrl}`);
+    for (const line of new PastReport(rows, voices).lines()) {
       io.log(line);
     }
     const isBlocked = rows.some(({ plan }) => plan.problems.length > 0);
@@ -154,7 +162,7 @@ export class PolisPast {
     }
     const isAgreed = PolisPast.isAgreed(
       io,
-      `Записать в ${polisUrl}: потоков ${rows.length}, шагов ${steps}? Дни потом не исправить.`,
+      `Записать в «${school?.name}», ${polisUrl}: потоков ${rows.length}, шагов ${steps}? Дни потом не исправить.`,
     );
     if (!isAgreed) return 1;
     for (const row of rows) if (!(await this.write(row))) return 1;
@@ -199,14 +207,13 @@ export class PolisPast {
       return false;
     }
     const now = await this.now(about);
-    const left = this.past.plan(about.streamId, name, now).steps.length;
-    const { steps, gaps } = this.past.rest(about.streamId, name, now);
-    if (left > 0 || gaps.length > 0) {
-      const what = `шагов ${left}, расхождений ${gaps.join(', ') || 'нет'}`;
+    const { steps, problems } = this.past.plan(about.streamId, name, now);
+    if (steps.length > 0 || problems.length > 0) {
+      const what = `шагов ${steps.length}, помехи: ${problems.join('; ') || 'нет'}`;
       io.error(`${name}: после записи осталось: ${what}.`);
       return false;
     }
-    io.log(`${name}: перенесён; сверке осталось шагов ${steps}.`);
+    io.log(`${name}: перенесён.`);
     return true;
   }
 
@@ -223,14 +230,15 @@ export class PolisPast {
     return now.value;
   }
 
-  private async voices(): Promise<ReadonlySet<string>> {
+  /** Нет — отчёт без polis. */
+  private async school(): Promise<PastSchool | undefined> {
     const { schoolPolisId } = this.args;
-    if (schoolPolisId === undefined) return new Set();
-    const voices = await this.link.voices(schoolPolisId);
-    if (!voices.ok) {
-      throw new Error(`полис школы не прочитан: ${voices.error.code}`);
+    if (schoolPolisId === undefined) return undefined;
+    const school = await this.link.school(schoolPolisId);
+    if (!school.ok) {
+      throw new Error(`полис школы не прочитан: ${school.error.code}`);
     }
-    return voices.value;
+    return school.value;
   }
 
   private async name({ streamId, moduleId }: PastStreamAbout): Promise<string> {

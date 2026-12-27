@@ -24,7 +24,7 @@ export type PastSource = {
   readonly moverId: string;
   /**
    * Запись → когда человек ушёл: из прежних копий данных, где отметка ухода
-   * ещё не затёрта. Нет — по самой записи.
+   * ещё не затёрта. Нет — день в отчёт по самой записи, и это помеха.
    */
   readonly leftAt: ReadonlyMap<string, Timestamp>;
   /** Сейчас: дней позже polis не проверяет. */
@@ -37,6 +37,7 @@ export type PastPerson = {
   readonly came: PastDay;
   readonly gone?: PastDay;
   readonly outcome?: string;
+  readonly outcomeDay?: PastDay;
 };
 
 export type PastPlan = {
@@ -77,12 +78,6 @@ export type PastStreamAbout = PastNumber & {
   readonly moduleId: string;
   readonly leaderId: string;
   readonly ids: StreamPolisIds;
-};
-
-/** Что после переноса осталось бы сверке. */
-export type PastRest = {
-  readonly steps: number;
-  readonly gaps: readonly string[];
 };
 
 /** Шаг и ответ polis — для того, кто переносит. */

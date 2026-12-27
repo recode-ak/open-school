@@ -18,3 +18,9 @@ export type PastRow = {
   readonly name: string;
   readonly plan: PastPlan;
 };
+
+/** Полис школы, куда лягут потоки. */
+export type PastSchool = {
+  readonly name: string;
+  readonly voices: ReadonlySet<string>;
+};
