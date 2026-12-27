@@ -19,6 +19,7 @@ import {
   mentor,
   REQ,
   SCHOOL,
+  state,
   T0,
 } from './stream-uc.fixture';
 
@@ -29,6 +30,8 @@ import {
 // вход — момент старта UTC (дату и время по зоне школы переводит экран),
 // в состоянии — он же; «в прошлом» — раньше часов приложения; место —
 // необязательно; полей группы на входе нет. `T0` — 15:00 местного 01.06.2026.
+
+const OTHER_SCHOOL = 'b0000000-0000-4000-8000-000000000002';
 
 let env: ReturnType<typeof makeEnv>;
 let uc: CreateStreamUc;
@@ -107,6 +110,27 @@ describe('CreateStreamUc — момент старта', () => {
     expect(env.streams.saved).toEqual([]);
     expect(env.numerators.saved).toEqual([]);
     expect(env.ctx.published).toEqual([]);
+  });
+});
+
+describe('CreateStreamUc — название занято', () => {
+  it('такое название у архивного потока — STREAM_TITLE_TAKEN: ничего не записано, номер не выдан, события нет', async () => {
+    env.streams.seed(state('archived', { title: 'НОВЫЙ  курс' }));
+
+    const res = await uc.handle(input, mentor, REQ);
+
+    expectErr(res, 'STREAM_TITLE_TAKEN');
+    expect(env.streams.saved).toEqual([]);
+    expect(env.numerators.saved).toEqual([]);
+    expect(env.ctx.published).toEqual([]);
+  });
+
+  it('название занято в другой школе — поток создан', async () => {
+    env.streams.seed(
+      state('active', { title: input.title, schoolId: OTHER_SCHOOL }),
+    );
+
+    expectOk(await uc.handle(input, mentor, REQ));
   });
 });
 

@@ -41,7 +41,7 @@ export const EditStreamUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StreamPolicy.rules.canEdit,
-  rules: [StreamRules.rules.startNotInPast],
+  rules: [StreamRules.rules.startNotInPast, StreamRules.rules.titleFree],
   input: v.object({
     streamId: entries.uuid,
     title: v.optional(entries.title),
@@ -80,6 +80,7 @@ export const EditStreamUcDef = UseCaseDef.define({
   errors: [
     StreamErrors.NOT_FOUND,
     StreamErrors.START_IN_PAST,
+    StreamErrors.TITLE_TAKEN,
     StreamErrors.ENROLLMENT_FIELDS_LOCKED,
     StreamErrors.ENROLLMENT_KEY_CLOSED,
     StreamErrors.IDLE_TERM_CLOSED,

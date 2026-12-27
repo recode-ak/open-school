@@ -27,10 +27,13 @@ type Input = ParsedInputOf<typeof CreateStreamUcDef>;
 type Fetched = {
   readonly contentSnapshot: ContentSnapshot;
   readonly numerator: StreamNumeratorAr;
+  /** Потоки школы — контекст правила `titleFree`. */
+  readonly others: readonly StreamAr[];
 };
 
-/** Контекст правила `startNotInPast`: момент старта и «сейчас». */
+/** Контекст правил: момент старта и «сейчас», желаемое название. */
 type Loaded = {
+  readonly title: string;
   readonly startDate: Timestamp;
   readonly now: Timestamp;
 };
@@ -52,8 +55,8 @@ export class CreateStreamUc extends UseCaseFromDef<
     super(CreateStreamUcDef, deps, module);
   }
 
-  protected async load({ startDate }: Input) {
-    return ok({ startDate, now: this.now() });
+  protected async load({ title, startDate }: Input) {
+    return ok({ title, startDate, now: this.now() });
   }
 
   protected override async fetch(
@@ -76,6 +79,9 @@ export class CreateStreamUc extends UseCaseFromDef<
     return ok({
       contentSnapshot: snapshot.value,
       numerator: numerator.value,
+      others: await this.resolve.streams.findAll({
+        schoolId: this.resolve.schoolId,
+      }),
     });
   }
 

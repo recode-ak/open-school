@@ -27,6 +27,7 @@ import {
 } from './stream.types';
 import type { EditableField, StreamEdit } from './stream-edit.types';
 import { StreamEditChange } from './stream-edit-change';
+import { StreamTitle } from './stream-title';
 
 const {
   NOT_ENROLLING,
@@ -333,6 +334,11 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   /** Проведён: стартовал, набор не считается (`active`, `completed`, `archived`). */
   isConducted(): boolean {
     return this.state.status !== 'enrollment';
+  }
+
+  /** То же ли у потока название: регистр и лишние пробелы не в счёт. */
+  isTitled(title: string): boolean {
+    return new StreamTitle(this.state.title).isSame(title);
   }
 
   /** Принадлежит ли поток школе. */

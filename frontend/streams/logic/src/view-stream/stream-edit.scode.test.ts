@@ -467,6 +467,24 @@ describe('правка потока — формы: поля, версия, вы
     expect(outcome).toEqual({ kind: 'stayed', revision: 2 });
   });
 
+  test('«Описание»: STREAM_TITLE_TAKEN ложится на поле title, перехода нет', async () => {
+    const kit = full();
+    kit.ucs.answer(EditStreamUcDef, refuse(StreamErrors.TITLE_TAKEN.make()));
+    const screen = await open(kit);
+
+    const outcome = await screen.act({
+      action: 'editDescription',
+      input: { title: 'Занятое', description: 'Описание' },
+      revision: 1,
+      trace,
+    });
+
+    expect(outcome).toMatchObject({
+      kind: 'refused',
+      refusal: { code: 'STREAM_TITLE_TAKEN', field: 'title' },
+    });
+  });
+
   test('«Дата старта»: STREAM_START_IN_PAST ложится на поле startDate, перехода нет', async () => {
     const kit = full();
     kit.ucs.answer(EditStreamUcDef, refuse(StreamErrors.START_IN_PAST.make()));

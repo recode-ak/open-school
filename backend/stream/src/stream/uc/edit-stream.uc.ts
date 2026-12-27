@@ -17,12 +17,16 @@ import type { StreamDeps, StreamUser } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof EditStreamUcDef>;
 
-/** Контекст правила `startNotInPast`: изменённый старт, «сейчас», поток. */
+/** Контекст правил: поток, изменённые старт и название, «сейчас». */
 type Loaded = {
   readonly stream: StreamAr;
   readonly startDate: Timestamp | undefined;
+  readonly title: string | undefined;
   readonly now: Timestamp;
 };
+
+/** Другие потоки школы — контекст правила `titleFree`. */
+type Fetched = { readonly others: readonly StreamAr[] };
 
 /**
  * Правка потока: старт приходит моментом UTC, правило «не в прошлом» видит
@@ -33,7 +37,8 @@ export class EditStreamUc extends UseCaseFromDef<
   typeof EditStreamUcDef,
   StreamDeps,
   Loaded,
-  StreamUser
+  StreamUser,
+  Fetched
 > {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
     super(EditStreamUcDef, deps, module);
@@ -43,7 +48,7 @@ export class EditStreamUc extends UseCaseFromDef<
    * Поток ищется только в своей школе: чужой для сборки — тот же `NOT_FOUND`,
    * что и несуществующий, даже для модератора.
    */
-  protected async load({ streamId, startDate }: Input) {
+  protected async load({ streamId, startDate, title }: Input) {
     const stream = await this.resolve.streams.findById(streamId);
     if (!stream || stream.view().schoolId !== this.resolve.schoolId) {
       return err(StreamErrors.NOT_FOUND.make({ streamId }));
@@ -51,8 +56,18 @@ export class EditStreamUc extends UseCaseFromDef<
     return ok({
       stream,
       startDate: startDate === stream.view().startDate ? undefined : startDate,
+      title: title === stream.view().title ? undefined : title,
       now: this.now(),
     });
+  }
+
+  /** Название не меняют — чужие потоки не читаем. */
+  protected override async fetch(_: Input, { stream, title }: Loaded) {
+    if (title === undefined) return ok({ others: [] });
+    const streams = await this.resolve.streams.findAll({
+      schoolId: this.resolve.schoolId,
+    });
+    return ok({ others: streams.filter(({ uuid }) => uuid !== stream.uuid) });
   }
 
   protected async execute(input: Input, { stream }: Loaded, uow: UnitOfWork) {

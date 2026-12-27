@@ -83,7 +83,10 @@ export const StreamCreateScreenDef = ScreenDef.define({
     },
   },
   primary: 'create',
-  catches: [{ error: StreamErrors.START_IN_PAST, field: 'startDate' }],
+  catches: [
+    { error: StreamErrors.START_IN_PAST, field: 'startDate' },
+    { error: StreamErrors.TITLE_TAKEN, field: 'title' },
+  ],
   examples: {
     full: {
       label: 'Модуль с описанием',

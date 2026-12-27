@@ -292,3 +292,49 @@ describe('EditStreamUc — срок без занятий', () => {
     expect(savedState().idleTermDays).toBe(20);
   });
 });
+
+describe('EditStreamUc — название занято', () => {
+  const OTHER_STREAM = '1b6f2c1e-8a4d-4f3b-9c2e-1d5a7b9e3f11';
+  const seed = (otherTitle: string) =>
+    env.streams.seed(
+      state('enrollment'),
+      state('completed', { uuid: OTHER_STREAM, title: otherTitle }),
+    );
+
+  it('название другого потока — STREAM_TITLE_TAKEN, ничего не записано', async () => {
+    seed('Поток JS-2');
+
+    const res = await uc().handle(
+      { ...base, title: 'поток js-2' },
+      mentor,
+      REQ,
+    );
+
+    expectErr(res, 'STREAM_TITLE_TAKEN');
+    nothingWritten();
+  });
+
+  it('своё же название в другом регистре — правка проходит', async () => {
+    seed('Поток JS-2');
+
+    const res = await uc().handle(
+      { ...base, title: 'ПОТОК JS-1' },
+      mentor,
+      REQ,
+    );
+
+    expect(expectOk(res)).toEqual({ changed: true });
+  });
+
+  it('название не менялось, а такое же уже есть — описание правится', async () => {
+    seed('Поток JS-1');
+
+    const res = await uc().handle(
+      { ...base, title: 'Поток JS-1', description: 'Другое' },
+      mentor,
+      REQ,
+    );
+
+    expect(expectOk(res)).toEqual({ changed: true });
+  });
+});

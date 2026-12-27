@@ -131,6 +131,7 @@ export const StreamEditScreenDef = ScreenDef.define({
   },
   catches: [
     { error: StreamErrors.START_IN_PAST, field: 'startDate' },
+    { error: StreamErrors.TITLE_TAKEN, field: 'title' },
     StreamErrors.ENROLLMENT_FIELDS_LOCKED,
     StreamErrors.ENROLLMENT_KEY_CLOSED,
     StreamErrors.ARCHIVED_READONLY,

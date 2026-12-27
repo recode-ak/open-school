@@ -32,7 +32,7 @@ export const CreateStreamUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StreamPolicy.rules.canCreate,
-  rules: [StreamRules.rules.startNotInPast],
+  rules: [StreamRules.rules.startNotInPast, StreamRules.rules.titleFree],
   calls: [GetModuleSnapshotUcDef],
   input: v.object({
     title: entries.title,
@@ -48,6 +48,10 @@ export const CreateStreamUcDef = UseCaseDef.define({
     enrollmentKey: enrollmentKeyInput,
   }),
   output: v.object({ streamId: entries.uuid }),
-  errors: [ModuleErrors.NOT_FOUND, StreamErrors.START_IN_PAST],
+  errors: [
+    ModuleErrors.NOT_FOUND,
+    StreamErrors.START_IN_PAST,
+    StreamErrors.TITLE_TAKEN,
+  ],
   emits: [StreamEvents.created],
 });

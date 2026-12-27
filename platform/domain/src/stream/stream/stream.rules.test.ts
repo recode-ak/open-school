@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { expectErr, expectOk } from 'dmg-core/testing';
+import { StreamAr } from './stream.ar';
+import { stored } from './stream.fixture';
 import { StreamRules } from './stream.rules';
 import type { StreamStudentFact } from './stream.types';
 
@@ -78,5 +80,31 @@ describe('StreamRules.startNotInPast', () => {
 
   it('старт не менялся (startDate нет) — допустим при любом «сейчас»', () => {
     expectOk(startNotInPast.check({ now: NOW }));
+  });
+});
+
+// Название потока одно на школу: занято оно и у завершённого, и у архивного
+// потока. Сравнивает поток (`StreamAr.isTitled`), своего потока в `others` нет.
+const { titleFree } = StreamRules.rules;
+
+describe('StreamRules.titleFree', () => {
+  const others = [
+    StreamAr.restore(stored('active')),
+    StreamAr.restore(stored('archived', { title: 'Поток JS-2' })),
+  ];
+
+  it('такого названия ни у кого нет — допустимо', () => {
+    expectOk(titleFree.check({ title: 'Поток JS-3', others }));
+  });
+
+  it('название архивного потока — STREAM_TITLE_TAKEN', () => {
+    expectErr(
+      titleFree.check({ title: 'Поток JS-2', others }),
+      'STREAM_TITLE_TAKEN',
+    );
+  });
+
+  it('название не меняли (title нет) — допустимо', () => {
+    expectOk(titleFree.check({ others }));
   });
 });

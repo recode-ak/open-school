@@ -235,6 +235,22 @@ describe('форма потока — отказы', () => {
     });
   });
 
+  test('STREAM_TITLE_TAKEN ложится на поле title, перехода нет', async () => {
+    const kit = kitWith();
+    kit.ucs.answer(CreateStreamUcDef, refuse(StreamErrors.TITLE_TAKEN.make()));
+    const screen = await open(kit);
+
+    const outcome = await create(screen, {
+      title: 'Поток',
+      startDate: START_ISO,
+    });
+
+    expect(outcome).toMatchObject({
+      kind: 'refused',
+      refusal: { code: 'STREAM_TITLE_TAKEN', field: 'title' },
+    });
+  });
+
   test('пустое название — замечание схемы у поля title, UC не зван', async () => {
     const kit = kitWith();
     const screen = await open(kit);

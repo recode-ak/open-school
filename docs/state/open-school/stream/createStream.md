@@ -11,9 +11,9 @@
 ## Связи
 
 - → Вызывает UC: [Снимок контента модуля](../course/getModuleSnapshot.md)
-- → Проверяет правило: [Старт не в прошлом](stream.md#startNotInPast)
+- → Проверяет правило: [Старт не в прошлом](stream.md#startNotInPast), [Название свободно](stream.md#titleFree)
 - → Публикует: [Поток создан](events.md#stream/created)
-- → Отказывает ошибкой: [Модуль не найден](../course/errors.md#module/MODULE_NOT_FOUND), [Время старта уже прошло — укажи дату и время позже текущих](errors.md#stream/STREAM_START_IN_PAST)
+- → Отказывает ошибкой: [Модуль не найден](../course/errors.md#module/MODULE_NOT_FOUND), [Время старта уже прошло — укажи дату и время позже текущих](errors.md#stream/STREAM_START_IN_PAST), [Поток с таким названием уже есть. Выбери другое название.](errors.md#stream/STREAM_TITLE_TAKEN)
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Вызывает UC: [📝 Создать поток](../../openSchoolUi/streams/streamCreate.md#create)
 - ← Выполняет: [Решает открыть поток](../mentor-stream/index.md#plan), [Ждёт набора](../student-path/index.md#open)

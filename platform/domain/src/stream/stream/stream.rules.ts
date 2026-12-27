@@ -1,4 +1,12 @@
-import { DomainRuleDef, err, ok, RulesDef, type Timestamp } from 'dmg-core';
+import {
+  DomainRuleDef,
+  err,
+  ok,
+  type ReadonlyAr,
+  RulesDef,
+  type Timestamp,
+} from 'dmg-core';
+import type { StreamAr } from './stream.ar';
 import { StreamErrors } from './stream.errors';
 import type { StreamStudentFact } from './stream.types';
 
@@ -52,10 +60,30 @@ const startNotInPast = DomainRuleDef.define({
       : StreamErrors.START_IN_PAST.err(),
 });
 
+/** Контекст правила названия: новое название и другие потоки школы. */
+export type TitleFreeCtx = {
+  /** Нет — название не меняют. */
+  readonly title?: string;
+  readonly others: readonly ReadonlyAr<StreamAr>[];
+};
+
+/** Повторов не допускает школа: одноимённые потоки не различить в списках. */
+const titleFree = DomainRuleDef.define({
+  name: 'titleFree',
+  label: 'Название свободно',
+  description:
+    'Такого названия нет у другого потока школы, в том числе завершённого и архивного; регистр и лишние пробелы не в счёт. Проверяется только новое название.',
+  error: StreamErrors.TITLE_TAKEN,
+  check: ({ title, others }: TitleFreeCtx) =>
+    title !== undefined && others.some((stream) => stream.isTitled(title))
+      ? StreamErrors.TITLE_TAKEN.err()
+      : ok(),
+});
+
 export const StreamRules = RulesDef.define({
   name: 'stream',
   label: 'Правила потоков',
   description:
-    'Допустимость действий с потоком: состояние студентов и момент старта.',
-  rules: { studentsSettled, startNotInPast },
+    'Допустимость действий с потоком: состояние студентов, момент старта и название.',
+  rules: { studentsSettled, startNotInPast, titleFree },
 });

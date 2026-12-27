@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: [Поток в архиве — его не меняют](../../open-school/stream/errors.md#stream/STREAM_ARCHIVED_READONLY), [Набор закрыт — дату старта больше не поменять](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_FIELDS_LOCKED), [Поток завершён — кодовое слово больше не меняют](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_KEY_CLOSED), [Время старта уже прошло — укажи дату и время позже текущих](../../open-school/stream/errors.md#stream/STREAM_START_IN_PAST) (field: startDate)
+- → Перехватывает ошибку: [Поток в архиве — его не меняют](../../open-school/stream/errors.md#stream/STREAM_ARCHIVED_READONLY), [Набор закрыт — дату старта больше не поменять](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_FIELDS_LOCKED), [Поток завершён — кодовое слово больше не меняют](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_KEY_CLOSED), [Время старта уже прошло — укажи дату и время позже текущих](../../open-school/stream/errors.md#stream/STREAM_START_IN_PAST) (field: startDate), [Поток с таким названием уже есть. Выбери другое название.](../../open-school/stream/errors.md#stream/STREAM_TITLE_TAKEN) (field: title)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md)
 - ← Включает: [Поток](viewStream.md)
 - ← Ведёт на экран: [✏️ Изменить](streamCard.md#edit), [✍️ Новый срок](streamIdleTerm.md#write)
