@@ -16,8 +16,8 @@
 #      версия ещё развёрнутого кода: снимок для отката)
 #   4. git checkout vX.Y.Z — деплой по тегу, не по main
 #   5. bun install --frozen-lockfile
-#   6. Запуск всех app pm2.config.cjs (delete — до checkout, start, save)
-#      + smoke-check
+#   6. Запуск всех app pm2.config.cjs (delete — до checkout, start; save —
+#      когда работают все соседи по серверу) + smoke-check
 # Сбой после остановки: бот лежит, скрипт печатает команду повтора.
 #
 # Запуск — по конфигу, а не `pm2 restart <имя>`: restart по имени берёт
@@ -194,7 +194,14 @@ main() {
   echo "▶ pm2 start pm2.config.cjs → save"
   pm2 start pm2.config.cjs --env production
   trap - EXIT
-  pm2 save || echo "⚠️  Бот запущен, но список pm2 не сохранён: повтори pm2 save"
+  # Список запоминается как есть: лежащий сосед после перезагрузки сервера не
+  # поднялся бы. Проверка — server-ops; нет её (другая машина) — сохраняем сразу.
+  local neighbours="${HOME}/server-ops/services/health-check/neighbours.sh"
+  if [ -f "$neighbours" ] && ! bash "$neighbours"; then
+    echo "⚠️  Бот запущен, но список pm2 не сохранён — работают не все соседи: когда поднимутся, повтори pm2 save"
+  else
+    pm2 save || echo "⚠️  Бот запущен, но список pm2 не сохранён: повтори pm2 save"
+  fi
 
   # ── 6. Smoke-check ──
   echo "▶ Ожидание старта (5 сек)…"
