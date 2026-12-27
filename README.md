@@ -25,7 +25,7 @@ open-school — это современная LMS (Learning Management System), 
 ### Фреймворк
 - **dmg-core**, **dmg-ui** (внешние пакеты, свои репо `recode-ak/dmg-core`, `recode-ak/dmg-ui`, D-61): платформа DMG — Def, Ar, Policy, UC/ER/Job, генератор, проверки архитектуры (`node_modules/dmg-core/docs/index.md`); UI на манифестах (`node_modules/dmg-ui/llms.txt`).
 - **open-users** (внешний пакет, репо `recode-ak/open-users`, D-OS-25): модуль людей `user`, общий с polis (`node_modules/open-users/docs/guides/connect.md`).
-- **open-polis** (внешний пакет, репо `recode-ak/open-polis`, D-OS-27): модули `polis` и `projects` — полисы и дела (`node_modules/open-polis/docs/guides/connect.md`).
+- **open-polis** (внешний пакет, репо `recode-ak/polis`, D-OS-27): модули `polis` и `projects` — полисы и дела (`node_modules/open-polis/docs/guides/connect.md`).
 
 ### Платформа приложения (`platform/`)
 - **[kernel](./platform/kernel/)** (`@o-scl/kernel`): общее под доменом — `TimeZoneVo`, `LocalZone` (D-OS-3).
