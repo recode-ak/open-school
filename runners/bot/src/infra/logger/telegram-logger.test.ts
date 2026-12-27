@@ -35,6 +35,17 @@ describe('TelegramLogger.forAdmins', () => {
     },
   );
 
+  test.each(['polis.getPolis', 'projects.createProject'])(
+    '%s: каждый вызов молчащего polis — не администраторам в личку: о долгом молчании говорит сверка потоков',
+    (source) => {
+      const { logger, sent } = loggerOf();
+      logger.warn(source, 'Сервис недоступен: нет ответа');
+      expect(sent).toEqual([]);
+      logger.error('syncStreamPolises', 'polis не отвечает уже 30 мин');
+      expect(sent).toHaveLength(2);
+    },
+  );
+
   test('info — только от main и top-menu', () => {
     const { logger, sent } = loggerOf();
     logger.info('stream', 'Пустяк');

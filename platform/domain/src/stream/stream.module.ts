@@ -1,5 +1,7 @@
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { MemberModuleDef } from '@o-scl/domain/member/contract';
+import { PolisModuleDef } from '@o-scl/domain/polis/contract';
+import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { ModuleDef } from 'dmg-core';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
@@ -42,6 +44,7 @@ import { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
 import { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
+import { SyncStreamPolisesJobDef } from './stream/job/sync-stream-polises.job';
 import { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 import { StreamArDef } from './stream/stream.ar';
 import { ActivateStreamUcDef } from './stream/uc/activate-stream.uc';
@@ -128,7 +131,13 @@ export const StreamModuleDef = ModuleDef.define({
   name: 'stream',
   label: 'Потоки',
   description: 'Потоки обучения по модулям курсов и участие студентов в них.',
-  dependsOn: [MemberModuleDef, CourseModuleDef, TaskModuleDef],
+  dependsOn: [
+    MemberModuleDef,
+    CourseModuleDef,
+    TaskModuleDef,
+    PolisModuleDef,
+    ProjectsModuleDef,
+  ],
   aggregates: [
     StreamArDef,
     StudentArDef,
@@ -251,6 +260,7 @@ export const StreamModuleDef = ModuleDef.define({
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
     SyncStreamTasksJobDef,
+    SyncStreamPolisesJobDef,
     SyncStudentTasksJobDef,
   ],
 });

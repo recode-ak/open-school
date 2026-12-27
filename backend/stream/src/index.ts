@@ -6,6 +6,7 @@ export type {
   GroupSetupPort,
 } from './group-setup/group-setup.types';
 export * from './infra';
+export type { SchoolPolis } from './polis/school-polis.types';
 // DMG: модуль stream
 export * from './stream.module';
 export { StreamTopicsFake } from './topics/stream-topics.fake';

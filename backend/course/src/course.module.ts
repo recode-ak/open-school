@@ -18,6 +18,7 @@ import { GetLessonUc } from './lesson/uc/get-lesson.uc';
 import type { ModuleRepo } from './module/module.repo';
 import { GetModuleUc } from './module/uc/get-module.uc';
 import { GetModuleSnapshotUc } from './module/uc/get-module-snapshot.uc';
+import { GetModuleTitleUc } from './module/uc/get-module-title.uc';
 import { ListModulesUc } from './module/uc/list-modules.uc';
 import type { StepRepo } from './step/step.repo';
 import { GetSnapshotStepsUc } from './step/uc/get-snapshot-steps.uc';
@@ -54,6 +55,7 @@ export const courseModuleMap = {
     getCoursesStartingWithModule: GetCoursesStartingWithModuleUc,
     getSameModules: GetSameModulesUc,
     getModuleSnapshot: GetModuleSnapshotUc,
+    getModuleTitle: GetModuleTitleUc,
     getModulePrerequisite: GetModulePrerequisiteUc,
     getModule: GetModuleUc,
     listModules: ListModulesUc,

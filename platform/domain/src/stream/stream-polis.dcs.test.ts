@@ -1,0 +1,416 @@
+import { describe, expect, it } from 'bun:test';
+import { StreamAr } from './stream/stream.ar';
+import { MENTOR, OTHER_MENTOR, stored } from './stream/stream.fixture';
+import type { StreamState } from './stream/stream.state';
+import { StreamPolisDcs } from './stream-polis.dcs';
+import type { StreamPolisIds, StreamPolisNow } from './stream-polis.types';
+import { StudentAr } from './student/student.ar';
+import {
+  DAY,
+  OTHER_USER,
+  STUDENT,
+  stored as studentStored,
+  T0,
+  USER,
+} from './student/student.fixture';
+import type { StudentState, StudentStay } from './student/student.state';
+
+const PARENT = '10000000-0000-4000-8000-000000000001';
+const POLIS = '10000000-0000-4000-8000-000000000002';
+const PROJECT = '10000000-0000-4000-8000-000000000003';
+const NAME = 'u7-school/Алгоритмика: ядро - 7';
+const DAY_0 = { day: '2026-06-01' };
+const DAY_1 = { day: '2026-06-02' };
+const DAY_2 = { day: '2026-06-03' };
+
+const ids: StreamPolisIds = {
+  parentId: PARENT,
+  polisId: POLIS,
+  projectId: PROJECT,
+  periodId: (studentId, { from, came }) =>
+    came === 'unknown' ? studentId : `${studentId}:${from}`,
+};
+const P0 = `${STUDENT}:${T0}`;
+
+const self: StudentStay = { from: T0, came: 'self' };
+const student = (
+  status: StudentState['status'],
+  stays?: StudentStay[],
+  extra: Partial<StudentState> = {},
+) =>
+  StudentAr.restore(
+    studentStored(status, { ...(stays && { stays }), ...extra }),
+  );
+
+const AUTHORS = {
+  enrollment: {},
+  active: { launchedAt: T0 + DAY, launchedBy: MENTOR },
+  completed: {
+    launchedAt: T0 + DAY,
+    launchedBy: MENTOR,
+    completedAt: T0 + 2 * DAY,
+    completedBy: MENTOR,
+  },
+  archived: {},
+} as const;
+
+const diff = (
+  status: StreamState['status'],
+  students: StudentAr[] = [],
+  now?: StreamPolisNow,
+  extra: Partial<StreamState> = {},
+) => {
+  const state = stored(status, { number: 7, ...AUTHORS[status], ...extra });
+  return new StreamPolisDcs(
+    { stream: StreamAr.restore(state), students, ids, name: NAME },
+    now,
+  ).diff();
+};
+const names = (it: ReturnType<typeof diff>) => it.steps.map((s) => s.name);
+
+type Participant = StreamPolisNow['participants'][number];
+const period = (
+  periodId: string,
+  gone?: string,
+): Participant['periods'][number] => ({
+  periodId,
+  came: { at: T0, how: 'joined' },
+  ...(gone && { gone: { at: T0, how: gone } }),
+});
+const participant = (
+  periods: Participant['periods'],
+  outcome?: string,
+  personId = USER,
+): Participant => ({
+  person: { personId },
+  periods,
+  ...(outcome && { outcome: { text: outcome, at: T0 } }),
+});
+const now = (extra: Partial<StreamPolisNow> = {}, open = true) => ({
+  polis: {
+    enrollmentOpen: open,
+    members: [{ person: { personId: MENTOR }, organizerSince: T0 }],
+  },
+  participants: [],
+  project: { state: 'open' as const },
+  ...extra,
+});
+const closed = {
+  polis: { ...now({}, false).polis, closed: { at: T0 } as never },
+};
+
+describe('StreamPolisDcs: заведение', () => {
+  it('новый поток: полис, проект и набор — от ментора', () => {
+    expect(diff('enrollment')).toEqual({
+      gaps: [],
+      steps: [
+        {
+          name: 'foundPolis',
+          by: MENTOR,
+          input: {
+            polisId: POLIS,
+            parentId: PARENT,
+            kind: 'project',
+            name: NAME,
+            leaderId: MENTOR,
+            basis: 'Поток открыт в школе',
+            ownerApp: 'open-school',
+          },
+        },
+        {
+          name: 'createProject',
+          by: MENTOR,
+          input: {
+            projectId: PROJECT,
+            polisId: PARENT,
+            ownPolisId: POLIS,
+            name: NAME,
+            result: 'Поток завершён, исходы поставлены',
+          },
+        },
+        { name: 'openEnrollment', by: MENTOR, input: { polisId: POLIS } },
+      ],
+    });
+  });
+
+  it('результат потока — результат проекта, до 4000 знаков', () => {
+    const result = (text: string) =>
+      diff('enrollment', [], undefined, { result: text }).steps.flatMap((s) =>
+        s.name === 'createProject' ? [s.input.result] : [],
+      )[0];
+    expect(result('  Пишет циклы ')).toBe('Пишет циклы');
+    expect(result(' ')).toBe('Поток завершён, исходы поставлены');
+    expect(result('я'.repeat(5000))).toHaveLength(4000);
+  });
+
+  it('заведение оборвалось — досылается недостающее', () => {
+    const { project, ...halfway } = now({}, false);
+    expect(names(diff('enrollment', [], halfway))).toEqual([
+      'createProject',
+      'openEnrollment',
+    ]);
+  });
+
+  it('запущен или завершён до того, как школа помнит авторов, — только отчёт', () => {
+    for (const [status, extra] of [
+      ['active', { launchedBy: undefined }],
+      ['completed', { completedBy: undefined }],
+    ] as const) {
+      expect(diff(status, [], undefined, extra)).toEqual({
+        steps: [],
+        gaps: [{ kind: 'past_stream' }],
+      });
+    }
+  });
+});
+
+describe('StreamPolisDcs: участие', () => {
+  it('весь путь разом: приходы и уходы по порядку между открытием и закрытием набора', () => {
+    const back: StudentStay = { from: T0 + 2 * DAY, came: 'accepted' };
+    const it = diff('active', [
+      student('active', [
+        { ...self, gone: { at: T0 + DAY, by: 'platform', idleDays: 31 } },
+        back,
+      ]),
+      student('active', [{ from: T0 + 1, came: 'self' }], {
+        uuid: OTHER_USER,
+        userId: OTHER_USER,
+      }),
+    ]);
+    expect(it.gaps).toEqual([]);
+    expect(it.steps.slice(2)).toEqual([
+      { name: 'openEnrollment', by: MENTOR, input: { polisId: POLIS } },
+      {
+        name: 'joinPolis',
+        by: USER,
+        input: { polisId: POLIS, periodId: P0, happened: DAY_0 },
+      },
+      {
+        name: 'joinPolis',
+        by: OTHER_USER,
+        input: {
+          polisId: POLIS,
+          periodId: `${OTHER_USER}:${T0 + 1}`,
+          happened: DAY_0,
+        },
+      },
+      {
+        name: 'endParticipation',
+        input: {
+          polisId: POLIS,
+          personId: USER,
+          periodId: P0,
+          basis: '31 день без занятий',
+          happened: DAY_1,
+        },
+      },
+      {
+        name: 'addParticipant',
+        by: MENTOR,
+        input: {
+          polisId: POLIS,
+          personId: USER,
+          periodId: `${STUDENT}:${back.from}`,
+          happened: DAY_2,
+        },
+      },
+      { name: 'closeEnrollment', by: MENTOR, input: { polisId: POLIS } },
+    ]);
+  });
+
+  it('ушёл сам — от его имени', () => {
+    const left = student('abandoned', [
+      { ...self, gone: { at: T0 + DAY, by: 'self' } },
+    ]);
+    const polis = now({ participants: [participant([period(P0)])] });
+    expect(diff('enrollment', [left], polis).steps).toEqual([
+      {
+        name: 'leaveParticipation',
+        by: USER,
+        input: {
+          polisId: POLIS,
+          periodId: P0,
+          basis: 'Ушёл сам',
+          happened: DAY_1,
+        },
+      },
+    ]);
+  });
+
+  it('записался в набор, а в polis он уже закрыт, — добавляет приложение с причиной', () => {
+    const late = diff('active', [student('active', [self])], now({}, false));
+    expect(late.steps).toEqual([
+      {
+        name: 'addParticipant',
+        input: {
+          polisId: POLIS,
+          personId: USER,
+          periodId: P0,
+          basis: 'Записался сам, пока шёл набор',
+          happened: DAY_0,
+        },
+      },
+    ]);
+  });
+
+  it('прежний период: не открывается, но открытый в polis закрывается', () => {
+    const past = student('active');
+    expect(diff('enrollment', [past], now())).toEqual({
+      steps: [],
+      gaps: [{ kind: 'past_period', userId: USER }],
+    });
+    const left = student('abandoned', [
+      { from: T0, came: 'unknown', gone: { at: T0 + DAY, by: 'self' } },
+    ]);
+    const polis = now({ participants: [participant([period(STUDENT)])] });
+    expect(names(diff('enrollment', [left], polis))).toEqual([
+      'leaveParticipation',
+    ]);
+  });
+
+  it('после отката периоды есть только в polis — новых не заводим', () => {
+    const polis = now({ participants: [participant([period(P0)])] });
+    expect(diff('enrollment', [student('active')], polis)).toEqual({
+      steps: [],
+      gaps: [{ kind: 'foreign_period', userId: USER }],
+    });
+  });
+
+  it('решения, принятые в самом polis, не отменяются', () => {
+    const record = student('active', [self]);
+    const gaps = (it: StreamPolisNow) => {
+      const res = diff('enrollment', [record], it);
+      expect(res.steps).toEqual([]);
+      return res.gaps;
+    };
+    expect(
+      gaps(now({ participants: [participant([period(P0, 'ended')])] })),
+    ).toEqual([{ kind: 'gone_in_polis', userId: USER }]);
+    const member = { person: { personId: USER } };
+    const { polis } = now();
+    expect(
+      gaps(now({ polis: { ...polis, members: [...polis.members, member] } })),
+    ).toEqual([{ kind: 'became_member', userId: USER }]);
+    expect(
+      gaps(
+        now({
+          participants: [
+            participant([period(P0)]),
+            participant([period('чужой')], undefined, OTHER_USER),
+          ],
+        }),
+      ),
+    ).toEqual([{ kind: 'foreign_participant', userId: OTHER_USER }]);
+  });
+
+  it('заявка и отказ в polis не идут', () => {
+    const requests = [student('requested'), student('declined')];
+    expect(diff('enrollment', requests, now())).toEqual({
+      steps: [],
+      gaps: [],
+    });
+  });
+});
+
+describe('StreamPolisDcs: исход и завершение', () => {
+  const passed = (outcomeBy: string | undefined = MENTOR) =>
+    student('advanced', [self], { completedAt: T0 + DAY, outcomeBy });
+
+  it('завершён: исход от поставившего, затем проект от завершившего', () => {
+    const polis = now({ participants: [participant([period(P0)])] }, false);
+    expect(diff('completed', [passed()], polis).steps).toEqual([
+      {
+        name: 'setOutcome',
+        by: MENTOR,
+        input: { polisId: POLIS, personId: USER, outcome: 'Пройден' },
+      },
+      {
+        name: 'completeProject',
+        by: MENTOR,
+        input: {
+          projectId: PROJECT,
+          words: 'Поток завершён, исходы поставлены',
+        },
+      },
+    ]);
+  });
+
+  it('действует не ментор — сначала входит в полис, один раз', () => {
+    const polis = now({ participants: [participant([period(P0)])] });
+    const it = diff('completed', [passed(OTHER_MENTOR)], polis, {
+      launchedBy: OTHER_MENTOR,
+      completedBy: OTHER_MENTOR,
+    });
+    expect(names(it)).toEqual([
+      'enterPolis',
+      'closeEnrollment',
+      'setOutcome',
+      'completeProject',
+    ]);
+    expect(it.steps[0]).toEqual({
+      name: 'enterPolis',
+      by: OTHER_MENTOR,
+      input: { polisId: POLIS, basis: 'Ведёт поток вместе с ментором' },
+    });
+  });
+
+  it('другой исход в polis — возвращается школьный, и в закрытом полисе', () => {
+    const polis = now({
+      ...closed,
+      participants: [participant([period(P0)], 'Не пройден')],
+      project: { state: 'completed' },
+    });
+    expect(names(diff('completed', [passed()], polis))).toEqual(['setOutcome']);
+  });
+
+  it('исход без автора — отчёт; исхода в школе нет, а в polis есть — тоже', () => {
+    const periods = [period(P0)];
+    const past = student('advanced', [self]);
+    expect(
+      diff(
+        'active',
+        [past],
+        now({ participants: [participant(periods)] }, false),
+      ),
+    ).toEqual({ steps: [], gaps: [{ kind: 'past_outcome', userId: USER }] });
+    expect(
+      diff(
+        'active',
+        [student('active', [self])],
+        now({ participants: [participant(periods, 'Пройден')] }, false),
+      ),
+    ).toEqual({ steps: [], gaps: [{ kind: 'foreign_outcome', userId: USER }] });
+  });
+
+  it('закрытие оборвалось: полис закрыт, проект открыт — закрываем проект, участие не трогаем', () => {
+    const polis = now(closed);
+    expect(
+      names(diff('completed', [student('active', [self])], polis)),
+    ).toEqual(['completeProject']);
+  });
+
+  it('есть непереданное прошлое — проект не закрываем: потом его не внести', () => {
+    expect(diff('completed', [student('active')], now({}, false))).toEqual({
+      steps: [],
+      gaps: [{ kind: 'past_period', userId: USER }],
+    });
+  });
+
+  it('закрыт в polis, а поток идёт — только отчёт', () => {
+    const polis = now({ ...closed, project: { state: 'stopped' } });
+    expect(diff('active', [student('active', [self])], polis)).toEqual({
+      steps: [],
+      gaps: [{ kind: 'closed_in_polis' }],
+    });
+  });
+});
+
+it('всё дошло — шагов нет', () => {
+  const polis = now({
+    ...closed,
+    participants: [participant([period(P0)], 'Пройден')],
+    project: { state: 'completed' },
+  });
+  const done = student('advanced', [self], { outcomeBy: MENTOR });
+  expect(diff('completed', [done], polis)).toEqual({ steps: [], gaps: [] });
+});

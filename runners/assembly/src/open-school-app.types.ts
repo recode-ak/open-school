@@ -37,6 +37,7 @@ export type OpenSchoolAppPorts = {
   readonly school?: {
     readonly mentors?: readonly string[];
     readonly organizers?: readonly string[];
+    readonly polis?: School['polis'];
   };
   /** Шина событий для тестов: мир ждёт доставку реакций без пауз; в production порт — исключение. Не задана — своя `InProcEventBus`. */
   readonly eventBus?: EventBus;

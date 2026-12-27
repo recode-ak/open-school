@@ -298,6 +298,8 @@ export class OpenSchoolApp {
       alumniReviewMonths: school.alumniReviewMonths,
       // Последний номер потока «до системы»: первый новый поток школы — 10.
       streamNumberBase: school.streamNumberBase,
+      // Полис школы в polis: не задан — потоки с polis не сверяются.
+      polis: school.polis,
       topics: streamTopics,
       groupSetup,
       agent: answering,
@@ -493,6 +495,7 @@ export class OpenSchoolApp {
       readonly topicLifetimeDays: StreamDeps['topicLifetimeDays'];
       readonly alumniReviewMonths: StreamDeps['alumniReviewMonths'];
       readonly streamNumberBase: StreamDeps['streamNumberBase'];
+      readonly polis: StreamDeps['polis'];
       readonly topics: StreamDeps['topics'];
       readonly groupSetups: StreamDeps['groupSetups'];
       readonly groupSetup: StreamDeps['groupSetup'];
@@ -544,6 +547,7 @@ export class OpenSchoolApp {
             topicLifetimeDays: repos.topicLifetimeDays,
             alumniReviewMonths: repos.alumniReviewMonths,
             streamNumberBase: repos.streamNumberBase,
+            polis: repos.polis,
             topics: repos.topics,
             groupSetups: repos.groupSetups,
             groupSetup: repos.groupSetup,

@@ -1,3 +1,4 @@
+import type { SchoolPolis } from '@o-scl/be-stream';
 import type { TimeZoneVo } from '@o-scl/kernel';
 
 /** Идентификатор школы U7 в системе (связка со Stream.schoolId) */
@@ -41,6 +42,13 @@ export type School = {
   topicLifetimeDays: number;
   alumniReviewMonths: number;
   streamNumberBase: number;
+  /**
+   * Полис школы в polis и начало имён её потоков: `<начало>/<модуль> - <номер>`.
+   * Нет — потоки с polis не сверяются: у U7 появится в `U7_SCHOOL_STATIC` с
+   * разрешения на первую запись в живой polis. После первой записи начало не менять:
+   * прежние полисы останутся под старым именем.
+   */
+  polis?: SchoolPolis | undefined;
   communityGroup: { id: number; url: string };
   studentGroup: { id: number; inviteUrl: string };
 };
@@ -54,6 +62,7 @@ export function createSchool(params: {
   contacts?: { site?: string };
   mentors?: readonly string[];
   organizers?: readonly string[];
+  polis?: SchoolPolis | undefined;
 }): School {
   return {
     ...U7_SCHOOL_STATIC,
@@ -67,6 +76,7 @@ export function createSchool(params: {
       ...U7_SCHOOL_STATIC.contacts,
       ...(params.contacts?.site ? { site: params.contacts.site } : {}),
     },
+    ...(params.polis ? { polis: params.polis } : {}),
     communityGroup: params.communityGroup,
     studentGroup: params.studentGroup,
   };

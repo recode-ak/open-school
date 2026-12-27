@@ -368,6 +368,31 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return this.state.mentorId;
   }
 
+  /** Номер потока в школе; `undefined` — заведён до того, как номер хранят. */
+  number(): number | undefined {
+    return this.state.number;
+  }
+
+  /** Кто запустил поток; `undefined` — не запущен или запущен до поля. */
+  launchedBy(): string | undefined {
+    return this.state.launchedBy;
+  }
+
+  /** Кто завершил поток; `undefined` — не завершён или завершён до поля. */
+  completedBy(): string | undefined {
+    return this.state.completedBy;
+  }
+
+  /** Поток завершён, и архивный тоже. */
+  isFinished(): boolean {
+    return !this.isInProgress();
+  }
+
+  /** Что студент получит на выходе; пусто или не задано — `undefined`. */
+  promisedResult(): string | undefined {
+    return this.state.result?.trim() || undefined;
+  }
+
   /** Принимает ли поток введённое кодовое слово; слова у потока нет — принимает любое. */
   acceptsEnrollmentKey(key?: string): boolean {
     const expected = this.state.enrollmentKey;

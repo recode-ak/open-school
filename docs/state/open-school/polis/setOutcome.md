@@ -12,6 +12,7 @@
 - → Публикует: [Итог назван](events.md#polis/outcomeSet) (внешний модуль)
 - → Отказывает ошибкой: [Нужна причина](errors.md#polis/POLIS_BASIS_REQUIRED) (внешний модуль), [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Не участник](errors.md#polis/POLIS_NOT_PARTICIPANT) (внешний модуль), [Итог уже такой](errors.md#polis/POLIS_OUTCOME_SAME) (внешний модуль), [Хозяин полиса не назван](errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
+- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
 
 ## Свойства
 

@@ -45,6 +45,7 @@ import {
   type SessionSummary,
   type StalledSweep,
   type StudentEntry,
+  type StudentOutcome,
   type WaitWhat,
 } from './student.types';
 import { StudentIdleChain } from './student-idle-chain';
@@ -409,6 +410,17 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /** Периоды участия в потоке от старых к новым (`StudentStays`). */
   stays(): readonly StudentStay[] {
     return this.periods().all();
+  }
+
+  /**
+   * Нынешний исход и кто его поставил; `undefined` — исхода нет. Без `by` —
+   * поставлен до того, как автора хранят.
+   */
+  outcome(): StudentOutcome | undefined {
+    const outcome = MODULE_OUTCOMES.find((it) => it === this.state.status);
+    if (outcome === undefined) return undefined;
+    const { outcomeBy: by } = this.state;
+    return { outcome, ...(by !== undefined && { by }) };
   }
 
   /** Запись «живая»: учится или только зачислен. */

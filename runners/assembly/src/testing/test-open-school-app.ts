@@ -1,4 +1,5 @@
 import { ReviewCampaignJsonRepo, ReviewJsonRepo } from '@o-scl/be-peer-review';
+import type { SchoolPolis } from '@o-scl/be-stream';
 import { WishJsonRepo } from '@o-scl/be-wish';
 import type { AgentModel } from 'dmg-core/agent/app';
 import { type Clock, InProcEventBus } from 'dmg-core/app';
@@ -36,12 +37,14 @@ export class TestOpenSchoolApp {
   /**
    * `school.mentorIds`/`organizerIds` — списки школы мира: мир задаёт своих,
    * не задевая `TEST_SCHOOL`; не задан список — тестовая школа.
+   * `school.polis` — полис школы; не задан — потоки с polis не сверяются.
    */
   constructor(
     dbDir: string,
     school: {
       readonly mentorIds?: readonly string[];
       readonly organizerIds?: readonly string[];
+      readonly polis?: SchoolPolis;
     } = {},
     ports: {
       readonly eventBus?: AwaitedBus;
@@ -73,6 +76,7 @@ export class TestOpenSchoolApp {
         school: {
           mentors: school.mentorIds ?? TEST_SCHOOL.mentors,
           organizers: school.organizerIds ?? TEST_SCHOOL.organizers,
+          ...(school.polis ? { polis: school.polis } : {}),
         },
       },
     );

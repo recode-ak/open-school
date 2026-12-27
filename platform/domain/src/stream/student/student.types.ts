@@ -1,5 +1,6 @@
 import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
+import type { ModuleOutcome } from './student.state';
 
 /** День простоя, с которого студенту открывается задача «Учёба стоит» (один раз на простой). */
 export const WARN_AFTER_DAYS = 3;
@@ -526,3 +527,9 @@ export type CurrentStep = v.InferOutput<typeof CurrentStepVo>;
  * поток — заявка ментору. Выбирает поток (`StreamAr.entry()`).
  */
 export type StudentEntry = 'enrollment' | 'request';
+
+/** Нынешний исход записи и кто его поставил; `by` нет — автора не хранили. */
+export type StudentOutcome = {
+  readonly outcome: ModuleOutcome;
+  readonly by?: string;
+};

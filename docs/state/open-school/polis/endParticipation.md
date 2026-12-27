@@ -12,6 +12,7 @@
 - → Публикует: [Участие прекращено](events.md#polis/participationEnded) (внешний модуль)
 - → Отказывает ошибкой: [Полис закрыт](errors.md#polis/POLIS_CLOSED) (внешний модуль), [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Не участник](errors.md#polis/POLIS_NOT_PARTICIPANT) (внешний модуль), [Хозяин полиса не назван](errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [День раньше, чем можно](errors.md#polis/POLIS_PERIOD_DAY_EARLY) (внешний модуль), [Этот период уже закончен](errors.md#polis/POLIS_PERIOD_ENDED) (внешний модуль), [Периода нет](errors.md#polis/POLIS_PERIOD_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
+- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
 
 ## Свойства
 

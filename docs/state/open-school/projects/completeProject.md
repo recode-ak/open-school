@@ -12,6 +12,7 @@
 - → Публикует: [Проект выполнен](events.md#project/completed) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Хозяин полиса не назван](../polis/errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Внутри проекта ещё открыто](errors.md#project/PROJECT_INSIDE_OPEN) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Выполненным не закрыть: принято не всё или не сказано, что приняли](errors.md#project/PROJECT_STAGES_NOT_ACCEPTED) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
+- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
 
 ## Свойства
 

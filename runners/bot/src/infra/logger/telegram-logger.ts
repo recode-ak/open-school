@@ -1,4 +1,6 @@
 import { type Logger, LogLevel } from '@o-scl/assembly';
+import { PolisModuleDef } from '@o-scl/domain/polis/contract';
+import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import type { Bot } from 'grammy';
 import type { BotContext } from '../../context';
 
@@ -56,6 +58,13 @@ export class TelegramLogger implements Logger {
     // неудач — в отчёте недели.
     for (const source of ['ask', 'agent-usage', 'admin-notice']) {
       logger.setSourceLevel(source, LogLevel.ERROR);
+    }
+    // Молчащий polis — `warn` на каждый вызов, а сверка потоков зовёт его раз в
+    // 5 минут: о долгом молчании она скажет сама, один раз.
+    for (const module of [PolisModuleDef, ProjectsModuleDef]) {
+      for (const { name } of module.useCases) {
+        logger.setSourceLevel(`${module.name}.${name}`, LogLevel.ERROR);
+      }
     }
     return logger;
   }

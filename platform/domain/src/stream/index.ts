@@ -63,15 +63,25 @@ export {
   type StepPlace,
   type StreamStudentFact,
 } from './stream/stream.types';
+export * from './stream/stream-polis-name';
 export * from './stream/stream-topic-title';
 export * from './stream-content-sync.dcs';
 export * from './stream-group-recipients.dqs';
 export * from './stream-launch.dcs';
 export * from './stream-lesson-steps.dqs';
 export * from './stream-members.dqs';
+export * from './stream-numbers.dqs';
 export * from './stream-numerator/stream-numerator.ar';
 export type { StreamNumeratorState } from './stream-numerator/stream-numerator.state';
 export * from './stream-numerator/stream-numerator.types';
+export * from './stream-polis.dcs';
+export type {
+  StreamPolisDiff,
+  StreamPolisGap,
+  StreamPolisIds,
+  StreamPolisNow,
+  StreamPolisStep,
+} from './stream-polis.types';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';

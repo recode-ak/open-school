@@ -12,6 +12,7 @@
 - → Публикует: [Вошёл организатор родителя](events.md#polis/entered) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Уже организатор](errors.md#polis/POLIS_ORGANIZER_ALREADY) (внешний модуль), [Полис ведёт другое приложение](errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Полис стоит сам](errors.md#polis/POLIS_PARENT_ABSENT) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
+- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
 
 ## Свойства
 

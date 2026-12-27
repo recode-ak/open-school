@@ -1058,6 +1058,7 @@ const JOBS = [
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
   'syncReviewTasks',
+  'syncStreamPolises',
   'syncStreamTasks',
   'syncStudentTasks',
 ] as const;
@@ -1073,6 +1074,7 @@ const RUN_AT_START_JOBS = [
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
   'syncReviewTasks',
+  'syncStreamPolises',
   'syncStreamTasks',
   'syncStudentTasks',
 ] as const;
