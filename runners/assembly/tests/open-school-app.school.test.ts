@@ -5,6 +5,7 @@ import { expectOk, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { polisSource } from '../src/polis-source';
 import { U7_SCHOOL_STATIC } from '../src/school';
 import { usersSource } from '../src/users-source';
 
@@ -16,6 +17,7 @@ const env = (dbDir: string): OpenSchoolAppEnv => ({
   mode: 'test',
   dbDir,
   users: usersSource(dbDir, undefined),
+  openPolis: polisSource(undefined),
   communityGroup: { id: 1, url: 'https://t.me/test-comm' },
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
 });
@@ -58,6 +60,7 @@ describe('OpenSchoolApp: список школы из сборки', () => {
         mode: 'production',
         // Люди из файла — не для production: сервис, до которого дело не доходит.
         users: usersSource(tmp.path, 'http://127.0.0.1:9'),
+        openPolis: polisSource('http://127.0.0.1:9'),
         mentors: ['from-env'],
       } as never,
       { logger: new ConsoleLogger() },

@@ -1,7 +1,12 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { OpenSchoolApp, TEST_SCHOOL, usersSource } from '@o-scl/assembly';
+import {
+  OpenSchoolApp,
+  polisSource,
+  TEST_SCHOOL,
+  usersSource,
+} from '@o-scl/assembly';
 import { AgentModuleDef, AskUcDef, GetAnswerUcDef } from 'dmg-core/agent';
 import type { AgentModel, AgentReply, AgentRequest } from 'dmg-core/agent/app';
 import { expectOk, testTrace } from 'dmg-core/testing';
@@ -81,6 +86,7 @@ export class ProbeRun {
         mode: 'test',
         dbDir,
         users: usersSource(dbDir, undefined),
+        openPolis: polisSource(undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

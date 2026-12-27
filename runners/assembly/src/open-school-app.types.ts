@@ -1,5 +1,6 @@
 import type { AgentModel } from 'dmg-core/agent/app';
 import type { AppMode, Clock, EventBus, ReplayStore } from 'dmg-core/app';
+import type { OpenPolisSource } from 'open-polis/connect';
 import type { UsersSource } from 'open-users/connect';
 import type { Logger } from './logger';
 import type { School } from './school';
@@ -13,6 +14,8 @@ export type OpenSchoolAppEnv = {
   readonly dbDir: string;
   /** Откуда люди: сервис или файл каталога — `usersSource`. */
   readonly users: UsersSource;
+  /** Где полисы и проекты: сервис или память — `polisSource`. */
+  readonly openPolis: OpenPolisSource;
   /** Группа сообщества школы. */
   readonly communityGroup: { readonly id: number; readonly url: string };
   /** Группа студентов школы. */

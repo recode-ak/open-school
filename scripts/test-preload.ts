@@ -12,6 +12,7 @@
 import { ConsoleLogger, LogLevel, parseLogLevel } from '@o-scl/assembly';
 
 delete process.env.USERS_URL;
+delete process.env.POLIS_URL;
 
 ConsoleLogger.defaultLevel =
   parseLogLevel(process.env.LOG_LEVEL ?? '') ?? LogLevel.WARN;

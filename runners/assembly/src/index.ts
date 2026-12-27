@@ -33,6 +33,7 @@ export type {
   OpenSchoolAppResolver,
 } from './open-school-app.types';
 export { OpenSchoolCallerResolver } from './open-school-caller-resolver';
+export { polisSource } from './polis-source';
 export type { School } from './school';
 export {
   createSchool,

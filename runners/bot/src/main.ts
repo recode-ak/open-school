@@ -8,6 +8,7 @@ import {
   type Logger,
   LogLevel,
   OpenSchoolApp,
+  polisSource,
   setGlobalLogger,
   TEST_SCHOOL,
   USERS_COPY_FILE,
@@ -49,6 +50,8 @@ const users = usersSource(
   config.usersUrl,
   join(config.dbDir, USERS_COPY_FILE),
 );
+// Негодный POLIS_URL — отказ тоже до записи.
+const openPolis = polisSource(config.polisUrl);
 await new DataDirGuard(config.dbDir, config.mode, users).ensureReady();
 
 // ══ Инициализация логгера ══
@@ -143,6 +146,7 @@ const app = new OpenSchoolApp(
     mode: config.mode,
     dbDir: config.dbDir,
     users,
+    openPolis,
     communityGroup: {
       id: config.communityGroupId,
       url: config.communityGroupUrl,

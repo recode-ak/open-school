@@ -11,6 +11,7 @@ import {
 } from 'dmg-core/testing';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { polisSource } from '../src/polis-source';
 import { SilentLogger } from '../src/testing/silent-logger';
 import { usersSource } from '../src/users-source';
 import { SettlingApps } from './settling-apps';
@@ -32,6 +33,7 @@ const env = (over: Partial<OpenSchoolAppEnv> = {}): OpenSchoolAppEnv => ({
   mode: 'test',
   dbDir: tmp.path,
   users: usersSource(tmp.path, undefined),
+  openPolis: polisSource(undefined),
   communityGroup: { id: 1, url: 'https://t.me/test-comm' },
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
   ...over,
@@ -41,6 +43,7 @@ const production = (agent?: { apiKey: string }) =>
   env({
     mode: 'production',
     users: usersSource(tmp.path, 'http://127.0.0.1:9'),
+    openPolis: polisSource('http://127.0.0.1:9'),
     ...(agent === undefined ? {} : { agent }),
   });
 

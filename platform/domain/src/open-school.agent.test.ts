@@ -45,7 +45,7 @@ const numbers = (
 };
 
 describe('OpenSchoolAgentManifest: открытые чтения', () => {
-  test('все чтения человека, кроме названного и своих у агента', () => {
+  test('все чтения человека, кроме названных и своих у агента', () => {
     const open = new Set<AnyUseCaseDef>(OpenSchoolAgentManifest.operations);
     const readable = OpenSchoolAppDef.modules
       .filter(({ name }) => name !== 'agent')
@@ -56,7 +56,14 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
 
     expect(
       readable.filter((def) => !open.has(def)).map(({ name }) => name),
-    ).toEqual(['listStreams']);
+    ).toEqual([
+      'listStreams',
+      'getPolis',
+      'getParticipants',
+      'listPolises',
+      'getProject',
+      'listProjects',
+    ]);
     expect(open.size).toBe(55);
   });
 

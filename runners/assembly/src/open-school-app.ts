@@ -83,6 +83,7 @@ import {
   type ModuleFactory,
   type Trace,
 } from 'dmg-core/app';
+import { type OpenPolisSource, polis, projects } from 'open-polis/connect';
 import { type UsersSource, users } from 'open-users/connect';
 import { AgentUsage } from './agent/agent-usage';
 import type { AgentAsker, AgentTokens } from './agent/agent-usage.types';
@@ -257,6 +258,7 @@ export class OpenSchoolApp {
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
     const dmg = OpenSchoolApp.dmgApp(context, {
       people: env.users,
+      openPolis: env.openPolis,
       members: new MemberJsonRepo(`${dbDir}/${DATA_FILES.member}`),
       courses: new CourseJsonRepo(`${dbDir}/${DATA_FILES.course}`),
       modules: new ModuleJsonRepo(`${dbDir}/${DATA_FILES.module}`),
@@ -460,13 +462,15 @@ export class OpenSchoolApp {
    * Приложение DMG: все модули по `dependsOn` — `user`, `member`, `course`,
    * `wish`, `peer-review` (кампании), `questionnaire`, `stream`, `dossier`, `task` —
    * на своих репозиториях, собранные `ApiApp` пакета (D-50); `user` — внешний,
-   * из пакета `open-users` по источнику `people`. `modules` — их
+   * из пакета `open-users` по источнику `people`; `polis` и `projects` — тоже,
+   * из `open-polis` по источнику `openPolis`. `modules` — их
    * Def для планировщика заданий (D-71).
    */
   private static dmgApp(
     context: AppContext,
     repos: {
       readonly people: UsersSource;
+      readonly openPolis: OpenPolisSource;
       readonly members: MemberRepo;
       readonly courses: CourseRepo;
       readonly modules: ModuleRepo;
@@ -497,6 +501,8 @@ export class OpenSchoolApp {
   ) {
     const factories: ModuleFactory<Identified>[] = [
       users(repos.people),
+      polis(repos.openPolis),
+      projects(repos.openPolis),
       {
         def: MemberModuleDef,
         create: (deps) =>

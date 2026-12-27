@@ -9,6 +9,7 @@ import {
   DataDirGuard,
   type Logger,
   OpenSchoolApp,
+  polisSource,
   TEST_SCHOOL,
   usersSource,
 } from '@o-scl/assembly';
@@ -57,6 +58,7 @@ export class ScriptApp {
         mode: 'development',
         dbDir,
         users,
+        openPolis: polisSource(undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

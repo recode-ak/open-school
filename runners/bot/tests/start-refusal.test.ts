@@ -28,6 +28,8 @@ type Case = {
   readonly mode: 'development' | 'production';
   /** `USERS_URL` процесса; нет — люди из файла каталога. */
   readonly usersUrl?: string;
+  /** `POLIS_URL` процесса; не назван — годный адрес. */
+  readonly polisUrl?: string;
   readonly says: readonly string[];
 };
 
@@ -38,7 +40,8 @@ const start = async ({
   files,
   mode,
   usersUrl,
-}: Pick<Case, 'files' | 'mode' | 'usersUrl'>) => {
+  polisUrl = SERVICE,
+}: Pick<Case, 'files' | 'mode' | 'usersUrl' | 'polisUrl'>) => {
   const dbDir = tmp().file('data');
   mkdirSync(dbDir);
   for (const [file, content] of Object.entries(files)) {
@@ -56,6 +59,7 @@ const start = async ({
       STUDENT_GROUP_INVITE: 'https://t.me/+test',
       DB_DIR: dbDir,
       ...(usersUrl === undefined ? {} : { USERS_URL: usersUrl }),
+      POLIS_URL: polisUrl,
       HTTPS_PROXY: 'http://127.0.0.1:9',
     },
     stdin: 'ignore',
@@ -111,6 +115,22 @@ test.each<Case>([
     mode: 'production',
     usersUrl: 'localhost:4000',
     says: ['USERS_URL — адрес сервиса людей'],
+  },
+  {
+    title: 'production без адреса polis',
+    files: { [PEOPLE]: [PERSON], [MEMBERS]: [] },
+    mode: 'production',
+    usersUrl: SERVICE,
+    polisUrl: '',
+    says: ['POLIS_URL обязателен в production'],
+  },
+  {
+    title: 'негодный адрес polis',
+    files: { [PEOPLE]: [PERSON], [MEMBERS]: [] },
+    mode: 'production',
+    usersUrl: SERVICE,
+    polisUrl: 'localhost:4530',
+    says: ['POLIS_URL — адрес polis'],
   },
 ])(
   '$title — процесс бота завершается с отказом, каталог данных прежний',

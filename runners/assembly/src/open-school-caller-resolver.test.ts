@@ -26,6 +26,7 @@ import { expectErr, expectOk, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from './console-logger';
 import { OpenSchoolApp } from './open-school-app';
 import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
+import { polisSource } from './polis-source';
 import { SchoolRoster } from './school/school-roster';
 import { usersSource } from './users-source';
 
@@ -119,6 +120,7 @@ describe('OpenSchoolCallerResolver: приложение целиком', () => 
         mode: 'test',
         dbDir: dir,
         users: usersSource(dir, undefined),
+        openPolis: polisSource(undefined),
         communityGroup: { id: 1, url: 'https://t.me/test-comm' },
         studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
       },

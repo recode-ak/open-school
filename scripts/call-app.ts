@@ -18,6 +18,7 @@
 import {
   DataDirGuard,
   OpenSchoolApp,
+  polisSource,
   TEST_SCHOOL,
   usersSource,
 } from '@o-scl/assembly';
@@ -71,6 +72,7 @@ class OpenSchoolCallApp {
       mode: 'development',
       dbDir: dataDir,
       users,
+      openPolis: polisSource(undefined),
       communityGroup: TEST_SCHOOL.communityGroup,
       studentGroup: TEST_SCHOOL.studentGroup,
     });

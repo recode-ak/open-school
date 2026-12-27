@@ -4,11 +4,13 @@ import { CourseModuleDef } from './course/contract';
 import { DossierModuleDef } from './dossier/contract';
 import { MemberModuleDef } from './member/contract';
 import { PeerReviewModuleDef } from './peer-review/contract';
+import { PolisModuleDef } from './polis/contract';
 import { IdleProcessDef } from './processes/idle.process';
 import { MentorStreamProcessDef } from './processes/mentor-stream.process';
 import { ReviewProcessDef } from './processes/review.process';
 import { StudentPathProcessDef } from './processes/student-path.process';
 import { SurveyProcessDef } from './processes/survey.process';
+import { ProjectsModuleDef } from './projects/contract';
 import { QuestionnaireModuleDef } from './questionnaire/contract';
 import { StreamModuleDef } from './stream/contract';
 import { TaskModuleDef } from './task/contract';
@@ -33,6 +35,8 @@ export const OpenSchoolAppDef = AppDef.define({
     PeerReviewModuleDef,
     DossierModuleDef,
     TaskModuleDef,
+    PolisModuleDef,
+    ProjectsModuleDef,
     AgentModuleDef,
     // gen:modules
   ],

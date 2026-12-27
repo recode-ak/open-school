@@ -14,6 +14,7 @@ import {
 import { SystemCaller } from 'dmg-core';
 import { expectOk, TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenSchoolApp } from '../src/open-school-app';
+import { polisSource } from '../src/polis-source';
 import { usersSource } from '../src/users-source';
 import { SettlingApps } from './settling-apps';
 
@@ -102,6 +103,7 @@ const appOver = async (
       mode: 'test',
       dbDir: tmp.path,
       users: usersSource(tmp.path, undefined),
+      openPolis: polisSource(undefined),
       communityGroup: { id: 1, url: 'https://t.me/test-comm' },
       studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
     },

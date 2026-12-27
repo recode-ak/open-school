@@ -1,5 +1,10 @@
 import { spyOn } from 'bun:test';
-import { OpenSchoolApp, TEST_SCHOOL, usersSource } from '@o-scl/assembly';
+import {
+  OpenSchoolApp,
+  polisSource,
+  TEST_SCHOOL,
+  usersSource,
+} from '@o-scl/assembly';
 import { type AnyModuleDef, type Caller, UserCaller } from 'dmg-core';
 import { AgentModuleDef, AskUcDef } from 'dmg-core/agent';
 import { InProcEventBus, Trace } from 'dmg-core/app';
@@ -58,6 +63,7 @@ export class AgentProbe {
         mode: 'test',
         dbDir,
         users: usersSource(dbDir, undefined),
+        openPolis: polisSource(undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
         agent: { apiKey: 'sk-test' },
