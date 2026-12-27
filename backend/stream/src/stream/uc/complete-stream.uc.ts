@@ -7,7 +7,7 @@ import {
   type StreamModuleDef,
   type StreamStudentFact,
 } from '@o-scl/domain/stream';
-import { err, ok } from 'dmg-core';
+import { type Caller, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type UnitOfWork,
@@ -54,9 +54,15 @@ export class CompleteStreamUc extends UseCaseFromDef<
    * `topicLifetimeDays`: тексты уведомлений называют дату, а не
    * «через N дней», и от смены настройки она не меняется.
    */
-  protected async execute(_: Input, { stream }: Loaded, uow: UnitOfWork) {
+  protected async execute(
+    _: Input,
+    { stream }: Loaded,
+    uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+  ) {
     const at = this.now();
     const completed = stream.complete(
+      this.subject(caller).uuid,
       at,
       this.day.startOfDayAfter(at, this.resolve.topicLifetimeDays),
     );

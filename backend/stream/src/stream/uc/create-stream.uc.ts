@@ -91,10 +91,13 @@ export class CreateStreamUc extends UseCaseFromDef<
     uow: UnitOfWork,
     caller: Caller<StreamUser>,
   ) {
+    const issued = numerator.issue(this.resolve.streamNumberBase, this.now());
+    if (!issued.ok) return issued;
     const created = StreamAr.create(
       {
         ...input,
         uuid: crypto.randomUUID(),
+        number: issued.value,
         schoolId: this.resolve.schoolId,
         mentorId: this.subject(caller).uuid,
         contentSnapshot,
@@ -104,8 +107,6 @@ export class CreateStreamUc extends UseCaseFromDef<
     if (!created.ok) return created;
     // Нумератор первым: второй из двух одновременных менторов получает
     // конфликт версии до записи потока — потока нет, номер не выдан дважды
-    const issued = numerator.issue(this.resolve.streamNumberBase, this.now());
-    if (!issued.ok) return issued;
     uow.register(numerator, this.resolve.streamNumerators);
     uow.register(created.value, this.resolve.streams);
     return ok({ streamId: created.value.uuid });

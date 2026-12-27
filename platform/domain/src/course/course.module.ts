@@ -16,6 +16,7 @@ import { GetLessonUcDef } from './lesson/uc/get-lesson.uc';
 import { ModuleArDef } from './module/module.ar';
 import { GetModuleUcDef } from './module/uc/get-module.uc';
 import { GetModuleSnapshotUcDef } from './module/uc/get-module-snapshot.uc';
+import { GetModuleTitleUcDef } from './module/uc/get-module-title.uc';
 import { ListModulesUcDef } from './module/uc/list-modules.uc';
 import { StepArDef } from './step/step.ar';
 import { GetSnapshotStepsUcDef } from './step/uc/get-snapshot-steps.uc';
@@ -43,6 +44,7 @@ export const CourseModuleDef = ModuleDef.define({
     GetSameModulesUcDef,
     GetCoursesStartingWithModuleUcDef,
     GetModuleSnapshotUcDef,
+    GetModuleTitleUcDef,
     GetModulePrerequisiteUcDef,
     GetModuleUcDef,
     ListModulesUcDef,

@@ -70,6 +70,8 @@ export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removal
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */
 export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
+/** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def сверки потоков с polis (ARC-04: снаружи только через контракт). */
+export { SyncStreamPolisesJobDef } from './stream/job/sync-stream-polises.job';
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def сверки задач по потокам (ARC-04: снаружи только через контракт). */
 export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 export type { StreamView } from './stream/stream.ar';

@@ -24,6 +24,7 @@ import {
   type ReturnDecline,
   type StudentNoticeKind,
   StudentState,
+  type StudentStay,
   type StudyPause,
   type StudyPauseEnding,
 } from './student.state';
@@ -44,9 +45,11 @@ import {
   type SessionSummary,
   type StalledSweep,
   type StudentEntry,
+  type StudentOutcome,
   type WaitWhat,
 } from './student.types';
 import { StudentIdleChain } from './student-idle-chain';
+import { StudentStays } from './student-stays';
 import { StudyPauseRule } from './study-pause-rule';
 import { StudyPauses } from './study-pauses';
 import type {
@@ -258,9 +261,10 @@ type NextPreference = NonNullable<
 /**
  * Студент наружу: state без отметок простоя, решения «Напомнить позже»,
  * предупреждений о записи, сырых занятий и пауз (паузы — в чтениях
- * прогресса и простоя) плюс ответы вопросов агрегата. Просьбы вернуться в
- * виде нет: причину отказа видят только сам человек и ментор — их чтения
- * спрашивают агрегат (`pendingReturnAt`, `lastReturnDecline`).
+ * прогресса и простоя), периодов участия и того, кто поставил исход, плюс
+ * ответы вопросов агрегата. Просьбы вернуться в виде нет: причину отказа
+ * видят только сам человек и ментор — их чтения спрашивают агрегат
+ * (`pendingReturnAt`, `lastReturnDecline`).
  * Клиенты не разбирают `status` и занятия сами.
  */
 export const StudentView = v.pipe(
@@ -273,6 +277,8 @@ export const StudentView = v.pipe(
       'studySessions',
       'pauses',
       'returnRequest',
+      'stays',
+      'outcomeBy',
     ]).entries,
     session: StudySessionViewVo,
     outcome: v.pipe(
@@ -349,6 +355,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       status: enrolled ? 'enrolled' : 'requested',
       currentStepId: firstStepId,
       steps: [],
+      ...(enrolled ? { stays: [{ from: at, came: 'self' as const }] } : {}),
     };
     const event = enrolled
       ? StudentEvents.enrolled.make({
@@ -398,6 +405,22 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       case 'declined':
         return 'declined';
     }
+  }
+
+  /** Периоды участия в потоке от старых к новым (`StudentStays`). */
+  stays(): readonly StudentStay[] {
+    return this.periods().all();
+  }
+
+  /**
+   * Нынешний исход и кто его поставил; `undefined` — исхода нет. Без `by` —
+   * поставлен до того, как автора хранят.
+   */
+  outcome(): StudentOutcome | undefined {
+    const outcome = MODULE_OUTCOMES.find((it) => it === this.state.status);
+    if (outcome === undefined) return undefined;
+    const { outcomeBy: by } = this.state;
+    return { outcome, ...(by !== undefined && { by }) };
   }
 
   /** Запись «живая»: учится или только зачислен. */
@@ -809,6 +832,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       draft.currentStepId = firstStepId;
       draft.steps = [{ stepId: firstStepId, status: 'issued', issuedAt: at }];
       draft.activeSince = at;
+      draft.stays = this.periods().started(at, 'accepted');
       this.clearIdle(draft);
       emit(StudentEvents.requestApproved.make({ ...this.ref(), moduleId }));
       return ok();
@@ -838,6 +862,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   drop(at: Timestamp): Result<void, RejectOf<typeof StudentArDef, 'drop'>> {
     return this.transition('drop', at, (draft, emit) => {
       draft.abandonDetails = { who: 'self', cause: 'voluntary' };
+      draft.stays = this.periods().ended({ at, by: 'self' });
       this.closeOnRecordEnd(draft, at);
       this.endPause(draft, at, 'left');
       emit(
@@ -867,6 +892,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       delete draft.abandonDetails;
       this.clearIdle(draft);
       draft.activeSince = at;
+      draft.stays = this.periods().started(at, 'accepted');
       if (!this.hasIssued(resumeStepId)) {
         draft.steps.push({
           stepId: resumeStepId,
@@ -892,7 +918,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * Повторная запись ушедшего в поток в наборе: ушёл → зачислен той же
    * записью. Шагов у ушедшего в наборе нет (их выдаёт запуск), поэтому
    * запись становится такой же, как новая: `enrolledAt = at` (прежний момент
-   * записи не хранится, как у `reinstate`), причина ухода и просьба вернуться
+   * записи остаётся в периодах участия), причина ухода и просьба вернуться
    * сняты; событие `enrolled` — то же, что у `create`, модуль потока — от
    * вызывающего. Идёт ли набор — правила UC.
    */
@@ -902,6 +928,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   ): Result<void, RejectOf<typeof StudentArDef, 'reenroll'>> {
     return this.transition('reenroll', at, (draft, emit) => {
       draft.enrolledAt = at;
+      draft.stays = this.periods().started(at, 'self');
       delete draft.abandonDetails;
       delete draft.returnRequest;
       emit(StudentEvents.enrolled.make({ ...this.ref(), moduleId }));
@@ -1002,6 +1029,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     if (!this.lapseDue(at, facts)) return LAPSE_NOT_DUE.err();
     return this.transition('abandon', at, (draft, emit) => {
       draft.abandonDetails = { who: 'platform', cause: 'inactivity' };
+      draft.stays = this.periods().ended({
+        at,
+        by: 'platform',
+        idleDays: this.inactiveDays(at),
+      });
       this.closeOnRecordEnd(draft, at);
       emit(
         StudentEvents.abandoned.make({
@@ -1016,8 +1048,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Исход модуля: учится | уже завершил → один из трёх исходов (исход можно
-   * сменить), `completedAt` — момент оценки. Первая постановка — событие
-   * `completed`, смена на другой исход — `outcomeChanged` с прежним. `nextPreference`
+   * сменить), `completedAt` — момент оценки, `outcomeBy` — кто поставил (`by`).
+   * Первая постановка — событие `completed`, смена на другой исход —
+   * `outcomeChanged` с прежним. `nextPreference`
    * сбрасывается в `undecided`; сброс выбранного «дальше»/«повторить» —
    * событием `nextPreferenceChosen`, чтобы отменилось желание прежнего выбора.
    * Открытое занятие и идущая пауза (`outcome`) закрываются без события.
@@ -1025,6 +1058,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   complete(
     outcome: ModuleOutcome,
     moduleId: string,
+    by: string,
     at: Timestamp,
   ): Result<void, RejectOf<typeof StudentArDef, OutcomeTransition>> {
     // Повтор того же исхода — не смена: выбор и желание студента не трогаем
@@ -1035,6 +1069,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.transition(OUTCOME_TRANSITIONS[outcome], at, (draft, emit) => {
       draft.completionDetails = { nextPreference: 'undecided' };
       draft.completedAt = at;
+      draft.outcomeBy = by;
       this.closeOnRecordEnd(draft, at);
       this.endPause(draft, at, 'outcome');
       const ref = this.ref();
@@ -1684,13 +1719,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   // ── Служебное ──
 
   /**
-   * День ухода ушедшей записи: запомненный в просьбе вернуться, а без неё —
-   * `updatedAt`. Без просьбы после ухода запись меняет только `reinstate`, а
-   * он делает её живой, поэтому `updatedAt` — день ухода (приблизительно);
-   * просьба сдвигает `updatedAt`, поэтому день ухода она хранит сама.
+   * День ухода ушедшей записи — конец последнего периода участия; у прежних
+   * записей его восстанавливает `StudentStays`.
    */
   private leftAt(): Timestamp {
-    return this.state.returnRequest?.leftAt ?? this.state.updatedAt;
+    return this.stays().at(-1)?.gone?.at ?? this.state.updatedAt;
   }
 
   private ref(): { studentId: string; userId: string; streamId: string } {
@@ -1717,6 +1750,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       }
       return apply(draft, emit);
     });
+  }
+
+  /** Периоды участия текущего состояния. */
+  private periods(): StudentStays {
+    return new StudentStays(this.state);
   }
 
   /** Журнал занятий текущего состояния. */
@@ -1766,6 +1804,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       studySessions,
       pauses,
       returnRequest,
+      stays,
+      outcomeBy,
       ...rest
     } = structuredClone(this.state);
     return {

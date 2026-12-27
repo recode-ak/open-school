@@ -17,14 +17,14 @@
 
 | Вид | Узлов |
 |---|---|
-| Модуль | 10 |
-| Агрегат | 19 |
-| UC | 142 |
+| Модуль | 12 |
+| Агрегат | 21 |
+| UC | 188 |
 | Реакция на событие | 31 |
-| Задание | 15 |
-| Доменное правило | 20 |
-| Событие | 59 |
-| Ошибка | 91 |
+| Задание | 16 |
+| Доменное правило | 40 |
+| Событие | 101 |
+| Ошибка | 150 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -47,6 +47,8 @@
 | [Досье](open-school/dossier/index.md) `dossier` | Агрегация фактов об учёбе студента (peer-review, sessions, stream) в досье; предъявление — модуль passport. Пока — только схемы навыков (категории, баллы); агрегатов, UC, ER и Job нет. |  |
 | [Участник Open School](open-school/member/index.md) `member` | Кто человек в Open School: роли платформы, личка бота и субъект вызова, которого спрашивают права модулей. |  |
 | [Взаимные проверки](open-school/peer-review/index.md) `peer-review` | Кампании и рецензии взаимных проверок студентов. |  |
+| [Полис (open-polis)](open-school/polis/index.md) (внешний модуль) `polis` | Компания, проект-полис или подразделение: внутри кого стоит, руководитель, организаторы, члены, голос и путь к нему, участники и набор, приложение-хозяин — прочитать и изменить от имени человека, право проверяет open-polis. Завести можно полис внутри другого, а войти в него организатором — из полиса уровнем выше; компанию, что стоит сама, регистрируют и приложение-хозяина меняют только там. |  |
+| [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) `projects` | Проекты компании, их стадии и приёмка: прочитать и изменить от имени человека, право проверяет open-polis. Дело с `ownPolisId` — проект: им управляют организаторы его полиса. Без него — цель: ею управляют организаторы полиса, где она стоит, свою правит и её руководитель; дали ей свой полис — она проект. Назван принимающий — принимает, возвращает и закрывает выполненным только он. |  |
 | [Анкеты](open-school/questionnaire/index.md) `questionnaire` | Анкеты респондентов: запуск, заполнение, завершение. |  |
 | [Потоки](open-school/stream/index.md) `stream` | Потоки обучения по модулям курсов и участие студентов в них. |  |
 | [Задачи](open-school/task/index.md) `task` | Мои задачи: задачи других модулей, которые ждут решения исполнителя, — открытие, закрытие и список своих открытых. |  |
@@ -64,6 +66,8 @@
 | [Курсы](open-school/course/index.md) | [errors.md](open-school/course/errors.md) 4 |
 | [Участник Open School](open-school/member/index.md) | [errors.md](open-school/member/errors.md) 1 |
 | [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 3 · [errors.md](open-school/peer-review/errors.md) 5 |
+| [Полис (open-polis)](open-school/polis/index.md) (внешний модуль) | [events.md](open-school/polis/events.md) 25 · [errors.md](open-school/polis/errors.md) 39 |
+| [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 17 · [errors.md](open-school/projects/errors.md) 20 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 45 · [errors.md](open-school/stream/errors.md) 60 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |

@@ -28,6 +28,7 @@
 - **Место:**
   - `runners/assembly/src/school/*.ts` — `U7_SCHOOL_STATIC` (название, зона, описание, адрес, телефон, менторы и организаторы школы U7, срок жизни темы потока, срок пересмотра выпускников, основание номера потока `streamNumberBase`), фабрика `createSchool` и `TEST_SCHOOL` поверх неё, `SchoolRoster`, реэкспорт и тест
   - `runners/assembly/src/index.ts` — экспорт `U7_SCHOOL_STATIC` из корня сборки: зону школы читают скрипты
+  - `scripts/polis-past.ts` — основание номера прежних потоков, временно (D-DEBT-64)
   - `scripts/lapse-preview.ts` — зона школы для дат в выводе
   - `scripts/pause-preview.ts` — то же, и день паузы по зоне школы
   - `scripts/stream-signals.ts` — зона школы для дня «пора запустить поток»

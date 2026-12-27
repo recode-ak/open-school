@@ -55,6 +55,10 @@ export const BotConfigSchema = v.pipe(
     // Годность адреса — `usersSource` сборки: то же правило у скриптов.
     usersUrl: v.optional(v.string()),
 
+    // ══ Полис: адрес сервиса `open-polis`; не задан — память без компаний ══
+    // Годность адреса — `polisSource` сборки.
+    polisUrl: v.optional(v.string()),
+
     // ══ Агент: ключ DeepSeek; не задан — отвечает отказом, бот работает ══
     deepseekApiKey: v.optional(v.string()),
 
@@ -119,6 +123,10 @@ export const BotConfigSchema = v.pipe(
     ({ mode, usersUrl }) => mode !== 'production' || usersUrl !== undefined,
     'USERS_URL обязателен в production: людей отдаёт сервис open-users',
   ),
+  v.check(
+    ({ mode, polisUrl }) => mode !== 'production' || polisUrl !== undefined,
+    'POLIS_URL обязателен в production: потоки ведутся в сервисе open-polis',
+  ),
 );
 
 export type BotConfig = v.InferOutput<typeof BotConfigSchema>;
@@ -152,6 +160,7 @@ export function loadConfig(env: BotEnv): BotConfig {
     loggerBotToken: env.LOGGER_BOT_TOKEN,
     dbDir: env.DB_DIR,
     usersUrl: env.USERS_URL || undefined,
+    polisUrl: env.POLIS_URL || undefined,
     devTelegramId: env.DEV_TELEGRAM_ID
       ? Number(env.DEV_TELEGRAM_ID)
       : undefined,

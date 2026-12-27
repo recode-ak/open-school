@@ -8,6 +8,7 @@ import {
   MODULE,
   makeEnv,
   mentor,
+  moderator,
   OTHER_STREAM,
   otherMentor,
   REQ,
@@ -61,6 +62,12 @@ describe('CompleteStudentUc', () => {
         },
       ],
     ]);
+  });
+
+  it('исход ставит модератор — записан он, а не ментор потока', async () => {
+    expectOk(await run('advanced', moderator));
+
+    expect(stored().outcomeBy).toBe(moderator.subject().uuid);
   });
 
   it('студента нет — STUDENT_NOT_FOUND', async () => {

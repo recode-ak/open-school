@@ -121,8 +121,8 @@ type StreamEvent = EventsOf<typeof StreamArDef>;
 /**
  * Поток наружу: state без кодового слова — вместо него признак
  * `requiresEnrollmentKey`. Сам ключ проверяет только зачисление. Тема и момент
- * её удаления наружу не отдаются. Срок без занятий — всегда действующий:
- * потребитель умолчания не знает.
+ * её удаления, номер и те, кто запустил и завершил, наружу не отдаются. Срок
+ * без занятий — всегда действующий: потребитель умолчания не знает.
  */
 export const StreamView = v.object({
   ...v.omit(StreamState, [
@@ -131,6 +131,9 @@ export const StreamView = v.object({
     'topicRemovedAt',
     'idleTermDays',
     'launchedAt',
+    'number',
+    'launchedBy',
+    'completedBy',
   ]).entries,
   requiresEnrollmentKey: F.boolean('Для зачисления нужно кодовое слово'),
   idleTermDays: F.int(
@@ -155,7 +158,8 @@ export const StreamCardVo = v.pick(StreamState, [
 export type StreamCard = v.InferOutput<typeof StreamCardVo>;
 
 /**
- * Вход создания: поля state, которые задаёт вызывающий; статус — всегда набор.
+ * Вход создания: поля state, которые задаёт вызывающий; статус — всегда набор,
+ * номер обязателен: без него нет имени в polis.
  * Следы темы и завершения ставит только переход Ar.
  */
 export type CreateStream = Omit<
@@ -168,7 +172,10 @@ export type CreateStream = Omit<
   | 'topic'
   | 'topicRemovedAt'
   | 'launchedAt'
->;
+  | 'launchedBy'
+  | 'completedBy'
+  | 'number'
+> & { readonly number: number };
 
 /**
  * Место темы потока в сообществе: ключ группы студентов и ссылка на тему.
@@ -361,6 +368,31 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return this.state.mentorId;
   }
 
+  /** Номер потока в школе; `undefined` — заведён до того, как номер хранят. */
+  number(): number | undefined {
+    return this.state.number;
+  }
+
+  /** Кто запустил поток; `undefined` — не запущен или запущен до поля. */
+  launchedBy(): string | undefined {
+    return this.state.launchedBy;
+  }
+
+  /** Кто завершил поток; `undefined` — не завершён или завершён до поля. */
+  completedBy(): string | undefined {
+    return this.state.completedBy;
+  }
+
+  /** Поток завершён, и архивный тоже. */
+  isFinished(): boolean {
+    return !this.isInProgress();
+  }
+
+  /** Что студент получит на выходе; пусто или не задано — `undefined`. */
+  promisedResult(): string | undefined {
+    return this.state.result?.trim() || undefined;
+  }
+
   /** Принимает ли поток введённое кодовое слово; слова у потока нет — принимает любое. */
   acceptsEnrollmentKey(key?: string): boolean {
     const expected = this.state.enrollmentKey;
@@ -468,6 +500,9 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
       topic,
       topicRemovedAt,
       launchedAt,
+      number,
+      launchedBy,
+      completedBy,
       ...rest
     } = structuredClone(this.state);
     return {
@@ -600,14 +635,16 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   // ── Переходы ──
 
   /**
-   * Запуск: набор → идёт, момент запуска `launchedAt`, событие `launched` —
-   * один раз на поток.
+   * Запуск: набор → идёт, момент запуска `launchedAt` и кто запустил (`by`),
+   * событие `launched` — один раз на поток.
    */
   activate(
+    by: string,
     at: Timestamp,
   ): Result<void, RejectOf<typeof StreamArDef, 'activate'>> {
     return this.transition('activate', at, (draft, emit) => {
       draft.launchedAt = at;
+      draft.launchedBy = by;
       emit(StreamEvents.launched.make({ streamId: this.state.uuid }));
       return ok();
     });
@@ -620,11 +657,13 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    * срока и дня: их читают из состояния.
    */
   complete(
+    by: string,
     at: Timestamp,
     removeAt: Timestamp,
   ): Result<void, RejectOf<typeof StreamArDef, 'complete'>> {
     return this.transition('complete', at, (draft, emit) => {
       draft.completedAt = at;
+      draft.completedBy = by;
       if (draft.topic !== undefined) draft.topic.removeAt = removeAt;
       emit(StreamEvents.completed.make({ streamId: this.state.uuid }));
       return ok();

@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Модуль](getModule.md), [Снимок контента модуля](getModuleSnapshot.md), [Модули](listModules.md)
+- ← Работает с агрегатом: [Модуль](getModule.md), [Снимок контента модуля](getModuleSnapshot.md), [Название модуля](getModuleTitle.md), [Модули](listModules.md)
 
 ## Состав
 

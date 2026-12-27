@@ -34,13 +34,21 @@ const leftInEnrollment = (extra: Partial<StudentState> = {}) =>
   );
 
 describe('StudentAr.reenroll — снова в наборе', () => {
-  it('ушёл → зачислен: enrolledAt — момент повторной записи, причина ухода снята; запись как новая', () => {
+  it('ушёл → зачислен: enrolledAt — момент повторной записи, причина ухода снята, прежний период помнится', () => {
     const ar = leftInEnrollment();
 
     expectOk(ar.reenroll(MODULE, AGAIN));
 
     expect(ar.snapshot()).toEqual(
-      stored('enrolled', { enrolledAt: AGAIN, updatedAt: AGAIN, version: 1 }),
+      stored('enrolled', {
+        enrolledAt: AGAIN,
+        stays: [
+          { from: T0, came: 'unknown', gone: { at: LEFT_AT, by: 'self' } },
+          { from: AGAIN, came: 'self' },
+        ],
+        updatedAt: AGAIN,
+        version: 1,
+      }),
     );
   });
 

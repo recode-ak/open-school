@@ -6,7 +6,7 @@ import {
   test,
 } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { useTempDir } from 'dmg-core/testing';
 import { TempGitRepo } from './git-repo.test-kit';
 
@@ -41,6 +41,7 @@ class ProdRepo extends TempGitRepo {
       writeFileSync(join(bin, name), log(name), { mode: 0o755 });
     }
     this.env.PATH = `${bin}${delimiter}${process.env.PATH}`;
+    this.env.HOME = bin;
 
     mkdirSync(join(work, 'scripts'));
     this.commit('scripts/backup.sh', log('backup'));
@@ -69,6 +70,16 @@ class ProdRepo extends TempGitRepo {
   /** Шаги («команда аргумент»), которые дальше завершаются кодом 1 */
   fail(...steps: string[]): void {
     writeFileSync(this.failures, steps.map((step) => `${step}\n`).join(''));
+  }
+
+  /** Проверка соседей сервера (server-ops) отвечает этим кодом; без вызова её нет */
+  neighbours(code: number): void {
+    const file = join(
+      this.env.HOME ?? '',
+      'server-ops/services/health-check/neighbours.sh',
+    );
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `echo "не работают: сосед"\nexit ${code}\n`);
   }
 
   /** Занятый индекс git: checkout сорвётся, чтение — нет */
@@ -293,6 +304,22 @@ describe('scripts/deploy.sh', () => {
       repo.fail('pm2 save');
       const { code, out } = repo.deploy('0.2.0');
       expect(out).toContain('повтори pm2 save');
+      expect(code).toBe(0);
+    });
+
+    test('соседи работают — список pm2 сохранён', () => {
+      repo.neighbours(0);
+      const { code } = repo.deploy('0.2.0');
+      expect(repo.called().join('\n')).toContain('pm2 save');
+      expect(code).toBe(0);
+    });
+
+    test('сосед не работает — бот запущен, список pm2 не сохранён', () => {
+      repo.neighbours(1);
+      const { code, out } = repo.deploy('0.2.0');
+      expect(out).toContain('не работают: сосед');
+      expect(out).toContain('повтори pm2 save');
+      expect(repo.called().join('\n')).not.toContain('pm2 save');
       expect(code).toBe(0);
     });
 

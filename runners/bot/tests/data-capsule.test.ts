@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
   ConsoleLogger,
   OpenSchoolApp,
+  polisSource,
   TEST_SCHOOL,
   usersSource,
 } from '@o-scl/assembly';
@@ -208,6 +209,7 @@ describe('Капсула 0.5.0: история прогонов Job читает
         mode: 'test',
         dbDir: app.fixtures.dbDir,
         users: usersSource(app.fixtures.dbDir, undefined),
+        openPolis: polisSource(undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },

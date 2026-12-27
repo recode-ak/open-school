@@ -7,7 +7,8 @@
  * UC не нужна. `start()` не объявлен: таймеры Job в одноразовом вызове не
  * нужны, реакции подписываются в конструкторе приложения. Каталог приходит
  * аргументом, негодный — отказ до сборки (`DataDirGuard`). Из окружения — только
- * `USERS_URL`: с ним люди читаются из живого сервиса.
+ * `USERS_URL`: с ним люди читаются из живого сервиса. `POLIS_URL` не
+ * берётся: запись с копии каталога ушла бы в живой polis (D-OS-27).
  *
  * Поверх пакета — три отказа, которых у `dmg-core call` нет: команды «только
  * через бота» (`BotOnlyCommands`), команды `user` при людях в сервисе — они
@@ -18,6 +19,7 @@
 import {
   DataDirGuard,
   OpenSchoolApp,
+  polisSource,
   TEST_SCHOOL,
   usersSource,
 } from '@o-scl/assembly';
@@ -71,6 +73,7 @@ class OpenSchoolCallApp {
       mode: 'development',
       dbDir: dataDir,
       users,
+      openPolis: polisSource(undefined),
       communityGroup: TEST_SCHOOL.communityGroup,
       studentGroup: TEST_SCHOOL.studentGroup,
     });

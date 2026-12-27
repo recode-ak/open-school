@@ -6,7 +6,7 @@ import {
   type StudentAr,
   StudentErrors,
 } from '@o-scl/domain/stream';
-import { err, ok } from 'dmg-core';
+import { type Caller, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type UnitOfWork,
@@ -41,10 +41,12 @@ export class CompleteStudentUc extends UseCaseFromDef<
     { outcome }: Input,
     { student, stream }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
   ) {
     const completed = student.complete(
       outcome,
       stream.view().moduleId,
+      this.subject(caller).uuid,
       this.now(),
     );
     if (!completed.ok) return completed;

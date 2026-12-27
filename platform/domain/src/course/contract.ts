@@ -57,6 +57,8 @@ export {
 export { ModuleErrors } from './module/module.errors';
 export { GetModuleUcDef } from './module/uc/get-module.uc';
 export { GetModuleSnapshotUcDef } from './module/uc/get-module-snapshot.uc';
+/** Кто: `syncStreamPolises` модуля stream. Зачем: имя полиса потока. */
+export { GetModuleTitleUcDef } from './module/uc/get-module-title.uc';
 export { ListModulesUcDef } from './module/uc/list-modules.uc';
 export { StepView } from './step/step.ar';
 export { StepErrors } from './step/step.errors';

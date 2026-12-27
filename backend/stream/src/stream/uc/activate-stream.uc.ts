@@ -6,7 +6,7 @@ import {
   type StreamModuleDef,
   type StudentAr,
 } from '@o-scl/domain/stream';
-import { err, ok } from 'dmg-core';
+import { type Caller, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
   type UnitOfWork,
@@ -45,8 +45,12 @@ export class ActivateStreamUc extends UseCaseFromDef<
     _: Input,
     { stream, students }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
   ) {
-    const launched = new StreamLaunchDcs(stream, students).launch(this.now());
+    const launched = new StreamLaunchDcs(stream, students).launch(
+      this.subject(caller).uuid,
+      this.now(),
+    );
     if (!launched.ok) {
       // Ошибки студентов недостижимы: DCS трогает только зачисленных и без шагов
       const { error } = launched;

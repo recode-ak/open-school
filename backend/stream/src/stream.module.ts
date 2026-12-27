@@ -37,6 +37,7 @@ import { RequestGroupReviewJob } from './group-review/job/request-group-review.j
 import type { GroupSetupRepo } from './group-setup/group-setup.repo';
 import type { GroupSetupPort } from './group-setup/group-setup.types';
 import { CheckStudentGroupJob } from './group-setup/job/check-student-group.job';
+import type { SchoolPolis } from './polis/school-polis.types';
 import { CloseCompletableTaskEr } from './stream/er/close-completable-task.er';
 import { CloseStartDueTaskEr } from './stream/er/close-start-due-task.er';
 import { CreateStreamTopicEr } from './stream/er/create-stream-topic.er';
@@ -46,6 +47,7 @@ import { SyncStartDueTaskEr } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJob } from './stream/job/announce-topic-removals.job';
 import { NoticeStreamStartsJob } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJob } from './stream/job/remove-stream-topics.job';
+import { SyncStreamPolisesJob } from './stream/job/sync-stream-polises.job';
 import { SyncStreamTasksJob } from './stream/job/sync-stream-tasks.job';
 import type { StreamRepo } from './stream/stream.repo';
 import { ActivateStreamUc } from './stream/uc/activate-stream.uc';
@@ -165,6 +167,8 @@ export type StreamDeps = ModuleDeps & {
   readonly groupReviews: GroupReviewRepo;
   readonly streamNumerators: StreamNumeratorRepo;
   readonly streamNumberBase: number;
+  /** Где в polis живут потоки школы; нет — с polis школа не сверяется. */
+  readonly polis?: SchoolPolis | undefined;
   readonly topics: StreamTopicsPort;
   readonly groupSetups: GroupSetupRepo;
   readonly groupSetup: GroupSetupPort;
@@ -289,6 +293,7 @@ export const streamMap = {
     requestGroupReview: RequestGroupReviewJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
+    syncStreamPolises: SyncStreamPolisesJob,
     syncStreamTasks: SyncStreamTasksJob,
     syncStudentTasks: SyncStudentTasksJob,
   },

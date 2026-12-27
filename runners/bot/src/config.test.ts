@@ -134,6 +134,7 @@ describe('loadConfig', () => {
     setValidEnv();
     process.env.NODE_ENV = 'production';
     process.env.USERS_URL = 'http://127.0.0.1:9';
+    process.env.POLIS_URL = 'http://127.0.0.1:9';
 
     const config = loadConfig(process.env);
     expect(config.mode).toBe('production');
@@ -167,7 +168,11 @@ describe('loadConfig', () => {
   });
 });
 
-describe('loadConfig: USERS_URL', () => {
+describe.each([
+  { name: 'USERS_URL', field: 'usersUrl' },
+  { name: 'POLIS_URL', field: 'polisUrl' },
+] as const)('loadConfig: $name', ({ name, field }) => {
+  const URL = 'http://127.0.0.1:4100';
   const base = {
     BOT_TOKEN: 'test-token',
     COMMUNITY_GROUP_URL: 'https://t.me/+comm',
@@ -175,23 +180,25 @@ describe('loadConfig: USERS_URL', () => {
     STUDENT_GROUP_INVITE: 'https://t.me/+stud',
     STUDENT_GROUP_ID: '-2',
   };
-  const USERS_URL = 'http://127.0.0.1:4100';
+  const production = {
+    ...base,
+    NODE_ENV: 'production',
+    USERS_URL: 'http://127.0.0.1:9',
+    POLIS_URL: 'http://127.0.0.1:9',
+  };
 
   test.each([undefined, ''])(
     'production без адреса (%p) — отказ с именем переменной',
     (url) => {
-      expect(() =>
-        loadConfig({ ...base, NODE_ENV: 'production', USERS_URL: url }),
-      ).toThrow('USERS_URL');
+      expect(() => loadConfig({ ...production, [name]: url })).toThrow(name);
     },
   );
 
-  test('адрес читается в usersUrl; вне production не обязателен', () => {
-    const production = { ...base, NODE_ENV: 'production', USERS_URL };
-    expect(loadConfig(production).usersUrl).toBe(USERS_URL);
-
-    const development = { ...base, NODE_ENV: 'development' };
-    expect(loadConfig(development).usersUrl).toBeUndefined();
+  test('адрес читается в своё поле; вне production не обязателен', () => {
+    expect(loadConfig({ ...production, [name]: URL })[field]).toBe(URL);
+    expect(
+      loadConfig({ ...base, NODE_ENV: 'development' })[field],
+    ).toBeUndefined();
   });
 });
 
@@ -290,6 +297,7 @@ describe('списки школы из окружения (ручная пров
       ...base,
       NODE_ENV: 'production',
       USERS_URL: 'http://127.0.0.1:9',
+      POLIS_URL: 'http://127.0.0.1:9',
       SCHOOL_MENTOR_IDS: MENTOR,
       SCHOOL_ORGANIZER_IDS: ORGANIZER,
     });
@@ -321,6 +329,7 @@ describe('dev-аккаунт (DEV_TELEGRAM_ID)', () => {
       ...base,
       NODE_ENV: 'production',
       USERS_URL: 'http://127.0.0.1:9',
+      POLIS_URL: 'http://127.0.0.1:9',
     });
     expect(devTelegramIdOf(config)).toBeUndefined();
   });

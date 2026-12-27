@@ -1,13 +1,16 @@
 import { ReviewCampaignJsonRepo, ReviewJsonRepo } from '@o-scl/be-peer-review';
+import type { SchoolPolis } from '@o-scl/be-stream';
 import { WishJsonRepo } from '@o-scl/be-wish';
 import type { AgentModel } from 'dmg-core/agent/app';
 import { type Clock, InProcEventBus } from 'dmg-core/app';
 import { SettlingBus } from 'dmg-core/testing';
+import type { OpenPolisSource } from 'open-polis/connect';
 import type { UsersSource } from 'open-users/connect';
 import { ConsoleLogger } from '../console-logger';
 import { DATA_FILES } from '../data-layout';
 import { LogLevel } from '../logger';
 import { OpenSchoolApp } from '../open-school-app';
+import { polisSource } from '../polis-source';
 import { TEST_SCHOOL } from '../school';
 import { usersSource } from '../users-source';
 import type { AwaitedBus } from './test-open-school-app.types';
@@ -19,7 +22,8 @@ import type { AwaitedBus } from './test-open-school-app.types';
  * раннера проверяет ими сохранённое, не импортируя реализаций (ARC-08, D-OS-6).
  * Шина — `SettlingBus` над боевой: мир ждёт реакции без пауз; мир бота даёт
  * свои шину и часы (`ports`). Люди — из файла каталога; `ports.users` — другой
- * источник, например молчащий сервис; `ports.model` — модель агента, без неё он
+ * источник, например молчащий сервис; `ports.openPolis` — свои полисы, без него
+ * их нет; `ports.model` — модель агента, без неё он
  * отвечает отказом.
  */
 export class TestOpenSchoolApp {
@@ -33,17 +37,20 @@ export class TestOpenSchoolApp {
   /**
    * `school.mentorIds`/`organizerIds` — списки школы мира: мир задаёт своих,
    * не задевая `TEST_SCHOOL`; не задан список — тестовая школа.
+   * `school.polis` — полис школы; не задан — потоки с polis не сверяются.
    */
   constructor(
     dbDir: string,
     school: {
       readonly mentorIds?: readonly string[];
       readonly organizerIds?: readonly string[];
+      readonly polis?: SchoolPolis;
     } = {},
     ports: {
       readonly eventBus?: AwaitedBus;
       readonly clock?: Clock;
       readonly users?: UsersSource;
+      readonly openPolis?: OpenPolisSource;
       readonly model?: AgentModel;
     } = {},
   ) {
@@ -57,6 +64,7 @@ export class TestOpenSchoolApp {
         mode: 'test',
         dbDir,
         users: ports.users ?? usersSource(dbDir, undefined),
+        openPolis: ports.openPolis ?? polisSource(undefined),
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },
@@ -68,6 +76,7 @@ export class TestOpenSchoolApp {
         school: {
           mentors: school.mentorIds ?? TEST_SCHOOL.mentors,
           organizers: school.organizerIds ?? TEST_SCHOOL.organizers,
+          ...(school.polis ? { polis: school.polis } : {}),
         },
       },
     );

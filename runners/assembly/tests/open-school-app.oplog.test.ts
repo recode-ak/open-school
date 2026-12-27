@@ -12,6 +12,7 @@ import type { OperationRecord } from 'dmg-core/app';
 import { TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
+import { polisSource } from '../src/polis-source';
 import { usersSource } from '../src/users-source';
 import { OplogFiles } from './oplog-files';
 import { SettlingApps } from './settling-apps';
@@ -68,6 +69,7 @@ const env = (dbDir: string): OpenSchoolAppEnv => ({
   mode: 'test',
   dbDir,
   users: usersSource(dbDir, undefined),
+  openPolis: polisSource(undefined),
   communityGroup: { id: 1, url: 'https://t.me/test-comm' },
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
 });
