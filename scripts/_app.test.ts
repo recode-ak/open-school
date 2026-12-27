@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
+import { ListPolisesUcDef, PolisModuleDef } from '@o-scl/domain/polis/contract';
 import {
   GetQuestionnairesByUserUcDef,
   QuestionnaireModuleDef,
@@ -37,6 +38,7 @@ const create = async (files: Readonly<Record<string, unknown>>) => {
 describe('ScriptApp.create', () => {
   afterEach(() => {
     delete process.env.USERS_URL;
+    delete process.env.POLIS_URL;
   });
 
   test('модератор — приложение работает от его имени', async () => {
@@ -88,6 +90,15 @@ describe('ScriptApp.create', () => {
     await expect(create({ [MEMBERS]: [MODERATOR] })).rejects.toThrow(
       'SERVICE_UNAVAILABLE',
     );
+  });
+
+  test('POLIS_URL не берётся: скрипт не пишет в живой polis', async () => {
+    process.env.POLIS_URL = 'http://127.0.0.1:9';
+    const app = await create({ [PEOPLE]: [NUR], [MEMBERS]: [MODERATOR] });
+
+    const res = await app.run(PolisModuleDef, ListPolisesUcDef, {});
+
+    expect(res).toMatchObject({ ok: true, value: [] });
   });
 
   test('человека нет — отказ', async () => {

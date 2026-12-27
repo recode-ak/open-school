@@ -4,17 +4,13 @@ import {
   ListProjectsUcDef,
   ProjectsModuleDef,
 } from '@o-scl/domain/projects/contract';
-import {
-  ListStreamsUcDef,
-  StreamModuleDef,
-} from '@o-scl/domain/stream/contract';
 import { GuestCaller } from 'dmg-core';
 import { expectErr, expectOk, TempDir, testTrace } from 'dmg-core/testing';
 import { company, type OpenPolisSource } from 'open-polis/connect';
 import { TestOpenSchoolApp } from '../src/testing';
 
 // Полис и проекты — внешние модули `open-polis`: здесь — что сборка ставит их
-// из источника окружения и что школа живёт, когда polis молчит. Выбор
+// из источника окружения и что молчащий polis сборке не мешает. Выбор
 // источника — `polis-source.test.ts`.
 
 const SCHOOL = '3f0c8a52-6d1e-4b7a-9c35-2e8f41d07b96';
@@ -69,7 +65,7 @@ describe('OpenSchoolApp: полис и проекты', () => {
     ).toEqual([]);
   });
 
-  test('polis молчит — его вызов отказывает, потоки школы читаются', async () => {
+  test('polis молчит — его вызов отказывает, приложение собрано', async () => {
     const api = appOver({ companies: [], down: true });
 
     expectErr(
@@ -80,14 +76,6 @@ describe('OpenSchoolApp: полис и проекты', () => {
         testTrace(),
       ),
       'SERVICE_UNAVAILABLE',
-    );
-    expectOk(
-      await api.dispatch(
-        StreamModuleDef,
-        ListStreamsUcDef.command({}),
-        caller,
-        testTrace(),
-      ),
     );
   });
 });

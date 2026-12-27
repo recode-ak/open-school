@@ -157,6 +157,22 @@ describe('фабрика ручного вызова: call-app', () => {
     expect(res).toMatchObject({ ok: true, value: { name: 'Новое Имя' } });
   });
 
+  test('POLIS_URL не берётся: каталог — копия, а polis живой', async () => {
+    process.env.POLIS_URL = 'http://127.0.0.1:9';
+    try {
+      const app = await open();
+      const res = await app.api.dispatchByName(
+        'polis',
+        { uc: 'listPolises', input: {} },
+        new GuestCaller(),
+        trace(),
+      );
+      expect(res).toMatchObject({ ok: true, value: [] });
+    } finally {
+      delete process.env.POLIS_URL;
+    }
+  });
+
   test('resolve известного uuid — ok с пользователем', async () => {
     const app = await open();
     const res = await app.callers.resolve(MENTOR, trace());

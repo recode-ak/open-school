@@ -25,6 +25,8 @@
 
 **Откуда люди.** `dmg-core call`, скрипты от имени модератора, `data:audit`, предпросмотры и рассылка берут людей там же, где бот: по `USERS_URL` из окружения — из сервиса `open-users`, без него — из файла `DB_DIR`. Копию бота они не читают и не пишут. `bun run` сам грузит `.env`, но не `.env.production`: на проде — `bun --env-file=.env.production run …`.
 
+**Полисов скрипты не видят.** `dmg-core call` и скрипты собирают `polis` и `projects` в памяти и `POLIS_URL` не берут (D-OS-27): пустой ответ `polis.listPolises` не значит, что в polis пусто.
+
 - `bun run backup` (= `bash scripts/backup.sh <причина>`) — **системный** бэкап в `data/backup/` (ротация, offsite; server-ops). `bun run backup:adhoc <причина> <путь...>` (или `--courses`) — ручная копия «на всякий случай» в `data/backup-adhoc/`: в ротацию и offsite не попадает.
 - Точечные операции — скрипты `scripts/` (`distribute-lesson.ts`, `distribute-mentor.ts`, `update-stream-snapshot.ts`, `list-lessons.ts`), а не ручная правка JSON.
   - `update-stream-snapshot.ts` — привести идущий поток к текущей версии модуля через UC `stream` (предпросмотр → подтверждение → применение, `--dry-run` — только предпросмотр); перед применением на живых данных — остановить бота и `bun run backup`.
