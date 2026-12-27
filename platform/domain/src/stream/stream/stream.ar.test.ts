@@ -114,7 +114,6 @@ describe('StreamAr.activate', () => {
     expect(ar.isLaunchedAt(T1)).toBe(true);
     expect(ar.isLaunchedAt(T1 + 1)).toBe(false);
     expect(ar.view()).not.toHaveProperty('launchedAt');
-    expect(ar.view()).not.toHaveProperty('launchedBy');
     expect(ar.pullEvents()).toEqual([
       StreamEvents.launched.make({ streamId: STREAM }),
     ]);
@@ -893,7 +892,6 @@ describe('StreamAr.markTopicRemoved — тему удалил бот', () => {
   it('живая тема: removed, topic стирается, topicRemovedAt = at, событие topicRemoved', () => {
     const ar = restore('completed', {
       completedAt: T1,
-      completedBy: MENTOR,
       ...live(REMOVE_AT),
     });
 

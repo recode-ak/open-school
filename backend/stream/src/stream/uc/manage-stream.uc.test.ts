@@ -8,6 +8,7 @@ import { CompleteStreamUc } from './complete-stream.uc';
 import {
   makeEnv,
   mentor,
+  moderator,
   otherMentor,
   REQ,
   STREAM,
@@ -69,15 +70,15 @@ describe.each([
 });
 
 describe('ActivateStreamUc', () => {
-  it('enrollment → active, запись сохранена', async () => {
+  it('enrollment → active, запись сохранена: запустил модератор — он и записан', async () => {
     env.streams.seed(state('enrollment'));
 
-    expectOk(await activate().handle(input, mentor, REQ));
+    expectOk(await activate().handle(input, moderator, REQ));
 
     expect(statusOf()).toBe('active');
     expect(env.streams.saved).toHaveLength(1);
     expect(env.streams.saved[0]).toMatchObject({
-      launchedBy: mentor.subject().uuid,
+      launchedBy: moderator.subject().uuid,
     });
   });
 
@@ -118,13 +119,13 @@ describe('CompleteStreamUc — тема потока', () => {
     env.streams.seed(state('active', { topic: { handle: HANDLE } })),
   );
 
-  it('тема жива: completedAt — сейчас, topic.removeAt — начало дня школы через topicLifetimeDays', async () => {
-    expectOk(await complete().handle(input, mentor, REQ));
+  it('завершил модератор — он и записан; тема жива: completedAt — сейчас, topic.removeAt — начало дня школы через topicLifetimeDays', async () => {
+    expectOk(await complete().handle(input, moderator, REQ));
 
     expect(env.streams.restoredOrThrow(STREAM).snapshot()).toMatchObject({
       status: 'completed',
       completedAt: T0,
-      completedBy: mentor.subject().uuid,
+      completedBy: moderator.subject().uuid,
       topic: { handle: HANDLE, removeAt: REMOVE_AT },
     });
   });

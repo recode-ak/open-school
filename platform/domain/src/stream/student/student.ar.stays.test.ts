@@ -70,7 +70,7 @@ describe('StudentAr: периоды участия', () => {
     expect(ar.stays()).toEqual([{ from: T0, came: 'self' }]);
   });
 
-  it('уход и новая запись в набор — два периода', () => {
+  it('уход, новая запись в набор и снова уход — два периода, у каждого свой конец', () => {
     const ar = expectOk(
       StudentAr.create({ ...input, entry: 'enrollment' }, T0),
     );
@@ -80,6 +80,20 @@ describe('StudentAr: периоды участия', () => {
       { from: T0, came: 'self', gone: { at: LATER, by: 'self' } },
       { from: LAST, came: 'self' },
     ]);
+    expectOk(ar.drop(LAST + DAY));
+    expect(ar.stays()).toEqual([
+      { from: T0, came: 'self', gone: { at: LATER, by: 'self' } },
+      { from: LAST, came: 'self', gone: { at: LAST + DAY, by: 'self' } },
+    ]);
+  });
+
+  it('ушёл в наборе, запуск выдал шаг позже — конец участия остаётся днём ухода', () => {
+    const ar = expectOk(
+      StudentAr.create({ ...input, entry: 'enrollment' }, T0),
+    );
+    expectOk(ar.drop(LATER));
+    expectOk(ar.issueStep(STEP_1, LAST));
+    expect(ar.endedAt()).toBe(LATER);
   });
 
   it('возврат ментором — новый период, прежний цел', () => {
@@ -151,6 +165,15 @@ describe('StudentAr: периоды прежних записей', () => {
       },
     ],
     [
+      'занятие закрыл и прежний исход — уход последний',
+      {
+        studySessions: [
+          closedSession(T0, T1, 'record_closed'),
+          closedSession(LATER - 60_000, LATER, 'record_closed'),
+        ],
+      },
+    ],
+    [
       'день помнит пауза, кончившаяся уходом',
       {
         pauses: [
@@ -189,7 +212,8 @@ describe('StudentAr: периоды прежних записей', () => {
       past('abandoned', {
         activeSince: LATER,
         updatedAt: LAST,
-        studySessions: [closedSession(T0, T1, 'record_closed')],
+        // Занятие закрыто в самый миг возврата — тоже от прошлого ухода.
+        studySessions: [closedSession(T0, LATER, 'record_closed')],
       }),
     ).toEqual([
       { from: T0, came: 'unknown', gone: { at: LAST, by: 'unknown' } },

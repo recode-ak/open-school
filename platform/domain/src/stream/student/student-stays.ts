@@ -40,7 +40,8 @@ export class StudentStays {
   /**
    * День ухода прежней записи: запомненный просьбой вернуться, иначе — концом
    * паузы или занятия, которые закрыл уход, иначе — последняя перемена записи.
-   * Следы до последнего возврата (`activeSince`) — от прошлого ухода.
+   * Следы не позже последнего возврата (`activeSince`) — от прошлого ухода.
+   * Занятие закрывает и исход, поэтому уход — последняя из отметок.
    */
   private restoredLeftAt(): Timestamp {
     const { returnRequest, pauses, studySessions, updatedAt } = this.state;
@@ -55,7 +56,7 @@ export class StudentStays {
         marks.push(endedAt);
       }
     }
-    const own = marks.filter((at) => at >= since);
+    const own = marks.filter((at) => at > since);
     return own.length === 0 ? updatedAt : Math.max(...own);
   }
 }
