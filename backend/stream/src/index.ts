@@ -7,6 +7,16 @@ export type {
 } from './group-setup/group-setup.types';
 export * from './infra';
 export type { SchoolPolis } from './polis/school-polis.types';
+// Кто: перенос прошлых потоков (`scripts/polis-past.ts`). Зачем: разовая команда, в домене ей не место; уборка — D-DEBT-64.
+export { PastStreams } from './polis-past/past-streams';
+export type {
+  PastDay,
+  PastIds,
+  PastNow,
+  PastPlan,
+  PastStep,
+  PastStreamAbout,
+} from './polis-past/polis-past.types';
 // DMG: модуль stream
 export * from './stream.module';
 export { StreamTopicsFake } from './topics/stream-topics.fake';

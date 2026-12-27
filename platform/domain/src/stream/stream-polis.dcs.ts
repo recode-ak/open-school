@@ -1,4 +1,3 @@
-import { PolisText } from './stream/polis-text';
 import type { StreamAr } from './stream/stream.ar';
 import type {
   StreamPolisDiff,
@@ -8,11 +7,8 @@ import type {
   StreamPolisStep,
 } from './stream-polis.types';
 import { StreamPolisPerson } from './stream-polis-person';
+import { StreamPolisResult } from './stream-polis-result';
 import type { StudentAr } from './student/student.ar';
-
-const DEFAULT_RESULT = 'Поток завершён, исходы поставлены';
-/** Предел результата проекта в polis: длиннее он не примет. */
-const RESULT_LIMIT = 4000;
 
 /** Поток школы, как его сравнивают с polis. */
 type Source = {
@@ -234,8 +230,7 @@ export class StreamPolisDcs {
   }
 
   private result(): string {
-    const result = this.source.stream.promisedResult() ?? '';
-    return new PolisText(result).block(RESULT_LIMIT) || DEFAULT_RESULT;
+    return new StreamPolisResult(this.source.stream).text();
   }
 
   /** Люди потока: и записанные в школе, и известные только polis. */

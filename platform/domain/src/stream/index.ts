@@ -82,6 +82,7 @@ export type {
   StreamPolisNow,
   StreamPolisStep,
 } from './stream-polis.types';
+export * from './stream-polis-result';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
