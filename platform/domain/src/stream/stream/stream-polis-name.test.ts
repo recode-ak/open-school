@@ -10,7 +10,7 @@ describe('StreamPolisName', () => {
   });
 
   it('лишние пробелы и переносы в названии модуля в имя не попадают', () => {
-    expect(name('  Ввод/вывод \n в JS ', 12)).toBe(
+    expect(name('  Ввод/вывод \n\t в\u2028JS ', 12)).toBe(
       'u7-school/Ввод/вывод в JS - 12',
     );
   });
@@ -19,5 +19,8 @@ describe('StreamPolisName', () => {
     const long = name('я'.repeat(600), 104);
     expect(long).toHaveLength(500);
     expect(long.endsWith('я… - 104')).toBe(true);
+    expect(name(`${'я'.repeat(484)}😀${'я'.repeat(9)}`)).toBe(
+      `u7-school/${'я'.repeat(484)}… - 7`,
+    );
   });
 });

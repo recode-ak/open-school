@@ -1,3 +1,5 @@
+import { PolisText } from './polis-text';
+
 /** Предел имени в polis: длиннее он не примет. */
 const NAME_LIMIT = 500;
 
@@ -17,9 +19,6 @@ export class StreamPolisName {
     const head = `${this.school}/`;
     const tail = ` - ${this.number}`;
     const room = NAME_LIMIT - head.length - tail.length;
-    const module = this.moduleTitle.replace(/\s+/g, ' ').trim();
-    const fitted =
-      module.length > room ? `${module.slice(0, room - 1)}…` : module;
-    return `${head}${fitted}${tail}`;
+    return `${head}${new PolisText(this.moduleTitle).line(room)}${tail}`;
   }
 }

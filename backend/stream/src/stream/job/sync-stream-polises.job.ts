@@ -98,11 +98,12 @@ export class SyncStreamPolisesJob extends JobFromDef<
         this.watch.silent(at);
         return { processed, failed: failed + 1 };
       }
-      this.watch.answered();
       if (outcome === 'same') this.watch.settle(stream, at);
       if (outcome === 'moved') processed++;
       if (outcome === 'refused') failed++;
     }
+    // Не после каждого потока: чтения бывают живы, когда запись молчит.
+    if (due.length > 0) this.watch.answered();
     return { processed, failed };
   }
 

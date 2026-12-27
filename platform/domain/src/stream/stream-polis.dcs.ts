@@ -1,3 +1,4 @@
+import { PolisText } from './stream/polis-text';
 import type { StreamAr } from './stream/stream.ar';
 import type {
   StreamPolisDiff,
@@ -25,8 +26,9 @@ type Source = {
 /**
  * Чем поток школы отличается от своего полиса: шаги, которые это исправят, и
  * расхождения, которые шагом не закрыть. Школа ведёт поток, polis — его запись:
- * сделанное в школе досылается, сделанное в самом polis не отменяется (кроме
- * исхода — его ставит школа). Шаги выполняются по порядку до первого отказа:
+ * сделанное в школе досылается, сделанное в самом polis не отменяется. Кроме
+ * исхода и набора — ими распоряжается школа: закрытый в polis набор откроется
+ * снова, потому что неотличим от заведения, оборванного до его открытия. Шаги выполняются по порядку до первого отказа:
  * оборванное досылает следующее сравнение, а у сошедшегося потока шагов нет.
  */
 export class StreamPolisDcs {
@@ -69,10 +71,14 @@ export class StreamPolisDcs {
     return { steps: this.steps, gaps: this.gaps };
   }
 
-  /** Запущен или завершён, а кем — школа не помнит: заводит команда переноса. */
+  /**
+   * Школа не помнит, кто запустил или завершил, либо периодов участия. Такой
+   * поток заводит команда переноса: прошлые дни называют сразу при заведении.
+   */
   private isPast(): boolean {
-    const { stream } = this.source;
+    const { stream, students } = this.source;
     return (
+      students.some((it) => it.stays().some((s) => s.came === 'unknown')) ||
       (stream.isConducted() && stream.launchedBy() === undefined) ||
       (stream.isFinished() && stream.completedBy() === undefined)
     );
@@ -228,10 +234,8 @@ export class StreamPolisDcs {
   }
 
   private result(): string {
-    const result = this.source.stream.promisedResult() ?? DEFAULT_RESULT;
-    return result.length > RESULT_LIMIT
-      ? `${result.slice(0, RESULT_LIMIT - 1)}…`
-      : result;
+    const result = this.source.stream.promisedResult() ?? '';
+    return new PolisText(result).block(RESULT_LIMIT) || DEFAULT_RESULT;
   }
 
   /** Люди потока: и записанные в школе, и известные только polis. */

@@ -337,6 +337,37 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(await inPolis()).toEqual(PASSED);
   });
 
+  test('обрыв на каждом шаге: следующие прогоны досылают всё', async () => {
+    const school = new School();
+    source.down = true;
+    await live(school, async () => {});
+    // После `alive` обращений — молчание. Заведённый поток — это три чтения и
+    // один шаг за прогон: обрыв приходится на каждый шаг по очереди.
+    let alive = 0;
+    Object.defineProperty(source, 'down', { get: () => alive-- <= 0 });
+    let runs = 0;
+    do {
+      runs++;
+      alive = Math.min(runs, 4);
+      await sync();
+    } while (alive < 0);
+    expect(runs).toBeGreaterThan(12);
+
+    alive = Number.POSITIVE_INFINITY;
+    expect(await sync()).toEqual(NOTHING);
+    const { people, ...rest } = await inPolis();
+    const { people: passed, ...known } = PASSED;
+    expect(rest).toEqual(known);
+    // Опоздавшего к закрытому набору добавляет приложение: `joined` → `added`.
+    const days = (all: typeof people) =>
+      Object.entries(all).map(([name, { periods, outcome }]) => [
+        name,
+        outcome,
+        periods.map(([, ...rest]) => rest),
+      ]);
+    expect(days(people)).toEqual(days(passed as typeof people));
+  });
+
   test('новый поток: набор открыт, ведёт ментор', async () => {
     await new School().create();
     await sync();

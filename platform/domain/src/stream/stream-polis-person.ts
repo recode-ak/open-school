@@ -71,6 +71,9 @@ export class StreamPolisPerson {
     const foreign = periods.filter(({ periodId }) => !own.has(periodId));
     if (foreign.length > 0) kinds.add('foreign_period');
     const isTaken = foreign.some(({ gone }) => gone === undefined);
+    const lastGone = periods
+      .map(({ gone }) => gone && (gone.happened?.day ?? this.day(gone.at)))
+      .reduce((last = '', day = '') => (day > last ? day : last), '');
 
     for (const stay of this.stays) {
       const period = known.get(stay.periodId);
@@ -83,8 +86,15 @@ export class StreamPolisPerson {
           kinds.add('became_member');
           continue;
         }
-        // Идёт чужой период: второй рядом polis не откроет
+        // Идёт чужой период: второй рядом polis не откроет.
         if (isTaken) continue;
+        // Прошлое ещё не внесено: после нового периода polis его не примет.
+        if (kinds.has('past_period')) continue;
+        // В polis участие закончили позже этого прихода: пересечения он не примет.
+        if (lastGone !== undefined && this.day(stay.from) < lastGone) {
+          kinds.add('gone_in_polis');
+          continue;
+        }
         const step = this.come(stay, isEnrollmentOpen, mentorId);
         moves.push({ at: stay.from, step });
       }

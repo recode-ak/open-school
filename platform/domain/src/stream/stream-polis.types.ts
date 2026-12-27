@@ -71,7 +71,8 @@ export type StreamPolisStep =
  *   стала помнить периоды и авторов: пишет команда переноса;
  * - `foreign_participant`, `foreign_period`, `foreign_outcome` — есть в polis,
  *   нет в школе;
- * - `gone_in_polis` — в школе учится, в polis участие закончено;
+ * - `gone_in_polis` — в школе учится, в polis участие закончено, или закончено
+ *   позже, чем человек вернулся в школе;
  * - `became_member` — в polis принят в члены, участником его не завести;
  * - `closed_in_polis` — полис или проект закрыт, а поток в школе не завершён.
  */

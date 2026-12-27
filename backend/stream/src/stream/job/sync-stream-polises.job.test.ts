@@ -216,6 +216,48 @@ describe('SyncStreamPolisesJob', () => {
     await run();
     await run();
     expect(logged('warn')).toHaveLength(1);
+
+    // Новое молчание отсчитывается заново.
+    refusals.set('getPolis', SILENT);
+    await run();
+    expect(logged('error')).toHaveLength(1);
+  });
+
+  it('чтения идут, а запись молчит: сошедшийся сосед молчания не прячет', async () => {
+    seedOne();
+    await run();
+    seedTwo();
+    refusals.set('foundPolis', SILENT);
+    await run();
+    env.ctx.setNow(T0 + 30 * MINUTE);
+    await run();
+    expect(logged('error')).toHaveLength(1);
+  });
+
+  it('людей polis не прочесть — это отказ, а не пустой поток', async () => {
+    seedOne();
+    await run();
+    const before = written().length;
+    refusals.set('getParticipants', DENIED);
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    expect(written()).toHaveLength(before);
+  });
+
+  it('идущий поток читается каждый прогон; завершённый с отказом — тоже', async () => {
+    seedOne();
+    await run();
+    await run();
+    const reads = polis.received.length;
+    await run();
+    expect(polis.received.length).toBeGreaterThan(reads);
+
+    env.streams.seed(state('completed', { uuid: B, number: 8 }));
+    refusals.set('getPolis', DENIED);
+    await run();
+    const refused = polis.received.length;
+    await run();
+    expect(polis.received).toHaveLength(refused + 2);
   });
 
   it('поток без номера не заводится, соседний — заводится', async () => {
