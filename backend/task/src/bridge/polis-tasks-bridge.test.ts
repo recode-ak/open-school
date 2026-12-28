@@ -21,6 +21,7 @@ import {
   type TaskEnv,
 } from '../task.fixture';
 import { createTaskModule } from '../task.module';
+import { PolisTasksBridge } from './polis-tasks-bridge';
 
 // МОСТ ДО ФАЗЫ 3: прежние команды видов «Потоков» пишут прямо в polis. Своей
 // записи нет, polis молчит — отказ. Вместе с мостом уйдёт и этот файл.
@@ -146,5 +147,10 @@ describe('мост — общее', () => {
     expectOk(await send(SyncTasksUcDef.command({ kind: REQUEST, items: [] })));
 
     expect(env.taskTurns.taken).toEqual(['tasks', 'tasks', 'tasks']);
+  });
+
+  it('боевой запуск с мостом — отказ сразу', () => {
+    expect(() => PolisTasksBridge.guard('production')).toThrow('D-DEBT-69');
+    expect(() => PolisTasksBridge.guard('development')).not.toThrow();
   });
 });

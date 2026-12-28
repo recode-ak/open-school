@@ -3,6 +3,7 @@ export type {
   TopicFailure,
   TopicOutcome,
 } from '@o-scl/be-stream';
+export { PolisTasksBridge } from '@o-scl/be-task';
 export type { AgentTokens } from './agent/agent-usage.types';
 export { DeepSeekModel } from './agent/deepseek-model';
 export { DeepSeekPrice } from './agent/deepseek-price';

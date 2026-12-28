@@ -9,6 +9,7 @@ import {
   type Logger,
   LogLevel,
   OpenSchoolApp,
+  PolisTasksBridge,
   polisSource,
   setGlobalLogger,
   TEST_SCHOOL,
@@ -181,6 +182,9 @@ const app = new OpenSchoolApp(
     ...(devMode?.clock ? { clock: devMode.clock } : {}),
   },
 );
+// Временно (D-DEBT-69): пока дела «Потоков» идут через мост, боевой запуск — отказ.
+// После своих проверок запуска и сборки, до сети и заданий.
+PolisTasksBridge.guard(config.mode);
 if (
   config.mode === 'production' &&
   (config.schoolMentors || config.schoolOrganizers)
