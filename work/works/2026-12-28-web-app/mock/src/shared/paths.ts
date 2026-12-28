@@ -48,7 +48,7 @@ export const concepts: readonly ConceptInfo[] = [
       {
         title: 'Кто пропал',
         who: 'Алексей',
-        hint: 'Ведёт поток. Кто ждёт ответа, кто молчит, у кого пауза — и карточка каждого.',
+        hint: 'Ведёт поток. Кто ждёт ответа, кто без занятий, у кого пауза — и карточка каждого.',
         start: { personId: 'aleksey', screen: 'now' },
       },
       {
@@ -72,7 +72,7 @@ export const concepts: readonly ConceptInfo[] = [
       {
         title: 'Как у меня идёт',
         who: 'Марина',
-        hint: 'Учёба на паузе. Посмотреть свой ход и продлить паузу.',
+        hint: 'Учёба на паузе. Посмотреть свой прогресс и продлить паузу.',
         start: { personId: 'marina', screen: 'now' },
       },
       {

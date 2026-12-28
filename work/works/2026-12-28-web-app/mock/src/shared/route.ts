@@ -14,6 +14,7 @@ const SCREENS = [
   'student',
   'progress',
   'pause',
+  'leave',
   // Школа, открытая всем
   'course',
   'read',

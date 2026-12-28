@@ -1,4 +1,4 @@
-/** Поток глазами ментора: кто ждёт, кто молчит, кто на паузе, кто занимается. */
+/** Поток глазами ментора: кто ждёт, кто без занятий, кто на паузе, кто занимается. */
 import type {
   EnrollmentRequest,
   LeftDetails,
@@ -11,7 +11,7 @@ import { pauseNow } from './pause.ts';
 import { dayOf, dayTitle, dayWords } from './time.ts';
 import { days } from './words.ts';
 
-/** С четвёртого дня без занятий человек молчит, раньше — просто темп ниже. */
+/** С четвёртого дня считаем дни без занятий, раньше — просто темп ниже. */
 export const SILENT_FROM = 4;
 
 // --- Что с человеком ---
@@ -33,6 +33,7 @@ export const outcomeTitles: Readonly<Record<ModuleOutcome, string>> = {
   unfinished: 'Не пройден',
 };
 
+/** Одно и то же видят сам человек, ментор, одногруппник и гость: D-OS-10. */
 export const signOf = (record: StudentRecord): Sign => {
   if (record.left)
     return { kind: 'left', at: Date.parse(record.left.at), cause: record.left.cause };
@@ -49,18 +50,6 @@ export const signOf = (record: StudentRecord): Sign => {
   if (record.idle && record.idle.days >= SILENT_FROM)
     return { kind: 'silent', days: record.idle.days };
   if (record.standing === 'lagging') return { kind: 'slow' };
-  return record.lastStudiedAt === null
-    ? { kind: 'not-started' }
-    : { kind: 'studied', at: Date.parse(record.lastStudiedAt) };
-};
-
-/**
- * То же для всех, кроме ментора: без сравнения с группой и без счёта
- * пропущенных дней — только когда было занятие.
- */
-export const openSignOf = (record: StudentRecord): Sign => {
-  const sign = signOf(record);
-  if (sign.kind !== 'silent' && sign.kind !== 'slow') return sign;
   return record.lastStudiedAt === null
     ? { kind: 'not-started' }
     : { kind: 'studied', at: Date.parse(record.lastStudiedAt) };
@@ -86,10 +75,8 @@ export const signText = (sign: Sign, now: number, timeZone: string): string => {
     case 'left': {
       const day = dayTitle(dayOf(sign.at, timeZone));
       return sign.cause === 'inactivity'
-        ? `Без занятий, запись закрыта ${day}`
-        : sign.cause === 'voluntary'
-          ? `Уход по своему решению ${day}`
-          : `Запись закрыта ментором ${day}`;
+        ? `Запись «перестал учиться» ${day}`
+        : `Уход по своему решению ${day}`;
     }
     case 'outcome':
       return `Модуль ${outcomeTitles[sign.outcome].toLowerCase()}`;
@@ -180,12 +167,12 @@ export const streamGroups = (streamId: string, data: StreamData): StreamGroups =
 
 const people = ['', 'один', 'двое', 'трое', 'четверо', 'пятеро', 'шестеро', 'семеро'];
 
-/** «Трое ждут тебя, один молчит» — ответ на «кто пропал» до списка. */
+/** «Трое ждут тебя, один без занятий» — ответ на «кто пропал» до списка. */
 export const headline = (waiting: number, silent: number): string => {
   const who = (n: number) => people[n] ?? String(n);
   const parts = [
     waiting > 0 ? `${who(waiting)} ${waiting === 1 ? 'ждёт' : 'ждут'} тебя` : null,
-    silent > 0 ? `${who(silent)} ${silent === 1 ? 'молчит' : 'молчат'}` : null,
+    silent > 0 ? `${who(silent)} без занятий` : null,
   ].filter((part) => part !== null);
   const line = parts.join(', ') || 'никто не пропал';
   return line.charAt(0).toUpperCase() + line.slice(1);

@@ -3,7 +3,7 @@
   import type { ModuleInfo, Person, Stream } from '../../data/mock.types.ts';
   import { hrefTo } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
-  import { openSignOf, signText } from '../shared/stream.ts';
+  import { signOf, signText } from '../shared/stream.ts';
   import { dayTitle } from '../shared/time.ts';
   import { lessons, projects, unbroken } from '../shared/words.ts';
   import Action from './Action.svelte';
@@ -58,7 +58,7 @@
       <div>
         <dt>Твоя учёба</dt>
         <dd>
-          {signText(openSignOf(mine), school.now, person.timeZone)}
+          {signText(signOf(mine), school.now, person.timeZone)}
           <span class="text-muted">{school.streamOf(mine).title}</span>
         </dd>
       </div>

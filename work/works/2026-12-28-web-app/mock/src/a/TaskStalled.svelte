@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Своя задача студента: вернуться к учёбе или честно взять паузу. */
+  /** Своя задача студента: вернуться к учёбе, взять паузу или уйти. */
   import type { Task } from '../../data/mock.types.ts';
   import { hrefTo } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
@@ -14,11 +14,15 @@
 
 {#if record?.idle}
   <p class="mt-4 max-w-2xl text-xl lg:mt-8 lg:text-2xl">
-    Без занятий: {days(record.idle.days)}. Не до учёбы — возьми паузу, и срок
-    остановится. Иначе {dayTitle(record.idle.lapsesOn)} запись закроется.
+    Без занятий: {days(record.idle.days)}. Если сейчас не до учёбы, можно взять паузу:
+    её дни не считаются. Не начнёшь занятие — {dayTitle(record.idle.lapsesOn)}
+    запишем, что ты перестал учиться.
   </p>
 {/if}
 <div class="a-action a-dock">
   <Action class="max-lg:w-full" href={hrefTo({ screen: 'now' })}>К учёбе</Action>
-  <a class="a-quiet" href={hrefTo({ screen: 'pause' })}>Взять паузу</a>
+  <div class="flex w-full flex-wrap justify-center gap-x-3 lg:w-auto">
+    <a class="a-quiet w-auto!" href={hrefTo({ screen: 'pause' })}>Взять паузу</a>
+    <a class="a-quiet w-auto!" href={hrefTo({ screen: 'leave' })}>Покинуть учёбу</a>
+  </div>
 </div>

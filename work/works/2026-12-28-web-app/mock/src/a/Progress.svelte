@@ -1,10 +1,10 @@
 <script lang="ts">
-  /** Свой ход: сколько пройдено, где сейчас, занятия лентой. Без оценок и мест. */
+  /** Свой прогресс: сколько пройдено, где сейчас, занятия лентой. Без оценок и мест. */
   import type { Person, StudentRecord } from '../../data/mock.types.ts';
   import { progressOf } from '../shared/facts.ts';
   import { hrefTo, router } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
-  import { openSignOf, signText } from '../shared/stream.ts';
+  import { signOf, signText } from '../shared/stream.ts';
   import { dayOf, dayTitle } from '../shared/time.ts';
   import { projects } from '../shared/words.ts';
   import Back from './Back.svelte';
@@ -22,7 +22,7 @@
   );
 </script>
 
-<svelte:head><title>Мой ход — Макет школы</title></svelte:head>
+<svelte:head><title>Мой прогресс — Макет школы</title></svelte:head>
 
 <div class="px-(--page) pt-3 pb-12 lg:pt-6 lg:pb-24">
   <Back to={{ screen: 'now' }} title="Сейчас" />
@@ -87,7 +87,7 @@
           <div>
             <dt>{school.streamOf(other).title}</dt>
             <dd>
-              {signText(openSignOf(other), school.now, person.timeZone)}
+              {signText(signOf(other), school.now, person.timeZone)}
               {#if other.outcome}
                 <span class="text-muted">
                   {dayTitle(dayOf(Date.parse(other.outcome.at), person.timeZone))}

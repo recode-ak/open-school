@@ -122,7 +122,7 @@
           bind:checked={school.partMissing}
         >
           {#snippet children({ checked })}
-            {@render item('Ход не получен', hasPart ? null : 'в потоке и карточке')}
+            {@render item('Прогресс не получен', hasPart ? null : 'в потоке и карточке')}
             {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
           {/snippet}
         </DropdownMenu.CheckboxItem>
