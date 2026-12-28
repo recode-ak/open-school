@@ -230,10 +230,10 @@ export class EnrollStudentUc extends UseCaseFromDef<
     }
     const done = await act.perform(
       { stream, student, polis: polis.value },
+      uow,
       { attempt: record, admit },
     );
     if (!done.ok) return done;
-    uow.register(student, this.resolve.students);
     return ok({ outcome: 'enrolled', studentId });
   }
 

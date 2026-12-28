@@ -268,6 +268,69 @@ describe('разбор потока', () => {
     expect(published()).toEqual([]);
   });
 
+  describe('polis отказывает без конца — ошибка одна на отказ, попытки идут', () => {
+    const { NOT_FOUND } = PolisErrors;
+    /** Прогоны одного процесса, каждый через `WAIT`. */
+    const runs = async (job: FinishPolisStepsJob, count: number) => {
+      for (let i = 0; i < count; i++) {
+        env.ctx.setNow(env.ctx.app.clock() + WAIT);
+        expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+      }
+    };
+    const said = () =>
+      env.ctx.logs.map(({ level, meta }) => [level, meta?.step, meta?.code]);
+
+    it('решающий шаг записан: поток ждёт, а другой код — новая причина', async () => {
+      env.seedStreams(begun('create'));
+      env.polis.refuse('createProject', CLOSED);
+      const job = newJob();
+
+      await runs(job, 3);
+      expect(env.ctx.logs).toMatchObject([
+        { level: 'error', meta: { streamId: STREAM, code: CLOSED.code } },
+      ]);
+      expect(env.polis.written()).toHaveLength(6);
+      expect(stored().begun?.action).toBe('create');
+
+      env.polis.refuse('createProject', NOT_FOUND.make({ polisId }));
+      await runs(job, 2);
+      env.polis.refuse('createProject', CLOSED);
+      await runs(job, 1);
+      expect(said()).toEqual([
+        ['error', 'createProject', CLOSED.code],
+        ['error', 'createProject', NOT_FOUND.code],
+      ]);
+    });
+
+    it('первый вызов прошёл, а досылка нет — и отказ повтору назван один раз', async () => {
+      env.seedStreams(begun('create'));
+      env.polis.refuse('foundPolis', CLOSED).refuse('createProject', CLOSED);
+
+      await runs(newJob(), 3);
+      expect(said()).toEqual([
+        ['warn', 'foundPolis', CLOSED.code],
+        ['error', 'createProject', CLOSED.code],
+      ]);
+    });
+
+    it('у другого потока и у следующего действия — своя ошибка', async () => {
+      env.polis.refuse('createProject', CLOSED);
+      const job = newJob();
+      env.seedStreams(begun('create'), begun('create', { uuid: SECOND }));
+      await run(job);
+      expect(env.ctx.logs.map(({ meta }) => meta?.streamId)).toEqual([
+        STREAM,
+        SECOND,
+      ]);
+
+      const { begun: first } = begun('create');
+      if (first === undefined) throw new Error('не начато');
+      env.seedStreams(begun('create', { begun: { ...first, at: T0 + 1 } }));
+      await run(job);
+      expect(env.ctx.logs).toHaveLength(3);
+    });
+  });
+
   it('снова молчит — ждёт ещё 20 секунд от этого вызова, прогон кончен', async () => {
     env.seedStreams(begun('activate'), begun('activate', { uuid: SECOND }));
     env.polis.refuse('closeEnrollment', SILENT);
@@ -275,6 +338,23 @@ describe('разбор потока', () => {
     expect(await run()).toEqual({ processed: 0, failed: 1 });
     expect(stored().begun?.calledAt).toBe(T0 + WAIT);
     expect(stored(SECOND).begun?.calledAt).toBe(T0);
+  });
+
+  it('шаг столкнулся с чужим — не отказ: поток ждёт, а не снят', async () => {
+    env.seedStreams(begun('activate'));
+    const conflict = { aggregate: 'polis', uuid: STREAM };
+    env.polis.refuseOnce(
+      'closeEnrollment',
+      CoreErrors.VERSION_CONFLICT.make(conflict),
+    );
+    const job = newJob();
+
+    expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+    expect(stored().begun?.action).toBe('activate');
+
+    env.ctx.setNow(T0 + 2 * WAIT);
+    expect(await run(job)).toEqual({ processed: 1, failed: 0 });
+    expect(stored().status).toBe('active');
   });
 
   it('шаг сорвался — поток ждёт, следующий доведён', async () => {
@@ -340,7 +420,7 @@ describe('разбор потока', () => {
     const { code } = ModuleErrors.NOT_FOUND;
     expect(env.ctx.logs).toMatchObject([
       {
-        level: 'warn',
+        level: 'error',
         message: `школа отказала начатому действию: getModuleTitle — ${code}`,
         meta: { streamId: STREAM, code },
       },

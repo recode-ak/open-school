@@ -72,11 +72,11 @@ export class ReinstateStudentUc extends UseCaseFromDef<
     const { streamRunning } = StudentRules.rules;
     const done = await act.perform(
       { stream, student, polis: polis.value },
+      uow,
       // Поток мог завершиться, пока читали полис
       { admit: (now) => streamRunning.check({ stream: now }) },
     );
     if (!done.ok) return done;
-    uow.register(student, this.resolve.students);
     return ok({});
   }
 }

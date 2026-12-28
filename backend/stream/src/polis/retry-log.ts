@@ -20,13 +20,24 @@ const REFUSED = {
 } as const;
 type Refuser = keyof typeof REFUSED;
 
-/** Как разбор понимает отказ и что оставляет о нём в журнале. */
+/** Что повторяют: `meta` — чьё действие, `at` — когда нажали. */
+type RetriedAct = {
+  readonly meta: Record<string, string>;
+  readonly at: number | undefined;
+};
+
+/**
+ * Как разбор понимает отказ и что оставляет о нём в журнале. Повтор идёт раз в
+ * полминуты, а журнал читает администратор, поэтому об отказе — один раз:
+ * другой код или следующее действие той же записи — уже новость.
+ */
 export class RetryLog {
-  /** `meta` — чьё действие. */
   constructor(
     private readonly logger: AppContext['logger'],
     private readonly op: string,
-    private readonly meta: Record<string, string>,
+    private readonly begun: RetriedAct,
+    /** О чём журнал уже знает — от прогона к прогону. */
+    private readonly said: Set<string>,
   ) {}
 
   /** Записалось ли действие, неизвестно: ждать, а polis лежит — всем. */
@@ -36,8 +47,7 @@ export class RetryLog {
     who: Refuser = 'polis',
   ): RetryOutcome {
     const outcome = RetryLog.pending(error);
-    if (outcome === 'waits') this.refused(step, error, who);
-    return outcome;
+    return outcome === 'waits' ? this.waits(step, error, who) : outcome;
   }
 
   /** Кому ждать: polis лежит — всем, иначе — одному этому действию. */
@@ -45,14 +55,55 @@ export class RetryLog {
     return code === CoreErrors.SERVICE_UNAVAILABLE.code ? 'silent' : 'waits';
   }
 
-  /** `false` — отказ ничего не решил: повтор ещё может пройти. */
-  refused(step: string, error: DomainError, who: Refuser = 'polis'): boolean {
+  /** Решил ли отказ судьбу действия: конфликт и недоступность — нет. */
+  static isSettled({ code }: DomainError): boolean {
+    return !UNSETTLED.has(code);
+  }
+
+  /** Действие ждёт, хотя ответ есть: само может и не пройти — это ошибка. */
+  waits(
+    step: string,
+    error: DomainError,
+    who: Refuser = 'polis',
+  ): RetryOutcome {
+    // Сорвалось, а не отказало: ответа о самом действии нет
+    if (error.code === CoreErrors.SERVER_INTERNAL.code) {
+      this.write('warn', step, error, who);
+    } else {
+      this.once('error', step, error, who);
+    }
+    return 'waits';
+  }
+
+  /** Отказ, который всё решил: действие снимут или, если оно прошло, доведут. */
+  refused(step: string, error: DomainError): void {
+    this.once('warn', step, error, 'polis');
+  }
+
+  private once(
+    level: 'warn' | 'error',
+    step: string,
+    error: DomainError,
+    who: Refuser,
+  ): void {
+    const { meta, at } = this.begun;
+    const key = [...Object.values(meta), at, step, error.code].join(':');
+    if (this.said.has(key)) return;
+    this.said.add(key);
+    this.write(level, step, error, who);
+  }
+
+  private write(
+    level: 'warn' | 'error',
+    step: string,
+    error: DomainError,
+    who: Refuser,
+  ): void {
     const { code } = error;
-    this.logger.warn(
+    this.logger[level](
       this.op,
       `${REFUSED[who]} начатому действию: ${step} — ${code}`,
-      { ...this.meta, step, code, error },
+      { ...this.begun.meta, step, code, error },
     );
-    return !UNSETTLED.has(code);
   }
 }

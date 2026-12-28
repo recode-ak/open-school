@@ -28,6 +28,7 @@ import { FinishPolisStepsJob } from './finish-polis-steps.job';
 const WAIT = 20_000;
 const OTHER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const PERIOD = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const NO_POLIS = { polisId: STREAM };
 const INTERNAL = CoreErrors.SERVER_INTERNAL.make();
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
 
@@ -198,21 +199,23 @@ describe('FinishPolisStepsJob', () => {
 
   // Прогон кончает только молчание polis: одна запись не держит остальные
   it.each([
-    ['полис не прочитан', 'getPolis', INTERNAL],
+    ['полис не прочитан', 'getPolis', INTERNAL, 'warn'],
     [
       'полиса потока нет',
       'getPolis',
-      PolisErrors.NOT_FOUND.make({ polisId: STREAM }),
+      PolisErrors.NOT_FOUND.make(NO_POLIS),
+      'error',
     ],
-    ['шаг сорвался', 'leaveParticipation', INTERNAL],
+    ['шаг сорвался', 'leaveParticipation', INTERNAL, 'warn'],
     [
       'шаг столкнулся с чужим',
       'leaveParticipation',
       CoreErrors.VERSION_CONFLICT.make({ aggregate: 'polis', uuid: STREAM }),
+      'error',
     ],
-  ])(
+  ] as const)(
     '%s — запись ждёт, следующая доведена, в журнале — чья, шаг и код',
-    async (_, step, error) => {
+    async (_, step, error, level) => {
       env.seedStudents(leaving(), leaving({ uuid: OTHER }));
       env.polis.refuseOnce(step, error);
 
@@ -221,7 +224,7 @@ describe('FinishPolisStepsJob', () => {
       expect(stored(OTHER).status).toBe('abandoned');
       expect(env.ctx.logs).toContainEqual(
         expect.objectContaining({
-          level: 'warn',
+          level,
           meta: expect.objectContaining({
             studentId: STUDENT,
             step,
@@ -229,6 +232,35 @@ describe('FinishPolisStepsJob', () => {
           }),
         }),
       );
+    },
+  );
+
+  it.each([
+    [
+      'отказывает — ошибка одна',
+      PolisErrors.NOT_FOUND.make(NO_POLIS),
+      'error',
+      1,
+    ],
+    ['срывается — прежние предупреждения', INTERNAL, 'warn', 3],
+  ] as const)(
+    'polis без конца %s, «начато» цело, попытки идут',
+    async (_, error, level, times) => {
+      env.polis.refuse('getPolis', error);
+      const job = newJob();
+
+      for (let i = 0; i < 3; i++) {
+        expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+      }
+      expect(env.ctx.logs).toMatchObject(
+        Array.from({ length: times }, () => ({
+          level,
+          meta: { studentId: STUDENT, step: 'getPolis', code: error.code },
+        })),
+      );
+
+      env.polis.recover('getPolis');
+      expect(await run(job)).toEqual({ processed: 1, failed: 0 });
     },
   );
 

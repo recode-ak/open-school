@@ -735,6 +735,59 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(await begun()).toEqual([]);
   });
 
+  /** `call` — решающее обращение к polis, его ответ и задержан. */
+  test.each([
+    {
+      name: 'запись',
+      call: 3,
+      ready: async () => {},
+      deed: (school: School) => school.enroll(ANNA),
+      event: 'enrolled Анна',
+    },
+    {
+      name: 'уход',
+      call: 4,
+      ready: async (school: School) => {
+        expectOk(await school.enroll(ANNA));
+      },
+      deed: (school: School) => school.drop(ANNA),
+      event: 'abandoned Анна',
+    },
+    {
+      name: 'исход',
+      call: 4,
+      ready: async (school: School) => {
+        expectOk(await school.enroll(ANNA));
+        expectOk(await school.launch());
+      },
+      deed: (school: School) => school.finish(ANNA, 'advanced'),
+      event: 'completed Анна',
+    },
+  ])(
+    '$name: ответ polis шёл дольше срока, и действие довёл разбор — нажавшему успех, событие одно',
+    async ({ call, ready, deed, event }) => {
+      const school = new School();
+      await school.create();
+      await ready(school);
+      now += DAY;
+      await world.bus.delivered();
+      const told = listen();
+      const held = polis.hold({ call, done: true });
+      const acting = deed(school);
+      await held.reached;
+      now += WAIT;
+      expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
+      const settled = await records();
+
+      held.release();
+
+      expectOk(await acting);
+      expect(await records()).toEqual(settled);
+      await world.bus.delivered();
+      expect(told).toEqual([event]);
+    },
+  );
+
   /**
    * «Ответ задерживается… не выйдет — напишем»: обещание держит событие
    * `actionCancelled` с нажавшим и причиной. Адресат уведомления — его `by`, а

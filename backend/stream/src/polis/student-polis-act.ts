@@ -5,6 +5,7 @@ import {
   type StudentAr,
   StudentErrors,
   StudentFinishDcs,
+  type StudentMark,
   StudentPolisSteps,
 } from '@o-scl/domain/stream';
 import {
@@ -14,6 +15,7 @@ import {
   ok,
   type Result,
 } from 'dmg-core';
+import { ServiceUnavailable, type UnitOfWork } from 'dmg-core/app';
 import { StreamGate } from '../stream/stream-gate';
 import { ActPolis } from './act-polis';
 import { DerivedPolisIds } from './derived-polis-ids';
@@ -68,23 +70,64 @@ export class StudentPolisAct {
   }
 
   /**
-   * Фиксирует «начато», проходит шаги и завершает запись; фиксирует
-   * завершённую сама операция — своей единицей работы, вместе с событиями.
+   * Фиксирует «начато», проходит шаги и записывает завершённое в `uow` — вместе
+   * с событиями. Ждать polis операция может дольше срока разбора, и тогда
+   * действие доводит он: доведено — это тот же успех, писать уже нечего.
    */
   async perform<E extends DomainError = never>(
     act: BegunAct,
+    uow: UnitOfWork,
     options: BeginOptions<E> = {},
   ): Promise<Result<void, E | StudentPolisError>> {
-    const begun = await this.begin(act, options);
-    if (!begun.ok) return begun;
+    const now = await this.begin(act, options);
+    if (!now.ok) return now;
+    const { student } = act;
+    const { uuid: studentId, version } = student;
+    const begun = student.begun();
     // Пока запись начата, поток прежним и останется: завершают по нему
-    const outcome = await this.repeat({ ...act, stream: begun.value });
-    if (outcome.kind === 'done') return ok();
-    if (outcome.kind === 'silent') return StudentErrors.POLIS_SILENT.err();
-    const cancelled = await this.cancel(act.student);
-    if (!cancelled.ok) return cancelled;
-    const { uuid: studentId } = act.student;
-    return err(this.polis.shown(outcome, { studentId }));
+    const outcome = await this.repeat({ ...act, stream: now.value });
+    const silent = StudentErrors.POLIS_SILENT.err();
+    const mark = await this.mark(studentId);
+    // Начатую запись меняет только разбор: взялся — ответ уже за ним
+    if (mark?.version !== version) {
+      return (await this.isDone(begun, mark)) ? ok() : silent;
+    }
+    switch (outcome.kind) {
+      case 'silent':
+        return silent;
+      case 'done':
+        uow.register(student, this.port.deps.students);
+        return (await uow.commit()).ok ? ok() : silent;
+      case 'refused': {
+        const cancelled = await this.cancel(student);
+        return cancelled.ok
+          ? err(this.polis.shown(outcome, { studentId }))
+          : silent;
+      }
+    }
+  }
+
+  /**
+   * Довёл ли разбор это самое действие. Ещё пробует, снял по отказу polis или
+   * запись не прочитать — нет: о том, чем кончится, скажет он.
+   */
+  private async isDone(
+    begun: ReturnType<StudentAr['begun']>,
+    mark: StudentMark | undefined,
+  ): Promise<boolean> {
+    if (!begun || !mark || mark.calledAt !== undefined) return false;
+    try {
+      const stored = await this.port.deps.students.findById(mark.uuid);
+      return stored?.hasDone(begun) === true;
+    } catch (error) {
+      if (error instanceof ServiceUnavailable) return false;
+      throw error;
+    }
+  }
+
+  private async mark(studentId: string): Promise<StudentMark | undefined> {
+    const marks = await this.port.deps.students.marks();
+    return marks.find(({ uuid }) => uuid === studentId);
   }
 
   /** «Начато» — по потоку, какой он сейчас: полис читали, а он мог смениться. */

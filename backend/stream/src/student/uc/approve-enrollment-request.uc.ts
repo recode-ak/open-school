@@ -72,10 +72,10 @@ export class ApproveEnrollmentRequestUc extends UseCaseFromDef<
     if (!begun.ok) return begun;
     const done = await act.perform(
       { stream, student, polis: polis.value },
+      uow,
       { admit: (now) => this.admit(now) },
     );
     if (!done.ok) return done;
-    uow.register(student, this.resolve.students);
     return ok({});
   }
 

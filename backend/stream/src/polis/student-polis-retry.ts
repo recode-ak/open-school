@@ -9,13 +9,19 @@ import type { StudentPolisActPort } from './student-polis-act.types';
  * @see ../student/job/finish-polis-steps.job.test.ts
  */
 export class StudentPolisRetry {
-  constructor(private readonly port: StudentPolisActPort) {}
+  /** `said` — о каких отказах журнал уже знает: живёт дольше прогона. */
+  constructor(
+    private readonly port: StudentPolisActPort,
+    private readonly said: Set<string>,
+  ) {}
 
   async retry(stream: StreamAr, student: StudentAr): Promise<RetryOutcome> {
     const { op, deps, createUow } = this.port;
-    const log = new RetryLog(deps.app.logger, op.ref.name, {
-      studentId: student.uuid,
-    });
+    const begun = {
+      meta: { studentId: student.uuid },
+      at: student.begun()?.at,
+    };
+    const log = new RetryLog(deps.app.logger, op.ref.name, begun, this.said);
     const act = new StudentPolisAct(this.port);
     const polis = await act.read(stream);
     if (!polis.ok) return log.unclear('getPolis', polis.error);
@@ -32,7 +38,8 @@ export class StudentPolisRetry {
     }
     if (outcome.kind === 'refused') {
       const { step, error } = outcome;
-      if (!log.refused(step, error)) return 'waits';
+      if (!RetryLog.isSettled(error)) return log.waits(step, error);
+      log.refused(step, error);
       // Отказ — этому вызову: первый мог пройти
       const recorded = await act.isRecorded(steps);
       if (!recorded.ok) return log.unclear('getParticipants', recorded.error);

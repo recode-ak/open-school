@@ -66,9 +66,11 @@ export class CompleteStudentUc extends UseCaseFromDef<
     if (!begun.ok) return begun;
     // Тот же исход уже стоит — менять нечего
     if (student.begun() === undefined) return ok({});
-    const done = await act.perform({ stream, student, polis: polis.value });
+    const done = await act.perform(
+      { stream, student, polis: polis.value },
+      uow,
+    );
     if (!done.ok) return done;
-    uow.register(student, this.resolve.students);
     return ok({});
   }
 }

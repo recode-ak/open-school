@@ -45,6 +45,8 @@ export class FinishPolisStepsJob extends JobFromDef<
 > {
   private readonly streams = new AttemptQueue();
   private readonly students = new AttemptQueue();
+  /** Отказы, о которых журнал уже знает; перезапуск назовёт их снова. */
+  private readonly said = new Set<string>();
   /** Прошлый прогон кончился на потоках: в этом они идут вторыми. */
   private isHeldByStreams = false;
 
@@ -72,7 +74,7 @@ export class FinishPolisStepsJob extends JobFromDef<
     const ids = this.due(await streams.marks());
     if (ids.size === 0) return;
     const begun = await this.read(tally, () => streams.findBegun(), {});
-    const retry = new StreamPolisRetry(this.port(trace));
+    const retry = new StreamPolisRetry(this.port(trace), this.said);
     const mine = begun.filter(({ uuid }) => ids.has(uuid));
     for (const stream of this.streams.sorted(mine)) {
       this.streams.note(stream);
@@ -113,7 +115,7 @@ export class FinishPolisStepsJob extends JobFromDef<
       () => this.resolve.students.findBegun(streamId),
       { streamId },
     );
-    const retry = new StudentPolisRetry(this.port(trace));
+    const retry = new StudentPolisRetry(this.port(trace), this.said);
     const mine = begun.filter((it) => ids.has(it.uuid));
     for (const student of this.students.sorted(mine)) {
       this.students.note(student);

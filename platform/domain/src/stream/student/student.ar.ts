@@ -838,6 +838,33 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.state.begun && { ...this.state.begun };
   }
 
+  /**
+   * Записано ли `begun`, начатое раньше: «начато» снимают и доведённому
+   * действию, и отвергнутому. Узнаётся по моменту нажатия — им датировано всё,
+   * что действие записывает.
+   */
+  hasDone({ action, at, by }: Begun): boolean {
+    switch (action) {
+      case 'enroll':
+      case 'reenroll':
+      case 'approve':
+      case 'reinstate':
+        return (
+          !this.isUnconfirmed() && this.stays().some((it) => it.from === at)
+        );
+      case 'drop':
+      case 'abandon':
+        return this.stays().some(({ gone }) => gone?.at === at);
+      case 'advance':
+      case 'notAdvance':
+      case 'markUnfinished': {
+        const { status, completedAt, outcomeBy } = this.state;
+        const { to } = StudentArDef.transitions[action];
+        return status === to && completedAt === at && outcomeBy === by;
+      }
+    }
+  }
+
   /** Новая запись, которую polis ещё не подтвердил: школа её не показывает. */
   isUnconfirmed(): boolean {
     return this.state.begun?.action === 'enroll';

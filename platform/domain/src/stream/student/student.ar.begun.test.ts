@@ -137,6 +137,43 @@ describe('StudentAr: «начато»', () => {
     },
   );
 
+  it.each([
+    ...ACTIONS,
+    {
+      name: 'перестал учиться',
+      make: lapsing,
+      begin: (ar: StudentAr) => ar.beginLapse(LAPSE_AT, FACTS),
+      finish: (ar: StudentAr) => ar.recordLapse(LAPSE_AT, FACTS),
+    },
+  ])(
+    '$name: доведённое узнаётся по моменту, начатое и снятое — нет',
+    ({ make, begin, finish }) => {
+      const [done, cancelled] = [make(), make()];
+      for (const ar of [done, cancelled]) expectOk(begin(ar));
+      const begun = done.begun();
+      if (begun === undefined) throw new Error('не начато');
+      expect(done.hasDone(begun)).toBe(false);
+
+      expectOk(finish(done));
+      cancelled.cancelBegun(LATER);
+
+      expect(done.hasDone(begun)).toBe(true);
+      expect(done.hasDone({ ...begun, at: begun.at + 1 })).toBe(false);
+      expect(cancelled.hasDone(begun)).toBe(false);
+    },
+  );
+
+  it('исход того же момента, но другой или от другого ментора — не то же действие', () => {
+    const ar = studying();
+    expectOk(ar.beginOutcome('advanced', MENTOR, AT));
+    const begun = ar.begun();
+    if (begun === undefined) throw new Error('не начато');
+    expectOk(ar.complete('advanced', MODULE, MENTOR, AT));
+
+    expect(ar.hasDone({ ...begun, by: OTHER_MENTOR })).toBe(false);
+    expect(ar.hasDone({ ...begun, action: 'notAdvance' })).toBe(false);
+  });
+
   it.each([...ACTIONS])('$name: отмена возвращает запись, какой была', (it) => {
     const ar = it.make();
     const { updatedAt: _u, version: _v, ...before } = ar.snapshot();
@@ -312,6 +349,15 @@ describe('StudentAr: новая запись, которую ждёт polis', ()
     expect(ar.pullEvents().map(({ name }) => name)).toEqual([
       'stream.student.enrolled',
     ]);
+  });
+
+  it('записанной считается только подтверждённая', () => {
+    const ar = enrolling();
+    const begun = ar.begun();
+    if (begun === undefined) throw new Error('не начато');
+    expect(ar.hasDone(begun)).toBe(false);
+    ar.confirmEnroll(MODULE);
+    expect(ar.hasDone(begun)).toBe(true);
   });
 
   it('отвергнутая пуста: событий нет, показывать её нельзя', () => {

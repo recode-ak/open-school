@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { PolisErrors } from '@o-scl/domain/polis/contract';
+import type { StudentState } from '@o-scl/domain/stream';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { CoreErrors, type DomainError, type Result } from 'dmg-core';
+import { ServiceUnavailable } from 'dmg-core/app';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { EnrollmentAttemptId } from '../enrollment-attempt/enrollment-attempt-id';
 import { SCHOOL_POLIS } from '../stream/uc/stream-uc.fixture';
@@ -133,16 +135,97 @@ describe('действие студента и polis', () => {
     );
   });
 
-  it('polis отказал, а снять «начато» не вышло — человеку «данные изменились», а не отказ', async () => {
-    env.polis.refuse('leaveParticipation', PolisErrors.CLOSED.make());
-    // Пока polis отвечал, запись сохранил кто-то ещё
-    env.polis.on('leaveParticipation', () => {
-      const { version, ...row } = stored();
-      env.seedStudents({ ...row, version: version + 1 });
+  describe('пока polis отвечал, запись сохранил разбор', () => {
+    const CLOSED = PolisErrors.CLOSED.make();
+    const left = (at: number): Partial<StudentState> => ({
+      status: 'abandoned',
+      abandonDetails: { who: 'self', cause: 'voluntary' },
+      stays: [{ from: T0, came: 'self', gone: { at, by: 'self' } }],
+    });
+    /** Что лежит в базе к ответу polis. */
+    const meanwhile = (state: () => Partial<StudentState>) =>
+      env.polis.on('leaveParticipation', () => {
+        env.seedStudents(
+          withStep({ version: stored().version + 1, ...state() }),
+        );
+      });
+
+    it.each([
+      ['принял', undefined],
+      ['отказал', CLOSED],
+      ['замолчал', SILENT],
+    ])(
+      'довёл то же действие, а нажавшему polis %s — успех, второй записи и события нет',
+      async (_, error) => {
+        if (error) env.polis.refuse('leaveParticipation', error);
+        meanwhile(() => left(T0));
+
+        expectOk(await drop());
+        // «Начато» — вторая версия, разбор — третья, операция ничего не пишет
+        expect(stored()).toMatchObject({ ...left(T0), version: 3 });
+        expect(env.ctx.published).toEqual([]);
+      },
+    );
+
+    it.each([
+      ['ещё пробует', undefined],
+      ['ещё пробует, а polis отказал', CLOSED],
+    ])('%s — «ответ задерживается», «начато» цело', async (_, error) => {
+      if (error) env.polis.refuse('leaveParticipation', error);
+      const begun = { action: 'drop', at: T0, calledAt: T0 } as const;
+      meanwhile(() => ({ begun }));
+      const read = env.students.findById;
+      env.students.findById = async (uuid) => {
+        // Читать запись — снова ждать polis, а ответ уже ясен
+        if (stored().version > 2) throw new Error('polis спрошен');
+        return read(uuid);
+      };
+
+      expectErr(await drop(), 'STUDENT_POLIS_SILENT');
+      expect(stored().begun).toEqual(begun);
     });
 
-    expectErr(await drop(), 'VERSION_CONFLICT');
-    expect(stored().begun).toBeDefined();
+    it.each([
+      ['снял его', {}],
+      ['снял, и человек ушёл уже другим нажатием', left(T0 + 1)],
+    ])('%s — не успех', async (_, state) => {
+      meanwhile(() => state);
+
+      expectErr(await drop(), 'STUDENT_POLIS_SILENT');
+    });
+
+    it('чем кончилось, не прочитать: polis молчит — «ответ задерживается»', async () => {
+      env.polis.on('leaveParticipation', () => {
+        env.seedStudents(withStep({ version: stored().version + 1 }));
+        env.students.findById = async () => {
+          throw new ServiceUnavailable('polis');
+        };
+      });
+
+      expectErr(await drop(), 'STUDENT_POLIS_SILENT');
+    });
+
+    it.each([
+      ['принял', undefined],
+      ['отказал', CLOSED],
+    ])(
+      'успел перед самой фиксацией, а polis %s — «ответ задерживается»',
+      async (_, error) => {
+        if (error) env.polis.refuse('leaveParticipation', error);
+        const marks = env.students.marks;
+        env.polis.on('leaveParticipation', () => {
+          env.students.marks = async () => {
+            const seen = await marks();
+            const { version, ...row } = stored();
+            env.seedStudents({ ...row, version: version + 1 });
+            return seen;
+          };
+        });
+
+        expectErr(await drop(), 'STUDENT_POLIS_SILENT');
+        expect(stored().begun).toBeDefined();
+      },
+    );
   });
 
   it('тот же исход уже стоит — polis не пишем', async () => {

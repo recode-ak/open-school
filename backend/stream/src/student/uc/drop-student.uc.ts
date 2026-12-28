@@ -63,9 +63,11 @@ export class DropStudentUc extends UseCaseFromDef<
     const by = this.subject(caller).uuid;
     const begun = student.begin('drop', { by }, at);
     if (!begun.ok) return begun;
-    const done = await act.perform({ stream, student, polis: polis.value });
+    const done = await act.perform(
+      { stream, student, polis: polis.value },
+      uow,
+    );
     if (!done.ok) return done;
-    uow.register(student, this.resolve.students);
     return ok({});
   }
 }

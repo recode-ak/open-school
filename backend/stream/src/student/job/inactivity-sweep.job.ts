@@ -73,17 +73,15 @@ export class InactivitySweepJob extends JobFromDef<
       if (!polis.ok) return polis;
       const begun = student.beginLapse(at, facts);
       if (!begun.ok) return begun;
-      const done = await act.perform({ stream, student, polis: polis.value });
-      if (!done.ok) return done;
-    } else {
-      if (!student.needsInactivityNotice(at, facts)) return ok();
-      const noticed = student.noticeInactivity(
-        at,
-        facts,
-        new SchoolDay(this.resolve.schoolZone),
-      );
-      if (!noticed.ok) return noticed;
+      return act.perform({ stream, student, polis: polis.value }, uow);
     }
+    if (!student.needsInactivityNotice(at, facts)) return ok();
+    const noticed = student.noticeInactivity(
+      at,
+      facts,
+      new SchoolDay(this.resolve.schoolZone),
+    );
+    if (!noticed.ok) return noticed;
     uow.register(student, this.resolve.students);
     return ok();
   }

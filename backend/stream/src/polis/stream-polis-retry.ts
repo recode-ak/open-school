@@ -12,13 +12,19 @@ import type {
  * @see ../student/job/finish-polis-steps.streams.test.ts
  */
 export class StreamPolisRetry {
-  constructor(private readonly port: StreamPolisActPort) {}
+  /** `said` — о каких отказах журнал уже знает: живёт дольше прогона. */
+  constructor(
+    private readonly port: StreamPolisActPort,
+    private readonly said: Set<string>,
+  ) {}
 
   async retry(stream: StreamAr): Promise<RetryOutcome> {
     const { op, deps, createUow } = this.port;
-    const log = new RetryLog(deps.app.logger, op.ref.name, {
-      streamId: stream.uuid,
-    });
+    const begun = {
+      meta: { streamId: stream.uuid },
+      at: stream.begun()?.at,
+    };
+    const log = new RetryLog(deps.app.logger, op.ref.name, begun, this.said);
     const act = new StreamPolisAct(this.port);
     const source = await act.source(stream);
     if (!source.ok) {
@@ -35,9 +41,10 @@ export class StreamPolisRetry {
 
     const outcome = await act.repeat(stream, source.value, createUow());
     if (outcome.kind !== 'refused') return this.settle(outcome, log);
-    if (!log.refused(outcome.step, outcome.error)) return 'waits';
+    const { step, error, isDecided } = outcome;
     // После решающего действие состоялось: снимать нечего, остальное дошлём
-    if (outcome.isDecided) return 'waits';
+    if (isDecided || !RetryLog.isSettled(error)) return log.waits(step, error);
+    log.refused(step, error);
     // Отказ — этому вызову: первый мог пройти
     const recorded = await act.isRecorded(stream);
     if (!recorded.ok) return log.unclear('getPolis', recorded.error);
@@ -45,7 +52,7 @@ export class StreamPolisRetry {
       const rest = await act.resume(stream, source.value, createUow());
       return this.settle(rest, log);
     }
-    const reason = act.reason(outcome.error);
+    const reason = act.reason(error);
     return (await act.cancel(stream, reason)).ok ? 'settled' : 'skipped';
   }
 
