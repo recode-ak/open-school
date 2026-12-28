@@ -14,6 +14,7 @@ import {
 import { PolisUnavailable } from '../../polis/polis-unavailable';
 import { StudentPolisAct } from '../../polis/student-polis-act';
 import type { StreamDeps } from '../../stream.module';
+import { AttemptQueue } from './attempt-queue';
 
 /**
  * Сколько ждать после последнего вызова polis: шагов у действия до двух, каждого
@@ -40,8 +41,9 @@ const isUnavailable = ({ code }: DomainError) =>
 /**
  * Разбор действий, на которые polis не ответил: повторяет их теми же id,
  * моментом и от того же человека. Прогон кончает только «недоступен»:
- * остальным polis тоже не ответит, а задания школы ждут друг друга. Любой
- * другой сбой — дело одной записи, она ждёт следующего прогона.
+ * остальным polis тоже не ответит, а задания школы ждут друг друга. Тем же
+ * кодом приходит и сбой polis на одной записи, поэтому каждый прогон начинает
+ * с тех, кого дольше не пробовал: одна запись или поток остальных не держат.
  *
  * @see ./finish-polis-steps.job.test.ts
  */
@@ -49,6 +51,8 @@ export class FinishPolisStepsJob extends JobFromDef<
   typeof FinishPolisStepsJobDef,
   StreamDeps
 > {
+  private readonly queue = new AttemptQueue();
+
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
     super(FinishPolisStepsJobDef, deps, module);
   }
@@ -66,14 +70,17 @@ export class FinishPolisStepsJob extends JobFromDef<
 
     let processed = 0;
     let failed = 0;
-    for (const stream of found) {
+    for (const stream of this.queue.sorted(found)) {
+      this.queue.note(stream);
       const begun = await this.begun(stream);
       if (begun === 'silent') return { processed, failed: failed + 1 };
       if (begun === 'unread') {
         failed++;
         continue;
       }
-      for (const student of begun.filter((it) => ids.has(it.uuid))) {
+      const mine = begun.filter((it) => ids.has(it.uuid));
+      for (const student of this.queue.sorted(mine)) {
+        this.queue.note(student);
         const outcome = await this.finish(stream, student, trace);
         if (outcome === 'silent') return { processed, failed: failed + 1 };
         if (outcome === 'settled') processed++;

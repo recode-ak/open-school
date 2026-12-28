@@ -6,6 +6,7 @@ import {
   type StreamModuleDef,
   type StudentAr,
   StudentErrors,
+  StudentRules,
 } from '@o-scl/domain/stream';
 import { err, ok } from 'dmg-core';
 import {
@@ -13,6 +14,7 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StreamGate } from '../../stream/stream-gate';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное — контекст Policy `isSelf` и правила «поток идёт»: запись и поток. */
@@ -28,7 +30,8 @@ type Input = ParsedInputOf<typeof RequestReturnUcDef>;
  * Просьба ушедшего вернуться: запись — по входу (чужая — отказ Policy), и она
  * же должна быть своей самой новой в потоке (`OwnStudentDqs` — та же, что
  * видит карточка); иначе — «записи нет». Можно ли просить — `StudentAr`,
- * идёт ли поток — правило Def.
+ * идёт ли поток — правило Def, перед записью ещё раз: пока читали записи,
+ * поток могли завершить, а ждущая просьба осталась бы в нём без решения.
  */
 export class RequestReturnUc extends UseCaseFromDef<
   typeof RequestReturnUcDef,
@@ -59,9 +62,15 @@ export class RequestReturnUc extends UseCaseFromDef<
     if (new OwnStudentDqs(own).inStream(streamId)?.uuid !== student.uuid) {
       return StudentErrors.NOT_FOUND.err();
     }
-    const requested = student.requestReturn(this.now());
-    if (!requested.ok) return requested;
-    uow.register(student, this.resolve.students);
-    return ok({});
+    return new StreamGate(this.resolve).enter(streamId, uow, (stream) => {
+      const running = StudentRules.rules.streamRunningForReturn.check({
+        stream,
+      });
+      if (!running.ok) return running;
+      const requested = student.requestReturn(this.now());
+      if (!requested.ok) return requested;
+      uow.register(student, this.resolve.students);
+      return ok({});
+    });
   }
 }

@@ -191,6 +191,50 @@ describe('StudentPolisSteps', () => {
       );
     });
 
+    it('возврат — есть ли период с его id', () => {
+      const ar = left();
+      expectOk(ar.begin('reinstate', { by: MENTOR, periodId: PERIOD }, AT));
+      const before = { periodId: OLD, came, gone };
+
+      expect(
+        isRecorded(ar, { periods: [before, { periodId: PERIOD, came }] }),
+      ).toBe(true);
+      expect(isRecorded(ar, { periods: [before] })).toBe(false);
+    });
+
+    it('перестал учиться — кончен ли последний период', () => {
+      const ar = studying();
+      const facts = {
+        awaitsOutcome: false,
+        streamRunning: true,
+        idleTermDays: 30,
+      };
+      expectOk(ar.beginLapse(T0 + 60 * DAY, facts));
+
+      const ended = [{ periodId: OLD, came, gone }];
+      expect(isRecorded(ar, { periods: ended })).toBe(true);
+      expect(isRecorded(ar, { periods: [{ periodId: OLD, came }] })).toBe(
+        false,
+      );
+    });
+
+    it('вернувшийся уходит снова — прежний конченный период не в счёт', () => {
+      const ar = studying([
+        { ...stay, gone: { at: T1, by: 'self' } },
+        { from: T1, came: 'accepted', periodId: PERIOD },
+      ]);
+      expectOk(ar.begin('drop', { by: USER }, AT));
+
+      expect(
+        isRecorded(ar, {
+          periods: [
+            { periodId: OLD, came, gone },
+            { periodId: PERIOD, came },
+          ],
+        }),
+      ).toBe(false);
+    });
+
     it('уход — кончен ли последний период', () => {
       const ar = studying();
       expectOk(ar.begin('drop', { by: USER }, AT));

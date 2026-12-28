@@ -99,6 +99,17 @@ describe('RequestReturnUc — отказы', () => {
     },
   );
 
+  it('поток завершили, пока читали записи, — STUDENT_RETURN_REQUEST_CLOSED', async () => {
+    const read = env.students.findByUser;
+    env.students.findByUser = async (userId) => {
+      env.seedStreams(streamOf('completed', { version: 1 }));
+      return read(userId);
+    };
+
+    expectErr(await request(), 'STUDENT_RETURN_REQUEST_CLOSED');
+    untouched();
+  });
+
   it('просьба уже ждёт — STUDENT_RETURN_PENDING', async () => {
     env.seedStudents(
       left({ returnRequest: { at: NOW - DAY, leftAt: LEFT_AT } }),

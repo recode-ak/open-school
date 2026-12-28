@@ -9,9 +9,11 @@ import {
 } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { DerivedPolisIds } from '@o-scl/be-stream';
 import {
   GetParticipantsUcDef,
   GetPolisUcDef,
+  JoinPolisUcDef,
   PolisModuleDef,
 } from '@o-scl/domain/polis/contract';
 import {
@@ -21,6 +23,7 @@ import {
 import {
   ActivateStreamUcDef,
   ApproveEnrollmentRequestUcDef,
+  CompleteStepUcDef,
   CompleteStreamUcDef,
   CompleteStudentUcDef,
   CreateStreamUcDef,
@@ -30,6 +33,8 @@ import {
   GetEnrollmentAttemptsUcDef,
   InactivitySweepJobDef,
   ReinstateStudentUcDef,
+  RequestReturnUcDef,
+  StartSessionUcDef,
   StreamErrors,
   StreamModuleDef,
   StudentErrors,
@@ -70,6 +75,7 @@ const PARENT = testUuid('polis:U7 School');
 const MODULE = testUuid('module');
 const LESSON = testUuid('lesson');
 const STEP = testUuid('step');
+const SECOND_STEP = testUuid('second step');
 const NEW_STEP = testUuid('new step');
 const MENTOR = testUuid('person:ментор');
 const ANNA = testUuid('person:анна');
@@ -217,6 +223,7 @@ const records = async (): Promise<
     | 'steps'
     | 'currentStepId'
     | 'completedAt'
+    | 'returnRequest'
   >[]
 > => {
   const file = Bun.file(join(tmp.path, RECORDS));
@@ -229,11 +236,15 @@ const begun = async () =>
 class School {
   private streamId = '';
 
-  async create(enrollmentKey?: string) {
+  get id(): string {
+    return this.streamId;
+  }
+
+  async create(enrollmentKey?: string, title = 'Летний поток') {
     const res = await this.act(
       MENTOR,
       CreateStreamUcDef.command({
-        title: 'Летний поток',
+        title,
         description: 'Первый поток',
         moduleId: MODULE,
         startDate: T0 + 30 * DAY,
@@ -271,6 +282,15 @@ class School {
     this.act(MENTOR, ActivateStreamUcDef.command({ streamId: this.streamId }));
   complete = () =>
     this.act(MENTOR, CompleteStreamUcDef.command({ streamId: this.streamId }));
+  startSession = async (userId: string) =>
+    this.act(userId, StartSessionUcDef.command(await this.record(userId)));
+  completeStep = async (userId: string, stepId: string) =>
+    this.act(
+      userId,
+      CompleteStepUcDef.command({ ...(await this.record(userId)), stepId }),
+    );
+  requestReturn = async (userId: string) =>
+    this.act(userId, RequestReturnUcDef.command(await this.record(userId)));
   /** Обновление контента; своих подтверждений студентов тест не ждёт. */
   syncContent = () =>
     this.act(
@@ -606,24 +626,94 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(await begun()).toEqual([]);
   });
 
+  describe('polis отвечает сбоем каждый раз одной записи или потоку', () => {
+    /** Записались, а polis упал на самом шаге: записи «начаты». */
+    const beginAll = async (deeds: readonly (() => Promise<Answer>)[]) => {
+      polis.fail(({ uc }) => uc === JoinPolisUcDef.name);
+      for (const deed of deeds) {
+        expectErr(await deed(), StudentErrors.POLIS_SILENT.code);
+      }
+      polis.restore();
+    };
+    const sweeps = async (times: number) => {
+      for (let i = 0; i < times; i++) {
+        now += WAIT;
+        await finishSteps();
+      }
+    };
+    const begunBy = async () =>
+      (await records()).flatMap((it) => (it.begun ? NAMES.get(it.userId) : []));
+
+    test('падает на Анне — Борис доведён следующим прогоном, Анна ждёт', async () => {
+      const school = new School();
+      await school.create();
+      await sync();
+      now += DAY;
+      await beginAll([() => school.enroll(ANNA), () => school.enroll(BORIS)]);
+      polis.fail(({ uc, by }) => uc === JoinPolisUcDef.name && by === ANNA);
+
+      await sweeps(2);
+
+      expect(await begunBy()).toEqual(['Анна']);
+      polis.restore();
+      await sweeps(1);
+      expect(await begunBy()).toEqual([]);
+      expectOk(await school.launch());
+    });
+
+    test('участники одного потока не читаются — запись другого доведена', async () => {
+      const [broken, other] = [new School(), new School()];
+      await broken.create();
+      await other.create(undefined, 'Осенний поток');
+      await sync();
+      now += DAY;
+      await beginAll([() => broken.enroll(ANNA), () => other.enroll(BORIS)]);
+      const { polisId } = new DerivedPolisIds(PARENT, broken.id);
+      polis.fail(
+        (call) =>
+          call.uc === GetParticipantsUcDef.name && call.polisId === polisId,
+      );
+
+      await sweeps(2);
+
+      expect(await begunBy()).toEqual(['Анна']);
+    });
+
+    test('polis лежит — прогон кончается на первом молчании', async () => {
+      const school = new School();
+      await school.create();
+      await sync();
+      now += DAY;
+      await beginAll([() => school.enroll(ANNA), () => school.enroll(BORIS)]);
+
+      for (let i = 0; i < 3; i++) {
+        polis.break({ call: 1, lost: false });
+        now += WAIT;
+        expect(await finishSteps()).toEqual({ processed: 0, failed: 1 });
+        expect(polis.calls).toBe(1);
+      }
+      polis.restore();
+      await sweeps(1);
+      expect(await begunBy()).toEqual([]);
+    });
+  });
+
   /**
    * Обе стороны перебирают порядок целиком: одна операция ждёт polis на каждом
    * своём обращении — до него и после, — а вторая проходит в это время вся.
    */
   describe('действие студента и перемена потока — в любом порядке', () => {
-    /** Урок получает новый первый шаг вместо прежнего. */
-    const replaceStep = async () => {
+    /** Шаги урока теперь такие; в поток их вносит обновление. */
+    const teach = async (...stepIds: string[]) => {
       const lessons = join(tmp.path, 'courses/lessons.json');
       const steps = join(tmp.path, 'courses/steps.json');
       const [lesson] = await Bun.file(lessons).json();
       const [step] = await Bun.file(steps).json();
-      await Bun.write(
-        lessons,
-        JSON.stringify([{ ...lesson, stepIds: [NEW_STEP] }]),
-      );
+      const known = [STEP, SECOND_STEP, NEW_STEP];
+      await Bun.write(lessons, JSON.stringify([{ ...lesson, stepIds }]));
       await Bun.write(
         steps,
-        JSON.stringify([step, { ...step, uuid: NEW_STEP }]),
+        JSON.stringify(known.map((uuid) => ({ ...step, uuid }))),
       );
     };
     // Борис в потоке всегда: без записей перемена потока polis не ждала бы
@@ -658,6 +748,8 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     type Race = {
       readonly name: string;
       prepare(school: School): Promise<unknown>;
+      /** В самый день гонки: занятие дня не живёт. */
+      ready?(school: School): Promise<Answer>;
       deed(school: School): Promise<Answer>;
       readonly deedCalls: number;
       change(school: School): Promise<Answer>;
@@ -698,7 +790,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         name: 'приём и обновление',
         prepare: async (school) => {
           await requested(school);
-          await replaceStep();
+          await teach(NEW_STEP);
         },
         deed: (school) => school.approve(ANNA),
         deedCalls: 2,
@@ -708,11 +800,34 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         name: 'возврат и обновление',
         prepare: async (school) => {
           await leftAfter(school);
-          await replaceStep();
+          await teach(NEW_STEP);
         },
         deed: (school) => school.reinstate(ANNA),
         deedCalls: 3,
         change: (school) => school.syncContent(),
+      },
+      {
+        // Анна на первом шаге, обновление меняет второй: её запись не трогает
+        name: 'шаг урока и обновление',
+        prepare: async (school) => {
+          await enrolling(school);
+          expectOk(await school.enroll(ANNA));
+          await teach(STEP, SECOND_STEP);
+          expectOk(await school.syncContent());
+          await running(school);
+          await teach(STEP, NEW_STEP);
+        },
+        ready: (school) => school.startSession(ANNA),
+        deed: (school) => school.completeStep(ANNA, STEP),
+        deedCalls: 1,
+        change: (school) => school.syncContent(),
+      },
+      {
+        name: 'просьба вернуться и завершение',
+        prepare: leftAfter,
+        deed: (school) => school.requestReturn(ANNA),
+        deedCalls: 2,
+        change: (school) => school.complete(),
       },
     ];
 
@@ -720,7 +835,11 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     const broken = async (): Promise<string[]> => {
       const [stream] = await Bun.file(join(tmp.path, STREAMS)).json();
       const steps = JSON.stringify(stream.contentSnapshot);
-      const living = (await records()).filter(
+      const all = await records();
+      if (stream.status === 'completed' && all.some((it) => it.returnRequest)) {
+        return ['просьба вернуться в завершённом'];
+      }
+      const living = all.filter(
         (it) =>
           it.request !== 'declined' &&
           it.completedAt === undefined &&
@@ -737,7 +856,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
 
     /** Одно место удержания; ответ — дошла ли до него операция. */
     const run = async (
-      { prepare, deed, change }: Race,
+      { prepare, ready, deed, change }: Race,
       hold: PolisHold,
       isDeedHeld: boolean,
     ): Promise<boolean> => {
@@ -746,9 +865,10 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       await sync();
       now += DAY;
       await prepare(school);
+      now += DAY;
+      if (ready) expectOk(await ready(school));
       // Реакции подготовки тоже зовут polis: счёт — только гонки
       await world.bus.delivered();
-      now += DAY;
       const [waiting, passing] = isDeedHeld ? [deed, change] : [change, deed];
       const held = polis.hold(hold);
       const first = waiting(school);
@@ -780,6 +900,36 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         }
       }
     }
+  });
+
+  test('два нажатия «записаться» сразу: запись одна — и заявка, и зачисление', async () => {
+    const school = new School();
+    await school.create();
+    await sync();
+    now += DAY;
+
+    const enrolled = await Promise.all([
+      school.enroll(ANNA),
+      school.enroll(ANNA),
+    ]);
+    expectOk(await school.launch());
+    const requested = await Promise.all([
+      school.enroll(BORIS),
+      school.enroll(BORIS),
+    ]);
+
+    const answers = [enrolled, requested].map((pair) =>
+      pair.map((it) => (it.ok ? 'ok' : it.error.code)).toSorted(),
+    );
+    const { code } = CoreErrors.VERSION_CONFLICT;
+    expect(answers).toEqual([
+      [code, 'ok'],
+      [code, 'ok'],
+    ]);
+    expect((await records()).map((it) => NAMES.get(it.userId))).toEqual([
+      'Анна',
+      'Борис',
+    ]);
   });
 
   test('polis лежит до нажатия: ничего не начато, попытка кодового слова не потрачена', async () => {

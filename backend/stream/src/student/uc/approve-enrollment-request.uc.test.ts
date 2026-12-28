@@ -133,6 +133,17 @@ describe('ApproveEnrollmentRequestUc — отказы', () => {
     untouched();
   });
 
+  it('пока читали полис, обновление убрало все шаги, — STUDENT_NO_STEPS, до polis не дошло', async () => {
+    env.polis.on('getPolis', () => {
+      env.seedStreams(streamOf('active', { contentSnapshot: [], version: 1 }));
+    });
+
+    expectErr(await approve(), 'STUDENT_NO_STEPS');
+
+    expect(env.polis.written()).toEqual([]);
+    untouched();
+  });
+
   it('поток завершён — STUDENT_ENROLLMENT_CLOSED (гонка с completeStream), заявка остаётся, ничего не записано', async () => {
     env.seedStreams(streamOf('completed'));
 

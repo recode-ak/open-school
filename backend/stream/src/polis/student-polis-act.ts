@@ -117,8 +117,8 @@ export class StudentPolisAct {
   ): Promise<Result<StreamAr, E | CoreError>> {
     const { deps } = this.port;
     const uow = this.port.createUow();
-    return new StreamGate(deps).enter(stream.uuid, uow, (now) => {
-      const admitted = admit?.(now) ?? ok();
+    return new StreamGate(deps).enter(stream.uuid, uow, (now, marks) => {
+      const admitted = admit?.(now, marks) ?? ok();
       if (!admitted.ok) return admitted;
       // Срок разбора идёт от вызова, а не от нажатия
       student.noteCall(this.now());

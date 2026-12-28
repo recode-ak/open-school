@@ -49,9 +49,9 @@ export class StudentRepoFake
       .filter((student) => !student.isVoid())
       .map((student) => {
         const { uuid, version } = student;
-        const { streamId } = student.view();
+        const { streamId, userId } = student.view();
         const begun = student.begun();
-        return StudentRecord.mark({ uuid, version, streamId, begun });
+        return StudentRecord.mark({ uuid, version, streamId, userId, begun });
       });
 
   private select(predicate: (snapshot: StudentState) => boolean): StudentAr[] {

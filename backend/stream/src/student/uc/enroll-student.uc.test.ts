@@ -25,6 +25,7 @@ import {
   REQ,
   STEP_1,
   STREAM,
+  stranger,
   streamOf,
   studentState,
   T0,
@@ -324,6 +325,79 @@ describe('EnrollStudentUc — идущий поток: заявка', () => {
       ],
     ]);
   });
+});
+
+// Записи человека прочитаны до ожидания polis: вторую из двух нажатий останавливает
+// только сверка внутри прохода — она узнаёт запись, которой при чтении не было
+describe('EnrollStudentUc — два нажатия сразу', () => {
+  it.each([
+    ['идущий поток — одна заявка', 'active', 'requested'],
+    ['набор — одно зачисление', 'enrollment', 'enrolled'],
+  ] as const)(
+    '%s, вторая — «данные изменились»',
+    async (_, status, outcome) => {
+      env.seedStreams(streamOf(status));
+
+      const [first, second] = await Promise.all([enroll(), enroll()]);
+
+      expect(expectOk(first).outcome).toBe(outcome);
+      expectErr(second, 'VERSION_CONFLICT');
+      expect(new Set(env.students.saved.map(({ uuid }) => uuid)).size).toBe(1);
+    },
+  );
+
+  it('записался другой человек — не мешает', async () => {
+    running();
+
+    const [first, second] = await Promise.all([enroll(), enroll({}, stranger)]);
+
+    expect(expectOk(first).outcome).toBe('requested');
+    expect(expectOk(second).outcome).toBe('requested');
+  });
+});
+
+// Правила сверены при чтении; здесь поток сменился после него
+describe('EnrollStudentUc — поток сменился, пока операция ждала', () => {
+  /** Поток становится таким, пока операция читает начатые записи. */
+  const turnInto = (...args: Parameters<typeof streamOf>) => {
+    const [status, extra] = args;
+    const read = env.students.findBegun;
+    env.students.findBegun = async (streamId) => {
+      const found = await read(streamId);
+      env.seedStreams(streamOf(status, { ...extra, version: 1 }));
+      return found;
+    };
+  };
+
+  it.each([
+    ['зачисление', 'enrollment'],
+    ['заявка', 'active'],
+  ] as const)(
+    '%s: завершён — STUDENT_ENROLLMENT_CLOSED, ничего не записано',
+    async (_, status) => {
+      env.seedStreams(streamOf(status));
+      turnInto('completed');
+
+      expectErr(await enroll(), 'STUDENT_ENROLLMENT_CLOSED');
+      expect(env.students.saved).toEqual([]);
+      expect(env.polis.written()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['зачисление', 'enrollment'],
+    ['заявка', 'active'],
+  ] as const)(
+    '%s: остался без шагов — STUDENT_NO_STEPS, ничего не записано',
+    async (_, status) => {
+      env.seedStreams(streamOf(status));
+      turnInto(status, { contentSnapshot: [] });
+
+      expectErr(await enroll(), 'STUDENT_NO_STEPS');
+      expect(env.students.saved).toEqual([]);
+      expect(env.polis.written()).toEqual([]);
+    },
+  );
 });
 
 describe('EnrollStudentUc — неверное слово: исход ok с записью пары', () => {

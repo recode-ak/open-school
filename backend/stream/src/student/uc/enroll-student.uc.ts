@@ -10,11 +10,15 @@ import {
   StreamErrors,
   type StreamModuleDef,
   StudentAr,
+  StudentArDef,
   type StudentErrors,
+  type StudentMark,
   StudentRules,
 } from '@o-scl/domain/stream';
 import {
   type Caller,
+  type CoreError,
+  CoreErrors,
   type ErrorOf,
   err,
   type Identified,
@@ -45,6 +49,8 @@ type Loaded = {
   readonly userStreams: readonly StreamAr[];
   /** Начатая запись в этот поток — контекст правила `noBegun`. */
   readonly touched: readonly StudentAr[];
+  /** Отметки записей потока до их чтения. */
+  readonly seen: readonly StudentMark[];
 };
 
 /** Контекст правила `prerequisitePassed` — ответ модуля курсов (D-58, `fetch`). */
@@ -70,6 +76,7 @@ export class EnrollStudentUc extends UseCaseFromDef<
     if (!stream) return err(StreamErrors.NOT_FOUND.make({ streamId }));
     const userId = this.subject(caller).uuid;
     const attempt = await attempts.findByPair(userId, streamId);
+    const seen = await new StreamGate(this.resolve).marks(streamId);
     const userStudents = await students.findByUser(userId);
     const streamIds = [...new Set(userStudents.map((s) => s.view().streamId))];
     const found = await Promise.all(
@@ -85,6 +92,7 @@ export class EnrollStudentUc extends UseCaseFromDef<
       at: this.now(),
       userStudents,
       userStreams,
+      seen,
     });
   }
 
@@ -119,7 +127,7 @@ export class EnrollStudentUc extends UseCaseFromDef<
    */
   protected async execute(
     { enrollmentKey }: Input,
-    { stream, userId, attempt, at, userStudents }: Loaded,
+    { stream, userId, attempt, at, userStudents, seen }: Loaded,
     uow: UnitOfWork,
     caller: Caller<Identified>,
     trace: Trace,
@@ -177,6 +185,8 @@ export class EnrollStudentUc extends UseCaseFromDef<
       throw new Error('Правило streamOpen пропустило закрытый поток');
     }
     const { moduleId } = stream.view();
+    const admit = (now: StreamAr, marks: readonly StudentMark[]) =>
+      this.admit(now, EnrollStudentUc.appeared(userId, seen, marks));
     const uuid = crypto.randomUUID();
     const input = {
       uuid,
@@ -189,13 +199,17 @@ export class EnrollStudentUc extends UseCaseFromDef<
     if (entry === 'request') {
       const requested = StudentAr.create({ ...input, entry }, at);
       if (!requested.ok) return requested;
-      return new StreamGate(this.resolve).enter(stream.uuid, uow, (now) => {
-        const admitted = this.admit(now);
-        if (!admitted.ok) return admitted;
-        if (record) uow.register(record, this.resolve.attempts);
-        uow.register(requested.value, this.resolve.students);
-        return ok({ outcome: 'requested' as const, studentId: uuid });
-      });
+      return new StreamGate(this.resolve).enter(
+        stream.uuid,
+        uow,
+        (now, marks) => {
+          const admitted = admit(now, marks);
+          if (!admitted.ok) return admitted;
+          if (record) uow.register(record, this.resolve.attempts);
+          uow.register(requested.value, this.resolve.students);
+          return ok({ outcome: 'requested' as const, studentId: uuid });
+        },
+      );
     }
     const act = new StudentPolisAct({
       op: this,
@@ -223,7 +237,7 @@ export class EnrollStudentUc extends UseCaseFromDef<
     }
     const done = await act.perform(
       { stream, student, polis: polis.value },
-      { attempt: record, admit: (now) => this.admit(now) },
+      { attempt: record, admit },
     );
     if (!done.ok) return done;
     uow.register(student, this.resolve.students);
@@ -232,18 +246,36 @@ export class EnrollStudentUc extends UseCaseFromDef<
 
   /**
    * Поток мог смениться, пока человек ждал: запущен — он нажал вовремя,
-   * завершён — записываться некуда.
+   * завершён — записываться некуда. Или он нажал дважды (`twin` — запись
+   * другого нажатия), и записан уже там.
    */
   private admit(
     stream: StreamAr,
+    twin: StudentMark | undefined,
   ): Result<
     void,
-    ErrorOf<
-      typeof StudentErrors.ENROLLMENT_CLOSED | typeof StudentErrors.NO_STEPS
-    >
+    | CoreError
+    | ErrorOf<
+        typeof StudentErrors.ENROLLMENT_CLOSED | typeof StudentErrors.NO_STEPS
+      >
   > {
+    if (twin) {
+      const { uuid } = twin;
+      const aggregate = StudentArDef.name;
+      return CoreErrors.VERSION_CONFLICT.err({ aggregate, uuid });
+    }
     const { streamOpen, streamHasSteps } = StudentRules.rules;
     const open = streamOpen.check({ stream });
     return open.ok ? streamHasSteps.check({ stream }) : open;
+  }
+
+  /** Запись этого человека, которой не было, когда операция читала его записи. */
+  private static appeared(
+    userId: string,
+    seen: readonly StudentMark[],
+    marks: readonly StudentMark[],
+  ): StudentMark | undefined {
+    const known = new Set(seen.map(({ uuid }) => uuid));
+    return marks.find((it) => it.userId === userId && !known.has(it.uuid));
   }
 }

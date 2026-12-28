@@ -32,17 +32,20 @@ export class StreamGate {
     private readonly deps: Pick<StreamDeps, 'streams' | 'students'>,
   ) {}
 
-  /** Записать действие студента; `apply` получает поток, какой он сейчас. */
+  /**
+   * Записать действие студента; `apply` получает поток и отметки его записей,
+   * какие они сейчас.
+   */
   enter<R extends Applied>(
     streamId: string,
     uow: UnitOfWork,
-    apply: (stream: StreamAr) => R,
+    apply: (stream: StreamAr, marks: readonly StudentMark[]) => R,
   ): Promise<R | Result<never, CoreError>> {
     const { streams } = this.deps;
     return streams.exclusive(async () => {
       const stream = await streams.findById(streamId);
       if (stream === undefined) return StreamGate.outdated(streamId);
-      return StreamGate.write(uow, apply(stream));
+      return StreamGate.write(uow, apply(stream, await this.marks(streamId)));
     });
   }
 

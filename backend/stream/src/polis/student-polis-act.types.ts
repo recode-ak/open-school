@@ -2,6 +2,7 @@ import type {
   EnrollmentAttemptAr,
   StreamAr,
   StudentAr,
+  StudentMark,
   StudentPolisSteps,
 } from '@o-scl/domain/stream';
 import type { Caller, OperationRef, Result } from 'dmg-core';
@@ -35,9 +36,12 @@ export type BegunAct = {
 export type BeginOptions<E> = {
   /**
    * Пускает ли поток, каким он стал за время чтения полиса; нет — действию всё
-   * равно, запущен он или завершён.
+   * равно, запущен он или завершён. `marks` — отметки его записей.
    */
-  readonly admit?: (stream: StreamAr) => Result<void, E>;
+  readonly admit?: (
+    stream: StreamAr,
+    marks: readonly StudentMark[],
+  ) => Result<void, E>;
   /** Попытка кодового слова — тратится вместе с «начато». */
   readonly attempt?: EnrollmentAttemptAr | undefined;
 };

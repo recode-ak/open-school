@@ -1,3 +1,4 @@
+import { Caller } from 'dmg-core';
 import {
   ApiApp,
   type AppContext,
@@ -24,6 +25,13 @@ export type PolisBreak = { readonly call: number; readonly lost: boolean };
  */
 export type PolisHold = { readonly call: number; readonly done: boolean };
 
+/** Обращение глазами отказа: операция, чей полис и от чьего имени. */
+export type PolisCall = {
+  readonly uc: string;
+  readonly polisId?: string;
+  readonly by?: string;
+};
+
 /** Задержанное обращение: дождаться его и отпустить. */
 export type HeldCall = {
   readonly reached: Promise<void>;
@@ -40,6 +48,7 @@ export class PolisService {
   calls = 0;
 
   private cut: PolisBreak | undefined;
+  private failing: ((call: PolisCall) => boolean) | undefined;
   private held: (PolisHold & { pause(): Promise<void> }) | undefined;
   private readonly server: Bun.Server<undefined>;
 
@@ -69,10 +78,17 @@ export class PolisService {
     this.cut = cut;
   }
 
+  /** Падать (500) на подходящих обращениях, на остальные отвечать. */
+  fail(when: (call: PolisCall) => boolean): void {
+    this.calls = 0;
+    this.failing = when;
+  }
+
   /** Починить; счёт обращений — заново. */
   restore(): void {
     this.calls = 0;
     this.cut = undefined;
+    this.failing = undefined;
   }
 
   /** Задержать одно обращение, считая со следующего; счёт — заново. */
@@ -112,8 +128,26 @@ export class PolisService {
       if (held.done) await held.pause();
       return response;
     }
+    if (await this.isFailing(request)) {
+      return new Response('сбой', { status: 500 });
+    }
     if (cut === undefined || calls < cut.call) return endpoint.handle(request);
     if (cut.lost && calls === cut.call) await endpoint.handle(request);
     return new Response('обрыв', { status: 502 });
+  }
+
+  private async isFailing(request: Request): Promise<boolean> {
+    if (this.failing === undefined) return false;
+    const body: { uc: string; input: { polisId?: string } } = JSON.parse(
+      await request.clone().text(),
+    );
+    const caller = JSON.parse(
+      decodeURIComponent(request.headers.get('dmg-caller') ?? ''),
+    );
+    return this.failing({
+      uc: body.uc,
+      polisId: body.input.polisId,
+      by: Caller.fromJSON(caller).subject()?.uuid,
+    });
   }
 }

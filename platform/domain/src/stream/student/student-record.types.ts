@@ -40,6 +40,8 @@ export type RecordStay = v.InferOutput<typeof RecordStayVo>;
 export type StudentMark = {
   readonly uuid: string;
   readonly streamId: string;
+  /** Чья запись: второе нажатие того же человека узнаётся по нему. */
+  readonly userId: string;
   readonly version: number;
   /** Последний вызов polis по начатому действию; нет — ничего не начато. */
   readonly calledAt?: Timestamp;

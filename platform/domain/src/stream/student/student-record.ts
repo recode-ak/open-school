@@ -58,12 +58,14 @@ export class StudentRecord {
   static mark({
     uuid,
     streamId,
+    userId,
     version,
     begun,
   }: Omit<StudentMark, 'calledAt'> & Pick<StudentState, 'begun'>): StudentMark {
     return {
       uuid,
       streamId,
+      userId,
       version,
       ...(begun && { calledAt: begun.calledAt }),
     };

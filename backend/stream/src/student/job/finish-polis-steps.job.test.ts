@@ -33,12 +33,9 @@ const INTERNAL = CoreErrors.SERVER_INTERNAL.make();
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
 
 let env: ReturnType<typeof makeEnv>;
-const run = async () =>
-  expectOk(
-    await new FinishPolisStepsJob(env.deps, StreamModuleDef).handle(
-      Trace.forJob(FinishPolisStepsJobDef),
-    ),
-  );
+const newJob = () => new FinishPolisStepsJob(env.deps, StreamModuleDef);
+const run = async (job = newJob()) =>
+  expectOk(await job.handle(Trace.forJob(FinishPolisStepsJobDef)));
 const leaving = (extra: Partial<StudentState> = {}) =>
   withStep({ begun: BEGUN, ...extra });
 const stored = (uuid = STUDENT) =>
@@ -230,25 +227,91 @@ describe('FinishPolisStepsJob', () => {
   });
 
   it('участники одного потока не прочитались — записи других доведены', async () => {
-    env.seedStreams(
-      streamOf('active', { uuid: OTHER_STREAM }),
-      streamOf('active'),
-    );
+    env.seedStreams(streamOf('active', { uuid: OTHER_STREAM }));
     env.seedStudents(leaving({ uuid: OTHER, streamId: OTHER_STREAM }));
     const read = env.students.findBegun;
+    // Сбой — у первого по порядку: кончи он прогон, до второго бы не дошло
     env.students.findBegun = async (streamId) => {
-      if (streamId === OTHER_STREAM) throw new Error('SERVER_INTERNAL');
+      if (streamId === STREAM) throw new Error('SERVER_INTERNAL');
       return read(streamId);
     };
 
     expect(await run()).toEqual({ processed: 1, failed: 1 });
-    expect(stored().status).toBe('abandoned');
+    expect(stored(OTHER).status).toBe('abandoned');
     expect(env.ctx.logs).toContainEqual(
       expect.objectContaining({
         level: 'error',
-        meta: expect.objectContaining({ streamId: OTHER_STREAM }),
+        meta: expect.objectContaining({ streamId: STREAM }),
       }),
     );
+  });
+
+  // Сбой одной записи или потока приходит тем же кодом, что молчание polis:
+  // отличить нельзя, поэтому следующий прогон начинает с тех, кого не пробовал
+  describe('сбой каждый раз в одном месте — следующий прогон начинает с других', () => {
+    const THIRD = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const nextRun = (job: FinishPolisStepsJob, times = 1) => {
+      env.ctx.setNow(T0 + WAIT * (1 + times));
+      return run(job);
+    };
+
+    it('две записи падают всегда — третья доведена за три прогона', async () => {
+      env.seedStudents(
+        leaving(),
+        leaving({ uuid: OTHER }),
+        leaving({ uuid: THIRD }),
+      );
+      const job = newJob();
+      env.polis.refuse('leaveParticipation', SILENT);
+      await run(job);
+      await nextRun(job, 1);
+      env.polis.recover('leaveParticipation');
+      env.polis.on('leaveParticipation', () => {
+        // Первым в прогоне — тот, кого ещё не пробовали; дальше снова сбой
+        env.polis.refuse('getPolis', SILENT);
+      });
+
+      expect(await nextRun(job, 2)).toEqual({ processed: 1, failed: 1 });
+      expect(stored(THIRD).status).toBe('abandoned');
+      expect(stored().begun?.action).toBe('drop');
+      expect(stored(OTHER).begun?.action).toBe('drop');
+    });
+
+    it('полис не прочитан — попытка тоже отмечена', async () => {
+      env.seedStudents(leaving(), leaving({ uuid: OTHER }));
+      const job = newJob();
+      env.polis.refuseOnce('getPolis', SILENT);
+      expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+
+      env.polis.on('leaveParticipation', () => {
+        env.polis.refuse('getPolis', SILENT);
+      });
+      await nextRun(job);
+
+      expect(stored(OTHER).status).toBe('abandoned');
+      expect(stored().begun?.action).toBe('drop');
+    });
+
+    it('участники потока молчат — следующий прогон начинает с другого потока', async () => {
+      env.seedStreams(
+        streamOf('active'),
+        streamOf('active', { uuid: OTHER_STREAM }),
+      );
+      env.seedStudents(
+        leaving(),
+        leaving({ uuid: OTHER, streamId: OTHER_STREAM }),
+      );
+      const read = env.students.findBegun;
+      env.students.findBegun = async (streamId) => {
+        if (streamId === STREAM) throw new PolisUnavailable('polis');
+        return read(streamId);
+      };
+      const job = newJob();
+
+      expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+      expect(await nextRun(job)).toEqual({ processed: 1, failed: 1 });
+      expect(stored(OTHER).status).toBe('abandoned');
+    });
   });
 
   it('потока записи нет — её пропустили, следующая доведена', async () => {

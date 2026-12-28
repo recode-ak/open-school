@@ -28,7 +28,8 @@ type Input = ParsedInputOf<typeof ActivateStreamUcDef>;
 
 /**
  * Запуск потока. Поток и его студенты меняются `StreamLaunchDcs` и
- * фиксируются одним UoW.
+ * фиксируются одним UoW; студенты регистрируются раньше потока: сбой посреди
+ * записи оставит его в наборе, и повтор запустит остальных.
  */
 export class ActivateStreamUc extends UseCaseFromDef<
   typeof ActivateStreamUcDef,
@@ -67,10 +68,10 @@ export class ActivateStreamUc extends UseCaseFromDef<
         // biome-ignore lint/plugin: ERR-01: недостижимо — ошибки студентов StreamLaunchDcs не возникают (см. выше)
         throw new Error(`Запуск потока: ${error.code}`);
       }
-      uow.register(stream, this.resolve.streams);
       for (const student of launched.value) {
         uow.register(student, this.resolve.students);
       }
+      uow.register(stream, this.resolve.streams);
       return ok({});
     });
   }
