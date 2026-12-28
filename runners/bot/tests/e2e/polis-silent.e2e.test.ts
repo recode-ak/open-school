@@ -4,6 +4,7 @@ import type {
   SchoolPerson,
   SchoolWorld,
 } from '../helpers/open-school-world.types';
+import { completeStudent } from '../helpers/student-fate';
 
 // polis молчит (порт закрыт), потоки и записи студентов в школе есть — боевая
 // сборка с сервисом polis. Экран с потоком говорит «Сервис недоступен», а не
@@ -14,6 +15,9 @@ import type {
 
 const STUDENT = 'andrey';
 const MENTOR = 'dev';
+const MENTOR_TG = 1004; // «Алексей» — ментор потока 2
+const STREAM_ID = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1'; // «JS Core — Поток 2»
+const STUDENT_RECORD = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0'; // «Андрей» в нём
 const SCHOOL = '🏫 Школа';
 const STREAMS = '📚 Потоки';
 const MENTORING = '🛠️ Менторинг';
@@ -143,5 +147,31 @@ describe('E2E: polis замолчал, когда экран уже открыт
 
     expect(mentor.last().text).toContain(UNAVAILABLE);
     expect(mentor.last().text).toContain('Название потока: Зимний поток');
+  });
+
+  // Исход ставит приложение мира — его polis жив; сообщение собирает узел бота,
+  // и у него polis молчит. Реакции на общей шине — у обоих, поэтому сверяются
+  // разные тексты, а не число.
+  test('итог студенту — уходит без названия потока, «🤔 Что дальше?» при нём', async () => {
+    const student = world.person(STUDENT);
+    await world.restart();
+
+    await completeStudent(world.core.app, {
+      callerTelegramId: MENTOR_TG,
+      streamId: STREAM_ID,
+      studentId: STUDENT_RECORD,
+      outcome: 'unfinished',
+    });
+    await world.settled();
+
+    const notes = student
+      .lines()
+      .filter(({ text }) => text.startsWith('🎓 Итог по модулю'));
+    expect([
+      ...new Set(notes.map(({ text }) => text.split('\n\n')[1])),
+    ]).toEqual([
+      'Модуль не пройден. Начать заново можно кнопкой «🤔 Что дальше?»: выбери «Хочу повторить».',
+    ]);
+    expect(JSON.stringify(notes[0]?.keyboard)).toContain('🤔 Что дальше?');
   });
 });

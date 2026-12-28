@@ -29,7 +29,8 @@ const outcomeField = (about: string) =>
  * что новый итог для него значит и что можно сделать. Событие — смена уже
  * поставленного итога (`outcomeChanged`): первая постановка и повтор того же
  * итога событий не дают. Ссылка, как у первого сообщения об итоге, ведёт в
- * «Что дальше?» потока из события.
+ * «Что дальше?» потока из события. О потоке не ответил сервис — сообщение без
+ * названия.
  */
 export const StudyOutcomeChangedNotificationDef = NotificationDef.define({
   name: 'studyOutcomeChanged',
@@ -40,7 +41,7 @@ export const StudyOutcomeChangedNotificationDef = NotificationDef.define({
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef],
   data: v.object({
-    streamTitle: StreamTitle,
+    streamTitle: v.optional(StreamTitle),
     outcome: outcomeField('Новый итог по модулю на момент события'),
     previousOutcome: outcomeField('Прежний итог по модулю, до пересмотра'),
   }),
@@ -113,6 +114,13 @@ export const StudyOutcomeChangedNotificationDef = NotificationDef.define({
         outcome: 'unfinished',
         previousOutcome: 'not_advanced',
       },
+    },
+    noTitle: {
+      label: 'Без названия потока',
+      description:
+        'Сервис о потоке не ответил: сообщение уходит без названия, ссылка ведёт в этот поток.',
+      payload: EXAMPLE_PAYLOAD,
+      data: { outcome: 'advanced', previousOutcome: 'not_advanced' },
     },
   },
 });

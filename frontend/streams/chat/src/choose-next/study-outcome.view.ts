@@ -5,18 +5,21 @@ import { NotificationPresenter } from 'dmg-ui/chat-ui';
 /** Заголовок и поздравление последнего модуля: приглашать решить некуда. */
 const LAST_MODULE = {
   label: '🎉 Курс пройден',
-  body: (streamTitle: string): string =>
-    `Ты прошёл всю программу курса в потоке «${streamTitle}». Поздравляем!`,
+  body: (inStream: string): string =>
+    `Ты прошёл всю программу курса${inStream}. Поздравляем!`,
 };
 
-/** Текст итога по исходу: исход зафиксирован на момент события. */
+/**
+ * Текст итога по исходу; `inStream` — « в потоке «…»», а без названия пусто.
+ * Исход зафиксирован на момент события.
+ */
 const TEXTS = {
-  advanced: (streamTitle: string): string =>
-    `Модуль в потоке «${streamTitle}» ${ModuleOutcomeWords.of('advanced')}. Реши, что дальше: учиться дальше или повторить.`,
-  not_advanced: (streamTitle: string): string =>
-    `Модуль в потоке «${streamTitle}» ${ModuleOutcomeWords.of('not_advanced')}. Повторить его можно кнопкой «🤔 Что дальше?»: выбери «Хочу повторить».`,
-  unfinished: (streamTitle: string): string =>
-    `Модуль в потоке «${streamTitle}» ${ModuleOutcomeWords.of('unfinished')}. Начать заново можно кнопкой «🤔 Что дальше?»: выбери «Хочу повторить».`,
+  advanced: (inStream: string): string =>
+    `Модуль${inStream} ${ModuleOutcomeWords.of('advanced')}. Реши, что дальше: учиться дальше или повторить.`,
+  not_advanced: (inStream: string): string =>
+    `Модуль${inStream} ${ModuleOutcomeWords.of('not_advanced')}. Повторить его можно кнопкой «🤔 Что дальше?»: выбери «Хочу повторить».`,
+  unfinished: (inStream: string): string =>
+    `Модуль${inStream} ${ModuleOutcomeWords.of('unfinished')}. Начать заново можно кнопкой «🤔 Что дальше?»: выбери «Хочу повторить».`,
 };
 
 /** Строка об отзыве ментора — без обещания: ментор может и не написать. */
@@ -28,19 +31,23 @@ const reviewLine = (days: number): string =>
  * `outcome` события. «Дальше» предлагает только итог «пройден»; у остальных
  * единственный путь — «Хочу повторить». Последний модуль курса поздравляет
  * вместо приглашения решить. После текста — абзац об отзыве ментора (и у
- * «Курс пройден»). Кнопка «🤔 Что дальше?» — ссылка кода, не текст.
+ * «Курс пройден»). Название потока не получено — фразы без него. Кнопка
+ * «🤔 Что дальше?» — ссылка кода, не текст.
  */
 export const StudyOutcomeView = NotificationPresenter.for(
   StudyOutcomeNotificationDef,
   (data) => {
+    const { streamTitle } = data;
+    const inStream =
+      streamTitle === undefined ? '' : ` в потоке «${streamTitle}»`;
     const lastModule =
       data.outcome === 'advanced' && data.isLastModule === true;
     const label = lastModule
       ? LAST_MODULE.label
       : StudyOutcomeNotificationDef.label;
     const body = lastModule
-      ? LAST_MODULE.body(data.streamTitle)
-      : TEXTS[data.outcome](data.streamTitle);
+      ? LAST_MODULE.body(inStream)
+      : TEXTS[data.outcome](inStream);
     return [label, body, reviewLine(data.reviewWindowDays)].join('\n\n');
   },
 );

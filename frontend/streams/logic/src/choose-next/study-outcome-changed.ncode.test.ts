@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { StreamNextScreenDef } from '@o-scl/ui';
-import { ok } from 'dmg-core';
+import { CoreErrors, err, ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import {
   CANDIDATE_RECORD,
@@ -37,6 +37,9 @@ const payloadOf = (outcome: Outcome, previousOutcome: Outcome) => ({
   previousOutcome,
 });
 
+const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+const BROKEN = CoreErrors.SERVER_INTERNAL.make();
+
 const code = new StudyOutcomeChangedNotificationCode();
 
 const stubOf = () => new ReadStub().answer(GetStreamUcDef, ok(streamOf(1)));
@@ -62,6 +65,28 @@ describe('studyOutcomeChanged — данные', () => {
     expect(stub.calls).toEqual([
       { uc: 'getStream', input: { streamId: STREAM } },
     ]);
+  });
+});
+
+describe('studyOutcomeChanged — поток не прочитан', () => {
+  const load = (error: typeof SILENT | typeof BROKEN) =>
+    code.load(
+      stubOf()
+        .answer(GetStreamUcDef, err(error))
+        .notificationContext({
+          place: PLACE,
+          payload: payloadOf('advanced', 'not_advanced'),
+        }),
+    );
+
+  test('polis молчит — уходит без названия', async () => {
+    expect(await load(SILENT)).toStrictEqual(
+      ok({ outcome: 'advanced', previousOutcome: 'not_advanced' }),
+    );
+  });
+
+  test('прочий отказ — отказ уведомления', async () => {
+    expect(await load(BROKEN)).toEqual(err(BROKEN));
   });
 });
 

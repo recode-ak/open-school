@@ -598,6 +598,7 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [EnrollmentDeclinedNotificationDef, 'declined'],
   [EnrollmentDeclinedNotificationDef, 'long'],
   [EnrollmentDeclinedNotificationDef, 'markdown'],
+  [EnrollmentDeclinedNotificationDef, 'noTitle'],
   [StudentActionCancelledNotificationDef, 'enroll'],
   [StudentActionCancelledNotificationDef, 'approve'],
   [StudentActionCancelledNotificationDef, 'reinstate'],
@@ -683,6 +684,8 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [StudyOutcomeNotificationDef, 'unfinished'],
   [StudyOutcomeNotificationDef, 'long'],
   [StudyOutcomeNotificationDef, 'markdown'],
+  [StudyOutcomeNotificationDef, 'noTitle'],
+  [StudyOutcomeNotificationDef, 'noTitleLastModule'],
   [QuestionnaireContinueNotificationDef, 'course'],
   [QuestionnaireContinueNotificationDef, 'noCourse'],
   [QuestionnaireInvitedNotificationDef, 'sample'],
@@ -783,6 +786,7 @@ const OUTCOME_CHANGED_EXAMPLES = [
   'unfinished',
   'long',
   'markdown',
+  'noTitle',
 ] as const;
 
 describe('снимки примеров экранов набора', () => {

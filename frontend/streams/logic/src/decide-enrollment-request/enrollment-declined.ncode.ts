@@ -1,4 +1,5 @@
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { Silence } from '@o-scl/fe-app';
 import {
   type EnrollmentDeclinedNotificationDef,
   StreamEnrollScreenDef,
@@ -14,8 +15,8 @@ import {
 type Note = typeof EnrollmentDeclinedNotificationDef;
 
 /**
- * Код `enrollmentDeclined`: название потока читается от имени студента,
- * причина — из события как есть: экранирует и режет по лимиту представление
+ * Код `enrollmentDeclined`: название потока читается от имени студента (сервис
+ * молчит — сообщение уходит без него: второго не будет), причина — из события как есть: экранирует и режет по лимиту представление
  * и транспорт, а не код. Ссылка — экран записи этого потока: заявку можно
  * подать снова.
  */
@@ -23,8 +24,11 @@ export class EnrollmentDeclinedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
     const { streamId, reason } = payload;
     const stream = await read(GetStreamUcDef, { streamId });
-    if (!stream.ok) return stream;
-    return ok({ streamTitle: stream.value.title, reason });
+    if (!stream.ok && !Silence.is(stream.error)) return stream;
+    return ok({
+      ...(stream.ok ? { streamTitle: stream.value.title } : {}),
+      reason,
+    });
   }
 
   override links(
