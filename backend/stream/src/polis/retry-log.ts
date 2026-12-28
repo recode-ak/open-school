@@ -96,6 +96,11 @@ export class RetryLog {
     return 'waits';
   }
 
+  /** Действие не доводится давно: сказать надо и тогда, когда polis молчит. */
+  stuck(text: string): void {
+    this.once('error', 'stuck', text, {});
+  }
+
   private refusal(
     level: Level,
     step: string,

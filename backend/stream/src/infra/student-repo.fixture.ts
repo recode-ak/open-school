@@ -224,10 +224,10 @@ export const STUDENT_QUERIES: readonly RepoQuery<StudentState, StudentRepo>[] =
       expect: [U1, U2, U3],
     },
     {
-      name: 'marks: у начатой — время последнего вызова polis',
+      name: 'marks: у начатой — её действие',
       rows: [row(U1, { status: 'active', begun: BEGUN }), row(U2)],
       ask: async (repo) =>
-        (await repo.marks()).filter(({ calledAt }) => calledAt === T0 + 1),
+        (await repo.marks()).filter(({ begun }) => begun?.at === T0 + 1),
       expect: [U1],
     },
     {

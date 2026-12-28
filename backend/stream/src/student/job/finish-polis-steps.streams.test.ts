@@ -444,6 +444,30 @@ describe('разбор потока', () => {
     ]);
   });
 
+  it('polis молчит дольше часа — в журнале одна ошибка: действие, поток, сколько висит', async () => {
+    env.seedStreams(begun('activate', { title: 'Fullstack JS' }));
+    env.polis.refuse('closeEnrollment', SILENT);
+    const job = newJob();
+    env.ctx.setNow(T0 + 3_600_000);
+    await run(job);
+    expect(env.ctx.logs).toEqual([]);
+
+    for (let i = 1; i <= 3; i++) {
+      env.ctx.setNow(T0 + 3_600_000 + i * WAIT);
+      await run(job);
+    }
+
+    expect(env.ctx.logs).toMatchObject([
+      {
+        level: 'error',
+        message:
+          'Начатое действие не доводится: запуск потока «Fullstack JS» висит 1 ч',
+        meta: { streamId: STREAM },
+      },
+    ]);
+    expect(JSON.stringify(env.ctx.logs)).not.toContain(MENTOR_ID);
+  });
+
   it('потоки не прочитать: polis лежит — прогон не падает', async () => {
     env.seedStreams(begun('activate'));
     env.streams.findBegun = async () => {

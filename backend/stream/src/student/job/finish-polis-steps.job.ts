@@ -17,6 +17,7 @@ import { StreamPolisRetry } from '../../polis/stream-polis-retry';
 import { StudentPolisRetry } from '../../polis/student-polis-retry';
 import type { StreamDeps } from '../../stream.module';
 import { AttemptQueue } from './attempt-queue';
+import { StuckActs } from './stuck-acts';
 
 /**
  * Сколько ждать после последнего вызова polis: шагов у действия до трёх, каждого
@@ -34,7 +35,8 @@ type Tally = { processed: number; failed: number; isSilent: boolean };
  * остальным polis тоже не ответит, а задания школы ждут друг друга. Тем же
  * кодом приходит и сбой polis на одной записи, поэтому каждый прогон начинает
  * с тех, кого дольше не пробовал, а потоки и студенты, замолчав, уступают друг
- * другу очередь: одна запись или поток остальных не держат.
+ * другу очередь: одна запись или поток остальных не держат. О молчании журнал
+ * не говорит, а о действии, которое висит дольше часа, — ошибкой, один раз.
  *
  * @see ./finish-polis-steps.job.test.ts
  * @see ./finish-polis-steps.streams.test.ts
@@ -65,8 +67,20 @@ export class FinishPolisStepsJob extends JobFromDef<
       this.isHeldByStreams = tally.isSilent;
     }
     if (!wereHeld && !tally.isSilent) await this.finishStudents(tally, trace);
+    await this.tellStuck();
     const { processed, failed } = tally;
     return { processed, failed };
+  }
+
+  /** После попыток: доведённое и снятое этим же прогоном уже не висит. */
+  private async tellStuck(): Promise<void> {
+    const { streams, students } = this.resolve;
+    const stuck = new StuckActs(
+      await streams.marks(),
+      await students.marks(),
+      this.now(),
+    );
+    for (const act of stuck.all()) this.log(act.meta, act).stuck(act.text);
   }
 
   private async finishStreams(tally: Tally, trace: Trace): Promise<void> {
@@ -127,10 +141,12 @@ export class FinishPolisStepsJob extends JobFromDef<
 
   /** Кого пора повторить: последний вызов polis был достаточно давно. */
   private due(
-    marks: readonly { uuid: string; calledAt?: number | undefined }[],
+    marks: readonly { uuid: string; begun?: { readonly calledAt: number } }[],
   ): ReadonlySet<string> {
     const at = this.now();
-    const due = marks.filter(({ calledAt = at }) => at - calledAt >= WAIT_MS);
+    const due = marks.filter(
+      ({ begun }) => begun !== undefined && at - begun.calledAt >= WAIT_MS,
+    );
     return new Set(due.map(({ uuid }) => uuid));
   }
 

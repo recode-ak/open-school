@@ -220,10 +220,10 @@ export const STREAM_QUERIES: readonly RepoQuery<StreamState, StreamRepo>[] = [
     expect: [U1, U2, U3],
   },
   {
-    name: 'marks: у начатого — время последнего вызова polis',
+    name: 'marks: у начатого — его действие',
     rows: [row(U1, { begun: begunBy('activate') }), row(U2)],
     ask: async (repo) =>
-      (await repo.marks()).filter(({ calledAt }) => calledAt === T0 + 1),
+      (await repo.marks()).filter(({ begun }) => begun?.at === T0 + 1),
     expect: [U1],
   },
   {

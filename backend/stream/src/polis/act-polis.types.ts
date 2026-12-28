@@ -22,7 +22,7 @@ export type RefusedStep = Pick<
 /** Хранилище того, что начинают: отметки — без polis, сама запись — с ним. */
 export type BegunRepo<B> = {
   marks(): Promise<
-    readonly { readonly uuid: string; readonly calledAt?: number | undefined }[]
+    readonly { readonly uuid: string; readonly begun?: unknown }[]
   >;
   findById(uuid: string): Promise<{ hasDone(begun: B): boolean } | undefined>;
 };

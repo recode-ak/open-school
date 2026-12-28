@@ -105,7 +105,7 @@ export class ActPolis<R extends AnyErrorDef> {
     begun: B | undefined,
   ): Promise<boolean> {
     const mark = (await repo.marks()).find((it) => it.uuid === uuid);
-    if (!begun || !mark || mark.calledAt !== undefined) return false;
+    if (!begun || !mark || mark.begun !== undefined) return false;
     try {
       const stored = await repo.findById(uuid);
       return stored?.hasDone(begun) === true;

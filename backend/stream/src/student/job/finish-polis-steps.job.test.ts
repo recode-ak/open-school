@@ -406,6 +406,95 @@ describe('FinishPolisStepsJob', () => {
     expect(stored().version).toBe(1);
   });
 
+  describe('действие висит дольше часа — ошибка в журнале одна', () => {
+    const HOUR = 3_600_000;
+    const stuck = () =>
+      env.ctx.logs.filter(({ message }) => message.includes('висит'));
+
+    beforeEach(() => {
+      env.seedStreams(streamOf('active', { title: 'Fullstack JS' }));
+    });
+
+    it('polis молчит на шаге: ровно час — тихо, дольше — одна на все прогоны', async () => {
+      env.polis.refuse('leaveParticipation', SILENT);
+      const job = newJob();
+      env.ctx.setNow(T0 + HOUR);
+      await run(job);
+      expect(env.ctx.logs).toEqual([]);
+
+      for (const passed of [1, WAIT, HOUR]) {
+        env.ctx.setNow(T0 + HOUR + passed);
+        await run(job);
+      }
+
+      expect(stuck()).toMatchObject([
+        {
+          level: 'error',
+          message:
+            'Начатое действие не доводится: выход студента из потока «Fullstack JS» висит 1 ч',
+          meta: { streamId: STREAM, studentId: STUDENT },
+        },
+      ]);
+      expect(JSON.stringify(env.ctx.logs)).not.toContain(USER);
+    });
+
+    it('записи из polis не прочитать вовсе — сказано и тогда', async () => {
+      env.students.findBegun = async () => {
+        throw new ServiceUnavailable('polis');
+      };
+      env.ctx.setNow(T0 + 3 * HOUR);
+
+      await run();
+
+      expect(stuck()).toMatchObject([
+        { level: 'error', message: expect.stringMatching(/ висит 3 ч$/) },
+      ]);
+    });
+
+    it.each([
+      ['довелось', undefined],
+      ['снято отказом', PolisErrors.NOT_PARTICIPANT.make()],
+    ])('%s в этом же прогоне — тихо', async (_, error) => {
+      if (error) env.polis.refuse('leaveParticipation', error);
+      env.ctx.setNow(T0 + 2 * HOUR);
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+      expect(stuck()).toEqual([]);
+    });
+
+    it('у другой записи и у следующего действия той же — своя ошибка', async () => {
+      env.polis.refuse('leaveParticipation', SILENT);
+      env.seedStudents(leaving(), leaving({ uuid: OTHER }));
+      const job = newJob();
+      env.ctx.setNow(T0 + 2 * HOUR);
+      await run(job);
+      expect(stuck().map(({ meta }) => meta?.studentId)).toEqual([
+        STUDENT,
+        OTHER,
+      ]);
+
+      env.seedStudents(leaving({ begun: { ...BEGUN, at: T0 + 1 } }));
+      await run(job);
+      expect(stuck()).toHaveLength(3);
+    });
+
+    it('потока записи нет — сказано без названия', async () => {
+      env.seedStudents(leaving({ uuid: OTHER, streamId: OTHER_STREAM }));
+      env.ctx.setNow(T0 + 2 * HOUR);
+
+      await run();
+
+      expect(stuck()).toMatchObject([
+        {
+          message:
+            'Начатое действие не доводится: выход студента из потока висит 2 ч',
+          meta: { streamId: OTHER_STREAM },
+        },
+      ]);
+    });
+  });
+
   it('начатых нет — polis не спрошен', async () => {
     env.seedStudents(withStep());
 

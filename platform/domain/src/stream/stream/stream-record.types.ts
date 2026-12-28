@@ -1,7 +1,7 @@
 import type { ListPolisesUcDef } from '@o-scl/domain/polis/contract';
-import { F, type OutputOf, type Timestamp } from 'dmg-core';
+import { F, type OutputOf } from 'dmg-core';
 import * as v from 'valibot';
-import { StreamState } from './stream.state';
+import { type StreamBegun, StreamState } from './stream.state';
 
 /**
  * Школьная половина потока — то, что лежит в файле школы. Кто ведёт поток и на
@@ -25,8 +25,8 @@ export type StreamMark = {
   /** Занимает название и «начатое» создание. */
   readonly title: string;
   readonly version: number;
-  /** Последний вызов polis по начатому действию; нет — ничего не начато. */
-  readonly calledAt?: Timestamp;
+  /** Начатое действие; нет — ничего не начато. */
+  readonly begun?: StreamBegun;
 };
 
 /** Полис потока, как его отдаёт список полисов. */

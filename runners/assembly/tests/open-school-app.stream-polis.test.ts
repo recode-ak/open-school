@@ -89,7 +89,8 @@ import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 // права, порядок шагов и дни проверяет сам polis. Шаги и отказы по одному — у
 // тестов be-stream.
 
-const DAY = 24 * 60 * 60_000;
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 /** Разбор берётся за начатое не раньше чем через 20 секунд после вызова. */
 const WAIT = 20_000;
 const T0 = Date.UTC(2026, 5, 1, 10);
@@ -1028,6 +1029,33 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expectOk(await school.launch());
     });
 
+    test('падает на Анне больше часа — в журнале одна ошибка, доведена — больше ни одной', async () => {
+      const said = () =>
+        errors.mock.calls
+          .map((args) => args.map(String).join(' '))
+          .filter((line) => line.includes('Начатое действие не доводится'));
+      const school = new School();
+      await school.create();
+      now += DAY;
+      await beginAll([() => school.enroll(ANNA), () => school.enroll(BORIS)]);
+      polis.fail(({ uc, by }) => uc === JoinPolisUcDef.name && by === ANNA);
+
+      await sweeps(3);
+      expect(said()).toEqual([]);
+      now += HOUR;
+      await sweeps(3);
+
+      expect(said()).toHaveLength(1);
+      expect(said()[0]).toContain('запись в поток «Летний поток» висит 1 ч');
+      expect(said()[0]).not.toContain('Анна');
+      expect(said()[0]).not.toContain(ANNA);
+      polis.restore();
+      now += HOUR;
+      await sweeps(2);
+      expect(await begunBy()).toEqual([]);
+      expect(said()).toHaveLength(1);
+    });
+
     test('участники одного потока не читаются — запись другого доведена', async () => {
       const [broken, other] = [new School(), new School()];
       await broken.create();
@@ -1158,6 +1186,38 @@ describe('OpenSchoolApp: поток школы в polis', () => {
 
       expect(polis.calls).toBe(0);
       expect(await windows(school)).toEqual([]);
+    });
+
+    test('исход поправили через два месяца — окна за давнюю учёбу нет', async () => {
+      const school = await studying();
+      silentAfter(SetOutcomeUcDef.name);
+      expectOk(await school.finish(ANNA, 'unfinished'));
+      await world.bus.delivered();
+      polis.restore();
+      now += 60 * DAY;
+      expect(await openMissed()).toEqual(NOTHING);
+
+      expectOk(await school.finish(ANNA, 'advanced'));
+      await world.bus.delivered();
+
+      expect(await openMissed()).toEqual(NOTHING);
+      expect(await windows(school)).toEqual([]);
+    });
+
+    test('исход поправили в те же 7 дней — пропущенное окно открыто с новым исходом', async () => {
+      const school = await studying();
+      silentAfter(SetOutcomeUcDef.name);
+      expectOk(await school.finish(ANNA, 'unfinished'));
+      await world.bus.delivered();
+      polis.restore();
+      now += DAY;
+      expectOk(await school.finish(ANNA, 'advanced'));
+      await world.bus.delivered();
+      expect(await windows(school)).toEqual([]);
+
+      expect(await openMissed()).toEqual({ processed: 1, failed: 0 });
+
+      expect(await windows(school)).toEqual([['Анна', 'completed_passed']]);
     });
 
     test('окна открыты вовремя — прогон ничего не открывает, polis спрошен о каждом потоке один раз', async () => {

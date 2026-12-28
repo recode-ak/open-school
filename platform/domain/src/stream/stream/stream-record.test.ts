@@ -139,7 +139,7 @@ describe('StreamRecord: пока «начато», поток прежний', (
 });
 
 describe('StreamRecord.mark', () => {
-  it('поля школы и время вызова начатого действия', () => {
+  it('поля школы и начатое действие', () => {
     const state = stored('active', { version: 4 });
     const { uuid, schoolId, title } = state;
     const mark = { uuid, schoolId, title, version: 4 };
@@ -150,9 +150,6 @@ describe('StreamRecord.mark', () => {
       by: MENTOR,
       calledAt: T1,
     } as const;
-    expect(StreamRecord.mark({ ...state, begun })).toEqual({
-      ...mark,
-      calledAt: T1,
-    });
+    expect(StreamRecord.mark({ ...state, begun })).toEqual({ ...mark, begun });
   });
 });

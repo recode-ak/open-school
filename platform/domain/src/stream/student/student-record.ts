@@ -61,13 +61,13 @@ export class StudentRecord {
     userId,
     version,
     begun,
-  }: Omit<StudentMark, 'calledAt'> & Pick<StudentState, 'begun'>): StudentMark {
+  }: Omit<StudentMark, 'begun'> & Pick<StudentState, 'begun'>): StudentMark {
     return {
       uuid,
       streamId,
       userId,
       version,
-      ...(begun && { calledAt: begun.calledAt }),
+      ...(begun && { begun }),
     };
   }
 

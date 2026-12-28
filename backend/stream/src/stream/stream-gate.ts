@@ -74,7 +74,7 @@ export class StreamGate {
       const now = await this.mark(stream.uuid);
       const versions = new Map(seen.map((it) => [it.uuid, it.version]));
       if (now?.version !== stream.version) {
-        return now?.calledAt === undefined
+        return now?.begun === undefined
           ? StreamGate.outdated(stream.uuid)
           : StreamErrors.POLIS_PENDING.err();
       }
@@ -120,7 +120,7 @@ export class StreamGate {
     const { uuid } = stream;
     return this.deps.streams.exclusive(async () => {
       const now = await this.mark(uuid);
-      if (now?.calledAt !== undefined) return StreamErrors.POLIS_PENDING.err();
+      if (now?.begun !== undefined) return StreamErrors.POLIS_PENDING.err();
       if (now?.version !== stream.version) return 'outdated';
       return StreamGate.write(uow, apply(stream, await this.marks(uuid)));
     });
@@ -139,7 +139,7 @@ export class StreamGate {
 
   /** Начатые из них — контекст правила `noBegunStudents`. */
   static begun(marks: readonly StudentMark[]): readonly StudentMark[] {
-    return marks.filter(({ calledAt }) => calledAt !== undefined);
+    return marks.filter(({ begun }) => begun !== undefined);
   }
 
   private static async write<R extends Applied>(

@@ -1,7 +1,7 @@
-import { F, type Timestamp } from 'dmg-core';
+import { F } from 'dmg-core';
 import * as v from 'valibot';
 import type { StreamPolisNow } from '../stream-polis.types';
-import { StudentState } from './student.state';
+import { type Begun, StudentState } from './student.state';
 
 /** Период участия в школе: точные моменты. Как пришёл и ушёл, знает polis. */
 export const RecordStayVo = v.pipe(
@@ -43,8 +43,8 @@ export type StudentMark = {
   /** Чья запись: второе нажатие того же человека узнаётся по нему. */
   readonly userId: string;
   readonly version: number;
-  /** Последний вызов polis по начатому действию; нет — ничего не начато. */
-  readonly calledAt?: Timestamp;
+  /** Начатое действие; нет — ничего не начато. */
+  readonly begun?: Begun;
 };
 
 /** Участник потока, как его отдаёт polis. */

@@ -39,13 +39,13 @@ export class StreamRecord {
     title,
     version,
     begun,
-  }: Omit<StreamMark, 'calledAt'> & Pick<StreamState, 'begun'>): StreamMark {
+  }: Omit<StreamMark, 'begun'> & Pick<StreamState, 'begun'>): StreamMark {
     return {
       uuid,
       schoolId,
       title,
       version,
-      ...(begun && { calledAt: begun.calledAt }),
+      ...(begun && { begun }),
     };
   }
 
