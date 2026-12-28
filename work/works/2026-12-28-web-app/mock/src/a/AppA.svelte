@@ -90,7 +90,11 @@
     {:else if !person}
       <Later title="Такого человека нет" />
     {:else if route.screen === 'users'}
-      <Later title="Страница в users" back={{ screen: 'now' }} />
+      <Later
+        title="Страница в users"
+        note="Она живёт в другом приложении. В макете такая страница есть только у Айдара."
+        back={{ screen: 'now' }}
+      />
     {:else if route.screen === 'leave'}
       <Later title="Покинуть учёбу" back={{ screen: 'tasks' }} />
     {:else if opened && route.screen === 'student'}

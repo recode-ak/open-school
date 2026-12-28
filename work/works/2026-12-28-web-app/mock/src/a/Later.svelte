@@ -2,7 +2,11 @@
   import type { RoutePart } from '../shared/route.ts';
   import Back from './Back.svelte';
 
-  const { title, back }: { title: string; back?: RoutePart } = $props();
+  const {
+    title,
+    back,
+    note = 'Появится в следующем показе.',
+  }: { title: string; back?: RoutePart; note?: string } = $props();
 </script>
 
 <svelte:head><title>{title} — Макет школы</title></svelte:head>
@@ -14,5 +18,5 @@
   <h1 class={['text-4xl font-semibold tracking-tight lg:text-6xl', back && 'mt-3']}>
     {title}
   </h1>
-  <p class="mt-5 text-xl text-muted">Появится в следующем показе.</p>
+  <p class="mt-5 text-xl text-muted">{note}</p>
 </div>

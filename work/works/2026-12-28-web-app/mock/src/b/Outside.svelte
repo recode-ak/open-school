@@ -15,8 +15,10 @@
   <h1 class="b-title" tabindex="-1" data-focus>
     {#if route.screen === 'telegram'}
       Здесь откроется Telegram{name ? `: переписка, ${name}` : ''}
-    {:else}
+    {:else if route.screen === 'leave'}
       Появится в следующем показе
+    {:else}
+      Страница в users
     {/if}
   </h1>
   <p class="mt-2 max-w-lg">
@@ -25,7 +27,7 @@
     {:else if route.screen === 'leave'}
       «Покинуть учёбу»: что будет с местом и прогрессом, и подтверждение.
     {:else}
-      Страница человека живёт в другом приложении — users. {name ? `Здесь откроется страница: ${name}.` : ''}
+      Она живёт в другом приложении. В макете такая страница есть только у Айдара.
     {/if}
   </p>
   <button class="b-btn b-btn-main mt-5" onclick={() => router.back({ screen: 'now' })}>Вернуться</button>

@@ -47,7 +47,7 @@
     <p class="note">Запишешься — и ты сразу в потоке.</p>
     <a class="b-btn b-btn-main" href={hrefTo({ screen: 'enroll', itemId: stream.id })}>Записаться</a>
   {:else if stream.status === 'running'}
-    <p class="note">Поток уже в пути, поэтому решает ментор.</p>
+    <p class="note">Поток уже идёт, поэтому решает ментор.</p>
     <a class="b-btn b-btn-line" href={hrefTo({ screen: 'enroll', itemId: stream.id })}>
       Попроситься в поток
     </a>

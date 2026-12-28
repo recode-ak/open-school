@@ -76,7 +76,7 @@ export const signText = (sign: Sign, now: number, timeZone: string): string => {
       const day = dayTitle(dayOf(sign.at, timeZone));
       return sign.cause === 'inactivity'
         ? `Запись «перестал учиться» ${day}`
-        : `Уход по своему решению ${day}`;
+        : `Запись «покинул учёбу» ${day}`;
     }
     case 'outcome':
       return `Модуль ${outcomeTitles[sign.outcome].toLowerCase()}`;

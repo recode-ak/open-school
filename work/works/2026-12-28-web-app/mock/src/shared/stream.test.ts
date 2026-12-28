@@ -57,7 +57,7 @@ test('что случилось — словами школы', () => {
   expect(text('sanzhar-core')).toBe('Программа пройдена, ждёт итога');
   expect(text('timur-core')).toBe('Занятие вчера');
   expect(text('viktoria-core')).toBe('Запись «перестал учиться» 18 ноября');
-  expect(text('damir-core')).toBe('Уход по своему решению 19 ноября');
+  expect(text('damir-core')).toBe('Запись «покинул учёбу» 19 ноября');
   expect(text('aidar-syntax')).toBe('Модуль пройден');
 });
 

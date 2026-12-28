@@ -42,8 +42,9 @@
   const outcomes = {
     advanced: 'Модуль освоен, можно идти дальше.',
     not_advanced: 'Дальше — после повторного прохождения модуля.',
-    unfinished: 'Программа не пройдена до конца.',
-  } as const satisfies Record<ModuleOutcome, string>;
+    // Итог ставят, когда программа пройдена: пояснять «не до конца» здесь нечего.
+    unfinished: null,
+  } as const satisfies Record<ModuleOutcome, string | null>;
   const openedOn = $derived(
     task ? dayWords(Date.parse(task.openedAt), school.now, timeZone) : '',
   );
@@ -120,7 +121,7 @@
             <input type="radio" name="outcome" {value} bind:group={picked} />
             <span>
               <span class="font-semibold">{outcomeTitles[value as ModuleOutcome]}</span>
-              <span class="block text-muted">{note}</span>
+              {#if note}<span class="block text-muted">{note}</span>{/if}
             </span>
           </label>
         {/each}
@@ -151,7 +152,7 @@
       <p class="mt-3.5 font-semibold">Напомнить позже</p>
       <p class="text-muted">
         Студенту придёт сообщение, что ты знаешь о простое. Запись «перестал учиться» напоминание не
-        сдвигает.
+        сдвигает. Не до учёбы — предложи паузу.
       </p>
       <div class="buttons tight">
         <button class="b-btn b-btn-line" disabled={saving} onclick={() => save({ kind: 'remind', days: 7 })}>Через неделю</button>
@@ -162,7 +163,10 @@
     {:else if task.kind === 'return-request'}
       <p>
         {name} просит вернуть его в поток, просьба пришла {openedOn}.
-        {#if record?.left}Уход — {dayTitle(dayOf(Date.parse(record.left.at), timeZone))}.{/if}
+        {#if record?.left}
+          {record.left.cause === 'voluntary' ? 'Покинул учёбу сам' : 'Запись «перестал учиться»'}:
+          {dayTitle(dayOf(Date.parse(record.left.at), timeZone))}.
+        {/if}
         Вернётся на то же место в программе.
       </p>
       {#if task.message}<blockquote class="mt-1">{task.message}</blockquote>{/if}

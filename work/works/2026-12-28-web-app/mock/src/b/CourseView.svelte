@@ -256,7 +256,7 @@
 <Frame aside={wide.current ? aside : undefined} asideLabel="Подробно">
   <header>
     <h1 class="b-title" tabindex="-1" data-focus>
-      {module ? module.title : 'Вся программа школы'}
+      {module ? module.title : 'Программа школы'}
     </h1>
     {#if progress}
       <p class="mt-1 text-muted">
@@ -274,7 +274,7 @@
       </p>
     {:else if viewer.kind === 'guest'}
       <p class="mt-1.5">
-        JavaScript с нуля до алгоритмов: {projectsWord(totals.projects)}, {lessonsWord(totals.lessons)}.
+        Первые два модуля: {projectsWord(totals.projects)}, {lessonsWord(totals.lessons)}.
         Ведёт <a class="b-inline" href={hrefTo({ screen: 'person', itemId: nearest?.mentorId ?? null })}>{school.person(nearest?.mentorId ?? '')?.name}</a>.
         Нажми на проект — увидишь уроки, вход не нужен.
       </p>
@@ -348,8 +348,8 @@
     <section id="way-in" class="mt-10 scroll-mt-16" aria-labelledby="way-in-title">
       <h2 id="way-in-title" class="b-title">Дальше — вместе с потоком</h2>
       <p class="mt-1.5">
-        Читать можно и так. В потоке есть группа, ментор смотрит твой код, а занятия отмечаются на
-        дороге.
+        Читать можно и так. В потоке есть группа и ментор, которому можно написать, а занятия
+        отмечаются на дороге.
       </p>
       <div class="mt-5 grid gap-8 lg:grid-cols-2">
         {#each openStreams as stream (stream.id)}<StreamCard {stream} {viewer} />{/each}
