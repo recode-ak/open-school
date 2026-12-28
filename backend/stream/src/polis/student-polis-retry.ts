@@ -9,19 +9,14 @@ import type { StudentPolisActPort } from './student-polis-act.types';
  * @see ../student/job/finish-polis-steps.job.test.ts
  */
 export class StudentPolisRetry {
-  /** `said` — о каких отказах журнал уже знает: живёт дольше прогона. */
-  constructor(
-    private readonly port: StudentPolisActPort,
-    private readonly said: Set<string>,
-  ) {}
+  constructor(private readonly port: StudentPolisActPort) {}
 
-  async retry(stream: StreamAr, student: StudentAr): Promise<RetryOutcome> {
-    const { op, deps, createUow } = this.port;
-    const begun = {
-      meta: { studentId: student.uuid },
-      at: student.begun()?.at,
-    };
-    const log = new RetryLog(deps.app.logger, op.ref.name, begun, this.said);
+  async retry(
+    stream: StreamAr,
+    student: StudentAr,
+    log: RetryLog,
+  ): Promise<RetryOutcome> {
+    const { deps, createUow } = this.port;
     const act = new StudentPolisAct(this.port);
     const polis = await act.read(stream);
     if (!polis.ok) return log.unclear('getPolis', polis.error);

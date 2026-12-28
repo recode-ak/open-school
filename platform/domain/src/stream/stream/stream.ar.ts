@@ -650,6 +650,22 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return this.state.begun && { ...this.state.begun };
   }
 
+  /**
+   * Записано ли `begun`, начатое раньше: «начато» снимают и доведённому
+   * действию, и отвергнутому. Узнаётся по моменту нажатия — им датировано всё,
+   * что действие записывает. Кто нажал, поток не помнит: это знает polis.
+   */
+  hasDone({ action, at }: StreamBegun): boolean {
+    switch (action) {
+      case 'create':
+        return !this.isUnconfirmed() && this.state.createdAt === at;
+      case 'activate':
+        return this.state.launchedAt === at;
+      case 'complete':
+        return this.state.completedAt === at;
+    }
+  }
+
   /** Новый поток, которого polis ещё не подтвердил: школа его не показывает. */
   isUnconfirmed(): boolean {
     return this.state.begun?.action === 'create';

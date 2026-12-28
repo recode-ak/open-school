@@ -5,7 +5,6 @@ import {
   type StudentAr,
   StudentErrors,
   StudentFinishDcs,
-  type StudentMark,
   StudentPolisSteps,
 } from '@o-scl/domain/stream';
 import {
@@ -15,7 +14,7 @@ import {
   ok,
   type Result,
 } from 'dmg-core';
-import { ServiceUnavailable, type UnitOfWork } from 'dmg-core/app';
+import type { UnitOfWork } from 'dmg-core/app';
 import { StreamGate } from '../stream/stream-gate';
 import { ActPolis } from './act-polis';
 import { DerivedPolisIds } from './derived-polis-ids';
@@ -87,16 +86,17 @@ export class StudentPolisAct {
     // Пока запись начата, поток прежним и останется: завершают по нему
     const outcome = await this.repeat({ ...act, stream: now.value });
     const silent = StudentErrors.POLIS_SILENT.err();
-    const mark = await this.mark(studentId);
+    const { students } = this.port.deps;
     // Начатую запись меняет только разбор: взялся — ответ уже за ним
-    if (mark?.version !== version) {
-      return (await this.isDone(begun, mark)) ? ok() : silent;
+    if ((await this.version(studentId)) !== version) {
+      const isDone = await this.polis.isDone(students, studentId, begun);
+      return isDone ? ok() : silent;
     }
     switch (outcome.kind) {
       case 'silent':
         return silent;
       case 'done':
-        uow.register(student, this.port.deps.students);
+        uow.register(student, students);
         return (await uow.commit()).ok ? ok() : silent;
       case 'refused': {
         const cancelled = await this.cancel(student);
@@ -107,27 +107,9 @@ export class StudentPolisAct {
     }
   }
 
-  /**
-   * Довёл ли разбор это самое действие. Ещё пробует, снял по отказу polis или
-   * запись не прочитать — нет: о том, чем кончится, скажет он.
-   */
-  private async isDone(
-    begun: ReturnType<StudentAr['begun']>,
-    mark: StudentMark | undefined,
-  ): Promise<boolean> {
-    if (!begun || !mark || mark.calledAt !== undefined) return false;
-    try {
-      const stored = await this.port.deps.students.findById(mark.uuid);
-      return stored?.hasDone(begun) === true;
-    } catch (error) {
-      if (error instanceof ServiceUnavailable) return false;
-      throw error;
-    }
-  }
-
-  private async mark(studentId: string): Promise<StudentMark | undefined> {
+  private async version(studentId: string): Promise<number | undefined> {
     const marks = await this.port.deps.students.marks();
-    return marks.find(({ uuid }) => uuid === studentId);
+    return marks.find(({ uuid }) => uuid === studentId)?.version;
   }
 
   /** «Начато» — по потоку, какой он сейчас: полис читали, а он мог смениться. */

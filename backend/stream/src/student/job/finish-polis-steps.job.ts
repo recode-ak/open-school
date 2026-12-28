@@ -12,7 +12,7 @@ import {
   ServiceUnavailable,
   type Trace,
 } from 'dmg-core/app';
-import type { RetryOutcome } from '../../polis/retry-log';
+import { RetryLog, type RetryOutcome } from '../../polis/retry-log';
 import { StreamPolisRetry } from '../../polis/stream-polis-retry';
 import { StudentPolisRetry } from '../../polis/student-polis-retry';
 import type { StreamDeps } from '../../stream.module';
@@ -45,7 +45,7 @@ export class FinishPolisStepsJob extends JobFromDef<
 > {
   private readonly streams = new AttemptQueue();
   private readonly students = new AttemptQueue();
-  /** Отказы, о которых журнал уже знает; перезапуск назовёт их снова. */
+  /** Неудачи, о которых журнал уже знает; перезапуск назовёт их снова. */
   private readonly said = new Set<string>();
   /** Прошлый прогон кончился на потоках: в этом они идут вторыми. */
   private isHeldByStreams = false;
@@ -74,12 +74,12 @@ export class FinishPolisStepsJob extends JobFromDef<
     const ids = this.due(await streams.marks());
     if (ids.size === 0) return;
     const begun = await this.read(tally, () => streams.findBegun(), {});
-    const retry = new StreamPolisRetry(this.port(trace), this.said);
+    const retry = new StreamPolisRetry(this.port(trace));
     const mine = begun.filter(({ uuid }) => ids.has(uuid));
     for (const stream of this.streams.sorted(mine)) {
       this.streams.note(stream);
-      const meta = { streamId: stream.uuid };
-      await this.finish(tally, () => retry.retry(stream), meta);
+      const log = this.log({ streamId: stream.uuid }, stream.begun());
+      await this.finish(tally, log, () => retry.retry(stream, log));
       if (tally.isSilent) return;
     }
   }
@@ -115,12 +115,12 @@ export class FinishPolisStepsJob extends JobFromDef<
       () => this.resolve.students.findBegun(streamId),
       { streamId },
     );
-    const retry = new StudentPolisRetry(this.port(trace), this.said);
+    const retry = new StudentPolisRetry(this.port(trace));
     const mine = begun.filter((it) => ids.has(it.uuid));
     for (const student of this.students.sorted(mine)) {
       this.students.note(student);
-      const meta = { studentId: student.uuid };
-      await this.finish(tally, () => retry.retry(stream, student), meta);
+      const log = this.log({ studentId: student.uuid }, student.begun());
+      await this.finish(tally, log, () => retry.retry(stream, student, log));
       if (tally.isSilent) return;
     }
   }
@@ -146,7 +146,11 @@ export class FinishPolisStepsJob extends JobFromDef<
       tally.failed++;
       tally.isSilent = error instanceof ServiceUnavailable;
       if (!tally.isSilent) {
-        this.fail('Начатые действия не прочитались', meta, error);
+        this.resolve.app.logger.error(
+          this.def.name,
+          'Начатые действия не прочитались',
+          { ...meta, error: serializeError(error) },
+        );
       }
       return [];
     }
@@ -154,10 +158,10 @@ export class FinishPolisStepsJob extends JobFromDef<
 
   private async finish(
     tally: Tally,
+    log: RetryLog,
     retry: () => Promise<RetryOutcome>,
-    meta: Record<string, string>,
   ): Promise<void> {
-    const outcome = await this.attempt(retry, meta);
+    const outcome = await this.attempt(log, retry);
     if (outcome === 'settled') tally.processed++;
     if (outcome === 'waits' || outcome === 'silent') tally.failed++;
     tally.isSilent = outcome === 'silent';
@@ -165,27 +169,24 @@ export class FinishPolisStepsJob extends JobFromDef<
 
   /** Исключение одной записи прогон не роняет. */
   private async attempt(
+    log: RetryLog,
     retry: () => Promise<RetryOutcome>,
-    meta: Record<string, string>,
   ): Promise<RetryOutcome> {
     try {
       return await retry();
     } catch (error) {
       if (error instanceof ServiceUnavailable) return 'silent';
-      this.fail('Начатое действие не доведено', meta, error);
-      return 'waits';
+      return log.failed(error);
     }
   }
 
-  private fail(
-    text: string,
+  private log(
     meta: Record<string, string>,
-    error: unknown,
-  ): void {
-    this.resolve.app.logger.error(this.def.name, text, {
-      ...meta,
-      error: serializeError(error),
-    });
+    begun: { readonly at: number } | undefined,
+  ): RetryLog {
+    const { logger } = this.resolve.app;
+    const act = { meta, at: begun?.at };
+    return new RetryLog(logger, this.def.name, act, this.said);
   }
 
   private port(trace: Trace) {

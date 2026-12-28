@@ -390,13 +390,18 @@ describe('разбор потока', () => {
     );
   });
 
-  it('поток изменился, пока отвечал polis, — журнал винит школу, а не polis', async () => {
+  it('поток меняется каждый раз, пока отвечает polis, — журнал винит школу, один раз', async () => {
     env.seedStreams(begun('activate'));
     env.polis.on('closeEnrollment', () => {
-      env.seedStreams(begun('activate', { version: 2 }));
+      const { version, ...row } = stored();
+      env.seedStreams({ ...row, version: version + 1 });
     });
+    const job = newJob();
 
-    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    for (let i = 1; i <= 3; i++) {
+      env.ctx.setNow(T0 + i * WAIT);
+      expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+    }
     expect(stored().begun?.action).toBe('activate');
     const { code } = StreamErrors.POLIS_PENDING;
     expect(env.ctx.logs).toMatchObject([
@@ -405,6 +410,18 @@ describe('разбор потока', () => {
         message: `Действие потока записано в polis, а школа свою половину не записала: ${code}`,
         meta: { streamId: STREAM, code },
       },
+    ]);
+
+    // Другая причина — новость, хотя прежняя уже названа
+    env.students.findByStream = async () => {
+      throw new ServiceUnavailable('polis');
+    };
+    env.polis.on('closeEnrollment', () => {});
+    env.ctx.setNow(T0 + 4 * WAIT);
+    expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+    expect(env.ctx.logs.map(({ meta }) => meta?.code)).toEqual([
+      code,
+      SILENT.code,
     ]);
   });
 

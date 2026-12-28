@@ -12,19 +12,10 @@ import type {
  * @see ../student/job/finish-polis-steps.streams.test.ts
  */
 export class StreamPolisRetry {
-  /** `said` — о каких отказах журнал уже знает: живёт дольше прогона. */
-  constructor(
-    private readonly port: StreamPolisActPort,
-    private readonly said: Set<string>,
-  ) {}
+  constructor(private readonly port: StreamPolisActPort) {}
 
-  async retry(stream: StreamAr): Promise<RetryOutcome> {
-    const { op, deps, createUow } = this.port;
-    const begun = {
-      meta: { streamId: stream.uuid },
-      at: stream.begun()?.at,
-    };
-    const log = new RetryLog(deps.app.logger, op.ref.name, begun, this.said);
+  async retry(stream: StreamAr, log: RetryLog): Promise<RetryOutcome> {
+    const { deps, createUow } = this.port;
     const act = new StreamPolisAct(this.port);
     const source = await act.source(stream);
     if (!source.ok) {
@@ -61,8 +52,7 @@ export class StreamPolisRetry {
       case 'done':
         return 'settled';
       case 'unfinished':
-        // polis действие принял; отказ школы уже назвало само действие
-        return RetryLog.pending(outcome.error);
+        return log.unwritten(outcome.error);
       case 'silent':
       case 'refused':
         return log.unclear(outcome.step, outcome.error);

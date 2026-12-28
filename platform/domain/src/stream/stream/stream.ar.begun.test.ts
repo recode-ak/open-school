@@ -119,6 +119,23 @@ describe('StreamAr: «начато»', () => {
     ]);
   });
 
+  it.each([...ACTIONS])(
+    '$op: доведённое узнаётся по моменту, начатое и снятое — нет',
+    (it) => {
+      const [done, cancelled] = [begunOf(it), begunOf(it)];
+      const begun = done.begun();
+      if (begun === undefined) throw new Error('не начато');
+      expect(done.hasDone(begun)).toBe(false);
+
+      expectOk(it.finish(done));
+      cancelled.cancelBegun(LATER);
+
+      expect(done.hasDone(begun)).toBe(true);
+      expect(done.hasDone({ ...begun, at: LATER })).toBe(false);
+      expect(cancelled.hasDone(begun)).toBe(false);
+    },
+  );
+
   it('noteCall сдвигает только время вызова', () => {
     const ar = begunOf(ACTIONS[0]);
     ar.noteCall(LATER);
@@ -236,6 +253,16 @@ describe('StreamAr: новый поток, которого ждёт polis', () 
       expectOk(StreamAr.create(input, T0)).pullEvents(),
     );
     expect(() => ar.confirmCreate()).toThrow('подтверждать нечего');
+  });
+
+  it('созданным считается только подтверждённый', () => {
+    const ar = creating();
+    const begun = ar.begun();
+    if (begun === undefined) throw new Error('не начато');
+    expect(ar.hasDone(begun)).toBe(false);
+    ar.confirmCreate();
+    expect(ar.hasDone(begun)).toBe(true);
+    expect(ar.hasDone({ ...begun, at: LATER })).toBe(false);
   });
 
   it('отвергнутый пуст: событий нет, подтвердить нельзя', () => {

@@ -11,7 +11,8 @@ import {
   SystemCaller,
   type Timestamp,
 } from 'dmg-core';
-import type { ActPolisPort, RefusedStep } from './act-polis.types';
+import { ServiceUnavailable } from 'dmg-core/app';
+import type { ActPolisPort, BegunRepo, RefusedStep } from './act-polis.types';
 import { StreamPolisSteps } from './stream-polis-steps';
 import type { CallPolis, StepsOutcome } from './stream-polis-steps.types';
 
@@ -91,6 +92,27 @@ export class ActPolis<R extends AnyErrorDef> {
     // Код — из объявленных отказов или базовых: ровно этот тип
     if (this.shownCodes.has(error.code)) return error as ErrorOf<R> | CoreError;
     return this.failed(refused, meta);
+  }
+
+  /**
+   * Довёл ли разбор то самое действие, пока операция ждала polis. Ещё пробует,
+   * снял по отказу polis или запись не прочитать — нет: о том, чем кончится,
+   * скажет он.
+   */
+  async isDone<B>(
+    repo: BegunRepo<B>,
+    uuid: string,
+    begun: B | undefined,
+  ): Promise<boolean> {
+    const mark = (await repo.marks()).find((it) => it.uuid === uuid);
+    if (!begun || !mark || mark.calledAt !== undefined) return false;
+    try {
+      const stored = await repo.findById(uuid);
+      return stored?.hasDone(begun) === true;
+    } catch (error) {
+      if (error instanceof ServiceUnavailable) return false;
+      throw error;
+    }
   }
 
   /** Причина отказа словами — тому, кто нажал давно и ответа не видел. */

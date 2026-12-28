@@ -24,6 +24,7 @@ import { ServiceUnavailable, type UnitOfWork } from 'dmg-core/app';
 import { StreamGate } from '../stream/stream-gate';
 import { ActPolis } from './act-polis';
 import { DerivedPolisIds } from './derived-polis-ids';
+import { RetryLog } from './retry-log';
 import type {
   CreatedStream,
   StreamActOutcome,
@@ -179,14 +180,7 @@ export class StreamPolisAct {
     if (outcome.kind !== 'done') return outcome;
     const finished = await this.finish(stream, uow);
     if (finished.ok) return outcome;
-    const { error } = finished;
-    const { code } = error;
-    this.port.deps.app.logger.warn(
-      this.port.op.ref.name,
-      `Действие потока записано в polis, а школа свою половину не записала: ${code}`,
-      { streamId: stream.uuid, code, error },
-    );
-    return { kind: 'unfinished', error };
+    return { kind: 'unfinished', error: finished.error };
   }
 
   /** Причина отказа словами — нажавшему, который ответа не видел. */
@@ -235,13 +229,21 @@ export class StreamPolisAct {
     source: StreamStepsSource,
     uow: UnitOfWork,
   ): Promise<Result<void, StreamPolisError>> {
+    const { streams, app } = this.port.deps;
+    const begun = stream.begun();
     const outcome = await this.repeat(stream, source, uow);
+    if (outcome.kind === 'done') return ok();
+    // Ждать polis операция может дольше срока разбора: доведённое им — успех
+    if (await this.polis.isDone(streams, stream.uuid, begun)) return ok();
     const meta = { streamId: stream.uuid };
     switch (outcome.kind) {
-      case 'done':
-        return ok();
       case 'silent':
+        return StreamErrors.POLIS_SILENT.err();
       case 'unfinished':
+        new RetryLog(app.logger, this.port.op.ref.name, {
+          meta,
+          at: begun?.at,
+        }).unwritten(outcome.error);
         return StreamErrors.POLIS_SILENT.err();
       case 'refused': {
         if (outcome.isDecided) return err(this.polis.failed(outcome, meta));

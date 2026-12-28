@@ -236,28 +236,23 @@ describe('FinishPolisStepsJob', () => {
   );
 
   it.each([
-    [
-      'отказывает — ошибка одна',
-      PolisErrors.NOT_FOUND.make(NO_POLIS),
-      'error',
-      1,
-    ],
-    ['срывается — прежние предупреждения', INTERNAL, 'warn', 3],
+    ['отказывает — ошибка одна', PolisErrors.NOT_FOUND.make(NO_POLIS), 'error'],
+    ['срывается — предупреждение одно', INTERNAL, 'warn'],
   ] as const)(
     'polis без конца %s, «начато» цело, попытки идут',
-    async (_, error, level, times) => {
+    async (_, error, level) => {
       env.polis.refuse('getPolis', error);
       const job = newJob();
 
       for (let i = 0; i < 3; i++) {
         expect(await run(job)).toEqual({ processed: 0, failed: 1 });
       }
-      expect(env.ctx.logs).toMatchObject(
-        Array.from({ length: times }, () => ({
+      expect(env.ctx.logs).toMatchObject([
+        {
           level,
           meta: { studentId: STUDENT, step: 'getPolis', code: error.code },
-        })),
-      );
+        },
+      ]);
 
       env.polis.recover('getPolis');
       expect(await run(job)).toEqual({ processed: 1, failed: 0 });
@@ -267,15 +262,25 @@ describe('FinishPolisStepsJob', () => {
   it('запись не сохранилась — в журнале ошибка с её id, следующая доведена', async () => {
     env.seedStudents(leaving(), leaving({ uuid: OTHER }));
     env.students.failOn(STUDENT);
+    const job = newJob();
 
-    expect(await run()).toEqual({ processed: 1, failed: 1 });
+    expect(await run(job)).toEqual({ processed: 1, failed: 1 });
     expect(stored(OTHER).status).toBe('abandoned');
-    expect(env.ctx.logs).toContainEqual(
-      expect.objectContaining({
-        level: 'error',
-        meta: expect.objectContaining({ studentId: STUDENT }),
-      }),
-    );
+    env.ctx.setNow(T0 + 2 * WAIT);
+    expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+    const failed = {
+      level: 'error',
+      message: 'Начатое действие не доведено',
+      meta: { studentId: STUDENT },
+    };
+    expect(env.ctx.logs).toMatchObject([failed]);
+
+    env.polis.on('getPolis', () => {
+      throw new Error('другая причина');
+    });
+    env.ctx.setNow(T0 + 3 * WAIT);
+    await run(job);
+    expect(env.ctx.logs).toMatchObject([failed, failed]);
   });
 
   it('участники одного потока не прочитались — записи других доведены', async () => {

@@ -788,6 +788,61 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     },
   );
 
+  /** Удержан последний шаг: polis действие записал, ответа ещё нет. */
+  test.each([
+    {
+      name: 'создание',
+      ready: async () => {},
+      call: 4,
+      deed: (school: School) => school.found({}),
+      event: 'поток created',
+    },
+    {
+      name: 'запуск',
+      ready: async (school: School) => {
+        await school.create();
+        expectOk(await school.enroll(ANNA));
+      },
+      call: 3,
+      deed: (school: School) => school.launch(MODERATOR),
+      event: 'поток launched',
+    },
+    {
+      name: 'завершение',
+      ready: async (school: School) => {
+        await school.create();
+        expectOk(await school.enroll(ANNA));
+        expectOk(await school.launch());
+        expectOk(await school.finish(ANNA, 'advanced'));
+      },
+      call: 5,
+      deed: (school: School) => school.complete(MODERATOR),
+      event: 'поток completed',
+    },
+  ])(
+    '$name потока: ответ polis шёл дольше срока, и действие довёл разбор — нажавшему успех, событие одно',
+    async ({ call, ready, deed, event }) => {
+      const school = new School();
+      await ready(school);
+      now += DAY;
+      await world.bus.delivered();
+      const told = listen();
+      const held = polis.hold({ call, done: true });
+      const acting = deed(school);
+      await held.reached;
+      now += WAIT;
+      expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
+      const settled = [await streamRecords(), await records()];
+
+      held.release();
+
+      expectOk(await acting);
+      expect([await streamRecords(), await records()]).toEqual(settled);
+      await world.bus.delivered();
+      expect(told).toEqual([event]);
+    },
+  );
+
   /**
    * «Ответ задерживается… не выйдет — напишем»: обещание держит событие
    * `actionCancelled` с нажавшим и причиной. Адресат уведомления — его `by`, а

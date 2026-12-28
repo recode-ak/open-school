@@ -18,3 +18,11 @@ export type RefusedStep = Pick<
   Exclude<StepsOutcome, { kind: 'done' }>,
   'step' | 'error'
 >;
+
+/** Хранилище того, что начинают: отметки — без polis, сама запись — с ним. */
+export type BegunRepo<B> = {
+  marks(): Promise<
+    readonly { readonly uuid: string; readonly calledAt?: number | undefined }[]
+  >;
+  findById(uuid: string): Promise<{ hasDone(begun: B): boolean } | undefined>;
+};

@@ -177,6 +177,33 @@ describe('создание потока и polis', () => {
     },
   );
 
+  it.each([
+    ['принял', undefined],
+    ['замолчал', SILENT],
+  ])(
+    'разбор создал поток раньше, а нажавшему polis %s — успех, записи и событий нет',
+    async (_, error) => {
+      if (error) env.polis.refuse('openEnrollment', error);
+      env.polis.on('openEnrollment', () => {
+        const { begun: _, version, ...row } = created();
+        env.streams.seed({ ...row, version: version + 1 });
+      });
+
+      const { streamId } = expectOk(await create());
+      expect(env.streams.restoredOrThrow(streamId).version).toBe(2);
+      expect(published()).toEqual([]);
+      expect(env.ctx.logs).toEqual([]);
+    },
+  );
+
+  it('разбор убрал поток: polis повтору отказал — не успех', async () => {
+    env.polis.on('openEnrollment', () => {
+      env.streams.marks = async () => [];
+    });
+
+    expectErr(await create(), 'STREAM_POLIS_SILENT');
+  });
+
   it('завершающая запись не сошлась — «доделаем сами»: в polis поток есть', async () => {
     env.polis.on('openEnrollment', () => {
       const { version, ...row } = created();
@@ -270,14 +297,71 @@ describe.each([
     expect(published()).toEqual([]);
   });
 
-  it('тему привязали, пока polis отвечал, — «доделаем сами», «начато» цело', async () => {
-    env.polis.on(step, () => {
-      const { version, ...row } = stored();
-      env.streams.seed({ ...row, version: version + 1 });
+  describe('пока polis отвечал, поток записал другой', () => {
+    const CLOSED = PolisErrors.CLOSED.make();
+    const moment = action === 'activate' ? 'launchedAt' : 'completedAt';
+    /** Что лежит в базе к ответу polis. */
+    const meanwhile = (row: Partial<StreamState>) =>
+      env.polis.on(step, () => {
+        const { begun: _, version, ...prior } = stored();
+        env.streams.seed({ ...prior, version: version + 1, ...row });
+      });
+
+    it.each([
+      ['принял', undefined],
+      ['отказал', CLOSED],
+      ['замолчал', SILENT],
+    ])(
+      'разбор довёл то же действие, а нажавшему polis %s — успех без записи, событий и предупреждения',
+      async (_, error) => {
+        if (error) env.polis.refuse(step, error);
+        meanwhile({ status: to, [moment]: T0 });
+
+        expectOk(await act());
+        // «Начато» и время вызова — две версии, разбор — третья
+        expect(stored().version).toBe(3);
+        expect(published()).toEqual([]);
+        expect(env.ctx.logs).toEqual([]);
+      },
+    );
+
+    it.each([
+      ['снял его', {}],
+      ['снял, и сделано уже другое нажатие', { status: to, [moment]: LATER }],
+    ])('разбор %s — не успех', async (_, row) => {
+      meanwhile(row);
+
+      expectErr(await act(), 'STREAM_POLIS_SILENT');
     });
 
-    expectErr(await act(), 'STREAM_POLIS_SILENT');
-    expect(stored()).toMatchObject({ status: from, begun: { action } });
+    it('чем кончилось, не прочитать: polis молчит — «доделаем сами»', async () => {
+      env.polis.refuse(step, SILENT).on(step, () => {
+        const { begun: _, version, ...row } = stored();
+        env.streams.seed({ ...row, version: version + 1 });
+        env.streams.findById = async () => {
+          throw new ServiceUnavailable('polis');
+        };
+      });
+
+      expectErr(await act(), 'STREAM_POLIS_SILENT');
+    });
+
+    it('разбор ещё пробует или привязали тему — «доделаем сами», «начато» цело', async () => {
+      env.polis.on(step, () => {
+        const { version, ...row } = stored();
+        env.streams.seed({ ...row, version: version + 1 });
+        // Читать поток — снова ждать polis, а ответ уже ясен
+        env.streams.findById = async () => {
+          throw new Error('polis спрошен');
+        };
+      });
+
+      expectErr(await act(), 'STREAM_POLIS_SILENT');
+      expect(stored()).toMatchObject({ status: from, begun: { action } });
+      expect(env.ctx.logs).toMatchObject([
+        { level: 'warn', meta: { streamId: STREAM } },
+      ]);
+    });
   });
 });
 
