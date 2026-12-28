@@ -10,9 +10,9 @@
 
 ## Связи
 
-- → Проверяет правило: [Записи студентов сохранены](stream.md#noBegunStudents)
+- → Проверяет правило: [Поток сохранён](stream.md#noBegunStream), [Записи студентов сохранены](stream.md#noBegunStudents)
 - → Публикует: [Поток запущен](events.md#stream/launched)
-- → Отказывает ошибкой: [Недопустимый переход статуса. Поток не может быть запущен.](errors.md#stream/STREAM_NOT_ENROLLING), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Записи студентов ещё сохраняются — попробуй через минуту](errors.md#stream/STREAM_STUDENTS_BEGUN)
+- → Отказывает ошибкой: [Недопустимый переход статуса. Поток не может быть запущен.](errors.md#stream/STREAM_NOT_ENROLLING), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Поток ещё сохраняется — попробуй через минуту](errors.md#stream/STREAM_POLIS_PENDING), [Записи студентов ещё сохраняются — попробуй через минуту](errors.md#stream/STREAM_STUDENTS_BEGUN)
 - → Работает с агрегатом: [Поток](stream.md)
 - ← Вызывает UC: [🚀 Запустить](../../openSchoolUi/streams/index.md#startDueTask/activate), [🚀 Запустить](../../openSchoolUi/streams/streamCard.md#activate)
 - ← Выполняет: [Запускает поток](../mentor-stream/index.md#launch), [Ждёт запуска потока](../student-path/index.md#start)

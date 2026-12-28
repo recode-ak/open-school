@@ -84,6 +84,12 @@ export const StreamErrors = ErrorDef.define('STREAM', {
       ),
     }),
   },
+  POLIS_PENDING: {
+    kind: 'conflict',
+    label: 'Поток ещё сохраняется — попробуй через минуту',
+    description:
+      'Прежнее действие с потоком отдано polis, ответа ещё нет: его доведёт разбор, до того поток не меняется.',
+  },
   START_IN_PAST: {
     kind: 'validation',
     label: 'Время старта уже прошло — укажи дату и время позже текущих',

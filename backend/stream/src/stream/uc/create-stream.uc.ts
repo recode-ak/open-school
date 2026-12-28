@@ -5,8 +5,10 @@ import {
 import {
   CreateStreamUcDef,
   StreamAr,
+  type StreamMark,
   type StreamModuleDef,
   type StreamNumeratorAr,
+  StreamRecord,
 } from '@o-scl/domain/stream';
 import { type Caller, ok, type Timestamp } from 'dmg-core';
 import {
@@ -28,7 +30,7 @@ type Fetched = {
   readonly contentSnapshot: ContentSnapshot;
   readonly numerator: StreamNumeratorAr;
   /** Потоки школы — контекст правила `titleFree`. */
-  readonly others: readonly StreamAr[];
+  readonly others: readonly StreamMark[];
 };
 
 /** Контекст правил: момент старта и «сейчас», желаемое название. */
@@ -76,12 +78,13 @@ export class CreateStreamUc extends UseCaseFromDef<
       this.now(),
     );
     if (!numerator.ok) return numerator;
+    const streams = await this.resolve.streams.findAll({
+      schoolId: this.resolve.schoolId,
+    });
     return ok({
       contentSnapshot: snapshot.value,
       numerator: numerator.value,
-      others: await this.resolve.streams.findAll({
-        schoolId: this.resolve.schoolId,
-      }),
+      others: streams.map((it) => StreamRecord.mark(it.view())),
     });
   }
 

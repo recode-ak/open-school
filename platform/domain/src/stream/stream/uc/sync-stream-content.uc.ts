@@ -23,7 +23,7 @@ export const SyncStreamContentUcDef = UseCaseDef.define({
   aggregate: StreamArDef,
   callers: ['user'],
   policy: StreamPolicy.rules.canManage,
-  rules: [StreamRules.rules.noBegunStudents],
+  rules: [StreamRules.rules.noBegunStream, StreamRules.rules.noBegunStudents],
   calls: [GetModuleSnapshotUcDef],
   input: v.object({
     streamId: F.uuid('потока'),
@@ -52,6 +52,7 @@ export const SyncStreamContentUcDef = UseCaseDef.define({
     ),
   }),
   errors: [
+    StreamErrors.POLIS_PENDING,
     StreamErrors.STUDENTS_BEGUN,
     StreamErrors.NOT_FOUND,
     ModuleErrors.NOT_FOUND,

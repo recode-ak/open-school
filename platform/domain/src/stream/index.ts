@@ -64,6 +64,8 @@ export {
   type StreamStudentFact,
 } from './stream/stream.types';
 export * from './stream/stream-polis-name';
+export * from './stream/stream-record';
+export * from './stream/stream-record.types';
 export * from './stream/stream-topic-title';
 export * from './stream-content-sync.dcs';
 export * from './stream-group-recipients.dqs';
@@ -76,12 +78,14 @@ export type { StreamNumeratorState } from './stream-numerator/stream-numerator.s
 export * from './stream-numerator/stream-numerator.types';
 export * from './stream-polis.dcs';
 export type {
+  StreamPolisAct,
   StreamPolisDiff,
   StreamPolisGap,
   StreamPolisIds,
   StreamPolisNow,
   StreamPolisStep,
 } from './stream-polis.types';
+export * from './stream-polis-acts';
 export * from './stream-polis-moves';
 export * from './stream-polis-result';
 export * from './stream-progress.dqs';

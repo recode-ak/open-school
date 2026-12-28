@@ -18,7 +18,7 @@ import type { StudentGroupKey } from '../student-group.types';
 import { DEFAULT_IDLE_TERM_DAYS } from '../study-term';
 import { StreamErrors } from './stream.errors';
 import { StreamEvents } from './stream.events';
-import { StreamState } from './stream.state';
+import { type StreamBegun, StreamState } from './stream.state';
 import {
   START_DUE_AT,
   type StartDue,
@@ -27,7 +27,6 @@ import {
 } from './stream.types';
 import type { EditableField, StreamEdit } from './stream-edit.types';
 import { StreamEditChange } from './stream-edit-change';
-import { StreamTitle } from './stream-title';
 
 const {
   NOT_ENROLLING,
@@ -39,6 +38,7 @@ const {
   ENROLLMENT_KEY_CLOSED,
   IDLE_TERM_CLOSED,
   ARCHIVED_READONLY,
+  POLIS_PENDING,
 } = StreamErrors;
 
 /**
@@ -117,6 +117,9 @@ export const StreamArDef = AggregateDef.define({
 
 export type StreamError = ErrorsOf<typeof StreamArDef>;
 type StreamEvent = EventsOf<typeof StreamArDef>;
+type Transition = keyof typeof StreamArDef.transitions;
+/** Переходы, которые сначала записывает polis. */
+type BegunTransition = Exclude<StreamBegun['action'], 'create'>;
 
 /**
  * Поток наружу: state без кодового слова — вместо него признак
@@ -134,6 +137,7 @@ export const StreamView = v.object({
     'number',
     'launchedBy',
     'completedBy',
+    'begun',
   ]).entries,
   requiresEnrollmentKey: F.boolean('Для зачисления нужно кодовое слово'),
   idleTermDays: F.int(
@@ -175,6 +179,7 @@ export type CreateStream = Omit<
   | 'launchedBy'
   | 'completedBy'
   | 'number'
+  | 'begun'
 > & { readonly number: number };
 
 /**
@@ -233,6 +238,23 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
       moduleId: input.moduleId,
     });
     return ok(new StreamAr(state, [created]));
+  }
+
+  /**
+   * Новый поток, которого ждёт polis: «начато» без события — оно уйдёт с
+   * `confirmCreate`. До тех пор поток видит только разбор (`isUnconfirmed`).
+   */
+  static createBegun(
+    input: CreateStream,
+    at: Timestamp,
+  ): Result<StreamAr, never> {
+    const state: StreamState = {
+      ...StreamAr.newState(input.uuid, at),
+      ...input,
+      status: 'enrollment',
+      begun: { action: 'create', at, by: input.mentorId, calledAt: at },
+    };
+    return ok(new StreamAr(state));
   }
 
   /** Восстановление из хранилища — запись разобрана `StreamArDef.state`. */
@@ -341,11 +363,6 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   /** Проведён: стартовал, набор не считается (`active`, `completed`, `archived`). */
   isConducted(): boolean {
     return this.state.status !== 'enrollment';
-  }
-
-  /** То же ли у потока название: регистр и лишние пробелы не в счёт. */
-  isTitled(title: string): boolean {
-    return new StreamTitle(this.state.title).isSame(title);
   }
 
   /** Принадлежит ли поток школе. */
@@ -503,6 +520,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
       number,
       launchedBy,
       completedBy,
+      begun,
       ...rest
     } = structuredClone(this.state);
     return {
@@ -627,12 +645,86 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return SYNCABLE_STATUSES.includes(this.state.status);
   }
 
-  private allows(op: keyof typeof StreamArDef.transitions): boolean {
+  /** Действие, отданное polis и ещё не записанное; нет — поток свободен. */
+  begun(): StreamBegun | undefined {
+    return this.state.begun && { ...this.state.begun };
+  }
+
+  /** Новый поток, которого polis ещё не подтвердил: школа его не показывает. */
+  isUnconfirmed(): boolean {
+    return this.state.begun?.action === 'create';
+  }
+
+  /** Новый поток, который polis отверг: репозиторий его убирает. */
+  isVoid(): boolean {
+    return this.state.begun?.refused === true;
+  }
+
+  private allows(op: Transition): boolean {
     const from: readonly string[] = StreamArDef.transitions[op].from;
     return from.includes(this.state.status);
   }
 
   // ── Переходы ──
+
+  /**
+   * Начать переход `op`: дальше его шаги выполняет polis, а поток остаётся
+   * прежним. Отказ самого перехода — уже здесь, до polis. Завершает его метод
+   * перехода с тем же моментом `at`.
+   */
+  begin<K extends BegunTransition>(
+    op: K,
+    by: string,
+    at: Timestamp,
+  ): Result<
+    void,
+    ErrorOf<typeof POLIS_PENDING> | RejectOf<typeof StreamArDef, K>
+  > {
+    if (this.state.begun !== undefined) return POLIS_PENDING.err();
+    // Возможен ли переход, отвечает он сам — на копии
+    const tried = StreamAr.restore(structuredClone(this.state)).transition(
+      op,
+      at,
+      () => ok(),
+    );
+    if (!tried.ok) return tried;
+    this.changeBegun(at, (draft) => {
+      draft.begun = { action: op, at, by, calledAt: at };
+    });
+    return ok();
+  }
+
+  /** polis зовут снова: разбор ждёт от этого времени. */
+  noteCall(at: Timestamp): void {
+    this.changeBegun(at, (draft) => {
+      if (draft.begun !== undefined) draft.begun.calledAt = at;
+    });
+  }
+
+  /**
+   * polis отказал: «начато» снято, поток прежний. Нового потока без polis нет —
+   * он становится пустым (`isVoid`).
+   */
+  cancelBegun(at: Timestamp): void {
+    this.changeBegun(at, (draft) => {
+      if (draft.begun?.action === 'create') draft.begun.refused = true;
+      else delete draft.begun;
+    });
+  }
+
+  /** polis подтвердил новый поток: он виден, событие `created` уходит. */
+  confirmCreate(): void {
+    const { begun, uuid, moduleId } = this.state;
+    if (begun?.action !== 'create' || begun.refused) {
+      // biome-ignore lint/plugin: ERR-01: недостижимо — подтверждают только поток из `createBegun`
+      throw new Error(`Поток ${uuid}: подтверждать нечего`);
+    }
+    super.change(begun.at, (draft, emit) => {
+      delete draft.begun;
+      emit(StreamEvents.created.make({ streamId: uuid, moduleId }));
+      return ok();
+    });
+  }
 
   /**
    * Запуск: набор → идёт, момент запуска `launchedAt` и кто запустил (`by`),
@@ -810,5 +902,54 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   /** Текущее значение поля правки; срок без занятий — действующий. */
   private fieldValue(field: EditableField): string | Timestamp | undefined {
     return field === 'idleTermDays' ? this.idleTermDays() : this.state[field];
+  }
+
+  /** «Начато» не трогает другая перемена: до неё доводят или отменяют начатое. */
+  protected override change<R extends Result<unknown, unknown>>(
+    at: Timestamp,
+    apply: (draft: StreamState, emit: (event: StreamEvent) => void) => R,
+  ): R {
+    if (this.state.begun !== undefined) this.failBegun('перемена');
+    return super.change(at, apply);
+  }
+
+  /**
+   * Начатый переход завершается своим моментом и снимает «начато». Недоступный
+   * прежнему потоку отвечает своим отказом, как и без «начатого».
+   */
+  protected override transition<
+    K extends Transition,
+    R extends Result<unknown, unknown>,
+  >(
+    op: K,
+    at: Timestamp,
+    apply: (draft: StreamState, emit: (event: StreamEvent) => void) => R,
+  ) {
+    const { begun } = this.state;
+    const isOwn = begun?.action === op && begun.at === at;
+    if (begun && !isOwn && this.allows(op)) this.failBegun(op);
+    return super.transition(op, at, (draft, emit) => {
+      delete draft.begun;
+      return apply(draft, emit);
+    });
+  }
+
+  private failBegun(what: string): never {
+    const { action, at } = this.state.begun ?? {};
+    // biome-ignore lint/plugin: ERR-01: недостижимо — операцию останавливает правило `noBegunStream`, задания берут свободные потоки
+    throw new Error(
+      `Поток ${this.uuid}: ${what}, а уже начато ${action} (${at})`,
+    );
+  }
+
+  /** Перемена самого «начатого». */
+  private changeBegun(
+    at: Timestamp,
+    apply: (draft: StreamState) => void,
+  ): void {
+    super.change(at, (draft) => {
+      apply(draft);
+      return ok();
+    });
   }
 }

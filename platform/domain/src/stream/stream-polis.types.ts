@@ -65,6 +65,15 @@ export type StreamPolisStep =
   | Step<'completeProject', InputOf<typeof CompleteProjectUcDef>>;
 
 /**
+ * Действие с потоком в polis. Записан решающий шаг — действие состоялось: шаги
+ * после него досылают, а не отменяют.
+ */
+export type StreamPolisAct = {
+  readonly steps: readonly StreamPolisStep[];
+  readonly decisive: StreamPolisStep['name'];
+};
+
+/**
  * Расхождение, которое сверка сама не закрывает:
  * - `no_number`, `same_number` — у потока нет номера или он повторён;
  * - `past_stream`, `past_period`, `past_outcome` — случилось до того, как школа

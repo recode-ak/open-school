@@ -4,7 +4,9 @@ import {
   type StreamAr,
   type StreamEdit,
   StreamErrors,
+  type StreamMark,
   type StreamModuleDef,
+  StreamRecord,
   StudyTerm,
 } from '@o-scl/domain/stream';
 import { CoreErrors, err, ok, type Timestamp } from 'dmg-core';
@@ -26,7 +28,7 @@ type Loaded = {
 };
 
 /** Другие потоки школы — контекст правила `titleFree`. */
-type Fetched = { readonly others: readonly StreamAr[] };
+type Fetched = { readonly others: readonly StreamMark[] };
 
 /**
  * Правка потока: старт приходит моментом UTC, правило «не в прошлом» видит
@@ -67,7 +69,8 @@ export class EditStreamUc extends UseCaseFromDef<
     const streams = await this.resolve.streams.findAll({
       schoolId: this.resolve.schoolId,
     });
-    return ok({ others: streams.filter(({ uuid }) => uuid !== stream.uuid) });
+    const others = streams.filter(({ uuid }) => uuid !== stream.uuid);
+    return ok({ others: others.map((it) => StreamRecord.mark(it.view())) });
   }
 
   protected async execute(input: Input, { stream }: Loaded, uow: UnitOfWork) {

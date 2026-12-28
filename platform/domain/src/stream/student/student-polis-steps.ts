@@ -1,5 +1,6 @@
 import type { StreamPolisIds, StreamPolisStep } from '../stream-polis.types';
 import { type Stay, StreamPolisMoves } from '../stream-polis-moves';
+import { StreamPolisOrganizers } from '../stream-polis-organizers';
 import { type StudentAr, StudentArDef } from './student.ar';
 import type { StreamParticipant } from './student-record.types';
 
@@ -116,12 +117,8 @@ export class StudentPolisSteps {
     by: string | undefined,
     step: StreamPolisStep,
   ): readonly StreamPolisStep[] {
+    if (by === undefined) return [step];
     const { organizers, ids } = this.source;
-    if (by === undefined || organizers.has(by)) return [step];
-    const basis = 'Ведёт поток вместе с ментором';
-    return [
-      { name: 'enterPolis', by, input: { polisId: ids.polisId, basis } },
-      step,
-    ];
+    return new StreamPolisOrganizers(ids.polisId, organizers).steps(by, step);
   }
 }

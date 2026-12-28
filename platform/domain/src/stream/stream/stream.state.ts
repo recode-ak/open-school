@@ -29,6 +29,30 @@ const trimmed = (
   );
 
 /**
+ * Действия, которые хранит polis: `create` — новый поток, остальные — переходы
+ * `StreamArDef.transitions` под теми же именами.
+ */
+export const STREAM_BEGUN_ACTIONS = ['create', 'activate', 'complete'] as const;
+
+/**
+ * «Начато» (D-OS-28): действие отдано polis, ответ ещё не записан. Повтор берёт
+ * момент и автора отсюда; пока поле стоит, других перемен у потока нет.
+ */
+export const StreamBegunVo = v.pipe(
+  v.object({
+    action: F.picklist(STREAM_BEGUN_ACTIONS, 'начатого действия с потоком'),
+    at: F.timestamp('действия: им датируется всё, что оно запишет'),
+    by: F.uuid('начавшего действие'),
+    calledAt: F.timestamp('последнего вызова polis'),
+    refused: v.optional(
+      F.boolean('polis отверг новый поток: хранить его незачем'),
+    ),
+  }),
+  v.description('Действие, начатое в polis и ещё не записанное в школе'),
+);
+export type StreamBegun = v.InferOutput<typeof StreamBegunVo>;
+
+/**
  * Entity потока — единственное место структуры состояния. Legacy-записи
  * читаются: нет `updatedAt` → `createdAt`, нет
  * `version` → 0 (D-36).
@@ -157,6 +181,8 @@ export const StreamState = v.object({
   enrollmentKeyChangedAt: F.service(
     v.optional(F.timestamp('последней смены кодового слова')),
   ),
+  /** Наружу не отдаётся: до завершения поток виден прежним. */
+  begun: v.optional(StreamBegunVo),
   contentSnapshot: v.pipe(
     ContentSnapshotVo,
     v.description('Снимок контента модуля на момент создания потока'),

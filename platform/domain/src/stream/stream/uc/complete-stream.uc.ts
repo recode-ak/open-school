@@ -20,11 +20,16 @@ export const CompleteStreamUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StreamPolicy.rules.canManage,
-  rules: [StreamRules.rules.noBegunStudents, StreamRules.rules.studentsSettled],
+  rules: [
+    StreamRules.rules.noBegunStream,
+    StreamRules.rules.noBegunStudents,
+    StreamRules.rules.studentsSettled,
+  ],
   emits: [StreamEvents.completed],
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
+    StreamErrors.POLIS_PENDING,
     StreamErrors.STUDENTS_BEGUN,
     StreamErrors.NOT_FOUND,
     StreamErrors.STUDENTS_IN_PROGRESS,
