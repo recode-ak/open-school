@@ -147,8 +147,8 @@ export class StreamPolisAct {
     const { polisId } = this.ids(stream);
     const polis = await this.polis.call(GetPolisUcDef, { polisId });
     if (polis.ok) return ok(StreamPolisActs.isRecorded(stream, polis.value));
-    const isAbsent = polis.error.code === PolisErrors.NOT_FOUND.code;
-    return isAbsent ? ok(false) : polis;
+    const code = UnknownRefusal.codeOf(polis.error);
+    return code === PolisErrors.NOT_FOUND.code ? ok(false) : polis;
   }
 
   /** Шаги уже начатого действия; сделаны — школьная половина записана. */

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { TEST_SCHOOL } from '@o-scl/assembly';
+import { OpenSchoolAppDef } from '@o-scl/domain';
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import { ListClosedChannelsUcDef } from '@o-scl/domain/member/contract';
 import {
@@ -27,7 +28,12 @@ import {
   type StreamWithRights,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
-import { ListMyTasksUcDef, TaskEvents } from '@o-scl/domain/task/contract';
+import {
+  ListMyTasksUcDef,
+  OpenTasksUcDef,
+  SyncTasksUcDef,
+  TaskEvents,
+} from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
 import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
@@ -1410,6 +1416,38 @@ describe('снимки «📋 Новая задача» видов задачи'
       expect(await noticeOf(card)).toMatchSnapshot();
     });
   }
+});
+
+// Задача вида без вклада в сводку и «Новую задачу» не попадает, и в журнале об
+// этом ни слова: забытый вклад виден только здесь.
+describe('у каждого вида задачи есть вклад', () => {
+  const kinds: readonly string[] = [
+    STREAM_TASK_KINDS,
+    PEER_REVIEW_TASK_KINDS,
+    QUESTIONNAIRE_TASK_KINDS,
+  ].flatMap((dictionary) => Object.values(dictionary));
+
+  test('вклады набора — ровно виды словарей', () => {
+    const plugs = OpenSchoolUiSetDef.plugsOf(MyTasksScreenDef);
+    expect(plugs.map(({ key }) => key).toSorted()).toEqual(kinds.toSorted());
+  });
+
+  test('словари — всех модулей, которые заводят задачи', () => {
+    const opening: ReadonlySet<string> = new Set([
+      OpenTasksUcDef.name,
+      SyncTasksUcDef.name,
+    ]);
+    const owners: readonly string[] = OpenSchoolAppDef.modules
+      .filter(({ useCases = [], reactions = [], jobs = [] }) =>
+        [...useCases, ...reactions, ...jobs].some(({ calls = [] }) =>
+          calls.some(({ name }) => opening.has(name)),
+        ),
+      )
+      .map(({ name }) => name);
+    // Вид — `<модуль>.<имя>`
+    const known = new Set(kinds.map((kind) => kind.replace(/\..*/, '')));
+    expect(owners.toSorted()).toEqual([...known].toSorted());
+  });
 });
 
 describe('полнота снимков карточек', () => {

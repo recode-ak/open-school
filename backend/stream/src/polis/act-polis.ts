@@ -76,12 +76,12 @@ export class ActPolis<R extends AnyErrorDef> {
   /** Полис не прочитан до «начато»: действия не было, пусть нажмут позже. */
   unopened(error: DomainError, meta: Record<string, unknown>): CoreError {
     if (error.code !== CoreErrors.SERVICE_UNAVAILABLE.code) {
-      const isAbsent = error.code === PolisErrors.NOT_FOUND.code;
+      const code = UnknownRefusal.codeOf(error);
       this.port.deps.app.logger.warn(
         this.port.op.ref.name,
-        isAbsent
+        code === PolisErrors.NOT_FOUND.code
           ? 'Полиса нет в polis: действие отложено'
-          : `polis не отдал полис: ${UnknownRefusal.codeOf(error)}`,
+          : `polis не отдал полис: ${code}`,
         meta,
       );
     }

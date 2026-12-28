@@ -4,9 +4,9 @@
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версионирование — [SemVer](https://semver.org/lang/ru/).
 
-Перед релизом: добавить секцию `## [X.Y.Z] — YYYY-MM-DD` наверх
-(наличие секции проверяет `scripts/release.sh`). Группировка:
-Added / Changed / Fixed / Migration.
+Видимое людям работа пишет наверх, в «Готовится»; перед релизом раздел
+переименовывается в `## [X.Y.Z] — YYYY-MM-DD` (наличие секции проверяет
+`scripts/release.sh`). Группировка: Added / Changed / Fixed / Migration.
 
 ## Готовится
 

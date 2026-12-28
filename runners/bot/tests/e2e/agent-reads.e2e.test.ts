@@ -265,7 +265,7 @@ describe('E2E: чтения агента — что уходит модели', 
 
   beforeAll(async () => {
     probe = await AgentProbe.create('agent-reads', WORLD);
-    // Задачи организатора заводит сверка: без неё «На мне» пусты.
+    // Задачи организатора заводит сверка: без неё в «На мне» пусто.
     await probe.runJob(StreamModuleDef, SyncOrganizerTasksJobDef);
     seen = [];
     for (const [person, reads] of Object.entries(READS)) {

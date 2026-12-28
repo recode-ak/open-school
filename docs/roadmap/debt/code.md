@@ -195,7 +195,7 @@
 - **Место:**
   - `frontend/app/src/service-silent.ts`, `frontend/app/src/service-silent.test.ts`, `frontend/app/src/index.ts` — исключение `ServiceSilent` и его экспорт
   - `frontend/*/logic/src/**/*-task.pcode.ts`, `frontend/*/logic/src/**/*-task.pcode.test.ts` — вклады, которые бросают его на отказ чтения, и их тесты
-  - `frontend/tasks/logic/src/view-my-tasks/my-tasks.scode.ts` — «На мне» ловит его вокруг `plugs.show` и отвечают отказом сервиса
+  - `frontend/tasks/logic/src/view-my-tasks/my-tasks.scode.ts` — «На мне» ловит его вокруг `plugs.show` и отвечает отказом сервиса
   - `frontend/tasks/logic/src/view-my-tasks/{tasks-reminder,new-case}.ncode.ts`, `frontend/tasks/logic/src/view-my-tasks/{tasks-reminder,new-case}.ncode.test.ts` — утренняя сводка и «Новая задача» ловят его там же: сообщение уходит, на месте задачи — «[данные не получены]»
   - `frontend/tasks/logic/src/tasks-test-set.test-kit.ts` — условный вклад тестов
 - **Признак:** `ServiceSilent`

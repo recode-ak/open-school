@@ -99,7 +99,8 @@ export class StreamPolisReader {
       trace,
     );
     if (res.ok) return res.value.participants;
-    if (res.error.code === PolisErrors.NOT_FOUND.code) return [];
+    const code = UnknownRefusal.codeOf(res.error);
+    if (code === PolisErrors.NOT_FOUND.code) return [];
     return StreamPolisReader.fail(`Участники потока ${streamId}`, res.error);
   }
 

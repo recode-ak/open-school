@@ -14,7 +14,7 @@ import {
   type StudentRecordState,
   type StudentState,
 } from '@o-scl/domain/stream';
-import { CoreErrors, ok } from 'dmg-core';
+import { CoreErrors, err, ok } from 'dmg-core';
 import { ModuleFacades, VersionConflict } from 'dmg-core/app';
 import {
   expectOk,
@@ -215,15 +215,25 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
     );
   });
 
-  it('потока в polis ещё нет — записей в нём нет', async () => {
-    const { repo, polis } = setup();
-    polis.answer(GetParticipantsUcDef, () =>
-      PolisErrors.NOT_FOUND.err({ polisId: SCHOOL }),
-    );
-    await repo.save(fresh(ID));
+  it.each([
+    ['отказ знаком', PolisErrors.NOT_FOUND.make({ polisId: SCHOOL })],
+    [
+      'у отказа другие поля',
+      CoreErrors.SERVICE_REFUSED.make({
+        service: 'polis',
+        code: PolisErrors.NOT_FOUND.code,
+      }),
+    ],
+  ])(
+    'потока в polis ещё нет (%s) — участников у него нет',
+    async (_, absent) => {
+      const { repo, polis } = setup();
+      polis.answer(GetParticipantsUcDef, () => err(absent) as never);
+      await repo.save(fresh(ID));
 
-    expect(await repo.findBegun(STREAM)).toHaveLength(1);
-  });
+      expect(await repo.findBegun(STREAM)).toHaveLength(1);
+    },
+  );
 });
 
 describe('StudentRecordJsonRepo: кончившие позже момента, записанные задним числом', () => {

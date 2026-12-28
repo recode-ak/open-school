@@ -43,6 +43,11 @@ const UNKNOWN = CoreErrors.SERVICE_REFUSED.make({
   service: 'polis',
   code: 'POLIS_NEW_RULE',
 });
+/** «Полиса нет» с полями, которых школа не знает: код polis — внутри. */
+const ABSENT = CoreErrors.SERVICE_REFUSED.make({
+  service: 'polis',
+  code: PolisErrors.NOT_FOUND.code,
+});
 const INTERNAL = CoreErrors.SERVER_INTERNAL.make();
 const CLOSED = PolisErrors.CLOSED.make();
 const { polisId } = new DerivedPolisIds(SCHOOL_POLIS, STREAM);
@@ -191,26 +196,32 @@ describe('разбор потока', () => {
       expect(published()).toEqual(['stream.stream.created']);
     });
 
-    it('полиса нового потока нет — поток убран, нажавшему — событие', async () => {
-      env.seedStreams(begun('create', { title: 'Fullstack JS' }));
-      env.polis.refuse('foundPolis', CLOSED);
-      env.polis.refuse('getPolis', PolisErrors.NOT_FOUND.make({ polisId }));
+    it.each([
+      ['отказы знакомы', CLOSED, PolisErrors.NOT_FOUND.make({ polisId })],
+      ['отказ незнаком, «полиса нет» — тоже', UNKNOWN, ABSENT],
+    ])(
+      'полиса нового потока нет (%s) — поток убран, нажавшему — событие',
+      async (_, refusal, absent) => {
+        env.seedStreams(begun('create', { title: 'Fullstack JS' }));
+        env.polis.refuse('foundPolis', refusal);
+        env.polis.refuse('getPolis', absent);
 
-      expect(await run()).toEqual({ processed: 1, failed: 0 });
-      expect(await env.streams.marks()).toEqual([]);
-      expect(env.ctx.published).toMatchObject([
-        {
-          name: 'stream.stream.actionCancelled',
-          payload: {
-            streamId: STREAM,
-            streamTitle: 'Fullstack JS',
-            by: MENTOR_ID,
-            action: 'create',
-            reason: 'Полис закрыт',
+        expect(await run()).toEqual({ processed: 1, failed: 0 });
+        expect(await env.streams.marks()).toEqual([]);
+        expect(env.ctx.published).toMatchObject([
+          {
+            name: 'stream.stream.actionCancelled',
+            payload: {
+              streamId: STREAM,
+              streamTitle: 'Fullstack JS',
+              by: MENTOR_ID,
+              action: 'create',
+              reason: refusal.label,
+            },
           },
-        },
-      ]);
-    });
+        ]);
+      },
+    );
 
     it('завершение не записано — снято: причина та, что объяснит человеку', async () => {
       env.seedStreams(begun('complete'));

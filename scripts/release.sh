@@ -19,7 +19,8 @@
 #   5. Коммит chore(release): vX.Y.Z + аннотированный тег vX.Y.Z
 #   6. git push: main с тегами; при --hotfix — ветка и тег
 #
-# Перед запуском: добавь секцию новой версии в CHANGELOG.md и закоммить её.
+# Перед запуском: «Готовится» в CHANGELOG.md переименуй в секцию версии
+# «## [X.Y.Z] — ГГГГ-ММ-ДД» (раздела нет — заведи её) и закоммить.
 # После запуска: «Migration» этой версии в CHANGELOG.md; записи меняются — на
 # сервере по документу выкатки, нет — bash scripts/deploy.sh <эта же версия>.
 #
@@ -101,7 +102,7 @@ main() {
   if $changelog; then
     if ! grep -q "^## \[${version}\]" CHANGELOG.md; then
       echo "❌ В CHANGELOG.md нет секции «## [${version}]»."
-      echo "   Добавь запись (Added/Changed/Fixed/Migration), закоммить и запусти снова."
+      echo "   Переименуй в неё «Готовится» (нет — заведи: Added/Changed/Fixed/Migration), закоммить и запусти снова."
       echo "   Для хотфиксов без записи: bash scripts/release.sh ${version} \"описание\" --no-changelog"
       exit 1
     fi

@@ -40,6 +40,11 @@ const UNKNOWN = CoreErrors.SERVICE_REFUSED.make({
   service: 'polis',
   code: 'POLIS_NEW_RULE',
 });
+/** «Полиса нет» с полями, которых школа не знает: код polis — внутри. */
+const ABSENT = CoreErrors.SERVICE_REFUSED.make({
+  service: 'polis',
+  code: PolisErrors.NOT_FOUND.code,
+});
 const WORD = 'сова';
 
 let env: ReturnType<typeof makeEnv>;
@@ -97,13 +102,21 @@ describe('действие студента и polis', () => {
     expect(env.polis.written()).toEqual([]);
   });
 
-  it('потока в polis ещё нет — «недоступно», ничего не начато', async () => {
-    const error = PolisErrors.NOT_FOUND.make({ polisId: STREAM });
-    env.polis.refuse('getPolis', error);
+  it.each([
+    ['отказ знаком', PolisErrors.NOT_FOUND.make({ polisId: STREAM })],
+    ['у отказа другие поля', ABSENT],
+  ])(
+    'потока в polis ещё нет (%s) — «недоступно», ничего не начато',
+    async (_, error) => {
+      env.polis.refuse('getPolis', error);
 
-    expectErr(await drop(), 'SERVICE_UNAVAILABLE');
-    expect(env.students.saved).toEqual([]);
-  });
+      expectErr(await drop(), 'SERVICE_UNAVAILABLE');
+      expect(env.students.saved).toEqual([]);
+      expect(env.ctx.logs).toMatchObject([
+        { message: 'Полиса нет в polis: действие отложено' },
+      ]);
+    },
+  );
 
   it.each([
     ['замолчал', SILENT],
