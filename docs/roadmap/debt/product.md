@@ -234,7 +234,8 @@
 - **Код:**
   - `platform/domain/src/projects/nested-goals.ts` и его тест; `AddGoalUcDef` и `ProjectsModuleDef` в `platform/domain/src/projects/contract.ts` — снова из пакета;
   - `runners/assembly/src/nested-goals-bridge.ts` и его тест; строка модуля в `runners/assembly/src/open-school-app.ts` — снова `projects(…)` пакета, экспорт в `runners/assembly/src/index.ts`;
-  - `NestedGoalsBridge.guard` в `runners/bot/src/main.ts`;
+  - `NestedGoalsBridge.guard` в `runners/bot/src/main.ts` и его случай в
+    `runners/bot/tests/start-refusal.test.ts`;
   - имена «анна — учёба: Введение» в `runners/assembly/tests/open-school-app.stream-polis.test.ts` станут «Введение».
 - **Проверить после подъёма:** случаи вложенности на настоящем polis — список в `work/works/2026-12-29-study-on-polis/journal.md`, раздел «Включить после подъёма `open-polis`».
 - **Триггер:** вышла версия `open-polis` с `addGoal` — до выпуска учёбы

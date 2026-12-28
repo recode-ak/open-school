@@ -51,8 +51,6 @@ const users = usersSource(
   config.usersUrl,
   join(config.dbDir, USERS_COPY_FILE),
 );
-// Временно (D-DEBT-68): без `addGoal` в open-polis боевой запуск — отказ.
-NestedGoalsBridge.guard(config.mode);
 // Негодный POLIS_URL — отказ тоже до записи.
 const openPolis = polisSource(config.polisUrl);
 await new DataDirGuard(
@@ -181,6 +179,9 @@ const app = new OpenSchoolApp(
     ...(devMode?.clock ? { clock: devMode.clock } : {}),
   },
 );
+// Временно (D-DEBT-68): без `addGoal` в open-polis боевой запуск — отказ.
+// После своих проверок запуска и сборки, до сети и заданий.
+NestedGoalsBridge.guard(config.mode);
 if (
   config.mode === 'production' &&
   (config.schoolMentors || config.schoolOrganizers)
