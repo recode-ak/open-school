@@ -106,12 +106,26 @@ export class LocalZone {
    * `formatShortDate`: полночь дня по UTC. Не день — ошибка кода, бросает.
    */
   static shortDay(day: string): string {
+    return LocalZone.of('UTC').formatShortDate(LocalZone.utcMidnight(day));
+  }
+
+  /**
+   * День школы `YYYY-MM-DD` → «29 декабря»: месяц полностью — для заголовка.
+   * Не день — ошибка кода, бросает.
+   */
+  static longDay(day: string): string {
+    return new Intl.DateTimeFormat('ru-RU', {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+    }).format(LocalZone.utcMidnight(day));
+  }
+
+  private static utcMidnight(day: string): Timestamp {
     const m = DAY_RE.exec(day);
     if (!m) throw new Error(`Не день школы: «${day}»`);
     const [, y, mo, d] = m;
-    return LocalZone.of('UTC').formatShortDate(
-      Date.UTC(Number(y), Number(mo) - 1, Number(d)),
-    );
+    return Date.UTC(Number(y), Number(mo) - 1, Number(d));
   }
 
   /**

@@ -203,3 +203,21 @@ describe('SchoolDay.lastDayBefore — последний день перед к�
     expect(ORAL.lastDayBefore(until)).toBe('2026-06-14');
   });
 });
+
+describe('SchoolDay.hourOf — час дня школы', () => {
+  it('22:00 дня школы — момент по её зоне, а не по UTC', () => {
+    expect(ORAL.hourOf('2026-12-29', 22)).toBe(Date.UTC(2026, 11, 29, 17));
+    expect(TOKYO.hourOf('2026-12-29', 22)).toBe(Date.UTC(2026, 11, 29, 13));
+  });
+
+  it('в день перевода часов — местные 22:00, а не 22 часа от полуночи', () => {
+    // Берлин, 29.03.2026: в сутках 23 часа, вечером смещение уже UTC+2
+    const berlin = new SchoolDay(LocalZone.of('Europe/Berlin'));
+
+    expect(berlin.hourOf('2026-03-29', 22)).toBe(Date.UTC(2026, 2, 29, 20));
+  });
+
+  it('не день — ошибка кода, бросает', () => {
+    expect(() => ORAL.hourOf('29.12.2026', 22)).toThrow('29.12.2026');
+  });
+});

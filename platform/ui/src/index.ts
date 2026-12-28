@@ -31,6 +31,7 @@ export { HomeUiModuleDef } from './home/home.ui-module';
 export { HomeMenuScreenDef } from './home/open-menu/home-menu.screen';
 export { OpenMenuStoryDef } from './home/open-menu/open-menu.story';
 export { LearningUiModuleDef } from './learning/learning.ui-module';
+export { DaySummaryNotificationDef } from './learning/my-study/day-summary.notification';
 export { MyStudyStoryDef } from './learning/my-study/my-study.story';
 export { SessionReminderNotificationDef } from './learning/my-study/session-reminder.notification';
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
@@ -201,6 +202,7 @@ export type {
   CancelledAction,
   CancelledNotice,
 } from './streams/shared/cancelled-data';
+export type { DayWork, DayWorkYesterday } from './streams/shared/day-work-data';
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
@@ -222,6 +224,10 @@ export {
   RETURN_REQUEST_TEXTS,
 } from './streams/shared/return-request-data';
 export { StreamActionCancelledNotificationDef } from './streams/shared/stream-action-cancelled.notification';
+export {
+  DAY_SUMMARY_ROWS,
+  StreamDaySummaryNotificationDef,
+} from './streams/shared/stream-day-summary.notification';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
 export { StudentActionCancelledNotificationDef } from './streams/shared/student-action-cancelled.notification';
 export {

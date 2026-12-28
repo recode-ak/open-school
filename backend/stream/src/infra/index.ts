@@ -7,3 +7,4 @@ export { StreamNumeratorJsonRepo } from './stream-numerator.json-repo';
 export { StreamRecordJsonRepo } from './stream-record.json-repo';
 export { StudentJsonRepo } from './student.json-repo';
 export { StudentRecordJsonRepo } from './student-record.json-repo';
+export { StudyDayJsonRepo } from './study-day.json-repo';

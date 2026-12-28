@@ -12,6 +12,7 @@
 
 - Старт: [🎓 Моя учёба](studyHub.md)
 - Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`study`) → [🎓 Моя учёба](studyHub.md)
+- Уведомление [Итог дня](daySummary.md), событие [Пора прислать студенту итог дня](../../open-school/stream/events.md#study-day/studentSummaryDue) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Занятие скоро закроется](sessionReminder.md), событие [Занятие скоро закроется](../../open-school/stream/events.md#student/sessionReminder) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Занятие закрыто по таймеру](sessionTimedOut.md), событие [Занятие закрыто по таймеру](../../open-school/stream/events.md#student/sessionTimedOut) → [🎓 Моя учёба](studyHub.md)
 - Уведомление [Заявка принята](../streams/enrollmentApproved.md), событие [Заявка в идущий поток принята](../../open-school/stream/events.md#student/requestApproved) → [🎓 Моя учёба](studyHub.md)

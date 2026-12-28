@@ -1,0 +1,8 @@
+import type { StudyDayAr } from '@o-scl/domain/stream';
+import type { Repository } from 'dmg-core/app';
+
+/** Порт репозитория учебных дней: принимает и возвращает Ar (API-03). */
+export type StudyDayRepo = Repository<StudyDayAr> & {
+  /** День потока по id (`StudyDayId`). */
+  findById(uuid: string): Promise<StudyDayAr | undefined>;
+};

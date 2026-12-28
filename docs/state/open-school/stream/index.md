@@ -19,12 +19,12 @@
 
 | Вид | Узлов |
 |---|---|
-| Агрегат | 7 |
+| Агрегат | 8 |
 | UC | 79 |
 | Реакция на событие | 20 |
-| Задание | 12 |
+| Задание | 13 |
 | Доменное правило | 17 |
-| [Событие](events.md) | 47 |
+| [Событие](events.md) | 49 |
 | [Ошибка](errors.md) | 66 |
 
 ## Агрегат
@@ -38,6 +38,7 @@
 | [Поток](stream.md) `stream` | Поток обучения по модулю курса: набор, занятия, завершение и архив. |  |
 | [Нумератор потоков школы](stream-numerator.md) `stream-numerator` | Последний номер потока, выданный системой: один счёт на школу, сквозной по модулям курсов. |  |
 | [Студент](student.md) `student` | Участие пользователя в потоке: зачисление или заявка в идущий поток, прохождение шагов модуля и исход (пройден, пройден, но не освоен, не пройден или ушёл). |  |
+| [Учебный день потока](study-day.md) `study-day` | Что школа уже сделала с днём потока: одна запись на поток и день. Сейчас — ушла ли вечерняя сводка. |  |
 
 ## UC
 
@@ -160,6 +161,7 @@
 | <a id="noticeStreamStarts"></a>Сказать ментору о дне старта `open-school/stream/noticeStreamStarts` | Раз в сутки в 09:00 по школе находит потоки в наборе, у которых наступил день старта, и открывает ментору потока задачу «пора запустить» с сообщением «Новая задача»; уже открытая задача второго сообщения не даёт. |  | → Вызывает UC: [Открыть задачи](../task/openTasks.md)<br>→ Работает с агрегатом: [Поток](stream.md)<br>← Выполняет: [Запускает поток](../mentor-stream/index.md#launch), [Ждёт запуска потока](../student-path/index.md#start) | `platform/domain/src/stream/stream/job/notice-stream-starts.job.ts`, `backend/stream/src/stream/job/notice-stream-starts.job.ts` |
 | <a id="removeStreamTopics"></a>Удалить темы потоков по сроку `open-school/stream/removeStreamTopics` | Раз в сутки удаляет темы потоков, у которых наступил срок; основания выпускников потока пересматриваются по событию удаления, повторный прогон пуст. |  | → Публикует: [Тема потока удалена](events.md#stream/topicRemoved)<br>→ Работает с агрегатом: [Поток](stream.md) | `platform/domain/src/stream/stream/job/remove-stream-topics.job.ts`, `backend/stream/src/stream/job/remove-stream-topics.job.ts` |
 | <a id="requestGroupReview"></a>Спросить организаторов о выпускниках `open-school/stream/requestGroupReview` | Раз в сутки проверяет, у кого из выпускников школы вышел срок пересмотра, и публикует один вопрос организаторам; повторный прогон и пустой круг молчат. |  | → Публикует: [Пора пересмотреть выпускников](events.md#group-review/requested)<br>→ Работает с агрегатом: [Круг пересмотра выпускников](group-review.md) | `platform/domain/src/stream/group-review/job/request-group-review.job.ts`, `backend/stream/src/group-review/job/request-group-review.job.ts` |
+| <a id="sendDaySummaries"></a>Прислать итоги дня `open-school/stream/sendDaySummaries` | С 22:00 до полуночи по школе раз в 10 минут: студенту, который занимался, — что он сделал за день, ментору каждого идущего потока — кто занимался. Одна сводка на поток в день; polis молчит — повтор следующим прогоном, после полуночи не шлёт. |  | → Публикует: [Пора прислать ментору итог дня потока](events.md#study-day/streamSummaryDue), [Пора прислать студенту итог дня](events.md#study-day/studentSummaryDue)<br>→ Работает с агрегатом: [Учебный день потока](study-day.md) | `platform/domain/src/stream/study-day/job/send-day-summaries.job.ts`, `backend/stream/src/study-day/job/send-day-summaries.job.ts` |
 | <a id="sessionSweep"></a>Мониторинг занятий `open-school/stream/sessionSweep` | Раз в 2 минуты проверяет открытые занятия: напоминает студенту перед автозакрытием и закрывает занятие по таймеру бездействия. |  | → Публикует: [Занятие скоро закроется](events.md#student/sessionReminder), [Занятие закрыто по таймеру](events.md#student/sessionTimedOut)<br>→ Работает с агрегатом: [Студент](student.md) | `platform/domain/src/stream/student/job/session-sweep.job.ts`, `backend/stream/src/student/job/session-sweep.job.ts` |
 | <a id="syncOrganizerTasks"></a>Сверить задачи организаторов `open-school/stream/syncOrganizerTasks` | При старте и раз в сутки приводит задачи «На мне» у организаторов к тому, что ждёт решения в группе студентов: заводит задачи по ждущим заявкам и участникам без основания, закрывает решённые без события и задачи ушедших организаторов. |  | → Вызывает UC: [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Участник группы студентов школы](group-participant.md) | `platform/domain/src/stream/group-participant/job/sync-organizer-tasks.job.ts`, `backend/stream/src/group-participant/job/sync-organizer-tasks.job.ts` |
 | <a id="syncStreamTasks"></a>Сверить задачи по потокам `open-school/stream/syncStreamTasks` | При старте и раз в сутки приводит задачи «На мне» у менторов к тому, что ждёт в потоках: задача «пора запустить» у потоков в наборе, которым пора, и задача «можно завершить» у идущих потоков, где никто больше не учится и заявок без решения нет, — заводит недостающие, закрывает неактуальные без события. |  | → Вызывает UC: [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Поток](stream.md) | `platform/domain/src/stream/stream/job/sync-stream-tasks.job.ts`, `backend/stream/src/stream/job/sync-stream-tasks.job.ts` |

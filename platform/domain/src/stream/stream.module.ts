@@ -122,6 +122,8 @@ import { ReturnSessionUcDef } from './student/uc/return-session.uc';
 import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 import { StartSessionUcDef } from './student/uc/start-session.uc';
 import { TakePauseUcDef } from './student/uc/take-pause.uc';
+import { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+import { StudyDayArDef } from './study-day/study-day.ar';
 
 /**
  * Модуль потоков: поток и его тема в группе, запись студента и занятия,
@@ -147,6 +149,7 @@ export const StreamModuleDef = ModuleDef.define({
     GroupReviewArDef,
     GroupSetupArDef,
     StreamNumeratorArDef,
+    StudyDayArDef,
   ],
   useCases: [
     AcceptGroupJoinUcDef,
@@ -260,6 +263,7 @@ export const StreamModuleDef = ModuleDef.define({
     NoticeStreamStartsJobDef,
     RemoveStreamTopicsJobDef,
     RequestGroupReviewJobDef,
+    SendDaySummariesJobDef,
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
     SyncStreamTasksJobDef,

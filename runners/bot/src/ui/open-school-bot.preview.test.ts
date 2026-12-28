@@ -9,6 +9,7 @@ import {
   AlumniReviewScreenDef,
   CourseCardScreenDef,
   CourseWishScreenDef,
+  DaySummaryNotificationDef,
   EnrollmentApprovedNotificationDef,
   EnrollmentDeclinedNotificationDef,
   EnrollmentRequestScreenDef,
@@ -70,6 +71,7 @@ import {
   StreamCompareScreenDef,
   StreamCompletedNotificationDef,
   StreamCreateScreenDef,
+  StreamDaySummaryNotificationDef,
   StreamDetailsScreenDef,
   StreamEditScreenDef,
   StreamEnrolledScreenDef,
@@ -119,6 +121,7 @@ import { ScreenComposer, type ViewMessage } from 'dmg-ui/chat-ui';
 import { ExamplePreview } from 'dmg-ui/testing';
 import { TELEGRAM_CAPABILITIES } from 'dmg-ui/tg-bot';
 import { TelegramSnapshotRenderer } from '../../tests/helpers/telegram-snapshot-renderer';
+import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
@@ -703,6 +706,14 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [TasksReminderNotificationDef, 'oneSilent'],
   [TasksReminderNotificationDef, 'long'],
   [TasksReminderNotificationDef, 'markdown'],
+  [DaySummaryNotificationDef, 'default'],
+  [DaySummaryNotificationDef, 'noSteps'],
+  [DaySummaryNotificationDef, 'project'],
+  [DaySummaryNotificationDef, 'onlyYesterday'],
+  [StreamDaySummaryNotificationDef, 'default'],
+  [StreamDaySummaryNotificationDef, 'empty'],
+  [StreamDaySummaryNotificationDef, 'late'],
+  [StreamDaySummaryNotificationDef, 'long'],
 ];
 
 const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [
@@ -907,6 +918,18 @@ describe('полнота таблиц снимков', () => {
     expect(unprotected).toEqual([]);
     expect(staleExclusions).toEqual([]);
     expect(staleSnapshots).toEqual([]);
+  });
+
+  test('каждое уведомление набора подключено к боту: неподключённое теряется молча', () => {
+    const connected = new Set<string>(
+      OpenSchoolBotUiAppDef.notifications.map((def) => def.name),
+    );
+    const missing = OpenSchoolUiSetDef.modules
+      .flatMap((module) => module.notifications)
+      .map((def) => def.name)
+      .filter((name) => !connected.has(name));
+
+    expect(missing).toEqual([]);
   });
 
   test('у примера уведомления с переходами — `payload`: без него снимок не покажет кнопку перехода', () => {

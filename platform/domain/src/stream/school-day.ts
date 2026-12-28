@@ -103,6 +103,21 @@ export class SchoolDay {
     );
   }
 
+  /**
+   * Момент, когда в дне школы наступает `hour` часов. По местным часам, а не
+   * «начало дня плюс часы»: в день перевода часов сутки короче или длиннее.
+   */
+  hourOf(day: string, hour: number): Timestamp {
+    const at = this.zone.parseLocal(
+      `${day}T${String(hour).padStart(2, '0')}:00`,
+    );
+    // Час задаёт код, день — `dayOf`: такого часа нет только при дефекте.
+    if (at === undefined) {
+      throw new Error(`SchoolDay: в дне ${day} нет часа ${hour}`);
+    }
+    return at;
+  }
+
   /** День школы, в который попадает момент. */
   dayOf(at: Timestamp): string {
     return this.zone.formatInput(at).slice(0, 'YYYY-MM-DD'.length);

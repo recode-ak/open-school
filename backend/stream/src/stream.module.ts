@@ -126,6 +126,8 @@ import { ReturnSessionUc } from './student/uc/return-session.uc';
 import { SetNextPreferenceUc } from './student/uc/set-next-preference.uc';
 import { StartSessionUc } from './student/uc/start-session.uc';
 import { TakePauseUc } from './student/uc/take-pause.uc';
+import { SendDaySummariesJob } from './study-day/job/send-day-summaries.job';
+import type { StudyDayRepo } from './study-day/study-day.repo';
 import type { StreamTopicsPort } from './topics/stream-topics.types';
 
 /** Субъект потока: права спрашиваются у `OpenSchoolSubject` (`StreamPolicy`). */
@@ -150,6 +152,7 @@ export type SchoolRosterPort = {
  * `alumniReviewMonths` — срок пересмотра выпускника школы;
  * `groupReviews` — круг пересмотра выпускников, одна запись на школу;
  * `streamNumerators` — нумератор потоков школы;
+ * `studyDays` — учебные дни потоков: о каких дне и потоке сводка уже ушла;
  * `streamNumberBase` — последний номер потока «до системы»: от него считается
  * первый номер новой школы, после первой выдачи инертен;
  * `topics` — держатель порта тем, адаптер бота привязывается позже;
@@ -168,6 +171,7 @@ export type StreamDeps = ModuleDeps & {
   readonly alumniReviewMonths: number;
   readonly groupReviews: GroupReviewRepo;
   readonly streamNumerators: StreamNumeratorRepo;
+  readonly studyDays: StudyDayRepo;
   readonly streamNumberBase: number;
   /** Где в polis живут потоки школы. */
   readonly polis: SchoolPolis;
@@ -181,8 +185,8 @@ export type StreamDeps = ModuleDeps & {
 /**
  * Карта «Def → класс» модуля stream (API-05): реакции — тема потока и
  * задачи организаторов по заявке в группу; Jobs — бездействующие студенты,
- * занятия, удаление тем по сроку, проверка группы, пересмотр выпускников и «ещё ждёт»
- * по долгим заявкам в группу.
+ * занятия, удаление тем по сроку, проверка группы, пересмотр выпускников, вечерние
+ * сводки и «ещё ждёт» по долгим заявкам в группу.
  */
 export const streamMap = {
   useCases: {
@@ -297,6 +301,7 @@ export const streamMap = {
     noticeStreamStarts: NoticeStreamStartsJob,
     removeStreamTopics: RemoveStreamTopicsJob,
     requestGroupReview: RequestGroupReviewJob,
+    sendDaySummaries: SendDaySummariesJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
     syncStreamTasks: SyncStreamTasksJob,

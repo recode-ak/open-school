@@ -44,6 +44,7 @@ import {
   StreamRecordJsonRepo,
   StreamTopicsSlot,
   StudentRecordJsonRepo,
+  StudyDayJsonRepo,
 } from '@o-scl/be-stream';
 import { createTaskModule, TaskJsonRepo, type TaskRepo } from '@o-scl/be-task';
 import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
@@ -307,6 +308,7 @@ export class OpenSchoolApp {
       groupReviews: new GroupReviewJsonRepo(
         `${dbDir}/${DATA_FILES['group-review']}`,
       ),
+      studyDays: new StudyDayJsonRepo(`${dbDir}/${DATA_FILES['study-day']}`),
       groupSetups: new GroupSetupJsonRepo(
         `${dbDir}/${DATA_FILES['group-setup']}`,
       ),
@@ -573,6 +575,7 @@ export class OpenSchoolApp {
       readonly participants: StreamDeps['participants'];
       readonly groupReviews: StreamDeps['groupReviews'];
       readonly streamNumerators: StreamDeps['streamNumerators'];
+      readonly studyDays: StreamDeps['studyDays'];
       readonly attempts: StreamDeps['attempts'];
       readonly schoolId: string;
       readonly school: StreamDeps['school'];
@@ -625,6 +628,7 @@ export class OpenSchoolApp {
             participants: repos.participants,
             groupReviews: repos.groupReviews,
             streamNumerators: repos.streamNumerators,
+            studyDays: repos.studyDays,
             attempts: repos.attempts,
             schoolId: repos.schoolId,
             school: repos.school,

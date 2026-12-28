@@ -1057,6 +1057,7 @@ const JOBS = [
   'remindIdleQuestionnaires',
   'removeStreamTopics',
   'requestGroupReview',
+  'sendDaySummaries',
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
