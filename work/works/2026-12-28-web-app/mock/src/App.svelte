@@ -1,11 +1,11 @@
 <script lang="ts">
   import AppA from './a/AppA.svelte';
+  import AppB from './b/AppB.svelte';
   import Entry from './shared/Entry.svelte';
   import MockBar from './shared/MockBar.svelte';
   import { router } from './shared/router.svelte.ts';
 
-  // Концепция Б ещё не построена: её адреса ведут на вход.
-  const route = $derived(router.route?.concept === 'a' ? router.route : null);
+  const route = $derived(router.route);
 
   $effect(() => {
     document.documentElement.dataset.concept = route?.concept ?? 'entry';
@@ -14,8 +14,12 @@
 
 {#if route}
   <MockBar {route} />
-  {#key route.personId}
-    <AppA {route} />
+  {#key `${route.concept}/${route.personId}`}
+    {#if route.concept === 'a'}
+      <AppA {route} />
+    {:else}
+      <AppB {route} />
+    {/if}
   {/key}
 {:else}
   <Entry />

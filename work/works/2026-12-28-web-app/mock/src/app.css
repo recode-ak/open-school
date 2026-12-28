@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './a/theme.css';
+@import './b/theme.css';
 
 /*
  * Общие токены макета. Значения по умолчанию — вход в макет; каждая

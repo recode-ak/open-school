@@ -1,0 +1,270 @@
+/*
+ * Концепция Б: карта. Цвет — только состояние и место:
+ * зелёный — пройдено, синий — ты здесь и что с этого места можно сделать,
+ * фиолетовый — пауза, охра — ждёт решения, красный — учёба стоит.
+ */
+:root[data-concept='b'] {
+  --bg: oklch(0.966 0.011 160);
+  --sheet: oklch(0.995 0.003 160);
+  --surface: oklch(0.955 0.012 165);
+  --line: oklch(0.875 0.016 165);
+  --ink: oklch(0.245 0.03 185);
+  --muted: oklch(0.46 0.025 180);
+
+  --done: oklch(0.52 0.118 157);
+  --done-ink: oklch(0.42 0.1 157);
+  --here: oklch(0.49 0.205 263);
+  --here-hover: oklch(0.43 0.2 263);
+  --here-ink: oklch(0.99 0.004 263);
+  --rest: oklch(0.49 0.16 305);
+  --wait: oklch(0.5 0.105 70);
+  --stop: oklch(0.52 0.19 25);
+
+  /* Дорога впереди и остановки на ней. */
+  --road: oklch(0.875 0.018 170);
+  --stop-ahead: oklch(0.55 0.03 180);
+
+  --action: var(--here);
+  --action-hover: var(--here-hover);
+  --action-ink: var(--here-ink);
+  --alert: var(--stop);
+
+  --font-sign: 'Sofia Sans Semi Condensed Variable', 'Sofia Sans Variable', sans-serif;
+
+  font-family: 'Sofia Sans Variable', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-concept='b'] {
+    --bg: oklch(0.205 0.018 185);
+    --sheet: oklch(0.245 0.02 185);
+    --surface: oklch(0.29 0.022 185);
+    --line: oklch(0.36 0.022 185);
+    --ink: oklch(0.95 0.008 170);
+    --muted: oklch(0.755 0.02 175);
+
+    --done: oklch(0.7 0.135 157);
+    --done-ink: oklch(0.8 0.13 157);
+    --here: oklch(0.56 0.19 262);
+    --here-hover: oklch(0.61 0.17 262);
+    --here-ink: oklch(0.99 0.004 263);
+    --rest: oklch(0.565 0.15 305);
+    --wait: oklch(0.56 0.105 70);
+    --stop: oklch(0.58 0.18 25);
+
+    --road: oklch(0.37 0.022 185);
+    --stop-ahead: oklch(0.67 0.025 180);
+  }
+}
+
+/* Текст цветом состояния: в тёмной теме светлее, чем заливка. */
+/* Вкладки внизу не закрывают то, на чём фокус. */
+@media (width < 64rem) {
+  :root[data-concept='b'] {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
+:root[data-concept='b'] {
+  --here-text: var(--here);
+  --rest-text: var(--rest);
+  --wait-text: var(--wait);
+  --stop-text: var(--stop);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-concept='b'] {
+    --here-text: oklch(0.79 0.105 258);
+    --rest-text: oklch(0.8 0.1 305);
+    --wait-text: oklch(0.83 0.11 80);
+    --stop-text: oklch(0.79 0.12 27);
+  }
+}
+
+:root[data-concept='b'] :focus-visible {
+  outline-color: var(--here-text);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@theme inline {
+  --color-sheet: var(--sheet);
+  --color-done: var(--done);
+  --color-done-ink: var(--done-ink);
+  --color-here: var(--here);
+  --color-here-ink: var(--here-ink);
+  --color-here-text: var(--here-text);
+  --color-rest: var(--rest);
+  --color-rest-text: var(--rest-text);
+  --color-wait: var(--wait);
+  --color-wait-text: var(--wait-text);
+  --color-stop: var(--stop);
+  --color-stop-text: var(--stop-text);
+  --color-road: var(--road);
+  --font-sign: var(--font-sign);
+}
+
+/* --- Общее для экранов Б --- */
+
+.b-title {
+  font-family: var(--font-sign);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.b-h2 {
+  font-family: var(--font-sign);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@media (width >= 64rem) {
+  .b-title {
+    font-size: 2.125rem;
+  }
+}
+
+.b-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color 120ms;
+
+  & svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+  }
+}
+
+.b-btn-main {
+  background: var(--action);
+  color: var(--action-ink);
+
+  &:hover {
+    background: var(--action-hover);
+  }
+}
+
+.b-btn-line {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, currentColor 45%, transparent);
+
+  &:hover {
+    background: color-mix(in oklab, currentColor 9%, transparent);
+  }
+}
+
+.b-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  color: var(--here-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 0.22em;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  & svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+  }
+}
+
+/* Дорожный знак: одно сообщение и что с ним сделать. */
+.b-sign {
+  border-radius: 0.75rem;
+  padding: 1rem 1.125rem 1.125rem;
+  background: var(--sign, var(--here));
+  color: oklch(0.99 0.004 263);
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  & :focus-visible {
+    outline-color: oklch(0.99 0.004 263);
+  }
+
+  & .b-btn-main {
+    background: oklch(0.99 0.004 263);
+    color: oklch(0.27 0.06 263);
+
+    &:hover {
+      background: oklch(0.93 0.02 263);
+    }
+  }
+
+  & .b-link {
+    color: inherit;
+  }
+}
+
+/* Ссылка внутри фразы: строка обычная, нажимать можно и рядом. */
+.b-inline {
+  position: relative;
+  color: var(--here-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+
+  &::after {
+    position: absolute;
+    inset: -0.8125rem -0.5rem;
+    content: '';
+  }
+}
+
+.b-field {
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1.5px solid var(--stop-ahead);
+  border-radius: 0.5rem;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 1.0625rem;
+}
+
+/* Урок читают подряд: текст чуть мельче общего, код — в край листа. */
+:root[data-concept='b'] {
+  & .prose {
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+
+  & .code {
+    margin-inline: calc(var(--page) * -1);
+    border-radius: 0;
+  }
+}
+
+@media (width >= 64rem) {
+  :root[data-concept='b'] .code {
+    margin-inline: 0;
+    border-radius: 0.5rem;
+    --page: 1.125rem;
+  }
+}

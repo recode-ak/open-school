@@ -10,10 +10,14 @@ const SCREENS = [
   'summary',
   'tasks',
   'school',
+  // Места концепции Б: внизу телефона и слева на компьютере
+  'stream',
+  'people',
   // Чужая и своя учёба
   'student',
   'progress',
   'pause',
+  'leave',
   // Школа, открытая всем
   'course',
   'read',

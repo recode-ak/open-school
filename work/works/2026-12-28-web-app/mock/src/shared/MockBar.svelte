@@ -19,16 +19,28 @@
   );
   /** Экраны без меню школы: общие сбои на них не показаны. */
   const fullScreen = $derived(
-    ['lesson', 'summary', 'read', 'enroll', 'telegram'].includes(route.screen),
+    ['lesson', 'read', 'enroll', 'telegram'].includes(route.screen) ||
+      (route.concept === 'a'
+        ? route.screen === 'summary'
+        : ['users', 'leave'].includes(route.screen)),
   );
   /** Экраны, где есть ход из polis. */
   const hasPart = $derived(
     route.screen === 'student' ||
-      (route.screen === 'now' && school.mentoredBy(route.personId) !== null),
+      (school.mentoredBy(route.personId) !== null &&
+        (route.screen === 'now' ||
+          (route.concept === 'b' && ['stream', 'course', 'tasks'].includes(route.screen)))),
+  );
+  /** В Б решают в карточке студента, в А — на экране задач. */
+  const decides = $derived(
+    route.screen === 'tasks' ||
+      (route.concept === 'b' &&
+        route.screen === 'student' &&
+        school.mentoredBy(route.personId) !== null),
   );
   /** Что именно не запишется — словом экрана. */
   const failing = $derived(
-    route.screen === 'tasks'
+    decides
       ? 'Следующее решение не запишется'
       : route.screen === 'pause'
         ? 'Пауза не запишется'
@@ -37,7 +49,7 @@
           : 'Следующее «Выполнено» не запишется',
   );
   const canFail = $derived(
-    record !== null || ['tasks', 'pause', 'enroll'].includes(route.screen),
+    record !== null || decides || ['pause', 'enroll'].includes(route.screen),
   );
 
   /** Очередь задач начинают с неё же, остальное — с «Сейчас». */
