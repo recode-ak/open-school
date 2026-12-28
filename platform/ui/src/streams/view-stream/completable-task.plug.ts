@@ -1,3 +1,4 @@
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
   CompleteStreamUcDef,
   GetStreamMembersUcDef,
@@ -10,7 +11,10 @@ import { type AnyScreenDef, PlugDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { TaskKindSocketDef } from '../../tasks/shared/task-kind.socket';
 import { StreamTitle } from '../shared/inactivity-data';
-import { STREAM_COMPLETE_CONFIRM } from '../shared/stream-complete-data';
+import {
+  STREAM_COMPLETE_CONFIRM,
+  STREAM_INSIDE_OPEN,
+} from '../shared/stream-complete-data';
 import { StreamCardScreenDef } from './stream-card.screen';
 
 /**
@@ -21,7 +25,7 @@ import { StreamCardScreenDef } from './stream-card.screen';
  * что будет после завершения; факт — число студентов (состав не прочитался —
  * без числа); строки «⏳ Ждёт» нет — решение A (spec SC-5 шаг 2), «о ком»
  * нет. «✅ Завершить» — завершение с подтверждением карточки потока; мешают
- * снова или поток уже завершён — заметка отказа. «📋 К потоку» — карточка потока.
+ * снова, держат открытые дела или поток уже завершён — заметка отказа. «📋 К потоку» — карточка потока.
  */
 export const CompletableTaskPlugDef = PlugDef.define({
   name: 'completableTask',
@@ -59,7 +63,7 @@ export const CompletableTaskPlugDef = PlugDef.define({
     complete: {
       label: '✅ Завершить',
       description:
-        'Завершает поток так же, как карточка потока, с её подтверждением: поток закрывается; на месте карточки — следующая задача с заметкой итога. Пока висела задача, вернули студента или подали заявку, или поток уже завершён — заметка отказа.',
+        'Завершает поток так же, как карточка потока, с её подтверждением: поток закрывается; на месте карточки — следующая задача с заметкой итога. Пока висела задача, вернули студента или подали заявку, ещё открыты отзывы или другие дела, или поток уже завершён — заметка отказа.',
       hint: 'Закрыть обучение в потоке',
       effect: 'поток закроется; перезапустить его нельзя',
       uc: CompleteStreamUcDef,
@@ -69,6 +73,14 @@ export const CompletableTaskPlugDef = PlugDef.define({
         {
           error: StreamErrors.STUDENTS_IN_PROGRESS,
           note: StreamErrors.STUDENTS_IN_PROGRESS.label,
+        },
+        {
+          error: StreamErrors.REVIEWS_OPEN,
+          note: StreamErrors.REVIEWS_OPEN.label,
+        },
+        {
+          error: ProjectErrors.INSIDE_OPEN,
+          note: STREAM_INSIDE_OPEN,
         },
         {
           error: StreamErrors.NOT_ACTIVE,

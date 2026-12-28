@@ -13,8 +13,9 @@ import { CompleteStreamUc } from './complete-stream.uc';
 import { makeEnv, mentor, REQ, STREAM, state, T0 } from './stream-uc.fixture';
 
 // Открытое дело держит проект потока в polis (`PROJECT_INSIDE_OPEN`): «Завершить
-// поток» и отзывы, чей срок вышел, школа закрывает до завершения. Держит что-то
-// ещё — свои дела остаются открытыми, а отказ называет polis.
+// поток» и отзывы, чей срок вышел, школа закрывает до завершения. Держат только
+// отзывы — отказывает сама, словами о них; что-то ещё — отвечает polis. В обоих
+// случаях свои дела остаются открытыми.
 
 const COMPLETABLE = {
   kind: STREAM_TASK_KINDS.completable,
@@ -71,10 +72,25 @@ describe('CompleteStreamUc — дела полиса потока', () => {
     expect(env.deps.taskTurns.taken).toEqual(['tasks']);
   });
 
-  it('отзыв ещё ждут — ни одно дело не тронуто, отвечает polis', async () => {
+  it('ждут только отзывы — отказ о них: polis не завершал, ни одно дело не тронуто', async () => {
     tasks.seed(
       { ...COMPLETABLE, polisId },
       { ...review('w', T0 + 1), polisId },
+      { ...review('истёк', T0), polisId },
+    );
+
+    expectErr(await complete(), 'STREAM_REVIEWS_OPEN');
+
+    expect(atCompletion).toBeUndefined();
+    expect(tasks.written).toEqual([]);
+    expect(env.streams.saved).toEqual([]);
+  });
+
+  it('ждут не только отзывы — ни одно дело не тронуто, отвечает polis', async () => {
+    tasks.seed(
+      { ...COMPLETABLE, polisId },
+      { ...review('w', T0 + 1), polisId },
+      { kind: 'stream.outcomeDue', key: 'о', personIds: [], polisId },
     );
     tasks.facade.answer(CompleteProjectUcDef, () =>
       ProjectErrors.INSIDE_OPEN.err({ projects: [], polises: [], tasks: [] }),

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetModuleUcDef } from '@o-scl/domain/course/contract';
 import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
   CompleteStreamUcDef,
   DropStudentUcDef,
@@ -946,6 +947,36 @@ describe('карточка потока — «Завершить» по сост
       kind: 'disabled',
     });
   });
+
+  // Все с итогом, а поток держат открытые дела: причину знает только завершение.
+  test.each([
+    {
+      holds: 'отзывы',
+      error: StreamErrors.REVIEWS_OPEN.make(),
+      note: 'Поток пока не завершить: ещё открыты отзывы. Завершить можно, когда их напишут или окна закроются.',
+    },
+    {
+      holds: 'другое дело',
+      error: ProjectErrors.INSIDE_OPEN.make({ projects: [], polises: [] }),
+      note: 'Поток пока не завершить: внутри ещё есть открытые дела.',
+    },
+  ])(
+    'держит $holds — карточка на месте, заметка о нём',
+    async ({ error, note }) => {
+      const kit = running({ withoutOutcome: [], requests: 0 }).kit();
+      const screen = await open(kit, MENTOR);
+      kit.ucs.answer(CompleteStreamUcDef, refuse(error));
+
+      const outcome = await screen.act({
+        action: 'complete',
+        confirmed: true,
+        revision: 1,
+        trace,
+      });
+
+      expect(outcome).toEqual({ kind: 'stayed', revision: 2, note });
+    },
+  );
 
   test('К-14, гонка «заявка»: заметка — образец SC-4 «только заявки»', async () => {
     const { outcome } = await race(

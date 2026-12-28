@@ -820,7 +820,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     now += WAIT;
     await finishSteps();
     await world.bus.delivered();
-    expectErr(await school.complete(), ProjectErrors.INSIDE_OPEN.code);
+    expectErr(await school.complete(), StreamErrors.REVIEWS_OPEN.code);
     now += REVIEWS * DAY;
     expectOk(await school.complete());
   });
@@ -1441,6 +1441,15 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expectOk(await school.drop(ANNA));
     };
 
+    /** Срок отзывов вышел: завершение проходит, а не упирается в них. */
+    const completable =
+      (prepare: (school: School) => Promise<unknown>) =>
+      async (school: School) => {
+        await prepare(school);
+        await world.bus.delivered();
+        now += REVIEWS * DAY;
+      };
+
     /**
      * Гонка: что было, две операции и сколько раз каждая зовёт polis.
      */
@@ -1481,22 +1490,22 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       },
       {
         name: 'заявка и завершение',
-        prepare: async (school) => {
+        prepare: completable(async (school) => {
           await enrolling(school);
           await running(school);
-        },
+        }),
         deed: (school) => school.enroll(ANNA),
         deedCalls: 1,
         change: (school) => school.complete(),
-        changeCalls: 4,
+        changeCalls: 8,
       },
       {
         name: 'возврат и завершение',
-        prepare: leftAfter,
+        prepare: completable(leftAfter),
         deed: (school) => school.reinstate(ANNA),
         deedCalls: 4,
         change: (school) => school.complete(),
-        changeCalls: 4,
+        changeCalls: 10,
       },
       {
         name: 'приём и обновление',
@@ -1539,11 +1548,11 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       },
       {
         name: 'просьба вернуться и завершение',
-        prepare: leftAfter,
+        prepare: completable(leftAfter),
         deed: (school) => school.requestReturn(ANNA),
         deedCalls: 3,
         change: (school) => school.complete(),
-        changeCalls: 4,
+        changeCalls: 10,
       },
     ];
 

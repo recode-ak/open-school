@@ -90,6 +90,7 @@ export * from './stream-polis-summary';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
+export { REVIEW_TASK_PREFIX } from './stream-tasks.const';
 export type {
   CompletableItem,
   CompletableRefs,

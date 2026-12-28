@@ -1,5 +1,6 @@
 import { GetModuleUcDef } from '@o-scl/domain/course/contract';
 import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
   GetGroupInviteUcDef,
   GetStreamEnrollmentKeyUcDef,
@@ -23,6 +24,7 @@ import {
   ProfileScreenDef,
   ReturnRequestConfirmScreenDef,
   ScopeReviewsScreenDef,
+  STREAM_INSIDE_OPEN,
   StreamCardScreenDef,
   StreamDetailsScreenDef,
   StreamEditScreenDef,
@@ -90,8 +92,15 @@ type BlockedData = Pick<DataOf<Card>, 'memberNames'>;
 const namesOf = ({ memberNames }: BlockedData): ReadonlyMap<string, string> =>
   new Map((memberNames ?? []).map(({ userId, name }) => [userId, name]));
 
+/** Что держит поток, когда итог есть у каждого: причина — одна строка. */
+const HOLDING: ReadonlyMap<string, string> = new Map([
+  [StreamErrors.REVIEWS_OPEN.code, StreamErrors.REVIEWS_OPEN.label],
+  [ProjectErrors.INSIDE_OPEN.code, STREAM_INSIDE_OPEN],
+]);
+
 /**
- * Отказ завершения после нажатия (гонка, К-14): состав — свежий из отказа
+ * Отказ завершения после нажатия. Открытые отзывы и дела — причина из
+ * `HOLDING`. Гонка (К-14): состав — свежий из отказа
  * (`payload.pending`: заявки — числом, остальные — без итога), имена — из
  * словаря показа; заметка — та же причина, что у отключённой кнопки, карточка
  * перечитывается.
@@ -106,6 +115,12 @@ const blockedOnPress = (
   },
   error: DomainError,
 ): Transition => {
+  const { completeBlocked } = StreamCardScreenDef.notes;
+  const to = StreamCardScreenDef.at({ streamId: params.streamId });
+  const held = HOLDING.get(error.code);
+  if (held !== undefined) {
+    return { to, note: completeBlocked.with({ reason: held }) };
+  }
   const { pending } = v.parse(
     StreamErrors.STUDENTS_IN_PROGRESS.payload,
     error.payload,
@@ -117,10 +132,9 @@ const blockedOnPress = (
     requests: pending.filter((one) => one.status === 'requested').length,
   };
   const reason = CompleteBlockedText.of(blockers, namesOf(data));
-  const to = StreamCardScreenDef.at({ streamId: params.streamId });
   return reason === undefined
     ? to
-    : { to, note: StreamCardScreenDef.notes.completeBlocked.with({ reason }) };
+    : { to, note: completeBlocked.with({ reason }) };
 };
 
 /**

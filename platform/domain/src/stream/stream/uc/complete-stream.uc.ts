@@ -23,7 +23,7 @@ export const CompleteStreamUcDef = UseCaseDef.define({
   name: 'completeStream',
   label: 'Завершить поток',
   description:
-    'Завершает активный поток, если у каждого студента есть исход. Сначала закрывает в polis дело «Завершить поток» и дела, чей срок вышел; ждут чего-то ещё — PROJECT_INSIDE_OPEN.',
+    'Завершает активный поток, если у каждого студента есть исход. Сначала закрывает в polis дело «Завершить поток» и дела, чей срок вышел. Ждут только отзывы — STREAM_REVIEWS_OPEN, что-то ещё — PROJECT_INSIDE_OPEN.',
   type: 'command',
   aggregate: StreamArDef,
   callers: ['user'],
@@ -45,6 +45,7 @@ export const CompleteStreamUcDef = UseCaseDef.define({
     StreamErrors.STUDENTS_BEGUN,
     StreamErrors.NOT_FOUND,
     StreamErrors.STUDENTS_IN_PROGRESS,
+    StreamErrors.REVIEWS_OPEN,
     StreamErrors.NOT_ACTIVE,
   ],
 });

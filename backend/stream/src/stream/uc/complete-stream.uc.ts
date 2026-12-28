@@ -5,6 +5,7 @@ import {
 } from '@o-scl/domain/projects/contract';
 import {
   CompleteStreamUcDef,
+  REVIEW_TASK_PREFIX,
   STREAM_TASK_KINDS,
   type StreamAr,
   StreamErrors,
@@ -19,6 +20,7 @@ import {
   type CoreError,
   CoreErrors,
   type DomainError,
+  type ErrorOf,
   err,
   ok,
   type Result,
@@ -126,14 +128,17 @@ export class CompleteStreamUc extends UseCaseFromDef<
 
   /**
    * Закрывает последние дела потока. Держит его что-то ещё — не трогает ничего:
-   * завершить не выйдет, и что именно мешает, скажет сам polis.
+   * завершить не выйдет. Держат одни отзывы — отказ о них, иначе что именно
+   * мешает, скажет сам polis: внутри бывают и дела, которых школа не открывала.
    */
   private async clear(
     streamId: string,
     at: Timestamp,
     caller: Caller<StreamUser>,
     trace: Trace,
-  ): Promise<Result<void, CoreError>> {
+  ): Promise<
+    Result<void, CoreError | ErrorOf<typeof StreamErrors.REVIEWS_OPEN>>
+  > {
     const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
     const input = { app: SCHOOL_APP };
     const open = await this.call(ListAppTasksUcDef, input, caller, trace);
@@ -143,7 +148,16 @@ export class CompleteStreamUc extends UseCaseFromDef<
       const outcome = app && CompleteStreamUc.outcomeOf(app, at);
       return outcome ? [{ kind: app.kind, key: app.key, outcome }] : [];
     });
-    if (last.length < holding.length) return ok();
+    const awaited = holding.filter(
+      ({ app }) => !app || !CompleteStreamUc.outcomeOf(app, at),
+    );
+    if (awaited.length > 0) {
+      return awaited.every(({ app }) =>
+        app?.kind.startsWith(REVIEW_TASK_PREFIX),
+      )
+        ? StreamErrors.REVIEWS_OPEN.err()
+        : ok();
+    }
     for (const task of last) {
       const closed = await this.call(CloseAppTaskUcDef, task, caller, trace);
       if (!closed.ok) return this.silent(closed.error);

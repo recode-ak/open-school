@@ -1,5 +1,6 @@
 import { GetModuleUcDef } from '@o-scl/domain/course/contract';
 import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
   ActivateStreamUcDef,
   ArchiveStreamUcDef,
@@ -250,17 +251,19 @@ export const StreamCardScreenDef = ScreenDef.define({
     StudentErrors.NOT_STUDYING,
     StudentErrors.NOT_FOUND,
     StreamErrors.STUDENTS_IN_PROGRESS,
+    StreamErrors.REVIEWS_OPEN,
+    ProjectErrors.INSIDE_OPEN,
   ],
   notes: {
     completeBlocked: {
       label: '{reason}',
       description:
-        'Завершение отказало после нажатия: пока подтверждали, вернули студента или подали заявку. Причина — та же, что у отключённой «Завершить», по свежему составу из отказа; карточка перечитана.',
+        'Завершение отказало после нажатия. Пока подтверждали, вернули студента или подали заявку — причина та же, что у отключённой «Завершить», по свежему составу из отказа. Поток держат открытые отзывы или другие дела — причина об этом. Карточка перечитана.',
       data: v.object({
         reason: v.pipe(
           v.string(),
           v.description(
-            'Причина «Поток пока не завершить»: кто без итога (имена или число) и сколько заявок, куда идти',
+            'Причина «Поток пока не завершить»: кто без итога (имена или число) и сколько заявок, куда идти; или что держит поток — отзывы, другие дела',
           ),
         ),
       }),
