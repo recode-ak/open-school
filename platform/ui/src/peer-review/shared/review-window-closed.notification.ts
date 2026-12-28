@@ -4,7 +4,7 @@ import {
   PEER_REVIEW_TASK_KINDS,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { TaskEvents } from '@o-scl/domain/task/contract';
+import { TaskMarkEvents } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -39,7 +39,7 @@ const CLOSED_ON = '21 дек.';
 /**
  * Окно отзывов закрылось, а человек написал не всем (SC-6 шаг 3, В4-A): в
  * 09:00 после закрытия — ему одному, без кнопок. Событие — задача окна
- * закрыта «истекло» (`task.task.expired`); получатель — исполнитель, если
+ * закрыта «истекло» (`task.task-mark.expired`); получатель — исполнитель, если
  * написал не всем (`listWindowMissers`, окно не пишется — ментор и субъект
  * одного окна получают оба); что не написано — `getWindowMiss` от его имени. Студенту с одним адресатом
  * (ментором) — «Отзыв ментору не написан.», с несколькими — «Написано: N из
@@ -53,7 +53,7 @@ export const ReviewWindowClosedNotificationDef = NotificationDef.define({
   label: 'Окно отзывов закрылось',
   description:
     'Ментору или студенту, который не написал все свои отзывы, сообщают, что окно отзывов по потоку закрылось и в какой день: ментору — что отзыв о подопечном не написан, студенту — что отзыв ментору не написан или сколько написано из скольких. Написавшему всё сообщения нет; кнопок нет.',
-  event: TaskEvents.expired,
+  event: TaskMarkEvents.expired,
   recipients: {
     from: 'query',
     uc: ListWindowMissersUcDef,

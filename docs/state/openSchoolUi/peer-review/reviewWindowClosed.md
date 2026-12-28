@@ -14,7 +14,7 @@
 
 ## Связи
 
-- → Уведомляется событием: [Срок задачи вышел](../../open-school/task/events.md#task/expired)
+- → Уведомляется событием: [Срок задачи вышел](../../open-school/task/events.md#task-mark/expired)
 - → Читает UC: [Мои отзывы в окне к закрытию](../../open-school/peer-review/getWindowMiss.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - → Получатели из UC: [Кому сказать о закрытом окне](../../open-school/peer-review/listWindowMissers.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)

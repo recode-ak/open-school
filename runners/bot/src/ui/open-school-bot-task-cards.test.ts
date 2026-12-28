@@ -32,7 +32,7 @@ import {
   ListMyTasksUcDef,
   OpenTasksUcDef,
   SyncTasksUcDef,
-  TaskEvents,
+  TaskMarkEvents,
 } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
@@ -1186,7 +1186,7 @@ const noticeOf = async (card: CardCase): Promise<string> => {
   card.answer(kit);
   return notifiedOn(
     kit,
-    envelopeOf(TaskEvents.opened, {
+    envelopeOf(TaskMarkEvents.opened, {
       kind: card.kind,
       key: keyOf(card),
       refs: { ...card.refs },
@@ -1196,7 +1196,7 @@ const noticeOf = async (card: CardCase): Promise<string> => {
 };
 
 // — утренняя сводка SC-1 (ментор): заявка, итог, отзыв —
-// Время явное, а не от NOW, и по правилу «пора» домена (`TaskAr.reminderDue`):
+// Время явное, а не от NOW, и по правилу «пора» домена (`TaskReminders.reminderDue`):
 // в 09:00 19 дек. сводка включает все три задачи. Заявка и итог ждут больше
 // 3 сут без часа запаса (3 сут 22 ч и 3 сут 1 ч), окну отзывов до конца ровно
 // 2 сут (срок задачи — конец окна, 21 дек. 09:00 по школе; напоминание со
@@ -1337,7 +1337,7 @@ const reminderOf = async (
   try {
     return await notifiedOn(
       kit,
-      envelopeOf(TaskEvents.remindersDue, {
+      envelopeOf(TaskMarkEvents.remindersDue, {
         executorId,
         tasks: tasks.map(({ taskId, kind, key, refs, openedAt }) => ({
           taskId,
@@ -1507,7 +1507,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
 
   /** Задача окна исполнителя закрыта «истекло». */
   const expiredOf = (kind: string, executorId: string) =>
-    envelopeOf(TaskEvents.expired, {
+    envelopeOf(TaskMarkEvents.expired, {
       kind,
       key: CAMPAIGN,
       refs: { campaignId: CAMPAIGN, streamId: STREAM, subjectId: SUBJECT },
@@ -1542,7 +1542,7 @@ describe('снимки вестей утра: ждущему и о закрыт�
 
     const note = await deliveredOn(
       kit,
-      envelopeOf(TaskEvents.reminded, {
+      envelopeOf(TaskMarkEvents.reminded, {
         kind: STREAM_TASK_KINDS.enrollmentRequest,
         key: STUDENT_RECORD,
         refs: { studentId: STUDENT_RECORD, userId: STUDENT, streamId: STREAM },

@@ -12,8 +12,8 @@
 
 - Старт: [📋 На мне](myTasks.md)
 - Вход приложения [Бот платформы](../../index.md#openSchoolBot) (`tasks`) → [📋 На мне](myTasks.md)
-- Уведомление [📋 Новая задача](newCase.md), событие [Задача открыта исполнителю](../../open-school/task/events.md#task/opened) → [📋 На мне](myTasks.md)
-- Уведомление [📋 Задачи ждут тебя](tasksReminder.md), событие [Исполнителю пора напомнить о задачах](../../open-school/task/events.md#task/remindersDue) → [📋 На мне](myTasks.md)
+- Уведомление [📋 Новая задача](newCase.md), событие [Человеку досталась новая задача](../../open-school/task/events.md#task-mark/opened) → [📋 На мне](myTasks.md)
+- Уведомление [📋 Задачи ждут тебя](tasksReminder.md), событие [Человеку пора напомнить о задачах](../../open-school/task/events.md#task-mark/remindersDue) → [📋 На мне](myTasks.md)
 - Действие [На мне](../agent/agent.md#toTasks) на экране [Агент](../agent/agent.md) → [📋 На мне](myTasks.md)
 - Действие [📋 На мне](../home/homeMenu.md#tasks) на экране [Главное меню](../home/homeMenu.md) → [📋 На мне](myTasks.md)
 

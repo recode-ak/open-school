@@ -10,6 +10,7 @@
 
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Задачи нет](errors.md#task/TASK_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
+- ← Вызывает UC: [Сказать, что срок задачи вышел](../task/index.md#tellExpiredTask), [Сказать о новой задаче](../task/index.md#tellNewTask)
 
 ## Свойства
 

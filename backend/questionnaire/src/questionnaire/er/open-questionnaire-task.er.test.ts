@@ -25,7 +25,7 @@ import { OpenQuestionnaireTaskEr } from './open-questionnaire-task.er';
 
 // Анкета запущена → задача «Завершить анкету» её респонденту через фасад задач
 // (`StubFacade` по Def, ARC-06): только обычная анкета, курс — из `ownerInfo`.
-// Ветки открытия (новая, обновлённая, повтор) держит `TaskOpeningDcs`.
+// Ветки открытия (новая, обновлённая, повтор) держит polis.
 
 let env: ReturnType<typeof makeEnv>;
 let tasks: StubFacade<typeof TaskModuleDef>;

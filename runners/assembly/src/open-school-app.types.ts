@@ -1,5 +1,5 @@
 import type { AgentModel } from 'dmg-core/agent/app';
-import type { AppMode, Clock, EventBus, ReplayStore } from 'dmg-core/app';
+import type { AppMode, Clock, EventBus, Feed, ReplayStore } from 'dmg-core/app';
 import type { OpenPolisSource } from 'open-polis/connect';
 import type { UsersSource } from 'open-users/connect';
 import type { Logger } from './logger';
@@ -16,6 +16,12 @@ export type OpenSchoolAppEnv = {
   readonly users: UsersSource;
   /** Где полисы и проекты: сервис или память — `polisSource`. */
   readonly openPolis: OpenPolisSource;
+  /**
+   * Шина, откуда приходят вести polis о делах школы. Читает её один процесс —
+   * бот: у остальных её нет. В production с сервисом polis бот без неё не
+   * запустится (`loadConfig`).
+   */
+  readonly feed?: Feed;
   /** Группа сообщества школы. */
   readonly communityGroup: { readonly id: number; readonly url: string };
   /** Группа студентов школы. */

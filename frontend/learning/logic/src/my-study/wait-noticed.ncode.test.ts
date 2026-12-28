@@ -14,7 +14,7 @@ import { WaitNoticedNotificationCode } from './wait-noticed.ncode';
 /** Место получателя уведомления (D-UI-202): язык и зона мира тестов. */
 const PLACE = { locale: 'ru-RU', timeZone: 'Asia/Oral' };
 
-// Код вести ждущему (`waitNoticed`, SC-4) на `task.task.reminded` задачи
+// Код вести ждущему (`waitNoticed`, SC-4) на `task.task-mark.reminded` задачи
 // записи: чего ждёт — по виду задачи, первое ли напоминание — из payload,
 // сутки — `getStudentWait` своей записи от имени человека (уже не ждёт —
 // вести нет); название потока — из `getStream`, отказ — весть без названия.

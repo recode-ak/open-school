@@ -13,6 +13,8 @@ import { DerivedPolisIds } from '@o-scl/be-stream';
 import {
   OpenMissedWindowsJobDef,
   PeerReviewModuleDef,
+  REVIEW_WINDOW_DAYS,
+  SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
   CloseEnrollmentUcDef,
@@ -92,6 +94,8 @@ import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
+/** Сколько ждут отзывы: до этого поток не завершить. */
+const REVIEWS = REVIEW_WINDOW_DAYS.streamFate;
 /** Разбор берётся за начатое не раньше чем через 60 секунд после вызова. */
 const WAIT = 60_000;
 const T0 = Date.UTC(2026, 5, 1, 10);
@@ -494,7 +498,7 @@ const KEPT = {
   title: 'Летний поток',
   number: 10,
   launchedAt: T0 + 6 * DAY,
-  completedAt: T0 + 49 * DAY,
+  completedAt: T0 + (49 + REVIEWS) * DAY,
   archived: true,
 };
 
@@ -571,6 +575,9 @@ const listen = (): string[] => {
   return told;
 };
 
+/** Больше всего обращений к polis — у сверки отзывов, сразу по двум видам. */
+const MOST_CALLS = 12;
+
 type Answer = Result<unknown, { readonly code: string }>;
 
 /** Действие пути; `days` — через сколько дней после прежнего, обычно один. */
@@ -583,6 +590,20 @@ type Deed = {
 /** Обход простоя; неудача — молчание polis: других причин на пути нет. */
 const sweep = async (): Promise<Answer> => {
   const res = await runJob(InactivitySweepJobDef);
+  if (!res.ok) return res;
+  return res.value.failed === 0
+    ? ok()
+    : CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'polis' });
+};
+
+/** Сверка отзывов: чей срок вышел, тот больше не держит поток. */
+const settleReviews = async (): Promise<Answer> => {
+  const job = SyncReviewTasksJobDef;
+  const res = await world.app.apiApp.runJob(
+    PeerReviewModuleDef,
+    job,
+    Trace.forJob(job),
+  );
   if (!res.ok) return res;
   return res.value.failed === 0
     ? ok()
@@ -609,6 +630,7 @@ const deeds = (school: School): readonly Deed[] => [
   { name: 'предупреждение студенту', days: 30, run: sweep },
   { name: 'предупреждение ментору', days: 2, run: sweep },
   { name: 'перестал учиться', days: 2, run: sweep },
+  { name: 'срок отзывов вышел', days: REVIEWS, run: settleReviews },
   { name: 'завершение', run: () => school.complete() },
   { name: 'архив', run: () => school.archive() },
 ];
@@ -623,11 +645,11 @@ const live = async (cut?: PolisBreak): Promise<string[]> => {
   const reached: string[] = [];
   let day = T0;
   for (const { name, days = 1, run } of deeds(school)) {
+    // Реакции тоже зовут polis, а счёт и обрыв — только этого действия: прежние
+    // доставлены ещё в свой день, его собственные ждут, пока polis поднимется
+    await bus.delivered();
     day += days * DAY;
     now = day;
-    // Реакции тоже зовут polis, а счёт и обрыв — только этого действия: прежние
-    // уже доставлены, его собственные ждут, пока polis поднимется
-    await bus.delivered();
     bus.hold();
     if (cut) polis.break(cut);
     const res = await run();
@@ -754,15 +776,15 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     const what = lost
       ? 'polis записал, а ответ потерян'
       : 'polis не получил обращения';
-    // Больше всего обращений — пять; последний проход обрыва не встречает и
-    // этим держит счёт: станет их больше — покраснеет.
-    for (let call = 1; call <= 6; call++) {
+    // Последний проход обрыва не встречает и этим держит счёт: станет обращений
+    // больше `MOST_CALLS` — покраснеет.
+    for (let call = 1; call <= MOST_CALLS + 1; call++) {
       test(`обрыв на обращении ${call} каждого действия (${what}): то же участие, события по разу`, async () => {
         const told = listen();
 
         const reached = await live({ call, lost });
 
-        expect(reached.length > 0).toBe(call < 6);
+        expect(reached.length > 0).toBe(call <= MOST_CALLS);
         await expectPassed();
         expect(told).toEqual(TOLD);
       });
@@ -794,6 +816,9 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expectErr(await school.complete(), StreamErrors.STUDENTS_BEGUN.code);
     now += WAIT;
     await finishSteps();
+    await world.bus.delivered();
+    expectErr(await school.complete(), ProjectErrors.INSIDE_OPEN.code);
+    now += REVIEWS * DAY;
     expectOk(await school.complete());
   });
 
@@ -895,8 +920,11 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         expectOk(await school.enroll(ANNA));
         expectOk(await school.launch());
         expectOk(await school.finish(ANNA, 'advanced'));
+        await world.bus.delivered();
+        now += REVIEWS * DAY;
       },
-      call: 5,
+      // Список дел, три закрытых («Завершить поток» и два отзыва) — до него
+      call: 9,
       deed: (school: School) => school.complete(MODERATOR),
       event: 'поток completed',
     },
@@ -1074,8 +1102,8 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       await openGoal(school);
       await world.bus.delivered();
       const told = cancelled();
-      // Поток, его полис и вход модератора; четвёртое — закрытие проекта
-      const held = polis.hold({ call: 4, done: true });
+      // Поток, список дел, его полис и вход модератора; пятое — закрытие проекта
+      const held = polis.hold({ call: 5, done: true });
       const completing = school.complete(MODERATOR);
       await held.reached;
       // Ответа нет дольше срока: разбор взялся сам и ответа тоже не получил

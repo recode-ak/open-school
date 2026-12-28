@@ -83,6 +83,7 @@ open-school — это современная LMS (Learning Management System), 
    DB_DIR=./data                  # директория JSON-хранилищ (по умолчанию)
    USERS_URL=http://127.0.0.1:<порт>   # сервис людей open-users; в production обязателен, без него люди — из DB_DIR/users/users.json
    POLIS_URL=http://127.0.0.1:<порт>   # сервис open-polis; в production обязателен, без него полисы — в памяти процесса, пусто
+   FEED_URL=http://127.0.0.1:<порт>    # шина: по ней polis сообщает о задачах; в production обязателен, читает её только бот
    ADMIN_TELEGRAM_IDS=123,456     # ID админов для логов в Telegram
    LOGGER_BOT_TOKEN=...           # токен отдельного бота для логов
    OLD_BOT_TOKEN=...              # только прод: старый бот @u7_school_bot, отвечает «переехал» и доставляет уведомления не открывшим новый (runners/moved-bot)
@@ -153,7 +154,7 @@ bun run runners/bot/src/main.ts
 Прод работает под pm2 (конфиг — `pm2.config.cjs`, приложение `o-school-bot`;
 рядом — старый бот `o-school-moved-bot`, `runners/moved-bot`, D-DEBT-38).
 Секреты берутся из `.env.production` **в корне репозитория** (те же переменные,
-что и в `.env`, включая обязательные `USERS_URL` и `POLIS_URL`; `NODE_ENV=production` pm2 выставляет сам).
+что и в `.env`, включая обязательные `USERS_URL`, `POLIS_URL` и `FEED_URL`; `NODE_ENV=production` pm2 выставляет сам).
 
 ```bash
 bun run start:prod           # первый запуск (на прод-сервере)

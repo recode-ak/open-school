@@ -22,7 +22,7 @@ import {
 import { ReviewWindowClosedNotificationCode } from './review-window-closed.ncode';
 
 // Код сообщения о закрытии окна отзывов (`reviewWindowClosed`, SC-6 шаг 3,
-// В4-A) на `task.task.expired` задачи окна: что у получателя не написано —
+// В4-A) на `task.task-mark.expired` задачи окна: что у получателя не написано —
 // `getWindowMiss` по `refs.campaignId` от его имени; день закрытия — в зоне
 // получателя, без года; ментору — имя подопечного из `getUsersByIds`,
 // студенту — счёт. Название потока — из `getStream`, отказ — без него.

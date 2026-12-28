@@ -25,7 +25,7 @@ import { OpenJoinRequestTasksEr } from './open-join-request-tasks.er';
 
 // Заявка ждёт решения → задача каждому организатору школы через фасад задач
 // (`StubFacade` по Def, ARC-06). Ветки открытия (новая, обновлённая, повтор
-// исполнителя) держит `TaskOpeningDcs` модуля задач.
+// исполнителя) держит polis.
 
 const ORGANIZER_A = USER;
 const ORGANIZER_B = OTHER_USER;

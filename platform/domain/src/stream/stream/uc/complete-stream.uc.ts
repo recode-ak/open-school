@@ -1,5 +1,9 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import {
+  CloseAppTaskUcDef,
+  ListAppTasksUcDef,
+} from '../../../projects/contract';
 import { StreamArDef } from '../stream.ar';
 import { StreamErrors } from '../stream.errors';
 import { StreamEvents } from '../stream.events';
@@ -18,7 +22,8 @@ import {
 export const CompleteStreamUcDef = UseCaseDef.define({
   name: 'completeStream',
   label: 'Завершить поток',
-  description: 'Завершает активный поток, если у каждого студента есть исход.',
+  description:
+    'Завершает активный поток, если у каждого студента есть исход. Сначала закрывает в polis дело «Завершить поток» и дела, чей срок вышел; ждут чего-то ещё — PROJECT_INSIDE_OPEN.',
   type: 'command',
   aggregate: StreamArDef,
   callers: ['user'],
@@ -30,7 +35,7 @@ export const CompleteStreamUcDef = UseCaseDef.define({
     StreamRules.rules.studentsSettled,
   ],
   emits: [StreamEvents.completed],
-  calls: [...STREAM_POLIS_CALLS.complete],
+  calls: [...STREAM_POLIS_CALLS.complete, ListAppTasksUcDef, CloseAppTaskUcDef],
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [

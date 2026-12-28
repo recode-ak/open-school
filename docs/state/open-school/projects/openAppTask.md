@@ -12,6 +12,7 @@
 - → Публикует: [Приложение изменило задачу](events.md#task/appChanged) (внешний модуль), [Приложение открыло задачу](events.md#task/appOpened) (внешний модуль), [Задача досталась человеку](events.md#task/opened) (внешний модуль)
 - → Отказывает ошибкой: [Полис закрыт](../polis/errors.md#polis/POLIS_CLOSED) (внешний модуль), [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [У проекта свой полис](errors.md#project/PROJECT_HAS_OWN_POLIS) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Цель стоит в другом полисе](errors.md#task/TASK_GOAL_ELSEWHERE) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
+- ← Вызывает UC: [Открыть задачи](../task/openTasks.md)
 
 ## Свойства
 

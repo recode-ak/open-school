@@ -45,7 +45,9 @@ export const DATA_FILES = {
   'group-setup': 'streams/group-setups.json',
   'stream-numerator': 'streams/stream-numerators.json',
   'study-day': 'streams/study-days.json',
-  task: 'task/tasks.json',
+  // Сами задачи — в polis. Прежний `task/tasks.json` код не читает и не пишет:
+  // файл лежит нетронутым, по нему школу откатывают.
+  'task-mark': 'task/marks.json',
 } as const satisfies Readonly<Record<string, string>>;
 
 /**
@@ -79,6 +81,12 @@ export const REQUIRED_FILES = [
   'user',
   'member',
 ] as const satisfies readonly (keyof typeof DATA_FILES)[];
+
+/**
+ * Место в шине polis, до которого школа прочла вести (`FeedReader`). Потеря не
+ * страшна: первым делом читатель сверит все дела.
+ */
+export const POLIS_FEED_FILE = 'feed/polis.json';
 
 /** Манифест тестового мира: его пишет посев (`seed:fixtures`), в живых данных его нет. */
 export const WORLD_FILE = 'world.json';

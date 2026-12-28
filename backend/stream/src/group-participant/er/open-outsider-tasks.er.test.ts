@@ -25,7 +25,7 @@ import { OpenOutsiderTasksEr } from './open-outsider-tasks.er';
 
 // Вошёл участник без основания → задача каждому организатору школы через фасад задач
 // (`StubFacade` по Def, ARC-06). Ветки открытия (новая, обновлённая, повтор
-// исполнителя) держит `TaskOpeningDcs` модуля задач.
+// исполнителя) держит polis.
 
 const ORGANIZER_A = USER;
 const ORGANIZER_B = OTHER_USER;

@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Зависит от: [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Потоки](../stream/index.md)
+- ← Зависит от: [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Потоки](../stream/index.md), [Задачи](../task/index.md)
 
 ## Состав
 

@@ -5,6 +5,7 @@ import {
   ConsoleLogger,
   DataDirGuard,
   FileReplayStore,
+  feedSource,
   type Logger,
   LogLevel,
   OpenSchoolApp,
@@ -50,8 +51,9 @@ const users = usersSource(
   config.usersUrl,
   join(config.dbDir, USERS_COPY_FILE),
 );
-// Негодный POLIS_URL — отказ тоже до записи.
+// Негодный POLIS_URL и FEED_URL — отказ тоже до записи.
 const openPolis = polisSource(config.polisUrl);
+const feed = feedSource(config.feedUrl);
 await new DataDirGuard(
   config.dbDir,
   config.mode,
@@ -152,6 +154,7 @@ const app = new OpenSchoolApp(
     dbDir: config.dbDir,
     users,
     openPolis,
+    ...(feed && { feed }),
     communityGroup: {
       id: config.communityGroupId,
       url: config.communityGroupUrl,
@@ -227,7 +230,7 @@ await openSchoolBot.publishMenu();
 // ══ Жизненный цикл ══
 openSchoolBot.start(); // подписки уведомлений dmg-ui — раньше старта job'ов
 
-// ══ Старт периодических заданий (Job) ══
+// ══ Старт периодических заданий (Job) и чтения вестей polis ══
 // Ошибка одиночного прогона логируется внутри планировщика, процесс не падает.
 app.start();
 

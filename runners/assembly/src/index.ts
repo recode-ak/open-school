@@ -14,6 +14,7 @@ export {
   STUDENT_RECORDS_FILE,
   USERS_COPY_FILE,
 } from './data-layout';
+export { feedSource } from './feed-source';
 export type {
   AuditFile,
   AuditIssue,

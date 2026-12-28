@@ -1,220 +1,166 @@
 import { describe, expect, it } from 'bun:test';
 import { expectOk, testUuid } from 'dmg-core/testing';
-import { TaskAr } from './task/task.ar';
-import type { TaskState } from './task/task.state';
+import { TaskMarkAr } from './task-mark/task-mark.ar';
+import type { TaskMarkState } from './task-mark/task-mark.state';
 import { TaskReminders } from './task-reminders.dcs';
+import { WaitingTask } from './waiting-task';
 
-// Сводка исполнителю: какие его задачи напомнить сейчас (правило «пора» —
-// `TaskAr.reminderDue`, его ветки — в тесте Ar), пауза исполнителя, виды со
-// своей цепочкой касаний, носитель сводки и «первое напоминание» по эпизоду
-// повода. Вход — все задачи исполнителя (и закрытые) и все задачи тех же поводов.
+// Сводка человеку: какие его задачи назвать сейчас («пора» — `WaitingTask`, его
+// ветки — там), пауза, виды со своей цепочкой касаний, кто несёт сводку и
+// «первое напоминание». Вход — его задачи из polis и отметки школы: свои и
+// чужие о тех же задачах.
 
 const DAY = 24 * 60 * 60 * 1000;
-const SECOND = 1000;
 const HOUR = 60 * 60 * 1000;
-const NOW = Date.UTC(2026, 11, 19, 4);
+const NINE = Date.UTC(2026, 11, 19, 4);
+const NOW = NINE + 2 * HOUR;
 const ME = testUuid(50);
 const OTHER = testUuid(51);
 const REQUEST = 'stream.groupJoinRequest';
-const OUTCOME = 'stream.outcomeDue';
+const REVIEW = 'peer-review.mentorReview';
 const STALLED = 'stream.studyStalled';
-const SELF_TOUCHED = [STALLED];
 
 let n = 0;
-/** Задача из хранилища: исполнитель `ME`, открыта 4 сут назад, не напоминали. */
-const task = (more: Partial<TaskState> = {}) => {
-  const uuid = testUuid(++n);
-  return TaskAr.restore({
-    uuid,
-    kind: REQUEST,
-    key: `case-${uuid}`,
-    refs: { caseId: uuid },
-    executorId: ME,
-    status: 'open',
-    createdAt: NOW - 4 * DAY,
-    updatedAt: NOW - 4 * DAY,
-    version: 0,
-    ...more,
-  });
+const task = (
+  more: { since?: number; expiresAt?: number; kind?: string } = {},
+) => {
+  n += 1;
+  const [made] = WaitingTask.own(
+    [
+      {
+        taskId: testUuid(n),
+        app: {
+          name: 'open-school',
+          kind: more.kind ?? REQUEST,
+          key: `case-${n}`,
+          refs: {},
+          since: more.since ?? NINE - 4 * DAY,
+          expiresAt: more.expiresAt,
+        },
+      },
+    ],
+    [REQUEST, REVIEW, STALLED],
+  );
+  return made as WaitingTask;
 };
 
-const remind = (mine: TaskAr[], sameCases: TaskAr[] = []) =>
-  expectOk(new TaskReminders(mine, sameCases, SELF_TOUCHED).apply(NOW));
+const mark = (about: WaitingTask, more: Partial<TaskMarkState> = {}) =>
+  TaskMarkAr.restore({
+    ...expectOk(
+      TaskMarkAr.create(
+        { uuid: crypto.randomUUID(), task: about, personId: ME },
+        NINE - 30 * DAY,
+      ),
+    ).snapshot(),
+    ...more,
+  });
 
-/** События задач: имя и payload, по порядку задач. */
-const eventsOf = (tasks: readonly TaskAr[]) =>
-  tasks.flatMap((t) => t.pullEvents().map((e) => [e.name, e.payload]));
+const remind = (tasks: WaitingTask[], marks: TaskMarkAr[] = []) =>
+  expectOk(
+    new TaskReminders(ME, tasks, marks, [STALLED]).apply(NINE, () =>
+      crypto.randomUUID(),
+    ),
+  );
 
-/** Payload событий `reminded` задач. */
-const remindedOf = (tasks: readonly TaskAr[]) =>
-  eventsOf(tasks)
-    .filter(([name]) => name === 'task.task.reminded')
-    .map(([, payload]) => payload);
+const eventsOf = (marks: readonly TaskMarkAr[]) =>
+  marks.flatMap((m) => m.pullEvents().map((e) => [e.name, e.payload] as const));
+const summaryOf = (marks: readonly TaskMarkAr[]) =>
+  eventsOf(marks).find(([name]) => name === 'task.task-mark.remindersDue')?.[1];
+const firstOf = (marks: readonly TaskMarkAr[]) =>
+  eventsOf(marks)
+    .filter(([name]) => name === 'task.task-mark.reminded')
+    .map(([, payload]) => (payload as { first: boolean }).first);
 
 describe('TaskReminders', () => {
-  it('две задачи «пора» — одна сводка с обеими по давности, отметка у обеих; сводку несёт первая (давняя) — её запись идёт первой', () => {
-    const younger = task({ createdAt: NOW - 3 * DAY });
-    const older = task({ kind: OUTCOME, createdAt: NOW - 5 * DAY });
-    const fresh = task({ createdAt: NOW - DAY });
+  it('две задачи «пора» — одна сводка с обеими по давности; её несёт отметка давней, она пишется первой; отметки поставлены на миг 9:00', () => {
+    const younger = task({ since: NINE - 3 * DAY });
+    const older = task({ since: NINE - 5 * DAY });
+    const fresh = task({ since: NINE - DAY });
 
-    const reminded = remind([younger, fresh, older]);
+    const marks = remind([younger, fresh, older]);
 
-    expect(reminded).toEqual([older, younger]);
-    expect(reminded.map((t) => t.snapshot().remindedAt)).toEqual([NOW, NOW]);
-    expect(fresh.snapshot().remindedAt).toBeUndefined();
-    expect(eventsOf(reminded)).toEqual([
-      ['task.task.reminded', expect.objectContaining({ key: older.key })],
-      [
-        'task.task.remindersDue',
-        {
-          executorId: ME,
-          tasks: [older.view(), younger.view()],
-          total: 3,
-        },
-      ],
-      ['task.task.reminded', expect.objectContaining({ key: younger.key })],
+    expect(marks.map((m) => m.snapshot().taskId)).toEqual([
+      older.taskId,
+      younger.taskId,
+    ]);
+    expect(marks.map((m) => m.remindedAt())).toEqual([NINE, NINE]);
+    expect(eventsOf(marks).map(([name]) => name)).toEqual([
+      'task.task-mark.reminded',
+      'task.task-mark.remindersDue',
+      'task.task-mark.reminded',
     ]);
   });
 
-  it('напоминали 2 сут назад по уже закрытой задаче — пауза, ничего', () => {
+  it('в сводке — её задачи и сколько всего ждёт: и своя цепочка касаний, но не вышедшие по сроку', () => {
     const due = task();
-    const closed = task({
-      status: 'closed',
-      outcome: 'done',
-      closedAt: NOW - DAY,
-      remindedAt: NOW - 2 * DAY,
+    const stalled = task({ kind: STALLED, since: NINE - 20 * DAY });
+    const expired = task({ kind: REVIEW, expiresAt: NINE - 1 });
+
+    expect(summaryOf(remind([stalled, due, expired]))).toEqual({
+      executorId: ME,
+      tasks: [due.view()],
+      total: 2,
     });
-
-    expect(remind([due, closed])).toEqual([]);
-    expect(due.snapshot().remindedAt).toBeUndefined();
   });
 
-  it('напоминали 3 сут без секунды назад — прогон чуть раньше, паузы нет (запас)', () => {
+  it('отметка о задаче уже есть — пишется в неё, второй нет', () => {
     const due = task();
-    const earlier = task({
-      remindedAt: NOW - 3 * DAY + SECOND,
-      createdAt: NOW - 30 * DAY,
-    });
+    const known = mark(due, { toldAt: NINE - 4 * DAY });
 
-    expect(remind([due, earlier])).toEqual([due]);
+    expect(remind([due], [known])).toEqual([known]);
   });
 
-  it('напоминали ровно 3 сут без часа назад (край запаса) — паузы нет', () => {
+  it('повторный прогон того же дня — ничего', () => {
     const due = task();
-    const earlier = task({
-      remindedAt: NOW - 3 * DAY + HOUR,
-      createdAt: NOW - 30 * DAY,
-    });
+    const marks = remind([due]);
 
-    expect(remind([due, earlier])).toEqual([due]);
+    expect(remind([due], [...marks])).toEqual([]);
   });
 
-  it('пауза, но одна задача со сроком (deadline) — в сводку все кандидаты', () => {
+  it('напоминали 2 сут назад по уже закрытой задаче — пауза', () => {
+    const closed = mark(task(), { remindedAt: NINE - 2 * DAY });
+
+    expect(remind([task()], [closed])).toEqual([]);
+  });
+
+  it('напоминали 3 сут без часа назад (край запаса) — паузы нет', () => {
+    const closed = mark(task(), { remindedAt: NINE - 3 * DAY + HOUR });
+
+    expect(remind([task()], [closed])).toHaveLength(1);
+  });
+
+  it('пауза, но у одной задачи подходит срок — в сводку все, кому пора', () => {
     const due = task();
-    const review = task({ kind: OUTCOME, expiresAt: NOW + 2 * DAY });
-    const recent = task({ remindedAt: NOW - DAY, createdAt: NOW - 30 * DAY });
+    const review = task({ kind: REVIEW, expiresAt: NINE + 2 * DAY });
+    const closed = mark(task(), { remindedAt: NINE - DAY });
 
-    expect(remind([due, review, recent])).toEqual([due, review]);
+    expect(remind([due, review], [closed])).toHaveLength(2);
   });
 
-  it('вид со своей цепочкой касаний — не кандидат, но в «всего» считается', () => {
-    const stalled = task({ kind: STALLED, createdAt: NOW - 20 * DAY });
-    const due = task();
+  it('о задаче сказали сегодня после девяти, а ждёт она давно — сводка завтра', () => {
+    const late = task();
+    const told = mark(late, { toldAt: NOW });
 
-    const reminded = remind([stalled, due]);
-
-    expect(reminded).toEqual([due]);
-    expect(stalled.snapshot().remindedAt).toBeUndefined();
-    expect(eventsOf(reminded)).toContainEqual([
-      'task.task.remindersDue',
-      { executorId: ME, tasks: [due.view()], total: 2 },
-    ]);
-  });
-
-  it('истёкшая задача в «всего» не считается', () => {
-    const due = task();
-    const expired = task({ kind: OUTCOME, expiresAt: NOW - 1 });
-
-    expect(eventsOf(remind([due, expired]))).toContainEqual([
-      'task.task.remindersDue',
-      { executorId: ME, tasks: [due.view()], total: 1 },
-    ]);
-  });
-
-  it('кандидатов нет — ничего, событий нет', () => {
-    const fresh = task({ createdAt: NOW - DAY });
-
-    expect(remind([fresh])).toEqual([]);
-    expect(fresh.pullEvents()).toEqual([]);
+    expect(remind([late], [told])).toEqual([]);
   });
 });
 
-describe('TaskReminders — первое напоминание по эпизоду повода', () => {
-  it('задача, которой ещё не напоминали ни у кого, — first', () => {
-    expect(remindedOf(remind([task()]))).toEqual([
-      expect.objectContaining({ first: true }),
-    ]);
+describe('TaskReminders — первое напоминание о задаче', () => {
+  it('ещё никому не напоминали — first', () => {
+    expect(firstOf(remind([task()]))).toEqual([true]);
   });
 
-  it('смена исполнителя: прежняя задача снята, когда повод уже ждал, ей напоминали — у новой first нет', () => {
+  it('о той же задаче напоминали другому: второму организатору или прежнему ментору — не first', () => {
     const due = task();
-    const previous = task({
-      key: due.key,
-      executorId: OTHER,
-      status: 'closed',
-      outcome: 'cancelled',
-      closedAt: NOW - 2 * DAY,
-      remindedAt: NOW - 9 * DAY,
-    });
+    const theirs = mark(due, { personId: OTHER, remindedAt: NINE - 9 * DAY });
 
-    expect(remindedOf(remind([due], [previous]))).toEqual([
-      expect.objectContaining({ first: false }),
-    ]);
+    expect(firstOf(remind([due], [theirs]))).toEqual([false]);
   });
 
-  it('смена исполнителя в один момент: прежняя снята, когда открыта новая, ей напоминали — у новой first нет', () => {
+  it('чужое напоминание паузы мне не даёт', () => {
     const due = task();
-    const previous = task({
-      key: due.key,
-      executorId: OTHER,
-      status: 'closed',
-      outcome: 'cancelled',
-      createdAt: NOW - 20 * DAY,
-      closedAt: NOW - 4 * DAY,
-      remindedAt: NOW - 9 * DAY,
-    });
+    const theirs = mark(due, { personId: OTHER, remindedAt: NINE - DAY });
 
-    expect(remindedOf(remind([due], [previous]))).toEqual([
-      expect.objectContaining({ first: false }),
-    ]);
-  });
-
-  it('повторная просьба после отказа: прежняя задача того же ключа закрыта до новой, о ней напоминали — first', () => {
-    const due = task();
-    const refused = task({
-      key: due.key,
-      status: 'closed',
-      outcome: 'done',
-      createdAt: NOW - 20 * DAY,
-      closedAt: NOW - 10 * DAY,
-      remindedAt: NOW - 12 * DAY,
-    });
-
-    expect(remindedOf(remind([due, refused], [due, refused]))).toEqual([
-      expect.objectContaining({ first: true }),
-    ]);
-  });
-
-  it('два организатора на одной заявке — каждому своя сводка, first у повода один раз', () => {
-    const mine = task();
-    const theirs = task({ key: mine.key, executorId: OTHER });
-
-    const first = remind([mine], [mine, theirs]);
-    const second = remind([theirs], [mine, theirs]);
-
-    expect(remindedOf([...first, ...second])).toEqual([
-      expect.objectContaining({ executorId: ME, first: true }),
-      expect.objectContaining({ executorId: OTHER, first: false }),
-    ]);
+    expect(remind([due], [theirs])).toHaveLength(1);
   });
 });

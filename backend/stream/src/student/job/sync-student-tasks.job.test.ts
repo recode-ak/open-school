@@ -26,8 +26,8 @@ import { SyncStudentTasksJob } from './sync-student-tasks.job';
 // Задание собирает ждущее в записях — заявки в идущий поток и задачи простоя
 // (по отметкам обхода, правило — `StudentAr`, Д-4) — находит потоки одним
 // чтением и зовёт `syncTasks` по одному разу на вид от системы задания.
-// Конверты — `EnrollmentRequestTask`, `StudentIdleTasks`; ветки сверки —
-// `TaskSyncDcs`.
+// Конверты — `EnrollmentRequestTask`, `StudentIdleTasks`; ветки сверки
+// держит polis.
 
 const GONE_STREAM = testUuid(90);
 const REQ_A = testUuid(1);

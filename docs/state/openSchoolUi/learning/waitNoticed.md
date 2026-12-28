@@ -14,7 +14,7 @@
 
 ## Связи
 
-- → Уведомляется событием: [Исполнителю напомнили о задаче](../../open-school/task/events.md#task/reminded)
+- → Уведомляется событием: [Человеку напомнили о задаче](../../open-school/task/events.md#task-mark/reminded)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Сколько ждёт запись](../../open-school/stream/getStudentWait.md)
 - → Получатели из UC: [Кто ждёт по задаче](../../open-school/stream/listCaseWaiters.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)

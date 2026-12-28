@@ -5,7 +5,7 @@ import {
   STREAM_TASK_KINDS,
   WaitWhatVo,
 } from '@o-scl/domain/stream/contract';
-import { TaskEvents } from '@o-scl/domain/task/contract';
+import { TaskMarkEvents } from '@o-scl/domain/task/contract';
 import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
@@ -38,7 +38,7 @@ const TITLE = 'Fullstack JavaScript — осень';
 
 /**
  * Весть ждущему (SC-4): утренняя сводка напомнила ментору о его заявке в
- * поток, просьбе вернуться или итоге (`task.task.reminded`), а он всё ещё
+ * поток, просьбе вернуться или итоге (`task.task-mark.reminded`), а он всё ещё
  * ждёт. Получатель — человек записи, если она ждёт (`listCaseWaiters`;
  * запись не пишется — гонки с обходом той же минуты нет); сутки —
  * `getStudentWait` от его имени. Первое напоминание
@@ -52,7 +52,7 @@ export const WaitNoticedNotificationDef = NotificationDef.define({
   label: 'Ментору напомнили о твоей задаче',
   description:
     'Человеку, который ждёт решения ментора — по заявке в поток, просьбе вернуться или итогу за пройденную программу, — сообщают, что задача не забыта: бот напомнил ментору, и сколько дней она ждёт, если напоминание не первое. Ответ придёт сюда же; кнопок нет.',
-  event: TaskEvents.reminded,
+  event: TaskMarkEvents.reminded,
   recipients: {
     from: 'query',
     uc: ListCaseWaitersUcDef,

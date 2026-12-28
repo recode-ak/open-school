@@ -1,32 +1,30 @@
 import type { Timestamp } from 'dmg-core';
 import type { MyTasksSlice } from './my-tasks.types';
-import type { TaskAr } from './task/task.ar';
+import { WaitingTask } from './waiting-task';
 
 /**
- * Задачи «На мне» по одной (DOM-07): открытые задачи исполнителя, давние первыми
- * (`isOpenedBefore`); задачи с наступившим к `at` сроком (`isExpired`) не
- * показываются и не считаются, даже если задание их ещё не закрыло.
- * Страница за краем — последняя, задач нет — страница 0 без задачи. Порядок
- * — правило домена, выборка репозитория его не знает (D-87).
+ * Задачи «На мне» по одной (DOM-07), давние первыми. Задачи с вышедшим к `at`
+ * сроком не показываются и не считаются, даже если сверка их ещё не закрыла.
+ * Страница за краем — последняя, задач нет — страница 0 без задачи.
  */
 export class MyTasksDqs {
-  private readonly ordered: readonly TaskAr[];
+  private readonly ordered: readonly WaitingTask[];
 
-  constructor(tasks: readonly TaskAr[], at: Timestamp) {
-    this.ordered = tasks
-      .filter((task) => !task.isExpired(at))
-      .sort((a, b) => (a.isOpenedBefore(b) ? -1 : b.isOpenedBefore(a) ? 1 : 0));
+  constructor(tasks: readonly WaitingTask[], at: Timestamp) {
+    this.ordered = WaitingTask.oldestFirst(
+      tasks.filter((task) => !task.isExpired(at)),
+    );
   }
 
   /** Страница `requested` (с нуля), суженная до существующих. */
   page(requested: number): MyTasksSlice {
     const total = this.ordered.length;
-    if (total === 0) return { total, page: 0 };
-    const page = Math.min(requested, total - 1);
-    return { total, page, task: this.ordered[page] };
+    const page = Math.max(0, Math.min(requested, total - 1));
+    const task = this.ordered[page];
+    return task ? { total, page, task } : { total, page };
   }
 
-  /** Номер (с нуля) задачи повода `kind`/`key`; такой среди этих задач нет — `undefined`. */
+  /** Номер (с нуля) задачи `kind`/`key`; такой среди этих задач нет — `undefined`. */
   pageOf(kind: string, key: string): number | undefined {
     const at = this.ordered.findIndex((task) => task.isFor(kind, key));
     return at < 0 ? undefined : at;

@@ -24,7 +24,7 @@ import { SyncQuestionnaireTasksJob } from './sync-questionnaire-tasks.job';
 
 // Задание собирает обычные анкеты в работе и зовёт `syncTasks` один раз для
 // вида «Завершить анкету» от системы задания: у каждой задачи свой исполнитель —
-// респондент. Ветки сверки — `TaskSyncDcs`; правило курса в `refs` — тесты
+// респондент. Ветки сверки держит polis; правило курса в `refs` — тесты
 // реакции `openQuestionnaireTask` (общий конверт задачи).
 
 const STARTED_EARLIER = T0 - 48 * HOUR;

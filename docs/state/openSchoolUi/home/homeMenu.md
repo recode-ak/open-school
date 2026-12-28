@@ -30,12 +30,12 @@
 | <a id="profile"></a>👤 Профиль `openSchoolUi/home/homeMenu/profile` | Свой профиль: имя, достижения, потоки, настройки. | hint: Твоё имя, достижения и настройки — так тебя видят другие | → Ведёт на экран: [👤 Профиль](../profile/profile.md) |
 | <a id="school"></a>🏫 Школа `openSchoolUi/home/homeMenu/school` | Визитная карточка школы: кто мы, где учим, отзывы. |  | → Ведёт на экран: [Школа](../school/schoolHub.md) |
 | <a id="study"></a>🎓 Моя учёба `openSchoolUi/home/homeMenu/study` | Учёба студента; кнопка видна, когда есть записи студента. |  | → Ведёт на экран: [🎓 Моя учёба](../learning/studyHub.md) |
-| <a id="tasks"></a>📋 На мне `openSchoolUi/home/homeMenu/tasks` | Задачи, которые ждут меня; кнопка с числом задач видна, когда они есть. | hint: Задачи, которые ждут тебя | → Ведёт на экран: [📋 На мне](../tasks/myTasks.md) |
+| <a id="tasks"></a>📋 На мне `openSchoolUi/home/homeMenu/tasks` | Задачи, которые ждут меня; кнопка с числом задач видна, когда они есть; сервис с ними молчит — без числа. | hint: Задачи, которые ждут тебя | → Ведёт на экран: [📋 На мне](../tasks/myTasks.md) |
 
 ## Свойства
 
 - `hint`: Выбери раздел
-- `examples`: guest, student, organizer, anonymous, nameMissing
+- `examples`: guest, student, organizer, tasksUnknown, anonymous, nameMissing
 
 ### `params`
 
@@ -50,4 +50,5 @@ _Полей нет._
 | `name` | string | да | Имя человека для приветствия; пусто — без имени |
 | `hasStudy` | boolean | да | Есть ли у человека записи студента |
 | `nameMissing` | boolean | да | Имя временное: человек его ещё не указал |
-| `tasksCount` | integer | нет | Открытых задач, которые ждут решения человека; нет или чтение отказало — поля нет |
+| `hasTasks` | boolean | да | Ждут ли человека задачи; сервис с ними молчит — тоже true: есть ли они, неизвестно |
+| `tasksCount` | integer | нет | Сколько задач ждёт человека; нет или неизвестно — поля нет |
