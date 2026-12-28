@@ -3,5 +3,7 @@ export {
   GroupParticipantId,
   GroupParticipantJsonRepo,
 } from '@o-scl/be-stream';
-export { STUDENT_EXAMPLES_FILE } from '../data-layout';
+export { STUDENT_EXAMPLES_FILE, STUDENT_RECORDS_FILE } from '../data-layout';
+/** Кто: мир бота с молчащим polis (`OpenSchoolWorld`). Зачем: у школы с сервисом polis полис называет сборка. */
+export { PolisExamples } from '../examples/polis-examples';
 export { TestOpenSchoolApp } from './test-open-school-app';

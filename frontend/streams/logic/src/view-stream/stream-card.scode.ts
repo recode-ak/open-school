@@ -10,7 +10,13 @@ import {
   ListEnrollmentRequestsUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { CardGuard, People, StreamStatusMarks, Visible } from '@o-scl/fe-app';
+import {
+  CardGuard,
+  People,
+  Silence,
+  StreamStatusMarks,
+  Visible,
+} from '@o-scl/fe-app';
 import {
   EnrollmentRequestsScreenDef,
   MentorStreamsScreenDef,
@@ -101,7 +107,9 @@ const blockedOnPress = (
  * Код карточки потока: права, признаки и статус — из ответа `GetStreamUcDef`,
  * живая запись зрителя — из `GetStudentInStreamUcDef` (запись этого потока);
  * экран их не пересчитывает (D-72).
- * Отказ `GetStreamUcDef` закрывает экран, отказ декоративных чтений — нет.
+ * Отказ `GetStreamUcDef` закрывает экран, отказ декоративных чтений — нет;
+ * состав и своя запись — исключение, когда молчит сервис за ними: «студентов
+ * нет» и «Записаться» учащемуся были бы неправдой.
  * Недоступное человеку скрыто; правка потока — отдельный экран `streamEdit`.
  * Заявки читаются только при `canDecideRequests`: их число — на кнопке
  * «📨 Заявки», отказ чтения прячет только её. «Ментор» открывает профиль
@@ -257,6 +265,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const members = await read(GetStreamMembersUcDef, {
       streamId: params.streamId,
     });
+    if (!members.ok && Silence.is(members.error)) return members;
     // Два чтения: ментор — отдельно от имён студентов, чтобы отказ имён не
     // снимал его с карточки.
     const mentors = await People.readOrNone(read, [value.mentorId]);
@@ -277,6 +286,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     const own = await read(GetStudentInStreamUcDef, {
       streamId: params.streamId,
     });
+    if (!own.ok && Silence.is(own.error)) return own;
 
     const canSeeKey = value.canEditDescription || value.canEditEnrollment;
     const key = canSeeKey

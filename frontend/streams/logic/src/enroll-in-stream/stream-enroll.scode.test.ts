@@ -293,6 +293,21 @@ describe('запись на поток — данные', () => {
     expect('ownCategory' in (screen.view().data as object)).toBe(false);
     expect(actionNames(screen)).toEqual(['join', 'community', 'toStream']);
   });
+
+  test('polis молчит: своя запись не прочиталась — отказ, а не «Записаться» учащемуся', async () => {
+    const kit = plain().kit();
+    kit.ucs.answer(
+      GetStudentInStreamUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
 });
 
 describe('запись на поток — действия и доступность', () => {

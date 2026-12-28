@@ -1,5 +1,5 @@
 import type { OpenSchoolApp, OpenSchoolCallerResolver } from '@o-scl/assembly';
-import { TestOpenSchoolApp } from '@o-scl/assembly/testing';
+import { PolisExamples, TestOpenSchoolApp } from '@o-scl/assembly/testing';
 import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import {
   GetUserByTelegramIdUcDef,
@@ -153,6 +153,7 @@ export function assembleTestApp(
       {
         mentorIds: worldMentorIds(world),
         ...(organizerIds ? { organizerIds } : {}),
+        ...(ports?.openPolis ? { polis: PolisExamples.SCHOOL } : {}),
       },
       ports,
     );

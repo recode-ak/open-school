@@ -42,11 +42,11 @@ import {
   JobFromDef,
   type JobReport,
   type JobRun,
+  ServiceUnavailable,
   type Trace,
 } from 'dmg-core/app';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import { PolisSyncWatch } from '../../polis/polis-sync-watch';
-import { PolisUnavailable } from '../../polis/polis-unavailable';
 import type { SchoolPolis } from '../../polis/school-polis.types';
 import type { StreamDeps } from '../../stream.module';
 
@@ -125,7 +125,7 @@ export class SyncStreamPolisesJob extends JobFromDef<
         ),
       };
     } catch (error) {
-      if (error instanceof PolisUnavailable) return undefined;
+      if (error instanceof ServiceUnavailable) return undefined;
       throw error;
     }
   }

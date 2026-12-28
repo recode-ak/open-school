@@ -1,6 +1,6 @@
 import { ListOwnStudentsUcDef } from '@o-scl/domain/stream/contract';
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
-import { Visible } from '@o-scl/fe-app';
+import { Silence, Visible } from '@o-scl/fe-app';
 import {
   CourseCardScreenDef,
   type HomeMenuScreenDef,
@@ -27,7 +27,8 @@ type Screen = typeof HomeMenuScreenDef;
  * Код «Главного меню»: данные — имя субъекта, признак записей студента
  * (`listOwnStudents`) и число задач, которые ждут решения человека
  * (`listMyTasks`). Отказ чтения скрывает только свою кнопку: «Моя учёба» или
- * «Мои задачи». «Менторинг» — по субъекту: ментор школы или модератор; это показ, а
+ * «Мои задачи»; молчит polis — «Моя учёба» остаётся: спрашивают его только о
+ * том, у кого записи есть. «Менторинг» — по субъекту: ментор школы или модератор; это показ, а
  * не защита — права на потоки проверяет UC. Имя временное — в приветствие
  * не идёт, вместо него признак `nameMissing`. Субъекта нет — состав гостя.
  *
@@ -68,7 +69,7 @@ export class HomeMenuScreenCode extends ScreenCode<Screen, HomeSubject> {
     const nameMissing = subject?.isNameDefault() ?? false;
     return ok({
       name: nameMissing ? '' : (subject?.name() ?? ''),
-      hasStudy: own.ok && own.value.length > 0,
+      hasStudy: own.ok ? own.value.length > 0 : Silence.is(own.error),
       nameMissing,
       ...(tasks.ok && tasks.value.total > 0
         ? { tasksCount: tasks.value.total }

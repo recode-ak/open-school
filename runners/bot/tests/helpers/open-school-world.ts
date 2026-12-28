@@ -1,11 +1,20 @@
 import { join } from 'node:path';
 import {
   DATA_FILES,
+  polisSource,
   TEST_SCHOOL,
   USERS_COPY_FILE,
   usersSource,
 } from '@o-scl/assembly';
-import { testUuid } from 'dmg-core/testing';
+import {
+  STUDENT_EXAMPLES_FILE,
+  STUDENT_RECORDS_FILE,
+} from '@o-scl/assembly/testing';
+import {
+  FinishPolisStepsJobDef,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
+import { expectOk, testUuid } from 'dmg-core/testing';
 import {
   type BotApiCall,
   type BotChatLine,
@@ -13,7 +22,11 @@ import {
 } from 'dmg-ui/tg-bot/testing';
 import { DevMode } from '../../scripts/dev-mode';
 import { deterministicUuid, getWorld, type WorldDefinition } from '../worlds';
-import { cleanupFixtures, loadFixtures } from './fixture-loader';
+import {
+  cleanupFixtures,
+  type FixturePaths,
+  loadFixtures,
+} from './fixture-loader';
 import { OpenSchoolNode } from './open-school-node';
 import type {
   SchoolPerson,
@@ -23,6 +36,9 @@ import type {
 } from './open-school-world.types';
 import { assembleTestApp, type TestApp, worldAnchor } from './test-app';
 import { WorldLogger } from './world-logger';
+
+/** Адрес, по которому никто не ответит. */
+const CLOSED_PORT = 'http://127.0.0.1:9';
 
 /**
  * Мир бота школы: `TelegramWorld` пакета над боевой сборкой приложения и
@@ -44,6 +60,7 @@ export class OpenSchoolWorld {
       adminTelegramIds = [],
       dev,
       silent,
+      silentPolis = false,
       model,
     } = options;
     const people = OpenSchoolWorld.persons(world);
@@ -68,6 +85,7 @@ export class OpenSchoolWorld {
           fixtures.dbDir,
           silent.missing.map((key) => people[key]?.uuid),
         ));
+      if (silentPolis) await OpenSchoolWorld.keepStudents(fixtures, world);
       return await TelegramWorld.create({
         app: (ports) => {
           logger = new WorldLogger(ports.logger.records);
@@ -86,6 +104,7 @@ export class OpenSchoolWorld {
             eventBus: ports.bus,
             clock: devMode?.clock ?? ports.clock,
             ...(users === undefined ? {} : { users }),
+            ...(silentPolis ? { openPolis: polisSource(CLOSED_PORT) } : {}),
             ...(model === undefined ? {} : { model }),
           });
           apps.push(app);
@@ -129,7 +148,22 @@ export class OpenSchoolWorld {
       .filter(({ uuid }) => !missing.includes(uuid))
       .map((user) => ({ user, at: 0 }));
     await Bun.write(copy, JSON.stringify(entries));
-    return usersSource(dbDir, 'http://127.0.0.1:9', copy);
+    return usersSource(dbDir, CLOSED_PORT, copy);
+  }
+
+  /**
+   * Записи студентов мира — туда, откуда их берёт школа с сервисом polis:
+   * примеры каталога она читает только без него.
+   */
+  private static async keepStudents(
+    fixtures: FixturePaths,
+    world: SchoolWorldOptions['world'],
+  ): Promise<void> {
+    const { runJob } = assembleTestApp(fixtures, world);
+    // Примеры ложатся в файл при первом чтении; начатого в них нет
+    expectOk(await runJob(StreamModuleDef, FinishPolisStepsJobDef));
+    const file = (name: string) => Bun.file(join(fixtures.dbDir, name));
+    await Bun.write(file(STUDENT_RECORDS_FILE), file(STUDENT_EXAMPLES_FILE));
   }
 
   /** Люди мира данных по ключу — собеседники мира и персоны dev-режима. */

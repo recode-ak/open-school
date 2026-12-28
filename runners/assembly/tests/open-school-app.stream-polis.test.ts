@@ -32,6 +32,7 @@ import {
   FinishPolisStepsJobDef,
   GetEnrollmentAttemptsUcDef,
   InactivitySweepJobDef,
+  ListOwnStudentsUcDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
   StartSessionUcDef,
@@ -289,6 +290,7 @@ class School {
       userId,
       CompleteStepUcDef.command({ ...(await this.record(userId)), stepId }),
     );
+  own = (userId: string) => this.act(userId, ListOwnStudentsUcDef.command({}));
   requestReturn = async (userId: string) =>
     this.act(userId, RequestReturnUcDef.command(await this.record(userId)));
   /** Обновление контента; своих подтверждений студентов тест не ждёт. */
@@ -453,12 +455,6 @@ const listen = (): string[] => {
   return told;
 };
 
-/** polis лежал до начала: операция не прочитала полис или записи студентов. */
-const UNREAD: readonly string[] = [
-  CoreErrors.SERVICE_UNAVAILABLE.code,
-  CoreErrors.SERVER_INTERNAL.code,
-];
-
 type Answer = Result<unknown, { readonly code: string }>;
 
 /** Действие пути; `days` — через сколько дней после прежнего, обычно один. */
@@ -534,10 +530,10 @@ const live = async (cut?: PolisBreak): Promise<string[]> => {
       expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
       expect(await begun()).toEqual([]);
     } else if (!res.ok) {
-      // Без обрыва отказов на пути нет; `SERVER_INTERNAL` — не прочитались записи
+      // Без обрыва отказов на пути нет, а при нём polis лежал до начала
       const { code } = res.error;
-      const isSilence = cut !== undefined && UNREAD.includes(code);
-      expect([name, code, isSilence]).toEqual([name, code, true]);
+      const { code: silence } = CoreErrors.SERVICE_UNAVAILABLE;
+      expect([name, code, cut !== undefined]).toEqual([name, silence, true]);
       expectOk(await run());
     }
     await settle();
@@ -952,6 +948,25 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(expectOk(await school.enroll(ANNA, 'слово')).outcome).toBe(
       'enrolled',
     );
+  });
+
+  test('polis лежит: запись студента не прочитать — операция и задание называют его, а не «внутреннюю ошибку»', async () => {
+    const school = new School();
+    await school.create();
+    await sync();
+    now += DAY;
+    expectOk(await school.enroll(ANNA));
+
+    polis.break({ call: 1, lost: false });
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    expect(await school.own(ANNA)).toEqual({ ok: false, error: silent });
+    expect(await runJob(InactivitySweepJobDef)).toEqual({
+      ok: false,
+      error: silent,
+    });
+    polis.restore();
+
+    expect(expectOk(await school.own(ANNA))).toHaveLength(1);
   });
 
   test('новый поток: набор открыт, ведёт ментор', async () => {

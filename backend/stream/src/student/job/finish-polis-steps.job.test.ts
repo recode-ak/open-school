@@ -6,9 +6,8 @@ import {
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { CoreErrors } from 'dmg-core';
-import { Trace } from 'dmg-core/app';
+import { ServiceUnavailable, Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
-import { PolisUnavailable } from '../../polis/polis-unavailable';
 import {
   BEGUN,
   makeEnv,
@@ -303,7 +302,7 @@ describe('FinishPolisStepsJob', () => {
       );
       const read = env.students.findBegun;
       env.students.findBegun = async (streamId) => {
-        if (streamId === STREAM) throw new PolisUnavailable('polis');
+        if (streamId === STREAM) throw new ServiceUnavailable('polis');
         return read(streamId);
       };
       const job = newJob();
@@ -333,7 +332,7 @@ describe('FinishPolisStepsJob', () => {
 
   it('записи из polis не прочитать — прогон не падает', async () => {
     env.students.findBegun = async () => {
-      throw new PolisUnavailable('polis');
+      throw new ServiceUnavailable('polis');
     };
 
     expect(await run()).toEqual({ processed: 0, failed: 1 });

@@ -163,9 +163,7 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
       CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'polis' }),
     );
 
-    await expect(repo.findById(ID)).rejects.toThrow(
-      'Сервис «polis» не ответил',
-    );
+    await expect(repo.findById(ID)).rejects.toThrow('Сервис недоступен: polis');
   });
 
   it('потока в polis ещё нет — записей в нём нет', async () => {

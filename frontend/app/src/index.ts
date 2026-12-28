@@ -39,6 +39,7 @@ export type {
   StreamMember,
 } from './review-card.types';
 export { ROW_LABEL_LIMIT, RowLabel } from './row-label';
+export { Silence } from './silence';
 export { StreamBreakdownLines } from './stream-breakdown-lines';
 export { StreamStatusMarks, type StreamStatusName } from './stream-status';
 export { StudyDuration } from './study-duration';

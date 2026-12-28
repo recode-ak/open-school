@@ -32,6 +32,11 @@ export type SchoolWorldOptions = {
    * люди мира, кроме ключей `missing`.
    */
   readonly silent?: { readonly missing: readonly string[] };
+  /**
+   * polis молчит: адрес есть, порт закрыт. Записи студентов в школе есть, а
+   * участие, что лежит в polis, не прочитать.
+   */
+  readonly silentPolis?: boolean;
   /** Администраторы `/log_level`. */
   readonly adminTelegramIds?: readonly number[];
   /** Dev-аккаунт (`DevMode`): `/persona` и `/clock`; человек мира с этим id — в `guests`. */

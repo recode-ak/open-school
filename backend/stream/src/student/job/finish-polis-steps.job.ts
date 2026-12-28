@@ -9,9 +9,9 @@ import {
   JobFromDef,
   type JobReport,
   type JobRun,
+  ServiceUnavailable,
   type Trace,
 } from 'dmg-core/app';
-import { PolisUnavailable } from '../../polis/polis-unavailable';
 import { StudentPolisAct } from '../../polis/student-polis-act';
 import type { StreamDeps } from '../../stream.module';
 import { AttemptQueue } from './attempt-queue';
@@ -94,7 +94,7 @@ export class FinishPolisStepsJob extends JobFromDef<
     try {
       return await this.resolve.students.findBegun(streamId);
     } catch (error) {
-      if (error instanceof PolisUnavailable) return 'silent';
+      if (error instanceof ServiceUnavailable) return 'silent';
       this.resolve.app.logger.error(
         this.def.name,
         'Начатые записи потока не прочитались',

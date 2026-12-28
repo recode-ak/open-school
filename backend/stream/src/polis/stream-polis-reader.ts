@@ -4,9 +4,8 @@ import {
 } from '@o-scl/domain/polis/contract';
 import type { StreamParticipant } from '@o-scl/domain/stream';
 import { CoreErrors, SystemCaller } from 'dmg-core';
-import { type ModuleFacades, Trace } from 'dmg-core/app';
+import { type ModuleFacades, ServiceUnavailable, Trace } from 'dmg-core/app';
 import { DerivedPolisIds } from './derived-polis-ids';
-import { PolisUnavailable } from './polis-unavailable';
 
 const NAME = 'streamPolisReader';
 
@@ -47,7 +46,7 @@ export class StreamPolisReader {
     if (res.ok) return res.value.participants;
     if (res.error.code === PolisErrors.NOT_FOUND.code) return [];
     if (res.error.code === CoreErrors.SERVICE_UNAVAILABLE.code) {
-      throw new PolisUnavailable('polis');
+      throw new ServiceUnavailable(res.error.payload.service);
     }
     throw new Error(`Участники потока ${streamId}: ${res.error.code}`);
   }

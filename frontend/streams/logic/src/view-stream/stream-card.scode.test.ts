@@ -5,6 +5,7 @@ import {
   CompleteStreamUcDef,
   DropStudentUcDef,
   GetStreamEnrollmentKeyUcDef,
+  GetStreamMembersUcDef,
   GetStudentInStreamUcDef,
   ListEnrollmentRequestsUcDef,
   StreamErrors,
@@ -225,6 +226,27 @@ describe('карточка потока — данные', () => {
     expect(screen.view().status).toBe('ready');
     expect('mentor' in (screen.view().data as object)).toBe(false);
   });
+
+  test.each([
+    ['своя запись', GetStudentInStreamUcDef],
+    ['состав', GetStreamMembersUcDef],
+  ])(
+    'polis молчит (%s) — отказ, а не карточка с «Записаться» и нулём студентов',
+    async (_, read) => {
+      const kit = world().kit();
+      kit.ucs.answer(
+        read,
+        refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+      );
+
+      const screen = await open(kit);
+
+      expect(screen.view()).toMatchObject({
+        status: 'refused',
+        refusal: { code: 'SERVICE_UNAVAILABLE' },
+      });
+    },
+  );
 
   test('отказ чтения фактов отзывов — как «отзывов нет»', async () => {
     const kit = world().kit();

@@ -134,6 +134,20 @@ describe('главное меню — отказ чтения записей', (
     expect(dataOf(screen)).toMatchObject({ hasStudy: false });
     expect(kit.faults).toEqual([]);
   });
+
+  // Без записей школа к polis не ходит: молчание — только о том, у кого они есть
+  test('polis молчит — «Моя учёба» остаётся: записи есть, их не прочитать', async () => {
+    const kit = new HomeWorld().withStudy().kit();
+    kit.ucs.answer(
+      ListOwnStudentsUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await open(kit, {});
+
+    expect(doorsOf(screen)).toEqual(['school', 'courses', 'study', 'profile']);
+    expect(dataOf(screen)).toMatchObject({ hasStudy: true });
+  });
 });
 
 describe('главное меню — «Мои задачи»', () => {
