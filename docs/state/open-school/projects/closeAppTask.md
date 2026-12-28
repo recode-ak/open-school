@@ -10,6 +10,7 @@
 
 - → Публикует: [Приложение закрыло задачу](events.md#task/appClosed) (внешний модуль), [Задача закрыта](events.md#task/settled) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
+- ← Вызывает UC: [Запустить поток](../stream/activateStream.md), [Принять заявку в поток](../stream/approveEnrollmentRequest.md), [Завершить шаг](../stream/completeStep.md), [Указать исход студента](../stream/completeStudent.md), [Выйти из потока](../stream/dropStudent.md), [Записаться на поток](../stream/enrollStudent.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Мониторинг бездействующих студентов](../stream/index.md#inactivitySweep), [Вернуть студента в поток](../stream/reinstateStudent.md)
 
 ## Свойства
 

@@ -35,7 +35,6 @@ import {
   ProjectsModuleDef,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
-import { STUDY_LESSON } from '@o-scl/domain/stream';
 import {
   ActivateStreamUcDef,
   ApproveEnrollmentRequestUcDef,
@@ -54,6 +53,7 @@ import {
   ListStreamsUcDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
+  STUDY_LESSON,
   StartSessionUcDef,
   StreamErrors,
   StreamEvents,
@@ -61,6 +61,7 @@ import {
   StudentErrors,
   StudentEvents,
   SyncStreamContentUcDef,
+  SyncStudyLessonsJobDef,
 } from '@o-scl/domain/stream/contract';
 import type {
   StreamRecordState,
@@ -816,6 +817,43 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       const [goal] = (await studyInPolis()).goals;
       expect(goal).toEqual(['анна — учёба', 'completed']);
       expect(await finishSteps()).toEqual(NOTHING);
+    });
+
+    test('сверка: записанное живой записью не трогает, закрытое мимо школы открывает снова', async () => {
+      await onLastStep();
+      const { lessons } = await studyInPolis();
+      expect(lessons).toHaveLength(1);
+      expect(expectOk(await runJob(SyncStudyLessonsJobDef))).toEqual(NOTHING);
+
+      const byApp = new SystemCaller({
+        kind: 'useCase',
+        module: 'test',
+        name: 'test',
+      });
+      const kind = STUDY_LESSON;
+      const [task] = expectOk(
+        await world.app.apiApp.dispatch(
+          ProjectsModuleDef,
+          ListAppTasksUcDef.command({ app: 'open-school', kind }),
+          byApp,
+          testTrace(),
+        ),
+      );
+      const key = task?.app?.key ?? '';
+      expectOk(
+        await world.app.apiApp.dispatch(
+          ProjectsModuleDef,
+          CloseAppTaskUcDef.command({ kind, key, outcome: 'cancelled' }),
+          byApp,
+          testTrace(),
+        ),
+      );
+      expect((await studyInPolis()).lessons).toEqual([]);
+
+      const synced = expectOk(await runJob(SyncStudyLessonsJobDef));
+
+      expect(synced).toEqual({ processed: 1, failed: 0 });
+      expect((await studyInPolis()).lessons).toEqual(lessons);
     });
 
     for (const lost of [false, true]) {

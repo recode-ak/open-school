@@ -12,7 +12,7 @@
 - → Публикует: [Проект закрыт](events.md#project/closed) (внешний модуль), [Проект выполнен](events.md#project/completed) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Хозяин полиса не назван](../polis/errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Внутри дела ещё открыто](errors.md#project/PROJECT_INSIDE_OPEN) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Выполненным не закрыть: принято не всё или не сказано, что приняли](errors.md#project/PROJECT_STAGES_NOT_ACCEPTED) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
-- ← Вызывает UC: [Завершить поток](../stream/completeStream.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps)
+- ← Вызывает UC: [Запустить поток](../stream/activateStream.md), [Принять заявку в поток](../stream/approveEnrollmentRequest.md), [Завершить шаг](../stream/completeStep.md), [Завершить поток](../stream/completeStream.md), [Указать исход студента](../stream/completeStudent.md), [Выйти из потока](../stream/dropStudent.md), [Записаться на поток](../stream/enrollStudent.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Мониторинг бездействующих студентов](../stream/index.md#inactivitySweep), [Вернуть студента в поток](../stream/reinstateStudent.md)
 
 ## Свойства
 

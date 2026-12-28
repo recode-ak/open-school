@@ -249,6 +249,7 @@ export type {
   StudyWork,
   YesterdayWork,
 } from './study-day/study-day.types';
+export { STUDY_LESSON } from './study-tasks.const';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же
