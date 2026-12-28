@@ -57,3 +57,25 @@ export const dayTitle = (day: string): string =>
     day: 'numeric',
     month: 'long',
   }).format(Date.parse(`${day}T00:00:00Z`));
+
+// --- Дни календаря, `2026-12-16`: без часов и пояса ---
+
+const dayOfNumber = (number: number): string =>
+  new Date(number * DAY).toISOString().slice(0, 10);
+
+/** Календарный день момента в поясе. */
+export const dayOf = (at: number, timeZone: string): string =>
+  dayOfNumber(dayNumber(at, timeZone));
+
+export const addDays = (day: string, days: number): string =>
+  dayOfNumber(Date.parse(`${day}T00:00:00Z`) / DAY + days);
+
+/** Сколько дней от `from` до `to`. */
+export const daysBetween = (from: string, to: string): number =>
+  (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY;
+
+/** «понедельник». */
+export const weekday = (day: string): string =>
+  new Intl.DateTimeFormat('ru', { timeZone: 'UTC', weekday: 'long' }).format(
+    Date.parse(`${day}T00:00:00Z`),
+  );

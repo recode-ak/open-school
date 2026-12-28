@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mockData } from '../../data/mock.ts';
 import type { ModuleInfo, StudentRecord } from '../../data/mock.types.ts';
 import { progressOf, sessionFacts, studyOf } from './facts.ts';
-import { formatRoute, parseRoute } from './route.ts';
+import { formatRoute, parseRoute, partOf } from './route.ts';
 import { clockTime, daysAgo, dayWords } from './time.ts';
 import { duration, steps } from './words.ts';
 
@@ -134,9 +134,13 @@ test('адрес разбирается обратно, чужой ведёт н
     personId: 'timur',
     screen: 'lesson',
     stepId: 'core-p3-l2-s1',
+    itemId: null,
     program: true,
   } as const;
   expect(parseRoute(formatRoute(route))).toEqual(route);
+  const card = partOf(route, { screen: 'student', itemId: 'erlan-core' });
+  expect(formatRoute(card)).toBe('#/a/timur/student/erlan-core');
+  expect(parseRoute(formatRoute(card))).toEqual(card);
   expect(parseRoute('#/a/timur/нет')).toBeNull();
   expect(parseRoute('')).toBeNull();
 });

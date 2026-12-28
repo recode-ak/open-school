@@ -4,7 +4,25 @@
  */
 export type Concept = 'a' | 'b';
 
-const SCREENS = ['now', 'lesson', 'summary', 'tasks', 'school'] as const;
+const SCREENS = [
+  'now',
+  'lesson',
+  'summary',
+  'tasks',
+  'school',
+  // Чужая и своя учёба
+  'student',
+  'progress',
+  'pause',
+  // Школа, открытая всем
+  'course',
+  'read',
+  'person',
+  'enroll',
+  // За пределами школы: нарисованы
+  'telegram',
+  'users',
+] as const;
 export type Screen = (typeof SCREENS)[number];
 
 export type Route = {
@@ -13,6 +31,8 @@ export type Route = {
   readonly screen: Screen;
   /** Открытый для чтения шаг; `null` — текущий. */
   readonly stepId: string | null;
+  /** О ком или о чём экран: запись, задача, модуль, поток, человек, шаг. */
+  readonly itemId: string | null;
   /** Поверх экрана открыта программа. */
   readonly program: boolean;
 };
@@ -23,7 +43,7 @@ const isScreen = (value: string | undefined): value is Screen =>
 /** `null` — вход в макет: адрес пуст или не разобран. */
 export const parseRoute = (hash: string): Route | null => {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
-  const [concept, personId, screen, stepId] = path
+  const [concept, personId, screen, last] = path
     .split('/')
     .map(decodeURIComponent);
   if (concept !== 'a' && concept !== 'b') return null;
@@ -32,16 +52,33 @@ export const parseRoute = (hash: string): Route | null => {
     concept,
     personId,
     screen,
-    stepId: screen === 'lesson' && stepId ? stepId : null,
+    stepId: screen === 'lesson' && last ? last : null,
+    itemId: screen !== 'lesson' && last ? last : null,
     program: query === 'program',
   };
 };
 
 export const formatRoute = (route: Route | null): string => {
   if (!route) return '#/';
-  const path = [route.concept, route.personId, route.screen, route.stepId]
+  const path = [
+    route.concept,
+    route.personId,
+    route.screen,
+    route.stepId ?? route.itemId,
+  ]
     .filter((part) => part !== null)
     .map(encodeURIComponent)
     .join('/');
   return `#/${path}${route.program ? '?program' : ''}`;
 };
+
+export type RoutePart = Partial<Omit<Route, 'concept' | 'personId'>>;
+
+/** Другой экран того же человека: чего не назвали, то сброшено. */
+export const partOf = (route: Route, part: RoutePart): Route => ({
+  ...route,
+  stepId: null,
+  itemId: null,
+  program: false,
+  ...part,
+});

@@ -17,13 +17,33 @@
   const studying = $derived(
     record !== null && school.studyOf(record).kind === 'in-session',
   );
+  /** Экраны без меню школы: общие сбои на них не показаны. */
   const fullScreen = $derived(
-    route.screen === 'lesson' || route.screen === 'summary',
+    ['lesson', 'summary', 'read', 'enroll', 'telegram'].includes(route.screen),
+  );
+  /** Экраны, где есть ход из polis. */
+  const hasPart = $derived(
+    route.screen === 'student' ||
+      (route.screen === 'now' && school.mentoredBy(route.personId) !== null),
+  );
+  /** Что именно не запишется — словом экрана. */
+  const failing = $derived(
+    route.screen === 'tasks'
+      ? 'Следующее решение не запишется'
+      : route.screen === 'pause'
+        ? 'Пауза не запишется'
+        : route.screen === 'enroll'
+          ? 'Запись не пройдёт'
+          : 'Следующее «Выполнено» не запишется',
+  );
+  const canFail = $derived(
+    record !== null || ['tasks', 'pause', 'enroll'].includes(route.screen),
   );
 
+  /** Очередь задач начинают с неё же, остальное — с «Сейчас». */
   const restart = () => {
     school.reset();
-    router.to({ screen: 'now' }, 'open');
+    router.to({ screen: route.screen === 'tasks' ? 'tasks' : 'now' }, 'open');
   };
 </script>
 
@@ -88,10 +108,21 @@
         </DropdownMenu.GroupHeading>
         <DropdownMenu.CheckboxItem
           class="mock-row"
+          disabled={!canFail}
           bind:checked={school.nextActionFails}
         >
           {#snippet children({ checked })}
-            {@render item('Следующее «Выполнено» не запишется', null)}
+            {@render item(failing, canFail ? null : 'на задачах')}
+            {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
+          {/snippet}
+        </DropdownMenu.CheckboxItem>
+        <DropdownMenu.CheckboxItem
+          class="mock-row"
+          disabled={!hasPart}
+          bind:checked={school.partMissing}
+        >
+          {#snippet children({ checked })}
+            {@render item('Ход не получен', hasPart ? null : 'в потоке и карточке')}
             {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
           {/snippet}
         </DropdownMenu.CheckboxItem>
@@ -101,7 +132,7 @@
           bind:checked={school.unavailable}
         >
           {#snippet children({ checked })}
-            {@render item('Сейчас недоступно', fullScreen ? 'на «Сейчас»' : null)}
+            {@render item('Сейчас недоступно', fullScreen ? 'в разделах' : null)}
             {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
           {/snippet}
         </DropdownMenu.CheckboxItem>
@@ -110,7 +141,7 @@
           disabled={fullScreen}
           onSelect={() => school.load(2500)}
         >
-          {@render item('Долго загружается', fullScreen ? 'на «Сейчас»' : null)}
+          {@render item('Долго загружается', fullScreen ? 'в разделах' : null)}
         </DropdownMenu.Item>
       </DropdownMenu.Group>
 

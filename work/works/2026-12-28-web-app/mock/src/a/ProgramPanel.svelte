@@ -6,7 +6,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import type { StudentRecord } from '../../data/mock.types.ts';
   import { markOf, type PlacedStep, progressOf } from '../shared/facts.ts';
-  import { formatRoute, type Route } from '../shared/route.ts';
+  import { formatRoute, partOf, type Route } from '../shared/route.ts';
   import { router } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
   import { lessons, steps } from '../shared/words.ts';
@@ -171,12 +171,12 @@
                           )}
                           <li>
                             <a
-                              href={formatRoute({
-                                ...route,
-                                screen: 'lesson',
-                                stepId: item.step.id,
-                                program: false,
-                              })}
+                              href={formatRoute(
+                                partOf(route, {
+                                  screen: 'lesson',
+                                  stepId: item.step.id,
+                                }),
+                              )}
                               data-here={stepMark === 'current' ? '' : undefined}
                               aria-current={stepMark === 'current'
                                 ? 'step'

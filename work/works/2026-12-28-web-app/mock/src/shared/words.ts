@@ -14,6 +14,9 @@ export const count = (n: number, forms: Forms): string =>
 
 export const steps = (n: number) => count(n, ['шаг', 'шага', 'шагов']);
 export const lessons = (n: number) => count(n, ['урок', 'урока', 'уроков']);
+export const projects = (n: number) => count(n, ['проект', 'проекта', 'проектов']);
+export const days = (n: number) => count(n, ['день', 'дня', 'дней']);
+export const tasks = (n: number) => count(n, ['задача', 'задачи', 'задач']);
 export const minutes = (n: number) => count(n, ['минута', 'минуты', 'минут']);
 /** «через 1 минуту», «через 10 минут». */
 export const inMinutes = (n: number) =>
@@ -37,3 +40,7 @@ export const duration = (totalMinutes: number): string => {
   ];
   return parts.filter((part) => part !== null).join(' ');
 };
+
+/** «О-нотация» не рвётся после дефиса: перед ним одна буква. */
+export const unbroken = (text: string): string =>
+  text.replace(/(?<=(?:^|\s)\p{L})-/gu, '-\u2060');

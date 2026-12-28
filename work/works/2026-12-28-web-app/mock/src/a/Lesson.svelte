@@ -9,7 +9,7 @@
   import type { StudentRecord } from '../../data/mock.types.ts';
   import { type PlacedStep, progressOf, sessionFacts } from '../shared/facts.ts';
   import Markdown from '../shared/Markdown.svelte';
-  import { formatRoute, type Route } from '../shared/route.ts';
+  import { formatRoute, partOf, type Route } from '../shared/route.ts';
   import { router } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
   import { clockTime } from '../shared/time.ts';
@@ -140,7 +140,7 @@
       {:else}
         <a
           class="ml-auto flex h-11 items-center rounded-lg px-3 font-medium hover:bg-surface"
-          href={formatRoute({ ...route, screen: 'now', stepId: null, program: false })}
+          href={formatRoute(partOf(route, { screen: 'now' }))}
           >Закрыть</a
         >
       {/if}

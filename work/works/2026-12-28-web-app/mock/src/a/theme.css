@@ -5,6 +5,8 @@
  */
 :root[data-concept='a'] {
   --page: 1.25rem;
+  /* Строка школы сверху на телефоне: есть только у того, у кого нет меню. */
+  --top: 0rem;
   --action: oklch(0.83 0.165 82);
   --action-hover: oklch(0.79 0.165 80);
   --action-ink: oklch(0.23 0.04 75);
@@ -60,5 +62,167 @@
 @keyframes a-ghost {
   to {
     opacity: 0.5;
+  }
+}
+
+/*
+ * Главное дело экрана. Телефон: кнопка — у нижнего края первого экрана,
+ * следующий раздел выглядывает.
+ */
+@media (width < 64rem) {
+  .a-hero {
+    min-height: calc(100svh - 2.75rem - var(--tabs) - var(--top) - 5rem);
+  }
+
+  /* Ниже ничего нет — выглядывать нечему. */
+  .a-hero:only-child {
+    min-height: calc(100svh - 2.75rem - var(--tabs) - var(--top));
+    padding-bottom: 1rem;
+  }
+
+  .a-action {
+    margin-top: auto;
+    padding-top: 2.5rem;
+  }
+
+  .a-action .a-quiet {
+    width: 100%;
+  }
+}
+
+.a-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+@media (width >= 64rem) {
+  .a-action {
+    margin-top: 3rem;
+  }
+}
+
+/* Экран длиннее телефона: решение остаётся под рукой. */
+/* Низкое окно на компьютере: главная кнопка остаётся на первом экране. */
+@media (width >= 64rem) and (height < 52rem) {
+  .a-hero {
+    padding-top: 1.5rem;
+  }
+
+  .a-hero h1 {
+    font-size: 3.5rem;
+  }
+
+  .a-hero .a-facts > div {
+    padding-block: 0.75rem;
+  }
+
+  .a-action {
+    margin-top: 1.75rem;
+  }
+}
+
+@media (width < 64rem) and (height >= 30rem) {
+  .a-dock {
+    position: sticky;
+    bottom: var(--tabs);
+    z-index: 10;
+    padding-block: 1.5rem 0.75rem;
+    background: linear-gradient(to top, var(--bg) calc(100% - 1.5rem), transparent);
+  }
+}
+
+/* Телефон боком: слева дело, справа кнопка — она на первом экране. */
+@media (width < 64rem) and (height < 30rem) {
+  :is(.a-hero, .a-hero > div):has(> .a-action) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+    grid-template-rows: repeat(6, auto) 1fr;
+    align-content: start;
+    column-gap: 2rem;
+    min-height: 0;
+  }
+
+  :is(.a-hero, .a-hero > div):has(> .a-action) > * {
+    grid-column: 1;
+  }
+
+  :is(.a-hero, .a-hero > div):has(> .a-action) > h1 {
+    font-size: 1.75rem;
+  }
+
+  :is(.a-hero, .a-hero > div):has(> .a-action) > .a-action {
+    grid-column: 2;
+    grid-row: 1 / 8;
+    align-self: start;
+    margin-top: 0;
+    padding-top: 0.25rem;
+  }
+
+  .a-hero {
+    padding-top: 1.25rem;
+  }
+}
+
+/* Второе действие: слово с чертой. */
+.a-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+@media (hover: hover) {
+  .a-quiet:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Факты строками: слева что, справа значение; на телефоне друг под другом. */
+.a-facts > div {
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.125rem;
+}
+
+.a-facts dt {
+  color: var(--muted);
+}
+
+.a-facts dd > span {
+  display: block;
+  font-size: 1rem;
+}
+
+@media (width >= 64rem) {
+  .a-facts > div {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    padding-block: 1.1rem;
+    font-size: 1.25rem;
+  }
+}
+
+/* Окно подтверждения: на телефоне выезжает снизу. */
+.a-sheet[data-state='open'] {
+  animation: a-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.a-sheet[data-state='closed'] {
+  animation: a-sheet-in 140ms ease-in reverse forwards;
+}
+
+@keyframes a-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
   }
 }

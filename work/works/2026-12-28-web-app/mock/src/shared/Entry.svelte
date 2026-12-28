@@ -43,6 +43,7 @@
                         personId: path.start.personId,
                         screen: path.start.screen,
                         stepId: null,
+                        itemId: null,
                         program: false,
                       })
                     : undefined}
