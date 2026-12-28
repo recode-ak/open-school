@@ -13,14 +13,14 @@
 - → Перехватывает ошибку: [Нельзя завершить поток: есть студенты без итога или заявки без решения. Сначала поставь итог каждому и реши по заявкам.](../../open-school/stream/errors.md#stream/STREAM_STUDENTS_IN_PROGRESS), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING)
 - → Читает UC: [Модуль](../../open-school/course/getModule.md), [Факты отзывов скоупа](../../open-school/peer-review/listScopeFacts.md), [Ссылка в группу студентов](../../open-school/stream/getGroupInvite.md), [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Поток](viewStream.md)
-- ← Ведёт на экран: [⬅️ К потоку](../learning/streamProgram.md#toStream), [📋 Поток](../learning/studyHub.md#toStream), [📋 Поток](../learning/studyProgress.md#toStream), [Открыть поток](../mentoring/mentorStreams.md#open), [⬅️ К потоку](../peer-review/scopeReviews.md#toStream), [🔎 Поток](../profile/profileMentoring.md#stream), [📋 К потоку](index.md#completableTask/toStream), [⬅️ К потоку](enrollmentRequests.md#toStream), [📋 К потоку](returnRequestConfirm.md#toStream), [📋 К потоку](returnRequestSent.md#toStream), [📋 К потоку](index.md#startDueTask/toStream), [Открыть поток](streamCatalog.md#open), [📝 Создать поток](streamCreate.md#create), [🗑️ Убрать слово](streamEdit.md#clearKey), [✏️ Описание](streamEdit.md#editDescription), [✏️ Кодовое слово](streamEdit.md#editKey), [✏️ Дата старта](streamEdit.md#editStart), [⬅️ К потоку](streamEdit.md#toCard), [📋 К потоку](streamEnroll.md#toStream), [К потоку](streamEnrolled.md#toStream), [📋 К потоку](streamLeft.md#toStream), [К потоку](streamNext.md#toStream), [📋 К потоку](streamNextChosen.md#toStream), [🔎 Поток](studentCard.md#stream), [⬅️ К потоку](studentCard.md#toStream)
+- ← Ведёт на экран: [⬅️ К потоку](../learning/streamProgram.md#toStream), [📋 Поток](../learning/studyHub.md#toStream), [📋 Поток](../learning/studyProgress.md#toStream), [Открыть поток](../mentoring/mentorStreams.md#open), [⬅️ К потоку](../peer-review/scopeReviews.md#toStream), [🔎 Поток](../profile/profileMentoring.md#stream), [📋 К потоку](index.md#completableTask/toStream), [⬅️ К потоку](enrollmentRequests.md#toStream), [📋 К потоку](returnRequestConfirm.md#toStream), [📋 К потоку](returnRequestSent.md#toStream), [📋 К потоку](index.md#startDueTask/toStream), [Открыть поток](streamCatalog.md#open), [📝 Создать поток](streamCreate.md#create), [🗑️ Убрать слово](streamEdit.md#clearKey), [✏️ Описание](streamEdit.md#editDescription), [✏️ Кодовое слово](streamEdit.md#editKey), [✏️ Дата старта](streamEdit.md#editStart), [⬅️ К потоку](streamEdit.md#toCard), [📋 К потоку](streamEnroll.md#toStream), [К потоку](streamEnrolled.md#toStream), [📋 К потоку](streamLeft.md#toStream), [К потоку](streamNext.md#toStream), [📋 К потоку](streamNextChosen.md#toStream), [⬅️ К потоку](streamRecords.md#toStream), [🔎 Поток](studentCard.md#stream), [⬅️ К потоку](studentCard.md#toStream)
 - ← Ведёт на экран: [Скоро запишем «перестал учиться»](lapseWarning.md), [Просьба вернуться не принята](returnDeclined.md), [Студент покинул группу](studentGroupLeft.md), [Ты перестал учиться](studentLapsed.md), [Студент покинул учёбу](studentLeft.md)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| Действие экрана | 17 |
+| Действие экрана | 18 |
 
 ## Действие экрана
 
@@ -40,6 +40,7 @@
 | <a id="myStreams"></a>📋 Мои потоки `openSchoolUi/streams/streamCard/myStreams` | Список потоков ментора. | hint: Вернуться к списку своих потоков | → Ведёт на экран: [📋 Мои потоки](../mentoring/mentorStreams.md) |
 | <a id="profile"></a>👤 Ментор `openSchoolUi/streams/streamCard/profile` | Профиль ментора потока: имя, достижения, связь с ним; видна, когда профиль ментора прочитан. | hint: Посмотреть профиль | → Ведёт на экран: [👤 Профиль](../profile/profile.md) |
 | <a id="program"></a>📖 Программа модуля `openSchoolUi/streams/streamCard/program` | Программа модуля потока: проекты, уроки и шаги. | hint: Посмотри, что учат в этом потоке | → Ведёт на экран: [📖 Программа модуля](../learning/streamProgram.md) |
+| <a id="records"></a>📒 Записи в polis `openSchoolUi/streams/streamCard/records` | Что школа записала о потоке в polis и стирание её записей; только ментору потока. | hint: Что записано о потоке в polis | → Ведёт на экран: [📒 Записи в polis](streamRecords.md) |
 | <a id="requests"></a>📨 Заявки `openSchoolUi/streams/streamCard/requests` | Список ждущих заявок в идущий поток; видна ментору потока, пока заявки есть, число заявок — в подписи. | hint: Реши, кого пустить в идущий поток | → Ведёт на экран: [📨 Заявки](enrollmentRequests.md) |
 | <a id="reviews"></a>💬 Отзывы `openSchoolUi/streams/streamCard/reviews` | Отзывы участников потока. | hint: Что участники потока пишут друг о друге | → Ведёт на экран: [💬 Отзывы потока](../peer-review/scopeReviews.md) |
 | <a id="students"></a>👥 Студенты `openSchoolUi/streams/streamCard/students` | Студенты потока: метрики и один студент с листанием, сравнение всех в таблице; видят все. | hint: Кто учится в потоке и как продвигается | → Ведёт на экран: [🎓 Карточка студента](studentCard.md) |
@@ -94,6 +95,7 @@
 | `completionBlockers` | object (поля — в Def, отпечаток cb0a) | нет | Кто мешает завершить поток — из `getStream`, только при праве завершить: есть — «✅ Завершить» отключена с причиной |  |
 | `memberNames` | object[] (поля — в Def, отпечаток 5ef1) | нет | Имена студентов потока из профилей — только при праве завершить: причина «Поток пока не завершить» и отказ после нажатия называют мешающих по ним; профиля нет — строки нет |  |
 | `requestsCount` | integer | нет | Ждущих заявок в идущий поток; есть только у ментора потока и при непустом списке — доступно «📨 Заявки» |  |
+| `ownsRecords` | true | нет | Зритель — ментор потока: записи в polis разбирает он |  |
 
 ### `exits`
 

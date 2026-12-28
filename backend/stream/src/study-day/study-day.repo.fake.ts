@@ -16,4 +16,7 @@ export class StudyDayRepoFake
   }
 
   findById = async (uuid: string) => this.restored(uuid);
+
+  findAwaitingPolis = async () =>
+    this.where(() => true).filter((day) => day.isAwaitingPolis());
 }

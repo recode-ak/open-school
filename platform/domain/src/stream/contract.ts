@@ -86,6 +86,7 @@ export { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 export { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 export { EditStreamUcDef } from './stream/uc/edit-stream.uc';
+export { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
 export { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 export { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 export {
@@ -115,6 +116,7 @@ export { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-ex
 export { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 export { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 export { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
+export { ListStreamRecordsUcDef } from './stream/uc/list-stream-records.uc';
 export { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 export { ListStreamsUcDef } from './stream/uc/list-streams.uc';
 export { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-recipients.uc';
@@ -242,6 +244,12 @@ export type {
 } from './student-group.types';
 /** Кто: уведомления «Итог дня» (UI) и сборка. Зачем: событие сводки и имя задания. */
 export { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+export { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
+export {
+  type ReportEntry,
+  type ReportLine,
+  ReportLineVo,
+} from './study-day/stream-records.types';
 export { StudyDayEvents } from './study-day/study-day.events';
 export type {
   StudentDay,

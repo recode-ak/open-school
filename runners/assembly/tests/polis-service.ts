@@ -10,6 +10,7 @@ import {
   type CompanyExample,
   polis as polisModule,
   projects as projectsModule,
+  reports as reportsModule,
 } from 'open-polis/connect';
 
 /**
@@ -49,6 +50,7 @@ export class PolisService {
 
   private cut: PolisBreak | undefined;
   private failing: ((call: PolisCall) => boolean) | undefined;
+  private losing: ((call: PolisCall) => boolean) | undefined;
   private refusal: string | undefined;
   private held: (PolisHold & { pause(): Promise<void> }) | undefined;
   private readonly server: Bun.Server<undefined>;
@@ -56,7 +58,11 @@ export class PolisService {
   constructor(companies: readonly CompanyExample[], clock: Clock) {
     const app: AppContext = { ...testAppContext().app, clock };
     const source = { app: 'open-school', companies };
-    const modules = [polisModule(source), projectsModule(source)];
+    const modules = [
+      polisModule(source),
+      projectsModule(source),
+      reportsModule(source),
+    ];
     const endpoint = new CommandEndpoint(
       new ApiApp(app, modules),
       modules.map(({ def }) => def),
@@ -86,6 +92,12 @@ export class PolisService {
     this.refusal = undefined;
   }
 
+  /** Подходящие обращения выполнить, а ответ потерять. */
+  lose(when: (call: PolisCall) => boolean): void {
+    this.calls = 0;
+    this.losing = when;
+  }
+
   /**
    * Отказывать кодом `code` на подходящих обращениях — как polis новее школы:
    * в её договоре такого отказа нет.
@@ -100,6 +112,7 @@ export class PolisService {
     this.calls = 0;
     this.cut = undefined;
     this.failing = undefined;
+    this.losing = undefined;
   }
 
   /** Задержать одно обращение, считая со следующего; счёт — заново. */
@@ -139,7 +152,11 @@ export class PolisService {
       if (held.done) await held.pause();
       return response;
     }
-    if (await this.isFailing(request)) {
+    if (await this.matches(this.losing, request)) {
+      await endpoint.handle(request);
+      return new Response('обрыв', { status: 502 });
+    }
+    if (await this.matches(this.failing, request)) {
       return this.refusal === undefined
         ? new Response('сбой', { status: 500 })
         : PolisService.refused(this.refusal);
@@ -155,15 +172,18 @@ export class PolisService {
     return Response.json({ ok: false, error }, { status: 409 });
   }
 
-  private async isFailing(request: Request): Promise<boolean> {
-    if (this.failing === undefined) return false;
+  private async matches(
+    when: ((call: PolisCall) => boolean) | undefined,
+    request: Request,
+  ): Promise<boolean> {
+    if (when === undefined) return false;
     const body: { uc: string; input: { polisId?: string } } = JSON.parse(
       await request.clone().text(),
     );
     const caller = JSON.parse(
       decodeURIComponent(request.headers.get('dmg-caller') ?? ''),
     );
-    return this.failing({
+    return when({
       uc: body.uc,
       polisId: body.input.polisId,
       by: Caller.fromJSON(caller).subject()?.uuid,
