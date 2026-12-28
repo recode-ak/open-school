@@ -213,7 +213,7 @@ export class StreamPolisAct {
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
     const plan = this.plan(stream, source);
-    const run = this.polis.perform(plan);
+    const run = this.polis.perform(plan, stream.begun()?.at);
     return this.advance(stream, plan, run, uow, source);
   }
 
@@ -224,7 +224,7 @@ export class StreamPolisAct {
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
     const plan = this.plan(stream, source);
-    const run = this.polis.resume(plan);
+    const run = this.polis.resume(plan, stream.begun()?.at);
     return this.advance(stream, plan, run, uow, source);
   }
 

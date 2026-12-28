@@ -37,6 +37,17 @@ export type CallPolis = <D extends ActCall>(
   caller?: Caller,
 ) => Promise<Result<OutputOf<D>, DomainError>>;
 
+/** Как проходить шаги действия. */
+export type StepsMode = {
+  /**
+   * Шаг, с которым действие состоялось; по умолчанию — последний. Такого среди
+   * шагов нет — действие уже состоялось.
+   */
+  readonly decisive?: StreamPolisStep['name'] | undefined;
+  /** Действие начато давно: сбой polis на учёбе больше не ждут. */
+  readonly skipsFaults?: boolean;
+};
+
 /**
  * Учёба одного студента, которую polis не принял: шаг, где отказал, и остальные
  * его шаги — без первого они не имеют смысла.

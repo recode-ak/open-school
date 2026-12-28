@@ -31,6 +31,7 @@ import { RetryLog } from './retry-log';
 import type {
   CallPolis,
   SkippedStudy,
+  StepsMode,
   StepsOutcome,
 } from './stream-polis-steps.types';
 import { UnknownRefusal } from './unknown-refusal';
@@ -79,18 +80,16 @@ export class StreamPolisSteps {
   constructor(private readonly call: CallPolis) {}
 
   /**
-   * `app` — от чьего имени шаг без человека. `decisive` — шаг, с которым
-   * действие состоялось; по умолчанию — последний. Такого шага среди `steps`
-   * нет — действие уже состоялось.
+   * `app` — от чьего имени шаг без человека.
    *
    * После решающего отказ на шаге учёбы действие не держит: повтор получил бы
-   * его же, и запись осталась бы «начатой» навсегда. Пропущенное попробует
-   * следующий переход студента.
+   * его же, и запись осталась бы «начатой» навсегда. Так же — сбой polis, если
+   * он держится давно (`skipsFaults`). Недоступный polis ждут сколько угодно.
    */
   async perform(
     steps: readonly StreamPolisStep[],
     app: Caller,
-    decisive = steps.at(-1)?.name,
+    { decisive = steps.at(-1)?.name, skipsFaults = false }: StepsMode = {},
   ): Promise<StepsOutcome> {
     let isDecided =
       decisive !== undefined && !steps.some(({ name }) => name === decisive);
@@ -104,7 +103,10 @@ export class StreamPolisSteps {
         continue;
       }
       const { error } = res;
-      const isSilent = StreamPolisSteps.isSilent(error);
+      const isFault = error.code === CoreErrors.SERVER_INTERNAL.code;
+      const isSilent =
+        StreamPolisSteps.isSilent(error) &&
+        !(study && isDecided && isFault && skipsFaults);
       if (study && isDecided && !isSilent && RetryLog.isSettled(error)) {
         const rest = steps
           .slice(i)

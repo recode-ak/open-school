@@ -19,6 +19,7 @@ import {
   err,
   ok,
   type Result,
+  type Timestamp,
 } from 'dmg-core';
 import type { UnitOfWork } from 'dmg-core/app';
 import { StreamGate } from '../stream/stream-gate';
@@ -170,12 +171,12 @@ export class StudentPolisAct {
 
   /** Шаги уже начатого действия; сделаны — запись завершена, не сохранена. */
   repeat(act: BegunAct): Promise<StepsOutcome> {
-    return this.advance(act, (plan) => this.polis.perform(plan));
+    return this.advance(act, (plan, at) => this.polis.perform(plan, at));
   }
 
   /** То же, когда решающий шаг уже записан: остаются шаги после него. */
   resume(act: BegunAct): Promise<StepsOutcome> {
-    return this.advance(act, (plan) => this.polis.resume(plan));
+    return this.advance(act, (plan, at) => this.polis.resume(plan, at));
   }
 
   /** Записано ли начатое в polis; отказ — прочитать не дали. */
@@ -223,7 +224,7 @@ export class StudentPolisAct {
   /** Шаги пройдены — начатое завершается; сохраняет запись вызвавший. */
   private async advance(
     act: BegunAct,
-    send: (plan: StreamPolisPlan) => Promise<StepsOutcome>,
+    send: (plan: StreamPolisPlan, begunAt: Timestamp) => Promise<StepsOutcome>,
   ): Promise<StepsOutcome> {
     const named = await this.learnNames(act);
     if (!named.ok) {
@@ -234,7 +235,7 @@ export class StudentPolisAct {
     const { stream, student } = act;
     const plan = this.plan(act);
     const at = student.begun()?.at ?? this.polis.now();
-    const outcome = await send(plan);
+    const outcome = await send(plan, at);
     if (outcome.kind === 'done') {
       new StudentFinishDcs(stream, student).finish();
       const skipped = outcome.skipped?.flatMap(({ steps }) => steps) ?? [];
