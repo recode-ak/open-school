@@ -10,7 +10,7 @@ import { QuestionnaireArDef } from '../questionnaire.ar';
 export const SYNC_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
- * Сверка дел «Закончить анкету» с polis: все начатые обычные анкеты по правилу
+ * Сверка дел «Завершить анкету» с polis: все начатые обычные анкеты по правилу
  * `QuestionnaireCompleteTask`, одним тихим списком. Команды пишут туда сами;
  * сверка нужна, когда ответ polis потерялся.
  */

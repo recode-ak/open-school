@@ -92,7 +92,7 @@ describe('SyncReviewTasksJob', () => {
         'syncAppTasks',
         {
           kind: subjectReviews,
-          items: [row('Написать отзывы о потоке', IDS.alice)],
+          items: [row('Написать отзывы после потока', IDS.alice)],
         },
       ],
     ]);

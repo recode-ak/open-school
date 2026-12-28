@@ -32,7 +32,7 @@ export type QuestionnaireDeps = ModuleDeps & {
 };
 
 /**
- * Карта «Def → класс» модуля анкет (API-05); сверка — дело «Закончить анкету»
+ * Карта «Def → класс» модуля анкет (API-05); сверка — дело «Завершить анкету»
  * в polis, обход — напоминания о незавершённых.
  */
 export const questionnaireMap = {

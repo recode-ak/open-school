@@ -67,7 +67,7 @@ describe('SyncQuestionnaireTasksJob', () => {
 
     expect(await run()).toEqual({ processed: 1, failed: 0 });
 
-    const row = { text: 'Закончить анкету', polisId: SCHOOL_POLIS };
+    const row = { text: 'Завершить анкету', polisId: SCHOOL_POLIS };
     expect(env.polis.written).toEqual([
       [
         'syncAppTasks',

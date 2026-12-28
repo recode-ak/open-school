@@ -6,7 +6,7 @@ import type { AppTask } from './app-task-list.types';
 const task = (key: string, over: Partial<AppTask> = {}): AppTask => ({
   kind: 'stream.outcomeDue',
   key,
-  text: 'Подвести итог студента',
+  text: 'Поставить итог студенту',
   refs: { studentId: testUuid(2) },
   personIds: [testUuid(1)],
   polisId: testUuid(3),

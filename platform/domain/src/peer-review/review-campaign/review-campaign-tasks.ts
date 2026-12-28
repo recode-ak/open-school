@@ -54,7 +54,7 @@ export class ReviewCampaignTasks {
       },
       {
         kind: subjectReviews,
-        text: 'Написать отзывы о потоке',
+        text: 'Написать отзывы после потока',
         personId: subjectId,
       },
     ];

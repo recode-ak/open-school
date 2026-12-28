@@ -27,7 +27,7 @@ export class QuestionnaireCompleteTask {
       {
         kind: QUESTIONNAIRE_TASK_KINDS.complete,
         key: uuid,
-        text: 'Закончить анкету',
+        text: 'Завершить анкету',
         refs: QuestionnaireCompleteTask.refsOf(questionnaire),
         personIds: [respondentId],
         polisId: this.schoolPolisId,

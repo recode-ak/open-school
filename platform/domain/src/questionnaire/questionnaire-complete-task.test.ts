@@ -36,7 +36,7 @@ describe('QuestionnaireCompleteTask', () => {
       {
         kind: 'questionnaire.complete',
         key: QUESTIONNAIRE,
-        text: 'Закончить анкету',
+        text: 'Завершить анкету',
         refs: { questionnaireId: QUESTIONNAIRE, courseId: COURSE },
         personIds: [RESPONDENT],
         polisId: POLIS,

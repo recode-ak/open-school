@@ -422,7 +422,7 @@ describe('CreateStudentCampaignEr — дела об отзывах в polis', ()
         {
           ...common,
           kind: 'peer-review.subjectReviews',
-          text: 'Написать отзывы о потоке',
+          text: 'Написать отзывы после потока',
           personIds: [SUBJECT],
         },
       ],

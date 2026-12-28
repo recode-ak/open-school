@@ -4,11 +4,18 @@ import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from '../shared/campaign-profiles';
 import { READERS_MANY } from '../shared/review-texts';
 
+/** Срок окна словами: «3 дня». */
+const WINDOW_TERM = new Intl.NumberFormat('ru', {
+  style: 'unit',
+  unit: 'day',
+  unitDisplay: 'long',
+}).format(REVIEW_WINDOW_DAYS.streamFate);
+
 /**
  * Окон нет: когда окно открывается — по итогу студента в потоке (завершил или
  * ушёл, в том числе по решению ментора), а не по закрытию потока.
  */
-const EMPTY_TEXT = `⌛ Открытых окон отзывов нет — окно открывается на ${REVIEW_WINDOW_DAYS.streamFate} дн., когда студент завершает учёбу в потоке или уходит из него.`;
+const EMPTY_TEXT = `⌛ Открытых окон отзывов нет — окно открывается на ${WINDOW_TERM}, когда студент завершает учёбу в потоке или уходит из него.`;
 
 /** Между карточками хаба. */
 const SEPARATOR = '──────────────';

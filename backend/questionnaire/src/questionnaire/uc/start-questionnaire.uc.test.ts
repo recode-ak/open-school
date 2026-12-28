@@ -88,7 +88,7 @@ describe('StartQuestionnaireUc', () => {
         {
           kind: 'questionnaire.complete',
           key: questionnaireId,
-          text: 'Закончить анкету',
+          text: 'Завершить анкету',
           refs: { questionnaireId, courseId: COURSE },
           personIds: [RESPONDENT],
           polisId: SCHOOL_POLIS,
@@ -120,7 +120,7 @@ describe('StartQuestionnaireUc', () => {
       expect.objectContaining({
         level: 'error',
         source: 'startQuestionnaire',
-        message: 'polis не взял дело «Закончить анкету»: POLIS_CLOSED',
+        message: 'polis не взял дело «Завершить анкету»: POLIS_CLOSED',
       }),
     );
   });

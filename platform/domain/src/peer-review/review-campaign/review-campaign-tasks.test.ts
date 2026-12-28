@@ -78,7 +78,7 @@ describe('ReviewCampaignTasks', () => {
       {
         ...common,
         kind: 'peer-review.subjectReviews',
-        text: 'Написать отзывы о потоке',
+        text: 'Написать отзывы после потока',
         personIds: [SUBJECT],
       },
     ]);

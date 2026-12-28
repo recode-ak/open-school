@@ -13,9 +13,9 @@ const TEXTS: Readonly<Record<string, string>> = {
   'stream.groupOutsider': 'Решить, оставить ли участника в группе студентов',
   'stream.enrollmentRequest': 'Разобрать заявку в поток',
   'stream.returnRequest': 'Решить, вернуть ли студента в поток',
-  'stream.studyStalled': 'Вернуться к учёбе',
-  'stream.studentIdle': 'Узнать, почему студент не занимается',
-  'stream.outcomeDue': 'Подвести итог студента',
+  'stream.studyStalled': 'Решить, как быть с учёбой',
+  'stream.studentIdle': 'Спросить студента, нужна ли помощь',
+  'stream.outcomeDue': 'Поставить итог студенту',
   'stream.startDue': 'Запустить поток',
   'stream.completable': 'Завершить поток',
 };
