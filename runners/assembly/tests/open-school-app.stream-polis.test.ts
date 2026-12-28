@@ -777,6 +777,37 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(sent).toContainEqual(['stopProject', undefined]);
   });
 
+  test('вышел прямо в polis — цели закрывает завершение потока', async () => {
+    const school = new School();
+    expectOk(await school.create());
+    expectOk(await school.enroll(ANNA));
+    now += DAY;
+    expectOk(await school.launch());
+    now += DAY;
+    const polisId = (await polisProjects())[0]?.ownPolisId ?? '';
+    const anna = expectOk(await world.app.callers.resolve(ANNA, testTrace()));
+    expectOk(
+      await world.app.apiApp.dispatch(
+        PolisModuleDef,
+        LeaveParticipationUcDef.command({ polisId }),
+        anna,
+        testTrace(),
+      ),
+    );
+    now += DAY;
+    expect((await studyInPolis()).goals.map(([, state]) => state)).toEqual([
+      'open',
+      'open',
+    ]);
+
+    expectOk(await school.complete());
+
+    const { goals, lessons } = await studyInPolis();
+    expect(goals.map(([, state]) => state)).toEqual(['stopped', 'stopped']);
+    expect(lessons).toEqual([]);
+    expect(await begun()).toEqual([]);
+  });
+
   describe('конец урока', () => {
     /** Анна на последнем шаге единственного урока. */
     const onLastStep = async () => {

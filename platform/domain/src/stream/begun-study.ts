@@ -41,6 +41,21 @@ export class BegunStudy {
     return after.flatMap((it) => goals.bring(it));
   }
 
+  /**
+   * Шаги перед завершением потока: цели ушедших, что остались открыты, —
+   * человек вышел прямо в polis или тот отказал закрыть их при уходе. С ними
+   * polis не завершит проект потока.
+   */
+  ofCompletion(
+    stream: StreamAr,
+    students: readonly StudentAr[],
+  ): readonly StreamPolisStep[] {
+    const goals = new StudyGoalsDcs({ ...this.source, stream });
+    return students
+      .filter((it) => !it.isInProgress())
+      .flatMap((it) => goals.bring(it));
+  }
+
   /** Id людей, кому шаги заводят цель студента: она названа их именем. */
   static newcomers(
     students: readonly StudentAr[],

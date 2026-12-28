@@ -10,6 +10,7 @@ import { CoreErrors } from 'dmg-core';
 import { ServiceUnavailable, Trace } from 'dmg-core/app';
 import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
 import { ActivateStreamUc } from '../stream/uc/activate-stream.uc';
+import { CompleteStreamUc } from '../stream/uc/complete-stream.uc';
 import {
   makeEnv,
   mentor,
@@ -197,4 +198,104 @@ describe('запуск потока и учёба', () => {
     expect(goals()).toEqual(ALL);
     expect(stored().status).toBe('active');
   });
+});
+
+describe('завершение потока и учёба', () => {
+  const complete = () =>
+    new CompleteStreamUc(env.deps, StreamModuleDef).handle(
+      { streamId: STREAM },
+      mentor,
+      REQ,
+    );
+  /** Человек вышел, а его цели школа не закрыла. */
+  const left = (uuid: string) => {
+    env.students.seed({ ...student(uuid), status: 'abandoned' });
+  };
+  const HUMAN = { kind: 'human', key: 'макет', text: 'Показать макет' };
+  /** Задача человека в цели учебного проекта: polis такую цель не закроет. */
+  const ask = (uuid: string) => {
+    const goalId = student(uuid).goals?.[0]?.projects[0]?.goalId ?? '';
+    expectOk(
+      env.polis.study.open({
+        ...HUMAN,
+        polisId: testUuid(920),
+        goalId,
+        refs: {},
+        personIds: [testUuid(1)],
+      }),
+    );
+  };
+  const STOPPED = (name: string) => [
+    `${name}: stopped — Участие в потоке закончено, пройдено 0 уроков из 3`,
+    '  Сайт-визитка: stopped — Участие в потоке закончено, пройдено 0 уроков из 2',
+  ];
+  const BOTH = [
+    ...STOPPED('Айгерим — учёба'),
+    ...STOPPED('Айгерим — учёба (2)'),
+  ];
+
+  beforeEach(async () => {
+    expectOk(await activate());
+    left(FIRST);
+    left(SECOND);
+  });
+
+  it('вышли прямо в polis — их цели закрыты раньше проекта потока', async () => {
+    let before: string[] = [];
+    env.polis.on('completeProject', () => {
+      before = goals();
+    });
+
+    expectOk(await complete());
+
+    expect(before).toEqual(BOTH);
+    expect(lessons()).toEqual([]);
+    expect(stored().status).toBe('completed');
+    for (const uuid of [FIRST, SECOND]) {
+      expect(student(uuid).goals).toMatchObject([{ closed: true }]);
+      expect(student(uuid).lesson).toBeUndefined();
+    }
+  });
+
+  it('в цели задача человека — причина ментору; закрыли задачу — поток завершён', async () => {
+    ask(FIRST);
+
+    expectErr(await complete(), 'PROJECT_INSIDE_OPEN');
+    expect(stored()).toMatchObject({ status: 'active' });
+    expect(stored().begun).toBeUndefined();
+    // Закрытое до отказа запись помнит: вернётся человек — цель будет новой
+    expect(student(SECOND).goals).toMatchObject([{ closed: true }]);
+    expect(student(FIRST).goals?.[0]?.closed).toBeUndefined();
+
+    env.polis.study.close(HUMAN);
+    expectOk(await complete());
+    expect(goals()).toEqual(BOTH);
+    expect(stored().status).toBe('completed');
+  });
+
+  it('целей у записей нет — в polis только проект потока', async () => {
+    for (const uuid of [FIRST, SECOND]) {
+      const { goals: _, lesson: __, ...row } = student(uuid);
+      env.students.seed(row);
+    }
+    const before = env.polis.written().length;
+
+    expectOk(await complete());
+
+    expect(env.polis.written().slice(before)).toEqual(['completeProject']);
+  });
+
+  it.each(['stopProject', 'completeProject'])(
+    'polis замолчал на %s — разбор доводит и закрывает ссылки',
+    async (name) => {
+      env.polis.refuse(name, SILENT);
+      expectErr(await complete(), 'STREAM_POLIS_SILENT');
+
+      env.polis.recover(name);
+      expect(await finish()).toEqual({ processed: 1, failed: 0 });
+      expect(goals()).toEqual(BOTH);
+      expect(stored().status).toBe('completed');
+      expect(student(SECOND).goals).toMatchObject([{ closed: true }]);
+    },
+  );
 });

@@ -57,5 +57,7 @@ export type StepsOutcome =
       readonly kind: 'refused' | 'silent';
       readonly step: StreamPolisStep['name'];
       readonly isDecided: boolean;
+      /** Что polis принял до него. */
+      readonly passed: readonly StreamPolisStep[];
       readonly error: DomainError;
     };

@@ -241,6 +241,7 @@ describe('StreamPolisSteps', () => {
       kind: 'refused',
       step: 'joinPolis',
       isDecided: false,
+      passed: [],
       error,
     });
   });
@@ -290,6 +291,7 @@ describe('StreamPolisSteps', () => {
       kind: 'silent',
       step: 'joinPolis',
       isDecided: false,
+      passed: [],
       error,
     });
   });

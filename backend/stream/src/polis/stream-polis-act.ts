@@ -47,7 +47,7 @@ import { UnknownRefusal } from './unknown-refusal';
  * решающего шага снимает «начато»; всё прочее, и незнакомый отказ тоже,
  * дописывает разбор (`finishPolisSteps`): действие в polis уже состоялось или
  * это неизвестно. За закрытием набора идут шаги учёбы каждого студента
- * (`StudyGoalsDcs`).
+ * (`StudyGoalsDcs`), перед завершением проекта — закрытие целей ушедших.
  *
  * @see ./stream-polis-act.test.ts
  */
@@ -213,7 +213,8 @@ export class StreamPolisAct {
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
     const plan = this.plan(stream, source);
-    return this.advance(stream, plan, this.polis.perform(plan), uow);
+    const run = this.polis.perform(plan);
+    return this.advance(stream, plan, run, uow, source);
   }
 
   /** То же, когда решающий шаг уже записан: остаются шаги после него. */
@@ -223,7 +224,8 @@ export class StreamPolisAct {
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
     const plan = this.plan(stream, source);
-    return this.advance(stream, plan, this.polis.resume(plan), uow);
+    const run = this.polis.resume(plan);
+    return this.advance(stream, plan, run, uow, source);
   }
 
   /** Шаги пройдены — записывается школьная половина. */
@@ -232,14 +234,37 @@ export class StreamPolisAct {
     { steps }: StreamPolisPlan,
     run: Promise<StepsOutcome>,
     uow: UnitOfWork,
+    { students = [] }: StreamStepsSource,
   ): Promise<StreamActOutcome> {
     const outcome = await run;
+    if (outcome.kind === 'refused') {
+      await this.keep(stream, students, outcome.passed);
+    }
     if (outcome.kind !== 'done') return outcome;
     const skipped = outcome.skipped?.flatMap((it) => it.steps) ?? [];
     const done = steps.filter((it) => !skipped.includes(it));
     const finished = await this.finish(stream, done, uow);
     if (finished.ok) return outcome;
     return { kind: 'unfinished', error: finished.error };
+  }
+
+  /**
+   * polis отказал посреди шагов, а цели до отказа уже закрыл: запомнить это,
+   * даже если действие снимут. Иначе вернувшемуся школа поведёт закрытую цель.
+   * Не записалось — следующее завершение пройдёт по ним снова.
+   */
+  private async keep(
+    stream: StreamAr,
+    students: readonly StudentAr[],
+    passed: readonly StreamPolisStep[],
+  ): Promise<void> {
+    const begun = stream.begun();
+    if (begun?.action !== 'complete') return;
+    const changed = BegunStudy.link(students, passed, begun.at);
+    if (changed.length === 0) return;
+    const uow = this.port.createUow();
+    for (const it of changed) uow.register(it, this.port.deps.students);
+    await uow.commit();
   }
 
   /** Причина отказа словами — нажавшему, который ответа не видел. */
@@ -334,8 +359,9 @@ export class StreamPolisAct {
     const gate = new StreamGate(deps);
     const begun = stream.begun();
     const seen = await gate.marks(stream.uuid);
-    const students =
-      begun?.action === 'activate' ? await this.students(stream) : ok([]);
+    const isStudied =
+      begun?.action === 'activate' || done.some(({ study }) => study);
+    const students = isStudied ? await this.students(stream) : ok([]);
     if (!students.ok) return students;
     return gate.change({ stream, seen }, uow, () => {
       const changed = new Set(
@@ -376,6 +402,12 @@ export class StreamPolisAct {
     if (plan !== undefined && begun?.action === 'activate') {
       const study = this.study(stream, students, begun);
       return { ...plan, steps: [...plan.steps, ...study] };
+    }
+    if (plan !== undefined && begun?.action === 'complete') {
+      // Решающий шаг — последний: открытая цель внутри его не пропустит
+      const study = new BegunStudy({ ids }).ofCompletion(stream, students);
+      const before = plan.steps.slice(0, -1);
+      return { ...plan, steps: [...before, ...study, ...plan.steps.slice(-1)] };
     }
     if (plan !== undefined) return plan;
     // Недостижимо: шаги делают только у начатого потока

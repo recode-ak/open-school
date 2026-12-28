@@ -228,7 +228,8 @@ export class StudentPolisAct {
     const named = await this.learnNames(act);
     if (!named.ok) {
       const { error } = named;
-      return { kind: 'silent', step: 'createProject', isDecided: false, error };
+      const step = 'createProject';
+      return { kind: 'silent', step, isDecided: false, passed: [], error };
     }
     const { stream, student } = act;
     const plan = this.plan(act);

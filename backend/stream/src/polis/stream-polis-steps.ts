@@ -113,7 +113,8 @@ export class StreamPolisSteps {
         continue;
       }
       const kind = isSilent ? 'silent' : 'refused';
-      return { kind, step: at, isDecided, error };
+      const passed = steps.slice(0, i);
+      return { kind, step: at, isDecided, passed, error };
     }
     return skipped.length > 0 ? { kind: 'done', skipped } : { kind: 'done' };
   }
