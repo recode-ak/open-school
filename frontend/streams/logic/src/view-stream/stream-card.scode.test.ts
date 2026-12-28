@@ -248,6 +248,23 @@ describe('карточка потока — данные', () => {
     },
   );
 
+  test('состав отказал, но polis отвечает — карточка открыта, студентов 0', async () => {
+    const kit = world().kit();
+    kit.ucs.answer(
+      GetStreamMembersUcDef,
+      refuse(
+        CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
+      ),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view()).toMatchObject({
+      status: 'ready',
+      data: { studentsCount: 0 },
+    });
+  });
+
   test('отказ чтения фактов отзывов — как «отзывов нет»', async () => {
     const kit = world().kit();
     kit.ucs.answer(
@@ -261,6 +278,65 @@ describe('карточка потока — данные', () => {
 
     expect(screen.view().data).toMatchObject({ hasReviews: false });
     expect(actionNames(screen)).not.toContain('reviews');
+  });
+});
+
+describe('карточка потока — чтения разом', () => {
+  /** Имена чтений, заданных, пока ни одно из `held` не ответило. */
+  const askedWhile = async (
+    kit: RuntimeKit,
+    held: Parameters<RuntimeKit['ucs']['hold']>[0][],
+  ) => {
+    for (const uc of held) kit.ucs.hold(uc);
+    void open(kit, MENTOR);
+    await Bun.sleep(0);
+    return kit.ucs.names();
+  };
+
+  test('после getStream независимые чтения уходят, не дожидаясь друг друга', async () => {
+    const kit = managed({ canDecideRequests: true, canEditDescription: true })
+      .withMembers(STREAM, ['active'])
+      .kit();
+
+    const asked = await askedWhile(kit, [
+      GetStreamMembersUcDef,
+      GetUsersByIdsUcDef,
+      GetModuleUcDef,
+      ListScopeFactsUcDef,
+      GetStudentInStreamUcDef,
+      GetStreamEnrollmentKeyUcDef,
+      ListEnrollmentRequestsUcDef,
+    ]);
+
+    expect(asked[0]).toBe('getStream');
+    expect(asked.slice(1).sort()).toEqual([
+      'getModule',
+      'getStreamEnrollmentKey',
+      'getStreamMembers',
+      'getStudentInStream',
+      'getUsersByIds',
+      'listEnrollmentRequests',
+      'listScopeFacts',
+    ]);
+  });
+
+  test('имена студентов ждут только состав: своя запись ещё не пришла', async () => {
+    const kit = running().kit();
+
+    await askedWhile(kit, [GetStudentInStreamUcDef]);
+
+    expect(callsOf(kit, 'getUsersByIds')).toHaveLength(2);
+  });
+
+  test('ссылка группы ждёт только свою запись: состав ещё не пришёл', async () => {
+    const kit = world()
+      .withRecord(STREAM, 'active')
+      .withActive(MENTOR, STREAM)
+      .kit();
+
+    expect(await askedWhile(kit, [GetStreamMembersUcDef])).toContain(
+      'getGroupInvite',
+    );
   });
 });
 

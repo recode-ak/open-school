@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { GetCampaignRecipientsUcDef } from '@o-scl/domain/peer-review/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { ReviewHubScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -285,6 +288,59 @@ describe('хаб отзывов — чтения страницы', () => {
       undefined,
     ]);
     expect(cards[2]?.campaignId).toBe(none);
+  });
+});
+
+describe('хаб отзывов — чтения разом', () => {
+  /** Две карточки ментора в разных потоках, у каждой единственный адресат. */
+  const twoStreams = () => {
+    const world = new ReviewWorld();
+    const [first, second] = [STREAM_1, STREAM_2].map((scopeId) =>
+      world.add({
+        scopeId,
+        myRole: 'mentor',
+        recipients: [{ userId: SUBJECT }],
+      }),
+    ) as [string, string];
+    return { world, first, second };
+  };
+
+  test('потоки, адресаты и имена уходят, не дожидаясь друг друга', async () => {
+    const { world, first, second } = twoStreams();
+    const kit = kitOf(world);
+    kit.ucs.hold(GetStreamUcDef);
+    kit.ucs.hold(GetUsersByIdsUcDef);
+    kit.ucs.hold(GetCampaignRecipientsUcDef);
+
+    void openHub(kit);
+    await Bun.sleep(0);
+
+    expect(callsOf(kit, 'getUsersByIds')).toHaveLength(1);
+    expect(idsOf(kit, 'getStream', 'streamId')).toEqual(
+      [STREAM_1, STREAM_2].sort(),
+    );
+    expect(idsOf(kit, 'getCampaignRecipients', 'campaignId')).toEqual(
+      [first, second].sort(),
+    );
+  });
+
+  test('отказов несколько — экран отвечает первым по порядку карточек', async () => {
+    const recipientsFirst = twoStreams();
+    recipientsFirst.world.deny(recipientsFirst.first);
+    recipientsFirst.world.streams.delete(STREAM_2);
+    const streamFirst = twoStreams();
+    streamFirst.world.streams.delete(STREAM_1);
+    streamFirst.world.deny(streamFirst.second);
+
+    const views = [
+      await openHub(kitOf(recipientsFirst.world)),
+      await openHub(kitOf(streamFirst.world)),
+    ].map((hub) => hub.view());
+
+    expect(views).toMatchObject([
+      { status: 'refused', refusal: { code: 'ACCESS_DENIED' } },
+      { status: 'refused', refusal: { code: 'STREAM_NOT_FOUND' } },
+    ]);
   });
 });
 
