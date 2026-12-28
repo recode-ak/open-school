@@ -10,6 +10,7 @@ const ACTIONS: Readonly<Record<CancelledAction, readonly [string, string]>> = {
   approve: ['приём по заявке', 'в поток'],
   reinstate: ['возврат', 'в поток'],
   drop: ['выход', 'из потока'],
+  completeStep: ['завершение шага', 'в потоке'],
   abandon: ['запись «перестал учиться»', 'в потоке'],
   advance: ['итог студента', 'в потоке'],
   notAdvance: ['итог студента', 'в потоке'],

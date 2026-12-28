@@ -90,7 +90,7 @@ import {
   type ModuleFactory,
   type Trace,
 } from 'dmg-core/app';
-import { type OpenPolisSource, polis, projects } from 'open-polis/connect';
+import { type OpenPolisSource, polis } from 'open-polis/connect';
 import { type UsersSource, users } from 'open-users/connect';
 import { AgentUsage } from './agent/agent-usage';
 import type { AgentAsker, AgentTokens } from './agent/agent-usage.types';
@@ -123,6 +123,7 @@ import { PolisExamples } from './examples/polis-examples';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
 import { LockTaskTurns } from './infra/lock-task-turns';
 import type { Logger } from './logger';
+import { NestedGoalsBridge } from './nested-goals-bridge';
 import type {
   OpenSchoolAppEnv,
   OpenSchoolAppPorts,
@@ -594,7 +595,7 @@ export class OpenSchoolApp {
     const factories: ModuleFactory<Identified>[] = [
       users(repos.people),
       polis(repos.openPolis),
-      projects(repos.openPolis),
+      new NestedGoalsBridge(repos.openPolis, context.mode).projects(),
       {
         def: MemberModuleDef,
         create: (deps) =>

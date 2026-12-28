@@ -30,6 +30,7 @@ export {
   parseLogLevel,
   setGlobalLogger,
 } from './logger';
+export { NestedGoalsBridge } from './nested-goals-bridge';
 export { now } from './now';
 export { OpenSchoolApp } from './open-school-app';
 export type {

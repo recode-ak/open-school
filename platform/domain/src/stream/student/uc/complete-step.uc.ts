@@ -7,6 +7,10 @@ import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
 import { StudentRules } from '../student.rules';
 import { CompletionResultVo } from '../student.types';
+import {
+  STUDENT_POLIS_CALLS,
+  STUDENT_POLIS_REFUSALS,
+} from '../student-polis.const';
 
 /**
  * Завершение шага студентом. Шаги выдаёт и переходы определяет
@@ -15,6 +19,8 @@ import { CompletionResultVo } from '../student.types';
  * последнем шаге потока не меняется — его указывает ментор
  * (`completeStudent`): событие `programFinished` открывает ему задачу «Пора
  * поставить итог».
+ * Шаг кончает урок — его закрывает и polis (`StudyGoalsDcs`): тогда завершение
+ * идёт через «начато», как действия участия. Шаг внутри урока polis не касается.
  * `visible`: шаг отмечает человек с карточки шага программы — действие экрана.
  */
 export const CompleteStepUcDef = UseCaseDef.define({
@@ -28,6 +34,7 @@ export const CompleteStepUcDef = UseCaseDef.define({
   visible: true,
   policy: StudentPolicy.rules.isSelf,
   rules: [StudentRules.rules.noBegun],
+  calls: [...STUDENT_POLIS_CALLS],
   input: v.object({
     studentId: F.uuid('записи студента'),
     streamId: F.uuid('потока'),
@@ -37,6 +44,8 @@ export const CompleteStepUcDef = UseCaseDef.define({
   errors: [
     StudentErrors.POLIS_PENDING,
     StreamErrors.POLIS_PENDING,
+    StudentErrors.POLIS_SILENT,
+    ...STUDENT_POLIS_REFUSALS,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.STEP_NOT_IN_STREAM,

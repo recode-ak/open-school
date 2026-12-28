@@ -69,12 +69,16 @@ export class StudentPolisSteps {
         const text = StudentPolisSteps.outcomeText(action);
         return this.organized(by, moves.outcome(text, by ?? userId));
       }
+      case 'completeStep':
+        // Шаги — у учёбы (`StudyGoalsDcs`); закрывать нечего — уже состоялось
+        return { steps: [], decisive: 'closeAppTask' };
     }
   }
 
   /**
    * Записано ли начатое в polis — по его участникам: отказ на повторе говорит
-   * лишь о том, что не записал этот вызов.
+   * лишь о том, что не записал этот вызов. Завершения шага среди них нет: его
+   * видно по открытым урокам.
    */
   isRecorded(
     student: StudentAr,
@@ -101,6 +105,8 @@ export class StudentPolisSteps {
         return (
           own.outcome?.text === StudentPolisSteps.outcomeText(begun.action)
         );
+      case 'completeStep':
+        return false;
     }
   }
 

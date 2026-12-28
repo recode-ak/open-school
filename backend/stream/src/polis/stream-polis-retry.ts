@@ -1,4 +1,4 @@
-import type { StreamAr } from '@o-scl/domain/stream';
+import { STUDY_LESSON, type StreamAr } from '@o-scl/domain/stream';
 import { RetryLog, type RetryOutcome } from './retry-log';
 import { StreamPolisAct } from './stream-polis-act';
 import type {
@@ -14,7 +14,17 @@ import type {
 export class StreamPolisRetry {
   constructor(private readonly port: StreamPolisActPort) {}
 
-  async retry(stream: StreamAr, log: RetryLog): Promise<RetryOutcome> {
+  /** В очереди учёбы: операция, которая ещё идёт, сначала закончит. */
+  retry(stream: StreamAr, log: RetryLog): Promise<RetryOutcome> {
+    return this.port.deps.taskTurns.run(STUDY_LESSON, () =>
+      this.retryInTurn(stream, log),
+    );
+  }
+
+  private async retryInTurn(
+    stream: StreamAr,
+    log: RetryLog,
+  ): Promise<RetryOutcome> {
     const { deps, createUow } = this.port;
     const act = new StreamPolisAct(this.port);
     const source = await act.source(stream);

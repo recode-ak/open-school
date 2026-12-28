@@ -1,4 +1,5 @@
 import { ok, type Result, type Timestamp } from 'dmg-core';
+import { StepCompletionDcs } from './step-completion.dcs';
 import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
 import { StudentIdleFacts } from './student-idle-facts';
@@ -33,7 +34,7 @@ export class StudentFinishDcs {
       // biome-ignore lint/plugin: ERR-01: недостижимо — завершают только начатую запись
       throw new Error(`Запись ${student.uuid}: завершать нечего`);
     }
-    const { action, at, by = '' } = begun;
+    const { action, at, by = '', stepId = '' } = begun;
     const moduleId = stream.moduleId();
     switch (action) {
       case 'enroll':
@@ -60,6 +61,8 @@ export class StudentFinishDcs {
         return student.complete('not_advanced', moduleId, by, at);
       case 'markUnfinished':
         return student.complete('unfinished', moduleId, by, at);
+      case 'completeStep':
+        return new StepCompletionDcs(stream, student).completeStep(stepId, at);
     }
   }
 

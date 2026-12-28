@@ -3,6 +3,7 @@ import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
+import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
 import { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
@@ -140,6 +141,7 @@ export const StreamModuleDef = ModuleDef.define({
     TaskModuleDef,
     PolisModuleDef,
     ProjectsModuleDef,
+    UserModuleDef,
   ],
   aggregates: [
     StreamArDef,

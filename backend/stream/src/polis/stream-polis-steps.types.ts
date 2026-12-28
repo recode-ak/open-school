@@ -1,7 +1,9 @@
 import type { GetModuleTitleUcDef } from '@o-scl/domain/course/contract';
 import type { GetParticipantsUcDef } from '@o-scl/domain/polis/contract';
 import type {
+  AddGoalUcDef,
   CloseAppTaskUcDef,
+  ListAppTasksUcDef,
   OpenAppTaskUcDef,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
@@ -10,6 +12,7 @@ import type {
   STUDENT_POLIS_CALLS,
   StreamPolisStep,
 } from '@o-scl/domain/stream';
+import type { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import type { Caller, DomainError, InputOf, OutputOf, Result } from 'dmg-core';
 
 type StreamCalls = typeof STREAM_POLIS_CALLS;
@@ -19,9 +22,12 @@ export type ActCall =
   | (typeof STUDENT_POLIS_CALLS)[number]
   | StreamCalls[keyof StreamCalls][number]
   | typeof GetParticipantsUcDef
+  | typeof AddGoalUcDef
   | typeof OpenAppTaskUcDef
   | typeof CloseAppTaskUcDef
   | typeof StopProjectUcDef
+  | typeof ListAppTasksUcDef
+  | typeof GetUsersByIdsUcDef
   | typeof GetModuleTitleUcDef;
 
 /** Вызов от имени операции школы; `caller` нет — от её вызвавшего. */
@@ -32,12 +38,21 @@ export type CallPolis = <D extends ActCall>(
 ) => Promise<Result<OutputOf<D>, DomainError>>;
 
 /**
+ * Учёба одного студента, которую polis не принял: шаг, где отказал, и остальные
+ * его шаги — без первого они не имеют смысла.
+ */
+export type SkippedStudy = {
+  readonly steps: readonly StreamPolisStep[];
+  readonly error: DomainError;
+};
+
+/**
  * Чем кончились шаги: сделаны, polis отказал — или не ответил, и записан ли
- * этот шаг, неизвестно. `isDecided` — решающий шаг уже записан: действие
- * состоялось, не дослано остальное.
+ * этот шаг, неизвестно. `skipped` есть, если пропущено хоть что-то. `isDecided`
+ * — решающий шаг уже записан: действие состоялось, не дослано остальное.
  */
 export type StepsOutcome =
-  | { readonly kind: 'done' }
+  | { readonly kind: 'done'; readonly skipped?: readonly SkippedStudy[] }
   | {
       readonly kind: 'refused' | 'silent';
       readonly step: StreamPolisStep['name'];

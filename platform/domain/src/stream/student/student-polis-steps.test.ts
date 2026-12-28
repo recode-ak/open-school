@@ -62,6 +62,13 @@ describe('StudentPolisSteps', () => {
     expect(source().of(studying())).toBeUndefined();
   });
 
+  it('завершение шага решает закрытый урок: своих шагов у него нет', () => {
+    const ar = studying();
+    expectOk(ar.beginStep(STEP_1, AT));
+
+    expect(source().of(ar)).toEqual({ steps: [], decisive: 'closeAppTask' });
+  });
+
   it('решает действие участия, вход ментора перед ним — нет', () => {
     const ar = StudentAr.restore(stored('requested'));
     expectOk(ar.begin('approve', { by: OTHER_MENTOR, periodId: PERIOD }, AT));

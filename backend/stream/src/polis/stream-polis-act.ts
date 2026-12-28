@@ -1,14 +1,18 @@
 import { GetModuleTitleUcDef } from '@o-scl/domain/course/contract';
 import { GetPolisUcDef, PolisErrors } from '@o-scl/domain/polis/contract';
 import {
+  BegunStudy,
   SchoolDay,
   STREAM_POLIS_REFUSALS,
+  STUDY_LESSON,
   type StreamAr,
   StreamErrors,
   StreamFinishDcs,
   StreamPolisActs,
   StreamPolisName,
   type StreamPolisPlan,
+  type StreamPolisStep,
+  type StudentAr,
 } from '@o-scl/domain/stream';
 import {
   type CoreError,
@@ -34,6 +38,7 @@ import type {
   StreamStepsSource,
 } from './stream-polis-act.types';
 import type { StepsOutcome } from './stream-polis-steps.types';
+import { StudentNames } from './student-names';
 import { UnknownRefusal } from './unknown-refusal';
 
 /**
@@ -41,17 +46,20 @@ import { UnknownRefusal } from './unknown-refusal';
  * полис → зафиксировать «начато» → шаги polis → школьная половина. Отказ до
  * решающего шага снимает «начато»; всё прочее, и незнакомый отказ тоже,
  * дописывает разбор (`finishPolisSteps`): действие в polis уже состоялось или
- * это неизвестно.
+ * это неизвестно. За закрытием набора идут шаги учёбы каждого студента
+ * (`StudyGoalsDcs`).
  *
  * @see ./stream-polis-act.test.ts
  */
 export class StreamPolisAct {
   private readonly polis: ActPolis<(typeof STREAM_POLIS_REFUSALS)[number]>;
   private readonly day: SchoolDay;
+  private readonly names: StudentNames;
 
   constructor(private readonly port: StreamPolisActPort) {
     this.polis = new ActPolis(port, STREAM_POLIS_REFUSALS);
     this.day = new SchoolDay(port.deps.schoolZone);
+    this.names = new StudentNames(this.polis.call);
   }
 
   /**
@@ -98,7 +106,11 @@ export class StreamPolisAct {
     return this.perform(stream, { moduleTitle }, uow);
   }
 
-  /** Запускает или завершает поток от имени `by` моментом `at`. */
+  /**
+   * Запускает или завершает поток от имени `by` моментом `at`. Имена для целей
+   * читаются до «начато»: нет их — нет и запуска. Дальше — в очереди учёбы:
+   * сверка уроков и разбор ждут школьной записи.
+   */
   async change<K extends 'activate' | 'complete'>(
     change: StreamChange<K>,
     at: Timestamp,
@@ -110,11 +122,25 @@ export class StreamPolisAct {
     if (!organizers.ok) {
       return err(this.polis.unopened(organizers.error, { streamId }));
     }
-    const begun = await this.begin(change, at);
-    if (!begun.ok) return begun;
-    const students = settled?.students ?? [];
-    const source = { organizers: organizers.value, students };
-    return this.perform(stream, source, uow);
+    if (change.action === 'activate') {
+      const starting = await this.starting(stream, { by: change.by, at });
+      if (!starting.ok) return starting;
+    }
+    return this.port.deps.taskTurns.run(STUDY_LESSON, async () => {
+      const begun = await this.begin(change, at);
+      if (!begun.ok) return begun;
+      // Пока поток не был начат, мог записаться ещё кто-то
+      const students =
+        change.action === 'activate'
+          ? await this.starting(stream, { by: change.by, at })
+          : ok(settled?.students ?? []);
+      if (!students.ok) return StreamErrors.POLIS_SILENT.err();
+      const source = {
+        organizers: organizers.value,
+        students: students.value,
+      };
+      return this.perform(stream, source, uow);
+    });
   }
 
   /** Кто ведёт полис потока; отказ — как его дал polis. */
@@ -136,11 +162,39 @@ export class StreamPolisAct {
     }
     const organizers = await this.organizers(stream);
     if (!organizers.ok) return organizers;
+    const begun = stream.begun();
     const students =
-      action === 'complete'
-        ? await this.port.deps.students.findByStream(stream.uuid)
-        : [];
-    return ok({ organizers: organizers.value, students });
+      begun?.action === 'activate'
+        ? await this.starting(stream, begun)
+        : await this.students(stream);
+    if (!students.ok) return students;
+    return ok({ organizers: organizers.value, students: students.value });
+  }
+
+  /** Записи потока к запуску; имена тех, кому заводят цели, уже известны. */
+  private async starting(
+    stream: StreamAr,
+    begun: { readonly by: string; readonly at: Timestamp },
+  ): Promise<Result<readonly StudentAr[], CoreError>> {
+    const students = await this.students(stream);
+    if (!students.ok) return students;
+    const steps = this.study(stream, students.value, begun);
+    const newcomers = BegunStudy.newcomers(students.value, steps);
+    const named = await this.names.learn(newcomers);
+    return named.ok ? students : named;
+  }
+
+  /** Записи потока; участников отдаёт polis — он может и молчать. */
+  private async students(
+    stream: StreamAr,
+  ): Promise<Result<readonly StudentAr[], CoreError>> {
+    try {
+      return ok(await this.port.deps.students.findByStream(stream.uuid));
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailable)) throw error;
+      const { service } = error;
+      return CoreErrors.SERVICE_UNAVAILABLE.err({ service });
+    }
   }
 
   /** Записано ли начатое в polis; отказ — полис не прочитан. */
@@ -158,8 +212,8 @@ export class StreamPolisAct {
     source: StreamStepsSource,
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
-    const run = this.polis.perform(this.plan(stream, source));
-    return this.advance(stream, run, uow);
+    const plan = this.plan(stream, source);
+    return this.advance(stream, plan, this.polis.perform(plan), uow);
   }
 
   /** То же, когда решающий шаг уже записан: остаются шаги после него. */
@@ -168,19 +222,22 @@ export class StreamPolisAct {
     source: StreamStepsSource,
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
-    const run = this.polis.resume(this.plan(stream, source));
-    return this.advance(stream, run, uow);
+    const plan = this.plan(stream, source);
+    return this.advance(stream, plan, this.polis.resume(plan), uow);
   }
 
   /** Шаги пройдены — записывается школьная половина. */
   private async advance(
     stream: StreamAr,
+    { steps }: StreamPolisPlan,
     run: Promise<StepsOutcome>,
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
     const outcome = await run;
     if (outcome.kind !== 'done') return outcome;
-    const finished = await this.finish(stream, uow);
+    const skipped = outcome.skipped?.flatMap((it) => it.steps) ?? [];
+    const done = steps.filter((it) => !skipped.includes(it));
+    const finished = await this.finish(stream, done, uow);
     if (finished.ok) return outcome;
     return { kind: 'unfinished', error: finished.error };
   }
@@ -251,7 +308,11 @@ export class StreamPolisAct {
         if (UnknownRefusal.is(outcome.error)) {
           return StreamErrors.POLIS_SILENT.err();
         }
-        if (outcome.isDecided) return err(this.polis.failed(outcome, meta));
+        if (outcome.isDecided) {
+          // Действие уже состоялось, остальное дошлёт разбор
+          this.polis.failed(outcome, meta);
+          return StreamErrors.POLIS_SILENT.err();
+        }
         const cancelled = await this.cancel(stream);
         // Поток тем временем изменился: снимет «начато» разбор, он и расскажет
         if (!cancelled.ok) return StreamErrors.POLIS_SILENT.err();
@@ -260,34 +321,38 @@ export class StreamPolisAct {
     }
   }
 
-  /** Школьная половина; не записалась — «начато» остаётся разбору. */
+  /**
+   * Школьная половина; `done` — шаги, которые polis принял. Не записалась —
+   * «начато» остаётся разбору.
+   */
   private async finish(
     stream: StreamAr,
+    done: readonly StreamPolisStep[],
     uow: UnitOfWork,
   ): Promise<Result<void, DomainError>> {
     const { deps } = this.port;
     const gate = new StreamGate(deps);
-    try {
-      const seen = await gate.marks(stream.uuid);
-      const students =
-        stream.begun()?.action === 'activate'
-          ? await deps.students.findByStream(stream.uuid)
-          : [];
-      return await gate.change({ stream, seen }, uow, () => {
-        const changed = new StreamFinishDcs(stream, students).finish(
+    const begun = stream.begun();
+    const seen = await gate.marks(stream.uuid);
+    const students =
+      begun?.action === 'activate' ? await this.students(stream) : ok([]);
+    if (!students.ok) return students;
+    return gate.change({ stream, seen }, uow, () => {
+      const changed = new Set(
+        new StreamFinishDcs(stream, students.value).finish(
           this.removeAt(stream),
-        );
-        // Студенты раньше потока: сбой посреди записи оставит его начатым, и
-        // разбор допишет остальных
-        for (const student of changed) uow.register(student, deps.students);
-        uow.register(stream, deps.streams);
-        return ok();
-      });
-    } catch (error) {
-      if (!(error instanceof ServiceUnavailable)) throw error;
-      const { service } = error;
-      return CoreErrors.SERVICE_UNAVAILABLE.err({ service });
-    }
+        ),
+      );
+      const at = begun?.at ?? this.polis.now();
+      for (const it of BegunStudy.link(students.value, done, at)) {
+        changed.add(it);
+      }
+      // Студенты раньше потока: сбой посреди записи оставит его начатым, и
+      // разбор допишет остальных
+      for (const student of changed) uow.register(student, deps.students);
+      uow.register(stream, deps.streams);
+      return ok();
+    });
   }
 
   /**
@@ -305,12 +370,25 @@ export class StreamPolisAct {
     const number = stream.number() ?? 0;
     const name = new StreamPolisName(namePrefix, moduleTitle, number).text();
     const ids = this.ids(stream);
-    const plan = new StreamPolisActs({ ids, name, students, organizers }).of(
-      stream,
-    );
+    const acts = new StreamPolisActs({ ids, name, students, organizers });
+    const plan = acts.of(stream);
+    const begun = stream.begun();
+    if (plan !== undefined && begun?.action === 'activate') {
+      const study = this.study(stream, students, begun);
+      return { ...plan, steps: [...plan.steps, ...study] };
+    }
     if (plan !== undefined) return plan;
     // Недостижимо: шаги делают только у начатого потока
     throw new Error(`Поток ${stream.uuid}: ничего не начато`);
+  }
+
+  private study(
+    stream: StreamAr,
+    students: readonly StudentAr[],
+    begun: { readonly by: string; readonly at: Timestamp },
+  ): readonly StreamPolisStep[] {
+    const source = { ids: this.ids(stream), names: this.names.all() };
+    return new BegunStudy(source).ofLaunch(stream, students, begun);
   }
 
   private ids(stream: StreamAr): DerivedPolisIds {
