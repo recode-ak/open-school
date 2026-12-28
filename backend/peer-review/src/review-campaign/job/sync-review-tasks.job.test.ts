@@ -5,6 +5,7 @@ import {
   SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review';
 import { AppTasksFake, TaskTurnsFake } from '@o-scl/domain/projects/testing';
+import { CoreErrors } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { expectOk, testAppContext } from 'dmg-core/testing';
 import { polisOf, reviewDeps } from '../../peer-review.fixture';
@@ -180,6 +181,17 @@ describe('SyncReviewTasksJob', () => {
 
     expect(polis.opened()).toEqual([]);
     expect(lines('info')).toEqual(['Сверка задач: открыто 0, закрыто 1']);
+  });
+
+  it('отказал один вид — другой сведён', async () => {
+    campaigns.seed(live);
+    polis.refuse(CoreErrors.SERVER_INTERNAL.make(), mentorReview);
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+
+    expect(polis.opened()).toMatchObject([
+      { kind: subjectReviews, personIds: [IDS.alice] },
+    ]);
   });
 
   it('polis молчит — оба вида не прошли, в журнале ошибки', async () => {

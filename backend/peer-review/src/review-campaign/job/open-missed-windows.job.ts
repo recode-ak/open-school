@@ -115,6 +115,7 @@ export class OpenMissedWindowsJob extends JobFromDef<
         this.call(GetStreamMembersUcDef, { streamId }, this.caller, trace),
       openTask: (task) => this.call(OpenAppTaskUcDef, task, this.caller, trace),
       now: () => this.now(),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
     });
   }
 

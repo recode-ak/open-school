@@ -17,8 +17,9 @@ import { ReviewCampaignEvents } from '../review-campaign.events';
  * и выход без кампании. Реакции идут не дожидаясь друг друга: запись ухода в
  * прочитанном составе уже не «ушёл» (повторная запись в наборе или возврат
  * ментором обогнали создание) — окна нет, успех без записи; так закрыта гонка
- * с `closeLeftCampaign`. Сначала две задачи в polis, потом окно: он молчит —
- * окна нет, его откроет `openMissedWindows`; поток уже завершён — не будет.
+ * с `closeLeftCampaign`. Сначала две задачи в polis, потом окно: первую он не
+ * взял — окна нет, его откроет `openMissedWindows`; не взял вторую — окно есть,
+ * задачу добавит `syncReviewTasks`; поток уже завершён — окна не будет.
  */
 export const CreateStudentCampaignErDef = EventReactionDef.define({
   name: 'createStudentCampaign',

@@ -441,6 +441,19 @@ describe('CreateStudentCampaignEr — дела об отзывах в polis', ()
     expect(ctx.published).toEqual([]);
   });
 
+  it('polis взял дело ментора, а дело студента нет — окно есть, в журнале ошибка', async () => {
+    const { SERVER_INTERNAL } = CoreErrors;
+    polis.refuse(SERVER_INTERNAL.make(), 'peer-review.subjectReviews');
+
+    expectOk(await makeEr().handle(completed()));
+
+    expect(stored()).toHaveLength(1);
+    expect(polis.opened()).toMatchObject([{ personIds: [MENTOR] }]);
+    expect(ctx.logs).toMatchObject([
+      { level: 'error', meta: { code: SERVER_INTERNAL.code } },
+    ]);
+  });
+
   it('поток уже завершён — окна не будет: Ok, в журнале предупреждение', async () => {
     polis.refuse(PolisErrors.CLOSED.make());
 

@@ -3,6 +3,7 @@ import {
   OpenMissedWindowsJobDef,
   PeerReviewModuleDef,
   ReviewCampaignEvents,
+  SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review';
 import { PolisErrors } from '@o-scl/domain/polis/contract';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
@@ -30,6 +31,7 @@ import { CreateStudentCampaignEr } from '../er/create-student-campaign.er';
 import { campaign, DAY, IDS, T0 } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { OpenMissedWindowsJob } from './open-missed-windows.job';
+import { SyncReviewTasksJob } from './sync-review-tasks.job';
 
 // Окна, которых реакция не открыла. Кто закончил после границы, решает поток
 // (`listStudyEndings`), какие окна пропущены — `MissedWindowsDqs`, что в окне —
@@ -310,5 +312,66 @@ describe('OpenMissedWindowsJob: polis молчит', () => {
       { level: 'warn', meta: { subjectId: alice } },
       { level: 'warn', meta: { subjectId: bob } },
     ]);
+  });
+});
+
+// Дела у окна два. polis взял первое и отказал во втором — окно всё равно есть:
+// без окна сверка закрывала бы первое дело, а этот прогон заводил бы его снова.
+describe('OpenMissedWindowsJob: polis взял одно дело из двух', () => {
+  const HOUR = 60 * 60 * 1000;
+  const subjectReviews = 'peer-review.subjectReviews';
+  const SILENCE = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+
+  /** Сутки: каждый час — оба задания модуля. */
+  const day = async () => {
+    for (let hour = 0; hour < 24; hour++) {
+      ctx = testAppContext({ at: AT + hour * HOUR });
+      const hourly = deps();
+      await run(new OpenMissedWindowsJob(hourly, PeerReviewModuleDef));
+      const sync = new SyncReviewTasksJob(hourly, PeerReviewModuleDef);
+      await sync.handle(Trace.forJob(SyncReviewTasksJobDef));
+    }
+  };
+
+  it.each([
+    ['отказал', CoreErrors.SERVER_INTERNAL.make(), 'error'],
+    ['промолчал', SILENCE, 'warn'],
+    ['закрыт', PolisErrors.CLOSED.make(), 'error'],
+  ])('на втором %s — окно есть, в журнале строка', async (_, error, level) => {
+    endings = [done(alice)];
+    polis.refuse(error, subjectReviews);
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+    expect(campaigns.saved).toHaveLength(1);
+    expect(ctx.logs).toMatchObject([
+      {
+        level,
+        message: 'Окно открыто, а одно дело polis не взял — добавит сверка',
+        meta: { kind: subjectReviews, code: error.code },
+      },
+    ]);
+  });
+
+  it('отказывает сутки — окно и дело одни; починили — второе дело с мига окна', async () => {
+    endings = [done(alice)];
+    polis.refuse(CoreErrors.SERVER_INTERNAL.make(), subjectReviews);
+
+    await day();
+
+    expect(campaigns.saved).toHaveLength(1);
+    expect(polis.tasks).toMatchObject([
+      { kind: 'peer-review.mentorReview', personIds: [mentor], since: AT },
+    ]);
+    expect(polis.opened()).toHaveLength(1);
+
+    polis.recover();
+    await day();
+
+    expect(polis.opened()).toMatchObject([
+      { kind: 'peer-review.mentorReview', since: AT },
+      { kind: subjectReviews, personIds: [alice], since: AT },
+    ]);
+    expect(polis.tasks).toHaveLength(2);
   });
 });

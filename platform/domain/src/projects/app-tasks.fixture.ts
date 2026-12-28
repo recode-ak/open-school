@@ -25,7 +25,7 @@ export class AppTasksFake {
   /** Что школа меняла в polis, по порядку; чтения не в счёт. */
   readonly written: AppTaskCall[] = [];
 
-  private refusal: DomainError | undefined;
+  private refusal: { error: DomainError; kind?: string } | undefined;
 
   readonly facade = new StubFacade(ProjectsModuleDef)
     .answer(OpenAppTaskUcDef, (input) =>
@@ -75,7 +75,7 @@ export class AppTasksFake {
     )
     .answer(GetTaskUcDef, ({ taskId }) => {
       const task = this.tasks.find((t) => t.taskId === taskId);
-      if (!task && !this.refusal) {
+      if (!task && !this.refused()) {
         return err(TaskErrors.NOT_FOUND.make({ taskId })) as never;
       }
       return this.reply(() => this.detail(task as FakeAppTask));
@@ -102,9 +102,9 @@ export class AppTasksFake {
     );
   }
 
-  /** Отказывает во всём одной ошибкой. */
-  refuse(error: DomainError): this {
-    this.refusal = error;
+  /** Отказывает одной ошибкой во всём; с `kind` — только в записи этого вида. */
+  refuse(error: DomainError, kind?: string): this {
+    this.refusal = { error, ...(kind !== undefined && { kind }) };
     return this;
   }
 
@@ -158,14 +158,26 @@ export class AppTasksFake {
     return added;
   }
 
-  private write(name: string, input: unknown, apply: () => unknown): never {
-    if (!this.refusal) this.written.push([name, input]);
-    return this.reply(apply);
+  private write(
+    name: string,
+    input: { kind: string },
+    apply: () => unknown,
+  ): never {
+    const refused = this.refused(input.kind);
+    if (!refused) this.written.push([name, input]);
+    return this.reply(apply, refused);
+  }
+
+  /** Чем откажет: чтению — без вида. */
+  private refused(kind?: string): DomainError | undefined {
+    const { refusal } = this;
+    const isHit = refusal?.kind === undefined || refusal.kind === kind;
+    return isHit ? refusal?.error : undefined;
   }
 
   // Операциям школы нужна не вся карточка polis, поэтому ответ собран по делу
-  private reply(value: () => unknown): never {
-    return (this.refusal ? err(this.refusal) : ok(value())) as never;
+  private reply(value: () => unknown, refused = this.refused()): never {
+    return (refused ? err(refused) : ok(value())) as never;
   }
 
   private detail(task: FakeAppTask) {

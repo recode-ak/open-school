@@ -54,6 +54,7 @@ export class CreateStudentCampaignEr extends ReactionFromDef<
         this.call(GetStreamMembersUcDef, { streamId }, caller, trace),
       openTask: (task) => this.call(OpenAppTaskUcDef, task, caller, trace),
       now: () => this.now(),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
     });
     const ending = this.endingOf(event);
     const res = await window.open(ending, uow);
