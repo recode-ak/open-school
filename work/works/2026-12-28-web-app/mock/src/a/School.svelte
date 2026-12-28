@@ -1,9 +1,9 @@
 <script lang="ts">
-  /** Школа: курсы, люди, своя страница. */
+  /** Школа: модули курса, люди, своя страница. */
   import type { ModuleInfo, Person } from '../../data/mock.types.ts';
   import { hrefTo } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
-  import { openSignOf, signText } from '../shared/stream.ts';
+  import { signOf, signText } from '../shared/stream.ts';
   import { dayTitle } from '../shared/time.ts';
   import { lessons, projects } from '../shared/words.ts';
 
@@ -37,7 +37,7 @@
     const mine = school
       .recordsOf(person.id)
       .find((record) => school.moduleOf(record) === module);
-    if (mine) return signText(openSignOf(mine), school.now, person.timeZone);
+    if (mine) return signText(signOf(mine), school.now, person.timeZone);
     const next = school.streams.find(
       ({ moduleId, status }) => moduleId === module.id && status === 'enrolling',
     );
@@ -69,7 +69,7 @@
 
   <div class="mt-9 space-y-11 lg:mt-16 lg:space-y-16">
     <section class="group-of" aria-labelledby="courses">
-      <h2 id="courses">Курсы</h2>
+      <h2 id="courses">Fullstack JS</h2>
       <ul>
         {#each school.modules as module (module.id)}
           {@render row(

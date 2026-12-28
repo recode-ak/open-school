@@ -143,7 +143,7 @@
     </p>
     <div class="a-action">
       <Action class="max-lg:w-full" href={hrefTo({ screen: 'progress' })}>
-        Мой ход
+        Мой прогресс
       </Action>
     </div>
   {/if}
@@ -188,7 +188,7 @@
       <button type="button" class="a-quiet" onclick={() => router.openProgram()}>
         Вся программа
       </button>
-      <a class="a-quiet" href={hrefTo({ screen: 'progress' })}>Мой ход</a>
+      <a class="a-quiet" href={hrefTo({ screen: 'progress' })}>Мой прогресс</a>
       {#if study.kind !== 'in-session'}
         <a class="a-quiet" href={hrefTo({ screen: 'pause' })}>
           {study.kind === 'paused' ? 'Продлить паузу' : 'Взять паузу'}

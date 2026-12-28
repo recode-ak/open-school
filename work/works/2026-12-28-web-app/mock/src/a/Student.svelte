@@ -3,7 +3,7 @@
   import type { Person, StudentRecord } from '../../data/mock.types.ts';
   import { hrefTo } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
-  import { openSignOf, signOf, signText } from '../shared/stream.ts';
+  import { signOf, signText } from '../shared/stream.ts';
   import { dayOf, dayTitle } from '../shared/time.ts';
   import Action from './Action.svelte';
   import Back from './Back.svelte';
@@ -33,7 +33,8 @@
   );
   const reminder = $derived(school.reminderOf(record.id));
   const isMentor = $derived(stream.mentorId === viewer.id);
-  const sign = $derived(isMentor ? signOf(record) : openSignOf(record));
+  const isMe = $derived(record.personId === viewer.id);
+  const sign = $derived(signOf(record));
   const day = (at: string) => dayTitle(dayOf(Date.parse(at), viewer.timeZone));
 </script>
 
@@ -57,7 +58,7 @@
       <p class="mt-1 text-lg text-muted">{stream.title}</p>
     </div>
 
-    {#if record.personId !== viewer.id}
+    {#if !isMe}
       <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
         {#if decision && task}
           <Action
@@ -86,7 +87,7 @@
     </figure>
   {/if}
 
-  {#if sign.kind === 'silent' && record.idle}
+  {#if sign.kind === 'silent' && record.idle && (isMentor || isMe)}
     <section class="mt-10 lg:mt-16" aria-labelledby="terms">
       <h2 id="terms" class="text-2xl font-semibold tracking-tight">Сроки</h2>
       <dl class="a-facts mt-2">
@@ -95,19 +96,19 @@
             <dt>Школа напомнила</dt>
             <dd>
               {day(record.idle.studentToldAt)}
-              <span class="text-muted">
-                {student?.name} видит задачу «Учёба стоит»
-              </span>
+              {#if isMentor}
+                <span class="text-muted">
+                  {student?.name} видит задачу «Учёба стоит»
+                </span>
+              {/if}
             </dd>
           </div>
         {/if}
         <div>
-          <dt>Запись закроется</dt>
+          <dt>Запись «перестал учиться»</dt>
           <dd>
             {dayTitle(record.idle.lapsesOn)}
-            <span class="text-muted">
-              Не будет занятий — школа сама запишет «перестал учиться»
-            </span>
+            <span class="text-muted">Школа сделает её сама, если занятий не будет</span>
           </dd>
         </div>
         {#if reminder !== undefined}
@@ -121,7 +122,7 @@
   {/if}
 
   <section class="mt-10 lg:mt-16" aria-labelledby="way">
-    <h2 id="way" class="mb-4 text-2xl font-semibold tracking-tight">Ход</h2>
+    <h2 id="way" class="mb-4 text-2xl font-semibold tracking-tight">Прогресс</h2>
     {#if school.partMissing}
       <NotReceived />
     {:else}

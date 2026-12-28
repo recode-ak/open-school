@@ -3,7 +3,7 @@
   import type { Person } from '../../data/mock.types.ts';
   import { hrefTo } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
-  import { openSignOf, signText } from '../shared/stream.ts';
+  import { signOf, signText } from '../shared/stream.ts';
   import Action from './Action.svelte';
   import Back from './Back.svelte';
   import Reviews from './Reviews.svelte';
@@ -96,7 +96,7 @@
                 >{school.streamOf(record).title}</span
               >
               <span class="mt-0.5 block text-lg">
-                {signText(openSignOf(record), school.now, viewer.timeZone)}
+                {signText(signOf(record), school.now, viewer.timeZone)}
               </span>
             </a>
           </li>

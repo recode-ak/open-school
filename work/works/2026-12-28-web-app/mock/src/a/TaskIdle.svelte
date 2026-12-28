@@ -64,10 +64,10 @@
     {/if}
     {#if record.idle}
       <div>
-        <dt>Запись закроется</dt>
+        <dt>Запись «перестал учиться»</dt>
         <dd>
           {dayTitle(record.idle.lapsesOn)}
-          <span class="text-muted">Напоминание этот день не сдвигает</span>
+          <span class="text-muted">Не до учёбы — предложи паузу</span>
         </dd>
       </div>
     {/if}
@@ -83,7 +83,14 @@
     {/if}
     {#if later}
       <fieldset class="w-full lg:w-auto">
-        <legend class="pb-2 text-lg font-semibold">Когда напомнить тебе?</legend>
+        <legend class="text-lg font-semibold">Когда напомнить тебе?</legend>
+        <p class="pt-1 pb-3 text-pretty lg:max-w-2xl">
+          Студенту придёт сообщение, что ты знаешь о простое.
+          {#if record.idle}
+            Запись «перестал учиться» — {dayTitle(record.idle.lapsesOn)}, напоминание
+            её не сдвигает.
+          {/if}
+        </p>
         <div class="flex flex-col gap-2 lg:flex-row">
           {#each terms as { days: count, title } (count)}
             <button

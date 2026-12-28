@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { mockData } from '../../data/mock.ts';
 import type { StudentRecord } from '../../data/mock.types.ts';
-import { headline, openSignOf, signOf, signText, streamGroups } from './stream.ts';
+import { headline, signOf, signText, streamGroups } from './stream.ts';
 
 const zone = 'Asia/Almaty';
 const now = Date.parse(mockData.now);
@@ -40,7 +40,7 @@ test('каждый человек потока стоит в одной груп
   expect(all).toHaveLength(13);
 });
 
-test('у ждущих — задача, у молчащего — своя', () => {
+test('у ждущих — задача, у того, кто без занятий, — своя', () => {
   expect(groups.waiting.map(({ task }) => task?.kind)).toEqual([
     'outcome-due',
     'return-request',
@@ -56,7 +56,7 @@ test('что случилось — словами школы', () => {
   expect(text('ilyas-core')).toBe('Занимается сейчас');
   expect(text('sanzhar-core')).toBe('Программа пройдена, ждёт итога');
   expect(text('timur-core')).toBe('Занятие вчера');
-  expect(text('viktoria-core')).toBe('Без занятий, запись закрыта 18 ноября');
+  expect(text('viktoria-core')).toBe('Запись «перестал учиться» 18 ноября');
   expect(text('damir-core')).toBe('Уход по своему решению 19 ноября');
   expect(text('aidar-syntax')).toBe('Модуль пройден');
 });
@@ -74,17 +74,8 @@ test('занятие в паузе снимает её: человек зани�
 });
 
 test('одна строка о потоке', () => {
-  expect(headline(3, 1)).toBe('Трое ждут тебя, один молчит');
+  expect(headline(3, 1)).toBe('Трое ждут тебя, один без занятий');
   expect(headline(1, 0)).toBe('Один ждёт тебя');
-  expect(headline(0, 2)).toBe('Двое молчат');
+  expect(headline(0, 2)).toBe('Двое без занятий');
   expect(headline(0, 0)).toBe('Никто не пропал');
-});
-
-test('всем, кроме ментора, — без сравнений и счёта пропущенных дней', () => {
-  const open = (id: string) =>
-    signText(openSignOf(recordOf(id)), Date.parse(mockData.now), mockData.schoolTimeZone);
-  expect(open('erlan-core')).toBe('Занятие 5 декабря');
-  expect(open('kamila-core')).toStartWith('Занятие');
-  expect(open('marina-core')).toBe('Пауза по 21 декабря');
-  expect(open('viktoria-core')).toBe('Без занятий, запись закрыта 18 ноября');
 });

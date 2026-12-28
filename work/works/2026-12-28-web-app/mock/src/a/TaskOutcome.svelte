@@ -76,7 +76,9 @@
   <Confirm
     bind:open
     title="Поставить итог «{outcomeTitles[asked]}»?"
-    description="{name} сразу получит сообщение об итоге."
+    description="{name} сразу получит сообщение об итоге.{asked === 'not_advanced'
+      ? ' Дальше — после повторного прохождения модуля.'
+      : ''}"
     action="Поставить итог"
     act={() => school.decide(task, { kind: 'outcome', outcome: asked })}
     {ondone}

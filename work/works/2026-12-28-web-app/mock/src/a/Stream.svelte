@@ -17,7 +17,7 @@
     (
       [
         ['Ждут тебя', groups.waiting],
-        ['Молчат', groups.silent],
+        ['Без занятий', groups.silent],
         ['На паузе', groups.paused],
         ['Занимаются', groups.studying],
         ['С итогом', groups.finished],
@@ -112,7 +112,7 @@
               {#if progress?.current}
                 <span class="block text-muted lg:text-lg">
                   {school.partMissing
-                    ? 'Ход: данные не получены'
+                    ? 'Прогресс: данные не получены'
                     : `Проект ${progress.current.projectNumber} из ${progress.projectsTotal}`}
                 </span>
               {/if}

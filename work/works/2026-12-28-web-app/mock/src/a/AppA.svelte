@@ -91,6 +91,8 @@
       <Later title="Такого человека нет" />
     {:else if route.screen === 'users'}
       <Later title="Страница в users" back={{ screen: 'now' }} />
+    {:else if route.screen === 'leave'}
+      <Later title="Покинуть учёбу" back={{ screen: 'tasks' }} />
     {:else if opened && route.screen === 'student'}
       <Student viewer={person} record={opened} />
     {:else if about && route.screen === 'person'}
