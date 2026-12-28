@@ -18,7 +18,7 @@ export const StreamDaySummaryView = NotificationPresenter.for(
       `📊 Поток «${data.streamTitle}» — итог дня, ${LocalZone.longDay(data.day)}`,
       data.studied === 0
         ? 'Сегодня никто не занимался.'
-        : `${StreamDaySummaryLines.studied(data.studied)} из ${data.total}:`,
+        : `Занимались: ${data.studied} из ${data.total}`,
       ...data.today.map(({ name, work }) =>
         StreamDaySummaryLines.row(name, StreamDaySummaryLines.work(work)),
       ),
@@ -28,7 +28,7 @@ export const StreamDaySummaryView = NotificationPresenter.for(
     if (first === undefined && data.yesterdayRest > 0) {
       lines.push(
         '',
-        `О вчерашнем не поместилось строк: ${data.yesterdayRest}.`,
+        `Вчерашнее — ещё у ${data.yesterdayRest}, в список не поместилось.`,
       );
     }
     if (first !== undefined) {
@@ -51,12 +51,6 @@ export const StreamDaySummaryView = NotificationPresenter.for(
 /** Строки сводки ментору. */
 class StreamDaySummaryLines {
   private constructor() {}
-
-  /** «Занимались 3», «Занимался 21». */
-  static studied(count: number): string {
-    const one = new Intl.PluralRules('ru-RU').select(count) === 'one';
-    return `${one ? 'Занимался' : 'Занимались'} ${count}`;
-  }
 
   static row(name: string | undefined, text: string): string {
     return `• ${RowLabel.fit(name ?? 'Студент')} — ${text}`;

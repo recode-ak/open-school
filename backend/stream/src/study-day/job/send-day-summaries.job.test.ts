@@ -3,8 +3,9 @@ import {
   SendDaySummariesJobDef,
   StreamModuleDef,
   type StudentState,
+  StudyDayAr,
 } from '@o-scl/domain/stream';
-import { ServiceUnavailable, Trace } from 'dmg-core/app';
+import { JobSchedulePlanner, ServiceUnavailable, Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
 import {
   closedSession,
@@ -81,6 +82,20 @@ beforeEach(() => {
 });
 
 describe('SendDaySummariesJob — когда', () => {
+  it('расписание: школа поднялась в любую минуту — прогоны в 22:00, 22:10, 22:20', () => {
+    const planner = new JobSchedulePlanner();
+    const next = (after: number) =>
+      planner.nextRunAfter(SendDaySummariesJobDef.schedule, after);
+
+    const first = next(TEN - 6 * MINUTE - 17_000);
+
+    expect([first, next(first), next(next(first))]).toEqual([
+      TEN,
+      TEN + 10 * MINUTE,
+      TEN + 20 * MINUTE,
+    ]);
+  });
+
   it('21:59 — рано: ничего не читает и не шлёт; 22:00 — сводка ушла', async () => {
     let asked = 0;
     const findAll = env.streams.findAll;
@@ -235,6 +250,16 @@ describe('SendDaySummariesJob — кому', () => {
     });
   });
 
+  it('поток завершён сегодня — ни ментору, ни занимавшемуся', async () => {
+    env.seedStreams(
+      streamOf('completed', { title: 'Основы JS', completedAt: NOON }),
+    );
+
+    await runAt(TEN);
+
+    expect(env.ctx.published).toEqual([]);
+  });
+
   it('у ментора два потока — два сообщения; набираемый и завершённый — ни одного', async () => {
     env.seedStreams(
       streamOf('active', { uuid: OTHER_STREAM }),
@@ -245,6 +270,62 @@ describe('SendDaySummariesJob — кому', () => {
     await runAt(TEN);
 
     expect(toMentor().sort()).toEqual([STREAM, OTHER_STREAM].sort());
+  });
+});
+
+describe('SendDaySummariesJob — день заведён, а сводка не ушла', () => {
+  const seedDay = (day: string) => {
+    const uuid = StudyDayId.of(STREAM, day);
+    const created = expectOk(
+      StudyDayAr.create({ uuid, streamId: STREAM, day }, NOON),
+    );
+    env.studyDays.seed(created.snapshot());
+  };
+
+  it('сегодняшняя уходит', async () => {
+    seedDay('2026-12-29');
+
+    await runAt(TEN);
+
+    expect(toStudents()).toEqual([user(1)]);
+    expect(toMentor()).toEqual([STREAM]);
+  });
+
+  it('вчерашний день без сводки — рассказан целиком', async () => {
+    seedDay('2026-12-28');
+    env.seedStudents(student(1, { steps: [step(STEP_1, NOON - DAY)] }));
+
+    await runAt(TEN);
+
+    expect(env.ctx.published.at(-1)?.payload).toMatchObject({
+      students: [{ userId: user(1), yesterday: { part: 'whole', steps: 1 } }],
+    });
+  });
+});
+
+describe('SendDaySummariesJob — студент в двух потоках', () => {
+  it('две сводки, у каждой название своего потока', async () => {
+    env.seedStreams(
+      streamOf('active', { uuid: OTHER_STREAM, title: 'Node.js' }),
+    );
+    env.seedStudents(
+      student(3, {
+        userId: user(1),
+        streamId: OTHER_STREAM,
+        steps: [step(STEP_2, NOON)],
+      }),
+    );
+
+    await runAt(TEN);
+
+    const mine = env.ctx.published
+      .filter((e) => e.name === TO_STUDENT)
+      .map((e) => e.payload as { userId: string; streamTitle: string });
+    expect(mine.map((it) => it.userId)).toEqual([user(1), user(1)]);
+    expect(mine.map((it) => it.streamTitle).sort()).toEqual([
+      'Node.js',
+      'Основы JS',
+    ]);
   });
 });
 

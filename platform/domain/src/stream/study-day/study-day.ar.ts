@@ -73,13 +73,20 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
       draft.summarySentAt = at;
       const { streamId, day } = this.state;
       const place = { studyDayId: this.uuid, streamId, day };
+      const { streamTitle } = summary;
       for (const student of summary.students) {
-        emit(StudyDayEvents.studentSummaryDue.make({ ...place, ...student }));
+        emit(
+          StudyDayEvents.studentSummaryDue.make({
+            ...place,
+            streamTitle,
+            ...student,
+          }),
+        );
       }
       emit(
         StudyDayEvents.streamSummaryDue.make({
           ...place,
-          streamTitle: summary.streamTitle,
+          streamTitle,
           mentorId: summary.mentorId,
           total: summary.total,
           // Среднее — только самому студенту: ментору сводка не сравнивает

@@ -12,6 +12,7 @@ const STREAM = '00000000-0000-4000-8000-0000000b0001';
 const payload = {
   studyDayId: '00000000-0000-4000-8000-0000000d0001',
   streamId: STREAM,
+  streamTitle: 'Основы JS',
   studentId: '00000000-0000-4000-8000-0000000e1001',
   userId: '00000000-0000-4000-8000-0000000a0003',
   day: '2026-12-29',
@@ -40,6 +41,7 @@ describe('daySummary — код', () => {
     expect(await load({ work, average: 9, yesterday })).toEqual({
       ok: true,
       value: {
+        streamTitle: 'Основы JS',
         day: '2026-12-29',
         work: {
           steps: 14,
@@ -59,13 +61,16 @@ describe('daySummary — код', () => {
 
     expect(await load({ yesterday })).toEqual({
       ok: true,
-      value: { day: '2026-12-29', yesterday },
+      value: { streamTitle: 'Основы JS', day: '2026-12-29', yesterday },
     });
   });
 
   test('ссылка — учёба в этом потоке', () => {
-    expect(code.links({ day: payload.day }, payload)).toEqual([
-      StudyHubScreenDef.at({ streamId: STREAM }),
-    ]);
+    expect(
+      code.links(
+        { streamTitle: payload.streamTitle, day: payload.day },
+        payload,
+      ),
+    ).toEqual([StudyHubScreenDef.at({ streamId: STREAM })]);
   });
 });

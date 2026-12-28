@@ -47,7 +47,8 @@ export class DayWorkWords {
   }
 
   /**
-   * «Закончен урок «Массивы», начат «Объекты».»; ни то ни другое — `undefined`.
+   * «Закончен урок «Массивы», начат «Объекты».», «Закончен проект «А», начат
+   * проект «Б».»; ни то ни другое — `undefined`.
    */
   static changed(
     noun: keyof typeof NOUNS,
@@ -65,7 +66,10 @@ export class DayWorkWords {
     }
     const end = clause('Закончен', 'Закончены', finished);
     const start = clause('начат', 'начаты', started);
-    const tail = started.length === 0 ? '' : `, ${start.verb} ${start.list}`;
+    // Урок после урока понятен без слова, начатый проект называем проектом
+    const named = noun === 'проект' ? `${start.noun} ` : '';
+    const tail =
+      started.length === 0 ? '' : `, ${start.verb} ${named}${start.list}`;
     return `${end.verb} ${end.noun} ${end.list}${tail}.`;
   }
 

@@ -5,15 +5,16 @@ import { NotificationPresenter } from 'dmg-ui/chat-ui';
 import { DayWorkWords } from '../shared/day-work-words';
 
 /**
- * «📊 Итог дня» студенту: сколько сделано, что закончено и начато, своё среднее
- * и вчерашнее после прошлой сводки. Строки без данных нет — без «0 шагов» и
+ * «📊 Поток «…» — твой итог дня» студенту: сколько сделано, что закончено и
+ * начато, своё среднее и вчерашнее после прошлой сводки. Поток в шапке — у
+ * человека их может быть два, и сводка на каждый своя. Строки без данных нет — без «0 шагов» и
  * упрёков.
  */
 export const DaySummaryView = NotificationPresenter.for(
   DaySummaryNotificationDef,
-  ({ day, work, average, yesterday }) =>
+  ({ streamTitle, day, work, average, yesterday }) =>
     [
-      `📊 Итог дня, ${LocalZone.longDay(day)}`,
+      `📊 Поток «${streamTitle}» — твой итог дня, ${LocalZone.longDay(day)}`,
       ...(work === undefined ? [] : DaySummaryLines.work(work)),
       ...(average === undefined
         ? []

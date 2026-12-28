@@ -19,8 +19,9 @@ type Note = typeof DaySummaryNotificationDef;
  */
 export class DaySummaryNotificationCode extends NotificationCode<Note> {
   override async load({ payload }: NotificationLoadContext<Note>) {
-    const { day, work, average, yesterday } = payload;
+    const { streamTitle, day, work, average, yesterday } = payload;
     return ok({
+      streamTitle,
       day,
       ...(work === undefined ? {} : { work: DayWorkTitles.clean(work) }),
       ...(average === undefined ? {} : { average }),

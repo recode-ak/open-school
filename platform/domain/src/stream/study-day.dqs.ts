@@ -54,10 +54,7 @@ export class StudyDayDqs {
       stepIds: lessons.flatMap((lesson) => lesson.stepIds),
     }));
     this.students = students.filter(
-      (it) =>
-        it.isMember() &&
-        !it.isUnconfirmed() &&
-        it.outcomeCategory() !== 'abandoned',
+      (it) => !it.isUnconfirmed() && it.outcomeCategory() !== 'abandoned',
     );
   }
 
@@ -213,7 +210,10 @@ export class StudyDayDqs {
     const late = this.effort(student, evening.yesterdayLate);
     if (late === undefined) return undefined;
     const told = this.effort(student, evening.yesterdayBeforeSummary);
-    return { part: told === undefined ? 'late' : 'more', ...late };
+    // «ещё» — только если о шагах вчера уже писали: минуты открытого занятия
+    // досчитываются задним числом и сами по себе ничего не говорят
+    const more = told !== undefined && told.steps > 0;
+    return { part: more ? 'more' : 'late', ...late };
   }
 
   /** Шагов в среднем за день занятий; дней мало или шагов в них нет — `undefined`. */

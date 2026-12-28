@@ -15,6 +15,7 @@ export const StudyDayEvents = EventDef.define('stream.study-day', {
     payload: v.object({
       studyDayId: F.uuid('учебного дня'),
       streamId: F.uuid('потока'),
+      streamTitle: F.string('Название потока'),
       day: F.string('День школы — ГГГГ-ММ-ДД'),
       ...StudentDayVo.entries,
       average: v.optional(

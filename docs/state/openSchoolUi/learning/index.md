@@ -50,7 +50,7 @@
 
 | Узел | Описание | Свойства |
 |---|---|---|
-| [Итог дня](daySummary.md) `daySummary` | Вечером студенту, который занимался, — что он сделал за день и сколько шагов у него обычно. | examples: default, noSteps, project, onlyYesterday |
+| [Итог дня](daySummary.md) `daySummary` | Вечером студенту, который занимался, — что он сделал за день в потоке и сколько шагов у него обычно; потоков два — сообщения два. | examples: default, noSteps, project, onlyYesterday |
 | [Занятие скоро закроется](sessionReminder.md) `sessionReminder` | Студенту напоминают, что занятие закроется через столько-то минут без действий. | examples: at20, at10 |
 | [Занятие закрыто по таймеру](sessionTimedOut.md) `sessionTimedOut` | Студенту сообщают, что занятие закрыто по бездействию, и сколько времени его можно вернуть. | examples: default |
 | [Ментору напомнили о твоей задаче](waitNoticed.md) `waitNoticed` | Человеку, который ждёт решения ментора — по заявке в поток, просьбе вернуться или итогу за пройденную программу, — сообщают, что задача не забыта: бот напомнил ментору, и сколько дней она ждёт, если напоминание не первое. Ответ придёт сюда же; кнопок нет. | examples: enrollmentFirst, returnFirst, outcomeFirst, enrollmentAgain, returnAgain, outcomeAgain, long, noTitle |

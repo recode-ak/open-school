@@ -57,6 +57,18 @@ describe('DayWorkWords.changed', () => {
     );
   });
 
+  test('начатый проект называется проектом, начатый урок — без слова', () => {
+    const projects = (finished: string[], started: string[]) =>
+      DayWorkWords.changed('проект', { finished, started });
+
+    expect(projects(['Основы'], ['Игра'])).toBe(
+      'Закончен проект «Основы», начат проект «Игра».',
+    );
+    expect(projects(['Основы'], ['Игра', 'Поле'])).toBe(
+      'Закончен проект «Основы», начаты проекты «Игра» и «Поле».',
+    );
+  });
+
   test('проекты — той же строкой', () => {
     expect(
       DayWorkWords.changed('проект', { finished: ['Игра'], started: [] }),

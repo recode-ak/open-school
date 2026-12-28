@@ -6,6 +6,7 @@ import {
   DayWorkField,
   YesterdayWorkField,
 } from '../../streams/shared/day-work-data';
+import { StreamTitle } from '../../streams/shared/inactivity-data';
 import { SchoolDayField } from '../../streams/shared/school-day-data';
 import { StudyHubScreenDef } from './study-hub.screen';
 
@@ -15,6 +16,7 @@ const EXAMPLE_PLACE = {
   streamId: '00000000-0000-4000-8000-0000000e0212',
   studentId: '00000000-0000-4000-8000-0000000e0213',
   userId: '00000000-0000-4000-8000-0000000e0214',
+  streamTitle: 'Основы JS',
   day: '2026-12-29',
 };
 
@@ -27,7 +29,11 @@ const example = <const T extends object>(
   label,
   description,
   payload: { ...EXAMPLE_PLACE, ...data },
-  data: { day: EXAMPLE_PLACE.day, ...data },
+  data: {
+    streamTitle: EXAMPLE_PLACE.streamTitle,
+    day: EXAMPLE_PLACE.day,
+    ...data,
+  },
 });
 
 const NO_TITLES = { finished: [], started: [] };
@@ -40,11 +46,12 @@ export const DaySummaryNotificationDef = NotificationDef.define({
   name: 'daySummary',
   label: 'Итог дня',
   description:
-    'Вечером студенту, который занимался, — что он сделал за день и сколько шагов у него обычно.',
+    'Вечером студенту, который занимался, — что он сделал за день в потоке и сколько шагов у него обычно; потоков два — сообщения два.',
   event: StudyDayEvents.studentSummaryDue,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [],
   data: v.object({
+    streamTitle: StreamTitle,
     day: SchoolDayField('День сводки'),
     work: v.optional(DayWorkField),
     average: v.optional(F.int('Своих шагов в среднем за день занятий')),

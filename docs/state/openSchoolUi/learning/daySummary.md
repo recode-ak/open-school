@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/learning/daySummary`
 
-Вечером студенту, который занимался, — что он сделал за день и сколько шагов у него обычно.
+Вечером студенту, который занимался, — что он сделал за день в потоке и сколько шагов у него обычно; потоков два — сообщения два.
 
 Код: `platform/ui/src/learning/my-study/day-summary.notification.ts`, `frontend/learning/logic/src/my-study/day-summary.ncode.ts`, `frontend/learning/chat/src/my-study/day-summary.view.ts`
 
@@ -26,6 +26,7 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
+| `streamTitle` | string | да | Название потока |
 | `day` | string | да | День сводки — ГГГГ-ММ-ДД дня школы |
 | `work` | object (поля — в Def, отпечаток 7967) | нет |  |
 | `average` | integer | нет | Своих шагов в среднем за день занятий |

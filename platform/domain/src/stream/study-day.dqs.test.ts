@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { LocalZone } from '@o-scl/kernel';
-import { testUuid } from 'dmg-core/testing';
+import { expectOk, testUuid } from 'dmg-core/testing';
 import { SchoolDay } from './school-day';
 import { StreamAr } from './stream/stream.ar';
 import { MENTOR, stored as storedStream } from './stream/stream.fixture';
@@ -231,6 +231,20 @@ describe('StudyDayDqs — вчерашний остаток', () => {
     });
   });
 
+  it('вчера до 22:00 только занимался, шагов не было — остаток без «ещё»', () => {
+    // Занятие с 21:05, первое действие в 22:05: писать о шагах было нечего
+    const session = closedSession(
+      TEN - DAY - 55 * MINUTE,
+      TEN - DAY + 5 * MINUTE,
+      'self',
+    );
+    const row = summaryOf([
+      student({ steps: [late], studySessions: [session] }),
+    ]).students[0];
+
+    expect(row?.yesterday).toMatchObject({ part: 'late', steps: 1 });
+  });
+
   it('вчера закончил до 22:00 — о вчерашнем уже сказано', () => {
     expect(yesterdayOf([did(1, NOON - DAY)], true)).toBeUndefined();
   });
@@ -333,6 +347,24 @@ describe('StudyDayDqs — поток', () => {
 
     expect(summary.total).toBe(1);
     expect(summary.students.map((it) => it.userId)).toEqual([user(1)]);
+  });
+
+  it('неподтверждённый polis студент в число учащихся не входит', () => {
+    const begun = expectOk(
+      StudentAr.createBegun(
+        {
+          uuid: record(1),
+          streamId: stream.uuid,
+          userId: user(1),
+          firstStepId: step(1),
+          moduleId: testUuid(501),
+        },
+        testUuid(500),
+        NOON,
+      ),
+    );
+
+    expect(summaryOf([begun, student({}, { n: 2 })]).total).toBe(1);
   });
 
   it('заявка в поток — не студент', () => {

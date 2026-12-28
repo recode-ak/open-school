@@ -79,12 +79,14 @@ describe('StudyDayAr.sendSummary', () => {
     expect(ar.pullEvents()).toEqual([
       StudyDayEvents.studentSummaryDue.make({
         ...place,
+        streamTitle: 'Основы JS',
         ...student(1),
         work,
         average: 9,
       }),
       StudyDayEvents.studentSummaryDue.make({
         ...place,
+        streamTitle: 'Основы JS',
         ...student(2),
         yesterday,
       }),
