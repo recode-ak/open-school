@@ -185,6 +185,14 @@ describe('действие студента и polis', () => {
       expect(stored().begun).toEqual(begun);
     });
 
+    it('polis действие уже записал, а «начато» ещё стоит — не успех', async () => {
+      const begun = { action: 'drop', at: T0, calledAt: T0 } as const;
+      meanwhile(() => ({ ...left(T0), begun }));
+
+      expectErr(await drop(), 'STUDENT_POLIS_SILENT');
+      expect(stored().begun).toEqual(begun);
+    });
+
     it.each([
       ['снял его', {}],
       ['снял, и человек ушёл уже другим нажатием', left(T0 + 1)],
