@@ -252,6 +252,108 @@ describe('SyncStreamReportsJob — запись', () => {
   });
 });
 
+describe('SyncStreamReportsJob — шаг ещё ждёт polis', () => {
+  const OTHER_STUDENT = '00000000-0000-4000-8000-000000000078';
+  /** 30 декабря, 00:00 по школе. */
+  const MIDNIGHT = NIGHT - 5 * MINUTE;
+  const LATE = MIDNIGHT - MINUTE;
+  const FULL = 'Занимались двое. Начато два учебных проекта.';
+  const other = (extra: Partial<StudentState>) =>
+    student({
+      uuid: OTHER_STUDENT,
+      userId: '10000000-0000-4000-8000-000000000078',
+      ...extra,
+    });
+  /** Конец урока, на который polis не ответил: в шагах его пока нет. */
+  const begun = (at: number, extra: Partial<StudentState> = {}) =>
+    other({
+      steps: [issued(STEP_1, NOON - DAY)],
+      begun: { action: 'completeStep', at, calledAt: at, stepId: STEP_1 },
+      ...extra,
+    });
+  const arrived = () => other({ steps: [done(STEP_1, NOON - DAY, LATE)] });
+  /** Вчера не занимался. */
+  const idle = () => student({ steps: [issued(STEP_1, NOON - DAY)] });
+  const written = () => reports.inputs.map(({ text }) => text);
+
+  it('начат в 23:59 — запись ждёт и пишется уже с ним', async () => {
+    env.seedStudents(student(), begun(LATE));
+
+    const waiting = await runAt(NIGHT);
+    expect(waiting).toMatchObject({ processed: 0, failed: 0 });
+    expect(reports.calls).toStrictEqual([]);
+    expect(await dayOf()).toBeUndefined();
+
+    env.seedStudents(student(), arrived());
+    await runAt(NIGHT + 10 * MINUTE);
+
+    expect(written()).toStrictEqual([FULL]);
+    expect(await statusOf()).toBe('sent');
+  });
+
+  it('не дошёл — последний прогон до 5:00 пишет, что есть', async () => {
+    env.seedStudents(student(), begun(LATE));
+
+    await runAt(MIDNIGHT + 4 * HOUR + 40 * MINUTE);
+    expect(reports.calls).toStrictEqual([]);
+
+    await runAt(MIDNIGHT + 4 * HOUR + 50 * MINUTE);
+    expect(written()).toStrictEqual([TEXT]);
+    expect(await statusOf()).toBe('sent');
+
+    env.seedStudents(student(), arrived());
+    await runAt(MIDNIGHT + 5 * HOUR);
+    expect(written()).toStrictEqual([TEXT]);
+  });
+
+  it('кроме него, никто не занимался — ждёт и пишет, когда дошёл, хоть и днём', async () => {
+    env.seedStudents(idle(), begun(LATE));
+
+    await runAt(NIGHT);
+    await runAt(MIDNIGHT + 5 * HOUR);
+    expect(await dayOf()).toBeUndefined();
+
+    env.seedStudents(arrived());
+    await runAt(MIDNIGHT + 10 * HOUR);
+    expect(await statusOf()).toBe('sent');
+  });
+
+  it.each([
+    ['начат после полуночи', begun(MIDNIGHT)],
+    ['начат позавчера', begun(LATE - DAY)],
+    [
+      'начато другое действие',
+      begun(LATE, { begun: { action: 'drop', at: LATE, calledAt: LATE } }),
+    ],
+  ])('%s — запись не ждёт', async (_name, held) => {
+    env.seedStudents(student(), held);
+
+    await runAt(NIGHT);
+
+    expect(written()).toStrictEqual([TEXT]);
+  });
+
+  it('другой поток не ждёт', async () => {
+    env.seedStreams(streamOf('active', { uuid: OTHER_STREAM, title: 'CSS' }));
+    env.seedStudents(
+      begun(LATE),
+      student({
+        uuid: '00000000-0000-4000-8000-000000000077',
+        userId: '10000000-0000-4000-8000-000000000077',
+        streamId: OTHER_STREAM,
+      }),
+    );
+
+    await runAt(NIGHT);
+
+    expect(await dayOf()).toBeUndefined();
+    const day = await env.studyDays.findById(
+      StudyDayId.of(OTHER_STREAM, YESTERDAY),
+    );
+    expect(day?.reportStatus()).toBe('sent');
+  });
+});
+
 describe('SyncStreamReportsJob — сбой чтения', () => {
   /** Вчера записано и просят стереть; сегодня — снова занимались. */
   const asked = async () => {

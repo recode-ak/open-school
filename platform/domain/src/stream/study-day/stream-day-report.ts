@@ -1,4 +1,11 @@
-import type { StudentWork } from './study-day.types';
+import type { Timestamp } from 'dmg-core';
+import type { SchoolDay } from '../school-day';
+import { MINUTE_MS } from '../student/student.types';
+import {
+  REPORT_DEADLINE_HOUR,
+  REPORT_INTERVAL_MINUTES,
+} from './study-day.const';
+import type { DaySpan, StudentWork } from './study-day.types';
 
 /** Числа словами до десяти: «три урока». Дальше — цифрами. */
 const COUNT_WORDS = [
@@ -48,6 +55,15 @@ const PEOPLE: Forms = ['человек', 'человека', 'человек'];
  * @see ./stream-day-report.test.ts
  */
 export class StreamDayReport {
+  /**
+   * Успеет ли записать день и следующий прогон: в 5:00 polis уже собирает свой
+   * итог, поэтому последний прогон до этого часа пишет, что есть.
+   */
+  static canWait(day: DaySpan, at: Timestamp, school: SchoolDay): boolean {
+    const deadline = school.hourOf(school.dayOf(day.to), REPORT_DEADLINE_HOUR);
+    return at + REPORT_INTERVAL_MINUTES * MINUTE_MS < deadline;
+  }
+
   /** Слова о дне; никто не занимался — `undefined`: записи нет. */
   static of(students: readonly StudentWork[]): string | undefined {
     if (students.length === 0) return undefined;
