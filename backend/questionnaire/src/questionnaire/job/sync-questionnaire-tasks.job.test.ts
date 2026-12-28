@@ -1,13 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import {
-  QUESTIONNAIRE_TASK_KINDS,
   QuestionnaireModuleDef,
   SyncQuestionnaireTasksJobDef,
 } from '@o-scl/domain/questionnaire/contract';
-import { SyncTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
-import { CoreErrors, ok } from 'dmg-core';
-import { ModuleFacades, Trace } from 'dmg-core/app';
-import { expectOk, StubFacade } from 'dmg-core/testing';
+import { Trace } from 'dmg-core/app';
+import { expectOk } from 'dmg-core/testing';
 import {
   COURSE,
   HOUR,
@@ -17,136 +14,117 @@ import {
   OTHER_USER,
   QUESTIONNAIRE,
   RESPONDENT,
+  SCHOOL_POLIS,
   state,
   T0,
 } from '../uc/questionnaire-uc.fixture';
 import { SyncQuestionnaireTasksJob } from './sync-questionnaire-tasks.job';
 
-// Задание собирает обычные анкеты в работе и зовёт `syncTasks` один раз для
-// вида «Завершить анкету» от системы задания: у каждой задачи свой исполнитель —
-// респондент. Ветки сверки держит polis; правило курса в `refs` — тесты
-// реакции `openQuestionnaireTask` (общий конверт задачи).
+// Сверка дел анкет с polis: полный тихий список по правилу «что ждёт» —
+// `QuestionnaireCompleteTask`, оно же у команд; само правило — в домене.
 
-const STARTED_EARLIER = T0 - 48 * HOUR;
+const KIND = 'questionnaire.complete';
+const EARLIER = T0 - 48 * HOUR;
 
 let env: ReturnType<typeof makeEnv>;
-let tasks: StubFacade<typeof TaskModuleDef>;
-
 beforeEach(() => {
   env = makeEnv();
-  tasks = new StubFacade(TaskModuleDef).answer(SyncTasksUcDef, () =>
-    ok({ opened: 0, closed: 0 }),
-  );
 });
 
 const run = async () =>
   expectOk(
     await new SyncQuestionnaireTasksJob(
-      { ...env.deps, facades: new ModuleFacades([tasks]) },
+      env.deps,
       QuestionnaireModuleDef,
     ).handle(Trace.forJob(SyncQuestionnaireTasksJobDef)),
   );
-
-const inputs = () =>
-  tasks.received.map(({ def, input }) => [def.name, input] as const);
+const lines = (level: string) =>
+  env.ctx.logs.flatMap((l) =>
+    l.level === level && l.source === 'syncQuestionnaireTasks'
+      ? [l.message]
+      : [],
+  );
 
 describe('SyncQuestionnaireTasksJob', () => {
-  it('две обычные анкеты в работе — один вызов syncTasks от системы, у каждой задачи свой респондент', async () => {
+  it('все начатые обычные анкеты — одним тихим списком, под очередью', async () => {
     env.seed(
       state('in_progress'),
       state('in_progress', {
         uuid: OTHER_QUESTIONNAIRE,
         respondentId: OTHER_USER,
         ownerInfo: {},
-        createdAt: STARTED_EARLIER,
+        createdAt: EARLIER,
         updatedAt: T0,
+      }),
+      state('completed', {
+        uuid: '00000000-0000-4000-8000-000000000044',
+        completedAt: T0,
+      }),
+      likertState('in_progress', {
+        uuid: '00000000-0000-4000-8000-000000000045',
       }),
     );
 
-    const report = await run();
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
 
-    expect(report).toEqual({ processed: 1, failed: 0 });
-    expect(inputs()).toEqual([
+    const row = { text: 'Закончить анкету', polisId: SCHOOL_POLIS };
+    expect(env.polis.written).toEqual([
       [
-        'syncTasks',
+        'syncAppTasks',
         {
-          kind: QUESTIONNAIRE_TASK_KINDS.complete,
+          kind: KIND,
           items: [
             {
+              ...row,
               key: QUESTIONNAIRE,
               refs: { questionnaireId: QUESTIONNAIRE, courseId: COURSE },
-              executorIds: [RESPONDENT],
+              personIds: [RESPONDENT],
               since: T0,
             },
             {
+              ...row,
               key: OTHER_QUESTIONNAIRE,
               refs: { questionnaireId: OTHER_QUESTIONNAIRE },
-              executorIds: [OTHER_USER],
-              since: STARTED_EARLIER,
+              personIds: [OTHER_USER],
+              since: EARLIER,
             },
           ],
+          quiet: true,
         },
       ],
     ]);
-    expect(tasks.received[0]?.caller.kind).toBe('system');
+    expect(env.taskTurns.taken).toEqual(['tasks']);
+    expect(lines('info')).toEqual(['Сверка задач: открыто 2, закрыто 0']);
   });
 
-  it('завершённая, прерванная и likert-анкета — не задачи', async () => {
-    env.seed(
-      state('completed', { completedAt: T0 }),
-      state('abandoned', { uuid: OTHER_QUESTIONNAIRE }),
-      likertState('in_progress', {
-        uuid: '00000000-0000-4000-8000-000000000044',
-      }),
-    );
+  it('анкет нет — пустой список: лишнее закрыто; второй раз молча', async () => {
+    env.polis.seed({ kind: KIND, key: QUESTIONNAIRE, personIds: [RESPONDENT] });
+
+    await run();
+    await run();
+
+    expect(env.polis.opened()).toEqual([]);
+    expect(lines('info')).toEqual(['Сверка задач: открыто 0, закрыто 1']);
+  });
+
+  it('у открытого дела другой миг — закрыто и открыто заново', async () => {
+    env.seed(state('in_progress'));
+    env.polis.seed({
+      ...{ kind: KIND, key: QUESTIONNAIRE, personIds: [RESPONDENT] },
+      since: EARLIER,
+    });
 
     await run();
 
-    expect(inputs()).toEqual([
-      ['syncTasks', { kind: QUESTIONNAIRE_TASK_KINDS.complete, items: [] }],
+    expect(env.polis.opened()).toEqual([
+      expect.objectContaining({ key: QUESTIONNAIRE, since: T0 }),
     ]);
   });
 
-  it('анкет в работе нет — вызов с пустыми items: так закрываются задачи ушедших анкет', async () => {
-    const report = await run();
+  it('polis молчит — шаг не прошёл, в журнале ошибка', async () => {
+    env.polis.silence();
 
-    expect(report).toEqual({ processed: 1, failed: 0 });
-    expect(inputs()).toEqual([
-      ['syncTasks', { kind: QUESTIONNAIRE_TASK_KINDS.complete, items: [] }],
-    ]);
-  });
-
-  it('отказ модуля задач — отчёт {processed: 0, failed: 1} и запись в лог', async () => {
-    tasks.answer(SyncTasksUcDef, () => CoreErrors.SERVER_INTERNAL.err());
-
-    const report = await run();
-
-    expect(report).toEqual({ processed: 0, failed: 1 });
-    expect(env.ctx.logs).toContainEqual(
-      expect.objectContaining({
-        level: 'error',
-        source: 'syncQuestionnaireTasks',
-      }),
-    );
-  });
-
-  it('сверка что-то изменила — строка info с числами и видом; без перемен лога нет', async () => {
-    const infos = () =>
-      env.ctx.logs.filter(
-        (l) => l.level === 'info' && l.source === 'syncQuestionnaireTasks',
-      );
-
-    await run();
-    expect(infos()).toEqual([]);
-
-    tasks.answer(SyncTasksUcDef, () => ok({ opened: 2, closed: 1 }));
-    await run();
-
-    expect(infos()).toEqual([
-      expect.objectContaining({
-        message: 'Сверка задач: открыто 2, закрыто 1',
-        meta: { kind: QUESTIONNAIRE_TASK_KINDS.complete },
-      }),
-    ]);
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    expect(lines('error')).toHaveLength(1);
   });
 });

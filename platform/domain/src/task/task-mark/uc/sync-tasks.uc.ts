@@ -1,8 +1,4 @@
-import {
-  CloseAppTaskUcDef,
-  ListAppTasksUcDef,
-  SyncAppTasksUcDef,
-} from '@o-scl/domain/projects/contract';
+import { SyncAppTasksUcDef } from '@o-scl/domain/projects/contract';
 import { allowAll, F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { TaskMarkArDef } from '../task-mark.ar';
@@ -38,11 +34,6 @@ export const SyncTasksUcDef = UseCaseDef.define({
           since: v.optional(
             F.timestamp('с какого момента задача ждёт у владельца'),
           ),
-          expiresAt: v.optional(
-            F.timestamp(
-              'до когда задача ждёт: срок вышел — задача закрывается «истекло»',
-            ),
-          ),
         }),
       ),
       v.description('Все поводы вида, которые сейчас ждут'),
@@ -63,5 +54,5 @@ export const SyncTasksUcDef = UseCaseDef.define({
     ),
   }),
   errors: [],
-  calls: [CloseAppTaskUcDef, ListAppTasksUcDef, SyncAppTasksUcDef],
+  calls: [SyncAppTasksUcDef],
 });

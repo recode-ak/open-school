@@ -74,7 +74,7 @@ describe('studyOutcome — данные по исходам', () => {
         streamTitle: 'Поток 1',
         outcome: 'advanced',
         isLastModule: true,
-        reviewWindowDays: 7,
+        reviewWindowDays: 3,
       }),
     );
     expect(callsOf(stub, 'getModulePlace').map((call) => call.input)).toEqual([
@@ -93,7 +93,7 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 7 }),
+      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 3 }),
     );
     expect(callsOf(stub, 'getStream').map((call) => call.input)).toEqual([
       { streamId: STREAM },
@@ -111,7 +111,7 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 7 }),
+      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 3 }),
     );
   });
 
@@ -129,7 +129,7 @@ describe('studyOutcome — данные по исходам', () => {
     );
 
     expect(result).toStrictEqual(
-      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 7 }),
+      ok({ streamTitle: 'Поток 1', outcome: 'advanced', reviewWindowDays: 3 }),
     );
   });
 
@@ -143,7 +143,7 @@ describe('studyOutcome — данные по исходам', () => {
       );
 
       expect(result).toStrictEqual(
-        ok({ streamTitle: 'Поток 1', outcome, reviewWindowDays: 7 }),
+        ok({ streamTitle: 'Поток 1', outcome, reviewWindowDays: 3 }),
       );
       expect(callsOf(stub, 'getModulePlace')).toEqual([]);
     },
@@ -163,10 +163,10 @@ describe('studyOutcome — поток не прочитан', () => {
 
   test('polis молчит — уходит без названия, место модуля читается как обычно', async () => {
     expect(await load(SILENT, 'advanced')).toStrictEqual(
-      ok({ outcome: 'advanced', isLastModule: true, reviewWindowDays: 7 }),
+      ok({ outcome: 'advanced', isLastModule: true, reviewWindowDays: 3 }),
     );
     expect(await load(SILENT, 'not_advanced')).toStrictEqual(
-      ok({ outcome: 'not_advanced', reviewWindowDays: 7 }),
+      ok({ outcome: 'not_advanced', reviewWindowDays: 3 }),
     );
   });
 
@@ -177,7 +177,7 @@ describe('studyOutcome — поток не прочитан', () => {
 
 describe('studyOutcome — срок окна отзывов', () => {
   test.each(['advanced', 'not_advanced', 'unfinished'] as const)(
-    'Н-1. исход %s — в данных срок окна отзывов 7 дн. из контракта отзывов',
+    'Н-1. исход %s — в данных срок окна отзывов 3 дн. из контракта отзывов',
     async (outcome) => {
       const result = await code.load(
         stubOf(nextPlace).notificationContext({
@@ -186,7 +186,7 @@ describe('studyOutcome — срок окна отзывов', () => {
         }),
       );
 
-      expect(result).toMatchObject(ok({ reviewWindowDays: 7 }));
+      expect(result).toMatchObject(ok({ reviewWindowDays: 3 }));
     },
   );
 });
@@ -196,7 +196,7 @@ describe('studyOutcome — ссылка', () => {
     const data = {
       streamTitle: 'Поток 1',
       outcome: 'advanced' as const,
-      reviewWindowDays: 7,
+      reviewWindowDays: 3,
     };
 
     expect(code.links(data, payloadOf('advanced'))).toEqual([

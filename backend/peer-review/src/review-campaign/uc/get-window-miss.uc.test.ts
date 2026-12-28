@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review';
 import { type Identified, UserCaller } from 'dmg-core';
-import { ModuleFacades } from 'dmg-core/app';
 import {
   expectErr,
   expectOk,
@@ -9,6 +8,7 @@ import {
   TEST_TRACE,
   testAppContext,
 } from 'dmg-core/testing';
+import { reviewDeps } from '../../peer-review.fixture';
 import { factReviews } from '../../review/review.fixture';
 import { ReviewRepoFake } from '../../review/review.repo.fake';
 import { campaign, DAY, IDS } from '../review-campaign.fixture';
@@ -36,7 +36,7 @@ beforeEach(() => {
 const read = async (userId: string, campaignId = closed.uuid) => {
   const { app } = testAppContext({ at: TEST_NOW });
   return new GetWindowMissUc(
-    { app, facades: new ModuleFacades(), campaigns, reviews },
+    reviewDeps({ app, campaigns, reviews }),
     PeerReviewModuleDef,
   ).handle(
     { campaignId },

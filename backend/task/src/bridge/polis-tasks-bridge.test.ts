@@ -75,13 +75,10 @@ describe('openTasks', () => {
     ]);
   });
 
-  it('тихо и со сроком — так и в polis', async () => {
-    expectOk(await open({ quiet: true, expiresAt: TEST_NOW + 1 }));
+  it('тихо — так и в polis', async () => {
+    expectOk(await open({ quiet: true }));
 
-    expect(env.polis.written[0]?.[1]).toMatchObject({
-      quiet: true,
-      expiresAt: TEST_NOW + 1,
-    });
+    expect(env.polis.written[0]?.[1]).toMatchObject({ quiet: true });
   });
 
   it('ждать некого — polis не спрошен', async () => {
@@ -129,19 +126,6 @@ describe('syncTasks', () => {
       [OUTCOME, 'gone', 0, [A]],
       [REQUEST, 'p1', SINCE, [A, B]],
     ]);
-  });
-
-  it('срок вышел — сначала закрыто «истекло», а не «отменено»', async () => {
-    env.polis.seed({
-      kind: REQUEST,
-      key: 'late',
-      personIds: [A],
-      expiresAt: TEST_NOW,
-    });
-
-    expectOk(await send(SyncTasksUcDef.command({ kind: REQUEST, items: [] })));
-
-    expect(env.polis.tasks[0]?.closed).toEqual({ outcome: 'expired' });
   });
 });
 

@@ -1,3 +1,4 @@
+import { OpenAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { QuestionnairePoolSchema } from '../question';
@@ -10,7 +11,7 @@ export const StartQuestionnaireUcDef = UseCaseDef.define({
   name: 'startQuestionnaire',
   label: 'Запустить анкету',
   description:
-    'Создаёт обычную анкету сразу в работе, публикует started и возвращает её идентификатор. Вызывается владельцем анкеты (wish, peer-review) за респондента.',
+    'Создаёт обычную анкету сразу в работе, публикует started и возвращает её идентификатор. Дело «Закончить анкету» сначала открывается в polis: он молчит — анкета не начата. Вызывается владельцем анкеты (wish) за респондента.',
   type: 'command',
   aggregate: QuestionnaireArDef,
   callers: ['system'],
@@ -31,5 +32,6 @@ export const StartQuestionnaireUcDef = UseCaseDef.define({
     ),
   }),
   errors: [],
+  calls: [OpenAppTaskUcDef],
   emits: [QuestionnaireEvents.started],
 });

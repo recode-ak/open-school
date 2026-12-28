@@ -1,38 +1,62 @@
-import type {
-  ReviewTaskItem,
-  ReviewTaskWindow,
-} from '../peer-review-tasks.types';
+import type { AppTask } from '@o-scl/domain/projects/contract';
+import type { ReadonlyAr, Timestamp } from 'dmg-core';
+import { PEER_REVIEW_TASK_KINDS } from '../peer-review-tasks.const';
+import { CampaignFactsDqs, type ReviewFact } from './campaign-facts.dqs';
+import type { ReviewCampaignAr } from './review-campaign.ar';
 
 /**
- * Конверты задач окна отзывов — одно правило для реакции на «окно открыто» и
- * сверки: ключ — окно (у вернувшегося окна «ушёл» и «завершил» — разные
- * задачи), `refs` — окно, поток и субъект, срок — конец окна (задача уходит
- * из «На мне» с окном). «Отзыв о подопечном» исполняет
- * ментор окна, «Отзывы после потока» — субъект (адресат у него есть всегда —
- * ментор).
+ * Правило «что ждёт» у окна отзывов — одно для команд и сверки: пока окно
+ * открыто, ментор пишет о студенте, студент — ментору и соученикам; написал
+ * всем — больше не ждёт. Ключ — окно: у вернувшегося окна «ушёл» и «завершил» —
+ * разные дела. Лежат в полисе потока, текст видят все — имён в нём нет.
+ *
+ * @see ./review-campaign-tasks.test.ts
  */
 export class ReviewCampaignTasks {
-  private constructor() {}
+  constructor(
+    private readonly campaign: ReadonlyAr<ReviewCampaignAr>,
+    private readonly polisId: string,
+  ) {}
 
-  /** Задача «Отзыв о подопечном» ментору окна. */
-  static mentorReview(opened: ReviewTaskWindow): ReviewTaskItem {
-    return ReviewCampaignTasks.item(opened, opened.mentorId);
+  waiting(reviews: readonly ReviewFact[], at: Timestamp): AppTask[] {
+    const { campaign } = this;
+    if (campaign.isExpired(at)) return [];
+    const facts = new CampaignFactsDqs(campaign, reviews);
+    return this.authors()
+      .filter(({ personId }) => {
+        const progress = facts.myFacts(personId, at)?.progress;
+        return progress !== undefined && progress.done < progress.total;
+      })
+      .map(({ kind, text, personId }) => ({
+        kind,
+        key: campaign.uuid,
+        text,
+        refs: {
+          campaignId: campaign.uuid,
+          streamId: campaign.scopeId,
+          subjectId: campaign.subjectId,
+        },
+        personIds: [personId],
+        polisId: this.polisId,
+        since: campaign.view().createdAt,
+        expiresAt: campaign.expiresAt,
+      }));
   }
 
-  /** Задача «Отзывы после потока» субъекту окна. */
-  static subjectReviews(opened: ReviewTaskWindow): ReviewTaskItem {
-    return ReviewCampaignTasks.item(opened, opened.subjectId);
-  }
-
-  private static item(
-    { campaignId, scopeId, subjectId, expiresAt }: ReviewTaskWindow,
-    executorId: string,
-  ): ReviewTaskItem {
-    return {
-      key: campaignId,
-      refs: { campaignId, streamId: scopeId, subjectId },
-      executorIds: [executorId],
-      expiresAt,
-    };
+  private authors() {
+    const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
+    const { mentorId, subjectId } = this.campaign;
+    return [
+      {
+        kind: mentorReview,
+        text: 'Написать отзыв о студенте',
+        personId: mentorId,
+      },
+      {
+        kind: subjectReviews,
+        text: 'Написать отзывы о потоке',
+        personId: subjectId,
+      },
+    ];
   }
 }

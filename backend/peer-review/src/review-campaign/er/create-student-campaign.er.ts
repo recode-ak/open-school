@@ -2,6 +2,7 @@ import {
   CreateStudentCampaignErDef,
   type PeerReviewModuleDef,
 } from '@o-scl/domain/peer-review';
+import { OpenAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import {
   GetStreamMembersUcDef,
   type StudyEnding,
@@ -22,7 +23,8 @@ type Def = typeof CreateStudentCampaignErDef;
  * Создание кампании по судьбе студента — сразу, по событию; правило открытия —
  * `FateWindow`, общее с заданием `openMissedWindows`, которое откроет окно, если
  * реакция не смогла. Кампания ключа уже есть или ушедший вернулся — успех без
- * записи; состава потока нет — предупреждение и выход без кампании.
+ * записи; состава потока нет или поток уже завершён — предупреждение и выход без
+ * кампании.
  */
 export class CreateStudentCampaignEr extends ReactionFromDef<
   Def,
@@ -32,27 +34,36 @@ export class CreateStudentCampaignEr extends ReactionFromDef<
     super(CreateStudentCampaignErDef, deps, module);
   }
 
+  /** Очередь — до фиксации: сверка не должна застать дело без окна. */
+  override handleUnclaimed(event: ReactionEnvelopeOf<Def>) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handleUnclaimed(event),
+    );
+  }
+
   protected async react(
     event: ReactionEnvelopeOf<Def>,
     uow: UnitOfWork,
     caller: SystemCaller,
     trace: Trace,
   ) {
+    const { campaigns, polisOf, windowId } = this.resolve;
     const window = new FateWindow({
-      campaigns: this.resolve.campaigns,
+      ...{ campaigns, polisOf, windowId },
       members: (streamId) =>
         this.call(GetStreamMembersUcDef, { streamId }, caller, trace),
+      openTask: (task) => this.call(OpenAppTaskUcDef, task, caller, trace),
       now: () => this.now(),
     });
     const ending = this.endingOf(event);
     const res = await window.open(ending, uow);
     if (!res.ok) return res;
-    if (res.value === 'no_stream') {
+    if (res.value === 'no_stream' || res.value === 'closed') {
+      const { NO_STREAM, CLOSED } = FateWindow;
       const { streamId: scopeId, userId: subjectId } = ending;
-      this.resolve.app.logger.warn(this.def.name, FateWindow.NO_STREAM, {
-        scopeId,
-        subjectId,
-      });
+      const text = res.value === 'closed' ? CLOSED : NO_STREAM;
+      const about = { scopeId, subjectId };
+      this.resolve.app.logger.warn(this.def.name, text, about);
     }
     return ok();
   }

@@ -6,7 +6,6 @@ import {
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
 import { type Identified, ok, UserCaller } from 'dmg-core';
-import { ModuleFacades } from 'dmg-core/app';
 import {
   AwaitingBus,
   expectOk,
@@ -17,14 +16,15 @@ import {
   useTempDir,
 } from 'dmg-core/testing';
 import { ReviewCampaignJsonRepo, ReviewJsonRepo } from './infra';
+import { reviewDeps } from './peer-review.fixture';
 import { createPeerReviewModule } from './peer-review.module';
 import { CAMPAIGN_ID, TEXT } from './review/review.fixture';
 import { campaign, IDS, T0 } from './review-campaign/review-campaign.fixture';
 
 // Smoke модуля (D-127): модуль собран на настоящих json-репозиториях во
 // временном каталоге и пишет на диск — одна команда через `dispatch`, одна
-// доставка события через `subscribe`. У модуля нет Job (`jobs` пуст), поэтому
-// `runJob` не проверяется. Сценарии UC и ER — в их тестах.
+// доставка события через `subscribe`. Сценарии
+// UC, ER и Job — в их тестах.
 
 const dir = useTempDir('peer-review-module-');
 
@@ -52,12 +52,14 @@ function makeModule(at = T0) {
         ],
       }),
   );
-  const module = createPeerReviewModule({
-    app: { ...app, bus },
-    facades: new ModuleFacades([streams]),
-    campaigns: new ReviewCampaignJsonRepo(file('campaigns')),
-    reviews: new ReviewJsonRepo(file('reviews')),
-  });
+  const module = createPeerReviewModule(
+    reviewDeps({
+      app: { ...app, bus },
+      facades: [streams],
+      campaigns: new ReviewCampaignJsonRepo(file('campaigns')),
+      reviews: new ReviewJsonRepo(file('reviews')),
+    }),
+  );
   return { module, bus };
 }
 

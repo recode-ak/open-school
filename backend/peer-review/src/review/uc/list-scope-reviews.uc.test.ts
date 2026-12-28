@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { PeerReviewModuleDef, ReviewAr } from '@o-scl/domain/peer-review';
 import { type Identified, UserCaller } from 'dmg-core';
-import { ModuleFacades } from 'dmg-core/app';
 import { expectOk, TEST_TRACE, testAppContext } from 'dmg-core/testing';
-import { ReviewCampaignRepoFake } from '../../review-campaign/review-campaign.repo.fake';
+import { reviewDeps } from '../../peer-review.fixture';
 import { IDS, review } from '../review.fixture';
 import { ReviewRepoFake } from '../review.repo.fake';
 import { ListScopeReviewsUc } from './list-scope-reviews.uc';
@@ -21,12 +20,7 @@ beforeEach(() => {
 function ask(input: object) {
   const { app } = testAppContext();
   return new ListScopeReviewsUc(
-    {
-      app,
-      facades: new ModuleFacades(),
-      campaigns: new ReviewCampaignRepoFake(),
-      reviews,
-    },
+    reviewDeps({ app, reviews }),
     PeerReviewModuleDef,
   ).handle(input, caller, TEST_TRACE);
 }

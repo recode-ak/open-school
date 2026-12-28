@@ -6,6 +6,7 @@ import {
   makeTaskEnv,
   OUTCOME,
   REQUEST,
+  REVIEW,
   STALLED,
   type TaskEnv,
 } from '../../task.fixture';
@@ -73,6 +74,32 @@ describe('RemindTasksJob', () => {
         env.remindedAt(T3, OTHER),
       ]),
     ).toEqual([NINE, NINE, NINE]);
+  });
+
+  it('ночью вышел срок, сверка ещё не закрыла — в сводке дела нет и в числе', async () => {
+    env.polis.seed(
+      task('a', [ME]),
+      task('b', [ME], { kind: REVIEW, expiresAt: NINE - 6 * HOUR }),
+    );
+
+    await run();
+
+    expect(
+      env.named('remindersDue').map((p) => [p.executorId, p.total]),
+    ).toEqual([[ME, 1]]);
+    expect(summaries()).toEqual([[ME, [T1]]]);
+  });
+
+  it('сводка запоздала, срок вышел после девяти — дела в ней нет', async () => {
+    env = makeTaskEnv(NINE + 2 * HOUR);
+    env.polis.seed(
+      task('a', [ME]),
+      task('b', [ME], { kind: REVIEW, expiresAt: NINE + HOUR }),
+    );
+
+    await run();
+
+    expect(summaries()).toEqual([[ME, [T1]]]);
   });
 
   it('следующий прогон того же дня — ни записей, ни событий', async () => {

@@ -1,5 +1,6 @@
 export * from './campaign-facts.dqs';
 export * from './constants';
+export * from './expiry-hours';
 export * from './missed-windows.dqs';
 export * from './review-campaign.ar';
 export * from './review-campaign.policy';

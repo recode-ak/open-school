@@ -42,7 +42,7 @@ const window = (subjectOutcome: 'completed_passed' | 'dropped') =>
 
 describe('MissedWindowsDqs', () => {
   it('ищет не раньше срока окна: открытое вовремя уже закрылось бы', () => {
-    expect(MissedWindowsDqs.since(T0)).toBe(T0 - 7 * DAY_MS);
+    expect(MissedWindowsDqs.since(T0)).toBe(T0 - 3 * DAY_MS);
   });
 
   it('окон нет — пропущены все', () => {

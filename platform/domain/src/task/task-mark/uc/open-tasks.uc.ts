@@ -35,11 +35,6 @@ export const OpenTasksUcDef = UseCaseDef.define({
         'Тихо: без события «задача открыта» — задача о собственном действии исполнителя или о том, о чём ему в тот же миг сообщено другим сообщением',
       ),
     ),
-    expiresAt: v.optional(
-      F.timestamp(
-        'до когда задача ждёт: срок вышел — задача закрывается «истекло»',
-      ),
-    ),
   }),
   output: v.object({}),
   errors: OpenAppTaskUcDef.errors,

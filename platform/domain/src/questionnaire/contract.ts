@@ -1,13 +1,11 @@
 /**
  * Контракт модуля questionnaire для других модулей и входных адаптеров
- * (D-42, D-45): паспорт модуля, 13 UC, два Job (напоминания и сверка задач), две
- * реакции, события, ошибки, ответ респондента и вид задачи «Завершить
- * анкету» со схемой `refs`. Конверт задачи (`QuestionnaireCompleteTask`) —
- * знание своего бэка, в `index.ts` модуля.
+ * (D-42, D-45): паспорт модуля, 13 UC, два Job (напоминания и сверка дел),
+ * события, ошибки, ответ респондента и вид задачи «Завершить анкету» со
+ * схемой `refs`. Правило «что ждёт» (`QuestionnaireCompleteTask`) — знание
+ * своего бэка, в `index.ts` модуля.
  */
 
-export { CloseQuestionnaireTaskErDef } from './questionnaire/er/close-questionnaire-task.er';
-export { OpenQuestionnaireTaskErDef } from './questionnaire/er/open-questionnaire-task.er';
 export {
   INTERVAL_MS,
   INVITE_AFTER_HOURS,
@@ -55,7 +53,7 @@ export { StartByInviteUcDef } from './questionnaire/uc/start-by-invite.uc';
 export { StartQuestionnaireUcDef } from './questionnaire/uc/start-questionnaire.uc';
 export { QuestionnaireModuleDef } from './questionnaire.module';
 /**
- * Кто: UI «На мне» (карточка вида), реакции задач анкет; сборка
+ * Кто: UI «На мне» (карточка вида), модуль задач; сборка
  * приложения — зависимость модуля задач `selfTouchedKinds`.
  * Зачем: вид задачи анкет и форма её `refs`; виды со своей цепочкой касаний
  * не входят в утреннюю сводку.

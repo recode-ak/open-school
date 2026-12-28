@@ -46,7 +46,11 @@ export class RemindTasksJob extends JobFromDef<
     );
     // Сводка этого дня не потеряна: следующий прогон решит на тот же миг
     if (!rows.ok) return { processed: 0, failed: 1 };
-    const tasks = WaitingTask.own(rows.value, kinds);
+    // Решаем на миг девяти, но прогон мог запоздать: истёкшее с тех пор — мимо
+    const now = this.now();
+    const tasks = WaitingTask.own(rows.value, kinds).filter(
+      (task) => !task.isExpired(now),
+    );
     const people = [...new Set(tasks.flatMap((task) => task.personIds))];
     return job.forEach(people, async (personId, uow) => {
       const mine = tasks.filter((task) => task.personIds.includes(personId));

@@ -11,6 +11,10 @@ import {
   PEER_REVIEW_TASK_KINDS,
 } from '@o-scl/domain/peer-review/contract';
 import {
+  OpenAppTaskUcDef,
+  SyncAppTasksUcDef,
+} from '@o-scl/domain/projects/contract';
+import {
   GetRespondentViewUcDef,
   QUESTIONNAIRE_TASK_KINDS,
 } from '@o-scl/domain/questionnaire/contract';
@@ -33,6 +37,7 @@ import {
   OpenTasksUcDef,
   SyncTasksUcDef,
   TaskMarkEvents,
+  TaskModuleDef,
 } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
@@ -1436,8 +1441,12 @@ describe('у каждого вида задачи есть вклад', () => {
     const opening: ReadonlySet<string> = new Set([
       OpenTasksUcDef.name,
       SyncTasksUcDef.name,
+      OpenAppTaskUcDef.name,
+      SyncAppTasksUcDef.name,
     ]);
+    // «Задачи» зовут polis мостом за виды потоков, своих видов у них нет
     const owners: readonly string[] = OpenSchoolAppDef.modules
+      .filter(({ name }) => name !== TaskModuleDef.name)
       .filter(({ useCases = [], reactions = [], jobs = [] }) =>
         [...useCases, ...reactions, ...jobs].some(({ calls = [] }) =>
           calls.some(({ name }) => opening.has(name)),

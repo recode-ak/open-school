@@ -1,4 +1,5 @@
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import { AppTasksFake, TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import type {
   LikertQuestionPool,
   QuestionnairePool,
@@ -7,7 +8,10 @@ import type {
 import { type OperationRef, SystemCaller, UserCaller } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { TEST_TRACE, testAppContext } from 'dmg-core/testing';
-import type { QuestionnaireUser } from '../../questionnaire.module';
+import type {
+  QuestionnaireDeps,
+  QuestionnaireUser,
+} from '../../questionnaire.module';
 import type { QuestionnaireFilter } from '../questionnaire.repo';
 import { QuestionnaireRepoFake } from '../questionnaire.repo.fake';
 
@@ -18,6 +22,8 @@ export const RESPONDENT = '00000000-0000-4000-8000-000000000007';
 export const OTHER_USER = '00000000-0000-4000-8000-000000000008';
 export const MODERATOR_USER = '00000000-0000-4000-8000-000000000009';
 export const MISSING = '00000000-0000-4000-8000-0000000000ff';
+/** Полис школы — в нём лежат дела анкет. */
+export const SCHOOL_POLIS = '00000000-0000-4000-8000-0000000000aa';
 export const COURSE = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 export const OWNER_INFO = { courseId: COURSE };
 export const HOUR = 60 * 60 * 1000;
@@ -130,7 +136,7 @@ export const likertState = (
 });
 
 /**
- * Стенд UC и Job: часы на `at`, фейк репозитория. Выборки отвечают по текущей
+ * Стенд UC и Job: часы на `at`, дела школы в polis (`polis`), фейк репозитория. Выборки отвечают по текущей
  * базе фейка в порядке записи: `findByRespondent`; `findIdle` — как настоящий
  * (незавершённые, простой от `updatedAt` на момент `at`, фильтр `kinds`).
  * `findInProgress` — выборка фейка как есть (порядок записи держит `MemoryRepo`).
@@ -138,7 +144,15 @@ export const likertState = (
 export function makeEnv(at = T0) {
   const ctx = testAppContext({ at });
   const questionnaires = new QuestionnaireRepoFake();
-  const deps = { app: ctx.app, facades: new ModuleFacades([]), questionnaires };
+  const polis = new AppTasksFake();
+  const taskTurns = new TaskTurnsFake();
+  const deps: QuestionnaireDeps = {
+    app: ctx.app,
+    facades: new ModuleFacades([polis.facade]),
+    questionnaires,
+    taskTurns,
+    schoolPolisId: SCHOOL_POLIS,
+  };
   const ids: string[] = [];
 
   const rows = () =>
@@ -174,5 +188,8 @@ export function makeEnv(at = T0) {
   const stored = (id = QUESTIONNAIRE) =>
     questionnaires.restoredOrThrow(id).snapshot();
   const events = () => ctx.published.map((e) => [e.name, e.payload] as const);
-  return { ctx, questionnaires, deps, seed, stored, events, rows };
+  return {
+    ...{ ctx, questionnaires, deps, seed, stored, events, rows },
+    ...{ polis, taskTurns },
+  };
 }

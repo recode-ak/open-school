@@ -4,12 +4,13 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/abandon` · открыт человеку
 
-Прерывает приглашённую или заполняемую анкету с причиной by_user; повтор на прерванной — без события.
+Прерывает приглашённую или заполняемую анкету с причиной by_user; повтор на прерванной — без события. Дело в polis закрывается до этого: он молчит — анкета не прервана.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/abandon.uc.ts`, `backend/questionnaire/src/questionnaire/uc/abandon.uc.ts`
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль)
 - → Публикует: [Анкета прервана](events.md#questionnaire/abandoned)
 - → Отказывает ошибкой: [Анкета не активна](errors.md#questionnaire/QUESTIONNAIRE_NOT_ACTIVE), [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND)
 - → Работает с агрегатом: [Анкета](questionnaire.md)

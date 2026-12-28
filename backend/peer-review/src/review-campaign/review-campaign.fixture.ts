@@ -14,7 +14,7 @@ export const IDS = {
 export const DAY = 24 * 60 * 60 * 1000;
 export const T0 = Date.UTC(2026, 8, 20, 10);
 
-/** Запись нового формата (числа) с окном в 7 суток от `createdAt`. */
+/** Запись нового формата (числа) с окном в 3 суток от `createdAt`. */
 export function campaign(
   over: Partial<ReviewCampaignState> = {},
 ): ReviewCampaignState {
@@ -27,7 +27,7 @@ export function campaign(
     createdAt,
     updatedAt: createdAt,
     version: 0,
-    expiresAt: createdAt + 7 * DAY,
+    expiresAt: createdAt + 3 * DAY,
     participants: [IDS.bob],
     payload: { subjectOutcome: 'completed_passed', mentorId: IDS.mentor },
     ...over,

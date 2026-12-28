@@ -5,7 +5,6 @@ import {
   CreateReviewUcDef,
   CreateStudentCampaignErDef,
   OpenMissedWindowsJobDef,
-  OpenReviewTasksErDef,
 } from '../peer-review/contract';
 
 /**
@@ -24,11 +23,7 @@ export const ReviewProcessDef = ProcessDef.define({
       description:
         'После итога и после ухода. Об одном уходе из потока окно бывает один раз: ушёл снова — второго нет.',
       who: ['program'],
-      operations: [
-        CreateStudentCampaignErDef,
-        OpenMissedWindowsJobDef,
-        OpenReviewTasksErDef,
-      ],
+      operations: [CreateStudentCampaignErDef, OpenMissedWindowsJobDef],
       next: [{ when: 'студенту и ментору пришла задача', to: 'writing' }],
     },
     writing: {
@@ -38,7 +33,7 @@ export const ReviewProcessDef = ProcessDef.define({
       who: ['student', 'mentor', 'program'],
       operations: [CreateReviewUcDef, CloseLeftCampaignErDef],
       next: [
-        { when: 'прошло 7 дней', outcome: 'closed' },
+        { when: 'прошло 3 дня', outcome: 'closed' },
         { when: 'ушедший вернулся раньше', outcome: 'closed' },
       ],
     },

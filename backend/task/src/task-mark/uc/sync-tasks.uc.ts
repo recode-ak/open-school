@@ -1,9 +1,4 @@
-import {
-  CloseAppTaskUcDef,
-  ListAppTasksUcDef,
-  SCHOOL_APP,
-  SyncAppTasksUcDef,
-} from '@o-scl/domain/projects/contract';
+import { SyncAppTasksUcDef } from '@o-scl/domain/projects/contract';
 import { SyncTasksUcDef, type TaskModuleDef } from '@o-scl/domain/task';
 import { type Caller, type Identified, ok } from 'dmg-core';
 import {
@@ -44,21 +39,7 @@ export class SyncTasksUc extends UseCaseFromDef<
     trace: Trace,
   ) {
     const { app, polisOf } = this.resolve;
-    const bridge = new PolisTasksBridge(polisOf);
-    const at = this.now();
-    const { kind } = input;
-    const open = await this.call(
-      ListAppTasksUcDef,
-      { app: SCHOOL_APP, kind },
-      caller,
-      trace,
-    );
-    if (!open.ok) return open;
-    for (const expired of bridge.expired(open.value, kind, at)) {
-      const res = await this.call(CloseAppTaskUcDef, expired, caller, trace);
-      if (!res.ok) return res;
-    }
-    const list = bridge.list(input, at);
+    const list = new PolisTasksBridge(polisOf).list(input, this.now());
     const res = await this.call(SyncAppTasksUcDef, list.input(), caller, trace);
     if (!res.ok) return res;
     for (const line of list.refusals(res.value)) {

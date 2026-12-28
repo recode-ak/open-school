@@ -10,7 +10,7 @@
 
 - → Публикует: [Приложение закрыло задачу](events.md#task/appClosed) (внешний модуль), [Задача закрыта](events.md#task/settled) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
-- ← Вызывает UC: [Завершить поток](../stream/completeStream.md), [Закрыть задачи](../task/closeTasks.md), [Сверить задачи вида](../task/syncTasks.md)
+- ← Вызывает UC: [Закрыть окно отзывов об уходе вернувшегося](../peer-review/index.md#closeLeftCampaign), [Написать отзыв](../peer-review/createReview.md), [Сверить задачи по окнам отзывов](../peer-review/index.md#syncReviewTasks), [Прервать анкету](../questionnaire/abandon.md), [Ответить на вопрос анкеты](../questionnaire/answer.md), [Оставить прежний ответ](../questionnaire/keepAnswer.md), [Пропустить уточнение к ответу](../questionnaire/skipClarification.md), [Сверить задачи «Завершить анкету»](../questionnaire/index.md#syncQuestionnaireTasks), [Завершить поток](../stream/completeStream.md), [Закрыть задачи](../task/closeTasks.md)
 
 ## Свойства
 

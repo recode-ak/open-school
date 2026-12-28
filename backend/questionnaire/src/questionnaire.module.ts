@@ -1,8 +1,7 @@
 import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
+import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
-import { CloseQuestionnaireTaskEr } from './questionnaire/er/close-questionnaire-task.er';
-import { OpenQuestionnaireTaskEr } from './questionnaire/er/open-questionnaire-task.er';
 import { RemindIdleQuestionnairesJob } from './questionnaire/job/remind-idle-questionnaires.job';
 import { SyncQuestionnaireTasksJob } from './questionnaire/job/sync-questionnaire-tasks.job';
 import type { QuestionnaireRepo } from './questionnaire/questionnaire.repo';
@@ -23,14 +22,18 @@ import { StartQuestionnaireUc } from './questionnaire/uc/start-questionnaire.uc'
 /** Субъект анкеты: права спрашиваются у `OpenSchoolSubject` (`QuestionnairePolicy`). */
 export type QuestionnaireUser = OpenSchoolSubject;
 
-/** Резолвер модуля анкет: платформа и репозиторий анкет. */
+/** Резолвер модуля анкет: платформа, репозиторий анкет и дела в polis. */
 export type QuestionnaireDeps = ModuleDeps & {
   readonly questionnaires: QuestionnaireRepo;
+  /** Очередь `tasks`: от записи дела в polis до своей записи. */
+  readonly taskTurns: TaskTurns;
+  /** Полис школы: в нём лежат дела анкет. */
+  readonly schoolPolisId: string;
 };
 
 /**
- * Карта «Def → класс» модуля анкет (API-05); реакции и сверка — задача
- * «Завершить анкету» в модуле задач, обход — напоминания о незавершённых.
+ * Карта «Def → класс» модуля анкет (API-05); сверка — дело «Закончить анкету»
+ * в polis, обход — напоминания о незавершённых.
  */
 export const questionnaireMap = {
   useCases: {
@@ -48,10 +51,7 @@ export const questionnaireMap = {
     getQuestionnairesByUser: GetQuestionnairesByUserUc,
     getCourseAnswers: GetCourseAnswersUc,
   },
-  reactions: {
-    openQuestionnaireTask: OpenQuestionnaireTaskEr,
-    closeQuestionnaireTask: CloseQuestionnaireTaskEr,
-  },
+  reactions: {},
   jobs: {
     remindIdleQuestionnaires: RemindIdleQuestionnairesJob,
     syncQuestionnaireTasks: SyncQuestionnaireTasksJob,

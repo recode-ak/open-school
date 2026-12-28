@@ -571,8 +571,9 @@ describe('OpenSchoolApp: заявка в группу открывает и за
 });
 
 describe('OpenSchoolApp: начатая анкета — задача «Завершить анкету» респондента', () => {
-  // Связь questionnaire → task: события анкеты доходят до ER анкет, те зовут
-  // фасад задач. Анкета запущена — задача у респондента; прервана — задача ушла.
+  // Связь questionnaire → polis → task: команда анкеты пишет дело в polis под
+  // настоящей очередью `tasks`, «На мне» читает его оттуда — сразу, без реакций.
+  // Анкета запущена — задача у респондента; прервана — задача ушла.
   let tmp: TempDir;
   let dir: string;
   let bundle: OpenSchoolApp;
@@ -603,9 +604,6 @@ describe('OpenSchoolApp: начатая анкета — задача «Заве
 
   test('startQuestionnaire → одна задача вида questionnaire.complete у респондента; abandon → задач нет', async () => {
     const questionnaireId = await startQuestionnaire(bundle, QUITTER);
-    expect(
-      await waitModuleReaction(dir, 'questionnaire', 'openQuestionnaireTask'),
-    ).toBeDefined();
 
     const opened = await myTasks();
     expect([opened.total, opened.task?.kind, opened.task?.refs]).toEqual([
@@ -621,9 +619,6 @@ describe('OpenSchoolApp: начатая анкета — задача «Заве
       testTrace(),
     );
     expect(abandoned.ok).toBe(true);
-    expect(
-      await waitModuleReaction(dir, 'questionnaire', 'closeQuestionnaireTask'),
-    ).toBeDefined();
 
     expect((await myTasks()).total).toBe(0);
   });

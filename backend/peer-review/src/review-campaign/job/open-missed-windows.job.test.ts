@@ -4,6 +4,9 @@ import {
   PeerReviewModuleDef,
   ReviewCampaignEvents,
 } from '@o-scl/domain/peer-review';
+import { PolisErrors } from '@o-scl/domain/polis/contract';
+import type { TaskTurns } from '@o-scl/domain/projects/contract';
+import { AppTasksFake, TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import {
   GetStreamMembersUcDef,
   ListStudyEndingsUcDef,
@@ -12,7 +15,7 @@ import {
   type StudyEnding,
 } from '@o-scl/domain/stream/contract';
 import { CoreErrors, ok } from 'dmg-core';
-import { ModuleFacades, Trace } from 'dmg-core/app';
+import { Trace } from 'dmg-core/app';
 import {
   expectOk,
   StubFacade,
@@ -21,10 +24,10 @@ import {
   useTempDir,
 } from 'dmg-core/testing';
 import { ReviewCampaignJsonRepo } from '../../infra/review-campaign.json-repo';
-import { ReviewRepoFake } from '../../review/review.repo.fake';
+import { polisOf, reviewDeps } from '../../peer-review.fixture';
+import type { PeerReviewDeps } from '../../peer-review.module';
 import { CreateStudentCampaignEr } from '../er/create-student-campaign.er';
 import { campaign, DAY, IDS, T0 } from '../review-campaign.fixture';
-import type { ReviewCampaignRepo } from '../review-campaign.repo';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { OpenMissedWindowsJob } from './open-missed-windows.job';
 
@@ -32,7 +35,7 @@ import { OpenMissedWindowsJob } from './open-missed-windows.job';
 // (`listStudyEndings`), какие окна пропущены — `MissedWindowsDqs`, что в окне —
 // тесты реакции: открывает тот же `FateWindow`.
 
-const AT = T0 + 3 * DAY;
+const AT = T0 + 2 * DAY;
 const { alice, bob, carol, mentor, scope } = IDS;
 
 const ref = (userId: string) => ({
@@ -68,13 +71,15 @@ let ctx: ReturnType<typeof testAppContext>;
 let endings: StudyEnding[];
 let students: ReturnType<typeof member>[];
 let job: OpenMissedWindowsJob;
+let polis: AppTasksFake;
+let taskTurns: TaskTurnsFake;
 
-const deps = (repo: ReviewCampaignRepo = campaigns) => ({
-  app: ctx.app,
-  facades: new ModuleFacades([streams]),
-  campaigns: repo,
-  reviews: new ReviewRepoFake(),
-});
+const deps = (over: Partial<PeerReviewDeps> = {}) =>
+  reviewDeps({
+    ...{ app: ctx.app, campaigns, polis, taskTurns },
+    ...over,
+    facades: [streams],
+  });
 /** Поток отвечает. */
 const answering = () => {
   streams
@@ -92,6 +97,8 @@ const asked = () => streams.received.map(({ def }) => def.name);
 beforeEach(() => {
   campaigns = new ReviewCampaignRepoFake();
   streams = new StubFacade(StreamModuleDef);
+  polis = new AppTasksFake();
+  taskTurns = new TaskTurnsFake();
   ctx = testAppContext({ at: AT });
   endings = [done(alice), left(bob)];
   students = [
@@ -113,7 +120,7 @@ describe('OpenMissedWindowsJob', () => {
         scopeId: scope,
         subjectId: alice,
         createdAt: AT,
-        expiresAt: AT + 7 * DAY,
+        expiresAt: AT + 3 * DAY,
         participants: [carol],
         payload: { subjectOutcome: 'completed_passed', mentorId: mentor },
       },
@@ -129,12 +136,34 @@ describe('OpenMissedWindowsJob', () => {
     ]);
   });
 
+  it('у каждого окна — два дела в polis; очередь — на одно окно, а не на прогон', async () => {
+    await run();
+
+    expect(polis.opened()).toHaveLength(4);
+    expect(polis.opened()).toContainEqual(
+      expect.objectContaining({
+        ...{ kind: 'peer-review.subjectReviews', personIds: [alice] },
+        ...{ polisId: polisOf(scope), since: AT },
+      }),
+    );
+    expect(taskTurns.taken).toEqual(['tasks', 'tasks']);
+  });
+
+  it('поток уже завершён — окна нет, прогон без сбоя', async () => {
+    polis.refuse(PolisErrors.CLOSED.make());
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(campaigns.saved).toHaveLength(0);
+    expect(ctx.logs).toEqual([]);
+  });
+
   it('спрашивает закончивших не раньше, чем за срок окна', async () => {
     await run();
 
     expect(streams.received[0]).toMatchObject({
       def: ListStudyEndingsUcDef,
-      input: { since: AT - 7 * DAY },
+      input: { since: AT - 3 * DAY },
     });
   });
 
@@ -176,8 +205,11 @@ describe('OpenMissedWindowsJob', () => {
   it('реакция и задание сразу — окно и событие одни', async () => {
     const repo = new ReviewCampaignJsonRepo(dir().file('campaigns.json'));
     endings = [done(alice)];
-    const er = new CreateStudentCampaignEr(deps(repo), PeerReviewModuleDef);
-    const both = new OpenMissedWindowsJob(deps(repo), PeerReviewModuleDef);
+    // Без очереди: вторую запись отвергает и само хранилище
+    const free: TaskTurns = { run: (_, task) => task() };
+    const given = deps({ campaigns: repo, taskTurns: free });
+    const er = new CreateStudentCampaignEr(given, PeerReviewModuleDef);
+    const both = new OpenMissedWindowsJob(given, PeerReviewModuleDef);
 
     await Promise.all([
       er.handle({
@@ -232,6 +264,17 @@ describe('OpenMissedWindowsJob: polis молчит', () => {
     ]);
     expect(said()).toEqual(['warn']);
     answering();
+    expect(await run()).toEqual({ processed: 2, failed: 0 });
+  });
+
+  it('на деле об отзыве — окна нет, следующий прогон откроет', async () => {
+    polis.silence();
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(campaigns.saved).toHaveLength(0);
+    expect(said()).toEqual(['warn']);
+    polis.recover();
     expect(await run()).toEqual({ processed: 2, failed: 0 });
   });
 

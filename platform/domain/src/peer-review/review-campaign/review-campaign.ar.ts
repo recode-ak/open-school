@@ -117,7 +117,7 @@ export class ReviewCampaignAr extends Aggregate<typeof ReviewCampaignArDef> {
   }
 
   /**
-   * Создаёт кампанию окна судьбы: окно — `at` + 7 суток, событие `created`;
+   * Создаёт кампанию окна судьбы: окно — `at` + `REVIEW_WINDOW_DAYS`, событие `created`;
    * снимок «как кончилась учёба» (`moduleOutcome`, `leftBy`) — в payload, если
    * передан. Нарушение адресации — отказ `INVALID_PARTICIPANTS`, не исключение.
    */

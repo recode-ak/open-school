@@ -30,6 +30,7 @@ import {
 import {
   createStreamModule,
   DerivedPolisIds,
+  DeterministicId,
   EnrollmentAttemptJsonRepo,
   ExampleStreamJsonRepo,
   ExampleStudentJsonRepo,
@@ -61,6 +62,7 @@ import {
   type OpenSchoolSubject,
 } from '@o-scl/domain/member/contract';
 import {
+  ExpiryHours,
   PEER_REVIEW_TASK_KINDS,
   PeerReviewModuleDef,
 } from '@o-scl/domain/peer-review/contract';
@@ -650,6 +652,8 @@ export class OpenSchoolApp {
           createQuestionnaireModule({
             ...deps,
             questionnaires: repos.questionnaires,
+            taskTurns: repos.taskTurns,
+            schoolPolisId: repos.polis.id,
           }),
       },
       {
@@ -687,6 +691,15 @@ export class OpenSchoolApp {
             ...deps,
             campaigns: repos.campaigns,
             reviews: repos.reviews,
+            taskTurns: repos.taskTurns,
+            expiryHours: new ExpiryHours(repos.schoolZone),
+            polisOf: (streamId) =>
+              new DerivedPolisIds(repos.polis.id, streamId).polisId,
+            // Адрес в данных: менять строку нельзя — повтор завёл бы второе окно
+            windowId: ({ scopeId, subjectId, fateKind }) =>
+              new DeterministicId(
+                `review-window:${scopeId}:${subjectId}:${fateKind}`,
+              ).uuid(),
           }),
       },
       {

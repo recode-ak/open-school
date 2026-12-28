@@ -1,12 +1,18 @@
 import {
+  AppTaskDiff,
+  CloseAppTaskUcDef,
+} from '@o-scl/domain/projects/contract';
+import {
   KeepAnswerUcDef,
   type QuestionnaireAr,
+  QuestionnaireCompleteTask,
   QuestionnaireErrors,
   type QuestionnaireModuleDef,
 } from '@o-scl/domain/questionnaire';
-import { ok } from 'dmg-core';
+import { type Caller, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
@@ -31,6 +37,16 @@ export class KeepAnswerUc extends UseCaseFromDef<
     super(KeepAnswerUcDef, deps, module);
   }
 
+  override handle(
+    input: unknown,
+    caller: Caller<QuestionnaireUser>,
+    trace: Trace,
+  ) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ questionnaireId }: Input) {
     const questionnaire =
       await this.resolve.questionnaires.findById(questionnaireId);
@@ -43,9 +59,18 @@ export class KeepAnswerUc extends UseCaseFromDef<
     { questionCode }: Input,
     { questionnaire }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<QuestionnaireUser>,
+    trace: Trace,
   ) {
+    const rule = new QuestionnaireCompleteTask(this.resolve.schoolPolisId);
+    const before = rule.waiting(questionnaire);
     const done = questionnaire.keepAnswer(this.now(), { questionCode });
     if (!done.ok) return done;
+    const diff = new AppTaskDiff(before, rule.waiting(questionnaire));
+    for (const task of diff.closing('done')) {
+      const closed = await this.call(CloseAppTaskUcDef, task, caller, trace);
+      if (!closed.ok) return closed;
+    }
     uow.register(questionnaire, this.resolve.questionnaires);
     return ok({});
   }

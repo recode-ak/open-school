@@ -9,7 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
-- ← Вызывает UC: [Завершить поток](../stream/completeStream.md), [Утренняя сводка задач](../task/index.md#remindTasks), [Сверить задачи вида](../task/syncTasks.md)
+- ← Вызывает UC: [Сверить задачи по окнам отзывов](../peer-review/index.md#syncReviewTasks), [Сверить задачи «Завершить анкету»](../questionnaire/index.md#syncQuestionnaireTasks), [Завершить поток](../stream/completeStream.md), [Утренняя сводка задач](../task/index.md#remindTasks)
 
 ## Свойства
 

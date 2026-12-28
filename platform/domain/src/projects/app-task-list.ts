@@ -1,7 +1,12 @@
+import type { Timestamp } from 'dmg-core';
 import type {
+  AppTask,
+  AppTaskClosing,
   AppTaskRow,
   AppTaskSync,
   AppTaskSynced,
+  HeldAppTask,
+  OpenedAppTask,
 } from './app-task-list.types';
 
 /** Больше polis за раз не принимает, а делить список нельзя. */
@@ -17,7 +22,7 @@ const LIMIT = 1000;
  */
 export class AppTaskList {
   private constructor(
-    private readonly kind: string,
+    readonly kind: string,
     private readonly rows: AppTaskRow[],
   ) {}
 
@@ -36,6 +41,58 @@ export class AppTaskList {
       );
     }
     return new AppTaskList(kind, kept);
+  }
+
+  /** Список вида из дел, где есть и другие: правило владельца отдаёт все. */
+  static ofKind(kind: string, tasks: readonly AppTask[]): AppTaskList {
+    const own = tasks.filter((task) => task.kind === kind);
+    return AppTaskList.of(
+      kind,
+      own.map(({ kind: _, ...row }) => row),
+    );
+  }
+
+  /**
+   * Что закрыть до сверки — ей самой этого не сказать. У открытой задачи polis
+   * оставляет прежний миг, поэтому ту, что ждут заново, закрывают и открывают
+   * снова; а не названную сверка закрыла бы «отменено», хотя у неё вышел срок.
+   */
+  outdated(open: readonly OpenedAppTask[], at: Timestamp): AppTaskClosing[] {
+    const { kind } = this;
+    const waiting = new Map(this.rows.map((row) => [row.key, row.since]));
+    return open.flatMap(({ app }): AppTaskClosing[] => {
+      if (app?.kind !== kind) return [];
+      const { key, since, expiresAt } = app;
+      if (waiting.has(key)) {
+        return waiting.get(key) === since
+          ? []
+          : [{ kind, key, outcome: 'cancelled' }];
+      }
+      return expiresAt !== undefined && expiresAt <= at
+        ? [{ kind, key, outcome: 'expired' }]
+        : [];
+    });
+  }
+
+  /**
+   * Тот же список, но истёкшие дела в нём названы как лежат: сверка их не
+   * закроет, и polis перемены не увидит. Нужен, когда закрывать ещё рано.
+   * Цели и дня «сделать до» у дел со сроком нет — их список не повторяет.
+   */
+  holding(open: readonly HeldAppTask[], at: Timestamp): AppTaskList {
+    const { kind, rows } = this;
+    const waiting = new Set(rows.map(({ key }) => key));
+    const held = open.flatMap(({ polis, text, app, people = [] }) => {
+      if (app?.kind !== kind || waiting.has(app.key)) return [];
+      const { key, refs, since, expiresAt } = app;
+      if (expiresAt === undefined || expiresAt > at) return [];
+      const personIds = people.flatMap(({ person, declinedAt }) =>
+        declinedAt === undefined ? [person.personId] : [],
+      );
+      const { polisId } = polis;
+      return [{ key, text, refs, personIds, polisId, since, expiresAt }];
+    });
+    return AppTaskList.of(kind, [...rows, ...held]);
   }
 
   /** `quiet` — людям не сообщать. */

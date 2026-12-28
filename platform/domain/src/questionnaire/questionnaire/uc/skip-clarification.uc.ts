@@ -1,3 +1,4 @@
+import { CloseAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { QuestionnaireArDef } from '../questionnaire.ar';
@@ -10,7 +11,7 @@ export const SkipClarificationUcDef = UseCaseDef.define({
   name: 'skipClarification',
   label: 'Пропустить уточнение к ответу',
   description:
-    'Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed. Чужую анкету трогать нельзя, модератору тоже.',
+    'Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed, если polis закрыл дело. Чужую анкету трогать нельзя, модератору тоже.',
   type: 'command',
   aggregate: QuestionnaireArDef,
   callers: ['user'],
@@ -31,5 +32,6 @@ export const SkipClarificationUcDef = UseCaseDef.define({
     QuestionnaireErrors.QUESTION_NOT_CURRENT,
     QuestionnaireErrors.CLARIFICATION_NOT_PENDING,
   ],
+  calls: [CloseAppTaskUcDef],
   emits: [QuestionnaireEvents.completed],
 });

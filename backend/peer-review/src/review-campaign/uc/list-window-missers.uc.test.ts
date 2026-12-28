@@ -5,13 +5,13 @@ import {
 } from '@o-scl/domain/peer-review';
 import { STREAM_TASK_KINDS } from '@o-scl/domain/stream/contract';
 import { type Identified, SystemCaller } from 'dmg-core';
-import { ModuleFacades } from 'dmg-core/app';
 import {
   expectOk,
   TEST_NOW,
   TEST_TRACE,
   testAppContext,
 } from 'dmg-core/testing';
+import { reviewDeps } from '../../peer-review.fixture';
 import { factReviews } from '../../review/review.fixture';
 import { ReviewRepoFake } from '../../review/review.repo.fake';
 import { campaign, DAY, IDS } from '../review-campaign.fixture';
@@ -55,7 +55,7 @@ const ask = async (
   const { app } = testAppContext({ at: TEST_NOW });
   return expectOk(
     await new ListWindowMissersUc(
-      { app, facades: new ModuleFacades(), campaigns, reviews },
+      reviewDeps({ app, campaigns, reviews }),
       PeerReviewModuleDef,
     ).handle(
       {

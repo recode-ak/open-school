@@ -30,9 +30,11 @@ import {
 import {
   CompleteProjectUcDef,
   CreateProjectUcDef,
+  ListAppTasksUcDef,
   ListProjectsUcDef,
   ProjectErrors,
   ProjectsModuleDef,
+  SCHOOL_APP,
 } from '@o-scl/domain/projects/contract';
 import {
   ActivateStreamUcDef,
@@ -72,6 +74,7 @@ import {
   GuestCaller,
   ok,
   type Result,
+  SystemCaller,
   UserCaller,
 } from 'dmg-core';
 import { InProcEventBus, Trace } from 'dmg-core/app';
@@ -1308,13 +1311,13 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await windows(school)).toEqual([['Анна', 'never_started']]);
     });
 
-    test('прошло 7 дней — окна уже не будет, и polis об этом не спрошен', async () => {
+    test('прошло 3 дня — окна уже не будет, и polis об этом не спрошен', async () => {
       const school = await studying();
       silentAfter(SetOutcomeUcDef.name);
       expectOk(await school.finish(ANNA, 'advanced'));
       await world.bus.delivered();
       polis.restore();
-      now += 7 * DAY;
+      now += REVIEWS * DAY;
 
       expect(await openMissed()).toEqual(NOTHING);
 
@@ -1338,7 +1341,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await windows(school)).toEqual([]);
     });
 
-    test('исход поправили в те же 7 дней — пропущенное окно открыто с новым исходом', async () => {
+    test('исход поправили в те же 3 дня — пропущенное окно открыто с новым исходом', async () => {
       const school = await studying();
       silentAfter(SetOutcomeUcDef.name);
       expectOk(await school.finish(ANNA, 'unfinished'));
@@ -1352,6 +1355,32 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await openMissed()).toEqual({ processed: 1, failed: 0 });
 
       expect(await windows(school)).toEqual([['Анна', 'completed_passed']]);
+    });
+
+    test('ночью истёкшие дела сверка называет как есть — polis перемены не видит; в девять закрывает', async () => {
+      const school = await studying();
+      expectOk(await school.finish(ANNA, 'advanced'));
+      await world.bus.delivered();
+      const reviewTasks = async () =>
+        expectOk(
+          await world.app.apiApp.dispatch(
+            ProjectsModuleDef,
+            ListAppTasksUcDef.command({ app: SCHOOL_APP }),
+            new SystemCaller({ kind: 'job', module: 'test', name: 'read' }),
+            testTrace(),
+          ),
+        ).filter(({ app }) => app?.kind.startsWith('peer-review.'));
+      const opened = await reviewTasks();
+      expect(opened).toHaveLength(2);
+
+      // Открыты в 15:00 по школе: через срок и 11 часов — два часа ночи
+      now += REVIEWS * DAY + 11 * HOUR;
+      expectOk(await settleReviews());
+      expect(await reviewTasks()).toEqual(opened);
+
+      now += 7 * HOUR;
+      expectOk(await settleReviews());
+      expect(await reviewTasks()).toEqual([]);
     });
 
     test('окна открыты вовремя — прогон ничего не открывает, polis спрошен о каждом потоке один раз', async () => {
