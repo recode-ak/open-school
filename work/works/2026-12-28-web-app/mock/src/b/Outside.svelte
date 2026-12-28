@@ -15,8 +15,6 @@
   <h1 class="b-title" tabindex="-1" data-focus>
     {#if route.screen === 'telegram'}
       Здесь откроется Telegram{name ? `: переписка, ${name}` : ''}
-    {:else if route.screen === 'leave'}
-      Появится в следующем показе
     {:else}
       Страница в users
     {/if}
@@ -24,8 +22,6 @@
   <p class="mt-2 max-w-lg">
     {#if route.screen === 'telegram'}
       Кнопка «Написать» ведёт прямо в Telegram, сообщений через школу нет.
-    {:else if route.screen === 'leave'}
-      «Покинуть учёбу»: что будет с местом и прогрессом, и подтверждение.
     {:else}
       Она живёт в другом приложении. В макете такая страница есть только у Айдара.
     {/if}

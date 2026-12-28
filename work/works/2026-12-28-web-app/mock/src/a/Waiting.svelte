@@ -76,7 +76,13 @@
     </div>
   </section>
 
-  {#if request && !record}
+  {#if record}
+    <div class="px-(--page) pt-6 pb-6 lg:pt-16 lg:pb-24">
+      <a class="a-quiet -ml-3 text-muted" href={hrefTo({ screen: 'leave' })}
+        >Покинуть учёбу</a
+      >
+    </div>
+  {:else if request}
     <div class="px-(--page) pt-10 pb-10 lg:pt-24 lg:pb-24">
       <section aria-labelledby="then">
         <h2 id="then" class="text-2xl font-semibold tracking-tight">Что дальше</h2>

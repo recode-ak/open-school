@@ -8,6 +8,7 @@ const world: World = {
   requests: mockData.requests,
   tasks: mockData.tasks,
   reminders: {},
+  refusals: {},
 };
 const terms = {
   now: Date.parse(mockData.now),
@@ -50,9 +51,10 @@ test('просьба вернуться: принята — учится с то
   });
 });
 
-test('просьба вернуться: отклонена — запись прежняя', () => {
+test('просьба вернуться: отклонена — запись прежняя, причина сохранена', () => {
   const next = after('task-return-damir', { kind: 'decline', reason: 'Поток кончается' });
   expect(record(next, 'damir-core')?.status).toBe('abandoned');
+  expect(next.refusals['damir-core']).toMatchObject({ reason: 'Поток кончается' });
   expect(tasksOf(next.tasks, 'aleksey')).toHaveLength(3);
 });
 

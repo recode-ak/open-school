@@ -7,6 +7,8 @@
   import Enroll from './Enroll.svelte';
   import Guest from './Guest.svelte';
   import Later from './Later.svelte';
+  import Leave from './Leave.svelte';
+  import Left from './Left.svelte';
   import Lesson from './Lesson.svelte';
   import Loading from './Loading.svelte';
   import Nav from './Nav.svelte';
@@ -54,10 +56,10 @@
   const module = $derived(school.module(route.itemId));
   const entering = $derived(school.stream(route.itemId));
 
-  /** Записан, но поток ещё не начался. */
-  const enrolled = $derived(
-    school.recordsOf(route.personId).find(({ status }) => status === 'enrolled') ?? null,
-  );
+  const enrolled = $derived(school.enrolledOf(route.personId));
+  const left = $derived(school.leftOf(route.personId));
+  /** Откуда уходят: учёба или место в потоке, который ещё не начался. */
+  const leavable = $derived(record ?? enrolled);
   const requested = $derived.by(() => {
     const request = school.requestOf(route.personId);
     return request?.state.status === 'requested' ? request : null;
@@ -95,8 +97,8 @@
         note="Она живёт в другом приложении. В макете такая страница есть только у Айдара."
         back={{ screen: 'now' }}
       />
-    {:else if route.screen === 'leave'}
-      <Later title="Покинуть учёбу" back={{ screen: 'tasks' }} />
+    {:else if leavable && route.screen === 'leave'}
+      <Leave record={leavable} />
     {:else if opened && route.screen === 'student'}
       <Student viewer={person} record={opened} />
     {:else if about && route.screen === 'person'}
@@ -109,8 +111,8 @@
       <Queue {person} taskId={route.itemId} />
     {:else if route.screen === 'school'}
       <School {person} />
-    {:else if record && route.screen === 'progress'}
-      <Progress {person} {record} />
+    {:else if (record ?? left) && route.screen === 'progress'}
+      <Progress {person} record={(record ?? left)!} />
     {:else if record && route.screen === 'pause'}
       <Pause {record} />
     {:else if mentored}
@@ -119,6 +121,8 @@
       <Now {person} {record} />
     {:else if enrolled || requested}
       <Waiting {person} record={enrolled} request={requested} />
+    {:else if left}
+      <Left {person} record={left} />
     {:else}
       <Later title={person.name} />
     {/if}

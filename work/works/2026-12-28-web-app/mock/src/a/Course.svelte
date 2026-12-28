@@ -8,6 +8,7 @@
   import { lessons, projects, unbroken } from '../shared/words.ts';
   import Action from './Action.svelte';
   import Back from './Back.svelte';
+  import Choice from './Choice.svelte';
   import Program from './Program.svelte';
 
   const { person, module }: { person: Person; module: ModuleInfo } = $props();
@@ -29,6 +30,12 @@
       null,
   );
   const request = $derived(school.requestOf(person.id));
+  /** Ушёл именно отсюда: в идущий поток не записываются, а просятся обратно. */
+  const left = $derived.by(() => {
+    const record = school.leftOf(person.id);
+    return record && record.streamId === stream?.id ? record : null;
+  });
+  const back = $derived(left && school.returnOf(left).kind);
 
   const when = ({ status, startsOn }: Stream) =>
     status === 'enrolling'
@@ -84,11 +91,22 @@
     {/if}
   </dl>
 
-  {#if stream && newcomer}
+  {#if back === 'can-ask' || back === 'refused'}
+    <Choice
+      class="mt-7 max-lg:w-full lg:inline-flex lg:min-w-60"
+      href={hrefTo({ screen: 'now' })}>Попроситься обратно</Choice
+    >
+  {:else if back === 'asked'}
+    <p class="mt-6 text-xl">Твоя просьба вернуться ждёт решения.</p>
+  {:else if stream && school.canEnroll(person.id, stream)}
     <Action
       class="mt-7 max-lg:w-full lg:inline-flex lg:min-w-60"
       href={hrefTo({ screen: 'enroll', itemId: stream.id })}
-      >{stream.status === 'enrolling' ? 'Записаться' : 'Попроситься в поток'}</Action
+      >{stream.status === 'enrolling'
+        ? left
+          ? 'Записаться снова'
+          : 'Записаться'
+        : 'Попроситься в поток'}</Action
     >
   {:else if stream && request?.streamId === stream.id && request.state.status === 'requested'}
     <p class="mt-6 text-xl">Твоя заявка ждёт решения.</p>

@@ -42,7 +42,7 @@
     painted?: number;
     /** Урок, где стоит человек; `null` — отметки «ты здесь» нет. */
     here?: number | null;
-    tone?: 'here' | 'rest' | 'wait';
+    tone?: 'here' | 'rest' | 'wait' | 'away';
     marks?: ReadonlyMap<number, DayAtStop>;
     pins?: readonly Pin[];
     /** Прошли программу и стоят у флага. */
@@ -138,7 +138,7 @@
     {#each rows as row (row.project.id)}
       {const isOpen = $derived(inline && selected === row.project.id)}
       <li
-        class={['row', row.state, { back: row.dir === -1, selected: selected === row.project.id }]}
+        class={['row', row.state, { back: row.dir === -1, selected: selected === row.project.id, away: row.hereStop && tone === 'away' }]}
         data-project={row.project.id}
         style:--from={row.from}
         style:--to={row.to}
@@ -323,6 +323,10 @@
     color: var(--here-ink);
   }
 
+  .here.away .post {
+    background: var(--away);
+  }
+
   .here .title {
     font-weight: 750;
   }
@@ -447,8 +451,14 @@
     box-shadow: 0 0 0 0.1875rem var(--wait);
   }
 
+  .here-dot.away {
+    background: var(--away);
+    box-shadow: 0 0 0 0.1875rem var(--away);
+  }
+
   .here-dot.rest::before,
-  .here-dot.wait::before {
+  .here-dot.wait::before,
+  .here-dot.away::before {
     content: none;
   }
 
@@ -627,6 +637,10 @@
 
   .stem.wait {
     background: var(--wait);
+  }
+
+  .stem.away {
+    background: var(--away);
   }
 
   .hit {

@@ -17,6 +17,8 @@
   const progress = $derived(progressOf(module, record.currentStepId));
   const passed = $derived(module.projects.slice(0, progress.projectsDone));
   const study = $derived(school.studyOf(record));
+  /** Ушёл: прогресс остаётся, учебных дел в нём уже нет. */
+  const gone = $derived(record.left !== null);
   const before = $derived(
     school.recordsOf(person.id).filter((other) => other.id !== record.id),
   );
@@ -39,15 +41,26 @@
     {/if}
   </h1>
   <p class="mt-3 text-lg text-muted lg:mt-5 lg:text-xl">{module.title}</p>
+  {#if gone}
+    <p class="mt-2 text-lg lg:text-xl">
+      {signText(signOf(record), school.now, person.timeZone)}
+    </p>
+  {/if}
 
-  <section class="mt-8 lg:mt-14" aria-label="Где сейчас">
+  <section class="mt-8 lg:mt-14" aria-label={gone ? 'Где остановка' : 'Где сейчас'}>
     <Way {record} {module} />
   </section>
   <div class="mt-3 -ml-3 flex flex-wrap gap-x-4">
-    <button type="button" class="a-quiet" onclick={() => router.openProgram()}>
-      Вся программа
-    </button>
-    {#if study.kind !== 'in-session' && record.currentStepId !== null}
+    {#if gone}
+      <a class="a-quiet" href={hrefTo({ screen: 'course', itemId: module.id })}>
+        Вся программа
+      </a>
+    {:else}
+      <button type="button" class="a-quiet" onclick={() => router.openProgram()}>
+        Вся программа
+      </button>
+    {/if}
+    {#if !gone && study.kind !== 'in-session' && record.currentStepId !== null}
       <a class="a-quiet" href={hrefTo({ screen: 'pause' })}>
         {study.kind === 'paused' ? 'Продлить паузу' : 'Взять паузу'}
       </a>
@@ -98,5 +111,13 @@
         {/each}
       </dl>
     </section>
+  {/if}
+
+  {#if !gone}
+    <p class="mt-12 lg:mt-20">
+      <a class="a-quiet -ml-3 text-muted" href={hrefTo({ screen: 'leave' })}
+        >Покинуть учёбу</a
+      >
+    </p>
   {/if}
 </div>

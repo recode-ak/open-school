@@ -13,6 +13,8 @@
   import { lessons as lessonsWord, projects as projectsWord } from '../shared/words.ts';
   import Frame from './Frame.svelte';
   import HereSign from './HereSign.svelte';
+  import LeaveBox from './LeaveBox.svelte';
+  import LeftSign from './LeftSign.svelte';
   import PauseBox from './PauseBox.svelte';
   import ProjectDetails from './ProjectDetails.svelte';
   import Road, { type Finisher, type Pin } from './Road.svelte';
@@ -20,7 +22,7 @@
   import { calm, wide } from './screen.svelte.ts';
   import StreamCard from './StreamCard.svelte';
   import { toneOf } from './tone.ts';
-  import { lessonPart, moduleOfViewer, projectPart, type Viewer } from './viewer.ts';
+  import { lessonPart, moduleOfViewer, projectPart, studyOfViewer, type Viewer } from './viewer.ts';
   import WaitingList from './WaitingList.svelte';
 
   const { route, viewer, timeZone }: { route: Route; viewer: Viewer; timeZone: string } = $props();
@@ -29,16 +31,22 @@
   /** Гость видит дорогу целиком, остальные — свой модуль. */
   const roads = $derived<readonly ModuleInfo[]>(module ? [module] : school.modules);
   const record = $derived(viewer.kind === 'student' ? viewer.record : null);
-  const progress = $derived(record && module ? progressOf(module, record.currentStepId) : null);
+  /** Своя дорога — и у того, кто ушёл: пройденное и место на ней остались. */
+  const own = $derived(studyOfViewer(viewer));
+  const progress = $derived(own && module ? progressOf(module, own.currentStepId) : null);
   const summary = $derived(route.screen === 'summary');
-  const pausing = $derived(route.screen === 'pause');
+  /** Записан или учится: есть откуда уходить. */
+  const leaving = $derived(
+    route.screen === 'leave' && (viewer.kind === 'student' || viewer.kind === 'enrolled'),
+  );
+  const pausing = $derived(route.screen === 'pause' && record !== null);
 
   const here = $derived.by(() => {
-    if (record && module) return lessonPlace(module, record.currentStepId)?.index ?? null;
-    return viewer.kind === 'enrolled' || viewer.kind === 'applicant' ? 0 : null;
+    if (own && module) return lessonPlace(module, own.currentStepId)?.index ?? null;
+    return viewer.kind === 'mentor' || viewer.kind === 'guest' ? null : 0;
   });
   const target = $derived.by(() => {
-    if (!record || !progress) return 0;
+    if (!progress) return 0;
     return here === null ? progress.lessonsTotal : here + 0.5;
   });
 
@@ -61,11 +69,13 @@
 
   const tone = $derived.by(() => {
     if (viewer.kind === 'applicant') return 'wait' as const;
+    if (viewer.kind === 'left')
+      return school.returnOf(viewer.record).kind === 'asked' ? ('wait' as const) : ('away' as const);
     if (!record || summary) return 'here' as const;
     const { kind } = school.studyOf(record);
     return kind === 'paused' ? ('rest' as const) : kind === 'returnable' ? ('wait' as const) : ('here' as const);
   });
-  const marks = $derived(record && module ? dayMarks(record, module, timeZone) : undefined);
+  const marks = $derived(own && module ? dayMarks(own, module, timeZone) : undefined);
 
   const pins = $derived.by((): readonly Pin[] => {
     if (viewer.kind !== 'mentor' || !module || school.partMissing) return [];
@@ -117,7 +127,7 @@
   const shown = $derived<Stretch | undefined>(
     allStretches.find(({ project }) => project.id === selectedId) ??
       allStretches.find(({ stops }) => here !== null && stops.some(({ index }) => index === here)) ??
-      (viewer.kind === 'student' ? allStretches.at(-1) : undefined),
+      (own ? allStretches.at(-1) : undefined),
   );
 
   const lessonHref = (lesson: Lesson) => {
@@ -139,9 +149,9 @@
   });
   /** Модули, пройденные до этого: дорога началась не здесь. */
   const passedBefore = $derived(
-    viewer.kind === 'student'
+    own
       ? school.recordsOf(route.personId).flatMap((past) =>
-          past.outcome && past.id !== viewer.record.id
+          past.outcome && past.id !== own.id
             ? [{ module: school.moduleOf(past), at: past.outcome.at }]
             : [],
         )
@@ -155,7 +165,11 @@
 
   const scrollToHere = async () => {
     await tick();
-    const row = document.querySelector<HTMLElement>('.row.here');
+    // Программа пройдена: знак стоит под дорогой, и уход открывают прямо на нём.
+    const under = box !== 'sign' || viewer.kind === 'left' ? '.sign-gap' : null;
+    const row =
+      document.querySelector<HTMLElement>('.row.here') ??
+      (under && document.querySelector<HTMLElement>(under));
     if (!row || router.scroll > 0) return;
     const { bottom, top } = row.getBoundingClientRect();
     const room = innerHeight - 90;
@@ -165,11 +179,12 @@
   $effect(() => {
     if (!untrack(() => route.itemId)) scrollToHere();
   });
-  /** Пауза открылась или записалась: знак тот же, прокрутка и фокус — на нём. */
-  let wasPausing = untrack(() => pausing);
+  /** Пауза или уход открылись, записались: место то же, прокрутка и фокус — на знаке. */
+  const box = $derived(leaving ? 'leave' : pausing ? 'pause' : 'sign');
+  let seenBox = untrack(() => box);
   $effect(() => {
-    if (pausing === wasPausing) return;
-    wasPausing = pausing;
+    if (box === seenBox) return;
+    seenBox = box;
     tick().then(() => {
       const gap = document.querySelector<HTMLElement>('.sign-gap');
       const target = gap?.querySelector<HTMLElement>('h2, .b-sign');
@@ -205,10 +220,14 @@
 {/snippet}
 
 {#snippet sign()}
-  {#if pausing && record}
+  {#if leaving && (viewer.kind === 'student' || viewer.kind === 'enrolled')}
+    <LeaveBox record={viewer.record} {timeZone} />
+  {:else if pausing && record}
     <PauseBox {record} {timeZone} />
   {:else if record}
     <HereSign {record} {timeZone} {summary} />
+  {:else if viewer.kind === 'left'}
+    <LeftSign record={viewer.record} {timeZone} />
   {:else if viewer.kind === 'enrolled'}
     {const stream = $derived(school.streamOf(viewer.record))}
     <section class="b-sign" aria-label="Ты здесь">
@@ -300,7 +319,7 @@
         {projectsWord(totals.projects)}, {lessonsWord(totals.lessons)}.
       </p>
     {/if}
-    {#if record}
+    {#if own}
       <ul class="legend" aria-hidden="true">
         <li class="l-done">пройдено</li>
         <li class="l-ahead">впереди</li>
@@ -334,14 +353,14 @@
         inline={!wide.current}
         {projectHref}
         {lessonHref}
-        sign={here === null && viewer.kind !== 'student' ? undefined : sign}
+        sign={here === null ? undefined : sign}
         {details}
       />
     </section>
   {/each}
 
-  {#if record && here === null}
-    <div class="mt-6">{@render sign()}</div>
+  {#if own && here === null}
+    <div class="sign-gap mt-6">{@render sign()}</div>
   {/if}
 
   {#if viewer.kind === 'guest'}

@@ -25,6 +25,15 @@ import {
   RETURN_WINDOW,
   studyOf,
 } from './facts.ts';
+import {
+  askBack,
+  canLeave,
+  inStudentGroup,
+  leave,
+  type Return,
+  returnOf,
+  reviewsUntil,
+} from './leaving.ts';
 import { takePause } from './pause.ts';
 import { streamGroups } from './stream.ts';
 import {
@@ -35,6 +44,7 @@ import {
   tasksOf,
   type World,
 } from './tasks.ts';
+import { daysAgo } from './time.ts';
 
 export type ActionResult = 'done' | 'not-recorded';
 
@@ -58,6 +68,7 @@ const initial: World = {
   requests: mockData.requests,
   tasks: mockData.tasks,
   reminders: {},
+  refusals: {},
 };
 
 /** Решённая задача: о ком и что решено. */
@@ -86,6 +97,8 @@ class School {
   readonly modules = modules;
   readonly streams = mockData.streams;
   #personId: string | null = null;
+  /** Студент и его ментор на одну и ту же школу: что сделал один, видит другой. */
+  #pair = $state.raw<readonly string[]>([]);
 
   person(id: string): Person | null {
     return mockData.people.find((person) => person.id === id) ?? null;
@@ -132,6 +145,48 @@ class School {
         (record) => record.personId === personId && record.status === 'active',
       ) ?? null
     );
+  }
+
+  /** Записан, но поток ещё не начался. */
+  enrolledOf(personId: string): StudentRecord | null {
+    return this.recordsOf(personId).find(({ status }) => status === 'enrolled') ?? null;
+  }
+
+  /** Учёба, из которой человек ушёл, — если с тех пор он нигде не учится и не просится. */
+  leftOf(personId: string): StudentRecord | null {
+    const records = this.recordsOf(personId);
+    if (records.some(canLeave)) return null;
+    if (this.requestOf(personId)?.state.status === 'requested') return null;
+    return records.find(({ left }) => left !== null) ?? null;
+  }
+
+  /** Как ушедшему вернуться и что с его просьбой. */
+  returnOf(record: StudentRecord): Return {
+    return returnOf(this.#world, record, this.streamOf(record).status);
+  }
+
+  /** Может записаться или попроситься в этот поток как новичок. */
+  canEnroll(personId: string, stream: Stream): boolean {
+    if (this.isNewcomer(personId)) return true;
+    const left = this.leftOf(personId);
+    if (!left || this.returnOf(left).kind === 'asked') return false;
+    // Из идущего потока ушёл — обратно не записываются, а просятся.
+    return stream.status === 'enrolling' || left.streamId !== stream.id;
+  }
+
+  /** Ушёл сегодня: слова прощания ещё новость. */
+  leftToday({ left }: StudentRecord): boolean {
+    return left !== null && daysAgo(Date.parse(left.at), this.now, this.timeZone) === 0;
+  }
+
+  /** По какой день ушедший и ментор пишут отзывы друг о друге. */
+  reviewsUntil(record: StudentRecord) {
+    return reviewsUntil(record, this.now, this.timeZone);
+  }
+
+  /** Есть ли основание быть в группе студентов в Telegram. */
+  inStudentGroup(personId: string): boolean {
+    return inStudentGroup(personId, this.#records, mockData.streams);
   }
 
   module(id: string | null): ModuleInfo | null {
@@ -204,12 +259,33 @@ class School {
   /**
    * Человек открыл свой путь. Другой человек начинает с исходного: иначе час,
    * промотанный у Тимура, съедал бы срок, до которого Аружан может вернуться.
+   * Пара «студент и его ментор» — в одной школе: см. `lookAs`.
    */
   enter(personId: string) {
     if (personId === this.#personId) return;
     this.#personId = personId;
-    this.reset();
+    if (this.#pair.includes(personId)) this.decided = [];
+    else this.reset();
     this.load(350);
+  }
+
+  /** Чьими глазами ещё можно посмотреть на то же самое: ментор студента и обратно. */
+  counterpartOf(personId: string): Person | null {
+    const other = this.#pair.find((id) => id !== personId);
+    if (other !== undefined && this.#pair.includes(personId)) return this.person(other);
+    const record = this.recordOf(personId) ?? this.leftOf(personId);
+    const stream = record && this.streamOf(record);
+    return stream?.status === 'running' ? this.person(stream.mentorId) : null;
+  }
+
+  /** Перейти к другому, не начиная школу заново. */
+  lookAs(other: Person) {
+    if (this.#personId) this.#pair = [this.#personId, other.id];
+  }
+
+  /** Вышли на вход макета: следующий путь начинается с исходного. */
+  forgetPair() {
+    this.#pair = [];
   }
 
   // --- Действия человека ---
@@ -287,6 +363,21 @@ class School {
     return 'done';
   }
 
+  /** Покинуть учёбу: ментор больше не сопровождает, пройденное остаётся. */
+  async leave(record: StudentRecord): Promise<ActionResult> {
+    if (!(await this.#answered())) return 'not-recorded';
+    this.#world = leave(this.#world, record.id, this.now);
+    return 'done';
+  }
+
+  /** Попроситься обратно в идущий поток: решает ментор. */
+  async askBack(record: StudentRecord): Promise<ActionResult> {
+    if (!(await this.#answered())) return 'not-recorded';
+    const { mentorId } = this.streamOf(record);
+    this.#world = askBack(this.#world, record.id, mentorId, this.now);
+    return 'done';
+  }
+
   async decide(task: Task, decision: Decision): Promise<ActionResult> {
     if (!(await this.#answered())) return 'not-recorded';
     const record = 'recordId' in task ? this.record(task.recordId) : null;
@@ -338,7 +429,11 @@ class School {
         left: null,
         outcome: null,
       };
-      this.#world = { ...this.#world, records: [...this.#records, record] };
+      // Ушёл из этого же набора — запись та же, а не вторая.
+      this.#world = {
+        ...this.#world,
+        records: [...this.#records.filter((other) => other.id !== id), record],
+      };
       return 'done';
     }
     this.#world = {
@@ -401,6 +496,7 @@ class School {
   }
 
   reset() {
+    this.#pair = [];
     this.now = Date.parse(mockData.now);
     this.#world = initial;
     this.decided = [];

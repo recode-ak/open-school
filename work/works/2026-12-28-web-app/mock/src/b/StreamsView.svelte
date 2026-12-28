@@ -9,9 +9,9 @@
   const { route, viewer }: { route: Route; viewer: Viewer } = $props();
 
   const rank = { enrolling: 0, running: 1, finished: 2 } as const;
+  const one = $derived(school.stream(route.itemId));
   const streams = $derived(
-    school.streams
-      .filter(({ id }) => !route.itemId || id === route.itemId)
+    (one ? [one] : school.streams)
       .toSorted((a, b) => rank[a.status] - rank[b.status]),
   );
 </script>

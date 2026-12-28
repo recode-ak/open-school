@@ -15,6 +15,7 @@
   import Frame from './Frame.svelte';
   import StateSign from './StateSign.svelte';
   import { toneOf } from './tone.ts';
+  import { ALL_STREAMS } from './viewer.ts';
 
   const { record, timeZone }: { record: StudentRecord; timeZone: string } = $props();
 
@@ -22,8 +23,10 @@
   const stream = $derived(school.streamOf(record));
   const module = $derived(school.moduleOf(record));
   const mentor = $derived(school.person(stream.mentorId));
+  /** Ушёл: занятия остались, группы и паузы уже нет. */
+  const back = $derived(record.left ? school.returnOf(record) : null);
   const captain = $derived(
-    stream.captainId && stream.captainId !== record.personId ? school.person(stream.captainId) : null,
+    !back && stream.captainId && stream.captainId !== record.personId ? school.person(stream.captainId) : null,
   );
   const sign = $derived(signOf(record));
   const offer = $derived(pauseOffer(record, stream.idleTermDays, school.now, timeZone));
@@ -57,6 +60,20 @@
     {/if}
   </ul>
 
+  {#if back}
+    {#if back.kind === 'asked'}
+      <p class="mt-2">Твоя просьба вернуться ждёт решения.</p>
+    {:else}
+      <p class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+        {#if back.kind !== 'closed'}
+          <a class="b-btn b-btn-line" href={hrefTo({ screen: 'now' })}>
+            {back.kind === 'refused' ? 'Попроситься снова' : 'Попроситься обратно'}
+          </a>
+        {/if}
+        <a class="b-link" href={hrefTo(ALL_STREAMS)}>Другие потоки</a>
+      </p>
+    {/if}
+  {:else}
   <section aria-labelledby="pause-block">
     <h2 id="pause-block" class="b-h2">Пауза</h2>
     <p>
@@ -72,11 +89,28 @@
       </a>
     {/if}
   </section>
+  {/if}
 {/snippet}
 
-<Frame aside={wide.current ? around : undefined} asideLabel="Ментор и пауза">
+{#snippet leaving()}
+  {#if !back}
+    <p class="mt-6">
+      <a class="b-link quiet" href={hrefTo({ screen: 'leave' })}>Покинуть учёбу</a>
+    </p>
+  {/if}
+{/snippet}
+
+{#snippet beside()}
+  {@render around()}
+  {@render leaving()}
+{/snippet}
+
+<Frame aside={wide.current ? beside : undefined} asideLabel={back ? 'Ментор и возврат' : 'Ментор и пауза'}>
   <h1 class="b-title" tabindex="-1" data-focus>{stream.title}</h1>
-  <p class="mt-1 text-muted">Идёт с {dayTitle(stream.startsOn)}. Модуль «{module.title}».</p>
+  <p class="mt-1 text-muted">
+    {stream.finishedOn ? `Завершён ${dayTitle(stream.finishedOn)}` : `Идёт с ${dayTitle(stream.startsOn)}`}.
+    Модуль «{module.title}».
+  </p>
   <p class="mt-2"><StateSign tone={toneOf(sign)} text={signText(sign, school.now, timeZone)} /></p>
   {#if !wide.current}{@render around()}{/if}
 
@@ -132,6 +166,7 @@
       <p class="mt-2 text-muted">Более ранние занятия в макет не взяты.</p>
     {/if}
   </section>
+  {#if !wide.current}{@render leaving()}{/if}
 </Frame>
 
 <style>
@@ -155,6 +190,10 @@
 
   section {
     margin-top: 1.75rem;
+  }
+
+  .quiet {
+    color: var(--muted);
   }
 
   .weeks {

@@ -3,6 +3,7 @@ import type {
   Day,
   EnrollmentRequest,
   ModuleOutcome,
+  Moment,
   StudentRecord,
   Task,
 } from '../../data/mock.types.ts';
@@ -15,7 +16,11 @@ export type World = {
   readonly tasks: readonly Task[];
   /** «Напомнить позже» по записи: день или `null` — не напоминать. */
   readonly reminders: Readonly<Record<string, Day | null>>;
+  /** Отказ в просьбе вернуться — по записи: причину читает ушедший. */
+  readonly refusals: Readonly<Record<string, Refusal>>;
 };
+
+export type Refusal = { readonly at: Moment; readonly reason: string };
 
 export type Decision =
   | { readonly kind: 'accept' }
@@ -91,8 +96,8 @@ export const decide = (
         left: null,
       });
     if (decision.kind === 'decline') {
-      reasonOf(decision);
-      return rest;
+      const refusal: Refusal = { at, reason: reasonOf(decision) };
+      return { ...rest, refusals: { ...world.refusals, [task.recordId]: refusal } };
     }
   }
 

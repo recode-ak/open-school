@@ -16,6 +16,8 @@ export type Viewer =
   | { readonly kind: 'enrolled'; readonly record: StudentRecord }
   /** Попросился в идущий поток, решает ментор. */
   | { readonly kind: 'applicant'; readonly request: EnrollmentRequest }
+  /** Ушёл из учёбы: место на дороге осталось за ним. */
+  | { readonly kind: 'left'; readonly record: StudentRecord }
   | { readonly kind: 'guest' };
 
 export const viewerOf = (personId: string): Viewer => {
@@ -23,11 +25,23 @@ export const viewerOf = (personId: string): Viewer => {
   if (stream) return { kind: 'mentor', stream };
   const record = school.recordOf(personId);
   if (record) return { kind: 'student', record };
-  const enrolled = school.recordsOf(personId).find(({ status }) => status === 'enrolled');
+  const enrolled = school.enrolledOf(personId);
   if (enrolled) return { kind: 'enrolled', record: enrolled };
   const request = school.requestOf(personId);
   if (request?.state.status === 'requested') return { kind: 'applicant', request };
+  const left = school.leftOf(personId);
+  if (left) return { kind: 'left', record: left };
   return { kind: 'guest' };
+};
+
+/**
+ * Учёба, у которой есть своя дорога: идёт сейчас или прервана. Ушедший из
+ * набора ничего не проходил — дороги за ним нет.
+ */
+export const studyOfViewer = (viewer: Viewer): StudentRecord | null => {
+  if (viewer.kind === 'student') return viewer.record;
+  if (viewer.kind !== 'left') return null;
+  return school.returnOf(viewer.record).kind === 'enroll-again' ? null : viewer.record;
 };
 
 /** Места приложения — они же вкладки. */
@@ -60,6 +74,7 @@ const PLACE_OF: Partial<Record<Screen, Place>> = {
   read: 'course',
   summary: 'course',
   pause: 'course',
+  leave: 'course',
   people: 'people',
   person: 'people',
   users: 'people',
@@ -74,6 +89,9 @@ export const placeOf = (screen: Screen, viewer: Viewer): Place =>
 export const placePart = (place: Place, viewer: Viewer): RoutePart => ({
   screen: place === homeOf(viewer) ? 'now' : place,
 });
+
+/** Все потоки школы — и тому, у кого на «Потоке» стоит свой. */
+export const ALL_STREAMS: RoutePart = { screen: 'stream', itemId: 'all' };
 
 /** Урок: свой — с отметками, остальным — почитать. */
 export const lessonPart = (viewer: Viewer, lesson: Lesson, stepId?: string): RoutePart => {
@@ -95,6 +113,7 @@ export const moduleOfViewer = (viewer: Viewer): ModuleInfo | null => {
       return school.module(viewer.stream.moduleId);
     case 'student':
     case 'enrolled':
+    case 'left':
       return school.moduleOf(viewer.record);
     case 'applicant':
       return school.module(school.stream(viewer.request.streamId)?.moduleId ?? null);

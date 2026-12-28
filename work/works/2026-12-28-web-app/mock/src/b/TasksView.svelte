@@ -93,8 +93,8 @@
       <div class="mt-4 flex flex-wrap gap-2.5">
         <a class="b-btn b-btn-main" href={hrefTo({ screen: 'now' })}>К учёбе</a>
         <a class="b-btn b-btn-line" href={hrefTo({ screen: 'pause' })}>Взять паузу</a>
-        <a class="b-btn b-btn-line" href={hrefTo({ screen: 'leave' })}>Покинуть учёбу</a>
       </div>
+      <a class="b-link mt-2" href={hrefTo({ screen: 'leave' })}>Покинуть учёбу</a>
     </section>
   {:else}
     <p class="mt-3 text-lg font-semibold">Задач нет</p>
@@ -103,6 +103,8 @@
         Заявку решает ментор, от тебя сейчас ничего не нужно. Программу можно читать уже сейчас.
       {:else if viewer.kind === 'enrolled'}
         Когда ментор запустит поток, придёт сообщение. Программу можно читать уже сейчас.
+      {:else if viewer.kind === 'left' && school.returnOf(viewer.record).kind === 'asked'}
+        Просьбу вернуться решает ментор, от тебя сейчас ничего не нужно.
       {:else}
         От тебя никто ничего не ждёт. Здесь появится то, что нужно решить: например, что дальше после
         итога.

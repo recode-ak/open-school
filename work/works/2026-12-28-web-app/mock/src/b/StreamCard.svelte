@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Поток у дороги: когда идёт, кто ведёт и как в него попасть. */
   import type { Stream } from '../../data/mock.types.ts';
+  import { leftTitle } from '../shared/leavingWords.ts';
   import { hrefTo } from '../shared/router.svelte.ts';
   import { school } from '../shared/school.svelte.ts';
   import { dayOf, dayTitle } from '../shared/time.ts';
@@ -12,6 +13,15 @@
   const isMine = $derived(
     (viewer.kind === 'enrolled' || viewer.kind === 'student') &&
       viewer.record.streamId === stream.id,
+  );
+  /** Мой бывший поток: обратно — просьбой или записью заново. */
+  const back = $derived(
+    viewer.kind === 'left' && viewer.record.streamId === stream.id
+      ? school.returnOf(viewer.record)
+      : null,
+  );
+  const canEnroll = $derived(
+    viewer.kind !== 'left' || school.canEnroll(viewer.record.personId, stream),
   );
   const isAsked = $derived(
     viewer.kind === 'applicant' && viewer.request.streamId === stream.id,
@@ -39,14 +49,30 @@
     <p class="mine">
       Ты в потоке{stream.status === 'enrolling' ? `, начало ${dayTitle(stream.startsOn)}` : ''}.
     </p>
+    {#if viewer.kind === 'enrolled'}
+      <a class="b-link quiet" href={hrefTo({ screen: 'leave' })}>Покинуть учёбу</a>
+    {/if}
+  {:else if viewer.kind === 'left' && back && back.kind !== 'enroll-again'}
+    <p class="note">
+      {back.kind === 'asked'
+        ? 'Твоя просьба вернуться ждёт решения.'
+        : `${leftTitle(viewer.record.left?.cause ?? 'voluntary')} в этом потоке.`}
+    </p>
+    {#if back.kind === 'can-ask' || back.kind === 'refused'}
+      <a class="b-btn b-btn-line" href={hrefTo({ screen: 'now' })}>
+        {back.kind === 'refused' ? 'Попроситься снова' : 'Попроситься обратно'}
+      </a>
+    {/if}
   {:else if isAsked && viewer.kind === 'applicant'}
     <p class="mine">
       Заявка у ментора с {dayTitle(dayOf(Date.parse(viewer.request.requestedAt), school.timeZone))}.
     </p>
-  {:else if stream.status === 'enrolling'}
+  {:else if stream.status === 'enrolling' && canEnroll}
     <p class="note">Запишешься — и ты сразу в потоке.</p>
-    <a class="b-btn b-btn-main" href={hrefTo({ screen: 'enroll', itemId: stream.id })}>Записаться</a>
-  {:else if stream.status === 'running'}
+    <a class="b-btn b-btn-main" href={hrefTo({ screen: 'enroll', itemId: stream.id })}>
+      {back ? 'Записаться снова' : 'Записаться'}
+    </a>
+  {:else if stream.status === 'running' && canEnroll}
     <p class="note">Поток уже идёт, поэтому решает ментор.</p>
     <a class="b-btn b-btn-line" href={hrefTo({ screen: 'enroll', itemId: stream.id })}>
       Попроситься в поток
@@ -99,6 +125,10 @@
     margin-top: 0.25rem;
     color: var(--done-ink);
     font-weight: 700;
+  }
+
+  .quiet {
+    color: var(--muted);
   }
 
   @media (width < 40rem) {

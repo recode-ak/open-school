@@ -2,6 +2,7 @@
   import Check from '@lucide/svelte/icons/check';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import { DropdownMenu } from 'bits-ui';
+  import type { Person } from '../../data/mock.types.ts';
   import { usersPage, usersPersonOf } from '../users/page.svelte.ts';
   import UsersMenu from '../users/UsersMenu.svelte';
   import type { Route } from './route.ts';
@@ -13,6 +14,8 @@
 
   const person = $derived(school.person(route.personId));
   const record = $derived(school.recordOf(route.personId));
+  const left = $derived(school.leftOf(route.personId));
+  const other = $derived(school.counterpartOf(route.personId));
   const time = $derived(clockTime(school.now, person?.timeZone ?? school.timeZone));
   const schoolTime = $derived(clockTime(school.now, school.timeZone));
 
@@ -24,7 +27,7 @@
     ['lesson', 'read', 'enroll', 'telegram', 'polis', 'dev'].includes(route.screen) ||
       (route.concept === 'a'
         ? route.screen === 'summary'
-        : ['users', 'leave'].includes(route.screen)),
+        : route.screen === 'users'),
   );
   /** Экраны, где есть ход из polis. */
   const hasPart = $derived(
@@ -48,14 +51,39 @@
         ? 'Пауза не запишется'
         : route.screen === 'enroll'
           ? 'Запись не пройдёт'
-          : 'Следующее «Выполнено» не запишется',
+          : route.screen === 'leave'
+            ? 'Уход не запишется'
+            : left
+              ? 'Просьба не запишется'
+              : 'Следующее «Выполнено» не запишется',
   );
   const canFail = $derived(
-    record !== null || decides || ['pause', 'enroll'].includes(route.screen),
+    record !== null ||
+      left !== null ||
+      decides ||
+      ['pause', 'enroll', 'leave'].includes(route.screen),
   );
 
   /** Страница users: у неё свои сбои. */
   const inUsers = $derived(usersPersonOf(route) !== null);
+
+  /** Та же школа глазами второго: у ментора — сразу к задаче об этом студенте. */
+  const lookAs = (next: Person) => {
+    const about = school
+      .tasksOf(next.id)
+      .filter((task) => task.kind === 'student-idle' || task.kind === 'return-request')
+      .find(({ recordId }) => recordId === (record ?? left)?.id);
+    school.lookAs(next);
+    router.open({
+      concept: route.concept,
+      personId: next.id,
+      screen: about ? 'tasks' : 'now',
+      stepId: null,
+      // В А задачу открывают по ней самой, в Б — карточкой студента.
+      itemId: about ? (route.concept === 'a' ? about.id : about.recordId) : null,
+      program: false,
+    });
+  };
 
   /** Очередь задач и страницу users начинают с них же, остальное — с «Сейчас». */
   const restart = () => {
@@ -174,6 +202,11 @@
 
       <DropdownMenu.Group>
         <DropdownMenu.GroupHeading class="mock-heading">Макет</DropdownMenu.GroupHeading>
+        {#if other && !inUsers}
+          <DropdownMenu.Item class="mock-row" onSelect={() => lookAs(other)}>
+            Глазами {school.mentoredBy(other.id) ? 'ментора' : 'студента'}: {other.name}
+          </DropdownMenu.Item>
+        {/if}
         <DropdownMenu.Item class="mock-row" onSelect={restart}>
           Начать заново
         </DropdownMenu.Item>

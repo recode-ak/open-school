@@ -2,6 +2,9 @@
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import { concepts } from './paths.ts';
   import { formatRoute } from './route.ts';
+  import { school } from './school.svelte.ts';
+
+  school.forgetPair();
 </script>
 
 <svelte:head><title>Макет школы</title></svelte:head>
@@ -16,6 +19,7 @@
   <p class="mt-4 max-w-2xl text-lg text-muted lg:text-xl">
     Две концепции одного приложения. Люди и даты придуманы, программа
     настоящая. Пути ниже можно пройти целиком, перезагрузка вернёт как было.
+    Сама школа работает как раньше: здесь ничего не записывается.
   </p>
 
   <div class="mt-12 grid gap-14 lg:mt-20 lg:grid-cols-[3fr_2fr] lg:gap-20">

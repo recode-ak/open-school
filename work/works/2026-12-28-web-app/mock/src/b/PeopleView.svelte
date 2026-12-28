@@ -19,7 +19,8 @@
 
   const stream = $derived.by(() => {
     if (viewer.kind === 'mentor') return viewer.stream;
-    if (viewer.kind === 'student' || viewer.kind === 'enrolled') return school.streamOf(viewer.record);
+    if (viewer.kind === 'student' || viewer.kind === 'enrolled' || viewer.kind === 'left')
+      return school.streamOf(viewer.record);
     if (viewer.kind === 'applicant') return school.stream(viewer.request.streamId);
     return school.streams.find(({ status }) => status === 'running') ?? null;
   });

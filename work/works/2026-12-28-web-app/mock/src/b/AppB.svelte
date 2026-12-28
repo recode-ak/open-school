@@ -1,7 +1,7 @@
 <script lang="ts">
   import '@fontsource-variable/sofia-sans';
   import '@fontsource-variable/sofia-sans-semi-condensed';
-  import { tick, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import type { Lesson } from '../../data/mock.types.ts';
   import { progressOf } from '../shared/facts.ts';
   import type { Route } from '../shared/route.ts';
@@ -24,7 +24,7 @@
   import StreamView from './StreamView.svelte';
   import TasksView from './TasksView.svelte';
   import Unavailable from './Unavailable.svelte';
-  import { homeOf, lessonPart, type Place, placeOf, viewerOf } from './viewer.ts';
+  import { homeOf, lessonPart, type Place, placeOf, studyOfViewer, viewerOf } from './viewer.ts';
 
   const { route }: { route: Route } = $props();
 
@@ -33,6 +33,8 @@
   const viewer = $derived(viewerOf(route.personId));
   const timeZone = $derived(school.person(route.personId)?.timeZone ?? school.timeZone);
   const record = $derived(viewer.kind === 'student' ? viewer.record : null);
+  /** Своя дорога — и у того, кто ушёл. */
+  const own = $derived(studyOfViewer(viewer));
   const place = $derived(placeOf(route.screen, viewer));
 
   type View = Place | 'lesson' | 'enroll' | 'person' | 'outside';
@@ -46,7 +48,6 @@
         return route.screen;
       case 'telegram':
       case 'users':
-      case 'leave':
         return 'outside';
       case 'student':
         return viewer.kind === 'mentor' ? 'stream' : 'person';
@@ -83,6 +84,8 @@
     if (view === 'course' || (view === 'tasks' && wide.current)) return view;
     return `${view}/${route.itemId ?? ''}`.replace(/^stream\/$/, 'stream');
   });
+  // Пришли со входа макета или другим человеком: прежняя прокрутка — не отсюда.
+  onMount(() => scrollTo({ top: router.scroll }));
   let seen = untrack(() => viewKey);
   $effect(() => {
     if (viewKey === seen) return;
@@ -104,13 +107,13 @@
     return null;
   });
   const ownProgress = $derived(
-    record && openLesson && school.moduleOf(record) === openLesson.module
-      ? progressOf(openLesson.module, record.currentStepId)
+    own && openLesson && school.moduleOf(own) === openLesson.module
+      ? progressOf(openLesson.module, own.currentStepId)
       : null,
   );
   const here = $derived(
     ownProgress && openLesson
-      ? (lessonPlace(openLesson.module, record?.currentStepId ?? null)?.index ?? null)
+      ? (lessonPlace(openLesson.module, own?.currentStepId ?? null)?.index ?? null)
       : null,
   );
   const lessonHref = (lesson: Lesson) => {
@@ -122,7 +125,7 @@
   const streamOrder = { running: 0, enrolling: 1, finished: 2 } as const;
   const streams = $derived(school.streams.toSorted((a, b) => streamOrder[a.status] - streamOrder[b.status]));
   const ownStreamId = $derived(
-    viewer.kind === 'mentor' ? viewer.stream.id : (record?.streamId ?? null),
+    viewer.kind === 'mentor' ? viewer.stream.id : (own?.streamId ?? null),
   );
 </script>
 
@@ -187,8 +190,8 @@
     {:else if view === 'stream'}
       {#if viewer.kind === 'mentor'}
         <StreamView {route} own={viewer.stream} />
-      {:else if record && (!route.itemId || route.itemId === record.streamId)}
-        <MyStream {record} {timeZone} />
+      {:else if own && (!route.itemId || route.itemId === own.streamId)}
+        <MyStream record={own} {timeZone} />
       {:else}
         <StreamsView {route} {viewer} />
       {/if}
