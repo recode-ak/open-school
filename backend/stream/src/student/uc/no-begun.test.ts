@@ -5,7 +5,6 @@ import type { Caller, Result } from 'dmg-core';
 import { expectErr } from 'dmg-core/testing';
 import { organizer } from '../../stream/uc/stream-uc.fixture';
 import type { StreamDeps, StreamUser } from '../../stream.module';
-import { AcceptGroupLeaveUc } from './accept-group-leave.uc';
 import { ApproveEnrollmentRequestUc } from './approve-enrollment-request.uc';
 import { CompleteStepUc } from './complete-step.uc';
 import { CompleteStudentUc } from './complete-student.uc';
@@ -36,7 +35,6 @@ import {
   STUDENT,
   streamOf,
   studentState,
-  system,
   USER,
   withStep,
 } from './student-uc.fixture';
@@ -95,7 +93,6 @@ const cases: Case[] = [
   ],
   [KeepAlumniUc, { userIds: [USER] }, organizer, graduate()],
   [DismissAlumniUc, { userIds: [USER] }, organizer, graduate()],
-  [AcceptGroupLeaveUc, { userId: USER }, system, withStep()],
   [EnrollStudentUc, { streamId: STREAM }, owner, studentState('abandoned')],
   [ApproveEnrollmentRequestUc, own, mentor, studentState('requested')],
   [ReinstateStudentUc, own, mentor, studentState('abandoned')],

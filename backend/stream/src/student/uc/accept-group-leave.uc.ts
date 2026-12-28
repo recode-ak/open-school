@@ -13,17 +13,14 @@ import {
 import type { StreamDeps } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof AcceptGroupLeaveUcDef>;
-type Loaded = {
-  readonly students: readonly StudentAr[];
-  /** Что операция меняет — контекст правила `noBegun`. */
-  readonly touched: readonly StudentAr[];
-};
+type Loaded = { readonly students: readonly StudentAr[] };
 
 /**
  * Уход из группы студентов школы: событие `leftGroup` на каждой живой записи
  * студента в потоках школы (по сообщению ментору потока). Выбывшему и не
  * студенту — пустой успех: уход из группы не уход с потока, статус записи не
- * меняется.
+ * меняется. Начатая запись пропускается (D-DEBT-65): сигнал не повторится, и отказ
+ * лишил бы сообщения и менторов других потоков.
  */
 export class AcceptGroupLeaveUc extends UseCaseFromDef<
   typeof AcceptGroupLeaveUcDef,
@@ -45,7 +42,7 @@ export class AcceptGroupLeaveUc extends UseCaseFromDef<
     const live = new SchoolStudentDqs(records, found).liveIn(
       this.resolve.schoolId,
     );
-    return ok({ students: live, touched: live });
+    return ok({ students: live.filter((it) => it.begun() === undefined) });
   }
 
   protected async execute(_: Input, { students }: Loaded, uow: UnitOfWork) {
