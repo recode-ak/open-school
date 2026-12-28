@@ -1,6 +1,8 @@
 import {
   StudentAr,
   StudentArDef,
+  type StudentMark,
+  StudentRecord,
   type StudentState,
 } from '@o-scl/domain/stream';
 import { MemoryRepo } from 'dmg-core/testing';
@@ -38,10 +40,19 @@ export class StudentRepoFake
     this.select(() => true).filter((student) => student.hasPendingReturn());
   findGraduates = async () =>
     this.select(() => true).filter((student) => student.isGraduate());
-  findBegun = async () =>
-    this.where(() => true).filter(
+  findBegun = async (streamId: string) =>
+    this.where((s) => s.streamId === streamId).filter(
       (student) => student.begun() !== undefined && !student.isVoid(),
     );
+  marks = async (): Promise<StudentMark[]> =>
+    this.where(() => true)
+      .filter((student) => !student.isVoid())
+      .map((student) => {
+        const { uuid, version } = student;
+        const { streamId } = student.view();
+        const begun = student.begun();
+        return StudentRecord.mark({ uuid, version, streamId, begun });
+      });
 
   private select(predicate: (snapshot: StudentState) => boolean): StudentAr[] {
     return this.where(predicate).filter((student) => !student.isUnconfirmed());

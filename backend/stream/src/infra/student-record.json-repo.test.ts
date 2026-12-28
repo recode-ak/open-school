@@ -134,7 +134,7 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
     ['занятие открыто', (repo) => repo.findWithOpenSession()],
     ['просьба вернуться', (repo) => repo.findReturnRequested()],
     ['учится', (repo) => repo.findStudying()],
-    ['начатые', (repo) => repo.findBegun()],
+    ['начатые', (repo) => repo.findBegun(STREAM)],
   ])('%s: отобрано по школьной половине — polis не спрошен', async (_, ask) => {
     const left = {
       from: T0,
@@ -175,7 +175,7 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
     );
     await repo.save(fresh(ID));
 
-    expect(await repo.findBegun()).toHaveLength(1);
+    expect(await repo.findBegun(STREAM)).toHaveLength(1);
   });
 });
 
@@ -246,7 +246,9 @@ describe('StudentRecordJsonRepo: запись', () => {
   it('новая запись, которую polis отверг, убрана', async () => {
     const { repo } = setup([row(U2)]);
     await repo.save(fresh(ID));
-    const [student] = (await repo.findBegun()).filter((it) => it.uuid === ID);
+    const [student] = (await repo.findBegun(STREAM)).filter(
+      (it) => it.uuid === ID,
+    );
     if (student === undefined) throw new Error('начатой записи нет');
     student.cancelBegun(T0 + 1);
 

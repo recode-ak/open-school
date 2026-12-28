@@ -1,3 +1,4 @@
+import { GetParticipantsUcDef } from '@o-scl/domain/polis/contract';
 import { JobDef } from 'dmg-core';
 import { StudentArDef } from '../student.ar';
 import { StudentEvents } from '../student.events';
@@ -14,10 +15,10 @@ export const FinishPolisStepsJobDef = JobDef.define({
   name: 'finishPolisSteps',
   label: 'Доделать действия, на которые polis не ответил',
   description:
-    'При старте и раз в 30 секунд берёт записи студентов, чьё действие отдано polis и не подтверждено, — не раньше 10 секунд после последнего обращения. Повторяет действие с теми же id: записано — завершает его в школе, polis отказал — снимает, снова молчит — оставляет до следующего прогона.',
+    'При старте и раз в 30 секунд берёт записи студентов, чьё действие отдано polis и не подтверждено, — не раньше 20 секунд после последнего обращения. Повторяет действие с теми же id: записано — завершает его в школе, polis отказал и участники это подтвердили — снимает, ответ неясен — оставляет до следующего прогона.',
   schedule: { kind: 'interval', intervalMs: EVERY_MS, runAtStart: true },
   scans: [StudentArDef],
-  calls: [...STUDENT_POLIS_CALLS],
+  calls: [...STUDENT_POLIS_CALLS, GetParticipantsUcDef],
   emits: [
     StudentEvents.enrolled,
     StudentEvents.requestApproved,

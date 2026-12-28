@@ -1,10 +1,10 @@
-import type { StudentAr } from '@o-scl/domain/stream';
+import type { StudentAr, StudentMark } from '@o-scl/domain/stream';
 import type { Repository } from 'dmg-core/app';
 
 /**
  * Порт репозитория студентов: принимает и возвращает Ar (API-03). Новую
- * запись, которой polis ещё не подтвердил (`isUnconfirmed()`), отдаёт только
- * `findBegun`: для остальных её пока нет.
+ * запись, которой polis ещё не подтвердил (`isUnconfirmed()`), отдают только
+ * `findBegun` и `marks`: для остальных её пока нет.
  */
 export type StudentRepo = Repository<StudentAr> & {
   /** Запись студента по UUID. */
@@ -37,6 +37,15 @@ export type StudentRepo = Repository<StudentAr> & {
   /** Завершённые записи (любой исход модуля, `isGraduate()`) — кандидаты пересмотра выпускников. */
   findGraduates(): Promise<StudentAr[]>;
 
-  /** Записи, чьё действие ещё у polis (`begun()`), — и новые, не подтверждённые. */
-  findBegun(): Promise<StudentAr[]>;
+  /**
+   * Записи потока, чьё действие ещё у polis (`begun()`), — и новые, не
+   * подтверждённые.
+   */
+  findBegun(streamId: string): Promise<StudentAr[]>;
+
+  /**
+   * Отметки всех записей, и неподтверждённых: только хранилище школы, без
+   * polis.
+   */
+  marks(): Promise<StudentMark[]>;
 };

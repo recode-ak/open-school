@@ -175,14 +175,32 @@ export const STUDENT_QUERIES: readonly RepoQuery<StudentState, StudentRepo>[] =
       order: 'any',
     },
     {
-      name: 'findBegun: и новая, которой polis ещё не подтвердил',
+      name: 'findBegun: своего потока, и новая, которой polis ещё не подтвердил',
       rows: [
+        own(U4, { streamId: OTHER_STREAM, status: 'active', begun: BEGUN }),
         row(U1, { status: 'active', begun: BEGUN }),
         row(U2, { status: 'active' }),
         row(U3, { begun: { ...BEGUN, action: 'enroll', was: undefined } }),
       ],
-      ask: (repo) => repo.findBegun(),
+      ask: (repo) => repo.findBegun(STREAM),
       expect: [U1, U3],
+    },
+    {
+      name: 'marks: все записи, и неподтверждённая',
+      rows: [
+        row(U1),
+        row(U2, { streamId: OTHER_STREAM }),
+        row(U3, { begun: { ...BEGUN, action: 'enroll', was: undefined } }),
+      ],
+      ask: (repo) => repo.marks(),
+      expect: [U1, U2, U3],
+    },
+    {
+      name: 'marks: у начатой — время последнего вызова polis',
+      rows: [row(U1, { status: 'active', begun: BEGUN }), row(U2)],
+      ask: async (repo) =>
+        (await repo.marks()).filter(({ calledAt }) => calledAt === T0 + 1),
+      expect: [U1],
     },
     {
       name: 'неподтверждённая новая запись больше нигде не видна',

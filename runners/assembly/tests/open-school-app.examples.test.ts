@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { DerivedPolisIds } from '@o-scl/be-stream';
+import {
+  GetParticipantsUcDef,
+  PolisModuleDef,
+} from '@o-scl/domain/polis/contract';
 import {
   EnrollStudentUcDef,
   ListOwnStudentsUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
-import type { Command, OutputOf } from 'dmg-core';
+import { type Command, GuestCaller, type OutputOf } from 'dmg-core';
 import {
   expectErr,
   expectOk,
@@ -15,6 +20,7 @@ import {
   testUuid,
 } from 'dmg-core/testing';
 import type { OpenPolisSource } from 'open-polis/connect';
+import { PolisExamples } from '../src/examples/polis-examples';
 import { STUDENT_EXAMPLES_FILE, TestOpenSchoolApp } from '../src/testing';
 
 // Мир без сервиса polis: участие прежних записей сборка заносит в polis в
@@ -77,13 +83,27 @@ const student = (name: string, status: StudentStatus, more: object = {}) => ({
   ...more,
 });
 
+const LEFT = student('ушёл', 'abandoned', {
+  abandonedAt: T0 + 5 * DAY,
+  updatedAt: T0 + 5 * DAY,
+  abandonDetails: { who: 'self', cause: 'voluntary' },
+});
+const LAPSED = student('пропал', 'abandoned', {
+  abandonDetails: { who: 'platform', cause: 'inactivity' },
+  stays: [
+    {
+      from: T0,
+      came: 'self',
+      gone: { at: T0 + 14 * DAY, by: 'platform', idleDays: 14 },
+    },
+  ],
+});
+
 const ROWS = [
   student('зачислен', 'enrolled'),
   student('учится', 'active'),
-  student('ушёл', 'abandoned', {
-    abandonedAt: T0 + 5 * DAY,
-    abandonDetails: { who: 'self', cause: 'voluntary' },
-  }),
+  LEFT,
+  LAPSED,
   student('прошёл', 'advanced', { completedAt: T0 + 5 * DAY }),
   student('не освоил', 'not_advanced', { completedAt: T0 + 5 * DAY }),
   student('не прошёл', 'unfinished', { completedAt: T0 + 5 * DAY }),
@@ -143,7 +163,37 @@ const own = async (world: TestOpenSchoolApp, userId: string) =>
     ({ student: { uuid, status } }) => ({ uuid, status }),
   );
 
+/** Чем в polis кончились участия человека: как, в какой день и почему. */
+const departures = async ({ app }: TestOpenSchoolApp, userId: string) => {
+  const { polisId } = new DerivedPolisIds(PolisExamples.SCHOOL.id, RUNNING);
+  const { participants } = expectOk(
+    await app.apiApp.dispatch(
+      PolisModuleDef,
+      GetParticipantsUcDef.command({ polisId }),
+      new GuestCaller(),
+      testTrace(),
+    ),
+  );
+  return participants
+    .filter(({ person }) => person.personId === userId)
+    .flatMap(({ periods }) =>
+      periods.map(({ gone }) => [gone?.how, gone?.happened?.day, gone?.basis]),
+    );
+};
+
 describe('OpenSchoolApp: примеры участия без сервиса polis', () => {
+  test('ушедший ушёл и в polis: в свой день, отчисленный — с днями простоя', async () => {
+    const world = build();
+    await own(world, LEFT.userId);
+
+    expect(await departures(world, LEFT.userId)).toEqual([
+      ['ended', '2026-06-06', 'Участие в потоке закончено'],
+    ]);
+    expect(await departures(world, LAPSED.userId)).toEqual([
+      ['ended', '2026-06-15', '14 дней без занятий'],
+    ]);
+  });
+
   test('каждая прежняя запись читается со своим статусом, прежний файл и файл школы не тронуты', async () => {
     const world = build();
 

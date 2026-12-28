@@ -48,8 +48,9 @@ export class StreamPolisSteps {
       const { name: at } = step;
       const res = await this.step(step, app);
       if (res.ok || res.error.code === ALREADY[at]) continue;
-      if (StreamPolisSteps.isSilent(res.error)) return { kind: 'silent' };
-      return { kind: 'refused', step: at, error: res.error };
+      const { error } = res;
+      const kind = StreamPolisSteps.isSilent(error) ? 'silent' : 'refused';
+      return { kind, step: at, error };
     }
     return { kind: 'done' };
   }

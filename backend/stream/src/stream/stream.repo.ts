@@ -31,4 +31,10 @@ export type StreamRepo = Repository<StreamAr> & {
    * `isTopicAnnounceDue`. Статус не смотрит, как и `findTopicsDue`.
    */
   findTopicsToAnnounce(at: Timestamp): Promise<StreamAr[]>;
+
+  /**
+   * Выполнить задачу, когда закончились прежние, взятые этим же методом: пара
+   * «прочитать — записать» проходит без чужих перемен внутри (`StreamGate`).
+   */
+  exclusive<T>(task: () => Promise<T>): Promise<T>;
 };

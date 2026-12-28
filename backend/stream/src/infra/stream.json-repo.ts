@@ -1,6 +1,11 @@
 import { StreamAr, StreamArDef, type StreamState } from '@o-scl/domain/stream';
 import type { Timestamp } from 'dmg-core';
-import { JsonFile, type StoredRecord, VersionedRepository } from 'dmg-core/app';
+import {
+  JsonFile,
+  Lock,
+  type StoredRecord,
+  VersionedRepository,
+} from 'dmg-core/app';
 import * as v from 'valibot';
 import type { StreamFilter, StreamRepo } from '../stream/stream.repo';
 
@@ -21,6 +26,8 @@ export class StreamJsonRepo
   readonly aggregate = StreamArDef;
 
   private readonly file: JsonFile;
+  /** Свой, не замок записи базы: внутри задачи репозиторий пишет. */
+  private readonly turn = new Lock();
 
   constructor(filePath: string) {
     super();
@@ -60,6 +67,10 @@ export class StreamJsonRepo
     return (await this.rows())
       .map(StreamAr.restore)
       .filter((stream) => stream.isTopicAnnounceDue(at));
+  }
+
+  exclusive<T>(task: () => Promise<T>): Promise<T> {
+    return this.turn.run(task);
   }
 
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {

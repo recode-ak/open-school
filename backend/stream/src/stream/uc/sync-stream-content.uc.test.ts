@@ -8,6 +8,7 @@ import { err } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { StudentRepoFake } from '../../student/student.repo.fake';
 import {
+  MENTOR_ID,
   makeEnv,
   mentor,
   otherMentor,
@@ -22,6 +23,7 @@ import {
   serveByStream,
   snap,
   state,
+  T0,
   walking,
 } from './stream-uc.fixture';
 import { SyncStreamContentUc } from './sync-stream-content.uc';
@@ -98,6 +100,20 @@ describe('SyncStreamContentUc — отказы без записи', () => {
     const error = expectErr(res, 'STREAM_SYNC_NEEDS_CONFIRMATION');
     expect(error.payload.affected).toEqual([STUDENT_1, STUDENT_2]);
     nothingWritten();
+  });
+
+  it('действие студента ждёт polis — STREAM_STUDENTS_BEGUN раньше вопроса о подтверждении', async () => {
+    const waiting = env.students.restoredOrThrow(STUDENT_1);
+    expectOk(waiting.begin('drop', { by: MENTOR_ID }, T0));
+    env.students.seed(waiting.snapshot());
+
+    const res = await uc().handle(
+      { ...input, confirmedStudentIds: [] },
+      mentor,
+      REQ,
+    );
+
+    expectErr(res, 'STREAM_STUDENTS_BEGUN');
   });
 
   it('потока нет — STREAM_NOT_FOUND { streamId }', async () => {

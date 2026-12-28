@@ -20,3 +20,5 @@ export {
 } from './student/student.fixture';
 /** Миры бота: запись студента на диске (`students.json`). */
 export type { StudentState } from './student/student.state';
+/** Тесты сборки: школьная половина записи на диске (`student-records.json`). */
+export type { StudentRecordState } from './student/student-record.types';

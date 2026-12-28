@@ -6,7 +6,7 @@ import {
   RulesDef,
   type Timestamp,
 } from 'dmg-core';
-import type { StudentAr } from '../student/student.ar';
+import type { StudentMark } from '../student/student-record.types';
 import type { StreamAr } from './stream.ar';
 import { StreamErrors } from './stream.errors';
 import type { StreamStudentFact } from './stream.types';
@@ -40,7 +40,7 @@ const studentsSettled = DomainRuleDef.define({
 
 /** Контекст правила: записи потока, чьё действие ещё у polis. */
 export type NoBegunStudentsCtx = {
-  readonly begun: readonly ReadonlyAr<StudentAr>[];
+  readonly begun: readonly StudentMark[];
 };
 
 /**

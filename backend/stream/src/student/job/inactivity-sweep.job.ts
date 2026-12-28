@@ -11,7 +11,6 @@ import {
   JobFromDef,
   type JobReport,
   type JobRun,
-  type Trace,
   type UnitOfWork,
 } from 'dmg-core/app';
 import { StudentPolisAct } from '../../polis/student-polis-act';
@@ -60,7 +59,13 @@ export class InactivitySweepJob extends JobFromDef<
     const at = this.now();
     const facts = StudentIdleFacts.of(stream, student);
     if (stream !== undefined && student.lapseDue(at, facts)) {
-      const act = this.act(trace);
+      const act = new StudentPolisAct({
+        op: this,
+        deps: this.resolve,
+        caller: this.caller,
+        trace,
+        createUow: () => this.createUow(trace),
+      });
       const polis = await act.open(stream);
       if (!polis.ok) return polis;
       const begun = student.beginLapse(at, facts);
@@ -78,16 +83,5 @@ export class InactivitySweepJob extends JobFromDef<
     }
     uow.register(student, this.resolve.students);
     return ok();
-  }
-
-  private act(trace: Trace): StudentPolisAct {
-    return new StudentPolisAct({
-      deps: this.resolve,
-      source: this.def.name,
-      caller: this.caller,
-      call: (def, input, by) => this.call(def, input, by, trace),
-      createUow: () => this.createUow(trace),
-      now: () => this.now(),
-    });
   }
 }

@@ -34,8 +34,10 @@ import {
   StreamModuleDef,
   StudentErrors,
   StudentEvents,
+  SyncStreamContentUcDef,
   SyncStreamPolisesJobDef,
 } from '@o-scl/domain/stream/contract';
+import type { StudentRecordState } from '@o-scl/domain/stream/testing';
 import {
   type AnyModuleDef,
   type Command,
@@ -54,18 +56,21 @@ import {
 } from 'dmg-core/testing';
 import { company } from 'open-polis/connect';
 import { TestOpenSchoolApp } from '../src/testing';
-import { type PolisBreak, PolisService } from './polis-service';
+import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 
 // Весь путь потока и его студентов против настоящего polis на своём порту:
 // права, порядок шагов и дни проверяет сам polis. Что и когда досылать о
 // потоке — у `StreamPolisDcs`, шаги и отказы студента — у тестов be-stream.
 
 const DAY = 24 * 60 * 60_000;
+/** Разбор берётся за начатое не раньше чем через 20 секунд после вызова. */
+const WAIT = 20_000;
 const T0 = Date.UTC(2026, 5, 1, 10);
 const PARENT = testUuid('polis:U7 School');
 const MODULE = testUuid('module');
 const LESSON = testUuid('lesson');
 const STEP = testUuid('step');
+const NEW_STEP = testUuid('new step');
 const MENTOR = testUuid('person:ментор');
 const ANNA = testUuid('person:анна');
 const BORIS = testUuid('person:борис');
@@ -81,6 +86,7 @@ const PEOPLE = {
 /** Прежний файл студентов: с переездом в polis школа его не читает и не пишет. */
 const OLD_STUDENTS = 'streams/students.json';
 const RECORDS = 'streams/student-records.json';
+const STREAMS = 'streams/streams.json';
 
 const FILES = {
   'users/users.json': Object.entries(PEOPLE).map(([name, uuid], i) => ({
@@ -200,7 +206,18 @@ const finishSteps = async () => expectOk(await runJob(FinishPolisStepsJobDef));
 
 /** Школьные половины записей, как они лежат в файле. */
 const records = async (): Promise<
-  { uuid: string; userId: string; begun?: { action: string } }[]
+  Pick<
+    StudentRecordState,
+    | 'uuid'
+    | 'userId'
+    | 'begun'
+    | 'request'
+    | 'awaitsLaunch'
+    | 'stays'
+    | 'steps'
+    | 'currentStepId'
+    | 'completedAt'
+  >[]
 > => {
   const file = Bun.file(join(tmp.path, RECORDS));
   return (await file.exists()) ? file.json() : [];
@@ -254,6 +271,15 @@ class School {
     this.act(MENTOR, ActivateStreamUcDef.command({ streamId: this.streamId }));
   complete = () =>
     this.act(MENTOR, CompleteStreamUcDef.command({ streamId: this.streamId }));
+  /** Обновление контента; своих подтверждений студентов тест не ждёт. */
+  syncContent = () =>
+    this.act(
+      MENTOR,
+      SyncStreamContentUcDef.command({
+        streamId: this.streamId,
+        confirmedStudentIds: [],
+      }),
+    );
   attempts = (userId: string) =>
     this.act(
       userId,
@@ -484,7 +510,7 @@ const live = async (cut?: PolisBreak): Promise<string[]> => {
     const res = await cutOff(name, run);
     if ((await begun()).length > 0) {
       expect(res.ok).toBe(false);
-      now += 11_000;
+      now += WAIT;
       expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
       expect(await begun()).toEqual([]);
     } else if (!res.ok) {
@@ -544,7 +570,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     polis.restore();
 
     expectErr(await school.launch(), StreamErrors.STUDENTS_BEGUN.code);
-    now += 11_000;
+    now += WAIT;
     await finishSteps();
     expectOk(await school.launch());
 
@@ -555,9 +581,205 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     polis.restore();
 
     expectErr(await school.complete(), StreamErrors.STUDENTS_BEGUN.code);
-    now += 11_000;
+    now += WAIT;
     await finishSteps();
     expectOk(await school.complete());
+  });
+
+  test('polis долго отвечал до «начато»: разбор не повторяет действие, пока операция ждёт ответа', async () => {
+    const school = new School();
+    await school.create();
+    await sync();
+    now += DAY;
+    const reading = polis.hold({ call: 1, done: true });
+    const enrolling = school.enroll(ANNA);
+    await reading.reached;
+    now += WAIT;
+    const joining = polis.hold({ call: 1, done: false });
+    reading.release();
+    await joining.reached;
+
+    expect(await finishSteps()).toEqual(NOTHING);
+
+    joining.release();
+    expectOk(await enrolling);
+    expect(await begun()).toEqual([]);
+  });
+
+  /**
+   * Обе стороны перебирают порядок целиком: одна операция ждёт polis на каждом
+   * своём обращении — до него и после, — а вторая проходит в это время вся.
+   */
+  describe('действие студента и перемена потока — в любом порядке', () => {
+    /** Урок получает новый первый шаг вместо прежнего. */
+    const replaceStep = async () => {
+      const lessons = join(tmp.path, 'courses/lessons.json');
+      const steps = join(tmp.path, 'courses/steps.json');
+      const [lesson] = await Bun.file(lessons).json();
+      const [step] = await Bun.file(steps).json();
+      await Bun.write(
+        lessons,
+        JSON.stringify([{ ...lesson, stepIds: [NEW_STEP] }]),
+      );
+      await Bun.write(
+        steps,
+        JSON.stringify([step, { ...step, uuid: NEW_STEP }]),
+      );
+    };
+    // Борис в потоке всегда: без записей перемена потока polis не ждала бы
+    const enrolling = async (school: School) => {
+      expectOk(await school.enroll(BORIS));
+    };
+    const leftBefore = async (school: School) => {
+      await enrolling(school);
+      expectOk(await school.enroll(ANNA));
+      expectOk(await school.drop(ANNA));
+    };
+    const running = async (school: School) => {
+      expectOk(await school.launch());
+      expectOk(await school.finish(BORIS, 'advanced'));
+    };
+    const requested = async (school: School) => {
+      await enrolling(school);
+      await running(school);
+      expectOk(await school.enroll(ANNA));
+    };
+    const leftAfter = async (school: School) => {
+      await enrolling(school);
+      expectOk(await school.enroll(ANNA));
+      await running(school);
+      expectOk(await school.drop(ANNA));
+    };
+
+    /**
+     * Гонка: что было, две операции и сколько раз студент зовёт polis; поток
+     * всегда один — за участниками.
+     */
+    type Race = {
+      readonly name: string;
+      prepare(school: School): Promise<unknown>;
+      deed(school: School): Promise<Answer>;
+      readonly deedCalls: number;
+      change(school: School): Promise<Answer>;
+    };
+    const RACES: readonly Race[] = [
+      {
+        name: 'запись и запуск',
+        prepare: enrolling,
+        deed: (school) => school.enroll(ANNA),
+        deedCalls: 2,
+        change: (school) => school.launch(),
+      },
+      {
+        name: 'новая запись и запуск',
+        prepare: leftBefore,
+        deed: (school) => school.enroll(ANNA),
+        deedCalls: 3,
+        change: (school) => school.launch(),
+      },
+      {
+        name: 'заявка и завершение',
+        prepare: async (school) => {
+          await enrolling(school);
+          await running(school);
+        },
+        deed: (school) => school.enroll(ANNA),
+        deedCalls: 0,
+        change: (school) => school.complete(),
+      },
+      {
+        name: 'возврат и завершение',
+        prepare: leftAfter,
+        deed: (school) => school.reinstate(ANNA),
+        deedCalls: 3,
+        change: (school) => school.complete(),
+      },
+      {
+        name: 'приём и обновление',
+        prepare: async (school) => {
+          await requested(school);
+          await replaceStep();
+        },
+        deed: (school) => school.approve(ANNA),
+        deedCalls: 2,
+        change: (school) => school.syncContent(),
+      },
+      {
+        name: 'возврат и обновление',
+        prepare: async (school) => {
+          await leftAfter(school);
+          await replaceStep();
+        },
+        deed: (school) => school.reinstate(ANNA),
+        deedCalls: 3,
+        change: (school) => school.syncContent(),
+      },
+    ];
+
+    /** Чего не бывает ни при каком порядке. */
+    const broken = async (): Promise<string[]> => {
+      const [stream] = await Bun.file(join(tmp.path, STREAMS)).json();
+      const steps = JSON.stringify(stream.contentSnapshot);
+      const living = (await records()).filter(
+        (it) =>
+          it.request !== 'declined' &&
+          it.completedAt === undefined &&
+          it.stays.at(-1)?.goneAt === undefined,
+      );
+      return living.flatMap((it) => {
+        if (stream.status === 'completed') return 'живая запись в завершённом';
+        if (stream.status !== 'active' || it.request) return [];
+        if (it.awaitsLaunch) return 'зачислен в идущем';
+        if (it.steps.length === 0) return 'учится без первого шага';
+        return steps.includes(it.currentStepId) ? [] : 'учится на снятом шаге';
+      });
+    };
+
+    /** Одно место удержания; ответ — дошла ли до него операция. */
+    const run = async (
+      { prepare, deed, change }: Race,
+      hold: PolisHold,
+      isDeedHeld: boolean,
+    ): Promise<boolean> => {
+      const school = new School();
+      await school.create();
+      await sync();
+      now += DAY;
+      await prepare(school);
+      // Реакции подготовки тоже зовут polis: счёт — только гонки
+      await world.bus.delivered();
+      now += DAY;
+      const [waiting, passing] = isDeedHeld ? [deed, change] : [change, deed];
+      const held = polis.hold(hold);
+      const first = waiting(school);
+      const isReached = await Promise.race([
+        held.reached.then(() => true),
+        first.then(() => false),
+      ]);
+      if (isReached) await passing(school);
+      held.release();
+      await first;
+      polis.release();
+      return isReached;
+    };
+
+    for (const race of RACES) {
+      for (const isDeedHeld of [true, false]) {
+        const calls = isDeedHeld ? race.deedCalls : 1;
+        const who = isDeedHeld ? 'студента' : 'поток';
+        for (let call = 1; call <= calls; call++) {
+          for (const done of [false, true]) {
+            const when = `${call}, ${done ? 'после ответа' : 'до него'}`;
+            test(`${race.name}: polis держит ${who} на обращении ${when}`, async () => {
+              expect(await run(race, { call, done }, isDeedHeld)).toBe(true);
+
+              expect(await begun()).toEqual([]);
+              expect(await broken()).toEqual([]);
+            });
+          }
+        }
+      }
+    }
   });
 
   test('polis лежит до нажатия: ничего не начато, попытка кодового слова не потрачена', async () => {

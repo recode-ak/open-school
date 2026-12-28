@@ -1,3 +1,4 @@
+import type { GetParticipantsUcDef } from '@o-scl/domain/polis/contract';
 import type {
   STUDENT_POLIS_CALLS,
   STUDENT_POLIS_REFUSALS,
@@ -14,14 +15,16 @@ import type {
   Result,
 } from 'dmg-core';
 
-/** Операция polis, которой школа записывает действие студента. */
-export type StudentPolisCall = (typeof STUDENT_POLIS_CALLS)[number];
+/** Операция polis, которой школа записывает действие студента или сверяет его. */
+export type StudentPolisCall =
+  | (typeof STUDENT_POLIS_CALLS)[number]
+  | typeof GetParticipantsUcDef;
 
-/** Вызов операции polis — `this.call` операции школы с её следом. */
+/** Вызов операции polis от имени операции школы; `caller` нет — от её вызвавшего. */
 export type CallPolis = <D extends StudentPolisCall>(
   def: D,
   input: InputOf<D>,
-  caller: Caller,
+  caller?: Caller,
 ) => Promise<Result<OutputOf<D>, DomainError>>;
 
 /**
@@ -31,11 +34,10 @@ export type CallPolis = <D extends StudentPolisCall>(
 export type StepsOutcome =
   | { readonly kind: 'done' }
   | {
-      readonly kind: 'refused';
+      readonly kind: 'refused' | 'silent';
       readonly step: StreamPolisStep['name'];
       readonly error: DomainError;
-    }
-  | { readonly kind: 'silent' };
+    };
 
 /** Отказ действия студента, причину которого видит человек. */
 export type StudentPolisError =

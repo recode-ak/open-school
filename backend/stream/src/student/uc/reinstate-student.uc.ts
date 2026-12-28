@@ -5,6 +5,7 @@ import {
   type StreamModuleDef,
   type StudentAr,
   StudentErrors,
+  StudentRules,
 } from '@o-scl/domain/stream';
 import { type Caller, err, ok } from 'dmg-core';
 import {
@@ -55,27 +56,27 @@ export class ReinstateStudentUc extends UseCaseFromDef<
     trace: Trace,
   ) {
     const at = this.now();
-    const act = this.act(caller, trace);
+    const act = new StudentPolisAct({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+      createUow: () => this.createUow(trace),
+    });
     const polis = await act.open(stream);
     if (!polis.ok) return polis;
     const by = this.subject(caller).uuid;
     const periodId = act.periodId(stream, student.uuid, 'accepted', at);
     const begun = student.begin('reinstate', { by, periodId }, at);
     if (!begun.ok) return begun;
-    const done = await act.perform({ stream, student, polis: polis.value });
+    const { streamRunning } = StudentRules.rules;
+    const done = await act.perform(
+      { stream, student, polis: polis.value },
+      // Поток мог завершиться, пока читали полис
+      { admit: (now) => streamRunning.check({ stream: now }) },
+    );
     if (!done.ok) return done;
     uow.register(student, this.resolve.students);
     return ok({});
-  }
-
-  private act(caller: Caller<StreamUser>, trace: Trace): StudentPolisAct {
-    return new StudentPolisAct({
-      deps: this.resolve,
-      source: this.def.name,
-      caller,
-      call: (def, input, by) => this.call(def, input, by, trace),
-      createUow: () => this.createUow(trace),
-      now: () => this.now(),
-    });
   }
 }

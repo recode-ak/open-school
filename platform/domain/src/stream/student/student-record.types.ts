@@ -1,4 +1,4 @@
-import { F } from 'dmg-core';
+import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
 import type { StreamPolisNow } from '../stream-polis.types';
 import { StudentState } from './student.state';
@@ -32,6 +32,18 @@ export const StudentRecordState = v.object({
 });
 export type StudentRecordState = v.InferOutput<typeof StudentRecordState>;
 export type RecordStay = v.InferOutput<typeof RecordStayVo>;
+
+/**
+ * Отметка записи: какая она в хранилище школы прямо сейчас. polis для неё не
+ * нужен, поэтому прочесть её можно последней, перед самой записью.
+ */
+export type StudentMark = {
+  readonly uuid: string;
+  readonly streamId: string;
+  readonly version: number;
+  /** Последний вызов polis по начатому действию; нет — ничего не начато. */
+  readonly calledAt?: Timestamp;
+};
 
 /** Участник потока, как его отдаёт polis. */
 export type StreamParticipant = StreamPolisNow['participants'][number];

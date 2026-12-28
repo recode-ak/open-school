@@ -19,21 +19,22 @@ import { StudentFinishDcs } from './student-finish.dcs';
 // Каким методом завершается каждое начатое действие. Что метод меняет —
 // `student.ar.test.ts`; здесь — выбор метода, момент и автор из «начатого».
 
-type Finished = `stream.student.${'enrolled' | 'reinstated' | 'abandoned'}`;
+type Finished = `stream.student.${'reinstated' | 'abandoned'}`;
 const PERIOD = '77777777-7777-4777-8777-777777777777';
 const FIRST = '88888888-8888-4888-8888-888888888888';
 const AT = T0 + 60 * DAY;
-const stream = StreamAr.restore(
-  streamStored('active', {
-    contentSnapshot: [
-      {
-        projectId: PERIOD,
-        projectTitle: 'П1',
-        lessons: [{ lessonId: PERIOD, lessonTitle: 'У1', stepIds: [FIRST] }],
-      },
-    ],
-  }),
-);
+const streamOf = (status: 'enrollment' | 'active') =>
+  StreamAr.restore(
+    streamStored(status, {
+      contentSnapshot: [
+        {
+          projectId: PERIOD,
+          projectTitle: 'П1',
+          lessons: [{ lessonId: PERIOD, lessonTitle: 'У1', stepIds: [FIRST] }],
+        },
+      ],
+    }),
+  );
 const of = (
   status: StudentState['status'],
   extra: Partial<StudentState> = {},
@@ -57,8 +58,11 @@ const lapsing = () => {
   expectOk(student.beginLapse(AT, facts));
   return student;
 };
-const finish = (student: StudentAr) => {
-  new StudentFinishDcs(stream, student).finish();
+const finish = (
+  student: StudentAr,
+  streamStatus: 'enrollment' | 'active' = 'active',
+) => {
+  new StudentFinishDcs(streamOf(streamStatus), student).finish();
   return {
     status: student.snapshot().status,
     begun: student.begun(),
@@ -67,19 +71,38 @@ const finish = (student: StudentAr) => {
 };
 
 describe('StudentFinishDcs.finish', () => {
+  describe.each<[string, () => StudentAr]>([
+    ['записался', () => expectOk(StudentAr.createBegun(input, PERIOD, AT))],
+    ['записался снова', () => begun(of('abandoned'), 'reenroll')],
+  ])('%s', (_, student) => {
+    it('поток в наборе — зачислен и ждёт запуска', () => {
+      const ar = student();
+
+      expect(finish(ar, 'enrollment')).toEqual({
+        status: 'enrolled',
+        begun: undefined,
+        events: ['stream.student.enrolled'],
+      });
+      expect(ar.hasNoSteps()).toBe(true);
+    });
+
+    it('поток тем временем запущен — учится с первого шага', () => {
+      const ar = student();
+
+      expect(finish(ar)).toEqual({
+        status: 'active',
+        begun: undefined,
+        events: ['stream.student.enrolled'],
+      });
+      expect(ar.currentStepId()).toBe(FIRST);
+      expect(ar.snapshot()).toMatchObject({
+        activeSince: AT,
+        steps: [issued(FIRST, AT)],
+      });
+    });
+  });
+
   it.each<[string, () => StudentAr, StudentState['status'], Finished]>([
-    [
-      'записался',
-      () => expectOk(StudentAr.createBegun(input, PERIOD, AT)),
-      'enrolled',
-      'stream.student.enrolled',
-    ],
-    [
-      'записался снова',
-      () => begun(of('abandoned'), 'reenroll'),
-      'enrolled',
-      'stream.student.enrolled',
-    ],
     [
       'вернули',
       () => begun(of('abandoned'), 'reinstate'),

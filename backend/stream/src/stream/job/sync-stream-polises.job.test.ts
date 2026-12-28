@@ -160,7 +160,7 @@ describe('SyncStreamPolisesJob', () => {
 
   it('у записи «начато» — её поток не сверяется, соседний сверяется', async () => {
     seedTwo();
-    env.students.findBegun = async () => [begunIn(A)];
+    env.students.seed(begunIn(A).snapshot());
 
     expect(await run()).toEqual({ processed: 1, failed: 0 });
     expect([...founded.keys()]).toEqual([

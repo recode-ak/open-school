@@ -5,8 +5,9 @@ import {
   type StreamModuleDef,
   type StudentAr,
   StudentErrors,
+  StudentRules,
 } from '@o-scl/domain/stream';
-import { type Caller, err, ok } from 'dmg-core';
+import { type Caller, type ErrorOf, err, ok, type Result } from 'dmg-core';
 import {
   type ParsedInputOf,
   type Trace,
@@ -56,27 +57,39 @@ export class ApproveEnrollmentRequestUc extends UseCaseFromDef<
     trace: Trace,
   ) {
     const at = this.now();
-    const act = this.act(caller, trace);
+    const act = new StudentPolisAct({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+      createUow: () => this.createUow(trace),
+    });
     const polis = await act.open(stream);
     if (!polis.ok) return polis;
     const by = this.subject(caller).uuid;
     const periodId = act.periodId(stream, student.uuid, 'accepted', at);
     const begun = student.begin('approve', { by, periodId }, at);
     if (!begun.ok) return begun;
-    const done = await act.perform({ stream, student, polis: polis.value });
+    const done = await act.perform(
+      { stream, student, polis: polis.value },
+      { admit: (now) => this.admit(now) },
+    );
     if (!done.ok) return done;
     uow.register(student, this.resolve.students);
     return ok({});
   }
 
-  private act(caller: Caller<StreamUser>, trace: Trace): StudentPolisAct {
-    return new StudentPolisAct({
-      deps: this.resolve,
-      source: this.def.name,
-      caller,
-      call: (def, input, by) => this.call(def, input, by, trace),
-      createUow: () => this.createUow(trace),
-      now: () => this.now(),
-    });
+  /** Поток мог смениться, пока читали полис. */
+  private admit(
+    stream: StreamAr,
+  ): Result<
+    void,
+    ErrorOf<
+      typeof StudentErrors.ENROLLMENT_CLOSED | typeof StudentErrors.NO_STEPS
+    >
+  > {
+    const { streamOpen, streamHasSteps } = StudentRules.rules;
+    const open = streamOpen.check({ stream });
+    return open.ok ? streamHasSteps.check({ stream }) : open;
   }
 }

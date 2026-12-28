@@ -2,6 +2,7 @@ import {
   type StreamParticipant,
   StudentAr,
   StudentArDef,
+  type StudentMark,
   StudentRecord,
   StudentRecordState,
 } from '@o-scl/domain/stream';
@@ -101,9 +102,15 @@ export class StudentRecordJsonRepo
     return found.filter((student) => student.isGraduate());
   }
 
-  async findBegun(): Promise<StudentAr[]> {
+  async findBegun(streamId: string): Promise<StudentAr[]> {
     const rows = await this.rows();
-    return this.assembled(rows.filter((r) => r.begun !== undefined));
+    return this.assembled(
+      rows.filter((r) => r.streamId === streamId && r.begun !== undefined),
+    );
+  }
+
+  async marks(): Promise<StudentMark[]> {
+    return (await this.rows()).map(StudentRecord.mark);
   }
 
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {
@@ -124,7 +131,7 @@ export class StudentRecordJsonRepo
     await this.file.write(rows);
   }
 
-  /** Записи по школьным полям; неподтверждённые — только в `findBegun`. */
+  /** Записи по школьным полям; неподтверждённые — в `findBegun` и `marks`. */
   private async select(
     predicate: (row: StudentRecordState) => boolean,
   ): Promise<StudentAr[]> {

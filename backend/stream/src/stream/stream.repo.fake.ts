@@ -1,5 +1,6 @@
 import { StreamAr, StreamArDef, type StreamState } from '@o-scl/domain/stream';
 import type { Timestamp } from 'dmg-core';
+import { Lock } from 'dmg-core/app';
 import { MemoryRepo } from 'dmg-core/testing';
 import type { StreamFilter, StreamRepo } from './stream.repo';
 
@@ -14,9 +15,13 @@ export class StreamRepoFake
   extends MemoryRepo<StreamAr, StreamState>
   implements StreamRepo
 {
+  private readonly turn = new Lock();
+
   constructor() {
     super(StreamArDef, StreamAr.restore);
   }
+
+  exclusive = <T>(task: () => Promise<T>): Promise<T> => this.turn.run(task);
 
   findById = async (uuid: string) => this.restored(uuid);
   findByIds = async (ids: readonly string[]) =>

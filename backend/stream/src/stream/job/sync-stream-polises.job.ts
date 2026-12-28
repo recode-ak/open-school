@@ -93,7 +93,7 @@ export class SyncStreamPolisesJob extends JobFromDef<
     const { students, begun } = records;
     // Начатое действие доводит разбор: сверка ответила бы за него иначе
     const due = open.filter(
-      ({ uuid }) => !begun.some((it) => it.belongsToStream(uuid)),
+      ({ uuid }) => !begun.some(({ streamId }) => streamId === uuid),
     );
 
     let processed = 0;
@@ -120,7 +120,9 @@ export class SyncStreamPolisesJob extends JobFromDef<
     try {
       return {
         students: await students.findByStreams(streams.map((it) => it.uuid)),
-        begun: await students.findBegun(),
+        begun: (await students.marks()).filter(
+          ({ calledAt }) => calledAt !== undefined,
+        ),
       };
     } catch (error) {
       if (error instanceof PolisUnavailable) return undefined;

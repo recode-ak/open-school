@@ -134,7 +134,11 @@ describe('StreamPolisSteps', () => {
   ])('polis %s — молчание: записано ли, неизвестно', async (_, error) => {
     const polis = new PolisStub().refuse('joinPolis', error);
 
-    expect(await perform(polis, 'joinPolis')).toEqual({ kind: 'silent' });
+    expect(await perform(polis, 'joinPolis')).toEqual({
+      kind: 'silent',
+      step: 'joinPolis',
+      error,
+    });
   });
 
   it('polis не достучался до сервиса людей — отказ: ничего не записано', async () => {

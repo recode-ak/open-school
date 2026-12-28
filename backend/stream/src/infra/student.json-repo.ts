@@ -1,6 +1,8 @@
 import {
   StudentAr,
   StudentArDef,
+  type StudentMark,
+  StudentRecord,
   type StudentState,
 } from '@o-scl/domain/stream';
 import { JsonFile, type StoredRecord, VersionedRepository } from 'dmg-core/app';
@@ -72,9 +74,16 @@ export class StudentJsonRepo
     return all.filter((student) => student.isGraduate());
   }
 
-  async findBegun(): Promise<StudentAr[]> {
+  async findBegun(streamId: string): Promise<StudentAr[]> {
     const all = (await this.rows()).map(StudentAr.restore);
-    return all.filter((student) => student.begun() !== undefined);
+    return all.filter(
+      (student) =>
+        student.belongsToStream(streamId) && student.begun() !== undefined,
+    );
+  }
+
+  async marks(): Promise<StudentMark[]> {
+    return (await this.rows()).map(StudentRecord.mark);
   }
 
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {

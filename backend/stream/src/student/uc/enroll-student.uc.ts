@@ -10,9 +10,12 @@ import {
   StreamErrors,
   type StreamModuleDef,
   StudentAr,
+  type StudentErrors,
+  StudentRules,
 } from '@o-scl/domain/stream';
 import {
   type Caller,
+  type ErrorOf,
   err,
   type Identified,
   ok,
@@ -29,6 +32,7 @@ import {
 } from 'dmg-core/app';
 import { EnrollmentAttemptId } from '../../enrollment-attempt/enrollment-attempt-id';
 import { StudentPolisAct } from '../../polis/student-polis-act';
+import { StreamGate } from '../../stream/stream-gate';
 import type { StreamDeps } from '../../stream.module';
 
 /** Загруженное — свои данные, контекст правил зачисления. */
@@ -72,11 +76,9 @@ export class EnrollStudentUc extends UseCaseFromDef<
       streamIds.map((id) => streams.findById(id)),
     );
     const userStreams = found.filter((s): s is StreamAr => s !== undefined);
-    const begun = await students.findBegun();
+    const begun = await students.findBegun(streamId);
     return ok({
-      touched: begun.filter(
-        (it) => it.isOwnedBy(userId) && it.belongsToStream(streamId),
-      ),
+      touched: begun.filter((it) => it.isOwnedBy(userId)),
       stream,
       userId,
       attempt,
@@ -187,11 +189,21 @@ export class EnrollStudentUc extends UseCaseFromDef<
     if (entry === 'request') {
       const requested = StudentAr.create({ ...input, entry }, at);
       if (!requested.ok) return requested;
-      if (record) uow.register(record, this.resolve.attempts);
-      uow.register(requested.value, this.resolve.students);
-      return ok({ outcome: 'requested', studentId: uuid });
+      return new StreamGate(this.resolve).enter(stream.uuid, uow, (now) => {
+        const admitted = this.admit(now);
+        if (!admitted.ok) return admitted;
+        if (record) uow.register(record, this.resolve.attempts);
+        uow.register(requested.value, this.resolve.students);
+        return ok({ outcome: 'requested' as const, studentId: uuid });
+      });
     }
-    const act = this.act(caller, trace);
+    const act = new StudentPolisAct({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+      createUow: () => this.createUow(trace),
+    });
     const polis = await act.open(stream);
     if (!polis.ok) return polis;
     // Ушедший до старта записывается снова той же записью (SC-9): своя
@@ -209,25 +221,29 @@ export class EnrollStudentUc extends UseCaseFromDef<
       // biome-ignore lint/plugin: ERR-01: недостижимо — запись выбрана по категории «ушёл», а начатую остановило правило noBegun
       throw new Error('reenroll отказал ушедшей записи');
     }
-    const done = await act.perform({
-      stream,
-      student,
-      polis: polis.value,
-      attempt: record,
-    });
+    const done = await act.perform(
+      { stream, student, polis: polis.value },
+      { attempt: record, admit: (now) => this.admit(now) },
+    );
     if (!done.ok) return done;
     uow.register(student, this.resolve.students);
     return ok({ outcome: 'enrolled', studentId });
   }
 
-  private act(caller: Caller<Identified>, trace: Trace): StudentPolisAct {
-    return new StudentPolisAct({
-      deps: this.resolve,
-      source: this.def.name,
-      caller,
-      call: (def, input, by) => this.call(def, input, by, trace),
-      createUow: () => this.createUow(trace),
-      now: () => this.now(),
-    });
+  /**
+   * Поток мог смениться, пока человек ждал: запущен — он нажал вовремя,
+   * завершён — записываться некуда.
+   */
+  private admit(
+    stream: StreamAr,
+  ): Result<
+    void,
+    ErrorOf<
+      typeof StudentErrors.ENROLLMENT_CLOSED | typeof StudentErrors.NO_STEPS
+    >
+  > {
+    const { streamOpen, streamHasSteps } = StudentRules.rules;
+    const open = streamOpen.check({ stream });
+    return open.ok ? streamHasSteps.check({ stream }) : open;
   }
 }

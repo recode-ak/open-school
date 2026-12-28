@@ -9,6 +9,7 @@ import {
 import type {
   RecordStay,
   StreamParticipant,
+  StudentMark,
   StudentRecordRead,
   StudentRecordState,
 } from './student-record.types';
@@ -50,6 +51,21 @@ export class StudentRecord {
           idleDays: stay.gone.idleDays,
         }),
       })),
+    };
+  }
+
+  /** Отметка записи — по полям школы: polis для неё не нужен. */
+  static mark({
+    uuid,
+    streamId,
+    version,
+    begun,
+  }: Omit<StudentMark, 'calledAt'> & Pick<StudentState, 'begun'>): StudentMark {
+    return {
+      uuid,
+      streamId,
+      version,
+      ...(begun && { calledAt: begun.calledAt }),
     };
   }
 

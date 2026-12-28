@@ -1,13 +1,15 @@
-import { ok, type Result } from 'dmg-core';
+import { ok, type Result, type Timestamp } from 'dmg-core';
 import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
 import { StudentIdleFacts } from './student-idle-facts';
 import { StudentReinstatementDcs } from './student-reinstatement.dcs';
+import { StudentStartDcs } from './student-start.dcs';
 
 /**
  * Завершение начатого действия, когда polis его подтвердил: школьная половина
  * дописывается тем методом записи, который это действие и начинал, — моментом
- * и автором из «начатого». Операция и разбор завершают одинаково.
+ * и автором из «начатого». Операция и разбор завершают одинаково. Поток —
+ * перечитанный: пока запись начата, он не меняется, но мог до этого.
  *
  * @see ./student-finish.dcs.test.ts
  */
@@ -24,7 +26,7 @@ export class StudentFinishDcs {
     throw new Error(`Запись ${this.student.uuid}: начатое не завершается`);
   }
 
-  private transition(): Result<void, unknown> {
+  private transition(): Result<unknown, unknown> {
     const { stream, student } = this;
     const begun = student.begun();
     if (begun === undefined) {
@@ -36,9 +38,11 @@ export class StudentFinishDcs {
     switch (action) {
       case 'enroll':
         student.confirmEnroll(moduleId);
-        return ok();
-      case 'reenroll':
-        return student.reenroll(moduleId, at);
+        return this.start(at);
+      case 'reenroll': {
+        const enrolled = student.reenroll(moduleId, at);
+        return enrolled.ok ? this.start(at) : enrolled;
+      }
       case 'approve': {
         // Снимок не меняется, пока запись начата (`noBegunStudents`)
         const first = stream.firstStepId() ?? student.currentStepId();
@@ -57,5 +61,12 @@ export class StudentFinishDcs {
       case 'markUnfinished':
         return student.complete('unfinished', moduleId, by, at);
     }
+  }
+
+  /** Записался вовремя, а поток успели запустить: учится сразу. */
+  private start(at: Timestamp): Result<unknown, unknown> {
+    const { stream, student } = this;
+    if (!stream.isRunning()) return ok();
+    return new StudentStartDcs(stream, student).start(at);
   }
 }

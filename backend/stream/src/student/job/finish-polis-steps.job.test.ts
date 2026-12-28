@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { GetPolisUcDef, PolisErrors } from '@o-scl/domain/polis/contract';
-import type { StudentState } from '@o-scl/domain/stream';
+import type { StreamParticipant, StudentState } from '@o-scl/domain/stream';
 import {
   FinishPolisStepsJobDef,
   StreamModuleDef,
@@ -12,6 +12,7 @@ import { PolisUnavailable } from '../../polis/polis-unavailable';
 import {
   BEGUN,
   makeEnv,
+  OTHER_STREAM,
   STREAM,
   STUDENT,
   streamOf,
@@ -25,9 +26,10 @@ import { FinishPolisStepsJob } from './finish-polis-steps.job';
 // Разбор: когда берётся за оборванное действие и что делает с ответом. Какие
 // шаги повторить — `student-polis-steps.test.ts` домена.
 
-const WAIT = 10_000;
+const WAIT = 20_000;
 const OTHER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const PERIOD = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const INTERNAL = CoreErrors.SERVER_INTERNAL.make();
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
 
 let env: ReturnType<typeof makeEnv>;
@@ -49,7 +51,7 @@ beforeEach(() => {
 });
 
 describe('FinishPolisStepsJob', () => {
-  it('10 секунд не прошло — операция ещё может ждать polis: не трогает', async () => {
+  it('20 секунд не прошло — операция ещё может ждать polis: не трогает', async () => {
     env.ctx.setNow(T0 + WAIT - 1);
 
     expect(await run()).toEqual({ processed: 0, failed: 0 });
@@ -91,7 +93,65 @@ describe('FinishPolisStepsJob', () => {
     );
   });
 
-  it('снова молчит — остаётся, следующий повтор через 10 секунд от этого; прогон кончен', async () => {
+  describe('polis отказал повтору — прошёл ли первый вызов, говорят участники', () => {
+    const REFUSED = CoreErrors.ACCESS_DENIED.make({
+      rule: 'canLeave',
+      denyMessage: 'Нельзя',
+    });
+    const ended = (): StreamParticipant => ({
+      person: { personId: USER },
+      periods: [
+        {
+          periodId: PERIOD,
+          came: { at: T0, how: 'joined' },
+          gone: { at: T0, how: 'left' },
+        },
+      ],
+    });
+
+    beforeEach(() => {
+      env.seedStudents(
+        leaving({ stays: [{ from: T0, came: 'self', periodId: PERIOD }] }),
+      );
+      env.polis.refuse('leaveParticipation', REFUSED);
+    });
+
+    it('период уже кончен — уход состоялся: завершён, событие ушло', async () => {
+      env.polis.participants = [ended()];
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(stored().status).toBe('abandoned');
+      expect(env.ctx.published.map(({ name }) => name)).toEqual([
+        'stream.student.abandoned',
+      ]);
+    });
+
+    it('период идёт — ухода не было: «начато» снято', async () => {
+      const [period] = ended().periods;
+      env.polis.participants = [
+        {
+          person: { personId: USER },
+          periods: period ? [{ periodId: PERIOD, came: period.came }] : [],
+        },
+      ];
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(stored().status).toBe('active');
+      expect(stored().begun).toBeUndefined();
+    });
+
+    it.each([
+      ['polis молчит', SILENT],
+      ['чтение сорвалось', INTERNAL],
+    ])('%s — запись ждёт: снять нечем подтвердить', async (_, error) => {
+      env.polis.refuse('getParticipants', error);
+
+      expect(await run()).toEqual({ processed: 0, failed: 1 });
+      expect(stored().begun?.action).toBe('drop');
+    });
+  });
+
+  it('снова молчит — остаётся, следующий повтор через 20 секунд от этого; прогон кончен', async () => {
     env.seedStudents(leaving(), leaving({ uuid: OTHER }));
     env.polis.refuse('leaveParticipation', SILENT);
 
@@ -117,6 +177,88 @@ describe('FinishPolisStepsJob', () => {
 
     expect(await run()).toEqual({ processed: 0, failed: 1 });
     expect(stored().begun?.action).toBe('approve');
+  });
+
+  // Прогон кончает только молчание polis: одна запись не держит остальные
+  it.each([
+    ['полис не прочитан', 'getPolis', INTERNAL],
+    [
+      'полиса потока нет',
+      'getPolis',
+      PolisErrors.NOT_FOUND.make({ polisId: STREAM }),
+    ],
+    ['шаг сорвался', 'leaveParticipation', INTERNAL],
+    [
+      'шаг столкнулся с чужим',
+      'leaveParticipation',
+      CoreErrors.VERSION_CONFLICT.make({ aggregate: 'polis', uuid: STREAM }),
+    ],
+  ])(
+    '%s — запись ждёт, следующая доведена, в журнале — чья, шаг и код',
+    async (_, step, error) => {
+      env.seedStudents(leaving(), leaving({ uuid: OTHER }));
+      env.polis.refuseOnce(step, error);
+
+      expect(await run()).toEqual({ processed: 1, failed: 1 });
+      expect(stored().begun?.action).toBe('drop');
+      expect(stored(OTHER).status).toBe('abandoned');
+      expect(env.ctx.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'warn',
+          meta: expect.objectContaining({
+            studentId: STUDENT,
+            step,
+            code: error.code,
+          }),
+        }),
+      );
+    },
+  );
+
+  it('запись не сохранилась — в журнале ошибка с её id, следующая доведена', async () => {
+    env.seedStudents(leaving(), leaving({ uuid: OTHER }));
+    env.students.failOn(STUDENT);
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+    expect(stored(OTHER).status).toBe('abandoned');
+    expect(env.ctx.logs).toContainEqual(
+      expect.objectContaining({
+        level: 'error',
+        meta: expect.objectContaining({ studentId: STUDENT }),
+      }),
+    );
+  });
+
+  it('участники одного потока не прочитались — записи других доведены', async () => {
+    env.seedStreams(
+      streamOf('active', { uuid: OTHER_STREAM }),
+      streamOf('active'),
+    );
+    env.seedStudents(leaving({ uuid: OTHER, streamId: OTHER_STREAM }));
+    const read = env.students.findBegun;
+    env.students.findBegun = async (streamId) => {
+      if (streamId === OTHER_STREAM) throw new Error('SERVER_INTERNAL');
+      return read(streamId);
+    };
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+    expect(stored().status).toBe('abandoned');
+    expect(env.ctx.logs).toContainEqual(
+      expect.objectContaining({
+        level: 'error',
+        meta: expect.objectContaining({ streamId: OTHER_STREAM }),
+      }),
+    );
+  });
+
+  it('потока записи нет — её пропустили, следующая доведена', async () => {
+    env.seedStudents(
+      leaving({ uuid: OTHER, streamId: OTHER_STREAM }),
+      leaving(),
+    );
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+    expect(stored().status).toBe('abandoned');
   });
 
   it('polis лежит — прогон кончен, «начато» прежнее', async () => {
