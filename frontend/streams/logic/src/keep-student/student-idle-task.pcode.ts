@@ -4,7 +4,7 @@ import {
   StreamTaskRefs,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { PausesInStream, People } from '@o-scl/fe-app';
+import { PausesInStream, People, ServiceSilent } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import { KeepTermScreenDef, type StudentIdleTaskPlugDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -68,14 +68,18 @@ export class StudentIdleTaskPlugCode extends PlugCode<Plug> {
     if (!answer.ok) {
       const { code } = answer.error;
       if (StudentIdleTaskPlugCode.NO_CASE.includes(code)) return undefined;
-      throw new Error(`studentIdleTask: отказ чтения простоя ${code}`);
+      throw ServiceSilent.faultOf(
+        answer.error,
+        'studentIdleTask: отказ чтения простоя',
+      );
     }
     const idle = answer.value;
     if (!idle.idle) return undefined;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) {
-      throw new Error(
-        `studentIdleTask: отказ чтения потока ${stream.error.code}`,
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'studentIdleTask: отказ чтения потока',
       );
     }
     const people = await People.readOrNone(read, [userId]);

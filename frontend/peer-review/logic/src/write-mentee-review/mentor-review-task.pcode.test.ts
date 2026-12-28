@@ -5,6 +5,7 @@ import {
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef, StreamsUiModuleDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -255,6 +256,19 @@ describe('задача «Отзыв о подопечном» в «Моих за
       expect(faultsOf(kit)).toEqual([fault]);
     },
   );
+
+  test('polis молчит — ServiceSilent с его отказом', async () => {
+    const { kitOf } = worldOf();
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(GetStreamUcDef, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 
   test('З-2. отказ чтения профилей — имя «Студент», показ есть', async () => {
     const { kitOf } = worldOf();

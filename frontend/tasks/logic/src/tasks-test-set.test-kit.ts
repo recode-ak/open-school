@@ -1,10 +1,11 @@
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   OpenSchoolUiSetDef,
   ProfileUiModuleDef,
   TaskKindSocketDef,
   TasksUiModuleDef,
 } from '@o-scl/ui';
-import { F } from 'dmg-core';
+import { CoreErrors, F } from 'dmg-core';
 import {
   AppCodeLoaders,
   CodeLoader,
@@ -52,6 +53,7 @@ const TestCasePlugDef = PlugDef.define({
 
 /**
  * Код условного вклада: ответ — по `refs` задачи. `gone` — «задачи нет»;
+ * `refused` — чтение вклада отказало: `silent` — сервис молчит, `broken` — дефект;
  * `who` и `since` — о ком и с какого момента задача ждёт (нет — поля нет).
  */
 class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
@@ -60,7 +62,15 @@ class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
   }: PlugLoadContext<typeof TestCasePlugDef>): Promise<
     PlugLoaded<typeof TestCasePlugDef> | undefined
   > {
-    const { caseId, who, since, gone } = given.refs;
+    const { caseId, who, since, gone, refused } = given.refs;
+    if (refused !== undefined) {
+      throw ServiceSilent.faultOf(
+        refused === 'silent'
+          ? CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })
+          : CoreErrors.SERVER_INTERNAL.make(),
+        'testCase: отказ чтения',
+      );
+    }
     if (gone !== undefined || caseId === undefined) return undefined;
     return {
       data: { caseId, url: `https://example.org/case/${caseId}` },

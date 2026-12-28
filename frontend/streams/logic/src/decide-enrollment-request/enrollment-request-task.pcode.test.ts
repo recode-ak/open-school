@@ -10,6 +10,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   movedTo,
   TaskCaseHost,
@@ -358,6 +359,21 @@ describe('заявка в идущий поток в «Моих задачах»
 
       expect(screen.view().status).toBe('refused');
       expect(faultsOf(kit)).toEqual([fault]);
+    },
+  );
+
+  test.each([ListEnrollmentRequestsUcDef, GetStreamUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
     },
   );
 });

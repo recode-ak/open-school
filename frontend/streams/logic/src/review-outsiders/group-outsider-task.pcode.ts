@@ -3,7 +3,7 @@ import {
   GroupParticipantErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { People } from '@o-scl/fe-app';
+import { People, ServiceSilent } from '@o-scl/fe-app';
 import {
   GroupOutsidersScreenDef,
   type GroupOutsiderTaskPlugDef,
@@ -64,7 +64,10 @@ export class GroupOutsiderTaskPlugCode extends PlugCode<Plug> {
       ) {
         return undefined;
       }
-      throw new Error(`groupOutsiderTask: отказ чтения участника ${code}`);
+      throw ServiceSilent.faultOf(
+        outsider.error,
+        'groupOutsiderTask: отказ чтения участника',
+      );
     }
     const { status, since } = outsider.value;
     if (status !== 'listed') return undefined;

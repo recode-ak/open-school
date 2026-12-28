@@ -4,6 +4,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   START_DUE_TEXTS,
@@ -71,7 +72,10 @@ export class StartDueTaskPlugCode extends PlugCode<Plug> {
     if (!stream.ok) {
       const { code } = stream.error;
       if (StartDueTaskPlugCode.NO_CASE.includes(code)) return undefined;
-      throw new Error(`startDueTask: отказ чтения потока ${code}`);
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'startDueTask: отказ чтения потока',
+      );
     }
     const { title, startDate, canActivate, startDue } = stream.value;
     if (!canActivate || startDue === undefined) return undefined;

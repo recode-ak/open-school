@@ -3,6 +3,7 @@ import {
   PeerReviewTaskRefs,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   ReviewCampaignScreenDef,
   type SubjectReviewsTaskPlugDef,
@@ -51,7 +52,10 @@ export class SubjectReviewsTaskPlugCode extends PlugCode<Plug> {
     if (!cards.ok) {
       const { code } = cards.error;
       if (code === CoreErrors.UNAUTHORIZED.code) return undefined;
-      throw new Error(`subjectReviewsTask: отказ чтения окон ${code}`);
+      throw ServiceSilent.faultOf(
+        cards.error,
+        'subjectReviewsTask: отказ чтения окон',
+      );
     }
     const card = cards.value.find(
       (one) => one.campaignId === campaignId && one.myRole === 'subject',
@@ -61,8 +65,9 @@ export class SubjectReviewsTaskPlugCode extends PlugCode<Plug> {
     if (done >= total) return undefined;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) {
-      throw new Error(
-        `subjectReviewsTask: отказ чтения потока ${stream.error.code}`,
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'subjectReviewsTask: отказ чтения потока',
       );
     }
     const ending = FateEnding.of(card).kind();

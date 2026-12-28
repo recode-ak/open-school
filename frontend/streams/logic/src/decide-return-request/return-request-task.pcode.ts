@@ -5,7 +5,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { People } from '@o-scl/fe-app';
+import { People, ServiceSilent } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import type { ReturnRequestTaskPlugDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -68,7 +68,10 @@ export class ReturnRequestTaskPlugCode extends PlugCode<Plug> {
       ) {
         return undefined;
       }
-      throw new Error(`returnRequestTask: отказ чтения заявок ${code}`);
+      throw ServiceSilent.faultOf(
+        requests.error,
+        'returnRequestTask: отказ чтения заявок',
+      );
     }
     const request = requests.value.requests.find(
       (one) => one.studentId === studentId,
@@ -76,8 +79,9 @@ export class ReturnRequestTaskPlugCode extends PlugCode<Plug> {
     if (request?.return === undefined) return undefined;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) {
-      throw new Error(
-        `returnRequestTask: отказ чтения потока ${stream.error.code}`,
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'returnRequestTask: отказ чтения потока',
       );
     }
     const people = await People.readOrNone(read, [userId]);

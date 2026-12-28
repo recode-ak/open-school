@@ -301,6 +301,47 @@ describe('«Мои задачи» — вклад ответил «задачи �
   });
 });
 
+describe('«Мои задачи» — вклад не прочитал задачу', () => {
+  test.each([
+    {
+      when: 'задача страницы',
+      world: new TasksWorld().withCase(1, { refused: 'silent' }).withCase(2),
+      page: 0,
+    },
+    {
+      when: 'соседняя перед закрытой',
+      world: new TasksWorld()
+        .withCase(1, { refused: 'silent' })
+        .withCase(2, { gone: true }),
+      page: 1,
+    },
+  ])(
+    'сервис молчит ($when) — его отказ: ни «задач нет», ни соседней, дефекта нет',
+    async ({ world, page }) => {
+      const kit = world.kit();
+
+      const screen = await open(kit, page);
+
+      expect(screen.view()).toMatchObject({
+        status: 'refused',
+        refusal: { code: 'SERVICE_UNAVAILABLE' },
+      });
+      expect(kit.faults).toEqual([]);
+    },
+  );
+
+  test('прочий отказ чтения — дефект', async () => {
+    const kit = new TasksWorld().withCase(1, { refused: 'broken' }).kit();
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('refused');
+    expect(kit.faults.map(({ error }) => (error as Error).message)).toEqual([
+      'testCase: отказ чтения SERVER_INTERNAL',
+    ]);
+  });
+});
+
 describe('«Мои задачи» — вида нет среди вкладов места', () => {
   test('карточка other с днями от открытия задачи, вклады не спрашивают', async () => {
     const kit = new TasksWorld()

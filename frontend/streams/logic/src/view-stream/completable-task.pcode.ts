@@ -4,6 +4,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { type CompletableTaskPlugDef, StreamCardScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
@@ -60,7 +61,10 @@ export class CompletableTaskPlugCode extends PlugCode<Plug> {
     if (!stream.ok) {
       const { code } = stream.error;
       if (CompletableTaskPlugCode.NO_CASE.includes(code)) return undefined;
-      throw new Error(`completableTask: отказ чтения потока ${code}`);
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'completableTask: отказ чтения потока',
+      );
     }
     const { title, canComplete, completionBlockers } = stream.value;
     if (!canComplete || !CompletableTaskPlugCode.clear(completionBlockers)) {

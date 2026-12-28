@@ -8,6 +8,7 @@ import {
   STREAM_TASK_KINDS,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   movedTo,
   TaskCaseHost,
@@ -202,6 +203,18 @@ describe('участник без основания в «Моих задача�
     expect(faultsOf(kit)).toEqual([
       'groupOutsiderTask: отказ чтения участника SERVER_INTERNAL',
     ]);
+  });
+
+  test('polis молчит — ServiceSilent с его отказом', async () => {
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(GetGroupOutsiderUcDef, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
   });
 
   test('refs не по схеме вида — задачи нет, участника не читают', async () => {

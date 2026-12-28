@@ -4,6 +4,7 @@ import {
   PEER_REVIEW_TASK_KINDS,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef, StreamsUiModuleDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -223,6 +224,19 @@ describe('задача «Отзывы после потока» в «Моих з
       expect(faultsOf(kit)).toEqual([fault]);
     },
   );
+
+  test('polis молчит — ServiceSilent с его отказом', async () => {
+    const { kitOf } = worldOf();
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(GetStreamUcDef, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 });
 
 describe('задача «Отзывы после потока» — «✍️ Написать отзыв»', () => {

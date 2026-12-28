@@ -7,6 +7,7 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   DROP_STUDY_AFTER,
@@ -293,6 +294,21 @@ describe('задача «Учёба стоит» в «Моих задачах» 
     expect(screen.view().status).toBe('refused');
     expect(faultsOf(kit)).toEqual([fault]);
   });
+
+  test.each([GetStudentIdleUcDef, GetStreamUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
+    },
+  );
 });
 
 describe('задача «Учёба стоит» в «Моих задачах» — варианты', () => {

@@ -8,6 +8,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost, usersFound } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
@@ -255,6 +256,21 @@ describe('задача «Пора поставить итог» в «Моих з
 
       expect(screen.view().status).toBe('refused');
       expect(faultsOf(kit)).toEqual([fault]);
+    },
+  );
+
+  test.each([GetStudentProgressUcDef, GetStreamUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
     },
   );
 });

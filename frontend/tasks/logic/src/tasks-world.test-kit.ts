@@ -58,6 +58,8 @@ export type CaseSeed = {
   readonly since?: number;
   /** Задача у владельца уже не ждёт — вклад отвечает «задачи нет». */
   readonly gone?: true;
+  /** Чтение вклада отказало: сервис молчит или дефект. */
+  readonly refused?: 'silent' | 'broken';
 };
 
 const T0 = Date.UTC(2026, 7, 26, 10);
@@ -91,6 +93,7 @@ export const caseTask = (n: number, seed: CaseSeed = {}): TaskSeed => {
       ...(seed.who === undefined ? {} : { who: seed.who.userId }),
       ...(seed.since === undefined ? {} : { since: String(seed.since) }),
       ...(seed.gone === undefined ? {} : { gone: 'yes' }),
+      ...(seed.refused === undefined ? {} : { refused: seed.refused }),
     },
     openedAt: OPENED_AT,
   };

@@ -4,7 +4,7 @@ import {
   StreamTaskRefs,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { People } from '@o-scl/fe-app';
+import { People, ServiceSilent } from '@o-scl/fe-app';
 import { type OutcomeDueTaskPlugDef, StudentOutcomeScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
@@ -59,7 +59,10 @@ export class OutcomeDueTaskPlugCode extends PlugCode<Plug> {
     if (!answer.ok) {
       const { code } = answer.error;
       if (OutcomeDueTaskPlugCode.NO_CASE.includes(code)) return undefined;
-      throw new Error(`outcomeDueTask: отказ чтения записи ${code}`);
+      throw ServiceSilent.faultOf(
+        answer.error,
+        'outcomeDueTask: отказ чтения записи',
+      );
     }
     const { student, progress } = answer.value;
     if (progress?.awaitsOutcome !== true || student.streamId !== streamId) {
@@ -67,8 +70,9 @@ export class OutcomeDueTaskPlugCode extends PlugCode<Plug> {
     }
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) {
-      throw new Error(
-        `outcomeDueTask: отказ чтения потока ${stream.error.code}`,
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'outcomeDueTask: отказ чтения потока',
       );
     }
     const people = await People.readOrNone(read, [userId]);

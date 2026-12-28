@@ -5,7 +5,7 @@ import {
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
-import { People, Visible } from '@o-scl/fe-app';
+import { People, ServiceSilent, Visible } from '@o-scl/fe-app';
 import {
   type EnrollmentRequestTaskPlugDef,
   RequestQuestionnaireScreenDef,
@@ -84,7 +84,10 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
       ) {
         return undefined;
       }
-      throw new Error(`enrollmentRequestTask: отказ чтения заявок ${code}`);
+      throw ServiceSilent.faultOf(
+        requests.error,
+        'enrollmentRequestTask: отказ чтения заявок',
+      );
     }
     const request = requests.value.requests.find(
       (one) => one.studentId === studentId,
@@ -92,8 +95,9 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
     if (request === undefined) return undefined;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) {
-      throw new Error(
-        `enrollmentRequestTask: отказ чтения потока ${stream.error.code}`,
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'enrollmentRequestTask: отказ чтения потока',
       );
     }
     const people = await People.readOrNone(read, [userId]);
