@@ -266,6 +266,93 @@ describe('DataDirAudit', () => {
     ]);
   });
 
+  describe('половины потоков', () => {
+    const STREAMS = 'streams/stream-records.json';
+    const STUDENTS = 'streams/student-records.json';
+    const base = { createdAt: 1, updatedAt: 1, version: 0 };
+    const HALF = {
+      ...base,
+      uuid: '550e8400-e29b-41d4-a716-446655440010',
+      schoolId: '550e8400-e29b-41d4-a716-446655440011',
+      moduleId: '550e8400-e29b-41d4-a716-446655440012',
+      title: 'Алгоритмика',
+      description: 'Поток',
+      startDate: 1,
+      contentSnapshot: [],
+    };
+    const STUDENT = {
+      ...base,
+      uuid: '550e8400-e29b-41d4-a716-446655440013',
+      streamId: HALF.uuid,
+      userId: PERSON.uuid,
+      enrolledAt: 1,
+      currentStepId: '550e8400-e29b-41d4-a716-446655440014',
+      steps: [],
+      stays: [],
+    };
+    /** Каталог людей и участников с этими файлами потоков. */
+    const audited = async (files: Readonly<Record<string, unknown>>) => {
+      writeFiles({
+        [USERS]: JSON.stringify([PERSON]),
+        [MEMBERS]: '[]',
+        ...Object.fromEntries(
+          Object.entries(files).map(([file, rows]) => [
+            file,
+            JSON.stringify(rows),
+          ]),
+        ),
+      });
+      const { files: read, issues } = await auditOf().run();
+      const halves = read.filter(({ file }) =>
+        [STREAMS, STUDENTS].includes(file),
+      );
+      return { halves, issues };
+    };
+    const NONE = [
+      { file: STREAMS, missing: true, records: 0 },
+      { file: STUDENTS, missing: true, records: 0 },
+    ];
+
+    test('перехода ещё не было — файлов нет, это не ошибка', async () => {
+      expect(await audited({})).toEqual({ halves: NONE, issues: [] });
+    });
+
+    test('на месте — читаются своей схемой, число записей названо', async () => {
+      expect(
+        await audited({ [STREAMS]: [HALF], [STUDENTS]: [STUDENT, STUDENT] }),
+      ).toEqual({
+        halves: [
+          { file: STREAMS, missing: false, records: 1 },
+          { file: STUDENTS, missing: false, records: 2 },
+        ],
+        issues: [],
+      });
+    });
+
+    test('испорченная запись — ошибка с её местом', async () => {
+      const { stays: _, ...broken } = STUDENT;
+      const { issues } = await audited({
+        [STREAMS]: [{ ...HALF, title: 5 }],
+        [STUDENTS]: [STUDENT, broken],
+      });
+
+      expect(
+        issues.map(({ kind, file, index }) => [kind, file, index]),
+      ).toEqual([
+        ['invalid', STREAMS, 0],
+        ['invalid', STUDENTS, 1],
+      ]);
+    });
+
+    test('отложены откатом — не читаются: бот на них не работает', async () => {
+      const aside = 'streams/student-records.2026-12-28T10-00-00-000Z.json';
+      expect(await audited({ [aside]: 'что угодно' })).toEqual({
+        halves: NONE,
+        issues: [],
+      });
+    });
+  });
+
   test('не бросает на испорченном JSON: файл целиком — одна ошибка', async () => {
     copyFixtures();
     writeFileSync(tmp.file('wish/wishes.json'), '{ не json');

@@ -84,6 +84,6 @@ export class SwitchBack implements SwitchMove {
   private static early({ kind }: SwitchStage): string {
     return kind === 'old'
       ? 'новых файлов нет: откатывать нечего'
-      : 'переход не закончен: сначала повтори его';
+      : 'переход не закончен: повтори его либо убери половину — data.md, «До шага 7»';
   }
 }

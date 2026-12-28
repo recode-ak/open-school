@@ -13,7 +13,8 @@
  *
  * - Переход: polis догнал школу (`polis-past.ts` — 0 шагов), половины прочитаны
  *   репозиториями новой версии и сошлись с прежними записями. Прежние файлы не
- *   меняет. `--again` — после отката.
+ *   меняет. Половины уже лежат — собирает заново и сравнивает с ними. `--again` —
+ *   после отката.
  * - `back`: прежние файлы из половин и polis. Что было в них и половины — рядом,
  *   с меткой времени. Чего `v0.35.0` не знает, теряется: `docs/guides/ops/data.md`.
  * - `windows`: сколько окон отзывов откроет первый прогон; после перехода, до
@@ -71,7 +72,7 @@ export class StreamsSwitch {
     try {
       const it = new StreamsSwitch(dbDir, call, ports);
       if (call.mode === 'windows') return await it.windows();
-      return await it.move(await it.chosen());
+      return await it.move(await it.moveOf(call.mode === 'back'));
     } catch (error) {
       io.error(error instanceof Error ? error.message : String(error));
       return 1;
@@ -92,9 +93,9 @@ export class StreamsSwitch {
     };
   }
 
-  private async chosen(): Promise<SwitchMove> {
+  private async moveOf(isBack: boolean): Promise<SwitchMove> {
     const { dbDir, args, ports } = this;
-    const { mode, again, polisUrl, schoolPolisId } = args;
+    const { again, polisUrl, schoolPolisId } = args;
     const app = await ports.open(dbDir, polisUrl);
     const files = new SwitchFiles(dbDir);
     const halves = new PolisSwitch({
@@ -104,7 +105,7 @@ export class StreamsSwitch {
       logger: new ConsoleLogger(),
     });
     const lag = new PolisLag(dbDir, args, ports);
-    return mode === 'back'
+    return isBack
       ? new SwitchBack(files, halves, lag, ports.now)
       : new SwitchForward(files, halves, lag, again);
   }
@@ -115,6 +116,10 @@ export class StreamsSwitch {
     for (const line of draft.lines) io.log(line);
     if (draft.problems.length > 0 || draft.files === undefined) {
       return this.refuse('Есть помехи, ничего не записано', draft.problems);
+    }
+    if (draft.isDone) {
+      io.log('Переход уже сделан: половины те же, что собрались бы сейчас.');
+      return 0;
     }
     if (!this.args.write) {
       io.log('Помех нет, ничего не записано. Записать — то же с --write.');
@@ -147,6 +152,9 @@ export class StreamsSwitch {
     if (kind !== 'new') {
       return this.refuse('Считать не по чему', ['сначала переход']);
     }
+    // Половины другие — первый прогон откроет не то, что посчитано по ним.
+    const { problems } = await (await this.moveOf(false)).collect();
+    if (problems.length > 0) return this.refuse('Считать не по чему', problems);
     const app = await ports.open(dbDir, args.polisUrl, args.schoolPolisId);
     const lines = await new SwitchWindows(dbDir, app).lines(ports.now());
     for (const line of lines) ports.io.log(line);

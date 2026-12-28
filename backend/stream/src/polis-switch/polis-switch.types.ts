@@ -74,6 +74,8 @@ export type SwitchDifference = {
   readonly kind: SwitchDifferenceKind;
   /** Поток или запись студента. */
   readonly id: string;
+  /** Оба дня — у `came_day` и `gone_day`. */
+  readonly days?: { readonly school: string; readonly polis: string };
 };
 
 /** Сравнение прежних записей с тем, что прочтёт новая версия. */

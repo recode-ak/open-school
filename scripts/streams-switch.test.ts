@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { readdir, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,7 @@ import {
   STUDENT_RECORDS_FILE,
 } from '@o-scl/assembly';
 import type {
+  StreamRecordState,
   StreamState,
   StudentRecordState,
   StudentState,
@@ -24,6 +25,7 @@ import {
   FILES,
   LEFT_RECORD,
   LIVE,
+  MENTOR,
   PAST,
   RUNNING,
   student,
@@ -31,6 +33,7 @@ import {
 } from './polis-past.test-kit';
 import { memoryIo } from './script-io.test-kit';
 import { StreamsSwitch } from './streams-switch';
+import { SwitchFiles } from './streams-switch/files';
 
 // Переход и откат против настоящего polis в памяти: что лежит в каталоге до,
 // после и при обрыве. Поле за полем сравнивает `PolisSwitch`.
@@ -97,6 +100,19 @@ const streams = async () => {
   return Object.fromEntries(await Promise.all(texts));
 };
 const names = async () => Object.keys(await streams());
+/** Правка одной записи студента, как её сделал бы бот. */
+const touch = async (
+  file: string,
+  change = ({ updatedAt }: StudentRecordState): object => ({
+    updatedAt: updatedAt + 1,
+  }),
+) => {
+  const rows = await read<StudentRecordState[]>(file);
+  const changed = rows.map((it, i) =>
+    i === 2 ? { ...it, ...change(it) } : it,
+  );
+  await save(file, changed);
+};
 
 beforeEach(async () => {
   live = undefined;
@@ -126,7 +142,7 @@ describe('streams-switch: переход', () => {
     expect(await streams()).toEqual(before);
   });
 
-  test('запись по «да»: файлов два, прежние те же, второй раз — отказ', async () => {
+  test('запись по «да»: файлов два, прежние те же, второй раз — уже сделан', async () => {
     const before = await streams();
     const res = await forward();
 
@@ -143,8 +159,8 @@ describe('streams-switch: переход', () => {
       'students.json',
     ]);
     const again = await forward('--again');
-    expect([again.code, again.asked]).toEqual([1, []]);
-    expect(again.err).toContain('уже есть');
+    expect(again).toMatchObject({ code: 0, err: '', asked: [] });
+    expect(again.out).toContain('Переход уже сделан');
     expect(await streams()).toEqual(after);
   });
 
@@ -273,6 +289,29 @@ describe('streams-switch: переход', () => {
     expect(await streams()).toEqual(before);
   });
 
+  test('дни прихода и ухода, где polis знает другой, — uuid и оба дня', async () => {
+    const { out } = await run(LIVE);
+
+    expect(out).toContain(
+      `${LEFT_RECORD} ушёл: в школе 2026-12-06, в polis 2026-06-12`,
+    );
+    expect(out).not.toContain('Человек');
+  });
+
+  test('записано не то, что собрано, — отказ: бота не запускать', async () => {
+    const publish = spyOn(SwitchFiles.prototype, 'publish').mockImplementation(
+      async () => {
+        for (const file of HALVES) await save(file, []);
+      },
+    );
+    const res = await forward();
+    publish.mockRestore();
+
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('Записано не то — бота не запускать');
+    expect(res.out).not.toContain('можно запускать');
+  });
+
   test('polis молчит на каждом обращении по очереди — файлы те же, потом переходит', async () => {
     const before = await streams();
     let alive = 0;
@@ -319,6 +358,90 @@ describe('streams-switch: переход', () => {
     expect(await StreamsSwitch.run(LIVE, undefined, it.ports)).toBe(1);
     expect(it.said().err).toContain('DB_DIR');
   });
+});
+
+describe('streams-switch: половины уже лежат', () => {
+  /** Отказ перехода и `windows`: слова одни, файлы те же. */
+  const refusals = async () => {
+    const before = await streams();
+    const all = [await forward(), await run(['windows', ...LIVE])];
+    for (const { code, asked } of all) expect([code, asked]).toEqual([1, []]);
+    expect(await streams()).toEqual(before);
+    return all.map(({ err }) => err);
+  };
+
+  test.each([
+    ['v0.35.0 изменила запись', () => touch(DATA_FILES.student)],
+    [
+      'v0.35.0 приняла человека, polis о нём не знает',
+      async () => {
+        const rows = await read<StudentState[]>(DATA_FILES.student);
+        const row = student(testUuid('запись анны 2'), RUNNING, ANNA, 'active');
+        await save(DATA_FILES.student, [...rows, row]);
+      },
+    ],
+    ['половина не читается', () => save(STUDENT_RECORDS_FILE, 'обрыв')],
+  ])(
+    '%s — отказ: убрать, только если новая версия не запускалась',
+    async (_, change) => {
+      await forward();
+      await change();
+
+      for (const err of await refusals()) {
+        expect(err).toContain('student-records.json');
+        expect(err).not.toContain('stream-records.json');
+        expect(err).toContain('ещё не запускали');
+        expect(err).toContain('уже запускали — половин не трогать');
+      }
+    },
+  );
+
+  test.each([
+    ['изменила запись', () => touch(STUDENT_RECORDS_FILE)],
+    [
+      'сменила версию записи в ту же миллисекунду',
+      () => touch(STUDENT_RECORDS_FILE, () => ({ version: 99 })),
+    ],
+    [
+      'завела поток',
+      async () => {
+        const rows = await read<StreamRecordState[]>(STREAM_RECORDS_FILE);
+        const row = { ...rows[0], uuid: testUuid('поток 3') };
+        await save(STREAM_RECORDS_FILE, [...rows, row]);
+      },
+    ],
+  ])(
+    'новая версия уже работала и %s — половин не трогать',
+    async (_, change) => {
+      await forward();
+      // v0.35.0 тоже писала: работа людей в половинах важнее.
+      const rows = await read<StudentState[]>(DATA_FILES.student);
+      const [first, ...others] = rows;
+      await save(DATA_FILES.student, [{ ...first, updatedAt: at }, ...others]);
+      await change();
+
+      for (const err of await refusals()) {
+        expect(err).toContain('новая версия уже работала');
+        expect(err).toContain('не трогать');
+        expect(err).not.toContain('убери');
+      }
+    },
+  );
+
+  test.each([[HALVES], [[STREAM_RECORDS_FILE]], [[STUDENT_RECORDS_FILE]]])(
+    'убраны в сторону без отката (%p) — переход заново, без ключа',
+    async (lying) => {
+      await forward();
+      for (const file of HALVES) {
+        const path = dir().file(file);
+        if (lying.some((it) => it === file)) {
+          await rename(path, `${path}.aside-20261228T100000Z`);
+        } else await rm(path);
+      }
+      expect((await run(['back', ...LIVE])).err).toContain('откатывать нечего');
+      expect(await forward()).toMatchObject({ code: 0, err: '' });
+    },
+  );
 });
 
 describe('streams-switch: откат', () => {
@@ -400,6 +523,35 @@ describe('streams-switch: откат', () => {
     expect((await forward('--again')).code).toBe(0);
     expect(await streams()).toMatchObject(after);
     expect(await names()).toHaveLength(8);
+  });
+
+  test('обрыв до прежних файлов — половины на месте: иначе v0.35.0 встанет на старое', async () => {
+    await forward();
+    const before = await streams();
+    // Рядом уже лежит файл с этой меткой: замена прежних файлов сорвётся.
+    const stamp = new Date(at).toISOString().replace(/[:.]/g, '-');
+    await save(`streams/streams.${stamp}.json`, []);
+    expect((await back()).code).toBe(1);
+    expect(await streams()).toEqual({
+      ...before,
+      'streams.<метка>.json': '[]',
+    });
+
+    at += 1000;
+    expect(await back()).toMatchObject({ code: 0, err: '' });
+  });
+
+  test('собранное не сходится с polis — отказ с именем потока', async () => {
+    await forward();
+    const rows = await read<StudentRecordState[]>(STUDENT_RECORDS_FILE);
+    // Записи Бориса в половине нет, а в polis он участник.
+    await save(STUDENT_RECORDS_FILE, rows.slice(0, 2));
+    const before = await streams();
+    const res = await back();
+
+    expect([res.code, res.asked]).toEqual([1, []]);
+    expect(res.err).toContain(`${RUNNING}: ${BORIS}: foreign_participant`);
+    expect(await streams()).toEqual(before);
   });
 
   test('начатое действие — отказ', async () => {
@@ -488,7 +640,8 @@ describe('streams-switch: окна отзывов', () => {
     ]);
   });
 
-  test('сколько откроет первый прогон; каталог тот же', async () => {
+  /** Борис ушёл только что, половины собраны; окно ему ещё не открывали. */
+  const justLeft = async () => {
     const [anna, boris, third] = FILES[DATA_FILES.student] as StudentState[];
     const gone = Date.now();
     at = gone + 1;
@@ -510,6 +663,10 @@ describe('streams-switch: окна отзывов', () => {
     ]);
     await past([...LIVE, '--write', RUNNING]);
     await forward();
+  };
+
+  test('сколько откроет первый прогон; каталог тот же', async () => {
+    await justLeft();
     const before = await streams();
     const res = await run(['windows', ...LIVE]);
 
@@ -517,5 +674,26 @@ describe('streams-switch: окна отзывов', () => {
     expect(res.out).toContain('Окон отзывов откроет первый прогон: 1');
     expect(res.out).toContain(`${RUNNING} · ${BORIS}`);
     expect(await streams()).toEqual(before);
+  });
+
+  test('окно открыли раньше, и оно уже закрылось — второго не будет', async () => {
+    await justLeft();
+    const window = {
+      uuid: testUuid('окно'),
+      context: 'stream_fate',
+      scopeId: RUNNING,
+      subjectId: BORIS,
+      createdAt: at - 1,
+      updatedAt: at - 1,
+      version: 0,
+      expiresAt: at - 1,
+      participants: [],
+      payload: { subjectOutcome: 'dropped', mentorId: MENTOR },
+    };
+    await save(DATA_FILES['review-campaign'], [window]);
+    const res = await run(['windows', ...LIVE]);
+
+    expect(res).toMatchObject({ code: 0, err: '' });
+    expect(res.out).toContain('Окон отзывов откроет первый прогон: 0');
   });
 });

@@ -185,7 +185,7 @@ export class SwitchCompare {
     const { day } = pastDay(at);
     const inPolis = happened?.day ?? pastDay(written).day;
     if (day === inPolis) return;
-    if (known) this.differ(known, uuid);
+    if (known) this.differ(known, uuid, { school: day, polis: inPolis });
     else {
       this.refuse(uuid, `день ${what}: в школе ${day}, в polis ${inPolis}`);
     }
@@ -206,8 +206,12 @@ export class SwitchCompare {
     }
   }
 
-  private differ(kind: SwitchDifferenceKind, id: string): void {
-    this.differences.push({ kind, id });
+  private differ(
+    kind: SwitchDifferenceKind,
+    id: string,
+    days?: SwitchDifference['days'],
+  ): void {
+    this.differences.push({ kind, id, ...(days && { days }) });
   }
 
   private refuse(id: string, problem: string): void {

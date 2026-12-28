@@ -72,6 +72,22 @@ class ProdRepo extends TempGitRepo {
     writeFileSync(this.failures, steps.map((step) => `${step}\n`).join(''));
   }
 
+  /** Файлы потоков в `data`: git их не видит, как и на проде */
+  layStreams(...names: string[]): void {
+    writeFileSync(join(this.work, '.git/info/exclude'), 'data/\n');
+    const streams = join(this.work, 'data/streams');
+    mkdirSync(streams, { recursive: true });
+    for (const name of names) writeFileSync(join(streams, name), '[]');
+  }
+
+  /** Тег, чей код читает потоки из этих файлов */
+  releaseReading(tag: string, files: string[]): void {
+    const src = 'runners/assembly/src';
+    mkdirSync(join(this.work, src), { recursive: true });
+    this.commit(`${src}/data-layout.ts`, `${tag} ${files}`);
+    this.release(tag);
+  }
+
   /** Проверка соседей сервера (server-ops) отвечает этим кодом; без вызова её нет */
   neighbours(code: number): void {
     const file = join(
@@ -417,6 +433,61 @@ describe('scripts/deploy.sh', () => {
     test('опечатка во флаге — отказ, а не выкатка', () => {
       expectRefusal(['0.2.0', '--dryrun'], '--dryrun');
       expectRefusal(['0.1.0', '--rollback', '--dryrun'], '--dryrun');
+    });
+  });
+
+  describe('половины потоков лежат в data', () => {
+    const HALVES = ['stream-records.json', 'student-records.json'];
+
+    // v0.3.0 и v0.4.0 половины знают, v0.2.0 и старше — нет; стоит v0.4.0.
+    beforeEach(() => {
+      repo.git('checkout', '-q', 'main');
+      repo.releaseReading('v0.3.0', HALVES);
+      repo.releaseReading('v0.4.0', HALVES);
+      repo.git('checkout', '-q', 'v0.4.0');
+    });
+
+    test.each([[HALVES], [[HALVES[0]]], [[HALVES[1]]]])(
+      'откат на версию без половин, лежат %p — отказ и путь, бот не тронут',
+      (names) => {
+        repo.layStreams(...names.flatMap((it) => it ?? []));
+        for (const args of [[], ['--dry-run']]) {
+          const call = ['0.2.0', '--rollback', ...args];
+          expectRefusal(call, 'половины потоков');
+          expectRefusal(call, 'streams-switch.ts back');
+          expectRefusal(call, 'До шага 7');
+        }
+      },
+    );
+
+    test('та же версия без половин ещё раз — отказ: встала бы на прежние файлы', () => {
+      repo.git('checkout', '-q', 'v0.2.0');
+      repo.git('branch', '-f', 'main', 'v0.2.0');
+      repo.layStreams(...HALVES);
+      expectRefusal('0.2.0', 'половины потоков');
+    });
+
+    test('половины отложены откатом — на прежнюю версию пускает', () => {
+      repo.layStreams(
+        'stream-records.2026-12-28T10-00-00-000Z.json',
+        'student-records.json.aside-20261228T100000Z',
+      );
+      expect(repo.deploy('0.2.0', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.2.0');
+    });
+
+    test('между версиями, которые их знают, откат прежний', () => {
+      repo.layStreams(...HALVES);
+      expect(repo.deploy('0.3.0', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.3.0');
+    });
+
+    test('совет в конце выкатки: на версию без половин — по документу', () => {
+      expect(repo.deploy('0.4.0').out).not.toContain('data.md');
+      repo.layStreams(...HALVES);
+      const { code, out } = repo.deploy('0.4.0');
+      expect(code).toBe(0);
+      expect(out).toContain('docs/guides/ops/data.md, «Назад»');
     });
   });
 

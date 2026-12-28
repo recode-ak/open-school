@@ -226,6 +226,11 @@ describe('переход', () => {
       gone_day: 1,
       came: 2,
     });
+    expect(differences).toContainEqual({
+      kind: 'gone_day',
+      id: left().uuid,
+      days: { school: '2026-12-06', polis: '2026-06-12' },
+    });
     expect(halves.streams[0]).toMatchObject({
       uuid: STREAM,
       version: 3,
@@ -283,7 +288,11 @@ describe('переход', () => {
       person(imported('2026-06-05', true)),
     ).passed();
     expect(about.problems).toEqual([]);
-    expect(counted(about.differences)).toMatchObject({ came_day: 1 });
+    expect(about.differences).toContainEqual({
+      kind: 'came_day',
+      id: graduate().uuid,
+      days: { school: '2026-06-02', polis: '2026-06-05' },
+    });
 
     const exact = await at_(rows, person(imported('2026-06-05'))).passed();
     expect(exact.problems).toEqual([
@@ -516,6 +525,20 @@ describe('откат', () => {
     expect(res.problems).toEqual([]);
     const { firstOutcomeAt: _, ...known } = row;
     expect(res.rows.students).toEqual([{ ...known, outcomeBy: MENTOR }]);
+  });
+
+  test('точный день в половине и в polis разный — помеха: собранное искажено', async () => {
+    const from = at('2026-12-28T10:00');
+    const row = student('новый', ANNA, { stays: [{ from, came: 'self' }] });
+    const known = (day: string) => [
+      participant(row, { day }, { how: 'joined' }, from),
+    ];
+    const rows = { streams: [stream()], students: [row] };
+
+    expect((await back(rows, known('2026-12-28'))).problems).toEqual([]);
+    expect((await back(rows, known('2026-12-27'))).problems).toEqual([
+      `${row.uuid}: день прихода: в школе 2026-12-28, в polis 2026-12-27`,
+    ]);
   });
 
   test('начатое действие — помеха: polis мог его уже сделать', async () => {

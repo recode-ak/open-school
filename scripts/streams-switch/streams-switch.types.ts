@@ -31,6 +31,13 @@ export type SwitchStage =
 /** Содержимое двух файлов: потоки и студенты; файла нет — `undefined`. */
 export type FilePair = readonly [string | undefined, string | undefined];
 
+/** По чему видно, что запись половины моложе прежней. */
+export type HalfRow = {
+  readonly uuid: string;
+  readonly updatedAt: number;
+  readonly version?: number;
+};
+
 /** Собранное и проверенное; пока есть `problems`, писать нельзя. */
 export type SwitchDraft = {
   readonly lines: readonly string[];
@@ -38,6 +45,8 @@ export type SwitchDraft = {
   /** Из чего собрано и что будет записано: второй сбор обязан дать то же. */
   readonly from: readonly FilePair[];
   readonly files?: readonly [string, string];
+  /** Собранное уже лежит: писать нечего. */
+  readonly isDone?: true;
 };
 
 /** Переход или откат: сбор ничего не меняет, запись — только собранного. */

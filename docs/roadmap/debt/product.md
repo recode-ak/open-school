@@ -195,10 +195,11 @@
   - скрипты: `scripts/polis-past.ts`, `scripts/polis-past/`, `scripts/streams-switch.ts`, `scripts/streams-switch/` и их тесты; `scripts/script-io.types.ts`, `scripts/terminal-io.ts`, `scripts/script-io.test-kit.ts` остаются, пока ими пользуется `scripts/update-stream-snapshot.ts`;
   - `backend/stream/src/polis-past/`, `backend/stream/src/polis-switch/` и их экспорты в `backend/stream/src/index.ts`; экспорты контрактов только для них — `StreamPolisSteps`, `StepsOutcome`, `MissedWindowsDqs`;
   - страж: `unswitchedProblem` в `runners/assembly/src/infra/data-dir-guard.ts` и его случаи в тестах; прежние имена файлов в `runners/assembly/src/data-layout.ts` — вместе с примерами, которые собираются из прежних файлов;
+  - `scripts/deploy.sh`: `STREAM_HALVES`, `halves_lie`, гейт «версия без половин потоков» и строка о `v0.35.0` в конце; случаи «половины потоков лежат в data» в `scripts/deploy.test.ts`. Чтение половин в `DataDirAudit` остаётся;
   - `launchedBy` и `completedBy` в `StreamState`: при живом polis их не пишет никто, читают накопленное и откат;
   - `runAsApp` в `scripts/_app.ts`; `openPolis` и `schoolPolisId` там же нужны `scripts/update-stream-snapshot.ts`.
 - **Документы:** в `docs/guides/ops/data.md` — раздел «Выкатка: потоки в polis», строки о двух скриптах, прежних и отложенных файлах; строка «переход потоков не закончен» и исключение у `POLIS_URL` в `docs/guides/ops/release.md`; строка «На `v0.35.0`» в `docs/guides/testing/release-check.md`; исключения в D-OS-27; место в C-DEBT-59.
-- **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/streams/streams.json`, `data/streams/students.json`, отложенные `data/streams/*.<метка>.json`, снимки `*-before-streams-*`, копия кода `~/streams-switch`; копия `data/`, над которой шёл перенос, и файл `--left`.
+- **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/streams/streams.json`, `data/streams/students.json`, отложенные `data/streams/*.<метка>.json` и `data/streams/*.json.aside-<метка>`, снимки `*-before-streams-*`, копия кода `~/streams-switch`; копия `data/`, над которой шёл перенос, и файл `--left`.
 - **Триггер:** потоки живут в polis на проде, и откат на `v0.35.0` больше не нужен
 - **Критерий снятия:** `git grep -nE "polis-past|polis-switch|streams-switch"` вне архива работ, журнала выпусков и этой записи — пусто
 

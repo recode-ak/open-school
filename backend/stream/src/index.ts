@@ -1,5 +1,7 @@
 // Кто: сборщики миров тестов (`runners/bot/tests/worlds`). Зачем: id записи участника в мире — по правилу прикладного слоя, формулу не копируют.
 
+// Кто: контрольное чтение каталога данных (`DataDirAudit` в сборке). Зачем: записи половин — не агрегаты, их схем в `StreamModuleDef` нет.
+export { StreamRecordState, StudentRecordState } from '@o-scl/domain/stream';
 // Кто: сборка (`@o-scl/assembly`). Зачем: примеры потоков и участия в мире без сервиса polis.
 export { ExampleStreamJsonRepo } from './examples/example-stream.json-repo';
 export { ExampleStudentJsonRepo } from './examples/example-student.json-repo';
@@ -33,6 +35,7 @@ export type {
   StreamHalves,
   StreamRows,
   SwitchComparison,
+  SwitchDifference,
   SwitchDifferenceKind,
 } from './polis-switch/polis-switch.types';
 // DMG: модуль stream

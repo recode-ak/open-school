@@ -2,11 +2,17 @@ import {
   type HalfFiles,
   PolisSwitch,
   type StreamRows,
+  type SwitchDifference,
   type SwitchDifferenceKind,
 } from '@o-scl/be-stream';
 import { SwitchFiles } from './files';
 import type { PolisLag } from './lag';
-import type { SwitchDraft, SwitchMove } from './streams-switch.types';
+import { LyingHalves } from './lying-halves';
+import type {
+  SwitchDraft,
+  SwitchMove,
+  SwitchStage,
+} from './streams-switch.types';
 
 const KINDS: Record<SwitchDifferenceKind, string> = {
   completed_at: 'момент завершения потока поставлен',
@@ -17,6 +23,12 @@ const KINDS: Record<SwitchDifferenceKind, string> = {
   came: 'как пришёл, школа не знала, polis знает',
   gone_by: 'кто закончил участие, в polis другой',
   first_outcome: 'момент первого исхода есть только в половине',
+};
+
+/** Отличия, у которых важно, у кого и какой день. */
+const DAYS: Partial<Record<SwitchDifferenceKind, string>> = {
+  came_day: 'пришёл',
+  gone_day: 'ушёл',
 };
 
 /** Переход: половины из прежних файлов, прочитанные вместе с polis. */
@@ -33,7 +45,8 @@ export class SwitchForward implements SwitchMove {
 
   async collect(): Promise<SwitchDraft> {
     const { files } = this;
-    const before = await this.obstacle();
+    const { kind } = await files.stage();
+    const before = await this.obstacle(kind);
     const lying = await SwitchFiles.read(files.halves);
     const old = await SwitchFiles.read(files.old);
     const from = [old, lying];
@@ -50,6 +63,19 @@ export class SwitchForward implements SwitchMove {
     }
     const prior = PolisSwitch.prior(JSON.parse(streams), JSON.parse(students));
     if (prior.problems.length > 0) return refuse(...prior.problems);
+    const built = await this.halves.halves(prior.rows);
+    const texts = [
+      SwitchFiles.text(built.streams),
+      SwitchFiles.text(built.students),
+    ] as const;
+    // До сверки с polis: после работы новой версии он впереди прежних файлов.
+    const other = new LyingHalves(files.halves, prior.rows);
+    const unlike = other.problems(lying, texts);
+    if (unlike.length > 0) return refuse(...unlike);
+    if (kind === 'new') {
+      const lines = SwitchForward.count(prior.rows);
+      return { lines, problems: [], from, files: texts, isDone: true };
+    }
     const behind = await this.lag.problems(files.old);
     if (behind.length > 0) {
       return refuse(
@@ -57,15 +83,9 @@ export class SwitchForward implements SwitchMove {
         'школа и polis не сошлись: что дописать и что мешает — scripts/polis-past.ts',
       );
     }
-    const built = await this.halves.halves(prior.rows);
-    const texts = [
-      SwitchFiles.text(built.streams),
-      SwitchFiles.text(built.students),
-    ] as const;
     const { differences, problems } = await files.drafted(texts, (it) =>
       this.halves.compare(prior.rows, it),
     );
-    const other = this.other(lying, texts);
     const finished = built.streams.flatMap(({ uuid, completedAt }) =>
       completedAt === undefined
         ? []
@@ -75,11 +95,12 @@ export class SwitchForward implements SwitchMove {
     );
     return {
       lines: [
-        ...SwitchForward.count(prior.rows),
-        ...SwitchForward.counted(differences.map(({ kind }) => kind)),
+        ...SwitchForward.days(differences),
         ...finished,
+        ...SwitchForward.count(prior.rows),
+        ...SwitchForward.counted(differences.map((it) => it.kind)),
       ],
-      problems: [...problems, ...(other === undefined ? [] : [other])],
+      problems,
       from,
       files: texts,
     };
@@ -104,6 +125,17 @@ export class SwitchForward implements SwitchMove {
     });
   }
 
+  /** Дни, которые в polis другие; свежие по школе — последними. */
+  private static days(all: readonly SwitchDifference[]): readonly string[] {
+    return all
+      .flatMap(({ kind, id, days }) => (days ? [{ kind, id, ...days }] : []))
+      .sort((a, b) => a.school.localeCompare(b.school))
+      .map(
+        ({ kind, id, school, polis }) =>
+          `  ${id} ${DAYS[kind] ?? kind}: в школе ${school}, в polis ${polis}`,
+      );
+  }
+
   /** Файлы на диске — не то, что собрано. */
   static async unlike(
     paths: HalfFiles,
@@ -116,27 +148,15 @@ export class SwitchForward implements SwitchMove {
   }
 
   /** Почему сейчас не переходить, кроме самих данных. */
-  private async obstacle(): Promise<string | undefined> {
-    const stage = await this.files.stage();
-    if (stage.kind === 'new') return 'новые файлы уже есть: переход сделан';
-    if (stage.kind === 'back_unfinished') {
+  private async obstacle(
+    kind: SwitchStage['kind'],
+  ): Promise<string | undefined> {
+    if (kind === 'back_unfinished') {
       return 'откат не закончен: сначала повтори back';
     }
-    if (!this.again && (await this.files.isSetAside())) {
+    if (kind !== 'new' && !this.again && (await this.files.isSetAside())) {
       return 'рядом половины, отложенные откатом: повторный переход — с --again';
     }
     return undefined;
-  }
-
-  /** Оборванный переход оставил один файл: дописать можно, если он тот же. */
-  private other(
-    lying: readonly (string | undefined)[],
-    texts: readonly [string, string],
-  ): string | undefined {
-    const { streamFile, studentFile } = this.files.halves;
-    const path = [streamFile, studentFile].find(
-      (_, i) => lying[i] !== undefined && lying[i] !== texts[i],
-    );
-    return path && `${path} уже лежит, и он другой: убери его и повтори`;
   }
 }
