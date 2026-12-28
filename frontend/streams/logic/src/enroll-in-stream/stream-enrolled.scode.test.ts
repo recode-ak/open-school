@@ -146,6 +146,21 @@ describe('«Вы записаны» — данные', () => {
     expect(screen.view().status).toBe('ready');
     expect(screen.view().data).toStrictEqual({});
   });
+
+  test('polis молчит: своя запись не прочиталась — отказ, а не «записи нет» записанному', async () => {
+    const kit = world().withRecord(STREAM, 'enrolled').kit();
+    kit.ucs.answer(
+      GetStudentInStreamUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
 });
 
 describe('«Вы записаны» — после записи', () => {});

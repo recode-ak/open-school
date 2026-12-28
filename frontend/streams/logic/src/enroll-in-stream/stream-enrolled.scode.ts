@@ -3,7 +3,7 @@ import {
   GetStreamUcDef,
   GetStudentInStreamUcDef,
 } from '@o-scl/domain/stream/contract';
-import { Visible } from '@o-scl/fe-app';
+import { Silence, Visible } from '@o-scl/fe-app';
 import { StreamCardScreenDef, StreamEnrolledScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -24,7 +24,8 @@ type Enrolled = typeof StreamEnrolledScreenDef;
  * школы в группу студентов (`getGroupInvite`: её отдают только при
  * основании); состояние `enrolled` или `active` задаёт запись, а не часы.
  * Заявка — только название и состояние, ссылка школы не читается. Прочее
- * (нет записи, отклонена, ушёл, завершил) — данных нет.
+ * (нет записи, отклонена, ушёл, завершил) — данных нет; молчит polis — отказ:
+ * есть ли запись, неизвестно.
  *
  * @see ./stream-enrolled.scode.test.ts
  */
@@ -69,6 +70,7 @@ export class StreamEnrolledScreenCode extends ScreenCode<
     const own = await read(GetStudentInStreamUcDef, {
       streamId: params.streamId,
     });
+    if (!own.ok && Silence.is(own.error)) return own;
     const record = own.ok ? own.value.student : undefined;
     if (record === undefined) return ok({});
     if (record.status === 'requested') {
