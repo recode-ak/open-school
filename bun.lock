@@ -347,7 +347,7 @@
       "dependencies": {
         "@o-scl/kernel": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.34.1",
-        "open-polis": "git+ssh://git@github.com/recode-ak/polis.git#v0.16.0",
+        "open-polis": "git+ssh://git@github.com/recode-ak/polis.git#v0.17.0",
         "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2",
         "valibot": "^1.0.0",
       },
@@ -385,7 +385,7 @@
         "@o-scl/domain": "workspace:*",
         "@o-scl/kernel": "workspace:*",
         "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.34.1",
-        "open-polis": "git+ssh://git@github.com/recode-ak/polis.git#v0.16.0",
+        "open-polis": "git+ssh://git@github.com/recode-ak/polis.git#v0.17.0",
         "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2",
         "valibot": "^1.0.0",
       },
@@ -747,7 +747,7 @@
 
     "nth-check": ["nth-check@2.1.1", "", { "dependencies": { "boolbase": "^1.0.0" } }, "sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w=="],
 
-    "open-polis": ["open-polis@git+ssh://git@github.com/recode-ak/polis.git#6d087ddce9ed710dd74feb223670db6da1b61d14", { "dependencies": { "@polis/be-app": "file:./backend/app", "@polis/be-apps": "file:./backend/apps", "@polis/be-artifacts": "file:./backend/artifacts", "@polis/be-history": "file:./backend/history", "@polis/be-labor": "file:./backend/labor", "@polis/be-polis": "file:./backend/polis", "@polis/be-projects": "file:./backend/projects", "@polis/domain": "file:./platform/domain", "@polis/kernel": "file:./platform/kernel", "@polis/tasks-ui": "file:./platform/tasks-ui", "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2" }, "peerDependencies": { "dmg-core": ">=0.34.0", "dmg-ui": ">=0.63.0", "valibot": "^1.5.0" }, "optionalPeers": ["dmg-ui"] }, "6d087ddce9ed710dd74feb223670db6da1b61d14"],
+    "open-polis": ["open-polis@git+ssh://git@github.com/recode-ak/polis.git#fc6ed430f607da17afa897fa196d527d34172948", { "dependencies": { "@polis/be-app": "file:./backend/app", "@polis/be-apps": "file:./backend/apps", "@polis/be-artifacts": "file:./backend/artifacts", "@polis/be-history": "file:./backend/history", "@polis/be-labor": "file:./backend/labor", "@polis/be-polis": "file:./backend/polis", "@polis/be-projects": "file:./backend/projects", "@polis/be-reports": "file:./backend/reports", "@polis/domain": "file:./platform/domain", "@polis/kernel": "file:./platform/kernel", "@polis/tasks-ui": "file:./platform/tasks-ui", "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2" }, "peerDependencies": { "dmg-core": ">=0.34.0", "dmg-ui": ">=0.64.0", "valibot": "^1.5.0" }, "optionalPeers": ["dmg-ui"] }, "fc6ed430f607da17afa897fa196d527d34172948"],
 
     "open-users": ["open-users@git+ssh://git@github.com/recode-ak/open-users.git#1a998f36c4474f9f40aa87b5b0f59dba1be72724", { "peerDependencies": { "dmg-core": ">=0.30.0", "valibot": "^1.5.0" } }, "1a998f36c4474f9f40aa87b5b0f59dba1be72724"],
 
@@ -826,6 +826,8 @@
     "open-polis/@polis/be-polis": ["@polis/be-polis@file:./backend/polis", {}],
 
     "open-polis/@polis/be-projects": ["@polis/be-projects@file:./backend/projects", {}],
+
+    "open-polis/@polis/be-reports": ["@polis/be-reports@file:./backend/reports", {}],
 
     "open-polis/@polis/domain": ["@polis/domain@file:./platform/domain", {}],
 
