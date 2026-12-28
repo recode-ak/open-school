@@ -184,8 +184,8 @@ export type IdleTerms = {
 
 export type LeftDetails = {
   readonly at: Moment;
-  /** Сам, по сроку без занятий, решение ментора. */
-  readonly cause: 'voluntary' | 'inactivity' | 'mentor';
+  /** Сам или по сроку без занятий; ментор учёбу не заканчивает (D-OS-23). */
+  readonly cause: 'voluntary' | 'inactivity';
   /** Слова ушедшего; школа их пока не спрашивает, поэтому везде `null`. */
   readonly reason: string | null;
 };
