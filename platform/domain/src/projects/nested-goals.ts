@@ -6,6 +6,7 @@ import {
   PolisErrors,
   ProjectErrors,
 } from 'open-polis/projects';
+import { ReportsModuleDef as PackageReportsModuleDef } from 'open-polis/reports';
 import * as v from 'valibot';
 
 /*
@@ -82,6 +83,24 @@ export const ProjectsModuleDef = ModuleDef.define({
   dependsOn: PackageProjectsModuleDef.dependsOn,
   aggregates: PackageProjectsModuleDef.aggregates,
   useCases: [...PackageProjectsModuleDef.useCases, AddGoalUcDef],
+  reactions: [],
+  jobs: [],
+});
+
+/**
+ * «Отчётность» пакета, зависящая от «Проектов» выше: с пакетными в графе
+ * приложения было бы два модуля `projects`.
+ */
+export const ReportsModuleDef = ModuleDef.define({
+  name: PackageReportsModuleDef.name,
+  label: PackageReportsModuleDef.label,
+  description: PackageReportsModuleDef.description,
+  external: true,
+  dependsOn: PackageReportsModuleDef.dependsOn.map((it) =>
+    it.name === ProjectsModuleDef.name ? ProjectsModuleDef : it,
+  ),
+  aggregates: PackageReportsModuleDef.aggregates,
+  useCases: PackageReportsModuleDef.useCases,
   reactions: [],
   jobs: [],
 });

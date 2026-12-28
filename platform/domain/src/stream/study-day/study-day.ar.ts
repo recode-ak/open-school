@@ -9,6 +9,9 @@ import { StudyDayEvents } from './study-day.events';
 import { StudyDayState } from './study-day.state';
 import type {
   CreateStudyDay,
+  DayReportStatus,
+  ReportMarkOutcome,
+  ReportSettlement,
   SendSummaryOutcome,
   StreamDaySummary,
 } from './study-day.types';
@@ -17,7 +20,7 @@ export const StudyDayArDef = AggregateDef.define({
   name: 'study-day',
   label: 'Учебный день потока',
   description:
-    'Что школа уже сделала с днём потока: одна запись на поток и день. Сейчас — ушла ли вечерняя сводка.',
+    'Что школа уже сделала с днём потока: одна запись на поток и день. Ушла ли вечерняя сводка и что с записью дня в polis.',
   state: StudyDayState,
   events: StudyDayEvents,
   errors: {},
@@ -51,6 +54,12 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
     return new StudyDayAr(snapshot);
   }
 
+  /** Ждёт ли запись дня действия школы: начата или просят стереть. */
+  isAwaitingPolis(): boolean {
+    const status = this.reportStatus();
+    return status === 'pending' || status === 'erasing';
+  }
+
   // ── Вопросы ──
 
   /** Ушла ли вечерняя сводка этого дня. */
@@ -58,7 +67,52 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
     return this.state.summarySentAt !== undefined;
   }
 
+  /** Что с записью дня в polis; записи не начинали — `undefined`. */
+  reportStatus(): DayReportStatus | undefined {
+    return this.state.report?.status;
+  }
+
   // ── Запись ──
+
+  /** Школа начинает писать итог дня в polis; отметка уже есть — `unchanged`. */
+  beginReport(at: Timestamp): Result<ReportMarkOutcome, never> {
+    if (this.state.report !== undefined) return ok('unchanged');
+    return this.change(at, (draft) => {
+      draft.report = { status: 'pending' };
+      return ok('changed');
+    });
+  }
+
+  /**
+   * Ответ polis: на начатую запись или на стирание (`erased`). Пока ментор
+   * просит стереть, ответ о записи просьбу не затирает.
+   */
+  settleReport(
+    settlement: ReportSettlement,
+    at: Timestamp,
+  ): Result<ReportMarkOutcome, never> {
+    const status = this.state.report?.status;
+    const awaits =
+      status === 'pending' || (status === 'erasing' && settlement === 'erased');
+    if (!awaits) return ok('unchanged');
+    return this.change(at, (draft) => {
+      draft.report = { ...draft.report, status: settlement };
+      return ok('changed');
+    });
+  }
+
+  /**
+   * Просьба стереть запись дня; стирает ночное задание. Отметки нет (потеряна)
+   * — просьба всё равно принята: запись лежит в polis.
+   */
+  askErase(by: string, at: Timestamp): Result<ReportMarkOutcome, never> {
+    const status = this.state.report?.status;
+    if (status === 'erasing' || status === 'erased') return ok('unchanged');
+    return this.change(at, (draft) => {
+      draft.report = { status: 'erasing', askedBy: by };
+      return ok('changed');
+    });
+  }
 
   /**
    * Сводка дня: событие на каждого студента и одно о потоке, в пустой день —

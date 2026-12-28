@@ -43,6 +43,7 @@ import { StudentCardScreenDef } from '../view-stream-students/student-card.scree
 import { StreamDetailsScreenDef } from './stream-details.screen';
 import { StreamEditScreenDef } from './stream-edit.screen';
 import { StreamLeftScreenDef } from './stream-left.screen';
+import { StreamRecordsScreenDef } from './stream-records.screen';
 
 const STREAM = 'e1a2b3c4-2222-4a5b-8c6d-7e8f90a1b202';
 const OTHER_STREAM = 'e1a2b3c4-5555-4a5b-8c6d-7e8f90a1b205';
@@ -124,7 +125,13 @@ export const StreamCardScreenDef = ScreenDef.define({
     GetGroupInviteUcDef,
     ListEnrollmentRequestsUcDef,
   ],
-  data: v.object(StreamCardFields),
+  data: v.object({
+    ...StreamCardFields,
+    ownsRecords: v.pipe(
+      v.optional(v.literal(true)),
+      v.description('Зритель — ментор потока: записи в polis разбирает он'),
+    ),
+  }),
   actions: {
     program: {
       label: '📖 Программа модуля',
@@ -151,6 +158,13 @@ export const StreamCardScreenDef = ScreenDef.define({
         'Список ждущих заявок в идущий поток; видна ментору потока, пока заявки есть, число заявок — в подписи.',
       hint: 'Реши, кого пустить в идущий поток',
       to: (): readonly AnyScreenDef[] => [EnrollmentRequestsScreenDef],
+    },
+    records: {
+      label: '📒 Записи в polis',
+      description:
+        'Что школа записала о потоке в polis и стирание её записей; только ментору потока.',
+      hint: 'Что записано о потоке в polis',
+      to: (): readonly AnyScreenDef[] => [StreamRecordsScreenDef],
     },
     profile: {
       label: '👤 Ментор',
@@ -339,6 +353,7 @@ export const StreamCardScreenDef = ScreenDef.define({
         canArchive: false,
         canEditDescription: true,
         canEditEnrollment: true,
+        ownsRecords: true,
       },
     },
     mentorRequests: {
