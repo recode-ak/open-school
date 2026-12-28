@@ -25,7 +25,8 @@ type Enrolled = typeof StreamEnrolledScreenDef;
  * основании); состояние `enrolled` или `active` задаёт запись, а не часы.
  * Заявка — только название и состояние, ссылка школы не читается. Прочее
  * (нет записи, отклонена, ушёл, завершил) — данных нет; молчит polis — отказ:
- * есть ли запись, неизвестно.
+ * есть ли запись, неизвестно. Замолчал уже на ссылке — экран открыт: запись
+ * подтверждена, не получен только вход в группу.
  *
  * @see ./stream-enrolled.scode.test.ts
  */
@@ -93,6 +94,9 @@ export class StreamEnrolledScreenCode extends ScreenCode<
           ? {}
           : { venue: stream.value.venue }),
         ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
+        ...(!invite.ok && Silence.is(invite.error)
+          ? { groupSilent: true }
+          : {}),
       },
     });
   }

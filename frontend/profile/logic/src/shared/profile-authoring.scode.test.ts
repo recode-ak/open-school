@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { ListCoursesUcDef } from '@o-scl/domain/course/contract';
-import { GetCourseUsageUcDef } from '@o-scl/domain/stream/contract';
+import {
+  GetCourseUsageUcDef,
+  GetUserStudyUcDef,
+  ListStreamsUcDef,
+} from '@o-scl/domain/stream/contract';
 import { ProfileAuthoringScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
@@ -103,6 +107,27 @@ describe('окно «Авторство» — чтения', () => {
       modules: 2,
     });
     expect(kit.faults).toEqual([]);
+  });
+});
+
+describe('окно «Авторство» — polis молчит', () => {
+  test('окно открыто: использование и остальные окна названы неполученными', async () => {
+    const kit = new ProfileWorld().withCourseTitles(['Основы JS']).kit();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    for (const uc of [
+      GetCourseUsageUcDef,
+      GetUserStudyUcDef,
+      ListStreamsUcDef,
+    ]) {
+      kit.ucs.answer(uc, refuse(silent));
+    }
+
+    expect((await open(kit)).view().data).toStrictEqual({
+      item: { title: 'Основы JS', modules: 0, usageSilent: true },
+      silentKinds: ['student', 'mentor'],
+      index: 0,
+      courses: 1,
+    });
   });
 });
 

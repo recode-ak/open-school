@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { GetUserStudyUcDef } from '@o-scl/domain/stream/contract';
+import {
+  GetUserStudyUcDef,
+  ListStreamsUcDef,
+} from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { usersFound } from '@o-scl/fe-app/testing';
 import { ProfileScreenDef } from '@o-scl/ui';
@@ -197,6 +200,26 @@ describe('профиль — ник из Telegram', () => {
 });
 
 describe('профиль — отказы чтений', () => {
+  test('polis молчит — экран открыт, учёба и менторство названы неполученными, курсы на месте', async () => {
+    const kit = fullWorld().kit();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(GetUserStudyUcDef, refuse(silent));
+    kit.ucs.answer(ListStreamsUcDef, refuse(silent));
+
+    const screen = await open(kit, OWNER);
+
+    expect(screen.view().status).toBe('ready');
+    expect(dataOf(screen)).toMatchObject({
+      participation: { author: { courses: 1 } },
+      silentKinds: ['student', 'mentor'],
+    });
+    expect(actionNames(screen).sort()).toEqual([
+      'authoring',
+      'rename',
+      'timeZone',
+    ]);
+  });
+
   test.each([
     [
       'getUserStudy',

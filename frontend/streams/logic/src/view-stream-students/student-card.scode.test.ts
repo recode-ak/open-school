@@ -1373,6 +1373,26 @@ describe('карточка студента, вход Б — права из п�
   });
 });
 
+describe('карточка студента, вход Б — сервис молчит', () => {
+  test.each([
+    ['поток записи', GetStreamUcDef],
+    ['окно «Менторство»', ListStreamsUcDef],
+  ])('%s — отказ, а не карточка без прав и окон', async (_, read) => {
+    const kit = personWorld().withAchievements({ mentored: 1 }).kit();
+    kit.ucs.answer(
+      read,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await openPerson(kit);
+
+    expect(screen.view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
+});
+
 describe('карточка студента, вход Б — кнопки и переходы', () => {
   test('у первой карточки скрыта «◀️ Пред.», у последней — «След. ▶️», у средней обе', async () => {
     const at = (no: number) =>

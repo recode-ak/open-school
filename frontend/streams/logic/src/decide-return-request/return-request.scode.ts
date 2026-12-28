@@ -3,7 +3,7 @@ import {
   GetStudentProgressUcDef,
   ListEnrollmentRequestsUcDef,
 } from '@o-scl/domain/stream/contract';
-import { CardGuard, People, Visible } from '@o-scl/fe-app';
+import { CardGuard, People, Silence, Visible } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   EnrollmentRequestsScreenDef,
@@ -40,9 +40,10 @@ const backToList = ({ params }: { readonly params: Params }): Transition =>
 /**
  * Код экрана просьбы ушедшего вернуться (из «📨 Заявки»): просьба — в списке
  * `listEnrollmentRequests` потока из адреса (с `return` — ждёт; нет или это
- * заявка — решена или адрес чужой), попросившийся с ником —
- * `People` (отказ — экран без него), как ушёл и прогресс — `getStudentProgress` (`ReturnLeft`), «сколько ждёт» — полные
- * дни по зоне места от подачи до часов кода. Не-ментору чтение списка
+ * заявка — решена или адрес чужой), попросившийся с ником — `People` (отказ —
+ * экран без него), как ушёл и прогресс — `getStudentProgress` (`ReturnLeft`;
+ * молчит сервис — отказ экрана), «сколько ждёт» — полные дни по зоне места от
+ * подачи до часов кода. Не-ментору чтение списка
  * отказывает — экран закрыт. Гонка решений (`NOT_ABANDONED`,
  * `RETURN_NOT_PENDING`, `NOT_FOUND`, `RETURN_CLOSED`) перехвачена — экран
  * перечитан. Часы — `now`, у сборки — часы приложения.
@@ -109,9 +110,11 @@ export class ReturnRequestScreenCode extends ScreenCode<Request> {
       return ok({ streamTitle, pending: false });
     const people = await People.readOrNone(read, [request.userId]);
     const person = people.contactOf(request.userId);
-    const left = ReturnLeft.of(
-      await read(GetStudentProgressUcDef, { studentId: params.studentId }),
-    );
+    const progress = await read(GetStudentProgressUcDef, {
+      studentId: params.studentId,
+    });
+    if (!progress.ok && Silence.is(progress.error)) return progress;
+    const left = ReturnLeft.of(progress);
     const zone = LocalZone.of(context.timeZone);
     const { leftAt, lastDecline } = request.return;
     return ok({

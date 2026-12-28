@@ -1,6 +1,7 @@
 import { LocalZone } from '@o-scl/kernel';
 import {
   GROUP_INVITE_TEXTS,
+  NOT_RECEIVED,
   STREAM_ENROLL_TEXTS,
   StreamEnrolledScreenDef,
 } from '@o-scl/ui';
@@ -15,7 +16,8 @@ const STARTS = '📅 Обучение начнётся:';
 /**
  * «✅ Запись прошла» в беседе: запись в учёбе — название, дата старта (`enrolled`
  * «Обучение начнётся», `active` «Поток идёт с»), место и кнопка «Войти в
- * группу» (действие-ссылка экрана); заявка — только «Заявка отправлена» и
+ * группу» (действие-ссылка экрана; не ответил сервис — `NOT_RECEIVED` вместо
+ * неё); заявка — только «Заявка отправлена» и
  * название. Чужой адрес — «запись не найдена».
  */
 export const StreamEnrolledView = ScreenPresenter.of(StreamEnrolledScreenDef, {
@@ -43,6 +45,12 @@ export const StreamEnrolledView = ScreenPresenter.of(StreamEnrolledScreenDef, {
       );
     if (enrolled.venue !== undefined) {
       text.line().bold('📍 Место:').text(` ${enrolled.venue}`);
+    }
+    if (enrolled.groupSilent) {
+      text
+        .paragraph()
+        .bold('👥 Вход в группу студентов:')
+        .text(` ${NOT_RECEIVED}`);
     }
     if (enrolled.groupInviteUrl === undefined) {
       return kit.message(text.build());

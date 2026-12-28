@@ -5,7 +5,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { People, ServiceSilent } from '@o-scl/fe-app';
+import { People, ServiceSilent, Silence } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import type { ReturnRequestTaskPlugDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -32,8 +32,8 @@ type Plug = typeof ReturnRequestTaskPlugDef;
  * попросившийся, с какого момента — подача просьбы. Задачи нет — `refs` не по
  * схеме, просьбы нет в списке (решена; заявка с тем же id — не просьба),
  * отказ списка `ACCESS_DENIED`, `UNAUTHORIZED` или `StreamErrors.NOT_FOUND`;
- * прочий отказ списка и отказ `getStream` — бросок. Решения — поток и запись
- * показа, у «Отклонить» — причина из поля.
+ * прочий отказ списка, отказ `getStream` и молчание сервиса на прогрессе —
+ * бросок. Решения — поток и запись показа, у «Отклонить» — причина из поля.
  *
  * @see ./return-request-task.pcode.test.ts
  */
@@ -86,6 +86,12 @@ export class ReturnRequestTaskPlugCode extends PlugCode<Plug> {
     }
     const people = await People.readOrNone(read, [userId]);
     const progress = await read(GetStudentProgressUcDef, { studentId });
+    if (!progress.ok && Silence.is(progress.error)) {
+      throw ServiceSilent.faultOf(
+        progress.error,
+        'returnRequestTask: отказ чтения прогресса',
+      );
+    }
     const left = ReturnLeft.of(progress);
     // Контекст личности есть только у экрана: на уведомлении строк с днями нет.
     const zone =

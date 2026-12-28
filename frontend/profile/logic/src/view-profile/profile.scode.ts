@@ -30,7 +30,8 @@ type Screen = typeof ProfileScreenDef;
  * цель совпала с субъектом. Данные от «свой» не зависят: от него только
  * действия владельца. Человек — обязательное чтение (`People`): его нет,
  * он недоступен или чтение отказало — отказ экрана. Остальные идут параллельно и декоративны:
- * отказ скрывает строку сводки участия. Сводка — `ProfileAchievements`.
+ * отказ скрывает строку сводки участия, молчание сервиса потоков — называет её
+ * неполученной. Сводка — `ProfileAchievements`.
  *
  * @see ./profile.scode.test.ts
  */
@@ -91,6 +92,9 @@ export class ProfileScreenCode extends ScreenCode<Screen, ProfileSubject> {
       createdAt,
       owner: userId === context.subject.uuid,
       participation: earned.participation,
+      ...(earned.silence === undefined
+        ? {}
+        : { silentKinds: earned.silence.kinds }),
       communityUrl: this.facts.communityUrl,
       schoolName: this.facts.schoolName,
     });

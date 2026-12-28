@@ -17,7 +17,7 @@ type Progress = Result<OutputOf<typeof GetStudentProgressUcDef>, DomainError>;
  * запись) и решения ментора (задача и экран просьбы): `abandonDetails.who` и
  * «пройдено из» модуля как есть (DOM-18). Сведений об уходе нет — нейтрально
  * (`other`); отказ чтения прогресса — без прогресса: решение важнее
- * подробностей.
+ * подробностей. Молчащий сервис сюда не доходит: им отказывает вызывающий.
  */
 export class ReturnLeft {
   private constructor() {}

@@ -71,6 +71,7 @@ export { SetStudentOutcomeStoryDef } from './mentoring/set-student-outcome/set-s
 export { StudentOutcomeScreenDef } from './mentoring/set-student-outcome/student-outcome.screen';
 export { StudentHistoryScreenDef } from './mentoring/view-student-history/student-history.screen';
 export { ViewStudentHistoryStoryDef } from './mentoring/view-student-history/view-student-history.story';
+export { NOT_RECEIVED } from './not-received';
 export { OpenSchoolAgentUi } from './open-school-agent-ui';
 export { OpenSchoolUiSetDef } from './open-school-ui.set';
 export { PeerReviewUiModuleDef } from './peer-review/peer-review.ui-module';
@@ -98,6 +99,8 @@ export { ProfileUiModuleDef } from './profile/profile.ui-module';
 export {
   ACHIEVEMENT_KINDS,
   type AchievementKind,
+  STREAM_ACHIEVEMENT_KINDS,
+  type StreamAchievementKind,
 } from './profile/shared/achievement-data';
 export { MENTORING_STATUSES } from './profile/shared/mentoring-data';
 export { ParticipationVo } from './profile/shared/participation-data';

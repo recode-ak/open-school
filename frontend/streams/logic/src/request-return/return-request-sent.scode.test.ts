@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReturnRequestSentScreenDef } from '@o-scl/ui';
+import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
+  refuse,
   StreamsWorld,
   streamId,
   streamOf,
@@ -39,6 +42,19 @@ describe('«Просьба отправлена»', () => {
 
     expect(screen.view().status).toBe('ready');
     expect(screen.view().data).toEqual({});
+  });
+
+  test('polis молчит: экран открыт, поток назван неполученным', async () => {
+    const kit = world().kit();
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(screen.view().data).toEqual({ streamSilent: true });
   });
 
   test('«К потоку» — карточка потока', async () => {

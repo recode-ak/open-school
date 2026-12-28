@@ -8,6 +8,7 @@ import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StudentCardScreenDef } from '../../streams/view-stream-students/student-card.screen';
+import { SilentKindsVo } from '../shared/achievement-data';
 import { AuthoredItemVo } from '../shared/authoring-data';
 import { WindowIndexVo, WindowPageParam } from '../shared/window-page-data';
 import { OtherAchievementsVo } from '../shared/window-switch-data';
@@ -23,7 +24,7 @@ export const ProfileAuthoringScreenDef = ScreenDef.define({
   name: 'profileAuthoring',
   label: '✍️ Авторство',
   description:
-    'Курсы человека по одной карточке: название, модулей в программе и, по показанному курсу, шагов, проведённых потоков, школ и менторов; «Курс N из M» и листание при нескольких курсах. Курсы читаются обязательно: окно и есть эти данные, отказ — отказ экрана; использование курса читается только для показанной карточки и декоративно, без него остаются название и модули. Остальные участия человека (учёба и потоки ментора) читаются декоративно и дают кнопки других окон. Отзывы о курсе не показываются: направления «студент → автор» пока нет.',
+    'Курсы человека по одной карточке: название, модулей в программе и, по показанному курсу, шагов, проведённых потоков, школ и менторов; «Курс N из M» и листание при нескольких курсах. Курсы читаются обязательно: окно и есть эти данные, отказ — отказ экрана; использование курса читается только для показанной карточки и декоративно, без него остаются название и модули. Остальные участия человека (учёба и потоки ментора) читаются декоративно и дают кнопки других окон. О чём промолчал сервис потоков, сказано строкой «данные не получены». Отзывы о курсе не показываются: направления «студент → автор» пока нет.',
   hint: 'Что написал этот человек',
   params: v.strictObject({
     userId: F.uuid('человека, чьё авторство показано'),
@@ -43,6 +44,7 @@ export const ProfileAuthoringScreenDef = ScreenDef.define({
     index: WindowIndexVo,
     courses: F.int('Курсов автора'),
     otherAchievements: OtherAchievementsVo,
+    silentKinds: SilentKindsVo,
   }),
   actions: {
     prev: {
@@ -110,6 +112,18 @@ export const ProfileAuthoringScreenDef = ScreenDef.define({
         item: { title: 'Python для всех', modules: 4 },
         index: 1,
         courses: 2,
+      },
+    },
+    streamsSilent: {
+      label: 'Сервис потоков молчит',
+      description:
+        'Использование курса и остальные окна неизвестны: строки «данные не получены», кнопок других окон нет.',
+      params: { userId: MARINA, page: 0 },
+      data: {
+        item: { title: 'Python для всех', modules: 4, usageSilent: true },
+        silentKinds: ['student', 'mentor'],
+        index: 0,
+        courses: 1,
       },
     },
   },

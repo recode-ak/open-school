@@ -16,6 +16,7 @@ import {
   ProfileAchievements,
   ProfileWindows,
   ProgramTitle,
+  Silence,
   StreamStatusMarks,
   StudyRecordStates,
   StudyStatus,
@@ -59,7 +60,8 @@ type Student = NonNullable<Data['student']>;
  * потоков — из `GetUserStudyUcDef`, рамка — его итоги, права — из потока
  * показанной записи (`getStream`, декоративно), окна «Менторство» и «Авторство»
  * — достижения человека (`ProfileAchievements`). Блок студента общий: один
- * прогресс записи, отзывы о студенте за поток (декоративно). «Итог» и
+ * прогресс записи, отзывы о студенте за поток (декоративно). Молчащий сервис
+ * потоков — отказ экрана и там, где чтение декоративно. «Итог» и
  * «Вернуть в поток» — по `canManage` и `canReinstate` потока записи (D-72).
  * Подробности — в тесте.
  *
@@ -258,6 +260,7 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
       ProfileAchievements.load(read, userId, 'student'),
     ]);
     if (!study.ok) return study;
+    if (others.silence !== undefined) return err(others.silence.refusal);
 
     const rows = study.value.streams;
     const index =
@@ -287,6 +290,7 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
       ),
     ]);
     if (!student.ok) return student;
+    if (!stream.ok && Silence.is(stream.error)) return stream;
     return ok({
       ...header,
       ...(stream.ok ? { streamTitle: stream.value.title } : {}),

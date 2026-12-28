@@ -4,9 +4,11 @@ import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   CompleteStreamUcDef,
   DropStudentUcDef,
+  GetGroupInviteUcDef,
   GetStreamEnrollmentKeyUcDef,
   GetStreamMembersUcDef,
   GetStudentInStreamUcDef,
+  GetStudentProgressUcDef,
   ListEnrollmentRequestsUcDef,
   StreamErrors,
   StudentErrors,
@@ -247,6 +249,60 @@ describe('карточка потока — данные', () => {
       });
     },
   );
+
+  test.each([
+    ['ссылка в группу', GetGroupInviteUcDef, VIEWER, {}],
+    [
+      'слово потока',
+      GetStreamEnrollmentKeyUcDef,
+      MENTOR,
+      { canEditEnrollment: true },
+    ],
+    [
+      'заявки',
+      ListEnrollmentRequestsUcDef,
+      MENTOR,
+      { canDecideRequests: true },
+    ],
+  ])(
+    'polis молчит (%s) — отказ, а не карточка без кнопки',
+    async (_, read, viewer, rights) => {
+      const kit = new StreamsWorld()
+        .withStream(streamOf(1, rights))
+        .withRecord(STREAM, 'active')
+        .withActive(VIEWER, STREAM)
+        .kit();
+      kit.ucs.answer(
+        read,
+        refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+      );
+
+      const screen = await open(kit, viewer);
+
+      expect(screen.view()).toMatchObject({
+        status: 'refused',
+        refusal: { code: 'SERVICE_UNAVAILABLE' },
+      });
+    },
+  );
+
+  test('прочий отказ ссылки в группу — карточка открыта без «Войти в группу»', async () => {
+    const kit = world()
+      .withRecord(STREAM, 'active')
+      .withActive(VIEWER, STREAM)
+      .withGroupInvite('https://t.me/+school')
+      .kit();
+    kit.ucs.answer(
+      GetGroupInviteUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(actionNames(screen)).toContain('drop');
+    expect(actionNames(screen)).not.toContain('joinGroup');
+  });
 
   test('состав отказал, но polis отвечает — карточка открыта, студентов 0', async () => {
     const kit = world().kit();
@@ -1025,6 +1081,19 @@ describe('карточка потока — ушедший и просьба в�
 
     expect(leftOf(screen)).toEqual({ how: 'self', closed: false });
     expect(actionNames(screen)).toContain('askReturn');
+  });
+
+  test('polis молчит о прогрессе — отказ, а не карточка без него', async () => {
+    const kit = running().withLeftRecord(STREAM, 'self').kit();
+    kit.ucs.answer(
+      GetStudentProgressUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect((await open(kit)).view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
   });
 
   test('прогресс читается по своей записи', async () => {

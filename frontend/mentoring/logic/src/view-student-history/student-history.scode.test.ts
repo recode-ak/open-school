@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import type { StepHistoryEntry } from '@o-scl/domain/stream/contract';
+import {
+  GetStudentProgressUcDef,
+  type StepHistoryEntry,
+} from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { type NamedPersonVo, StudentHistoryScreenDef } from '@o-scl/ui';
@@ -195,6 +198,32 @@ describe('история шагов — чтения', () => {
     expect(screen.view().status).toBe('ready');
     expect('person' in dataOf(screen)).toBe(false);
     expect(dataOf(screen).steps).toHaveLength(2);
+  });
+
+  test('polis молчит о записи студента — отказ, а не история без человека', async () => {
+    const kit = worldOf(history(2)).kit();
+    kit.ucs.answer(
+      GetStudentProgressUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect((await open(kit)).view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
+
+  test('прочий отказ записи студента — история без человека', async () => {
+    const kit = worldOf(history(2)).kit();
+    kit.ucs.answer(
+      GetStudentProgressUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(dataOf(screen).steps).toHaveLength(2);
+    expect('person' in dataOf(screen)).toBe(false);
   });
 });
 

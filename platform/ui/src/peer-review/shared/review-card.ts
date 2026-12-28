@@ -1,5 +1,6 @@
 import { CampaignContextSchema } from '@o-scl/domain/peer-review/contract';
 import * as v from 'valibot';
+import { silentFlag } from '../../not-received';
 import { ReviewSide } from './review-data';
 
 /**
@@ -43,6 +44,7 @@ const occasion = v.object({
   stream: v.optional(
     v.pipe(v.string(), v.description('Название потока; нет — не найден')),
   ),
+  streamSilent: silentFlag('какой это поток'),
   mentor: v.optional(
     v.pipe(
       v.string(),

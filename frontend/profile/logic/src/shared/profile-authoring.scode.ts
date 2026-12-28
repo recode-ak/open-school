@@ -4,6 +4,7 @@ import {
   PageWindow,
   ProfileAchievements,
   ProfileWindows,
+  Silence,
   Visible,
 } from '@o-scl/fe-app';
 import {
@@ -28,7 +29,7 @@ type Screen = typeof ProfileAuthoringScreenDef;
  * чтение: окно и есть эти данные, отказ — отказ экрана. Карточка — курс номер
  * `page`, за концом — последний; «Модулей» — длина его программы, остальное —
  * `getCourseUsage` только для показанного курса и декоративно: отказ — строк
- * использования нет.
+ * использования нет. Промолчал сервис потоков — неполученное названо в данных.
  *
  * @see ./profile-authoring.scode.test.ts
  */
@@ -85,6 +86,9 @@ export class ProfileAuthoringScreenCode extends ScreenCode<Screen> {
         : await read(GetCourseUsageUcDef, { courseId: course.uuid });
     return ok({
       ...(others.kinds.length === 0 ? {} : { otherAchievements: others.kinds }),
+      ...(others.silence === undefined
+        ? {}
+        : { silentKinds: others.silence.kinds }),
       ...(course === undefined
         ? {}
         : {
@@ -92,6 +96,9 @@ export class ProfileAuthoringScreenCode extends ScreenCode<Screen> {
               title: course.title,
               modules: course.moduleIds.length,
               ...(usage?.ok === true ? { usage: usage.value } : {}),
+              ...(usage?.ok === false && Silence.is(usage.error)
+                ? { usageSilent: true }
+                : {}),
             },
           }),
       index,

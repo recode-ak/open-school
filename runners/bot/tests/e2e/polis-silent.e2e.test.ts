@@ -7,8 +7,9 @@ import type {
 
 // polis молчит (порт закрыт), потоки и записи студентов в школе есть — боевая
 // сборка с сервисом polis. Экран с потоком говорит «Сервис недоступен», а не
-// «потоков нет», и не выдаёт студента за постороннего; остальное открывается.
-// Граница: отказ операций и заданий — `open-school-app.stream-polis.test.ts`;
+// «потоков нет», и не выдаёт студента за постороннего; остальное открывается, а
+// неполученное названо словами «[данные не получены]». Граница: такие слова на
+// экранах после действия — снимки примеров (`*Silent`) и тесты кода; отказ операций и заданий — `open-school-app.stream-polis.test.ts`;
 // ветки — тесты экранов.
 
 const STUDENT = 'andrey';
@@ -48,15 +49,49 @@ describe('E2E: polis молчит', () => {
     ['студенту — «Моя учёба»', STUDENT, ['🎓 Моя учёба']],
     ['каталог потоков', STUDENT, [SCHOOL, STREAMS]],
     ['потоки ментора', MENTOR, [MENTORING]],
-  ])('%s: «Сервис недоступен»', async (_, key, path) => {
-    expect((await go(world, key, path)).last().text).toBe(UNAVAILABLE);
+  ])('%s: «Сервис недоступен» с «Повторить»', async (_, key, path) => {
+    const { text, keyboard } = (await go(world, key, path)).last();
+
+    expect(text).toBe(UNAVAILABLE);
+    expect(JSON.stringify(keyboard)).toContain('Повторить');
   });
 
-  test.each([
-    ['меню студента', STUDENT, [], 'Привет, Андрей!'],
-    ['профиль', STUDENT, ['👤 Профиль'], '👤 Андрей'],
-  ])('%s — открывается', async (_, key, path, text) => {
-    expect((await go(world, key, path)).last().text).toContain(text);
+  test.each([['меню студента', STUDENT, [], 'Привет, Андрей!']])(
+    '%s — открывается',
+    async (_, key, path, text) => {
+      expect((await go(world, key, path)).last().text).toContain(text);
+    },
+  );
+
+  test('профиль — открывается: участие в потоках «данные не получены», кнопок этих окон нет', async () => {
+    const student = await go(world, STUDENT, ['👤 Профиль']);
+
+    expect(student.last().text).toBe(
+      [
+        '👤 Андрей',
+        '',
+        '📅 Регистрация: 25.06.2026',
+        '🏫 Школа: U7 School',
+        '',
+        '🎓 Студент: [данные не получены]',
+        '🧭 Ментор: [данные не получены]',
+      ].join('\n'),
+    );
+    expect(
+      student
+        .last()
+        .keyboard?.flat()
+        .map(({ text }) => text),
+    ).toEqual(['✏️ Имя', '🕐 Часовой пояс', 'Назад']);
+  });
+
+  test('авторство — курс на месте, использование и другое окно «данные не получены»', async () => {
+    const author = await go(world, MENTOR, ['👤 Профиль', '✍️ Авторство']);
+
+    const { text } = author.last();
+    expect(text).toContain('📖 Основы программирования\n📚 Модулей: 2');
+    expect(text).toContain('🚀 Использование курса: [данные не получены]');
+    expect(text).toContain('🧭 Менторство: [данные не получены]');
   });
 });
 

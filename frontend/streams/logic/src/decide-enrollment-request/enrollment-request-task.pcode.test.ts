@@ -362,20 +362,21 @@ describe('заявка в идущий поток в «Моих задачах»
     },
   );
 
-  test.each([ListEnrollmentRequestsUcDef, GetStreamUcDef])(
-    'polis молчит, читая $name, — ServiceSilent с его отказом',
-    async (uc) => {
-      const kit = kitOf();
-      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
-      kit.ucs.answer(uc, refuse(silent));
+  test.each([
+    ListEnrollmentRequestsUcDef,
+    GetStreamUcDef,
+    GetRequestQuestionnaireUcDef,
+  ])('polis молчит, читая $name, — ServiceSilent с его отказом', async (uc) => {
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(uc, refuse(silent));
 
-      await open(kit);
+    await open(kit);
 
-      const [fault] = kit.faults.map(({ error }) => error);
-      expect(fault).toBeInstanceOf(ServiceSilent);
-      expect(fault).toMatchObject({ refusal: { code: silent.code } });
-    },
-  );
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 });
 
 describe('заявка в идущий поток в «Моих задачах» — решения', () => {

@@ -6,6 +6,7 @@ import {
   STREAM_TASK_KINDS,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
@@ -260,6 +261,21 @@ describe('задача «пора запустить» в «Моих задач�
       'startDueTask: отказ чтения потока SERVER_INTERNAL',
     ]);
   });
+
+  test.each([GetStreamUcDef, GetStreamMembersUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
+    },
+  );
 
   test('отказ чтения состава (сведения рядом с задачей, D-OS-19 п. 3) — карточка есть без числа записанных: пояснение общее, итог запуска с хвостом; броска нет', async () => {
     const kit = kitOf();

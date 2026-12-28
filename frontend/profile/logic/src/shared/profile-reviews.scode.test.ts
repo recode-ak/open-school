@@ -3,6 +3,7 @@ import {
   GetReviewOccasionsUcDef,
   ListReviewsAboutUcDef,
 } from '@o-scl/domain/peer-review/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { ProfileReviewsScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -177,6 +178,26 @@ describe('«Отзывы» — поток', () => {
       settledAt: SETTLED_AT,
     });
     expect(kit.faults).toEqual([]);
+  });
+});
+
+describe('«Отзывы» — polis молчит', () => {
+  test('карточка показана, поток назван неполученным', async () => {
+    const kit = worldOf([reviewOf(1)]).kit();
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await other(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(dataOf(screen).review?.occasion).toStrictEqual({
+      context: 'stream_fate',
+      streamSilent: true,
+      mentor: 'Алексей Ментор',
+      settledAt: SETTLED_AT,
+    });
   });
 });
 

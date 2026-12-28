@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import type {
-  NavigationTree,
-  StudentView,
+import {
+  GetStudentInStreamUcDef,
+  type NavigationTree,
+  type StudentView,
 } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StudyProgressScreenDef } from '@o-scl/ui';
+import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   FINISHED_TREE,
@@ -12,6 +14,7 @@ import {
   MENTOR,
   NO_PACE,
   type RecordState,
+  refuse,
   STUDENT,
   STUDENT_RECORD,
   type StudyPace,
@@ -440,6 +443,31 @@ describe('прогресс студента — отказы', () => {
       status: 'refused',
       refusal: { code: 'STREAM_NOT_FOUND' },
     });
+  });
+});
+
+describe('прогресс студента — отказ чтения своей записи', () => {
+  test('polis молчит — отказ, а не вид гостя', async () => {
+    const kit = studentWorld().kit();
+    kit.ucs.answer(
+      GetStudentInStreamUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect((await open(kit)).view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
+
+  test('прочий отказ — экран открыт гостю', async () => {
+    const kit = studentWorld().kit();
+    kit.ucs.answer(
+      GetStudentInStreamUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    expect(dataOf(await open(kit)).audience).toBe('guest');
   });
 });
 

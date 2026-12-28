@@ -379,20 +379,21 @@ describe('просьба вернуться в «Моих задачах» — �
     expect(faultsOf(kit)).toEqual([fault]);
   });
 
-  test.each([ListEnrollmentRequestsUcDef, GetStreamUcDef])(
-    'polis молчит, читая $name, — ServiceSilent с его отказом',
-    async (uc) => {
-      const kit = kitOf();
-      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
-      kit.ucs.answer(uc, refuse(silent));
+  test.each([
+    ListEnrollmentRequestsUcDef,
+    GetStreamUcDef,
+    GetStudentProgressUcDef,
+  ])('polis молчит, читая $name, — ServiceSilent с его отказом', async (uc) => {
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(uc, refuse(silent));
 
-      await open(kit);
+    await open(kit);
 
-      const [fault] = kit.faults.map(({ error }) => error);
-      expect(fault).toBeInstanceOf(ServiceSilent);
-      expect(fault).toMatchObject({ refusal: { code: silent.code } });
-    },
-  );
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 });
 
 describe('просьба вернуться в «Моих задачах» — решения', () => {

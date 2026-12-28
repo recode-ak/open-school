@@ -26,6 +26,19 @@ describe('ParticipationText — строки сводки', () => {
     expect(lines[2]).toContain('1');
   });
 
+  test('вид не получен — слова вместо числа, на своём месте', () => {
+    expect(
+      ParticipationText.lines({ author: { courses: 1 } }, [
+        'student',
+        'mentor',
+      ]),
+    ).toEqual([
+      '🎓 Студент: [данные не получены]',
+      '🧭 Ментор: [данные не получены]',
+      '✍️ Автор: 1 курс',
+    ]);
+  });
+
   test.each([
     [1, '1 поток'],
     [5, '5 потоков'],

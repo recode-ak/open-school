@@ -13,6 +13,7 @@ import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StudentCardScreenDef } from '../../streams/view-stream-students/student-card.screen';
 import { TimeZoneScreenDef } from '../edit-profile/time-zone.screen';
+import { SilentKindsVo } from '../shared/achievement-data';
 import { ParticipationVo } from '../shared/participation-data';
 import { COMMUNITY_LINK_LABEL, PersonVo } from '../shared/person-data';
 import { ProfileAuthoringScreenDef } from '../shared/profile-authoring.screen';
@@ -64,7 +65,7 @@ export const ProfileScreenDef = ScreenDef.define({
   name: 'profile',
   label: '👤 Профиль',
   description:
-    'Карточка человека: имя (временное — «Без имени», как есть), ник-ссылка, дата регистрации, название школы, сводка участия — сколько потоков учился, сколько вёл, сколько курсов написал (только то, что есть). Владелец (без userId или со своим) видит «Имя» и «Часовой пояс»; чужой — без ника, подсказку со ссылкой на группу сообщества. Кнопки окон «Студенчество», «Менторство» и «Авторство» — у всех, по участию. Чтения потоков, «веду потоки», курсов декоративны: отказ скрывает свою строку; человека нет или его чтение отказало — отказ экрана.',
+    'Карточка человека: имя (временное — «Без имени», как есть), ник-ссылка, дата регистрации, название школы, сводка участия — сколько потоков учился, сколько вёл, сколько курсов написал (только то, что есть). Владелец (без userId или со своим) видит «Имя» и «Часовой пояс»; чужой — без ника, подсказку со ссылкой на группу сообщества. Кнопки окон «Студенчество», «Менторство» и «Авторство» — у всех, по участию. Чтения потоков, «веду потоки», курсов декоративны: отказ скрывает свою строку, а о чём промолчал сервис потоков, сказано строкой «данные не получены» без кнопки окна; человека нет или его чтение отказало — отказ экрана.',
   hint: 'Кто этот человек и как с ним связаться',
   params: v.strictObject({
     userId: v.optional(F.uuid('человека, чей профиль открыт; нет — свой')),
@@ -83,6 +84,7 @@ export const ProfileScreenDef = ScreenDef.define({
       v.description('Профиль свой: смотрит сам человек'),
     ),
     participation: ParticipationVo,
+    silentKinds: SilentKindsVo,
     communityUrl: v.pipe(
       v.string(),
       v.description('Ссылка на группу сообщества школы — связь без ника'),
@@ -196,6 +198,17 @@ export const ProfileScreenDef = ScreenDef.define({
         participation: {},
         communityUrl: COMMUNITY,
         schoolName: SCHOOL,
+      },
+    },
+    streamsSilent: {
+      label: 'Сервис потоков молчит',
+      description:
+        'Учился ли и вёл ли потоки, неизвестно: строки «данные не получены», кнопок этих окон нет; курсы — на месте.',
+      params: { userId: ASKAR },
+      data: {
+        ...ASKAR_CARD,
+        participation: { author: { courses: 2 } },
+        silentKinds: ['student', 'mentor'],
       },
     },
     everything: {

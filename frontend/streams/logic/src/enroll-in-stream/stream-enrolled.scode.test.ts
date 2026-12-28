@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { GetStudentInStreamUcDef } from '@o-scl/domain/stream/contract';
+import {
+  GetGroupInviteUcDef,
+  GetStreamUcDef,
+  GetStudentInStreamUcDef,
+} from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StreamEnrolledScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -147,18 +151,58 @@ describe('«Вы записаны» — данные', () => {
     expect(screen.view().data).toStrictEqual({});
   });
 
-  test('polis молчит: своя запись не прочиталась — отказ, а не «записи нет» записанному', async () => {
+  test.each([
+    ['поток', GetStreamUcDef],
+    ['своя запись', GetStudentInStreamUcDef],
+  ] as const)(
+    'polis молчит: не прочиталось (%s) — отказ, а не «записи нет» записанному',
+    async (_title, uc) => {
+      const kit = world().withRecord(STREAM, 'enrolled').kit();
+      kit.ucs.answer(
+        uc,
+        refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+      );
+
+      const screen = await open(kit);
+
+      expect(screen.view()).toMatchObject({
+        status: 'refused',
+        refusal: { code: 'SERVICE_UNAVAILABLE' },
+      });
+    },
+  );
+
+  test('polis замолчал на ссылке в группу — запись подтверждена, ссылка названа неполученной, кнопки входа нет', async () => {
     const kit = world().withRecord(STREAM, 'enrolled').kit();
     kit.ucs.answer(
-      GetStudentInStreamUcDef,
+      GetGroupInviteUcDef,
       refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
     );
 
     const screen = await open(kit);
 
-    expect(screen.view()).toMatchObject({
-      status: 'refused',
-      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    expect(screen.view().data).toStrictEqual({
+      enrolled: {
+        state: 'enrolled',
+        title: 'Поток 1',
+        startDate: START,
+        groupSilent: true,
+      },
+    });
+    expect(actionNames(screen)).toEqual(['toStudy', 'toStream', 'mainMenu']);
+  });
+
+  test('прочий отказ ссылки в группу — ни кнопки, ни слов о неполученном', async () => {
+    const kit = world().withRecord(STREAM, 'enrolled').kit();
+    kit.ucs.answer(
+      GetGroupInviteUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().data).toStrictEqual({
+      enrolled: { state: 'enrolled', title: 'Поток 1', startDate: START },
     });
   });
 });

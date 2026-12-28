@@ -7,7 +7,10 @@ import {
   ACHIEVEMENT_KINDS,
   type AchievementKind,
   type ParticipationVo,
+  STREAM_ACHIEVEMENT_KINDS,
+  type StreamAchievementKind,
 } from '@o-scl/ui';
+import type { DomainError, Result } from 'dmg-core';
 import type {
   AchievementRead,
   AchievementReadSkipAuthor,
@@ -15,13 +18,16 @@ import type {
   AchievementReadSkipStudent,
   AchievementSources,
   AchievementsLoaded,
+  AchievementsSilence,
 } from './profile-achievements.types';
+import { Silence } from './silence';
 
 /**
  * Достижения человека: единственное место, где читаются источники (карточка
  * и окна) и решается, каким чтением какой вид заработан и сколько за ним
  * участий. Порядок — набор `ACHIEVEMENT_KINDS`, а не порядок нахождения;
- * автором делают курсы. Отказ чтения — вида нет, а не отказ узла.
+ * автором делают курсы. Отказ чтения — вида нет, а не отказ узла; промолчал
+ * сервис — вид назван в `silence`: что с ним делать, решает узел.
  * Новый вид — строка в `EARNED`.
  *
  * @see ./profile-achievements.test.ts
@@ -101,9 +107,34 @@ export class ProfileAchievements {
       courses: counts.courses > 0,
     });
     const participation = ProfileAchievements.participationOf(kinds, counts);
-    return study?.ok === true
-      ? { kinds, participation, study: study.value }
-      : { kinds, participation };
+    const silence = ProfileAchievements.silenceOf({
+      student: study,
+      mentor: mentored,
+    });
+    return {
+      kinds,
+      participation,
+      ...(study?.ok === true ? { study: study.value } : {}),
+      ...(silence === undefined ? {} : { silence }),
+    };
+  }
+
+  /** Виды, чтение которых встретило молчащий сервис; таких нет — `undefined`. */
+  private static silenceOf(
+    answers: Readonly<
+      Record<StreamAchievementKind, Result<unknown, DomainError> | undefined>
+    >,
+  ): AchievementsSilence | undefined {
+    const silent = STREAM_ACHIEVEMENT_KINDS.flatMap((kind) => {
+      const answer = answers[kind];
+      return answer?.ok === false && Silence.is(answer.error)
+        ? [{ kind, refusal: answer.error }]
+        : [];
+    });
+    const [first] = silent;
+    return (
+      first && { kinds: silent.map(({ kind }) => kind), refusal: first.refusal }
+    );
   }
 
   /** Сводка участия: число за каждым заработанным видом, незаработанного нет. */

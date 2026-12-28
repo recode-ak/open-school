@@ -1,5 +1,6 @@
 import { F } from 'dmg-core';
 import * as v from 'valibot';
+import { silentFlag } from '../../not-received';
 
 /** Использование курса: что уже сделано по его программе. */
 export const CourseUsageVo = v.object({
@@ -24,6 +25,7 @@ export const AuthoredItemVo = v.object({
     v.optional(CourseUsageVo),
     v.description('Использование курса; чтение не удалось — нет'),
   ),
+  usageSilent: silentFlag('как используют курс'),
 });
 
 /** Авторский курс в окне «Авторство». */

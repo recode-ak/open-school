@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { type PauseState, StudentErrors } from '@o-scl/domain/stream/contract';
+import {
+  GetStreamUcDef,
+  type PauseState,
+  StudentErrors,
+} from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StudyStepScreenDef } from '@o-scl/ui';
+import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   FINISHED_TREE,
@@ -11,6 +16,7 @@ import {
   type ProgramAudience,
   programWorld,
   projectId,
+  refuse,
   STUDENT,
   STUDENT_RECORD,
   stepId,
@@ -506,6 +512,29 @@ describe('шаг занятия — строка о занятии, закрыт
     expect(screen.view().status).toBe('ready');
     expect(screen.view().data).toMatchObject({ step: { status: 'current' } });
     expect(screen.view().data).not.toHaveProperty('closedElsewhere');
+  });
+
+  test('polis молчит о потоке из closedStreamId — отказ, а не шаг без строки', async () => {
+    const world = sessionWorld();
+    const kit = world.kit();
+    kit.ucs.answer(GetStreamUcDef, ({ input }) => {
+      const stream = world.streams.get(
+        (input as { streamId: string }).streamId,
+      );
+      return stream === undefined
+        ? refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }))
+        : ok(stream);
+    });
+
+    const screen = await open(kit, 'student', {
+      step: 2,
+      closedStreamId: OTHER,
+    });
+
+    expect(screen.view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
   });
 
   test('closedStreamId равен текущему потоку: строки нет, лишнего чтения нет', async () => {

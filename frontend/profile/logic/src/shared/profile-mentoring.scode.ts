@@ -9,6 +9,7 @@ import {
   PageWindow,
   ProfileAchievements,
   ProfileWindows,
+  Silence,
   Visible,
 } from '@o-scl/fe-app';
 import {
@@ -18,7 +19,7 @@ import {
   StreamCardScreenDef,
   StudentCardScreenDef,
 } from '@o-scl/ui';
-import { type DomainError, ok, type Result } from 'dmg-core';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
   type AvailabilityFns,
@@ -37,8 +38,9 @@ type Row = NonNullable<Data['row']>;
  * раз, отказ — отказ экрана. Декоративно (отказ не ломает экран):
  * `listReviewsAbout{userId, role:'mentor'}` — одно чтение, из него отзывы о
  * менторе и отзывы показанного потока (отбор по `scopeId`); `getStream`
- * показанного потока — признак `canManage` для «Студентов». Карточка — поток
- * номер `page` (за концом — последний); итоги за все потоки — на каждой.
+ * показанного потока — признак `canManage` для «Студентов»; молчащий сервис
+ * потоков — отказ экрана и здесь. Карточка — поток номер `page` (за концом —
+ * последний); итоги за все потоки — на каждой.
  *
  * @see ./profile-mentoring.scode.test.ts
  */
@@ -110,6 +112,7 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
       ProfileAchievements.load(read, userId, 'mentor'),
     ]);
     if (!mentoring.ok) return mentoring;
+    if (others.silence !== undefined) return err(others.silence.refusal);
 
     const { streams, summary } = mentoring.value;
     const reviews: readonly Review[] = about.ok ? about.value.reviews : [];
@@ -117,6 +120,8 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
       rows: [row],
       page: index,
     } = PageWindow.of(streams, params.page, 1);
+    const canManage = await ProfileMentoringScreenCode.manages(read, row);
+    if (!canManage.ok) return canManage;
 
     return ok({
       ...(others.kinds.length === 0 ? {} : { otherAchievements: others.kinds }),
@@ -143,19 +148,22 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
           }),
       index,
       total: streams.length,
-      canManage:
-        row !== undefined &&
-        (await ProfileMentoringScreenCode.manages(read, row.streamId)),
+      canManage: canManage.value,
     });
   }
 
-  /** Читатель управляет потоком; отказ чтения — нет. */
+  /**
+   * Читатель управляет показанным потоком; потока нет или чтение отказало —
+   * нет, сервис молчит — отказ.
+   */
   private static async manages(
     read: LoadContext<Screen>['read'],
-    streamId: string,
-  ): Promise<boolean> {
-    const stream = await read(GetStreamUcDef, { streamId });
-    return stream.ok && stream.value.canManage;
+    row: UserMentoringRow | undefined,
+  ): Promise<Result<boolean, DomainError>> {
+    if (row === undefined) return ok(false);
+    const stream = await read(GetStreamUcDef, { streamId: row.streamId });
+    if (!stream.ok && Silence.is(stream.error)) return stream;
+    return ok(stream.ok && stream.value.canManage);
   }
 
   /** Показанный поток: действия карточки доступны только при ней. */

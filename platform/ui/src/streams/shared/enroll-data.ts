@@ -4,6 +4,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import * as v from 'valibot';
+import { silentFlag } from '../../not-received';
 import { PersonContactVo } from '../../profile/shared/person-data';
 import { GroupInviteUrlField } from './group-invite-data';
 
@@ -151,6 +152,7 @@ export const StreamEnrolledFields = {
             ),
           ),
           groupInviteUrl: v.optional(GroupInviteUrlField),
+          groupSilent: silentFlag('есть ли вход в группу студентов'),
         }),
       ]),
       v.description(

@@ -5,7 +5,7 @@ import {
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
-import { People, ServiceSilent, Visible } from '@o-scl/fe-app';
+import { People, ServiceSilent, Silence, Visible } from '@o-scl/fe-app';
 import {
   type EnrollmentRequestTaskPlugDef,
   RequestQuestionnaireScreenDef,
@@ -38,8 +38,9 @@ type Plug = typeof EnrollmentRequestTaskPlugDef;
  * поток и заявка показа, у «Отклонить» — причина из поля. Анкета подавшего
  * (`getRequestQuestionnaire` — право ментора у желаний) — сведения рядом с
  * задачей, только на экране: есть — строка «📝 Анкета курса заполнена» и
- * переход «📝 Анкета» на ответы; нет или любой отказ чтения — карточка без
- * них (отказ сведений — не «задачи нет» и не дефект, D-OS-19). На уведомлении
+ * переход «📝 Анкета» на ответы; нет или отказ чтения — карточка без
+ * них (отказ сведений — не «задачи нет» и не дефект, D-OS-19), молчит сервис —
+ * бросок. На уведомлении
  * анкета не читается: строка и варианты ему не нужны.
  *
  * @see ./enrollment-request-task.pcode.test.ts
@@ -116,12 +117,17 @@ export class EnrollmentRequestTaskPlugCode extends PlugCode<Plug> {
     };
   }
 
-  /** Анкета подавшего; не заполнял или любой отказ чтения — нет. */
+  /** Анкета подавшего; не заполнял или отказ чтения — нет, сервис молчит — бросок. */
   private async questionnaireOf(
     read: PlugLoadContext<Plug>['read'],
     studentId: string,
   ) {
     const answers = await read(GetRequestQuestionnaireUcDef, { studentId });
-    return answers.ok ? answers.value.questionnaire : undefined;
+    if (answers.ok) return answers.value.questionnaire;
+    if (!Silence.is(answers.error)) return undefined;
+    throw ServiceSilent.faultOf(
+      answers.error,
+      'enrollmentRequestTask: отказ чтения анкеты',
+    );
   }
 }

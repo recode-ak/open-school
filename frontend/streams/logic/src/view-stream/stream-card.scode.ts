@@ -302,6 +302,8 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ]);
     if (!composition.ok) return composition;
     if (!mine.ok) return mine;
+    if (key?.ok === false && Silence.is(key.error)) return key;
+    if (requests?.ok === false && Silence.is(requests.error)) return requests;
     const { studentsCount, memberNames } = composition.value;
     const mentor = mentors.contactOf(value.mentorId);
     const enrollmentKey = key?.ok ? key.value.enrollmentKey : undefined;
@@ -399,6 +401,8 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
         ? undefined
         : this.left(read, own, stream.acceptsEntry),
     ]);
+    if (invite?.ok === false && Silence.is(invite.error)) return invite;
+    if (left?.ok === false) return left;
     const groupInviteUrl = invite?.ok ? invite.value.inviteUrl : undefined;
     // Ушёл до старта — в наборе записывается снова, как новичок (SC-9): строка
     // карточки, «Записаться» видна.
@@ -408,7 +412,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       // Выбор «что дальше» — у завершённой записи этого потока.
       canChooseNext: student?.outcome.category === 'completed',
       ...(activeStudentId === undefined ? {} : { activeStudentId }),
-      ...(left === undefined ? {} : { left }),
+      ...(left?.value === undefined ? {} : { left: left.value }),
       ...(leftInEnrollment ? { leftInEnrollment } : {}),
       ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
     });
@@ -417,22 +421,25 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
   /**
    * Своя ушедшая запись идущего или закрытого потока (набор — признак
    * `leftInEnrollment`, сюда не доходит): как ушёл, прогресс «пройдено из» — только в идущем (отказ
-   * чтения — без строки прогресса), своя просьба — как отдал домен.
+   * чтения — без строки прогресса, сервис молчит — отказ), своя просьба — как
+   * отдал домен.
    */
   private async left(
     read: Read,
     own: Own,
     running: boolean,
-  ): Promise<Left | undefined> {
+  ): Promise<Result<Left | undefined, DomainError>> {
     const student = own.ok ? own.value.student : undefined;
-    if (!own.ok || student?.outcome.category !== 'abandoned') return undefined;
-    const progress = ReturnLeft.progress(
-      running
-        ? await read(GetStudentProgressUcDef, { studentId: student.uuid })
-        : undefined,
-    );
+    if (!own.ok || student?.outcome.category !== 'abandoned') {
+      return ok(undefined);
+    }
+    const answer = running
+      ? await read(GetStudentProgressUcDef, { studentId: student.uuid })
+      : undefined;
+    if (answer?.ok === false && Silence.is(answer.error)) return answer;
+    const progress = ReturnLeft.progress(answer);
     const request = own.value.returnRequest;
-    return {
+    return ok({
       how: ReturnLeft.how(student),
       ...(progress === undefined ? {} : { progress }),
       closed: !running,
@@ -442,6 +449,6 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ...(request?.lastDecline === undefined
         ? {}
         : { lastDecline: request.lastDecline.reason }),
-    };
+    });
   }
 }

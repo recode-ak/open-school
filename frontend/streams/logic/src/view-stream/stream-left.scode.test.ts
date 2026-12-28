@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'bun:test';
+import {
+  GetGroupStandingUcDef,
+  GetStreamUcDef,
+} from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StreamLeftScreenDef } from '@o-scl/ui';
+import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
+  refuse,
   StreamsWorld,
   streamId,
   streamOf,
@@ -74,6 +80,31 @@ describe('прощание «🚪 Ты покинул учёбу» — данн�
       'toStream',
       'mainMenu',
     ]);
+  });
+});
+
+describe('прощание «🚪 Ты покинул учёбу» — polis молчит', () => {
+  test.each([
+    ['о потоке', GetStreamUcDef, { streamSilent: true, leavesGroup: true }],
+    [
+      'о группе',
+      GetGroupStandingUcDef,
+      { streamTitle: 'Поток 1', isEnrolling: true, groupSilent: true },
+    ],
+  ] as const)('%s: экран открыт, неполученное названо', async (_, uc, data) => {
+    const kit = new StreamsWorld()
+      .withStream(streamOf(1))
+      .withGroupStanding(false)
+      .kit();
+    kit.ucs.answer(
+      uc,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(screen.view().data).toEqual(data);
   });
 });
 

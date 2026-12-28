@@ -111,6 +111,20 @@ export const StreamEnrolledScreenDef = ScreenDef.define({
         },
       },
     },
+    groupSilent: {
+      label: 'Записан, сервис потоков молчит',
+      description:
+        'Запись подтверждена, а есть ли вход в группу, неизвестно: «данные не получены» вместо кнопки.',
+      params: { streamId: ENROLL_EXAMPLE.streamId },
+      data: {
+        enrolled: {
+          state: 'enrolled',
+          title: ENROLL_EXAMPLE.title,
+          startDate: ENROLL_EXAMPLE.startDate,
+          groupSilent: true,
+        },
+      },
+    },
     requested: {
       label: 'Заявка подана',
       description:

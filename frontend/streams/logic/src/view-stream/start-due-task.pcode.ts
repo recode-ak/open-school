@@ -4,7 +4,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { ServiceSilent } from '@o-scl/fe-app';
+import { ServiceSilent, Silence } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   START_DUE_TEXTS,
@@ -31,10 +31,10 @@ type Plug = typeof StartDueTaskPlugDef;
  * прочий отказ — бросок: экран задач отказывает целиком. Число записанных —
  * «живые» записи `getStreamMembers`; их отказ — карточка без строки
  * «👥 Записано», пояснение и итог — как при записанных (сведения рядом с
- * задачей, D-OS-19 п. 3). День и время старта — по зоне школы из сборки: так же на
- * экране и в «Новой задаче», у которой контекста человека нет. «⏳ Ждёт» — со
- * дня старта, «о ком» нет. «🚀 Запустить» — `activateStream` по потоку,
- * «📋 К потоку» — карточка потока.
+ * задачей, D-OS-19 п. 3), молчит сервис — бросок. День и время старта — по зоне
+ * школы из сборки: так же на экране и в «Новой задаче», у которой контекста
+ * человека нет. «⏳ Ждёт» — со дня старта, «о ком» нет. «🚀 Запустить» —
+ * `activateStream` по потоку, «📋 К потоку» — карточка потока.
  *
  * @see ./start-due-task.pcode.test.ts
  */
@@ -102,14 +102,20 @@ export class StartDueTaskPlugCode extends PlugCode<Plug> {
   /**
    * Сколько записано сейчас — «живые» записи `getStreamMembers`; отказ
    * чтения — `undefined`: сведения рядом с задачей, их отказ не «задачи нет» и не
-   * дефект (D-OS-19 п. 3).
+   * дефект (D-OS-19 п. 3). Сервис молчит — бросок, как у чтения потока.
    */
   private static async enrolledOf(
     read: PlugLoadContext<Plug>['read'],
     streamId: string,
   ): Promise<number | undefined> {
     const members = await read(GetStreamMembersUcDef, { streamId });
-    if (!members.ok) return undefined;
+    if (!members.ok) {
+      if (!Silence.is(members.error)) return undefined;
+      throw ServiceSilent.faultOf(
+        members.error,
+        'startDueTask: отказ чтения состава',
+      );
+    }
     return (members.value?.students ?? []).filter(
       (student) => student.inProgress,
     ).length;

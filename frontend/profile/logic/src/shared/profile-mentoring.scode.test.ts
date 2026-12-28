@@ -3,6 +3,7 @@ import { ListReviewsAboutUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   GetStreamUcDef,
   GetUserMentoringUcDef,
+  GetUserStudyUcDef,
   type UserMentoringRow,
 } from '@o-scl/domain/stream/contract';
 import { ProfileMentoringScreenDef } from '@o-scl/ui';
@@ -144,6 +145,22 @@ describe('окно «Менторство» — чтения', () => {
     expect(screen.view().status).toBe('ready');
     expect(available(screen)).not.toContain('students');
     expect(kit.faults).toEqual([]);
+  });
+
+  test.each([
+    ['поток карточки', GetStreamUcDef],
+    ['окно «Студенчество»', GetUserStudyUcDef],
+  ])('сервис молчит (%s) — отказ, а не окно без кнопок', async (_, read) => {
+    const kit = new ProfileWorld().withMentoring(rowsOf(1)).kit();
+    kit.ucs.answer(
+      read,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect((await open(kit)).view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
   });
 });
 

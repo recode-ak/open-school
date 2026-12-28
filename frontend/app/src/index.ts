@@ -22,6 +22,7 @@ export type {
   AchievementReadSkipStudent,
   AchievementSources,
   AchievementsLoaded,
+  AchievementsSilence,
 } from './profile-achievements.types';
 export { ProfileWindows } from './profile-windows';
 export type {
@@ -36,6 +37,7 @@ export { ReviewCardOf, ReviewFeed } from './review-card';
 export type {
   OccasionStream,
   PlacedReview,
+  SilentStream,
   StreamMember,
 } from './review-card.types';
 export { ROW_LABEL_LIMIT, RowLabel } from './row-label';
