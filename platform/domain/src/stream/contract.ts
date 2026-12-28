@@ -242,12 +242,20 @@ export type {
 } from './student-group.types';
 /** Кто: уведомления «Итог дня» (UI) и сборка. Зачем: событие сводки и имя задания. */
 export { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+export { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
+export {
+  type ReportEntry,
+  type ReportLine,
+  ReportLineVo,
+} from './study-day/stream-records.types';
 export { StudyDayEvents } from './study-day/study-day.events';
 export type {
   StudentDay,
   StudyWork,
   YesterdayWork,
 } from './study-day/study-day.types';
+export { EraseStreamRecordUcDef } from './study-day/uc/erase-stream-record.uc';
+export { ListStreamRecordsUcDef } from './study-day/uc/list-stream-records.uc';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

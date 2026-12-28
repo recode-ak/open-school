@@ -4,6 +4,7 @@ import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { ModuleDef } from 'dmg-core';
+import { ReportsModuleDef } from '../reports/contract';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
 import { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
 import { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
@@ -123,7 +124,10 @@ import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 import { StartSessionUcDef } from './student/uc/start-session.uc';
 import { TakePauseUcDef } from './student/uc/take-pause.uc';
 import { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+import { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
 import { StudyDayArDef } from './study-day/study-day.ar';
+import { EraseStreamRecordUcDef } from './study-day/uc/erase-stream-record.uc';
+import { ListStreamRecordsUcDef } from './study-day/uc/list-stream-records.uc';
 
 /**
  * Модуль потоков: поток и его тема в группе, запись студента и занятия,
@@ -140,6 +144,7 @@ export const StreamModuleDef = ModuleDef.define({
     TaskModuleDef,
     PolisModuleDef,
     ProjectsModuleDef,
+    ReportsModuleDef,
   ],
   aggregates: [
     StreamArDef,
@@ -231,6 +236,8 @@ export const StreamModuleDef = ModuleDef.define({
     ListOutsiderExclusionsUcDef,
     ListSchoolOrganizersUcDef,
     GetNextStreamNumberUcDef,
+    ListStreamRecordsUcDef,
+    EraseStreamRecordUcDef,
   ],
   reactions: [
     CreateStreamTopicErDef,
@@ -266,6 +273,7 @@ export const StreamModuleDef = ModuleDef.define({
     SendDaySummariesJobDef,
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
+    SyncStreamReportsJobDef,
     SyncStreamTasksJobDef,
     SyncStudentTasksJobDef,
   ],

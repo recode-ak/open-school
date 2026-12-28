@@ -5,4 +5,6 @@ import type { Repository } from 'dmg-core/app';
 export type StudyDayRepo = Repository<StudyDayAr> & {
   /** День потока по id (`StudyDayId`). */
   findById(uuid: string): Promise<StudyDayAr | undefined>;
+  /** Дни, чья запись в polis ждёт: начатая (`pending`) и на стирание. */
+  findAwaitingPolis(): Promise<StudyDayAr[]>;
 };
