@@ -12,6 +12,12 @@ export const StudentErrors = ErrorDef.define('STUDENT', {
     label: 'Студент не найден',
     description: 'Записи студента с таким идентификатором нет.',
   },
+  POLIS_PENDING: {
+    kind: 'conflict',
+    label: 'Прошлое действие ещё записывается — попробуй через минуту',
+    description:
+      'Прежнее действие с записью отдано polis, ответа ещё нет: его доведёт разбор, до того запись не меняется.',
+  },
   NOT_WAITING: {
     kind: 'conflict',
     label: 'Решение по этой задаче уже принято',

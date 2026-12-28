@@ -239,6 +239,8 @@ export const ReturnRequestVo = v.pipe(
  */
 export const StudentStayVo = v.pipe(
   v.object({
+    // Нет — период до хранения участия в polis: id считается из записи
+    periodId: v.optional(F.uuid('периода участия в polis')),
     from: F.timestamp('начала участия в потоке'),
     came: F.picklist(
       ['self', 'accepted', 'unknown'],
@@ -311,6 +313,52 @@ export const STUDENT_STATUSES = [
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 
 /**
+ * Действия, которые хранит polis: `enroll` — новая запись, остальные —
+ * переходы `StudentArDef.transitions` под теми же именами.
+ */
+export const BEGUN_ACTIONS = [
+  'enroll',
+  'approve',
+  'reinstate',
+  'reenroll',
+  'drop',
+  'abandon',
+  'advance',
+  'notAdvance',
+  'markUnfinished',
+] as const;
+
+/**
+ * «Начато»: действие отдано polis, ответ ещё не записан (D-OS-28). Повтор
+ * берёт id, момент и автора отсюда, поэтому второй записи в polis не бывает.
+ * Пока поле стоит, других перемен у записи нет.
+ */
+export const BegunVo = v.pipe(
+  v.object({
+    action: F.picklist(BEGUN_ACTIONS, 'начатого действия'),
+    at: F.timestamp('действия: им датируется всё, что оно запишет'),
+    by: v.optional(F.uuid('начавшего действие; нет — само приложение')),
+    calledAt: F.timestamp('последнего вызова polis'),
+    periodId: v.optional(F.uuid('нового периода участия в polis')),
+    was: v.optional(
+      v.pipe(
+        v.object({
+          status: F.picklist(STUDENT_STATUSES, 'статуса до исхода'),
+          by: v.optional(F.uuid('поставившего прежний исход')),
+        }),
+        v.description(
+          'Прежний исход: в polis он уже мог смениться; только у исходов',
+        ),
+      ),
+    ),
+    refused: v.optional(
+      F.boolean('polis отверг новую запись: хранить её незачем'),
+    ),
+  }),
+  v.description('Действие, начатое в polis и ещё не записанное в школе'),
+);
+
+/**
  * Entity студента (записи на потоке) — единственное место структуры
  * состояния. Записи без полей читаются: нет `updatedAt` → `createdAt`, нет `version` → 0 (D-36).
  */
@@ -350,6 +398,7 @@ export const StudentState = v.object({
       ),
     ),
   ),
+  begun: v.optional(BegunVo),
   alumniReview: v.optional(AlumniReviewVo),
   currentStepId: F.uuid('текущего шага'),
   steps: v.pipe(v.array(StepRecordVo), v.description('Шаги студента')),
@@ -386,6 +435,7 @@ export const StudentState = v.object({
 export type StudentState = v.InferOutput<typeof StudentState>;
 export type StepRecord = StudentState['steps'][number];
 export type StudentStay = v.InferOutput<typeof StudentStayVo>;
+export type Begun = v.InferOutput<typeof BegunVo>;
 export type StudentNoticeKind = v.InferOutput<typeof StudentNoticeKind>;
 export type MentorKeep = v.InferOutput<typeof MentorKeepVo>;
 export type LapseWarnings = v.InferOutput<typeof LapseWarningsVo>;

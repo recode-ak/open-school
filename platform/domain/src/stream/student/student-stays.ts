@@ -16,9 +16,10 @@ export class StudentStays {
     return this.state.stays ?? this.restored();
   }
 
-  /** Периоды с новым, начатым в `from`. */
+  /** Периоды с новым, начатым в `from`; id в polis — из «начатого». */
   started(from: Timestamp, came: 'self' | 'accepted'): StudentStay[] {
-    return [...this.all(), { from, came }];
+    const periodId = this.state.begun?.periodId;
+    return [...this.all(), { from, came, ...(periodId && { periodId }) }];
   }
 
   /** Периоды, где открытый последний кончился уходом `gone`. */

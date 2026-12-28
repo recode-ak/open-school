@@ -18,6 +18,7 @@ import type { KeepError } from './mentor-keep-rule.types';
 import { StudentErrors } from './student.errors';
 import { StudentEvents } from './student.events';
 import {
+  type Begun,
   MEMBER_STATUSES,
   MODULE_OUTCOMES,
   type ModuleOutcome,
@@ -77,6 +78,7 @@ const {
   NOTHING_TO_RETURN,
   PAUSE_CHANGED,
   PAUSE_TOO_LONG,
+  POLIS_PENDING,
   REQUEST_NOT_PENDING,
   RETURN_EXPIRED,
   RETURN_NOT_PENDING,
@@ -246,6 +248,8 @@ const OUTCOME_TRANSITIONS = {
   ModuleOutcome,
   keyof typeof StudentArDef.transitions
 >;
+/** Переходы, которые хранит polis и начинает человек (исход — отдельно). */
+type BegunTransition = 'approve' | 'reinstate' | 'reenroll' | 'drop';
 type OutcomeTransition = (typeof OUTCOME_TRANSITIONS)[ModuleOutcome];
 /** Знак исхода модуля (`outcomeSigns`). */
 const OUTCOME_SIGNS = {
@@ -279,6 +283,7 @@ export const StudentView = v.pipe(
       'returnRequest',
       'stays',
       'outcomeBy',
+      'begun',
     ]).entries,
     session: StudySessionViewVo,
     outcome: v.pipe(
@@ -366,6 +371,31 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         })
       : StudentEvents.requested.make({ studentId: uuid, userId, streamId });
     return ok(new StudentAr(state, [event]));
+  }
+
+  /**
+   * Запись в набор, которую ждёт polis: «начато» с id периода, события нет —
+   * оно уйдёт с `confirmEnroll`. До тех пор запись видит только разбор
+   * (`isUnconfirmed`).
+   */
+  static createBegun(
+    input: Omit<CreateStudent, 'entry'>,
+    periodId: string,
+    at: Timestamp,
+  ): Result<StudentAr, never> {
+    const { uuid, streamId, userId, firstStepId } = input;
+    const state: StudentState = {
+      ...StudentAr.newState(uuid, at),
+      streamId,
+      userId,
+      enrolledAt: at,
+      status: 'enrolled',
+      currentStepId: firstStepId,
+      steps: [],
+      stays: [{ from: at, came: 'self', periodId }],
+      begun: { action: 'enroll', at, by: userId, calledAt: at, periodId },
+    };
+    return ok(new StudentAr(state));
   }
 
   /** Восстановление из хранилища — запись разобрана `StudentArDef.state`. */
@@ -803,6 +833,101 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   // ── Переходы ──
 
+  /** Действие, отданное polis и ещё не записанное; нет — запись свободна. */
+  begun(): Begun | undefined {
+    return this.state.begun && { ...this.state.begun };
+  }
+
+  /** Новая запись, которую polis ещё не подтвердил: школа её не показывает. */
+  isUnconfirmed(): boolean {
+    return this.state.begun?.action === 'enroll';
+  }
+
+  /** Новая запись, которую polis отверг: репозиторий её убирает. */
+  isVoid(): boolean {
+    return this.state.begun?.refused === true;
+  }
+
+  /**
+   * Начать переход `op`: дальше его шаги выполняет polis, а запись остаётся
+   * прежней. Отказ самого перехода — уже здесь, до polis. Завершает его метод
+   * перехода с тем же моментом `at`.
+   */
+  begin<K extends BegunTransition>(
+    op: K,
+    who: { readonly by: string; readonly periodId?: string },
+    at: Timestamp,
+  ): Result<
+    void,
+    ErrorOf<typeof POLIS_PENDING> | RejectOf<typeof StudentArDef, K>
+  > {
+    return this.beginAs(op, who, at);
+  }
+
+  /** Начать «перестал учиться»: срок проверяется здесь (`lapseDue`). */
+  beginLapse(
+    at: Timestamp,
+    facts: InactivityFacts,
+  ): Result<
+    void,
+    | ErrorOf<typeof POLIS_PENDING>
+    | ErrorOf<typeof LAPSE_NOT_DUE>
+    | RejectOf<typeof StudentArDef, 'abandon'>
+  > {
+    if (this.state.begun !== undefined) return POLIS_PENDING.err();
+    if (!this.lapseDue(at, facts)) return LAPSE_NOT_DUE.err();
+    return this.beginAs('abandon', {}, at);
+  }
+
+  /** Начать исход; тот же исход уже стоит — начинать нечего. */
+  beginOutcome(
+    outcome: ModuleOutcome,
+    by: string,
+    at: Timestamp,
+  ): Result<
+    void,
+    | ErrorOf<typeof POLIS_PENDING>
+    | RejectOf<typeof StudentArDef, OutcomeTransition>
+  > {
+    if (this.state.begun !== undefined) return POLIS_PENDING.err();
+    const { status, outcomeBy } = this.state;
+    if (outcome === status) return ok();
+    const was = { status, ...(outcomeBy && { by: outcomeBy }) };
+    return this.beginAs(OUTCOME_TRANSITIONS[outcome], { by, was }, at);
+  }
+
+  /** polis зовут снова: разбор ждёт от этого времени. */
+  noteCall(at: Timestamp): void {
+    this.changeBegun(at, (draft) => {
+      if (draft.begun !== undefined) draft.begun.calledAt = at;
+    });
+  }
+
+  /**
+   * polis отказал: «начато» снято, запись прежняя. Новой записи без polis нет —
+   * она становится пустой (`isVoid`).
+   */
+  cancelBegun(at: Timestamp): void {
+    this.changeBegun(at, (draft) => {
+      if (draft.begun?.action === 'enroll') draft.begun.refused = true;
+      else delete draft.begun;
+    });
+  }
+
+  /** polis подтвердил новую запись: она видна, событие `enrolled` уходит. */
+  confirmEnroll(moduleId: string): void {
+    const { begun } = this.state;
+    if (begun?.action !== 'enroll' || begun.refused) {
+      // biome-ignore lint/plugin: ERR-01: недостижимо — подтверждают только запись из `createBegun`
+      throw new Error(`Запись ${this.uuid}: подтверждать нечего`);
+    }
+    super.change(begun.at, (draft, emit) => {
+      delete draft.begun;
+      emit(StudentEvents.enrolled.make({ ...this.ref(), moduleId }));
+      return ok();
+    });
+  }
+
   /**
    * Активация при запуске потока: зачислен → учится; `activeSince = at` —
    * простой не старше запуска, даже если шаг выдан давно. Цепочка простоя
@@ -1026,7 +1151,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     void,
     ErrorOf<typeof LAPSE_NOT_DUE> | RejectOf<typeof StudentArDef, 'abandon'>
   > {
-    if (!this.lapseDue(at, facts)) return LAPSE_NOT_DUE.err();
+    // Начатое уже в polis: срок проверен тогда, настройка могла смениться
+    const isBegun = this.state.begun?.action === 'abandon';
+    if (!isBegun && !this.lapseDue(at, facts)) return LAPSE_NOT_DUE.err();
     return this.transition('abandon', at, (draft, emit) => {
       draft.abandonDetails = { who: 'platform', cause: 'inactivity' };
       draft.stays = this.periods().ended({
@@ -1726,6 +1853,78 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.stays().at(-1)?.gone?.at ?? this.state.updatedAt;
   }
 
+  /** «Начато» не трогает другая перемена: до неё доводят или отменяют начатое. */
+  protected override change<R extends Result<unknown, unknown>>(
+    at: Timestamp,
+    apply: (draft: StudentState, emit: (event: StudentEvent) => void) => R,
+  ): R {
+    if (this.state.begun !== undefined) this.failBegun('перемена');
+    return super.change(at, apply);
+  }
+
+  /** Начатый переход завершается своим моментом и снимает «начато». */
+  protected override transition<
+    K extends keyof typeof StudentArDef.transitions,
+    R extends Result<unknown, unknown>,
+  >(
+    op: K,
+    at: Timestamp,
+    apply: (draft: StudentState, emit: (event: StudentEvent) => void) => R,
+  ) {
+    const { begun } = this.state;
+    if (begun && (begun.action !== op || begun.at !== at)) this.failBegun(op);
+    return super.transition(op, at, (draft, emit) => {
+      delete draft.begun;
+      return apply(draft, emit);
+    });
+  }
+
+  private failBegun(what: string): never {
+    const { action, at } = this.state.begun ?? {};
+    // biome-ignore lint/plugin: ERR-01: недостижимо — операцию останавливает правило `noBegun`, задания берут свободные записи
+    throw new Error(
+      `Запись ${this.uuid}: ${what}, а уже начато ${action} (${at})`,
+    );
+  }
+
+  /** Поставить «начато», если переход `op` возможен. */
+  private beginAs<
+    K extends keyof typeof StudentArDef.transitions & Begun['action'],
+  >(
+    op: K,
+    about: Pick<Begun, 'by' | 'periodId' | 'was'>,
+    at: Timestamp,
+  ): Result<
+    void,
+    ErrorOf<typeof POLIS_PENDING> | RejectOf<typeof StudentArDef, K>
+  > {
+    if (this.state.begun !== undefined) return POLIS_PENDING.err();
+    // Возможен ли переход, отвечает он сам — на копии
+    const tried = StudentAr.restore(structuredClone(this.state)).transition(
+      op,
+      at,
+      () => ok(),
+    );
+    if (!tried.ok) return tried;
+    this.changeBegun(at, (draft) => {
+      draft.begun = { action: op, at, calledAt: at, ...about };
+    });
+    return ok();
+  }
+
+  /** Перемена самого «начатого»; день выпуска прежней записи не сдвигает. */
+  private changeBegun(
+    at: Timestamp,
+    apply: (draft: StudentState) => void,
+  ): void {
+    const graduatedAt = this.graduatedAt();
+    super.change(at, (draft) => {
+      if (graduatedAt !== undefined) draft.completedAt ??= graduatedAt;
+      apply(draft);
+      return ok();
+    });
+  }
+
   private ref(): { studentId: string; userId: string; streamId: string } {
     return {
       studentId: this.state.uuid,
@@ -1806,6 +2005,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       returnRequest,
       stays,
       outcomeBy,
+      begun,
       ...rest
     } = structuredClone(this.state);
     return {
