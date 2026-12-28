@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   GetParticipantsUcDef,
+  ListPersonParticipationsUcDef,
   PolisErrors,
   PolisModuleDef,
 } from '@o-scl/domain/polis/contract';
@@ -64,10 +65,21 @@ const setup = (rows: readonly StudentState[] = []) => {
     const known = people.get(polisId) ?? [];
     people.set(polisId, [...known, participant(state)]);
   }
-  const polis = new StubFacade(PolisModuleDef).answer(
-    GetParticipantsUcDef,
-    ({ polisId }) => ok({ participants: people.get(polisId) ?? [] }),
-  );
+  const polis = new StubFacade(PolisModuleDef)
+    .answer(GetParticipantsUcDef, ({ polisId }) =>
+      ok({ participants: people.get(polisId) ?? [] }),
+    )
+    .answer(ListPersonParticipationsUcDef, ({ personId, parentId }) =>
+      ok(
+        [...people].flatMap(([polisId, known]) => {
+          const own = known.find(({ person }) => person.personId === personId);
+          if (own === undefined) return [];
+          const { periods, outcome } = own;
+          const about = { polisId, name: 'Поток', kind: 'project', parentId };
+          return [{ polis: about, periods, outcome }];
+        }),
+      ),
+    );
   if (rows.length > 0) {
     writeFileSync(dir().file(FILE), JSON.stringify(rows.map(half)));
   }
@@ -130,6 +142,17 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
     ]);
   });
 
+  it('участия одного человека — одним вопросом о нём, сколько бы ни было потоков', async () => {
+    const { repo, polis } = setup([
+      row(ID),
+      row(U2, { streamId: OTHER_STREAM }),
+      row(testUuid(3), { userId: testUuid(60) }),
+    ]);
+
+    expect(await repo.findByUser(USER)).toHaveLength(2);
+    expect(asked(polis)).toEqual([{ personId: USER, parentId: SCHOOL }]);
+  });
+
   it.each<[string, (repo: StudentRecordJsonRepo) => Promise<unknown>]>([
     ['занятие открыто', (repo) => repo.findWithOpenSession()],
     ['просьба вернуться', (repo) => repo.findReturnRequested()],
@@ -150,20 +173,45 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
     expect(polis.received).toEqual([]);
   });
 
-  it('заявки целиком в школе — polis не спрошен', async () => {
-    const { repo, polis } = setup([row(ID, { status: 'requested' }), row(U2)]);
+  it.each<[string, (repo: StudentRecordJsonRepo) => Promise<unknown[]>]>([
+    ['все заявки', (repo) => repo.findRequested()],
+    ['записи человека', (repo) => repo.findByUser(USER)],
+  ])('%s: заявки целиком в школе — polis не спрошен', async (_, ask) => {
+    const { repo, polis } = setup([
+      row(ID, { status: 'requested' }),
+      row(U2, { userId: testUuid(60) }),
+    ]);
 
-    expect(await repo.findRequested()).toHaveLength(1);
+    expect(await ask(repo)).toHaveLength(1);
     expect(polis.received).toEqual([]);
   });
 
-  it('polis не ответил — исключение: половину записи не отдаём', async () => {
+  it.each<[string, (repo: StudentRecordJsonRepo) => Promise<unknown>]>([
+    ['запись', (repo) => repo.findById(ID)],
+    ['записи человека', (repo) => repo.findByUser(USER)],
+  ])(
+    '%s: polis не ответил — исключение: половину записи не отдаём',
+    async (_, ask) => {
+      const { repo, polis } = setup([row(ID)]);
+      const silent = () =>
+        CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'polis' });
+      polis
+        .answer(GetParticipantsUcDef, silent)
+        .answer(ListPersonParticipationsUcDef, silent);
+
+      await expect(ask(repo)).rejects.toThrow('Сервис недоступен: polis');
+    },
+  );
+
+  it('полиса самой школы в polis нет — исключение, а не «нигде не учится»', async () => {
     const { repo, polis } = setup([row(ID)]);
-    polis.answer(GetParticipantsUcDef, () =>
-      CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'polis' }),
+    polis.answer(ListPersonParticipationsUcDef, () =>
+      PolisErrors.NOT_FOUND.err({ polisId: SCHOOL }),
     );
 
-    await expect(repo.findById(ID)).rejects.toThrow('Сервис недоступен: polis');
+    await expect(repo.findByUser(USER)).rejects.toThrow(
+      'Участия человека: POLIS_NOT_FOUND',
+    );
   });
 
   it('потока в polis ещё нет — записей в нём нет', async () => {
@@ -182,6 +230,7 @@ describe('StudentRecordJsonRepo: расхождение половин', () => {
     const { repo, people, logger } = setup([row(ID)]);
     people.clear();
 
+    expect(await repo.findByUser(USER)).toEqual([]);
     expect(await repo.findById(ID)).toBeUndefined();
     await repo.findByStream(STREAM);
 

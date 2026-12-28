@@ -22,16 +22,22 @@ const SOURCE = 'studentRecords';
 
 /** Откуда берётся вторая половина записи. */
 type Polis = {
-  readonly reader: Pick<StreamPolisReader, 'participants'>;
+  readonly reader: Pick<StreamPolisReader, 'participants' | 'participations'>;
   readonly schoolPolisId: string;
   readonly logger: AppContext['logger'];
 };
 
+/** Вторые половины записей этих потоков. */
+type AskPolis = (
+  streamIds: readonly string[],
+) => ReturnType<StreamPolisReader['participants']>;
+
 /**
  * Студенты из двух половин: школьная — в JSON-файле, участие и исход — в
  * polis. Агрегат собирает `StudentRecord`; в файл уходит только школьная
- * половина. Отбор по школьным полям — до обращения к polis, каждый поток
- * спрашивается один раз за чтение; polis не ответил — `ServiceUnavailable`.
+ * половина. Отбор по школьным полям — до обращения к polis: записи одного
+ * человека — одно обращение, остальное — по одному на поток; polis не ответил —
+ * `ServiceUnavailable`.
  * Файл читается раньше polis: период в нём появляется не позже, чем в файле.
  */
 export class StudentRecordJsonRepo
@@ -66,7 +72,10 @@ export class StudentRecordJsonRepo
   }
 
   async findByUser(userId: string): Promise<StudentAr[]> {
-    return this.select((r) => r.userId === userId);
+    return this.select(
+      (r) => r.userId === userId,
+      (ids) => this.polis.reader.participations(userId, ids),
+    );
   }
 
   async findStudying(): Promise<StudentAr[]> {
@@ -134,21 +143,21 @@ export class StudentRecordJsonRepo
   /** Записи по школьным полям; неподтверждённые — в `findBegun` и `marks`. */
   private async select(
     predicate: (row: StudentRecordState) => boolean,
+    ask?: AskPolis,
   ): Promise<StudentAr[]> {
     const rows = (await this.rows()).filter(
       (row) => row.begun?.action !== 'enroll' && predicate(row),
     );
-    return this.assembled(rows);
+    return this.assembled(rows, ask);
   }
 
   private async assembled(
     rows: readonly StudentRecordState[],
+    ask: AskPolis = (ids) => this.polis.reader.participants(ids),
   ): Promise<StudentAr[]> {
     // Заявка без участия — вся в школе
     const inPolis = rows.filter((r) => !r.request || r.stays.length > 0);
-    const people = await this.polis.reader.participants(
-      inPolis.map((r) => r.streamId),
-    );
+    const people = await ask(inPolis.map((r) => r.streamId));
     return rows.flatMap((row) => {
       const read = this.read(row, people.get(row.streamId) ?? []);
       return read === undefined ? [] : [read];

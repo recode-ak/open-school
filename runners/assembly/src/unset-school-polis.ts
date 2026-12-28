@@ -6,7 +6,8 @@ import type { StreamPolisReader } from '@o-scl/be-stream';
  * и студентов у школы нет.
  */
 export class UnsetSchoolPolis
-  implements Pick<StreamPolisReader, 'polises' | 'participants'>
+  implements
+    Pick<StreamPolisReader, 'polises' | 'participants' | 'participations'>
 {
   async polises(): Promise<never> {
     return UnsetSchoolPolis.fail('потоки');
@@ -14,6 +15,10 @@ export class UnsetSchoolPolis
 
   async participants(): Promise<never> {
     return UnsetSchoolPolis.fail('участие студентов');
+  }
+
+  async participations(): Promise<never> {
+    return this.participants();
   }
 
   private static fail(what: string): never {

@@ -1,5 +1,6 @@
 import {
   GetParticipantsUcDef,
+  ListPersonParticipationsUcDef,
   ListPolisesUcDef,
   PolisErrors,
 } from '@o-scl/domain/polis/contract';
@@ -56,6 +57,34 @@ export class StreamPolisReader {
       async (id) => [id, await this.ofStream(id, trace)] as const,
     );
     return new Map(await Promise.all(read));
+  }
+
+  /**
+   * Участия одного человека по id потока, одним обращением; спрашивать не о
+   * чем — ни одного. «Полиса нет» здесь — о полисе самой школы, а не о потоке:
+   * это поломка, и она — исключение, как любой другой отказ.
+   */
+  async participations(
+    personId: string,
+    streamIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly StreamParticipant[]>> {
+    if (streamIds.length === 0) return new Map();
+    const res = await this.facades.call(
+      ListPersonParticipationsUcDef,
+      { personId, parentId: this.schoolPolisId },
+      this.app,
+      Trace.forJob({ name: NAME }),
+    );
+    if (!res.ok) return StreamPolisReader.fail('Участия человека', res.error);
+    const known = new Map(
+      res.value.map(({ polis, ...own }) => [polis.polisId, own]),
+    );
+    const found = new Map<string, readonly StreamParticipant[]>();
+    for (const id of streamIds) {
+      const own = known.get(this.polisIdOf(id));
+      if (own !== undefined) found.set(id, [{ person: { personId }, ...own }]);
+    }
+    return found;
   }
 
   private async ofStream(
