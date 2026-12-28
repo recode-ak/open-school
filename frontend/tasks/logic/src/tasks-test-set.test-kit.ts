@@ -32,7 +32,7 @@ export const TEST_CASE_KIND = 'test.case';
 const TestCasePlugDef = PlugDef.define({
   name: 'testCase',
   label: 'Условная задача',
-  description: 'Задача условного модуля для тестов кода «Моих задач».',
+  description: 'Задача условного модуля для тестов кода «На мне».',
   socket: TaskKindSocketDef,
   key: TEST_CASE_KIND,
   reads: [],
@@ -86,7 +86,7 @@ class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
 const TestUiModuleDef = UiModuleDef.define({
   name: 'test',
   label: 'Условный модуль',
-  description: 'Потребитель места «вид задачи» для тестов кода «Моих задач».',
+  description: 'Потребитель места «вид задачи» для тестов кода «На мне».',
   screens: [],
   stories: [],
   plugs: [TestCasePlugDef],
@@ -103,7 +103,7 @@ export class TasksTestSet {
     name: OpenSchoolUiSetDef.name,
     label: 'UI платформы',
     description:
-      'Набор «Моих задач», профиля и условного вклада для тестов кода задач.',
+      'Набор «На мне», профиля и условного вклада для тестов кода задач.',
     app: OpenSchoolUiSetDef.app,
     modules: [TasksUiModuleDef, ProfileUiModuleDef, TestUiModuleDef],
   });

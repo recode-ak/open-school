@@ -22,7 +22,7 @@ import { GroupMemberName } from '../shared/group-member-name';
 type Plug = typeof GroupOutsiderTaskPlugDef;
 
 /**
- * Код участника без основания в «Моих задачах»: `refs` задачи — по схеме
+ * Код участника без основания в «На мне»: `refs` задачи — по схеме
  * вида участника; участник в списке (`getGroupOutsider`, статус `listed`) —
  * показ: участник и имя (одно `getUsersByIds`; нет профиля или отказ — «без
  * имени»), о ком — участник, с какого момента — вход в группу. Задачи нет —

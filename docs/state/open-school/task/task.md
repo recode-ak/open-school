@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Закрыть задачи](closeTasks.md), [Мои задачи](listMyTasks.md), [Открыть задачи](openTasks.md), [Утренняя сводка задач](index.md#remindTasks), [Сверить задачи вида](syncTasks.md)
+- ← Работает с агрегатом: [Закрыть задачи](closeTasks.md), [На мне](listMyTasks.md), [Открыть задачи](openTasks.md), [Утренняя сводка задач](index.md#remindTasks), [Сверить задачи вида](syncTasks.md)
 
 ## Состав
 

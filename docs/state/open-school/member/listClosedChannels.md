@@ -12,7 +12,7 @@
 
 - → Работает с агрегатом: [Участник](member.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [Участники без основания](../../openSchoolUi/streams/groupOutsiders.md), [📋 Мои задачи](../../openSchoolUi/tasks/myTasks.md)
+- ← Читает UC: [Участники без основания](../../openSchoolUi/streams/groupOutsiders.md), [📋 На мне](../../openSchoolUi/tasks/myTasks.md)
 
 ## Свойства
 

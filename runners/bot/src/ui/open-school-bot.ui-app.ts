@@ -90,7 +90,7 @@ import {
 import { UiAppDef } from 'dmg-ui';
 import { DIALOG_CHANNEL } from 'dmg-ui/chat-ui';
 
-/** Приложение UI платформы в Telegram-боте: беседа мессенджера, входы — главное меню, каталог курсов, учёба, мои задачи, новый поток, агент и рассказ о нём. */
+/** Приложение UI платформы в Telegram-боте: беседа мессенджера, входы — главное меню, каталог курсов, учёба, «На мне», новый поток, агент и рассказ о нём. */
 export const OpenSchoolBotUiAppDef = UiAppDef.define({
   name: 'openSchoolBot',
   label: 'Бот платформы',
@@ -207,9 +207,9 @@ export const OpenSchoolBotUiAppDef = UiAppDef.define({
       address: StudyHubScreenDef.at({}),
     },
     tasks: {
-      label: 'Мои задачи',
+      label: 'На мне',
       description:
-        'Мои задачи — задачи, которые ждут меня: кнопка меню и команда `/tasks`.',
+        'На мне — задачи, которые ждут меня: кнопка меню и команда `/tasks`.',
       address: MyTasksScreenDef.at({}),
     },
     agent: OpenSchoolAgentUi.entry,

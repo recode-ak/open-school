@@ -2,7 +2,7 @@ import { F } from 'dmg-core';
 import * as v from 'valibot';
 
 /**
- * Виды задач модуля анкет в «Моих задачах» — `<модуль>.<имя>` (вход
+ * Виды задач модуля анкет в «На мне» — `<модуль>.<имя>` (вход
  * `openTasks`/`closeTasks`). UI сверяет вид задачи с этим словарём.
  */
 export const QUESTIONNAIRE_TASK_KINDS = {

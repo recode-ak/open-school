@@ -28,7 +28,7 @@ export const EnrollmentRequestFields = {
 
 /**
  * Подтверждение «Принять» заявки в идущий поток — одно у экрана заявки и
- * карточки задачи «Моих задач».
+ * карточки задачи «На мне».
  */
 export const ENROLLMENT_APPROVE_CONFIRM = {
   label: 'Принять заявку?',

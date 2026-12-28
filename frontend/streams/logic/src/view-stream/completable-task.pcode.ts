@@ -20,7 +20,7 @@ import type { CompletionBlockers } from './complete-blocked-text.types';
 type Plug = typeof CompletableTaskPlugDef;
 
 /**
- * Код задачи ментора «поток можно завершить» в «Моих задачах»: `refs` задачи —
+ * Код задачи ментора «поток можно завершить» в «На мне»: `refs` задачи —
  * по схеме вида; поток — одно чтение `getStream`: вправе завершить
  * (`canComplete` — право и поток идёт) и никто не мешает (`completionBlockers`
  * пуст) — показ, иначе задачи нет (ветвления по статусу нет, D-72); отказ

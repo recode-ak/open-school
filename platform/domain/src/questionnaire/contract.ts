@@ -55,7 +55,7 @@ export { StartByInviteUcDef } from './questionnaire/uc/start-by-invite.uc';
 export { StartQuestionnaireUcDef } from './questionnaire/uc/start-questionnaire.uc';
 export { QuestionnaireModuleDef } from './questionnaire.module';
 /**
- * Кто: UI «Мои задачи» (карточка вида), реакции задач анкет; сборка
+ * Кто: UI «На мне» (карточка вида), реакции задач анкет; сборка
  * приложения — зависимость модуля задач `selfTouchedKinds`.
  * Зачем: вид задачи анкет и форма её `refs`; виды со своей цепочкой касаний
  * не входят в утреннюю сводку.

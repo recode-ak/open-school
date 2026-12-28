@@ -15,9 +15,9 @@
 - Уведомление [Ментор знает о простое](../streams/studentKept.md), событие [Ментор выбрал, когда напомнить](../../open-school/stream/events.md#student/mentorKept) → [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Продлить паузу](studyHub.md#extendPause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
 - Действие [⏸ Пауза](studyHub.md#pause) на экране [🎓 Моя учёба](studyHub.md) → [⏸ Пауза](pauseTerm.md)
-- Вариант [⏸ Продлить паузу](index.md#studyStalledTask/extend) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
-- Вариант [⏸ Пауза](index.md#studyStalledTask/pause) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
-- Вариант [⏸ Пауза](index.md#studyStalledTask/take) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
+- Вариант [⏸ Продлить паузу](index.md#studyStalledTask/extend) на экране [📋 На мне](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
+- Вариант [⏸ Пауза](index.md#studyStalledTask/pause) на экране [📋 На мне](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
+- Вариант [⏸ Пауза](index.md#studyStalledTask/take) на экране [📋 На мне](../tasks/myTasks.md) → [⏸ Пауза](pauseTerm.md)
 
 ## Переходы
 

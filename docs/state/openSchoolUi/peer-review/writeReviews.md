@@ -13,8 +13,8 @@
 - Старт: [💬 Мои отзывы](reviewHub.md)
 - Действие [✍️ Написать отзывы](../learning/studyHub.md#writeReviews) на экране [🎓 Моя учёба](../learning/studyHub.md) → [💬 Мои отзывы](reviewHub.md)
 - Действие [✍️ Написать отзывы](../mentoring/mentorStreams.md#writeReviews) на экране [📋 Мои потоки](../mentoring/mentorStreams.md) → [💬 Мои отзывы](reviewHub.md)
-- Вариант [✍️ Написать отзыв](index.md#mentorReviewTask/write) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Отзыв](reviewInput.md)
-- Вариант [✍️ Написать отзыв](index.md#subjectReviewsTask/write) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Окно отзывов](reviewCampaign.md)
+- Вариант [✍️ Написать отзыв](index.md#mentorReviewTask/write) на экране [📋 На мне](../tasks/myTasks.md) → [Отзыв](reviewInput.md)
+- Вариант [✍️ Написать отзыв](index.md#subjectReviewsTask/write) на экране [📋 На мне](../tasks/myTasks.md) → [Окно отзывов](reviewCampaign.md)
 
 ## Переходы
 

@@ -112,7 +112,7 @@ describe('newCase — вклад бросил', () => {
 });
 
 describe('newCase — ссылка', () => {
-  test('Н-4. «▶️ К задаче» — «Мои задачи» на задаче: вид и ключ из события', () => {
+  test('Н-4. «▶️ К задаче» — «На мне» на задаче: вид и ключ из события', () => {
     expect(code.links(undefined, payload)).toEqual([
       MyTasksScreenDef.at({ kind: KIND, key: KEY }),
     ]);

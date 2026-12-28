@@ -20,7 +20,7 @@ export const PeerReviewUiModuleDef = UiModuleDef.define({
   name: 'peer-review',
   label: 'Отзывы',
   description:
-    'Отзывы студентов и менторов: написание и чтение отзывов, задачи отзывов в «Моих задачах».',
+    'Отзывы студентов и менторов: написание и чтение отзывов, задачи отзывов в «На мне».',
   screens: [
     ReviewHubScreenDef,
     ReviewCampaignScreenDef,

@@ -13,7 +13,7 @@
 - Старт: [🎯 Итог](studentOutcome.md)
 - Действие [🎯 Итог](../learning/studyProgress.md#result) на экране [📊 Прогресс студента](../learning/studyProgress.md) → [🎯 Итог](studentOutcome.md)
 - Действие [🎯 Итог](../streams/studentCard.md#result) на экране [🎓 Карточка студента](../streams/studentCard.md) → [🎯 Итог](studentOutcome.md)
-- Вариант [🏁 Поставить итог](index.md#outcomeDueTask/outcome) на экране [📋 Мои задачи](../tasks/myTasks.md) → [🎯 Итог](studentOutcome.md)
+- Вариант [🏁 Поставить итог](index.md#outcomeDueTask/outcome) на экране [📋 На мне](../tasks/myTasks.md) → [🎯 Итог](studentOutcome.md)
 
 ## Переходы
 

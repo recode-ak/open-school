@@ -22,7 +22,7 @@ import { ReturnLeft } from '../shared/return-left';
 type Plug = typeof ReturnRequestTaskPlugDef;
 
 /**
- * Код просьбы ушедшего вернуться в «Моих задачах»: `refs` — по схеме вида
+ * Код просьбы ушедшего вернуться в «На мне»: `refs` — по схеме вида
  * просьбы; просьба в списке ждущих потока (`listEnrollmentRequests` — чтение
  * ментора, там же день ухода и прошлый отказ) — показ: название потока
  * (`getStream`), имя (одно `getUsersByIds`; нет профиля или отказ —

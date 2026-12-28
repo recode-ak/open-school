@@ -13,7 +13,7 @@ export {
 } from './enrollment-attempt/enrollment-attempt.const';
 export { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
 /**
- * Кто: UI «Мои задачи» (строка итога и правило «решение принято» вида
+ * Кто: UI «На мне» (строка итога и правило «решение принято» вида
  * `groupOutsider`), экраны решения об участнике без основания.
  * Зачем: решение по участнику, которое отдаёт `getGroupOutsider`.
  */
@@ -129,7 +129,7 @@ export type {
   StreamProgressSummary,
 } from './stream-progress.types';
 /**
- * Кто: UI «Мои задачи» (карточка вида), реакции задач потоков; сборка
+ * Кто: UI «На мне» (карточка вида), реакции задач потоков; сборка
  * приложения — зависимость модуля задач `selfTouchedKinds`.
  * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу;
  * виды со своей цепочкой касаний не входят в утреннюю сводку.

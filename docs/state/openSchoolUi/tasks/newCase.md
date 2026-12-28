@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/tasks/newCase`
 
-Исполнителю — одно сообщение о задаче, открытой по событию: строка вида задачи и ссылка «▶️ К задаче» на эту задачу в «Моих задачах». Сверка и задача о собственном действии сообщения не дают.
+Исполнителю — одно сообщение о задаче, открытой по событию: строка вида задачи и ссылка «▶️ К задаче» на эту задачу в «На мне». Сверка и задача о собственном действии сообщения не дают.
 
 Код: `platform/ui/src/tasks/view-my-tasks/new-case.notification.ts`, `frontend/tasks/logic/src/view-my-tasks/new-case.ncode.ts`, `frontend/tasks/chat/src/view-my-tasks/new-case.view.ts`
 
@@ -15,7 +15,7 @@
 ## Связи
 
 - → Ставит место: [Вид задачи](index.md#taskKind) (at: case)
-- → Ведёт на экран: [📋 Мои задачи](myTasks.md)
+- → Ведёт на экран: [📋 На мне](myTasks.md)
 - → Уведомляется событием: [Задача открыта исполнителю](../../open-school/task/events.md#task/opened)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 

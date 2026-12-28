@@ -215,15 +215,15 @@ describe('tasksReminder — вклад бросил', () => {
   });
 });
 
-describe('tasksReminder — ссылка «📋 Мои задачи»', () => {
+describe('tasksReminder — ссылка «📋 На мне»', () => {
   const row = (n: number) => ({ kind: KIND, key: keyOf(n), line: 'Строка' });
-  test('Н-5. одна строка → «Мои задачи» на этой задаче', () => {
+  test('Н-5. одна строка → «На мне» на этой задаче', () => {
     expect(code.links({ rows: [row(2)], cases: [], total: 2 })).toEqual([
       MyTasksScreenDef.at({ kind: KIND, key: keyOf(2) }),
     ]);
   });
 
-  test('Н-5. несколько строк → «Мои задачи» списком', () => {
+  test('Н-5. несколько строк → «На мне» списком', () => {
     expect(code.links({ rows: [row(1), row(2)], cases: [], total: 2 })).toEqual(
       [MyTasksScreenDef.at({})],
     );

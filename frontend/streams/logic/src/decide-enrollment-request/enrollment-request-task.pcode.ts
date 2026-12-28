@@ -25,7 +25,7 @@ import { NO_NAME } from './enrollment-requests.scode';
 type Plug = typeof EnrollmentRequestTaskPlugDef;
 
 /**
- * Код заявки в идущий поток в «Моих задачах»: `refs` задачи — по схеме вида
+ * Код заявки в идущий поток в «На мне»: `refs` задачи — по схеме вида
  * заявки; заявка в списке ждущих потока (`listEnrollmentRequests` — чтение
  * ментора, то же, что у экрана заявки) — показ: поток и заявка, название
  * потока (`getStream`), имя подавшего (одно `getUsersByIds`; нет профиля или

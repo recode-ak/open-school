@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/tasks/tasksReminder`
 
-Утренняя сводка исполнителю: строка на задачу, о которой пора напомнить, сколько она ждёт, сколько ещё открытых задач в «Моих задачах» и ссылка «📋 Мои задачи». Задача одна — одна строка и ссылка на эту задачу.
+Утренняя сводка исполнителю: строка на задачу, о которой пора напомнить, сколько она ждёт, сколько ещё открытых задач в «На мне» и ссылка «📋 На мне». Задача одна — одна строка и ссылка на эту задачу.
 
 Код: `platform/ui/src/tasks/view-my-tasks/tasks-reminder.notification.ts`, `frontend/tasks/logic/src/view-my-tasks/tasks-reminder.ncode.ts`, `frontend/tasks/chat/src/view-my-tasks/tasks-reminder.view.ts`
 
@@ -15,7 +15,7 @@
 ## Связи
 
 - → Ставит место: [Вид задачи](index.md#taskKind) (at: cases)
-- → Ведёт на экран: [📋 Мои задачи](myTasks.md)
+- → Ведёт на экран: [📋 На мне](myTasks.md)
 - → Уведомляется событием: [Исполнителю пора напомнить о задачах](../../open-school/task/events.md#task/remindersDue)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
@@ -34,5 +34,5 @@
 ### `linkLabels`
 
 ```json
-{"openSchoolUi/tasks/myTasks":"📋 Мои задачи"}
+{"openSchoolUi/tasks/myTasks":"📋 На мне"}
 ```

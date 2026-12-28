@@ -40,10 +40,10 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="outcomeDueTask"></a>Пора поставить итог `openSchoolUi/mentoring/outcomeDueTask` | Задача «Моих задач»: студент прошёл программу модуля и ждёт итога — ментору перейти на экран итога. | key: stream.outcomeDue; data: { streamId: string (uuid), studentId: string (uuid), name: string, streamTitle: string } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль) |
+| <a id="outcomeDueTask"></a>Пора поставить итог `openSchoolUi/mentoring/outcomeDueTask` | Задача «На мне»: студент прошёл программу модуля и ждёт итога — ментору перейти на экран итога. | key: stream.outcomeDue; data: { streamId: string (uuid), studentId: string (uuid), name: string, streamTitle: string } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль) |
 
 ## Вариант вклада
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="outcomeDueTask/outcome"></a>🏁 Поставить итог `openSchoolUi/mentoring/outcomeDueTask/outcome` | Открывает экран итога этого студента (сторис `setStudentOutcome`): три итога с подтверждением; после итога — назад в «Мои задачи» с заметкой. | hint: Поставить студенту итог по модулю; kind: go; effect: откроется экран итога: выберешь один из трёх, студент получит сообщение | → Ведёт на экран: [🎯 Итог](studentOutcome.md) |
+| <a id="outcomeDueTask/outcome"></a>🏁 Поставить итог `openSchoolUi/mentoring/outcomeDueTask/outcome` | Открывает экран итога этого студента (сторис `setStudentOutcome`): три итога с подтверждением; после итога — назад в «На мне» с заметкой. | hint: Поставить студенту итог по модулю; kind: go; effect: откроется экран итога: выберешь один из трёх, студент получит сообщение | → Ведёт на экран: [🎯 Итог](studentOutcome.md) |

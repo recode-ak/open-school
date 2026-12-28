@@ -28,7 +28,7 @@ type Data = PlugDataOf<Plug>;
 type Idle = OutputOf<typeof GetStudentIdleUcDef>;
 
 /**
- * Код задачи студента «Учёба стоит» в «Моих задачах»: `refs` задачи — по
+ * Код задачи студента «Учёба стоит» в «На мне»: `refs` задачи — по
  * схеме вида; простой своей записи — одно чтение с политикой
  * (`getStudentIdle`): ждёт студента (`stalled`) — показ; не ждёт, отказ
  * `ACCESS_DENIED` (задача не этому исполнителю), `UNAUTHORIZED` (гость) или

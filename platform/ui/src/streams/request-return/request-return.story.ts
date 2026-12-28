@@ -7,8 +7,8 @@ import { ReturnRequestSentScreenDef } from './return-request-sent.screen';
 /**
  * Просьба ушедшего вернуться в свой идущий поток: подтверждение (вход — с
  * карточки потока и из сообщения «перестал учиться»), затем «Просьба
- * отправлена». Решает ментор — сторис `decideReturnRequest` и задача «Моих
- * задач». К карточке потока — связь `leads`.
+ * отправлена». Решает ментор — сторис `decideReturnRequest` и задача «На
+ * мне». К карточке потока — связь `leads`.
  */
 export const RequestReturnStoryDef = StoryDef.define({
   name: 'requestReturn',

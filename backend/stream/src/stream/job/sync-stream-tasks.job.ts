@@ -17,7 +17,7 @@ import type { StreamDeps } from '../../stream.module';
 type Sync = InputOf<typeof SyncTasksUcDef>;
 
 /**
- * Сверка «Моих задач» по потокам, по виду на шаг `forEach`: «пора
+ * Сверка «На мне» по потокам, по виду на шаг `forEach`: «пора
  * запустить» — потоки в наборе, которым пора (`StreamAr.isStartDue`),
  * конверт — `StartDueTask`, момент — «пора» (`StreamAr.startDueAt`); «можно
  * завершить» — идущие потоки, которые можно завершить

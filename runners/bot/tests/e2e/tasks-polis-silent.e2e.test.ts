@@ -13,7 +13,7 @@ import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { openTaskKinds } from '../helpers/open-task-kinds';
 import { completeStudent, startSession } from '../helpers/student-fate';
 
-// «Мои задачи», когда polis молчит: карточку задачи приносит вклад владельца, и
+// «На мне», когда polis молчит: карточку задачи приносит вклад владельца, и
 // сведений о потоке у него нет. Экран говорит «Сервис недоступен», а не
 // «Внутренняя ошибка» и не «Ничего не ждёт». Задача открыта при живом polis, и
 // к ней ведёт «▶️ К задаче» её «Новой задачи» — так открыта карточка именно
@@ -88,7 +88,7 @@ const setLastOutcome = async (world: SchoolWorld) => {
   });
 };
 
-describe('E2E: «Мои задачи», polis замолчал', () => {
+describe('E2E: «На мне», polis замолчал', () => {
   let world: SchoolWorld;
 
   beforeEach(async () => {
@@ -152,7 +152,7 @@ describe('E2E: «Мои задачи», polis замолчал', () => {
     expect(student.last().text).toBe(UNAVAILABLE);
   });
 
-  test('утренняя сводка уходит: на месте задачи — «данные не получены», «📋 Мои задачи» — при ней', async () => {
+  test('утренняя сводка уходит: на месте задачи — «данные не получены», «📋 На мне» — при ней', async () => {
     const mentor = world.person('dev');
     await finishProgram(world);
     await world.settled();
@@ -168,7 +168,7 @@ describe('E2E: «Мои задачи», polis замолчал', () => {
     expect(notes.map(({ text }) => text)).toEqual([
       `${REMINDER}:\n${SILENT_TASK}`,
     ]);
-    await mentor.pressIn(notes[0]?.text ?? '', '📋 Мои задачи');
+    await mentor.pressIn(notes[0]?.text ?? '', '📋 На мне');
     expect(mentor.last().text).toBe(UNAVAILABLE);
   });
 });

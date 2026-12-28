@@ -3,7 +3,7 @@ import { ContactLinks } from '@o-scl/fe-profile-chat/public';
 import { PlainText, PlugLines, TextBuilder } from 'dmg-ui/chat-ui';
 import { MyTasksView } from './my-tasks.view';
 
-// Карточка «Моих задач» в беседе: тексты показа вклада, «о ком» и «Ждёт»
+// Карточка «На мне» в беседе: тексты показа вклада, «о ком» и «Ждёт»
 // сервиса, строки вариантов «подпись — что будет»; полные тексты — снимки
 // примеров `myTasks` (условная задача) и снимки карточек каждого вида задачи с
 // рядами кнопок (`runners/bot/src/ui/open-school-bot-task-cards.test.ts`).
@@ -114,7 +114,7 @@ const closedOf = (about: Record<string, unknown>) =>
     line.startsWith('✉️'),
   );
 
-describe('«Мои задачи» — карточка задачи', () => {
+describe('«На мне» — карточка задачи', () => {
   test('строка уведомления вклада в карточку не идёт', () => {
     expect(linesOf(caseOf()).join('\n')).not.toContain(NOTICE);
   });

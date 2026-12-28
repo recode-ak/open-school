@@ -16,7 +16,7 @@
 - Действие [🎓 Хочу пройти курс](../courses/courseCard.md#want) на экране [Карточка курса](../courses/courseCard.md) → [Анкета](questionnaire.md)
 - Действие [▶️ Продолжить анкету](../courses/courseWish.md#questionnaire) на экране [Желание пройти курс](../courses/courseWish.md) → [Анкета](questionnaire.md)
 - Действие [🎓 Хочу пройти курс](../courses/courseWish.md#want) на экране [Желание пройти курс](../courses/courseWish.md) → [Анкета](questionnaire.md)
-- Вариант [▶️ Продолжить анкету](index.md#questionnaireTask/continue) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Анкета](questionnaire.md)
+- Вариант [▶️ Продолжить анкету](index.md#questionnaireTask/continue) на экране [📋 На мне](../tasks/myTasks.md) → [Анкета](questionnaire.md)
 
 ## Переходы
 

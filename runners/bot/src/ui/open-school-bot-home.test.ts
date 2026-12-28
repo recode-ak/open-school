@@ -72,7 +72,7 @@ describe('снимки примеров «Главного меню» по со�
     ).toMatchSnapshot();
   });
 
-  test('организатор с задачами — «📋 Мои задачи (3)»', async () => {
+  test('организатор с задачами — «📋 На мне (3)»', async () => {
     expect(
       await preview(subjectOf(true)).screen(HomeMenuScreenDef, 'organizer'),
     ).toMatchSnapshot();

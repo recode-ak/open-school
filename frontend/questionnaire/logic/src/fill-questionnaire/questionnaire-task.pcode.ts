@@ -22,7 +22,7 @@ import * as v from 'valibot';
 type Plug = typeof QuestionnaireTaskPlugDef;
 
 /**
- * Код начатой анкеты в «Моих задачах»: `refs` задачи — по схеме вида анкеты;
+ * Код начатой анкеты в «На мне»: `refs` задачи — по схеме вида анкеты;
  * анкета в работе и с текущим вопросом (`getRespondentView`) — показ: сколько
  * вопросов осталось (`QuestionnaireProgress`) и курс по `refs` (`getCourse`;
  * курса нет или отказ — без курса). Задача о себе: `take` пуст. Задачи нет —

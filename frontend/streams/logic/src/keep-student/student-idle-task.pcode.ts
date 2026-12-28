@@ -21,7 +21,7 @@ import type { IdleAnswer } from './keep-term.types';
 type Plug = typeof StudentIdleTaskPlugDef;
 
 /**
- * Код задачи ментора «не занимается» в «Моих задачах»: `refs` задачи — по
+ * Код задачи ментора «не занимается» в «На мне»: `refs` задачи — по
  * схеме вида; простой записи — одно чтение с политикой (`getStudentIdle`):
  * ждёт ментора (`idle`) — показ; не ждёт, отказ `ACCESS_DENIED` (задача не
  * этому исполнителю), `UNAUTHORIZED` (гость) или записи нет

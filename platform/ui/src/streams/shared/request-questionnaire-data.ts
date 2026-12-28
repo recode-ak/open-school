@@ -1,6 +1,6 @@
 /**
  * Тексты анкеты подавшего заявку — один источник для строки и варианта
- * вклада заявки в «Мои задачи» и экрана ответов `requestQuestionnaire`
+ * вклада заявки в «На мне» и экрана ответов `requestQuestionnaire`
  * (D-OS-20).
  */
 export const REQUEST_QUESTIONNAIRE_TEXTS = {

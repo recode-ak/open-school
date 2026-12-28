@@ -45,7 +45,7 @@ import { OpenSchoolBotUiAppDef } from './open-school-bot.ui-app';
 import { OpenSchoolBotCodes } from './open-school-bot-codes';
 import { OpenSchoolBotViews } from './open-school-bot-views';
 
-// Снимки карточки каждого вида задачи «📋 Мои задачи»: настоящий код экрана
+// Снимки карточки каждого вида задачи «📋 На мне»: настоящий код экрана
 // задач и код вклада вида в наборе бота, подставлен только домен (ответы UC);
 // печать — как в Telegram (`TelegramSnapshotRenderer`): текст целиком и ряды
 // кнопок. Изменение вёрстки карточки вклада видно в diff этого снимка.
@@ -139,7 +139,7 @@ const STREAM_VIEW: StreamWithRights = {
 };
 
 /**
- * Кто смотрит «Мои задачи»: права субъекта не читают ни экран задач, ни
+ * Кто смотрит «На мне»: права субъекта не читают ни экран задач, ни
  * вклады — роли школы только для полноты контекста.
  */
 const subjectOf = (uuid: string) => ({
@@ -1057,11 +1057,11 @@ const renderer = new TelegramSnapshotRenderer(OpenSchoolBotViews.ofSet());
 
 /**
  * Ключ задачи у владельца — один id (`refs` первым полем), как в домене: адрес
- * «Моих задач» в ссылке «Новой задачи» держит ключ до 100 знаков.
+ * «На мне» в ссылке «Новой задачи» держит ключ до 100 знаков.
  */
 const keyOf = (card: CardCase): string => Object.values(card.refs)[0] ?? '';
 
-/** Карточка случая: «Мои задачи» с одной задачей вида — текст и ряды, как в Telegram. */
+/** Карточка случая: «На мне» с одной задачей вида — текст и ряды, как в Telegram. */
 const cardOf = async (card: CardCase): Promise<string> => {
   const kit = new RuntimeKit(OpenSchoolBotCodes.ofSet(TEST_SCHOOL, clock));
   reply(kit, ListMyTasksUcDef, {
@@ -1396,7 +1396,7 @@ const answerSc3 = (kit: RuntimeKit) => {
   replyPeople(kit, [personOf(GROUP_USER, 'Айгерим Сериккызы', 'aigerim')]);
 };
 
-describe('снимки карточек видов задачи «Моих задач»', () => {
+describe('снимки карточек видов задачи «На мне»', () => {
   for (const card of CASES) {
     test(`${card.kind} ${card.name}`, async () => {
       expect(await cardOf(card)).toMatchSnapshot();

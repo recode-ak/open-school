@@ -16,7 +16,7 @@ export { TaskEvents } from './task/task.events';
 export { TaskKind, TaskOutcome } from './task/task.state';
 /** Кто: модули-владельцы задач — их реакции «закрыть» (`who-calls closeTasks`). Зачем: задача ушла у всех исполнителей. */
 export { CloseTasksUcDef } from './task/uc/close-tasks.uc';
-/** Кто: экраны «Мои задачи» и главное меню бота. Зачем: задачи, которые ждут меня, по одному. */
+/** Кто: экраны «На мне» и главное меню бота. Зачем: задачи, которые ждут меня, по одному. */
 export {
   ListMyTasksUcDef,
   type MyTasksPage,

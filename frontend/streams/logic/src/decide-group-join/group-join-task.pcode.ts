@@ -18,7 +18,7 @@ import { GroupMemberName } from '../shared/group-member-name';
 type Plug = typeof GroupJoinTaskPlugDef;
 
 /**
- * Код заявки в группу в «Моих задачах»: `refs` задачи — по схеме вида заявки;
+ * Код заявки в группу в «На мне»: `refs` задачи — по схеме вида заявки;
  * заявка ждёт (`getGroupJoinRequest`, статус `pending`) — показ: участник и
  * имя подавшего (одно `getUsersByIds`; нет профиля или отказ — «без имени»),
  * о ком — подавший, с какого момента — подача. Задачи нет — `refs` не по

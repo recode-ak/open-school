@@ -4,13 +4,13 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/home/homeMenu`
 
-Приветствие и разделы школы: «Школа», «Курсы» и «Профиль» видны всем, «Моя учёба» — студенту, «Мои задачи» с числом задач — тому, чьего решения ждут задачи, «Менторинг» — ментору школы и модератору; имя временное — просьба вписать его в профиле.
+Приветствие и разделы школы: «Школа», «Курсы» и «Профиль» видны всем, «Моя учёба» — студенту, «На мне» с числом задач — тому, чьего решения ждут задачи, «Менторинг» — ментору школы и модератору; имя временное — просьба вписать его в профиле.
 
 Код: `platform/ui/src/home/open-menu/home-menu.screen.ts`, `frontend/home/logic/src/open-menu/home-menu.scode.ts`, `frontend/home/chat/src/open-menu/home-menu.view.ts`
 
 ## Связи
 
-- → Читает UC: [Мои записи](../../open-school/stream/listOwnStudents.md), [Мои задачи](../../open-school/task/listMyTasks.md)
+- → Читает UC: [Мои записи](../../open-school/stream/listOwnStudents.md), [На мне](../../open-school/task/listMyTasks.md)
 - ← Открывает экран: [Главное меню](../../index.md#openSchoolBot/enter-start)
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
 - ← Включает: [Главное меню](openMenu.md)
@@ -30,7 +30,7 @@
 | <a id="profile"></a>👤 Профиль `openSchoolUi/home/homeMenu/profile` | Свой профиль: имя, достижения, потоки, настройки. | hint: Твоё имя, достижения и настройки — так тебя видят другие | → Ведёт на экран: [👤 Профиль](../profile/profile.md) |
 | <a id="school"></a>🏫 Школа `openSchoolUi/home/homeMenu/school` | Визитная карточка школы: кто мы, где учим, отзывы. |  | → Ведёт на экран: [Школа](../school/schoolHub.md) |
 | <a id="study"></a>🎓 Моя учёба `openSchoolUi/home/homeMenu/study` | Учёба студента; кнопка видна, когда есть записи студента. |  | → Ведёт на экран: [🎓 Моя учёба](../learning/studyHub.md) |
-| <a id="tasks"></a>📋 Мои задачи `openSchoolUi/home/homeMenu/tasks` | Задачи, которые ждут меня; кнопка с числом задач видна, когда они есть. | hint: Задачи, которые ждут тебя | → Ведёт на экран: [📋 Мои задачи](../tasks/myTasks.md) |
+| <a id="tasks"></a>📋 На мне `openSchoolUi/home/homeMenu/tasks` | Задачи, которые ждут меня; кнопка с числом задач видна, когда они есть. | hint: Задачи, которые ждут тебя | → Ведёт на экран: [📋 На мне](../tasks/myTasks.md) |
 
 ## Свойства
 

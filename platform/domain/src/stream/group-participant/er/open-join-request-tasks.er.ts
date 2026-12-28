@@ -3,7 +3,7 @@ import { EventReactionDef } from 'dmg-core';
 import { GroupParticipantEvents } from '../group-participant.events';
 
 /**
- * Заявка в группу ждёт решения — задача в «Моих задачах» каждого организатора
+ * Заявка в группу ждёт решения — задача в «На мне» каждого организатора
  * школы. Ключ задачи — участник группы, `refs` — участник и подавший.
  */
 export const OpenJoinRequestTasksErDef = EventReactionDef.define({
