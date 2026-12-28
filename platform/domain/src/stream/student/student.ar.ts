@@ -44,7 +44,6 @@ import {
   SESSION_RETURN_WINDOW_MINUTES,
   type SessionStats,
   type SessionSummary,
-  type StalledSweep,
   type StudentEntry,
   type StudentOutcome,
   type WaitWhat,
@@ -816,14 +815,6 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     facts: InactivityFacts,
   ): LapseOutlook | undefined {
     return this.idle().lapseOutlook(at, facts);
-  }
-
-  /** Откроет ли ближайший обход задачу «Учёба стоит» (`StudentIdleChain.stalledSweep`). */
-  stalledSweep(
-    at: Timestamp,
-    facts: InactivityFacts,
-  ): StalledSweep | undefined {
-    return this.idle().stalledSweep(at, facts);
   }
 
   /** Ждёт ли задача «Учёба стоит» студента (`StudentIdleChain.stalledCase`). */

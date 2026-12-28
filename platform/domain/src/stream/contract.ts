@@ -57,8 +57,6 @@ export { GROUP_SETUP_PROBLEMS } from './group-setup/group-setup.const';
 export { GroupSetupEvents } from './group-setup/group-setup.events';
 export type { GroupSetupProblem } from './group-setup/group-setup.types';
 export { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.job';
-/** Кто: скрипты проверки выпуска (`scripts/pause-preview.ts`). Зачем: день школы по зоне — последний день паузы в выводе. */
-export { SchoolDay } from './school-day';
 export * from './status';
 export { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
 export { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
@@ -123,12 +121,6 @@ export { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-
 export { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-content-sync.uc';
 export { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 export { StreamModuleDef } from './stream.module';
-/**
- * Кто: скрипт `scripts/stream-signals.ts` (отчёт до выкатки задач потоков).
- * Зачем: то же правило «поток можно завершить» (`completable`), что у сверки
- * задач, без второй копии.
- */
-export { StreamMembersDqs } from './stream-members.dqs';
 export { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
 export type {
   Standing,
@@ -248,17 +240,6 @@ export type {
   GroupMemberTarget,
   StudentGroupKey,
 } from './student-group.types';
-/**
- * Кто: скрипт `scripts/lapse-preview.ts` (список молчащих перед выкаткой).
- * Зачем: те же факты простоя по потоку записи, что у обхода, — прогноз дат
- * цепочки срока без второго правила.
- */
-export { StudentIdleFacts } from './student-idle-facts';
-/**
- * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: вести ждущим).
- * Зачем: то же «ждёт итога» по снимку потока, что у получателей вести ждущему (`listCaseWaiters`).
- */
-export { StudentProgressDqs } from './student-progress.dqs';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

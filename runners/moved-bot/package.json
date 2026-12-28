@@ -13,8 +13,6 @@
     "check": "bun run lint && bun run tslint && bun test"
   },
   "dependencies": {
-    "@o-scl/assembly": "workspace:*",
-    "@o-scl/domain": "workspace:*",
     "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.63.0",
     "grammy": "^1.41.1"
   }

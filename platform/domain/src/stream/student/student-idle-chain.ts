@@ -12,7 +12,6 @@ import {
   type LapseOutlook,
   REPORT_AFTER_DAYS,
   REPORT_AFTER_PAUSE_DAYS,
-  type StalledSweep,
   WARN_AFTER_DAYS,
   WARN_NOT_STARTED_AFTER_DAYS,
 } from './student.types';
@@ -107,24 +106,6 @@ export class StudentIdleChain {
       mentorAt,
       recordAt: this.nextSweep(mentorAt + step),
     };
-  }
-
-  /**
-   * Откроет ли ближайший обход не раньше `at` задачу «Учёба стоит» (студенту
-   * не сообщено или пауза кончилась сроком) — тем же правилом, что обход
-   * (`dueNotices`), на момент самого обхода, а не `at`: 2 дня 18 часов в 21:00
-   * к обходу в 04:00 — уже 3 дня. Нет — `undefined`. Чтение для скрипта
-   * проверки выпуска; своих порогов нет.
-   */
-  stalledSweep(
-    at: Timestamp,
-    facts: InactivityFacts,
-  ): StalledSweep | undefined {
-    const sweepAt = this.nextSweep(at);
-    const due = this.dueNotices(sweepAt, facts);
-    return due.student || due.pauseEnd
-      ? { sweepAt, days: due.days }
-      : undefined;
   }
 
   /**
