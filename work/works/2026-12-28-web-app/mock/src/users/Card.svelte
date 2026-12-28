@@ -24,6 +24,11 @@
   const Icon = $derived(app.icon);
   let title: HTMLElement;
 
+  /** Спрашиваем приложение целиком, поэтому «Повторить» одна — у последнего пропуска. */
+  const lastGap = $derived(
+    reply.received ? reply.value.parts.findLast(({ rows }) => !rows.received) : undefined,
+  );
+
   /** Кнопка уходит вместе с отказом: фокус остаётся на карточке. */
   const retry = () => {
     title.focus({ preventScroll: true });
@@ -56,7 +61,9 @@
         {#if !part.rows.received}
           <div class="gap">
             <p>[данные не получены]</p>
-            <button type="button" class="again" onclick={retry}>Повторить</button>
+            {#if part === lastGap}
+              <button type="button" class="again" onclick={retry}>Повторить</button>
+            {/if}
           </div>
         {:else}
           {#each part.rows.value as row (row.text)}

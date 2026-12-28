@@ -50,7 +50,7 @@
           <li class="py-1">
             {school.streamOf(record).title}
             <span class="block">
-              {#if record.status === 'enrolled'}Место в наборе{:else}
+              {#if record.status === 'enrolled'}Ждёт старта потока{:else}
                 {const sign = $derived(signOf(record))}
                 <StateSign tone={toneOf(sign)} text={signText(sign, school.now, school.timeZone)} />
               {/if}

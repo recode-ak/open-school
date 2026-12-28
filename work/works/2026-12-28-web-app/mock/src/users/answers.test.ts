@@ -41,12 +41,12 @@ test('школа рассказывает своё: участие, послед
   ]);
   const [title, reviews] = said[2] ?? [];
   expect(title).toBe('Последний отзыв из 2');
-  expect(reviews?.[0]?.[1]).toBe('Аружан, 26 сентября');
+  expect(reviews?.[0]?.[1]).toBe('Аружан, Синтаксис, лето 2026, 26 сентября');
 });
 
-test('участие не получено — пропуск на его месте, остальное школа отдаёт', () => {
+test('молчит polis — школа не отдаёт ни участия, ни последнего занятия, отзывы остаются', () => {
   const { parts } = answer('school', page('part-missing'));
-  expect(parts.map(({ rows }) => rows.received)).toEqual([false, true, true]);
+  expect(parts.map(({ rows }) => rows.received)).toEqual([false, false, true]);
 });
 
 test('школа не отвечает — polis и dev отвечают как прежде', () => {

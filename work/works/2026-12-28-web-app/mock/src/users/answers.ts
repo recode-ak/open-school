@@ -41,7 +41,7 @@ const here = (rows: readonly CardRow[]): Received<readonly CardRow[]> => ({
 // --- Школа ---
 
 const states: Readonly<Record<RecordStatus, string>> = {
-  enrolled: 'Место в наборе',
+  enrolled: 'Ждёт старта потока',
   active: 'Учится',
   abandoned: 'Запись «перестал учиться»',
   advanced: `Модуль ${outcomeTitles.advanced.toLowerCase()}`,
@@ -95,18 +95,21 @@ const schoolAnswer = (card: SchoolCard, aboutId: string, viewer: Viewer): CardAn
         empty: 'Пока не учится.',
       },
       {
+        // Школа читает его вместе с участием: нет участия — нет и занятия.
         title: 'Последнее занятие',
-        rows: here(
-          card.lastStudiedAt === null
-            ? []
-            : [
-                fact(
-                  capital(
-                    dayWords(Date.parse(card.lastStudiedAt), viewer.now, viewer.timeZone),
-                  ),
-                ),
-              ],
-        ),
+        rows: card.studies.received
+          ? here(
+              card.lastStudiedAt === null
+                ? []
+                : [
+                    fact(
+                      capital(
+                        dayWords(Date.parse(card.lastStudiedAt), viewer.now, viewer.timeZone),
+                      ),
+                    ),
+                  ],
+            )
+          : card.studies,
         empty: 'Занятий ещё не было.',
       },
       {
@@ -121,6 +124,7 @@ const schoolAnswer = (card: SchoolCard, aboutId: string, viewer: Viewer): CardAn
                   note: [
                     nameOf(last.authorId),
                     last.direction === 'mentor_about_student' ? 'ментор' : null,
+                    streamOf(last.streamId)?.title ?? null,
                     dayAt(last.at, viewer),
                   ]
                     .filter((part) => part !== null)

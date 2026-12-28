@@ -14,7 +14,7 @@
     { id: 'school-silent', title: 'Школа не отвечает', note: null },
     {
       id: 'part-missing',
-      title: 'Участие и итоги не получены',
+      title: 'Учёба не получена',
       note: 'молчит polis',
     },
   ];
