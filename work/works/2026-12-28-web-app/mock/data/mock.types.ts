@@ -123,7 +123,7 @@ export type StudentRecord = {
   readonly enrolledAt: Moment;
   /** `null` — учёба кончилась: ушёл или есть итог. */
   readonly standing: Standing | null;
-  /** Последнее действие в учёбе; `null` — ещё не начинал. */
+  /** Последнее действие в учёбе, а не конец занятия; `null` — ещё не начинал. */
   readonly lastStudiedAt: Moment | null;
   /**
    * Шаг, на котором человек сейчас. `null` — программа пройдена. Всё до этого
@@ -152,7 +152,11 @@ export type StudySession = {
 
 export type SessionClosing =
   | { readonly by: 'self' | 'program_end'; readonly at: Moment }
-  /** Час без действий. До `returnUntil` занятие можно вернуть. */
+  /**
+   * Час без действий. `at` — последнее действие, как в домене: час ожидания в
+   * занятие не входит. Закрылось через час после `at`; до `returnUntil` (ещё
+   * три часа) занятие можно вернуть.
+   */
   | { readonly by: 'timer'; readonly at: Moment; readonly returnUntil: Moment };
 
 export type CompletedStep = { readonly stepId: Id; readonly at: Moment };
