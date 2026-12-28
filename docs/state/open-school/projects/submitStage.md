@@ -9,7 +9,7 @@
 ## Связи
 
 - → Проверяет правило: [Меняет приложение-хозяин](../polis/polis.md#sentByPolisOwner) (внешний модуль)
-- → Публикует: [Стадия сдана](events.md#project/stageSubmitted) (внешний модуль)
+- → Публикует: [Стадия ждёт приёмки](events.md#project/stageAwaits) (внешний модуль), [Стадия сдана](events.md#project/stageSubmitted) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Стадии нет](errors.md#project/PROJECT_STAGE_NOT_FOUND) (внешний модуль), [Стадия не в том состоянии](errors.md#project/PROJECT_STAGE_WRONG_STATE) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
 
