@@ -1499,10 +1499,13 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     ]);
     await world.bus.delivered();
 
-    expect(answers.map((it) => (it.ok ? 'ok' : it.error.code))).toEqual([
-      'ok',
-      StreamErrors.POLIS_PENDING.code,
-    ]);
+    // Выиграть вправе любой из двух
+    const outcomes: string[] = answers.map((it) =>
+      it.ok ? 'ok' : it.error.code,
+    );
+    expect(outcomes.toSorted()).toEqual(
+      ['ok', StreamErrors.POLIS_PENDING.code].toSorted(),
+    );
     expect(told).toEqual(['поток launched']);
     expect(await begun()).toEqual([]);
     expect(await streamRecords()).toMatchObject([{ launchedAt: now }]);
