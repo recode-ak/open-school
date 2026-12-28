@@ -3,7 +3,15 @@ import {
   ListReviewsAboutUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { PageWindow, People, ReviewCardOf, Visible } from '@o-scl/fe-app';
+import {
+  type OccasionStream,
+  PageWindow,
+  People,
+  ReviewCardOf,
+  Silence,
+  type SilentStream,
+  Visible,
+} from '@o-scl/fe-app';
 import { ProfileReviewsScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -23,7 +31,8 @@ type Data = DataOf<Screen>;
  * `role` — всегда `listReviewsAbout`, для любого читателя; список новые сверху,
  * как его отдаёт домен. Показан один отзыв: номер больше последнего —
  * последний. Повод, поток и имена читаются только для показанного отзыва;
- * поток (`getStream`) декоративен, остальные чтения — отказ экрана. Листание —
+ * поток (`getStream`) декоративен (промолчал сервис — карточка говорит, что
+ * поток не получен), остальные чтения — отказ экрана. Листание —
  * на тот же экран с теми же `userId`, `streamId`, `role`.
  *
  * @see ./profile-reviews.scode.test.ts
@@ -88,12 +97,21 @@ export class ProfileReviewsScreenCode extends ScreenCode<
       review: card.build(
         people.value,
         [],
-        stream.ok
-          ? { title: stream.value.title, startDate: stream.value.startDate }
-          : undefined,
+        ProfileReviewsScreenCode.streamOf(stream),
       ),
       index,
       total: reviews.length,
     });
+  }
+
+  /** Поток повода; промолчал сервис — так и сказать, прочий отказ — потока нет. */
+  private static streamOf(
+    stream: Result<OccasionStream, DomainError>,
+  ): OccasionStream | SilentStream | undefined {
+    if (!stream.ok) {
+      return Silence.is(stream.error) ? { silent: true } : undefined;
+    }
+    const { title, startDate } = stream.value;
+    return { title, startDate };
   }
 }

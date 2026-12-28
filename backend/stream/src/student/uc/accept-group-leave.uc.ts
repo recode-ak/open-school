@@ -19,7 +19,8 @@ type Loaded = { readonly students: readonly StudentAr[] };
  * Уход из группы студентов школы: событие `leftGroup` на каждой живой записи
  * студента в потоках школы (по сообщению ментору потока). Выбывшему и не
  * студенту — пустой успех: уход из группы не уход с потока, статус записи не
- * меняется.
+ * меняется. Начатая запись пропускается (D-DEBT-65): сигнал не повторится, и отказ
+ * лишил бы сообщения и менторов других потоков.
  */
 export class AcceptGroupLeaveUc extends UseCaseFromDef<
   typeof AcceptGroupLeaveUcDef,
@@ -38,11 +39,10 @@ export class AcceptGroupLeaveUc extends UseCaseFromDef<
     const found = await streams.findByIds([
       ...new Set(records.map((record) => record.view().streamId)),
     ]);
-    return ok({
-      students: new SchoolStudentDqs(records, found).liveIn(
-        this.resolve.schoolId,
-      ),
-    });
+    const live = new SchoolStudentDqs(records, found).liveIn(
+      this.resolve.schoolId,
+    );
+    return ok({ students: live.filter((it) => it.begun() === undefined) });
   }
 
   protected async execute(_: Input, { students }: Loaded, uow: UnitOfWork) {

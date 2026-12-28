@@ -34,7 +34,7 @@ import type {
 } from '../helpers/open-school-world.types';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 
-// «Мои задачи» на `dmg-ui` — экран сервиса, карточки задач — вклады потоков и
+// «На мне» на `dmg-ui` — экран сервиса, карточки задач — вклады потоков и
 // анкет в место «вид задачи». Путь, которого нет ниже: вклады чужих модулей
 // собраны в боте (набор, реестры, кнопки вариантов); заявка в группу
 // студентов сквозь настоящие реакции потоков и модуль задач открывает задачу у
@@ -75,13 +75,13 @@ const ORGANIZER_A_TG = 1099; // «Ольга» — организатор шко
 const ORGANIZER_B_TG = 1031; // «Бахыт» — второй организатор школы
 const ASKAR_TG = 424_242; // «Аскар», ник askar_zh: зарегистрирован, оснований в группе нет
 
-const TASKS_BUTTON = '📋 Мои задачи (1)';
+const TASKS_BUTTON = '📋 На мне (1)';
 const APPROVE = '✅ Принять заявку';
 const APPROVED = '✅ Заявка принята: Аскар';
 const DECLINE = '❌ Отклонить заявку';
 const DECLINED = '❌ Заявка отклонена: Аскар.';
 const NOTHING = 'Ничего не ждёт. Новая задача придёт сообщением';
-const MENU_TASKS = '📋 Мои задачи';
+const MENU_TASKS = '📋 На мне';
 const OUTSIDER_HEAD = '🚪 Участник без основания';
 const KEEP = '✅ Оставить';
 const KEEP_CONFIRM = 'Оставить в группе студентов школы?';
@@ -164,7 +164,7 @@ const approvalsOf = (world: SchoolWorld) =>
       call.params.user_id === ASKAR_TG,
   );
 
-describe('«Мои задачи»: заявка в группу у двух организаторов (мир бота)', () => {
+describe('«На мне»: заявка в группу у двух организаторов (мир бота)', () => {
   let world: SchoolWorld;
 
   const organizerA = () => world.person('school-organizer');
@@ -208,7 +208,7 @@ describe('«Мои задачи»: заявка в группу у двух ор
   });
 });
 
-describe('«Мои задачи»: отказ в заявке с карточки со словом (мир бота)', () => {
+describe('«На мне»: отказ в заявке с карточки со словом (мир бота)', () => {
   let world: SchoolWorld;
 
   const organizerA = () => world.person('school-organizer');
@@ -243,7 +243,7 @@ describe('«Мои задачи»: отказ в заявке с карточк�
   });
 });
 
-describe('«Мои задачи»: начатая анкета (мир бота)', () => {
+describe('«На мне»: начатая анкета (мир бота)', () => {
   let world: SchoolWorld;
 
   const guest = () => world.person('guest');
@@ -299,7 +299,7 @@ describe('«Мои задачи»: начатая анкета (мир бота)
   });
 });
 
-describe('«Мои задачи»: «↩️ Главное меню» вместо «Назад» (пометка back) (мир бота)', () => {
+describe('«На мне»: «↩️ Главное меню» вместо «Назад» (пометка back) (мир бота)', () => {
   let world: SchoolWorld;
 
   beforeEach(async () => {
@@ -312,7 +312,7 @@ describe('«Мои задачи»: «↩️ Главное меню» вмест
     await world.cleanup();
   });
 
-  test('меню → «Мои задачи»: «Назад» нет, «↩️ Главное меню» есть; «👤 Профиль» → «Назад» — та же карточка', async () => {
+  test('меню → «На мне»: «Назад» нет, «↩️ Главное меню» есть; «👤 Профиль» → «Назад» — та же карточка', async () => {
     const organizer = world.person('school-organizer');
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await world.settled();
@@ -344,7 +344,7 @@ describe('«Мои задачи»: «↩️ Главное меню» вмест
   });
 });
 
-describe('«Мои задачи»: участник без основания у двух организаторов (мир бота)', () => {
+describe('«На мне»: участник без основания у двух организаторов (мир бота)', () => {
   let world: SchoolWorld;
 
   const organizerA = () => world.person('school-organizer');
@@ -390,7 +390,7 @@ describe('«Мои задачи»: участник без основания у
   });
 });
 
-describe('«Мои задачи»: исключение с карточки со словом (мир бота)', () => {
+describe('«На мне»: исключение с карточки со словом (мир бота)', () => {
   let world: SchoolWorld;
 
   const organizerA = () => world.person('school-organizer');
@@ -436,7 +436,7 @@ describe('«Мои задачи»: исключение с карточки со
   });
 });
 
-describe('«Мои задачи»: дни ожидания идут по часам приложения (мир бота)', () => {
+describe('«На мне»: дни ожидания идут по часам приложения (мир бота)', () => {
   let world: SchoolWorld;
 
   beforeEach(async () => {
@@ -508,7 +508,7 @@ describe('Весть ждущему: сводка ментору и обход �
   });
 });
 
-/** Адрес «Моих задач» с параметрами строки итога прежней версии экрана. */
+/** Адрес «На мне» с параметрами строки итога прежней версии экрана. */
 const OLD_MY_TASKS_PARAMS = {
   decidedKind: 'groupJoinRequest',
   decidedKey: '00000000-0000-4000-8000-0000000f0001',
@@ -551,12 +551,12 @@ type Snapshot = {
   )[];
 };
 
-describe('«Мои задачи»: лежащие снимки, ссылки и кнопки прежней версии экрана (мир бота)', () => {
+describe('«На мне»: лежащие снимки, ссылки и кнопки прежней версии экрана (мир бота)', () => {
   let world: SchoolWorld;
 
   const organizerA = () => world.person('school-organizer');
 
-  /** Организатор на «Моих задачах» с заявкой Аскара; снимок беседы записан. */
+  /** Организатор на экране «На мне» с заявкой Аскара; снимок беседы записан. */
   const onMyTasks = async (): Promise<void> => {
     await world.receive(world.updates.joinRequest(STUDENT_GROUP, ASKAR_TG));
     await world.settled();
@@ -596,7 +596,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
     await world.cleanup();
   });
 
-  test('снимок беседы на «Моих задачах» с decided* — после перезапуска любое сообщение: заметка «не восстановлен» и главное меню', async () => {
+  test('снимок беседы на экране «На мне» с decided* — после перезапуска любое сообщение: заметка «не восстановлен» и главное меню', async () => {
     await onMyTasks();
     await rewriteSnapshot((snapshot) => {
       snapshot.screen.instance.address.params = { ...OLD_MY_TASKS_PARAMS };
@@ -608,7 +608,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
     expect(labelsOf(organizerA().last())).toContain(TASKS_BUTTON);
   });
 
-  test('ссылка на «Мои задачи» с decided* — /start <код>: «Ссылка не найдена.» и главное меню', async () => {
+  test('ссылка на экран «На мне» с decided* — /start <код>: «Ссылка не найдена.» и главное меню', async () => {
     await onMyTasks();
     const screen = (
       (await Bun.file(
@@ -666,7 +666,7 @@ describe('«Мои задачи»: лежащие снимки, ссылки и 
 // «Алексей» — ментор потока. Путь сквозь сборку: событие потоков → задача
 // ментору → событие задач `task.task.opened` → уведомление сервиса задач с
 // местом «вид задачи» (строка — `notice` вклада заявки) → «▶️ К задаче» —
-// карточка этой задачи в «Моих задачах».
+// карточка этой задачи в «На мне».
 
 const GUEST_ENROLL_TG = 1001; // «Гость» мира по умолчанию — подаёт заявку
 const MENTOR_TG = 1004; // «Алексей» — ментор всех потоков мира
@@ -905,7 +905,7 @@ describe('«Новая задача»: заявка в идущий поток �
     expect(mentor().last().text).toContain(NOTHING);
   });
 
-  test('Е-4б. ссылка /start на «Мои задачи» с ключом чужой заявки — свои задачи, карточки чужой заявки нет', async () => {
+  test('Е-4б. ссылка /start на экран «На мне» с ключом чужой заявки — свои задачи, карточки чужой заявки нет', async () => {
     // Своя задача гостя — начатая анкета: без неё «Ничего не ждёт» не отличить
     // от ссылки, которая вместо своих задач дала пустоту.
     await startPoolQuestionnaire(guest());
@@ -915,7 +915,7 @@ describe('«Новая задача»: заявка в идущий поток �
     const request = await studentIn(world, GUEST_ENROLL_TG, ACTIVE_STREAM);
     if (request === undefined) throw new Error('нет заявки гостя');
     // Гость — не ментор: задача заявки не его. Имя экрана в ссылке — из снимка
-    // его беседы на «Моих задачах».
+    // его беседы на экране «На мне».
     await guest().say('/tasks');
     const screen = (
       (await Bun.file(
@@ -939,7 +939,7 @@ describe('«Новая задача»: заявка в идущий поток �
     expect(guest().last().text).not.toContain('просится в поток');
   });
 
-  test('Е-5. перезапуск со сверкой до решения — второй «Новой задачи» нет, в меню «📋 Мои задачи (1)»', async () => {
+  test('Е-5. перезапуск со сверкой до решения — второй «Новой задачи» нет, в меню «📋 На мне (1)»', async () => {
     await newCase();
 
     await world.restart();

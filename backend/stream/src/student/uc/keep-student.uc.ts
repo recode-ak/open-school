@@ -19,7 +19,12 @@ import {
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное — контекст Policy `canKeep`: запись и её поток. */
-type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+type Loaded = {
+  readonly student: StudentAr;
+  readonly stream: StreamAr;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 
 type Input = ParsedInputOf<typeof KeepStudentUcDef>;
 
@@ -48,7 +53,7 @@ export class KeepStudentUc extends UseCaseFromDef<
     }
     const stream = await streams.findById(streamId);
     if (!stream) return err(StreamErrors.NOT_FOUND.make({ streamId }));
-    return ok({ student, stream });
+    return ok({ student, stream, touched: [student] });
   }
 
   protected async execute(

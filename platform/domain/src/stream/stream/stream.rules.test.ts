@@ -4,6 +4,11 @@ import { StreamAr } from './stream.ar';
 import { stored } from './stream.fixture';
 import { StreamRules } from './stream.rules';
 import type { StreamStudentFact } from './stream.types';
+import { StreamRecord } from './stream-record';
+import { ActivateStreamUcDef } from './uc/activate-stream.uc';
+import { CompleteStreamUcDef } from './uc/complete-stream.uc';
+import { EditStreamUcDef } from './uc/edit-stream.uc';
+import { SyncStreamContentUcDef } from './uc/sync-stream-content.uc';
 
 // Перенос `stream-ds.test.ts` (`StreamDs.completeStream`): пока у
 // кого-то нетерминальный статус (active/enrolled) или ждущая заявка
@@ -84,27 +89,61 @@ describe('StreamRules.startNotInPast', () => {
 });
 
 // Название потока одно на школу: занято оно и у завершённого, и у архивного
-// потока. Сравнивает поток (`StreamAr.isTitled`), своего потока в `others` нет.
+// потока. Отметки своего потока в `others` нет.
 const { titleFree } = StreamRules.rules;
 
 describe('StreamRules.titleFree', () => {
+  const creating = stored('enrollment', {
+    title: 'Начатый',
+    begun: { action: 'create', at: NOW, by: U1, calledAt: NOW },
+  });
   const others = [
-    StreamAr.restore(stored('active')),
-    StreamAr.restore(stored('archived', { title: 'Поток JS-2' })),
-  ];
+    stored('active'),
+    stored('completed', { title: 'Завершённый' }),
+    stored('archived', { title: 'Архивный' }),
+    creating,
+  ].map((state) => StreamRecord.mark(state));
 
   it('такого названия ни у кого нет — допустимо', () => {
     expectOk(titleFree.check({ title: 'Поток JS-3', others }));
   });
 
-  it('название архивного потока — STREAM_TITLE_TAKEN', () => {
-    expectErr(
-      titleFree.check({ title: 'Поток JS-2', others }),
-      'STREAM_TITLE_TAKEN',
-    );
-  });
+  it.each(['Завершённый', 'Архивный', 'Начатый', ' поток  js-1 '])(
+    'название «%s» занято — STREAM_TITLE_TAKEN',
+    (title) => {
+      expectErr(titleFree.check({ title, others }), 'STREAM_TITLE_TAKEN');
+    },
+  );
 
   it('название не меняли (title нет) — допустимо', () => {
     expectOk(titleFree.check({ others }));
+  });
+});
+
+const { noBegunStream } = StreamRules.rules;
+
+describe('StreamRules.noBegunStream', () => {
+  it('прежнее действие ещё в polis — STREAM_POLIS_PENDING', () => {
+    const stream = StreamAr.restore(stored('active'));
+    expectOk(stream.begin('complete', U1, NOW));
+    expectErr(noBegunStream.check({ stream }), 'STREAM_POLIS_PENDING');
+  });
+
+  it('ничего не начато — допустимо', () => {
+    expectOk(
+      noBegunStream.check({ stream: StreamAr.restore(stored('active')) }),
+    );
+  });
+
+  it('стоит у каждой перемены потока, которую начинает человек', () => {
+    for (const def of [
+      ActivateStreamUcDef,
+      CompleteStreamUcDef,
+      EditStreamUcDef,
+      SyncStreamContentUcDef,
+    ]) {
+      const rules: readonly unknown[] = def.rules;
+      expect(rules).toContain(noBegunStream);
+    }
   });
 });

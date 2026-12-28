@@ -3,7 +3,7 @@ import {
   PeerReviewTaskRefs,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { People } from '@o-scl/fe-app';
+import { People, ServiceSilent } from '@o-scl/fe-app';
 import { type MentorReviewTaskPlugDef, ReviewInputScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
@@ -21,7 +21,7 @@ type Plug = typeof MentorReviewTaskPlugDef;
 const NO_NAME = 'Студент';
 
 /**
- * Код задачи ментора «Отзыв о подопечном» в «Моих задачах»: `refs` задачи — по
+ * Код задачи ментора «Отзыв о подопечном» в «На мне»: `refs` задачи — по
  * схеме вида; окно — среди своих живых окон потока задачи (`getMyCampaigns`,
  * только свои): карточка окна с ролью ментора и неписаным отзывом — показ;
  * отзыв написан, окна среди моих нет (закрыто или чужое), роль не ментор,
@@ -54,7 +54,10 @@ export class MentorReviewTaskPlugCode extends PlugCode<Plug> {
     if (!cards.ok) {
       const { code } = cards.error;
       if (code === CoreErrors.UNAUTHORIZED.code) return undefined;
-      throw new Error(`mentorReviewTask: отказ чтения окон ${code}`);
+      throw ServiceSilent.faultOf(
+        cards.error,
+        'mentorReviewTask: отказ чтения окон',
+      );
     }
     const card = cards.value.find(
       (one) => one.campaignId === campaignId && one.myRole === 'mentor',
@@ -64,8 +67,9 @@ export class MentorReviewTaskPlugCode extends PlugCode<Plug> {
     }
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) {
-      throw new Error(
-        `mentorReviewTask: отказ чтения потока ${stream.error.code}`,
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'mentorReviewTask: отказ чтения потока',
       );
     }
     const people = await People.readOrNone(read, [subjectId]);

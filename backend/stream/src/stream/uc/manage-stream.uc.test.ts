@@ -70,14 +70,13 @@ describe.each([
 });
 
 describe('ActivateStreamUc', () => {
-  it('enrollment → active, запись сохранена: запустил модератор — он и записан', async () => {
+  it('enrollment → active: запустил модератор — он и записан', async () => {
     env.streams.seed(state('enrollment'));
 
     expectOk(await activate().handle(input, moderator, REQ));
 
     expect(statusOf()).toBe('active');
-    expect(env.streams.saved).toHaveLength(1);
-    expect(env.streams.saved[0]).toMatchObject({
+    expect(env.streams.saved.at(-1)).toMatchObject({
       launchedBy: moderator.subject().uuid,
     });
   });

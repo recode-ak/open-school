@@ -4,8 +4,12 @@ import type {
   ListStreamsUcDef,
   UserStudy,
 } from '@o-scl/domain/stream/contract';
-import type { AchievementKind, ParticipationVo } from '@o-scl/ui';
-import type { AnyUseCaseDef } from 'dmg-core';
+import type {
+  AchievementKind,
+  ParticipationVo,
+  StreamAchievementKind,
+} from '@o-scl/ui';
+import type { AnyUseCaseDef, DomainError } from 'dmg-core';
 import type { ReadPort } from 'dmg-ui';
 
 /** Источники достижений карточки: нашлось ли у человека то, что их даёт. */
@@ -43,6 +47,12 @@ export type AchievementReadSkipAuthor = Reads<
   [typeof GetUserStudyUcDef, typeof ListStreamsUcDef]
 >;
 
+/** О чём сервис не ответил: какие виды неизвестны и сам отказ. */
+export type AchievementsSilence = {
+  readonly kinds: StreamAchievementKind[];
+  readonly refusal: DomainError;
+};
+
 /** Результат сбора: достижения, их сводка и участия, если их читали. */
 export type AchievementsLoaded = {
   readonly kinds: AchievementKind[];
@@ -50,4 +60,6 @@ export type AchievementsLoaded = {
   readonly participation: ParticipationVo;
   /** Участия человека; нет — чтение пропущено или отказало. */
   readonly study?: UserStudy;
+  /** Сервис промолчал; ответил или отказал иначе — нет. */
+  readonly silence?: AchievementsSilence;
 };

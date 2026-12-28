@@ -1,8 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { StreamRecordState, StudentRecordState } from '@o-scl/be-stream';
 import type { UsersSource } from 'open-users/connect';
 import * as v from 'valibot';
-import { DATA_FILES, DATA_MODULES, REQUIRED_FILES } from '../data-layout';
+import {
+  DATA_FILES,
+  DATA_MODULES,
+  REQUIRED_FILES,
+  STREAM_RECORDS_FILE,
+  STUDENT_RECORDS_FILE,
+} from '../data-layout';
 import { OldUserRecord } from './old-user-record';
 
 /** Что аудиту нужно от `*ModuleDef`: имя и схема `state` каждого агрегата. */
@@ -16,6 +23,15 @@ type AuditedModule = {
 const MODULES: readonly AuditedModule[] = DATA_MODULES;
 
 const FILES: Readonly<Record<string, string>> = DATA_FILES;
+
+/**
+ * Школьные половины потоков — не агрегаты, в `DATA_FILES` их нет. Файла нет —
+ * потоки ещё не перешли в polis или откатаны; пускать ли бота — дело стража.
+ */
+const HALVES: readonly (readonly [string, v.GenericSchema])[] = [
+  [STREAM_RECORDS_FILE, StreamRecordState],
+  [STUDENT_RECORDS_FILE, StudentRecordState],
+];
 
 const REQUIRED: ReadonlySet<string> = new Set(
   REQUIRED_FILES.map((name) => DATA_FILES[name]),
@@ -63,7 +79,8 @@ export type AuditReport = {
  * из `DATA_FILES` — по схеме `state` своего агрегата, как читает repo; у людей —
  * ни двойников, ни лишних полей: иначе `open-users` не прочтёт весь файл. Люди в
  * сервисе (`people` — адрес) — их файла в каталоге нет, и смотреть в него незачем.
- * Находки — в порядке файлов `DATA_MODULES`, люди первыми. Не пишет и не бросает.
+ * Школьные половины потоков — если лежат. Находки — в порядке файлов
+ * `DATA_MODULES`, люди первыми, половины последними. Не пишет и не бросает.
  * Инварианты уровня repo (`CourseProgramInvariant`) не проверяются.
  */
 export class DataDirAudit {
@@ -89,6 +106,11 @@ export class DataDirAudit {
       }
       if (file === DATA_FILES.user && 'url' in this.people) continue;
       files.push(this.audit(file, aggregate.state, issues));
+    }
+    if (only === undefined) {
+      for (const [file, schema] of HALVES) {
+        files.push(this.audit(file, schema, issues));
+      }
     }
     return { ok: issues.length === 0, files, issues };
   }

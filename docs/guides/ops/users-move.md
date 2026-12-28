@@ -90,7 +90,7 @@ where
 | **`import`:** «один номер Telegram», «запись N: uuid» | как у `members`: он называет запись по uuid |
 | «в сервисе уже есть люди», «на этом каталоге уже вызывали операции» | шаг 8 уже прошёл — решает сверка; нет — [второй переезд](./users-move-back.md#второй-переезд) |
 | **`copy`:** копия лежит, любая | `aside users/users-copy.json`, повторить |
-| сервис молчит, отказал (`SERVICE_UNAVAILABLE`, `SERVER_INTERNAL`) | `curl "$URL/health"`, `pm2 logs open-users --lines 50 --nostream`; `SERVER_INTERNAL` — сервис ответил не по договору: проверить его коммит |
+| сервис молчит, отказал (`SERVICE_UNAVAILABLE`, `SERVICE_REFUSED`, `SERVER_INTERNAL`) | `curl "$URL/health"`, `pm2 logs open-users --lines 50 --nostream`; `SERVICE_REFUSED` и `SERVER_INTERNAL` — сервис ответил не по договору: проверить его коммит |
 | сервис не знает участника | приём шёл с другим файлом или списком: «Возврат» |
 
 | Отказ при записи | Что делать |

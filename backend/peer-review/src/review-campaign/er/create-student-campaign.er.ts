@@ -1,14 +1,10 @@
 import {
   CreateStudentCampaignErDef,
-  type FateKind,
   type PeerReviewModuleDef,
-  ReviewCampaignAr,
-  ReviewCampaignRules,
-  StudentFateDqs,
 } from '@o-scl/domain/peer-review';
 import {
   GetStreamMembersUcDef,
-  StudentEvents,
+  type StudyEnding,
 } from '@o-scl/domain/stream/contract';
 import { ok, type SystemCaller } from 'dmg-core';
 import {
@@ -18,16 +14,15 @@ import {
   type UnitOfWork,
 } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../../peer-review.module';
+import { FateWindow } from '../fate-window';
 
 type Def = typeof CreateStudentCampaignErDef;
 
 /**
- * Создание кампании по судьбе студента: кампания ключа (поток, студент, вид
- * судьбы) уже есть — успех без записи (идемпотентность); состав потока
- * недоступен — предупреждение и выход без кампании; запись ухода в составе
- * уже не «ушёл» (записался снова в наборе, возвращён) — успех без записи. Исход, адресатов и снимок
- * «как кончилась учёба» считает `StudentFateDqs`, кампанию создаёт
- * `ReviewCampaignAr.create`.
+ * Создание кампании по судьбе студента — сразу, по событию; правило открытия —
+ * `FateWindow`, общее с заданием `openMissedWindows`, которое откроет окно, если
+ * реакция не смогла. Кампания ключа уже есть или ушедший вернулся — успех без
+ * записи; состава потока нет — предупреждение и выход без кампании.
  */
 export class CreateStudentCampaignEr extends ReactionFromDef<
   Def,
@@ -43,62 +38,29 @@ export class CreateStudentCampaignEr extends ReactionFromDef<
     caller: SystemCaller,
     trace: Trace,
   ) {
-    const scopeId = event.payload.streamId;
-    const subjectId = event.payload.userId;
-    const isCompleted = event.name === StudentEvents.completed.name;
-    const fateKind: FateKind = isCompleted ? 'completed' : 'left';
-    const { campaigns } = this.resolve;
-
-    // Идемпотентность до чтения состава потока: повтор события не зовёт
-    // `stream`. Правило `unique` отказывает — это успех, не ошибка.
-    const existing = await campaigns.findByFate(scopeId, subjectId, fateKind);
-    const unique = ReviewCampaignRules.rules.unique.check({
-      scopeId,
-      subjectId,
-      fateKind,
-      campaigns: existing ? [existing] : [],
+    const window = new FateWindow({
+      campaigns: this.resolve.campaigns,
+      members: (streamId) =>
+        this.call(GetStreamMembersUcDef, { streamId }, caller, trace),
+      now: () => this.now(),
     });
-    if (!unique.ok) return ok();
-
-    const members = await this.call(
-      GetStreamMembersUcDef,
-      { streamId: scopeId },
-      caller,
-      trace,
-    );
-    if (!members.ok) return members;
-    if (!members.value) {
-      this.resolve.app.logger.warn(
-        this.def.name,
-        'Состав потока недоступен — кампания не создана',
-        { scopeId, subjectId },
-      );
-      return ok();
-    }
-
-    const fates = new StudentFateDqs(members.value);
-    // Ушедший уже записался снова или возвращён — окна «ушёл» нет (гонка
-    // реакций: событие возврата обогнало это).
-    if (!isCompleted && !fates.stillLeft(event.payload)) return ok();
-    const fate = isCompleted
-      ? fates.forCompleted(event.payload)
-      : fates.forAbandoned(event.payload);
-
-    const created = ReviewCampaignAr.create(
-      {
-        uuid: crypto.randomUUID(),
+    const ending = this.endingOf(event);
+    const res = await window.open(ending, uow);
+    if (!res.ok) return res;
+    if (res.value === 'no_stream') {
+      const { streamId: scopeId, userId: subjectId } = ending;
+      this.resolve.app.logger.warn(this.def.name, FateWindow.NO_STREAM, {
         scopeId,
         subjectId,
-        mentorId: members.value.mentorId,
-        subjectOutcome: fate.outcome,
-        participantIds: fate.participantIds,
-        moduleOutcome: fate.moduleOutcome,
-        leftBy: fate.leftBy,
-      },
-      this.now(),
-    );
-    if (!created.ok) return created;
-    uow.register(created.value, campaigns);
+      });
+    }
     return ok();
+  }
+
+  /** Событие тем же видом, что у чтения `listStudyEndings`. */
+  private endingOf({ payload }: ReactionEnvelopeOf<Def>): StudyEnding {
+    return 'outcome' in payload
+      ? { kind: 'completed', ...payload }
+      : { kind: 'abandoned', ...payload };
   }
 }

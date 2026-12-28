@@ -55,7 +55,7 @@ export const BotConfigSchema = v.pipe(
     // Годность адреса — `usersSource` сборки: то же правило у скриптов.
     usersUrl: v.optional(v.string()),
 
-    // ══ Полис: адрес сервиса `open-polis`; не задан — память без компаний ══
+    // ══ Полис: адрес сервиса `open-polis`; не задан — примеры в памяти ══
     // Годность адреса — `polisSource` сборки.
     polisUrl: v.optional(v.string()),
 

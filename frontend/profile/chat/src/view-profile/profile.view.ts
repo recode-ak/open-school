@@ -29,7 +29,10 @@ export const ProfileView = ScreenPresenter.of(ProfileScreenDef, {
     }
     text.bold('📅 Регистрация:').text(` ${zone.formatDate(data.createdAt)}`);
     text.line().bold('🏫 Школа:').text(` ${data.schoolName}`);
-    const participation = ParticipationText.lines(data.participation);
+    const participation = ParticipationText.lines(
+      data.participation,
+      data.silentKinds,
+    );
     participation.forEach((line, at) => {
       if (at === 0) text.paragraph();
       else text.line();

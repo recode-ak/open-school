@@ -5,9 +5,13 @@ import { StreamErrors } from '../stream.errors';
 import { StreamEvents } from '../stream.events';
 import { StreamPolicy } from '../stream.policy';
 import { StreamRules } from '../stream.rules';
+import {
+  STREAM_POLIS_CALLS,
+  STREAM_POLIS_REFUSALS,
+} from '../stream-polis.const';
 
 /**
- * Завершение потока: идёт → завершён. Порядок отказов как в legacy: сначала
+ * Завершение потока: идёт → завершён, вместе с его проектом в polis. Порядок отказов как в legacy: сначала
  * студенты без исхода (`studentsSettled`), затем статус потока. Событие
  * `completed` — повод для переименования темы и уведомлений.
  */
@@ -20,11 +24,20 @@ export const CompleteStreamUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StreamPolicy.rules.canManage,
-  rules: [StreamRules.rules.studentsSettled],
+  rules: [
+    StreamRules.rules.noBegunStream,
+    StreamRules.rules.noBegunStudents,
+    StreamRules.rules.studentsSettled,
+  ],
   emits: [StreamEvents.completed],
+  calls: [...STREAM_POLIS_CALLS.complete],
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
+    ...STREAM_POLIS_REFUSALS,
+    StreamErrors.POLIS_SILENT,
+    StreamErrors.POLIS_PENDING,
+    StreamErrors.STUDENTS_BEGUN,
     StreamErrors.NOT_FOUND,
     StreamErrors.STUDENTS_IN_PROGRESS,
     StreamErrors.NOT_ACTIVE,

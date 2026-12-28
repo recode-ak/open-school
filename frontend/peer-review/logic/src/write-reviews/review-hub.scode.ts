@@ -83,27 +83,18 @@ export class ReviewHubScreenCode extends ScreenCode<Screen> {
       offset,
     } = PageWindow.of(listed.value, params.page, size);
 
-    const subjects = await this.subjects(read, shown);
+    const [subjects, rows] = await Promise.all([
+      this.subjects(read, shown),
+      this.rows(read, shown),
+    ]);
     if (!subjects.ok) return subjects;
 
-    const titles = new Map<string, string>();
     const cards: Card[] = [];
-    for (const [index, card] of shown.entries()) {
-      let title = titles.get(card.scopeId);
-      if (title === undefined) {
-        const stream = await read(GetStreamUcDef, { streamId: card.scopeId });
-        if (!stream.ok) return stream;
-        title = stream.value.title;
-        titles.set(card.scopeId, title);
-      }
-      let recipientId: string | undefined;
-      if (card.progress.total === 1) {
-        const view = await read(GetCampaignRecipientsUcDef, {
-          campaignId: card.campaignId,
-        });
-        if (!view.ok) return view;
-        recipientId = view.value.recipients[0]?.userId;
-      }
+    for (const [index, { card, stream, view }] of rows.entries()) {
+      if (!stream.ok) return stream;
+      if (view !== undefined && !view.ok) return view;
+      const { title } = stream.value;
+      const recipientId = view?.value.recipients[0]?.userId;
       const subjectName =
         card.myRole === 'mentor'
           ? subjects.value.nameOf(card.subjectId)
@@ -128,6 +119,31 @@ export class ReviewHubScreenCode extends ScreenCode<Screen> {
       });
     }
     return ok({ page, pages, cards });
+  }
+
+  /**
+   * Чтения карточек страницы — разом: поток, каждый один раз, и адресаты
+   * карточки с единственным адресатом. Порядок — как у карточек.
+   */
+  private rows(
+    read: LoadContext<Screen>['read'],
+    shown: readonly MyCampaignCard[],
+  ) {
+    const streamOf = (streamId: string) => read(GetStreamUcDef, { streamId });
+    const asked = new Map<string, ReturnType<typeof streamOf>>();
+    return Promise.all(
+      shown.map(async (card) => {
+        const asking = asked.get(card.scopeId) ?? streamOf(card.scopeId);
+        asked.set(card.scopeId, asking);
+        const [stream, view] = await Promise.all([
+          asking,
+          card.progress.total === 1
+            ? read(GetCampaignRecipientsUcDef, { campaignId: card.campaignId })
+            : undefined,
+        ]);
+        return { card, stream, view };
+      }),
+    );
   }
 
   /** Субъекты менторских карточек страницы — одним запросом. */

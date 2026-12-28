@@ -4,6 +4,7 @@ import { expectErr, expectOk } from 'dmg-core/testing';
 import { EditStreamUc } from './edit-stream.uc';
 import {
   FUTURE_START,
+  MENTOR_ID,
   makeEnv,
   mentor,
   moderator,
@@ -306,6 +307,44 @@ describe('EditStreamUc — название занято', () => {
 
     const res = await uc().handle(
       { ...base, title: 'поток js-2' },
+      mentor,
+      REQ,
+    );
+
+    expectErr(res, 'STREAM_TITLE_TAKEN');
+    nothingWritten();
+  });
+
+  it('название потока, которого ещё ждёт polis, — тоже занято', async () => {
+    env.streams.seed(
+      state('enrollment'),
+      state('enrollment', {
+        uuid: OTHER_STREAM,
+        title: 'Поток JS-2',
+        begun: { action: 'create', at: T0, calledAt: T0, by: MENTOR_ID },
+      }),
+    );
+
+    const res = await uc().handle(
+      { ...base, title: 'Поток JS-2' },
+      mentor,
+      REQ,
+    );
+
+    expectErr(res, 'STREAM_TITLE_TAKEN');
+  });
+
+  it('название занял новый поток, пока шла правка, — ничего не записано', async () => {
+    env.streams.seed(state('enrollment'));
+    const { marks } = env.streams;
+    env.streams.marks = async () => {
+      const before = await marks();
+      seed('Поток JS-2');
+      return before;
+    };
+
+    const res = await uc().handle(
+      { ...base, title: 'Поток JS-2' },
       mentor,
       REQ,
     );

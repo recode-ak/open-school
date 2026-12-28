@@ -13,6 +13,9 @@ export type OccasionStream = {
   readonly startDate: number;
 };
 
+/** Поток повода, о котором сервис не ответил. */
+export type SilentStream = { readonly silent: true };
+
 /** Отзыв в ленте: адресат из группы UC и сам снимок. */
 export type PlacedReview = {
   readonly recipientId: string;

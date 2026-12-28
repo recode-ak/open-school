@@ -12,7 +12,7 @@
 
 - → Отказывает ошибкой: [Модуль не найден](errors.md#module/MODULE_NOT_FOUND)
 - → Работает с агрегатом: [Модуль](module.md)
-- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
+- ← Вызывает UC: [Создать поток](../stream/createStream.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps)
 
 ## Свойства
 

@@ -1,10 +1,11 @@
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   OpenSchoolUiSetDef,
   ProfileUiModuleDef,
   TaskKindSocketDef,
   TasksUiModuleDef,
 } from '@o-scl/ui';
-import { F } from 'dmg-core';
+import { CoreErrors, F } from 'dmg-core';
 import {
   AppCodeLoaders,
   CodeLoader,
@@ -31,7 +32,7 @@ export const TEST_CASE_KIND = 'test.case';
 const TestCasePlugDef = PlugDef.define({
   name: 'testCase',
   label: 'Условная задача',
-  description: 'Задача условного модуля для тестов кода «Моих задач».',
+  description: 'Задача условного модуля для тестов кода «На мне».',
   socket: TaskKindSocketDef,
   key: TEST_CASE_KIND,
   reads: [],
@@ -52,6 +53,7 @@ const TestCasePlugDef = PlugDef.define({
 
 /**
  * Код условного вклада: ответ — по `refs` задачи. `gone` — «задачи нет»;
+ * `refused` — чтение вклада отказало: `silent` — сервис молчит, `broken` — дефект;
  * `who` и `since` — о ком и с какого момента задача ждёт (нет — поля нет).
  */
 class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
@@ -60,7 +62,15 @@ class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
   }: PlugLoadContext<typeof TestCasePlugDef>): Promise<
     PlugLoaded<typeof TestCasePlugDef> | undefined
   > {
-    const { caseId, who, since, gone } = given.refs;
+    const { caseId, who, since, gone, refused } = given.refs;
+    if (refused !== undefined) {
+      throw ServiceSilent.faultOf(
+        refused === 'silent'
+          ? CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })
+          : CoreErrors.SERVER_INTERNAL.make(),
+        'testCase: отказ чтения',
+      );
+    }
     if (gone !== undefined || caseId === undefined) return undefined;
     return {
       data: { caseId, url: `https://example.org/case/${caseId}` },
@@ -76,7 +86,7 @@ class TestCasePlugCode extends PlugCode<typeof TestCasePlugDef> {
 const TestUiModuleDef = UiModuleDef.define({
   name: 'test',
   label: 'Условный модуль',
-  description: 'Потребитель места «вид задачи» для тестов кода «Моих задач».',
+  description: 'Потребитель места «вид задачи» для тестов кода «На мне».',
   screens: [],
   stories: [],
   plugs: [TestCasePlugDef],
@@ -93,7 +103,7 @@ export class TasksTestSet {
     name: OpenSchoolUiSetDef.name,
     label: 'UI платформы',
     description:
-      'Набор «Моих задач», профиля и условного вклада для тестов кода задач.',
+      'Набор «На мне», профиля и условного вклада для тестов кода задач.',
     app: OpenSchoolUiSetDef.app,
     modules: [TasksUiModuleDef, ProfileUiModuleDef, TestUiModuleDef],
   });

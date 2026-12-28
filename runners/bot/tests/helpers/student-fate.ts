@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { STUDENT_EXAMPLES_FILE } from '@o-scl/assembly/testing';
 import {
   CompleteStudentUcDef,
   DropStudentUcDef,
@@ -84,16 +86,19 @@ export async function dropStudent(
  * Дополнение фикстуры стенда: студент потока «учится» и успел пройти шаг
  * (иначе уход классифицируется как `never_started`, а не «забросил»).
  * Правит временную копию `students.json` стенда, общий мир не меняется
- * (иначе Job бездействия подхватил бы студента во всех стендах). Запись —
- * атомарная (`JsonFile`, D-118): бот стенда читает файл параллельно, и
- * `Bun.write` поверх живого файла давал ему обрезанный JSON (флап
- * `peer-review-write`).
+ * (иначе Job бездействия подхватил бы студента во всех стендах). Вызывают до
+ * первого чтения студентов: участие и исход примеров заносятся в polis при
+ * нём, и правка файла после ничего бы не изменила.
  */
 export async function makeStudentActive(
   app: TestApp,
   studentId: string,
 ): Promise<void> {
-  const file = new JsonFile(`${app.fixtures.dbDir}/streams/students.json`);
+  const { dbDir } = app.fixtures;
+  if (existsSync(`${dbDir}/${STUDENT_EXAMPLES_FILE}`)) {
+    throw new Error('Студенты стенда уже прочитаны: правка опоздала');
+  }
+  const file = new JsonFile(`${dbDir}/streams/students.json`);
   const students = (await file.read()) as Array<Record<string, unknown>>;
   const student = students.find((s) => s.uuid === studentId);
   if (!student) throw new Error(`Нет студента фикстуры ${studentId}`);

@@ -5,6 +5,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
+import { StudentRules } from '../student.rules';
 
 /** Предел длины причины отказа — после обрезки краёв. */
 const DECLINE_REASON_MAX_LENGTH = 500;
@@ -44,6 +45,7 @@ export const DeclineReturnRequestUcDef = UseCaseDef.define({
   callers: ['user'],
   policy: StudentPolicy.rules.canDecideRequest,
   visible: true,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи ушедшего'),
@@ -51,6 +53,7 @@ export const DeclineReturnRequestUcDef = UseCaseDef.define({
   }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
+    StudentErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.RETURN_NOT_PENDING,

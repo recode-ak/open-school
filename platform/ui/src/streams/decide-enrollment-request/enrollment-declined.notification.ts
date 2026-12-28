@@ -21,7 +21,8 @@ const EXAMPLE_PAYLOAD = {
 /**
  * Студент узнаёт, что ментор отклонил его заявку, и видит причину. Причина —
  * ввод человека, берётся из события как есть (до 500 символов). Ссылка ведёт
- * на экран записи: заявку можно подать снова.
+ * на экран записи: заявку можно подать снова. О потоке не ответил сервис —
+ * сообщение без названия.
  */
 export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
   name: 'enrollmentDeclined',
@@ -32,7 +33,7 @@ export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef],
   data: v.object({
-    streamTitle: StreamTitle,
+    streamTitle: v.optional(StreamTitle),
     reason: v.pipe(
       v.string(),
       v.description('Причина отказа, как её ввёл ментор'),
@@ -68,6 +69,13 @@ export const EnrollmentDeclinedNotificationDef = NotificationDef.define({
         streamTitle: ENROLLMENT_REQUEST_EXAMPLE.streamTitle,
         reason: MARKDOWN_DECLINE_REASON,
       },
+    },
+    noTitle: {
+      label: 'Без названия потока',
+      description:
+        'Сервис о потоке не ответил: сообщение уходит без названия, причина и ссылка на месте.',
+      payload: EXAMPLE_PAYLOAD,
+      data: { reason: ENROLLMENT_REQUEST_EXAMPLE.reason },
     },
   },
 });

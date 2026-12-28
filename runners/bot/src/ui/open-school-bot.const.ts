@@ -18,7 +18,7 @@ export const OPEN_SCHOOL_CHANNELS: readonly UiChannelSpec[] = [
  * (`TelegramUpdates`, TG-05). Граф показывает «/start → меню» этой сборки.
  * Ссылки `t.me/<бот>?start=<ключ>`: `courses` — каталог, `newStream` —
  * мастер нового потока, `study` — хаб «Моя учёба»; команда `/study` открывает
- * тот же хаб без ссылки, команда `/tasks` — «Мои задачи», команда
+ * тот же хаб без ссылки, команда `/tasks` — «На мне», команда
  * `/agent` — разговор с агентом, вопрос можно дописать к ней. Точки `menu` —
  * команды `/start`, `/study`, `/tasks` и `/agent` в меню команд бота
  * (`OpenSchoolBot.publishMenu`).

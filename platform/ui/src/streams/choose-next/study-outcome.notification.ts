@@ -26,7 +26,8 @@ const EXAMPLE_PAYLOAD = {
  * поздравление «Курс пройден» вместо приглашения решить, что дальше. Строка
  * об отзыве ментора — без обещания: ментор может написать, пока открыто окно
  * отзывов (`reviewWindowDays`). Ссылка ведёт в «Что дальше?» потока из
- * события: там выбор читает живое состояние.
+ * события: там выбор читает живое состояние. О потоке не ответил сервис —
+ * сообщение без названия.
  */
 export const StudyOutcomeNotificationDef = NotificationDef.define({
   name: 'studyOutcome',
@@ -37,7 +38,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [GetStreamUcDef, GetModulePlaceUcDef],
   data: v.object({
-    streamTitle: StreamTitle,
+    streamTitle: v.optional(StreamTitle),
     outcome: F.picklist(
       ['advanced', 'not_advanced', 'unfinished'],
       'Итог по модулю на момент события',
@@ -119,6 +120,20 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
         outcome: 'unfinished',
         reviewWindowDays: 7,
       },
+    },
+    noTitle: {
+      label: 'Без названия потока',
+      description:
+        'Сервис о потоке не ответил: сообщение уходит без названия, ссылка ведёт в этот поток.',
+      payload: EXAMPLE_PAYLOAD,
+      data: { outcome: 'advanced', reviewWindowDays: 7 },
+    },
+    noTitleLastModule: {
+      label: 'Курс пройден, без названия потока',
+      description:
+        'Сервис о потоке не ответил, модуль последний в курсе: поздравление без названия.',
+      payload: EXAMPLE_PAYLOAD,
+      data: { outcome: 'advanced', reviewWindowDays: 7, isLastModule: true },
     },
   },
 });

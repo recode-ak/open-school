@@ -47,7 +47,6 @@ import { SyncStartDueTaskEr } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJob } from './stream/job/announce-topic-removals.job';
 import { NoticeStreamStartsJob } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJob } from './stream/job/remove-stream-topics.job';
-import { SyncStreamPolisesJob } from './stream/job/sync-stream-polises.job';
 import { SyncStreamTasksJob } from './stream/job/sync-stream-tasks.job';
 import type { StreamRepo } from './stream/stream.repo';
 import { ActivateStreamUc } from './stream/uc/activate-stream.uc';
@@ -88,6 +87,7 @@ import { OpenOutcomeDueTaskEr } from './student/er/open-outcome-due-task.er';
 import { OpenReturnRequestTaskEr } from './student/er/open-return-request-task.er';
 import { OpenStudentIdleTaskEr } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskEr } from './student/er/open-study-stalled-task.er';
+import { FinishPolisStepsJob } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
 import { SessionSweepJob } from './student/job/session-sweep.job';
 import { SyncStudentTasksJob } from './student/job/sync-student-tasks.job';
@@ -117,6 +117,7 @@ import { ListCaseWaitersUc } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
+import { ListStudyEndingsUc } from './student/uc/list-study-endings.uc';
 import { ListTopicChoiceExclusionsUc } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
 import { RequestReturnUc } from './student/uc/request-return.uc';
@@ -167,8 +168,8 @@ export type StreamDeps = ModuleDeps & {
   readonly groupReviews: GroupReviewRepo;
   readonly streamNumerators: StreamNumeratorRepo;
   readonly streamNumberBase: number;
-  /** Где в polis живут потоки школы; нет — с polis школа не сверяется. */
-  readonly polis?: SchoolPolis | undefined;
+  /** Где в polis живут потоки школы. */
+  readonly polis: SchoolPolis;
   readonly topics: StreamTopicsPort;
   readonly groupSetups: GroupSetupRepo;
   readonly groupSetup: GroupSetupPort;
@@ -228,6 +229,7 @@ export const streamMap = {
     takePause: TakePauseUc,
     acceptGroupLeave: AcceptGroupLeaveUc,
     listGroupExclusions: ListGroupExclusionsUc,
+    listStudyEndings: ListStudyEndingsUc,
     listTopicChoiceExclusions: ListTopicChoiceExclusionsUc,
     setNextPreference: SetNextPreferenceUc,
     startSession: StartSessionUc,
@@ -285,6 +287,7 @@ export const streamMap = {
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,
+    finishPolisSteps: FinishPolisStepsJob,
     inactivitySweep: InactivitySweepJob,
     announceTopicRemovals: AnnounceTopicRemovalsJob,
     noticeLingeringRequests: NoticeLingeringRequestsJob,
@@ -293,7 +296,6 @@ export const streamMap = {
     requestGroupReview: RequestGroupReviewJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
-    syncStreamPolises: SyncStreamPolisesJob,
     syncStreamTasks: SyncStreamTasksJob,
     syncStudentTasks: SyncStudentTasksJob,
   },

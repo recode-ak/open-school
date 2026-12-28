@@ -3,6 +3,7 @@ import {
   GetStreamUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
+import { Silence } from '@o-scl/fe-app';
 import {
   StreamCardScreenDef,
   StreamEditScreenDef,
@@ -36,7 +37,8 @@ const stay = ({ params }: Params): Transition =>
 
 /**
  * Код правки потока (D-72, D-57): поля, права и версия — из ответа
- * `GetStreamUcDef`, слово — отдельный query у того, кто вправе править; версия
+ * `GetStreamUcDef`, слово — отдельный query у того, кто вправе править (молчит сервис — отказ,
+ * прочий отказ — форма без слова); версия
  * потока едет в UC. Три формы: «Описание», «Дата старта» (только в наборе) и
  * «Кодовое слово» (в наборе и пока поток идёт); недоступная — отключена с
  * причиной. «Срок без занятий» — переход на экран срока, доступность — как у
@@ -146,6 +148,7 @@ export class StreamEditScreenCode extends ScreenCode<Edit, StreamsSubject> {
     const key = canEdit
       ? await read(GetStreamEnrollmentKeyUcDef, { streamId: params.streamId })
       : undefined;
+    if (key?.ok === false && Silence.is(key.error)) return key;
     const enrollmentKey = key?.ok ? key.value.enrollmentKey : undefined;
     return ok({
       title: value.title,

@@ -65,36 +65,10 @@ export type StreamPolisStep =
   | Step<'completeProject', InputOf<typeof CompleteProjectUcDef>>;
 
 /**
- * Расхождение, которое сверка сама не закрывает:
- * - `no_number`, `same_number` — у потока нет номера или он повторён;
- * - `past_stream`, `past_period`, `past_outcome` — случилось до того, как школа
- *   стала помнить периоды и авторов: пишет команда переноса;
- * - `foreign_participant`, `foreign_period`, `foreign_outcome` — есть в polis,
- *   нет в школе;
- * - `gone_in_polis` — в школе учится, в polis участие закончено, или закончено
- *   позже, чем человек вернулся в школе;
- * - `became_member` — в polis принят в члены, участником его не завести;
- * - `closed_in_polis` — полис или проект закрыт, а поток в школе не завершён.
+ * Действие с потоком в polis. Записан решающий шаг — действие состоялось: шаги
+ * после него досылают, а не отменяют.
  */
-export type StreamPolisGap = {
-  readonly kind:
-    | 'no_number'
-    | 'same_number'
-    | 'past_stream'
-    | 'past_period'
-    | 'past_outcome'
-    | 'foreign_participant'
-    | 'foreign_period'
-    | 'foreign_outcome'
-    | 'gone_in_polis'
-    | 'became_member'
-    | 'closed_in_polis';
-  /** О ком речь; нет — о потоке целиком. */
-  readonly userId?: string;
-};
-
-/** Чем поток школы отличается от своего полиса. */
-export type StreamPolisDiff = {
+export type StreamPolisPlan = {
   readonly steps: readonly StreamPolisStep[];
-  readonly gaps: readonly StreamPolisGap[];
+  readonly decisive: StreamPolisStep['name'];
 };

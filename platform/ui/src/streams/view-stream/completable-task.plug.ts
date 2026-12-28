@@ -14,7 +14,7 @@ import { STREAM_COMPLETE_CONFIRM } from '../shared/stream-complete-data';
 import { StreamCardScreenDef } from './stream-card.screen';
 
 /**
- * Вклад потоков в «Мои задачи» (место «вид задачи», ключ — вид задачи ментора
+ * Вклад потоков в «На мне» (место «вид задачи», ключ — вид задачи ментора
  * «можно завершить»): поток идёт, никто больше не учится и заявок без
  * решения нет. Читает поток (`getStream` — право завершить и «кто мешает»,
  * D-72) и состав (`getStreamMembers` — сколько студентов было). Сведения —
@@ -27,7 +27,7 @@ export const CompletableTaskPlugDef = PlugDef.define({
   name: 'completableTask',
   label: 'Поток можно завершить',
   description:
-    'Задача «Моих задач»: в идущем потоке никто больше не учится и заявок без решения нет — ментору завершить поток прямо из задачи или перейти к карточке потока.',
+    'Задача «На мне»: в идущем потоке никто больше не учится и заявок без решения нет — ментору завершить поток прямо из задачи или перейти к карточке потока.',
   socket: TaskKindSocketDef,
   key: STREAM_TASK_KINDS.completable,
   reads: [GetStreamUcDef, GetStreamMembersUcDef],

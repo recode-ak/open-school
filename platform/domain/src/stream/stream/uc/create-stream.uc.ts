@@ -1,5 +1,6 @@
 import {
   GetModuleSnapshotUcDef,
+  GetModuleTitleUcDef,
   ModuleErrors,
 } from '@o-scl/domain/course/contract';
 import { UseCaseDef } from 'dmg-core';
@@ -11,6 +12,10 @@ import { StreamEvents } from '../stream.events';
 import { StreamPolicy } from '../stream.policy';
 import { StreamRules } from '../stream.rules';
 import { StreamState } from '../stream.state';
+import {
+  STREAM_POLIS_CALLS,
+  STREAM_POLIS_REFUSALS,
+} from '../stream-polis.const';
 
 const { entries } = StreamState;
 
@@ -20,7 +25,7 @@ const { entries } = StreamState;
  * у модуля курсов в момент создания (`getModuleSnapshot`). Старт — момент
  * UTC: дату и время по зоне школы переводит экран. Номер потока
  * школа выдаёт сама — во входе его нет; UC расходует следующий номер школы,
- * но в название его не подставляет, в потоке номер не хранится.
+ * но в название его не подставляет: номером назван полис потока.
  */
 export const CreateStreamUcDef = UseCaseDef.define({
   name: 'createStream',
@@ -33,7 +38,11 @@ export const CreateStreamUcDef = UseCaseDef.define({
   visible: true,
   policy: StreamPolicy.rules.canCreate,
   rules: [StreamRules.rules.startNotInPast, StreamRules.rules.titleFree],
-  calls: [GetModuleSnapshotUcDef],
+  calls: [
+    GetModuleSnapshotUcDef,
+    GetModuleTitleUcDef,
+    ...STREAM_POLIS_CALLS.create,
+  ],
   input: v.object({
     title: entries.title,
     description: entries.description,
@@ -52,6 +61,9 @@ export const CreateStreamUcDef = UseCaseDef.define({
     ModuleErrors.NOT_FOUND,
     StreamErrors.START_IN_PAST,
     StreamErrors.TITLE_TAKEN,
+    StreamErrors.NOT_ORGANIZER,
+    StreamErrors.POLIS_SILENT,
+    ...STREAM_POLIS_REFUSALS,
   ],
   emits: [StreamEvents.created],
 });

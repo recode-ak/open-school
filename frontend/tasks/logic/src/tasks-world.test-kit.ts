@@ -6,7 +6,7 @@ import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { TasksTestSet, TEST_CASE_KIND } from './tasks-test-set.test-kit';
 
-// Мир тестов кода «Моих задач»: что отвечают `listMyTasks`, `getUsersByIds`
+// Мир тестов кода «На мне»: что отвечают `listMyTasks`, `getUsersByIds`
 // (человек с ником) и `listClosedChannels` (закрытые лички — отдельно от людей).
 // Задачи мир отдаёт в том порядке, в каком их отдаёт домен (давние первыми),
 // страницу сужает так же, как домен (`MyTasksDqs`: за краем — последняя,
@@ -58,6 +58,8 @@ export type CaseSeed = {
   readonly since?: number;
   /** Задача у владельца уже не ждёт — вклад отвечает «задачи нет». */
   readonly gone?: true;
+  /** Чтение вклада отказало: сервис молчит или дефект. */
+  readonly refused?: 'silent' | 'broken';
 };
 
 const T0 = Date.UTC(2026, 7, 26, 10);
@@ -91,6 +93,7 @@ export const caseTask = (n: number, seed: CaseSeed = {}): TaskSeed => {
       ...(seed.who === undefined ? {} : { who: seed.who.userId }),
       ...(seed.since === undefined ? {} : { since: String(seed.since) }),
       ...(seed.gone === undefined ? {} : { gone: 'yes' }),
+      ...(seed.refused === undefined ? {} : { refused: seed.refused }),
     },
     openedAt: OPENED_AT,
   };
@@ -133,7 +136,7 @@ export class TasksWorld {
     return this;
   }
 
-  /** Набор «Моих задач» с кодом на часах `now` и мир, отвечающий на UC. */
+  /** Набор «На мне» с кодом на часах `now` и мир, отвечающий на UC. */
   kit(now: () => number = () => NOW): RuntimeKit {
     const kit = new RuntimeKit(TasksTestSet.codes(now));
     kit.ucs.answer(ListMyTasksUcDef, (call) => this.page(call));

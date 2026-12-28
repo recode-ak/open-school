@@ -44,7 +44,6 @@ import { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
 import { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
-import { SyncStreamPolisesJobDef } from './stream/job/sync-stream-polises.job';
 import { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 import { StreamArDef } from './stream/stream.ar';
 import { ActivateStreamUcDef } from './stream/uc/activate-stream.uc';
@@ -85,6 +84,7 @@ import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 import { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
 import { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
+import { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
 import { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
@@ -114,6 +114,7 @@ import { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+import { ListStudyEndingsUcDef } from './student/uc/list-study-endings.uc';
 import { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 import { RequestReturnUcDef } from './student/uc/request-return.uc';
@@ -195,6 +196,7 @@ export const StreamModuleDef = ModuleDef.define({
     TakePauseUcDef,
     AcceptGroupLeaveUcDef,
     ListGroupExclusionsUcDef,
+    ListStudyEndingsUcDef,
     ListTopicChoiceExclusionsUcDef,
     ListOwnStudentsUcDef,
     GetUserStudyUcDef,
@@ -252,6 +254,7 @@ export const StreamModuleDef = ModuleDef.define({
   jobs: [
     AnnounceTopicRemovalsJobDef,
     CheckStudentGroupJobDef,
+    FinishPolisStepsJobDef,
     InactivitySweepJobDef,
     NoticeLingeringRequestsJobDef,
     NoticeStreamStartsJobDef,
@@ -260,7 +263,6 @@ export const StreamModuleDef = ModuleDef.define({
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
     SyncStreamTasksJobDef,
-    SyncStreamPolisesJobDef,
     SyncStudentTasksJobDef,
   ],
 });

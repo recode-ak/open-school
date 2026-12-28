@@ -4,6 +4,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
+import { ServiceSilent, Silence } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   START_DUE_TEXTS,
@@ -23,17 +24,17 @@ import * as v from 'valibot';
 type Plug = typeof StartDueTaskPlugDef;
 
 /**
- * Код задачи ментора «пора запустить» в «Моих задачах»: `refs` задачи — по
+ * Код задачи ментора «пора запустить» в «На мне»: `refs` задачи — по
  * схеме вида; поток — одно чтение `getStream`: вправе запустить
  * (`canActivate`) и пора (`startDue`) — показ, иначе задачи нет (ветвления по
  * статусу нет, D-72); отказ «потока нет», «не этому» или «гость» — задачи нет,
  * прочий отказ — бросок: экран задач отказывает целиком. Число записанных —
  * «живые» записи `getStreamMembers`; их отказ — карточка без строки
  * «👥 Записано», пояснение и итог — как при записанных (сведения рядом с
- * задачей, D-OS-19 п. 3). День и время старта — по зоне школы из сборки: так же на
- * экране и в «Новой задаче», у которой контекста человека нет. «⏳ Ждёт» — со
- * дня старта, «о ком» нет. «🚀 Запустить» — `activateStream` по потоку,
- * «📋 К потоку» — карточка потока.
+ * задачей, D-OS-19 п. 3), молчит сервис — бросок. День и время старта — по зоне
+ * школы из сборки: так же на экране и в «Новой задаче», у которой контекста
+ * человека нет. «⏳ Ждёт» — со дня старта, «о ком» нет. «🚀 Запустить» —
+ * `activateStream` по потоку, «📋 К потоку» — карточка потока.
  *
  * @see ./start-due-task.pcode.test.ts
  */
@@ -71,7 +72,10 @@ export class StartDueTaskPlugCode extends PlugCode<Plug> {
     if (!stream.ok) {
       const { code } = stream.error;
       if (StartDueTaskPlugCode.NO_CASE.includes(code)) return undefined;
-      throw new Error(`startDueTask: отказ чтения потока ${code}`);
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'startDueTask: отказ чтения потока',
+      );
     }
     const { title, startDate, canActivate, startDue } = stream.value;
     if (!canActivate || startDue === undefined) return undefined;
@@ -98,14 +102,20 @@ export class StartDueTaskPlugCode extends PlugCode<Plug> {
   /**
    * Сколько записано сейчас — «живые» записи `getStreamMembers`; отказ
    * чтения — `undefined`: сведения рядом с задачей, их отказ не «задачи нет» и не
-   * дефект (D-OS-19 п. 3).
+   * дефект (D-OS-19 п. 3). Сервис молчит — бросок, как у чтения потока.
    */
   private static async enrolledOf(
     read: PlugLoadContext<Plug>['read'],
     streamId: string,
   ): Promise<number | undefined> {
     const members = await read(GetStreamMembersUcDef, { streamId });
-    if (!members.ok) return undefined;
+    if (!members.ok) {
+      if (!Silence.is(members.error)) return undefined;
+      throw ServiceSilent.faultOf(
+        members.error,
+        'startDueTask: отказ чтения состава',
+      );
+    }
     return (members.value?.students ?? []).filter(
       (student) => student.inProgress,
     ).length;

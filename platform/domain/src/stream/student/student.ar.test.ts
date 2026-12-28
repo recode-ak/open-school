@@ -559,6 +559,36 @@ describe('StudentAr.complete — момент завершения', () => {
     expect(ar.snapshot().completedAt).toBe(T1);
   });
 
+  it('первая постановка: конец учёбы — её момент, отдельно он не записан', () => {
+    const ar = restore('active');
+
+    expectOk(ar.complete('advanced', MODULE, MENTOR, T1));
+
+    expect(ar.snapshot().firstOutcomeAt).toBeUndefined();
+    expect(ar.hasEndedSince(T1 - 1)).toBe(true);
+    expect(ar.hasEndedSince(T1)).toBe(false);
+  });
+
+  it('исход сменили дважды: конец учёбы — первая постановка', () => {
+    const ar = restore('unfinished', { completedAt: T0 });
+
+    expectOk(ar.complete('not_advanced', MODULE, MENTOR, T1));
+    expectOk(ar.complete('advanced', MODULE, MENTOR, T1 + 1));
+
+    expect(ar.snapshot().firstOutcomeAt).toBe(T0);
+    expect(ar.graduatedAt()).toBe(T1 + 1);
+    expect(ar.hasEndedSince(T0 - 1)).toBe(true);
+    expect(ar.hasEndedSince(T0)).toBe(false);
+  });
+
+  it('сменили исход прежней записи без completedAt: конец учёбы — прежний updatedAt', () => {
+    const ar = restore('unfinished', { updatedAt: T0 });
+
+    expectOk(ar.complete('advanced', MODULE, MENTOR, T1));
+
+    expect(ar.snapshot().firstOutcomeAt).toBe(T0);
+  });
+
   it('выбор «что дальше» не трогает completedAt и решение организатора', () => {
     const ar = restore('advanced', {
       completedAt: T0,
@@ -1432,54 +1462,6 @@ describe('StudentAr — простой: обход', () => {
       expect(ar.snapshot()).toEqual(stored(status, { notices }));
     },
   );
-});
-
-describe('StudentAr.stalledSweep — «Учёба стоит» на ближайшем обходе', () => {
-  // Момент чтения — 21:00 UTC, обход — 04:00 UTC следующего дня (+7 ч;
-  // 09:00 школы).
-  const AT = Date.UTC(2026, 5, 9, 21);
-  const SWEEP = AT + 7 * 3_600_000;
-  const HOUR_MS = 3_600_000;
-  const studentMark = [
-    { kind: 'inactivity_warn_student' as const, sentAt: AT - DAY },
-  ];
-  /** Учёба стоит с шага, выданного за `silent` мс до `AT`. */
-  const silent = (ms: number, extra: Partial<StudentState> = {}) =>
-    restore('active', { steps: [issued(STEP_1, AT - ms)], ...extra });
-
-  it('Д-С1: 6 дней молчит, отметки нет — обход в 04:00 UTC, 6 дней', () => {
-    const silentSix = 6 * DAY - 7 * HOUR_MS;
-    expect(silent(silentSix).stalledSweep(AT, LEARNING)).toEqual({
-      sweepAt: SWEEP,
-      days: 6,
-    });
-  });
-
-  it('Д-С2: отметка студенту уже есть — задачи не будет', () => {
-    const ar = silent(6 * DAY, { notices: studentMark });
-    expect(ar.stalledSweep(AT, LEARNING)).toBeUndefined();
-  });
-
-  it('Д-С3: 2 дня 18 часов в момент чтения — к обходу 3 дня: задача откроется', () => {
-    const silentMs = 2 * DAY + 18 * HOUR_MS;
-    expect(silent(silentMs).stalledSweep(AT, LEARNING)).toEqual({
-      sweepAt: SWEEP,
-      days: 3,
-    });
-  });
-
-  it('Д-С4: 7 дней, отметка студенту есть, ментору нет — обход пойдёт к ментору, не «Учёба стоит»', () => {
-    const ar = silent(7 * DAY, { notices: studentMark });
-    expect(ar.needsInactivityNotice(SWEEP, LEARNING)).toBe(true);
-    expect(ar.stalledSweep(AT, LEARNING)).toBeUndefined();
-  });
-
-  it('Д-С5: пауза идёт и в обход — задачи нет', () => {
-    const pauses = [{ takenAt: AT - DAY, until: AT + 3 * DAY, extensions: 0 }];
-    expect(silent(6 * DAY, { pauses }).stalledSweep(AT, LEARNING)).toBe(
-      undefined,
-    );
-  });
 });
 
 describe('StudentAr — простой: ждут ли задачи (stalledCase, idleCase)', () => {

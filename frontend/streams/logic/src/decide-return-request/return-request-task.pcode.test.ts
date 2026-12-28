@@ -10,6 +10,7 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { TaskCaseHost, userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
@@ -34,7 +35,7 @@ import {
 } from '../streams-world.test-kit';
 import { ReturnRequestTaskPlugCode } from './return-request-task.pcode';
 
-// Просьба ушедшего вернуться в «Моих задачах» (вклад потоков в место «вид
+// Просьба ушедшего вернуться в «На мне» (вклад потоков в место «вид
 // задачи»): показ — просьба в списке ждущих потока (`listEnrollmentRequests`
 // — чтение ментора: день ухода и прошлый отказ), название потока
 // (`getStream`), имя одним `getUsersByIds`, как ушёл и прогресс —
@@ -191,7 +192,7 @@ const act = (
     ...extra,
   });
 
-describe('просьба вернуться в «Моих задачах» — показ', () => {
+describe('просьба вернуться в «На мне» — показ', () => {
   test('перестал учиться: имя, поток, уход по зоне места, прогресс; «Принять» и «Отклонить»; о ком и с какого момента — просьба', async () => {
     const kit = kitOf();
 
@@ -377,9 +378,25 @@ describe('просьба вернуться в «Моих задачах» — �
     expect(screen.view().status).toBe('refused');
     expect(faultsOf(kit)).toEqual([fault]);
   });
+
+  test.each([
+    ListEnrollmentRequestsUcDef,
+    GetStreamUcDef,
+    GetStudentProgressUcDef,
+  ])('polis молчит, читая $name, — ServiceSilent с его отказом', async (uc) => {
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(uc, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 });
 
-describe('просьба вернуться в «Моих задачах» — решения', () => {
+describe('просьба вернуться в «На мне» — решения', () => {
   test('«Принять» — сначала подтверждение (то же, что у экрана просьбы), UC не вызван', async () => {
     const kit = kitOf();
     const screen = await open(kit);

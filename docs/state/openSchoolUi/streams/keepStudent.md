@@ -11,7 +11,7 @@
 ## Вход
 
 - Старт: [⏰ Напомнить позже](keepTerm.md)
-- Вариант [⏰ Напомнить позже](index.md#studentIdleTask/keep) на экране [📋 Мои задачи](../tasks/myTasks.md) → [⏰ Напомнить позже](keepTerm.md)
+- Вариант [⏰ Напомнить позже](index.md#studentIdleTask/keep) на экране [📋 На мне](../tasks/myTasks.md) → [⏰ Напомнить позже](keepTerm.md)
 
 ## Связи
 
@@ -27,5 +27,5 @@
 ### `outcomes`
 
 ```json
-[{"name":"kept","label":"Напоминание выбрано","description":"Ментор выбрал срок напоминания или «не напоминать»: возврат к «Моим задачам» с заметкой итога и датой записи.","exits":[{"screen":"openSchoolUi/streams/keepTerm","exit":"keptUntil"},{"screen":"openSchoolUi/streams/keepTerm","exit":"keptQuiet"}],"after":"back"}]
+[{"name":"kept","label":"Напоминание выбрано","description":"Ментор выбрал срок напоминания или «не напоминать»: возврат на экран «На мне» с заметкой итога и датой записи.","exits":[{"screen":"openSchoolUi/streams/keepTerm","exit":"keptUntil"},{"screen":"openSchoolUi/streams/keepTerm","exit":"keptQuiet"}],"after":"back"}]
 ```

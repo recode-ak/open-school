@@ -52,7 +52,12 @@ const users = usersSource(
 );
 // Негодный POLIS_URL — отказ тоже до записи.
 const openPolis = polisSource(config.polisUrl);
-await new DataDirGuard(config.dbDir, config.mode, users).ensureReady();
+await new DataDirGuard(
+  config.dbDir,
+  config.mode,
+  users,
+  openPolis,
+).ensureReady();
 
 // ══ Инициализация логгера ══
 const consoleLogger = new ConsoleLogger();

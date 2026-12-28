@@ -4,7 +4,7 @@ import {
   StreamTaskRefs,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { Visible } from '@o-scl/fe-app';
+import { ServiceSilent, Visible } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   PauseTermScreenDef,
@@ -28,7 +28,7 @@ type Data = PlugDataOf<Plug>;
 type Idle = OutputOf<typeof GetStudentIdleUcDef>;
 
 /**
- * Код задачи студента «Учёба стоит» в «Моих задачах»: `refs` задачи — по
+ * Код задачи студента «Учёба стоит» в «На мне»: `refs` задачи — по
  * схеме вида; простой своей записи — одно чтение с политикой
  * (`getStudentIdle`): ждёт студента (`stalled`) — показ; не ждёт, отказ
  * `ACCESS_DENIED` (задача не этому исполнителю), `UNAUTHORIZED` (гость) или
@@ -93,14 +93,18 @@ export class StudyStalledTaskPlugCode extends PlugCode<Plug> {
     if (!answer.ok) {
       const { code } = answer.error;
       if (StudyStalledTaskPlugCode.NO_CASE.includes(code)) return undefined;
-      throw new Error(`studyStalledTask: отказ чтения простоя ${code}`);
+      throw ServiceSilent.faultOf(
+        answer.error,
+        'studyStalledTask: отказ чтения простоя',
+      );
     }
     const idle = answer.value;
     if (!idle.stalled) return undefined;
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) {
-      throw new Error(
-        `studyStalledTask: отказ чтения потока ${stream.error.code}`,
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'studyStalledTask: отказ чтения потока',
       );
     }
     const { next, lapse, pause } = idle;

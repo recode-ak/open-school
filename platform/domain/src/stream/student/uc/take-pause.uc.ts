@@ -6,6 +6,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
+import { StudentRules } from '../student.rules';
 
 /**
  * «Взять паузу»: паузу берёт только сам студент (`canPause`). Одна операция
@@ -26,6 +27,7 @@ export const TakePauseUcDef = UseCaseDef.define({
   visible: true,
   callers: ['user'],
   policy: StudentPolicy.rules.canPause,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи студента'),
@@ -69,6 +71,7 @@ export const TakePauseUcDef = UseCaseDef.define({
     ),
   }),
   errors: [
+    StudentErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.NOT_STUDYING,

@@ -8,8 +8,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { testUuid, useTempDir } from 'dmg-core/testing';
-import type { LapseScriptIo } from './lapse.types';
-import { memoryIo } from './lapse-data.test-kit';
+import { memoryIo } from './script-io.test-kit';
+import type { ScriptIo } from './script-io.types';
 import { UsersMoveScript } from './users-move';
 import {
   DONE,
@@ -58,7 +58,7 @@ const contents = () => dir.contents();
 const run = (
   args: readonly string[] = [],
   answers: string[] = [],
-  io: Partial<LapseScriptIo> = {},
+  io: Partial<ScriptIo> = {},
 ) => dir.run(['members', ...args], answers, io);
 
 const skip = (...people: number[]) => people.flatMap((n) => ['--skip', id(n)]);

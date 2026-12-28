@@ -3,7 +3,7 @@ import {
   GetStudentInStreamUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { CardGuard, Visible } from '@o-scl/fe-app';
+import { CardGuard, Silence, Visible } from '@o-scl/fe-app';
 import {
   ReturnRequestConfirmScreenDef,
   ReturnRequestSentScreenDef,
@@ -47,7 +47,7 @@ const refused = (
  * Код подтверждения просьбы вернуться: своя запись — `GetStudentInStreamUcDef`
  * (как у карточки), поток — `GetStreamUcDef`. id записи в данных — только у
  * ушедшей без ждущей просьбы в идущем потоке (отказ чтения потока — тоже:
- * проверит домен); иначе — состояние для строки: запись учится, просьба
+ * проверит домен; молчит сервис — отказ экрана); иначе — состояние для строки: запись учится, просьба
  * ждёт (дата), поток закрыт (как ушёл — `ReturnLeft`), прочее — пусто.
  * Отказы гонки — заметкой текстом отказа домена, экран перечитан (SC-4 п. 5).
  *
@@ -91,8 +91,10 @@ export class ReturnRequestConfirmScreenCode extends ScreenCode<Confirm> {
     if (student?.outcome.category !== 'abandoned') return ok({});
     const pendingAt = own.value.returnRequest?.pendingAt;
     if (pendingAt !== undefined) return ok({ pendingAt });
-    // Отказ чтения потока — кнопка есть: идёт ли поток, проверит домен.
     const stream = await read(GetStreamUcDef, { streamId: params.streamId });
+    // Сервис молчит — не дойдёт и просьба. Прочий отказ — кнопка есть: идёт ли
+    // поток, проверит домен.
+    if (!stream.ok && Silence.is(stream.error)) return stream;
     const closed =
       stream.ok && !stream.value.isEnrolling && !stream.value.acceptsEntry;
     return ok(

@@ -16,7 +16,7 @@ export { TaskEvents } from './task/task.events';
 export { TaskKind, TaskOutcome } from './task/task.state';
 /** Кто: модули-владельцы задач — их реакции «закрыть» (`who-calls closeTasks`). Зачем: задача ушла у всех исполнителей. */
 export { CloseTasksUcDef } from './task/uc/close-tasks.uc';
-/** Кто: экраны «Мои задачи» и главное меню бота. Зачем: задачи, которые ждут меня, по одному. */
+/** Кто: экраны «На мне» и главное меню бота. Зачем: задачи, которые ждут меня, по одному. */
 export {
   ListMyTasksUcDef,
   type MyTasksPage,
@@ -27,9 +27,3 @@ export { OpenTasksUcDef } from './task/uc/open-tasks.uc';
 export { SyncTasksUcDef } from './task/uc/sync-tasks.uc';
 /** Кто: сборка приложения и `dependsOn` других модулей. Зачем: паспорт модуля. */
 export { TaskModuleDef } from './task.module';
-/**
- * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: что уйдёт в
- * первые 09:00). Зачем: то же правило сводки и паузы, что у задания
- * `remindTasks`, без второй копии.
- */
-export { TaskReminders } from './task-reminders.dcs';

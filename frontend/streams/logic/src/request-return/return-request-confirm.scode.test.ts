@@ -6,6 +6,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReturnRequestConfirmScreenDef } from '@o-scl/ui';
+import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   RETURN_AT,
@@ -121,6 +122,19 @@ describe('подтверждение просьбы вернуться — да�
     const screen = await open(kit);
 
     expect(screen.view().data).toEqual({ studentId: STUDENT_RECORD });
+  });
+
+  test('polis молчит о потоке — отказ: просьба всё равно не дойдёт', async () => {
+    const kit = running().withLeftRecord(STREAM, 'self').kit();
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect((await open(kit)).view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
   });
 });
 

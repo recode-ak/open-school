@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  GetStudentProgressUcDef,
   ReinstateStudentUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReturnRequestScreenDef } from '@o-scl/ui';
+import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -176,6 +178,32 @@ describe('экран просьбы вернуться — данные', () => 
     const screen = await open(seeded.kit());
 
     expect(screen.view().status).toBe('refused');
+  });
+
+  test('polis молчит о прогрессе — отказ, а не «ушёл» без подробностей', async () => {
+    const kit = world().kit();
+    kit.ucs.answer(
+      GetStudentProgressUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect((await open(kit)).view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
+
+  test('прочий отказ прогресса — экран без него, уход нейтрально', async () => {
+    const kit = world().kit();
+    kit.ucs.answer(
+      GetStudentProgressUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const { data } = (await open(kit)).view();
+
+    expect(data).toMatchObject({ left: { how: 'other' }, pending: true });
+    expect(data).not.toHaveProperty('progress');
   });
 });
 

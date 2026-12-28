@@ -1,6 +1,6 @@
 <!-- dmg-core docs gen — не править -->
 
-# Мои задачи
+# На мне
 
 Вид: UC (`useCase`) · id: `open-school/task/listMyTasks` · открыт человеку
 
@@ -12,7 +12,7 @@
 
 - → Работает с агрегатом: [Задача](task.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [Главное меню](../../openSchoolUi/home/homeMenu.md), [📋 Мои задачи](../../openSchoolUi/tasks/myTasks.md)
+- ← Читает UC: [Главное меню](../../openSchoolUi/home/homeMenu.md), [📋 На мне](../../openSchoolUi/tasks/myTasks.md)
 
 ## Свойства
 

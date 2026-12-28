@@ -17,7 +17,7 @@
 - Действие [▶️ Продолжить занятие](studyHub.md#resumeSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)
 - Действие [↩️ Вернуть занятие](studyHub.md#returnSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)
 - Действие [▶️ Начать занятие](studyHub.md#startSession) на экране [🎓 Моя учёба](studyHub.md) → [Шаг занятия](studyStep.md)
-- Вариант [▶️ К учёбе](index.md#studyStalledTask/study) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Шаг занятия](studyStep.md)
+- Вариант [▶️ К учёбе](index.md#studyStalledTask/study) на экране [📋 На мне](../tasks/myTasks.md) → [Шаг занятия](studyStep.md)
 
 ## Переходы
 

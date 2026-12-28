@@ -59,6 +59,7 @@ const STREAM_OLD = id('stream', 'stream-old');
 const DIANA = id('person', 'diana');
 
 const OLD_TITLE = 'JS Core — Давний поток';
+const OLDER_TITLE = 'JS Core — Самый давний поток';
 
 /** Дни выпуска по школе (Asia/Oral): якорь −300 / −280 / −260 суток. */
 const AIGUL_DAY = '27.11.2025';
@@ -82,9 +83,10 @@ const learner = (key: string, name: string, telegramId: number): PersonDef => ({
   registeredAt: 'T-400d',
 });
 
-const stream = (extra: Pick<StreamDef, 'key' | 'uuid' | 'startedAt'>) =>
+const stream = (
+  extra: Pick<StreamDef, 'key' | 'title' | 'uuid' | 'startedAt'>,
+) =>
   ({
-    title: OLD_TITLE,
     description: 'Завершённый поток для e2e пересмотра выпускников.',
     courseKey: 'course-js-basics',
     moduleKey: 'mod-js-syntax',
@@ -140,14 +142,21 @@ const ALUMNI_WORLD: WorldDefinition = {
   ],
   streams: [
     ...(CORE_EDUCATION_WORLD.streams ?? []),
-    stream({ key: 'stream-old', uuid: STREAM_OLD, startedAt: 'T-330d' }),
+    stream({
+      key: 'stream-old',
+      title: OLD_TITLE,
+      uuid: STREAM_OLD,
+      startedAt: 'T-330d',
+    }),
     stream({
       key: 'stream-older',
+      title: OLDER_TITLE,
       uuid: id('stream', 'stream-older'),
       startedAt: 'T-380d',
     }),
     stream({
       key: 'stream-young',
+      title: 'JS Core — Недавний поток',
       uuid: id('stream', 'stream-young'),
       startedAt: 'T-40d',
     }),
@@ -324,10 +333,15 @@ describe('E2E: пересмотр выпускников', () => {
       expect(exclusionsOf('banChatMember', tg)).toEqual([]);
     }
     await world.settled();
-    for (const tg of [AIGUL_TG, BAURZHAN_TG]) {
+    // Обе записи Айгуль убраны в один момент — поток назван по записи с меньшим
+    // id (`GroupExclusionsDqs`), здесь это более давний.
+    for (const [tg, title] of [
+      [AIGUL_TG, OLDER_TITLE],
+      [BAURZHAN_TG, OLD_TITLE],
+    ] as const) {
       const notes = excludedNotes(tg);
       expect(notes).toHaveLength(1);
-      expect(notes[0]?.text).toContain(`Поток «${OLD_TITLE}» ты окончил`);
+      expect(notes[0]?.text).toContain(`Поток «${title}» ты окончил`);
     }
     for (const tg of [DIANA_TG, ERLAN_TG, ANDREY_TG, MENTOR2_TG, MENTOR_TG]) {
       expect(excludedNotes(tg)).toEqual([]);

@@ -17,15 +17,21 @@ type Participant = StreamPolisNow['participants'][number];
 export class PastRecord {
   private readonly view;
   private readonly stay;
+  /** Период записи в polis; нет — ещё не внесён. */
+  private readonly period;
 
   constructor(
     private readonly source: PastSource,
     private readonly student: StudentAr,
     /** Запуск потока, нет — не выдано ни одного шага. */
     private readonly launchedAt: Timestamp | undefined,
+    /** Этот человек в polis; нет — polis его в потоке не знает. */
+    private readonly participant: Participant | undefined,
   ) {
     this.view = student.view();
     this.stay = student.stays().find(({ came }) => came === 'unknown');
+    const periodId = this.stay && source.ids.periodId(student.uuid, this.stay);
+    this.period = participant?.periods.find((it) => it.periodId === periodId);
   }
 
   /** Нет — прошлого у записи нет: заявка, отказ или всё уже помнит школа. */
@@ -44,10 +50,7 @@ export class PastRecord {
   }
 
   /** Почему эту запись переносить рано; `closed` — день закрытия потока. */
-  problems(
-    closed: PastDay | undefined,
-    participant: Participant | undefined,
-  ): readonly string[] {
+  problems(closed: PastDay | undefined): readonly string[] {
     const person = this.person();
     if (person === undefined) return [];
     const { stream, moverId, leftAt } = this.source;
@@ -55,8 +58,11 @@ export class PastRecord {
     const found = [
       userId === stream.mentorId() && 'студент сам ведёт поток',
       userId === moverId && 'студент сам переносит поток',
-      this.isForeign(participant) && 'в polis другой период этого человека',
-      gone && !leftAt.has(this.view.uuid) && 'день ухода не подтверждён',
+      this.isForeign() && 'в polis другой период этого человека',
+      gone &&
+        this.period?.gone === undefined &&
+        !leftAt.has(this.view.uuid) &&
+        'день ухода не подтверждён',
       closed && came.day > closed.day && `приход позже закрытия: ${came.day}`,
       gone && gone.day < came.day && `уход раньше прихода: ${gone.day}`,
       gone &&
@@ -81,15 +87,12 @@ export class PastRecord {
   }
 
   /** Недостающие приход и уход с днём, по которому выстраиваются шаги всех. */
-  moves(
-    participant: Participant | undefined,
-  ): readonly { day: string; step: StreamPolisStep }[] {
+  moves(): readonly { day: string; step: StreamPolisStep }[] {
     if (this.stay === undefined) return [];
     const { ids } = this.source;
     const periodId = ids.periodId(this.view.uuid, this.stay);
-    const period = participant?.periods.find((it) => it.periodId === periodId);
     // Помеха, см. `problems`: второго периода не заводим.
-    if (this.isForeign(participant)) return [];
+    if (this.isForeign()) return [];
     const about = {
       polisId: ids.polisId,
       personId: this.view.userId,
@@ -98,11 +101,11 @@ export class PastRecord {
     const came = this.came();
     const gone = this.gone();
     const moves: { day: string; step: StreamPolisStep }[] = [];
-    if (period === undefined) {
+    if (this.period === undefined) {
       const input = { ...about, happened: came };
       moves.push({ day: came.day, step: { name: 'addParticipant', input } });
     }
-    if (gone !== undefined && period?.gone === undefined) {
+    if (gone !== undefined && this.period?.gone === undefined) {
       const input = { ...about, happened: gone };
       moves.push({ day: gone.day, step: { name: 'endParticipation', input } });
     }
@@ -110,20 +113,16 @@ export class PastRecord {
   }
 
   /** В polis есть периоды человека, но не этот: их завёл не перенос. */
-  private isForeign(participant: Participant | undefined): boolean {
-    if (this.stay === undefined || participant === undefined) return false;
-    const { periods } = participant;
-    const mine = this.source.ids.periodId(this.view.uuid, this.stay);
-    return periods.length > 0 && !periods.some((it) => it.periodId === mine);
+  private isForeign(): boolean {
+    if (this.stay === undefined || this.period !== undefined) return false;
+    return (this.participant?.periods.length ?? 0) > 0;
   }
 
-  outcomeStep(
-    participant: Participant | undefined,
-  ): StreamPolisStep | undefined {
+  outcomeStep(): StreamPolisStep | undefined {
     const outcome = this.outcome();
     const happened = this.outcomeDay();
     if (outcome === undefined || happened === undefined) return undefined;
-    if (participant?.outcome?.text === outcome) return undefined;
+    if (this.participant?.outcome?.text === outcome) return undefined;
     const { polisId } = this.source.ids;
     const personId = this.view.userId;
     return {
@@ -170,8 +169,23 @@ export class PastRecord {
   }
 
   private gone(): PastDay | undefined {
-    if (this.stay?.gone === undefined) return undefined;
+    if (this.stay?.gone === undefined || this.isLateGone()) return undefined;
+    const known = this.period?.gone?.happened;
+    if (known !== undefined) {
+      const { day, approximate } = known;
+      return { day, ...(approximate && { approximate }), imported: true };
+    }
     const at = this.source.leftAt.get(this.view.uuid) ?? this.stay.gone.at;
     return pastDay(at, true);
+  }
+
+  /**
+   * Ушёл уже после того, как polis узнал о приходе: день настоящий, его
+   * дописывает `AccruedStream`.
+   */
+  private isLateGone(): boolean {
+    const { period, stay } = this;
+    if (period === undefined || period.gone !== undefined) return false;
+    return (stay?.gone?.at ?? 0) > period.came.at;
   }
 }

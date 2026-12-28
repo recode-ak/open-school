@@ -15,7 +15,7 @@ import { ReviewInputScreenDef } from '../shared/review-input.screen';
 const ENDED = '✍️ {name} — учёба в потоке «{streamTitle}» закончилась';
 
 /**
- * Вклад отзывов в «Мои задачи» (место «вид задачи», ключ — вид задачи ментора
+ * Вклад отзывов в «На мне» (место «вид задачи», ключ — вид задачи ментора
  * «Отзыв о подопечном»): окно отзывов о подопечном открыто, а ментор ещё не
  * написал. Читает свои живые окна (`getMyCampaigns` — только свои),
  * название потока и имя подопечного. О ком — подопечный; «⏳ Ждёт» нет.
@@ -28,7 +28,7 @@ export const MentorReviewTaskPlugDef = PlugDef.define({
   name: 'mentorReviewTask',
   label: 'Отзыв о подопечном',
   description:
-    'Задача «Моих задач»: учёба подопечного в потоке закончилась, окно отзывов открыто — ментору написать отзыв о нём.',
+    'Задача «На мне»: учёба подопечного в потоке закончилась, окно отзывов открыто — ментору написать отзыв о нём.',
   socket: TaskKindSocketDef,
   key: PEER_REVIEW_TASK_KINDS.mentorReview,
   reads: [GetMyCampaignsUcDef, GetStreamUcDef, GetUsersByIdsUcDef],
@@ -66,7 +66,7 @@ export const MentorReviewTaskPlugDef = PlugDef.define({
     write: {
       label: '✍️ Написать отзыв',
       description:
-        'Открывает ввод отзыва подопечному в этом окне (сторис `writeMenteeReview`); после записи — назад в «Мои задачи», задачи нет.',
+        'Открывает ввод отзыва подопечному в этом окне (сторис `writeMenteeReview`); после записи — назад в «На мне», задачи нет.',
       hint: 'Написать отзыв о подопечном',
       effect:
         'откроется ввод отзыва; пока окно открыто, текст можно переписать',

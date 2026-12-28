@@ -8,6 +8,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost, usersFound } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
@@ -31,7 +32,7 @@ import {
   subjectContext,
 } from '../mentoring-world.test-kit';
 
-// Задача ментора «Пора поставить итог» в «Моих задачах» (вклад менторинга в
+// Задача ментора «Пора поставить итог» в «На мне» (вклад менторинга в
 // место «вид задачи»): показ — прогресс записи одним чтением
 // (`getStudentProgress`: «ждёт итога» и с какого момента), название потока
 // (`getStream`) и имя студента (`getUsersByIds`); «о ком» — студент, «с
@@ -129,7 +130,7 @@ const faultsOf = (kit: RuntimeKit) =>
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-describe('задача «Пора поставить итог» в «Моих задачах» — показ', () => {
+describe('задача «Пора поставить итог» в «На мне» — показ', () => {
   test('З-1. ждёт итога: данные — имя студента и название потока, вариант «Поставить итог»; о ком — студент, с какого момента — поздняя отметка шага', async () => {
     const kit = kitOf();
 
@@ -255,6 +256,21 @@ describe('задача «Пора поставить итог» в «Моих з
 
       expect(screen.view().status).toBe('refused');
       expect(faultsOf(kit)).toEqual([fault]);
+    },
+  );
+
+  test.each([GetStudentProgressUcDef, GetStreamUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
     },
   );
 });

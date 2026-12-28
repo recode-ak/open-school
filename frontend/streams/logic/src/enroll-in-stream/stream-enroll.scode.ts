@@ -5,7 +5,7 @@ import {
   GetStudentInStreamUcDef,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { ContactNick, People, Visible } from '@o-scl/fe-app';
+import { ContactNick, People, Silence, Visible } from '@o-scl/fe-app';
 import {
   STREAM_ENROLL_TEXTS,
   StreamCardScreenDef,
@@ -188,6 +188,7 @@ export class StreamEnrollScreenCode extends ScreenCode<Enroll, StreamsSubject> {
     const own = await read(GetStudentInStreamUcDef, {
       streamId: params.streamId,
     });
+    if (!own.ok && Silence.is(own.error)) return own;
     const record = own.ok ? own.value.student : undefined;
     const attempts = await read(GetEnrollmentAttemptsUcDef, {
       streamId: params.streamId,

@@ -6,7 +6,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { StreamEditScreenDef } from '@o-scl/ui';
-import { ok } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -144,6 +144,32 @@ describe('правка потока — доступность форм', () => 
 
     expect(actionNames(screen)).toEqual(['toCard']);
     expect(callsOf(kit, 'getStreamEnrollmentKey')).toEqual([]);
+  });
+
+  test('polis молчит о слове — отказ, а не форма с пустым словом', async () => {
+    const kit = editable().kit();
+    kit.ucs.answer(
+      GetStreamEnrollmentKeyUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect((await open(kit)).view()).toMatchObject({
+      status: 'refused',
+      refusal: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
+
+  test('прочий отказ чтения слова — правка открыта без слова', async () => {
+    const kit = editable().kit();
+    kit.ucs.answer(
+      GetStreamEnrollmentKeyUcDef,
+      refuse(CoreErrors.SERVER_INTERNAL.make()),
+    );
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('ready');
+    expect(screen.view().data).not.toHaveProperty('enrollmentKey');
   });
 });
 

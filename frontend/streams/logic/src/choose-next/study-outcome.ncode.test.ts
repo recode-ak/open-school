@@ -37,6 +37,9 @@ const payloadOf = (outcome: 'advanced' | 'not_advanced' | 'unfinished') => ({
   outcome,
 });
 
+const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+const BROKEN = CoreErrors.SERVER_INTERNAL.make();
+
 const code = new StudyOutcomeNotificationCode();
 
 const lastPlace = ok({ courseId: COURSE, isFirst: true, isLast: true });
@@ -145,6 +148,31 @@ describe('studyOutcome — данные по исходам', () => {
       expect(callsOf(stub, 'getModulePlace')).toEqual([]);
     },
   );
+});
+
+describe('studyOutcome — поток не прочитан', () => {
+  const load = (
+    error: typeof SILENT | typeof BROKEN,
+    outcome: 'advanced' | 'not_advanced',
+  ) =>
+    code.load(
+      stubOf(lastPlace)
+        .answer(GetStreamUcDef, err(error))
+        .notificationContext({ place: PLACE, payload: payloadOf(outcome) }),
+    );
+
+  test('polis молчит — уходит без названия, место модуля читается как обычно', async () => {
+    expect(await load(SILENT, 'advanced')).toStrictEqual(
+      ok({ outcome: 'advanced', isLastModule: true, reviewWindowDays: 7 }),
+    );
+    expect(await load(SILENT, 'not_advanced')).toStrictEqual(
+      ok({ outcome: 'not_advanced', reviewWindowDays: 7 }),
+    );
+  });
+
+  test('прочий отказ — отказ уведомления', async () => {
+    expect(await load(BROKEN, 'advanced')).toEqual(err(BROKEN));
+  });
 });
 
 describe('studyOutcome — срок окна отзывов', () => {

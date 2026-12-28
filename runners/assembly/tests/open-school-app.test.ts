@@ -65,6 +65,7 @@ import {
 import { TempDir, testTrace } from 'dmg-core/testing';
 import * as Shared from '../src';
 import { ConsoleLogger } from '../src/console-logger';
+import { STREAM_EXAMPLES_FILE } from '../src/data-layout';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 import { polisSource } from '../src/polis-source';
@@ -686,7 +687,7 @@ describe('OpenSchoolApp: участник без основания открыв
 
 describe('OpenSchoolApp: сверка заводит и закрывает задачи организаторов', () => {
   // Задачи, которых реакции не завели (ждали до выпуска), и задачи, которые ушли
-  // без события: сверка приводит «Мои задачи» к тому, что ждёт в группе.
+  // без события: сверка приводит задачи «На мне» к тому, что ждёт в группе.
   const DAY = 86_400_000;
   const ORGANIZER_A = '87878787-8787-4878-8878-878787878787';
   const ORGANIZER_B = '88888888-8888-4888-8888-888888888888';
@@ -1015,7 +1016,7 @@ describe('OpenSchoolApp: тема потока — слот порта тем', 
     });
   const streamRows = async () =>
     JSON.parse(
-      await readFile(join(dir, 'streams', 'streams.json'), 'utf8'),
+      await readFile(join(dir, STREAM_EXAMPLES_FILE), 'utf8'),
     ) as Array<{ topic?: { handle: string } }>;
 
   test('порт привязан к слоту: createStream → тема создана по названию потока, ссылка записана в поток', async () => {
@@ -1048,9 +1049,11 @@ const LONG_AGO: Timestamp = Date.UTC(2026, 0, 1);
 const JOBS = [
   'announceTopicRemovals',
   'checkStudentGroup',
+  'finishPolisSteps',
   'inactivitySweep',
   'noticeLingeringRequests',
   'noticeStreamStarts',
+  'openMissedWindows',
   'remindIdleQuestionnaires',
   'removeStreamTopics',
   'requestGroupReview',
@@ -1058,7 +1061,6 @@ const JOBS = [
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
   'syncReviewTasks',
-  'syncStreamPolises',
   'syncStreamTasks',
   'syncStudentTasks',
 ] as const;
@@ -1070,11 +1072,12 @@ const JOBS = [
  */
 const RUN_AT_START_JOBS = [
   'checkStudentGroup',
+  'finishPolisSteps',
+  'openMissedWindows',
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',
   'syncReviewTasks',
-  'syncStreamPolises',
   'syncStreamTasks',
   'syncStudentTasks',
 ] as const;

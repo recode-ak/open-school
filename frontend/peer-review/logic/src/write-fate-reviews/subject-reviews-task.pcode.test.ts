@@ -4,6 +4,7 @@ import {
   PEER_REVIEW_TASK_KINDS,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef, StreamsUiModuleDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -21,7 +22,7 @@ import {
 } from '../peer-review-campaigns.test-kit';
 import { peerReviewCodes } from '../peer-review-codes';
 
-// Задача студента «Отзывы после потока» в «Моих задачах» (вклад отзывов в
+// Задача студента «Отзывы после потока» в «На мне» (вклад отзывов в
 // место «вид задачи»): показ — своё живое окно из `getMyCampaigns` (по потоку
 // задачи) и название потока; задача о себе — без «о ком» и «⏳ Ждёт».
 // Первая строка — чем кончилась учёба (признак снимка окна, `FateEnding`);
@@ -94,7 +95,7 @@ const faultsOf = (kit: RuntimeKit) =>
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-describe('задача «Отзывы после потока» в «Моих задачах» — показ', () => {
+describe('задача «Отзывы после потока» в «На мне» — показ', () => {
   test('З-3. живое окно, написано 1 из 3: данные — признак окончания учёбы, написано из скольких, срок; вариант «Написать отзыв»; задача о себе', async () => {
     const { id, kitOf } = worldOf();
     const kit = kitOf();
@@ -223,6 +224,19 @@ describe('задача «Отзывы после потока» в «Моих з
       expect(faultsOf(kit)).toEqual([fault]);
     },
   );
+
+  test('polis молчит — ServiceSilent с его отказом', async () => {
+    const { kitOf } = worldOf();
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(GetStreamUcDef, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 });
 
 describe('задача «Отзывы после потока» — «✍️ Написать отзыв»', () => {

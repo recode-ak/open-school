@@ -28,6 +28,8 @@ import {
 // `not_found`, а не `access`. Отметить можно только текущий шаг живой записи;
 // последний шаг публикует `programFinished` (правила — `StudentAr.completeStep`).
 
+const NEW_STEP = '55555555-5555-4555-8555-555555555555';
+
 let env: ReturnType<typeof makeEnv>;
 const uc = () => new CompleteStepUc(env.deps, StreamModuleDef);
 const run = (
@@ -56,6 +58,30 @@ describe('CompleteStepUc', () => {
     ]);
     expect(stored().currentStepId).toBe(STEP_2);
     expect(env.students.saved).toHaveLength(1);
+  });
+
+  // Участников ждут долго: за это время ментор меняет ещё не выданный шаг
+  it('пока читали студента, поток обновили, — следующий шаг по новому составу', async () => {
+    const [project] = streamOf('active').contentSnapshot;
+    const lesson = project?.lessons[0];
+    if (!project || !lesson) throw new Error('в потоке нет урока');
+    const lessons = [{ ...lesson, stepIds: [STEP_1, NEW_STEP] }];
+    const read = env.students.findById;
+    env.students.findById = async (uuid) => {
+      env.seedStreams(
+        streamOf('active', {
+          contentSnapshot: [{ ...project, lessons }],
+          version: 1,
+        }),
+      );
+      return read(uuid);
+    };
+
+    expect(expectOk(await run())).toEqual({
+      level: 'step',
+      currentStepId: NEW_STEP,
+    });
+    expect(stored().currentStepId).toBe(NEW_STEP);
   });
 
   it('повтор завершённого шага — already_completed, запись не пишется', async () => {

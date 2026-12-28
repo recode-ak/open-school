@@ -2,9 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { STREAM_EXAMPLES_FILE } from '@o-scl/assembly/testing';
 import { seedWorldFixtures } from '../runners/bot/tests/worlds';
-import { NUR_UUID } from './_app';
-import { run, type SyncIo } from './update-stream-snapshot';
+import { NUR_UUID, ScriptApp } from './_app';
+import { memoryIo } from './script-io.test-kit';
+import type { ScriptIo } from './script-io.types';
+import { run as runScript } from './update-stream-snapshot';
 
 let dir: string;
 beforeEach(async () => {
@@ -33,16 +36,17 @@ beforeEach(async () => {
 });
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
-function fakeIo(answers: string[] = []) {
-  const out: string[] = [];
-  const err: string[] = [];
-  const io: SyncIo = {
-    log: (l) => out.push(l),
-    error: (l) => err.push(l),
-    prompt: () => answers.shift() ?? null,
-  };
-  return { io, out, err };
-}
+const URL = 'http://polis.test';
+const SCHOOL = '5c400100-0000-4000-8000-000000000001';
+const LIVE = ['--polis', URL, '--school', SCHOOL];
+
+/**
+ * Потоки — примеры: их половины ведёт приложение. С настоящим polis то же
+ * приложение проверяет `streams-switch.test.ts`.
+ */
+const open = async () => ScriptApp.create({ dbDir: dir });
+const run = (args: string[], dbDir: string, io: ScriptIo) =>
+  runScript([...args, ...LIVE], dbDir, { io, open });
 
 const STREAM_ID = 'e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0';
 const streamsFile = () => join(dir, 'streams/streams.json');
@@ -57,8 +61,49 @@ async function renameLesson(title: string) {
 }
 
 describe('update-stream-snapshot', () => {
+  it.each([
+    [[STREAM_ID]],
+    [[STREAM_ID, '--polis', URL]],
+    [[STREAM_ID, '--school', SCHOOL]],
+    [[STREAM_ID, '--polis', URL, '--school', 'не-uuid']],
+    [[STREAM_ID, '--polis', '--school', SCHOOL]],
+    [[STREAM_ID, 'лишнее', ...LIVE]],
+  ])('вызов %j: код 1, приложение не открыто', async (args) => {
+    const { io, err } = memoryIo(['y']);
+    let opened = 0;
+    const code = await runScript(args, dir, {
+      io,
+      open: async () => {
+        opened += 1;
+        return open();
+      },
+    });
+
+    expect([code, opened]).toEqual([1, 0]);
+    expect(err.join('\n')).toContain('--polis <адрес> --school <uuid>');
+  });
+
+  it('приложение открыто по названным адресу и полису школы', async () => {
+    const calls: unknown[] = [];
+    await runScript(['--dry-run', ...LIVE, STREAM_ID], dir, {
+      io: memoryIo().io,
+      open: async (...args) => {
+        calls.push(args);
+        return open();
+      },
+    });
+
+    expect(calls).toEqual([[dir, URL, SCHOOL]]);
+  });
+
+  it('без каталога: код 1', async () => {
+    const { io, err } = memoryIo();
+    expect(await runScript(LIVE, undefined, { io, open })).toBe(1);
+    expect(err).toEqual(['DB_DIR обязателен']);
+  });
+
   it('--dry-run: печатает отчёт и не пишет данные', async () => {
-    const { io, out, err } = fakeIo();
+    const { io, out, err } = memoryIo();
     const before = await Bun.file(join(dir, 'streams/streams.json')).text();
     const first = (JSON.parse(before) as Array<{ uuid: string }>)[0];
 
@@ -73,7 +118,7 @@ describe('update-stream-snapshot', () => {
   });
 
   it('неизвестный поток: код 1', async () => {
-    const { io, err } = fakeIo();
+    const { io, err } = memoryIo();
 
     const code = await run(['no-such', '--dry-run'], dir, io);
 
@@ -82,7 +127,7 @@ describe('update-stream-snapshot', () => {
   });
 
   it('неизвестный флаг: код 1, без записи', async () => {
-    const { io, err } = fakeIo();
+    const { io, err } = memoryIo();
     const before = await Bun.file(streamsFile()).text();
 
     const code = await run([STREAM_ID, '--dryrun'], dir, io);
@@ -93,15 +138,15 @@ describe('update-stream-snapshot', () => {
   });
 
   it('неверный номер при интерактивном выборе: код 1; пустой ввод: 0', async () => {
-    expect(await run([], dir, fakeIo(['999']).io)).toBe(1);
-    expect(await run([], dir, fakeIo(['abc']).io)).toBe(1);
-    expect(await run([], dir, fakeIo(['']).io)).toBe(0);
+    expect(await run([], dir, memoryIo(['999']).io)).toBe(1);
+    expect(await run([], dir, memoryIo(['abc']).io)).toBe(1);
+    expect(await run([], dir, memoryIo(['']).io)).toBe(0);
   });
 
   it('ответ не y: отмена, данные не изменены', async () => {
     await renameLesson('Переименованный урок');
     const before = await Bun.file(streamsFile()).text();
-    const { io, out } = fakeIo(['n']);
+    const { io, out } = memoryIo(['n']);
 
     const code = await run([STREAM_ID], dir, io);
 
@@ -110,17 +155,16 @@ describe('update-stream-snapshot', () => {
     expect(await Bun.file(streamsFile()).text()).toBe(before);
   });
 
-  it('применение y: код 0, поток обновлён; повтор — контент не изменился', async () => {
+  it('применение y: код 0, поток обновлён, прежний файл не тронут', async () => {
     await renameLesson('Переименованный урок');
     const before = await Bun.file(streamsFile()).text();
 
-    const applied = fakeIo(['y']);
+    const applied = memoryIo(['y']);
     expect(await run([STREAM_ID], dir, applied.io)).toBe(0);
     expect(applied.out.join('\n')).toContain('Готово');
-    expect(await Bun.file(streamsFile()).text()).not.toBe(before);
-
-    const again = fakeIo();
-    expect(await run([STREAM_ID], dir, again.io)).toBe(0);
-    expect(again.out.join('\n')).toContain('Контент не изменился');
+    expect(await Bun.file(streamsFile()).text()).toBe(before);
+    expect(await Bun.file(join(dir, STREAM_EXAMPLES_FILE)).text()).toContain(
+      'Переименованный урок',
+    );
   });
 });

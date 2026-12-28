@@ -5,6 +5,7 @@ import {
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import { MyTasksScreenDef, StreamsUiModuleDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -21,7 +22,7 @@ import {
 } from '../peer-review-campaigns.test-kit';
 import { peerReviewCodes } from '../peer-review-codes';
 
-// Задача ментора «Отзыв о подопечном» в «Моих задачах» (вклад отзывов в место
+// Задача ментора «Отзыв о подопечном» в «На мне» (вклад отзывов в место
 // «вид задачи»): показ — своё живое окно из `getMyCampaigns` (по потоку
 // задачи), название потока и имя подопечного; «о ком» — подопечный, «⏳
 // Ждёт» нет. Чем кончилась учёба — снимок окна (`FateEnding`). Задачи нет —
@@ -89,7 +90,7 @@ const faultsOf = (kit: RuntimeKit) =>
 const callsOf = (kit: RuntimeKit, uc: string) =>
   kit.ucs.calls.filter((call) => call.uc === uc).map((call) => call.input);
 
-describe('задача «Отзыв о подопечном» в «Моих задачах» — показ', () => {
+describe('задача «Отзыв о подопечном» в «На мне» — показ', () => {
   test('З-2. живое окно, ментор не написал: данные — имя подопечного, поток, итог, срок; вариант «Написать отзыв»; о ком — подопечный, «Ждёт» нет', async () => {
     const { id, kitOf } = worldOf();
     const kit = kitOf();
@@ -255,6 +256,19 @@ describe('задача «Отзыв о подопечном» в «Моих за
       expect(faultsOf(kit)).toEqual([fault]);
     },
   );
+
+  test('polis молчит — ServiceSilent с его отказом', async () => {
+    const { kitOf } = worldOf();
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(GetStreamUcDef, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 
   test('З-2. отказ чтения профилей — имя «Студент», показ есть', async () => {
     const { kitOf } = worldOf();

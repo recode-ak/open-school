@@ -10,23 +10,25 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Запустить поток](activateStream.md), [Напомнить об удалении тем потоков](index.md#announceTopicRemovals), [Отправить поток в архив](archiveStream.md), [Завершить поток](completeStream.md), [Создать поток](createStream.md), [Создать тему потока](index.md#createStreamTopic), [Изменить поток](editStream.md), [Итоги курса](getCourseOutcomes.md), [Использование курса](getCourseUsage.md), [Поток](getStream.md), [Кодовое слово потока](getStreamEnrollmentKey.md), [Шаги уроков потока](getStreamLessonSteps.md), [Состав потока](getStreamMembers.md), [Наличие потока](getStreamPresence.md), [Прогресс студентов потока](getStreamProgress.md), [Шаг потока](getStreamStep.md), [Менторство человека](getUserMentoring.md), [Кого известить об уходе студента](listAbandonmentRecipients.md), [Менторы курса](listCourseMentors.md), [Карточки потоков](listStreamCards.md), [Кого исключить после удаления темы потока](listStreamGroupExclusions.md), [Получатели групповых уведомлений потока](listStreamGroupRecipients.md), [Учащиеся потока](listStreamLearners.md), [Ментор потока](listStreamMentors.md), [Место сообщения о завершении потока](listStreamTopicPlaces.md), [Потоки](listStreams.md), [Кому предупреждение о завершении потока](listTopicWarningRecipients.md), [Отметить тему потока завершённой](index.md#markStreamTopicFinished), [Сказать ментору о дне старта](index.md#noticeStreamStarts), [Предпросмотр обновления контента потока](previewStreamContentSync.md), [Удалить темы потоков по сроку](index.md#removeStreamTopics), [Обновить контент потока](syncStreamContent.md), [Сверить потоки с polis](index.md#syncStreamPolises), [Сверить задачи по потокам](index.md#syncStreamTasks)
+- ← Работает с агрегатом: [Запустить поток](activateStream.md), [Напомнить об удалении тем потоков](index.md#announceTopicRemovals), [Отправить поток в архив](archiveStream.md), [Завершить поток](completeStream.md), [Создать поток](createStream.md), [Создать тему потока](index.md#createStreamTopic), [Изменить поток](editStream.md), [Доделать действия, на которые polis не ответил](index.md#finishPolisSteps), [Итоги курса](getCourseOutcomes.md), [Использование курса](getCourseUsage.md), [Поток](getStream.md), [Кодовое слово потока](getStreamEnrollmentKey.md), [Шаги уроков потока](getStreamLessonSteps.md), [Состав потока](getStreamMembers.md), [Наличие потока](getStreamPresence.md), [Прогресс студентов потока](getStreamProgress.md), [Шаг потока](getStreamStep.md), [Менторство человека](getUserMentoring.md), [Кого известить об уходе студента](listAbandonmentRecipients.md), [Менторы курса](listCourseMentors.md), [Карточки потоков](listStreamCards.md), [Кого исключить после удаления темы потока](listStreamGroupExclusions.md), [Получатели групповых уведомлений потока](listStreamGroupRecipients.md), [Учащиеся потока](listStreamLearners.md), [Ментор потока](listStreamMentors.md), [Место сообщения о завершении потока](listStreamTopicPlaces.md), [Потоки](listStreams.md), [Кому предупреждение о завершении потока](listTopicWarningRecipients.md), [Отметить тему потока завершённой](index.md#markStreamTopicFinished), [Сказать ментору о дне старта](index.md#noticeStreamStarts), [Предпросмотр обновления контента потока](previewStreamContentSync.md), [Удалить темы потоков по сроку](index.md#removeStreamTopics), [Обновить контент потока](syncStreamContent.md), [Сверить задачи по потокам](index.md#syncStreamTasks)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| Доменное правило | 3 |
-| [Событие](events.md) | 8 |
-| [Ошибка](errors.md) | 15 |
+| Доменное правило | 5 |
+| [Событие](events.md) | 9 |
+| [Ошибка](errors.md) | 19 |
 
 ## Доменное правило
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
+| <a id="noBegunStream"></a>Поток сохранён `open-school/stream/stream/noBegunStream` | Поток не меняют, пока прежнее действие с ним записывается в polis. |  | → Отказывает ошибкой: [Поток ещё сохраняется — попробуй через минуту](errors.md#stream/STREAM_POLIS_PENDING)<br>← Проверяет правило: [Запустить поток](activateStream.md), [Завершить поток](completeStream.md), [Изменить поток](editStream.md), [Обновить контент потока](syncStreamContent.md) |
+| <a id="noBegunStudents"></a>Записи студентов сохранены `open-school/stream/stream/noBegunStudents` | Поток не запускают, не завершают и не обновляют его контент, пока хоть одна запись его студента ждёт polis. |  | → Отказывает ошибкой: [Записи студентов ещё сохраняются — попробуй через минуту](errors.md#stream/STREAM_STUDENTS_BEGUN)<br>← Проверяет правило: [Запустить поток](activateStream.md), [Завершить поток](completeStream.md), [Обновить контент потока](syncStreamContent.md) |
 | <a id="startNotInPast"></a>Старт не в прошлом `open-school/stream/stream/startNotInPast` | Момент старта не раньше текущего; проверяется только изменённый старт. |  | → Отказывает ошибкой: [Время старта уже прошло — укажи дату и время позже текущих](errors.md#stream/STREAM_START_IN_PAST)<br>← Проверяет правило: [Создать поток](createStream.md), [Изменить поток](editStream.md) |
 | <a id="studentsSettled"></a>У всех студентов есть исход `open-school/stream/stream/studentsSettled` | Поток завершается, только если ни один студент не учится и не ждёт старта, а заявок без решения нет: ментор указал исход каждому и решил по заявкам. |  | → Отказывает ошибкой: [Нельзя завершить поток: есть студенты без итога или заявки без решения. Сначала поставь итог каждому и реши по заявкам.](errors.md#stream/STREAM_STUDENTS_IN_PROGRESS)<br>← Проверяет правило: [Завершить поток](completeStream.md) |
-| <a id="titleFree"></a>Название свободно `open-school/stream/stream/titleFree` | Такого названия нет у другого потока школы, в том числе завершённого и архивного; регистр и лишние пробелы не в счёт. Проверяется только новое название. |  | → Отказывает ошибкой: [Поток с таким названием уже есть. Выбери другое название.](errors.md#stream/STREAM_TITLE_TAKEN)<br>← Проверяет правило: [Создать поток](createStream.md), [Изменить поток](editStream.md) |
+| <a id="titleFree"></a>Название свободно `open-school/stream/stream/titleFree` | Такого названия нет у другого потока школы, в том числе завершённого, архивного и ещё сохраняемого; регистр и лишние пробелы не в счёт. Проверяется только новое название. |  | → Отказывает ошибкой: [Поток с таким названием уже есть. Выбери другое название.](errors.md#stream/STREAM_TITLE_TAKEN)<br>← Проверяет правило: [Создать поток](createStream.md), [Изменить поток](editStream.md) |
 
 ## Свойства
 
@@ -60,6 +62,7 @@
 | `completedBy` | string (uuid) | нет | Идентификатор завершившего поток |  |
 | `topic` | object (поля — в Def, отпечаток d9d6) | нет | Тема потока в группе студентов: ссылка и момент, с которого её удаляет Job | внутри: служебное |
 | `topicRemovedAt` | integer | нет | Время удаления темы потока |  |
+| `begun` | object (поля — в Def, отпечаток 6d70) | нет | Действие, начатое в polis и ещё не записанное в школе |  |
 | `contentSnapshot` | object[] (поля — в Def, отпечаток d569) | да | Снимок контента модуля на момент создания потока |  |
 
 Служебные поля (нужны приложению, предмет не описывают):

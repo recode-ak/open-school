@@ -60,9 +60,16 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listStreams',
       'getPolis',
       'getParticipants',
+      'listPersonParticipations',
       'listPolises',
       'getProject',
       'listProjects',
+      'getTask',
+      'listTasks',
+      'listPersonTasks',
+      'listAuthoredTasks',
+      'listAppTasks',
+      'getCurrent',
     ]);
     expect(open.size).toBe(55);
   });

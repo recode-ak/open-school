@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
+import { StudentRules } from '../student.rules';
 
 /**
  * Выбор «что дальше» выпускника: за себя при известном потоке — `allowAll`,
@@ -20,6 +21,7 @@ export const SetNextPreferenceUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: allowAll,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     streamId: F.uuid('потока'),
     preference: F.picklist(
@@ -31,6 +33,7 @@ export const SetNextPreferenceUcDef = UseCaseDef.define({
     changed: F.boolean('Выбор что-то изменил'),
   }),
   errors: [
+    StudentErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StudentErrors.NOT_COMPLETED,
     StudentErrors.NEXT_NOT_ALLOWED,

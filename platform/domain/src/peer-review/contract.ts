@@ -4,7 +4,7 @@
  */
 export { PeerReviewModuleDef } from './peer-review.module';
 /**
- * Кто: UI «Мои задачи» (вклады задач отзывов), реакции и сверка задач отзывов.
+ * Кто: UI «На мне» (вклады задач отзывов), реакции и сверка задач отзывов.
  * Зачем: вид задачи отзывов и форма её `refs` — UI разбирает по ним задачу.
  */
 export {
@@ -52,20 +52,18 @@ export {
   ListScopeReviewsUcDef,
   type ScopeReviewsProjection,
 } from './review/uc/list-scope-reviews.uc';
-/**
- * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: сообщения о
- * закрытии окна). Зачем: тот же счёт написанного, что у чтения
- * `listWindowMissers`.
- */
-export { CampaignFactsDqs } from './review-campaign/campaign-facts.dqs';
 export { REVIEW_WINDOW_DAYS } from './review-campaign/constants';
 /** Кто: реализация ER в backend. Зачем: закрыть окно «ушёл» при возврате. */
 export { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign.er';
 export { CloseReviewTasksErDef } from './review-campaign/er/close-review-tasks.er';
 export { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
 export { OpenReviewTasksErDef } from './review-campaign/er/open-review-tasks.er';
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать открытие пропущенных окон (ARC-04: снаружи только через контракт). */
+export { OpenMissedWindowsJobDef } from './review-campaign/job/open-missed-windows.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
 export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
+/** Кто: переход потоков (`scripts/streams-switch.ts windows`), уборка — D-DEBT-64. Зачем: сколько окон откроет первый прогон, без записи. */
+export { MissedWindowsDqs } from './review-campaign/missed-windows.dqs';
 export { ReviewCampaignErrors } from './review-campaign/review-campaign.errors';
 /** Кто: ER создания кампании и задач окна, адаптеры. Зачем: событие открытия окна. */
 export { ReviewCampaignEvents } from './review-campaign/review-campaign.events';

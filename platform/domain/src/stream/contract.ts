@@ -13,7 +13,7 @@ export {
 } from './enrollment-attempt/enrollment-attempt.const';
 export { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
 /**
- * Кто: UI «Мои задачи» (строка итога и правило «решение принято» вида
+ * Кто: UI «На мне» (строка итога и правило «решение принято» вида
  * `groupOutsider`), экраны решения об участнике без основания.
  * Зачем: решение по участнику, которое отдаёт `getGroupOutsider`.
  */
@@ -57,8 +57,6 @@ export { GROUP_SETUP_PROBLEMS } from './group-setup/group-setup.const';
 export { GroupSetupEvents } from './group-setup/group-setup.events';
 export type { GroupSetupProblem } from './group-setup/group-setup.types';
 export { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.job';
-/** Кто: скрипты проверки выпуска (`scripts/pause-preview.ts`). Зачем: день школы по зоне — последний день паузы в выводе. */
-export { SchoolDay } from './school-day';
 export * from './status';
 export { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
 export { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
@@ -70,8 +68,6 @@ export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removal
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */
 export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
-/** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def сверки потоков с polis (ARC-04: снаружи только через контракт). */
-export { SyncStreamPolisesJobDef } from './stream/job/sync-stream-polises.job';
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def сверки задач по потокам (ARC-04: снаружи только через контракт). */
 export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 export type { StreamView } from './stream/stream.ar';
@@ -83,6 +79,8 @@ export { StreamEvents } from './stream/stream.events';
  * `createStream`: кнопка «Создать поток» и сервер не расходятся копией условия.
  */
 export { StreamPolicy } from './stream/stream.policy';
+/** Кто: уведомления о снятом действии (`platform/ui`). Зачем: слово для каждого действия, которое polis может снять, — без копии списка. */
+export { STREAM_BEGUN_ACTIONS } from './stream/stream.state';
 export { ActivateStreamUcDef } from './stream/uc/activate-stream.uc';
 export { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
@@ -123,12 +121,6 @@ export { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-
 export { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-content-sync.uc';
 export { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 export { StreamModuleDef } from './stream.module';
-/**
- * Кто: скрипт `scripts/stream-signals.ts` (отчёт до выкатки задач потоков).
- * Зачем: то же правило «поток можно завершить» (`completable`), что у сверки
- * задач, без второй копии.
- */
-export { StreamMembersDqs } from './stream-members.dqs';
 export { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
 export type {
   Standing,
@@ -137,7 +129,7 @@ export type {
   StreamProgressSummary,
 } from './stream-progress.types';
 /**
- * Кто: UI «Мои задачи» (карточка вида), реакции задач потоков; сборка
+ * Кто: UI «На мне» (карточка вида), реакции задач потоков; сборка
  * приложения — зависимость модуля задач `selfTouchedKinds`.
  * Зачем: вид задачи потоков и форма её `refs` — UI разбирает по ним задачу;
  * виды со своей цепочкой касаний не входят в утреннюю сводку.
@@ -157,6 +149,8 @@ export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 export { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
 export { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
 export { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
+/** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def разбора оборванных действий (ARC-04: снаружи только через контракт). */
+export { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */
@@ -169,12 +163,13 @@ export type {
   ModuleOutcome,
   StudentStatus,
 } from './student/student.state';
+/** Кто: уведомления о снятом действии (`platform/ui`). Зачем: слово для каждого действия, которое polis может снять, — без копии списка. */
 /**
  * Кто: модуль отзывов (снимок итога модуля в кампании, D-OS-19 Т3 Ф6).
  * Зачем: хранить итог модуля тем же словарём, что запись студента и событие
  * `completed`, — без копии списка.
  */
-export { MODULE_OUTCOMES } from './student/student.state';
+export { BEGUN_ACTIONS, MODULE_OUTCOMES } from './student/student.state';
 export type {
   CompletionResult,
   LagLevel,
@@ -196,6 +191,7 @@ export type {
  * словарём «чего ждёт запись», что событие, — без копии списка.
  */
 export { WaitWhatVo } from './student/student.types';
+export type { StudyEnding } from './student/study-ending.types';
 export type { AbandonCause } from './student/study-outcome.types';
 /** Кто: UI паузы (хаб, экран срока, карточка). Зачем: формы состояния паузы и сроков «📅» из чтений. */
 export type { PauseEnds, PauseState } from './student/study-pauses.types';
@@ -230,6 +226,8 @@ export { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+/** Кто: модуль отзывов. Зачем: событие исхода или ухода не дошло — окно открыть по чтению. */
+export { ListStudyEndingsUcDef } from './student/uc/list-study-endings.uc';
 export { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 export { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 export { RequestReturnUcDef } from './student/uc/request-return.uc';
@@ -242,17 +240,6 @@ export type {
   GroupMemberTarget,
   StudentGroupKey,
 } from './student-group.types';
-/**
- * Кто: скрипт `scripts/lapse-preview.ts` (список молчащих перед выкаткой).
- * Зачем: те же факты простоя по потоку записи, что у обхода, — прогноз дат
- * цепочки срока без второго правила.
- */
-export { StudentIdleFacts } from './student-idle-facts';
-/**
- * Кто: скрипт `scripts/tasks-touches.ts` (отчёт до выкатки: вести ждущим).
- * Зачем: то же «ждёт итога» по снимку потока, что у получателей вести ждущему (`listCaseWaiters`).
- */
-export { StudentProgressDqs } from './student-progress.dqs';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

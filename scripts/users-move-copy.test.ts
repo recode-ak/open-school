@@ -27,7 +27,7 @@ import {
 } from 'dmg-core/app';
 import { useTempDir } from 'dmg-core/testing';
 import { users } from 'open-users/connect';
-import type { LapseScriptIo } from './lapse.types';
+import type { ScriptIo } from './script-io.types';
 import {
   COPY,
   DRY,
@@ -116,7 +116,7 @@ const url = () => `http://127.0.0.1:${server.port}`;
 const run = (
   args: readonly string[] = [],
   answers: string[] = [],
-  io: Partial<LapseScriptIo> = {},
+  io: Partial<ScriptIo> = {},
 ) => dir.run(['copy', ...args], answers, io, url());
 
 const MEMBER_ROWS = [member(1, ['MODERATOR']), member(2, []), member(3, [])];

@@ -1,6 +1,6 @@
-import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import type { StreamTopicFinishedNotificationDef } from '@o-scl/ui';
-import { err, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
@@ -22,12 +22,8 @@ export class StreamTopicFinishedNotificationCode extends NotificationCode<Note> 
     const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok) return stream;
     const { title, topicRemovalDay } = stream.value;
-    // Другого способа пропустить доставку у `NotificationCode` нет: в логе будет
-    // `STREAM_NOT_FOUND` — тема снята между выбором места и чтением (гонка со
-    // сменой группы).
-    if (topicRemovalDay === undefined) {
-      return err(StreamErrors.NOT_FOUND.make({ streamId }));
-    }
+    // Тема снята между выбором места и чтением: сменили группу
+    if (topicRemovalDay === undefined) return ok(undefined);
     return ok({ streamTitle: title, topicRemovalDay });
   }
 

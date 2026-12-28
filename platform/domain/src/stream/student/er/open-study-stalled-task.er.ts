@@ -4,7 +4,7 @@ import { StudentEvents } from '../student.events';
 
 /**
  * Обход сообщил студенту о простое или о конце паузы — задача «Учёба стоит» в
- * его «Моих задачах» (громко: «Новая задача»; конец паузы в обход
+ * его «На мне» (громко: «Новая задача»; конец паузы в обход
  * предупреждения о записи — тихо). Конверт — `StudentIdleTasks.stalled`.
  */
 export const OpenStudyStalledTaskErDef = EventReactionDef.define({

@@ -73,7 +73,8 @@ describe('ReinstateStudentUc — возврат', () => {
     });
     expect(stored().abandonDetails).toBeUndefined();
     expect(stored().notices).toEqual([]);
-    expect(env.students.saved).toHaveLength(1);
+    // «Начато» и готовая запись
+    expect(env.students.saved).toHaveLength(2);
   });
 
   it('событие reinstated { studentId, userId, streamId } — единственное', async () => {

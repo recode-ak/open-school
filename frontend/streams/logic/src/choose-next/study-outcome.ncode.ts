@@ -1,6 +1,7 @@
 import { GetModulePlaceUcDef } from '@o-scl/domain/course/contract';
 import { REVIEW_WINDOW_DAYS } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { Silence } from '@o-scl/fe-app';
 import {
   StreamNextScreenDef,
   type StudyOutcomeNotificationDef,
@@ -18,8 +19,9 @@ type Note = typeof StudyOutcomeNotificationDef;
 type Data = NotificationDataOf<Note>;
 
 /**
- * Код `studyOutcome`: название потока читается от имени студента, исход — из
- * payload события. У `advanced` дополнительно читается место модуля в курсе:
+ * Код `studyOutcome`: название потока читается от имени студента (сервис
+ * молчит — сообщение уходит без него: второго не будет), исход — из payload
+ * события. У `advanced` дополнительно читается место модуля в курсе:
  * следующего модуля нет — `isLastModule` (поздравление «Курс пройден»);
  * отказ чтения — как «не последний». У `not_advanced` и `unfinished` место
  * модуля не читается. Срок окна отзывов — строка об отзыве ментора — из
@@ -28,12 +30,12 @@ type Data = NotificationDataOf<Note>;
 export class StudyOutcomeNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
     const stream = await read(GetStreamUcDef, { streamId: payload.streamId });
-    if (!stream.ok) return stream;
-    const streamTitle = stream.value.title;
+    if (!stream.ok && !Silence.is(stream.error)) return stream;
+    const known = stream.ok ? { streamTitle: stream.value.title } : {};
     const { outcome } = payload;
     const reviewWindowDays = REVIEW_WINDOW_DAYS.streamFate;
     if (outcome !== 'advanced') {
-      const data: Data = { streamTitle, outcome, reviewWindowDays };
+      const data: Data = { ...known, outcome, reviewWindowDays };
       return ok(data);
     }
     const place = await read(GetModulePlaceUcDef, {
@@ -45,7 +47,7 @@ export class StudyOutcomeNotificationCode extends NotificationCode<Note> {
       place.value !== undefined &&
       place.value.nextModuleId === undefined;
     const data: Data = {
-      streamTitle,
+      ...known,
       outcome,
       ...(isLastModule ? { isLastModule: true } : {}),
       reviewWindowDays,

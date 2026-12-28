@@ -4,6 +4,7 @@ import {
   type StreamAr,
   type StreamEdit,
   StreamErrors,
+  type StreamMark,
   type StreamModuleDef,
   StudyTerm,
 } from '@o-scl/domain/stream';
@@ -14,6 +15,7 @@ import {
   UseCaseFromDef,
 } from 'dmg-core/app';
 import type { StreamDeps, StreamUser } from '../../stream.module';
+import { StreamGate } from '../stream-gate';
 
 type Input = ParsedInputOf<typeof EditStreamUcDef>;
 
@@ -26,7 +28,7 @@ type Loaded = {
 };
 
 /** Другие потоки школы — контекст правила `titleFree`. */
-type Fetched = { readonly others: readonly StreamAr[] };
+type Fetched = { readonly others: readonly StreamMark[] };
 
 /**
  * Правка потока: старт приходит моментом UTC, правило «не в прошлом» видит
@@ -64,13 +66,16 @@ export class EditStreamUc extends UseCaseFromDef<
   /** Название не меняют — чужие потоки не читаем. */
   protected override async fetch(_: Input, { stream, title }: Loaded) {
     if (title === undefined) return ok({ others: [] });
-    const streams = await this.resolve.streams.findAll({
-      schoolId: this.resolve.schoolId,
-    });
-    return ok({ others: streams.filter(({ uuid }) => uuid !== stream.uuid) });
+    const { schoolId } = this.resolve;
+    const gate = new StreamGate(this.resolve);
+    return ok({ others: await gate.others(schoolId, stream.uuid) });
   }
 
-  protected async execute(input: Input, { stream }: Loaded, uow: UnitOfWork) {
+  protected async execute(
+    input: Input,
+    { stream, title }: Loaded,
+    uow: UnitOfWork,
+  ) {
     // Устаревшее действие клиента — отказ до правки (D-57).
     const expected = this.expectVersion(stream, input.expectedVersion);
     if (!expected.ok) return expected;
@@ -88,8 +93,13 @@ export class EditStreamUc extends UseCaseFromDef<
     const edited = stream.edit(this.change(input, idleTermDays), this.now());
     if (!edited.ok) return edited;
     const changed = edited.value === 'changed';
-    if (changed) uow.register(stream, this.resolve.streams);
-    return ok({ changed });
+    const save = () => {
+      if (changed) uow.register(stream, this.resolve.streams);
+      return ok({ changed });
+    };
+    return title === undefined
+      ? save()
+      : new StreamGate(this.resolve).claimTitle(stream, uow, save);
   }
 
   /**

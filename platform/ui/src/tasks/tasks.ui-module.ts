@@ -6,10 +6,10 @@ import { TasksReminderNotificationDef } from './view-my-tasks/tasks-reminder.not
 import { ViewMyTasksStoryDef } from './view-my-tasks/view-my-tasks.story';
 // gen:imports
 
-/** UI-модуль «Мои задачи»: задачи, которые ждут человека, по одному. */
+/** UI-модуль «На мне»: задачи, которые ждут человека, по одному. */
 export const TasksUiModuleDef = UiModuleDef.define({
   name: 'tasks',
-  label: 'Мои задачи',
+  label: 'На мне',
   description:
     'Задачи, которые ждут меня: карточки по одной, давние первыми, с действием прямо на карточке.',
   screens: [

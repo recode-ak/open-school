@@ -4,6 +4,7 @@ import {
   StreamErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
+import { ServiceSilent, Silence } from '@o-scl/fe-app';
 import { type CompletableTaskPlugDef, StreamCardScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import {
@@ -19,7 +20,7 @@ import type { CompletionBlockers } from './complete-blocked-text.types';
 type Plug = typeof CompletableTaskPlugDef;
 
 /**
- * Код задачи ментора «поток можно завершить» в «Моих задачах»: `refs` задачи —
+ * Код задачи ментора «поток можно завершить» в «На мне»: `refs` задачи —
  * по схеме вида; поток — одно чтение `getStream`: вправе завершить
  * (`canComplete` — право и поток идёт) и никто не мешает (`completionBlockers`
  * пуст) — показ, иначе задачи нет (ветвления по статусу нет, D-72); отказ
@@ -27,9 +28,10 @@ type Plug = typeof CompletableTaskPlugDef;
  * экран задач отказывает целиком. Число студентов — записи
  * `getStreamMembers` (без заявок, ушедшие — тоже), как «👥 Студентов» на
  * карточке потока; их отказ — карточка без числа (сведения рядом с задачей,
- * D-OS-19 п. 3). Строки «⏳ Ждёт» нет — решение A (spec SC-5 шаг 2):
- * момента «с какого дня можно» нет ни у места, ни в записях; «о ком» нет. «✅ Завершить» — `completeStream` по
- * потоку, «📋 К потоку» — карточка потока.
+ * D-OS-19 п. 3), молчит сервис — бросок. Строки «⏳ Ждёт» нет — решение A (spec
+ * SC-5 шаг 2): момента «с какого дня можно» нет ни у места, ни в записях; «о
+ * ком» нет. «✅ Завершить» — `completeStream` по потоку, «📋 К потоку» — карточка
+ * потока.
  *
  * @see ./completable-task.pcode.test.ts
  */
@@ -60,13 +62,22 @@ export class CompletableTaskPlugCode extends PlugCode<Plug> {
     if (!stream.ok) {
       const { code } = stream.error;
       if (CompletableTaskPlugCode.NO_CASE.includes(code)) return undefined;
-      throw new Error(`completableTask: отказ чтения потока ${code}`);
+      throw ServiceSilent.faultOf(
+        stream.error,
+        'completableTask: отказ чтения потока',
+      );
     }
     const { title, canComplete, completionBlockers } = stream.value;
     if (!canComplete || !CompletableTaskPlugCode.clear(completionBlockers)) {
       return undefined;
     }
     const members = await read(GetStreamMembersUcDef, { streamId });
+    if (!members.ok && Silence.is(members.error)) {
+      throw ServiceSilent.faultOf(
+        members.error,
+        'completableTask: отказ чтения состава',
+      );
+    }
     const students = members.ok
       ? (members.value?.students ?? []).length
       : undefined;

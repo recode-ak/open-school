@@ -28,7 +28,7 @@
 - Действие [⬅️ К студенту](../mentoring/studentHistory.md#toStudent) на экране [📜 История шагов](../mentoring/studentHistory.md) → [📊 Прогресс студента](studyProgress.md)
 - Действие [📖 Программа модуля](../streams/streamCard.md#program) на экране [Карточка потока](../streams/streamCard.md) → [📖 Программа модуля](streamProgram.md)
 - Действие [📊 Прогресс](../streams/studentCard.md#progress) на экране [🎓 Карточка студента](../streams/studentCard.md) → [📊 Прогресс студента](studyProgress.md)
-- Вариант [▶️ К учёбе](index.md#studyStalledTask/study) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Шаг занятия](studyStep.md)
+- Вариант [▶️ К учёбе](index.md#studyStalledTask/study) на экране [📋 На мне](../tasks/myTasks.md) → [Шаг занятия](studyStep.md)
 - Исход сторис [Пауза в учёбе](takePause.md) → [🎓 Моя учёба](studyHub.md)
 - Исход сторис [Запись на поток](../streams/enrollInStream.md) → [🎓 Моя учёба](studyHub.md)
 

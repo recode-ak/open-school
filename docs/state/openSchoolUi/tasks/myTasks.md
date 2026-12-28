@@ -1,6 +1,6 @@
 <!-- dmg-core docs gen — не править -->
 
-# 📋 Мои задачи
+# 📋 На мне
 
 Вид: Экран (`screen`) · id: `openSchoolUi/tasks/myTasks`
 
@@ -11,11 +11,11 @@
 ## Связи
 
 - → Ставит место: [Вид задачи](index.md#taskKind) (at: card.case)
-- → Читает UC: [У кого закрыта личка бота](../../open-school/member/listClosedChannels.md), [Мои задачи](../../open-school/task/listMyTasks.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
-- ← Открывает экран: [Мои задачи](../../index.md#openSchoolBot/enter-tasks)
+- → Читает UC: [У кого закрыта личка бота](../../open-school/member/listClosedChannels.md), [На мне](../../open-school/task/listMyTasks.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
+- ← Открывает экран: [На мне](../../index.md#openSchoolBot/enter-tasks)
 - ← Вход: [Бот платформы](../../index.md#openSchoolBot)
-- ← Включает: [Мои задачи](viewMyTasks.md)
-- ← Ведёт на экран: [Мои задачи](../agent/agent.md#toTasks), [📋 Мои задачи](../home/homeMenu.md#tasks), [След. ▶️](myTasks.md#next), [◀️ Пред.](myTasks.md#prev)
+- ← Включает: [На мне](viewMyTasks.md)
+- ← Ведёт на экран: [На мне](../agent/agent.md#toTasks), [📋 На мне](../home/homeMenu.md#tasks), [След. ▶️](myTasks.md#next), [◀️ Пред.](myTasks.md#prev)
 - ← Ведёт на экран: [📋 Новая задача](newCase.md), [📋 Задачи ждут тебя](tasksReminder.md)
 
 ## Состав
@@ -29,8 +29,8 @@
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
 | <a id="mainMenu"></a>↩️ Главное меню `openSchoolUi/tasks/myTasks/mainMenu` | Возврат в главное меню. | back: true |  |
-| <a id="next"></a>След. ▶️ `openSchoolUi/tasks/myTasks/next` | Следующая задача — та, что ждёт меньше. | hint: Показать следующую задачу | → Ведёт на экран: [📋 Мои задачи](myTasks.md) |
-| <a id="prev"></a>◀️ Пред. `openSchoolUi/tasks/myTasks/prev` | Предыдущая задача — та, что ждёт дольше. | hint: Вернуться к предыдущей задаче | → Ведёт на экран: [📋 Мои задачи](myTasks.md) |
+| <a id="next"></a>След. ▶️ `openSchoolUi/tasks/myTasks/next` | Следующая задача — та, что ждёт меньше. | hint: Показать следующую задачу | → Ведёт на экран: [📋 На мне](myTasks.md) |
+| <a id="prev"></a>◀️ Пред. `openSchoolUi/tasks/myTasks/prev` | Предыдущая задача — та, что ждёт дольше. | hint: Вернуться к предыдущей задаче | → Ведёт на экран: [📋 На мне](myTasks.md) |
 | <a id="profile"></a>👤 Профиль `openSchoolUi/tasks/myTasks/profile` | Профиль человека, о ком задача: имя, достижения, связь с ним; виден, когда профиль прочитан. | hint: Посмотреть профиль | → Ведёт на экран: [👤 Профиль](../profile/profile.md) |
 
 ## Свойства

@@ -1,6 +1,10 @@
 import type { CampaignContext } from '@o-scl/domain/peer-review/contract';
 import type { LocalZone } from '@o-scl/kernel';
-import type { ReviewCard, ReviewPersonStatus } from '@o-scl/ui';
+import {
+  NOT_RECEIVED,
+  type ReviewCard,
+  type ReviewPersonStatus,
+} from '@o-scl/ui';
 import type { TextBuilder } from 'dmg-ui/chat-ui';
 import { OUTCOME_LABELS, SIDE_LABELS, UNKNOWN_NAME } from './review-texts';
 
@@ -52,8 +56,13 @@ export class ReviewCardText {
   /** Шапка учёбы; начала нет — только дата итога. */
   private occasion(text: TextBuilder, occasion: Occasion): void {
     text.bold('🎯 Повод:').text(` ${OCCASION_LABELS[occasion.context]}`).line();
-    if (occasion.stream !== undefined) {
-      text.bold('📚 Поток:').text(` «${occasion.stream}»`).line();
+    if (occasion.stream !== undefined || occasion.streamSilent) {
+      text
+        .bold('📚 Поток:')
+        .text(
+          occasion.streamSilent ? ` ${NOT_RECEIVED}` : ` «${occasion.stream}»`,
+        )
+        .line();
     }
     text
       .bold('🧭 Ментор потока:')

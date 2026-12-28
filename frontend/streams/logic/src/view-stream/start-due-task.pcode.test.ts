@@ -6,6 +6,7 @@ import {
   STREAM_TASK_KINDS,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
@@ -29,14 +30,14 @@ import {
 } from '../streams-world.test-kit';
 import { StartDueTaskPlugCode } from './start-due-task.pcode';
 
-// Задача ментора «пора запустить поток» в «Моих задачах» (вклад потоков в место
+// Задача ментора «пора запустить поток» в «На мне» (вклад потоков в место
 // «вид задачи»): показ — по `getStream` (право запуска `canActivate` и признак
 // «пора» `startDue` — домен, D-72) и числу записанных (`getStreamMembers`,
 // записи «живые»). Задачи нет — поток нельзя запустить, ещё не пора, потока
 // нет или `refs` не по схеме; прочий отказ чтения — дефект. День и время
 // старта — по зоне школы: так же на экране и в «Новой задаче». «🚀 Запустить» —
 // `activateStream` с подтверждением карточки потока; поток уже запущен —
-// заметка отказа, «Мои задачи» перечитаны. «📋 К потоку» — карточка потока.
+// заметка отказа, «На мне» перечитаны. «📋 К потоку» — карточка потока.
 // Тексты карточки и «Новой задачи» держит снимок карточек бота.
 
 const STREAM = streamId(1);
@@ -138,7 +139,7 @@ const act = (
     ...extra,
   });
 
-describe('задача «пора запустить» в «Моих задачах» — показ', () => {
+describe('задача «пора запустить» в «На мне» — показ', () => {
   test('поток в наборе, пора сегодня: данные — поток, старт по зоне школы, число записанных без ушедших; варианты «Запустить» и «К потоку»; ждёт со дня старта, о ком — нет', async () => {
     const kit = kitOf();
 
@@ -261,6 +262,21 @@ describe('задача «пора запустить» в «Моих задач�
     ]);
   });
 
+  test.each([GetStreamUcDef, GetStreamMembersUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
+    },
+  );
+
   test('отказ чтения состава (сведения рядом с задачей, D-OS-19 п. 3) — карточка есть без числа записанных: пояснение общее, итог запуска с хвостом; броска нет', async () => {
     const kit = kitOf();
     kit.ucs.answer(
@@ -307,7 +323,7 @@ describe('задача «пора запустить» в «Моих задач�
   });
 });
 
-describe('задача «пора запустить» в «Моих задачах» — варианты', () => {
+describe('задача «пора запустить» в «На мне» — варианты', () => {
   test('«Запустить» — сначала подтверждение (то же, что у карточки потока), UC не вызван', async () => {
     const kit = kitOf();
     const screen = await open(kit);
@@ -347,7 +363,7 @@ describe('задача «пора запустить» в «Моих задач�
     expect(outcome).toMatchObject({ note: '🚀 Поток «Поток 1» запущен.' });
   });
 
-  test('поток уже запущен другим (устаревшая задача) — отказ NOT_ENROLLING пойман: заметка — текст отказа, «Мои задачи» перечитаны, задачи нет', async () => {
+  test('поток уже запущен другим (устаревшая задача) — отказ NOT_ENROLLING пойман: заметка — текст отказа, «На мне» перечитаны, задачи нет', async () => {
     const kit = kitOf();
     const screen = await open(kit);
     kit.ucs.answer(GetStreamUcDef, () =>

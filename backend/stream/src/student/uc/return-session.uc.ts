@@ -15,10 +15,16 @@ import {
 } from 'dmg-core/app';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
-type Loaded = { readonly student: StudentAr };
+type Loaded = {
+  readonly student: StudentAr;
+};
 
 /** Другие записи человека — кандидаты на закрытие занятия (D-OS-15). */
-type Fetched = { readonly others: readonly StudentAr[] };
+type Fetched = {
+  readonly others: readonly StudentAr[];
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 type Input = ParsedInputOf<typeof ReturnSessionUcDef>;
 
 export class ReturnSessionUc extends UseCaseFromDef<
@@ -43,7 +49,9 @@ export class ReturnSessionUc extends UseCaseFromDef<
   /** Записи человека без целевой читаются в `fetch` — после права: постороннему они не нужны. */
   protected override async fetch(_: Input, { student }: Loaded) {
     const owned = await this.resolve.students.findByUser(student.view().userId);
-    return ok({ others: owned.filter((it) => it.uuid !== student.uuid) });
+    const others = owned.filter((it) => it.uuid !== student.uuid);
+    const closing = others.filter((it) => it.hasOpenSession());
+    return ok({ others, touched: [student, ...closing] });
   }
 
   /** D-15: UoW пишет по очереди — сначала закрываемые, потом целевая. */

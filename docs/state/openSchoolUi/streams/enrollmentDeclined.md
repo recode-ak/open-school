@@ -21,11 +21,11 @@
 
 ## Свойства
 
-- `examples`: declined, long, markdown
+- `examples`: declined, long, markdown, noTitle
 
 ### `data`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `streamTitle` | string | да | Название потока |
+| `streamTitle` | string | нет | Название потока |
 | `reason` | string | да | Причина отказа, как её ввёл ментор |

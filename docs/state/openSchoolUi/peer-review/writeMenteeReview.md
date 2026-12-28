@@ -13,7 +13,7 @@
 - Старт: [Отзыв](reviewInput.md)
 - Действие [Написать отзыв](reviewCampaign.md#open) на экране [Окно отзывов](reviewCampaign.md) → [Отзыв](reviewInput.md)
 - Действие [Открыть окно](reviewHub.md#open) на экране [💬 Мои отзывы](reviewHub.md) → [Отзыв](reviewInput.md)
-- Вариант [✍️ Написать отзыв](index.md#mentorReviewTask/write) на экране [📋 Мои задачи](../tasks/myTasks.md) → [Отзыв](reviewInput.md)
+- Вариант [✍️ Написать отзыв](index.md#mentorReviewTask/write) на экране [📋 На мне](../tasks/myTasks.md) → [Отзыв](reviewInput.md)
 
 ## Переходы
 

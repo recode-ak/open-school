@@ -8,7 +8,7 @@ import { StudentOutcomeScreenDef } from './student-outcome.screen';
  * (исход `decided`); итоги подряд — карточка следующего студента, «⬅️ К
  * студенту» — карточка студентов потока (`viewStreamStudents`, связь
  * `leads`). Вход — «🎯 Итог» на прогрессе студента и карточке студентов,
- * вариант «🏁 Поставить итог» задачи «Пора поставить итог» в «Моих задачах»
+ * вариант «🏁 Поставить итог» задачи «Пора поставить итог» в «На мне»
  * (вклад `outcomeDueTask`) и `/link`.
  */
 export const SetStudentOutcomeStoryDef = StoryDef.define({

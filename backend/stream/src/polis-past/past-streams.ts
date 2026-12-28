@@ -1,12 +1,12 @@
 import {
   type StreamAr,
-  StreamPolisDcs,
   StreamPolisName,
   type StudentAr,
 } from '@o-scl/domain/stream';
 import type { Timestamp } from 'dmg-core';
 import { StreamJsonRepo, StudentJsonRepo } from '../infra';
 import { DerivedPolisIds } from '../polis/derived-polis-ids';
+import { AccruedStream } from './accrued-stream';
 import { PastLeft } from './past-left';
 import { PastNumbers } from './past-numbers';
 import { PastStream } from './past-stream';
@@ -53,16 +53,9 @@ export class PastStreams {
     return this.fromTitles.problems;
   }
 
-  /** Потоки, которых сверка сама не внесёт, по номерам. */
+  /** Потоки школы по номерам. */
   list(): readonly PastStreamAbout[] {
     return this.streams
-      .filter((stream) => {
-        const { gaps } = new StreamPolisDcs(
-          this.source(stream, ''),
-          undefined,
-        ).diff();
-        return gaps.some(({ kind }) => kind === 'past_stream');
-      })
       .map((stream) => ({
         ...this.number(stream),
         moduleId: stream.moduleId(),
@@ -80,16 +73,18 @@ export class PastStreams {
   }
 
   /**
-   * `now` нет — polis потока не знает. Переносить нечего, а сверка видит
-   * расхождение — тоже помеха: молча «перенесён» сказать нельзя.
+   * `now` нет — polis потока не знает. Сначала прошлое, а когда его не осталось —
+   * накопленное: дни прошлого `AccruedStream` принял бы за настоящие.
    */
   plan(streamId: string, name: string, now: PastNow | undefined): PastPlan {
     const source = this.source(this.found(streamId), name);
     const plan = new PastStream(source, now).plan();
-    if (plan.steps.length > 0 || plan.problems.length > 0) return plan;
-    const { gaps } = new StreamPolisDcs(source, now).diff();
-    const problems = gaps.map(({ kind }) => `расхождение со сверкой: ${kind}`);
-    return { ...plan, problems };
+    const accrued = new AccruedStream(source, now);
+    const isLeft = plan.steps.length > 0 || plan.problems.length > 0;
+    if (accrued.hasPast() && isLeft) return plan;
+    const { steps, gaps } = accrued.diff();
+    const problems = gaps.map((it) => `${it.userId ?? 'поток'}: ${it.kind}`);
+    return { ...plan, steps, problems, isAccrued: true };
   }
 
   private number(stream: StreamAr): PastNumber {

@@ -167,7 +167,8 @@ describe('фабрика ручного вызова: call-app', () => {
         new GuestCaller(),
         trace(),
       );
-      expect(res).toMatchObject({ ok: true, value: [] });
+      // Ответ — примеры в памяти; по адресу из окружения был бы отказ
+      expect(res).toMatchObject({ ok: true });
     } finally {
       delete process.env.POLIS_URL;
     }

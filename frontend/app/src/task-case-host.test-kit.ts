@@ -24,7 +24,7 @@ import { ForeignCodes } from 'dmg-ui/testing';
 
 type Screen = typeof MyTasksScreenDef;
 
-/** Задача «Моих задач» для теста вклада: вид задачи и `refs` у владельца. */
+/** Задача «На мне» для теста вклада: вид задачи и `refs` у владельца. */
 export type HostedTask = {
   readonly kind: string;
   readonly refs: Readonly<Record<string, string>>;
@@ -53,7 +53,7 @@ export type ShownCase = {
 };
 
 /**
- * Подставной код «Моих задач»: одна задача — показ вклада её вида через
+ * Подставной код «На мне»: одна задача — показ вклада её вида через
  * `plugs.show` на месте `card.case`; «задачи нет» — без карточки. «О ком»,
  * «сколько ждёт» и листание — не дело вклада: их держит тест кода экрана
  * задач.
@@ -100,18 +100,18 @@ class TaskCaseScreenCode extends ScreenCode<Screen> {
 
 /**
  * Хозяин места «вид задачи» для теста кода вклада у его владельца: код модуля
- * не видит кода модуля `tasks` (UI-30), поэтому настоящий экран «Мои задачи»
+ * не видит кода модуля `tasks` (UI-30), поэтому настоящий экран «На мне»
  * стоит в наборе с подставным кодом — одна задача, показ вклада её вида.
  * Владелец приходит своим реестром кода (настоящим); модули, куда ведут его
- * экраны и варианты, и профиль (дверь «Мои задачи») — реестрами
+ * экраны и варианты, и профиль (дверь «На мне») — реестрами
  * `ForeignCodes` пакета (вклады без задачи, переходам — `go` заглушкой);
- * уведомления «Моих задач» — без кода (тест вклада их не загружает).
+ * уведомления «На мне» — без кода (тест вклада их не загружает).
  */
 export class TaskCaseHost {
   private constructor() {}
 
   /**
-   * Реестр кода набора: «Мои задачи» с подставным кодом на задаче `task`,
+   * Реестр кода набора: «На мне» с подставным кодом на задаче `task`,
    * владелец — `owner`, модули `foreign` и профиль — `ForeignCodes`.
    */
   static codes(
@@ -126,7 +126,7 @@ export class TaskCaseHost {
     const set = UiSetDef.define({
       name: OpenSchoolUiSetDef.name,
       label: 'UI платформы',
-      description: `Набор «Моих задач» и модуля ${owner.module.name} для тестов вклада.`,
+      description: `Набор «На мне» и модуля ${owner.module.name} для тестов вклада.`,
       app: OpenSchoolUiSetDef.app,
       modules: [TasksUiModuleDef, owner.module, ...others],
     });
@@ -171,7 +171,7 @@ export class TaskCaseHost {
   /** Уведомления сервиса тесту вклада не нужны: загрузка — дефект теста. */
   private static async noNotification(): Promise<never> {
     throw new Error(
-      'TaskCaseHost: уведомления «Моих задач» тест вклада не загружает',
+      'TaskCaseHost: уведомления «На мне» тест вклада не загружает',
     );
   }
 }

@@ -21,13 +21,13 @@
 
 ## Свойства
 
-- `examples`: advanced, advancedLastModule, notAdvanced, unfinished, long, markdown
+- `examples`: advanced, advancedLastModule, notAdvanced, unfinished, long, markdown, noTitle, noTitleLastModule
 
 ### `data`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `streamTitle` | string | да | Название потока |
+| `streamTitle` | string | нет | Название потока |
 | `outcome` | "advanced" \| "not_advanced" \| "unfinished" | да | Итог по модулю на момент события |
 | `isLastModule` | true | нет | Модуль последний в курсе: поздравление «Курс пройден» |
 | `reviewWindowDays` | integer | да | срок окна отзывов в днях — строка об отзыве ментора |

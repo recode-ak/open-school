@@ -1,11 +1,17 @@
 import { ListMyTasksUcDef } from '@o-scl/domain/task/contract';
-import { CardGuard, ClosedChannels, People, Visible } from '@o-scl/fe-app';
+import {
+  CardGuard,
+  ClosedChannels,
+  People,
+  ServiceSilent,
+  Visible,
+} from '@o-scl/fe-app';
 import {
   MyTasksScreenDef,
   ProfileScreenDef,
   TaskKindSocketDef,
 } from '@o-scl/ui';
-import { type DomainError, ok, type Result } from 'dmg-core';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
   type ActionSteps,
   type AvailabilityFns,
@@ -31,11 +37,12 @@ type Data = DataOf<Screen>;
 type Params = ParamsOf<Screen>;
 
 /**
- * Код «Моих задач» — экрана сервисного модуля: задачи и фактическая страница —
+ * Код «На мне» — экрана сервисного модуля: задачи и фактическая страница —
  * `listMyTasks`; карточку задачи приносит вклад владельца в место «вид задачи»
  * (`plugs.show` по виду задачи, `given` — её `refs`). Вклад ответил «задачи
  * нет» — задачу экран не показывает и не считает, даже если реакция владельца
- * её ещё не закрыла: на её месте соседняя. Вида нет среди вкладов места —
+ * её ещё не закрыла: на её месте соседняя. Вклад бросил `ServiceSilent` —
+ * экран отвечает отказом молчащего сервиса. Вида нет среди вкладов места —
  * карточка `other` с днями от открытия задачи. По `take` вклада: `who` —
  * «о ком» одним `getUsersByIds` (профиля нет или отказ — без человека,
  * `directClosed` false), человек — с ником, закрытая личка бота — `ClosedChannels` (отказ — без
@@ -144,7 +151,9 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
     let skipped = 0;
     let task = mine.value.task;
     for (let at = page; task !== undefined; ) {
-      const shown = await MyTasksScreenCode.shown(task, plugs);
+      const answer = await MyTasksScreenCode.shown(task, plugs);
+      if (!answer.ok) return answer;
+      const shown = answer.value;
       if (shown !== undefined) {
         return ok({ total: total - skipped, page, shown: { task, shown } });
       }
@@ -160,7 +169,9 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
       if (!previous.ok) return previous;
       const before = previous.value.task;
       if (before === undefined) break;
-      const shown = await MyTasksScreenCode.shown(before, plugs);
+      const answer = await MyTasksScreenCode.shown(before, plugs);
+      if (!answer.ok) return answer;
+      const shown = answer.value;
       if (shown !== undefined) {
         return ok({
           total: total - skipped,
@@ -175,14 +186,22 @@ export class MyTasksScreenCode extends ScreenCode<Screen> {
 
   /**
    * Ответ вклада вида задачи: показ; вида нет среди вкладов места — `other`;
-   * вклад ответил «задачи нет» — `undefined`.
+   * вклад ответил «задачи нет» — `undefined`; за задачей молчит сервис — его
+   * отказ: ждёт ли она, неизвестно, и соседней её не заменить. Прочий бросок
+   * вклада — дефект.
    */
   private static async shown(
     task: MyTask,
     plugs: MyTasksPlugs,
-  ): Promise<TaskCase | 'other' | undefined> {
-    if (!plugs.keys(TaskKindSocketDef).includes(task.kind)) return 'other';
-    return plugs.show(TaskKindSocketDef, task.kind, { refs: task.refs });
+  ): Promise<Result<TaskCase | 'other' | undefined, DomainError>> {
+    const { kind, refs } = task;
+    if (!plugs.keys(TaskKindSocketDef).includes(kind)) return ok('other');
+    try {
+      return ok(await plugs.show(TaskKindSocketDef, kind, { refs }));
+    } catch (fault) {
+      if (fault instanceof ServiceSilent) return err(fault.refusal);
+      throw fault;
+    }
   }
 
   /**

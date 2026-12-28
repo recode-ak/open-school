@@ -56,7 +56,7 @@ export const OPEN_SCHOOL_STUDENT_GROUP_COMMUNITY: ChatCommunitySpec = {
       name: 'studentOutsiderLeft',
       label: 'Участник без основания вышел из группы студентов',
       description:
-        'Уход из группы студентов: вышедшего убирают из списка «Участников без основания», задача о нём уходит из «Моих задач» организаторов.',
+        'Уход из группы студентов: вышедшего убирают из списка «Участников без основания», задача о нём уходит из «На мне» организаторов.',
       signal: 'left',
       uc: AcceptOutsiderLeaveUcDef,
       input: { userId: 'person' },

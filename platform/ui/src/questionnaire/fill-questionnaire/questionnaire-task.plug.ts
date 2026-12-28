@@ -21,7 +21,7 @@ const count = (about: string) =>
   v.pipe(v.number(), v.integer(), v.minValue(0), v.description(about));
 
 /**
- * Вклад анкет в «Мои задачи» (место «вид задачи», ключ — вид задачи начатой
+ * Вклад анкет в «На мне» (место «вид задачи», ключ — вид задачи начатой
  * анкеты): задача респондента — завершить анкету. Задача о себе: «о ком» и
  * «Ждёт» нет — решить, садиться ли сейчас, помогает число оставшихся
  * вопросов. «Продолжить» — анкета на текущем вопросе (экран `start` сторис
@@ -32,7 +32,7 @@ export const QuestionnaireTaskPlugDef = PlugDef.define({
   name: 'questionnaireTask',
   label: 'Начатая анкета',
   description:
-    'Задача «Моих задач»: начатая анкета ждёт, когда респондент её завершит, — продолжить или прервать.',
+    'Задача «На мне»: начатая анкета ждёт, когда респондент её завершит, — продолжить или прервать.',
   socket: TaskKindSocketDef,
   key: QUESTIONNAIRE_TASK_KINDS.complete,
   reads: [GetRespondentViewUcDef, GetCourseUcDef],

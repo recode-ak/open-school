@@ -4,6 +4,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
+import { StudentRules } from '../student.rules';
 
 /**
  * «Продолжаю» — ответ студента на напоминание перед автозакрытием: таймер
@@ -20,6 +21,7 @@ export const ContinueSessionUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StudentPolicy.rules.isSelf,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи студента'),
@@ -28,6 +30,7 @@ export const ContinueSessionUcDef = UseCaseDef.define({
     idleMinutes: F.int('Минут без действий до автозакрытия занятия'),
   }),
   errors: [
+    StudentErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StudentErrors.STUDY_CLOSED,
     StudentErrors.SESSION_NOT_OPEN,

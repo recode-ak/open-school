@@ -8,6 +8,7 @@ import {
   STREAM_TASK_KINDS,
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   movedTo,
   TaskCaseHost,
@@ -26,7 +27,7 @@ import { streamsCodes } from '../streams-codes';
 import { COMMUNITY_URL } from '../streams-test-set.test-kit';
 import { refuse, subjectContext } from '../streams-world.test-kit';
 
-// Участник без основания в «Моих задачах» (вклад потоков в место «вид задачи»):
+// Участник без основания в «На мне» (вклад потоков в место «вид задачи»):
 // показ — участник в списке (`getGroupOutsider`) и имя одним
 // `getUsersByIds`; «о ком» и «с какого момента» (вход в группу) — `take`.
 // Задачи нет — участник не в списке, его нет или он не этому организатору,
@@ -129,7 +130,7 @@ const excludedNote = (name: string) =>
 const keptNote = (name: string) =>
   `✅ Участник оставлен в группе студентов: ${name}.`;
 
-describe('участник без основания в «Моих задачах» — показ', () => {
+describe('участник без основания в «На мне» — показ', () => {
   test('участник в списке: данные — участник и имя, варианты «Исключить», «Оставить» и «Весь список», о ком и с момента входа; участник и профили — по одному чтению', async () => {
     const kit = kitOf();
 
@@ -204,6 +205,18 @@ describe('участник без основания в «Моих задача�
     ]);
   });
 
+  test('polis молчит — ServiceSilent с его отказом', async () => {
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(GetGroupOutsiderUcDef, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
+
   test('refs не по схеме вида — задачи нет, участника не читают', async () => {
     const kit = kitOf({ refs: { userId: OUTSIDER } });
 
@@ -232,7 +245,7 @@ describe('участник без основания в «Моих задача�
   });
 });
 
-describe('участник без основания в «Моих задачах» — весь список', () => {
+describe('участник без основания в «На мне» — весь список', () => {
   test('Ф-3. «📋 Весь список» — экран «Участники без основания», решений нет', async () => {
     const kit = kitOf();
     const screen = await open(kit);
@@ -245,7 +258,7 @@ describe('участник без основания в «Моих задача�
   });
 });
 
-describe('участник без основания в «Моих задачах» — решения', () => {
+describe('участник без основания в «На мне» — решения', () => {
   test('«Оставить» — сначала подтверждение; «Да» — keepOutsider с участником, заметка с именем; задача ушла', async () => {
     const kit = kitOf();
     const screen = await open(kit);

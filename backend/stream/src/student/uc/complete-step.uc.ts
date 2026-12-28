@@ -13,9 +13,15 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StreamGate } from '../../stream/stream-gate';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
-type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+type Loaded = {
+  readonly student: StudentAr;
+  readonly stream: StreamAr;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 type Input = ParsedInputOf<typeof CompleteStepUcDef>;
 
 export class CompleteStepUc extends UseCaseFromDef<
@@ -35,22 +41,28 @@ export class CompleteStepUc extends UseCaseFromDef<
     if (!student?.belongsToStream(streamId)) {
       return StudentErrors.NOT_FOUND.err();
     }
-    return ok({ student, stream });
+    return ok({ student, stream, touched: [student] });
   }
 
+  /**
+   * Следующий шаг — по потоку, какой он сейчас: пока читали участников, его
+   * могли обновить, и прежний состав выдал бы уже снятый шаг.
+   */
   protected async execute(
     { stepId }: Input,
     { student, stream }: Loaded,
     uow: UnitOfWork,
   ) {
-    const result = new StepCompletionDcs(stream, student).completeStep(
-      stepId,
-      this.now(),
-    );
-    if (!result.ok) return result;
-    if (result.value.level !== 'already_completed') {
-      uow.register(student, this.resolve.students);
-    }
-    return result;
+    return new StreamGate(this.resolve).enter(stream, uow, (now) => {
+      const result = new StepCompletionDcs(now, student).completeStep(
+        stepId,
+        this.now(),
+      );
+      if (!result.ok) return result;
+      if (result.value.level !== 'already_completed') {
+        uow.register(student, this.resolve.students);
+      }
+      return result;
+    });
   }
 }

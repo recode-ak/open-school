@@ -27,16 +27,19 @@ const QUESTIONS = 'Если есть вопросы по итогу — напи
  * «🎓 Итог по модулю изменён» студенту: каким итог был и каким стал — теми же
  * словами, что в первом сообщении об итоге, — что новый итог значит и куда
  * идти с вопросом (принцип «Уведомление — „знай“»,
- * node_modules/dmg-ui/docs/product/path-principles.md). Кнопка «🤔 Что
- * дальше?» — ссылка кода, не текст.
+ * node_modules/dmg-ui/docs/product/path-principles.md). Название потока не
+ * получено — фраза без него. Кнопка «🤔 Что дальше?» — ссылка кода, не текст.
  */
 export const StudyOutcomeChangedView = NotificationPresenter.for(
   StudyOutcomeChangedNotificationDef,
-  ({ streamTitle, outcome, previousOutcome }) =>
-    [
+  ({ streamTitle, outcome, previousOutcome }) => {
+    const inStream =
+      streamTitle === undefined ? '' : ` в потоке «${streamTitle}»`;
+    return [
       StudyOutcomeChangedNotificationDef.label,
-      `Ментор пересмотрел итог модуля в потоке «${streamTitle}»: было — «${ModuleOutcomeWords.of(previousOutcome)}», теперь — «${ModuleOutcomeWords.of(outcome)}».`,
+      `Ментор пересмотрел итог модуля${inStream}: было — «${ModuleOutcomeWords.of(previousOutcome)}», теперь — «${ModuleOutcomeWords.of(outcome)}».`,
       MEANING[outcome],
       QUESTIONS,
-    ].join('\n\n'),
+    ].join('\n\n');
+  },
 );

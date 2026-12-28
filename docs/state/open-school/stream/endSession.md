@@ -10,8 +10,9 @@
 
 ## Связи
 
+- → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
 - → Публикует: [Занятие закончено](events.md#student/sessionClosed)
-- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Занятие уже закрыто. Начни новое в разделе «🎓 Моя учёба».](errors.md#student/STUDENT_SESSION_NOT_OPEN), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)
+- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING), [Занятие уже закрыто. Начни новое в разделе «🎓 Моя учёба».](errors.md#student/STUDENT_SESSION_NOT_OPEN), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [⏹ Завершить занятие](../../openSchoolUi/learning/sessionReminder.md#end), [⏹ Завершить занятие](../../openSchoolUi/learning/stepDone.md#end), [⏹ Завершить занятие](../../openSchoolUi/learning/studyHub.md#endSession), [⏹ Завершить занятие](../../openSchoolUi/learning/studyStep.md#end)
 

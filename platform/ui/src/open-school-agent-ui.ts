@@ -28,7 +28,7 @@ export const OpenSchoolAgentUi: AgentUi = AgentUi.define({
   },
   places: {
     tasks: {
-      label: 'Мои задачи',
+      label: 'На мне',
       story: () => ViewMyTasksStoryDef,
       address: () => MyTasksScreenDef.at({}),
     },

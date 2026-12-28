@@ -14,12 +14,12 @@
 
 ## Переходы
 
-- [Агент](agent.md) → [Карточка курса](../courses/courseCard.md) (Курсы), [🎓 Моя учёба](../learning/studyHub.md) (Моя учёба), [📋 Мои потоки](../mentoring/mentorStreams.md) (Мои потоки), [👤 Профиль](../profile/profile.md) (Профиль), [Как работает агент](../school/aboutAgent.md) (Как работает агент), [📋 Мои задачи](../tasks/myTasks.md) (Мои задачи)
+- [Агент](agent.md) → [Карточка курса](../courses/courseCard.md) (Курсы), [🎓 Моя учёба](../learning/studyHub.md) (Моя учёба), [📋 Мои потоки](../mentoring/mentorStreams.md) (Мои потоки), [👤 Профиль](../profile/profile.md) (Профиль), [Как работает агент](../school/aboutAgent.md) (Как работает агент), [📋 На мне](../tasks/myTasks.md) (На мне)
 
 ## Связи
 
 - → Включает: [Агент](agent.md)
-- → Ведёт в сторис: [Каталог курсов](../courses/browseCourses.md), [Моя учёба](../learning/myStudy.md), [Мои потоки](../mentoring/myStreams.md), [Профиль](../profile/viewProfile.md), [Как работает агент](../school/howAgentWorks.md), [Мои задачи](../tasks/viewMyTasks.md)
+- → Ведёт в сторис: [Каталог курсов](../courses/browseCourses.md), [Моя учёба](../learning/myStudy.md), [Мои потоки](../mentoring/myStreams.md), [Профиль](../profile/viewProfile.md), [Как работает агент](../school/howAgentWorks.md), [На мне](../tasks/viewMyTasks.md)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 - ← Ведёт в сторис: [Как работает агент](../school/howAgentWorks.md)
 

@@ -4,7 +4,7 @@ import {
   GetStudentProgressUcDef,
   type StepHistoryEntry,
 } from '@o-scl/domain/stream/contract';
-import { CardGuard, PageWindow, People, Visible } from '@o-scl/fe-app';
+import { CardGuard, PageWindow, People, Silence, Visible } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
   type NamedPersonVo,
@@ -44,10 +44,11 @@ type ViewPage = Pick<Data, 'steps' | 'day' | 'week' | 'page' | 'pages'>;
  * по дням выдачи частями по 10 или сводкой по неделям (`HistoryCalendar`, по
  * зоне места беседы). Числа и даты шагов не пересчитываются (DOM-18),
  * оформляет их представление. Название потока — `GetStreamUcDef`, человек —
- * по записи из прогресса: он украшение, отказ его чтения экран не закрывает,
- * а «Профиль» без него скрыт. Номер страницы за концом — последняя страница. Адрес пишет
- * режим и страницу, только когда они не по умолчанию; смена режима сбрасывает
- * страницу, выбранный режим скрыт, при пустой истории режимов нет.
+ * по записи из прогресса: он украшение, отказ его чтения экран не закрывает
+ * (молчащий сервис — закрывает), а «Профиль» без него скрыт. Номер страницы за
+ * концом — последняя страница. Адрес пишет режим и страницу, только когда они
+ * не по умолчанию; смена режима сбрасывает страницу, выбранный режим скрыт, при
+ * пустой истории режимов нет.
  *
  * @see ./student-history.scode.test.ts
  */
@@ -103,12 +104,13 @@ export class StudentHistoryScreenCode extends ScreenCode<Screen> {
     const stream = await read(GetStreamUcDef, { streamId: params.streamId });
     if (!stream.ok) return stream;
     const person = await this.personOf(read, params.studentId);
+    if (!person.ok) return person;
 
     const view = params.view ?? 'steps';
     const calendar = new HistoryCalendar(LocalZone.of(context.timeZone));
     return ok({
       streamTitle: stream.value.title,
-      ...(person === undefined ? {} : { person }),
+      ...(person.value === undefined ? {} : { person: person.value }),
       view,
       ...this.pageOf(view, history.value, calendar, params.page),
     });
@@ -162,16 +164,21 @@ export class StudentHistoryScreenCode extends ScreenCode<Screen> {
     return Visible.when(!empty && data.view !== own);
   }
 
-  /** Человек студента записи; запись или профиль не прочитались — `undefined` (ERR-07). */
+  /**
+   * Человек студента записи; запись или профиль не прочитались — `undefined`
+   * (ERR-07), сервис записей молчит — отказ.
+   */
   private async personOf(
     read: LoadContext<Screen>['read'],
     studentId: string,
-  ): Promise<NamedPersonVo | undefined> {
+  ): Promise<Result<NamedPersonVo | undefined, DomainError>> {
     const progress = await read(GetStudentProgressUcDef, { studentId });
-    if (!progress.ok) return undefined;
+    if (!progress.ok) {
+      return Silence.is(progress.error) ? progress : ok(undefined);
+    }
     const userId = progress.value.student.userId;
     const people = await People.readOrNone(read, [userId]);
-    return people.personOf(userId);
+    return ok(people.personOf(userId));
   }
 
   private rowOf(entry: StepHistoryEntry): Row {

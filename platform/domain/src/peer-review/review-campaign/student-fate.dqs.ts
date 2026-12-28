@@ -1,8 +1,13 @@
 import type {
   ModuleOutcome,
   StreamMembersView,
+  StudyEnding,
 } from '@o-scl/domain/stream/contract';
-import type { StudentLeftBy, StudentOutcome } from '../shared/campaign-fields';
+import type {
+  FateKind,
+  StudentLeftBy,
+  StudentOutcome,
+} from '../shared/campaign-fields';
 
 /** Состав потока (ответ `GetStreamMembersUcDef`, поток найден). */
 export type FateMembers = NonNullable<StreamMembersView>;
@@ -18,12 +23,32 @@ export type StudentFate = {
   readonly leftBy?: StudentLeftBy;
 };
 
+/** Чьё окно и о чём: поток, студент, вид судьбы. */
+export type FateKey = {
+  readonly scopeId: string;
+  readonly subjectId: string;
+  readonly fateKind: FateKind;
+};
+
 /**
  * DQS: проекция события судьбы студента и состава потока в данные кампании.
  * Только читает.
  */
 export class StudentFateDqs {
   constructor(private readonly members: FateMembers) {}
+
+  /** Ключ окна: одно каждого вида судьбы на студента потока. */
+  static keyOf({ kind, streamId, userId }: StudyEnding): FateKey {
+    const fateKind = kind === 'completed' ? 'completed' : 'left';
+    return { scopeId: streamId, subjectId: userId, fateKind };
+  }
+
+  /** Судьба по тому, чем кончилась учёба. */
+  of(ending: StudyEnding): StudentFate {
+    return ending.kind === 'completed'
+      ? this.forCompleted(ending)
+      : this.forAbandoned(ending);
+  }
 
   /**
    * «Завершил»: исход — из события (`advanced` → прошёл, остальные исходы

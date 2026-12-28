@@ -44,13 +44,13 @@ import {
   SESSION_RETURN_WINDOW_MINUTES,
   type SessionStats,
   type SessionSummary,
-  type StalledSweep,
   type StudentEntry,
   type StudentOutcome,
   type WaitWhat,
 } from './student.types';
 import { StudentIdleChain } from './student-idle-chain';
 import { StudentStays } from './student-stays';
+import type { StudyEnding } from './study-ending.types';
 import { StudyPauseRule } from './study-pause-rule';
 import { StudyPauses } from './study-pauses';
 import type {
@@ -265,10 +265,10 @@ type NextPreference = NonNullable<
 /**
  * Студент наружу: state без отметок простоя, решения «Напомнить позже»,
  * предупреждений о записи, сырых занятий и пауз (паузы — в чтениях
- * прогресса и простоя), периодов участия и того, кто поставил исход, плюс
- * ответы вопросов агрегата. Просьбы вернуться в виде нет: причину отказа
- * видят только сам человек и ментор — их чтения спрашивают агрегат
- * (`pendingReturnAt`, `lastReturnDecline`).
+ * прогресса и простоя), периодов участия, того, кто поставил исход, и момента
+ * первого исхода, плюс ответы вопросов агрегата. Просьбы вернуться в виде нет:
+ * причину отказа видят только сам человек и ментор — их чтения спрашивают
+ * агрегат (`pendingReturnAt`, `lastReturnDecline`).
  * Клиенты не разбирают `status` и занятия сами.
  */
 export const StudentView = v.pipe(
@@ -283,6 +283,7 @@ export const StudentView = v.pipe(
       'returnRequest',
       'stays',
       'outcomeBy',
+      'firstOutcomeAt',
       'begun',
     ]).entries,
     session: StudySessionViewVo,
@@ -600,6 +601,32 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
+   * Учёба кончилась позже `since`. Исход могли сменить: учёба кончилась с
+   * первым. У завершённой без `completedAt` момент неизвестен: `updatedAt`
+   * говорит, когда запись меняли, — она не в счёт.
+   */
+  hasEndedSince(since: Timestamp): boolean {
+    const { firstOutcomeAt, completedAt } = this.state;
+    const at = this.isGraduate()
+      ? (firstOutcomeAt ?? completedAt)
+      : this.endedAt();
+    return at !== undefined && at > since;
+  }
+
+  /**
+   * Чем кончилась учёба — теми же полями, что у `completed` и `abandoned`;
+   * исход — нынешний, хотя бы его и сменили. Не кончилась или причина ухода не записана (прежние записи) — нет.
+   */
+  ending(): StudyEnding | undefined {
+    const { uuid: studentId, streamId, userId, abandonDetails } = this.state;
+    const ref = { studentId, streamId, userId };
+    const outcome = MODULE_OUTCOMES.find((it) => it === this.state.status);
+    if (outcome !== undefined) return { kind: 'completed', ...ref, outcome };
+    if (this.state.status !== 'abandoned' || !abandonDetails) return undefined;
+    return { kind: 'abandoned', ...ref, who: abandonDetails.who };
+  }
+
+  /**
    * Точка отсчёта срока пересмотра: выпуск или последнее «оставить»,
    * что позже. Запись без основания — `undefined`.
    */
@@ -790,14 +817,6 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.idle().lapseOutlook(at, facts);
   }
 
-  /** Откроет ли ближайший обход задачу «Учёба стоит» (`StudentIdleChain.stalledSweep`). */
-  stalledSweep(
-    at: Timestamp,
-    facts: InactivityFacts,
-  ): StalledSweep | undefined {
-    return this.idle().stalledSweep(at, facts);
-  }
-
   /** Ждёт ли задача «Учёба стоит» студента (`StudentIdleChain.stalledCase`). */
   stalledCase(facts: InactivityFacts): boolean {
     return this.idle().stalledCase(facts);
@@ -836,6 +855,33 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /** Действие, отданное polis и ещё не записанное; нет — запись свободна. */
   begun(): Begun | undefined {
     return this.state.begun && { ...this.state.begun };
+  }
+
+  /**
+   * Записано ли `begun`, начатое раньше: «начато» снимают и доведённому
+   * действию, и отвергнутому. Узнаётся по моменту нажатия — им датировано всё,
+   * что действие записывает.
+   */
+  hasDone({ action, at, by }: Begun): boolean {
+    switch (action) {
+      case 'enroll':
+      case 'reenroll':
+      case 'approve':
+      case 'reinstate':
+        return (
+          !this.isUnconfirmed() && this.stays().some((it) => it.from === at)
+        );
+      case 'drop':
+      case 'abandon':
+        return this.stays().some(({ gone }) => gone?.at === at);
+      case 'advance':
+      case 'notAdvance':
+      case 'markUnfinished': {
+        const { status, completedAt, outcomeBy } = this.state;
+        const { to } = StudentArDef.transitions[action];
+        return status === to && completedAt === at && outcomeBy === by;
+      }
+    }
   }
 
   /** Новая запись, которую polis ещё не подтвердил: школа её не показывает. */
@@ -905,12 +951,18 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * polis отказал: «начато» снято, запись прежняя. Новой записи без polis нет —
-   * она становится пустой (`isVoid`).
+   * она становится пустой (`isVoid`). `told` — нажавший отказа не видел: уходит
+   * событие `actionCancelled`; действие самого приложения никто не ждёт.
    */
-  cancelBegun(at: Timestamp): void {
-    this.changeBegun(at, (draft) => {
+  cancelBegun(at: Timestamp, told?: { streamTitle: string; reason: string }) {
+    const { action, by } = this.state.begun ?? {};
+    const { uuid: studentId, streamId } = this.state;
+    this.changeBegun(at, (draft, emit) => {
       if (draft.begun?.action === 'enroll') draft.begun.refused = true;
       else delete draft.begun;
+      if (!told || !action || by === undefined) return;
+      const payload = { studentId, streamId, by, action, ...told };
+      emit(StudentEvents.actionCancelled.make(payload));
     });
   }
 
@@ -1175,7 +1227,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Исход модуля: учится | уже завершил → один из трёх исходов (исход можно
-   * сменить), `completedAt` — момент оценки, `outcomeBy` — кто поставил (`by`).
+   * сменить), `completedAt` — момент оценки, `outcomeBy` — кто поставил (`by`);
+   * при смене момент первой оценки остаётся в `firstOutcomeAt`.
    * Первая постановка — событие `completed`, смена на другой исход —
    * `outcomeChanged` с прежним. `nextPreference`
    * сбрасывается в `undecided`; сброс выбранного «дальше»/«повторить» —
@@ -1193,7 +1246,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     // Прежний исход: у учащегося нет — это первая постановка
     const previous = MODULE_OUTCOMES.find((it) => it === this.state.status);
     const chosen = this.state.completionDetails?.nextPreference ?? 'undecided';
+    const gradedAt = this.graduatedAt();
     return this.transition(OUTCOME_TRANSITIONS[outcome], at, (draft, emit) => {
+      if (gradedAt !== undefined) draft.firstOutcomeAt ??= gradedAt;
       draft.completionDetails = { nextPreference: 'undecided' };
       draft.completedAt = at;
       draft.outcomeBy = by;
@@ -1915,12 +1970,12 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /** Перемена самого «начатого»; день выпуска прежней записи не сдвигает. */
   private changeBegun(
     at: Timestamp,
-    apply: (draft: StudentState) => void,
+    apply: (draft: StudentState, emit: (event: StudentEvent) => void) => void,
   ): void {
     const graduatedAt = this.graduatedAt();
-    super.change(at, (draft) => {
+    super.change(at, (draft, emit) => {
       if (graduatedAt !== undefined) draft.completedAt ??= graduatedAt;
-      apply(draft);
+      apply(draft, emit);
       return ok();
     });
   }

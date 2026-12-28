@@ -7,6 +7,7 @@ import {
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE } from '@o-scl/domain/stream/testing';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   DROP_STUDY_AFTER,
@@ -37,7 +38,7 @@ import {
 } from '../learning-world.test-kit';
 import { StudyStalledTaskPlugCode } from './study-stalled-task.pcode';
 
-// Задача студента «Учёба стоит» в «Моих задачах» (вклад учёбы в место «вид
+// Задача студента «Учёба стоит» в «На мне» (вклад учёбы в место «вид
 // задачи»): показ — простой своей записи одним чтением с политикой
 // (`getStudentIdle`) и название потока (`getStream`); задача о себе — без «о
 // ком» и «Ждёт». Знает ли ментор — по отметке обхода ментору; следующий шаг —
@@ -150,7 +151,7 @@ const act = (
     ...extra,
   });
 
-describe('задача «Учёба стоит» в «Моих задачах» — показ', () => {
+describe('задача «Учёба стоит» в «На мне» — показ', () => {
   test('З-8. ментору ещё не сообщено, пауза осталась: «что случилось», «можно взять паузу», «на 7-й день узнает ментор», следующий шаг и остаток; варианты «К учёбе», «Пауза», «Покинуть»; задача о себе — без «о ком» и «Ждёт»; простой и поток — по одному чтению', async () => {
     const kit = kitOf();
 
@@ -293,9 +294,24 @@ describe('задача «Учёба стоит» в «Моих задачах» 
     expect(screen.view().status).toBe('refused');
     expect(faultsOf(kit)).toEqual([fault]);
   });
+
+  test.each([GetStudentIdleUcDef, GetStreamUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
+    },
+  );
 });
 
-describe('задача «Учёба стоит» в «Моих задачах» — варианты', () => {
+describe('задача «Учёба стоит» в «На мне» — варианты', () => {
   test('З-9. «▶️ К учёбе» — переход на шаг занятия текущего шага, UC не вызван', async () => {
     const kit = kitOf();
     const screen = await open(kit);

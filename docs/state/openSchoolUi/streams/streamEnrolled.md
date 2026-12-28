@@ -32,7 +32,7 @@
 ## Свойства
 
 - `hint`: Запись прошла: когда начинается учёба и как войти в группу студентов
-- `examples`: withGroup, withoutGroup, accepted, requested, notEnrolled
+- `examples`: withGroup, withoutGroup, accepted, groupSilent, requested, notEnrolled
 
 ### `params`
 
@@ -46,7 +46,7 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `enrolled` | object \| object (поля — в Def, отпечаток 1f6d) | нет | Своя запись этого потока; нет — запись не найдена или недоступна |
+| `enrolled` | object \| object (поля — в Def, отпечаток 5b3a) | нет | Своя запись этого потока; нет — запись не найдена или недоступна |
 
 ### `exits`
 

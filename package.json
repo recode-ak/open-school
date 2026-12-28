@@ -1,6 +1,6 @@
 {
   "name": "open-school",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "module": "index.ts",
   "dependencies": {
     "@valibot/to-json-schema": "^1.8.0",
@@ -12,8 +12,8 @@
     "@biomejs/biome": "^2.5.13",
     "@types/bun": "latest",
     "@types/markdown-it": "^14.2.0",
-    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.33.0",
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.62.0"
+    "dmg-core": "catalog:",
+    "dmg-ui": "catalog:"
   },
   "private": true,
   "scripts": {
@@ -54,6 +54,12 @@
     "start:prod:restart": "pm2 restart pm2.config.cjs --update-env"
   },
   "type": "module",
+  "catalog": {
+    "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.34.2",
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.64.0",
+    "open-polis": "git+ssh://git@github.com/recode-ak/polis.git#v0.17.0",
+    "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2"
+  },
   "workspaces": [
     "platform/*",
     "backend/*",

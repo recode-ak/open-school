@@ -63,26 +63,30 @@ export {
   type StepPlace,
   type StreamStudentFact,
 } from './stream/stream.types';
+export * from './stream/stream-polis.const';
 export * from './stream/stream-polis-name';
+export * from './stream/stream-record';
+export * from './stream/stream-record.types';
 export * from './stream/stream-topic-title';
 export * from './stream-content-sync.dcs';
+export * from './stream-finish.dcs';
 export * from './stream-group-recipients.dqs';
 export * from './stream-launch.dcs';
 export * from './stream-lesson-steps.dqs';
 export * from './stream-members.dqs';
-export * from './stream-numbers.dqs';
 export * from './stream-numerator/stream-numerator.ar';
 export type { StreamNumeratorState } from './stream-numerator/stream-numerator.state';
 export * from './stream-numerator/stream-numerator.types';
-export * from './stream-polis.dcs';
 export type {
-  StreamPolisDiff,
-  StreamPolisGap,
   StreamPolisIds,
   StreamPolisNow,
+  StreamPolisPlan,
   StreamPolisStep,
 } from './stream-polis.types';
+export * from './stream-polis-acts';
+export * from './stream-polis-moves';
 export * from './stream-polis-result';
+export * from './stream-polis-summary';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
@@ -102,6 +106,7 @@ export type {
 } from './stream-tasks.types';
 export * from './stream-topic-leavers.dqs';
 export type { TopicLeaverCandidate } from './stream-topic-leavers.types';
+export * from './student/job/finish-polis-steps.job';
 export * from './student/job/inactivity-sweep.job';
 export * from './student/job/session-sweep.job';
 export { PauseEndedAnswer } from './student/pause-ended-answer';
@@ -110,7 +115,13 @@ export { StudentPolicy } from './student/student.policy';
 export { StudentRules } from './student/student.rules';
 export { StudentState } from './student/student.state';
 export * from './student/student.types';
+export * from './student/student-polis.const';
+export * from './student/student-polis-steps';
+export * from './student/student-record';
+export * from './student/student-record.types';
+export * from './student/study-ending.types';
 export * from './student/study-pauses.types';
+export * from './student-finish.dcs';
 export * from './student-group.const';
 export type {
   GroupBasis,

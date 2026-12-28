@@ -6,6 +6,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
+import { StudentRules } from '../student.rules';
 
 /**
  * «Напомнить позже» о студенте, который не занимается: решение ментора потока глушит
@@ -23,6 +24,7 @@ export const KeepStudentUcDef = UseCaseDef.define({
   callers: ['user'],
   policy: StudentPolicy.rules.canKeep,
   visible: true,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи студента'),
@@ -34,6 +36,7 @@ export const KeepStudentUcDef = UseCaseDef.define({
     ),
   }),
   errors: [
+    StudentErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.NOT_STUDYING,

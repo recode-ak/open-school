@@ -32,7 +32,7 @@
 | <a id="toProfile"></a>Профиль `openSchoolUi/agent/agent/toProfile` | Переход по ответу агента: Профиль. |  | → Ведёт на экран: [👤 Профиль](../profile/profile.md) |
 | <a id="toStreams"></a>Мои потоки `openSchoolUi/agent/agent/toStreams` | Переход по ответу агента: Мои потоки. |  | → Ведёт на экран: [📋 Мои потоки](../mentoring/mentorStreams.md) |
 | <a id="toStudy"></a>Моя учёба `openSchoolUi/agent/agent/toStudy` | Переход по ответу агента: Моя учёба. |  | → Ведёт на экран: [🎓 Моя учёба](../learning/studyHub.md) |
-| <a id="toTasks"></a>Мои задачи `openSchoolUi/agent/agent/toTasks` | Переход по ответу агента: Мои задачи. |  | → Ведёт на экран: [📋 Мои задачи](../tasks/myTasks.md) |
+| <a id="toTasks"></a>На мне `openSchoolUi/agent/agent/toTasks` | Переход по ответу агента: На мне. |  | → Ведёт на экран: [📋 На мне](../tasks/myTasks.md) |
 
 ## Свойства
 

@@ -8,6 +8,8 @@
 /** Миры бота: запись потока на диске (`streams.json`). */
 export type { GroupParticipantState } from './group-participant/group-participant.state';
 export type { StreamState } from './stream/stream.state';
+/** Тесты сборки: школьная половина потока на диске (`stream-records.json`). */
+export type { StreamRecordState } from './stream/stream-record.types';
 /**
  * Миры бота: занятие в записи студента — открытое и закрытое. Тесты UI и
  * миры: состояние паузы без пауз — обязательное поле ответов
@@ -20,3 +22,5 @@ export {
 } from './student/student.fixture';
 /** Миры бота: запись студента на диске (`students.json`). */
 export type { StudentState } from './student/student.state';
+/** Тесты сборки: школьная половина записи на диске (`student-records.json`). */
+export type { StudentRecordState } from './student/student-record.types';

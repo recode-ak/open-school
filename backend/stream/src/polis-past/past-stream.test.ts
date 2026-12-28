@@ -415,7 +415,7 @@ describe('PastStream: повтор', () => {
     project: { state: 'open' },
     ...extra,
   });
-  const came = { at: 0, how: 'added' as const };
+  const came = { at: on('2026-12-27'), how: 'added' as const };
   const gone = { at: 0, how: 'ended' as const };
 
   it.each([
@@ -447,6 +447,36 @@ describe('PastStream: повтор', () => {
   ])('%s', (_, known, expected) => {
     const it = plan([left], {}, known as StreamPolisNow);
     expect(names(it)).toEqual(expected as never);
+  });
+
+  it('день ухода polis уже знает — подтверждать его больше нечем', () => {
+    const happened = about('2026-06-12');
+    const known = now([{ periodId: P, came, gone: { ...gone, happened } }]);
+    const it = plan([left], { leftAt: new Map() }, known);
+    expect(it.problems).toEqual([]);
+    expect(it.people[0]?.gone).toEqual(happened);
+  });
+
+  it('ушёл уже после переноса — уход настоящий: дни прошлого его не касаются', () => {
+    const at = on('2026-12-28');
+    const period = { periodId: P, came };
+    const gone = (it: number) => [
+      { from: on('2026-06-02'), came: 'unknown', gone: { at: it, by: 'self' } },
+    ];
+    const it = (extra: Partial<StudentState>) =>
+      plan(
+        [student(BORIS, 'abandoned', { ...extra })],
+        { leftAt: new Map(), stream: stream({ status: 'active' }) },
+        now([period]),
+      );
+    const accrued = it({ stays: gone(at) as never });
+    expect([accrued.steps, accrued.problems]).toEqual([[], []]);
+    expect(accrued.people[0]?.gone).toBeUndefined();
+
+    // Момент раньше переноса — это ещё прошлое: перенос оборвался.
+    const past = it({ stays: gone(on('2026-12-20')) as never });
+    expect(names(past)).toEqual(['endParticipation']);
+    expect(past.problems.join()).toContain('день ухода не подтверждён');
   });
 
   it('чужой период в polis — помеха: второго не заводит', () => {

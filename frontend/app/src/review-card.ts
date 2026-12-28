@@ -9,6 +9,7 @@ import type { People } from './people';
 import type {
   OccasionStream,
   PlacedReview,
+  SilentStream,
   StreamMember,
 } from './review-card.types';
 
@@ -101,7 +102,7 @@ export class ReviewCardOf {
   build(
     people: PeopleNames,
     members: readonly StreamMember[] = [],
-    stream?: OccasionStream,
+    stream?: OccasionStream | SilentStream,
   ): ReviewCard {
     const { review, recipientId } = this.placed;
     const author = AUTHOR_ROLE[review.direction];
@@ -129,13 +130,16 @@ export class ReviewCardOf {
   private static occasionOf(
     occasion: Occasion,
     people: PeopleNames,
-    stream: OccasionStream | undefined,
+    given: OccasionStream | SilentStream | undefined,
   ): NonNullable<ReviewCard['occasion']> {
     const mentor = people.nameOf(occasion.mentorId);
+    const silent = given !== undefined && 'silent' in given;
+    const stream = silent ? undefined : given;
     const startedBefore =
       stream !== undefined && stream.startDate <= occasion.openedAt;
     return {
       context: occasion.context,
+      ...(silent ? { streamSilent: true } : {}),
       ...(stream === undefined ? {} : { stream: stream.title }),
       ...(mentor === undefined ? {} : { mentor }),
       ...(startedBefore ? { studiedFrom: stream.startDate } : {}),

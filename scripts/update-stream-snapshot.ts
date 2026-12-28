@@ -5,14 +5,16 @@
  * пишет) → подтверждение → `syncStreamContent` (поток и прогресс студентов
  * пишет UoW модуля, скрипт файлов данных не трогает).
  *
- * Использование:
- *   bun run scripts/update-stream-snapshot.ts              # интерактивный выбор потока
- *   bun run scripts/update-stream-snapshot.ts <streamId>   # конкретный поток
- *   bun run scripts/update-stream-snapshot.ts [<streamId>] --dry-run   # только отчёт
+ * Использование (`DB_DIR=<каталог>` обязателен):
+ *   bun run scripts/update-stream-snapshot.ts --polis <адрес> --school <uuid>              # выбор потока
+ *   bun run scripts/update-stream-snapshot.ts <streamId> --polis <адрес> --school <uuid>   # конкретный поток
+ *   … --dry-run   # только отчёт
  *
- * Потоки — в статусе набора (`enrollment`) и идущие (`active`). Каталог данных —
- * `DB_DIR` (по умолчанию `data`). Студентам, ушедшим вперёд от новых шагов,
- * шаги зачитываются задним числом: их список `affected` показан в отчёте и
+ * Без адреса polis и полиса школы — отказ: приложение взяло бы примеры, и
+ * зачтённые шаги пропали бы. `POLIS_URL` из окружения не берётся (D-OS-27).
+ *
+ * Потоки — в статусе набора (`enrollment`) и идущие (`active`). Студентам,
+ * ушедшим вперёд от новых шагов, шаги зачитываются задним числом: их список `affected` показан в отчёте и
  * подтверждается целиком. Версия потока из предпросмотра защищает от записи
  * бота между отчётом и применением (отказ — повторите запуск).
  *
@@ -20,6 +22,8 @@
  * и сделать `bun run backup`; реакции модулей на событие обновления
  * запускаются, как в боте.
  */
+import { parseArgs } from 'node:util';
+import { polisSource } from '@o-scl/assembly';
 import type { StreamView } from '@o-scl/domain/stream/contract';
 import {
   type ContentSyncPlan,
@@ -30,20 +34,14 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { ScriptApp, type UcRejection } from './_app';
 import { warnOnlyLogger } from './_course-client';
+import type { ScriptIo } from './script-io.types';
+import { TerminalIo } from './terminal-io';
+import type { SyncArgs, SyncPorts } from './update-stream-snapshot.types';
 
-/** Ввод-вывод скрипта: подменяется в тестах. */
-export interface SyncIo {
-  log(line: string): void;
-  error(line: string): void;
-  /** Вопрос оператору; `null` — ввода нет. */
-  prompt(question: string): string | null;
-}
+const USAGE =
+  'Вызов: bun run scripts/update-stream-snapshot.ts [<streamId>] --polis <адрес> --school <uuid> [--dry-run]';
 
-const consoleIo: SyncIo = {
-  log: (line) => console.log(line),
-  error: (line) => console.error(line),
-  prompt: (question) => prompt(question),
-};
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** Статусы потока, контент которых обновляется. */
 const SYNCABLE = ['enrollment', 'active'] as const;
@@ -122,7 +120,7 @@ export function renderPlan(plan: ContentSyncPlan): string[] {
 async function chooseStream(
   streams: StreamView[],
   explicitId: string | undefined,
-  io: SyncIo,
+  io: ScriptIo,
 ): Promise<StreamView | 'exit' | undefined> {
   if (explicitId !== undefined) {
     const found = streams.find((s) => s.uuid === explicitId);
@@ -147,23 +145,59 @@ async function chooseStream(
   return found;
 }
 
+/** Разбор вызова; неверен — текст отказа. */
+function parseCall(argv: string[]): SyncArgs | string {
+  try {
+    const { values, positionals } = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        polis: { type: 'string' },
+        school: { type: 'string' },
+        'dry-run': { type: 'boolean', default: false },
+      },
+    });
+    const { polis: polisUrl, school: schoolPolisId } = values;
+    const [streamId, ...extra] = positionals;
+    if (extra.length > 0) return `Лишнее: ${extra.join(', ')}.`;
+    if (!polisUrl) return 'Не назван адрес polis.';
+    if (!schoolPolisId || !UUID.test(schoolPolisId)) {
+      return 'Не назван полис школы.';
+    }
+    return { streamId, polisUrl, schoolPolisId, dryRun: values['dry-run'] };
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+const terminalPorts: SyncPorts = {
+  io: new TerminalIo(),
+  open: (dbDir, url, schoolPolisId) =>
+    ScriptApp.create({
+      dbDir,
+      logger: warnOnlyLogger,
+      openPolis: polisSource(url),
+      schoolPolisId,
+    }),
+};
+
 /** Запуск скрипта; возвращает код выхода. */
 export async function run(
   argv: string[],
-  dbDir: string = process.env.DB_DIR ?? 'data',
-  io: SyncIo = consoleIo,
+  dbDir: string | undefined,
+  { io, open }: SyncPorts = terminalPorts,
 ): Promise<number> {
-  const unknown = argv.filter((a) => a.startsWith('--') && a !== '--dry-run');
-  if (unknown.length > 0) {
-    io.error(
-      `❌ Неизвестный флаг: ${unknown.join(', ')}. Допустим только --dry-run.`,
-    );
+  const call = parseCall(argv);
+  if (typeof call === 'string') {
+    io.error(`❌ ${call}\n${USAGE}`);
     return 1;
   }
-  const dryRun = argv.includes('--dry-run');
-  const explicitId = argv.find((a) => !a.startsWith('--'));
-
-  const app = await ScriptApp.create({ dbDir, logger: warnOnlyLogger });
+  if (!dbDir) {
+    io.error('DB_DIR обязателен');
+    return 1;
+  }
+  const { streamId: explicitId, dryRun, polisUrl, schoolPolisId } = call;
+  const app = await open(dbDir, polisUrl, schoolPolisId);
 
   const streams: StreamView[] = [];
   for (const status of SYNCABLE) {
@@ -235,7 +269,7 @@ export async function run(
 }
 
 if (import.meta.main) {
-  run(process.argv.slice(2))
+  run(process.argv.slice(2), process.env.DB_DIR)
     .then((code) => process.exit(code))
     .catch((err) => {
       console.error('❌ Ошибка:', err.message || err);

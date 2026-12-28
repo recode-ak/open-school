@@ -10,7 +10,9 @@
 
 ## Связи
 
+- → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
 - → Публикует: [Выпускника убрали из группы студентов](events.md#student/alumniRemoved)
+- → Отказывает ошибкой: [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [🚪 Убрать выбранных](../../openSchoolUi/streams/alumniReview.md#dismiss)
 

@@ -59,8 +59,7 @@ export class TelegramLogger implements Logger {
     for (const source of ['ask', 'agent-usage', 'admin-notice']) {
       logger.setSourceLevel(source, LogLevel.ERROR);
     }
-    // Молчащий polis — `warn` на каждый вызов, а сверка потоков зовёт его раз в
-    // 5 минут: о долгом молчании она скажет сама, один раз.
+    // Молчащий polis — `warn` на каждый вызов, а зовёт его почти каждый экран.
     for (const module of [PolisModuleDef, ProjectsModuleDef]) {
       for (const { name } of module.useCases) {
         logger.setSourceLevel(`${module.name}.${name}`, LogLevel.ERROR);

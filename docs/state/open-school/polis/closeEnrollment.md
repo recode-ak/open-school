@@ -12,7 +12,7 @@
 - → Публикует: [Набор закрыт](events.md#polis/enrollmentClosed) (внешний модуль)
 - → Отказывает ошибкой: [Полис закрыт](errors.md#polis/POLIS_CLOSED) (внешний модуль), [Набор закрыт](errors.md#polis/POLIS_ENROLLMENT_CLOSED) (внешний модуль), [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
-- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
+- ← Вызывает UC: [Запустить поток](../stream/activateStream.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps)
 
 ## Свойства
 

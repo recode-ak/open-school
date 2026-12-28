@@ -6,9 +6,12 @@ import {
   RulesDef,
   type Timestamp,
 } from 'dmg-core';
+import type { StudentMark } from '../student/student-record.types';
 import type { StreamAr } from './stream.ar';
 import { StreamErrors } from './stream.errors';
 import type { StreamStudentFact } from './stream.types';
+import type { StreamMark } from './stream-record.types';
+import { StreamTitle } from './stream-title';
 
 /** Контекст правила завершения: студенты потока. */
 export type StudentsSettledCtx = {
@@ -35,6 +38,42 @@ const studentsSettled = DomainRuleDef.define({
       ? ok()
       : err(StreamErrors.STUDENTS_IN_PROGRESS.make({ pending }));
   },
+});
+
+/** Контекст правила: поток, который меняют. */
+export type NoBegunStreamCtx = { readonly stream: ReadonlyAr<StreamAr> };
+
+/**
+ * Прежнее действие с потоком доведено: пока polis не подтвердил его, вторую
+ * перемену поверх не начинают.
+ */
+const noBegunStream = DomainRuleDef.define({
+  name: 'noBegunStream',
+  label: 'Поток сохранён',
+  description:
+    'Поток не меняют, пока прежнее действие с ним записывается в polis.',
+  error: StreamErrors.POLIS_PENDING,
+  check: ({ stream }: NoBegunStreamCtx) =>
+    stream.begun() === undefined ? ok() : StreamErrors.POLIS_PENDING.err(),
+});
+
+/** Контекст правила: записи потока, чьё действие ещё у polis. */
+export type NoBegunStudentsCtx = {
+  readonly begun: readonly StudentMark[];
+};
+
+/**
+ * Записи потока доведены: начатая ещё видна прежней, и поток посчитал бы её
+ * не так, как она запишется.
+ */
+const noBegunStudents = DomainRuleDef.define({
+  name: 'noBegunStudents',
+  label: 'Записи студентов сохранены',
+  description:
+    'Поток не запускают, не завершают и не обновляют его контент, пока хоть одна запись его студента ждёт polis.',
+  error: StreamErrors.STUDENTS_BEGUN,
+  check: ({ begun }: NoBegunStudentsCtx) =>
+    begun.length === 0 ? ok() : StreamErrors.STUDENTS_BEGUN.err(),
 });
 
 /** Контекст правила старта: изменённый момент старта и «сейчас». */
@@ -64,7 +103,7 @@ const startNotInPast = DomainRuleDef.define({
 export type TitleFreeCtx = {
   /** Нет — название не меняют. */
   readonly title?: string;
-  readonly others: readonly ReadonlyAr<StreamAr>[];
+  readonly others: readonly StreamMark[];
 };
 
 /** Повторов не допускает школа: одноимённые потоки не различить в списках. */
@@ -72,10 +111,11 @@ const titleFree = DomainRuleDef.define({
   name: 'titleFree',
   label: 'Название свободно',
   description:
-    'Такого названия нет у другого потока школы, в том числе завершённого и архивного; регистр и лишние пробелы не в счёт. Проверяется только новое название.',
+    'Такого названия нет у другого потока школы, в том числе завершённого, архивного и ещё сохраняемого; регистр и лишние пробелы не в счёт. Проверяется только новое название.',
   error: StreamErrors.TITLE_TAKEN,
   check: ({ title, others }: TitleFreeCtx) =>
-    title !== undefined && others.some((stream) => stream.isTitled(title))
+    title !== undefined &&
+    others.some((other) => new StreamTitle(other.title).isSame(title))
       ? StreamErrors.TITLE_TAKEN.err()
       : ok(),
 });
@@ -85,5 +125,11 @@ export const StreamRules = RulesDef.define({
   label: 'Правила потоков',
   description:
     'Допустимость действий с потоком: состояние студентов, момент старта и название.',
-  rules: { studentsSettled, startNotInPast, titleFree },
+  rules: {
+    noBegunStream,
+    noBegunStudents,
+    studentsSettled,
+    startNotInPast,
+    titleFree,
+  },
 });

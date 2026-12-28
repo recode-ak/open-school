@@ -6,6 +6,7 @@ import {
   STREAM_TASK_KINDS,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { movedTo, TaskCaseHost } from '@o-scl/fe-app/testing';
 import {
   LearningUiModuleDef,
@@ -26,13 +27,13 @@ import {
   subjectContext,
 } from '../streams-world.test-kit';
 
-// Задача ментора «поток можно завершить» в «Моих задачах» (вклад потоков в
+// Задача ментора «поток можно завершить» в «На мне» (вклад потоков в
 // место «вид задачи»): показ — по `getStream` (право и поток идёт — `canComplete`,
 // «кто мешает» пуст — `completionBlockers`, D-72) и числу студентов
 // (`getStreamMembers`: записи без заявок, ушедшие — тоже). Задачи нет — нельзя
 // завершить, мешают, потока нет или `refs` не по схеме; прочий отказ чтения
 // потока — дефект. «✅ Завершить» — `completeStream` с подтверждением карточки
-// потока; мешают снова или поток уже завершён — заметка отказа, «Мои задачи»
+// потока; мешают снова или поток уже завершён — заметка отказа, «На мне»
 // перечитаны. «📋 К потоку» — карточка потока. Тексты карточки и «Новой
 // задачи» держит снимок карточек бота.
 
@@ -138,7 +139,7 @@ const act = (
     ...extra,
   });
 
-describe('задача «поток можно завершить» в «Моих задачах» — показ', () => {
+describe('задача «поток можно завершить» в «На мне» — показ', () => {
   test('поток идёт, никто не мешает: данные — поток и число студентов с ушедшими; варианты «Завершить» и «К потоку»; строки «⏳ Ждёт» нет (take пуст — решение A, SC-5 шаг 2), о ком — нет', async () => {
     const kit = kitOf();
 
@@ -228,6 +229,21 @@ describe('задача «поток можно завершить» в «Мои�
     ]);
   });
 
+  test.each([GetStreamUcDef, GetStreamMembersUcDef])(
+    'polis молчит, читая $name, — ServiceSilent с его отказом',
+    async (uc) => {
+      const kit = kitOf();
+      const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+      kit.ucs.answer(uc, refuse(silent));
+
+      await open(kit);
+
+      const [fault] = kit.faults.map(({ error }) => error);
+      expect(fault).toBeInstanceOf(ServiceSilent);
+      expect(fault).toMatchObject({ refusal: { code: silent.code } });
+    },
+  );
+
   test('отказ чтения состава (сведения рядом с задачей, D-OS-19 п. 3) — карточка есть без числа студентов; броска нет', async () => {
     const kit = kitOf();
     kit.ucs.answer(
@@ -246,7 +262,7 @@ describe('задача «поток можно завершить» в «Мои�
   });
 });
 
-describe('задача «поток можно завершить» в «Моих задачах» — варианты', () => {
+describe('задача «поток можно завершить» в «На мне» — варианты', () => {
   test('«Завершить» — сначала подтверждение (то же, что у карточки потока), UC не вызван', async () => {
     const kit = kitOf();
     const screen = await open(kit);
@@ -286,7 +302,7 @@ describe('задача «поток можно завершить» в «Мои�
       error: StreamErrors.NOT_ACTIVE.make(),
     },
   ])(
-    'устаревшая задача: $when — отказ пойман, заметка — текст отказа, «Мои задачи» перечитаны',
+    'устаревшая задача: $when — отказ пойман, заметка — текст отказа, «На мне» перечитаны',
     async ({ error }) => {
       const kit = kitOf();
       const screen = await open(kit);

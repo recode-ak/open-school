@@ -1,5 +1,5 @@
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { CardGuard, Visible } from '@o-scl/fe-app';
+import { CardGuard, Silence, Visible } from '@o-scl/fe-app';
 import {
   StepDoneScreenDef,
   StudyHubScreenDef,
@@ -125,8 +125,8 @@ export class StudyStepScreenCode extends ScreenCode<Step, LearningSubject> {
   /**
    * Карточка шага плюс название потока, где занятие закрыто началом или
    * возвратом этого занятия, если оно названо в адресе. Отказ чтения названия
-   * строки не даёт: экран остаётся рабочим. Свой поток не читается — закрыть в
-   * нём нечего.
+   * строки не даёт: экран остаётся рабочим; молчит сервис — отказ. Свой поток
+   * не читается — закрыть в нём нечего.
    */
   override async load({
     params,
@@ -152,7 +152,7 @@ export class StudyStepScreenCode extends ScreenCode<Step, LearningSubject> {
     const closed = await read(GetStreamUcDef, {
       streamId: params.closedStreamId,
     });
-    if (!closed.ok) return card;
+    if (!closed.ok) return Silence.is(closed.error) ? closed : card;
     return ok({
       ...card.value,
       closedElsewhere: { streamTitle: closed.value.title },

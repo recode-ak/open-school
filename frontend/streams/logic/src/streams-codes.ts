@@ -28,6 +28,7 @@ import {
   ReturnRequestSentScreenDef,
   ReturnRequestTaskPlugDef,
   StartDueTaskPlugDef,
+  StreamActionCancelledNotificationDef,
   StreamCardScreenDef,
   StreamCatalogScreenDef,
   StreamCompareScreenDef,
@@ -46,6 +47,7 @@ import {
   StreamsUiModuleDef,
   StreamTopicFinishedNotificationDef,
   StreamTopicWelcomeNotificationDef,
+  StudentActionCancelledNotificationDef,
   StudentCardScreenDef,
   StudentEnrolledNotificationDef,
   StudentGroupLeftNotificationDef,
@@ -282,6 +284,20 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./decide-enrollment-request/enrollment-declined.ncode')
         ).EnrollmentDeclinedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      StudentActionCancelledNotificationDef,
+      async () =>
+        new (
+          await import('./shared/student-action-cancelled.ncode')
+        ).StudentActionCancelledNotificationCode(),
+    ),
+    CodeLoader.notification(
+      StreamActionCancelledNotificationDef,
+      async () =>
+        new (
+          await import('./shared/stream-action-cancelled.ncode')
+        ).StreamActionCancelledNotificationCode(),
     ),
     CodeLoader.screen(
       EnrollmentRequestsScreenDef,

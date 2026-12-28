@@ -108,4 +108,4 @@ pm2 start pm2.config.cjs --env production; sleep 8; pm2 status; pm2 logs o-schoo
 echo "бот стоял, минут: $(( ($(date +%s) - $(cat "${OUT:?}/stopped")) / 60 ))"
 bash scripts/backup.sh --name=after-users-move; people compare "$DATA/users/users-copy.json"; pm2 save
 ```
-**Увидеть:** `open-users`, `o-school-bot`, `o-school-moved-bot` — `online`, перезапусков 0; «Бот запущен»; снимок; «Расхождений нет». Написать боту, открыть «Профиль» и «Мои задачи», нажать кнопку старого экрана. **Отказ:** люди уже могли написать — причину чинить на новой версии ([release.md](./release.md#аварии)), затем `pm2 delete pm2.config.cjs` и блок заново; не чинится — «Откат».
+**Увидеть:** `open-users`, `o-school-bot`, `o-school-moved-bot` — `online`, перезапусков 0; «Бот запущен»; снимок; «Расхождений нет». Написать боту, открыть «Профиль» и «На мне», нажать кнопку старого экрана. **Отказ:** люди уже могли написать — причину чинить на новой версии ([release.md](./release.md#аварии)), затем `pm2 delete pm2.config.cjs` и блок заново; не чинится — «Откат».

@@ -220,3 +220,30 @@ describe('ProfileAchievements.load — skip', () => {
     },
   );
 });
+
+describe('ProfileAchievements.load — сервис молчит: неизвестно, а не «нет»', () => {
+  const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+
+  test.each([
+    ['учёба', [GetUserStudyUcDef], ['student'], ['mentor', 'author']],
+    ['потоки ментора', [ListStreamsUcDef], ['mentor'], ['student', 'author']],
+    [
+      'оба чтения',
+      [GetUserStudyUcDef, ListStreamsUcDef],
+      ['student', 'mentor'],
+      ['author'],
+    ],
+  ] as const)(
+    '%s: вид назван неполученным, прочие — как есть',
+    async (_title, silenced, unknown, kinds) => {
+      const stub = fullStub();
+      for (const uc of silenced) stub.answer(uc, err(silent));
+
+      const loaded = await ProfileAchievements.load(stub.read, OWNER);
+
+      expect(loaded.kinds).toEqual([...kinds]);
+      expect(loaded.silence?.kinds).toEqual([...unknown]);
+      expect(loaded.silence?.refusal.code).toBe(silent.code);
+    },
+  );
+});

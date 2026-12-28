@@ -118,6 +118,8 @@ describe('E2E: ушёл до старта — записался снова (Ope
     expect(labelsOfLast(guest)).toContain(ENROLL);
     expect(labelsOfLast(guest)).not.toContain(ASK_RETURN);
 
+    // Часы мира стоят, а новый приход отличается от прежнего моментом
+    world.core.setNow(world.core.app.now() + 60_000);
     await guest.press(ENROLL);
     await guest.press(ENROLL);
 

@@ -11,7 +11,7 @@
 ## Вход
 
 - Старт: [📝 Анкета](requestQuestionnaire.md)
-- Вариант [📝 Анкета](index.md#enrollmentRequestTask/questionnaire) на экране [📋 Мои задачи](../tasks/myTasks.md) → [📝 Анкета](requestQuestionnaire.md)
+- Вариант [📝 Анкета](index.md#enrollmentRequestTask/questionnaire) на экране [📋 На мне](../tasks/myTasks.md) → [📝 Анкета](requestQuestionnaire.md)
 
 ## Связи
 

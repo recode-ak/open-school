@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { DATA_FILES, U7_SCHOOL_ID } from '@o-scl/assembly';
+import { DATA_FILES } from '@o-scl/assembly';
+import { DerivedPolisIds } from '@o-scl/be-stream';
 import {
   AddParticipantUcDef,
   EndParticipationUcDef,
@@ -15,106 +16,36 @@ import {
   ListProjectsUcDef,
   ProjectsModuleDef,
 } from '@o-scl/domain/projects/contract';
-import type { StreamState, StudentState } from '@o-scl/domain/stream/testing';
 import { CoreErrors } from 'dmg-core';
 import { expectOk, testUuid, useTempDir } from 'dmg-core/testing';
 import { type CompaniesSource, company } from 'open-polis/connect';
 import { NUR_UUID, ScriptApp } from './_app';
-import { memoryIo } from './lapse-data.test-kit';
 import { PolisPast } from './polis-past';
+import {
+  ANNA,
+  AT,
+  BORIS,
+  companies,
+  FILES,
+  LEFT_RECORD,
+  LIVE,
+  MENTOR,
+  on,
+  PARENT,
+  PAST,
+  RUNNING,
+  stream,
+  student,
+  URL,
+} from './polis-past.test-kit';
+import { memoryIo } from './script-io.test-kit';
 
 // Перенос против настоящего polis в памяти: права, порядок и дни проверяет он
 // сам. Какие дни и что мешает — у `PastStream`.
 
 const dir = useTempDir('polis-past-');
-const on = (day: string) => Date.parse(`${day}T10:00:00Z`);
-const AT = on('2026-12-27');
-const PARENT = testUuid('polis:U7 School');
-const MENTOR = testUuid('person:ментор');
-const ANNA = testUuid('person:анна');
-const BORIS = testUuid('person:борис');
-const MODULE = testUuid('module');
-const STEP = testUuid('step');
-const [PAST, RUNNING] = [testUuid('поток 1'), testUuid('поток 2')] as [
-  string,
-  string,
-];
-const URL = 'http://polis.test';
-const LIVE = ['--polis', URL, '--school', PARENT];
-const LEFT_RECORD = testUuid('запись борис');
-
-const stream = (
-  uuid: string,
-  n: number,
-  status: StreamState['status'],
-): Partial<StreamState> => ({
-  uuid,
-  schoolId: U7_SCHOOL_ID,
-  title: `Алгоритмика - ${n}`,
-  description: 'Прошлый',
-  mentorId: MENTOR,
-  moduleId: MODULE,
-  startDate: on('2026-06-05'),
-  status,
-  contentSnapshot: [],
-  createdAt: on('2026-06-01'),
-  updatedAt: on('2026-07-01'),
-});
-const student = (
-  uuid: string,
-  streamId: string,
-  userId: string,
-  status: StudentState['status'],
-  extra: Partial<StudentState> = {},
-): Partial<StudentState> => ({
-  uuid,
-  streamId,
-  userId,
-  enrolledAt: on('2026-06-02'),
-  status,
-  currentStepId: STEP,
-  steps: [{ stepId: STEP, status: 'issued', issuedAt: on('2026-06-05') }],
-  createdAt: on('2026-06-02'),
-  updatedAt: on('2026-12-06'),
-  ...extra,
-});
-const FILES: Record<string, unknown> = {
-  [DATA_FILES.user]: [NUR_UUID, MENTOR, ANNA, BORIS].map((uuid, i) => ({
-    uuid,
-    name: `Человек ${i}`,
-    telegramId: i + 1,
-    createdAt: AT,
-  })),
-  [DATA_FILES.member]: [
-    { uuid: NUR_UUID, roles: ['MODERATOR'], createdAt: AT },
-  ],
-  [DATA_FILES.module]: [
-    {
-      uuid: MODULE,
-      title: 'Алгоритмика: ядро',
-      description: 'Основы',
-      authorId: MENTOR,
-      status: 'published',
-      projects: [],
-      createdAt: AT,
-    },
-  ],
-  [DATA_FILES.stream]: [
-    stream(RUNNING, 2, 'active'),
-    stream(PAST, 1, 'completed'),
-  ],
-  [DATA_FILES.student]: [
-    student(testUuid('запись анна'), PAST, ANNA, 'advanced', {
-      completedAt: on('2026-06-30'),
-    }),
-    student(LEFT_RECORD, PAST, BORIS, 'abandoned', {
-      abandonDetails: { who: 'mentor', cause: 'by_mentor' },
-    }),
-    student(testUuid('запись бориса 2'), RUNNING, BORIS, 'active'),
-  ],
-};
-
 let source: CompaniesSource;
+let at: number;
 /** Один polis на тест: память живёт, пока живо приложение. */
 let live: ScriptApp | undefined;
 
@@ -125,6 +56,7 @@ const openLive = async () => {
 
 beforeEach(async () => {
   live = undefined;
+  at = AT;
   for (const [file, rows] of Object.entries(FILES)) {
     await Bun.write(dir().file(file), JSON.stringify(rows));
   }
@@ -132,27 +64,7 @@ beforeEach(async () => {
     dir().file('left.json'),
     JSON.stringify({ [LEFT_RECORD]: on('2026-06-12') }),
   );
-  source = {
-    app: 'open-school',
-    companies: [
-      company({
-        polisId: PARENT,
-        name: 'U7 School',
-        ownerApp: 'open-school',
-        leader: { personId: NUR_UUID, name: 'Нур' },
-      }),
-      // Студенты и ментор в U7 School не состоят, но сервис людей их знает.
-      company({
-        polisId: testUuid('polis:люди'),
-        name: 'Люди',
-        leader: { personId: MENTOR, name: 'Ментор' },
-        members: [
-          { personId: ANNA, name: 'Анна', voice: false },
-          { personId: BORIS, name: 'Борис', voice: false },
-        ],
-      }),
-    ],
-  };
+  source = companies();
 });
 
 const run = async (args: string[], answers: string[] = []) => {
@@ -169,7 +81,7 @@ const run = async (args: string[], answers: string[] = []) => {
       waits.push(ms);
       source.down = false;
     },
-    now: () => AT,
+    now: () => at,
   });
   return { code, out: out.join('\n'), err: err.join('\n'), asked, urls, waits };
 };
@@ -201,10 +113,13 @@ const answering = async (
   const app = await openLive();
   const run = app.run.bind(app) as (...args: unknown[]) => Promise<unknown>;
   const asApp = app.runAsApp.bind(app) as typeof run;
+  const from = app.runFrom.bind(app) as typeof run;
   spyOn(app, 'run').mockImplementation(((...args: unknown[]) =>
     answer(args[1], () => run(...args))) as never);
   spyOn(app, 'runAsApp').mockImplementation(((...args: unknown[]) =>
     answer(args[2], () => asApp(...args))) as never);
+  spyOn(app, 'runFrom').mockImplementation(((...args: unknown[]) =>
+    answer(args[2], () => from(...args))) as never);
 };
 
 const inPolis = async () => {
@@ -237,6 +152,8 @@ const inPolis = async () => {
   );
 };
 const day = (it: string) => ({ day: it, imported: true as const });
+const polisOf = (streamId: string) =>
+  new DerivedPolisIds(PARENT, streamId).polisId;
 
 describe('polis-past: отчёт', () => {
   test('без адреса — потоки по номерам, адрес polis никто не берёт, файлы те же', async () => {
@@ -441,6 +358,171 @@ describe('polis-past: запись', () => {
   });
 });
 
+describe('polis-past: накопленное после переноса', () => {
+  const VERA = testUuid('person:вера');
+  const NEW = testUuid('поток 10');
+  const DAY = 24 * 60 * 60 * 1000;
+  const utc = (at: number) => ({
+    day: new Date(at).toISOString().slice(0, 10),
+  });
+  const imported = (at: number) => ({ ...utc(at), imported: true as const });
+  const save = (file: string, rows: unknown) =>
+    Bun.write(dir().file(file), JSON.stringify(rows));
+  const boris = student(testUuid('запись бориса 2'), RUNNING, BORIS, 'active');
+  const vera = student(testUuid('запись веры'), RUNNING, VERA, 'active');
+  const running = { ...stream(RUNNING, 2, 'active'), number: 2 };
+
+  beforeEach(async () => {
+    at = Date.now();
+    const { companies } = source;
+    source = {
+      ...source,
+      companies: [
+        ...companies,
+        company({
+          polisId: testUuid('polis:ещё люди'),
+          name: 'Ещё люди',
+          leader: { personId: VERA, name: 'Вера' },
+        }),
+      ],
+    };
+    await save(DATA_FILES.stream, [running]);
+    await save(DATA_FILES.student, [boris, vera]);
+    const first = await run([...LIVE, '--write', RUNNING], ['да']);
+    expect([first.code, first.err]).toEqual([0, '']);
+  });
+
+  test('приход, уход и исход: отчёт с днями, запись, дальше 0 шагов — и без файла уходов', async () => {
+    const now = Date.now();
+    await save(DATA_FILES.student, [
+      {
+        ...boris,
+        status: 'abandoned',
+        abandonDetails: { who: 'platform', cause: 'inactivity' },
+        stays: [
+          {
+            from: on('2026-06-02'),
+            came: 'unknown',
+            gone: { at: now, by: 'platform', idleDays: 14 },
+          },
+        ],
+      },
+      {
+        ...vera,
+        status: 'advanced',
+        completedAt: now - DAY,
+        outcomeBy: MENTOR,
+      },
+      student(testUuid('запись анны 2'), RUNNING, ANNA, 'active', {
+        stays: [{ from: now - 2 * DAY, came: 'accepted' }],
+      }),
+    ]);
+
+    const report = await run(LIVE);
+    expect([report.code, report.err]).toEqual([0, '']);
+    expect(report.out).toContain('шагов 3');
+    expect(report.out).toContain(
+      `НАКОПЛЕНО addParticipant · ${ANNA} · ${utc(now - 2 * DAY).day} · от ${MENTOR}`,
+    );
+    expect(report.out).toContain(
+      `НАКОПЛЕНО endParticipation · ${BORIS} · ${utc(now).day} · от приложения`,
+    );
+    expect(report.out).toContain(
+      `НАКОПЛЕНО setOutcome · ${VERA} · ${utc(now - DAY).day} · от ${MENTOR}`,
+    );
+
+    const args = [...LIVE, '--write', RUNNING];
+    expect(await run(args, ['да'])).toMatchObject({ code: 0, err: '' });
+    const [it] = await inPolis();
+    expect(it?.people).toEqual([
+      [BORIS, [[day('2026-06-02'), utc(now)]], undefined, undefined],
+      [VERA, [[day('2026-06-02'), undefined]], 'Пройден', imported(now - DAY)],
+      [ANNA, [[utc(now - 2 * DAY), undefined]], undefined, undefined],
+    ]);
+    const again = await run(args, ['да']);
+    expect([again.code, again.asked]).toEqual([0, []]);
+    expect(again.out).toContain('шагов 0');
+  });
+
+  test('ответ потерян на каждом шаге потока, прожитого без polis, — повтор узнаёт сделанное', async () => {
+    const begun = Date.now() - 5 * DAY;
+    await save(DATA_FILES.stream, [
+      running,
+      {
+        ...stream(NEW, 10, 'completed'),
+        // Поток заводит организатор U7 School; в тесте он один.
+        mentorId: NUR_UUID,
+        number: 10,
+        createdAt: begun,
+        launchedAt: begun + DAY,
+        launchedBy: NUR_UUID,
+        completedAt: begun + 3 * DAY,
+        completedBy: NUR_UUID,
+      },
+    ]);
+    await save(DATA_FILES.student, [
+      boris,
+      vera,
+      student(testUuid('запись анны 3'), NEW, ANNA, 'advanced', {
+        stays: [{ from: begun, came: 'self' }],
+        completedAt: begun + 2 * DAY,
+        outcomeBy: NUR_UUID,
+      }),
+      student(testUuid('запись бориса 3'), NEW, BORIS, 'abandoned', {
+        stays: [
+          { from: begun, came: 'self', gone: { at: begun + DAY, by: 'self' } },
+        ],
+      }),
+    ]);
+    const lost = new Set<string>();
+    await answering(async (uc, send) => {
+      const res = await send();
+      const { name } = uc as { name: string };
+      if (/^(get|list)/.test(name) || lost.has(name)) return res;
+      lost.add(name);
+      return refusal(CoreErrors.SERVICE_UNAVAILABLE.code);
+    });
+
+    const res = await run([...LIVE, '--write', NEW], ['да']);
+    expect(res).toMatchObject({ code: 0, err: '' });
+    expect(lost).toEqual(
+      new Set([
+        'foundPolis',
+        'createProject',
+        'openEnrollment',
+        'joinPolis',
+        'leaveParticipation',
+        'closeEnrollment',
+        'setOutcome',
+        'completeProject',
+      ]),
+    );
+    const it = (await inPolis()).find(({ name }) => name.endsWith(' 10'));
+    expect(it).toEqual({
+      name: 'u7-school/Алгоритмика: ядро - 10',
+      state: 'completed',
+      founded: imported(begun),
+      closed: imported(begun + 3 * DAY),
+      people: [
+        [ANNA, [[utc(begun), undefined]], 'Пройден', imported(begun + 2 * DAY)],
+        [BORIS, [[utc(begun), utc(begun + DAY)]], undefined, undefined],
+      ],
+    });
+  });
+
+  test('polis ушёл дальше школы — помеха с именем расхождения', async () => {
+    const app = await openLive();
+    await app.runAsApp('тест', PolisModuleDef, EndParticipationUcDef, {
+      polisId: polisOf(RUNNING),
+      personId: BORIS,
+      basis: 'Закончили в самом polis',
+    });
+    const res = await run(LIVE);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain(`ПОМЕХА ${BORIS}: gone_in_polis`);
+  });
+});
+
 describe('polis-past: номера', () => {
   test('без --write только показывает', async () => {
     const before = await files();
@@ -521,6 +603,13 @@ describe('polis-past: вызов', () => {
     };
     expect(await PolisPast.run([], undefined, ports)).toBe(1);
     expect(err).toEqual(['DB_DIR обязателен']);
+  });
+
+  test('назван чужой поток — отказ с его id', async () => {
+    const other = testUuid('чужой поток');
+    const res = await run([...LIVE, '--write', other]);
+    expect([res.code, res.asked]).toEqual([1, []]);
+    expect(res.err).toContain(`Потоков с такими id нет: ${other}`);
   });
 
   test('файл уходов с чужой записью — отказ', async () => {

@@ -3,7 +3,9 @@ import * as v from 'valibot';
 import { ALUMNI_REVIEW_BATCH } from '../../alumni-review.const';
 import { GroupParticipantPolicy } from '../../group-participant/group-participant.policy';
 import { StudentArDef } from '../student.ar';
+import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
+import { StudentRules } from '../student.rules';
 
 /**
  * «Убрать выбранных» при пересмотре выпускников. Решает
@@ -22,6 +24,7 @@ export const DismissAlumniUcDef = UseCaseDef.define({
   aggregate: StudentArDef,
   callers: ['user'],
   policy: GroupParticipantPolicy.rules.canDecide,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     userIds: v.pipe(
       v.array(F.uuid('выпускника')),
@@ -34,6 +37,6 @@ export const DismissAlumniUcDef = UseCaseDef.define({
     ),
   }),
   output: v.object({}),
-  errors: [],
+  errors: [StudentErrors.POLIS_PENDING],
   emits: [StudentEvents.alumniRemoved],
 });

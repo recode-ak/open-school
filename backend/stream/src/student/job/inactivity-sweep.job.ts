@@ -13,12 +13,13 @@ import {
   type JobRun,
   type UnitOfWork,
 } from 'dmg-core/app';
+import { StudentPolisAct } from '../../polis/student-polis-act';
 import type { StreamDeps } from '../../stream.module';
 
 /**
  * Обход простоя: что делать с записью, решает `StudentAr`; Job отбирает
  * записи и фиксирует решение — запись «перестал учиться», когда пора
- * (`lapseDue` → `recordLapse`), иначе отметки и предупреждения
+ * (`lapseDue` → `beginLapse`, через polis — `StudentPolisAct`), иначе отметки и предупреждения
  * (`noticeInactivity`; день школы — для последнего дня кончившейся паузы).
  * Системная запись — шаг обхода, отдельного UC нет.
  * Факты — по потоку записи (`StudentIdleFacts`): потоки читаются одним
@@ -42,8 +43,13 @@ export class InactivitySweepJob extends JobFromDef<
         stream,
       ]),
     );
-    return job.forEach(studying, (student, uow) =>
-      this.notice(student, streams.get(student.view().streamId), uow),
+    const streamOf = (it: StudentAr) => streams.get(it.view().streamId);
+    // Начатых ждёт polis: простой решится, когда действие доведут
+    const free = studying.filter(
+      (it) => it.begun() === undefined && streamOf(it)?.begun() === undefined,
+    );
+    return job.forEach(free, (student, uow) =>
+      this.notice(student, streamOf(student), uow, job),
     );
   }
 
@@ -51,21 +57,31 @@ export class InactivitySweepJob extends JobFromDef<
     student: StudentAr,
     stream: StreamAr | undefined,
     uow: UnitOfWork,
+    { trace }: JobRun,
   ) {
     const at = this.now();
     const facts = StudentIdleFacts.of(stream, student);
-    if (student.lapseDue(at, facts)) {
-      const recorded = student.recordLapse(at, facts);
-      if (!recorded.ok) return recorded;
-    } else {
-      if (!student.needsInactivityNotice(at, facts)) return ok();
-      const noticed = student.noticeInactivity(
-        at,
-        facts,
-        new SchoolDay(this.resolve.schoolZone),
-      );
-      if (!noticed.ok) return noticed;
+    if (stream !== undefined && student.lapseDue(at, facts)) {
+      const act = new StudentPolisAct({
+        op: this,
+        deps: this.resolve,
+        caller: this.caller,
+        trace,
+        createUow: () => this.createUow(trace),
+      });
+      const polis = await act.open(stream);
+      if (!polis.ok) return polis;
+      const begun = student.beginLapse(at, facts);
+      if (!begun.ok) return begun;
+      return act.perform({ stream, student, polis: polis.value }, uow);
     }
+    if (!student.needsInactivityNotice(at, facts)) return ok();
+    const noticed = student.noticeInactivity(
+      at,
+      facts,
+      new SchoolDay(this.resolve.schoolZone),
+    );
+    if (!noticed.ok) return noticed;
     uow.register(student, this.resolve.students);
     return ok();
   }

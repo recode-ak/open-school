@@ -16,7 +16,7 @@ import {
   TasksWorld,
 } from '../tasks-world.test-kit';
 
-// «Мои задачи» — экран сервисного модуля: задачи и фактическую страницу
+// «На мне» — экран сервисного модуля: задачи и фактическую страницу
 // отдаёт `listMyTasks` (порядок и сужение страницы — правило домена, его
 // тесты); карточку задачи приносит вклад владельца в место «вид задачи» — здесь
 // условный вклад набора (`TasksTestSet`), показ и решения вкладов потоков и
@@ -68,7 +68,7 @@ const threeCases = () =>
     .withPerson(ALIYA)
     .withPerson(BAUYRZHAN);
 
-describe('«Мои задачи» — открытие', () => {
+describe('«На мне» — открытие', () => {
   test('задач нет — число 0, страница 0, карточки нет; люди и закрытые лички не читаются', async () => {
     const kit = new TasksWorld().kit();
 
@@ -130,7 +130,7 @@ describe('«Мои задачи» — открытие', () => {
   });
 });
 
-describe('«Мои задачи» — о ком задача', () => {
+describe('«На мне» — о ком задача', () => {
   test.each([
     { who: ALIYA, page: 0, directClosed: false },
     { who: BAUYRZHAN, page: 1, directClosed: true },
@@ -234,7 +234,7 @@ describe('«Мои задачи» — о ком задача', () => {
   });
 });
 
-describe('«Мои задачи» — дни ожидания по зоне места', () => {
+describe('«На мне» — дни ожидания по зоне места', () => {
   // Начало — 23:30 по Уральску (18:30 UTC), сейчас — 00:30 следующего дня по
   // Уральску (19:30 UTC того же дня): в Уральске сутки сменились, в UTC — нет.
   const since = Date.UTC(2026, 11, 8, 18, 30);
@@ -252,7 +252,7 @@ describe('«Мои задачи» — дни ожидания по зоне ме
   });
 });
 
-describe('«Мои задачи» — вклад ответил «задачи нет»', () => {
+describe('«На мне» — вклад ответил «задачи нет»', () => {
   // Задача у владельца уже не ждёт (решена этим или чужим нажатием, анкета не в
   // работе), а задачу ещё не закрыла реакция владельца: экран её не
   // показывает и не считает — на её месте соседняя.
@@ -301,7 +301,48 @@ describe('«Мои задачи» — вклад ответил «задачи �
   });
 });
 
-describe('«Мои задачи» — вида нет среди вкладов места', () => {
+describe('«На мне» — вклад не прочитал задачу', () => {
+  test.each([
+    {
+      when: 'задача страницы',
+      world: new TasksWorld().withCase(1, { refused: 'silent' }).withCase(2),
+      page: 0,
+    },
+    {
+      when: 'соседняя перед закрытой',
+      world: new TasksWorld()
+        .withCase(1, { refused: 'silent' })
+        .withCase(2, { gone: true }),
+      page: 1,
+    },
+  ])(
+    'сервис молчит ($when) — его отказ: ни «задач нет», ни соседней, дефекта нет',
+    async ({ world, page }) => {
+      const kit = world.kit();
+
+      const screen = await open(kit, page);
+
+      expect(screen.view()).toMatchObject({
+        status: 'refused',
+        refusal: { code: 'SERVICE_UNAVAILABLE' },
+      });
+      expect(kit.faults).toEqual([]);
+    },
+  );
+
+  test('прочий отказ чтения — дефект', async () => {
+    const kit = new TasksWorld().withCase(1, { refused: 'broken' }).kit();
+
+    const screen = await open(kit);
+
+    expect(screen.view().status).toBe('refused');
+    expect(kit.faults.map(({ error }) => (error as Error).message)).toEqual([
+      'testCase: отказ чтения SERVER_INTERNAL',
+    ]);
+  });
+});
+
+describe('«На мне» — вида нет среди вкладов места', () => {
   test('карточка other с днями от открытия задачи, вклады не спрашивают', async () => {
     const kit = new TasksWorld()
       .withTask({ ...caseTask(1), kind: 'wish.somethingNew' })
@@ -319,7 +360,7 @@ describe('«Мои задачи» — вида нет среди вкладов 
   });
 });
 
-describe('«Мои задачи» — какие действия видны', () => {
+describe('«На мне» — какие действия видны', () => {
   test.each([
     {
       when: 'задач нет',
@@ -370,7 +411,7 @@ describe('«Мои задачи» — какие действия видны', (
   });
 });
 
-describe('«Мои задачи» — двери', () => {
+describe('«На мне» — двери', () => {
   test.each([
     ['profile', movedTo('profile', { userId: BAUYRZHAN.userId })],
     ['prev', movedTo('myTasks', { page: 0 })],
@@ -383,7 +424,7 @@ describe('«Мои задачи» — двери', () => {
   });
 });
 
-describe('«Мои задачи» — по ссылке «▶️ К задаче» (вид и ключ задачи)', () => {
+describe('«На мне» — по ссылке «▶️ К задаче» (вид и ключ задачи)', () => {
   const openAt = (kit: RuntimeKit, params: { kind?: string; key?: string }) =>
     kit.runtime.open(
       MyTasksScreenDef.at(params),

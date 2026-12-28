@@ -16,7 +16,7 @@ import {
 
 // Код экрана «Главное меню»: шесть дверей. «Школа», «Курсы» и
 // «Профиль» — всем; «Моя учёба» — по данным: у человека есть записи студента
-// (`listOwnStudents`, отказ чтения скрывает только её); «Мои задачи» — по
+// (`listOwnStudents`, отказ чтения скрывает только её); «На мне» — по
 // данным: решения человека ждут задачи (`listMyTasks`, число — в данных, отказ
 // чтения скрывает только её); «Менторинг» — по
 // субъекту: ментор школы или модератор (показ, не защита — защита в UC, D-UI-29).
@@ -134,10 +134,24 @@ describe('главное меню — отказ чтения записей', (
     expect(dataOf(screen)).toMatchObject({ hasStudy: false });
     expect(kit.faults).toEqual([]);
   });
+
+  // Без записей школа к polis не ходит: молчание — только о том, у кого они есть
+  test('polis молчит — «Моя учёба» остаётся: записи есть, их не прочитать', async () => {
+    const kit = new HomeWorld().withStudy().kit();
+    kit.ucs.answer(
+      ListOwnStudentsUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await open(kit, {});
+
+    expect(doorsOf(screen)).toEqual(['school', 'courses', 'study', 'profile']);
+    expect(dataOf(screen)).toMatchObject({ hasStudy: true });
+  });
 });
 
-describe('главное меню — «Мои задачи»', () => {
-  test('задачи ждут решения — число в данных, «Мои задачи» после «Моей учёбы»', async () => {
+describe('главное меню — «На мне»', () => {
+  test('задачи ждут решения — число в данных, «На мне» после «Моей учёбы»', async () => {
     const kit = new HomeWorld().withStudy().withTasks(3).kit();
 
     const screen = await open(kit, {});
@@ -157,14 +171,14 @@ describe('главное меню — «Мои задачи»', () => {
     ).toEqual([{}]);
   });
 
-  test('задач нет — числа нет, «Мои задачи» скрыта', async () => {
+  test('задач нет — числа нет, «На мне» скрыта', async () => {
     const screen = await open(new HomeWorld().withTasks(0).kit(), {});
 
     expect(dataOf(screen)).not.toHaveProperty('tasksCount');
     expect(doorsOf(screen)).not.toContain('tasks');
   });
 
-  test('отказ listMyTasks скрывает только «Мои задачи»: экран готов, дефекта нет', async () => {
+  test('отказ listMyTasks скрывает только «На мне»: экран готов, дефекта нет', async () => {
     const kit = new HomeWorld().withTasks(3).kit();
     kit.ucs.answer(ListMyTasksUcDef, refuse(CoreErrors.SERVER_INTERNAL.make()));
 

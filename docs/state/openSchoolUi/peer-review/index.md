@@ -6,7 +6,7 @@
 
 Вид: UI-модуль (`uiModule`) · id: `openSchoolUi/peer-review`
 
-Отзывы студентов и менторов: написание и чтение отзывов, задачи отзывов в «Моих задачах».
+Отзывы студентов и менторов: написание и чтение отзывов, задачи отзывов в «На мне».
 
 Код: `platform/ui/src/peer-review/peer-review.ui-module.ts`
 
@@ -52,12 +52,12 @@
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="mentorReviewTask"></a>Отзыв о подопечном `openSchoolUi/peer-review/mentorReviewTask` | Задача «Моих задач»: учёба подопечного в потоке закончилась, окно отзывов открыто — ментору написать отзыв о нём. | key: peer-review.mentorReview; data: { campaignId: string (uuid), subjectId: string (uuid), name: string, streamTitle: string, ending: "advanced" \| "not_advanced" \| "unfinished" \| "self" \| "stopped", daysLeft: integer } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль) |
-| <a id="subjectReviewsTask"></a>Отзывы после потока `openSchoolUi/peer-review/subjectReviewsTask` | Задача «Моих задач»: учёба студента в потоке закончилась, окно отзывов открыто — написать отзывы ментору и тем, кто учился рядом. | key: peer-review.subjectReviews; data: { campaignId: string (uuid), streamTitle: string, ending: "advanced" \| "not_advanced" \| "unfinished" \| "self" \| "stopped", done: integer, total: integer, daysLeft: integer } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md) |
+| <a id="mentorReviewTask"></a>Отзыв о подопечном `openSchoolUi/peer-review/mentorReviewTask` | Задача «На мне»: учёба подопечного в потоке закончилась, окно отзывов открыто — ментору написать отзыв о нём. | key: peer-review.mentorReview; data: { campaignId: string (uuid), subjectId: string (uuid), name: string, streamTitle: string, ending: "advanced" \| "not_advanced" \| "unfinished" \| "self" \| "stopped", daysLeft: integer } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль) |
+| <a id="subjectReviewsTask"></a>Отзывы после потока `openSchoolUi/peer-review/subjectReviewsTask` | Задача «На мне»: учёба студента в потоке закончилась, окно отзывов открыто — написать отзывы ментору и тем, кто учился рядом. | key: peer-review.subjectReviews; data: { campaignId: string (uuid), streamTitle: string, ending: "advanced" \| "not_advanced" \| "unfinished" \| "self" \| "stopped", done: integer, total: integer, daysLeft: integer } | → Вкладывает в место: [Вид задачи](../tasks/index.md#taskKind)<br>→ Читает UC: [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Поток](../../open-school/stream/getStream.md) |
 
 ## Вариант вклада
 
 | Узел | Описание | Свойства | Связи |
 |---|---|---|---|
-| <a id="mentorReviewTask/write"></a>✍️ Написать отзыв `openSchoolUi/peer-review/mentorReviewTask/write` | Открывает ввод отзыва подопечному в этом окне (сторис `writeMenteeReview`); после записи — назад в «Мои задачи», задачи нет. | hint: Написать отзыв о подопечном; kind: go; effect: откроется ввод отзыва; пока окно открыто, текст можно переписать | → Ведёт на экран: [Отзыв](reviewInput.md) |
+| <a id="mentorReviewTask/write"></a>✍️ Написать отзыв `openSchoolUi/peer-review/mentorReviewTask/write` | Открывает ввод отзыва подопечному в этом окне (сторис `writeMenteeReview`); после записи — назад в «На мне», задачи нет. | hint: Написать отзыв о подопечном; kind: go; effect: откроется ввод отзыва; пока окно открыто, текст можно переписать | → Ведёт на экран: [Отзыв](reviewInput.md) |
 | <a id="subjectReviewsTask/write"></a>✍️ Написать отзыв `openSchoolUi/peer-review/subjectReviewsTask/write` | Открывает окно отзывов (сторис `writeFateReviews`): кому можно написать и сколько уже написано; после записи — назад в окно с заметкой. | hint: Выбрать, кому написать отзыв; kind: go; effect: откроется окно отзывов этого потока | → Ведёт на экран: [Окно отзывов](reviewCampaign.md) |

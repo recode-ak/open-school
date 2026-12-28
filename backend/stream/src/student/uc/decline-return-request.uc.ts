@@ -15,7 +15,12 @@ import {
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное — контекст Policy `canDecideRequest`: запись и поток. */
-type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+type Loaded = {
+  readonly student: StudentAr;
+  readonly stream: StreamAr;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 type Input = ParsedInputOf<typeof DeclineReturnRequestUcDef>;
 
 /** Отказ по просьбе вернуться: ждёт ли просьба — `StudentAr.declineReturn`. */
@@ -36,7 +41,7 @@ export class DeclineReturnRequestUc extends UseCaseFromDef<
     if (!student?.belongsToStream(streamId)) {
       return StudentErrors.NOT_FOUND.err();
     }
-    return ok({ student, stream });
+    return ok({ student, stream, touched: [student] });
   }
 
   protected async execute(

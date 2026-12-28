@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { MyTasksScreenDef, TaskKindSocketDef } from '@o-scl/ui';
-import { ok } from 'dmg-core';
-import type { PlugShowOf } from 'dmg-ui';
+import { CoreErrors, ok } from 'dmg-core';
+import type { PlugShowOf, PlugsPort } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { TasksReminderNotificationCode } from './tasks-reminder.ncode';
 
@@ -105,7 +106,7 @@ describe('tasksReminder — строки сводки', () => {
       stub.notificationContext({ place: PLACE, payload }),
     );
 
-    expect(loaded.ok && loaded.value.rows).toEqual([
+    expect(loaded.ok && loaded.value?.rows).toEqual([
       { kind: KIND, key: keyOf(1), line: 'Строка', waitDays: 3 },
     ]);
   });
@@ -122,7 +123,7 @@ describe('tasksReminder — строки сводки', () => {
       }),
     );
 
-    expect(loaded.ok && loaded.value.rows[0]?.waitDays).toBe(0);
+    expect(loaded.ok && loaded.value?.rows[0]?.waitDays).toBe(0);
   });
 
   test('Н-3. вклад ответил «задачи нет» и вида нет среди вкладов → строк нет, остальные по порядку', async () => {
@@ -148,7 +149,7 @@ describe('tasksReminder — строки сводки', () => {
     expect(stub.shown.map((s) => s.key)).toEqual([OTHER_KIND, KIND]);
   });
 
-  test('Н-4. ни одной строки не осталось → отказ: сводка пустой не уходит', async () => {
+  test('Н-4. ни одной строки не осталось → сводка не нужна: пустой не уходит', async () => {
     const stub = new ReadStub().answerShow(TaskKindSocketDef, KIND, undefined);
     const payload = payloadOf([taskOf(KIND, 1), taskOf(NO_PLUG_KIND, 2)]);
 
@@ -156,19 +157,73 @@ describe('tasksReminder — строки сводки', () => {
       stub.notificationContext({ place: PLACE, payload }),
     );
 
-    expect(loaded.ok).toBe(false);
+    expect(loaded).toEqual(ok(undefined));
   });
 });
 
-describe('tasksReminder — ссылка «📋 Мои задачи»', () => {
+describe('tasksReminder — вклад бросил', () => {
+  /** Вклады стаба, но вид `kind` бросает `fault`. */
+  const throwing = (
+    stub: ReadStub,
+    kind: string,
+    fault: unknown,
+  ): PlugsPort => ({
+    keys: () => [KIND, OTHER_KIND],
+    show: async (socket, key, given) => {
+      if (key === kind) throw fault;
+      return stub.plugs.show(socket, key, given);
+    },
+  });
+  const silent = ServiceSilent.faultOf(
+    CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }),
+    'testCase: отказ чтения',
+  );
+
+  test('Н-6. сервис молчит → строка задачи без слов о ней, прочие — как обычно', async () => {
+    const kept = showOf(KIND, 2, { title: 'Осталось' });
+    const stub = new ReadStub().answerShow(TaskKindSocketDef, KIND, kept);
+    const payload = payloadOf([taskOf(OTHER_KIND, 1), taskOf(KIND, 2)]);
+
+    expect(
+      await code.load({
+        ...stub.notificationContext({ place: PLACE, payload }),
+        plugs: throwing(stub, OTHER_KIND, silent),
+      }),
+    ).toEqual(
+      ok({
+        rows: [
+          { kind: OTHER_KIND, key: keyOf(1) },
+          { kind: KIND, key: keyOf(2), line: 'Осталось' },
+        ],
+        cases: [kept],
+        total: 7,
+      }),
+    );
+  });
+
+  test('Н-6. прочий бросок вклада — наружу', async () => {
+    const stub = new ReadStub();
+    const fault = new Error('дефект вклада');
+    const payload = payloadOf([taskOf(KIND, 1)]);
+
+    await expect(
+      code.load({
+        ...stub.notificationContext({ place: PLACE, payload }),
+        plugs: throwing(stub, KIND, fault),
+      }),
+    ).rejects.toBe(fault);
+  });
+});
+
+describe('tasksReminder — ссылка «📋 На мне»', () => {
   const row = (n: number) => ({ kind: KIND, key: keyOf(n), line: 'Строка' });
-  test('Н-5. одна строка → «Мои задачи» на этой задаче', () => {
+  test('Н-5. одна строка → «На мне» на этой задаче', () => {
     expect(code.links({ rows: [row(2)], cases: [], total: 2 })).toEqual([
       MyTasksScreenDef.at({ kind: KIND, key: keyOf(2) }),
     ]);
   });
 
-  test('Н-5. несколько строк → «Мои задачи» списком', () => {
+  test('Н-5. несколько строк → «На мне» списком', () => {
     expect(code.links({ rows: [row(1), row(2)], cases: [], total: 2 })).toEqual(
       [MyTasksScreenDef.at({})],
     );

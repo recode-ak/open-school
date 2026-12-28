@@ -1,5 +1,9 @@
 import { CountedNoun } from '@o-scl/fe-app';
-import type { ParticipationVo } from '@o-scl/ui';
+import {
+  NOT_RECEIVED,
+  type ParticipationVo,
+  type StreamAchievementKind,
+} from '@o-scl/ui';
 
 /**
  * Сводка участия на карточке человека — вместо «достижений»: строка на
@@ -18,16 +22,21 @@ export class ParticipationText {
 
   private constructor() {}
 
-  /** Строки сводки; участия нет — пусто. */
-  static lines(participation: ParticipationVo): string[] {
+  /** Строки сводки; участия нет — пусто; о виде из `silent` сервис не ответил. */
+  static lines(
+    participation: ParticipationVo,
+    silent: readonly StreamAchievementKind[] = [],
+  ): string[] {
     const { student, mentor, author } = participation;
+    const streams = (kind: StreamAchievementKind, count: number | undefined) =>
+      silent.includes(kind)
+        ? NOT_RECEIVED
+        : count !== undefined && ParticipationText.STREAMS.text(count);
+    const studied = streams('student', student);
+    const led = streams('mentor', mentor);
     const lines: string[] = [];
-    if (student !== undefined) {
-      lines.push(`🎓 Студент: ${ParticipationText.STREAMS.text(student)}`);
-    }
-    if (mentor !== undefined) {
-      lines.push(`🧭 Ментор: ${ParticipationText.STREAMS.text(mentor)}`);
-    }
+    if (studied !== false) lines.push(`🎓 Студент: ${studied}`);
+    if (led !== false) lines.push(`🧭 Ментор: ${led}`);
     if (author !== undefined) {
       lines.push(`✍️ Автор: ${ParticipationText.COURSES.text(author.courses)}`);
     }

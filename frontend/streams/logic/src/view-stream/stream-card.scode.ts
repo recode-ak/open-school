@@ -10,7 +10,13 @@ import {
   ListEnrollmentRequestsUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { CardGuard, People, StreamStatusMarks, Visible } from '@o-scl/fe-app';
+import {
+  CardGuard,
+  People,
+  Silence,
+  StreamStatusMarks,
+  Visible,
+} from '@o-scl/fe-app';
 import {
   EnrollmentRequestsScreenDef,
   MentorStreamsScreenDef,
@@ -46,6 +52,26 @@ type Card = typeof StreamCardScreenDef;
 
 /** Ответ чтения своей записи в потоке. */
 type Own = Result<OutputOf<typeof GetStudentInStreamUcDef>, DomainError>;
+
+type Read = LoadContext<Card, StreamsSubject>['read'];
+
+/** Поток с правами зрителя. */
+type Stream = OutputOf<typeof GetStreamUcDef>;
+
+/** Состав потока для карточки. */
+type Composition = Required<
+  Pick<DataOf<Card>, 'studentsCount' | 'memberNames'>
+>;
+
+/** Своя запись этого потока в данных карточки. */
+type Mine = Pick<
+  DataOf<Card>,
+  | 'canChooseNext'
+  | 'activeStudentId'
+  | 'left'
+  | 'leftInEnrollment'
+  | 'groupInviteUrl'
+>;
 
 /** Своя ушедшая запись в данных карточки. */
 type Left = NonNullable<DataOf<Card>['left']>;
@@ -101,7 +127,9 @@ const blockedOnPress = (
  * Код карточки потока: права, признаки и статус — из ответа `GetStreamUcDef`,
  * живая запись зрителя — из `GetStudentInStreamUcDef` (запись этого потока);
  * экран их не пересчитывает (D-72).
- * Отказ `GetStreamUcDef` закрывает экран, отказ декоративных чтений — нет.
+ * Отказ `GetStreamUcDef` закрывает экран, отказ декоративных чтений — нет;
+ * состав и своя запись — исключение, когда молчит сервис за ними: «студентов
+ * нет» и «Записаться» учащемуся были бы неправдой.
  * Недоступное человеку скрыто; правка потока — отдельный экран `streamEdit`.
  * Заявки читаются только при `canDecideRequests`: их число — на кнопке
  * «📨 Заявки», отказ чтения прячет только её. «Ментор» открывает профиль
@@ -254,67 +282,32 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     if (!stream.ok) return stream;
     const value = stream.value;
 
-    const members = await read(GetStreamMembersUcDef, {
-      streamId: params.streamId,
-    });
-    // Два чтения: ментор — отдельно от имён студентов, чтобы отказ имён не
-    // снимал его с карточки.
-    const mentors = await People.readOrNone(read, [value.mentorId]);
-    const mentor = mentors.contactOf(value.mentorId);
-    // Имена всех студентов — только вправе завершить: по ним причина «Поток
-    // пока не завершить» и отказ после нажатия (решение П-3 брифа Ф2).
-    const studentIds =
-      value.canComplete && members.ok
-        ? (members.value?.students ?? []).map((student) => student.userId)
-        : [];
-    const students = await People.readOrNone(read, studentIds);
-    const memberNames = studentIds.flatMap((userId) => {
-      const name = students.nameOf(userId);
-      return name === undefined ? [] : [{ userId, name }];
-    });
-    const module = await read(GetModuleUcDef, { moduleId: value.moduleId });
-    const facts = await read(ListScopeFactsUcDef, { scopeId: params.streamId });
-    const own = await read(GetStudentInStreamUcDef, {
-      streamId: params.streamId,
-    });
-
+    // Независимые чтения — разом. Ментор — отдельно от имён студентов, чтобы
+    // отказ имён не снимал его с карточки.
     const canSeeKey = value.canEditDescription || value.canEditEnrollment;
-    const key = canSeeKey
-      ? await read(GetStreamEnrollmentKeyUcDef, { streamId: params.streamId })
-      : undefined;
+    const [composition, mentors, module, facts, mine, key, requests] =
+      await Promise.all([
+        this.composition(read, value),
+        People.readOrNone(read, [value.mentorId]),
+        read(GetModuleUcDef, { moduleId: value.moduleId }),
+        read(ListScopeFactsUcDef, { scopeId: params.streamId }),
+        this.mine(read, value),
+        canSeeKey
+          ? read(GetStreamEnrollmentKeyUcDef, { streamId: params.streamId })
+          : undefined,
+        // Заявки — только ментору потока.
+        value.canDecideRequests
+          ? read(ListEnrollmentRequestsUcDef, { streamId: params.streamId })
+          : undefined,
+      ]);
+    if (!composition.ok) return composition;
+    if (!mine.ok) return mine;
+    if (key?.ok === false && Silence.is(key.error)) return key;
+    if (requests?.ok === false && Silence.is(requests.error)) return requests;
+    const { studentsCount, memberNames } = composition.value;
+    const mentor = mentors.contactOf(value.mentorId);
     const enrollmentKey = key?.ok ? key.value.enrollmentKey : undefined;
-
-    // Уход доступен только за своей живой записью этого потока: её id едет в данные.
-    const activeStudentId =
-      own.ok && own.value.student?.inProgress
-        ? own.value.student.uuid
-        : undefined;
-
-    // «Войти в группу» — только своей живой записи этого потока; ссылку отдаёт домен при основании.
-    const invite =
-      activeStudentId === undefined
-        ? undefined
-        : await read(GetGroupInviteUcDef, {});
-    const groupInviteUrl = invite?.ok ? invite.value.inviteUrl : undefined;
-
-    // Выбор «что дальше» — у завершённой записи этого потока; отказ чтения — как «записи нет».
-    const canChooseNext =
-      own.ok && own.value.student?.outcome.category === 'completed';
-
-    const left = value.isEnrolling
-      ? undefined
-      : await this.left(read, own, value.acceptsEntry);
-    // Ушёл до старта — в наборе записывается снова, как новичок (SC-9): строка
-    // карточки, «Записаться» видна.
-    const leftInEnrollment =
-      value.isEnrolling &&
-      own.ok &&
-      own.value.student?.outcome.category === 'abandoned';
-
-    // Число ждущих заявок — только ментору потока; пусто или отказ чтения — кнопки нет.
-    const requests = value.canDecideRequests
-      ? await read(ListEnrollmentRequestsUcDef, { streamId: params.streamId })
-      : undefined;
+    // Число ждущих заявок: пусто или отказ чтения — кнопки нет.
     const requestsCount =
       requests?.ok && requests.value.requests.length > 0
         ? requests.value.requests.length
@@ -326,7 +319,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ...(mentor === undefined ? {} : { mentor }),
       startDate: value.startDate,
       ...(value.venue === undefined ? {} : { venue: value.venue }),
-      studentsCount: members.ok ? (members.value?.students.length ?? 0) : 0,
+      studentsCount,
       statusLabel: StreamStatusMarks.label(value.status),
       ...(module.ok ? { moduleTitle: module.value.title } : {}),
       hasReviews: facts.ok && facts.value.hasReviews,
@@ -350,11 +343,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       canActivate: value.canActivate,
       canComplete: value.canComplete,
       canArchive: value.canArchive,
-      canChooseNext,
-      ...(activeStudentId === undefined ? {} : { activeStudentId }),
-      ...(left === undefined ? {} : { left }),
-      ...(leftInEnrollment ? { leftInEnrollment } : {}),
-      ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
+      ...mine.value,
       ...(requestsCount === undefined ? {} : { requestsCount }),
       ...(value.completionBlockers === undefined
         ? {}
@@ -362,25 +351,95 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ...(value.canComplete ? { memberNames } : {}),
     });
   }
+
+  /**
+   * Состав потока: сколько студентов и имена всех — имена только вправе
+   * завершить: по ним причина «Поток пока не завершить» и отказ после нажатия
+   * (решение П-3 брифа Ф2). Молчащий сервис — отказ экрана, прочий отказ —
+   * состава нет.
+   */
+  private async composition(
+    read: Read,
+    stream: Stream,
+  ): Promise<Result<Composition, DomainError>> {
+    const members = await read(GetStreamMembersUcDef, {
+      streamId: stream.uuid,
+    });
+    if (!members.ok && Silence.is(members.error)) return members;
+    const students = members.ok ? (members.value?.students ?? []) : [];
+    const studentIds = stream.canComplete
+      ? students.map((student) => student.userId)
+      : [];
+    const people = await People.readOrNone(read, studentIds);
+    return ok({
+      studentsCount: students.length,
+      memberNames: studentIds.flatMap((userId) => {
+        const name = people.nameOf(userId);
+        return name === undefined ? [] : [{ userId, name }];
+      }),
+    });
+  }
+
+  /**
+   * Что карточка знает о своей записи этого потока. Молчащий сервис — отказ
+   * экрана, прочий отказ — как «записи нет».
+   */
+  private async mine(
+    read: Read,
+    stream: Stream,
+  ): Promise<Result<Mine, DomainError>> {
+    const own = await read(GetStudentInStreamUcDef, { streamId: stream.uuid });
+    if (!own.ok && Silence.is(own.error)) return own;
+    const student = own.ok ? own.value.student : undefined;
+    // Уход доступен только за своей живой записью этого потока: её id едет в данные.
+    const activeStudentId = student?.inProgress ? student.uuid : undefined;
+    const [invite, left] = await Promise.all([
+      // «Войти в группу» — только своей живой записи этого потока; ссылку
+      // отдаёт домен при основании.
+      activeStudentId === undefined ? undefined : read(GetGroupInviteUcDef, {}),
+      stream.isEnrolling
+        ? undefined
+        : this.left(read, own, stream.acceptsEntry),
+    ]);
+    if (invite?.ok === false && Silence.is(invite.error)) return invite;
+    if (left?.ok === false) return left;
+    const groupInviteUrl = invite?.ok ? invite.value.inviteUrl : undefined;
+    // Ушёл до старта — в наборе записывается снова, как новичок (SC-9): строка
+    // карточки, «Записаться» видна.
+    const leftInEnrollment =
+      stream.isEnrolling && student?.outcome.category === 'abandoned';
+    return ok({
+      // Выбор «что дальше» — у завершённой записи этого потока.
+      canChooseNext: student?.outcome.category === 'completed',
+      ...(activeStudentId === undefined ? {} : { activeStudentId }),
+      ...(left?.value === undefined ? {} : { left: left.value }),
+      ...(leftInEnrollment ? { leftInEnrollment } : {}),
+      ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
+    });
+  }
+
   /**
    * Своя ушедшая запись идущего или закрытого потока (набор — признак
    * `leftInEnrollment`, сюда не доходит): как ушёл, прогресс «пройдено из» — только в идущем (отказ
-   * чтения — без строки прогресса), своя просьба — как отдал домен.
+   * чтения — без строки прогресса, сервис молчит — отказ), своя просьба — как
+   * отдал домен.
    */
   private async left(
-    read: LoadContext<Card, StreamsSubject>['read'],
+    read: Read,
     own: Own,
     running: boolean,
-  ): Promise<Left | undefined> {
+  ): Promise<Result<Left | undefined, DomainError>> {
     const student = own.ok ? own.value.student : undefined;
-    if (!own.ok || student?.outcome.category !== 'abandoned') return undefined;
-    const progress = ReturnLeft.progress(
-      running
-        ? await read(GetStudentProgressUcDef, { studentId: student.uuid })
-        : undefined,
-    );
+    if (!own.ok || student?.outcome.category !== 'abandoned') {
+      return ok(undefined);
+    }
+    const answer = running
+      ? await read(GetStudentProgressUcDef, { studentId: student.uuid })
+      : undefined;
+    if (answer?.ok === false && Silence.is(answer.error)) return answer;
+    const progress = ReturnLeft.progress(answer);
     const request = own.value.returnRequest;
-    return {
+    return ok({
       how: ReturnLeft.how(student),
       ...(progress === undefined ? {} : { progress }),
       closed: !running,
@@ -390,6 +449,6 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ...(request?.lastDecline === undefined
         ? {}
         : { lastDecline: request.lastDecline.reason }),
-    };
+    });
   }
 }

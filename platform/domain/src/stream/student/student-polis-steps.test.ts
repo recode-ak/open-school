@@ -15,6 +15,7 @@ import {
 } from './student.fixture';
 import type { StudentStay } from './student.state';
 import { StudentPolisSteps } from './student-polis-steps';
+import type { StreamParticipant } from './student-record.types';
 
 const POLIS = '10000000-0000-4000-8000-000000000002';
 const PERIOD = '77777777-7777-4777-8777-777777777777';
@@ -22,15 +23,13 @@ const OLD = '66666666-6666-4666-8666-666666666666';
 const AT = T0 + DAY;
 const happened = { day: '2026-06-02' };
 
-const steps = (
-  ar: StudentAr,
-  { organizers = [MENTOR], isEnrollmentOpen = true } = {},
-) =>
+const source = ({ organizers = [MENTOR] } = {}) =>
   new StudentPolisSteps({
     ids: { polisId: POLIS, periodId: () => 'по формуле' },
     organizers: new Set(organizers),
-    isEnrollmentOpen,
-  }).of(ar);
+  });
+const steps = (ar: StudentAr, options?: { organizers: string[] }) =>
+  source(options).of(ar);
 
 const stay: StudentStay = { from: T0, came: 'self', periodId: OLD };
 const studying = (stays: StudentStay[] = [stay]) =>
@@ -49,12 +48,21 @@ const left = () =>
     }),
   );
 
+// Разбор решает по участникам, прошло ли действие, отказ которому дал polis
+const came = { at: AT, how: 'joined' } as const;
+const gone = { at: AT, how: 'left' } as const;
+const isRecorded = (ar: StudentAr, part: Partial<StreamParticipant>) =>
+  source().isRecorded(ar, [
+    { person: { personId: OTHER_MENTOR }, periods: [] },
+    { person: { personId: USER }, periods: [], ...part },
+  ]);
+
 describe('StudentPolisSteps', () => {
   it('ничего не начато — шагов нет', () => {
     expect(steps(studying())).toEqual([]);
   });
 
-  it('записался: набор открыт — вступает сам', () => {
+  it('записался — вступает сам', () => {
     expect(steps(expectOk(StudentAr.createBegun(input, PERIOD, AT)))).toEqual([
       {
         name: 'joinPolis',
@@ -64,19 +72,14 @@ describe('StudentPolisSteps', () => {
     ]);
   });
 
-  it('записался снова, а набор в polis закрыт — добавляет приложение', () => {
+  it('записался снова — вступает сам, новым периодом', () => {
     const ar = left();
     expectOk(ar.begin('reenroll', { by: USER, periodId: PERIOD }, AT));
-    expect(steps(ar, { isEnrollmentOpen: false })).toEqual([
+    expect(steps(ar)).toEqual([
       {
-        name: 'addParticipant',
-        input: {
-          polisId: POLIS,
-          personId: USER,
-          periodId: PERIOD,
-          happened,
-          basis: 'Записался сам, пока шёл набор',
-        },
+        name: 'joinPolis',
+        by: USER,
+        input: { polisId: POLIS, periodId: PERIOD, happened },
       },
     ]);
   });
@@ -173,5 +176,85 @@ describe('StudentPolisSteps', () => {
         input: { polisId: POLIS, personId: USER, outcome: text },
       },
     ]);
+  });
+
+  describe('прошло ли действие', () => {
+    it('приход — есть ли период с его id', () => {
+      const ar = left();
+      expectOk(ar.begin('reenroll', { by: USER, periodId: PERIOD }, AT));
+
+      expect(isRecorded(ar, { periods: [{ periodId: PERIOD, came }] })).toBe(
+        true,
+      );
+      expect(isRecorded(ar, { periods: [{ periodId: OLD, came, gone }] })).toBe(
+        false,
+      );
+    });
+
+    it('возврат — есть ли период с его id', () => {
+      const ar = left();
+      expectOk(ar.begin('reinstate', { by: MENTOR, periodId: PERIOD }, AT));
+      const before = { periodId: OLD, came, gone };
+
+      expect(
+        isRecorded(ar, { periods: [before, { periodId: PERIOD, came }] }),
+      ).toBe(true);
+      expect(isRecorded(ar, { periods: [before] })).toBe(false);
+    });
+
+    it('перестал учиться — кончен ли последний период', () => {
+      const ar = studying();
+      const facts = {
+        awaitsOutcome: false,
+        streamRunning: true,
+        idleTermDays: 30,
+      };
+      expectOk(ar.beginLapse(T0 + 60 * DAY, facts));
+
+      const ended = [{ periodId: OLD, came, gone }];
+      expect(isRecorded(ar, { periods: ended })).toBe(true);
+      expect(isRecorded(ar, { periods: [{ periodId: OLD, came }] })).toBe(
+        false,
+      );
+    });
+
+    it('вернувшийся уходит снова — прежний конченный период не в счёт', () => {
+      const ar = studying([
+        { ...stay, gone: { at: T1, by: 'self' } },
+        { from: T1, came: 'accepted', periodId: PERIOD },
+      ]);
+      expectOk(ar.begin('drop', { by: USER }, AT));
+
+      expect(
+        isRecorded(ar, {
+          periods: [
+            { periodId: OLD, came, gone },
+            { periodId: PERIOD, came },
+          ],
+        }),
+      ).toBe(false);
+    });
+
+    it('уход — кончен ли последний период', () => {
+      const ar = studying();
+      expectOk(ar.begin('drop', { by: USER }, AT));
+
+      const ended = [{ periodId: OLD, came, gone }];
+      expect(isRecorded(ar, { periods: ended })).toBe(true);
+      expect(isRecorded(ar, { periods: [{ periodId: OLD, came }] })).toBe(
+        false,
+      );
+    });
+
+    it('исход — тот ли итог стоит', () => {
+      const ar = studying();
+      expectOk(ar.beginOutcome('advanced', MENTOR, AT));
+      const outcome = (text: string) => ({ outcome: { text, at: AT } });
+
+      const { label } = StudentArDef.statuses.advanced;
+      expect(isRecorded(ar, outcome(label))).toBe(true);
+      expect(isRecorded(ar, outcome('Другой итог'))).toBe(false);
+      expect(isRecorded(ar, {})).toBe(false);
+    });
   });
 });

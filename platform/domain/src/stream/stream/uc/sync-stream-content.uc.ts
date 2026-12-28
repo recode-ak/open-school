@@ -8,6 +8,7 @@ import { StreamArDef } from '../stream.ar';
 import { StreamErrors } from '../stream.errors';
 import { StreamEvents } from '../stream.events';
 import { StreamPolicy } from '../stream.policy';
+import { StreamRules } from '../stream.rules';
 
 /**
  * Обновление контента идущего потока (F-80). Студенты записываются раньше
@@ -22,6 +23,7 @@ export const SyncStreamContentUcDef = UseCaseDef.define({
   aggregate: StreamArDef,
   callers: ['user'],
   policy: StreamPolicy.rules.canManage,
+  rules: [StreamRules.rules.noBegunStream, StreamRules.rules.noBegunStudents],
   calls: [GetModuleSnapshotUcDef],
   input: v.object({
     streamId: F.uuid('потока'),
@@ -50,6 +52,8 @@ export const SyncStreamContentUcDef = UseCaseDef.define({
     ),
   }),
   errors: [
+    StreamErrors.POLIS_PENDING,
+    StreamErrors.STUDENTS_BEGUN,
     StreamErrors.NOT_FOUND,
     ModuleErrors.NOT_FOUND,
     StreamErrors.CONTENT_NOT_SYNCABLE,

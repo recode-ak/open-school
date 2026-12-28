@@ -1,4 +1,5 @@
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { Silence } from '@o-scl/fe-app';
 import {
   StreamNextScreenDef,
   type StudyOutcomeChangedNotificationDef,
@@ -14,16 +15,17 @@ import {
 type Note = typeof StudyOutcomeChangedNotificationDef;
 
 /**
- * Код `studyOutcomeChanged`: название потока читается от имени студента, новый
- * и прежний итоги — из payload события. Других чтений нет. Ссылка — «Что
+ * Код `studyOutcomeChanged`: название потока читается от имени студента (сервис
+ * молчит — сообщение уходит без него: второго не будет), новый и прежний итоги —
+ * из payload события. Других чтений нет. Ссылка — «Что
  * дальше?» потока из события.
  */
 export class StudyOutcomeChangedNotificationCode extends NotificationCode<Note> {
   override async load({ payload, read }: NotificationLoadContext<Note>) {
     const stream = await read(GetStreamUcDef, { streamId: payload.streamId });
-    if (!stream.ok) return stream;
+    if (!stream.ok && !Silence.is(stream.error)) return stream;
     return ok({
-      streamTitle: stream.value.title,
+      ...(stream.ok ? { streamTitle: stream.value.title } : {}),
       outcome: payload.outcome,
       previousOutcome: payload.previousOutcome,
     });

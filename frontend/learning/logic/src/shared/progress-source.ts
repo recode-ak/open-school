@@ -6,7 +6,7 @@ import {
   type StudentView,
 } from '@o-scl/domain/stream/contract';
 import type { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { People } from '@o-scl/fe-app';
+import { People, Silence } from '@o-scl/fe-app';
 import { type DomainError, err, ok, type Result } from 'dmg-core';
 import type { ReadPort } from 'dmg-ui';
 import type { ProgramAudience } from './program-source';
@@ -71,7 +71,9 @@ export class ProgressSource implements ProgressSourceData {
       return ok(new ProgressSource({ ...base, audience: 'mentor', name }));
     }
     const own = await read(GetStudentInStreamUcDef, { streamId });
-    // Отказ чтения своей записи не закрывает экран: зритель — гость.
+    // Кто смотрит, неизвестно: вид гостя студенту был бы неправдой.
+    if (!own.ok && Silence.is(own.error)) return own;
+    // Прочий отказ чтения своей записи не закрывает экран: зритель — гость.
     if (own.ok && own.value.student?.uuid === student.uuid) {
       return ok(new ProgressSource({ ...base, audience: 'student' }));
     }

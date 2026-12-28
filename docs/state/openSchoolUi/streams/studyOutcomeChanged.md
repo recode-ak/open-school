@@ -21,12 +21,12 @@
 
 ## Свойства
 
-- `examples`: advanced, notAdvanced, unfinished, long, markdown
+- `examples`: advanced, notAdvanced, unfinished, long, markdown, noTitle
 
 ### `data`
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `streamTitle` | string | да | Название потока |
+| `streamTitle` | string | нет | Название потока |
 | `outcome` | "advanced" \| "not_advanced" \| "unfinished" | да | Новый итог по модулю на момент события |
 | `previousOutcome` | "advanced" \| "not_advanced" \| "unfinished" | да | Прежний итог по модулю, до пересмотра |

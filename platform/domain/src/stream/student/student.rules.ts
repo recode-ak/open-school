@@ -26,6 +26,27 @@ export type EnrollStudentCtx = {
   readonly prerequisite: ModulePrerequisite;
 };
 
+/** Записи, которые операция собирается менять. */
+export type NoBegunCtx = {
+  readonly touched: readonly ReadonlyAr<StudentAr>[];
+};
+
+/**
+ * Прежнее действие с записью доведено: пока polis не подтвердил его, вторую
+ * перемену поверх не начинают.
+ */
+const noBegun = DomainRuleDef.define({
+  name: 'noBegun',
+  label: 'Прежнее действие доведено',
+  description:
+    'Запись студента не меняют, пока прежнее действие с ней записывается в polis.',
+  error: StudentErrors.POLIS_PENDING,
+  check: ({ touched }: NoBegunCtx) =>
+    touched.some((student) => student.begun() !== undefined)
+      ? StudentErrors.POLIS_PENDING.err()
+      : ok(),
+});
+
 /**
  * Поток открыт: в наборе (зачисление) или идёт (заявка); в завершённый и
  * архивный записаться нельзя.
@@ -242,8 +263,9 @@ export const StudentRules = RulesDef.define({
   name: 'student',
   label: 'Правила студентов',
   description:
-    'Допустимость зачисления студента на поток, заявки в идущий поток, её одобрения, возврата выбывшего и его просьбы вернуться.',
+    'Допустимость зачисления студента на поток, заявки в идущий поток, её одобрения, возврата выбывшего и его просьбы вернуться; любая перемена записи ждёт прежнюю.',
   rules: {
+    noBegun,
     streamOpen,
     streamRunning,
     streamRunningForReturn,

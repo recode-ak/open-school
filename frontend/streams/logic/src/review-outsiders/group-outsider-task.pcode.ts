@@ -3,7 +3,7 @@ import {
   GroupParticipantErrors,
   StreamTaskRefs,
 } from '@o-scl/domain/stream/contract';
-import { People } from '@o-scl/fe-app';
+import { People, ServiceSilent } from '@o-scl/fe-app';
 import {
   GroupOutsidersScreenDef,
   type GroupOutsiderTaskPlugDef,
@@ -22,7 +22,7 @@ import { GroupMemberName } from '../shared/group-member-name';
 type Plug = typeof GroupOutsiderTaskPlugDef;
 
 /**
- * Код участника без основания в «Моих задачах»: `refs` задачи — по схеме
+ * Код участника без основания в «На мне»: `refs` задачи — по схеме
  * вида участника; участник в списке (`getGroupOutsider`, статус `listed`) —
  * показ: участник и имя (одно `getUsersByIds`; нет профиля или отказ — «без
  * имени»), о ком — участник, с какого момента — вход в группу. Задачи нет —
@@ -64,7 +64,10 @@ export class GroupOutsiderTaskPlugCode extends PlugCode<Plug> {
       ) {
         return undefined;
       }
-      throw new Error(`groupOutsiderTask: отказ чтения участника ${code}`);
+      throw ServiceSilent.faultOf(
+        outsider.error,
+        'groupOutsiderTask: отказ чтения участника',
+      );
     }
     const { status, since } = outsider.value;
     if (status !== 'listed') return undefined;

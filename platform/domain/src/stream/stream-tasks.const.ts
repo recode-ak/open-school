@@ -3,7 +3,7 @@ import * as v from 'valibot';
 import type { WaitWhat } from './student/student.types';
 
 /**
- * Виды задач модуля потоков в «Моих задачах» — `<модуль>.<имя>` (вход
+ * Виды задач модуля потоков в «На мне» — `<модуль>.<имя>` (вход
  * `openTasks`/`closeTasks`). UI сверяет вид задачи с этим словарём.
  */
 export const STREAM_TASK_KINDS = {

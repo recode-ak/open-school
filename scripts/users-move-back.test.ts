@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { rmSync, symlinkSync } from 'node:fs';
 import { relative } from 'node:path';
 import { useTempDir } from 'dmg-core/testing';
-import type { LapseScriptIo } from './lapse.types';
+import type { ScriptIo } from './script-io.types';
 import {
   COPY,
   DONE,
@@ -58,7 +58,7 @@ const OF_COPY =
 const run = (
   args: readonly string[] = [],
   answers: string[] = [],
-  io: Partial<LapseScriptIo> = {},
+  io: Partial<ScriptIo> = {},
 ) => dir.run(['back', '--bot', id(BOT), ...args], answers, io);
 
 const write = () => run(['--write'], ['да']);

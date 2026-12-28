@@ -5,6 +5,7 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { silentFlag } from '../../not-received';
 import { ENROLL_EXAMPLE } from '../shared/enroll-data';
 import { StreamCardScreenDef } from './stream-card.screen';
 
@@ -13,7 +14,8 @@ import { StreamCardScreenDef } from './stream-card.screen';
  * итога, как у задачи «Учёба стоит»; поток в наборе — свой хвост: шагов ещё
  * нет, вернуться — записаться снова. Основания остаться в группе студентов
  * нет (`getGroupStanding`, читается после ухода) — строка о группе: бот
- * выводит из неё. Событие `abandoned` уже ушло слушателям домена.
+ * выводит из неё. Сервис потоков промолчал — так и сказано на месте потока и
+ * группы. Событие `abandoned` уже ушло слушателям домена.
  */
 export const StreamLeftScreenDef = ScreenDef.define({
   name: 'streamLeft',
@@ -37,11 +39,13 @@ export const StreamLeftScreenDef = ScreenDef.define({
         'Поток в наборе: хвост — записаться снова; нет — поток не прочитан',
       ),
     ),
+    streamSilent: silentFlag('какой это поток и идёт ли набор'),
     leavesGroup: v.optional(
       F.boolean(
         'Основания остаться в группе студентов нет — строка о выводе из группы; нет поля — основание не прочитано',
       ),
     ),
+    groupSilent: silentFlag('есть ли основание остаться в группе'),
   }),
   actions: {
     toStream: {
@@ -97,6 +101,13 @@ export const StreamLeftScreenDef = ScreenDef.define({
         isEnrolling: true,
         leavesGroup: true,
       },
+    },
+    leftSilent: {
+      label: 'Уход, сервис потоков молчит',
+      description:
+        'Уход записан, а поток и основание остаться в группе неизвестны: «данные не получены»; о прогрессе ни слова — в наборе его нет.',
+      params: { streamId: ENROLL_EXAMPLE.streamId },
+      data: { streamSilent: true, groupSilent: true },
     },
   },
 });

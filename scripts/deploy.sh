@@ -54,6 +54,11 @@ report_stopped() {
   echo "   Устрани причину выше и повтори: ${RETRY}"
 }
 
+# Потоки уже в половинах, а тег их не читает: встал бы на прежние файлы, без
+# всего, что люди сделали после перехода. Уборка — D-DEBT-64.
+STREAM_HALVES=(data/streams/stream-records.json data/streams/student-records.json)
+halves_lie() { [ -e "${STREAM_HALVES[0]}" ] || [ -e "${STREAM_HALVES[1]}" ]; }
+
 main() {
   local version="${1:-}" flag="" dry_run=false arg
   if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -142,6 +147,15 @@ main() {
     echo "❌ ${tag} новее развёрнутой ${current}: это не откат, убери --rollback."
     exit 1
   fi
+
+  # ── Гейт: версия без половин потоков — только после streams-switch.ts back ──
+  if halves_lie && ! git grep -q 'student-records\.json' "refs/tags/${tag}" -- runners; then
+    echo "❌ В data/streams лежат половины потоков, а ${tag} их не читает: сделанное людьми после перехода пропало бы."
+    echo "   Новая версия уже работала — docs/guides/ops/data.md, «После шага 7»: streams-switch.ts back, затем эта же команда."
+    echo "   Ещё не запускалась — там же, «До шага 7»."
+    exit 1
+  fi
+
   local reason="before-deploy"
   if [ -n "$flag" ]; then
     reason="before-rollback"
@@ -215,6 +229,9 @@ main() {
   echo "   — старые кнопки должны работать (сессии пережили рестарт);"
   if [ -z "$flag" ]; then
     echo "   — при проблемах: bash scripts/deploy.sh <предыдущая версия> --rollback"
+    if halves_lie; then
+      echo "     (на v0.35.0 и старше — только по docs/guides/ops/data.md, «Назад»)"
+    fi
   else
     echo "   — откатить ещё дальше: bash <(git show ${latest}:scripts/deploy.sh) <версия> --rollback"
   fi

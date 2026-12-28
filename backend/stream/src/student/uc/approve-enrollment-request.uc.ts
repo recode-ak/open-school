@@ -5,17 +5,25 @@ import {
   type StreamModuleDef,
   type StudentAr,
   StudentErrors,
+  StudentRules,
 } from '@o-scl/domain/stream';
-import { err, ok } from 'dmg-core';
+import { type Caller, type ErrorOf, err, ok, type Result } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StudentPolisAct } from '../../polis/student-polis-act';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное — контекст Policy `canDecideRequest`: заявка и поток. */
-type Loaded = { readonly stream: StreamAr; readonly student: StudentAr };
+type Loaded = {
+  readonly stream: StreamAr;
+  readonly student: StudentAr;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 
 type Input = ParsedInputOf<typeof ApproveEnrollmentRequestUcDef>;
 
@@ -38,26 +46,50 @@ export class ApproveEnrollmentRequestUc extends UseCaseFromDef<
     if (!student?.belongsToStream(streamId)) {
       return StudentErrors.NOT_FOUND.err();
     }
-    return ok({ stream, student });
+    return ok({ stream, student, touched: [student] });
   }
 
   protected async execute(
     _: Input,
     { stream, student }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
-    const firstStepId = stream.firstStepId();
-    if (firstStepId === undefined) {
-      // biome-ignore lint/plugin: ERR-01: недостижимо — правило streamHasSteps отказывает потоку без шагов до execute
-      throw new Error('Правило streamHasSteps пропустило поток без шагов');
-    }
-    const approved = student.approve(
-      firstStepId,
-      stream.view().moduleId,
-      this.now(),
+    const at = this.now();
+    const act = new StudentPolisAct({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+      createUow: () => this.createUow(trace),
+    });
+    const polis = await act.open(stream);
+    if (!polis.ok) return polis;
+    const by = this.subject(caller).uuid;
+    const periodId = act.periodId(stream, student.uuid, 'accepted', at);
+    const begun = student.begin('approve', { by, periodId }, at);
+    if (!begun.ok) return begun;
+    const done = await act.perform(
+      { stream, student, polis: polis.value },
+      uow,
+      { admit: (now) => this.admit(now) },
     );
-    if (!approved.ok) return approved;
-    uow.register(student, this.resolve.students);
+    if (!done.ok) return done;
     return ok({});
+  }
+
+  /** Поток мог смениться, пока читали полис. */
+  private admit(
+    stream: StreamAr,
+  ): Result<
+    void,
+    ErrorOf<
+      typeof StudentErrors.ENROLLMENT_CLOSED | typeof StudentErrors.NO_STEPS
+    >
+  > {
+    const { streamOpen, streamHasSteps } = StudentRules.rules;
+    const open = streamOpen.check({ stream });
+    return open.ok ? streamHasSteps.check({ stream }) : open;
   }
 }

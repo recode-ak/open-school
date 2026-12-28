@@ -1,23 +1,16 @@
-import {
-  type ErrorOf,
-  ok,
-  type RejectOf,
-  type Result,
-  type Timestamp,
-} from 'dmg-core';
+import { ok, type RejectOf, type Result, type Timestamp } from 'dmg-core';
 import type { StreamAr, StreamArDef } from './stream/stream.ar';
-import type { StudentAr, StudentArDef } from './student/student.ar';
-import type { StudentErrors } from './student/student.errors';
+import type { StudentAr } from './student/student.ar';
+import { StudentStartDcs, type StudentStartError } from './student-start.dcs';
 
 /** Отказ запуска: поток не в наборе; остальное — сбой выдачи первого шага студентам. */
 export type StreamLaunchError =
   | RejectOf<typeof StreamArDef, 'activate'>
-  | RejectOf<typeof StudentArDef, 'activate'>
-  | ErrorOf<typeof StudentErrors.STEP_ALREADY_ISSUED>;
+  | StudentStartError;
 
 /**
- * Запуск потока: `stream.activate`, затем зачисленным — `activate`, а
- * каждому без шагов (статус не важен, как в legacy) — первый шаг. Отказ
+ * Запуск потока: `stream.activate`, затем учёба каждого
+ * студента (`StudentStartDcs`). Отказ
  * потока оставляет студентов нетронутыми; порядок собирает сервис.
  */
 export class StreamLaunchDcs {
@@ -36,22 +29,11 @@ export class StreamLaunchDcs {
   ): Result<readonly StudentAr[], StreamLaunchError> {
     const activated = this.stream.activate(by, at);
     if (!activated.ok) return activated;
-    const firstStepId = this.stream.firstStepId();
-    if (firstStepId === undefined) return ok([]);
     const changed: StudentAr[] = [];
     for (const student of this.students) {
-      let touched = false;
-      if (student.isEnrolled()) {
-        const res = student.activate(at);
-        if (!res.ok) return res;
-        touched = true;
-      }
-      if (student.hasNoSteps()) {
-        const res = student.issueStep(firstStepId, at);
-        if (!res.ok) return res;
-        touched = true;
-      }
-      if (touched) changed.push(student);
+      const started = new StudentStartDcs(this.stream, student).start(at);
+      if (!started.ok) return started;
+      if (started.value) changed.push(student);
     }
     return ok(changed);
   }

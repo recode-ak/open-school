@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { ServiceSilent } from '@o-scl/fe-app';
 import { MyTasksScreenDef, TaskKindSocketDef } from '@o-scl/ui';
-import { ok } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import type { PlugShowOf } from 'dmg-ui';
 import { ReadStub } from 'dmg-ui/testing';
 import { NewCaseNotificationCode } from './new-case.ncode';
@@ -82,8 +83,36 @@ describe('newCase — строка задачи', () => {
   });
 });
 
+describe('newCase — вклад бросил', () => {
+  const loadWith = (fault: unknown) =>
+    code.load({
+      ...new ReadStub().notificationContext({ place: PLACE, payload }),
+      plugs: {
+        keys: () => [KIND],
+        show: async () => {
+          throw fault;
+        },
+      },
+    });
+
+  test('Н-5. сервис молчит → данные с признаком, сообщение уходит', async () => {
+    const silent = ServiceSilent.faultOf(
+      CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }),
+      'testCase: отказ чтения',
+    );
+
+    expect(await loadWith(silent)).toEqual(ok({ silent: true }));
+  });
+
+  test('Н-5. прочий бросок вклада — наружу', async () => {
+    const fault = new Error('дефект вклада');
+
+    await expect(loadWith(fault)).rejects.toBe(fault);
+  });
+});
+
 describe('newCase — ссылка', () => {
-  test('Н-4. «▶️ К задаче» — «Мои задачи» на задаче: вид и ключ из события', () => {
+  test('Н-4. «▶️ К задаче» — «На мне» на задаче: вид и ключ из события', () => {
     expect(code.links(undefined, payload)).toEqual([
       MyTasksScreenDef.at({ kind: KIND, key: KEY }),
     ]);

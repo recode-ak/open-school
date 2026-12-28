@@ -23,13 +23,18 @@ export const RequestReturnUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StudentPolicy.rules.isSelf,
-  rules: [StudentRules.rules.streamRunningForReturn],
+  rules: [
+    StudentRules.rules.noBegun,
+    StudentRules.rules.streamRunningForReturn,
+  ],
   input: v.object({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи ушедшего'),
   }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
+    StudentErrors.POLIS_PENDING,
+    StreamErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.RETURN_REQUEST_CLOSED,

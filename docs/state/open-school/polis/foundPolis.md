@@ -12,7 +12,7 @@
 - → Публикует: [Человек принят](events.md#polis/accepted) (внешний модуль), [Описание записано](events.md#polis/described) (внешний модуль), [Взят в организаторы](events.md#polis/organizerAdded) (внешний модуль), [Полис заведён](events.md#polis/registered) (внешний модуль)
 - → Отказывает ошибкой: [Полис закрыт](errors.md#polis/POLIS_CLOSED) (внешний модуль), [Id занят](errors.md#polis/POLIS_ID_TAKEN) (внешний модуль), [Имя занято](errors.md#polis/POLIS_NAME_TAKEN) (внешний модуль), [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Хозяин полиса не назван](errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Человек не найден](errors.md#polis/POLIS_PERSON_UNKNOWN) (внешний модуль), [Здесь такому полису не место](errors.md#polis/POLIS_PLACE_FORBIDDEN) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
-- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
+- ← Вызывает UC: [Создать поток](../stream/createStream.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps)
 
 ## Свойства
 

@@ -10,6 +10,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   movedTo,
   TaskCaseHost,
@@ -37,7 +38,7 @@ import {
 } from '../streams-world.test-kit';
 import { EnrollmentRequestTaskPlugCode } from './enrollment-request-task.pcode';
 
-// Заявка в идущий поток в «Моих задачах» (вклад потоков в место «вид задачи»):
+// Заявка в идущий поток в «На мне» (вклад потоков в место «вид задачи»):
 // показ — заявка в списке ждущих потока (`listEnrollmentRequests` — чтение
 // ментора, как у экрана заявки), название потока (`getStream`) и имя
 // подавшего одним `getUsersByIds`; «о ком» и «с какого момента» — `take`.
@@ -161,7 +162,7 @@ const act = (
     ...extra,
   });
 
-describe('заявка в идущий поток в «Моих задачах» — показ', () => {
+describe('заявка в идущий поток в «На мне» — показ', () => {
   test('З-1, З-10. заявка в списке, анкеты нет: данные — имя и поток, без анкеты; два варианта «Принять» и «Отклонить», о ком и с какого момента; список, поток, профили и анкета — по одному чтению', async () => {
     const kit = kitOf();
 
@@ -360,9 +361,25 @@ describe('заявка в идущий поток в «Моих задачах»
       expect(faultsOf(kit)).toEqual([fault]);
     },
   );
+
+  test.each([
+    ListEnrollmentRequestsUcDef,
+    GetStreamUcDef,
+    GetRequestQuestionnaireUcDef,
+  ])('polis молчит, читая $name, — ServiceSilent с его отказом', async (uc) => {
+    const kit = kitOf();
+    const silent = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+    kit.ucs.answer(uc, refuse(silent));
+
+    await open(kit);
+
+    const [fault] = kit.faults.map(({ error }) => error);
+    expect(fault).toBeInstanceOf(ServiceSilent);
+    expect(fault).toMatchObject({ refusal: { code: silent.code } });
+  });
 });
 
-describe('заявка в идущий поток в «Моих задачах» — решения', () => {
+describe('заявка в идущий поток в «На мне» — решения', () => {
   test('З-2. «Принять» — сначала подтверждение (то же, что у экрана заявки), UC не вызван', async () => {
     const kit = kitOf();
     const screen = await open(kit);
