@@ -60,4 +60,5 @@
 
 - Комнате Ф8, на границе сдачи: пробел в тестах `ActPolis.isDone` (`backend/stream/src/polis/act-polis.ts:108`) — polis действие записал, а школа «начато» ещё не сняла: условие `mark.begun !== undefined` тест не держит.
 - Ей же, из [взгляда со стороны](./reviews/before-release-2.md): слова пяти действий в `StuckActs` (`backend/stream/src/student/job/stuck-acts.ts`: создание, завершение, приём по заявке, возврат, исход) закрепить тестом.
+- Ей же, отдельным коммитом: подъём `open-polis` до v0.17.0 (сервис на сервере уже на нём, по сообщению polis 2026-12-28) — тег и `dmg-core docs gen`. Вход `open-polis/reports` не подключать: он для п22. Понадобилось больше, чем тег и сгенерированные документы, — остановиться и сказать. После подъёма написать polis номер версии (координатор).
 - Ей же: в D-DEBT-65 дописать — `studentLapsed`, `enrollmentApproved`, `studentReinstated`, `lapseWarning`, `lapseRecorded`, `lapseReported`, `pauseReported`, `studentKept` при молчащем polis могут уйти без части строк и без «[данные не получены]». Поведение прежнее, выпуск не держит; перед записью сверить с кодом.
