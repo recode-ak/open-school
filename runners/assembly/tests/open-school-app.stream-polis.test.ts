@@ -71,16 +71,18 @@ import {
   type Result,
   UserCaller,
 } from 'dmg-core';
-import { Trace } from 'dmg-core/app';
+import { InProcEventBus, Trace } from 'dmg-core/app';
 import {
   expectErr,
   expectOk,
+  MemoryLogger,
   TempDir,
   testTrace,
   testUuid,
 } from 'dmg-core/testing';
 import { company } from 'open-polis/connect';
 import { STREAM_RECORDS_FILE, TestOpenSchoolApp } from '../src/testing';
+import { HoldingBus } from './holding-bus';
 import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 
 // Весь путь потока и его студентов против настоящего polis на своём порту:
@@ -175,6 +177,7 @@ const FILES = {
 let tmp: TempDir;
 let now: number;
 let polis: PolisService;
+let bus: HoldingBus;
 let world: TestOpenSchoolApp;
 /** Обрывов сотни, и каждый — запись со стеком: в выводе она прятала бы красное. */
 let errors: Mock<typeof console.error>;
@@ -219,6 +222,7 @@ beforeEach(async () => {
     ],
     () => now,
   );
+  bus = new HoldingBus(new InProcEventBus(new MemoryLogger()));
   world = new TestOpenSchoolApp(
     tmp.path,
     {
@@ -226,7 +230,7 @@ beforeEach(async () => {
       organizerIds: [],
       polis: { id: PARENT, namePrefix: 'u7-school' },
     },
-    { openPolis: polis.source, clock: () => now },
+    { eventBus: bus, openPolis: polis.source, clock: () => now },
   );
 });
 
@@ -619,12 +623,15 @@ const live = async (cut?: PolisBreak): Promise<string[]> => {
   for (const { name, days = 1, run } of deeds(school)) {
     day += days * DAY;
     now = day;
-    // Реакции прежнего действия тоже зовут polis: счёт — только этого
-    await world.bus.delivered();
+    // Реакции тоже зовут polis, а счёт и обрыв — только этого действия: прежние
+    // уже доставлены, его собственные ждут, пока polis поднимется
+    await bus.delivered();
+    bus.hold();
     if (cut) polis.break(cut);
     const res = await run();
     if (cut && polis.calls >= cut.call) reached.push(name);
     polis.restore();
+    bus.release();
     if ((await begun()).length > 0) {
       expect(res.ok).toBe(false);
       now += WAIT;
