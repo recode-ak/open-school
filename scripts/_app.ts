@@ -11,12 +11,15 @@ import {
   OpenSchoolApp,
   polisSource,
   TEST_SCHOOL,
+  U7_SCHOOL_STATIC,
   usersSource,
 } from '@o-scl/assembly';
 import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import {
   type AnyModuleDef,
   type AnyUseCaseDef,
+  type Caller,
+  type DomainError,
   type InputOf,
   type OutputOf,
   type Result,
@@ -24,7 +27,7 @@ import {
   UseCaseDef,
   type UserCaller,
 } from 'dmg-core';
-import { Trace } from 'dmg-core/app';
+import { ModuleFacades, type RoutableFacade, Trace } from 'dmg-core/app';
 import type { OpenPolisSource } from 'open-polis/connect';
 
 /** UUID автора-ментора (Нур) — субъект запросов скриптов. */
@@ -46,7 +49,10 @@ export class ScriptApp {
   /**
    * Собирает приложение над каталогом `dbDir` (по умолчанию `DB_DIR` или
    * `data`), люди — по `USERS_URL` или из каталога,
-   * полисы — `openPolis`, без него — в памяти: `POLIS_URL` не берётся (D-OS-27). Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет,
+   * полисы — `openPolis`, без него — в памяти: `POLIS_URL` не берётся (D-OS-27).
+   * `schoolPolisId` нужен, когда потоки читает само приложение по адресу polis.
+   * Каталог не годен (`DataDirGuard`; при `schoolPolisId` — и если половин
+   * потоков ещё нет), пользователя `NUR_UUID` в нём нет,
    * он не модератор или сервис людей молчит — исключение.
    */
   static async create(
@@ -54,11 +60,14 @@ export class ScriptApp {
       dbDir?: string;
       logger?: Logger;
       openPolis?: OpenPolisSource;
+      schoolPolisId?: string;
     } = {},
   ): Promise<ScriptApp> {
     const dbDir = options.dbDir ?? process.env.DB_DIR ?? 'data';
+    const id = options.schoolPolisId;
     const users = usersSource(dbDir, process.env.USERS_URL);
-    await new DataDirGuard(dbDir, 'development', users).ensureReady();
+    const switched = id === undefined ? undefined : options.openPolis;
+    await new DataDirGuard(dbDir, 'development', users, switched).ensureReady();
     const app = new OpenSchoolApp(
       {
         mode: 'development',
@@ -68,7 +77,14 @@ export class ScriptApp {
         communityGroup: TEST_SCHOOL.communityGroup,
         studentGroup: TEST_SCHOOL.studentGroup,
       },
-      options.logger ? { logger: options.logger } : {},
+      {
+        ...(options.logger && { logger: options.logger }),
+        ...(id !== undefined && {
+          school: {
+            polis: { id, namePrefix: U7_SCHOOL_STATIC.polis.namePrefix },
+          },
+        }),
+      },
     );
     const read = await app.callers.resolve(NUR_UUID, ScriptApp.trace());
     if (!read.ok) {
@@ -106,6 +122,28 @@ export class ScriptApp {
     return this.dispatch(moduleDef, ucDef, input, new SystemCaller(from));
   }
 
+  /** Вызов UC от названного лица: так в polis пишут то, что человек сделал сам. */
+  async runFrom<M extends AnyModuleDef, D extends M['useCases'][number]>(
+    caller: Caller,
+    moduleDef: M,
+    ucDef: D,
+    input: InputOf<D>,
+  ): Promise<Result<OutputOf<D>, DomainError>> {
+    return this.dispatch(moduleDef, ucDef, input, caller);
+  }
+
+  /** Фасад модуля для классов, что читают соседа через `ModuleFacades`. */
+  facadesOf(moduleDef: AnyModuleDef): ModuleFacades {
+    const facade: RoutableFacade = {
+      serves: (uc) => moduleDef.useCases.some((it) => it === uc),
+      handle: async (uc, input, caller) => {
+        const res = await this.dispatch(moduleDef, uc, input, caller);
+        return res as Awaited<ReturnType<typeof facade.handle<typeof uc>>>;
+      },
+    };
+    return new ModuleFacades([facade]);
+  }
+
   /** Вызов UC модуля через `dispatch`: `Result` с кодом отказа, без исключений. */
   async run<M extends AnyModuleDef, D extends M['useCases'][number]>(
     moduleDef: M,
@@ -122,15 +160,15 @@ export class ScriptApp {
     moduleDef: M,
     ucDef: D,
     input: InputOf<D>,
-    caller: ModeratorCaller | SystemCaller<OpenSchoolSubject>,
-  ): Promise<Result<OutputOf<D>, UcRejection>> {
+    caller: Caller,
+  ): Promise<Result<OutputOf<D>, DomainError>> {
     const res = await this.app.apiApp.dispatch(
       moduleDef,
       UseCaseDef.commandOf(ucDef as AnyUseCaseDef, input as never),
       caller,
       ScriptApp.trace(),
     );
-    return res as Result<OutputOf<D>, UcRejection>;
+    return res as Result<OutputOf<D>, DomainError>;
   }
 
   /** Свой запрос на вызов: две команды под одним id — `REQUEST_CONFLICT`. */

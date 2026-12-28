@@ -1,4 +1,4 @@
-import type { PastDay } from '@o-scl/be-stream';
+import type { PastDay, PastStep } from '@o-scl/be-stream';
 import { NUR_UUID } from '../_app';
 import type { PastRow } from './polis-past.types';
 
@@ -28,7 +28,7 @@ export class PastReport {
   }
 
   private stream({ about, name, plan }: PastRow): readonly string[] {
-    const { founded, closed, people, steps, problems } = plan;
+    const { founded, closed, people, steps, isAccrued, problems } = plan;
     return [
       `${name} · ${about.streamId}`,
       `  заведён ${this.day(founded)}, ${closed ? `закрыт ${this.day(closed)}` : 'не закрывается'}; ведёт ${about.leaderId}, переносит ${NUR_UUID}`,
@@ -36,9 +36,21 @@ export class PastReport {
         ({ userId, came, gone, outcome, outcomeDay }) =>
           `  ${userId}: пришёл ${this.day(came)}${gone ? `, ушёл ${this.day(gone)}` : ''}${outcome ? `, ${outcome}${outcomeDay ? ` ${this.day(outcomeDay)}` : ''}` : ''}`,
       ),
+      ...(isAccrued ? steps.map((it) => `  ${this.accrued(it)}`) : []),
       ...problems.map((problem) => `  ПОМЕХА ${problem}`),
       `  людей ${people.length}, шагов ${steps.length}`,
     ];
+  }
+
+  /** Шаг накопленного: день в polis не исправить, поэтому он виден до записи. */
+  private accrued({ name, input, by }: PastStep): string {
+    const parts = [
+      `НАКОПЛЕНО ${name}`,
+      'personId' in input && input.personId,
+      'happened' in input && input.happened?.day,
+      `от ${by ?? 'приложения'}`,
+    ];
+    return parts.filter((it) => it).join(' · ');
   }
 
   /** Закрытие делает членов потока членами школы: руководителя и переносчика. */

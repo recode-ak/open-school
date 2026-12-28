@@ -33,7 +33,8 @@
  * снимка: порядок — `docs/guides/ops/users-move.md`.
  */
 import { resolve } from 'node:path';
-import type { LapseScriptIo } from './lapse.types';
+import type { ScriptIo } from './script-io.types';
+import { TerminalIo } from './terminal-io';
 import { UsersMoveBack } from './users-move/back';
 import { UsersMoveArgs, type UsersMoveCall } from './users-move/call';
 import { UsersMoveCopy } from './users-move/copy';
@@ -55,24 +56,18 @@ export type UsersMoveEnv = {
   readonly USERS_URL?: string | undefined;
 };
 
-const consoleIo: LapseScriptIo = {
-  log: (line) => console.log(line),
-  error: (line) => console.error(line),
-  prompt: (question) => prompt(question),
-};
-
 /** Разговор с оператором: вызов, предпросмотр, вопрос, итог. */
 export class UsersMoveScript {
   private constructor(
     private readonly dbDir: string,
-    private readonly io: LapseScriptIo,
+    private readonly io: ScriptIo,
   ) {}
 
   /** Запуск из терминала; ответ — код выхода. */
   static async run(
     args: readonly string[],
     env: UsersMoveEnv,
-    io: LapseScriptIo,
+    io: ScriptIo,
   ): Promise<number> {
     if (!env.DB_DIR) {
       io.error('Не задан DB_DIR — каталог данных, полным путём');
@@ -198,7 +193,7 @@ if (import.meta.main) {
     await UsersMoveScript.run(
       Bun.argv.slice(2),
       { DB_DIR: process.env.DB_DIR, USERS_URL: process.env.USERS_URL },
-      consoleIo,
+      new TerminalIo(),
     ),
   );
 }

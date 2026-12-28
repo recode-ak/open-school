@@ -7,8 +7,8 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { testUuid } from 'dmg-core/testing';
-import type { LapseScriptIo } from './lapse.types';
-import { memoryIo } from './lapse-data.test-kit';
+import { memoryIo } from './script-io.test-kit';
+import type { ScriptIo } from './script-io.types';
 import { UsersMoveScript } from './users-move';
 
 export type Row = Readonly<Record<string, unknown>>;
@@ -105,7 +105,7 @@ export class UsersMoveDir {
   async run(
     args: readonly string[],
     answers: string[] = [],
-    io: Partial<LapseScriptIo> = {},
+    io: Partial<ScriptIo> = {},
     usersUrl?: string,
   ) {
     const memory = memoryIo(answers);

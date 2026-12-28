@@ -46,6 +46,8 @@ export type PastPlan = {
   readonly people: readonly PastPerson[];
   /** Чего polis ещё не знает, по порядку. */
   readonly steps: readonly StreamPolisStep[];
+  /** Шаги — накопленное после переноса, а не прошлое. */
+  readonly isAccrued?: true;
   /** Почему писать нельзя: записанный день не исправить. */
   readonly problems: readonly string[];
 };
@@ -84,3 +86,37 @@ export type PastStreamAbout = PastNumber & {
 export type PastStep = StreamPolisStep;
 export type PastNow = StreamPolisNow;
 export type PastIds = StreamPolisIds;
+
+/**
+ * Расхождение прошлого потока с polis, которого шаги не закрывают:
+ * - `past_stream`, `past_period`, `past_outcome` — случилось до того, как школа
+ *   стала помнить периоды и авторов: пишет команда переноса;
+ * - `foreign_participant`, `foreign_period`, `foreign_outcome` — есть в polis,
+ *   нет в школе;
+ * - `gone_in_polis` — в школе учится, в polis участие закончено, или закончено
+ *   позже, чем человек вернулся в школе;
+ * - `became_member` — в polis принят в члены, участником его не завести;
+ * - `closed_in_polis` — полис или проект закрыт, а поток в школе не завершён;
+ * - `no_day` — школа не помнит дня исхода или завершения.
+ */
+export type AccruedGap = {
+  readonly kind:
+    | 'past_stream'
+    | 'past_period'
+    | 'past_outcome'
+    | 'foreign_participant'
+    | 'foreign_period'
+    | 'foreign_outcome'
+    | 'gone_in_polis'
+    | 'became_member'
+    | 'closed_in_polis'
+    | 'no_day';
+  /** О ком речь; нет — о потоке целиком. */
+  readonly userId?: string;
+};
+
+/** Чем поток школы отличается от своего полиса. */
+export type AccruedDiff = {
+  readonly steps: readonly StreamPolisStep[];
+  readonly gaps: readonly AccruedGap[];
+};

@@ -8,7 +8,12 @@ export { DeepSeekModel } from './agent/deepseek-model';
 export { DeepSeekPrice } from './agent/deepseek-price';
 export { appClock } from './app-clock';
 export { ConsoleLogger } from './console-logger';
-export { DATA_FILES, USERS_COPY_FILE } from './data-layout';
+export {
+  DATA_FILES,
+  STREAM_RECORDS_FILE,
+  STUDENT_RECORDS_FILE,
+  USERS_COPY_FILE,
+} from './data-layout';
 export type {
   AuditFile,
   AuditIssue,

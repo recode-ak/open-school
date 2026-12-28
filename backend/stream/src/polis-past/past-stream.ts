@@ -8,12 +8,10 @@ import { pastDay } from './past-day';
 import { PastRecord } from './past-record';
 import type { PastDay, PastPlan, PastSource } from './polis-past.types';
 
-type Participant = StreamPolisNow['participants'][number];
-
 /**
  * Перенос прошлого одного потока в polis: что внести, какими днями и что
  * мешает. Закрывает только то, что завершилось до появления авторов; остальное
- * досылает сверка (`StreamPolisDcs`) — для неё перенос и заводит полис.
+ * дописывает `AccruedStream` — для него перенос и заводит полис.
  */
 export class PastStream {
   private readonly records: readonly PastRecord[];
@@ -24,15 +22,23 @@ export class PastStream {
     private readonly now: StreamPolisNow | undefined,
   ) {
     const launchedAt = this.launchedAt();
+    const known = new Map(
+      now?.participants.map((it) => [it.person.personId, it]),
+    );
     this.records = source.students.map(
-      (student) => new PastRecord(source, student, launchedAt),
+      (student) =>
+        new PastRecord(
+          source,
+          student,
+          launchedAt,
+          known.get(student.view().userId),
+        ),
     );
   }
 
   plan(): PastPlan {
     const founded = this.founded();
     const closed = this.closed();
-    const known = this.known();
     const people = this.records.flatMap((it) => it.person() ?? []);
     const isForeignEnd =
       this.now?.polis.closed !== undefined && !this.source.stream.isFinished();
@@ -45,23 +51,14 @@ export class PastStream {
       ...about,
       steps: [
         ...this.found(founded),
-        ...this.participants(known),
+        ...this.participants(),
         ...this.complete(closed),
       ],
-      problems: this.problems(known, founded, closed),
+      problems: this.problems(founded, closed),
     };
   }
 
-  private known(): ReadonlyMap<string, Participant> {
-    const people = this.now?.participants ?? [];
-    return new Map(people.map((it) => [it.person.personId, it]));
-  }
-
-  private problems(
-    known: ReadonlyMap<string, Participant>,
-    founded: PastDay,
-    closed?: PastDay,
-  ): readonly string[] {
+  private problems(founded: PastDay, closed?: PastDay): readonly string[] {
     const { completedAt, status } = this.source.stream.view();
     const userIds = this.records.flatMap((it) => it.person()?.userId ?? []);
     const twice = userIds.filter((it, i) => userIds.indexOf(it) !== i);
@@ -79,9 +76,7 @@ export class PastStream {
         ? ['день закрытия неизвестен: поток в архиве']
         : []),
       ...[...new Set(twice)].map((it) => `${it}: две записи в потоке`),
-      ...this.records.flatMap((it) =>
-        it.problems(closed, known.get(it.person()?.userId ?? '')),
-      ),
+      ...this.records.flatMap((it) => it.problems(closed)),
     ];
   }
 
@@ -114,20 +109,13 @@ export class PastStream {
   }
 
   /** Приходы и уходы — от старых к новым, затем исходы. */
-  private participants(
-    known: ReadonlyMap<string, Participant>,
-  ): StreamPolisStep[] {
-    const own = this.records.flatMap((record) => {
-      const userId = record.person()?.userId;
-      return userId === undefined ? [] : [{ record, it: known.get(userId) }];
-    });
+  private participants(): StreamPolisStep[] {
+    const own = this.records.filter((it) => it.person() !== undefined);
     // Устойчива: уход в день прихода остаётся после него.
     const moves = own
-      .flatMap(({ record, it }) => record.moves(it))
+      .flatMap((it) => it.moves())
       .sort((a, b) => a.day.localeCompare(b.day));
-    const outcomes = own.flatMap(
-      ({ record, it }) => record.outcomeStep(it) ?? [],
-    );
+    const outcomes = own.flatMap((it) => it.outcomeStep() ?? []);
     return [...moves.map(({ step }) => step), ...outcomes];
   }
 

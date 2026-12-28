@@ -77,10 +77,7 @@ export * from './stream-members.dqs';
 export * from './stream-numerator/stream-numerator.ar';
 export type { StreamNumeratorState } from './stream-numerator/stream-numerator.state';
 export * from './stream-numerator/stream-numerator.types';
-export * from './stream-polis.dcs';
 export type {
-  StreamPolisDiff,
-  StreamPolisGap,
   StreamPolisIds,
   StreamPolisNow,
   StreamPolisPlan,

@@ -72,35 +72,3 @@ export type StreamPolisPlan = {
   readonly steps: readonly StreamPolisStep[];
   readonly decisive: StreamPolisStep['name'];
 };
-
-/**
- * Расхождение прошлого потока с polis, которого шаги не закрывают:
- * - `past_stream`, `past_period`, `past_outcome` — случилось до того, как школа
- *   стала помнить периоды и авторов: пишет команда переноса;
- * - `foreign_participant`, `foreign_period`, `foreign_outcome` — есть в polis,
- *   нет в школе;
- * - `gone_in_polis` — в школе учится, в polis участие закончено, или закончено
- *   позже, чем человек вернулся в школе;
- * - `became_member` — в polis принят в члены, участником его не завести;
- * - `closed_in_polis` — полис или проект закрыт, а поток в школе не завершён.
- */
-export type StreamPolisGap = {
-  readonly kind:
-    | 'past_stream'
-    | 'past_period'
-    | 'past_outcome'
-    | 'foreign_participant'
-    | 'foreign_period'
-    | 'foreign_outcome'
-    | 'gone_in_polis'
-    | 'became_member'
-    | 'closed_in_polis';
-  /** О ком речь; нет — о потоке целиком. */
-  readonly userId?: string;
-};
-
-/** Чем поток школы отличается от своего полиса. */
-export type StreamPolisDiff = {
-  readonly steps: readonly StreamPolisStep[];
-  readonly gaps: readonly StreamPolisGap[];
-};
