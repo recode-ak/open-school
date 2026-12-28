@@ -6,7 +6,7 @@
 
 Ментор потока просит стереть итог дня, записанный школой в полис потока. Слова стираются ближайшим прогоном задания; вернуть их нельзя, день в отчётности остаётся. Повтор просьбы ничего не меняет.
 
-Код: `platform/domain/src/stream/study-day/uc/erase-stream-record.uc.ts`, `backend/stream/src/study-day/uc/erase-stream-record.uc.ts`
+Код: `platform/domain/src/stream/stream/uc/erase-stream-record.uc.ts`, `backend/stream/src/stream/uc/erase-stream-record.uc.ts`
 
 ## Связи
 

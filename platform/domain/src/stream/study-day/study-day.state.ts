@@ -25,10 +25,13 @@ export const StudyDayState = v.object({
   day: F.string('День школы — ГГГГ-ММ-ДД'),
   summarySentAt: v.optional(F.timestamp('отправки вечерней сводки')),
   report: v.optional(
-    v.object({
-      status: F.picklist(DAY_REPORT_STATUSES, 'что с записью дня в polis'),
-      askedBy: v.optional(F.uuid('просившего стереть')),
-    }),
+    v.pipe(
+      v.object({
+        status: F.picklist(DAY_REPORT_STATUSES, 'что с записью дня в polis'),
+        askedBy: v.optional(F.uuid('просившего стереть')),
+      }),
+      v.description('Что с записью дня в polis; записи не начинали — нет поля'),
+    ),
   ),
 });
 

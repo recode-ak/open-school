@@ -12,7 +12,7 @@ import {
   UseCaseFromDef,
 } from 'dmg-core/app';
 import type { StreamDeps, StreamUser } from '../../stream.module';
-import { StudyDayId } from '../study-day-id';
+import { StudyDayId } from '../../study-day/study-day-id';
 
 type Input = ParsedInputOf<typeof EraseStreamRecordUcDef>;
 type Loaded = { readonly stream: StreamAr };

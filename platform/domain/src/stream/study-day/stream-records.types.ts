@@ -21,8 +21,11 @@ export const ReportLineVo = v.object({
   day: F.string('День записи — ГГГГ-ММ-ДД'),
   kind: F.picklist(RECORD_KINDS, 'что за запись'),
   author: v.optional(
-    F.string('Кто записал: имя человека или приложения; нет — итог дня школы'),
+    F.string(
+      'Кто записал: имя человека или приложения; нет — итог дня школы или человек без имени',
+    ),
   ),
+  dayTotal: F.boolean('Это итог дня, записанный самой школой'),
   state: F.picklist(RECORD_STATES, 'что со словами'),
   text: v.optional(F.string('Слова записи, тема работы или текст задачи')),
   canErase: F.boolean('Это итог дня школы, и ментор может его стереть'),

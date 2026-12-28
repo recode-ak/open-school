@@ -5,10 +5,10 @@ import {
   PolisErrors,
   ProjectErrors,
 } from '../../../reports/contract';
-import { StreamArDef } from '../../stream/stream.ar';
-import { StreamErrors } from '../../stream/stream.errors';
-import { StreamPolicy } from '../../stream/stream.policy';
-import { ReportLineVo } from '../stream-records.types';
+import { ReportLineVo } from '../../study-day/stream-records.types';
+import { StreamArDef } from '../stream.ar';
+import { StreamErrors } from '../stream.errors';
+import { StreamPolicy } from '../stream.policy';
 
 /**
  * Записи полиса потока из «Отчётности» polis — ментору, чтобы видеть, что
@@ -31,7 +31,10 @@ export const ListStreamRecordsUcDef = UseCaseDef.define({
   }),
   output: v.object({
     title: F.string('Название потока'),
-    records: v.array(ReportLineVo),
+    records: v.pipe(
+      v.array(ReportLineVo),
+      v.description('Записи полиса потока, свежие сверху'),
+    ),
   }),
   errors: [
     StreamErrors.NOT_FOUND,

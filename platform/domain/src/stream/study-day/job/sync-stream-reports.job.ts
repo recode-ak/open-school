@@ -15,7 +15,7 @@ import { REPORT_INTERVAL_MINUTES, REPORT_RETRY_DAYS } from '../study-day.const';
 export const SyncStreamReportsJobDef = JobDef.define({
   name: 'syncStreamReports',
   label: 'Записать итоги дня в polis',
-  description: `Раз в 10 минут: итог вчерашнего дня потока — в полис потока, если кто-то занимался; начатое и не подтверждённое — повтор, не старше ${REPORT_RETRY_DAYS} дней; просьбы ментора стереть — стирание.`,
+  description: `Раз в 10 минут: итог вчерашнего дня потока — в полис потока, если кто-то занимался; начатое и не подтверждённое — повтор, не старше ${REPORT_RETRY_DAYS} дней, потом пропуск с записью в журнал; просьбы ментора стереть — стирание.`,
   schedule: {
     kind: 'interval',
     intervalMs: REPORT_INTERVAL_MINUTES * MINUTE_MS,

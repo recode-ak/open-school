@@ -18,7 +18,7 @@ import {
 } from 'dmg-core/app';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps, StreamUser } from '../../stream.module';
-import { StreamDayReportId } from '../stream-day-report-id';
+import { StreamDayReportId } from '../../study-day/stream-day-report-id';
 
 type Input = ParsedInputOf<typeof Def>;
 type Loaded = { readonly stream: StreamAr };

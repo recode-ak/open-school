@@ -35,6 +35,7 @@ describe('StreamRecords.of', () => {
         kind: 'report',
         state: 'shown',
         text: 'Занимались двое.',
+        dayTotal: true,
         canErase: true,
       },
     ]);
@@ -54,6 +55,7 @@ describe('StreamRecords.of', () => {
       day: DAY,
       kind: 'report',
       state: 'erased',
+      dayTotal: true,
       canErase: false,
     });
   });
@@ -72,6 +74,15 @@ describe('StreamRecords.of', () => {
       ['u7-hub', false],
       ['Айдар', false],
     ]);
+  });
+
+  it('отчёт человека без имени — не итог дня школы', () => {
+    const [row] = of([
+      report({ id: OTHER, app: undefined, by: { personId: OTHER } }),
+    ]);
+
+    expect(row).toMatchObject({ dayTotal: false, canErase: false });
+    expect(row?.author).toBeUndefined();
   });
 
   it('поручение — текст задачи, исполнитель', () => {

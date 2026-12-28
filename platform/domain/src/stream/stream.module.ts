@@ -52,6 +52,7 @@ import { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 import { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 import { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 import { EditStreamUcDef } from './stream/uc/edit-stream.uc';
+import { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
 import { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 import { GetStreamUcDef } from './stream/uc/get-stream.uc';
@@ -69,6 +70,7 @@ import { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-ex
 import { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 import { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 import { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
+import { ListStreamRecordsUcDef } from './stream/uc/list-stream-records.uc';
 import { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 import { ListStreamsUcDef } from './stream/uc/list-streams.uc';
 import { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-recipients.uc';
@@ -126,8 +128,6 @@ import { TakePauseUcDef } from './student/uc/take-pause.uc';
 import { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
 import { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
 import { StudyDayArDef } from './study-day/study-day.ar';
-import { EraseStreamRecordUcDef } from './study-day/uc/erase-stream-record.uc';
-import { ListStreamRecordsUcDef } from './study-day/uc/list-stream-records.uc';
 
 /**
  * Модуль потоков: поток и его тема в группе, запись студента и занятия,

@@ -20,7 +20,7 @@ import {
 // Экран «📒 Записи в polis»: записи — ответ `listStreamRecords` в его порядке,
 // по пять на странице, длинные слова обрезаны. «Стереть» — только у строк, где
 // это разрешил домен; после нажатия список перечитан с заметкой. polis молчит —
-// признак `unknown`. Тексты вида — `stream-records.view.test.ts`.
+// общий отказ. Тексты вида — `stream-records.view.test.ts`.
 
 const trace = requestTrace('r-act');
 const STREAM = streamId(1);
@@ -32,6 +32,7 @@ const line = (n: number, extra: Partial<ReportLine> = {}): ReportLine => ({
   kind: 'report',
   state: 'shown',
   text: `запись ${n}`,
+  dayTotal: false,
   canErase: false,
   ...extra,
 });
@@ -114,11 +115,11 @@ describe('«Записи в polis»', () => {
     ).toStrictEqual([{ streamId: STREAM, day: '2026-12-28' }]);
     expect(outcome).toMatchObject({
       kind: 'stayed',
-      note: '⏳ Сотру в течение десяти минут.',
+      note: '⏳ Слова сотрутся в ближайшие десять минут. Если polis не отвечает — позже.',
     });
   });
 
-  test('polis молчит — признак вместо записей', async () => {
+  test('polis молчит — общий отказ экрана', async () => {
     const kit = kitOf([]);
     kit.ucs.answer(
       ListStreamRecordsUcDef,
@@ -127,13 +128,6 @@ describe('«Записи в polis»', () => {
 
     const screen = await open(kit);
 
-    expect(dataOf(screen)).toStrictEqual({
-      streamTitle: TITLE,
-      records: [],
-      erasable: [],
-      page: 0,
-      pages: 1,
-      unknown: true,
-    });
+    expect(screen.view().data).toBeUndefined();
   });
 });

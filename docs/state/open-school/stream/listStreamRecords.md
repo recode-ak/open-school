@@ -6,7 +6,7 @@
 
 Что записано в полисе потока за последний год, свежие сверху: итоги дней школы, отчёты людей, закрытые поручения и работа с агентами. Отмечено, какие записи ментор может стереть: только итоги дня, записанные школой. polis молчит — отказ «сервис недоступен».
 
-Код: `platform/domain/src/stream/study-day/uc/list-stream-records.uc.ts`, `backend/stream/src/study-day/uc/list-stream-records.uc.ts`
+Код: `platform/domain/src/stream/stream/uc/list-stream-records.uc.ts`, `backend/stream/src/stream/uc/list-stream-records.uc.ts`
 
 ## Связи
 
@@ -32,4 +32,4 @@
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
 | `title` | string | да | Название потока |
-| `records` | object[] (поля — в Def, отпечаток b868) | да |  |
+| `records` | object[] (поля — в Def, отпечаток 4c30) | да | Записи полиса потока, свежие сверху |

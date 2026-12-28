@@ -4,8 +4,7 @@ import type { DataOf } from 'dmg-ui';
 import { PlainText } from 'dmg-ui/chat-ui';
 import { StreamRecordsView } from './stream-records.view';
 
-// Слова записей: кто записал, вид, стёртое, скрытое, «ждёт стирания» и
-// «[данные не получены]».
+// Слова записей: кто записал, вид, стёртое, скрытое, «ждёт стирания».
 
 type Data = DataOf<typeof StreamRecordsScreenDef>;
 
@@ -36,25 +35,26 @@ const record = (
   day: '2026-12-28',
   kind: 'report',
   state: 'shown',
+  dayTotal: false,
   canErase: false,
   ...extra,
 });
 
-const HEAD = '📒 Записи в polis — «Поток»';
+const HEAD = ['📒 Записи в polis — «Поток»', 'Эти записи видят все, и гости.'];
 
 describe('«Записи в polis» — слова', () => {
   test('кто записал и вид', () => {
     expect(
       lines({
         records: [
-          record({ text: 'Занимались двое.' }),
+          record({ dayTotal: true, text: 'Занимались двое.' }),
           record({ author: 'Айдар', text: 'Разобрал замыкания.' }),
           record({ kind: 'task', author: 'Мадина', text: 'Проверить' }),
           record({ kind: 'work', author: 'Мадина', text: 'Тесты' }),
         ],
       }),
     ).toEqual([
-      HEAD,
+      ...HEAD,
       '28 дек. · Итог дня школы',
       'Занимались двое.',
       '28 дек. · Айдар',
@@ -66,17 +66,29 @@ describe('«Записи в polis» — слова', () => {
     ]);
   });
 
+  test('отчёт человека без имени', () => {
+    expect(lines({ records: [record({ text: 'Разобрал.' })] })).toEqual([
+      ...HEAD,
+      '28 дек. · Без имени',
+      'Разобрал.',
+    ]);
+  });
+
   test('стёртое, скрытое и ждущее стирания', () => {
     expect(
       lines({
         records: [
-          record({ state: 'erased' }),
+          record({ dayTotal: true, state: 'erased' }),
           record({ kind: 'work', author: 'Мадина', state: 'hidden' }),
-          record({ state: 'erasing', text: 'Занимались двое.' }),
+          record({
+            dayTotal: true,
+            state: 'erasing',
+            text: 'Занимались двое.',
+          }),
         ],
       }),
     ).toEqual([
-      HEAD,
+      ...HEAD,
       '28 дек. · Итог дня школы',
       'слова стёрты',
       '28 дек. · Мадина · работа с агентом',
@@ -86,9 +98,8 @@ describe('«Записи в polis» — слова', () => {
     ]);
   });
 
-  test('записей нет, страницы, polis молчит', () => {
-    expect(lines({})).toEqual([HEAD, 'За год ничего не записано.']);
-    expect(lines({ unknown: true })).toEqual([HEAD, '[данные не получены]']);
+  test('записей нет, страницы', () => {
+    expect(lines({})).toEqual([...HEAD, 'За год ничего не записано.']);
     expect(
       lines({ records: [record({ state: 'erased' })], page: 1, pages: 3 }),
     ).toContain('Страница 2 из 3');

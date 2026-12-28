@@ -49,6 +49,7 @@ export class StreamRecords {
       kind,
       ...(author === undefined ? {} : { author }),
       state,
+      dayTotal: isDayTotal,
       ...(text === undefined || entry.erasedAt !== undefined ? {} : { text }),
       canErase: isDayTotal && state === 'shown',
     };

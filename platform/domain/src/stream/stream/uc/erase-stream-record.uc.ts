@@ -1,8 +1,8 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
-import { StreamArDef } from '../../stream/stream.ar';
-import { StreamErrors } from '../../stream/stream.errors';
-import { StreamPolicy } from '../../stream/stream.policy';
+import { StreamArDef } from '../stream.ar';
+import { StreamErrors } from '../stream.errors';
+import { StreamPolicy } from '../stream.policy';
 
 /**
  * Просьба ментора стереть итог дня потока в polis. Здесь только отметка:

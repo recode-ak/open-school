@@ -83,8 +83,8 @@ describe('SyncStreamReportsJob — запись', () => {
     const report = await runAt(NIGHT);
 
     expect(report).toMatchObject({ processed: 1, failed: 0 });
-    expect([...reports.reports]).toStrictEqual([
-      [REPORT, { polisId: POLIS, day: YESTERDAY, text: TEXT, erased: false }],
+    expect(reports.inputs).toStrictEqual([
+      { reportId: REPORT, polisId: POLIS, day: YESTERDAY, text: TEXT },
     ]);
     expect(await statusOf()).toBe('sent');
   });
@@ -157,7 +157,7 @@ describe('SyncStreamReportsJob — запись', () => {
   });
 
   it('ответ потерялся: запись уже лежит — это успех', async () => {
-    reports.reports.set(REPORT, {
+    reports.put(REPORT, {
       polisId: POLIS,
       day: YESTERDAY,
       text: 'другие слова',
@@ -168,11 +168,11 @@ describe('SyncStreamReportsJob — запись', () => {
 
     expect(report.failed).toBe(0);
     expect(await statusOf()).toBe('sent');
-    expect(reports.reports.get(REPORT)?.text).toBe('другие слова');
+    expect(reports.reports.get(REPORT)?.input.text).toBe('другие слова');
   });
 
   it('стёртое в polis не пишем снова', async () => {
-    reports.reports.set(REPORT, {
+    reports.put(REPORT, {
       polisId: POLIS,
       day: YESTERDAY,
       text: TEXT,
@@ -207,18 +207,25 @@ describe('SyncStreamReportsJob — запись', () => {
     await runAt(NIGHT + 3 * DAY);
 
     expect(await statusOf()).toBe('sent');
-    expect(reports.reports.get(REPORT)?.text).toBe(TEXT);
+    expect(reports.reports.get(REPORT)?.input.text).toBe(TEXT);
   });
 
-  it('старше 7 дней не повторяется', async () => {
+  it('старше 7 дней не повторяется, в журнале — одна строка', async () => {
     reports.refuse('recordAppReport', silent());
     await runAt(NIGHT);
     reports.restore();
 
     const late = await runAt(NIGHT + 7 * DAY);
 
-    expect(late.processed).toBe(0);
-    expect(await statusOf()).toBe('pending');
+    await runAt(NIGHT + 7 * DAY + 10 * MINUTE);
+
+    expect(late.processed).toBe(1);
+    expect(reports.calls).toStrictEqual(['recordAppReport']);
+    expect(await statusOf()).toBe('skipped');
+    const gaveUp = env.ctx.logs.filter(
+      (it) => it.level === 'warn' && it.message.includes('перестали'),
+    );
+    expect(gaveUp).toHaveLength(1);
   });
 
   it('сбой одного потока другому не мешает', async () => {
@@ -230,7 +237,7 @@ describe('SyncStreamReportsJob — запись', () => {
         streamId: OTHER_STREAM,
       }),
     );
-    reports.reports.set(REPORT, {
+    reports.put(REPORT, {
       polisId: POLIS,
       day: YESTERDAY,
       text: TEXT,
@@ -242,6 +249,46 @@ describe('SyncStreamReportsJob — запись', () => {
 
     expect(report).toMatchObject({ processed: 1, failed: 1 });
     expect(await statusOf()).toBe('sent');
+  });
+});
+
+describe('SyncStreamReportsJob — сбой чтения', () => {
+  /** Вчера записано и просят стереть; сегодня — снова занимались. */
+  const asked = async () => {
+    await runAt(NIGHT);
+    await askErase();
+    env.seedStudents(
+      student({ steps: [done(STEP_1, NOON + DAY - MINUTE, NOON + DAY)] }),
+    );
+  };
+
+  it('второй поток не читается — первый записан, стирание исполнено', async () => {
+    await asked();
+    env.seedStreams(streamOf('active', { uuid: OTHER_STREAM, title: 'CSS' }));
+    const read = env.students.findByStream.bind(env.students);
+    env.students.findByStream = async (streamId) => {
+      if (streamId === OTHER_STREAM) throw new Error('не читается');
+      return read(streamId);
+    };
+
+    const report = await runAt(NIGHT + DAY);
+
+    expect(report).toMatchObject({ processed: 2, failed: 1 });
+    expect(await statusOf('2026-12-30')).toBe('sent');
+    expect(await statusOf()).toBe('erased');
+  });
+
+  it('список потоков не читается — стирание всё равно исполнено', async () => {
+    await asked();
+    env.streams.findAll = async () => {
+      throw new Error('не читается');
+    };
+    env.ctx.setNow(NIGHT + DAY);
+
+    const res = await job.handle(Trace.forJob(SyncStreamReportsJobDef));
+
+    expect(res.ok).toBe(false);
+    expect(await statusOf()).toBe('erased');
   });
 });
 

@@ -9,23 +9,23 @@ import { ModuleFacades } from 'dmg-core/app';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
-  mentor,
-  moderator,
-  otherMentor,
-  REQ,
-  student,
-} from '../../stream/uc/stream-uc.fixture';
-import {
   makeEnv,
   SCHOOL_POLIS,
   STREAM,
   streamOf,
 } from '../../student/uc/student-uc.fixture';
-import { ReportsStub } from '../reports-stub.fixture';
-import { StreamDayReportId } from '../stream-day-report-id';
-import { StudyDayId } from '../study-day-id';
+import { ReportsStub } from '../../study-day/reports-stub.fixture';
+import { StreamDayReportId } from '../../study-day/stream-day-report-id';
+import { StudyDayId } from '../../study-day/study-day-id';
 import { EraseStreamRecordUc } from './erase-stream-record.uc';
 import { ListStreamRecordsUc } from './list-stream-records.uc';
+import {
+  mentor,
+  moderator,
+  otherMentor,
+  REQ,
+  student,
+} from './stream-uc.fixture';
 
 // Записи потока в polis и просьба стереть: только ментору этого потока.
 
@@ -45,7 +45,7 @@ beforeEach(() => {
   list = new ListStreamRecordsUc(deps, StreamModuleDef);
   erase = new EraseStreamRecordUc(deps, StreamModuleDef);
   env.seedStreams(streamOf('active', { title: 'Основы JS' }));
-  reports.reports.set(REPORT, {
+  reports.put(REPORT, {
     polisId: POLIS,
     day: DAY,
     text: 'Занимались двое.',

@@ -7,7 +7,6 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { silentFlag } from '../../not-received';
 import { StreamCardScreenDef } from './stream-card.screen';
 
 const STREAM = 'e1a2b3c4-2222-4a5b-8c6d-7e8f90a1b202';
@@ -22,6 +21,7 @@ const TOTAL = {
   day: '2026-12-28',
   kind: 'report',
   state: 'shown',
+  dayTotal: true,
   text: 'Занимались двое. Закончено три урока.',
 } as const;
 
@@ -32,7 +32,7 @@ const ERASE_TOTAL = { day: TOTAL.day, label: '🗑 Стереть: 28 дек.' }
 const CONFIRM = {
   label: '⚠️ Стереть эту запись из polis?',
   description:
-    'Слова сотрутся, вернуть их нельзя. День останется, а в резервных копиях слова проживут до полугода.',
+    'Слова сотрутся, вернуть их нельзя. День останется, а в резервных копиях слова могут храниться до двух лет.',
 } as const;
 
 /**
@@ -44,7 +44,7 @@ export const StreamRecordsScreenDef = ScreenDef.define({
   name: 'streamRecords',
   label: '📒 Записи в polis',
   description:
-    'Записи полиса потока за год, по пять на странице, свежие сверху: день, кто записал (итог дня — школа), слова; стёртые и скрытые автором — словами. У итога дня школы — «Стереть» с подтверждением: после него запись «ждёт стирания». polis не отвечает — вместо записей «[данные не получены]». Только ментору потока.',
+    'Записи полиса потока за год, по пять на странице, свежие сверху: день, кто записал (итог дня — школа), слова; стёртые и скрытые автором — словами. У итога дня школы — «Стереть» с подтверждением: после него запись «ждёт стирания». Записи видят все, и гости, — это сказано на экране. Только ментору потока.',
   hint: 'Что школа записала о потоке — и что стереть',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -75,7 +75,6 @@ export const StreamRecordsScreenDef = ScreenDef.define({
     ),
     page: F.int('Номер страницы, с нуля'),
     pages: F.int('Число страниц, не меньше одной'),
-    unknown: silentFlag('записи'),
   }),
   actions: {
     erase: {
@@ -108,7 +107,8 @@ export const StreamRecordsScreenDef = ScreenDef.define({
   },
   notes: {
     asked: {
-      label: '⏳ Сотру в течение десяти минут.',
+      label:
+        '⏳ Слова сотрутся в ближайшие десять минут. Если polis не отвечает — позже.',
       description: 'После «Стереть»: просьба принята, список перечитан.',
     },
   },
@@ -124,6 +124,7 @@ export const StreamRecordsScreenDef = ScreenDef.define({
           { ...TOTAL, canErase: true },
           {
             id: id(2),
+            dayTotal: false,
             day: '2026-12-28',
             kind: 'report',
             author: 'Айдар Сейтказы',
@@ -133,6 +134,7 @@ export const StreamRecordsScreenDef = ScreenDef.define({
           },
           {
             id: id(3),
+            dayTotal: false,
             day: '2026-12-27',
             kind: 'task',
             author: 'Мадина Оразова',
@@ -142,6 +144,7 @@ export const StreamRecordsScreenDef = ScreenDef.define({
           },
           {
             id: id(4),
+            dayTotal: false,
             day: '2026-12-27',
             kind: 'work',
             author: 'Мадина Оразова',
@@ -165,6 +168,7 @@ export const StreamRecordsScreenDef = ScreenDef.define({
           { ...TOTAL, state: 'erasing', canErase: false },
           {
             id: id(5),
+            dayTotal: true,
             day: '2026-12-26',
             kind: 'report',
             state: 'erased',
@@ -186,19 +190,6 @@ export const StreamRecordsScreenDef = ScreenDef.define({
         erasable: [],
         page: 0,
         pages: 1,
-      },
-    },
-    silent: {
-      label: 'polis не отвечает',
-      description: 'Вместо записей — «[данные не получены]».',
-      params: { streamId: STREAM },
-      data: {
-        streamTitle: TITLE,
-        records: [],
-        erasable: [],
-        page: 0,
-        pages: 1,
-        unknown: true,
       },
     },
   },

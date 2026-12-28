@@ -3,7 +3,7 @@ import {
   ListStreamRecordsUcDef,
   type ReportLine,
 } from '@o-scl/domain/stream/contract';
-import { PageWindow, Silence, Visible } from '@o-scl/fe-app';
+import { PageWindow, Visible } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import { StreamCardScreenDef, StreamRecordsScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
@@ -26,8 +26,8 @@ const TEXT_LENGTH = 300;
 
 /**
  * Код «Записей в polis»: записи и право стереть — из `ListStreamRecordsUcDef`,
- * здесь только страницы, обрезка слов и подписи кнопок. polis молчит — экран
- * открыт, вместо записей признак `unknown`.
+ * здесь только страницы, обрезка слов и подписи кнопок. polis молчит —
+ * общий отказ экрана, как у остальных экранов потока.
  *
  * @see ./stream-records.scode.test.ts
  */
@@ -66,9 +66,9 @@ export class StreamRecordsScreenCode extends ScreenCode<Screen> {
     const list = await read(ListStreamRecordsUcDef, {
       streamId: params.streamId,
     });
-    if (!list.ok && !Silence.is(list.error)) return list;
+    if (!list.ok) return list;
     const { rows, page, pages } = PageWindow.of(
-      list.ok ? list.value.records : [],
+      list.value.records,
       params.page,
       PAGE_SIZE,
     );
@@ -83,7 +83,6 @@ export class StreamRecordsScreenCode extends ScreenCode<Screen> {
         })),
       page,
       pages,
-      ...(list.ok ? {} : { unknown: true as const }),
     });
   }
 
