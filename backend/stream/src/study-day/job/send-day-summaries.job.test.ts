@@ -200,6 +200,64 @@ describe('SendDaySummariesJob — когда', () => {
   });
 });
 
+describe('SendDaySummariesJob — шаг ещё ждёт polis', () => {
+  /** Конец урока, на который polis не ответил: в шагах его пока нет. */
+  const begun = (
+    at: number,
+    action: NonNullable<StudentState['begun']>['action'] = 'completeStep',
+  ) => ({
+    steps: [issued(STEP_1, NOON - DAY)],
+    begun: {
+      action,
+      at,
+      calledAt: at,
+      ...(action === 'completeStep' && { stepId: STEP_1 }),
+    },
+  });
+  const seedOther = () => {
+    env.seedStreams(streamOf('active', { uuid: OTHER_STREAM }));
+  };
+
+  it('сделан до 22:00 — поток ждёт, другие потоки нет; дошёл — сводка с этим шагом', async () => {
+    seedOther();
+    env.seedStudents(student(1, begun(TEN - 1)), student(2));
+
+    await runAt(TEN);
+    expect(toStudents()).toEqual([]);
+    expect(toMentor()).toEqual([OTHER_STREAM]);
+    expect(env.studyDays.restored(StudyDayId.of(STREAM, '2026-12-29'))).toBe(
+      undefined,
+    );
+
+    env.seedStudents(student(1, { steps: [step(STEP_1, TEN - 1)] }));
+    await runAt(TEN + 10 * MINUTE);
+
+    expect(toMentor()).toEqual([OTHER_STREAM, STREAM]);
+    expect(
+      env.ctx.published.find((e) => e.name === TO_STUDENT)?.payload,
+    ).toMatchObject({ day: '2026-12-29', work: { steps: 1 } });
+  });
+
+  it('не дошёл до полуночи — сводки за этот день нет, а завтрашняя его уже не ждёт', async () => {
+    env.seedStudents(student(1, begun(NOON)), student(2));
+
+    await runAt(MIDNIGHT - MINUTE);
+    await runAt(MIDNIGHT);
+    expect(env.ctx.published).toEqual([]);
+
+    await runAt(TEN + DAY);
+    expect(toMentor()).toEqual([STREAM]);
+  });
+
+  it('сделан после 22:00 или начато другое действие — сводка не ждёт', async () => {
+    env.seedStudents(student(1, begun(TEN)), student(2, begun(NOON, 'drop')));
+
+    await runAt(TEN + 10 * MINUTE);
+
+    expect(toMentor()).toEqual([STREAM]);
+  });
+});
+
 describe('SendDaySummariesJob — кому', () => {
   it('не занимался — студенту ничего, ментору — пустой день', async () => {
     env.seedStudents(student(1), student(2));

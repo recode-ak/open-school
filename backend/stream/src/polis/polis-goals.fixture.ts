@@ -97,9 +97,12 @@ export class PolisGoals {
     const keys = new Set(items.map(({ key }) => key));
     const extra = before.filter(({ key }) => !keys.has(key));
     for (const task of extra) this.close(task);
-    for (const item of items) this.open({ ...item, kind });
+    const refused = items.flatMap((item) => {
+      const opened = this.open({ ...item, kind });
+      return opened.ok ? [] : [{ key: item.key, code: opened.error.code }];
+    });
     const added = this.tasks(kind).length - (before.length - extra.length);
-    return ok({ opened: added, closed: extra.length, refused: [] });
+    return ok({ opened: added, closed: extra.length, refused });
   }
 
   /** Открытые задачи; `kind` — одного вида. */

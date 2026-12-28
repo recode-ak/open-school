@@ -102,4 +102,32 @@ describe('PolisGoals', () => {
     expect(polis.tasks(kind).map(({ key }) => key)).toEqual(['другой']);
     expect(polis.tasks()).toHaveLength(2);
   });
+
+  it('строка сверки в закрытой цели — отказ с кодом, остальные записаны', () => {
+    const { kind, ...row } = LESSON;
+    const shut = testUuid(77);
+    expectOk(
+      polis.create({
+        projectId: shut,
+        polisId: row.polisId,
+        name: 'Б',
+        result: 'б',
+      }),
+    );
+    expectOk(polis.stop({ projectId: shut, reason: 'ушёл' }));
+
+    const synced = polis.sync({
+      kind,
+      items: [
+        { ...row, key: 'мимо', goalId: shut },
+        { ...row, key: 'в списке' },
+      ],
+    });
+
+    expect(expectOk(synced)).toEqual({
+      opened: 1,
+      closed: 0,
+      refused: [{ key: 'мимо', code: 'PROJECT_CLOSED' }],
+    });
+  });
 });

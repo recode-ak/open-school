@@ -89,6 +89,7 @@ import { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
 import { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
+import { SyncStudyLessonsJobDef } from './student/job/sync-study-lessons.job';
 import { StudentArDef } from './student/student.ar';
 import { AcceptGroupLeaveUcDef } from './student/uc/accept-group-leave.uc';
 import { ApproveEnrollmentRequestUcDef } from './student/uc/approve-enrollment-request.uc';
@@ -270,5 +271,6 @@ export const StreamModuleDef = ModuleDef.define({
     SyncOrganizerTasksJobDef,
     SyncStreamTasksJobDef,
     SyncStudentTasksJobDef,
+    SyncStudyLessonsJobDef,
   ],
 });

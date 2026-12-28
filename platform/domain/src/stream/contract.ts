@@ -155,6 +155,7 @@ export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */
 export { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
+export { SyncStudyLessonsJobDef } from './student/job/sync-study-lessons.job';
 export type { StudentView } from './student/student.ar';
 export { StudentErrors } from './student/student.errors';
 export { StudentEvents } from './student/student.events';
