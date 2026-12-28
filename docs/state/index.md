@@ -19,12 +19,12 @@
 |---|---|
 | Модуль | 12 |
 | Агрегат | 22 |
-| UC | 208 |
+| UC | 209 |
 | Реакция на событие | 31 |
 | Задание | 17 |
-| Доменное правило | 50 |
+| Доменное правило | 52 |
 | Событие | 121 |
-| Ошибка | 164 |
+| Ошибка | 165 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -67,7 +67,7 @@
 | [Участник Open School](open-school/member/index.md) | [errors.md](open-school/member/errors.md) 1 |
 | [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 3 · [errors.md](open-school/peer-review/errors.md) 5 |
 | [Полис (open-polis)](open-school/polis/index.md) (внешний модуль) | [events.md](open-school/polis/events.md) 25 · [errors.md](open-school/polis/errors.md) 39 |
-| [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 37 · [errors.md](open-school/projects/errors.md) 30 |
+| [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 37 · [errors.md](open-school/projects/errors.md) 31 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 45 · [errors.md](open-school/stream/errors.md) 64 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
