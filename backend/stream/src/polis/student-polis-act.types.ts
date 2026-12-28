@@ -1,28 +1,34 @@
 import type {
   EnrollmentAttemptAr,
+  STUDENT_POLIS_REFUSALS,
   StreamAr,
+  StreamErrors,
   StudentAr,
+  StudentErrors,
   StudentMark,
   StudentPolisSteps,
 } from '@o-scl/domain/stream';
-import type { Caller, OperationRef, Result } from 'dmg-core';
-import type { Trace, UnitOfWork } from 'dmg-core/app';
+import type { CoreError, ErrorOf, Result } from 'dmg-core';
+import type { UnitOfWork } from 'dmg-core/app';
 import type { StreamDeps } from '../stream.module';
+import type { ActPolisPort } from './act-polis.types';
 
-/** Чем операция или задание делится с действием. */
-export type StudentPolisActPort = {
-  /** Сама операция: её имя — в журнале и в вызове polis. */
-  readonly op: { readonly ref: OperationRef };
+/** Чем операция или задание делится с действием студента. */
+export type StudentPolisActPort = ActPolisPort & {
   readonly deps: Pick<
     StreamDeps,
     'streams' | 'students' | 'attempts' | 'polis' | 'app' | 'facades'
   >;
-  /** От чьего имени шаг без человека. */
-  readonly caller: Caller;
-  readonly trace: Trace;
   /** Отдельная единица работы: «начато» фиксируется до polis. */
   readonly createUow: () => UnitOfWork;
 };
+
+/** Отказ действия студента, причину которого видит человек. */
+export type StudentPolisError =
+  | ErrorOf<(typeof STUDENT_POLIS_REFUSALS)[number]>
+  | ErrorOf<typeof StudentErrors.POLIS_SILENT>
+  | ErrorOf<typeof StreamErrors.POLIS_PENDING>
+  | CoreError;
 
 /** Действие, готовое к polis: полис прочитан, запись начата. */
 export type BegunAct = {

@@ -905,12 +905,18 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * polis отказал: «начато» снято, запись прежняя. Новой записи без polis нет —
-   * она становится пустой (`isVoid`).
+   * она становится пустой (`isVoid`). `told` — нажавший отказа не видел: уходит
+   * событие `actionCancelled`; действие самого приложения никто не ждёт.
    */
-  cancelBegun(at: Timestamp): void {
-    this.changeBegun(at, (draft) => {
+  cancelBegun(at: Timestamp, told?: { streamTitle: string; reason: string }) {
+    const { action, by } = this.state.begun ?? {};
+    const { uuid: studentId, streamId } = this.state;
+    this.changeBegun(at, (draft, emit) => {
       if (draft.begun?.action === 'enroll') draft.begun.refused = true;
       else delete draft.begun;
+      if (!told || !action || by === undefined) return;
+      const payload = { studentId, streamId, by, action, ...told };
+      emit(StudentEvents.actionCancelled.make(payload));
     });
   }
 
@@ -1915,12 +1921,12 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /** Перемена самого «начатого»; день выпуска прежней записи не сдвигает. */
   private changeBegun(
     at: Timestamp,
-    apply: (draft: StudentState) => void,
+    apply: (draft: StudentState, emit: (event: StudentEvent) => void) => void,
   ): void {
     const graduatedAt = this.graduatedAt();
-    super.change(at, (draft) => {
+    super.change(at, (draft, emit) => {
       if (graduatedAt !== undefined) draft.completedAt ??= graduatedAt;
-      apply(draft);
+      apply(draft, emit);
       return ok();
     });
   }

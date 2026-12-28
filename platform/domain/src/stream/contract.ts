@@ -70,8 +70,6 @@ export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removal
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */
 export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
-/** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def сверки потоков с polis (ARC-04: снаружи только через контракт). */
-export { SyncStreamPolisesJobDef } from './stream/job/sync-stream-polises.job';
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def сверки задач по потокам (ARC-04: снаружи только через контракт). */
 export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 export type { StreamView } from './stream/stream.ar';
@@ -83,6 +81,8 @@ export { StreamEvents } from './stream/stream.events';
  * `createStream`: кнопка «Создать поток» и сервер не расходятся копией условия.
  */
 export { StreamPolicy } from './stream/stream.policy';
+/** Кто: уведомления о снятом действии (`platform/ui`). Зачем: слово для каждого действия, которое polis может снять, — без копии списка. */
+export { STREAM_BEGUN_ACTIONS } from './stream/stream.state';
 export { ActivateStreamUcDef } from './stream/uc/activate-stream.uc';
 export { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
@@ -171,12 +171,13 @@ export type {
   ModuleOutcome,
   StudentStatus,
 } from './student/student.state';
+/** Кто: уведомления о снятом действии (`platform/ui`). Зачем: слово для каждого действия, которое polis может снять, — без копии списка. */
 /**
  * Кто: модуль отзывов (снимок итога модуля в кампании, D-OS-19 Т3 Ф6).
  * Зачем: хранить итог модуля тем же словарём, что запись студента и событие
  * `completed`, — без копии списка.
  */
-export { MODULE_OUTCOMES } from './student/student.state';
+export { BEGUN_ACTIONS, MODULE_OUTCOMES } from './student/student.state';
 export type {
   CompletionResult,
   LagLevel,

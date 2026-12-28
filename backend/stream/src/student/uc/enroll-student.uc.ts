@@ -79,10 +79,7 @@ export class EnrollStudentUc extends UseCaseFromDef<
     const seen = await new StreamGate(this.resolve).marks(streamId);
     const userStudents = await students.findByUser(userId);
     const streamIds = [...new Set(userStudents.map((s) => s.view().streamId))];
-    const found = await Promise.all(
-      streamIds.map((id) => streams.findById(id)),
-    );
-    const userStreams = found.filter((s): s is StreamAr => s !== undefined);
+    const userStreams = await streams.findByIds(streamIds);
     const begun = await students.findBegun(streamId);
     return ok({
       touched: begun.filter((it) => it.isOwnedBy(userId)),
@@ -199,17 +196,13 @@ export class EnrollStudentUc extends UseCaseFromDef<
     if (entry === 'request') {
       const requested = StudentAr.create({ ...input, entry }, at);
       if (!requested.ok) return requested;
-      return new StreamGate(this.resolve).enter(
-        stream.uuid,
-        uow,
-        (now, marks) => {
-          const admitted = admit(now, marks);
-          if (!admitted.ok) return admitted;
-          if (record) uow.register(record, this.resolve.attempts);
-          uow.register(requested.value, this.resolve.students);
-          return ok({ outcome: 'requested' as const, studentId: uuid });
-        },
-      );
+      return new StreamGate(this.resolve).enter(stream, uow, (now, marks) => {
+        const admitted = admit(now, marks);
+        if (!admitted.ok) return admitted;
+        if (record) uow.register(record, this.resolve.attempts);
+        uow.register(requested.value, this.resolve.students);
+        return ok({ outcome: 'requested' as const, studentId: uuid });
+      });
     }
     const act = new StudentPolisAct({
       op: this,

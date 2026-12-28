@@ -1,5 +1,5 @@
 import { StudentRecordJsonRepo } from '../infra/student-record.json-repo';
-import type { ParticipationExamples } from './participation-examples';
+import type { StreamExamples } from './stream-examples';
 
 type Polis = ConstructorParameters<typeof StudentRecordJsonRepo>[1];
 
@@ -11,7 +11,7 @@ export class ExampleStudentJsonRepo extends StudentRecordJsonRepo {
   constructor(
     filePath: string,
     polis: Polis,
-    private readonly examples: ParticipationExamples,
+    private readonly examples: Pick<StreamExamples, 'seeded'>,
   ) {
     super(filePath, polis);
   }

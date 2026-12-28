@@ -53,7 +53,7 @@ export class CompleteStepUc extends UseCaseFromDef<
     { student, stream }: Loaded,
     uow: UnitOfWork,
   ) {
-    return new StreamGate(this.resolve).enter(stream.uuid, uow, (now) => {
+    return new StreamGate(this.resolve).enter(stream, uow, (now) => {
       const result = new StepCompletionDcs(now, student).completeStep(
         stepId,
         this.now(),

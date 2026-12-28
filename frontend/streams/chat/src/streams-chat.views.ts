@@ -44,6 +44,8 @@ import { AlumniReviewDueView } from './review-alumni/alumni-review-due.view';
 import { GroupOutsiderExcludedView } from './review-outsiders/group-outsider-excluded.view';
 import { GroupOutsidersView } from './review-outsiders/group-outsiders.view';
 import { PauseReportedView } from './shared/pause-reported.view';
+import { StreamActionCancelledView } from './shared/stream-action-cancelled.view';
+import { StudentActionCancelledView } from './shared/student-action-cancelled.view';
 import { StudentGroupSetupView } from './student-group/student-group-setup.view';
 import { RequestQuestionnaireView } from './view-request-questionnaire/request-questionnaire.view';
 import { StreamCardView } from './view-stream/stream-card.view';
@@ -87,6 +89,8 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   StudentEnrolledView,
   EnrollmentApprovedView,
   EnrollmentDeclinedView,
+  StudentActionCancelledView,
+  StreamActionCancelledView,
   StudentReinstatedView,
   EnrollmentRequestsView,
   GroupJoinRequestReceivedView,

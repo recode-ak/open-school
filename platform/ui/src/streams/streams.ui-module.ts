@@ -58,6 +58,8 @@ import { GroupOutsiderTaskPlugDef } from './review-outsiders/group-outsider-task
 import { GroupOutsidersScreenDef } from './review-outsiders/group-outsiders.screen';
 import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.story';
 import { PauseReportedNotificationDef } from './shared/pause-reported.notification';
+import { StreamActionCancelledNotificationDef } from './shared/stream-action-cancelled.notification';
+import { StudentActionCancelledNotificationDef } from './shared/student-action-cancelled.notification';
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
 import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
 import { ViewRequestQuestionnaireStoryDef } from './view-request-questionnaire/view-request-questionnaire.story';
@@ -145,6 +147,8 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     StudentEnrolledNotificationDef,
     EnrollmentApprovedNotificationDef,
     EnrollmentDeclinedNotificationDef,
+    StudentActionCancelledNotificationDef,
+    StreamActionCancelledNotificationDef,
     StudentReinstatedNotificationDef,
     StudentKeptNotificationDef,
     LapseWarningNotificationDef,

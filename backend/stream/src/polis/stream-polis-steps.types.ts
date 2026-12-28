@@ -1,46 +1,38 @@
+import type { GetModuleTitleUcDef } from '@o-scl/domain/course/contract';
 import type { GetParticipantsUcDef } from '@o-scl/domain/polis/contract';
 import type {
+  STREAM_POLIS_CALLS,
   STUDENT_POLIS_CALLS,
-  STUDENT_POLIS_REFUSALS,
   StreamPolisStep,
-  StudentErrors,
 } from '@o-scl/domain/stream';
-import type {
-  Caller,
-  CoreError,
-  DomainError,
-  ErrorOf,
-  InputOf,
-  OutputOf,
-  Result,
-} from 'dmg-core';
+import type { Caller, DomainError, InputOf, OutputOf, Result } from 'dmg-core';
 
-/** Операция polis, которой школа записывает действие студента или сверяет его. */
-export type StudentPolisCall =
+type StreamCalls = typeof STREAM_POLIS_CALLS;
+
+/** Операция, которой школа записывает действие в polis, готовит его или сверяет. */
+export type ActCall =
   | (typeof STUDENT_POLIS_CALLS)[number]
-  | typeof GetParticipantsUcDef;
+  | StreamCalls[keyof StreamCalls][number]
+  | typeof GetParticipantsUcDef
+  | typeof GetModuleTitleUcDef;
 
-/** Вызов операции polis от имени операции школы; `caller` нет — от её вызвавшего. */
-export type CallPolis = <D extends StudentPolisCall>(
+/** Вызов от имени операции школы; `caller` нет — от её вызвавшего. */
+export type CallPolis = <D extends ActCall>(
   def: D,
   input: InputOf<D>,
   caller?: Caller,
 ) => Promise<Result<OutputOf<D>, DomainError>>;
 
 /**
- * Чем кончились шаги: сделаны, polis отказал — или не ответил, и записано ли
- * действие, неизвестно.
+ * Чем кончились шаги: сделаны, polis отказал — или не ответил, и записан ли
+ * этот шаг, неизвестно. `isDecided` — решающий шаг уже записан: действие
+ * состоялось, не дослано остальное.
  */
 export type StepsOutcome =
   | { readonly kind: 'done' }
   | {
       readonly kind: 'refused' | 'silent';
       readonly step: StreamPolisStep['name'];
+      readonly isDecided: boolean;
       readonly error: DomainError;
     };
-
-/** Отказ действия студента, причину которого видит человек. */
-export type StudentPolisError =
-  | ErrorOf<(typeof STUDENT_POLIS_REFUSALS)[number]>
-  | ErrorOf<typeof StudentErrors.POLIS_SILENT>
-  | CoreError;

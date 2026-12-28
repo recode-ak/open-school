@@ -703,12 +703,18 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   /**
    * polis отказал: «начато» снято, поток прежний. Нового потока без polis нет —
-   * он становится пустым (`isVoid`).
+   * он становится пустым (`isVoid`). `reason` — нажавший отказа не видел:
+   * уходит событие `actionCancelled`.
    */
-  cancelBegun(at: Timestamp): void {
-    this.changeBegun(at, (draft) => {
+  cancelBegun(at: Timestamp, reason?: string): void {
+    const { begun, uuid: streamId, title: streamTitle } = this.state;
+    this.changeBegun(at, (draft, emit) => {
       if (draft.begun?.action === 'create') draft.begun.refused = true;
       else delete draft.begun;
+      if (begun === undefined || reason === undefined) return;
+      const { action, by } = begun;
+      const payload = { streamId, streamTitle, by, action, reason };
+      emit(StreamEvents.actionCancelled.make(payload));
     });
   }
 
@@ -769,7 +775,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    */
   attachTopic(handle: string, at: Timestamp): Result<TopicChange, never> {
     if (this.state.topic?.handle === handle) return ok('unchanged');
-    return this.change(at, (draft, emit) => {
+    return this.changeTopic(at, (draft, emit) => {
       draft.topic = { handle };
       emit(StreamEvents.topicAttached.make({ streamId: this.state.uuid }));
       return ok('attached');
@@ -783,7 +789,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    */
   releaseTopic(at: Timestamp): Result<void, never> {
     if (this.state.topic === undefined) return ok();
-    return this.change(at, (draft) => {
+    return this.changeTopic(at, (draft) => {
       delete draft.topic;
       return ok();
     });
@@ -796,7 +802,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    */
   announceTopicRemoval(at: Timestamp): Result<TopicChange, never> {
     if (!this.isTopicAnnounceDue(at)) return ok('unchanged');
-    return this.change(at, (draft, emit) => {
+    return this.changeTopic(at, (draft, emit) => {
       if (draft.topic !== undefined) draft.topic.announcedAt = at;
       emit(
         StreamEvents.topicRemovalAnnounced.make({ streamId: this.state.uuid }),
@@ -812,7 +818,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
    */
   markTopicRemoved(at: Timestamp): Result<TopicChange, never> {
     if (this.state.topic === undefined) return ok('unchanged');
-    return this.change(at, (draft, emit) => {
+    return this.changeTopic(at, (draft, emit) => {
       delete draft.topic;
       draft.topicRemovedAt = at;
       emit(StreamEvents.topicRemoved.make({ streamId: this.state.uuid }));
@@ -913,6 +919,14 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return super.change(at, apply);
   }
 
+  /** Тема меняется и при «начатом»: polis о ней не знает, а в группе она уже есть. */
+  private changeTopic<R extends Result<unknown, unknown>>(
+    at: Timestamp,
+    apply: (draft: StreamState, emit: (event: StreamEvent) => void) => R,
+  ): R {
+    return super.change(at, apply);
+  }
+
   /**
    * Начатый переход завершается своим моментом и снимает «начато». Недоступный
    * прежнему потоку отвечает своим отказом, как и без «начатого».
@@ -945,10 +959,10 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
   /** Перемена самого «начатого». */
   private changeBegun(
     at: Timestamp,
-    apply: (draft: StreamState) => void,
+    apply: (draft: StreamState, emit: (event: StreamEvent) => void) => void,
   ): void {
-    super.change(at, (draft) => {
-      apply(draft);
+    super.change(at, (draft, emit) => {
+      apply(draft, emit);
       return ok();
     });
   }

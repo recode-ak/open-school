@@ -1,6 +1,7 @@
 import {
   type ContentSnapshot,
   GetModuleSnapshotUcDef,
+  GetModuleTitleUcDef,
 } from '@o-scl/domain/course/contract';
 import {
   CreateStreamUcDef,
@@ -8,7 +9,6 @@ import {
   type StreamMark,
   type StreamModuleDef,
   type StreamNumeratorAr,
-  StreamRecord,
 } from '@o-scl/domain/stream';
 import { type Caller, ok, type Timestamp } from 'dmg-core';
 import {
@@ -17,8 +17,10 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StreamPolisAct } from '../../polis/stream-polis-act';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 import { StreamNumeratorSource } from '../../stream-numerator/stream-numerator.source';
+import { StreamGate } from '../stream-gate';
 
 type Input = ParsedInputOf<typeof CreateStreamUcDef>;
 
@@ -28,6 +30,8 @@ type Input = ParsedInputOf<typeof CreateStreamUcDef>;
  */
 type Fetched = {
   readonly contentSnapshot: ContentSnapshot;
+  /** Им назван полис потока. */
+  readonly moduleTitle: string;
   readonly numerator: StreamNumeratorAr;
   /** Потоки школы — контекст правила `titleFree`. */
   readonly others: readonly StreamMark[];
@@ -44,7 +48,7 @@ type Loaded = {
  * Создание потока. Ментор — субъект вызова, школа — из настроек приложения;
  * снимок контента берётся у модуля курсов после проверки права (D-58), там же
  * загружается нумератор школы: номер выдаётся в той же единице работы, что и
- * поток. Старт приходит моментом UTC: дату и время по зоне школы переводит экран.
+ * поток. Полис и проект потока заводит `StreamPolisAct`. Старт приходит моментом UTC: дату и время по зоне школы переводит экран.
  */
 export class CreateStreamUc extends UseCaseFromDef<
   typeof CreateStreamUcDef,
@@ -74,44 +78,62 @@ export class CreateStreamUc extends UseCaseFromDef<
       trace,
     );
     if (!snapshot.ok) return snapshot;
+    const module = await this.call(
+      GetModuleTitleUcDef,
+      { moduleId },
+      caller,
+      trace,
+    );
+    if (!module.ok) return module;
     const numerator = await new StreamNumeratorSource(this.resolve).load(
       this.now(),
     );
     if (!numerator.ok) return numerator;
-    const streams = await this.resolve.streams.findAll({
-      schoolId: this.resolve.schoolId,
-    });
+    const others = await new StreamGate(this.resolve).others(
+      this.resolve.schoolId,
+    );
     return ok({
       contentSnapshot: snapshot.value,
+      moduleTitle: module.value.title,
       numerator: numerator.value,
-      others: streams.map((it) => StreamRecord.mark(it.view())),
+      others,
     });
   }
 
+  /** Номер расходуется вместе с «начато»: отказ polis его не возвращает. */
   protected async execute(
     input: Input,
-    { contentSnapshot, numerator }: Loaded & Fetched,
+    { contentSnapshot, moduleTitle, numerator, now }: Loaded & Fetched,
     uow: UnitOfWork,
     caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
-    const issued = numerator.issue(this.resolve.streamNumberBase, this.now());
+    const mentorId = this.subject(caller).uuid;
+    const act = new StreamPolisAct({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+      createUow: () => this.createUow(trace),
+    });
+    const admitted = await act.admits(mentorId);
+    if (!admitted.ok) return admitted;
+    const issued = numerator.issue(this.resolve.streamNumberBase, now);
     if (!issued.ok) return issued;
-    const created = StreamAr.create(
+    const created = StreamAr.createBegun(
       {
         ...input,
         uuid: crypto.randomUUID(),
         number: issued.value,
         schoolId: this.resolve.schoolId,
-        mentorId: this.subject(caller).uuid,
+        mentorId,
         contentSnapshot,
       },
-      this.now(),
+      now,
     );
     if (!created.ok) return created;
-    // Нумератор первым: второй из двух одновременных менторов получает
-    // конфликт версии до записи потока — потока нет, номер не выдан дважды
-    uow.register(numerator, this.resolve.streamNumerators);
-    uow.register(created.value, this.resolve.streams);
-    return ok({ streamId: created.value.uuid });
+    const { value: stream } = created;
+    const performed = await act.create({ stream, numerator, moduleTitle }, uow);
+    return performed.ok ? ok({ streamId: stream.uuid }) : performed;
   }
 }

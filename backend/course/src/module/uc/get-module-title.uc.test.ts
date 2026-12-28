@@ -18,7 +18,7 @@ it('название модуля в любом статусе; модуля н�
       new SystemCaller({
         kind: 'job',
         module: 'stream',
-        name: 'syncStreamPolises',
+        name: 'finishPolisSteps',
       }),
       REQ,
     );

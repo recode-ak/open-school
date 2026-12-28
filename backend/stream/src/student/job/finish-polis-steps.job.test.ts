@@ -89,6 +89,27 @@ describe('FinishPolisStepsJob', () => {
     );
   });
 
+  it('отказ на нажатие человека — ему событие с причиной и названием потока', async () => {
+    env.seedStreams(streamOf('active', { title: 'Fullstack JS' }));
+    env.seedStudents(leaving({ begun: { ...BEGUN, by: USER } }));
+    env.polis.refuse('leaveParticipation', PolisErrors.NOT_PARTICIPANT.make());
+
+    await run();
+
+    expect(env.ctx.published).toMatchObject([
+      {
+        name: 'stream.student.actionCancelled',
+        payload: {
+          by: USER,
+          streamId: STREAM,
+          streamTitle: 'Fullstack JS',
+          action: 'drop',
+          reason: PolisErrors.NOT_PARTICIPANT.label,
+        },
+      },
+    ]);
+  });
+
   describe('polis отказал повтору — прошёл ли первый вызов, говорят участники', () => {
     const REFUSED = CoreErrors.ACCESS_DENIED.make({
       rule: 'canLeave',

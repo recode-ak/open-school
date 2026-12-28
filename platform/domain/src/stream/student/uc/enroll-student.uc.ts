@@ -87,6 +87,7 @@ export const EnrollStudentUcDef = UseCaseDef.define({
   output: EnrollOutcomeVo,
   errors: [
     StudentErrors.POLIS_PENDING,
+    StreamErrors.POLIS_PENDING,
     StudentErrors.POLIS_SILENT,
     ...STUDENT_POLIS_REFUSALS,
     StreamErrors.NOT_FOUND,

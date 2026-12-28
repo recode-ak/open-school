@@ -34,6 +34,7 @@ export const RequestReturnUcDef = UseCaseDef.define({
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
     StudentErrors.POLIS_PENDING,
+    StreamErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.RETURN_REQUEST_CLOSED,

@@ -33,10 +33,11 @@ export type SchoolWorldOptions = {
    */
   readonly silent?: { readonly missing: readonly string[] };
   /**
-   * polis молчит: адрес есть, порт закрыт. Записи студентов в школе есть, а
-   * участие, что лежит в polis, не прочитать.
+   * polis молчит: адрес есть, порт закрыт. Потоки и записи студентов в школе
+   * есть, а их половину из polis не прочитать. `always` — с самого начала,
+   * `after-restart` — после `world.restart()`: экран открыт ещё при живом polis.
    */
-  readonly silentPolis?: boolean;
+  readonly silentPolis?: 'always' | 'after-restart';
   /** Администраторы `/log_level`. */
   readonly adminTelegramIds?: readonly number[];
   /** Dev-аккаунт (`DevMode`): `/persona` и `/clock`; человек мира с этим id — в `guests`. */

@@ -44,7 +44,6 @@ import { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
 import { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
-import { SyncStreamPolisesJobDef } from './stream/job/sync-stream-polises.job';
 import { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 import { StreamArDef } from './stream/stream.ar';
 import { ActivateStreamUcDef } from './stream/uc/activate-stream.uc';
@@ -262,7 +261,6 @@ export const StreamModuleDef = ModuleDef.define({
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
     SyncStreamTasksJobDef,
-    SyncStreamPolisesJobDef,
     SyncStudentTasksJobDef,
   ],
 });

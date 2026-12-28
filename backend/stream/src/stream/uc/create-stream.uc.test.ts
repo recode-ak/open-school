@@ -52,8 +52,7 @@ describe('CreateStreamUc — успех', () => {
   it('ментор создаёт поток: enrollment, mentorId из субъекта, schoolId из школы, старт как пришёл, снимок модуля', async () => {
     const { streamId } = expectOk(await uc.handle(input, mentor, REQ));
 
-    expect(env.streams.saved).toHaveLength(1);
-    expect(env.streams.saved[0]).toEqual({
+    expect(env.streams.restoredOrThrow(streamId).snapshot()).toEqual({
       uuid: streamId,
       schoolId: SCHOOL,
       mentorId: MENTOR_ID,
@@ -66,7 +65,7 @@ describe('CreateStreamUc — успех', () => {
       contentSnapshot,
       createdAt: T0,
       updatedAt: T0,
-      version: 0,
+      version: 2,
     });
     expect(env.ctx.published).toHaveLength(1);
     expect(env.ctx.published[0]).toMatchObject({
@@ -94,8 +93,9 @@ describe('CreateStreamUc — успех', () => {
   it('снимок модуля берётся у курса по moduleId от имени операции', async () => {
     expectOk(await uc.handle(input, mentor, REQ));
 
-    expect(env.course.received).toHaveLength(1);
-    expect(env.course.received[0]?.input).toEqual({ moduleId: MODULE });
+    const [snapshot] = env.course.received;
+    expect(snapshot?.def).toBe(GetModuleSnapshotUcDef);
+    expect(snapshot?.input).toEqual({ moduleId: MODULE });
   });
 });
 
@@ -172,15 +172,11 @@ describe('CreateStreamUc — отказы', () => {
 });
 
 const numeratorId = StreamNumeratorId.of(SCHOOL);
-/** Агрегаты, записанные последней единицей работы, по порядку записи. */
-const writtenAggregates = () =>
-  (env.ctx.oplog.records.at(-1)?.writes ?? []).map((w) => w.aggregate);
 
 describe('CreateStreamUc — номер потока', () => {
-  it('первый поток школы: номер основание + 1 = 10; нумератор записан раньше потока в одной UoW', async () => {
+  it('первый поток школы: номер основание + 1 = 10', async () => {
     expectOk(await uc.handle(input, mentor, REQ));
 
-    expect(writtenAggregates()).toEqual(['stream-numerator', 'stream']);
     expect(env.numerators.saved).toHaveLength(1);
     expect(env.numerators.saved[0]).toEqual({
       uuid: numeratorId,
@@ -208,6 +204,13 @@ describe('CreateStreamUc — номер потока', () => {
       version: 4,
     });
     expect(env.streams.saved[0]).toMatchObject({ number: 42 });
-    expect(writtenAggregates()).toEqual(['stream-numerator', 'stream']);
+  });
+
+  it('номер не записался — нет и потока: нумератор пишется первым', async () => {
+    env.numerators.failOn(numeratorId);
+
+    expect((await uc.handle(input, mentor, REQ)).ok).toBe(false);
+    expect(env.streams.saved).toEqual([]);
+    expect(env.polis.written()).toEqual([]);
   });
 });

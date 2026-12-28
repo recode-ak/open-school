@@ -1,5 +1,7 @@
 import { EventDef, F } from 'dmg-core';
 import * as v from 'valibot';
+import { cancelledFields } from '../shared/cancelled-fields';
+import { STREAM_BEGUN_ACTIONS } from './stream.state';
 
 /**
  * События потока. `completed` и `topicRemoved` — поводы для внешних эффектов
@@ -59,6 +61,15 @@ export const StreamEvents = EventDef.define('stream.stream', {
       'Поток завершён: у каждого студента есть исход. Срок удаления темы и день в событии не переносятся — их читают из состояния потока.',
     payload: v.object({
       streamId: F.uuid('потока'),
+    }),
+  },
+  actionCancelled: {
+    label: 'Действие с потоком не состоялось',
+    description:
+      'polis сначала не ответил, а потом отказал: поток прежний, новый поток не появился. Повод сообщить нажавшему; отказ в ответ на само нажатие события не шлёт.',
+    payload: v.object({
+      ...cancelledFields,
+      action: F.picklist(STREAM_BEGUN_ACTIONS, 'действия с потоком'),
     }),
   },
   topicRemovalAnnounced: {

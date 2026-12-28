@@ -1,8 +1,4 @@
-import {
-  GetParticipantsUcDef,
-  GetPolisUcDef,
-  PolisErrors,
-} from '@o-scl/domain/polis/contract';
+import { GetParticipantsUcDef } from '@o-scl/domain/polis/contract';
 import {
   STUDENT_POLIS_REFUSALS,
   type StreamAr,
@@ -13,35 +9,21 @@ import {
 } from '@o-scl/domain/stream';
 import {
   type CoreError,
-  CoreErrors,
   type DomainError,
   err,
   ok,
   type Result,
-  SystemCaller,
-  type Timestamp,
 } from 'dmg-core';
 import { StreamGate } from '../stream/stream-gate';
+import { ActPolis } from './act-polis';
 import { DerivedPolisIds } from './derived-polis-ids';
-import { StreamPolisSteps } from './stream-polis-steps';
-import type {
-  CallPolis,
-  StepsOutcome,
-  StudentPolisError,
-} from './stream-polis-steps.types';
+import type { StepsOutcome } from './stream-polis-steps.types';
 import type {
   BeginOptions,
   BegunAct,
   StudentPolisActPort,
+  StudentPolisError,
 } from './student-polis-act.types';
-
-/** Отказы, которые уходят человеку как есть. */
-const SHOWN: ReadonlySet<string> = new Set([
-  ...STUDENT_POLIS_REFUSALS.map(({ code }) => code),
-  CoreErrors.ACCESS_DENIED.code,
-  CoreErrors.SERVICE_UNAVAILABLE.code,
-  CoreErrors.VERSION_CONFLICT.code,
-]);
 
 /**
  * Действие студента, которое записывают и школа, и polis (D-OS-28): прочитать
@@ -51,15 +33,17 @@ const SHOWN: ReadonlySet<string> = new Set([
  * @see ./student-polis-act.test.ts
  */
 export class StudentPolisAct {
-  constructor(private readonly port: StudentPolisActPort) {}
+  private readonly polis: ActPolis<(typeof STUDENT_POLIS_REFUSALS)[number]>;
 
-  /**
-   * Полис потока — до «начато»: не ответил — ничего не записано. Полиса ещё
-   * нет — тоже «сейчас недоступно»: его заведёт сверка потоков.
-   */
+  constructor(private readonly port: StudentPolisActPort) {
+    this.polis = new ActPolis(port, STUDENT_POLIS_REFUSALS);
+  }
+
+  /** Полис потока — до «начато»: не ответил — ничего не записано. */
   async open(stream: StreamAr): Promise<Result<StudentPolisSteps, CoreError>> {
     const read = await this.read(stream);
-    return read.ok ? read : err(this.unopened(read.error, stream));
+    if (read.ok) return read;
+    return err(this.polis.unopened(read.error, { streamId: stream.uuid }));
   }
 
   /** Полис потока; отказ — как его дал polis. */
@@ -67,17 +51,9 @@ export class StudentPolisAct {
     stream: StreamAr,
   ): Promise<Result<StudentPolisSteps, DomainError>> {
     const ids = new DerivedPolisIds(this.port.deps.polis.id, stream.uuid);
-    const res = await this.call(GetPolisUcDef, { polisId: ids.polisId });
-    if (!res.ok) return res;
-    const leading = res.value.members.filter(
-      (it) => it.organizerSince !== undefined,
-    );
-    return ok(
-      new StudentPolisSteps({
-        ids,
-        organizers: new Set(leading.map((it) => it.person.personId)),
-      }),
-    );
+    const organizers = await this.polis.organizers(ids.polisId);
+    if (!organizers.ok) return organizers;
+    return ok(new StudentPolisSteps({ ids, organizers: organizers.value }));
   }
 
   /** Id нового периода участия записи — тот же, что посчитает её половина. */
@@ -107,21 +83,22 @@ export class StudentPolisAct {
     if (outcome.kind === 'silent') return StudentErrors.POLIS_SILENT.err();
     const cancelled = await this.cancel(act.student);
     if (!cancelled.ok) return cancelled;
-    return err(this.shown(outcome, act.student));
+    const { uuid: studentId } = act.student;
+    return err(this.polis.shown(outcome, { studentId }));
   }
 
   /** «Начато» — по потоку, какой он сейчас: полис читали, а он мог смениться. */
   private begin<E extends DomainError>(
     { stream, student }: BegunAct,
     { admit, attempt }: BeginOptions<E>,
-  ): Promise<Result<StreamAr, E | CoreError>> {
+  ): Promise<Result<StreamAr, E | StudentPolisError>> {
     const { deps } = this.port;
     const uow = this.port.createUow();
-    return new StreamGate(deps).enter(stream.uuid, uow, (now, marks) => {
+    return new StreamGate(deps).enter(stream, uow, (now, marks) => {
       const admitted = admit?.(now, marks) ?? ok();
       if (!admitted.ok) return admitted;
       // Срок разбора идёт от вызова, а не от нажатия
-      student.noteCall(this.now());
+      student.noteCall(this.polis.now());
       if (attempt) uow.register(attempt, deps.attempts);
       uow.register(student, deps.students);
       return ok(now);
@@ -130,11 +107,7 @@ export class StudentPolisAct {
 
   /** Шаги уже начатого действия; сделаны — запись завершена, не сохранена. */
   async repeat({ stream, student, polis }: BegunAct): Promise<StepsOutcome> {
-    const steps = polis.of(student);
-    const outcome = await new StreamPolisSteps(this.call).perform(
-      steps,
-      this.port.caller,
-    );
+    const outcome = await this.polis.perform(polis.of(student));
     if (outcome.kind === 'done') this.finish({ stream, student });
     return outcome;
   }
@@ -149,7 +122,7 @@ export class StudentPolisAct {
       this.port.deps.polis.id,
       stream.uuid,
     );
-    const res = await this.call(GetParticipantsUcDef, { polisId });
+    const res = await this.polis.call(GetParticipantsUcDef, { polisId });
     if (!res.ok) return res;
     return ok(polis.isRecorded(student, res.value.participants));
   }
@@ -159,51 +132,19 @@ export class StudentPolisAct {
     new StudentFinishDcs(stream, student).finish();
   }
 
-  /** polis отказал — действия не было. */
-  async cancel(student: StudentAr): Promise<Result<unknown, CoreError>> {
+  /** Причина отказа словами — нажавшему, который ответа не видел. */
+  reason(error: DomainError): string {
+    return this.polis.reason(error);
+  }
+
+  /** polis отказал — действия не было; `told` — сообщить об этом нажавшему. */
+  async cancel(
+    student: StudentAr,
+    told?: { streamTitle: string; reason: string },
+  ): Promise<Result<unknown, CoreError>> {
     const uow = this.port.createUow();
-    student.cancelBegun(this.now());
+    student.cancelBegun(this.polis.now(), told);
     uow.register(student, this.port.deps.students);
     return uow.commit();
-  }
-
-  /** Как `this.call` операции: от её имени, с её следом и человеком. */
-  private readonly call: CallPolis = (def, input, by = this.port.caller) => {
-    const { op, deps, trace } = this.port;
-    const caller = new SystemCaller(op.ref, by.person());
-    return deps.facades.call(def, input, caller, trace);
-  };
-
-  private now(): Timestamp {
-    return this.port.deps.app.clock();
-  }
-
-  private unopened(error: DomainError, stream: StreamAr): CoreError {
-    if (error.code !== CoreErrors.SERVICE_UNAVAILABLE.code) {
-      const isAbsent = error.code === PolisErrors.NOT_FOUND.code;
-      this.port.deps.app.logger.warn(
-        this.port.op.ref.name,
-        isAbsent
-          ? 'Потока ещё нет в polis: действие со студентом отложено'
-          : `polis не отдал поток: ${error.code}`,
-        { streamId: stream.uuid },
-      );
-    }
-    return CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
-  }
-
-  /** Отказ, которого школа не ждала, — её ошибка: человеку она не объяснит. */
-  private shown(
-    { step, error }: Exclude<StepsOutcome, { kind: 'done' }>,
-    student: StudentAr,
-  ): StudentPolisError {
-    // Код — из объявленных отказов или базовых: ровно `StudentPolisError`
-    if (SHOWN.has(error.code)) return error as StudentPolisError;
-    this.port.deps.app.logger.error(
-      this.port.op.ref.name,
-      `polis отказал действию студента: ${step} — ${error.code}`,
-      { studentId: student.uuid, error },
-    );
-    return CoreErrors.SERVER_INTERNAL.make();
   }
 }

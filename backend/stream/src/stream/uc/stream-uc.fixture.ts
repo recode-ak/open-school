@@ -1,6 +1,7 @@
 import {
   CourseModuleDef,
   GetModuleSnapshotUcDef,
+  GetModuleTitleUcDef,
 } from '@o-scl/domain/course/contract';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import { StreamAr, type StreamState } from '@o-scl/domain/stream';
@@ -14,6 +15,7 @@ import { GroupParticipantRepoFake } from '../../group-participant/group-particip
 import { GroupReviewRepoFake } from '../../group-review/group-review.repo.fake';
 import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
+import { PolisStub } from '../../polis/polis-stub.fixture';
 import type { StreamUser } from '../../stream.module';
 import { StreamNumeratorRepoFake } from '../../stream-numerator/stream-numerator.repo.fake';
 import { StudentRepoFake } from '../../student/student.repo.fake';
@@ -110,20 +112,24 @@ export function serveByStream(repo: StudentRepoFake, ...ids: string[]) {
 /** Что последним спросили у репозитория при выборках (ответ задаёт тест). */
 export type Answered = { filter?: unknown };
 
-/** Стенд UC: часы, шина, фейки, фасад курсов (ответ — `contentSnapshot`). */
+/**
+ * Стенд UC: часы, шина, фейки, фасад курсов (ответ — `contentSnapshot`) и
+ * заглушка polis: ментор — организатор, любое действие принято.
+ */
 export function makeEnv(moduleSnapshot = contentSnapshot) {
   const ctx = testAppContext({ at: T0 });
   const streams = new StreamRepoFake();
   const students = new StudentRepoFake();
   const numerators = new StreamNumeratorRepoFake();
   students.findByStream = async () => [];
-  const course = new StubFacade(CourseModuleDef).answer(
-    GetModuleSnapshotUcDef,
-    () => ok(moduleSnapshot),
-  );
+  const course = new StubFacade(CourseModuleDef)
+    .answer(GetModuleSnapshotUcDef, () => ok(moduleSnapshot))
+    .answer(GetModuleTitleUcDef, () => ok({ title: 'JS' }));
+  const polis = new PolisStub();
+  polis.organizers = [MENTOR_ID];
   const deps = {
     app: ctx.app,
-    facades: new ModuleFacades([course]),
+    facades: new ModuleFacades([course, polis.facade, polis.projects]),
     polis: { id: SCHOOL_POLIS, namePrefix: 'u7-school' },
     streams,
     students,
@@ -159,6 +165,7 @@ export function makeEnv(moduleSnapshot = contentSnapshot) {
     students,
     numerators,
     course,
+    polis,
     deps,
     asked,
     answerWith,

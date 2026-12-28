@@ -68,14 +68,13 @@ export type StreamPolisStep =
  * Действие с потоком в polis. Записан решающий шаг — действие состоялось: шаги
  * после него досылают, а не отменяют.
  */
-export type StreamPolisAct = {
+export type StreamPolisPlan = {
   readonly steps: readonly StreamPolisStep[];
   readonly decisive: StreamPolisStep['name'];
 };
 
 /**
- * Расхождение, которое сверка сама не закрывает:
- * - `no_number`, `same_number` — у потока нет номера или он повторён;
+ * Расхождение прошлого потока с polis, которого шаги не закрывают:
  * - `past_stream`, `past_period`, `past_outcome` — случилось до того, как школа
  *   стала помнить периоды и авторов: пишет команда переноса;
  * - `foreign_participant`, `foreign_period`, `foreign_outcome` — есть в polis,
@@ -87,8 +86,6 @@ export type StreamPolisAct = {
  */
 export type StreamPolisGap = {
   readonly kind:
-    | 'no_number'
-    | 'same_number'
     | 'past_stream'
     | 'past_period'
     | 'past_outcome'

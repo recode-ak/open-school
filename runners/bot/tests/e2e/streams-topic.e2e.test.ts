@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
+import { STREAM_EXAMPLES_FILE } from '@o-scl/assembly/testing';
 import {
   AnnounceTopicRemovalsJobDef,
   CompleteStreamUcDef,
@@ -245,7 +246,7 @@ describe('E2E: тема потока в группе студентов', () => 
   const streamRows = async () =>
     JSON.parse(
       await readFile(
-        join(world.core.app.fixtures.dbDir, 'streams', 'streams.json'),
+        join(world.core.app.fixtures.dbDir, STREAM_EXAMPLES_FILE),
         'utf8',
       ),
     ) as Array<{

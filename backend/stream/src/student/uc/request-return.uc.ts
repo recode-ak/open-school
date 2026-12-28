@@ -55,16 +55,16 @@ export class RequestReturnUc extends UseCaseFromDef<
 
   protected async execute(
     { streamId }: Input,
-    { student }: Loaded,
+    { student, stream }: Loaded,
     uow: UnitOfWork,
   ) {
     const own = await this.resolve.students.findByUser(student.view().userId);
     if (new OwnStudentDqs(own).inStream(streamId)?.uuid !== student.uuid) {
       return StudentErrors.NOT_FOUND.err();
     }
-    return new StreamGate(this.resolve).enter(streamId, uow, (stream) => {
+    return new StreamGate(this.resolve).enter(stream, uow, (now) => {
       const running = StudentRules.rules.streamRunningForReturn.check({
-        stream,
+        stream: now,
       });
       if (!running.ok) return running;
       const requested = student.requestReturn(this.now());

@@ -2,6 +2,7 @@ import {
   CourseModuleDef,
   GetModulePrerequisiteUcDef,
   GetModuleSnapshotUcDef,
+  GetModuleTitleUcDef,
   type ModulePrerequisite,
 } from '@o-scl/domain/course/contract';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
@@ -52,6 +53,7 @@ export {
   otherMentor,
   REQ,
   SCHOOL,
+  SCHOOL_POLIS,
   STEP_1,
   STEP_2,
   STREAM,
@@ -143,13 +145,14 @@ export function makeEnv(at = T0) {
         ? (ok({ admitted: true }) as Prerequisite)
         : stand.prerequisite,
     )
-    .answer(GetModuleSnapshotUcDef, () => ok(contentSnapshot));
+    .answer(GetModuleSnapshotUcDef, () => ok(contentSnapshot))
+    .answer(GetModuleTitleUcDef, () => ok({ title: 'JS' }));
   const attempts = new EnrollmentAttemptRepoFake();
   const participants = new GroupParticipantRepoFake();
   const groupReviews = new GroupReviewRepoFake();
   const deps = {
     app: ctx.app,
-    facades: new ModuleFacades([course, polis.facade]),
+    facades: new ModuleFacades([course, polis.facade, polis.projects]),
     streams,
     students,
     attempts,

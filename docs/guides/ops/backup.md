@@ -17,7 +17,7 @@ data/backup/
     meta.txt           # совместимость со старыми deploy/rollback-инструкциями
     users/users.json
     members/members.json
-    streams/streams.json
+    streams/stream-records.json
     ...
   2026-10-01T183000Z-before-deploy/
     ...

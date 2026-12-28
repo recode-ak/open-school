@@ -10,7 +10,7 @@
 
 - → Отказывает ошибкой: [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
-- ← Вызывает UC: [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
+- ← Вызывает UC: [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps)
 
 ## Свойства
 

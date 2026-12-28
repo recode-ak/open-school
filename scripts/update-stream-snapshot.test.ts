@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { STREAM_EXAMPLES_FILE } from '@o-scl/assembly/testing';
 import { seedWorldFixtures } from '../runners/bot/tests/worlds';
 import { NUR_UUID } from './_app';
 import { run, type SyncIo } from './update-stream-snapshot';
@@ -110,17 +111,18 @@ describe('update-stream-snapshot', () => {
     expect(await Bun.file(streamsFile()).text()).toBe(before);
   });
 
-  it('применение y: код 0, поток обновлён; повтор — контент не изменился', async () => {
+  // Без адреса polis скрипт работает на примерах: прежний файл не пишется, и
+  // следующий запуск начинает с него же.
+  it('применение y: код 0, поток обновлён, прежний файл не тронут', async () => {
     await renameLesson('Переименованный урок');
     const before = await Bun.file(streamsFile()).text();
 
     const applied = fakeIo(['y']);
     expect(await run([STREAM_ID], dir, applied.io)).toBe(0);
     expect(applied.out.join('\n')).toContain('Готово');
-    expect(await Bun.file(streamsFile()).text()).not.toBe(before);
-
-    const again = fakeIo();
-    expect(await run([STREAM_ID], dir, again.io)).toBe(0);
-    expect(again.out.join('\n')).toContain('Контент не изменился');
+    expect(await Bun.file(streamsFile()).text()).toBe(before);
+    expect(await Bun.file(join(dir, STREAM_EXAMPLES_FILE)).text()).toContain(
+      'Переименованный урок',
+    );
   });
 });

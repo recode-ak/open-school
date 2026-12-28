@@ -12,7 +12,7 @@
 - → Публикует: [Вошёл организатор родителя](events.md#polis/entered) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Уже организатор](errors.md#polis/POLIS_ORGANIZER_ALREADY) (внешний модуль), [Полис ведёт другое приложение](errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Полис стоит сам](errors.md#polis/POLIS_PARENT_ABSENT) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
-- ← Вызывает UC: [Принять заявку в поток](../stream/approveEnrollmentRequest.md), [Указать исход студента](../stream/completeStudent.md), [Выйти из потока](../stream/dropStudent.md), [Записаться на поток](../stream/enrollStudent.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Мониторинг бездействующих студентов](../stream/index.md#inactivitySweep), [Вернуть студента в поток](../stream/reinstateStudent.md), [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
+- ← Вызывает UC: [Запустить поток](../stream/activateStream.md), [Принять заявку в поток](../stream/approveEnrollmentRequest.md), [Завершить поток](../stream/completeStream.md), [Указать исход студента](../stream/completeStudent.md), [Выйти из потока](../stream/dropStudent.md), [Записаться на поток](../stream/enrollStudent.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Мониторинг бездействующих студентов](../stream/index.md#inactivitySweep), [Вернуть студента в поток](../stream/reinstateStudent.md)
 
 ## Свойства
 

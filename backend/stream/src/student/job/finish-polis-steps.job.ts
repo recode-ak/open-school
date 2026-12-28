@@ -4,7 +4,7 @@ import {
   type StreamModuleDef,
   type StudentAr,
 } from '@o-scl/domain/stream';
-import { CoreErrors, type DomainError, serializeError } from 'dmg-core';
+import { serializeError } from 'dmg-core';
 import {
   JobFromDef,
   type JobReport,
@@ -12,176 +12,187 @@ import {
   ServiceUnavailable,
   type Trace,
 } from 'dmg-core/app';
-import { StudentPolisAct } from '../../polis/student-polis-act';
+import type { RetryOutcome } from '../../polis/retry-log';
+import { StreamPolisRetry } from '../../polis/stream-polis-retry';
+import { StudentPolisRetry } from '../../polis/student-polis-retry';
 import type { StreamDeps } from '../../stream.module';
 import { AttemptQueue } from './attempt-queue';
 
 /**
- * Сколько ждать после последнего вызова polis: шагов у действия до двух, каждого
+ * Сколько ждать после последнего вызова polis: шагов у действия до трёх, каждого
  * ждут 5 секунд, а в очереди polis он стоит до 10. Повтор раньше встретил бы
  * первый вызов — или саму операцию.
  */
 const WAIT_MS = 20_000;
 
-/** Что с начатым: доведено до ответа, осталось ждать, чужими руками сделано. */
-type Outcome = 'settled' | 'waits' | 'silent' | 'skipped';
-
-/** Начатые записи потока; не прочитались — `silent`, если polis лежит. */
-type Begun = readonly StudentAr[] | 'silent' | 'unread';
-
-/** Отказы шага, которые ничего не решили: повтор ещё может пройти. */
-const UNSETTLED: ReadonlySet<string> = new Set([
-  CoreErrors.SERVICE_UNAVAILABLE.code,
-  CoreErrors.VERSION_CONFLICT.code,
-]);
-
-const isUnavailable = ({ code }: DomainError) =>
-  code === CoreErrors.SERVICE_UNAVAILABLE.code;
+/** Счёт прогона; `isSilent` — polis лежит: дальше идти незачем. */
+type Tally = { processed: number; failed: number; isSilent: boolean };
 
 /**
  * Разбор действий, на которые polis не ответил: повторяет их теми же id,
  * моментом и от того же человека. Прогон кончает только «недоступен»:
  * остальным polis тоже не ответит, а задания школы ждут друг друга. Тем же
  * кодом приходит и сбой polis на одной записи, поэтому каждый прогон начинает
- * с тех, кого дольше не пробовал: одна запись или поток остальных не держат.
+ * с тех, кого дольше не пробовал, а потоки и студенты, замолчав, уступают друг
+ * другу очередь: одна запись или поток остальных не держат.
  *
  * @see ./finish-polis-steps.job.test.ts
+ * @see ./finish-polis-steps.streams.test.ts
  */
 export class FinishPolisStepsJob extends JobFromDef<
   typeof FinishPolisStepsJobDef,
   StreamDeps
 > {
-  private readonly queue = new AttemptQueue();
+  private readonly streams = new AttemptQueue();
+  private readonly students = new AttemptQueue();
+  /** Прошлый прогон кончился на потоках: в этом они идут вторыми. */
+  private isHeldByStreams = false;
 
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
     super(FinishPolisStepsJobDef, deps, module);
   }
 
   protected async run({ trace }: JobRun): Promise<JobReport> {
-    const { streams, students } = this.resolve;
-    const at = this.now();
-    const due = (await students.marks()).filter(
-      ({ calledAt = at }) => at - calledAt >= WAIT_MS,
-    );
-    const ids = new Set(due.map((it) => it.uuid));
-    const found = await streams.findByIds([
-      ...new Set(due.map((it) => it.streamId)),
-    ]);
-
-    let processed = 0;
-    let failed = 0;
-    for (const stream of this.queue.sorted(found)) {
-      this.queue.note(stream);
-      const begun = await this.begun(stream);
-      if (begun === 'silent') return { processed, failed: failed + 1 };
-      if (begun === 'unread') {
-        failed++;
-        continue;
-      }
-      const mine = begun.filter((it) => ids.has(it.uuid));
-      for (const student of this.queue.sorted(mine)) {
-        this.queue.note(student);
-        const outcome = await this.finish(stream, student, trace);
-        if (outcome === 'silent') return { processed, failed: failed + 1 };
-        if (outcome === 'settled') processed++;
-        if (outcome === 'waits') failed++;
-      }
+    const tally: Tally = { processed: 0, failed: 0, isSilent: false };
+    const wereHeld = this.isHeldByStreams;
+    // Замолчат студенты — вторыми в следующем прогоне идут уже они
+    this.isHeldByStreams = false;
+    if (wereHeld) await this.finishStudents(tally, trace);
+    if (!tally.isSilent) {
+      await this.finishStreams(tally, trace);
+      this.isHeldByStreams = tally.isSilent;
     }
+    if (!wereHeld && !tally.isSilent) await this.finishStudents(tally, trace);
+    const { processed, failed } = tally;
     return { processed, failed };
   }
 
-  private async begun({ uuid: streamId }: StreamAr): Promise<Begun> {
+  private async finishStreams(tally: Tally, trace: Trace): Promise<void> {
+    const { streams } = this.resolve;
+    const ids = this.due(await streams.marks());
+    if (ids.size === 0) return;
+    const begun = await this.read(tally, () => streams.findBegun(), {});
+    const retry = new StreamPolisRetry(this.port(trace));
+    const mine = begun.filter(({ uuid }) => ids.has(uuid));
+    for (const stream of this.streams.sorted(mine)) {
+      this.streams.note(stream);
+      const meta = { streamId: stream.uuid };
+      await this.finish(tally, () => retry.retry(stream), meta);
+      if (tally.isSilent) return;
+    }
+  }
+
+  private async finishStudents(tally: Tally, trace: Trace): Promise<void> {
+    const { streams, students } = this.resolve;
+    const marks = await students.marks();
+    const ids = this.due(marks);
+    if (ids.size === 0) return;
+    const due = marks.filter(({ uuid }) => ids.has(uuid));
+    const streamIds = [...new Set(due.map((it) => it.streamId))];
+    const found = await this.read(
+      tally,
+      () => streams.findByIds(streamIds),
+      {},
+    );
+    for (const stream of this.streams.sorted(found)) {
+      this.streams.note(stream);
+      await this.finishStudentsOf(stream, ids, tally, trace);
+      if (tally.isSilent) return;
+    }
+  }
+
+  private async finishStudentsOf(
+    stream: StreamAr,
+    ids: ReadonlySet<string>,
+    tally: Tally,
+    trace: Trace,
+  ): Promise<void> {
+    const { uuid: streamId } = stream;
+    const begun = await this.read<StudentAr>(
+      tally,
+      () => this.resolve.students.findBegun(streamId),
+      { streamId },
+    );
+    const retry = new StudentPolisRetry(this.port(trace));
+    const mine = begun.filter((it) => ids.has(it.uuid));
+    for (const student of this.students.sorted(mine)) {
+      this.students.note(student);
+      const meta = { studentId: student.uuid };
+      await this.finish(tally, () => retry.retry(stream, student), meta);
+      if (tally.isSilent) return;
+    }
+  }
+
+  /** Кого пора повторить: последний вызов polis был достаточно давно. */
+  private due(
+    marks: readonly { uuid: string; calledAt?: number | undefined }[],
+  ): ReadonlySet<string> {
+    const at = this.now();
+    const due = marks.filter(({ calledAt = at }) => at - calledAt >= WAIT_MS);
+    return new Set(due.map(({ uuid }) => uuid));
+  }
+
+  /** Начатое; не прочиталось — пусто и отмечено в счёте. */
+  private async read<T>(
+    tally: Tally,
+    find: () => Promise<readonly T[]>,
+    meta: Record<string, string>,
+  ): Promise<readonly T[]> {
     try {
-      return await this.resolve.students.findBegun(streamId);
+      return await find();
     } catch (error) {
-      if (error instanceof ServiceUnavailable) return 'silent';
-      this.resolve.app.logger.error(
-        this.def.name,
-        'Начатые записи потока не прочитались',
-        { streamId, error: serializeError(error) },
-      );
-      return 'unread';
+      tally.failed++;
+      tally.isSilent = error instanceof ServiceUnavailable;
+      if (!tally.isSilent) {
+        this.fail('Начатые действия не прочитались', meta, error);
+      }
+      return [];
     }
   }
 
   private async finish(
-    stream: StreamAr,
-    student: StudentAr,
-    trace: Trace,
-  ): Promise<Outcome> {
+    tally: Tally,
+    retry: () => Promise<RetryOutcome>,
+    meta: Record<string, string>,
+  ): Promise<void> {
+    const outcome = await this.attempt(retry, meta);
+    if (outcome === 'settled') tally.processed++;
+    if (outcome === 'waits' || outcome === 'silent') tally.failed++;
+    tally.isSilent = outcome === 'silent';
+  }
+
+  /** Исключение одной записи прогон не роняет. */
+  private async attempt(
+    retry: () => Promise<RetryOutcome>,
+    meta: Record<string, string>,
+  ): Promise<RetryOutcome> {
     try {
-      return await this.repeat(stream, student, trace);
+      return await retry();
     } catch (error) {
-      this.resolve.app.logger.error(
-        this.def.name,
-        'Начатое действие студента не доведено',
-        { studentId: student.uuid, error: serializeError(error) },
-      );
+      if (error instanceof ServiceUnavailable) return 'silent';
+      this.fail('Начатое действие не доведено', meta, error);
       return 'waits';
     }
   }
 
-  private async repeat(
-    stream: StreamAr,
-    student: StudentAr,
-    trace: Trace,
-  ): Promise<Outcome> {
-    const { students } = this.resolve;
-    const act = new StudentPolisAct({
+  private fail(
+    text: string,
+    meta: Record<string, string>,
+    error: unknown,
+  ): void {
+    this.resolve.app.logger.error(this.def.name, text, {
+      ...meta,
+      error: serializeError(error),
+    });
+  }
+
+  private port(trace: Trace) {
+    return {
       op: this,
       deps: this.resolve,
       caller: this.caller,
       trace,
       createUow: () => this.createUow(trace),
-    });
-    const polis = await act.read(stream);
-    if (!polis.ok) return this.unclear(student, 'getPolis', polis.error);
-    // Время вызова — до вызова; конфликт версий — действие довели без нас
-    student.noteCall(this.now());
-    const noted = this.createUow(trace);
-    noted.register(student, students);
-    if (!(await noted.commit()).ok) return 'skipped';
-
-    const steps = { stream, student, polis: polis.value };
-    const outcome = await act.repeat(steps);
-    if (outcome.kind === 'silent') {
-      return this.unclear(student, outcome.step, outcome.error);
-    }
-    if (outcome.kind === 'refused') {
-      const { step, error } = outcome;
-      this.report(student, step, error);
-      if (UNSETTLED.has(error.code)) return 'waits';
-      // Отказ — этому вызову: первый мог пройти
-      const recorded = await act.isRecorded(steps);
-      if (!recorded.ok) {
-        return this.unclear(student, 'getParticipants', recorded.error);
-      }
-      if (!recorded.value) {
-        return (await act.cancel(student)).ok ? 'settled' : 'skipped';
-      }
-      act.finish(steps);
-    }
-    const uow = this.createUow(trace);
-    uow.register(student, students);
-    return (await uow.commit()).ok ? 'settled' : 'skipped';
-  }
-
-  /** Записалось ли действие, неизвестно: ждать, а polis лежит — всем. */
-  private unclear(
-    student: StudentAr,
-    step: string,
-    error: DomainError,
-  ): Outcome {
-    if (isUnavailable(error)) return 'silent';
-    this.report(student, step, error);
-    return 'waits';
-  }
-
-  private report(student: StudentAr, step: string, error: DomainError): void {
-    this.resolve.app.logger.warn(
-      this.def.name,
-      `polis отказал начатому действию студента: ${step} — ${error.code}`,
-      { studentId: student.uuid, step, code: error.code, error },
-    );
+    };
   }
 }

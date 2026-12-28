@@ -5,10 +5,12 @@ import { CoreErrors } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
 import {
+  BEGUN,
   contentSnapshot,
   DAY,
   done,
   issued,
+  MENTOR_ID,
   makeEnv,
   OTHER_STREAM,
   STEP_1,
@@ -99,6 +101,15 @@ describe('InactivitySweepJob — только записи «учится» в �
       expect(env.students.saved).toEqual([]);
     },
   );
+
+  it('завершение потока ждёт polis — его записи обход не трогает', async () => {
+    const begun = { ...BEGUN, action: 'complete', by: MENTOR_ID } as const;
+    env.seedStreams(streamOf('active', { begun }));
+    env.seedStudents(studentState('active'));
+
+    expect(await sweepAt(30)).toEqual({ processed: 0, failed: 0 });
+    expect(env.students.saved).toEqual([]);
+  });
 
   it('поток записи не найден — простой не идёт', async () => {
     env.seedStudents(studentState('active'));

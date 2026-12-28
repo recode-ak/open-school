@@ -56,36 +56,23 @@ describe('ActivateStreamUc — запуск студентов (StreamLaunchDcs,
       [STEP_1, 'issued'],
     ]);
     expect(student.currentStepId).toBe(STEP_1);
-    expect(env.streams.saved).toHaveLength(1);
     expect(env.students.saved).toHaveLength(1);
   });
 
-  // Без базы записи ложатся по одной: поток последним, иначе повтор отказал бы
-  // «набор закрыт», а незапущенные остались бы без первого шага
-  it('сбой записи второго студента: поток ещё в наборе, повтор запускает всех', async () => {
+  // Без базы записи ложатся по одной: поток последним, иначе «начато» было бы
+  // снято, а незапущенные остались бы без первого шага. Остальных допишет
+  // разбор — `finish-polis-steps.job.test.ts`.
+  it('сбой записи второго студента: поток ещё в наборе и начат', async () => {
     const second = studentState('enrolled', { uuid: S2, userId: U2 });
     env.seedStudents(studentState('enrolled'), second);
     env.students.failOn(S2);
 
     expect((await run()).ok).toBe(false);
     expect(env.students.saved.map(({ uuid }) => uuid)).toEqual([STUDENT]);
-    expect(env.streams.saved).toEqual([]);
-
-    // Диск ожил: новый мир с тем, что записалось
-    const launched = env.students.restoredOrThrow(STUDENT).snapshot();
-    env = makeEnv();
-    env.seedStreams(streamOf('enrollment'));
-    env.seedStudents(launched, second);
-    expectOk(await run());
-
-    expect(env.streams.restoredOrThrow(STREAM).view().status).toBe('active');
-    for (const uuid of [STUDENT, S2]) {
-      const student = env.students.restoredOrThrow(uuid).view();
-      expect([student.status, student.currentStepId]).toEqual([
-        'active',
-        STEP_1,
-      ]);
-    }
+    expect(env.streams.restoredOrThrow(STREAM).snapshot()).toMatchObject({
+      status: 'enrollment',
+      begun: { action: 'activate' },
+    });
   });
 
   // Одна ветка DCS «первого шага нет» (`stream-launch.dcs.test.ts`);

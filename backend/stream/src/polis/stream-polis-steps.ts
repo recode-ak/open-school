@@ -1,12 +1,20 @@
 import {
   AddParticipantUcDef,
+  CloseEnrollmentUcDef,
   EndParticipationUcDef,
   EnterPolisUcDef,
+  FoundPolisUcDef,
   JoinPolisUcDef,
   LeaveParticipationUcDef,
+  OpenEnrollmentUcDef,
   PolisErrors,
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
+import {
+  CompleteProjectUcDef,
+  CreateProjectUcDef,
+  ProjectErrors,
+} from '@o-scl/domain/projects/contract';
 import type { StreamPolisStep } from '@o-scl/domain/stream';
 import {
   type Caller,
@@ -18,10 +26,15 @@ import {
 import type { CallPolis, StepsOutcome } from './stream-polis-steps.types';
 
 /**
- * Отказ, который на повтор шага значит «уже сделано»: id периода и человек —
- * те же, что в первый раз.
+ * Отказ, который на повтор шага значит «уже сделано»: id полиса, проекта,
+ * периода и человек — те же, что в первый раз.
  */
-const ALREADY: Partial<Record<StreamPolisStep['name'], string>> = {
+const ALREADY: Record<StreamPolisStep['name'], string> = {
+  foundPolis: PolisErrors.ID_TAKEN.code,
+  createProject: ProjectErrors.ID_TAKEN.code,
+  openEnrollment: PolisErrors.ENROLLMENT_OPEN.code,
+  closeEnrollment: PolisErrors.ENROLLMENT_CLOSED.code,
+  completeProject: ProjectErrors.CLOSED.code,
   enterPolis: PolisErrors.ORGANIZER_ALREADY.code,
   joinPolis: PolisErrors.PERIOD_ID_TAKEN.code,
   addParticipant: PolisErrors.PERIOD_ID_TAKEN.code,
@@ -31,7 +44,7 @@ const ALREADY: Partial<Record<StreamPolisStep['name'], string>> = {
 };
 
 /**
- * Выполняет шаги участия и исхода в polis по порядку и говорит, чем кончилось.
+ * Выполняет шаги действия в polis по порядку и говорит, чем кончилось.
  * Что с этим делать, решает вызвавший: операция или разбор.
  *
  * @see ./stream-polis-steps.test.ts
@@ -39,20 +52,41 @@ const ALREADY: Partial<Record<StreamPolisStep['name'], string>> = {
 export class StreamPolisSteps {
   constructor(private readonly call: CallPolis) {}
 
-  /** `app` — от чьего имени шаг без человека. */
+  /**
+   * `app` — от чьего имени шаг без человека. `decisive` — шаг, с которым
+   * действие состоялось; по умолчанию — последний.
+   */
   async perform(
     steps: readonly StreamPolisStep[],
     app: Caller,
+    decisive = steps.at(-1)?.name,
   ): Promise<StepsOutcome> {
+    let isDecided = false;
     for (const step of steps) {
       const { name: at } = step;
       const res = await this.step(step, app);
-      if (res.ok || res.error.code === ALREADY[at]) continue;
+      if (res.ok || StreamPolisSteps.isAlready(at, res.error)) {
+        isDecided ||= at === decisive;
+        continue;
+      }
       const { error } = res;
       const kind = StreamPolisSteps.isSilent(error) ? 'silent' : 'refused';
-      return { kind, step: at, error };
+      return { kind, step: at, isDecided, error };
     }
     return { kind: 'done' };
+  }
+
+  private static isAlready(
+    step: StreamPolisStep['name'],
+    { code, payload }: DomainError,
+  ): boolean {
+    if (code !== ALREADY[step]) return false;
+    // Закрыт и остановленный проект, но он не завершён
+    const { CLOSED } = ProjectErrors;
+    return (
+      code !== CLOSED.code ||
+      CLOSED.restore(payload)?.payload.state === 'completed'
+    );
   }
 
   /**
@@ -86,9 +120,16 @@ export class StreamPolisSteps {
         return this.call(EndParticipationUcDef, step.input, caller);
       case 'setOutcome':
         return this.call(SetOutcomeUcDef, step.input, caller);
-      default:
-        // Недостижимо: действие студента шагов потока не даёт (`StudentPolisSteps`)
-        throw new Error(`Шаг ${step.name} — не действие студента`);
+      case 'foundPolis':
+        return this.call(FoundPolisUcDef, step.input, caller);
+      case 'createProject':
+        return this.call(CreateProjectUcDef, step.input, caller);
+      case 'openEnrollment':
+        return this.call(OpenEnrollmentUcDef, step.input, caller);
+      case 'closeEnrollment':
+        return this.call(CloseEnrollmentUcDef, step.input, caller);
+      case 'completeProject':
+        return this.call(CompleteProjectUcDef, step.input, caller);
     }
   }
 }

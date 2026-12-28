@@ -36,6 +36,7 @@ export const CompleteStepUcDef = UseCaseDef.define({
   output: CompletionResultVo,
   errors: [
     StudentErrors.POLIS_PENDING,
+    StreamErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.STEP_NOT_IN_STREAM,

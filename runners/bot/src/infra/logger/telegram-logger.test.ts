@@ -36,12 +36,12 @@ describe('TelegramLogger.forAdmins', () => {
   );
 
   test.each(['polis.getPolis', 'projects.createProject'])(
-    '%s: каждый вызов молчащего polis — не администраторам в личку: о долгом молчании говорит сверка потоков',
+    '%s: каждый вызов молчащего polis — не администраторам в личку; сбой задания — им',
     (source) => {
       const { logger, sent } = loggerOf();
       logger.warn(source, 'Сервис недоступен: нет ответа');
       expect(sent).toEqual([]);
-      logger.error('syncStreamPolises', 'polis не отвечает уже 30 мин');
+      logger.error('finishPolisSteps', 'Начатое действие не доведено');
       expect(sent).toHaveLength(2);
     },
   );

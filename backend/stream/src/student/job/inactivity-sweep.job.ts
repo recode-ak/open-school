@@ -43,10 +43,13 @@ export class InactivitySweepJob extends JobFromDef<
         stream,
       ]),
     );
-    // Начатую ждёт polis: её простой решится, когда действие доведут
-    const free = studying.filter((it) => it.begun() === undefined);
+    const streamOf = (it: StudentAr) => streams.get(it.view().streamId);
+    // Начатых ждёт polis: простой решится, когда действие доведут
+    const free = studying.filter(
+      (it) => it.begun() === undefined && streamOf(it)?.begun() === undefined,
+    );
     return job.forEach(free, (student, uow) =>
-      this.notice(student, streams.get(student.view().streamId), uow, job),
+      this.notice(student, streamOf(student), uow, job),
     );
   }
 

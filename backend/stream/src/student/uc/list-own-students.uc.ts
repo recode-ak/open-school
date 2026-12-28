@@ -38,18 +38,20 @@ export class ListOwnStudentsUc extends UseCaseFromDef<
       this.subject(caller).uuid,
     );
     const own = new OwnStudentDqs(students).ordered();
-    const items = await Promise.all(
-      own.map(async (student) => {
-        const view = student.viewAt(this.now());
-        const stream = await this.resolve.streams.findById(view.streamId);
-        const returnAskedAt = student.pendingReturnAt();
-        return {
-          student: view,
-          stream: stream?.view(),
-          ...(returnAskedAt === undefined ? {} : { returnAskedAt }),
-        };
-      }),
+    // Одним обращением: каждое чтение потока — вызов polis
+    const found = await this.resolve.streams.findByIds(
+      own.map((student) => student.view().streamId),
     );
+    const streams = new Map(found.map((stream) => [stream.uuid, stream]));
+    const items = own.map((student) => {
+      const view = student.viewAt(this.now());
+      const returnAskedAt = student.pendingReturnAt();
+      return {
+        student: view,
+        stream: streams.get(view.streamId)?.view(),
+        ...(returnAskedAt === undefined ? {} : { returnAskedAt }),
+      };
+    });
     return ok(items);
   }
 }

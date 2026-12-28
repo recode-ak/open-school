@@ -1,4 +1,10 @@
-import { StreamAr, StreamArDef, type StreamState } from '@o-scl/domain/stream';
+import {
+  StreamAr,
+  StreamArDef,
+  type StreamMark,
+  StreamRecord,
+  type StreamState,
+} from '@o-scl/domain/stream';
 import type { Timestamp } from 'dmg-core';
 import {
   JsonFile,
@@ -35,38 +41,40 @@ export class StreamJsonRepo
   }
 
   async findById(uuid: string): Promise<StreamAr | undefined> {
-    const row = (await this.rows()).find((r) => r.uuid === uuid);
-    return row && StreamAr.restore(row);
+    return (await this.select((r) => r.uuid === uuid))[0];
   }
 
   async findByIds(ids: readonly string[]): Promise<StreamAr[]> {
     const wanted = new Set(ids);
-    return (await this.rows())
-      .filter((r) => wanted.has(r.uuid))
-      .map((r) => StreamAr.restore(r));
+    return this.select((r) => wanted.has(r.uuid));
   }
 
   async findAll(filter: StreamFilter = {}): Promise<StreamAr[]> {
-    return (await this.rows())
-      .filter(
-        (r) =>
-          (!filter.status || r.status === filter.status) &&
-          (!filter.mentorId || r.mentorId === filter.mentorId) &&
-          (!filter.schoolId || r.schoolId === filter.schoolId),
-      )
-      .map(StreamAr.restore);
+    return this.select(
+      (r) =>
+        (!filter.status || r.status === filter.status) &&
+        (!filter.mentorId || r.mentorId === filter.mentorId) &&
+        (!filter.schoolId || r.schoolId === filter.schoolId),
+    );
   }
 
   async findTopicsDue(at: Timestamp): Promise<StreamAr[]> {
-    return (await this.rows())
-      .map(StreamAr.restore)
-      .filter((stream) => stream.isTopicDue(at));
+    const all = await this.select(() => true);
+    return all.filter((stream) => stream.isTopicDue(at));
   }
 
   async findTopicsToAnnounce(at: Timestamp): Promise<StreamAr[]> {
-    return (await this.rows())
-      .map(StreamAr.restore)
-      .filter((stream) => stream.isTopicAnnounceDue(at));
+    const all = await this.select(() => true);
+    return all.filter((stream) => stream.isTopicAnnounceDue(at));
+  }
+
+  async findBegun(): Promise<StreamAr[]> {
+    const all = (await this.rows()).map(StreamAr.restore);
+    return all.filter((stream) => stream.begun() !== undefined);
+  }
+
+  async marks(): Promise<StreamMark[]> {
+    return (await this.rows()).map(StreamRecord.mark);
   }
 
   exclusive<T>(task: () => Promise<T>): Promise<T> {
@@ -84,6 +92,13 @@ export class StreamJsonRepo
     if (at === -1) rows.push(snapshot);
     else rows[at] = snapshot;
     await this.file.write(rows);
+  }
+
+  private async select(
+    predicate: (row: StreamState) => boolean,
+  ): Promise<StreamAr[]> {
+    const found = (await this.rows()).filter(predicate).map(StreamAr.restore);
+    return found.filter((stream) => !stream.isUnconfirmed());
   }
 
   private async rows(): Promise<StreamState[]> {

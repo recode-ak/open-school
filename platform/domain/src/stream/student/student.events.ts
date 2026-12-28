@@ -1,6 +1,11 @@
 import { EventDef, F } from 'dmg-core';
 import * as v from 'valibot';
-import { AbandonDetailsVo, MODULE_OUTCOMES } from './student.state';
+import { cancelledFields } from '../shared/cancelled-fields';
+import {
+  AbandonDetailsVo,
+  BEGUN_ACTIONS,
+  MODULE_OUTCOMES,
+} from './student.state';
 import { SessionSummaryVo } from './student.types';
 
 /**
@@ -307,6 +312,16 @@ export const StudentEvents = EventDef.define('stream.student', {
       streamId: F.uuid('потока'),
       studentId: F.uuid('записи студента'),
       userId: F.uuid('пользователя'),
+    }),
+  },
+  actionCancelled: {
+    label: 'Действие с записью не состоялось',
+    description:
+      'polis сначала не ответил, а потом отказал: запись прежняя, новая не появилась. Повод сообщить нажавшему; отказ в ответ на само нажатие и действие приложения события не шлют.',
+    payload: v.object({
+      ...cancelledFields,
+      studentId: F.uuid('записи студента'),
+      action: F.picklist(BEGUN_ACTIONS, 'действия с записью'),
     }),
   },
   alumniRemoved: {

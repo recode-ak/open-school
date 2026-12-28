@@ -36,6 +36,7 @@ export const ReinstateStudentUcDef = UseCaseDef.define({
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
     StudentErrors.POLIS_PENDING,
+    StreamErrors.POLIS_PENDING,
     StudentErrors.POLIS_SILENT,
     ...STUDENT_POLIS_REFUSALS,
     StudentErrors.NOT_FOUND,

@@ -148,6 +148,19 @@ describe('StudentAr: «начато»', () => {
     expect(ar.isVoid()).toBe(false);
   });
 
+  it.each([...ACTIONS])('$name: сняли без нажавшего — событие ему', (it) => {
+    const ar = it.make();
+    expectOk(it.begin(ar));
+    const { action, by } = ar.begun() ?? {};
+    ar.cancelBegun(LATER, { streamTitle: 'JS', reason: 'Набор закрыт' });
+    const cancelled = {
+      name: 'stream.student.actionCancelled',
+      payload: { action, by, streamTitle: 'JS', reason: 'Набор закрыт' },
+    };
+    // Действие самого приложения никто не нажимал
+    expect(ar.pullEvents()).toMatchObject(by ? [cancelled] : []);
+  });
+
   it('помнит, кто и что начал; «перестал учиться» начинает само приложение', () => {
     const ar = studying();
     expectOk(ar.begin('drop', { by: USER }, AT));

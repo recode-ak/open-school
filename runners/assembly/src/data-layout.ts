@@ -48,6 +48,15 @@ export const DATA_FILES = {
 } as const satisfies Readonly<Record<string, string>>;
 
 /**
+ * Школьные половины потоков; кто ведёт и на каком этапе — в polis. Файл `stream`
+ * с потоками целиком остаётся нетронутым: по нему школу откатывают.
+ */
+export const STREAM_RECORDS_FILE = 'streams/stream-records.json';
+
+/** Половины потоков-примеров — как у студентов, см. `STUDENT_EXAMPLES_FILE`. */
+export const STREAM_EXAMPLES_FILE = 'streams/stream-examples.json';
+
+/**
  * Школьные половины записей студентов; участие и исход — в polis. Файл `student`
  * с записями целиком остаётся нетронутым: по нему школу откатывают.
  */

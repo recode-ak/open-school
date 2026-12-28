@@ -27,7 +27,6 @@ import type {
   SchoolPerson,
   SchoolWorld,
 } from '../helpers/open-school-world.types';
-import { syncStreams } from '../helpers/student-fate';
 
 // Запись на поток в беседе. Пути, которых нет ниже:
 // - гость: карточка → «📝 Записаться» → экран записи → «Записаться» → «Вы
@@ -235,7 +234,6 @@ describe('E2E: приглашение → запись', () => {
         testTrace(),
       ),
     );
-    await syncStreams(world.core.app);
     await world.settled();
     expect(wisher.lines().length).toBeGreaterThan(0);
     await wisher.press(INVITE_LINK);

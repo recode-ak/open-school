@@ -7,6 +7,8 @@ import {
   usersSource,
 } from '@o-scl/assembly';
 import {
+  STREAM_EXAMPLES_FILE,
+  STREAM_RECORDS_FILE,
   STUDENT_EXAMPLES_FILE,
   STUDENT_RECORDS_FILE,
 } from '@o-scl/assembly/testing';
@@ -60,7 +62,7 @@ export class OpenSchoolWorld {
       adminTelegramIds = [],
       dev,
       silent,
-      silentPolis = false,
+      silentPolis,
       model,
     } = options;
     const people = OpenSchoolWorld.persons(world);
@@ -79,13 +81,16 @@ export class OpenSchoolWorld {
     try {
       let logger = new WorldLogger();
       let devMode: DevMode | undefined;
+      let assemble: (openPolis?: ReturnType<typeof polisSource>) => TestApp;
+      let nodes = 0;
+      const closed = polisSource(CLOSED_PORT);
       const users =
         silent &&
         (await OpenSchoolWorld.silentService(
           fixtures.dbDir,
           silent.missing.map((key) => people[key]?.uuid),
         ));
-      if (silentPolis) await OpenSchoolWorld.keepStudents(fixtures, world);
+      if (silentPolis) await OpenSchoolWorld.keepStreams(fixtures, world);
       return await TelegramWorld.create({
         app: (ports) => {
           logger = new WorldLogger(ports.logger.records);
@@ -100,24 +105,32 @@ export class OpenSchoolWorld {
               now: ports.clock,
             });
           }
-          const app = assembleTestApp(fixtures, world, {
-            eventBus: ports.bus,
-            clock: devMode?.clock ?? ports.clock,
-            ...(users === undefined ? {} : { users }),
-            ...(silentPolis ? { openPolis: polisSource(CLOSED_PORT) } : {}),
-            ...(model === undefined ? {} : { model }),
-          });
-          apps.push(app);
+          assemble = (openPolis) => {
+            const app = assembleTestApp(fixtures, world, {
+              eventBus: ports.bus,
+              clock: devMode?.clock ?? ports.clock,
+              ...(users === undefined ? {} : { users }),
+              ...(openPolis === undefined ? {} : { openPolis }),
+              ...(model === undefined ? {} : { model }),
+            });
+            apps.push(app);
+            return app;
+          };
+          const app = assemble(silentPolis === 'always' ? closed : undefined);
           return app;
         },
-        bot: (app, ports) =>
-          new OpenSchoolNode({
-            app,
+        bot: (app, ports) => {
+          // Приложение мира одно на все запуски узла: молчащее — рядом с ним
+          const isSilenced = silentPolis === 'after-restart' && nodes > 0;
+          nodes += 1;
+          return new OpenSchoolNode({
+            app: isSilenced ? assemble(closed) : app,
             ports,
             logger,
             adminTelegramIds,
             dev: devMode,
-          }),
+          });
+        },
         persons: { ...people, ...guests },
         personUuid: (key, person: SchoolPersonData) =>
           person.uuid ?? testUuid(key),
@@ -152,17 +165,18 @@ export class OpenSchoolWorld {
   }
 
   /**
-   * Записи студентов мира — туда, откуда их берёт школа с сервисом polis:
-   * примеры каталога она читает только без него.
+   * Потоки и записи студентов мира — туда, откуда их берёт школа с сервисом
+   * polis: примеры каталога она читает только без него.
    */
-  private static async keepStudents(
+  private static async keepStreams(
     fixtures: FixturePaths,
     world: SchoolWorldOptions['world'],
   ): Promise<void> {
     const { runJob } = assembleTestApp(fixtures, world);
-    // Примеры ложатся в файл при первом чтении; начатого в них нет
+    // Примеры ложатся в файлы при первом чтении; начатого в них нет
     expectOk(await runJob(StreamModuleDef, FinishPolisStepsJobDef));
     const file = (name: string) => Bun.file(join(fixtures.dbDir, name));
+    await Bun.write(file(STREAM_RECORDS_FILE), file(STREAM_EXAMPLES_FILE));
     await Bun.write(file(STUDENT_RECORDS_FILE), file(STUDENT_EXAMPLES_FILE));
   }
 

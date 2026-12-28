@@ -1,8 +1,9 @@
 // Кто: сборщики миров тестов (`runners/bot/tests/worlds`). Зачем: id записи участника в мире — по правилу прикладного слоя, формулу не копируют.
 
-// Кто: сборка (`@o-scl/assembly`). Зачем: примеры участия в мире без сервиса polis.
+// Кто: сборка (`@o-scl/assembly`). Зачем: примеры потоков и участия в мире без сервиса polis.
+export { ExampleStreamJsonRepo } from './examples/example-stream.json-repo';
 export { ExampleStudentJsonRepo } from './examples/example-student.json-repo';
-export { ParticipationExamples } from './examples/participation-examples';
+export { StreamExamples } from './examples/stream-examples';
 export { GroupParticipantId } from './group-participant/group-participant-id';
 export { GroupSetupSlot } from './group-setup/group-setup.slot';
 export type {

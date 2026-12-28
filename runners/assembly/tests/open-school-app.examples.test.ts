@@ -7,8 +7,11 @@ import {
   PolisModuleDef,
 } from '@o-scl/domain/polis/contract';
 import {
+  ActivateStreamUcDef,
+  CompleteStreamUcDef,
   EnrollStudentUcDef,
   ListOwnStudentsUcDef,
+  ListStreamsUcDef,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { type Command, GuestCaller, type OutputOf } from 'dmg-core';
@@ -21,7 +24,12 @@ import {
 } from 'dmg-core/testing';
 import type { OpenPolisSource } from 'open-polis/connect';
 import { PolisExamples } from '../src/examples/polis-examples';
-import { STUDENT_EXAMPLES_FILE, TestOpenSchoolApp } from '../src/testing';
+import {
+  STREAM_EXAMPLES_FILE,
+  STREAM_RECORDS_FILE,
+  STUDENT_EXAMPLES_FILE,
+  TestOpenSchoolApp,
+} from '../src/testing';
 
 // Мир без сервиса polis: участие прежних записей сборка заносит в polis в
 // памяти. И мир, где сервис есть, а полис школы не назван.
@@ -34,10 +42,19 @@ const NEWCOMER = testUuid('person:новый');
 const STEP = testUuid('step');
 const OPEN = testUuid('stream:набор');
 const RUNNING = testUuid('stream:идёт');
+const CLOSED = testUuid('stream:завершён');
+const ARCHIVED = testUuid('stream:архив');
+const LAST = testUuid('stream:пора завершать');
+const STREAMS = 'streams/streams.json';
 const STUDENTS = 'streams/students.json';
 const RECORDS = 'streams/student-records.json';
 
-const stream = (uuid: string, title: string, status: string) => ({
+const stream = (
+  uuid: string,
+  title: string,
+  status: string,
+  more: object = {},
+) => ({
   uuid,
   schoolId: SCHOOL,
   title,
@@ -62,7 +79,17 @@ const stream = (uuid: string, title: string, status: string) => ({
   createdAt: T0,
   updatedAt: T0,
   version: 0,
+  ...more,
 });
+
+const STREAM_ROWS = [
+  stream(OPEN, 'Набор', 'enrollment'),
+  stream(RUNNING, 'Идёт', 'active', { launchedAt: T0 }),
+  stream(CLOSED, 'Завершён', 'completed', { completedAt: T0 + 40 * DAY }),
+  stream(LAST, 'Пора завершать', 'active', { launchedAt: T0 }),
+  // Завершали, когда школа момента ещё не помнила
+  stream(ARCHIVED, 'Архив', 'archived', { updatedAt: T0 + 50 * DAY }),
+];
 
 type StudentStatus = OutputOf<
   typeof ListOwnStudentsUcDef
@@ -124,10 +151,7 @@ beforeEach(async () => {
       }),
     ),
     'members/members.json': [],
-    'streams/streams.json': [
-      stream(OPEN, 'Набор', 'enrollment'),
-      stream(RUNNING, 'Идёт', 'active'),
-    ],
+    [STREAMS]: STREAM_ROWS,
     [STUDENTS]: ROWS,
   };
   for (const dir of ['users', 'members', 'streams']) {
@@ -162,6 +186,9 @@ const own = async (world: TestOpenSchoolApp, userId: string) =>
   expectOk(await ask(world, userId, ListOwnStudentsUcDef.command({}))).map(
     ({ student: { uuid, status } }) => ({ uuid, status }),
   );
+
+const streams = async (world: TestOpenSchoolApp) =>
+  expectOk(await ask(world, MENTOR, ListStreamsUcDef.command({})));
 
 /** Чем в polis кончились участия человека: как, в какой день и почему. */
 const departures = async ({ app }: TestOpenSchoolApp, userId: string) => {
@@ -226,6 +253,75 @@ describe('OpenSchoolApp: примеры участия без сервиса pol
       'enrolled',
     ]);
     expect(await own(build(), NEWCOMER)).toEqual([]);
+  });
+});
+
+describe('OpenSchoolApp: примеры потоков без сервиса polis', () => {
+  test('каждый прежний поток читается со своим статусом и ментором; прежний файл и файл школы не тронуты', async () => {
+    const world = build();
+
+    expect(
+      (await streams(world)).map(({ uuid, status, mentorId }) => ({
+        uuid,
+        status,
+        mentorId,
+      })),
+    ).toEqual(
+      STREAM_ROWS.map(({ uuid, status }) => ({
+        uuid,
+        status: status as 'active',
+        mentorId: MENTOR,
+      })),
+    );
+    expect(await readFile(join(tmp.path, STREAMS), 'utf8')).toBe(
+      JSON.stringify(STREAM_ROWS),
+    );
+    expect(await Bun.file(join(tmp.path, STREAM_RECORDS_FILE)).exists()).toBe(
+      false,
+    );
+    expect(
+      await Bun.file(join(tmp.path, STREAM_EXAMPLES_FILE)).json(),
+    ).toHaveLength(STREAM_ROWS.length);
+  });
+
+  test('момент завершения: свой, а школа его не помнит — последняя перемена', async () => {
+    const read = await streams(build());
+
+    expect(
+      read.filter((it) => it.completedAt).map((it) => it.completedAt),
+    ).toEqual([T0 + 40 * DAY, T0 + 50 * DAY]);
+  });
+
+  test('с потоками работают: набор запускается, идущий завершается; перезапуск начинает с примеров', async () => {
+    const world = build();
+
+    expectOk(
+      await ask(world, MENTOR, ActivateStreamUcDef.command({ streamId: OPEN })),
+    );
+    expectOk(
+      await ask(world, MENTOR, CompleteStreamUcDef.command({ streamId: LAST })),
+    );
+    await world.bus.delivered();
+
+    const statuses = async (from: TestOpenSchoolApp) =>
+      (await streams(from)).map((it) => it.status);
+    expect(await statuses(world)).toEqual([
+      'active',
+      'active',
+      'completed',
+      'completed',
+      'archived',
+    ]);
+    expect(await statuses(build())).toEqual([
+      'enrollment',
+      'active',
+      'completed',
+      'active',
+      'archived',
+    ]);
+    expect(await readFile(join(tmp.path, STREAMS), 'utf8')).toBe(
+      JSON.stringify(STREAM_ROWS),
+    );
   });
 });
 

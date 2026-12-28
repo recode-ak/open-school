@@ -5,10 +5,14 @@ import { StreamErrors } from '../stream.errors';
 import { StreamEvents } from '../stream.events';
 import { StreamPolicy } from '../stream.policy';
 import { StreamRules } from '../stream.rules';
+import {
+  STREAM_POLIS_CALLS,
+  STREAM_POLIS_REFUSALS,
+} from '../stream-polis.const';
 
 /**
- * Запуск потока: набор → идёт. Первый шаг студентам выдаёт прикладной слой
- * после записи потока (мост к legacy-студентам). Событие `launched` —
+ * Запуск потока: набор → идёт, в polis набор закрывается. Первый шаг студентам
+ * выдаёт прикладной слой той же записью. Событие `launched` —
  * повод сообщения студентам и закрытия задачи «пора запустить».
  */
 export const ActivateStreamUcDef = UseCaseDef.define({
@@ -22,9 +26,12 @@ export const ActivateStreamUcDef = UseCaseDef.define({
   visible: true,
   policy: StreamPolicy.rules.canManage,
   rules: [StreamRules.rules.noBegunStream, StreamRules.rules.noBegunStudents],
+  calls: [...STREAM_POLIS_CALLS.activate],
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
+    ...STREAM_POLIS_REFUSALS,
+    StreamErrors.POLIS_SILENT,
     StreamErrors.POLIS_PENDING,
     StreamErrors.STUDENTS_BEGUN,
     StreamErrors.NOT_FOUND,

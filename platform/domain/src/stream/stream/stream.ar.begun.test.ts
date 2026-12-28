@@ -19,6 +19,7 @@ import type { StreamState } from './stream.state';
 const AT = T1;
 const LATER = AT + 60_000;
 const REMOVE_AT = AT + 7 * 24 * 60 * 60 * 1000;
+const TOPIC = '-100:1';
 const PENDING = StreamErrors.POLIS_PENDING.code;
 
 const of = (status: StreamState['status'], extra: Partial<StreamState> = {}) =>
@@ -59,7 +60,8 @@ const begunOf = ({ op, from }: (typeof ACTIONS)[number]) => {
   expectOk(ar.begin(op, OTHER_MENTOR, AT));
   return ar;
 };
-const names = (ar: StreamAr) => ar.pullEvents().map(({ name }) => name);
+const names = (ar: StreamAr): string[] =>
+  ar.pullEvents().map(({ name }) => name);
 
 describe('StreamAr: «начато»', () => {
   it.each([...ACTIONS])('$op: поток прежний, событий нет', (it) => {
@@ -100,6 +102,23 @@ describe('StreamAr: «начато»', () => {
     expect(names(ar)).toEqual([]);
   });
 
+  it.each([...ACTIONS])('$op: сняли без нажавшего — событие ему', (it) => {
+    const ar = begunOf(it);
+    ar.cancelBegun(LATER, 'Полис закрыт');
+    expect(ar.pullEvents()).toMatchObject([
+      {
+        name: 'stream.stream.actionCancelled',
+        payload: {
+          streamId: ar.uuid,
+          by: OTHER_MENTOR,
+          action: it.op,
+          streamTitle: ar.view().title,
+          reason: 'Полис закрыт',
+        },
+      },
+    ]);
+  });
+
   it('noteCall сдвигает только время вызова', () => {
     const ar = begunOf(ACTIONS[0]);
     ar.noteCall(LATER);
@@ -123,11 +142,49 @@ describe('StreamAr: пока «начато», других перемен не�
     expect(ar.begun()).toMatchObject({ action: it.op, at: AT });
   });
 
-  it('правка, контент и тема начатого потока — ошибка кода', () => {
+  it('правка и контент начатого потока — ошибка кода', () => {
     const ar = begunOf(ACTIONS[0]);
     expect(() => ar.edit({ title: 'Другое' }, LATER)).toThrow('начато');
     expect(() => ar.replaceContent([], LATER)).toThrow('начато');
-    expect(() => ar.attachTopic('-100:1', LATER)).toThrow('начато');
+  });
+
+  it.each<[string, Partial<StreamState>, (ar: StreamAr) => unknown, string[]]>([
+    [
+      'привязка',
+      {},
+      (ar) => ar.attachTopic(TOPIC, LATER),
+      ['stream.stream.topicAttached'],
+    ],
+    [
+      'снятие привязки',
+      { topic: { handle: TOPIC } },
+      (ar) => ar.releaseTopic(LATER),
+      [],
+    ],
+    [
+      'напоминание',
+      { topic: { handle: TOPIC, removeAt: LATER + 1 } },
+      (ar) => ar.announceTopicRemoval(LATER),
+      ['stream.stream.topicRemovalAnnounced'],
+    ],
+    [
+      'удаление',
+      { topic: { handle: TOPIC } },
+      (ar) => ar.markTopicRemoved(LATER),
+      ['stream.stream.topicRemoved'],
+    ],
+  ])('тема, %s: polis о ней не знает — меняется, «начато» цело', (...it) => {
+    const [, extra, change, events] = it;
+    const free = of('active', extra);
+    const ar = of('active', extra);
+    expectOk(ar.begin('complete', MENTOR, AT));
+    const begun = ar.begun();
+    change(free);
+    change(ar);
+    expect(ar.begun()).toEqual(begun);
+    const { begun: _, version, ...rest } = ar.snapshot();
+    expect({ ...rest, version: version - 1 }).toEqual(free.snapshot());
+    expect(names(ar)).toEqual(events);
   });
 
   it('завершить начатое другим моментом нельзя', () => {

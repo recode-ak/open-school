@@ -6,7 +6,6 @@ import {
   type ModuleOutcome,
   StartSessionUcDef,
   StreamModuleDef,
-  SyncStreamPolisesJobDef,
 } from '@o-scl/domain/stream/contract';
 import { JsonFile } from 'dmg-core/app';
 import { expectOk, testTrace } from 'dmg-core/testing';
@@ -18,11 +17,6 @@ import type { TestApp } from './test-app';
  * (legacy-шина отдаёт DMG-подписчикам только по карте `inbound`).
  * Вызывающий — ментор потока (или сам студент для `dropStudent`).
  */
-
-/** Новый поток узнаёт polis: до сверки записаться в него нельзя. */
-export async function syncStreams(app: TestApp): Promise<void> {
-  expectOk(await app.runJob(StreamModuleDef, SyncStreamPolisesJobDef));
-}
 
 export async function completeStudent(
   app: TestApp,

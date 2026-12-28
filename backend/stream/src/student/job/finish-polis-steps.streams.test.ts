@@ -1,0 +1,405 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import {
+  GetModuleTitleUcDef,
+  ModuleErrors,
+} from '@o-scl/domain/course/contract';
+import { PolisErrors } from '@o-scl/domain/polis/contract';
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
+import type { StreamState } from '@o-scl/domain/stream';
+import {
+  FinishPolisStepsJobDef,
+  StreamErrors,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
+import { CoreErrors } from 'dmg-core';
+import { ServiceUnavailable, Trace } from 'dmg-core/app';
+import { expectOk } from 'dmg-core/testing';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
+import {
+  BEGUN,
+  MENTOR_ID,
+  MODULE,
+  makeEnv,
+  OTHER_ID,
+  OTHER_STREAM,
+  SCHOOL_POLIS,
+  STREAM,
+  STUDENT,
+  streamOf,
+  studentState,
+  T0,
+  withStep,
+} from '../uc/student-uc.fixture';
+import { FinishPolisStepsJob } from './finish-polis-steps.job';
+
+// Разбор начатых действий с потоком. Очередь попыток, журнал и порог 20 секунд
+// у них общие со студентами — `finish-polis-steps.job.test.ts`.
+
+const WAIT = 20_000;
+const SECOND = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+const INTERNAL = CoreErrors.SERVER_INTERNAL.make();
+const CLOSED = PolisErrors.CLOSED.make();
+const { polisId } = new DerivedPolisIds(SCHOOL_POLIS, STREAM);
+
+type Action = 'create' | 'activate' | 'complete';
+const FROM = {
+  create: 'enrollment',
+  activate: 'enrollment',
+  complete: 'active',
+} as const;
+const begun = (action: Action, extra: Partial<StreamState> = {}) =>
+  streamOf(FROM[action], {
+    begun: { action, at: T0, by: MENTOR_ID, calledAt: T0 },
+    ...extra,
+  });
+
+let env: ReturnType<typeof makeEnv>;
+const newJob = () => new FinishPolisStepsJob(env.deps, StreamModuleDef);
+const run = async (job = newJob()) =>
+  expectOk(await job.handle(Trace.forJob(FinishPolisStepsJobDef)));
+const stored = (uuid = STREAM) => env.streams.restoredOrThrow(uuid).snapshot();
+const published = () => env.ctx.published.map(({ name }) => name);
+
+beforeEach(() => {
+  env = makeEnv(T0 + WAIT);
+  env.polis.organizers = [MENTOR_ID];
+});
+
+describe('разбор потока', () => {
+  it('20 секунд не прошло — операция ещё может ждать polis: не трогает', async () => {
+    env.seedStreams(begun('activate'));
+    env.ctx.setNow(T0 + WAIT - 1);
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(env.polis.written()).toEqual([]);
+    expect(stored().begun?.calledAt).toBe(T0);
+  });
+
+  it.each([
+    [
+      'create',
+      { status: 'enrollment' },
+      ['foundPolis', 'createProject', 'openEnrollment'],
+      'created',
+    ],
+    [
+      'activate',
+      { status: 'active', launchedAt: T0, launchedBy: MENTOR_ID },
+      ['closeEnrollment'],
+      'launched',
+    ],
+    [
+      'complete',
+      { status: 'completed', completedAt: T0, completedBy: MENTOR_ID },
+      ['completeProject'],
+      'completed',
+    ],
+  ] as const)(
+    '%s: polis принял — завершено моментом и автором нажатия, событие ушло',
+    async (action, to, steps, event) => {
+      env.seedStreams(begun(action));
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(stored()).toMatchObject(to);
+      expect(stored().begun).toBeUndefined();
+      expect(env.polis.written()).toEqual([...steps]);
+      expect(published()).toEqual([`stream.stream.${event}`]);
+    },
+  );
+
+  it('создание: полис назван по модулю и номеру, id — из потока', async () => {
+    env.seedStreams(begun('create', { number: 10 }));
+
+    await run();
+
+    const founded = env.polis.facade.received.find(
+      ({ def }) => def.name === 'foundPolis',
+    );
+    expect(founded?.input).toMatchObject({
+      polisId,
+      name: 'u7-school/JS - 10',
+      leaderId: MENTOR_ID,
+    });
+  });
+
+  it('завершение довели через неделю — срок темы от нажатия', async () => {
+    const topic = { handle: '-1001234567890:42' };
+    env.seedStreams(begun('complete', { topic }));
+    await run();
+    const { removeAt } = stored().topic ?? {};
+    env.seedStreams(begun('complete', { topic }));
+    env.ctx.setNow(T0 + 7 * 24 * 3_600_000);
+
+    await run();
+
+    expect(removeAt).toBeNumber();
+    expect(stored().topic?.removeAt).toBe(removeAt);
+  });
+
+  it('первого студента успели записать до сбоя — запущены и остальные', async () => {
+    env.seedStreams(begun('activate'));
+    env.seedStudents(
+      withStep({ version: 1 }),
+      studentState('enrolled', { uuid: SECOND, userId: OTHER_ID }),
+    );
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+    expect(env.students.saved).toMatchObject([
+      { uuid: SECOND, status: 'active', activeSince: T0 },
+    ]);
+    expect(stored().status).toBe('active');
+  });
+
+  it('в первый раз записалось, ответ потерян — «уже так»: завершено', async () => {
+    env.seedStreams(begun('activate'));
+    env.polis.refuse('closeEnrollment', PolisErrors.ENROLLMENT_CLOSED.make());
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+    expect(stored().status).toBe('active');
+  });
+
+  describe('polis отказал повтору — прошёл ли первый вызов, говорит полис', () => {
+    it('набор закрыт — запуск состоялся', async () => {
+      env.seedStreams(begun('activate'));
+      env.polis.refuse('closeEnrollment', CLOSED);
+      env.polis.state = { enrollmentOpen: false };
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(stored().status).toBe('active');
+      expect(published()).toEqual(['stream.stream.launched']);
+    });
+
+    it('полис нового потока есть — остальные шаги досланы', async () => {
+      env.seedStreams(begun('create'));
+      env.polis.refuse('foundPolis', CLOSED);
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(env.polis.written()).toEqual([
+        'foundPolis',
+        'createProject',
+        'openEnrollment',
+      ]);
+      expect(published()).toEqual(['stream.stream.created']);
+    });
+
+    it('полиса нового потока нет — поток убран, нажавшему — событие', async () => {
+      env.seedStreams(begun('create', { title: 'Fullstack JS' }));
+      env.polis.refuse('foundPolis', CLOSED);
+      env.polis.refuse('getPolis', PolisErrors.NOT_FOUND.make({ polisId }));
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(await env.streams.marks()).toEqual([]);
+      expect(env.ctx.published).toMatchObject([
+        {
+          name: 'stream.stream.actionCancelled',
+          payload: {
+            streamId: STREAM,
+            streamTitle: 'Fullstack JS',
+            by: MENTOR_ID,
+            action: 'create',
+            reason: 'Полис закрыт',
+          },
+        },
+      ]);
+    });
+
+    it('завершение не записано — снято: причина та, что объяснит человеку', async () => {
+      env.seedStreams(begun('complete'));
+      const refusal = { ...CLOSED, ...ProjectErrors.INSIDE_OPEN };
+      env.polis.refuse('completeProject', {
+        ...CLOSED,
+        code: refusal.code,
+        label: refusal.label,
+      });
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(stored()).toMatchObject({ status: 'active' });
+      expect(stored().begun).toBeUndefined();
+      expect(env.ctx.published).toMatchObject([
+        { payload: { reason: ProjectErrors.INSIDE_OPEN.label } },
+      ]);
+    });
+
+    it('отказ, которого школа не ждала, — человеку «сбой», в журнал — код', async () => {
+      env.seedStreams(begun('activate'));
+      env.polis.refuse('closeEnrollment', {
+        ...CLOSED,
+        code: 'POLIS_OWNER_APP_OTHER',
+        label: 'Полис ведёт другое приложение',
+      });
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(env.ctx.published).toMatchObject([
+        { payload: { reason: 'Сбой на нашей стороне' } },
+      ]);
+      expect(env.ctx.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'warn',
+          meta: expect.objectContaining({
+            streamId: STREAM,
+            step: 'closeEnrollment',
+            code: 'POLIS_OWNER_APP_OTHER',
+          }),
+        }),
+      );
+    });
+
+    it('полис не прочитать — ждёт: снять нечем подтвердить', async () => {
+      env.seedStreams(begun('activate'));
+      env.polis.refuse('closeEnrollment', CLOSED);
+      env.polis.on('closeEnrollment', () => {
+        env.polis.refuse('getPolis', SILENT);
+      });
+
+      expect(await run()).toEqual({ processed: 0, failed: 1 });
+      expect(stored().begun?.action).toBe('activate');
+    });
+  });
+
+  it('полис есть, а проект не принят — поток ждёт: действие уже состоялось', async () => {
+    env.seedStreams(begun('create'));
+    env.polis.refuse('createProject', CLOSED);
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    // Снимать нечего — и полис не спрошен, и шаг второй раз не послан
+    expect(env.polis.written()).toEqual(['foundPolis', 'createProject']);
+    expect(stored().begun).toMatchObject({ action: 'create' });
+    expect(published()).toEqual([]);
+  });
+
+  it('снова молчит — ждёт ещё 20 секунд от этого вызова, прогон кончен', async () => {
+    env.seedStreams(begun('activate'), begun('activate', { uuid: SECOND }));
+    env.polis.refuse('closeEnrollment', SILENT);
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    expect(stored().begun?.calledAt).toBe(T0 + WAIT);
+    expect(stored(SECOND).begun?.calledAt).toBe(T0);
+  });
+
+  it('шаг сорвался — поток ждёт, следующий доведён', async () => {
+    env.seedStreams(begun('activate'), begun('activate', { uuid: SECOND }));
+    env.polis.refuseOnce('getPolis', INTERNAL);
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+    expect(stored().begun?.action).toBe('activate');
+    expect(stored(SECOND).status).toBe('active');
+  });
+
+  it('пока читал polis, поток довела операция — не трогает', async () => {
+    env.seedStreams(begun('activate'));
+    env.polis.on('getPolis', () => {
+      env.seedStreams(streamOf('active', { version: 2 }));
+    });
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(env.polis.written()).toEqual([]);
+    expect(stored().version).toBe(2);
+  });
+
+  it('школьная половина не записалась — ошибка с id, следующий доведён', async () => {
+    env.seedStreams(begun('activate'), begun('activate', { uuid: SECOND }));
+    env.streams.failOn(STREAM);
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+    expect(env.ctx.logs).toContainEqual(
+      expect.objectContaining({
+        level: 'error',
+        meta: expect.objectContaining({ streamId: STREAM }),
+      }),
+    );
+  });
+
+  it('поток изменился, пока отвечал polis, — журнал винит школу, а не polis', async () => {
+    env.seedStreams(begun('activate'));
+    env.polis.on('closeEnrollment', () => {
+      env.seedStreams(begun('activate', { version: 2 }));
+    });
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    expect(stored().begun?.action).toBe('activate');
+    const { code } = StreamErrors.POLIS_PENDING;
+    expect(env.ctx.logs).toMatchObject([
+      {
+        level: 'warn',
+        message: `Действие потока записано в polis, а школа свою половину не записала: ${code}`,
+        meta: { streamId: STREAM, code },
+      },
+    ]);
+  });
+
+  it('модуль нового потока не прочитать — и это в журнале отказ школы', async () => {
+    env.seedStreams(begun('create'));
+    env.course.answer(
+      GetModuleTitleUcDef,
+      () => ModuleErrors.NOT_FOUND.err({ moduleId: MODULE }) as never,
+    );
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    expect(env.polis.written()).toEqual([]);
+    const { code } = ModuleErrors.NOT_FOUND;
+    expect(env.ctx.logs).toMatchObject([
+      {
+        level: 'warn',
+        message: `школа отказала начатому действию: getModuleTitle — ${code}`,
+        meta: { streamId: STREAM, code },
+      },
+    ]);
+  });
+
+  it('потоки не прочитать: polis лежит — прогон не падает', async () => {
+    env.seedStreams(begun('activate'));
+    env.streams.findBegun = async () => {
+      throw new ServiceUnavailable('polis');
+    };
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+  });
+});
+
+describe('потоки и студенты в одном прогоне', () => {
+  const leaving = () => withStep({ streamId: OTHER_STREAM, begun: BEGUN });
+
+  beforeEach(() => {
+    env.seedStreams(
+      begun('activate'),
+      streamOf('active', { uuid: OTHER_STREAM }),
+    );
+    env.seedStudents(leaving());
+  });
+
+  it('сначала потоки', async () => {
+    expect(await run()).toEqual({ processed: 2, failed: 0 });
+    expect(env.polis.written()).toEqual([
+      'closeEnrollment',
+      'leaveParticipation',
+    ]);
+  });
+
+  it('поток каждый раз кончает прогон — студентов он не держит', async () => {
+    env.polis.refuse('closeEnrollment', SILENT);
+    const job = newJob();
+    expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+
+    env.ctx.setNow(T0 + 2 * WAIT);
+    expect(await run(job)).toEqual({ processed: 1, failed: 1 });
+    expect(env.students.restoredOrThrow(STUDENT).view().status).toBe(
+      'abandoned',
+    );
+  });
+
+  it('студент каждый раз кончает прогон — потоков он не держит', async () => {
+    env.polis.refuseOnce('closeEnrollment', SILENT);
+    env.polis.refuse('leaveParticipation', SILENT);
+    const job = newJob();
+    expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+
+    env.ctx.setNow(T0 + 2 * WAIT);
+    expect(await run(job)).toEqual({ processed: 0, failed: 1 });
+    expect(stored().begun?.action).toBe('activate');
+
+    env.ctx.setNow(T0 + 3 * WAIT);
+    expect(await run(job)).toEqual({ processed: 1, failed: 1 });
+    expect(stored().status).toBe('active');
+  });
+});

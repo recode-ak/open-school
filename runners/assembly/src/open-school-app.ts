@@ -30,17 +30,18 @@ import {
 import {
   createStreamModule,
   EnrollmentAttemptJsonRepo,
+  ExampleStreamJsonRepo,
   ExampleStudentJsonRepo,
   GroupParticipantJsonRepo,
   GroupReviewJsonRepo,
   GroupSetupJsonRepo,
   GroupSetupSlot,
-  ParticipationExamples,
   type SchoolPolis,
   type StreamDeps,
-  StreamJsonRepo,
+  StreamExamples,
   StreamNumeratorJsonRepo,
   StreamPolisReader,
+  StreamRecordJsonRepo,
   StreamTopicsSlot,
   StudentRecordJsonRepo,
 } from '@o-scl/be-stream';
@@ -111,6 +112,8 @@ import {
   DATA_FILES,
   JOB_RUNS_FILE,
   OPLOG_DIR,
+  STREAM_EXAMPLES_FILE,
+  STREAM_RECORDS_FILE,
   STUDENT_EXAMPLES_FILE,
   STUDENT_RECORDS_FILE,
 } from './data-layout';
@@ -269,8 +272,6 @@ export class OpenSchoolApp {
     const answering =
       model instanceof DisabledModel ? agent : agentWeekLog.over(agent);
 
-    const streams = new StreamJsonRepo(`${dbDir}/${DATA_FILES.stream}`);
-
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
     const dmg = OpenSchoolApp.dmgApp(context, {
@@ -288,15 +289,14 @@ export class OpenSchoolApp {
       ),
       campaigns: reviewCampaignRepo,
       reviews: reviewRepo,
-      streams,
-      students: (facades) =>
-        OpenSchoolApp.students(
+      streaming: (facades) =>
+        OpenSchoolApp.streaming(
           {
             dbDir,
             isExample: examples !== undefined,
             isUnset: 'url' in env.openPolis && school.polis === undefined,
           },
-          { facades, streams, schoolId: school.id, polis, logger },
+          { facades, polis, logger },
         ),
       attempts: new EnrollmentAttemptJsonRepo(
         `${dbDir}/${DATA_FILES['enrollment-attempt']}`,
@@ -458,8 +458,8 @@ export class OpenSchoolApp {
     );
   }
 
-  /** Студенты: школьная половина — в файле, участие и исход — в polis. */
-  private static students(
+  /** Потоки и студенты: школьные половины — в файлах, остальное — в polis. */
+  private static streaming(
     about: {
       readonly dbDir: string;
       readonly isExample: boolean;
@@ -468,34 +468,48 @@ export class OpenSchoolApp {
     },
     from: {
       readonly facades: StreamDeps['facades'];
-      readonly streams: StreamDeps['streams'];
-      readonly schoolId: string;
       readonly polis: SchoolPolis;
       readonly logger: Logger;
     },
-  ): StreamDeps['students'] {
+  ): Pick<StreamDeps, 'streams' | 'students'> {
     const { dbDir, isExample, isUnset } = about;
-    const { facades, streams, schoolId, logger } = from;
+    const { facades, logger } = from;
     const schoolPolisId = from.polis.id;
     const reader = isUnset
       ? new UnsetSchoolPolis()
       : new StreamPolisReader(facades, schoolPolisId);
     const polis = { reader, schoolPolisId, logger };
     if (!isExample) {
-      const path = `${dbDir}/${STUDENT_RECORDS_FILE}`;
-      return new StudentRecordJsonRepo(path, polis);
+      return {
+        streams: new StreamRecordJsonRepo(
+          `${dbDir}/${STREAM_RECORDS_FILE}`,
+          polis,
+        ),
+        students: new StudentRecordJsonRepo(
+          `${dbDir}/${STUDENT_RECORDS_FILE}`,
+          polis,
+        ),
+      };
     }
-    const halvesPath = `${dbDir}/${STUDENT_EXAMPLES_FILE}`;
-    const examples = new ParticipationExamples({
-      studentsPath: `${dbDir}/${DATA_FILES.student}`,
-      halvesPath,
+    const streams = {
+      from: `${dbDir}/${DATA_FILES.stream}`,
+      halves: `${dbDir}/${STREAM_EXAMPLES_FILE}`,
+    };
+    const students = {
+      from: `${dbDir}/${DATA_FILES.student}`,
+      halves: `${dbDir}/${STUDENT_EXAMPLES_FILE}`,
+    };
+    const examples = new StreamExamples({
       streams,
-      schoolId,
+      students,
       schoolPolisId,
       facades,
       logger,
     });
-    return new ExampleStudentJsonRepo(halvesPath, polis, examples);
+    return {
+      streams: new ExampleStreamJsonRepo(streams.halves, polis, examples),
+      students: new ExampleStudentJsonRepo(students.halves, polis, examples),
+    };
   }
 
   /** Модель по ключу; ключа нет или он негоден — выключенная. */
@@ -556,10 +570,9 @@ export class OpenSchoolApp {
       readonly questionnaires: QuestionnaireRepo;
       readonly campaigns: ReviewCampaignRepo;
       readonly reviews: ReviewRepo;
-      readonly streams: StreamDeps['streams'];
-      readonly students: (
+      readonly streaming: (
         facades: StreamDeps['facades'],
-      ) => StreamDeps['students'];
+      ) => Pick<StreamDeps, 'streams' | 'students'>;
       readonly participants: StreamDeps['participants'];
       readonly groupReviews: StreamDeps['groupReviews'];
       readonly streamNumerators: StreamDeps['streamNumerators'];
@@ -610,8 +623,7 @@ export class OpenSchoolApp {
         create: (deps) =>
           createStreamModule({
             ...deps,
-            streams: repos.streams,
-            students: repos.students(deps.facades),
+            ...repos.streaming(deps.facades),
             participants: repos.participants,
             groupReviews: repos.groupReviews,
             streamNumerators: repos.streamNumerators,

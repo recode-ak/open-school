@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { PolisErrors } from '@o-scl/domain/polis/contract';
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import type { StreamPolisStep } from '@o-scl/domain/stream';
 import {
   CoreErrors,
@@ -19,6 +20,7 @@ const polisId = testUuid(1);
 const personId = testUuid(2);
 const periodId = testUuid(3);
 const MENTOR = testUuid(4);
+const projectId = testUuid(5);
 const REF: OperationRef = { kind: 'job', module: 'stream', name: 'тест' };
 const TRACE = Trace.forJob({ name: 'тест' });
 
@@ -48,6 +50,31 @@ const steps = {
     by: MENTOR,
     input: { polisId, personId, outcome: 'Пройден' },
   },
+  foundPolis: {
+    name: 'foundPolis',
+    by: MENTOR,
+    input: {
+      polisId,
+      parentId: testUuid(6),
+      kind: 'project',
+      name: 'Поток',
+      leaderId: MENTOR,
+      basis: 'Поток открыт в школе',
+      ownerApp: 'open-school',
+    },
+  },
+  createProject: {
+    name: 'createProject',
+    by: MENTOR,
+    input: { projectId, polisId, name: 'Поток', result: 'Пройден модуль' },
+  },
+  openEnrollment: { name: 'openEnrollment', by: MENTOR, input: { polisId } },
+  closeEnrollment: { name: 'closeEnrollment', by: MENTOR, input: { polisId } },
+  completeProject: {
+    name: 'completeProject',
+    by: MENTOR,
+    input: { projectId, words: 'Поток завершён' },
+  },
 } satisfies Record<string, StreamPolisStep>;
 /** Человек, от чьего имени сделан шаг. */
 const by = (subjectId: string) => ({ kind: 'user' as const, subjectId });
@@ -56,14 +83,21 @@ type Name = keyof typeof steps;
 const refusal = ({ code }: { code: string }): DomainError =>
   ({ code, kind: 'conflict', label: 'Отказ' }) as DomainError;
 
-const perform = async (polis: PolisStub, ...names: Name[]) => {
-  const facades = new ModuleFacades([polis.facade]);
+const perform = (polis: PolisStub, ...names: Name[]) =>
+  performTo(undefined, polis, ...names);
+const performTo = async (
+  decisive: Name | undefined,
+  polis: PolisStub,
+  ...names: Name[]
+) => {
+  const facades = new ModuleFacades([polis.facade, polis.projects]);
   const caller = new SystemCaller(REF);
   return new StreamPolisSteps((def, input, by) =>
     facades.call(def, input, new SystemCaller(REF, by?.person()), TRACE),
   ).perform(
     names.map((name) => steps[name]),
     caller,
+    decisive,
   );
 };
 
@@ -100,10 +134,24 @@ describe('StreamPolisSteps', () => {
     ['leaveParticipation', PolisErrors.PERIOD_ENDED],
     ['endParticipation', PolisErrors.PERIOD_ENDED],
     ['setOutcome', PolisErrors.OUTCOME_SAME],
+    ['foundPolis', PolisErrors.ID_TAKEN],
+    ['createProject', ProjectErrors.ID_TAKEN],
+    ['openEnrollment', PolisErrors.ENROLLMENT_OPEN],
+    ['closeEnrollment', PolisErrors.ENROLLMENT_CLOSED],
   ] as const)('%s: «уже так» — сделано', async (name, error) => {
     const polis = new PolisStub().refuse(name, refusal(error));
 
     expect(await perform(polis, name)).toEqual({ kind: 'done' });
+  });
+
+  it.each([
+    ['завершён — сделано', 'completed', 'done'],
+    ['остановлен — отказ', 'stopped', 'refused'],
+  ] as const)('completeProject: проект уже %s', async (_, state, kind) => {
+    const error = ProjectErrors.CLOSED.make({ state });
+    const polis = new PolisStub().refuse('completeProject', error);
+
+    expect(await perform(polis, 'completeProject')).toMatchObject({ kind });
   });
 
   it('«уже так» чужого шага — отказ', async () => {
@@ -113,6 +161,7 @@ describe('StreamPolisSteps', () => {
     expect(await perform(polis, 'joinPolis')).toEqual({
       kind: 'refused',
       step: 'joinPolis',
+      isDecided: false,
       error,
     });
   });
@@ -129,6 +178,30 @@ describe('StreamPolisSteps', () => {
   });
 
   it.each([
+    ['foundPolis', false],
+    ['createProject', false],
+    ['openEnrollment', true],
+  ] as const)(
+    'решает createProject, отказ на %s — действие уже записано: %p',
+    async (name, isDecided) => {
+      const polis = new PolisStub().refuse(
+        name,
+        refusal(PolisErrors.NOT_FOUND),
+      );
+
+      expect(
+        await performTo(
+          'createProject',
+          polis,
+          'foundPolis',
+          'createProject',
+          'openEnrollment',
+        ),
+      ).toMatchObject({ kind: 'refused', step: name, isDecided });
+    },
+  );
+
+  it.each([
     ['не ответил', CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })],
     ['сломался на ответе', CoreErrors.SERVER_INTERNAL.make()],
   ])('polis %s — молчание: записано ли, неизвестно', async (_, error) => {
@@ -137,6 +210,7 @@ describe('StreamPolisSteps', () => {
     expect(await perform(polis, 'joinPolis')).toEqual({
       kind: 'silent',
       step: 'joinPolis',
+      isDecided: false,
       error,
     });
   });

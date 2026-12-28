@@ -1,8 +1,8 @@
 import type { StreamAr } from './stream/stream.ar';
 import type { StreamPolis } from './stream/stream-record.types';
 import type {
-  StreamPolisAct,
   StreamPolisIds,
+  StreamPolisPlan,
   StreamPolisStep,
 } from './stream-polis.types';
 import { StreamPolisOrganizers } from './stream-polis-organizers';
@@ -35,7 +35,7 @@ export class StreamPolisActs {
   }
 
   /** `undefined` — ничего не начато. */
-  of(stream: StreamAr): StreamPolisAct | undefined {
+  of(stream: StreamAr): StreamPolisPlan | undefined {
     const begun = stream.begun();
     if (begun === undefined) return undefined;
     const { by, action } = begun;
@@ -114,7 +114,7 @@ export class StreamPolisActs {
   }
 
   /** Действие в одну запись: она и решает. */
-  private closing(step: StreamPolisStep & { by: string }): StreamPolisAct {
+  private closing(step: StreamPolisStep & { by: string }): StreamPolisPlan {
     const steps = this.organizers.steps(step.by, step);
     return { steps, decisive: step.name };
   }

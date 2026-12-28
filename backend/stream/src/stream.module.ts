@@ -47,7 +47,6 @@ import { SyncStartDueTaskEr } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJob } from './stream/job/announce-topic-removals.job';
 import { NoticeStreamStartsJob } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJob } from './stream/job/remove-stream-topics.job';
-import { SyncStreamPolisesJob } from './stream/job/sync-stream-polises.job';
 import { SyncStreamTasksJob } from './stream/job/sync-stream-tasks.job';
 import type { StreamRepo } from './stream/stream.repo';
 import { ActivateStreamUc } from './stream/uc/activate-stream.uc';
@@ -295,7 +294,6 @@ export const streamMap = {
     requestGroupReview: RequestGroupReviewJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
-    syncStreamPolises: SyncStreamPolisesJob,
     syncStreamTasks: SyncStreamTasksJob,
     syncStudentTasks: SyncStudentTasksJob,
   },
