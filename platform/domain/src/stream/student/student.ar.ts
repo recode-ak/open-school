@@ -266,10 +266,10 @@ type NextPreference = NonNullable<
 /**
  * Студент наружу: state без отметок простоя, решения «Напомнить позже»,
  * предупреждений о записи, сырых занятий и пауз (паузы — в чтениях
- * прогресса и простоя), периодов участия и того, кто поставил исход, плюс
- * ответы вопросов агрегата. Просьбы вернуться в виде нет: причину отказа
- * видят только сам человек и ментор — их чтения спрашивают агрегат
- * (`pendingReturnAt`, `lastReturnDecline`).
+ * прогресса и простоя), периодов участия, того, кто поставил исход, и момента
+ * первого исхода, плюс ответы вопросов агрегата. Просьбы вернуться в виде нет:
+ * причину отказа видят только сам человек и ментор — их чтения спрашивают
+ * агрегат (`pendingReturnAt`, `lastReturnDecline`).
  * Клиенты не разбирают `status` и занятия сами.
  */
 export const StudentView = v.pipe(
@@ -284,6 +284,7 @@ export const StudentView = v.pipe(
       'returnRequest',
       'stays',
       'outcomeBy',
+      'firstOutcomeAt',
       'begun',
     ]).entries,
     session: StudySessionViewVo,
@@ -601,17 +602,21 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
-   * Учёба кончилась позже `since`. У завершённой без `completedAt` момент
-   * неизвестен: `updatedAt` говорит, когда запись меняли, — она не в счёт.
+   * Учёба кончилась позже `since`. Исход могли сменить: учёба кончилась с
+   * первым. У завершённой без `completedAt` момент неизвестен: `updatedAt`
+   * говорит, когда запись меняли, — она не в счёт.
    */
   hasEndedSince(since: Timestamp): boolean {
-    const at = this.isGraduate() ? this.state.completedAt : this.endedAt();
+    const { firstOutcomeAt, completedAt } = this.state;
+    const at = this.isGraduate()
+      ? (firstOutcomeAt ?? completedAt)
+      : this.endedAt();
     return at !== undefined && at > since;
   }
 
   /**
-   * Чем кончилась учёба — то же, что сказали `completed` и `abandoned`. Не
-   * кончилась или причина ухода не записана (прежние записи) — нет.
+   * Чем кончилась учёба — теми же полями, что у `completed` и `abandoned`;
+   * исход — нынешний, хотя бы его и сменили. Не кончилась или причина ухода не записана (прежние записи) — нет.
    */
   ending(): StudyEnding | undefined {
     const { uuid: studentId, streamId, userId, abandonDetails } = this.state;
@@ -1231,7 +1236,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
 
   /**
    * Исход модуля: учится | уже завершил → один из трёх исходов (исход можно
-   * сменить), `completedAt` — момент оценки, `outcomeBy` — кто поставил (`by`).
+   * сменить), `completedAt` — момент оценки, `outcomeBy` — кто поставил (`by`);
+   * при смене момент первой оценки остаётся в `firstOutcomeAt`.
    * Первая постановка — событие `completed`, смена на другой исход —
    * `outcomeChanged` с прежним. `nextPreference`
    * сбрасывается в `undecided`; сброс выбранного «дальше»/«повторить» —
@@ -1249,7 +1255,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     // Прежний исход: у учащегося нет — это первая постановка
     const previous = MODULE_OUTCOMES.find((it) => it === this.state.status);
     const chosen = this.state.completionDetails?.nextPreference ?? 'undecided';
+    const gradedAt = this.graduatedAt();
     return this.transition(OUTCOME_TRANSITIONS[outcome], at, (draft, emit) => {
+      if (gradedAt !== undefined) draft.firstOutcomeAt ??= gradedAt;
       draft.completionDetails = { nextPreference: 'undecided' };
       draft.completedAt = at;
       draft.outcomeBy = by;

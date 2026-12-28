@@ -559,6 +559,36 @@ describe('StudentAr.complete — момент завершения', () => {
     expect(ar.snapshot().completedAt).toBe(T1);
   });
 
+  it('первая постановка: конец учёбы — её момент, отдельно он не записан', () => {
+    const ar = restore('active');
+
+    expectOk(ar.complete('advanced', MODULE, MENTOR, T1));
+
+    expect(ar.snapshot().firstOutcomeAt).toBeUndefined();
+    expect(ar.hasEndedSince(T1 - 1)).toBe(true);
+    expect(ar.hasEndedSince(T1)).toBe(false);
+  });
+
+  it('исход сменили дважды: конец учёбы — первая постановка', () => {
+    const ar = restore('unfinished', { completedAt: T0 });
+
+    expectOk(ar.complete('not_advanced', MODULE, MENTOR, T1));
+    expectOk(ar.complete('advanced', MODULE, MENTOR, T1 + 1));
+
+    expect(ar.snapshot().firstOutcomeAt).toBe(T0);
+    expect(ar.graduatedAt()).toBe(T1 + 1);
+    expect(ar.hasEndedSince(T0 - 1)).toBe(true);
+    expect(ar.hasEndedSince(T0)).toBe(false);
+  });
+
+  it('сменили исход прежней записи без completedAt: конец учёбы — прежний updatedAt', () => {
+    const ar = restore('unfinished', { updatedAt: T0 });
+
+    expectOk(ar.complete('advanced', MODULE, MENTOR, T1));
+
+    expect(ar.snapshot().firstOutcomeAt).toBe(T0);
+  });
+
   it('выбор «что дальше» не трогает completedAt и решение организатора', () => {
     const ar = restore('advanced', {
       completedAt: T0,
