@@ -18,6 +18,7 @@ import {
   type Caller,
   type CoreError,
   CoreErrors,
+  type DomainError,
   err,
   ok,
   type Result,
@@ -136,7 +137,7 @@ export class CompleteStreamUc extends UseCaseFromDef<
     const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
     const input = { app: SCHOOL_APP };
     const open = await this.call(ListAppTasksUcDef, input, caller, trace);
-    if (!open.ok) return this.silent();
+    if (!open.ok) return this.silent(open.error);
     const holding = open.value.filter((task) => task.polis.polisId === polisId);
     const last = holding.flatMap(({ app }) => {
       const outcome = app && CompleteStreamUc.outcomeOf(app, at);
@@ -145,7 +146,7 @@ export class CompleteStreamUc extends UseCaseFromDef<
     if (last.length < holding.length) return ok();
     for (const task of last) {
       const closed = await this.call(CloseAppTaskUcDef, task, caller, trace);
-      if (!closed.ok) return this.silent();
+      if (!closed.ok) return this.silent(closed.error);
     }
     return ok();
   }
@@ -161,7 +162,12 @@ export class CompleteStreamUc extends UseCaseFromDef<
       : undefined;
   }
 
-  private silent() {
+  /** Человеку причина одна — «не отвечает»; настоящая, если другая, — в журнал. */
+  private silent({ code }: DomainError) {
+    if (code !== CoreErrors.SERVICE_UNAVAILABLE.code) {
+      const text = 'polis отказал в делах потока — завершить не вышло';
+      this.resolve.app.logger.error(this.def.name, text, { code });
+    }
     return err(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }));
   }
 }

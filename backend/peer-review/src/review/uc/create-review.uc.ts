@@ -8,6 +8,7 @@ import {
   ReviewDraftDqs,
 } from '@o-scl/domain/peer-review';
 import {
+  AppTaskCloser,
   AppTaskDiff,
   CloseAppTaskUcDef,
 } from '@o-scl/domain/projects/contract';
@@ -109,10 +110,11 @@ export class CreateReviewUc extends UseCaseFromDef<
       if (!created.ok) return created;
       review = created.value;
       const finished = await this.finished(campaign, review, at);
-      for (const task of finished.closing('done')) {
-        const res = await this.call(CloseAppTaskUcDef, task, caller, trace);
-        if (!res.ok) return res;
-      }
+      const closed = await new AppTaskCloser({
+        close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+        ...{ logger: this.resolve.app.logger, name: this.def.name },
+      }).close(finished.closing('done'));
+      if (!closed.ok) return closed;
     }
     uow.register(review, this.resolve.reviews);
     return ok({ reviewId: review.uuid, campaignId, recipientId });

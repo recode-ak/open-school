@@ -1,4 +1,5 @@
 import {
+  AppTaskCloser,
   AppTaskDiff,
   CloseAppTaskUcDef,
 } from '@o-scl/domain/projects/contract';
@@ -67,10 +68,11 @@ export class AnswerUc extends UseCaseFromDef<
     const answered = questionnaire.answer(this.now(), { questionCode, answer });
     if (!answered.ok) return answered;
     const diff = new AppTaskDiff(before, rule.waiting(questionnaire));
-    for (const task of diff.closing('done')) {
-      const closed = await this.call(CloseAppTaskUcDef, task, caller, trace);
-      if (!closed.ok) return closed;
-    }
+    const closed = await new AppTaskCloser({
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    }).close(diff.closing('done'));
+    if (!closed.ok) return closed;
     uow.register(questionnaire, this.resolve.questionnaires);
     return ok({});
   }

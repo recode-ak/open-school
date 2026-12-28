@@ -5,7 +5,7 @@ import {
   REVIEW_TEXT_MIN_LENGTH,
 } from '@o-scl/domain/peer-review/contract';
 import { AppTasksFake, TaskTurnsFake } from '@o-scl/domain/projects/testing';
-import { type Identified, UserCaller } from 'dmg-core';
+import { CoreErrors, type Identified, UserCaller } from 'dmg-core';
 import {
   expectErr,
   expectOk,
@@ -229,5 +229,16 @@ describe('CreateReviewUc — дело автора в polis', () => {
 
     reviews.seed(review({ authorId: mentor, recipientId: alice }));
     expectOk(await write(mentor, alice));
+  });
+
+  it('polis закрыть дело отказался — отзыв записан, в журнале ошибка', async () => {
+    polis.refuse(CoreErrors.SERVER_INTERNAL.make());
+
+    expectOk(await write(mentor, alice));
+
+    expect(stored()).toHaveLength(1);
+    expect(ctx.logs).toMatchObject([
+      { level: 'error', meta: { key: CAMPAIGN_ID, code: 'SERVER_INTERNAL' } },
+    ]);
   });
 });

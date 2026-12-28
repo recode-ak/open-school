@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { QuestionnaireState } from '@o-scl/domain/questionnaire';
 import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
-import type { DomainError, Result } from 'dmg-core';
+import { CoreErrors, type DomainError, type Result } from 'dmg-core';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { AbandonUc } from './abandon.uc';
 import { AnswerUc } from './answer.uc';
@@ -19,7 +19,7 @@ import {
 } from './questionnaire-uc.fixture';
 import { SkipClarificationUc } from './skip-clarification.uc';
 
-// Дело «Закончить анкету» у четырёх команд, которыми её заканчивают: сначала
+// Дело «Завершить анкету» у четырёх команд, которыми её заканчивают: сначала
 // polis, потом своя запись; правило «что ждёт» — в домене.
 
 type Env = ReturnType<typeof makeEnv>;
@@ -90,7 +90,7 @@ const closed = (outcome: string) => [
 
 beforeEach(() => given(atLast));
 
-describe('Дело «Закончить анкету»', () => {
+describe('Дело «Завершить анкету»', () => {
   const finishing: [string, QuestionnaireState, Command, string][] = [
     ['последний ответ', atLast, answer('q2', 'ok'), 'done'],
     ['прежний ответ на последний вопрос', atLast, keep, 'done'],
@@ -120,6 +120,21 @@ describe('Дело «Закончить анкету»', () => {
 
       expect(env.stored()).toEqual(given_);
       expect(env.ctx.published).toEqual([]);
+    },
+  );
+
+  it.each(finishing)(
+    '%s, а polis закрывать отказался — записано, в журнале ошибка',
+    async (_, given_, run) => {
+      given(given_);
+      env.polis.refuse(CoreErrors.SERVER_INTERNAL.make());
+
+      expectOk(await run(env));
+
+      expect(env.stored()).not.toEqual(given_);
+      expect(env.ctx.logs).toMatchObject([
+        { level: 'error', meta: { key: QUESTIONNAIRE } },
+      ]);
     },
   );
 

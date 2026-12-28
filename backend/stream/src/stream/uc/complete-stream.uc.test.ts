@@ -5,7 +5,7 @@ import {
 } from '@o-scl/domain/projects/contract';
 import { AppTasksFake } from '@o-scl/domain/projects/testing';
 import { STREAM_TASK_KINDS, StreamModuleDef } from '@o-scl/domain/stream';
-import { ok } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
@@ -105,5 +105,24 @@ describe('CompleteStreamUc — дела полиса потока', () => {
     expectErr(await complete(), 'SERVICE_UNAVAILABLE');
 
     expect(env.streams.saved).toEqual([]);
+    expect(env.ctx.logs).toEqual([]);
   });
+
+  it.each([
+    ['читать', undefined],
+    ['закрывать', STREAM_TASK_KINDS.completable],
+  ])(
+    'polis отказался дела %s — отказ тот же, а причина в журнале',
+    async (_, kind) => {
+      tasks
+        .seed({ ...COMPLETABLE, polisId })
+        .refuse(CoreErrors.SERVER_INTERNAL.make(), kind);
+
+      expectErr(await complete(), 'SERVICE_UNAVAILABLE');
+
+      expect(env.ctx.logs).toMatchObject([
+        { level: 'error', meta: { code: 'SERVER_INTERNAL' } },
+      ]);
+    },
+  );
 });
