@@ -221,7 +221,7 @@ Herald, 2026-12-29, выбор варианта: **слова остановле
 |---|---|---|---|
 | `runners/assembly/src/open-school-app.ts` | Ф1, Ф2 | да | да |
 | `runners/assembly/tests/polis-service.ts` | Ф1 | да | Ф2 |
-| `runners/assembly/src/examples/polis-examples.ts` | Ф2 | не названо | Ф2 |
+| `runners/assembly/src/examples/polis-examples.ts` | Ф2 | — | Ф2 |
 | `platform/domain/src/stream/{stream.module,contract,index}.ts`, `backend/stream/src/stream.module.ts` | Ф1, Ф2 | да | да |
 | `backend/stream/src/polis/{stream-polis-steps,polis-stub.fixture}.ts`, `stream-polis.types.ts` | Ф1 | да | Ф2 |
 | `backend/stream/src/polis/{student-polis-act,student-polis-retry}.ts`, `student-polis-steps.ts` | Ф1, Ф2 | да | — |
@@ -229,12 +229,12 @@ Herald, 2026-12-29, выбор варианта: **слова остановле
 | `finish-polis-steps.job.ts` | Ф1; Def — Ф2 | да | — |
 | `backend/stream/src/student/uc/{complete-step,enroll-student,approve-enrollment-request,reinstate-student,drop-student,complete-student}.uc.ts` | Ф2 | да | — |
 | `backend/stream/src/stream/uc/activate-stream.uc.ts`, `student/job/inactivity-sweep.job.ts` | Ф2 | да | — |
-| `platform/domain/src/stream/student/{student.ar,student.state,student-record,student-polis.const}.ts` | Ф2 | не названо | один метод в `student.ar.ts` |
+| `platform/domain/src/stream/student/{student.ar,student.state,student-record,student-polis.const}.ts` | Ф2 | — | один метод в `student.ar.ts` |
 | `docs/state/` (генерируется), `docs/guides/ops/data.md`, `docs/decisions.md`, `CHANGELOG.md` | да | да | да |
 
-Только «Задачи» правят `complete-stream.uc.ts`, `act-polis.ts` и `data-layout.ts`: учёбе они не нужны.
+`complete-stream.uc.ts` и `data-layout.ts` учёбе не нужны: первый правят только «Задачи», второй — «Задачи» и «Итог дня». `act-polis.ts` не меняет никто.
 
-**Порядок:** фаза 1 → рядом фаза 2, фаза 1 «Задач» (приём и чтение) и Ф1 «Итога дня» → фаза 2 «Задач», потоки и студенты, после нашей фазы 2: операции те же → слияние «Учёба», затем «Задачи».
+**Порядок:** фаза 1 → рядом фаза 2, фазы 1 и 2 «Задач» (приём и чтение; анкета и отзывы) и Ф1 «Итога дня» → слияние «Учёбы» → фаза 3 «Задач», потоки и студенты: операции те же → слияние «Задач».
 
 ## Зависимости
 
