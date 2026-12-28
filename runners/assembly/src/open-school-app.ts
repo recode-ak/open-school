@@ -128,7 +128,6 @@ import type {
 import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
 import { createSchool, type School } from './school';
 import { SchoolRoster } from './school/school-roster';
-import { UnsetSchoolPolis } from './unset-school-polis';
 
 /**
  * Приложение open-school — корень сборки (D-50): по окружению строит
@@ -222,7 +221,7 @@ export class OpenSchoolApp {
     };
 
     // ══ Полис: без сервиса и своих примеров — примеры по файлам каталога ══
-    const polis = school.polis ?? PolisExamples.SCHOOL;
+    const { polis } = school;
     const examples = OpenSchoolApp.needsExamples(env)
       ? new PolisExamples(dbDir, school, polis)
       : undefined;
@@ -294,7 +293,6 @@ export class OpenSchoolApp {
           {
             dbDir,
             isExample: examples !== undefined,
-            isUnset: 'url' in env.openPolis && school.polis === undefined,
           },
           { facades, polis, logger },
         ),
@@ -463,8 +461,6 @@ export class OpenSchoolApp {
     about: {
       readonly dbDir: string;
       readonly isExample: boolean;
-      /** Сервис polis есть, а полис школы не назван. */
-      readonly isUnset: boolean;
     },
     from: {
       readonly facades: StreamDeps['facades'];
@@ -472,12 +468,10 @@ export class OpenSchoolApp {
       readonly logger: Logger;
     },
   ): Pick<StreamDeps, 'streams' | 'students'> {
-    const { dbDir, isExample, isUnset } = about;
+    const { dbDir, isExample } = about;
     const { facades, logger } = from;
     const schoolPolisId = from.polis.id;
-    const reader = isUnset
-      ? new UnsetSchoolPolis()
-      : new StreamPolisReader(facades, schoolPolisId);
+    const reader = new StreamPolisReader(facades, schoolPolisId);
     const polis = { reader, schoolPolisId, logger };
     if (!isExample) {
       return {

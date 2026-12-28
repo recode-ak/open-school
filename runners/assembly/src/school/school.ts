@@ -27,6 +27,11 @@ export const U7_SCHOOL_STATIC = {
    * школы; после первой выдачи главнее запись нумератора.
    */
   streamNumberBase: 9,
+  /** «U7 School» в живом polis; под этим началом имён перенесены её потоки. */
+  polis: {
+    id: 'f6ff5b1f-72d7-4608-9a11-d8f4930b4f64',
+    namePrefix: 'u7-school',
+  },
 } as const;
 
 /** Сущность школы платформы */
@@ -44,12 +49,9 @@ export type School = {
   streamNumberBase: number;
   /**
    * Полис школы в polis и начало имён её потоков: `<начало>/<модуль> - <номер>`.
-   * Нет — без сервиса polis это пример (`PolisExamples.SCHOOL`), а с ним студентов
-   * не прочитать (`UnsetSchoolPolis`): у U7 появится в `U7_SCHOOL_STATIC` с
-   * разрешения на первую запись в живой polis. После первой записи начало не менять:
-   * прежние полисы останутся под старым именем.
+   * Начало не менять: полисы, которые уже есть, останутся под старым именем.
    */
-  polis?: SchoolPolis | undefined;
+  polis: SchoolPolis;
   communityGroup: { id: number; url: string };
   studentGroup: { id: number; inviteUrl: string };
 };
@@ -102,4 +104,8 @@ export const TEST_SCHOOL: School = createSchool({
     '99999999-9999-4999-8999-999999999999',
   ],
   organizers: ['0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e'],
+  polis: {
+    id: '5c400100-0000-4000-8000-000000000001',
+    namePrefix: 'u7-school',
+  },
 });

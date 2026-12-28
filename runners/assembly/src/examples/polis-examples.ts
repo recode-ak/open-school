@@ -6,15 +6,11 @@ import {
   type OpenPolisSource,
 } from 'open-polis/connect';
 import { DATA_FILES } from '../data-layout';
-import type { School } from '../school';
+import { type School, TEST_SCHOOL } from '../school';
 import type { ExampleRow } from './polis-examples.types';
 
 type CompanyExample = CompaniesSource['companies'][number];
 
-const SCHOOL_POLIS: SchoolPolis = {
-  id: '5c400100-0000-4000-8000-000000000001',
-  namePrefix: 'u7-school',
-};
 const PEOPLE_POLIS = '5c400100-0000-4000-8000-000000000002';
 
 /**
@@ -26,7 +22,7 @@ const PEOPLE_POLIS = '5c400100-0000-4000-8000-000000000002';
  */
 export class PolisExamples {
   /** Полис школы в этом мире. */
-  static readonly SCHOOL = SCHOOL_POLIS;
+  static readonly SCHOOL: SchoolPolis = TEST_SCHOOL.polis;
 
   constructor(
     private readonly dbDir: string,

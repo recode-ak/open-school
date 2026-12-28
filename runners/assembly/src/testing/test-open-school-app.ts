@@ -76,7 +76,7 @@ export class TestOpenSchoolApp {
         school: {
           mentors: school.mentorIds ?? TEST_SCHOOL.mentors,
           organizers: school.organizerIds ?? TEST_SCHOOL.organizers,
-          ...(school.polis ? { polis: school.polis } : {}),
+          polis: school.polis ?? TEST_SCHOOL.polis,
         },
       },
     );

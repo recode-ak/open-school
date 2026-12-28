@@ -15,13 +15,7 @@ import {
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { type Command, GuestCaller, type OutputOf } from 'dmg-core';
-import {
-  expectErr,
-  expectOk,
-  TempDir,
-  testTrace,
-  testUuid,
-} from 'dmg-core/testing';
+import { expectOk, TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import type { OpenPolisSource } from 'open-polis/connect';
 import { PolisExamples } from '../src/examples/polis-examples';
 import {
@@ -31,8 +25,7 @@ import {
   TestOpenSchoolApp,
 } from '../src/testing';
 
-// Мир без сервиса polis: участие прежних записей сборка заносит в polis в
-// памяти. И мир, где сервис есть, а полис школы не назван.
+// Мир без сервиса polis: участие прежних записей сборка заносит в polis в памяти.
 
 const T0 = Date.UTC(2026, 5, 1, 10);
 const DAY = 24 * 60 * 60_000;
@@ -321,17 +314,6 @@ describe('OpenSchoolApp: примеры потоков без сервиса pol
     ]);
     expect(await readFile(join(tmp.path, STREAMS), 'utf8')).toBe(
       JSON.stringify(STREAM_ROWS),
-    );
-  });
-});
-
-describe('OpenSchoolApp: сервис polis есть, а полис школы не назван', () => {
-  test('сборка стартует, чтение студентов — ошибка, а не пустой список', async () => {
-    // По адресу никого нет: до вызова дело не доходит
-    const world = build({ url: 'http://127.0.0.1:9', app: 'open-school' });
-    expectErr(
-      await ask(world, NEWCOMER, ListOwnStudentsUcDef.command({})),
-      'SERVER_INTERNAL',
     );
   });
 });

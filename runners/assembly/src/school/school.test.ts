@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createSchool, U7_SCHOOL_STATIC } from './school';
+import { createSchool, TEST_SCHOOL, U7_SCHOOL_STATIC } from './school';
 
 const groups = {
   communityGroup: { id: -1, url: 'https://t.me/+c' },
@@ -35,6 +35,14 @@ describe('createSchool', () => {
 });
 
 describe('статика школы', () => {
+  test('полис живой школы — не полис тестовой, начало имён то же', () => {
+    const { polis } = createSchool(groups);
+
+    expect(polis).toEqual(U7_SCHOOL_STATIC.polis);
+    expect(polis.id).not.toBe(TEST_SCHOOL.polis.id);
+    expect(polis.namePrefix).toBe(TEST_SCHOOL.polis.namePrefix);
+  });
+
   test('организатор — тот же uuid, что единственный ментор', () => {
     expect(U7_SCHOOL_STATIC.organizers).toEqual([...U7_SCHOOL_STATIC.mentors]);
   });
