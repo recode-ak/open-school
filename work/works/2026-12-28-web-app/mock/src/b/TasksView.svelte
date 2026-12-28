@@ -83,12 +83,12 @@
   {:else if stalled && record}
     <section class="mt-4">
       <h2 class="b-h2">Учёба стоит</h2>
-      <p class="mt-1">
-        Без занятий: {days(record.idle?.days ?? 0)}.
-        {#if place}Остановка — урок «{unbroken(place.lesson.title)}».{/if}
-      </p>
       {#if record.idle}
-        <p class="mt-1 text-muted">Запись «перестал учиться»: {dayTitle(record.idle.lapsesOn)}.</p>
+        <p class="mt-1 max-w-lg">
+          Без занятий: {days(record.idle.days)}. Если сейчас не до учёбы, можно взять паузу: её дни не
+          считаются. Не начнёшь занятие — {dayTitle(record.idle.lapsesOn)} запишем, что ты перестал
+          учиться.
+        </p>
       {/if}
       <div class="mt-4 flex flex-wrap gap-2.5">
         <a class="b-btn b-btn-main" href={hrefTo({ screen: 'now' })}>К учёбе</a>
