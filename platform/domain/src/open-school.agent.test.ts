@@ -60,6 +60,7 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listStreams',
       'getPolis',
       'getParticipants',
+      'listPersonParticipations',
       'listPolises',
       'getProject',
       'listProjects',
