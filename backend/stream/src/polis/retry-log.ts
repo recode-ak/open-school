@@ -1,5 +1,6 @@
 import { CoreErrors, type DomainError, serializeError } from 'dmg-core';
 import type { AppContext } from 'dmg-core/app';
+import { UnknownRefusal } from './unknown-refusal';
 
 /**
  * Что с начатым после повтора: доведено до ответа, осталось ждать, polis лежит,
@@ -82,7 +83,7 @@ export class RetryLog {
 
   /** polis действие принял, а школа свою половину не записала. */
   unwritten(error: DomainError): RetryOutcome {
-    const { code } = error;
+    const code = UnknownRefusal.codeOf(error);
     const text = `Действие потока записано в polis, а школа свою половину не записала: ${code}`;
     this.once('warn', `unwritten:${code}`, text, { code, error });
     return RetryLog.pending(error);
@@ -107,7 +108,7 @@ export class RetryLog {
     error: DomainError,
     who: Refuser,
   ): void {
-    const { code } = error;
+    const code = UnknownRefusal.codeOf(error);
     const text = `${REFUSED[who]} начатому действию: ${step} — ${code}`;
     this.once(level, `${step}:${code}`, text, { step, code, error });
   }

@@ -83,6 +83,10 @@ type Name = keyof typeof steps;
 const refusal = ({ code }: { code: string }): DomainError =>
   ({ code, kind: 'conflict', label: 'Отказ' }) as DomainError;
 
+/** Тот же код, но поля школе незнакомы: ядро отдаёт его внутри своего (D-181). */
+const unknown = ({ code }: { code: string }) =>
+  CoreErrors.SERVICE_REFUSED.make({ service: 'polis', code });
+
 const perform = (polis: PolisStub, ...names: Name[]) =>
   performTo(undefined, polis, ...names);
 const performTo = async (
@@ -138,11 +142,16 @@ describe('StreamPolisSteps', () => {
     ['createProject', ProjectErrors.ID_TAKEN],
     ['openEnrollment', PolisErrors.ENROLLMENT_OPEN],
     ['closeEnrollment', PolisErrors.ENROLLMENT_CLOSED],
-  ] as const)('%s: «уже так» — сделано', async (name, error) => {
-    const polis = new PolisStub().refuse(name, refusal(error));
+  ] as const)(
+    '%s: «уже так», и с незнакомыми полями — сделано',
+    async (name, error) => {
+      for (const refused of [refusal(error), unknown(error)]) {
+        const polis = new PolisStub().refuse(name, refused);
 
-    expect(await perform(polis, name)).toEqual({ kind: 'done' });
-  });
+        expect(await perform(polis, name)).toEqual({ kind: 'done' });
+      }
+    },
+  );
 
   it.each([
     ['завершён — сделано', 'completed', 'done'],
@@ -152,6 +161,17 @@ describe('StreamPolisSteps', () => {
     const polis = new PolisStub().refuse('completeProject', error);
 
     expect(await perform(polis, 'completeProject')).toMatchObject({ kind });
+  });
+
+  it('completeProject: проект закрыт, а завершён ли — незнакомо: отказ', async () => {
+    const polis = new PolisStub().refuse(
+      'completeProject',
+      unknown(ProjectErrors.CLOSED),
+    );
+
+    expect(await perform(polis, 'completeProject')).toMatchObject({
+      kind: 'refused',
+    });
   });
 
   it('«уже так» чужого шага — отказ', async () => {

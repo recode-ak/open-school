@@ -169,6 +169,18 @@ describe('StreamRecordJsonRepo: обращения к polis', () => {
 
     await expect(repo.findById(ID)).rejects.toThrow('Сервис недоступен: polis');
   });
+
+  it('polis отказал незнакомо — исключение с его кодом', async () => {
+    const { repo, polis } = setup([row(ID)]);
+    polis.answer(ListPolisesUcDef, () =>
+      CoreErrors.SERVICE_REFUSED.err({
+        service: 'polis',
+        code: 'POLIS_NEW_RULE',
+      }),
+    );
+
+    await expect(repo.findById(ID)).rejects.toThrow('POLIS_NEW_RULE');
+  });
 });
 
 describe('StreamRecordJsonRepo: расхождение половин', () => {

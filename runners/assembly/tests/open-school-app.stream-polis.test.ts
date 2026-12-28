@@ -961,6 +961,45 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await begun()).toEqual([]);
     });
 
+    test('отказ, которого школа не знает: ждёт разбора, отказал и ему — пишут студенту', async () => {
+      const school = new School();
+      await school.create();
+      await world.bus.delivered();
+      const told = cancelled();
+      polis.refuse(({ uc }) => uc === JoinPolisUcDef.name, 'POLIS_NEW_RULE');
+      expectErr(await school.enroll(ANNA), StudentErrors.POLIS_SILENT.code);
+      expect(await begun()).toEqual(['enroll']);
+      expect(told).toEqual([]);
+
+      await retry();
+
+      expect(told).toMatchObject([
+        { by: ANNA, action: 'enroll', reason: 'Сейчас это сделать нельзя' },
+      ]);
+      expect(await begun()).toEqual([]);
+    });
+
+    test('отказ, которого школа не знает, повтору не повторился — действие доведено', async () => {
+      const school = new School();
+      await school.create();
+      await world.bus.delivered();
+      const told = cancelled();
+      polis.refuse(
+        ({ uc }) => uc === CloseEnrollmentUcDef.name,
+        'POLIS_NEW_RULE',
+      );
+      expectErr(await school.launch(), StreamErrors.POLIS_SILENT.code);
+      polis.restore();
+
+      await retry();
+
+      expect(await streamRecords()).toMatchObject([
+        { launchedAt: expect.any(Number) },
+      ]);
+      expect(await begun()).toEqual([]);
+      expect(told).toEqual([]);
+    });
+
     test('polis отказал и самому нажатию, но снять «начато» помешал разбор: пишет он', async () => {
       const school = new School();
       await school.create();

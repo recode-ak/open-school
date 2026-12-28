@@ -33,6 +33,11 @@ import type { StreamPolisError } from './stream-polis-act.types';
 // и слова в них — `stream-polis-acts.test.ts` домена.
 
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+/** Отказ, которого установленный polis школы ещё не знает (ядро, D-181). */
+const UNKNOWN = CoreErrors.SERVICE_REFUSED.make({
+  service: 'polis',
+  code: 'POLIS_NEW_RULE',
+});
 const FOREIGN = { code: 'POLIS_OWNER_APP_OTHER', kind: 'conflict' };
 const foreign = FOREIGN as DomainError;
 const LATER = T0 + 5_000;
@@ -165,17 +170,20 @@ describe('создание потока и polis', () => {
     );
   });
 
-  it.each(['foundPolis', 'createProject', 'openEnrollment'])(
-    'polis замолчал на %s — потока не видно, он ждёт разбора',
-    async (step) => {
-      env.polis.refuse(step, SILENT);
+  it.each([
+    ['замолчал на foundPolis', 'foundPolis', SILENT],
+    ['замолчал на createProject', 'createProject', SILENT],
+    ['замолчал на openEnrollment', 'openEnrollment', SILENT],
+    ['незнакомо отказал на решающем шаге', 'foundPolis', UNKNOWN],
+    ['незнакомо отказал после решающего', 'createProject', UNKNOWN],
+  ])('polis %s — потока не видно, он ждёт разбора', async (_, step, error) => {
+    env.polis.refuse(step, error);
 
-      expectErr(await create(), 'STREAM_POLIS_SILENT');
-      expect(await env.streams.findAll()).toEqual([]);
-      expect(await env.streams.findBegun()).toHaveLength(1);
-      expect(published()).toEqual([]);
-    },
-  );
+    expectErr(await create(), 'STREAM_POLIS_SILENT');
+    expect(await env.streams.findAll()).toEqual([]);
+    expect(await env.streams.findBegun()).toHaveLength(1);
+    expect(published()).toEqual([]);
+  });
 
   it.each([
     ['принял', undefined],
@@ -289,13 +297,19 @@ describe.each([
     );
   });
 
-  it('polis замолчал — «начато» ждёт разбора, поток прежний, события нет', async () => {
-    env.polis.refuse(step, SILENT);
+  it.each([
+    ['замолчал', SILENT],
+    ['отказал незнакомо: решит разбор', UNKNOWN],
+  ])(
+    'polis %s — «начато» ждёт разбора, поток прежний, события нет',
+    async (_, error) => {
+      env.polis.refuse(step, error);
 
-    expectErr(await act(), 'STREAM_POLIS_SILENT');
-    expect(stored()).toMatchObject({ status: from, begun: { action } });
-    expect(published()).toEqual([]);
-  });
+      expectErr(await act(), 'STREAM_POLIS_SILENT');
+      expect(stored()).toMatchObject({ status: from, begun: { action } });
+      expect(published()).toEqual([]);
+    },
+  );
 
   describe('пока polis отвечал, поток записал другой', () => {
     const CLOSED = PolisErrors.CLOSED.make();

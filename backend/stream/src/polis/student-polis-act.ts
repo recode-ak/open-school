@@ -25,11 +25,13 @@ import type {
   StudentPolisActPort,
   StudentPolisError,
 } from './student-polis-act.types';
+import { UnknownRefusal } from './unknown-refusal';
 
 /**
  * Действие студента, которое записывают и школа, и polis (D-OS-28): прочитать
  * полис → зафиксировать «начато» → шаги polis → школьная половина. Отказ
- * снимает «начато», молчание оставляет его разбору (`finishPolisSteps`).
+ * снимает «начато»; молчание и незнакомый отказ оставляют его разбору
+ * (`finishPolisSteps`): записалось ли действие, спросит он.
  *
  * @see ./student-polis-act.test.ts
  */
@@ -99,6 +101,7 @@ export class StudentPolisAct {
         uow.register(student, students);
         return (await uow.commit()).ok ? ok() : silent;
       case 'refused': {
+        if (UnknownRefusal.is(outcome.error)) return silent;
         const cancelled = await this.cancel(student);
         return cancelled.ok
           ? err(this.polis.shown(outcome, { studentId }))

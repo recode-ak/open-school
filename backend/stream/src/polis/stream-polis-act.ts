@@ -33,12 +33,14 @@ import type {
   StreamPolisError,
   StreamStepsSource,
 } from './stream-polis-act.types';
+import { UnknownRefusal } from './unknown-refusal';
 
 /**
  * Действие потока, которое записывают и школа, и polis (D-OS-28): прочитать
  * полис → зафиксировать «начато» → шаги polis → школьная половина. Отказ до
- * решающего шага снимает «начато»; всё прочее дописывает разбор
- * (`finishPolisSteps`): действие в polis уже состоялось или это неизвестно.
+ * решающего шага снимает «начато»; всё прочее, и незнакомый отказ тоже,
+ * дописывает разбор (`finishPolisSteps`): действие в polis уже состоялось или
+ * это неизвестно.
  *
  * @see ./stream-polis-act.test.ts
  */
@@ -246,6 +248,9 @@ export class StreamPolisAct {
         }).unwritten(outcome.error);
         return StreamErrors.POLIS_SILENT.err();
       case 'refused': {
+        if (UnknownRefusal.is(outcome.error)) {
+          return StreamErrors.POLIS_SILENT.err();
+        }
         if (outcome.isDecided) return err(this.polis.failed(outcome, meta));
         const cancelled = await this.cancel(stream);
         // Поток тем временем изменился: снимет «начато» разбор, он и расскажет

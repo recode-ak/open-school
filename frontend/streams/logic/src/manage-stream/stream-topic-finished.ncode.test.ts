@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
-import { err, ok } from 'dmg-core';
+import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
+import { ok } from 'dmg-core';
 import { ReadStub } from 'dmg-ui/testing';
 import { streamId, streamOf } from '../streams-world.test-kit';
 import { StreamTopicFinishedNotificationCode } from './stream-topic-finished.ncode';
@@ -34,11 +34,11 @@ describe('streamTopicFinished — данные', () => {
     ]);
   });
 
-  test('дня удаления нет (тему сняли) — STREAM_NOT_FOUND, сообщения в тему нет', async () => {
+  test('дня удаления нет (тему сняли) — сообщение не нужно', async () => {
     const stub = new ReadStub().answer(GetStreamUcDef, ok(streamOf(1)));
 
     expect(await code.load(stub.notificationContext({ payload }))).toEqual(
-      err(StreamErrors.NOT_FOUND.make({ streamId: STREAM })),
+      ok(undefined),
     );
   });
 });

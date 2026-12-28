@@ -15,10 +15,12 @@ import { ServiceUnavailable } from 'dmg-core/app';
 import type { ActPolisPort, BegunRepo, RefusedStep } from './act-polis.types';
 import { StreamPolisSteps } from './stream-polis-steps';
 import type { CallPolis, StepsOutcome } from './stream-polis-steps.types';
+import { UnknownRefusal } from './unknown-refusal';
 
 /** Отказы ядра, которые уходят человеку как есть. */
 const CORE = [
   CoreErrors.ACCESS_DENIED,
+  CoreErrors.SERVICE_REFUSED,
   CoreErrors.SERVICE_UNAVAILABLE,
   CoreErrors.VERSION_CONFLICT,
 ];
@@ -79,7 +81,7 @@ export class ActPolis<R extends AnyErrorDef> {
         this.port.op.ref.name,
         isAbsent
           ? 'Полиса нет в polis: действие отложено'
-          : `polis не отдал полис: ${error.code}`,
+          : `polis не отдал полис: ${UnknownRefusal.codeOf(error)}`,
         meta,
       );
     }

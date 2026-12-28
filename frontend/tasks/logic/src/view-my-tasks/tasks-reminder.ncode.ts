@@ -4,7 +4,7 @@ import {
   TaskKindSocketDef,
   type TasksReminderNotificationDef,
 } from '@o-scl/ui';
-import { type DomainError, err, ok, type Result } from 'dmg-core';
+import { type DomainError, ok, type Result } from 'dmg-core';
 import {
   type Address,
   NotificationCode,
@@ -13,7 +13,6 @@ import {
   type PlugShowOf,
   type PlugsPort,
 } from 'dmg-ui';
-import { TasksReminderErrors } from './tasks-reminder.errors';
 import { WaitingDays } from './waiting-days';
 
 type Note = typeof TasksReminderNotificationDef;
@@ -26,9 +25,8 @@ type Row = Data['rows'][number];
  * от имени получателя. Строка — `notice` вклада, без него «что случилось»;
  * «ждёт N дн.» — календарные дни по зоне получателя от `take.since` вклада
  * (нет — без дней). Вида нет среди вкладов или вклад ответил «задачи нет» —
- * строки нет; не осталось ни одной — отказ `TASKS_REMINDER_EMPTY`: пустой
- * сводка не уходит, в логе — `warn` с кодом (задачи решили между прогоном и
- * доставкой). Вклад бросил `ServiceSilent` — строка без `line`: сводка уходит
+ * строки нет; не осталось ни одной — сводка не нужна: задачи решили между
+ * прогоном и доставкой. Вклад бросил `ServiceSilent` — строка без `line`: сводка уходит
  * (отметка «напомнили» уже стоит, второй не будет); прочий бросок — наружу.
  * Ссылка «📋 Мои задачи» — на задаче, если строка одна, иначе на
  * списке. Имён владельцев задач код не знает. Часы — `now`, у сборки —
@@ -45,7 +43,9 @@ export class TasksReminderNotificationCode extends NotificationCode<Note> {
     payload,
     plugs,
     place,
-  }: NotificationLoadContext<Note>): Promise<Result<Data, DomainError>> {
+  }: NotificationLoadContext<Note>): Promise<
+    Result<Data | undefined, DomainError>
+  > {
     const kinds = plugs.keys(TaskKindSocketDef);
     const waiting = new WaitingDays(place.timeZone, this.now());
     const rows: Row[] = [];
@@ -73,7 +73,7 @@ export class TasksReminderNotificationCode extends NotificationCode<Note> {
       });
       cases.push(shown);
     }
-    if (rows.length === 0) return err(TasksReminderErrors.EMPTY.make());
+    if (rows.length === 0) return ok(undefined);
     return ok({ rows, cases, total: payload.total });
   }
 

@@ -8,6 +8,7 @@ import type { StreamParticipant, StreamPolis } from '@o-scl/domain/stream';
 import { CoreErrors, type DomainError, SystemCaller } from 'dmg-core';
 import { type ModuleFacades, ServiceUnavailable, Trace } from 'dmg-core/app';
 import { DerivedPolisIds } from './derived-polis-ids';
+import { UnknownRefusal } from './unknown-refusal';
 
 const NAME = 'streamPolisReader';
 
@@ -109,7 +110,7 @@ export class StreamPolisReader {
   private static fail(what: string, error: DomainError): never {
     const { SERVICE_UNAVAILABLE } = CoreErrors;
     if (error.code !== SERVICE_UNAVAILABLE.code) {
-      throw new Error(`${what}: ${error.code}`);
+      throw new Error(`${what}: ${UnknownRefusal.codeOf(error)}`);
     }
     const silent = SERVICE_UNAVAILABLE.restore(error.payload);
     throw new ServiceUnavailable(silent?.payload.service ?? 'polis');

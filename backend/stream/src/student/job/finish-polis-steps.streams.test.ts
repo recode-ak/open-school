@@ -38,6 +38,11 @@ import { FinishPolisStepsJob } from './finish-polis-steps.job';
 const WAIT = 20_000;
 const SECOND = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+/** Отказ, которого установленный polis школы ещё не знает (ядро, D-181). */
+const UNKNOWN = CoreErrors.SERVICE_REFUSED.make({
+  service: 'polis',
+  code: 'POLIS_NEW_RULE',
+});
 const INTERNAL = CoreErrors.SERVER_INTERNAL.make();
 const CLOSED = PolisErrors.CLOSED.make();
 const { polisId } = new DerivedPolisIds(SCHOOL_POLIS, STREAM);
@@ -160,9 +165,12 @@ describe('разбор потока', () => {
   });
 
   describe('polis отказал повтору — прошёл ли первый вызов, говорит полис', () => {
-    it('набор закрыт — запуск состоялся', async () => {
+    it.each([
+      ['набор закрыт', CLOSED],
+      ['набор закрыт, а отказ незнаком', UNKNOWN],
+    ])('%s — запуск состоялся', async (_, error) => {
       env.seedStreams(begun('activate'));
-      env.polis.refuse('closeEnrollment', CLOSED);
+      env.polis.refuse('closeEnrollment', error);
       env.polis.state = { enrollmentOpen: false };
 
       expect(await run()).toEqual({ processed: 1, failed: 0 });
@@ -257,16 +265,22 @@ describe('разбор потока', () => {
     });
   });
 
-  it('полис есть, а проект не принят — поток ждёт: действие уже состоялось', async () => {
-    env.seedStreams(begun('create'));
-    env.polis.refuse('createProject', CLOSED);
+  it.each([
+    ['проект не принят', CLOSED],
+    ['отказ проекту незнаком', UNKNOWN],
+  ])(
+    'полис есть, а %s — поток ждёт: действие уже состоялось',
+    async (_, error) => {
+      env.seedStreams(begun('create'));
+      env.polis.refuse('createProject', error);
 
-    expect(await run()).toEqual({ processed: 0, failed: 1 });
-    // Снимать нечего — и полис не спрошен, и шаг второй раз не послан
-    expect(env.polis.written()).toEqual(['foundPolis', 'createProject']);
-    expect(stored().begun).toMatchObject({ action: 'create' });
-    expect(published()).toEqual([]);
-  });
+      expect(await run()).toEqual({ processed: 0, failed: 1 });
+      // Снимать нечего — и полис не спрошен, и шаг второй раз не послан
+      expect(env.polis.written()).toEqual(['foundPolis', 'createProject']);
+      expect(stored().begun).toMatchObject({ action: 'create' });
+      expect(published()).toEqual([]);
+    },
+  );
 
   describe('polis отказывает без конца — ошибка одна на отказ, попытки идут', () => {
     const { NOT_FOUND } = PolisErrors;

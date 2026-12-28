@@ -106,7 +106,7 @@ describe('tasksReminder — строки сводки', () => {
       stub.notificationContext({ place: PLACE, payload }),
     );
 
-    expect(loaded.ok && loaded.value.rows).toEqual([
+    expect(loaded.ok && loaded.value?.rows).toEqual([
       { kind: KIND, key: keyOf(1), line: 'Строка', waitDays: 3 },
     ]);
   });
@@ -123,7 +123,7 @@ describe('tasksReminder — строки сводки', () => {
       }),
     );
 
-    expect(loaded.ok && loaded.value.rows[0]?.waitDays).toBe(0);
+    expect(loaded.ok && loaded.value?.rows[0]?.waitDays).toBe(0);
   });
 
   test('Н-3. вклад ответил «задачи нет» и вида нет среди вкладов → строк нет, остальные по порядку', async () => {
@@ -149,7 +149,7 @@ describe('tasksReminder — строки сводки', () => {
     expect(stub.shown.map((s) => s.key)).toEqual([OTHER_KIND, KIND]);
   });
 
-  test('Н-4. ни одной строки не осталось → отказ: сводка пустой не уходит', async () => {
+  test('Н-4. ни одной строки не осталось → сводка не нужна: пустой не уходит', async () => {
     const stub = new ReadStub().answerShow(TaskKindSocketDef, KIND, undefined);
     const payload = payloadOf([taskOf(KIND, 1), taskOf(NO_PLUG_KIND, 2)]);
 
@@ -157,7 +157,7 @@ describe('tasksReminder — строки сводки', () => {
       stub.notificationContext({ place: PLACE, payload }),
     );
 
-    expect(loaded.ok).toBe(false);
+    expect(loaded).toEqual(ok(undefined));
   });
 });
 

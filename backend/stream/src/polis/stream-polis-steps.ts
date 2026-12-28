@@ -24,6 +24,7 @@ import {
   UserCaller,
 } from 'dmg-core';
 import type { CallPolis, StepsOutcome } from './stream-polis-steps.types';
+import { UnknownRefusal } from './unknown-refusal';
 
 /**
  * Отказ, который на повтор шага значит «уже сделано»: id полиса, проекта,
@@ -78,14 +79,16 @@ export class StreamPolisSteps {
 
   private static isAlready(
     step: StreamPolisStep['name'],
-    { code, payload }: DomainError,
+    error: DomainError,
   ): boolean {
+    const code = UnknownRefusal.codeOf(error);
     if (code !== ALREADY[step]) return false;
-    // Закрыт и остановленный проект, но он не завершён
+    // Закрыт и остановленный проект, но он не завершён; полей незнакомого
+    // отказа не видно — завершён ли, спросит разбор
     const { CLOSED } = ProjectErrors;
     return (
       code !== CLOSED.code ||
-      CLOSED.restore(payload)?.payload.state === 'completed'
+      CLOSED.restore(error.payload)?.payload.state === 'completed'
     );
   }
 

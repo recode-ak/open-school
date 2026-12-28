@@ -35,6 +35,11 @@ import { DerivedPolisIds } from './derived-polis-ids';
 // запись и попытка слова.
 
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+/** Отказ, которого установленный polis школы ещё не знает (ядро, D-181). */
+const UNKNOWN = CoreErrors.SERVICE_REFUSED.make({
+  service: 'polis',
+  code: 'POLIS_NEW_RULE',
+});
 const WORD = 'сова';
 
 let env: ReturnType<typeof makeEnv>;
@@ -100,15 +105,31 @@ describe('действие студента и polis', () => {
     expect(env.students.saved).toEqual([]);
   });
 
-  it('polis замолчал — «начато» ждёт разбора, запись видна прежней, события нет', async () => {
-    env.polis.refuse('leaveParticipation', SILENT);
+  it.each([
+    ['замолчал', SILENT],
+    ['отказал незнакомо: решит разбор', UNKNOWN],
+  ])(
+    'polis %s — «начато» ждёт разбора, запись видна прежней, события нет',
+    async (_, error) => {
+      env.polis.refuse('leaveParticipation', error);
 
-    expectErr(await drop(), 'STUDENT_POLIS_SILENT');
-    expect(stored()).toMatchObject({
-      status: 'active',
-      begun: { action: 'drop', at: T0, calledAt: T0 },
-    });
-    expect(env.ctx.published).toEqual([]);
+      expectErr(await drop(), 'STUDENT_POLIS_SILENT');
+      expect(stored()).toMatchObject({
+        status: 'active',
+        begun: { action: 'drop', at: T0, calledAt: T0 },
+      });
+      expect(env.ctx.published).toEqual([]);
+    },
+  );
+
+  it('незнакомый отказ до нажатия — «недоступно», в журнале код polis', async () => {
+    env.polis.refuse('getPolis', UNKNOWN);
+
+    expectErr(await drop(), 'SERVICE_UNAVAILABLE');
+    expect(env.students.saved).toEqual([]);
+    expect(env.ctx.logs).toMatchObject([
+      { level: 'warn', message: 'polis не отдал полис: POLIS_NEW_RULE' },
+    ]);
   });
 
   it.each(['enterPolis', 'setOutcome'])(

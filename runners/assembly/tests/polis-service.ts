@@ -49,6 +49,7 @@ export class PolisService {
 
   private cut: PolisBreak | undefined;
   private failing: ((call: PolisCall) => boolean) | undefined;
+  private refusal: string | undefined;
   private held: (PolisHold & { pause(): Promise<void> }) | undefined;
   private readonly server: Bun.Server<undefined>;
 
@@ -82,6 +83,16 @@ export class PolisService {
   fail(when: (call: PolisCall) => boolean): void {
     this.calls = 0;
     this.failing = when;
+    this.refusal = undefined;
+  }
+
+  /**
+   * Отказывать кодом `code` на подходящих обращениях — как polis новее школы:
+   * в её договоре такого отказа нет.
+   */
+  refuse(when: (call: PolisCall) => boolean, code: string): void {
+    this.fail(when);
+    this.refusal = code;
   }
 
   /** Починить; счёт обращений — заново. */
@@ -129,11 +140,19 @@ export class PolisService {
       return response;
     }
     if (await this.isFailing(request)) {
-      return new Response('сбой', { status: 500 });
+      return this.refusal === undefined
+        ? new Response('сбой', { status: 500 })
+        : PolisService.refused(this.refusal);
     }
     if (cut === undefined || calls < cut.call) return endpoint.handle(request);
     if (cut.lost && calls === cut.call) await endpoint.handle(request);
     return new Response('обрыв', { status: 502 });
+  }
+
+  /** Отказ, каким его пишет в ответ вход команд. */
+  private static refused(code: string): Response {
+    const error = { code, kind: 'conflict' };
+    return Response.json({ ok: false, error }, { status: 409 });
   }
 
   private async isFailing(request: Request): Promise<boolean> {

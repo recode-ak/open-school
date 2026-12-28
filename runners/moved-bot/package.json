@@ -13,7 +13,7 @@
     "check": "bun run lint && bun run tslint && bun test"
   },
   "dependencies": {
-    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.63.0",
+    "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.64.0",
     "grammy": "^1.41.1"
   }
 }

@@ -31,6 +31,11 @@ const PERIOD = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const NO_POLIS = { polisId: STREAM };
 const INTERNAL = CoreErrors.SERVER_INTERNAL.make();
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
+/** Отказ, которого установленный polis школы ещё не знает (ядро, D-181). */
+const UNKNOWN = CoreErrors.SERVICE_REFUSED.make({
+  service: 'polis',
+  code: 'POLIS_NEW_RULE',
+});
 
 let env: ReturnType<typeof makeEnv>;
 const newJob = () => new FinishPolisStepsJob(env.deps, StreamModuleDef);
@@ -158,9 +163,38 @@ describe('FinishPolisStepsJob', () => {
       expect(stored().begun).toBeUndefined();
     });
 
+    it('отказ незнаком, а период кончен — уход состоялся: завершён', async () => {
+      env.polis.refuse('leaveParticipation', UNKNOWN);
+      env.polis.participants = [ended()];
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(stored().status).toBe('abandoned');
+    });
+
+    it('отказ незнаком, ухода не было — снято: человеку причина, в журнал код polis', async () => {
+      env.seedStudents(leaving({ begun: { ...BEGUN, by: USER } }));
+      env.polis.refuse('leaveParticipation', UNKNOWN);
+
+      expect(await run()).toEqual({ processed: 1, failed: 0 });
+      expect(stored().status).toBe('active');
+      expect(stored().begun).toBeUndefined();
+      expect(env.ctx.published).toMatchObject([
+        { payload: { by: USER, reason: 'Сейчас это сделать нельзя' } },
+      ]);
+      expect(env.ctx.logs).toMatchObject([
+        {
+          level: 'warn',
+          message:
+            'polis отказал начатому действию: leaveParticipation — POLIS_NEW_RULE',
+          meta: { studentId: STUDENT, code: 'POLIS_NEW_RULE' },
+        },
+      ]);
+    });
+
     it.each([
       ['polis молчит', SILENT],
       ['чтение сорвалось', INTERNAL],
+      ['отказ чтению незнаком', UNKNOWN],
     ])('%s — запись ждёт: снять нечем подтвердить', async (_, error) => {
       env.polis.refuse('getParticipants', error);
 
