@@ -1,0 +1,154 @@
+<script lang="ts">
+  import Check from '@lucide/svelte/icons/check';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import { DropdownMenu } from 'bits-ui';
+  import type { Route } from './route.ts';
+  import { router } from './router.svelte.ts';
+  import { school } from './school.svelte.ts';
+  import { clockTime } from './time.ts';
+
+  const { route }: { route: Route } = $props();
+
+  const person = $derived(school.person(route.personId));
+  const record = $derived(school.recordOf(route.personId));
+  const time = $derived(clockTime(school.now, person?.timeZone ?? school.timeZone));
+  const schoolTime = $derived(clockTime(school.now, school.timeZone));
+
+  const studying = $derived(
+    record !== null && school.studyOf(record).kind === 'in-session',
+  );
+  const fullScreen = $derived(
+    route.screen === 'lesson' || route.screen === 'summary',
+  );
+
+  const restart = () => {
+    school.reset();
+    router.to({ screen: 'now' }, 'open');
+  };
+</script>
+
+{#snippet item(title: string, note: string | null)}
+  <span class="flex-1">{title}</span>
+  {#if note}<span class="text-mock-muted">{note}</span>{/if}
+{/snippet}
+
+<DropdownMenu.Root>
+  <DropdownMenu.Trigger
+    class="relative z-40 flex h-11 w-full items-center gap-3 bg-mock-bg px-5 font-mono text-[13px] text-mock-ink focus-visible:-outline-offset-4 focus-visible:outline-mock-ink lg:sticky lg:top-0 lg:h-9 lg:px-10"
+  >
+    <span class="font-semibold">Макет {route.concept === 'a' ? 'А' : 'Б'}</span>
+    <span class="truncate text-mock-muted">
+      {person?.name ?? route.personId}, {time}
+    </span>
+    <span class="ml-auto flex items-center gap-1">
+      Меню <ChevronDown class="size-4" aria-hidden="true" />
+    </span>
+  </DropdownMenu.Trigger>
+
+  <DropdownMenu.Portal>
+    <DropdownMenu.Content
+      align="end"
+      sideOffset={0}
+      collisionPadding={0}
+      class="z-50 max-h-(--bits-dropdown-menu-content-available-height) w-[min(26rem,100vw)] overflow-y-auto rounded-b-xl bg-mock-bg pb-2 font-mono text-[13px] text-mock-ink shadow-2xl lg:mr-6"
+    >
+      <p class="px-5 pt-3 pb-1 text-mock-muted">
+        В школе {schoolTime}. Время идёт только на занятии.
+      </p>
+
+      <DropdownMenu.Group>
+        <DropdownMenu.GroupHeading class="mock-heading">
+          Что случилось
+        </DropdownMenu.GroupHeading>
+        <DropdownMenu.Item
+          class="mock-row"
+          disabled={!studying}
+          onSelect={() => record && school.jumpToReminder(record)}
+        >
+          {@render item(
+            'До закрытия 10 минут',
+            studying ? null : 'на занятии',
+          )}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item
+          class="mock-row"
+          disabled={!studying}
+          onSelect={() => record && school.jumpToTimeout(record)}
+        >
+          {@render item(
+            'Прошёл час без действий',
+            studying ? null : 'на занятии',
+          )}
+        </DropdownMenu.Item>
+      </DropdownMenu.Group>
+
+      <DropdownMenu.Group>
+        <DropdownMenu.GroupHeading class="mock-heading">
+          Что сломалось
+        </DropdownMenu.GroupHeading>
+        <DropdownMenu.CheckboxItem
+          class="mock-row"
+          bind:checked={school.nextActionFails}
+        >
+          {#snippet children({ checked })}
+            {@render item('Следующее «Выполнено» не запишется', null)}
+            {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
+          {/snippet}
+        </DropdownMenu.CheckboxItem>
+        <DropdownMenu.CheckboxItem
+          class="mock-row"
+          disabled={fullScreen}
+          bind:checked={school.unavailable}
+        >
+          {#snippet children({ checked })}
+            {@render item('Сейчас недоступно', fullScreen ? 'на «Сейчас»' : null)}
+            {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
+          {/snippet}
+        </DropdownMenu.CheckboxItem>
+        <DropdownMenu.Item
+          class="mock-row"
+          disabled={fullScreen}
+          onSelect={() => school.load(2500)}
+        >
+          {@render item('Долго загружается', fullScreen ? 'на «Сейчас»' : null)}
+        </DropdownMenu.Item>
+      </DropdownMenu.Group>
+
+      <DropdownMenu.Group>
+        <DropdownMenu.GroupHeading class="mock-heading">Макет</DropdownMenu.GroupHeading>
+        <DropdownMenu.Item class="mock-row" onSelect={restart}>
+          Начать заново
+        </DropdownMenu.Item>
+        <DropdownMenu.Item class="mock-row" onSelect={() => router.open(null)}>
+          Сменить путь или концепцию
+        </DropdownMenu.Item>
+      </DropdownMenu.Group>
+    </DropdownMenu.Content>
+  </DropdownMenu.Portal>
+</DropdownMenu.Root>
+
+<style>
+  :global(.mock-heading) {
+    padding: 0.75rem 1.25rem 0.25rem;
+    color: var(--mock-muted);
+  }
+
+  :global(.mock-row) {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  :global(.mock-row[data-highlighted]) {
+    background: color-mix(in oklab, var(--mock-ink) 14%, transparent);
+  }
+
+  :global(.mock-row[data-disabled]) {
+    opacity: 0.55;
+    cursor: default;
+  }
+</style>

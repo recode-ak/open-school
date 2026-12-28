@@ -1,0 +1,348 @@
+@import 'tailwindcss';
+@import './a/theme.css';
+
+/*
+ * Общие токены макета. Значения по умолчанию — вход в макет; каждая
+ * концепция задаёт свои на :root[data-concept='…'] в своём theme.css.
+ */
+:root {
+  color-scheme: light dark;
+
+  --bg: oklch(0.99 0.002 265);
+  --surface: oklch(0.955 0.006 265);
+  --line: oklch(0.89 0.009 265);
+  --ink: oklch(0.23 0.03 268);
+  --muted: oklch(0.49 0.025 266);
+  --action: oklch(0.23 0.03 268);
+  --action-hover: oklch(0.32 0.03 268);
+  --action-ink: oklch(0.99 0.002 265);
+  --alert: oklch(0.5 0.19 27);
+
+  --code-string: oklch(0.46 0.1 160);
+  --code-keyword: oklch(0.47 0.17 285);
+  --code-number: oklch(0.48 0.13 45);
+  --code-title: oklch(0.45 0.12 245);
+
+  --mock-bg: oklch(0.29 0.035 268);
+  --mock-ink: oklch(0.96 0.005 268);
+  --mock-muted: oklch(0.79 0.02 268);
+
+  /* Высота липкой полосы «Макет»: на телефоне она уезжает вместе со страницей. */
+  --mock-sticky: 0px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(0.185 0.024 268);
+    --surface: oklch(0.24 0.028 268);
+    --line: oklch(0.335 0.028 268);
+    --ink: oklch(0.955 0.006 265);
+    --muted: oklch(0.73 0.02 266);
+    --action: oklch(0.955 0.006 265);
+    --action-hover: oklch(0.88 0.01 265);
+    --action-ink: oklch(0.2 0.03 268);
+    --alert: oklch(0.75 0.14 27);
+
+    --code-string: oklch(0.82 0.1 160);
+    --code-keyword: oklch(0.79 0.11 290);
+    --code-number: oklch(0.82 0.1 60);
+    --code-title: oklch(0.82 0.08 235);
+
+    --mock-bg: oklch(0.32 0.035 268);
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --mock-sticky: 2.25rem;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-ink: var(--action-ink);
+  --color-alert: var(--alert);
+  --color-mock-bg: var(--mock-bg);
+  --color-mock-ink: var(--mock-ink);
+  --color-mock-muted: var(--mock-muted);
+
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-wrap: break-word;
+  }
+
+  button,
+  a,
+  summary {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--action) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- Текст шага --- */
+
+.prose {
+  font-size: 1.125rem;
+  line-height: 1.6;
+
+  & > * + * {
+    margin-top: 1.1em;
+  }
+
+  & h1,
+  & h2,
+  & h3,
+  & h4 {
+    margin-top: 1.8em;
+    font-size: 1.25em;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  & strong {
+    font-weight: 650;
+  }
+
+  & a {
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  & ul,
+  & ol {
+    padding-left: 1.4em;
+  }
+
+  & ul {
+    list-style: disc;
+  }
+
+  & ol {
+    list-style: decimal;
+  }
+
+  & li::marker {
+    color: var(--muted);
+  }
+
+  & li + li {
+    margin-top: 0.45em;
+  }
+
+  & :not(pre) > code {
+    padding: 0.12em 0.35em;
+    border-radius: 0.35em;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  & blockquote {
+    padding-left: 1.1em;
+    border-left: 3px solid var(--line);
+    color: var(--muted);
+  }
+
+  & hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.prose .wide {
+  overflow-x: auto;
+
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.94em;
+    line-height: 1.45;
+  }
+
+  & th {
+    padding: 0 1.25rem 0.6rem 0;
+    color: var(--muted);
+    font-size: 0.88em;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  & td {
+    padding: 0.7rem 1.25rem 0.7rem 0;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  & th:last-child,
+  & td:last-child {
+    padding-right: 0;
+  }
+
+  & td code {
+    white-space: nowrap;
+  }
+}
+
+.code {
+  margin-inline: calc(var(--page) * -1);
+  background: var(--surface);
+
+  & figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    padding-left: var(--page);
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  & .copy {
+    min-width: 8.5rem;
+    min-height: 2.75rem;
+    padding-inline: var(--page);
+    color: var(--ink);
+    font-weight: 550;
+    text-align: right;
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+      }
+    }
+
+    &[data-copied]::before {
+      content: '✓ ';
+    }
+
+    &:focus-visible {
+      outline-offset: -4px;
+    }
+  }
+
+  & pre {
+    overflow-x: auto;
+    padding: 0.35rem var(--page) 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-variant-ligatures: none;
+    line-height: 1.65;
+    tab-size: 2;
+
+    &:focus-visible {
+      outline-offset: -4px;
+    }
+  }
+
+  & code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  & .hljs-comment {
+    color: var(--muted);
+  }
+
+  & .hljs-string,
+  & .hljs-regexp,
+  & .hljs-attr {
+    color: var(--code-string);
+  }
+
+  & .hljs-keyword,
+  & .hljs-literal,
+  & .hljs-operator {
+    color: var(--code-keyword);
+  }
+
+  & .hljs-number {
+    color: var(--code-number);
+  }
+
+  & .hljs-title,
+  & .hljs-built_in,
+  & .hljs-name {
+    color: var(--code-title);
+  }
+
+  & .hljs-subst {
+    color: var(--ink);
+  }
+}
+
+@media (width >= 64rem) {
+  .prose {
+    font-size: 1.1875rem;
+  }
+
+  .code {
+    margin-inline: -1.5rem;
+    border-radius: 0.875rem;
+    --page: 1.5rem;
+
+    & pre {
+      font-size: 0.9375rem;
+    }
+  }
+}

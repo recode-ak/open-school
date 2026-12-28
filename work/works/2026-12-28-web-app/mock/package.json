@@ -1,0 +1,28 @@
+{
+  "name": "school-web-mock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5181 --strictPort",
+    "build": "vite build",
+    "show": "vite build && vite preview --host 0.0.0.0 --port 5180 --strictPort",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "bun test src"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@fontsource-variable/onest": "^5.2.8",
+    "@lucide/svelte": "latest",
+    "@sveltejs/ts-content-mapper": "0.2.2",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@tailwindcss/vite": "4.3.5",
+    "bits-ui": "2.24.4",
+    "highlight.js": "^11.11.1",
+    "marked": "^18.0.11",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}
