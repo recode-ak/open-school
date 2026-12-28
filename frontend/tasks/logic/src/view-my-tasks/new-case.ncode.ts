@@ -1,3 +1,4 @@
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   MyTasksScreenDef,
   type NewCaseNotificationDef,
@@ -18,7 +19,9 @@ type Note = typeof NewCaseNotificationDef;
  * Код «📋 Новая задача»: показ вклада вида задачи из события задач (`given` —
  * `refs` задачи), чтение — от имени получателя; строка — `notice` вклада, без
  * него «что случилось». Вида нет среди вкладов места — без вызова вклада;
- * вклад ответил «задачи нет» — данных без строки. Ссылка — «Мои задачи» на
+ * вклад ответил «задачи нет» — данных без строки. Вклад бросил `ServiceSilent` —
+ * сообщение уходит с признаком `silent`: о задаче человек узнаёт сразу, а не
+ * когда сервис оживёт; прочий бросок — наружу. Ссылка — «Мои задачи» на
  * этой задаче: вид и ключ из события. Имён владельцев задач код не знает.
  *
  * @see ./new-case.ncode.test.ts
@@ -32,9 +35,14 @@ export class NewCaseNotificationCode extends NotificationCode<Note> {
   > {
     const { kind, refs } = payload;
     if (!plugs.keys(TaskKindSocketDef).includes(kind)) return ok({});
-    const shown = await plugs.show(TaskKindSocketDef, kind, { refs });
-    if (shown === undefined) return ok({});
-    return ok({ line: shown.texts.notice ?? shown.texts.title, case: shown });
+    try {
+      const shown = await plugs.show(TaskKindSocketDef, kind, { refs });
+      if (shown === undefined) return ok({});
+      return ok({ line: shown.texts.notice ?? shown.texts.title, case: shown });
+    } catch (fault) {
+      if (fault instanceof ServiceSilent) return ok({ silent: true });
+      throw fault;
+    }
   }
 
   override links(

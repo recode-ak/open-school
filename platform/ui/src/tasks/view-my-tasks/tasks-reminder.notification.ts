@@ -14,8 +14,8 @@ const EXECUTOR_ID = '00000000-0000-4000-8000-0000000e0001';
 /** Момент открытия задач примеров — 15 дек. 2026, 09:00 UTC. */
 const OPENED_AT = Date.UTC(2026, 11, 15, 9);
 
-/** Строка примера: что ждёт и сколько суток (нет — без «ждёт N дн.»). */
-type SampleRow = { readonly line: string; readonly waitDays?: number };
+/** Строка примера: что ждёт (нет — сервис не ответил) и сколько суток (нет — без «ждёт N дн.»). */
+type SampleRow = { readonly line?: string; readonly waitDays?: number };
 
 /**
  * Пример по строкам: строки, показы условного вклада и payload события с
@@ -44,15 +44,21 @@ class SampleReminder {
           key: keys[i] ?? '',
           ...row,
         })),
-        cases: rows.map(({ line }, i) => ({
-          plug: 'sampleTask',
-          key: SAMPLE_KIND,
-          texts: { title: '📌 Задача модуля', notice: line },
-          variants: [],
-          given: { refs: { caseId: keys[i] ?? '' } },
-          take: {},
-          data: {},
-        })),
+        cases: rows.flatMap(({ line }, i) =>
+          line === undefined
+            ? []
+            : [
+                {
+                  plug: 'sampleTask',
+                  key: SAMPLE_KIND,
+                  texts: { title: '📌 Задача модуля', notice: line },
+                  variants: [],
+                  given: { refs: { caseId: keys[i] ?? '' } },
+                  take: {},
+                  data: {},
+                },
+              ],
+        ),
         total,
       },
     };
@@ -77,9 +83,13 @@ const MARKDOWN_LINE =
 const ROW_FIELDS = v.object({
   kind: v.pipe(v.string(), v.description('Вид задачи — ключ вклада')),
   key: v.pipe(v.string(), v.description('Ключ задачи у владельца')),
-  line: v.pipe(
-    v.string(),
-    v.description('Что за задача: notice вклада, без него — title'),
+  line: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        'Что за задача: notice вклада, без него — title; сервис о задаче не ответил — поля нет',
+      ),
+    ),
   ),
   waitDays: v.optional(
     v.pipe(
@@ -97,7 +107,8 @@ const ROW_FIELDS = v.object({
  * задание `remindTasks`). Строку задачи приносит вклад владельца в место «вид
  * задачи» на уведомлении (`notice`, без него — «что случилось»), «ждёт N дн.» —
  * по `since` вклада; вклада или задачи нет — строки нет, не осталось ни одной —
- * сообщения нет. Одна задача — одна строка, несколько — список (до 10); в
+ * сообщения нет; не ответил сервис владельца — на месте строки «Задача: данные не
+ * получены», сводка уходит. Одна задача — одна строка, несколько — список (до 10); в
  * конце «Ещё N — в «Моих задачах».» — открытые задачи исполнителя без
  * показанных, показано всё — строки нет. Ссылка «📋 Мои задачи» — на задаче, если она одна,
  * иначе на списке: подпись одна на уведомление. Имён владельцев задач в Def нет:
@@ -121,7 +132,9 @@ export const TasksReminderNotificationDef = NotificationDef.define({
     ),
     cases: v.pipe(
       v.array(PlugShow.schema(TaskKindSocketDef)),
-      v.description('Показы вкладов владельцев — по строке на показ'),
+      v.description(
+        'Показы вкладов владельцев — по строке на показ; у строки, о которой сервис не ответил, показа нет',
+      ),
     ),
     total: v.pipe(
       F.int('Сколько всего открытых задач у исполнителя, и не из сводки'),
@@ -170,6 +183,21 @@ export const TasksReminderNotificationDef = NotificationDef.define({
       description:
         'У вклада нет since — строка без «ждёт N дн.»; ещё одна открытая задача — «Ещё 1».',
       ...SampleReminder.of([{ line: 'задача ждёт отзыва' }], 2),
+    },
+    silent: {
+      label: 'Сервис о задаче не ответил',
+      description:
+        'О первой задаче сервис не ответил — «Задача: данные не получены» на её месте, вторая — как обычно.',
+      ...SampleReminder.of(
+        [{}, { line: 'вторая задача ждёт решения', waitDays: 3 }],
+        2,
+      ),
+    },
+    oneSilent: {
+      label: 'Одна задача, сервис не ответил',
+      description:
+        'Единственная задача — «Задача: данные не получены»; ссылка — на эту задачу.',
+      ...SampleReminder.of([{}], 1),
     },
     long: {
       label: 'Десять длинных строк',

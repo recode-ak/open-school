@@ -6,6 +6,7 @@ import {
   STREAM_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
+import { RemindTasksJobDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type { SchoolWorld } from '../helpers/open-school-world.types';
@@ -16,7 +17,8 @@ import { completeStudent, startSession } from '../helpers/student-fate';
 // сведений о потоке у него нет. Экран говорит «Сервис недоступен», а не
 // «Внутренняя ошибка» и не «Ничего не ждёт». Задача открыта при живом polis, и
 // к ней ведёт «▶️ К задаче» её «Новой задачи» — так открыта карточка именно
-// этого вида. Граница: прочие виды задач — тесты кода вкладов
+// этого вида. Сообщения о задаче («Новая задача», утренняя сводка) при молчании
+// уходят со словами «данные не получены». Граница: прочие виды задач — тесты кода вкладов
 // (`*-task.pcode.test.ts`), прочий отказ — там же; ответ экрана —
 // `my-tasks.scode.test.ts`.
 
@@ -35,6 +37,8 @@ const PROGRAM_STEPS = [
 ] as const;
 
 const NEW_CASE = '📋 Новая задача';
+const REMINDER = '📋 Ждёт тебя';
+const SILENT_TASK = 'Задача: [данные не получены]';
 const TO_TASK = '▶️ К задаче';
 const UNAVAILABLE = 'Сервис недоступен';
 
@@ -126,5 +130,45 @@ describe('E2E: «Мои задачи», polis замолчал', () => {
     await person.pressIn(lines[0]?.text ?? '', TO_TASK);
 
     expect(person.last().text).toBe(UNAVAILABLE);
+  });
+
+  // Задачу открывает задание приложения мира — его polis жив; сообщение о ней
+  // собирает узел бота, и у него polis молчит. Реакции потоков на общей шине —
+  // у обоих приложений, и «Новых задач» две, у живого бота — одна.
+  test('«Новая задача» уходит: на месте задачи — «данные не получены», «▶️ К задаче» — при ней', async () => {
+    const student = world.person('andrey');
+    await world.restart();
+
+    await sweepIdle(world);
+    await world.settled();
+
+    const notes = student
+      .lines()
+      .filter(({ text }) => text.startsWith(NEW_CASE));
+    expect([...new Set(notes.map(({ text }) => text))]).toEqual([
+      `${NEW_CASE}.\n${SILENT_TASK}`,
+    ]);
+    await student.pressIn(notes[0]?.text ?? '', TO_TASK);
+    expect(student.last().text).toBe(UNAVAILABLE);
+  });
+
+  test('утренняя сводка уходит: на месте задачи — «данные не получены», «📋 Мои задачи» — при ней', async () => {
+    const mentor = world.person('dev');
+    await finishProgram(world);
+    await world.settled();
+    await world.restart();
+    world.core.setNow(world.core.now() + 4 * 24 * 60 * 60 * 1000);
+
+    expectOk(await world.core.app.runJob(TaskModuleDef, RemindTasksJobDef));
+    await world.settled();
+
+    const notes = mentor
+      .lines()
+      .filter(({ text }) => text.startsWith(REMINDER));
+    expect(notes.map(({ text }) => text)).toEqual([
+      `${REMINDER}:\n${SILENT_TASK}`,
+    ]);
+    await mentor.pressIn(notes[0]?.text ?? '', '📋 Мои задачи');
+    expect(mentor.last().text).toBe(UNAVAILABLE);
   });
 });

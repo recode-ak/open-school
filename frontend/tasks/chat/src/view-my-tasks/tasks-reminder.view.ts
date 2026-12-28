@@ -1,6 +1,7 @@
 import { TasksReminderNotificationDef } from '@o-scl/ui';
 import type { NotificationDataOf } from 'dmg-ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
+import { SILENT_TASK } from './silent-task';
 
 type Data = NotificationDataOf<typeof TasksReminderNotificationDef>;
 type Row = Data['rows'][number];
@@ -11,7 +12,8 @@ const SHOWN_ROWS = 10;
 /**
  * Текст утренней сводки по строкам данных (выпавшие задачи код уже убрал).
  * Строка — «<строка задачи> — ждёт N дн.», дней нет или 0 — без хвоста. Одна
- * задача — «📋 Ждёт тебя: <строка>.» с одной точкой в конце. Несколько —
+ * задача — «📋 Ждёт тебя: <строка>.» с одной точкой в конце. Сервис о задаче не
+ * ответил — на месте строки `SILENT_TASK`. Несколько —
  * шапка с числом показанных строк, до 10 строк «• …». Последней строкой —
  * «Ещё N — в «Моих задачах».»: N — все открытые задачи исполнителя (`total`)
  * без показанных; показано всё — строки нет.
@@ -24,7 +26,7 @@ class ReminderText {
     const [only, ...rest] = shown;
     const head =
       only !== undefined && rest.length === 0
-        ? [`📋 Ждёт тебя: ${ReminderText.sentence(ReminderText.row(only))}`]
+        ? [`📋 Ждёт тебя:${ReminderText.only(only)}`]
         : [
             `📋 Ждут тебя — ${shown.length} ${ReminderText.cases(shown.length)}:`,
             '',
@@ -37,7 +39,14 @@ class ReminderText {
     ].join('\n');
   }
 
-  private static row({ line, waitDays }: Row): string {
+  /** Хвост шапки одной задачи: предложение, а не ответил сервис — своя строка. */
+  private static only(row: Row): string {
+    return row.line === undefined
+      ? `\n${SILENT_TASK}`
+      : ` ${ReminderText.sentence(ReminderText.row(row))}`;
+  }
+
+  private static row({ line = SILENT_TASK, waitDays }: Row): string {
     return waitDays === undefined || waitDays === 0
       ? line
       : `${line} — ждёт ${waitDays} дн.`;

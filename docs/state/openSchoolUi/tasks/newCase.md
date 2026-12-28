@@ -21,7 +21,7 @@
 
 ## Свойства
 
-- `examples`: notice, titleOnly, noCase, long, markdown
+- `examples`: notice, titleOnly, noCase, silent, long, markdown
 
 ### `data`
 
@@ -29,6 +29,7 @@
 |---|---|---|---|
 | `line` | string | нет | Что за задача: notice вклада, без него — title; вклада или задачи нет — поля нет |
 | `case` | object (поля — в Def, отпечаток adca) | нет | Показ вклада владельца задачи; вклада или задачи нет — поля нет |
+| `silent` | true | нет | Сервис не ответил, что это за задача — неизвестно; ответил — нет |
 
 ### `linkLabels`
 

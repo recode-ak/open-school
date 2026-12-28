@@ -1,6 +1,7 @@
 import { TaskEvents } from '@o-scl/domain/task/contract';
 import { NotificationDef, PlugShow } from 'dmg-ui';
 import * as v from 'valibot';
+import { silentFlag } from '../../not-received';
 import { TaskKindSocketDef } from '../shared/task-kind.socket';
 import { MyTasksScreenDef } from './my-tasks.screen';
 
@@ -48,7 +49,7 @@ const MARKDOWN_LINE =
  * сообщение о задаче, открытой по событию модуля задач (`task.task.opened`).
  * Строку задачи приносит вклад владельца в место «вид задачи» на уведомлении
  * (`notice`, без него — «что случилось»); вклада или задачи нет — сообщение без
- * строки. Ссылка «▶️ К задаче» открывает «Мои задачи» на этой задаче. Сверка и
+ * строки, не ответил сервис владельца — «Задача: данные не получены». Ссылка «▶️ К задаче» открывает «Мои задачи» на этой задаче. Сверка и
  * задача о собственном действии события не дают — сообщения нет. Имён
  * владельцев задач в Def нет: примеры — с условным вкладом.
  */
@@ -73,6 +74,7 @@ export const NewCaseNotificationDef = NotificationDef.define({
         'Показ вклада владельца задачи; вклада или задачи нет — поля нет',
       ),
     ),
+    silent: silentFlag('что это за задача'),
   }),
   sockets: [{ socket: TaskKindSocketDef, at: 'case' }],
   links: () => [{ screen: MyTasksScreenDef, label: '▶️ К задаче' }],
@@ -102,6 +104,13 @@ export const NewCaseNotificationDef = NotificationDef.define({
         'Вида нет среди вкладов места или задача уже не ждёт — «📋 Новая задача.» без строки.',
       payload: EXAMPLE_PAYLOAD,
       data: {},
+    },
+    silent: {
+      label: 'Сервис о задаче не ответил',
+      description:
+        'Сообщение уходит, на месте строки — «Задача: данные не получены»; ссылка ведёт к задаче.',
+      payload: EXAMPLE_PAYLOAD,
+      data: { silent: true },
     },
     long: {
       label: 'Длинная строка задачи',

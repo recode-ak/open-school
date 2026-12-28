@@ -6,10 +6,10 @@ import { TasksReminderView } from './tasks-reminder.view';
 // `tasksReminder`; SC-1 с настоящими вкладами — `open-school-bot-task-cards`);
 // здесь — склейка строк, хвост «ждёт N дн.», склонение и обрезка списка.
 
-const rowOf = (line: string, waitDays?: number) => ({
+const rowOf = (line?: string, waitDays?: number) => ({
   kind: 'test.case',
-  key: line,
-  line,
+  key: line ?? 'молчит',
+  ...(line === undefined ? {} : { line }),
   ...(waitDays === undefined ? {} : { waitDays }),
 });
 
@@ -44,6 +44,25 @@ describe('tasksReminder — одна задача', () => {
 
   test('В-1. 0 дней — без хвоста', () => {
     expect(textOf([rowOf('первое', 0)], 1)).toBe('📋 Ждёт тебя: первое.');
+  });
+});
+
+describe('tasksReminder — сервис о задаче не ответил', () => {
+  test('В-6. одна задача — слова своей строкой, без точки', () => {
+    expect(textOf([rowOf()], 1)).toBe(
+      '📋 Ждёт тебя:\nЗадача: [данные не получены]',
+    );
+  });
+
+  test('В-6. среди других — строкой списка на своём месте', () => {
+    expect(textOf([rowOf(), rowOf('второе', 3)], 2)).toBe(
+      [
+        '📋 Ждут тебя — 2 задачи:',
+        '',
+        '• Задача: [данные не получены]',
+        '• второе — ждёт 3 дн.',
+      ].join('\n'),
+    );
   });
 });
 

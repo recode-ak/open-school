@@ -1,3 +1,4 @@
+import { ServiceSilent } from '@o-scl/fe-app';
 import {
   MyTasksScreenDef,
   TaskKindSocketDef,
@@ -9,6 +10,8 @@ import {
   NotificationCode,
   type NotificationDataOf,
   type NotificationLoadContext,
+  type PlugShowOf,
+  type PlugsPort,
 } from 'dmg-ui';
 import { TasksReminderErrors } from './tasks-reminder.errors';
 import { WaitingDays } from './waiting-days';
@@ -25,7 +28,9 @@ type Row = Data['rows'][number];
  * (нет — без дней). Вида нет среди вкладов или вклад ответил «задачи нет» —
  * строки нет; не осталось ни одной — отказ `TASKS_REMINDER_EMPTY`: пустой
  * сводка не уходит, в логе — `warn` с кодом (задачи решили между прогоном и
- * доставкой). Ссылка «📋 Мои задачи» — на задаче, если строка одна, иначе на
+ * доставкой). Вклад бросил `ServiceSilent` — строка без `line`: сводка уходит
+ * (отметка «напомнили» уже стоит, второй не будет); прочий бросок — наружу.
+ * Ссылка «📋 Мои задачи» — на задаче, если строка одна, иначе на
  * списке. Имён владельцев задач код не знает. Часы — `now`, у сборки —
  * системные.
  *
@@ -47,7 +52,15 @@ export class TasksReminderNotificationCode extends NotificationCode<Note> {
     const cases: Data['cases'] = [];
     for (const { kind, key, refs } of payload.tasks) {
       if (!kinds.includes(kind)) continue;
-      const shown = await plugs.show(TaskKindSocketDef, kind, { refs });
+      const shown = await TasksReminderNotificationCode.shown(
+        plugs,
+        kind,
+        refs,
+      );
+      if (shown === 'silent') {
+        rows.push({ kind, key });
+        continue;
+      }
       if (shown === undefined) continue;
       const line = shown.texts.notice ?? shown.texts.title;
       if (line === undefined) continue;
@@ -62,6 +75,20 @@ export class TasksReminderNotificationCode extends NotificationCode<Note> {
     }
     if (rows.length === 0) return err(TasksReminderErrors.EMPTY.make());
     return ok({ rows, cases, total: payload.total });
+  }
+
+  /** Показ вклада; задачи нет — `undefined`, сервис о ней не ответил — `silent`. */
+  private static async shown(
+    plugs: PlugsPort,
+    kind: string,
+    refs: Readonly<Record<string, string>>,
+  ): Promise<PlugShowOf<typeof TaskKindSocketDef> | 'silent' | undefined> {
+    try {
+      return await plugs.show(TaskKindSocketDef, kind, { refs });
+    } catch (fault) {
+      if (fault instanceof ServiceSilent) return 'silent';
+      throw fault;
+    }
   }
 
   override links({ rows }: Data): readonly Address[] {
