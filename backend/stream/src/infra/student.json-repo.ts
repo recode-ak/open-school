@@ -74,6 +74,11 @@ export class StudentJsonRepo
     return all.filter((student) => student.isGraduate());
   }
 
+  async findEndedSince(since: number): Promise<StudentAr[]> {
+    const all = await this.select(() => true);
+    return all.filter((student) => student.hasEndedSince(since));
+  }
+
   async findBegun(streamId: string): Promise<StudentAr[]> {
     const all = (await this.rows()).map(StudentAr.restore);
     return all.filter(

@@ -40,6 +40,8 @@ export class StudentRepoFake
     this.select(() => true).filter((student) => student.hasPendingReturn());
   findGraduates = async () =>
     this.select(() => true).filter((student) => student.isGraduate());
+  findEndedSince = async (since: number) =>
+    this.select(() => true).filter((student) => student.hasEndedSince(since));
   findBegun = async (streamId: string) =>
     this.where((s) => s.streamId === streamId).filter(
       (student) => student.begun() !== undefined && !student.isVoid(),

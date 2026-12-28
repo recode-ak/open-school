@@ -158,6 +158,7 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
     ['просьба вернуться', (repo) => repo.findReturnRequested()],
     ['учится', (repo) => repo.findStudying()],
     ['начатые', (repo) => repo.findBegun(STREAM)],
+    ['кончившие позже', (repo) => repo.findEndedSince(T0)],
   ])('%s: отобрано по школьной половине — polis не спрошен', async (_, ask) => {
     const left = {
       from: T0,
@@ -222,6 +223,46 @@ describe('StudentRecordJsonRepo: обращения к polis', () => {
     await repo.save(fresh(ID));
 
     expect(await repo.findBegun(STREAM)).toHaveLength(1);
+  });
+});
+
+describe('StudentRecordJsonRepo: кончившие позже момента, записанные задним числом', () => {
+  // В школе записано сейчас, день события помнит polis. Граница — среди дня.
+  const SINCE = Date.UTC(2026, 5, 11, 18);
+  const NOW = SINCE + 1;
+  const left = {
+    from: T0,
+    came: 'self',
+    gone: { at: NOW, by: 'self' },
+  } as const;
+  const LEFT = row(ID, { status: 'abandoned', stays: [left] });
+  const DONE = row(ID, { status: 'advanced', completedAt: NOW });
+  const ended = async (state: StudentState, day: string) => {
+    const { repo, people } = setup([state]);
+    const [person] = [...people.values()].flat();
+    const last = person?.periods.at(-1);
+    if (last?.gone) last.gone.happened = { day };
+    if (person?.outcome) person.outcome.happened = { day };
+    return (await repo.findEndedSince(SINCE)).map(({ uuid }) => uuid);
+  };
+
+  it.each([
+    ['ушёл', 'месяц назад — старое', LEFT, '2026-05-10', []],
+    ['ушёл', 'накануне границы — старое', LEFT, '2026-06-10', []],
+    ['ушёл', 'в день границы — ещё берём', LEFT, '2026-06-11', [ID]],
+    ['исход', 'месяц назад — старое', DONE, '2026-05-10', []],
+    ['исход', 'накануне границы — старое', DONE, '2026-06-10', []],
+    ['исход', 'в день границы — ещё берём', DONE, '2026-06-11', [ID]],
+  ])('%s %s', async (_, __, state, day, expected) => {
+    expect(await ended(state, day)).toEqual(expected);
+  });
+
+  it('ушёл прямо в polis: школа об этом событии не говорила — не берём', async () => {
+    const { repo, people } = setup([row(ID, { status: 'active' })]);
+    const last = [...people.values()].flat()[0]?.periods.at(-1);
+    if (last) last.gone = { at: NOW, how: 'left' };
+
+    expect(await repo.findEndedSince(SINCE)).toEqual([]);
   });
 });
 

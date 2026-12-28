@@ -199,6 +199,7 @@ export type {
  * словарём «чего ждёт запись», что событие, — без копии списка.
  */
 export { WaitWhatVo } from './student/student.types';
+export type { StudyEnding } from './student/study-ending.types';
 export type { AbandonCause } from './student/study-outcome.types';
 /** Кто: UI паузы (хаб, экран срока, карточка). Зачем: формы состояния паузы и сроков «📅» из чтений. */
 export type { PauseEnds, PauseState } from './student/study-pauses.types';
@@ -233,6 +234,8 @@ export { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+/** Кто: модуль отзывов. Зачем: событие исхода или ухода не дошло — окно открыть по чтению. */
+export { ListStudyEndingsUcDef } from './student/uc/list-study-endings.uc';
 export { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 export { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
 export { RequestReturnUcDef } from './student/uc/request-return.uc';

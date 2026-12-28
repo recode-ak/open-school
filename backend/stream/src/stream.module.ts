@@ -117,6 +117,7 @@ import { ListCaseWaitersUc } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
+import { ListStudyEndingsUc } from './student/uc/list-study-endings.uc';
 import { ListTopicChoiceExclusionsUc } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
 import { RequestReturnUc } from './student/uc/request-return.uc';
@@ -228,6 +229,7 @@ export const streamMap = {
     takePause: TakePauseUc,
     acceptGroupLeave: AcceptGroupLeaveUc,
     listGroupExclusions: ListGroupExclusionsUc,
+    listStudyEndings: ListStudyEndingsUc,
     listTopicChoiceExclusions: ListTopicChoiceExclusionsUc,
     setNextPreference: SetNextPreferenceUc,
     startSession: StartSessionUc,

@@ -122,6 +122,7 @@ export * from './student/student-polis.const';
 export * from './student/student-polis-steps';
 export * from './student/student-record';
 export * from './student/student-record.types';
+export * from './student/study-ending.types';
 export * from './student/study-pauses.types';
 export * from './student-finish.dcs';
 export * from './student-group.const';

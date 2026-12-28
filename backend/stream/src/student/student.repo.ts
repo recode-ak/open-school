@@ -1,4 +1,5 @@
 import type { StudentAr, StudentMark } from '@o-scl/domain/stream';
+import type { Timestamp } from 'dmg-core';
 import type { Repository } from 'dmg-core/app';
 
 /**
@@ -36,6 +37,12 @@ export type StudentRepo = Repository<StudentAr> & {
 
   /** Завершённые записи (любой исход модуля, `isGraduate()`) — кандидаты пересмотра выпускников. */
   findGraduates(): Promise<StudentAr[]>;
+
+  /**
+   * Чья учёба кончилась позже `since` (`hasEndedSince`). Момент — события, а
+   * не записи: дописанное задним числом сюда не попадает.
+   */
+  findEndedSince(since: Timestamp): Promise<StudentAr[]>;
 
   /**
    * Записи потока, чьё действие ещё у polis (`begun()`), — и новые, не

@@ -11,13 +11,19 @@ import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DerivedPolisIds } from '@o-scl/be-stream';
 import {
+  OpenMissedWindowsJobDef,
+  PeerReviewModuleDef,
+} from '@o-scl/domain/peer-review/contract';
+import {
   CloseEnrollmentUcDef,
   GetParticipantsUcDef,
   GetPolisUcDef,
   JoinPolisUcDef,
+  LeaveParticipationUcDef,
   ListPolisesUcDef,
   PolisErrors,
   PolisModuleDef,
+  SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import {
   CompleteProjectUcDef,
@@ -1047,6 +1053,118 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       polis.restore();
       await sweeps(1);
       expect(await begunBy()).toEqual([]);
+    });
+  });
+
+  describe('polis замолчал сразу после исхода или ухода — окно отзывов не потеряно', () => {
+    /** polis выполнил `last` и замолчал: школе записать исход уже хватает. */
+    const silentAfter = (last: string): void => {
+      let isSilent = false;
+      polis.fail(({ uc }) => {
+        const wasSilent = isSilent;
+        isSilent ||= uc === last;
+        return wasSilent;
+      });
+    };
+    const openMissed = async () => {
+      const job = OpenMissedWindowsJobDef;
+      const res = expectOk(
+        await world.app.apiApp.runJob(
+          PeerReviewModuleDef,
+          job,
+          Trace.forJob(job),
+        ),
+      );
+      await world.bus.delivered();
+      return res;
+    };
+    const windows = async (school: School) => {
+      const found = await Promise.all(
+        [ANNA, BORIS].flatMap((userId) =>
+          (['completed', 'left'] as const).map((kind) =>
+            world.reviewCampaignRepo.findByFate(school.id, userId, kind),
+          ),
+        ),
+      );
+      return found.flatMap((it) =>
+        it ? [[NAMES.get(it.subjectId), it.view().payload.subjectOutcome]] : [],
+      );
+    };
+    const studying = async () => {
+      const school = new School();
+      await school.create();
+      now += DAY;
+      expectOk(await school.enroll(ANNA));
+      expectOk(await school.enroll(BORIS));
+      expectOk(await school.launch());
+      await world.bus.delivered();
+      now += DAY;
+      return school;
+    };
+
+    test('исход записан, реакция окна не прошла — polis ожил, задание открыло окно', async () => {
+      const school = await studying();
+      silentAfter(SetOutcomeUcDef.name);
+      expectOk(await school.finish(ANNA, 'advanced'));
+      await world.bus.delivered();
+      expect(await windows(school)).toEqual([]);
+
+      // Молчит и в прогон — тот кончается без сбоя, окно за следующим
+      polis.break({ call: 1, lost: false });
+      expect(await openMissed()).toEqual(NOTHING);
+      polis.restore();
+      now += DAY;
+      expect(await openMissed()).toEqual({ processed: 1, failed: 0 });
+
+      expect(await windows(school)).toEqual([['Анна', 'completed_passed']]);
+      expect(await openMissed()).toEqual(NOTHING);
+    });
+
+    test('ушёл, а окно не открылось — открывает задание; вернувшемуся — нет', async () => {
+      const school = await studying();
+      silentAfter(LeaveParticipationUcDef.name);
+      expectOk(await school.drop(ANNA));
+      await world.bus.delivered();
+      silentAfter(LeaveParticipationUcDef.name);
+      expectOk(await school.drop(BORIS));
+      await world.bus.delivered();
+      polis.restore();
+      now += DAY;
+      expectOk(await school.reinstate(BORIS));
+      await world.bus.delivered();
+      expect(await windows(school)).toEqual([]);
+
+      expect(await openMissed()).toEqual({ processed: 1, failed: 0 });
+
+      expect(await windows(school)).toEqual([['Анна', 'never_started']]);
+    });
+
+    test('прошло 7 дней — окна уже не будет, и polis об этом не спрошен', async () => {
+      const school = await studying();
+      silentAfter(SetOutcomeUcDef.name);
+      expectOk(await school.finish(ANNA, 'advanced'));
+      await world.bus.delivered();
+      polis.restore();
+      now += 7 * DAY;
+
+      expect(await openMissed()).toEqual(NOTHING);
+
+      expect(polis.calls).toBe(0);
+      expect(await windows(school)).toEqual([]);
+    });
+
+    test('окна открыты вовремя — прогон ничего не открывает, polis спрошен о каждом потоке один раз', async () => {
+      const school = await studying();
+      expectOk(await school.finish(ANNA, 'advanced'));
+      expectOk(await school.finish(BORIS, 'unfinished'));
+      await world.bus.delivered();
+      expect(await windows(school)).toHaveLength(2);
+      polis.restore();
+
+      expect(await openMissed()).toEqual(NOTHING);
+
+      expect(polis.calls).toBe(1);
+      expect(await windows(school)).toHaveLength(2);
     });
   });
 

@@ -42,6 +42,10 @@ export const row = (
 const own = (uuid: string, extra: Partial<StudentState> = {}) =>
   row(uuid, { userId: uuid, ...extra });
 
+/** Период, который кончился уходом в `at`. */
+const leftAt = (at: number) =>
+  ({ from: T0 - 1, came: 'self', gone: { at, by: 'self' } }) as const;
+
 const BEGUN = {
   action: 'drop',
   at: T0 + 1,
@@ -159,6 +163,30 @@ export const STUDENT_QUERIES: readonly RepoQuery<StudentState, StudentRepo>[] =
       name: 'findGraduates: нет завершённых',
       rows: [own(U1, { status: 'active' }), own(U2, { status: 'abandoned' })],
       ask: (repo) => repo.findGraduates(),
+      expect: [],
+    },
+    {
+      name: 'findEndedSince: кончившие позже момента — исходом или уходом',
+      rows: [
+        own(U1, { status: 'advanced', completedAt: T0 + 1 }),
+        own(U2, { status: 'advanced', completedAt: T0 }),
+        own(U3, { status: 'abandoned', stays: [leftAt(T0 + 1)] }),
+        own(U4, { status: 'abandoned', stays: [leftAt(T0)] }),
+        own(U5, { status: 'active', stays: [{ from: T0 + 1, came: 'self' }] }),
+      ],
+      ask: (repo) => repo.findEndedSince(T0),
+      expect: [U1, U3],
+    },
+    {
+      name: 'findEndedSince: исход без своего момента — не считается',
+      rows: [
+        own(U1, { status: 'advanced', updatedAt: T0 + 1 }),
+        own(U2, {
+          status: 'enrolled',
+          stays: [leftAt(T0 + 1), { from: T0 + 2, came: 'self' }],
+        }),
+      ],
+      ask: (repo) => repo.findEndedSince(T0),
       expect: [],
     },
     {

@@ -1053,6 +1053,7 @@ const JOBS = [
   'inactivitySweep',
   'noticeLingeringRequests',
   'noticeStreamStarts',
+  'openMissedWindows',
   'remindIdleQuestionnaires',
   'removeStreamTopics',
   'requestGroupReview',
@@ -1072,6 +1073,7 @@ const JOBS = [
 const RUN_AT_START_JOBS = [
   'checkStudentGroup',
   'finishPolisSteps',
+  'openMissedWindows',
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',

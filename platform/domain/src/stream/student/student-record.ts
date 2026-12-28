@@ -71,6 +71,35 @@ export class StudentRecord {
     };
   }
 
+  /**
+   * Могла ли учёба кончиться позже `since` — по точным моментам школы, до
+   * обращения к polis. Ушедшего прямо в polis здесь нет: моментов у школы нет.
+   */
+  static mayHaveEndedSince(
+    { completedAt, stays }: StudentRecordState,
+    since: Timestamp,
+  ): boolean {
+    const moments = [completedAt, stays.at(-1)?.goneAt];
+    return moments.some((at) => at !== undefined && at > since);
+  }
+
+  /**
+   * Не раньше ли `since` день, которым исход или уход записан в polis: у
+   * дописанного задним числом момент школы может быть моментом записи. День в
+   * polis — по UTC и без часа, поэтому день самого `since` ещё подходит.
+   */
+  isEndDaySince(since: Timestamp): boolean {
+    const { periodId } = this.half.stays.at(-1) ?? {};
+    const last = this.participant?.periods.find(
+      (it) => it.periodId === periodId,
+    );
+    const end = this.participant?.outcome ?? last?.gone;
+    const day = end?.happened?.day;
+    return (
+      day === undefined || day >= new Date(since).toISOString().slice(0, 10)
+    );
+  }
+
   read(): StudentRecordRead {
     const { request, awaitsLaunch, stays: own, ...rest } = this.half;
     const stays: StudentStay[] = [];

@@ -21,7 +21,7 @@
 | Агрегат | 2 |
 | UC | 10 |
 | Реакция на событие | 4 |
-| Задание | 1 |
+| Задание | 2 |
 | Доменное правило | 2 |
 | [Событие](events.md) | 3 |
 | [Ошибка](errors.md) | 5 |
@@ -61,4 +61,5 @@
 
 | Узел | Описание | Свойства | Связи | Код |
 |---|---|---|---|---|
+| <a id="openMissedWindows"></a>Открыть пропущенные окна отзывов `open-school/peer-review/openMissedWindows` | Раз в час открывает окна отзывов, которые не открылись сразу после исхода или ухода, — если с него не прошло 7 дней. Вернувшимся и тем, у кого такое окно уже было, не открывает. |  | → Вызывает UC: [Состав потока](../stream/getStreamMembers.md), [У кого кончилась учёба](../stream/listStudyEndings.md)<br>→ Публикует: [Кампания отзывов создана](events.md#review-campaign/created)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md)<br>← Выполняет: [Открывается окно отзывов](../review/index.md#opened) | `platform/domain/src/peer-review/review-campaign/job/open-missed-windows.job.ts`, `backend/peer-review/src/review-campaign/job/open-missed-windows.job.ts` |
 | <a id="syncReviewTasks"></a>Сверить задачи по окнам отзывов `open-school/peer-review/syncReviewTasks` | При старте и раз в сутки приводит задачи живых окон отзывов к написанному: заводит недостающие со сроком — концом окна, закрывает неактуальные без события. Задачи истёкших окон закрывает по сроку утренняя сводка задач. |  | → Вызывает UC: [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md) | `platform/domain/src/peer-review/review-campaign/job/sync-review-tasks.job.ts`, `backend/peer-review/src/review-campaign/job/sync-review-tasks.job.ts` |

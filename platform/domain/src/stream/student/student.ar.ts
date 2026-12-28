@@ -51,6 +51,7 @@ import {
 } from './student.types';
 import { StudentIdleChain } from './student-idle-chain';
 import { StudentStays } from './student-stays';
+import type { StudyEnding } from './study-ending.types';
 import { StudyPauseRule } from './study-pause-rule';
 import { StudyPauses } from './study-pauses';
 import type {
@@ -597,6 +598,28 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       default:
         return undefined;
     }
+  }
+
+  /**
+   * Учёба кончилась позже `since`. У завершённой без `completedAt` момент
+   * неизвестен: `updatedAt` говорит, когда запись меняли, — она не в счёт.
+   */
+  hasEndedSince(since: Timestamp): boolean {
+    const at = this.isGraduate() ? this.state.completedAt : this.endedAt();
+    return at !== undefined && at > since;
+  }
+
+  /**
+   * Чем кончилась учёба — то же, что сказали `completed` и `abandoned`. Не
+   * кончилась или причина ухода не записана (прежние записи) — нет.
+   */
+  ending(): StudyEnding | undefined {
+    const { uuid: studentId, streamId, userId, abandonDetails } = this.state;
+    const ref = { studentId, streamId, userId };
+    const outcome = MODULE_OUTCOMES.find((it) => it === this.state.status);
+    if (outcome !== undefined) return { kind: 'completed', ...ref, outcome };
+    if (this.state.status !== 'abandoned' || !abandonDetails) return undefined;
+    return { kind: 'abandoned', ...ref, who: abandonDetails.who };
   }
 
   /**

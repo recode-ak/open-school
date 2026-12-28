@@ -64,6 +64,8 @@ export { CloseLeftCampaignErDef } from './review-campaign/er/close-left-campaign
 export { CloseReviewTasksErDef } from './review-campaign/er/close-review-tasks.er';
 export { CreateStudentCampaignErDef } from './review-campaign/er/create-student-campaign.er';
 export { OpenReviewTasksErDef } from './review-campaign/er/open-review-tasks.er';
+/** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать открытие пропущенных окон (ARC-04: снаружи только через контракт). */
+export { OpenMissedWindowsJobDef } from './review-campaign/job/open-missed-windows.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
 export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
 export { ReviewCampaignErrors } from './review-campaign/review-campaign.errors';

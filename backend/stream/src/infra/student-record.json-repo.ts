@@ -1,5 +1,4 @@
 import {
-  type StreamParticipant,
   StudentAr,
   StudentArDef,
   type StudentMark,
@@ -31,6 +30,12 @@ type Polis = {
 type AskPolis = (
   streamIds: readonly string[],
 ) => ReturnType<StreamPolisReader['participants']>;
+
+/** Чем спросить polis, если не потоками, и отбор по обеим половинам. */
+type Assembly = {
+  readonly ask?: AskPolis;
+  readonly isWanted?: (record: StudentRecord) => boolean;
+};
 
 /**
  * Студенты из двух половин: школьная — в JSON-файле, участие и исход — в
@@ -72,10 +77,9 @@ export class StudentRecordJsonRepo
   }
 
   async findByUser(userId: string): Promise<StudentAr[]> {
-    return this.select(
-      (r) => r.userId === userId,
-      (ids) => this.polis.reader.participations(userId, ids),
-    );
+    return this.select((r) => r.userId === userId, {
+      ask: (ids) => this.polis.reader.participations(userId, ids),
+    });
   }
 
   async findStudying(): Promise<StudentAr[]> {
@@ -111,6 +115,14 @@ export class StudentRecordJsonRepo
     return found.filter((student) => student.isGraduate());
   }
 
+  async findEndedSince(since: number): Promise<StudentAr[]> {
+    const found = await this.select(
+      (r) => StudentRecord.mayHaveEndedSince(r, since),
+      { isWanted: (record) => record.isEndDaySince(since) },
+    );
+    return found.filter((student) => student.hasEndedSince(since));
+  }
+
   async findBegun(streamId: string): Promise<StudentAr[]> {
     const rows = await this.rows();
     return this.assembled(
@@ -143,33 +155,37 @@ export class StudentRecordJsonRepo
   /** Записи по школьным полям; неподтверждённые — в `findBegun` и `marks`. */
   private async select(
     predicate: (row: StudentRecordState) => boolean,
-    ask?: AskPolis,
+    assembly?: Assembly,
   ): Promise<StudentAr[]> {
     const rows = (await this.rows()).filter(
       (row) => row.begun?.action !== 'enroll' && predicate(row),
     );
-    return this.assembled(rows, ask);
+    return this.assembled(rows, assembly);
   }
 
   private async assembled(
     rows: readonly StudentRecordState[],
-    ask: AskPolis = (ids) => this.polis.reader.participants(ids),
+    {
+      ask = (ids) => this.polis.reader.participants(ids),
+      isWanted = () => true,
+    }: Assembly = {},
   ): Promise<StudentAr[]> {
     // Заявка без участия — вся в школе
     const inPolis = rows.filter((r) => !r.request || r.stays.length > 0);
     const people = await ask(inPolis.map((r) => r.streamId));
     return rows.flatMap((row) => {
-      const read = this.read(row, people.get(row.streamId) ?? []);
-      return read === undefined ? [] : [read];
+      const known = people.get(row.streamId);
+      const person = known?.find((it) => it.person.personId === row.userId);
+      const record = new StudentRecord(row, person);
+      return isWanted(record) ? (this.read(row, record) ?? []) : [];
     });
   }
 
   private read(
     row: StudentRecordState,
-    people: readonly StreamParticipant[],
+    record: StudentRecord,
   ): StudentAr | undefined {
-    const person = people.find((it) => it.person.personId === row.userId);
-    const { state, problem } = new StudentRecord(row, person).read();
+    const { state, problem } = record.read();
     if (problem !== undefined) this.report(row, problem);
     return state && StudentAr.restore(state);
   }

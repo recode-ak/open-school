@@ -11,6 +11,7 @@ import { CloseLeftCampaignEr } from './review-campaign/er/close-left-campaign.er
 import { CloseReviewTasksEr } from './review-campaign/er/close-review-tasks.er';
 import { CreateStudentCampaignEr } from './review-campaign/er/create-student-campaign.er';
 import { OpenReviewTasksEr } from './review-campaign/er/open-review-tasks.er';
+import { OpenMissedWindowsJob } from './review-campaign/job/open-missed-windows.job';
 import { SyncReviewTasksJob } from './review-campaign/job/sync-review-tasks.job';
 import type { ReviewCampaignRepo } from './review-campaign/review-campaign.repo';
 import { GetCampaignRecipientsUc } from './review-campaign/uc/get-campaign-recipients.uc';
@@ -22,7 +23,7 @@ import { ListWindowMissersUc } from './review-campaign/uc/list-window-missers.uc
 
 /**
  * Резолвер модуля: платформа, фасады зависимостей (`facades` — состав потока
- * из `stream`, открытие, закрытие и сверка задач из `task`; вызываемые UC — в
+ * и законченная учёба из `stream`, открытие, закрытие и сверка задач из `task`; вызываемые UC — в
  * `calls` операций, D-43), репозитории кампаний и отзывов.
  */
 export type PeerReviewDeps = ModuleDeps & {
@@ -54,6 +55,7 @@ export const peerReviewMap = {
     // gen:defs:reactions
   },
   jobs: {
+    openMissedWindows: OpenMissedWindowsJob,
     syncReviewTasks: SyncReviewTasksJob,
     // gen:defs:jobs
   },
