@@ -487,8 +487,7 @@ export const mockData: MockData = {
       left: {
         at: '2026-11-19T19:34:00+05:00',
         cause: 'voluntary',
-        reason:
-          'Поставили в ночные смены, после них голова не варит. Лучше уйду сейчас, чем буду месяц висеть в списке и ничего не делать.',
+        reason: null,
       },
       outcome: null,
     },
@@ -649,8 +648,7 @@ export const mockData: MockData = {
       openedAt: '2026-12-15T11:05:00+05:00',
       kind: 'return-request',
       recordId: 'damir-core',
-      message:
-        'Ночные смены закончились, с декабря работаю днём. Остановился на isNotEqual, код лежит в ветке. Готов продолжить оттуда, по вечерам в будни.',
+      message: null,
     },
     {
       id: 'task-request-aigerim',

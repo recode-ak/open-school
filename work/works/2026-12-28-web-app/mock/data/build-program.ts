@@ -59,7 +59,10 @@ class ProgramExcerpt {
       title: raw.title,
       description: raw.description,
       goal: raw.goal,
-      result: raw.result,
+      // Опечатка в тексте курса; исправят там — замену убрать.
+      result: raw.result
+        .replace('синаксис', 'синтаксис')
+        .replace('применять ее', 'применять его'),
       projects: raw.projects.map((it, i) => this.project(pick, it, i + 1)),
     };
   }

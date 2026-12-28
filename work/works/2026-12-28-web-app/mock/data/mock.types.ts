@@ -186,7 +186,7 @@ export type LeftDetails = {
   readonly at: Moment;
   /** Сам, по сроку без занятий, решение ментора. */
   readonly cause: 'voluntary' | 'inactivity' | 'mentor';
-  /** Слова человека или ментора; `null` — не написал. */
+  /** Слова ушедшего; школа их пока не спрашивает, поэтому везде `null`. */
   readonly reason: string | null;
 };
 
@@ -239,7 +239,7 @@ export type Task = TaskBase &
     | {
         readonly kind: 'return-request';
         readonly recordId: Id;
-        /** Слова студента; `null` — не написал. */
+        /** Слова студента; школа их пока не спрашивает, поэтому везде `null`. */
         readonly message: string | null;
       }
     | { readonly kind: 'study-stalled'; readonly recordId: Id }
