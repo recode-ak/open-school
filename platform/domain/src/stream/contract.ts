@@ -240,6 +240,14 @@ export type {
   GroupMemberTarget,
   StudentGroupKey,
 } from './student-group.types';
+/** Кто: уведомления «Итог дня» (UI) и сборка. Зачем: событие сводки и имя задания. */
+export { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+export { StudyDayEvents } from './study-day/study-day.events';
+export type {
+  StudentDay,
+  StudyWork,
+  YesterdayWork,
+} from './study-day/study-day.types';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

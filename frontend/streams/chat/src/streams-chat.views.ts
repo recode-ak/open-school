@@ -45,6 +45,7 @@ import { GroupOutsiderExcludedView } from './review-outsiders/group-outsider-exc
 import { GroupOutsidersView } from './review-outsiders/group-outsiders.view';
 import { PauseReportedView } from './shared/pause-reported.view';
 import { StreamActionCancelledView } from './shared/stream-action-cancelled.view';
+import { StreamDaySummaryView } from './shared/stream-day-summary.view';
 import { StudentActionCancelledView } from './shared/student-action-cancelled.view';
 import { StudentGroupSetupView } from './student-group/student-group-setup.view';
 import { RequestQuestionnaireView } from './view-request-questionnaire/request-questionnaire.view';
@@ -107,6 +108,7 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   LapseRecordedView,
   StudentLapsedView,
   PauseReportedView,
+  StreamDaySummaryView,
   ReturnRequestConfirmView,
   ReturnRequestSentView,
   ReturnRequestView,

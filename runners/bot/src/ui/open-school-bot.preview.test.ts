@@ -9,6 +9,7 @@ import {
   AlumniReviewScreenDef,
   CourseCardScreenDef,
   CourseWishScreenDef,
+  DaySummaryNotificationDef,
   EnrollmentApprovedNotificationDef,
   EnrollmentDeclinedNotificationDef,
   EnrollmentRequestScreenDef,
@@ -70,6 +71,7 @@ import {
   StreamCompareScreenDef,
   StreamCompletedNotificationDef,
   StreamCreateScreenDef,
+  StreamDaySummaryNotificationDef,
   StreamDetailsScreenDef,
   StreamEditScreenDef,
   StreamEnrolledScreenDef,
@@ -703,6 +705,14 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [TasksReminderNotificationDef, 'oneSilent'],
   [TasksReminderNotificationDef, 'long'],
   [TasksReminderNotificationDef, 'markdown'],
+  [DaySummaryNotificationDef, 'default'],
+  [DaySummaryNotificationDef, 'noSteps'],
+  [DaySummaryNotificationDef, 'project'],
+  [DaySummaryNotificationDef, 'onlyYesterday'],
+  [StreamDaySummaryNotificationDef, 'default'],
+  [StreamDaySummaryNotificationDef, 'empty'],
+  [StreamDaySummaryNotificationDef, 'late'],
+  [StreamDaySummaryNotificationDef, 'long'],
 ];
 
 const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [

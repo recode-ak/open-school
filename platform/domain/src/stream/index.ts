@@ -132,6 +132,16 @@ export * from './student-idle-facts';
 export * from './student-idle-tasks';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
+export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
+export type { StudyDayState } from './study-day/study-day.state';
+export type {
+  DaySpan,
+  StreamDaySummary,
+  StudentDaySummary,
+  StudentWork,
+} from './study-day/study-day.types';
+export { StudyEvening } from './study-day/study-evening';
+export * from './study-day.dqs';
 export * from './user-mentoring.dqs';
 export * from './user-study.dqs';
 export const STREAM_DOMAIN_VERSION = '1.0.0';

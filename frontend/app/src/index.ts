@@ -3,6 +3,7 @@ export { ClosedChannels } from './closed-channels';
 export type { ClosedChannelsRead } from './closed-channels.types';
 export { ContactNick } from './contact-nick';
 export { CountedNoun, type CountedNounForms } from './counted-noun';
+export { DayWorkTitles } from './day-work-titles';
 export { LevelTitle } from './level-title';
 export type { TitleStyle } from './level-title.types';
 export { ListPlace } from './list-place';

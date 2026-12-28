@@ -1,4 +1,5 @@
 import {
+  DaySummaryNotificationDef,
   LearningUiModuleDef,
   PauseTermScreenDef,
   ProgramLessonScreenDef,
@@ -64,6 +65,13 @@ export const learningCodes = (): CodeLoaders =>
       StepDoneScreenDef,
       async () =>
         new (await import('./shared/step-done.scode')).StepDoneScreenCode(),
+    ),
+    CodeLoader.notification(
+      DaySummaryNotificationDef,
+      async () =>
+        new (
+          await import('./my-study/day-summary.ncode')
+        ).DaySummaryNotificationCode(),
     ),
     CodeLoader.notification(
       SessionReminderNotificationDef,

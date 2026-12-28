@@ -37,6 +37,7 @@ import {
   TOPIC_LIFETIME_DAYS,
 } from '../../stream/uc/stream-uc.fixture';
 import { StreamNumeratorRepoFake } from '../../stream-numerator/stream-numerator.repo.fake';
+import { StudyDayRepoFake } from '../../study-day/study-day.repo.fake';
 import { StreamTopicsSlot } from '../../topics/stream-topics.slot';
 import { StudentRepoFake } from '../student.repo.fake';
 
@@ -150,6 +151,7 @@ export function makeEnv(at = T0) {
   const attempts = new EnrollmentAttemptRepoFake();
   const participants = new GroupParticipantRepoFake();
   const groupReviews = new GroupReviewRepoFake();
+  const studyDays = new StudyDayRepoFake();
   const deps = {
     app: ctx.app,
     facades: new ModuleFacades([course, polis.facade, polis.projects]),
@@ -159,6 +161,7 @@ export function makeEnv(at = T0) {
     participants,
     groupReviews,
     streamNumerators: new StreamNumeratorRepoFake(),
+    studyDays,
     schoolId: SCHOOL,
     polis: { id: SCHOOL_POLIS, namePrefix: 'u7-school' },
     school: {
@@ -196,6 +199,7 @@ export function makeEnv(at = T0) {
     attempts,
     participants,
     groupReviews,
+    studyDays,
     course,
     polis,
     deps,

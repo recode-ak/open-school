@@ -34,6 +34,7 @@ import {
   StreamCompareScreenDef,
   StreamCompletedNotificationDef,
   StreamCreateScreenDef,
+  StreamDaySummaryNotificationDef,
   StreamDetailsScreenDef,
   StreamEditScreenDef,
   StreamEnrolledScreenDef,
@@ -449,6 +450,13 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./manage-stream/student-lapsed.ncode')
         ).StudentLapsedNotificationCode(),
+    ),
+    CodeLoader.notification(
+      StreamDaySummaryNotificationDef,
+      async () =>
+        new (
+          await import('./shared/stream-day-summary.ncode')
+        ).StreamDaySummaryNotificationCode(),
     ),
     CodeLoader.notification(
       PauseReportedNotificationDef,

@@ -189,6 +189,20 @@ export class StudySessionLog {
   }
 
   /**
+   * Сколько из отрезка `[from, to)` прошло в занятиях (мс); занятий в нём
+   * не было — 0. В отличие от `timeIn` конец отрезка может быть вне занятия:
+   * отрезок — часть дня, а не работа над шагом.
+   */
+  timeWithin(from: Timestamp, to: Timestamp): number {
+    let total = 0;
+    for (const { startedAt, endedAt, lastActionAt } of this.sessions) {
+      const end = Math.min(to, endedAt ?? lastActionAt);
+      total += Math.max(0, end - Math.max(from, startedAt));
+    }
+    return total;
+  }
+
+  /**
    * Число занятий записи, закрытые и из них незакрытые самим студентом:
    * незакрыто — закрытое таймером или возвращённое; закрытые — база: закрытые
    * не восстановленные, идущее открытое и восстановленные вне её.

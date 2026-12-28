@@ -2861,6 +2861,34 @@ describe('StudentAr.studyTimeOf', () => {
   });
 });
 
+describe('StudentAr.studyTimeWithin', () => {
+  const within = (from: number, to: number, ...studySessions: StudySession[]) =>
+    restore('active', { studySessions }).studyTimeWithin(from, to);
+
+  it('части занятий внутри отрезка складываются; конец отрезка вне занятий счёту не мешает', () => {
+    // Занятия B…B+30 и B+60…B+90, отрезок B+10…B+100: 20 + 30 минут
+    const first = closedSession(B, B + mins(30), 'self');
+    const second = closedSession(B + mins(60), B + mins(90), 'timeout');
+
+    expect(within(B + mins(10), B + mins(100), first, second)).toBe(mins(50));
+  });
+
+  it('занятие через границу делится между соседними отрезками без потерь', () => {
+    const late = closedSession(B - mins(15), B + mins(25), 'self');
+
+    expect(within(B - DAY, B, late)).toBe(mins(15));
+    expect(within(B, B + DAY, late)).toBe(mins(25));
+  });
+
+  it('открытое занятие — до последнего действия; вне отрезка и без занятий — 0', () => {
+    const live = openSession(B, { lastActionAt: B + mins(20) });
+
+    expect(within(B, B + DAY, live)).toBe(mins(20));
+    expect(within(B + mins(20), B + DAY, live)).toBe(0);
+    expect(within(B, B + DAY)).toBe(0);
+  });
+});
+
 describe('StudentAr.sessionStats', () => {
   const stats = (...studySessions: StudySession[]) =>
     restore('active', { studySessions }).sessionStats();

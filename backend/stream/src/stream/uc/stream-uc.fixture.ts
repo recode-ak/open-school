@@ -19,6 +19,7 @@ import { PolisStub } from '../../polis/polis-stub.fixture';
 import type { StreamUser } from '../../stream.module';
 import { StreamNumeratorRepoFake } from '../../stream-numerator/stream-numerator.repo.fake';
 import { StudentRepoFake } from '../../student/student.repo.fake';
+import { StudyDayRepoFake } from '../../study-day/study-day.repo.fake';
 import { StreamTopicsSlot } from '../../topics/stream-topics.slot';
 import { StreamRepoFake } from '../stream.repo.fake';
 
@@ -137,6 +138,7 @@ export function makeEnv(moduleSnapshot = contentSnapshot) {
     participants: new GroupParticipantRepoFake(),
     groupReviews: new GroupReviewRepoFake(),
     streamNumerators: numerators,
+    studyDays: new StudyDayRepoFake(),
     schoolId: SCHOOL,
     school: {
       organizerIds: () => [],

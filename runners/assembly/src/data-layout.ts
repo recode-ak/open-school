@@ -44,6 +44,7 @@ export const DATA_FILES = {
   'group-review': 'streams/group-reviews.json',
   'group-setup': 'streams/group-setups.json',
   'stream-numerator': 'streams/stream-numerators.json',
+  'study-day': 'streams/study-days.json',
   task: 'task/tasks.json',
 } as const satisfies Readonly<Record<string, string>>;
 

@@ -781,6 +781,11 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.sessions().timeIn(step.issuedAt, step.completedAt);
   }
 
+  /** Время в занятиях на отрезке `[from, to)`, мс; занятий не было — 0. */
+  studyTimeWithin(from: Timestamp, to: Timestamp): number {
+    return this.sessions().timeWithin(from, to);
+  }
+
   /** Число занятий записи и доля незакрытых самим студентом. */
   sessionStats(): SessionStats {
     return this.sessions().stats();

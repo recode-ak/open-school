@@ -1,4 +1,5 @@
 import { UiModuleDef } from 'dmg-ui';
+import { DaySummaryNotificationDef } from './my-study/day-summary.notification';
 import { MyStudyStoryDef } from './my-study/my-study.story';
 import { SessionReminderNotificationDef } from './my-study/session-reminder.notification';
 import { SessionTimedOutNotificationDef } from './my-study/session-timed-out.notification';
@@ -49,6 +50,7 @@ export const LearningUiModuleDef = UiModuleDef.define({
     SessionReminderNotificationDef,
     SessionTimedOutNotificationDef,
     WaitNoticedNotificationDef,
+    DaySummaryNotificationDef,
     // gen:notifications
   ],
   plugs: [

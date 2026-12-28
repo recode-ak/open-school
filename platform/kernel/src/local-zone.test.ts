@@ -155,6 +155,21 @@ describe('LocalZone.shortDay — день школы для текста', () =>
   });
 });
 
+describe('LocalZone.longDay — день школы с полным месяцем', () => {
+  test.each([
+    ['2026-12-29', '29 декабря'],
+    ['2027-05-01', '1 мая'],
+  ])('«%s» → «%s»: без года и без нуля впереди', (day, text) => {
+    expect(LocalZone.longDay(day)).toBe(text);
+  });
+
+  test('не день школы — бросает ошибку с этим значением', () => {
+    expect(() => LocalZone.longDay('29.12.2026')).toThrow(
+      'Не день школы: «29.12.2026»',
+    );
+  });
+});
+
 describe('LocalZone.sentenceEnd — краткая дата в конце фразы', () => {
   test('краткий месяц кончается своей точкой — вторая не ставится', () => {
     expect(LocalZone.sentenceEnd('23 дек.')).toBe('23 дек.');
