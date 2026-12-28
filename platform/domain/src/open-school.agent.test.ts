@@ -71,6 +71,8 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listAuthoredTasks',
       'listAppTasks',
       'getCurrent',
+      'listNestedGoals',
+      'listAwaitingGoals',
       'listReports',
       'listPersonReports',
     ]);

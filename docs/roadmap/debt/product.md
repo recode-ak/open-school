@@ -229,10 +229,9 @@
 - **Платформа:** ждёт платформу: долговечный outbox `dmg-core` и повтор доставки `dmg-ui`
 
 ### D-DEBT-68: вложенные цели polis — временный договор и мост
-- **Суть:** учёба заводит вложенную цель операцией `addGoal`, а в пакете `open-polis` её ещё нет. Договор списан в домен школы, исполняет его мост в сборке: в тестах и примерах он заводит рядом обычную цель «Внешняя: вложенная». Живому polis мост цель не заведёт, и боевой запуск с ним отказан.
+- **Суть:** учёба заводит вложенную цель операцией `addGoal`; договор её — из `open-polis` v0.20.0, а исполняет её пока мост в сборке: в тестах и примерах он заводит рядом обычную цель «Внешняя: вложенная». Живому polis мост цель не заведёт, и боевой запуск с ним отказан.
 - **Причина:** `addGoal` выходит следующим выпуском polis, а учёба пишется раньше.
 - **Код:**
-  - `platform/domain/src/projects/nested-goals.ts` и его тест; `AddGoalUcDef` и `ProjectsModuleDef` в `platform/domain/src/projects/contract.ts`, `ReportsModuleDef` в `platform/domain/src/reports/contract.ts` — снова из пакета;
   - `runners/assembly/src/nested-goals-bridge.ts` и его тест; строки модулей в `runners/assembly/src/open-school-app.ts` — снова `projects(…)` и `reports(…)` пакета, экспорт в `runners/assembly/src/index.ts`;
   - `NestedGoalsBridge.guard` в `runners/bot/src/main.ts` и его случай в
     `runners/bot/tests/start-refusal.test.ts`;
