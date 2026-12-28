@@ -1,0 +1,272 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { statSync } from 'node:fs';
+import type { StudyPastPlan, StudyPastVersion } from '@o-scl/be-stream';
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
+import { testUuid, useTempDir } from 'dmg-core/testing';
+import { memoryIo } from './script-io.test-kit';
+import { StudyPastRun } from './study-past';
+import {
+  ANNA_GOAL,
+  ANNA_RECORD,
+  BORIS_RECORD,
+  on,
+  PLAN,
+  POLIS,
+  PolisGoalsFake,
+  SCHOOL,
+  URL,
+} from './study-past/study-past.test-kit';
+import type { StudySchool } from './study-past/study-past.types';
+
+// Разговор с оператором: что скрипт пишет, на чём встаёт и что говорит.
+// Расчёт — у `StudyPast`, повторы — у `StudyPastWriter`.
+
+const dir = useTempDir('study-past-');
+
+/** Школа в памяти: версии и ссылки двух записей. */
+class SchoolFake implements StudySchool {
+  versionOf = new Map([
+    [ANNA_RECORD, 5],
+    [BORIS_RECORD, 2],
+  ]);
+  readonly linked = new Map<string, unknown>();
+  planned: StudyPastPlan = PLAN;
+  taken: ReadonlyMap<string, readonly string[]> = new Map();
+  synced = { changed: 0, failed: 0 };
+  syncs = 0;
+
+  plan = async (_: string, taken: SchoolFake['taken']) => {
+    this.taken = taken;
+    return this.planned;
+  };
+  versions = async (): Promise<readonly StudyPastVersion[]> =>
+    [...this.versionOf].map(([studentId, version]) => ({ studentId, version }));
+  link: StudySchool['link'] = async ({ studentId, links, version }) => {
+    if (this.linked.has(studentId)) return 'already';
+    if (this.versionOf.get(studentId) !== version) return 'changed';
+    this.linked.set(studentId, links);
+    this.versionOf.set(studentId, version + 1);
+    return 'written';
+  };
+  hasLinks: StudySchool['hasLinks'] = async ({ studentId }) =>
+    this.linked.has(studentId);
+  syncLessons = async () => {
+    this.syncs += 1;
+    return this.synced;
+  };
+}
+
+let polis: PolisGoalsFake;
+let school: SchoolFake;
+beforeEach(() => {
+  polis = new PolisGoalsFake();
+  school = new SchoolFake();
+});
+
+const file = () => dir().file('study.json');
+const run = async (args: readonly string[], answers: string[] = []) => {
+  const { io, out, err, asked } = memoryIo(answers);
+  const code = await StudyPastRun.run(args, dir().path, {
+    io,
+    school: async () => school,
+    goals: () => polis.call,
+    wait: async () => {},
+    now: () => on('2026-12-29'),
+  });
+  return { code, out: out.join('\n'), err: err.join('\n'), asked };
+};
+const step = (mode: string, extra: string[] = [], answers: string[] = []) =>
+  run(
+    [mode, '--polis', URL, '--school', SCHOOL, '--file', file(), ...extra],
+    answers,
+  );
+const write = () => step('write', ['--write'], ['да']);
+const link = () => step('check', ['--write'], ['да']);
+
+describe('study-past — весь путь', () => {
+  it('план → запись → проверка → ссылки → сверка', async () => {
+    const plan = await step('plan');
+    expect(plan.code).toBe(0);
+    expect(plan.out).toContain('вызовов 6');
+    expect(plan.out).not.toContain('Анна');
+    expect(statSync(file()).mode & 0o777).toBe(0o600);
+
+    const before = await step('write');
+    expect(before).toMatchObject({ code: 0, asked: [] });
+    expect(before.out).toContain('осталось записать: 6');
+    expect(polis.calls).toEqual([]);
+
+    const done = await write();
+    expect(done.code).toBe(0);
+    expect(done.out).toContain('Записано: 6, уже было: 0');
+
+    const check = await step('check');
+    expect(check.code).toBe(0);
+    expect(school.linked.size).toBe(0);
+
+    expect((await link()).code).toBe(0);
+    expect(school.linked.size).toBe(2);
+
+    expect((await step('sync', ['--write'])).code).toBe(0);
+  });
+
+  it('каждый шаг можно повторить', async () => {
+    await step('plan');
+    await write();
+    await link();
+    const calls = polis.calls.length;
+
+    expect((await write()).code).toBe(0);
+    expect(polis.calls).toHaveLength(calls);
+    expect((await link()).code).toBe(0);
+    expect((await step('check')).code).toBe(0);
+  });
+
+  it('без «да» — ничего', async () => {
+    await step('plan');
+    expect((await step('write', ['--write'], ['нет'])).code).toBe(1);
+    expect(polis.calls).toEqual([]);
+    await write();
+    expect((await step('check', ['--write'], [''])).code).toBe(1);
+    expect(school.linked.size).toBe(0);
+  });
+});
+
+describe('study-past plan', () => {
+  it('помеха — файла нет', async () => {
+    school.planned = { ...PLAN, problems: [`${ANNA_RECORD}: беда`] };
+    const plan = await step('plan');
+    expect(plan.code).toBe(1);
+    expect(plan.err).toContain('беда');
+    expect(await Bun.file(file()).exists()).toBe(false);
+  });
+
+  it('файл уже есть — не перезаписывает', async () => {
+    await step('plan');
+    const before = await Bun.file(file()).text();
+    school.planned = { ...PLAN, calls: [] };
+    expect((await step('plan')).code).toBe(1);
+    expect(await Bun.file(file()).text()).toBe(before);
+  });
+
+  it('занятые имена — только чужие: свои цели прошлой записи не в счёт', async () => {
+    await step('plan');
+    await write();
+    const own = polis.goals.find((it) => it.projectId === ANNA_GOAL);
+    if (!own) throw new Error('цели нет');
+    polis.goals.push({ ...own, projectId: testUuid('чужая'), name: 'Лицо' });
+    await Bun.file(file()).delete();
+
+    await step('plan');
+    expect(school.taken).toEqual(new Map([[POLIS, ['Лицо']]]));
+  });
+});
+
+describe('study-past — остановки', () => {
+  it.each(['write', 'check'])('%s: школа ушла вперёд — стоп', async (mode) => {
+    await step('plan');
+    if (mode === 'check') await write();
+    school.versionOf.set(BORIS_RECORD, 3);
+    const calls = polis.calls.length;
+
+    const res = await step(mode, ['--write'], ['да']);
+    expect(res.code).toBe(1);
+    expect(res.err).toContain(BORIS_RECORD);
+    expect(polis.calls).toHaveLength(calls);
+    expect(school.linked.size).toBe(0);
+  });
+
+  it('новая запись, которой в файле нет, — стоп', async () => {
+    await step('plan');
+    school.versionOf.set(testUuid('новая'), 0);
+    expect((await write()).code).toBe(1);
+    expect(polis.calls).toEqual([]);
+  });
+
+  it('файл другого polis — стоп', async () => {
+    await step('plan');
+    const args = ['write', '--polis', 'http://иной', '--school', SCHOOL];
+    const res = await run([...args, '--file', file(), '--write'], ['да']);
+    expect(res.code).toBe(1);
+    expect(polis.calls).toEqual([]);
+  });
+
+  it('отказ polis — номер вызова и код; повтор доводит', async () => {
+    await step('plan');
+    polis.troubles = { 3: ProjectErrors.CLOSED.make({ state: 'stopped' }) };
+    const res = await write();
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('вызов 3 из 6');
+    expect(res.err).toContain('PROJECT_CLOSED');
+    expect((await step('check')).code).toBe(1);
+
+    polis.troubles = {};
+    expect((await write()).code).toBe(0);
+    expect((await step('check')).code).toBe(0);
+  });
+
+  it('polis замолчал — велит не перезапускать и смотреть снимок', async () => {
+    await step('plan');
+    polis.troubles = { 2: 'silent', 3: 'silent', 4: 'silent' };
+    const res = await write();
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('исход неизвестен');
+    expect(res.err).toContain('снимок');
+  });
+
+  it('в polis уже есть не то — запись не начинает, ссылок не пишет', async () => {
+    await step('plan');
+    await write();
+    const own = polis.goals.find((it) => it.projectId === ANNA_GOAL);
+    Object.assign(own ?? {}, { day: '2026-06-02' });
+    const calls = polis.calls.length;
+
+    const again = await write();
+    expect(again.code).toBe(1);
+    expect(again.err).toContain(`цель ${ANNA_GOAL}: день`);
+    expect(polis.calls).toHaveLength(calls);
+    expect((await link()).code).toBe(1);
+    expect(school.linked.size).toBe(0);
+  });
+
+  it('сверка без ссылок завела бы вторые цели — не начинает', async () => {
+    await step('plan');
+    await write();
+    expect((await step('sync', ['--write'])).code).toBe(1);
+    expect(school.syncs).toBe(0);
+  });
+
+  it('сверка что-то меняет — перенос не сошёлся', async () => {
+    await step('plan');
+    await write();
+    await link();
+    school.synced = { changed: 1, failed: 0 };
+    expect((await step('sync', ['--write'])).code).toBe(1);
+  });
+});
+
+describe('study-past — вызов', () => {
+  const base = ['--polis', URL, '--school', SCHOOL];
+  const full = [...base, '--file', '/нет/такого'];
+  it.each([
+    { title: 'пусто', args: [] },
+    { title: 'без шага', args: full },
+    { title: 'без файла', args: ['write', ...base] },
+    { title: 'без адреса', args: ['plan', ...full.slice(2)] },
+    { title: 'полис не uuid', args: ['plan', ...full, '--school', 'u7'] },
+    { title: 'план с записью', args: ['plan', ...full, '--write'] },
+    { title: 'сверка без записи', args: ['sync', ...full] },
+    { title: 'незнакомый флаг', args: ['plan', ...full, '--left', 'x'] },
+    { title: 'дважды одно', args: ['plan', ...full, '--file', 'x'] },
+  ])('$title — подсказка', async ({ args }) => {
+    const res = await run(args);
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('study-past.ts plan');
+  });
+
+  it('файла нет — отказ словами', async () => {
+    const res = await run(['write', ...full]);
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('/нет/такого');
+  });
+});

@@ -1,0 +1,280 @@
+/**
+ * study-past — разовый перенос учёбы в polis: цели студентов, их проекты и
+ * уроки с прошлыми днями, затем ссылки на них в записях школы. Уборка —
+ * D-DEBT-71.
+ *
+ * Использование:
+ *   DB_DIR=<каталог> bun run scripts/study-past.ts <шаг> --polis <адрес> --school <uuid> --file <файл> [--write]
+ *
+ * Шаги по порядку, каждый можно повторить:
+ *   plan           — считает вызовы, пишет их в новый файл; polis и школу не меняет
+ *   write --write  — пишет в polis вызовы из файла, по ответу «да»
+ *   check --write  — сверяет polis с файлом; всё совпало — пишет ссылки в школу
+ *   sync --write   — прогон сверки уроков: обязана ничего не открыть и не закрыть
+ * `write` и `check` без `--write` — отчёт. `--school` — uuid полиса школы.
+ *
+ * `POLIS_URL` из окружения не берётся (D-OS-27): адрес живого polis называют
+ * сами. Код 0 — шаг сошёлся. В выводе — числа и id; в файле есть имена людей:
+ * права 600, в репо и наружу не выносить.
+ *
+ * ⚠️ Живой polis и живая школа — только с «да» Нурболата: записанное в polis не
+ * исправить. Бот остановлен от `plan` до конца `sync`, снимок polis снят до
+ * `write`, сервис polis во время `write` не перезапускают. Порядок —
+ * `docs/guides/ops/data.md`.
+ */
+import { polisSource } from '@o-scl/assembly';
+import type { StudyPastPlan } from '@o-scl/be-stream';
+import { ScriptApp } from './_app';
+import { warnOnlyLogger } from './_course-client';
+import { StudyPastCallLine } from './study-past/args';
+import { LiveSchool } from './study-past/live-school';
+import { StudyPastPlanFile } from './study-past/plan-file';
+import { PolisGoalsLink } from './study-past/polis-goals';
+import { PolisStudy } from './study-past/polis-study';
+import { StudyPastReport } from './study-past/report';
+import { StudyDiff } from './study-past/study-diff';
+import type {
+  CallGoals,
+  StudyPastArgs,
+  StudyPastFile,
+  StudyPastPorts,
+  StudySchool,
+} from './study-past/study-past.types';
+import { StudyPastWriter } from './study-past/writer';
+import { TerminalIo } from './terminal-io';
+
+/** Ответ оператора, который разрешает запись. */
+const YES = 'да';
+/** Сколько расхождений показать: дальше видно, что дело не в одной строке. */
+const SHOWN = 20;
+const PROGRESS_EVERY = 50;
+
+/** Разговор с оператором: отчёт, вопрос, запись, проверка. */
+export class StudyPastRun {
+  private readonly file: StudyPastPlanFile;
+
+  private constructor(
+    private readonly args: StudyPastArgs,
+    private readonly ports: StudyPastPorts,
+    private readonly school: StudySchool,
+    private readonly call: CallGoals,
+  ) {
+    this.file = new StudyPastPlanFile(args.file);
+  }
+
+  /** Запуск из терминала; ответ — код выхода. */
+  static async run(
+    args: readonly string[],
+    dbDir: string | undefined,
+    ports: StudyPastPorts,
+  ): Promise<number> {
+    const { io } = ports;
+    const call = new StudyPastCallLine(args).parsed();
+    if (call === undefined || !dbDir) {
+      io.error(dbDir ? StudyPastCallLine.USAGE : 'DB_DIR обязателен');
+      return 1;
+    }
+    try {
+      const school = await ports.school(dbDir, call);
+      const goals = ports.goals(call.polisUrl);
+      return await new StudyPastRun(call, ports, school, goals).step();
+    } catch (error) {
+      io.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+  }
+
+  /** Порты запуска из терминала. */
+  static terminalPorts(): StudyPastPorts {
+    const now = () => Date.now();
+    return {
+      io: new TerminalIo(),
+      school: async (dbDir, { polisUrl, schoolPolisId }) => {
+        const app = await ScriptApp.create({
+          dbDir,
+          logger: warnOnlyLogger,
+          openPolis: polisSource(polisUrl),
+          schoolPolisId,
+        });
+        return new LiveSchool(app, dbDir, schoolPolisId, now);
+      },
+      goals: (polisUrl) => new PolisGoalsLink(polisUrl).call,
+      wait: (ms) => Bun.sleep(ms),
+      now,
+    };
+  }
+
+  private async step(): Promise<number> {
+    const { mode } = this.args;
+    if (mode === 'plan') return this.plan();
+    const file = await this.file.read(this.args);
+    const moved = await this.moved(file);
+    if (moved.length > 0) {
+      return this.refuse('Записи школы не те, по которым считали', moved);
+    }
+    if (mode === 'write') return this.write(file);
+    return mode === 'check' ? this.check(file) : this.sync(file);
+  }
+
+  private async plan(): Promise<number> {
+    const { io, now } = this.ports;
+    const { polisUrl, schoolPolisId, file } = this.args;
+    if (await this.file.exists()) {
+      return this.refuse(`Файл уже есть, не перезаписываю: ${file}`);
+    }
+    const versions = await this.school.versions();
+    const plan = await this.planned(PolisStudy.utcDay(now()));
+    for (const line of StudyPastReport.plan(plan)) io.log(line);
+    const { calls, links, numbers, problems } = plan;
+    if (problems.length > 0) {
+      return this.refuse('Есть помехи, файла не будет', problems);
+    }
+    const about = { polisUrl, schoolPolisId, versions };
+    await this.file.write({ ...about, calls, links, numbers });
+    io.log(`Файл: ${file}`);
+    return 0;
+  }
+
+  /** Своё имя не занято самим собой: цели прошлой записи узнаём по id. */
+  private async planned(today: string): Promise<StudyPastPlan> {
+    const { calls } = await this.school.plan(today, new Map());
+    const own = new Set(
+      calls.flatMap((it) => (it.uc === 'importGoal' ? it.input.projectId : [])),
+    );
+    const tops = await new PolisStudy(this.call).tops(
+      PolisStudy.polisIds(calls),
+    );
+    const taken = [...tops].map(([polisId, goals]) => {
+      const others = goals.filter(({ projectId }) => !own.has(projectId));
+      return [polisId, others.map(({ name }) => name)] as const;
+    });
+    return this.school.plan(today, new Map(taken));
+  }
+
+  private async write({ calls }: StudyPastFile): Promise<number> {
+    const { io, wait, now } = this.ports;
+    const { polisUrl, write } = this.args;
+    const diff = await this.diff(calls);
+    if (diff.wrong().length > 0) {
+      return this.refuse('В polis уже записано не то', diff.wrong());
+    }
+    const left = diff.missing().length;
+    io.log(`${polisUrl}: осталось записать: ${left} из ${calls.length}`);
+    if (!write || left === 0) return 0;
+    const isAgreed = this.isAgreed(
+      `Записать учёбу в ${polisUrl}? Снимок polis снят? Записанное не исправить.`,
+    );
+    if (!isAgreed) return 1;
+    const from = now();
+    const writer = new StudyPastWriter(this.call, wait, (count) => {
+      if (count % PROGRESS_EVERY === 0) io.log(`  ${count} из ${calls.length}`);
+    });
+    const outcome = await writer.write(calls);
+    const lines = StudyPastReport.written(outcome, calls.length, now() - from);
+    const isDone = outcome.kind === 'done';
+    for (const line of lines) isDone ? io.log(line) : io.error(line);
+    return isDone ? 0 : 1;
+  }
+
+  private async check({ calls, links }: StudyPastFile): Promise<number> {
+    const { io } = this.ports;
+    const diff = await this.diff(calls);
+    const problems = [
+      ...diff.missing().map((id) => `${id}: в polis нет`),
+      ...diff.wrong(),
+    ];
+    if (problems.length > 0) {
+      return this.refuse('polis не совпал с файлом, ссылок не пишу', problems);
+    }
+    io.log(`polis совпал с файлом: вызовов ${calls.length}, расхождений 0`);
+    const left = await this.unlinked(links);
+    io.log(`Ссылок осталось записать: ${left.length} из ${links.length}`);
+    if (!this.args.write || left.length === 0) return 0;
+    if (!this.isAgreed('Записать ссылки в школу? Бот остановлен?')) return 1;
+    for (const item of left) {
+      const outcome = await this.school.link(item);
+      if (outcome === 'changed') {
+        return this.refuse('Запись изменилась на ходу', [item.studentId]);
+      }
+    }
+    const lost = await this.unlinked(links);
+    if (lost.length > 0) {
+      const ids = lost.map(({ studentId }) => studentId);
+      return this.refuse('Перечитал: ссылок нет', ids);
+    }
+    io.log(`Записано: ${left.length}. Дальше — sync.`);
+    return 0;
+  }
+
+  /** Без ссылок сверка завела бы идущим вторые цели. */
+  private async sync({ links }: StudyPastFile): Promise<number> {
+    const left = await this.unlinked(links);
+    if (left.length > 0) {
+      const ids = left.map(({ studentId }) => studentId);
+      return this.refuse('Сначала check --write: ссылок нет', ids);
+    }
+    const { changed, failed } = await this.school.syncLessons();
+    const said = `Сверка уроков: открыто и закрыто ${changed}, отказов ${failed}`;
+    if (changed > 0 || failed > 0) return this.refuse(said);
+    this.ports.io.log(said);
+    return 0;
+  }
+
+  private async diff(calls: StudyPastFile['calls']): Promise<StudyDiff> {
+    return new StudyDiff(calls, await new PolisStudy(this.call).seen(calls));
+  }
+
+  /** Записи, которых при плане не было, которые пропали или ушли вперёд. */
+  private async moved({
+    versions,
+    links,
+  }: StudyPastFile): Promise<readonly string[]> {
+    const before = new Map(versions.map((it) => [it.studentId, it.version]));
+    const now = await this.school.versions();
+    const present = new Set(now.map(({ studentId }) => studentId));
+    const moved = [...before.keys()].filter((id) => !present.has(id));
+    for (const { studentId, version } of now) {
+      if (before.get(studentId) === version) continue;
+      // Свои же ссылки версию подняли: это не чужая правка
+      const own = links.find((it) => it.studentId === studentId);
+      if (own && (await this.school.hasLinks(own))) continue;
+      moved.push(studentId);
+    }
+    return moved;
+  }
+
+  private async unlinked(
+    links: StudyPastFile['links'],
+  ): Promise<StudyPastFile['links']> {
+    const left: StudyPastFile['links'][number][] = [];
+    for (const item of links) {
+      if (!(await this.school.hasLinks(item))) left.push(item);
+    }
+    return left;
+  }
+
+  private isAgreed(question: string): boolean {
+    const { io } = this.ports;
+    const answer = io.prompt(`${question} Напиши «${YES}»: `);
+    if (answer?.trim().toLowerCase() === YES) return true;
+    io.log('Ничего не записано.');
+    return false;
+  }
+
+  private refuse(what: string, lines: readonly string[] = []): 1 {
+    const { io } = this.ports;
+    io.error(lines.length > 0 ? `${what} (${lines.length}):` : `${what}.`);
+    for (const line of lines.slice(0, SHOWN)) io.error(`  ${line}`);
+    return 1;
+  }
+}
+
+if (import.meta.main) {
+  process.exit(
+    await StudyPastRun.run(
+      Bun.argv.slice(2),
+      process.env.DB_DIR,
+      StudyPastRun.terminalPorts(),
+    ),
+  );
+}

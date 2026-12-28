@@ -2,6 +2,8 @@ import { F, ModuleDef, UseCaseDef } from 'dmg-core';
 import {
   AddStageUcDef,
   CreateProjectUcDef,
+  ListProjectsUcDef,
+  ImportGoalUcDef as PackageImportGoalUcDef,
   ProjectsModuleDef as PackageProjectsModuleDef,
   PolisErrors,
   ProjectErrors,
@@ -10,8 +12,8 @@ import * as v from 'valibot';
 
 /*
  * Временный файл (D-DEBT-68): договор вложенных целей polis (его решение 281),
- * которого в пакете ещё нет. Списан дословно с `addGoal` polis (`3fc503d9`),
- * кроме отказов о ходе внешней и её стадиях (`GOAL_WRONG_STATE`, `PLAN_BUSY`):
+ * которого в пакете ещё нет. Списан дословно с `addGoal` и `importGoal` polis
+ * (`3fc503d9`), а `listNestedGoals` — в том, что сверяет перенос; кроме отказов о ходе внешней и её стадиях (`GOAL_WRONG_STATE`, `PLAN_BUSY`):
  * стадий у целей школы нет, а код чужого агрегата не принял бы `arch:check`.
  * Выйдет пакет с ним — удалить вместе с экспортами в `contract.ts`.
  */
@@ -73,7 +75,105 @@ export const AddGoalUcDef = UseCaseDef.define({
   emits: [],
 });
 
-/** Модуль «Проекты» пакета и `addGoal`: по нему фасад узнаёт операцию. */
+const past = PackageImportGoalUcDef.input.entries;
+
+/** Перенос прошлой цели: ещё и внутрь другой, и без уроков (`3fc503d9`). */
+export const ImportGoalUcDef = UseCaseDef.define({
+  name: 'importGoal',
+  label: PackageImportGoalUcDef.label,
+  description: PackageImportGoalUcDef.description,
+  type: 'command',
+  aggregate: PackageImportGoalUcDef.aggregate,
+  callers: ['system'],
+  visible: true,
+  policy: PackageImportGoalUcDef.policy,
+  rules: [],
+  input: v.strictObject({
+    ...past,
+    goalId: v.pipe(
+      v.optional(F.uuid('цели')),
+      v.description('Внешняя цель того же полиса; нет — кладут верхнюю'),
+    ),
+    before: v.pipe(
+      v.optional(F.uuid('цели')),
+      v.description('Перед какой соседней поставить; нет — последней'),
+    ),
+    lessons: v.pipe(
+      v.array(past.lessons.item),
+      v.description(
+        'Прошлые уроки, все закрытые; пусто — своих у цели не было',
+      ),
+    ),
+  }),
+  output: PackageImportGoalUcDef.output,
+  errors: [
+    PolisErrors.NOT_FOUND,
+    ProjectErrors.ID_TAKEN,
+    ProjectErrors.DAY_AHEAD,
+    ProjectErrors.NOT_FOUND,
+    ProjectErrors.HAS_OWN_POLIS,
+    ProjectErrors.CLOSED,
+    ProjectErrors.NAME_TAKEN,
+    PolisErrors.CLOSED,
+    ProjectErrors.MANAGER_NOT_MEMBER,
+  ],
+  emits: [],
+});
+
+const listed = ListProjectsUcDef.output.item.entries;
+
+/** Вложенные цели полиса: из ответа polis — только то, что сверяет перенос. */
+export const ListNestedGoalsUcDef = UseCaseDef.define({
+  name: 'listNestedGoals',
+  label: 'Вложенные цели',
+  description:
+    'Цели внутри цели или полиса, и закрытые. Назвали goalId — прямые вложенные этой цели по порядку, без внуков. Назвали polisId — все вложенные полиса на любой глубине в порядке заведения. Верхние — в listProjects.',
+  type: 'query',
+  aggregate: ListProjectsUcDef.aggregate,
+  callers: ['guest', 'user', 'system'],
+  visible: true,
+  policy: ListProjectsUcDef.policy,
+  input: v.strictObject({
+    goalId: v.pipe(
+      v.optional(F.uuid('внешней цели')),
+      v.description('Прямые вложенные этой цели; нет — назван polisId'),
+    ),
+    polisId: v.pipe(
+      v.optional(F.uuid('полиса')),
+      v.description('Все вложенные этого полиса; нет — назван goalId'),
+    ),
+  }),
+  output: v.array(
+    v.object({
+      projectId: listed.projectId,
+      goalId: F.uuid('внешней цели'),
+      name: listed.name,
+      result: project.result,
+      manager: listed.manager,
+      state: listed.state,
+      step: F.picklist(
+        ['next', 'started', 'submitted', 'accepted', 'done'],
+        'хода вложенной',
+      ),
+      happened: v.pipe(
+        v.optional(v.object({ day: F.day('заведения') })),
+        v.description('Когда завели на деле; нет — в день записи'),
+      ),
+      closed: listed.closed,
+    }),
+  ),
+  errors: [ProjectErrors.NOT_FOUND, PolisErrors.NOT_FOUND],
+});
+
+type PackageUseCase = (typeof PackageProjectsModuleDef.useCases)[number];
+type KeptUseCase = Exclude<PackageUseCase, typeof PackageImportGoalUcDef>;
+
+/** Операции пакета, кроме той, что описана здесь заново. */
+const kept = PackageProjectsModuleDef.useCases.filter(
+  (it): it is KeptUseCase => it !== PackageImportGoalUcDef,
+);
+
+/** Модуль «Проекты» пакета и вложенные цели: по нему фасад узнаёт операцию. */
 export const ProjectsModuleDef = ModuleDef.define({
   name: PackageProjectsModuleDef.name,
   label: PackageProjectsModuleDef.label,
@@ -81,7 +181,7 @@ export const ProjectsModuleDef = ModuleDef.define({
   external: true,
   dependsOn: PackageProjectsModuleDef.dependsOn,
   aggregates: PackageProjectsModuleDef.aggregates,
-  useCases: [...PackageProjectsModuleDef.useCases, AddGoalUcDef],
+  useCases: [...kept, AddGoalUcDef, ImportGoalUcDef, ListNestedGoalsUcDef],
   reactions: [],
   jobs: [],
 });

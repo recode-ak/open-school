@@ -27,7 +27,12 @@ import {
   UseCaseDef,
   type UserCaller,
 } from 'dmg-core';
-import { ModuleFacades, type RoutableFacade, Trace } from 'dmg-core/app';
+import {
+  type JobReport,
+  ModuleFacades,
+  type RoutableFacade,
+  Trace,
+} from 'dmg-core/app';
 import type { OpenPolisSource } from 'open-polis/connect';
 
 /** UUID автора-ментора (Нур) — субъект запросов скриптов. */
@@ -130,6 +135,14 @@ export class ScriptApp {
     input: InputOf<D>,
   ): Promise<Result<OutputOf<D>, DomainError>> {
     return this.dispatch(moduleDef, ucDef, input, caller);
+  }
+
+  /** Один прогон задания приложения, как по расписанию. */
+  async runJob<M extends AnyModuleDef, D extends M['jobs'][number]>(
+    moduleDef: M,
+    jobDef: D,
+  ): Promise<Result<JobReport, DomainError>> {
+    return this.app.apiApp.runJob(moduleDef, jobDef, Trace.forJob(jobDef));
   }
 
   /** Фасад модуля для классов, что читают соседа через `ModuleFacades`. */
