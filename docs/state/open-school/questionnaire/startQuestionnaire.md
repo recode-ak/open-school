@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/startQuestionnaire`
 
-Создаёт обычную анкету сразу в работе, публикует started и возвращает её идентификатор. Дело «Закончить анкету» сначала открывается в polis: он молчит — анкета не начата. Вызывается владельцем анкеты (wish) за респондента.
+Создаёт обычную анкету сразу в работе, публикует started и возвращает её идентификатор. Дело «Завершить анкету» сначала открывается в polis: он молчит — анкета не начата. Вызывается владельцем анкеты (wish) за респондента.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/start-questionnaire.uc.ts`, `backend/questionnaire/src/questionnaire/uc/start-questionnaire.uc.ts`
 

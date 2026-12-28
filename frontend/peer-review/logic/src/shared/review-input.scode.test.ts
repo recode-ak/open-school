@@ -5,6 +5,7 @@ import {
   REVIEW_TEXT_MIN_LENGTH,
   ReviewErrors,
 } from '@o-scl/domain/peer-review/contract';
+import { GetStreamUcDef, StreamErrors } from '@o-scl/domain/stream/contract';
 import { movedTo } from '@o-scl/fe-app/testing';
 import { ReviewInputScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
@@ -161,6 +162,75 @@ describe('ввод отзыва — данные', () => {
       name: NAMES[SUBJECT],
       subjectOutcome: 'dropped',
     });
+  });
+});
+
+describe('ввод отзыва — сервис потоков молчит', () => {
+  /** Название потока не прочиталось: ответа нет. */
+  const silentKit = (world: ReviewWorld) => {
+    const kit = kitOf(world);
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+    return kit;
+  };
+
+  test('экран открыт без названия, текст ждёт', async () => {
+    const world = new ReviewWorld();
+
+    const screen = await openInput(silentKit(world), world.add());
+
+    expect(dataOf(screen)).toMatchObject({
+      status: 'open',
+      review: { recipientRole: 'student', name: NAMES[PEER_A] },
+    });
+    expect(dataOf(screen).review).not.toHaveProperty('title');
+    expect(actionNames(screen)).toEqual(['guide', 'hub', 'write']);
+  });
+
+  test('правка написанного проходит', async () => {
+    const world = new ReviewWorld();
+    const id = world.add({
+      recipients: [{ userId: MENTOR }, { userId: PEER_A, hasMyReview: true }],
+    });
+    world.write(id, PEER_A, CURRENT);
+    const screen = await openInput(silentKit(world), id);
+
+    const outcome = await write(screen, 'Новый текст отзыва, чуть подробнее.');
+
+    expect(outcome).toEqual({ kind: 'exited', exit: 'updated' });
+  });
+
+  test('новый отзыв не записан — экран на месте, заметка велит сохранить текст', async () => {
+    const world = new ReviewWorld();
+    const kit = silentKit(world);
+    kit.ucs.answer(
+      CreateReviewUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+    const screen = await openInput(kit, world.add());
+
+    const outcome = await write(screen, CURRENT);
+
+    expect(outcome).toMatchObject({
+      kind: 'stayed',
+      note: ReviewInputScreenDef.notes.notSent.label,
+    });
+    expect(dataOf(screen).status).toBe('open');
+  });
+
+  test('потока нет — отказ экрана, как прежде', async () => {
+    const world = new ReviewWorld();
+    const kit = kitOf(world);
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(StreamErrors.NOT_FOUND.make({ streamId: STREAM_1 })),
+    );
+
+    const screen = await openInput(kit, world.add());
+
+    expect(screen.view().status).toBe('refused');
   });
 });
 

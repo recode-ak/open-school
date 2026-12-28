@@ -23,8 +23,8 @@ export type AskPromptInput = {
 export interface CampaignProfile {
   /** Заголовок кампании (жирный): вид и название скоупа. */
   listHeader(text: TextBuilder, title: string): TextBuilder;
-  /** Заголовок ввода (жирный) — ориентир экрана. */
-  askHeader(text: TextBuilder, title: string): TextBuilder;
+  /** Заголовок ввода (жирный) — ориентир экрана; названия нет — не получено. */
+  askHeader(text: TextBuilder, title: string | undefined): TextBuilder;
   /** Роль адресата в подписи строки — взгляд автора. */
   recipientLabel(
     role: ProfileRecipientRole,

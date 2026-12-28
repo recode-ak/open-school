@@ -435,6 +435,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ReviewInputScreenDef, 'mentorToStudent'],
   [ReviewInputScreenDef, 'rewrite'],
   [ReviewInputScreenDef, 'rewriteUnnamed'],
+  [ReviewInputScreenDef, 'untitled'],
   [ReviewInputScreenDef, 'closed'],
   [ReviewInputScreenDef, 'missing'],
   [ReviewInputScreenDef, 'noRecipient'],

@@ -12,7 +12,7 @@ import {
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { F } from 'dmg-core';
+import { CoreErrors, F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { ReviewGuideScreenDef } from '../write-reviews/review-guide.screen';
@@ -35,7 +35,12 @@ const InputStatus = v.pipe(
 );
 
 const reviewData = v.object({
-  title: v.pipe(v.string(), v.description('Название потока кампании')),
+  title: v.optional(
+    v.pipe(
+      v.string(),
+      v.description('Название потока кампании; нет — сервис не ответил'),
+    ),
+  ),
   context: CampaignContextSchema,
   myRole: CampaignAuthorRoleSchema,
   recipientRole: ReviewRecipientRole,
@@ -73,6 +78,8 @@ const params = (recipientId: string) => ({
 /**
  * Ввод отзыва адресату: текст отправляют сразу. Первый отзыв — исход `sent`,
  * перезапись — `updated`, тот же текст — `unchanged`; закрытое окно — отключённое действие.
+ * Сервис потоков молчит — экран ждёт текст и без названия: правка его не
+ * требует, а о новом отзыве `notSent` скажет, что он не записан.
  */
 export const ReviewInputScreenDef = ScreenDef.define({
   name: 'reviewInput',
@@ -122,7 +129,16 @@ export const ReviewInputScreenDef = ScreenDef.define({
     ReviewErrors.WINDOW_CLOSED,
     ReviewErrors.RECIPIENT_NOT_ALLOWED,
     ReviewCampaignErrors.NOT_FOUND,
+    CoreErrors.SERVICE_UNAVAILABLE,
   ],
+  notes: {
+    notSent: {
+      label:
+        'Отзыв не отправлен: часть школы не отвечает. Сохрани текст и отправь его ещё раз через пару минут.',
+      description:
+        'Последний отзыв закрывает дело в polis, а он не ответил: отзыв не записан, текст остался только у человека.',
+    },
+  },
   exits: {
     sent: {
       label: '✅ Отзыв отправлен',
@@ -229,6 +245,22 @@ export const ReviewInputScreenDef = ScreenDef.define({
           title: 'Очень длинное название потока курса '.repeat(3).slice(0, 80),
           name: 'Очень Длинное Имя Одногруппника '.repeat(2).slice(0, 40),
           currentText: LONG_TEXT,
+        },
+      },
+    },
+    untitled: {
+      label: 'Поток не прочитан',
+      description:
+        'Сервис потоков не ответил: вместо названия — слова об этом.',
+      params: params(PEER_A),
+      data: {
+        status: 'open',
+        review: {
+          context: 'stream_fate',
+          myRole: 'subject',
+          recipientRole: 'student',
+          name: BASE.name,
+          subjectOutcome: 'completed_passed',
         },
       },
     },

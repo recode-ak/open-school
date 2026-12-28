@@ -47,7 +47,7 @@
 | [Пригласить на likert-анкету](sendLikertInvite.md) `sendLikertInvite` | Создаёт likert-анкету в статусе invited и публикует invited. Респондент принимает приглашение или отказывается. | type: command; callers: system |
 | [Пропустить уточнение к ответу](skipClarification.md) `skipClarification` | Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed, если polis закрыл дело. Чужую анкету трогать нельзя, модератору тоже. | type: command; callers: user |
 | [Запустить анкету по приглашению](startByInvite.md) `startByInvite` | Запускает приглашённую анкету; вопрос читается через getRespondentView. События не публикует: started — только при создании. | type: command; callers: user |
-| [Запустить анкету](startQuestionnaire.md) `startQuestionnaire` | Создаёт обычную анкету сразу в работе, публикует started и возвращает её идентификатор. Дело «Закончить анкету» сначала открывается в polis: он молчит — анкета не начата. Вызывается владельцем анкеты (wish) за респондента. | type: command; callers: system |
+| [Запустить анкету](startQuestionnaire.md) `startQuestionnaire` | Создаёт обычную анкету сразу в работе, публикует started и возвращает её идентификатор. Дело «Завершить анкету» сначала открывается в polis: он молчит — анкета не начата. Вызывается владельцем анкеты (wish) за респондента. | type: command; callers: system |
 
 ## Задание
 

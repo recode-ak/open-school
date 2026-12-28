@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: [Адресат недоступен по политике для роли автора](../../open-school/peer-review/errors.md#review/REVIEW_RECIPIENT_NOT_ALLOWED), [Возможность оставлять отзывы закрыта: срок кампании истёк](../../open-school/peer-review/errors.md#review/REVIEW_WINDOW_CLOSED), [Кампания отзывов не найдена](../../open-school/peer-review/errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
+- → Перехватывает ошибку: `dmg-core/SERVICE_UNAVAILABLE`, [Адресат недоступен по политике для роли автора](../../open-school/peer-review/errors.md#review/REVIEW_RECIPIENT_NOT_ALLOWED), [Возможность оставлять отзывы закрыта: срок кампании истёк](../../open-school/peer-review/errors.md#review/REVIEW_WINDOW_CLOSED), [Кампания отзывов не найдена](../../open-school/peer-review/errors.md#review-campaign/REVIEW_CAMPAIGN_NOT_FOUND)
 - → Читает UC: [Адресаты отзывов в кампании](../../open-school/peer-review/getCampaignRecipients.md), [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Мой отзыв адресату](../../open-school/peer-review/getMyReview.md), [Поток](../../open-school/stream/getStream.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Отзывы после потока](writeFateReviews.md), [Отзыв о подопечном](writeMenteeReview.md), [Отзывы](writeReviews.md)
 - ← Ведёт на экран: [✍️ Написать отзыв](index.md#mentorReviewTask/write), [Написать отзыв](reviewCampaign.md#open), [Открыть окно](reviewHub.md#open)
@@ -33,7 +33,7 @@
 
 - `hint`: Напиши отзыв — его видят все в школе, с твоим именем
 - `primary`: write
-- `examples`: toPeer, toMentorCompleted, toMentorDropped, toMentorNeverStarted, mentorToStudent, rewrite, rewriteUnnamed, rewriteLong, closed, missing, noRecipient
+- `examples`: toPeer, toMentorCompleted, toMentorDropped, toMentorNeverStarted, mentorToStudent, rewrite, rewriteUnnamed, rewriteLong, untitled, closed, missing, noRecipient
 
 ### `params`
 
@@ -49,10 +49,16 @@
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
 | `status` | "open" \| "closed" \| "missing" \| "noRecipient" | да | Ввод: открыт, окно закрыто, кампании нет или адресата нет в списке |
-| `review` | object (поля — в Def, отпечаток f847) | нет |  |
+| `review` | object (поля — в Def, отпечаток 4285) | нет |  |
 
 ### `exits`
 
 ```json
 [{"name":"sent","label":"✅ Отзыв отправлен","description":"Адресату пришло уведомление."},{"name":"updated","label":"✏️ Отзыв обновлён","description":"Новый текст заменил прежний — адресату пришло уведомление."},{"name":"unchanged","label":"✏️ Отзыв не изменился","description":"Текст тот же — адресату ничего не пришло."}]
+```
+
+### `notes`
+
+```json
+[{"name":"notSent","label":"Отзыв не отправлен: часть школы не отвечает. Сохрани текст и отправь его ещё раз через пару минут.","description":"Последний отзыв закрывает дело в polis, а он не ответил: отзыв не записан, текст остался только у человека."}]
 ```

@@ -25,7 +25,7 @@
 | Задание | 13 |
 | Доменное правило | 17 |
 | [Событие](events.md) | 49 |
-| [Ошибка](errors.md) | 66 |
+| [Ошибка](errors.md) | 67 |
 
 ## Агрегат
 
@@ -52,7 +52,7 @@
 | [Одобрить заявку на вход в группу](approveJoinRequest.md) `approveJoinRequest` | Организатор школы одобряет ждущую заявку: человек остаётся в группе студентов по решению организатора. | type: command; callers: user |
 | [Отправить поток в архив](archiveStream.md) `archiveStream` | Отправляет завершённый поток в архив; больше он не меняется. | type: command; callers: user |
 | [Завершить шаг](completeStep.md) `completeStep` | Отмечает шаг выполненным и выдаёт следующий; результат — уровень перехода (шаг, урок, проект, поток). | type: command; callers: user |
-| [Завершить поток](completeStream.md) `completeStream` | Завершает активный поток, если у каждого студента есть исход. Сначала закрывает в polis дело «Завершить поток» и дела, чей срок вышел; ждут чего-то ещё — PROJECT_INSIDE_OPEN. | type: command; callers: user |
+| [Завершить поток](completeStream.md) `completeStream` | Завершает активный поток, если у каждого студента есть исход. Сначала закрывает в polis дело «Завершить поток» и дела, чей срок вышел. Ждут только отзывы — STREAM_REVIEWS_OPEN, что-то ещё — PROJECT_INSIDE_OPEN. | type: command; callers: user |
 | [Указать исход студента](completeStudent.md) `completeStudent` | Фиксирует исход студента в потоке: пройден (advanced), пройден, но не освоен (not_advanced) или не пройден (unfinished). | type: command; callers: user |
 | [Продолжить занятие](continueSession.md) `continueSession` | Сбрасывает таймер идущего занятия по ответу студента: занятие остаётся открытым. | type: command; callers: user |
 | [Создать поток](createStream.md) `createStream` | Создаёт поток по модулю курса с набором студентов, расходует следующий номер школы (UC в название его не подставляет) и фиксирует снимок контента модуля. | type: command; callers: user |
