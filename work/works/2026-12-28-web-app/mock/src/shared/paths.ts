@@ -5,8 +5,12 @@ export type MockPath = {
   readonly title: string;
   readonly who: string;
   readonly hint: string;
-  /** `null` — ещё не построен. */
-  readonly start: { readonly personId: string; readonly screen: Screen } | null;
+  readonly start: {
+    readonly personId: string;
+    readonly screen: Screen;
+    /** О ком экран, если не о самом человеке. */
+    readonly itemId?: string;
+  };
 };
 
 export type ConceptInfo = {
@@ -18,12 +22,13 @@ export type ConceptInfo = {
   readonly paths: readonly MockPath[];
 };
 
-const later = (title: string, who: string): MockPath => ({
-  title,
-  who,
-  hint: '',
-  start: null,
-});
+/** Другое приложение, поэтому одна на обе концепции. */
+const inUsers: MockPath = {
+  title: 'Страница человека в users',
+  who: 'Айдар',
+  hint: 'Смотрит Алексей. Страницу рисует users, а школа, polis и dev рассказывают каждый своё. Она одна на обе концепции.',
+  start: { personId: 'aleksey', screen: 'users', itemId: 'aidar' },
+};
 
 export const concepts: readonly ConceptInfo[] = [
   {
@@ -81,7 +86,7 @@ export const concepts: readonly ConceptInfo[] = [
         hint: 'Что видит студент, от которого ничего не ждут.',
         start: { personId: 'aidar', screen: 'tasks' },
       },
-      later('Страница человека в users', 'Айдар'),
+      inUsers,
     ],
   },
   {
@@ -139,7 +144,7 @@ export const concepts: readonly ConceptInfo[] = [
         hint: 'Что видит студент, от которого ничего не ждут.',
         start: { personId: 'aidar', screen: 'tasks' },
       },
-      later('Страница человека в users', 'Айдар'),
+      inUsers,
     ],
   },
 ];

@@ -155,6 +155,9 @@
       <a class="b-link" href={hrefTo({ screen: 'person', itemId: person.id })}>
         О себе и отзывы{reviews.length > 0 ? `: ${reviews.length}` : ''}
       </a>
+      {#if school.hasUsersPage(person.id)}
+        <a class="b-link" href={hrefTo({ screen: 'users', itemId: person.id })}>Открыть в users</a>
+      {/if}
     </footer>
   </article>
 {:else}

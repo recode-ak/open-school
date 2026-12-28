@@ -20,8 +20,6 @@
 
   <div class="mt-12 grid gap-14 lg:mt-20 lg:grid-cols-[3fr_2fr] lg:gap-20">
     {#each concepts as concept (concept.id)}
-      {const ready = $derived(concept.paths.filter(({ start }) => start))}
-      {const later = $derived(concept.paths.filter(({ start }) => !start))}
       <section aria-labelledby="concept-{concept.id}">
         <h2
           id="concept-{concept.id}"
@@ -33,20 +31,18 @@
 
         {#if concept.ready}
           <ul class="mt-6 border-b border-line">
-            {#each ready as path (path.title)}
+            {#each concept.paths as path (path.title)}
               <li class="border-t border-line">
                 <a
                   class="group flex items-start gap-4 py-5"
-                  href={path.start
-                    ? formatRoute({
-                        concept: concept.id,
-                        personId: path.start.personId,
-                        screen: path.start.screen,
-                        stepId: null,
-                        itemId: null,
-                        program: false,
-                      })
-                    : undefined}
+                  href={formatRoute({
+                    concept: concept.id,
+                    personId: path.start.personId,
+                    screen: path.start.screen,
+                    stepId: null,
+                    itemId: path.start.itemId ?? null,
+                    program: false,
+                  })}
                 >
                   <span class="min-w-0 flex-1">
                     <span class="block text-xl font-semibold lg:text-2xl">
@@ -61,12 +57,6 @@
                   />
                 </a>
               </li>
-            {/each}
-          </ul>
-          <h3 class="mt-8 font-medium text-muted">В следующем показе</h3>
-          <ul class="mt-2 space-y-1.5 text-muted">
-            {#each later as path (path.title)}
-              <li>{path.title} — {path.who}</li>
             {/each}
           </ul>
         {:else}

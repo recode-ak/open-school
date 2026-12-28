@@ -36,6 +36,11 @@ class Router {
     addEventListener('hashchange', read);
   }
 
+  /** Запись в истории: у «Назад» — та же, у перехода — новая. */
+  get entry(): number {
+    return this.#entry;
+  }
+
   /** Новая запись в истории: «Назад» вернёт сюда. */
   open(route: Route | null) {
     this.#leave();

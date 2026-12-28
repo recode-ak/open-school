@@ -26,6 +26,8 @@ const SCREENS = [
   // За пределами школы: нарисованы
   'telegram',
   'users',
+  'polis',
+  'dev',
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 

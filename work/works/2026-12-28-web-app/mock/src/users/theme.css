@@ -1,0 +1,64 @@
+/*
+ * users — другое приложение, вид намеренно не школьный. Цветное поле — то, что
+ * знает сам users; листы — то, что пришло от приложений; пунктир — место,
+ * куда ещё ничего не пришло.
+ */
+:root[data-concept='users'] {
+  --page: 1.25rem;
+
+  --field: oklch(0.44 0.165 355);
+  --field-ink: oklch(0.985 0.008 355);
+  --field-muted: oklch(0.87 0.055 355);
+  --field-slot: oklch(0.74 0.11 355);
+
+  --bg: oklch(0.935 0.009 330);
+  --sheet: oklch(0.995 0.002 330);
+  --line: oklch(0.88 0.012 330);
+  --slot: oklch(0.72 0.03 335);
+  --ink: oklch(0.24 0.035 335);
+  --muted: oklch(0.47 0.035 335);
+  --link: oklch(0.46 0.175 355);
+  --mark: oklch(0.56 0.19 355);
+  --track: oklch(0.89 0.04 355);
+
+  --action: var(--link);
+
+  --font-poster: 'Sofia Sans Semi Condensed Variable', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-concept='users'] {
+    --field: oklch(0.36 0.135 355);
+    --field-muted: oklch(0.85 0.06 355);
+    --field-slot: oklch(0.64 0.12 355);
+
+    --bg: oklch(0.185 0.018 335);
+    --sheet: oklch(0.265 0.024 335);
+    --line: oklch(0.38 0.026 335);
+    --slot: oklch(0.47 0.03 335);
+    --ink: oklch(0.955 0.008 335);
+    --muted: oklch(0.76 0.025 335);
+    --link: oklch(0.82 0.11 355);
+    --mark: oklch(0.72 0.16 355);
+    --track: oklch(0.38 0.05 355);
+  }
+}
+
+@media (width >= 64rem) {
+  :root[data-concept='users'] {
+    --page: 2.25rem;
+  }
+}
+
+.u-btn {
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-radius: 0.625rem;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+
+  &:hover {
+    background: color-mix(in oklab, var(--ink) 85%, var(--bg));
+  }
+}

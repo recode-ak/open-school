@@ -2,6 +2,8 @@
   import Check from '@lucide/svelte/icons/check';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import { DropdownMenu } from 'bits-ui';
+  import { usersPage, usersPersonOf } from '../users/page.svelte.ts';
+  import UsersMenu from '../users/UsersMenu.svelte';
   import type { Route } from './route.ts';
   import { router } from './router.svelte.ts';
   import { school } from './school.svelte.ts';
@@ -19,7 +21,7 @@
   );
   /** Экраны без меню школы: общие сбои на них не показаны. */
   const fullScreen = $derived(
-    ['lesson', 'read', 'enroll', 'telegram'].includes(route.screen) ||
+    ['lesson', 'read', 'enroll', 'telegram', 'polis', 'dev'].includes(route.screen) ||
       (route.concept === 'a'
         ? route.screen === 'summary'
         : ['users', 'leave'].includes(route.screen)),
@@ -52,10 +54,19 @@
     record !== null || decides || ['pause', 'enroll'].includes(route.screen),
   );
 
-  /** Очередь задач начинают с неё же, остальное — с «Сейчас». */
+  /** Страница users: у неё свои сбои. */
+  const inUsers = $derived(usersPersonOf(route) !== null);
+
+  /** Очередь задач и страницу users начинают с них же, остальное — с «Сейчас». */
   const restart = () => {
     school.reset();
-    router.to({ screen: route.screen === 'tasks' ? 'tasks' : 'now' }, 'open');
+    usersPage.reset();
+    router.to(
+      inUsers
+        ? { screen: 'users', itemId: route.itemId }
+        : { screen: route.screen === 'tasks' ? 'tasks' : 'now' },
+      'open',
+    );
   };
 </script>
 
@@ -88,74 +99,78 @@
         В школе {schoolTime}. Время идёт только на занятии.
       </p>
 
-      <DropdownMenu.Group>
-        <DropdownMenu.GroupHeading class="mock-heading">
-          Что случилось
-        </DropdownMenu.GroupHeading>
-        <DropdownMenu.Item
-          class="mock-row"
-          disabled={!studying}
-          onSelect={() => record && school.jumpToReminder(record)}
-        >
-          {@render item(
-            'До закрытия 10 минут',
-            studying ? null : 'на занятии',
-          )}
-        </DropdownMenu.Item>
-        <DropdownMenu.Item
-          class="mock-row"
-          disabled={!studying}
-          onSelect={() => record && school.jumpToTimeout(record)}
-        >
-          {@render item(
-            'Прошёл час без действий',
-            studying ? null : 'на занятии',
-          )}
-        </DropdownMenu.Item>
-      </DropdownMenu.Group>
+      {#if inUsers}
+        <UsersMenu />
+      {:else}
+        <DropdownMenu.Group>
+          <DropdownMenu.GroupHeading class="mock-heading">
+            Что случилось
+          </DropdownMenu.GroupHeading>
+          <DropdownMenu.Item
+            class="mock-row"
+            disabled={!studying}
+            onSelect={() => record && school.jumpToReminder(record)}
+          >
+            {@render item(
+              'До закрытия 10 минут',
+              studying ? null : 'на занятии',
+            )}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            class="mock-row"
+            disabled={!studying}
+            onSelect={() => record && school.jumpToTimeout(record)}
+          >
+            {@render item(
+              'Прошёл час без действий',
+              studying ? null : 'на занятии',
+            )}
+          </DropdownMenu.Item>
+        </DropdownMenu.Group>
 
-      <DropdownMenu.Group>
-        <DropdownMenu.GroupHeading class="mock-heading">
-          Что сломалось
-        </DropdownMenu.GroupHeading>
-        <DropdownMenu.CheckboxItem
-          class="mock-row"
-          disabled={!canFail}
-          bind:checked={school.nextActionFails}
-        >
-          {#snippet children({ checked })}
-            {@render item(failing, canFail ? null : 'на задачах')}
-            {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
-          {/snippet}
-        </DropdownMenu.CheckboxItem>
-        <DropdownMenu.CheckboxItem
-          class="mock-row"
-          disabled={!hasPart}
-          bind:checked={school.partMissing}
-        >
-          {#snippet children({ checked })}
-            {@render item('Прогресс не получен', hasPart ? null : 'в потоке и карточке')}
-            {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
-          {/snippet}
-        </DropdownMenu.CheckboxItem>
-        <DropdownMenu.CheckboxItem
-          class="mock-row"
-          disabled={fullScreen}
-          bind:checked={school.unavailable}
-        >
-          {#snippet children({ checked })}
-            {@render item('Сейчас недоступно', fullScreen ? 'в разделах' : null)}
-            {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
-          {/snippet}
-        </DropdownMenu.CheckboxItem>
-        <DropdownMenu.Item
-          class="mock-row"
-          disabled={fullScreen}
-          onSelect={() => school.load(2500)}
-        >
-          {@render item('Долго загружается', fullScreen ? 'в разделах' : null)}
-        </DropdownMenu.Item>
-      </DropdownMenu.Group>
+        <DropdownMenu.Group>
+          <DropdownMenu.GroupHeading class="mock-heading">
+            Что сломалось
+          </DropdownMenu.GroupHeading>
+          <DropdownMenu.CheckboxItem
+            class="mock-row"
+            disabled={!canFail}
+            bind:checked={school.nextActionFails}
+          >
+            {#snippet children({ checked })}
+              {@render item(failing, canFail ? null : 'на задачах')}
+              {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
+            {/snippet}
+          </DropdownMenu.CheckboxItem>
+          <DropdownMenu.CheckboxItem
+            class="mock-row"
+            disabled={!hasPart}
+            bind:checked={school.partMissing}
+          >
+            {#snippet children({ checked })}
+              {@render item('Прогресс не получен', hasPart ? null : 'в потоке и карточке')}
+              {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
+            {/snippet}
+          </DropdownMenu.CheckboxItem>
+          <DropdownMenu.CheckboxItem
+            class="mock-row"
+            disabled={fullScreen}
+            bind:checked={school.unavailable}
+          >
+            {#snippet children({ checked })}
+              {@render item('Сейчас недоступно', fullScreen ? 'в разделах' : null)}
+              {#if checked}<Check class="size-4" aria-hidden="true" />{/if}
+            {/snippet}
+          </DropdownMenu.CheckboxItem>
+          <DropdownMenu.Item
+            class="mock-row"
+            disabled={fullScreen}
+            onSelect={() => school.load(2500)}
+          >
+            {@render item('Долго загружается', fullScreen ? 'в разделах' : null)}
+          </DropdownMenu.Item>
+        </DropdownMenu.Group>
+      {/if}
 
       <DropdownMenu.Group>
         <DropdownMenu.GroupHeading class="mock-heading">Макет</DropdownMenu.GroupHeading>
