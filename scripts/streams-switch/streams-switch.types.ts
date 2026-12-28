@@ -31,7 +31,7 @@ export type SwitchStage =
 /** Содержимое двух файлов: потоки и студенты; файла нет — `undefined`. */
 export type FilePair = readonly [string | undefined, string | undefined];
 
-/** По чему видно, что запись половины моложе прежней. */
+/** По чему видно, в каком из файлов запись писали позже. */
 export type HalfRow = {
   readonly uuid: string;
   readonly updatedAt: number;

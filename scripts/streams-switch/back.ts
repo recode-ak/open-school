@@ -2,6 +2,7 @@ import { PolisSwitch } from '@o-scl/be-stream';
 import type { Timestamp } from 'dmg-core';
 import { SwitchFiles } from './files';
 import { SwitchForward } from './forward';
+import { FreshOld } from './fresh-old';
 import type { PolisLag } from './lag';
 import type {
   SwitchDraft,
@@ -29,7 +30,8 @@ export class SwitchBack implements SwitchMove {
     const { files } = this;
     const stage = await files.stage();
     const old = await SwitchFiles.read(files.old);
-    const from = [old, await SwitchFiles.read(files.halves)];
+    const halves = await SwitchFiles.read(files.halves);
+    const from = [old, halves];
     const refuse = (...problems: readonly string[]) => ({
       lines: [],
       problems,
@@ -49,6 +51,8 @@ export class SwitchBack implements SwitchMove {
       JSON.parse(students ?? '[]'),
     );
     if (prior.problems.length > 0) return refuse(...prior.problems);
+    const late = new FreshOld(files.old, prior.rows).problems(halves);
+    if (late.length > 0) return refuse(...late);
     const { rows, problems } = await this.halves.back(files.halves, prior.rows);
     if (problems.length > 0) return refuse(...problems);
     const texts = [
