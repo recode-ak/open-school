@@ -4,6 +4,7 @@ import {
   GetProjectUcDef,
   ProjectsModuleDef,
 } from '@o-scl/domain/projects/contract';
+import { ReportsModuleDef } from '@o-scl/domain/reports/contract';
 import {
   type Caller,
   CoreErrors,
@@ -19,7 +20,7 @@ import {
   type ModuleFactory,
   remoteModule,
 } from 'dmg-core/app';
-import { type OpenPolisSource, projects } from 'open-polis/connect';
+import { type OpenPolisSource, projects, reports } from 'open-polis/connect';
 
 /**
  * Временный (D-DEBT-68): в пакете `open-polis` ещё нет `addGoal`, поэтому
@@ -68,6 +69,20 @@ export class NestedGoalsBridge {
           command.uc === AddGoalUcDef.name
             ? addGoal(command, caller, trace)
             : inner.dispatch(command, caller, trace);
+        return module;
+      },
+    };
+  }
+
+  /** Модуль «Отчётность» пакета — под Def, что зависит от «Проектов» моста. */
+  reports<U extends Identified>(): ModuleFactory<U> {
+    return {
+      def: ReportsModuleDef,
+      create: (deps) => {
+        const inner = reports<U>(this.source).create(deps);
+        const client = {} as ModuleClient<typeof ReportsModuleDef, U>;
+        const module = remoteModule(ReportsModuleDef, client, deps);
+        module.dispatch = inner.dispatch.bind(inner);
         return module;
       },
     };

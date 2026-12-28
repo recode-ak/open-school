@@ -12,7 +12,7 @@
 
 ## Связи
 
-- → Зависит от: [Курсы](../course/index.md), [Участник Open School](../member/index.md), [Полис (open-polis)](../polis/index.md) (внешний модуль), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Задачи](../task/index.md), [Пользователи](../user/index.md) (внешний модуль)
+- → Зависит от: [Курсы](../course/index.md), [Участник Open School](../member/index.md), [Полис (open-polis)](../polis/index.md) (внешний модуль), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Отчётность (open-polis)](../reports/index.md) (внешний модуль), [Задачи](../task/index.md), [Пользователи](../user/index.md) (внешний модуль)
 - ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Желания](../wish/index.md)
 
 ## Состав
@@ -20,9 +20,9 @@
 | Вид | Узлов |
 |---|---|
 | Агрегат | 8 |
-| UC | 79 |
+| UC | 81 |
 | Реакция на событие | 20 |
-| Задание | 14 |
+| Задание | 15 |
 | Доменное правило | 17 |
 | [Событие](events.md) | 49 |
 | [Ошибка](errors.md) | 66 |
@@ -38,7 +38,7 @@
 | [Поток](stream.md) `stream` | Поток обучения по модулю курса: набор, занятия, завершение и архив. |  |
 | [Нумератор потоков школы](stream-numerator.md) `stream-numerator` | Последний номер потока, выданный системой: один счёт на школу, сквозной по модулям курсов. |  |
 | [Студент](student.md) `student` | Участие пользователя в потоке: зачисление или заявка в идущий поток, прохождение шагов модуля и исход (пройден, пройден, но не освоен, не пройден или ушёл). |  |
-| [Учебный день потока](study-day.md) `study-day` | Что школа уже сделала с днём потока: одна запись на поток и день. Сейчас — ушла ли вечерняя сводка. |  |
+| [Учебный день потока](study-day.md) `study-day` | Что школа уже сделала с днём потока: одна запись на поток и день. Ушла ли вечерняя сводка и что с записью дня в polis. |  |
 
 ## UC
 
@@ -64,6 +64,7 @@
 | [Изменить поток](editStream.md) `editStream` | Меняет название, тексты, место, момент старта, кодовое слово и срок без занятий потока в пределах, которые допускает его статус. | type: command; callers: user |
 | [Закончить занятие](endSession.md) `endSession` | Закрывает занятие студента и возвращает его итог: длительность и число отмеченных в нём шагов. | type: command; callers: user |
 | [Записаться на поток](enrollStudent.md) `enrollStudent` | Зачисляет вызывающего на поток в наборе или подаёт заявку в идущий: проверяет, что он не выбывал из идущего потока, не проходил поток, не ждёт решения по заявке и не учится в этом потоке, блокировку после неверных слов, допуск к модулю и наличие шагов; кодовое слово сверяет последним. Ушедший из потока в наборе записывается снова той же записью. | type: command; callers: user |
+| [Стереть запись потока в polis](eraseStreamRecord.md) `eraseStreamRecord` | Ментор потока просит стереть итог дня, записанный школой в полис потока. Слова стираются ближайшим прогоном задания; вернуть их нельзя, день в отчётности остаётся. Повтор просьбы ничего не меняет. | type: command; callers: user |
 | [Исключить постороннего из группы](excludeOutsider.md) `excludeOutsider` | Организатор школы исключает из группы студентов того, кто вошёл в неё без основания; появилось основание — исключение отклоняется. Исключённому бот пишет причину и слово организатора, если оно есть. | type: command; callers: user |
 | [Итоги курса](getCourseOutcomes.md) `getCourseOutcomes` | Чем кончилась учёба по курсу: сколько начали и с каким исходом. Только законченные потоки; идущие, набор и заявки не посчитаны. | type: query; callers: user, guest |
 | [Использование курса](getCourseUsage.md) `getCourseUsage` | Шаги программы курса и проведённые потоки по его модулям (набор не считается): число потоков, различных школ и менторов. | type: query; callers: user, guest |
@@ -109,6 +110,7 @@
 | [Получатели групповых уведомлений потока](listStreamGroupRecipients.md) `listStreamGroupRecipients` | Организаторы школы и ментор потока — для групповых уведомлений о студентах; потока нет — только организаторы. | type: query; callers: system |
 | [Учащиеся потока](listStreamLearners.md) `listStreamLearners` | Студенты, которые учатся в потоке: без зачисленных, ушедших, заявок и выпускников, без повторов; потока нет — пусто. | type: query; callers: system |
 | [Ментор потока](listStreamMentors.md) `listStreamMentors` | Ментор потока — для получателей уведомлений о студентах этого потока; потока нет — пусто. | type: query; callers: system |
+| [Записи потока в polis](listStreamRecords.md) `listStreamRecords` | Что записано в полисе потока за последний год, свежие сверху: итоги дней школы, отчёты людей, закрытые поручения и работа с агентами. Отмечено, какие записи ментор может стереть: только итоги дня, записанные школой. polis молчит — отказ «сервис недоступен». | type: query; callers: user |
 | [Место сообщения о завершении потока](listStreamTopicPlaces.md) `listStreamTopicPlaces` | Тема потока как место сообщения о его завершении: группа студентов школы и ссылка на тему; темы нет — пусто. | type: query; callers: system |
 | [Потоки](listStreams.md) `listStreams` | Список потоков с фильтрами по статусу, ментору и школе. | type: query; callers: user, guest |
 | [У кого кончилась учёба](listStudyEndings.md) `listStudyEndings` | Кому поставили исход или кто ушёл позже названного момента — для соседних модулей; вернувшихся и записавшихся снова здесь нет. Случившееся раньше, но записанное позже, не отдаётся. | type: query; callers: system |
@@ -164,6 +166,7 @@
 | <a id="sendDaySummaries"></a>Прислать итоги дня `open-school/stream/sendDaySummaries` | С 22:00 до полуночи по школе раз в 10 минут: студенту, который занимался, — что он сделал за день, ментору каждого идущего потока — кто занимался. Одна сводка на поток в день; polis молчит или ещё не записал сегодняшний конец урока — повтор следующим прогоном, после полуночи не шлёт. |  | → Публикует: [Пора прислать ментору итог дня потока](events.md#study-day/streamSummaryDue), [Пора прислать студенту итог дня](events.md#study-day/studentSummaryDue)<br>→ Работает с агрегатом: [Учебный день потока](study-day.md) | `platform/domain/src/stream/study-day/job/send-day-summaries.job.ts`, `backend/stream/src/study-day/job/send-day-summaries.job.ts` |
 | <a id="sessionSweep"></a>Мониторинг занятий `open-school/stream/sessionSweep` | Раз в 2 минуты проверяет открытые занятия: напоминает студенту перед автозакрытием и закрывает занятие по таймеру бездействия. |  | → Публикует: [Занятие скоро закроется](events.md#student/sessionReminder), [Занятие закрыто по таймеру](events.md#student/sessionTimedOut)<br>→ Работает с агрегатом: [Студент](student.md) | `platform/domain/src/stream/student/job/session-sweep.job.ts`, `backend/stream/src/student/job/session-sweep.job.ts` |
 | <a id="syncOrganizerTasks"></a>Сверить задачи организаторов `open-school/stream/syncOrganizerTasks` | При старте и раз в сутки приводит задачи «На мне» у организаторов к тому, что ждёт решения в группе студентов: заводит задачи по ждущим заявкам и участникам без основания, закрывает решённые без события и задачи ушедших организаторов. |  | → Вызывает UC: [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Участник группы студентов школы](group-participant.md) | `platform/domain/src/stream/group-participant/job/sync-organizer-tasks.job.ts`, `backend/stream/src/group-participant/job/sync-organizer-tasks.job.ts` |
+| <a id="syncStreamReports"></a>Записать итоги дня в polis `open-school/stream/syncStreamReports` | Раз в 10 минут: итог вчерашнего дня потока — в полис потока, если кто-то занимался; конец урока ещё ждёт polis — запись ждёт его, но не дольше последнего прогона до 5:00; начатое и не подтверждённое — повтор, не старше 7 дней, потом пропуск с записью в журнал; просьбы ментора стереть — стирание. |  | → Вызывает UC: [Стереть отчёт](../reports/eraseReport.md) (внешний модуль), [Записать отчёт приложения](../reports/recordAppReport.md) (внешний модуль)<br>→ Работает с агрегатом: [Учебный день потока](study-day.md) | `platform/domain/src/stream/study-day/job/sync-stream-reports.job.ts`, `backend/stream/src/study-day/job/sync-stream-reports.job.ts` |
 | <a id="syncStreamTasks"></a>Сверить задачи по потокам `open-school/stream/syncStreamTasks` | При старте и раз в сутки приводит задачи «На мне» у менторов к тому, что ждёт в потоках: задача «пора запустить» у потоков в наборе, которым пора, и задача «можно завершить» у идущих потоков, где никто больше не учится и заявок без решения нет, — заводит недостающие, закрывает неактуальные без события. |  | → Вызывает UC: [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Поток](stream.md) | `platform/domain/src/stream/stream/job/sync-stream-tasks.job.ts`, `backend/stream/src/stream/job/sync-stream-tasks.job.ts` |
 | <a id="syncStudentTasks"></a>Сверить задачи по записям студентов `open-school/stream/syncStudentTasks` | При старте и раз в сутки приводит задачи «На мне» к тому, что ждёт в записях студентов: заявки в поток, просьбы вернуться, задачи простоя и итога — заводит недостающие, закрывает неактуальные без события. |  | → Вызывает UC: [Сверить задачи вида](../task/syncTasks.md)<br>→ Работает с агрегатом: [Студент](student.md) | `platform/domain/src/stream/student/job/sync-student-tasks.job.ts`, `backend/stream/src/student/job/sync-student-tasks.job.ts` |
 | <a id="syncStudyLessons"></a>Сверить уроки с polis `open-school/stream/syncStudyLessons` | Раз в час приводит открытые уроки студентов в polis к записям школы: недостающие открывает, лишние закрывает, людям не сообщает. Есть действие, на которое polis не ответил, — прогон пропущен: сначала его доделает разбор. Строку, которую polis не взял, называет журнал. |  | → Вызывает UC: [Сверить задачи приложения](../projects/syncAppTasks.md) (внешний модуль)<br>→ Работает с агрегатом: [Поток](stream.md), [Студент](student.md) | `platform/domain/src/stream/student/job/sync-study-lessons.job.ts`, `backend/stream/src/student/job/sync-study-lessons.job.ts` |

@@ -247,6 +247,7 @@ export { StreamDetailsScreenDef } from './streams/view-stream/stream-details.scr
 export { StreamEditScreenDef } from './streams/view-stream/stream-edit.screen';
 export { StreamIdleTermScreenDef } from './streams/view-stream/stream-idle-term.screen';
 export { StreamLeftScreenDef } from './streams/view-stream/stream-left.screen';
+export { StreamRecordsScreenDef } from './streams/view-stream/stream-records.screen';
 export { ViewStreamStoryDef } from './streams/view-stream/view-stream.story';
 export { StreamCompareScreenDef } from './streams/view-stream-students/stream-compare.screen';
 export { StudentCardScreenDef } from './streams/view-stream-students/student-card.screen';

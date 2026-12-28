@@ -90,6 +90,34 @@ describe('BegunStudy: шаги', () => {
   });
 });
 
+describe('BegunStudy: завершение потока', () => {
+  const goals = [{ goalId: testUuid(1), projects: [] }];
+
+  it('открытые цели ушедших остановлены; без целей и у закрытых — нечего', () => {
+    const closed = goals.map((it) => ({ ...it, closed: true }));
+    const steps = study.ofCompletion(running(), [
+      record('abandoned', { goals }),
+      record('abandoned', { uuid: testUuid(51), goals: closed }),
+      record('abandoned', { uuid: testUuid(52) }),
+    ]);
+
+    expect(steps).toMatchObject([
+      {
+        name: 'stopProject',
+        input: { projectId: testUuid(1) },
+        study: { studentId: STUDENT },
+      },
+    ]);
+    expect(steps).toHaveLength(1);
+  });
+
+  it('учащегося не трогают: его цели завершением не меняют', () => {
+    const student = record('active', { goals, steps: [issued(STEP_1, T0)] });
+
+    expect(study.ofCompletion(running(), [student])).toEqual([]);
+  });
+});
+
 describe('BegunStudy: чьи имена нужны', () => {
   it('тех, кому заводят цель; остальных — нет', () => {
     const enrolled = record('enrolled');

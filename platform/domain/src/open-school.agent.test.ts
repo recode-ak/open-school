@@ -58,6 +58,7 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       readable.filter((def) => !open.has(def)).map(({ name }) => name),
     ).toEqual([
       'listStreams',
+      'listStreamRecords',
       'getPolis',
       'getParticipants',
       'listPersonParticipations',
@@ -70,6 +71,10 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listAuthoredTasks',
       'listAppTasks',
       'getCurrent',
+      'listNestedGoals',
+      'listAwaitingGoals',
+      'listReports',
+      'listPersonReports',
     ]);
     expect(open.size).toBe(55);
   });

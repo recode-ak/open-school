@@ -55,6 +55,7 @@ import { ArchiveStreamUc } from './stream/uc/archive-stream.uc';
 import { CompleteStreamUc } from './stream/uc/complete-stream.uc';
 import { CreateStreamUc } from './stream/uc/create-stream.uc';
 import { EditStreamUc } from './stream/uc/edit-stream.uc';
+import { EraseStreamRecordUc } from './stream/uc/erase-stream-record.uc';
 import { GetCourseOutcomesUc } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUc } from './stream/uc/get-course-usage.uc';
 import { GetStreamUc } from './stream/uc/get-stream.uc';
@@ -72,6 +73,7 @@ import { ListStreamGroupExclusionsUc } from './stream/uc/list-stream-group-exclu
 import { ListStreamGroupRecipientsUc } from './stream/uc/list-stream-group-recipients.uc';
 import { ListStreamLearnersUc } from './stream/uc/list-stream-learners.uc';
 import { ListStreamMentorsUc } from './stream/uc/list-stream-mentors.uc';
+import { ListStreamRecordsUc } from './stream/uc/list-stream-records.uc';
 import { ListStreamTopicPlacesUc } from './stream/uc/list-stream-topic-places.uc';
 import { ListStreamsUc } from './stream/uc/list-streams.uc';
 import { ListTopicWarningRecipientsUc } from './stream/uc/list-topic-warning-recipients.uc';
@@ -128,6 +130,7 @@ import { SetNextPreferenceUc } from './student/uc/set-next-preference.uc';
 import { StartSessionUc } from './student/uc/start-session.uc';
 import { TakePauseUc } from './student/uc/take-pause.uc';
 import { SendDaySummariesJob } from './study-day/job/send-day-summaries.job';
+import { SyncStreamReportsJob } from './study-day/job/sync-stream-reports.job';
 import type { StudyDayRepo } from './study-day/study-day.repo';
 import type { StreamTopicsPort } from './topics/stream-topics.types';
 
@@ -270,6 +273,8 @@ export const streamMap = {
     listOutsiderExclusions: ListOutsiderExclusionsUc,
     listSchoolOrganizers: ListSchoolOrganizersUc,
     getNextStreamNumber: GetNextStreamNumberUc,
+    listStreamRecords: ListStreamRecordsUc,
+    eraseStreamRecord: EraseStreamRecordUc,
   },
   reactions: {
     createStreamTopic: CreateStreamTopicEr,
@@ -303,6 +308,7 @@ export const streamMap = {
     removeStreamTopics: RemoveStreamTopicsJob,
     requestGroupReview: RequestGroupReviewJob,
     sendDaySummaries: SendDaySummariesJob,
+    syncStreamReports: SyncStreamReportsJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
     syncStreamTasks: SyncStreamTasksJob,

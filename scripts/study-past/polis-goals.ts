@@ -20,8 +20,8 @@ const APP = new SystemCaller({
 const TIMEOUT_MS = 30_000;
 
 /**
- * «Проекты» polis по адресу. Мимо сборки приложения: у неё между школой и polis
- * стоит временный мост (`NestedGoalsBridge`), и вложенных целей он не пишет.
+ * «Проекты» polis по адресу. Мимо сборки приложения: её срок ответа рассчитан
+ * на экран, а запись цели с уроками под нагрузкой дольше.
  */
 export class PolisGoalsLink {
   private readonly api: ModuleApi<typeof ProjectsModuleDef>;

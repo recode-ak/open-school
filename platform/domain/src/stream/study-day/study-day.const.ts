@@ -12,3 +12,11 @@ export const AVERAGE_MIN_STUDY_DAYS = 3;
 
 /** Как часто вечернее задание проверяет, не пора ли, минут. */
 export const SUMMARY_INTERVAL_MINUTES = 10;
+/** Как часто задание отчётности пишет и стирает записи в polis. */
+export const REPORT_INTERVAL_MINUTES = 10;
+/** Час, когда polis собирает свой итог прошедшего дня: запись нужна раньше. */
+export const REPORT_DEADLINE_HOUR = 5;
+/** Сколько дней повторять начатую и не подтверждённую запись. */
+export const REPORT_RETRY_DAYS = 7;
+/** За сколько дней ментор видит записи полиса потока. */
+export const RECORDS_DAYS = 365;

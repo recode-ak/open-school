@@ -133,10 +133,18 @@ export * from './student-idle-facts';
 export * from './student-idle-tasks';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
+export { StreamDayReport } from './study-day/stream-day-report';
+export { StreamRecords } from './study-day/stream-records';
 export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
+export {
+  RECORDS_DAYS,
+  REPORT_RETRY_DAYS,
+} from './study-day/study-day.const';
 export type { StudyDayState } from './study-day/study-day.state';
 export type {
+  DayReportStatus,
   DaySpan,
+  ReportSettlement,
   StreamDaySummary,
   StudentDaySummary,
   StudentWork,

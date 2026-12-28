@@ -335,6 +335,73 @@ describe('завершение шага и polis', () => {
   });
 });
 
+describe('polis ломается на шаге учёбы каждый раз', () => {
+  const FAULT = CoreErrors.SERVER_INTERNAL.make();
+  const HOUR = 60 * 60_000;
+  /** Разбор через `after` от нажатия. */
+  const finishAfter = (pressed: number, after: number) => {
+    env.ctx.setNow(pressed + after - WAIT);
+    return finish();
+  };
+  const press = async () => {
+    await inFooter();
+    const pressed = env.ctx.app.clock();
+    env.polis.refuse('addGoal', FAULT);
+    expectErr(await complete(F1), 'STUDENT_POLIS_SILENT');
+    return pressed;
+  };
+
+  it('час ждём, дальше шаг пропущен: действие доведено, студент свободен', async () => {
+    const pressed = await press();
+
+    expect(await finishAfter(pressed, HOUR)).toEqual({
+      processed: 0,
+      failed: 1,
+    });
+    expect(stored().begun).toMatchObject({ action: 'completeStep' });
+    expectErr(await drop(), 'STUDENT_POLIS_PENDING');
+
+    expect(await finishAfter(pressed, HOUR + WAIT)).toEqual({
+      processed: 1,
+      failed: 0,
+    });
+    expect(stored().begun).toBeUndefined();
+    expect(stored().currentStepId).toBe(C1);
+    expect(env.ctx.logs).toContainEqual(
+      expect.objectContaining({
+        level: 'error',
+        message: 'polis не принял учёбу: addGoal — SERVER_INTERNAL',
+        meta: expect.objectContaining({ studentId: STUDENT }),
+      }),
+    );
+    expectOk(await drop());
+  });
+
+  it('polis не отвечает — ждём и дольше часа', async () => {
+    const pressed = await press();
+    env.polis.refuse('addGoal', SILENT);
+
+    expect(await finishAfter(pressed, 5 * HOUR)).toEqual({
+      processed: 0,
+      failed: 1,
+    });
+    expect(stored().begun).toMatchObject({ action: 'completeStep' });
+  });
+
+  it('ломается на решающем шаге — ждём и дольше часа', async () => {
+    await inFooter();
+    const pressed = env.ctx.app.clock();
+    env.polis.refuse('closeAppTask', FAULT);
+    expectErr(await complete(F1), 'STUDENT_POLIS_SILENT');
+
+    expect(await finishAfter(pressed, 5 * HOUR)).toEqual({
+      processed: 0,
+      failed: 1,
+    });
+    expect(stored().begun).toMatchObject({ action: 'completeStep' });
+  });
+});
+
 describe('уход, исход и возвращение', () => {
   beforeEach(inFooter);
 

@@ -124,7 +124,7 @@ const performTo = async (
   ).perform(
     names.map((name) => steps[name]),
     caller,
-    decisive,
+    { decisive },
   );
 };
 
@@ -241,6 +241,7 @@ describe('StreamPolisSteps', () => {
       kind: 'refused',
       step: 'joinPolis',
       isDecided: false,
+      passed: [],
       error,
     });
   });
@@ -290,6 +291,7 @@ describe('StreamPolisSteps', () => {
       kind: 'silent',
       step: 'joinPolis',
       isDecided: false,
+      passed: [],
       error,
     });
   });
@@ -318,7 +320,7 @@ describe('StreamPolisSteps: учёба', () => {
     const caller = new SystemCaller(REF);
     return new StreamPolisSteps((def, input) =>
       facades.call(def, input, caller, TRACE),
-    ).perform(list, caller, 'leaveParticipation');
+    ).perform(list, caller, { decisive: 'leaveParticipation' });
   };
   /** Имена, под которыми цель пробовали завести. */
   const tried = (polis: PolisStub) =>

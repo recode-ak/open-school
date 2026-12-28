@@ -592,10 +592,12 @@ export class OpenSchoolApp {
       readonly agent: AgentModel;
     },
   ) {
+    const nestedGoals = new NestedGoalsBridge(repos.openPolis, context.mode);
     const factories: ModuleFactory<Identified>[] = [
       users(repos.people),
       polis(repos.openPolis),
-      new NestedGoalsBridge(repos.openPolis, context.mode).projects(),
+      nestedGoals.projects(),
+      nestedGoals.reports(),
       {
         def: MemberModuleDef,
         create: (deps) =>
