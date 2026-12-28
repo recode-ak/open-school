@@ -11,9 +11,12 @@ import {
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import {
+  CloseAppTaskUcDef,
   CompleteProjectUcDef,
   CreateProjectUcDef,
+  OpenAppTaskUcDef,
   ProjectErrors,
+  StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import type { StreamPolisStep } from '@o-scl/domain/stream';
 import {
@@ -28,20 +31,32 @@ import { UnknownRefusal } from './unknown-refusal';
 
 /**
  * Отказ, который на повтор шага значит «уже сделано»: id полиса, проекта,
- * периода и человек — те же, что в первый раз.
+ * периода и человек — те же, что в первый раз. `undefined` — повтор polis
+ * принимает сам, и любой отказ — отказ.
  */
-const ALREADY: Record<StreamPolisStep['name'], string> = {
+const ALREADY: Record<StreamPolisStep['name'], string | undefined> = {
   foundPolis: PolisErrors.ID_TAKEN.code,
   createProject: ProjectErrors.ID_TAKEN.code,
   openEnrollment: PolisErrors.ENROLLMENT_OPEN.code,
   closeEnrollment: PolisErrors.ENROLLMENT_CLOSED.code,
   completeProject: ProjectErrors.CLOSED.code,
+  stopProject: ProjectErrors.CLOSED.code,
+  openAppTask: undefined,
+  closeAppTask: undefined,
   enterPolis: PolisErrors.ORGANIZER_ALREADY.code,
   joinPolis: PolisErrors.PERIOD_ID_TAKEN.code,
   addParticipant: PolisErrors.PERIOD_ID_TAKEN.code,
   leaveParticipation: PolisErrors.PERIOD_ENDED.code,
   endParticipation: PolisErrors.PERIOD_ENDED.code,
   setOutcome: PolisErrors.OUTCOME_SAME.code,
+};
+
+/** Чем проект должен быть закрыт, чтобы «уже закрыт» значило «сделано». */
+const CLOSED_AS: Partial<
+  Record<StreamPolisStep['name'], 'completed' | 'stopped'>
+> = {
+  completeProject: 'completed',
+  stopProject: 'stopped',
 };
 
 /**
@@ -55,14 +70,16 @@ export class StreamPolisSteps {
 
   /**
    * `app` — от чьего имени шаг без человека. `decisive` — шаг, с которым
-   * действие состоялось; по умолчанию — последний.
+   * действие состоялось; по умолчанию — последний. Такого шага среди `steps`
+   * нет — действие уже состоялось.
    */
   async perform(
     steps: readonly StreamPolisStep[],
     app: Caller,
     decisive = steps.at(-1)?.name,
   ): Promise<StepsOutcome> {
-    let isDecided = false;
+    let isDecided =
+      decisive !== undefined && !steps.some(({ name }) => name === decisive);
     for (const step of steps) {
       const { name: at } = step;
       const res = await this.step(step, app);
@@ -83,12 +100,12 @@ export class StreamPolisSteps {
   ): boolean {
     const code = UnknownRefusal.codeOf(error);
     if (code !== ALREADY[step]) return false;
-    // Закрыт и остановленный проект, но он не завершён; полей незнакомого
-    // отказа не видно — завершён ли, спросит разбор
+    // Отказ «закрыт» один на выполненный и остановленный проект; полей
+    // незнакомого отказа не видно — чем закрыт, спросит разбор
     const { CLOSED } = ProjectErrors;
     return (
       code !== CLOSED.code ||
-      CLOSED.restore(error.payload)?.payload.state === 'completed'
+      CLOSED.restore(error.payload)?.payload.state === CLOSED_AS[step]
     );
   }
 
@@ -133,6 +150,12 @@ export class StreamPolisSteps {
         return this.call(CloseEnrollmentUcDef, step.input, caller);
       case 'completeProject':
         return this.call(CompleteProjectUcDef, step.input, caller);
+      case 'stopProject':
+        return this.call(StopProjectUcDef, step.input, caller);
+      case 'openAppTask':
+        return this.call(OpenAppTaskUcDef, step.input, caller);
+      case 'closeAppTask':
+        return this.call(CloseAppTaskUcDef, step.input, caller);
     }
   }
 }

@@ -21,6 +21,7 @@ import { GroupReviewRepoFake } from '../../group-review/group-review.repo.fake';
 import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
 import { PolisStub } from '../../polis/polis-stub.fixture';
+import { TaskTurnsFake } from '../../polis/task-turns.fake';
 import { StreamRepoFake } from '../../stream/stream.repo.fake';
 import {
   ALUMNI_REVIEW_MONTHS,
@@ -173,6 +174,7 @@ export function makeEnv(at = T0) {
     topics: new StreamTopicsSlot(),
     groupSetups: new GroupSetupRepoFake(),
     groupSetup: new GroupSetupSlot(),
+    taskTurns: new TaskTurnsFake(),
   };
 
   const known = new Set<string>();

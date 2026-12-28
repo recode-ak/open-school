@@ -1,5 +1,5 @@
 import { GetPolisUcDef, PolisErrors } from '@o-scl/domain/polis/contract';
-import type { StreamPolisStep } from '@o-scl/domain/stream';
+import type { StreamPolisPlan } from '@o-scl/domain/stream';
 import {
   type AnyErrorDef,
   type CoreError,
@@ -49,12 +49,19 @@ export class ActPolis<R extends AnyErrorDef> {
     return deps.facades.call(def, input, caller, trace);
   };
 
-  perform(
-    steps: readonly StreamPolisStep[],
-    decisive?: StreamPolisStep['name'],
-  ): Promise<StepsOutcome> {
-    const { caller } = this.port;
-    return new StreamPolisSteps(this.call).perform(steps, caller, decisive);
+  /**
+   * Шаг без `by` идёт от приложения: при человеке polis проверил бы его право
+   * организатора, а студенту и ментору оно для таких шагов не положено.
+   */
+  perform({ steps, decisive }: StreamPolisPlan): Promise<StepsOutcome> {
+    const app = new SystemCaller(this.port.op.ref);
+    return new StreamPolisSteps(this.call).perform(steps, app, decisive);
+  }
+
+  /** Решающий шаг уже записан: шлём только то, что после него. */
+  resume({ steps, decisive }: StreamPolisPlan): Promise<StepsOutcome> {
+    const after = steps.findIndex(({ name }) => name === decisive) + 1;
+    return this.perform({ steps: steps.slice(after), decisive });
   }
 
   /** Кто ведёт полис; отказ — как его дал polis. */

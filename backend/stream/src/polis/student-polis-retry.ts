@@ -32,8 +32,11 @@ export class StudentPolisRetry {
       return log.unclear(outcome.step, outcome.error);
     }
     if (outcome.kind === 'refused') {
-      const { step, error } = outcome;
-      if (!RetryLog.isSettled(error)) return log.waits(step, error);
+      const { step, error, isDecided } = outcome;
+      // После решающего действие состоялось: снимать нечего, остальное дошлём
+      if (isDecided || !RetryLog.isSettled(error)) {
+        return log.waits(step, error);
+      }
       log.refused(step, error);
       // Отказ — этому вызову: первый мог пройти
       const recorded = await act.isRecorded(steps);
@@ -43,7 +46,8 @@ export class StudentPolisRetry {
         const told = { streamTitle, reason: act.reason(error) };
         return (await act.cancel(student, told)).ok ? 'settled' : 'skipped';
       }
-      act.finish(steps);
+      const rest = await act.resume(steps);
+      if (rest.kind !== 'done') return log.unclear(rest.step, rest.error);
     }
     const uow = createUow();
     uow.register(student, deps.students);

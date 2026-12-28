@@ -12,9 +12,12 @@ import type {
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import type {
+  CloseAppTaskUcDef,
   CompleteProjectUcDef,
   CreateProjectUcDef,
   GetProjectUcDef,
+  OpenAppTaskUcDef,
+  StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import type { InputOf, OutputOf } from 'dmg-core';
 import type { StudentStay } from './student/student.state';
@@ -62,11 +65,15 @@ export type StreamPolisStep =
   | Step<'endParticipation', InputOf<typeof EndParticipationUcDef>>
   | Step<'closeEnrollment', InputOf<typeof CloseEnrollmentUcDef>>
   | Step<'setOutcome', InputOf<typeof SetOutcomeUcDef>>
-  | Step<'completeProject', InputOf<typeof CompleteProjectUcDef>>;
+  | Step<'completeProject', InputOf<typeof CompleteProjectUcDef>>
+  | Step<'stopProject', InputOf<typeof StopProjectUcDef>>
+  | Step<'openAppTask', InputOf<typeof OpenAppTaskUcDef>>
+  | Step<'closeAppTask', InputOf<typeof CloseAppTaskUcDef>>;
 
 /**
- * Действие с потоком в polis. Записан решающий шаг — действие состоялось: шаги
- * после него досылают, а не отменяют.
+ * Действие потока или студента в polis. Записан решающий шаг — действие
+ * состоялось: шаги после него досылают, а не отменяют. `decisive` — первый шаг
+ * с этим именем; нет такого среди шагов — действие состоялось без polis.
  */
 export type StreamPolisPlan = {
   readonly steps: readonly StreamPolisStep[];

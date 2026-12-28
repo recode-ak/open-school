@@ -23,6 +23,7 @@ import {
   StreamNumeratorJsonRepo,
   StudentJsonRepo,
 } from './infra';
+import { TaskTurnsFake } from './polis/task-turns.fake';
 import { created } from './stream/stream-topics-uc.fixture';
 import {
   mentor,
@@ -79,6 +80,7 @@ function makeModule(now = T0) {
     streamNumberBase: 9,
     topics,
     groupSetup: new GroupSetupSlot(),
+    taskTurns: new TaskTurnsFake(),
   });
   return { module, bus, port };
 }

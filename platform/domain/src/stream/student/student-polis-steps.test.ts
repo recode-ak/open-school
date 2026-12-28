@@ -29,7 +29,7 @@ const source = ({ organizers = [MENTOR] } = {}) =>
     organizers: new Set(organizers),
   });
 const steps = (ar: StudentAr, options?: { organizers: string[] }) =>
-  source(options).of(ar);
+  source(options).of(ar)?.steps;
 
 const stay: StudentStay = { from: T0, came: 'self', periodId: OLD };
 const studying = (stays: StudentStay[] = [stay]) =>
@@ -58,8 +58,26 @@ const isRecorded = (ar: StudentAr, part: Partial<StreamParticipant>) =>
   ]);
 
 describe('StudentPolisSteps', () => {
-  it('ничего не начато — шагов нет', () => {
-    expect(steps(studying())).toEqual([]);
+  it('ничего не начато — плана нет', () => {
+    expect(source().of(studying())).toBeUndefined();
+  });
+
+  it('решает действие участия, вход ментора перед ним — нет', () => {
+    const ar = StudentAr.restore(stored('requested'));
+    expectOk(ar.begin('approve', { by: OTHER_MENTOR, periodId: PERIOD }, AT));
+
+    expect(source().of(ar)?.decisive).toBe('addParticipant');
+  });
+
+  it.each([
+    ['drop', 'leaveParticipation'],
+    ['advance', 'setOutcome'],
+  ] as const)('%s: решает %s', (action, decisive) => {
+    const ar = studying();
+    if (action === 'drop') expectOk(ar.begin('drop', { by: USER }, AT));
+    else expectOk(ar.beginOutcome('advanced', MENTOR, AT));
+
+    expect(source().of(ar)?.decisive).toBe(decisive);
   });
 
   it('записался — вступает сам', () => {
@@ -100,10 +118,10 @@ describe('StudentPolisSteps', () => {
     },
   );
 
-  it('не ментор потока сначала входит в полис; решающий шаг — последний', () => {
+  it('не ментор потока сначала входит в полис; решающий шаг — после входа', () => {
     const ar = StudentAr.restore(stored('requested'));
     expectOk(ar.begin('approve', { by: OTHER_MENTOR, periodId: PERIOD }, AT));
-    const [enter, last] = steps(ar);
+    const [enter, last] = steps(ar) ?? [];
     expect(enter).toEqual({
       name: 'enterPolis',
       by: OTHER_MENTOR,
@@ -132,10 +150,20 @@ describe('StudentPolisSteps', () => {
     ]);
   });
 
+  it('участия у записи нет — шагов нет, план есть', () => {
+    const ar = studying([]);
+    expectOk(ar.begin('drop', { by: USER }, AT));
+
+    expect(source().of(ar)).toEqual({
+      steps: [],
+      decisive: 'leaveParticipation',
+    });
+  });
+
   it('период без своего id — id по формуле', () => {
     const ar = studying([{ from: T0, came: 'self' }]);
     expectOk(ar.begin('drop', { by: USER }, AT));
-    expect(steps(ar)[0]?.input).toMatchObject({ periodId: 'по формуле' });
+    expect(steps(ar)?.[0]?.input).toMatchObject({ periodId: 'по формуле' });
   });
 
   it('перестал учиться — кончает приложение, с числом дней', () => {

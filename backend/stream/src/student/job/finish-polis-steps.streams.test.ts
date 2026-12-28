@@ -32,10 +32,10 @@ import {
 } from '../uc/student-uc.fixture';
 import { FinishPolisStepsJob } from './finish-polis-steps.job';
 
-// Разбор начатых действий с потоком. Очередь попыток, журнал и порог 20 секунд
+// Разбор начатых действий с потоком. Очередь попыток, журнал и порог 60 секунд
 // у них общие со студентами — `finish-polis-steps.job.test.ts`.
 
-const WAIT = 20_000;
+const WAIT = 60_000;
 const SECOND = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const SILENT = CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
 /** Отказ, которого установленный polis школы ещё не знает (ядро, D-181). */
@@ -77,7 +77,7 @@ beforeEach(() => {
 });
 
 describe('разбор потока', () => {
-  it('20 секунд не прошло — операция ещё может ждать polis: не трогает', async () => {
+  it('60 секунд не прошло — операция ещё может ждать polis: не трогает', async () => {
     env.seedStreams(begun('activate'));
     env.ctx.setNow(T0 + WAIT - 1);
 
@@ -356,7 +356,7 @@ describe('разбор потока', () => {
     });
   });
 
-  it('снова молчит — ждёт ещё 20 секунд от этого вызова, прогон кончен', async () => {
+  it('снова молчит — ждёт ещё 60 секунд от этого вызова, прогон кончен', async () => {
     env.seedStreams(begun('activate'), begun('activate', { uuid: SECOND }));
     env.polis.refuse('closeEnrollment', SILENT);
 

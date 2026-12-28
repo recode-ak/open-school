@@ -33,6 +33,7 @@ import type {
   StreamPolisError,
   StreamStepsSource,
 } from './stream-polis-act.types';
+import type { StepsOutcome } from './stream-polis-steps.types';
 import { UnknownRefusal } from './unknown-refusal';
 
 /**
@@ -157,7 +158,8 @@ export class StreamPolisAct {
     source: StreamStepsSource,
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
-    return this.advance(stream, this.plan(stream, source), uow);
+    const run = this.polis.perform(this.plan(stream, source));
+    return this.advance(stream, run, uow);
   }
 
   /** То же, когда решающий шаг уже записан: остаются шаги после него. */
@@ -166,19 +168,17 @@ export class StreamPolisAct {
     source: StreamStepsSource,
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
-    const { steps, decisive } = this.plan(stream, source);
-    const rest = steps.slice(
-      steps.findIndex(({ name }) => name === decisive) + 1,
-    );
-    return this.advance(stream, { steps: rest, decisive }, uow);
+    const run = this.polis.resume(this.plan(stream, source));
+    return this.advance(stream, run, uow);
   }
 
+  /** Шаги пройдены — записывается школьная половина. */
   private async advance(
     stream: StreamAr,
-    { steps, decisive }: StreamPolisPlan,
+    run: Promise<StepsOutcome>,
     uow: UnitOfWork,
   ): Promise<StreamActOutcome> {
-    const outcome = await this.polis.perform(steps, decisive);
+    const outcome = await run;
     if (outcome.kind !== 'done') return outcome;
     const finished = await this.finish(stream, uow);
     if (finished.ok) return outcome;

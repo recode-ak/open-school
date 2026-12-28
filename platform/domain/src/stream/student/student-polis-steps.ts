@@ -1,4 +1,8 @@
-import type { StreamPolisIds, StreamPolisStep } from '../stream-polis.types';
+import type {
+  StreamPolisIds,
+  StreamPolisPlan,
+  StreamPolisStep,
+} from '../stream-polis.types';
 import { type Stay, StreamPolisMoves } from '../stream-polis-moves';
 import { StreamPolisOrganizers } from '../stream-polis-organizers';
 import { type StudentAr, StudentArDef } from './student.ar';
@@ -12,18 +16,19 @@ type Source = {
 };
 
 /**
- * Начатое действие студента (`StudentAr.begun`) — шагами polis. Последний шаг —
- * решающий: записан он — действие состоялось. Моменты, id и автор — из
- * «начатого», поэтому повтор даёт те же шаги.
+ * Начатое действие студента (`StudentAr.begun`) — планом шагов polis.
+ * Решающий — шаг участия или исхода: записан он — действие состоялось. Моменты,
+ * id и автор — из «начатого», поэтому повтор даёт те же шаги.
  *
  * @see ./student-polis-steps.test.ts
  */
 export class StudentPolisSteps {
   constructor(private readonly source: Source) {}
 
-  of(student: StudentAr): readonly StreamPolisStep[] {
+  /** `undefined` — ничего не начато. */
+  of(student: StudentAr): StreamPolisPlan | undefined {
     const begun = student.begun();
-    if (begun === undefined) return [];
+    if (begun === undefined) return undefined;
     const { ids } = this.source;
     const { userId } = student.view();
     const moves = new StreamPolisMoves(ids.polisId, userId);
@@ -33,7 +38,7 @@ export class StudentPolisSteps {
       case 'reenroll': {
         // Только сам: приложение добавило бы его и в закрытый набор
         const stay: Stay = { from: at, came: 'self', periodId };
-        return [moves.come(stay, true)];
+        return this.single(moves.come(stay, true));
       }
       case 'approve':
       case 'reinstate': {
@@ -43,7 +48,11 @@ export class StudentPolisSteps {
       case 'drop':
       case 'abandon': {
         const last = this.lastStay(student);
-        if (last === undefined) return [];
+        if (last === undefined) {
+          const decisive =
+            action === 'drop' ? 'leaveParticipation' : 'endParticipation';
+          return { steps: [], decisive };
+        }
         const gone =
           action === 'drop'
             ? { at, by: 'self' as const }
@@ -52,7 +61,7 @@ export class StudentPolisSteps {
                 by: 'platform' as const,
                 idleDays: student.inactiveDays(at),
               };
-        return [moves.leave(last, gone)];
+        return this.single(moves.leave(last, gone));
       }
       case 'advance':
       case 'notAdvance':
@@ -112,13 +121,21 @@ export class StudentPolisSteps {
     return StudentArDef.statuses[to].label;
   }
 
+  private single(step: StreamPolisStep): StreamPolisPlan {
+    return { steps: [step], decisive: step.name };
+  }
+
   /** Шаг организатора; ещё не организатор — сначала входит. */
   private organized(
     by: string | undefined,
     step: StreamPolisStep,
-  ): readonly StreamPolisStep[] {
-    if (by === undefined) return [step];
+  ): StreamPolisPlan {
+    if (by === undefined) return this.single(step);
     const { organizers, ids } = this.source;
-    return new StreamPolisOrganizers(ids.polisId, organizers).steps(by, step);
+    const steps = new StreamPolisOrganizers(ids.polisId, organizers).steps(
+      by,
+      step,
+    );
+    return { steps, decisive: step.name };
   }
 }

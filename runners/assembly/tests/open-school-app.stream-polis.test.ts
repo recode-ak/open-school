@@ -58,9 +58,10 @@ import {
   StudentEvents,
   SyncStreamContentUcDef,
 } from '@o-scl/domain/stream/contract';
-import type {
-  StreamRecordState,
-  StudentRecordState,
+import {
+  type StreamRecordState,
+  StudentPolisSteps,
+  type StudentRecordState,
 } from '@o-scl/domain/stream/testing';
 import {
   type AnyModuleDef,
@@ -91,8 +92,8 @@ import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
-/** Разбор берётся за начатое не раньше чем через 20 секунд после вызова. */
-const WAIT = 20_000;
+/** Разбор берётся за начатое не раньше чем через 60 секунд после вызова. */
+const WAIT = 60_000;
 const T0 = Date.UTC(2026, 5, 1, 10);
 const PARENT = testUuid('polis:U7 School');
 const MODULE = testUuid('module');
@@ -672,6 +673,72 @@ const expectPassed = async () => {
 };
 
 describe('OpenSchoolApp: поток школы в polis', () => {
+  test('шаги студента без человека polis принимает от приложения', async () => {
+    const school = new School();
+    expectOk(await school.create());
+    expectOk(await school.enroll(ANNA));
+    expectOk(await school.launch());
+    await world.bus.delivered();
+    const polisId = (await polisProjects())[0]?.ownPolisId ?? '';
+    const projectId = testUuid('goal');
+    // Учёба и «Задачи» допишут такие шаги к уходу; сегодня планы ими не кончаются
+    const of = StudentPolisSteps.prototype.of;
+    const planned = spyOn(StudentPolisSteps.prototype, 'of');
+    planned.mockImplementation(function (this: StudentPolisSteps, student) {
+      const plan = of.call(this, student);
+      return (
+        plan && {
+          ...plan,
+          steps: [
+            ...plan.steps,
+            {
+              name: 'createProject',
+              input: {
+                projectId,
+                polisId,
+                name: 'Цель',
+                result: 'Пройти урок',
+                managerId: MENTOR,
+              },
+            },
+            {
+              name: 'closeAppTask',
+              input: {
+                kind: 'study.lesson',
+                key: LESSON,
+                outcome: 'cancelled',
+              },
+            },
+            {
+              name: 'stopProject',
+              input: { projectId, reason: 'Ушёл из потока' },
+            },
+          ],
+        }
+      );
+    });
+    const sent: (readonly [string, string | undefined])[] = [];
+    polis.fail(({ uc, by }) => {
+      sent.push([uc, by]);
+      return false;
+    });
+
+    const res = await school.drop(ANNA);
+    planned.mockRestore();
+
+    expectOk(res);
+    const goals = expectOk(
+      await ask(ProjectsModuleDef, ListProjectsUcDef.command({ polisId })),
+    );
+    expect(goals.map(({ name, state }) => [name, state])).toEqual([
+      ['Цель', 'stopped'],
+    ]);
+    expect(sent).toContainEqual(['leaveParticipation', ANNA]);
+    expect(sent).toContainEqual(['createProject', undefined]);
+    expect(sent).toContainEqual(['closeAppTask', undefined]);
+    expect(sent).toContainEqual(['stopProject', undefined]);
+  });
+
   test('весь путь: каждое действие записано в polis сразу, разбору делать нечего', async () => {
     const before = await oldFiles();
     const told = listen();

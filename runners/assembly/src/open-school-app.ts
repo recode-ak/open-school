@@ -55,6 +55,7 @@ import {
   type OpenSchoolSubject,
 } from '@o-scl/domain/member/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
+import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import {
   QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
   QuestionnaireModuleDef,
@@ -119,6 +120,7 @@ import {
 } from './data-layout';
 import { PolisExamples } from './examples/polis-examples';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
+import { LockTaskTurns } from './infra/lock-task-turns';
 import type { Logger } from './logger';
 import type {
   OpenSchoolAppEnv,
@@ -324,6 +326,7 @@ export class OpenSchoolApp {
       polis,
       topics: streamTopics,
       groupSetup,
+      taskTurns: new LockTaskTurns(),
       agent: answering,
     });
 
@@ -581,6 +584,7 @@ export class OpenSchoolApp {
       readonly topics: StreamDeps['topics'];
       readonly groupSetups: StreamDeps['groupSetups'];
       readonly groupSetup: StreamDeps['groupSetup'];
+      readonly taskTurns: TaskTurns;
       readonly agent: AgentModel;
     },
   ) {
@@ -632,6 +636,7 @@ export class OpenSchoolApp {
             topics: repos.topics,
             groupSetups: repos.groupSetups,
             groupSetup: repos.groupSetup,
+            taskTurns: repos.taskTurns,
           }),
       },
       {

@@ -16,6 +16,7 @@ import { GroupReviewRepoFake } from '../../group-review/group-review.repo.fake';
 import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
 import { PolisStub } from '../../polis/polis-stub.fixture';
+import { TaskTurnsFake } from '../../polis/task-turns.fake';
 import type { StreamUser } from '../../stream.module';
 import { StreamNumeratorRepoFake } from '../../stream-numerator/stream-numerator.repo.fake';
 import { StudentRepoFake } from '../../student/student.repo.fake';
@@ -150,6 +151,7 @@ export function makeEnv(moduleSnapshot = contentSnapshot) {
     topics: new StreamTopicsSlot(),
     groupSetups: new GroupSetupRepoFake(),
     groupSetup: new GroupSetupSlot(),
+    taskTurns: new TaskTurnsFake(),
   };
   const asked: Answered = {};
   /** Выборки репозитория отвечают потоками из `states`. */

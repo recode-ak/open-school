@@ -13,13 +13,18 @@ import {
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import {
+  CloseAppTaskUcDef,
   CompleteProjectUcDef,
   CreateProjectUcDef,
+  ListAppTasksUcDef,
+  OpenAppTaskUcDef,
   ProjectsModuleDef,
+  StopProjectUcDef,
+  SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import type { StreamParticipant } from '@o-scl/domain/stream';
 import { type DomainError, err, ok } from 'dmg-core';
-import { StubFacade } from 'dmg-core/testing';
+import { StubFacade, testUuid } from 'dmg-core/testing';
 
 /**
  * polis для тестов операций школы: принимает любое действие, отказ задаёт
@@ -66,10 +71,21 @@ export class PolisStub {
     .answer(OpenEnrollmentUcDef, () => this.reply('openEnrollment'))
     .answer(CloseEnrollmentUcDef, () => this.reply('closeEnrollment'));
 
-  /** Проекты polis — отдельный модуль той же службы. */
+  /** Проекты и задачи polis — отдельный модуль той же службы. */
   readonly projects = new StubFacade(ProjectsModuleDef)
     .answer(CreateProjectUcDef, () => this.reply('createProject'))
-    .answer(CompleteProjectUcDef, () => this.reply('completeProject'));
+    .answer(CompleteProjectUcDef, () => this.reply('completeProject'))
+    .answer(StopProjectUcDef, () => this.reply('stopProject'))
+    .answer(OpenAppTaskUcDef, () =>
+      this.reply('openAppTask', { taskId: testUuid(1), openedFor: [] }),
+    )
+    .answer(CloseAppTaskUcDef, () =>
+      this.reply('closeAppTask', { closed: true }),
+    )
+    .answer(SyncAppTasksUcDef, () =>
+      this.reply('syncAppTasks', { opened: 0, closed: 0, refused: [] }),
+    )
+    .answer(ListAppTasksUcDef, () => this.reply('listAppTasks', []));
 
   refuse(name: string, error: DomainError): this {
     this.refusals.set(name, error);
@@ -95,7 +111,7 @@ export class PolisStub {
 
   /** Записи в polis по порядку: чтения не в счёт. */
   written(): string[] {
-    return this.called.filter((name) => !name.startsWith('get'));
+    return this.called.filter((name) => !/^(get|list)/.test(name));
   }
 
   // Ответ заглушки: операциям школы важен исход, а не весь вид polis

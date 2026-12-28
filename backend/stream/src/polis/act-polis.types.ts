@@ -8,7 +8,7 @@ export type ActPolisPort = {
   /** Сама операция: её имя — в журнале и в вызове polis. */
   readonly op: { readonly ref: OperationRef };
   readonly deps: Pick<StreamDeps, 'app' | 'facades'>;
-  /** От чьего имени шаг без человека. */
+  /** Кто вызвал операцию: от него — чтения polis; шаги идут от приложения. */
   readonly caller: Caller;
   readonly trace: Trace;
 };

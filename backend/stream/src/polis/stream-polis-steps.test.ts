@@ -75,6 +75,25 @@ const steps = {
     by: MENTOR,
     input: { projectId, words: 'Поток завершён' },
   },
+  openAppTask: {
+    name: 'openAppTask',
+    input: {
+      kind: 'study.lesson',
+      key: 'урок',
+      text: 'Урок «Вёрстка шапки»',
+      refs: {},
+      personIds: [personId],
+      polisId,
+    },
+  },
+  closeAppTask: {
+    name: 'closeAppTask',
+    input: { kind: 'study.lesson', key: 'урок', outcome: 'done' },
+  },
+  stopProject: {
+    name: 'stopProject',
+    input: { projectId, reason: 'Ушёл сам' },
+  },
 } satisfies Record<string, StreamPolisStep>;
 /** Человек, от чьего имени сделан шаг. */
 const by = (subjectId: string) => ({ kind: 'user' as const, subjectId });
@@ -163,16 +182,51 @@ describe('StreamPolisSteps', () => {
     expect(await perform(polis, 'completeProject')).toMatchObject({ kind });
   });
 
-  it('completeProject: проект закрыт, а завершён ли — незнакомо: отказ', async () => {
-    const polis = new PolisStub().refuse(
-      'completeProject',
-      unknown(ProjectErrors.CLOSED),
-    );
+  it.each([
+    ['остановлен — сделано', 'stopped', 'done'],
+    ['завершён — отказ', 'completed', 'refused'],
+  ] as const)('stopProject: проект уже %s', async (_, state, kind) => {
+    const error = ProjectErrors.CLOSED.make({ state });
+    const polis = new PolisStub().refuse('stopProject', error);
 
-    expect(await perform(polis, 'completeProject')).toMatchObject({
-      kind: 'refused',
-    });
+    expect(await perform(polis, 'stopProject')).toMatchObject({ kind });
   });
+
+  it.each(['completeProject', 'stopProject'] as const)(
+    '%s: проект закрыт, а чем — незнакомо: отказ',
+    async (name) => {
+      const error = unknown(ProjectErrors.CLOSED);
+      const polis = new PolisStub().refuse(name, error);
+
+      expect(await perform(polis, name)).toMatchObject({ kind: 'refused' });
+    },
+  );
+
+  it('задачи приложения и остановка — от имени приложения', async () => {
+    const polis = new PolisStub();
+
+    expect(
+      await perform(polis, 'openAppTask', 'closeAppTask', 'stopProject'),
+    ).toEqual({ kind: 'done' });
+    expect(polis.written()).toEqual([
+      'openAppTask',
+      'closeAppTask',
+      'stopProject',
+    ]);
+    expect(
+      polis.projects.received.map(({ caller }) => caller.person()),
+    ).toEqual([undefined, undefined, undefined]);
+  });
+
+  it.each(['openAppTask', 'closeAppTask'] as const)(
+    '%s: повтор polis принимает сам, любой отказ — отказ',
+    async (name) => {
+      const error = ProjectErrors.ID_TAKEN.make({ projectId: testUuid(1) });
+      const polis = new PolisStub().refuse(name, error);
+
+      expect(await perform(polis, name)).toMatchObject({ kind: 'refused' });
+    },
+  );
 
   it('«уже так» чужого шага — отказ', async () => {
     const error = refusal(PolisErrors.PERIOD_ENDED);

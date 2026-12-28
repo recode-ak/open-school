@@ -2,6 +2,7 @@ import type {
   OpenSchoolSubject,
   SchoolRole,
 } from '@o-scl/domain/member/contract';
+import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream';
 import type { LocalZone } from '@o-scl/kernel';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
@@ -173,6 +174,8 @@ export type StreamDeps = ModuleDeps & {
   readonly topics: StreamTopicsPort;
   readonly groupSetups: GroupSetupRepo;
   readonly groupSetup: GroupSetupPort;
+  /** Очереди по именам — одни на приложение; учёба держит `study.lesson`. */
+  readonly taskTurns: TaskTurns;
 };
 
 /**

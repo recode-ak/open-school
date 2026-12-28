@@ -25,7 +25,7 @@ import { FinishPolisStepsJob } from './finish-polis-steps.job';
 // Разбор: когда берётся за оборванное действие и что делает с ответом. Какие
 // шаги повторить — `student-polis-steps.test.ts` домена.
 
-const WAIT = 20_000;
+const WAIT = 60_000;
 const OTHER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const PERIOD = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const NO_POLIS = { polisId: STREAM };
@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 
 describe('FinishPolisStepsJob', () => {
-  it('20 секунд не прошло — операция ещё может ждать polis: не трогает', async () => {
+  it('60 секунд не прошло — операция ещё может ждать polis: не трогает', async () => {
     env.ctx.setNow(T0 + WAIT - 1);
 
     expect(await run()).toEqual({ processed: 0, failed: 0 });
@@ -203,7 +203,7 @@ describe('FinishPolisStepsJob', () => {
     });
   });
 
-  it('снова молчит — остаётся, следующий повтор через 20 секунд от этого; прогон кончен', async () => {
+  it('снова молчит — остаётся, следующий повтор через 60 секунд от этого; прогон кончен', async () => {
     env.seedStudents(leaving(), leaving({ uuid: OTHER }));
     env.polis.refuse('leaveParticipation', SILENT);
 

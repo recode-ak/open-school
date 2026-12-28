@@ -2,6 +2,7 @@ import { GetParticipantsUcDef } from '@o-scl/domain/polis/contract';
 import {
   STUDENT_POLIS_REFUSALS,
   type StreamAr,
+  type StreamPolisPlan,
   type StudentAr,
   StudentErrors,
   StudentFinishDcs,
@@ -29,9 +30,10 @@ import { UnknownRefusal } from './unknown-refusal';
 
 /**
  * Действие студента, которое записывают и школа, и polis (D-OS-28): прочитать
- * полис → зафиксировать «начато» → шаги polis → школьная половина. Отказ
- * снимает «начато»; молчание и незнакомый отказ оставляют его разбору
- * (`finishPolisSteps`): записалось ли действие, спросит он.
+ * полис → зафиксировать «начато» → шаги polis → школьная половина. Отказ до
+ * решающего шага снимает «начато»; всё прочее, и незнакомый отказ тоже,
+ * оставляет его разбору (`finishPolisSteps`): действие в polis уже состоялось
+ * или это неизвестно.
  *
  * @see ./student-polis-act.test.ts
  */
@@ -102,6 +104,9 @@ export class StudentPolisAct {
         return (await uow.commit()).ok ? ok() : silent;
       case 'refused': {
         if (UnknownRefusal.is(outcome.error)) return silent;
+        if (outcome.isDecided) {
+          return err(this.polis.failed(outcome, { studentId }));
+        }
         const cancelled = await this.cancel(student);
         return cancelled.ok
           ? err(this.polis.shown(outcome, { studentId }))
@@ -134,10 +139,13 @@ export class StudentPolisAct {
   }
 
   /** Шаги уже начатого действия; сделаны — запись завершена, не сохранена. */
-  async repeat({ stream, student, polis }: BegunAct): Promise<StepsOutcome> {
-    const outcome = await this.polis.perform(polis.of(student));
-    if (outcome.kind === 'done') this.finish({ stream, student });
-    return outcome;
+  repeat(act: BegunAct): Promise<StepsOutcome> {
+    return this.advance(act, this.polis.perform(this.plan(act)));
+  }
+
+  /** То же, когда решающий шаг уже записан: остаются шаги после него. */
+  resume(act: BegunAct): Promise<StepsOutcome> {
+    return this.advance(act, this.polis.resume(this.plan(act)));
   }
 
   /** Записано ли начатое в polis; отказ — участников он не отдал. */
@@ -155,11 +163,6 @@ export class StudentPolisAct {
     return ok(polis.isRecorded(student, res.value.participants));
   }
 
-  /** Записано в polis — завершить начатое; сохраняет запись вызвавший. */
-  finish({ stream, student }: Pick<BegunAct, 'stream' | 'student'>): void {
-    new StudentFinishDcs(stream, student).finish();
-  }
-
   /** Причина отказа словами — нажавшему, который ответа не видел. */
   reason(error: DomainError): string {
     return this.polis.reason(error);
@@ -174,5 +177,24 @@ export class StudentPolisAct {
     student.cancelBegun(this.polis.now(), told);
     uow.register(student, this.port.deps.students);
     return uow.commit();
+  }
+
+  /** Шаги пройдены — начатое завершается; сохраняет запись вызвавший. */
+  private async advance(
+    { stream, student }: BegunAct,
+    run: Promise<StepsOutcome>,
+  ): Promise<StepsOutcome> {
+    const outcome = await run;
+    if (outcome.kind === 'done') {
+      new StudentFinishDcs(stream, student).finish();
+    }
+    return outcome;
+  }
+
+  private plan({ student, polis }: BegunAct): StreamPolisPlan {
+    const plan = polis.of(student);
+    if (plan !== undefined) return plan;
+    // Недостижимо: шаги делают только у начатой записи
+    throw new Error(`Запись ${student.uuid}: ничего не начато`);
   }
 }
