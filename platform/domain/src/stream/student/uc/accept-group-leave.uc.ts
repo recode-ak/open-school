@@ -1,7 +1,9 @@
 import { allowAll, F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { StudentArDef } from '../student.ar';
+import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
+import { StudentRules } from '../student.rules';
 
 /**
  * Уход из группы студентов школы — команда сигнала сообщества: факт о
@@ -21,8 +23,9 @@ export const AcceptGroupLeaveUcDef = UseCaseDef.define({
   aggregate: StudentArDef,
   callers: ['system'],
   policy: allowAll,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({ userId: F.uuid('пользователя') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
-  errors: [],
+  errors: [StudentErrors.POLIS_PENDING],
   emits: [StudentEvents.leftGroup],
 });

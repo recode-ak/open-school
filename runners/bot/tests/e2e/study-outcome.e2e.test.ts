@@ -14,7 +14,11 @@ import { expectOk, testTrace } from 'dmg-core/testing';
 import type { BotChatLine } from 'dmg-ui/tg-bot/testing';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type { SchoolWorld } from '../helpers/open-school-world.types';
-import { completeStudent, makeStudentActive } from '../helpers/student-fate';
+import {
+  completeStudent,
+  makeStudentActive,
+  syncStreams,
+} from '../helpers/student-fate';
 
 // Итог модуля на боевой сборке бота:
 // - Д (`studyOutcome`): ментор поставил итог advanced → студенту одно
@@ -155,6 +159,7 @@ describe('итог по модулю — студенту (мир бота)', ()
         testTrace(),
       ),
     );
+    await syncStreams(world.core.app);
     const enrollment = expectOk(
       await world.core.app.apiApp.dispatch(
         StreamModuleDef,

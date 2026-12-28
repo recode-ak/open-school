@@ -22,8 +22,8 @@ import type { AwaitedBus } from './test-open-school-app.types';
  * раннера проверяет ими сохранённое, не импортируя реализаций (ARC-08, D-OS-6).
  * Шина — `SettlingBus` над боевой: мир ждёт реакции без пауз; мир бота даёт
  * свои шину и часы (`ports`). Люди — из файла каталога; `ports.users` — другой
- * источник, например молчащий сервис; `ports.openPolis` — свои полисы, без него
- * их нет; `ports.model` — модель агента, без неё он
+ * источник, например молчащий сервис; `ports.openPolis` — свои полисы, без него —
+ * примеры по файлам каталога; `ports.model` — модель агента, без неё он
  * отвечает отказом.
  */
 export class TestOpenSchoolApp {
@@ -37,7 +37,7 @@ export class TestOpenSchoolApp {
   /**
    * `school.mentorIds`/`organizerIds` — списки школы мира: мир задаёт своих,
    * не задевая `TEST_SCHOOL`; не задан список — тестовая школа.
-   * `school.polis` — полис школы; не задан — потоки с polis не сверяются.
+   * `school.polis` — полис школы; не задан — постоянный пример.
    */
   constructor(
     dbDir: string,
@@ -57,7 +57,7 @@ export class TestOpenSchoolApp {
     const logger = new ConsoleLogger();
     // Каждый вызов молчащего сервиса — `warn` со стеком: сотня таких строк
     // вытеснила бы из хвоста гейта имя красного теста.
-    if (ports.users) logger.setLogLevel(LogLevel.ERROR);
+    if (ports.users || ports.openPolis) logger.setLogLevel(LogLevel.ERROR);
     this.bus = ports.eventBus ?? new SettlingBus(new InProcEventBus(logger));
     this.app = new OpenSchoolApp(
       {

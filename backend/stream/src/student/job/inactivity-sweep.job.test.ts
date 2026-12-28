@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { InactivitySweepJobDef, type StudentState } from '@o-scl/domain/stream';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
+import { CoreErrors } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
 import {
@@ -363,6 +364,30 @@ describe('InactivitySweepJob — срок без занятий', () => {
     env.ctx.published.length = 0;
     await sweepAt(34);
     expect(env.ctx.published).toEqual([]);
+  });
+
+  it('polis замолчал на «перестал учиться» — «начато» ждёт разбора, соседняя запись отмечена', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(
+      idle({
+        lapseWarnings: { studentAt: T0 + 30 * DAY, mentorAt: T0 + 32 * DAY },
+      }),
+      idle({ uuid: OTHER }),
+    );
+    env.polis.refuse(
+      'endParticipation',
+      CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }),
+    );
+
+    expect(await sweepAt(34)).toEqual({ processed: 1, failed: 1 });
+    expect(stored()).toMatchObject({
+      status: 'active',
+      begun: { action: 'abandon' },
+    });
+    expect(stored(OTHER).lapseWarnings).toBeDefined();
+
+    expect(await sweepAt(34)).toMatchObject({ failed: 0 });
+    expect(env.polis.written()).toEqual(['endParticipation']);
   });
 
   it('сбой записи одной записи не останавливает другую — {processed: 1, failed: 1}', async () => {

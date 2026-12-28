@@ -13,7 +13,11 @@ import {
 import type { StreamDeps } from '../../stream.module';
 
 type Input = ParsedInputOf<typeof AcceptGroupLeaveUcDef>;
-type Loaded = { readonly students: readonly StudentAr[] };
+type Loaded = {
+  readonly students: readonly StudentAr[];
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 
 /**
  * Уход из группы студентов школы: событие `leftGroup` на каждой живой записи
@@ -38,11 +42,10 @@ export class AcceptGroupLeaveUc extends UseCaseFromDef<
     const found = await streams.findByIds([
       ...new Set(records.map((record) => record.view().streamId)),
     ]);
-    return ok({
-      students: new SchoolStudentDqs(records, found).liveIn(
-        this.resolve.schoolId,
-      ),
-    });
+    const live = new SchoolStudentDqs(records, found).liveIn(
+      this.resolve.schoolId,
+    );
+    return ok({ students: live, touched: live });
   }
 
   protected async execute(_: Input, { students }: Loaded, uow: UnitOfWork) {

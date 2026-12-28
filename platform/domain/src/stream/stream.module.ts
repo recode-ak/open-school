@@ -85,6 +85,7 @@ import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 import { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
 import { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
+import { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
 import { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
@@ -252,6 +253,7 @@ export const StreamModuleDef = ModuleDef.define({
   jobs: [
     AnnounceTopicRemovalsJobDef,
     CheckStudentGroupJobDef,
+    FinishPolisStepsJobDef,
     InactivitySweepJobDef,
     NoticeLingeringRequestsJobDef,
     NoticeStreamStartsJobDef,

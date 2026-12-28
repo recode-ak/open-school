@@ -6,6 +6,7 @@ import {
   RulesDef,
   type Timestamp,
 } from 'dmg-core';
+import type { StudentAr } from '../student/student.ar';
 import type { StreamAr } from './stream.ar';
 import { StreamErrors } from './stream.errors';
 import type { StreamStudentFact } from './stream.types';
@@ -35,6 +36,25 @@ const studentsSettled = DomainRuleDef.define({
       ? ok()
       : err(StreamErrors.STUDENTS_IN_PROGRESS.make({ pending }));
   },
+});
+
+/** Контекст правила: записи потока, чьё действие ещё у polis. */
+export type NoBegunStudentsCtx = {
+  readonly begun: readonly ReadonlyAr<StudentAr>[];
+};
+
+/**
+ * Записи потока доведены: начатая ещё видна прежней, и поток посчитал бы её
+ * не так, как она запишется.
+ */
+const noBegunStudents = DomainRuleDef.define({
+  name: 'noBegunStudents',
+  label: 'Записи студентов сохранены',
+  description:
+    'Поток не запускают, не завершают и не обновляют его контент, пока хоть одна запись его студента ждёт polis.',
+  error: StreamErrors.STUDENTS_BEGUN,
+  check: ({ begun }: NoBegunStudentsCtx) =>
+    begun.length === 0 ? ok() : StreamErrors.STUDENTS_BEGUN.err(),
 });
 
 /** Контекст правила старта: изменённый момент старта и «сейчас». */
@@ -85,5 +105,5 @@ export const StreamRules = RulesDef.define({
   label: 'Правила потоков',
   description:
     'Допустимость действий с потоком: состояние студентов, момент старта и название.',
-  rules: { studentsSettled, startNotInPast, titleFree },
+  rules: { noBegunStudents, studentsSettled, startNotInPast, titleFree },
 });

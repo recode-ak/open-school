@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expectOk, TempDir, testTrace } from 'dmg-core/testing';
+import { expectOk, TempDir, testTrace, testUuid } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
@@ -37,10 +37,12 @@ const appWith = (school: { mentors?: string[]; organizers?: string[] }) =>
 
 describe('OpenSchoolApp: список школы из сборки', () => {
   test('порт school переопределяет менторов и организаторов', () => {
-    const app = appWith({ mentors: ['m-1'], organizers: ['o-1'] });
+    const mentors = [testUuid('ментор')];
+    const organizers = [testUuid('организатор')];
+    const app = appWith({ mentors, organizers });
 
-    expect(app.school.mentors).toEqual(['m-1']);
-    expect(app.school.organizers).toEqual(['o-1']);
+    expect(app.school.mentors).toEqual(mentors);
+    expect(app.school.organizers).toEqual(organizers);
   });
 
   test('production с портом school — исключение сборки', () => {

@@ -10,6 +10,7 @@ import {
   expectOk,
   testAppContext,
   testTrace,
+  testUuid,
   useTempDir,
 } from 'dmg-core/testing';
 import { GroupSetupSlot } from './group-setup/group-setup.slot';
@@ -66,6 +67,7 @@ function makeModule(now = T0) {
     streamNumerators: new StreamNumeratorJsonRepo(file('numerators')),
     groupSetups: new GroupSetupJsonRepo(file('group-setups')),
     schoolId: SCHOOL,
+    polis: { id: testUuid(9), namePrefix: 'u7-school' },
     school: {
       organizerIds: () => [],
       rolesOf: () => [],

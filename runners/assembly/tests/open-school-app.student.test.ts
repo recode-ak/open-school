@@ -12,6 +12,7 @@ import { UserCaller } from 'dmg-core';
 import { InProcEventBus } from 'dmg-core/app';
 import { expectOk, SettlingBus, TempDir, testTrace } from 'dmg-core/testing';
 import { ConsoleLogger } from '../src/console-logger';
+import { STUDENT_EXAMPLES_FILE } from '../src/data-layout';
 import { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 import { polisSource } from '../src/polis-source';
@@ -94,6 +95,17 @@ const env = (dbDir: string): OpenSchoolAppEnv => ({
   studentGroup: { id: 2, inviteUrl: 'https://t.me/test-stud' },
 });
 
+/** Люди мира: polis добавляет в поток только тех, кого знает сервис людей. */
+const users = (...ids: readonly string[]) =>
+  JSON.stringify(
+    ids.map((uuid, i) => ({
+      uuid,
+      name: `Человек ${i + 1}`,
+      telegramId: i + 1,
+      createdAt: T0,
+    })),
+  );
+
 /** Ждёт записи реакции `module/op` в логе операций. */
 async function waitReaction(dbDir: string, module: string, op: string) {
   const deadline = Date.now() + 3000;
@@ -125,6 +137,10 @@ describe('OpenSchoolApp: события студента от UoW модуля s
       join(dir, 'streams', 'students.json'),
       JSON.stringify([studentRow(LEARNER_ROW, LEARNER)]),
     );
+    await Bun.write(
+      join(dir, 'users', 'users.json'),
+      users(MENTOR, LEARNER, RESPONDENT),
+    );
     const logger = new ConsoleLogger();
     bus = new SettlingBus(new InProcEventBus(logger));
     app = new OpenSchoolApp(env(dir), { logger, eventBus: bus });
@@ -147,9 +163,9 @@ describe('OpenSchoolApp: события студента от UoW модуля s
 
     expect(await waitReaction(dir, 'wish', 'fulfillWish')).not.toHaveLength(0);
     const rows = JSON.parse(
-      await readFile(join(dir, 'streams', 'students.json'), 'utf8'),
-    ) as Array<{ userId: string; status: string }>;
-    expect(rows.find((r) => r.userId === RESPONDENT)?.status).toBe('enrolled');
+      await readFile(join(dir, STUDENT_EXAMPLES_FILE), 'utf8'),
+    ) as Array<{ userId: string; awaitsLaunch?: boolean }>;
+    expect(rows.find((r) => r.userId === RESPONDENT)?.awaitsLaunch).toBe(true);
   });
 
   test('completeStudent → stream.student.completed → ER createStudentCampaign (peer-review)', async () => {
@@ -213,6 +229,7 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
       join(dir, 'streams', 'streams.json'),
       JSON.stringify([enrollingStream]),
     );
+    await Bun.write(join(dir, 'users', 'users.json'), users(MENTOR, LEAVER));
     const logger = new ConsoleLogger();
     bus = new SettlingBus(new InProcEventBus(logger));
     app = new OpenSchoolApp(env(dir), { logger, eventBus: bus });
@@ -253,12 +270,12 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
     await bus.delivered();
 
     expect(again).toEqual({ outcome: 'enrolled', studentId: first.studentId });
-    const rows = await json<Array<{ userId: string; status: string }>>(
-      'streams/students.json',
+    const rows = await json<Array<{ userId: string; awaitsLaunch?: boolean }>>(
+      STUDENT_EXAMPLES_FILE,
     );
     expect(
-      rows.filter((r) => r.userId === LEAVER).map((r) => r.status),
-    ).toEqual(['enrolled']);
+      rows.filter((r) => r.userId === LEAVER).map((r) => r.awaitsLaunch),
+    ).toEqual([true]);
     const [closed] = await json<Campaign[]>('peer-review/campaigns.json');
     expect(closed?.expiresAt).toBeLessThanOrEqual(Date.now());
     const tasks =

@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'bun:test';
+import { expectOk } from 'dmg-core/testing';
+import { StreamAr } from './stream/stream.ar';
+import { stored as streamStored } from './stream/stream.fixture';
+import { StudentAr } from './student/student.ar';
+import {
+  DAY,
+  input,
+  issued,
+  MENTOR,
+  STEP_1,
+  stored,
+  T0,
+  USER,
+} from './student/student.fixture';
+import type { StudentState } from './student/student.state';
+import { StudentFinishDcs } from './student-finish.dcs';
+
+// Каким методом завершается каждое начатое действие. Что метод меняет —
+// `student.ar.test.ts`; здесь — выбор метода, момент и автор из «начатого».
+
+type Finished = `stream.student.${'enrolled' | 'reinstated' | 'abandoned'}`;
+const PERIOD = '77777777-7777-4777-8777-777777777777';
+const FIRST = '88888888-8888-4888-8888-888888888888';
+const AT = T0 + 60 * DAY;
+const stream = StreamAr.restore(
+  streamStored('active', {
+    contentSnapshot: [
+      {
+        projectId: PERIOD,
+        projectTitle: 'П1',
+        lessons: [{ lessonId: PERIOD, lessonTitle: 'У1', stepIds: [FIRST] }],
+      },
+    ],
+  }),
+);
+const of = (
+  status: StudentState['status'],
+  extra: Partial<StudentState> = {},
+) => StudentAr.restore(stored(status, extra));
+const studying = () =>
+  of('active', {
+    activeSince: T0,
+    steps: [issued(STEP_1, T0)],
+    lapseWarnings: { studentAt: T0 + 50 * DAY, mentorAt: T0 + 53 * DAY },
+  });
+const begun = (
+  student: StudentAr,
+  op: 'approve' | 'reinstate' | 'reenroll' | 'drop',
+) => {
+  expectOk(student.begin(op, { by: MENTOR, periodId: PERIOD }, AT));
+  return student;
+};
+const lapsing = () => {
+  const student = studying();
+  const facts = { streamRunning: true, awaitsOutcome: false, idleTermDays: 30 };
+  expectOk(student.beginLapse(AT, facts));
+  return student;
+};
+const finish = (student: StudentAr) => {
+  new StudentFinishDcs(stream, student).finish();
+  return {
+    status: student.snapshot().status,
+    begun: student.begun(),
+    events: student.pullEvents().map((event) => event.name),
+  };
+};
+
+describe('StudentFinishDcs.finish', () => {
+  it.each<[string, () => StudentAr, StudentState['status'], Finished]>([
+    [
+      'записался',
+      () => expectOk(StudentAr.createBegun(input, PERIOD, AT)),
+      'enrolled',
+      'stream.student.enrolled',
+    ],
+    [
+      'записался снова',
+      () => begun(of('abandoned'), 'reenroll'),
+      'enrolled',
+      'stream.student.enrolled',
+    ],
+    [
+      'вернули',
+      () => begun(of('abandoned'), 'reinstate'),
+      'active',
+      'stream.student.reinstated',
+    ],
+    [
+      'ушёл',
+      () => begun(studying(), 'drop'),
+      'abandoned',
+      'stream.student.abandoned',
+    ],
+    ['перестал учиться', lapsing, 'abandoned', 'stream.student.abandoned'],
+  ])('%s: статус, событие, «начато» снято', (_, student, status, event) => {
+    expect(finish(student())).toEqual({
+      status,
+      begun: undefined,
+      events: [event],
+    });
+  });
+
+  it('принят: учится с первого шага потока', () => {
+    const student = begun(of('requested'), 'approve');
+
+    expect(finish(student)).toMatchObject({ status: 'active' });
+    expect(student.currentStepId()).toBe(FIRST);
+  });
+
+  it.each(['advanced', 'not_advanced', 'unfinished'] as const)(
+    'исход %s: автор и момент — из начатого',
+    (outcome) => {
+      const student = studying();
+      expectOk(student.beginOutcome(outcome, USER, AT));
+
+      expect(finish(student).status).toBe(outcome);
+      expect(student.snapshot()).toMatchObject({
+        outcomeBy: USER,
+        completedAt: AT,
+      });
+    },
+  );
+
+  it('ничего не начато — исключение', () => {
+    expect(() => finish(studying())).toThrow('завершать нечего');
+  });
+});

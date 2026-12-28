@@ -10,8 +10,9 @@
 
 ## Связи
 
+- → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
 - → Публикует: [Занятие закончено](events.md#student/sessionClosed), [Учёба возобновлена](events.md#student/studyResumed)
-- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Поток ещё не начался — занятия откроются со стартом.](errors.md#student/STUDENT_STREAM_NOT_STARTED), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)
+- → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING), [Поток ещё не начался — занятия откроются со стартом.](errors.md#student/STUDENT_STREAM_NOT_STARTED), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [▶️ Начать занятие](../../openSchoolUi/learning/stepDone.md#begin), [▶️ Продолжить занятие](../../openSchoolUi/learning/studyHub.md#resumeSession), [▶️ Начать занятие](../../openSchoolUi/learning/studyHub.md#startSession), [▶️ Начать занятие](../../openSchoolUi/learning/studyStep.md#begin)
 - ← Выполняет: [Студент решает, что делать](../idle/index.md#decides), [Учится](../student-path/index.md#study)

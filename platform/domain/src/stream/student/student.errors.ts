@@ -18,6 +18,12 @@ export const StudentErrors = ErrorDef.define('STUDENT', {
     description:
       'Прежнее действие с записью отдано polis, ответа ещё нет: его доведёт разбор, до того запись не меняется.',
   },
+  POLIS_SILENT: {
+    kind: 'conflict',
+    label: 'polis не ответил. Мы доделаем сами — нажимать ещё раз не нужно',
+    description:
+      'Действие отдано polis, а ответа нет: записалось ли оно, выяснит и доведёт разбор.',
+  },
   NOT_WAITING: {
     kind: 'conflict',
     label: 'Решение по этой задаче уже принято',

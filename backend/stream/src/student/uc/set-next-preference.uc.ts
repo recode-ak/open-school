@@ -14,7 +14,12 @@ import {
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное — своя запись в потоке и модуль потока: правило выбора, запись, событие. */
-type Loaded = { readonly student: StudentAr; readonly moduleId: string };
+type Loaded = {
+  readonly student: StudentAr;
+  readonly moduleId: string;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 
 type Input = ParsedInputOf<typeof SetNextPreferenceUcDef>;
 
@@ -44,7 +49,11 @@ export class SetNextPreferenceUc extends UseCaseFromDef<
     // Потока у записи нет только при порче данных: для вызывающего — «записи нет».
     const stream = await this.resolve.streams.findById(streamId);
     if (stream === undefined) return StudentErrors.NOT_FOUND.err();
-    return ok({ student, moduleId: stream.view().moduleId });
+    return ok({
+      student,
+      moduleId: stream.view().moduleId,
+      touched: [student],
+    });
   }
 
   protected async execute(

@@ -5,3 +5,4 @@ export { GroupSetupJsonRepo } from './group-setup.json-repo';
 export { StreamJsonRepo } from './stream.json-repo';
 export { StreamNumeratorJsonRepo } from './stream-numerator.json-repo';
 export { StudentJsonRepo } from './student.json-repo';
+export { StudentRecordJsonRepo } from './student-record.json-repo';

@@ -9,12 +9,19 @@ import {
 import { type Caller, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StudentPolisAct } from '../../polis/student-polis-act';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
-type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+type Loaded = {
+  readonly student: StudentAr;
+  readonly stream: StreamAr;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 type Input = ParsedInputOf<typeof CompleteStudentUcDef>;
 
 export class CompleteStudentUc extends UseCaseFromDef<
@@ -34,23 +41,39 @@ export class CompleteStudentUc extends UseCaseFromDef<
     if (!student?.belongsToStream(streamId)) {
       return StudentErrors.NOT_FOUND.err();
     }
-    return ok({ student, stream });
+    return ok({ student, stream, touched: [student] });
   }
 
   protected async execute(
     { outcome }: Input,
-    { student, stream }: Loaded,
+    { stream, student }: Loaded,
     uow: UnitOfWork,
     caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
-    const completed = student.complete(
-      outcome,
-      stream.view().moduleId,
-      this.subject(caller).uuid,
-      this.now(),
-    );
-    if (!completed.ok) return completed;
+    const at = this.now();
+    const act = this.act(caller, trace);
+    const polis = await act.open(stream);
+    if (!polis.ok) return polis;
+    const by = this.subject(caller).uuid;
+    const begun = student.beginOutcome(outcome, by, at);
+    if (!begun.ok) return begun;
+    // Тот же исход уже стоит — менять нечего
+    if (student.begun() === undefined) return ok({});
+    const done = await act.perform({ stream, student, polis: polis.value });
+    if (!done.ok) return done;
     uow.register(student, this.resolve.students);
     return ok({});
+  }
+
+  private act(caller: Caller<StreamUser>, trace: Trace): StudentPolisAct {
+    return new StudentPolisAct({
+      deps: this.resolve,
+      source: this.def.name,
+      caller,
+      call: (def, input, by) => this.call(def, input, by, trace),
+      createUow: () => this.createUow(trace),
+      now: () => this.now(),
+    });
   }
 }

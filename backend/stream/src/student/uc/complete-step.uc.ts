@@ -15,7 +15,12 @@ import {
 } from 'dmg-core/app';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
-type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+type Loaded = {
+  readonly student: StudentAr;
+  readonly stream: StreamAr;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 type Input = ParsedInputOf<typeof CompleteStepUcDef>;
 
 export class CompleteStepUc extends UseCaseFromDef<
@@ -35,7 +40,7 @@ export class CompleteStepUc extends UseCaseFromDef<
     if (!student?.belongsToStream(streamId)) {
       return StudentErrors.NOT_FOUND.err();
     }
-    return ok({ student, stream });
+    return ok({ student, stream, touched: [student] });
   }
 
   protected async execute(

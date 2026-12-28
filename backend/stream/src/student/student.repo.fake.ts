@@ -21,20 +21,29 @@ export class StudentRepoFake
     super(StudentArDef, StudentAr.restore);
   }
 
-  findById = async (uuid: string) => this.restored(uuid);
+  findById = async (uuid: string) => this.select((s) => s.uuid === uuid)[0];
   findByStream = async (streamId: string) =>
-    this.where((s) => s.streamId === streamId);
+    this.select((s) => s.streamId === streamId);
   findByStreams = async (streamIds: readonly string[]) =>
-    this.where((s) => streamIds.includes(s.streamId));
-  findByUser = async (userId: string) => this.where((s) => s.userId === userId);
+    this.select((s) => streamIds.includes(s.streamId));
+  findByUser = async (userId: string) =>
+    this.select((s) => s.userId === userId);
   findStudying = async () =>
-    this.where(() => true).filter((student) => student.isInProgress());
+    this.select(() => true).filter((student) => student.isInProgress());
   findWithOpenSession = async () =>
-    this.where(() => true).filter((student) => student.hasOpenSession());
+    this.select(() => true).filter((student) => student.hasOpenSession());
   findRequested = async () =>
-    this.where(() => true).filter((student) => student.isRequested());
+    this.select(() => true).filter((student) => student.isRequested());
   findReturnRequested = async () =>
-    this.where(() => true).filter((student) => student.hasPendingReturn());
+    this.select(() => true).filter((student) => student.hasPendingReturn());
   findGraduates = async () =>
-    this.where(() => true).filter((student) => student.isGraduate());
+    this.select(() => true).filter((student) => student.isGraduate());
+  findBegun = async () =>
+    this.where(() => true).filter(
+      (student) => student.begun() !== undefined && !student.isVoid(),
+    );
+
+  private select(predicate: (snapshot: StudentState) => boolean): StudentAr[] {
+    return this.where(predicate).filter((student) => !student.isUnconfirmed());
+  }
 }

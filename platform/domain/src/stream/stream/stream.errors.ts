@@ -54,6 +54,12 @@ export const StreamErrors = ErrorDef.define('STREAM', {
       ),
     }),
   },
+  STUDENTS_BEGUN: {
+    kind: 'conflict',
+    label: 'Записи студентов ещё сохраняются — попробуй через минуту',
+    description:
+      'Действие с записью студента потока отдано polis и ещё не подтверждено: до того поток не запускают, не завершают и не меняют его контент.',
+  },
   CONTENT_NOT_SYNCABLE: {
     kind: 'conflict',
     label: 'Контент потока нельзя обновить: поток завершён или в архиве.',

@@ -17,6 +17,8 @@ import type { StreamDeps, StreamUser } from '../../stream.module';
 type Loaded = {
   readonly stream: StreamAr;
   readonly students: readonly StudentAr[];
+  /** Записи потока, чьё действие ещё у polis, — контекст правила. */
+  readonly begun: readonly StudentAr[];
 };
 type Input = ParsedInputOf<typeof ActivateStreamUcDef>;
 
@@ -38,7 +40,10 @@ export class ActivateStreamUc extends UseCaseFromDef<
     const stream = await this.resolve.streams.findById(streamId);
     if (!stream) return err(StreamErrors.NOT_FOUND.make({ streamId }));
     const students = await this.resolve.students.findByStream(streamId);
-    return ok({ stream, students });
+    const begun = (await this.resolve.students.findBegun()).filter((it) =>
+      it.belongsToStream(streamId),
+    );
+    return ok({ stream, students, begun });
   }
 
   protected async execute(

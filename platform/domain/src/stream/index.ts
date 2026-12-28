@@ -82,6 +82,7 @@ export type {
   StreamPolisNow,
   StreamPolisStep,
 } from './stream-polis.types';
+export * from './stream-polis-moves';
 export * from './stream-polis-result';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
@@ -102,6 +103,7 @@ export type {
 } from './stream-tasks.types';
 export * from './stream-topic-leavers.dqs';
 export type { TopicLeaverCandidate } from './stream-topic-leavers.types';
+export * from './student/job/finish-polis-steps.job';
 export * from './student/job/inactivity-sweep.job';
 export * from './student/job/session-sweep.job';
 export { PauseEndedAnswer } from './student/pause-ended-answer';
@@ -110,7 +112,12 @@ export { StudentPolicy } from './student/student.policy';
 export { StudentRules } from './student/student.rules';
 export { StudentState } from './student/student.state';
 export * from './student/student.types';
+export * from './student/student-polis.const';
+export * from './student/student-polis-steps';
+export * from './student/student-record';
+export * from './student/student-record.types';
 export * from './student/study-pauses.types';
+export * from './student-finish.dcs';
 export * from './student-group.const';
 export type {
   GroupBasis,

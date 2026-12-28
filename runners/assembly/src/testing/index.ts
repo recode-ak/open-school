@@ -3,4 +3,5 @@ export {
   GroupParticipantId,
   GroupParticipantJsonRepo,
 } from '@o-scl/be-stream';
+export { STUDENT_EXAMPLES_FILE } from '../data-layout';
 export { TestOpenSchoolApp } from './test-open-school-app';

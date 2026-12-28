@@ -572,9 +572,9 @@ describe('выпуск: сверки при старте заводят зада
   });
 
   test('Е-6. ждущий итога и живое окно без задач → перезапуск со сверками — задачи трёх видов открыты, «Новой задачи» нет, «📋 Мои задачи (2)» у ментора', async () => {
-    await finishProgram(world);
     // Запись Марины в мире уже с итогом: возвращаем её в учёбу, итог — заново.
     await makeStudentActive(world.core.app, MARINA_RECORD);
+    await finishProgram(world);
     await completeStudent(world.core.app, {
       callerTelegramId: MENTOR_TG,
       streamId: STREAM,

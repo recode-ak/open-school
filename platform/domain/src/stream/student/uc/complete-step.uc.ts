@@ -5,6 +5,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
+import { StudentRules } from '../student.rules';
 import { CompletionResultVo } from '../student.types';
 
 /**
@@ -26,6 +27,7 @@ export const CompleteStepUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StudentPolicy.rules.isSelf,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     studentId: F.uuid('записи студента'),
     streamId: F.uuid('потока'),
@@ -33,6 +35,7 @@ export const CompleteStepUcDef = UseCaseDef.define({
   }),
   output: CompletionResultVo,
   errors: [
+    StudentErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.STEP_NOT_IN_STREAM,

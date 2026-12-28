@@ -31,8 +31,7 @@ export class StudentJsonRepo
   }
 
   async findById(uuid: string): Promise<StudentAr | undefined> {
-    const row = (await this.rows()).find((r) => r.uuid === uuid);
-    return row && StudentAr.restore(row);
+    return (await this.select((r) => r.uuid === uuid))[0];
   }
 
   async findByStream(streamId: string): Promise<StudentAr[]> {
@@ -73,6 +72,11 @@ export class StudentJsonRepo
     return all.filter((student) => student.isGraduate());
   }
 
+  async findBegun(): Promise<StudentAr[]> {
+    const all = (await this.rows()).map(StudentAr.restore);
+    return all.filter((student) => student.begun() !== undefined);
+  }
+
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {
     return (await this.rows()).find((r) => r.uuid === uuid);
   }
@@ -89,7 +93,8 @@ export class StudentJsonRepo
   private async select(
     predicate: (row: StudentState) => boolean,
   ): Promise<StudentAr[]> {
-    return (await this.rows()).filter(predicate).map(StudentAr.restore);
+    const found = (await this.rows()).filter(predicate).map(StudentAr.restore);
+    return found.filter((student) => !student.isUnconfirmed());
   }
 
   private async rows(): Promise<StudentState[]> {

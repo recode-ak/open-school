@@ -12,7 +12,7 @@
 - → Публикует: [Ушёл из участников](events.md#polis/participantLeft) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Не участник](errors.md#polis/POLIS_NOT_PARTICIPANT) (внешний модуль), [Хозяин полиса не назван](errors.md#polis/POLIS_OWNER_APP_ABSENT) (внешний модуль), [Полис ведёт другое приложение](errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [День раньше, чем можно](errors.md#polis/POLIS_PERIOD_DAY_EARLY) (внешний модуль), [Этот период уже закончен](errors.md#polis/POLIS_PERIOD_ENDED) (внешний модуль), [Периода нет](errors.md#polis/POLIS_PERIOD_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Полис](polis.md) (внешний модуль)
-- ← Вызывает UC: [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
+- ← Вызывает UC: [Принять заявку в поток](../stream/approveEnrollmentRequest.md), [Указать исход студента](../stream/completeStudent.md), [Выйти из потока](../stream/dropStudent.md), [Записаться на поток](../stream/enrollStudent.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Мониторинг бездействующих студентов](../stream/index.md#inactivitySweep), [Вернуть студента в поток](../stream/reinstateStudent.md), [Сверить потоки с polis](../stream/index.md#syncStreamPolises)
 
 ## Свойства
 

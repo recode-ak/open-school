@@ -41,6 +41,8 @@ export const TOPIC_LIFETIME_DAYS = 7;
 export const ALUMNI_REVIEW_MONTHS = 6;
 /** Последний номер потока «до системы» (`StreamDeps.streamNumberBase`): первый новый поток — 10. */
 export const STREAM_NUMBER_BASE = 9;
+/** Полис школы в polis. */
+export const SCHOOL_POLIS = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 export const ORGANIZER_ID = '88888888-8888-4888-8888-888888888888';
 
 export const contentSnapshot = [
@@ -122,6 +124,7 @@ export function makeEnv(moduleSnapshot = contentSnapshot) {
   const deps = {
     app: ctx.app,
     facades: new ModuleFacades([course]),
+    polis: { id: SCHOOL_POLIS, namePrefix: 'u7-school' },
     streams,
     students,
     attempts: new EnrollmentAttemptRepoFake(),

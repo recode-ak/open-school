@@ -6,6 +6,10 @@ import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
 import { StudentRules } from '../student.rules';
+import {
+  STUDENT_POLIS_CALLS,
+  STUDENT_POLIS_REFUSALS,
+} from '../student-polis.const';
 
 /**
  * Возврат выбывшего в идущий поток ментором потока.
@@ -23,13 +27,17 @@ export const ReinstateStudentUcDef = UseCaseDef.define({
   callers: ['user'],
   policy: StudentPolicy.rules.canReinstate,
   visible: true,
-  rules: [StudentRules.rules.streamRunning],
+  rules: [StudentRules.rules.noBegun, StudentRules.rules.streamRunning],
+  calls: [...STUDENT_POLIS_CALLS],
   input: v.object({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи студента'),
   }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [
+    StudentErrors.POLIS_PENDING,
+    StudentErrors.POLIS_SILENT,
+    ...STUDENT_POLIS_REFUSALS,
     StudentErrors.NOT_FOUND,
     StreamErrors.NOT_FOUND,
     StudentErrors.NOT_ABANDONED,

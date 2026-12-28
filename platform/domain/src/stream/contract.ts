@@ -157,6 +157,8 @@ export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
 export { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
 export { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
 export { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
+/** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def разбора оборванных действий (ARC-04: снаружи только через контракт). */
+export { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */

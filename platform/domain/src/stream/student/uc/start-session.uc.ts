@@ -4,6 +4,7 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentPolicy } from '../student.policy';
+import { StudentRules } from '../student.rules';
 import { ClosedElsewhereVo, PauseEndedVo } from '../student.types';
 
 /**
@@ -23,6 +24,7 @@ export const StartSessionUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StudentPolicy.rules.isSelf,
+  rules: [StudentRules.rules.noBegun],
   input: v.object({
     streamId: F.uuid('потока'),
     studentId: F.uuid('записи студента'),
@@ -34,6 +36,7 @@ export const StartSessionUcDef = UseCaseDef.define({
     pauseEnded: v.optional(PauseEndedVo),
   }),
   errors: [
+    StudentErrors.POLIS_PENDING,
     StudentErrors.NOT_FOUND,
     StudentErrors.STUDY_CLOSED,
     StudentErrors.STREAM_NOT_STARTED,

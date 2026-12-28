@@ -10,8 +10,9 @@
 
 ## Связи
 
+- → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
 - → Публикует: [Просьба вернуться в поток отклонена](events.md#student/returnDeclined)
-- → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Просьба уже рассмотрена](errors.md#student/STUDENT_RETURN_NOT_PENDING)
+- → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING), [Просьба уже рассмотрена](errors.md#student/STUDENT_RETURN_NOT_PENDING)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [❌ Отклонить](../../openSchoolUi/streams/returnRequest.md#decline), [❌ Отклонить](../../openSchoolUi/streams/index.md#returnRequestTask/decline)
 - ← Выполняет: [Ведёт поток](../mentor-stream/index.md#lead), [Ушёл, но может вернуться](../student-path/index.md#left)

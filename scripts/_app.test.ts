@@ -98,7 +98,8 @@ describe('ScriptApp.create', () => {
 
     const res = await app.run(PolisModuleDef, ListPolisesUcDef, {});
 
-    expect(res).toMatchObject({ ok: true, value: [] });
+    // Ответ — примеры в памяти; по адресу из окружения был бы отказ
+    expect(res).toMatchObject({ ok: true });
   });
 
   test('человека нет — отказ', async () => {

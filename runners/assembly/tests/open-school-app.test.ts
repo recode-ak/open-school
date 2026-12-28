@@ -1048,6 +1048,7 @@ const LONG_AGO: Timestamp = Date.UTC(2026, 0, 1);
 const JOBS = [
   'announceTopicRemovals',
   'checkStudentGroup',
+  'finishPolisSteps',
   'inactivitySweep',
   'noticeLingeringRequests',
   'noticeStreamStarts',
@@ -1070,6 +1071,7 @@ const JOBS = [
  */
 const RUN_AT_START_JOBS = [
   'checkStudentGroup',
+  'finishPolisSteps',
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',

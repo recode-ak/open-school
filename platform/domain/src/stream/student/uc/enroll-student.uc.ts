@@ -7,6 +7,10 @@ import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
 import { StudentRules } from '../student.rules';
+import {
+  STUDENT_POLIS_CALLS,
+  STUDENT_POLIS_REFUSALS,
+} from '../student-polis.const';
 
 /** Исход ввода кодового слова: записан, подана заявка или слово неверно. */
 const EnrollOutcomeVo = v.variant('outcome', [
@@ -55,6 +59,7 @@ export const EnrollStudentUcDef = UseCaseDef.define({
   rules: [
     StudentRules.rules.streamOpen,
     StudentRules.rules.notStreamMentor,
+    StudentRules.rules.noBegun,
     StudentRules.rules.notLeftThisStream,
     StudentRules.rules.notFinishedThisStream,
     StudentRules.rules.noPendingRequest,
@@ -63,7 +68,7 @@ export const EnrollStudentUcDef = UseCaseDef.define({
     StudentRules.rules.prerequisitePassed,
     StudentRules.rules.streamHasSteps,
   ],
-  calls: [GetModulePrerequisiteUcDef],
+  calls: [...STUDENT_POLIS_CALLS, GetModulePrerequisiteUcDef],
   input: v.object({
     streamId: F.uuid('потока'),
     enrollmentKey: F.meaning(
@@ -81,6 +86,9 @@ export const EnrollStudentUcDef = UseCaseDef.define({
   }),
   output: EnrollOutcomeVo,
   errors: [
+    StudentErrors.POLIS_PENDING,
+    StudentErrors.POLIS_SILENT,
+    ...STUDENT_POLIS_REFUSALS,
     StreamErrors.NOT_FOUND,
     StudentErrors.ENROLLMENT_CLOSED,
     StudentErrors.LEFT_THIS_STREAM,

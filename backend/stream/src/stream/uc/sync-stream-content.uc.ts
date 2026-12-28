@@ -22,6 +22,8 @@ import type { StreamDeps, StreamUser } from '../../stream.module';
 type Loaded = {
   readonly stream: StreamAr;
   readonly students: readonly StudentAr[];
+  /** Записи потока, чьё действие ещё у polis, — контекст правила. */
+  readonly begun: readonly StudentAr[];
 };
 type Fetched = { readonly snapshot: ContentSnapshot };
 type Input = ParsedInputOf<typeof SyncStreamContentUcDef>;
@@ -45,7 +47,10 @@ export class SyncStreamContentUc extends UseCaseFromDef<
     const stream = await this.resolve.streams.findById(streamId);
     if (!stream) return err(StreamErrors.NOT_FOUND.make({ streamId }));
     const students = await this.resolve.students.findByStream(streamId);
-    return ok({ stream, students });
+    const begun = (await this.resolve.students.findBegun()).filter((it) =>
+      it.belongsToStream(streamId),
+    );
+    return ok({ stream, students, begun });
   }
 
   protected override async fetch(

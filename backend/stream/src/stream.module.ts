@@ -88,6 +88,7 @@ import { OpenOutcomeDueTaskEr } from './student/er/open-outcome-due-task.er';
 import { OpenReturnRequestTaskEr } from './student/er/open-return-request-task.er';
 import { OpenStudentIdleTaskEr } from './student/er/open-student-idle-task.er';
 import { OpenStudyStalledTaskEr } from './student/er/open-study-stalled-task.er';
+import { FinishPolisStepsJob } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
 import { SessionSweepJob } from './student/job/session-sweep.job';
 import { SyncStudentTasksJob } from './student/job/sync-student-tasks.job';
@@ -167,8 +168,8 @@ export type StreamDeps = ModuleDeps & {
   readonly groupReviews: GroupReviewRepo;
   readonly streamNumerators: StreamNumeratorRepo;
   readonly streamNumberBase: number;
-  /** Где в polis живут потоки школы; нет — с polis школа не сверяется. */
-  readonly polis?: SchoolPolis | undefined;
+  /** Где в polis живут потоки школы. */
+  readonly polis: SchoolPolis;
   readonly topics: StreamTopicsPort;
   readonly groupSetups: GroupSetupRepo;
   readonly groupSetup: GroupSetupPort;
@@ -285,6 +286,7 @@ export const streamMap = {
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,
+    finishPolisSteps: FinishPolisStepsJob,
     inactivitySweep: InactivitySweepJob,
     announceTopicRemovals: AnnounceTopicRemovalsJob,
     noticeLingeringRequests: NoticeLingeringRequestsJob,

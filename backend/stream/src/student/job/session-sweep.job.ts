@@ -27,7 +27,9 @@ export class SessionSweepJob extends JobFromDef<
 
   protected async run(job: JobRun): Promise<JobReport> {
     const opened = await this.resolve.students.findWithOpenSession();
-    return job.forEach(opened, (student, uow) => this.tick(student, uow));
+    // Начатую ждёт polis: занятие подождёт её
+    const free = opened.filter((it) => it.begun() === undefined);
+    return job.forEach(free, (student, uow) => this.tick(student, uow));
   }
 
   private async tick(student: StudentAr, uow: UnitOfWork) {

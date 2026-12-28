@@ -17,6 +17,7 @@ import {
   ProjectErrors,
   ProjectsModuleDef,
 } from '@o-scl/domain/projects/contract';
+import { StudentAr } from '@o-scl/domain/stream';
 import {
   StreamModuleDef,
   SyncStreamPolisesJobDef,
@@ -24,6 +25,9 @@ import {
 import { CoreErrors, type DomainError, err, ok } from 'dmg-core';
 import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk, StubFacade, testUuid } from 'dmg-core/testing';
+import { row } from '../../infra/student-repo.fixture';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
+import { PolisUnavailable } from '../../polis/polis-unavailable';
 import type { SchoolPolis } from '../../polis/school-polis.types';
 import { MENTOR_ID, makeEnv, state, T0 } from '../uc/stream-uc.fixture';
 import { SyncStreamPolisesJob } from './sync-stream-polises.job';
@@ -48,16 +52,6 @@ let course: StubFacade<typeof CourseModuleDef>;
 let polis: StubFacade<typeof PolisModuleDef>;
 let projects: StubFacade<typeof ProjectsModuleDef>;
 let job: SyncStreamPolisesJob;
-
-const jobOf = (setting: SchoolPolis | undefined) =>
-  new SyncStreamPolisesJob(
-    {
-      ...env.deps,
-      facades: new ModuleFacades([course, polis, projects]),
-      polis: setting,
-    },
-    StreamModuleDef,
-  );
 
 beforeEach(() => {
   founded = new Map();
@@ -110,7 +104,14 @@ beforeEach(() => {
         return ok({});
       }),
     );
-  job = jobOf(POLIS);
+  job = new SyncStreamPolisesJob(
+    {
+      ...env.deps,
+      facades: new ModuleFacades([course, polis, projects]),
+      polis: POLIS,
+    },
+    StreamModuleDef,
+  );
 });
 
 const run = async () =>
@@ -122,6 +123,11 @@ const written = () =>
     .filter((name) => !name.startsWith('get'));
 const logged = (level: string) =>
   env.ctx.logs.filter((it) => String(it.level).toLowerCase() === level);
+const begunIn = (streamId: string) => {
+  const student = StudentAr.restore(row(testUuid(3), { streamId }));
+  expectOk(student.begin('drop', { by: MENTOR_ID }, T0));
+  return student;
+};
 const seedOne = () =>
   env.streams.seed(state('enrollment', { uuid: A, number: 7 }));
 const seedTwo = () =>
@@ -152,11 +158,26 @@ describe('SyncStreamPolisesJob', () => {
     expect(course.received).toHaveLength(1);
   });
 
-  it('школа без настройки polis ничего не читает и не пишет', async () => {
-    seedOne();
-    job = jobOf(undefined);
+  it('у записи «начато» — её поток не сверяется, соседний сверяется', async () => {
+    seedTwo();
+    env.students.findBegun = async () => [begunIn(A)];
 
-    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+    expect([...founded.keys()]).toEqual([
+      new DerivedPolisIds(POLIS.id, B).polisId,
+    ]);
+  });
+
+  it('записи студентов не прочитать — это молчание polis: потоки не спрашивают', async () => {
+    seedOne();
+    env.students.findByStreams = async () => {
+      throw new PolisUnavailable('polis');
+    };
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
+    env.ctx.setNow(T0 + 30 * MINUTE);
+    await run();
+    expect(logged('error')).toHaveLength(1);
     expect(polis.received).toEqual([]);
   });
 

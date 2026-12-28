@@ -30,15 +30,19 @@ import {
 import {
   createStreamModule,
   EnrollmentAttemptJsonRepo,
+  ExampleStudentJsonRepo,
   GroupParticipantJsonRepo,
   GroupReviewJsonRepo,
   GroupSetupJsonRepo,
   GroupSetupSlot,
+  ParticipationExamples,
+  type SchoolPolis,
   type StreamDeps,
   StreamJsonRepo,
   StreamNumeratorJsonRepo,
+  StreamPolisReader,
   StreamTopicsSlot,
-  StudentJsonRepo,
+  StudentRecordJsonRepo,
 } from '@o-scl/be-stream';
 import { createTaskModule, TaskJsonRepo, type TaskRepo } from '@o-scl/be-task';
 import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
@@ -107,7 +111,10 @@ import {
   DATA_FILES,
   JOB_RUNS_FILE,
   OPLOG_DIR,
+  STUDENT_EXAMPLES_FILE,
+  STUDENT_RECORDS_FILE,
 } from './data-layout';
+import { PolisExamples } from './examples/polis-examples';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
 import type { Logger } from './logger';
 import type {
@@ -118,6 +125,7 @@ import type {
 import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
 import { createSchool, type School } from './school';
 import { SchoolRoster } from './school/school-roster';
+import { UnsetSchoolPolis } from './unset-school-polis';
 
 /**
  * Приложение open-school — корень сборки (D-50): по окружению строит
@@ -210,6 +218,13 @@ export class OpenSchoolApp {
       school,
     };
 
+    // ══ Полис: без сервиса и своих примеров — примеры по файлам каталога ══
+    const polis = school.polis ?? PolisExamples.SCHOOL;
+    const examples = OpenSchoolApp.needsExamples(env)
+      ? new PolisExamples(dbDir, school, polis)
+      : undefined;
+    const openPolis = examples?.source(env.openPolis) ?? env.openPolis;
+
     // ══ Peer-review: репозитории кампаний и отзывов (DMG) ══
     const reviewCampaignRepo = new ReviewCampaignJsonRepo(
       `${dbDir}/${DATA_FILES['review-campaign']}`,
@@ -254,11 +269,13 @@ export class OpenSchoolApp {
     const answering =
       model instanceof DisabledModel ? agent : agentWeekLog.over(agent);
 
+    const streams = new StreamJsonRepo(`${dbDir}/${DATA_FILES.stream}`);
+
     // ══ DMG: модули по `dependsOn` — каждый на своих репозиториях ══
     const context = OpenSchoolApp.dmgContext(env, bus, clock, logger);
     const dmg = OpenSchoolApp.dmgApp(context, {
       people: env.users,
-      openPolis: env.openPolis,
+      openPolis,
       members: new MemberJsonRepo(`${dbDir}/${DATA_FILES.member}`),
       courses: new CourseJsonRepo(`${dbDir}/${DATA_FILES.course}`),
       modules: new ModuleJsonRepo(`${dbDir}/${DATA_FILES.module}`),
@@ -271,8 +288,16 @@ export class OpenSchoolApp {
       ),
       campaigns: reviewCampaignRepo,
       reviews: reviewRepo,
-      streams: new StreamJsonRepo(`${dbDir}/${DATA_FILES.stream}`),
-      students: new StudentJsonRepo(`${dbDir}/${DATA_FILES.student}`),
+      streams,
+      students: (facades) =>
+        OpenSchoolApp.students(
+          {
+            dbDir,
+            isExample: examples !== undefined,
+            isUnset: 'url' in env.openPolis && school.polis === undefined,
+          },
+          { facades, streams, schoolId: school.id, polis, logger },
+        ),
       attempts: new EnrollmentAttemptJsonRepo(
         `${dbDir}/${DATA_FILES['enrollment-attempt']}`,
       ),
@@ -298,8 +323,7 @@ export class OpenSchoolApp {
       alumniReviewMonths: school.alumniReviewMonths,
       // Последний номер потока «до системы»: первый новый поток школы — 10.
       streamNumberBase: school.streamNumberBase,
-      // Полис школы в polis: не задан — потоки с polis не сверяются.
-      polis: school.polis,
+      polis,
       topics: streamTopics,
       groupSetup,
       agent: answering,
@@ -425,6 +449,55 @@ export class OpenSchoolApp {
     if (!this.stopping) this.scheduler.start();
   }
 
+  /** Источник — пустая память процесса: в production её отвергает сам polis. */
+  private static needsExamples({ mode, openPolis }: OpenSchoolAppEnv): boolean {
+    return (
+      mode !== 'production' &&
+      'companies' in openPolis &&
+      openPolis.companies.length === 0
+    );
+  }
+
+  /** Студенты: школьная половина — в файле, участие и исход — в polis. */
+  private static students(
+    about: {
+      readonly dbDir: string;
+      readonly isExample: boolean;
+      /** Сервис polis есть, а полис школы не назван. */
+      readonly isUnset: boolean;
+    },
+    from: {
+      readonly facades: StreamDeps['facades'];
+      readonly streams: StreamDeps['streams'];
+      readonly schoolId: string;
+      readonly polis: SchoolPolis;
+      readonly logger: Logger;
+    },
+  ): StreamDeps['students'] {
+    const { dbDir, isExample, isUnset } = about;
+    const { facades, streams, schoolId, logger } = from;
+    const schoolPolisId = from.polis.id;
+    const reader = isUnset
+      ? new UnsetSchoolPolis()
+      : new StreamPolisReader(facades, schoolPolisId);
+    const polis = { reader, schoolPolisId, logger };
+    if (!isExample) {
+      const path = `${dbDir}/${STUDENT_RECORDS_FILE}`;
+      return new StudentRecordJsonRepo(path, polis);
+    }
+    const halvesPath = `${dbDir}/${STUDENT_EXAMPLES_FILE}`;
+    const examples = new ParticipationExamples({
+      studentsPath: `${dbDir}/${DATA_FILES.student}`,
+      halvesPath,
+      streams,
+      schoolId,
+      schoolPolisId,
+      facades,
+      logger,
+    });
+    return new ExampleStudentJsonRepo(halvesPath, polis, examples);
+  }
+
   /** Модель по ключу; ключа нет или он негоден — выключенная. */
   private static agentModel(
     apiKey: string | undefined,
@@ -484,7 +557,9 @@ export class OpenSchoolApp {
       readonly campaigns: ReviewCampaignRepo;
       readonly reviews: ReviewRepo;
       readonly streams: StreamDeps['streams'];
-      readonly students: StreamDeps['students'];
+      readonly students: (
+        facades: StreamDeps['facades'],
+      ) => StreamDeps['students'];
       readonly participants: StreamDeps['participants'];
       readonly groupReviews: StreamDeps['groupReviews'];
       readonly streamNumerators: StreamDeps['streamNumerators'];
@@ -536,7 +611,7 @@ export class OpenSchoolApp {
           createStreamModule({
             ...deps,
             streams: repos.streams,
-            students: repos.students,
+            students: repos.students(deps.facades),
             participants: repos.participants,
             groupReviews: repos.groupReviews,
             streamNumerators: repos.streamNumerators,

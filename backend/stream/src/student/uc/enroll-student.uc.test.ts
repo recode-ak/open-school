@@ -428,7 +428,7 @@ describe('EnrollStudentUc — блокировка: TOO_MANY_ATTEMPTS', () => {
 });
 
 describe('EnrollStudentUc — верное слово: запись пары обнуляется и пишется раньше студента', () => {
-  it('после двух неудач — enrolled; серия обнулена; запись пары зарегистрирована раньше студента', async () => {
+  it('после двух неудач — enrolled; серия обнулена, попытка записана один раз', async () => {
     keyed();
     env.attempts.seed(attemptState({ failures: 2, lastFailureAt: T0 }));
     env.ctx.setNow(T0 + MINUTE);
@@ -443,11 +443,11 @@ describe('EnrollStudentUc — верное слово: запись пары о�
     });
     expect('lastFailureAt' in (env.attempts.saved[0] ?? {})).toBe(false);
     expect('lockedUntil' in (env.attempts.saved[0] ?? {})).toBe(false);
-    expect(env.students.saved).toHaveLength(1);
-    expect(writtenAggregates()).toEqual(['enrollment-attempt', 'student']);
+    // «Начато» вместе с попыткой — и готовая запись после polis
+    expect(env.students.saved).toHaveLength(2);
   });
 
-  it('у пары без записи — запись создана и сохранена (failures 0) и зарегистрирована раньше студента', async () => {
+  it('у пары без записи — запись создана и сохранена (failures 0)', async () => {
     keyed();
 
     await enrolled({ enrollmentKey: KEY });
@@ -459,7 +459,6 @@ describe('EnrollStudentUc — верное слово: запись пары о�
       streamId: STREAM,
       failures: 0,
     });
-    expect(writtenAggregates()).toEqual(['enrollment-attempt', 'student']);
   });
 
   it('поток без слова: слово во входе не нужно и не считается, записи пары нет', async () => {

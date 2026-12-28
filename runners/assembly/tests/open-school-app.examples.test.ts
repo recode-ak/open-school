@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import {
+  EnrollStudentUcDef,
+  ListOwnStudentsUcDef,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
+import type { Command, OutputOf } from 'dmg-core';
+import {
+  expectErr,
+  expectOk,
+  TempDir,
+  testTrace,
+  testUuid,
+} from 'dmg-core/testing';
+import type { OpenPolisSource } from 'open-polis/connect';
+import { STUDENT_EXAMPLES_FILE, TestOpenSchoolApp } from '../src/testing';
+
+// Мир без сервиса polis: участие прежних записей сборка заносит в polis в
+// памяти. И мир, где сервис есть, а полис школы не назван.
+
+const T0 = Date.UTC(2026, 5, 1, 10);
+const DAY = 24 * 60 * 60_000;
+const SCHOOL = 'a0000000-0000-4000-8000-000000000001';
+const MENTOR = testUuid('person:ментор');
+const NEWCOMER = testUuid('person:новый');
+const STEP = testUuid('step');
+const OPEN = testUuid('stream:набор');
+const RUNNING = testUuid('stream:идёт');
+const STUDENTS = 'streams/students.json';
+const RECORDS = 'streams/student-records.json';
+
+const stream = (uuid: string, title: string, status: string) => ({
+  uuid,
+  schoolId: SCHOOL,
+  title,
+  description: 'Поток',
+  mentorId: MENTOR,
+  moduleId: testUuid('module'),
+  startDate: T0,
+  status,
+  contentSnapshot: [
+    {
+      projectId: testUuid('project'),
+      projectTitle: 'Введение',
+      lessons: [
+        {
+          lessonId: testUuid('lesson'),
+          lessonTitle: 'Урок 1',
+          stepIds: [STEP],
+        },
+      ],
+    },
+  ],
+  createdAt: T0,
+  updatedAt: T0,
+  version: 0,
+});
+
+type StudentStatus = OutputOf<
+  typeof ListOwnStudentsUcDef
+>[number]['student']['status'];
+
+/** Прежняя запись: статус и ушедший момент — как их хранила школа. */
+const student = (name: string, status: StudentStatus, more: object = {}) => ({
+  uuid: testUuid(`student:${name}`),
+  userId: testUuid(`person:${name}`),
+  streamId: status === 'enrolled' ? OPEN : RUNNING,
+  enrolledAt: T0,
+  status,
+  currentStepId: STEP,
+  steps: [{ stepId: STEP, status: 'issued', issuedAt: T0 }],
+  createdAt: T0,
+  updatedAt: T0,
+  version: 0,
+  ...more,
+});
+
+const ROWS = [
+  student('зачислен', 'enrolled'),
+  student('учится', 'active'),
+  student('ушёл', 'abandoned', {
+    abandonedAt: T0 + 5 * DAY,
+    abandonDetails: { who: 'self', cause: 'voluntary' },
+  }),
+  student('прошёл', 'advanced', { completedAt: T0 + 5 * DAY }),
+  student('не освоил', 'not_advanced', { completedAt: T0 + 5 * DAY }),
+  student('не прошёл', 'unfinished', { completedAt: T0 + 5 * DAY }),
+  student('заявка', 'requested'),
+];
+
+let tmp: TempDir;
+
+beforeEach(async () => {
+  tmp = TempDir.create('open-school-app-examples-');
+  const files = {
+    'users/users.json': [MENTOR, NEWCOMER, ...ROWS.map((it) => it.userId)].map(
+      (uuid, i) => ({
+        uuid,
+        name: `Человек ${i + 1}`,
+        telegramId: i + 1,
+        createdAt: T0,
+      }),
+    ),
+    'members/members.json': [],
+    'streams/streams.json': [
+      stream(OPEN, 'Набор', 'enrollment'),
+      stream(RUNNING, 'Идёт', 'active'),
+    ],
+    [STUDENTS]: ROWS,
+  };
+  for (const dir of ['users', 'members', 'streams']) {
+    await mkdir(join(tmp.path, dir), { recursive: true });
+  }
+  for (const [file, rows] of Object.entries(files)) {
+    await Bun.write(join(tmp.path, file), JSON.stringify(rows));
+  }
+});
+
+afterEach(() => tmp.dispose());
+
+const build = (openPolis?: OpenPolisSource) =>
+  new TestOpenSchoolApp(
+    tmp.path,
+    { mentorIds: [MENTOR], organizerIds: [] },
+    openPolis ? { openPolis } : {},
+  );
+
+type StreamUc = (typeof StreamModuleDef)['useCases'][number];
+
+const ask = async <D extends StreamUc>(
+  { app }: TestOpenSchoolApp,
+  userId: string,
+  command: Command<D>,
+) => {
+  const caller = expectOk(await app.callers.resolve(userId, testTrace()));
+  return app.apiApp.dispatch(StreamModuleDef, command, caller, testTrace());
+};
+
+const own = async (world: TestOpenSchoolApp, userId: string) =>
+  expectOk(await ask(world, userId, ListOwnStudentsUcDef.command({}))).map(
+    ({ student: { uuid, status } }) => ({ uuid, status }),
+  );
+
+describe('OpenSchoolApp: примеры участия без сервиса polis', () => {
+  test('каждая прежняя запись читается со своим статусом, прежний файл и файл школы не тронуты', async () => {
+    const world = build();
+
+    const read = [];
+    for (const { userId } of ROWS) read.push(...(await own(world, userId)));
+
+    expect(read).toEqual(ROWS.map(({ uuid, status }) => ({ uuid, status })));
+    expect(await readFile(join(tmp.path, STUDENTS), 'utf8')).toBe(
+      JSON.stringify(ROWS),
+    );
+    expect(await Bun.file(join(tmp.path, RECORDS)).exists()).toBe(false);
+    expect(
+      await Bun.file(join(tmp.path, STUDENT_EXAMPLES_FILE)).json(),
+    ).toHaveLength(ROWS.length);
+  });
+
+  test('в поток с набором можно записаться; перезапуск начинает с примеров', async () => {
+    const world = build();
+
+    expectOk(
+      await ask(
+        world,
+        NEWCOMER,
+        EnrollStudentUcDef.command({ streamId: OPEN }),
+      ),
+    );
+    await world.bus.delivered();
+
+    expect((await own(world, NEWCOMER)).map((it) => it.status)).toEqual([
+      'enrolled',
+    ]);
+    expect(await own(build(), NEWCOMER)).toEqual([]);
+  });
+});
+
+describe('OpenSchoolApp: сервис polis есть, а полис школы не назван', () => {
+  test('сборка стартует, чтение студентов — ошибка, а не пустой список', async () => {
+    // По адресу никого нет: до вызова дело не доходит
+    const world = build({ url: 'http://127.0.0.1:9', app: 'open-school' });
+    expectErr(
+      await ask(world, NEWCOMER, ListOwnStudentsUcDef.command({})),
+      'SERVER_INTERNAL',
+    );
+  });
+});

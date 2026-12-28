@@ -19,12 +19,14 @@ import { GroupParticipantRepoFake } from '../../group-participant/group-particip
 import { GroupReviewRepoFake } from '../../group-review/group-review.repo.fake';
 import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
+import { PolisStub } from '../../polis/polis-stub.fixture';
 import { StreamRepoFake } from '../../stream/stream.repo.fake';
 import {
   ALUMNI_REVIEW_MONTHS,
   contentSnapshot,
   OTHER_ID,
   SCHOOL,
+  SCHOOL_POLIS,
   SCHOOL_ZONE,
   STEP_1,
   STREAM,
@@ -64,6 +66,13 @@ export const OTHER_STREAM = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export const PREV_MODULE = '12345678-1234-4234-8234-123456789012';
 export const DAY = 24 * 60 * 60 * 1000;
 export const MINUTE = 60_000;
+
+/** «Начато»: действие студента отдано polis и не подтверждено. */
+export const BEGUN = {
+  action: 'drop',
+  at: T0,
+  calledAt: T0,
+} as const;
 
 /** Владелец записи студента и посторонний пользователь. */
 export const owner = new UserCaller(openSchoolSubject({ uuid: USER }));
@@ -117,7 +126,8 @@ export const inSession = (extra: Partial<StudentState> = {}) =>
  * Выборки студентов отвечают по текущей базе фейка. Попытки кодового слова —
  * фейк `env.attempts` (`seed` кладёт запись пары заранее, `saved` — что записал
  * UC); записи — `enrollment-attempt/attempts-uc.fixture.ts`. Участники
- * группы студентов — фейк `env.participants` (он же в `deps`).
+ * группы студентов — фейк `env.participants` (он же в `deps`). polis —
+ * заглушка `env.polis`: принимает любое действие, отказ задаёт `refuse`.
  */
 export function makeEnv(at = T0) {
   const ctx = testAppContext({ at });
@@ -126,6 +136,7 @@ export function makeEnv(at = T0) {
   const stand = {
     prerequisite: ok({ admitted: true }) as Prerequisite,
   };
+  const polis = new PolisStub();
   const course = new StubFacade(CourseModuleDef)
     .answer(GetModulePrerequisiteUcDef, ({ passedModuleIds }) =>
       passedModuleIds.includes(PREV_MODULE)
@@ -138,7 +149,7 @@ export function makeEnv(at = T0) {
   const groupReviews = new GroupReviewRepoFake();
   const deps = {
     app: ctx.app,
-    facades: new ModuleFacades([course]),
+    facades: new ModuleFacades([course, polis.facade]),
     streams,
     students,
     attempts,
@@ -146,6 +157,7 @@ export function makeEnv(at = T0) {
     groupReviews,
     streamNumerators: new StreamNumeratorRepoFake(),
     schoolId: SCHOOL,
+    polis: { id: SCHOOL_POLIS, namePrefix: 'u7-school' },
     school: {
       organizerIds: () => [],
       rolesOf: () => [],
@@ -168,20 +180,10 @@ export function makeEnv(at = T0) {
       .filter((s): s is StudentAr => s !== undefined);
   };
 
-  /** Кладёт студентов в базу фейка и подключает выборки к ней. */
+  /** Кладёт студентов в базу фейка. */
   const seedStudents = (...states: StudentState[]) => {
     students.seed(...states);
     for (const s of states) known.add(s.uuid);
-    students.findByStream = async (id: string) =>
-      rows().filter((s) => s.belongsToStream(id));
-    students.findByUser = async (id: string) =>
-      rows().filter((s) => s.isOwnedBy(id));
-    students.findStudying = async () => rows().filter((s) => s.isInProgress());
-    students.findWithOpenSession = async () =>
-      rows().filter((s) => s.hasOpenSession());
-    students.findGraduates = async () => rows().filter((s) => s.isGraduate());
-    students.findReturnRequested = async () =>
-      rows().filter((s) => s.hasPendingReturn());
   };
   const seedStreams = (...states: StreamState[]) => streams.seed(...states);
   return Object.assign(stand, {
@@ -192,6 +194,7 @@ export function makeEnv(at = T0) {
     participants,
     groupReviews,
     course,
+    polis,
     deps,
     seedStudents,
     seedStreams,

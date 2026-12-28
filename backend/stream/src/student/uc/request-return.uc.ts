@@ -16,7 +16,12 @@ import {
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное — контекст Policy `isSelf` и правила «поток идёт»: запись и поток. */
-type Loaded = { readonly student: StudentAr; readonly stream: StreamAr };
+type Loaded = {
+  readonly student: StudentAr;
+  readonly stream: StreamAr;
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 type Input = ParsedInputOf<typeof RequestReturnUcDef>;
 
 /**
@@ -42,7 +47,7 @@ export class RequestReturnUc extends UseCaseFromDef<
     if (!student?.belongsToStream(streamId)) {
       return StudentErrors.NOT_FOUND.err();
     }
-    return ok({ student, stream });
+    return ok({ student, stream, touched: [student] });
   }
 
   protected async execute(

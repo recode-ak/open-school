@@ -10,6 +10,8 @@
 
 ## Связи
 
+- → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
+- → Отказывает ошибкой: [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING)
 - → Работает с агрегатом: [Студент](student.md)
 - ← Вызывает UC: [✅ Оставить выбранных](../../openSchoolUi/streams/alumniReview.md#keep)
 

@@ -1,4 +1,8 @@
 // Кто: сборщики миров тестов (`runners/bot/tests/worlds`). Зачем: id записи участника в мире — по правилу прикладного слоя, формулу не копируют.
+
+// Кто: сборка (`@o-scl/assembly`). Зачем: примеры участия в мире без сервиса polis.
+export { ExampleStudentJsonRepo } from './examples/example-student.json-repo';
+export { ParticipationExamples } from './examples/participation-examples';
 export { GroupParticipantId } from './group-participant/group-participant-id';
 export { GroupSetupSlot } from './group-setup/group-setup.slot';
 export type {
@@ -6,7 +10,9 @@ export type {
   GroupSetupPort,
 } from './group-setup/group-setup.types';
 export * from './infra';
+export { DerivedPolisIds } from './polis/derived-polis-ids';
 export type { SchoolPolis } from './polis/school-polis.types';
+export { StreamPolisReader } from './polis/stream-polis-reader';
 // Кто: перенос прошлых потоков (`scripts/polis-past.ts`). Зачем: разовая команда, в домене ей не место; уборка — D-DEBT-64.
 export { PastStreams } from './polis-past/past-streams';
 export type {

@@ -4,6 +4,7 @@ import { StreamArDef } from '../stream.ar';
 import { StreamErrors } from '../stream.errors';
 import { StreamEvents } from '../stream.events';
 import { StreamPolicy } from '../stream.policy';
+import { StreamRules } from '../stream.rules';
 
 /**
  * Запуск потока: набор → идёт. Первый шаг студентам выдаёт прикладной слой
@@ -20,8 +21,13 @@ export const ActivateStreamUcDef = UseCaseDef.define({
   callers: ['user'],
   visible: true,
   policy: StreamPolicy.rules.canManage,
+  rules: [StreamRules.rules.noBegunStudents],
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
-  errors: [StreamErrors.NOT_FOUND, StreamErrors.NOT_ENROLLING],
+  errors: [
+    StreamErrors.STUDENTS_BEGUN,
+    StreamErrors.NOT_FOUND,
+    StreamErrors.NOT_ENROLLING,
+  ],
   emits: [StreamEvents.launched],
 });

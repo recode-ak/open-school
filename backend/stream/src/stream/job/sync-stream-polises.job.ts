@@ -46,6 +46,7 @@ import {
 } from 'dmg-core/app';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import { PolisSyncWatch } from '../../polis/polis-sync-watch';
+import { PolisUnavailable } from '../../polis/polis-unavailable';
 import type { SchoolPolis } from '../../polis/school-polis.types';
 import type { StreamDeps } from '../../stream.module';
 
@@ -76,17 +77,23 @@ export class SyncStreamPolisesJob extends JobFromDef<
 
   protected async run(job: JobRun): Promise<JobReport> {
     const { polis, schoolId } = this.resolve;
-    if (polis === undefined) return { processed: 0, failed: 0 };
     const at = this.now();
     const streams = await this.resolve.streams.findAll({ schoolId });
     const numbers = new StreamNumbersDqs(streams);
-    const due = streams.filter((stream) => {
+    const open = streams.filter((stream) => {
       const gap = numbers.gapOf(stream);
       if (gap !== undefined) this.watch.report(stream, [gap]);
       return gap === undefined && !this.watch.isSettled(stream, at);
     });
-    const students = await this.resolve.students.findByStreams(
-      due.map((stream) => stream.uuid),
+    const records = await this.records(open);
+    if (records === undefined) {
+      this.watch.silent(at);
+      return { processed: 0, failed: 1 };
+    }
+    const { students, begun } = records;
+    // Начатое действие доводит разбор: сверка ответила бы за него иначе
+    const due = open.filter(
+      ({ uuid }) => !begun.some((it) => it.belongsToStream(uuid)),
     );
 
     let processed = 0;
@@ -105,6 +112,20 @@ export class SyncStreamPolisesJob extends JobFromDef<
     // Не после каждого потока: чтения бывают живы, когда запись молчит.
     if (due.length > 0) this.watch.answered();
     return { processed, failed };
+  }
+
+  /** Записи потоков; `undefined` — polis лежит: участие не прочитать. */
+  private async records(streams: readonly StreamAr[]) {
+    const { students } = this.resolve;
+    try {
+      return {
+        students: await students.findByStreams(streams.map((it) => it.uuid)),
+        begun: await students.findBegun(),
+      };
+    } catch (error) {
+      if (error instanceof PolisUnavailable) return undefined;
+      throw error;
+    }
   }
 
   private async sync(

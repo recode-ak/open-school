@@ -14,7 +14,11 @@ import type { StreamDeps, StreamUser } from '../../stream.module';
 type Input = ParsedInputOf<typeof KeepAlumniUcDef>;
 
 /** Все записи названных людей: у человека их несколько — по одной на поток. */
-type Loaded = { readonly records: readonly StudentAr[] };
+type Loaded = {
+  readonly records: readonly StudentAr[];
+  /** Что операция меняет — контекст правила `noBegun`. */
+  readonly touched: readonly StudentAr[];
+};
 
 /**
  * «Оставить выбранных» при пересмотре выпускников: у каждой
@@ -39,7 +43,7 @@ export class KeepAlumniUc extends UseCaseFromDef<
     for (const userId of new Set(userIds)) {
       records.push(...(await this.resolve.students.findByUser(userId)));
     }
-    return ok({ records });
+    return ok({ records, touched: records.filter((it) => it.isGraduate()) });
   }
 
   protected async execute(_: Input, { records }: Loaded, uow: UnitOfWork) {

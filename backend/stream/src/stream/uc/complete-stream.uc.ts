@@ -6,6 +6,7 @@ import {
   StreamMembersDqs,
   type StreamModuleDef,
   type StreamStudentFact,
+  type StudentAr,
 } from '@o-scl/domain/stream';
 import { type Caller, err, ok } from 'dmg-core';
 import {
@@ -17,8 +18,12 @@ import type { StreamDeps, StreamUser } from '../../stream.module';
 
 type Loaded = { readonly stream: StreamAr };
 
-/** Факты студентов — контекст правила `studentsSettled`. */
-type Fetched = { readonly students: readonly StreamStudentFact[] };
+type Fetched = {
+  /** Факты студентов — контекст правила `studentsSettled`. */
+  readonly students: readonly StreamStudentFact[];
+  /** Записи потока, чьё действие ещё у polis, — контекст правила. */
+  readonly begun: readonly StudentAr[];
+};
 
 type Input = ParsedInputOf<typeof CompleteStreamUcDef>;
 
@@ -46,7 +51,13 @@ export class CompleteStreamUc extends UseCaseFromDef<
   /** Студенты — свой репозиторий, не чужой модуль: спрашиваем после права. */
   protected override async fetch({ streamId }: Input, { stream }: Loaded) {
     const students = await this.resolve.students.findByStream(streamId);
-    return ok({ students: new StreamMembersDqs(stream, students).facts() });
+    const begun = (await this.resolve.students.findBegun()).filter((it) =>
+      it.belongsToStream(streamId),
+    );
+    return ok({
+      students: new StreamMembersDqs(stream, students).facts(),
+      begun,
+    });
   }
 
   /**

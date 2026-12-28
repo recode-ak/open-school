@@ -11,8 +11,9 @@
 ## Связи
 
 - → Вызывает UC: [Снимок контента модуля](../course/getModuleSnapshot.md)
+- → Проверяет правило: [Записи студентов сохранены](stream.md#noBegunStudents)
 - → Публикует: [Контент потока обновлён](events.md#stream/contentSynced)
-- → Отказывает ошибкой: [Модуль не найден](../course/errors.md#module/MODULE_NOT_FOUND), [Контент потока нельзя обновить: поток завершён или в архиве.](errors.md#stream/STREAM_CONTENT_NOT_SYNCABLE), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Список затронутых студентов изменился или не подтверждён. Проверь предпросмотр ещё раз.](errors.md#stream/STREAM_SYNC_NEEDS_CONFIRMATION), [Нельзя обновить контент: новая версия удаляет шаг, на котором стоят студенты.](errors.md#stream/STREAM_SYNC_REMOVES_CURRENT_STEP)
+- → Отказывает ошибкой: [Модуль не найден](../course/errors.md#module/MODULE_NOT_FOUND), [Контент потока нельзя обновить: поток завершён или в архиве.](errors.md#stream/STREAM_CONTENT_NOT_SYNCABLE), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Записи студентов ещё сохраняются — попробуй через минуту](errors.md#stream/STREAM_STUDENTS_BEGUN), [Список затронутых студентов изменился или не подтверждён. Проверь предпросмотр ещё раз.](errors.md#stream/STREAM_SYNC_NEEDS_CONFIRMATION), [Нельзя обновить контент: новая версия удаляет шаг, на котором стоят студенты.](errors.md#stream/STREAM_SYNC_REMOVES_CURRENT_STEP)
 - → Работает с агрегатом: [Поток](stream.md)
 
 ## Свойства

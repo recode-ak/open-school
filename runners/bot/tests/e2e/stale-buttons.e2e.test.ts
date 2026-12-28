@@ -5,6 +5,10 @@ import {
   MemberModuleDef,
   SetDirectChannelUcDef,
 } from '@o-scl/domain/member/contract';
+import {
+  ListOwnStudentsUcDef,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type { SchoolWorld } from '../helpers/open-school-world.types';
@@ -99,6 +103,15 @@ describe('старая кнопка в личном чате: «Кнопка у�
       ),
     );
     const old = await plant(OLD_CODE);
+    // Первое чтение студентов заносит примеры участия и пишет их файл
+    expectOk(
+      await world.core.app.apiApp.dispatch(
+        StreamModuleDef,
+        ListOwnStudentsUcDef.command({}),
+        await world.core.app.userByTelegramId(ANDREY_TG),
+        testTrace(),
+      ),
+    );
     const domain = await domainFiles(world.core.app.fixtures.dbDir);
 
     await world.receive(
