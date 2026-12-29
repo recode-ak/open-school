@@ -89,9 +89,9 @@ export class SyncStreamReportsJob extends JobFromDef<
   /** Вчерашний день потоков, где могли заниматься. */
   private async yesterday(days: ReportDays): Promise<Write[]> {
     const studied = new StudiedStreams(this.resolve.streams);
-    return (await studied.since(days.since)).map((stream) => ({
+    return (await studied.since(days.last.span.from)).map((stream) => ({
       streamId: stream.uuid,
-      day: days.yesterday,
+      day: days.last.day,
       retry: false,
     }));
   }

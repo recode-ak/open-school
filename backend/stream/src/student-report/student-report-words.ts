@@ -1,45 +1,57 @@
 import {
   type DaySpan,
-  ProgramDayText,
+  ProgramText,
   ProjectDayText,
-  type StudentDayDqs,
+  ProjectWeekText,
+  type ReportPeriod,
   type StudentReportAr,
+  type StudentWorkDqs,
 } from '@o-scl/domain/stream';
 import type { ReportWords } from './student-report.types';
 
 /**
- * Что сказать в записи о дне: у цели учебного проекта — уроки, у цели студента
- * — место в программе и минуты. Считает заново на конец того дня, поэтому
- * повтор через неделю говорит то же, что первая попытка.
+ * Что сказать в записи: у цели учебного проекта — уроки, у цели студента —
+ * место в программе и, о дне, минуты. Считает заново на конец того дня или
+ * недели, поэтому повтор говорит то же, что первая попытка.
  *
  * @see ./job/sync-student-reports.job.test.ts
  */
 export class StudentReportWords {
   constructor(
-    private readonly day: StudentDayDqs,
+    private readonly studied: StudentWorkDqs,
     private readonly span: DaySpan,
   ) {}
 
-  /** Шагов того дня не нашлось — `undefined`: говорить не о чем. */
+  /** Шагов на этом отрезке не нашлось — `undefined`: говорить не о чем. */
   of(record: StudentReportAr): ReportWords | undefined {
-    return record.kind() === 'studentDay'
-      ? this.program()
-      : this.project(record.view().projectId);
+    const period = record.period();
+    if (period === undefined) return undefined;
+    const { projectId } = record.view();
+    return projectId === undefined
+      ? this.program(period)
+      : this.project(projectId, period);
   }
 
   /** Минуты — только здесь: в обеих записях читатель сложил бы их вдвое. */
-  private program(): ReportWords | undefined {
-    const program = this.day.program(this.span);
+  private program(period: ReportPeriod): ReportWords | undefined {
+    const program = this.studied.program(this.span);
     if (program === undefined) return undefined;
-    const { minutes } = program;
-    const text = new ProgramDayText(program).text();
+    // У недели минут нет: polis их не принимает
+    const minutes = period === 'day' ? program.minutes : undefined;
+    const text = new ProgramText(program).text();
     return { text, ...(minutes !== undefined && { minutes }) };
   }
 
-  private project(projectId: string | undefined): ReportWords | undefined {
-    const project = this.day
+  private project(
+    projectId: string,
+    period: ReportPeriod,
+  ): ReportWords | undefined {
+    const work = this.studied
       .projects(this.span)
       .find((it) => it.projectId === projectId);
-    return project && { text: new ProjectDayText(project).text() };
+    if (work === undefined) return undefined;
+    const words =
+      period === 'day' ? new ProjectDayText(work) : new ProjectWeekText(work);
+    return { text: words.text() };
   }
 }

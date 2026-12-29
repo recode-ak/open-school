@@ -61,6 +61,20 @@ describe('WorldClock', () => {
     expect(() => clock.until(0, '09:00')).toThrow('не вперёд');
   });
 
+  test('untilNext — ближайший такой день недели, но не сегодня', () => {
+    const clock = new WorldClock(tmp().file('clock.json'), 'Asia/Oral');
+    for (const weekday of [0, 3, 6] as const) {
+      const before = Date.parse(clock.day());
+      clock.by(clock.untilNext(weekday, '10:00'));
+      const after = new Date(clock.day());
+      expect(after.getUTCDay()).toBe(weekday);
+      expect(clock.text()).toContain(' 10:00');
+      const days = (after.getTime() - before) / (24 * HOUR);
+      expect(days).toBeGreaterThanOrEqual(1);
+      expect(days).toBeLessThanOrEqual(7);
+    }
+  });
+
   test('файл с другими полями не портит', async () => {
     const file = tmp().file('world.json');
     writeFileSync(file, '{"name":"мир"}');

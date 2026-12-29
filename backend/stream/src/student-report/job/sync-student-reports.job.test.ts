@@ -32,7 +32,7 @@ import { SyncStudentReportsJob } from './sync-student-reports.job';
 
 // Записи о днях студентов — в цели учебного проекта и в цели студента: в какую
 // цель, когда ждём, повтор, ответы polis, стирание. Слова считают
-// `ProjectDayText` и `ProgramDayText`.
+// `ProjectDayText` и `ProgramText`.
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

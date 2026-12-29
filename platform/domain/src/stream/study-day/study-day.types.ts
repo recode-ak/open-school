@@ -12,6 +12,21 @@ export type DaySpan = {
   readonly to: Timestamp;
 };
 
+/** День или неделя записи в polis: ключ — последний день — и отрезок. */
+export type ReportSpan = { readonly day: string; readonly span: DaySpan };
+
+/** Дни или недели записей о студентах на момент прогона. */
+export type ReportSpans = {
+  /** О чём пора писать; не о чем — `undefined`. */
+  readonly last: ReportSpan | undefined;
+  /** Отрезок записи по её дню; не день — `undefined`. */
+  spanOf(day: string): DaySpan | undefined;
+  /** Начатую запись этого дня повторять уже поздно. */
+  isExpired(day: string): boolean;
+  /** Успеет ли записать о студенте и следующий прогон. */
+  canHoldStudent(span: DaySpan): boolean;
+};
+
 /** Урок или проект программы: название и его шаги. */
 export type ProgramUnit = {
   readonly title: string;

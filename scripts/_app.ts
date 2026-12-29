@@ -18,21 +18,14 @@ import type { OpenSchoolSubject } from '@o-scl/domain/member/contract';
 import {
   type AnyModuleDef,
   type AnyUseCaseDef,
-  type Caller,
   type DomainError,
   type InputOf,
   type OutputOf,
   type Result,
-  SystemCaller,
   UseCaseDef,
   type UserCaller,
 } from 'dmg-core';
-import {
-  type JobReport,
-  ModuleFacades,
-  type RoutableFacade,
-  Trace,
-} from 'dmg-core/app';
+import { type JobReport, Trace } from 'dmg-core/app';
 import type { OpenPolisSource } from 'open-polis/connect';
 
 /** UUID автора-ментора (Нур) — субъект запросов скриптов. */
@@ -111,30 +104,6 @@ export class ScriptApp {
     return new ScriptApp(app, caller);
   }
 
-  /**
-   * Вызов UC от самого приложения, без человека: так в polis пишут участников и
-   * исходы. `name` — какой скрипт это делает.
-   */
-  async runAsApp<M extends AnyModuleDef, D extends M['useCases'][number]>(
-    name: string,
-    moduleDef: M,
-    ucDef: D,
-    input: InputOf<D>,
-  ): Promise<Result<OutputOf<D>, UcRejection>> {
-    const from = { kind: 'app', module: 'scripts', name } as const;
-    return this.dispatch(moduleDef, ucDef, input, new SystemCaller(from));
-  }
-
-  /** Вызов UC от названного лица: так в polis пишут то, что человек сделал сам. */
-  async runFrom<M extends AnyModuleDef, D extends M['useCases'][number]>(
-    caller: Caller,
-    moduleDef: M,
-    ucDef: D,
-    input: InputOf<D>,
-  ): Promise<Result<OutputOf<D>, DomainError>> {
-    return this.dispatch(moduleDef, ucDef, input, caller);
-  }
-
   /** Один прогон задания приложения, как по расписанию. */
   async runJob<M extends AnyModuleDef, D extends M['jobs'][number]>(
     moduleDef: M,
@@ -143,40 +112,16 @@ export class ScriptApp {
     return this.app.apiApp.runJob(moduleDef, jobDef, Trace.forJob(jobDef));
   }
 
-  /** Фасад модуля для классов, что читают соседа через `ModuleFacades`. */
-  facadesOf(moduleDef: AnyModuleDef): ModuleFacades {
-    const facade: RoutableFacade = {
-      serves: (uc) => moduleDef.useCases.some((it) => it === uc),
-      handle: async (uc, input, caller) => {
-        const res = await this.dispatch(moduleDef, uc, input, caller);
-        return res as Awaited<ReturnType<typeof facade.handle<typeof uc>>>;
-      },
-    };
-    return new ModuleFacades([facade]);
-  }
-
   /** Вызов UC модуля через `dispatch`: `Result` с кодом отказа, без исключений. */
   async run<M extends AnyModuleDef, D extends M['useCases'][number]>(
     moduleDef: M,
     ucDef: D,
     input: InputOf<D>,
   ): Promise<Result<OutputOf<D>, UcRejection>> {
-    return this.dispatch(moduleDef, ucDef, input, this.caller);
-  }
-
-  private async dispatch<
-    M extends AnyModuleDef,
-    D extends M['useCases'][number],
-  >(
-    moduleDef: M,
-    ucDef: D,
-    input: InputOf<D>,
-    caller: Caller,
-  ): Promise<Result<OutputOf<D>, DomainError>> {
     const res = await this.app.apiApp.dispatch(
       moduleDef,
       UseCaseDef.commandOf(ucDef as AnyUseCaseDef, input as never),
-      caller,
+      this.caller,
       ScriptApp.trace(),
     );
     return res as Result<OutputOf<D>, DomainError>;

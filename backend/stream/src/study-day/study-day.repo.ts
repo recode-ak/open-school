@@ -7,4 +7,6 @@ export type StudyDayRepo = Repository<StudyDayAr> & {
   findById(uuid: string): Promise<StudyDayAr | undefined>;
   /** Дни, чья запись в polis ждёт: начатая (`pending`) и на стирание. */
   findAwaitingPolis(): Promise<StudyDayAr[]>;
+  /** Понедельники, чья запись о прошедшей неделе начата и ждёт. */
+  findWeeksAwaitingPolis(): Promise<StudyDayAr[]>;
 };

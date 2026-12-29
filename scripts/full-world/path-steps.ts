@@ -1,6 +1,6 @@
 import type { ChatStep } from 'dmg-ui/tg-bot/testing';
 import { STREAM } from './main-path.world';
-import type { DayRecord } from './polis-eyes';
+import type { DayRecord, WeekRecord } from './polis-eyes';
 import type { Stage } from './stage';
 import { WorldProcess } from './world-process';
 
@@ -9,6 +9,17 @@ const POLIS_MS = 15_000;
 const NEWS_MS = 40_000;
 /** Чем кончается имя цели студента в polis (`StudyWords.studentGoal`). */
 const STUDENT_GOAL = ' — учёба';
+
+const DAY_MS = 86_400_000;
+/** Слова недели: проекта потока, цели учебного проекта и цели студента. */
+const STUDY_WEEK = [
+  { text: 'Занимался один человек. Закончен один урок.', isPersonal: false },
+  { text: 'Закончен урок «Урок 1», 3 шага.', isPersonal: true },
+  {
+    text: 'Проект 1 из 1 «Первый проект»: 3 шага, пройден 1 урок из 3.',
+    isPersonal: true,
+  },
+];
 
 /** Кнопки от меню до карточки потока. */
 export const CARD = ['/start', '🏫 Школа', '📚 Потоки', STREAM.title] as const;
@@ -173,6 +184,38 @@ export class PathSteps {
       own !== undefined &&
       /проект 1 из \d+ «/i.test(own.text) &&
       own.minutes === minutes;
+    return isIt || JSON.stringify(records);
+  }
+
+  /**
+   * Недель три, по одной: у потока — о группе, в цели учебного проекта и в цели
+   * студента — о нём. Человек на обоих путях закончил урок 1 и начал урок 2 — три
+   * шага.
+   */
+  static isStudyWeek(
+    records: readonly WeekRecord[],
+    personId: string,
+    sunday: string,
+  ): string | true {
+    const inGoal = (isStudent: boolean) => (it: WeekRecord) =>
+      it.goal !== undefined && it.goal.endsWith(STUDENT_GOAL) === isStudent;
+    const places = [
+      records.filter((it) => it.goal === undefined),
+      records.filter(inGoal(false)),
+      records.filter(inGoal(true)),
+    ];
+    const [monday = ''] = new Date(Date.parse(sunday) - 6 * DAY_MS)
+      .toISOString()
+      .split('T');
+    const isIt = places.every(([one, ...rest], i) => {
+      const { text, isPersonal } = STUDY_WEEK[i] ?? {};
+      return (
+        rest.length === 0 &&
+        one?.text === text &&
+        one?.personId === (isPersonal ? personId : undefined) &&
+        one?.span === `${monday}–${sunday}`
+      );
+    });
     return isIt || JSON.stringify(records);
   }
 

@@ -225,10 +225,12 @@ export type {
 } from './student-group.types';
 export type { StudentPlace } from './student-place.types';
 export { SyncStudentReportsJobDef } from './student-report/job/sync-student-reports.job';
+export { SyncStudentWeeksJobDef } from './student-report/job/sync-student-weeks.job';
 /** Кто: уведомления «Итог дня» (UI) и сборка. Зачем: событие сводки и имя задания. */
 export { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
 export { SendWeekSummariesJobDef } from './study-day/job/send-week-summaries.job';
 export { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
+export { SyncStreamWeeksJobDef } from './study-day/job/sync-stream-weeks.job';
 export { StudyDayEvents } from './study-day/study-day.events';
 /** Кто: данные сводок «Итог дня» (UI) — теми же полями, что в событии. */
 export {

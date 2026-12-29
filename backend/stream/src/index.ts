@@ -18,21 +18,8 @@ export * from './infra';
 export { DerivedPolisIds } from './polis/derived-polis-ids';
 export type { SchoolPolis } from './polis/school-polis.types';
 export { StreamPolisReader } from './polis/stream-polis-reader';
-// Кто: перенос учёбы (`scripts/study-past.ts`). Зачем: разовая команда, в домене ей не место; уборка — D-DEBT-71.
-export { UnknownRefusal } from './polis/unknown-refusal';
 // DMG: модуль stream
 export * from './stream.module';
-export { StudyPast } from './study-past/study-past';
-export type {
-  StudyPastCall,
-  StudyPastCount,
-  StudyPastLinked,
-  StudyPastLinks,
-  StudyPastPlan,
-  StudyPastSource,
-  StudyPastVersion,
-} from './study-past/study-past.types';
-export { StudyPastRecords } from './study-past/study-past-records';
 export { StreamTopicsFake } from './topics/stream-topics.fake';
 export { StreamTopicsSlot } from './topics/stream-topics.slot';
 export type {

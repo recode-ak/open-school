@@ -5,8 +5,8 @@ import { CARD, PathSteps } from './path-steps';
 const STUDY_MINUTES = 25;
 
 /**
- * Путь выпуска: студент вступил → прошёл урок → решил задачу → получил итог дня
- * → ушёл. После каждого шага сверяется и чат, и то, что лежит в polis.
+ * Путь выпуска: студент вступил → прошёл урок → решил задачу → получил итог дня,
+ * а polis — записи о дне и о неделе → ушёл. После каждого шага сверяется и чат, и то, что лежит в polis.
  */
 export class MainPath {
   constructor(private readonly steps: PathSteps) {}
@@ -16,7 +16,7 @@ export class MainPath {
     await steps.part('Путь 1: вступление', () => this.join());
     await steps.part('Путь 1: урок', () => this.lesson());
     await steps.part('Путь 1: задача', () => this.task());
-    await steps.part('Путь 1: итог дня', () => this.day());
+    await steps.part('Путь 1: итог дня и недели', () => this.day());
     await steps.part('Путь 1: уход', () => this.leave());
   }
 
@@ -67,7 +67,7 @@ export class MainPath {
 
   /**
    * Утренний обход на четвёртый день видит три полных дня без учёбы и заводит
-   * дело студенту; решает его занятие.
+   * дело студенту; решает его занятие. День — воскресенье: ночью кончится неделя.
    */
   private async task(): Promise<void> {
     const { steps } = this;
@@ -125,10 +125,21 @@ export class MainPath {
       isOwn,
     );
     await steps.polis(`общая запись о дне потока одна, ${same}`, isCommon);
+    const isWeek = async () =>
+      PathSteps.isStudyWeek(
+        await polis.weeks(STREAM.uuid, STUDENT_ID, day),
+        STUDENT_ID,
+        day,
+      );
+    await steps.polis(
+      'настал понедельник — о прошлой неделе по записи у потока, в цели проекта и в цели студента',
+      isWeek,
+    );
     // Следующий прогон заданий вторых записей не добавил
     await steps.later(15);
     await steps.polis('записей о дне студента всё ещё две', isOwn);
     await steps.polis('общая запись всё ещё одна', isCommon);
+    await steps.polis('недель всё ещё три', isWeek);
   }
 
   private async leave(): Promise<void> {

@@ -1,9 +1,9 @@
-/** Сделанное студентом за день в одном учебном проекте. */
-export type ProjectDay = {
+/** Сделанное студентом за день или неделю в одном учебном проекте. */
+export type ProjectWork = {
   readonly projectId: string;
   /** Своих шагов этого проекта. */
   readonly steps: number;
-  /** Названия уроков со своими шагами дня: закончены, начаты, идут с прежних дней. */
+  /** Названия уроков со своими шагами отрезка: закончены, начаты, идут с прежнего. */
   readonly lessons: Readonly<
     Record<'finished' | 'started' | 'going', readonly string[]>
   >;
@@ -16,7 +16,7 @@ export type ProgramProject = {
   /** Номер по порядку программы, с единицы. */
   readonly number: number;
   readonly title: string;
-  /** Уроки проекта, пройденные к концу дня. */
+  /** Уроки проекта, пройденные к концу отрезка. */
   readonly lessons: LessonsPassed;
 };
 
@@ -26,24 +26,31 @@ export type LessonsPassed = {
   readonly total: number;
 };
 
-/** Сделанное студентом за день во всей программе и его место на конец дня. */
-export type ProgramDay = {
+/** Сделанное студентом за день или неделю во всей программе и его место на конец. */
+export type ProgramWork = {
   /** Проектов в программе. */
   readonly projects: number;
-  /** Своих шагов за день. */
+  /** Своих шагов за отрезок. */
   readonly steps: number;
-  /** Проекты с шагами дня: закончены, начаты, идут с прежних дней. */
+  /** Проекты с шагами отрезка: закончены, начаты, идут с прежнего. */
   readonly touched: Readonly<
     Record<'finished' | 'started' | 'going', readonly ProgramProject[]>
   >;
-  /** Программа пройдена к концу дня. */
+  /** Программа пройдена к концу отрезка. */
   readonly isDone: boolean;
-  /** Минуты студента за день, во всех проектах. Нет — меньше одной. */
+  /** Минуты студента за отрезок, во всех проектах. Нет — меньше одной. */
   readonly minutes?: number;
 };
 
-/** Куда запись: день в цели учебного проекта или день в цели студента. */
-export type StudentReportKind = 'projectDay' | 'studentDay';
+/** Куда запись и о чём: день или неделя — в цели учебного проекта или студента. */
+export type StudentReportKind =
+  | 'projectDay'
+  | 'studentDay'
+  | 'projectWeek'
+  | 'studentWeek';
+
+/** За какой срок запись. */
+export type ReportPeriod = 'day' | 'week';
 
 /** О чём запись: id выводит прикладной слой — он же id записи в polis. */
 export type CreateStudentReport = {
@@ -51,8 +58,12 @@ export type CreateStudentReport = {
   readonly studentId: string;
   readonly streamId: string;
   readonly goalId: string;
+  /** День записи, у недели — последний. */
   readonly day: string;
 } & (
-  | { readonly kind: 'projectDay'; readonly projectId: string }
-  | { readonly kind: 'studentDay' }
+  | {
+      readonly kind: 'projectDay' | 'projectWeek';
+      readonly projectId: string;
+    }
+  | { readonly kind: 'studentDay' | 'studentWeek' }
 );

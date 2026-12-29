@@ -17,7 +17,7 @@ const at = (minutes: number) =>
 
 describe('ReportDays', () => {
   it('вчера — весь прошлый день школы', () => {
-    expect(at(5).yesterday).toBe('2026-12-29');
+    expect(at(5).last).toEqual({ day: '2026-12-29', span: SPAN });
     expect(at(5).spanOf('2026-12-29')).toEqual(SPAN);
   });
 

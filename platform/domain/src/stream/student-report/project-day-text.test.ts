@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { ProjectDayText } from './project-day-text';
-import type { ProjectDay } from './student-report.types';
+import type { ProjectWork } from './student-report.types';
 
 // Слова записи о дне студента в цели учебного проекта: только сделанное, без
 // имени и оценок, форма безличная.
 
 const textOf = (
   steps: number,
-  lessons: Partial<ProjectDay['lessons']>,
+  lessons: Partial<ProjectWork['lessons']>,
   isDone = false,
 ) =>
   new ProjectDayText({

@@ -83,8 +83,9 @@ export class FullWorldCommand {
         world: MAIN_PATH_WORLD,
         staff: { mentors: U7_SCHOOL_STATIC.mentors, organizers: [] },
         bot: { mode: 'production', env: STAND_IN_ENV, isOnline: false },
-        // Завтра: настоящий час прогона на путь не влияет
-        start: { days: 1, time: '10:00' },
+        // Среда: на четвёртый день путь учится в воскресенье, и в ночь на
+        // понедельник видны записи и о дне, и о неделе
+        start: { weekday: 3, time: '10:00' },
       },
       async (stage) => {
         await this.sabotage(stage, line.option('break'));
@@ -182,7 +183,7 @@ export class FullWorldCommand {
     const { catalog } = pkg;
     const polis = ServiceSource.of(catalog, 'open-polis', line.option('polis'));
     const users = ServiceSource.of(catalog, 'open-users', line.option('users'));
-    this.versions = `polis ${polis.tag}, users ${users.tag}`;
+    this.versions = `polis ${polis.rev}, users ${users.rev}`;
     this.say(this.versions);
     return { polis: await source.dir(polis), users: await source.dir(users) };
   }

@@ -6,7 +6,7 @@ import {
   REPORT_INTERVAL_MINUTES,
   REPORT_RETRY_DAYS,
 } from './study-day.const';
-import type { DaySpan } from './study-day.types';
+import type { DaySpan, ReportSpan, ReportSpans } from './study-day.types';
 
 /**
  * Дни записей в polis на момент прогона: о каком дне пишем, до каких пор
@@ -15,17 +15,19 @@ import type { DaySpan } from './study-day.types';
  *
  * @see ./report-days.test.ts
  */
-export class ReportDays {
-  /** Начало вчерашнего дня. */
-  readonly since: Timestamp;
-  readonly yesterday: string;
+export class ReportDays implements ReportSpans {
+  /** Вчерашний день. */
+  readonly last: ReportSpan;
 
   constructor(
     private readonly school: SchoolDay,
     private readonly now: Timestamp,
   ) {
-    this.since = school.startOfDayAfter(now, -1);
-    this.yesterday = school.dayOf(this.since);
+    const span = {
+      from: school.startOfDayAfter(now, -1),
+      to: school.startOfDayAfter(now, 0),
+    };
+    this.last = { day: school.dayOf(span.from), span };
   }
 
   /** Отрезок дня; не день — `undefined`. */

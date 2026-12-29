@@ -6,13 +6,15 @@ const REQUEST = 'stream.enrollmentRequest';
 const NEWS = 'Новая задача: Борис просится в поток';
 const DOWN = 'Сервис недоступен';
 const LATE = 'Ответ задерживается';
-const REPORT = 'recordAppReport';
+const DAY_REPORT = 'recordAppReport';
+const WEEK_REPORT = 'recordAppWeek';
 
 /**
  * polis лежит посередине. Лежал до нажатия — человек видит отказ, у школы и в
  * polis всё по-прежнему. Упал, когда вызов уже ушёл, — школа доводит начатое
  * сама, один раз: и когда polis вызова не получил, и когда исполнил, а ответить
- * не успел. Ночью так же: записи о дне polis сделал, а ответы пропали.
+ * не успел. В ночь на понедельник так же: записи о дне и о неделе polis сделал, а
+ * ответы пропали.
  */
 export class PolisOutagePath {
   constructor(private readonly steps: PathSteps) {}
@@ -28,15 +30,17 @@ export class PolisOutagePath {
     await steps.part('Путь 2: урок закрыт, а до polis вызов не дошёл', () =>
       this.lostRequest(),
     );
-    await steps.part('Путь 2: записи о дне сделаны, а ответы пропали', () =>
-      this.lostReports(),
+    await steps.part(
+      'Путь 2: записи о дне и о неделе сделаны, а ответы пропали',
+      () => this.lostReports(),
     );
   }
 
   private async refused(): Promise<void> {
     const { steps } = this;
     const { world } = steps.stage;
-    await steps.clock(1, '10:00');
+    // Воскресенье следующей недели: ночью после него — записи и о ней
+    await steps.clock(6, '10:00');
     await steps.walk({
       who: 'boris',
       path: [...CARD, '📝 Записаться'],
@@ -118,12 +122,12 @@ export class PolisOutagePath {
   }
 
   /**
-   * Задания идут по одному: рвём ответы всех трёх записей — общей, в цели
-   * проекта и в цели студента.
+   * Рвём ответы всех записей о дне и всех о неделе: тех и других по три —
+   * общая, в цели проекта и в цели студента.
    */
   private async lostReports(): Promise<void> {
     const { steps } = this;
-    const { world, gate } = steps.stage;
+    const { world } = steps.stage;
     const day = world.clock.day();
     await steps.later(20);
     await steps.walk({
@@ -131,28 +135,26 @@ export class PolisOutagePath {
       press: '✅ Выполнено',
       expect: 'Тело 2.2',
     });
-    let cuts = 0;
-    const cut = () =>
-      gate.cut(REPORT, 'answer', async () => {
-        world.missAnswer('polis');
-        cuts++;
-        if (cuts < 3) cut();
-      });
-    cut();
+    const lostDays = this.lose(DAY_REPORT);
+    const lostWeeks = this.lose(WEEK_REPORT);
     await steps.clock(1, '00:25');
     const read = async () => ({
       own: await world.polis.personDay(NEWCOMER_ID, day),
       common: await world.polis.streamDay(STREAM.uuid, day),
     });
     const marked = async (status: string) => {
-      const marks = world.reportMarks(day);
+      const marks = [world.reportMarks(day), world.weekMarks(day)];
       return (
-        (marks.length === 3 && marks.every((it) => it === status)) ||
-        `отметки школы: ${marks.join(', ')}`
+        marks.every((it) => it.join() === `${status},${status},${status}`) ||
+        `отметки школы о дне: ${marks[0]}; о неделе: ${marks[1]}`
       );
     };
-    await steps.polis('ответы трёх записей пропали', async () =>
-      cuts === 3 ? marked('pending') : `пропало: ${cuts}`,
+    await steps.polis(
+      'ответы трёх записей о дне и трёх о неделе пропали',
+      () =>
+        lostDays() === 3 && lostWeeks() === 3
+          ? marked('pending')
+          : Promise.resolve(`пропало: ${lostDays()} и ${lostWeeks()}`),
     );
     const before = await read();
     const minutes = before.common[0]?.minutes ?? 0;
@@ -172,6 +174,27 @@ export class PolisOutagePath {
           : isOwn;
       },
     );
+    await steps.polis('недель тоже по одной в трёх местах', async () =>
+      PathSteps.isStudyWeek(
+        await world.polis.weeks(STREAM.uuid, NEWCOMER_ID, day),
+        NEWCOMER_ID,
+        day,
+      ),
+    );
+  }
+
+  /** Теряет ответы трёх следующих вызовов; возвращает вопрос «сколько пропало». */
+  private lose(operation: string): () => number {
+    const { world, gate } = this.steps.stage;
+    let lost = 0;
+    const cut = () =>
+      gate.cut(operation, 'answer', async () => {
+        world.missAnswer('polis');
+        lost++;
+        if (lost < 3) cut();
+      });
+    cut();
+    return () => lost;
   }
 
   /** Записи о потоке с двух сторон: в polis и у школы. */

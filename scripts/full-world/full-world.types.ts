@@ -2,11 +2,12 @@ import type { WorldDefinition } from '../../runners/bot/tests/worlds';
 import type { Route } from './outbound';
 import type { PolisGate } from './polis-gate';
 
-/** Исходник сервиса на версии: откуда взять. */
+/** Исходник сервиса: тег версии или, пока её не выпустили, коммит. */
 export type SourceSpec = {
   readonly name: string;
   readonly address: string;
-  readonly tag: string;
+  readonly rev: string;
+  readonly isTag: boolean;
 };
 
 /** Сервисы мира, которые можно остановить и поднять посреди прогона. */
@@ -38,8 +39,11 @@ export type FullWorldSpec = {
   readonly sources: { readonly polis: string; readonly users: string };
   /** Каталог мира: файлы, логи, часы. */
   readonly root: string;
-  /** Школьный день и время, с которых мир начинается; нет — сейчас. */
-  readonly start?: { readonly days: number; readonly time: string };
+  /**
+   * Ближайший день недели (0 — воскресенье) и время школы, с которых мир
+   * начинается: сегодняшний не в счёт; нет — сейчас.
+   */
+  readonly start?: { readonly weekday: number; readonly time: string };
   /** Дверь, через которую бот ходит в polis; нет — прямо. */
   readonly gate?: PolisGate;
   /** Просьба остановиться: процессы гаснут, новые не поднимаются. */

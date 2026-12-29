@@ -18,3 +18,9 @@ export const REPORT_INTERVAL_MINUTES = 10;
 export const REPORT_DEADLINE_HOUR = 5;
 /** Сколько дней повторять начатую и не подтверждённую запись. */
 export const REPORT_RETRY_DAYS = 7;
+/**
+ * Последний день первой недели, о которой пишем: прошлого школа не дописывает.
+ * Нужен, только пока выпуск с неделями может выйти раньше понедельника
+ * 2027-01-04; дальше — убрать (D-DEBT-61).
+ */
+export const FIRST_REPORT_WEEK = '2027-01-03';

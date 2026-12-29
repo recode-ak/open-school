@@ -69,6 +69,12 @@ export class WorldClock {
     return at - this.now();
   }
 
+  /** Сколько до `ЧЧ:ММ` ближайшего такого дня недели, 0 — воскресенье; не сегодня. */
+  untilNext(weekday: number, time: string): number {
+    const today = new Date(this.day()).getUTCDay();
+    return this.until(((weekday - today + 6) % 7) + 1, time);
+  }
+
   private get offset(): number {
     return this.content().clockOffsetMs ?? 0;
   }

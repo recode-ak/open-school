@@ -79,6 +79,8 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listDaySummaries',
       'listSummaryEntries',
       'getReportingMark',
+      'getWeekTime',
+      'listWeeks',
     ]);
     expect(open.size).toBe(55);
   });

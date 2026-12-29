@@ -131,6 +131,7 @@
   - признак и отказ на записях людей прежнего вида, имя перенесённого файла (и его экспорт из сборки), отказы «люди уже в сервисе» и «переезд людей не закончен» — C-DEBT-123; их случаи — в тестах `data-dir-audit`, `data-dir-guard`, `start-refusal`, `_app`, `call-app` и последний тест `open-school-app.member.test.ts`;
   - скрипт переезда со всеми командами — `members`, `copy`, `back` — и тремя тестами — C-DEBT-130; вместе с ним — остатки обрыва в `data/users/` и `data/members/`: черновик копии `users-copy.json.draft` и временные `*.tmp` рядом с собираемыми файлами, в них имена и номера людей;
   - **просьбы стереть запись о дне, оставленные `v0.39.0`** — не от переезда, условие своё: на проде нет `erasing` в `data/streams/study-days.json` и `data/streams/student-reports.json`, и откат на `v0.39.0` больше не нужен. Тогда удалить шаг `erase` в `sync-stream-reports.job.ts` и `sync-student-reports.job.ts` (`backend/stream/src/`), `EraseReportUcDef` в `calls` их описаний, отказ `isMissing` в `report-refusal.ts`, `erasing` в `report-mark.ts`, разделы «просьба стереть из файла v0.39.0» в тестах и строки об этих просьбах в `docs/guides/ops/data.md` и `docs/guides/testing/release-check.md`. Состояние `erased` и поле `askedBy` остаются в `DayReportVo`: стёртые отметки лежат в файлах и не дают записать день снова.
+  - **первая неделя записей в polis** — тоже не от переезда: `FIRST_REPORT_WEEK` в `platform/domain/src/stream/study-day/study-day.const.ts`, её проверка в `report-weeks.ts` и случай в `report-weeks.test.ts`. Нужна, пока выкатка может прийтись раньше понедельника 2027-01-04; недели выкачены и этот понедельник прошёл — удалить;
 - **Документы:** `docs/guides/ops/users-move.md`, `docs/guides/ops/users-move-rollout.md`, `docs/guides/ops/users-move-back.md` и строки о них в `docs/guides/ops/index.md`, `docs/product/processes/release.md` и `docs/guides/ops/verified-copy.md`; строка о `scripts/users-move.ts` в `docs/guides/ops/data.md`; рецепт `*-before-users-move` в `docs/guides/ops/backup.md`; строки о записях прежнего вида и об отложенном прежнем файле и запрет обычной выкатки и отката в `docs/guides/ops/release.md`; абзац о записях прежнего вида в `README.md`; шаги «Ниже `v0.…`» в `docs/guides/testing/release-check.md`.
 - **На сервере** — каждое удаление с отдельным «да» Нурболата:
   - прежний файл людей `users-v0.31.0.json` и отложенное переездом в `data/backup-adhoc/`;
@@ -198,18 +199,13 @@
 - **Триггер:** Нурболат решает судьбу снимков и журнала; для примеров — переделка тестовых миров или фикстур
 - **Критерий снятия:** перечисленных файлов нет; мир без polis наполняется без прежних имён файлов
 
-### D-DEBT-71: уборка после переноса учёбы в polis
-- **Суть:** перенос прошлой учёбы нужен один раз, а скрипт, расчёт, порядок выкатки и файлы с именами людей останутся, пока их не уберут.
-- **Причина:** прошлое пишет только `importGoal`; polis уберёт эту операцию после ответа «сошлось» в agora R-158, и скрипт перестанет собираться.
-- **Код:**
-  - `scripts/study-past.ts`, `scripts/study-past.test.ts`, `scripts/study-past/`; `runJob` в `scripts/_app.ts` и его тест;
-  - `backend/stream/src/study-past/` и его экспорты в `backend/stream/src/index.ts`; `linkStudy` остаётся, пока им пользуется живой код;
-  - `study_lies` и её гейт в `scripts/deploy.sh`, тесты «учёба перенесена» — когда откат на `v0.37.0` уже не понадобится. До того: гейт ищет `study.lesson` в `platform/domain/src/stream`; перенести константу — откажет и обычная выкатка;
-  - `runAsApp` в `scripts/_app.ts` — зовёт только этот перенос; `scripts/plan-file.ts`, `scripts/polis-link.ts`, `runJob` — делят с D-DEBT-73: уходят с последним.
-- **Документы:** лист `docs/guides/ops/study-move.md`, ссылки на него и строка о скрипте в `data.md`; упоминания в D-OS-29; место в C-DEBT-59.
+### D-DEBT-71: уборка после переноса учёбы в polis — гейт отката и файлы
+- **Суть:** учёба перенесена 2026-12-29, скрипт и порядок выкатки убраны; остались гейт, который не пускает откат на `v0.37.0` и ниже, и файлы с именами людей.
+- **Причина:** прежняя версия первой же записью стёрла бы у студентов ссылки на цели, а прошлого заново не записать: операции `importGoal` в polis больше нет.
+- **Код:** `study_lies` и её гейт в `scripts/deploy.sh`, тесты «учёба перенесена» в `scripts/deploy.test.ts`; «На `v0.37.0` и ниже» в `docs/guides/testing/release-check.md`. До того: гейт ищет `study.lesson` в `platform/domain/src/stream`; перенести константу — откажет и обычная выкатка.
 - **Файлы** — удаление с отдельным «да» Нурболата: на сервере `~/study-past.json`, копия кода `~/study-past`, каталог репетиции, снимки `*-before-study*`; на ноутбуке — копии данных, над которыми шла репетиция.
-- **Триггер:** наступил 2026-12-29. polis готовит тег без `importGoal` и операций стадий: уборка — одной работой с подъёмом этого тега, слив в `main`; выкатка отдельно, с «да» Нурболата. Просили polis проверить запуском и клиент `v0.21.0`: на нём `v0.39.0`, наш откат
-- **Критерий снятия:** `git grep -n "study-past"` вне архива работ, журнала выпусков и этой записи — пусто
+- **Триггер:** Нурболат ответил о файлах; для гейта — среди версий, на которые ещё откатываются, `v0.37.0` и старше уже нет
+- **Критерий снятия:** `git grep -n "study_lies"` пусто, файлов из списка нет
 
 ### D-DEBT-65: события, выпавшие на молчание polis, не повторяются
 - **Суть:** студент вышел из группы, пока его действие подтверждает polis или polis лежит, — ментор этого потока о выходе не узнаёт. «Перестал учиться» при лежащем polis откладывается на сутки.
@@ -264,7 +260,7 @@
 - **Суть:** открытые задачи переносят один раз, а скрипт, запрет запуска, гейт отката, порядок выкатки и прежний файл останутся, пока их не уберут.
 - **Причина:** всё это держит откат на `v0.38.0`: та версия ведёт задачи своим файлом.
 - **Код:**
-  - `scripts/tasks-move.ts`, `scripts/tasks-move.test.ts`, `scripts/tasks-move/`; `scripts/plan-file.ts`, `scripts/polis-link.ts` и `runJob` в `scripts/_app.ts` делят с D-DEBT-71: уходят с последним;
+  - `scripts/tasks-move.ts`, `scripts/tasks-move.test.ts`, `scripts/tasks-move/`; `scripts/plan-file.ts`, `runJob` в `scripts/_app.ts` и его тест; `scripts/polis-link.ts` остаётся: им смотрит в polis полный мир;
   - `backend/task/src/tasks-move/` и его экспорт в `backend/task/src/index.ts`;
   - `tasksProblem` в `runners/assembly/src/infra/data-dir-guard.ts` и его случаи в тестах; `OLD_TASKS_FILE`, `TASKS_MOVED_FILE` в `runners/assembly/src/data-layout.ts` и их экспорт, экспорт `TASK_SYNCS` из сборки;
   - `tasks_moved`, её гейт и строка о `v0.38.0` в `scripts/deploy.sh`, случаи «задачи перенесены» в `scripts/deploy.test.ts`. До того имя `moved-to-polis` в `runners` не убирать: гейт ищет его там и отказал бы и обычной выкатке.
@@ -314,9 +310,9 @@
 - **Критерий снятия:** тест: программа пройдена на неделе, в понедельник до 9:00 дополнена — в «Не учились» студента нет; то же для итога дня
 
 ### D-DEBT-80: отметки о записях студентов — в двух файлах ради отката на `v0.40.0`
-- **Суть:** отметки одного агрегата лежат в `streams/student-reports.json` (дни в целях учебных проектов) и `streams/student-goal-reports.json` (в целях студентов). Отметка без `kind` значит «день начала `v0.40.0` или раньше»: запись в цель студента за него не делаем.
+- **Суть:** отметки одного агрегата лежат в `streams/student-reports.json` (дни в целях учебных проектов) и `streams/student-goal-reports.json` (дни в целях студентов и недели в целях обеих ступеней). Отметка без `kind` значит «день начала `v0.40.0` или раньше»: запись в цель студента за него не делаем.
 - **Причина:** `v0.40.0` разбирает прежний файл целиком и на записи без `projectId` падает, а незнакомое поле `kind` стирает.
-- **Код:** `backend/stream/src/infra/student-report.json-repo.ts` и `.types.ts`; `STUDENT_GOAL_REPORTS_FILE` в `runners/assembly/src/data-layout.ts` и `SECOND_FILES` в `runners/assembly/src/infra/data-dir-audit.ts`; `isFromEarlierVersion` в `student-report.ar.ts` и его вызов в `backend/stream/src/student-report/student-day-places.ts`; раздел «день, начатый v0.40.0» в `sync-student-reports.job.test.ts`
-- **Решение:** слить второй файл в первый скриптом по протоколу опасной задачи — или оставить два файла решением, если недели их не усложнят; `kind` сделать обязательным, дописав его прежним отметкам.
+- **Код:** `backend/stream/src/infra/student-report.json-repo.ts` и `.types.ts`; `STUDENT_GOAL_REPORTS_FILE` в `runners/assembly/src/data-layout.ts` и `SECOND_FILES` в `runners/assembly/src/infra/data-dir-audit.ts`; `isFromEarlierVersion` в `student-report.ar.ts` и его вызов в `backend/stream/src/student-report/student-report-places.ts`; раздел «день, начатый v0.40.0» в `sync-student-reports.job.test.ts`
+- **Решение:** слить второй файл в первый скриптом по протоколу опасной задачи — или оставить два файла решением: недели легли во второй без нового кода чтения; `kind` сделать обязательным, дописав его прежним отметкам.
 - **Триггер:** откат на `v0.40.0` больше не нужен
 - **Критерий снятия:** репозиторий читает один файл, отметок без `kind` нет, аудит и посев зелёные

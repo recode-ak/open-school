@@ -6,14 +6,15 @@ import { WEEK_SUMMARY_HOUR, WEEK_SUMMARY_UNTIL_HOUR } from './study-week.const';
 const WEEK_DAYS = 7;
 
 /**
- * Прошедшая неделя, о которой говорят в понедельник с 9:00 до 21:00 по школе, и
- * отрезки её счёта. Они зависят только от понедельника: прогон в 9:00 и догон
- * в 20:00 считают одну неделю.
+ * Прошедшая неделя школы и отрезки её счёта. Они зависят только от
+ * понедельника: прогон в 9:00 и догон в 20:00 считают одну неделю. Сводки
+ * говорят о ней в понедельник с 9:00 до 21:00, записи в polis — с 0:00 и до
+ * следующего понедельника.
  *
  * @see ./study-week.test.ts
  */
 export class StudyWeek {
-  /** День отправки — понедельник после недели, `ГГГГ-ММ-ДД`. */
+  /** Понедельник после недели, `ГГГГ-ММ-ДД`: день сводок и отметок о ней. */
   readonly monday: string;
   readonly firstDay: string;
   readonly lastDay: string;
@@ -26,6 +27,7 @@ export class StudyWeek {
   /** Дни недели перед ней. */
   readonly daysBefore: readonly DaySpan[];
 
+  /** `at` — любой момент понедельника после недели. */
   private constructor(
     private readonly school: SchoolDay,
     at: Timestamp,
@@ -45,17 +47,26 @@ export class StudyWeek {
     this.lastDay = school.lastDayBefore(this.span.to);
   }
 
-  /** Неделя, о которой пора говорить в момент `at`; не пора — `undefined`. */
+  /** Неделя, о которой пора слать сводки в момент `at`; не пора — `undefined`. */
   static at(at: Timestamp, school: SchoolDay): StudyWeek | undefined {
-    const yesterday = school.startOfDayAfter(at, -1);
-    if (school.weekNumber(at) === school.weekNumber(yesterday)) {
-      return undefined;
-    }
-    const day = school.dayOf(at);
-    return at >= school.hourOf(day, WEEK_SUMMARY_HOUR) &&
-      at < school.hourOf(day, WEEK_SUMMARY_UNTIL_HOUR)
-      ? new StudyWeek(school, at)
+    const week = StudyWeek.endedBefore(at, school);
+    return at >= school.hourOf(week.monday, WEEK_SUMMARY_HOUR) &&
+      at < school.hourOf(week.monday, WEEK_SUMMARY_UNTIL_HOUR)
+      ? week
       : undefined;
+  }
+
+  /** Последняя неделя, которая к моменту `at` кончилась. */
+  static endedBefore(at: Timestamp, school: SchoolDay): StudyWeek {
+    return new StudyWeek(school, school.startOfWeek(at));
+  }
+
+  /** Неделя, которая кончилась днём `day`; не день — `undefined`. */
+  static ofLastDay(day: string, school: SchoolDay): StudyWeek | undefined {
+    const sunday = school.startOf(day);
+    return sunday === undefined
+      ? undefined
+      : new StudyWeek(school, school.startOfDayAfter(sunday, 1));
   }
 
   /** День школы, в который попадает момент. */

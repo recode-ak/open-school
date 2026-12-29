@@ -17,7 +17,7 @@ const FOREIGN = { ok: true, value: {} };
  */
 export class PolisGate {
   private target = '';
-  private planned: Cut | undefined;
+  private readonly planned = new Set<Cut>();
   private isForeign = false;
   private readonly server: Bun.Server<undefined>;
 
@@ -41,7 +41,8 @@ export class PolisGate {
 
   /**
    * Обрывает следующий вызов `operation`; `then` — что случилось с polis в этот
-   * миг. Возвращает вопрос «уже оборвано?».
+   * миг. Разные операции ждут своих обрывов разом. Возвращает вопрос «уже
+   * оборвано?».
    */
   cut(
     operation: string,
@@ -49,8 +50,8 @@ export class PolisGate {
     then: () => Promise<void>,
   ): () => boolean {
     const planned = { operation, side, then };
-    this.planned = planned;
-    return () => this.planned !== planned;
+    this.planned.add(planned);
+    return () => !this.planned.has(planned);
   }
 
   /** С этого мига polis отвечает, как чужая сборка. */
@@ -64,10 +65,11 @@ export class PolisGate {
 
   private async pass(req: Request): Promise<Response> {
     const body = await req.text();
-    const cut = this.planned;
-    const isCut = cut !== undefined && PolisGate.asks(body, cut.operation);
-    if (isCut) this.planned = undefined;
-    if (isCut && cut.side === 'request') return this.broken(cut);
+    const cut = [...this.planned].find((it) =>
+      PolisGate.asks(body, it.operation),
+    );
+    if (cut !== undefined) this.planned.delete(cut);
+    if (cut?.side === 'request') return this.broken(cut);
     const { pathname, search } = new URL(req.url);
     let answer: Response;
     try {
@@ -85,7 +87,7 @@ export class PolisGate {
     } catch {
       return PolisGate.silence();
     }
-    if (isCut) return this.broken(cut);
+    if (cut !== undefined) return this.broken(cut);
     return this.isForeign ? Response.json(FOREIGN) : answer;
   }
 

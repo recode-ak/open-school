@@ -53,3 +53,31 @@ test('файл v0.39.0 читается: ждут начатые и ждущие
     rows[4],
   ]);
 });
+
+test('неделя, которая ждёт polis, — отдельно от дня того же понедельника', async () => {
+  using tmp = TempDir.create('study-day-repo-');
+  const path = join(tmp.path, 'study-days.json');
+  const repo = new StudyDayJsonRepo(path);
+  const monday = (n: number) =>
+    expectOk(
+      StudyDayAr.create(
+        {
+          uuid: `a0000000-0000-4000-8000-00000000020${n}`,
+          streamId: STREAM,
+          day: '2027-01-04',
+        },
+        T0,
+      ),
+    );
+  const [week, day] = [monday(1), monday(2)];
+  expectOk(week.beginWeekReport(T0));
+  expectOk(day.beginReport(T0));
+  await repo.save(week);
+  await repo.save(day);
+
+  const weeks = await repo.findWeeksAwaitingPolis();
+  const days = await repo.findAwaitingPolis();
+
+  expect(weeks.map((it) => it.uuid)).toEqual([week.uuid]);
+  expect(days.map((it) => it.uuid)).toEqual([day.uuid]);
+});

@@ -154,6 +154,12 @@ export class SchoolDay {
     return Math.floor((this.dayNumber(at) + EPOCH_DAY_FROM_MONDAY) / WEEK_DAYS);
   }
 
+  /** Начало понедельника недели школы, в которую попадает момент. */
+  startOfWeek(at: Timestamp): Timestamp {
+    const passed = (this.dayNumber(at) + EPOCH_DAY_FROM_MONDAY) % WEEK_DAYS;
+    return this.startOfDayAfter(at, -passed);
+  }
+
   /**
    * Начало дня школы через `days` календарных дней после дня момента:
    * срок жизни темы переводится в готовый момент удаления. День считает

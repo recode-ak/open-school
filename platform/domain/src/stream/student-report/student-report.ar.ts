@@ -15,23 +15,30 @@ import type {
 import { StudentReportState } from './student-report.state';
 import type {
   CreateStudentReport,
+  ReportPeriod,
   StudentReportKind,
 } from './student-report.types';
 
 export const StudentReportArDef = AggregateDef.define({
   name: 'student-report',
-  label: 'Запись о дне студента',
+  label: 'Запись о дне или неделе студента',
   description:
-    'Что с записью школы о дне студента в polis — в цели учебного проекта или в цели студента: ждёт, лежит, просят стереть, стёрта.',
+    'Что с записью школы о дне или неделе студента в polis — в цели учебного проекта или в цели студента: ждёт, лежит, просят стереть, стёрта.',
   state: StudentReportState,
   events: {},
   errors: {},
 });
 
-const KINDS: readonly StudentReportKind[] = ['projectDay', 'studentDay'];
+const PERIODS: Readonly<Record<StudentReportKind, ReportPeriod>> = {
+  projectDay: 'day',
+  studentDay: 'day',
+  projectWeek: 'week',
+  studentWeek: 'week',
+};
+const KINDS = Object.keys(PERIODS) as readonly StudentReportKind[];
 
 /**
- * Агрегат записи о дне студента: рождается, когда школа начинает писать, и
+ * Агрегат записи о дне или неделе студента: рождается, когда школа начинает писать, и
  * помнит, чем это кончилось. Свой, а не поле `StudyDayAr`: версия без него
  * переписала бы дни потоков и потеряла просьбы стереть.
  *
@@ -64,6 +71,12 @@ export class StudentReportAr extends Aggregate<typeof StudentReportArDef> {
   /** Куда запись; `undefined` — род незнаком, запись вела более новая версия. */
   kind(): StudentReportKind | undefined {
     return KINDS.find((it) => it === (this.state.kind ?? 'projectDay'));
+  }
+
+  /** За какой срок запись: дни и недели ведут разные задания. */
+  period(): ReportPeriod | undefined {
+    const kind = this.kind();
+    return kind && PERIODS[kind];
   }
 
   /** Начата `v0.40.0` или раньше: с ней могли уйти минуты дня. */

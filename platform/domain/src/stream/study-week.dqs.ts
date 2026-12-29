@@ -42,9 +42,9 @@ export class StudyWeekDqs {
 
   constructor(
     private readonly stream: ReadonlyAr<StreamAr>,
-    students: readonly Student[],
+    private readonly everyone: readonly Student[],
   ) {
-    this.days = new StudyDayDqs(stream, students);
+    this.days = new StudyDayDqs(stream, everyone);
   }
 
   /** Ждёт ли polis конец урока хоть одного студента: счёт недели неполон. */
@@ -90,9 +90,21 @@ export class StudyWeekDqs {
     };
   }
 
+  /**
+   * Работа группы за неделю — для записи в polis. Считает и ушедших: сделанное
+   * до ухода группой сделано, и повтор через несколько дней даёт то же, кто бы
+   * с тех пор ни ушёл. День группы считает без ушедших: в день ухода неделя
+   * может быть больше своих дней.
+   */
+  work({ days, span }: StudyWeek): StudentWork[] {
+    const group = new StudyDayDqs(this.stream, this.everyone, 'everyone');
+    const studied = group.studyDays(days);
+    return group.workIn(span).filter((it) => studied.has(it.studentId));
+  }
+
   /** Учившиеся: больше шагов — выше, при равных — дольше. */
   private studied(week: StudyWeek): Studied[] {
-    const days = this.studyDays(week.days);
+    const days = this.days.studyDays(week.days);
     const byId = new Map(this.days.students.map((it) => [it.uuid, it]));
     return this.days.workIn(week.span).flatMap((done): Studied[] => {
       const student = byId.get(done.studentId);
@@ -143,15 +155,6 @@ export class StudyWeekDqs {
     };
   }
 
-  /** Сколько учебных дней у каждого; ни одного — записи нет. */
-  private studyDays(days: readonly DaySpan[]): ReadonlyMap<string, number> {
-    const counts = new Map<string, number>();
-    for (const { studentId } of days.flatMap((day) => this.days.workIn(day))) {
-      counts.set(studentId, (counts.get(studentId) ?? 0) + 1);
-    }
-    return counts;
-  }
-
   /** «Неделей раньше» — по тем же людям; сравнить не с чем — нет поля. */
   private compared(
     students: readonly Student[],
@@ -159,7 +162,7 @@ export class StudyWeekDqs {
   ): Pick<StreamWeekSummary, 'studiedBefore'> {
     if (!students.some((it) => StudyWeekDqs.hadTime(it, week.daysBefore)))
       return {};
-    const before = this.studyDays(week.daysBefore);
+    const before = this.days.studyDays(week.daysBefore);
     return {
       studiedBefore: students.filter((it) => before.has(it.uuid)).length,
     };
