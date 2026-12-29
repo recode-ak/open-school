@@ -391,8 +391,8 @@ describe('SyncStudentReportsJob — ответы polis', () => {
     await runAt(NIGHT + 3 * DAY);
 
     expect(reports.inputs.filter((it) => it.day === YESTERDAY)).toMatchObject([
-      { goalId: GOAL, text: TEXT },
-      { goalId: TOP, text: TOP_TEXT, minutes: 40 },
+      { goalId: GOAL, personId: USER, text: TEXT },
+      { goalId: TOP, personId: USER, text: TOP_TEXT, minutes: 40 },
     ]);
   });
 
