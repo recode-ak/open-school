@@ -4,7 +4,7 @@
 
 **Серия:** `D-DEBT-<n>`
 
-**Последний выданный ID:** D-DEBT-72
+**Последний выданный ID:** D-DEBT-73
 
 ---
 
@@ -210,7 +210,7 @@
   - `scripts/study-past.ts`, `scripts/study-past.test.ts`, `scripts/study-past/`; `runJob` в `scripts/_app.ts` и его тест;
   - `backend/stream/src/study-past/` и его экспорты в `backend/stream/src/index.ts`; `linkStudy` остаётся, пока им пользуется живой код;
   - `study_lies` и её гейт в `scripts/deploy.sh`, тот же отказ в `scripts/streams-switch/back.ts`, тесты «учёба перенесена» — когда откат на `v0.37.0` уже не понадобится. До того: гейт ищет `study.lesson` в `platform/domain/src/stream`; перенести константу — откажет и обычная выкатка;
-  - `scripts/script-io.types.ts`, `scripts/terminal-io.ts` и `runAsApp` делят с D-DEBT-64: уходят с последним.
+  - `scripts/script-io.types.ts`, `scripts/terminal-io.ts` и `runAsApp` делят с D-DEBT-64, `scripts/plan-file.ts`, `scripts/polis-link.ts`, `runJob` — с D-DEBT-73: уходят с последним.
 - **Документы:** лист `docs/guides/ops/study-move.md`, ссылки на него и строка о скрипте в `data.md`; упоминания в D-OS-29; место в C-DEBT-59.
 - **Файлы** — удаление с отдельным «да» Нурболата: на сервере `~/study-past.json`, копия кода `~/study-past`, каталог репетиции, снимки `*-before-study*`; на ноутбуке — копии данных, над которыми шла репетиция.
 - **Триггер:** учёба перенесена на проде, в R-158 ответ «сошлось»
@@ -248,6 +248,18 @@
 - **Решение:** `PROJECT_CLOSED` на `addGoal` и `openAppTask` отмечает цель закрытой в ссылках записи. Заводить ли вместо неё новую — решить тогда же: закрыли, возможно, намеренно.
 - **Триггер:** в журнале появилась ошибка «polis не принял учёбу: … — PROJECT_CLOSED»
 - **Критерий снятия:** после закрытия цели руками второй конец урока ошибки не пишет — тестом `student-study.test.ts`
+
+### D-DEBT-73: уборка после переноса задач в polis
+- **Суть:** открытые задачи переносят один раз, а скрипт, запрет запуска, гейт отката, порядок выкатки и прежний файл останутся, пока их не уберут.
+- **Причина:** всё это держит откат на `v0.38.0`: та версия ведёт задачи своим файлом.
+- **Код:**
+  - `scripts/tasks-move.ts`, `scripts/tasks-move.test.ts`, `scripts/tasks-move/`; `scripts/plan-file.ts`, `scripts/polis-link.ts` и `runJob` в `scripts/_app.ts` делят с D-DEBT-71: уходят с последним;
+  - `tasksProblem` в `runners/assembly/src/infra/data-dir-guard.ts` и его случаи в тестах; `OLD_TASKS_FILE`, `TASKS_MOVED_FILE` в `runners/assembly/src/data-layout.ts` и их экспорт, экспорт `TASK_SYNCS` из сборки;
+  - `tasks_moved`, её гейт и строка о `v0.38.0` в `scripts/deploy.sh`, случаи «задачи перенесены» в `scripts/deploy.test.ts`. До того имя `moved-to-polis` в `runners` не убирать: гейт ищет его там и отказал бы и обычной выкатке.
+- **Документы:** лист `docs/guides/ops/tasks-move.md` и ссылки на него; строка о `tasks.json` в `data.md`; «перенос задач не закончен» в `release.md`; «На `v0.38.0`» в `release-check.md`; место в C-DEBT-59.
+- **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/task/tasks.json`, `data/task/moved-to-polis.json`, `~/tasks-move.json`, копия кода `~/tasks-move`, каталог репетиции, снимки `*-before-tasks*`.
+- **Триггер:** задачи живут в polis на проде, и откат на `v0.38.0` больше не нужен
+- **Критерий снятия:** `git grep -nE "tasks-move|moved-to-polis"` вне архива работ, журнала выпусков и этой записи — пусто
 
 ### D-DEBT-72: файл отметок задач только растёт и читается целиком
 - **Суть:** отметка «прочитано» и «напомнили» остаётся в `data/task/marks.json` и после закрытия дела, а каждое чтение и каждая запись проходят весь файл.
