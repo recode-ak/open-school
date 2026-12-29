@@ -72,9 +72,7 @@ describe('E2E: сервис людей молчит', () => {
     await mentor.press('🛠️ Менторинг');
     await mentor.press('✍️ Написать отзывы');
 
-    expect(mentor.last().text).toContain(
-      'Учёба подопечного закончилась',
-    );
+    expect(mentor.last().text).toContain('Учёба подопечного закончилась');
     expect(mentor.last().text).not.toContain(UNAVAILABLE);
 
     await mentor.press('✅ 1. Отзыв: студент');
