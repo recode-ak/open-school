@@ -7,11 +7,11 @@ import type { DomainError, InputOf, OutputOf, Result } from 'dmg-core';
 import type { PlanAddress } from '../plan-file';
 import type { ScriptIo } from '../script-io.types';
 
-export type TasksMoveMode = 'plan' | 'write' | 'check' | 'back';
+export type TasksMoveMode = 'count' | 'plan' | 'write' | 'check' | 'back';
 
 export type TasksMoveArgs = PlanAddress & {
   readonly mode: TasksMoveMode;
-  /** Файл сверок: пишет его только `plan`; `back` он не нужен. */
+  /** Файл сверок: пишет его только `plan`; `count` и `back` он не нужен. */
   readonly file: string;
   readonly write: boolean;
 };

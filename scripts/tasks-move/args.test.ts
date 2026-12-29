@@ -24,6 +24,14 @@ describe('TasksMoveCallLine', () => {
     expect(parsed(`back ${at} --file f.json`)).toBeUndefined();
   });
 
+  it('счёт только читает: ни файла, ни записи', () => {
+    expect(parsed(`count ${at}`)).toMatchObject({
+      ...{ mode: 'count', file: '', write: false },
+    });
+    expect(parsed(`count ${at} --file f.json`)).toBeUndefined();
+    expect(parsed(`count ${at} --write`)).toBeUndefined();
+  });
+
   it.each([
     ['шага нет', at],
     ['шаг незнаком', `sync ${at} --file f`],

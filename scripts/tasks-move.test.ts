@@ -4,10 +4,11 @@ import { GroupParticipantId } from '@o-scl/be-stream';
 import {
   type AppTaskSync,
   ListAppTasksUcDef,
+  OpenAppTaskUcDef,
   SCHOOL_APP,
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
-import { STREAM_TASK_KINDS } from '@o-scl/domain/stream/contract';
+import { STREAM_TASK_KINDS, STUDY_LESSON } from '@o-scl/domain/stream/contract';
 import { expectOk, testUuid, useTempDir } from 'dmg-core/testing';
 import { company } from 'open-polis/connect';
 import {
@@ -96,7 +97,8 @@ const run = async (
   const { write = false, answer = 'да', school = SCHOOL } = options;
   const { io, out, err, asked } = memoryIo([answer]);
   const args = [mode, '--polis', polis.source.url, '--school', school];
-  if (mode !== 'back') args.push('--file', dir().file('plan.json'));
+  const isFiled = mode !== 'back' && mode !== 'count';
+  if (isFiled) args.push('--file', dir().file('plan.json'));
   if (write) args.push('--write');
   const live = TasksMoveRun.terminalPorts();
   const tasks: TasksMovePorts['tasks'] = (url) => (uc, input) => {
@@ -131,6 +133,28 @@ const isReady = async () => {
 const isSync = ({ uc }: PolisCall) => uc === SyncAppTasksUcDef.name;
 
 describe('tasks-move', () => {
+  it('счёт: открытые задачи по видам с уроками — до переноса и после, без записи', async () => {
+    const lesson = {
+      ...{ kind: STUDY_LESSON, key: 'урок', text: 'Урок', since: ASKED_AT },
+      ...{ polisId: SCHOOL, personIds: [APPLICANT], refs: {} },
+    };
+    const none = await run('count');
+    expect(none).toMatchObject({ code: 0, err: '', asked: [] });
+    expect(none.out).toContain(`  ${STUDY_LESSON}: 0`);
+    const call = TasksMoveRun.terminalPorts().tasks(polis.source.url);
+    expectOk(await call(OpenAppTaskUcDef, lesson));
+
+    const before = await run('count');
+    expect(before.out).toEndWith(`: 1\n  ${STUDY_LESSON}: 1`);
+    await move();
+    const kept = await inPolis();
+    const after = await run('count');
+
+    expect(after).toMatchObject({ code: 0, err: '', asked: [] });
+    expect(after.out).toEndWith(`: 2\n  ${KIND}: 1\n  ${STUDY_LESSON}: 1`);
+    expect(await inPolis()).toEqual(kept);
+  });
+
   it('план: списки — в файл, polis и записи школы прежние', async () => {
     const planned = await run('plan');
 
@@ -145,6 +169,58 @@ describe('tasks-move', () => {
     expect(await read('task/tasks.json')).toEqual([OLD, GONE]);
     expect(await has('task/marks.json')).toBeFalse();
     expect((await run('plan')).err).toContain('Файл уже есть');
+  });
+
+  describe('бот остановлен посреди действия', () => {
+    const STUDENT = testUuid('student:начато');
+    const begun = { action: 'drop', at: ASKED_AT, calledAt: ASKED_AT };
+    const FILE = 'streams/student-records.json';
+    const begin = () =>
+      put(FILE, [{ uuid: STUDENT, streamId: testUuid('поток'), begun }]);
+
+    it('плана нет: названы запись и что делать', async () => {
+      await begin();
+
+      const planned = await run('plan');
+
+      expect(planned.code).toBe(1);
+      expect(planned.err).toContain(`запись ${STUDENT} потока`);
+      expect(planned.err).toContain('Запусти бота прежней версии');
+      expect(await has('plan.json')).toBeFalse();
+      await put(FILE, []);
+      expect(await run('plan')).toMatchObject({ code: 0, err: '' });
+    });
+
+    it('началось после плана — отметки о переносе нет', async () => {
+      await run('plan');
+      await write();
+      await begin();
+
+      const checked = await check();
+
+      expect(checked.code).toBe(1);
+      expect(checked.err).toContain(`запись ${STUDENT} потока`);
+      expect(checked.err).toContain('back --write');
+      expect(checked.asked).toEqual([]);
+      expect(await has('task/marks.json')).toBeFalse();
+      expect(await has('task/moved-to-polis.json')).toBeFalse();
+    });
+  });
+
+  it('первая сверка что-то изменит — отметки нет, задачи названы', async () => {
+    await run('plan');
+    await write();
+    await askJoin(APPLICANT, LATER);
+
+    const checked = await check();
+
+    expect(checked).toMatchObject({ code: 1, asked: [] });
+    const later = GroupParticipantId.of('u7-school', LATER);
+    expect(checked.err).toContain('Первая сверка бота изменит задач (1)');
+    expect(checked.err).toContain(`${KIND} ${later}: в polis нет`);
+    expect(checked.err).toContain('back --write');
+    expect(await has('task/marks.json')).toBeFalse();
+    expect(await has('task/moved-to-polis.json')).toBeFalse();
   });
 
   it('polis молчит — плана нет', async () => {

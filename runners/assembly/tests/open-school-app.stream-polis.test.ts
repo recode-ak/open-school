@@ -41,6 +41,7 @@ import {
   SCHOOL_APP,
   StartGoalUcDef,
   StopProjectUcDef,
+  SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import {
   ActivateStreamUcDef,
@@ -87,7 +88,7 @@ import {
   SystemCaller,
   UserCaller,
 } from 'dmg-core';
-import { InProcEventBus, Trace } from 'dmg-core/app';
+import { InProcEventBus, MemoryFeed, Trace } from 'dmg-core/app';
 import {
   expectErr,
   expectOk,
@@ -96,8 +97,11 @@ import {
   testTrace,
   testUuid,
 } from 'dmg-core/testing';
-import { company } from 'open-polis/connect';
+import { company, polisEvents } from 'open-polis/connect';
+import { OpenSchoolApp, TASK_SYNCS, TEST_SCHOOL, usersSource } from '../src';
+import { JOB_RUNS_FILE, POLIS_FEED_FILE } from '../src/data-layout';
 import { STREAM_RECORDS_FILE, TestOpenSchoolApp } from '../src/testing';
+import { SilentLogger } from '../src/testing/silent-logger';
 import { HoldingBus } from './holding-bus';
 import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 
@@ -812,6 +816,83 @@ const expectPassed = async () => {
     KEPT.launchedAt,
   ]);
 };
+
+/** Открытые уроки в polis как есть: своя задача у каждого студента. */
+const openLessons = async () =>
+  expectOk(
+    await askByApp(
+      ListAppTasksUcDef.command({ app: SCHOOL_APP, kind: STUDY_LESSON }),
+    ),
+  );
+
+/**
+ * Новая версия над тем же каталогом впервые читает шину: закладки нет — идёт
+ * сверка всех дел, а все задания просрочены. Ответ — когда прошли и те и другие.
+ */
+const firstRun = async (): Promise<readonly string[]> => {
+  const lastRuns = join(tmp.path, JOB_RUNS_FILE);
+  const names = world.app.modules.flatMap((it) => it.jobs.map((j) => j.name));
+  const old = now - 60 * DAY;
+  const before = Object.fromEntries(names.map((name) => [name, old]));
+  await mkdir(dirname(lastRuns), { recursive: true });
+  await Bun.write(lastRuns, JSON.stringify({ version: 1, lastRuns: before }));
+  const app = new OpenSchoolApp(
+    {
+      ...{ mode: 'test', dbDir: tmp.path, openPolis: polis.source },
+      users: usersSource(tmp.path, undefined),
+      feed: new MemoryFeed({ clock: () => now, alive: [polisEvents.name] }),
+      communityGroup: TEST_SCHOOL.communityGroup,
+      studentGroup: TEST_SCHOOL.studentGroup,
+    },
+    {
+      ...{ logger: new SilentLogger(), clock: () => now, jobStartDelayMs: 0 },
+      school: {
+        ...{ mentors: [MENTOR], organizers: [] },
+        polis: { id: PARENT, namePrefix: 'u7-school' },
+      },
+    },
+  );
+  app.start();
+  const isDone = async () => {
+    const { lastRuns: runs }: { lastRuns: Record<string, number> } =
+      await Bun.file(lastRuns).json();
+    const isRead = await Bun.file(join(tmp.path, POLIS_FEED_FILE)).exists();
+    return isRead && names.every((name) => runs[name] !== old);
+  };
+  const until = Date.now() + 20_000;
+  while (!(await isDone())) {
+    if (Date.now() > until) throw new Error('первый запуск не дошёл до конца');
+    await Bun.sleep(20);
+  }
+  await app.stop();
+  return names;
+};
+
+describe('OpenSchoolApp: первый запуск с задачами в polis', () => {
+  test('сверка шины и просроченные задания уроков не закрывают и лишних не открывают', async () => {
+    const school = new School();
+    expectOk(await school.create());
+    for (const id of [ANNA, BORIS]) expectOk(await school.enroll(id));
+    expectOk(await school.launch());
+    await world.bus.delivered();
+    const lessons = await openLessons();
+    expect(lessons).toHaveLength(2);
+    now += 3 * HOUR;
+    const sent: string[] = [];
+    polis.fail(({ uc }) => {
+      sent.push(uc);
+      return false;
+    });
+
+    const jobs = await firstRun();
+
+    expect(jobs).toContain(SyncStudyLessonsJobDef.name);
+    // Сверки дел: пять от шины, пять по расписанию — и одна уроков
+    const syncs = sent.filter((uc) => uc === SyncAppTasksUcDef.name);
+    expect(syncs.length).toBeGreaterThan(2 * TASK_SYNCS.length);
+    expect(await openLessons()).toEqual(lessons);
+  });
+});
 
 describe('OpenSchoolApp: поток школы в polis', () => {
   test('учёбу polis записывает от приложения, уход — от студента', async () => {

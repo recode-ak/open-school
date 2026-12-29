@@ -6,13 +6,17 @@
  *   DB_DIR=<каталог> bun run scripts/tasks-move.ts <шаг> --polis <адрес> --school <uuid> [--file <файл>] [--write]
  *
  * Шаги по порядку, каждый можно повторить:
+ *   count          — в любой миг: сколько задач школы открыто в polis, по видам,
+ *                    вместе с уроками; только читает
  *   plan           — собирает сверками школы полный список каждого вида и пишет
  *                    в новый файл; polis и записи школы не меняет
  *   write --write  — тихо сверяет polis со списками из файла, по ответу «да»
- *   check --write  — сверяет polis с файлом; всё совпало — переносит «уже
- *                    напоминали» в `task/marks.json` и ставит отметку о переносе
+ *   check --write  — сверяет polis с файлом; всё совпало и первая сверка бота
+ *                    ничего не изменит — переносит «уже напоминали» в
+ *                    `task/marks.json` и ставит отметку о переносе
  *   back --write   — откат: `task/tasks.json` — как сейчас в polis, отметка снята,
  *                    задачи школы в polis закрыты
+ * `plan` и `check` отказывают, пока у потока или записи есть начатое действие.
  * Без `--write` — отчёт. `--school` — uuid полиса школы.
  *
  * `POLIS_URL` из окружения не берётся (D-OS-27): адрес живого polis называют
@@ -37,11 +41,13 @@ import {
   SCHOOL_APP,
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
+import { STUDY_LESSON } from '@o-scl/domain/stream/contract';
 import { CoreErrors } from 'dmg-core';
 import { JsonFile } from 'dmg-core/app';
 import { PlanFile } from './plan-file';
 import { PolisLink } from './polis-link';
 import { TasksMoveCallLine } from './tasks-move/args';
+import { BegunRecords } from './tasks-move/begun-records';
 import { MOVED_KINDS } from './tasks-move/kinds.const';
 import { OldTasksFile } from './tasks-move/old-tasks';
 import { SchoolWaiting } from './tasks-move/school-waiting';
@@ -59,6 +65,9 @@ import { TerminalIo } from './terminal-io';
 
 /** Ответ оператора, который разрешает запись. */
 const YES = 'да';
+/** Как довести начатое: сделать это может только работающий бот. */
+const FINISH =
+  'Запусти бота прежней версии, подожди 5 минут, останови и начни с plan';
 /** Сколько расхождений показать: дальше видно, что дело не в одной строке. */
 const SHOWN = 20;
 
@@ -68,6 +77,7 @@ export class TasksMoveRun {
   private readonly old: OldTasksFile;
   private readonly marks: RemindedMarks;
   private readonly moved: JsonFile;
+  private readonly begun: BegunRecords;
   private readonly call: CallTasks;
 
   private constructor(
@@ -79,6 +89,7 @@ export class TasksMoveRun {
     this.old = new OldTasksFile(join(dbDir, OLD_TASKS_FILE));
     this.marks = new RemindedMarks(join(dbDir, DATA_FILES['task-mark']));
     this.moved = new JsonFile(join(dbDir, TASKS_MOVED_FILE));
+    this.begun = new BegunRecords(dbDir);
     this.call = ports.tasks(args.polisUrl);
   }
 
@@ -121,6 +132,7 @@ export class TasksMoveRun {
 
   private async step(): Promise<number> {
     const { mode } = this.args;
+    if (mode === 'count') return this.count();
     if (mode === 'back') return this.back();
     if (await this.isMoved()) {
       return this.refuse('Задачи уже перенесены: отметка о переносе стоит');
@@ -133,11 +145,27 @@ export class TasksMoveRun {
     return mode === 'write' ? this.write(file) : this.check(file);
   }
 
+  /** Уроки — всегда, и ноль: их перенос не трогает, по ним и сличают. */
+  private async count(): Promise<number> {
+    const { io } = this.ports;
+    const kinds = (await this.open()).map(({ app }) => app?.kind ?? 'без вида');
+    io.log(`${this.args.polisUrl}: открыто задач школы: ${kinds.length}`);
+    for (const kind of [...new Set([...kinds, STUDY_LESSON])].toSorted()) {
+      io.log(`  ${kind}: ${kinds.filter((it) => it === kind).length}`);
+    }
+    return 0;
+  }
+
   private async plan(): Promise<number> {
     const { io } = this.ports;
     const { polisUrl, schoolPolisId, file } = this.args;
     if (await this.file.exists()) {
       return this.refuse(`Файл уже есть, не перезаписываю: ${file}`);
+    }
+    const begun = await this.begun.lines();
+    if (begun.length > 0) {
+      const what = 'Начатые действия не доведены, файла не будет';
+      return this.refuse(what, begun, FINISH);
     }
     const oldSum = await this.old.sum();
     const waiting = await this.ports.waiting(this.dbDir, this.args);
@@ -195,7 +223,14 @@ export class TasksMoveRun {
 
   private async check({ lists }: TasksMoveFile): Promise<number> {
     const { io, now } = this.ports;
-    const { polisUrl, schoolPolisId, write } = this.args;
+    const { polisUrl, schoolPolisId, write, file } = this.args;
+    const anew = `Файл устарел: back --write, удали ${file}`;
+    const begun = await this.begun.lines();
+    if (begun.length > 0) {
+      const what = 'Начатые действия не доведены, отметки не ставлю';
+      const advice = `${anew}. ${FINISH}`;
+      return this.refuse(what, begun, advice);
+    }
     const seen = await this.seen();
     const wrong = new TasksDiff(lists, seen).lines();
     if (wrong.length > 0) {
@@ -208,8 +243,12 @@ export class TasksMoveRun {
       return this.refuse('Сверки школы не прошли', waiting.problems);
     }
     const first = new TasksDiff(waiting.lists, seen).lines();
-    io.log(`Первая сверка бота изменит задач: ${first.length}`);
-    for (const line of first.slice(0, SHOWN)) io.log(`  ${line}`);
+    // Люди получили бы «Новая задача» о том, чего перенос не назвал
+    if (first.length > 0) {
+      const what = 'Первая сверка бота изменит задач';
+      return this.refuse(what, first, `${anew} и начни с plan`);
+    }
+    io.log('Первая сверка бота изменит задач: 0');
     const left = await this.marks.missing(await this.old.rows(), seen);
     io.log(`«Уже напоминали» перенести: ${left.length}`);
     if (!write) return 0;
@@ -276,11 +315,17 @@ export class TasksMoveRun {
     return Bun.file(this.moved.path).exists();
   }
 
-  /** Открытые дела школы, кроме уроков. Не прочитал — исключение. */
+  /** Открытые дела школы, кроме уроков. */
   private async seen(): Promise<readonly SeenTask[]> {
+    const open = await this.open();
+    return open.filter(({ app }) => app && MOVED_KINDS.includes(app.kind));
+  }
+
+  /** Все открытые дела школы в polis. Не прочитал — исключение. */
+  private async open(): Promise<readonly SeenTask[]> {
     const res = await this.call(ListAppTasksUcDef, { app: SCHOOL_APP });
     if (!res.ok) throw new Error(`Задачи polis: ${res.error.code}`);
-    return res.value.filter(({ app }) => app && MOVED_KINDS.includes(app.kind));
+    return res.value;
   }
 
   private isAgreed(question: string): boolean {
@@ -291,10 +336,15 @@ export class TasksMoveRun {
     return false;
   }
 
-  private refuse(what: string, lines: readonly string[] = []): 1 {
+  private refuse(
+    what: string,
+    lines: readonly string[] = [],
+    advice?: string,
+  ): 1 {
     const { io } = this.ports;
     io.error(lines.length > 0 ? `${what} (${lines.length}):` : `${what}.`);
     for (const line of lines.slice(0, SHOWN)) io.error(`  ${line}`);
+    if (advice !== undefined) io.error(`${advice}.`);
     return 1;
   }
 }
