@@ -203,8 +203,8 @@ describe('OpenSchoolApp: события студента от UoW модуля s
 // Ушёл до старта и записался снова (leave-return Ф3, SC-9, П-4, П-4а) на
 // настоящей сборке: уход в наборе открывает окно отзывов «ушёл» и дела
 // авторов (`createStudentCampaign`); повторная запись — та же запись, событие
-// `enrolled` закрывает окно и отменяет дела (`closeLeftCampaign`), а прочие его потребители (`fulfillWish`,
-// `cancelOutsiderTasks`) отвечают успехом. Ветки реакций — у тестов ER.
+// `enrolled` закрывает окно и отменяет дела (`closeLeftCampaign`), а прочий его потребитель — `fulfillWish` —
+// отвечает успехом. Ветки реакций — у тестов ER.
 describe('OpenSchoolApp: ушёл в наборе и записался снова — окно «ушёл» закрыто, реакции enrolled без ошибок', () => {
   const LEAVER = '44444444-4444-4444-8444-444444444444';
   let tmp: TempDir;
@@ -302,7 +302,6 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
       .filter((r) => r.kind === 'eventReaction');
     expect(reactions.map((r) => `${r.module}/${r.op}`).sort()).toEqual([
       'peer-review/closeLeftCampaign',
-      'stream/cancelOutsiderTasks',
       'task/tellExpiredTask',
       'task/tellExpiredTask',
       'wish/fulfillWish',

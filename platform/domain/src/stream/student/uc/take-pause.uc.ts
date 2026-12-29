@@ -1,5 +1,6 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import { APP_TASK_CALLS } from '../../app-task-calls.const';
 import { StreamErrors } from '../../stream/stream.errors';
 import { PauseTermVo } from '../../study-term';
 import { StudentArDef } from '../student.ar';
@@ -86,4 +87,5 @@ export const TakePauseUcDef = UseCaseDef.define({
     StudentEvents.pauseExtended,
     StudentEvents.pauseReported,
   ],
+  calls: [...APP_TASK_CALLS],
 });

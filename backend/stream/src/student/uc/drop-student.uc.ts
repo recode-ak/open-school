@@ -33,6 +33,13 @@ export class DropStudentUc extends UseCaseFromDef<
     super(DropStudentUcDef, deps, module);
   }
 
+  /** Дела людей меняет и сверка: пока операция не записана, та ждёт. */
+  override handle(input: unknown, caller: Caller<StreamUser>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ studentId, streamId }: Input) {
     const { streams, students } = this.resolve;
     const stream = await streams.findById(streamId);

@@ -2,9 +2,10 @@ import type { WorldDefinition } from './types';
 
 /**
  * Опорная дата мира core-education.
- * Все относительные даты T-... вычисляются от неё.
+ * Все относительные даты T-... вычисляются от неё. Время — девять утра школы:
+ * обход простоя решает на этот миг, и «день N без занятий» в мирах ровный.
  */
-export const CORE_EDUCATION_ANCHOR = new Date('2026-09-23T12:00:00.000Z');
+export const CORE_EDUCATION_ANCHOR = new Date('2026-09-23T04:00:00.000Z');
 
 // Проекты для каталога, уровень 3 (16 проектов по 4 урока)
 const catalogPaginationProjects = Array.from({ length: 16 }, (_, i) => {

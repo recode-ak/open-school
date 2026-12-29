@@ -12,9 +12,6 @@ import {
   DropStudentUcDef,
   EnrollStudentUcDef,
   NoticeStreamStartsJobDef,
-  OpenEnrollmentRequestTaskErDef,
-  OpenOutcomeDueTaskErDef,
-  OpenReturnRequestTaskErDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
   SetNextPreferenceUcDef,
@@ -95,7 +92,6 @@ export const StudentPathProcessDef = ProcessDef.define({
       who: ['student', 'mentor', 'program'],
       operations: [
         EnrollStudentUcDef,
-        OpenEnrollmentRequestTaskErDef,
         ApproveEnrollmentRequestUcDef,
         DeclineEnrollmentRequestUcDef,
         FulfillWishErDef,
@@ -154,11 +150,7 @@ export const StudentPathProcessDef = ProcessDef.define({
       description:
         'Итог ставит ментор: пройден, пройден, но не освоен, или не пройден.',
       who: ['mentor', 'program', 'student'],
-      operations: [
-        OpenOutcomeDueTaskErDef,
-        CompleteStudentUcDef,
-        DropStudentUcDef,
-      ],
+      operations: [CompleteStudentUcDef, DropStudentUcDef],
       next: [
         { when: 'итог поставлен', to: 'next' },
         { when: 'ушёл, не дождавшись итога', to: 'left' },
@@ -191,7 +183,6 @@ export const StudentPathProcessDef = ProcessDef.define({
       who: ['student', 'mentor', 'program'],
       operations: [
         RequestReturnUcDef,
-        OpenReturnRequestTaskErDef,
         ReinstateStudentUcDef,
         DeclineReturnRequestUcDef,
         CompleteStreamUcDef,

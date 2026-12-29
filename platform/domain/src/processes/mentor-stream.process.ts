@@ -13,9 +13,6 @@ import {
   EnrollStudentUcDef,
   NoticeStreamStartsJobDef,
   OpenCompletableTaskErDef,
-  OpenEnrollmentRequestTaskErDef,
-  OpenOutcomeDueTaskErDef,
-  OpenReturnRequestTaskErDef,
   ReinstateStudentUcDef,
   SyncStartDueTaskErDef,
 } from '../stream/contract';
@@ -84,10 +81,8 @@ export const MentorStreamProcessDef = ProcessDef.define({
         'Решает по заявкам в идущий поток и по просьбам вернуться. Кто-то перестал заниматься — помогает вернуться, может увеличить срок без занятий. Кто-то ушёл — 3 дня открыто окно отзывов о нём.',
       who: ['mentor', 'program', 'student'],
       operations: [
-        OpenEnrollmentRequestTaskErDef,
         ApproveEnrollmentRequestUcDef,
         DeclineEnrollmentRequestUcDef,
-        OpenReturnRequestTaskErDef,
         ReinstateStudentUcDef,
         DeclineReturnRequestUcDef,
         EditStreamUcDef,
@@ -110,7 +105,7 @@ export const MentorStreamProcessDef = ProcessDef.define({
       description:
         'Каждому студенту свой: пройден, пройден, но не освоен, или не пройден. Прошёл программу — ментору приходит задача; поставить итог можно и раньше. Рядом 3 дня открыто окно отзывов о студенте.',
       who: ['mentor', 'program'],
-      operations: [OpenOutcomeDueTaskErDef, CompleteStudentUcDef],
+      operations: [CompleteStudentUcDef],
       nested: {
         process: ReviewProcessDef,
         outcomes: { closed: { to: 'outcomes' } },

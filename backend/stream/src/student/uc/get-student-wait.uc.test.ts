@@ -51,6 +51,7 @@ describe('GetStudentWaitUc', () => {
   it('итог — по снимку потока, дни от конца программы', async () => {
     env.seedStudents(
       studentState('active', {
+        enrolledAt: TEST_NOW - 10 * DAY,
         currentStepId: STEP_2,
         steps: [
           done(STEP_1, TEST_NOW - 9 * DAY, TEST_NOW - 8 * DAY),

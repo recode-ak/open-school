@@ -8,7 +8,6 @@ import { ModuleDef } from 'dmg-core';
 import { ReportsModuleDef } from '../reports/contract';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
 import { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
-import { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
 import { GroupParticipantArDef } from './group-participant/group-participant.ar';
 import { NoticeLingeringRequestsJobDef } from './group-participant/job/notice-lingering-requests.job';
 import { SyncOrganizerTasksJobDef } from './group-participant/job/sync-organizer-tasks.job';
@@ -75,15 +74,6 @@ import { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-conten
 import { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 import { StreamNumeratorArDef } from './stream-numerator/stream-numerator.ar';
 import { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
-import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
-import { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
-import { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
-import { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
-import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
-import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
-import { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
-import { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
-import { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 import { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
@@ -241,16 +231,6 @@ export const StreamModuleDef = ModuleDef.define({
   reactions: [
     CreateStreamTopicErDef,
     MarkStreamTopicFinishedErDef,
-    CancelOutsiderTasksErDef,
-    OpenEnrollmentRequestTaskErDef,
-    CloseEnrollmentRequestTaskErDef,
-    OpenReturnRequestTaskErDef,
-    CloseReturnRequestTaskErDef,
-    OpenStudyStalledTaskErDef,
-    OpenStudentIdleTaskErDef,
-    CloseIdleTasksErDef,
-    OpenOutcomeDueTaskErDef,
-    CloseOutcomeDueTaskErDef,
     CloseStartDueTaskErDef,
     SyncStartDueTaskErDef,
     OpenCompletableTaskErDef,

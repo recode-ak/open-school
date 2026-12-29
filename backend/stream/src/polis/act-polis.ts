@@ -1,5 +1,5 @@
 import { GetPolisUcDef, PolisErrors } from '@o-scl/domain/polis/contract';
-import type { StreamPolisPlan } from '@o-scl/domain/stream';
+import type { StreamPolisPlan, StreamPolisStep } from '@o-scl/domain/stream';
 import {
   type AnyErrorDef,
   type CoreError,
@@ -16,7 +16,7 @@ import type { ActPolisPort, BegunRepo, RefusedStep } from './act-polis.types';
 import { StreamPolisSteps } from './stream-polis-steps';
 import type {
   CallPolis,
-  SkippedStudy,
+  SkippedSteps,
   StepsOutcome,
 } from './stream-polis-steps.types';
 import { UnknownRefusal } from './unknown-refusal';
@@ -80,16 +80,27 @@ export class ActPolis<R extends AnyErrorDef> {
   }
 
   /** Действие кончено, и повторять пропущенное некому: скажет только журнал. */
-  private tellSkipped(skipped: readonly SkippedStudy[]): void {
+  private tellSkipped(skipped: readonly SkippedSteps[]): void {
     for (const { steps, error } of skipped) {
       const [first] = steps;
       const code = UnknownRefusal.codeOf(error);
       this.port.deps.app.logger.error(
         this.port.op.ref.name,
-        `polis не принял учёбу: ${first?.name} — ${code}`,
-        { studentId: first?.study?.studentId, error },
+        first?.task
+          ? `polis не принял дело, исправит сверка: ${first.name} — ${code}`
+          : `polis не принял учёбу: ${first?.name} — ${code}`,
+        first?.task
+          ? { ...ActPolis.about(first), error }
+          : { studentId: first?.study?.studentId, error },
       );
     }
+  }
+
+  /** Какое дело не принято: без этого строка журнала ни о чём. */
+  private static about(step: StreamPolisStep) {
+    if (step.name !== 'openAppTask' && step.name !== 'closeAppTask') return {};
+    const { kind, key } = step.input;
+    return { kind, key };
   }
 
   /** Решающий шаг уже записан: шлём только то, что после него. */
@@ -97,7 +108,7 @@ export class ActPolis<R extends AnyErrorDef> {
     { steps, decisive }: StreamPolisPlan,
     begunAt: Timestamp | undefined,
   ): Promise<StepsOutcome> {
-    const after = steps.findIndex(({ name }) => name === decisive) + 1;
+    const after = steps.findIndex(StreamPolisSteps.decisive(decisive)) + 1;
     return this.perform({ steps: steps.slice(after), decisive }, begunAt);
   }
 

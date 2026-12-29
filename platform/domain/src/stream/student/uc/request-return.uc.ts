@@ -1,5 +1,6 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import { APP_TASK_CALLS } from '../../app-task-calls.const';
 import { StreamErrors } from '../../stream/stream.errors';
 import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
@@ -43,4 +44,5 @@ export const RequestReturnUcDef = UseCaseDef.define({
     StudentErrors.RETURN_PENDING,
   ],
   emits: [StudentEvents.returnRequested],
+  calls: [...APP_TASK_CALLS],
 });

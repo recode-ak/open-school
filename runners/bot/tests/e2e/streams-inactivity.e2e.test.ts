@@ -397,14 +397,16 @@ describe('простой: задача «не занимается» у мент
     const until = (await idleOf(world)).keep?.until;
     if (until === undefined) throw new Error('нет срока «Напомнить позже»');
 
-    world.core.setNow(until - DAY);
+    // Срок — начало дня школы, а обход людей раньше девяти не беспокоит
+    const morning = until + 9 * 60 * 60 * 1000;
+    world.core.setNow(morning - DAY);
     await world.restart();
     await syncTasks(world);
     await sweep(world);
     await world.settled();
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
 
-    world.core.setNow(until);
+    world.core.setNow(morning);
     await sweep(world);
     await world.settled();
 

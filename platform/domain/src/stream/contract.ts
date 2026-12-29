@@ -21,7 +21,6 @@ export {
   type GroupOutsiderStatus,
   GroupOutsiderStatusVo,
 } from './group-outsiders.types';
-export { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
 export { GroupParticipantErrors } from './group-participant/group-participant.errors';
 export { GroupParticipantEvents } from './group-participant/group-participant.events';
 export type { GroupJoinRequest } from './group-participant/group-participant.state';
@@ -138,15 +137,6 @@ export {
   STREAM_WAIT_TASK_KINDS,
   StreamTaskRefs,
 } from './stream-tasks.const';
-export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
-export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
-export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
-export { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
-export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
-export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
-export { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
-export { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
-export { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 /** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def разбора оборванных действий (ARC-04: снаружи только через контракт). */
 export { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';

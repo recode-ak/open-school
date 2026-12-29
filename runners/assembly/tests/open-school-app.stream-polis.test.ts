@@ -68,6 +68,7 @@ import {
   StudentErrors,
   StudentEvents,
   SyncStreamContentUcDef,
+  SyncStudentTasksJobDef,
   SyncStudyLessonsJobDef,
 } from '@o-scl/domain/stream/contract';
 import type {
@@ -780,6 +781,8 @@ const live = async (cut?: PolisBreak): Promise<string[]> => {
       const { code: silence } = CoreErrors.SERVICE_UNAVAILABLE;
       expect([name, code, cut !== undefined]).toEqual([name, silence, true]);
       expectOk(await run());
+      // Ответ о деле новой заявки потерян, а у повтора ключ другой — снимет сверка
+      expectOk(await runJob(SyncStudentTasksJobDef));
     }
     expect(await finishSteps()).toEqual(NOTHING);
   }
@@ -1055,7 +1058,11 @@ describe('OpenSchoolApp: поток школы в polis', () => {
 
       expectOk(await school.completeStep(ANNA, SECOND_STEP));
 
-      expect(written).toEqual(['closeAppTask', 'completeProject']);
+      expect(written).toEqual([
+        'closeAppTask',
+        'completeProject',
+        'openAppTask',
+      ]);
       expect(await studyInPolis()).toEqual(DONE);
 
       expectOk(await school.finish(ANNA, 'advanced'));
@@ -2005,10 +2012,9 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     const answers = [enrolled, requested].map((pair) =>
       pair.map((it) => (it.ok ? 'ok' : it.error.code)).toSorted(),
     );
-    const { code } = CoreErrors.VERSION_CONFLICT;
     expect(answers).toEqual([
-      [code, 'ok'],
-      [code, 'ok'],
+      [StudentErrors.STUDYING_THIS_STREAM.code, 'ok'],
+      [StudentErrors.REQUEST_PENDING.code, 'ok'],
     ]);
     expect((await records()).map((it) => NAMES.get(it.userId))).toEqual([
       'Анна',

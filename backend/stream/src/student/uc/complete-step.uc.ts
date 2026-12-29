@@ -59,7 +59,8 @@ export class CompleteStepUc extends UseCaseFromDef<
    * Следующий шаг — по потоку, какой он сейчас: пока читали участников и полис,
    * его могли обновить, и прежний состав выдал бы уже снятый шаг. Конец урока
    * идёт через polis, шаг внутри урока — нет; из-за обновления стало наоборот —
-   * конфликт, пусть нажмут ещё раз.
+   * конфликт, пусть нажмут ещё раз. Очередь `tasks` — только концу урока: шаг
+   * внутри него дел не меняет, простой снят началом занятия.
    */
   protected async execute(
     { stepId }: Input,
@@ -125,10 +126,8 @@ export class CompleteStepUc extends UseCaseFromDef<
     if (!polis.ok) return polis;
     const begun = student.beginStep(stepId, at);
     if (!begun.ok) return begun;
-    const done = await act.perform(
-      { stream, student, polis: polis.value },
-      uow,
-      { admit },
+    const done = await this.resolve.taskTurns.run('tasks', () =>
+      act.perform({ stream, student, polis: polis.value }, uow, { admit }),
     );
     return done.ok ? ok(result) : done;
   }

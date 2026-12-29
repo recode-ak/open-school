@@ -6,12 +6,14 @@ import {
   type StudentAr,
   StudentErrors,
 } from '@o-scl/domain/stream';
-import { err, ok } from 'dmg-core';
+import { type Caller, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StudentCommandTasks } from '../../app-tasks/student-command-tasks';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 type Loaded = {
@@ -32,6 +34,13 @@ export class DeclineEnrollmentRequestUc extends UseCaseFromDef<
     super(DeclineEnrollmentRequestUcDef, deps, module);
   }
 
+  /** Дела людей меняет и сверка: пока операция не записана, та ждёт. */
+  override handle(input: unknown, caller: Caller<StreamUser>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ studentId, streamId }: Input) {
     const stream = await this.resolve.streams.findById(streamId);
     if (!stream) return err(StreamErrors.NOT_FOUND.make({ streamId }));
@@ -44,11 +53,26 @@ export class DeclineEnrollmentRequestUc extends UseCaseFromDef<
 
   protected async execute(
     { reason }: Input,
-    { student }: Loaded,
+    { student, stream }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
+    const before = student.copy();
     const declined = student.decline(reason, this.now());
     if (!declined.ok) return declined;
+    const followed = await new StudentCommandTasks({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+    }).follow({
+      stream,
+      before,
+      after: student,
+      by: this.subject(caller).uuid,
+    });
+    if (!followed.ok) return followed;
     uow.register(student, this.resolve.students);
     return ok({});
   }

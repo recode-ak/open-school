@@ -57,13 +57,16 @@ export type StudyMark = {
 /**
  * Шаг: операция polis, её вход и от чьего имени; `by` нет — приложение само.
  * `study` — только у шагов учёбы: polis отказал после решающего шага — такой
- * пропускают, а не останавливают на нём действие.
+ * пропускают, а не останавливают на нём действие. `task` — у шагов чужих дел
+ * («Поставить итог»…): так же, но пропускается один шаг, а решающим он не
+ * бывает, хоть имя и то же.
  */
 type Step<Name extends string, Input> = {
   readonly name: Name;
   readonly input: Input;
   readonly by?: string;
   readonly study?: StudyMark;
+  readonly task?: true;
 };
 
 export type StreamPolisStep =

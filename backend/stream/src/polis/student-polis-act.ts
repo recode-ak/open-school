@@ -22,6 +22,7 @@ import {
   type Timestamp,
 } from 'dmg-core';
 import type { UnitOfWork } from 'dmg-core/app';
+import { StudentActTasks } from '../app-tasks/student-act-tasks';
 import { StreamGate } from '../stream/stream-gate';
 import { ActPolis } from './act-polis';
 import { DerivedPolisIds } from './derived-polis-ids';
@@ -40,17 +41,20 @@ import { UnknownRefusal } from './unknown-refusal';
  * полис → зафиксировать «начато» → шаги polis → школьная половина. Отказ до
  * решающего шага снимает «начато»; всё прочее, и незнакомый отказ тоже,
  * оставляет его разбору (`finishPolisSteps`): действие в polis уже состоялось
- * или это неизвестно. За шагами действия идут шаги учёбы (`StudyGoalsDcs`).
+ * или это неизвестно. За шагами действия идут шаги учёбы (`StudyGoalsDcs`), за
+ * ними — дела людей (`StudentActTasks`); очередь `tasks` держит сама операция.
  *
  * @see ./student-polis-act.test.ts
  */
 export class StudentPolisAct {
   private readonly polis: ActPolis<(typeof STUDENT_POLIS_REFUSALS)[number]>;
   private readonly names: StudentNames;
+  private readonly tasks: StudentActTasks;
 
   constructor(private readonly port: StudentPolisActPort) {
     this.polis = new ActPolis(port, STUDENT_POLIS_REFUSALS);
     this.names = new StudentNames(this.polis.call);
+    this.tasks = new StudentActTasks(port.deps);
   }
 
   /** Меняет ли перемена урок: внутри урока учёба в polis не пишет. */
@@ -233,7 +237,7 @@ export class StudentPolisAct {
       return { kind: 'silent', step, isDecided: false, passed: [], error };
     }
     const { stream, student } = act;
-    const plan = this.plan(act);
+    const plan = await this.plan(act);
     const at = student.begun()?.at ?? this.polis.now();
     const outcome = await send(plan, at);
     if (outcome.kind === 'done') {
@@ -251,11 +255,13 @@ export class StudentPolisAct {
     );
   }
 
-  private plan(act: BegunAct): StreamPolisPlan {
-    const { student, polis } = act;
+  private async plan(act: BegunAct): Promise<StreamPolisPlan> {
+    const { stream, student, polis } = act;
     const plan = polis.of(student);
     if (plan !== undefined) {
-      return { ...plan, steps: [...plan.steps, ...this.study(act)] };
+      const tasks = await this.tasks.steps(stream, student);
+      const steps = [...plan.steps, ...this.study(act), ...tasks];
+      return { ...plan, steps };
     }
     // Недостижимо: шаги делают только у начатой записи
     throw new Error(`Запись ${student.uuid}: ничего не начато`);

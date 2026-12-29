@@ -1,5 +1,6 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import { APP_TASK_CALLS } from '../../app-task-calls.const';
 import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
 import { StudentEvents } from '../student.events';
@@ -36,4 +37,5 @@ export const ContinueSessionUcDef = UseCaseDef.define({
     StudentErrors.SESSION_NOT_OPEN,
   ],
   emits: [StudentEvents.studyResumed],
+  calls: [...APP_TASK_CALLS],
 });

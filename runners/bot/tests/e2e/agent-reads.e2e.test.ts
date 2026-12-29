@@ -328,8 +328,8 @@ describe('E2E: чтения агента — что уходит модели', 
     const steps = answer(history as AgentSeen);
     expect(steps).toHaveLength(2);
     expect(steps[0]).toMatchObject({
-      issuedAt: 'вт, 8 сентября 2026 г. в 17:00',
-      completedAt: 'ср, 9 сентября 2026 г. в 17:00',
+      issuedAt: 'вт, 8 сентября 2026 г. в 09:00',
+      completedAt: 'ср, 9 сентября 2026 г. в 09:00',
     });
   });
 
