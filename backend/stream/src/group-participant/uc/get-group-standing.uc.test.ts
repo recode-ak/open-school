@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { expectOk } from 'dmg-core/testing';
 import {
+  issued,
   OTHER_ID,
   owner,
+  STEP_1,
   studentState,
 } from '../../student/uc/student-uc.fixture';
 import {
@@ -78,7 +80,11 @@ describe('GetGroupStandingUc', () => {
 
   it('выпускник записался дальше и ушёл — основания нет: строка о группе будет', async () => {
     env.seedStudents(
-      studentState('abandoned', { streamId: STREAM, enrolledAt: T0 + 1 }),
+      studentState('abandoned', {
+        streamId: STREAM,
+        enrolledAt: T0 + 1,
+        steps: [issued(STEP_1)],
+      }),
       studentState('advanced', {
         uuid: OTHER_STREAM_RECORD,
         streamId: OTHER_ID,

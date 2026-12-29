@@ -2,7 +2,14 @@ import { describe, expect, it } from 'bun:test';
 import type { SchoolRole } from '@o-scl/domain/member/contract';
 import { GroupBasesDqs } from './group-bases.dqs';
 import { StudentAr } from './student/student.ar';
-import { DAY, STREAM, stored, T0 } from './student/student.fixture';
+import {
+  DAY,
+  issued,
+  STEP_1,
+  STREAM,
+  stored,
+  T0,
+} from './student/student.fixture';
 import type { StudentState } from './student/student.state';
 import type { GroupBasisFacts } from './student-group.types';
 
@@ -181,12 +188,16 @@ describe('GroupBasesDqs — ушёл из потока, куда пришёл п
     ...(goneAt === undefined ? {} : { gone: { at: goneAt, by: 'self' } }),
   });
 
-  /** Запись в другом потоке с периодами участия. */
+  /**
+   * Запись в другом потоке с периодами участия; шаг выдан — поток при ней шёл.
+   * Занятий нет: ушедший по сроку, ни разу не занимавшийся, — такой же.
+   */
   const next = (status: StudentState['status'], ...stays: Stays) =>
     StudentAr.restore(
       stored(status, {
         uuid: UUIDS[1] as string,
         streamId: OTHER_STREAM,
+        steps: [issued(STEP_1, AFTER)],
         stays,
       }),
     );
@@ -225,6 +236,18 @@ describe('GroupBasesDqs — ушёл из потока, куда пришёл п
         next('abandoned', stay(T0, BEFORE), stay(AFTER, LEFT)),
       ),
     ).toEqual([]);
+  });
+
+  it('отменил запись до старта потока — это не уход: выпуск держит', () => {
+    const cancelled = StudentAr.restore(
+      stored('abandoned', {
+        uuid: UUIDS[1] as string,
+        streamId: OTHER_STREAM,
+        stays: [stay(AFTER, LEFT)],
+      }),
+    );
+
+    expect(basesOf(graduate(), cancelled)).toEqual(['graduate']);
   });
 
   it('вернулся и учится — держат и учёба, и выпуск', () => {

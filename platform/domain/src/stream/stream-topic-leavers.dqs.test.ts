@@ -6,8 +6,11 @@ import { StreamTopicLeaversDqs } from './stream-topic-leavers.dqs';
 import type { TopicLeaverCandidate } from './stream-topic-leavers.types';
 import { StudentAr } from './student/student.ar';
 import {
+  issued,
   OTHER_USER,
+  STEP_1,
   stored as studentStored,
+  T0,
   USER,
 } from './student/student.fixture';
 import type { StudentState } from './student/student.state';
@@ -16,7 +19,8 @@ import { STUDENT_GROUP_KEY } from './student-group.const';
 // Выпускники потока, у которых после удаления темы не останется основания.
 // Основания — `GroupBasesDqs` (ветки — его тест); здесь —
 // только то, что добавляет этот DQS: набор «тема удалена» = факты кандидата ∪
-// {поток}, отказ без удалённой темы и три исхода предупреждения. Кандидатов
+// {поток}, «теряет из-за этой темы» (без неё основание есть), отказ без
+// удалённой темы и исходы предупреждения. Кандидатов
 // собирает прикладной слой — выпускников этого потока.
 
 const OTHER_STREAM = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -81,6 +85,19 @@ const candidate = (
 const graduate = (extra: { streamId?: string; index?: number } = {}) =>
   record('advanced', { choice: 'undecided', ...extra });
 
+/** Выпускник, который после выпуска пришёл в другой поток и ушёл: уже выведен. */
+const alreadyOut = () => [
+  graduate(),
+  StudentAr.restore(
+    studentStored('abandoned', {
+      uuid: UUIDS[1] as string,
+      streamId: OTHER_STREAM,
+      steps: [issued(STEP_1, T0 + 1)],
+      stays: [{ from: T0 + 1, came: 'self', gone: { at: T0 + 2, by: 'self' } }],
+    }),
+  ),
+];
+
 describe('StreamTopicLeaversDqs.toExclude — кого исключить после удаления темы', () => {
   it('потока нет — исключать некого', () => {
     const dqs = new StreamTopicLeaversDqs(undefined, [
@@ -132,6 +149,17 @@ describe('StreamTopicLeaversDqs.toExclude — кого исключить пос
       { community: STUDENT_GROUP_KEY, person: USER },
     ]);
   });
+
+  it('основания не было и до удаления темы — не исключается второй раз; кто теряет его сейчас — исключается', () => {
+    const dqs = new StreamTopicLeaversDqs(stream('removed'), [
+      candidate(USER, alreadyOut(), { removed: [STREAM] }),
+      candidate(OTHER_USER, [graduate()], { removed: [STREAM] }),
+    ]);
+
+    expect(dqs.toExclude()).toEqual([
+      { community: STUDENT_GROUP_KEY, person: OTHER_USER },
+    ]);
+  });
 });
 
 describe('StreamTopicLeaversDqs.toWarn — кому написать до удаления темы', () => {
@@ -162,5 +190,13 @@ describe('StreamTopicLeaversDqs.toWarn — кому написать до уда
       USER,
       'c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c0',
     ]);
+  });
+
+  it('основания уже нет — предупреждать не о чем', () => {
+    const dqs = new StreamTopicLeaversDqs(stream('live'), [
+      candidate(USER, alreadyOut()),
+    ]);
+
+    expect(dqs.toWarn()).toEqual([]);
   });
 });

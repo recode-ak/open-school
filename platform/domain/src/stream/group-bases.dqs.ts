@@ -67,10 +67,19 @@ export class GroupBasesDqs {
     return this.records.some((record) => {
       const cameAt = record.stays().at(-1)?.from;
       return (
-        record.outcomeCategory() === 'abandoned' &&
+        GroupBasesDqs.isLeft(record) &&
         cameAt !== undefined &&
         cameAt > graduatedAt
       );
     });
+  }
+
+  /**
+   * Ушёл ли из потока, который при нём шёл. Первый шаг выдают запуск потока и
+   * приём в идущий, и у ушедшего он остаётся; шагов нет — запись отменили до
+   * старта, это не уход. Занимался ли человек, не важно.
+   */
+  private static isLeft(record: ReadonlyAr<StudentAr>): boolean {
+    return record.outcomeCategory() === 'abandoned' && !record.hasNoSteps();
   }
 }
