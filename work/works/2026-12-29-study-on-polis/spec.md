@@ -238,7 +238,7 @@ Herald, 2026-12-29, выбор варианта: **слова остановле
 |---|---|---|
 | 1. Общая основа | раздел выше; поведения для людей нет | комната на Sonnet, ревью — другая комната |
 | 2. Живая запись | `StudyGoalsDcs`, `completeStep` через «начато», цели при запуске, приходе, уходе, исходе, сверка | комната на Opus, ревью — другая комната |
-| 3. Перенос и репетиция | скрипт, порядок в `data.md`, прогон на копии, итоги в R-158 | комната на Opus; историю проверяет polis |
+| 3. Перенос и репетиция | скрипт, порядок в `study-move.md`, прогон на копии, итоги в R-158 | комната на Opus; историю проверяет polis |
 | 4. Выкатка | выпуск, перенос, проверка на проде | координатор, каждый шаг с «да» Нурболата |
 
 Расчёт состава для фазы 3 можно писать, как только в фазе 2 готов `StudyGoalsDcs`. Фазы 2 и 3 выходят одним выпуском: живая запись без переноса завела бы текущие цели без прошлых уроков.
@@ -262,7 +262,7 @@ Herald, 2026-12-29, выбор варианта: **слова остановле
 | `backend/stream/src/student/uc/{complete-step,enroll-student,approve-enrollment-request,reinstate-student,drop-student,complete-student}.uc.ts` | Ф2 | да | — |
 | `backend/stream/src/stream/uc/activate-stream.uc.ts`, `student/job/inactivity-sweep.job.ts` | Ф2 | да | — |
 | `platform/domain/src/stream/student/{student.ar,student.state,student-record,student-polis.const}.ts` | Ф2 | — | один метод в `student.ar.ts` |
-| `docs/state/` (генерируется), `docs/guides/ops/data.md`, `docs/decisions.md`, `CHANGELOG.md` | да | да | да |
+| `docs/state/` (генерируется), `docs/guides/ops/data.md`, `docs/guides/ops/study-move.md`, `docs/decisions.md`, `CHANGELOG.md` | да | да | да |
 
 Кроме них, по факту фазы 2: `platform/domain/src/stream/{study-steps,study-words,begun-study,counted-word,leaving-words}.ts` — части расчёта и слов; `backend/stream/src/polis/{act-polis,student-names}.ts`; `backend/stream/src/study-day/job/send-day-summaries.job.ts` и `study-day.dqs.ts`.
 

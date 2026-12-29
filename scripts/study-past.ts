@@ -22,7 +22,7 @@
  * ⚠️ Живой polis и живая школа — только с «да» Нурболата: записанное в polis не
  * исправить. Бот остановлен от `plan` до конца `sync`, снимок polis снят до
  * `write`, сервис polis во время `write` не перезапускают. Порядок —
- * `docs/guides/ops/data.md`.
+ * `docs/guides/ops/study-move.md`.
  */
 import { polisSource, U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import type { StudyPastPlan } from '@o-scl/be-stream';
