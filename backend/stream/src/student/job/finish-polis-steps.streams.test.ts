@@ -148,14 +148,18 @@ describe('разбор потока', () => {
   });
 
   it('первого студента успели записать до сбоя — запущены и остальные', async () => {
+    const second = studentState('enrolled', { uuid: SECOND, userId: OTHER_ID });
     env.seedStreams(begun('activate'));
-    env.seedStudents(
-      withStep({ version: 1 }),
-      studentState('enrolled', { uuid: SECOND, userId: OTHER_ID }),
-    );
+    env.seedStudents(studentState('enrolled'), second);
+    await run();
+    // Сбой посреди записи: поток и второй студент остались прежними
+    env.seedStreams(begun('activate'));
+    env.seedStudents(second);
+    env.ctx.setNow(T0 + WAIT);
+    const before = env.students.saved.length;
 
     expect(await run()).toEqual({ processed: 1, failed: 0 });
-    expect(env.students.saved).toMatchObject([
+    expect(env.students.saved.slice(before)).toMatchObject([
       { uuid: SECOND, status: 'active', activeSince: T0 },
     ]);
     expect(stored().status).toBe('active');
@@ -438,10 +442,11 @@ describe('разбор потока', () => {
     ]);
 
     // Другая причина — новость, хотя прежняя уже названа
-    env.students.findByStream = async () => {
-      throw new ServiceUnavailable('polis');
-    };
-    env.polis.on('closeEnrollment', () => {});
+    env.polis.on('closeEnrollment', () => {
+      env.students.findByStream = async () => {
+        throw new ServiceUnavailable('polis');
+      };
+    });
     env.ctx.setNow(T0 + 4 * WAIT);
     expect(await run(job)).toEqual({ processed: 0, failed: 1 });
     expect(env.ctx.logs.map(({ meta }) => meta?.code)).toEqual([

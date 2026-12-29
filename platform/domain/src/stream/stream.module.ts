@@ -3,6 +3,7 @@ import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
+import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
 import { ReportsModuleDef } from '../reports/contract';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
@@ -91,6 +92,7 @@ import { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
 import { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
+import { SyncStudyLessonsJobDef } from './student/job/sync-study-lessons.job';
 import { StudentArDef } from './student/student.ar';
 import { AcceptGroupLeaveUcDef } from './student/uc/accept-group-leave.uc';
 import { ApproveEnrollmentRequestUcDef } from './student/uc/approve-enrollment-request.uc';
@@ -145,6 +147,7 @@ export const StreamModuleDef = ModuleDef.define({
     PolisModuleDef,
     ProjectsModuleDef,
     ReportsModuleDef,
+    UserModuleDef,
   ],
   aggregates: [
     StreamArDef,
@@ -276,5 +279,6 @@ export const StreamModuleDef = ModuleDef.define({
     SyncStreamReportsJobDef,
     SyncStreamTasksJobDef,
     SyncStudentTasksJobDef,
+    SyncStudyLessonsJobDef,
   ],
 });

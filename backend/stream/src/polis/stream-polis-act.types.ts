@@ -22,6 +22,7 @@ export type StreamPolisActPort = ActPolisPort & {
     | 'polis'
     | 'schoolZone'
     | 'topicLifetimeDays'
+    | 'taskTurns'
     | 'app'
     | 'facades'
   >;
@@ -61,7 +62,7 @@ export type StreamChange<K extends 'activate' | 'complete'> = {
 export type StreamStepsSource = {
   /** Название модуля — им назван полис; нужно только созданию. */
   readonly moduleTitle?: string;
-  /** Записи потока; нужны только завершению. */
+  /** Записи потока; созданию не нужны. */
   readonly students?: readonly StudentAr[];
   /** Кто уже ведёт полис потока. */
   readonly organizers?: ReadonlySet<string>;

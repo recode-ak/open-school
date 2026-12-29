@@ -157,6 +157,7 @@ export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */
 export { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
+export { SyncStudyLessonsJobDef } from './student/job/sync-study-lessons.job';
 export type { StudentView } from './student/student.ar';
 export { StudentErrors } from './student/student.errors';
 export { StudentEvents } from './student/student.events';
@@ -256,6 +257,7 @@ export type {
   StudyWork,
   YesterdayWork,
 } from './study-day/study-day.types';
+export { STUDY_LESSON } from './study-tasks.const';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

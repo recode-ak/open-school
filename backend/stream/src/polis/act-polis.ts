@@ -14,7 +14,11 @@ import {
 import { ServiceUnavailable } from 'dmg-core/app';
 import type { ActPolisPort, BegunRepo, RefusedStep } from './act-polis.types';
 import { StreamPolisSteps } from './stream-polis-steps';
-import type { CallPolis, StepsOutcome } from './stream-polis-steps.types';
+import type {
+  CallPolis,
+  SkippedStudy,
+  StepsOutcome,
+} from './stream-polis-steps.types';
 import { UnknownRefusal } from './unknown-refusal';
 
 /** Отказы ядра, которые уходят человеку как есть. */
@@ -24,6 +28,12 @@ const CORE = [
   CoreErrors.SERVICE_UNAVAILABLE,
   CoreErrors.VERSION_CONFLICT,
 ];
+
+/**
+ * Сколько ждать учёбу, на которой polis ломается каждый раз. Действие уже
+ * состоялось, а пока оно «начато», студент ни продолжить, ни уйти не может.
+ */
+const STUDY_FAULT_MS = 60 * 60_000;
 
 /**
  * polis глазами действия школы: вызов от имени операции, шаги и слова об
@@ -52,16 +62,43 @@ export class ActPolis<R extends AnyErrorDef> {
   /**
    * Шаг без `by` идёт от приложения: при человеке polis проверил бы его право
    * организатора, а студенту и ментору оно для таких шагов не положено.
+   * `begunAt` — когда действие начато.
    */
-  perform({ steps, decisive }: StreamPolisPlan): Promise<StepsOutcome> {
+  async perform(
+    { steps, decisive }: StreamPolisPlan,
+    begunAt: Timestamp | undefined,
+  ): Promise<StepsOutcome> {
     const app = new SystemCaller(this.port.op.ref);
-    return new StreamPolisSteps(this.call).perform(steps, app, decisive);
+    const sender = new StreamPolisSteps(this.call);
+    const now = this.now();
+    const outcome = await sender.perform(steps, app, {
+      decisive,
+      skipsFaults: now - (begunAt ?? now) > STUDY_FAULT_MS,
+    });
+    if (outcome.kind === 'done') this.tellSkipped(outcome.skipped ?? []);
+    return outcome;
+  }
+
+  /** Действие кончено, и повторять пропущенное некому: скажет только журнал. */
+  private tellSkipped(skipped: readonly SkippedStudy[]): void {
+    for (const { steps, error } of skipped) {
+      const [first] = steps;
+      const code = UnknownRefusal.codeOf(error);
+      this.port.deps.app.logger.error(
+        this.port.op.ref.name,
+        `polis не принял учёбу: ${first?.name} — ${code}`,
+        { studentId: first?.study?.studentId, error },
+      );
+    }
   }
 
   /** Решающий шаг уже записан: шлём только то, что после него. */
-  resume({ steps, decisive }: StreamPolisPlan): Promise<StepsOutcome> {
+  resume(
+    { steps, decisive }: StreamPolisPlan,
+    begunAt: Timestamp | undefined,
+  ): Promise<StepsOutcome> {
     const after = steps.findIndex(({ name }) => name === decisive) + 1;
-    return this.perform({ steps: steps.slice(after), decisive });
+    return this.perform({ steps: steps.slice(after), decisive }, begunAt);
   }
 
   /** Кто ведёт полис; отказ — как его дал polis. */

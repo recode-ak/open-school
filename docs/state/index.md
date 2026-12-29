@@ -18,13 +18,13 @@
 | Вид | Узлов |
 |---|---|
 | Модуль | 13 |
-| Агрегат | 24 |
-| UC | 220 |
+| Агрегат | 27 |
+| UC | 233 |
 | Реакция на событие | 31 |
-| Задание | 19 |
-| Доменное правило | 55 |
-| Событие | 125 |
-| Ошибка | 175 |
+| Задание | 20 |
+| Доменное правило | 73 |
+| Событие | 132 |
+| Ошибка | 183 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -50,7 +50,7 @@
 | [Полис (open-polis)](open-school/polis/index.md) (внешний модуль) `polis` | Компания, проект-полис или подразделение: внутри кого стоит, руководитель, организаторы, члены, голос и путь к нему, участники и набор, приложение-хозяин — прочитать и изменить от имени человека, право проверяет open-polis. Завести можно полис внутри другого, а войти в него организатором — из полиса уровнем выше; компанию, что стоит сама, регистрируют и приложение-хозяина меняют только там. |  |
 | [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) `projects` | Проекты компании, их стадии и приёмка: прочитать и изменить от имени человека, право проверяет open-polis. Дело с `ownPolisId` — проект: им управляют организаторы его полиса. Без него — цель: ею управляют организаторы полиса, где она стоит, свою правит и её руководитель; дали ей свой полис — она проект. Стоит цель в «Делах» полиса или в «Текущих» — перемещает организатор. Назван принимающий — принимает, возвращает и закрывает выполненным только он. Задача — поручение человеку в «Текущих» полиса или в его цели: ставит её любой член — исполнителю или списку, из которого берут сами; выполняет исполнитель или отмечает организатор; правит, поручает другим, перемещает и отменяет автор или организатор; целью в «Текущих» её делает организатор. Задачу приложения открывает, меняет и закрывает само приложение, которое ведёт полис, без человека; люди её видят, а дело делают в нём. |  |
 | [Анкеты](open-school/questionnaire/index.md) `questionnaire` | Анкеты респондентов: запуск, заполнение, завершение. |  |
-| [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) `reports` | Что сделано за день, словами: отчёты к полису или к его цели, поручения, закрытые выполненными, и работа с агентами. Отчёт пишет приложение, которое ведёт полис, или человек о себе; правит и стирает только записавший. Читают все: по полису, по цели или по человеку. |  |
+| [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) `reports` | Что сделано за день, словами: отчёты к полису или к его цели, поручения, закрытые выполненными, и работа с агентами. Отчёт пишет приложение, которое ведёт полис, или человек о себе; правит и стирает только записавший. Раз в день polis собирает итог: что сделано по цели, в полисе и в компании. Читают все: по полису, по цели или по человеку. |  |
 | [Потоки](open-school/stream/index.md) `stream` | Потоки обучения по модулям курсов и участие студентов в них. |  |
 | [Задачи](open-school/task/index.md) `task` | На мне: задачи других модулей, которые ждут решения исполнителя, — открытие, закрытие и список своих открытых. |  |
 | [Пользователи](open-school/user/index.md) (внешний модуль) `user` | Кто этот человек: uuid, имя, Telegram, часовой пояс. Ролей и прав здесь нет — их ведёт приложение. |  |
@@ -68,9 +68,9 @@
 | [Участник Open School](open-school/member/index.md) | [errors.md](open-school/member/errors.md) 1 |
 | [Взаимные проверки](open-school/peer-review/index.md) | [events.md](open-school/peer-review/events.md) 3 · [errors.md](open-school/peer-review/errors.md) 5 |
 | [Полис (open-polis)](open-school/polis/index.md) (внешний модуль) | [events.md](open-school/polis/events.md) 25 · [errors.md](open-school/polis/errors.md) 39 |
-| [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 37 · [errors.md](open-school/projects/errors.md) 32 |
+| [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 43 · [errors.md](open-school/projects/errors.md) 37 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
-| [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) | [errors.md](open-school/reports/errors.md) 7 |
+| [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) | [events.md](open-school/reports/events.md) 1 · [errors.md](open-school/reports/errors.md) 10 |
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 49 · [errors.md](open-school/stream/errors.md) 66 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
 | [Пользователи](open-school/user/index.md) (внешний модуль) | [errors.md](open-school/user/errors.md) 2 |

@@ -108,6 +108,19 @@ export class StudyDayDqs {
     };
   }
 
+  /**
+   * Ждёт ли polis конец урока, сделанный на отрезке: в шагах его ещё нет, и
+   * счёт отрезка неполон.
+   */
+  awaitsStep({ from, to }: DaySpan): boolean {
+    return this.students.some((student) => {
+      const begun = student.begun();
+      return (
+        begun?.action === 'completeStep' && begun.at >= from && begun.at < to
+      );
+    });
+  }
+
   /** Сделанное за отрезок; не занимался — `undefined`. */
   private effort(student: Student, span: DaySpan): Effort | undefined {
     const steps = this.ownSteps(student, span).length;

@@ -38,7 +38,8 @@ type Write = {
  * Записи о днях в «Отчётности» polis. Новые — о вчерашнем дне потоков, где
  * занимались; начатые и не подтверждённые повторяются `REPORT_RETRY_DAYS`
  * дней, дальше — пропуск и одна строка в журнале; просьбы стереть ждут без
- * срока. Порядок записи — «начато» (своя UoW) → polis → подтверждение.
+ * срока. Конец урока, который ещё ждёт polis, держит запись о его дне: слов
+ * потом не поправить. Порядок записи — «начато» (своя UoW) → polis → подтверждение.
  * Стирание идёт первым и потоков не читает: их сбой его не держит. Каждый
  * поток читается и пишется своим шагом.
  */
@@ -95,20 +96,29 @@ export class SyncStreamReportsJob extends JobFromDef<
     ].map((stream) => ({ streamId: stream.uuid, day, retry: false }));
   }
 
-  /** Слова о дне потока — заново по записям студентов: у себя их не держим. */
-  private async text(
+  /**
+   * Слова о дне потока — заново по записям студентов: у себя их не держим.
+   * `isEarly` — конец урока того дня ещё ждёт polis, и есть время подождать.
+   */
+  private async report(
     stream: StreamAr,
     school: SchoolDay,
     day: string,
-  ): Promise<string | undefined> {
+  ): Promise<{ text?: string; isEarly: boolean }> {
     const from = school.startOf(day);
-    if (from === undefined) return undefined;
+    if (from === undefined) return { isEarly: false };
     const span = { from, to: school.startOfDayAfter(from, 1) };
     const students = await this.resolve.students.findByStream(stream.uuid);
-    return StreamDayReport.of(new StudyDayDqs(stream, students).workIn(span));
+    const studied = new StudyDayDqs(stream, students);
+    return {
+      text: StreamDayReport.of(studied.workIn(span)),
+      isEarly:
+        studied.awaitsStep(span) &&
+        StreamDayReport.canWait(span, this.now(), school),
+    };
   }
 
-  /** `idle` — писать нечего: день пуст или о нём уже позаботились. */
+  /** `idle` — писать нечего: день пуст, ещё неполон или о нём уже позаботились. */
   private async write(
     { streamId, day, retry }: Write,
     school: SchoolDay,
@@ -129,7 +139,9 @@ export class SyncStreamReportsJob extends JobFromDef<
       return this.done(this.settle(known, 'skipped', uow));
     }
     const stream = await this.resolve.streams.findById(streamId);
-    const text = stream && (await this.text(stream, school, day));
+    const report = stream && (await this.report(stream, school, day));
+    if (report?.isEarly) return ok('idle');
+    const text = report?.text;
     if (!retry && text === undefined) return ok('idle');
     const found = known ? ok(known) : this.newDay(streamId, day);
     if (!found.ok) return found;

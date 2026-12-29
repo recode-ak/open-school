@@ -57,7 +57,7 @@
   "catalog": {
     "dmg-core": "git+ssh://git@github.com/recode-ak/dmg-core.git#v0.34.4",
     "dmg-ui": "git+ssh://git@github.com/recode-ak/dmg-ui.git#v0.64.0",
-    "open-polis": "git+ssh://git@github.com/recode-ak/polis.git#v0.18.0",
+    "open-polis": "git+ssh://git@github.com/recode-ak/polis.git#v0.21.0",
     "open-users": "git+ssh://git@github.com/recode-ak/open-users.git#v0.3.2"
   },
   "workspaces": [

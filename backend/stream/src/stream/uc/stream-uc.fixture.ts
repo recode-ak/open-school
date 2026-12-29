@@ -15,6 +15,7 @@ import { GroupParticipantRepoFake } from '../../group-participant/group-particip
 import { GroupReviewRepoFake } from '../../group-review/group-review.repo.fake';
 import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
+import { PeopleStub } from '../../polis/people-stub.fixture';
 import { PolisStub } from '../../polis/polis-stub.fixture';
 import { TaskTurnsFake } from '../../polis/task-turns.fake';
 import type { StreamUser } from '../../stream.module';
@@ -128,10 +129,16 @@ export function makeEnv(moduleSnapshot = contentSnapshot) {
     .answer(GetModuleSnapshotUcDef, () => ok(moduleSnapshot))
     .answer(GetModuleTitleUcDef, () => ok({ title: 'JS' }));
   const polis = new PolisStub();
+  const people = new PeopleStub();
   polis.organizers = [MENTOR_ID];
   const deps = {
     app: ctx.app,
-    facades: new ModuleFacades([course, polis.facade, polis.projects]),
+    facades: new ModuleFacades([
+      course,
+      polis.facade,
+      polis.projects,
+      people.facade,
+    ]),
     polis: { id: SCHOOL_POLIS, namePrefix: 'u7-school' },
     streams,
     students,
@@ -170,6 +177,7 @@ export function makeEnv(moduleSnapshot = contentSnapshot) {
     numerators,
     course,
     polis,
+    people,
     deps,
     asked,
     answerWith,

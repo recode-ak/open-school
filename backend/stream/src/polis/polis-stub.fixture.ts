@@ -13,22 +13,25 @@ import {
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import {
+  AddGoalUcDef,
   CloseAppTaskUcDef,
   CompleteProjectUcDef,
   CreateProjectUcDef,
   ListAppTasksUcDef,
   OpenAppTaskUcDef,
   ProjectsModuleDef,
+  StartGoalUcDef,
   StopProjectUcDef,
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import type { StreamParticipant } from '@o-scl/domain/stream';
-import { type DomainError, err, ok } from 'dmg-core';
-import { StubFacade, testUuid } from 'dmg-core/testing';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
+import { StubFacade } from 'dmg-core/testing';
+import { PolisGoals } from './polis-goals.fixture';
 
 /**
  * polis для тестов операций школы: принимает любое действие, отказ задаёт
- * `refuse`. Настоящий polis в памяти — в тестах сборки
+ * `refuse`. Цели и задачи помнит (`study`), остальное — нет. Настоящий polis в памяти — в тестах сборки
  * (`open-school-app.stream-polis.test.ts`).
  */
 export class PolisStub {
@@ -41,10 +44,13 @@ export class PolisStub {
   /** Участники полиса потока, как их прочтёт разбор. */
   participants: StreamParticipant[] = [];
 
+  /** Цели и уроки: здесь polis помнит записанное. */
+  readonly study = new PolisGoals();
+
   private readonly called: string[] = [];
   private readonly refusals = new Map<string, DomainError>();
-  /** Отказы одному, ближайшему вызову. */
-  private readonly once = new Map<string, DomainError>();
+  /** Отказы ближайшим вызовам, каждому — свой. */
+  private readonly once = new Map<string, DomainError[]>();
   /** Проверка в момент вызова операции — что к нему уже записано. */
   private readonly watchers = new Map<string, () => void>();
 
@@ -73,28 +79,48 @@ export class PolisStub {
 
   /** Проекты и задачи polis — отдельный модуль той же службы. */
   readonly projects = new StubFacade(ProjectsModuleDef)
-    .answer(CreateProjectUcDef, () => this.reply('createProject'))
-    .answer(CompleteProjectUcDef, () => this.reply('completeProject'))
-    .answer(StopProjectUcDef, () => this.reply('stopProject'))
-    .answer(OpenAppTaskUcDef, () =>
-      this.reply('openAppTask', { taskId: testUuid(1), openedFor: [] }),
+    .answer(CreateProjectUcDef, (it) =>
+      this.answer('createProject', () => this.study.create(it)),
     )
-    .answer(CloseAppTaskUcDef, () =>
-      this.reply('closeAppTask', { closed: true }),
+    .answer(AddGoalUcDef, (it) =>
+      this.answer('addGoal', () => this.study.add(it)),
     )
-    .answer(SyncAppTasksUcDef, () =>
-      this.reply('syncAppTasks', { opened: 0, closed: 0, refused: [] }),
+    .answer(StartGoalUcDef, (it) =>
+      this.answer('startGoal', () => this.study.start(it)),
     )
-    .answer(ListAppTasksUcDef, () => this.reply('listAppTasks', []));
+    .answer(CompleteProjectUcDef, (it) =>
+      this.answer('completeProject', () => this.study.complete(it)),
+    )
+    .answer(StopProjectUcDef, (it) =>
+      this.answer('stopProject', () => this.study.stop(it)),
+    )
+    .answer(OpenAppTaskUcDef, (it) =>
+      this.answer('openAppTask', () => this.study.open(it)),
+    )
+    .answer(CloseAppTaskUcDef, (it) =>
+      this.answer('closeAppTask', () => this.study.close(it)),
+    )
+    .answer(SyncAppTasksUcDef, (it) =>
+      this.answer('syncAppTasks', () => this.study.sync(it)),
+    )
+    .answer(ListAppTasksUcDef, ({ kind }) =>
+      this.answer('listAppTasks', () =>
+        ok(
+          this.study
+            .tasks(kind)
+            .map((it) => ({ app: { name: 'open-school', ...it } })),
+        ),
+      ),
+    );
 
   refuse(name: string, error: DomainError): this {
     this.refusals.set(name, error);
     return this;
   }
 
-  /** Отказать только ближайшему вызову: следующий человек получит ответ. */
+  /** Отказать только ближайшему вызову; позвали дважды — двум ближайшим. */
   refuseOnce(name: string, error: DomainError): this {
-    this.once.set(name, error);
+    this.once.set(name, [...(this.once.get(name) ?? []), error]);
     return this;
   }
 
@@ -116,10 +142,14 @@ export class PolisStub {
 
   // Ответ заглушки: операциям школы важен исход, а не весь вид polis
   private reply(name: string, value: object = {}): never {
+    return this.answer(name, () => ok(value));
+  }
+
+  /** Отказ, заданный тестом, — вместо самого действия: оно не записано. */
+  private answer(name: string, act: () => Result<unknown, DomainError>): never {
     this.called.push(name);
     this.watchers.get(name)?.();
-    const refusal = this.once.get(name) ?? this.refusals.get(name);
-    this.once.delete(name);
-    return (refusal ? err(refusal) : ok(value)) as never;
+    const refusal = this.once.get(name)?.shift() ?? this.refusals.get(name);
+    return (refusal ? err(refusal) : act()) as never;
   }
 }

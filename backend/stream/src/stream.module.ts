@@ -94,6 +94,7 @@ import { FinishPolisStepsJob } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
 import { SessionSweepJob } from './student/job/session-sweep.job';
 import { SyncStudentTasksJob } from './student/job/sync-student-tasks.job';
+import { SyncStudyLessonsJob } from './student/job/sync-study-lessons.job';
 import type { StudentRepo } from './student/student.repo';
 import { AcceptGroupLeaveUc } from './student/uc/accept-group-leave.uc';
 import { ApproveEnrollmentRequestUc } from './student/uc/approve-enrollment-request.uc';
@@ -312,6 +313,7 @@ export const streamMap = {
     syncOrganizerTasks: SyncOrganizerTasksJob,
     syncStreamTasks: SyncStreamTasksJob,
     syncStudentTasks: SyncStudentTasksJob,
+    syncStudyLessons: SyncStudyLessonsJob,
   },
 } satisfies ModuleMap<typeof StreamModuleDef, StreamDeps, StreamUser>;
 

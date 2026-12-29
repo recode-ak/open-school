@@ -159,7 +159,7 @@ describe('создание потока и polis', () => {
   it('отказ после решающего — сбой в журнал, поток ждёт разбора', async () => {
     env.polis.refuse('createProject', PolisErrors.CLOSED.make());
 
-    expectErr(await create(), 'SERVER_INTERNAL');
+    expectErr(await create(), 'STREAM_POLIS_SILENT');
     expect(created().begun).toMatchObject({ action: 'create' });
     expect(created().begun?.refused).toBeUndefined();
     expect(env.ctx.logs).toContainEqual(
@@ -433,14 +433,5 @@ describe('запуск потока: студенты', () => {
 
     expectErr(await activate(), 'STREAM_POLIS_SILENT');
     expect(env.students.saved).toEqual([]);
-  });
-
-  it('участников polis не отдал — «доделаем сами»: набор в нём закрыт', async () => {
-    env.students.findByStream = async () => {
-      throw new ServiceUnavailable('polis');
-    };
-
-    expectErr(await activate(), 'STREAM_POLIS_SILENT');
-    expect(stored().begun).toMatchObject({ action: 'activate' });
   });
 });

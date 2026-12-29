@@ -7,6 +7,7 @@ export type {
   AlumniDue,
   AlumniReviewTerm,
 } from './alumni-review.types';
+export * from './begun-study';
 export * from './completable-task';
 export * from './content-sync.types';
 export * from './contract';
@@ -40,6 +41,7 @@ export * from './group-review/group-review.types';
 export * from './group-setup/group-setup.ar';
 export type { GroupSetupState } from './group-setup/group-setup.state';
 export * from './group-setup/group-setup.types';
+export * from './leaving-words';
 export * from './outcome-due-task';
 export * from './own-student.dqs';
 export * from './passed-modules.dqs';
@@ -150,6 +152,9 @@ export type {
 } from './study-day/study-day.types';
 export { StudyEvening } from './study-day/study-evening';
 export * from './study-day.dqs';
+export * from './study-goals.dcs';
+export type * from './study-goals.types';
+export * from './study-tasks.const';
 export * from './user-mentoring.dqs';
 export * from './user-study.dqs';
 export const STREAM_DOMAIN_VERSION = '1.0.0';

@@ -1064,6 +1064,7 @@ const JOBS = [
   'syncReviewTasks',
   'syncStreamTasks',
   'syncStudentTasks',
+  'syncStudyLessons',
 ] as const;
 
 /**
@@ -1081,6 +1082,7 @@ const RUN_AT_START_JOBS = [
   'syncReviewTasks',
   'syncStreamTasks',
   'syncStudentTasks',
+  'syncStudyLessons',
 ] as const;
 
 /** Файл истории прогонов приложения (`<dbDir>/jobs/last-runs.json`). */

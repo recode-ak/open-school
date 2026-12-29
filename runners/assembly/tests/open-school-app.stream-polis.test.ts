@@ -4,6 +4,7 @@ import {
   describe,
   expect,
   type Mock,
+  setDefaultTimeout,
   spyOn,
   test,
 } from 'bun:test';
@@ -26,11 +27,17 @@ import {
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import {
+  AddGoalUcDef,
+  CloseAppTaskUcDef,
   CompleteProjectUcDef,
   CreateProjectUcDef,
+  ListAppTasksUcDef,
+  ListNestedGoalsUcDef,
   ListProjectsUcDef,
   ProjectErrors,
   ProjectsModuleDef,
+  StartGoalUcDef,
+  StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import {
   ActivateStreamUcDef,
@@ -50,6 +57,7 @@ import {
   ListStreamsUcDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
+  STUDY_LESSON,
   StartSessionUcDef,
   StreamErrors,
   StreamEvents,
@@ -57,11 +65,11 @@ import {
   StudentErrors,
   StudentEvents,
   SyncStreamContentUcDef,
+  SyncStudyLessonsJobDef,
 } from '@o-scl/domain/stream/contract';
-import {
-  type StreamRecordState,
-  StudentPolisSteps,
-  type StudentRecordState,
+import type {
+  StreamRecordState,
+  StudentRecordState,
 } from '@o-scl/domain/stream/testing';
 import {
   type AnyModuleDef,
@@ -70,6 +78,7 @@ import {
   GuestCaller,
   ok,
   type Result,
+  SystemCaller,
   UserCaller,
 } from 'dmg-core';
 import { InProcEventBus, Trace } from 'dmg-core/app';
@@ -91,6 +100,10 @@ import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 // тестов be-stream.
 
 const HOUR = 60 * 60_000;
+// До 80 записей на диск за случай: занятый диск тянет каждую до секунды, и 5 с
+// мало. Повисшее обращение к polis оборвёт его собственный срок.
+setDefaultTimeout(60_000);
+
 const DAY = 24 * HOUR;
 /** Разбор берётся за начатое не раньше чем через 60 секунд после вызова. */
 const WAIT = 60_000;
@@ -251,6 +264,32 @@ const runJob = (job: StreamJob) =>
   world.app.apiApp.runJob(StreamModuleDef, job, Trace.forJob(job));
 const finishSteps = async () => expectOk(await runJob(FinishPolisStepsJobDef));
 
+/** Дело кончилось или встало в очередь: новых обращений к polis от него нет. */
+const stalled = async (task: Promise<unknown>): Promise<void> => {
+  let isDone = false;
+  const watch = task.then(() => {
+    isDone = true;
+  });
+  for (let seen = -1; !isDone && seen !== polis.calls; ) {
+    seen = polis.calls;
+    await Promise.race([watch, Bun.sleep(50)]);
+  }
+};
+
+/** Шаги урока теперь такие; в поток их вносит обновление. */
+const teach = async (...stepIds: string[]) => {
+  const lessons = join(tmp.path, 'courses/lessons.json');
+  const steps = join(tmp.path, 'courses/steps.json');
+  const [lesson] = await Bun.file(lessons).json();
+  const [step] = await Bun.file(steps).json();
+  const known = [STEP, SECOND_STEP, NEW_STEP];
+  await Bun.write(lessons, JSON.stringify([{ ...lesson, stepIds }]));
+  await Bun.write(
+    steps,
+    JSON.stringify(known.map((uuid) => ({ ...step, uuid }))),
+  );
+};
+
 /** Школьные половины записей, как они лежат в файле. */
 const records = async (): Promise<
   Pick<
@@ -403,6 +442,18 @@ class School {
   }
 }
 
+/** Приложение без человека. */
+const BY_APP = new SystemCaller({
+  kind: 'useCase',
+  module: 'test',
+  name: 'test',
+});
+
+/** Обращение приложения к целям и задачам polis мимо действий школы. */
+const askByApp = <D extends (typeof ProjectsModuleDef)['useCases'][number]>(
+  command: Command<D>,
+) => world.app.apiApp.dispatch(ProjectsModuleDef, command, BY_APP, testTrace());
+
 const ask = <M extends AnyModuleDef, D extends M['useCases'][number]>(
   module: M,
   command: Command<D>,
@@ -454,6 +505,50 @@ const inPolis = async () => {
   };
 };
 
+/** Учебные проекты внутри целей студентов. */
+const nestedGoals = async (polisId: string) =>
+  expectOk(
+    await ask(ProjectsModuleDef, ListNestedGoalsUcDef.command({ polisId })),
+  );
+
+/** Учёба в полисе потока: цели с их ходом, вложенные — с путём, и открытые уроки. */
+const studyInPolis = async () => {
+  const polisId = (await polisProjects())[0]?.ownPolisId ?? '';
+  const students = expectOk(
+    await ask(ProjectsModuleDef, ListProjectsUcDef.command({ polisId })),
+  );
+  const nested = await nestedGoals(polisId);
+  const goals = [
+    ...students,
+    ...nested.map(({ name, state, within }) => ({
+      name: [...within.map((it) => it.name), name].join(' › '),
+      state,
+    })),
+  ];
+  const lessons = expectOk(
+    await askByApp(
+      ListAppTasksUcDef.command({ app: 'open-school', kind: STUDY_LESSON }),
+    ),
+  );
+  return {
+    goals: goals
+      .toSorted((a, b) => (a.name < b.name ? -1 : 1))
+      .map(({ name, state }) => [name, state]),
+    lessons: lessons.map(({ text }) => text),
+  };
+};
+
+/** Закрыть единственный открытый урок в polis мимо школы. */
+const closeLesson = async () => {
+  const kind = STUDY_LESSON;
+  const [task] = expectOk(
+    await askByApp(ListAppTasksUcDef.command({ app: 'open-school', kind })),
+  );
+  const key = task?.app?.key ?? '';
+  const outcome = 'cancelled';
+  expectOk(await askByApp(CloseAppTaskUcDef.command({ kind, key, outcome })));
+};
+
 const NOTHING = { processed: 0, failed: 0 };
 const NAME = 'u7-school/Алгоритмика: ядро - 10';
 
@@ -487,6 +582,23 @@ const PASSED = {
       outcome: undefined,
     },
   },
+};
+
+/** Учёба того же потока: у вернувшегося цель новая, открытого не осталось. */
+const STUDIED = {
+  goals: [
+    'анна — учёба',
+    'анна — учёба › Введение',
+    'борис — учёба',
+    'борис — учёба (2)',
+    'борис — учёба (2) › Введение',
+    'борис — учёба › Введение',
+    'вера — учёба',
+    'вера — учёба › Введение',
+    'глеб — учёба',
+    'глеб — учёба › Введение',
+  ].map((name) => [name, 'stopped']),
+  lessons: [],
 };
 
 /** Школьная половина того же потока: моменты — нажатий, а не разбора. */
@@ -662,6 +774,7 @@ const oldFiles = () =>
 /** Один поток, полис и проект; студенты запущенного — с моментом запуска. */
 const expectPassed = async () => {
   expect(await inPolis()).toEqual(PASSED);
+  expect(await studyInPolis()).toEqual(STUDIED);
   expect(await streamRecords()).toMatchObject([KEPT]);
   const started = (await records()).filter(
     (it) => it.userId === ANNA || it.userId === VERA,
@@ -673,70 +786,301 @@ const expectPassed = async () => {
 };
 
 describe('OpenSchoolApp: поток школы в polis', () => {
-  test('шаги студента без человека polis принимает от приложения', async () => {
+  test('учёбу polis записывает от приложения, уход — от студента', async () => {
     const school = new School();
     expectOk(await school.create());
     expectOk(await school.enroll(ANNA));
-    expectOk(await school.launch());
     await world.bus.delivered();
-    const polisId = (await polisProjects())[0]?.ownPolisId ?? '';
-    const projectId = testUuid('goal');
-    // Учёба и «Задачи» допишут такие шаги к уходу; сегодня планы ими не кончаются
-    const of = StudentPolisSteps.prototype.of;
-    const planned = spyOn(StudentPolisSteps.prototype, 'of');
-    planned.mockImplementation(function (this: StudentPolisSteps, student) {
-      const plan = of.call(this, student);
-      return (
-        plan && {
-          ...plan,
-          steps: [
-            ...plan.steps,
-            {
-              name: 'createProject',
-              input: {
-                projectId,
-                polisId,
-                name: 'Цель',
-                result: 'Пройти урок',
-                managerId: MENTOR,
-              },
-            },
-            {
-              name: 'closeAppTask',
-              input: {
-                kind: 'study.lesson',
-                key: LESSON,
-                outcome: 'cancelled',
-              },
-            },
-            {
-              name: 'stopProject',
-              input: { projectId, reason: 'Ушёл из потока' },
-            },
-          ],
-        }
-      );
-    });
     const sent: (readonly [string, string | undefined])[] = [];
     polis.fail(({ uc, by }) => {
       sent.push([uc, by]);
       return false;
     });
 
-    const res = await school.drop(ANNA);
-    planned.mockRestore();
+    expectOk(await school.launch());
+    expect(await studyInPolis()).toEqual({
+      goals: [
+        ['анна — учёба', 'open'],
+        ['анна — учёба › Введение', 'open'],
+      ],
+      lessons: ['Урок «Урок 1»'],
+    });
+    expectOk(await school.drop(ANNA));
 
-    expectOk(res);
-    const goals = expectOk(
-      await ask(ProjectsModuleDef, ListProjectsUcDef.command({ polisId })),
-    );
-    expect(goals.map(({ name, state }) => [name, state])).toEqual([
-      ['Цель', 'stopped'],
-    ]);
+    expect(await studyInPolis()).toEqual({
+      goals: [
+        ['анна — учёба', 'stopped'],
+        ['анна — учёба › Введение', 'stopped'],
+      ],
+      lessons: [],
+    });
     expect(sent).toContainEqual(['leaveParticipation', ANNA]);
     expect(sent).toContainEqual(['createProject', undefined]);
+    expect(sent).toContainEqual(['addGoal', undefined]);
+    expect(sent).toContainEqual(['startGoal', undefined]);
+    expect(sent).toContainEqual(['openAppTask', undefined]);
     expect(sent).toContainEqual(['closeAppTask', undefined]);
     expect(sent).toContainEqual(['stopProject', undefined]);
+  });
+
+  test('вышел прямо в polis — цели закрывает завершение потока', async () => {
+    const school = new School();
+    expectOk(await school.create());
+    expectOk(await school.enroll(ANNA));
+    now += DAY;
+    expectOk(await school.launch());
+    now += DAY;
+    const polisId = (await polisProjects())[0]?.ownPolisId ?? '';
+    const anna = expectOk(await world.app.callers.resolve(ANNA, testTrace()));
+    expectOk(
+      await world.app.apiApp.dispatch(
+        PolisModuleDef,
+        LeaveParticipationUcDef.command({ polisId }),
+        anna,
+        testTrace(),
+      ),
+    );
+    now += DAY;
+    expect((await studyInPolis()).goals.map(([, state]) => state)).toEqual([
+      'open',
+      'open',
+    ]);
+
+    expectOk(await school.complete());
+
+    const { goals, lessons } = await studyInPolis();
+    expect(goals.map(([, state]) => state)).toEqual(['stopped', 'stopped']);
+    expect(lessons).toEqual([]);
+    expect(await begun()).toEqual([]);
+  });
+
+  describe('учебный проект внутри цели студента', () => {
+    /** Цели студентов идущего потока: id и то, что в них вложено. */
+    const goalsOf = async () => {
+      const polisId = (await polisProjects())[0]?.ownPolisId ?? '';
+      const students = expectOk(
+        await ask(ProjectsModuleDef, ListProjectsUcDef.command({ polisId })),
+      );
+      return Promise.all(
+        students
+          .toSorted((a, b) => (a.name < b.name ? -1 : 1))
+          .map(async ({ projectId, name }) => {
+            const inside = expectOk(
+              await ask(
+                ProjectsModuleDef,
+                ListNestedGoalsUcDef.command({ goalId: projectId }),
+              ),
+            );
+            return { projectId, name, inside };
+          }),
+      );
+    };
+    const running = async (...studentIds: string[]) => {
+      const school = new School();
+      expectOk(await school.create());
+      for (const id of studentIds) expectOk(await school.enroll(id));
+      expectOk(await school.launch());
+      return school;
+    };
+    /** Цель Анны и открытый проект в ней. */
+    const goalOfAnna = async () => {
+      const [goal] = await goalsOf();
+      const [inner] = goal?.inside ?? [];
+      if (!goal || !inner) throw new Error('цели Анны в polis нет');
+      return { goalId: goal.projectId, innerId: inner.projectId };
+    };
+    const add = (goalId: string, projectId: string, name: string) =>
+      askByApp(
+        AddGoalUcDef.command({
+          goalId,
+          projectId,
+          name,
+          result: 'Готово',
+          managerId: MENTOR,
+        }),
+      );
+    const stop = (projectId: string) =>
+      askByApp(StopProjectUcDef.command({ projectId, reason: 'Хватит' }));
+
+    test('у двух студентов проект назван одинаково, без номера и имени внешней; ведёт ментор', async () => {
+      await running(ANNA, BORIS);
+
+      const goals = await goalsOf();
+
+      expect(
+        goals.map(({ name, inside }) => [
+          name,
+          inside.map((it) => [it.name, it.manager.personId, it.state]),
+        ]),
+      ).toEqual([
+        ['анна — учёба', [['Введение', MENTOR, 'open']]],
+        ['борис — учёба', [['Введение', MENTOR, 'open']]],
+      ]);
+    });
+
+    test('выполненный проект дополнили — в той же цели студента новый, «(2)»', async () => {
+      const school = await running(ANNA);
+      expectOk(await school.startSession(ANNA));
+      expectOk(await school.completeStep(ANNA, STEP));
+      await teach(STEP, NEW_STEP);
+      expectOk(await school.syncContent());
+      expect((await goalsOf())[0]?.inside).toHaveLength(1);
+
+      // Обновление само в polis не пишет: новый шаг выдаёт нажатие студента
+      expectOk(await school.startSession(ANNA));
+      expectOk(await school.completeStep(ANNA, STEP));
+
+      const [goal, ...others] = await goalsOf();
+      expect(others).toEqual([]);
+      expect(goal?.inside.map((it) => [it.name, it.state, it.step])).toEqual([
+        // Выполнило приложение: ни сдачи, ни приёмки
+        ['Введение', 'completed', 'done'],
+        ['Введение (2)', 'open', 'started'],
+      ]);
+      const { lessons } = await studyInPolis();
+      expect(lessons).toEqual(['Урок «Урок 1»']);
+    });
+
+    test('прямое завершение внешней при открытом проекте — отказ, а исход школы закрывает изнутри', async () => {
+      const school = await running(ANNA);
+      const { goalId: projectId } = await goalOfAnna();
+      const direct = CompleteProjectUcDef.command({ projectId });
+      expectErr(await askByApp(direct), ProjectErrors.INSIDE_OPEN.code);
+
+      expectOk(await school.finish(ANNA, 'advanced'));
+
+      const { goals, lessons } = await studyInPolis();
+      // Урок не пройден — остановлены, а не выполнены
+      expect(goals.map(([, state]) => state)).toEqual(['stopped', 'stopped']);
+      expect(lessons).toEqual([]);
+      expect(await begun()).toEqual([]);
+    });
+
+    test('внешнюю остановили в polis: проект остановлен с ней, уход школы доведён сразу', async () => {
+      const school = await running(ANNA);
+      const { goalId, innerId } = await goalOfAnna();
+      await closeLesson();
+      expectOk(await stop(goalId));
+      const stopped = [
+        ['анна — учёба', 'stopped'],
+        ['анна — учёба › Введение', 'stopped'],
+      ];
+      expect((await studyInPolis()).goals).toEqual(stopped);
+      expectErr(await stop(innerId), ProjectErrors.CLOSED.code);
+
+      expectOk(await school.drop(ANNA));
+
+      expect(await begun()).toEqual([]);
+      expect(await studyInPolis()).toEqual({ goals: stopped, lessons: [] });
+    });
+
+    test('проект начат приложением; повтор — `GOAL_WRONG_STATE` «в работе», у цели студента хода нет', async () => {
+      await running(ANNA);
+      const { goalId, innerId } = await goalOfAnna();
+      const start = (projectId: string) =>
+        askByApp(StartGoalUcDef.command({ projectId }));
+      const { GOAL_WRONG_STATE, NOT_NESTED } = ProjectErrors;
+
+      const again = expectErr(await start(innerId), GOAL_WRONG_STATE.code);
+
+      expect(again.payload).toEqual({ step: 'started' });
+      expectErr(await start(goalId), NOT_NESTED.code);
+      const [goal] = await goalsOf();
+      expect(goal?.inside.map(({ step }) => step)).toEqual(['started']);
+      expect(goal).not.toHaveProperty('step');
+    });
+
+    test('`addGoal` в закрытую внешнюю — закрыта; тот же id — занят и тогда', async () => {
+      const school = await running(ANNA);
+      const { goalId, innerId } = await goalOfAnna();
+      const { ID_TAKEN, CLOSED } = ProjectErrors;
+      expectErr(await add(goalId, innerId, 'Другое имя'), ID_TAKEN.code);
+      expectOk(await school.drop(ANNA));
+
+      const fresh = testUuid('ещё цель');
+      expectErr(await add(goalId, fresh, 'Лендинг'), CLOSED.code);
+      expectErr(await add(goalId, innerId, 'Другое имя'), ID_TAKEN.code);
+    });
+  });
+
+  describe('конец урока', () => {
+    /** Анна на последнем шаге единственного урока. */
+    const onLastStep = async () => {
+      await teach(STEP, SECOND_STEP);
+      const school = new School();
+      await school.create();
+      expectOk(await school.enroll(ANNA));
+      expectOk(await school.launch());
+      expectOk(await school.startSession(ANNA));
+      await world.bus.delivered();
+      const written: string[] = [];
+      polis.fail(({ uc }) => {
+        if (!/^(get|list)/.test(uc)) written.push(uc);
+        return false;
+      });
+      expectOk(await school.completeStep(ANNA, STEP));
+      return { school, written };
+    };
+    const DONE = {
+      goals: [
+        ['анна — учёба', 'open'],
+        ['анна — учёба › Введение', 'completed'],
+      ],
+      lessons: [],
+    };
+
+    test('шаг внутри урока polis не пишет, последний — закрывает урок и проект, а цель студента — исход', async () => {
+      const { school, written } = await onLastStep();
+      expect(written).toEqual([]);
+
+      expectOk(await school.completeStep(ANNA, SECOND_STEP));
+
+      expect(written).toEqual(['closeAppTask', 'completeProject']);
+      expect(await studyInPolis()).toEqual(DONE);
+
+      expectOk(await school.finish(ANNA, 'advanced'));
+
+      const [goal] = (await studyInPolis()).goals;
+      expect(goal).toEqual(['анна — учёба', 'completed']);
+      expect(await finishSteps()).toEqual(NOTHING);
+    });
+
+    test('сверка: записанное живой записью не трогает, закрытое мимо школы открывает снова', async () => {
+      await onLastStep();
+      const { lessons } = await studyInPolis();
+      expect(lessons).toHaveLength(1);
+      expect(expectOk(await runJob(SyncStudyLessonsJobDef))).toEqual(NOTHING);
+
+      await closeLesson();
+      expect((await studyInPolis()).lessons).toEqual([]);
+
+      const synced = expectOk(await runJob(SyncStudyLessonsJobDef));
+
+      expect(synced).toEqual({ processed: 1, failed: 0 });
+      expect((await studyInPolis()).lessons).toEqual(lessons);
+    });
+
+    for (const lost of [false, true]) {
+      for (const call of [4, 5]) {
+        test(`обрыв на обращении ${call} (${lost ? 'ответ потерян' : 'не дошло'}): доводит разбор, шаг засчитан один раз`, async () => {
+          const { school } = await onLastStep();
+          polis.restore();
+          polis.break({ call, lost });
+
+          const res = await school.completeStep(ANNA, SECOND_STEP);
+          expectErr(res, StudentErrors.POLIS_SILENT.code);
+          polis.restore();
+          expect(await begun()).toEqual(['completeStep']);
+          now += WAIT;
+          expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
+
+          expect(await studyInPolis()).toEqual(DONE);
+          expect(await begun()).toEqual([]);
+          const [anna] = await records();
+          expect(anna?.steps).toHaveLength(2);
+        });
+      }
+    }
   });
 
   test('весь путь: каждое действие записано в polis сразу, разбору делать нечего', async () => {
@@ -754,15 +1098,15 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     const what = lost
       ? 'polis записал, а ответ потерян'
       : 'polis не получил обращения';
-    // Больше всего обращений — пять; последний проход обрыва не встречает и
-    // этим держит счёт: станет их больше — покраснеет.
-    for (let call = 1; call <= 6; call++) {
+    // Больше всего обращений — 19, у запуска: по целям и уроку каждому из троих;
+    // последний проход обрыва не встречает и этим держит счёт.
+    for (let call = 1; call <= 20; call++) {
       test(`обрыв на обращении ${call} каждого действия (${what}): то же участие, события по разу`, async () => {
         const told = listen();
 
         const reached = await live({ call, lost });
 
-        expect(reached.length > 0).toBe(call < 6);
+        expect(reached.length > 0).toBe(call < 20);
         await expectPassed();
         expect(told).toEqual(TOLD);
       });
@@ -816,7 +1160,10 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(await begun()).toEqual([]);
   });
 
-  /** `call` — решающее обращение к polis, его ответ и задержан. */
+  /**
+   * `call` — решающее обращение к polis, его ответ и задержан. Разбор стоит в
+   * той же очереди учёбы, поэтому операцию не обгоняет.
+   */
   test.each([
     {
       name: 'запись',
@@ -845,7 +1192,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       event: 'completed Анна',
     },
   ])(
-    '$name: ответ polis шёл дольше срока, и действие довёл разбор — нажавшему успех, событие одно',
+    '$name: ответ polis шёл дольше срока — разбор ждёт операцию, нажавшему успех, событие одно',
     async ({ call, ready, deed, event }) => {
       const school = new School();
       await school.create();
@@ -857,34 +1204,47 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       const acting = deed(school);
       await held.reached;
       now += WAIT;
-      expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
-      const settled = await records();
+      const finishing = finishSteps();
+      await stalled(finishing);
 
       held.release();
 
       expectOk(await acting);
-      expect(await records()).toEqual(settled);
+      expect(await finishing).toEqual(NOTHING);
+      expect(await begun()).toEqual([]);
       await world.bus.delivered();
       expect(told).toEqual([event]);
     },
   );
 
-  /** Удержан последний шаг: polis действие записал, ответа ещё нет. */
+  test('создание потока: ответ polis шёл дольше срока, и действие довёл разбор — нажавшему успех, событие одно', async () => {
+    const school = new School();
+    const told = listen();
+    // Удержан последний шаг: polis действие записал, ответа ещё нет
+    const held = polis.hold({ call: 4, done: true });
+    const acting = school.found({});
+    await held.reached;
+    now += WAIT;
+    expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
+    const settled = await streamRecords();
+
+    held.release();
+
+    expectOk(await acting);
+    expect(await streamRecords()).toEqual(settled);
+    await world.bus.delivered();
+    expect(told).toEqual(['поток created']);
+  });
+
+  /** Удержано закрытие набора или проекта. */
   test.each([
-    {
-      name: 'создание',
-      ready: async () => {},
-      call: 4,
-      deed: (school: School) => school.found({}),
-      event: 'поток created',
-    },
     {
       name: 'запуск',
       ready: async (school: School) => {
         await school.create();
         expectOk(await school.enroll(ANNA));
       },
-      call: 3,
+      call: 5,
       deed: (school: School) => school.launch(MODERATOR),
       event: 'поток launched',
     },
@@ -901,7 +1261,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       event: 'поток completed',
     },
   ])(
-    '$name потока: ответ polis шёл дольше срока, и действие довёл разбор — нажавшему успех, событие одно',
+    '$name потока: ответ polis шёл дольше срока — разбор ждёт операцию, нажавшему успех, событие одно',
     async ({ call, ready, deed, event }) => {
       const school = new School();
       await ready(school);
@@ -912,13 +1272,14 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       const acting = deed(school);
       await held.reached;
       now += WAIT;
-      expect(await finishSteps()).toEqual({ processed: 1, failed: 0 });
-      const settled = [await streamRecords(), await records()];
+      const finishing = finishSteps();
+      await stalled(finishing);
 
       held.release();
 
       expectOk(await acting);
-      expect([await streamRecords(), await records()]).toEqual(settled);
+      expect(await finishing).toEqual(NOTHING);
+      expect(await begun()).toEqual([]);
       await world.bus.delivered();
       expect(told).toEqual([event]);
     },
@@ -1067,7 +1428,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(told).toEqual([]);
     });
 
-    test('polis отказал и самому нажатию, но снять «начато» помешал разбор: пишет он', async () => {
+    test('polis отказал и самому нажатию, а срок разбора уже прошёл: отказ — нажавшему, уведомления нет', async () => {
       const school = new School();
       await school.create();
       expectOk(await school.launch());
@@ -1078,25 +1439,15 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       const held = polis.hold({ call: 4, done: true });
       const completing = school.complete(MODERATOR);
       await held.reached;
-      // Ответа нет дольше срока: разбор взялся сам и ответа тоже не получил
-      polis.fail(({ uc }) => uc === CompleteProjectUcDef.name);
-      await retry();
-      polis.restore();
+      now += WAIT;
+      const finishing = finishSteps();
+      await stalled(finishing);
       held.release();
 
-      expectErr(await completing, StreamErrors.POLIS_SILENT.code);
-      expect(await begun()).toEqual(['complete']);
+      expectErr(await completing, ProjectErrors.INSIDE_OPEN.code);
+      expect(await finishing).toEqual(NOTHING);
+      await world.bus.delivered();
       expect(told).toEqual([]);
-
-      await retry();
-
-      expect(told).toMatchObject([
-        {
-          by: MODERATOR,
-          action: 'complete',
-          reason: ProjectErrors.INSIDE_OPEN.label,
-        },
-      ]);
       expect(await begun()).toEqual([]);
     });
   });
@@ -1198,11 +1549,20 @@ describe('OpenSchoolApp: поток школы в polis', () => {
   });
 
   describe('polis замолчал сразу после исхода или ухода — окно отзывов не потеряно', () => {
-    /** polis выполнил `last` и замолчал: школе записать исход уже хватает. */
+    /** Чем действие дописывает учёбу. */
+    const STUDY: readonly string[] = [
+      CloseAppTaskUcDef.name,
+      CompleteProjectUcDef.name,
+      StopProjectUcDef.name,
+    ];
+    /**
+     * polis выполнил `last`, дописал учёбу и замолчал: школе записать исход уже
+     * хватает.
+     */
     const silentAfter = (last: string): void => {
       let isSilent = false;
       polis.fail(({ uc }) => {
-        const wasSilent = isSilent;
+        const wasSilent = isSilent && !STUDY.includes(uc);
         isSilent ||= uc === last;
         return wasSilent;
       });
@@ -1346,19 +1706,6 @@ describe('OpenSchoolApp: поток школы в polis', () => {
    * своём обращении — до него и после, — а вторая проходит в это время вся.
    */
   describe('перемена потока и действие рядом — в любом порядке', () => {
-    /** Шаги урока теперь такие; в поток их вносит обновление. */
-    const teach = async (...stepIds: string[]) => {
-      const lessons = join(tmp.path, 'courses/lessons.json');
-      const steps = join(tmp.path, 'courses/steps.json');
-      const [lesson] = await Bun.file(lessons).json();
-      const [step] = await Bun.file(steps).json();
-      const known = [STEP, SECOND_STEP, NEW_STEP];
-      await Bun.write(lessons, JSON.stringify([{ ...lesson, stepIds }]));
-      await Bun.write(
-        steps,
-        JSON.stringify(known.map((uuid) => ({ ...step, uuid }))),
-      );
-    };
     // Борис в потоке всегда: без записей перемена потока polis не ждала бы
     const enrolling = async (school: School) => {
       expectOk(await school.enroll(BORIS));
@@ -1402,9 +1749,9 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         name: 'два запуска',
         prepare: enrolling,
         deed: (school) => school.launch(MODERATOR),
-        deedCalls: 4,
+        deedCalls: 11,
         change: (school) => school.launch(),
-        changeCalls: 4,
+        changeCalls: 10,
       },
       {
         name: 'запись и запуск',
@@ -1412,7 +1759,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         deed: (school) => school.enroll(ANNA),
         deedCalls: 3,
         change: (school) => school.launch(),
-        changeCalls: 4,
+        changeCalls: 10,
       },
       {
         name: 'новая запись и запуск',
@@ -1420,7 +1767,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         deed: (school) => school.enroll(ANNA),
         deedCalls: 5,
         change: (school) => school.launch(),
-        changeCalls: 4,
+        changeCalls: 10,
       },
       {
         name: 'заявка и завершение',
@@ -1437,7 +1784,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         name: 'возврат и завершение',
         prepare: leftAfter,
         deed: (school) => school.reinstate(ANNA),
-        deedCalls: 4,
+        deedCalls: 9,
         change: (school) => school.complete(),
         changeCalls: 4,
       },
@@ -1448,7 +1795,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
           await teach(NEW_STEP);
         },
         deed: (school) => school.approve(ANNA),
-        deedCalls: 3,
+        deedCalls: 7,
         change: (school) => school.syncContent(),
         changeCalls: 2,
       },
@@ -1459,7 +1806,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
           await teach(NEW_STEP);
         },
         deed: (school) => school.reinstate(ANNA),
-        deedCalls: 4,
+        deedCalls: 9,
         change: (school) => school.syncContent(),
         changeCalls: 2,
       },
@@ -1477,6 +1824,21 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         ready: (school) => school.startSession(ANNA),
         deed: (school) => school.completeStep(ANNA, STEP),
         deedCalls: 2,
+        change: (school) => school.syncContent(),
+        changeCalls: 2,
+      },
+      {
+        // Урок у Анны последний, обновление добавляет в него шаг
+        name: 'конец урока и обновление',
+        prepare: async (school) => {
+          await enrolling(school);
+          expectOk(await school.enroll(ANNA));
+          await running(school);
+          await teach(STEP, NEW_STEP);
+        },
+        ready: (school) => school.startSession(ANNA),
+        deed: (school) => school.completeStep(ANNA, STEP),
+        deedCalls: 5,
         change: (school) => school.syncContent(),
         changeCalls: 2,
       },
@@ -1537,9 +1899,10 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         held.reached.then(() => true),
         first.then(() => false),
       ]);
-      if (isReached) await passing(school);
+      const second = isReached ? passing(school) : Promise.resolve();
+      await stalled(second);
       held.release();
-      await first;
+      await Promise.all([first, second]);
       polis.release();
       return isReached;
     };
@@ -1670,7 +2033,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       it.ok ? 'ok' : it.error.code,
     );
     expect(outcomes.toSorted()).toEqual(
-      ['ok', StreamErrors.POLIS_PENDING.code].toSorted(),
+      ['ok', CoreErrors.VERSION_CONFLICT.code].toSorted(),
     );
     expect(told).toEqual(['поток launched']);
     expect(await begun()).toEqual([]);

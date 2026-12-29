@@ -1,18 +1,29 @@
 import {
   CompleteStepUcDef,
   StepCompletionDcs,
+  type StepCompletionError,
   type StreamAr,
+  StreamArDef,
   StreamErrors,
   type StreamModuleDef,
   type StudentAr,
   StudentErrors,
 } from '@o-scl/domain/stream';
-import { err, ok } from 'dmg-core';
+import {
+  type Caller,
+  type CoreError,
+  CoreErrors,
+  err,
+  ok,
+  type Result,
+} from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StudentPolisAct } from '../../polis/student-polis-act';
 import { StreamGate } from '../../stream/stream-gate';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
@@ -45,24 +56,80 @@ export class CompleteStepUc extends UseCaseFromDef<
   }
 
   /**
-   * Следующий шаг — по потоку, какой он сейчас: пока читали участников, его
-   * могли обновить, и прежний состав выдал бы уже снятый шаг.
+   * Следующий шаг — по потоку, какой он сейчас: пока читали участников и полис,
+   * его могли обновить, и прежний состав выдал бы уже снятый шаг. Конец урока
+   * идёт через polis, шаг внутри урока — нет; из-за обновления стало наоборот —
+   * конфликт, пусть нажмут ещё раз.
    */
   protected async execute(
     { stepId }: Input,
     { student, stream }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
-    return new StreamGate(this.resolve).enter(stream, uow, (now) => {
-      const result = new StepCompletionDcs(now, student).completeStep(
-        stepId,
-        this.now(),
-      );
-      if (!result.ok) return result;
-      if (result.value.level !== 'already_completed') {
-        uow.register(student, this.resolve.students);
-      }
-      return result;
+    const at = this.now();
+    const act = new StudentPolisAct({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+      createUow: () => this.createUow(trace),
     });
+    /** Чем кончится шаг в потоке `now` — на копии записи. */
+    const attempt = (now: StreamAr) => {
+      const after = student.copy();
+      const done = new StepCompletionDcs(now, after).completeStep(stepId, at);
+      if (!done.ok) return done;
+      const movesLesson = act.movesLesson(now, student, after);
+      return ok({ result: done.value, movesLesson });
+    };
+    const first = attempt(stream);
+    if (!first.ok) return first;
+    let { result } = first.value;
+    const { movesLesson } = first.value;
+    const admit = (
+      now: StreamAr,
+    ): Result<void, StepCompletionError | CoreError> => {
+      const again = attempt(now);
+      if (!again.ok) return again;
+      if (again.value.movesLesson !== movesLesson) {
+        const { uuid } = now;
+        const aggregate = StreamArDef.name;
+        return CoreErrors.VERSION_CONFLICT.err({ aggregate, uuid });
+      }
+      result = again.value.result;
+      return ok();
+    };
+    if (!movesLesson) {
+      const entered = await new StreamGate(this.resolve).enter(
+        stream,
+        uow,
+        (now) => {
+          const admitted = admit(now);
+          if (!admitted.ok || result.level === 'already_completed') {
+            return admitted;
+          }
+          const done = new StepCompletionDcs(now, student).completeStep(
+            stepId,
+            at,
+          );
+          if (!done.ok) return done;
+          uow.register(student, this.resolve.students);
+          return ok();
+        },
+      );
+      return entered.ok ? ok(result) : entered;
+    }
+    const polis = await act.open(stream);
+    if (!polis.ok) return polis;
+    const begun = student.beginStep(stepId, at);
+    if (!begun.ok) return begun;
+    const done = await act.perform(
+      { stream, student, polis: polis.value },
+      uow,
+      { admit },
+    );
+    return done.ok ? ok(result) : done;
   }
 }

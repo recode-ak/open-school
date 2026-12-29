@@ -1,5 +1,6 @@
 import { GetModuleTitleUcDef } from '@o-scl/domain/course/contract';
 import { GetParticipantsUcDef } from '@o-scl/domain/polis/contract';
+import { ListAppTasksUcDef } from '@o-scl/domain/projects/contract';
 import { JobDef } from 'dmg-core';
 import { StreamArDef } from '../../stream/stream.ar';
 import { StreamEvents } from '../../stream/stream.events';
@@ -30,6 +31,7 @@ export const FinishPolisStepsJobDef = JobDef.define({
       ...STREAM_POLIS_CALLS.complete,
     ]),
     GetParticipantsUcDef,
+    ListAppTasksUcDef,
     GetModuleTitleUcDef,
   ],
   emits: [
@@ -45,5 +47,8 @@ export const FinishPolisStepsJobDef = JobDef.define({
     StudentEvents.completed,
     StudentEvents.outcomeChanged,
     StudentEvents.nextPreferenceChosen,
+    StudentEvents.programFinished,
+    StudentEvents.sessionClosed,
+    StudentEvents.studyResumed,
   ],
 });
