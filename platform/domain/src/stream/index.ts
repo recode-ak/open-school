@@ -58,13 +58,12 @@ export * from './stream/stream.ar';
 export { StreamPolicy } from './stream/stream.policy';
 export { StreamRules } from './stream/stream.rules';
 export type { StreamState } from './stream/stream.state';
-export {
-  type CompletionBlockers,
-  type PendingRequest,
-  START_DUE_AT,
-  type StartDue,
-  type StepPlace,
-  type StreamStudentFact,
+export type {
+  CompletionBlockers,
+  PendingRequest,
+  StartDue,
+  StepPlace,
+  StreamStudentFact,
 } from './stream/stream.types';
 export * from './stream/stream-polis.const';
 export * from './stream/stream-polis-name';
@@ -74,6 +73,8 @@ export * from './stream/stream-topic-title';
 export * from './stream-content-sync.dcs';
 export * from './stream-finish.dcs';
 export * from './stream-group-recipients.dqs';
+export * from './stream-holds.dqs';
+export type { AwaitedReviews, PolisTask } from './stream-holds.types';
 export * from './stream-launch.dcs';
 export * from './stream-lesson-steps.dqs';
 export * from './stream-members.dqs';
@@ -93,6 +94,7 @@ export * from './stream-polis-summary';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
+export * from './stream-tasks';
 export { REVIEW_TASK_PREFIX } from './stream-tasks.const';
 export type {
   CompletableItem,

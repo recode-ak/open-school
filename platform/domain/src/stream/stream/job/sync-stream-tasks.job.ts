@@ -1,23 +1,27 @@
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
+import { ListTasksUcDef } from '@o-scl/domain/projects/contract';
 import { JobDef } from 'dmg-core';
-import { DAY_MS } from '../../student-group.const';
+import { APP_TASK_SYNC_CALLS } from '../../app-task-calls.const';
 import { StreamArDef } from '../stream.ar';
 
+const HOUR_MS = 60 * 60 * 1000;
+
 /**
- * Сверка «На мне» по потокам: при старте и раз в сутки приводит задачи
- * ментора к тому, что ждёт в потоках, — «пора запустить» у потоков в наборе,
- * которым пора (`StreamAr.isStartDue`, с момента «пора»), и «можно
- * завершить» у идущих потоков, где никто больше не учится и заявок нет
- * (`StreamMembersDqs.completable`). Сверяет модуль задач (`syncTasks`,
- * тихо); Job только проводит.
+ * Сверка дел по самим потокам с polis по правилу `StreamTasks`. Громкая: она и
+ * открывает «Запустить поток» — прогоны идут по целым часам UTC, один из них в
+ * 9:00 школы.
  */
 export const SyncStreamTasksJobDef = JobDef.define({
   name: 'syncStreamTasks',
   label: 'Сверить задачи по потокам',
   description:
-    'При старте и раз в сутки приводит задачи «На мне» у менторов к тому, что ждёт в потоках: задача «пора запустить» у потоков в наборе, которым пора, и задача «можно завершить» у идущих потоков, где никто больше не учится и заявок без решения нет, — заводит недостающие, закрывает неактуальные без события.',
-  schedule: { kind: 'interval', intervalMs: DAY_MS, runAtStart: true },
+    'Раз в час приводит задачи менторов в polis к тому, что ждёт в потоках: «Запустить поток» — у набора, чей день старта наступил, «Завершить поток» — у идущего, где исход есть у каждого, прошёл час и в полисе не осталось открытых задач. Заводит недостающие, закрывает лишние. Есть начатое действие студента или потока — ждёт следующего часа.',
+  schedule: {
+    kind: 'interval',
+    intervalMs: HOUR_MS,
+    alignUtc: true,
+    runAtStart: true,
+  },
   scans: [StreamArDef],
-  calls: [SyncTasksUcDef],
+  calls: [...APP_TASK_SYNC_CALLS, ListTasksUcDef],
   emits: [],
 });

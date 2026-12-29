@@ -1,9 +1,6 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
-import {
-  CloseAppTaskUcDef,
-  ListAppTasksUcDef,
-} from '../../../projects/contract';
+import { CloseAppTaskUcDef, ListTasksUcDef } from '../../../projects/contract';
 import { StreamArDef } from '../stream.ar';
 import { StreamErrors } from '../stream.errors';
 import { StreamEvents } from '../stream.events';
@@ -35,7 +32,7 @@ export const CompleteStreamUcDef = UseCaseDef.define({
     StreamRules.rules.studentsSettled,
   ],
   emits: [StreamEvents.completed],
-  calls: [...STREAM_POLIS_CALLS.complete, ListAppTasksUcDef, CloseAppTaskUcDef],
+  calls: [...STREAM_POLIS_CALLS.complete, ListTasksUcDef, CloseAppTaskUcDef],
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [

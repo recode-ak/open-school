@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { StreamModuleDef } from '@o-scl/domain/stream/contract';
-import { expectErr, expectOk } from 'dmg-core/testing';
+import { AppTasksFake } from '@o-scl/domain/projects/testing';
+import {
+  STREAM_TASK_KINDS,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
+import { ModuleFacades } from 'dmg-core/app';
+import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import { EditStreamUc } from './edit-stream.uc';
 import {
   FUTURE_START,
@@ -10,6 +16,7 @@ import {
   moderator,
   otherMentor,
   REQ,
+  SCHOOL_POLIS,
   START,
   STREAM,
   state,
@@ -22,6 +29,10 @@ import {
 // изменённый старт), идёт — тексты, место и слово, завершён — тексты и место, архив — ничего. Старт —
 // момент UTC; прежний старт (форма шлёт всё) правилом не проверяется: старый
 // поток с прошедшим стартом правится без отказа. `T0` — 15:00 местного 01.06.2026.
+
+const DAY = 24 * 60 * 60 * 1000;
+const START_DUE_KEY = { kind: STREAM_TASK_KINDS.startDue, key: STREAM };
+const START_DUE = { ...START_DUE_KEY, personIds: [MENTOR_ID] };
 
 let env: ReturnType<typeof makeEnv>;
 const uc = () => new EditStreamUc(env.deps, StreamModuleDef);
@@ -394,5 +405,82 @@ describe('EditStreamUc — название занято', () => {
     );
 
     expect(expectOk(res)).toEqual({ changed: true });
+  });
+});
+
+describe('EditStreamUc — дело «Запустить поток»', () => {
+  /** 12:00 по школе третьего дня: старт первого давно наступил. */
+  const NOW = T0 + 2 * DAY;
+  const { polisId } = new DerivedPolisIds(SCHOOL_POLIS, STREAM);
+  let polis: AppTasksFake;
+
+  beforeEach(() => {
+    polis = new AppTasksFake();
+    env.ctx.setNow(NOW);
+  });
+
+  const edit = (input: { startDate?: number; title?: string }) =>
+    new EditStreamUc(
+      { ...env.deps, facades: new ModuleFacades([polis.facade]) },
+      StreamModuleDef,
+    ).handle({ ...base, ...input }, mentor, REQ);
+
+  it('старт перенесён вперёд — дело отменено до записи, под очередью', async () => {
+    env.streams.seed(state('enrollment'));
+    polis.seed({ ...START_DUE, polisId });
+
+    expectOk(await edit({ startDate: FUTURE_START }));
+
+    expect(polis.written).toEqual([
+      ['closeAppTask', { ...START_DUE_KEY, outcome: 'cancelled' }],
+    ]);
+    expect(savedState().startDate).toBe(FUTURE_START);
+    expect(env.deps.taskTurns.taken).toEqual(['tasks']);
+  });
+
+  it('старт перенесён на сегодня — дело открыто тихо: ментор сделал это сам', async () => {
+    env.streams.seed(state('enrollment', { startDate: FUTURE_START }));
+
+    expectOk(await edit({ startDate: NOW + 60_000 }));
+
+    expect(polis.written).toMatchObject([
+      ['openAppTask', { ...START_DUE, polisId, quiet: true }],
+    ]);
+  });
+
+  it('старт не менялся — polis не звали: молчит он, а правка проходит', async () => {
+    env.streams.seed(state('enrollment'));
+    polis.silence();
+
+    expectOk(await edit({ title: 'Другое', startDate: START }));
+
+    expect(polis.facade.received).toEqual([]);
+  });
+
+  it('polis молчит — отказ, старт прежний', async () => {
+    env.streams.seed(state('enrollment'));
+    polis.seed({ ...START_DUE, polisId }).silence();
+
+    expectErr(
+      await edit({ startDate: FUTURE_START, title: 'Другое' }),
+      'SERVICE_UNAVAILABLE',
+    );
+
+    nothingWritten();
+  });
+
+  it('название занято — отказ о нём, дело не тронуто', async () => {
+    env.streams.seed(
+      state('enrollment'),
+      state('enrollment', { uuid: testUuid(5), title: 'Занято' }),
+    );
+    polis.seed({ ...START_DUE, polisId });
+
+    expectErr(
+      await edit({ startDate: FUTURE_START, title: 'Занято' }),
+      'STREAM_TITLE_TAKEN',
+    );
+
+    expect(polis.written).toEqual([]);
   });
 });

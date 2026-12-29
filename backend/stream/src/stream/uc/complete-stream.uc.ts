@@ -1,15 +1,12 @@
 import {
   CloseAppTaskUcDef,
-  ListAppTasksUcDef,
-  SCHOOL_APP,
+  ListTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import {
   CompleteStreamUcDef,
-  REVIEW_TASK_PREFIX,
-  STREAM_TASK_KINDS,
-  STUDY_LESSON,
   type StreamAr,
   StreamErrors,
+  StreamHoldsDqs,
   StreamMembersDqs,
   type StreamModuleDef,
   type StreamStudentFact,
@@ -131,7 +128,6 @@ export class CompleteStreamUc extends UseCaseFromDef<
    * Закрывает последние дела потока. Держит его что-то ещё — не трогает ничего:
    * завершить не выйдет. Держат одни отзывы — отказ о них, иначе что именно
    * мешает, скажет сам polis: внутри бывают и дела, которых школа не открывала.
-   * Уроки не в счёт: их закрывает вместе с целями само завершение.
    */
   private async clear(
     streamId: string,
@@ -142,43 +138,17 @@ export class CompleteStreamUc extends UseCaseFromDef<
     Result<void, CoreError | ErrorOf<typeof StreamErrors.REVIEWS_OPEN>>
   > {
     const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
-    const input = { app: SCHOOL_APP };
-    const open = await this.call(ListAppTasksUcDef, input, caller, trace);
-    if (!open.ok) return this.silent(open.error);
-    const holding = open.value.filter(
-      ({ polis, app }) =>
-        polis.polisId === polisId && app?.kind !== STUDY_LESSON,
-    );
-    const last = holding.flatMap(({ app }) => {
-      const outcome = app && CompleteStreamUc.outcomeOf(app, at);
-      return outcome ? [{ kind: app.kind, key: app.key, outcome }] : [];
-    });
-    const awaited = holding.filter(
-      ({ app }) => !app || !CompleteStreamUc.outcomeOf(app, at),
-    );
-    if (awaited.length > 0) {
-      return awaited.every(({ app }) =>
-        app?.kind.startsWith(REVIEW_TASK_PREFIX),
-      )
-        ? StreamErrors.REVIEWS_OPEN.err()
-        : ok();
+    const tasks = await this.call(ListTasksUcDef, { polisId }, caller, trace);
+    if (!tasks.ok) return this.silent(tasks.error);
+    const holds = new StreamHoldsDqs(tasks.value, at);
+    if (holds.isHeld()) {
+      return holds.reviews() ? StreamErrors.REVIEWS_OPEN.err() : ok();
     }
-    for (const task of last) {
+    for (const task of holds.closing()) {
       const closed = await this.call(CloseAppTaskUcDef, task, caller, trace);
       if (!closed.ok) return this.silent(closed.error);
     }
     return ok();
-  }
-
-  /** Чем кончается дело вместе с потоком; нет — его ещё ждут. */
-  private static outcomeOf(
-    { kind, expiresAt }: { kind: string; expiresAt?: Timestamp | undefined },
-    at: Timestamp,
-  ) {
-    if (kind === STREAM_TASK_KINDS.completable) return 'done' as const;
-    return expiresAt !== undefined && expiresAt <= at
-      ? ('expired' as const)
-      : undefined;
   }
 
   /** Человеку причина одна — «не отвечает»; настоящая, если другая, — в журнал. */

@@ -2,16 +2,21 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   CompleteStepUcDef,
   InactivitySweepJobDef,
-  NoticeStreamStartsJobDef,
   STREAM_TASK_KINDS,
   StreamModuleDef,
+  SyncStreamTasksJobDef,
 } from '@o-scl/domain/stream/contract';
 import { RemindTasksJobDef, TaskModuleDef } from '@o-scl/domain/task/contract';
 import { expectOk, testTrace } from 'dmg-core/testing';
 import { OpenSchoolWorld } from '../helpers/open-school-world';
 import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { openTaskKinds } from '../helpers/open-task-kinds';
-import { completeStudent, startSession } from '../helpers/student-fate';
+import {
+  completeStudent,
+  forgetAndreyWindow,
+  letReviewsExpire,
+  startSession,
+} from '../helpers/student-fate';
 
 // «На мне», когда polis молчит: карточку задачи приносит вклад владельца, и
 // сведений о потоке у него нет. Экран говорит «Сервис недоступен», а не
@@ -49,9 +54,7 @@ const sweepIdle = async (world: SchoolWorld) => {
 
 /** День старта потока, который ещё набирают, наступил. */
 const noticeStarts = async (world: SchoolWorld) => {
-  expectOk(
-    await world.core.app.runJob(StreamModuleDef, NoticeStreamStartsJobDef),
-  );
+  expectOk(await world.core.app.runJob(StreamModuleDef, SyncStreamTasksJobDef));
 };
 
 /** Андрей проходит всю программу — ментору пора поставить итог. */
@@ -78,14 +81,17 @@ const finishProgram = async (world: SchoolWorld) => {
   }
 };
 
-/** Итог последнему, кто учится в потоке 2, — поток можно завершить. */
+/** Последнему — итог, время отзывов вышло: поток 2 можно завершить. */
 const setLastOutcome = async (world: SchoolWorld) => {
+  await forgetAndreyWindow(world.core.app);
   await completeStudent(world.core.app, {
     callerTelegramId: MENTOR_TG,
     streamId: STREAM,
     studentId: RECORD,
     outcome: 'unfinished',
   });
+  await world.settled();
+  await letReviewsExpire(world.core);
 };
 
 describe('E2E: «На мне», polis замолчал', () => {

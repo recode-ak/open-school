@@ -14,10 +14,11 @@ import type {
 export class StreamPolisRetry {
   constructor(private readonly port: StreamPolisActPort) {}
 
-  /** В очереди учёбы: операция, которая ещё идёт, сначала закончит. */
+  /** В обеих очередях: операция, которая ещё идёт, сначала закончит. */
   retry(stream: StreamAr, log: RetryLog): Promise<RetryOutcome> {
-    return this.port.deps.taskTurns.run(STUDY_LESSON, () =>
-      this.retryInTurn(stream, log),
+    const { taskTurns } = this.port.deps;
+    return taskTurns.run('tasks', () =>
+      taskTurns.run(STUDY_LESSON, () => this.retryInTurn(stream, log)),
     );
   }
 

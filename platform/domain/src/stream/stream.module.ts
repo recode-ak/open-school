@@ -32,14 +32,10 @@ import { GroupReviewArDef } from './group-review/group-review.ar';
 import { RequestGroupReviewJobDef } from './group-review/job/request-group-review.job';
 import { GroupSetupArDef } from './group-setup/group-setup.ar';
 import { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.job';
-import { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
-import { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
 import { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 import { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
 import { OpenCompletableTaskErDef } from './stream/er/open-completable-task.er';
-import { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
-import { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
 import { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 import { StreamArDef } from './stream/stream.ar';
@@ -231,10 +227,7 @@ export const StreamModuleDef = ModuleDef.define({
   reactions: [
     CreateStreamTopicErDef,
     MarkStreamTopicFinishedErDef,
-    CloseStartDueTaskErDef,
-    SyncStartDueTaskErDef,
     OpenCompletableTaskErDef,
-    CloseCompletableTaskErDef,
   ],
   jobs: [
     AnnounceTopicRemovalsJobDef,
@@ -242,7 +235,6 @@ export const StreamModuleDef = ModuleDef.define({
     FinishPolisStepsJobDef,
     InactivitySweepJobDef,
     NoticeLingeringRequestsJobDef,
-    NoticeStreamStartsJobDef,
     RemoveStreamTopicsJobDef,
     RequestGroupReviewJobDef,
     SendDaySummariesJobDef,

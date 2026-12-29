@@ -609,8 +609,7 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   /**
    * Момент «пора запустить»: первый `START_DUE_AT` (UTC) не раньше начала
-   * дня старта по зоне школы — первый прогон задания дня старта. С него задача
-   * ментору ждёт.
+   * дня старта по зоне школы. С него дело ментору ждёт.
    */
   startDueAt(day: SchoolDay): Timestamp {
     const { startDate } = this.state;
@@ -629,8 +628,8 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
 
   /**
    * Пора ли запустить поток в момент `at`: поток в наборе и наступил момент
-   * «пора» (`startDueAt`). Одно правило для задания дня старта, сверки задач,
-   * реакции на перенос старта и признака чтения.
+   * «пора» (`startDueAt`). Одно правило для дела ментору (`StreamTasks`) и
+   * признака чтения.
    */
   isStartDue(day: SchoolDay, at: Timestamp): boolean {
     return this.isEnrolling() && at >= this.startDueAt(day);

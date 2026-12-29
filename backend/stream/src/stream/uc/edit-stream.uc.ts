@@ -1,19 +1,24 @@
 import {
   EditStreamUcDef,
+  SchoolDay,
   STREAM_IDLE_TERM,
   type StreamAr,
   type StreamEdit,
   StreamErrors,
   type StreamMark,
   type StreamModuleDef,
+  StreamTasks,
   StudyTerm,
 } from '@o-scl/domain/stream';
-import { CoreErrors, err, ok, type Timestamp } from 'dmg-core';
+import { type Caller, CoreErrors, err, ok, type Timestamp } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { CommandTasks } from '../../app-tasks/command-tasks';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 import { StreamGate } from '../stream-gate';
 
@@ -34,6 +39,7 @@ type Fetched = { readonly others: readonly StreamMark[] };
  * Правка потока: старт приходит моментом UTC, правило «не в прошлом» видит
  * его, только когда он изменился — форма шлёт и прежний старт, а у старого
  * потока он уже прошёл. Название — так же: прежнее правило не проверяет. Инвариант по статусу решает `StreamAr.edit`.
+ * Дело «Запустить поток» следует за стартом до записи: polis молчит — правки нет.
  */
 export class EditStreamUc extends UseCaseFromDef<
   typeof EditStreamUcDef,
@@ -44,6 +50,12 @@ export class EditStreamUc extends UseCaseFromDef<
 > {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
     super(EditStreamUcDef, deps, module);
+  }
+
+  override handle(input: unknown, caller: Caller<StreamUser>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
   }
 
   /**
@@ -73,8 +85,10 @@ export class EditStreamUc extends UseCaseFromDef<
 
   protected async execute(
     input: Input,
-    { stream, title }: Loaded,
+    { stream, title, now }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
     // Устаревшее действие клиента — отказ до правки (D-57).
     const expected = this.expectVersion(stream, input.expectedVersion);
@@ -90,8 +104,14 @@ export class EditStreamUc extends UseCaseFromDef<
         issues: [{ path: 'idleTerm', message: 'Срок вне формата или границ' }],
       });
     }
-    const edited = stream.edit(this.change(input, idleTermDays), this.now());
+    const rule = this.tasks(stream);
+    const before = rule.startDue(now);
+    const edited = stream.edit(this.change(input, idleTermDays), now);
     if (!edited.ok) return edited;
+    const change = rule.reschedule(before, now);
+    const port = { op: this, deps: this.resolve, caller, trace };
+    const followed = await new CommandTasks(port).apply(change);
+    if (!followed.ok) return followed;
     const changed = edited.value === 'changed';
     const save = () => {
       if (changed) uow.register(stream, this.resolve.streams);
@@ -100,6 +120,12 @@ export class EditStreamUc extends UseCaseFromDef<
     return title === undefined
       ? save()
       : new StreamGate(this.resolve).claimTitle(stream, uow, save);
+  }
+
+  private tasks(stream: StreamAr): StreamTasks {
+    const { polis, schoolZone } = this.resolve;
+    const { polisId } = new DerivedPolisIds(polis.id, stream.uuid);
+    return new StreamTasks(stream, { polisId, day: new SchoolDay(schoolZone) });
   }
 
   /**

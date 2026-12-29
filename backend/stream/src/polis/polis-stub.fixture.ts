@@ -18,6 +18,7 @@ import {
   CompleteProjectUcDef,
   CreateProjectUcDef,
   ListAppTasksUcDef,
+  ListTasksUcDef,
   OpenAppTaskUcDef,
   ProjectsModuleDef,
   StopProjectUcDef,
@@ -106,6 +107,16 @@ export class PolisStub {
             polis: { polisId: it.polisId },
             app: { name: 'open-school', ...it },
           })),
+        ),
+      ),
+    )
+    .answer(ListTasksUcDef, ({ polisId }) =>
+      this.answer('listTasks', () =>
+        ok(
+          this.study
+            .tasks()
+            .filter((it) => it.polisId === polisId)
+            .map((it) => ({ app: { name: 'open-school', ...it } })),
         ),
       ),
     );

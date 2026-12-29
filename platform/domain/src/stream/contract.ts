@@ -53,15 +53,10 @@ export { GroupSetupEvents } from './group-setup/group-setup.events';
 export type { GroupSetupProblem } from './group-setup/group-setup.types';
 export { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.job';
 export * from './status';
-export { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
-export { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
 export { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 export { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
 export { OpenCompletableTaskErDef } from './stream/er/open-completable-task.er';
-export { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
-/** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */
-export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def сверки задач по потокам (ARC-04: снаружи только через контракт). */
 export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';

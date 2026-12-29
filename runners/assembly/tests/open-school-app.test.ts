@@ -1102,7 +1102,6 @@ const JOBS = [
   'finishPolisSteps',
   'inactivitySweep',
   'noticeLingeringRequests',
-  'noticeStreamStarts',
   'openMissedWindows',
   'remindIdleQuestionnaires',
   'removeStreamTopics',

@@ -5,6 +5,7 @@ import {
   GetTaskUcDef,
   ListAppTasksUcDef,
   ListPersonTasksUcDef,
+  ListTasksUcDef,
   OpenAppTaskUcDef,
   ProjectsModuleDef,
   SyncAppTasksUcDef,
@@ -58,6 +59,13 @@ export class AppTasksFake {
       this.reply(() =>
         this.opened()
           .filter((t) => app === APP && (!kind || t.kind === kind))
+          .map((t) => this.detail(t)),
+      ),
+    )
+    .answer(ListTasksUcDef, ({ polisId }) =>
+      this.reply(() =>
+        this.tasks
+          .filter((t) => t.polisId === polisId)
           .map((t) => this.detail(t)),
       ),
     )
@@ -197,7 +205,7 @@ export class AppTasksFake {
         person: { personId },
         left: false,
       })),
-      ...(closed && { closed: { at: since, outcome: closed.outcome } }),
+      ...(closed && { closed: { at: since, ...closed } }),
     };
   }
 }

@@ -11,11 +11,11 @@ import {
   DeclineReturnRequestUcDef,
   DropStudentUcDef,
   EnrollStudentUcDef,
-  NoticeStreamStartsJobDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
   SetNextPreferenceUcDef,
   StartSessionUcDef,
+  SyncStreamTasksJobDef,
   TakePauseUcDef,
 } from '../stream/contract';
 import {
@@ -110,7 +110,7 @@ export const StudentPathProcessDef = ProcessDef.define({
         'В день старта программа напоминает ментору запустить поток.',
       who: ['mentor', 'program', 'student'],
       operations: [
-        NoticeStreamStartsJobDef,
+        SyncStreamTasksJobDef,
         ActivateStreamUcDef,
         DropStudentUcDef,
       ],

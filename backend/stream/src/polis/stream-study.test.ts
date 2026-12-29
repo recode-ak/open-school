@@ -194,7 +194,8 @@ describe('запуск потока и учёба', () => {
     expectOk(await activate());
 
     expect(await retry).toEqual({ processed: 0, failed: 0 });
-    expect(env.deps.taskTurns.taken).toEqual(['study.lesson', 'study.lesson']);
+    const turns = ['tasks', 'study.lesson'];
+    expect(env.deps.taskTurns.taken).toEqual([...turns, ...turns]);
     expect(goals()).toEqual(ALL);
     expect(stored().status).toBe('active');
   });

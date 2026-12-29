@@ -1,5 +1,4 @@
 import {
-  type AppTask,
   AppTaskList,
   AppTaskSyncer,
   CloseAppTaskUcDef,
@@ -9,7 +8,10 @@ import {
 } from '@o-scl/domain/projects/contract';
 import { SystemCaller } from 'dmg-core';
 import type { JobReport, JobRun } from 'dmg-core/app';
-import type { StreamTaskSyncPort } from './stream-task-sync.types';
+import type {
+  StreamTaskSource,
+  StreamTaskSyncPort,
+} from './stream-task-sync.types';
 
 /**
  * Сверка дел потоков и студентов с polis, шаг — вид: отказ одного не держит
@@ -22,18 +24,21 @@ import type { StreamTaskSyncPort } from './stream-task-sync.types';
 export class StreamTaskSync {
   constructor(private readonly port: StreamTaskSyncPort) {}
 
-  run(
-    job: JobRun,
-    kinds: readonly string[],
-    waiting: () => Promise<readonly AppTask[]>,
-  ): Promise<JobReport> {
+  run(job: JobRun, sources: readonly StreamTaskSource[]): Promise<JobReport> {
     const { deps } = this.port;
     return deps.taskTurns.run('tasks', async () => {
       if (await this.hasBegun()) return { processed: 0, failed: 0 };
-      const tasks = await waiting();
-      const lists = kinds.map((kind) => AppTaskList.ofKind(kind, tasks));
+      const steps = [];
+      for (const { kinds, waiting } of sources) {
+        const tasks = await waiting();
+        steps.push(...kinds.map((kind) => ({ kind, tasks })));
+      }
       const syncer = this.syncer(job);
-      return job.forEach(lists, (it) => syncer.run(it, deps.app.clock()));
+      return job.forEach(steps, async ({ kind, tasks }) => {
+        if (!tasks.ok) return tasks;
+        const list = AppTaskList.ofKind(kind, tasks.value);
+        return syncer.run(list, deps.app.clock());
+      });
     });
   }
 

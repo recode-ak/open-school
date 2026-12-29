@@ -11,10 +11,9 @@ import {
   DeclineReturnRequestUcDef,
   EditStreamUcDef,
   EnrollStudentUcDef,
-  NoticeStreamStartsJobDef,
   OpenCompletableTaskErDef,
   ReinstateStudentUcDef,
-  SyncStartDueTaskErDef,
+  SyncStreamTasksJobDef,
 } from '../stream/contract';
 import { ConfirmWishErDef, InviteWishersErDef } from '../wish/contract';
 import { IdleProcessDef } from './idle.process';
@@ -62,14 +61,9 @@ export const MentorStreamProcessDef = ProcessDef.define({
     launch: {
       label: 'Запускает поток',
       description:
-        'В день старта программа заводит ментору задачу «пора запустить». Студенты получают первый шаг.',
+        'В день старта программа заводит ментору задачу «Запустить поток». Студенты получают первый шаг.',
       who: ['mentor', 'program'],
-      operations: [
-        NoticeStreamStartsJobDef,
-        ActivateStreamUcDef,
-        EditStreamUcDef,
-        SyncStartDueTaskErDef,
-      ],
+      operations: [ActivateStreamUcDef, EditStreamUcDef, SyncStreamTasksJobDef],
       next: [
         { when: 'поток запущен', to: 'lead' },
         { when: 'перенёс старт на другой день', to: 'recruit' },
@@ -121,9 +115,13 @@ export const MentorStreamProcessDef = ProcessDef.define({
     finish: {
       label: 'Завершает поток',
       description:
-        'Если студенты были, программа заводит ментору задачу «поток можно завершить». После завершения ни записаться, ни вернуться нельзя.',
+        'Если студенты были, исход есть у каждого и отзывы собраны, программа заводит ментору задачу «Завершить поток». После завершения ни записаться, ни вернуться нельзя.',
       who: ['mentor', 'program'],
-      operations: [OpenCompletableTaskErDef, CompleteStreamUcDef],
+      operations: [
+        OpenCompletableTaskErDef,
+        SyncStreamTasksJobDef,
+        CompleteStreamUcDef,
+      ],
       next: [
         { when: 'поток завершён', to: 'archive' },
         { when: 'пришла заявка или просьба вернуться', to: 'lead' },

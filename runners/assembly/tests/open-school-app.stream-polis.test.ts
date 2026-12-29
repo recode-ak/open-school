@@ -60,6 +60,7 @@ import {
   ListStreamsUcDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
+  STREAM_TASK_KINDS,
   STUDY_LESSON,
   StartSessionUcDef,
   StreamErrors,
@@ -68,6 +69,7 @@ import {
   StudentErrors,
   StudentEvents,
   SyncStreamContentUcDef,
+  SyncStreamTasksJobDef,
   SyncStudentTasksJobDef,
   SyncStudyLessonsJobDef,
 } from '@o-scl/domain/stream/contract';
@@ -1266,6 +1268,49 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(told).toEqual(['поток created']);
   });
 
+  test('дела ментора о потоке: «Запустить» — в день старта, «Завершить» — когда закрыто последнее дело полиса', async () => {
+    const { startDue, completable } = STREAM_TASK_KINDS;
+    const school = new School();
+    await school.create();
+    expectOk(await school.enroll(ANNA));
+    const own = async () => {
+      const mine = ({ kind }: { kind: string }) =>
+        kind === startDue || kind === completable;
+      const open = await askByApp(
+        ListAppTasksUcDef.command({ app: SCHOOL_APP }),
+      );
+      return expectOk(open).flatMap(({ app, text, people }) =>
+        app && mine(app) ? [[text, people?.[0]?.person.personId]] : [],
+      );
+    };
+    const sync = async () => expectOk(await runJob(SyncStreamTasksJobDef));
+    await sync();
+    expect(await own()).toEqual([]);
+
+    now += 30 * DAY;
+    await sync();
+    expect(await own()).toEqual([['Запустить поток', MENTOR]]);
+
+    expectOk(await school.launch());
+    expect(await own()).toEqual([]);
+
+    expectOk(await school.finish(ANNA, 'advanced'));
+    await world.bus.delivered();
+    now += DAY;
+    await sync();
+    expect(await own()).toEqual([]);
+    expectErr(await school.complete(), StreamErrors.REVIEWS_OPEN.code);
+
+    now += REVIEWS * DAY;
+    expectOk(await settleReviews());
+    // Ленту вестей polis этот мир не читает — открывает сверка
+    await sync();
+    expect(await own()).toEqual([['Завершить поток', MENTOR]]);
+
+    expectOk(await school.complete());
+    expect(await own()).toEqual([]);
+  });
+
   /** Удержано закрытие набора или проекта. */
   test.each([
     {
@@ -1288,8 +1333,8 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         await world.bus.delivered();
         now += REVIEWS * DAY;
       },
-      // Список дел, три закрытых («Завершить поток» и два отзыва) — до него
-      call: 9,
+      // До него — задачи полиса и два закрытых отзыва
+      call: 8,
       deed: (school: School) => school.complete(MODERATOR),
       event: 'поток completed',
     },
@@ -1846,7 +1891,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         deed: (school) => school.enroll(ANNA),
         deedCalls: 1,
         change: (school) => school.complete(),
-        changeCalls: 8,
+        changeCalls: 7,
       },
       {
         name: 'возврат и завершение',
@@ -1854,7 +1899,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         deed: (school) => school.reinstate(ANNA),
         deedCalls: 8,
         change: (school) => school.complete(),
-        changeCalls: 10,
+        changeCalls: 9,
       },
       {
         name: 'приём и обновление',
@@ -1916,7 +1961,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         deed: (school) => school.requestReturn(ANNA),
         deedCalls: 3,
         change: (school) => school.complete(),
-        changeCalls: 10,
+        changeCalls: 9,
       },
     ];
 
@@ -2100,7 +2145,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       it.ok ? 'ok' : it.error.code,
     );
     expect(outcomes.toSorted()).toEqual(
-      ['ok', CoreErrors.VERSION_CONFLICT.code].toSorted(),
+      ['ok', StreamErrors.NOT_ENROLLING.code].toSorted(),
     );
     expect(told).toEqual(['поток launched']);
     expect(await begun()).toEqual([]);

@@ -1,28 +1,18 @@
-import { OpenTasksUcDef } from '@o-scl/domain/task/contract';
+import {
+  ListTasksUcDef,
+  OpenAppTaskUcDef,
+  TaskNoticeEvents,
+} from '@o-scl/domain/projects/contract';
 import { EventReactionDef } from 'dmg-core';
-import { StudentEvents } from '../../student/student.events';
-import { StreamEvents } from '../stream.events';
 
-/**
- * Последний мешавший решён — у последнего студента итог, он ушёл, отклонена
- * последняя заявка или просьба вернуться, все записанные ушли до старта:
- * поток проверяется (`StreamMembersDqs.completable`), и ментору открывается
- * задача «можно завершить» громко («Новая задача»). Конверт — `CompletableTask`; ждущих без
- * события (выкатка, сбой реакции) заводит сверка тихо.
- */
+/** Закрыли последнее, что держало поток, — ментору сразу, а не через час. */
 export const OpenCompletableTaskErDef = EventReactionDef.define({
   name: 'openCompletableTask',
-  label: 'Открыть ментору задачу «поток можно завершить»',
+  label: 'Открыть ментору задачу «Завершить поток»',
   description:
-    'Когда в идущем потоке, где была хоть одна запись студента, больше никто не учится и заявок без решения нет — после итога, ухода, отклонения заявки или просьбы вернуться, запуска, — ментору потока открывается задача завершить поток.',
-  on: [
-    StudentEvents.completed,
-    StudentEvents.abandoned,
-    StudentEvents.requestDeclined,
-    StudentEvents.returnDeclined,
-    StreamEvents.launched,
-  ],
+    'На весть polis «задача закрыта» в полисе идущего потока проверяет, осталось ли что-то: исход есть у каждого, прошёл час и открытых задач нет — открывает ментору «Завершить поток». Раньше часа и пропущенную весть догонит сверка.',
+  on: [TaskNoticeEvents.settled],
   touches: [],
-  calls: [OpenTasksUcDef],
+  calls: [ListTasksUcDef, OpenAppTaskUcDef],
   emits: [],
 });

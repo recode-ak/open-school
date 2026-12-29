@@ -16,7 +16,6 @@ import {
   SCHOOL_APP,
 } from '@o-scl/domain/projects/contract';
 import {
-  NoticeStreamStartsJobDef,
   STREAM_TASK_KINDS,
   StreamModuleDef,
   SyncStreamTasksJobDef,
@@ -29,9 +28,8 @@ import { createTestApp, type TestApp, worldAnchor } from './helpers/test-app';
 import { waitUntil } from './helpers/wait-until';
 
 // Подъём после простоя: 09:00 и час сверки упущены, планировщик догоняет все
-// задания разом. Задания пишут одни и те же задачи — прогоны идут по одному:
-// сверка и «день старта» не открывают одну задачу дважды, сводка не срывается
-// на задаче, которую в ту же минуту закрывает сверка.
+// задания разом. Сверка открывает «Запустить поток» один раз, а сводка не
+// срывается на задаче, которую в ту же минуту закрывает сверка.
 
 /** Поля отметки на диске, которые читает тест. */
 type StoredMark = { readonly key: string; readonly remindedAt?: number };
@@ -44,11 +42,7 @@ const CATCH_UP_MS = 15_000;
 /** Предел теста — с запасом на посев и уборку. */
 const TEST_MS = 20_000;
 /** Задания, которые пишут задачи потока и встречаются на догоне. */
-const JOBS = [
-  NoticeStreamStartsJobDef,
-  SyncStreamTasksJobDef,
-  RemindTasksJobDef,
-];
+const JOBS = [SyncStreamTasksJobDef, RemindTasksJobDef];
 
 /** От чьего имени задачи лежат в polis до подъёма. */
 const SYSTEM = new SystemCaller({
@@ -157,7 +151,7 @@ describe('Догон заданий после простоя: задачи пи
   test(
     'устаревшую задачу закрывает сверка, сводка о живой задаче уходит тем же утром',
     async () => {
-      expectOk(await app.runJob(StreamModuleDef, NoticeStreamStartsJobDef));
+      expectOk(await app.runJob(StreamModuleDef, SyncStreamTasksJobDef));
       const [live] = await startDueTasks(app.apiApp);
       if (live === undefined)
         throw new Error('в мире нет потока, которому пора');

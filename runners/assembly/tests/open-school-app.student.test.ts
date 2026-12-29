@@ -302,6 +302,8 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
       .filter((r) => r.kind === 'eventReaction');
     expect(reactions.map((r) => `${r.module}/${r.op}`).sort()).toEqual([
       'peer-review/closeLeftCampaign',
+      'stream/openCompletableTask',
+      'stream/openCompletableTask',
       'task/tellExpiredTask',
       'task/tellExpiredTask',
       'wish/fulfillWish',

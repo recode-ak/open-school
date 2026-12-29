@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import {
   CompleteProjectUcDef,
+  ListTasksUcDef,
   ProjectErrors,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
@@ -182,6 +183,22 @@ describe('CompleteStreamUc — дела полиса потока', () => {
     expect(env.streams.restoredOrThrow(STREAM).snapshot().status).toBe(
       'active',
     );
+  });
+
+  it('ждёт и задача человека, которой школа не заводила, — ни одно дело не тронуто, отвечает polis', async () => {
+    tasks.seed({ ...COMPLETABLE, polisId });
+    const app = { name: 'open-school', ...COMPLETABLE };
+    tasks.facade.answer(
+      ListTasksUcDef,
+      () => ok([{ app }, { text: 'Договориться о зале' }]) as never,
+    );
+    tasks.facade.answer(CompleteProjectUcDef, () =>
+      ProjectErrors.INSIDE_OPEN.err({ projects: [], polises: [], tasks: [] }),
+    );
+
+    expectErr(await complete(), 'PROJECT_INSIDE_OPEN');
+
+    expect(tasks.written).toEqual([]);
   });
 
   it('дела другого потока и школы не мешают и не тронуты', async () => {

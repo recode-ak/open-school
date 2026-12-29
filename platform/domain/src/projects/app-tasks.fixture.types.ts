@@ -7,7 +7,8 @@ type OpenAppTask = InputOf<typeof OpenAppTaskUcDef>;
 export type FakeAppTask = Omit<OpenAppTask, 'quiet' | 'since'> & {
   taskId: string;
   since: number;
-  closed?: { outcome: string };
+  /** `at` не назван — в миг, с которого ждала. */
+  closed?: { outcome: string; at?: number };
 };
 
 /** Запись в polis по порядку вызовов. */

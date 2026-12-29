@@ -25,7 +25,8 @@ type Input = ParsedInputOf<typeof ActivateStreamUcDef>;
 
 /**
  * Запуск потока: набор закрывается в polis, затем поток и его студенты меняются
- * одной записью (`StreamPolisAct`).
+ * одной записью (`StreamPolisAct`). Дело «Запустить поток» закрывает его последний
+ * шаг — поэтому замок `tasks`.
  */
 export class ActivateStreamUc extends UseCaseFromDef<
   typeof ActivateStreamUcDef,
@@ -35,6 +36,12 @@ export class ActivateStreamUc extends UseCaseFromDef<
 > {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
     super(ActivateStreamUcDef, deps, module);
+  }
+
+  override handle(input: unknown, caller: Caller<StreamUser>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
   }
 
   protected async load({ streamId }: Input) {

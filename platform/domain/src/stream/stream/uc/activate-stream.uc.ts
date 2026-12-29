@@ -1,3 +1,4 @@
+import { CloseAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { StreamArDef } from '../stream.ar';
@@ -13,20 +14,20 @@ import {
 /**
  * Запуск потока: набор → идёт, в polis набор закрывается. Первый шаг студентам
  * выдаёт прикладной слой той же записью. Событие `launched` —
- * повод сообщения студентам и закрытия задачи «пора запустить».
+ * повод сообщения студентам.
  */
 export const ActivateStreamUcDef = UseCaseDef.define({
   name: 'activateStream',
   label: 'Запустить поток',
   description:
-    'Переводит поток из набора в активный; зачисленные студенты получают первый шаг.',
+    'Переводит поток из набора в активный; зачисленные студенты получают первый шаг. Последним закрывает в polis дело «Запустить поток».',
   type: 'command',
   aggregate: StreamArDef,
   callers: ['user'],
   visible: true,
   policy: StreamPolicy.rules.canManage,
   rules: [StreamRules.rules.noBegunStream, StreamRules.rules.noBegunStudents],
-  calls: [...STREAM_POLIS_CALLS.activate],
+  calls: [...STREAM_POLIS_CALLS.activate, CloseAppTaskUcDef],
   input: v.object({ streamId: F.uuid('потока') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [

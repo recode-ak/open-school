@@ -15,7 +15,7 @@ import type {
   SchoolPerson,
   SchoolWorld,
 } from '../helpers/open-school-world.types';
-import { completeStudent } from '../helpers/student-fate';
+import { completeStudent, letReviewsExpire } from '../helpers/student-fate';
 import {
   CORE_EDUCATION_WORLD,
   type PersonDef,
@@ -30,8 +30,8 @@ import { deterministicUuid } from '../worlds/uuid';
  * «🛠️ Менторинг → строка потока → 🚀 Запустить → Да» — поток идёт, карточка
  * перечитана, зачисленному выдан первый шаг сквозь настоящий домен; ему
  * приходит «поток начался», «🎓 Начать учёбу» ведёт в «Мою учёбу» потока.
- * Пока зачисленный учится, «Завершить» отключена; итог последнему — ментору
- * «📋 Новая задача» «поток можно завершить».
+ * Пока зачисленный учится, «Завершить» отключена; итог последнему и конец
+ * отзывов — ментору «📋 Новая задача» «поток можно завершить».
  *
  * Граница: тексты — снимки, ветки — код экрана. Подтверждение и «Нет»,
  * кнопки по правам (чужой ментор, модератор), завершение и архив,
@@ -250,7 +250,7 @@ describe('E2E: жизненный цикл потока — запуск', () =>
     expect(learner.last().text).toContain('Поток: JS Core — набор');
   });
 
-  test('пока зачисленный учится, «Завершить» отключена; итог последнему — ментору «📋 Новая задача» «поток можно завершить»', async () => {
+  test('пока зачисленный учится, «Завершить» отключена; последнему — итог, отзывов ждать больше нечего — ментору «📋 Новая задача» «поток можно завершить»', async () => {
     await openStreamCard(mentor, '🟡 JS Core — набор');
     await mentor.press(LAUNCH);
     await mentor.press('Да');
@@ -267,10 +267,17 @@ describe('E2E: жизненный цикл потока — запуск', () =>
     });
     await world.settled();
 
-    const notices = mentor
-      .lines()
-      .slice(before)
-      .filter((line) => line.text.includes('можно завершить'));
+    const completable = () =>
+      mentor
+        .lines()
+        .slice(before)
+        .filter((line) => line.text.includes('можно завершить'));
+    // Отзывы ещё пишут: поток не закрыть
+    expect(completable()).toEqual([]);
+    await letReviewsExpire(world.core);
+    await world.settled();
+
+    const notices = completable();
     // Текст «Новой задачи» держит снимок карточек бота — здесь: одно, о
     // нужном потоке.
     expect(notices).toHaveLength(1);

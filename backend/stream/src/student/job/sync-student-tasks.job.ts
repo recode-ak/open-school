@@ -5,6 +5,7 @@ import {
   StudentTasks,
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream';
+import { ok } from 'dmg-core';
 import { JobFromDef, type JobReport, type JobRun } from 'dmg-core/app';
 import { StreamTaskSync } from '../../app-tasks/stream-task-sync';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
@@ -32,11 +33,9 @@ export class SyncStudentTasksJob extends JobFromDef<
       STREAM_TASK_KINDS.studentIdle,
       STREAM_TASK_KINDS.outcomeDue,
     ];
-    return new StreamTaskSync({ op: this, deps: this.resolve }).run(
-      job,
-      kinds,
-      () => this.waiting(),
-    );
+    const waiting = async () => ok(await this.waiting());
+    const sync = new StreamTaskSync({ op: this, deps: this.resolve });
+    return sync.run(job, [{ kinds, waiting }]);
   }
 
   private async waiting(): Promise<readonly AppTask[]> {

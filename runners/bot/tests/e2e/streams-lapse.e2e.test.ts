@@ -7,7 +7,6 @@ import {
   GetStreamUcDef,
   GetStudentInStreamUcDef,
   InactivitySweepJobDef,
-  STREAM_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { GROUP_LEAVE_LINE } from '@o-scl/ui';
@@ -330,15 +329,13 @@ describe('срок без занятий: цепочка до записи «п�
     // Задачи простоя закрыты; окно «ушёл» открыло обоим по задаче отзыва (Т3 Ф6)
     // — виды задач в домене, тексты карточек — у вкладов отзывов.
     const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
-    // Андрей был последним учащимся потока — у ментора ещё задача «поток можно
-    // завершить» (п5 Ф2).
-    const { completable } = STREAM_TASK_KINDS;
+    // Андрей был последним учащимся потока, но «поток можно завершить» ждёт
+    // этих отзывов.
     expect(await openTaskKinds(world.core.app, ANDREY_TG)).toEqual([
       subjectReviews,
     ]);
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).toEqual([
       mentorReview,
-      completable,
     ]);
 
     // Карточки задач отзывов говорят «перестал учиться», а не «покинул».
