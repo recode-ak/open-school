@@ -61,6 +61,11 @@ const KNOWN: readonly Known[] = [
   },
   {
     process: 'bot',
+    text: 'недели группы в polis не будет: никто не занимался',
+    why: 'мир начинается в среду: неделя до неё пустая',
+  },
+  {
+    process: 'bot',
     text: 'Сервис недоступен',
     why: 'мир сам уронил polis',
     during: 'polis',
