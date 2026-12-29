@@ -1,5 +1,4 @@
 import type {
-  AppTask,
   AppTaskSync,
   ListAppTasksUcDef,
   ProjectsModuleDef,
@@ -43,16 +42,6 @@ export type OldTask = {
 
 /** Открытое дело школы, каким его отдаёт polis. */
 export type SeenTask = OutputOf<typeof ListAppTasksUcDef>[number];
-
-/** Дело и человек, которому о нём напоминали. */
-export type Reminded = {
-  readonly task: Pick<AppTask, 'kind' | 'key' | 'refs'> & {
-    readonly taskId: string;
-    readonly since: number;
-  };
-  readonly personId: string;
-  readonly at: number;
-};
 
 /** Операция «Проектов» polis от имени приложения. */
 export type CallTasks = <

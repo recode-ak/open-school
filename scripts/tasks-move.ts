@@ -29,6 +29,7 @@ import {
   TASKS_MOVED_FILE,
   U7_SCHOOL_STATIC,
 } from '@o-scl/assembly';
+import { RemindedMarks } from '@o-scl/be-task';
 import {
   type AppTaskSync,
   ListAppTasksUcDef,
@@ -43,7 +44,6 @@ import { PolisLink } from './polis-link';
 import { TasksMoveCallLine } from './tasks-move/args';
 import { MOVED_KINDS } from './tasks-move/kinds.const';
 import { OldTasksFile } from './tasks-move/old-tasks';
-import { RemindedMarks } from './tasks-move/reminded-marks';
 import { SchoolWaiting } from './tasks-move/school-waiting';
 import { TasksBack } from './tasks-move/tasks-back';
 import { TasksDiff } from './tasks-move/tasks-diff';

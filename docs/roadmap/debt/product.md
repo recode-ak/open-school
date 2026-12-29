@@ -254,6 +254,7 @@
 - **Причина:** всё это держит откат на `v0.38.0`: та версия ведёт задачи своим файлом.
 - **Код:**
   - `scripts/tasks-move.ts`, `scripts/tasks-move.test.ts`, `scripts/tasks-move/`; `scripts/plan-file.ts`, `scripts/polis-link.ts` и `runJob` в `scripts/_app.ts` делят с D-DEBT-71: уходят с последним;
+  - `backend/task/src/tasks-move/` и его экспорт в `backend/task/src/index.ts`;
   - `tasksProblem` в `runners/assembly/src/infra/data-dir-guard.ts` и его случаи в тестах; `OLD_TASKS_FILE`, `TASKS_MOVED_FILE` в `runners/assembly/src/data-layout.ts` и их экспорт, экспорт `TASK_SYNCS` из сборки;
   - `tasks_moved`, её гейт и строка о `v0.38.0` в `scripts/deploy.sh`, случаи «задачи перенесены» в `scripts/deploy.test.ts`. До того имя `moved-to-polis` в `runners` не убирать: гейт ищет его там и отказал бы и обычной выкатке.
 - **Документы:** лист `docs/guides/ops/tasks-move.md` и ссылки на него; строка о `tasks.json` в `data.md`; «перенос задач не закончен» в `release.md`; «На `v0.38.0`» в `release-check.md`; место в C-DEBT-59.

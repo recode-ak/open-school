@@ -1,12 +1,12 @@
-import { TaskMarkJsonRepo } from '@o-scl/be-task';
 import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
 import { TaskMarkAr, WaitingTask } from '@o-scl/domain/task';
-import type { OldTask, Reminded, SeenTask } from './tasks-move.types';
+import { TaskMarkJsonRepo } from '../infra/task-mark.json-repo';
+import type { OpenTask, PastTask, Reminded } from './reminded-marks.types';
 
 /**
  * «Уже напоминали» прежних задач — в отметках: иначе в девять утра напомнили бы
  * снова. Закрытые тоже: по ним школа держит паузу между сводками человеку. Дела
- * в polis у закрытой нет, и отметка помнит её прежний id.
+ * в polis у закрытой нет, и отметка помнит её прежний id. Уборка — D-DEBT-73.
  *
  * @see ./reminded-marks.test.ts
  */
@@ -19,8 +19,8 @@ export class RemindedMarks {
 
   /** Каких отметок ещё нет; `seen` — открытые дела школы в polis. */
   async missing(
-    old: readonly OldTask[],
-    seen: readonly SeenTask[],
+    old: readonly PastTask[],
+    seen: readonly OpenTask[],
   ): Promise<readonly Reminded[]> {
     const ids = new Map(
       seen.map(({ taskId, app }) => [`${app?.kind} ${app?.key}`, taskId]),
