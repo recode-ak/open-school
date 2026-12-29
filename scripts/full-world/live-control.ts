@@ -41,7 +41,8 @@ export class LiveControl {
           await restart(service, seconds * 1000);
           return new Response(`${service} поднят`);
         } catch (error) {
-          return new Response(String(error), { status: 500 });
+          const text = error instanceof Error ? error.message : String(error);
+          return new Response(text, { status: 500 });
         }
       },
     });
