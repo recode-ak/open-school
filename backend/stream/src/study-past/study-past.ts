@@ -127,16 +127,19 @@ export class StudyPast {
     };
     return [
       { uc: 'importGoal', input },
-      ...goal.projects.map((it) => StudyPast.projectCall(goal, it, inner)),
+      ...goal.projects.flatMap((it) => StudyPast.projectCalls(goal, it, inner)),
     ];
   }
 
-  /** Есть пройденные уроки — цель кладут вместе с ними; нет — заводят открытой. */
-  private static projectCall(
+  /**
+   * Есть пройденные уроки — цель кладут вместе с ними, и polis считает её
+   * начатой с её дня; нет — заводят открытой и начинают сами.
+   */
+  private static projectCalls(
     outer: PastStudentGoal,
     project: PastProject,
     names: FreeNames,
-  ): StudyPastCall {
+  ): readonly StudyPastCall[] {
     const goalId = outer.goal.projectId;
     const { closed } = project;
     const own = { ...project.goal, name: names.take(project.goal.name) };
@@ -148,12 +151,16 @@ export class StudyPast {
     );
     if (closed === undefined && lessons.length === 0) {
       const happened = { day, imported: true as const };
-      return { uc: 'addGoal', input: { ...own, goalId, happened } };
+      const { projectId } = own;
+      return [
+        { uc: 'addGoal', input: { ...own, goalId, happened } },
+        { uc: 'startGoal', input: { projectId } },
+      ];
     }
     const { polisId, personId } = outer;
     const place = { ...own, polisId, goalId, personId, day, kind: KIND };
     const input = { ...place, lessons, ...(closed && { closed }) };
-    return { uc: 'importGoal', input };
+    return [{ uc: 'importGoal', input }];
   }
 
   private static openLessons(goal: PastStudentGoal): readonly StudyPastCall[] {
@@ -164,11 +171,16 @@ export class StudyPast {
     );
   }
 
-  /** Проект без единого урока polis примет, но это всегда ошибка расчёта. */
+  /**
+   * Проект без единого урока, а закрытый — без законченного polis примет, но
+   * покажет не начатым. Это всегда ошибка расчёта.
+   */
   private static empty({ goals }: PastTree): readonly string[] {
     return goals.flatMap(({ projects }) =>
       projects
-        .filter(({ lessons }) => lessons.length === 0)
+        .filter(({ lessons, closed }) =>
+          lessons.every(({ to }) => closed !== undefined && to === undefined),
+        )
         .map(({ goal }) => `${goal.projectId}: проект без уроков`),
     );
   }
@@ -176,7 +188,9 @@ export class StudyPast {
   private callProblems(calls: readonly StudyPastCall[]): readonly string[] {
     const imports = calls.filter((it) => it.uc === 'importGoal');
     const ids = calls.flatMap((it) =>
-      it.uc === 'openAppTask' ? [] : (it.input.projectId ?? []),
+      it.uc === 'importGoal' || it.uc === 'addGoal'
+        ? (it.input.projectId ?? [])
+        : [],
     );
     // Вернувшийся открывает тот же урок во второй цели — ключ тот же законно
     const keys = this.trees.flatMap(({ goals }) =>

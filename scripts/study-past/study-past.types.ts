@@ -83,6 +83,8 @@ export type SeenGoal = {
   readonly result: string;
   readonly managerId: string;
   readonly day?: string;
+  /** Ход вложенной; у верхней его нет. */
+  readonly step?: string;
   readonly closed?: {
     readonly outcome: string;
     readonly day?: string;

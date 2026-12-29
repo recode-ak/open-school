@@ -5,8 +5,15 @@ import {
   ListNestedGoalsUcDef,
   OpenAppTaskUcDef,
   ProjectErrors,
+  StartGoalUcDef,
 } from '@o-scl/domain/projects/contract';
-import { CoreErrors, type DomainError, ok, type Result } from 'dmg-core';
+import {
+  CoreErrors,
+  type DomainError,
+  type InputOf,
+  ok,
+  type Result,
+} from 'dmg-core';
 import type { CallGoals, WriteOutcome } from './study-past.types';
 
 const TRIES = 3;
@@ -66,6 +73,7 @@ export class StudyPastWriter {
       const res = await this.call(OpenAppTaskUcDef, input);
       return res.ok ? ok({ isNew: res.value.openedFor.length > 0 }) : res;
     }
+    if (uc === 'startGoal') return this.start(input);
     const res = await this.call(AddGoalUcDef, input);
     if (res.ok) return ok({ isNew: true });
     if (res.error.code !== ProjectErrors.ID_TAKEN.code) return res;
@@ -76,6 +84,18 @@ export class StudyPastWriter {
     if (!here.ok) return here;
     const isHere = here.value.some((it) => it.projectId === input.projectId);
     return isHere ? ok({ isNew: false }) : res;
+  }
+
+  /** Повтор polis встречает отказом: цель уже в работе — значит, начата. */
+  private async start(
+    input: InputOf<typeof StartGoalUcDef>,
+  ): Promise<Performed> {
+    const res = await this.call(StartGoalUcDef, input);
+    if (res.ok) return ok({ isNew: true });
+    const { code, payload } = res.error;
+    if (code !== ProjectErrors.GOAL_WRONG_STATE.code) return res;
+    const { step } = payload as { readonly step: string };
+    return step === 'started' ? ok({ isNew: false }) : res;
   }
 
   private static isSilence({ code }: DomainError): boolean {

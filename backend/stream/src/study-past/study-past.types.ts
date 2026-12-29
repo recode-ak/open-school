@@ -2,6 +2,7 @@ import type {
   AddGoalUcDef,
   ImportGoalUcDef,
   OpenAppTaskUcDef,
+  StartGoalUcDef,
 } from '@o-scl/domain/projects/contract';
 import type {
   StreamAr,
@@ -18,6 +19,7 @@ export type StudyPastCall =
       readonly input: InputOf<typeof ImportGoalUcDef>;
     }
   | { readonly uc: 'addGoal'; readonly input: InputOf<typeof AddGoalUcDef> }
+  | { readonly uc: 'startGoal'; readonly input: InputOf<typeof StartGoalUcDef> }
   | {
       readonly uc: 'openAppTask';
       readonly input: InputOf<typeof OpenAppTaskUcDef>;

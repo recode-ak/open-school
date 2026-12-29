@@ -88,14 +88,9 @@ export class PolisStudy {
       name: it.name,
       result: it.result,
       managerId: it.manager.personId,
+      step: it.step,
       ...PolisStudy.day(it.happened),
-      // Выполненная вложенная обязана дойти до конца и ходом
-      ...PolisStudy.closed(
-        it.state === 'completed' && it.step !== 'done'
-          ? `completed, а ход ${it.step}`
-          : it.state,
-        it.closed,
-      ),
+      ...PolisStudy.closed(it.state, it.closed),
     }));
   }
 

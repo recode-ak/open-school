@@ -108,18 +108,18 @@ describe('study-past — весь путь', () => {
   it('план → запись → проверка → ссылки → сверка', async () => {
     const plan = await step('plan');
     expect(plan.code).toBe(0);
-    expect(plan.out).toContain('вызовов 6');
+    expect(plan.out).toContain('вызовов 7');
     expect(plan.out).not.toContain('Анна');
     expect(statSync(file()).mode & 0o777).toBe(0o600);
 
     const before = await step('write');
     expect(before).toMatchObject({ code: 0, asked: [] });
-    expect(before.out).toContain('осталось записать: 6');
+    expect(before.out).toContain('осталось записать: 7');
     expect(polis.calls).toEqual([]);
 
     const done = await write();
     expect(done.code).toBe(0);
-    expect(done.out).toContain('Записано: 6, уже было: 0');
+    expect(done.out).toContain('Записано: 7, уже было: 0');
 
     const check = await step('check');
     expect(check.code).toBe(0);
@@ -261,7 +261,7 @@ describe('study-past — остановки', () => {
     polis.troubles = { 3: ProjectErrors.CLOSED.make({ state: 'stopped' }) };
     const res = await write();
     expect(res.code).toBe(1);
-    expect(res.err).toContain('вызов 3 из 6');
+    expect(res.err).toContain('вызов 3 из 7');
     expect(res.err).toContain('PROJECT_CLOSED');
     expect((await step('check')).code).toBe(1);
 

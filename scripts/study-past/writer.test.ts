@@ -28,10 +28,10 @@ beforeEach(() => {
 
 describe('StudyPastWriter', () => {
   it('пишет по порядку, повтор ничего не добавляет', async () => {
-    expect(await write()).toEqual({ kind: 'done', written: 6, already: 0 });
+    expect(await write()).toEqual({ kind: 'done', written: 7, already: 0 });
     const written = structuredClone([polis.goals, polis.tasks]);
 
-    expect(await write()).toEqual({ kind: 'done', written: 0, already: 6 });
+    expect(await write()).toEqual({ kind: 'done', written: 0, already: 7 });
     expect([polis.goals, polis.tasks]).toEqual(written);
   });
 
@@ -70,6 +70,17 @@ describe('StudyPastWriter', () => {
       code: 'PROJECT_CLOSED',
     });
     expect(polis.calls).toHaveLength(2);
+  });
+
+  it('цель уже не в работе, а сдана — отказ', async () => {
+    await write();
+    const shop = polis.goals.find((it) => it.projectId === BORIS_SHOP);
+    Object.assign(shop ?? {}, { step: 'submitted' });
+    expect(await write()).toMatchObject({
+      kind: 'refused',
+      at: 6,
+      code: 'PROJECT_GOAL_WRONG_STATE',
+    });
   });
 
   it('id цели занят не там — отказ, а не «уже записано»', async () => {

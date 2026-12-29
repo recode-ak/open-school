@@ -113,6 +113,7 @@ describe('StudyPast — состав и дни', () => {
           happened: { day: '2026-06-05', imported: true },
         },
       },
+      { uc: 'startGoal', input: { projectId: goalOf(SHOP) } },
       {
         uc: 'openAppTask',
         input: {
@@ -325,9 +326,20 @@ describe('StudyPast — состав и дни', () => {
         },
       ],
       ['addGoal', { projectId: goalOf(SHOP) }],
+      ['startGoal', { projectId: goalOf(SHOP) }],
       ['openAppTask', { key: key(CART) }],
     ]);
     expect(links[0]?.links.goals).toHaveLength(2);
+  });
+
+  it('в текущем проекте есть пройденный урок — начатой её заводит сам importGoal', () => {
+    const { calls } = one('active', [...HEADER_DONE, given(F1, '2026-06-02')]);
+    expect(calls.map(({ uc }) => uc)).toEqual([
+      'importGoal',
+      'importGoal',
+      'openAppTask',
+    ]);
+    expect(calls[1]?.input).not.toHaveProperty('closed');
   });
 
   describe('шаг добавили в пройденный урок, а студенту не выдали', () => {
@@ -451,7 +463,7 @@ describe('StudyPast — порядок и имена', () => {
       ],
     });
     const polises = calls.map((call) =>
-      call.uc === 'addGoal' ? undefined : call.input.polisId,
+      'polisId' in call.input ? call.input.polisId : undefined,
     );
     expect(polises.at(0)).not.toBe(ids.polisId);
     expect(polises.at(-1)).toBe(ids.polisId);

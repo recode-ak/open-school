@@ -5,6 +5,7 @@ import { StudyDiff } from './study-diff';
 import {
   ANNA_CARD,
   ANNA_GOAL,
+  BORIS_CARD,
   BORIS_GOAL,
   BORIS_SHOP,
   CALLS,
@@ -41,7 +42,7 @@ describe('StudyDiff', () => {
   it('polis пуст — не хватает всего, а ошибок нет', async () => {
     polis = new PolisGoalsFake();
     const it = await diff();
-    expect(it.missing()).toHaveLength(6);
+    expect(it.missing()).toHaveLength(7);
     expect(it.wrong()).toEqual([]);
   });
 
@@ -51,7 +52,10 @@ describe('StudyDiff', () => {
     ['руководитель', () => (goal(ANNA_CARD).managerId = testUuid('иной'))],
     ['день', () => (goal(BORIS_GOAL).day = '2026-06-02')],
     ['день', () => (goal(BORIS_SHOP).day = '2026-06-02')],
-    ['закрытие', () => delete goal(ANNA_CARD).closed],
+    ['ход', () => (goal(BORIS_SHOP).step = 'submitted')],
+    ['ход', () => (goal(BORIS_CARD).step = 'next')],
+    ['ход', () => (goal(ANNA_CARD).step = 'accepted')],
+    ['закрытие', () => delete goal(ANNA_GOAL).closed],
     [
       'закрытие',
       () =>
@@ -109,6 +113,22 @@ describe('StudyDiff', () => {
       personId: MENTOR,
     });
     expect((await diff()).wrong()).toHaveLength(2);
+  });
+
+  it('текущий проект не начат — недописанное, повтор начнёт', async () => {
+    goal(BORIS_SHOP).step = 'next';
+    const it = await diff();
+    expect(it.missing()).toEqual([`${BORIS_SHOP}: не начата`]);
+    expect(it.wrong()).toEqual([]);
+  });
+
+  it('не начат, и вызова на это в файле нет — ошибка', async () => {
+    goal(BORIS_SHOP).step = 'next';
+    const calls = CALLS.filter(({ uc }) => uc !== 'startGoal');
+    const seen = await new PolisStudy(polis.call).seen(calls);
+    const it = new StudyDiff(calls, seen);
+    expect(it.missing()).toEqual([]);
+    expect(it.wrong()).toEqual([expect.stringContaining('ход —')]);
   });
 
   it('уроки записаны, а цель нет — недописанное, не ошибка', async () => {

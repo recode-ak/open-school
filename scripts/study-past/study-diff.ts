@@ -15,6 +15,7 @@ const GOAL: Fields<SeenGoal> = {
   результат: (it) => it.result,
   руководитель: (it) => it.managerId,
   день: (it) => it.day,
+  ход: (it) => it.step,
   закрытие: (it) => it.closed,
 };
 const LESSON: Fields<SeenLesson> = {
@@ -36,6 +37,8 @@ const HIDDEN = ['имя', 'результат', 'закрытие', 'текст'
 export class StudyDiff {
   private readonly expected: readonly Expected[];
   private readonly open: readonly SeenLesson[];
+  /** Цели, которые начинает отдельный вызов. */
+  private readonly starts: readonly string[];
   private readonly goals: ReadonlyMap<string, SeenGoal>;
   private readonly lessons: ReadonlyMap<string, readonly SeenLesson[]>;
 
@@ -45,16 +48,22 @@ export class StudyDiff {
   ) {
     this.expected = calls.flatMap((call) => StudyDiff.goalOf(call));
     this.open = calls.flatMap((call) => StudyDiff.openLesson(call));
+    this.starts = calls.flatMap(({ uc, input }) =>
+      uc === 'startGoal' ? [input.projectId] : [],
+    );
     this.goals = new Map(seen.goals.map((it) => [it.projectId, it]));
     this.lessons = Map.groupBy(seen.lessons, (it) => StudyDiff.idOf(it));
   }
 
-  /** Id целей и ключи открытых уроков, которых в polis нет. */
+  /** Каких целей, начал и открытых уроков в polis нет — по вызову на строку. */
   missing(): readonly string[] {
     return [
       ...this.expected
         .map(({ goal }) => goal.projectId)
         .filter((id) => !this.goals.has(id)),
+      ...this.starts
+        .filter((id) => !this.goals.has(id) || this.isUnstarted(id))
+        .map((id) => `${id}: не начата`),
       ...this.open
         .filter((it) => !this.lessons.has(StudyDiff.idOf(it)))
         .map(({ key }) => key),
@@ -63,8 +72,13 @@ export class StudyDiff {
 
   wrong(): readonly string[] {
     const present = this.expected.flatMap(({ goal, lessons }) => {
-      const seen = this.goals.get(goal.projectId);
-      return seen ? [{ goal, lessons, seen }] : [];
+      const { projectId } = goal;
+      const seen = this.goals.get(projectId);
+      if (seen === undefined) return [];
+      // Недописанное начало уже названо в `missing`
+      const isLeft = this.isUnstarted(projectId);
+      const step = isLeft ? seen.step : goal.step;
+      return [{ goal: { ...goal, ...(step && { step }) }, lessons, seen }];
     });
     return [
       ...present.flatMap(({ goal, seen }) =>
@@ -76,6 +90,11 @@ export class StudyDiff {
       ...this.open.flatMap((it) => this.lesson(it) ?? []),
       ...this.extra(),
     ];
+  }
+
+  private isUnstarted(projectId: string): boolean {
+    const step = this.goals.get(projectId)?.step;
+    return this.starts.includes(projectId) && step === 'next';
   }
 
   /** `undefined` — урока в polis нет. */
@@ -131,14 +150,14 @@ export class StudyDiff {
   }
 
   private static goalOf({ uc, input }: StudyPastCall): readonly Expected[] {
-    if (uc === 'openAppTask') return [];
+    if (uc === 'openAppTask' || uc === 'startGoal') return [];
     const { projectId = '', goalId, name, result, managerId = '' } = input;
     const about = {
       projectId,
       name,
       result,
       managerId,
-      ...(goalId && { goalId }),
+      ...(goalId && { goalId, step: 'started' }),
     };
     if (uc === 'addGoal') {
       const { happened } = input;
@@ -147,9 +166,11 @@ export class StudyDiff {
     }
     const { day, closed, personId } = input;
     const text = closed?.outcome === 'stopped' ? closed.reason : closed?.words;
+    const isDone = goalId && closed?.outcome === 'completed';
     const goal = {
       ...about,
       day,
+      ...(isDone && { step: 'done' }),
       ...(closed && {
         closed: {
           outcome: closed.outcome,

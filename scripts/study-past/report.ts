@@ -56,9 +56,9 @@ export class StudyPastReport {
     if (kind === 'done') return [counts, 'Дальше — check.'];
     const { at, call, code } = outcome;
     const { input } = call;
-    const id = call.uc === 'openAppTask' ? call.input.key : input.goalId;
-    const own = 'projectId' in input ? input.projectId : id;
-    const where = `вызов ${at} из ${total}, ${call.uc} ${own}`;
+    const id = 'projectId' in input ? input.projectId : undefined;
+    const key = 'key' in input ? input.key : 'без id';
+    const where = `вызов ${at} из ${total}, ${call.uc} ${id ?? key}`;
     return kind === 'refused'
       ? [counts, `polis отказал: ${where} — ${code}. Запись остановлена.`]
       : [

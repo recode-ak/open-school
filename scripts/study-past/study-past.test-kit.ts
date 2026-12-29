@@ -8,6 +8,7 @@ import {
   ListTasksUcDef,
   OpenAppTaskUcDef,
   ProjectErrors,
+  StartGoalUcDef,
 } from '@o-scl/domain/projects/contract';
 import { CoreErrors, type DomainError, err, ok } from 'dmg-core';
 import { testUuid } from 'dmg-core/testing';
@@ -102,6 +103,7 @@ export const CALLS: readonly StudyPastCall[] = [
       happened: { day: '2026-06-04', imported: true },
     },
   },
+  { uc: 'startGoal', input: { projectId: BORIS_SHOP } },
   {
     uc: 'openAppTask',
     input: {
@@ -186,6 +188,8 @@ type Row = {
   result: string;
   managerId: string;
   day: string;
+  /** Ход вложенной; нет — `next`, а у выполненной `done`. */
+  step?: string;
   closed?: {
     outcome: string;
     day: string;
@@ -260,6 +264,7 @@ export class PolisGoalsFake {
 
   private write(name: string, input: never) {
     if (name === OpenAppTaskUcDef.name) return this.open(input);
+    if (name === StartGoalUcDef.name) return this.start(input);
     const { projectId, goalId } = input as Row;
     const same = this.goals.find((it) => it.projectId === projectId);
     if (name === AddGoalUcDef.name) {
@@ -275,11 +280,25 @@ export class PolisGoalsFake {
     if (same) return ok({ projectId, imported: false });
     const { lessons, ...row } = input as Row & { lessons: Task[] };
     const { polisId, kind, personId } = input as Task;
-    this.goals.push(row);
+    // Договор v0.21.0: вложенная с уроками, не выполненная, — уже начата
+    const isStarted =
+      goalId && lessons.length > 0 && row.closed?.outcome !== 'completed';
+    this.goals.push({ ...row, ...(isStarted && { step: 'started' }) });
     for (const it of lessons) {
       this.tasks.push({ ...it, goalId: projectId, polisId, kind, personId });
     }
     return ok({ projectId, imported: true });
+  }
+
+  private start({ projectId }: Row) {
+    const row = this.goals.find((it) => it.projectId === projectId);
+    if (!row) return err(ProjectErrors.NOT_FOUND.make({ projectId }));
+    const step = (row.step ?? 'next') as 'next' | 'started' | 'submitted';
+    if (step !== 'next') {
+      return err(ProjectErrors.GOAL_WRONG_STATE.make({ step }));
+    }
+    row.step = 'started';
+    return ok({});
   }
 
   private open(input: Task & { personIds: string[] }) {
@@ -315,7 +334,7 @@ export class PolisGoalsFake {
       ...PolisGoalsFake.summary(row),
       goalId: row.goalId,
       result: row.result,
-      step: row.closed?.outcome === 'completed' ? 'done' : 'next',
+      step: row.step ?? (row.closed?.outcome === 'completed' ? 'done' : 'next'),
       happened: past(row.day),
     };
   }
