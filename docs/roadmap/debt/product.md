@@ -192,7 +192,7 @@
 ### D-DEBT-64: прежние файлы потоков после переноса в polis
 - **Суть:** перенос прошлого в polis, переход на половины и откат на `v0.35.0` из кода убраны; остались файлы с данными людей и примеры, читающие прежние имена файлов.
 - **Причина:** файлы удаляют отдельным решением; из прежних файлов собираются примеры мира без сервиса polis — тесты, тестовые фикстуры, dev.
-- **Код:** `DATA_FILES.stream` и `DATA_FILES.student` (`runners/assembly/src/data-layout.ts`) и примеры из них — `StreamExamples`, `ExampleStreamJsonRepo`, `ExampleStudentJsonRepo`, `PolisExamples`: без них миру без polis нечем наполняться, убирать — переделкой тестовых миров и фикстур.
+- **Код:** `DATA_FILES.stream` и `DATA_FILES.student` (`runners/assembly/src/data-layout.ts`) и примеры из них — `StreamExamples`, `ExampleStreamJsonRepo`, `ExampleStudentJsonRepo`, `PolisExamples`: без них миру без polis нечем наполняться, убирать — переделкой тестовых миров и фикстур. Там же `StreamJsonRepo` и `StudentJsonRepo` (`backend/stream/src/infra`) — репозитории полного файла: рабочий код их уже не зовёт, только тесты.
 - **Документы:** строки о прежних и отложенных файлах в `docs/guides/ops/data.md`.
 - **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/streams/streams.json`, `data/streams/students.json`, отложенные `data/streams/*.<метка>.json` и `data/streams/*.json.aside-<метка>`, снимки `*-before-streams-*`, копия кода `~/streams-switch`; копия `data/`, над которой шёл перенос, и файл `--left`. Бот, аудит и выкатка работают и с прежними файлами, и без них.
 - **Триггер:** Нурболат решает судьбу файлов на сервере; для примеров — переделка тестовых миров или фикстур
