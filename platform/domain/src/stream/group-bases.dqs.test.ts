@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'bun:test';
 import type { SchoolRole } from '@o-scl/domain/member/contract';
+import { expectOk } from 'dmg-core/testing';
 import { GroupBasesDqs } from './group-bases.dqs';
+import { StreamAr } from './stream/stream.ar';
+import { MENTOR, stored as streamStored } from './stream/stream.fixture';
+import { StreamLaunchDcs } from './stream-launch.dcs';
 import { StudentAr } from './student/student.ar';
-import { STREAM, stored, T0 } from './student/student.fixture';
+import {
+  DAY,
+  issued,
+  STEP_1,
+  STREAM,
+  stored,
+  T0,
+} from './student/student.fixture';
 import type { StudentState } from './student/student.state';
 import type { GroupBasisFacts } from './student-group.types';
 
@@ -153,5 +164,183 @@ describe('GroupBasesDqs', () => {
       'school_role',
       'organizer_decision',
     ]);
+  });
+});
+
+// «Записался дальше и ушёл»: пришёл — начало последнего периода участия,
+// выпуск — первая постановка исхода. Выпуск — `GRADUATED`, тема жива.
+describe('GroupBasesDqs — ушёл из потока, куда пришёл после выпуска', () => {
+  const GRADUATED = T0 + 10 * DAY;
+  const BEFORE = GRADUATED - DAY;
+  const AFTER = GRADUATED + DAY;
+  const LEFT = GRADUATED + 5 * DAY;
+  type Stays = NonNullable<StudentState['stays']>;
+
+  const graduate = (extra: Partial<StudentState> = {}) =>
+    StudentAr.restore(
+      stored('advanced', {
+        uuid: UUIDS[0] as string,
+        completedAt: GRADUATED,
+        completionDetails: { nextPreference: 'undecided' },
+        ...extra,
+      }),
+    );
+
+  const stay = (from: number, goneAt?: number): Stays[number] => ({
+    from,
+    came: 'self',
+    ...(goneAt === undefined ? {} : { gone: { at: goneAt, by: 'self' } }),
+  });
+
+  /**
+   * Запись в другом потоке с периодами участия; шаг выдан в первом из них —
+   * поток при ней шёл. Занятий нет: ушедший по сроку, ни разу не
+   * занимавшийся, — такой же.
+   */
+  const next = (status: StudentState['status'], ...stays: Stays) =>
+    StudentAr.restore(
+      stored(status, {
+        uuid: UUIDS[1] as string,
+        streamId: OTHER_STREAM,
+        steps: [issued(STEP_1, stays[0]?.from ?? AFTER)],
+        stays,
+      }),
+    );
+
+  const basesOf = (...records: StudentAr[]) =>
+    new GroupBasesDqs(records, facts()).bases();
+
+  it.each(['undecided', 'wants_next', 'wants_repeat'] as const)(
+    'прошлый выпуск с выбором %s больше не держит',
+    (nextPreference) => {
+      expect(
+        basesOf(
+          graduate({ completionDetails: { nextPreference } }),
+          next('abandoned', stay(AFTER, LEFT)),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it('ушёл раньше выпуска — выпуск держит', () => {
+    expect(basesOf(graduate(), next('abandoned', stay(T0, BEFORE)))).toEqual([
+      'graduate',
+    ]);
+  });
+
+  it('пришёл до выпуска, ушёл после: после выпуска никуда не записывался — выпуск держит', () => {
+    expect(basesOf(graduate(), next('abandoned', stay(BEFORE, LEFT)))).toEqual([
+      'graduate',
+    ]);
+  });
+
+  it('ушёл до выпуска, после него вернулся в тот же поток и снова ушёл — не держит: в счёт последний период', () => {
+    expect(
+      basesOf(
+        graduate(),
+        next('abandoned', stay(T0, BEFORE), stay(AFTER, LEFT)),
+      ),
+    ).toEqual([]);
+  });
+
+  /** Зачисленный в набор другого потока после выпуска. */
+  const enrolled = () =>
+    StudentAr.restore(
+      stored('enrolled', {
+        uuid: UUIDS[1] as string,
+        streamId: OTHER_STREAM,
+        stays: [stay(AFTER)],
+      }),
+    );
+
+  const launch = (student: StudentAr, at: number) =>
+    expectOk(
+      new StreamLaunchDcs(StreamAr.restore(streamStored('enrollment')), [
+        student,
+      ]).launch(MENTOR, at),
+    );
+
+  it('отменил запись до старта потока — это не уход: выпуск держит и до запуска, и после него', () => {
+    const cancelled = enrolled();
+    expectOk(cancelled.drop(AFTER + DAY));
+    expect(basesOf(graduate(), cancelled)).toEqual(['graduate']);
+
+    // Запуск выдаёт первый шаг и ушедшему без шагов
+    launch(cancelled, AFTER + 2 * DAY);
+    expect(cancelled.hasNoSteps()).toBe(false);
+    expect(basesOf(graduate(), cancelled)).toEqual(['graduate']);
+  });
+
+  it('ушёл после запуска, ни разу не позанимавшись, — не держит', () => {
+    const student = enrolled();
+    launch(student, AFTER + DAY);
+    expectOk(student.drop(AFTER + 2 * DAY));
+
+    expect(basesOf(graduate(), student)).toEqual([]);
+  });
+
+  // День ухода прежней записи — последняя перемена: у отменённой это сама
+  // выдача шага при запуске.
+  it.each([
+    ['отменил, потом поток запустили', LEFT, ['graduate']],
+    ['ушёл с учёбы позже выдачи шага', LEFT + 1, []],
+  ] as const)('прежняя запись без периодов: %s', (_, updatedAt, expected) => {
+    const old = StudentAr.restore(
+      stored('abandoned', {
+        uuid: UUIDS[1] as string,
+        streamId: OTHER_STREAM,
+        enrolledAt: AFTER,
+        steps: [issued(STEP_1, LEFT)],
+        updatedAt,
+      }),
+    );
+
+    expect(basesOf(graduate(), old)).toEqual([...expected]);
+  });
+
+  it('вернулся и учится — держат и учёба, и выпуск', () => {
+    expect(
+      basesOf(graduate(), next('active', stay(AFTER, LEFT), stay(LEFT + DAY))),
+    ).toEqual(['studying', 'graduate']);
+  });
+
+  it('заявку отклонили — в потоке он не был: выпуск держит', () => {
+    expect(basesOf(graduate(), next('declined'))).toEqual(['graduate']);
+  });
+
+  it('исход сменили после ухода — выпуском остаётся первая постановка: не держит', () => {
+    expect(
+      basesOf(
+        graduate({ firstOutcomeAt: GRADUATED, completedAt: LEFT + DAY }),
+        next('abandoned', stay(AFTER, LEFT)),
+      ),
+    ).toEqual([]);
+  });
+
+  it('после ухода закончил ещё один поток — держит новый выпуск, прежний выбор «дальше» — нет', () => {
+    const later = StudentAr.restore(
+      stored('advanced', {
+        uuid: UUIDS[2] as string,
+        streamId: OTHER_STREAM,
+        completedAt: LEFT + 9 * DAY,
+      }),
+    );
+
+    expect(
+      basesOf(
+        graduate({ completionDetails: { nextPreference: 'wants_next' } }),
+        next('abandoned', stay(AFTER, LEFT)),
+        later,
+      ),
+    ).toEqual(['graduate']);
+  });
+
+  it('роль школы и решение организатора держат, как прежде', () => {
+    const dqs = new GroupBasesDqs(
+      [graduate(), next('abandoned', stay(AFTER, LEFT))],
+      facts(['MENTOR'], [], true),
+    );
+
+    expect(dqs.bases()).toEqual(['school_role', 'organizer_decision']);
   });
 });

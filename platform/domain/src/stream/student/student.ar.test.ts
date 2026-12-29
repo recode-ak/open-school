@@ -577,6 +577,7 @@ describe('StudentAr.complete — момент завершения', () => {
 
     expect(ar.snapshot().firstOutcomeAt).toBe(T0);
     expect(ar.graduatedAt()).toBe(T1 + 1);
+    expect(ar.firstGraduatedAt()).toBe(T0);
     expect(ar.hasEndedSince(T0 - 1)).toBe(true);
     expect(ar.hasEndedSince(T0)).toBe(false);
   });
