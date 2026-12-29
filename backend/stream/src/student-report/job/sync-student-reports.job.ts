@@ -3,6 +3,7 @@ import {
   RecordAppReportUcDef,
 } from '@o-scl/domain/reports/contract';
 import {
+  type ProjectDay,
   ProjectGoals,
   ReportDays,
   type ReportSettlement,
@@ -29,11 +30,11 @@ import { StudiedStreams } from '../../study-day/studied-streams';
 import { DailyWarning } from '../daily-warning';
 import { StudentReportId } from '../student-report-id';
 
-/** Запись, которую пора сделать: отметка, о ком и какими словами. */
+/** Запись, которую пора сделать: отметка, о ком и что сделано. */
 type Write = {
   readonly record: StudentReportAr;
   readonly personId: string;
-  readonly text: string;
+  readonly project: ProjectDay;
 };
 
 /**
@@ -131,7 +132,7 @@ export class SyncStudentReportsJob extends JobFromDef<
         due.push({
           record: created.value,
           personId: student.view().userId,
-          text: new StudentReportText(project).text(),
+          project,
         });
       }
     }
@@ -178,9 +179,8 @@ export class SyncStudentReportsJob extends JobFromDef<
       );
       return this.settle(record, 'skipped', uow);
     }
-    const text = new StudentReportText(project).text();
     const personId = student.view().userId;
-    return this.send({ record, personId, text }, uow, job);
+    return this.send({ record, personId, project }, uow, job);
   }
 
   private project(
@@ -200,15 +200,18 @@ export class SyncStudentReportsJob extends JobFromDef<
   }
 
   private async send(
-    { record, personId, text }: Write,
+    { record, personId, project }: Write,
     uow: UnitOfWork,
     job: JobRun,
   ): Promise<Result<void, DomainError>> {
     const { uuid: reportId, streamId, goalId, day } = record.view();
     const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
+    const text = new StudentReportText(project).text();
+    const { minutes } = project;
+    const words = { text, ...(minutes && { minutes }) };
     const res = await this.call(
       RecordAppReportUcDef,
-      { reportId, polisId, goalId, personId, day, text },
+      { reportId, polisId, goalId, personId, day, ...words },
       this.caller,
       job.trace,
     );

@@ -11,6 +11,7 @@ import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
+  closedSession,
   done,
   issued,
   makeEnv,
@@ -45,6 +46,11 @@ const student = (extra: Partial<StudentState> = {}) =>
     steps: [done(STEP_1, NOON - MINUTE, NOON)],
     ...extra,
   });
+
+/** Занятие на столько минут; шаг — у `student`. */
+const studied = (minutes: number): Partial<StudentState> => ({
+  studySessions: [closedSession(NOON - minutes * MINUTE, NOON, 'self')],
+});
 
 let env: ReturnType<typeof makeEnv>;
 let reports: ReportsStub;
@@ -102,6 +108,24 @@ describe('SyncStreamReportsJob — запись', () => {
 
     expect(second.processed).toBe(0);
     expect(reports.calls).toStrictEqual(['recordAppReport']);
+  });
+
+  it('минуты дня — вместе со словами', async () => {
+    env.seedStudents(student(studied(40)));
+
+    await runAt(NIGHT);
+
+    expect(reports.inputs).toMatchObject([{ text: TEXT, minutes: 40 }]);
+  });
+
+  it('день, записанный без минут, не трогаем: повторный прогон polis не зовёт', async () => {
+    await runAt(NIGHT);
+    env.seedStudents(student(studied(40)));
+
+    expect((await runAt(NIGHT + 10 * MINUTE)).processed).toBe(0);
+
+    expect(reports.calls).toStrictEqual(['recordAppReport']);
+    expect(reports.inputs[0]).not.toHaveProperty('minutes');
   });
 
   it('день без занятий — ни записи, ни отметки', async () => {
@@ -186,6 +210,39 @@ describe('SyncStreamReportsJob — запись', () => {
     expect(report.failed).toBe(0);
     expect(await statusOf()).toBe('sent');
     expect(reports.reports.get(REPORT)?.input.text).toBe('другие слова');
+  });
+
+  it('ответ потерялся, а минуты выросли — лежит первая запись, это успех', async () => {
+    reports.put(REPORT, {
+      polisId: POLIS,
+      day: YESTERDAY,
+      text: TEXT,
+      minutes: 38,
+      erased: false,
+    });
+    env.seedStudents(student(studied(40)));
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 0 });
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs).toMatchObject([{ minutes: 38 }]);
+  });
+
+  it('polis старше v0.23.0 минут не принял — ждёт и повторяет, после подъёма доходит', async () => {
+    env.seedStudents(student(studied(40)));
+    reports.refuse(
+      'recordAppReport',
+      CoreErrors.INPUT_VALIDATION.make({ issues: [] }),
+    );
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 0, failed: 1 });
+    expect(await statusOf()).toBe('pending');
+
+    reports.restore();
+    await runAt(NIGHT + 10 * MINUTE);
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs).toMatchObject([{ minutes: 40 }]);
   });
 
   it('стёртое в polis не пишем снова', async () => {

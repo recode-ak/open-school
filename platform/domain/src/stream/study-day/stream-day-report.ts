@@ -97,6 +97,12 @@ export class StreamDayReport {
     return tail === '' ? head : `${head} ${tail}.`;
   }
 
+  /** Время всех вместе; вышел ноль — `undefined`: polis принимает от одной. */
+  minutes(): number | undefined {
+    const sum = this.students.reduce((total, it) => total + it.work.minutes, 0);
+    return sum || undefined;
+  }
+
   private people(count: number): string {
     const collective = PEOPLE_WORDS[count - 2];
     if (collective !== undefined) return `Занимались ${collective}.`;
