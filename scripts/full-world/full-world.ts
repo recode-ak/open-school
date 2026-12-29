@@ -23,6 +23,9 @@ type ServiceSpec = {
   readonly up: RegExp;
 };
 
+/** Из файлов школы о днях: день и отметка о записи в polis. */
+type DayMark = { readonly day: string; readonly report?: { status: string } };
+
 type SpawnOptions = {
   readonly isShifted: boolean;
   readonly isOnline: boolean;
@@ -134,6 +137,11 @@ export class FullWorld {
     this.spec.say(`${name}: упал`);
   }
 
+  /** Ответ сервиса потерян в пути, сам он цел: жалобы на него — ожидаемые. */
+  missAnswer(name: WorldService): void {
+    this.outages.set(name, performance.now());
+  }
+
   /** Зовут перед сдвигом часов: жалобы на поднятый сервис с него — новые. */
   forgetOutages(): void {
     for (const [name, at] of this.outages) {
@@ -182,6 +190,17 @@ export class FullWorld {
       .sort()
       .map((it) => `${it}\n${readFileSync(join(dir, it), 'utf8')}`)
       .join('\n');
+  }
+
+  /** Отметки школы о записях дня в polis: общей и о студентах. */
+  reportMarks(day: string): string[] {
+    const dir = join(this.dir('bot'), 'streams');
+    return ['study-days.json', 'student-reports.json'].flatMap((name) => {
+      const rows: DayMark[] = JSON.parse(readFileSync(join(dir, name), 'utf8'));
+      return rows
+        .filter((it) => it.day === day)
+        .map((it) => it.report?.status ?? 'нет');
+    });
   }
 
   private async close(): Promise<Record<string, number>> {

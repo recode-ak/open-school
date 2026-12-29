@@ -1,17 +1,18 @@
 import { NEWCOMER_ID, STREAM } from './main-path.world';
-import { CARD, type PathSteps } from './path-steps';
+import { CARD, PathSteps } from './path-steps';
 
 const REQUEST = 'stream.enrollmentRequest';
 /** Весть, а не карточка дела: слова у них одни. */
 const NEWS = 'Новая задача: Борис просится в поток';
 const DOWN = 'Сервис недоступен';
 const LATE = 'Ответ задерживается';
+const REPORT = 'recordAppReport';
 
 /**
  * polis лежит посередине. Лежал до нажатия — человек видит отказ, у школы и в
  * polis всё по-прежнему. Упал, когда вызов уже ушёл, — школа доводит начатое
  * сама, один раз: и когда polis вызова не получил, и когда исполнил, а ответить
- * не успел.
+ * не успел. Ночью так же: записи о дне polis сделал, а ответы пропали.
  */
 export class PolisOutagePath {
   constructor(private readonly steps: PathSteps) {}
@@ -26,6 +27,9 @@ export class PolisOutagePath {
     );
     await steps.part('Путь 2: урок закрыт, а до polis вызов не дошёл', () =>
       this.lostRequest(),
+    );
+    await steps.part('Путь 2: записи о дне сделаны, а ответы пропали', () =>
+      this.lostReports(),
     );
   }
 
@@ -110,6 +114,57 @@ export class PolisOutagePath {
       who: 'boris',
       path: ['/start', '🎓 Моя учёба', '▶️ Продолжить занятие'],
       expect: 'Урок 2',
+    });
+  }
+
+  /** Задания идут по одному: рвём ответ общей записи и записи о студенте. */
+  private async lostReports(): Promise<void> {
+    const { steps } = this;
+    const { world, gate } = steps.stage;
+    const day = world.clock.day();
+    await steps.later(20);
+    await steps.walk({
+      who: 'boris',
+      press: '✅ Выполнено',
+      expect: 'Тело 2.2',
+    });
+    let cuts = 0;
+    const cut = () =>
+      gate.cut(REPORT, 'answer', async () => {
+        world.missAnswer('polis');
+        cuts++;
+        if (cuts === 1) cut();
+      });
+    cut();
+    await steps.clock(1, '00:25');
+    const read = async () => ({
+      own: await world.polis.personDay(NEWCOMER_ID, day),
+      common: await world.polis.streamDay(STREAM.uuid, day),
+    });
+    const marked = async (status: string) => {
+      const marks = world.reportMarks(day);
+      return (
+        (marks.length === 2 && marks.every((it) => it === status)) ||
+        `отметки школы: ${marks.join(', ')}`
+      );
+    };
+    await steps.polis('ответы двух записей пропали', async () =>
+      cuts === 2 ? marked('pending') : `пропало: ${cuts}`,
+    );
+    const before = await read();
+    const minutes = before.own[0]?.minutes ?? 0;
+    if (minutes < 20)
+      throw new Error(`Времени мало: ${JSON.stringify(before)}`);
+    await steps.later(15);
+    await steps.polis('после повтора школа считает их сделанными', () =>
+      marked('sent'),
+    );
+    await steps.polis(`записей по одной, в каждой ${minutes} мин`, async () => {
+      const { own, common } = await read();
+      const isOwn = PathSteps.isOne(own, 'Урок 1', minutes);
+      return isOwn === true
+        ? PathSteps.isOne(common, 'Занимался один', minutes)
+        : isOwn;
     });
   }
 
