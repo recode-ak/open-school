@@ -1,0 +1,87 @@
+// Проба: общие часы мира. `bun --preload` этого файла сдвигает `Date` и
+// `setTimeout` процесса на число мс из файла WORLD_CLOCK; код процесса — как есть.
+import { readFileSync } from 'node:fs';
+
+const file = process.env.WORLD_CLOCK;
+if (file === undefined) throw new Error('WORLD_CLOCK не задан');
+
+const RealDate = Date;
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+const read = () => Number(readFileSync(file, 'utf8'));
+let offset = read();
+const now = () => RealDate.now() + offset;
+
+globalThis.Date = new Proxy(RealDate, {
+  construct: (target, args, self) =>
+    Reflect.construct(target, args.length === 0 ? [now()] : args, self),
+  apply: () => new RealDate(now()).toString(),
+  get: (target, key) => (key === 'now' ? now : Reflect.get(target, key)),
+});
+
+/** Таймер по часам мира: перевели вперёд за срок — срабатывает сразу. */
+class WorldTimer {
+  static readonly armed = new Set<WorldTimer>();
+  private real: ReturnType<typeof setTimeout> | undefined;
+  private referenced = true;
+  private readonly due: number;
+
+  constructor(
+    private readonly run: () => void,
+    ms: number,
+  ) {
+    this.due = now() + ms;
+    this.arm();
+  }
+
+  arm(): void {
+    realClearTimeout(this.real);
+    WorldTimer.armed.add(this);
+    this.real = realSetTimeout(
+      () => {
+        WorldTimer.armed.delete(this);
+        this.run();
+      },
+      Math.max(0, this.due - now()),
+    );
+    if (!this.referenced) this.real.unref();
+  }
+
+  clear(): void {
+    realClearTimeout(this.real);
+    WorldTimer.armed.delete(this);
+  }
+
+  unref(): this {
+    this.referenced = false;
+    this.real?.unref();
+    return this;
+  }
+
+  ref(): this {
+    this.referenced = true;
+    this.real?.ref();
+    return this;
+  }
+
+  hasRef(): boolean {
+    return this.referenced;
+  }
+}
+
+globalThis.setTimeout = Object.assign(
+  (run: (...args: unknown[]) => void, ms = 0, ...args: unknown[]) =>
+    new WorldTimer(() => run(...args), ms),
+  realSetTimeout,
+) as unknown as typeof setTimeout;
+globalThis.clearTimeout = ((timer: unknown) =>
+  timer instanceof WorldTimer
+    ? timer.clear()
+    : realClearTimeout(timer as never)) as typeof clearTimeout;
+
+setInterval(() => {
+  const next = read();
+  if (next === offset) return;
+  offset = next;
+  for (const timer of [...WorldTimer.armed]) timer.arm();
+}, 50).unref();
