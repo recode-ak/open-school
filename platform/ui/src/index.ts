@@ -37,6 +37,7 @@ export { SessionReminderNotificationDef } from './learning/my-study/session-remi
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
 export { StudyHubScreenDef } from './learning/my-study/study-hub.screen';
 export { WaitNoticedNotificationDef } from './learning/my-study/wait-noticed.notification';
+export { WeekSummaryNotificationDef } from './learning/my-study/week-summary.notification';
 export { ResumeStudyStoryDef } from './learning/resume-study/resume-study.story';
 export { STALLED_TEXTS } from './learning/resume-study/stalled-data';
 export { StudyStalledTaskPlugDef } from './learning/resume-study/study-stalled-task.plug';
@@ -226,6 +227,7 @@ export { StreamActionCancelledNotificationDef } from './streams/shared/stream-ac
 export { STREAM_INSIDE_OPEN } from './streams/shared/stream-complete-data';
 export { StreamDaySummaryNotificationDef } from './streams/shared/stream-day-summary.notification';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
+export { StreamWeekSummaryNotificationDef } from './streams/shared/stream-week-summary.notification';
 export { StudentActionCancelledNotificationDef } from './streams/shared/student-action-cancelled.notification';
 export {
   GROUP_EXCLUDED_TEXTS,

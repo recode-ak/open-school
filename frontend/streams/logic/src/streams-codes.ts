@@ -48,6 +48,7 @@ import {
   StreamsUiModuleDef,
   StreamTopicFinishedNotificationDef,
   StreamTopicWelcomeNotificationDef,
+  StreamWeekSummaryNotificationDef,
   StudentActionCancelledNotificationDef,
   StudentCardScreenDef,
   StudentEnrolledNotificationDef,
@@ -457,6 +458,13 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./shared/stream-day-summary.ncode')
         ).StreamDaySummaryNotificationCode(),
+    ),
+    CodeLoader.notification(
+      StreamWeekSummaryNotificationDef,
+      async () =>
+        new (
+          await import('./shared/stream-week-summary.ncode')
+        ).StreamWeekSummaryNotificationCode(),
     ),
     CodeLoader.notification(
       PauseReportedNotificationDef,

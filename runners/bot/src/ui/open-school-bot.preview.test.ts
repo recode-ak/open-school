@@ -86,6 +86,7 @@ import {
   StreamProgramScreenDef,
   StreamTopicFinishedNotificationDef,
   StreamTopicWelcomeNotificationDef,
+  StreamWeekSummaryNotificationDef,
   StudentActionCancelledNotificationDef,
   StudentCardScreenDef,
   StudentEnrolledNotificationDef,
@@ -108,6 +109,7 @@ import {
   TopicGroupExcludedOnChoiceNotificationDef,
   TopicRemovalSoonNotificationDef,
   WaitNoticedNotificationDef,
+  WeekSummaryNotificationDef,
   WishConfirmedNotificationDef,
   WishInvitedNotificationDef,
 } from '@o-scl/ui';
@@ -715,6 +717,11 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [StreamDaySummaryNotificationDef, 'empty'],
   [StreamDaySummaryNotificationDef, 'many'],
   [StreamDaySummaryNotificationDef, 'long'],
+  [WeekSummaryNotificationDef, 'default'],
+  [WeekSummaryNotificationDef, 'programDone'],
+  [StreamWeekSummaryNotificationDef, 'default'],
+  [StreamWeekSummaryNotificationDef, 'many'],
+  [StreamWeekSummaryNotificationDef, 'long'],
 ];
 
 const STUDENTS_CASES: readonly [AnyScreenDef, readonly string[]][] = [

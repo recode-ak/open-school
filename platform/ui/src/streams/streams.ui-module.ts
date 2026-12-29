@@ -60,6 +60,7 @@ import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.sto
 import { PauseReportedNotificationDef } from './shared/pause-reported.notification';
 import { StreamActionCancelledNotificationDef } from './shared/stream-action-cancelled.notification';
 import { StreamDaySummaryNotificationDef } from './shared/stream-day-summary.notification';
+import { StreamWeekSummaryNotificationDef } from './shared/stream-week-summary.notification';
 import { StudentActionCancelledNotificationDef } from './shared/student-action-cancelled.notification';
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
 import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
@@ -159,6 +160,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     PauseReportedNotificationDef,
     ReturnDeclinedNotificationDef,
     StreamDaySummaryNotificationDef,
+    StreamWeekSummaryNotificationDef,
     // gen:notifications
   ],
   plugs: [

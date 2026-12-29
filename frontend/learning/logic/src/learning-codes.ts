@@ -14,6 +14,7 @@ import {
   StudyStalledTaskPlugDef,
   StudyStepScreenDef,
   WaitNoticedNotificationDef,
+  WeekSummaryNotificationDef,
 } from '@o-scl/ui';
 import { CodeLoader, CodeLoaders } from 'dmg-ui';
 // gen:imports
@@ -72,6 +73,13 @@ export const learningCodes = (): CodeLoaders =>
         new (
           await import('./my-study/day-summary.ncode')
         ).DaySummaryNotificationCode(),
+    ),
+    CodeLoader.notification(
+      WeekSummaryNotificationDef,
+      async () =>
+        new (
+          await import('./my-study/week-summary.ncode')
+        ).WeekSummaryNotificationCode(),
     ),
     CodeLoader.notification(
       SessionReminderNotificationDef,
