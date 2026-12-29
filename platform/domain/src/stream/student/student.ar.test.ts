@@ -2861,7 +2861,7 @@ describe('StudentAr.studyTimeOf', () => {
   });
 });
 
-describe('StudentAr.isPausedWithin', () => {
+describe('StudentAr.pausedTimeWithin', () => {
   const paused = (from: number, to: number, ended?: number) =>
     restore('active', {
       pauses: [
@@ -2872,17 +2872,17 @@ describe('StudentAr.isPausedWithin', () => {
           ...(ended !== undefined && { ended: { at: ended, by: 'term' } }),
         },
       ],
-    }).isPausedWithin(from, to);
+    }).pausedTimeWithin(from, to);
 
-  it('пауза задела отрезок — да, и когда она уже закрыта; встык — нет', () => {
-    expect(paused(B + 2 * DAY, B + 9 * DAY)).toBe(true);
-    expect(paused(B + 2 * DAY, B + 9 * DAY, B + 3 * DAY)).toBe(true);
-    expect(paused(B + 3 * DAY, B + 9 * DAY)).toBe(false);
-    expect(paused(B - DAY, B)).toBe(false);
+  it('часть паузы внутри отрезка — и когда она уже закрыта; встык — 0', () => {
+    expect(paused(B + 2 * DAY, B + 9 * DAY)).toBe(DAY);
+    expect(paused(B + 2 * DAY, B + 9 * DAY, B + 3 * DAY)).toBe(DAY);
+    expect(paused(B + 3 * DAY, B + 9 * DAY)).toBe(0);
+    expect(paused(B - DAY, B)).toBe(0);
   });
 
-  it('пауз не было — нет', () => {
-    expect(restore('active', {}).isPausedWithin(B, B + DAY)).toBe(false);
+  it('пауз не было — 0', () => {
+    expect(restore('active', {}).pausedTimeWithin(B, B + DAY)).toBe(0);
   });
 });
 

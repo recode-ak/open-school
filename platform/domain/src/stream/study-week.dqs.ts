@@ -1,6 +1,7 @@
 import type { ReadonlyAr, Timestamp } from 'dmg-core';
 import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
+import { REPORT_AFTER_PAUSE_DAYS } from './student/student.types';
 import { StudentSpan } from './study-day/student-span';
 import type { DaySpan, StudentWork } from './study-day/study-day.types';
 import type { StudyWeek } from './study-day/study-week';
@@ -30,7 +31,8 @@ type Studied = {
  * DQS: неделя потока — кто учился, кто слабо, кто нет. «Учился» — был хоть один
  * учебный день (свой шаг или 10 минут); это, место в программе и «есть ли что
  * учить» решает `StudyDayDqs` — как в итоге дня.
- * Начавший учиться после конца недели в ней не участвует. Только читает.
+ * Не учившегося судят, только если ему было когда: от `REPORT_AFTER_PAUSE_DAYS`
+ * полных дней в потоке и не на паузе. Только читает.
  *
  * @see ./study-week.dqs.test.ts
  */
@@ -62,11 +64,15 @@ export class StudyWeekDqs {
     const paused = silent.filter((it) =>
       StudyWeekDqs.isPaused(it, week.span.to - 1, week, at),
     );
-    const absent = silent.filter((it) => !paused.includes(it));
+    const absent = silent.filter(
+      (it) =>
+        !paused.includes(it) &&
+        StudyWeekDqs.fullDays(it, week) >= REPORT_AFTER_PAUSE_DAYS,
+    );
     const median = StudyWeekDqs.median(studied.map(({ row }) => row.steps));
     const weak = studied.filter(
       (it) =>
-        StudyWeekDqs.isWeak(it, week, median) &&
+        this.isWeak(it, week, median) &&
         !StudyWeekDqs.isPaused(it.student, week.span.from, week, at),
     );
     const others = studied.filter((it) => !weak.includes(it));
@@ -115,7 +121,7 @@ export class StudyWeekDqs {
       steps,
       minutes,
       days,
-      ...(StudyWeekDqs.since(student) < week.span.from && {
+      ...(StudyWeekDqs.hadWeekBefore(student, week) && {
         stepsBefore: new StudentSpan(student, week.before).steps.length,
       }),
       ...this.days.place(student, week.span),
@@ -147,14 +153,13 @@ export class StudyWeekDqs {
     return counts;
   }
 
-  /** «Неделей раньше» — по тем же людям; никого из них ещё не было — нет поля. */
+  /** «Неделей раньше» — по тем же людям; сравнить не с чем — нет поля. */
   private compared(
     students: readonly Student[],
-    { span, daysBefore }: StudyWeek,
+    week: StudyWeek,
   ): Pick<StreamWeekSummary, 'studiedBefore'> {
-    const wasThere = students.some((it) => StudyWeekDqs.since(it) < span.from);
-    if (!wasThere) return {};
-    const before = this.studyDays(daysBefore);
+    if (!students.some((it) => StudyWeekDqs.hadWeekBefore(it, week))) return {};
+    const before = this.studyDays(week.daysBefore);
     return {
       studiedBefore: students.filter((it) => before.has(it.uuid)).length,
     };
@@ -168,15 +173,15 @@ export class StudyWeekDqs {
     );
   }
 
-  /** Неполную неделю — пришёл в середине, конец программы — не судим. */
-  private static isWeak(
+  /** Неполную неделю — пришёл в середине, конец программы, исход — не судим. */
+  private isWeak(
     { student, row }: Studied,
     { span }: StudyWeek,
     median: number,
   ): boolean {
     const isFull =
       StudyWeekDqs.since(student) <= span.from &&
-      row.place?.status !== 'programDone';
+      this.days.hasWork(student, span);
     return (
       isFull &&
       (row.days <= WEAK_STUDY_DAYS || row.steps < median * WEAK_STEPS_SHARE)
@@ -212,7 +217,28 @@ export class StudyWeekDqs {
     at: Timestamp,
   ): boolean {
     return (
-      student.isPausedWithin(from, span.to) || student.pauseAt(at) !== undefined
+      student.pausedTimeWithin(from, span.to) > 0 ||
+      student.pauseAt(at) !== undefined
+    );
+  }
+
+  /** Сколько дней недели он целиком был в потоке и не на паузе. */
+  private static fullDays(student: Student, { days }: StudyWeek): number {
+    return days.filter(
+      ({ from, to }) =>
+        StudyWeekDqs.since(student) <= from &&
+        student.pausedTimeWithin(from, to) === 0,
+    ).length;
+  }
+
+  /** Есть ли с чем сравнить: был в потоке с её начала и не всю на паузе. */
+  private static hadWeekBefore(
+    student: Student,
+    { before: { from, to } }: StudyWeek,
+  ): boolean {
+    return (
+      StudyWeekDqs.since(student) <= from &&
+      student.pausedTimeWithin(from, to) < to - from
     );
   }
 

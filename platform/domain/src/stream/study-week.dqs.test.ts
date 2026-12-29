@@ -212,6 +212,17 @@ describe('StudyWeekDqs — слабо', () => {
     ).toMatchObject({ weak: [], others: [1, 2, 3, 4] });
   });
 
+  it('исход уже поставлен — не слабо: судить поздно', () => {
+    const steps = did(1, 1, 1);
+
+    expect(
+      sections(
+        usual(1, 20),
+        student(2, { steps, completedAt: noon(3) }, 'not_advanced'),
+      ),
+    ).toMatchObject({ weak: [], others: [1, 2], total: 2 });
+  });
+
   it('пришёл до начала недели — неделя полная', () => {
     expect(
       sections(student(1, { steps: did(1, 1, 3), activeSince: START })),
@@ -275,7 +286,7 @@ describe('StudyWeekDqs — не учились и на паузе', () => {
         until(2, END),
         // Обход уже закрыл её сроком: в 9:00 понедельника он идёт рядом
         until(3, END, END),
-        until(4, END - DAY),
+        until(4, END - 2 * DAY),
       ),
     ).toEqual({
       absent: [4],
@@ -321,10 +332,29 @@ describe('StudyWeekDqs — не учились и на паузе', () => {
     ).toEqual({ absent: [], weak: [], others: [], paused: [], total: 0 });
   });
 
-  it('пришёл на неделе и не начал — не учился', () => {
-    expect(sections(student(1, { activeSince: START + DAY }))).toMatchObject({
-      absent: [1],
-      total: 1,
+  it('не учился, а полных дней для учёбы было меньше двух — нигде; два — в списке', () => {
+    const since = (n: number, activeSince: number) =>
+      student(n, { activeSince });
+    const back = (n: number, until: number) =>
+      student(n, { pauses: [pause(START - DAY, until)] });
+
+    expect(
+      sections(
+        // Вторник, полдень: пять полных дней
+        since(1, noon(2)),
+        // Пятница, полдень: суббота и воскресенье
+        since(2, noon(5)),
+        since(3, noon(6)),
+        since(4, END - HOUR),
+        back(5, noon(5)),
+        back(6, noon(6)),
+      ),
+    ).toEqual({
+      absent: [1, 2, 5],
+      weak: [],
+      others: [],
+      paused: [],
+      total: 3,
     });
   });
 });
@@ -348,6 +378,22 @@ describe('StudyWeekDqs — неделей раньше', () => {
 
     expect(summaryOf(came)).not.toHaveProperty('studiedBefore');
     expect(summaryOf(usual(1, 4))).toMatchObject({ studiedBefore: 0 });
+  });
+
+  it('прошлая неделя — только целиком в потоке и не вся на паузе; иначе ни у него, ни в шапке', () => {
+    const before = START - 7 * DAY;
+    const seen = (extra: Partial<StudentState>) => {
+      const { studiedBefore, others } = summaryOf(usual(1, 4, extra));
+      return [others[0]?.stepsBefore, studiedBefore];
+    };
+
+    expect(seen({ activeSince: before })).toEqual([0, 0]);
+    expect(seen({ activeSince: before + 1 })).toEqual([undefined, undefined]);
+    expect(seen({ pauses: [pause(before - DAY, START)] })).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(seen({ pauses: [pause(before - DAY, START - 1)] })).toEqual([0, 0]);
   });
 });
 

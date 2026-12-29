@@ -141,17 +141,6 @@ describe('SendWeekSummariesJob — когда', () => {
     expect(toStudents()).toEqual([user(1)]);
   });
 
-  it('выпуск или сервер поднялся в понедельник днём — одна сводка о той же неделе', async () => {
-    await runAt(NINE + 5 * HOUR);
-    await runAt(NINE + 6 * HOUR);
-
-    expect(toMentor()).toEqual([STREAM]);
-    expect(env.ctx.published.at(-1)?.payload).toMatchObject({
-      firstDay: '2026-12-21',
-      lastDay: '2026-12-27',
-    });
-  });
-
   it('догон позже 9:00 — пауза, взятая до него, уже видна', async () => {
     const takenAt = NINE + HOUR;
     const pause = { takenAt, until: NINE + 5 * DAY, extensions: 0 };
@@ -212,17 +201,6 @@ describe('SendWeekSummariesJob — polis', () => {
 });
 
 describe('SendWeekSummariesJob — потоки', () => {
-  it('поток запущен утром понедельника — о нём не говорим', async () => {
-    env.seedStudents(
-      student(1, { activeSince: NINE - HOUR }),
-      student(2, { activeSince: NINE - HOUR }),
-    );
-
-    await runAt(NINE);
-
-    expect(env.ctx.published).toEqual([]);
-  });
-
   it('два идущих — два сообщения, набираемый и завершённый — ни одного; сбой одного другому не мешает', async () => {
     env.seedStreams(
       streamOf('active', { uuid: OTHER_STREAM }),

@@ -803,9 +803,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return this.sessions().timeWithin(from, to);
   }
 
-  /** Пришлась ли на отрезок `[from, to)` пауза: идущая или уже закрытая. */
-  isPausedWithin(from: Timestamp, to: Timestamp): boolean {
-    return StudyPauses.pausedMs(this.state.pauses ?? [], from, to) > 0;
+  /** Время на паузах, идущей и закрытых, на отрезке `[from, to)`, мс. */
+  pausedTimeWithin(from: Timestamp, to: Timestamp): number {
+    return StudyPauses.pausedMs(this.state.pauses ?? [], from, to);
   }
 
   /** Число занятий записи и доля незакрытых самим студентом. */
