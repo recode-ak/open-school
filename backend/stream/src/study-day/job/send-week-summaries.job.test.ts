@@ -152,6 +152,20 @@ describe('SendWeekSummariesJob — когда', () => {
     });
   });
 
+  it('догон позже 9:00 — пауза, взятая до него, уже видна', async () => {
+    const takenAt = NINE + HOUR;
+    const pause = { takenAt, until: NINE + 5 * DAY, extensions: 0 };
+    env.seedStudents(student(1, studied), student(2, { pauses: [pause] }));
+
+    await runAt(NINE + 2 * HOUR);
+
+    expect(env.ctx.published.at(-1)?.payload).toMatchObject({
+      total: 1,
+      absent: [],
+      paused: [{ userId: user(2) }],
+    });
+  });
+
   it('понедельник 21:00, ночь и вторник — поздно: сводки за эту неделю нет', async () => {
     for (const late of [12 * HOUR, 20 * HOUR, DAY, 2 * DAY]) {
       await runAt(NINE + late);

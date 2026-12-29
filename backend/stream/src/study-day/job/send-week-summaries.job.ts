@@ -71,7 +71,7 @@ export class SendWeekSummariesJob extends JobFromDef<
     const day =
       monday === undefined ? this.newDay(stream, week.monday, at) : ok(monday);
     if (!day.ok) return day;
-    const sent = day.value.sendWeekSummary(week, studied.summary(week), at);
+    const sent = day.value.sendWeekSummary(week, studied.summary(week, at), at);
     if (!sent.ok) return sent;
     uow.register(day.value, this.resolve.studyDays);
     return ok();

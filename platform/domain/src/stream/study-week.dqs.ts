@@ -1,13 +1,8 @@
-import type { ReadonlyAr } from 'dmg-core';
+import type { ReadonlyAr, Timestamp } from 'dmg-core';
 import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
-import { StudentPlaceDqs } from './student-place.dqs';
 import { StudentSpan } from './study-day/student-span';
-import type {
-  DaySpan,
-  ProgramUnit,
-  StudentWork,
-} from './study-day/study-day.types';
+import type { DaySpan, StudentWork } from './study-day/study-day.types';
 import type { StudyWeek } from './study-day/study-week';
 import {
   WEAK_STEPS_SHARE,
@@ -33,26 +28,20 @@ type Studied = {
 
 /**
  * DQS: неделя потока — кто учился, кто слабо, кто нет. «Учился» — был хоть один
- * учебный день (`StudyDayDqs`: свой шаг или 10 минут), место — `StudentPlaceDqs`.
+ * учебный день (свой шаг или 10 минут); это, место в программе и «есть ли что
+ * учить» решает `StudyDayDqs` — как в итоге дня.
  * Начавший учиться после конца недели в ней не участвует. Только читает.
  *
  * @see ./study-week.dqs.test.ts
  */
 export class StudyWeekDqs {
   private readonly days: StudyDayDqs;
-  private readonly projects: readonly ProgramUnit[];
 
   constructor(
     private readonly stream: ReadonlyAr<StreamAr>,
-    private readonly students: readonly Student[],
+    students: readonly Student[],
   ) {
     this.days = new StudyDayDqs(stream, students);
-    this.projects = stream
-      .view()
-      .contentSnapshot.map(({ projectTitle: title, lessons }) => ({
-        title,
-        stepIds: lessons.flatMap((lesson) => lesson.stepIds),
-      }));
   }
 
   /** Ждёт ли polis конец урока хоть одного студента: счёт недели неполон. */
@@ -60,22 +49,32 @@ export class StudyWeekDqs {
     return this.days.awaitsStep(week.span);
   }
 
-  summary(week: StudyWeek): StreamWeekSummary {
+  /**
+   * Сводка недели в момент отправки `at`: счёт от него не зависит, а пауза —
+   * да. Школа обещала, пока она идёт, о простое не писать.
+   */
+  summary(week: StudyWeek, at: Timestamp): StreamWeekSummary {
     const studied = this.studied(week);
     const present = new Set(studied.map(({ student }) => student.uuid));
-    const silent = this.students.filter(
+    const silent = this.days.students.filter(
       (it) => !present.has(it.uuid) && this.isExpected(it, week),
     );
-    const paused = silent.filter((it) => StudyWeekDqs.endsPaused(it, week));
+    const paused = silent.filter((it) =>
+      StudyWeekDqs.isPaused(it, week.span.to - 1, week, at),
+    );
     const absent = silent.filter((it) => !paused.includes(it));
     const median = StudyWeekDqs.median(studied.map(({ row }) => row.steps));
-    const weak = studied.filter((it) => this.isWeak(it, week, median));
+    const weak = studied.filter(
+      (it) =>
+        StudyWeekDqs.isWeak(it, week, median) &&
+        !StudyWeekDqs.isPaused(it.student, week.span.from, week, at),
+    );
     const others = studied.filter((it) => !weak.includes(it));
-    const { title, contentSnapshot } = this.stream.view();
+    const { projects } = this.days;
     return {
-      streamTitle: title,
+      streamTitle: this.stream.view().title,
       mentorId: this.stream.mentorId(),
-      projects: contentSnapshot.length,
+      projects: projects.length,
       total: studied.length + absent.length,
       ...this.compared([...studied.map((it) => it.student), ...absent], week),
       students: studied.map((it) => this.toStudent(it, week)),
@@ -89,7 +88,7 @@ export class StudyWeekDqs {
   /** Учившиеся: больше шагов — выше, при равных — дольше. */
   private studied(week: StudyWeek): Studied[] {
     const days = this.studyDays(week.days);
-    const byId = new Map(this.students.map((it) => [it.uuid, it]));
+    const byId = new Map(this.days.students.map((it) => [it.uuid, it]));
     return this.days.workIn(week.span).flatMap((done): Studied[] => {
       const student = byId.get(done.studentId);
       const count = days.get(done.studentId);
@@ -119,7 +118,7 @@ export class StudyWeekDqs {
       ...(StudyWeekDqs.since(student) < week.span.from && {
         stepsBefore: new StudentSpan(student, week.before).steps.length,
       }),
-      ...this.place(student, week),
+      ...this.days.place(student, week.span),
     };
   }
 
@@ -127,12 +126,13 @@ export class StudyWeekDqs {
     { student, row, finishedLessons }: Studied,
     { span }: StudyWeek,
   ): StudentWeekSummary {
-    const { finished } = new StudentSpan(student, span).touched(this.projects);
+    const { projects } = this.days;
+    const { finished } = new StudentSpan(student, span).touched(projects);
     return {
       ...row,
       finishedLessons,
       finishedProjects: finished.map((it) => ({
-        number: this.projects.indexOf(it) + 1,
+        number: projects.indexOf(it) + 1,
         title: it.title,
       })),
     };
@@ -160,25 +160,22 @@ export class StudyWeekDqs {
     };
   }
 
-  /** Ждали ли от студента учёбы: программа пройдена — ход за ментором. */
+  /** Ждали ли от студента учёбы на этой неделе; о паузе — `isPaused`. */
   private isExpected(student: Student, week: StudyWeek): boolean {
     return (
-      student.isInProgress() &&
-      !student.isUnconfirmed() &&
       StudyWeekDqs.since(student) < week.span.to &&
-      !this.isProgramDone(student, week)
+      this.days.hasWork(student, week.span)
     );
   }
 
-  /** Неполную неделю — пришёл в середине, пауза, конец программы — не судим. */
-  private isWeak(
+  /** Неполную неделю — пришёл в середине, конец программы — не судим. */
+  private static isWeak(
     { student, row }: Studied,
     { span }: StudyWeek,
     median: number,
   ): boolean {
     const isFull =
       StudyWeekDqs.since(student) <= span.from &&
-      !student.isPausedWithin(span.from, span.to) &&
       row.place?.status !== 'programDone';
     return (
       isFull &&
@@ -199,27 +196,24 @@ export class StudyWeekDqs {
       .sort((a, b) => (a.at ?? 0) - (b.at ?? 0))
       .map(({ student, at }) => ({
         ...StudyWeekDqs.person(student),
-        ...this.place(student, week),
+        ...this.days.place(student, week.span),
         ...(at !== undefined && { lastStepDay: week.dayOf(at) }),
       }));
   }
 
-  private isProgramDone(student: Student, week: StudyWeek): boolean {
-    return this.place(student, week).place?.status === 'programDone';
-  }
-
-  private place(
+  /**
+   * Была ли пауза с `from` до конца недели или идёт в `at`, когда сводка
+   * уходит: взятая уже в понедельник утром — тоже пауза.
+   */
+  private static isPaused(
     student: Student,
+    from: Timestamp,
     { span }: StudyWeek,
-  ): Pick<WeekStudiedRow, 'place'> {
-    const { contentSnapshot } = this.stream.view();
-    const place = new StudentPlaceDqs(contentSnapshot, student).at(span.to);
-    return place === undefined ? {} : { place };
-  }
-
-  /** На паузе ли в последний миг недели: пауза «по воскресенье» — ещё да. */
-  private static endsPaused(student: Student, { span }: StudyWeek): boolean {
-    return student.isPausedWithin(span.to - 1, span.to);
+    at: Timestamp,
+  ): boolean {
+    return (
+      student.isPausedWithin(from, span.to) || student.pauseAt(at) !== undefined
+    );
   }
 
   /** С какого момента учится: запуск потока, вступление или возврат. */

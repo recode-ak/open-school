@@ -38,9 +38,11 @@ type Studied = { readonly student: Student; readonly work: StudyWork };
  * @see ./study-day.dqs.test.ts
  */
 export class StudyDayDqs {
+  /** Проекты программы по порядку. */
+  readonly projects: readonly ProgramUnit[];
+  /** Студенты потока без ушедших и без ждущих ответа polis. */
+  readonly students: readonly Student[];
   private readonly lessons: readonly ProgramUnit[];
-  private readonly projects: readonly ProgramUnit[];
-  private readonly students: readonly Student[];
 
   constructor(
     private readonly stream: ReadonlyAr<StreamAr>,
@@ -98,15 +100,28 @@ export class StudyDayDqs {
     return this.students.some((it) => new StudentSpan(it, span).awaitsStep());
   }
 
+  /** Есть ли студенту что учить: программа пройдена — ход за ментором. */
+  hasWork(student: Student, span: DaySpan): boolean {
+    return (
+      student.isInProgress() &&
+      this.place(student, span).place?.status !== 'programDone'
+    );
+  }
+
+  /** Место в программе на конец отрезка; шагов ещё не было — поля нет. */
+  place(student: Student, { to }: DaySpan): Pick<StudiedRow, 'place'> {
+    const { contentSnapshot } = this.stream.view();
+    const place = new StudentPlaceDqs(contentSnapshot, student).at(to);
+    return place === undefined ? {} : { place };
+  }
+
   /**
    * Ждут ли от студента занятий в этот день. На паузе — нет: школа обещала о
-   * простое не писать; программа пройдена — тоже, ход за ментором.
+   * простое не писать.
    */
   private isExpected(student: Student, span: DaySpan): boolean {
     return (
-      student.isInProgress() &&
-      student.pauseAt(span.to) === undefined &&
-      this.place(student, span).place?.status !== 'programDone'
+      this.hasWork(student, span) && student.pauseAt(span.to) === undefined
     );
   }
 
@@ -177,12 +192,6 @@ export class StudyDayDqs {
           },
         }),
       }));
-  }
-
-  private place(student: Student, { to }: DaySpan): Pick<StudiedRow, 'place'> {
-    const { contentSnapshot } = this.stream.view();
-    const place = new StudentPlaceDqs(contentSnapshot, student).at(to);
-    return place === undefined ? {} : { place };
   }
 
   /** Сделанное за отрезок; не занимался — `undefined`. */

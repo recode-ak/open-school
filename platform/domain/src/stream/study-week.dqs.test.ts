@@ -95,7 +95,7 @@ const week = () => {
   return found;
 };
 const summaryOf = (...students: StudentAr[]) =>
-  new StudyWeekDqs(stream, students).summary(week());
+  new StudyWeekDqs(stream, students).summary(week(), NINE);
 /** Кто в каком разделе — номерами студентов. */
 const sections = (...students: StudentAr[]) => {
   const { absent, weak, others, paused, total } = summaryOf(...students);
@@ -283,6 +283,28 @@ describe('StudyWeekDqs — не учились и на паузе', () => {
       others: [],
       paused: [1, 2, 3],
       total: 1,
+    });
+  });
+
+  it('пауза взята уже в понедельник: идёт в момент отправки — «на паузе» и не слабо; кончилась — нет', () => {
+    const early = pause(NINE - HOUR, NINE + 5 * DAY);
+    const over = { ...early, ended: { at: NINE - 1, by: 'study' as const } };
+    const weak = { steps: did(1, 1, 1) };
+
+    expect(
+      sections(
+        usual(1, 20),
+        student(2, { pauses: [early] }),
+        student(3, { pauses: [over] }),
+        student(4, { ...weak, pauses: [early] }),
+        student(5, { ...weak, pauses: [over] }),
+      ),
+    ).toEqual({
+      absent: [3],
+      weak: [5],
+      others: [1, 4],
+      paused: [2],
+      total: 4,
     });
   });
 
