@@ -10,8 +10,10 @@ export { appClock } from './app-clock';
 export { ConsoleLogger } from './console-logger';
 export {
   DATA_FILES,
+  OLD_TASKS_FILE,
   STREAM_RECORDS_FILE,
   STUDENT_RECORDS_FILE,
+  TASKS_MOVED_FILE,
   USERS_COPY_FILE,
 } from './data-layout';
 export { feedSource } from './feed-source';
@@ -39,6 +41,7 @@ export type {
   OpenSchoolAppResolver,
 } from './open-school-app.types';
 export { OpenSchoolCallerResolver } from './open-school-caller-resolver';
+export { TASK_SYNCS } from './polis-feed';
 export { polisSource } from './polis-source';
 export type { School } from './school';
 export {

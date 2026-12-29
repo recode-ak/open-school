@@ -86,6 +86,65 @@ const streamsRefusal = (source: OpenPolisSource | undefined) =>
       (error: Error) => error.message,
     );
 
+const OLD_TASKS = 'task/tasks.json';
+const TASKS_MOVED = 'task/moved-to-polis.json';
+
+describe('DataDirGuard: задачи в polis', () => {
+  const POLIS = { url: 'http://127.0.0.1:9', app: 'open-school' } as const;
+  const TASK = { uuid: PERSON.uuid, status: 'closed' };
+
+  const tasksRefusal = (mode: AppMode, source: OpenPolisSource = POLIS) =>
+    new DataDirGuard(
+      tmp().path,
+      mode,
+      usersSource(tmp().path, undefined),
+      source,
+    )
+      .ensureReady()
+      .then(
+        () => undefined,
+        (error: Error) => error.message,
+      );
+
+  test('прежние задачи есть, отметки о переносе нет — отказ с путём к порядку, каталог прежний', async () => {
+    write({ ...READY, [OLD_TASKS]: list(TASK) });
+    const before = contents();
+
+    const message = await tasksRefusal('production');
+
+    expect(message).toContain('перенос задач не закончен');
+    expect(message).toContain(tmp().file(TASKS_MOVED));
+    expect(message).toContain('задач — 1');
+    expect(message).toContain('docs/guides/ops/tasks-move.md');
+    expect(contents()).toEqual(before);
+  });
+
+  test('прежние задачи не читаются — тоже отказ: были ли они, не сказать', async () => {
+    write({ ...READY, [OLD_TASKS]: '[{' });
+
+    expect(await tasksRefusal('production')).toContain('не читается');
+  });
+
+  test.each<{ title: string; files: Files }>([
+    { title: 'новая установка: задач не было', files: {} },
+    { title: 'прежний файл пуст', files: { [OLD_TASKS]: '[]' } },
+    {
+      title: 'перенос сделан',
+      files: { [OLD_TASKS]: list(TASK), [TASKS_MOVED]: '{}' },
+    },
+  ])('$title — стартует', async ({ files }) => {
+    write({ ...READY, ...files });
+
+    expect(await tasksRefusal('production')).toBeUndefined();
+  });
+
+  test('не production — стартует: скрипт переноса работает до отметки', async () => {
+    write({ ...READY, [OLD_TASKS]: list(TASK) });
+
+    expect(await tasksRefusal('development')).toBeUndefined();
+  });
+});
+
 describe('DataDirGuard: потоки в polis', () => {
   const POLIS = { url: 'http://127.0.0.1:9', app: 'open-school' } as const;
 

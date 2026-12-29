@@ -9,13 +9,8 @@ import {
   UseCaseDef,
 } from 'dmg-core';
 import { HttpCommandTransport, ModuleApi, Trace } from 'dmg-core/app';
-import { warnOnlyLogger } from '../_course-client';
+import { warnOnlyLogger } from './_course-client';
 
-const APP = new SystemCaller({
-  kind: 'app',
-  module: 'scripts',
-  name: 'study-past',
-});
 /** Больше очереди polis: оборвать ожидание раньше — не узнать исхода. */
 const TIMEOUT_MS = 30_000;
 
@@ -26,7 +21,12 @@ const TIMEOUT_MS = 30_000;
 export class PolisLink {
   private readonly api: ModuleApi<AnyModuleDef>;
 
-  constructor(url: string, module: AnyModuleDef) {
+  private readonly caller: SystemCaller;
+
+  /** `script` — какой скрипт это делает. */
+  constructor(url: string, module: AnyModuleDef, script: string) {
+    const name = script;
+    this.caller = new SystemCaller({ kind: 'app', module: 'scripts', name });
     const logger = warnOnlyLogger;
     const spec = { url, app: 'open-school', logger, timeoutMs: TIMEOUT_MS };
     this.api = new ModuleApi(module, new HttpCommandTransport(spec), logger);
@@ -38,7 +38,7 @@ export class PolisLink {
   ): Promise<Result<OutputOf<D>, DomainError>> => {
     const res = await this.api.dispatch(
       UseCaseDef.commandOf(uc as AnyUseCaseDef, input as never) as never,
-      APP,
+      this.caller,
       Trace.fromRequest({
         requestId: crypto.randomUUID(),
         channel: { name: 'cli' },

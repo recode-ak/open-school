@@ -40,7 +40,7 @@ let apps: { app: OpenSchoolApp; bus: SettlingBus }[];
 let told: string[];
 let logger: SilentLogger;
 
-const start = (): OpenSchoolApp => {
+const start = (source: MemoryFeed | null = feed): OpenSchoolApp => {
   const bus = new SettlingBus(new InProcEventBus(logger));
   bus.subscribe(TaskMarkEvents.opened, async ({ payload }) => {
     told.push(`${payload.kind} ${payload.executorId}`);
@@ -51,7 +51,7 @@ const start = (): OpenSchoolApp => {
       dbDir: tmp.path,
       users: usersSource(tmp.path, undefined),
       openPolis: polis.source,
-      feed,
+      ...(source && { feed: source }),
       communityGroup: { id: 1, url: 'https://t.me/comm' },
       studentGroup: { id: 2, inviteUrl: 'https://t.me/stud' },
     },
@@ -226,4 +226,14 @@ describe('OpenSchoolApp: вести polis', () => {
     );
     expect(about).toEqual([]);
   }, 20_000);
+
+  test('polis живой, а шины нет — приложение работает и говорит об этом в журнал', async () => {
+    start(null);
+
+    const warned = () =>
+      logger.records.filter(({ message }) => message.includes('FEED_URL'));
+    expect(warned()).toHaveLength(1);
+    start();
+    expect(warned()).toHaveLength(1);
+  });
 });

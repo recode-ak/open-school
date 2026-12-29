@@ -196,6 +196,8 @@ export class OpenSchoolApp {
   private readonly scheduler: InProcJobScheduler;
   /** Вести polis; шины нет — нет и их. */
   private readonly polisFeed: PolisFeed | undefined;
+  /** Сервис polis есть, а шины нет: «Новая задача» не придёт. */
+  private readonly isDeaf: boolean;
   /** История прогонов заданий: точка отсчёта расписания после перевода часов. */
   private readonly jobRuns: JobRunJsonRepo;
   /** Имена заданий модулей — ключи истории прогонов. */
@@ -391,6 +393,7 @@ export class OpenSchoolApp {
         : undefined;
     this.agentOff = model instanceof DisabledModel ? model : undefined;
 
+    this.isDeaf = 'url' in env.openPolis && env.feed === undefined;
     this.polisFeed =
       env.feed &&
       new PolisFeed(dmg.api, {
@@ -417,6 +420,12 @@ export class OpenSchoolApp {
         'open-school-app',
         'Агент не отвечает: проверь DEEPSEEK_API_KEY',
         { reason: this.agentOff.reason },
+      );
+    }
+    if (this.isDeaf) {
+      this.appResolver.logger.warn(
+        'open-school-app',
+        'polis — сервис, а шины нет: «Новая задача» и «Окно закрылось» не придут, задай FEED_URL',
       );
     }
     this.agentWatch?.start();

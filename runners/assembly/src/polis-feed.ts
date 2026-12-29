@@ -31,7 +31,7 @@ import { polisEvents } from 'open-polis/connect';
 import { POLIS_FEED_FILE } from './data-layout';
 
 /** Сверки дел школы с polis: какой модуль и какое задание. */
-const SYNCS: readonly (readonly [AnyModuleDef, AnyJobDef])[] = [
+export const TASK_SYNCS: readonly (readonly [AnyModuleDef, AnyJobDef])[] = [
   [StreamModuleDef, SyncOrganizerTasksJobDef],
   [StreamModuleDef, SyncStudentTasksJobDef],
   [StreamModuleDef, SyncStreamTasksJobDef],
@@ -90,7 +90,7 @@ export class PolisFeed {
   private async resync() {
     let processed = 0;
     let failed = 0;
-    for (const [module, job] of SYNCS) {
+    for (const [module, job] of TASK_SYNCS) {
       const res = await this.api.runJob(module, job, Trace.forJob(job));
       // Одна не прошла — остальные всё равно нужны; читатель повторит все
       if (res.ok) {
