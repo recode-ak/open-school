@@ -61,7 +61,7 @@ export class FullWorld {
   }
 
   async startBot(): Promise<void> {
-    const { bot } = this.spec;
+    const { bot, staff } = this.spec;
     this.node = this.spawn(
       'bot',
       [BOT],
@@ -71,6 +71,11 @@ export class FullWorld {
         USERS_URL: this.url('users'),
         POLIS_URL: this.url('polis'),
         FEED_URL: this.url('bus'),
+        // В production списки школы — из кода бота
+        ...(this.isDev && {
+          SCHOOL_MENTOR_IDS: staff.mentors.join(','),
+          SCHOOL_ORGANIZER_IDS: staff.organizers.join(','),
+        }),
         ...bot.env,
       },
       { isShifted: !this.isDev, isOnline: bot.isOnline },

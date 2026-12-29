@@ -6,7 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { MemoryBotApi } from 'dmg-ui/tg-bot/testing';
-import { CORE_EDUCATION_WORLD } from '../../../../runners/bot/tests/worlds';
+import {
+  LIVE_STAFF,
+  LIVE_WORLD,
+} from '../../../../scripts/full-world/live.world';
 import { LiveWorld } from '../../../../scripts/full-world/live-world';
 import { TelegramStandIn } from '../../../../scripts/full-world/telegram-stand-in';
 
@@ -17,8 +20,8 @@ const telegram = TelegramStandIn.start(cert);
 telegram.serve(TelegramStandIn.of(new MemoryBotApi()));
 await new LiveWorld(
   {
-    world: CORE_EDUCATION_WORLD,
-    staff: TEST_SCHOOL,
+    world: LIVE_WORLD,
+    staff: LIVE_STAFF,
     bot: {
       mode: 'development',
       isOnline: false,

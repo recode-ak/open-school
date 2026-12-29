@@ -6,8 +6,8 @@ import { TEST_SCHOOL, U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import { LocalZone } from '@o-scl/kernel';
 import type { ChatCase } from 'dmg-ui/tg-bot/testing';
 import pkg from '../../package.json';
-import { CORE_EDUCATION_WORLD } from '../../runners/bot/tests/worlds';
 import type { FullWorldSpec, WorldService } from './full-world.types';
+import { LIVE_STAFF, LIVE_WORLD } from './live.world';
 import { LiveControl } from './live-control';
 import { LiveWorld } from './live-world';
 import { MainPath } from './main-path';
@@ -29,8 +29,7 @@ const STAND_IN_ENV = {
   STUDENT_GROUP_INVITE: 'https://t.me/+test',
 };
 
-/** Мир живого прогона: те же люди и потоки, что у `dev:fixtures`. */
-const LIVE = { world: CORE_EDUCATION_WORLD, staff: TEST_SCHOOL };
+const LIVE = { world: LIVE_WORLD, staff: LIVE_STAFF };
 
 const USAGE = `Полный мир: бот, open-polis, open-users и шина процессами.
   full  [--polis v0.21.0] [--users v0.3.2]   путь выпуска с заменителем Telegram
