@@ -36,6 +36,7 @@ import {
   ListProjectsUcDef,
   ProjectErrors,
   ProjectsModuleDef,
+  StartGoalUcDef,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import {
@@ -970,6 +971,20 @@ describe('OpenSchoolApp: поток школы в polis', () => {
 
       expect(await begun()).toEqual([]);
       expect(await studyInPolis()).toEqual({ goals: stopped, lessons: [] });
+    });
+
+    test('начать проект приложение не может: ход «впереди», у цели студента хода нет', async () => {
+      await running(ANNA);
+      const { goalId, innerId } = await goalOfAnna();
+      const start = (projectId: string) =>
+        askByApp(StartGoalUcDef.command({ projectId }));
+
+      expectErr(await start(innerId), CoreErrors.ACCESS_DENIED.code);
+      expectErr(await start(goalId), CoreErrors.ACCESS_DENIED.code);
+
+      const [goal] = await goalsOf();
+      expect(goal?.inside.map(({ step }) => step)).toEqual(['next']);
+      expect(goal).not.toHaveProperty('step');
     });
 
     test('`addGoal` в закрытую внешнюю — закрыта; тот же id — занят и тогда', async () => {
