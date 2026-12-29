@@ -117,7 +117,10 @@ export class PolisOutagePath {
     });
   }
 
-  /** Задания идут по одному: рвём ответ общей записи и записи о студенте. */
+  /**
+   * Задания идут по одному: рвём ответы всех трёх записей — общей, в цели
+   * проекта и в цели студента.
+   */
   private async lostReports(): Promise<void> {
     const { steps } = this;
     const { world, gate } = steps.stage;
@@ -133,7 +136,7 @@ export class PolisOutagePath {
       gate.cut(REPORT, 'answer', async () => {
         world.missAnswer('polis');
         cuts++;
-        if (cuts === 1) cut();
+        if (cuts < 3) cut();
       });
     cut();
     await steps.clock(1, '00:25');
@@ -144,28 +147,31 @@ export class PolisOutagePath {
     const marked = async (status: string) => {
       const marks = world.reportMarks(day);
       return (
-        (marks.length === 2 && marks.every((it) => it === status)) ||
+        (marks.length === 3 && marks.every((it) => it === status)) ||
         `отметки школы: ${marks.join(', ')}`
       );
     };
-    await steps.polis('ответы двух записей пропали', async () =>
-      cuts === 2 ? marked('pending') : `пропало: ${cuts}`,
+    await steps.polis('ответы трёх записей пропали', async () =>
+      cuts === 3 ? marked('pending') : `пропало: ${cuts}`,
     );
     const before = await read();
-    const minutes = before.own[0]?.minutes ?? 0;
+    const minutes = before.common[0]?.minutes ?? 0;
     if (minutes < 20)
       throw new Error(`Времени мало: ${JSON.stringify(before)}`);
     await steps.later(15);
     await steps.polis('после повтора школа считает их сделанными', () =>
       marked('sent'),
     );
-    await steps.polis(`записей по одной, в каждой ${minutes} мин`, async () => {
-      const { own, common } = await read();
-      const isOwn = PathSteps.isOne(own, 'Урок 1', minutes);
-      return isOwn === true
-        ? PathSteps.isOne(common, 'Занимался один', minutes)
-        : isOwn;
-    });
+    await steps.polis(
+      `записей по одной, ${minutes} мин — в общей и в цели студента`,
+      async () => {
+        const { own, common } = await read();
+        const isOwn = PathSteps.isStudentDay(own, 'Урок 1', minutes);
+        return isOwn === true
+          ? PathSteps.isOne(common, 'Занимался один', minutes)
+          : isOwn;
+      },
+    );
   }
 
   /** Записи о потоке с двух сторон: в polis и у школы. */

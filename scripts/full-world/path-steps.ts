@@ -7,6 +7,8 @@ import { WorldProcess } from './world-process';
 /** Столько ждём, пока сделанное ботом появится в polis. */
 const POLIS_MS = 15_000;
 const NEWS_MS = 40_000;
+/** Чем кончается имя цели студента в polis (`StudyWords.studentGoal`). */
+const STUDENT_GOAL = ' — учёба';
 
 /** Кнопки от меню до карточки потока. */
 export const CARD = ['/start', '🏫 Школа', '📚 Потоки', STREAM.title] as const;
@@ -145,6 +147,32 @@ export class PathSteps {
       records.length === 1 &&
       one?.text.includes(text) &&
       one.minutes === minutes;
+    return isIt || JSON.stringify(records);
+  }
+
+  /**
+   * Записей о дне студента две: в цели учебного проекта — урок `lesson`, без
+   * времени; в цели студента — место в программе и это время.
+   */
+  static isStudentDay(
+    records: readonly DayRecord[],
+    lesson: string,
+    minutes: number,
+  ): string | true {
+    const inStudentGoal = ({ goal }: DayRecord) =>
+      goal?.endsWith(STUDENT_GOAL) === true;
+    const [own, ...moreOwn] = records.filter(inStudentGoal);
+    const [project, ...moreProject] = records.filter(
+      (it) => !inStudentGoal(it),
+    );
+    const isIt =
+      moreOwn.length + moreProject.length === 0 &&
+      project?.goal !== undefined &&
+      project.text.includes(lesson) &&
+      project.minutes === undefined &&
+      own !== undefined &&
+      /проект 1 из \d+ «/i.test(own.text) &&
+      own.minutes === minutes;
     return isIt || JSON.stringify(records);
   }
 
