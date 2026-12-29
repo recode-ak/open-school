@@ -19,9 +19,12 @@ export class StudyPastCallLine {
   parsed(): StudyPastArgs | undefined {
     const [first, ...others] = this.args;
     const mode = MODES.find((it) => it === first);
-    const write = others.at(-1) === '--write';
-    const named = StudyPastCallLine.named(write ? others.slice(0, -1) : others);
-    if (mode === undefined || named === undefined) return undefined;
+    const named = new Map(StudyPastCallLine.pairs(others));
+    const write = others.includes('--write');
+    // Повтор и обрывок пары длину не сохраняют: такой вызов — описка
+    const said = named.size * 2 + (write ? 1 : 0);
+    if (said !== others.length) return undefined;
+    if (mode === undefined) return undefined;
     // План не пишет никуда, а сверка отчёта не умеет: иное — скорее, описка
     if (mode === 'plan' && write) return undefined;
     if (mode === 'sync' && !write) return undefined;
@@ -33,18 +36,14 @@ export class StudyPastCallLine {
     return { mode, polisUrl, schoolPolisId, file, write };
   }
 
-  private static named(
+  /** Пары «флаг — значение»; что в пару не сложилось, пропускает. */
+  private static pairs(
     args: readonly string[],
-  ): ReadonlyMap<string, string> | undefined {
-    const named = new Map<string, string>();
-    for (let i = 0; i < args.length; i += 2) {
-      const [key = '', value] = args.slice(i, i + 2);
-      if (!NAMED.includes(key) || !value || value.startsWith('--')) {
-        return undefined;
-      }
-      if (named.has(key)) return undefined;
-      named.set(key, value);
-    }
-    return named;
+  ): readonly (readonly [string, string])[] {
+    return args.flatMap((key, i) => {
+      const value = args[i + 1];
+      if (!NAMED.includes(key) || !value || value.startsWith('--')) return [];
+      return [[key, value] as const];
+    });
   }
 }

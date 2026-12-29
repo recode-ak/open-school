@@ -6,6 +6,10 @@ import {
   GetQuestionnairesByUserUcDef,
   QuestionnaireModuleDef,
 } from '@o-scl/domain/questionnaire/contract';
+import {
+  StreamModuleDef,
+  SyncStudyLessonsJobDef,
+} from '@o-scl/domain/stream/contract';
 import { useTempDir } from 'dmg-core/testing';
 import { NUR_UUID, ScriptApp } from './_app';
 
@@ -120,6 +124,14 @@ describe('ScriptApp.create', () => {
         schoolPolisId: crypto.randomUUID(),
       }),
     ).rejects.toThrow('переход потоков не закончен');
+  });
+
+  test('задание приложения — один прогон со счётом', async () => {
+    const app = await create({ [PEOPLE]: [NUR], [MEMBERS]: [MODERATOR] });
+
+    const res = await app.runJob(StreamModuleDef, SyncStudyLessonsJobDef);
+
+    expect(res).toMatchObject({ ok: true, value: { processed: 0, failed: 0 } });
   });
 
   test('человека нет — отказ', async () => {

@@ -257,11 +257,17 @@ describe('study-past — вызов', () => {
     { title: 'план с записью', args: ['plan', ...full, '--write'] },
     { title: 'сверка без записи', args: ['sync', ...full] },
     { title: 'незнакомый флаг', args: ['plan', ...full, '--left', 'x'] },
+    { title: 'запись дважды', args: ['write', '--write', ...full, '--write'] },
     { title: 'дважды одно', args: ['plan', ...full, '--file', 'x'] },
   ])('$title — подсказка', async ({ args }) => {
     const res = await run(args);
     expect(res.code).toBe(1);
     expect(res.err).toContain('study-past.ts plan');
+  });
+
+  it('--write сразу после шага — то же, что в конце', async () => {
+    const res = await run(['write', '--write', ...full]);
+    expect(res.err).toContain('/нет/такого');
   });
 
   it('файла нет — отказ словами', async () => {

@@ -330,7 +330,7 @@ describe('StudyPast — состав и дни', () => {
     expect(links[0]?.links.goals).toHaveLength(2);
   });
 
-  it('шаг добавили в пройденный урок: пройденное остаётся пройденным', () => {
+  describe('шаг добавили в пройденный урок, а студенту не выдали', () => {
     const [first, ...rest] = PROGRAM;
     const [header, ...others] = first?.lessons ?? [];
     if (!first || !header) throw new Error('программа пуста');
@@ -339,10 +339,27 @@ describe('StudyPast — состав и дни', () => {
       { ...first, lessons: [{ ...header, stepIds }, ...others] },
       ...rest,
     ];
-    const plan = planOf({ streams: [streamOf({ contentSnapshot })] });
+    const gone = { at: on('2026-06-08'), by: 'self' as const };
 
-    expect(plan.problems).toEqual([]);
-    expect(plan.calls).toEqual(planOf().calls);
+    it.each([
+      ['учится', studentOf('active', IN_CART)],
+      ['закончил программу', studentOf('advanced', ALL_DONE)],
+      ['ушёл', studentOf('abandoned', IN_CART, { stays: [{ ...STAY, gone }] })],
+    ])('%s — урок и проект пройдены, как без этого шага', (_, student) => {
+      const students = [student];
+      const plan = planOf({
+        streams: [streamOf({ contentSnapshot })],
+        students,
+      });
+
+      expect(plan.problems).toEqual([]);
+      expect(plan.calls[1]?.input).toMatchObject({
+        name: 'Сайт-визитка',
+        lessons: [{ outcome: 'done' }, { outcome: 'done' }],
+        closed: { outcome: 'completed' },
+      });
+      expect(plan.calls).toEqual(planOf({ students }).calls);
+    });
   });
 
   it('шаг добавили, и студент вернулся к нему: проект один, дни — по урокам', () => {
