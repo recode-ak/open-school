@@ -84,6 +84,7 @@ describe('GetGroupStandingUc', () => {
         streamId: STREAM,
         enrolledAt: T0 + 1,
         steps: [issued(STEP_1)],
+        updatedAt: T0 + 2,
       }),
       studentState('advanced', {
         uuid: OTHER_STREAM_RECORD,

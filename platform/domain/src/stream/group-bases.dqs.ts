@@ -75,11 +75,16 @@ export class GroupBasesDqs {
   }
 
   /**
-   * Ушёл ли из потока, который при нём шёл. Первый шаг выдают запуск потока и
-   * приём в идущий, и у ушедшего он остаётся; шагов нет — запись отменили до
-   * старта, это не уход. Занимался ли человек, не важно.
+   * Ушёл ли с учёбы: шаг выдан строго раньше ухода. Первый шаг выдают запуск
+   * потока и приём в идущий; запуск выдаёт его и тому, кто отменил запись до
+   * старта, — позже ухода, а у прежней записи без периодов днём ухода
+   * становится сама эта выдача. Отмена — не уход; занимался ли человек, не
+   * важно.
    */
   private static isLeft(record: ReadonlyAr<StudentAr>): boolean {
-    return record.outcomeCategory() === 'abandoned' && !record.hasNoSteps();
+    if (record.outcomeCategory() !== 'abandoned') return false;
+    const leftAt = record.stays().at(-1)?.gone?.at;
+    if (leftAt === undefined) return false;
+    return record.view().steps.some(({ issuedAt }) => issuedAt < leftAt);
   }
 }

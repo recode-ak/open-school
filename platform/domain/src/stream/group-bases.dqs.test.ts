@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { SchoolRole } from '@o-scl/domain/member/contract';
+import { expectOk } from 'dmg-core/testing';
 import { GroupBasesDqs } from './group-bases.dqs';
+import { StreamAr } from './stream/stream.ar';
+import { MENTOR, stored as streamStored } from './stream/stream.fixture';
+import { StreamLaunchDcs } from './stream-launch.dcs';
 import { StudentAr } from './student/student.ar';
 import {
   DAY,
@@ -189,15 +193,16 @@ describe('GroupBasesDqs — ушёл из потока, куда пришёл п
   });
 
   /**
-   * Запись в другом потоке с периодами участия; шаг выдан — поток при ней шёл.
-   * Занятий нет: ушедший по сроку, ни разу не занимавшийся, — такой же.
+   * Запись в другом потоке с периодами участия; шаг выдан в первом из них —
+   * поток при ней шёл. Занятий нет: ушедший по сроку, ни разу не
+   * занимавшийся, — такой же.
    */
   const next = (status: StudentState['status'], ...stays: Stays) =>
     StudentAr.restore(
       stored(status, {
         uuid: UUIDS[1] as string,
         streamId: OTHER_STREAM,
-        steps: [issued(STEP_1, AFTER)],
+        steps: [issued(STEP_1, stays[0]?.from ?? AFTER)],
         stays,
       }),
     );
@@ -238,16 +243,59 @@ describe('GroupBasesDqs — ушёл из потока, куда пришёл п
     ).toEqual([]);
   });
 
-  it('отменил запись до старта потока — это не уход: выпуск держит', () => {
-    const cancelled = StudentAr.restore(
-      stored('abandoned', {
+  /** Зачисленный в набор другого потока после выпуска. */
+  const enrolled = () =>
+    StudentAr.restore(
+      stored('enrolled', {
         uuid: UUIDS[1] as string,
         streamId: OTHER_STREAM,
-        stays: [stay(AFTER, LEFT)],
+        stays: [stay(AFTER)],
       }),
     );
 
+  const launch = (student: StudentAr, at: number) =>
+    expectOk(
+      new StreamLaunchDcs(StreamAr.restore(streamStored('enrollment')), [
+        student,
+      ]).launch(MENTOR, at),
+    );
+
+  it('отменил запись до старта потока — это не уход: выпуск держит и до запуска, и после него', () => {
+    const cancelled = enrolled();
+    expectOk(cancelled.drop(AFTER + DAY));
     expect(basesOf(graduate(), cancelled)).toEqual(['graduate']);
+
+    // Запуск выдаёт первый шаг и ушедшему без шагов
+    launch(cancelled, AFTER + 2 * DAY);
+    expect(cancelled.hasNoSteps()).toBe(false);
+    expect(basesOf(graduate(), cancelled)).toEqual(['graduate']);
+  });
+
+  it('ушёл после запуска, ни разу не позанимавшись, — не держит', () => {
+    const student = enrolled();
+    launch(student, AFTER + DAY);
+    expectOk(student.drop(AFTER + 2 * DAY));
+
+    expect(basesOf(graduate(), student)).toEqual([]);
+  });
+
+  // День ухода прежней записи — последняя перемена: у отменённой это сама
+  // выдача шага при запуске.
+  it.each([
+    ['отменил, потом поток запустили', LEFT, ['graduate']],
+    ['ушёл с учёбы позже выдачи шага', LEFT + 1, []],
+  ] as const)('прежняя запись без периодов: %s', (_, updatedAt, expected) => {
+    const old = StudentAr.restore(
+      stored('abandoned', {
+        uuid: UUIDS[1] as string,
+        streamId: OTHER_STREAM,
+        enrolledAt: AFTER,
+        steps: [issued(STEP_1, LEFT)],
+        updatedAt,
+      }),
+    );
+
+    expect(basesOf(graduate(), old)).toEqual([...expected]);
   });
 
   it('вернулся и учится — держат и учёба, и выпуск', () => {
