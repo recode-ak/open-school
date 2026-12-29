@@ -208,3 +208,39 @@ describe('StudentWorkDqs.program', () => {
     ).toBeUndefined();
   });
 });
+
+describe('StudentWorkDqs — неделя', () => {
+  const WEEK = { from: SPAN.to - 7 * 24 * HOUR, to: SPAN.to };
+  const TUESDAY = WEEK.from + 36 * HOUR;
+
+  it('шаги разных дней складываются: урок, начатый и законченный на неделе, — закончен', () => {
+    const steps = [did(1, TUESDAY), did(2, NOON), did(3, NOON + MINUTE)];
+    const week = dayOf({ steps });
+
+    expect(week.projects(WEEK)).toMatchObject([
+      {
+        steps: 3,
+        lessons: { finished: ['Массивы'], started: ['Объекты'], going: [] },
+      },
+    ]);
+    expect(week.program(WEEK)).toMatchObject({
+      steps: 3,
+      touched: { started: [{ number: 1, lessons: { passed: 1, total: 2 } }] },
+    });
+  });
+
+  it('ушёл посреди недели — сделанное до ухода на месте', () => {
+    const steps = [did(1, TUESDAY)];
+    const left = dayOf({ steps }, 'abandoned');
+
+    expect(left.projects(WEEK)).toEqual(dayOf({ steps }).projects(WEEK));
+    expect(left.program(WEEK)).toEqual(dayOf({ steps }).program(WEEK));
+  });
+
+  it('воскресенье 23:59 — эта неделя, понедельник 0:00 — следующая', () => {
+    expect(dayOf({ steps: [did(1, WEEK.to - 1)] }).projects(WEEK)).toHaveLength(
+      1,
+    );
+    expect(dayOf({ steps: [did(1, WEEK.to)] }).projects(WEEK)).toEqual([]);
+  });
+});

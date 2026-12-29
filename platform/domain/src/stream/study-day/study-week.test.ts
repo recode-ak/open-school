@@ -31,6 +31,31 @@ describe('StudyWeek.at — окно сводок', () => {
   });
 });
 
+describe('StudyWeek.endedBefore — неделя для записей', () => {
+  const lastDayAt = (moment: number) =>
+    StudyWeek.endedBefore(moment, ORAL).lastDay;
+
+  it('с понедельника 0:00 семь дней — одна; миллисекундой раньше — прежняя', () => {
+    expect(lastDayAt(MIDNIGHT - 1)).toBe('2026-12-20');
+    expect(lastDayAt(MIDNIGHT)).toBe('2026-12-27');
+    expect(lastDayAt(MIDNIGHT + 5 * HOUR)).toBe('2026-12-27');
+    expect(lastDayAt(MIDNIGHT + 7 * DAY - 1)).toBe('2026-12-27');
+    expect(lastDayAt(MIDNIGHT + 7 * DAY)).toBe('2027-01-03');
+  });
+
+  it('та же неделя, что у сводок, и та же — по её последнему дню', () => {
+    const { monday, span, days } = StudyWeek.endedBefore(NINE + 3 * DAY, ORAL);
+
+    expect({ monday, span, days }).toEqual({
+      monday: '2026-12-28',
+      span: { from: MIDNIGHT - 7 * DAY, to: MIDNIGHT },
+      days: at(NINE)?.days ?? [],
+    });
+    expect(StudyWeek.ofLastDay('2026-12-27', ORAL)?.span).toEqual(span);
+    expect(StudyWeek.ofLastDay('не день', ORAL)).toBeUndefined();
+  });
+});
+
 describe('StudyWeek — отрезки', () => {
   it('когда бы прогон ни прошёл, неделя одна: понедельник — воскресенье целиком', () => {
     const span = { from: MIDNIGHT - 7 * DAY, to: MIDNIGHT };

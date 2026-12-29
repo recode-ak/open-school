@@ -198,6 +198,60 @@ describe('StudyWeekDqs — студенту', () => {
   });
 });
 
+describe('StudyWeekDqs — группе', () => {
+  const groupOf = (...students: StudentAr[]) =>
+    new StudyWeekDqs(stream, students).work(week());
+
+  it('кто занимался хоть один день — с тем же счётом, что в сводке', () => {
+    const minutes = (n: number, spent: number) =>
+      student(n, {
+        studySessions: [1, 2].map((day) =>
+          closedSession(noon(day), noon(day) + spent * MINUTE, 'self'),
+        ),
+      });
+    const students = [
+      usual(1, 20),
+      minutes(2, 10),
+      minutes(3, 9),
+      student(4, {}),
+    ];
+
+    const group = groupOf(...students);
+
+    expect(group.map((it) => [it.studentId, it.work.steps])).toEqual([
+      [who(1).studentId, 20],
+      [who(2).studentId, 0],
+    ]);
+    expect(group[0]?.work.lessons.finished).toHaveLength(2);
+    expect(group[0]?.work.projects.finished).toEqual(['Основы']);
+    expect(summaryOf(...students).students.map((it) => it.studentId)).toEqual(
+      group.map((it) => it.studentId),
+    );
+  });
+
+  it('ушёл посреди недели или уже после неё — сделанное сделано, счёт один', () => {
+    const steps = did(1, 10, 1);
+    const gone = student(1, { steps, completedAt: noon(3) }, 'abandoned');
+
+    expect(groupOf(gone)).toEqual(groupOf(student(1, { steps })));
+    expect(groupOf(gone)).toHaveLength(1);
+  });
+
+  it('сделанное после воскресенья её не меняет', () => {
+    const steps = did(1, 9, 3);
+
+    expect(
+      groupOf(student(1, { steps: [...steps, ...did(10, 20, 8)] })),
+    ).toEqual(groupOf(student(1, { steps })));
+  });
+
+  it('никто не занимался — пусто', () => {
+    expect(
+      groupOf(student(1, {}), student(2, { steps: did(1, 3, 0) })),
+    ).toEqual([]);
+  });
+});
+
 describe('StudyWeekDqs — слабо', () => {
   it('учился один день — слабо, сколько бы шагов ни сделал', () => {
     expect(

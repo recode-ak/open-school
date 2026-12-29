@@ -122,6 +122,7 @@ export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
 export { ProgramText } from './student-report/program-text';
 export { ProjectDayText } from './student-report/project-day-text';
+export { ProjectWeekText } from './student-report/project-week-text';
 export { ReportGoals } from './student-report/report-goals';
 export {
   StudentReportAr,
@@ -137,6 +138,7 @@ export * from './student-tasks.types';
 export * from './student-work.dqs';
 export { ReportDays } from './study-day/report-days';
 export { StreamDayReport } from './study-day/stream-day-report';
+export { StreamWeekReport } from './study-day/stream-week-report';
 export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
 export type { StudyDayState } from './study-day/study-day.state';
 export type {

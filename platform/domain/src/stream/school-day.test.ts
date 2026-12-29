@@ -192,6 +192,18 @@ describe('SchoolDay.weekNumber — номер недели школы', () => {
   });
 });
 
+describe('SchoolDay.startOfWeek — начало недели школы', () => {
+  it('с понедельника 0:00 по воскресенье 23:59 — один понедельник', () => {
+    // Понедельник 1 июня 2026, 00:00 школы
+    const monday = Date.UTC(2026, 4, 31, 19);
+    const nextMonday = Date.UTC(2026, 5, 7, 19);
+
+    expect(ORAL.startOfWeek(monday)).toBe(monday);
+    expect(ORAL.startOfWeek(nextMonday - 1)).toBe(monday);
+    expect(ORAL.startOfWeek(nextMonday)).toBe(nextMonday);
+  });
+});
+
 describe('SchoolDay.lastDayBefore — последний день перед концом срока', () => {
   it('конец срока — начало дня школы: последний день — накануне', () => {
     // 15.06 00:00 школы = 14.06 19:00 UTC

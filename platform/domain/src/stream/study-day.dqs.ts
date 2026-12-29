@@ -33,20 +33,21 @@ type Studied = { readonly student: Student; readonly work: StudyWork };
  * DQS: день потока — кто из студентов занимался и что сделал. «Занимался» —
  * закончил хоть один свой шаг или провёл в занятии от `STUDY_DAY_MINUTES`.
  * Считается по записям студентов и снимку потока, у себя счёт не хранится.
- * Ушедшие не входят. Только читает.
+ * Ушедшие не входят, если не позвать всех (`everyone`). Только читает.
  *
  * @see ./study-day.dqs.test.ts
  */
 export class StudyDayDqs {
   /** Проекты программы по порядку. */
   readonly projects: readonly ProgramUnit[];
-  /** Студенты потока без ушедших и без ждущих ответа polis. */
+  /** Студенты потока без ждущих ответа polis и, если не сказано иное, без ушедших. */
   readonly students: readonly Student[];
   private readonly lessons: readonly ProgramUnit[];
 
   constructor(
     private readonly stream: ReadonlyAr<StreamAr>,
     students: readonly Student[],
+    who: 'studying' | 'everyone' = 'studying',
   ) {
     const program = stream.view().contentSnapshot;
     this.lessons = program.flatMap((project) =>
@@ -60,7 +61,9 @@ export class StudyDayDqs {
       stepIds: lessons.flatMap((lesson) => lesson.stepIds),
     }));
     this.students = students.filter(
-      (it) => !it.isUnconfirmed() && it.outcomeCategory() !== 'abandoned',
+      (it) =>
+        !it.isUnconfirmed() &&
+        (who === 'everyone' || it.outcomeCategory() !== 'abandoned'),
     );
   }
 
@@ -70,6 +73,15 @@ export class StudyDayDqs {
       ...StudyDayDqs.person(student),
       work,
     }));
+  }
+
+  /** Сколько из этих дней занимался каждый; ни одного — записи нет. */
+  studyDays(days: readonly DaySpan[]): ReadonlyMap<string, number> {
+    const counts = new Map<string, number>();
+    for (const { student } of days.flatMap((day) => this.studiedIn(day))) {
+      counts.set(student.uuid, (counts.get(student.uuid) ?? 0) + 1);
+    }
+    return counts;
   }
 
   /** Сводка вечера: студенту — о его дне, ментору — о каждом в потоке. */
