@@ -71,10 +71,9 @@ export class WorldProcess {
       () => `${this.name}: ${pattern}\n${this.tail()}`,
       () => {
         const found = pattern.exec(this.text());
-        if (!found && this.proc.exitCode !== null) {
-          throw new Error(
-            `${this.name}: вышел, код ${this.proc.exitCode}\n${this.tail()}`,
-          );
+        if (!found && !this.isRunning) {
+          const code = this.proc.exitCode ?? this.proc.signalCode;
+          throw new Error(`${this.name}: вышел, код ${code}\n${this.tail()}`);
         }
         return found ?? undefined;
       },
