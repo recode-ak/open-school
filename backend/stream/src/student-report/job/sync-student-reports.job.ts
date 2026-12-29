@@ -25,6 +25,8 @@ import {
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps } from '../../stream.module';
 import { ReportRefusal } from '../../study-day/report-refusal';
+import { StudiedStreams } from '../../study-day/studied-streams';
+import { DailyWarning } from '../daily-warning';
 import { StudentReportId } from '../student-report-id';
 
 /** Запись, которую пора сделать: отметка, о ком и какими словами. */
@@ -44,6 +46,15 @@ export class SyncStudentReportsJob extends JobFromDef<
   typeof SyncStudentReportsJobDef,
   StreamDeps
 > {
+  /** Прогонов за сутки — 144: об одном и том же говорим раз в день. */
+  private readonly noGoal = new DailyWarning((data) =>
+    this.resolve.app.logger.warn(
+      this.ref.name,
+      'записывать день студента некуда: нет цели учебного проекта',
+      data,
+    ),
+  );
+
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
     super(SyncStudentReportsJobDef, deps, module);
   }
@@ -64,7 +75,7 @@ export class SyncStudentReportsJob extends JobFromDef<
     );
     const due: Write[] = [];
     const read = await job.forEach(
-      await this.streams(days.since),
+      await new StudiedStreams(this.resolve.streams).since(days.since),
       async (stream) => {
         due.push(...(await this.due(stream, days)));
         return ok();
@@ -78,18 +89,6 @@ export class SyncStudentReportsJob extends JobFromDef<
       processed: erased.processed + repeated.processed + written.processed,
       failed: erased.failed + repeated.failed + read.failed + written.failed,
     };
-  }
-
-  /** Потоки, где вчера могли заниматься: идущие и завершённые не раньше. */
-  private async streams(since: number): Promise<StreamAr[]> {
-    const running = await this.resolve.streams.findAll({ status: 'active' });
-    const completed = await this.resolve.streams.findAll({
-      status: 'completed',
-    });
-    return [
-      ...running,
-      ...completed.filter((it) => (it.view().completedAt ?? 0) >= since),
-    ];
   }
 
   /** О ком в потоке пора записать за вчера: кого ещё нет и чей день полон. */
@@ -112,7 +111,10 @@ export class SyncStudentReportsJob extends JobFromDef<
         const { projectId } = project;
         const goalId = goals.latest(projectId);
         // Цели нет — учёба в polis ещё не заведена: писать некуда
-        if (goalId === undefined) continue;
+        if (goalId === undefined) {
+          this.noGoal.warn(day, { studentId: student.uuid, projectId });
+          continue;
+        }
         if (known.has(`${student.uuid}:${projectId}`)) continue;
         const created = StudentReportAr.create(
           {
@@ -168,8 +170,14 @@ export class SyncStudentReportsJob extends JobFromDef<
     const student = await this.resolve.students.findById(studentId);
     const project =
       stream && student && this.project(stream, student, projectId, day, days);
-    // Считать стало нечего (запись пропала): повторять нечем
-    if (!project) return this.settle(record, 'skipped', uow);
+    // Поток, студент или шаги того дня пропали: слов взять неоткуда
+    if (!project) {
+      this.warn(
+        'запись о дне студента не повторить: не нашлись поток, студент или шаги дня',
+        record,
+      );
+      return this.settle(record, 'skipped', uow);
+    }
     const text = new StudentReportText(project).text();
     const personId = student.view().userId;
     return this.send({ record, personId, text }, uow, job);
@@ -250,9 +258,11 @@ export class SyncStudentReportsJob extends JobFromDef<
   }
 
   private warn(message: string, record: StudentReportAr): void {
-    const { studentId, goalId, day } = record.view();
+    const { studentId, streamId, projectId, goalId, day } = record.view();
     this.resolve.app.logger.warn(this.ref.name, message, {
       studentId,
+      streamId,
+      projectId,
       goalId,
       day,
     });

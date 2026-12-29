@@ -304,11 +304,14 @@ describe('Запись о дне студента в polis', () => {
     const [erased] = await annaReports();
     expect(erased).toMatchObject({ state: 'erased' });
     expect(erased?.text).toBeUndefined();
-    const files = new Bun.Glob('**/*.json').scan(tmp.path);
+    const files = new Bun.Glob('**/*').scan({ cwd: tmp.path, dot: true });
+    let oplog = 0;
     for await (const file of files) {
+      if (file.endsWith('.jsonl')) oplog++;
       expect(await Bun.file(join(tmp.path, file)).text()).not.toContain(
         OWN.text,
       );
     }
+    expect(oplog).toBeGreaterThan(0);
   });
 });

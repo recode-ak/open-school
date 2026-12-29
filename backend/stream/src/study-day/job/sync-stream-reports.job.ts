@@ -24,6 +24,7 @@ import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps } from '../../stream.module';
 import { ReportRefusal } from '../report-refusal';
 import { StreamDayReportId } from '../stream-day-report-id';
+import { StudiedStreams } from '../studied-streams';
 import { StudyDayId } from '../study-day-id';
 
 /** Итог дня, который пора записать в polis; `retry` — запись уже начата. */
@@ -85,15 +86,10 @@ export class SyncStreamReportsJob extends JobFromDef<
     };
   }
 
-  /** Потоки, где вчера могли заниматься: идущие и завершённые не раньше. */
+  /** Вчерашний день потоков, где могли заниматься. */
   private async yesterday(days: ReportDays): Promise<Write[]> {
-    const streams = this.resolve.streams;
-    const running = await streams.findAll({ status: 'active' });
-    const completed = await streams.findAll({ status: 'completed' });
-    return [
-      ...running,
-      ...completed.filter((it) => (it.view().completedAt ?? 0) >= days.since),
-    ].map((stream) => ({
+    const studied = new StudiedStreams(this.resolve.streams);
+    return (await studied.since(days.since)).map((stream) => ({
       streamId: stream.uuid,
       day: days.yesterday,
       retry: false,

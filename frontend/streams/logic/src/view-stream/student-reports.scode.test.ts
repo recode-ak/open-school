@@ -4,6 +4,7 @@ import {
   ListStudentReportsUcDef,
   type StudentReportLine,
 } from '@o-scl/domain/stream/contract';
+import { movedTo } from '@o-scl/fe-app/testing';
 import { StudentReportsScreenDef } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
@@ -50,9 +51,12 @@ const enrolled = () =>
     .withStream(streamOf(1, {}))
     .withRecord(STREAM, 'abandoned');
 
-const open = (kit: RuntimeKit) =>
+const open = (kit: RuntimeKit, page?: number) =>
   kit.runtime.open(
-    StudentReportsScreenDef.at({ streamId: STREAM }),
+    StudentReportsScreenDef.at({
+      streamId: STREAM,
+      ...(page === undefined ? {} : { page }),
+    }),
     RuntimeKit.options(subjectContext(VIEWER)),
   );
 type Opened = Awaited<ReturnType<typeof open>>;
@@ -95,6 +99,39 @@ describe('«Мои записи в polis»', () => {
 
     expect(dataOf(screen).records).toHaveLength(5);
     expect(names(screen)).toStrictEqual(['erase', 'next', 'toStream']);
+  });
+
+  test('листание: «След.» — шестая запись, «Пред.» — первые пять; стирается запись своей страницы', async () => {
+    const records = Array.from({ length: 6 }, (_, n) =>
+      line(n, { day: `2026-12-2${8 - n}` }),
+    );
+    const kit = kitOf(records);
+
+    const first = await open(kit);
+    expect(await first.act({ action: 'next', revision: 1, trace })).toEqual(
+      movedTo('studentReports', { streamId: STREAM, page: 1 }),
+    );
+
+    const second = await open(kit, 1);
+    expect(dataOf(second)).toMatchObject({ records: [records[5]], page: 1 });
+    expect(names(second)).toStrictEqual(['erase', 'prev', 'toStream']);
+    expect(await second.act({ action: 'prev', revision: 1, trace })).toEqual(
+      movedTo('studentReports', { streamId: STREAM }),
+    );
+
+    const third = await open(kit, 1);
+    const erased = await third.act({
+      action: 'erase',
+      input: { id: records[5]?.id },
+      confirmed: true,
+      revision: 1,
+      trace,
+    });
+    expect(
+      kit.ucs.calls.filter((it) => it.uc === 'eraseStudentReport'),
+    ).toMatchObject([{ input: { day: '2026-12-23' } }]);
+    expect(erased).toMatchObject({ kind: 'stayed' });
+    expect(dataOf(third).page).toBe(1);
   });
 
   test('«Стереть» — запись, цель и день, список перечитан с заметкой', async () => {

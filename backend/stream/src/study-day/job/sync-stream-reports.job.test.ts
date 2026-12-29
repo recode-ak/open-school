@@ -114,8 +114,11 @@ describe('SyncStreamReportsJob — запись', () => {
     expect((await runAt(NIGHT)).processed).toBe(0);
   });
 
-  it('завершённый вчера поток свой день получает', async () => {
-    env.seedStreams(streamOf('completed', { completedAt: NOON + HOUR }));
+  it.each([
+    ['завершённый', 'completed'],
+    ['завершённый и убранный в архив', 'archived'],
+  ] as const)('%s вчера поток свой день получает', async (_, status) => {
+    env.seedStreams(streamOf(status, { completedAt: NOON + HOUR }));
 
     await runAt(NIGHT);
 

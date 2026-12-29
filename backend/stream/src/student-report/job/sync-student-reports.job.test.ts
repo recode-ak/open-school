@@ -113,6 +113,9 @@ const askErase = async () => {
   expectOk(found.askErase(USER, NIGHT));
   await env.studentReports.save(found);
 };
+/** Предупреждения самого задания: они называют запись. */
+const warned = () =>
+  env.ctx.logs.filter((it) => it.level === 'warn' && it.meta?.studentId);
 const goalsWritten = () => reports.inputs.map((it) => it.goalId);
 
 beforeEach(() => {
@@ -189,9 +192,12 @@ describe('SyncStudentReportsJob — запись', () => {
     },
   );
 
-  it('поток завершён вчера — пишем; позавчера — нет', async () => {
+  it.each([
+    ['завершён', 'completed'],
+    ['завершён и убран в архив', 'archived'],
+  ] as const)('поток %s вчера — пишем; позавчера — нет', async (_, status) => {
     const ended = (completedAt: number) =>
-      env.seedStreams(streamOf('completed', { completedAt }));
+      env.seedStreams(streamOf(status, { completedAt }));
     ended(MIDNIGHT - DAY - HOUR);
     await runAt(NIGHT);
     expect(reports.calls).toStrictEqual([]);
@@ -226,6 +232,24 @@ describe('SyncStudentReportsJob — запись', () => {
     expect(await runAt(NIGHT)).toMatchObject({ processed: 0, failed: 0 });
     expect(reports.calls).toStrictEqual([]);
     expect(await env.studentReports.findByDay(YESTERDAY)).toStrictEqual([]);
+  });
+
+  it('цели проекта нет — в журнале раз в день на запись, с id', async () => {
+    env.seedStudents(student({ goals: [] }), other({ goals: [] }));
+
+    await runAt(NIGHT);
+    await runAt(NIGHT + 10 * MINUTE);
+
+    expect(warned()).toMatchObject([
+      { meta: { studentId: STUDENT, projectId: INTRO, day: YESTERDAY } },
+      { meta: { studentId: OTHER, projectId: INTRO, day: YESTERDAY } },
+    ]);
+
+    const steps = [done(STEP_1, NOON + DAY - MINUTE, NOON + DAY)];
+    env.seedStudents(student({ goals: [], steps }));
+    await runAt(NIGHT + DAY);
+
+    expect(warned()).toHaveLength(3);
   });
 });
 
@@ -295,10 +319,7 @@ describe('SyncStudentReportsJob — ответы polis', () => {
 
     expect(await statusOf()).toBe('skipped');
     expect(reports.calls).toStrictEqual(['recordAppReport']);
-    const gaveUp = env.ctx.logs.filter(
-      (it) => it.level === 'warn' && it.message.includes('перестали'),
-    );
-    expect(gaveUp).toHaveLength(1);
+    expect(warned()).toHaveLength(1);
   });
 
   it('повторять стало нечего — пропуск без вызова', async () => {
@@ -311,6 +332,9 @@ describe('SyncStudentReportsJob — ответы polis', () => {
 
     expect(await statusOf()).toBe('skipped');
     expect(reports.reports.size).toBe(0);
+    expect(warned()).toMatchObject([
+      { meta: { studentId: STUDENT, goalId: GOAL, day: YESTERDAY } },
+    ]);
   });
 
   it.each([

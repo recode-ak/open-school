@@ -1566,4 +1566,22 @@ describe('карточка потока — записи в polis', () => {
 
     expect(actionNames(screen).includes('ownReports')).toBe(seen);
   });
+
+  test('«Мои записи в polis» ведут студента на его экран, «Записи в polis» ментора — на экран потока', async () => {
+    const own = new StreamsWorld()
+      .withStream(streamOf(1, { status: 'active', isEnrolling: false }))
+      .withRecord(STREAM, 'active');
+    const mine = await open(own.kit(), VIEWER);
+    const mentors = await open(
+      managed({ canDecideRequests: true }).kit(),
+      MENTOR,
+    );
+
+    expect(
+      await mine.act({ action: 'ownReports', revision: 1, trace }),
+    ).toEqual(movedTo('studentReports', { streamId: STREAM }));
+    expect(
+      await mentors.act({ action: 'records', revision: 1, trace }),
+    ).toEqual(movedTo('streamRecords', { streamId: STREAM }));
+  });
 });
