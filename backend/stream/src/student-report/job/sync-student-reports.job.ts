@@ -1,0 +1,260 @@
+import {
+  EraseReportUcDef,
+  RecordAppReportUcDef,
+} from '@o-scl/domain/reports/contract';
+import {
+  ProjectGoals,
+  ReportDays,
+  type ReportSettlement,
+  SchoolDay,
+  type StreamAr,
+  type StreamModuleDef,
+  type StudentAr,
+  StudentDayDqs,
+  StudentReportAr,
+  StudentReportText,
+  SyncStudentReportsJobDef,
+} from '@o-scl/domain/stream';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
+import {
+  JobFromDef,
+  type JobReport,
+  type JobRun,
+  type UnitOfWork,
+} from 'dmg-core/app';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
+import type { StreamDeps } from '../../stream.module';
+import { ReportRefusal } from '../../study-day/report-refusal';
+import { StudentReportId } from '../student-report-id';
+
+/** Запись, которую пора сделать: отметка, о ком и какими словами. */
+type Write = {
+  readonly record: StudentReportAr;
+  readonly personId: string;
+  readonly text: string;
+};
+
+/**
+ * Записи о днях студентов в целях их учебных проектов. Сначала стирание, потом
+ * повтор начатого — в ту же цель, даже если студент вернулся и цель уже новая,
+ * — и вчерашний день. Порядок записи — «начато» (своя UoW) → polis →
+ * подтверждение. Каждый поток читается, а каждая запись пишется своим шагом.
+ */
+export class SyncStudentReportsJob extends JobFromDef<
+  typeof SyncStudentReportsJobDef,
+  StreamDeps
+> {
+  constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
+    super(SyncStudentReportsJobDef, deps, module);
+  }
+
+  protected async run(job: JobRun): Promise<JobReport> {
+    const days = new ReportDays(
+      new SchoolDay(this.resolve.schoolZone),
+      this.now(),
+    );
+    const awaiting = await this.resolve.studentReports.findAwaitingPolis();
+    const erased = await job.forEach(
+      awaiting.filter((it) => it.reportStatus() === 'erasing'),
+      (record, uow) => this.erase(record, uow, job),
+    );
+    const repeated = await job.forEach(
+      awaiting.filter((it) => it.reportStatus() === 'pending'),
+      (record, uow) => this.repeat(record, days, uow, job),
+    );
+    const due: Write[] = [];
+    const read = await job.forEach(
+      await this.streams(days.since),
+      async (stream) => {
+        due.push(...(await this.due(stream, days)));
+        return ok();
+      },
+    );
+    const written = await job.forEach(due, (it, uow) =>
+      this.write(it, uow, job),
+    );
+    // Прочитанные потоки не в счёт: пустой прогон в лог операций не идёт
+    return {
+      processed: erased.processed + repeated.processed + written.processed,
+      failed: erased.failed + repeated.failed + read.failed + written.failed,
+    };
+  }
+
+  /** Потоки, где вчера могли заниматься: идущие и завершённые не раньше. */
+  private async streams(since: number): Promise<StreamAr[]> {
+    const running = await this.resolve.streams.findAll({ status: 'active' });
+    const completed = await this.resolve.streams.findAll({
+      status: 'completed',
+    });
+    return [
+      ...running,
+      ...completed.filter((it) => (it.view().completedAt ?? 0) >= since),
+    ];
+  }
+
+  /** О ком в потоке пора записать за вчера: кого ещё нет и чей день полон. */
+  private async due(stream: StreamAr, days: ReportDays): Promise<Write[]> {
+    const day = days.yesterday;
+    const span = days.spanOf(day);
+    if (span === undefined) return [];
+    const known = new Set(
+      (await this.resolve.studentReports.findByDay(day))
+        .map((it) => it.view())
+        .map((it) => `${it.studentId}:${it.projectId}`),
+    );
+    const students = await this.resolve.students.findByStream(stream.uuid);
+    const due: Write[] = [];
+    for (const student of students) {
+      const studied = new StudentDayDqs(stream, student);
+      if (studied.awaitsStep(span) && days.canHoldStudent(span)) continue;
+      const goals = new ProjectGoals(student.study().goals);
+      for (const project of studied.projects(span)) {
+        const { projectId } = project;
+        const goalId = goals.latest(projectId);
+        // Цели нет — учёба в polis ещё не заведена: писать некуда
+        if (goalId === undefined) continue;
+        if (known.has(`${student.uuid}:${projectId}`)) continue;
+        const created = StudentReportAr.create(
+          {
+            uuid: StudentReportId.of(student.uuid, goalId, day),
+            studentId: student.uuid,
+            streamId: stream.uuid,
+            projectId,
+            goalId,
+            day,
+          },
+          this.now(),
+        );
+        if (!created.ok) continue;
+        due.push({
+          record: created.value,
+          personId: student.view().userId,
+          text: new StudentReportText(project).text(),
+        });
+      }
+    }
+    return due;
+  }
+
+  private async write(
+    due: Write,
+    uow: UnitOfWork,
+    job: JobRun,
+  ): Promise<Result<void, DomainError>> {
+    // Отметка «начато» — до вызова polis: потерянный ответ повторится
+    const begin = this.createUow(job.trace);
+    begin.register(due.record, this.resolve.studentReports);
+    const begun = await begin.commit();
+    if (!begun.ok) return begun;
+    return this.send(due, uow, job);
+  }
+
+  /** Повтор начатого: слова — заново по записи студента, цель — прежняя. */
+  private async repeat(
+    record: StudentReportAr,
+    days: ReportDays,
+    uow: UnitOfWork,
+    job: JobRun,
+  ): Promise<Result<void, DomainError>> {
+    const { studentId, streamId, projectId, day } = record.view();
+    if (days.isExpired(day)) {
+      this.warn(
+        'запись о дне студента так и не подтверждена polis — перестали повторять',
+        record,
+      );
+      return this.settle(record, 'skipped', uow);
+    }
+    const stream = await this.resolve.streams.findById(streamId);
+    const student = await this.resolve.students.findById(studentId);
+    const project =
+      stream && student && this.project(stream, student, projectId, day, days);
+    // Считать стало нечего (запись пропала): повторять нечем
+    if (!project) return this.settle(record, 'skipped', uow);
+    const text = new StudentReportText(project).text();
+    const personId = student.view().userId;
+    return this.send({ record, personId, text }, uow, job);
+  }
+
+  private project(
+    stream: StreamAr,
+    student: StudentAr,
+    projectId: string,
+    day: string,
+    days: ReportDays,
+  ) {
+    const span = days.spanOf(day);
+    return (
+      span &&
+      new StudentDayDqs(stream, student)
+        .projects(span)
+        .find((it) => it.projectId === projectId)
+    );
+  }
+
+  private async send(
+    { record, personId, text }: Write,
+    uow: UnitOfWork,
+    job: JobRun,
+  ): Promise<Result<void, DomainError>> {
+    const { uuid: reportId, streamId, goalId, day } = record.view();
+    const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
+    const res = await this.call(
+      RecordAppReportUcDef,
+      { reportId, polisId, goalId, personId, day, text },
+      this.caller,
+      job.trace,
+    );
+    if (res.ok) return this.settle(record, 'sent', uow);
+    const refusal = new ReportRefusal(res.error);
+    refusal.throwIfSilent();
+    const settlement = refusal.settlement();
+    if (settlement === undefined) return err(res.error);
+    if (settlement === 'skipped') {
+      this.warn(
+        `polis не принял запись о дне студента: ${res.error.code}`,
+        record,
+      );
+    }
+    return this.settle(record, settlement, uow);
+  }
+
+  private async erase(
+    record: StudentReportAr,
+    uow: UnitOfWork,
+    job: JobRun,
+  ): Promise<Result<void, DomainError>> {
+    const res = await this.call(
+      EraseReportUcDef,
+      { reportId: record.uuid },
+      this.caller,
+      job.trace,
+    );
+    if (!res.ok) {
+      const refusal = new ReportRefusal(res.error);
+      refusal.throwIfSilent();
+      if (!refusal.isMissing()) return err(res.error);
+    }
+    return this.settle(record, 'erased', uow);
+  }
+
+  private settle(
+    record: StudentReportAr,
+    settlement: ReportSettlement,
+    uow: UnitOfWork,
+  ): Result<void, never> {
+    const settled = record.settleReport(settlement, this.now());
+    if (settled.ok && settled.value === 'changed') {
+      uow.register(record, this.resolve.studentReports);
+    }
+    return ok();
+  }
+
+  private warn(message: string, record: StudentReportAr): void {
+    const { studentId, goalId, day } = record.view();
+    this.resolve.app.logger.warn(this.ref.name, message, {
+      studentId,
+      goalId,
+      day,
+    });
+  }
+}

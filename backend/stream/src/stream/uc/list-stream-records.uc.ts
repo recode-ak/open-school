@@ -82,10 +82,10 @@ export class ListStreamRecordsUc extends UseCaseFromDef<
       .filter((it) => it.streamId === stream.uuid);
     return ok({
       title: stream.view().title,
-      records: StreamRecords.of(entries, {
+      records: new StreamRecords({
         ownId: (day) => StreamDayReportId.of(stream.uuid, day),
         askedDays: new Set(asked.map((it) => it.day)),
-      }),
+      }).lines(entries),
     });
   }
 }

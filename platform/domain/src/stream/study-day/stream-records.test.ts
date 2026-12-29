@@ -24,9 +24,9 @@ const report = (extra: Partial<ReportEntry> = {}): ReportEntry => ({
 });
 const ownId = (day: string) => (day === DAY ? OWN : 'нет');
 const of = (entries: ReportEntry[], asked: readonly string[] = []) =>
-  StreamRecords.of(entries, { ownId, askedDays: new Set(asked) });
+  new StreamRecords({ ownId, askedDays: new Set(asked) }).lines(entries);
 
-describe('StreamRecords.of', () => {
+describe('StreamRecords', () => {
   it('итог дня школы — можно стереть', () => {
     expect(of([report()])).toStrictEqual([
       {

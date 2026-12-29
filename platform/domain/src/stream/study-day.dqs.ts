@@ -3,12 +3,14 @@ import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
 import type { StepRecord } from './student/student.state';
 import { MINUTE_MS } from './student/student.types';
+import { StudentSpan } from './study-day/student-span';
 import {
   AVERAGE_MIN_STUDY_DAYS,
   STUDY_DAY_MINUTES,
 } from './study-day/study-day.const';
 import type {
   DaySpan,
+  ProgramUnit,
   StreamDaySummary,
   StudentDaySummary,
   StudentWork,
@@ -18,9 +20,6 @@ import type {
 import type { StudyEvening } from './study-day/study-evening';
 
 type Student = ReadonlyAr<StudentAr>;
-
-/** Урок или проект программы: название и его шаги. */
-type Unit = { readonly title: string; readonly stepIds: readonly string[] };
 
 /** Сколько сделано за отрезок. */
 type Effort = Pick<StudyWork, 'steps' | 'minutes'>;
@@ -34,8 +33,8 @@ type Effort = Pick<StudyWork, 'steps' | 'minutes'>;
  * @see ./study-day.dqs.test.ts
  */
 export class StudyDayDqs {
-  private readonly lessons: readonly Unit[];
-  private readonly projects: readonly Unit[];
+  private readonly lessons: readonly ProgramUnit[];
+  private readonly projects: readonly ProgramUnit[];
   private readonly students: readonly Student[];
 
   constructor(
@@ -108,22 +107,14 @@ export class StudyDayDqs {
     };
   }
 
-  /**
-   * Ждёт ли polis конец урока, сделанный на отрезке: в шагах его ещё нет, и
-   * счёт отрезка неполон.
-   */
-  awaitsStep({ from, to }: DaySpan): boolean {
-    return this.students.some((student) => {
-      const begun = student.begun();
-      return (
-        begun?.action === 'completeStep' && begun.at >= from && begun.at < to
-      );
-    });
+  /** Ждёт ли polis конец урока хоть одного студента: счёт отрезка неполон. */
+  awaitsStep(span: DaySpan): boolean {
+    return this.students.some((it) => new StudentSpan(it, span).awaitsStep());
   }
 
   /** Сделанное за отрезок; не занимался — `undefined`. */
   private effort(student: Student, span: DaySpan): Effort | undefined {
-    const steps = this.ownSteps(student, span).length;
+    const steps = new StudentSpan(student, span).steps.length;
     const minutes = Math.floor(
       student.studyTimeWithin(span.from, span.to) / MINUTE_MS,
     );
@@ -133,29 +124,16 @@ export class StudyDayDqs {
   }
 
   private work(student: Student, span: DaySpan, effort: Effort): StudyWork {
-    const own = this.ownSteps(student, span);
-    const lesson = this.lessonOf(own.at(-1) ?? this.openStep(student, span));
+    const own = new StudentSpan(student, span);
+    const lesson = this.lessonOf(
+      own.steps.at(-1) ?? this.openStep(student, span),
+    );
     return {
       ...effort,
-      lessons: this.changed(this.lessons, student, own, span),
-      projects: this.changed(this.projects, student, own, span),
+      lessons: this.changed(this.lessons, own),
+      projects: this.changed(this.projects, own),
       ...(lesson === undefined ? {} : { lesson }),
     };
-  }
-
-  /** Свои шаги, законченные на отрезке, по порядку завершения. */
-  private ownSteps(student: Student, { from, to }: DaySpan): StepRecord[] {
-    return student
-      .view()
-      .steps.filter(
-        ({ status, completedAt, completionSource }) =>
-          status === 'completed' &&
-          completionSource === undefined &&
-          completedAt !== undefined &&
-          completedAt >= from &&
-          completedAt < to,
-      )
-      .sort((a, b) => (a.completedAt ?? 0) - (b.completedAt ?? 0));
   }
 
   /** Шаг, открытый на конец отрезка: мог быть закончен уже после него. */
@@ -173,38 +151,11 @@ export class StudyDayDqs {
     return this.lessons.find((it) => it.stepIds.includes(step.stepId))?.title;
   }
 
-  /**
-   * Уроки или проекты, законченные и начатые своими шагами отрезка.
-   * Зачтённые обновлением шаги работой не считаются, но пройденными — да.
-   */
   private changed(
-    units: readonly Unit[],
-    student: Student,
-    own: readonly StepRecord[],
-    { from, to }: DaySpan,
+    units: readonly ProgramUnit[],
+    own: StudentSpan,
   ): StudyWork['lessons'] {
-    const worked = new Set(own.map((step) => step.stepId));
-    const doneBefore = (at: number) =>
-      new Set(
-        student
-          .view()
-          .steps.filter(
-            (step) =>
-              step.status === 'completed' && (step.completedAt ?? 0) < at,
-          )
-          .map((step) => step.stepId),
-      );
-    const [before, after] = [doneBefore(from), doneBefore(to)];
-    const touched = units.filter((it) =>
-      it.stepIds.some((id) => worked.has(id)),
-    );
-    const finished = touched.filter((it) =>
-      it.stepIds.every((id) => after.has(id)),
-    );
-    const started = touched.filter(
-      (it) =>
-        !finished.includes(it) && !it.stepIds.some((id) => before.has(id)),
-    );
+    const { finished, started } = own.touched(units);
     return {
       finished: finished.map((it) => it.title),
       started: started.map((it) => it.title),

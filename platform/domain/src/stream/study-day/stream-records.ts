@@ -15,29 +15,27 @@ type Kind = ReportLine['kind'];
  * @see ./stream-records.test.ts
  */
 export class StreamRecords {
+  constructor(private readonly own: OwnRecords) {}
+
   /** `entries` — в порядке polis: от ранних к поздним. */
-  static of(entries: readonly ReportEntry[], own: OwnRecords): ReportLine[] {
+  lines(entries: readonly ReportEntry[]): ReportLine[] {
     return entries
       .flatMap((entry) => {
-        const kind = StreamRecords.kindOf(entry);
-        return kind ? [StreamRecords.row(entry, kind, own)] : [];
+        const kind = this.kindOf(entry);
+        return kind ? [this.row(entry, kind)] : [];
       })
       .reverse();
   }
 
-  private static kindOf({ kind }: ReportEntry): Kind | undefined {
+  private kindOf({ kind }: ReportEntry): Kind | undefined {
     return RECORD_KINDS.find((known) => known === kind);
   }
 
-  private static row(
-    entry: ReportEntry,
-    kind: Kind,
-    own: OwnRecords,
-  ): ReportLine {
+  private row(entry: ReportEntry, kind: Kind): ReportLine {
     const { id, day } = entry;
     // Итог дня школы: её приложение и выведенный ею id
-    const isDayTotal = entry.app !== undefined && id === own.ownId(day);
-    const state = StreamRecords.state(entry, kind, isDayTotal, own);
+    const isDayTotal = entry.app !== undefined && id === this.own.ownId(day);
+    const state = this.state(entry, kind, isDayTotal);
     // У итога дня автора нет: это школа
     const author = isDayTotal
       ? undefined
@@ -55,15 +53,16 @@ export class StreamRecords {
     };
   }
 
-  private static state(
+  private state(
     entry: ReportEntry,
     kind: Kind,
     isDayTotal: boolean,
-    { askedDays }: OwnRecords,
   ): ReportLine['state'] {
     if (entry.erasedAt !== undefined) {
       return kind === 'work' ? 'hidden' : 'erased';
     }
-    return isDayTotal && askedDays.has(entry.day) ? 'erasing' : 'shown';
+    return isDayTotal && this.own.askedDays.has(entry.day)
+      ? 'erasing'
+      : 'shown';
   }
 }

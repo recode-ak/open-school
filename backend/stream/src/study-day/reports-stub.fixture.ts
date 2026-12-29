@@ -1,5 +1,6 @@
 import {
   EraseReportUcDef,
+  ListPersonReportsUcDef,
   ListReportsUcDef,
   RecordAppReportUcDef,
   ReportErrors,
@@ -13,11 +14,27 @@ type StubReport = {
   readonly input: {
     readonly reportId: string;
     readonly polisId: string;
+    readonly goalId?: string;
+    readonly personId?: string;
     readonly day: string;
     readonly text: string;
   };
   erased: boolean;
 };
+
+/** Запись так, как её отдают чтения отчётности. */
+const entryOf = ({ input, erased }: StubReport) => ({
+  kind: 'report',
+  id: input.reportId,
+  day: input.day,
+  at: 0,
+  app: 'open-school',
+  polis: { polisId: input.polisId, name: 'Поток' },
+  ...(input.goalId && {
+    goal: { projectId: input.goalId, name: 'Учебный проект' },
+  }),
+  ...(erased ? { erasedAt: 1 } : { words: { text: input.text, at: 0 } }),
+});
 
 /**
  * «Отчётность» polis для тестов операций школы: ведёт себя как сервис — повтор
@@ -54,20 +71,22 @@ export class ReportsStub {
     .answer(ListReportsUcDef, ({ polisId }) => {
       const refused = this.refused('listReports');
       if (refused) return refused;
-      const entries = [...this.reports]
-        .filter(([, it]) => it.input.polisId === polisId)
-        .map(([id, it]) => ({
-          kind: 'report',
-          id,
-          day: it.input.day,
-          at: 0,
-          app: 'open-school',
-          polis: { polisId: it.input.polisId, name: 'Поток' },
-          ...(it.erased
-            ? { erasedAt: 1 }
-            : { words: { text: it.input.text, at: 0 } }),
-        }));
-      return ok({ entries });
+      const reports = [...this.reports.values()];
+      return ok({
+        entries: reports
+          .filter(({ input }) => input.polisId === polisId)
+          .map(entryOf),
+      });
+    })
+    .answer(ListPersonReportsUcDef, ({ personId }) => {
+      const refused = this.refused('listPersonReports');
+      if (refused) return refused;
+      const reports = [...this.reports.values()];
+      return ok({
+        entries: reports
+          .filter(({ input }) => input.personId === personId)
+          .map(entryOf),
+      });
     });
 
   /** Запись, которая уже лежит в polis до прогона. */
@@ -76,7 +95,7 @@ export class ReportsStub {
     {
       erased,
       ...words
-    }: { polisId: string; day: string; text: string; erased: boolean },
+    }: Omit<StubReport['input'], 'reportId'> & { erased: boolean },
   ): void {
     this.reports.set(reportId, { input: { reportId, ...words }, erased });
   }

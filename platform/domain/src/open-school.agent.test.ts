@@ -59,6 +59,7 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
     ).toEqual([
       'listStreams',
       'listStreamRecords',
+      'listStudentReports',
       'getPolis',
       'getParticipants',
       'listPersonParticipations',
