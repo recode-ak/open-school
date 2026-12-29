@@ -67,6 +67,17 @@ describe('мой прогресс — ветки, которых нет в пр�
     expect(lines.some((line) => line.startsWith('📝 Урок:'))).toBe(false);
   });
 
+  test('у модуля считаются шаги, у проекта — уроки', () => {
+    const counted = linesOf(dataFor()).filter((line) =>
+      line.startsWith('📊 Пройдено'),
+    );
+
+    expect(counted).toEqual([
+      expect.stringContaining('Пройдено шагов: '),
+      expect.stringContaining('Пройдено уроков: '),
+    ]);
+  });
+
   test('даты записи нет (дни есть) — строки «В обучении» нет', () => {
     const { enrolledAt: _enrolledAt, ...rest } = fullProgress();
 

@@ -150,15 +150,19 @@ export class StudyStatusLines {
   }
 
   /**
-   * «📅 Последнее занятие»: меньше суток назад — в часах, иначе в полных
-   * сутках, как дни без занятий домена (`inactiveDays`): на одной карточке
-   * «Без занятий: 4 дн.» и «5 дн. назад» не спорят.
+   * «📅 Последнее занятие»: меньше часа назад — «только что», меньше суток —
+   * в полных часах, иначе в полных сутках, как дни без занятий домена
+   * (`inactiveDays`): на одной карточке «Без занятий: 4 дн.» и «5 дн. назад»
+   * не спорят.
    */
   private static lastSession(hours: number): string {
-    const ago =
-      hours < DAY_HOURS
-        ? `${Math.max(1, Math.round(hours))} ч.`
-        : `${Math.floor(hours / DAY_HOURS)} дн.`;
-    return `📅 Последнее занятие: ${ago} назад`;
+    return `📅 Последнее занятие: ${StudyStatusLines.ago(hours)}`;
+  }
+
+  private static ago(hours: number): string {
+    if (hours < 1) return 'только что';
+    return hours < DAY_HOURS
+      ? `${Math.floor(hours)} ч. назад`
+      : `${Math.floor(hours / DAY_HOURS)} дн. назад`;
   }
 }

@@ -90,7 +90,7 @@ export const StudyProgressView = ScreenPresenter.of(StudyProgressScreenDef, {
       if (progress.currentLesson !== undefined) {
         text.line().bold('📝 Урок:').text(` «${progress.currentLesson.title}»`);
       }
-      bar(text.line(), 'Пройдено шагов', project.completed, project.total);
+      bar(text.line(), 'Пройдено уроков', project.completed, project.total);
     }
     text.paragraph().bold('Темп и усидчивость:');
     text.line().bold('🗓 Занятий:').text(` ${progress.sessions.count}`);
