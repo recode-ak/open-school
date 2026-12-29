@@ -15,7 +15,7 @@ const VERB = new CountedWord({
  * Сколько уроков пройдено из скольких — словами для polis: «пройден 1 урок
  * из 9».
  *
- * @see ./student-report/program-day-text.test.ts
+ * @see ./student-report/program-text.test.ts
  */
 export class PassedLessons {
   constructor(

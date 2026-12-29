@@ -8,8 +8,8 @@ import {
   SchoolDay,
   type StreamAr,
   type StreamModuleDef,
-  StudentDayDqs,
   StudentReportAr,
+  StudentWorkDqs,
   SyncStudentReportsJobDef,
 } from '@o-scl/domain/stream';
 import { type DomainError, err, ok, type Result } from 'dmg-core';
@@ -100,7 +100,7 @@ export class SyncStudentReportsJob extends JobFromDef<
     const students = await this.resolve.students.findByStream(stream.uuid);
     const due: Write[] = [];
     for (const student of students) {
-      const studied = new StudentDayDqs(stream, student);
+      const studied = new StudentWorkDqs(stream, student);
       if (studied.awaitsStep(span) && days.canHoldStudent(span)) continue;
       const projectIds = studied.projects(span).map((it) => it.projectId);
       const places = new StudentDayPlaces(student, day, known);
@@ -156,7 +156,7 @@ export class SyncStudentReportsJob extends JobFromDef<
       stream &&
       student &&
       span &&
-      new StudentReportWords(new StudentDayDqs(stream, student), span).of(
+      new StudentReportWords(new StudentWorkDqs(stream, student), span).of(
         record,
       );
     // Поток, студент или шаги того дня пропали: слов взять неоткуда

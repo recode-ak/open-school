@@ -10,7 +10,7 @@ import {
   stored,
 } from './student/student.fixture';
 import type { StudentState } from './student/student.state';
-import { StudentDayDqs } from './student-day.dqs';
+import { StudentWorkDqs } from './student-work.dqs';
 
 // День студента по учебным проектам и в программе. Программа: «Основы» — «Массивы» (шаги 1,
 // 2), «Объекты» (3, 4); «Игра» — «Поле» (5, 6). Счёт шагов и уроков —
@@ -50,9 +50,9 @@ const did = (n: number, at: number) => completed(step(n), at - MINUTE, at);
 const dayOf = (
   extra: Partial<StudentState>,
   status: StudentState['status'] = 'active',
-) => new StudentDayDqs(stream, StudentAr.restore(stored(status, extra)));
+) => new StudentWorkDqs(stream, StudentAr.restore(stored(status, extra)));
 
-describe('StudentDayDqs.projects', () => {
+describe('StudentWorkDqs.projects', () => {
   it('шаги двух проектов — по строке на проект, счёт свой у каждого', () => {
     const steps = [
       did(1, BEFORE),
@@ -93,7 +93,7 @@ describe('StudentDayDqs.projects', () => {
     const steps = [did(1, BEFORE), did(2, NOON)];
     const student = StudentAr.restore(stored('active', { steps }));
 
-    expect(new StudentDayDqs(long, student).projects(SPAN)).toMatchObject([
+    expect(new StudentWorkDqs(long, student).projects(SPAN)).toMatchObject([
       { steps: 1, lessons: { finished: [], started: [], going: ['Функции'] } },
     ]);
   });
@@ -117,7 +117,7 @@ describe('StudentDayDqs.projects', () => {
   });
 });
 
-describe('StudentDayDqs.program', () => {
+describe('StudentWorkDqs.program', () => {
   it('место и сделанное: какой проект идёт и сколько уроков пройдено', () => {
     const steps = [did(1, BEFORE), did(2, NOON), did(3, NOON + MINUTE)];
 
@@ -185,7 +185,7 @@ describe('StudentDayDqs.program', () => {
       stored('active', { steps: [did(1, NOON)] }),
     );
 
-    expect(new StudentDayDqs(empty, student).program(SPAN)).toMatchObject({
+    expect(new StudentWorkDqs(empty, student).program(SPAN)).toMatchObject({
       touched: { started: [{ lessons: { passed: 1, total: 2 } }] },
     });
   });

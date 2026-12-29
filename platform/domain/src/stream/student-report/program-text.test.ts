@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { ProgramDayText } from './program-day-text';
-import type { ProgramDay, ProgramProject } from './student-report.types';
+import { ProgramText } from './program-text';
+import type { ProgramProject, ProgramWork } from './student-report.types';
 
-// Слова записи о дне в цели студента: место в программе и сделанное, без имени
+// Слова записи о дне и о неделе в цели студента: место в программе и сделанное, без имени
 // и оценок, форма безличная.
 
 const project = (
@@ -18,17 +18,17 @@ const [intro, basics, game] = [
 
 const textOf = (
   steps: number,
-  touched: Partial<ProgramDay['touched']>,
+  touched: Partial<ProgramWork['touched']>,
   isDone = false,
 ) =>
-  new ProgramDayText({
+  new ProgramText({
     projects: 6,
     steps,
     touched: { finished: [], started: [], going: [], ...touched },
     isDone,
   }).text();
 
-describe('ProgramDayText', () => {
+describe('ProgramText', () => {
   it.each([
     [
       'проект идёт',

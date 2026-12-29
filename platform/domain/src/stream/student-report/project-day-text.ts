@@ -1,17 +1,17 @@
 import { CountedWord } from '../counted-word';
-import type { ProjectDay } from './student-report.types';
+import type { ProjectWork } from './student-report.types';
 
 const STEPS = new CountedWord({ one: 'шаг', few: 'шага', many: 'шагов' });
 
 /**
  * Слова записи о дне студента в цели учебного проекта: уроки и шаги. Место в
- * программе называет запись в цели студента (`ProgramDayText`). Их видят все,
+ * программе называет запись в цели студента (`ProgramText`). Их видят все,
  * поэтому без имени и оценок; форма безличная — пола школа не знает.
  *
  * @see ./project-day-text.test.ts
  */
 export class ProjectDayText {
-  constructor(private readonly day: ProjectDay) {}
+  constructor(private readonly day: ProjectWork) {}
 
   text(): string {
     const { lessons, isDone } = this.day;

@@ -1,9 +1,9 @@
 import {
   type DaySpan,
-  ProgramDayText,
+  ProgramText,
   ProjectDayText,
-  type StudentDayDqs,
   type StudentReportAr,
+  type StudentWorkDqs,
 } from '@o-scl/domain/stream';
 import type { ReportWords } from './student-report.types';
 
@@ -16,7 +16,7 @@ import type { ReportWords } from './student-report.types';
  */
 export class StudentReportWords {
   constructor(
-    private readonly day: StudentDayDqs,
+    private readonly day: StudentWorkDqs,
     private readonly span: DaySpan,
   ) {}
 
@@ -32,7 +32,7 @@ export class StudentReportWords {
     const program = this.day.program(this.span);
     if (program === undefined) return undefined;
     const { minutes } = program;
-    const text = new ProgramDayText(program).text();
+    const text = new ProgramText(program).text();
     return { text, ...(minutes !== undefined && { minutes }) };
   }
 
