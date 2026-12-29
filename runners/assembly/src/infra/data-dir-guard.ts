@@ -2,14 +2,11 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { AppMode } from 'dmg-core/app';
-import type { OpenPolisSource } from 'open-polis/connect';
 import type { UsersSource } from 'open-users/connect';
 import {
   DATA_FILES,
   OLD_TASKS_FILE,
   REQUIRED_FILES,
-  STREAM_RECORDS_FILE,
-  STUDENT_RECORDS_FILE,
   TASKS_MOVED_FILE,
   WORLD_FILE,
 } from '../data-layout';
@@ -28,10 +25,6 @@ const RESTORE =
 /** Порядок переезда людей в сервис: записи прежнего вида принимает он, а не школа. */
 const USERS_MOVE_GUIDE = 'docs/guides/ops/users-move.md';
 
-/** Порядок перехода потоков: прежние файлы новая версия не читает. */
-const STREAMS_SWITCH_GUIDE =
-  'docs/guides/ops/data.md, «Выкатка: потоки в polis»';
-
 /** Порядок переноса задач: прежний файл новая версия не читает. */
 const TASKS_MOVE_GUIDE = 'docs/guides/ops/tasks-move.md';
 
@@ -42,7 +35,7 @@ const TASKS_MOVE_GUIDE = 'docs/guides/ops/tasks-move.md';
  * заново с новыми uuid; без файла участников он молчал бы всем. Источник людей
  * (`people`) — тот же, что уходит в сборку: люди в сервисе — их файл не нужен. Что негодно,
  * решает `DataDirAudit`, здесь — его первая находка словами отказа; своё — тестовый
- * мир в production, незаконченный переезд людей, переход потоков и перенос задач. Только читает.
+ * мир в production, незаконченный переезд людей и перенос задач. Только читает.
  */
 export class DataDirGuard {
   private readonly audit: DataDirAudit;
@@ -51,8 +44,6 @@ export class DataDirGuard {
     private readonly dbDir: string,
     private readonly mode: AppMode,
     private readonly people: UsersSource,
-    /** Откуда полисы; называет вход, который работает с живым polis. */
-    private readonly polis?: OpenPolisSource,
   ) {
     this.audit = new DataDirAudit(dbDir, people);
   }
@@ -60,9 +51,7 @@ export class DataDirGuard {
   /** Данные не готовы — исключение с причиной и путём к файлу, без данных людей. */
   async ensureReady(): Promise<void> {
     const unmoved =
-      (await this.unmovedProblem()) ??
-      (await this.unswitchedProblem()) ??
-      (await this.tasksProblem());
+      (await this.unmovedProblem()) ?? (await this.tasksProblem());
     if (unmoved !== undefined) {
       throw new Error(`Каталог данных не готов: ${unmoved}`);
     }
@@ -94,23 +83,6 @@ export class DataDirGuard {
         ? `${path} не читается`
         : `в ${path} записей прежнего вида — ${old.count}`;
     return `переезд людей не закончен: задан USERS_URL, а ${what}. Порядок — ${USERS_MOVE_GUIDE}, «Где мы»`;
-  }
-
-  /**
-   * Полисы в сервисе, прежние потоки на месте, а половин, что читает эта версия,
-   * нет: бот показал бы школу без потоков. Нет и прежних — установка новая.
-   * Временно, до конца отката — D-DEBT-64.
-   */
-  private async unswitchedProblem(): Promise<string | undefined> {
-    if (this.polis === undefined || !('url' in this.polis)) return undefined;
-    const halves = [STREAM_RECORDS_FILE, STUDENT_RECORDS_FILE];
-    const missing = halves
-      .map((it) => resolve(this.dbDir, it))
-      .filter((it) => !existsSync(it));
-    if (missing.length === 0) return undefined;
-    const what = await this.lying(DATA_FILES.stream, 'потоков');
-    if (what === undefined) return undefined;
-    return `переход потоков не закончен: задан POLIS_URL, ${what}, а нет ${missing.join(' и ')}. Порядок — ${STREAMS_SWITCH_GUIDE}`;
   }
 
   /**

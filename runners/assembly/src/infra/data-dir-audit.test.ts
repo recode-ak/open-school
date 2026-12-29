@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { TempDir } from 'dmg-core/testing';
 import { usersSource } from '../users-source';
@@ -313,7 +319,7 @@ describe('DataDirAudit', () => {
       { file: STUDENTS, missing: true, records: 0 },
     ];
 
-    test('перехода ещё не было — файлов нет, это не ошибка', async () => {
+    test('потоков ещё не было — файлов нет, это не ошибка', async () => {
       expect(await audited({})).toEqual({ halves: NONE, issues: [] });
     });
 
@@ -344,7 +350,31 @@ describe('DataDirAudit', () => {
       ]);
     });
 
-    test('отложены откатом — не читаются: бот на них не работает', async () => {
+    // Прежние файлы на проде лежат рядом с половинами, пока их не удалят: в них
+    // есть и поля, которых схема больше не знает.
+    test('прежние файлы целиком лежат рядом или уже удалены — ошибок нет', async () => {
+      const current = { [STREAMS]: [HALF], [STUDENTS]: [STUDENT] };
+      const { stays: _, ...student } = STUDENT;
+      const old = {
+        'streams/streams.json': [
+          {
+            ...HALF,
+            mentorId: PERSON.uuid,
+            status: 'completed',
+            completedAt: 1,
+            launchedBy: PERSON.uuid,
+            completedBy: PERSON.uuid,
+          },
+        ],
+        'streams/students.json': [{ ...student, status: 'active' }],
+      };
+
+      expect((await audited({ ...current, ...old })).issues).toEqual([]);
+      rmSync(tmp.file('streams'), { recursive: true });
+      expect((await audited(current)).issues).toEqual([]);
+    });
+
+    test('отложенные откатом — не читаются: бот на них не работает', async () => {
       const aside = 'streams/student-records.2026-12-28T10-00-00-000Z.json';
       expect(await audited({ [aside]: 'что угодно' })).toEqual({
         halves: NONE,

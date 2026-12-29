@@ -62,8 +62,6 @@ export { ExpiryHours } from './review-campaign/expiry-hours';
 export { OpenMissedWindowsJobDef } from './review-campaign/job/open-missed-windows.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по окнам отзывов (ARC-04: снаружи только через контракт). */
 export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.job';
-/** Кто: переход потоков (`scripts/streams-switch.ts windows`), уборка — D-DEBT-64. Зачем: сколько окон откроет первый прогон, без записи. */
-export { MissedWindowsDqs } from './review-campaign/missed-windows.dqs';
 export { ReviewCampaignErrors } from './review-campaign/review-campaign.errors';
 /** Кто: ER создания кампании, адаптеры. Зачем: событие открытия окна. */
 export { ReviewCampaignEvents } from './review-campaign/review-campaign.events';

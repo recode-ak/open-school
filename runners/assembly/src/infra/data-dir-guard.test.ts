@@ -3,7 +3,6 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AppMode } from 'dmg-core/app';
 import { useTempDir } from 'dmg-core/testing';
-import type { OpenPolisSource } from 'open-polis/connect';
 import { usersSource } from '../users-source';
 import { DataDirGuard } from './data-dir-guard';
 
@@ -67,50 +66,17 @@ const refusal = (mode: AppMode = 'development', usersUrl?: string) =>
       (error: Error) => error.message,
     );
 
-const OLD_STREAMS = 'streams/streams.json';
-const STREAM_HALF = 'streams/stream-records.json';
-const STUDENT_HALF = 'streams/student-records.json';
-const STREAM = { uuid: PERSON.uuid };
-
-/** Старт бота, у которого потоки в polis. */
-const streamsRefusal = (source: OpenPolisSource | undefined) =>
-  new DataDirGuard(
-    tmp().path,
-    'development',
-    usersSource(tmp().path, undefined),
-    source,
-  )
-    .ensureReady()
-    .then(
-      () => undefined,
-      (error: Error) => error.message,
-    );
-
 const OLD_TASKS = 'task/tasks.json';
 const TASKS_MOVED = 'task/moved-to-polis.json';
 
 describe('DataDirGuard: задачи в polis', () => {
-  const POLIS = { url: 'http://127.0.0.1:9', app: 'open-school' } as const;
   const TASK = { uuid: PERSON.uuid, status: 'closed' };
-
-  const tasksRefusal = (mode: AppMode, source: OpenPolisSource = POLIS) =>
-    new DataDirGuard(
-      tmp().path,
-      mode,
-      usersSource(tmp().path, undefined),
-      source,
-    )
-      .ensureReady()
-      .then(
-        () => undefined,
-        (error: Error) => error.message,
-      );
 
   test('прежние задачи есть, отметки о переносе нет — отказ с путём к порядку, каталог прежний', async () => {
     write({ ...READY, [OLD_TASKS]: list(TASK) });
     const before = contents();
 
-    const message = await tasksRefusal('production');
+    const message = await refusal('production');
 
     expect(message).toContain('перенос задач не закончен');
     expect(message).toContain(tmp().file(TASKS_MOVED));
@@ -122,7 +88,7 @@ describe('DataDirGuard: задачи в polis', () => {
   test('прежние задачи не читаются — тоже отказ: были ли они, не сказать', async () => {
     write({ ...READY, [OLD_TASKS]: '[{' });
 
-    expect(await tasksRefusal('production')).toContain('не читается');
+    expect(await refusal('production')).toContain('не читается');
   });
 
   test.each<{ title: string; files: Files }>([
@@ -135,70 +101,37 @@ describe('DataDirGuard: задачи в polis', () => {
   ])('$title — стартует', async ({ files }) => {
     write({ ...READY, ...files });
 
-    expect(await tasksRefusal('production')).toBeUndefined();
+    expect(await refusal('production')).toBeUndefined();
   });
 
   test('не production — стартует: скрипт переноса работает до отметки', async () => {
     write({ ...READY, [OLD_TASKS]: list(TASK) });
 
-    expect(await tasksRefusal('development')).toBeUndefined();
+    expect(await refusal('development')).toBeUndefined();
   });
 });
 
-describe('DataDirGuard: потоки в polis', () => {
-  const POLIS = { url: 'http://127.0.0.1:9', app: 'open-school' } as const;
+// Прежние файлы потоков целиком на проде ещё лежат рядом с половинами: школа их
+// не читает, и стартует она и с ними, и после их удаления.
+describe('DataDirGuard: прежние файлы потоков', () => {
+  const HALVES: Files = {
+    'streams/stream-records.json': '[]',
+    'streams/student-records.json': '[]',
+  };
+  const OLD: Files = {
+    'streams/streams.json': list({ uuid: PERSON.uuid }),
+    'streams/students.json': list({ uuid: PERSON.uuid }),
+  };
 
   test.each<{ title: string; files: Files }>([
-    { title: 'половин нет', files: {} },
-    { title: 'половина студентов не записана', files: { [STREAM_HALF]: '[]' } },
-    { title: 'половина потоков не записана', files: { [STUDENT_HALF]: '[]' } },
-  ])(
-    'прежние потоки есть, $title — отказ с путём к порядку, каталог прежний',
-    async ({ files }) => {
-      write({ ...READY, ...files, [OLD_STREAMS]: list(STREAM) });
-      const before = contents();
-
-      const message = await streamsRefusal(POLIS);
-
-      expect(message).toContain('переход потоков не закончен');
-      expect(message).toContain(tmp().file(OLD_STREAMS));
-      expect(message).toContain('docs/guides/ops/data.md');
-      expect(contents()).toEqual(before);
-    },
-  );
-
-  test('прежние потоки не читаются — тоже отказ: были ли они, не сказать', async () => {
-    write({ ...READY, [OLD_STREAMS]: '[{' });
-
-    expect(await streamsRefusal(POLIS)).toContain('не читается');
-  });
-
-  test.each<{ title: string; files: Files }>([
-    { title: 'новая установка: потоков не было', files: {} },
-    { title: 'прежний файл пуст', files: { [OLD_STREAMS]: '[]' } },
-    {
-      title: 'поток завели без перехода, студентов ещё нет',
-      files: { [STREAM_HALF]: list(STREAM) },
-    },
-    {
-      title: 'переход сделан',
-      files: {
-        [OLD_STREAMS]: list(STREAM),
-        [STREAM_HALF]: list(STREAM),
-        [STUDENT_HALF]: '[]',
-      },
-    },
-  ])('$title — стартует', async ({ files }) => {
+    { title: 'лежат рядом с половинами', files: { ...HALVES, ...OLD } },
+    { title: 'удалены', files: HALVES },
+  ])('$title — стартует в production, каталог прежний', async ({ files }) => {
     write({ ...READY, ...files });
+    const before = contents();
 
-    expect(await streamsRefusal(POLIS)).toBeUndefined();
-  });
-
-  test('polis без адреса — потоки берутся из прежних файлов, перехода не нужно', async () => {
-    write({ ...READY, [OLD_STREAMS]: list(STREAM) });
-
-    expect(await streamsRefusal({ companies: [] })).toBeUndefined();
-    expect(await streamsRefusal(undefined)).toBeUndefined();
+    expect(await refusal('production')).toBeUndefined();
+    expect(contents()).toEqual(before);
   });
 });
 

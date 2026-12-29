@@ -73,10 +73,6 @@ class ProdRepo extends TempGitRepo {
   }
 
   /** Файлы потоков в `data`: git их не видит, как и на проде */
-  layStreams(...names: string[]): void {
-    for (const name of names) this.layStream(name, '[]');
-  }
-
   layStream(name: string, text: string): void {
     this.lay(`streams/${name}`, text);
   }
@@ -459,61 +455,6 @@ describe('scripts/deploy.sh', () => {
     });
   });
 
-  describe('половины потоков лежат в data', () => {
-    const HALVES = ['stream-records.json', 'student-records.json'];
-
-    // v0.3.0 и v0.4.0 половины знают, v0.2.0 и старше — нет; стоит v0.4.0.
-    beforeEach(() => {
-      repo.git('checkout', '-q', 'main');
-      repo.releaseReading('v0.3.0', HALVES);
-      repo.releaseReading('v0.4.0', HALVES);
-      repo.git('checkout', '-q', 'v0.4.0');
-    });
-
-    test.each([[HALVES], [[HALVES[0]]], [[HALVES[1]]]])(
-      'откат на версию без половин, лежат %p — отказ и путь, бот не тронут',
-      (names) => {
-        repo.layStreams(...names.flatMap((it) => it ?? []));
-        for (const args of [[], ['--dry-run']]) {
-          const call = ['0.2.0', '--rollback', ...args];
-          expectRefusal(call, 'половины потоков');
-          expectRefusal(call, 'streams-switch.ts back');
-          expectRefusal(call, 'До шага 7');
-        }
-      },
-    );
-
-    test('та же версия без половин ещё раз — отказ: встала бы на прежние файлы', () => {
-      repo.git('checkout', '-q', 'v0.2.0');
-      repo.git('branch', '-f', 'main', 'v0.2.0');
-      repo.layStreams(...HALVES);
-      expectRefusal('0.2.0', 'половины потоков');
-    });
-
-    test('половины отложены откатом — на прежнюю версию пускает', () => {
-      repo.layStreams(
-        'stream-records.2026-12-28T10-00-00-000Z.json',
-        'student-records.json.aside-20261228T100000Z',
-      );
-      expect(repo.deploy('0.2.0', '--rollback').code).toBe(0);
-      expect(repo.deployed()).toBe('v0.2.0');
-    });
-
-    test('между версиями, которые их знают, откат прежний', () => {
-      repo.layStreams(...HALVES);
-      expect(repo.deploy('0.3.0', '--rollback').code).toBe(0);
-      expect(repo.deployed()).toBe('v0.3.0');
-    });
-
-    test('совет в конце выкатки: на версию без половин — по документу', () => {
-      expect(repo.deploy('0.4.0').out).not.toContain('data.md');
-      repo.layStreams(...HALVES);
-      const { code, out } = repo.deploy('0.4.0');
-      expect(code).toBe(0);
-      expect(out).toContain('docs/guides/ops/data.md, «Назад»');
-    });
-  });
-
   describe('учёба перенесена: в записях ссылки на цели polis', () => {
     const RECORDS = 'student-records.json';
     const linked = (field: string) =>
@@ -540,12 +481,19 @@ describe('scripts/deploy.sh', () => {
       },
     );
 
-    test('версия и без половин — говорит об учёбе, а не зовёт переключать потоки', () => {
+    test('версия, не знающая и самих записей, — тот же отказ', () => {
       repo.layStream(RECORDS, linked('goals'));
       expectRefusal(['0.2.0', '--rollback'], 'ссылки на учёбу');
-      expect(repo.deploy('0.2.0', '--rollback').out).not.toContain(
-        'streams-switch.ts',
-      );
+    });
+
+    test('рядом лежат прежние файлы потоков — выкатка идёт, назад — по тем же правилам', () => {
+      repo.layStream('streams.json', '[{"uuid":"s"}]');
+      repo.layStream('students.json', '[{"uuid":"a"}]');
+      repo.layStream(RECORDS, linked('goals'));
+      repo.git('checkout', '-q', 'v0.3.0');
+      expectRefusal(['0.2.1', '--rollback'], 'ссылки на учёбу');
+      expect(repo.deploy('0.4.0').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.4.0');
     });
 
     test('ссылок ещё нет — откат прежний', () => {

@@ -32,11 +32,11 @@ export class BegunStudy {
   ofLaunch(
     stream: StreamAr,
     students: readonly StudentAr[],
-    { by, at }: { readonly by: string; readonly at: Timestamp },
+    { at }: { readonly at: Timestamp },
   ): readonly StreamPolisStep[] {
     const running = stream.copy();
     const after = students.map((it) => it.copy()).sort(BegunStudy.byEnrollment);
-    if (!new StreamLaunchDcs(running, after).launch(by, at).ok) return [];
+    if (!new StreamLaunchDcs(running, after).launch(at).ok) return [];
     const goals = new StudyGoalsDcs({ ...this.source, stream: running });
     return after.flatMap((it) => goals.bring(it));
   }

@@ -26,7 +26,7 @@ const FILES: Readonly<Record<string, string>> = DATA_FILES;
 
 /**
  * Школьные половины потоков — не агрегаты, в `DATA_FILES` их нет. Файла нет —
- * потоки ещё не перешли в polis или откатаны; пускать ли бота — дело стража.
+ * у новой установки потоков ещё не было.
  */
 const HALVES: readonly (readonly [string, v.GenericSchema])[] = [
   [STREAM_RECORDS_FILE, StreamRecordState],

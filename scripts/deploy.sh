@@ -54,15 +54,9 @@ report_stopped() {
   echo "   Устрани причину выше и повтори: ${RETRY}"
 }
 
-# Потоки уже в половинах, а тег их не читает: встал бы на прежние файлы, без
-# всего, что люди сделали после перехода. Уборка — D-DEBT-64.
-STREAM_HALVES=(data/streams/stream-records.json data/streams/student-records.json)
-halves_lie() { [ -e "${STREAM_HALVES[0]}" ] || [ -e "${STREAM_HALVES[1]}" ]; }
-
 # Учёба перенесена в polis, а тег о ней не знает: первой же записью стёр бы у
-# всех студентов ссылки на цели. Тот же признак — в streams-switch/back.ts: он
-# половину отложил бы, и гейт промолчал. Уборка — D-DEBT-71.
-study_lies() { grep -qsE '"(goals|lesson)"[[:space:]]*:' "${STREAM_HALVES[1]}"; }
+# всех студентов ссылки на цели. Уборка — D-DEBT-71.
+study_lies() { grep -qsE '"(goals|lesson)"[[:space:]]*:' data/streams/student-records.json; }
 
 # Задачи школы перенесены в polis, а тег ведёт их своим файлом, который стоит на
 # дне переноса: у задач стало бы два источника — людям и ментору показали бы
@@ -160,18 +154,9 @@ main() {
   fi
 
   # ── Гейт: версия без учёбы в polis — после переноса назад дороги нет ──
-  # Раньше гейта половин: тот советует откат по документу, а он тоже закрыт.
   if study_lies && ! git grep -q 'study\.lesson' "refs/tags/${tag}" -- platform/domain/src/stream; then
     echo "❌ В data/streams/student-records.json лежат ссылки на учёбу в polis, а ${tag} их не знает: первой же записью стёр бы у всех."
     echo "   Откат на v0.37.0 и ниже после переноса запрещён — чинить вперёд: docs/guides/testing/release-check.md, «Откат прежних выпусков»."
-    exit 1
-  fi
-
-  # ── Гейт: версия без половин потоков — только после streams-switch.ts back ──
-  if halves_lie && ! git grep -q 'student-records\.json' "refs/tags/${tag}" -- runners; then
-    echo "❌ В data/streams лежат половины потоков, а ${tag} их не читает: сделанное людьми после перехода пропало бы."
-    echo "   Новая версия уже работала — docs/guides/ops/data.md, «После шага 7»: streams-switch.ts back, затем эта же команда."
-    echo "   Ещё не запускалась — там же, «До шага 7»."
     exit 1
   fi
 
@@ -257,8 +242,6 @@ main() {
     echo "   — при проблемах: bash scripts/deploy.sh <предыдущая версия> --rollback"
     if study_lies; then
       echo "     (на v0.37.0 и старше — нельзя: docs/guides/testing/release-check.md, «Откат прежних выпусков»)"
-    elif halves_lie; then
-      echo "     (на v0.35.0 и старше — только по docs/guides/ops/data.md, «Назад»)"
     fi
     if tasks_moved; then
       echo "     (на v0.38.0 — только по docs/guides/ops/tasks-move.md, «Назад»)"

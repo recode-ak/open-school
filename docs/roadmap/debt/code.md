@@ -29,7 +29,6 @@
   - `runners/assembly/src/school/*.ts` — `U7_SCHOOL_STATIC` (название, зона, описание, адрес, телефон, менторы и организаторы школы U7, срок жизни темы потока, срок пересмотра выпускников, основание номера потока `streamNumberBase`), фабрика `createSchool` и `TEST_SCHOOL` поверх неё, `SchoolRoster`, реэкспорт и тест
   - `runners/assembly/src/index.ts` — экспорт `U7_SCHOOL_STATIC` из корня сборки: начало названий полисов читают скрипты
   - `scripts/_app.ts` — начало названий полисов, когда полис школы назвали флагом
-  - `scripts/polis-past/live-past.ts`, `scripts/streams-switch.ts` — то же, временно (D-DEBT-64)
   - `scripts/study-past.ts` — id полиса школы, с ним сверяют `--school`; временно (D-DEBT-71)
   - `scripts/tasks-move.ts` — то же, временно (D-DEBT-73)
   - `scripts/full-world/*.ts` — полный тестовый мир: id полиса, зона и менторы, с которыми бот стартует в `production`

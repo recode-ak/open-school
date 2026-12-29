@@ -9,8 +9,7 @@ import { type StreamBegun, StreamState } from './stream.state';
  * состояние агрегата.
  */
 export const StreamRecordState = v.object({
-  ...v.omit(StreamState, ['status', 'mentorId', 'launchedBy', 'completedBy'])
-    .entries,
+  ...v.omit(StreamState, ['status', 'mentorId']).entries,
   archived: v.optional(F.boolean('Поток в архиве; нет — не в архиве')),
 });
 export type StreamRecordState = v.InferOutput<typeof StreamRecordState>;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { expectOk, testUuid } from 'dmg-core/testing';
 import { BegunStudy } from './begun-study';
 import { StreamAr } from './stream/stream.ar';
-import { MENTOR, stored as streamStored, T1 } from './stream/stream.fixture';
+import { stored as streamStored, T1 } from './stream/stream.fixture';
 import { StudentAr } from './student/student.ar';
 import {
   issued,
@@ -68,7 +68,7 @@ describe('BegunStudy: шаги', () => {
     const steps = study.ofLaunch(
       stream,
       [at(b, T0), at(c, T0 - 1), at(a, T0), record('declined')],
-      { by: MENTOR, at: T1 },
+      { at: T1 },
     );
 
     expect(
@@ -81,10 +81,7 @@ describe('BegunStudy: шаги', () => {
   });
 
   it('поток не запустить — шагов нет', () => {
-    const steps = study.ofLaunch(running(), [record('enrolled')], {
-      by: MENTOR,
-      at: T1,
-    });
+    const steps = study.ofLaunch(running(), [record('enrolled')], { at: T1 });
 
     expect(steps).toEqual([]);
   });
@@ -122,10 +119,7 @@ describe('BegunStudy: чьи имена нужны', () => {
   it('тех, кому заводят цель; остальных — нет', () => {
     const enrolled = record('enrolled');
     const left = leaving();
-    const launch = study.ofLaunch(enrolling(), [enrolled], {
-      by: MENTOR,
-      at: T1,
-    });
+    const launch = study.ofLaunch(enrolling(), [enrolled], { at: T1 });
 
     expect(BegunStudy.newcomers([enrolled], launch)).toEqual([USER]);
     expect(
@@ -136,7 +130,7 @@ describe('BegunStudy: чьи имена нужны', () => {
 
 describe('BegunStudy: ссылки записи', () => {
   const launch = () =>
-    study.ofLaunch(enrolling(), [record('enrolled')], { by: MENTOR, at: T1 });
+    study.ofLaunch(enrolling(), [record('enrolled')], { at: T1 });
 
   it('сделано всё — запомнено последнее', () => {
     const steps = launch();

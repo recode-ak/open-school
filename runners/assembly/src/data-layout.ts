@@ -64,7 +64,7 @@ export const TASKS_MOVED_FILE = 'task/moved-to-polis.json';
 
 /**
  * Школьные половины потоков; кто ведёт и на каком этапе — в polis. Файл `stream`
- * с потоками целиком остаётся нетронутым: по нему школу откатывают.
+ * с потоками целиком читают только примеры мира без сервиса polis.
  */
 export const STREAM_RECORDS_FILE = 'streams/stream-records.json';
 
@@ -73,7 +73,7 @@ export const STREAM_EXAMPLES_FILE = 'streams/stream-examples.json';
 
 /**
  * Школьные половины записей студентов; участие и исход — в polis. Файл `student`
- * с записями целиком остаётся нетронутым: по нему школу откатывают.
+ * с записями целиком читают только примеры мира без сервиса polis.
  */
 export const STUDENT_RECORDS_FILE = 'streams/student-records.json';
 
