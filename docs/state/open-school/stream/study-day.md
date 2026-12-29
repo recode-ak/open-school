@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Прислать итоги дня](index.md#sendDaySummaries), [Прислать итоги недели](index.md#sendWeekSummaries), [Записать итоги дня в polis](index.md#syncStreamReports)
+- ← Работает с агрегатом: [Прислать итоги дня](index.md#sendDaySummaries), [Прислать итоги недели](index.md#sendWeekSummaries), [Записать итоги дня в polis](index.md#syncStreamReports), [Записать недели групп в polis](index.md#syncStreamWeeks)
 
 ## Состав
 

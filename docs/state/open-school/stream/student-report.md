@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Записать дни студентов в polis](index.md#syncStudentReports)
+- ← Работает с агрегатом: [Записать дни студентов в polis](index.md#syncStudentReports), [Записать недели студентов в polis](index.md#syncStudentWeeks)
 
 ## Свойства
 
