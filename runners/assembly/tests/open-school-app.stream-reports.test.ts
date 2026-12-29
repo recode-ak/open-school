@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import {
   ListPersonReportsUcDef,
   ListReportsUcDef,
+  ListWeeksUcDef,
   ReportsModuleDef,
 } from '@o-scl/domain/reports/contract';
 import {
@@ -14,7 +15,9 @@ import {
   StartSessionUcDef,
   StreamModuleDef,
   SyncStreamReportsJobDef,
+  SyncStreamWeeksJobDef,
   SyncStudentReportsJobDef,
+  SyncStudentWeeksJobDef,
 } from '@o-scl/domain/stream/contract';
 import type { Command } from 'dmg-core';
 import { InProcEventBus, Trace } from 'dmg-core/app';
@@ -30,14 +33,17 @@ import { DerivedPolisIds, TestOpenSchoolApp } from '../src/testing';
 import { HoldingBus } from './holding-bus';
 import { PolisService } from './polis-service';
 
-// Итог дня потока и запись о дне студента против настоящего polis на своём порту: записал, повторил,
-// прочитал; просьба стереть, оставленная v0.39.0, доводится. Права, повтор по id
+// Записи о днях и неделях, потока и студента, против настоящего polis на своём порту: записал,
+// повторил, прочитал; просьба стереть, оставленная v0.39.0, доводится. Права, повтор по id
 // и стирание решает сам polis. Отказы по одному — у тестов be-stream.
 
 const DAY = 24 * 60 * 60_000;
-/** 1 июня, 15:00 по поясу школы. */
-const T0 = Date.UTC(2026, 5, 1, 10);
-const STUDY_DAY = '2026-06-01';
+/** Среда 30 декабря 2026, 15:00 по поясу школы. */
+const T0 = Date.UTC(2026, 11, 30, 10);
+const STUDY_DAY = '2026-12-30';
+/** Первая неделя, о которой пишет школа, и понедельник после неё, 0:05. */
+const WEEK = { from: '2026-12-28', to: '2027-01-03' };
+const MONDAY = Date.UTC(2027, 0, 3, 19, 5);
 /** Сколько Анна занималась до конца урока. */
 const MINUTES = 25;
 const PARENT = testUuid('polis:U7 School');
@@ -54,6 +60,10 @@ const OWN_TEXT =
 const PROGRAM_TEXT =
   'Закончен проект 1 из 1 «Введение»: 1 шаг. Программа пройдена.';
 const PROJECT = 'Введение';
+const WEEK_TEXT =
+  'Занимался один человек. Закончен один урок и один учебный проект.';
+const OWN_WEEK_TEXT =
+  'Учебный проект закончен. За неделю — урок «Урок 1», 1 шаг.';
 
 const FILES = {
   'users/users.json': Object.entries(PEOPLE).map(([name, uuid], i) => ({
@@ -120,14 +130,14 @@ async function act<D extends StreamUc>(by: string, command: Command<D>) {
   return apiApp.dispatch(StreamModuleDef, command, caller, testTrace());
 }
 
-const sync = async () =>
+type StreamJob = (typeof StreamModuleDef)['jobs'][number];
+
+const run = async (def: StreamJob) =>
   expectOk(
-    await world.app.apiApp.runJob(
-      StreamModuleDef,
-      SyncStreamReportsJobDef,
-      Trace.forJob(SyncStreamReportsJobDef),
-    ),
+    await world.app.apiApp.runJob(StreamModuleDef, def, Trace.forJob(def)),
   );
+const sync = () => run(SyncStreamReportsJobDef);
+const syncStudents = () => run(SyncStudentReportsJobDef);
 /** Что лежит в самом polis: итоги потока и записи об Анне. */
 const PERIOD = { from: STUDY_DAY, to: STUDY_DAY, timeZone: 'Asia/Oral' };
 type Reads = typeof ListReportsUcDef | typeof ListPersonReportsUcDef;
@@ -168,14 +178,6 @@ const marksIn = async (name: string) => {
   return rows.map((row) => row.report.status);
 };
 
-const syncStudents = async () =>
-  expectOk(
-    await world.app.apiApp.runJob(
-      StreamModuleDef,
-      SyncStudentReportsJobDef,
-      Trace.forJob(SyncStudentReportsJobDef),
-    ),
-  );
 /** Поток, в котором Анна вчера прошла урок. */
 beforeEach(async () => {
   tmp = TempDir.create('open-school-app-stream-reports-');
@@ -316,6 +318,100 @@ describe('Запись о дне студента в polis', () => {
   });
 });
 
+describe('Недели школы в polis', () => {
+  const syncWeeks = async () => [
+    await run(SyncStreamWeeksJobDef),
+    await run(SyncStudentWeeksJobDef),
+  ];
+  const weeksOf = async (place: { polisId: string } | { goalId: string }) => {
+    const { apiApp, callers } = world.app;
+    const caller = expectOk(await callers.resolve(ANNA, testTrace()));
+    const command = ListWeeksUcDef.command({
+      ...place,
+      ...WEEK,
+      entries: true,
+    });
+    const res = await apiApp.dispatch(
+      ReportsModuleDef,
+      command,
+      caller,
+      testTrace(),
+    );
+    return expectOk(res).weeks;
+  };
+  /** Недели трёх мест: проекта потока, учебного проекта и её цели. */
+  const places = async () => {
+    const { polisId } = new DerivedPolisIds(PARENT, streamId);
+    const goals = (await annaReports()).flatMap(({ goal }) => goal ?? []);
+    const goalOf = (isProject: boolean) => {
+      const goal = goals.find(({ name }) => (name === PROJECT) === isProject);
+      if (!goal) throw new Error('цели в записях о днях нет');
+      return { goalId: goal.projectId };
+    };
+    return {
+      stream: await weeksOf({ polisId }),
+      project: await weeksOf(goalOf(true)),
+      student: await weeksOf(goalOf(false)),
+    };
+  };
+  type Weeks = Awaited<ReturnType<typeof weeksOf>>;
+  /** О ком и какими словами отчёты и сколько записей по дням. */
+  const briefOf = (weeks: Weeks) =>
+    weeks.map(({ from, to, reports, days }) => ({
+      week: { from, to },
+      reports: reports.map((it) => [it.app, it.person?.name, it.words?.text]),
+      days: days.map(({ day, count }) => [day, count]),
+    }));
+  const said = (person: string | undefined, text: string, records: number) => [
+    {
+      week: WEEK,
+      reports: [['open-school', person, text]],
+      days: [[STUDY_DAY, records]],
+    },
+  ];
+
+  beforeEach(async () => {
+    await sync();
+    await syncStudents();
+    now = MONDAY;
+  });
+
+  test('в понедельник — три записи о прошлой неделе, у своего места каждая, дни рядом; повтор вторых не делает', async () => {
+    expect(await syncWeeks()).toMatchObject([
+      { processed: 1, failed: 0 },
+      { processed: 2, failed: 0 },
+    ]);
+    expect(await syncWeeks()).toMatchObject([
+      { processed: 0, failed: 0 },
+      { processed: 0, failed: 0 },
+    ]);
+
+    const { stream, project, student } = await places();
+    expect(briefOf(stream)).toEqual(said(undefined, WEEK_TEXT, 3));
+    expect(briefOf(project)).toEqual(said('Анна', OWN_WEEK_TEXT, 1));
+    // Неделя вложенной цели — только у неё; записи дня внешняя видит обе, различая по `goal`
+    expect(briefOf(student)).toEqual(said('Анна', PROGRAM_TEXT, 2));
+    const names = student[0]?.days[0]?.entries?.map(({ goal }) => goal?.name);
+    expect(new Set(names).size).toBe(2);
+    expect(names).toContain(PROJECT);
+  });
+
+  test('ответы polis потеряны — повтор с теми же id, записей по одной', async () => {
+    polis.lose(({ uc }) => uc === 'recordAppWeek');
+    expect(await syncWeeks()).toMatchObject([{ failed: 1 }, { failed: 2 }]);
+
+    polis.restore();
+    expect(await syncWeeks()).toMatchObject([
+      { processed: 1, failed: 0 },
+      { processed: 2, failed: 0 },
+    ]);
+    const counts = Object.values(await places()).map((weeks) =>
+      weeks.map(({ reports }) => reports.length),
+    );
+    expect(counts).toEqual([[1], [1], [1]]);
+  });
+});
+
 // Уборка вместе с шагом стирания — D-DEBT-61
 describe('просьба стереть из файла v0.39.0', () => {
   test.each([
@@ -328,17 +424,17 @@ describe('просьба стереть из файла v0.39.0', () => {
     ],
   ] as const)(
     '%s: polis молчит — ждёт; ответил — стёрта у polis, снова не пишется',
-    async (_, file, run, written) => {
-      await run();
+    async (_, file, write, written) => {
+      await write();
       await askedToErase(file, MENTOR);
 
       polis.fail(({ uc }) => uc === 'eraseReport');
-      expect(await run()).toMatchObject({ processed: 0, failed: 1 });
+      expect(await write()).toMatchObject({ processed: 0, failed: 1 });
       expect(await marksIn(file)).toEqual(['erasing']);
 
       polis.restore();
-      expect(await run()).toMatchObject({ processed: 1, failed: 0 });
-      expect(await run()).toMatchObject({ processed: 0, failed: 0 });
+      expect(await write()).toMatchObject({ processed: 1, failed: 0 });
+      expect(await write()).toMatchObject({ processed: 0, failed: 0 });
       expect(await marksIn(file)).toEqual(['erased']);
       const [record, ...rest] = await written();
       expect(rest).toEqual([]);
