@@ -30,6 +30,7 @@ const DONE = 'e2e2e2e2-e2e2-e2e2-e2e2-e2e2e2e2e2e2';
 const LIVE = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
 const OPEN = 'e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0';
 const ANDREY = '33333333-3333-3333-3333-333333333333';
+const OLEG = '88888888-8888-4888-8888-888888888888';
 const MENTOR = '44444444-4444-4444-4444-444444444444';
 const CANDIDATE = '22222222-2222-2222-2222-222222222222';
 const ANDREY_LIVE = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
@@ -202,7 +203,7 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     read('peer-review__getMyCampaigns'),
     read('peer-review__getMyReview', {
       campaignId: CAMPAIGN,
-      recipientId: ANDREY,
+      recipientId: OLEG,
     }),
     read('member__listClosedChannels', { userIds: [ANDREY, MENTOR] }),
   ],
@@ -229,12 +230,14 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     read('stream__getGroupInvite'),
     read('stream__getGroupRequestLink'),
     read('wish__listUserWishes'),
+    read('questionnaire__getRespondentView', { questionnaireId: UNFINISHED }),
+    read('questionnaire__getQuestionnairesByUser', { userId: ANDREY }),
+  ],
+  oleg: [
     read('peer-review__getMyCampaigns'),
     read('peer-review__getCampaignRecipients', { campaignId: CAMPAIGN }),
     read('peer-review__getReviewOccasions', { campaignIds: [CAMPAIGN] }),
     read('peer-review__getWindowMiss', { campaignId: CAMPAIGN }),
-    read('questionnaire__getRespondentView', { questionnaireId: UNFINISHED }),
-    read('questionnaire__getQuestionnairesByUser', { userId: ANDREY }),
   ],
   guest: [
     read('course__listCourses'),

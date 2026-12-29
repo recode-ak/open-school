@@ -140,7 +140,7 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     expect((await studentRecord(ANDREY_RECORD)).status).toBe('unfinished');
     // Ответ на «Да» — карточка следующего студента на месте подтверждения;
     // Андрей учился последним, но «поток можно завершить» ждёт отзывов:
-    // ментору ничего нового.
+    // ментору новая только задача об отзыве.
     const card = mentor
       .lines()
       .find((line) => line.message_id === confirm.message_id);
@@ -149,7 +149,10 @@ describe('E2E: менторинг — «Мои потоки», итог, ист�
     expect(card?.keyboard.flat().map((button) => button.text)).toEqual(
       expect.arrayContaining([PROGRESS, OUTCOME]),
     );
-    expect(mentor.lines().slice(before)).toEqual([]);
+    const news = mentor.lines().slice(before);
+    expect(news.map(({ text }) => text)).toEqual([
+      expect.stringContaining('отзыв о подопечном — Андрей'),
+    ]);
     expect(await openTaskKinds(world.core.app, MENTOR_TG)).not.toContain(
       STREAM_TASK_KINDS.completable,
     );

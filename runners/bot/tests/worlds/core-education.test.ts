@@ -63,7 +63,7 @@ describe('Мир core-education', () => {
     expect(enrollmentStudents.length).toBe(0);
   });
 
-  it('поток 1 содержит студента "прошёл" с живой кампанией и 1 отзывом, и студента "забросил" с истекшей кампанией', () => {
+  it('завершённый поток 1: у "прошёл" и "забросил" окна отзывов истекли, отзыв "прошёл" остался', () => {
     const state = buildWorldState(CORE_EDUCATION_WORLD);
     const completedStream = state.streams.find((s) => s.status === 'completed');
     expect(completedStream).toBeDefined();
@@ -83,25 +83,25 @@ describe('Мир core-education', () => {
     );
     expect(droppedStudent).toBeDefined();
 
-    // Живая кампания для прошедшего студента
-    const liveCampaign = state.campaigns.find(
+    // Окно прошедшего: поток не завершить, пока отзывы ждут
+    const passedCampaign = state.campaigns.find(
       (c) =>
         c.subjectId === passedStudent?.userId &&
         c.payload.subjectOutcome === 'completed_passed',
     );
-    expect(liveCampaign).toBeDefined();
-    const liveExpiresAt = new Date(liveCampaign!.expiresAt).getTime();
+    expect(passedCampaign).toBeDefined();
+    const passedExpiresAt = new Date(passedCampaign!.expiresAt).getTime();
     const anchorTime = (
       CORE_EDUCATION_WORLD.anchorDate ?? new Date()
     ).getTime();
-    expect(liveExpiresAt).toBeGreaterThan(anchorTime);
+    expect(passedExpiresAt).toBeLessThanOrEqual(anchorTime);
 
-    // 1 написанный отзыв в живой кампании
-    const reviewsInLiveCampaign = state.reviews.filter(
-      (r) => r.campaignId === liveCampaign?.uuid,
+    // 1 написанный отзыв в его окне
+    const passedReviews = state.reviews.filter(
+      (r) => r.campaignId === passedCampaign?.uuid,
     );
-    expect(reviewsInLiveCampaign.length).toBe(1);
-    const firstReview = reviewsInLiveCampaign[0];
+    expect(passedReviews.length).toBe(1);
+    const firstReview = passedReviews[0];
     expect(firstReview).toBeDefined();
     expect(firstReview?.direction).toBe('student_mentor');
     expect(firstReview?.text.length).toBeGreaterThan(20);

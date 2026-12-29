@@ -152,19 +152,23 @@ describe('хаб отзывов — карточки', () => {
     );
   });
 
-  test('субъект менторской карточки без профиля — subjectName не задан', async () => {
+  test('имени нет у одного из субъектов — его карточка без имени, у соседа оно есть', async () => {
     const world = new ReviewWorld();
-    world.add({
-      myRole: 'mentor',
-      subjectId: SUBJECT,
-      recipients: [{ userId: SUBJECT }],
-    });
+    for (const subjectId of [SUBJECT, SUBJECT_2]) {
+      world.add({
+        myRole: 'mentor',
+        subjectId,
+        recipients: [{ userId: subjectId }],
+      });
+    }
     world.names.delete(SUBJECT);
 
     const { cards } = dataOf(await openHub(kitOf(world)));
 
-    expect(cards[0]?.subjectName).toBeUndefined();
-    expect(cards[0]?.myRole).toBe('mentor');
+    expect(cards.map((card) => [card.myRole, card.subjectName])).toEqual([
+      ['mentor', undefined],
+      ['mentor', 'Ольга Студентова'],
+    ]);
   });
 
   test('reviewed — только при done === total > 0', async () => {
