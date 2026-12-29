@@ -35,8 +35,8 @@ export class LiveWorld {
       });
       await Promise.race([Interruption.of(signal), died]);
     } catch (error) {
-      // Остановили — это и есть конец живого мира
-      if (!(error instanceof Interruption)) throw error;
+      // Остановили — это и есть конец живого мира, на чём бы он ни был
+      if (!signal.aborted) throw error;
     } finally {
       control?.close();
       if (world !== undefined) {

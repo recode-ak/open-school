@@ -1,7 +1,8 @@
 // Проба т60: команда живого мира без настоящего Telegram — тот же `LiveWorld`,
-// тот же файл управления, а бот ходит к заменителю. Дальше руками:
-// `bun run world:restart polis 2`, SIGINT этому процессу.
-import { mkdtempSync } from 'node:fs';
+// а бот ходит к заменителю. Файл управления свой: рядом может идти показ.
+//   bun probes/live-check.ts                    мир, до SIGINT
+//   bun probes/live-check.ts polis 2            перезапуск из другого терминала
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
@@ -11,10 +12,17 @@ import {
   LIVE_STAFF,
   LIVE_WORLD,
 } from '../../../../scripts/full-world/live.world';
+import { LiveControl } from '../../../../scripts/full-world/live-control';
 import { LiveWorld } from '../../../../scripts/full-world/live-world';
 import { TelegramStandIn } from '../../../../scripts/full-world/telegram-stand-in';
 
 const CACHE = join(import.meta.dir, '../../../../.cache/full-world');
+const FILE = join(tmpdir(), 'open-school-live-check.json');
+const [service, seconds] = process.argv.slice(2);
+if (service !== undefined) {
+  console.log(await LiveControl.ask(FILE, service, Number(seconds)));
+  process.exit();
+}
 const cert = mkdtempSync(join(tmpdir(), 'open-school-cert-'));
 const telegram = TelegramStandIn.start(cert);
 // Говорить не с кем: нужен только ответ на каждый метод
@@ -45,6 +53,7 @@ await new LiveWorld(
     say: (text) => console.log(text),
     signal: Interruption.listen(),
   },
-  join(CACHE, 'live.json'),
+  FILE,
 ).hold();
+rmSync(cert, { recursive: true });
 process.exit();
