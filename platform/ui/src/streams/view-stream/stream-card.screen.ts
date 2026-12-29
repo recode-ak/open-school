@@ -6,6 +6,7 @@ import {
   ArchiveStreamUcDef,
   CompleteStreamUcDef,
   DropStudentUcDef,
+  GetCompletionHoldsUcDef,
   GetGroupInviteUcDef,
   GetStreamEnrollmentKeyUcDef,
   GetStreamMembersUcDef,
@@ -100,7 +101,8 @@ const CARD = {
  * «Записаться» у ушедшего из идущего потока скрыта. Ушёл из потока в наборе —
  * строка «записаться снова» (`leftInEnrollment`) и «Записаться», как у
  * новичка.
- * «Завершить», пока кто-то без итога или ждёт заявка, отключена с причиной;
+ * «Завершить», пока кто-то без итога, ждёт заявка или поток держат отзывы и
+ * другие дела его полиса, отключена с причиной;
  * отказ завершения после нажатия — заметка с той же причиной.
  *
  * @see ../../../../../frontend/streams/logic/src/view-stream/stream-card.scode.test.ts
@@ -125,6 +127,7 @@ export const StreamCardScreenDef = ScreenDef.define({
     GetStudentProgressUcDef,
     GetGroupInviteUcDef,
     ListEnrollmentRequestsUcDef,
+    GetCompletionHoldsUcDef,
   ],
   data: v.object({
     ...StreamCardFields,
@@ -226,7 +229,7 @@ export const StreamCardScreenDef = ScreenDef.define({
     complete: {
       label: '✅ Завершить',
       description:
-        'Завершает поток, когда у каждого студента есть итог и заявок без решения нет; пока мешают — видна, но отключена с причиной: кто без итога и сколько заявок.',
+        'Завершает поток, когда у каждого студента есть итог и заявок без решения нет; пока мешают — видна, но отключена с причиной: кто без итога и сколько заявок. Потом держат отзывы — причина называет, кого ждём и до какого дня.',
       hint: 'Закрыть обучение в потоке',
       uc: CompleteStreamUcDef,
       confirm: STREAM_COMPLETE_CONFIRM,
@@ -404,6 +407,27 @@ export const StreamCardScreenDef = ScreenDef.define({
           { userId: BLOCKER_1, name: 'Мадина Оразова' },
           { userId: BLOCKER_2, name: 'Айдар Сейтказы' },
         ],
+      },
+    },
+    reviewsAwaited: {
+      label: 'Итоги есть, ждём отзывы',
+      description:
+        'Итог у каждого, но отзывы ещё пишут: «Завершить» видна, но отключена — нажатие называет, кого ждём и до какого дня.',
+      params: { streamId: STREAM },
+      data: {
+        ...CARD,
+        canManage: true,
+        canComplete: true,
+        canEditDescription: true,
+        completionBlockers: { withoutOutcome: [], requests: 0 },
+        completionHolds: {
+          held: true,
+          reviews: {
+            userIds: [BLOCKER_1, MENTOR.uuid],
+            until: '2026-12-30',
+          },
+        },
+        memberNames: [{ userId: BLOCKER_1, name: 'Мадина Оразова' }],
       },
     },
     started: {

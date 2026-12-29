@@ -47,6 +47,7 @@ import { CompleteStreamUc } from './stream/uc/complete-stream.uc';
 import { CreateStreamUc } from './stream/uc/create-stream.uc';
 import { EditStreamUc } from './stream/uc/edit-stream.uc';
 import { EraseStreamRecordUc } from './stream/uc/erase-stream-record.uc';
+import { GetCompletionHoldsUc } from './stream/uc/get-completion-holds.uc';
 import { GetCourseOutcomesUc } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUc } from './stream/uc/get-course-usage.uc';
 import { GetStreamUc } from './stream/uc/get-stream.uc';
@@ -183,6 +184,7 @@ export const streamMap = {
     completeStream: CompleteStreamUc,
     archiveStream: ArchiveStreamUc,
     getStream: GetStreamUc,
+    getCompletionHolds: GetCompletionHoldsUc,
     getStreamEnrollmentKey: GetStreamEnrollmentKeyUc,
     listStreams: ListStreamsUc,
     listStreamCards: ListStreamCardsUc,

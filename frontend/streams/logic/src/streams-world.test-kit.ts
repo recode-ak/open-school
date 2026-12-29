@@ -14,6 +14,7 @@ import {
   DeclineReturnRequestUcDef,
   DropStudentUcDef,
   EnrollStudentUcDef,
+  GetCompletionHoldsUcDef,
   GetGroupInviteUcDef,
   GetGroupStandingUcDef,
   GetStreamMembersUcDef,
@@ -351,6 +352,10 @@ export class StreamsWorld {
   readonly attempts = new Map<string, AttemptsView>();
   moduleTitle: string | undefined = MODULE_TITLE;
   mentorKnown = true;
+  /** Что держит завершение потока; по умолчанию — ничего. */
+  private completionHolds: OutputOf<typeof GetCompletionHoldsUcDef> = {
+    held: false,
+  };
   /** Ники людей мира по `userId` (`getUsersByIds`); нет строки — ника нет. */
   nicks: Readonly<Record<string, string>> = {};
   /** Записи зрителя по потокам: `getStudentInStream` отдаёт их, `setNextPreference` правит выбор. */
@@ -564,6 +569,12 @@ export class StreamsWorld {
     return this;
   }
 
+  /** Что держит завершение: ответ `getCompletionHolds` как есть. */
+  withCompletionHolds(holds: OutputOf<typeof GetCompletionHoldsUcDef>): this {
+    this.completionHolds = holds;
+    return this;
+  }
+
   /** Модуль потока не читается: `getModule` отказывает. */
   withoutModule(): this {
     this.moduleTitle = undefined;
@@ -661,6 +672,7 @@ export class StreamsWorld {
         ? refuse(StreamErrors.NOT_FOUND.make({ streamId: id }))
         : ok(stream);
     });
+    kit.ucs.answer(GetCompletionHoldsUcDef, () => ok(this.completionHolds));
     kit.ucs.answer(GetStreamMembersUcDef, (call) => {
       const id = (call.input as { streamId: string }).streamId;
       const statuses = this.members.get(id) ?? [];

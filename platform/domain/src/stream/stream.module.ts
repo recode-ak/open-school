@@ -45,6 +45,7 @@ import { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 import { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 import { EditStreamUcDef } from './stream/uc/edit-stream.uc';
 import { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
+import { GetCompletionHoldsUcDef } from './stream/uc/get-completion-holds.uc';
 import { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 import { GetStreamUcDef } from './stream/uc/get-stream.uc';
@@ -149,6 +150,7 @@ export const StreamModuleDef = ModuleDef.define({
     CompleteStreamUcDef,
     ArchiveStreamUcDef,
     GetStreamUcDef,
+    GetCompletionHoldsUcDef,
     GetStreamEnrollmentKeyUcDef,
     ListStreamsUcDef,
     ListStreamCardsUcDef,

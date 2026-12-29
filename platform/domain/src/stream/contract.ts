@@ -77,6 +77,7 @@ export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 export { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 export { EditStreamUcDef } from './stream/uc/edit-stream.uc';
 export { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
+export { GetCompletionHoldsUcDef } from './stream/uc/get-completion-holds.uc';
 export { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 export { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 export {

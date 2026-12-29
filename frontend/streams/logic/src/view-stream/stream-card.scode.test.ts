@@ -5,6 +5,7 @@ import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
   CompleteStreamUcDef,
   DropStudentUcDef,
+  GetCompletionHoldsUcDef,
   GetGroupInviteUcDef,
   GetStreamEnrollmentKeyUcDef,
   GetStreamMembersUcDef,
@@ -896,6 +897,67 @@ describe('карточка потока — «Завершить» по сост
     expect(screen.view().data).not.toHaveProperty('memberNames');
     expect(screen.view().data).not.toHaveProperty('completionBlockers');
     expect(actionNames(screen)).not.toContain('complete');
+  });
+
+  // Итог есть у каждого — дальше держат дела полиса, их знает только polis.
+  // Тексты — `reviews-awaited-text.test.ts`.
+  const settled = () => running({ withoutOutcome: [], requests: 0 });
+  const completeOf = async (kit: RuntimeKit) =>
+    actionOf(await open(kit, MENTOR), 'complete')?.availability;
+
+  test('держат отзывы: отключена — имена студента из состава и «ты» смотрящему', async () => {
+    const kit = settled()
+      .withCompletionHolds({
+        held: true,
+        reviews: { userIds: [memberUserId(2), MENTOR], until: '2026-12-30' },
+      })
+      .kit();
+
+    expect(await completeOf(kit)).toEqual({
+      kind: 'disabled',
+      text: 'Завершить можно после отзывов. Ещё пишут: Тимур Ахметов, ты. Ждём не позже 30 декабря.',
+    });
+  });
+
+  test('модератору ментор назван по имени', async () => {
+    const kit = settled()
+      .withCompletionHolds({ held: true, reviews: { userIds: [MENTOR] } })
+      .kit();
+    const screen = await open(kit, VIEWER);
+
+    expect(actionOf(screen, 'complete')?.availability).toEqual({
+      kind: 'disabled',
+      text: `Завершить можно после отзывов. Ещё пишут: ${MENTOR_NAME}.`,
+    });
+  });
+
+  test('держит другое — отключена общими словами', async () => {
+    const kit = settled().withCompletionHolds({ held: true }).kit();
+
+    expect(await completeOf(kit)).toEqual({
+      kind: 'disabled',
+      text: 'Поток пока не завершить: внутри ещё есть открытые цели или задачи.',
+    });
+  });
+
+  test('polis молчит — карточка открыта, «Завершить» доступна: откажет команда', async () => {
+    const kit = settled().kit();
+    kit.ucs.answer(
+      GetCompletionHoldsUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    expect(await completeOf(kit)).toEqual({ kind: 'available' });
+  });
+
+  test('есть без итога или завершить не вправе — polis не спрошен', async () => {
+    const blocked = running({ withoutOutcome: [], requests: 1 }).kit();
+    const viewer = new StreamsWorld().withStream(streamOf(1)).kit();
+    await open(blocked, MENTOR);
+    await open(viewer, VIEWER);
+
+    expect(callsOf(blocked, 'getCompletionHolds')).toEqual([]);
+    expect(callsOf(viewer, 'getCompletionHolds')).toEqual([]);
   });
 
   // Гонка: при показе мешающих не было, после «Да» завершение отказало.

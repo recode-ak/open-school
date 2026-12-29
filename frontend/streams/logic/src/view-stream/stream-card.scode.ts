@@ -2,6 +2,7 @@ import { GetModuleUcDef } from '@o-scl/domain/course/contract';
 import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
 import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
+  GetCompletionHoldsUcDef,
   GetGroupInviteUcDef,
   GetStreamEnrollmentKeyUcDef,
   GetStreamMembersUcDef,
@@ -50,6 +51,7 @@ import { ReturnLeft } from '../shared/return-left';
 import type { StreamsSubject } from '../shared/streams-subject';
 import { CompleteBlockedText } from './complete-blocked-text';
 import type { CompletionBlockers } from './complete-blocked-text.types';
+import { ReviewsAwaitedText } from './reviews-awaited-text';
 
 type Card = typeof StreamCardScreenDef;
 
@@ -98,6 +100,25 @@ const HOLDING: ReadonlyMap<string, string> = new Map([
   [StreamErrors.REVIEWS_OPEN.code, StreamErrors.REVIEWS_OPEN.label],
   [ProjectErrors.INSIDE_OPEN.code, STREAM_INSIDE_OPEN],
 ]);
+
+/**
+ * Почему завершать рано, до нажатия: сначала состав и заявки, а когда с ними
+ * кончено — дела полиса потока.
+ */
+const blockedBefore = (
+  data: DataOf<Card>,
+  viewerId: string | undefined,
+): string | undefined => {
+  const { completionBlockers, completionHolds: holds, mentor } = data;
+  const people =
+    completionBlockers &&
+    CompleteBlockedText.of(completionBlockers, namesOf(data));
+  if (people !== undefined || !holds?.held) return people;
+  if (holds.reviews === undefined) return STREAM_INSIDE_OPEN;
+  const names = new Map(namesOf(data));
+  if (mentor !== undefined) names.set(mentor.uuid, mentor.name);
+  return ReviewsAwaitedText.of(holds.reviews, { names, viewerId });
+};
 
 /**
  * Отказ завершения после нажатия. Открытые отзывы и дела — причина из
@@ -154,7 +175,10 @@ const blockedOnPress = (
  * причиной `CompleteBlockedText`; имена — словарь «студент → имя» всех
  * студентов потока (`People`, одним чтением), ментор — своим чтением
  * в один id; отказ завершения после
- * нажатия — заметка с той же причиной по свежему составу из отказа.
+ * нажатия — заметка с той же причиной по свежему составу из отказа. Не мешает
+ * никто — спрашиваем, что держит полис потока (`GetCompletionHoldsUcDef`): ждут
+ * отзывов — причина `ReviewsAwaitedText`; не ответил — кнопка доступна, откажет
+ * команда.
  * Своя ушедшая запись идущего или закрытого потока — `left` (как ушёл,
  * прогресс, своя просьба); «Попроситься обратно» — переход на подтверждение,
  * пока поток идёт и просьба не ждёт; «Записаться» у ушедшего скрыта. Ушёл из
@@ -270,12 +294,9 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     activate: ({ data }) =>
       data.canActivate ? Availability.yes() : Availability.hidden(),
     // Вправе завершить, но мешают — видна и отключена с причиной (SC-4).
-    complete: ({ data }) => {
+    complete: ({ data, subject }) => {
       if (!data.canComplete) return Availability.hidden();
-      const reason =
-        data.completionBlockers === undefined
-          ? undefined
-          : CompleteBlockedText.of(data.completionBlockers, namesOf(data));
+      const reason = blockedBefore(data, subject?.uuid);
       return reason === undefined
         ? Availability.yes()
         : Availability.disabled(reason);
@@ -305,7 +326,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     // Независимые чтения — разом. Ментор — отдельно от имён студентов, чтобы
     // отказ имён не снимал его с карточки.
     const canSeeKey = value.canEditDescription || value.canEditEnrollment;
-    const [composition, mentors, module, facts, mine, key, requests] =
+    const [composition, mentors, module, facts, mine, key, requests, holds] =
       await Promise.all([
         this.composition(read, value),
         People.readOrNone(read, [value.mentorId]),
@@ -318,6 +339,9 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
         // Заявки — только ментору потока.
         value.canDecideRequests
           ? read(ListEnrollmentRequestsUcDef, { streamId: params.streamId })
+          : undefined,
+        StreamCardScreenCode.isSettled(value)
+          ? read(GetCompletionHoldsUcDef, { streamId: params.streamId })
           : undefined,
       ]);
     if (!composition.ok) return composition;
@@ -369,8 +393,18 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       ...(value.completionBlockers === undefined
         ? {}
         : { completionBlockers: value.completionBlockers }),
+      ...(holds?.ok ? { completionHolds: holds.value } : {}),
       ...(value.canComplete ? { memberNames } : {}),
     });
+  }
+
+  /** Вправе завершить, итог есть у каждого и заявок нет. */
+  private static isSettled({ canComplete, completionBlockers }: Stream) {
+    return (
+      canComplete &&
+      completionBlockers?.withoutOutcome.length === 0 &&
+      completionBlockers.requests === 0
+    );
   }
 
   /**
