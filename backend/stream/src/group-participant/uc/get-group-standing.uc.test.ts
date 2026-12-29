@@ -76,6 +76,20 @@ describe('GetGroupStandingUc', () => {
     expect(expectOk(await ask())).toEqual({ hasBasis: true });
   });
 
+  it('выпускник записался дальше и ушёл — основания нет: строка о группе будет', async () => {
+    env.seedStudents(
+      studentState('abandoned', { streamId: STREAM, enrolledAt: T0 + 1 }),
+      studentState('advanced', {
+        uuid: OTHER_STREAM_RECORD,
+        streamId: OTHER_ID,
+        completedAt: T0,
+        completionDetails: { nextPreference: 'wants_next' },
+      }),
+    );
+
+    expect(expectOk(await ask())).toEqual({ hasBasis: false });
+  });
+
   it('роль школы — основание есть: роли читаются портом по userId вызывающего', async () => {
     env.seedStudents(left());
     const asked: string[] = [];

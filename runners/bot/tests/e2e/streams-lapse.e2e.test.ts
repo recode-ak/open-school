@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { TEST_SCHOOL } from '@o-scl/assembly';
 import { PEER_REVIEW_TASK_KINDS } from '@o-scl/domain/peer-review/contract';
 import {
   EditStreamUcDef,
@@ -19,14 +20,19 @@ import type {
   SchoolWorld,
 } from '../helpers/open-school-world.types';
 import { openTaskKinds } from '../helpers/open-task-kinds';
-import { CORE_EDUCATION_ANCHOR } from '../worlds';
+import {
+  CORE_EDUCATION_ANCHOR,
+  CORE_EDUCATION_WORLD,
+  type WorldDefinition,
+} from '../worlds';
 
 // Срок без занятий потока и запись «перестал учиться» на `dmg-ui`. Путь
 // человека сквозь сборку: правка потока → обход (Job) → события цепочки →
 // предупреждения студенту и ментору → переходы из них; запись платформы →
 // уход, сообщения обоим, задачи простоя закрыты, окно отзывов «ушёл» и его
 // задачи; экран итога без «Снять» и лежащая кнопка прежнего «⛔ Снять с учёбы»;
-// пауза после предупреждения — что обещано ментору и что приходит.
+// пауза после предупреждения — что обещано ментору и что приходит; выпускник
+// прошлого потока уходит из следующего — строка о группе и одно исключение.
 // Граница: тексты сообщений и экранов — снимки примеров и тесты кода; здесь
 // — строки, по которым видно, что путь дошёл, и фактические ряды кнопок.
 // Правило цепочки по дням (срок, +2, +4, сброс, «Напомнить позже» не сдвигает) —
@@ -116,6 +122,53 @@ const OUTCOME_STOPPED = 'Студент перестал учиться: ито�
 const ABANDON = '⛔ Снять с учёбы';
 /** Ответ школы на устаревшую кнопку (`OPEN_SCHOOL_BOT_STALE_ANSWER`). */
 const STALE = 'Кнопка устарела.';
+
+/**
+ * Тот же мир, но Андрей — выпускник прошлого потока: тот завершён, темы у него
+ * не было, «что дальше» Андрей не выбрал. В поток 2 он пришёл после выпуска.
+ */
+const GRADUATE_WORLD: WorldDefinition = {
+  ...CORE_EDUCATION_WORLD,
+  name: 'core-education-lapse-graduate',
+  description: 'Студент идущего потока — выпускник прошлого потока без темы',
+  streams: [
+    ...(CORE_EDUCATION_WORLD.streams ?? []),
+    {
+      key: 'stream-past',
+      title: 'Давний поток',
+      description: 'Завершённый поток без темы в группе студентов.',
+      courseKey: 'course-js-basics',
+      moduleKey: 'mod-js-syntax',
+      mentorKey: 'mentor2',
+      status: 'completed',
+      startedAt: 'T-60d',
+    },
+  ],
+  students: [
+    ...(CORE_EDUCATION_WORLD.students ?? []),
+    {
+      key: 'student-andrey-past',
+      personKey: 'andrey',
+      streamKey: 'stream-past',
+      enrolledAt: 'T-60d',
+      status: 'advanced',
+      completedAt: 'T-20d',
+      steps: [],
+    },
+  ],
+};
+
+/** Сколько раз Андрея исключили из группы студентов: баны и разбаны. */
+const exclusionsOf = (world: SchoolWorld) => {
+  const count = (method: 'banChatMember' | 'unbanChatMember') =>
+    world.telegram.journal.filter(
+      (call) =>
+        call.method === method &&
+        String(call.params.chat_id) === String(TEST_SCHOOL.studentGroup.id) &&
+        call.params.user_id === ANDREY_TG,
+    ).length;
+  return { ban: count('banChatMember'), unban: count('unbanChatMember') };
+};
 
 const labelsOf = (line: BotChatLine): string[] =>
   line.keyboard.flat().map((button) => button.text);
@@ -477,6 +530,47 @@ describe('срок без занятий: цепочка до записи «п�
     expect(paused.text).toContain(RECORD_MOVED);
     expect(paused.text).toContain(RECORD_NEXT);
     expect(paused.text).not.toContain(CASE_DUE);
+  });
+});
+
+describe('выпускник прошлого потока уходит из следующего (OpenSchoolWorld)', () => {
+  let world: SchoolWorld;
+
+  const andrey = () => world.person('andrey');
+
+  beforeEach(async () => {
+    world = await OpenSchoolWorld.create('streams-lapse-graduate-e2e', {
+      world: GRADUATE_WORLD,
+      at: dayOf(10),
+    });
+    await setTerm(world, '10d');
+    await sweep(world);
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  test('Л-9. запись «перестал учиться»: прошлый выпуск в группе не держит — в сообщении строка о группе, исключение одно', async () => {
+    advance(world, 2 * DAY);
+    await sweep(world);
+    advance(world, 2 * DAY);
+    await sweep(world);
+
+    const lapsed = await arrived(world, andrey(), LAPSED);
+    expect(exclusionsOf(world)).toEqual({ ban: 1, unban: 1 });
+    expect(lapsed.text).toContain(GROUP_LEAVE_LINE);
+  });
+
+  test('Л-10. покинул учёбу сам: в прощании строка о группе, исключение одно', async () => {
+    const warning = await arrived(world, andrey(), WARNING_ANY);
+    await tapOn(andrey(), warning, DROP);
+    await andrey().press(DROP);
+    await andrey().press(YES);
+
+    const farewell = await arrived(world, andrey(), DROPPED);
+    expect(exclusionsOf(world)).toEqual({ ban: 1, unban: 1 });
+    expect(farewell.text).toContain(GROUP_LEAVE_LINE);
   });
 });
 

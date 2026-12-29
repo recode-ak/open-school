@@ -603,6 +603,17 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   }
 
   /**
+   * Когда запись впервые получила исход: смена исхода этот момент не
+   * двигает, в отличие от `graduatedAt`. Незавершённая запись — `undefined`.
+   */
+  firstGraduatedAt(): Timestamp | undefined {
+    const graduated = this.graduatedAt();
+    return graduated === undefined
+      ? undefined
+      : (this.state.firstOutcomeAt ?? graduated);
+  }
+
+  /**
    * Конец участия: у завершённой — момент выпуска (`graduatedAt`), у
    * ушедшей — день ухода (`leftAt`). Живая запись и не участник — `undefined`.
    */
