@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { ProjectErrors } from '@o-scl/domain/projects/contract';
+import { CoreErrors } from 'dmg-core';
 import {
   BORIS_SHOP,
   CALLS,
@@ -70,6 +71,18 @@ describe('StudyPastWriter', () => {
       code: 'PROJECT_CLOSED',
     });
     expect(polis.calls).toHaveLength(2);
+  });
+
+  it('внутренняя ошибка polis — стоп без повторов: цель могла лечь без истории', async () => {
+    const broken = await write({ 2: CoreErrors.SERVER_INTERNAL.make() });
+    expect(broken).toMatchObject({
+      kind: 'broken',
+      written: 1,
+      at: 2,
+      code: 'SERVER_INTERNAL',
+    });
+    expect(polis.calls).toHaveLength(2);
+    expect(waits).toBe(0);
   });
 
   it('цель уже не в работе, а сдана — отказ', async () => {

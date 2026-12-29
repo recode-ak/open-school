@@ -1,6 +1,7 @@
 import type { StreamAr, StudentAr } from '@o-scl/domain/stream';
 import type { AbandonCause } from '@o-scl/domain/stream/contract';
 import { DerivedPolisIds } from '../polis/derived-polis-ids';
+import { CallDays } from './call-days';
 import { FreeNames } from './free-names';
 import { PastStudy } from './past-study';
 import type {
@@ -16,7 +17,6 @@ import type {
 
 const KIND = 'study.lesson';
 
-type ImportCall = Extract<StudyPastCall, { uc: 'importGoal' }>;
 type PastTree = ReturnType<PastStudy['tree']> & {
   readonly student: StudentAr;
   readonly stream: StreamAr;
@@ -189,7 +189,6 @@ export class StudyPast {
   }
 
   private callProblems(calls: readonly StudyPastCall[]): readonly string[] {
-    const imports = calls.filter((it) => it.uc === 'importGoal');
     const ids = calls.flatMap((it) =>
       it.uc === 'importGoal' || it.uc === 'addGoal'
         ? (it.input.projectId ?? [])
@@ -213,30 +212,7 @@ export class StudyPast {
       ...[...new Set(keys)]
         .filter(isTwice)
         .map((key) => `${key}: ключ урока повторён`),
-      ...imports.flatMap((it) => this.dayProblems(it)),
-    ];
-  }
-
-  private dayProblems({ input }: ImportCall): readonly string[] {
-    const { projectId, day, lessons, closed } = input;
-    const days = [
-      day,
-      ...lessons.flatMap(({ from, to }) => [from, to]),
-      ...(closed ? [closed.day] : []),
-    ];
-    const ahead = days.filter((it) => it > this.source.today);
-    return [
-      ...lessons
-        .filter(({ from, to }) => to < from)
-        .map(
-          ({ key }) => `${projectId}: урок ${key} кончился раньше, чем начался`,
-        ),
-      ...(closed && days.some((it) => it > closed.day)
-        ? [`${projectId}: закрыта раньше, чем кончилась учёба`]
-        : []),
-      ...[...new Set(ahead)].map(
-        (it) => `${projectId}: день ещё не наступил — ${it}`,
-      ),
+      ...new CallDays(calls, this.source.today).problems(),
     ];
   }
 

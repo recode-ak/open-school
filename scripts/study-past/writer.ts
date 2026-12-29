@@ -40,9 +40,7 @@ export class StudyPastWriter {
     for (const [i, call] of calls.entries()) {
       const res = await this.insist(call);
       if (!res.ok) {
-        const kind = StudyPastWriter.isSilence(res.error)
-          ? 'silent'
-          : 'refused';
+        const kind = StudyPastWriter.kindOf(res.error);
         const code = UnknownRefusal.codeOf(res.error);
         return { kind, written, already, at: i + 1, call, code };
       }
@@ -96,6 +94,12 @@ export class StudyPastWriter {
     if (code !== ProjectErrors.GOAL_WRONG_STATE.code) return res;
     const { step } = payload as { readonly step: string };
     return step === 'started' ? ok({ isNew: false }) : res;
+  }
+
+  private static kindOf(error: DomainError): 'silent' | 'broken' | 'refused' {
+    if (StudyPastWriter.isSilence(error)) return 'silent';
+    const { code } = CoreErrors.SERVER_INTERNAL;
+    return UnknownRefusal.codeOf(error) === code ? 'broken' : 'refused';
   }
 
   private static isSilence({ code }: DomainError): boolean {

@@ -61,6 +61,13 @@ export class StudyPastReport {
     const id = 'projectId' in input ? input.projectId : undefined;
     const key = 'key' in input ? input.key : 'без id';
     const where = `вызов ${at} из ${total}, ${call.uc} ${id ?? key}`;
+    if (kind === 'broken') {
+      return [
+        counts,
+        `polis сломался посреди вызова: ${where} — ${code}. Запись остановлена.`,
+        'Повторять write нельзя, пока не проверена история polis: history_ok, шаг 5 в docs/guides/ops/data.md. Объект без единой записи — возвращать снимок.',
+      ];
+    }
     return kind === 'refused'
       ? [counts, `polis отказал: ${where} — ${code}. Запись остановлена.`]
       : [

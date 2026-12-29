@@ -249,6 +249,17 @@ describe('StudyPast — состав и дни', () => {
       ]);
     });
 
+    it('вернулся после ухода со словами — помех нет', () => {
+      const from = on('2026-06-25');
+      const { problems } = one('active', IN_CART, {
+        stays: [
+          { ...STAY, gone: { ...gone, by: 'platform', idleDays: 15 } },
+          { from, came: 'accepted', periodId: testUuid('второй') },
+        ],
+      });
+      expect(problems).toEqual([]);
+    });
+
     it('вернулся: причину прежнего ухода возврат стёр — помеха', () => {
       const from = on('2026-06-25');
       const { problems } = one('active', IN_CART, {

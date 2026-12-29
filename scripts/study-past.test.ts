@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { statSync } from 'node:fs';
 import type { StudyPastPlan, StudyPastVersion } from '@o-scl/be-stream';
 import { ProjectErrors } from '@o-scl/domain/projects/contract';
+import { CoreErrors } from 'dmg-core';
 import { testUuid, useTempDir } from 'dmg-core/testing';
 import { memoryIo } from './script-io.test-kit';
 import { StudyPastRun } from './study-past';
@@ -243,6 +244,20 @@ describe('study-past plan', () => {
 });
 
 describe('study-past — остановки', () => {
+  it('внутренняя ошибка polis — повторять нельзя, пока не проверена история', async () => {
+    await step('plan');
+    polis.troubles = { 2: CoreErrors.SERVER_INTERNAL.make() };
+
+    const res = await write();
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('вызов 2 из 7');
+    expect(res.err).toContain('SERVER_INTERNAL');
+    expect(res.err).toContain(
+      'Повторять write нельзя, пока не проверена история polis: history_ok',
+    );
+    expect(res.err).not.toContain('повтори write тем же файлом');
+  });
+
   it.each(['write', 'check'])('%s: школа ушла вперёд — стоп', async (mode) => {
     await step('plan');
     if (mode === 'check') await write();

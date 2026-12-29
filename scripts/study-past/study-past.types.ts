@@ -127,8 +127,11 @@ export type WriteOutcome =
       readonly already: number;
     }
   | {
-      /** `silent` — исход последнего вызова неизвестен. */
-      readonly kind: 'refused' | 'silent';
+      /**
+       * `silent` — исход последнего вызова неизвестен; `broken` — polis
+       * сломался внутри вызова: цель или уроки могли лечь без истории.
+       */
+      readonly kind: 'refused' | 'silent' | 'broken';
       readonly written: number;
       readonly already: number;
       /** Номер вызова в файле, с единицы. */
