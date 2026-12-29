@@ -70,6 +70,7 @@ const statusOf = async (streamId = STREAM) =>
   (await mondayOf(streamId))?.weekReportStatus();
 const silent = () =>
   CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'reports' });
+const REFUSED = CoreErrors.INPUT_VALIDATION.make({ issues: [] });
 const warned = () =>
   env.ctx.logs.filter((it) => it.level === 'warn' && it.meta?.streamId);
 
@@ -208,9 +209,48 @@ describe('SyncStreamWeeksJob — запись', () => {
       { text: 'Занимался один человек. Сделан 1 шаг.' },
     ]);
   });
+
+  it('кроме этого конца урока ничего нет — в журнале, что ждём polis; дошёл — неделя записана', async () => {
+    const at = MONDAY - MINUTE;
+    env.seedStudents(
+      student({
+        steps: [issued(STEP_1, at - HOUR)],
+        begun: { action: 'completeStep', at, calledAt: at, stepId: STEP_1 },
+      }),
+    );
+
+    await runAt(MONDAY + 4 * HOUR + 50 * MINUTE);
+    await runAt(MONDAY + 5 * HOUR);
+
+    expect(weeks.sent).toStrictEqual([]);
+    expect(warned()).toMatchObject([
+      {
+        message: expect.stringContaining('конец урока ждёт polis'),
+        meta: { streamId: STREAM, day: TO },
+      },
+    ]);
+
+    env.seedStudents(student({ steps: [done(STEP_1, at - HOUR, at)] }));
+    await runAt(MONDAY + 6 * HOUR);
+    expect(weeks.accepted).toMatchObject([
+      { text: 'Занимался один человек. Сделан 1 шаг.' },
+    ]);
+  });
 });
 
 describe('SyncStreamWeeksJob — повтор и ответы polis', () => {
+  it.each([
+    ['молчит — предупреждение', silent(), 'warn'],
+    ['отказал — ошибка: чинить код', REFUSED, 'error'],
+  ] as const)('polis %s; неделя ждёт', async (_name, refusal, level) => {
+    weeks.refuse(refusal);
+
+    expect(await runAt(MONDAY)).toMatchObject({ processed: 0, failed: 1 });
+
+    expect(env.ctx.logs.map((it) => it.level)).toStrictEqual([level]);
+    expect(await statusOf()).toBe('pending');
+  });
+
   it('polis молчит — ждёт; через три дня те же слова, хоть люди и ушли дальше', async () => {
     weeks.refuse(silent());
     expect(await runAt(MONDAY)).toMatchObject({ processed: 0, failed: 1 });
@@ -311,7 +351,7 @@ describe('SyncStreamWeeksJob — повтор и ответы polis', () => {
   it('polis отказал одному потоку — другой записан, а этот повторится', async () => {
     env.seedStreams(streamOf('active', { uuid: OTHER_STREAM }));
     env.seedStudents(another({ streamId: OTHER_STREAM }));
-    weeks.refuse(CoreErrors.INPUT_VALIDATION.make({ issues: [] }), POLIS);
+    weeks.refuse(REFUSED, POLIS);
 
     expect(await runAt(MONDAY)).toMatchObject({ processed: 1, failed: 1 });
     expect(await statusOf()).toBe('pending');

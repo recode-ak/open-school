@@ -44,12 +44,11 @@ export class SyncStreamWeeksJob extends JobFromDef<
   StreamDeps
 > {
   /** За обязательностью записи следит школа: о пустой неделе — строка. */
-  private readonly idle = new DailyWarning((data) =>
-    this.resolve.app.logger.warn(
-      this.ref.name,
-      'недели группы в polis не будет: никто не занимался',
-      data,
-    ),
+  private readonly idle = this.onceAWeek(
+    'недели группы в polis не будет: никто не занимался',
+  );
+  private readonly awaiting = this.onceAWeek(
+    'недели группы в polis пока нет: конец урока ждёт polis',
   );
 
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
@@ -97,10 +96,12 @@ export class SyncStreamWeeksJob extends JobFromDef<
     const known = await this.resolve.studyDays.findById(uuid);
     if (known?.weekReportStatus() !== undefined) return [];
     const studied = await this.count(stream);
-    if (studied.awaitsStep(week) && weeks.canHoldStream(week.span)) return [];
+    const awaitsStep = studied.awaitsStep(week);
+    if (awaitsStep && weeks.canHoldStream(week.span)) return [];
     const text = new StreamWeekReport(studied.work(week)).text();
     if (text === undefined) {
-      this.idle.warn(week.lastDay, { streamId: stream.uuid });
+      const missing = awaitsStep ? this.awaiting : this.idle;
+      missing.warn(week.lastDay, { streamId: stream.uuid });
       return [];
     }
     const place = { uuid, streamId: stream.uuid, day: week.monday };
@@ -188,6 +189,12 @@ export class SyncStreamWeeksJob extends JobFromDef<
       uow.register(monday, this.resolve.studyDays);
     }
     return ok();
+  }
+
+  private onceAWeek(message: string): DailyWarning {
+    return new DailyWarning((data) =>
+      this.resolve.app.logger.warn(this.ref.name, message, data),
+    );
   }
 
   private warn(what: string, monday: StudyDayAr): void {

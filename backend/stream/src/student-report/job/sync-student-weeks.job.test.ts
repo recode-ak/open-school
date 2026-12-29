@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { ReportErrors } from '@o-scl/domain/reports/contract';
 import {
   StreamModuleDef,
+  StudentReportAr,
   type StudentState,
   SyncStudentReportsJobDef,
   SyncStudentWeeksJobDef,
@@ -284,14 +285,20 @@ describe('SyncStudentWeeksJob — повтор и ответы polis', () => {
   });
 
   it.each([
-    ['молчит', silent()],
-    ['отказал', CoreErrors.INPUT_VALIDATION.make({ issues: [] })],
+    ['молчит', 'предупреждение', silent(), 'warn'],
+    [
+      'отказал',
+      'ошибка: чинить код',
+      CoreErrors.INPUT_VALIDATION.make({ issues: [] }),
+      'error',
+    ],
   ] as const)(
-    'polis %s об одной записи — другая лежит, эту доводит повтор',
-    async (_name, refusal) => {
+    'polis %s об одной записи — %s; другая лежит, эту доводит повтор',
+    async (_name, _said, refusal, level) => {
       weeks.refuse(refusal, GOAL);
 
       expect(await runAt(MONDAY)).toMatchObject({ processed: 1, failed: 1 });
+      expect(env.ctx.logs.map((it) => it.level)).toStrictEqual([level]);
       expect(await statusOf()).toBe('pending');
       expect(await statusOf(topIdOf)).toBe('sent');
 
@@ -330,6 +337,31 @@ describe('SyncStudentWeeksJob — повтор и ответы polis', () => {
 });
 
 describe('Недели и дни студента — разные задания', () => {
+  it('воскресенье, начатое v0.40.0 (отметка без рода), неделю в цели студента не закрывает', async () => {
+    const { kind: _, ...row } = expectOk(
+      StudentReportAr.create(
+        {
+          uuid: StudentReportId.projectDay(STUDENT, GOAL, TO),
+          kind: 'projectDay',
+          studentId: STUDENT,
+          streamId: STREAM,
+          projectId: INTRO,
+          goalId: GOAL,
+          day: TO,
+        },
+        MONDAY,
+      ),
+    ).snapshot();
+    env.studentReports.seed({ ...row, report: { status: 'sent' } });
+
+    await runAt(MONDAY + HOUR);
+
+    expect(said()).toStrictEqual([
+      [GOAL, TEXT],
+      [TOP, TOP_TEXT],
+    ]);
+  });
+
   it('начатую неделю дневное задание не повторяет и не закрывает, и наоборот', async () => {
     const reports = new ReportsStub();
     const facades = new ModuleFacades([reports.facade]);
