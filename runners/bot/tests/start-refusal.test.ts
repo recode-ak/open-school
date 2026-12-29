@@ -162,15 +162,3 @@ test('копия людей битая — отказ с именем файла
   expect(stderr).not.toContain(String(PERSON.telegramId));
   expect(await Bun.file(join(dbDir, COPY)).json()).toEqual(copy);
 }, 20_000);
-
-// Временно (D-DEBT-68): уйдёт вместе с мостом при подъёме open-polis.
-test('open-polis без addGoal — исправный production не запускается', async () => {
-  const { exitCode, stderr } = await start({
-    files: { [MEMBERS]: [] },
-    mode: 'production',
-    usersUrl: SERVICE,
-  });
-
-  expect(exitCode).toBe(1);
-  expect(stderr).toContain('D-DEBT-68');
-}, 20_000);

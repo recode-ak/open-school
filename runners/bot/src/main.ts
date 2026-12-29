@@ -7,7 +7,6 @@ import {
   FileReplayStore,
   type Logger,
   LogLevel,
-  NestedGoalsBridge,
   OpenSchoolApp,
   polisSource,
   setGlobalLogger,
@@ -179,9 +178,6 @@ const app = new OpenSchoolApp(
     ...(devMode?.clock ? { clock: devMode.clock } : {}),
   },
 );
-// Временно (D-DEBT-68): без `addGoal` в open-polis боевой запуск — отказ.
-// После своих проверок запуска и сборки, до сети и заданий.
-NestedGoalsBridge.guard(config.mode);
 if (
   config.mode === 'production' &&
   (config.schoolMentors || config.schoolOrganizers)

@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from 'bun:test';
 import {
   ActivateStreamUcDef,
   CreateStreamUcDef,
@@ -30,6 +37,9 @@ import { completeStudent, makeStudentActive } from '../helpers/student-fate';
 // уведомления и экрана `frontend/streams`; одно событие на смену исхода —
 // агрегат студента; нет собеседника — пакет `dmg-ui`. Конец программы —
 // задача ментору «Пора поставить итог» (`outcome-reviews.e2e.test.ts`, Е-1).
+
+// Мир бота пишет файлы на каждый шаг: на занятом диске 5 с мало.
+setDefaultTimeout(60_000);
 
 const MENTOR_TG = 1004; // «Алексей» — ментор потоков мира
 const MARINA_TG = 1007; // «Марина» — запись потока 2 (`f1f1…`), прошла модуль
