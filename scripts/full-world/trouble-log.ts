@@ -16,6 +16,11 @@ const KNOWN: readonly Known[] = [
     why: 'шина поднята раньше polis: ему нужен её адрес',
   },
   {
+    process: 'bus',
+    text: 'Приложение open-school ещё не подключалось',
+    why: 'списка приложений у шины ещё нет, а бот пришёл впервые',
+  },
+  {
     process: 'polis',
     text: 'не задан INTAKE_PORT',
     why: 'приём сессий миру не нужен',
@@ -42,6 +47,12 @@ const KNOWN: readonly Known[] = [
     text: 'События издателя polis не приходят: нет ответа',
     why: 'мир сам уронил шину',
     during: 'bus',
+  },
+  {
+    process: 'bot',
+    text: 'События издателя polis не приходят: остановлен',
+    why: 'мир сам погасил polis',
+    during: 'polis',
   },
   {
     process: 'bot',

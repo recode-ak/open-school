@@ -44,4 +44,23 @@ describe('TroubleLog', () => {
     log.note('bot', silent, []);
     expect(log.fresh).toHaveLength(1);
   });
+
+  test('шина без списка приложений знает только имя школы', () => {
+    const log = new TroubleLog();
+    const line = (app: string) =>
+      `[warn] Приложение ${app} ещё не подключалось`;
+    log.note('bus', line('open-school'), []);
+    expect(log.fresh).toEqual([]);
+    log.note('bus', line('open-shcool'), []);
+    expect(log.fresh).toHaveLength(1);
+  });
+
+  test('polis попрощался с шиной — известное, только когда его погасил мир', () => {
+    const log = new TroubleLog();
+    const bye = '[WARN] События издателя polis не приходят: остановлен';
+    log.note('bot', bye, ['polis']);
+    expect(log.fresh).toEqual([]);
+    log.note('bot', bye, []);
+    expect(log.fresh).toHaveLength(1);
+  });
 });
