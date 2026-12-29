@@ -7,14 +7,18 @@ import {
   CreateStreamUcDef,
   EnrollStudentUcDef,
   EraseStreamRecordUcDef,
+  EraseStudentReportUcDef,
   ListStreamRecordsUcDef,
+  ListStudentReportsUcDef,
   StartSessionUcDef,
   StreamModuleDef,
   SyncStreamReportsJobDef,
+  SyncStudentReportsJobDef,
 } from '@o-scl/domain/stream/contract';
 import type { Command } from 'dmg-core';
 import { InProcEventBus, Trace } from 'dmg-core/app';
 import {
+  expectErr,
   expectOk,
   MemoryLogger,
   TempDir,
@@ -26,7 +30,7 @@ import { TestOpenSchoolApp } from '../src/testing';
 import { HoldingBus } from './holding-bus';
 import { PolisService } from './polis-service';
 
-// Итог дня потока против настоящего polis на своём порту: записал, повторил,
+// Итог дня потока и запись о дне студента против настоящего polis на своём порту: записал, повторил,
 // стёр, прочитал. Права, повтор по id и стирание решает сам polis. Отказы по
 // одному — у тестов be-stream.
 
@@ -99,6 +103,7 @@ let now: number;
 let polis: PolisService;
 let world: TestOpenSchoolApp;
 let streamId: string;
+let studentId: string;
 
 type StreamUc = (typeof StreamModuleDef)['useCases'][number];
 
@@ -126,6 +131,18 @@ const erase = async () =>
       EraseStreamRecordUcDef.command({ streamId, day: STUDY_DAY }),
     ),
   );
+
+const syncStudents = async () =>
+  expectOk(
+    await world.app.apiApp.runJob(
+      StreamModuleDef,
+      SyncStudentReportsJobDef,
+      Trace.forJob(SyncStudentReportsJobDef),
+    ),
+  );
+const annaReports = async () =>
+  expectOk(await act(ANNA, ListStudentReportsUcDef.command({ studentId })))
+    .records;
 
 /** Поток, в котором Анна вчера прошла урок. */
 beforeEach(async () => {
@@ -181,7 +198,8 @@ beforeEach(async () => {
     await act(ANNA, EnrollStudentUcDef.command({ streamId })),
   );
   if (!('studentId' in enrolled)) throw new Error('не записан');
-  const student = { streamId, studentId: enrolled.studentId };
+  studentId = enrolled.studentId;
+  const student = { streamId, studentId };
   expectOk(await act(MENTOR, ActivateStreamUcDef.command({ streamId })));
   expectOk(await act(ANNA, StartSessionUcDef.command(student)));
   expectOk(
@@ -235,5 +253,65 @@ describe('Итог дня потока в polis', () => {
     const [record] = await records();
     expect(record).toMatchObject({ state: 'erased', canErase: false });
     expect(record?.text).toBeUndefined();
+  });
+});
+
+describe('Запись о дне студента в polis', () => {
+  const OWN = {
+    day: STUDY_DAY,
+    project: 'Введение',
+    state: 'shown',
+    text: 'Закончен последний урок «Урок 1», 1 шаг. Учебный проект сделан.',
+  };
+
+  test('в закрытую цель проекта: видна студенту и ментору, повтор второй не делает', async () => {
+    await syncStudents();
+    expect(await syncStudents()).toMatchObject({ processed: 0, failed: 0 });
+
+    expect(await annaReports()).toMatchObject([OWN]);
+    expect(await records()).toMatchObject([
+      { text: OWN.text, dayTotal: false, canErase: false },
+    ]);
+  });
+
+  test('ответ polis потерян — повтор с тем же id, запись одна', async () => {
+    polis.lose(({ uc }) => uc === 'recordAppReport');
+    expect(await syncStudents()).toMatchObject({ failed: 1 });
+
+    polis.restore();
+    expect(await syncStudents()).toMatchObject({ processed: 1, failed: 0 });
+    expect(await annaReports()).toHaveLength(1);
+  });
+
+  test('стереть вправе только студент; стёрто — слов нет ни у кого', async () => {
+    await syncStudents();
+    const [own] = await annaReports();
+    if (!own) throw new Error('записи нет');
+    const erase = EraseStudentReportUcDef.command({
+      studentId,
+      goalId: own.goalId,
+      day: own.day,
+    });
+
+    expectErr(await act(MENTOR, erase), 'ACCESS_DENIED');
+    expectErr(
+      await act(MENTOR, ListStudentReportsUcDef.command({ studentId })),
+      'ACCESS_DENIED',
+    );
+    expectOk(await act(ANNA, erase));
+    expect(await annaReports()).toMatchObject([{ state: 'erasing' }]);
+
+    await syncStudents();
+    await syncStudents();
+    for (const [record] of [await annaReports(), await records()]) {
+      expect(record).toMatchObject({ state: 'erased' });
+      expect(record?.text).toBeUndefined();
+    }
+    const files = new Bun.Glob('**/*.json').scan(tmp.path);
+    for await (const file of files) {
+      expect(await Bun.file(join(tmp.path, file)).text()).not.toContain(
+        OWN.text,
+      );
+    }
   });
 });

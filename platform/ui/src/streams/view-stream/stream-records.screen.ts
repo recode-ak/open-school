@@ -7,6 +7,10 @@ import {
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import {
+  POLIS_RECORD_ERASE_CONFIRM,
+  POLIS_RECORD_TEXTS,
+} from '../shared/polis-record-data';
 import { StreamCardScreenDef } from './stream-card.screen';
 
 const STREAM = 'e1a2b3c4-2222-4a5b-8c6d-7e8f90a1b202';
@@ -27,13 +31,6 @@ const TOTAL = {
 
 /** Кнопка строки у итога дня. */
 const ERASE_TOTAL = { day: TOTAL.day, label: '🗑 Стереть: 28 дек.' } as const;
-
-/** Слова подтверждения стирания — рамка «Стереть». */
-const CONFIRM = {
-  label: '⚠️ Стереть эту запись из polis?',
-  description:
-    'Слова сотрутся, вернуть их нельзя. День останется, а в резервных копиях слова могут храниться до двух лет.',
-} as const;
 
 /**
  * «📒 Записи в polis»: что записано в полисе потока за последний год, свежие
@@ -85,7 +82,7 @@ export const StreamRecordsScreenDef = ScreenDef.define({
       uc: EraseStreamRecordUcDef,
       input: v.object({ day: F.day('День записи') }),
       row: { list: 'erasable', key: 'day', label: 'label' },
-      confirm: CONFIRM,
+      confirm: POLIS_RECORD_ERASE_CONFIRM,
     },
     prev: {
       label: '◀️ Пред.',
@@ -107,8 +104,7 @@ export const StreamRecordsScreenDef = ScreenDef.define({
   },
   notes: {
     asked: {
-      label:
-        '⏳ Слова сотрутся в ближайшие десять минут. Если polis не отвечает — позже.',
+      label: POLIS_RECORD_TEXTS.asked,
       description: 'После «Стереть»: просьба принята, список перечитан.',
     },
   },

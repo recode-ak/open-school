@@ -44,6 +44,7 @@ import { StreamDetailsScreenDef } from './stream-details.screen';
 import { StreamEditScreenDef } from './stream-edit.screen';
 import { StreamLeftScreenDef } from './stream-left.screen';
 import { StreamRecordsScreenDef } from './stream-records.screen';
+import { StudentReportsScreenDef } from './student-reports.screen';
 
 const STREAM = 'e1a2b3c4-2222-4a5b-8c6d-7e8f90a1b202';
 const OTHER_STREAM = 'e1a2b3c4-5555-4a5b-8c6d-7e8f90a1b205';
@@ -131,6 +132,12 @@ export const StreamCardScreenDef = ScreenDef.define({
       v.optional(v.literal(true)),
       v.description('Зритель — ментор потока: записи в polis разбирает он'),
     ),
+    hasOwnReports: v.pipe(
+      v.optional(v.literal(true)),
+      v.description(
+        'Зритель учится, учился или закончил в этом потоке, и поток уже шёл: школа пишет о его днях в polis',
+      ),
+    ),
   }),
   actions: {
     program: {
@@ -165,6 +172,13 @@ export const StreamCardScreenDef = ScreenDef.define({
         'Что школа записала о потоке в polis и стирание её записей; только ментору потока.',
       hint: 'Что записано о потоке в polis',
       to: (): readonly AnyScreenDef[] => [StreamRecordsScreenDef],
+    },
+    ownReports: {
+      label: '📒 Мои записи в polis',
+      description:
+        'Что школа записала в polis о днях студента и стирание этих записей; у своей записи запущенного потока, в том числе после ухода и итога.',
+      hint: 'Что записано о твоих днях в polis',
+      to: (): readonly AnyScreenDef[] => [StudentReportsScreenDef],
     },
     profile: {
       label: '👤 Ментор',
@@ -323,6 +337,7 @@ export const StreamCardScreenDef = ScreenDef.define({
         statusLabel: '🟢 Завершён',
         acceptsEntry: false,
         canChooseNext: true,
+        hasOwnReports: true,
       },
     },
     otherStream: {

@@ -1,7 +1,8 @@
 import { LocalZone } from '@o-scl/kernel';
-import { StreamRecordsScreenDef } from '@o-scl/ui';
+import { POLIS_RECORD_TEXTS, StreamRecordsScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
-import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
+import { ScreenPresenter, ViewRows } from 'dmg-ui/chat-ui';
+import { PolisRecordsText } from '../shared/polis-records-text';
 
 type Line = DataOf<typeof StreamRecordsScreenDef>['records'][number];
 
@@ -27,11 +28,11 @@ const lineText = (line: Line) => {
     LocalZone.shortDay(line.day),
     line.dayTotal ? SCHOOL : (line.author ?? NO_NAME),
     KINDS[line.kind],
-    line.state === 'erasing' ? 'ждёт стирания' : undefined,
+    line.state === 'erasing' ? POLIS_RECORD_TEXTS.erasing : undefined,
   ]
     .filter((part) => part !== undefined)
     .join(' · ');
-  if (line.state === 'erased') return { head, body: 'слова стёрты' };
+  if (line.state === 'erased') return { head, body: POLIS_RECORD_TEXTS.erased };
   if (line.state === 'hidden') return { head, body: 'скрыл автор' };
   return { head, body: line.text };
 };
@@ -44,21 +45,13 @@ const lineText = (line: Line) => {
 export const StreamRecordsView = ScreenPresenter.of(StreamRecordsScreenDef, {
   render: ({ data }, kit) => {
     if (data === undefined) return kit.message(StreamRecordsScreenDef.label);
-    const text = new TextBuilder().bold(
-      `${StreamRecordsScreenDef.label} — «${data.streamTitle}»`,
-    );
-    text.line().text('Эти записи видят все, и гости.');
-    if (data.records.length === 0) {
-      text.paragraph().text('За год ничего не записано.');
-    }
-    for (const line of data.records) {
-      const { head, body } = lineText(line);
-      text.paragraph().text(head);
-      if (body !== undefined) text.line().text(body);
-    }
-    if (data.pages > 1) {
-      text.paragraph().text(`Страница ${data.page + 1} из ${data.pages}`);
-    }
+    const text = new PolisRecordsText({
+      title: `${StreamRecordsScreenDef.label} — «${data.streamTitle}»`,
+      lines: data.records.map(lineText),
+      empty: 'За год ничего не записано.',
+      page: data.page,
+      pages: data.pages,
+    });
     return kit.message(
       text.build(),
       ViewRows.of(kit.options).join('pages', ['prev', 'next']).options,

@@ -218,6 +218,7 @@ export {
   PAUSE_REPORTED_TEXTS,
   PauseReportedNotificationDef,
 } from './streams/shared/pause-reported.notification';
+export { POLIS_RECORD_TEXTS } from './streams/shared/polis-record-data';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   RETURN_DECISION_TEXTS,
@@ -248,6 +249,7 @@ export { StreamEditScreenDef } from './streams/view-stream/stream-edit.screen';
 export { StreamIdleTermScreenDef } from './streams/view-stream/stream-idle-term.screen';
 export { StreamLeftScreenDef } from './streams/view-stream/stream-left.screen';
 export { StreamRecordsScreenDef } from './streams/view-stream/stream-records.screen';
+export { StudentReportsScreenDef } from './streams/view-stream/student-reports.screen';
 export { ViewStreamStoryDef } from './streams/view-stream/view-stream.story';
 export { StreamCompareScreenDef } from './streams/view-stream-students/stream-compare.screen';
 export { StudentCardScreenDef } from './streams/view-stream-students/student-card.screen';

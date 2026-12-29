@@ -1550,4 +1550,20 @@ describe('карточка потока — записи в polis', () => {
     expect(actionNames(mine)).toContain('records');
     expect(actionNames(other)).not.toContain('records');
   });
+
+  test.each([
+    ['учится', 'active', 'active', true],
+    ['ушёл', 'active', 'abandoned', true],
+    ['закончил', 'completed', 'advanced', true],
+    ['ждёт решения по заявке', 'active', 'requested', false],
+    ['поток ещё в наборе', 'enrollment', 'enrolled', false],
+  ] as const)('«📒 Мои записи в polis»: %s', async (_, status, own, seen) => {
+    const world = new StreamsWorld()
+      .withStream(streamOf(1, { status, isEnrolling: status === 'enrollment' }))
+      .withRecord(STREAM, own);
+
+    const screen = await open(world.kit(), VIEWER);
+
+    expect(actionNames(screen).includes('ownReports')).toBe(seen);
+  });
 });
