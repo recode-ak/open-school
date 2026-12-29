@@ -5,14 +5,19 @@ import * as v from 'valibot';
 export const StudentPlaceVo = v.pipe(
   v.variant('status', [
     v.object({
-      status: v.literal('lesson'),
+      status: v.pipe(v.literal('lesson'), v.description('Идёт урок программы')),
       project: F.int('Номер учебного проекта в программе потока'),
       projects: F.int('Проектов в программе'),
       lesson: F.int('Номер урока в проекте'),
       lessons: F.int('Уроков в проекте'),
       lessonTitle: F.string('Название урока'),
     }),
-    v.object({ status: v.literal('programDone') }),
+    v.object({
+      status: v.pipe(
+        v.literal('programDone'),
+        v.description('Программа пройдена'),
+      ),
+    }),
   ]),
   v.description('Где студент в программе потока'),
 );

@@ -201,11 +201,16 @@ describe('разбор потока', () => {
     });
 
     it.each([
-      ['отказы знакомы', CLOSED, PolisErrors.NOT_FOUND.make({ polisId })],
-      ['отказ незнаком, «полиса нет» — тоже', UNKNOWN, ABSENT],
+      [
+        'отказы знакомы',
+        CLOSED,
+        PolisErrors.NOT_FOUND.make({ polisId }),
+        'Поток уже закрыт',
+      ],
+      ['отказ незнаком, «полиса нет» — тоже', UNKNOWN, ABSENT, UNKNOWN.label],
     ])(
       'полиса нового потока нет (%s) — поток убран, нажавшему — событие',
-      async (_, refusal, absent) => {
+      async (_, refusal, absent, reason) => {
         env.seedStreams(begun('create', { title: 'Fullstack JS' }));
         env.polis.refuse('foundPolis', refusal);
         env.polis.refuse('getPolis', absent);
@@ -220,7 +225,7 @@ describe('разбор потока', () => {
               streamTitle: 'Fullstack JS',
               by: MENTOR_ID,
               action: 'create',
-              reason: refusal.label,
+              reason,
             },
           },
         ]);

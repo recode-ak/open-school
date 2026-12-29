@@ -95,10 +95,13 @@ export const AbsentRowVo = v.object({
   ...DayPersonVo.entries,
   place: v.optional(StudentPlaceVo),
   lastStep: v.optional(
-    v.object({
-      day: F.string('День школы последнего своего шага — ГГГГ-ММ-ДД'),
-      isYesterday: F.boolean('Этот день — вчера'),
-    }),
+    v.pipe(
+      v.object({
+        day: F.string('День школы — ГГГГ-ММ-ДД'),
+        isYesterday: F.boolean('Этот день — вчера'),
+      }),
+      v.description('Последний свой шаг; шагов ещё не было — нет поля'),
+    ),
   ),
 });
 export type AbsentRow = v.InferOutput<typeof AbsentRowVo>;
