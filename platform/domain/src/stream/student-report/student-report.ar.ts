@@ -60,7 +60,7 @@ export class StudentReportAr extends Aggregate<typeof StudentReportArDef> {
     return this.state.report.status;
   }
 
-  /** Ждёт ли запись действия школы: начата или просят стереть. */
+  /** Ждёт ли запись действия школы: начата или ждёт стирания. */
   isAwaitingPolis(): boolean {
     return new ReportMark(this.state.report).isAwaiting();
   }
@@ -71,11 +71,6 @@ export class StudentReportAr extends Aggregate<typeof StudentReportArDef> {
     at: Timestamp,
   ): Result<ReportMarkOutcome, never> {
     return this.mark(new ReportMark(this.state.report).settled(settlement), at);
-  }
-
-  /** Просьба студента стереть запись; стирает задание. */
-  askErase(by: string, at: Timestamp): Result<ReportMarkOutcome, never> {
-    return this.mark(new ReportMark(this.state.report).asked(by), at);
   }
 
   private mark(

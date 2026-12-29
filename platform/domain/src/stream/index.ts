@@ -129,14 +129,11 @@ export {
 export type { StudentReportState } from './student-report/student-report.state';
 export type { ProjectDay } from './student-report/student-report.types';
 export { StudentReportText } from './student-report/student-report-text';
-export { StudentReports } from './student-report/student-reports';
 export * from './student-tasks';
 export * from './student-tasks.types';
 export { ReportDays } from './study-day/report-days';
 export { StreamDayReport } from './study-day/stream-day-report';
-export { StreamRecords } from './study-day/stream-records';
 export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
-export { RECORDS_DAYS } from './study-day/study-day.const';
 export type { StudyDayState } from './study-day/study-day.state';
 export type {
   DayReportStatus,

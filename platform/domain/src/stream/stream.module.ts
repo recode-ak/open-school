@@ -44,7 +44,6 @@ import { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 import { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 import { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 import { EditStreamUcDef } from './stream/uc/edit-stream.uc';
-import { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
 import { GetCompletionHoldsUcDef } from './stream/uc/get-completion-holds.uc';
 import { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
@@ -63,7 +62,6 @@ import { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-ex
 import { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 import { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 import { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
-import { ListStreamRecordsUcDef } from './stream/uc/list-stream-records.uc';
 import { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 import { ListStreamsUcDef } from './stream/uc/list-streams.uc';
 import { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-recipients.uc';
@@ -88,7 +86,6 @@ import { DismissAlumniUcDef } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUcDef } from './student/uc/drop-student.uc';
 import { EndSessionUcDef } from './student/uc/end-session.uc';
 import { EnrollStudentUcDef } from './student/uc/enroll-student.uc';
-import { EraseStudentReportUcDef } from './student/uc/erase-student-report.uc';
 import { GetStudentUcDef } from './student/uc/get-student.uc';
 import { GetStudentHistoryUcDef } from './student/uc/get-student-history.uc';
 import { GetStudentIdleUcDef } from './student/uc/get-student-idle.uc';
@@ -103,7 +100,6 @@ import { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
-import { ListStudentReportsUcDef } from './student/uc/list-student-reports.uc';
 import { ListStudyEndingsUcDef } from './student/uc/list-study-endings.uc';
 import { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
@@ -228,10 +224,6 @@ export const StreamModuleDef = ModuleDef.define({
     ListOutsiderExclusionsUcDef,
     ListSchoolOrganizersUcDef,
     GetNextStreamNumberUcDef,
-    ListStreamRecordsUcDef,
-    EraseStreamRecordUcDef,
-    ListStudentReportsUcDef,
-    EraseStudentReportUcDef,
   ],
   reactions: [
     CreateStreamTopicErDef,

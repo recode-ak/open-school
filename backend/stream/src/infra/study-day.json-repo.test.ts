@@ -23,28 +23,33 @@ new RepoContract<StudyDayAr, StudyDayState, StudyDayRepo>({
   restore: StudyDayAr.restore,
 }).describe();
 
-test('findAwaitingPolis — начатые и ждущие стирания, прочих нет', async () => {
+test('файл v0.39.0 читается: ждут начатые и ждущие стирания, прочих нет', async () => {
   using tmp = TempDir.create('study-day-repo-');
-  const repo = new StudyDayJsonRepo(join(tmp.path, 'study-days.json'));
-  const marks: ((day: StudyDayAr) => unknown)[] = [
-    () => undefined,
-    (day) => day.beginReport(T0),
-    (day) => [day.beginReport(T0), day.settleReport('sent', T0)],
-    (day) => day.askErase(STREAM, T0),
+  const path = join(tmp.path, 'study-days.json');
+  const reports = [
+    undefined,
+    { status: 'pending' },
+    { status: 'sent' },
+    { status: 'skipped' },
+    { status: 'erasing', askedBy: STREAM },
+    { status: 'erased', askedBy: STREAM },
   ];
-  for (const [n, mark] of marks.entries()) {
-    const uuid = `a0000000-0000-4000-8000-00000000010${n}`;
-    const day = expectOk(
-      StudyDayAr.create({ uuid, streamId: STREAM, day: '2026-12-29' }, T0),
-    );
-    mark(day);
-    await repo.save(day);
-  }
+  const rows = reports.map((report, n) => ({
+    uuid: `a0000000-0000-4000-8000-00000000010${n}`,
+    createdAt: T0,
+    updatedAt: T0,
+    version: 1,
+    streamId: STREAM,
+    day: '2026-12-29',
+    summarySentAt: T0,
+    ...(report && { report }),
+  }));
+  await Bun.write(path, JSON.stringify(rows));
 
-  const found = await repo.findAwaitingPolis();
+  const found = await new StudyDayJsonRepo(path).findAwaitingPolis();
 
-  expect(found.map((it) => it.reportStatus())).toStrictEqual([
-    'pending',
-    'erasing',
+  expect(found.map((it) => it.snapshot() as unknown)).toStrictEqual([
+    rows[1],
+    rows[4],
   ]);
 });

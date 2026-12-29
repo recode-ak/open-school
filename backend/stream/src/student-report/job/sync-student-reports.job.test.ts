@@ -107,11 +107,14 @@ const statusOf = async (id = idOf()) =>
   (await env.studentReports.findById(id))?.reportStatus();
 const silent = () =>
   CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'reports' });
-const askErase = async () => {
+/** Просьба стереть, как её оставила в файле v0.39.0. */
+const askedToErase = async () => {
   const found = await env.studentReports.findById(idOf());
   if (!found) throw new Error('отметки нет');
-  expectOk(found.askErase(USER, NIGHT));
-  await env.studentReports.save(found);
+  env.studentReports.seed({
+    ...found.snapshot(),
+    report: { status: 'erasing', askedBy: USER },
+  });
 };
 /** Предупреждения самого задания: они называют запись. */
 const warned = () =>
@@ -397,10 +400,10 @@ describe('SyncStudentReportsJob — один другого не задержи�
   });
 });
 
-describe('SyncStudentReportsJob — стирание', () => {
-  it('по просьбе и через месяц; второй раз не зовёт и не пишет', async () => {
+describe('SyncStudentReportsJob — просьба стереть из файла v0.39.0', () => {
+  it('исполняется и через месяц; следующий прогон не стирает и не пишет', async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
 
     await runAt(NIGHT + 30 * DAY);
     await runAt(NIGHT + 30 * DAY + 10 * MINUTE);
@@ -410,10 +413,10 @@ describe('SyncStudentReportsJob — стирание', () => {
     expect(reports.calls).toStrictEqual(['recordAppReport', 'eraseReport']);
   });
 
-  it('polis молчит — просьба ждёт; записи там нет — считаем стёртой', async () => {
+  it('polis молчит — ждёт следующего прогона; записи там нет — считаем стёртой', async () => {
     reports.refuse('recordAppReport', silent());
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
     reports.refuse('eraseReport', silent());
     await runAt(NIGHT + 10 * MINUTE);
     expect(await statusOf()).toBe('erasing');

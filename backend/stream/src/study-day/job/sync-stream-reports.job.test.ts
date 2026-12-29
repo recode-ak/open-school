@@ -59,11 +59,17 @@ const dayOf = async (day = YESTERDAY) =>
 const statusOf = async (day = YESTERDAY) => (await dayOf(day))?.reportStatus();
 const silent = () =>
   CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'reports' });
-const askErase = async (day = YESTERDAY) => {
-  const found = await dayOf(day);
+/** Просьба стереть, как её оставила в файле v0.39.0. */
+const askedToErase = async () => {
+  const found = await dayOf();
   if (!found) throw new Error('дня нет');
-  expectOk(found.askErase('cccccccc-cccc-4ccc-8ccc-cccccccccccc', NIGHT));
-  await env.studyDays.save(found);
+  env.studyDays.seed({
+    ...found.snapshot(),
+    report: {
+      status: 'erasing',
+      askedBy: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    },
+  });
 };
 
 beforeEach(() => {
@@ -369,7 +375,7 @@ describe('SyncStreamReportsJob — сбой чтения', () => {
   /** Вчера записано и просят стереть; сегодня — снова занимались. */
   const asked = async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
     env.seedStudents(
       student({ steps: [done(STEP_1, NOON + DAY - MINUTE, NOON + DAY)] }),
     );
@@ -405,10 +411,10 @@ describe('SyncStreamReportsJob — сбой чтения', () => {
   });
 });
 
-describe('SyncStreamReportsJob — стирание', () => {
-  it('по просьбе — слова стёрты, отметка «стёрта»; повтор не зовёт', async () => {
+describe('SyncStreamReportsJob — просьба стереть из файла v0.39.0', () => {
+  it('слова стёрты, отметка «стёрта»; следующий прогон не стирает и не пишет', async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
 
     await runAt(NIGHT + 10 * MINUTE);
     await runAt(NIGHT + 20 * MINUTE);
@@ -418,18 +424,18 @@ describe('SyncStreamReportsJob — стирание', () => {
     expect(reports.calls).toStrictEqual(['recordAppReport', 'eraseReport']);
   });
 
-  it('просьба исполняется и через месяц', async () => {
+  it('исполняется и через месяц', async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
 
     await runAt(NIGHT + 30 * DAY);
 
     expect(reports.reports.get(REPORT)?.erased).toBe(true);
   });
 
-  it('polis молчит — просьба ждёт', async () => {
+  it('polis молчит — ждёт следующего прогона', async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
     reports.refuse('eraseReport', silent());
 
     await runAt(NIGHT + 10 * MINUTE);
@@ -443,7 +449,7 @@ describe('SyncStreamReportsJob — стирание', () => {
   it('записи в polis нет (не дошла) — считаем стёртой и не пишем', async () => {
     reports.refuse('recordAppReport', silent());
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
     reports.restore();
 
     await runAt(NIGHT + 10 * MINUTE);

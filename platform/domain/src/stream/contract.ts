@@ -76,7 +76,6 @@ export { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 export { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 export { EditStreamUcDef } from './stream/uc/edit-stream.uc';
-export { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
 export { GetCompletionHoldsUcDef } from './stream/uc/get-completion-holds.uc';
 export { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 export { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
@@ -107,7 +106,6 @@ export { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-ex
 export { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 export { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 export { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
-export { ListStreamRecordsUcDef } from './stream/uc/list-stream-records.uc';
 export { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 export { ListStreamsUcDef } from './stream/uc/list-streams.uc';
 export { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-recipients.uc';
@@ -191,7 +189,6 @@ export { DismissAlumniUcDef } from './student/uc/dismiss-alumni.uc';
 export { DropStudentUcDef } from './student/uc/drop-student.uc';
 export { EndSessionUcDef } from './student/uc/end-session.uc';
 export { EnrollStudentUcDef } from './student/uc/enroll-student.uc';
-export { EraseStudentReportUcDef } from './student/uc/erase-student-report.uc';
 export { GetStudentUcDef } from './student/uc/get-student.uc';
 export {
   GetStudentHistoryUcDef,
@@ -212,7 +209,6 @@ export { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
-export { ListStudentReportsUcDef } from './student/uc/list-student-reports.uc';
 /** Кто: модуль отзывов. Зачем: событие исхода или ухода не дошло — окно открыть по чтению. */
 export { ListStudyEndingsUcDef } from './student/uc/list-study-endings.uc';
 export { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
@@ -229,18 +225,9 @@ export type {
 } from './student-group.types';
 export type { StudentPlace } from './student-place.types';
 export { SyncStudentReportsJobDef } from './student-report/job/sync-student-reports.job';
-export {
-  type StudentReportLine,
-  StudentReportLineVo,
-} from './student-report/student-reports.types';
 /** Кто: уведомления «Итог дня» (UI) и сборка. Зачем: событие сводки и имя задания. */
 export { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
 export { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
-export {
-  type ReportEntry,
-  type ReportLine,
-  ReportLineVo,
-} from './study-day/stream-records.types';
 export { StudyDayEvents } from './study-day/study-day.events';
 /** Кто: данные сводок «Итог дня» (UI) — теми же полями, что в событии. */
 export {

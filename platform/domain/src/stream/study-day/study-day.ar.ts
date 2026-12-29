@@ -68,7 +68,7 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
     return this.state.report?.status;
   }
 
-  /** Ждёт ли запись дня действия школы: начата или просят стереть. */
+  /** Ждёт ли запись дня действия школы: начата или ждёт стирания. */
   isAwaitingPolis(): boolean {
     return new ReportMark(this.state.report).isAwaiting();
   }
@@ -86,11 +86,6 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
     at: Timestamp,
   ): Result<ReportMarkOutcome, never> {
     return this.mark(new ReportMark(this.state.report).settled(settlement), at);
-  }
-
-  /** Просьба ментора стереть запись дня; стирает ночное задание. */
-  askErase(by: string, at: Timestamp): Result<ReportMarkOutcome, never> {
-    return this.mark(new ReportMark(this.state.report).asked(by), at);
   }
 
   /**

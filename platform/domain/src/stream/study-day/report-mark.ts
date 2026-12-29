@@ -17,7 +17,7 @@ export class ReportMark {
     return this.report?.status;
   }
 
-  /** Ждёт ли действия школы: начата или просят стереть. */
+  /** Ждёт ли действия школы: начата или ждёт стирания. */
   isAwaiting(): boolean {
     const status = this.status();
     return status === 'pending' || status === 'erasing';
@@ -29,21 +29,13 @@ export class ReportMark {
   }
 
   /**
-   * Ответ polis: на начатую запись или на стирание (`erased`). Пока просят
-   * стереть, ответ о записи просьбу не затирает.
+   * Ответ polis: на начатую запись или на стирание (`erased`). `erasing` ставила
+   * `v0.39.0` по просьбе человека: ответ о записи её не затирает (D-DEBT-61).
    */
   settled(settlement: ReportSettlement): DayReport | undefined {
     const status = this.status();
     const awaits =
       status === 'pending' || (status === 'erasing' && settlement === 'erased');
     return awaits ? { ...this.report, status: settlement } : undefined;
-  }
-
-  /** Просьба стереть; отметка потеряна — всё равно принята: запись в polis. */
-  asked(by: string): DayReport | undefined {
-    const status = this.status();
-    return status === 'erasing' || status === 'erased'
-      ? undefined
-      : { status: 'erasing', askedBy: by };
   }
 }

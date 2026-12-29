@@ -168,45 +168,32 @@ describe('StudyDayAr — запись дня в polis', () => {
     expect(ar.reportStatus()).toBeUndefined();
   });
 
-  it('просьба стереть: запомнено, кто просил; повтор — без изменений', () => {
-    const ar = begun();
-    expectOk(ar.settleReport('sent', T1));
+  // Просьбу ставила `v0.39.0`; школа только доводит её до конца (D-DEBT-61)
+  describe('просьба стереть из файла v0.39.0', () => {
+    const asked = () =>
+      StudyDayAr.restore({
+        ...fresh().snapshot(),
+        report: { status: 'erasing', askedBy: ASKER },
+        version: 3,
+      });
 
-    expect(expectOk(ar.askErase(ASKER, T1))).toBe('changed');
-    expect(ar.snapshot().report).toStrictEqual({
-      status: 'erasing',
-      askedBy: ASKER,
+    it('ждёт стирания; поздний ответ о записи её не затирает', () => {
+      const ar = asked();
+
+      expect(ar.isAwaitingPolis()).toBe(true);
+      expect(expectOk(ar.settleReport('sent', T1))).toBe('unchanged');
+      expect(ar.reportStatus()).toBe('erasing');
     });
-    expect(expectOk(ar.askErase(MENTOR, T1))).toBe('unchanged');
-    expect(ar.snapshot().report?.askedBy).toBe(ASKER);
-  });
 
-  it('просьба стереть день без отметки (отметка потеряна) тоже принята', () => {
-    const ar = fresh();
+    it('стёрта: кто просил, остаётся; писать снова нечего', () => {
+      const ar = asked();
 
-    expectOk(ar.askErase(ASKER, T1));
-
-    expect(ar.reportStatus()).toBe('erasing');
-  });
-
-  it('стёрто по просьбе: кто просил, остаётся; снова стереть и писать нечего', () => {
-    const ar = begun();
-    expectOk(ar.askErase(ASKER, T1));
-
-    expect(expectOk(ar.settleReport('erased', T1))).toBe('changed');
-    expect(ar.snapshot().report).toStrictEqual({
-      status: 'erased',
-      askedBy: ASKER,
+      expect(expectOk(ar.settleReport('erased', T1))).toBe('changed');
+      expect(ar.snapshot().report).toStrictEqual({
+        status: 'erased',
+        askedBy: ASKER,
+      });
+      expect(expectOk(ar.beginReport(T1))).toBe('unchanged');
     });
-    expect(expectOk(ar.askErase(ASKER, T1))).toBe('unchanged');
-    expect(expectOk(ar.beginReport(T1))).toBe('unchanged');
-  });
-
-  it('пока просят стереть, поздний ответ о записи просьбу не затирает', () => {
-    const ar = begun();
-    expectOk(ar.askErase(ASKER, T1));
-
-    expect(expectOk(ar.settleReport('sent', T1))).toBe('unchanged');
-    expect(ar.reportStatus()).toBe('erasing');
   });
 });

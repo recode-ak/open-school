@@ -45,7 +45,6 @@ import {
   StreamModulePickScreenDef,
   StreamNextChosenScreenDef,
   StreamNextScreenDef,
-  StreamRecordsScreenDef,
   StreamsUiModuleDef,
   StreamTopicFinishedNotificationDef,
   StreamTopicWelcomeNotificationDef,
@@ -59,7 +58,6 @@ import {
   StudentLapsedNotificationDef,
   StudentLeftNotificationDef,
   StudentReinstatedNotificationDef,
-  StudentReportsScreenDef,
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
   TopicGroupExcludedNotificationDef,
@@ -417,20 +415,6 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./keep-student/student-kept.ncode')
         ).StudentKeptNotificationCode(),
-    ),
-    CodeLoader.screen(
-      StreamRecordsScreenDef,
-      async () =>
-        new (
-          await import('./view-stream/stream-records.scode')
-        ).StreamRecordsScreenCode(),
-    ),
-    CodeLoader.screen(
-      StudentReportsScreenDef,
-      async () =>
-        new (
-          await import('./view-stream/student-reports.scode')
-        ).StudentReportsScreenCode(),
     ),
     CodeLoader.screen(
       StreamIdleTermScreenDef,

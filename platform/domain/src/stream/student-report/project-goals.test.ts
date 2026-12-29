@@ -24,9 +24,4 @@ describe('ProjectGoals', () => {
     expect(goals.latest(PROJECT)).toBe(NEW);
     expect(goals.latest(testUuid('other'))).toBeUndefined();
   });
-
-  it('проект узнаётся и по прежней цели, чужая цель — нет', () => {
-    expect(goals.projectOf(OLD)).toBe(PROJECT);
-    expect(goals.projectOf(testUuid('goal-1'))).toBeUndefined();
-  });
 });

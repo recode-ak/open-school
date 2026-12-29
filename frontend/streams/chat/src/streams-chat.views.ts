@@ -54,8 +54,6 @@ import { StreamDetailsView } from './view-stream/stream-details.view';
 import { StreamEditView } from './view-stream/stream-edit.view';
 import { StreamIdleTermView } from './view-stream/stream-idle-term.view';
 import { StreamLeftView } from './view-stream/stream-left.view';
-import { StreamRecordsView } from './view-stream/stream-records.view';
-import { StudentReportsView } from './view-stream/student-reports.view';
 import { StreamCompareView } from './view-stream-students/stream-compare.view';
 import { StudentCardView } from './view-stream-students/student-card.view';
 // gen:imports
@@ -105,8 +103,6 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   KeepTermView,
   StudentKeptView,
   StreamIdleTermView,
-  StreamRecordsView,
-  StudentReportsView,
   LapseWarningView,
   LapseReportedView,
   LapseRecordedView,

@@ -18,5 +18,3 @@ export const REPORT_INTERVAL_MINUTES = 10;
 export const REPORT_DEADLINE_HOUR = 5;
 /** Сколько дней повторять начатую и не подтверждённую запись. */
 export const REPORT_RETRY_DAYS = 7;
-/** За сколько дней ментор видит записи полиса потока. */
-export const RECORDS_DAYS = 365;

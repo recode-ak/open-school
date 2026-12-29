@@ -71,8 +71,6 @@ import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
 import { StreamEditScreenDef } from './view-stream/stream-edit.screen';
 import { StreamIdleTermScreenDef } from './view-stream/stream-idle-term.screen';
 import { StreamLeftScreenDef } from './view-stream/stream-left.screen';
-import { StreamRecordsScreenDef } from './view-stream/stream-records.screen';
-import { StudentReportsScreenDef } from './view-stream/student-reports.screen';
 import { ViewStreamStoryDef } from './view-stream/view-stream.story';
 import { StreamCompareScreenDef } from './view-stream-students/stream-compare.screen';
 import { StudentCardScreenDef } from './view-stream-students/student-card.screen';
@@ -106,8 +104,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     RequestQuestionnaireScreenDef,
     KeepTermScreenDef,
     StreamIdleTermScreenDef,
-    StreamRecordsScreenDef,
-    StudentReportsScreenDef,
     ReturnRequestConfirmScreenDef,
     ReturnRequestSentScreenDef,
     ReturnRequestScreenDef,

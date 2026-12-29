@@ -46,7 +46,6 @@ import { ArchiveStreamUc } from './stream/uc/archive-stream.uc';
 import { CompleteStreamUc } from './stream/uc/complete-stream.uc';
 import { CreateStreamUc } from './stream/uc/create-stream.uc';
 import { EditStreamUc } from './stream/uc/edit-stream.uc';
-import { EraseStreamRecordUc } from './stream/uc/erase-stream-record.uc';
 import { GetCompletionHoldsUc } from './stream/uc/get-completion-holds.uc';
 import { GetCourseOutcomesUc } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUc } from './stream/uc/get-course-usage.uc';
@@ -65,7 +64,6 @@ import { ListStreamGroupExclusionsUc } from './stream/uc/list-stream-group-exclu
 import { ListStreamGroupRecipientsUc } from './stream/uc/list-stream-group-recipients.uc';
 import { ListStreamLearnersUc } from './stream/uc/list-stream-learners.uc';
 import { ListStreamMentorsUc } from './stream/uc/list-stream-mentors.uc';
-import { ListStreamRecordsUc } from './stream/uc/list-stream-records.uc';
 import { ListStreamTopicPlacesUc } from './stream/uc/list-stream-topic-places.uc';
 import { ListStreamsUc } from './stream/uc/list-streams.uc';
 import { ListTopicWarningRecipientsUc } from './stream/uc/list-topic-warning-recipients.uc';
@@ -90,7 +88,6 @@ import { DismissAlumniUc } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUc } from './student/uc/drop-student.uc';
 import { EndSessionUc } from './student/uc/end-session.uc';
 import { EnrollStudentUc } from './student/uc/enroll-student.uc';
-import { EraseStudentReportUc } from './student/uc/erase-student-report.uc';
 import { GetStudentUc } from './student/uc/get-student.uc';
 import { GetStudentHistoryUc } from './student/uc/get-student-history.uc';
 import { GetStudentIdleUc } from './student/uc/get-student-idle.uc';
@@ -105,7 +102,6 @@ import { ListCaseWaitersUc } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
-import { ListStudentReportsUc } from './student/uc/list-student-reports.uc';
 import { ListStudyEndingsUc } from './student/uc/list-study-endings.uc';
 import { ListTopicChoiceExclusionsUc } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
@@ -262,10 +258,6 @@ export const streamMap = {
     listOutsiderExclusions: ListOutsiderExclusionsUc,
     listSchoolOrganizers: ListSchoolOrganizersUc,
     getNextStreamNumber: GetNextStreamNumberUc,
-    listStreamRecords: ListStreamRecordsUc,
-    eraseStreamRecord: EraseStreamRecordUc,
-    listStudentReports: ListStudentReportsUc,
-    eraseStudentReport: EraseStudentReportUc,
   },
   reactions: {
     createStreamTopic: CreateStreamTopicEr,

@@ -35,25 +35,25 @@ new RepoContract<StudentReportAr, StudentReportState, StudentReportRepo>({
   restore: StudentReportAr.restore,
 }).describe();
 
-test('выборки: ждущие polis и записи одного дня', async () => {
+test('файл v0.39.0 читается: ждущие polis и записи одного дня', async () => {
   using tmp = TempDir.create('student-report-repo-');
-  const repo = new StudentReportJsonRepo(join(tmp.path, 'reports.json'));
-  const [pending, sent, erasing] = [
-    begun(testUuid('pending')),
-    begun(testUuid('sent')),
-    begun(testUuid('erasing'), '2026-12-28'),
+  const path = join(tmp.path, 'reports.json');
+  const row = (name: string, report: object, day = DAY) => ({
+    ...begun(testUuid(name), day).snapshot(),
+    report,
+  });
+  const askedBy = testUuid('user');
+  const [pending, sent, erasing, erased] = [
+    row('pending', { status: 'pending' }),
+    row('sent', { status: 'sent' }),
+    row('erasing', { status: 'erasing', askedBy }, '2026-12-28'),
+    row('erased', { status: 'erased', askedBy }),
   ];
-  expectOk(sent.settleReport('sent', T0));
-  expectOk(erasing.askErase(testUuid('user'), T0));
-  for (const ar of [pending, sent, erasing]) await repo.save(ar);
+  await Bun.write(path, JSON.stringify([pending, sent, erasing, erased]));
+  const repo = new StudentReportJsonRepo(path);
 
-  const ids = (list: StudentReportAr[]) => list.map((it) => it.uuid);
-  expect(ids(await repo.findAwaitingPolis())).toStrictEqual([
-    pending.uuid,
-    erasing.uuid,
-  ]);
-  expect(ids(await repo.findByDay(DAY))).toStrictEqual([
-    pending.uuid,
-    sent.uuid,
-  ]);
+  const rows = (list: StudentReportAr[]) =>
+    list.map((it) => it.snapshot() as unknown);
+  expect(rows(await repo.findAwaitingPolis())).toEqual([pending, erasing]);
+  expect(rows(await repo.findByDay(DAY))).toEqual([pending, sent, erased]);
 });

@@ -3,8 +3,8 @@ import * as v from 'valibot';
 
 /**
  * Запись школы о дне в polis: `pending` — начата и не подтверждена, `sent` —
- * лежит, `skipped` — polis не примет, `erasing` — просят стереть, `erased` —
- * стёрта. Слов здесь нет: их считают заново.
+ * лежит, `skipped` — polis не примет, `erasing` — просьба стереть, оставленная
+ * `v0.39.0` (D-DEBT-61), `erased` — стёрта. Слов здесь нет: их считают заново.
  */
 export const DAY_REPORT_STATUSES = [
   'pending',

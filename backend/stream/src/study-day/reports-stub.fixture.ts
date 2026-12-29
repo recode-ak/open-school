@@ -1,7 +1,5 @@
 import {
   EraseReportUcDef,
-  ListPersonReportsUcDef,
-  ListReportsUcDef,
   RecordAppReportUcDef,
   ReportErrors,
   ReportsModuleDef,
@@ -21,21 +19,6 @@ type StubReport = {
   };
   erased: boolean;
 };
-
-/** Запись так, как её отдают чтения отчётности. */
-const entryOf = ({ input, erased }: StubReport) => ({
-  kind: 'report',
-  id: input.reportId,
-  day: input.day,
-  at: 0,
-  app: 'open-school',
-  polis: { polisId: input.polisId, name: 'Поток' },
-  ...(input.goalId && {
-    goal: { projectId: input.goalId, name: 'Учебный проект' },
-  }),
-  ...(input.personId && { person: { personId: input.personId } }),
-  ...(erased ? { erasedAt: 1 } : { words: { text: input.text, at: 0 } }),
-});
 
 /**
  * «Отчётность» polis для тестов операций школы: ведёт себя как сервис — повтор
@@ -68,26 +51,6 @@ export class ReportsStub {
       if (!known) return ReportErrors.NOT_FOUND.err({ reportId });
       known.erased = true;
       return ok({});
-    })
-    .answer(ListReportsUcDef, ({ polisId }) => {
-      const refused = this.refused('listReports');
-      if (refused) return refused;
-      const reports = [...this.reports.values()];
-      return ok({
-        entries: reports
-          .filter(({ input }) => input.polisId === polisId)
-          .map(entryOf),
-      });
-    })
-    .answer(ListPersonReportsUcDef, ({ personId }) => {
-      const refused = this.refused('listPersonReports');
-      if (refused) return refused;
-      const reports = [...this.reports.values()];
-      return ok({
-        entries: reports
-          .filter(({ input }) => input.personId === personId)
-          .map(entryOf),
-      });
     });
 
   /** Запись, которая уже лежит в polis до прогона. */
