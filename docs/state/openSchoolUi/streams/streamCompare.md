@@ -13,7 +13,7 @@
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Прогресс студентов потока](../../open-school/stream/getStreamProgress.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Студенты потока](viewStreamStudents.md)
 - ← Ведёт на экран: [📋 Сравнить всех](studentCard.md#compare)
-- ← Ведёт на экран: [Итог дня потока](streamDaySummary.md)
+- ← Ведёт на экран: [Итог дня потока](streamDaySummary.md), [Итог недели потока](streamWeekSummary.md)
 
 ## Состав
 
