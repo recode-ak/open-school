@@ -13,7 +13,6 @@ import type { SchoolWorld } from '../helpers/open-school-world.types';
 import { openTaskKinds } from '../helpers/open-task-kinds';
 import {
   completeStudent,
-  forgetAndreyWindow,
   letReviewsExpire,
   startSession,
 } from '../helpers/student-fate';
@@ -83,7 +82,6 @@ const finishProgram = async (world: SchoolWorld) => {
 
 /** Последнему — итог, время отзывов вышло: поток 2 можно завершить. */
 const setLastOutcome = async (world: SchoolWorld) => {
-  await forgetAndreyWindow(world.core.app);
   await completeStudent(world.core.app, {
     callerTelegramId: MENTOR_TG,
     streamId: STREAM,

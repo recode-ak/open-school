@@ -12,7 +12,7 @@ import type {
 // группа студентов — `student-group-guard.test.ts`; ветки — тесты классов.
 
 /** Студент потока 2, о котором ментор пишет отзыв: в копии его нет. */
-const MISSING = 'andrey';
+const MISSING = 'oleg';
 const UNKNOWN_PERSON =
   'Сейчас не могу тебя узнать: часть школы не отвечает. Попробуй через пару минут.';
 const UNAVAILABLE = 'Сервис недоступен';
@@ -72,14 +72,16 @@ describe('E2E: сервис людей молчит', () => {
     await mentor.press('🛠️ Менторинг');
     await mentor.press('✍️ Написать отзывы');
 
-    expect(mentor.last().text).toContain('Иван — учёба закончилась');
+    expect(mentor.last().text).toContain(
+      'Учёба подопечного закончилась',
+    );
     expect(mentor.last().text).not.toContain(UNAVAILABLE);
 
     await mentor.press('✅ 1. Отзыв: студент');
 
     expect(mentor.last().text).toContain('JS Core — Поток 2');
     expect(mentor.last().text).not.toContain(UNAVAILABLE);
-    expect(mentor.last().text).not.toContain('Андрей');
+    expect(mentor.last().text).not.toContain('Олег');
   });
 
   test('имя и часовой пояс — «Сервис недоступен», в профиле прежнее имя', async () => {

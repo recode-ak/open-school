@@ -13,9 +13,9 @@ import type {
 // ответ экрана на отказ — `review-input.scode.test.ts`.
 
 const HUB_CARD = '1. Поток «JS Core — Поток 2»';
-/** Отзыв ментору в мире написан, Олегу — последний ненаписанный. */
+/** Отзыв ментору в мире написан, Андрею — последний ненаписанный. */
 const TO_MENTOR = '✅ Ментор — Алексей';
-const TO_OLEG = 'Одногруппник — Олег';
+const TO_ANDREY = 'Одногруппник — Андрей';
 const TEXT = 'Объяснял терпеливо и по делу, помогал разбирать ошибки.';
 
 /** Отзывы школы — байт в байт. */
@@ -24,17 +24,17 @@ const written = (world: SchoolWorld) =>
 
 describe('E2E: отзыв, polis замолчал', () => {
   let world: SchoolWorld;
-  let andrey: SchoolPerson;
+  let oleg: SchoolPerson;
 
   beforeEach(async () => {
     world = await OpenSchoolWorld.create('review-polis-silent-e2e', {
       silentPolis: 'after-restart',
     });
-    andrey = world.person('andrey');
-    await andrey.say('/start');
-    await andrey.press('🎓 Моя учёба');
-    await andrey.press('✍️ Написать отзывы');
-    await andrey.press(HUB_CARD);
+    oleg = world.person('oleg');
+    await oleg.say('/start');
+    await oleg.press('🎓 Моя учёба');
+    await oleg.press('✍️ Написать отзывы');
+    await oleg.press(HUB_CARD);
   });
 
   afterEach(async () => {
@@ -42,25 +42,25 @@ describe('E2E: отзыв, polis замолчал', () => {
   });
 
   test('новый отзыв — не записан, бот велит сохранить текст', async () => {
-    await andrey.press(TO_OLEG);
+    await oleg.press(TO_ANDREY);
     const before = await written(world);
     await world.restart();
 
-    await andrey.say(TEXT);
+    await oleg.say(TEXT);
 
-    const answer = andrey.last().text;
+    const answer = oleg.last().text;
     expect(answer).toContain(ReviewInputScreenDef.notes.notSent.label);
     expect(answer).toContain(`поток ${NOT_RECEIVED}`);
     expect(await written(world)).toEqual(before);
   });
 
   test('правка написанного — записана', async () => {
-    await andrey.press(TO_MENTOR);
+    await oleg.press(TO_MENTOR);
     await world.restart();
 
-    await andrey.say(TEXT);
+    await oleg.say(TEXT);
 
     expect(await written(world)).toContain(TEXT);
-    expect(andrey.last().text).toContain('✏️ Отзыв обновлён');
+    expect(oleg.last().text).toContain('✏️ Отзыв обновлён');
   });
 });

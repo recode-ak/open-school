@@ -89,20 +89,6 @@ export async function dropStudent(
   );
 }
 
-/** Окно «завершил» Андрея из мира `core-education` (`camp-live-passed`). */
-const ANDREY_WINDOW = 'c1a11111-1111-4111-8111-111111111111';
-
-/**
- * Мир даёт Андрею, который ещё учится, окно «завершил»: окно той же судьбы
- * второй раз не открывается. Чтобы итог открыл окно и задачи, окно мира
- * убирается из временной копии стенда.
- */
-export async function forgetAndreyWindow(app: TestApp): Promise<void> {
-  const file = new JsonFile(app.fixtures.peerReview.campaigns);
-  const rows = (await file.read()) as { uuid: string }[];
-  await file.write(rows.filter((row) => row.uuid !== ANDREY_WINDOW));
-}
-
 /**
  * Отзывы написать не успели: окно закрылось, сверки сняли их задачи и открыли
  * ментору «поток можно завершить», если держать его больше нечему.
