@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_SCHOOL, U7_SCHOOL_STATIC } from '@o-scl/assembly';
+import { Interruption } from '../../../../scripts/full-world/interruption';
 import {
   MAIN_PATH_WORLD,
   STREAM,
@@ -42,6 +43,7 @@ const stage = await Stage.open({
   },
   root,
   say,
+  signal: Interruption.listen(),
 });
 const { world, walk } = stage;
 const marks = () => {

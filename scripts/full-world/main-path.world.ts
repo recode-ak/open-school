@@ -2,6 +2,8 @@ import { U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import type { WorldDefinition } from '../../runners/bot/tests/worlds';
 
 export const STUDENT_ID = 'a1000000-0000-4000-8000-000000000002';
+/** Приходит, когда путь выпуска уже пройден: на нём проверяют перебои. */
+export const NEWCOMER_ID = 'a1000000-0000-4000-8000-000000000003';
 export const STREAM = {
   uuid: 'a1000000-0000-4000-8000-000000000010',
   title: 'Проба — поток',
@@ -35,6 +37,7 @@ export const MAIN_PATH_WORLD: WorldDefinition = {
       moderator: true,
     },
     { key: 'anna', uuid: STUDENT_ID, name: 'Аня', telegramId: 2002 },
+    { key: 'boris', uuid: NEWCOMER_ID, name: 'Борис', telegramId: 2003 },
   ],
   courses: [
     {

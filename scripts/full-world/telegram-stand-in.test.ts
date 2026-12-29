@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { useTempDir } from 'dmg-core/testing';
 import { MemoryBotApi, TestUpdates } from 'dmg-ui/tg-bot/testing';
+import { Outbound } from './outbound';
 import { TelegramStandIn } from './telegram-stand-in';
 
 const tmp = useTempDir('telegram-stand-in-');
 let telegram: TelegramStandIn | undefined;
-afterEach(() => telegram?.stop());
+const outbound = new Outbound();
+afterEach(() => {
+  telegram?.stop();
+  outbound.stop();
+});
 
 /** Код в отдельном процессе: доверие к сертификату берётся из его окружения. */
 const inProcess = async (env: Record<string, string>, code: string) => {
@@ -19,25 +24,22 @@ const inProcess = async (env: Record<string, string>, code: string) => {
 };
 
 describe('TelegramStandIn', () => {
-  test('бот попадает к заменителю, прочие адреса закрыты и записаны', async () => {
+  test('бот попадает к заменителю, и это не выход в сеть', async () => {
     telegram = TelegramStandIn.start(tmp().path);
     const api = new MemoryBotApi();
     telegram.serve((method, params) => TelegramStandIn.of(api)(method, params));
     const said = await inProcess(
-      telegram.env,
+      { ...outbound.env('bot', telegram.route), ...telegram.env },
       `const res = await fetch('https://api.telegram.org/bot1:t/sendMessage', {
          method: 'POST',
          headers: { 'content-encoding': 'gzip' },
          body: Bun.gzipSync(JSON.stringify({ chat_id: 5, text: 'раз' })),
        });
-       console.log((await res.json()).ok);
-       await fetch('https://example.com/').then(
-         (it) => console.log(it.status), () => console.log('закрыто'));`,
+       console.log((await res.json()).ok);`,
     );
-    expect(said.split('\n')[0]).toBe('true');
-    expect(said).not.toContain('200');
+    expect(said).toBe('true');
     expect(api.chat(5)[0]?.text).toBe('раз');
-    expect(telegram.strangers).toEqual(['example.com:443']);
+    expect(outbound.attempts.size).toBe(0);
   });
 
   test('апдейт отдан — ждёт подтверждения следующим запросом', async () => {

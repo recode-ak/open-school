@@ -4,6 +4,9 @@ import type { SourceSpec } from './full-world.types';
 
 const VERSION = /^v?(\d+\.\d+\.\d+(?:-[\w.]+)?)$/;
 
+/** Код `git ls-remote --exit-code`, когда такого тега нет. */
+const NO_TAG = 2;
+
 /** Что можно знать git и bun: ни токенов, ни адресов из `.env`. */
 const KNOWN = ['HOME', 'PATH', 'USER', 'LANG', 'SSH_AUTH_SOCK'] as const;
 
@@ -16,6 +19,7 @@ export class ServiceSource {
   constructor(
     private readonly cache: string,
     private readonly say: (text: string) => void,
+    private readonly signal?: AbortSignal,
   ) {}
 
   /** Откуда взять пакет `name`; `version` — вместо каталожной. */
@@ -44,6 +48,7 @@ export class ServiceSource {
     const part = `${ready}.part-${process.pid}`;
     mkdirSync(this.cache, { recursive: true });
     try {
+      await this.mustHave({ name, address, tag });
       const clone = ['git', 'clone', '--quiet', '--depth', '2'];
       await this.run([...clone, '--branch', tag, address, part], this.cache);
       await this.run(['git', 'checkout', '--quiet', `${tag}^2`], part);
@@ -58,7 +63,25 @@ export class ServiceSource {
     return ready;
   }
 
+  /** Версии нет — отказ своими словами, а не выводом git. */
+  private async mustHave({ name, address, tag }: SourceSpec): Promise<void> {
+    const ask = ['git', 'ls-remote', '--exit-code', '--tags', address];
+    const { code, stderr } = await this.spawn([...ask, tag], this.cache);
+    if (code === NO_TAG) {
+      throw new Error(`Мир: у ${name} нет версии ${tag.slice(1)}`);
+    }
+    if (code !== 0) throw new Error(`Мир: ${name} не достать\n${stderr}`);
+  }
+
   private async run(command: string[], cwd: string): Promise<void> {
+    const { code, stderr } = await this.spawn(command, cwd);
+    if (code !== 0) {
+      throw new Error(`Мир: «${command.join(' ')}» не вышло\n${stderr}`);
+    }
+  }
+
+  private async spawn(command: string[], cwd: string) {
+    this.signal?.throwIfAborted();
     const env: Record<string, string> = {};
     for (const name of KNOWN) {
       const value = process.env[name];
@@ -70,10 +93,11 @@ export class ServiceSource {
       stdin: 'ignore',
       stdout: 'ignore',
       stderr: 'pipe',
+      signal: this.signal,
     });
     const stderr = await new Response(proc.stderr).text();
-    if ((await proc.exited) !== 0) {
-      throw new Error(`Мир: «${command.join(' ')}» не вышло\n${stderr}`);
-    }
+    const code = await proc.exited;
+    this.signal?.throwIfAborted();
+    return { code, stderr };
   }
 }

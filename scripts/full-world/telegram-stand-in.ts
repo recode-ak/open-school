@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { MemoryBotApi } from 'dmg-ui/tg-bot/testing';
 import type { BotApiSide } from './full-world.types';
+import type { Route } from './outbound';
 
 const HOST = 'api.telegram.org';
 const ME = {
@@ -19,16 +20,12 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
 const POLLS = 40;
 const POLL_MS = 25;
 
-type Tunnel = { up?: Bun.Socket<undefined> };
-
 /**
  * `api.telegram.org` на `127.0.0.1`. В коде бота шва нет: он ходит через прокси
- * из `HTTPS_PROXY` и верит сертификату из `NODE_EXTRA_CA_CERTS`. Прокси пускает
- * только на этот адрес, остальные отклоняет и помнит.
+ * мира (`Outbound`), который ведёт этот адрес сюда, и верит сертификату из
+ * `NODE_EXTRA_CA_CERTS`.
  */
 export class TelegramStandIn {
-  /** Куда бот просился, кроме Telegram. */
-  readonly strangers: string[] = [];
   private queue: { update_id: number }[] = [];
   private lastUpdate = 0;
   private open = 0;
@@ -37,7 +34,6 @@ export class TelegramStandIn {
   private constructor(
     private readonly cert: string,
     private readonly server: Bun.Server<undefined>,
-    private readonly proxy: Bun.TCPSocketListener<Tunnel>,
   ) {}
 
   /** Нет `openssl` — отказ до подъёма процессов. */
@@ -68,18 +64,7 @@ export class TelegramStandIn {
       tls: { key: Bun.file(key), cert: Bun.file(cert) },
       fetch: (req) => self.answer(req),
     });
-    const proxy = Bun.listen<Tunnel>({
-      hostname: '127.0.0.1',
-      port: 0,
-      socket: {
-        open: (socket) => {
-          socket.data = {};
-        },
-        data: (socket, bytes) => self.tunnel(socket, bytes),
-        close: (socket) => void socket.data.up?.end(),
-      },
-    });
-    self = new TelegramStandIn(cert, server, proxy);
+    self = new TelegramStandIn(cert, server);
     return self;
   }
 
@@ -97,10 +82,12 @@ export class TelegramStandIn {
 
   /** Окружение процессу бота. */
   get env(): Record<string, string> {
-    return {
-      HTTPS_PROXY: `http://127.0.0.1:${this.proxy.port}`,
-      NODE_EXTRA_CA_CERTS: this.cert,
-    };
+    return { NODE_EXTRA_CA_CERTS: this.cert };
+  }
+
+  /** Куда прокси мира ведёт бота вместо Telegram. */
+  get route(): Route {
+    return { address: `${HOST}:443`, port: this.server.port ?? 0 };
   }
 
   /** Кто отвечает на вызовы бота. */
@@ -122,7 +109,6 @@ export class TelegramStandIn {
   }
 
   stop(): void {
-    this.proxy.stop(true);
     void this.server.stop(true);
   }
 
@@ -137,28 +123,6 @@ export class TelegramStandIn {
     } finally {
       this.open -= 1;
     }
-  }
-
-  private async tunnel(
-    socket: Bun.Socket<Tunnel>,
-    bytes: Buffer,
-  ): Promise<void> {
-    const { up } = socket.data;
-    if (up) return void up.write(bytes);
-    const [line = ''] = bytes.toString().split('\r\n');
-    if (!line.startsWith(`CONNECT ${HOST}:443`)) {
-      this.strangers.push(line.split(' ')[1] ?? line);
-      return void socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-    }
-    socket.data.up = await Bun.connect({
-      hostname: '127.0.0.1',
-      port: this.server.port ?? 0,
-      socket: {
-        data: (_, answer) => void socket.write(answer),
-        close: () => void socket.end(),
-      },
-    });
-    socket.write('HTTP/1.1 200 OK\r\n\r\n');
   }
 
   private async answer(req: Request): Promise<Response> {

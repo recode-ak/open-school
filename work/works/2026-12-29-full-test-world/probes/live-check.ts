@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_SCHOOL } from '@o-scl/assembly';
 import { MemoryBotApi } from 'dmg-ui/tg-bot/testing';
+import { Interruption } from '../../../../scripts/full-world/interruption';
 import {
   LIVE_STAFF,
   LIVE_WORLD,
@@ -25,6 +26,7 @@ await new LiveWorld(
     bot: {
       mode: 'development',
       isOnline: false,
+      route: telegram.route,
       env: {
         BOT_TOKEN: '1:probe',
         COMMUNITY_GROUP_URL: 'https://t.me/test',
@@ -41,6 +43,7 @@ await new LiveWorld(
     },
     root: mkdtempSync(join(tmpdir(), 'open-school-world-')),
     say: (text) => console.log(text),
+    signal: Interruption.listen(),
   },
   join(CACHE, 'live.json'),
 ).hold();

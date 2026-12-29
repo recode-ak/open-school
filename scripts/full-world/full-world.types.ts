@@ -1,4 +1,6 @@
 import type { WorldDefinition } from '../../runners/bot/tests/worlds';
+import type { Route } from './outbound';
+import type { PolisGate } from './polis-gate';
 
 /** Исходник сервиса на версии: откуда взять. */
 export type SourceSpec = {
@@ -24,6 +26,8 @@ export type WorldBot = {
   readonly env: Readonly<Record<string, string>>;
   /** Пустить в сеть: только боту живого мира, он ходит в настоящий Telegram. */
   readonly isOnline: boolean;
+  /** Куда вести его вместо Telegram, когда в сеть он не ходит. */
+  readonly route?: Route;
 };
 
 export type FullWorldSpec = {
@@ -36,6 +40,10 @@ export type FullWorldSpec = {
   readonly root: string;
   /** Школьный день и время, с которых мир начинается; нет — сейчас. */
   readonly start?: { readonly days: number; readonly time: string };
+  /** Дверь, через которую бот ходит в polis; нет — прямо. */
+  readonly gate?: PolisGate;
+  /** Просьба остановиться: процессы гаснут, новые не поднимаются. */
+  readonly signal: AbortSignal;
   readonly say: (text: string) => void;
 };
 

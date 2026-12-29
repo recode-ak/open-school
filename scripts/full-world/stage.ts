@@ -4,6 +4,7 @@ import { DevChat } from './dev-chat';
 import { FullWorld } from './full-world';
 import type { FullWorldSpec } from './full-world.types';
 import { FullWorldNode } from './full-world-node';
+import { PolisGate } from './polis-gate';
 import { TelegramStandIn } from './telegram-stand-in';
 import { WorldWalk } from './world-walk';
 
@@ -18,6 +19,7 @@ const CATCH_UP_MS = 6000;
 export class Stage {
   private constructor(
     readonly world: FullWorld,
+    readonly gate: PolisGate,
     readonly telegram: TelegramStandIn,
     readonly chats: TelegramWorld<unknown, Person>,
     readonly walk: WorldWalk,
@@ -30,6 +32,8 @@ export class Stage {
   static async open(spec: FullWorldSpec): Promise<Stage> {
     const telegram = TelegramStandIn.start(spec.root);
     const isDev = spec.bot.mode === 'development';
+    const gate = new PolisGate();
+    const { route } = telegram;
     const env = {
       ...spec.bot.env,
       ...telegram.env,
@@ -37,11 +41,15 @@ export class Stage {
     };
     let world: FullWorld | undefined;
     try {
-      world = await FullWorld.up({ ...spec, bot: { ...spec.bot, env } });
-      return await Stage.over(world, telegram, spec);
+      world = await FullWorld.up({
+        ...spec,
+        gate,
+        bot: { ...spec.bot, env, route },
+      });
+      return await Stage.over(world, gate, telegram, spec);
     } catch (error) {
-      world?.writeLogs();
       await world?.down();
+      gate.stop();
       telegram.stop();
       throw error;
     }
@@ -55,6 +63,7 @@ export class Stage {
     } finally {
       // Бота гасит узел чатов: его код — у процесса
       codes = await this.world.down();
+      this.gate.stop();
       this.telegram.stop();
     }
     return { bot: await bot.exited, ...codes };
@@ -62,6 +71,7 @@ export class Stage {
 
   private static async over(
     world: FullWorld,
+    gate: PolisGate,
     telegram: TelegramStandIn,
     { world: definition, bot, say }: FullWorldSpec,
   ): Promise<Stage> {
@@ -113,7 +123,7 @@ export class Stage {
       },
       say,
     );
-    return new Stage(world, telegram, chats, walk);
+    return new Stage(world, gate, telegram, chats, walk);
   }
 
   private static persons(world: WorldDefinition): Record<string, Person> {

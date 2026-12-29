@@ -1,9 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import type { FullWorldSpec, WorldService } from './full-world.types';
 import { LiveServices } from './live-services';
+import { Outbound, type Route } from './outbound';
 import { PolisEyes } from './polis-eyes';
+import { TroubleLog } from './trouble-log';
 import { WorldClock } from './world-clock';
 import { WorldProcess } from './world-process';
 import { WorldSeed } from './world-seed';
@@ -12,11 +14,20 @@ const REPO = join(import.meta.dir, '../..');
 const DMG = join(REPO, 'node_modules/dmg-core/src/cli/main.ts');
 const BOT = join(REPO, 'runners/bot/src/main.ts');
 
+/** Столько после подъёма сервиса соседи ещё дописывают о перебое. */
+const RECOVERY_MS = 15_000;
+
 /** Как запустить сервис и по какой строке он поднят; адрес — в ней. */
 type ServiceSpec = {
   readonly command: readonly string[];
   readonly env: Readonly<Record<string, string>>;
   readonly up: RegExp;
+};
+
+type SpawnOptions = {
+  readonly isShifted: boolean;
+  readonly isOnline: boolean;
+  readonly route?: Route;
 };
 
 /**
@@ -27,12 +38,20 @@ type ServiceSpec = {
 export class FullWorld {
   readonly clock: WorldClock;
   private readonly live = new LiveServices<WorldProcess>(
-    (name, process, code) =>
-      this.spec.say(`${name} вышел сам, код ${code}\n${process.tail()}`),
+    (name, process, code) => this.tellDeath(name, process, code),
   );
+  /** Все поднятые за жизнь мира: их журналы и остановка. */
+  private readonly spawned: WorldProcess[] = [];
+  private readonly network = new Outbound();
+  private readonly log = new TroubleLog();
+  /** Перебои: сервис → когда поднялся; лежит — `undefined`. */
+  private readonly outages = new Map<WorldService, number | undefined>();
+  /** Сервисы, которые вышли сами: «кто, код». */
+  readonly deaths: string[] = [];
   private readonly urls = new Map<WorldService, string>();
   private eyes: PolisEyes | undefined;
   private node: WorldProcess | undefined;
+  private closing: Promise<Record<string, number>> | undefined;
 
   private constructor(private readonly spec: FullWorldSpec) {
     // Dev-режим хранит сдвиг `/clock` в `world.json`: его и слушают сервисы
@@ -45,6 +64,7 @@ export class FullWorld {
   /** Поднимает сервисы с посевом; сбой — гасит поднятое. */
   static async up(spec: FullWorldSpec): Promise<FullWorld> {
     const world = new FullWorld(spec);
+    spec.signal.addEventListener('abort', () => void world.down());
     try {
       await world.start();
       return world;
@@ -65,7 +85,7 @@ export class FullWorld {
   }
 
   async startBot(): Promise<void> {
-    const { bot, staff } = this.spec;
+    const { bot, staff, gate } = this.spec;
     this.node = this.spawn(
       'bot',
       [BOT],
@@ -73,7 +93,7 @@ export class FullWorld {
         NODE_ENV: bot.mode,
         DB_DIR: this.dir('bot'),
         USERS_URL: this.url('users'),
-        POLIS_URL: this.url('polis'),
+        POLIS_URL: gate?.url ?? this.url('polis'),
         FEED_URL: this.url('bus'),
         // В production списки школы — из кода бота
         ...(this.isDev && {
@@ -82,7 +102,7 @@ export class FullWorld {
         }),
         ...bot.env,
       },
-      { isShifted: !this.isDev, isOnline: bot.isOnline },
+      { isShifted: !this.isDev, isOnline: bot.isOnline, route: bot.route },
     );
     await this.node.said(/Бот запущен в режиме polling/, 40_000);
   }
@@ -99,24 +119,37 @@ export class FullWorld {
       await this.stopService(name);
       this.spec.say(`${name}: остановлен`);
       await Bun.sleep(pauseMs);
-      await this.startService(name, new URL(this.url(name)).port);
-      this.spec.say(`${name}: снова поднят`);
+      await this.resumeService(name);
     });
   }
 
   async stopService(name: WorldService): Promise<void> {
+    this.outages.set(name, undefined);
     await this.live.stop(name);
   }
 
-  /** Гасит всё: бота первым, чтобы он не писал в закрытые сервисы. */
-  async down(): Promise<Record<string, number>> {
-    const codes: Record<string, number> = {};
-    if (this.node !== undefined) codes.bot = await this.stopBot();
-    for (const name of ['polis', 'users', 'bus'] as const) {
-      const code = await this.live.stop(name);
-      if (code !== undefined) codes[name] = code;
-    }
-    return codes;
+  /** Сервис упал: SIGKILL, без прощания. */
+  async crashService(name: WorldService): Promise<void> {
+    this.outages.set(name, undefined);
+    await this.live.stop(name, 'SIGKILL');
+    this.spec.say(`${name}: упал`);
+  }
+
+  /** Поднимает остановленный на том же порту и данных. */
+  async resumeService(name: WorldService): Promise<void> {
+    await this.startService(name, new URL(this.url(name)).port);
+    this.outages.set(name, performance.now());
+    this.spec.say(`${name}: снова поднят`);
+  }
+
+  /**
+   * Гасит всё, бота первым, чтобы он не писал в закрытые сервисы; журналы — в
+   * каталог мира. Зовут и по Ctrl+C, пока мир ещё поднимается: гаснет один раз,
+   * а новых процессов уже не будет.
+   */
+  down(): Promise<Record<string, number>> {
+    this.closing ??= this.close();
+    return this.closing;
   }
 
   /** Процессы мира, живые сейчас. */
@@ -124,11 +157,64 @@ export class FullWorld {
     return [...this.live.all(), ...(this.node ? [this.node] : [])];
   }
 
-  /** Сохраняет логи живых процессов в каталог мира — разбирать упавший прогон. */
-  writeLogs(): void {
-    for (const it of this.processes()) {
-      writeFileSync(join(this.spec.root, `${it.name}.log`), it.text());
+  /** Предупреждения журналов: привычные миру и новые. */
+  troubles(): { known: readonly string[]; fresh: readonly string[] } {
+    return { known: this.log.known(), fresh: this.log.fresh };
+  }
+
+  /** Кто и куда просился в сеть; хода туда не было. */
+  outbound(): readonly string[] {
+    return [...this.network.attempts];
+  }
+
+  /** Записи школы о потоках и студентах, дословно: сравнить до и после. */
+  schoolRecords(): string {
+    const dir = join(this.dir('bot'), 'streams');
+    const names = readdirSync(dir).filter((it) => it.endsWith('.json'));
+    return names
+      .sort()
+      .map((it) => `${it}\n${readFileSync(join(dir, it), 'utf8')}`)
+      .join('\n');
+  }
+
+  private async close(): Promise<Record<string, number>> {
+    const codes: Record<string, number> = {};
+    if (this.node !== undefined) codes.bot = await this.stopBot();
+    for (const name of ['polis', 'users', 'bus'] as const) {
+      const code = await this.live.stop(name);
+      if (code !== undefined) codes[name] = code;
     }
+    // Прерванный подъём: команда посева ещё могла идти
+    await Promise.all(
+      this.spawned.filter((it) => it.isRunning).map((it) => it.stop()),
+    );
+    this.network.stop();
+    this.writeLogs();
+    return codes;
+  }
+
+  /** Журнал процесса, запуски подряд: разбирать упавший прогон. */
+  private writeLogs(): void {
+    const texts = new Map<string, string[]>();
+    for (const it of this.spawned) {
+      texts.set(it.name, [...(texts.get(it.name) ?? []), it.text()]);
+    }
+    for (const [name, runs] of texts) {
+      const text = runs.join('\n── следующий запуск ──\n');
+      writeFileSync(join(this.spec.root, `${name}.log`), text);
+    }
+  }
+
+  private tellDeath(name: string, process: WorldProcess, code: number): void {
+    this.deaths.push(`${name}, код ${code}`);
+    this.spec.say(`${name} вышел сам, код ${code}\n${process.tail()}`);
+  }
+
+  /** Кто лежит или поднялся только что: о них в журналах ждут жалоб. */
+  private outagesNow(): WorldService[] {
+    return [...this.outages].flatMap(([name, at]) =>
+      at === undefined || performance.now() - at < RECOVERY_MS ? [name] : [],
+    );
   }
 
   private async start(): Promise<void> {
@@ -179,6 +265,7 @@ export class FullWorld {
     this.live.put(name, process);
     const [, url = ''] = await process.said(up);
     this.urls.set(name, url);
+    if (name === 'polis') this.spec.gate?.lead(url);
   }
 
   private serviceSpec(name: WorldService, port: string): ServiceSpec {
@@ -235,16 +322,27 @@ export class FullWorld {
     name: string,
     command: readonly string[],
     env: Readonly<Record<string, string>>,
-    { isShifted, isOnline } = { isShifted: true, isOnline: false },
+    { isShifted, isOnline, route }: SpawnOptions = {
+      isShifted: true,
+      isOnline: false,
+    },
   ): WorldProcess {
     const { clock } = this;
-    return new WorldProcess({
+    this.spec.signal.throwIfAborted();
+    if (this.closing !== undefined) throw new Error('Мир уже погашен');
+    const process = new WorldProcess({
       name,
       command: isShifted ? [...clock.preload, ...command] : command,
-      env: isShifted ? { ...clock.env, ...env } : env,
+      env: {
+        ...(isOnline ? {} : this.network.env(name, route)),
+        ...(isShifted ? clock.env : {}),
+        ...env,
+      },
       cwd: this.dir(`${name}-cwd`),
-      isOnline,
+      onLine: (line) => this.log.note(name, line, this.outagesNow()),
     });
+    this.spawned.push(process);
+    return process;
   }
 
   private url(name: WorldService): string {

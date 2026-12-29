@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -6,14 +6,19 @@ import { TEST_SCHOOL, U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import { LocalZone } from '@o-scl/kernel';
 import type { ChatCase } from 'dmg-ui/tg-bot/testing';
 import pkg from '../../package.json';
+import { BusOutagePath } from './bus-outage-path';
 import type { FullWorldSpec, WorldService } from './full-world.types';
+import { Interruption } from './interruption';
 import { LIVE_STAFF, LIVE_WORLD } from './live.world';
 import { LiveControl } from './live-control';
 import { LiveWorld } from './live-world';
 import { MainPath } from './main-path';
 import { MAIN_PATH_WORLD } from './main-path.world';
+import { PathSteps } from './path-steps';
+import { PolisOutagePath } from './polis-outage-path';
 import { ServiceSource } from './service-source';
-import { Stage } from './stage';
+import type { Stage } from './stage';
+import { StagedRun } from './staged-run';
 import { TestBotEnv } from './test-bot-env';
 
 const REPO = join(import.meta.dir, '../..');
@@ -32,10 +37,12 @@ const STAND_IN_ENV = {
 const LIVE = { world: LIVE_WORLD, staff: LIVE_STAFF };
 
 const USAGE = `Полный мир: бот, open-polis, open-users и шина процессами.
-  full  [--polis v0.21.0] [--users v0.3.2]   путь выпуска с заменителем Telegram
+  full  [--polis v0.21.0] [--users v0.3.2]   три пути выпуска с заменителем Telegram
+        [--break bus|polis]   сломать мир: прогон обязан сорваться
   live  [--env <файл>] [--polis …] [--users …]   тестовый бот в настоящем Telegram, до Ctrl+C
   restart <polis|users|bus> [секунд простоя]   перезапуск сервиса живого мира
-  walk  <шаг…>   живой мир с заменителем: файл кейса, ЧЧ:ММ — /clock, restart:polis[:секунд]`;
+  walk  <шаг…>   живой мир с заменителем: файл кейса, ЧЧ:ММ — /clock, restart:polis[:секунд]
+  --cache <каталог>   исходники сервисов не из .cache/full-world: проверить чистый кеш`;
 
 type Scene = Pick<FullWorldSpec, 'world' | 'staff' | 'bot' | 'start'>;
 
@@ -72,7 +79,7 @@ export class FullWorldCommand {
       return 2;
     } catch (error) {
       console.error(error instanceof Error ? error.message : error);
-      return 1;
+      return error instanceof Interruption ? 130 : 1;
     }
   }
 
@@ -85,8 +92,24 @@ export class FullWorldCommand {
         // Завтра: настоящий час прогона на путь не влияет
         start: { days: 1, time: '10:00' },
       },
-      (stage) => new MainPath(stage, this.say).run(),
+      async (stage) => {
+        await this.sabotage(stage);
+        const steps = new PathSteps(stage, this.say);
+        await new MainPath(steps).run();
+        await new PolisOutagePath(steps).run();
+        await new BusOutagePath(steps).run();
+      },
     );
+  }
+
+  /** `--break`: проверка проверки — сломанный мир обязан дать красное. */
+  private async sabotage({ world, gate }: Stage): Promise<void> {
+    const broken = this.options.get('--break');
+    if (broken === undefined) return;
+    if (broken === 'bus') await world.stopService('bus');
+    else if (broken === 'polis') gate.spoil();
+    else throw new Error('Мир: сломать можно bus или polis');
+    this.say(`сломано: ${broken}`);
   }
 
   private walk(steps: readonly string[]): Promise<number> {
@@ -126,59 +149,38 @@ export class FullWorldCommand {
   private async live(): Promise<number> {
     const file = this.options.get('--env') ?? join(REPO, '.env.development');
     const env = await new TestBotEnv(file).read();
-    const sources = await this.sources();
+    const signal = Interruption.listen();
+    const sources = await this.sources(signal);
     const bot = { mode: 'development', env, isOnline: true } as const;
     const root = this.root();
     await new LiveWorld(
-      { ...LIVE, bot, sources, root, say: this.say },
+      { ...LIVE, bot, sources, root, say: this.say, signal },
       LIVE_FILE,
     ).hold();
     return 0;
   }
 
-  /** Мир с заменителем на время `act`; упал — логи и стенограмма остаются. */
+  /** Мир с заменителем на время `act`. */
   private async staged(
     scene: Scene,
     act: (stage: Stage) => Promise<void>,
   ): Promise<number> {
-    const sources = await this.sources();
+    const signal = Interruption.listen();
+    const sources = await this.sources(signal);
     const root = this.root();
     const { say } = this;
-    let stage: Stage | undefined;
-    try {
-      stage = await Stage.open({ ...scene, sources, root, say });
-      await act(stage);
-      const { world, telegram } = stage;
-      const memory = world.processes().map((it) => `${it.name} ${it.peakMb()}`);
-      say(`память, МБ: ${memory.join(', ')}`);
-      const troubles = world.processes().flatMap((it) => it.troubles());
-      if (troubles.length > 0) {
-        say(`предупреждения в логах: ${troubles.length}`);
-        for (const line of troubles) say(`  ${line.slice(0, 300)}`);
-      }
-      say(`остановлены, коды: ${JSON.stringify(await stage.close())}`);
-      const strangers = [...new Set(telegram.strangers)];
-      if (strangers.length > 0) say(`закрытые адреса: ${strangers.join(', ')}`);
-      rmSync(root, { recursive: true });
-      return 0;
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : error);
-      if (stage !== undefined) {
-        stage.world.writeLogs();
-        await Bun.write(join(root, 'chat.md'), stage.chats.transcript());
-        await stage.close().catch(() => {});
-      }
-      console.error(`Логи, чаты и данные мира: ${root}`);
-      return 1;
-    }
+    return new StagedRun({ ...scene, sources, root, say, signal }).run(act);
   }
 
   private root(): string {
     return mkdtempSync(join(tmpdir(), 'open-school-world-'));
   }
 
-  private async sources(): Promise<FullWorldSpec['sources']> {
-    const source = new ServiceSource(CACHE, this.say);
+  private async sources(
+    signal: AbortSignal,
+  ): Promise<FullWorldSpec['sources']> {
+    const cache = resolve(this.options.get('--cache') ?? CACHE);
+    const source = new ServiceSource(cache, this.say, signal);
     const { catalog } = pkg;
     const of = (name: string, flag: string) =>
       source.dir(ServiceSource.of(catalog, name, this.options.get(flag)));

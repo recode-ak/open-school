@@ -2,6 +2,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { FullWorld } from './full-world';
 import type { FullWorldSpec } from './full-world.types';
+import { Interruption } from './interruption';
 import { LiveControl } from './live-control';
 
 /**
@@ -16,8 +17,7 @@ export class LiveWorld {
 
   /** Держит мир до остановки; в конце гасит процессы и убирает каталог. */
   async hold(): Promise<void> {
-    const { root, say } = this.spec;
-    const stopped = LiveWorld.signal();
+    const { root, say, signal } = this.spec;
     let world: FullWorld | undefined;
     let control: LiveControl | undefined;
     try {
@@ -33,21 +33,17 @@ export class LiveWorld {
       const died = bot.died().then((code) => {
         throw new Error(`Бот вышел сам, код ${code}\n${bot.tail()}`);
       });
-      await Promise.race([stopped, died]);
+      await Promise.race([Interruption.of(signal), died]);
+    } catch (error) {
+      // Остановили — это и есть конец живого мира
+      if (!(error instanceof Interruption)) throw error;
     } finally {
       control?.close();
       if (world !== undefined) {
         say(`остановлены, коды: ${JSON.stringify(await world.down())}`);
+        for (const it of world.outbound()) say(`просился в сеть: ${it}`);
       }
       rmSync(root, { recursive: true });
     }
-  }
-
-  private static signal(): Promise<void> {
-    return new Promise((resolve) => {
-      for (const it of ['SIGINT', 'SIGTERM'] as const) {
-        process.on(it, () => resolve());
-      }
-    });
   }
 }

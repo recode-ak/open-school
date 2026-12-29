@@ -4,7 +4,7 @@ import type { WorldService } from './full-world.types';
 export type ServiceProcess = {
   /** Вышел сам: код; остановлен через `stop` — молчит. */
   died(): Promise<number>;
-  stop(): Promise<number>;
+  stop(signal?: 'SIGTERM' | 'SIGKILL'): Promise<number>;
 };
 
 /** Живые сервисы мира: кто поднят и кого сейчас перезапускают. */
@@ -35,10 +35,13 @@ export class LiveServices<P extends ServiceProcess> {
   }
 
   /** Останавливает сервис: код выхода; не поднят — `undefined`. */
-  async stop(name: WorldService): Promise<number | undefined> {
+  async stop(
+    name: WorldService,
+    signal?: 'SIGTERM' | 'SIGKILL',
+  ): Promise<number | undefined> {
     const process = this.live.get(name);
     this.live.delete(name);
-    return process?.stop();
+    return process?.stop(signal);
   }
 
   /** Второй перезапуск того же сервиса внахлёст — отказ: порт у них один. */
