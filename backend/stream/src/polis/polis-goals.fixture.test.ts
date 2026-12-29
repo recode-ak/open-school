@@ -48,6 +48,19 @@ describe('PolisGoals', () => {
     expectErr(add(OTHER, 'Магазин'), 'PROJECT_CLOSED');
   });
 
+  it('вложенную берут в работу один раз; у верхней хода нет', () => {
+    const start = (projectId: string) => polis.start({ projectId });
+    expect(polis.goals()[1]).toBe('  Лендинг: next');
+
+    expectOk(start(INNER));
+
+    expect(polis.goals()[1]).toBe('  Лендинг: open');
+    expectErr(start(INNER), 'PROJECT_GOAL_WRONG_STATE');
+    expectErr(start(OUTER), 'PROJECT_NOT_NESTED');
+    expectOk(polis.complete({ projectId: INNER }));
+    expectErr(start(INNER), 'PROJECT_CLOSED');
+  });
+
   it('внешнюю с открытой вложенной не выполнить; остановка идёт вглубь', () => {
     expect(polis.complete({ projectId: OUTER })).toMatchObject({
       error: {

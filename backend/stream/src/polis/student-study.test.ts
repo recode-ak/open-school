@@ -235,25 +235,28 @@ describe('завершение шага и polis', () => {
       '  Магазин: open',
     ];
 
-    it.each(['closeAppTask', 'completeProject', 'addGoal', 'openAppTask'])(
-      'на шаге %s',
-      async (name) => {
-        await inFooter();
-        env.polis.refuse(name, SILENT);
+    it.each([
+      'closeAppTask',
+      'completeProject',
+      'addGoal',
+      'startGoal',
+      'openAppTask',
+    ])('на шаге %s', async (name) => {
+      await inFooter();
+      env.polis.refuse(name, SILENT);
 
-        expectErr(await complete(F1), 'STUDENT_POLIS_SILENT');
-        expect(stored().currentStepId).toBe(F1);
-        expect(stored().begun).toMatchObject({ action: 'completeStep' });
+      expectErr(await complete(F1), 'STUDENT_POLIS_SILENT');
+      expect(stored().currentStepId).toBe(F1);
+      expect(stored().begun).toMatchObject({ action: 'completeStep' });
 
-        env.polis.recover(name);
-        expect(await finish()).toEqual({ processed: 1, failed: 0 });
-        expect(goals()).toEqual(DONE);
-        expect(lessons()).toEqual(['Урок «Корзина»']);
-        expect(stored().begun).toBeUndefined();
-        expect(stored().currentStepId).toBe(C1);
-        expect(stored().steps.at(-2)).toMatchObject({ completedAt: T0 });
-      },
-    );
+      env.polis.recover(name);
+      expect(await finish()).toEqual({ processed: 1, failed: 0 });
+      expect(goals()).toEqual(DONE);
+      expect(lessons()).toEqual(['Урок «Корзина»']);
+      expect(stored().begun).toBeUndefined();
+      expect(stored().currentStepId).toBe(C1);
+      expect(stored().steps.at(-2)).toMatchObject({ completedAt: T0 });
+    });
 
     it('записалось, а ответ потерян: повтор всего даёт то же', async () => {
       await inFooter();
@@ -313,26 +316,33 @@ describe('завершение шага и polis', () => {
     });
   });
 
-  it('отказ после решающего шаг не держит: в журнале ошибка, следующий урок пробует снова', async () => {
-    await inFooter();
-    const error = ProjectErrors.MANAGER_NOT_MEMBER.make({
-      managerId: MENTOR_ID,
-    });
-    env.polis.refuse('addGoal', error);
+  it.each([
+    ['addGoal', []],
+    // Не начатый проект урока не лишает: пропущен один этот шаг
+    ['startGoal', ['Урок «Корзина»']],
+  ])(
+    '%s: отказ после решающего шаг не держит, в журнале ошибка',
+    async (name, open) => {
+      await inFooter();
+      const error = ProjectErrors.MANAGER_NOT_MEMBER.make({
+        managerId: MENTOR_ID,
+      });
+      env.polis.refuse(name, error);
 
-    expectOk(await complete(F1));
+      expectOk(await complete(F1));
 
-    expect(stored().begun).toBeUndefined();
-    expect(stored().currentStepId).toBe(C1);
-    expect(stored().lesson).toBeUndefined();
-    expect(lessons()).toEqual([]);
-    expect(env.ctx.logs).toContainEqual(
-      expect.objectContaining({
-        level: 'error',
-        message: 'polis не принял учёбу: addGoal — PROJECT_MANAGER_NOT_MEMBER',
-      }),
-    );
-  });
+      expect(stored().begun).toBeUndefined();
+      expect(stored().currentStepId).toBe(C1);
+      expect(stored().lesson !== undefined).toBe(open.length > 0);
+      expect(lessons()).toEqual(open);
+      expect(env.ctx.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'error',
+          message: `polis не принял учёбу: ${name} — PROJECT_MANAGER_NOT_MEMBER`,
+        }),
+      );
+    },
+  );
 });
 
 describe('polis ломается на шаге учёбы каждый раз', () => {
@@ -375,6 +385,20 @@ describe('polis ломается на шаге учёбы каждый раз', 
       }),
     );
     expectOk(await drop());
+  });
+
+  it('ломается на `startGoal` — через час пропущен он один, урок открыт', async () => {
+    await inFooter();
+    const pressed = env.ctx.app.clock();
+    env.polis.refuse('startGoal', FAULT);
+    expectErr(await complete(F1), 'STUDENT_POLIS_SILENT');
+
+    expect(await finishAfter(pressed, HOUR + WAIT)).toEqual({
+      processed: 1,
+      failed: 0,
+    });
+    expect(stored().begun).toBeUndefined();
+    expect(lessons()).toEqual(['Урок «Корзина»']);
   });
 
   it('polis не отвечает — ждём и дольше часа', async () => {

@@ -10,6 +10,7 @@
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
 - → Публикует: [Заявка в идущий поток отклонена](events.md#student/requestDeclined)
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING), [Заявка уже рассмотрена](errors.md#student/STUDENT_REQUEST_NOT_PENDING)

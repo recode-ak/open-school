@@ -62,6 +62,7 @@ export class StudySteps {
     this.steps.push({ name: 'createProject', input, study: this.mark() });
   }
 
+  /** Заводят проект, когда студент его уже проходит: сразу «в работе». */
   addProject(projectId: string, name: string, result: string): void {
     const open = this.openStudent();
     if (open === undefined) return;
@@ -84,7 +85,11 @@ export class StudySteps {
       ...goal,
       projects: [...goal.projects, { goalId, projectId }],
     }));
-    this.steps.push({ name: 'addGoal', input, study: this.mark() });
+    const study = this.mark();
+    this.steps.push(
+      { name: 'addGoal', input, study },
+      { name: 'startGoal', input: { projectId: goalId }, study },
+    );
   }
 
   /** Ждёт с выдачи первого шага урока. */

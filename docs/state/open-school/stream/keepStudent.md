@@ -10,6 +10,7 @@
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
 - → Публикует: [Ментор выбрал, когда напомнить](events.md#student/mentorKept)
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Напоминание уже выбрано](errors.md#student/STUDENT_ALREADY_KEPT), [Студент прошёл программу и ждёт итога](errors.md#student/STUDENT_AWAITS_OUTCOME), [Студент снова занимается](errors.md#student/STUDENT_IDLE_RESUMED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](errors.md#student/STUDENT_NOT_STUDYING), [Студент на паузе — решать не о чем.](errors.md#student/STUDENT_ON_PAUSE), [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING)

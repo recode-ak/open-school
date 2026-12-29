@@ -132,6 +132,7 @@ const openLesson = (
     quiet: true,
   },
 });
+const startGoal = (projectId: string) => ({ startGoal: { projectId } });
 const closeLesson = (lessonId: string, outcome: 'done' | 'cancelled') => ({
   closeAppTask: { kind: 'study.lesson', key: key(lessonId), outcome },
 });
@@ -163,6 +164,7 @@ describe('StudyGoalsDcs: учится', () => {
           result: 'Пройти учебный проект «Сайт-визитка», 2 урока',
         },
       },
+      startGoal(CARD_1),
       openLesson(HEADER, 'Вёрстка шапки', CARD_1, T0),
     ]);
     expect(steps.every(({ by }) => by === undefined)).toBe(true);
@@ -173,6 +175,7 @@ describe('StudyGoalsDcs: учится', () => {
 
     expect(steps.map(({ study }) => study)).toEqual([
       { studentId: STUDENT, links: { goals: [goal([])] } },
+      { studentId: STUDENT, links: { goals: inHeader.goals } },
       { studentId: STUDENT, links: { goals: inHeader.goals } },
       { studentId: STUDENT, links: inHeader },
     ]);
@@ -236,6 +239,7 @@ describe('StudyGoalsDcs: учится', () => {
           result: 'Пройти учебный проект «Магазин», 1 урок',
         },
       },
+      startGoal(SHOP_1),
       openLesson(CART, 'Корзина', SHOP_1, T1),
     ]);
     expect(linksAfter(steps)).toEqual({
@@ -322,9 +326,10 @@ describe('StudyGoalsDcs: программу обновили', () => {
       }),
     );
 
-    expect(calls(steps).at(-2)).toMatchObject({
-      addGoal: { projectId: CARD_2, name: 'Сайт-визитка' },
-    });
+    expect(calls(steps).slice(-3, -1)).toMatchObject([
+      { addGoal: { projectId: CARD_2, name: 'Сайт-визитка' } },
+      startGoal(CARD_2),
+    ]);
   });
 
   it('урок без шагов в счёт не идёт', () => {
@@ -414,6 +419,7 @@ describe('StudyGoalsDcs: больше не учится', () => {
     expect(calls(steps)).toMatchObject([
       { createProject: { projectId: STUDENT_2 } },
       { addGoal: { goalId: STUDENT_2, projectId: CARD_2 } },
+      startGoal(CARD_2),
       { openAppTask: { goalId: CARD_2 } },
     ]);
   });

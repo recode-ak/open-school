@@ -12,7 +12,6 @@
 
 - → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль)
 - → Работает с агрегатом: [Отметка о задаче](task-mark.md)
-- ← Вызывает UC: [Снять задачи по участнику без основания](../stream/index.md#cancelOutsiderTasks), [Закрыть задачу «поток можно завершить»](../stream/index.md#closeCompletableTask), [Закрыть задачу по заявке в поток](../stream/index.md#closeEnrollmentRequestTask), [Закрыть задачи простоя](../stream/index.md#closeIdleTasks), [Закрыть задачу «Пора поставить итог»](../stream/index.md#closeOutcomeDueTask), [Закрыть задачу по просьбе вернуться](../stream/index.md#closeReturnRequestTask), [Закрыть задачу «пора запустить»](../stream/index.md#closeStartDueTask), [Сверить задачу «пора запустить» по новому старту](../stream/index.md#syncStartDueTask)
 
 ## Свойства
 

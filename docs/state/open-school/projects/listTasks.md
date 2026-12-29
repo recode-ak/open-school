@@ -10,6 +10,7 @@
 
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
+- ← Вызывает UC: [Завершить поток](../stream/completeStream.md), [Открыть ментору задачу «Завершить поток»](../stream/index.md#openCompletableTask), [Сверить задачи по потокам](../stream/index.md#syncStreamTasks)
 
 ## Свойства
 

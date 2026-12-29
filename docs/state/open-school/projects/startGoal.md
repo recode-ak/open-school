@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/projects/startGoal` · открыт человеку · внешний модуль
 
-Отмечает, что вложенную цель взяли в работу; идти могут несколько сразу. Внешняя от этого не начинается. День и автор видны всем и остаются в истории.
+Отмечает, что вложенную цель взяли в работу; идти могут несколько сразу. Внешняя от этого не начинается. Приложение, которое ведёт полис, может и само, без человека: автором в истории будет оно; сдаёт и принимает человек. День и автор видны всем и остаются в истории.
 
 ## Связи
 
@@ -12,6 +12,7 @@
 - → Публикует: [Вложенная цель начата](events.md#project/goalStarted) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Полис ведёт другое приложение](../polis/errors.md#polis/POLIS_OWNER_APP_OTHER) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [Вложенная цель не в том состоянии](errors.md#project/PROJECT_GOAL_WRONG_STATE) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Цель верхняя](errors.md#project/PROJECT_NOT_NESTED) (внешний модуль)
 - → Работает с агрегатом: [Проект](project.md) (внешний модуль)
+- ← Вызывает UC: [Запустить поток](../stream/activateStream.md), [Принять заявку в поток](../stream/approveEnrollmentRequest.md), [Завершить шаг](../stream/completeStep.md), [Указать исход студента](../stream/completeStudent.md), [Выйти из потока](../stream/dropStudent.md), [Записаться на поток](../stream/enrollStudent.md), [Доделать действия, на которые polis не ответил](../stream/index.md#finishPolisSteps), [Мониторинг бездействующих студентов](../stream/index.md#inactivitySweep), [Вернуть студента в поток](../stream/reinstateStudent.md)
 
 ## Свойства
 

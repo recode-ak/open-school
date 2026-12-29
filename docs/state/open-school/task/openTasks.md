@@ -13,7 +13,6 @@
 - → Вызывает UC: [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Отказывает ошибкой: [Полис закрыт](../polis/errors.md#polis/POLIS_CLOSED) (внешний модуль), [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Проект закрыт](../projects/errors.md#project/PROJECT_CLOSED) (внешний модуль), [Вложенная цель не в том состоянии](../projects/errors.md#project/PROJECT_GOAL_WRONG_STATE) (внешний модуль), [У проекта свой полис](../projects/errors.md#project/PROJECT_HAS_OWN_POLIS) (внешний модуль), [Проекта нет](../projects/errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Цель стоит в другом полисе](../projects/errors.md#task/TASK_GOAL_ELSEWHERE) (внешний модуль)
 - → Работает с агрегатом: [Отметка о задаче](task-mark.md)
-- ← Вызывает UC: [Сказать ментору о дне старта](../stream/index.md#noticeStreamStarts), [Открыть ментору задачу «поток можно завершить»](../stream/index.md#openCompletableTask), [Открыть задачу по заявке в поток](../stream/index.md#openEnrollmentRequestTask), [Открыть ментору задачу «Пора поставить итог»](../stream/index.md#openOutcomeDueTask), [Открыть задачу по просьбе вернуться](../stream/index.md#openReturnRequestTask), [Открыть ментору задачу «не занимается»](../stream/index.md#openStudentIdleTask), [Открыть студенту задачу «Учёба стоит»](../stream/index.md#openStudyStalledTask), [Сверить задачу «пора запустить» по новому старту](../stream/index.md#syncStartDueTask)
 
 ## Свойства
 

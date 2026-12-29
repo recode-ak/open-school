@@ -8,8 +8,9 @@ import {
   SCHOOL_APP,
   TaskNoticeEvents,
 } from '@o-scl/domain/projects/contract';
+import { CompanyDayNoticeEvents } from '@o-scl/domain/reports/contract';
 import { TaskMarkEvents } from '@o-scl/domain/task/contract';
-import { GuestCaller } from 'dmg-core';
+import { type DomainEvent, GuestCaller } from 'dmg-core';
 import { InProcEventBus, MemoryFeed } from 'dmg-core/app';
 import {
   expectOk,
@@ -37,9 +38,9 @@ let polis: PolisService;
 let feed: MemoryFeed;
 let apps: { app: OpenSchoolApp; bus: SettlingBus }[];
 let told: string[];
+let logger: SilentLogger;
 
 const start = (): OpenSchoolApp => {
-  const logger = new SilentLogger();
   const bus = new SettlingBus(new InProcEventBus(logger));
   bus.subscribe(TaskMarkEvents.opened, async ({ payload }) => {
     told.push(`${payload.kind} ${payload.executorId}`);
@@ -90,28 +91,56 @@ const until = async <T>(read: () => Promise<T | undefined>): Promise<T> => {
 
 type Task = Awaited<ReturnType<typeof inPolis>>[number];
 
-/** Весть «человека позвали в дело», как её отдаёт шина polis. */
-const call = async ({ taskId, app }: Task) => {
-  const notice = TaskNoticeEvents.opened.make({
-    app: SCHOOL_APP,
-    taskId,
-    polisId: TEST_SCHOOL.polis.id,
-    personId: ORGANIZER,
-    ...(app && { kind: app.kind, key: app.key, refs: app.refs }),
-  });
-  await feed.put(polisEvents.name, {
+/** Весть, как её отдаёт шина polis. */
+const publish = (notice: DomainEvent, aggregateId: string) =>
+  feed.put(polisEvents.name, {
     ...notice,
     eventId: crypto.randomUUID(),
     occurredAt: Date.now(),
-    aggregateId: taskId,
+    aggregateId,
     ...testTrace().toEnvelope(),
   });
+
+/** Человека позвали в дело. */
+const call = ({ taskId, app }: Task) =>
+  publish(
+    TaskNoticeEvents.opened.make({
+      app: SCHOOL_APP,
+      taskId,
+      polisId: TEST_SCHOOL.polis.id,
+      personId: ORGANIZER,
+      ...(app && { kind: app.kind, key: app.key, refs: app.refs }),
+    }),
+    taskId,
+  );
+
+/** Готов итог дня компании: школа его не слушает. */
+const summarize = (day: string) => {
+  const summaryId = testUuid(`итог:${day}`);
+  const to = Date.parse(day);
+  return publish(
+    CompanyDayNoticeEvents.summaryReady.make({
+      app: SCHOOL_APP,
+      polisId: TEST_SCHOOL.polis.id,
+      ...{ summaryId, day, from: to - 24 * HOUR, to },
+    }),
+    summaryId,
+  );
 };
+
+/** Закладка поставлена: вести с этого места школа не пропустит. */
+const bookmarked = () =>
+  until(async () =>
+    (await Bun.file(join(tmp.path, 'feed/polis.json')).exists())
+      ? true
+      : undefined,
+  );
 
 beforeEach(async () => {
   tmp = TempDir.create('open-school-app-polis-feed-');
   apps = [];
   told = [];
+  logger = new SilentLogger();
   await mkdir(join(tmp.path, 'streams'), { recursive: true });
   const at = Date.now() - 5 * HOUR;
   await Bun.write(
@@ -167,12 +196,7 @@ describe('OpenSchoolApp: вести polis', () => {
   test('весть о новом деле: человеку говорят один раз — и на повтор, и после перезапуска', async () => {
     const first = start();
     const task = await until(async () => (await inPolis(first))[0]);
-    // Закладка поставлена: вести с этого места школа не пропустит
-    await until(async () =>
-      (await Bun.file(join(tmp.path, 'feed/polis.json')).exists())
-        ? true
-        : undefined,
-    );
+    await bookmarked();
 
     await call(task);
     await until(async () => (told.length > 0 ? told : undefined));
@@ -185,5 +209,21 @@ describe('OpenSchoolApp: вести polis', () => {
     await Bun.sleep(2500);
 
     expect(told).toEqual([`stream.groupJoinRequest ${ORGANIZER}`]);
+  }, 20_000);
+
+  test('итоги дня школа не слушает: в журнале о них ни строки, вести за ними доходят', async () => {
+    const app = start();
+    const task = await until(async () => (await inPolis(app))[0]);
+    await bookmarked();
+
+    await summarize('2026-12-28');
+    await summarize('2026-12-29');
+    await call(task);
+    await until(async () => (told.length > 0 ? told : undefined));
+
+    const about = logger.records.filter(
+      ({ source }) => source === 'feed-reader',
+    );
+    expect(about).toEqual([]);
   }, 20_000);
 });

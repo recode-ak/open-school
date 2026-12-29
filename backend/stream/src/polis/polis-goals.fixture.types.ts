@@ -7,6 +7,8 @@ export type FakeGoal = {
   readonly goalId?: string;
   readonly name: string;
   readonly result: string;
+  /** Вложенную взяли в работу. */
+  readonly isStarted?: boolean;
   readonly state: 'open' | 'completed' | 'stopped';
   /** Слова или причина, с которыми закрыта. */
   readonly said?: string;
