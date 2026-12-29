@@ -9,7 +9,7 @@ import type { ChatCase } from 'dmg-ui/tg-bot/testing';
  */
 export const chatCase: ChatCase = {
   title: 'Итог дня: сводки студенту и ментору в 22:00',
-  version: 2,
+  version: 3,
   steps: [
     // 21:50: занятие идёт, когда приходит сводка.
     { clock: '+770m' },
@@ -21,10 +21,12 @@ export const chatCase: ChatCase = {
     },
     { who: 'andrey', press: '✅ Выполнено', expect: 'Шаг 2/2' },
     { clock: '+15m', to: 'andrey', until: 'Итог дня' },
+    // Шаг 2/2 не доделан: он последний в программе, а прошедшего её назавтра
+    // не ждут, и сводки ментору не было бы.
     {
       who: 'andrey',
-      pressIn: ['Шаг 2/2', '✅ Выполнено'],
-      expect: 'пройден',
+      pressIn: ['Шаг 2/2', '⏹ Завершить занятие'],
+      expect: 'Занятие',
     },
     {
       who: 'dev',
