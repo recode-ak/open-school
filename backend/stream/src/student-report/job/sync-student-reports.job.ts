@@ -21,8 +21,7 @@ import { StudentReportsJob } from '../student-reports-job';
  * (уборка — D-DEBT-61).
  */
 export class SyncStudentReportsJob extends StudentReportsJob<
-  typeof SyncStudentReportsJobDef,
-  StreamDeps
+  typeof SyncStudentReportsJobDef
 > {
   protected readonly period = 'day';
 

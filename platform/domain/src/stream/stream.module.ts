@@ -109,10 +109,12 @@ import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 import { StartSessionUcDef } from './student/uc/start-session.uc';
 import { TakePauseUcDef } from './student/uc/take-pause.uc';
 import { SyncStudentReportsJobDef } from './student-report/job/sync-student-reports.job';
+import { SyncStudentWeeksJobDef } from './student-report/job/sync-student-weeks.job';
 import { StudentReportArDef } from './student-report/student-report.ar';
 import { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
 import { SendWeekSummariesJobDef } from './study-day/job/send-week-summaries.job';
 import { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
+import { SyncStreamWeeksJobDef } from './study-day/job/sync-stream-weeks.job';
 import { StudyDayArDef } from './study-day/study-day.ar';
 
 /**
@@ -244,7 +246,9 @@ export const StreamModuleDef = ModuleDef.define({
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
     SyncStreamReportsJobDef,
+    SyncStreamWeeksJobDef,
     SyncStudentReportsJobDef,
+    SyncStudentWeeksJobDef,
     SyncStreamTasksJobDef,
     SyncStudentTasksJobDef,
     SyncStudyLessonsJobDef,

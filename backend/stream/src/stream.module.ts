@@ -111,10 +111,12 @@ import { SetNextPreferenceUc } from './student/uc/set-next-preference.uc';
 import { StartSessionUc } from './student/uc/start-session.uc';
 import { TakePauseUc } from './student/uc/take-pause.uc';
 import { SyncStudentReportsJob } from './student-report/job/sync-student-reports.job';
+import { SyncStudentWeeksJob } from './student-report/job/sync-student-weeks.job';
 import type { StudentReportRepo } from './student-report/student-report.repo';
 import { SendDaySummariesJob } from './study-day/job/send-day-summaries.job';
 import { SendWeekSummariesJob } from './study-day/job/send-week-summaries.job';
 import { SyncStreamReportsJob } from './study-day/job/sync-stream-reports.job';
+import { SyncStreamWeeksJob } from './study-day/job/sync-stream-weeks.job';
 import type { StudyDayRepo } from './study-day/study-day.repo';
 import type { StreamTopicsPort } from './topics/stream-topics.types';
 
@@ -276,7 +278,9 @@ export const streamMap = {
     sendDaySummaries: SendDaySummariesJob,
     sendWeekSummaries: SendWeekSummariesJob,
     syncStreamReports: SyncStreamReportsJob,
+    syncStreamWeeks: SyncStreamWeeksJob,
     syncStudentReports: SyncStudentReportsJob,
+    syncStudentWeeks: SyncStudentWeeksJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
     syncStreamTasks: SyncStreamTasksJob,

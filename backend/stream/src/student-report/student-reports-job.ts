@@ -44,10 +44,10 @@ const ABOUT: Readonly<Record<ReportPeriod, string>> = {
  * «начато» (своя UoW) → polis → подтверждение. Каждый поток читается, а каждая
  * запись пишется своим шагом. Наследник называет срок и операцию polis.
  */
-export abstract class StudentReportsJob<
-  D extends AnyJobDef,
-  R extends StreamDeps,
-> extends JobFromDef<D, R> {
+export abstract class StudentReportsJob<D extends AnyJobDef> extends JobFromDef<
+  D,
+  StreamDeps
+> {
   /** Прогонов за сутки — 144: об одном и том же говорим раз за день или неделю. */
   private readonly noGoal = new DailyWarning((data) =>
     this.resolve.app.logger.warn(

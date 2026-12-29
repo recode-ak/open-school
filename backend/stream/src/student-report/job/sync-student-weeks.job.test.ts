@@ -4,16 +4,12 @@ import {
   StreamModuleDef,
   type StudentState,
   SyncStudentReportsJobDef,
+  SyncStudentWeeksJobDef,
 } from '@o-scl/domain/stream';
 import { CoreErrors } from 'dmg-core';
 import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk, testUuid } from 'dmg-core/testing';
-import {
-  SyncStudentWeeksJobDef,
-  WeeksModuleDef,
-} from '../polis/app-weeks-module.fixture';
-import { AppWeeksStub } from '../polis/app-weeks-stub.fixture';
-import { DerivedPolisIds } from '../polis/derived-polis-ids';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
   closedSession,
   contentSnapshot,
@@ -27,11 +23,12 @@ import {
   streamOf,
   studentState,
   USER,
-} from '../student/uc/student-uc.fixture';
-import { ReportsStub } from '../study-day/reports-stub.fixture';
-import { SyncStudentReportsJob } from './job/sync-student-reports.job';
-import { StudentReportId } from './student-report-id';
-import { SyncStudentWeeksJob } from './student-weeks-job';
+} from '../../student/uc/student-uc.fixture';
+import { ReportsStub } from '../../study-day/reports-stub.fixture';
+import { WeeksStub } from '../../study-day/weeks-stub.fixture';
+import { StudentReportId } from '../student-report-id';
+import { SyncStudentReportsJob } from './sync-student-reports.job';
+import { SyncStudentWeeksJob } from './sync-student-weeks.job';
 
 // Недели студентов в polis — в цели учебного проекта и в цели студента. Общее с
 // днями (порядок, отказы, просрочка) держит `sync-student-reports.job.test.ts`;
@@ -104,7 +101,7 @@ const TEXT = '1 шаг в уроке «Урок 1».';
 const TOP_TEXT = 'Проект 1 из 2 «Введение»: 1 шаг.';
 
 let env: ReturnType<typeof makeEnv>;
-let weeks: AppWeeksStub;
+let weeks: WeeksStub;
 let job: SyncStudentWeeksJob;
 
 const runAt = async (at: number) => {
@@ -121,11 +118,10 @@ const said = () => weeks.sent.map(({ goalId, text }) => [goalId, text]);
 
 beforeEach(() => {
   env = makeEnv(MONDAY);
-  weeks = new AppWeeksStub();
+  weeks = new WeeksStub();
   job = new SyncStudentWeeksJob(
-    SyncStudentWeeksJobDef,
-    { ...env.deps, appWeeks: weeks },
-    WeeksModuleDef,
+    { ...env.deps, facades: new ModuleFacades([weeks.facade]) },
+    StreamModuleDef,
   );
   env.seedStreams(streamOf('active', { contentSnapshot: twoProjects }));
   env.seedStudents(student());

@@ -1,34 +1,30 @@
+import { RecordAppWeekUcDef } from '@o-scl/domain/reports/contract';
 import {
   type ReportSettlement,
   ReportWeeks,
   SchoolDay,
   type StreamAr,
+  type StreamModuleDef,
   StreamWeekReport,
   StudyDayAr,
   type StudyWeek,
   StudyWeekDqs,
+  SyncStreamWeeksJobDef,
 } from '@o-scl/domain/stream';
-import {
-  type AnyJobDef,
-  type AnyModuleDef,
-  type DomainError,
-  err,
-  ok,
-  type Result,
-} from 'dmg-core';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
   JobFromDef,
   type JobReport,
   type JobRun,
   type UnitOfWork,
 } from 'dmg-core/app';
-import type { AppWeeksDeps } from '../polis/app-weeks.types';
-import { DerivedPolisIds } from '../polis/derived-polis-ids';
-import { DailyWarning } from '../student-report/daily-warning';
-import { ReportRefusal } from './report-refusal';
-import { StreamWeekReportId } from './stream-week-report-id';
-import { StudiedStreams } from './studied-streams';
-import { StudyDayId } from './study-day-id';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
+import type { StreamDeps } from '../../stream.module';
+import { DailyWarning } from '../../student-report/daily-warning';
+import { ReportRefusal } from '../report-refusal';
+import { StreamWeekReportId } from '../stream-week-report-id';
+import { StudiedStreams } from '../studied-streams';
+import { StudyDayId } from '../study-day-id';
 
 /** Неделя потока, которую пора записать: отметка — в понедельнике после неё. */
 type DueWeek = {
@@ -42,9 +38,11 @@ type DueWeek = {
  * занимались. Порядок записи — «начато» (своя UoW) → polis → подтверждение.
  * Конец урока, который ждёт polis, держит неделю до 5:00: слов потом не
  * поправить. Каждый поток читается и пишется своим шагом.
- * Описание приходит снаружи, пока его нет в домене.
  */
-export class SyncStreamWeeksJob extends JobFromDef<AnyJobDef, AppWeeksDeps> {
+export class SyncStreamWeeksJob extends JobFromDef<
+  typeof SyncStreamWeeksJobDef,
+  StreamDeps
+> {
   /** За обязательностью записи следит школа: о пустой неделе — строка. */
   private readonly idle = new DailyWarning((data) =>
     this.resolve.app.logger.warn(
@@ -54,8 +52,8 @@ export class SyncStreamWeeksJob extends JobFromDef<AnyJobDef, AppWeeksDeps> {
     ),
   );
 
-  constructor(def: AnyJobDef, deps: AppWeeksDeps, module: AnyModuleDef) {
-    super(def, deps, module);
+  constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
+    super(SyncStreamWeeksJobDef, deps, module);
   }
 
   protected async run(job: JobRun): Promise<JobReport> {
@@ -158,8 +156,10 @@ export class SyncStreamWeeksJob extends JobFromDef<AnyJobDef, AppWeeksDeps> {
     const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
     const { firstDay: from, lastDay: to } = week;
     const reportId = StreamWeekReportId.of(streamId, to);
-    const res = await this.resolve.appWeeks.record(
+    const res = await this.call(
+      RecordAppWeekUcDef,
       { reportId, polisId, from, to, text },
+      this.caller,
       job.trace,
     );
     if (res.ok) return this.settle(monday, 'sent', uow);
