@@ -35,4 +35,13 @@ describe('TroubleLog', () => {
     log.note('bot', REFUSED, []);
     expect(log.fresh).toEqual([`bot: ${REFUSED}`]);
   });
+
+  test('шина умолкла, пока лежит, — известное, сама по себе — новое', () => {
+    const log = new TroubleLog();
+    const silent = '[WARN] События издателя polis не приходят: нет ответа (x)';
+    log.note('bot', silent, ['bus']);
+    expect(log.fresh).toEqual([]);
+    log.note('bot', silent, []);
+    expect(log.fresh).toHaveLength(1);
+  });
 });

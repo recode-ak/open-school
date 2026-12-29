@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TEST_SCHOOL, U7_SCHOOL_STATIC } from '@o-scl/assembly';
-import { LocalZone } from '@o-scl/kernel';
 import type { ChatCase } from 'dmg-ui/tg-bot/testing';
 import pkg from '../../package.json';
 import { BusOutagePath } from './bus-outage-path';
@@ -129,8 +128,6 @@ export class FullWorldCommand {
       const { clock } = world;
       const days = clock.isPast(step) ? 1 : 0;
       await walk.step({ clock: walk.clockStep(clock.until(days, step)) });
-      // Кнопка «Стереть» третьего кейса называется днём мира
-      process.env.CASE_DAY = LocalZone.shortDay(clock.day());
       return;
     }
     const [, service, seconds = '0'] =
@@ -138,7 +135,6 @@ export class FullWorldCommand {
     if (service !== undefined) {
       return world.restart(service as WorldService, Number(seconds) * 1000);
     }
-    // После часов: кейс читает окружение при загрузке
     const file: { chatCase?: ChatCase } = await import(
       pathToFileURL(resolve(step)).href
     );
