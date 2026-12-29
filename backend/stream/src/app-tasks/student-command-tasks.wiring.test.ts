@@ -10,21 +10,21 @@ import { Trace } from 'dmg-core/app';
 import { expectErr, expectOk } from 'dmg-core/testing';
 import { GroupParticipantId } from '../group-participant/group-participant-id';
 import { C1, F1, H1, H2, PROGRAM } from '../polis/study-program.fixture';
-import { FinishPolisStepsJob } from './job/finish-polis-steps.job';
-import { InactivitySweepJob } from './job/inactivity-sweep.job';
-import { ApproveEnrollmentRequestUc } from './uc/approve-enrollment-request.uc';
-import { CompleteStepUc } from './uc/complete-step.uc';
-import { CompleteStudentUc } from './uc/complete-student.uc';
-import { ContinueSessionUc } from './uc/continue-session.uc';
-import { DeclineEnrollmentRequestUc } from './uc/decline-enrollment-request.uc';
-import { DeclineReturnRequestUc } from './uc/decline-return-request.uc';
-import { DropStudentUc } from './uc/drop-student.uc';
-import { EnrollStudentUc } from './uc/enroll-student.uc';
-import { KeepStudentUc } from './uc/keep-student.uc';
-import { ReinstateStudentUc } from './uc/reinstate-student.uc';
-import { RequestReturnUc } from './uc/request-return.uc';
-import { ReturnSessionUc } from './uc/return-session.uc';
-import { StartSessionUc } from './uc/start-session.uc';
+import { FinishPolisStepsJob } from '../student/job/finish-polis-steps.job';
+import { InactivitySweepJob } from '../student/job/inactivity-sweep.job';
+import { ApproveEnrollmentRequestUc } from '../student/uc/approve-enrollment-request.uc';
+import { CompleteStepUc } from '../student/uc/complete-step.uc';
+import { CompleteStudentUc } from '../student/uc/complete-student.uc';
+import { ContinueSessionUc } from '../student/uc/continue-session.uc';
+import { DeclineEnrollmentRequestUc } from '../student/uc/decline-enrollment-request.uc';
+import { DeclineReturnRequestUc } from '../student/uc/decline-return-request.uc';
+import { DropStudentUc } from '../student/uc/drop-student.uc';
+import { EnrollStudentUc } from '../student/uc/enroll-student.uc';
+import { KeepStudentUc } from '../student/uc/keep-student.uc';
+import { ReinstateStudentUc } from '../student/uc/reinstate-student.uc';
+import { RequestReturnUc } from '../student/uc/request-return.uc';
+import { ReturnSessionUc } from '../student/uc/return-session.uc';
+import { StartSessionUc } from '../student/uc/start-session.uc';
 import {
   closedSession,
   DAY,
@@ -47,8 +47,8 @@ import {
   T0,
   USER,
   withStep,
-} from './uc/student-uc.fixture';
-import { TakePauseUc } from './uc/take-pause.uc';
+} from '../student/uc/student-uc.fixture';
+import { TakePauseUc } from '../student/uc/take-pause.uc';
 
 // Дела студента и ментора в polis: каждая операция пишет их сама. Что ждёт и
 // чьё решение каким исходом закрывает — `StudentTasks` (его тест), переходы —

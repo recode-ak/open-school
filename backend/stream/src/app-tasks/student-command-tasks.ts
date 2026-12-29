@@ -11,7 +11,7 @@ import type {
  * Дела вслед за переменой записи студента (`StudentTasks`); перемена решена, но
  * ещё не записана: отказ — и школа не пишет ничего.
  *
- * @see ../student/student-tasks.wiring.test.ts
+ * @see ./student-command-tasks.wiring.test.ts
  */
 export class StudentCommandTasks {
   constructor(private readonly port: StudentCommandTasksPort) {}

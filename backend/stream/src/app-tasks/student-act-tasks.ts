@@ -15,7 +15,7 @@ import { TaskSteps } from './task-steps';
  * Дела людей за начатым действием студента — шагами того же действия. Чем оно
  * кончится, видно на копии записи; повтор считает так же и получает те же шаги.
  *
- * @see ../student/student-tasks.wiring.test.ts
+ * @see ./student-command-tasks.wiring.test.ts
  */
 export class StudentActTasks {
   constructor(

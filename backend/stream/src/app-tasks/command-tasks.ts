@@ -20,7 +20,7 @@ import type { ActPolisPort } from '../polis/act-polis.types';
  * журнале, дело исправит часовая сверка. Зовёт приложение, а не человек: права
  * проверила сама операция.
  *
- * @see ../student/student-tasks.wiring.test.ts
+ * @see ./student-command-tasks.wiring.test.ts
  */
 export class CommandTasks {
   constructor(private readonly port: ActPolisPort) {}
