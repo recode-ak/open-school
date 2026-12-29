@@ -91,7 +91,7 @@ export class MainPath {
     const { clock, polis } = this.steps.stage.world;
     const day = clock.day();
     await steps.clock(0, '22:00');
-    await steps.arrives('anna', 'твой итог дня');
+    await steps.arrives('anna', '📊 Итог дня');
     await steps.arrives('mentor', 'Занимались: 1 из 1');
     await steps.clock(1, '00:25');
     const isOne = async () => {
