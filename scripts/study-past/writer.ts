@@ -40,7 +40,9 @@ export class StudyPastWriter {
     for (const [i, call] of calls.entries()) {
       const res = await this.insist(call);
       if (!res.ok) {
-        const kind = StudyPastWriter.kindOf(res.error);
+        const kind = StudyPastWriter.isUnclear(res.error)
+          ? 'silent'
+          : 'refused';
         const code = UnknownRefusal.codeOf(res.error);
         return { kind, written, already, at: i + 1, call, code };
       }
@@ -96,10 +98,13 @@ export class StudyPastWriter {
     return step === 'started' ? ok({ isNew: false }) : res;
   }
 
-  private static kindOf(error: DomainError): 'silent' | 'broken' | 'refused' {
-    if (StudyPastWriter.isSilence(error)) return 'silent';
+  /**
+   * `SERVER_INTERNAL` самого polis транспорт отдаёт как `SERVICE_UNAVAILABLE`;
+   * своим кодом он приходит, когда ответ polis не прочитан.
+   */
+  private static isUnclear(error: DomainError): boolean {
     const { code } = CoreErrors.SERVER_INTERNAL;
-    return UnknownRefusal.codeOf(error) === code ? 'broken' : 'refused';
+    return StudyPastWriter.isSilence(error) || error.code === code;
   }
 
   private static isSilence({ code }: DomainError): boolean {

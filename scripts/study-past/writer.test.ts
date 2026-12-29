@@ -73,10 +73,10 @@ describe('StudyPastWriter', () => {
     expect(polis.calls).toHaveLength(2);
   });
 
-  it('внутренняя ошибка polis — стоп без повторов: цель могла лечь без истории', async () => {
+  it('ответ polis не прочитан — исход неизвестен, стоп без повторов', async () => {
     const broken = await write({ 2: CoreErrors.SERVER_INTERNAL.make() });
     expect(broken).toMatchObject({
-      kind: 'broken',
+      kind: 'silent',
       written: 1,
       at: 2,
       code: 'SERVER_INTERNAL',

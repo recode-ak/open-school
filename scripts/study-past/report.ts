@@ -61,19 +61,13 @@ export class StudyPastReport {
     const id = 'projectId' in input ? input.projectId : undefined;
     const key = 'key' in input ? input.key : 'без id';
     const where = `вызов ${at} из ${total}, ${call.uc} ${id ?? key}`;
-    if (kind === 'broken') {
-      return [
-        counts,
-        `polis сломался посреди вызова: ${where} — ${code}. Запись остановлена.`,
-        'Повторять write нельзя, пока не проверена история polis: history_ok, шаг 5 в docs/guides/ops/data.md. Объект без единой записи — возвращать снимок.',
-      ];
+    if (kind === 'refused') {
+      return [counts, `polis отказал: ${where} — ${code}. Запись остановлена.`];
     }
-    return kind === 'refused'
-      ? [counts, `polis отказал: ${where} — ${code}. Запись остановлена.`]
-      : [
-          counts,
-          `polis молчит, исход неизвестен: ${where}.`,
-          'Сервис жив — повтори write тем же файлом. Падал или перезапускался — сперва проверь его данные: возможно, нужен снимок (docs/guides/ops/data.md).',
-        ];
+    return [
+      counts,
+      `polis молчит или сломался, исход неизвестен: ${where}. Запись остановлена.`,
+      'Повторять write нельзя, пока не проверена история polis: history_ok, шаг 5 в docs/guides/ops/data.md. Читается — тем же файлом ещё раз; объект без единой записи — нужен снимок.',
+    ];
   }
 }

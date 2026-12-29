@@ -15,6 +15,7 @@ import {
   POLIS,
   PolisGoalsFake,
   SCHOOL,
+  type Trouble,
   URL,
 } from './study-past/study-past.test-kit';
 import type {
@@ -244,19 +245,25 @@ describe('study-past plan', () => {
 });
 
 describe('study-past — остановки', () => {
-  it('внутренняя ошибка polis — повторять нельзя, пока не проверена история', async () => {
-    await step('plan');
-    polis.troubles = { 2: CoreErrors.SERVER_INTERNAL.make() };
+  // Свой SERVER_INTERNAL polis доходит как «молчит»: различает их история
+  it.each<[string, Record<number, Trouble>]>([
+    ['polis молчит', { 2: 'silent', 3: 'silent', 4: 'silent' }],
+    ['ответ не прочитан', { 2: CoreErrors.SERVER_INTERNAL.make() }],
+  ])(
+    '%s — повторять нельзя, пока не проверена история',
+    async (_, troubles) => {
+      await step('plan');
+      polis.troubles = troubles;
 
-    const res = await write();
-    expect(res.code).toBe(1);
-    expect(res.err).toContain('вызов 2 из 7');
-    expect(res.err).toContain('SERVER_INTERNAL');
-    expect(res.err).toContain(
-      'Повторять write нельзя, пока не проверена история polis: history_ok',
-    );
-    expect(res.err).not.toContain('повтори write тем же файлом');
-  });
+      const res = await write();
+      expect(res.code).toBe(1);
+      expect(res.err).toContain('исход неизвестен: вызов 2 из 7');
+      expect(res.err).toContain(
+        'Повторять write нельзя, пока не проверена история polis: history_ok',
+      );
+      expect(res.err).toContain('снимок');
+    },
+  );
 
   it.each(['write', 'check'])('%s: школа ушла вперёд — стоп', async (mode) => {
     await step('plan');
@@ -368,15 +375,6 @@ describe('study-past — остановки', () => {
     polis.troubles = {};
     expect((await write()).code).toBe(0);
     expect((await step('check')).code).toBe(0);
-  });
-
-  it('polis замолчал — велит не перезапускать и смотреть снимок', async () => {
-    await step('plan');
-    polis.troubles = { 2: 'silent', 3: 'silent', 4: 'silent' };
-    const res = await write();
-    expect(res.code).toBe(1);
-    expect(res.err).toContain('исход неизвестен');
-    expect(res.err).toContain('снимок');
   });
 
   it('в polis уже есть не то — запись не начинает, ссылок не пишет', async () => {

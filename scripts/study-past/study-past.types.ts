@@ -128,10 +128,10 @@ export type WriteOutcome =
     }
   | {
       /**
-       * `silent` — исход последнего вызова неизвестен; `broken` — polis
-       * сломался внутри вызова: цель или уроки могли лечь без истории.
+       * `silent` — исход последнего вызова неизвестен: ответа нет или polis
+       * сломался внутри вызова, и цель или уроки могли лечь без истории.
        */
-      readonly kind: 'refused' | 'silent' | 'broken';
+      readonly kind: 'refused' | 'silent';
       readonly written: number;
       readonly already: number;
       /** Номер вызова в файле, с единицы. */
