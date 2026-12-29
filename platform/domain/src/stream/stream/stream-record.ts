@@ -22,13 +22,7 @@ export class StreamRecord {
 
   /** Школьная половина состояния — её пишет репозиторий. */
   static half(state: StreamState): StreamRecordState {
-    const {
-      status,
-      mentorId: _mentor,
-      launchedBy: _launched,
-      completedBy: _completed,
-      ...own
-    } = state;
+    const { status, mentorId: _mentor, ...own } = state;
     return { ...own, ...(status === 'archived' && { archived: true }) };
   }
 

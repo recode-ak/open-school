@@ -20,14 +20,11 @@ export class StreamLaunchDcs {
   ) {}
 
   /**
-   * Запускает поток от имени `by` и возвращает изменённых студентов — их регистрирует
+   * Запускает поток и возвращает изменённых студентов — их регистрирует
    * вызывающий. Первого шага в потоке нет — поток активен, студенты не меняются.
    */
-  launch(
-    by: string,
-    at: Timestamp,
-  ): Result<readonly StudentAr[], StreamLaunchError> {
-    const activated = this.stream.activate(by, at);
+  launch(at: Timestamp): Result<readonly StudentAr[], StreamLaunchError> {
+    const activated = this.stream.activate(at);
     if (!activated.ok) return activated;
     const changed: StudentAr[] = [];
     for (const student of this.students) {

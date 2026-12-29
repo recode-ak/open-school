@@ -5,7 +5,7 @@ import type { StudentAr } from './student/student.ar';
 
 /**
  * Завершение начатого действия потока, когда polis его подтвердил, — моментом
- * и автором из «начатого»: операция и разбор завершают одинаково. `students` —
+ * из «начатого»: операция и разбор завершают одинаково. `students` —
  * записи потока, нужны запуску; пока поток начат, новых не появится.
  *
  * @see ./stream-finish.dcs.test.ts
@@ -36,15 +36,15 @@ export class StreamFinishDcs {
       // biome-ignore lint/plugin: ERR-01: недостижимо — завершают только начатый поток
       throw new Error(`Поток ${stream.uuid}: завершать нечего`);
     }
-    const { action, at, by } = begun;
+    const { action, at } = begun;
     switch (action) {
       case 'create':
         stream.confirmCreate();
         return ok([]);
       case 'activate':
-        return new StreamLaunchDcs(stream, students).launch(by, at);
+        return new StreamLaunchDcs(stream, students).launch(at);
       case 'complete': {
-        const completed = stream.complete(by, at, removeAt);
+        const completed = stream.complete(at, removeAt);
         return completed.ok ? ok([]) : completed;
       }
     }

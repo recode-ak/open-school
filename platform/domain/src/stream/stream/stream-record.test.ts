@@ -52,10 +52,8 @@ describe('StreamRecord: туда и обратно', () => {
   );
 
   it('того, что хранит polis, в половине нет', () => {
-    const record = StreamRecord.half(
-      stored('completed', { launchedBy: MENTOR, completedBy: MENTOR }),
-    );
-    for (const key of ['status', 'mentorId', 'launchedBy', 'completedBy']) {
+    const record = StreamRecord.half(stored('completed'));
+    for (const key of ['status', 'mentorId']) {
       expect(record).not.toHaveProperty(key);
       expect(Object.keys(StreamRecordState.entries)).not.toContain(key);
     }

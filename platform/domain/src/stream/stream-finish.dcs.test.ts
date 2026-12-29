@@ -46,7 +46,6 @@ describe('StreamFinishDcs.finish', () => {
     expect(stream.snapshot()).toMatchObject({
       status: 'active',
       launchedAt: AT,
-      launchedBy: MENTOR,
     });
     expect(stream.begun()).toBeUndefined();
   });
@@ -64,7 +63,6 @@ describe('StreamFinishDcs.finish', () => {
     expect(stream.snapshot()).toMatchObject({
       status: 'completed',
       completedAt: AT,
-      completedBy: MENTOR,
       topic: { removeAt: REMOVE_AT },
     });
     expect(stream.begun()).toBeUndefined();

@@ -176,7 +176,7 @@ describe('StreamGate: очередь', () => {
     const work = uow();
     const [, seen] = await Promise.all([
       gate.enter(first, work, () => {
-        const launched = first.activate(MENTOR_ID, T0);
+        const launched = first.activate(T0);
         work.register(first, env.streams);
         return launched;
       }),

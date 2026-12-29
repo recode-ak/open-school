@@ -95,13 +95,13 @@ describe('разбор потока', () => {
     ],
     [
       'activate',
-      { status: 'active', launchedAt: T0, launchedBy: MENTOR_ID },
+      { status: 'active', launchedAt: T0 },
       ['closeEnrollment', 'closeAppTask'],
       'launched',
     ],
     [
       'complete',
-      { status: 'completed', completedAt: T0, completedBy: MENTOR_ID },
+      { status: 'completed', completedAt: T0 },
       ['completeProject'],
       'completed',
     ],

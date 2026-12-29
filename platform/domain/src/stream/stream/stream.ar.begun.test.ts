@@ -42,14 +42,14 @@ const ACTIONS = [
   {
     op: 'activate',
     from: 'enrollment',
-    finish: (ar: StreamAr) => ar.activate(OTHER_MENTOR, AT),
+    finish: (ar: StreamAr) => ar.activate(AT),
     to: { status: 'active', launchedAt: AT },
     event: 'stream.stream.launched',
   },
   {
     op: 'complete',
     from: 'active',
-    finish: (ar: StreamAr) => ar.complete(OTHER_MENTOR, AT, REMOVE_AT),
+    finish: (ar: StreamAr) => ar.complete(AT, REMOVE_AT),
     to: { status: 'completed', completedAt: AT },
     event: 'stream.stream.completed',
   },
@@ -206,10 +206,10 @@ describe('StreamAr: пока «начато», других перемен не�
 
   it('завершить начатое другим моментом нельзя', () => {
     const [launch, completion] = ACTIONS;
-    expect(() => begunOf(launch).activate(MENTOR, LATER)).toThrow('начато');
-    expect(() =>
-      begunOf(completion).complete(MENTOR, LATER, REMOVE_AT),
-    ).toThrow('начато');
+    expect(() => begunOf(launch).activate(LATER)).toThrow('начато');
+    expect(() => begunOf(completion).complete(LATER, REMOVE_AT)).toThrow(
+      'начато',
+    );
   });
 
   it('недоступный прежнему потоку переход — обычный отказ', () => {
@@ -237,7 +237,7 @@ describe('StreamAr: новый поток, которого ждёт polis', () 
 
   it('запустить его до подтверждения нельзя', () => {
     expectErr(creating().begin('activate', MENTOR, T0), PENDING);
-    expect(() => creating().activate(MENTOR, T0)).toThrow('начато');
+    expect(() => creating().activate(T0)).toThrow('начато');
   });
 
   it('подтверждён — такой же, как созданный сразу, событие одно', () => {

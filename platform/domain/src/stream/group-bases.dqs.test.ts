@@ -3,7 +3,7 @@ import type { SchoolRole } from '@o-scl/domain/member/contract';
 import { expectOk } from 'dmg-core/testing';
 import { GroupBasesDqs } from './group-bases.dqs';
 import { StreamAr } from './stream/stream.ar';
-import { MENTOR, stored as streamStored } from './stream/stream.fixture';
+import { stored as streamStored } from './stream/stream.fixture';
 import { StreamLaunchDcs } from './stream-launch.dcs';
 import { StudentAr } from './student/student.ar';
 import {
@@ -257,7 +257,7 @@ describe('GroupBasesDqs — ушёл из потока, куда пришёл п
     expectOk(
       new StreamLaunchDcs(StreamAr.restore(streamStored('enrollment')), [
         student,
-      ]).launch(MENTOR, at),
+      ]).launch(at),
     );
 
   it('отменил запись до старта потока — это не уход: выпуск держит и до запуска, и после него', () => {
