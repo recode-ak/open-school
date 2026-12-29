@@ -2,6 +2,7 @@ import type { Timestamp } from 'dmg-core';
 
 /** Задача полиса из ответа `listTasks` — что в ней читает школа. */
 export type PolisTask = {
+  readonly text: string;
   /** Нет — открыта. */
   readonly closed?: { readonly at: Timestamp } | undefined;
   /** Нет — задача человека. */

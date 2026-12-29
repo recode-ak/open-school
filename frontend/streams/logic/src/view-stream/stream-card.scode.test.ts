@@ -931,12 +931,14 @@ describe('карточка потока — «Завершить» по сост
     });
   });
 
-  test('держит другое — отключена общими словами', async () => {
-    const kit = settled().withCompletionHolds({ held: true }).kit();
+  test('держит другое — отключена, задача названа', async () => {
+    const kit = settled()
+      .withCompletionHolds({ held: true, tasks: ['Сдать отчёт в фонд'] })
+      .kit();
 
     expect(await completeOf(kit)).toEqual({
       kind: 'disabled',
-      text: 'Поток пока не завершить: внутри ещё есть открытые цели или задачи.',
+      text: 'Поток пока не завершить: в его полисе открыта задача «Сдать отчёт в фонд».',
     });
   });
 

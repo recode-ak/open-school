@@ -55,7 +55,13 @@ export class GetCompletionHoldsUc extends UseCaseFromDef<
   protected async execute(_: Input, { tasks }: Loaded & Fetched) {
     const holds = new StreamHoldsDqs(tasks, this.now());
     const reviews = holds.reviews();
-    if (reviews === undefined) return ok({ held: holds.isHeld() });
+    if (reviews === undefined) {
+      const others = holds.others();
+      return ok({
+        held: holds.isHeld(),
+        ...(others.length > 0 && { tasks: others }),
+      });
+    }
     const { personIds, until } = reviews;
     const day = new SchoolDay(this.resolve.schoolZone);
     return ok({

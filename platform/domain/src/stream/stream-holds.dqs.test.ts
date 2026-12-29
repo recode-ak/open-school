@@ -20,6 +20,7 @@ const task = (
     readonly closedAt?: number;
   } = {},
 ): PolisTask => ({
+  text: kind,
   app: { name: 'open-school', kind, key: kind, ...app },
   people: personIds.map((personId) => ({ person: { personId } })),
   ...(closedAt !== undefined && { closed: { at: closedAt } }),
@@ -29,7 +30,7 @@ const review = (expiresAt: number, personIds: readonly string[] = [ANNA]) =>
 const COMPLETABLE = task('stream.completable');
 const LESSON = task('study.lesson');
 /** Задача, которую поставил человек. */
-const BY_HAND: PolisTask = {};
+const BY_HAND: PolisTask = { text: 'Сдать отчёт' };
 
 const holds = (...tasks: readonly PolisTask[]) =>
   new StreamHoldsDqs(tasks, NOW);
@@ -106,12 +107,13 @@ describe('StreamHoldsDqs — что держит полис потока', () =>
 
     expect(held.isHeld()).toBeTrue();
     expect(held.reviews()).toBeUndefined();
+    expect(held.others()).toEqual([other.text]);
   });
 
   it('последнее закрытие — без «Завершить поток» и уроков; закрытого нет — нет', () => {
     const at = holds(
       task('stream.outcomeDue', { closedAt: NOW - 3 * HOUR }),
-      { closed: { at: NOW - 2 * HOUR } },
+      { ...BY_HAND, closed: { at: NOW - 2 * HOUR } },
       task('stream.completable', { closedAt: NOW - HOUR }),
       task('study.lesson', { closedAt: NOW - HOUR }),
     );

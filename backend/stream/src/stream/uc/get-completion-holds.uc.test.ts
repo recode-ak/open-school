@@ -61,15 +61,19 @@ describe('getCompletionHolds', () => {
     });
   });
 
-  it('держит и другое — без отзывов', async () => {
+  it('держит и другое — без отзывов, названо только оно', async () => {
     tasks.seed(review, {
       polisId,
       kind: STREAM_TASK_KINDS.outcomeDue,
       key: 'k',
       personIds: [MENTOR],
+      text: 'Поставить итог студенту',
     });
 
-    expect(expectOk(await holds())).toEqual({ held: true });
+    expect(expectOk(await holds())).toEqual({
+      held: true,
+      tasks: ['Поставить итог студенту'],
+    });
   });
 
   it('ничего не держит — вопрос модератора тоже отвечен', async () => {

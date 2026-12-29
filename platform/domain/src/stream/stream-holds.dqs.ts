@@ -77,6 +77,16 @@ export class StreamHoldsDqs {
     };
   }
 
+  /** Названия всего, что держит, кроме отзывов. */
+  others(): string[] {
+    return this.awaited()
+      .filter(
+        (task) =>
+          !StreamHoldsDqs.own(task)?.kind.startsWith(REVIEW_TASK_PREFIX),
+      )
+      .map(({ text }) => text);
+  }
+
   /** Когда закрыли последнее из того, что держало; ничего не держало — нет. */
   lastClosedAt(): Timestamp | undefined {
     const closed = this.tasks.flatMap((task) => {

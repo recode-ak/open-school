@@ -52,6 +52,7 @@ import type { StreamsSubject } from '../shared/streams-subject';
 import { CompleteBlockedText } from './complete-blocked-text';
 import type { CompletionBlockers } from './complete-blocked-text.types';
 import { ReviewsAwaitedText } from './reviews-awaited-text';
+import { TasksAwaitedText } from './tasks-awaited-text';
 
 type Card = typeof StreamCardScreenDef;
 
@@ -114,7 +115,9 @@ const blockedBefore = (
     completionBlockers &&
     CompleteBlockedText.of(completionBlockers, namesOf(data));
   if (people !== undefined || !holds?.held) return people;
-  if (holds.reviews === undefined) return STREAM_INSIDE_OPEN;
+  if (holds.reviews === undefined) {
+    return TasksAwaitedText.of(holds.tasks ?? []);
+  }
   const names = new Map(namesOf(data));
   if (mentor !== undefined) names.set(mentor.uuid, mentor.name);
   return ReviewsAwaitedText.of(holds.reviews, { names, viewerId });

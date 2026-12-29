@@ -102,8 +102,13 @@ describe('StreamTasks — чем команда меняет «Запустит�
 
 describe('StreamTasks.completable — «Завершить поток»', () => {
   const closed = (at: number, kind = 'peer-review.studentReview') =>
-    ({ closed: { at }, app: { name: 'open-school', kind, key: 'о' } }) as const;
+    ({
+      text: 'Дело',
+      closed: { at },
+      app: { name: 'open-school', kind, key: 'о' },
+    }) as const;
   const open: PolisTask = {
+    text: 'Дело',
     app: { name: 'open-school', kind: 'peer-review.studentReview', key: 'о' },
   };
   const completable = (

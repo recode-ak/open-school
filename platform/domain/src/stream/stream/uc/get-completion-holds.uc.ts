@@ -13,7 +13,7 @@ export const GetCompletionHoldsUcDef = UseCaseDef.define({
   name: 'getCompletionHolds',
   label: 'Что держит завершение потока',
   description:
-    'Мешают ли завершить поток открытые дела его полиса. Ждут только отзывы — кого и до какого дня. Студентов без итога и заявки отдаёт getStream. polis молчит — отказ «сервис недоступен».',
+    'Мешают ли завершить поток открытые дела его полиса. Ждут только отзывы — кого и до какого дня, что-то ещё — названия задач. Студентов без итога и заявки отдаёт getStream. polis молчит — отказ «сервис недоступен».',
   type: 'query',
   aggregate: StreamArDef,
   callers: ['user'],
@@ -35,6 +35,14 @@ export const GetCompletionHoldsUcDef = UseCaseDef.define({
           ),
         }),
         v.description('Держат одни отзывы; держит что-то ещё — поля нет'),
+      ),
+    ),
+    tasks: v.optional(
+      v.pipe(
+        v.array(F.string('Название задачи')),
+        v.description(
+          'Открытые задачи полиса, кроме отзывов; нет их — нет поля',
+        ),
       ),
     ),
   }),
