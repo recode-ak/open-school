@@ -209,7 +209,7 @@
 - **Код:**
   - `scripts/study-past.ts`, `scripts/study-past.test.ts`, `scripts/study-past/`; `runJob` в `scripts/_app.ts` и его тест;
   - `backend/stream/src/study-past/` и его экспорты в `backend/stream/src/index.ts`; `linkStudy` остаётся, пока им пользуется живой код;
-  - `study_lies` и её гейт в `scripts/deploy.sh`, тесты «учёба перенесена» — когда откат на `v0.37.0` уже не понадобится;
+  - `study_lies` и её гейт в `scripts/deploy.sh`, тот же отказ в `scripts/streams-switch/back.ts`, тесты «учёба перенесена» — когда откат на `v0.37.0` уже не понадобится;
   - `scripts/script-io.types.ts`, `scripts/terminal-io.ts` и `runAsApp` делят с D-DEBT-64: уходят с последним.
 - **Документы:** в `docs/guides/ops/data.md` — раздел «Выкатка: учёба в polis» и строка о скрипте; упоминания в D-OS-29; место в C-DEBT-59.
 - **Файлы** — удаление с отдельным «да» Нурболата: на сервере `~/study-past.json`, копия кода `~/study-past`, каталог репетиции, снимки `*-before-study*`; на ноутбуке — копии данных, над которыми шла репетиция.

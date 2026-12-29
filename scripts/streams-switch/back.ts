@@ -10,10 +10,14 @@ import type {
   SwitchStage,
 } from './streams-switch.types';
 
+/** Ссылки на учёбу в polis; тот же признак — `study_lies` в `deploy.sh`. */
+const STUDY_LINKS = /"(goals|lesson)"\s*:/;
+
 /**
  * Откат на `v0.35.0`: прежние файлы из половин и polis. Что в них было и сами
  * половины остаются рядом с одной меткой. Половины откладываются последними:
- * пока они на месте, оборванный откат собирает всё заново.
+ * пока они на месте, оборванный откат собирает всё заново. Учёба уже в polis —
+ * отказ: `v0.35.0` её ссылок не знает, а без половины не откажет и `deploy.sh`.
  */
 export class SwitchBack implements SwitchMove {
   readonly question = 'Заменить прежние файлы потоков собранными?';
@@ -37,6 +41,12 @@ export class SwitchBack implements SwitchMove {
       problems,
       from,
     });
+    if (STUDY_LINKS.test(halves[1] ?? '')) {
+      return refuse(
+        `${files.halves.studentFile}: лежат ссылки на учёбу в polis, v0.35.0 их не знает`,
+        'назад нельзя, чинить вперёд: docs/guides/testing/release-check.md, «Откат прежних выпусков»',
+      );
+    }
     const [streams, students] = old;
     if (stage.kind === 'back_unfinished') {
       if (streams === undefined || students === undefined) {

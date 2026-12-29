@@ -60,7 +60,8 @@ STREAM_HALVES=(data/streams/stream-records.json data/streams/student-records.jso
 halves_lie() { [ -e "${STREAM_HALVES[0]}" ] || [ -e "${STREAM_HALVES[1]}" ]; }
 
 # Учёба перенесена в polis, а тег о ней не знает: первой же записью стёр бы у
-# всех студентов ссылки на цели. Уборка — D-DEBT-71.
+# всех студентов ссылки на цели. Тот же признак — в streams-switch/back.ts: он
+# половину отложил бы, и гейт промолчал. Уборка — D-DEBT-71.
 study_lies() { grep -qsE '"(goals|lesson)"[[:space:]]*:' "${STREAM_HALVES[1]}"; }
 
 main() {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { readdir, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -582,6 +582,43 @@ describe('streams-switch: откат', () => {
     expect(res.code).toBe(1);
     expect(res.err).not.toBe('');
     expect(await streams()).toEqual(before);
+  });
+
+  describe('учёба перенесена: отложенная половина открыла бы откат, который сотрёт ссылки', () => {
+    const goalId = testUuid('цель');
+    test.each([
+      { goals: [{ goalId, projects: [] }] },
+      { lesson: { lessonId: testUuid('урок'), since: 1 } },
+    ])('лежит %p — отказ и документ, каталог тот же', async (study) => {
+      await forward();
+      await touch(STUDENT_RECORDS_FILE, () => study);
+      const before = await streams();
+
+      for (const res of [await back(), await run(['back', ...LIVE])]) {
+        expect([res.code, res.asked]).toEqual([1, []]);
+        expect(res.err).toContain('ссылки на учёбу');
+        expect(res.err).toContain('docs/guides/testing/release-check.md');
+      }
+      expect(await streams()).toEqual(before);
+    });
+
+    test('ссылки появились, пока ждали ответа, — ничего не записано', async () => {
+      await forward();
+      const text = await Bun.file(dir().file(STUDENT_RECORDS_FILE)).text();
+      const linked = text.replace('{', '{ "goals": [],');
+      const res = await run(['back', ...LIVE, '--write'], ['да'], () =>
+        writeFileSync(dir().file(STUDENT_RECORDS_FILE), linked),
+      );
+
+      expect([res.code, res.asked.length]).toEqual([1, 1]);
+      expect(res.err).toContain('ссылки на учёбу');
+      expect(await names()).toEqual([
+        'stream-records.json',
+        'streams.json',
+        'student-records.json',
+        'students.json',
+      ]);
+    });
   });
 
   test('переход не закончен — откату собирать не из чего', async () => {
