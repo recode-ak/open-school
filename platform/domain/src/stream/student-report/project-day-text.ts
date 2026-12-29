@@ -4,13 +4,13 @@ import type { ProjectDay } from './student-report.types';
 const STEPS = new CountedWord({ one: 'шаг', few: 'шага', many: 'шагов' });
 
 /**
- * Слова записи о дне студента в цели учебного проекта. Их видят все, поэтому
- * только сделанное: без имени и оценок (минуты — отдельным полем); форма безличная — пола школа не
- * знает.
+ * Слова записи о дне студента в цели учебного проекта: уроки и шаги. Место в
+ * программе называет запись в цели студента (`ProgramDayText`). Их видят все,
+ * поэтому без имени и оценок; форма безличная — пола школа не знает.
  *
- * @see ./student-report-text.test.ts
+ * @see ./project-day-text.test.ts
  */
-export class StudentReportText {
+export class ProjectDayText {
   constructor(private readonly day: ProjectDay) {}
 
   text(): string {
@@ -25,7 +25,7 @@ export class StudentReportText {
       finished.length === 1
         ? 'Закончен последний урок'
         : 'Закончены последние уроки';
-    return `${head} ${this.titles(finished)}, ${this.steps()}. Учебный проект сделан.`;
+    return `${head} ${this.titles(finished)}, ${this.steps()}. Учебный проект закончен.`;
   }
 
   private finished(): string {
@@ -41,8 +41,8 @@ export class StudentReportText {
     const { going, started } = this.day.lessons;
     const open = [...going, ...started];
     return open.length === 1
-      ? `${this.steps()} урока ${this.titles(open)}, урок ещё не закончен.`
-      : `${this.steps()} уроков ${this.titles(open)}, они ещё не закончены.`;
+      ? `${this.steps()} в уроке ${this.titles(open)}.`
+      : `${this.steps()} в уроках ${this.titles(open)}.`;
   }
 
   private steps(): string {

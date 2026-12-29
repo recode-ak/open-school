@@ -1,6 +1,7 @@
 import type { ReadonlyAr } from 'dmg-core';
 import type { StudentAr } from '../student/student.ar';
 import type { StepRecord } from '../student/student.state';
+import type { LessonsPassed } from '../student-report/student-report.types';
 import type { DaySpan, ProgramUnit, TouchedUnits } from './study-day.types';
 
 /**
@@ -55,6 +56,19 @@ export class StudentSpan {
       started: open.filter(isStarted),
       going: open.filter((it) => !isStarted(it)),
     };
+  }
+
+  /**
+   * Сколько из этих уроков пройдено к концу отрезка. Уроки без шагов в счёт не
+   * идут: пройти их нельзя.
+   */
+  passed(lessons: readonly ProgramUnit[]): LessonsPassed {
+    const done = this.doneBefore(this.span.to);
+    const counted = lessons.filter(({ stepIds }) => stepIds.length > 0);
+    const passed = counted.filter(({ stepIds }) =>
+      stepIds.every((id) => done.has(id)),
+    );
+    return { passed: passed.length, total: counted.length };
   }
 
   private doneBefore(at: number): ReadonlySet<string> {

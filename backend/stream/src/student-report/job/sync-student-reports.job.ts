@@ -3,17 +3,13 @@ import {
   RecordAppReportUcDef,
 } from '@o-scl/domain/reports/contract';
 import {
-  type ProjectDay,
-  ProjectGoals,
   ReportDays,
   type ReportSettlement,
   SchoolDay,
   type StreamAr,
   type StreamModuleDef,
-  type StudentAr,
   StudentDayDqs,
   StudentReportAr,
-  StudentReportText,
   SyncStudentReportsJobDef,
 } from '@o-scl/domain/stream';
 import { type DomainError, err, ok, type Result } from 'dmg-core';
@@ -28,19 +24,22 @@ import type { StreamDeps } from '../../stream.module';
 import { ReportRefusal } from '../../study-day/report-refusal';
 import { StudiedStreams } from '../../study-day/studied-streams';
 import { DailyWarning } from '../daily-warning';
-import { StudentReportId } from '../student-report-id';
+import { StudentDayPlaces } from '../student-day-places';
+import type { ReportWords } from '../student-report.types';
+import { StudentReportWords } from '../student-report-words';
 
-/** Запись, которую пора сделать: отметка, о ком и что сделано. */
+/** Запись, которую пора сделать: отметка, о ком и что сказать. */
 type Write = {
   readonly record: StudentReportAr;
   readonly personId: string;
-  readonly project: ProjectDay;
+  readonly words: ReportWords;
 };
 
 /**
- * Записи о днях студентов в целях их учебных проектов. Сначала просьбы
- * стереть из `v0.39.0` (уборка — D-DEBT-61), потом повтор начатого — в ту же цель, даже если студент вернулся и цель уже новая,
- * — и вчерашний день. Порядок записи — «начато» (своя UoW) → polis →
+ * Записи о днях студентов: в целях их учебных проектов и в цели студента.
+ * Сначала просьбы стереть из `v0.39.0` (уборка — D-DEBT-61), потом повтор
+ * начатого — в ту же цель, даже если студент вернулся и цель уже новая, — и
+ * вчерашний день. Порядок записи — «начато» (своя UoW) → polis →
  * подтверждение. Каждый поток читается, а каждая запись пишется своим шагом.
  */
 export class SyncStudentReportsJob extends JobFromDef<
@@ -97,43 +96,26 @@ export class SyncStudentReportsJob extends JobFromDef<
     const day = days.yesterday;
     const span = days.spanOf(day);
     if (span === undefined) return [];
-    const known = new Set(
-      (await this.resolve.studentReports.findByDay(day))
-        .map((it) => it.view())
-        .map((it) => `${it.studentId}:${it.projectId}`),
-    );
+    const known = await this.resolve.studentReports.findByDay(day);
     const students = await this.resolve.students.findByStream(stream.uuid);
     const due: Write[] = [];
     for (const student of students) {
       const studied = new StudentDayDqs(stream, student);
       if (studied.awaitsStep(span) && days.canHoldStudent(span)) continue;
-      const goals = new ProjectGoals(student.study().goals);
-      for (const project of studied.projects(span)) {
-        const { projectId } = project;
-        const goalId = goals.latest(projectId);
-        // Цели нет — учёба в polis ещё не заведена: писать некуда
-        if (goalId === undefined) {
-          this.noGoal.warn(day, { studentId: student.uuid, projectId });
-          continue;
-        }
-        if (known.has(`${student.uuid}:${projectId}`)) continue;
-        const created = StudentReportAr.create(
-          {
-            uuid: StudentReportId.of(student.uuid, goalId, day),
-            studentId: student.uuid,
-            streamId: stream.uuid,
-            projectId,
-            goalId,
-            day,
-          },
-          this.now(),
-        );
+      const projectIds = studied.projects(span).map((it) => it.projectId);
+      const places = new StudentDayPlaces(student, day, known);
+      // Цели нет — учёба в polis ещё не заведена: писать некуда
+      for (const projectId of projectIds.filter((it) => !places.hasGoal(it))) {
+        this.noGoal.warn(day, { studentId: student.uuid, projectId });
+      }
+      const said = new StudentReportWords(studied, span);
+      for (const place of places.missing(projectIds)) {
+        const created = StudentReportAr.create(place, this.now());
         if (!created.ok) continue;
-        due.push({
-          record: created.value,
-          personId: student.view().userId,
-          project,
-        });
+        const record = created.value;
+        const words = said.of(record);
+        if (words === undefined) continue;
+        due.push({ record, personId: student.view().userId, words });
       }
     }
     return due;
@@ -159,7 +141,7 @@ export class SyncStudentReportsJob extends JobFromDef<
     uow: UnitOfWork,
     job: JobRun,
   ): Promise<Result<void, DomainError>> {
-    const { studentId, streamId, projectId, day } = record.view();
+    const { studentId, streamId, day } = record.view();
     if (days.isExpired(day)) {
       this.warn(
         'запись о дне студента так и не подтверждена polis — перестали повторять',
@@ -169,10 +151,16 @@ export class SyncStudentReportsJob extends JobFromDef<
     }
     const stream = await this.resolve.streams.findById(streamId);
     const student = await this.resolve.students.findById(studentId);
-    const project =
-      stream && student && this.project(stream, student, projectId, day, days);
+    const span = days.spanOf(day);
+    const words =
+      stream &&
+      student &&
+      span &&
+      new StudentReportWords(new StudentDayDqs(stream, student), span).of(
+        record,
+      );
     // Поток, студент или шаги того дня пропали: слов взять неоткуда
-    if (!project) {
+    if (!words) {
       this.warn(
         'запись о дне студента не повторить: не нашлись поток, студент или шаги дня',
         record,
@@ -180,35 +168,16 @@ export class SyncStudentReportsJob extends JobFromDef<
       return this.settle(record, 'skipped', uow);
     }
     const personId = student.view().userId;
-    return this.send({ record, personId, project }, uow, job);
-  }
-
-  private project(
-    stream: StreamAr,
-    student: StudentAr,
-    projectId: string,
-    day: string,
-    days: ReportDays,
-  ) {
-    const span = days.spanOf(day);
-    return (
-      span &&
-      new StudentDayDqs(stream, student)
-        .projects(span)
-        .find((it) => it.projectId === projectId)
-    );
+    return this.send({ record, personId, words }, uow, job);
   }
 
   private async send(
-    { record, personId, project }: Write,
+    { record, personId, words }: Write,
     uow: UnitOfWork,
     job: JobRun,
   ): Promise<Result<void, DomainError>> {
     const { uuid: reportId, streamId, goalId, day } = record.view();
     const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
-    const text = new StudentReportText(project).text();
-    const { minutes } = project;
-    const words = { text, ...(minutes && { minutes }) };
     const res = await this.call(
       RecordAppReportUcDef,
       { reportId, polisId, goalId, personId, day, ...words },
@@ -265,7 +234,7 @@ export class SyncStudentReportsJob extends JobFromDef<
     this.resolve.app.logger.warn(this.ref.name, message, {
       studentId,
       streamId,
-      projectId,
+      ...(projectId && { projectId }),
       goalId,
       day,
     });

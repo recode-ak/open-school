@@ -13,17 +13,22 @@ import type {
   ReportSettlement,
 } from '../study-day/study-day.types';
 import { StudentReportState } from './student-report.state';
-import type { CreateStudentReport } from './student-report.types';
+import type {
+  CreateStudentReport,
+  StudentReportKind,
+} from './student-report.types';
 
 export const StudentReportArDef = AggregateDef.define({
   name: 'student-report',
   label: 'Запись о дне студента',
   description:
-    'Что с записью школы о дне студента в цели его учебного проекта в polis: ждёт, лежит, просят стереть, стёрта.',
+    'Что с записью школы о дне студента в polis — в цели учебного проекта или в цели студента: ждёт, лежит, просят стереть, стёрта.',
   state: StudentReportState,
   events: {},
   errors: {},
 });
+
+const KINDS: readonly StudentReportKind[] = ['projectDay', 'studentDay'];
 
 /**
  * Агрегат записи о дне студента: рождается, когда школа начинает писать, и
@@ -56,12 +61,23 @@ export class StudentReportAr extends Aggregate<typeof StudentReportArDef> {
     return new StudentReportAr(snapshot);
   }
 
+  /** Куда запись; `undefined` — род незнаком, запись вела более новая версия. */
+  kind(): StudentReportKind | undefined {
+    return KINDS.find((it) => it === (this.state.kind ?? 'projectDay'));
+  }
+
+  /** Начата `v0.40.0` или раньше: с ней могли уйти минуты дня. */
+  isFromEarlierVersion(): boolean {
+    return this.state.kind === undefined;
+  }
+
   reportStatus(): DayReportStatus {
     return this.state.report.status;
   }
 
   /** Ждёт ли запись действия школы: начата или ждёт стирания. */
   isAwaitingPolis(): boolean {
+    if (this.kind() === undefined) return false;
     return new ReportMark(this.state.report).isAwaiting();
   }
 
