@@ -1,5 +1,6 @@
 import {
   AppTaskList,
+  AppTaskSyncer,
   CloseAppTaskUcDef,
   ListAppTasksUcDef,
   SCHOOL_APP,
@@ -11,7 +12,6 @@ import {
   type QuestionnaireModuleDef,
   SyncQuestionnaireTasksJobDef,
 } from '@o-scl/domain/questionnaire';
-import { ok } from 'dmg-core';
 import {
   JobFromDef,
   type JobReport,
@@ -45,31 +45,20 @@ export class SyncQuestionnaireTasksJob extends JobFromDef<
         QUESTIONNAIRE_TASK_KINDS.complete,
         started.flatMap((questionnaire) => rule.waiting(questionnaire)),
       );
-      return job.forEach([list], (it) => this.sync(it, job.trace));
+      const syncer = this.syncer(job.trace);
+      const quiet = { quiet: true };
+      return job.forEach([list], (it) => syncer.run(it, this.now(), quiet));
     });
   }
 
-  private async sync(list: AppTaskList, trace: Trace) {
-    const { kind } = list;
-    const mine = { app: SCHOOL_APP, kind };
-    const open = await this.call(ListAppTasksUcDef, mine, this.caller, trace);
-    if (!open.ok) return open;
-    for (const task of list.outdated(open.value, this.now())) {
-      const res = await this.call(CloseAppTaskUcDef, task, this.caller, trace);
-      if (!res.ok) return res;
-    }
-    const input = list.input({ quiet: true });
-    const res = await this.call(SyncAppTasksUcDef, input, this.caller, trace);
-    if (!res.ok) return res;
-    const { logger } = this.resolve.app;
-    for (const line of list.refusals(res.value)) {
-      logger.warn(this.def.name, line);
-    }
-    const { opened, closed } = res.value;
-    if (opened + closed > 0) {
-      const text = `Сверка задач: открыто ${opened}, закрыто ${closed}`;
-      logger.info(this.def.name, text, { kind });
-    }
-    return ok();
+  private syncer(trace: Trace): AppTaskSyncer {
+    const { caller } = this;
+    return new AppTaskSyncer({
+      list: (kind) =>
+        this.call(ListAppTasksUcDef, { app: SCHOOL_APP, kind }, caller, trace),
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      sync: (input) => this.call(SyncAppTasksUcDef, input, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    });
   }
 }

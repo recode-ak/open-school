@@ -6,12 +6,13 @@ import {
 import {
   type AppTask,
   AppTaskList,
+  AppTaskSyncer,
   CloseAppTaskUcDef,
   ListAppTasksUcDef,
   SCHOOL_APP,
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
-import { ok, type Timestamp } from 'dmg-core';
+import type { Timestamp } from 'dmg-core';
 import {
   JobFromDef,
   type JobReport,
@@ -44,7 +45,11 @@ export class SyncReviewTasksJob extends JobFromDef<
       const lists = Object.values(PEER_REVIEW_TASK_KINDS).map((kind) =>
         AppTaskList.ofKind(kind, tasks),
       );
-      return job.forEach(lists, (list) => this.sync(list, at, job.trace));
+      const syncer = this.syncer(job.trace);
+      const holdExpired = !this.resolve.expiryHours.has(at);
+      return job.forEach(lists, (list) =>
+        syncer.run(list, at, { holdExpired }),
+      );
     });
   }
 
@@ -55,30 +60,14 @@ export class SyncReviewTasksJob extends JobFromDef<
     return tasks.flat();
   }
 
-  private async sync(waiting: AppTaskList, at: Timestamp, trace: Trace) {
-    const { kind } = waiting;
-    const mine = { app: SCHOOL_APP, kind };
-    const open = await this.call(ListAppTasksUcDef, mine, this.caller, trace);
-    if (!open.ok) return open;
-    const list = this.resolve.expiryHours.has(at)
-      ? waiting
-      : waiting.holding(open.value, at);
-    for (const task of list.outdated(open.value, at)) {
-      const res = await this.call(CloseAppTaskUcDef, task, this.caller, trace);
-      if (!res.ok) return res;
-    }
-    const input = list.input();
-    const res = await this.call(SyncAppTasksUcDef, input, this.caller, trace);
-    if (!res.ok) return res;
-    const { logger } = this.resolve.app;
-    for (const line of list.refusals(res.value)) {
-      logger.warn(this.def.name, line);
-    }
-    const { opened, closed } = res.value;
-    if (opened + closed > 0) {
-      const text = `Сверка задач: открыто ${opened}, закрыто ${closed}`;
-      logger.info(this.def.name, text, { kind });
-    }
-    return ok();
+  private syncer(trace: Trace): AppTaskSyncer {
+    const { caller } = this;
+    return new AppTaskSyncer({
+      list: (kind) =>
+        this.call(ListAppTasksUcDef, { app: SCHOOL_APP, kind }, caller, trace),
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      sync: (input) => this.call(SyncAppTasksUcDef, input, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    });
   }
 }
