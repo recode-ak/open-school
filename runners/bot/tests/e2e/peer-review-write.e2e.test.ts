@@ -19,7 +19,7 @@ import type { TestApp } from '../helpers/test-app';
 // `open-school-bot-reviews.test.ts`.
 
 const MENTOR_TG = 1004; // «Алексей» — ментор потока
-const MENTOR_USER_ID = '44444444-4444-4444-8444-444444444444';
+const MENTOR_USER_ID = '44444444-4444-4444-4444-444444444444';
 const MARINA_TG = 1007; // «Марина» — субъект новой кампании
 const MARINA_USER_ID = '77777777-7777-4777-8777-777777777777';
 
