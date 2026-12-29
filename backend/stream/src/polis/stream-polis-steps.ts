@@ -17,6 +17,7 @@ import {
   CreateProjectUcDef,
   OpenAppTaskUcDef,
   ProjectErrors,
+  StartGoalUcDef,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import type { StreamPolisStep } from '@o-scl/domain/stream';
@@ -45,6 +46,8 @@ const ALREADY: Record<StreamPolisStep['name'], string | undefined> = {
   foundPolis: PolisErrors.ID_TAKEN.code,
   createProject: ProjectErrors.ID_TAKEN.code,
   addGoal: ProjectErrors.ID_TAKEN.code,
+  // У `startGoal` этот отказ бывает, только когда цель уже в работе или сдана
+  startGoal: ProjectErrors.GOAL_WRONG_STATE.code,
   openEnrollment: PolisErrors.ENROLLMENT_OPEN.code,
   closeEnrollment: PolisErrors.ENROLLMENT_CLOSED.code,
   completeProject: ProjectErrors.CLOSED.code,
@@ -113,7 +116,8 @@ export class StreamPolisSteps {
         const rest = steps
           .slice(i)
           .filter((it) => it.study?.studentId === study.studentId);
-        skipped.push({ steps: rest, error });
+        // Урок открывают и в не начатом проекте
+        skipped.push({ steps: at === 'startGoal' ? [step] : rest, error });
         continue;
       }
       const kind = isSilent ? 'silent' : 'refused';
@@ -208,6 +212,8 @@ export class StreamPolisSteps {
         return this.call(CreateProjectUcDef, step.input, caller);
       case 'addGoal':
         return this.call(AddGoalUcDef, step.input, caller);
+      case 'startGoal':
+        return this.call(StartGoalUcDef, step.input, caller);
       case 'openEnrollment':
         return this.call(OpenEnrollmentUcDef, step.input, caller);
       case 'closeEnrollment':

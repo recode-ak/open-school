@@ -111,21 +111,24 @@ describe('запуск потока и учёба', () => {
     expect(env.polis.written()).toEqual([]);
   });
 
-  it.each(['closeEnrollment', 'createProject', 'addGoal', 'openAppTask'])(
-    'polis замолчал на %s — разбор доводит без вторых целей',
-    async (name) => {
-      env.polis.refuse(name, SILENT);
-      expectErr(await activate(), 'STREAM_POLIS_SILENT');
-      expect(student(FIRST).status).toBe('enrolled');
+  it.each([
+    'closeEnrollment',
+    'createProject',
+    'addGoal',
+    'startGoal',
+    'openAppTask',
+  ])('polis замолчал на %s — разбор доводит без вторых целей', async (name) => {
+    env.polis.refuse(name, SILENT);
+    expectErr(await activate(), 'STREAM_POLIS_SILENT');
+    expect(student(FIRST).status).toBe('enrolled');
 
-      env.polis.recover(name);
-      expect(await finish()).toEqual({ processed: 1, failed: 0 });
-      expect(goals()).toEqual(ALL);
-      expect(lessons()).toHaveLength(2);
-      expect(student(SECOND)).toMatchObject({ status: 'active' });
-      expect(student(SECOND).goals).toHaveLength(1);
-    },
-  );
+    env.polis.recover(name);
+    expect(await finish()).toEqual({ processed: 1, failed: 0 });
+    expect(goals()).toEqual(ALL);
+    expect(lessons()).toHaveLength(2);
+    expect(student(SECOND)).toMatchObject({ status: 'active' });
+    expect(student(SECOND).goals).toHaveLength(1);
+  });
 
   it('учёбу одного polis не принял — остальные и поток идут дальше', async () => {
     env.polis.refuseOnce(

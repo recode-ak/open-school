@@ -76,7 +76,7 @@ describe('BegunStudy: шаги', () => {
         .filter(({ name }) => name === 'createProject')
         .map(({ study: mark }) => mark?.studentId),
     ).toEqual([c, a, b]);
-    expect(steps).toHaveLength(9);
+    expect(steps).toHaveLength(12);
     expect(stream.isRunning()).toBe(false);
   });
 
@@ -143,7 +143,7 @@ describe('BegunStudy: ссылки записи', () => {
     const student = record('active');
 
     expect(BegunStudy.link([student], steps, T1)).toEqual([student]);
-    expect(student.study()).toEqual(steps[2]?.study?.links ?? { goals: [] });
+    expect(student.study()).toEqual(steps[3]?.study?.links ?? { goals: [] });
     expect(student.study().lesson).toBeDefined();
   });
 
@@ -151,7 +151,7 @@ describe('BegunStudy: ссылки записи', () => {
     const steps = launch();
     const student = record('active');
 
-    BegunStudy.link([student], steps.slice(0, 2), T1);
+    BegunStudy.link([student], steps.slice(0, 3), T1);
 
     expect(student.study().goals).toHaveLength(1);
     expect(student.study().lesson).toBeUndefined();
