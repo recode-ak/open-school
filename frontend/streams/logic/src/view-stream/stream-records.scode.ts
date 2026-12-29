@@ -20,7 +20,7 @@ type Screen = typeof StreamRecordsScreenDef;
 type Data = DataOf<Screen>;
 type Params = LoadContext<Screen>['params'];
 
-/** Записей на странице: отчёты людей бывают длинными. */
+/** Записей на странице: слова бывают длинными. */
 const PAGE_SIZE = 5;
 
 /**

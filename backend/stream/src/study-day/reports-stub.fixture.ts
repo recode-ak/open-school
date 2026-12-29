@@ -33,6 +33,7 @@ const entryOf = ({ input, erased }: StubReport) => ({
   ...(input.goalId && {
     goal: { projectId: input.goalId, name: 'Учебный проект' },
   }),
+  ...(input.personId && { person: { personId: input.personId } }),
   ...(erased ? { erasedAt: 1 } : { words: { text: input.text, at: 0 } }),
 });
 

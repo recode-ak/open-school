@@ -6,7 +6,7 @@ import {
 } from '@o-scl/domain/stream';
 import { CoreErrors } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
-import { expectErr, expectOk } from 'dmg-core/testing';
+import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
   makeEnv,
@@ -45,13 +45,17 @@ beforeEach(() => {
   list = new ListStreamRecordsUc(deps, StreamModuleDef);
   erase = new EraseStreamRecordUc(deps, StreamModuleDef);
   env.seedStreams(streamOf('active', { title: 'Основы JS' }));
-  reports.put(REPORT, {
+  total(DAY);
+});
+
+/** Итог дня потока, который уже лежит в polis. */
+const total = (day: string) =>
+  reports.put(StreamDayReportId.of(STREAM, day), {
     polisId: POLIS,
-    day: DAY,
+    day,
     text: 'Занимались двое.',
     erased: false,
   });
-});
 
 const asked = { streamId: STREAM, day: DAY };
 
@@ -63,6 +67,27 @@ describe('listStreamRecords', () => {
       title: 'Основы JS',
       records: [{ id: REPORT, day: DAY, state: 'shown', canErase: true }],
     });
+  });
+
+  it('записи о студентах не показаны и давний итог не вытесняют', async () => {
+    const old = '2026-01-15';
+    reports.reports.clear();
+    total(old);
+    for (let n = 0; n < 40; n++) {
+      reports.put(testUuid(`report-${n}`), {
+        polisId: POLIS,
+        goalId: testUuid('goal'),
+        personId: testUuid(`person-${n}`),
+        day: DAY,
+        text: 'Закончен урок «Массивы»: 1 шаг за день.',
+        erased: false,
+      });
+    }
+    total(DAY);
+
+    const res = await list.handle({ streamId: STREAM }, mentor, REQ);
+
+    expect(expectOk(res).records.map((it) => it.day)).toStrictEqual([DAY, old]);
   });
 
   it('polis молчит — отказ «сервис недоступен»', async () => {

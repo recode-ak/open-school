@@ -29,10 +29,8 @@ const TITLE = streamOf(1, {}).title;
 const line = (n: number, extra: Partial<ReportLine> = {}): ReportLine => ({
   id: `00000000-0000-4000-8000-0000000c00${String(n).padStart(2, '0')}`,
   day: `2026-12-${String(28 - n).padStart(2, '0')}`,
-  kind: 'report',
   state: 'shown',
   text: `запись ${n}`,
-  dayTotal: false,
   canErase: false,
   ...extra,
 });

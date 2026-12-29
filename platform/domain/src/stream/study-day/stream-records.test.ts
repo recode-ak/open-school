@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { StreamRecords } from './stream-records';
 import type { ReportEntry } from './stream-records.types';
 
-// Записи в polis полиса потока, как их видит ментор: что это, чьими словами и
-// что из этого можно стереть — только итог дня, записанный школой.
+// Итоги потока из записей polis, как их видит ментор: о людях — ни отчётов, ни
+// задач, ни работы; стереть можно только итог дня, записанный школой.
 
 const AT = Date.UTC(2026, 11, 30, 0, 5);
 const DAY = '2026-12-29';
@@ -32,10 +32,8 @@ describe('StreamRecords', () => {
       {
         id: OWN,
         day: DAY,
-        kind: 'report',
         state: 'shown',
         text: 'Занимались двое.',
-        dayTotal: true,
         canErase: true,
       },
     ]);
@@ -53,79 +51,29 @@ describe('StreamRecords', () => {
     expect(row).toStrictEqual({
       id: OWN,
       day: DAY,
-      kind: 'report',
       state: 'erased',
-      dayTotal: true,
       canErase: false,
     });
   });
 
-  it('чужие записи стереть нельзя: человека, другого приложения, другой записи школы', () => {
-    const rows = of([
-      report({ id: OTHER, app: undefined, by: person }),
-      report({ id: OTHER, app: 'u7-hub' }),
-      report({ id: OTHER }),
-      report(),
-    ]);
+  it('общая запись не итог дня школы — с автором, стереть нельзя', () => {
+    const rows = of([report({ id: OTHER, app: 'u7-hub' }), report()]);
 
     expect(rows.map((it) => [it.author, it.canErase])).toStrictEqual([
       [undefined, true],
-      ['open-school', false],
       ['u7-hub', false],
-      ['Айдар', false],
     ]);
   });
 
-  it('отчёт человека без имени — не итог дня школы', () => {
-    const [row] = of([
-      report({ id: OTHER, app: undefined, by: { personId: OTHER } }),
-    ]);
-
-    expect(row).toMatchObject({ dayTotal: false, canErase: false });
-    expect(row?.author).toBeUndefined();
-  });
-
-  it('поручение — текст задачи, исполнитель', () => {
-    const task = report({
-      kind: 'task',
-      id: OTHER,
-      app: undefined,
-      words: undefined,
-      person,
-      task: { text: 'Проверить работы' },
-    });
-
-    expect(of([task])[0]).toMatchObject({
-      kind: 'task',
-      author: 'Айдар',
-      text: 'Проверить работы',
-      state: 'shown',
-      canErase: false,
-    });
-  });
-
-  it('работа с агентом — тема; скрытая — «скрыл автор»', () => {
-    const work = (extra: Partial<ReportEntry>) =>
-      report({
-        kind: 'work',
-        id: OTHER,
-        app: undefined,
-        words: undefined,
-        person,
-        ...extra,
-      });
-    const [hidden, shown] = of([
-      work({ work: { recordedAt: AT, topic: 'Отчётность' } }),
-      work({ work: { recordedAt: AT }, erasedAt: AT }),
-    ]);
-
-    expect(shown).toMatchObject({ kind: 'work', text: 'Отчётность' });
-    expect(hidden).toMatchObject({ kind: 'work', state: 'hidden' });
-    expect(hidden?.text).toBeUndefined();
-  });
-
-  it('незнакомый вид пропускается', () => {
-    expect(of([report({ kind: 'meeting' })])).toStrictEqual([]);
+  it.each([
+    ['запись школы о студенте', { person }],
+    ['о человеке без имени', { person: { personId: OTHER } }],
+    ['отчёт человека о себе', { person, by: person, app: undefined }],
+    ['задача без исполнителя', { kind: 'task', task: { text: 'Проверить' } }],
+    ['работа с агентом', { kind: 'work', person, work: { recordedAt: AT } }],
+    ['незнакомый вид', { kind: 'meeting' }],
+  ] as const)('%s — не итог потока', (_, extra) => {
+    expect(of([report({ id: OTHER, ...extra })])).toStrictEqual([]);
   });
 
   it('свежие сверху', () => {

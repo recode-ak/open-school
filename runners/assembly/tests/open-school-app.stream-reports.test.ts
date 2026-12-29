@@ -223,7 +223,6 @@ describe('Итог дня потока в polis', () => {
     expect(await records()).toMatchObject([
       {
         day: STUDY_DAY,
-        kind: 'report',
         state: 'shown',
         canErase: true,
         text: TEXT,
@@ -264,14 +263,13 @@ describe('Запись о дне студента в polis', () => {
     text: 'Закончен последний урок «Урок 1», 1 шаг. Учебный проект сделан.',
   };
 
-  test('в закрытую цель проекта: видна студенту и ментору, повтор второй не делает', async () => {
+  test('в закрытую цель проекта: видна студенту, среди итогов потока её нет; повтор второй не делает', async () => {
     await syncStudents();
     expect(await syncStudents()).toMatchObject({ processed: 0, failed: 0 });
 
     expect(await annaReports()).toMatchObject([OWN]);
-    expect(await records()).toMatchObject([
-      { text: OWN.text, dayTotal: false, canErase: false },
-    ]);
+    await sync();
+    expect(await records()).toMatchObject([{ text: TEXT, canErase: true }]);
   });
 
   test('ответ polis потерян — повтор с тем же id, запись одна', async () => {
@@ -283,7 +281,7 @@ describe('Запись о дне студента в polis', () => {
     expect(await annaReports()).toHaveLength(1);
   });
 
-  test('стереть вправе только студент; стёрто — слов нет ни у кого', async () => {
+  test('стереть вправе только студент; стёрто — слов нет', async () => {
     await syncStudents();
     const [own] = await annaReports();
     if (!own) throw new Error('записи нет');
@@ -303,10 +301,9 @@ describe('Запись о дне студента в polis', () => {
 
     await syncStudents();
     await syncStudents();
-    for (const [record] of [await annaReports(), await records()]) {
-      expect(record).toMatchObject({ state: 'erased' });
-      expect(record?.text).toBeUndefined();
-    }
+    const [erased] = await annaReports();
+    expect(erased).toMatchObject({ state: 'erased' });
+    expect(erased?.text).toBeUndefined();
     const files = new Bun.Glob('**/*.json').scan(tmp.path);
     for await (const file of files) {
       expect(await Bun.file(join(tmp.path, file)).text()).not.toContain(

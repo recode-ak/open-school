@@ -25,7 +25,7 @@ type Loaded = { readonly stream: StreamAr };
 type Fetched = { readonly entries: readonly ReportEntry[] };
 
 /**
- * Записи полиса потока: читаются из «Отчётности» polis после права, отметки
+ * Итоги потока: читаются из «Отчётности» polis после права, отметки
  * о просьбах стереть — из своих учебных дней.
  */
 export class ListStreamRecordsUc extends UseCaseFromDef<

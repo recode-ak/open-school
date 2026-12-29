@@ -8,34 +8,19 @@ type Line = DataOf<typeof StreamRecordsScreenDef>['records'][number];
 
 /** Кто записал итог дня: автора у него нет, это школа. */
 const SCHOOL = 'Итог дня школы';
-/** Автор-человек, у которого polis не знает имени. */
-const NO_NAME = 'Без имени';
-
-/** Слова вида записи; у отчёта вида не называем. */
-const KINDS: Readonly<Record<Line['kind'], string | undefined>> = {
-  report: undefined,
-  task: 'задача',
-  work: 'работа с агентом',
-};
 
 /**
- * Запись: строка «день · кто · вид[ · ждёт стирания]» и слова под ней; у
- * стёртой и скрытой — слова об этом. Свободная функция — локальная форма
- * текста вида, состояния нет.
+ * Запись: строка «день · кто[ · ждёт стирания]» и слова под ней; у стёртой —
+ * слова об этом. Свободная функция — локальная форма текста вида, состояния нет.
  */
-const lineText = (line: Line) => {
-  const head = [
-    LocalZone.shortDay(line.day),
-    line.dayTotal ? SCHOOL : (line.author ?? NO_NAME),
-    KINDS[line.kind],
-    line.state === 'erasing' ? POLIS_RECORD_TEXTS.erasing : undefined,
-  ]
-    .filter((part) => part !== undefined)
-    .join(' · ');
-  if (line.state === 'erased') return { head, body: POLIS_RECORD_TEXTS.erased };
-  if (line.state === 'hidden') return { head, body: 'скрыл автор' };
-  return { head, body: line.text };
-};
+const lineText = ({ day, author = SCHOOL, state, text }: Line) => ({
+  head: [
+    LocalZone.shortDay(day),
+    author,
+    ...(state === 'erasing' ? [POLIS_RECORD_TEXTS.erasing] : []),
+  ].join(' · '),
+  body: state === 'erased' ? POLIS_RECORD_TEXTS.erased : text,
+});
 
 /**
  * «Записи в polis» в беседе: заголовок с названием потока, кому записи видны,

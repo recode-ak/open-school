@@ -1,16 +1,14 @@
-import {
-  type OwnRecords,
-  RECORD_KINDS,
-  type ReportEntry,
-  type ReportLine,
+import type {
+  OwnRecords,
+  ReportEntry,
+  ReportLine,
 } from './stream-records.types';
 
-type Kind = ReportLine['kind'];
-
 /**
- * Записи полиса потока из «Отчётности» для ментора: незнакомые виды
- * пропускаются, свежие сверху. Стереть можно только итог дня, записанный самой
- * школой: у него выведенный школой id.
+ * Итоги потока из «Отчётности» для ментора: общие отчёты, свежие сверху.
+ * Записи о людях — отчёты, задачи, работа с агентом — пропускаются: стереть их
+ * ментор не может, а итог потока среди них теряется. Стереть можно только итог
+ * дня, записанный самой школой: у него выведенный школой id.
  *
  * @see ./stream-records.test.ts
  */
@@ -20,47 +18,30 @@ export class StreamRecords {
   /** `entries` — в порядке polis: от ранних к поздним. */
   lines(entries: readonly ReportEntry[]): ReportLine[] {
     return entries
-      .flatMap((entry) => {
-        const kind = this.kindOf(entry);
-        return kind ? [this.row(entry, kind)] : [];
-      })
+      .filter((it) => it.kind === 'report' && it.person === undefined)
+      .map((it) => this.row(it))
       .reverse();
   }
 
-  private kindOf({ kind }: ReportEntry): Kind | undefined {
-    return RECORD_KINDS.find((known) => known === kind);
-  }
-
-  private row(entry: ReportEntry, kind: Kind): ReportLine {
-    const { id, day } = entry;
-    // Итог дня школы: её приложение и выведенный ею id
-    const isDayTotal = entry.app !== undefined && id === this.own.ownId(day);
-    const state = this.state(entry, kind, isDayTotal);
-    // У итога дня автора нет: это школа
-    const author = isDayTotal
-      ? undefined
-      : (entry.person?.name ?? entry.by?.name ?? entry.app);
-    const text = entry.words?.text ?? entry.work?.topic ?? entry.task?.text;
+  private row(entry: ReportEntry): ReportLine {
+    const { id, day, app, words, erasedAt } = entry;
+    const isDayTotal = id === this.own.ownId(day);
+    const state = this.state(entry, isDayTotal);
     return {
       id,
       day,
-      kind,
-      ...(author === undefined ? {} : { author }),
+      // У итога дня автора нет: это школа
+      ...(isDayTotal || app === undefined ? {} : { author: app }),
       state,
-      dayTotal: isDayTotal,
-      ...(text === undefined || entry.erasedAt !== undefined ? {} : { text }),
+      ...(words === undefined || erasedAt !== undefined
+        ? {}
+        : { text: words.text }),
       canErase: isDayTotal && state === 'shown',
     };
   }
 
-  private state(
-    entry: ReportEntry,
-    kind: Kind,
-    isDayTotal: boolean,
-  ): ReportLine['state'] {
-    if (entry.erasedAt !== undefined) {
-      return kind === 'work' ? 'hidden' : 'erased';
-    }
+  private state(entry: ReportEntry, isDayTotal: boolean): ReportLine['state'] {
+    if (entry.erasedAt !== undefined) return 'erased';
     return isDayTotal && this.own.askedDays.has(entry.day)
       ? 'erasing'
       : 'shown';

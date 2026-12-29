@@ -4,7 +4,7 @@ import type { DataOf } from 'dmg-ui';
 import { PlainText } from 'dmg-ui/chat-ui';
 import { StreamRecordsView } from './stream-records.view';
 
-// Слова записей: кто записал, вид, стёртое, скрытое, «ждёт стирания».
+// Слова записей: кто записал, стёртое, «ждёт стирания».
 
 type Data = DataOf<typeof StreamRecordsScreenDef>;
 
@@ -33,9 +33,7 @@ const record = (
 ): Data['records'][number] => ({
   id: '00000000-0000-4000-8000-0000000c0001',
   day: '2026-12-28',
-  kind: 'report',
   state: 'shown',
-  dayTotal: false,
   canErase: false,
   ...extra,
 });
@@ -43,58 +41,27 @@ const record = (
 const HEAD = ['📒 Записи в polis — «Поток»', 'Эти записи видят все, и гости.'];
 
 describe('«Записи в polis» — слова', () => {
-  test('кто записал и вид', () => {
+  test('кто записал, стёртое и ждущее стирания', () => {
+    const text = 'Занимались двое.';
     expect(
       lines({
         records: [
-          record({ dayTotal: true, text: 'Занимались двое.' }),
-          record({ author: 'Айдар', text: 'Разобрал замыкания.' }),
-          record({ kind: 'task', author: 'Мадина', text: 'Проверить' }),
-          record({ kind: 'work', author: 'Мадина', text: 'Тесты' }),
+          record({ text }),
+          record({ author: 'u7-hub', text: 'Разбор недели.' }),
+          record({ state: 'erased' }),
+          record({ state: 'erasing', text }),
         ],
       }),
     ).toEqual([
       ...HEAD,
       '28 дек. · Итог дня школы',
-      'Занимались двое.',
-      '28 дек. · Айдар',
-      'Разобрал замыкания.',
-      '28 дек. · Мадина · задача',
-      'Проверить',
-      '28 дек. · Мадина · работа с агентом',
-      'Тесты',
-    ]);
-  });
-
-  test('отчёт человека без имени', () => {
-    expect(lines({ records: [record({ text: 'Разобрал.' })] })).toEqual([
-      ...HEAD,
-      '28 дек. · Без имени',
-      'Разобрал.',
-    ]);
-  });
-
-  test('стёртое, скрытое и ждущее стирания', () => {
-    expect(
-      lines({
-        records: [
-          record({ dayTotal: true, state: 'erased' }),
-          record({ kind: 'work', author: 'Мадина', state: 'hidden' }),
-          record({
-            dayTotal: true,
-            state: 'erasing',
-            text: 'Занимались двое.',
-          }),
-        ],
-      }),
-    ).toEqual([
-      ...HEAD,
+      text,
+      '28 дек. · u7-hub',
+      'Разбор недели.',
       '28 дек. · Итог дня школы',
       'слова стёрты',
-      '28 дек. · Мадина · работа с агентом',
-      'скрыл автор',
       '28 дек. · Итог дня школы · ждёт стирания',
-      'Занимались двое.',
+      text,
     ]);
   });
 
