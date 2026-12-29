@@ -189,20 +189,14 @@
 - **Триггер:** прошло 7 суток от первой строки файла
 - **Критерий снятия:** выводы у Нурболата, шаги 5–9 сделаны, проверка чистая
 
-### D-DEBT-64: уборка после переноса потоков в polis
-- **Суть:** перенос прошлого, переход на половины и откат на `v0.35.0` нужны один раз, а код, документы и файлы с данными людей останутся, пока их не уберут.
-- **Причина:** прошлое старше памяти о периодах, действия людей его не пишут (D-OS-27); прежние файлы держат откат.
-- **Код:**
-  - скрипты: `scripts/polis-past.ts`, `scripts/polis-past/`, `scripts/streams-switch.ts`, `scripts/streams-switch/` и их тесты; `scripts/script-io.types.ts`, `scripts/terminal-io.ts`, `scripts/script-io.test-kit.ts` остаются, пока ими пользуется `scripts/update-stream-snapshot.ts`;
-  - `backend/stream/src/polis-past/`, `backend/stream/src/polis-switch/` и их экспорты в `backend/stream/src/index.ts`; экспорты контрактов только для них — `StreamPolisSteps`, `StepsOutcome`, `MissedWindowsDqs`;
-  - страж: `unswitchedProblem` в `runners/assembly/src/infra/data-dir-guard.ts` и его случаи в тестах; прежние имена файлов в `runners/assembly/src/data-layout.ts` — вместе с примерами, которые собираются из прежних файлов;
-  - `scripts/deploy.sh`: `STREAM_HALVES`, `halves_lie`, гейт «версия без половин потоков» и строка о `v0.35.0` в конце; случаи «половины потоков лежат в data» в `scripts/deploy.test.ts`. Чтение половин в `DataDirAudit` остаётся;
-  - `launchedBy` и `completedBy` в `StreamState`: при живом polis их не пишет никто, читают накопленное и откат;
-  - `runAsApp` в `scripts/_app.ts`; `openPolis` и `schoolPolisId` там же нужны `scripts/update-stream-snapshot.ts`.
-- **Документы:** в `docs/guides/ops/data.md` — раздел «Выкатка: потоки в polis», строки о двух скриптах, прежних и отложенных файлах; строка «переход потоков не закончен» и исключение у `POLIS_URL` в `docs/guides/ops/release.md`; строка «На `v0.35.0`» в `docs/guides/testing/release-check.md`; исключения в D-OS-27; место в C-DEBT-59.
-- **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/streams/streams.json`, `data/streams/students.json`, отложенные `data/streams/*.<метка>.json` и `data/streams/*.json.aside-<метка>`, снимки `*-before-streams-*`, копия кода `~/streams-switch`; копия `data/`, над которой шёл перенос, и файл `--left`.
-- **Триггер:** потоки живут в polis на проде, и откат на `v0.35.0` больше не нужен
-- **Критерий снятия:** `git grep -nE "polis-past|polis-switch|streams-switch"` вне архива работ, журнала выпусков и этой записи — пусто
+### D-DEBT-64: прежние файлы потоков после переноса в polis
+- **Суть:** перенос прошлого в polis, переход на половины и откат на `v0.35.0` из кода убраны; остались файлы с данными людей и примеры, читающие прежние имена файлов.
+- **Причина:** файлы удаляют отдельным решением; из прежних файлов собираются примеры мира без сервиса polis — тесты, тестовые фикстуры, dev.
+- **Код:** `DATA_FILES.stream` и `DATA_FILES.student` (`runners/assembly/src/data-layout.ts`) и примеры из них — `StreamExamples`, `ExampleStreamJsonRepo`, `ExampleStudentJsonRepo`, `PolisExamples`: без них миру без polis нечем наполняться, убирать — переделкой тестовых миров и фикстур.
+- **Документы:** строки о прежних и отложенных файлах в `docs/guides/ops/data.md`.
+- **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/streams/streams.json`, `data/streams/students.json`, отложенные `data/streams/*.<метка>.json` и `data/streams/*.json.aside-<метка>`, снимки `*-before-streams-*`, копия кода `~/streams-switch`; копия `data/`, над которой шёл перенос, и файл `--left`. Бот, аудит и выкатка работают и с прежними файлами, и без них.
+- **Триггер:** Нурболат решает судьбу файлов на сервере; для примеров — переделка тестовых миров или фикстур
+- **Критерий снятия:** перечисленных файлов нет; мир без polis наполняется без прежних имён файлов
 
 ### D-DEBT-71: уборка после переноса учёбы в polis
 - **Суть:** перенос прошлой учёбы нужен один раз, а скрипт, расчёт, порядок выкатки и файлы с именами людей останутся, пока их не уберут.
@@ -210,8 +204,8 @@
 - **Код:**
   - `scripts/study-past.ts`, `scripts/study-past.test.ts`, `scripts/study-past/`; `runJob` в `scripts/_app.ts` и его тест;
   - `backend/stream/src/study-past/` и его экспорты в `backend/stream/src/index.ts`; `linkStudy` остаётся, пока им пользуется живой код;
-  - `study_lies` и её гейт в `scripts/deploy.sh`, тот же отказ в `scripts/streams-switch/back.ts`, тесты «учёба перенесена» — когда откат на `v0.37.0` уже не понадобится. До того: гейт ищет `study.lesson` в `platform/domain/src/stream`; перенести константу — откажет и обычная выкатка;
-  - `scripts/script-io.types.ts`, `scripts/terminal-io.ts` и `runAsApp` делят с D-DEBT-64, `scripts/plan-file.ts`, `scripts/polis-link.ts`, `runJob` — с D-DEBT-73: уходят с последним.
+  - `study_lies` и её гейт в `scripts/deploy.sh`, тесты «учёба перенесена» — когда откат на `v0.37.0` уже не понадобится. До того: гейт ищет `study.lesson` в `platform/domain/src/stream`; перенести константу — откажет и обычная выкатка;
+  - `runAsApp` в `scripts/_app.ts` — зовёт только этот перенос; `scripts/plan-file.ts`, `scripts/polis-link.ts`, `runJob` — делят с D-DEBT-73: уходят с последним.
 - **Документы:** лист `docs/guides/ops/study-move.md`, ссылки на него и строка о скрипте в `data.md`; упоминания в D-OS-29; место в C-DEBT-59.
 - **Файлы** — удаление с отдельным «да» Нурболата: на сервере `~/study-past.json`, копия кода `~/study-past`, каталог репетиции, снимки `*-before-study*`; на ноутбуке — копии данных, над которыми шла репетиция.
 - **Триггер:** наступил 2026-12-29. polis готовит тег без `importGoal` и операций стадий: уборка — одной работой с подъёмом этого тега, слив в `main`; выкатка отдельно, с «да» Нурболата. Просили polis проверить запуском и клиент `v0.21.0`: на нём `v0.39.0`, наш откат

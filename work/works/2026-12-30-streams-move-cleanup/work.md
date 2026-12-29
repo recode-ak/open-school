@@ -16,3 +16,6 @@
 
 ## Ход
 
+- 2026-12-29: копия готова (`bun install`, `graph`, `seed:fixtures`). Убраны скрипты переноса и перехода, их части в `backend/stream`, страж перехода, гейт отката без половин, `launchedBy` и `completedBy`; документы приведены, в D-DEBT-64 — только оставшееся.
+- `launchedBy` и `completedBy`: школьные половины их не хранят с `v0.36.0`, они есть только в прежнем `streams.json`; чтение их отбрасывает — случай в `data-dir-audit.test.ts`.
+- Рядом с прежними файлами и без них: `data-dir-guard.test.ts`, `data-dir-audit.test.ts`, `deploy.test.ts`.
