@@ -38,6 +38,17 @@ describe('StreamDayReport', () => {
     expect(textOf()).toBeUndefined();
   });
 
+  it('минуты — сумма по всем; вышел ноль — их нет: polis ноль не примет', () => {
+    const minutesOf = (...list: number[]) =>
+      new StreamDayReport(
+        students(...list.map((minutes) => work({ minutes }))),
+      ).minutes();
+
+    expect(minutesOf(100, 0, 40)).toBe(140);
+    expect(minutesOf(0, 0)).toBeUndefined();
+    expect(minutesOf()).toBeUndefined();
+  });
+
   it.each([
     [1, 'Занимался один человек.'],
     [2, 'Занимались двое.'],

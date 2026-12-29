@@ -10,6 +10,7 @@ import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk, testUuid } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
+  closedSession,
   contentSnapshot,
   done,
   issued,
@@ -91,6 +92,11 @@ const other = (extra: Partial<StudentState> = {}) =>
     ...extra,
   });
 
+/** Занятие на столько минут; шаг — у `student`. */
+const studied = (minutes: number): Partial<StudentState> => ({
+  studySessions: [closedSession(NOON - minutes * MINUTE, NOON, 'self')],
+});
+
 const idOf = (goalId = GOAL, studentId = STUDENT) =>
   StudentReportId.of(studentId, goalId, YESTERDAY);
 const TEXT = '1 шаг урока «Урок 1», урок ещё не закончен.';
@@ -151,16 +157,46 @@ describe('SyncStudentReportsJob — запись', () => {
     expect(await statusOf()).toBe('sent');
   });
 
-  it('шаги в двух проектах — по записи в каждую цель', async () => {
+  it('минуты студента — вместе со словами', async () => {
+    env.seedStudents(student(studied(40)));
+
+    await runAt(NIGHT);
+
+    expect(reports.inputs).toMatchObject([{ text: TEXT, minutes: 40 }]);
+  });
+
+  it('шаг есть, а времени 0 — запись уходит без минут: ноль polis не примет', async () => {
+    env.seedStudents(student(studied(0)));
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 0 });
+
+    expect(reports.inputs).toMatchObject([{ text: TEXT }]);
+    expect(reports.inputs[0]).not.toHaveProperty('minutes');
+  });
+
+  it('записанное без минут не трогаем: повторный прогон polis не зовёт', async () => {
+    await runAt(NIGHT);
+    env.seedStudents(student(studied(40)));
+
+    expect((await runAt(NIGHT + 10 * MINUTE)).processed).toBe(0);
+
+    expect(reports.calls).toStrictEqual(['recordAppReport']);
+    expect(reports.inputs[0]).not.toHaveProperty('minutes');
+  });
+
+  it('шаги в двух проектах — по записи в каждую цель, без минут', async () => {
     const steps = [
       done(STEP_1, NOON - MINUTE, NOON),
       done(GAME_STEP, NOON, NOON + MINUTE),
     ];
-    env.seedStudents(student({ steps }));
+    env.seedStudents(student({ steps, ...studied(40) }));
 
     await runAt(NIGHT);
 
     expect(goalsWritten()).toStrictEqual([GOAL, GAME_GOAL]);
+    for (const input of reports.inputs) {
+      expect(input).not.toHaveProperty('minutes');
+    }
   });
 
   it('проект закончен вчера — запись в закрытую цель', async () => {
@@ -292,6 +328,43 @@ describe('SyncStudentReportsJob — ответы polis', () => {
 
     expect(await statusOf()).toBe('sent');
     expect(reports.inputs.map((it) => it.text)).toStrictEqual([TEXT]);
+  });
+
+  it('начатое прежней версией, без минут, уже лежит — повтор с минутами его не меняет', async () => {
+    reports.refuse('recordAppReport', silent());
+    await runAt(NIGHT);
+    reports.restore();
+    reports.put(idOf(), {
+      polisId: POLIS,
+      goalId: GOAL,
+      personId: USER,
+      day: YESTERDAY,
+      text: TEXT,
+      erased: false,
+    });
+    env.seedStudents(student(studied(40)));
+
+    expect(await runAt(NIGHT + 10 * MINUTE)).toMatchObject({ failed: 0 });
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs[0]).not.toHaveProperty('minutes');
+  });
+
+  it('polis старше v0.23.0 минут не принял — ждёт и повторяет, после подъёма доходит', async () => {
+    env.seedStudents(student(studied(40)));
+    reports.refuse(
+      'recordAppReport',
+      CoreErrors.INPUT_VALIDATION.make({ issues: [] }),
+    );
+
+    expect(await runAt(NIGHT)).toMatchObject({ failed: 1 });
+    expect(await statusOf()).toBe('pending');
+
+    reports.restore();
+    await runAt(NIGHT + 10 * MINUTE);
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs).toMatchObject([{ minutes: 40 }]);
   });
 
   it('начатое повторяется в прежнюю цель, хотя завели новую', async () => {

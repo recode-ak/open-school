@@ -97,20 +97,22 @@ export class SyncStreamReportsJob extends JobFromDef<
   }
 
   /**
-   * Слова о дне потока — заново по записям студентов: у себя их не держим.
+   * Слова и минуты дня потока — заново по записям студентов: у себя их не держим.
    * `isEarly` — конец урока того дня ещё ждёт polis, и есть время подождать.
    */
   private async report(
     stream: StreamAr,
     days: ReportDays,
     day: string,
-  ): Promise<{ text?: string; isEarly: boolean }> {
+  ): Promise<{ text?: string; minutes?: number; isEarly: boolean }> {
     const span = days.spanOf(day);
     if (span === undefined) return { isEarly: false };
     const students = await this.resolve.students.findByStream(stream.uuid);
     const studied = new StudyDayDqs(stream, students);
+    const report = new StreamDayReport(studied.workIn(span));
     return {
-      text: new StreamDayReport(studied.workIn(span)).text(),
+      text: report.text(),
+      minutes: report.minutes(),
       isEarly: studied.awaitsStep(span) && days.canHoldStream(span),
     };
   }
@@ -135,7 +137,7 @@ export class SyncStreamReportsJob extends JobFromDef<
     const stream = await this.resolve.streams.findById(streamId);
     const report = stream && (await this.report(stream, days, day));
     if (report?.isEarly) return ok('idle');
-    const text = report?.text;
+    const { text, minutes } = report ?? {};
     if (!retry && text === undefined) return ok('idle');
     const found = known ? ok(known) : this.newDay(streamId, day);
     if (!found.ok) return found;
@@ -150,7 +152,7 @@ export class SyncStreamReportsJob extends JobFromDef<
     const { polisId } = new DerivedPolisIds(this.resolve.polis.id, streamId);
     const res = await this.call(
       RecordAppReportUcDef,
-      { reportId, polisId, day, text },
+      { reportId, polisId, day, text, ...(minutes && { minutes }) },
       this.caller,
       job.trace,
     );

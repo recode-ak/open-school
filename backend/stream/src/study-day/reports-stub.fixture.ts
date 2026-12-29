@@ -16,13 +16,14 @@ type StubReport = {
     readonly personId?: string;
     readonly day: string;
     readonly text: string;
+    readonly minutes?: number;
   };
   erased: boolean;
 };
 
 /**
  * «Отчётность» polis для тестов операций школы: ведёт себя как сервис — повтор
- * с теми же словами ничего не добавляет, другими словами — `REPORT_ID_TAKEN`,
+ * с теми же словами ничего не добавляет, другие слова или минуты — `REPORT_ID_TAKEN`,
  * стёртое не переписывается. Настоящий сервис — в тестах сборки.
  */
 export class ReportsStub {
@@ -32,12 +33,13 @@ export class ReportsStub {
 
   readonly facade = new StubFacade(ReportsModuleDef)
     .answer(RecordAppReportUcDef, (input) => {
-      const { reportId, text } = input;
+      const { reportId, text, minutes } = input;
       const refused = this.refused('recordAppReport');
       if (refused) return refused;
       const known = this.reports.get(reportId);
       if (known?.erased) return ReportErrors.ERASED.err();
-      if (known && known.input.text !== text) {
+      const said = known?.input;
+      if (said && (said.text !== text || said.minutes !== minutes)) {
         return ReportErrors.ID_TAKEN.err({ reportId });
       }
       if (known) return ok({ recorded: false });

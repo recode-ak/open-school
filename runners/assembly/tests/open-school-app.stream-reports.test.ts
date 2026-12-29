@@ -38,6 +38,8 @@ const DAY = 24 * 60 * 60_000;
 /** 1 июня, 15:00 по поясу школы. */
 const T0 = Date.UTC(2026, 5, 1, 10);
 const STUDY_DAY = '2026-06-01';
+/** Сколько Анна занималась до конца урока. */
+const MINUTES = 25;
 const PARENT = testUuid('polis:U7 School');
 const MODULE = testUuid('module');
 const LESSON = testUuid('lesson');
@@ -225,6 +227,7 @@ beforeEach(async () => {
   const student = { streamId, studentId };
   expectOk(await act(MENTOR, ActivateStreamUcDef.command({ streamId })));
   expectOk(await act(ANNA, StartSessionUcDef.command(student)));
+  now = T0 + MINUTES * 60_000;
   expectOk(
     await act(ANNA, CompleteStepUcDef.command({ ...student, stepId: STEP })),
   );
@@ -244,7 +247,7 @@ describe('Итог дня потока в polis', () => {
     await sync();
 
     expect(await records()).toMatchObject([
-      { day: STUDY_DAY, words: { text: TEXT } },
+      { day: STUDY_DAY, words: { text: TEXT, minutes: MINUTES } },
     ]);
   });
 
@@ -264,7 +267,11 @@ describe('Запись о дне студента в polis', () => {
     expect(await syncStudents()).toMatchObject({ processed: 0, failed: 0 });
 
     expect(await annaReports()).toMatchObject([
-      { day: STUDY_DAY, goal: { name: 'Введение' }, words: { text: OWN_TEXT } },
+      {
+        day: STUDY_DAY,
+        goal: { name: 'Введение' },
+        words: { text: OWN_TEXT, minutes: MINUTES },
+      },
     ]);
     await sync();
     expect(await records()).toMatchObject([{ words: { text: TEXT } }]);

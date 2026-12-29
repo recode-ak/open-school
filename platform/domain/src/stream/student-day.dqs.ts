@@ -1,6 +1,7 @@
 import type { ReadonlyAr } from 'dmg-core';
 import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
+import { MINUTE_MS } from './student/student.types';
 import type { ProjectDay } from './student-report/student-report.types';
 import { StudentSpan } from './study-day/student-span';
 import type { DaySpan, ProgramUnit } from './study-day/study-day.types';
@@ -23,7 +24,7 @@ export class StudentDayDqs {
     if (this.student.isUnconfirmed()) return [];
     const own = new StudentSpan(this.student, span);
     const worked = new Set(own.steps.map((it) => it.stepId));
-    return this.stream
+    const days = this.stream
       .view()
       .contentSnapshot.flatMap(({ projectId, projectTitle, lessons }) => {
         const units = lessons.map(({ lessonTitle: title, stepIds }) => ({
@@ -50,6 +51,14 @@ export class StudentDayDqs {
           },
         ];
       });
+    const minutes = this.minutes(span);
+    return days.length === 1 && minutes > 0
+      ? days.map((it) => ({ ...it, minutes }))
+      : days;
+  }
+
+  private minutes({ from, to }: DaySpan): number {
+    return Math.floor(this.student.studyTimeWithin(from, to) / MINUTE_MS);
   }
 
   /** Ждёт ли polis конец урока, сделанный на отрезке: счёт неполон. */
