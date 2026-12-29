@@ -7,6 +7,7 @@ import type {
   StudyPastVersion,
 } from '@o-scl/be-stream';
 import type { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
+import type { ReportsModuleDef } from '@o-scl/domain/reports/contract';
 import type { DomainError, InputOf, OutputOf, Result } from 'dmg-core';
 import type { ScriptIo } from '../script-io.types';
 
@@ -24,6 +25,14 @@ export type StudyPastArgs = {
 /** Операция «Проектов» polis от имени приложения. */
 export type CallGoals = <
   D extends (typeof ProjectsModuleDef)['useCases'][number],
+>(
+  uc: D,
+  input: InputOf<D>,
+) => Promise<Result<OutputOf<D>, DomainError>>;
+
+/** Операция «Отчётности» polis от имени приложения. */
+export type CallReports = <
+  D extends (typeof ReportsModuleDef)['useCases'][number],
 >(
   uc: D,
   input: InputOf<D>,

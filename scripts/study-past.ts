@@ -26,12 +26,14 @@
  */
 import { polisSource, U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import type { StudyPastPlan } from '@o-scl/be-stream';
+import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
+import { ReportsModuleDef } from '@o-scl/domain/reports/contract';
 import { ScriptApp } from './_app';
 import { warnOnlyLogger } from './_course-client';
 import { StudyPastCallLine } from './study-past/args';
 import { LiveSchool } from './study-past/live-school';
 import { StudyPastPlanFile } from './study-past/plan-file';
-import { PolisGoalsLink } from './study-past/polis-goals';
+import { PolisLink } from './study-past/polis-link';
 import { PolisMarks } from './study-past/polis-marks';
 import { PolisStudy } from './study-past/polis-study';
 import { StudyPastReport } from './study-past/report';
@@ -110,8 +112,9 @@ export class StudyPastRun {
         });
         return new LiveSchool(app, dbDir, schoolPolisId, now);
       },
-      goals: (polisUrl) => new PolisGoalsLink(polisUrl).call,
-      marks: () => new PolisMarks(),
+      goals: (polisUrl) => new PolisLink(polisUrl, ProjectsModuleDef).call,
+      marks: (polisUrl) =>
+        new PolisMarks(new PolisLink(polisUrl, ReportsModuleDef).call),
       wait: (ms) => Bun.sleep(ms),
       now,
     };

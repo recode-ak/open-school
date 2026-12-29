@@ -1,7 +1,8 @@
-import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import {
+  type AnyModuleDef,
   type AnyUseCaseDef,
   type DomainError,
+  type InputOf,
   type OutputOf,
   type Result,
   SystemCaller,
@@ -9,7 +10,6 @@ import {
 } from 'dmg-core';
 import { HttpCommandTransport, ModuleApi, Trace } from 'dmg-core/app';
 import { warnOnlyLogger } from '../_course-client';
-import type { CallGoals } from './study-past.types';
 
 const APP = new SystemCaller({
   kind: 'app',
@@ -20,23 +20,22 @@ const APP = new SystemCaller({
 const TIMEOUT_MS = 30_000;
 
 /**
- * «Проекты» polis по адресу. Мимо сборки приложения: её срок ответа рассчитан
- * на экран, а запись цели с уроками под нагрузкой дольше.
+ * Операции одного модуля polis по адресу. Мимо сборки приложения: её срок
+ * ответа рассчитан на экран, а запись цели с уроками под нагрузкой дольше.
  */
-export class PolisGoalsLink {
-  private readonly api: ModuleApi<typeof ProjectsModuleDef>;
+export class PolisLink {
+  private readonly api: ModuleApi<AnyModuleDef>;
 
-  constructor(url: string) {
+  constructor(url: string, module: AnyModuleDef) {
     const logger = warnOnlyLogger;
     const spec = { url, app: 'open-school', logger, timeoutMs: TIMEOUT_MS };
-    this.api = new ModuleApi(
-      ProjectsModuleDef,
-      new HttpCommandTransport(spec),
-      logger,
-    );
+    this.api = new ModuleApi(module, new HttpCommandTransport(spec), logger);
   }
 
-  call: CallGoals = async (uc, input) => {
+  call = async <D extends AnyUseCaseDef>(
+    uc: D,
+    input: InputOf<D>,
+  ): Promise<Result<OutputOf<D>, DomainError>> => {
     const res = await this.api.dispatch(
       UseCaseDef.commandOf(uc as AnyUseCaseDef, input as never) as never,
       APP,
@@ -45,6 +44,6 @@ export class PolisGoalsLink {
         channel: { name: 'cli' },
       }),
     );
-    return res as Result<OutputOf<typeof uc>, DomainError>;
+    return res as Result<OutputOf<D>, DomainError>;
   };
 }

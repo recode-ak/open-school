@@ -161,6 +161,9 @@ export class PastStudy {
         this.close(projectId, { outcome: 'stopped', day, reason });
         return;
       }
+      // Ход ставит сам вызов переноса: `StudyPast.projectCalls`
+      case 'startGoal':
+        return;
       default:
         throw new Error(`Учёба: неожиданный шаг ${step.name}`);
     }
