@@ -27,8 +27,8 @@ type Screen = typeof HomeMenuScreenDef;
  * Код «Главного меню»: данные — имя субъекта, признак записей студента
  * (`listOwnStudents`) и число задач, которые ждут решения человека
  * (`listMyTasks`). Отказ чтения скрывает только свою кнопку: «Моя учёба» или
- * «На мне»; молчит polis — «Моя учёба» остаётся: спрашивают его только о
- * том, у кого записи есть. «Менторинг» — по субъекту: ментор школы или модератор; это показ, а
+ * «На мне». Молчит polis — обе остаются: о записях его спрашивают, только
+ * когда они есть, а есть ли задачи, неизвестно — «На мне» идёт без числа. «Менторинг» — по субъекту: ментор школы или модератор; это показ, а
  * не защита — права на потоки проверяет UC. Имя временное — в приветствие
  * не идёт, вместо него признак `nameMissing`. Субъекта нет — состав гостя.
  *
@@ -49,7 +49,7 @@ export class HomeMenuScreenCode extends ScreenCode<Screen, HomeSubject> {
   > = {
     study: ({ data }) =>
       data.hasStudy ? Availability.yes() : Availability.hidden(),
-    tasks: ({ data }) => Visible.when(data.tasksCount !== undefined),
+    tasks: ({ data }) => Visible.when(data.hasTasks),
     mentoring: ({ subject }) =>
       subject !== undefined &&
       (subject.isSchoolMentor() || subject.isModerator())
@@ -71,6 +71,7 @@ export class HomeMenuScreenCode extends ScreenCode<Screen, HomeSubject> {
       name: nameMissing ? '' : (subject?.name() ?? ''),
       hasStudy: own.ok ? own.value.length > 0 : Silence.is(own.error),
       nameMissing,
+      hasTasks: tasks.ok ? tasks.value.total > 0 : Silence.is(tasks.error),
       ...(tasks.ok && tasks.value.total > 0
         ? { tasksCount: tasks.value.total }
         : {}),

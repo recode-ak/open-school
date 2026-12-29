@@ -63,7 +63,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'advanced',
-        reviewWindowDays: 7,
+        reviewWindowDays: 3,
       },
     },
     advancedLastModule: {
@@ -74,7 +74,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'advanced',
-        reviewWindowDays: 7,
+        reviewWindowDays: 3,
         isLastModule: true,
       },
     },
@@ -86,7 +86,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'not_advanced',
-        reviewWindowDays: 7,
+        reviewWindowDays: 3,
       },
     },
     unfinished: {
@@ -96,7 +96,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: STREAM_TOPIC_EXAMPLE.streamTitle,
         outcome: 'unfinished',
-        reviewWindowDays: 7,
+        reviewWindowDays: 3,
       },
     },
     long: {
@@ -107,7 +107,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: LONG_STREAM_TITLE,
         outcome: 'advanced',
-        reviewWindowDays: 7,
+        reviewWindowDays: 3,
       },
     },
     markdown: {
@@ -118,7 +118,7 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       data: {
         streamTitle: MARKDOWN_STREAM_TITLE,
         outcome: 'unfinished',
-        reviewWindowDays: 7,
+        reviewWindowDays: 3,
       },
     },
     noTitle: {
@@ -126,14 +126,14 @@ export const StudyOutcomeNotificationDef = NotificationDef.define({
       description:
         'Сервис о потоке не ответил: сообщение уходит без названия, ссылка ведёт в этот поток.',
       payload: EXAMPLE_PAYLOAD,
-      data: { outcome: 'advanced', reviewWindowDays: 7 },
+      data: { outcome: 'advanced', reviewWindowDays: 3 },
     },
     noTitleLastModule: {
       label: 'Курс пройден, без названия потока',
       description:
         'Сервис о потоке не ответил, модуль последний в курсе: поздравление без названия.',
       payload: EXAMPLE_PAYLOAD,
-      data: { outcome: 'advanced', reviewWindowDays: 7, isLastModule: true },
+      data: { outcome: 'advanced', reviewWindowDays: 3, isLastModule: true },
     },
   },
 });

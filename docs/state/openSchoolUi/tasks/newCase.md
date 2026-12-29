@@ -16,7 +16,7 @@
 
 - → Ставит место: [Вид задачи](index.md#taskKind) (at: case)
 - → Ведёт на экран: [📋 На мне](myTasks.md)
-- → Уведомляется событием: [Задача открыта исполнителю](../../open-school/task/events.md#task/opened)
+- → Уведомляется событием: [Человеку досталась новая задача](../../open-school/task/events.md#task-mark/opened)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства

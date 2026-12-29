@@ -15,14 +15,15 @@ import type { StudentPolisActPort } from './student-polis-act.types';
 export class StudentPolisRetry {
   constructor(private readonly port: StudentPolisActPort) {}
 
-  /** В очереди учёбы: операция, которая ещё идёт, сначала закончит. */
+  /** В обеих очередях: операция, которая ещё идёт, сначала закончит. */
   retry(
     stream: StreamAr,
     student: StudentAr,
     log: RetryLog,
   ): Promise<RetryOutcome> {
-    return this.port.deps.taskTurns.run(STUDY_LESSON, () =>
-      this.retryInTurn(stream, student, log),
+    const { taskTurns } = this.port.deps;
+    return taskTurns.run('tasks', () =>
+      taskTurns.run(STUDY_LESSON, () => this.retryInTurn(stream, student, log)),
     );
   }
 

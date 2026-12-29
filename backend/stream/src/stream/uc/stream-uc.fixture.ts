@@ -4,6 +4,7 @@ import {
   GetModuleTitleUcDef,
 } from '@o-scl/domain/course/contract';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import { TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import { StreamAr, type StreamState } from '@o-scl/domain/stream';
 import type { StudentState } from '@o-scl/domain/stream/testing';
 import { LocalZone } from '@o-scl/kernel';
@@ -17,7 +18,6 @@ import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
 import { PeopleStub } from '../../polis/people-stub.fixture';
 import { PolisStub } from '../../polis/polis-stub.fixture';
-import { TaskTurnsFake } from '../../polis/task-turns.fake';
 import type { StreamUser } from '../../stream.module';
 import { StreamNumeratorRepoFake } from '../../stream-numerator/stream-numerator.repo.fake';
 import { StudentRepoFake } from '../../student/student.repo.fake';

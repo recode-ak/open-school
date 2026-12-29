@@ -5,6 +5,7 @@ import {
   type ReviewCampaignAr,
   StudentFateDqs,
 } from '@o-scl/domain/peer-review';
+import { OpenAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import {
   GetStreamMembersUcDef,
   ListStudyEndingsUcDef,
@@ -27,7 +28,7 @@ import { FateWindow } from '../fate-window';
  *
  * Молчит polis и сейчас — прогон кончается, следующий продолжит; в журнал — один
  * раз за молчание. Молчит дольше `REVIEW_WINDOW_DAYS.streamFate` дней после
- * исхода или ухода — окна не будет: старое не открываем, эта потеря принята.
+ * исхода или ухода, или поток уже завершён — окна не будет: эта потеря принята.
  *
  * @see ./open-missed-windows.job.test.ts
  */
@@ -60,29 +61,36 @@ export class OpenMissedWindowsJob extends JobFromDef<
     return this.open(missed, job);
   }
 
+  /** Очередь — на одно окно: команды людей не ждут весь прогон. */
   private async open(
     missed: readonly StudyEnding[],
     job: JobRun,
   ): Promise<JobReport> {
     const window = this.window(job.trace);
-    let skipped = 0;
+    const { taskTurns } = this.resolve;
+    const total = { processed: 0, failed: 0 };
     let isSilent = false;
-    const { processed, failed } = await job.forEach(
-      missed,
-      async (ending, uow) => {
-        // Одному polis не ответил — не ответит и остальным
-        const res = isSilent ? ok('waits') : await window.open(ending, uow);
-        if (!res.ok) {
-          isSilent = this.isSilence(res.error);
-          if (!isSilent) return res;
-        }
-        if (res.ok && res.value === 'no_stream') this.noteNoStream(ending);
-        if (!res.ok || res.value !== 'opened') skipped++;
-        return ok();
-      },
-    );
+    for (const ending of missed) {
+      let isOpened = false;
+      const { processed, failed } = await taskTurns.run('tasks', () =>
+        job.forEach([ending], async (it, uow) => {
+          const res = await window.open(it, uow);
+          if (!res.ok) {
+            isSilent = this.isSilence(res.error);
+            return isSilent ? ok() : res;
+          }
+          isOpened = res.value === 'opened';
+          if (res.value === 'no_stream') this.noteNoStream(it);
+          return ok();
+        }),
+      );
+      total.processed += isOpened ? processed : 0;
+      total.failed += failed;
+      // Одному polis не ответил — не ответит и остальным
+      if (isSilent) break;
+    }
     this.note(isSilent);
-    return { processed: processed - skipped, failed };
+    return total;
   }
 
   /** Окна этих людей, и закрытые. */
@@ -100,11 +108,14 @@ export class OpenMissedWindowsJob extends JobFromDef<
   }
 
   private window(trace: Trace): FateWindow {
+    const { campaigns, polisOf, windowId } = this.resolve;
     return new FateWindow({
-      campaigns: this.resolve.campaigns,
+      ...{ campaigns, polisOf, windowId },
       members: (streamId) =>
         this.call(GetStreamMembersUcDef, { streamId }, this.caller, trace),
+      openTask: (task) => this.call(OpenAppTaskUcDef, task, this.caller, trace),
       now: () => this.now(),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
     });
   }
 

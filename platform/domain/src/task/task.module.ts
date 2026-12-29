@@ -1,36 +1,34 @@
+import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { ModuleDef } from 'dmg-core';
-import { RemindTasksJobDef } from './task/job/remind-tasks.job';
-import { TaskArDef } from './task/task.ar';
-import { CloseTasksUcDef } from './task/uc/close-tasks.uc';
-import { ListMyTasksUcDef } from './task/uc/list-my-tasks.uc';
-import { OpenTasksUcDef } from './task/uc/open-tasks.uc';
-import { SyncTasksUcDef } from './task/uc/sync-tasks.uc';
+import { TellExpiredTaskErDef } from './task-mark/er/tell-expired-task.er';
+import { TellNewTaskErDef } from './task-mark/er/tell-new-task.er';
+import { RemindTasksJobDef } from './task-mark/job/remind-tasks.job';
+import { TaskMarkArDef } from './task-mark/task-mark.ar';
+import { ListMyTasksUcDef } from './task-mark/uc/list-my-tasks.uc';
 // gen:defs:imports
 
 /**
- * Паспорт модуля задач: задачи, которые ждут исполнителя. Модуль нейтрален к
- * видам — открывают и закрывают задачи модули-владельцы командами из своих
- * реакций; карточку вида собирает UI. Новая задача, открытая не тихо, —
- * событие «задача открыта» (`TaskEvents.opened`).
+ * Паспорт модуля задач: задачи школы, которые ждут человека. Сами задачи — в
+ * polis, пишут их модули-владельцы; здесь список «На мне», утренняя сводка и
+ * отметки о том, что человеку уже сказано. Карточку вида собирает UI.
  */
 export const TaskModuleDef = ModuleDef.define({
   name: 'task',
   label: 'Задачи',
   description:
-    'На мне: задачи других модулей, которые ждут решения исполнителя, — открытие, закрытие и список своих открытых.',
-  dependsOn: [],
+    'На мне: задачи школы в polis, которые ждут человека, — список, утренняя сводка и отметки о сказанном.',
+  dependsOn: [ProjectsModuleDef],
   aggregates: [
-    TaskArDef,
+    TaskMarkArDef,
     // gen:defs:aggregates
   ],
   useCases: [
-    OpenTasksUcDef,
-    CloseTasksUcDef,
     ListMyTasksUcDef,
-    SyncTasksUcDef,
     // gen:defs:useCases
   ],
   reactions: [
+    TellNewTaskErDef,
+    TellExpiredTaskErDef,
     // gen:defs:reactions
   ],
   jobs: [

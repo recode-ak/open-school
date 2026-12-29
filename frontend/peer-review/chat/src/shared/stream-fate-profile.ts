@@ -3,6 +3,7 @@ import type {
   StudentLeftBy,
   StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
+import { NOT_RECEIVED } from '@o-scl/ui';
 import type { TextBuilder } from 'dmg-ui/chat-ui';
 import type {
   AskPromptInput,
@@ -24,8 +25,9 @@ export class StreamFateProfile implements CampaignProfile {
     return text.bold(`✍️ Отзывы — поток «${title}»`);
   }
 
-  askHeader(text: TextBuilder, title: string): TextBuilder {
-    return text.bold(`✍️ Отзыв — поток «${title}»`);
+  askHeader(text: TextBuilder, title: string | undefined): TextBuilder {
+    const stream = title === undefined ? NOT_RECEIVED : `«${title}»`;
+    return text.bold(`✍️ Отзыв — поток ${stream}`);
   }
 
   recipientLabel(

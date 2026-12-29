@@ -11,13 +11,9 @@ import {
   DeclineReturnRequestUcDef,
   EditStreamUcDef,
   EnrollStudentUcDef,
-  NoticeStreamStartsJobDef,
   OpenCompletableTaskErDef,
-  OpenEnrollmentRequestTaskErDef,
-  OpenOutcomeDueTaskErDef,
-  OpenReturnRequestTaskErDef,
   ReinstateStudentUcDef,
-  SyncStartDueTaskErDef,
+  SyncStreamTasksJobDef,
 } from '../stream/contract';
 import { ConfirmWishErDef, InviteWishersErDef } from '../wish/contract';
 import { IdleProcessDef } from './idle.process';
@@ -65,14 +61,9 @@ export const MentorStreamProcessDef = ProcessDef.define({
     launch: {
       label: 'Запускает поток',
       description:
-        'В день старта программа заводит ментору задачу «пора запустить». Студенты получают первый шаг.',
+        'В день старта программа заводит ментору задачу «Запустить поток». Студенты получают первый шаг.',
       who: ['mentor', 'program'],
-      operations: [
-        NoticeStreamStartsJobDef,
-        ActivateStreamUcDef,
-        EditStreamUcDef,
-        SyncStartDueTaskErDef,
-      ],
+      operations: [ActivateStreamUcDef, EditStreamUcDef, SyncStreamTasksJobDef],
       next: [
         { when: 'поток запущен', to: 'lead' },
         { when: 'перенёс старт на другой день', to: 'recruit' },
@@ -81,13 +72,11 @@ export const MentorStreamProcessDef = ProcessDef.define({
     lead: {
       label: 'Ведёт поток',
       description:
-        'Решает по заявкам в идущий поток и по просьбам вернуться. Кто-то перестал заниматься — помогает вернуться, может увеличить срок без занятий. Кто-то ушёл — 7 дней открыто окно отзывов о нём.',
+        'Решает по заявкам в идущий поток и по просьбам вернуться. Кто-то перестал заниматься — помогает вернуться, может увеличить срок без занятий. Кто-то ушёл — 3 дня открыто окно отзывов о нём.',
       who: ['mentor', 'program', 'student'],
       operations: [
-        OpenEnrollmentRequestTaskErDef,
         ApproveEnrollmentRequestUcDef,
         DeclineEnrollmentRequestUcDef,
-        OpenReturnRequestTaskErDef,
         ReinstateStudentUcDef,
         DeclineReturnRequestUcDef,
         EditStreamUcDef,
@@ -108,9 +97,9 @@ export const MentorStreamProcessDef = ProcessDef.define({
     outcomes: {
       label: 'Ставит итоги',
       description:
-        'Каждому студенту свой: пройден, пройден, но не освоен, или не пройден. Прошёл программу — ментору приходит задача; поставить итог можно и раньше. Рядом 7 дней открыто окно отзывов о студенте.',
+        'Каждому студенту свой: пройден, пройден, но не освоен, или не пройден. Прошёл программу — ментору приходит задача; поставить итог можно и раньше. Рядом 3 дня открыто окно отзывов о студенте.',
       who: ['mentor', 'program'],
-      operations: [OpenOutcomeDueTaskErDef, CompleteStudentUcDef],
+      operations: [CompleteStudentUcDef],
       nested: {
         process: ReviewProcessDef,
         outcomes: { closed: { to: 'outcomes' } },
@@ -126,9 +115,13 @@ export const MentorStreamProcessDef = ProcessDef.define({
     finish: {
       label: 'Завершает поток',
       description:
-        'Если студенты были, программа заводит ментору задачу «поток можно завершить». После завершения ни записаться, ни вернуться нельзя.',
+        'Если студенты были, исход есть у каждого и отзывы собраны, программа заводит ментору задачу «Завершить поток». После завершения ни записаться, ни вернуться нельзя.',
       who: ['mentor', 'program'],
-      operations: [OpenCompletableTaskErDef, CompleteStreamUcDef],
+      operations: [
+        OpenCompletableTaskErDef,
+        SyncStreamTasksJobDef,
+        CompleteStreamUcDef,
+      ],
       next: [
         { when: 'поток завершён', to: 'archive' },
         { when: 'пришла заявка или просьба вернуться', to: 'lead' },

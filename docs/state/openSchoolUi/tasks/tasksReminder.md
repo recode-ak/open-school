@@ -16,7 +16,7 @@
 
 - → Ставит место: [Вид задачи](index.md#taskKind) (at: cases)
 - → Ведёт на экран: [📋 На мне](myTasks.md)
-- → Уведомляется событием: [Исполнителю пора напомнить о задачах](../../open-school/task/events.md#task/remindersDue)
+- → Уведомляется событием: [Человеку пора напомнить о задачах](../../open-school/task/events.md#task-mark/remindersDue)
 - ← Включает: [Бот платформы](../../index.md#openSchoolBot)
 
 ## Свойства

@@ -20,6 +20,8 @@ export type StudentPolisActPort = ActPolisPort & {
     | 'streams'
     | 'students'
     | 'attempts'
+    | 'participants'
+    | 'schoolId'
     | 'polis'
     | 'taskTurns'
     | 'app'

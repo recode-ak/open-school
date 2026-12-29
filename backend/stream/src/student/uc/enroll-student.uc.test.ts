@@ -327,21 +327,31 @@ describe('EnrollStudentUc — идущий поток: заявка', () => {
   });
 });
 
-// Записи человека прочитаны до ожидания polis: вторую из двух нажатий останавливает
-// только сверка внутри прохода — она узнаёт запись, которой при чтении не было
+// Операция читает записи человека уже в очереди `tasks`: второе нажатие видит
+// запись первого и получает настоящую причину
 describe('EnrollStudentUc — два нажатия сразу', () => {
   it.each([
-    ['идущий поток — одна заявка', 'active', 'requested'],
-    ['набор — одно зачисление', 'enrollment', 'enrolled'],
+    [
+      'идущий поток — одна заявка',
+      'active',
+      'requested',
+      'STUDENT_REQUEST_PENDING',
+    ],
+    [
+      'набор — одно зачисление',
+      'enrollment',
+      'enrolled',
+      'STUDENT_STUDYING_THIS_STREAM',
+    ],
   ] as const)(
-    '%s, вторая — «данные изменились»',
-    async (_, status, outcome) => {
+    '%s, вторая — отказ с причиной',
+    async (_, status, outcome, code) => {
       env.seedStreams(streamOf(status));
 
       const [first, second] = await Promise.all([enroll(), enroll()]);
 
       expect(expectOk(first).outcome).toBe(outcome);
-      expectErr(second, 'VERSION_CONFLICT');
+      expectErr(second, code);
       expect(new Set(env.students.saved.map(({ uuid }) => uuid)).size).toBe(1);
     },
   );
@@ -358,6 +368,10 @@ describe('EnrollStudentUc — два нажатия сразу', () => {
 
 // Правила сверены при чтении; здесь поток сменился после него
 describe('EnrollStudentUc — поток сменился, пока операция ждала', () => {
+  /** Записано в polis; дело о заявке, открытое до отказа, снимет сверка. */
+  const joined = () =>
+    env.polis.written().filter((name) => !name.endsWith('AppTask'));
+
   /** Поток становится таким, пока операция читает начатые записи. */
   const turnInto = (...args: Parameters<typeof streamOf>) => {
     const [status, extra] = args;
@@ -380,7 +394,7 @@ describe('EnrollStudentUc — поток сменился, пока операц
 
       expectErr(await enroll(), 'STUDENT_ENROLLMENT_CLOSED');
       expect(env.students.saved).toEqual([]);
-      expect(env.polis.written()).toEqual([]);
+      expect(joined()).toEqual([]);
     },
   );
 
@@ -395,7 +409,7 @@ describe('EnrollStudentUc — поток сменился, пока операц
 
       expectErr(await enroll(), 'STUDENT_NO_STEPS');
       expect(env.students.saved).toEqual([]);
-      expect(env.polis.written()).toEqual([]);
+      expect(joined()).toEqual([]);
     },
   );
 });
@@ -543,30 +557,25 @@ describe('EnrollStudentUc — верное слово: запись пары о�
   });
 });
 
-// запись пары без записи создаётся с одним id — параллельные попытки
-// сталкиваются на создании (`VERSION_CONFLICT`), а не проверяют слова каждая
-// отдельно. Вызовы одной формы доходят до записи в ногу: в фейке это
-// воспроизводит гонку; боевой репозиторий — `runners/assembly/tests/open-school-app.student.test.ts`.
+// Попытки одной пары идут по очереди `tasks`: пачка не проверяет больше слов,
+// чем разрешено, и ни одна попытка не теряется; боевой репозиторий — `runners/assembly/tests/open-school-app.student.test.ts`.
 describe('EnrollStudentUc — гонка первой пачки на паре без записи', () => {
-  it('несколько неверных слов и верное параллельно — успешна не больше одной команды, остальные VERSION_CONFLICT', async () => {
+  it('несколько неверных слов параллельно — посчитаны все, верное после блокировки не проходит', async () => {
     keyed();
 
-    const results = await Promise.all([
-      enroll({ enrollmentKey: 'a1' }),
-      enroll({ enrollmentKey: 'a2' }),
-      enroll({ enrollmentKey: KEY }),
-      enroll({ enrollmentKey: 'a3' }),
-    ]);
-
-    const succeeded = results.filter((r) => r.ok);
-    expect(succeeded.length).toBeLessThanOrEqual(1);
-    expect(
-      results.filter((r) => !r.ok).map((r) => (r.ok ? '' : r.error.code)),
-    ).toEqual(
-      Array(results.length - succeeded.length).fill('VERSION_CONFLICT'),
+    const results = await Promise.all(
+      ['a1', 'a2', 'a3', KEY].map((enrollmentKey) => enroll({ enrollmentKey })),
     );
-    expect(env.attempts.saved).toHaveLength(succeeded.length);
-    expect(env.students.saved.length).toBeLessThanOrEqual(1);
+
+    const wrongKey = { outcome: 'wrong_key' };
+    expect(results.slice(0, 3)).toMatchObject([
+      { ok: true, value: { ...wrongKey, attemptsLeft: 2 } },
+      { ok: true, value: { ...wrongKey, attemptsLeft: 1 } },
+      { ok: true, value: { ...wrongKey, attemptsLeft: 0 } },
+    ]);
+    expect(results[3]?.ok).toBe(false);
+    expect(env.attempts.saved).toHaveLength(3);
+    expect(env.students.saved).toEqual([]);
   });
 });
 

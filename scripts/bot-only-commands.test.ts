@@ -22,12 +22,12 @@ describe('BotOnlyCommands: команды, чей эффект в Telegram де�
   test('completeStudent — через цепочку реакций (окно отзывов → задачи отзывов) доходит до «Новой задачи», его доставляет бот', () => {
     expect(
       commands.botEventsOf(uc(StreamModuleDef, 'completeStudent')),
-    ).toContain('task.task.opened');
+    ).toContain('task.task-mark.opened');
   });
 
-  test('editStream — перенос старта сверяет задачу «пора запустить»: через openTasks цепочка доходит до «Новой задачи» (реакция открывает тихо, но признак — объявленные события)', () => {
+  test('editStream — перенос старта сверяет задачу «пора запустить»: через polis цепочка доходит до «Новой задачи» (открывает тихо, но признак — объявленные события)', () => {
     expect(commands.botEventsOf(uc(StreamModuleDef, 'editStream'))).toContain(
-      'task.task.opened',
+      'task.task-mark.opened',
     );
   });
 

@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { PolisErrors } from '@o-scl/domain/polis/contract';
 import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import type { StreamState } from '@o-scl/domain/stream';
-import { StreamModuleDef } from '@o-scl/domain/stream/contract';
+import {
+  STREAM_TASK_KINDS,
+  StreamModuleDef,
+} from '@o-scl/domain/stream/contract';
 import type { StudentState } from '@o-scl/domain/stream/testing';
 import { CoreErrors, type DomainError, type Result } from 'dmg-core';
 import { ServiceUnavailable } from 'dmg-core/app';
@@ -223,6 +226,42 @@ describe('создание потока и polis', () => {
   });
 });
 
+describe('запуск потока и дело «Запустить поток»', () => {
+  const tasks = () =>
+    env.polis.projects.received
+      .filter(({ def }) => def.name === 'closeAppTask')
+      .map(({ input }) => input);
+
+  it('решено последним шагом, под обеими очередями', async () => {
+    env.streams.seed(state('enrollment'));
+
+    expectOk(await activate());
+
+    const steps = env.polis.projects.received.map(({ def }) => def.name);
+    expect(steps.at(-1)).toBe('closeAppTask');
+    expect(tasks()).toEqual([
+      { kind: STREAM_TASK_KINDS.startDue, key: STREAM, outcome: 'done' },
+    ]);
+    expect(env.deps.taskTurns.taken).toEqual(['tasks', 'study.lesson']);
+  });
+
+  it('запуск раньше дня старта — дела не было, закрывать нечего', async () => {
+    env.streams.seed(state('enrollment', { startDate: FUTURE_START }));
+
+    expectOk(await activate());
+
+    expect(tasks()).toEqual([]);
+  });
+
+  it('polis замолчал на нём — «доделаем сами»: поток ещё начат', async () => {
+    env.streams.seed(state('enrollment'));
+    env.polis.refuse('closeAppTask', SILENT);
+
+    expectErr(await activate(), 'STREAM_POLIS_SILENT');
+    expect(stored().begun).toMatchObject({ action: 'activate' });
+  });
+});
+
 describe.each([
   ['запуск', activate, 'enrollment', 'active', 'closeEnrollment', 'activate'],
   [
@@ -234,7 +273,8 @@ describe.each([
     'complete',
   ],
 ] as const)('%s потока и polis', (_, act, from, to, step, action) => {
-  beforeEach(() => env.streams.seed(state(from)));
+  /** День старта впереди: дела «Запустить поток» ещё нет. */
+  beforeEach(() => env.streams.seed(state(from, { startDate: FUTURE_START })));
 
   it('к вызову polis «начато» уже записано, момент — нажатия; после — снято', async () => {
     let begun: unknown;

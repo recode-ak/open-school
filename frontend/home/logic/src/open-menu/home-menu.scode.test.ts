@@ -26,7 +26,8 @@ import {
 
 const trace = requestTrace('r-act');
 
-type Data = { name: string; hasStudy: boolean; nameMissing: boolean };
+type Data = Record<'name', string> &
+  Record<'hasStudy' | 'hasTasks' | 'nameMissing', boolean>;
 
 type Person = PersonSeed | undefined;
 
@@ -86,6 +87,7 @@ describe('главное меню — состав дверей по челов�
     expect(dataOf(screen)).toEqual({
       name: '',
       hasStudy: false,
+      hasTasks: false,
       nameMissing: false,
     });
   });
@@ -156,7 +158,7 @@ describe('главное меню — «На мне»', () => {
 
     const screen = await open(kit, {});
 
-    expect(dataOf(screen)).toMatchObject({ tasksCount: 3 });
+    expect(dataOf(screen)).toMatchObject({ hasTasks: true, tasksCount: 3 });
     expect(doorsOf(screen)).toEqual([
       'school',
       'courses',
@@ -174,8 +176,25 @@ describe('главное меню — «На мне»', () => {
   test('задач нет — числа нет, «На мне» скрыта', async () => {
     const screen = await open(new HomeWorld().withTasks(0).kit(), {});
 
+    expect(dataOf(screen)).toMatchObject({ hasTasks: false });
     expect(dataOf(screen)).not.toHaveProperty('tasksCount');
     expect(doorsOf(screen)).not.toContain('tasks');
+  });
+
+  // Есть ли задачи, неизвестно: пропавшая кнопка сказала бы, что их нет
+  test('polis молчит — «На мне» остаётся, но без числа', async () => {
+    const kit = new HomeWorld().withTasks(3).kit();
+    kit.ucs.answer(
+      ListMyTasksUcDef,
+      refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })),
+    );
+
+    const screen = await open(kit, {});
+
+    expect(doorsOf(screen)).toEqual(['school', 'courses', 'tasks', 'profile']);
+    expect(dataOf(screen)).toMatchObject({ hasTasks: true });
+    expect(dataOf(screen)).not.toHaveProperty('tasksCount');
+    expect(kit.faults).toEqual([]);
   });
 
   test('отказ listMyTasks скрывает только «На мне»: экран готов, дефекта нет', async () => {

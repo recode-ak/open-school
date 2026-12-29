@@ -1,5 +1,6 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import { APP_TASK_CALLS } from '../../app-task-calls.const';
 import {
   AdditionalVo,
   enrollmentKeyChange,
@@ -35,7 +36,7 @@ export const EditStreamUcDef = UseCaseDef.define({
   name: 'editStream',
   label: 'Изменить поток',
   description:
-    'Меняет название, тексты, место, момент старта, кодовое слово и срок без занятий потока в пределах, которые допускает его статус.',
+    'Меняет название, тексты, место, момент старта, кодовое слово и срок без занятий потока в пределах, которые допускает его статус. Перенос старта сначала снимает или открывает в polis дело «Запустить поток».',
   type: 'command',
   aggregate: StreamArDef,
   callers: ['user'],
@@ -46,6 +47,7 @@ export const EditStreamUcDef = UseCaseDef.define({
     StreamRules.rules.startNotInPast,
     StreamRules.rules.titleFree,
   ],
+  calls: [...APP_TASK_CALLS],
   input: v.object({
     streamId: entries.uuid,
     title: v.optional(entries.title),

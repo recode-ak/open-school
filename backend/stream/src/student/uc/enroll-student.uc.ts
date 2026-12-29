@@ -34,6 +34,7 @@ import {
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StudentCommandTasks } from '../../app-tasks/student-command-tasks';
 import { EnrollmentAttemptId } from '../../enrollment-attempt/enrollment-attempt-id';
 import { StudentPolisAct } from '../../polis/student-polis-act';
 import { StreamGate } from '../../stream/stream-gate';
@@ -67,6 +68,13 @@ export class EnrollStudentUc extends UseCaseFromDef<
 > {
   constructor(deps: StreamDeps, module: typeof StreamModuleDef) {
     super(EnrollStudentUcDef, deps, module);
+  }
+
+  /** Дела людей меняет и сверка: пока операция не записана, та ждёт. */
+  override handle(input: unknown, caller: Caller<Identified>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
   }
 
   /** Свои данные: поток, субъект, его записи, потоки этих записей и попытки пары. */
@@ -196,6 +204,13 @@ export class EnrollStudentUc extends UseCaseFromDef<
     if (entry === 'request') {
       const requested = StudentAr.create({ ...input, entry }, at);
       if (!requested.ok) return requested;
+      const followed = await new StudentCommandTasks({
+        op: this,
+        deps: this.resolve,
+        caller,
+        trace,
+      }).follow({ stream, after: requested.value, by: userId });
+      if (!followed.ok) return followed;
       return new StreamGate(this.resolve).enter(stream, uow, (now, marks) => {
         const admitted = admit(now, marks);
         if (!admitted.ok) return admitted;

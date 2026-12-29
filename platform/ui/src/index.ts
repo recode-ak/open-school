@@ -225,6 +225,7 @@ export {
   RETURN_REQUEST_TEXTS,
 } from './streams/shared/return-request-data';
 export { StreamActionCancelledNotificationDef } from './streams/shared/stream-action-cancelled.notification';
+export { STREAM_INSIDE_OPEN } from './streams/shared/stream-complete-data';
 export {
   DAY_SUMMARY_ROWS,
   StreamDaySummaryNotificationDef,

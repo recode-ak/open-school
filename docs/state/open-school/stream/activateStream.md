@@ -4,7 +4,7 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/activateStream` · открыт человеку
 
-Переводит поток из набора в активный; зачисленные студенты получают первый шаг.
+Переводит поток из набора в активный; зачисленные студенты получают первый шаг. Последним закрывает в polis дело «Запустить поток».
 
 Код: `platform/domain/src/stream/stream/uc/activate-stream.uc.ts`, `backend/stream/src/stream/uc/activate-stream.uc.ts`
 

@@ -8,11 +8,6 @@ import type { LocalZone } from '@o-scl/kernel';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { EnrollmentAttemptRepo } from './enrollment-attempt/enrollment-attempt.repo';
 import { GetEnrollmentAttemptsUc } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
-import { CancelOutsiderTasksEr } from './group-participant/er/cancel-outsider-tasks.er';
-import { CloseJoinRequestTasksEr } from './group-participant/er/close-join-request-tasks.er';
-import { CloseOutsiderTasksEr } from './group-participant/er/close-outsider-tasks.er';
-import { OpenJoinRequestTasksEr } from './group-participant/er/open-join-request-tasks.er';
-import { OpenOutsiderTasksEr } from './group-participant/er/open-outsider-tasks.er';
 import type { GroupParticipantRepo } from './group-participant/group-participant.repo';
 import { NoticeLingeringRequestsJob } from './group-participant/job/notice-lingering-requests.job';
 import { SyncOrganizerTasksJob } from './group-participant/job/sync-organizer-tasks.job';
@@ -39,14 +34,10 @@ import type { GroupSetupRepo } from './group-setup/group-setup.repo';
 import type { GroupSetupPort } from './group-setup/group-setup.types';
 import { CheckStudentGroupJob } from './group-setup/job/check-student-group.job';
 import type { SchoolPolis } from './polis/school-polis.types';
-import { CloseCompletableTaskEr } from './stream/er/close-completable-task.er';
-import { CloseStartDueTaskEr } from './stream/er/close-start-due-task.er';
 import { CreateStreamTopicEr } from './stream/er/create-stream-topic.er';
 import { MarkStreamTopicFinishedEr } from './stream/er/mark-stream-topic-finished.er';
 import { OpenCompletableTaskEr } from './stream/er/open-completable-task.er';
-import { SyncStartDueTaskEr } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJob } from './stream/job/announce-topic-removals.job';
-import { NoticeStreamStartsJob } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJob } from './stream/job/remove-stream-topics.job';
 import { SyncStreamTasksJob } from './stream/job/sync-stream-tasks.job';
 import type { StreamRepo } from './stream/stream.repo';
@@ -56,6 +47,7 @@ import { CompleteStreamUc } from './stream/uc/complete-stream.uc';
 import { CreateStreamUc } from './stream/uc/create-stream.uc';
 import { EditStreamUc } from './stream/uc/edit-stream.uc';
 import { EraseStreamRecordUc } from './stream/uc/erase-stream-record.uc';
+import { GetCompletionHoldsUc } from './stream/uc/get-completion-holds.uc';
 import { GetCourseOutcomesUc } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUc } from './stream/uc/get-course-usage.uc';
 import { GetStreamUc } from './stream/uc/get-stream.uc';
@@ -81,15 +73,6 @@ import { PreviewStreamContentSyncUc } from './stream/uc/preview-stream-content-s
 import { SyncStreamContentUc } from './stream/uc/sync-stream-content.uc';
 import type { StreamNumeratorRepo } from './stream-numerator/stream-numerator.repo';
 import { GetNextStreamNumberUc } from './stream-numerator/uc/get-next-stream-number.uc';
-import { CloseEnrollmentRequestTaskEr } from './student/er/close-enrollment-request-task.er';
-import { CloseIdleTasksEr } from './student/er/close-idle-tasks.er';
-import { CloseOutcomeDueTaskEr } from './student/er/close-outcome-due-task.er';
-import { CloseReturnRequestTaskEr } from './student/er/close-return-request-task.er';
-import { OpenEnrollmentRequestTaskEr } from './student/er/open-enrollment-request-task.er';
-import { OpenOutcomeDueTaskEr } from './student/er/open-outcome-due-task.er';
-import { OpenReturnRequestTaskEr } from './student/er/open-return-request-task.er';
-import { OpenStudentIdleTaskEr } from './student/er/open-student-idle-task.er';
-import { OpenStudyStalledTaskEr } from './student/er/open-study-stalled-task.er';
 import { FinishPolisStepsJob } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJob } from './student/job/inactivity-sweep.job';
 import { SessionSweepJob } from './student/job/session-sweep.job';
@@ -206,6 +189,7 @@ export const streamMap = {
     completeStream: CompleteStreamUc,
     archiveStream: ArchiveStreamUc,
     getStream: GetStreamUc,
+    getCompletionHolds: GetCompletionHoldsUc,
     getStreamEnrollmentKey: GetStreamEnrollmentKeyUc,
     listStreams: ListStreamsUc,
     listStreamCards: ListStreamCardsUc,
@@ -286,24 +270,7 @@ export const streamMap = {
   reactions: {
     createStreamTopic: CreateStreamTopicEr,
     markStreamTopicFinished: MarkStreamTopicFinishedEr,
-    openJoinRequestTasks: OpenJoinRequestTasksEr,
-    closeJoinRequestTasks: CloseJoinRequestTasksEr,
-    openOutsiderTasks: OpenOutsiderTasksEr,
-    closeOutsiderTasks: CloseOutsiderTasksEr,
-    cancelOutsiderTasks: CancelOutsiderTasksEr,
-    openEnrollmentRequestTask: OpenEnrollmentRequestTaskEr,
-    closeEnrollmentRequestTask: CloseEnrollmentRequestTaskEr,
-    openReturnRequestTask: OpenReturnRequestTaskEr,
-    closeReturnRequestTask: CloseReturnRequestTaskEr,
-    openStudyStalledTask: OpenStudyStalledTaskEr,
-    openStudentIdleTask: OpenStudentIdleTaskEr,
-    closeIdleTasks: CloseIdleTasksEr,
-    openOutcomeDueTask: OpenOutcomeDueTaskEr,
-    closeOutcomeDueTask: CloseOutcomeDueTaskEr,
-    closeStartDueTask: CloseStartDueTaskEr,
-    syncStartDueTask: SyncStartDueTaskEr,
     openCompletableTask: OpenCompletableTaskEr,
-    closeCompletableTask: CloseCompletableTaskEr,
   },
   jobs: {
     checkStudentGroup: CheckStudentGroupJob,
@@ -311,7 +278,6 @@ export const streamMap = {
     inactivitySweep: InactivitySweepJob,
     announceTopicRemovals: AnnounceTopicRemovalsJob,
     noticeLingeringRequests: NoticeLingeringRequestsJob,
-    noticeStreamStarts: NoticeStreamStartsJob,
     removeStreamTopics: RemoveStreamTopicsJob,
     requestGroupReview: RequestGroupReviewJob,
     sendDaySummaries: SendDaySummariesJob,

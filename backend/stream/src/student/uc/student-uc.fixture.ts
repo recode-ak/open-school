@@ -6,6 +6,7 @@ import {
   type ModulePrerequisite,
 } from '@o-scl/domain/course/contract';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import { TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import type {
   StreamState,
   StudentAr,
@@ -22,7 +23,6 @@ import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
 import { PeopleStub } from '../../polis/people-stub.fixture';
 import { PolisStub } from '../../polis/polis-stub.fixture';
-import { TaskTurnsFake } from '../../polis/task-turns.fake';
 import { StreamRepoFake } from '../../stream/stream.repo.fake';
 import {
   ALUMNI_REVIEW_MONTHS,

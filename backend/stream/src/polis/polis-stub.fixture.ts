@@ -18,6 +18,7 @@ import {
   CompleteProjectUcDef,
   CreateProjectUcDef,
   ListAppTasksUcDef,
+  ListTasksUcDef,
   OpenAppTaskUcDef,
   ProjectsModuleDef,
   StartGoalUcDef,
@@ -106,8 +107,22 @@ export class PolisStub {
     .answer(ListAppTasksUcDef, ({ kind }) =>
       this.answer('listAppTasks', () =>
         ok(
+          this.study.tasks(kind).map((it) => ({
+            polis: { polisId: it.polisId },
+            text: it.text,
+            app: { name: 'open-school', ...it },
+            people: it.personIds.map((personId) => ({ person: { personId } })),
+            ...(it.goalId && { goal: { projectId: it.goalId } }),
+          })),
+        ),
+      ),
+    )
+    .answer(ListTasksUcDef, ({ polisId }) =>
+      this.answer('listTasks', () =>
+        ok(
           this.study
-            .tasks(kind)
+            .tasks()
+            .filter((it) => it.polisId === polisId)
             .map((it) => ({ app: { name: 'open-school', ...it } })),
         ),
       ),

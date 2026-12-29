@@ -1,23 +1,21 @@
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
 import { JobDef } from 'dmg-core';
-import { DAY_MS } from '../../student-group.const';
+import { APP_TASK_SYNC_CALLS } from '../../app-task-calls.const';
 import { StudentArDef } from '../student.ar';
 
+const HOUR_MS = 60 * 60 * 1000;
+
 /**
- * Сверка «На мне» по записям студентов: при старте и раз в сутки
- * приводит задачи к тому, что ждёт в записях, — заявки в идущий поток и
- * просьбы ушедших вернуться ментору, задачи простоя студенту и ментору (по отметкам обхода, правило —
- * `StudentAr`) и задача итога ментору (запись ждёт итога, момент —
- * `StudentAr.programDoneAt`). Ждущее собирает репозиторий, сверяет модуль задач
- * (`syncTasks`, тихо); Job только проводит.
+ * Сверка дел по записям студентов с polis по правилу `StudentTasks`: заявки и
+ * просьбы вернуться, простой, итог. Громкая: дело, о котором polis не узнал
+ * вовремя, — новое и для человека.
  */
 export const SyncStudentTasksJobDef = JobDef.define({
   name: 'syncStudentTasks',
   label: 'Сверить задачи по записям студентов',
   description:
-    'При старте и раз в сутки приводит задачи «На мне» к тому, что ждёт в записях студентов: заявки в поток, просьбы вернуться, задачи простоя и итога — заводит недостающие, закрывает неактуальные без события.',
-  schedule: { kind: 'interval', intervalMs: DAY_MS, runAtStart: true },
+    'Раз в час приводит задачи в polis к тому, что ждёт в записях студентов: заявки в поток, просьбы вернуться, простой и итог — заводит недостающие, закрывает лишние. Дела записи и потока с начатым действием оставляет как есть: чем оно кончится, ещё не видно; ждут дольше часа — называет журнал.',
+  schedule: { kind: 'interval', intervalMs: HOUR_MS, runAtStart: true },
   scans: [StudentArDef],
-  calls: [SyncTasksUcDef],
+  calls: [...APP_TASK_SYNC_CALLS],
   emits: [],
 });

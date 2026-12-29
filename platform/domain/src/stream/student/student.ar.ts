@@ -516,8 +516,9 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /**
    * С какого момента запись ждёт решения ментора по `what`: заявка в поток
    * — подача (`enrolledAt`), пока заявка ждёт; просьба вернуться — подача
-   * ждущей просьбы; итог — конец программы (`programDoneAt`), если запись
-   * ждёт итога (`awaitsOutcome` — по снимку потока, `StudentProgressDqs`).
+   * ждущей просьбы; итог — конец программы (`programDoneAt`), а вернувшийся
+   * после неё — с возврата, если запись ждёт итога (`awaitsOutcome` — по
+   * снимку потока, `StudentProgressDqs`).
    * Не ждёт — `undefined`.
    */
   waitingSince(what: WaitWhat, awaitsOutcome: boolean): Timestamp | undefined {
@@ -526,9 +527,21 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         return this.isRequested() ? this.state.enrolledAt : undefined;
       case 'return':
         return this.pendingReturnAt();
-      case 'outcome':
-        return awaitsOutcome ? this.programDoneAt() : undefined;
+      case 'outcome': {
+        if (!awaitsOutcome) return undefined;
+        const { activeSince, enrolledAt } = this.state;
+        return Math.max(this.programDoneAt() ?? 0, activeSince ?? enrolledAt);
+      }
     }
+  }
+
+  /**
+   * Когда обход предупредил человека, что запись «перестал учиться» близко;
+   * не предупреждал — `undefined`.
+   */
+  lapseWarnedAt(whom: 'student' | 'mentor'): Timestamp | undefined {
+    const { studentAt, mentorAt } = this.state.lapseWarnings ?? {};
+    return whom === 'student' ? studentAt : mentorAt;
   }
 
   /**
@@ -834,6 +847,22 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   /** Ждёт ли задача ментора «не занимается» (`StudentIdleChain.idleCase`). */
   idleCase(facts: InactivityFacts): boolean {
     return this.idle().idleCase(facts);
+  }
+
+  /** С какого мига ждут задачи простоя студента и ментора; не ждут — пусто. */
+  idleNotices(facts: InactivityFacts): {
+    readonly student?: Timestamp | undefined;
+    readonly mentor?: Timestamp | undefined;
+  } {
+    const idle = this.idle();
+    return {
+      ...(this.stalledCase(facts) && {
+        student: idle.noticedAt('inactivity_warn_student'),
+      }),
+      ...(this.idleCase(facts) && {
+        mentor: idle.noticedAt('inactivity_warn_mentor'),
+      }),
+    };
   }
 
   /** Простой на момент `at` (`StudentIdleChain.idleState`). */

@@ -12,8 +12,8 @@ import { MyTasksScreenDef } from '../../tasks/view-my-tasks/my-tasks.screen';
 /**
  * Главное меню: приветствие по имени и двери в разделы. «Школа», «Курсы» и
  * «Профиль» — всем; «Моя учёба» — тем, у кого есть записи студента (данные
- * экрана); «На мне» — тому, чьего решения ждут задачи (число задач — данные
- * экрана, `listMyTasks`); «Менторинг» — ментору школы и модератору (по субъекту). Показ — не
+ * экрана); «На мне» — тому, чьего решения ждут задачи (данные экрана,
+ * `listMyTasks`), а не прочитались они — без числа; «Менторинг» — ментору школы и модератору (по субъекту). Показ — не
  * защита: права проверяет UC раздела. Имя временное — приветствие без имени
  * и просьба вписать его в профиле.
  */
@@ -38,10 +38,16 @@ export const HomeMenuScreenDef = ScreenDef.define({
       v.boolean(),
       v.description('Имя временное: человек его ещё не указал'),
     ),
+    hasTasks: v.pipe(
+      v.boolean(),
+      v.description(
+        'Ждут ли человека задачи; сервис с ними молчит — тоже true: есть ли они, неизвестно',
+      ),
+    ),
     tasksCount: v.pipe(
       v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
       v.description(
-        'Открытых задач, которые ждут решения человека; нет или чтение отказало — поля нет',
+        'Сколько задач ждёт человека; нет или неизвестно — поля нет',
       ),
     ),
   }),
@@ -64,7 +70,7 @@ export const HomeMenuScreenDef = ScreenDef.define({
     tasks: {
       label: '📋 На мне',
       description:
-        'Задачи, которые ждут меня; кнопка с числом задач видна, когда они есть.',
+        'Задачи, которые ждут меня; кнопка с числом задач видна, когда они есть; сервис с ними молчит — без числа.',
       hint: 'Задачи, которые ждут тебя',
       to: (): readonly AnyScreenDef[] => [MyTasksScreenDef],
     },
@@ -85,13 +91,23 @@ export const HomeMenuScreenDef = ScreenDef.define({
       label: 'Гость',
       description: 'Записей студента нет: «Школа» и «Курсы».',
       params: {},
-      data: { name: 'Алия', hasStudy: false, nameMissing: false },
+      data: {
+        name: 'Алия',
+        hasStudy: false,
+        hasTasks: false,
+        nameMissing: false,
+      },
     },
     student: {
       label: 'Студент',
       description: 'Есть записи студента: добавляется «Моя учёба».',
       params: {},
-      data: { name: 'Алия', hasStudy: true, nameMissing: false },
+      data: {
+        name: 'Алия',
+        hasStudy: true,
+        hasTasks: false,
+        nameMissing: false,
+      },
     },
     organizer: {
       label: 'Организатор с задачами',
@@ -101,22 +117,35 @@ export const HomeMenuScreenDef = ScreenDef.define({
       data: {
         name: 'Бахыт',
         hasStudy: false,
+        hasTasks: true,
         nameMissing: false,
         tasksCount: 3,
+      },
+    },
+    tasksUnknown: {
+      label: 'Задачи не прочитались',
+      description:
+        'Сервис с задачами молчит: «📋 На мне» остаётся, но без числа.',
+      params: {},
+      data: {
+        name: 'Бахыт',
+        hasStudy: false,
+        hasTasks: true,
+        nameMissing: false,
       },
     },
     anonymous: {
       label: 'Субъекта нет',
       description: 'Человека нет — приветствие без имени, состав гостя.',
       params: {},
-      data: { name: '', hasStudy: false, nameMissing: false },
+      data: { name: '', hasStudy: false, hasTasks: false, nameMissing: false },
     },
     nameMissing: {
       label: 'Имя не указано',
       description:
         'Имя временное — приветствие без имени и просьба вписать его в «Профиле».',
       params: {},
-      data: { name: '', hasStudy: false, nameMissing: true },
+      data: { name: '', hasStudy: false, hasTasks: false, nameMissing: true },
     },
   },
 });

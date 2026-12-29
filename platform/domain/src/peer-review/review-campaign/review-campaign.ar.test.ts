@@ -15,7 +15,7 @@ const UUIDS = {
 };
 const DAY = 24 * 60 * 60 * 1000;
 const T0 = Date.UTC(2026, 8, 20, 10);
-const T7 = Date.UTC(2026, 8, 27, 10);
+const END = Date.UTC(2026, 8, 23, 10);
 
 const stored = (
   over: Partial<ReviewCampaignState> = {},
@@ -27,7 +27,7 @@ const stored = (
   createdAt: T0,
   updatedAt: T0,
   version: 0,
-  expiresAt: T7,
+  expiresAt: END,
   participants: [UUIDS.alice, UUIDS.bob],
   payload: { subjectOutcome: 'completed_passed', mentorId: UUIDS.mentor },
   ...over,
@@ -112,9 +112,9 @@ describe('ReviewCampaignAr.create (бывш. ReviewCampaignFactory.createStudent
     });
   });
 
-  it('expiresAt = at + 7 суток', () => {
+  it('expiresAt = at + 3 суток', () => {
     const campaign = expectOk(ReviewCampaignAr.create(input(), T0));
-    expect(campaign.expiresAt).toBe(T0 + 7 * DAY);
+    expect(campaign.expiresAt).toBe(T0 + 3 * DAY);
   });
 
   it('участники: порядок сохранён; пустой список валиден (dropped/never_started)', () => {
@@ -140,7 +140,7 @@ describe('ReviewCampaignAr.create (бывш. ReviewCampaignFactory.createStudent
         subjectId: UUIDS.subject,
         mentorId: UUIDS.mentor,
         subjectOutcome: 'completed_passed',
-        expiresAt: T0 + 7 * 24 * 60 * 60 * 1000,
+        expiresAt: T0 + 3 * DAY,
       }),
     ]);
   });
@@ -184,20 +184,20 @@ describe('ReviewCampaignAr.restore', () => {
 describe('ReviewCampaignAr: окно жизни', () => {
   it('до границы жива; за минуту до — жива', () => {
     expect(ar().isExpired(T0)).toBe(false);
-    expect(ar().isExpired(T7 - 60_000)).toBe(false);
+    expect(ar().isExpired(END - 60_000)).toBe(false);
   });
 
   it('в момент границы окно закрыто (at >= expiresAt), после — тоже', () => {
-    expect(ar().isExpired(T7)).toBe(true);
-    expect(ar().isExpired(T7 + 60_000)).toBe(true);
+    expect(ar().isExpired(END)).toBe(true);
+    expect(ar().isExpired(END + 60_000)).toBe(true);
   });
 
-  it('daysLeft: в момент создания 7; через полдня 7 (вверх); <суток — 1; истёкшая — 0', () => {
-    expect(ar().daysLeft(T0)).toBe(7);
-    expect(ar().daysLeft(T0 + DAY / 2)).toBe(7);
-    expect(ar().daysLeft(T7 - DAY / 2)).toBe(1);
-    expect(ar().daysLeft(T7)).toBe(0);
-    expect(ar().daysLeft(T7 + DAY)).toBe(0);
+  it('daysLeft: в момент создания 3; через полдня 3 (вверх); <суток — 1; истёкшая — 0', () => {
+    expect(ar().daysLeft(T0)).toBe(3);
+    expect(ar().daysLeft(T0 + DAY / 2)).toBe(3);
+    expect(ar().daysLeft(END - DAY / 2)).toBe(1);
+    expect(ar().daysLeft(END)).toBe(0);
+    expect(ar().daysLeft(END + DAY)).toBe(0);
   });
 });
 
@@ -269,7 +269,7 @@ describe('ReviewCampaignAr.closeWindow — досрочное закрытие �
 
   it('ровно на границе (at = expiresAt) — окно уже закрыто, без изменений', () => {
     const campaign = ar(LEFT);
-    expectOk(campaign.closeWindow(T7));
+    expectOk(campaign.closeWindow(END));
     expect(campaign.snapshot()).toEqual(stored(LEFT));
   });
 });
@@ -277,7 +277,7 @@ describe('ReviewCampaignAr.closeWindow — досрочное закрытие �
 describe('ReviewCampaignAr.missedBy — окно закрылось, отзыв не написан (В4-A)', () => {
   // Вопрос без изменения состояния: кому сообщение о закрытом окне решает
   // агрегат, окно не пишется (ревью Ф2, V1 — две реакции на одно окно).
-  const AFTER = T7 + 5 * 60 * 60 * 1000;
+  const AFTER = END + 5 * 60 * 60 * 1000;
 
   it.each([
     ['ментор не написал отзыв о подопечном', UUIDS.mentor, 0],
@@ -294,7 +294,7 @@ describe('ReviewCampaignAr.missedBy — окно закрылось, отзыв 
   it.each([
     ['написал всё', UUIDS.subject, 3, AFTER],
     ['не автор окна (соученик)', UUIDS.alice, 0, AFTER],
-    ['окно ещё открыто', UUIDS.mentor, 0, T7 - 1],
+    ['окно ещё открыто', UUIDS.mentor, 0, END - 1],
   ])('%s — нет', (_, userId, written, at) => {
     expect(ar().missedBy(userId, written, at)).toBe(false);
   });
@@ -306,7 +306,7 @@ describe('ReviewCampaignAr.missOf — что не написано у автор
       role: 'mentor',
       streamId: UUIDS.scope,
       subjectId: UUIDS.subject,
-      closedAt: T7,
+      closedAt: END,
       written: 0,
       total: 1,
     });

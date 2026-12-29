@@ -14,6 +14,12 @@ import { GroupParticipantId } from '@o-scl/be-stream';
 import type { ContentSnapshot } from '@o-scl/domain/course/contract';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
+  ListAppTasksUcDef,
+  OpenAppTaskUcDef,
+  ProjectsModuleDef,
+  SCHOOL_APP,
+} from '@o-scl/domain/projects/contract';
+import {
   AbandonUcDef,
   AnswerUcDef,
   GetQuestionnairesByUserUcDef,
@@ -50,6 +56,7 @@ import {
   WishModuleDef,
 } from '@o-scl/domain/wish/contract';
 import {
+  GuestCaller,
   type OperationRef,
   ok,
   SystemCaller,
@@ -63,14 +70,17 @@ import {
   Trace,
 } from 'dmg-core/app';
 import { TempDir, testTrace } from 'dmg-core/testing';
+import { company } from 'open-polis/connect';
 import * as Shared from '../src';
 import { ConsoleLogger } from '../src/console-logger';
 import { STREAM_EXAMPLES_FILE } from '../src/data-layout';
 import type { OpenSchoolApp } from '../src/open-school-app';
 import type { OpenSchoolAppEnv } from '../src/open-school-app.types';
 import { polisSource } from '../src/polis-source';
+import { TEST_SCHOOL } from '../src/school';
 import { usersSource } from '../src/users-source';
 import { OplogFiles } from './oplog-files';
+import { PolisService } from './polis-service';
 import { SettlingApps } from './settling-apps';
 
 /** Пользователь-субъект для вызовов UC через `dispatch`. */
@@ -494,8 +504,9 @@ async function waitModuleReaction(
 }
 
 describe('OpenSchoolApp: заявка в группу открывает и закрывает задачи организаторов', () => {
-  // Связь stream → task: события участника группы доходят до ER потоков, те
-  // зовут фасад задач. Двое организаторов из порта школы.
+  // Связь stream → polis → task: команда группы пишет дело в polis под настоящей
+  // очередью `tasks`, «На мне» читает его оттуда — сразу, без реакций. Двое
+  // организаторов из порта школы.
   const ORGANIZER_A = '81818181-8181-4818-8818-818181818181';
   const ORGANIZER_B = '82828282-8282-4828-8828-828282828282';
   const APPLICANT = '83838383-8383-4838-8838-838383838383';
@@ -539,7 +550,6 @@ describe('OpenSchoolApp: заявка в группу открывает и за
       testTrace(),
     );
     expect(requested.ok).toBe(true);
-    expect(await waitStreamReaction(dir, 'openJoinRequestTasks')).toBeDefined();
 
     const a = await myTasks(ORGANIZER_A);
     expect([a.total, (await myTasks(ORGANIZER_B)).total]).toEqual([1, 1]);
@@ -552,17 +562,15 @@ describe('OpenSchoolApp: заявка в группу открывает и за
       testTrace(),
     );
     expect(approved.ok).toBe(true);
-    expect(
-      await waitStreamReaction(dir, 'closeJoinRequestTasks'),
-    ).toBeDefined();
 
     expect((await myTasks(ORGANIZER_B)).total).toBe(0);
   });
 });
 
 describe('OpenSchoolApp: начатая анкета — задача «Завершить анкету» респондента', () => {
-  // Связь questionnaire → task: события анкеты доходят до ER анкет, те зовут
-  // фасад задач. Анкета запущена — задача у респондента; прервана — задача ушла.
+  // Связь questionnaire → polis → task: команда анкеты пишет дело в polis под
+  // настоящей очередью `tasks`, «На мне» читает его оттуда — сразу, без реакций.
+  // Анкета запущена — задача у респондента; прервана — задача ушла.
   let tmp: TempDir;
   let dir: string;
   let bundle: OpenSchoolApp;
@@ -593,9 +601,6 @@ describe('OpenSchoolApp: начатая анкета — задача «Заве
 
   test('startQuestionnaire → одна задача вида questionnaire.complete у респондента; abandon → задач нет', async () => {
     const questionnaireId = await startQuestionnaire(bundle, QUITTER);
-    expect(
-      await waitModuleReaction(dir, 'questionnaire', 'openQuestionnaireTask'),
-    ).toBeDefined();
 
     const opened = await myTasks();
     expect([opened.total, opened.task?.kind, opened.task?.refs]).toEqual([
@@ -611,17 +616,14 @@ describe('OpenSchoolApp: начатая анкета — задача «Заве
       testTrace(),
     );
     expect(abandoned.ok).toBe(true);
-    expect(
-      await waitModuleReaction(dir, 'questionnaire', 'closeQuestionnaireTask'),
-    ).toBeDefined();
 
     expect((await myTasks()).total).toBe(0);
   });
 });
 
 describe('OpenSchoolApp: участник без основания открывает и закрывает задачи организаторов', () => {
-  // Связь stream → task по второму виду: вступление без основания открывает
-  // задачу у каждого организатора, «Оставить» закрывает её у всех.
+  // Та же связь по второму виду: вступление без основания открывает задачу
+  // у каждого организатора, «Оставить» закрывает её у всех.
   const ORGANIZER_A = '84848484-8484-4848-8848-848484848484';
   const ORGANIZER_B = '85858585-8585-4858-8858-858585858585';
   const OUTSIDER = '86868686-8686-4868-8868-868686868686';
@@ -665,7 +667,6 @@ describe('OpenSchoolApp: участник без основания открыв
       testTrace(),
     );
     expect(joined.ok).toBe(true);
-    expect(await waitStreamReaction(dir, 'openOutsiderTasks')).toBeDefined();
 
     const a = await myTasks(ORGANIZER_A);
     expect([a.total, (await myTasks(ORGANIZER_B)).total]).toEqual([1, 1]);
@@ -679,15 +680,14 @@ describe('OpenSchoolApp: участник без основания открыв
       testTrace(),
     );
     expect(kept.ok).toBe(true);
-    expect(await waitStreamReaction(dir, 'closeOutsiderTasks')).toBeDefined();
 
     expect((await myTasks(ORGANIZER_B)).total).toBe(0);
   });
 });
 
 describe('OpenSchoolApp: сверка заводит и закрывает задачи организаторов', () => {
-  // Задачи, которых реакции не завели (ждали до выпуска), и задачи, которые ушли
-  // без события: сверка приводит задачи «На мне» к тому, что ждёт в группе.
+  // Задачи, которых команды не завели (ждали до выпуска), и задачи, которые ушли
+  // мимо команд: сверка приводит задачи «На мне» к тому, что ждёт в группе.
   const DAY = 86_400_000;
   const ORGANIZER_A = '87878787-8787-4878-8878-878787878787';
   const ORGANIZER_B = '88888888-8888-4888-8888-888888888888';
@@ -696,15 +696,20 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
   const OUTSIDER = '8b8b8b8b-8b8b-48b8-88b8-8b8b8b8b8b8b';
   let tmp: TempDir;
   let dir: string;
+  /** Один на все сборки теста, как живой: дела лежат в нём, а не у школы. */
+  let polis: PolisService;
 
   const organizer = (uuid: string) =>
     new UserCaller(openSchoolSubject({ uuid, school: ['ORGANIZER'] }));
 
   const assemble = (organizers: string[]) =>
-    apps.build(makeEnv(dir), {
-      logger: new ConsoleLogger(),
-      school: { organizers },
-    });
+    apps.build(
+      { ...makeEnv(dir), openPolis: polis.source },
+      {
+        logger: new ConsoleLogger(),
+        school: { organizers, polis: TEST_SCHOOL.polis },
+      },
+    );
 
   const myTasks = async (bundle: OpenSchoolApp, uuid: string, page = 0) => {
     const res = await bundle.apiApp.dispatch(
@@ -727,13 +732,43 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
     return res.value;
   };
 
-  const tasksFile = () => readFile(join(dir, 'task', 'tasks.json'), 'utf8');
+  /** Дела школы, какими их видит polis. */
+  const inPolis = async (bundle: OpenSchoolApp) => {
+    const res = await bundle.apiApp.dispatch(
+      ProjectsModuleDef,
+      ListAppTasksUcDef.command({ app: SCHOOL_APP }),
+      new GuestCaller(),
+      testTrace(),
+    );
+    if (!res.ok) throw new Error(`listAppTasks: ${res.error.code}`);
+    return res.value;
+  };
 
   beforeEach(async () => {
     tmp = TempDir.create('open-school-app-sync-tasks-');
     dir = tmp.path;
+    const [first, ...others] = [
+      ORGANIZER_A,
+      ORGANIZER_B,
+      ORGANIZER_C,
+      APPLICANT,
+      OUTSIDER,
+    ].map((personId) => ({ personId, name: 'Человек' }));
+    if (first === undefined) throw new Error('некому вести полис');
+    polis = new PolisService(
+      [
+        company({
+          polisId: TEST_SCHOOL.polis.id,
+          name: 'U7 School',
+          ownerApp: 'open-school',
+          leader: first,
+          members: others.map((it) => ({ ...it, voice: false })),
+        }),
+      ],
+      Date.now,
+    );
     // Каталог засеян до сборки, свой у каждого теста: заявка (подана за 3 дня)
-    // и вход без основания (за 9 дней) — реакции их не видели, задач нет.
+    // и вход без основания (за 9 дней) — команды их не видели, задач нет.
     const bundle = assemble([ORGANIZER_A]);
     const at = Date.now();
     const row = (userId: string, extra: object) => ({
@@ -758,6 +793,7 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
 
   afterEach(async () => {
     await apps.delivered();
+    await polis.stop();
     tmp.dispose();
   });
 
@@ -775,12 +811,12 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
     expect((await myTasks(first, ORGANIZER_A, 1)).task?.kind).toBe(
       STREAM_TASK_KINDS.groupJoinRequest,
     );
-    const before = await tasksFile();
+    const before = await inPolis(first);
     const taskIdB = (await myTasks(first, ORGANIZER_B)).task?.taskId;
 
     await sync(first);
 
-    expect(await tasksFile()).toBe(before);
+    expect(await inPolis(first)).toEqual(before);
 
     const second = assemble([ORGANIZER_B, ORGANIZER_C]);
     await sync(second);
@@ -791,12 +827,12 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
     expect([b.total, b.task?.taskId]).toEqual([2, taskIdB]);
   });
 
-  test('К-3 без события: вошедший без основания вышел сам — сверка закрывает его задачу', async () => {
+  test('К-3 мимо команды: вошедший без основания вышел сам — сверка закрывает его задачу', async () => {
     await sync(assemble([ORGANIZER_B]));
 
-    // Выход, событие которого потеряно: запись участника — как после
-    // `noteLeft` (без `outsider`), но мимо UC, и реакции её не видели. Путь
-    // с событием `outsiderLeft` держит `cancel-outsider-tasks.er.test.ts`.
+    // Выход, о котором polis не узнал: запись участника — как после `noteLeft`
+    // (без `outsider`), но мимо команды. Саму команду держит
+    // `group-tasks.wiring.test.ts`.
     const file = join(dir, 'streams', 'group-participants.json');
     const rows = JSON.parse(await readFile(file, 'utf8')) as {
       userId: string;
@@ -839,32 +875,12 @@ describe('OpenSchoolApp: утренняя сводка — задачи со с�
   const EXECUTOR = '8c8c8c8c-8c8c-48c8-88c8-8c8c8c8c8c8c';
   let tmp: TempDir;
   let dir: string;
+  let at: Timestamp;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     tmp = TempDir.create('open-school-app-remind-tasks-');
     dir = tmp.path;
-    const at = Date.now() - 10 * DAY;
-    const row = (n: number, kind: string) => ({
-      uuid: `8d8d8d8d-8d8d-48d8-88d8-8d8d8d8d8d0${n}`,
-      kind,
-      key: `case-${n}`,
-      refs: { caseId: `case-${n}` },
-      executorId: EXECUTOR,
-      status: 'open',
-      createdAt: at,
-      updatedAt: at,
-      version: 0,
-    });
-    await mkdir(join(dir, 'task'), { recursive: true });
-    await writeFile(
-      join(dir, 'task', 'tasks.json'),
-      JSON.stringify([
-        row(1, STREAM_TASK_KINDS.groupJoinRequest),
-        row(2, STREAM_TASK_KINDS.studyStalled),
-        row(3, STREAM_TASK_KINDS.studentIdle),
-        row(4, QUESTIONNAIRE_TASK_KINDS.complete),
-      ]),
-    );
+    at = Date.now();
   });
 
   afterEach(async () => {
@@ -873,7 +889,42 @@ describe('OpenSchoolApp: утренняя сводка — задачи со с�
   });
 
   test('К-8: напомнена только задача без своей цепочки', async () => {
-    const bundle = apps.build(makeEnv(dir), { logger: new ConsoleLogger() });
+    const bundle = apps.build(makeEnv(dir), {
+      logger: new ConsoleLogger(),
+      clock: () => at,
+      school: { organizers: [EXECUTOR] },
+    });
+    const system = new SystemCaller({
+      kind: 'job',
+      module: 'stream',
+      name: 'syncOrganizerTasks',
+    });
+    for (const kind of [
+      STREAM_TASK_KINDS.groupJoinRequest,
+      STREAM_TASK_KINDS.studyStalled,
+      STREAM_TASK_KINDS.studentIdle,
+      QUESTIONNAIRE_TASK_KINDS.complete,
+    ]) {
+      const opened = await bundle.apiApp.dispatch(
+        ProjectsModuleDef,
+        OpenAppTaskUcDef.command({
+          kind,
+          key: 'case-1',
+          text: 'Дело',
+          refs: { caseId: 'case-1' },
+          personIds: [EXECUTOR],
+          polisId: bundle.school.polis.id,
+          since: at,
+        }),
+        system,
+        testTrace(),
+      );
+      expect(opened.ok).toBe(true);
+    }
+    await apps.delivered();
+    // Полдень по школе (UTC+5) через десять дней: сводка идёт с 9 до 21
+    at += 10 * DAY;
+    at += 7 * 3_600_000 - (at % DAY);
 
     const res = await bundle.apiApp.runJob(
       TaskModuleDef,
@@ -883,7 +934,7 @@ describe('OpenSchoolApp: утренняя сводка — задачи со с�
 
     expect(res.ok).toBe(true);
     const rows = JSON.parse(
-      await readFile(join(dir, 'task', 'tasks.json'), 'utf8'),
+      await readFile(join(dir, 'task', 'marks.json'), 'utf8'),
     ) as { kind: string; remindedAt?: number }[];
     expect(
       rows.filter((r) => r.remindedAt !== undefined).map((r) => r.kind),
@@ -927,8 +978,6 @@ describe('OpenSchoolApp: сверка заводит задачи «Заверш
     return res.value;
   };
 
-  const tasksFile = () => readFile(join(dir, 'task', 'tasks.json'), 'utf8');
-
   beforeAll(async () => {
     tmp = TempDir.create('open-school-app-sync-questionnaire-tasks-');
     dir = tmp.path;
@@ -971,7 +1020,7 @@ describe('OpenSchoolApp: сверка заводит задачи «Заверш
     tmp.dispose();
   });
 
-  test('К-8: две анкеты в работе — по задаче у своих респондентов, у завершённой задачи нет; повтор файл задач не меняет', async () => {
+  test('К-8: две анкеты в работе — по задаче у своих респондентов, у завершённой задачи нет; повтор задач не меняет', async () => {
     await sync();
 
     const first = await myTasks(FIRST_RESPONDENT);
@@ -986,11 +1035,12 @@ describe('OpenSchoolApp: сверка заводит задачи «Заверш
       { questionnaireId: SECOND, courseId: COURSE },
     ]);
     expect((await myTasks(DONE_RESPONDENT)).total).toBe(0);
-    const before = await tasksFile();
 
     await sync();
 
-    expect(await tasksFile()).toBe(before);
+    // Та же задача, а не новая вместо прежней
+    expect(await myTasks(FIRST_RESPONDENT)).toEqual(first);
+    expect(await myTasks(SECOND_RESPONDENT)).toEqual(second);
   });
 });
 
@@ -1052,7 +1102,6 @@ const JOBS = [
   'finishPolisSteps',
   'inactivitySweep',
   'noticeLingeringRequests',
-  'noticeStreamStarts',
   'openMissedWindows',
   'remindIdleQuestionnaires',
   'removeStreamTopics',

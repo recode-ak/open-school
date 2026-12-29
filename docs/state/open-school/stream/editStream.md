@@ -4,12 +4,13 @@
 
 Вид: UC (`useCase`) · id: `open-school/stream/editStream` · открыт человеку
 
-Меняет название, тексты, место, момент старта, кодовое слово и срок без занятий потока в пределах, которые допускает его статус.
+Меняет название, тексты, место, момент старта, кодовое слово и срок без занятий потока в пределах, которые допускает его статус. Перенос старта сначала снимает или открывает в polis дело «Запустить поток».
 
 Код: `platform/domain/src/stream/stream/uc/edit-stream.uc.ts`, `backend/stream/src/stream/uc/edit-stream.uc.ts`
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Проверяет правило: [Поток сохранён](stream.md#noBegunStream), [Старт не в прошлом](stream.md#startNotInPast), [Название свободно](stream.md#titleFree)
 - → Публикует: [Дата старта перенесена](events.md#stream/startRescheduled)
 - → Отказывает ошибкой: [Поток в архиве — его не меняют](errors.md#stream/STREAM_ARCHIVED_READONLY), [Набор закрыт — дату старта больше не поменять](errors.md#stream/STREAM_ENROLLMENT_FIELDS_LOCKED), [Поток завершён — кодовое слово больше не меняют](errors.md#stream/STREAM_ENROLLMENT_KEY_CLOSED), [Срок без занятий меняется, пока поток не завершён](errors.md#stream/STREAM_IDLE_TERM_CLOSED), [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Поток ещё сохраняется — попробуй через минуту](errors.md#stream/STREAM_POLIS_PENDING), [Время старта уже прошло — укажи дату и время позже текущих](errors.md#stream/STREAM_START_IN_PAST), [Поток с таким названием уже есть. Выбери другое название.](errors.md#stream/STREAM_TITLE_TAKEN)

@@ -5,7 +5,6 @@ import {
   AnswerUcDef,
   GoBackUcDef,
   KeepAnswerUcDef,
-  OpenQuestionnaireTaskErDef,
   RemindIdleQuestionnairesJobDef,
   SkipClarificationUcDef,
   StartQuestionnaireUcDef,
@@ -22,9 +21,9 @@ export const SurveyProcessDef = ProcessDef.define({
     started: {
       label: 'Получает анкету',
       description:
-        'Программа открывает анкету, как только человек захотел на курс, и заводит ему задачу «Завершить анкету».',
+        'Программа открывает анкету, как только человек захотел на курс, и заводит ему в polis задачу «Завершить анкету». polis молчит — анкета не начнётся.',
       who: ['program'],
-      operations: [StartQuestionnaireUcDef, OpenQuestionnaireTaskErDef],
+      operations: [StartQuestionnaireUcDef],
       next: [{ when: 'анкета открыта', to: 'answering' }],
     },
     answering: {

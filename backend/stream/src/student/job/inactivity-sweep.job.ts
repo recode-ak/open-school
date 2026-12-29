@@ -1,4 +1,5 @@
 import {
+  IdleSweepTime,
   InactivitySweepJobDef,
   SchoolDay,
   type StreamAr,
@@ -6,15 +7,23 @@ import {
   type StudentAr,
   StudentIdleFacts,
 } from '@o-scl/domain/stream';
-import { ok } from 'dmg-core';
+import { ok, type Timestamp } from 'dmg-core';
 import {
   JobFromDef,
   type JobReport,
   type JobRun,
   type UnitOfWork,
 } from 'dmg-core/app';
+import { StudentCommandTasks } from '../../app-tasks/student-command-tasks';
 import { StudentPolisAct } from '../../polis/student-polis-act';
 import type { StreamDeps } from '../../stream.module';
+
+/** Одна запись обхода: поток, если есть, и миг, на который решают. */
+type Visit = {
+  readonly student: StudentAr;
+  readonly stream: StreamAr | undefined;
+  readonly at: Timestamp;
+};
 
 /**
  * Обход простоя: что делать с записью, решает `StudentAr`; Job отбирает
@@ -24,7 +33,8 @@ import type { StreamDeps } from '../../stream.module';
  * Системная запись — шаг обхода, отдельного UC нет.
  * Факты — по потоку записи (`StudentIdleFacts`): потоки читаются одним
  * запросом на обход, поток не найден — простой не идёт. События уходят из
- * UoW записи.
+ * UoW записи. Дела людей — до записи: polis молчит — отметок нет, и следующий
+ * прогон решит заново на тот же миг.
  */
 export class InactivitySweepJob extends JobFromDef<
   typeof InactivitySweepJobDef,
@@ -35,6 +45,8 @@ export class InactivitySweepJob extends JobFromDef<
   }
 
   protected async run(job: JobRun): Promise<JobReport> {
+    const at = new IdleSweepTime(this.now()).slot();
+    if (at === undefined) return { processed: 0, failed: 0 };
     const studying = await this.resolve.students.findStudying();
     const streamIds = [...new Set(studying.map((s) => s.view().streamId))];
     const streams = new Map(
@@ -48,40 +60,67 @@ export class InactivitySweepJob extends JobFromDef<
     const free = studying.filter(
       (it) => it.begun() === undefined && streamOf(it)?.begun() === undefined,
     );
-    return job.forEach(free, (student, uow) =>
-      this.notice(student, streamOf(student), uow, job),
+    const total = { processed: 0, failed: 0 };
+    for (const student of free) {
+      const visit = { student, stream: streamOf(student), at };
+      const { processed, failed } = await this.visit(visit, job);
+      total.processed += processed;
+      total.failed += failed;
+    }
+    return total;
+  }
+
+  /**
+   * Очередь `tasks` — на одну запись, снаружи её единицы работы: человек не ждёт
+   * весь обход. Запись или поток сменились, пока ждали её, — решит следующий
+   * прогон.
+   */
+  private visit(visit: Visit, job: JobRun): Promise<JobReport> {
+    return this.resolve.taskTurns.run('tasks', async () => {
+      const list = (await this.isFresh(visit)) ? [visit] : [];
+      return job.forEach(list, (it, uow) => this.notice(it, uow, job));
+    });
+  }
+
+  private async isFresh({ student, stream }: Visit): Promise<boolean> {
+    const { students, streams } = this.resolve;
+    const marks = [...(await students.marks()), ...(await streams.marks())];
+    const versions = new Map(marks.map((it) => [it.uuid, it.version]));
+    return [student, stream].every(
+      (it) => it === undefined || versions.get(it.uuid) === it.version,
     );
   }
 
   private async notice(
-    student: StudentAr,
-    stream: StreamAr | undefined,
+    { student, stream, at }: Visit,
     uow: UnitOfWork,
     { trace }: JobRun,
   ) {
-    const at = this.now();
+    if (stream === undefined) return ok();
     const facts = StudentIdleFacts.of(stream, student);
-    if (stream !== undefined && student.lapseDue(at, facts)) {
+    const port = { op: this, deps: this.resolve, caller: this.caller, trace };
+    if (student.lapseDue(at, facts)) {
       const act = new StudentPolisAct({
-        op: this,
-        deps: this.resolve,
-        caller: this.caller,
-        trace,
+        ...port,
         createUow: () => this.createUow(trace),
       });
       const polis = await act.open(stream);
       if (!polis.ok) return polis;
-      const begun = student.beginLapse(at, facts);
+      const begun = student.beginLapse(this.now(), facts);
       if (!begun.ok) return begun;
       return act.perform({ stream, student, polis: polis.value }, uow);
     }
     if (!student.needsInactivityNotice(at, facts)) return ok();
+    const before = student.copy();
     const noticed = student.noticeInactivity(
       at,
       facts,
       new SchoolDay(this.resolve.schoolZone),
     );
     if (!noticed.ok) return noticed;
+    const move = { stream, before, after: student, by: undefined };
+    const followed = await new StudentCommandTasks(port).follow(move);
+    if (!followed.ok) return followed;
     uow.register(student, this.resolve.students);
     return ok();
   }

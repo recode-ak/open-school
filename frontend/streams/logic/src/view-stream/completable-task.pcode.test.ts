@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
   CompleteStreamUcDef,
   GetStreamMembersUcDef,
@@ -33,7 +34,7 @@ import {
 // (`getStreamMembers`: записи без заявок, ушедшие — тоже). Задачи нет — нельзя
 // завершить, мешают, потока нет или `refs` не по схеме; прочий отказ чтения
 // потока — дефект. «✅ Завершить» — `completeStream` с подтверждением карточки
-// потока; мешают снова или поток уже завершён — заметка отказа, «На мне»
+// потока; мешают снова, держат открытые дела или поток уже завершён — заметка отказа, «На мне»
 // перечитаны. «📋 К потоку» — карточка потока. Тексты карточки и «Новой
 // задачи» держит снимок карточек бота.
 
@@ -323,6 +324,31 @@ describe('задача «поток можно завершить» в «На м
         ].label,
       });
       expect(caseOf(screen)).toBeUndefined();
+    },
+  );
+
+  test.each([
+    {
+      holds: 'отзывы',
+      error: StreamErrors.REVIEWS_OPEN.make(),
+      note: 'Поток пока не завершить: ещё открыты отзывы. Завершить можно, когда их напишут или окна закроются.',
+    },
+    {
+      holds: 'другое дело',
+      error: ProjectErrors.INSIDE_OPEN.make({ projects: [], polises: [] }),
+      note: 'Поток пока не завершить: внутри ещё есть открытые цели или задачи.',
+    },
+  ])(
+    'поток держит $holds — заметка о нём, задача на месте',
+    async ({ error, note }) => {
+      const kit = kitOf();
+      const screen = await open(kit);
+      kit.ucs.answer(CompleteStreamUcDef, refuse(error));
+
+      const outcome = await act(screen, 'complete', { confirmed: true });
+
+      expect(outcome).toEqual({ kind: 'stayed', revision: 2, note });
+      expect(caseOf(screen)).toBeDefined();
     },
   );
 

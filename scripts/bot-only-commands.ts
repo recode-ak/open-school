@@ -62,10 +62,18 @@ export class BotOnlyCommands {
         on: er.on.map((e) => e.name),
         emits: [
           ...er.emits.map((e) => e.name),
-          ...er.calls.flatMap((uc) => uc.emits.map((e) => e.name)),
+          ...er.calls.flatMap((uc) => BotOnlyCommands.#emitsOf(uc)),
         ],
       })),
     );
+  }
+
+  /** События команды и тех, кого она зовёт: дело в polis открывает не она сама. */
+  static #emitsOf(uc: AnyUseCaseDef): string[] {
+    return [
+      ...uc.emits.map((e) => e.name),
+      ...uc.calls.flatMap((it) => BotOnlyCommands.#emitsOf(it)),
+    ];
   }
 
   /** Событие бота, до которого доходит команда, или `undefined` — команда безопасна. */
@@ -75,7 +83,7 @@ export class BotOnlyCommands {
 
   /** Все события бота, до которых доходит команда (в том числе через цепочку реакций). */
   botEventsOf(uc: AnyUseCaseDef): string[] {
-    const reached = new Set(uc.emits.map((e) => e.name));
+    const reached = new Set(BotOnlyCommands.#emitsOf(uc));
     let grown = true;
     while (grown) {
       grown = false;

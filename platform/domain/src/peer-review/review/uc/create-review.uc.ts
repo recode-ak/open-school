@@ -1,3 +1,4 @@
+import { CloseAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { ReviewCampaignErrors } from '../../review-campaign/review-campaign.errors';
@@ -20,7 +21,7 @@ export const CreateReviewUcDef = UseCaseDef.define({
   name: 'createReview',
   label: 'Написать отзыв',
   description:
-    'Записывает отзыв автора окна об адресате; повтор той же пары перезаписывает текст.',
+    'Записывает отзыв автора окна об адресате; повтор той же пары перезаписывает текст. Написано всем — задача автора сначала закрывается в polis: он молчит — отзыв не записан.',
   type: 'command',
   aggregate: ReviewArDef,
   callers: ['user'],
@@ -37,6 +38,7 @@ export const CreateReviewUcDef = UseCaseDef.define({
     campaignId: F.uuid('кампании отзывов'),
     recipientId: F.uuid('адресата отзыва'),
   }),
+  calls: [CloseAppTaskUcDef],
   emits: [ReviewEvents.created, ReviewEvents.rewritten],
   errors: [
     ReviewCampaignErrors.NOT_FOUND,

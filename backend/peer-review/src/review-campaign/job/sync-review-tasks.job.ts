@@ -1,13 +1,18 @@
 import {
-  CampaignFactsDqs,
   PEER_REVIEW_TASK_KINDS,
   type PeerReviewModuleDef,
-  type ReviewCampaignAr,
-  ReviewCampaignTasks,
   SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review';
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
-import { type InputOf, ok } from 'dmg-core';
+import {
+  type AppTask,
+  AppTaskList,
+  AppTaskSyncer,
+  CloseAppTaskUcDef,
+  ListAppTasksUcDef,
+  SCHOOL_APP,
+  SyncAppTasksUcDef,
+} from '@o-scl/domain/projects/contract';
+import type { Timestamp } from 'dmg-core';
 import {
   JobFromDef,
   type JobReport,
@@ -15,23 +20,15 @@ import {
   type Trace,
 } from 'dmg-core/app';
 import type { PeerReviewDeps } from '../../peer-review.module';
-
-/** Вход `syncTasks` одного вида: задачи живых окон, которые ещё ждут. */
-type Sync = InputOf<typeof SyncTasksUcDef>;
-
-const { mentorReview, subjectReviews } = PEER_REVIEW_TASK_KINDS;
+import { WindowTasks } from '../window-tasks';
 
 /**
- * Сверка задач окон отзывов, шаг — `syncTasks` вида (`job.forEach`: отказ
- * одного не останавливает другой): живые окна (`findExpiringAfter`) —
- * «Отзыв о подопечном», пока ментор не написал, «Отзывы после потока», пока
- * субъект не написал всем (`CampaignFactsDqs.myFacts`); момент — открытие
- * окна, срок — его конец. Задачи истёкших окон закрывает «истекло» задание
- * сводки модуля задач по сроку задачи, сверка их не трогает (п2 Ф1); задачу без
- * срока (заведённую до него) у истёкшего окна сверка закроет как лишнюю
- * (`cancelled`). Пустой список тоже сверяется.
+ * Сверка дел окон отзывов с polis, шаг — вид: отказ одного не держит другой.
+ * Очередь `tasks` взята до чтения окон и до ответа: иначе отзыв, написанный
+ * между ними, вернул бы закрытое дело. Дела истёкших окон — «срок вышел», но
+ * только днём (`ExpiryHours`): ночью они остаются открытыми до девяти.
  *
- * @see review-campaign/job/sync-review-tasks.job.test.ts
+ * @see ./sync-review-tasks.job.test.ts
  */
 export class SyncReviewTasksJob extends JobFromDef<
   typeof SyncReviewTasksJobDef,
@@ -41,88 +38,36 @@ export class SyncReviewTasksJob extends JobFromDef<
     super(SyncReviewTasksJobDef, deps, module);
   }
 
-  protected async run(job: JobRun): Promise<JobReport> {
-    const at = this.now();
-    const live = (await this.resolve.campaigns.findExpiringAfter(at)).filter(
-      (campaign) => !campaign.isExpired(at),
-    );
-    const steps: Sync[] = [
-      { kind: mentorReview, items: await this.mentorItems(live, at) },
-      { kind: subjectReviews, items: await this.subjectItems(live, at) },
-    ];
-    return job.forEach(steps, (step) => this.step(step, job.trace));
-  }
-
-  private async step(step: Sync, trace: Trace) {
-    const res = await this.call(SyncTasksUcDef, step, this.caller, trace);
-    if (!res.ok) return res;
-    const { opened, closed } = res.value;
-    if (opened + closed > 0) {
-      this.resolve.app.logger.info(
-        this.def.name,
-        `Сверка задач: открыто ${opened}, закрыто ${closed}`,
-        { kind: step.kind },
+  protected run(job: JobRun): Promise<JobReport> {
+    return this.resolve.taskTurns.run('tasks', async () => {
+      const at = this.now();
+      const tasks = await this.waiting(at);
+      const lists = Object.values(PEER_REVIEW_TASK_KINDS).map((kind) =>
+        AppTaskList.ofKind(kind, tasks),
       );
-    }
-    return ok();
+      const syncer = this.syncer(job.trace);
+      const holdExpired = !this.resolve.expiryHours.has(at);
+      return job.forEach(lists, (list) =>
+        syncer.run(list, at, { holdExpired }),
+      );
+    });
   }
 
-  /** «Отзыв о подопечном» — живые окна, где ментор ещё не написал. */
-  private async mentorItems(
-    live: readonly ReviewCampaignAr[],
-    at: number,
-  ): Promise<Sync['items']> {
-    const items: Sync['items'][number][] = [];
-    for (const campaign of live) {
-      if (await this.waits(campaign, campaign.mentorId, at)) {
-        items.push(this.since(campaign, ReviewCampaignTasks.mentorReview));
-      }
-    }
-    return items;
+  private async waiting(at: Timestamp): Promise<AppTask[]> {
+    const windows = await this.resolve.campaigns.findExpiringAfter(at);
+    const rule = new WindowTasks(this.resolve);
+    const tasks = await Promise.all(windows.map((it) => rule.waiting(it, at)));
+    return tasks.flat();
   }
 
-  /** «Отзывы после потока» — живые окна, где субъект написал не всем. */
-  private async subjectItems(
-    live: readonly ReviewCampaignAr[],
-    at: number,
-  ): Promise<Sync['items']> {
-    const items: Sync['items'][number][] = [];
-    for (const campaign of live) {
-      if (await this.waits(campaign, campaign.subjectId, at)) {
-        items.push(this.since(campaign, ReviewCampaignTasks.subjectReviews));
-      }
-    }
-    return items;
-  }
-
-  /** Автор окна написал не всем своим адресатам. */
-  private async waits(
-    campaign: ReviewCampaignAr,
-    authorId: string,
-    at: number,
-  ): Promise<boolean> {
-    const mine = await this.resolve.reviews.findByCampaignAndAuthor(
-      campaign.uuid,
-      authorId,
-    );
-    const facts = new CampaignFactsDqs(campaign, mine).myFacts(authorId, at);
-    return facts !== undefined && facts.progress.done < facts.progress.total;
-  }
-
-  /** Конверт задачи окна с моментом — открытие окна, со сроком — конец окна. */
-  private since(
-    campaign: ReviewCampaignAr,
-    envelope: typeof ReviewCampaignTasks.mentorReview,
-  ): Sync['items'][number] {
-    return {
-      ...envelope({
-        campaignId: campaign.uuid,
-        scopeId: campaign.scopeId,
-        subjectId: campaign.subjectId,
-        mentorId: campaign.mentorId,
-        expiresAt: campaign.view().expiresAt,
-      }),
-      since: campaign.view().createdAt,
-    };
+  private syncer(trace: Trace): AppTaskSyncer {
+    const { caller } = this;
+    return new AppTaskSyncer({
+      list: (kind) =>
+        this.call(ListAppTasksUcDef, { app: SCHOOL_APP, kind }, caller, trace),
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      sync: (input) => this.call(SyncAppTasksUcDef, input, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    });
   }
 }

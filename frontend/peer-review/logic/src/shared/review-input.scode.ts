@@ -4,7 +4,7 @@ import {
   GetMyReviewUcDef,
 } from '@o-scl/domain/peer-review/contract';
 import { GetStreamUcDef } from '@o-scl/domain/stream/contract';
-import { People } from '@o-scl/fe-app';
+import { People, Silence } from '@o-scl/fe-app';
 import {
   ReviewGuideScreenDef,
   ReviewHubScreenDef,
@@ -31,7 +31,8 @@ const CLOSED_NOTE = '⌛ Возможность написать отзыв уж
  * «нет кампании» или «чужая» даёт `missing` без остальных чтений. Прежний
  * текст читается только при отметке «отзыв уже есть» и только пока окно
  * открыто. Отказы окна и адресата при записи перехвачены: экран
- * перечитывается и показывает актуальное состояние.
+ * перечитывается и показывает актуальное состояние. Сервис потоков молчит —
+ * текст ждём и без названия потока.
  */
 export class ReviewInputScreenCode extends ScreenCode<Screen> {
   override readonly actions: Partial<ActionSteps<Screen>> = {
@@ -52,7 +53,12 @@ export class ReviewInputScreenCode extends ScreenCode<Screen> {
           ? ReviewInputScreenDef.exits.unchanged.with()
           : ReviewInputScreenDef.exits.updated.with();
       },
-      caught: ({ params }) => ReviewInputScreenDef.at(params),
+      caught: ({ params }, error) => {
+        const to = ReviewInputScreenDef.at(params);
+        return Silence.is(error)
+          ? { to, note: ReviewInputScreenDef.notes.notSent.with() }
+          : to;
+      },
     },
     guide: { done: () => ReviewGuideScreenDef.at({}) },
     hub: { done: () => ReviewHubScreenDef.at({ page: 0 }) },
@@ -95,7 +101,7 @@ export class ReviewInputScreenCode extends ScreenCode<Screen> {
     if (recipient === undefined) return ok({ status: 'noRecipient' });
 
     const stream = await read(GetStreamUcDef, { streamId: card.scopeId });
-    if (!stream.ok) return stream;
+    if (!stream.ok && !Silence.is(stream.error)) return stream;
     const people = await People.read(read, [params.recipientId]);
     if (!people.ok) return people;
     const name = people.value.nameOf(params.recipientId);
@@ -112,7 +118,7 @@ export class ReviewInputScreenCode extends ScreenCode<Screen> {
     return ok({
       status: 'open',
       review: {
-        title: stream.value.title,
+        ...(stream.ok ? { title: stream.value.title } : {}),
         context: window.view.context,
         myRole: window.view.myRole,
         recipientRole: window.roleOf(params.recipientId),

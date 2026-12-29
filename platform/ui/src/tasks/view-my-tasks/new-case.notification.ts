@@ -1,4 +1,4 @@
-import { TaskEvents } from '@o-scl/domain/task/contract';
+import { TaskMarkEvents } from '@o-scl/domain/task/contract';
 import { NotificationDef, PlugShow } from 'dmg-ui';
 import * as v from 'valibot';
 import { silentFlag } from '../../not-received';
@@ -46,7 +46,7 @@ const MARKDOWN_LINE =
 
 /**
  * «📋 Новая задача» — уведомление сервисного модуля `tasks`: исполнителю одно
- * сообщение о задаче, открытой по событию модуля задач (`task.task.opened`).
+ * сообщение о задаче, открытой по событию модуля задач (`task.task-mark.opened`).
  * Строку задачи приносит вклад владельца в место «вид задачи» на уведомлении
  * (`notice`, без него — «что случилось»); вклада или задачи нет — сообщение без
  * строки, не ответил сервис владельца — «Задача: данные не получены». Ссылка «▶️ К задаче» открывает «На мне» на этой задаче. Сверка и
@@ -58,7 +58,7 @@ export const NewCaseNotificationDef = NotificationDef.define({
   label: '📋 Новая задача',
   description:
     'Исполнителю — одно сообщение о задаче, открытой по событию: строка вида задачи и ссылка «▶️ К задаче» на эту задачу в «На мне». Сверка и задача о собственном действии сообщения не дают.',
-  event: TaskEvents.opened,
+  event: TaskMarkEvents.opened,
   recipients: { from: 'payload', fields: ['executorId'] },
   reads: [],
   data: v.object({

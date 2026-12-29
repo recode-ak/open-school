@@ -5,8 +5,6 @@ import {
   EditStreamUcDef,
   InactivitySweepJobDef,
   KeepStudentUcDef,
-  OpenStudentIdleTaskErDef,
-  OpenStudyStalledTaskErDef,
   StartSessionUcDef,
   TakePauseUcDef,
 } from '../stream/contract';
@@ -31,7 +29,7 @@ export const IdleProcessDef = ProcessDef.define({
       description:
         'Три дня без занятий (после запуска ни разу не занимался — сутки) или пауза кончилась, а человек не вернулся, — студенту приходит задача «Учёба стоит».',
       who: ['program'],
-      operations: [InactivitySweepJobDef, OpenStudyStalledTaskErDef],
+      operations: [InactivitySweepJobDef],
       next: [{ when: 'студенту написали', to: 'decides' }],
     },
     decides: {
@@ -52,11 +50,7 @@ export const IdleProcessDef = ProcessDef.define({
       description:
         'Ментору приходит задача «не занимается»; после паузы — через 2 дня после её конца. Напоминание можно отложить.',
       who: ['program', 'mentor'],
-      operations: [
-        InactivitySweepJobDef,
-        OpenStudentIdleTaskErDef,
-        KeepStudentUcDef,
-      ],
+      operations: [InactivitySweepJobDef, KeepStudentUcDef],
       next: [
         { when: 'решил поговорить', to: 'talk' },
         { when: 'выбрал «Напомнить позже»', to: 'told' },

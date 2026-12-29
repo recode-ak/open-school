@@ -263,6 +263,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [StreamCardScreenDef, 'organizer'],
   [StreamCardScreenDef, 'started'],
   [StreamCardScreenDef, 'completeBlocked'],
+  [StreamCardScreenDef, 'reviewsAwaited'],
   [StreamCardScreenDef, 'mentorRequests'],
   [StreamCardScreenDef, 'longDescription'],
   [StreamCardScreenDef, 'noNick'],
@@ -443,6 +444,7 @@ const SCREEN_CASES: readonly [AnyScreenDef, string][] = [
   [ReviewInputScreenDef, 'mentorToStudent'],
   [ReviewInputScreenDef, 'rewrite'],
   [ReviewInputScreenDef, 'rewriteUnnamed'],
+  [ReviewInputScreenDef, 'untitled'],
   [ReviewInputScreenDef, 'closed'],
   [ReviewInputScreenDef, 'missing'],
   [ReviewInputScreenDef, 'noRecipient'],
@@ -876,6 +878,7 @@ const WITHOUT_SNAPSHOT: Readonly<Record<string, string>> = {
   'homeMenu anonymous': 'снимок в open-school-bot-home.test.ts',
   'homeMenu nameMissing': 'снимок в open-school-bot-home.test.ts',
   'homeMenu organizer': 'снимок в open-school-bot-home.test.ts',
+  'homeMenu tasksUnknown': 'снимок в open-school-bot-home.test.ts',
   'reviewInput rewriteLong':
     'предельный текст на 4096 знаков: точечная проверка «ввод отзыва — цитата перезаписи»',
   'scopeReviews longest':

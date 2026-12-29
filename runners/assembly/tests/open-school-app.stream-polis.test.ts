@@ -14,6 +14,8 @@ import { DerivedPolisIds } from '@o-scl/be-stream';
 import {
   OpenMissedWindowsJobDef,
   PeerReviewModuleDef,
+  REVIEW_WINDOW_DAYS,
+  SyncReviewTasksJobDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
   CloseEnrollmentUcDef,
@@ -36,8 +38,10 @@ import {
   ListProjectsUcDef,
   ProjectErrors,
   ProjectsModuleDef,
+  SCHOOL_APP,
   StartGoalUcDef,
   StopProjectUcDef,
+  SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import {
   ActivateStreamUcDef,
@@ -57,6 +61,7 @@ import {
   ListStreamsUcDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
+  STREAM_TASK_KINDS,
   STUDY_LESSON,
   StartSessionUcDef,
   StreamErrors,
@@ -65,6 +70,8 @@ import {
   StudentErrors,
   StudentEvents,
   SyncStreamContentUcDef,
+  SyncStreamTasksJobDef,
+  SyncStudentTasksJobDef,
   SyncStudyLessonsJobDef,
 } from '@o-scl/domain/stream/contract';
 import type {
@@ -81,7 +88,7 @@ import {
   SystemCaller,
   UserCaller,
 } from 'dmg-core';
-import { InProcEventBus, Trace } from 'dmg-core/app';
+import { InProcEventBus, MemoryFeed, Trace } from 'dmg-core/app';
 import {
   expectErr,
   expectOk,
@@ -90,8 +97,11 @@ import {
   testTrace,
   testUuid,
 } from 'dmg-core/testing';
-import { company } from 'open-polis/connect';
+import { company, polisEvents } from 'open-polis/connect';
+import { OpenSchoolApp, TASK_SYNCS, TEST_SCHOOL, usersSource } from '../src';
+import { JOB_RUNS_FILE, POLIS_FEED_FILE } from '../src/data-layout';
 import { STREAM_RECORDS_FILE, TestOpenSchoolApp } from '../src/testing';
+import { SilentLogger } from '../src/testing/silent-logger';
 import { HoldingBus } from './holding-bus';
 import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 
@@ -105,6 +115,8 @@ const HOUR = 60 * 60_000;
 setDefaultTimeout(60_000);
 
 const DAY = 24 * HOUR;
+/** Сколько ждут отзывы: до этого поток не завершить. */
+const REVIEWS = REVIEW_WINDOW_DAYS.streamFate;
 /** Разбор берётся за начатое не раньше чем через 60 секунд после вызова. */
 const WAIT = 60_000;
 const T0 = Date.UTC(2026, 5, 1, 10);
@@ -606,7 +618,7 @@ const KEPT = {
   title: 'Летний поток',
   number: 10,
   launchedAt: T0 + 6 * DAY,
-  completedAt: T0 + 49 * DAY,
+  completedAt: T0 + (49 + REVIEWS) * DAY,
   archived: true,
 };
 
@@ -683,6 +695,9 @@ const listen = (): string[] => {
   return told;
 };
 
+/** Больше всего обращений к polis — у запуска: по целям и уроку каждому из троих. */
+const MOST_CALLS = 19;
+
 type Answer = Result<unknown, { readonly code: string }>;
 
 /** Действие пути; `days` — через сколько дней после прежнего, обычно один. */
@@ -695,6 +710,20 @@ type Deed = {
 /** Обход простоя; неудача — молчание polis: других причин на пути нет. */
 const sweep = async (): Promise<Answer> => {
   const res = await runJob(InactivitySweepJobDef);
+  if (!res.ok) return res;
+  return res.value.failed === 0
+    ? ok()
+    : CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'polis' });
+};
+
+/** Сверка отзывов: чей срок вышел, тот больше не держит поток. */
+const settleReviews = async (): Promise<Answer> => {
+  const job = SyncReviewTasksJobDef;
+  const res = await world.app.apiApp.runJob(
+    PeerReviewModuleDef,
+    job,
+    Trace.forJob(job),
+  );
   if (!res.ok) return res;
   return res.value.failed === 0
     ? ok()
@@ -721,6 +750,7 @@ const deeds = (school: School): readonly Deed[] => [
   { name: 'предупреждение студенту', days: 30, run: sweep },
   { name: 'предупреждение ментору', days: 2, run: sweep },
   { name: 'перестал учиться', days: 2, run: sweep },
+  { name: 'срок отзывов вышел', days: REVIEWS, run: settleReviews },
   { name: 'завершение', run: () => school.complete() },
   { name: 'архив', run: () => school.archive() },
 ];
@@ -735,11 +765,11 @@ const live = async (cut?: PolisBreak): Promise<string[]> => {
   const reached: string[] = [];
   let day = T0;
   for (const { name, days = 1, run } of deeds(school)) {
+    // Реакции тоже зовут polis, а счёт и обрыв — только этого действия: прежние
+    // доставлены ещё в свой день, его собственные ждут, пока polis поднимется
+    await bus.delivered();
     day += days * DAY;
     now = day;
-    // Реакции тоже зовут polis, а счёт и обрыв — только этого действия: прежние
-    // уже доставлены, его собственные ждут, пока polis поднимется
-    await bus.delivered();
     bus.hold();
     if (cut) polis.break(cut);
     const res = await run();
@@ -757,6 +787,8 @@ const live = async (cut?: PolisBreak): Promise<string[]> => {
       const { code: silence } = CoreErrors.SERVICE_UNAVAILABLE;
       expect([name, code, cut !== undefined]).toEqual([name, silence, true]);
       expectOk(await run());
+      // Ответ о деле новой заявки потерян, а у повтора ключ другой — снимет сверка
+      expectOk(await runJob(SyncStudentTasksJobDef));
     }
     expect(await finishSteps()).toEqual(NOTHING);
   }
@@ -784,6 +816,83 @@ const expectPassed = async () => {
     KEPT.launchedAt,
   ]);
 };
+
+/** Открытые уроки в polis как есть: своя задача у каждого студента. */
+const openLessons = async () =>
+  expectOk(
+    await askByApp(
+      ListAppTasksUcDef.command({ app: SCHOOL_APP, kind: STUDY_LESSON }),
+    ),
+  );
+
+/**
+ * Новая версия над тем же каталогом впервые читает шину: закладки нет — идёт
+ * сверка всех дел, а все задания просрочены. Ответ — когда прошли и те и другие.
+ */
+const firstRun = async (): Promise<readonly string[]> => {
+  const lastRuns = join(tmp.path, JOB_RUNS_FILE);
+  const names = world.app.modules.flatMap((it) => it.jobs.map((j) => j.name));
+  const old = now - 60 * DAY;
+  const before = Object.fromEntries(names.map((name) => [name, old]));
+  await mkdir(dirname(lastRuns), { recursive: true });
+  await Bun.write(lastRuns, JSON.stringify({ version: 1, lastRuns: before }));
+  const app = new OpenSchoolApp(
+    {
+      ...{ mode: 'test', dbDir: tmp.path, openPolis: polis.source },
+      users: usersSource(tmp.path, undefined),
+      feed: new MemoryFeed({ clock: () => now, alive: [polisEvents.name] }),
+      communityGroup: TEST_SCHOOL.communityGroup,
+      studentGroup: TEST_SCHOOL.studentGroup,
+    },
+    {
+      ...{ logger: new SilentLogger(), clock: () => now, jobStartDelayMs: 0 },
+      school: {
+        ...{ mentors: [MENTOR], organizers: [] },
+        polis: { id: PARENT, namePrefix: 'u7-school' },
+      },
+    },
+  );
+  app.start();
+  const isDone = async () => {
+    const { lastRuns: runs }: { lastRuns: Record<string, number> } =
+      await Bun.file(lastRuns).json();
+    const isRead = await Bun.file(join(tmp.path, POLIS_FEED_FILE)).exists();
+    return isRead && names.every((name) => runs[name] !== old);
+  };
+  const until = Date.now() + 20_000;
+  while (!(await isDone())) {
+    if (Date.now() > until) throw new Error('первый запуск не дошёл до конца');
+    await Bun.sleep(20);
+  }
+  await app.stop();
+  return names;
+};
+
+describe('OpenSchoolApp: первый запуск с задачами в polis', () => {
+  test('сверка шины и просроченные задания уроков не закрывают и лишних не открывают', async () => {
+    const school = new School();
+    expectOk(await school.create());
+    for (const id of [ANNA, BORIS]) expectOk(await school.enroll(id));
+    expectOk(await school.launch());
+    await world.bus.delivered();
+    const lessons = await openLessons();
+    expect(lessons).toHaveLength(2);
+    now += 3 * HOUR;
+    const sent: string[] = [];
+    polis.fail(({ uc }) => {
+      sent.push(uc);
+      return false;
+    });
+
+    const jobs = await firstRun();
+
+    expect(jobs).toContain(SyncStudyLessonsJobDef.name);
+    // Сверки дел: пять от шины, пять по расписанию — и одна уроков
+    const syncs = sent.filter((uc) => uc === SyncAppTasksUcDef.name);
+    expect(syncs.length).toBeGreaterThan(2 * TASK_SYNCS.length);
+    expect(await openLessons()).toEqual(lessons);
+  });
+});
 
 describe('OpenSchoolApp: поток школы в polis', () => {
   test('учёбу polis записывает от приложения, уход — от студента', async () => {
@@ -1035,7 +1144,11 @@ describe('OpenSchoolApp: поток школы в polis', () => {
 
       expectOk(await school.completeStep(ANNA, SECOND_STEP));
 
-      expect(written).toEqual(['closeAppTask', 'completeProject']);
+      expect(written).toEqual([
+        'closeAppTask',
+        'completeProject',
+        'openAppTask',
+      ]);
       expect(await studyInPolis()).toEqual(DONE);
 
       expectOk(await school.finish(ANNA, 'advanced'));
@@ -1098,15 +1211,15 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     const what = lost
       ? 'polis записал, а ответ потерян'
       : 'polis не получил обращения';
-    // Больше всего обращений — 19, у запуска: по целям и уроку каждому из троих;
-    // последний проход обрыва не встречает и этим держит счёт.
-    for (let call = 1; call <= 20; call++) {
+    // Последний проход обрыва не встречает и этим держит счёт: станет обращений
+    // больше `MOST_CALLS` — покраснеет.
+    for (let call = 1; call <= MOST_CALLS + 1; call++) {
       test(`обрыв на обращении ${call} каждого действия (${what}): то же участие, события по разу`, async () => {
         const told = listen();
 
         const reached = await live({ call, lost });
 
-        expect(reached.length > 0).toBe(call < 20);
+        expect(reached.length > 0).toBe(call <= MOST_CALLS);
         await expectPassed();
         expect(told).toEqual(TOLD);
       });
@@ -1138,6 +1251,9 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expectErr(await school.complete(), StreamErrors.STUDENTS_BEGUN.code);
     now += WAIT;
     await finishSteps();
+    await world.bus.delivered();
+    expectErr(await school.complete(), StreamErrors.REVIEWS_OPEN.code);
+    now += REVIEWS * DAY;
     expectOk(await school.complete());
   });
 
@@ -1236,6 +1352,49 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(told).toEqual(['поток created']);
   });
 
+  test('дела ментора о потоке: «Запустить» — в день старта, «Завершить» — когда закрыто последнее дело полиса', async () => {
+    const { startDue, completable } = STREAM_TASK_KINDS;
+    const school = new School();
+    await school.create();
+    expectOk(await school.enroll(ANNA));
+    const own = async () => {
+      const mine = ({ kind }: { kind: string }) =>
+        kind === startDue || kind === completable;
+      const open = await askByApp(
+        ListAppTasksUcDef.command({ app: SCHOOL_APP }),
+      );
+      return expectOk(open).flatMap(({ app, text, people }) =>
+        app && mine(app) ? [[text, people?.[0]?.person.personId]] : [],
+      );
+    };
+    const sync = async () => expectOk(await runJob(SyncStreamTasksJobDef));
+    await sync();
+    expect(await own()).toEqual([]);
+
+    now += 30 * DAY;
+    await sync();
+    expect(await own()).toEqual([['Запустить поток', MENTOR]]);
+
+    expectOk(await school.launch());
+    expect(await own()).toEqual([]);
+
+    expectOk(await school.finish(ANNA, 'advanced'));
+    await world.bus.delivered();
+    now += DAY;
+    await sync();
+    expect(await own()).toEqual([]);
+    expectErr(await school.complete(), StreamErrors.REVIEWS_OPEN.code);
+
+    now += REVIEWS * DAY;
+    expectOk(await settleReviews());
+    // Ленту вестей polis этот мир не читает — открывает сверка
+    await sync();
+    expect(await own()).toEqual([['Завершить поток', MENTOR]]);
+
+    expectOk(await school.complete());
+    expect(await own()).toEqual([]);
+  });
+
   /** Удержано закрытие набора или проекта. */
   test.each([
     {
@@ -1255,8 +1414,11 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         expectOk(await school.enroll(ANNA));
         expectOk(await school.launch());
         expectOk(await school.finish(ANNA, 'advanced'));
+        await world.bus.delivered();
+        now += REVIEWS * DAY;
       },
-      call: 5,
+      // До него — задачи полиса и два закрытых отзыва
+      call: 8,
       deed: (school: School) => school.complete(MODERATOR),
       event: 'поток completed',
     },
@@ -1435,8 +1597,8 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       await openGoal(school);
       await world.bus.delivered();
       const told = cancelled();
-      // Поток, его полис и вход модератора; четвёртое — закрытие проекта
-      const held = polis.hold({ call: 4, done: true });
+      // Поток, список дел, его полис и вход модератора; пятое — закрытие проекта
+      const held = polis.hold({ call: 5, done: true });
       const completing = school.complete(MODERATOR);
       await held.reached;
       now += WAIT;
@@ -1640,13 +1802,13 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await windows(school)).toEqual([['Анна', 'never_started']]);
     });
 
-    test('прошло 7 дней — окна уже не будет, и polis об этом не спрошен', async () => {
+    test('прошло 3 дня — окна уже не будет, и polis об этом не спрошен', async () => {
       const school = await studying();
       silentAfter(SetOutcomeUcDef.name);
       expectOk(await school.finish(ANNA, 'advanced'));
       await world.bus.delivered();
       polis.restore();
-      now += 7 * DAY;
+      now += REVIEWS * DAY;
 
       expect(await openMissed()).toEqual(NOTHING);
 
@@ -1670,7 +1832,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await windows(school)).toEqual([]);
     });
 
-    test('исход поправили в те же 7 дней — пропущенное окно открыто с новым исходом', async () => {
+    test('исход поправили в те же 3 дня — пропущенное окно открыто с новым исходом', async () => {
       const school = await studying();
       silentAfter(SetOutcomeUcDef.name);
       expectOk(await school.finish(ANNA, 'unfinished'));
@@ -1684,6 +1846,32 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await openMissed()).toEqual({ processed: 1, failed: 0 });
 
       expect(await windows(school)).toEqual([['Анна', 'completed_passed']]);
+    });
+
+    test('ночью истёкшие дела сверка называет как есть — polis перемены не видит; в девять закрывает', async () => {
+      const school = await studying();
+      expectOk(await school.finish(ANNA, 'advanced'));
+      await world.bus.delivered();
+      const reviewTasks = async () =>
+        expectOk(
+          await world.app.apiApp.dispatch(
+            ProjectsModuleDef,
+            ListAppTasksUcDef.command({ app: SCHOOL_APP }),
+            new SystemCaller({ kind: 'job', module: 'test', name: 'read' }),
+            testTrace(),
+          ),
+        ).filter(({ app }) => app?.kind.startsWith('peer-review.'));
+      const opened = await reviewTasks();
+      expect(opened).toHaveLength(2);
+
+      // Открыты в 15:00 по школе: через срок и 11 часов — два часа ночи
+      now += REVIEWS * DAY + 11 * HOUR;
+      expectOk(await settleReviews());
+      expect(await reviewTasks()).toEqual(opened);
+
+      now += 7 * HOUR;
+      expectOk(await settleReviews());
+      expect(await reviewTasks()).toEqual([]);
     });
 
     test('окна открыты вовремя — прогон ничего не открывает, polis спрошен о каждом потоке один раз', async () => {
@@ -1731,6 +1919,15 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expectOk(await school.drop(ANNA));
     };
 
+    /** Срок отзывов вышел: завершение проходит, а не упирается в них. */
+    const completable =
+      (prepare: (school: School) => Promise<unknown>) =>
+      async (school: School) => {
+        await prepare(school);
+        await world.bus.delivered();
+        now += REVIEWS * DAY;
+      };
+
     /**
      * Гонка: что было, две операции и сколько раз каждая зовёт polis.
      */
@@ -1771,22 +1968,22 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       },
       {
         name: 'заявка и завершение',
-        prepare: async (school) => {
+        prepare: completable(async (school) => {
           await enrolling(school);
           await running(school);
-        },
+        }),
         deed: (school) => school.enroll(ANNA),
         deedCalls: 1,
         change: (school) => school.complete(),
-        changeCalls: 4,
+        changeCalls: 7,
       },
       {
         name: 'возврат и завершение',
-        prepare: leftAfter,
+        prepare: completable(leftAfter),
         deed: (school) => school.reinstate(ANNA),
         deedCalls: 9,
         change: (school) => school.complete(),
-        changeCalls: 4,
+        changeCalls: 9,
       },
       {
         name: 'приём и обновление',
@@ -1844,11 +2041,11 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       },
       {
         name: 'просьба вернуться и завершение',
-        prepare: leftAfter,
+        prepare: completable(leftAfter),
         deed: (school) => school.requestReturn(ANNA),
         deedCalls: 3,
         change: (school) => school.complete(),
-        changeCalls: 4,
+        changeCalls: 9,
       },
     ];
 
@@ -1944,10 +2141,9 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     const answers = [enrolled, requested].map((pair) =>
       pair.map((it) => (it.ok ? 'ok' : it.error.code)).toSorted(),
     );
-    const { code } = CoreErrors.VERSION_CONFLICT;
     expect(answers).toEqual([
-      [code, 'ok'],
-      [code, 'ok'],
+      [StudentErrors.STUDYING_THIS_STREAM.code, 'ok'],
+      [StudentErrors.REQUEST_PENDING.code, 'ok'],
     ]);
     expect((await records()).map((it) => NAMES.get(it.userId))).toEqual([
       'Анна',
@@ -2033,7 +2229,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       it.ok ? 'ok' : it.error.code,
     );
     expect(outcomes.toSorted()).toEqual(
-      ['ok', CoreErrors.VERSION_CONFLICT.code].toSorted(),
+      ['ok', StreamErrors.NOT_ENROLLING.code].toSorted(),
     );
     expect(told).toEqual(['поток launched']);
     expect(await begun()).toEqual([]);

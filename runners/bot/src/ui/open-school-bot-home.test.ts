@@ -78,6 +78,12 @@ describe('снимки примеров «Главного меню» по со�
     ).toMatchSnapshot();
   });
 
+  test('задачи не прочитались — «📋 На мне» без числа', async () => {
+    expect(
+      await preview(subjectOf(true)).screen(HomeMenuScreenDef, 'tasksUnknown'),
+    ).toMatchSnapshot();
+  });
+
   test('имя не указано', async () => {
     expect(
       await preview(subjectOf(false)).screen(HomeMenuScreenDef, 'nameMissing'),

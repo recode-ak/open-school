@@ -12,6 +12,7 @@ import {
   StreamPolisName,
   type StreamPolisPlan,
   type StreamPolisStep,
+  StreamTasks,
   type StudentAr,
 } from '@o-scl/domain/stream';
 import {
@@ -25,6 +26,7 @@ import {
   type Timestamp,
 } from 'dmg-core';
 import { ServiceUnavailable, type UnitOfWork } from 'dmg-core/app';
+import { TaskSteps } from '../app-tasks/task-steps';
 import { StreamGate } from '../stream/stream-gate';
 import { ActPolis } from './act-polis';
 import { DerivedPolisIds } from './derived-polis-ids';
@@ -401,7 +403,11 @@ export class StreamPolisAct {
     const begun = stream.begun();
     if (plan !== undefined && begun?.action === 'activate') {
       const study = this.study(stream, students, begun);
-      return { ...plan, steps: [...plan.steps, ...study] };
+      const { polisId } = ids;
+      const rule = new StreamTasks(stream, { polisId, day: this.day });
+      const closing = rule.launch(begun.at);
+      const tasks = TaskSteps.of({ closing, opening: [] });
+      return { ...plan, steps: [...plan.steps, ...study, ...tasks] };
     }
     if (plan !== undefined && begun?.action === 'complete') {
       // Решающий шаг — последний: открытая цель внутри его не пропустит

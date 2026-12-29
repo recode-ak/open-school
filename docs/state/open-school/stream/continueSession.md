@@ -10,6 +10,7 @@
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Проверяет правило: [Прежнее действие доведено](student.md#noBegun)
 - → Публикует: [Учёба возобновлена](events.md#student/studyResumed)
 - → Отказывает ошибкой: [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING), [Занятие уже закрыто. Начни новое в разделе «🎓 Моя учёба».](errors.md#student/STUDENT_SESSION_NOT_OPEN), [Учёба в этом потоке уже закончена — шаг отметить нельзя.](errors.md#student/STUDENT_STUDY_CLOSED)

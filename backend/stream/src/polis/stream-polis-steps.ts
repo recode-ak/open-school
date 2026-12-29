@@ -31,7 +31,7 @@ import {
 import { RetryLog } from './retry-log';
 import type {
   CallPolis,
-  SkippedStudy,
+  SkippedSteps,
   StepsMode,
   StepsOutcome,
 } from './stream-polis-steps.types';
@@ -85,39 +85,43 @@ export class StreamPolisSteps {
   /**
    * `app` — от чьего имени шаг без человека.
    *
-   * После решающего отказ на шаге учёбы действие не держит: повтор получил бы
+   * После решающего отказ на шаге учёбы или дела действие не держит: повтор получил бы
    * его же, и запись осталась бы «начатой» навсегда. Так же — сбой polis, если
    * он держится давно (`skipsFaults`). Недоступный polis ждут сколько угодно.
    * Пропущенное пробует следующий переход студента, но цель, закрытую в polis
-   * руками, откажет и ему (D-DEBT-70).
+   * руками, откажет и ему (D-DEBT-70). Дело поправит часовая сверка вида.
    */
   async perform(
     steps: readonly StreamPolisStep[],
     app: Caller,
     { decisive = steps.at(-1)?.name, skipsFaults = false }: StepsMode = {},
   ): Promise<StepsOutcome> {
-    let isDecided =
-      decisive !== undefined && !steps.some(({ name }) => name === decisive);
-    const skipped: SkippedStudy[] = [];
+    const isDecisive = StreamPolisSteps.decisive(decisive);
+    let isDecided = decisive !== undefined && !steps.some(isDecisive);
+    const skipped: SkippedSteps[] = [];
     for (const [i, step] of steps.entries()) {
       if (skipped.some((it) => it.steps.includes(step))) continue;
-      const { name: at, study } = step;
+      const { name: at, study, task } = step;
+      const isExtra = study !== undefined || task === true;
       const res = await this.send(step, app);
       if (res.ok || StreamPolisSteps.isAlready(step, res.error)) {
-        isDecided ||= at === decisive;
+        isDecided ||= isDecisive(step);
         continue;
       }
       const { error } = res;
       const isFault = error.code === CoreErrors.SERVER_INTERNAL.code;
       const isSilent =
         StreamPolisSteps.isSilent(error) &&
-        !(study && isDecided && isFault && skipsFaults);
-      if (study && isDecided && !isSilent && RetryLog.isSettled(error)) {
-        const rest = steps
-          .slice(i)
-          .filter((it) => it.study?.studentId === study.studentId);
+        !(isExtra && isDecided && isFault && skipsFaults);
+      if (isExtra && isDecided && !isSilent && RetryLog.isSettled(error)) {
         // Урок открывают и в не начатом проекте
-        skipped.push({ steps: at === 'startGoal' ? [step] : rest, error });
+        const rest =
+          study && at !== 'startGoal'
+            ? steps
+                .slice(i)
+                .filter((it) => it.study?.studentId === study.studentId)
+            : [step];
+        skipped.push({ steps: rest, error });
         continue;
       }
       const kind = isSilent ? 'silent' : 'refused';
@@ -125,6 +129,12 @@ export class StreamPolisSteps {
       return { kind, step: at, isDecided, passed, error };
     }
     return skipped.length > 0 ? { kind: 'done', skipped } : { kind: 'done' };
+  }
+
+  /** Тот ли это шаг, с которым действие состоялось: дело людей им не бывает. */
+  static decisive(name: StreamPolisStep['name'] | undefined) {
+    return (step: StreamPolisStep): boolean =>
+      step.name === name && step.task !== true;
   }
 
   /**

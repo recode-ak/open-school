@@ -1,38 +1,33 @@
 import {
-  GroupOutsidersDqs,
-  type GroupParticipantAr,
+  type AppTask,
+  AppTaskList,
+  AppTaskSyncer,
+  CloseAppTaskUcDef,
+  ListAppTasksUcDef,
+  SCHOOL_APP,
+  SyncAppTasksUcDef,
+} from '@o-scl/domain/projects/contract';
+import {
+  GroupParticipantTasks,
   STREAM_TASK_KINDS,
   type StreamModuleDef,
   SyncOrganizerTasksJobDef,
 } from '@o-scl/domain/stream';
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
-import { ok, type Timestamp } from 'dmg-core';
-import { JobFromDef, type JobReport, type JobRun } from 'dmg-core/app';
+import {
+  JobFromDef,
+  type JobReport,
+  type JobRun,
+  type Trace,
+} from 'dmg-core/app';
 import type { StreamDeps } from '../../stream.module';
 import { GroupFactsCollector } from '../group-facts.collector';
 
-/** Задача, которая ждёт решения организатора (без исполнителей — они общие). */
-type Item = {
-  key: string;
-  refs: { participantId: string; userId: string };
-  since?: Timestamp;
-};
-
-/** Задачи одного вида: что сейчас ждёт решения организатора. */
-type Sync = {
-  readonly kind: string;
-  readonly items: Item[];
-};
-
 /**
- * Сверка «На мне» организаторов: ждущие заявки — репозиторий, участники
- * без основания — `GroupOutsidersDqs` над кандидатами сборщика; решение, что
- * открыть и закрыть, — у модуля задач (`syncTasks`). Организаторы школы —
- * исполнители каждой задачи. Списки собираются один раз до вызовов; вид —
- * шаг `forEach`: отказ одного не останавливает другой.
- * Пустой список тоже сверяется — так закрываются задачи, которые больше не ждут.
+ * Сверка дел организаторов по группе студентов с polis, шаг — вид: отказ одного
+ * не держит другой. Очередь `tasks` взята до чтения участников и до ответа:
+ * иначе заявку решат между ними, а список вернёт её организаторам.
  *
- * @see group-participant/job/sync-organizer-tasks.job.test.ts
+ * @see ./sync-organizer-tasks.job.test.ts
  */
 export class SyncOrganizerTasksJob extends JobFromDef<
   typeof SyncOrganizerTasksJobDef,
@@ -42,54 +37,40 @@ export class SyncOrganizerTasksJob extends JobFromDef<
     super(SyncOrganizerTasksJobDef, deps, module);
   }
 
-  protected async run(job: JobRun): Promise<JobReport> {
-    const executorIds = [...this.resolve.school.organizerIds()];
-    const requests = await this.resolve.participants.findPendingRequests();
-    const outsiders = new GroupOutsidersDqs(
-      await new GroupFactsCollector(this.resolve).outsiderCandidates(),
-    ).outsiders();
-    const syncs: readonly Sync[] = [
-      {
-        kind: STREAM_TASK_KINDS.groupJoinRequest,
-        items: requests.map((p) => this.requestItem(p)),
-      },
-      {
-        kind: STREAM_TASK_KINDS.groupOutsider,
-        items: outsiders.map((o) => ({
-          key: o.participantId,
-          refs: { participantId: o.participantId, userId: o.userId },
-          since: o.since,
-        })),
-      },
-    ];
-    return job.forEach(syncs, async (sync) => {
-      const res = await this.call(
-        SyncTasksUcDef,
-        {
-          kind: sync.kind,
-          items: sync.items.map((item) => ({ ...item, executorIds })),
-        },
-        this.caller,
-        job.trace,
+  protected run(job: JobRun): Promise<JobReport> {
+    const { taskTurns } = this.resolve;
+    return taskTurns.run('tasks', async () => {
+      const tasks = await this.waiting();
+      const { groupJoinRequest, groupOutsider } = STREAM_TASK_KINDS;
+      const lists = [groupJoinRequest, groupOutsider].map((kind) =>
+        AppTaskList.ofKind(kind, tasks),
       );
-      if (!res.ok) return res;
-      const { opened, closed } = res.value;
-      if (opened + closed > 0) {
-        this.resolve.app.logger.info(
-          this.def.name,
-          `Сверка задач: открыто ${opened}, закрыто ${closed}`,
-          { kind: sync.kind },
-        );
-      }
-      return ok();
+      const syncer = this.syncer(job.trace);
+      return job.forEach(lists, (list) => syncer.run(list, this.now()));
     });
   }
 
-  private requestItem(participant: GroupParticipantAr): Item {
-    return {
-      key: participant.uuid,
-      refs: { participantId: participant.uuid, userId: participant.personId() },
-      since: participant.joinRequest()?.requestedAt,
-    };
+  /** Каждый вид — из своей выборки: человек бывает в обеих сразу. */
+  private async waiting(): Promise<AppTask[]> {
+    const { participants, polis, school } = this.resolve;
+    const collector = new GroupFactsCollector(this.resolve);
+    const rule = new GroupParticipantTasks(polis.id, school.organizerIds());
+    const requests = await participants.findPendingRequests();
+    const outsiders = await collector.outsiderCandidates();
+    return [
+      ...requests.flatMap((participant) => rule.request(participant)),
+      ...outsiders.flatMap((candidate) => rule.outsider(candidate)),
+    ];
+  }
+
+  private syncer(trace: Trace): AppTaskSyncer {
+    const { caller } = this;
+    return new AppTaskSyncer({
+      list: (kind) =>
+        this.call(ListAppTasksUcDef, { app: SCHOOL_APP, kind }, caller, trace),
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      sync: (input) => this.call(SyncAppTasksUcDef, input, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    });
   }
 }

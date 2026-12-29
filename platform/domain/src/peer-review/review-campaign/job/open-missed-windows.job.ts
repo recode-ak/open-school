@@ -1,3 +1,4 @@
+import { OpenAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import {
   GetStreamMembersUcDef,
   ListStudyEndingsUcDef,
@@ -19,9 +20,9 @@ export const OpenMissedWindowsJobDef = JobDef.define({
   name: 'openMissedWindows',
   label: 'Открыть пропущенные окна отзывов',
   description:
-    'Раз в час открывает окна отзывов, которые не открылись сразу после исхода или ухода, — если с него не прошло 7 дней. Вернувшимся и тем, у кого такое окно уже было, не открывает.',
+    'Раз в час открывает окна отзывов, которые не открылись сразу после исхода или ухода, — если с него не прошло 3 дня. Вернувшимся и тем, у кого такое окно уже было, не открывает.',
   schedule: { kind: 'interval', intervalMs: HOUR_MS, runAtStart: true },
   scans: [ReviewCampaignArDef],
-  calls: [ListStudyEndingsUcDef, GetStreamMembersUcDef],
+  calls: [ListStudyEndingsUcDef, GetStreamMembersUcDef, OpenAppTaskUcDef],
   emits: [ReviewCampaignEvents.created],
 });

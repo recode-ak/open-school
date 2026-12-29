@@ -13,7 +13,7 @@ type Note = typeof WaitNoticedNotificationDef;
 
 /**
  * Код `waitNoticed` на напоминание ментору о задаче записи
- * (`task.task.reminded`): чего ждёт — по виду задачи
+ * (`task.task-mark.reminded`): чего ждёт — по виду задачи
  * (`STREAM_WAIT_TASK_KINDS`), первое ли напоминание — из payload; сутки —
  * `getStudentWait` своей записи от имени человека (уже не ждёт — отказ,
  * вести нет); название потока — от его имени (отказ — без названия: весть

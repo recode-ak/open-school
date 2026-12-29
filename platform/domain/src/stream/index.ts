@@ -8,7 +8,6 @@ export type {
   AlumniReviewTerm,
 } from './alumni-review.types';
 export * from './begun-study';
-export * from './completable-task';
 export * from './content-sync.types';
 export * from './contract';
 export * from './course-mentors.dqs';
@@ -21,7 +20,6 @@ export * from './enrollment-attempt/enrollment-attempt.ar';
 export * from './enrollment-attempt/enrollment-attempt.const';
 export type { EnrollmentAttemptState } from './enrollment-attempt/enrollment-attempt.state';
 export * from './enrollment-attempt/enrollment-attempt.types';
-export * from './enrollment-request-task';
 export * from './group-admission.dcs';
 export * from './group-bases.dqs';
 export * from './group-exclusions.dqs';
@@ -35,35 +33,33 @@ export * from './group-participant/group-participant.ar';
 export { GroupParticipantPolicy } from './group-participant/group-participant.policy';
 export type { GroupParticipantState } from './group-participant/group-participant.state';
 export * from './group-participant/group-participant.types';
+export * from './group-participant-tasks';
 export * from './group-review/group-review.ar';
 export type { GroupReviewState } from './group-review/group-review.state';
 export * from './group-review/group-review.types';
 export * from './group-setup/group-setup.ar';
 export type { GroupSetupState } from './group-setup/group-setup.state';
 export * from './group-setup/group-setup.types';
+export { IdleSweepTime } from './idle-sweep-time';
 export * from './leaving-words';
-export * from './outcome-due-task';
 export * from './own-student.dqs';
 export * from './passed-modules.dqs';
-export * from './return-request-task';
 export * from './school-day';
 export * from './school-student.dqs';
 export * from './session-switch.dcs';
 export * from './snapshot-diff.dqs';
-export * from './start-due-task';
 export * from './state';
 export * from './step-completion.dcs';
 export * from './stream/stream.ar';
 export { StreamPolicy } from './stream/stream.policy';
 export { StreamRules } from './stream/stream.rules';
 export type { StreamState } from './stream/stream.state';
-export {
-  type CompletionBlockers,
-  type PendingRequest,
-  START_DUE_AT,
-  type StartDue,
-  type StepPlace,
-  type StreamStudentFact,
+export type {
+  CompletionBlockers,
+  PendingRequest,
+  StartDue,
+  StepPlace,
+  StreamStudentFact,
 } from './stream/stream.types';
 export * from './stream/stream-polis.const';
 export * from './stream/stream-polis-name';
@@ -73,6 +69,8 @@ export * from './stream/stream-topic-title';
 export * from './stream-content-sync.dcs';
 export * from './stream-finish.dcs';
 export * from './stream-group-recipients.dqs';
+export * from './stream-holds.dqs';
+export type { AwaitedReviews, PolisTask } from './stream-holds.types';
 export * from './stream-launch.dcs';
 export * from './stream-lesson-steps.dqs';
 export * from './stream-members.dqs';
@@ -92,20 +90,8 @@ export * from './stream-polis-summary';
 export * from './stream-progress.dqs';
 export * from './stream-progress.types';
 export * from './stream-progress-summary';
-export type {
-  CompletableItem,
-  CompletableRefs,
-  EnrollmentRequestItem,
-  EnrollmentRequestRefs,
-  OutcomeDueItem,
-  OutcomeDueRefs,
-  ReturnRequestItem,
-  ReturnRequestRefs,
-  StartDueItem,
-  StartDueRefs,
-  StudentIdleItem,
-  StudentIdleRefs,
-} from './stream-tasks.types';
+export * from './stream-tasks';
+export { REVIEW_TASK_PREFIX } from './stream-tasks.const';
 export * from './stream-topic-leavers.dqs';
 export type { TopicLeaverCandidate } from './stream-topic-leavers.types';
 export * from './student/job/finish-polis-steps.job';
@@ -132,7 +118,6 @@ export type {
   GroupPersonFacts,
 } from './student-group.types';
 export * from './student-idle-facts';
-export * from './student-idle-tasks';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
 export { ProjectGoals } from './student-report/project-goals';
@@ -144,6 +129,8 @@ export type { StudentReportState } from './student-report/student-report.state';
 export type { ProjectDay } from './student-report/student-report.types';
 export { StudentReportText } from './student-report/student-report-text';
 export { StudentReports } from './student-report/student-reports';
+export * from './student-tasks';
+export * from './student-tasks.types';
 export { ReportDays } from './study-day/report-days';
 export { StreamDayReport } from './study-day/stream-day-report';
 export { StreamRecords } from './study-day/stream-records';
@@ -163,6 +150,7 @@ export * from './study-day.dqs';
 export * from './study-goals.dcs';
 export type * from './study-goals.types';
 export * from './study-tasks.const';
+export type { OpeningTask, TaskChange } from './task-change.types';
 export * from './user-mentoring.dqs';
 export * from './user-study.dqs';
 export const STREAM_DOMAIN_VERSION = '1.0.0';

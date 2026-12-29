@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review';
 import { type Identified, UserCaller } from 'dmg-core';
-import { ModuleFacades } from 'dmg-core/app';
 import { expectOk, TEST_TRACE, testAppContext } from 'dmg-core/testing';
-import { ReviewRepoFake } from '../../review/review.repo.fake';
+import { reviewDeps } from '../../peer-review.fixture';
 import { campaign, IDS, T0 } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { GetReviewOccasionsUc } from './get-review-occasions.uc';
@@ -16,12 +15,7 @@ beforeEach(() => {
   campaigns = new ReviewCampaignRepoFake();
   const { app } = testAppContext({ at: T0 });
   uc = new GetReviewOccasionsUc(
-    {
-      app,
-      facades: new ModuleFacades(),
-      campaigns,
-      reviews: new ReviewRepoFake(),
-    },
+    reviewDeps({ app, campaigns }),
     PeerReviewModuleDef,
   );
 });

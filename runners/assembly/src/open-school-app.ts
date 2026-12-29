@@ -29,6 +29,8 @@ import {
 } from '@o-scl/be-questionnaire';
 import {
   createStreamModule,
+  DerivedPolisIds,
+  DeterministicId,
   EnrollmentAttemptJsonRepo,
   ExampleStreamJsonRepo,
   ExampleStudentJsonRepo,
@@ -47,7 +49,11 @@ import {
   StudentReportJsonRepo,
   StudyDayJsonRepo,
 } from '@o-scl/be-stream';
-import { createTaskModule, TaskJsonRepo, type TaskRepo } from '@o-scl/be-task';
+import {
+  createTaskModule,
+  TaskMarkJsonRepo,
+  type TaskMarkRepo,
+} from '@o-scl/be-task';
 import { createWishModule, WishJsonRepo, type WishRepo } from '@o-scl/be-wish';
 import { OpenSchoolAgentManifest, OpenSchoolAppDef } from '@o-scl/domain';
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
@@ -56,15 +62,21 @@ import {
   MemberModuleDef,
   type OpenSchoolSubject,
 } from '@o-scl/domain/member/contract';
-import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
+import {
+  ExpiryHours,
+  PEER_REVIEW_TASK_KINDS,
+  PeerReviewModuleDef,
+} from '@o-scl/domain/peer-review/contract';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import {
   QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
+  QUESTIONNAIRE_TASK_KINDS,
   QuestionnaireModuleDef,
 } from '@o-scl/domain/questionnaire/contract';
 import {
   ListOwnStudentsUcDef,
   STREAM_SELF_TOUCHED_TASK_KINDS,
+  STREAM_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
@@ -125,6 +137,7 @@ import {
   STUDENT_EXAMPLES_FILE,
   STUDENT_RECORDS_FILE,
 } from './data-layout';
+import { ExampleTaskNotices } from './examples/example-task-notices';
 import { PolisExamples } from './examples/polis-examples';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
 import { LockTaskTurns } from './infra/lock-task-turns';
@@ -135,6 +148,7 @@ import type {
   OpenSchoolAppResolver,
 } from './open-school-app.types';
 import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
+import { PolisFeed } from './polis-feed';
 import { createSchool, type School } from './school';
 import { SchoolRoster } from './school/school-roster';
 
@@ -181,6 +195,10 @@ export class OpenSchoolApp {
   private readonly agentOff: DisabledModel | undefined;
   /** Задания модулей по расписанию (D-71): запускает `start()`, снимает `stop()`. */
   private readonly scheduler: InProcJobScheduler;
+  /** Вести polis; шины нет — нет и их. */
+  private readonly polisFeed: PolisFeed | undefined;
+  /** Сервис polis есть, а шины нет: «Новая задача» не придёт. */
+  private readonly isDeaf: boolean;
   /** История прогонов заданий: точка отсчёта расписания после перевода часов. */
   private readonly jobRuns: JobRunJsonRepo;
   /** Имена заданий модулей — ключи истории прогонов. */
@@ -291,7 +309,7 @@ export class OpenSchoolApp {
       lessons: new LessonJsonRepo(`${dbDir}/${DATA_FILES.lesson}`),
       steps: new StepJsonRepo(`${dbDir}/${DATA_FILES.step}`),
       wishes: new WishJsonRepo(`${dbDir}/${DATA_FILES.wish}`),
-      tasks: new TaskJsonRepo(`${dbDir}/${DATA_FILES.task}`),
+      taskMarks: new TaskMarkJsonRepo(`${dbDir}/${DATA_FILES['task-mark']}`),
       questionnaires: new QuestionnaireJsonRepo(
         `${dbDir}/${DATA_FILES.questionnaire}`,
       ),
@@ -379,12 +397,24 @@ export class OpenSchoolApp {
         : undefined;
     this.agentOff = model instanceof DisabledModel ? model : undefined;
 
+    this.isDeaf = 'url' in env.openPolis && env.feed === undefined;
+    this.polisFeed =
+      env.feed &&
+      new PolisFeed(dmg.api, {
+        app: OpenSchoolAppDef.name,
+        context,
+        feed: env.feed,
+        dbDir,
+      });
+
     // Реакции модулей — на шину до первого `dispatch` (события UC идут в outbox).
     dmg.api.subscribe();
   }
 
   /**
-   * Запускает периодические задания модулей (D-71) и проверку баланса агента. Агент в production без
+   * Запускает периодические задания модулей (D-71), чтение вестей polis и
+   * проверку баланса агента. Зовут один раз, после подписок уведомлений:
+   * весть, прочитанная раньше, до людей не дойдёт. Агент в production без
    * годного ключа — запись `error`: приложение работает, ответов нет.
    */
   start(): void {
@@ -396,17 +426,25 @@ export class OpenSchoolApp {
         { reason: this.agentOff.reason },
       );
     }
+    if (this.isDeaf) {
+      this.appResolver.logger.warn(
+        'open-school-app',
+        'polis — сервис, а шины нет: «Новая задача» и «Окно закрылось» не придут, задай FEED_URL',
+      );
+    }
     this.agentWatch?.start();
     this.scheduler.start();
+    this.polisFeed?.start();
   }
 
   /**
-   * Останавливает задания и проверку баланса: новых прогонов нет, обещание — после идущих
+   * Останавливает вести polis, задания и проверку баланса: новых прогонов нет, обещание — после идущих
    * прогонов и записи их истории (D-149). Перевзвод после неё не идёт.
    */
   async stop(): Promise<void> {
     this.stopping = true;
     this.agentWatch?.stop();
+    await this.polisFeed?.stop();
     await this.rescheduling;
     await this.scheduler.stop();
   }
@@ -574,7 +612,7 @@ export class OpenSchoolApp {
       readonly lessons: LessonRepo;
       readonly steps: StepRepo;
       readonly wishes: WishRepo;
-      readonly tasks: TaskRepo;
+      readonly taskMarks: TaskMarkRepo;
       readonly questionnaires: QuestionnaireRepo;
       readonly campaigns: ReviewCampaignRepo;
       readonly reviews: ReviewRepo;
@@ -604,7 +642,13 @@ export class OpenSchoolApp {
     const factories: ModuleFactory<Identified>[] = [
       users(repos.people),
       polis(repos.openPolis),
-      projects(repos.openPolis),
+      // Полисы в памяти вестей о делах не шлют — за них это делает сборка.
+      'companies' in repos.openPolis
+        ? new ExampleTaskNotices(
+            OpenSchoolAppDef.name,
+            projects(repos.openPolis),
+          ).factory()
+        : projects(repos.openPolis),
       reports(repos.openPolis),
       {
         def: MemberModuleDef,
@@ -628,6 +672,8 @@ export class OpenSchoolApp {
           createQuestionnaireModule({
             ...deps,
             questionnaires: repos.questionnaires,
+            taskTurns: repos.taskTurns,
+            schoolPolisId: repos.polis.id,
           }),
       },
       {
@@ -666,6 +712,15 @@ export class OpenSchoolApp {
             ...deps,
             campaigns: repos.campaigns,
             reviews: repos.reviews,
+            taskTurns: repos.taskTurns,
+            expiryHours: new ExpiryHours(repos.schoolZone),
+            polisOf: (streamId) =>
+              new DerivedPolisIds(repos.polis.id, streamId).polisId,
+            // Адрес в данных: менять строку нельзя — повтор завёл бы второе окно
+            windowId: ({ scopeId, subjectId, fateKind }) =>
+              new DeterministicId(
+                `review-window:${scopeId}:${subjectId}:${fateKind}`,
+              ).uuid(),
           }),
       },
       {
@@ -677,7 +732,14 @@ export class OpenSchoolApp {
         create: (deps) =>
           createTaskModule({
             ...deps,
-            tasks: repos.tasks,
+            marks: repos.taskMarks,
+            taskTurns: repos.taskTurns,
+            // Вид, которого здесь нет, модуль не видит (D-OS-19).
+            kinds: [
+              ...Object.values(STREAM_TASK_KINDS),
+              ...Object.values(QUESTIONNAIRE_TASK_KINDS),
+              ...Object.values(PEER_REVIEW_TASK_KINDS),
+            ],
             // Виды со своей цепочкой касаний объявляют их владельцы (D-OS-19).
             selfTouchedKinds: [
               ...STREAM_SELF_TOUCHED_TASK_KINDS,

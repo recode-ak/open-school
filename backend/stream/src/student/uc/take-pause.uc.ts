@@ -10,12 +10,14 @@ import {
   StudyTerm,
   TakePauseUcDef,
 } from '@o-scl/domain/stream';
-import { CoreErrors, err, ok } from 'dmg-core';
+import { type Caller, CoreErrors, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StudentCommandTasks } from '../../app-tasks/student-command-tasks';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное: запись и её поток (факты простоя); Policy `canPause` смотрит запись. */
@@ -45,6 +47,13 @@ export class TakePauseUc extends UseCaseFromDef<
     super(TakePauseUcDef, deps, module);
   }
 
+  /** Дела людей меняет и сверка: пока операция не записана, та ждёт. */
+  override handle(input: unknown, caller: Caller<StreamUser>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ streamId, studentId }: Input) {
     const { streams, students } = this.resolve;
     const student = await students.findById(studentId);
@@ -60,6 +69,8 @@ export class TakePauseUc extends UseCaseFromDef<
     { term, seenUntil }: Input,
     { student, stream }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
     const request = this.request(term);
     // Вход уже разобран схемой `PauseTermVo` тем же правилом: ветка — страховка
@@ -68,6 +79,7 @@ export class TakePauseUc extends UseCaseFromDef<
         issues: [{ path: 'term', message: 'Срок вне формата или границ' }],
       });
     }
+    const before = student.copy();
     const taken = student.takePause(
       seenUntil === undefined ? request : { ...request, seenUntil },
       StudentIdleFacts.of(stream, student),
@@ -75,6 +87,18 @@ export class TakePauseUc extends UseCaseFromDef<
       this.now(),
     );
     if (!taken.ok) return taken;
+    const followed = await new StudentCommandTasks({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+    }).follow({
+      stream,
+      before,
+      after: student,
+      by: this.subject(caller).uuid,
+    });
+    if (!followed.ok) return followed;
     uow.register(student, this.resolve.students);
     return ok(taken.value);
   }

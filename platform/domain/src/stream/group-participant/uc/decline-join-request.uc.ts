@@ -1,3 +1,4 @@
+import { CloseAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { GroupParticipantArDef } from '../group-participant.ar';
@@ -30,5 +31,6 @@ export const DeclineJoinRequestUcDef = UseCaseDef.define({
     GroupParticipantErrors.NOT_FOUND,
     GroupParticipantErrors.REQUEST_NOT_PENDING,
   ],
+  calls: [CloseAppTaskUcDef],
   emits: [GroupParticipantEvents.joinDeclined],
 });

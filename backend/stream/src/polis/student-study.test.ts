@@ -485,12 +485,13 @@ describe('уход, исход и возвращение', () => {
     },
   );
 
-  it('уход под замком «Задач» не зависает: замок учёбы — внутри', async () => {
-    const { taskTurns } = env.deps;
+  it('очередь дел снаружи, учёбы — внутри: с разбором и сверкой не встретятся', async () => {
+    expectOk(await drop());
 
-    expectOk(await taskTurns.run('tasks', drop));
-
-    expect(taskTurns.taken.slice(-2)).toEqual(['tasks', 'study.lesson']);
+    expect(env.deps.taskTurns.taken.slice(-2)).toEqual([
+      'tasks',
+      'study.lesson',
+    ]);
   });
 });
 

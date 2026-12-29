@@ -46,8 +46,21 @@ export const DATA_FILES = {
   'stream-numerator': 'streams/stream-numerators.json',
   'study-day': 'streams/study-days.json',
   'student-report': 'streams/student-reports.json',
-  task: 'task/tasks.json',
+  // Сами задачи — в polis, прежний файл — `OLD_TASKS_FILE`.
+  'task-mark': 'task/marks.json',
 } as const satisfies Readonly<Record<string, string>>;
+
+/**
+ * Прежние задачи школы. Приложение файл не пишет, а `DataDirGuard` смотрит, был
+ * ли он: нужен откату (`scripts/tasks-move.ts back`). Уборка — D-DEBT-73.
+ */
+export const OLD_TASKS_FILE = 'task/tasks.json';
+
+/**
+ * Отметка, что прежние задачи перенесены в polis: её пишет последний шаг
+ * `scripts/tasks-move.ts`, снимает откат. Уборка — D-DEBT-73.
+ */
+export const TASKS_MOVED_FILE = 'task/moved-to-polis.json';
 
 /**
  * Школьные половины потоков; кто ведёт и на каком этапе — в polis. Файл `stream`
@@ -80,6 +93,12 @@ export const REQUIRED_FILES = [
   'user',
   'member',
 ] as const satisfies readonly (keyof typeof DATA_FILES)[];
+
+/**
+ * Место в шине polis, до которого школа прочла вести (`FeedReader`). Потеря не
+ * страшна: первым делом читатель сверит все дела.
+ */
+export const POLIS_FEED_FILE = 'feed/polis.json';
 
 /** Манифест тестового мира: его пишет посев (`seed:fixtures`), в живых данных его нет. */
 export const WORLD_FILE = 'world.json';

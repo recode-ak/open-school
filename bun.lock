@@ -65,6 +65,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@o-scl/domain": "workspace:*",
+        "@o-scl/kernel": "workspace:*",
         "dmg-core": "catalog:",
         "valibot": "^1.0.0",
       },

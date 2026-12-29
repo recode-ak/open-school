@@ -10,6 +10,7 @@
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Проверяет правило: [Прежнее действие доведено](student.md#noBegun), [Поток идёт — для просьбы вернуться](student.md#streamRunningForReturn)
 - → Публикует: [Ушедший попросился обратно в поток](events.md#student/returnRequested)
 - → Отказывает ошибкой: [Поток не найден](errors.md#stream/STREAM_NOT_FOUND), [Поток ещё сохраняется — попробуй через минуту](errors.md#stream/STREAM_POLIS_PENDING), [Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться](errors.md#student/STUDENT_NOT_ABANDONED), [Студент не найден](errors.md#student/STUDENT_NOT_FOUND), [Прошлое действие ещё записывается — попробуй через минуту](errors.md#student/STUDENT_POLIS_PENDING), [Просьба уже отправлена — ждёт решения ментора](errors.md#student/STUDENT_RETURN_PENDING), [Поток уже не идёт — вернуться в него нельзя](errors.md#student/STUDENT_RETURN_REQUEST_CLOSED), [Ты уже учишься в этом потоке](errors.md#student/STUDENT_STUDYING_THIS_STREAM)

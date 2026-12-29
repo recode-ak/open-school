@@ -1,3 +1,4 @@
+import { CloseAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { QuestionnaireArDef } from '../questionnaire.ar';
@@ -10,7 +11,7 @@ export const AnswerUcDef = UseCaseDef.define({
   name: 'answer',
   label: 'Ответить на вопрос анкеты',
   description:
-    'Записывает ответ на текущий вопрос, заменяя прежний ответ этого вопроса; ответы вопросов, выпавших из маршрута, снимаются. Вариант, требующий уточнения, включает шаг уточнения: на шаге ответ строкой — уточнение к выбору. В конце маршрута завершает анкету событием completed. Чужие ответы писать нельзя, модератору тоже.',
+    'Записывает ответ на текущий вопрос, заменяя прежний ответ этого вопроса; ответы вопросов, выпавших из маршрута, снимаются. Вариант, требующий уточнения, включает шаг уточнения: на шаге ответ строкой — уточнение к выбору. В конце маршрута завершает анкету событием completed, а перед тем закрывает дело в polis: он молчит — последний ответ не принят, прежние целы. Чужие ответы писать нельзя, модератору тоже.',
   type: 'command',
   aggregate: QuestionnaireArDef,
   callers: ['user'],
@@ -37,5 +38,6 @@ export const AnswerUcDef = UseCaseDef.define({
     QuestionnaireErrors.QUESTION_NOT_CURRENT,
     QuestionnaireErrors.INVALID_ANSWER,
   ],
+  calls: [CloseAppTaskUcDef],
   emits: [QuestionnaireEvents.completed],
 });

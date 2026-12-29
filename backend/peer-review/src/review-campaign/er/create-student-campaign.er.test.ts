@@ -4,13 +4,15 @@ import {
   ReviewCampaignEvents,
   type ReviewCampaignState,
 } from '@o-scl/domain/peer-review';
+import { PolisErrors } from '@o-scl/domain/polis/contract';
+import { AppTasksFake, TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import {
   GetStreamMembersUcDef,
   StreamModuleDef,
   StudentEvents,
 } from '@o-scl/domain/stream/contract';
 import { CoreErrors, ok } from 'dmg-core';
-import { type EnvelopeOf, ModuleFacades } from 'dmg-core/app';
+import type { EnvelopeOf } from 'dmg-core/app';
 import {
   expectErr,
   expectIdempotentReaction,
@@ -19,8 +21,8 @@ import {
   TEST_NOW,
   testAppContext,
 } from 'dmg-core/testing';
-import { ReviewRepoFake } from '../../review/review.repo.fake';
-import { campaign } from '../review-campaign.fixture';
+import { polisOf, reviewDeps, windowId } from '../../peer-review.fixture';
+import { campaign, DAY } from '../review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../review-campaign.repo.fake';
 import { CreateStudentCampaignEr } from './create-student-campaign.er';
 
@@ -57,6 +59,8 @@ const fullMembers = (subject = member(SUBJECT, 'advanced')) => ({
 let campaigns: ReviewCampaignRepoFake;
 let streams: StubFacade<typeof StreamModuleDef>;
 let ctx: ReturnType<typeof testAppContext>;
+let polis: AppTasksFake;
+let taskTurns: TaskTurnsFake;
 
 beforeEach(() => {
   campaigns = new ReviewCampaignRepoFake();
@@ -64,16 +68,19 @@ beforeEach(() => {
     ok(fullMembers()),
   );
   ctx = testAppContext();
+  polis = new AppTasksFake();
+  taskTurns = new TaskTurnsFake();
 });
 
 const makeEr = () =>
   new CreateStudentCampaignEr(
-    {
+    reviewDeps({
       app: ctx.app,
-      facades: new ModuleFacades([streams]),
+      facades: [streams],
       campaigns,
-      reviews: new ReviewRepoFake(),
-    },
+      polis,
+      taskTurns,
+    }),
     PeerReviewModuleDef,
   );
 
@@ -136,7 +143,7 @@ const stored = (): ReviewCampaignState[] =>
   structuredClone([...campaigns.saved]);
 
 describe('CreateStudentCampaignEr — создание кампании', () => {
-  it('student.completed → кампания stream_fate с ключом (scopeId, subjectId), окно 7 суток от часов', async () => {
+  it('student.completed → кампания stream_fate с ключом (scopeId, subjectId), окно — от часов', async () => {
     expectOk(await makeEr().handle(completed()));
 
     const [saved, ...rest] = stored();
@@ -373,5 +380,91 @@ describe('CreateStudentCampaignEr — две записи одного чело�
     expect(
       ctx.published.filter((e) => e.name === ReviewCampaignEvents.created.name),
     ).toHaveLength(2);
+  });
+});
+
+describe('CreateStudentCampaignEr — дела об отзывах в polis', () => {
+  const uuid = windowId({
+    ...{ scopeId: SCOPE, subjectId: SUBJECT },
+    fateKind: 'completed',
+  });
+
+  it('сначала два дела, громко и под очередью, потом окно с тем же id', async () => {
+    let written = -1;
+    campaigns.save = new Proxy(campaigns.save, {
+      apply: (save, self, args) => {
+        written = polis.written.length;
+        return Reflect.apply(save, self, args);
+      },
+    });
+
+    expectOk(await makeEr().handle(completed()));
+
+    const common = {
+      key: uuid,
+      refs: { campaignId: uuid, streamId: SCOPE, subjectId: SUBJECT },
+      polisId: polisOf(SCOPE),
+      since: TEST_NOW,
+      expiresAt: TEST_NOW + 3 * DAY,
+    };
+    expect(polis.written).toEqual([
+      [
+        'openAppTask',
+        {
+          ...common,
+          kind: 'peer-review.mentorReview',
+          text: 'Написать отзыв о студенте',
+          personIds: [MENTOR],
+        },
+      ],
+      [
+        'openAppTask',
+        {
+          ...common,
+          kind: 'peer-review.subjectReviews',
+          text: 'Написать отзывы после потока',
+          personIds: [SUBJECT],
+        },
+      ],
+    ]);
+    expect(written).toBe(2);
+    expect(stored().map((it) => it.uuid)).toEqual([uuid]);
+    expect(taskTurns.taken).toEqual(['tasks']);
+  });
+
+  it('polis молчит — окна нет: его откроет задание', async () => {
+    polis.silence();
+
+    expectErr(await makeEr().handle(completed()), 'SERVICE_UNAVAILABLE');
+
+    expect(stored()).toEqual([]);
+    expect(ctx.published).toEqual([]);
+  });
+
+  it('polis взял дело ментора, а дело студента нет — окно есть, в журнале ошибка', async () => {
+    const { SERVER_INTERNAL } = CoreErrors;
+    polis.refuse(SERVER_INTERNAL.make(), 'peer-review.subjectReviews');
+
+    expectOk(await makeEr().handle(completed()));
+
+    expect(stored()).toHaveLength(1);
+    expect(polis.opened()).toMatchObject([{ personIds: [MENTOR] }]);
+    expect(ctx.logs).toMatchObject([
+      { level: 'error', meta: { code: SERVER_INTERNAL.code } },
+    ]);
+  });
+
+  it('поток уже завершён — окна не будет: Ok, в журнале предупреждение', async () => {
+    polis.refuse(PolisErrors.CLOSED.make());
+
+    expectOk(await makeEr().handle(completed()));
+
+    expect(stored()).toEqual([]);
+    expect(ctx.logs).toContainEqual(
+      expect.objectContaining({
+        level: 'warn',
+        message: 'Поток уже завершён — окно отзывов не открыть',
+      }),
+    );
   });
 });

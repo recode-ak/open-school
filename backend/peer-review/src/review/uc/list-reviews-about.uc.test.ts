@@ -6,9 +6,8 @@ import {
   type ReviewState,
 } from '@o-scl/domain/peer-review';
 import { type Identified, UserCaller } from 'dmg-core';
-import { ModuleFacades } from 'dmg-core/app';
 import { expectOk, TEST_TRACE, testAppContext } from 'dmg-core/testing';
-import { ReviewCampaignRepoFake } from '../../review-campaign/review-campaign.repo.fake';
+import { reviewDeps } from '../../peer-review.fixture';
 import { IDS, review } from '../review.fixture';
 import type { ReviewRepo } from '../review.repo';
 import { ReviewRepoFake } from '../review.repo.fake';
@@ -26,12 +25,7 @@ beforeEach(() => {
 function makeUc() {
   const { app } = testAppContext();
   return new ListReviewsAboutUc(
-    {
-      app,
-      facades: new ModuleFacades(),
-      campaigns: new ReviewCampaignRepoFake(),
-      reviews,
-    },
+    reviewDeps({ app, reviews }),
     PeerReviewModuleDef,
   );
 }

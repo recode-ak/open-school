@@ -64,6 +64,151 @@ describe('AppTaskList', () => {
     expect(() => AppTaskList.of('study.lesson', list)).not.toThrow();
   });
 
+  it('из дел разных видов берёт свой', () => {
+    const list = AppTaskList.ofKind('study.lesson', [
+      { kind: 'study.lesson', ...row('а') },
+      { kind: 'stream.startDue', ...row('б') },
+    ]);
+
+    expect(list.input()).toEqual({ kind: 'study.lesson', items: [row('а')] });
+  });
+
+  describe('что закрыть до сверки', () => {
+    const list = AppTaskList.of('study.lesson', [row('а')]);
+    const open = (
+      key: string,
+      over: { since?: number; expiresAt?: number },
+    ) => ({
+      app: { kind: 'study.lesson', key, since: 1, ...over },
+    });
+
+    it('ждут с того же мига — закрывать нечего', () => {
+      expect(list.outdated([open('а', {})], 10)).toEqual([]);
+    });
+
+    it('ждут заново — прежнюю отменить: polis оставил бы ей старый миг', () => {
+      expect(list.outdated([open('а', { since: 0 })], 10)).toEqual([
+        { kind: 'study.lesson', key: 'а', outcome: 'cancelled' },
+      ]);
+    });
+
+    it('миг сменился, а просили его не сличать — дело прежнее', () => {
+      const rows = [open('а', { since: 0 }), open('б', { expiresAt: 10 })];
+
+      expect(list.outdated(rows, 10, { keepSince: true })).toEqual([
+        { kind: 'study.lesson', key: 'б', outcome: 'expired' },
+      ]);
+    });
+
+    it('вышел срок — «истекло»: сверка закрыла бы её «отменено»', () => {
+      const rows = [
+        open('б', { expiresAt: 10 }),
+        open('в', { expiresAt: 11 }),
+        open('г', {}),
+      ];
+
+      expect(list.outdated(rows, 10)).toEqual([
+        { kind: 'study.lesson', key: 'б', outcome: 'expired' },
+      ]);
+    });
+
+    it('чужой вид и задача без приложения — мимо', () => {
+      const other = { app: { kind: 'stream.startDue', key: 'а', since: 0 } };
+
+      expect(list.outdated([other, {}], 10)).toEqual([]);
+    });
+  });
+
+  describe('истёкшие оставить открытыми', () => {
+    const list = AppTaskList.of('study.lesson', [row('а')]);
+    const open = (key: string, expiresAt?: number) => ({
+      polis: { polisId: testUuid(3) },
+      text: 'Урок «Вёрстка шапки»',
+      app: {
+        kind: 'study.lesson',
+        key,
+        refs: { studentId: testUuid(2) },
+        since: 1,
+        expiresAt,
+      },
+      people: [
+        { person: { personId: testUuid(1) } },
+        { person: { personId: testUuid(4) }, declinedAt: 5 },
+      ],
+    });
+
+    it('истёкшее названо как лежит, закрывать его нечем', () => {
+      const rows = [open('б', 10)];
+      const held = list.holding(rows, 10);
+
+      expect(held.input().items).toEqual([
+        row('а'),
+        { ...row('б'), expiresAt: 10 },
+      ]);
+      expect(held.outdated(rows, 10)).toEqual([]);
+    });
+
+    it('срок не вышел, срока нет, вид чужой — лишнее не удержать', () => {
+      const other = open('г', 1);
+      const rows = [
+        open('б', 11),
+        open('в'),
+        { ...other, app: { ...other.app, kind: 'stream.startDue' } },
+      ];
+
+      expect(list.holding(rows, 10).input().items).toEqual([row('а')]);
+    });
+
+    it('ждут и после срока — строка владельца, а не вторая с тем же ключом', () => {
+      expect(list.holding([open('а', 1)], 10).input().items).toEqual([
+        row('а'),
+      ]);
+    });
+  });
+
+  describe('чьей судьбы школа не знает — названо как лежит', () => {
+    const open = (key: string, more: object = {}) => ({
+      polis: { polisId: testUuid(3) },
+      text: 'Прежний текст',
+      app: { kind: 'study.lesson', key, refs: { studentId: key }, since: 0 },
+      people: [{ person: { personId: testUuid(4) } }],
+      ...more,
+    });
+    const isKept = ({ refs }: { refs: Readonly<Record<string, string>> }) =>
+      ['б', 'в'].includes(refs.studentId ?? '');
+
+    it('своя строка заменена той, что в polis; в polis нет — не названа', () => {
+      const own = (key: string) => ({ ...row(key), refs: { studentId: key } });
+      const mine = own('а');
+      const list = AppTaskList.of('study.lesson', [mine, own('б'), own('в')]);
+      const there = [open('а'), open('б')];
+
+      const kept = list.keeping(there, isKept);
+
+      expect(kept.input().items).toEqual([
+        mine,
+        {
+          ...{ key: 'б', text: 'Прежний текст', refs: { studentId: 'б' } },
+          ...{ personIds: [testUuid(4)], polisId: testUuid(3), since: 0 },
+        },
+      ]);
+    });
+
+    it('цель и день «сделать до» — тоже', () => {
+      const list = AppTaskList.of('study.lesson', []);
+      const goal = { projectId: testUuid(5) };
+
+      const kept = list.keeping(
+        [open('б', { goal, due: '2026-12-30' })],
+        isKept,
+      );
+
+      expect(kept.input().items).toMatchObject([
+        { goalId: testUuid(5), due: '2026-12-30' },
+      ]);
+    });
+  });
+
   it('отказы строк — словами для журнала', () => {
     const list = AppTaskList.of('study.lesson', []);
     const refused = [

@@ -10,12 +10,14 @@ import {
   StudentIdleFacts,
   StudyTerm,
 } from '@o-scl/domain/stream';
-import { CoreErrors, err, ok } from 'dmg-core';
+import { type Caller, CoreErrors, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
+import { StudentCommandTasks } from '../../app-tasks/student-command-tasks';
 import type { StreamDeps, StreamUser } from '../../stream.module';
 
 /** Загруженное — контекст Policy `canKeep`: запись и её поток. */
@@ -45,6 +47,13 @@ export class KeepStudentUc extends UseCaseFromDef<
     super(KeepStudentUcDef, deps, module);
   }
 
+  /** Дела людей меняет и сверка: пока операция не записана, та ждёт. */
+  override handle(input: unknown, caller: Caller<StreamUser>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ streamId, studentId }: Input) {
     const { streams, students } = this.resolve;
     const student = await students.findById(studentId);
@@ -60,6 +69,8 @@ export class KeepStudentUc extends UseCaseFromDef<
     { remindIn }: Input,
     { student, stream }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
     const at = this.now();
     const days =
@@ -70,6 +81,7 @@ export class KeepStudentUc extends UseCaseFromDef<
         issues: [{ path: 'remindIn', message: 'Срок вне формата или границ' }],
       });
     }
+    const before = student.copy();
     const kept = student.keep(
       days,
       StudentIdleFacts.of(stream, student),
@@ -77,6 +89,18 @@ export class KeepStudentUc extends UseCaseFromDef<
       at,
     );
     if (!kept.ok) return kept;
+    const followed = await new StudentCommandTasks({
+      op: this,
+      deps: this.resolve,
+      caller,
+      trace,
+    }).follow({
+      stream,
+      before,
+      after: student,
+      by: this.subject(caller).uuid,
+    });
+    if (!followed.ok) return followed;
     uow.register(student, this.resolve.students);
     return ok(kept.value);
   }

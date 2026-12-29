@@ -12,6 +12,7 @@ import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import { F1, H1, H2, PROGRAM } from '../../polis/study-program.fixture';
 import { CompleteStepUc } from '../uc/complete-step.uc';
 import {
+  BEGUN,
   inSession,
   issued,
   MENTOR_ID,
@@ -167,26 +168,37 @@ describe('SyncStudyLessonsJob', () => {
 });
 
 describe('SyncStudyLessonsJob и действия школы', () => {
-  it('начатое действие ждёт разбора — прогон пропущен', async () => {
+  it('начатое действие ждёт разбора — урок студента как лежит, остальное сверено', async () => {
     env.polis.refuse('completeProject', SILENT);
     const uc = new CompleteStepUc(env.deps, StreamModuleDef);
     const input = { streamId: STREAM, studentId: STUDENT, stepId: F1 };
     expect((await uc.handle(input, owner, REQ)).ok).toBe(false);
+    const before = env.polis.study.tasks(KIND);
     strayLesson();
 
-    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
 
-    expect(syncs()).toEqual([]);
+    expect(env.polis.study.tasks(KIND)).toEqual(before);
   });
 
-  it('начат поток — тоже', async () => {
+  it('начат поток — уроки его студентов как лежат, лишний закрыт', async () => {
     const begun = { action: 'complete' as const, at: T0, calledAt: T0 };
     env.streams.marks = async () => [
       { uuid: STREAM, version: 1, begun } as never,
     ];
+    const before = env.polis.study.tasks(KIND);
     strayLesson();
 
-    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+
+    expect(env.polis.study.tasks(KIND)).toEqual(before);
+  });
+
+  it('начато, а уроков polis не прочитать — прогон неудачный, в polis не писали', async () => {
+    env.seedStudents(studying({ begun: BEGUN }));
+    env.polis.refuse('listAppTasks', SILENT);
+
+    expect(await run()).toEqual({ processed: 0, failed: 1 });
 
     expect(syncs()).toEqual([]);
   });

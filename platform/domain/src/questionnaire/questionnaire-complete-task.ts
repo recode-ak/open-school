@@ -1,35 +1,50 @@
+import type { AppTask } from '@o-scl/domain/projects/contract';
+import type { ReadonlyAr } from 'dmg-core';
 import * as v from 'valibot';
-import { QuestionnaireTaskRefs } from './questionnaire-tasks.const';
-import type {
-  QuestionnaireCompleteItem,
-  QuestionnaireTaskSource,
-} from './questionnaire-tasks.types';
+import type { QuestionnaireAr } from './questionnaire/questionnaire.ar';
+import {
+  QUESTIONNAIRE_TASK_KINDS,
+  QuestionnaireTaskRefs,
+} from './questionnaire-tasks.const';
+import type { QuestionnaireCompleteRefs } from './questionnaire-tasks.types';
 
 /**
- * Конверт задачи «Завершить анкету» — одно правило для реакции на `started` и
- * сверки: ключ — анкета, исполнитель — её респондент, `refs` — анкета и курс
- * владельца, если `ownerInfo.courseId` — id курса по схеме `refs` (тот же
- * ключ, что в выборке анкет по курсу); иначе курса в `refs` нет — карточка
- * задачи не разбирает `refs` с курсом не по схеме.
+ * Правило «что ждёт» у анкет — одно для команд и сверки: начатая обычная анкета
+ * ждёт своего отвечающего с мига начала. Приглашение и likert-анкета делом не
+ * становятся. Дело лежит в полисе школы, и текст видят все: в нём нет ни имени,
+ * ни темы.
+ *
+ * @see ./questionnaire-complete-task.test.ts
  */
 export class QuestionnaireCompleteTask {
-  private constructor() {}
+  constructor(private readonly schoolPolisId: string) {}
 
-  static of({
-    questionnaireId,
-    respondentId,
-    ownerInfo,
-  }: QuestionnaireTaskSource): QuestionnaireCompleteItem {
-    const courseId = ownerInfo.courseId;
-    return {
-      key: questionnaireId,
-      refs: v.is(
-        QuestionnaireTaskRefs.complete.entries.courseId.wrapped,
-        courseId,
-      )
-        ? { questionnaireId, courseId }
-        : { questionnaireId },
-      executorIds: [respondentId],
-    };
+  waiting(questionnaire: ReadonlyAr<QuestionnaireAr>): AppTask[] {
+    const { uuid, kind, status, respondentId, createdAt } =
+      questionnaire.view();
+    if (kind !== 'standard' || status !== 'in_progress') return [];
+    return [
+      {
+        kind: QUESTIONNAIRE_TASK_KINDS.complete,
+        key: uuid,
+        text: 'Завершить анкету',
+        refs: QuestionnaireCompleteTask.refsOf(questionnaire),
+        personIds: [respondentId],
+        polisId: this.schoolPolisId,
+        since: createdAt,
+      },
+    ];
+  }
+
+  /** Курс — если владелец анкеты назвал id курса: карточка разбирает по схеме. */
+  private static refsOf(
+    questionnaire: ReadonlyAr<QuestionnaireAr>,
+  ): QuestionnaireCompleteRefs {
+    const { questionnaireId, ownerInfo } = questionnaire.ref();
+    const { courseId } = ownerInfo;
+    const { wrapped } = QuestionnaireTaskRefs.complete.entries.courseId;
+    return v.is(wrapped, courseId)
+      ? { questionnaireId, courseId }
+      : { questionnaireId };
   }
 }

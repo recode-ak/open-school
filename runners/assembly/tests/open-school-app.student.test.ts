@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { DerivedPolisIds } from '@o-scl/be-stream';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import {
+  ListTasksUcDef,
+  ProjectsModuleDef,
+} from '@o-scl/domain/projects/contract';
 import {
   CompleteStudentUcDef,
   DropStudentUcDef,
@@ -196,11 +201,10 @@ describe('OpenSchoolApp: события студента от UoW модуля s
 });
 
 // Ушёл до старта и записался снова (leave-return Ф3, SC-9, П-4, П-4а) на
-// настоящей сборке: уход в наборе открывает окно отзывов «ушёл» и задача
-// ментору (`createStudentCampaign`, `openReviewTasks`); повторная запись — та
-// же запись, событие `enrolled` закрывает окно и задачу (`closeLeftCampaign`,
-// `closeReviewTasks`), а прочие его потребители (`fulfillWish`,
-// `cancelOutsiderTasks`) отвечают успехом. Ветки реакций — у тестов ER.
+// настоящей сборке: уход в наборе открывает окно отзывов «ушёл» и дела
+// авторов (`createStudentCampaign`); повторная запись — та же запись, событие
+// `enrolled` закрывает окно и отменяет дела (`closeLeftCampaign`), а прочий его потребитель — `fulfillWish` —
+// отвечает успехом. Ветки реакций — у тестов ER.
 describe('OpenSchoolApp: ушёл в наборе и записался снова — окно «ушёл» закрыто, реакции enrolled без ошибок', () => {
   const LEAVER = '44444444-4444-4444-8444-444444444444';
   let tmp: TempDir;
@@ -278,13 +282,19 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
     ).toEqual([true]);
     const [closed] = await json<Campaign[]>('peer-review/campaigns.json');
     expect(closed?.expiresAt).toBeLessThanOrEqual(Date.now());
-    const tasks =
-      await json<Array<{ key: string; status: string; outcome?: string }>>(
-        'task/tasks.json',
-      );
-    const windowTasks = tasks.filter((t) => t.key === opened?.uuid);
+    const polisId = new DerivedPolisIds(app.school.polis.id, ENROLL_STREAM)
+      .polisId;
+    const tasks = expectOk(
+      await app.apiApp.dispatch(
+        ProjectsModuleDef,
+        ListTasksUcDef.command({ polisId }),
+        leaver,
+        testTrace(),
+      ),
+    );
+    const windowTasks = tasks.filter((t) => t.app?.key === opened?.uuid);
     expect(windowTasks).not.toHaveLength(0);
-    expect(windowTasks.map((t) => t.outcome)).toEqual(
+    expect(windowTasks.map((t) => t.state)).toEqual(
       windowTasks.map(() => 'cancelled'),
     );
     const reactions = (await new OplogFiles(dir).records())
@@ -292,8 +302,10 @@ describe('OpenSchoolApp: ушёл в наборе и записался снов
       .filter((r) => r.kind === 'eventReaction');
     expect(reactions.map((r) => `${r.module}/${r.op}`).sort()).toEqual([
       'peer-review/closeLeftCampaign',
-      'peer-review/closeReviewTasks',
-      'stream/cancelOutsiderTasks',
+      'stream/openCompletableTask',
+      'stream/openCompletableTask',
+      'task/tellExpiredTask',
+      'task/tellExpiredTask',
       'wish/fulfillWish',
     ]);
     expect(reactions.filter((r) => !r.result.ok)).toEqual([]);

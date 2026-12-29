@@ -8,11 +8,6 @@ import { ModuleDef } from 'dmg-core';
 import { ReportsModuleDef } from '../reports/contract';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
 import { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
-import { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
-import { CloseJoinRequestTasksErDef } from './group-participant/er/close-join-request-tasks.er';
-import { CloseOutsiderTasksErDef } from './group-participant/er/close-outsider-tasks.er';
-import { OpenJoinRequestTasksErDef } from './group-participant/er/open-join-request-tasks.er';
-import { OpenOutsiderTasksErDef } from './group-participant/er/open-outsider-tasks.er';
 import { GroupParticipantArDef } from './group-participant/group-participant.ar';
 import { NoticeLingeringRequestsJobDef } from './group-participant/job/notice-lingering-requests.job';
 import { SyncOrganizerTasksJobDef } from './group-participant/job/sync-organizer-tasks.job';
@@ -37,14 +32,10 @@ import { GroupReviewArDef } from './group-review/group-review.ar';
 import { RequestGroupReviewJobDef } from './group-review/job/request-group-review.job';
 import { GroupSetupArDef } from './group-setup/group-setup.ar';
 import { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.job';
-import { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
-import { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
 import { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 import { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
 import { OpenCompletableTaskErDef } from './stream/er/open-completable-task.er';
-import { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 import { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
-import { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 import { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
 import { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
 import { StreamArDef } from './stream/stream.ar';
@@ -54,6 +45,7 @@ import { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 import { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 import { EditStreamUcDef } from './stream/uc/edit-stream.uc';
 import { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
+import { GetCompletionHoldsUcDef } from './stream/uc/get-completion-holds.uc';
 import { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 import { GetStreamUcDef } from './stream/uc/get-stream.uc';
@@ -79,15 +71,6 @@ import { PreviewStreamContentSyncUcDef } from './stream/uc/preview-stream-conten
 import { SyncStreamContentUcDef } from './stream/uc/sync-stream-content.uc';
 import { StreamNumeratorArDef } from './stream-numerator/stream-numerator.ar';
 import { GetNextStreamNumberUcDef } from './stream-numerator/uc/get-next-stream-number.uc';
-import { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
-import { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
-import { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
-import { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
-import { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
-import { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
-import { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
-import { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
-import { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 import { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
@@ -172,6 +155,7 @@ export const StreamModuleDef = ModuleDef.define({
     CompleteStreamUcDef,
     ArchiveStreamUcDef,
     GetStreamUcDef,
+    GetCompletionHoldsUcDef,
     GetStreamEnrollmentKeyUcDef,
     ListStreamsUcDef,
     ListStreamCardsUcDef,
@@ -252,24 +236,7 @@ export const StreamModuleDef = ModuleDef.define({
   reactions: [
     CreateStreamTopicErDef,
     MarkStreamTopicFinishedErDef,
-    OpenJoinRequestTasksErDef,
-    CloseJoinRequestTasksErDef,
-    OpenOutsiderTasksErDef,
-    CloseOutsiderTasksErDef,
-    CancelOutsiderTasksErDef,
-    OpenEnrollmentRequestTaskErDef,
-    CloseEnrollmentRequestTaskErDef,
-    OpenReturnRequestTaskErDef,
-    CloseReturnRequestTaskErDef,
-    OpenStudyStalledTaskErDef,
-    OpenStudentIdleTaskErDef,
-    CloseIdleTasksErDef,
-    OpenOutcomeDueTaskErDef,
-    CloseOutcomeDueTaskErDef,
-    CloseStartDueTaskErDef,
-    SyncStartDueTaskErDef,
     OpenCompletableTaskErDef,
-    CloseCompletableTaskErDef,
   ],
   jobs: [
     AnnounceTopicRemovalsJobDef,
@@ -277,7 +244,6 @@ export const StreamModuleDef = ModuleDef.define({
     FinishPolisStepsJobDef,
     InactivitySweepJobDef,
     NoticeLingeringRequestsJobDef,
-    NoticeStreamStartsJobDef,
     RemoveStreamTopicsJobDef,
     RequestGroupReviewJobDef,
     SendDaySummariesJobDef,

@@ -1,4 +1,4 @@
-import { TaskEvents } from '@o-scl/domain/task/contract';
+import { TaskMarkEvents } from '@o-scl/domain/task/contract';
 import { F } from 'dmg-core';
 import { NotificationDef, PlugShow } from 'dmg-ui';
 import * as v from 'valibot';
@@ -103,7 +103,7 @@ const ROW_FIELDS = v.object({
 
 /**
  * «📋 Задачи ждут тебя» — утренняя сводка сервисного модуля `tasks`: исполнителю
- * одно сообщение о задачах, о которых пора напомнить (`task.task.remindersDue`,
+ * одно сообщение о задачах, о которых пора напомнить (`task.task-mark.remindersDue`,
  * задание `remindTasks`). Строку задачи приносит вклад владельца в место «вид
  * задачи» на уведомлении (`notice`, без него — «что случилось»), «ждёт N дн.» —
  * по `since` вклада; вклада или задачи нет — строки нет, не осталось ни одной —
@@ -119,7 +119,7 @@ export const TasksReminderNotificationDef = NotificationDef.define({
   label: '📋 Задачи ждут тебя',
   description:
     'Утренняя сводка исполнителю: строка на задачу, о которой пора напомнить, сколько она ждёт, сколько ещё открытых задач в «На мне» и ссылка «📋 На мне». Задача одна — одна строка и ссылка на эту задачу.',
-  event: TaskEvents.remindersDue,
+  event: TaskMarkEvents.remindersDue,
   recipients: { from: 'payload', fields: ['executorId'] },
   reads: [],
   data: v.object({

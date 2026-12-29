@@ -1,41 +1,43 @@
+import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import { TaskModuleDef } from '@o-scl/domain/task';
 import type { Identified } from 'dmg-core';
 import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
-import { RemindTasksJob } from './task/job/remind-tasks.job';
-import type { TaskRepo } from './task/task.repo';
-import { CloseTasksUc } from './task/uc/close-tasks.uc';
-import { ListMyTasksUc } from './task/uc/list-my-tasks.uc';
-import { OpenTasksUc } from './task/uc/open-tasks.uc';
-import { SyncTasksUc } from './task/uc/sync-tasks.uc';
+import { TellExpiredTaskEr } from './task-mark/er/tell-expired-task.er';
+import { TellNewTaskEr } from './task-mark/er/tell-new-task.er';
+import { RemindTasksJob } from './task-mark/job/remind-tasks.job';
+import type { TaskMarkRepo } from './task-mark/task-mark.repo';
+import { ListMyTasksUc } from './task-mark/uc/list-my-tasks.uc';
 // gen:defs:imports
 
-/**
- * Резолвер модуля: зависимости фреймворка (`ModuleDeps`), репозиторий задач
- * и виды задач со своей цепочкой касаний. Фасадов нет: модуль задач ни от кого
- * не зависит.
- */
+/** Резолвер модуля: задачи — в polis (фасад `projects`), своё — отметки. */
 export type TaskDeps = ModuleDeps & {
-  readonly tasks: TaskRepo;
+  readonly marks: TaskMarkRepo;
+  /**
+   * Виды «На мне». У приложения одно имя на все дела, и polis вместе с ними
+   * отдаёт уроки; что не в списке, модуль пропускает. Собирает сборка из
+   * констант владельцев (D-OS-19): новый вид без неё не виден.
+   */
+  readonly kinds: readonly string[];
   /**
    * Виды задач, которые напоминают о себе сами (своя цепочка касаний у
-   * владельца): в утреннюю сводку не входят. Модуль задач о видах не знает
-   * (D-OS-19) — список собирает сборка из констант владельцев; новый вид по
+   * владельца): в утреннюю сводку не входят. Тоже от сборки; новый вид по
    * умолчанию в сводке.
    */
   readonly selfTouchedKinds: readonly string[];
+  /** Очередь `tasks`: приём вести, сводка и сверка идут по одному. */
+  readonly taskTurns: TaskTurns;
   // gen:deps
 };
 
 /** Карта «Def → класс» модуля task (API-05). */
 export const taskMap = {
   useCases: {
-    openTasks: OpenTasksUc,
-    closeTasks: CloseTasksUc,
     listMyTasks: ListMyTasksUc,
-    syncTasks: SyncTasksUc,
     // gen:defs:useCases
   },
   reactions: {
+    tellNewTask: TellNewTaskEr,
+    tellExpiredTask: TellExpiredTaskEr,
     // gen:defs:reactions
   },
   jobs: {

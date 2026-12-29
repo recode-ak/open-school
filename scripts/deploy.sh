@@ -64,6 +64,12 @@ halves_lie() { [ -e "${STREAM_HALVES[0]}" ] || [ -e "${STREAM_HALVES[1]}" ]; }
 # половину отложил бы, и гейт промолчал. Уборка — D-DEBT-71.
 study_lies() { grep -qsE '"(goals|lesson)"[[:space:]]*:' "${STREAM_HALVES[1]}"; }
 
+# Задачи школы перенесены в polis, а тег ведёт их своим файлом, который стоит на
+# дне переноса: у задач стало бы два источника — людям и ментору показали бы
+# решённые, а новые остались бы открытыми в polis, — и о тех, о которых уже
+# напоминали, тег напомнил бы снова. Уборка — D-DEBT-73.
+tasks_moved() { [ -e data/task/moved-to-polis.json ]; }
+
 main() {
   local version="${1:-}" flag="" dry_run=false arg
   if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -169,6 +175,13 @@ main() {
     exit 1
   fi
 
+  # ── Гейт: версия со своим файлом задач — только после tasks-move.ts back ──
+  if tasks_moved && ! git grep -q 'moved-to-polis' "refs/tags/${tag}" -- runners; then
+    echo "❌ Задачи школы — в polis, а ${tag} ведёт их своим файлом: показал бы решённые и напомнил бы о них снова."
+    echo "   Сначала tasks-move.ts back, затем эта же команда — docs/guides/ops/tasks-move.md, «Назад»."
+    exit 1
+  fi
+
   local reason="before-deploy"
   if [ -n "$flag" ]; then
     reason="before-rollback"
@@ -246,6 +259,9 @@ main() {
       echo "     (на v0.37.0 и старше — нельзя: docs/guides/testing/release-check.md, «Откат прежних выпусков»)"
     elif halves_lie; then
       echo "     (на v0.35.0 и старше — только по docs/guides/ops/data.md, «Назад»)"
+    fi
+    if tasks_moved; then
+      echo "     (на v0.38.0 — только по docs/guides/ops/tasks-move.md, «Назад»)"
     fi
   else
     echo "   — откатить ещё дальше: bash <(git show ${latest}:scripts/deploy.sh) <версия> --rollback"

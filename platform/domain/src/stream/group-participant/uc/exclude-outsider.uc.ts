@@ -1,3 +1,4 @@
+import { CloseAppTaskUcDef } from '@o-scl/domain/projects/contract';
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { GroupParticipantArDef } from '../group-participant.ar';
@@ -33,5 +34,6 @@ export const ExcludeOutsiderUcDef = UseCaseDef.define({
     GroupParticipantErrors.NOT_OUTSIDER,
     GroupParticipantErrors.HAS_BASIS,
   ],
+  calls: [CloseAppTaskUcDef],
   emits: [GroupParticipantEvents.outsiderExcluded],
 });

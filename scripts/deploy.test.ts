@@ -78,10 +78,20 @@ class ProdRepo extends TempGitRepo {
   }
 
   layStream(name: string, text: string): void {
+    this.lay(`streams/${name}`, text);
+  }
+
+  /** Отметка: задачи школы перенесены в polis */
+  layMoved(): void {
+    this.lay('task/moved-to-polis.json', '{}');
+  }
+
+  /** Живые данные: в git их нет */
+  private lay(name: string, text: string): void {
     writeFileSync(join(this.work, '.git/info/exclude'), 'data/\n');
-    const streams = join(this.work, 'data/streams');
-    mkdirSync(streams, { recursive: true });
-    writeFileSync(join(streams, name), text);
+    const path = join(this.work, 'data', name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
   }
 
   /** Тег, чей код читает потоки из этих файлов */
@@ -559,6 +569,45 @@ describe('scripts/deploy.sh', () => {
       const { code, out } = repo.deploy('0.4.0');
       expect(code).toBe(0);
       expect(out).toContain('docs/guides/testing/release-check.md');
+    });
+  });
+
+  describe('задачи перенесены: стоит отметка о переносе', () => {
+    // v0.3.0 и v0.4.0 об отметке знают, v0.2.1 и старше — нет; стоит v0.4.0.
+    beforeEach(() => {
+      repo.git('checkout', '-q', 'main');
+      repo.releaseReading('v0.2.1', ['task/tasks.json']);
+      repo.releaseReading('v0.3.0', ['task/moved-to-polis.json']);
+      repo.releaseReading('v0.4.0', ['task/moved-to-polis.json']);
+      repo.git('checkout', '-q', 'v0.4.0');
+    });
+
+    test('откат на версию со своим файлом задач — отказ и порядок, бот не тронут', () => {
+      repo.layMoved();
+      for (const args of [[], ['--dry-run']]) {
+        const call = ['0.2.1', '--rollback', ...args];
+        expectRefusal(call, 'Задачи школы — в polis');
+        expectRefusal(call, 'docs/guides/ops/tasks-move.md, «Назад»');
+      }
+    });
+
+    test('отметка снята откатом — на прежнюю версию пускает', () => {
+      expect(repo.deploy('0.2.1', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.2.1');
+    });
+
+    test('между версиями, которые её знают, откат прежний', () => {
+      repo.layMoved();
+      expect(repo.deploy('0.3.0', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.3.0');
+    });
+
+    test('совет в конце выкатки: назад — по документу', () => {
+      expect(repo.deploy('0.4.0').out).not.toContain('tasks-move.md');
+      repo.layMoved();
+      const { code, out } = repo.deploy('0.4.0');
+      expect(code).toBe(0);
+      expect(out).toContain('docs/guides/ops/tasks-move.md, «Назад»');
     });
   });
 

@@ -1,8 +1,7 @@
 import { MemberModuleDef } from '@o-scl/domain/member/contract';
-import { TaskModuleDef } from '@o-scl/domain/task/contract';
+import { PolisModuleDef } from '@o-scl/domain/polis/contract';
+import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { ModuleDef } from 'dmg-core';
-import { CloseQuestionnaireTaskErDef } from './questionnaire/er/close-questionnaire-task.er';
-import { OpenQuestionnaireTaskErDef } from './questionnaire/er/open-questionnaire-task.er';
 import { RemindIdleQuestionnairesJobDef } from './questionnaire/job/remind-idle-questionnaires.job';
 import { SyncQuestionnaireTasksJobDef } from './questionnaire/job/sync-questionnaire-tasks.job';
 import { QuestionnaireArDef } from './questionnaire/questionnaire.ar';
@@ -21,14 +20,14 @@ import { StartByInviteUcDef } from './questionnaire/uc/start-by-invite.uc';
 import { StartQuestionnaireUcDef } from './questionnaire/uc/start-questionnaire.uc';
 
 /**
- * Паспорт модуля анкет: агрегат, 13 UC, напоминания о незавершённых анкетах, две реакции
- * и сверка задачи «Завершить анкету» в модуле задач (владелец вида, D-OS-19).
+ * Паспорт модуля анкет: агрегат, 13 UC, напоминания о незавершённых анкетах и
+ * сверка дела «Завершить анкету» с polis (владелец вида, D-OS-19).
  */
 export const QuestionnaireModuleDef = ModuleDef.define({
   name: 'questionnaire',
   label: 'Анкеты',
   description: 'Анкеты респондентов: запуск, заполнение, завершение.',
-  dependsOn: [MemberModuleDef, TaskModuleDef],
+  dependsOn: [MemberModuleDef, ProjectsModuleDef, PolisModuleDef],
   aggregates: [QuestionnaireArDef],
   useCases: [
     StartQuestionnaireUcDef,
@@ -45,6 +44,6 @@ export const QuestionnaireModuleDef = ModuleDef.define({
     SkipClarificationUcDef,
     KeepAnswerUcDef,
   ],
-  reactions: [OpenQuestionnaireTaskErDef, CloseQuestionnaireTaskErDef],
+  reactions: [],
   jobs: [RemindIdleQuestionnairesJobDef, SyncQuestionnaireTasksJobDef],
 });

@@ -6,11 +6,12 @@
 
 Одна открытая задача вызывающего на страницу, давние первыми: число задач, фактическая страница (за краем — последняя) и задача страницы. Истёкшие (срок задачи наступил) не отдаются и не считаются.
 
-Код: `platform/domain/src/task/task/uc/list-my-tasks.uc.ts`, `backend/task/src/task/uc/list-my-tasks.uc.ts`
+Код: `platform/domain/src/task/task-mark/uc/list-my-tasks.uc.ts`, `backend/task/src/task-mark/uc/list-my-tasks.uc.ts`
 
 ## Связи
 
-- → Работает с агрегатом: [Задача](task.md)
+- → Вызывает UC: [Задачи человека](../projects/listPersonTasks.md) (внешний модуль)
+- → Работает с агрегатом: [Отметка о задаче](task-mark.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
 - ← Читает UC: [Главное меню](../../openSchoolUi/home/homeMenu.md), [📋 На мне](../../openSchoolUi/tasks/myTasks.md)
 

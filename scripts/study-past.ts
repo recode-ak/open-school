@@ -30,10 +30,10 @@ import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { ReportsModuleDef } from '@o-scl/domain/reports/contract';
 import { ScriptApp } from './_app';
 import { warnOnlyLogger } from './_course-client';
+import { PlanFile } from './plan-file';
+import { PolisLink } from './polis-link';
 import { StudyPastCallLine } from './study-past/args';
 import { LiveSchool } from './study-past/live-school';
-import { StudyPastPlanFile } from './study-past/plan-file';
-import { PolisLink } from './study-past/polis-link';
 import { PolisMarks } from './study-past/polis-marks';
 import { PolisStudy } from './study-past/polis-study';
 import { StudyPastReport } from './study-past/report';
@@ -57,7 +57,7 @@ const PROGRESS_EVERY = 50;
 
 /** Разговор с оператором: отчёт, вопрос, запись, проверка. */
 export class StudyPastRun {
-  private readonly file: StudyPastPlanFile;
+  private readonly file: PlanFile<StudyPastFile>;
 
   private constructor(
     private readonly args: StudyPastArgs,
@@ -66,7 +66,7 @@ export class StudyPastRun {
     private readonly call: CallGoals,
     private readonly marks: ReportingMarks,
   ) {
-    this.file = new StudyPastPlanFile(args.file);
+    this.file = new PlanFile(args.file);
   }
 
   /** Запуск из терминала; ответ — код выхода. */
@@ -112,9 +112,12 @@ export class StudyPastRun {
         });
         return new LiveSchool(app, dbDir, schoolPolisId, now);
       },
-      goals: (polisUrl) => new PolisLink(polisUrl, ProjectsModuleDef).call,
+      goals: (polisUrl) =>
+        new PolisLink(polisUrl, ProjectsModuleDef, 'study-past').call,
       marks: (polisUrl) =>
-        new PolisMarks(new PolisLink(polisUrl, ReportsModuleDef).call),
+        new PolisMarks(
+          new PolisLink(polisUrl, ReportsModuleDef, 'study-past').call,
+        ),
       wait: (ms) => Bun.sleep(ms),
       now,
     };

@@ -453,3 +453,38 @@ describe('StreamPolisSteps: учёба', () => {
     },
   );
 });
+
+describe('StreamPolisSteps: дела людей', () => {
+  const REFUSED = refusal(ProjectErrors.MANAGER_NOT_MEMBER);
+  const task = (key: string): StreamPolisStep => ({
+    name: 'closeAppTask',
+    input: { kind: 'stream.outcomeDue', key, outcome: 'done' },
+    task: true,
+  });
+  const run = (polis: PolisStub, ...list: StreamPolisStep[]) => {
+    const facades = new ModuleFacades([polis.projects]);
+    const caller = new SystemCaller(REF);
+    return new StreamPolisSteps((def, input) =>
+      facades.call(def, input, caller, TRACE),
+    ).perform(list, caller, { decisive: 'closeAppTask' });
+  };
+
+  it('polis отказал — пропущено одно это дело, а не все', async () => {
+    const polis = new PolisStub().refuseOnce('closeAppTask', REFUSED);
+
+    expect(await run(polis, task('1'), task('2'))).toEqual({
+      kind: 'done',
+      skipped: [{ steps: [task('1')], error: REFUSED }],
+    });
+    expect(polis.written()).toHaveLength(2);
+  });
+
+  it('решающим не бывает: до него отказ — отказ действия, после — нет', async () => {
+    const polis = new PolisStub().refuse('closeAppTask', REFUSED);
+
+    expect(await run(polis, task('1'), steps.closeAppTask)).toMatchObject({
+      kind: 'refused',
+      isDecided: false,
+    });
+  });
+});

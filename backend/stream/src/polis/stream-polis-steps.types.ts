@@ -51,11 +51,11 @@ export type StepsMode = {
 };
 
 /**
- * Учёба одного студента, которую polis не принял: шаг, где отказал, и остальные
- * его шаги — без первого они не имеют смысла. `startGoal` — один: ход проекта
- * остальным не нужен.
+ * Что polis не принял после решающего: учёба одного студента — шаг, где
+ * отказал, и остальные его шаги, без первого они не имеют смысла, — или одно
+ * дело. `startGoal` — один: ход проекта остальным не нужен.
  */
-export type SkippedStudy = {
+export type SkippedSteps = {
   readonly steps: readonly StreamPolisStep[];
   readonly error: DomainError;
 };
@@ -66,7 +66,7 @@ export type SkippedStudy = {
  * — решающий шаг уже записан: действие состоялось, не дослано остальное.
  */
 export type StepsOutcome =
-  | { readonly kind: 'done'; readonly skipped?: readonly SkippedStudy[] }
+  | { readonly kind: 'done'; readonly skipped?: readonly SkippedSteps[] }
   | {
       readonly kind: 'refused' | 'silent';
       readonly step: StreamPolisStep['name'];

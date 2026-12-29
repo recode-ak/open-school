@@ -1,18 +1,26 @@
 import {
+  AppTaskDiff,
+  CloseAppTaskUcDef,
+  OpenAppTaskUcDef,
+} from '@o-scl/domain/projects/contract';
+import {
   AcceptGroupJoinUcDef,
   GroupAdmissionDcs,
   GroupParticipantAr,
+  GroupParticipantTasks,
   type GroupPersonFacts,
   type StreamModuleDef,
   type StudentAr,
 } from '@o-scl/domain/stream';
-import { type Identified, ok, type Result } from 'dmg-core';
+import { type Caller, type Identified, ok, type Result } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
 import type { StreamDeps } from '../../stream.module';
+import { FactTasks } from '../fact-tasks';
 import { GroupFactsCollector } from '../group-facts.collector';
 import { GroupParticipantId } from '../group-participant-id';
 
@@ -43,6 +51,12 @@ export class AcceptGroupJoinUc extends UseCaseFromDef<
     super(AcceptGroupJoinUcDef, deps, module);
   }
 
+  override handle(input: unknown, caller: Caller<Identified>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ userId }: Input) {
     const collector = new GroupFactsCollector(this.resolve);
     const [participant, records] = await Promise.all([
@@ -61,10 +75,20 @@ export class AcceptGroupJoinUc extends UseCaseFromDef<
     });
   }
 
-  protected async execute(_: Input, { person }: Loaded, uow: UnitOfWork) {
+  protected async execute(
+    _: Input,
+    { person }: Loaded,
+    uow: UnitOfWork,
+    caller: Caller<Identified>,
+    trace: Trace,
+  ) {
     const at = this.now();
     const participant = this.participantOf(person, at);
     if (!participant.ok) return participant;
+    const { school, polis } = this.resolve;
+    const rule = new GroupParticipantTasks(polis.id, school.organizerIds());
+    const candidate = { ...person, participant: participant.value };
+    const before = rule.waiting(candidate);
     const joined = new GroupAdmissionDcs(
       participant.value,
       person.records,
@@ -72,6 +96,12 @@ export class AcceptGroupJoinUc extends UseCaseFromDef<
     ).noteJoined(at);
     if (!joined.ok) return joined;
     if (joined.value === 'unchanged') return ok({});
+    const diff = new AppTaskDiff(before, rule.waiting(candidate));
+    await new FactTasks({
+      open: (task) => this.call(OpenAppTaskUcDef, task, caller, trace),
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    }).follow(diff);
     uow.register(participant.value, this.resolve.participants);
     return ok({});
   }

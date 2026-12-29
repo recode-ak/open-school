@@ -30,12 +30,16 @@ import { InactivitySweepJob } from './inactivity-sweep.job';
 // запросом), публикует события по одному на запись (UoW) и не повторяет их.
 // Ждущему итога (`platform/domain/docs/stream.md` §4) отметок нет.
 
+const HOUR = 60 * 60 * 1000;
 const OTHER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 let env: ReturnType<typeof makeEnv>;
 
-/** Прогон Job в момент `T0 + days`; события шины — в `env.ctx.published`. */
-async function sweepAt(days: number) {
-  env.ctx.setNow(T0 + days * DAY);
+/** Девять утра школы через `days` полных дней после `T0`: на этот миг решает обход. */
+const at = (days: number) => T0 + days * DAY + 18 * HOUR;
+
+/** Прогон Job в девять утра, `hours` спустя — тот же день; события шины — в `env.ctx.published`. */
+async function sweepAt(days: number, hours = 0) {
+  env.ctx.setNow(at(days) + hours * HOUR);
   const job = new InactivitySweepJob(env.deps, StreamModuleDef);
   return expectOk(await job.handle(Trace.forJob(InactivitySweepJobDef)));
 }
@@ -70,7 +74,7 @@ describe('InactivitySweepJob — только записи «учится» в �
       ],
     ]);
     expect(stored().notices).toEqual([
-      { kind: 'inactivity_warn_student', sentAt: T0 + 5 * DAY },
+      { kind: 'inactivity_warn_student', sentAt: at(5) },
     ]);
   });
 
@@ -83,6 +87,27 @@ describe('InactivitySweepJob — только записи «учится» в �
     await sweepAt(5);
 
     expect(env.ctx.published).toEqual([]);
+  });
+
+  it('polis молчал в девять, прогон в 11 — решение на миг девяти; в 21:00 — поздно', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(studentState('active'));
+
+    expect(await sweepAt(5, 12)).toEqual({ processed: 0, failed: 0 });
+    await sweepAt(5, 2);
+
+    expect(stored().notices).toEqual([
+      { kind: 'inactivity_warn_student', sentAt: at(5) },
+    ]);
+  });
+
+  it('человек вернулся уже после девяти — в этот день его не трогают', async () => {
+    env.seedStreams(streamOf('active'));
+    env.seedStudents(studentState('active', { activeSince: at(5) + HOUR }));
+
+    await sweepAt(5, 2);
+
+    expect(env.students.saved).toEqual([]);
   });
 
   it.each([
@@ -299,10 +324,10 @@ describe('InactivitySweepJob — две живые записи одного ч�
       ],
     ]);
     expect(stored(STUDENT).notices).toEqual([
-      { kind: 'inactivity_warn_student', sentAt: T0 + 3 * DAY },
+      { kind: 'inactivity_warn_student', sentAt: at(3) },
     ]);
     expect(stored(SECOND).notices).toEqual([
-      { kind: 'inactivity_warn_student', sentAt: T0 + 4 * DAY },
+      { kind: 'inactivity_warn_student', sentAt: at(4) },
     ]);
   });
 });
@@ -341,7 +366,7 @@ describe('InactivitySweepJob — срок без занятий', () => {
         { studentId: STUDENT, userId: USER, streamId: STREAM, days: 12 },
       ],
     ]);
-    expect(stored().lapseWarnings).toEqual({ studentAt: T0 + 12 * DAY });
+    expect(stored().lapseWarnings).toEqual({ studentAt: at(12) });
     expect(stored(OTHER).lapseWarnings).toBeUndefined();
   });
 
@@ -409,7 +434,7 @@ describe('InactivitySweepJob — срок без занятий', () => {
     const report = await sweepAt(30);
 
     expect(report).toEqual({ processed: 1, failed: 1 });
-    expect(stored(OTHER).lapseWarnings).toEqual({ studentAt: T0 + 30 * DAY });
+    expect(stored(OTHER).lapseWarnings).toEqual({ studentAt: at(30) });
   });
 });
 

@@ -4,12 +4,13 @@
 
 Вид: UC (`useCase`) · id: `open-school/questionnaire/skipClarification` · открыт человеку
 
-Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed. Чужую анкету трогать нельзя, модератору тоже.
+Снимает шаг уточнения без текста и переходит к следующему вопросу; на последнем завершает анкету событием completed, если polis закрыл дело. Чужую анкету трогать нельзя, модератору тоже.
 
 Код: `platform/domain/src/questionnaire/questionnaire/uc/skip-clarification.uc.ts`, `backend/questionnaire/src/questionnaire/uc/skip-clarification.uc.ts`
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль)
 - → Публикует: [Анкета завершена](events.md#questionnaire/completed)
 - → Отказывает ошибкой: [Уточнение не ожидается](errors.md#questionnaire/QUESTIONNAIRE_CLARIFICATION_NOT_PENDING), [Анкета не найдена](errors.md#questionnaire/QUESTIONNAIRE_NOT_FOUND), [Анкета уже завершена](errors.md#questionnaire/QUESTIONNAIRE_NOT_IN_PROGRESS), [Вопрос не текущий](errors.md#questionnaire/QUESTIONNAIRE_QUESTION_NOT_CURRENT)
 - → Работает с агрегатом: [Анкета](questionnaire.md)

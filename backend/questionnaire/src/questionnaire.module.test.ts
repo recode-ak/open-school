@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'bun:test';
+import { AppTasksFake, TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import {
-  QUESTIONNAIRE_TASK_KINDS,
-  QuestionnaireEvents,
   RemindIdleQuestionnairesJobDef,
   StartQuestionnaireUcDef,
 } from '@o-scl/domain/questionnaire/contract';
-import { OpenTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
-import { ok } from 'dmg-core';
 import { ModuleFacades, Trace } from 'dmg-core/app';
 import {
-  AwaitingBus,
   expectOk,
-  StubFacade,
-  TEST_NOW,
   testAppContext,
   testTrace,
   useTempDir,
@@ -22,8 +16,8 @@ import {
   HOUR,
   OWNER_INFO,
   pool,
-  QUESTIONNAIRE,
   RESPONDENT,
+  SCHOOL_POLIS,
   state,
   systemFor,
   T0,
@@ -31,26 +25,24 @@ import {
 import { createQuestionnaireModule } from './questionnaire.module';
 
 // Smoke модуля (D-127): модуль собран на настоящем json-репозитории во
-// временном каталоге и пишет на диск — одна команда через `dispatch`, одна
-// доставка события через `subscribe` (реакции задачи «Завершить анкету» —
-// модуль задач за стабом фасада), один `runJob`. Сценарии UC и ER — в их
-// тестах, связь с настоящим модулем задач — в тесте сборки.
+// временном каталоге и пишет на диск — одна команда через `dispatch` (дело
+// уходит в polis через фасад), один `runJob`. Сценарии UC и Job — в их тестах,
+// связь с настоящим polis — в тесте сборки.
 
 const dir = useTempDir('questionnaire-module-');
 const file = () => dir().file('questionnaires.json');
 
 function makeModule() {
   const ctx = testAppContext({ at: T0 });
-  const bus = new AwaitingBus();
-  const tasks = new StubFacade(TaskModuleDef).answer(OpenTasksUcDef, () =>
-    ok({}),
-  );
+  const polis = new AppTasksFake();
   const module = createQuestionnaireModule({
-    app: { ...ctx.app, bus },
-    facades: new ModuleFacades([tasks]),
+    app: ctx.app,
+    facades: new ModuleFacades([polis.facade]),
     questionnaires: new QuestionnaireJsonRepo(file()),
+    taskTurns: new TaskTurnsFake(),
+    schoolPolisId: SCHOOL_POLIS,
   });
-  return { module, ctx, bus, tasks };
+  return { module, ctx, polis };
 }
 
 /** Анкеты респондента с диска — новым экземпляром репозитория, а не тем, что у модуля. */
@@ -58,8 +50,8 @@ const fromDisk = () =>
   new QuestionnaireJsonRepo(file()).findByRespondent(RESPONDENT);
 
 describe('createQuestionnaireModule', () => {
-  it('dispatch: startQuestionnaire пишет анкету на диск', async () => {
-    const { module } = makeModule();
+  it('dispatch: startQuestionnaire пишет анкету на диск, дело — в polis', async () => {
+    const { module, polis } = makeModule();
 
     const started = expectOk(
       await module.dispatch(
@@ -77,36 +69,8 @@ describe('createQuestionnaireModule', () => {
       uuid: started.questionnaireId,
       status: 'in_progress',
     });
-  });
-
-  it('subscribe: questionnaire.started на шине — фасад задач получил openTasks', async () => {
-    const { module, bus, tasks } = makeModule();
-    const off = module.subscribe();
-
-    bus.publish({
-      ...QuestionnaireEvents.started.make({
-        questionnaireId: QUESTIONNAIRE,
-        respondentId: RESPONDENT,
-        kind: 'standard',
-        ownerInfo: OWNER_INFO,
-      }),
-      eventId: crypto.randomUUID(),
-      occurredAt: TEST_NOW,
-      aggregateId: QUESTIONNAIRE,
-      cause: { kind: 'request', requestId: 'r-1' },
-      correlationId: 'c-1',
-    });
-    await bus.delivered();
-    off();
-
-    expect(tasks.received.map(({ def, input }) => [def.name, input])).toEqual([
-      [
-        'openTasks',
-        expect.objectContaining({
-          kind: QUESTIONNAIRE_TASK_KINDS.complete,
-          key: QUESTIONNAIRE,
-        }),
-      ],
+    expect(polis.opened()).toEqual([
+      expect.objectContaining({ key: started.questionnaireId }),
     ]);
   });
 

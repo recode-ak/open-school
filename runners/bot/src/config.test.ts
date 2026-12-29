@@ -135,6 +135,7 @@ describe('loadConfig', () => {
     process.env.NODE_ENV = 'production';
     process.env.USERS_URL = 'http://127.0.0.1:9';
     process.env.POLIS_URL = 'http://127.0.0.1:9';
+    process.env.FEED_URL = 'http://127.0.0.1:9';
 
     const config = loadConfig(process.env);
     expect(config.mode).toBe('production');
@@ -171,6 +172,7 @@ describe('loadConfig', () => {
 describe.each([
   { name: 'USERS_URL', field: 'usersUrl' },
   { name: 'POLIS_URL', field: 'polisUrl' },
+  { name: 'FEED_URL', field: 'feedUrl' },
 ] as const)('loadConfig: $name', ({ name, field }) => {
   const URL = 'http://127.0.0.1:4100';
   const base = {
@@ -185,6 +187,7 @@ describe.each([
     NODE_ENV: 'production',
     USERS_URL: 'http://127.0.0.1:9',
     POLIS_URL: 'http://127.0.0.1:9',
+    FEED_URL: 'http://127.0.0.1:9',
   };
 
   test.each([undefined, ''])(
@@ -298,6 +301,7 @@ describe('списки школы из окружения (ручная пров
       NODE_ENV: 'production',
       USERS_URL: 'http://127.0.0.1:9',
       POLIS_URL: 'http://127.0.0.1:9',
+      FEED_URL: 'http://127.0.0.1:9',
       SCHOOL_MENTOR_IDS: MENTOR,
       SCHOOL_ORGANIZER_IDS: ORGANIZER,
     });
@@ -330,6 +334,7 @@ describe('dev-аккаунт (DEV_TELEGRAM_ID)', () => {
       NODE_ENV: 'production',
       USERS_URL: 'http://127.0.0.1:9',
       POLIS_URL: 'http://127.0.0.1:9',
+      FEED_URL: 'http://127.0.0.1:9',
     });
     expect(devTelegramIdOf(config)).toBeUndefined();
   });

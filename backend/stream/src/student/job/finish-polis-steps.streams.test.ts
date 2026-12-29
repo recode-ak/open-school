@@ -96,7 +96,7 @@ describe('разбор потока', () => {
     [
       'activate',
       { status: 'active', launchedAt: T0, launchedBy: MENTOR_ID },
-      ['closeEnrollment'],
+      ['closeEnrollment', 'closeAppTask'],
       'launched',
     ],
     [
@@ -523,6 +523,7 @@ describe('потоки и студенты в одном прогоне', () => 
     expect(await run()).toEqual({ processed: 2, failed: 0 });
     expect(env.polis.written()).toEqual([
       'closeEnrollment',
+      'closeAppTask',
       'leaveParticipation',
     ]);
   });

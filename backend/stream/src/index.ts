@@ -2,6 +2,8 @@
 
 // Кто: контрольное чтение каталога данных (`DataDirAudit` в сборке). Зачем: записи половин — не агрегаты, их схем в `StreamModuleDef` нет.
 export { StreamRecordState, StudentRecordState } from '@o-scl/domain/stream';
+// Кто: сборка (`@o-scl/assembly`). Зачем: id окна отзывов — тем же выводом из ключа, что у записей потоков.
+export { DeterministicId } from './deterministic-id';
 // Кто: сборка (`@o-scl/assembly`). Зачем: примеры потоков и участия в мире без сервиса polis.
 export { ExampleStreamJsonRepo } from './examples/example-stream.json-repo';
 export { ExampleStudentJsonRepo } from './examples/example-student.json-repo';

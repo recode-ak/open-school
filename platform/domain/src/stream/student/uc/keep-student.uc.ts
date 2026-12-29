@@ -1,5 +1,6 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import { APP_TASK_CALLS } from '../../app-task-calls.const';
 import { StreamErrors } from '../../stream/stream.errors';
 import { KeepTermVo } from '../../study-term';
 import { StudentArDef } from '../student.ar';
@@ -46,4 +47,5 @@ export const KeepStudentUcDef = UseCaseDef.define({
     StudentErrors.ALREADY_KEPT,
   ],
   emits: [StudentEvents.mentorKept],
+  calls: [...APP_TASK_CALLS],
 });

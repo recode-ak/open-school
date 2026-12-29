@@ -6,9 +6,11 @@ import type { OpenPolisSource } from 'open-polis/connect';
 import type { UsersSource } from 'open-users/connect';
 import {
   DATA_FILES,
+  OLD_TASKS_FILE,
   REQUIRED_FILES,
   STREAM_RECORDS_FILE,
   STUDENT_RECORDS_FILE,
+  TASKS_MOVED_FILE,
   WORLD_FILE,
 } from '../data-layout';
 import { type AuditIssue, DataDirAudit } from './data-dir-audit';
@@ -30,6 +32,9 @@ const USERS_MOVE_GUIDE = 'docs/guides/ops/users-move.md';
 const STREAMS_SWITCH_GUIDE =
   'docs/guides/ops/data.md, «Выкатка: потоки в polis»';
 
+/** Порядок переноса задач: прежний файл новая версия не читает. */
+const TASKS_MOVE_GUIDE = 'docs/guides/ops/tasks-move.md';
+
 /**
  * Готов ли каталог данных `DB_DIR` к работе: вход, который пишет в данные или
  * пишет по ним людям, зовёт `ensureReady` до первого обращения к каталогу.
@@ -37,7 +42,7 @@ const STREAMS_SWITCH_GUIDE =
  * заново с новыми uuid; без файла участников он молчал бы всем. Источник людей
  * (`people`) — тот же, что уходит в сборку: люди в сервисе — их файл не нужен. Что негодно,
  * решает `DataDirAudit`, здесь — его первая находка словами отказа; своё — тестовый
- * мир в production, незаконченный переезд людей и переход потоков. Только читает.
+ * мир в production, незаконченный переезд людей, переход потоков и перенос задач. Только читает.
  */
 export class DataDirGuard {
   private readonly audit: DataDirAudit;
@@ -55,7 +60,9 @@ export class DataDirGuard {
   /** Данные не готовы — исключение с причиной и путём к файлу, без данных людей. */
   async ensureReady(): Promise<void> {
     const unmoved =
-      (await this.unmovedProblem()) ?? (await this.unswitchedProblem());
+      (await this.unmovedProblem()) ??
+      (await this.unswitchedProblem()) ??
+      (await this.tasksProblem());
     if (unmoved !== undefined) {
       throw new Error(`Каталог данных не готов: ${unmoved}`);
     }
@@ -100,16 +107,39 @@ export class DataDirGuard {
     const missing = halves
       .map((it) => resolve(this.dbDir, it))
       .filter((it) => !existsSync(it));
-    const path = resolve(this.dbDir, DATA_FILES.stream);
-    if (missing.length === 0 || !existsSync(path)) return undefined;
+    if (missing.length === 0) return undefined;
+    const what = await this.lying(DATA_FILES.stream, 'потоков');
+    if (what === undefined) return undefined;
+    return `переход потоков не закончен: задан POLIS_URL, ${what}, а нет ${missing.join(' и ')}. Порядок — ${STREAMS_SWITCH_GUIDE}`;
+  }
+
+  /**
+   * Прежние задачи лежат, а отметки о переносе нет: первая же сверка открыла бы
+   * их в polis громко, и каждому снова пришла бы «Новая задача». Только в
+   * production: сам перенос работает приложением в режиме разработки.
+   * Временно, до конца отката — D-DEBT-73.
+   */
+  private async tasksProblem(): Promise<string | undefined> {
+    if (this.mode !== 'production') return undefined;
+    const moved = resolve(this.dbDir, TASKS_MOVED_FILE);
+    if (existsSync(moved)) return undefined;
+    const what = await this.lying(OLD_TASKS_FILE, 'задач');
+    if (what === undefined) return undefined;
+    return `перенос задач не закончен: ${what}, а нет ${moved}. Порядок — ${TASKS_MOVE_GUIDE}`;
+  }
+
+  /** Записи прежнего файла словами; файла нет или он пуст — `undefined`. */
+  private async lying(
+    file: string,
+    whose: string,
+  ): Promise<string | undefined> {
+    const path = resolve(this.dbDir, file);
+    if (!existsSync(path)) return undefined;
     const rows = await readFile(path, 'utf8')
       .then((text): unknown => JSON.parse(text))
       .catch(() => undefined);
-    if (Array.isArray(rows) && rows.length === 0) return undefined;
-    const what = Array.isArray(rows)
-      ? `в ${path} потоков — ${rows.length}`
-      : `${path} не читается`;
-    return `переход потоков не закончен: задан POLIS_URL, ${what}, а нет ${missing.join(' и ')}. Порядок — ${STREAMS_SWITCH_GUIDE}`;
+    if (!Array.isArray(rows)) return `${path} не читается`;
+    return rows.length > 0 ? `в ${path} ${whose} — ${rows.length}` : undefined;
   }
 
   private textOf(issue: AuditIssue, issues: readonly AuditIssue[]): string {

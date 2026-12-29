@@ -1,6 +1,8 @@
 import {
   AppTaskList,
   type AppTaskRow,
+  ListAppTasksUcDef,
+  SCHOOL_APP,
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import {
@@ -11,14 +13,15 @@ import {
 } from '@o-scl/domain/stream';
 import { ok } from 'dmg-core';
 import { JobFromDef, type JobReport, type JobRun } from 'dmg-core/app';
+import { BegunActs } from '../../app-tasks/begun-acts';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps } from '../../stream.module';
 
 /**
  * Сверка уроков: открытые уроки учащихся идущих потоков → `syncAppTasks`. Весь
  * прогон — в очереди уроков: polis закроет всё, чего нет в списке, и урок,
- * открытый между сбором и ответом, пропал бы. Начатое действие прогон
- * пропускает — записан ли его урок, ещё неизвестно. В счёте — перемены, а не
+ * открытый между сбором и ответом, пропал бы. Уроки с начатым действием остаются
+ * как лежат — записан ли новый, ещё неизвестно. В счёте — перемены, а не
  * строки: всё сошлось — прогон пустой.
  *
  * @see ./sync-study-lessons.job.test.ts
@@ -36,11 +39,19 @@ export class SyncStudyLessonsJob extends JobFromDef<
   }
 
   private async sync(job: JobRun): Promise<JobReport> {
-    if (await this.hasBegun()) return { processed: 0, failed: 0 };
-    const list = AppTaskList.of(STUDY_LESSON, await this.rows());
+    const begun = await BegunActs.read(this.resolve);
+    const { logger } = this.resolve.app;
+    for (const act of begun.stuck(this.now())) {
+      const text = 'Уроки не сверяются: начатое действие не доведено';
+      logger.warn(this.def.name, text, act);
+    }
+    const rows = AppTaskList.of(STUDY_LESSON, await this.rows());
     let changed = 0;
     let refused = 0;
-    const { failed } = await job.forEach([list], async (it) => {
+    const { failed } = await job.forEach([rows], async (rows) => {
+      const list = await this.keeping(rows, begun, job);
+      if (!list.ok) return list;
+      const it = list.value;
       const synced = await this.call(
         SyncAppTasksUcDef,
         it.input({ quiet: true }),
@@ -52,17 +63,25 @@ export class SyncStudyLessonsJob extends JobFromDef<
       const refusals = it.refusals(synced.value);
       refused = refusals.length;
       for (const text of refusals) {
-        this.resolve.app.logger.error(this.def.name, text);
+        logger.error(this.def.name, text);
       }
       return ok();
     });
     return { processed: changed, failed: failed + refused };
   }
 
-  private async hasBegun(): Promise<boolean> {
-    const { streams, students } = this.resolve;
-    const marks = [...(await streams.marks()), ...(await students.marks())];
-    return marks.some(({ begun }) => begun !== undefined);
+  /** Уроки с начатым действием — как лежат; не начато ничего — и не читаем. */
+  private async keeping(rows: AppTaskList, begun: BegunActs, job: JobRun) {
+    if (begun.isEmpty()) return ok(rows);
+    const input = { app: SCHOOL_APP, kind: STUDY_LESSON };
+    const { caller } = this;
+    const open = await this.call(ListAppTasksUcDef, input, caller, job.trace);
+    if (!open.ok) return open;
+    return ok(
+      rows.keeping(open.value, ({ refs }) =>
+        begun.holds({ kind: STUDY_LESSON, refs }),
+      ),
+    );
   }
 
   private async rows(): Promise<readonly AppTaskRow[]> {

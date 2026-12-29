@@ -21,11 +21,6 @@ export {
   type GroupOutsiderStatus,
   GroupOutsiderStatusVo,
 } from './group-outsiders.types';
-export { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
-export { CloseJoinRequestTasksErDef } from './group-participant/er/close-join-request-tasks.er';
-export { CloseOutsiderTasksErDef } from './group-participant/er/close-outsider-tasks.er';
-export { OpenJoinRequestTasksErDef } from './group-participant/er/open-join-request-tasks.er';
-export { OpenOutsiderTasksErDef } from './group-participant/er/open-outsider-tasks.er';
 export { GroupParticipantErrors } from './group-participant/group-participant.errors';
 export { GroupParticipantEvents } from './group-participant/group-participant.events';
 export type { GroupJoinRequest } from './group-participant/group-participant.state';
@@ -58,15 +53,10 @@ export { GroupSetupEvents } from './group-setup/group-setup.events';
 export type { GroupSetupProblem } from './group-setup/group-setup.types';
 export { CheckStudentGroupJobDef } from './group-setup/job/check-student-group.job';
 export * from './status';
-export { CloseCompletableTaskErDef } from './stream/er/close-completable-task.er';
-export { CloseStartDueTaskErDef } from './stream/er/close-start-due-task.er';
 export { CreateStreamTopicErDef } from './stream/er/create-stream-topic.er';
 export { MarkStreamTopicFinishedErDef } from './stream/er/mark-stream-topic-finished.er';
 export { OpenCompletableTaskErDef } from './stream/er/open-completable-task.er';
-export { SyncStartDueTaskErDef } from './stream/er/sync-start-due-task.er';
 export { AnnounceTopicRemovalsJobDef } from './stream/job/announce-topic-removals.job';
-/** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def задания дня старта (ARC-04: снаружи только через контракт). */
-export { NoticeStreamStartsJobDef } from './stream/job/notice-stream-starts.job';
 export { RemoveStreamTopicsJobDef } from './stream/job/remove-stream-topics.job';
 /** Кто: Job-реализация (`backend/stream`) и её тест. Зачем: реализация по Def сверки задач по потокам (ARC-04: снаружи только через контракт). */
 export { SyncStreamTasksJobDef } from './stream/job/sync-stream-tasks.job';
@@ -87,6 +77,7 @@ export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 export { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 export { EditStreamUcDef } from './stream/uc/edit-stream.uc';
 export { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
+export { GetCompletionHoldsUcDef } from './stream/uc/get-completion-holds.uc';
 export { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 export { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 export {
@@ -142,15 +133,6 @@ export {
   STREAM_WAIT_TASK_KINDS,
   StreamTaskRefs,
 } from './stream-tasks.const';
-export { CloseEnrollmentRequestTaskErDef } from './student/er/close-enrollment-request-task.er';
-export { CloseIdleTasksErDef } from './student/er/close-idle-tasks.er';
-export { CloseOutcomeDueTaskErDef } from './student/er/close-outcome-due-task.er';
-export { CloseReturnRequestTaskErDef } from './student/er/close-return-request-task.er';
-export { OpenEnrollmentRequestTaskErDef } from './student/er/open-enrollment-request-task.er';
-export { OpenOutcomeDueTaskErDef } from './student/er/open-outcome-due-task.er';
-export { OpenReturnRequestTaskErDef } from './student/er/open-return-request-task.er';
-export { OpenStudentIdleTaskErDef } from './student/er/open-student-idle-task.er';
-export { OpenStudyStalledTaskErDef } from './student/er/open-study-stalled-task.er';
 /** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def разбора оборванных действий (ARC-04: снаружи только через контракт). */
 export { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';

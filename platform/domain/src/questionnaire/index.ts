@@ -11,8 +11,4 @@ export * from './questionnaire/questionnaire.types';
 export * from './questionnaire/questionnaire-engine';
 export * from './questionnaire.module';
 export * from './questionnaire-complete-task';
-export type {
-  QuestionnaireCompleteItem,
-  QuestionnaireTaskSource,
-} from './questionnaire-tasks.types';
 export * from './state';

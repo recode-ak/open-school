@@ -11,14 +11,11 @@ import {
   DeclineReturnRequestUcDef,
   DropStudentUcDef,
   EnrollStudentUcDef,
-  NoticeStreamStartsJobDef,
-  OpenEnrollmentRequestTaskErDef,
-  OpenOutcomeDueTaskErDef,
-  OpenReturnRequestTaskErDef,
   ReinstateStudentUcDef,
   RequestReturnUcDef,
   SetNextPreferenceUcDef,
   StartSessionUcDef,
+  SyncStreamTasksJobDef,
   TakePauseUcDef,
 } from '../stream/contract';
 import {
@@ -95,7 +92,6 @@ export const StudentPathProcessDef = ProcessDef.define({
       who: ['student', 'mentor', 'program'],
       operations: [
         EnrollStudentUcDef,
-        OpenEnrollmentRequestTaskErDef,
         ApproveEnrollmentRequestUcDef,
         DeclineEnrollmentRequestUcDef,
         FulfillWishErDef,
@@ -114,7 +110,7 @@ export const StudentPathProcessDef = ProcessDef.define({
         'В день старта программа напоминает ментору запустить поток.',
       who: ['mentor', 'program', 'student'],
       operations: [
-        NoticeStreamStartsJobDef,
+        SyncStreamTasksJobDef,
         ActivateStreamUcDef,
         DropStudentUcDef,
       ],
@@ -154,11 +150,7 @@ export const StudentPathProcessDef = ProcessDef.define({
       description:
         'Итог ставит ментор: пройден, пройден, но не освоен, или не пройден.',
       who: ['mentor', 'program', 'student'],
-      operations: [
-        OpenOutcomeDueTaskErDef,
-        CompleteStudentUcDef,
-        DropStudentUcDef,
-      ],
+      operations: [CompleteStudentUcDef, DropStudentUcDef],
       next: [
         { when: 'итог поставлен', to: 'next' },
         { when: 'ушёл, не дождавшись итога', to: 'left' },
@@ -167,7 +159,7 @@ export const StudentPathProcessDef = ProcessDef.define({
     next: {
       label: 'Выбирает, что дальше',
       description:
-        'Учиться дальше (если модуль пройден), повторить его или пока не решать. Рядом 7 дней открыто окно отзывов — выбор его не ждёт.',
+        'Учиться дальше (если модуль пройден), повторить его или пока не решать. Рядом 3 дня открыто окно отзывов — выбор его не ждёт.',
       who: ['student', 'mentor', 'program'],
       operations: [
         SetNextPreferenceUcDef,
@@ -191,7 +183,6 @@ export const StudentPathProcessDef = ProcessDef.define({
       who: ['student', 'mentor', 'program'],
       operations: [
         RequestReturnUcDef,
-        OpenReturnRequestTaskErDef,
         ReinstateStudentUcDef,
         DeclineReturnRequestUcDef,
         CompleteStreamUcDef,

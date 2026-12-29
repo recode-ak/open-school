@@ -1,24 +1,31 @@
 import {
+  AppTaskList,
+  AppTaskSyncer,
+  CloseAppTaskUcDef,
+  ListAppTasksUcDef,
+  SCHOOL_APP,
+  SyncAppTasksUcDef,
+} from '@o-scl/domain/projects/contract';
+import {
   QUESTIONNAIRE_TASK_KINDS,
-  type QuestionnaireAr,
   QuestionnaireCompleteTask,
   type QuestionnaireModuleDef,
   SyncQuestionnaireTasksJobDef,
 } from '@o-scl/domain/questionnaire';
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
-import { ok } from 'dmg-core';
-import { JobFromDef, type JobReport, type JobRun } from 'dmg-core/app';
+import {
+  JobFromDef,
+  type JobReport,
+  type JobRun,
+  type Trace,
+} from 'dmg-core/app';
 import type { QuestionnaireDeps } from '../../questionnaire.module';
 
 /**
- * Сверка задач «Завершить анкету»: обычные анкеты в работе — репозиторий,
- * конверт задачи — `QuestionnaireCompleteTask` (то же, что у реакции на
- * `started`), момент задачи — начало анкеты; решение, что открыть и закрыть, —
- * у модуля задач (`syncTasks`). Один вызов на вид — шаг `forEach`: отказ
- * пишется в лог и отчёт. Пустой список тоже сверяется — так закрываются задачи
- * анкет, ушедших без события.
+ * Сверка дел анкет с polis. Очередь `tasks` взята до чтения анкет и до ответа:
+ * иначе команда закончит анкету между ними, а список вернёт её дело. Тихо:
+ * анкету человек начал сам, «Новая задача» ему не нужна.
  *
- * @see questionnaire/job/sync-questionnaire-tasks.job.test.ts
+ * @see ./sync-questionnaire-tasks.job.test.ts
  */
 export class SyncQuestionnaireTasksJob extends JobFromDef<
   typeof SyncQuestionnaireTasksJobDef,
@@ -28,35 +35,30 @@ export class SyncQuestionnaireTasksJob extends JobFromDef<
     super(SyncQuestionnaireTasksJobDef, deps, module);
   }
 
-  protected async run(job: JobRun): Promise<JobReport> {
-    const started = await this.resolve.questionnaires.findInProgress([
-      'standard',
-    ]);
-    const kind = QUESTIONNAIRE_TASK_KINDS.complete;
-    return job.forEach([kind], async () => {
-      const res = await this.call(
-        SyncTasksUcDef,
-        { kind, items: started.map((q) => this.item(q)) },
-        this.caller,
-        job.trace,
+  protected run(job: JobRun): Promise<JobReport> {
+    return this.resolve.taskTurns.run('tasks', async () => {
+      const started = await this.resolve.questionnaires.findInProgress([
+        'standard',
+      ]);
+      const rule = new QuestionnaireCompleteTask(this.resolve.schoolPolisId);
+      const list = AppTaskList.ofKind(
+        QUESTIONNAIRE_TASK_KINDS.complete,
+        started.flatMap((questionnaire) => rule.waiting(questionnaire)),
       );
-      if (!res.ok) return res;
-      const { opened, closed } = res.value;
-      if (opened + closed > 0) {
-        this.resolve.app.logger.info(
-          this.def.name,
-          `Сверка задач: открыто ${opened}, закрыто ${closed}`,
-          { kind },
-        );
-      }
-      return ok();
+      const syncer = this.syncer(job.trace);
+      const quiet = { quiet: true };
+      return job.forEach([list], (it) => syncer.run(it, this.now(), quiet));
     });
   }
 
-  private item(questionnaire: QuestionnaireAr) {
-    return {
-      ...QuestionnaireCompleteTask.of(questionnaire.ref()),
-      since: questionnaire.view().createdAt,
-    };
+  private syncer(trace: Trace): AppTaskSyncer {
+    const { caller } = this;
+    return new AppTaskSyncer({
+      list: (kind) =>
+        this.call(ListAppTasksUcDef, { app: SCHOOL_APP, kind }, caller, trace),
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      sync: (input) => this.call(SyncAppTasksUcDef, input, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    });
   }
 }

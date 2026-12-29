@@ -19,12 +19,12 @@
 |---|---|
 | Модуль | 13 |
 | Агрегат | 28 |
-| UC | 235 |
-| Реакция на событие | 31 |
-| Задание | 21 |
+| UC | 233 |
+| Реакция на событие | 12 |
+| Задание | 20 |
 | Доменное правило | 73 |
 | Событие | 132 |
-| Ошибка | 184 |
+| Ошибка | 185 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -52,7 +52,7 @@
 | [Анкеты](open-school/questionnaire/index.md) `questionnaire` | Анкеты респондентов: запуск, заполнение, завершение. |  |
 | [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) `reports` | Что сделано за день, словами: отчёты к полису или к его цели, поручения, закрытые выполненными, и работа с агентами. Отчёт пишет приложение, которое ведёт полис, или человек о себе; правит и стирает только записавший. Раз в день polis собирает итог: что сделано по цели, в полисе и в компании. Читают все: по полису, по цели или по человеку. |  |
 | [Потоки](open-school/stream/index.md) `stream` | Потоки обучения по модулям курсов и участие студентов в них. |  |
-| [Задачи](open-school/task/index.md) `task` | На мне: задачи других модулей, которые ждут решения исполнителя, — открытие, закрытие и список своих открытых. |  |
+| [Задачи](open-school/task/index.md) `task` | На мне: задачи школы в polis, которые ждут человека, — список, утренняя сводка и отметки о сказанном. |  |
 | [Пользователи](open-school/user/index.md) (внешний модуль) `user` | Кто этот человек: uuid, имя, Telegram, часовой пояс. Ролей и прав здесь нет — их ведёт приложение. |  |
 | [Желания](open-school/wish/index.md) `wish` | Желания пользователей пройти курс или модуль: фиксация сразу или после анкеты, отмена и реализация зачислением на поток. |  |
 
@@ -71,7 +71,7 @@
 | [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 43 · [errors.md](open-school/projects/errors.md) 37 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
 | [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) | [events.md](open-school/reports/events.md) 1 · [errors.md](open-school/reports/errors.md) 10 |
-| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 49 · [errors.md](open-school/stream/errors.md) 67 |
+| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 49 · [errors.md](open-school/stream/errors.md) 68 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
 | [Пользователи](open-school/user/index.md) (внешний модуль) | [errors.md](open-school/user/errors.md) 2 |
 | [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 2 · [errors.md](open-school/wish/errors.md) 10 |

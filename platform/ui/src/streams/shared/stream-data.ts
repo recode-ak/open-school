@@ -1,3 +1,4 @@
+import { GetCompletionHoldsUcDef } from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import * as v from 'valibot';
 import { PersonVo } from '../../profile/shared/person-data';
@@ -189,6 +190,14 @@ export const StreamCardFields = {
       }),
       v.description(
         'Кто мешает завершить поток — из `getStream`, только при праве завершить: есть — «✅ Завершить» отключена с причиной',
+      ),
+    ),
+  ),
+  completionHolds: v.optional(
+    v.pipe(
+      GetCompletionHoldsUcDef.output,
+      v.description(
+        'Что держит полис потока — из `getCompletionHolds`, только когда итог есть у каждого и заявок нет; не прочитано — поля нет',
       ),
     ),
   ),

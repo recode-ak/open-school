@@ -1,22 +1,25 @@
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
+import {
+  CloseAppTaskUcDef,
+  ListAppTasksUcDef,
+  SyncAppTasksUcDef,
+} from '@o-scl/domain/projects/contract';
 import { JobDef } from 'dmg-core';
-import { DAY_MS } from '../constants';
 import { ReviewCampaignArDef } from '../review-campaign.ar';
 
+const HOUR_MS = 60 * 60 * 1000;
+
 /**
- * Сверка «На мне» по окнам отзывов: при старте и раз в сутки приводит
- * задачи живых окон к фактам (`syncTasks`, тихо): ментору — пока он не
- * написал отзыв, субъекту — пока не написал всем адресатам; срок задачи —
- * конец окна. Задачи истёкших окон закрывает «истекло» задание сводки модуля
- * задач. Конверты — `ReviewCampaignTasks`; Job только проводит.
+ * Сверка дел окон отзывов с polis: живые окна по правилу `ReviewCampaignTasks`,
+ * дела истёкших окон — «срок вышел»: сам срок их не закрывает. Закрывает их
+ * только с 9:00 до 21:00 по школе (`ExpiryHours`), остальное — круглые сутки.
  */
 export const SyncReviewTasksJobDef = JobDef.define({
   name: 'syncReviewTasks',
   label: 'Сверить задачи по окнам отзывов',
   description:
-    'При старте и раз в сутки приводит задачи живых окон отзывов к написанному: заводит недостающие со сроком — концом окна, закрывает неактуальные без события. Задачи истёкших окон закрывает по сроку утренняя сводка задач.',
-  schedule: { kind: 'interval', intervalMs: DAY_MS, runAtStart: true },
+    'Раз в час приводит задачи об отзывах в polis к открытым окнам: заводит недостающие, закрывает лишние — отменой, а задачи истёкших окон — по сроку и только с 9:00 до 21:00 по школе.',
+  schedule: { kind: 'interval', intervalMs: HOUR_MS, runAtStart: true },
   scans: [ReviewCampaignArDef],
-  calls: [SyncTasksUcDef],
+  calls: [ListAppTasksUcDef, CloseAppTaskUcDef, SyncAppTasksUcDef],
   emits: [],
 });

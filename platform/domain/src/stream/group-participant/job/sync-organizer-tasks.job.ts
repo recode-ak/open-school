@@ -1,21 +1,25 @@
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
+import {
+  CloseAppTaskUcDef,
+  ListAppTasksUcDef,
+  SyncAppTasksUcDef,
+} from '@o-scl/domain/projects/contract';
 import { JobDef } from 'dmg-core';
-import { DAY_MS } from '../../student-group.const';
 import { GroupParticipantArDef } from '../group-participant.ar';
 
+const HOUR_MS = 60 * 60 * 1000;
+
 /**
- * Сверка «На мне» организаторов: при старте и раз в сутки приводит их к
- * тому, что ждёт решения в группе студентов. Ждущее собирает репозиторий и
- * `GroupOutsidersDqs`, сверяет модуль задач (`syncTasks`); Job только
- * проводит.
+ * Сверка дел организаторов с polis: заявки и участники без основания по правилу
+ * `GroupParticipantTasks`. Громкая: дело, о котором polis не узнал вовремя,
+ * — новое и для организатора.
  */
 export const SyncOrganizerTasksJobDef = JobDef.define({
   name: 'syncOrganizerTasks',
   label: 'Сверить задачи организаторов',
   description:
-    'При старте и раз в сутки приводит задачи «На мне» у организаторов к тому, что ждёт решения в группе студентов: заводит задачи по ждущим заявкам и участникам без основания, закрывает решённые без события и задачи ушедших организаторов.',
-  schedule: { kind: 'interval', intervalMs: DAY_MS, runAtStart: true },
+    'Раз в час приводит задачи организаторов в polis к тому, что ждёт решения в группе студентов: заводит недостающие по ждущим заявкам и участникам без основания, закрывает лишние, снимает задачи с ушедших организаторов.',
+  schedule: { kind: 'interval', intervalMs: HOUR_MS, runAtStart: true },
   scans: [GroupParticipantArDef],
-  calls: [SyncTasksUcDef],
+  calls: [ListAppTasksUcDef, CloseAppTaskUcDef, SyncAppTasksUcDef],
   emits: [],
 });

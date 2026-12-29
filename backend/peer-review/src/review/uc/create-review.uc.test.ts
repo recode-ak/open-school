@@ -4,14 +4,15 @@ import {
   REVIEW_TEXT_MAX_LENGTH,
   REVIEW_TEXT_MIN_LENGTH,
 } from '@o-scl/domain/peer-review/contract';
-import { type Identified, UserCaller } from 'dmg-core';
-import { ModuleFacades } from 'dmg-core/app';
+import { AppTasksFake, TaskTurnsFake } from '@o-scl/domain/projects/testing';
+import { CoreErrors, type Identified, UserCaller } from 'dmg-core';
 import {
   expectErr,
   expectOk,
   TEST_TRACE,
   testAppContext,
 } from 'dmg-core/testing';
+import { reviewDeps } from '../../peer-review.fixture';
 import { campaign } from '../../review-campaign/review-campaign.fixture';
 import { ReviewCampaignRepoFake } from '../../review-campaign/review-campaign.repo.fake';
 import {
@@ -31,23 +32,27 @@ import { CreateReviewUc } from './create-review.uc';
 const as = (uuid: string) => new UserCaller<Identified>({ uuid });
 /** Не кратно минуте: проверяет, что createdAt не усекается. */
 const AT = T0 + 90_000;
-const EXPIRES = T0 + 7 * DAY;
+const EXPIRES = T0 + 3 * DAY;
 
 let campaigns: ReviewCampaignRepoFake;
 let reviews: ReviewRepoFake;
 let ctx: ReturnType<typeof testAppContext>;
+let polis: AppTasksFake;
+let taskTurns: TaskTurnsFake;
 
 beforeEach(() => {
   campaigns = new ReviewCampaignRepoFake().seed(
     campaign({ uuid: CAMPAIGN_ID }),
   );
   reviews = new ReviewRepoFake();
+  polis = new AppTasksFake();
+  taskTurns = new TaskTurnsFake();
 });
 
 function makeUc(at = AT) {
   ctx = testAppContext({ at });
   return new CreateReviewUc(
-    { app: ctx.app, facades: new ModuleFacades(), campaigns, reviews },
+    reviewDeps({ app: ctx.app, campaigns, reviews, polis, taskTurns }),
     PeerReviewModuleDef,
   );
 }
@@ -187,5 +192,53 @@ describe('CreateReviewUc — кампания', () => {
       'REVIEW_CAMPAIGN_NOT_FOUND',
     );
     expect(error.payload).toEqual({ campaignId: missing });
+  });
+});
+
+describe('CreateReviewUc — дело автора в polis', () => {
+  const { alice, bob, mentor } = IDS;
+  const closed = (kind: string) => [
+    ['closeAppTask', { kind, key: CAMPAIGN_ID, outcome: 'done' }],
+  ];
+
+  it('ментор написал о студенте — закрыто как сделанное, под очередью', async () => {
+    expectOk(await write(mentor, alice));
+
+    expect(polis.written).toEqual(closed('peer-review.mentorReview') as never);
+    expect(taskTurns.taken).toEqual(['tasks']);
+  });
+
+  it('студент написал не всем — polis не нужен; всем — дело закрыто', async () => {
+    polis.silence();
+    expectOk(await write(alice, bob));
+    polis.recover();
+
+    expectOk(await write(alice, mentor));
+
+    expect(polis.written).toEqual(
+      closed('peer-review.subjectReviews') as never,
+    );
+  });
+
+  it('polis молчит — последний отзыв не записан; перезапись его не ждёт', async () => {
+    polis.silence();
+
+    expectErr(await write(mentor, alice), 'SERVICE_UNAVAILABLE');
+    expect(stored()).toEqual([]);
+    expect(created()).toEqual([]);
+
+    reviews.seed(review({ authorId: mentor, recipientId: alice }));
+    expectOk(await write(mentor, alice));
+  });
+
+  it('polis закрыть дело отказался — отзыв записан, в журнале ошибка', async () => {
+    polis.refuse(CoreErrors.SERVER_INTERNAL.make());
+
+    expectOk(await write(mentor, alice));
+
+    expect(stored()).toHaveLength(1);
+    expect(ctx.logs).toMatchObject([
+      { level: 'error', meta: { key: CAMPAIGN_ID, code: 'SERVER_INTERNAL' } },
+    ]);
   });
 });

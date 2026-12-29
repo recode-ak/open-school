@@ -29,7 +29,7 @@ import { CORE_EDUCATION_ANCHOR } from '../worlds';
 // вклада) → «▶️ К задаче» → карточка задачи в «На мне» → переход в
 // сторис своего модуля («▶️ К учёбе» — шаг занятия, «⏰ Напомнить позже» —
 // экран срока) → решение → задачу закрывает реакция. Пути, которых нет ниже: «Новая
-// задача» по `task.task.opened`, «▶️ К задаче» и чужой ключ — `tasks.e2e.test.ts`
+// задача» по `task.task-mark.opened`, «▶️ К задаче» и чужой ключ — `tasks.e2e.test.ts`
 // (от вида не зависят).
 // Граница: тексты карточек и экранов — тесты кода вкладов, экрана «⏰ Напомнить позже»
 // и снимки примеров; здесь — только строки, по которым видно, что путь
@@ -397,14 +397,16 @@ describe('простой: задача «не занимается» у мент
     const until = (await idleOf(world)).keep?.until;
     if (until === undefined) throw new Error('нет срока «Напомнить позже»');
 
-    world.core.setNow(until - DAY);
+    // Срок — начало дня школы, а обход людей раньше девяти не беспокоит
+    const morning = until + 9 * 60 * 60 * 1000;
+    world.core.setNow(morning - DAY);
     await world.restart();
     await syncTasks(world);
     await sweep(world);
     await world.settled();
     expect(linesWith(mentor(), NEW_CASE)).toHaveLength(1);
 
-    world.core.setNow(until);
+    world.core.setNow(morning);
     await sweep(world);
     await world.settled();
 

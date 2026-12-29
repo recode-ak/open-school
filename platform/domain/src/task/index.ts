@@ -3,17 +3,14 @@
 export * from './contract';
 export { MyTasksDqs } from './my-tasks.dqs';
 export type { MyTasksSlice } from './my-tasks.types';
-export { TaskAr, TaskArDef } from './task/task.ar';
+export { ReminderTime } from './reminder-time';
+export { TellExpiredTaskErDef } from './task-mark/er/tell-expired-task.er';
+export { TellNewTaskErDef } from './task-mark/er/tell-new-task.er';
+export { TaskMarkAr, TaskMarkArDef } from './task-mark/task-mark.ar';
+export { TaskMarkState, TaskRefs, TaskView } from './task-mark/task-mark.state';
 export {
-  TaskKind,
-  TaskRefs,
-  TaskState,
-  TaskStatus,
-  TaskView,
-} from './task/task.state';
-export {
+  type CreateTaskMark,
   DAY_MS,
-  type OpenTask,
   REMIND_AT,
   REMIND_DEADLINE_DAYS,
   REMIND_FIRST_AFTER_DAYS,
@@ -22,17 +19,8 @@ export {
   REMIND_SLACK_MS,
   type ReminderDue,
   type RemindersDue,
-} from './task/task.types';
-export { TaskOpeningDcs } from './task-opening.dcs';
-export type {
-  TaskOpening,
-  TaskOpeningRequest,
-} from './task-opening.types';
+} from './task-mark/task-mark.types';
 export { TaskReminders } from './task-reminders.dcs';
-export { TaskSyncDcs } from './task-sync.dcs';
-export type {
-  TaskSync,
-  TaskSyncItem,
-  TaskSyncRequest,
-} from './task-sync.types';
+export { WaitingTask } from './waiting-task';
+export type { PolisTask } from './waiting-task.types';
 // gen:exports

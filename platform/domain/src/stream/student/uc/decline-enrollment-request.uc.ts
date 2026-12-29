@@ -1,5 +1,6 @@
 import { F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
+import { APP_TASK_CALLS } from '../../app-task-calls.const';
 import { StreamErrors } from '../../stream/stream.errors';
 import { StudentArDef } from '../student.ar';
 import { StudentErrors } from '../student.errors';
@@ -57,4 +58,5 @@ export const DeclineEnrollmentRequestUcDef = UseCaseDef.define({
     StudentErrors.REQUEST_NOT_PENDING,
   ],
   emits: [StudentEvents.requestDeclined],
+  calls: [...APP_TASK_CALLS],
 });

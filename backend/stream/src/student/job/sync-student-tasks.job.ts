@@ -1,56 +1,21 @@
+import type { AppTask } from '@o-scl/domain/projects/contract';
 import {
-  EnrollmentRequestTask,
-  type IdleState,
-  type InactivityFacts,
-  OutcomeDueTask,
-  ReturnRequestTask,
   STREAM_TASK_KINDS,
-  type StreamAr,
   type StreamModuleDef,
-  type StudentAr,
-  StudentIdleFacts,
-  type StudentIdleRefs,
-  StudentIdleTasks,
+  StudentTasks,
   SyncStudentTasksJobDef,
 } from '@o-scl/domain/stream';
-import { SyncTasksUcDef } from '@o-scl/domain/task/contract';
-import { type InputOf, ok } from 'dmg-core';
+import { ok } from 'dmg-core';
 import { JobFromDef, type JobReport, type JobRun } from 'dmg-core/app';
+import { StreamTaskSync } from '../../app-tasks/stream-task-sync';
+import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps } from '../../stream.module';
 
-/** Вход `syncTasks` одного вида: что сейчас ждёт решения в записях студентов. */
-type Sync = InputOf<typeof SyncTasksUcDef>;
-
 /**
- * Учащийся с потоком для сверки: `refs` задачи, ментор потока, запись, факты
- * обхода (в том числе «ждёт итога») и правило простоя записи.
- */
-type StudyCase = {
-  readonly refs: StudentIdleRefs;
-  readonly mentorId: string;
-  readonly student: StudentAr;
-  readonly facts: InactivityFacts;
-  readonly state: IdleState;
-};
-
-/**
- * Сверка «На мне» по записям студентов, по виду на шаг `forEach` (отказ
- * одного не останавливает другие):
- * - заявки в идущий поток — `findRequested`, ментор — поток заявки, конверт —
- *   `EnrollmentRequestTask`, момент — подача (`enrolledAt`);
- * - просьбы ушедших вернуться — `findReturnRequested`, ментор — поток записи,
- *   конверт — `ReturnRequestTask`, момент — подача просьбы;
- * - задачи простоя — `findStudying` (D-87), ждёт ли задача — `StudentAr`
- *   (`stalledCase`, `idleCase`) с фактами обхода (`StudentIdleFacts`),
- *   конверты — `StudentIdleTasks`, момент — отметка обхода;
- * - задача «Пора поставить итог» — те же учащиеся, ждёт ли — факт обхода
- *   `awaitsOutcome` (`StudentProgressDqs`), конверт — `OutcomeDueTask`,
- *   момент — поздняя отметка шага (`StudentAr.programDoneAt`).
- * Потоки всех записей — одним чтением; запись без потока — пропуск. Решение,
- * что открыть и закрыть, — у модуля задач (`syncTasks`, тихо). Пустой список
- * тоже сверяется — так закрываются задачи, которые больше не ждут.
+ * Сверка дел по записям студентов с polis (`StudentTasks`). Потоки всех записей
+ * — одним чтением; запись без потока — пропуск.
  *
- * @see student/job/sync-student-tasks.job.test.ts
+ * @see ./sync-student-tasks.job.test.ts
  */
 export class SyncStudentTasksJob extends JobFromDef<
   typeof SyncStudentTasksJobDef,
@@ -60,147 +25,36 @@ export class SyncStudentTasksJob extends JobFromDef<
     super(SyncStudentTasksJobDef, deps, module);
   }
 
-  protected async run(job: JobRun): Promise<JobReport> {
-    const { students } = this.resolve;
-    const requests = await students.findRequested();
-    const returns = await students.findReturnRequested();
-    const studying = await students.findStudying();
-    const streams = await this.resolve.streams.findByIds([
-      ...new Set(
-        [...requests, ...returns, ...studying].map((r) => r.view().streamId),
-      ),
-    ]);
-    const byId = new Map(streams.map((stream) => [stream.uuid, stream]));
-    const cases = this.studyCases(studying, byId);
-    const syncs: readonly Sync[] = [
-      {
-        kind: STREAM_TASK_KINDS.enrollmentRequest,
-        items: this.requestItems(requests, byId),
-      },
-      {
-        kind: STREAM_TASK_KINDS.returnRequest,
-        items: this.returnItems(returns, byId),
-      },
-      {
-        kind: STREAM_TASK_KINDS.studyStalled,
-        items: cases.flatMap(({ refs, state }) =>
-          state.stalled && state.studentNoticedAt !== undefined
-            ? [
-                {
-                  ...StudentIdleTasks.stalled(refs),
-                  since: state.studentNoticedAt,
-                },
-              ]
-            : [],
-        ),
-      },
-      {
-        kind: STREAM_TASK_KINDS.studentIdle,
-        items: cases.flatMap(({ refs, state, mentorId }) =>
-          state.idle && state.mentorNoticedAt !== undefined
-            ? [
-                {
-                  ...StudentIdleTasks.idle(refs, mentorId),
-                  since: state.mentorNoticedAt,
-                },
-              ]
-            : [],
-        ),
-      },
-      {
-        kind: STREAM_TASK_KINDS.outcomeDue,
-        items: cases.flatMap(({ refs, mentorId, student, facts }) => {
-          if (!facts.awaitsOutcome) return [];
-          const since = student.programDoneAt();
-          const item = OutcomeDueTask.of(refs, mentorId);
-          return [since === undefined ? item : { ...item, since }];
-        }),
-      },
+  protected run(job: JobRun): Promise<JobReport> {
+    const kinds = [
+      STREAM_TASK_KINDS.enrollmentRequest,
+      STREAM_TASK_KINDS.returnRequest,
+      STREAM_TASK_KINDS.studyStalled,
+      STREAM_TASK_KINDS.studentIdle,
+      STREAM_TASK_KINDS.outcomeDue,
     ];
-    return job.forEach(syncs, async (sync) => {
-      const res = await this.call(SyncTasksUcDef, sync, this.caller, job.trace);
-      if (!res.ok) return res;
-      const { opened, closed } = res.value;
-      if (opened + closed > 0) {
-        this.resolve.app.logger.info(
-          this.def.name,
-          `Сверка задач: открыто ${opened}, закрыто ${closed}`,
-          { kind: sync.kind },
-        );
-      }
-      return ok();
-    });
+    const waiting = async () => ok({ tasks: await this.waiting(), unread: [] });
+    const sync = new StreamTaskSync({ op: this, deps: this.resolve });
+    return sync.run(job, [{ kinds, waiting }]);
   }
 
-  /** Задачи ждущих заявок: ментор — из потока заявки; потока нет — пропуск. */
-  private requestItems(
-    requests: readonly StudentAr[],
-    streams: ReadonlyMap<string, StreamAr>,
-  ): Sync['items'] {
-    return requests.flatMap((request) => {
-      const { uuid, userId, streamId, enrolledAt } = request.view();
-      const mentorId = streams.get(streamId)?.mentorId();
-      if (mentorId === undefined) return [];
-      return [
-        {
-          ...EnrollmentRequestTask.of(
-            { studentId: uuid, userId, streamId },
-            mentorId,
-          ),
-          since: enrolledAt,
-        },
-      ];
-    });
-  }
-
-  /**
-   * Задачи ждущих просьб вернуться: ментор — из потока записи, момент — подача
-   * просьбы; потока нет — пропуск.
-   */
-  private returnItems(
-    returns: readonly StudentAr[],
-    streams: ReadonlyMap<string, StreamAr>,
-  ): Sync['items'] {
-    return returns.flatMap((student) => {
-      const { uuid, userId, streamId } = student.view();
-      const mentorId = streams.get(streamId)?.mentorId();
-      const since = student.pendingReturnAt();
-      if (mentorId === undefined || since === undefined) return [];
-      return [
-        {
-          ...ReturnRequestTask.of(
-            { studentId: uuid, userId, streamId },
-            mentorId,
-          ),
-          since,
-        },
-      ];
-    });
-  }
-
-  /**
-   * Учащиеся с потоком: факты обхода и простой по правилу записи
-   * (`idleState`); запись без потока — пропуск.
-   */
-  private studyCases(
-    studying: readonly StudentAr[],
-    streams: ReadonlyMap<string, StreamAr>,
-  ): StudyCase[] {
-    const at = this.now();
-    return studying.flatMap((student) => {
-      const { uuid, userId, streamId } = student.view();
-      const stream = streams.get(streamId);
-      if (stream === undefined) return [];
-      const facts = StudentIdleFacts.of(stream, student);
-      return [
-        {
-          refs: { studentId: uuid, userId, streamId },
-          mentorId: stream.mentorId(),
-          student,
-          facts,
-          state: student.idleState(at, facts),
-        },
-      ];
-    });
+  private async waiting(): Promise<readonly AppTask[]> {
+    const { students, streams, polis } = this.resolve;
+    const records = [
+      ...(await students.findRequested()),
+      ...(await students.findReturnRequested()),
+      ...(await students.findStudying()),
+    ];
+    const ids = new Set(records.map((it) => it.view().streamId));
+    const found = await streams.findByIds([...ids]);
+    const rules = new Map(
+      found.map((stream) => {
+        const { polisId } = new DerivedPolisIds(polis.id, stream.uuid);
+        return [stream.uuid, new StudentTasks(stream, polisId)];
+      }),
+    );
+    return records.flatMap(
+      (it) => rules.get(it.view().streamId)?.waiting(it) ?? [],
+    );
   }
 }

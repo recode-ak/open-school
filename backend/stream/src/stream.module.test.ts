@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import {
   ListStreamsUcDef,
   RemoveStreamTopicsJobDef,
@@ -25,7 +26,6 @@ import {
   StudentReportJsonRepo,
   StudyDayJsonRepo,
 } from './infra';
-import { TaskTurnsFake } from './polis/task-turns.fake';
 import { created } from './stream/stream-topics-uc.fixture';
 import {
   mentor,
