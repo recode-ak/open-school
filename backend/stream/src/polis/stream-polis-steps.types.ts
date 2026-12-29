@@ -5,6 +5,7 @@ import type {
   CloseAppTaskUcDef,
   ListAppTasksUcDef,
   OpenAppTaskUcDef,
+  StartGoalUcDef,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import type {
@@ -23,6 +24,7 @@ export type ActCall =
   | StreamCalls[keyof StreamCalls][number]
   | typeof GetParticipantsUcDef
   | typeof AddGoalUcDef
+  | typeof StartGoalUcDef
   | typeof OpenAppTaskUcDef
   | typeof CloseAppTaskUcDef
   | typeof StopProjectUcDef
@@ -50,7 +52,8 @@ export type StepsMode = {
 
 /**
  * Учёба одного студента, которую polis не принял: шаг, где отказал, и остальные
- * его шаги — без первого они не имеют смысла.
+ * его шаги — без первого они не имеют смысла. `startGoal` — один: ход проекта
+ * остальным не нужен.
  */
 export type SkippedStudy = {
   readonly steps: readonly StreamPolisStep[];

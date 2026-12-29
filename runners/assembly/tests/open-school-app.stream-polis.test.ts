@@ -817,6 +817,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     expect(sent).toContainEqual(['leaveParticipation', ANNA]);
     expect(sent).toContainEqual(['createProject', undefined]);
     expect(sent).toContainEqual(['addGoal', undefined]);
+    expect(sent).toContainEqual(['startGoal', undefined]);
     expect(sent).toContainEqual(['openAppTask', undefined]);
     expect(sent).toContainEqual(['closeAppTask', undefined]);
     expect(sent).toContainEqual(['stopProject', undefined]);
@@ -934,7 +935,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(goal?.inside.map((it) => [it.name, it.state, it.step])).toEqual([
         // Выполнило приложение: ни сдачи, ни приёмки
         ['Введение', 'completed', 'done'],
-        ['Введение (2)', 'open', 'next'],
+        ['Введение (2)', 'open', 'started'],
       ]);
       const { lessons } = await studyInPolis();
       expect(lessons).toEqual(['Урок «Урок 1»']);
@@ -973,17 +974,19 @@ describe('OpenSchoolApp: поток школы в polis', () => {
       expect(await studyInPolis()).toEqual({ goals: stopped, lessons: [] });
     });
 
-    test('начать проект приложение не может: ход «впереди», у цели студента хода нет', async () => {
+    test('проект начат приложением; повтор — `GOAL_WRONG_STATE` «в работе», у цели студента хода нет', async () => {
       await running(ANNA);
       const { goalId, innerId } = await goalOfAnna();
       const start = (projectId: string) =>
         askByApp(StartGoalUcDef.command({ projectId }));
+      const { GOAL_WRONG_STATE, NOT_NESTED } = ProjectErrors;
 
-      expectErr(await start(innerId), CoreErrors.ACCESS_DENIED.code);
-      expectErr(await start(goalId), CoreErrors.ACCESS_DENIED.code);
+      const again = expectErr(await start(innerId), GOAL_WRONG_STATE.code);
 
+      expect(again.payload).toEqual({ step: 'started' });
+      expectErr(await start(goalId), NOT_NESTED.code);
       const [goal] = await goalsOf();
-      expect(goal?.inside.map(({ step }) => step)).toEqual(['next']);
+      expect(goal?.inside.map(({ step }) => step)).toEqual(['started']);
       expect(goal).not.toHaveProperty('step');
     });
 
@@ -1095,15 +1098,15 @@ describe('OpenSchoolApp: поток школы в polis', () => {
     const what = lost
       ? 'polis записал, а ответ потерян'
       : 'polis не получил обращения';
-    // Больше всего обращений — 16, у запуска: по целям и уроку каждому из троих;
+    // Больше всего обращений — 19, у запуска: по целям и уроку каждому из троих;
     // последний проход обрыва не встречает и этим держит счёт.
-    for (let call = 1; call <= 17; call++) {
+    for (let call = 1; call <= 20; call++) {
       test(`обрыв на обращении ${call} каждого действия (${what}): то же участие, события по разу`, async () => {
         const told = listen();
 
         const reached = await live({ call, lost });
 
-        expect(reached.length > 0).toBe(call < 17);
+        expect(reached.length > 0).toBe(call < 20);
         await expectPassed();
         expect(told).toEqual(TOLD);
       });
@@ -1746,9 +1749,9 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         name: 'два запуска',
         prepare: enrolling,
         deed: (school) => school.launch(MODERATOR),
-        deedCalls: 10,
+        deedCalls: 11,
         change: (school) => school.launch(),
-        changeCalls: 9,
+        changeCalls: 10,
       },
       {
         name: 'запись и запуск',
@@ -1756,7 +1759,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         deed: (school) => school.enroll(ANNA),
         deedCalls: 3,
         change: (school) => school.launch(),
-        changeCalls: 9,
+        changeCalls: 10,
       },
       {
         name: 'новая запись и запуск',
@@ -1764,7 +1767,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         deed: (school) => school.enroll(ANNA),
         deedCalls: 5,
         change: (school) => school.launch(),
-        changeCalls: 9,
+        changeCalls: 10,
       },
       {
         name: 'заявка и завершение',
@@ -1781,7 +1784,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
         name: 'возврат и завершение',
         prepare: leftAfter,
         deed: (school) => school.reinstate(ANNA),
-        deedCalls: 8,
+        deedCalls: 9,
         change: (school) => school.complete(),
         changeCalls: 4,
       },
@@ -1792,7 +1795,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
           await teach(NEW_STEP);
         },
         deed: (school) => school.approve(ANNA),
-        deedCalls: 6,
+        deedCalls: 7,
         change: (school) => school.syncContent(),
         changeCalls: 2,
       },
@@ -1803,7 +1806,7 @@ describe('OpenSchoolApp: поток школы в polis', () => {
           await teach(NEW_STEP);
         },
         deed: (school) => school.reinstate(ANNA),
-        deedCalls: 8,
+        deedCalls: 9,
         change: (school) => school.syncContent(),
         changeCalls: 2,
       },

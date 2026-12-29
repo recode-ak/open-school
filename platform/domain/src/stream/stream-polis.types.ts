@@ -18,6 +18,7 @@ import type {
   CreateProjectUcDef,
   GetProjectUcDef,
   OpenAppTaskUcDef,
+  StartGoalUcDef,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import type { InputOf, OutputOf } from 'dmg-core';
@@ -70,6 +71,7 @@ export type StreamPolisStep =
   | Step<'foundPolis', InputOf<typeof FoundPolisUcDef>>
   | Step<'createProject', InputOf<typeof CreateProjectUcDef>>
   | Step<'addGoal', InputOf<typeof AddGoalUcDef>>
+  | Step<'startGoal', InputOf<typeof StartGoalUcDef>>
   | Step<'enterPolis', InputOf<typeof EnterPolisUcDef>>
   | Step<'openEnrollment', InputOf<typeof OpenEnrollmentUcDef>>
   | Step<'joinPolis', InputOf<typeof JoinPolisUcDef>>

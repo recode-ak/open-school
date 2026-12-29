@@ -98,6 +98,7 @@ const steps = {
     name: 'addGoal',
     input: { goalId: testUuid(7), projectId, name: 'Лендинг', result: 'Готов' },
   },
+  startGoal: { name: 'startGoal', input: { projectId } },
 } satisfies Record<string, StreamPolisStep>;
 /** Человек, от чьего имени сделан шаг. */
 const by = (subjectId: string) => ({ kind: 'user' as const, subjectId });
@@ -164,6 +165,7 @@ describe('StreamPolisSteps', () => {
     ['foundPolis', PolisErrors.ID_TAKEN],
     ['createProject', ProjectErrors.ID_TAKEN],
     ['addGoal', ProjectErrors.ID_TAKEN],
+    ['startGoal', ProjectErrors.GOAL_WRONG_STATE],
     ['openEnrollment', PolisErrors.ENROLLMENT_OPEN],
     ['closeEnrollment', PolisErrors.ENROLLMENT_CLOSED],
   ] as const)(
@@ -389,6 +391,29 @@ describe('StreamPolisSteps: учёба', () => {
       'createProject',
       'createProject',
       'addGoal',
+    ]);
+  });
+
+  it('проект не начат — урок в нём всё равно открыт: пропущен один `startGoal`', async () => {
+    const polis = new PolisStub().refuse('startGoal', FOREIGN);
+    const start = study('startGoal');
+    const outer = { projectId: steps.addGoal.input.goalId, polisId };
+    polis.study.create({ ...outer, name: 'Учёба', result: 'Итог' });
+
+    expect(
+      await run(
+        polis,
+        steps.leaveParticipation,
+        study('addGoal'),
+        start,
+        study('openAppTask'),
+      ),
+    ).toEqual({ kind: 'done', skipped: [{ steps: [start], error: FOREIGN }] });
+    expect(polis.written()).toEqual([
+      'leaveParticipation',
+      'addGoal',
+      'startGoal',
+      'openAppTask',
     ]);
   });
 

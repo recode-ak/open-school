@@ -20,6 +20,7 @@ import {
   ListAppTasksUcDef,
   OpenAppTaskUcDef,
   ProjectsModuleDef,
+  StartGoalUcDef,
   StopProjectUcDef,
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
@@ -83,6 +84,9 @@ export class PolisStub {
     )
     .answer(AddGoalUcDef, (it) =>
       this.answer('addGoal', () => this.study.add(it)),
+    )
+    .answer(StartGoalUcDef, (it) =>
+      this.answer('startGoal', () => this.study.start(it)),
     )
     .answer(CompleteProjectUcDef, (it) =>
       this.answer('completeProject', () => this.study.complete(it)),

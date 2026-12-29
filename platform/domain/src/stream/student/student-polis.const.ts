@@ -14,6 +14,7 @@ import {
   CompleteProjectUcDef,
   CreateProjectUcDef,
   OpenAppTaskUcDef,
+  StartGoalUcDef,
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
@@ -26,6 +27,7 @@ export const STUDY_POLIS_CALLS = [
   GetUsersByIdsUcDef,
   CreateProjectUcDef,
   AddGoalUcDef,
+  StartGoalUcDef,
   CompleteProjectUcDef,
   StopProjectUcDef,
   OpenAppTaskUcDef,

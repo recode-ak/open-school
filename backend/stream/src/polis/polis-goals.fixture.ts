@@ -5,6 +5,7 @@ import {
   type CreateProjectUcDef,
   type OpenAppTaskUcDef,
   ProjectErrors,
+  type StartGoalUcDef,
   type StopProjectUcDef,
   type SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
@@ -52,6 +53,18 @@ export class PolisGoals {
       result,
       state: 'open',
     });
+  }
+
+  start({ projectId }: InputOf<typeof StartGoalUcDef>): Reply {
+    const goal = this.byId.get(projectId);
+    if (goal === undefined) return ok({});
+    if (goal.goalId === undefined) return ProjectErrors.NOT_NESTED.err();
+    if (goal.state !== 'open') return PolisGoals.isClosed(goal);
+    if (goal.isStarted) {
+      return ProjectErrors.GOAL_WRONG_STATE.err({ step: 'started' });
+    }
+    this.byId.set(projectId, { ...goal, isStarted: true });
+    return ok({});
   }
 
   complete({ projectId, words }: InputOf<typeof CompleteProjectUcDef>): Reply {
@@ -110,14 +123,17 @@ export class PolisGoals {
     return this.opened.filter((it) => kind === undefined || it.kind === kind);
   }
 
-  /** Все цели деревом: вложенные — с отступом под своей. */
+  /** Все цели деревом: вложенные — с отступом под своей, не начатые — «next». */
   goals(): string[] {
     const lines = (goalId: string | undefined, indent: string): string[] =>
       [...this.byId.values()]
         .filter((it) => it.goalId === goalId)
-        .flatMap(({ projectId, name, state, said }) => [
-          [`${indent}${name}: ${state}`, ...(said ? [said] : [])].join(' — '),
-          ...lines(projectId, `${indent}  `),
+        .flatMap((it) => [
+          [
+            `${indent}${it.name}: ${PolisGoals.standing(it)}`,
+            ...(it.said ? [it.said] : []),
+          ].join(' — '),
+          ...lines(it.projectId, `${indent}  `),
         ]);
     return lines(undefined, '');
   }
@@ -174,6 +190,10 @@ export class PolisGoals {
   /** Регистр и лишние пробелы в имени не в счёт. */
   private static plain(name: string): string {
     return name.trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  private static standing({ goalId, isStarted, state }: FakeGoal): string {
+    return goalId && !isStarted && state === 'open' ? 'next' : state;
   }
 
   private static isClosed({ state }: FakeGoal) {
