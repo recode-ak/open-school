@@ -58,17 +58,3 @@ export const TaskView = v.object({
 });
 
 export type TaskView = v.InferOutput<typeof TaskView>;
-
-/**
- * Исход закрытия задачи:
- * - `done` — решена;
- * - `declined` — исполнитель отказался;
- * - `expired` — срок задачи вышел;
- * - `cancelled` — владелец снял задачу.
- */
-export const TaskOutcome = F.picklist(
-  ['done', 'declined', 'expired', 'cancelled'],
-  'Исход задачи',
-);
-
-export type TaskOutcome = v.InferOutput<typeof TaskOutcome>;

@@ -12,18 +12,11 @@ export { RemindTasksJobDef } from './task-mark/job/remind-tasks.job';
 export { TaskMarkEvents } from './task-mark/task-mark.events';
 /**
  * `TaskKind` — кто: экран `myTasks`, параметр адреса «▶️ К задаче»; зачем:
- * форма вида задачи. `TaskOutcome` — кто: модули-владельцы задач (вход
- * `closeTasks`); зачем: исход закрытия задачи.
+ * форма вида задачи.
  */
-export { TaskKind, TaskOutcome } from './task-mark/task-mark.state';
-/** Кто: модули-владельцы задач — их реакции «закрыть» (`who-calls closeTasks`). Зачем: задача ушла у всех исполнителей. */
-export { CloseTasksUcDef } from './task-mark/uc/close-tasks.uc';
+export { TaskKind } from './task-mark/task-mark.state';
 /** Кто: экраны «На мне» и главное меню бота. Зачем: задачи, которые ждут меня, по одному. */
 export {
   ListMyTasksUcDef,
   type MyTasksPage,
 } from './task-mark/uc/list-my-tasks.uc';
-/** Кто: модули-владельцы задач — их реакции «открыть» (`who-calls openTasks`). Зачем: открыть задачу исполнителям. */
-export { OpenTasksUcDef } from './task-mark/uc/open-tasks.uc';
-/** Кто: модули-владельцы задач — их задания сверки (`who-calls syncTasks`). Зачем: задачи без события и задачи на момент выпуска — привести задачи вида к тому, что ждёт у владельца. */
-export { SyncTasksUcDef } from './task-mark/uc/sync-tasks.uc';

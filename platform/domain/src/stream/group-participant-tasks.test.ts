@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { testUuid } from 'dmg-core/testing';
+import * as v from 'valibot';
 import type { GroupOutsiderCandidate } from './group-outsiders.types';
 import { GroupParticipantAr } from './group-participant/group-participant.ar';
 import {
@@ -13,6 +14,7 @@ import {
 } from './group-participant/group-participant.fixture';
 import type { GroupParticipantState } from './group-participant/group-participant.state';
 import { GroupParticipantTasks } from './group-participant-tasks';
+import { StreamTaskRefs } from './stream-tasks.const';
 
 // Кто без основания — `GroupOutsidersDqs`, его ветки в его тесте.
 
@@ -41,10 +43,16 @@ const waiting = (
     facts: { schoolRoles: [], removedTopicStreamIds: new Set() },
     ...over,
   });
+/** Ожидаемое дело; `refs` — по схеме вида: ею их разбирает карточка. */
 const task = (about: typeof REQUEST) => ({
   ...about,
   key: PARTICIPANT,
-  refs: { participantId: PARTICIPANT, userId: USER },
+  refs: v.parse(
+    about === REQUEST
+      ? StreamTaskRefs.groupJoinRequest
+      : StreamTaskRefs.groupOutsider,
+    { participantId: PARTICIPANT, userId: USER },
+  ),
   personIds: ORGANIZERS,
   polisId: POLIS,
 });

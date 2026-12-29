@@ -10,9 +10,6 @@ export const OUTCOME = 'stream.outcomeDue';
 export const REVIEW = 'peer-review.mentorReview';
 export const STALLED = 'stream.studyStalled';
 
-/** Полис, который мост в тестах называет любому делу. */
-export const POLIS = 'polis-of-refs';
-
 /** Модуль задач с polis в памяти: дела — `polis`, отметки — `marks`. */
 export function makeTaskEnv(at = TEST_NOW) {
   const ctx = testAppContext({ at });
@@ -26,7 +23,6 @@ export function makeTaskEnv(at = TEST_NOW) {
     kinds: [REQUEST, OUTCOME, REVIEW, STALLED],
     selfTouchedKinds: [STALLED],
     taskTurns,
-    polisOf: () => POLIS,
   };
   /** Опубликованные события модуля с этим именем. */
   const named = (name: string) =>

@@ -8,7 +8,6 @@ export type {
   AlumniReviewTerm,
 } from './alumni-review.types';
 export * from './begun-study';
-export * from './completable-task';
 export * from './content-sync.types';
 export * from './contract';
 export * from './course-mentors.dqs';
@@ -21,7 +20,6 @@ export * from './enrollment-attempt/enrollment-attempt.ar';
 export * from './enrollment-attempt/enrollment-attempt.const';
 export type { EnrollmentAttemptState } from './enrollment-attempt/enrollment-attempt.state';
 export * from './enrollment-attempt/enrollment-attempt.types';
-export * from './enrollment-request-task';
 export * from './group-admission.dcs';
 export * from './group-bases.dqs';
 export * from './group-exclusions.dqs';
@@ -43,15 +41,12 @@ export * from './group-setup/group-setup.ar';
 export type { GroupSetupState } from './group-setup/group-setup.state';
 export * from './group-setup/group-setup.types';
 export { IdleSweepTime } from './idle-sweep-time';
-export * from './outcome-due-task';
 export * from './own-student.dqs';
 export * from './passed-modules.dqs';
-export * from './return-request-task';
 export * from './school-day';
 export * from './school-student.dqs';
 export * from './session-switch.dcs';
 export * from './snapshot-diff.dqs';
-export * from './start-due-task';
 export * from './state';
 export * from './step-completion.dcs';
 export * from './stream/stream.ar';
@@ -96,20 +91,6 @@ export * from './stream-progress.types';
 export * from './stream-progress-summary';
 export * from './stream-tasks';
 export { REVIEW_TASK_PREFIX } from './stream-tasks.const';
-export type {
-  CompletableItem,
-  CompletableRefs,
-  EnrollmentRequestItem,
-  EnrollmentRequestRefs,
-  OutcomeDueItem,
-  OutcomeDueRefs,
-  ReturnRequestItem,
-  ReturnRequestRefs,
-  StartDueItem,
-  StartDueRefs,
-  StudentIdleItem,
-  StudentIdleRefs,
-} from './stream-tasks.types';
 export * from './stream-topic-leavers.dqs';
 export type { TopicLeaverCandidate } from './stream-topic-leavers.types';
 export * from './student/job/finish-polis-steps.job';
@@ -135,7 +116,6 @@ export type {
   GroupPersonFacts,
 } from './student-group.types';
 export * from './student-idle-facts';
-export * from './student-idle-tasks';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
 export * from './student-tasks';

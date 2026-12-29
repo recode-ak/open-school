@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Закрыть задачи](closeTasks.md), [На мне](listMyTasks.md), [Открыть задачи](openTasks.md), [Утренняя сводка задач](index.md#remindTasks), [Сверить задачи вида](syncTasks.md), [Сказать, что срок задачи вышел](index.md#tellExpiredTask), [Сказать о новой задаче](index.md#tellNewTask)
+- ← Работает с агрегатом: [На мне](listMyTasks.md), [Утренняя сводка задач](index.md#remindTasks), [Сказать, что срок задачи вышел](index.md#tellExpiredTask), [Сказать о новой задаче](index.md#tellNewTask)
 
 ## Состав
 

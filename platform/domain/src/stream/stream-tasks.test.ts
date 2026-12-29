@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { LocalZone } from '@o-scl/kernel';
 import { testUuid } from 'dmg-core/testing';
+import * as v from 'valibot';
 import { SchoolDay } from './school-day';
 import { StreamAr } from './stream/stream.ar';
 import {
@@ -11,6 +12,7 @@ import {
 import type { StreamState } from './stream/stream.state';
 import type { PolisTask } from './stream-holds.types';
 import { StreamTasks } from './stream-tasks';
+import { StreamTaskRefs } from './stream-tasks.const';
 import { StudentAr } from './student/student.ar';
 import { stored } from './student/student.fixture';
 
@@ -44,16 +46,18 @@ const student = (n: number, completedAt: number) =>
       completedAt,
     }),
   );
-const task = (kind: string, text: string, since: number) => ({
-  ...{ kind, text, since },
+type TaskName = keyof typeof StreamTaskRefs;
+/** Ожидаемое дело; `refs` — по схеме вида: ею их разбирает карточка. */
+const task = (name: TaskName, text: string, since: number) => ({
+  ...{ kind: `stream.${name}`, text, since },
   key: STREAM,
-  refs: { streamId: STREAM },
+  refs: v.parse(StreamTaskRefs[name], { streamId: STREAM }),
   personIds: [MENTOR],
   polisId: POLIS,
 });
 
 describe('StreamTasks.startDue — «Запустить поток»', () => {
-  const START_DUE = task('stream.startDue', 'Запустить поток', DUE);
+  const START_DUE = task('startDue', 'Запустить поток', DUE);
 
   it('пора — ментору, с мига «пора»', () => {
     expect(rule('enrollment').startDue(DUE + HOUR)).toEqual([START_DUE]);
@@ -113,7 +117,7 @@ describe('StreamTasks.completable — «Завершить поток»', () => 
 
   it('час после последнего исхода прошёл, в полисе пусто — ментору, с последнего исхода', () => {
     expect(completable(ENDED + HOUR)).toEqual([
-      task('stream.completable', 'Завершить поток', ENDED),
+      task('completable', 'Завершить поток', ENDED),
     ]);
   });
 

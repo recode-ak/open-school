@@ -725,11 +725,6 @@ export class OpenSchoolApp {
               ...Object.values(QUESTIONNAIRE_TASK_KINDS),
               ...Object.values(PEER_REVIEW_TASK_KINDS),
             ],
-            // Дело о потоке — в полисе потока, остальные — в полисе школы.
-            polisOf: ({ streamId }) =>
-              streamId === undefined
-                ? repos.polis.id
-                : new DerivedPolisIds(repos.polis.id, streamId).polisId,
             // Виды со своей цепочкой касаний объявляют их владельцы (D-OS-19).
             selfTouchedKinds: [
               ...STREAM_SELF_TOUCHED_TASK_KINDS,

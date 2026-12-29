@@ -25,7 +25,7 @@ describe('BotOnlyCommands: команды, чей эффект в Telegram де�
     ).toContain('task.task-mark.opened');
   });
 
-  test('editStream — перенос старта сверяет задачу «пора запустить»: через openTasks цепочка доходит до «Новой задачи» (реакция открывает тихо, но признак — объявленные события)', () => {
+  test('editStream — перенос старта сверяет задачу «пора запустить»: через polis цепочка доходит до «Новой задачи» (открывает тихо, но признак — объявленные события)', () => {
     expect(commands.botEventsOf(uc(StreamModuleDef, 'editStream'))).toContain(
       'task.task-mark.opened',
     );

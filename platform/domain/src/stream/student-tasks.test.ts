@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { testUuid } from 'dmg-core/testing';
+import * as v from 'valibot';
 import { StreamAr } from './stream/stream.ar';
 import { stored as streamStored } from './stream/stream.fixture';
 import type { StreamState } from './stream/stream.state';
+import { StreamTaskRefs } from './stream-tasks.const';
 import { StudentAr } from './student/student.ar';
 import {
   completed,
@@ -38,41 +40,39 @@ const rule = (
   extra: Partial<StreamState> = {},
 ) => new StudentTasks(StreamAr.restore(streamStored(status, extra)), POLIS);
 
-const task = (kind: string, text: string, since: number, person = MENTOR) => ({
-  ...{ kind, text, since },
+type TaskName = keyof typeof StreamTaskRefs;
+/** Ожидаемое дело; `refs` — по схеме вида: ею их разбирает карточка. */
+const task = (
+  name: TaskName,
+  text: string,
+  since: number,
+  person = MENTOR,
+) => ({
+  ...{ kind: `stream.${name}`, text, since },
   key: STUDENT,
-  refs: { studentId: STUDENT, userId: USER, streamId: STREAM },
+  refs: v.parse(StreamTaskRefs[name], {
+    studentId: STUDENT,
+    userId: USER,
+    streamId: STREAM,
+  }),
   personIds: [person],
   polisId: POLIS,
 });
-const STALLED = task(
-  'stream.studyStalled',
-  'Решить, как быть с учёбой',
-  T0 + 1,
-  USER,
-);
-const AWAY = task(
-  'stream.studentIdle',
-  'Спросить студента, нужна ли помощь',
-  T0 + 2,
-);
+const STALLED = task('studyStalled', 'Решить, как быть с учёбой', T0 + 1, USER);
+const AWAY = task('studentIdle', 'Спросить студента, нужна ли помощь', T0 + 2);
 const outcomeDue = (since: number) =>
-  task('stream.outcomeDue', 'Поставить итог студенту', since);
+  task('outcomeDue', 'Поставить итог студенту', since);
 
 describe('StudentTasks: что ждёт', () => {
   it('заявка в поток — ментору, с подачи; имён в тексте нет', () => {
     expect(rule().waiting(student('requested'))).toEqual([
-      task('stream.enrollmentRequest', 'Разобрать заявку в поток', T0),
+      task('enrollmentRequest', 'Разобрать заявку в поток', T0),
     ]);
   });
 
   it('просьба ушедшего вернуться — ментору, с её подачи', () => {
     expect(rule().waiting(student('abandoned', ASKED))).toEqual([
-      task(
-        'stream.returnRequest',
-        'Решить, вернуть ли студента в поток',
-        T0 + 3,
-      ),
+      task('returnRequest', 'Решить, вернуть ли студента в поток', T0 + 3),
     ]);
   });
 
