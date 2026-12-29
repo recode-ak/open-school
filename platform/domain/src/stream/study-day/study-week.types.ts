@@ -9,7 +9,9 @@ const WeekEffortVo = v.object({
   minutes: F.int('Полных минут в занятиях за неделю'),
   days: F.int('Учебных дней за неделю'),
   stepsBefore: v.optional(
-    F.int('Своих шагов неделей раньше; в потоке ещё не был — нет поля'),
+    F.int(
+      'Своих шагов неделей раньше; полных дней для учёбы тогда меньше двух — нет поля',
+    ),
   ),
   place: v.optional(StudentPlaceVo),
 });
@@ -60,7 +62,7 @@ export type StreamWeekSummary = {
   readonly projects: number;
   /** Учившиеся и те, от кого учёбы ждали (`StudyWeekDqs`). */
   readonly total: number;
-  /** Сколько из `total` учились неделей раньше; никого ещё не было — нет поля. */
+  /** Сколько из `total` учились неделей раньше; сравнить не с чем — нет поля. */
   readonly studiedBefore?: number;
   /** Сводки студентам. */
   readonly students: StudentWeekSummary[];

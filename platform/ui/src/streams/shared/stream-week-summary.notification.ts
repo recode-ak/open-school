@@ -100,7 +100,7 @@ export const StreamWeekSummaryNotificationDef = NotificationDef.define({
     ),
     studiedBefore: v.optional(
       F.int(
-        'Сколько из тех же студентов (total) учились неделей раньше; никого ещё не было — нет поля',
+        'Сколько из тех же студентов (total) учились неделей раньше; сравнить не с чем — нет поля',
       ),
     ),
     absent: v.pipe(

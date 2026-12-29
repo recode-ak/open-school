@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { LocalZone } from '@o-scl/kernel';
-import { testUuid } from 'dmg-core/testing';
+import { expectOk, testUuid } from 'dmg-core/testing';
 import { SchoolDay } from './school-day';
 import { StreamAr } from './stream/stream.ar';
 import { MENTOR, stored as storedStream } from './stream/stream.fixture';
@@ -13,6 +13,7 @@ import {
   stored,
 } from './student/student.fixture';
 import type { StudentState } from './student/student.state';
+import type { InactivityFacts } from './student/student.types';
 import { StudyWeek } from './study-day/study-week';
 import { StudyWeekDqs } from './study-week.dqs';
 
@@ -82,6 +83,27 @@ const pause = (from: number, until: number) => ({
   until,
   extensions: 0,
 });
+const ORAL = new SchoolDay(LocalZone.of('Asia/Oral'));
+const LEARNING: InactivityFacts = {
+  awaitsOutcome: false,
+  streamRunning: true,
+  idleTermDays: 30,
+};
+/** Паузу `taken` кончило занятие в `at`, через час студент вернул её «как было». */
+const resumed = (
+  taken: ReturnType<typeof pause>,
+  at: number,
+  extra: Partial<StudentState> = {},
+) => {
+  const back = student(1, {
+    studySessions: [closedSession(at, at + 5 * MINUTE, 'self')],
+    pauses: [{ ...taken, ended: { at, by: 'study' } }],
+    ...extra,
+  });
+  const request = { asBefore: true, seenUntil: taken.until } as const;
+  expectOk(back.takePause(request, LEARNING, ORAL, at + HOUR));
+  return back;
+};
 /** Обычная неделя: `steps` шагов поровну в понедельник и вторник. */
 const usual = (n: number, steps: number, extra: Partial<StudentState> = {}) =>
   student(n, {
@@ -90,7 +112,7 @@ const usual = (n: number, steps: number, extra: Partial<StudentState> = {}) =>
   });
 
 const week = () => {
-  const found = StudyWeek.at(NINE, new SchoolDay(LocalZone.of('Asia/Oral')));
+  const found = StudyWeek.at(NINE, ORAL);
   if (found === undefined) throw new Error('9:00 понедельника — пора');
   return found;
 };
@@ -357,6 +379,23 @@ describe('StudyWeekDqs — не учились и на паузе', () => {
       total: 3,
     });
   });
+
+  it('пауза по субботу, в среду короткое занятие и «как было» — полный день один, не судим', () => {
+    expect(sections(resumed(pause(START - DAY, END - DAY), noon(3)))).toEqual({
+      absent: [],
+      weak: [],
+      others: [],
+      paused: [],
+      total: 0,
+    });
+  });
+
+  it('вступил в понедельник утром и сразу ушёл на паузу — в сводке прошлой недели его нет', () => {
+    const came = student(1, { activeSince: END + 8 * HOUR });
+    expectOk(came.takePause({ days: 7 }, LEARNING, ORAL, NINE - HOUR / 2));
+
+    expect(sections(came).paused).toEqual([]);
+  });
 });
 
 describe('StudyWeekDqs — неделей раньше', () => {
@@ -380,20 +419,41 @@ describe('StudyWeekDqs — неделей раньше', () => {
     expect(summaryOf(usual(1, 4))).toMatchObject({ studiedBefore: 0 });
   });
 
-  it('прошлая неделя — только целиком в потоке и не вся на паузе; иначе ни у него, ни в шапке', () => {
-    const before = START - 7 * DAY;
-    const seen = (extra: Partial<StudentState>) => {
-      const { studiedBefore, others } = summaryOf(usual(1, 4, extra));
-      return [others[0]?.stepsBefore, studiedBefore];
-    };
+  /** Что сказано о прошлой неделе: у человека и в шапке. */
+  const seen = (student: StudentAr) => {
+    const { studiedBefore, others, weak } = summaryOf(student);
+    return [[...others, ...weak][0]?.stepsBefore, studiedBefore];
+  };
+  const NONE = [undefined, undefined];
 
-    expect(seen({ activeSince: before })).toEqual([0, 0]);
-    expect(seen({ activeSince: before + 1 })).toEqual([undefined, undefined]);
-    expect(seen({ pauses: [pause(before - DAY, START)] })).toEqual([
-      undefined,
-      undefined,
-    ]);
-    expect(seen({ pauses: [pause(before - DAY, START - 1)] })).toEqual([0, 0]);
+  it('на прошлой неделе было меньше двух полных дней — ни у него, ни в шапке; два — сравниваем', () => {
+    const since = (activeSince: number) => usual(1, 4, { activeSince });
+    const back = (until: number) =>
+      usual(1, 4, { pauses: [pause(START - 8 * DAY, until)] });
+
+    // Поток запущен в понедельник днём: на второй неделе сравнить есть с чем
+    expect(seen(since(noon(-6)))).toEqual([0, 0]);
+    expect(seen(since(noon(-2)))).toEqual([0, 0]);
+    expect(seen(since(noon(-1)))).toEqual(NONE);
+    expect(seen(back(noon(-2)))).toEqual([0, 0]);
+    expect(seen(back(noon(-1)))).toEqual(NONE);
+  });
+
+  it('пауза «на неделю», взятая в понедельник в 10:00, — не «неделей раньше 0»', () => {
+    const away = usual(1, 4);
+    const at = START - 7 * DAY + 10 * HOUR;
+    const { until } = expectOk(away.takePause({ days: 7 }, LEARNING, ORAL, at));
+
+    expect(until).toBe(START);
+    expect(seen(away)).toEqual(NONE);
+  });
+
+  it('пауза идёт с позапрошлой недели, в четверг занятие и «как было» — прошлая неделя вся на паузе', () => {
+    const taken = pause(START - 8 * DAY, END + 5 * DAY);
+
+    expect(seen(resumed(taken, noon(4), { steps: did(1, 4, 4) }))).toEqual(
+      NONE,
+    );
   });
 });
 

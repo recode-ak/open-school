@@ -31,8 +31,9 @@ type Studied = {
  * DQS: неделя потока — кто учился, кто слабо, кто нет. «Учился» — был хоть один
  * учебный день (свой шаг или 10 минут); это, место в программе и «есть ли что
  * учить» решает `StudyDayDqs` — как в итоге дня.
- * Не учившегося судят, только если ему было когда: от `REPORT_AFTER_PAUSE_DAYS`
- * полных дней в потоке и не на паузе. Только читает.
+ * Не учившегося судят и с прошлой неделей сравнивают, только если ему было
+ * когда: от `REPORT_AFTER_PAUSE_DAYS` полных дней в потоке и не на паузе.
+ * Только читает.
  *
  * @see ./study-week.dqs.test.ts
  */
@@ -65,9 +66,7 @@ export class StudyWeekDqs {
       StudyWeekDqs.isPaused(it, week.span.to - 1, week, at),
     );
     const absent = silent.filter(
-      (it) =>
-        !paused.includes(it) &&
-        StudyWeekDqs.fullDays(it, week) >= REPORT_AFTER_PAUSE_DAYS,
+      (it) => !paused.includes(it) && StudyWeekDqs.hadTime(it, week.days),
     );
     const median = StudyWeekDqs.median(studied.map(({ row }) => row.steps));
     const weak = studied.filter(
@@ -121,7 +120,7 @@ export class StudyWeekDqs {
       steps,
       minutes,
       days,
-      ...(StudyWeekDqs.hadWeekBefore(student, week) && {
+      ...(StudyWeekDqs.hadTime(student, week.daysBefore) && {
         stepsBefore: new StudentSpan(student, week.before).steps.length,
       }),
       ...this.days.place(student, week.span),
@@ -158,7 +157,8 @@ export class StudyWeekDqs {
     students: readonly Student[],
     week: StudyWeek,
   ): Pick<StreamWeekSummary, 'studiedBefore'> {
-    if (!students.some((it) => StudyWeekDqs.hadWeekBefore(it, week))) return {};
+    if (!students.some((it) => StudyWeekDqs.hadTime(it, week.daysBefore)))
+      return {};
     const before = this.studyDays(week.daysBefore);
     return {
       studiedBefore: students.filter((it) => before.has(it.uuid)).length,
@@ -217,29 +217,18 @@ export class StudyWeekDqs {
     at: Timestamp,
   ): boolean {
     return (
-      student.pausedTimeWithin(from, span.to) > 0 ||
-      student.pauseAt(at) !== undefined
+      student.isPausedWithin(from, span.to) || student.pauseAt(at) !== undefined
     );
   }
 
-  /** Сколько дней недели он целиком был в потоке и не на паузе. */
-  private static fullDays(student: Student, { days }: StudyWeek): number {
-    return days.filter(
+  /** Было ли ему когда учиться: дни целиком в потоке и не на паузе. */
+  private static hadTime(student: Student, days: readonly DaySpan[]): boolean {
+    const full = days.filter(
       ({ from, to }) =>
         StudyWeekDqs.since(student) <= from &&
-        student.pausedTimeWithin(from, to) === 0,
-    ).length;
-  }
-
-  /** Есть ли с чем сравнить: был в потоке с её начала и не всю на паузе. */
-  private static hadWeekBefore(
-    student: Student,
-    { before: { from, to } }: StudyWeek,
-  ): boolean {
-    return (
-      StudyWeekDqs.since(student) <= from &&
-      student.pausedTimeWithin(from, to) < to - from
+        !student.isPausedWithin(from, to),
     );
+    return full.length >= REPORT_AFTER_PAUSE_DAYS;
   }
 
   /** С какого момента учится: запуск потока, вступление или возврат. */

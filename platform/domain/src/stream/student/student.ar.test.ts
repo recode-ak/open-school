@@ -25,7 +25,7 @@ import {
   T1,
   USER,
 } from './student.fixture';
-import type { StudentState, StudySession } from './student.state';
+import type { StudentState, StudyPause, StudySession } from './student.state';
 import type { InactivityFacts } from './student.types';
 
 // Перенос `a-root.test.ts` (Student) на Ar по Def: бросавшие `throwBadRequest`
@@ -2862,28 +2862,27 @@ describe('StudentAr.studyTimeOf', () => {
   });
 });
 
-describe('StudentAr.pausedTimeWithin', () => {
-  const paused = (from: number, to: number, ended?: number) =>
+describe('StudentAr.isPausedWithin', () => {
+  const paused = (from: number, to: number, extra: Partial<StudyPause> = {}) =>
     restore('active', {
-      pauses: [
-        {
-          takenAt: B,
-          until: B + 3 * DAY,
-          extensions: 0,
-          ...(ended !== undefined && { ended: { at: ended, by: 'term' } }),
-        },
-      ],
-    }).pausedTimeWithin(from, to);
+      pauses: [{ takenAt: B, until: B + 3 * DAY, extensions: 0, ...extra }],
+    }).isPausedWithin(from, to);
 
-  it('часть паузы внутри отрезка — и когда она уже закрыта; встык — 0', () => {
-    expect(paused(B + 2 * DAY, B + 9 * DAY)).toBe(DAY);
-    expect(paused(B + 2 * DAY, B + 9 * DAY, B + 3 * DAY)).toBe(DAY);
-    expect(paused(B + 3 * DAY, B + 9 * DAY)).toBe(0);
-    expect(paused(B - DAY, B)).toBe(0);
+  it('пауза задела отрезок — и когда уже закрыта; встык — нет', () => {
+    const ended = { at: B + 3 * DAY, by: 'term' } as const;
+
+    expect(paused(B + 2 * DAY, B + 9 * DAY)).toBe(true);
+    expect(paused(B + 2 * DAY, B + 9 * DAY, { ended })).toBe(true);
+    expect(paused(B + 3 * DAY, B + 9 * DAY)).toBe(false);
+    expect(paused(B - DAY, B)).toBe(false);
   });
 
-  it('пауз не было — 0', () => {
-    expect(restore('active', {}).pausedTimeWithin(B, B + DAY)).toBe(0);
+  it('взятая снова после занятия — с первого взятия, а не с повторного', () => {
+    expect(paused(B, B + DAY, { resumedAt: B + 2 * DAY })).toBe(true);
+  });
+
+  it('пауз не было — нет', () => {
+    expect(restore('active', {}).isPausedWithin(B, B + DAY)).toBe(false);
   });
 });
 

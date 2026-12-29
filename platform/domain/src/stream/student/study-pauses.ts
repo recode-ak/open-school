@@ -95,6 +95,20 @@ export class StudyPauses {
     return sum;
   }
 
+  /**
+   * Была ли пауза на отрезке `[from, to)`. От `takenAt` и у взятой снова: в
+   * отличие от простоя (`pausedMs`), занятие посреди дня дни паузы не отменяет.
+   */
+  static touches(
+    list: readonly StudyPause[],
+    from: Timestamp,
+    to: Timestamp,
+  ): boolean {
+    return list.some(
+      (it) => Math.max(from, it.takenAt) < Math.min(to, StudyPauses.endOf(it)),
+    );
+  }
+
   /** Идущая пауза в `at` (`currentOf`). */
   current(at: Timestamp): StudyPause | undefined {
     return StudyPauses.currentOf(this.list, at);
