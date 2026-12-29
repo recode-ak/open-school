@@ -15,7 +15,7 @@ import type { StreamDeps } from '../../stream.module';
 
 /**
  * Сверка дел по потокам с polis (`StreamTasks`). «Завершить поток» зависит от
- * задач полиса: не прочитали их — «Запустить поток» всё равно сверяется.
+ * задач полиса: не прочитали их — дело этого потока остаётся как есть.
  *
  * @see ./sync-stream-tasks.job.test.ts
  */
@@ -32,9 +32,13 @@ export class SyncStreamTasksJob extends JobFromDef<
     const { resolve: deps } = this;
     const { trace } = job;
     return new StreamTaskSync({ op: this, deps }).run(job, [
-      { kinds: [startDue], waiting: async () => ok(await this.startDue()) },
+      {
+        kinds: [startDue],
+        waiting: async () => ok({ tasks: await this.startDue(), unread: [] }),
+      },
       {
         kinds: [completable],
+        keepSince: true,
         waiting: async () =>
           new CompletableTasks({ op: this, deps, trace }).of(
             await deps.streams.findAll({ status: 'active' }),

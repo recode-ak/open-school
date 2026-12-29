@@ -92,6 +92,14 @@ describe('AppTaskList', () => {
       ]);
     });
 
+    it('миг сменился, а просили его не сличать — дело прежнее', () => {
+      const rows = [open('а', { since: 0 }), open('б', { expiresAt: 10 })];
+
+      expect(list.outdated(rows, 10, { keepSince: true })).toEqual([
+        { kind: 'study.lesson', key: 'б', outcome: 'expired' },
+      ]);
+    });
+
     it('вышел срок — «истекло»: сверка закрыла бы её «отменено»', () => {
       const rows = [
         open('б', { expiresAt: 10 }),
@@ -154,6 +162,49 @@ describe('AppTaskList', () => {
     it('ждут и после срока — строка владельца, а не вторая с тем же ключом', () => {
       expect(list.holding([open('а', 1)], 10).input().items).toEqual([
         row('а'),
+      ]);
+    });
+  });
+
+  describe('чьей судьбы школа не знает — названо как лежит', () => {
+    const open = (key: string, more: object = {}) => ({
+      polis: { polisId: testUuid(3) },
+      text: 'Прежний текст',
+      app: { kind: 'study.lesson', key, refs: { studentId: key }, since: 0 },
+      people: [{ person: { personId: testUuid(4) } }],
+      ...more,
+    });
+    const isKept = ({ refs }: { refs: Readonly<Record<string, string>> }) =>
+      ['б', 'в'].includes(refs.studentId ?? '');
+
+    it('своя строка заменена той, что в polis; в polis нет — не названа', () => {
+      const own = (key: string) => ({ ...row(key), refs: { studentId: key } });
+      const mine = own('а');
+      const list = AppTaskList.of('study.lesson', [mine, own('б'), own('в')]);
+      const there = [open('а'), open('б')];
+
+      const kept = list.keeping(there, isKept);
+
+      expect(kept.input().items).toEqual([
+        mine,
+        {
+          ...{ key: 'б', text: 'Прежний текст', refs: { studentId: 'б' } },
+          ...{ personIds: [testUuid(4)], polisId: testUuid(3), since: 0 },
+        },
+      ]);
+    });
+
+    it('цель и день «сделать до» — тоже', () => {
+      const list = AppTaskList.of('study.lesson', []);
+      const goal = { projectId: testUuid(5) };
+
+      const kept = list.keeping(
+        [open('б', { goal, due: '2026-12-30' })],
+        isKept,
+      );
+
+      expect(kept.input().items).toMatchObject([
+        { goalId: testUuid(5), due: '2026-12-30' },
       ]);
     });
   });

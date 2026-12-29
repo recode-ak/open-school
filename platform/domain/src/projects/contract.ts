@@ -10,6 +10,7 @@ export type {
   AppTaskClosing,
   AppTaskRow,
   AppTaskSync,
+  KeepsAppTask,
 } from './app-task-list.types';
 /** Кто: сверки задач приложения (`backend/*`). Зачем: один порядок у всех видов — снять устаревшие, отдать полный список, записать перемены в журнал. */
 export { AppTaskSyncer } from './app-task-syncer';

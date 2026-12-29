@@ -118,27 +118,42 @@ describe('SyncStudentTasksJob', () => {
     expect(polis.opened()).toEqual([]);
   });
 
-  it.each([
-    [
-      'студента',
-      () => env.seedStudents(studentState('active', { begun: BEGUN })),
-    ],
-    [
-      'потока',
-      () => {
-        const begun = { ...BEGUN, action: 'complete', by: MENTOR_ID } as const;
-        env.seedStreams(streamOf('active', { uuid: STREAM, begun }));
-      },
-    ],
-  ])(
-    'есть начатое действие %s — в polis не идём: чем кончится, ещё не видно',
-    async (_, seed) => {
-      seed();
+  it('начато действие студента — его дела как лежат, остальные сверены', async () => {
+    const [stuck, other] = [testUuid(1), testUuid(2)];
+    env.seedStudents(
+      studentState('requested', { uuid: stuck, begun: BEGUN }),
+      studentState('requested', { uuid: other }),
+    );
+    const refs = { studentId: stuck, streamId: STREAM };
+    const { enrollmentRequest: requested, outcomeDue } = STREAM_TASK_KINDS;
+    polis.seed({ kind: outcomeDue, key: stuck, refs, personIds: [MENTOR_ID] });
 
-      expect(await run()).toEqual({ processed: 0, failed: 0 });
-      expect(polis.written).toEqual([]);
-    },
-  );
+    expect(await run()).toEqual({ processed: 5, failed: 0 });
+
+    expect(opened()).toEqual([
+      [outcomeDue, stuck, MENTOR_ID],
+      [requested, other, MENTOR_ID],
+    ]);
+  });
+
+  it('начато действие потока — дела его студентов как лежат, другой поток сверен', async () => {
+    const begun = { ...BEGUN, action: 'complete', by: MENTOR_ID } as const;
+    env.seedStreams(
+      streamOf('active', { begun }),
+      streamOf('active', { uuid: OTHER_STREAM, mentorId: OTHER_ID }),
+    );
+    const other = testUuid(2);
+    env.seedStudents(
+      studentState('requested'),
+      studentState('requested', { uuid: other, streamId: OTHER_STREAM }),
+    );
+
+    await run();
+
+    expect(opened()).toEqual([
+      [STREAM_TASK_KINDS.enrollmentRequest, other, OTHER_ID],
+    ]);
+  });
 
   it('polis молчит — все виды сорваны, повторит следующий прогон', async () => {
     polis.refuse(CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' }));

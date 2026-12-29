@@ -14,12 +14,17 @@ import {
 } from 'dmg-core';
 import { ServiceUnavailable } from 'dmg-core/app';
 import { DerivedPolisIds } from '../polis/derived-polis-ids';
-import type { CompletableTasksPort } from './completable-tasks.types';
+import type {
+  CompletableTasksPort,
+  StreamsWaiting,
+  UnreadStream,
+} from './completable-tasks.types';
 
 /**
  * Дела «Завершить поток» по идущим потокам — для сверки и реакции. Записи всех
  * потоков — одним чтением, задачи полиса — только где исходы уже есть у всех.
- * Чего-то не прочитали — отказ целиком: неполный список снял бы чужое дело.
+ * Не прочитали записи — отказ целиком; задачи одного полиса — поток назван в
+ * `unread`, что с его делом, неизвестно.
  *
  * @see ../stream/job/sync-stream-tasks.job.test.ts
  */
@@ -28,8 +33,8 @@ export class CompletableTasks {
 
   async of(
     streams: readonly StreamAr[],
-  ): Promise<Result<readonly AppTask[], DomainError>> {
-    if (streams.length === 0) return ok([]);
+  ): Promise<Result<StreamsWaiting, DomainError>> {
+    if (streams.length === 0) return ok({ tasks: [], unread: [] });
     const records = await this.records(streams);
     if (!records.ok) return records;
     const { op, deps, trace } = this.port;
@@ -37,6 +42,7 @@ export class CompletableTasks {
     const app = new SystemCaller(op.ref);
     const at = deps.app.clock();
     const waiting: AppTask[] = [];
+    const unread: UnreadStream[] = [];
     for (const stream of streams) {
       const students = records.value.filter((it) =>
         it.belongsToStream(stream.uuid),
@@ -46,10 +52,13 @@ export class CompletableTasks {
       if (rule.settledAt(students) === undefined) continue;
       const input = { polisId };
       const tasks = await deps.facades.call(ListTasksUcDef, input, app, trace);
-      if (!tasks.ok) return tasks;
+      if (!tasks.ok) {
+        unread.push({ streamId: stream.uuid, error: tasks.error });
+        continue;
+      }
       waiting.push(...rule.completable({ students, tasks: tasks.value }, at));
     }
-    return ok(waiting);
+    return ok({ tasks: waiting, unread });
   }
 
   /** Записи потоков; участников отдаёт polis — он может и молчать. */

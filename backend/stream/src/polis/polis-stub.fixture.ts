@@ -109,7 +109,10 @@ export class PolisStub {
         ok(
           this.study.tasks(kind).map((it) => ({
             polis: { polisId: it.polisId },
+            text: it.text,
             app: { name: 'open-school', ...it },
+            people: it.personIds.map((personId) => ({ person: { personId } })),
+            ...(it.goalId && { goal: { projectId: it.goalId } }),
           })),
         ),
       ),

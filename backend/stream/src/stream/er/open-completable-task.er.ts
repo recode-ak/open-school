@@ -5,7 +5,7 @@ import {
   STUDY_LESSON,
   type StreamModuleDef,
 } from '@o-scl/domain/stream';
-import { ok, type SystemCaller } from 'dmg-core';
+import { err, ok, type SystemCaller } from 'dmg-core';
 import {
   type ReactionEnvelopeOf,
   ReactionFromDef,
@@ -59,7 +59,10 @@ export class OpenCompletableTaskEr extends ReactionFromDef<Def, StreamDeps> {
     const port = { op: this, deps, trace };
     const waiting = await new CompletableTasks(port).of(streams);
     if (!waiting.ok) return waiting;
-    for (const task of waiting.value) {
+    const { tasks, unread } = waiting.value;
+    const [silent] = unread;
+    if (silent) return err(silent.error);
+    for (const task of tasks) {
       const res = await this.call(OpenAppTaskUcDef, task, caller, trace);
       if (!res.ok) return res;
     }

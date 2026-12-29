@@ -6,7 +6,7 @@ import {
   StreamModuleDef,
   SyncStreamTasksJobDef,
 } from '@o-scl/domain/stream';
-import { CoreErrors } from 'dmg-core';
+import { CoreErrors, ok } from 'dmg-core';
 import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk, testUuid } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
@@ -28,6 +28,11 @@ import { SyncStreamTasksJob } from './sync-stream-tasks.job';
 const [A, B, C] = [testUuid(1), testUuid(2), testUuid(3)];
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+const BEGUN = {
+  action: 'complete' as const,
+  by: MENTOR_ID,
+  ...{ at: T0, calledAt: T0 },
+};
 const { startDue, completable } = STREAM_TASK_KINDS;
 
 let env: ReturnType<typeof makeEnv>;
@@ -49,6 +54,13 @@ const opened = () =>
   polis.opened().map(({ kind, key, personIds }) => [kind, key, ...personIds]);
 const polisOf = (streamId: string) =>
   new DerivedPolisIds(env.deps.polis.id, streamId).polisId;
+/** Дело, как его держит polis: свой полис, прежний миг. */
+const lying = (streamId: string) => ({
+  ...{ personIds: [MENTOR_ID], polisId: polisOf(streamId), since: 1 },
+  refs: { streamId },
+});
+const warned = () =>
+  env.ctx.logs.filter(({ level }) => level === 'warn').map((it) => it.meta);
 const ended = (n: number, streamId: string, completedAt = T0 - HOUR) =>
   studentState('advanced', {
     uuid: testUuid(100 + n),
@@ -107,21 +119,45 @@ describe('SyncStreamTasksJob', () => {
     expect(polis.opened().at(-1)).toMatchObject({ since: T0 - HOUR });
   });
 
-  it('задачи полиса не прочитаны — «Завершить поток» не тронуто, «Запустить поток» сверено', async () => {
+  it('задачи одного полиса не прочитаны — его дело как есть, остальные сверены, в журнале поток', async () => {
     env.streams.seed(
       state('enrollment', { uuid: A }),
+      state('active', { uuid: B }),
       state('active', { uuid: C }),
     );
-    env.students.seed(ended(1, C));
-    polis.seed({ kind: completable, key: C, personIds: [MENTOR_ID] });
-    polis.facade.answer(ListTasksUcDef, () => CoreErrors.SERVER_INTERNAL.err());
+    env.students.seed(ended(1, B), ended(2, C));
+    polis.seed({ kind: completable, key: C, ...lying(C) });
+    polis.facade.answer(ListTasksUcDef, ({ polisId }) =>
+      polisId === polisOf(C)
+        ? CoreErrors.SERVER_INTERNAL.err()
+        : (ok([]) as never),
+    );
 
-    expect(await run()).toEqual({ processed: 1, failed: 1 });
+    expect(await run()).toEqual({ processed: 2, failed: 1 });
 
     expect(opened()).toEqual([
       [completable, C, MENTOR_ID],
       [startDue, A, MENTOR_ID],
+      [completable, B, MENTOR_ID],
     ]);
+    expect(warned()).toEqual([{ streamId: C, code: 'SERVER_INTERNAL' }]);
+  });
+
+  it('в полисе открыли и закрыли чужую задачу — «Завершить поток» прежнее, второй вести нет', async () => {
+    env.streams.seed(state('active', { uuid: A }));
+    env.students.seed(ended(1, A, T0 - DAY));
+    await run();
+    polis.seed({
+      ...{ kind: 'чужая', key: 'х', personIds: [OTHER_ID] },
+      polisId: polisOf(A),
+      closed: { outcome: 'done', at: T0 - HOUR },
+    });
+    const [before] = polis.opened();
+
+    await run();
+
+    expect(polis.opened()).toEqual(before ? [before] : []);
+    expect(polis.written.map(([name]) => name)).not.toContain('closeAppTask');
   });
 
   it('завершать нечего — задачи полисов не читаем, лишние дела закрыты', async () => {
@@ -144,13 +180,68 @@ describe('SyncStreamTasksJob', () => {
     ).toEqual([]);
   });
 
-  it('начато действие потока — ждёт следующего прогона', async () => {
-    const begun = { by: MENTOR_ID, at: T0, calledAt: T0 };
-    env.streams.seed(
-      state('enrollment', { uuid: A, begun: { ...begun, action: 'activate' } }),
+  it.each([
+    [
+      'потока',
+      () => env.streams.seed(state('active', { uuid: C, begun: BEGUN })),
+    ],
+    [
+      'студента',
+      () => {
+        env.streams.seed(state('active', { uuid: C }));
+        const act = { ...BEGUN, action: 'drop' } as const;
+        env.students.seed(
+          studentState('active', {
+            uuid: testUuid(9),
+            streamId: C,
+            begun: act,
+          }),
+        );
+      },
+    ],
+  ])(
+    'зависло начатое действие %s — его дело как есть, остальные потоки сверены',
+    async (_, seed) => {
+      env.streams.seed(
+        state('enrollment', { uuid: A }),
+        state('active', { uuid: B }),
+      );
+      env.students.seed(ended(1, B));
+      seed();
+      polis.seed({ kind: completable, key: C, ...lying(C) });
+
+      expect(await run()).toEqual({ processed: 2, failed: 0 });
+
+      expect(opened()).toEqual([
+        [completable, C, MENTOR_ID],
+        [startDue, A, MENTOR_ID],
+        [completable, B, MENTOR_ID],
+      ]);
+    },
+  );
+
+  it('начато действие студента набора — «Запустить поток» всё равно сверено', async () => {
+    env.streams.seed(state('enrollment', { uuid: A }));
+    const begun = { ...BEGUN, action: 'drop' } as const;
+    env.students.seed(
+      studentState('enrolled', { uuid: testUuid(9), streamId: A, begun }),
     );
 
-    expect(await run()).toEqual({ processed: 0, failed: 0 });
+    await run();
+
+    expect(opened()).toEqual([[startDue, A, MENTOR_ID]]);
+  });
+
+  it('начато дольше часа — предупреждение с id; час — ещё нет', async () => {
+    const at = T0 - HOUR;
+    env.streams.seed(
+      state('enrollment', { uuid: A, begun: { ...BEGUN, at: at - 1 } }),
+      state('enrollment', { uuid: B, begun: { ...BEGUN, at } }),
+    );
+
+    await run();
+
     expect(opened()).toEqual([]);
+    expect(warned()).toEqual([{ streamId: A }]);
   });
 });

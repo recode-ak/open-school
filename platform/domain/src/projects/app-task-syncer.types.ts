@@ -4,6 +4,7 @@ import type {
   AppTaskSync,
   AppTaskSynced,
   HeldAppTask,
+  KeepsAppTask,
 } from './app-task-list.types';
 
 type Log = (name: string, text: string, meta?: Record<string, unknown>) => void;
@@ -23,4 +24,8 @@ export type AppTaskSyncOptions = {
   readonly quiet?: boolean;
   /** Истёкшие пока не закрывать: рано по часам. */
   readonly holdExpired?: boolean;
+  /** Чьи дела оставить как лежат: чего они ждут, сейчас неизвестно. */
+  readonly keeps?: KeepsAppTask;
+  /** Открытое дело с другим «ждёт с» — то же самое, заново не открывать. */
+  readonly keepSince?: boolean;
 };

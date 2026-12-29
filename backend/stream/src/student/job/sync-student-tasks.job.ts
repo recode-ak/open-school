@@ -33,7 +33,7 @@ export class SyncStudentTasksJob extends JobFromDef<
       STREAM_TASK_KINDS.studentIdle,
       STREAM_TASK_KINDS.outcomeDue,
     ];
-    const waiting = async () => ok(await this.waiting());
+    const waiting = async () => ok({ tasks: await this.waiting(), unread: [] });
     const sync = new StreamTaskSync({ op: this, deps: this.resolve });
     return sync.run(job, [{ kinds, waiting }]);
   }

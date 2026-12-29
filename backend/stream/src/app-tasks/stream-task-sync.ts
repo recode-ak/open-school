@@ -2,12 +2,14 @@ import {
   AppTaskList,
   AppTaskSyncer,
   CloseAppTaskUcDef,
+  type KeepsAppTask,
   ListAppTasksUcDef,
   SCHOOL_APP,
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import { SystemCaller } from 'dmg-core';
 import type { JobReport, JobRun } from 'dmg-core/app';
+import { BegunActs } from './begun-acts';
 import type {
   StreamTaskSource,
   StreamTaskSyncPort,
@@ -16,36 +18,49 @@ import type {
 /**
  * Сверка дел потоков и студентов с polis, шаг — вид: отказ одного не держит
  * другой. Очередь `tasks` взята до сбора списка и до ответа: иначе дело решат
- * между ними, а список вернёт его. Есть «начато» — ждёт следующего прогона: чем
- * действие кончится, в записях ещё не видно.
+ * между ними, а список вернёт его. Чьей судьбы не узнать — действие начато, polis
+ * не показал задачи потока, — дела тех остаются как лежат, прочие сверяются.
  *
- * @see ../student/job/sync-student-tasks.job.test.ts
+ * @see ../stream/job/sync-stream-tasks.job.test.ts
  */
 export class StreamTaskSync {
   constructor(private readonly port: StreamTaskSyncPort) {}
 
   run(job: JobRun, sources: readonly StreamTaskSource[]): Promise<JobReport> {
-    const { deps } = this.port;
+    const { op, deps } = this.port;
+    const { logger, clock } = deps.app;
     return deps.taskTurns.run('tasks', async () => {
-      if (await this.hasBegun()) return { processed: 0, failed: 0 };
+      const begun = await BegunActs.read(deps);
+      for (const act of begun.stuck(clock())) {
+        const text = 'Дела не сверяются: начатое действие не доведено';
+        logger.warn(op.ref.name, text, act);
+      }
       const steps = [];
-      for (const { kinds, waiting } of sources) {
-        const tasks = await waiting();
-        steps.push(...kinds.map((kind) => ({ kind, tasks })));
+      const unread = new Set<string>();
+      for (const { kinds, waiting, keepSince = false } of sources) {
+        const found = await waiting();
+        for (const { streamId, error } of found.ok ? found.value.unread : []) {
+          const meta = { streamId, code: error.code };
+          logger.warn(op.ref.name, 'Задачи потока не прочитаны', meta);
+          unread.add(streamId);
+        }
+        steps.push(...kinds.map((kind) => ({ kind, found, keepSince })));
       }
       const syncer = this.syncer(job);
-      return job.forEach(steps, async ({ kind, tasks }) => {
-        if (!tasks.ok) return tasks;
-        const list = AppTaskList.ofKind(kind, tasks.value);
-        return syncer.run(list, deps.app.clock());
-      });
+      const { processed, failed } = await job.forEach(
+        steps,
+        async ({ kind, found, keepSince }) => {
+          if (!found.ok) return found;
+          const { tasks, unread } = found.value;
+          const silent = new Set(unread.map(({ streamId }) => streamId));
+          const keeps: KeepsAppTask = ({ refs }) =>
+            silent.has(refs.streamId ?? '') || begun.holds({ kind, refs });
+          const list = AppTaskList.ofKind(kind, tasks);
+          return syncer.run(list, clock(), { keeps, keepSince });
+        },
+      );
+      return { processed, failed: failed + unread.size };
     });
-  }
-
-  private async hasBegun(): Promise<boolean> {
-    const { streams, students } = this.port.deps;
-    const marks = [...(await streams.marks()), ...(await students.marks())];
-    return marks.some(({ begun }) => begun !== undefined);
   }
 
   private syncer({ trace }: JobRun): AppTaskSyncer {

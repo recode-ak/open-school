@@ -19,14 +19,20 @@ export class AppTaskSyncer {
   async run(
     waiting: AppTaskList,
     at: Timestamp,
-    { quiet = false, holdExpired = false }: AppTaskSyncOptions = {},
+    {
+      quiet = false,
+      holdExpired = false,
+      keeps = () => false,
+      keepSince = false,
+    }: AppTaskSyncOptions = {},
   ): Promise<Result<void, DomainError>> {
     const { port } = this;
     const { kind } = waiting;
     const open = await port.list(kind);
     if (!open.ok) return open;
-    const list = holdExpired ? waiting.holding(open.value, at) : waiting;
-    for (const task of list.outdated(open.value, at)) {
+    const known = waiting.keeping(open.value, keeps);
+    const list = holdExpired ? known.holding(open.value, at) : known;
+    for (const task of list.outdated(open.value, at, { keepSince })) {
       const res = await port.close(task);
       if (!res.ok) return res;
     }

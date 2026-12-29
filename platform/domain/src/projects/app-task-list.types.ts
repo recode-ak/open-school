@@ -29,6 +29,9 @@ export type OpenedAppTask = {
 export type HeldAppTask = OpenedAppTask & {
   readonly polis: { readonly polisId: string };
   readonly text: string;
+  readonly goal?: { readonly projectId: string } | undefined;
+  /** День «сделать до». */
+  readonly due?: string | undefined;
   readonly app?:
     | { readonly refs: Readonly<Record<string, string>> }
     | undefined;
@@ -39,5 +42,15 @@ export type HeldAppTask = OpenedAppTask & {
       }[]
     | undefined;
 };
+
+/** Что о деле знают и список школы, и polis. */
+export type KnownAppTask = {
+  readonly key: string;
+  readonly refs: Readonly<Record<string, string>>;
+  readonly expiresAt?: number | undefined;
+};
+
+/** Назвать ли дело таким, как оно лежит в polis. */
+export type KeepsAppTask = (task: KnownAppTask) => boolean;
 
 export type AppTaskSynced = OutputOf<typeof SyncAppTasksUcDef>;
