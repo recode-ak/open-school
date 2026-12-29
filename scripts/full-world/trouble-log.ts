@@ -65,6 +65,12 @@ const KNOWN: readonly Known[] = [
     why: 'мир сам уронил polis',
     during: 'polis',
   },
+  {
+    process: 'bot',
+    text: ': SERVICE_UNAVAILABLE',
+    why: 'задание школы не достучалось: мир сам уронил polis',
+    during: 'polis',
+  },
 ];
 
 const TROUBLE = /\[?(warn|error)\]?\b/i;

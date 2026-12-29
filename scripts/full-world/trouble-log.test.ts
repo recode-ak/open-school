@@ -63,4 +63,14 @@ describe('TroubleLog', () => {
     log.note('bot', bye, []);
     expect(log.fresh).toHaveLength(1);
   });
+
+  test('задание не достучалось до polis — известное, только пока он лежит', () => {
+    const log = new TroubleLog();
+    const line =
+      "[WARN] Ошибка прогона job 'syncStreamTasks': SERVICE_UNAVAILABLE";
+    log.note('bot', line, ['polis']);
+    expect(log.fresh).toEqual([]);
+    log.note('bot', line, []);
+    expect(log.fresh).toHaveLength(1);
+  });
 });
