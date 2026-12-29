@@ -13,16 +13,13 @@ import type { DaySpan } from './study-day.types';
  */
 export class StudyEvening {
   private constructor(
+    private readonly school: SchoolDay,
     /** День школы — `ГГГГ-ММ-ДД`. */
     readonly day: string,
-    /** Прошлый день школы. */
-    readonly yesterday: string,
     /** Сегодня от полуночи до 22:00. */
     readonly today: DaySpan,
-    /** Вчера до 22:00 — то, о чём говорила вчерашняя сводка. */
-    readonly yesterdayBeforeSummary: DaySpan,
-    /** Вчера после 22:00. */
-    readonly yesterdayLate: DaySpan,
+    /** Вчера целиком: сделанное после вчерашней сводки — тоже вчерашнее. */
+    readonly yesterday: DaySpan,
     /** Прошлые дни для среднего, от вчерашнего к давним, целиком. */
     readonly pastDays: readonly DaySpan[],
   ) {}
@@ -36,15 +33,11 @@ export class StudyEvening {
     const summaryAt = school.hourOf(day, SUMMARY_HOUR);
     if (at < summaryAt) return undefined;
     const start = school.startOfDayAfter(at, 0);
-    const yesterdayStart = school.startOfDayAfter(at, -1);
-    const yesterday = school.dayOf(yesterdayStart);
-    const lastSummaryAt = school.hourOf(yesterday, SUMMARY_HOUR);
     return new StudyEvening(
+      school,
       day,
-      yesterday,
       { from: start, to: summaryAt },
-      { from: yesterdayStart, to: lastSummaryAt },
-      { from: lastSummaryAt, to: start },
+      { from: school.startOfDayAfter(at, -1), to: start },
       Array.from({ length: AVERAGE_DAYS }, (_, ago) => ({
         from: school.startOfDayAfter(at, -ago - 1),
         to: school.startOfDayAfter(at, -ago),
@@ -52,8 +45,8 @@ export class StudyEvening {
     );
   }
 
-  /** Вчера целиком. */
-  get yesterdayWhole(): DaySpan {
-    return { from: this.yesterdayBeforeSummary.from, to: this.today.from };
+  /** День школы, в который попадает момент. */
+  dayOf(at: Timestamp): string {
+    return this.school.dayOf(at);
   }
 }

@@ -270,8 +270,8 @@ export class StreamPolisAct {
   }
 
   /** Причина отказа словами — нажавшему, который ответа не видел. */
-  reason(error: DomainError): string {
-    return this.polis.reason(error);
+  reason(stream: StreamAr, error: DomainError): string {
+    return this.polis.reason(error, stream.begun()?.action);
   }
 
   /**
@@ -343,7 +343,7 @@ export class StreamPolisAct {
         const cancelled = await this.cancel(stream);
         // Поток тем временем изменился: снимет «начато» разбор, он и расскажет
         if (!cancelled.ok) return StreamErrors.POLIS_SILENT.err();
-        return err(this.polis.shown(outcome, meta));
+        return err(this.polis.shown(outcome, meta, begun?.action));
       }
     }
   }

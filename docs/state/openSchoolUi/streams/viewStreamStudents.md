@@ -13,6 +13,7 @@
 - Старт: [🎓 Карточка студента](studentCard.md)
 - Уведомление [Записали «перестал учиться»](lapseRecorded.md), событие [Студент ушёл с учёбы](../../open-school/stream/events.md#student/abandoned) → [🎓 Карточка студента](studentCard.md)
 - Уведомление [Итог дня потока](streamDaySummary.md), событие [Пора прислать ментору итог дня потока](../../open-school/stream/events.md#study-day/streamSummaryDue) → [📋 Сравнение студентов](streamCompare.md)
+- Уведомление [Итог недели потока](streamWeekSummary.md), событие [Пора прислать ментору итог недели потока](../../open-school/stream/events.md#study-day/streamWeekSummaryDue) → [📋 Сравнение студентов](streamCompare.md)
 - Уведомление [Новый студент](studentEnrolled.md), событие [Студент зачислен](../../open-school/stream/events.md#student/enrolled) → [🎓 Карточка студента](studentCard.md)
 - Действие [✅ Пройден](../mentoring/studentOutcome.md#advanced) на экране [🎯 Итог](../mentoring/studentOutcome.md) → [🎓 Карточка студента](studentCard.md)
 - Действие [🟡 Пройден, но не освоен](../mentoring/studentOutcome.md#notAdvanced) на экране [🎯 Итог](../mentoring/studentOutcome.md) → [🎓 Карточка студента](studentCard.md)

@@ -4,3 +4,4 @@
 export { DayWorkWords } from './shared/day-work-words';
 export { PACE_WORDS } from './shared/pace-words';
 export { TermHint } from './shared/term-hint';
+export { WeekWorkWords } from './shared/week-work-words';

@@ -118,6 +118,7 @@ export type {
   GroupPersonFacts,
 } from './student-group.types';
 export * from './student-idle-facts';
+export * from './student-place.dqs';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
 export { ProjectGoals } from './student-report/project-goals';
@@ -128,14 +129,11 @@ export {
 export type { StudentReportState } from './student-report/student-report.state';
 export type { ProjectDay } from './student-report/student-report.types';
 export { StudentReportText } from './student-report/student-report-text';
-export { StudentReports } from './student-report/student-reports';
 export * from './student-tasks';
 export * from './student-tasks.types';
 export { ReportDays } from './study-day/report-days';
 export { StreamDayReport } from './study-day/stream-day-report';
-export { StreamRecords } from './study-day/stream-records';
 export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
-export { RECORDS_DAYS } from './study-day/study-day.const';
 export type { StudyDayState } from './study-day/study-day.state';
 export type {
   DayReportStatus,
@@ -146,10 +144,13 @@ export type {
   StudentWork,
 } from './study-day/study-day.types';
 export { StudyEvening } from './study-day/study-evening';
+export { StudyWeek } from './study-day/study-week';
+export type { StreamWeekSummary } from './study-day/study-week.types';
 export * from './study-day.dqs';
 export * from './study-goals.dcs';
 export type * from './study-goals.types';
 export * from './study-tasks.const';
+export * from './study-week.dqs';
 export type { OpeningTask, TaskChange } from './task-change.types';
 export * from './user-mentoring.dqs';
 export * from './user-study.dqs';

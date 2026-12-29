@@ -37,6 +37,7 @@ export { SessionReminderNotificationDef } from './learning/my-study/session-remi
 export { SessionTimedOutNotificationDef } from './learning/my-study/session-timed-out.notification';
 export { StudyHubScreenDef } from './learning/my-study/study-hub.screen';
 export { WaitNoticedNotificationDef } from './learning/my-study/wait-noticed.notification';
+export { WeekSummaryNotificationDef } from './learning/my-study/week-summary.notification';
 export { ResumeStudyStoryDef } from './learning/resume-study/resume-study.story';
 export { STALLED_TEXTS } from './learning/resume-study/stalled-data';
 export { StudyStalledTaskPlugDef } from './learning/resume-study/study-stalled-task.plug';
@@ -202,7 +203,6 @@ export type {
   CancelledAction,
   CancelledNotice,
 } from './streams/shared/cancelled-data';
-export type { DayWork, DayWorkYesterday } from './streams/shared/day-work-data';
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
@@ -218,7 +218,6 @@ export {
   PAUSE_REPORTED_TEXTS,
   PauseReportedNotificationDef,
 } from './streams/shared/pause-reported.notification';
-export { POLIS_RECORD_TEXTS } from './streams/shared/polis-record-data';
 export { REQUEST_QUESTIONNAIRE_TEXTS } from './streams/shared/request-questionnaire-data';
 export {
   RETURN_DECISION_TEXTS,
@@ -226,11 +225,9 @@ export {
 } from './streams/shared/return-request-data';
 export { StreamActionCancelledNotificationDef } from './streams/shared/stream-action-cancelled.notification';
 export { STREAM_INSIDE_OPEN } from './streams/shared/stream-complete-data';
-export {
-  DAY_SUMMARY_ROWS,
-  StreamDaySummaryNotificationDef,
-} from './streams/shared/stream-day-summary.notification';
+export { StreamDaySummaryNotificationDef } from './streams/shared/stream-day-summary.notification';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
+export { StreamWeekSummaryNotificationDef } from './streams/shared/stream-week-summary.notification';
 export { StudentActionCancelledNotificationDef } from './streams/shared/student-action-cancelled.notification';
 export {
   GROUP_EXCLUDED_TEXTS,
@@ -249,8 +246,6 @@ export { StreamDetailsScreenDef } from './streams/view-stream/stream-details.scr
 export { StreamEditScreenDef } from './streams/view-stream/stream-edit.screen';
 export { StreamIdleTermScreenDef } from './streams/view-stream/stream-idle-term.screen';
 export { StreamLeftScreenDef } from './streams/view-stream/stream-left.screen';
-export { StreamRecordsScreenDef } from './streams/view-stream/stream-records.screen';
-export { StudentReportsScreenDef } from './streams/view-stream/student-reports.screen';
 export { ViewStreamStoryDef } from './streams/view-stream/view-stream.story';
 export { StreamCompareScreenDef } from './streams/view-stream-students/stream-compare.screen';
 export { StudentCardScreenDef } from './streams/view-stream-students/student-card.screen';

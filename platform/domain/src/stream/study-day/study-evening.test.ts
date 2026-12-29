@@ -28,16 +28,13 @@ describe('StudyEvening.at — окно сводок', () => {
 });
 
 describe('StudyEvening — отрезки дня', () => {
-  it('когда бы прогон ни прошёл, отрезки одни: сегодня — до 22:00, вчера — целиком и двумя частями', () => {
+  it('когда бы прогон ни прошёл, отрезки одни: сегодня — до 22:00, вчера — целиком', () => {
     const evening = at(TEN + 75 * 60 * 1000);
 
     expect(evening).toMatchObject({
       day: '2026-12-29',
-      yesterday: '2026-12-28',
       today: { from: MIDNIGHT - DAY, to: TEN },
-      yesterdayBeforeSummary: { from: MIDNIGHT - 2 * DAY, to: TEN - DAY },
-      yesterdayLate: { from: TEN - DAY, to: MIDNIGHT - DAY },
-      yesterdayWhole: { from: MIDNIGHT - 2 * DAY, to: MIDNIGHT - DAY },
+      yesterday: { from: MIDNIGHT - 2 * DAY, to: MIDNIGHT - DAY },
     });
   });
 

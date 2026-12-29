@@ -11,6 +11,7 @@ import { ModuleFacades, Trace } from 'dmg-core/app';
 import { expectOk } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import {
+  closedSession,
   done,
   issued,
   makeEnv,
@@ -46,6 +47,11 @@ const student = (extra: Partial<StudentState> = {}) =>
     ...extra,
   });
 
+/** Занятие на столько минут; шаг — у `student`. */
+const studied = (minutes: number): Partial<StudentState> => ({
+  studySessions: [closedSession(NOON - minutes * MINUTE, NOON, 'self')],
+});
+
 let env: ReturnType<typeof makeEnv>;
 let reports: ReportsStub;
 let job: SyncStreamReportsJob;
@@ -59,11 +65,17 @@ const dayOf = async (day = YESTERDAY) =>
 const statusOf = async (day = YESTERDAY) => (await dayOf(day))?.reportStatus();
 const silent = () =>
   CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'reports' });
-const askErase = async (day = YESTERDAY) => {
-  const found = await dayOf(day);
+/** Просьба стереть, как её оставила в файле v0.39.0. */
+const askedToErase = async () => {
+  const found = await dayOf();
   if (!found) throw new Error('дня нет');
-  expectOk(found.askErase('cccccccc-cccc-4ccc-8ccc-cccccccccccc', NIGHT));
-  await env.studyDays.save(found);
+  env.studyDays.seed({
+    ...found.snapshot(),
+    report: {
+      status: 'erasing',
+      askedBy: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    },
+  });
 };
 
 beforeEach(() => {
@@ -96,6 +108,33 @@ describe('SyncStreamReportsJob — запись', () => {
 
     expect(second.processed).toBe(0);
     expect(reports.calls).toStrictEqual(['recordAppReport']);
+  });
+
+  it('минуты дня — вместе со словами', async () => {
+    env.seedStudents(student(studied(40)));
+
+    await runAt(NIGHT);
+
+    expect(reports.inputs).toMatchObject([{ text: TEXT, minutes: 40 }]);
+  });
+
+  it('шаг есть, а времени 0 — запись уходит без минут: ноль polis не примет', async () => {
+    env.seedStudents(student(studied(0)));
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 0 });
+
+    expect(reports.inputs).toMatchObject([{ text: TEXT }]);
+    expect(reports.inputs[0]).not.toHaveProperty('minutes');
+  });
+
+  it('день, записанный без минут, не трогаем: повторный прогон polis не зовёт', async () => {
+    await runAt(NIGHT);
+    env.seedStudents(student(studied(40)));
+
+    expect((await runAt(NIGHT + 10 * MINUTE)).processed).toBe(0);
+
+    expect(reports.calls).toStrictEqual(['recordAppReport']);
+    expect(reports.inputs[0]).not.toHaveProperty('minutes');
   });
 
   it('день без занятий — ни записи, ни отметки', async () => {
@@ -132,7 +171,15 @@ describe('SyncStreamReportsJob — запись', () => {
     );
     expectOk(
       day.sendSummary(
-        { streamTitle: 'Основы JS', mentorId: uuid, total: 1, students: [] },
+        {
+          streamTitle: 'Основы JS',
+          mentorId: uuid,
+          total: 1,
+          studiedYesterday: 0,
+          students: [],
+          studied: [],
+          absent: [],
+        },
         NOON,
       ),
     );
@@ -172,6 +219,39 @@ describe('SyncStreamReportsJob — запись', () => {
     expect(report.failed).toBe(0);
     expect(await statusOf()).toBe('sent');
     expect(reports.reports.get(REPORT)?.input.text).toBe('другие слова');
+  });
+
+  it('ответ потерялся, а минуты выросли — лежит первая запись, это успех', async () => {
+    reports.put(REPORT, {
+      polisId: POLIS,
+      day: YESTERDAY,
+      text: TEXT,
+      minutes: 38,
+      erased: false,
+    });
+    env.seedStudents(student(studied(40)));
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 0 });
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs).toMatchObject([{ minutes: 38 }]);
+  });
+
+  it('polis старше v0.23.0 минут не принял — ждёт и повторяет, после подъёма доходит', async () => {
+    env.seedStudents(student(studied(40)));
+    reports.refuse(
+      'recordAppReport',
+      CoreErrors.INPUT_VALIDATION.make({ issues: [] }),
+    );
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 0, failed: 1 });
+    expect(await statusOf()).toBe('pending');
+
+    reports.restore();
+    await runAt(NIGHT + 10 * MINUTE);
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs).toMatchObject([{ minutes: 40 }]);
   });
 
   it('стёртое в polis не пишем снова', async () => {
@@ -361,7 +441,7 @@ describe('SyncStreamReportsJob — сбой чтения', () => {
   /** Вчера записано и просят стереть; сегодня — снова занимались. */
   const asked = async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
     env.seedStudents(
       student({ steps: [done(STEP_1, NOON + DAY - MINUTE, NOON + DAY)] }),
     );
@@ -397,10 +477,10 @@ describe('SyncStreamReportsJob — сбой чтения', () => {
   });
 });
 
-describe('SyncStreamReportsJob — стирание', () => {
-  it('по просьбе — слова стёрты, отметка «стёрта»; повтор не зовёт', async () => {
+describe('SyncStreamReportsJob — просьба стереть из файла v0.39.0', () => {
+  it('слова стёрты, отметка «стёрта»; следующий прогон не стирает и не пишет', async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
 
     await runAt(NIGHT + 10 * MINUTE);
     await runAt(NIGHT + 20 * MINUTE);
@@ -410,18 +490,18 @@ describe('SyncStreamReportsJob — стирание', () => {
     expect(reports.calls).toStrictEqual(['recordAppReport', 'eraseReport']);
   });
 
-  it('просьба исполняется и через месяц', async () => {
+  it('исполняется и через месяц', async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
 
     await runAt(NIGHT + 30 * DAY);
 
     expect(reports.reports.get(REPORT)?.erased).toBe(true);
   });
 
-  it('polis молчит — просьба ждёт', async () => {
+  it('polis молчит — ждёт следующего прогона', async () => {
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
     reports.refuse('eraseReport', silent());
 
     await runAt(NIGHT + 10 * MINUTE);
@@ -435,7 +515,7 @@ describe('SyncStreamReportsJob — стирание', () => {
   it('записи в polis нет (не дошла) — считаем стёртой и не пишем', async () => {
     reports.refuse('recordAppReport', silent());
     await runAt(NIGHT);
-    await askErase();
+    await askedToErase();
     reports.restore();
 
     await runAt(NIGHT + 10 * MINUTE);

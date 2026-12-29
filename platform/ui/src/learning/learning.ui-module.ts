@@ -5,6 +5,7 @@ import { SessionReminderNotificationDef } from './my-study/session-reminder.noti
 import { SessionTimedOutNotificationDef } from './my-study/session-timed-out.notification';
 import { StudyHubScreenDef } from './my-study/study-hub.screen';
 import { WaitNoticedNotificationDef } from './my-study/wait-noticed.notification';
+import { WeekSummaryNotificationDef } from './my-study/week-summary.notification';
 import { ResumeStudyStoryDef } from './resume-study/resume-study.story';
 import { StudyStalledTaskPlugDef } from './resume-study/study-stalled-task.plug';
 import { ProgramLessonScreenDef } from './shared/program-lesson.screen';
@@ -51,6 +52,7 @@ export const LearningUiModuleDef = UiModuleDef.define({
     SessionTimedOutNotificationDef,
     WaitNoticedNotificationDef,
     DaySummaryNotificationDef,
+    WeekSummaryNotificationDef,
     // gen:notifications
   ],
   plugs: [

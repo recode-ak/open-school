@@ -12,12 +12,6 @@ export const StudentErrors = ErrorDef.define('STUDENT', {
     label: 'Студент не найден',
     description: 'Записи студента с таким идентификатором нет.',
   },
-  REPORT_NOT_FOUND: {
-    kind: 'not_found',
-    label: 'Такой записи нет',
-    description:
-      'Цель, о записи в которой спрашивают, не из учёбы этого студента.',
-  },
   POLIS_PENDING: {
     kind: 'conflict',
     label: 'Прошлое действие ещё записывается — попробуй через минуту',

@@ -33,9 +33,7 @@ import {
   StreamLeftScreenDef,
   StreamNextScreenDef,
   StreamProgramScreenDef,
-  StreamRecordsScreenDef,
   StudentCardScreenDef,
-  StudentReportsScreenDef,
 } from '@o-scl/ui';
 import { type DomainError, type OutputOf, ok, type Result } from 'dmg-core';
 import {
@@ -78,7 +76,6 @@ type Mine = Pick<
   | 'left'
   | 'leftInEnrollment'
   | 'groupInviteUrl'
-  | 'hasOwnReports'
 >;
 
 /** Своя ушедшая запись в данных карточки. */
@@ -210,14 +207,6 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       done: ({ params }) =>
         EnrollmentRequestsScreenDef.at({ streamId: params.streamId }),
     },
-    records: {
-      done: ({ params }) =>
-        StreamRecordsScreenDef.at({ streamId: params.streamId }),
-    },
-    ownReports: {
-      done: ({ params }) =>
-        StudentReportsScreenDef.at({ streamId: params.streamId }),
-    },
     profile: {
       done: ({ data }) =>
         ProfileScreenDef.at({
@@ -277,8 +266,6 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
   override readonly availability: Partial<
     AvailabilityFns<Card, StreamsSubject>
   > = {
-    records: ({ data }) => Visible.when(data.ownsRecords === true),
-    ownReports: ({ data }) => Visible.when(data.hasOwnReports === true),
     profile: ({ data }) => Visible.when(data.mentor !== undefined),
     reviews: ({ data }) =>
       data.hasReviews ? Availability.yes() : Availability.hidden(),
@@ -397,7 +384,6 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       canActivate: value.canActivate,
       canComplete: value.canComplete,
       canArchive: value.canArchive,
-      ...(value.canDecideRequests ? { ownsRecords: true as const } : {}),
       ...mine.value,
       ...(requestsCount === undefined ? {} : { requestsCount }),
       ...(value.completionBlockers === undefined
@@ -473,21 +459,12 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     // карточки, «Записаться» видна.
     const leftInEnrollment =
       stream.isEnrolling && student?.outcome.category === 'abandoned';
-    // Заявке писать не о чем, до запуска — тоже; ушедший и закончивший свои
-    // записи смотрят и стирают.
-    const hasOwnReports =
-      !stream.isEnrolling &&
-      student !== undefined &&
-      ['in_progress', 'abandoned', 'completed'].includes(
-        student.outcome.category,
-      );
     return ok({
       // Выбор «что дальше» — у завершённой записи этого потока.
       canChooseNext: student?.outcome.category === 'completed',
       ...(activeStudentId === undefined ? {} : { activeStudentId }),
       ...(left?.value === undefined ? {} : { left: left.value }),
       ...(leftInEnrollment ? { leftInEnrollment } : {}),
-      ...(hasOwnReports ? { hasOwnReports } : {}),
       ...(groupInviteUrl === undefined ? {} : { groupInviteUrl }),
     });
   }

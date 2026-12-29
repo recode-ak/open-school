@@ -25,6 +25,12 @@ const MODULES: readonly AnyModuleDef[] = [
 
 type AppTask = OutputOf<typeof ListAppTasksUcDef>[number];
 
+/** Запись о дне: слова и время; времени в ней нет — `undefined`. */
+export type DayRecord = {
+  readonly text: string;
+  readonly minutes: number | undefined;
+};
+
 /** Что на самом деле лежит в polis — его же операциями, по сети. */
 export class PolisEyes {
   private readonly links: ReadonlyMap<AnyModuleDef, PolisLink>;
@@ -102,19 +108,27 @@ export class PolisEyes {
     return this.must(ListAppTasksUcDef, { app: 'open-school', kind });
   }
 
-  /** Слова записей о дне человека. */
-  async personDay(personId: string, day: string): Promise<readonly string[]> {
+  /** Записи о дне человека. */
+  async personDay(
+    personId: string,
+    day: string,
+  ): Promise<readonly DayRecord[]> {
     const { timeZone } = this;
     const input = { personId, from: day, to: day, timeZone };
-    return PolisEyes.words(await this.must(ListPersonReportsUcDef, input));
+    const { entries } = await this.must(ListPersonReportsUcDef, input);
+    return PolisEyes.records(entries);
   }
 
-  /** Слова записей школы о дне потока. */
-  async streamDay(streamId: string, day: string): Promise<readonly string[]> {
+  /** Общие записи о дне потока, без записей о людях. */
+  async streamDay(
+    streamId: string,
+    day: string,
+  ): Promise<readonly DayRecord[]> {
     const { timeZone } = this;
     const { polisId } = new DerivedPolisIds(this.schoolPolisId, streamId);
     const input = { polisId, from: day, to: day, timeZone };
-    return PolisEyes.words(await this.must(ListReportsUcDef, input));
+    const { entries } = await this.must(ListReportsUcDef, input);
+    return PolisEyes.records(entries.filter((it) => it.person === undefined));
   }
 
   private async participants(streamId: string) {
@@ -123,11 +137,13 @@ export class PolisEyes {
     return list.participants;
   }
 
-  private static words({
-    entries,
-  }: {
-    entries: readonly { words?: { text?: string } }[];
-  }): string[] {
-    return entries.flatMap((it) => it.words?.text ?? []);
+  private static records(
+    entries: readonly { words?: { text?: string; minutes?: number } }[],
+  ): DayRecord[] {
+    return entries.flatMap(({ words }) =>
+      words?.text === undefined
+        ? []
+        : [{ text: words.text, minutes: words.minutes }],
+    );
   }
 }

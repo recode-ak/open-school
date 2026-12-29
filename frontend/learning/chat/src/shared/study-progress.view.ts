@@ -7,7 +7,7 @@ import { PACE_WORDS } from './pace-words';
 import { StepTimeBandText } from './step-time-band-text';
 
 /** Кто видит прогресс: экран публичен — человек знает, что о нём видно. */
-const SEEN_BY_ALL = '👁 Прогресс и историю шагов видят все в школе';
+const SEEN_BY_ALL = 'Прогресс и историю шагов видят все в школе';
 
 /**
  * Строка полосы с процентом: «**📊 Пройдено шагов:** [██░░] 1/5 | 20%» — подпись
@@ -90,7 +90,7 @@ export const StudyProgressView = ScreenPresenter.of(StudyProgressScreenDef, {
       if (progress.currentLesson !== undefined) {
         text.line().bold('📝 Урок:').text(` «${progress.currentLesson.title}»`);
       }
-      bar(text.line(), 'Пройдено шагов', project.completed, project.total);
+      bar(text.line(), 'Пройдено уроков', project.completed, project.total);
     }
     text.paragraph().bold('Темп и усидчивость:');
     text.line().bold('🗓 Занятий:').text(` ${progress.sessions.count}`);

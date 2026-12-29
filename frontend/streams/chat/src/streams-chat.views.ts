@@ -46,6 +46,7 @@ import { GroupOutsidersView } from './review-outsiders/group-outsiders.view';
 import { PauseReportedView } from './shared/pause-reported.view';
 import { StreamActionCancelledView } from './shared/stream-action-cancelled.view';
 import { StreamDaySummaryView } from './shared/stream-day-summary.view';
+import { StreamWeekSummaryView } from './shared/stream-week-summary.view';
 import { StudentActionCancelledView } from './shared/student-action-cancelled.view';
 import { StudentGroupSetupView } from './student-group/student-group-setup.view';
 import { RequestQuestionnaireView } from './view-request-questionnaire/request-questionnaire.view';
@@ -54,8 +55,6 @@ import { StreamDetailsView } from './view-stream/stream-details.view';
 import { StreamEditView } from './view-stream/stream-edit.view';
 import { StreamIdleTermView } from './view-stream/stream-idle-term.view';
 import { StreamLeftView } from './view-stream/stream-left.view';
-import { StreamRecordsView } from './view-stream/stream-records.view';
-import { StudentReportsView } from './view-stream/student-reports.view';
 import { StreamCompareView } from './view-stream-students/stream-compare.view';
 import { StudentCardView } from './view-stream-students/student-card.view';
 // gen:imports
@@ -105,14 +104,13 @@ export const streamsChatViews = ChatViews.of(StreamsUiModuleDef, [
   KeepTermView,
   StudentKeptView,
   StreamIdleTermView,
-  StreamRecordsView,
-  StudentReportsView,
   LapseWarningView,
   LapseReportedView,
   LapseRecordedView,
   StudentLapsedView,
   PauseReportedView,
   StreamDaySummaryView,
+  StreamWeekSummaryView,
   ReturnRequestConfirmView,
   ReturnRequestSentView,
   ReturnRequestView,

@@ -4,6 +4,7 @@ import { MENTOR, STREAM } from '../stream/stream.fixture';
 import { StudyDayAr } from './study-day.ar';
 import { StudyDayEvents } from './study-day.events';
 import type { StreamDaySummary, StudyWork } from './study-day.types';
+import type { StreamWeekSummary } from './study-week.types';
 
 // Учебный день потока помнит, что сводка ушла, и публикует её события. Что в
 // сводке — считает `StudyDayDqs`; id выводит прикладной слой (`StudyDayId`).
@@ -24,24 +25,22 @@ const work: StudyWork = {
   projects: { finished: [], started: [] },
   lesson: 'Объекты',
 };
-const summary = (students: StreamDaySummary['students']): StreamDaySummary => ({
+/** О дне потока — то, что уходит ментору. */
+const stream = (
+  extra: Partial<StreamDaySummary> = {},
+): Omit<StreamDaySummary, 'students'> => ({
   streamTitle: 'Основы JS',
   mentorId: MENTOR,
   total: 10,
-  students,
+  studiedYesterday: 3,
+  studied: [],
+  absent: [],
+  ...extra,
 });
 
 const fresh = () =>
   expectOk(StudyDayAr.create({ uuid: UUID, streamId: STREAM, day: DAY }, T0));
 const place = { studyDayId: UUID, streamId: STREAM, day: DAY };
-const streamDue = (students: StreamDaySummary['students']) =>
-  StudyDayEvents.streamSummaryDue.make({
-    ...place,
-    streamTitle: 'Основы JS',
-    mentorId: MENTOR,
-    total: 10,
-    students: [...students],
-  });
 
 describe('StudyDayAr.create', () => {
   it('новый день: поток и день из входа, сводки не было, событий нет', () => {
@@ -61,15 +60,31 @@ describe('StudyDayAr.create', () => {
 });
 
 describe('StudyDayAr.sendSummary', () => {
-  it('событие на каждого студента и одно о потоке; среднее — только студенту', () => {
+  it('событие на каждого занимавшегося и одно о потоке', () => {
     const ar = fresh();
-    const yesterday = { part: 'more', steps: 4, minutes: 20 } as const;
+    const day = stream({
+      studied: [
+        {
+          ...student(1),
+          steps: 14,
+          minutes: 100,
+          finishedLessons: 1,
+          finishedProjects: [],
+        },
+      ],
+      absent: [
+        { ...student(3), lastStep: { day: '2026-12-26', isYesterday: false } },
+      ],
+    });
 
     const sent = ar.sendSummary(
-      summary([
-        { ...student(1), work, average: 9 },
-        { ...student(2), yesterday },
-      ]),
+      {
+        ...day,
+        students: [
+          { ...student(1), work, yesterday: 4, average: 9 },
+          { ...student(2), work },
+        ],
+      },
       T1,
     );
 
@@ -82,27 +97,36 @@ describe('StudyDayAr.sendSummary', () => {
         streamTitle: 'Основы JS',
         ...student(1),
         work,
+        yesterday: 4,
         average: 9,
       }),
       StudyDayEvents.studentSummaryDue.make({
         ...place,
         streamTitle: 'Основы JS',
         ...student(2),
-        yesterday,
+        work,
       }),
-      streamDue([
-        { ...student(1), work },
-        { ...student(2), yesterday },
-      ]),
+      StudyDayEvents.streamSummaryDue.make({ ...place, ...day }),
     ]);
   });
 
-  it('никто не занимался — одно событие о потоке с пустым списком', () => {
+  it('никто не занимался — одно событие, о потоке', () => {
     const ar = fresh();
 
-    expect(expectOk(ar.sendSummary(summary([]), T1))).toBe('sent');
+    expectOk(ar.sendSummary({ ...stream(), students: [] }, T1));
 
-    expect(ar.pullEvents()).toEqual([streamDue([])]);
+    expect(ar.pullEvents()).toEqual([
+      StudyDayEvents.streamSummaryDue.make({ ...place, ...stream() }),
+    ]);
+  });
+
+  it('заниматься некому: все на паузе или прошли программу — ментору не пишем', () => {
+    const ar = fresh();
+    const nobody = { ...stream({ total: 0 }), students: [] };
+
+    expect(expectOk(ar.sendSummary(nobody, T1))).toBe('sent');
+
+    expect(ar.pullEvents()).toEqual([]);
   });
 
   it('сводка уже ушла — unchanged: ни события, ни записи', () => {
@@ -112,10 +136,88 @@ describe('StudyDayAr.sendSummary', () => {
       version: 1,
     });
 
-    expect(expectOk(ar.sendSummary(summary([]), T1))).toBe('unchanged');
+    expect(expectOk(ar.sendSummary({ ...stream(), students: [] }, T1))).toBe(
+      'unchanged',
+    );
 
     expect(ar.pullEvents()).toEqual([]);
     expect(ar.snapshot()).toMatchObject({ summarySentAt: T0, version: 1 });
+  });
+});
+
+describe('StudyDayAr.sendWeekSummary', () => {
+  const WEEK = { firstDay: '2026-12-21', lastDay: '2026-12-27' };
+  const week = (
+    extra: Partial<StreamWeekSummary> = {},
+  ): Omit<StreamWeekSummary, 'students'> => ({
+    streamTitle: 'Основы JS',
+    mentorId: MENTOR,
+    projects: 6,
+    total: 2,
+    studiedBefore: 1,
+    absent: [{ ...student(3) }],
+    weak: [],
+    others: [{ ...student(1), steps: 14, minutes: 100, days: 3 }],
+    paused: [],
+    ...extra,
+  });
+  const mine = {
+    ...student(1),
+    steps: 14,
+    minutes: 100,
+    days: 3,
+    finishedLessons: 1,
+    finishedProjects: [{ number: 1, title: 'Основы' }],
+  };
+
+  it('событие на каждого учившегося и одно о потоке; итога дня не касается', () => {
+    const ar = fresh();
+
+    const sent = ar.sendWeekSummary(WEEK, { ...week(), students: [mine] }, T1);
+
+    expect(expectOk(sent)).toBe('sent');
+    expect(ar.isWeekSummarySent()).toBe(true);
+    expect(ar.isSummarySent()).toBe(false);
+    expect(ar.snapshot()).toMatchObject({ weekSummarySentAt: T1, version: 1 });
+    const about = { studyDayId: UUID, streamId: STREAM, ...WEEK };
+    const { streamTitle, projects, ...rest } = week();
+    expect(ar.pullEvents()).toEqual([
+      StudyDayEvents.studentWeekSummaryDue.make({
+        ...about,
+        streamTitle,
+        projects,
+        ...mine,
+      }),
+      StudyDayEvents.streamWeekSummaryDue.make({
+        ...about,
+        streamTitle,
+        ...rest,
+      }),
+    ]);
+  });
+
+  it('учиться некому — ментору не пишем', () => {
+    const ar = fresh();
+    const nobody = { ...week({ total: 0, others: [], absent: [] }) };
+
+    expectOk(ar.sendWeekSummary(WEEK, { ...nobody, students: [] }, T1));
+
+    expect(ar.isWeekSummarySent()).toBe(true);
+    expect(ar.pullEvents()).toEqual([]);
+  });
+
+  it('уже ушла — unchanged: ни события, ни записи', () => {
+    const ar = StudyDayAr.restore({
+      ...fresh().snapshot(),
+      weekSummarySentAt: T0,
+      version: 1,
+    });
+
+    const again = ar.sendWeekSummary(WEEK, { ...week(), students: [mine] }, T1);
+
+    expect(expectOk(again)).toBe('unchanged');
+    expect(ar.pullEvents()).toEqual([]);
+    expect(ar.snapshot()).toMatchObject({ weekSummarySentAt: T0, version: 1 });
   });
 });
 
@@ -152,45 +254,32 @@ describe('StudyDayAr — запись дня в polis', () => {
     expect(ar.reportStatus()).toBeUndefined();
   });
 
-  it('просьба стереть: запомнено, кто просил; повтор — без изменений', () => {
-    const ar = begun();
-    expectOk(ar.settleReport('sent', T1));
+  // Просьбу ставила `v0.39.0`; школа только доводит её до конца (D-DEBT-61)
+  describe('просьба стереть из файла v0.39.0', () => {
+    const asked = () =>
+      StudyDayAr.restore({
+        ...fresh().snapshot(),
+        report: { status: 'erasing', askedBy: ASKER },
+        version: 3,
+      });
 
-    expect(expectOk(ar.askErase(ASKER, T1))).toBe('changed');
-    expect(ar.snapshot().report).toStrictEqual({
-      status: 'erasing',
-      askedBy: ASKER,
+    it('ждёт стирания; поздний ответ о записи её не затирает', () => {
+      const ar = asked();
+
+      expect(ar.isAwaitingPolis()).toBe(true);
+      expect(expectOk(ar.settleReport('sent', T1))).toBe('unchanged');
+      expect(ar.reportStatus()).toBe('erasing');
     });
-    expect(expectOk(ar.askErase(MENTOR, T1))).toBe('unchanged');
-    expect(ar.snapshot().report?.askedBy).toBe(ASKER);
-  });
 
-  it('просьба стереть день без отметки (отметка потеряна) тоже принята', () => {
-    const ar = fresh();
+    it('стёрта: кто просил, остаётся; писать снова нечего', () => {
+      const ar = asked();
 
-    expectOk(ar.askErase(ASKER, T1));
-
-    expect(ar.reportStatus()).toBe('erasing');
-  });
-
-  it('стёрто по просьбе: кто просил, остаётся; снова стереть и писать нечего', () => {
-    const ar = begun();
-    expectOk(ar.askErase(ASKER, T1));
-
-    expect(expectOk(ar.settleReport('erased', T1))).toBe('changed');
-    expect(ar.snapshot().report).toStrictEqual({
-      status: 'erased',
-      askedBy: ASKER,
+      expect(expectOk(ar.settleReport('erased', T1))).toBe('changed');
+      expect(ar.snapshot().report).toStrictEqual({
+        status: 'erased',
+        askedBy: ASKER,
+      });
+      expect(expectOk(ar.beginReport(T1))).toBe('unchanged');
     });
-    expect(expectOk(ar.askErase(ASKER, T1))).toBe('unchanged');
-    expect(expectOk(ar.beginReport(T1))).toBe('unchanged');
-  });
-
-  it('пока просят стереть, поздний ответ о записи просьбу не затирает', () => {
-    const ar = begun();
-    expectOk(ar.askErase(ASKER, T1));
-
-    expect(expectOk(ar.settleReport('sent', T1))).toBe('unchanged');
-    expect(ar.reportStatus()).toBe('erasing');
   });
 });

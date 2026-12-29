@@ -1,5 +1,6 @@
 import type { ChatStep } from 'dmg-ui/tg-bot/testing';
 import { STREAM } from './main-path.world';
+import type { DayRecord } from './polis-eyes';
 import type { Stage } from './stage';
 import { WorldProcess } from './world-process';
 
@@ -62,6 +63,17 @@ export class PathSteps {
     return lines.filter((it) => it.text.includes(text)).length;
   }
 
+  /** Время в последнем сообщении с `text`: «1 ч 25 мин» — 85. */
+  minutesSaid(who: string, text: string): number {
+    const lines = this.stage.chats.person(who).lines();
+    const said = lines.findLast((it) => it.text.includes(text))?.text ?? '';
+    const [, hours = '0', minutes] = /(?:(\d+) ч )?(\d+) мин/.exec(said) ?? [];
+    if (minutes === undefined) {
+      throw new Error(`${who}: в «${text}» времени нет: ${said}`);
+    }
+    return Number(hours) * 60 + Number(minutes);
+  }
+
   /** Сообщений с `text` ровно столько, и новых за это время не пришло. */
   exactly(who: string, text: string, count: number): void {
     const seen = this.count(who, text);
@@ -120,6 +132,20 @@ export class PathSteps {
   async has(count: number, kind: string): Promise<string | true> {
     const tasks = await this.stage.world.polis.tasks(kind);
     return tasks.length === count || JSON.stringify(tasks);
+  }
+
+  /** Запись о дне одна, с этими словами и временем; нет — какие есть. */
+  static isOne(
+    records: readonly DayRecord[],
+    text: string,
+    minutes: number,
+  ): string | true {
+    const [one] = records;
+    const isIt =
+      records.length === 1 &&
+      one?.text.includes(text) &&
+      one.minutes === minutes;
+    return isIt || JSON.stringify(records);
   }
 
   private last(who: string): string {

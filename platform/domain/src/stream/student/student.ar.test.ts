@@ -2861,6 +2861,31 @@ describe('StudentAr.studyTimeOf', () => {
   });
 });
 
+describe('StudentAr.pausedTimeWithin', () => {
+  const paused = (from: number, to: number, ended?: number) =>
+    restore('active', {
+      pauses: [
+        {
+          takenAt: B,
+          until: B + 3 * DAY,
+          extensions: 0,
+          ...(ended !== undefined && { ended: { at: ended, by: 'term' } }),
+        },
+      ],
+    }).pausedTimeWithin(from, to);
+
+  it('часть паузы внутри отрезка — и когда она уже закрыта; встык — 0', () => {
+    expect(paused(B + 2 * DAY, B + 9 * DAY)).toBe(DAY);
+    expect(paused(B + 2 * DAY, B + 9 * DAY, B + 3 * DAY)).toBe(DAY);
+    expect(paused(B + 3 * DAY, B + 9 * DAY)).toBe(0);
+    expect(paused(B - DAY, B)).toBe(0);
+  });
+
+  it('пауз не было — 0', () => {
+    expect(restore('active', {}).pausedTimeWithin(B, B + DAY)).toBe(0);
+  });
+});
+
 describe('StudentAr.studyTimeWithin', () => {
   const within = (from: number, to: number, ...studySessions: StudySession[]) =>
     restore('active', { studySessions }).studyTimeWithin(from, to);

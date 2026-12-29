@@ -1,5 +1,8 @@
 import { STREAM, STUDENT_ID } from './main-path.world';
-import { CARD, type PathSteps } from './path-steps';
+import { CARD, PathSteps } from './path-steps';
+
+/** Столько Аня занимается в день, о котором пишут сводка и polis. */
+const STUDY_MINUTES = 25;
 
 /**
  * Путь выпуска: студент вступил → прошёл урок → решил задачу → получил итог дня
@@ -81,8 +84,13 @@ export class MainPath {
         press: '▶️ Начать занятие',
         expectBtn: '✅ Выполнено',
       },
-      { who: 'anna', press: '✅ Выполнено', expect: 'Тело 2.2' },
     );
+    await steps.later(STUDY_MINUTES);
+    await steps.walk({
+      who: 'anna',
+      press: '✅ Выполнено',
+      expect: 'Тело 2.2',
+    });
     await steps.polis('дело решено', () => steps.has(0, 'stream.studyStalled'));
   }
 
@@ -91,23 +99,33 @@ export class MainPath {
     const { clock, polis } = this.steps.stage.world;
     const day = clock.day();
     await steps.clock(0, '22:00');
-    await steps.arrives('anna', 'твой итог дня');
+    await steps.arrives('anna', '📊 Итог дня');
     await steps.arrives('mentor', 'Занимались: 1 из 1');
+    const minutes = steps.minutesSaid('anna', '📊 Итог дня');
+    const toMentor = steps.minutesSaid('mentor', 'Занимались: 1 из 1');
+    if (toMentor !== minutes) {
+      throw new Error(`Ане — ${minutes} мин, ментору о ней — ${toMentor}`);
+    }
     await steps.clock(1, '00:25');
-    const isOne = async () => {
-      const said = await polis.personDay(STUDENT_ID, day);
-      return (
-        (said.length === 1 && !!said[0]?.includes('Урок 2')) || said.join()
+    const isOwn = async () =>
+      PathSteps.isOne(
+        await polis.personDay(STUDENT_ID, day),
+        'Урок 2',
+        minutes,
       );
-    };
-    await steps.polis('запись о дне студента — одна', isOne);
-    await steps.polis('запись о дне потока', async () => {
-      const said = await polis.streamDay(STREAM.uuid, day);
-      return said.some((it) => it.includes('Занимался один')) || said.join();
-    });
-    // Следующий прогон задания второй записи не добавил
+    const isCommon = async () =>
+      PathSteps.isOne(
+        await polis.streamDay(STREAM.uuid, day),
+        'Занимался один',
+        minutes,
+      );
+    const same = `${minutes} мин, как в сводке`;
+    await steps.polis(`запись о дне студента одна, ${same}`, isOwn);
+    await steps.polis(`общая запись о дне потока одна, ${same}`, isCommon);
+    // Следующий прогон заданий вторых записей не добавил
     await steps.later(15);
-    await steps.polis('запись о дне студента всё ещё одна', isOne);
+    await steps.polis('запись о дне студента всё ещё одна', isOwn);
+    await steps.polis('общая запись всё ещё одна', isCommon);
   }
 
   private async leave(): Promise<void> {

@@ -98,6 +98,30 @@ describe('StudentDayDqs.projects', () => {
     ]);
   });
 
+  describe('минуты дня', () => {
+    const studySessions = [closedSession(NOON - HOUR, NOON + HOUR, 'self')];
+
+    it('один проект — время студента за день', () => {
+      const day = dayOf({ steps: [did(1, NOON)], studySessions });
+
+      expect(day.projects(SPAN)).toMatchObject([{ minutes: 120 }]);
+    });
+
+    it('два проекта — у обоих нет: сколько ушло на каждый, школа не знает', () => {
+      const steps = [did(4, NOON), did(5, NOON + MINUTE)];
+
+      for (const project of dayOf({ steps, studySessions }).projects(SPAN)) {
+        expect(project).not.toHaveProperty('minutes');
+      }
+    });
+
+    it('меньше минуты — нет', () => {
+      const [project] = dayOf({ steps: [did(1, NOON)] }).projects(SPAN);
+
+      expect(project).not.toHaveProperty('minutes');
+    });
+  });
+
   it('ушедший в тот же день: сделанное до ухода считается', () => {
     const day = dayOf({ steps: [did(1, NOON)] }, 'abandoned');
 

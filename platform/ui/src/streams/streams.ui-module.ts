@@ -60,6 +60,7 @@ import { ReviewOutsidersStoryDef } from './review-outsiders/review-outsiders.sto
 import { PauseReportedNotificationDef } from './shared/pause-reported.notification';
 import { StreamActionCancelledNotificationDef } from './shared/stream-action-cancelled.notification';
 import { StreamDaySummaryNotificationDef } from './shared/stream-day-summary.notification';
+import { StreamWeekSummaryNotificationDef } from './shared/stream-week-summary.notification';
 import { StudentActionCancelledNotificationDef } from './shared/student-action-cancelled.notification';
 import { StudentGroupSetupNotificationDef } from './student-group/student-group-setup.notification';
 import { RequestQuestionnaireScreenDef } from './view-request-questionnaire/request-questionnaire.screen';
@@ -71,8 +72,6 @@ import { StreamDetailsScreenDef } from './view-stream/stream-details.screen';
 import { StreamEditScreenDef } from './view-stream/stream-edit.screen';
 import { StreamIdleTermScreenDef } from './view-stream/stream-idle-term.screen';
 import { StreamLeftScreenDef } from './view-stream/stream-left.screen';
-import { StreamRecordsScreenDef } from './view-stream/stream-records.screen';
-import { StudentReportsScreenDef } from './view-stream/student-reports.screen';
 import { ViewStreamStoryDef } from './view-stream/view-stream.story';
 import { StreamCompareScreenDef } from './view-stream-students/stream-compare.screen';
 import { StudentCardScreenDef } from './view-stream-students/student-card.screen';
@@ -106,8 +105,6 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     RequestQuestionnaireScreenDef,
     KeepTermScreenDef,
     StreamIdleTermScreenDef,
-    StreamRecordsScreenDef,
-    StudentReportsScreenDef,
     ReturnRequestConfirmScreenDef,
     ReturnRequestSentScreenDef,
     ReturnRequestScreenDef,
@@ -163,6 +160,7 @@ export const StreamsUiModuleDef = UiModuleDef.define({
     PauseReportedNotificationDef,
     ReturnDeclinedNotificationDef,
     StreamDaySummaryNotificationDef,
+    StreamWeekSummaryNotificationDef,
     // gen:notifications
   ],
   plugs: [

@@ -2,14 +2,15 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
+  ListPersonReportsUcDef,
+  ListReportsUcDef,
+  ReportsModuleDef,
+} from '@o-scl/domain/reports/contract';
+import {
   ActivateStreamUcDef,
   CompleteStepUcDef,
   CreateStreamUcDef,
   EnrollStudentUcDef,
-  EraseStreamRecordUcDef,
-  EraseStudentReportUcDef,
-  ListStreamRecordsUcDef,
-  ListStudentReportsUcDef,
   StartSessionUcDef,
   StreamModuleDef,
   SyncStreamReportsJobDef,
@@ -18,7 +19,6 @@ import {
 import type { Command } from 'dmg-core';
 import { InProcEventBus, Trace } from 'dmg-core/app';
 import {
-  expectErr,
   expectOk,
   MemoryLogger,
   TempDir,
@@ -26,18 +26,20 @@ import {
   testUuid,
 } from 'dmg-core/testing';
 import { company } from 'open-polis/connect';
-import { TestOpenSchoolApp } from '../src/testing';
+import { DerivedPolisIds, TestOpenSchoolApp } from '../src/testing';
 import { HoldingBus } from './holding-bus';
 import { PolisService } from './polis-service';
 
 // Итог дня потока и запись о дне студента против настоящего polis на своём порту: записал, повторил,
-// стёр, прочитал. Права, повтор по id и стирание решает сам polis. Отказы по
-// одному — у тестов be-stream.
+// прочитал; просьба стереть, оставленная v0.39.0, доводится. Права, повтор по id
+// и стирание решает сам polis. Отказы по одному — у тестов be-stream.
 
 const DAY = 24 * 60 * 60_000;
 /** 1 июня, 15:00 по поясу школы. */
 const T0 = Date.UTC(2026, 5, 1, 10);
 const STUDY_DAY = '2026-06-01';
+/** Сколько Анна занималась до конца урока. */
+const MINUTES = 25;
 const PARENT = testUuid('polis:U7 School');
 const MODULE = testUuid('module');
 const LESSON = testUuid('lesson');
@@ -47,6 +49,8 @@ const ANNA = testUuid('person:анна');
 const PEOPLE = { ментор: MENTOR, анна: ANNA };
 const TEXT =
   'Занимался один человек. Закончен один урок, закончен один учебный проект.';
+const OWN_TEXT =
+  'Закончен последний урок «Урок 1», 1 шаг. Учебный проект сделан.';
 
 const FILES = {
   'users/users.json': Object.entries(PEOPLE).map(([name, uuid], i) => ({
@@ -121,16 +125,41 @@ const sync = async () =>
       Trace.forJob(SyncStreamReportsJobDef),
     ),
   );
-const records = async () =>
-  expectOk(await act(MENTOR, ListStreamRecordsUcDef.command({ streamId })))
-    .records;
-const erase = async () =>
-  expectOk(
-    await act(
-      MENTOR,
-      EraseStreamRecordUcDef.command({ streamId, day: STUDY_DAY }),
+/** Что лежит в самом polis: итоги потока и записи об Анне. */
+const PERIOD = { from: STUDY_DAY, to: STUDY_DAY, timeZone: 'Asia/Oral' };
+type Reads = typeof ListReportsUcDef | typeof ListPersonReportsUcDef;
+const read = async <D extends Reads>(command: Command<D>) => {
+  const { apiApp, callers } = world.app;
+  const caller = expectOk(await callers.resolve(ANNA, testTrace()));
+  return expectOk(
+    await apiApp.dispatch(ReportsModuleDef, command, caller, testTrace()),
+  ).entries;
+};
+const records = async () => {
+  const { polisId } = new DerivedPolisIds(PARENT, streamId);
+  const entries = await read(ListReportsUcDef.command({ polisId, ...PERIOD }));
+  return entries.filter((it) => it.person === undefined);
+};
+const annaReports = () =>
+  read(ListPersonReportsUcDef.command({ personId: ANNA, ...PERIOD }));
+
+/** Просьба стереть в файле отметок — такой её оставляет v0.39.0. */
+const askedToErase = async (name: string, askedBy: string) => {
+  const file = Bun.file(join(tmp.path, 'streams', name));
+  const rows = (await file.json()) as object[];
+  expect(rows).toHaveLength(1);
+  await file.write(
+    JSON.stringify(
+      rows.map((row) => ({ ...row, report: { status: 'erasing', askedBy } })),
     ),
   );
+};
+const marksIn = async (name: string) => {
+  const rows = (await Bun.file(join(tmp.path, 'streams', name)).json()) as {
+    report: { status: string };
+  }[];
+  return rows.map((row) => row.report.status);
+};
 
 const syncStudents = async () =>
   expectOk(
@@ -140,10 +169,6 @@ const syncStudents = async () =>
       Trace.forJob(SyncStudentReportsJobDef),
     ),
   );
-const annaReports = async () =>
-  expectOk(await act(ANNA, ListStudentReportsUcDef.command({ studentId })))
-    .records;
-
 /** Поток, в котором Анна вчера прошла урок. */
 beforeEach(async () => {
   tmp = TempDir.create('open-school-app-stream-reports-');
@@ -202,6 +227,7 @@ beforeEach(async () => {
   const student = { streamId, studentId };
   expectOk(await act(MENTOR, ActivateStreamUcDef.command({ streamId })));
   expectOk(await act(ANNA, StartSessionUcDef.command(student)));
+  now = T0 + MINUTES * 60_000;
   expectOk(
     await act(ANNA, CompleteStepUcDef.command({ ...student, stepId: STEP })),
   );
@@ -216,17 +242,12 @@ afterEach(async () => {
 });
 
 describe('Итог дня потока в polis', () => {
-  test('записал, прочитал; повторный прогон второй записи не делает', async () => {
+  test('записал; повторный прогон второй записи не делает', async () => {
     await sync();
     await sync();
 
     expect(await records()).toMatchObject([
-      {
-        day: STUDY_DAY,
-        state: 'shown',
-        canErase: true,
-        text: TEXT,
-      },
+      { day: STUDY_DAY, words: { text: TEXT, minutes: MINUTES } },
     ]);
   });
 
@@ -238,38 +259,22 @@ describe('Итог дня потока в polis', () => {
     expect(await sync()).toMatchObject({ processed: 1, failed: 0 });
     expect(await records()).toHaveLength(1);
   });
-
-  test('стереть: сначала просьба, ночью — стёрто у polis', async () => {
-    await sync();
-
-    await erase();
-    expect(await records()).toMatchObject([
-      { state: 'erasing', canErase: false },
-    ]);
-
-    await sync();
-    await sync();
-    const [record] = await records();
-    expect(record).toMatchObject({ state: 'erased', canErase: false });
-    expect(record?.text).toBeUndefined();
-  });
 });
 
 describe('Запись о дне студента в polis', () => {
-  const OWN = {
-    day: STUDY_DAY,
-    project: 'Введение',
-    state: 'shown',
-    text: 'Закончен последний урок «Урок 1», 1 шаг. Учебный проект сделан.',
-  };
-
-  test('в закрытую цель проекта: видна студенту, среди итогов потока её нет; повтор второй не делает', async () => {
+  test('в закрытую цель проекта, отдельно от итога потока; повтор второй не делает', async () => {
     await syncStudents();
     expect(await syncStudents()).toMatchObject({ processed: 0, failed: 0 });
 
-    expect(await annaReports()).toMatchObject([OWN]);
+    expect(await annaReports()).toMatchObject([
+      {
+        day: STUDY_DAY,
+        goal: { name: 'Введение' },
+        words: { text: OWN_TEXT, minutes: MINUTES },
+      },
+    ]);
     await sync();
-    expect(await records()).toMatchObject([{ text: TEXT, canErase: true }]);
+    expect(await records()).toMatchObject([{ words: { text: TEXT } }]);
   });
 
   test('ответ polis потерян — повтор с тем же id, запись одна', async () => {
@@ -281,37 +286,49 @@ describe('Запись о дне студента в polis', () => {
     expect(await annaReports()).toHaveLength(1);
   });
 
-  test('стереть вправе только студент; стёрто — слов нет', async () => {
+  test('слов записи у школы нет — ни в файлах, ни в логе операций', async () => {
     await syncStudents();
-    const [own] = await annaReports();
-    if (!own) throw new Error('записи нет');
-    const erase = EraseStudentReportUcDef.command({
-      studentId,
-      goalId: own.goalId,
-      day: own.day,
-    });
 
-    expectErr(await act(MENTOR, erase), 'ACCESS_DENIED');
-    expectErr(
-      await act(MENTOR, ListStudentReportsUcDef.command({ studentId })),
-      'ACCESS_DENIED',
-    );
-    expectOk(await act(ANNA, erase));
-    expect(await annaReports()).toMatchObject([{ state: 'erasing' }]);
-
-    await syncStudents();
-    await syncStudents();
-    const [erased] = await annaReports();
-    expect(erased).toMatchObject({ state: 'erased' });
-    expect(erased?.text).toBeUndefined();
-    const files = new Bun.Glob('**/*').scan({ cwd: tmp.path, dot: true });
     let oplog = 0;
+    const files = new Bun.Glob('**/*').scan({ cwd: tmp.path, dot: true });
     for await (const file of files) {
       if (file.endsWith('.jsonl')) oplog++;
       expect(await Bun.file(join(tmp.path, file)).text()).not.toContain(
-        OWN.text,
+        OWN_TEXT,
       );
     }
     expect(oplog).toBeGreaterThan(0);
   });
+});
+
+// Уборка вместе с шагом стирания — D-DEBT-61
+describe('просьба стереть из файла v0.39.0', () => {
+  test.each([
+    ['итог дня потока', 'study-days.json', sync, records],
+    [
+      'запись о дне студента',
+      'student-reports.json',
+      syncStudents,
+      annaReports,
+    ],
+  ] as const)(
+    '%s: polis молчит — ждёт; ответил — стёрта у polis, снова не пишется',
+    async (_, file, run, written) => {
+      await run();
+      await askedToErase(file, MENTOR);
+
+      polis.fail(({ uc }) => uc === 'eraseReport');
+      expect(await run()).toMatchObject({ processed: 0, failed: 1 });
+      expect(await marksIn(file)).toEqual(['erasing']);
+
+      polis.restore();
+      expect(await run()).toMatchObject({ processed: 1, failed: 0 });
+      expect(await run()).toMatchObject({ processed: 0, failed: 0 });
+      expect(await marksIn(file)).toEqual(['erased']);
+      const [record, ...rest] = await written();
+      expect(rest).toEqual([]);
+      expect(record).toMatchObject({ day: STUDY_DAY });
+      expect(record?.words).toBeUndefined();
+    },
+  );
 });

@@ -1,5 +1,6 @@
 import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
+import { StudentPlaceVo } from '../student-place.types';
 import type { DAY_REPORT_STATUSES, DayReportVo } from './study-day.state';
 
 /**
@@ -58,31 +59,52 @@ export const StudyWorkVo = v.pipe(
 );
 export type StudyWork = v.InferOutput<typeof StudyWorkVo>;
 
-/**
- * Что из вчерашнего войдёт в сегодняшнюю сводку: `whole` — весь день, сводки
- * вчера не было; `late` — после 22:00, шагов до них не было; `more` — после 22:00
- * сверх шагов, о которых вчерашняя сводка уже сказала.
- */
-export const YESTERDAY_PARTS = ['whole', 'late', 'more'] as const;
-
-export const YesterdayWorkVo = v.pipe(
-  v.object({
-    part: F.picklist(YESTERDAY_PARTS, 'какая часть вчерашнего дня'),
-    steps: F.int('Своих шагов за эту часть'),
-    minutes: F.int('Полных минут в занятиях за эту часть'),
-  }),
-  v.description('Вчерашнее, о котором сводка ещё не говорила'),
-);
-export type YesterdayWork = v.InferOutput<typeof YesterdayWorkVo>;
-
-/** Строка сводки о студенте: сегодняшнее, вчерашний остаток или оба. */
-export const StudentDayVo = v.object({
+/** О ком строка сводки. */
+export const DayPersonVo = v.object({
   studentId: F.uuid('записи студента'),
   userId: F.uuid('студента'),
-  work: v.optional(StudyWorkVo),
-  yesterday: v.optional(YesterdayWorkVo),
 });
-export type StudentDay = v.InferOutput<typeof StudentDayVo>;
+
+/** Сводка студенту: что он сделал сегодня, сколько вчера и сколько обычно. */
+export const StudentDaySummaryVo = v.object({
+  ...DayPersonVo.entries,
+  work: StudyWorkVo,
+  yesterday: v.optional(F.int('Своих шагов за весь вчерашний день')),
+  average: v.optional(
+    F.int('Своих шагов в среднем за учебный день последних 4 недель'),
+  ),
+});
+export type StudentDaySummary = v.InferOutput<typeof StudentDaySummaryVo>;
+
+/** Строка ментору о занимавшемся: сделанное и место, без оценок. */
+export const StudiedRowVo = v.object({
+  ...DayPersonVo.entries,
+  steps: F.int('Своих шагов за день'),
+  minutes: F.int('Полных минут в занятиях'),
+  finishedLessons: F.int('Уроков закончено за день'),
+  finishedProjects: v.pipe(
+    v.array(v.number()),
+    v.description('Номера проектов программы, законченных за день'),
+  ),
+  place: v.optional(StudentPlaceVo),
+});
+export type StudiedRow = v.InferOutput<typeof StudiedRowVo>;
+
+/** Строка ментору о том, кто сегодня не занимался. */
+export const AbsentRowVo = v.object({
+  ...DayPersonVo.entries,
+  place: v.optional(StudentPlaceVo),
+  lastStep: v.optional(
+    v.pipe(
+      v.object({
+        day: F.string('День школы — ГГГГ-ММ-ДД'),
+        isYesterday: F.boolean('Этот день — вчера'),
+      }),
+      v.description('Последний свой шаг; шагов ещё не было — нет поля'),
+    ),
+  ),
+});
+export type AbsentRow = v.InferOutput<typeof AbsentRowVo>;
 
 /** Работа студента за отрезок. */
 export type StudentWork = {
@@ -91,18 +113,20 @@ export type StudentWork = {
   readonly work: StudyWork;
 };
 
-/** Строка сводки студенту — со своим средним; ментору среднее не говорим. */
-export type StudentDaySummary = StudentDay & {
-  /** Шагов в среднем за день занятий; дней мало — поля нет. */
-  readonly average?: number;
-};
-
-/** Сводка дня потока: сколько учится и кто занимался, порядок — как в сообщении. */
+/** Сводка дня потока: что сказать каждому занимавшемуся и что — ментору. */
 export type StreamDaySummary = {
   readonly streamTitle: string;
   readonly mentorId: string;
+  /** Занимавшиеся и те, от кого занятий ждали (`StudyDayDqs`). */
   readonly total: number;
-  readonly students: readonly StudentDaySummary[];
+  /** Сколько из `total` занимались вчера. */
+  readonly studiedYesterday: number;
+  /** Сводки студентам. */
+  readonly students: StudentDaySummary[];
+  /** Ментору — занимавшиеся: больше шагов — выше. */
+  readonly studied: StudiedRow[];
+  /** Ментору — остальные: последний шаг недавно — выше. */
+  readonly absent: AbsentRow[];
 };
 
 /** Вход создания дня: id выводит прикладной слой (ARC-02). */

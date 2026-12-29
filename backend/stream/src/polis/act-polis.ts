@@ -13,6 +13,7 @@ import {
 } from 'dmg-core';
 import { ServiceUnavailable } from 'dmg-core/app';
 import type { ActPolisPort, BegunRepo, RefusedStep } from './act-polis.types';
+import { RefusalWords } from './refusal-words';
 import { StreamPolisSteps } from './stream-polis-steps';
 import type {
   CallPolis,
@@ -143,12 +144,24 @@ export class ActPolis<R extends AnyErrorDef> {
     return CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
   }
 
-  /** Отказ, которого школа не ждала, — её ошибка: человеку она не объяснит. */
-  shown(refused: RefusedStep, meta: Record<string, unknown>) {
-    const { error } = refused;
+  /**
+   * Отказ нажавшему — словами школы; что сказал polis, остаётся в журнале.
+   * Отказ, которого школа не ждала, — её ошибка: человеку она не объяснит.
+   * `action` — что начинали: от него зависят слова.
+   */
+  shown(refused: RefusedStep, meta: Record<string, unknown>, action?: string) {
+    const { step, error } = refused;
+    if (!this.shownCodes.has(error.code)) return this.failed(refused, meta);
+    const told = RefusalWords.of(error, action);
+    if (told !== error) {
+      this.port.deps.app.logger.warn(
+        this.port.op.ref.name,
+        `polis отказал действию: ${step} — ${error.code}`,
+        { ...meta, error },
+      );
+    }
     // Код — из объявленных отказов или базовых: ровно этот тип
-    if (this.shownCodes.has(error.code)) return error as ErrorOf<R> | CoreError;
-    return this.failed(refused, meta);
+    return told as ErrorOf<R> | CoreError;
   }
 
   /**
@@ -173,8 +186,10 @@ export class ActPolis<R extends AnyErrorDef> {
   }
 
   /** Причина отказа словами — тому, кто нажал давно и ответа не видел. */
-  reason({ code, label }: DomainError): string {
-    return this.shownCodes.has(code) ? label : 'Сбой на нашей стороне';
+  reason(error: DomainError, action?: string): string {
+    return this.shownCodes.has(error.code)
+      ? RefusalWords.of(error, action).label
+      : 'Сбой на нашей стороне';
   }
 
   /** Шаг не прошёл по вине школы: в журнал — всё, человеку — «сбой». */

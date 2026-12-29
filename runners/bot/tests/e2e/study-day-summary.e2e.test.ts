@@ -14,8 +14,7 @@ import type {
 import { CORE_EDUCATION_ANCHOR } from '../worlds';
 
 // Вечерние сводки на боевой сборке бота (мир `core-education`): студент
-// занимается, в 22:00 задание `sendDaySummaries` → «твой итог дня» ему и «итог дня»
-// потока ментору; сводка пришла посреди занятия — кнопка шага выше неё жива.
+// занимается, в 22:00 задание `sendDaySummaries` → «Итог дня» ему и ментору; сводка пришла посреди занятия — кнопка шага выше неё жива.
 // Граница: счёт — `StudyDayDqs`, окно, повторы и сбои — тест Job, тексты —
 // снимки примеров.
 
@@ -27,8 +26,7 @@ const COMPLETE = '✅ Выполнено';
 const SECOND_STEP_BODY = 'Язык JavaScript имеет динамическую типизацию';
 const LESSON_DONE = 'Урок «Переменные и типы» пройден';
 
-const STUDENT_HEAD = '📊 Поток «JS Core — Поток 2» — твой итог дня,';
-const MENTOR_HEAD = '📊 Поток «JS Core — Поток 2» — итог дня,';
+const HEAD = '📊 Итог дня\n';
 
 /** 22:00 по школе в день якоря мира. */
 const zone = LocalZone.of(TEST_SCHOOL.timeZone);
@@ -38,8 +36,8 @@ const ten = zone.parseLocal(
 if (ten === undefined) throw new Error('в дне якоря мира нет 22:00');
 const EVENING: number = ten;
 
-const summariesOf = (person: SchoolPerson, head: string) =>
-  person.lines().filter((line) => line.text.startsWith(head));
+const summariesOf = (person: SchoolPerson) =>
+  person.lines().filter((line) => line.text.startsWith(HEAD));
 
 describe('E2E: вечерние сводки', () => {
   let world: SchoolWorld;
@@ -74,11 +72,11 @@ describe('E2E: вечерние сводки', () => {
     await runAt(EVENING);
     await runAt(EVENING + 10 * MINUTE);
 
-    const [toStudent, ...moreToStudent] = summariesOf(andrey, STUDENT_HEAD);
-    expect(toStudent?.text).toContain('1 шаг.');
+    const [toStudent, ...moreToStudent] = summariesOf(andrey);
+    expect(toStudent?.text).toContain('Шагов:\n- сегодня: 1');
     expect(moreToStudent).toEqual([]);
-    const [toMentor, ...moreToMentor] = summariesOf(mentor, MENTOR_HEAD);
-    expect(toMentor?.text).toContain('• Андрей — 1 шаг, урок');
+    const [toMentor, ...moreToMentor] = summariesOf(mentor);
+    expect(toMentor?.text).toContain('Андрей — 1 шаг\nПроект 1/');
     expect(moreToMentor).toEqual([]);
 
     await andrey.pressIn(SECOND_STEP_BODY, COMPLETE);

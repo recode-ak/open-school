@@ -3,19 +3,21 @@ import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
 import type { StepRecord } from './student/student.state';
 import { MINUTE_MS } from './student/student.types';
+import { StudentPlaceDqs } from './student-place.dqs';
 import { StudentSpan } from './study-day/student-span';
 import {
   AVERAGE_MIN_STUDY_DAYS,
   STUDY_DAY_MINUTES,
 } from './study-day/study-day.const';
 import type {
+  AbsentRow,
   DaySpan,
   ProgramUnit,
   StreamDaySummary,
   StudentDaySummary,
   StudentWork,
+  StudiedRow,
   StudyWork,
-  YesterdayWork,
 } from './study-day/study-day.types';
 import type { StudyEvening } from './study-day/study-evening';
 
@@ -23,6 +25,9 @@ type Student = ReadonlyAr<StudentAr>;
 
 /** Сколько сделано за отрезок. */
 type Effort = Pick<StudyWork, 'steps' | 'minutes'>;
+
+/** Занимавшийся на отрезке и его работа. */
+type Studied = { readonly student: Student; readonly work: StudyWork };
 
 /**
  * DQS: день потока — кто из студентов занимался и что сделал. «Занимался» —
@@ -33,9 +38,11 @@ type Effort = Pick<StudyWork, 'steps' | 'minutes'>;
  * @see ./study-day.dqs.test.ts
  */
 export class StudyDayDqs {
+  /** Проекты программы по порядку. */
+  readonly projects: readonly ProgramUnit[];
+  /** Студенты потока без ушедших и без ждущих ответа polis. */
+  readonly students: readonly Student[];
   private readonly lessons: readonly ProgramUnit[];
-  private readonly projects: readonly ProgramUnit[];
-  private readonly students: readonly Student[];
 
   constructor(
     private readonly stream: ReadonlyAr<StreamAr>,
@@ -59,57 +66,132 @@ export class StudyDayDqs {
 
   /** Занимавшиеся на отрезке: больше шагов — выше, при равных — дольше. */
   workIn(span: DaySpan): StudentWork[] {
-    return this.students
-      .flatMap((student) => {
-        const effort = this.effort(student, span);
-        if (effort === undefined) return [];
-        const { userId } = student.view();
-        const work = this.work(student, span, effort);
-        return [{ studentId: student.uuid, userId, work }];
-      })
-      .sort((a, b) => StudyDayDqs.byEffort(a.work, b.work));
+    return this.studiedIn(span).map(({ student, work }) => ({
+      ...StudyDayDqs.person(student),
+      work,
+    }));
   }
 
-  /**
-   * Сводка вечера; `yesterdaySent` — уходила ли вчерашняя: от этого зависит,
-   * о какой части вчерашнего дня люди ещё не знают.
-   */
-  summary(evening: StudyEvening, yesterdaySent: boolean): StreamDaySummary {
-    const today = new Map(
-      this.workIn(evening.today).map((it) => [it.studentId, it.work]),
+  /** Сводка вечера: студенту — о его дне, ментору — о каждом в потоке. */
+  summary(evening: StudyEvening): StreamDaySummary {
+    const today = this.studiedIn(evening.today);
+    const studied = new Set(today.map((it) => it.student.uuid));
+    const absent = this.students.filter(
+      (it) => !studied.has(it.uuid) && this.isExpected(it, evening.today),
     );
-    const rows = this.students.flatMap((student): StudentDaySummary[] => {
-      const work = today.get(student.uuid);
-      const yesterday = this.yesterday(student, evening, yesterdaySent);
-      if (work === undefined && yesterday === undefined) return [];
-      const average =
-        work === undefined || work.steps === 0
-          ? undefined
-          : this.average(student, evening.pastDays);
-      return [
-        {
-          studentId: student.uuid,
-          userId: student.view().userId,
-          ...(work === undefined ? {} : { work }),
-          ...(yesterday === undefined ? {} : { yesterday }),
-          ...(average === undefined ? {} : { average }),
-        },
-      ];
-    });
+    // «Вчера» стоит рядом с «из 10» и считается по тем же людям
+    const counted = new Set([...studied, ...absent.map((it) => it.uuid)]);
+    const yesterday = this.studiedIn(evening.yesterday).filter((it) =>
+      counted.has(it.student.uuid),
+    );
     return {
       streamTitle: this.stream.view().title,
       mentorId: this.stream.mentorId(),
-      // Закончивший программу раньше уже не учится и в «из 10» не входит
-      total: this.students.filter(
-        (it) => it.isInProgress() || today.has(it.uuid),
-      ).length,
-      students: rows.sort(StudyDayDqs.byRow),
+      total: today.length + absent.length,
+      studiedYesterday: yesterday.length,
+      students: today.map((it) => this.toStudent(it, evening)),
+      studied: today.map((it) => this.studiedRow(it, evening)),
+      absent: this.absentRows(absent, evening),
     };
   }
 
   /** Ждёт ли polis конец урока хоть одного студента: счёт отрезка неполон. */
   awaitsStep(span: DaySpan): boolean {
     return this.students.some((it) => new StudentSpan(it, span).awaitsStep());
+  }
+
+  /** Есть ли студенту что учить: программа пройдена — ход за ментором. */
+  hasWork(student: Student, span: DaySpan): boolean {
+    return (
+      student.isInProgress() &&
+      this.place(student, span).place?.status !== 'programDone'
+    );
+  }
+
+  /** Место в программе на конец отрезка; шагов ещё не было — поля нет. */
+  place(student: Student, { to }: DaySpan): Pick<StudiedRow, 'place'> {
+    const { contentSnapshot } = this.stream.view();
+    const place = new StudentPlaceDqs(contentSnapshot, student).at(to);
+    return place === undefined ? {} : { place };
+  }
+
+  /**
+   * Ждут ли от студента занятий в этот день. На паузе — нет: школа обещала о
+   * простое не писать.
+   */
+  private isExpected(student: Student, span: DaySpan): boolean {
+    return (
+      this.hasWork(student, span) && student.pauseAt(span.to) === undefined
+    );
+  }
+
+  private studiedIn(span: DaySpan): Studied[] {
+    return this.students
+      .flatMap((student): Studied[] => {
+        const effort = this.effort(student, span);
+        return effort === undefined
+          ? []
+          : [{ student, work: this.work(student, span, effort) }];
+      })
+      .sort(
+        ({ work: a }, { work: b }) =>
+          b.steps - a.steps || b.minutes - a.minutes,
+      );
+  }
+
+  /** «Вчера» и среднее — только к сегодняшним шагам: рядом с нулём они упрёк. */
+  private toStudent(
+    { student, work }: Studied,
+    { yesterday, pastDays }: StudyEvening,
+  ): StudentDaySummary {
+    const row = { ...StudyDayDqs.person(student), work };
+    if (work.steps === 0) return row;
+    const before = new StudentSpan(student, yesterday).steps.length;
+    const average = this.average(student, pastDays);
+    return {
+      ...row,
+      ...(before === 0 ? {} : { yesterday: before }),
+      ...(average === undefined ? {} : { average }),
+    };
+  }
+
+  private studiedRow(
+    { student, work }: Studied,
+    { today }: StudyEvening,
+  ): StudiedRow {
+    const { finished } = new StudentSpan(student, today).touched(this.projects);
+    return {
+      ...StudyDayDqs.person(student),
+      steps: work.steps,
+      minutes: work.minutes,
+      finishedLessons: work.lessons.finished.length,
+      finishedProjects: finished.map((it) => this.projects.indexOf(it) + 1),
+      ...this.place(student, today),
+    };
+  }
+
+  private absentRows(
+    students: readonly Student[],
+    evening: StudyEvening,
+  ): AbsentRow[] {
+    const { today, yesterday } = evening;
+    return students
+      .map((student) => {
+        const past = { from: 0, to: today.from };
+        const at = new StudentSpan(student, past).steps.at(-1)?.completedAt;
+        return { student, at };
+      })
+      .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
+      .map(({ student, at }) => ({
+        ...StudyDayDqs.person(student),
+        ...this.place(student, today),
+        ...(at !== undefined && {
+          lastStep: {
+            day: evening.dayOf(at),
+            isYesterday: at >= yesterday.from,
+          },
+        }),
+      }));
   }
 
   /** Сделанное за отрезок; не занимался — `undefined`. */
@@ -162,24 +244,6 @@ export class StudyDayDqs {
     };
   }
 
-  private yesterday(
-    student: Student,
-    evening: StudyEvening,
-    sent: boolean,
-  ): YesterdayWork | undefined {
-    if (!sent) {
-      const whole = this.effort(student, evening.yesterdayWhole);
-      return whole && { part: 'whole', ...whole };
-    }
-    const late = this.effort(student, evening.yesterdayLate);
-    if (late === undefined) return undefined;
-    const told = this.effort(student, evening.yesterdayBeforeSummary);
-    // «ещё» — только если о шагах вчера уже писали: минуты открытого занятия
-    // досчитываются задним числом и сами по себе ничего не говорят
-    const more = told !== undefined && told.steps > 0;
-    return { part: more ? 'more' : 'late', ...late };
-  }
-
   /** Шагов в среднем за день занятий; дней мало или шагов в них нет — `undefined`. */
   private average(
     student: Student,
@@ -191,19 +255,7 @@ export class StudyDayDqs {
     return Math.round(steps / studied.length) || undefined;
   }
 
-  /** Сначала занимавшиеся сегодня, за ними — те, у кого только вчерашнее. */
-  private static byRow(a: StudentDaySummary, b: StudentDaySummary): number {
-    if (a.work !== undefined && b.work !== undefined) {
-      return StudyDayDqs.byEffort(a.work, b.work);
-    }
-    if (a.work !== undefined) return -1;
-    if (b.work !== undefined) return 1;
-    return a.yesterday === undefined || b.yesterday === undefined
-      ? 0
-      : StudyDayDqs.byEffort(a.yesterday, b.yesterday);
-  }
-
-  private static byEffort(a: Effort, b: Effort): number {
-    return b.steps - a.steps || b.minutes - a.minutes;
+  private static person(student: Student) {
+    return { studentId: student.uuid, userId: student.view().userId };
   }
 }
