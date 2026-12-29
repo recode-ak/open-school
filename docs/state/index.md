@@ -24,7 +24,7 @@
 | Задание | 20 |
 | Доменное правило | 73 |
 | Событие | 132 |
-| Ошибка | 184 |
+| Ошибка | 186 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -70,7 +70,7 @@
 | [Полис (open-polis)](open-school/polis/index.md) (внешний модуль) | [events.md](open-school/polis/events.md) 25 · [errors.md](open-school/polis/errors.md) 39 |
 | [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 43 · [errors.md](open-school/projects/errors.md) 37 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
-| [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) | [events.md](open-school/reports/events.md) 1 · [errors.md](open-school/reports/errors.md) 10 |
+| [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) | [events.md](open-school/reports/events.md) 1 · [errors.md](open-school/reports/errors.md) 12 |
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 49 · [errors.md](open-school/stream/errors.md) 67 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
 | [Пользователи](open-school/user/index.md) (внешний модуль) | [errors.md](open-school/user/errors.md) 2 |
