@@ -118,6 +118,7 @@ export type {
   GroupPersonFacts,
 } from './student-group.types';
 export * from './student-idle-facts';
+export * from './student-place.dqs';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
 export { ProjectGoals } from './student-report/project-goals';

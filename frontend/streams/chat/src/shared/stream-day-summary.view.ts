@@ -1,50 +1,49 @@
-import { CountedNoun, ProgramTitle, RowLabel } from '@o-scl/fe-app';
+import { ProgramTitle, RowLabel } from '@o-scl/fe-app';
 import { DayWorkWords } from '@o-scl/fe-learning-chat/public';
 import { LocalZone } from '@o-scl/kernel';
-import { type DayWork, StreamDaySummaryNotificationDef } from '@o-scl/ui';
+import { StreamDaySummaryNotificationDef } from '@o-scl/ui';
+import type { NotificationDataOf } from 'dmg-ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
+import { RowsWithRest } from './rows-with-rest';
 
-/** Предел названия в строке: 30 строк должны уместиться в сообщение (CH-01). */
+type Data = NotificationDataOf<typeof StreamDaySummaryNotificationDef>;
+type Studied = Data['studied'][number];
+type Absent = Data['absent'][number];
+type Place = NonNullable<Studied['place']>;
+
+/** Предел текста сообщения Telegram (CH-01). */
+const MESSAGE_LIMIT = 4096;
+/** Предел названия урока в строке: на человека — не больше двух строк. */
 const TITLE_LIMIT = 40;
 
 /**
- * «📊 Поток «…» — итог дня» ментору: кто занимался и чем, ниже — вчерашнее
- * после прошлой сводки. О незанимавшихся поимённо не говорим.
+ * «📊 Итог дня» ментору: занимавшиеся — сколько сделали и где они, остальные —
+ * где остановились и когда был последний шаг. Разделы и люди разделены пустой
+ * строкой; не поместились все — в конце списка «и ещё N».
  */
 export const StreamDaySummaryView = NotificationPresenter.for(
   StreamDaySummaryNotificationDef,
-  (data) => {
-    const lines = [
-      `📊 Поток «${data.streamTitle}» — итог дня, ${LocalZone.longDay(data.day)}`,
-      data.studied === 0
-        ? 'Сегодня никто не занимался.'
-        : `Занимались: ${data.studied} из ${data.total}`,
-      ...data.today.map(({ name, work }) =>
-        StreamDaySummaryLines.row(name, StreamDaySummaryLines.work(work)),
-      ),
-      ...StreamDaySummaryLines.rest(data.todayRest),
-    ];
-    const [first] = data.yesterday;
-    if (first === undefined && data.yesterdayRest > 0) {
-      lines.push(
-        '',
-        `Вчерашнее — ещё у ${data.yesterdayRest}, в список не поместилось.`,
-      );
-    }
-    if (first !== undefined) {
-      lines.push(
-        '',
-        `${DayWorkWords.yesterdayWhen(first.yesterday)}:`,
-        ...data.yesterday.map(({ name, yesterday }) =>
-          StreamDaySummaryLines.row(
-            name,
-            DayWorkWords.yesterdayAmount(yesterday),
-          ),
-        ),
-        ...StreamDaySummaryLines.rest(data.yesterdayRest),
-      );
-    }
-    return lines.join('\n');
+  ({ streamTitle, day, total, studiedYesterday, studied, absent }) => {
+    const head = [
+      ...DayWorkWords.head(day, streamTitle),
+      `Занимались: ${studied.length} из ${total}, вчера — ${studiedYesterday}`,
+    ].join('\n');
+    const present = new RowsWithRest(
+      studied.map(StreamDaySummaryLines.studied),
+      { separator: '\n\n' },
+    );
+    const missing = new RowsWithRest(absent.map(StreamDaySummaryLines.absent), {
+      title: 'Не занимались:\n',
+      separator: '\n',
+      mark: '- ',
+    });
+    const room = MESSAGE_LIMIT - head.length - 2 * '\n\n'.length;
+    // Каждому списку — не меньше половины места; чего один не занял — другому
+    const missingText = missing.fit(Math.max(room / 2, room - present.length));
+    const presentText = present.fit(room - missingText.length);
+    return [head, presentText, missingText]
+      .filter((section) => section !== '')
+      .join('\n\n');
   },
 );
 
@@ -52,48 +51,56 @@ export const StreamDaySummaryView = NotificationPresenter.for(
 class StreamDaySummaryLines {
   private constructor() {}
 
-  static row(name: string | undefined, text: string): string {
-    return `• ${RowLabel.fit(name ?? 'Студент')} — ${text}`;
+  /** «Айдар — 14 шагов, 1 ч 40 мин», ниже — место и законченное за день. */
+  static studied(row: Studied): string {
+    const amount = `${StreamDaySummaryLines.name(row)} — ${DayWorkWords.amount(row)}`;
+    const { place } = row;
+    if (place === undefined) return amount;
+    if (place.status === 'programDone') return `${amount}\nПрограмма пройдена`;
+    const title = `«${ProgramTitle.fit(place.lessonTitle, TITLE_LIMIT)}»`;
+    const finished = StreamDaySummaryLines.finished(row, place.projects);
+    return [
+      `${amount}\nПроект ${StreamDaySummaryLines.numbers(place)} ${title}`,
+      ...finished,
+    ].join('. ');
   }
 
-  static rest(count: number): string[] {
-    return count === 0 ? [] : [`и ещё ${count}`];
+  /** «Тимур — проект 1/6, урок 2/5, последний шаг вчера». */
+  static absent({ name, place, lastStep }: Absent): string {
+    const who = StreamDaySummaryLines.name({ name });
+    if (lastStep === undefined) return `${who} — шагов ещё не было`;
+    const { day, isYesterday } = lastStep;
+    const when = `последний шаг ${isYesterday ? 'вчера' : LocalZone.longDay(day)}`;
+    if (place === undefined) return `${who} — ${when}`;
+    const where =
+      place.status === 'programDone'
+        ? 'программа пройдена'
+        : `проект ${StreamDaySummaryLines.numbers(place)}`;
+    return `${who} — ${where}, ${when}`;
   }
 
-  /**
-   * «14 шагов, закончен урок «Массивы»»: законченное важнее урока, на котором
-   * остановились, проект — важнее урока.
-   */
-  static work(work: DayWork): string {
-    const { steps, minutes, lesson } = work;
-    // Время ментору — только когда шагов нет: иначе строка не о чем
-    const amount = DayWorkWords.amount({
-      steps,
-      minutes: steps === 0 ? minutes : 0,
-    });
-    const done =
-      StreamDaySummaryLines.finished('проект', work.projects.finished) ??
-      StreamDaySummaryLines.finished('урок', work.lessons.finished) ??
-      (lesson === undefined
-        ? undefined
-        : `урок ${StreamDaySummaryLines.title(lesson)}`);
-    return done === undefined ? amount : `${amount}, ${done}`;
+  private static name({ name }: Pick<Absent, 'name'>): string {
+    return RowLabel.fit(name ?? 'Студент');
   }
 
+  /** «2/6, урок 4/8». */
+  private static numbers(place: Extract<Place, { status: 'lesson' }>): string {
+    return `${place.project}/${place.projects}, урок ${place.lesson}/${place.lessons}`;
+  }
+
+  /** Законченный проект важнее уроков: они в нём и есть. */
   private static finished(
-    noun: 'урок' | 'проект',
-    titles: readonly string[],
-  ): string | undefined {
-    const [first] = titles;
-    if (first === undefined) return undefined;
-    if (titles.length === 1) {
-      return `закончен ${noun} ${StreamDaySummaryLines.title(first)}`;
+    { finishedLessons, finishedProjects }: Studied,
+    projects: number,
+  ): string[] {
+    const [project] = finishedProjects;
+    if (project === undefined) {
+      return finishedLessons === 0
+        ? []
+        : [`Закончено уроков: ${finishedLessons}`];
     }
-    const nouns = noun === 'урок' ? CountedNoun.LESSONS : CountedNoun.PROJECTS;
-    return `закончено ${nouns.text(titles.length)}`;
-  }
-
-  private static title(title: string): string {
-    return `«${ProgramTitle.fit(title, TITLE_LIMIT)}»`;
+    return finishedProjects.length === 1
+      ? [`Закончен проект ${project}/${projects}`]
+      : [`Закончено проектов: ${finishedProjects.length}`];
   }
 }

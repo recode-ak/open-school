@@ -719,10 +719,9 @@ const NOTIFICATION_CASES: readonly [AnyNotificationDef, string][] = [
   [DaySummaryNotificationDef, 'default'],
   [DaySummaryNotificationDef, 'noSteps'],
   [DaySummaryNotificationDef, 'project'],
-  [DaySummaryNotificationDef, 'onlyYesterday'],
   [StreamDaySummaryNotificationDef, 'default'],
   [StreamDaySummaryNotificationDef, 'empty'],
-  [StreamDaySummaryNotificationDef, 'late'],
+  [StreamDaySummaryNotificationDef, 'many'],
   [StreamDaySummaryNotificationDef, 'long'],
 ];
 

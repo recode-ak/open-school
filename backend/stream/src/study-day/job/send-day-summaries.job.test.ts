@@ -166,37 +166,11 @@ describe('SendDaySummariesJob — когда', () => {
     expect(toMentor()).toEqual([STREAM]);
   });
 
-  it('промолчал до полуночи — ночью не шлём; следующим вечером вчерашний день — целиком', async () => {
+  it('промолчал до полуночи — ночью не шлём: сводки за этот день нет', async () => {
     await runAt(MIDNIGHT);
     await runAt(MIDNIGHT + 9 * HOUR);
+
     expect(env.ctx.published).toEqual([]);
-
-    await runAt(TEN + DAY);
-
-    const { payload } =
-      env.ctx.published.find((e) => e.name === TO_STUDENT) ?? {};
-    expect(payload).toMatchObject({
-      day: '2026-12-30',
-      userId: user(1),
-      yesterday: { part: 'whole', steps: 1 },
-    });
-    expect(payload).not.toHaveProperty('work');
-  });
-
-  it('сделанное после 22:00 — завтра: вчерашняя сводка была, поэтому «ещё»', async () => {
-    await runAt(TEN);
-    env.seedStudents(
-      student(1, {
-        steps: [step(STEP_1, NOON), step(STEP_2, TEN + 30 * MINUTE)],
-      }),
-    );
-
-    await runAt(TEN + DAY);
-
-    expect(env.ctx.published.at(-1)?.payload).toMatchObject({
-      day: '2026-12-30',
-      students: [{ userId: user(1), yesterday: { part: 'more', steps: 1 } }],
-    });
   });
 });
 
@@ -272,7 +246,8 @@ describe('SendDaySummariesJob — кому', () => {
           streamTitle: 'Основы JS',
           mentorId: MENTOR_ID,
           total: 2,
-          students: [],
+          studied: [],
+          absent: [{ userId: user(1) }, { userId: user(2) }],
         },
       },
     ]);
@@ -304,7 +279,8 @@ describe('SendDaySummariesJob — кому', () => {
     expect(toStudents()).toEqual([]);
     expect(env.ctx.published[0]?.payload).toMatchObject({
       total: 1,
-      students: [],
+      studied: [],
+      absent: [{ userId: user(2) }],
     });
   });
 
@@ -332,32 +308,18 @@ describe('SendDaySummariesJob — кому', () => {
 });
 
 describe('SendDaySummariesJob — день заведён, а сводка не ушла', () => {
-  const seedDay = (day: string) => {
+  it('уходит', async () => {
+    const day = '2026-12-29';
     const uuid = StudyDayId.of(STREAM, day);
     const created = expectOk(
       StudyDayAr.create({ uuid, streamId: STREAM, day }, NOON),
     );
     env.studyDays.seed(created.snapshot());
-  };
-
-  it('сегодняшняя уходит', async () => {
-    seedDay('2026-12-29');
 
     await runAt(TEN);
 
     expect(toStudents()).toEqual([user(1)]);
     expect(toMentor()).toEqual([STREAM]);
-  });
-
-  it('вчерашний день без сводки — рассказан целиком', async () => {
-    seedDay('2026-12-28');
-    env.seedStudents(student(1, { steps: [step(STEP_1, NOON - DAY)] }));
-
-    await runAt(TEN);
-
-    expect(env.ctx.published.at(-1)?.payload).toMatchObject({
-      students: [{ userId: user(1), yesterday: { part: 'whole', steps: 1 } }],
-    });
   });
 });
 

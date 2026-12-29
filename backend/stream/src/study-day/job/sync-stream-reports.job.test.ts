@@ -132,7 +132,15 @@ describe('SyncStreamReportsJob — запись', () => {
     );
     expectOk(
       day.sendSummary(
-        { streamTitle: 'Основы JS', mentorId: uuid, total: 1, students: [] },
+        {
+          streamTitle: 'Основы JS',
+          mentorId: uuid,
+          total: 1,
+          studiedYesterday: 0,
+          students: [],
+          studied: [],
+          absent: [],
+        },
         NOON,
       ),
     );

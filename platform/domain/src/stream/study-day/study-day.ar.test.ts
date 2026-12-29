@@ -24,24 +24,22 @@ const work: StudyWork = {
   projects: { finished: [], started: [] },
   lesson: 'Объекты',
 };
-const summary = (students: StreamDaySummary['students']): StreamDaySummary => ({
+/** О дне потока — то, что уходит ментору. */
+const stream = (
+  extra: Partial<StreamDaySummary> = {},
+): Omit<StreamDaySummary, 'students'> => ({
   streamTitle: 'Основы JS',
   mentorId: MENTOR,
   total: 10,
-  students,
+  studiedYesterday: 3,
+  studied: [],
+  absent: [],
+  ...extra,
 });
 
 const fresh = () =>
   expectOk(StudyDayAr.create({ uuid: UUID, streamId: STREAM, day: DAY }, T0));
 const place = { studyDayId: UUID, streamId: STREAM, day: DAY };
-const streamDue = (students: StreamDaySummary['students']) =>
-  StudyDayEvents.streamSummaryDue.make({
-    ...place,
-    streamTitle: 'Основы JS',
-    mentorId: MENTOR,
-    total: 10,
-    students: [...students],
-  });
 
 describe('StudyDayAr.create', () => {
   it('новый день: поток и день из входа, сводки не было, событий нет', () => {
@@ -61,15 +59,31 @@ describe('StudyDayAr.create', () => {
 });
 
 describe('StudyDayAr.sendSummary', () => {
-  it('событие на каждого студента и одно о потоке; среднее — только студенту', () => {
+  it('событие на каждого занимавшегося и одно о потоке', () => {
     const ar = fresh();
-    const yesterday = { part: 'more', steps: 4, minutes: 20 } as const;
+    const day = stream({
+      studied: [
+        {
+          ...student(1),
+          steps: 14,
+          minutes: 100,
+          finishedLessons: 1,
+          finishedProjects: [],
+        },
+      ],
+      absent: [
+        { ...student(3), lastStep: { day: '2026-12-26', isYesterday: false } },
+      ],
+    });
 
     const sent = ar.sendSummary(
-      summary([
-        { ...student(1), work, average: 9 },
-        { ...student(2), yesterday },
-      ]),
+      {
+        ...day,
+        students: [
+          { ...student(1), work, yesterday: 4, average: 9 },
+          { ...student(2), work },
+        ],
+      },
       T1,
     );
 
@@ -82,27 +96,27 @@ describe('StudyDayAr.sendSummary', () => {
         streamTitle: 'Основы JS',
         ...student(1),
         work,
+        yesterday: 4,
         average: 9,
       }),
       StudyDayEvents.studentSummaryDue.make({
         ...place,
         streamTitle: 'Основы JS',
         ...student(2),
-        yesterday,
+        work,
       }),
-      streamDue([
-        { ...student(1), work },
-        { ...student(2), yesterday },
-      ]),
+      StudyDayEvents.streamSummaryDue.make({ ...place, ...day }),
     ]);
   });
 
-  it('никто не занимался — одно событие о потоке с пустым списком', () => {
+  it('никто не занимался — одно событие, о потоке', () => {
     const ar = fresh();
 
-    expect(expectOk(ar.sendSummary(summary([]), T1))).toBe('sent');
+    expectOk(ar.sendSummary({ ...stream(), students: [] }, T1));
 
-    expect(ar.pullEvents()).toEqual([streamDue([])]);
+    expect(ar.pullEvents()).toEqual([
+      StudyDayEvents.streamSummaryDue.make({ ...place, ...stream() }),
+    ]);
   });
 
   it('сводка уже ушла — unchanged: ни события, ни записи', () => {
@@ -112,7 +126,9 @@ describe('StudyDayAr.sendSummary', () => {
       version: 1,
     });
 
-    expect(expectOk(ar.sendSummary(summary([]), T1))).toBe('unchanged');
+    expect(expectOk(ar.sendSummary({ ...stream(), students: [] }, T1))).toBe(
+      'unchanged',
+    );
 
     expect(ar.pullEvents()).toEqual([]);
     expect(ar.snapshot()).toMatchObject({ summarySentAt: T0, version: 1 });

@@ -4,7 +4,7 @@
 
 Вид: Уведомление (`notification`) · id: `openSchoolUi/streams/streamDaySummary`
 
-Вечером ментору по каждому идущему потоку — кто занимался и что сделал; никто — так и сказано.
+Вечером ментору по каждому идущему потоку — кто занимался, кто нет и где каждый в программе.
 
 Код: `platform/ui/src/streams/shared/stream-day-summary.notification.ts`, `frontend/streams/logic/src/shared/stream-day-summary.ncode.ts`, `frontend/streams/chat/src/shared/stream-day-summary.view.ts`
 
@@ -21,7 +21,7 @@
 
 ## Свойства
 
-- `examples`: default, empty, late, long
+- `examples`: default, empty, many, long
 
 ### `data`
 
@@ -30,8 +30,6 @@
 | `streamTitle` | string | да | Название потока |
 | `day` | string | да | День сводки — ГГГГ-ММ-ДД дня школы |
 | `total` | integer | да | Студентов учится в потоке |
-| `studied` | integer | да | Из них занимались сегодня |
-| `today` | object[] (поля — в Def, отпечаток 5448) | да | Кто занимался сегодня: больше шагов — выше |
-| `todayRest` | integer | да | Сколько занимавшихся сегодня не поместилось |
-| `yesterday` | object[] (поля — в Def, отпечаток 890a) | да | Чьё вчерашнее не вошло в прошлую сводку |
-| `yesterdayRest` | integer | да | Сколько строк о вчерашнем не поместилось |
+| `studiedYesterday` | integer | да | Сколько из них занимались вчера |
+| `studied` | object[] (поля — в Def, отпечаток f3cf) | да | Кто занимался: больше шагов — выше |
+| `absent` | object[] (поля — в Def, отпечаток 624c) | да | Кто не занимался: последний шаг недавно — выше |

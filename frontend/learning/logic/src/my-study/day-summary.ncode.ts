@@ -23,7 +23,7 @@ export class DaySummaryNotificationCode extends NotificationCode<Note> {
     return ok({
       streamTitle,
       day,
-      ...(work === undefined ? {} : { work: DayWorkTitles.clean(work) }),
+      work: DayWorkTitles.clean(work),
       ...(average === undefined ? {} : { average }),
       ...(yesterday === undefined ? {} : { yesterday }),
     });

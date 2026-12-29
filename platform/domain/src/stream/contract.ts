@@ -227,6 +227,7 @@ export type {
   GroupMemberTarget,
   StudentGroupKey,
 } from './student-group.types';
+export type { StudentPlace } from './student-place.types';
 export { SyncStudentReportsJobDef } from './student-report/job/sync-student-reports.job';
 export {
   type StudentReportLine,
@@ -241,10 +242,12 @@ export {
   ReportLineVo,
 } from './study-day/stream-records.types';
 export { StudyDayEvents } from './study-day/study-day.events';
-export type {
-  StudentDay,
-  StudyWork,
-  YesterdayWork,
+/** Кто: данные сводок «Итог дня» (UI) — теми же полями, что в событии. */
+export {
+  AbsentRowVo,
+  StudiedRowVo,
+  type StudyWork,
+  StudyWorkVo,
 } from './study-day/study-day.types';
 export { STUDY_LESSON } from './study-tasks.const';
 /**

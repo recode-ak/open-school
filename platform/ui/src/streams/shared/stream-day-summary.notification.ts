@@ -1,14 +1,14 @@
-import { StudyDayEvents } from '@o-scl/domain/stream/contract';
+import {
+  AbsentRowVo,
+  type StudentPlace,
+  StudiedRowVo,
+  StudyDayEvents,
+} from '@o-scl/domain/stream/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { StreamCompareScreenDef } from '../view-stream-students/stream-compare.screen';
-import {
-  type DayWork,
-  DayWorkField,
-  YesterdayWorkField,
-} from './day-work-data';
 import {
   LONG_STREAM_TITLE,
   LONG_STUDENT_NAME,
@@ -17,9 +17,6 @@ import {
 } from './inactivity-data';
 import { NOTICE_EXAMPLE_IDS } from './notice-example-ids';
 import { SchoolDayField } from './school-day-data';
-
-/** Сколько строк о студентах в одной сводке: больше не уместит сообщение (CH-01). */
-export const DAY_SUMMARY_ROWS = 30;
 
 /**
  * Событие примеров: из него код строит только переход к экрану (D-UI-183),
@@ -31,48 +28,85 @@ const EXAMPLE_PAYLOAD = {
   streamTitle: 'Основы JS',
   mentorId: NOTICE_EXAMPLE_IDS.user,
   day: '2026-12-29',
-  total: 10,
-  students: [],
+  total: 4,
+  studiedYesterday: 3,
+  studied: [],
+  absent: [],
 };
 
 const EMPTY_DAY = {
   streamTitle: 'Основы JS',
   day: '2026-12-29',
-  total: 10,
-  studied: 0,
-  today: [],
-  todayRest: 0,
-  yesterday: [],
-  yesterdayRest: 0,
+  total: 4,
+  studiedYesterday: 3,
+  studied: [],
+  absent: [],
 };
 
-/** Работа примера: сколько сделано, где остановились и что закончено. */
-const work = (
+const PROJECTS = 6;
+
+/** Место примера: «проект 2/6, урок 4/8 «Объекты»». */
+const at = (
+  project: number,
+  lesson: number,
+  lessons: number,
+  lessonTitle: string,
+): StudentPlace => ({
+  status: 'lesson',
+  project,
+  projects: PROJECTS,
+  lesson,
+  lessons,
+  lessonTitle,
+});
+
+/** Занимавшийся в примере. */
+const studied = (
+  name: string,
   steps: number,
   minutes: number,
-  lesson: string,
-  finished: { lessons?: string[]; projects?: string[] } = {},
-): DayWork => ({
+  place: StudentPlace,
+  finished: { lessons?: number; projects?: number[] } = {},
+) => ({
+  name,
   steps,
   minutes,
-  lessons: { finished: finished.lessons ?? [], started: [] },
-  projects: { finished: finished.projects ?? [], started: [] },
-  lesson,
+  place,
+  finishedLessons: finished.lessons ?? 0,
+  finishedProjects: finished.projects ?? [],
 });
+
+/** Последний шаг вчера и раньше: день сводки примеров — 29 декабря. */
+const YESTERDAY = { day: '2026-12-28', isYesterday: true };
+const EARLIER = { day: '2026-12-26', isYesterday: false };
+
+const TIMUR = {
+  name: 'Тимур',
+  place: at(1, 2, 5, 'Функции'),
+  lastStep: YESTERDAY,
+};
+const OLEG = {
+  name: 'Олег',
+  place: at(3, 1, 7, 'Поле'),
+  lastStep: EARLIER,
+};
 
 const LONG_LESSON =
   'Асинхронность: промисы, очередь микрозадач, async/await и обработка ошибок';
 
+const WITHOUT_IDS = ['studentId', 'userId'] as const;
+
 /**
- * Вечером ментор видит по своему потоку, кто занимался и чем. Поток — одно
- * сообщение; не занимался никто — оно тоже приходит (решение 2 рамки «Итог
- * дня»). Кто не занимался, поимённо не названо: оценок в сводке нет.
+ * Вечером ментор видит по своему потоку каждого: занимавшиеся — сколько
+ * сделали и где они в программе, остальные — где остановились и когда был
+ * последний шаг. Поток — одно сообщение; не занимался никто — оно тоже
+ * приходит.
  */
 export const StreamDaySummaryNotificationDef = NotificationDef.define({
   name: 'streamDaySummary',
   label: 'Итог дня потока',
   description:
-    'Вечером ментору по каждому идущему потоку — кто занимался и что сделал; никто — так и сказано.',
+    'Вечером ментору по каждому идущему потоку — кто занимался, кто нет и где каждый в программе.',
   event: StudyDayEvents.streamSummaryDue,
   recipients: { from: 'payload', fields: ['mentorId'] },
   reads: [GetUsersByIdsUcDef],
@@ -80,36 +114,39 @@ export const StreamDaySummaryNotificationDef = NotificationDef.define({
     streamTitle: StreamTitle,
     day: SchoolDayField('День сводки'),
     total: F.int('Студентов учится в потоке'),
-    studied: F.int('Из них занимались сегодня'),
-    today: v.pipe(
-      v.array(v.object({ name: StudentName, work: DayWorkField })),
-      v.description('Кто занимался сегодня: больше шагов — выше'),
+    studiedYesterday: F.int('Сколько из них занимались вчера'),
+    studied: v.pipe(
+      v.array(
+        v.object({
+          name: StudentName,
+          ...v.omit(StudiedRowVo, WITHOUT_IDS).entries,
+        }),
+      ),
+      v.description('Кто занимался: больше шагов — выше'),
     ),
-    todayRest: F.int('Сколько занимавшихся сегодня не поместилось'),
-    yesterday: v.pipe(
-      v.array(v.object({ name: StudentName, yesterday: YesterdayWorkField })),
-      v.description('Чьё вчерашнее не вошло в прошлую сводку'),
+    absent: v.pipe(
+      v.array(
+        v.object({
+          name: StudentName,
+          ...v.omit(AbsentRowVo, WITHOUT_IDS).entries,
+        }),
+      ),
+      v.description('Кто не занимался: последний шаг недавно — выше'),
     ),
-    yesterdayRest: F.int('Сколько строк о вчерашнем не поместилось'),
   }),
   links: () => [StreamCompareScreenDef],
   examples: {
     default: {
-      label: 'Занимались трое',
-      description:
-        'Один закончил урок, другой — в середине урока, третий занимался без законченных шагов.',
+      label: 'Занимались двое из четырёх',
+      description: 'Один закончил урок, другой — в середине урока.',
       payload: EXAMPLE_PAYLOAD,
       data: {
         ...EMPTY_DAY,
-        studied: 3,
-        today: [
-          {
-            name: 'Айдар',
-            work: work(14, 100, 'Объекты', { lessons: ['Массивы'] }),
-          },
-          { name: 'Марина', work: work(6, 45, 'Функции') },
-          { name: 'Тимур', work: work(0, 40, 'Циклы') },
+        studied: [
+          studied('Айдар', 14, 100, at(2, 4, 8, 'Объекты'), { lessons: 1 }),
+          studied('Марина', 6, 40, at(1, 3, 5, 'Функции')),
         ],
+        absent: [TIMUR, OLEG],
       },
     },
     empty: {
@@ -117,51 +154,76 @@ export const StreamDaySummaryNotificationDef = NotificationDef.define({
       description:
         'Идущий поток без занятий за день: сообщение всё равно есть.',
       payload: EXAMPLE_PAYLOAD,
-      data: EMPTY_DAY,
+      data: {
+        ...EMPTY_DAY,
+        absent: [
+          TIMUR,
+          OLEG,
+          { name: 'Диана', place: at(1, 1, 5, 'Переменные') },
+        ],
+        total: 3,
+      },
     },
-    late: {
-      label: 'Есть вчерашнее после 22:00',
+    many: {
+      label: 'Двенадцать студентов',
       description:
-        'Закончен проект и несколько уроков; двое занимались вчера после прошлой сводки.',
+        'Закончены проекты и программа, есть время без шагов, есть не начинавшие.',
       payload: EXAMPLE_PAYLOAD,
       data: {
         ...EMPTY_DAY,
-        studied: 2,
-        today: [
-          {
-            name: 'Айдар',
-            work: work(21, 125, 'Поле', {
-              lessons: ['Циклы'],
-              projects: ['Основы JS'],
-            }),
-          },
-          {
-            name: 'Марина',
-            work: work(9, 60, 'Объекты', { lessons: ['Циклы', 'Массивы'] }),
-          },
+        total: 12,
+        studiedYesterday: 5,
+        studied: [
+          studied('Айгерим', 23, 145, at(3, 1, 7, 'Поле'), {
+            lessons: 2,
+            projects: [2],
+          }),
+          studied('Айдар', 14, 100, at(2, 4, 8, 'Объекты'), { lessons: 1 }),
+          studied('Данияр', 11, 75, { status: 'programDone' }, { lessons: 1 }),
+          studied('Марина', 6, 40, at(1, 3, 5, 'Функции')),
+          studied('Санжар', 5, 35, at(2, 1, 8, 'Массивы')),
+          studied('Ержан', 0, 25, at(1, 4, 5, 'Циклы')),
         ],
-        yesterday: [
-          { name: 'Айдар', yesterday: { part: 'more', steps: 4, minutes: 20 } },
-          { name: 'Тимур', yesterday: { part: 'late', steps: 0, minutes: 25 } },
+        absent: [
+          TIMUR,
+          {
+            name: 'Диана',
+            place: at(2, 6, 8, 'Сортировка'),
+            lastStep: YESTERDAY,
+          },
+          OLEG,
+          {
+            name: 'Камила',
+            place: { status: 'programDone' as const },
+            lastStep: EARLIER,
+          },
+          {
+            name: 'Арман',
+            place: at(1, 2, 5, 'Условия'),
+            lastStep: { day: '2026-12-19', isYesterday: false },
+          },
+          { name: 'Руслан', place: at(1, 1, 5, 'Переменные') },
         ],
       },
     },
     long: {
       label: 'Большой поток',
       description:
-        'Строк больше предела, названия и имена длинные: сообщение укладывается в лимит (CH-01).',
+        'Не помещаются оба списка, названия и имена длинные: сообщение укладывается в предел (CH-01).',
       payload: EXAMPLE_PAYLOAD,
       data: {
         ...EMPTY_DAY,
         streamTitle: LONG_STREAM_TITLE,
         total: 120,
-        studied: 45,
-        today: Array.from({ length: DAY_SUMMARY_ROWS }, () => ({
+        studied: Array.from({ length: 45 }, () =>
+          studied(LONG_STUDENT_NAME, 100, 600, at(2, 4, 8, LONG_LESSON), {
+            lessons: 3,
+          }),
+        ),
+        absent: Array.from({ length: 75 }, () => ({
+          ...OLEG,
           name: LONG_STUDENT_NAME,
-          work: work(100, 600, LONG_LESSON, { lessons: [LONG_LESSON] }),
         })),
-        todayRest: 45 - DAY_SUMMARY_ROWS,
-        yesterdayRest: 12,
       },
     },
   },

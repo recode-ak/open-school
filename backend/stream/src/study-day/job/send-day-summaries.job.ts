@@ -68,17 +68,12 @@ export class SendDaySummariesJob extends JobFromDef<
     const studied = new StudyDayDqs(stream, students);
     // Не дошёл и до полуночи — сводки за этот день не будет, как и без polis
     if (studied.awaitsStep(evening.today)) return ok();
-    const yesterday = await this.studyDay(stream, evening.yesterday);
-    const summary = studied.summary(
-      evening,
-      yesterday?.isSummarySent() ?? false,
-    );
     const day =
       studyDay === undefined
         ? this.newDay(stream, evening.day, at)
         : ok(studyDay);
     if (!day.ok) return day;
-    const sent = day.value.sendSummary(summary, at);
+    const sent = day.value.sendSummary(studied.summary(evening), at);
     if (!sent.ok) return sent;
     uow.register(day.value, this.resolve.studyDays);
     return ok();

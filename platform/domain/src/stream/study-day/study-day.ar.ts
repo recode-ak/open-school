@@ -98,7 +98,7 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
    * только оно. Уже ушла — `unchanged`, без записи и событий.
    */
   sendSummary(
-    summary: StreamDaySummary,
+    { students, ...stream }: StreamDaySummary,
     at: Timestamp,
   ): Result<SendSummaryOutcome, never> {
     if (this.isSummarySent()) return ok('unchanged');
@@ -106,8 +106,8 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
       draft.summarySentAt = at;
       const { streamId, day } = this.state;
       const place = { studyDayId: this.uuid, streamId, day };
-      const { streamTitle } = summary;
-      for (const student of summary.students) {
+      const { streamTitle } = stream;
+      for (const student of students) {
         emit(
           StudyDayEvents.studentSummaryDue.make({
             ...place,
@@ -116,16 +116,7 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
           }),
         );
       }
-      emit(
-        StudyDayEvents.streamSummaryDue.make({
-          ...place,
-          streamTitle,
-          mentorId: summary.mentorId,
-          total: summary.total,
-          // Среднее — только самому студенту: ментору сводка не сравнивает
-          students: summary.students.map(({ average, ...row }) => row),
-        }),
-      );
+      emit(StudyDayEvents.streamSummaryDue.make({ ...place, ...stream }));
       return ok('sent');
     });
   }

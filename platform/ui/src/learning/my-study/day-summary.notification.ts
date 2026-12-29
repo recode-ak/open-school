@@ -1,11 +1,7 @@
-import { StudyDayEvents } from '@o-scl/domain/stream/contract';
+import { StudyDayEvents, StudyWorkVo } from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import { NotificationDef } from 'dmg-ui';
 import * as v from 'valibot';
-import {
-  DayWorkField,
-  YesterdayWorkField,
-} from '../../streams/shared/day-work-data';
 import { StreamTitle } from '../../streams/shared/inactivity-data';
 import { SchoolDayField } from '../../streams/shared/school-day-data';
 import { StudyHubScreenDef } from './study-hub.screen';
@@ -39,43 +35,45 @@ const example = <const T extends object>(
 const NO_TITLES = { finished: [], started: [] };
 
 /**
- * Вечером студент видит, что сделал за день: шаги, время, уроки и своё среднее.
- * Не занимался — сообщения нет. Сравнения с группой и упрёков в нём нет.
+ * Вечером студент видит, что сделал за день: шаги, время, уроки, сколько было
+ * вчера и сколько обычно. Не занимался — сообщения нет. Сравнения с группой и
+ * упрёков в нём нет.
  */
 export const DaySummaryNotificationDef = NotificationDef.define({
   name: 'daySummary',
   label: 'Итог дня',
   description:
-    'Вечером студенту, который занимался, — что он сделал за день в потоке и сколько шагов у него обычно; потоков два — сообщения два.',
+    'Вечером студенту, который занимался, — что он сделал за день в потоке, сколько шагов было вчера и сколько обычно; потоков два — сообщения два.',
   event: StudyDayEvents.studentSummaryDue,
   recipients: { from: 'payload', fields: ['userId'] },
   reads: [],
   data: v.object({
     streamTitle: StreamTitle,
     day: SchoolDayField('День сводки'),
-    work: v.optional(DayWorkField),
-    average: v.optional(F.int('Своих шагов в среднем за день занятий')),
-    yesterday: v.optional(YesterdayWorkField),
+    work: StudyWorkVo,
+    yesterday: v.optional(F.int('Своих шагов за весь вчерашний день')),
+    average: v.optional(F.int('Своих шагов в среднем за учебный день')),
   }),
   links: () => [StudyHubScreenDef],
   examples: {
     default: example(
-      'День с законченным уроком',
-      'Закончен один урок, начат другой; своё среднее известно.',
+      'Обычный день',
+      'Начаты проект и урок; известны вчерашние шаги и своё среднее.',
       {
         work: {
-          steps: 14,
-          minutes: 100,
-          lessons: { finished: ['Массивы'], started: ['Объекты'] },
-          projects: NO_TITLES,
-          lesson: 'Объекты',
+          steps: 1,
+          minutes: 40,
+          lessons: { finished: [], started: ['Циклы'] },
+          projects: { finished: [], started: ['Циклы и функции'] },
+          lesson: 'Циклы',
         },
-        average: 9,
+        yesterday: 3,
+        average: 4,
       },
     ),
     noSteps: example(
-      'Занятие без законченных шагов',
-      'Среднего нет: рядом с нулём оно звучало бы упрёком.',
+      'Время есть, шагов нет',
+      'Счёта шагов нет: ноль рядом со средним звучал бы упрёком.',
       {
         work: {
           steps: 0,
@@ -87,8 +85,8 @@ export const DaySummaryNotificationDef = NotificationDef.define({
       },
     ),
     project: example(
-      'Закончен проект, вечером занимались ещё',
-      'Несколько уроков за день, конец проекта и шаги после вчерашней сводки.',
+      'Закончен проект',
+      'Несколько уроков за день, конец проекта и начало следующего.',
       {
         work: {
           steps: 21,
@@ -97,14 +95,9 @@ export const DaySummaryNotificationDef = NotificationDef.define({
           projects: { finished: ['Основы JS'], started: ['Игра «Змейка»'] },
           lesson: 'Поле',
         },
+        yesterday: 9,
         average: 12,
-        yesterday: { part: 'more', steps: 4, minutes: 20 },
       },
-    ),
-    onlyYesterday: example(
-      'Занимались только вчера вечером',
-      'Сегодня занятий не было, вчера — после 22:00: сводка из одной строки.',
-      { yesterday: { part: 'late', steps: 4, minutes: 20 } },
     ),
   },
 });

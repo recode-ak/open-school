@@ -202,7 +202,6 @@ export type {
   CancelledAction,
   CancelledNotice,
 } from './streams/shared/cancelled-data';
-export type { DayWork, DayWorkYesterday } from './streams/shared/day-work-data';
 export { STREAM_ENROLL_TEXTS } from './streams/shared/enroll-data';
 export { GROUP_INVITE_TEXTS } from './streams/shared/group-invite-data';
 export {
@@ -226,10 +225,7 @@ export {
 } from './streams/shared/return-request-data';
 export { StreamActionCancelledNotificationDef } from './streams/shared/stream-action-cancelled.notification';
 export { STREAM_INSIDE_OPEN } from './streams/shared/stream-complete-data';
-export {
-  DAY_SUMMARY_ROWS,
-  StreamDaySummaryNotificationDef,
-} from './streams/shared/stream-day-summary.notification';
+export { StreamDaySummaryNotificationDef } from './streams/shared/stream-day-summary.notification';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
 export { StudentActionCancelledNotificationDef } from './streams/shared/student-action-cancelled.notification';
 export {

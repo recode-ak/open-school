@@ -71,8 +71,8 @@ const evening = () => {
   if (found === undefined) throw new Error('22:00 — вечер сводок');
   return found;
 };
-const summaryOf = (students: StudentAr[], yesterdaySent = true) =>
-  new StudyDayDqs(stream, students).summary(evening(), yesterdaySent);
+const summaryOf = (students: StudentAr[]) =>
+  new StudyDayDqs(stream, students).summary(evening());
 /** Сегодняшняя работа единственного студента потока. */
 const workOf = (extra: Partial<StudentState>) =>
   summaryOf([student(extra)]).students[0]?.work;
@@ -144,7 +144,7 @@ describe('StudyDayDqs — что студент сделал сегодня', ()
     );
     const { students } = new StudyDayDqs(long, [
       student({ steps: [did(1, NOON - DAY), did(2, NOON)] }),
-    ]).summary(evening(), true);
+    ]).summary(evening());
 
     expect(students[0]?.work).toMatchObject({
       steps: 1,
@@ -202,51 +202,24 @@ describe('StudyDayDqs — что студент сделал сегодня', ()
   });
 });
 
-describe('StudyDayDqs — вчерашний остаток', () => {
-  const late = did(2, TEN - DAY + MINUTE);
-  const yesterdayOf = (steps: StudentState['steps'], sent: boolean) =>
-    summaryOf([student({ steps })], sent).students[0];
+describe('StudyDayDqs — вчера', () => {
+  const rowOf = (steps: StudentState['steps']) =>
+    summaryOf([student({ steps })]).students[0];
 
-  it('сводка вчера была: шаги после 22:00 — «ещё», если о дне уже говорили', () => {
-    expect(yesterdayOf([did(1, NOON - DAY), late], true)).toEqual({
-      studentId: record(1),
-      userId: user(1),
-      yesterday: { part: 'more', steps: 1, minutes: 0 },
-    });
+  it('шаги всего вчерашнего дня, и до 22:00, и после', () => {
+    const steps = [did(1, NOON - DAY), did(2, TEN - DAY + MINUTE)];
+
+    expect(rowOf([...steps, did(3, NOON)])?.yesterday).toBe(2);
   });
 
-  it('вчера до 22:00 не занимался — остаток без «ещё»', () => {
-    expect(yesterdayOf([late], true)?.yesterday).toEqual({
-      part: 'late',
-      steps: 1,
-      minutes: 0,
-    });
-  });
-
-  it('сводки вчера не было — весь вчерашний день', () => {
-    expect(yesterdayOf([did(1, NOON - DAY), late], false)?.yesterday).toEqual({
-      part: 'whole',
-      steps: 2,
-      minutes: 0,
-    });
-  });
-
-  it('вчера до 22:00 только занимался, шагов не было — остаток без «ещё»', () => {
-    // Занятие с 21:05, первое действие в 22:05: писать о шагах было нечего
-    const session = closedSession(
-      TEN - DAY - 55 * MINUTE,
-      TEN - DAY + 5 * MINUTE,
-      'self',
+  it('вчера шагов не было — поля нет', () => {
+    expect(rowOf([did(1, NOON - 2 * DAY), did(2, NOON)])).not.toHaveProperty(
+      'yesterday',
     );
-    const row = summaryOf([
-      student({ steps: [late], studySessions: [session] }),
-    ]).students[0];
-
-    expect(row?.yesterday).toMatchObject({ part: 'late', steps: 1 });
   });
 
-  it('вчера закончил до 22:00 — о вчерашнем уже сказано', () => {
-    expect(yesterdayOf([did(1, NOON - DAY)], true)).toBeUndefined();
+  it('сегодня не занимался — сводки ему нет, даже если занимался вчера ночью', () => {
+    expect(rowOf([did(1, TEN - DAY + MINUTE)])).toBeUndefined();
   });
 });
 
@@ -301,7 +274,7 @@ describe('StudyDayDqs — своё среднее', () => {
 });
 
 describe('StudyDayDqs — поток', () => {
-  it('название, ментор и число учащихся; больше шагов — выше, вчерашний остаток — последним', () => {
+  it('название, ментор и число учащихся; больше шагов — выше', () => {
     const summary = summaryOf([
       student({ steps: [did(2, TEN - DAY)] }, { n: 1 }),
       student({ steps: [did(1, NOON)] }, { n: 2 }),
@@ -313,11 +286,42 @@ describe('StudyDayDqs — поток', () => {
       streamTitle: 'Основы JS',
       mentorId: MENTOR,
       total: 4,
+      studiedYesterday: 1,
     });
-    expect(summary.students.map((it) => it.userId)).toEqual([
-      user(3),
-      user(2),
-      user(1),
+    expect(summary.students.map((it) => it.userId)).toEqual([user(3), user(2)]);
+    expect(summary.studied.map((it) => it.userId)).toEqual([user(3), user(2)]);
+  });
+
+  it('ментору о занимавшемся: сделанное, место в программе и законченное за день — числом', () => {
+    const { studied } = summaryOf([
+      student({
+        steps: [
+          did(1, NOON - DAY),
+          did(2, NOON),
+          did(3, NOON),
+          did(4, NOON + MINUTE),
+          issued(step(5), NOON + MINUTE),
+        ],
+      }),
+    ]);
+
+    expect(studied).toEqual([
+      {
+        studentId: record(1),
+        userId: user(1),
+        steps: 3,
+        minutes: 0,
+        finishedLessons: 2,
+        finishedProjects: [1],
+        place: {
+          status: 'lesson',
+          project: 2,
+          projects: 2,
+          lesson: 1,
+          lessons: 1,
+          lessonTitle: 'Поле',
+        },
+      },
     ]);
   });
 
@@ -372,7 +376,72 @@ describe('StudyDayDqs — поток', () => {
   });
 
   it('никто не занимался — пустой список', () => {
-    expect(summaryOf([student({})])).toMatchObject({ total: 1, students: [] });
+    expect(summaryOf([student({})])).toMatchObject({
+      total: 1,
+      students: [],
+      studied: [],
+    });
+  });
+});
+
+describe('StudyDayDqs — кто не занимался', () => {
+  const absentOf = (...students: StudentAr[]) => summaryOf(students).absent;
+
+  it('место и день последнего шага; недавние — выше, без единого шага — последними', () => {
+    const absent = absentOf(
+      student({ steps: [issued(step(1), NOON - DAY)] }, { n: 1 }),
+      student({ steps: [did(1, NOON - 3 * DAY)] }, { n: 2 }),
+      student({ steps: [did(1, NOON - DAY)] }, { n: 3 }),
+    );
+
+    expect(absent).toMatchObject([
+      {
+        studentId: record(3),
+        userId: user(3),
+        place: { project: 1, lesson: 1 },
+        lastStep: { day: '2026-12-28', isYesterday: true },
+      },
+      {
+        userId: user(2),
+        lastStep: { day: '2026-12-26', isYesterday: false },
+      },
+      { userId: user(1) },
+    ]);
+    expect(absent[2]).not.toHaveProperty('lastStep');
+  });
+
+  it('шаг вчера после 22:00 — последний шаг вчера', () => {
+    expect(
+      absentOf(student({ steps: [did(1, TEN - DAY + MINUTE)] })),
+    ).toMatchObject([{ lastStep: { day: '2026-12-28', isYesterday: true } }]);
+  });
+
+  it('зачтённое обновлением программы — не последний шаг', () => {
+    const [row] = absentOf(
+      student({ steps: [did(1, NOON - 5 * DAY), synced(2, NOON - DAY)] }),
+    );
+
+    expect(row?.lastStep?.day).toBe('2026-12-24');
+  });
+
+  it('занимавшегося, закончившего раньше и ушедшего в списке нет', () => {
+    const old = { completedAt: NOON - 5 * DAY };
+
+    expect(
+      absentOf(
+        student({ steps: [did(1, NOON)] }, { n: 1 }),
+        student(old, { n: 2, status: 'advanced' }),
+        student(old, { n: 3, status: 'abandoned' }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('программа пройдена, итога ещё нет — в списке с этим местом', () => {
+    const steps = [1, 2, 3, 4, 5, 6].map((n) => did(n, NOON - 2 * DAY));
+
+    expect(absentOf(student({ steps }))).toMatchObject([
+      { place: { status: 'programDone' } },
+    ]);
   });
 });
 
