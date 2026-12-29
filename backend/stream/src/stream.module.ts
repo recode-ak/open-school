@@ -9,10 +9,6 @@ import { type ModuleDeps, ModuleFromDef, type ModuleMap } from 'dmg-core/app';
 import type { EnrollmentAttemptRepo } from './enrollment-attempt/enrollment-attempt.repo';
 import { GetEnrollmentAttemptsUc } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
 import { CancelOutsiderTasksEr } from './group-participant/er/cancel-outsider-tasks.er';
-import { CloseJoinRequestTasksEr } from './group-participant/er/close-join-request-tasks.er';
-import { CloseOutsiderTasksEr } from './group-participant/er/close-outsider-tasks.er';
-import { OpenJoinRequestTasksEr } from './group-participant/er/open-join-request-tasks.er';
-import { OpenOutsiderTasksEr } from './group-participant/er/open-outsider-tasks.er';
 import type { GroupParticipantRepo } from './group-participant/group-participant.repo';
 import { NoticeLingeringRequestsJob } from './group-participant/job/notice-lingering-requests.job';
 import { SyncOrganizerTasksJob } from './group-participant/job/sync-organizer-tasks.job';
@@ -273,10 +269,6 @@ export const streamMap = {
   reactions: {
     createStreamTopic: CreateStreamTopicEr,
     markStreamTopicFinished: MarkStreamTopicFinishedEr,
-    openJoinRequestTasks: OpenJoinRequestTasksEr,
-    closeJoinRequestTasks: CloseJoinRequestTasksEr,
-    openOutsiderTasks: OpenOutsiderTasksEr,
-    closeOutsiderTasks: CloseOutsiderTasksEr,
     cancelOutsiderTasks: CancelOutsiderTasksEr,
     openEnrollmentRequestTask: OpenEnrollmentRequestTaskEr,
     closeEnrollmentRequestTask: CloseEnrollmentRequestTaskEr,

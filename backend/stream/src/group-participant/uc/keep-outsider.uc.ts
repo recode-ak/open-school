@@ -1,12 +1,19 @@
 import {
+  AppTaskCloser,
+  AppTaskDiff,
+  CloseAppTaskUcDef,
+} from '@o-scl/domain/projects/contract';
+import {
   GroupBasesDqs,
   GroupParticipantErrors,
+  GroupParticipantTasks,
   KeepOutsiderUcDef,
   type StreamModuleDef,
 } from '@o-scl/domain/stream';
-import { err, ok } from 'dmg-core';
+import { type Caller, err, ok } from 'dmg-core';
 import {
   type ParsedInputOf,
+  type Trace,
   type UnitOfWork,
   UseCaseFromDef,
 } from 'dmg-core/app';
@@ -37,6 +44,12 @@ export class KeepOutsiderUc extends UseCaseFromDef<
     super(KeepOutsiderUcDef, deps, module);
   }
 
+  override handle(input: unknown, caller: Caller<StreamUser>, trace: Trace) {
+    return this.resolve.taskTurns.run('tasks', () =>
+      super.handle(input, caller, trace),
+    );
+  }
+
   protected async load({ participantId }: Input) {
     const outsider = await new GroupFactsCollector(
       this.resolve,
@@ -48,14 +61,25 @@ export class KeepOutsiderUc extends UseCaseFromDef<
     { participantId }: Input,
     { outsider }: Loaded,
     uow: UnitOfWork,
+    caller: Caller<StreamUser>,
+    trace: Trace,
   ) {
     if (outsider === undefined) {
       return err(GroupParticipantErrors.NOT_FOUND.make({ participantId }));
     }
     const { participant, records, facts } = outsider;
+    const { school, polis } = this.resolve;
+    const rule = new GroupParticipantTasks(polis.id, school.organizerIds());
+    const before = rule.waiting(outsider);
     const hasBasis = new GroupBasesDqs(records, facts).hasBasis();
     const kept = participant.keep(hasBasis, this.now());
     if (!kept.ok) return kept;
+    const diff = new AppTaskDiff(before, rule.waiting(outsider));
+    const closed = await new AppTaskCloser({
+      close: (task) => this.call(CloseAppTaskUcDef, task, caller, trace),
+      ...{ logger: this.resolve.app.logger, name: this.def.name },
+    }).close(diff.closing('done'));
+    if (!closed.ok) return closed;
     uow.register(participant, this.resolve.participants);
     return ok({});
   }

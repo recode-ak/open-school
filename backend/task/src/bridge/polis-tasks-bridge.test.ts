@@ -13,13 +13,7 @@ import {
   TEST_TRACE,
   testUuid,
 } from 'dmg-core/testing';
-import {
-  makeTaskEnv,
-  OUTCOME,
-  POLIS,
-  REQUEST,
-  type TaskEnv,
-} from '../task.fixture';
+import { makeTaskEnv, OUTCOME, POLIS, type TaskEnv } from '../task.fixture';
 import { createTaskModule } from '../task.module';
 import { PolisTasksBridge } from './polis-tasks-bridge';
 
@@ -29,10 +23,11 @@ import { PolisTasksBridge } from './polis-tasks-bridge';
 const A = testUuid(1);
 const B = testUuid(2);
 const SINCE = TEST_NOW - 1000;
+const START = 'stream.startDue';
 const SYSTEM = new SystemCaller({
   kind: 'job',
   module: TaskModuleDef.name,
-  name: 'syncOrganizerTasks',
+  name: 'syncStreamTasks',
 });
 
 let env: TaskEnv;
@@ -48,9 +43,9 @@ const send = (
 const open = (more: object = {}) =>
   send(
     OpenTasksUcDef.command({
-      kind: REQUEST,
+      kind: START,
       key: 'p1',
-      refs: { participantId: 'p1' },
+      refs: { streamId: 'p1' },
       executorIds: [A],
       ...more,
     }),
@@ -64,10 +59,10 @@ describe('openTasks', () => {
       [
         'openAppTask',
         {
-          kind: REQUEST,
+          kind: START,
           key: 'p1',
-          text: 'Разобрать заявку в группу студентов',
-          refs: { participantId: 'p1' },
+          text: 'Запустить поток',
+          refs: { streamId: 'p1' },
           personIds: [A],
           polisId: POLIS,
           since: TEST_NOW,
@@ -93,12 +88,12 @@ describe('closeTasks', () => {
   it('закрывает дело с исходом владельца', async () => {
     expectOk(
       await send(
-        CloseTasksUcDef.command({ kind: REQUEST, key: 'p1', outcome: 'done' }),
+        CloseTasksUcDef.command({ kind: START, key: 'p1', outcome: 'done' }),
       ),
     );
 
     expect(env.polis.written).toEqual([
-      ['closeAppTask', { kind: REQUEST, key: 'p1', outcome: 'done' }],
+      ['closeAppTask', { kind: START, key: 'p1', outcome: 'done' }],
     ]);
   });
 });
@@ -106,13 +101,13 @@ describe('closeTasks', () => {
 describe('syncTasks', () => {
   it('недостающее открыто с мига владельца, лишнее закрыто, другой вид цел', async () => {
     env.polis.seed(
-      { kind: REQUEST, key: 'gone', personIds: [A] },
+      { kind: START, key: 'gone', personIds: [A] },
       { kind: OUTCOME, key: 'gone', personIds: [A] },
     );
 
     const res = await send(
       SyncTasksUcDef.command({
-        kind: REQUEST,
+        kind: START,
         items: [
           { key: 'p1', refs: {}, since: SINCE, executorIds: [A, B] },
           { key: 'nobody', refs: {}, executorIds: [] },
@@ -125,7 +120,7 @@ describe('syncTasks', () => {
       env.polis.opened().map((t) => [t.kind, t.key, t.since, t.personIds]),
     ).toEqual([
       [OUTCOME, 'gone', 0, [A]],
-      [REQUEST, 'p1', SINCE, [A, B]],
+      [START, 'p1', SINCE, [A, B]],
     ]);
   });
 });
@@ -141,10 +136,10 @@ describe('мост — общее', () => {
     expectOk(await open());
     expectOk(
       await send(
-        CloseTasksUcDef.command({ kind: REQUEST, key: 'p1', outcome: 'done' }),
+        CloseTasksUcDef.command({ kind: START, key: 'p1', outcome: 'done' }),
       ),
     );
-    expectOk(await send(SyncTasksUcDef.command({ kind: REQUEST, items: [] })));
+    expectOk(await send(SyncTasksUcDef.command({ kind: START, items: [] })));
 
     expect(env.taskTurns.taken).toEqual(['tasks', 'tasks', 'tasks']);
   });

@@ -504,8 +504,9 @@ async function waitModuleReaction(
 }
 
 describe('OpenSchoolApp: заявка в группу открывает и закрывает задачи организаторов', () => {
-  // Связь stream → task: события участника группы доходят до ER потоков, те
-  // зовут фасад задач. Двое организаторов из порта школы.
+  // Связь stream → polis → task: команда группы пишет дело в polis под настоящей
+  // очередью `tasks`, «На мне» читает его оттуда — сразу, без реакций. Двое
+  // организаторов из порта школы.
   const ORGANIZER_A = '81818181-8181-4818-8818-818181818181';
   const ORGANIZER_B = '82828282-8282-4828-8828-828282828282';
   const APPLICANT = '83838383-8383-4838-8838-838383838383';
@@ -549,7 +550,6 @@ describe('OpenSchoolApp: заявка в группу открывает и за
       testTrace(),
     );
     expect(requested.ok).toBe(true);
-    expect(await waitStreamReaction(dir, 'openJoinRequestTasks')).toBeDefined();
 
     const a = await myTasks(ORGANIZER_A);
     expect([a.total, (await myTasks(ORGANIZER_B)).total]).toEqual([1, 1]);
@@ -562,9 +562,6 @@ describe('OpenSchoolApp: заявка в группу открывает и за
       testTrace(),
     );
     expect(approved.ok).toBe(true);
-    expect(
-      await waitStreamReaction(dir, 'closeJoinRequestTasks'),
-    ).toBeDefined();
 
     expect((await myTasks(ORGANIZER_B)).total).toBe(0);
   });
@@ -625,8 +622,8 @@ describe('OpenSchoolApp: начатая анкета — задача «Заве
 });
 
 describe('OpenSchoolApp: участник без основания открывает и закрывает задачи организаторов', () => {
-  // Связь stream → task по второму виду: вступление без основания открывает
-  // задачу у каждого организатора, «Оставить» закрывает её у всех.
+  // Та же связь по второму виду: вступление без основания открывает задачу
+  // у каждого организатора, «Оставить» закрывает её у всех.
   const ORGANIZER_A = '84848484-8484-4848-8848-848484848484';
   const ORGANIZER_B = '85858585-8585-4858-8858-858585858585';
   const OUTSIDER = '86868686-8686-4868-8868-868686868686';
@@ -670,7 +667,6 @@ describe('OpenSchoolApp: участник без основания открыв
       testTrace(),
     );
     expect(joined.ok).toBe(true);
-    expect(await waitStreamReaction(dir, 'openOutsiderTasks')).toBeDefined();
 
     const a = await myTasks(ORGANIZER_A);
     expect([a.total, (await myTasks(ORGANIZER_B)).total]).toEqual([1, 1]);
@@ -684,15 +680,14 @@ describe('OpenSchoolApp: участник без основания открыв
       testTrace(),
     );
     expect(kept.ok).toBe(true);
-    expect(await waitStreamReaction(dir, 'closeOutsiderTasks')).toBeDefined();
 
     expect((await myTasks(ORGANIZER_B)).total).toBe(0);
   });
 });
 
 describe('OpenSchoolApp: сверка заводит и закрывает задачи организаторов', () => {
-  // Задачи, которых реакции не завели (ждали до выпуска), и задачи, которые ушли
-  // без события: сверка приводит задачи «На мне» к тому, что ждёт в группе.
+  // Задачи, которых команды не завели (ждали до выпуска), и задачи, которые ушли
+  // мимо команд: сверка приводит задачи «На мне» к тому, что ждёт в группе.
   const DAY = 86_400_000;
   const ORGANIZER_A = '87878787-8787-4878-8878-878787878787';
   const ORGANIZER_B = '88888888-8888-4888-8888-888888888888';
@@ -773,7 +768,7 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
       Date.now,
     );
     // Каталог засеян до сборки, свой у каждого теста: заявка (подана за 3 дня)
-    // и вход без основания (за 9 дней) — реакции их не видели, задач нет.
+    // и вход без основания (за 9 дней) — команды их не видели, задач нет.
     const bundle = assemble([ORGANIZER_A]);
     const at = Date.now();
     const row = (userId: string, extra: object) => ({
@@ -832,12 +827,12 @@ describe('OpenSchoolApp: сверка заводит и закрывает за�
     expect([b.total, b.task?.taskId]).toEqual([2, taskIdB]);
   });
 
-  test('К-3 без события: вошедший без основания вышел сам — сверка закрывает его задачу', async () => {
+  test('К-3 мимо команды: вошедший без основания вышел сам — сверка закрывает его задачу', async () => {
     await sync(assemble([ORGANIZER_B]));
 
-    // Выход, событие которого потеряно: запись участника — как после
-    // `noteLeft` (без `outsider`), но мимо UC, и реакции её не видели. Путь
-    // с событием `outsiderLeft` держит `cancel-outsider-tasks.er.test.ts`.
+    // Выход, о котором polis не узнал: запись участника — как после `noteLeft`
+    // (без `outsider`), но мимо команды. Саму команду держит
+    // `group-tasks.wiring.test.ts`.
     const file = join(dir, 'streams', 'group-participants.json');
     const rows = JSON.parse(await readFile(file, 'utf8')) as {
       userId: string;

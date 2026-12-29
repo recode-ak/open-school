@@ -12,7 +12,7 @@
 
 - → Вызывает UC: [Сверить задачи приложения](../projects/syncAppTasks.md) (внешний модуль)
 - → Работает с агрегатом: [Отметка о задаче](task-mark.md)
-- ← Вызывает UC: [Сверить задачи организаторов](../stream/index.md#syncOrganizerTasks), [Сверить задачи по потокам](../stream/index.md#syncStreamTasks), [Сверить задачи по записям студентов](../stream/index.md#syncStudentTasks)
+- ← Вызывает UC: [Сверить задачи по потокам](../stream/index.md#syncStreamTasks), [Сверить задачи по записям студентов](../stream/index.md#syncStudentTasks)
 
 ## Свойства
 

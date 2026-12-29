@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import {
-  GroupParticipantEvents,
   STREAM_TASK_KINDS,
   StreamModuleDef,
   StudentEvents,
@@ -12,7 +11,7 @@ import { expectErr, expectOk, StubFacade, TEST_NOW } from 'dmg-core/testing';
 import { makeEnv, PARTICIPANT, USER } from '../group-participant-uc.fixture';
 import { CancelOutsiderTasksEr } from './cancel-outsider-tasks.er';
 
-// Участник без основания вышел или зачислен на поток → задача уходит у всех
+// Участник без основания зачислен на поток → задача уходит у всех
 // организаторов: `closeTasks` по участнику (ключ из `userId`) с исходом «снято».
 
 let env: ReturnType<typeof makeEnv>;
@@ -40,13 +39,6 @@ function envelope<E extends { name: string; payload: unknown }>(event: E) {
   } as const;
 }
 
-const left = () =>
-  envelope(
-    GroupParticipantEvents.outsiderLeft.make({
-      participantId: PARTICIPANT,
-      userId: USER,
-    }),
-  );
 const studentFacts = () => ({
   studentId: crypto.randomUUID(),
   userId: USER,
@@ -65,7 +57,6 @@ const CLOSE = {
 
 describe('CancelOutsiderTasksEr', () => {
   it.each([
-    ['outsiderLeft', left],
     ['enrolled', enrolled],
     ['requestApproved', approvedRequest],
   ])('%s → closeTasks(cancelled) по участнику', async (_, event) => {
@@ -79,7 +70,7 @@ describe('CancelOutsiderTasksEr', () => {
   it('отказ модуля задач → ошибка реакции и запись в лог', async () => {
     tasks.answer(CloseTasksUcDef, () => CoreErrors.SERVER_INTERNAL.err());
 
-    expectErr(await er().handle(left()), 'SERVER_INTERNAL');
+    expectErr(await er().handle(enrolled()), 'SERVER_INTERNAL');
 
     expect(env.ctx.logs).toContainEqual(
       expect.objectContaining({

@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import {
+  type AppTaskCall,
+  AppTasksFake,
+  TaskTurnsFake,
+} from '@o-scl/domain/projects/testing';
+import {
   STREAM_TASK_KINDS,
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
 } from '@o-scl/domain/stream';
-import { SyncTasksUcDef, TaskModuleDef } from '@o-scl/domain/task/contract';
-import { CoreErrors, type InputOf, ok } from 'dmg-core';
+import { CoreErrors } from 'dmg-core';
 import { ModuleFacades, Trace } from 'dmg-core/app';
-import { expectOk, StubFacade } from 'dmg-core/testing';
+import { expectOk } from 'dmg-core/testing';
+import { SCHOOL_POLIS } from '../../stream/uc/stream-uc.fixture';
 import {
   LISTED,
   makeEnv,
@@ -21,43 +26,49 @@ import {
 } from '../group-participant-uc.fixture';
 import { SyncOrganizerTasksJob } from './sync-organizer-tasks.job';
 
-// Задание собирает ждущее (заявки — репозиторий, участники без основания —
-// `GroupOutsidersDqs`) и зовёт `syncTasks` по одному разу на вид от системы
-// задания; организаторы школы — исполнители каждой задачи. Ветки сверки
-// держит polis; кто «без основания» — его DQS.
+// Сверка дел организаторов: задание собирает участников и отдаёт полный список
+// каждого вида. Кого ждут — `GroupParticipantTasks`, порядок шагов и журнал —
+// `AppTaskSyncer` (их тесты).
 
-const ORGANIZER = '31313131-3131-4313-8313-313131313131';
-const OTHER_ORGANIZER = '41414141-4141-4414-8414-414141414141';
+const ORGANIZERS = [
+  '31313131-3131-4313-8313-313131313131',
+  '41414141-4141-4414-8414-414141414141',
+];
 const REQUESTED_AT = T0 - 3 * 86_400_000;
+const { groupJoinRequest, groupOutsider } = STREAM_TASK_KINDS;
 
 let env: ReturnType<typeof makeEnv>;
-let tasks: StubFacade<typeof TaskModuleDef>;
+let polis: AppTasksFake;
+let taskTurns: TaskTurnsFake;
 
 beforeEach(() => {
   env = makeEnv();
-  tasks = new StubFacade(TaskModuleDef).answer(SyncTasksUcDef, () =>
-    ok({ opened: 0, closed: 0 }),
-  );
+  polis = new AppTasksFake();
+  taskTurns = new TaskTurnsFake();
 });
 
 const run = async () =>
   expectOk(
     await new SyncOrganizerTasksJob(
       {
-        ...withSchool(env, {
-          organizerIds: () => [ORGANIZER, OTHER_ORGANIZER],
-        }),
-        facades: new ModuleFacades([tasks]),
+        ...withSchool(env, { organizerIds: () => ORGANIZERS }),
+        facades: new ModuleFacades([polis.facade]),
+        taskTurns,
       },
       StreamModuleDef,
     ).handle(Trace.forJob(SyncOrganizerTasksJobDef)),
   );
-
-const inputs = () =>
-  tasks.received.map(({ def, input }) => [def.name, input] as const);
+const synced = (kind: string, ...items: object[]): AppTaskCall => [
+  'syncAppTasks',
+  { kind, items },
+];
+const row = (participantId: string, userId: string) => ({
+  ...{ key: participantId, refs: { participantId, userId } },
+  ...{ personIds: ORGANIZERS, polisId: SCHOOL_POLIS },
+});
 
 describe('SyncOrganizerTasksJob', () => {
-  it('ждущая заявка и участник без основания — два вызова syncTasks от системы задания', async () => {
+  it('ждущая заявка и участник без основания — громкий список каждого вида, под одной очередью', async () => {
     env.participants.seed(
       participantState({
         request: { status: 'pending', requestedAt: REQUESTED_AT },
@@ -69,93 +80,76 @@ describe('SyncOrganizerTasksJob', () => {
       }),
     );
 
-    const report = await run();
+    expect(await run()).toEqual({ processed: 2, failed: 0 });
 
-    expect(report).toEqual({ processed: 2, failed: 0 });
-    expect(inputs()).toEqual([
-      [
-        'syncTasks',
-        {
-          kind: STREAM_TASK_KINDS.groupJoinRequest,
-          items: [
-            {
-              key: PARTICIPANT,
-              refs: { participantId: PARTICIPANT, userId: USER },
-              since: REQUESTED_AT,
-              executorIds: [ORGANIZER, OTHER_ORGANIZER],
-            },
-          ],
-        },
-      ],
-      [
-        'syncTasks',
-        {
-          kind: STREAM_TASK_KINDS.groupOutsider,
-          items: [
-            {
-              key: OTHER_PARTICIPANT,
-              refs: { participantId: OTHER_PARTICIPANT, userId: OTHER_USER },
-              since: T0,
-              executorIds: [ORGANIZER, OTHER_ORGANIZER],
-            },
-          ],
-        },
-      ],
-    ]);
-    expect(tasks.received.map((r) => r.caller.kind)).toEqual([
-      'system',
-      'system',
-    ]);
-  });
-
-  it('ждущего нет — два вызова с пустыми items: так закрываются задачи, которые больше не ждут', async () => {
-    const report = await run();
-
-    expect(report).toEqual({ processed: 2, failed: 0 });
-    expect(
-      tasks.received.map(({ input }) => {
-        const { kind, items } = input as InputOf<typeof SyncTasksUcDef>;
-        return [kind, items];
+    expect(polis.written).toEqual([
+      synced(groupJoinRequest, {
+        ...row(PARTICIPANT, USER),
+        text: 'Разобрать заявку в группу студентов',
+        since: REQUESTED_AT,
       }),
-    ).toEqual([
-      [STREAM_TASK_KINDS.groupJoinRequest, []],
-      [STREAM_TASK_KINDS.groupOutsider, []],
+      synced(groupOutsider, {
+        ...row(OTHER_PARTICIPANT, OTHER_USER),
+        text: 'Решить, оставить ли участника в группе студентов',
+        since: T0,
+      }),
     ]);
+    expect(taskTurns.taken).toEqual(['tasks']);
   });
 
-  it('фасад отказал по первому виду — второй вызван, отчёт {processed: 1, failed: 1} и запись в лог', async () => {
-    tasks.answer(SyncTasksUcDef, (input) =>
-      input.kind === STREAM_TASK_KINDS.groupJoinRequest
-        ? CoreErrors.SERVER_INTERNAL.err()
-        : ok({ opened: 0, closed: 0 }),
-    );
-
-    const report = await run();
-
-    expect(report).toEqual({ processed: 1, failed: 1 });
-    expect(tasks.received).toHaveLength(2);
-    expect(env.ctx.logs.some((l) => l.level === 'error')).toBe(true);
-  });
-
-  it('сверка что-то изменила — строка info с числами и видом; без перемен лога нет', async () => {
-    tasks.answer(SyncTasksUcDef, (input) =>
-      ok(
-        input.kind === STREAM_TASK_KINDS.groupJoinRequest
-          ? { opened: 2, closed: 1 }
-          : { opened: 0, closed: 0 },
-      ),
+  it('подал заявку и вошёл без решения — по одному делу каждого вида', async () => {
+    env.participants.seed(
+      participantState({
+        request: { status: 'pending', requestedAt: REQUESTED_AT },
+        outsider: LISTED,
+      }),
     );
 
     await run();
 
-    const infos = env.ctx.logs.filter(
-      (l) => l.level === 'info' && l.source === 'syncOrganizerTasks',
-    );
-    expect(infos).toEqual([
-      expect.objectContaining({
-        message: 'Сверка задач: открыто 2, закрыто 1',
-        meta: { kind: STREAM_TASK_KINDS.groupJoinRequest },
-      }),
+    expect(polis.opened().map(({ kind, key }) => [kind, key])).toEqual([
+      [groupJoinRequest, PARTICIPANT],
+      [groupOutsider, PARTICIPANT],
     ]);
+  });
+
+  it('ждать перестали — лишнее дело снято', async () => {
+    polis.seed({
+      kind: groupOutsider,
+      key: PARTICIPANT,
+      personIds: ORGANIZERS,
+    });
+
+    await run();
+
+    expect(polis.opened()).toEqual([]);
+  });
+
+  it('список собран под очередью: решённое между сбором и ответом не вернётся', async () => {
+    const { participants } = env;
+    const read = participants.findPendingRequests.bind(participants);
+    let isHeld = false;
+    participants.findPendingRequests = async () => {
+      // Фейк очередей бросает, если имя занято
+      await taskTurns
+        .run('tasks', async () => {})
+        .catch(() => {
+          isHeld = true;
+        });
+      return read();
+    };
+
+    await run();
+
+    expect(isHeld).toBe(true);
+  });
+
+  it('polis отказал по одному виду — другой сверен', async () => {
+    env.participants.seed(participantState({ outsider: LISTED }));
+    polis.refuse(CoreErrors.SERVER_INTERNAL.make(), groupJoinRequest);
+
+    expect(await run()).toEqual({ processed: 1, failed: 1 });
+
+    expect(polis.opened().map(({ kind }) => kind)).toEqual([groupOutsider]);
   });
 });

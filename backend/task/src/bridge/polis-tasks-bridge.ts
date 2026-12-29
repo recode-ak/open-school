@@ -9,8 +9,6 @@ type Sync = ParsedInputOf<typeof SyncTasksUcDef>;
 
 /** Что сделать — словами вида, без имён: в polis текст видят все и навсегда. */
 const TEXTS: Readonly<Record<string, string>> = {
-  'stream.groupJoinRequest': 'Разобрать заявку в группу студентов',
-  'stream.groupOutsider': 'Решить, оставить ли участника в группе студентов',
   'stream.enrollmentRequest': 'Разобрать заявку в поток',
   'stream.returnRequest': 'Решить, вернуть ли студента в поток',
   'stream.studyStalled': 'Решить, как быть с учёбой',

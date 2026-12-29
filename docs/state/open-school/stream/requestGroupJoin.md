@@ -10,6 +10,7 @@
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Публикует: [Заявка на вход одобрена](events.md#group-participant/joinApproved), [Заявка на вход в группу студентов](events.md#group-participant/joinRequested)
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
 - ← Вызывает UC: [Заявка на вступление в группу студентов](../../index.md#openSchoolBot/signal-studentJoinRequested)

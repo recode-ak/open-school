@@ -34,6 +34,7 @@ export * from './group-participant/group-participant.ar';
 export { GroupParticipantPolicy } from './group-participant/group-participant.policy';
 export type { GroupParticipantState } from './group-participant/group-participant.state';
 export * from './group-participant/group-participant.types';
+export * from './group-participant-tasks';
 export * from './group-review/group-review.ar';
 export type { GroupReviewState } from './group-review/group-review.state';
 export * from './group-review/group-review.types';

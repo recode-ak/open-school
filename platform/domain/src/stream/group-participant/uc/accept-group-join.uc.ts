@@ -1,3 +1,7 @@
+import {
+  CloseAppTaskUcDef,
+  OpenAppTaskUcDef,
+} from '@o-scl/domain/projects/contract';
 import { allowAll, F, UseCaseDef } from 'dmg-core';
 import * as v from 'valibot';
 import { GroupParticipantArDef } from '../group-participant.ar';
@@ -21,5 +25,6 @@ export const AcceptGroupJoinUcDef = UseCaseDef.define({
   input: v.object({ userId: F.uuid('пользователя') }),
   output: v.pipe(v.optional(v.object({})), v.description('Без данных')),
   errors: [],
+  calls: [CloseAppTaskUcDef, OpenAppTaskUcDef],
   emits: [GroupParticipantEvents.outsiderJoined],
 });

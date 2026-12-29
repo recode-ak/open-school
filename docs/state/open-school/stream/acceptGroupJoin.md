@@ -10,6 +10,7 @@
 
 ## Связи
 
+- → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль), [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль)
 - → Публикует: [Посторонний в группе студентов](events.md#group-participant/outsiderJoined)
 - → Работает с агрегатом: [Участник группы студентов школы](group-participant.md)
 - ← Вызывает UC: [Участник вступил в группу студентов](../../index.md#openSchoolBot/signal-studentJoined)

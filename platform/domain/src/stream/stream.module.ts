@@ -7,10 +7,6 @@ import { ModuleDef } from 'dmg-core';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
 import { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
 import { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
-import { CloseJoinRequestTasksErDef } from './group-participant/er/close-join-request-tasks.er';
-import { CloseOutsiderTasksErDef } from './group-participant/er/close-outsider-tasks.er';
-import { OpenJoinRequestTasksErDef } from './group-participant/er/open-join-request-tasks.er';
-import { OpenOutsiderTasksErDef } from './group-participant/er/open-outsider-tasks.er';
 import { GroupParticipantArDef } from './group-participant/group-participant.ar';
 import { NoticeLingeringRequestsJobDef } from './group-participant/job/notice-lingering-requests.job';
 import { SyncOrganizerTasksJobDef } from './group-participant/job/sync-organizer-tasks.job';
@@ -235,10 +231,6 @@ export const StreamModuleDef = ModuleDef.define({
   reactions: [
     CreateStreamTopicErDef,
     MarkStreamTopicFinishedErDef,
-    OpenJoinRequestTasksErDef,
-    CloseJoinRequestTasksErDef,
-    OpenOutsiderTasksErDef,
-    CloseOutsiderTasksErDef,
     CancelOutsiderTasksErDef,
     OpenEnrollmentRequestTaskErDef,
     CloseEnrollmentRequestTaskErDef,

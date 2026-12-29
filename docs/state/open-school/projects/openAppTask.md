@@ -12,7 +12,7 @@
 - → Публикует: [Приложение изменило задачу](events.md#task/appChanged) (внешний модуль), [Приложение открыло задачу](events.md#task/appOpened) (внешний модуль), [Задача досталась человеку](events.md#task/opened) (внешний модуль)
 - → Отказывает ошибкой: [Полис закрыт](../polis/errors.md#polis/POLIS_CLOSED) (внешний модуль), [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Проект закрыт](errors.md#project/PROJECT_CLOSED) (внешний модуль), [У проекта свой полис](errors.md#project/PROJECT_HAS_OWN_POLIS) (внешний модуль), [Проекта нет](errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [Цель стоит в другом полисе](errors.md#task/TASK_GOAL_ELSEWHERE) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
-- ← Вызывает UC: [Создать кампанию по судьбе студента](../peer-review/index.md#createStudentCampaign), [Открыть пропущенные окна отзывов](../peer-review/index.md#openMissedWindows), [Запустить анкету](../questionnaire/startQuestionnaire.md), [Открыть задачи](../task/openTasks.md)
+- ← Вызывает UC: [Создать кампанию по судьбе студента](../peer-review/index.md#createStudentCampaign), [Открыть пропущенные окна отзывов](../peer-review/index.md#openMissedWindows), [Запустить анкету](../questionnaire/startQuestionnaire.md), [Принять вступление в группу студентов](../stream/acceptGroupJoin.md), [Принять выход из группы студентов](../stream/acceptOutsiderLeave.md), [Заявка на вход в группу студентов](../stream/requestGroupJoin.md), [Открыть задачи](../task/openTasks.md)
 
 ## Свойства
 

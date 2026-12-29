@@ -22,10 +22,6 @@ export {
   GroupOutsiderStatusVo,
 } from './group-outsiders.types';
 export { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
-export { CloseJoinRequestTasksErDef } from './group-participant/er/close-join-request-tasks.er';
-export { CloseOutsiderTasksErDef } from './group-participant/er/close-outsider-tasks.er';
-export { OpenJoinRequestTasksErDef } from './group-participant/er/open-join-request-tasks.er';
-export { OpenOutsiderTasksErDef } from './group-participant/er/open-outsider-tasks.er';
 export { GroupParticipantErrors } from './group-participant/group-participant.errors';
 export { GroupParticipantEvents } from './group-participant/group-participant.events';
 export type { GroupJoinRequest } from './group-participant/group-participant.state';
