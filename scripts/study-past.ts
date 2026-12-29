@@ -7,11 +7,13 @@
  *   DB_DIR=<каталог> bun run scripts/study-past.ts <шаг> --polis <адрес> --school <uuid> --file <файл> [--write]
  *
  * Шаги по порядку, каждый можно повторить:
+ *   mark --write   — метка `auto` на полис школы: записи о студентах polis не
+ *                    отдаст модели, собирая итог дня; без метки `write` откажет
  *   plan           — считает вызовы, пишет их в новый файл; polis и школу не меняет
  *   write --write  — пишет в polis вызовы из файла, по ответу «да»
  *   check --write  — сверяет polis с файлом; всё совпало — пишет ссылки в школу
  *   sync --write   — прогон сверки уроков: обязана ничего не открыть и не закрыть
- * `write` и `check` без `--write` — отчёт. `--school` — uuid полиса школы.
+ * `mark`, `write` и `check` без `--write` — отчёт. `--school` — uuid полиса школы.
  *
  * `POLIS_URL` из окружения не берётся (D-OS-27): адрес живого polis называют
  * сами. Код 0 — шаг сошёлся. В выводе — числа и id; в файле есть имена людей:
@@ -30,11 +32,13 @@ import { StudyPastCallLine } from './study-past/args';
 import { LiveSchool } from './study-past/live-school';
 import { StudyPastPlanFile } from './study-past/plan-file';
 import { PolisGoalsLink } from './study-past/polis-goals';
+import { PolisMarks } from './study-past/polis-marks';
 import { PolisStudy } from './study-past/polis-study';
 import { StudyPastReport } from './study-past/report';
 import { StudyDiff } from './study-past/study-diff';
 import type {
   CallGoals,
+  ReportingMarks,
   StudyPastArgs,
   StudyPastFile,
   StudyPastPorts,
@@ -58,6 +62,7 @@ export class StudyPastRun {
     private readonly ports: StudyPastPorts,
     private readonly school: StudySchool,
     private readonly call: CallGoals,
+    private readonly marks: ReportingMarks,
   ) {
     this.file = new StudyPastPlanFile(args.file);
   }
@@ -77,7 +82,8 @@ export class StudyPastRun {
     try {
       const school = await ports.school(dbDir, call);
       const goals = ports.goals(call.polisUrl);
-      return await new StudyPastRun(call, ports, school, goals).step();
+      const marks = ports.marks(call.polisUrl);
+      return await new StudyPastRun(call, ports, school, goals, marks).step();
     } catch (error) {
       io.error(error instanceof Error ? error.message : String(error));
       return 1;
@@ -99,6 +105,7 @@ export class StudyPastRun {
         return new LiveSchool(app, dbDir, schoolPolisId, now);
       },
       goals: (polisUrl) => new PolisGoalsLink(polisUrl).call,
+      marks: () => new PolisMarks(),
       wait: (ms) => Bun.sleep(ms),
       now,
     };
@@ -106,6 +113,7 @@ export class StudyPastRun {
 
   private async step(): Promise<number> {
     const { mode } = this.args;
+    if (mode === 'mark') return this.mark();
     if (mode === 'plan') return this.plan();
     const file = await this.file.read(this.args);
     const moved = await this.moved(file);
@@ -114,6 +122,36 @@ export class StudyPastRun {
     }
     if (mode === 'write') return this.write(file);
     return mode === 'check' ? this.check(file) : this.sync(file);
+  }
+
+  /** Метка на полисе школы действует и на потоки, поэтому ставится одна. */
+  private async mark(): Promise<number> {
+    const { schoolPolisId, write } = this.args;
+    const polisIds = [schoolPolisId, ...(await this.school.polisIds())];
+    const before = await this.unmarked(polisIds);
+    if (before.length > 0 && write) {
+      const question = `Поставить auto на полис школы ${schoolPolisId}?`;
+      if (!this.isAgreed(question)) return 1;
+      await this.marks.setAuto(schoolPolisId);
+    }
+    const left = before.length > 0 ? await this.unmarked(polisIds) : before;
+    if (left.length > 0) return this.refuse('Метки отчётности нет', left);
+    for (const polisId of polisIds) {
+      const active = await this.marks.active(polisId);
+      this.ports.io.log(`  ${polisId}: ${active}`);
+    }
+    return 0;
+  }
+
+  private async unmarked(
+    polisIds: readonly string[],
+  ): Promise<readonly string[]> {
+    const left: string[] = [];
+    for (const polisId of polisIds) {
+      const active = await this.marks.active(polisId);
+      if (active === undefined) left.push(polisId);
+    }
+    return left;
   }
 
   private async plan(): Promise<number> {
@@ -160,7 +198,13 @@ export class StudyPastRun {
     }
     const left = diff.missing().length;
     io.log(`${polisUrl}: осталось записать: ${left} из ${calls.length}`);
-    if (!write || left === 0) return 0;
+    if (left === 0) return 0;
+    const open = await this.unmarked(PolisStudy.polisIds(calls));
+    if (open.length > 0) {
+      const why = 'Нет метки отчётности: записи о студентах ушли бы модели';
+      return this.refuse(`${why}. Сначала mark --write`, open);
+    }
+    if (!write) return 0;
     const isAgreed = this.isAgreed(
       `Записать учёбу в ${polisUrl}? Снимок polis снят? Записанное не исправить.`,
     );

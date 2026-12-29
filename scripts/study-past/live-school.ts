@@ -1,6 +1,7 @@
 import { join, resolve } from 'node:path';
 import { STREAM_RECORDS_FILE, STUDENT_RECORDS_FILE } from '@o-scl/assembly';
 import {
+  DerivedPolisIds,
   StreamPolisReader,
   StreamRecordJsonRepo,
   StudentRecordJsonRepo,
@@ -72,6 +73,13 @@ export class LiveSchool implements StudySchool {
     const names = await this.names(students.map((it) => it.view().userId));
     const { schoolPolisId } = this;
     return { schoolPolisId, streams, students, participants, names };
+  }
+
+  async polisIds() {
+    const streams = await this.streams.findAll({});
+    return streams.map(
+      ({ uuid }) => new DerivedPolisIds(this.schoolPolisId, uuid).polisId,
+    );
   }
 
   versions() {

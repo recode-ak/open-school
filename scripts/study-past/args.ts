@@ -1,12 +1,19 @@
 import type { StudyPastArgs, StudyPastMode } from './study-past.types';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const MODES: readonly StudyPastMode[] = ['plan', 'write', 'check', 'sync'];
+const MODES: readonly StudyPastMode[] = [
+  'mark',
+  'plan',
+  'write',
+  'check',
+  'sync',
+];
 const NAMED = ['--polis', '--school', '--file'];
 
 /** Разбор вызова `study-past`: незнакомое и неполное — отказ, не догадка. */
 export class StudyPastCallLine {
   static readonly USAGE = [
+    'Метка:   bun run scripts/study-past.ts mark  --polis <адрес> --school <uuid полиса школы> --file <файл> [--write]',
     'План:    bun run scripts/study-past.ts plan  --polis <адрес> --school <uuid полиса школы> --file <файл>',
     'Запись:  bun run scripts/study-past.ts write --polis <адрес> --school <uuid> --file <файл> [--write]',
     'Проверка: bun run scripts/study-past.ts check --polis <адрес> --school <uuid> --file <файл> [--write]',

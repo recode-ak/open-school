@@ -10,13 +10,13 @@ import type { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import type { DomainError, InputOf, OutputOf, Result } from 'dmg-core';
 import type { ScriptIo } from '../script-io.types';
 
-export type StudyPastMode = 'plan' | 'write' | 'check' | 'sync';
+export type StudyPastMode = 'mark' | 'plan' | 'write' | 'check' | 'sync';
 
 export type StudyPastArgs = {
   readonly mode: StudyPastMode;
   readonly polisUrl: string;
   readonly schoolPolisId: string;
-  /** Файл вызовов: пишет его только `plan`. */
+  /** Файл вызовов: пишет его только `plan`, `mark` в него не смотрит. */
   readonly file: string;
   readonly write: boolean;
 };
@@ -33,6 +33,8 @@ export type CallGoals = <
 export interface StudySchool {
   /** План по записям школы; `taken` — имена, занятые в polis. */
   plan(today: string, taken: StudyPastSource['taken']): Promise<StudyPastPlan>;
+  /** Полисы всех потоков школы. */
+  polisIds(): Promise<readonly string[]>;
   versions(): Promise<readonly StudyPastVersion[]>;
   link(item: StudyPastLinks): Promise<StudyPastLinked>;
   /** Лежат ли у записи эти ссылки. */
@@ -41,10 +43,22 @@ export interface StudySchool {
   syncLessons(): Promise<{ readonly changed: number; readonly failed: number }>;
 }
 
+/**
+ * Метки отчётности polis: помеченное он за итогом дня не читает и модели не
+ * отдаёт.
+ */
+export interface ReportingMarks {
+  /** Действующая метка полиса, и поставленная снаружи; нет — не помечен. */
+  active(polisId: string): Promise<string | undefined>;
+  /** Поставить `auto` от имени приложения: действует на всё внутри. */
+  setAuto(polisId: string): Promise<void>;
+}
+
 export type StudyPastPorts = {
   readonly io: ScriptIo;
   readonly school: (dbDir: string, args: StudyPastArgs) => Promise<StudySchool>;
   readonly goals: (polisUrl: string) => CallGoals;
+  readonly marks: (polisUrl: string) => ReportingMarks;
   readonly wait: (ms: number) => Promise<void>;
   readonly now: () => number;
 };

@@ -16,7 +16,10 @@ import {
   SCHOOL,
   URL,
 } from './study-past/study-past.test-kit';
-import type { StudySchool } from './study-past/study-past.types';
+import type {
+  ReportingMarks,
+  StudySchool,
+} from './study-past/study-past.types';
 
 // Разговор с оператором: что скрипт пишет, на чём встаёт и что говорит.
 // Расчёт — у `StudyPast`, повторы — у `StudyPastWriter`.
@@ -34,6 +37,7 @@ class SchoolFake implements StudySchool {
   taken: ReadonlyMap<string, readonly string[]> = new Map();
   synced = { changed: 0, failed: 0 };
   syncs = 0;
+  polisIds = async () => [POLIS];
 
   plan = async (_: string, taken: SchoolFake['taken']) => {
     this.taken = taken;
@@ -56,9 +60,25 @@ class SchoolFake implements StudySchool {
   };
 }
 
+/** Метки polis: потокам достаётся метка полиса школы. */
+class MarksFake implements ReportingMarks {
+  readonly own = new Map<string, string>();
+  sets = 0;
+
+  active = async (polisId: string) =>
+    this.own.get(polisId) ?? this.own.get(SCHOOL);
+  setAuto = async (polisId: string) => {
+    this.sets += 1;
+    this.own.set(polisId, 'auto');
+  };
+}
+
 let polis: PolisGoalsFake;
 let school: SchoolFake;
+let marks: MarksFake;
 beforeEach(() => {
+  marks = new MarksFake();
+  marks.own.set(SCHOOL, 'auto');
   polis = new PolisGoalsFake();
   school = new SchoolFake();
 });
@@ -70,6 +90,7 @@ const run = async (args: readonly string[], answers: string[] = []) => {
     io,
     school: async () => school,
     goals: () => polis.call,
+    marks: () => marks,
     wait: async () => {},
     now: () => on('2026-12-29'),
   });
@@ -129,6 +150,50 @@ describe('study-past — весь путь', () => {
     await write();
     expect((await step('check', ['--write'], [''])).code).toBe(1);
     expect(school.linked.size).toBe(0);
+  });
+});
+
+describe('study-past — метка отчётности', () => {
+  beforeEach(() => marks.own.clear());
+
+  it('mark без --write показывает, где метки нет, и ничего не ставит', async () => {
+    const res = await step('mark');
+    expect(res.code).toBe(1);
+    expect(res.err).toContain(SCHOOL);
+    expect(res.err).toContain(POLIS);
+    expect(marks.sets).toBe(0);
+  });
+
+  it('mark --write ставит на полис школы, действует и на потоки', async () => {
+    const res = await step('mark', ['--write'], ['да']);
+    expect(res.code).toBe(0);
+    expect([...marks.own.keys()]).toEqual([SCHOOL]);
+    expect(res.out).toContain(`${POLIS}: auto`);
+
+    expect((await step('mark', ['--write'])).code).toBe(0);
+    expect(marks.sets).toBe(1);
+  });
+
+  it('mark --write без «да» не ставит', async () => {
+    expect((await step('mark', ['--write'], ['нет'])).code).toBe(1);
+    expect(marks.sets).toBe(0);
+  });
+
+  it('у потока метки нет — write не пишет ничего', async () => {
+    marks.own.set(testUuid('другой поток'), 'auto');
+    await step('plan');
+    for (const extra of [[], ['--write']]) {
+      const res = await step('write', extra, ['да']);
+      expect(res).toMatchObject({ code: 1, asked: [] });
+      expect(res.err).toContain(POLIS);
+    }
+    expect(polis.calls).toEqual([]);
+  });
+
+  it('помечен сам поток или стоит sensitive — тоже закрыто', async () => {
+    marks.own.set(POLIS, 'sensitive');
+    await step('plan');
+    expect((await write()).code).toBe(0);
   });
 });
 
