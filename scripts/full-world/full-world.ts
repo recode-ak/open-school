@@ -29,8 +29,18 @@ type ServiceSpec = {
   readonly up: RegExp;
 };
 
-/** Из файлов школы о днях: день и отметка о записи в polis. */
-type DayMark = { readonly day: string; readonly report?: { status: string } };
+type Mark = { readonly status: string };
+
+/** Из файлов школы: день записи — у недели последний — и отметки о polis. */
+type MarkRow = {
+  readonly day: string;
+  readonly kind?: string;
+  readonly report?: Mark;
+  /** У понедельника потока — отметка о прошедшей неделе. */
+  readonly weekReport?: Mark;
+};
+
+const DAY_MS = 86_400_000;
 
 type SpawnOptions = {
   readonly isShifted: boolean;
@@ -200,20 +210,38 @@ export class FullWorld {
 
   /** Отметки школы о записях дня в polis: общей, в целях проектов и в целях студентов. */
   reportMarks(day: string): string[] {
-    const dir = join(this.dir('bot'), 'streams');
-    const files = [
-      'study-days.json',
-      'student-reports.json',
-      'student-goal-reports.json',
+    const rows = [
+      ...this.markRows('study-days.json'),
+      ...this.markRows('student-reports.json'),
+      ...this.markRows('student-goal-reports.json').filter(
+        (it) => !FullWorld.isWeek(it),
+      ),
     ];
-    return files.flatMap((name) => {
-      const path = join(dir, name);
-      if (!existsSync(path)) return [];
-      const rows: DayMark[] = JSON.parse(readFileSync(path, 'utf8'));
-      return rows
-        .filter((it) => it.day === day)
-        .map((it) => it.report?.status ?? 'нет');
-    });
+    return rows
+      .filter((it) => it.day === day)
+      .map((it) => it.report?.status ?? 'нет');
+  }
+
+  /** Отметки школы о неделе, что кончилась в воскресенье `sunday`: те же три места. */
+  weekMarks(sunday: string): string[] {
+    const next = new Date(Date.parse(sunday) + DAY_MS);
+    const monday = next.toISOString().slice(0, 10);
+    const group = this.markRows('study-days.json')
+      .filter((it) => it.day === monday)
+      .flatMap((it) => it.weekReport ?? []);
+    const students = this.markRows('student-goal-reports.json')
+      .filter((it) => it.day === sunday && FullWorld.isWeek(it))
+      .flatMap((it) => it.report ?? []);
+    return [...group, ...students].map(({ status }) => status);
+  }
+
+  private markRows(name: string): readonly MarkRow[] {
+    const path = join(this.dir('bot'), 'streams', name);
+    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : [];
+  }
+
+  private static isWeek({ kind }: MarkRow): boolean {
+    return kind?.endsWith('Week') === true;
   }
 
   private async close(): Promise<Record<string, number>> {
@@ -269,7 +297,7 @@ export class FullWorld {
   private async start(): Promise<void> {
     const { world, staff, root, sources, start, say } = this.spec;
     if (start !== undefined) {
-      this.clock.by(this.clock.until(start.days, start.time));
+      this.clock.by(this.clock.untilNext(start.weekday, start.time));
     }
     const seed = new WorldSeed(this.dir('bot'), world, staff);
     const people = join(root, 'people.json');

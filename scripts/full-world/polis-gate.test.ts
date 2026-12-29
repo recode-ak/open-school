@@ -63,6 +63,16 @@ describe('PolisGate', () => {
     },
   );
 
+  test('обрывы двух операций ждут каждая своего вызова', async () => {
+    const cuts = (['addGoal', 'openAppTask'] as const).map((uc) =>
+      gate.cut(uc, 'answer', async () => {}),
+    );
+    expect((await ask('openAppTask')).status).toBe(502);
+    expect(cuts.map((isCut) => isCut())).toEqual([false, true]);
+    expect((await ask('addGoal')).status).toBe(502);
+    expect(cuts.map((isCut) => isCut())).toEqual([true, true]);
+  });
+
   test('polis лежит — ответа нет', async () => {
     await polis.stop(true);
     expect((await ask('addGoal')).status).toBe(502);
