@@ -41,8 +41,8 @@ const SCHOOL = '5c400100-0000-4000-8000-000000000001';
 const LIVE = ['--polis', URL, '--school', SCHOOL];
 
 /**
- * Потоки — примеры: их половины ведёт приложение. С настоящим polis то же
- * приложение проверяет `streams-switch.test.ts`.
+ * Потоки — примеры: их половины ведёт приложение. Чтение потоков из настоящего
+ * polis проверяют тесты сборки (`open-school-app.stream-polis.test.ts`).
  */
 const open = async () => ScriptApp.create({ dbDir: dir });
 const run = (args: string[], dbDir: string, io: ScriptIo) =>
