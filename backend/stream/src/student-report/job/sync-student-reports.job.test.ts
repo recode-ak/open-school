@@ -165,6 +165,15 @@ describe('SyncStudentReportsJob — запись', () => {
     expect(reports.inputs).toMatchObject([{ text: TEXT, minutes: 40 }]);
   });
 
+  it('шаг есть, а времени 0 — запись уходит без минут: ноль polis не примет', async () => {
+    env.seedStudents(student(studied(0)));
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 0 });
+
+    expect(reports.inputs).toMatchObject([{ text: TEXT }]);
+    expect(reports.inputs[0]).not.toHaveProperty('minutes');
+  });
+
   it('записанное без минут не трогаем: повторный прогон polis не зовёт', async () => {
     await runAt(NIGHT);
     env.seedStudents(student(studied(40)));
