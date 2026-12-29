@@ -31,7 +31,7 @@
 
 ## Свойства
 
-- `hint`: Напиши отзыв — его видят все в школе, с твоим именем
+- `hint`: Напиши отзыв — его видят все в школе
 - `primary`: write
 - `examples`: toPeer, toMentorCompleted, toMentorDropped, toMentorNeverStarted, mentorToStudent, rewrite, rewriteUnnamed, rewriteLong, untitled, closed, missing, noRecipient
 

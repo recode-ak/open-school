@@ -109,7 +109,7 @@ export class StreamFateProfile implements CampaignProfile {
             'Школе это поможет лучше поддерживать студентов, а подопечному — вернуться, когда будет готов.',
           );
       }
-      return text.paragraph().text(`👁 ${READERS_WITH_MENTEE}`);
+      return text.paragraph().text(READERS_WITH_MENTEE);
     }
     const left = StreamFateProfile.subjectLeft(leftBy);
     switch (subjectOutcome) {
@@ -137,7 +137,7 @@ export class StreamFateProfile implements CampaignProfile {
             'Отзыв ментору поможет понять, что у него получается, а что нет. А тем, кто выбирает ментора, — понять, подходит ли он им.',
           );
     }
-    return text.paragraph().text(`👁 ${READERS_MANY}`);
+    return text.paragraph().text(READERS_MANY);
   }
 
   askPrompt(text: TextBuilder, input: AskPromptInput): TextBuilder {

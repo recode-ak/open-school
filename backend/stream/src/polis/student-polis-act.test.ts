@@ -158,6 +158,24 @@ describe('действие студента и polis', () => {
     },
   );
 
+  it.each([
+    [PolisErrors.CLOSED, 'Поток уже закрыт'],
+    [
+      PolisErrors.ALREADY_MEMBER,
+      'Студентом не записать: этот человек ведёт поток',
+    ],
+  ])(
+    'отказ словами polis человек читает словами школы — %#',
+    async (error, label) => {
+      env.polis.refuse('leaveParticipation', error.make());
+
+      expect(await drop()).toMatchObject({
+        ok: false,
+        error: { code: error.code, label },
+      });
+    },
+  );
+
   it('отказ, которого школа не ждёт, — сбой: в журнал, «начато» снято', async () => {
     const error = { code: 'POLIS_OWNER_APP_OTHER', kind: 'conflict' };
     env.polis.refuse('leaveParticipation', error as DomainError);

@@ -29,6 +29,15 @@ const CORE = [
   CoreErrors.VERSION_CONFLICT,
 ];
 
+/** Отказы, чьи слова — о полисе: человек в школе знает только поток. */
+const SCHOOL_WORDS: ReadonlyMap<string, string> = new Map([
+  [PolisErrors.CLOSED.code, 'Поток уже закрыт'],
+  [
+    PolisErrors.ALREADY_MEMBER.code,
+    'Студентом не записать: этот человек ведёт поток',
+  ],
+]);
+
 /**
  * Сколько ждать учёбу, на которой polis ломается каждый раз. Действие уже
  * состоялось, а пока оно «начато», студент ни продолжить, ни уйти не может.
@@ -147,7 +156,9 @@ export class ActPolis<R extends AnyErrorDef> {
   shown(refused: RefusedStep, meta: Record<string, unknown>) {
     const { error } = refused;
     // Код — из объявленных отказов или базовых: ровно этот тип
-    if (this.shownCodes.has(error.code)) return error as ErrorOf<R> | CoreError;
+    if (this.shownCodes.has(error.code)) {
+      return ActPolis.worded(error) as ErrorOf<R> | CoreError;
+    }
     return this.failed(refused, meta);
   }
 
@@ -173,8 +184,14 @@ export class ActPolis<R extends AnyErrorDef> {
   }
 
   /** Причина отказа словами — тому, кто нажал давно и ответа не видел. */
-  reason({ code, label }: DomainError): string {
-    return this.shownCodes.has(code) ? label : 'Сбой на нашей стороне';
+  reason(error: DomainError): string {
+    return this.shownCodes.has(error.code)
+      ? ActPolis.worded(error).label
+      : 'Сбой на нашей стороне';
+  }
+
+  private static worded(error: DomainError): DomainError {
+    return { ...error, label: SCHOOL_WORDS.get(error.code) ?? error.label };
   }
 
   /** Шаг не прошёл по вине школы: в журнал — всё, человеку — «сбой». */

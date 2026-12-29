@@ -34,7 +34,7 @@ describe('история шагов — кто это видит', () => {
       linesOf(exampleData(name)).at(-1),
     );
 
-    expect(last[0]?.startsWith('👁')).toBe(true);
+    expect(last[0]).toBe('Историю шагов видят все в школе');
     expect(new Set(last).size).toBe(1);
   });
 });

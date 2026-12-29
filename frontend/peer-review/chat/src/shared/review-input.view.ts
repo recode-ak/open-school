@@ -46,16 +46,12 @@ export const ReviewInputView = ScreenPresenter.of(ReviewInputScreenDef, {
     const profile = CampaignProfiles.of(review.context);
     const text = profile.askHeader(new TextBuilder(), review.title);
     const name = review.name ?? FALLBACK_NAMES[review.recipientRole];
-    // Кто прочтёт — до отправки, первой строкой после заголовка: ментору — и
-    // сам подопечный; студенту — и что адресату придёт уведомление (при
-    // перезаписи это сказано у кнопки ниже).
-    const readers =
-      review.myRole === 'mentor'
-        ? READERS_WITH_MENTEE
-        : review.currentText === undefined
-          ? READERS_NOTIFIED
-          : READERS_ONE;
-    text.paragraph().text(`👁 ${readers}`).paragraph();
+    // Кто прочтёт и кто узнает — до отправки, первой строкой после заголовка; при
+    // перезаписи об уведомлении сказано ниже, у просьбы прислать новый текст.
+    const notified =
+      review.myRole === 'mentor' ? READERS_WITH_MENTEE : READERS_NOTIFIED;
+    const readers = review.currentText === undefined ? notified : READERS_ONE;
+    text.paragraph().text(readers).paragraph();
     if (review.currentText === undefined) {
       profile.askPrompt(text, {
         myRole: review.myRole,

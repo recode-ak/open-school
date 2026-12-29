@@ -162,7 +162,7 @@ describe('мой прогресс — ветки, которых нет в пр�
     const own = linesOf(dataFor(fullProgress(), 'student')).at(-1);
     const other = linesOf(dataFor(fullProgress(), 'mentor')).at(-1);
 
-    expect(own?.startsWith('👁')).toBe(true);
+    expect(own).toBe('Прогресс и историю шагов видят все в школе');
     expect(other).toBe(own);
   });
 
