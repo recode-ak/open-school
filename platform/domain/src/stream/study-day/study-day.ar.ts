@@ -17,21 +17,24 @@ import type {
   SendSummaryOutcome,
   StreamDaySummary,
 } from './study-day.types';
+import type { StreamWeekSummary, SummaryWeek } from './study-week.types';
 
 export const StudyDayArDef = AggregateDef.define({
   name: 'study-day',
   label: 'Учебный день потока',
   description:
-    'Что школа уже сделала с днём потока: одна запись на поток и день. Ушла ли вечерняя сводка и что с записью дня в polis.',
+    'Что школа уже сделала с днём потока: одна запись на поток и день. Ушла ли вечерняя сводка, а в понедельник — сводка прошедшей недели, и что с записью дня в polis.',
   state: StudyDayState,
   events: StudyDayEvents,
   errors: {},
 });
 
 /**
- * Агрегат учебного дня потока: держит правило «одна сводка на поток в день».
+ * Агрегат учебного дня потока: держит правило «одна сводка на поток в день», а
+ * в понедельник — и «одна сводка о прошедшей неделе».
  * Отметка и события уходят одной записью, поэтому повтор прогона и перезапуск
- * второй сводки не дают. Что в сводке, решает `StudyDayDqs`. Часы — параметр
+ * второй сводки не дают. Что в сводке, решают `StudyDayDqs` и
+ * `StudyWeekDqs`. Часы — параметр
  * `at` (DOM-14).
  *
  * @see study-day.ar.test.ts — сводка, пустой день, повтор
@@ -61,6 +64,11 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
   /** Ушла ли вечерняя сводка этого дня. */
   isSummarySent(): boolean {
     return this.state.summarySentAt !== undefined;
+  }
+
+  /** Ушла ли в этот понедельник сводка прошедшей недели. */
+  isWeekSummarySent(): boolean {
+    return this.state.weekSummarySentAt !== undefined;
   }
 
   /** Что с записью дня в polis; записи не начинали — `undefined`. */
@@ -114,6 +122,42 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
       }
       if (stream.total > 0) {
         emit(StudyDayEvents.streamSummaryDue.make({ ...place, ...stream }));
+      }
+      return ok('sent');
+    });
+  }
+
+  /**
+   * Сводка прошедшей недели: событие на каждого учившегося и одно о потоке;
+   * учиться было некому — о потоке не говорим. Уже ушла — `unchanged`, без
+   * записи и событий.
+   */
+  sendWeekSummary(
+    week: SummaryWeek,
+    { students, projects, ...stream }: StreamWeekSummary,
+    at: Timestamp,
+  ): Result<SendSummaryOutcome, never> {
+    if (this.isWeekSummarySent()) return ok('unchanged');
+    return this.change(at, (draft, emit) => {
+      draft.weekSummarySentAt = at;
+      const about = {
+        studyDayId: this.uuid,
+        streamId: this.state.streamId,
+        firstDay: week.firstDay,
+        lastDay: week.lastDay,
+        streamTitle: stream.streamTitle,
+      };
+      for (const student of students) {
+        emit(
+          StudyDayEvents.studentWeekSummaryDue.make({
+            ...about,
+            projects,
+            ...student,
+          }),
+        );
+      }
+      if (stream.total > 0) {
+        emit(StudyDayEvents.streamWeekSummaryDue.make({ ...about, ...stream }));
       }
       return ok('sent');
     });

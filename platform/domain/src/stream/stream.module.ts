@@ -111,6 +111,7 @@ import { TakePauseUcDef } from './student/uc/take-pause.uc';
 import { SyncStudentReportsJobDef } from './student-report/job/sync-student-reports.job';
 import { StudentReportArDef } from './student-report/student-report.ar';
 import { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+import { SendWeekSummariesJobDef } from './study-day/job/send-week-summaries.job';
 import { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
 import { StudyDayArDef } from './study-day/study-day.ar';
 
@@ -239,6 +240,7 @@ export const StreamModuleDef = ModuleDef.define({
     RemoveStreamTopicsJobDef,
     RequestGroupReviewJobDef,
     SendDaySummariesJobDef,
+    SendWeekSummariesJobDef,
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
     SyncStreamReportsJobDef,

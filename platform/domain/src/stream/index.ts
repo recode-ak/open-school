@@ -144,10 +144,13 @@ export type {
   StudentWork,
 } from './study-day/study-day.types';
 export { StudyEvening } from './study-day/study-evening';
+export { StudyWeek } from './study-day/study-week';
+export type { StreamWeekSummary } from './study-day/study-week.types';
 export * from './study-day.dqs';
 export * from './study-goals.dcs';
 export type * from './study-goals.types';
 export * from './study-tasks.const';
+export * from './study-week.dqs';
 export type { OpeningTask, TaskChange } from './task-change.types';
 export * from './user-mentoring.dqs';
 export * from './user-study.dqs';

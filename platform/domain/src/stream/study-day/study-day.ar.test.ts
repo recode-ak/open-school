@@ -4,6 +4,7 @@ import { MENTOR, STREAM } from '../stream/stream.fixture';
 import { StudyDayAr } from './study-day.ar';
 import { StudyDayEvents } from './study-day.events';
 import type { StreamDaySummary, StudyWork } from './study-day.types';
+import type { StreamWeekSummary } from './study-week.types';
 
 // Учебный день потока помнит, что сводка ушла, и публикует её события. Что в
 // сводке — считает `StudyDayDqs`; id выводит прикладной слой (`StudyDayId`).
@@ -141,6 +142,82 @@ describe('StudyDayAr.sendSummary', () => {
 
     expect(ar.pullEvents()).toEqual([]);
     expect(ar.snapshot()).toMatchObject({ summarySentAt: T0, version: 1 });
+  });
+});
+
+describe('StudyDayAr.sendWeekSummary', () => {
+  const WEEK = { firstDay: '2026-12-21', lastDay: '2026-12-27' };
+  const week = (
+    extra: Partial<StreamWeekSummary> = {},
+  ): Omit<StreamWeekSummary, 'students'> => ({
+    streamTitle: 'Основы JS',
+    mentorId: MENTOR,
+    projects: 6,
+    total: 2,
+    studiedBefore: 1,
+    absent: [{ ...student(3) }],
+    weak: [],
+    others: [{ ...student(1), steps: 14, minutes: 100, days: 3 }],
+    paused: [],
+    ...extra,
+  });
+  const mine = {
+    ...student(1),
+    steps: 14,
+    minutes: 100,
+    days: 3,
+    finishedLessons: 1,
+    finishedProjects: [{ number: 1, title: 'Основы' }],
+  };
+
+  it('событие на каждого учившегося и одно о потоке; итога дня не касается', () => {
+    const ar = fresh();
+
+    const sent = ar.sendWeekSummary(WEEK, { ...week(), students: [mine] }, T1);
+
+    expect(expectOk(sent)).toBe('sent');
+    expect(ar.isWeekSummarySent()).toBe(true);
+    expect(ar.isSummarySent()).toBe(false);
+    expect(ar.snapshot()).toMatchObject({ weekSummarySentAt: T1, version: 1 });
+    const about = { studyDayId: UUID, streamId: STREAM, ...WEEK };
+    const { streamTitle, projects, ...rest } = week();
+    expect(ar.pullEvents()).toEqual([
+      StudyDayEvents.studentWeekSummaryDue.make({
+        ...about,
+        streamTitle,
+        projects,
+        ...mine,
+      }),
+      StudyDayEvents.streamWeekSummaryDue.make({
+        ...about,
+        streamTitle,
+        ...rest,
+      }),
+    ]);
+  });
+
+  it('учиться некому — ментору не пишем', () => {
+    const ar = fresh();
+    const nobody = { ...week({ total: 0, others: [], absent: [] }) };
+
+    expectOk(ar.sendWeekSummary(WEEK, { ...nobody, students: [] }, T1));
+
+    expect(ar.isWeekSummarySent()).toBe(true);
+    expect(ar.pullEvents()).toEqual([]);
+  });
+
+  it('уже ушла — unchanged: ни события, ни записи', () => {
+    const ar = StudyDayAr.restore({
+      ...fresh().snapshot(),
+      weekSummarySentAt: T0,
+      version: 1,
+    });
+
+    const again = ar.sendWeekSummary(WEEK, { ...week(), students: [mine] }, T1);
+
+    expect(expectOk(again)).toBe('unchanged');
+    expect(ar.pullEvents()).toEqual([]);
+    expect(ar.snapshot()).toMatchObject({ weekSummarySentAt: T0, version: 1 });
   });
 });
 

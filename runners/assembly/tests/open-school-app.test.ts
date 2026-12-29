@@ -1107,6 +1107,7 @@ const JOBS = [
   'removeStreamTopics',
   'requestGroupReview',
   'sendDaySummaries',
+  'sendWeekSummaries',
   'sessionSweep',
   'syncOrganizerTasks',
   'syncQuestionnaireTasks',

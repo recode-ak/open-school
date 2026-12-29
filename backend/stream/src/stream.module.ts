@@ -113,6 +113,7 @@ import { TakePauseUc } from './student/uc/take-pause.uc';
 import { SyncStudentReportsJob } from './student-report/job/sync-student-reports.job';
 import type { StudentReportRepo } from './student-report/student-report.repo';
 import { SendDaySummariesJob } from './study-day/job/send-day-summaries.job';
+import { SendWeekSummariesJob } from './study-day/job/send-week-summaries.job';
 import { SyncStreamReportsJob } from './study-day/job/sync-stream-reports.job';
 import type { StudyDayRepo } from './study-day/study-day.repo';
 import type { StreamTopicsPort } from './topics/stream-topics.types';
@@ -273,6 +274,7 @@ export const streamMap = {
     removeStreamTopics: RemoveStreamTopicsJob,
     requestGroupReview: RequestGroupReviewJob,
     sendDaySummaries: SendDaySummariesJob,
+    sendWeekSummaries: SendWeekSummariesJob,
     syncStreamReports: SyncStreamReportsJob,
     syncStudentReports: SyncStudentReportsJob,
     sessionSweep: SessionSweepJob,

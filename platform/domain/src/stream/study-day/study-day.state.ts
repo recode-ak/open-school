@@ -30,6 +30,9 @@ export const StudyDayState = v.object({
   streamId: F.uuid('потока'),
   day: F.string('День школы — ГГГГ-ММ-ДД'),
   summarySentAt: v.optional(F.timestamp('отправки вечерней сводки')),
+  weekSummarySentAt: v.optional(
+    F.timestamp('отправки сводки прошедшей недели: только у понедельника'),
+  ),
   report: v.optional(
     v.pipe(
       DayReportVo,

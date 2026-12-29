@@ -60,7 +60,7 @@ export const StudyWorkVo = v.pipe(
 export type StudyWork = v.InferOutput<typeof StudyWorkVo>;
 
 /** О ком строка сводки. */
-const DayPersonVo = v.object({
+export const DayPersonVo = v.object({
   studentId: F.uuid('записи студента'),
   userId: F.uuid('студента'),
 });
