@@ -18,13 +18,13 @@
 | Вид | Узлов |
 |---|---|
 | Модуль | 13 |
-| Агрегат | 27 |
-| UC | 233 |
+| Агрегат | 28 |
+| UC | 235 |
 | Реакция на событие | 31 |
-| Задание | 20 |
+| Задание | 21 |
 | Доменное правило | 73 |
 | Событие | 132 |
-| Ошибка | 183 |
+| Ошибка | 184 |
 | Процесс | 5 |
 | Этап процесса | 24 |
 
@@ -71,7 +71,7 @@
 | [Проекты (open-polis)](open-school/projects/index.md) (внешний модуль) | [events.md](open-school/projects/events.md) 43 · [errors.md](open-school/projects/errors.md) 37 |
 | [Анкеты](open-school/questionnaire/index.md) | [events.md](open-school/questionnaire/events.md) 5 · [errors.md](open-school/questionnaire/errors.md) 9 |
 | [Отчётность (open-polis)](open-school/reports/index.md) (внешний модуль) | [events.md](open-school/reports/events.md) 1 · [errors.md](open-school/reports/errors.md) 10 |
-| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 49 · [errors.md](open-school/stream/errors.md) 66 |
+| [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 49 · [errors.md](open-school/stream/errors.md) 67 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
 | [Пользователи](open-school/user/index.md) (внешний модуль) | [errors.md](open-school/user/errors.md) 2 |
 | [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 2 · [errors.md](open-school/wish/errors.md) 10 |
@@ -173,9 +173,9 @@
 | Вид | Узлов |
 |---|---|
 | Сторис | 40 |
-| Экран | 63 |
+| Экран | 64 |
 | Уведомление | 46 |
-| Действие экрана | 277 |
+| Действие экрана | 282 |
 | Действие уведомления | 8 |
 | Место | 1 |
 | Вклад | 12 |

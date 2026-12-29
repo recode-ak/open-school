@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { LocalZone } from '@o-scl/kernel';
-import { SchoolDay } from '../school-day';
 import { StreamDayReport } from './stream-day-report';
 import type { StudentWork, StudyWork } from './study-day.types';
 
@@ -17,9 +15,10 @@ const work = (extra: Partial<StudyWork> = {}): StudyWork => ({
 const students = (...list: StudyWork[]): StudentWork[] =>
   list.map((it, n) => ({ studentId: `s${n}`, userId: `u${n}`, work: it }));
 const titles = (n: number) => Array.from({ length: n }, (_, i) => `Урок ${i}`);
-const textOf = (...list: StudyWork[]) => StreamDayReport.of(students(...list));
+const textOf = (...list: StudyWork[]) =>
+  new StreamDayReport(students(...list)).text();
 
-describe('StreamDayReport.of', () => {
+describe('StreamDayReport', () => {
   it('образец рамки: четверо, три урока, один проект начат', () => {
     const lessons = (n: number) => ({ finished: titles(n), started: [] });
 
@@ -85,26 +84,5 @@ describe('StreamDayReport.of', () => {
     expect(textOf(work({ lessons }))).toBe(
       'Занимался один человек. Начат один урок.',
     );
-  });
-});
-
-describe('StreamDayReport.canWait', () => {
-  /** 30 декабря 2026, 00:00 по школе (UTC+5). */
-  const MIDNIGHT = Date.UTC(2026, 11, 29, 19);
-  const DAY = { from: MIDNIGHT - 24 * 3_600_000, to: MIDNIGHT };
-  const school = new SchoolDay(LocalZone.of('Asia/Oral'));
-
-  it.each([
-    ['00:00', 0, true],
-    ['04:40', 280, true],
-    ['04:49', 289, true],
-    // Следующий прогон — в 5:00, polis уже собирает итог
-    ['04:50', 290, false],
-    ['05:00', 300, false],
-    ['через сутки', 24 * 60, false],
-  ])('%s', (_time, minutes, expected) => {
-    const at = MIDNIGHT + minutes * 60_000;
-
-    expect(StreamDayReport.canWait(DAY, at, school)).toBe(expected);
   });
 });

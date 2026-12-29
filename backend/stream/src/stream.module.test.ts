@@ -22,6 +22,7 @@ import {
   StreamJsonRepo,
   StreamNumeratorJsonRepo,
   StudentJsonRepo,
+  StudentReportJsonRepo,
   StudyDayJsonRepo,
 } from './infra';
 import { TaskTurnsFake } from './polis/task-turns.fake';
@@ -68,6 +69,7 @@ function makeModule(now = T0) {
     groupReviews: new GroupReviewJsonRepo(file('group-reviews')),
     streamNumerators: new StreamNumeratorJsonRepo(file('numerators')),
     studyDays: new StudyDayJsonRepo(file('study-days')),
+    studentReports: new StudentReportJsonRepo(file('student-reports')),
     groupSetups: new GroupSetupJsonRepo(file('group-setups')),
     schoolId: SCHOOL,
     polis: { id: testUuid(9), namePrefix: 'u7-school' },

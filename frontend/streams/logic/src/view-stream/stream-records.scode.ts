@@ -14,15 +14,14 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
+import { ReportText } from '../shared/report-text';
 
 type Screen = typeof StreamRecordsScreenDef;
 type Data = DataOf<Screen>;
 type Params = LoadContext<Screen>['params'];
 
-/** Записей на странице: отчёты людей бывают длинными. */
+/** Записей на странице: слова бывают длинными. */
 const PAGE_SIZE = 5;
-/** Слов записи на экране — не длиннее. */
-const TEXT_LENGTH = 300;
 
 /**
  * Код «Записей в polis»: записи и право стереть — из `ListStreamRecordsUcDef`,
@@ -88,9 +87,9 @@ export class StreamRecordsScreenCode extends ScreenCode<Screen> {
 
   private shortened(row: ReportLine): ReportLine {
     const { text } = row;
-    return text === undefined || text.length <= TEXT_LENGTH
+    return text === undefined
       ? row
-      : { ...row, text: `${text.slice(0, TEXT_LENGTH - 1)}…` };
+      : { ...row, text: new ReportText(text).short() };
   }
 
   private pageAt({ streamId }: Params, page: number) {

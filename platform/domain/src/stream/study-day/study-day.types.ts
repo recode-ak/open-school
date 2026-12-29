@@ -1,6 +1,6 @@
 import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
-import type { DAY_REPORT_STATUSES } from './study-day.state';
+import type { DAY_REPORT_STATUSES, DayReportVo } from './study-day.state';
 
 /**
  * Отрезок дня `[from, to)`: конец в отрезок не входит — шаг, сделанный ровно
@@ -10,6 +10,20 @@ export type DaySpan = {
   readonly from: Timestamp;
   readonly to: Timestamp;
 };
+
+/** Урок или проект программы: название и его шаги. */
+export type ProgramUnit = {
+  readonly title: string;
+  readonly stepIds: readonly string[];
+};
+
+/**
+ * Уроки или проекты со своими шагами отрезка: закончены на нём, начаты на нём
+ * и не закончены, начаты раньше и ещё идут. Порядок — программы.
+ */
+export type TouchedUnits = Readonly<
+  Record<'finished' | 'started' | 'going', readonly ProgramUnit[]>
+>;
 
 /** Уроки или проекты отрезка — названиями из снимка потока, в порядке программы. */
 const TitlesVo = (what: string) =>
@@ -100,6 +114,9 @@ export type CreateStudyDay = {
 
 /** Что с записью дня в polis. */
 export type DayReportStatus = (typeof DAY_REPORT_STATUSES)[number];
+
+/** Отметка о записи в polis: что с ней и кто просил стереть. */
+export type DayReport = v.InferOutput<typeof DayReportVo>;
 
 /** Что ответил polis на запись: лежит, не примет или стёрта. */
 export type ReportSettlement = 'sent' | 'skipped' | 'erased';

@@ -10,7 +10,7 @@
 
 - → Отказывает ошибкой: [Отчёта нет](errors.md#report/REPORT_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Отчёт](report.md) (внешний модуль)
-- ← Вызывает UC: [Записать итоги дня в polis](../stream/index.md#syncStreamReports)
+- ← Вызывает UC: [Записать итоги дня в polis](../stream/index.md#syncStreamReports), [Записать дни студентов в polis](../stream/index.md#syncStudentReports)
 
 ## Свойства
 

@@ -1,10 +1,9 @@
 import {
   EraseReportUcDef,
   RecordAppReportUcDef,
-  ReportErrors,
 } from '@o-scl/domain/reports/contract';
 import {
-  REPORT_RETRY_DAYS,
+  ReportDays,
   type ReportSettlement,
   SchoolDay,
   type StreamAr,
@@ -14,17 +13,18 @@ import {
   StudyDayDqs,
   SyncStreamReportsJobDef,
 } from '@o-scl/domain/stream';
-import { CoreErrors, type DomainError, err, ok, type Result } from 'dmg-core';
+import { type DomainError, err, ok, type Result } from 'dmg-core';
 import {
   JobFromDef,
   type JobReport,
   type JobRun,
-  ServiceUnavailable,
   type UnitOfWork,
 } from 'dmg-core/app';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import type { StreamDeps } from '../../stream.module';
+import { ReportRefusal } from '../report-refusal';
 import { StreamDayReportId } from '../stream-day-report-id';
+import { StudiedStreams } from '../studied-streams';
 import { StudyDayId } from '../study-day-id';
 
 /** Итог дня, который пора записать в polis; `retry` — запись уже начата. */
@@ -52,7 +52,10 @@ export class SyncStreamReportsJob extends JobFromDef<
   }
 
   protected async run(job: JobRun): Promise<JobReport> {
-    const school = new SchoolDay(this.resolve.schoolZone);
+    const days = new ReportDays(
+      new SchoolDay(this.resolve.schoolZone),
+      this.now(),
+    );
     const awaiting = await this.resolve.studyDays.findAwaitingPolis();
     const erased = await job.forEach(
       awaiting.filter((it) => it.reportStatus() === 'erasing'),
@@ -62,7 +65,7 @@ export class SyncStreamReportsJob extends JobFromDef<
     let idle = 0;
     const written = await job.forEach(
       [
-        ...(await this.yesterday(school)),
+        ...(await this.yesterday(days)),
         ...awaiting
           .filter((it) => it.reportStatus() === 'pending')
           .map((it): Write => {
@@ -71,7 +74,7 @@ export class SyncStreamReportsJob extends JobFromDef<
           }),
       ],
       async (due, uow) => {
-        const outcome = await this.write(due, school, uow, job);
+        const outcome = await this.write(due, days, uow, job);
         if (!outcome.ok) return outcome;
         if (outcome.value === 'idle') idle++;
         return ok();
@@ -83,17 +86,14 @@ export class SyncStreamReportsJob extends JobFromDef<
     };
   }
 
-  /** Потоки, где вчера могли заниматься: идущие и завершённые не раньше. */
-  private async yesterday(school: SchoolDay): Promise<Write[]> {
-    const from = school.startOfDayAfter(this.now(), -1);
-    const day = school.dayOf(from);
-    const streams = this.resolve.streams;
-    const running = await streams.findAll({ status: 'active' });
-    const completed = await streams.findAll({ status: 'completed' });
-    return [
-      ...running,
-      ...completed.filter((it) => (it.view().completedAt ?? 0) >= from),
-    ].map((stream) => ({ streamId: stream.uuid, day, retry: false }));
+  /** Вчерашний день потоков, где могли заниматься. */
+  private async yesterday(days: ReportDays): Promise<Write[]> {
+    const studied = new StudiedStreams(this.resolve.streams);
+    return (await studied.since(days.since)).map((stream) => ({
+      streamId: stream.uuid,
+      day: days.yesterday,
+      retry: false,
+    }));
   }
 
   /**
@@ -102,35 +102,29 @@ export class SyncStreamReportsJob extends JobFromDef<
    */
   private async report(
     stream: StreamAr,
-    school: SchoolDay,
+    days: ReportDays,
     day: string,
   ): Promise<{ text?: string; isEarly: boolean }> {
-    const from = school.startOf(day);
-    if (from === undefined) return { isEarly: false };
-    const span = { from, to: school.startOfDayAfter(from, 1) };
+    const span = days.spanOf(day);
+    if (span === undefined) return { isEarly: false };
     const students = await this.resolve.students.findByStream(stream.uuid);
     const studied = new StudyDayDqs(stream, students);
     return {
-      text: StreamDayReport.of(studied.workIn(span)),
-      isEarly:
-        studied.awaitsStep(span) &&
-        StreamDayReport.canWait(span, this.now(), school),
+      text: new StreamDayReport(studied.workIn(span)).text(),
+      isEarly: studied.awaitsStep(span) && days.canHoldStream(span),
     };
   }
 
   /** `idle` — писать нечего: день пуст, ещё неполон или о нём уже позаботились. */
   private async write(
     { streamId, day, retry }: Write,
-    school: SchoolDay,
+    days: ReportDays,
     uow: UnitOfWork,
     job: JobRun,
   ): Promise<Result<'done' | 'idle', DomainError>> {
     const known = await this.studyDay(streamId, day);
     if (!retry && known?.reportStatus() !== undefined) return ok('idle');
-    const oldest = school.dayOf(
-      school.startOfDayAfter(this.now(), -REPORT_RETRY_DAYS),
-    );
-    if (retry && known && day < oldest) {
+    if (retry && known && days.isExpired(day)) {
       this.resolve.app.logger.warn(
         this.ref.name,
         'итог дня так и не подтверждён polis — перестали повторять',
@@ -139,7 +133,7 @@ export class SyncStreamReportsJob extends JobFromDef<
       return this.done(this.settle(known, 'skipped', uow));
     }
     const stream = await this.resolve.streams.findById(streamId);
-    const report = stream && (await this.report(stream, school, day));
+    const report = stream && (await this.report(stream, days, day));
     if (report?.isEarly) return ok('idle');
     const text = report?.text;
     if (!retry && text === undefined) return ok('idle');
@@ -161,7 +155,9 @@ export class SyncStreamReportsJob extends JobFromDef<
       job.trace,
     );
     if (res.ok) return this.done(this.settle(record, 'sent', uow));
-    const settlement = this.settlement(res.error);
+    const refusal = new ReportRefusal(res.error);
+    refusal.throwIfSilent();
+    const settlement = refusal.settlement();
     if (settlement === undefined) return err(res.error);
     if (settlement === 'skipped') {
       this.resolve.app.logger.warn(
@@ -189,16 +185,6 @@ export class SyncStreamReportsJob extends JobFromDef<
     return uow.commit();
   }
 
-  /** Чем кончается запись при отказе polis; `undefined` — повторить позже. */
-  private settlement(error: DomainError): ReportSettlement | undefined {
-    this.unlessSilent(error);
-    // Наша запись уже лежит: слова не правим
-    if (error.code === ReportErrors.ID_TAKEN.code) return 'sent';
-    if (error.code === ReportErrors.ERASED.code) return 'erased';
-    if (error.code === ReportErrors.DAY_LATE.code) return 'skipped';
-    return undefined;
-  }
-
   private async erase(
     studyDay: StudyDayAr,
     uow: UnitOfWork,
@@ -213,18 +199,11 @@ export class SyncStreamReportsJob extends JobFromDef<
       job.trace,
     );
     if (!res.ok) {
-      this.unlessSilent(res.error);
-      // Записи в polis нет — стирать нечего, и писать её больше не надо
-      if (res.error.code !== ReportErrors.NOT_FOUND.code) return err(res.error);
+      const refusal = new ReportRefusal(res.error);
+      refusal.throwIfSilent();
+      if (!refusal.isMissing()) return err(res.error);
     }
     return this.settle(studyDay, 'erased', uow);
-  }
-
-  /** polis молчит — запись ждёт следующего прогона, в журнале без стека. */
-  private unlessSilent(error: DomainError): void {
-    if (error.code === CoreErrors.SERVICE_UNAVAILABLE.code) {
-      throw new ServiceUnavailable('polis');
-    }
   }
 
   private settle(

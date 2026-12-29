@@ -209,6 +209,7 @@ export { DismissAlumniUcDef } from './student/uc/dismiss-alumni.uc';
 export { DropStudentUcDef } from './student/uc/drop-student.uc';
 export { EndSessionUcDef } from './student/uc/end-session.uc';
 export { EnrollStudentUcDef } from './student/uc/enroll-student.uc';
+export { EraseStudentReportUcDef } from './student/uc/erase-student-report.uc';
 export { GetStudentUcDef } from './student/uc/get-student.uc';
 export {
   GetStudentHistoryUcDef,
@@ -229,6 +230,7 @@ export { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 export { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 export { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 export { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+export { ListStudentReportsUcDef } from './student/uc/list-student-reports.uc';
 /** Кто: модуль отзывов. Зачем: событие исхода или ухода не дошло — окно открыть по чтению. */
 export { ListStudyEndingsUcDef } from './student/uc/list-study-endings.uc';
 export { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
@@ -243,6 +245,11 @@ export type {
   GroupMemberTarget,
   StudentGroupKey,
 } from './student-group.types';
+export { SyncStudentReportsJobDef } from './student-report/job/sync-student-reports.job';
+export {
+  type StudentReportLine,
+  StudentReportLineVo,
+} from './student-report/student-reports.types';
 /** Кто: уведомления «Итог дня» (UI) и сборка. Зачем: событие сводки и имя задания. */
 export { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
 export { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';

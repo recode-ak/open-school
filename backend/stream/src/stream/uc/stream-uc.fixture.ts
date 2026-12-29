@@ -21,6 +21,7 @@ import { TaskTurnsFake } from '../../polis/task-turns.fake';
 import type { StreamUser } from '../../stream.module';
 import { StreamNumeratorRepoFake } from '../../stream-numerator/stream-numerator.repo.fake';
 import { StudentRepoFake } from '../../student/student.repo.fake';
+import { StudentReportRepoFake } from '../../student-report/student-report.repo.fake';
 import { StudyDayRepoFake } from '../../study-day/study-day.repo.fake';
 import { StreamTopicsSlot } from '../../topics/stream-topics.slot';
 import { StreamRepoFake } from '../stream.repo.fake';
@@ -147,6 +148,7 @@ export function makeEnv(moduleSnapshot = contentSnapshot) {
     groupReviews: new GroupReviewRepoFake(),
     streamNumerators: numerators,
     studyDays: new StudyDayRepoFake(),
+    studentReports: new StudentReportRepoFake(),
     schoolId: SCHOOL,
     school: {
       organizerIds: () => [],

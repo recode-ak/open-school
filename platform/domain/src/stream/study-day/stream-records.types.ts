@@ -7,27 +7,20 @@ export type ReportEntry = v.InferOutput<
   typeof ListReportsUcDef.output
 >['entries'][number];
 
-/** Виды записей отчётности, которые школа умеет показать. */
-export const RECORD_KINDS = ['report', 'task', 'work'] as const;
-
 /**
  * `shown` — слова видны, `erasing` — ментор попросил стереть, `erased` — слова
- * стёрты, `hidden` — работу с агентом скрыл автор.
+ * стёрты.
  */
-export const RECORD_STATES = ['shown', 'erasing', 'erased', 'hidden'] as const;
+export const RECORD_STATES = ['shown', 'erasing', 'erased'] as const;
 
 export const ReportLineVo = v.object({
   id: F.uuid('записи в polis'),
   day: F.string('День записи — ГГГГ-ММ-ДД'),
-  kind: F.picklist(RECORD_KINDS, 'что за запись'),
   author: v.optional(
-    F.string(
-      'Кто записал: имя человека или приложения; нет — итог дня школы или человек без имени',
-    ),
+    F.string('Приложение, которое записало; нет — итог дня школы'),
   ),
-  dayTotal: F.boolean('Это итог дня, записанный самой школой'),
   state: F.picklist(RECORD_STATES, 'что со словами'),
-  text: v.optional(F.string('Слова записи, тема работы или текст задачи')),
+  text: v.optional(F.string('Слова записи')),
   canErase: F.boolean('Это итог дня школы, и ментор может его стереть'),
 });
 export type ReportLine = v.InferOutput<typeof ReportLineVo>;

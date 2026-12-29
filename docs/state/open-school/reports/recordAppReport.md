@@ -11,7 +11,7 @@
 - → Проверяет правило: [Названа цель, а не проект](../projects/project.md#reportGoalNotProject) (внешний модуль), [День не позже годного](report.md#dayNotLate) (внешний модуль), [Цель стоит в полисе отчёта](report.md#goalIsHere) (внешний модуль)
 - → Отказывает ошибкой: [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [У проекта свой полис](../projects/errors.md#project/PROJECT_HAS_OWN_POLIS) (внешний модуль), [Проекта нет](../projects/errors.md#project/PROJECT_NOT_FOUND) (внешний модуль), [День позже годного](errors.md#report/REPORT_DAY_LATE) (внешний модуль), [Отчёт стёрт](errors.md#report/REPORT_ERASED) (внешний модуль), [Цель стоит в другом полисе](errors.md#report/REPORT_GOAL_ELSEWHERE) (внешний модуль), [Id занят другим отчётом](errors.md#report/REPORT_ID_TAKEN) (внешний модуль)
 - → Работает с агрегатом: [Отчёт](report.md) (внешний модуль)
-- ← Вызывает UC: [Записать итоги дня в polis](../stream/index.md#syncStreamReports)
+- ← Вызывает UC: [Записать итоги дня в polis](../stream/index.md#syncStreamReports), [Записать дни студентов в polis](../stream/index.md#syncStudentReports)
 
 ## Свойства
 
