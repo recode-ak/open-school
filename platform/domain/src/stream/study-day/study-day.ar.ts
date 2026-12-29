@@ -90,7 +90,8 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
 
   /**
    * Сводка дня: событие на каждого студента и одно о потоке, в пустой день —
-   * только оно. Уже ушла — `unchanged`, без записи и событий.
+   * только оно. Заниматься некому (все на паузе или прошли программу) — о
+   * потоке не говорим. Уже ушла — `unchanged`, без записи и событий.
    */
   sendSummary(
     { students, ...stream }: StreamDaySummary,
@@ -111,7 +112,9 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
           }),
         );
       }
-      emit(StudyDayEvents.streamSummaryDue.make({ ...place, ...stream }));
+      if (stream.total > 0) {
+        emit(StudyDayEvents.streamSummaryDue.make({ ...place, ...stream }));
+      }
       return ok('sent');
     });
   }

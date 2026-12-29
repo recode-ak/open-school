@@ -54,7 +54,7 @@ export class StreamPolisRetry {
       const rest = await act.resume(stream, source.value, createUow());
       return this.settle(rest, log);
     }
-    const reason = act.reason(error);
+    const reason = act.reason(stream, error);
     return (await act.cancel(stream, reason)).ok ? 'settled' : 'skipped';
   }
 

@@ -152,7 +152,10 @@ describe('создание потока и polis', () => {
   it('отказ на решающем шаге — причина человеку, потока нет, название свободно', async () => {
     env.polis.refuse('foundPolis', PolisErrors.CLOSED.make());
 
-    expectErr(await create(), 'POLIS_CLOSED');
+    // Закрыта школа, а не поток: его ещё нет
+    expect(expectErr(await create(), 'POLIS_CLOSED').label).toBe(
+      'Поток не создать: школа закрыта для новых потоков',
+    );
     expect(await env.streams.marks()).toEqual([]);
     expect(published()).toEqual([]);
     env.polis.recover('foundPolis');

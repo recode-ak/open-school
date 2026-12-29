@@ -74,15 +74,19 @@ export class StudyDayDqs {
   summary(evening: StudyEvening): StreamDaySummary {
     const today = this.studiedIn(evening.today);
     const studied = new Set(today.map((it) => it.student.uuid));
-    // Закончивший программу раньше уже не учится и в «из 10» не входит
     const absent = this.students.filter(
-      (it) => it.isInProgress() && !studied.has(it.uuid),
+      (it) => !studied.has(it.uuid) && this.isExpected(it, evening.today),
+    );
+    // «Вчера» стоит рядом с «из 10» и считается по тем же людям
+    const counted = new Set([...studied, ...absent.map((it) => it.uuid)]);
+    const yesterday = this.studiedIn(evening.yesterday).filter((it) =>
+      counted.has(it.student.uuid),
     );
     return {
       streamTitle: this.stream.view().title,
       mentorId: this.stream.mentorId(),
       total: today.length + absent.length,
-      studiedYesterday: this.studiedIn(evening.yesterday).length,
+      studiedYesterday: yesterday.length,
       students: today.map((it) => this.toStudent(it, evening)),
       studied: today.map((it) => this.studiedRow(it, evening)),
       absent: this.absentRows(absent, evening),
@@ -92,6 +96,18 @@ export class StudyDayDqs {
   /** Ждёт ли polis конец урока хоть одного студента: счёт отрезка неполон. */
   awaitsStep(span: DaySpan): boolean {
     return this.students.some((it) => new StudentSpan(it, span).awaitsStep());
+  }
+
+  /**
+   * Ждут ли от студента занятий в этот день. На паузе — нет: школа обещала о
+   * простое не писать; программа пройдена — тоже, ход за ментором.
+   */
+  private isExpected(student: Student, span: DaySpan): boolean {
+    return (
+      student.isInProgress() &&
+      student.pauseAt(span.to) === undefined &&
+      this.place(student, span).place?.status !== 'programDone'
+    );
   }
 
   private studiedIn(span: DaySpan): Studied[] {

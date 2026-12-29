@@ -64,6 +64,11 @@ const runAt = async (at: number) => {
   env.ctx.setNow(at);
   return expectOk(await job.handle(Trace.forJob(SendDaySummariesJobDef)));
 };
+/** Второй идущий поток: студент в нём сегодня не занимался. */
+const seedOther = () => {
+  env.seedStreams(streamOf('active', { uuid: OTHER_STREAM }));
+  env.seedStudents(student(9, { streamId: OTHER_STREAM }));
+};
 /** Кому ушло: студентам — их `userId`, ментору — id потока. */
 const toStudents = () =>
   env.ctx.published
@@ -188,10 +193,6 @@ describe('SendDaySummariesJob — шаг ещё ждёт polis', () => {
       ...(action === 'completeStep' && { stepId: STEP_1 }),
     },
   });
-  const seedOther = () => {
-    env.seedStreams(streamOf('active', { uuid: OTHER_STREAM }));
-  };
-
   it('сделан до 22:00 — поток ждёт, другие потоки нет; дошёл — сводка с этим шагом', async () => {
     seedOther();
     env.seedStudents(student(1, begun(TEN - 1)), student(2));
@@ -295,8 +296,8 @@ describe('SendDaySummariesJob — кому', () => {
   });
 
   it('у ментора два потока — два сообщения; набираемый и завершённый — ни одного', async () => {
+    seedOther();
     env.seedStreams(
-      streamOf('active', { uuid: OTHER_STREAM }),
       streamOf('enrollment', { uuid: record(91) }),
       streamOf('completed', { uuid: record(92) }),
     );
@@ -351,7 +352,7 @@ describe('SendDaySummariesJob — студент в двух потоках', ()
 
 describe('SendDaySummariesJob — сбой одного потока', () => {
   it('остальные получают сводку, упавший — следующим прогоном', async () => {
-    env.seedStreams(streamOf('active', { uuid: OTHER_STREAM }));
+    seedOther();
     env.studyDays.failOn(StudyDayId.of(STREAM, '2026-12-29'));
 
     const report = await runAt(TEN);
@@ -362,7 +363,7 @@ describe('SendDaySummariesJob — сбой одного потока', () => {
   });
 
   it('polis не отдал студентов одного потока — другой ушёл, этот — через 10 минут', async () => {
-    env.seedStreams(streamOf('active', { uuid: OTHER_STREAM }));
+    seedOther();
     const findByStream = env.students.findByStream;
     env.students.findByStream = async (streamId: string) => {
       if (streamId === STREAM) throw new ServiceUnavailable('polis');

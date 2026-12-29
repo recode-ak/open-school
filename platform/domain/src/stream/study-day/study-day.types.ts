@@ -117,9 +117,9 @@ export type StudentWork = {
 export type StreamDaySummary = {
   readonly streamTitle: string;
   readonly mentorId: string;
-  /** Студентов учится в потоке. */
+  /** Занимавшиеся и те, от кого занятий ждали (`StudyDayDqs`). */
   readonly total: number;
-  /** Сколько занимались вчера. */
+  /** Сколько из `total` занимались вчера. */
   readonly studiedYesterday: number;
   /** Сводки студентам. */
   readonly students: StudentDaySummary[];

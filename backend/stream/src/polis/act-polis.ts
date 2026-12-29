@@ -13,6 +13,7 @@ import {
 } from 'dmg-core';
 import { ServiceUnavailable } from 'dmg-core/app';
 import type { ActPolisPort, BegunRepo, RefusedStep } from './act-polis.types';
+import { RefusalWords } from './refusal-words';
 import { StreamPolisSteps } from './stream-polis-steps';
 import type {
   CallPolis,
@@ -28,15 +29,6 @@ const CORE = [
   CoreErrors.SERVICE_UNAVAILABLE,
   CoreErrors.VERSION_CONFLICT,
 ];
-
-/** Отказы, чьи слова — о полисе: человек в школе знает только поток. */
-const SCHOOL_WORDS: ReadonlyMap<string, string> = new Map([
-  [PolisErrors.CLOSED.code, 'Поток уже закрыт'],
-  [
-    PolisErrors.ALREADY_MEMBER.code,
-    'Студентом не записать: этот человек ведёт поток',
-  ],
-]);
 
 /**
  * Сколько ждать учёбу, на которой polis ломается каждый раз. Действие уже
@@ -152,14 +144,24 @@ export class ActPolis<R extends AnyErrorDef> {
     return CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' });
   }
 
-  /** Отказ, которого школа не ждала, — её ошибка: человеку она не объяснит. */
-  shown(refused: RefusedStep, meta: Record<string, unknown>) {
-    const { error } = refused;
-    // Код — из объявленных отказов или базовых: ровно этот тип
-    if (this.shownCodes.has(error.code)) {
-      return ActPolis.worded(error) as ErrorOf<R> | CoreError;
+  /**
+   * Отказ нажавшему — словами школы; что сказал polis, остаётся в журнале.
+   * Отказ, которого школа не ждала, — её ошибка: человеку она не объяснит.
+   * `action` — что начинали: от него зависят слова.
+   */
+  shown(refused: RefusedStep, meta: Record<string, unknown>, action?: string) {
+    const { step, error } = refused;
+    if (!this.shownCodes.has(error.code)) return this.failed(refused, meta);
+    const told = RefusalWords.of(error, action);
+    if (told !== error) {
+      this.port.deps.app.logger.warn(
+        this.port.op.ref.name,
+        `polis отказал действию: ${step} — ${error.code}`,
+        { ...meta, error },
+      );
     }
-    return this.failed(refused, meta);
+    // Код — из объявленных отказов или базовых: ровно этот тип
+    return told as ErrorOf<R> | CoreError;
   }
 
   /**
@@ -184,14 +186,10 @@ export class ActPolis<R extends AnyErrorDef> {
   }
 
   /** Причина отказа словами — тому, кто нажал давно и ответа не видел. */
-  reason(error: DomainError): string {
+  reason(error: DomainError, action?: string): string {
     return this.shownCodes.has(error.code)
-      ? ActPolis.worded(error).label
+      ? RefusalWords.of(error, action).label
       : 'Сбой на нашей стороне';
-  }
-
-  private static worded(error: DomainError): DomainError {
-    return { ...error, label: SCHOOL_WORDS.get(error.code) ?? error.label };
   }
 
   /** Шаг не прошёл по вине школы: в журнал — всё, человеку — «сбой». */

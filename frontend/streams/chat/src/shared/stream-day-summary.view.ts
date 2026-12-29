@@ -71,12 +71,9 @@ class StreamDaySummaryLines {
     if (lastStep === undefined) return `${who} — шагов ещё не было`;
     const { day, isYesterday } = lastStep;
     const when = `последний шаг ${isYesterday ? 'вчера' : LocalZone.longDay(day)}`;
-    if (place === undefined) return `${who} — ${when}`;
-    const where =
-      place.status === 'programDone'
-        ? 'программа пройдена'
-        : `проект ${StreamDaySummaryLines.numbers(place)}`;
-    return `${who} — ${where}, ${when}`;
+    // Прошедших программу здесь не бывает: от них занятий не ждут
+    if (place?.status !== 'lesson') return `${who} — ${when}`;
+    return `${who} — проект ${StreamDaySummaryLines.numbers(place)}, ${when}`;
   }
 
   private static name({ name }: Pick<Absent, 'name'>): string {

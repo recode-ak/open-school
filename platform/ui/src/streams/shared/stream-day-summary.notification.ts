@@ -100,7 +100,7 @@ const WITHOUT_IDS = ['studentId', 'userId'] as const;
  * Вечером ментор видит по своему потоку каждого: занимавшиеся — сколько
  * сделали и где они в программе, остальные — где остановились и когда был
  * последний шаг. Поток — одно сообщение; не занимался никто — оно тоже
- * приходит.
+ * приходит. На паузе и прошедшие программу в «Не занимались» не попадают.
  */
 export const StreamDaySummaryNotificationDef = NotificationDef.define({
   name: 'streamDaySummary',
@@ -113,8 +113,12 @@ export const StreamDaySummaryNotificationDef = NotificationDef.define({
   data: v.object({
     streamTitle: StreamTitle,
     day: SchoolDayField('День сводки'),
-    total: F.int('Студентов учится в потоке'),
-    studiedYesterday: F.int('Сколько из них занимались вчера'),
+    total: F.int(
+      'Занимавшиеся сегодня и те, от кого занятий ждали: без студентов на паузе и прошедших программу',
+    ),
+    studiedYesterday: F.int(
+      'Сколько из тех же студентов (total) занимались вчера',
+    ),
     studied: v.pipe(
       v.array(
         v.object({
@@ -192,11 +196,7 @@ export const StreamDaySummaryNotificationDef = NotificationDef.define({
             lastStep: YESTERDAY,
           },
           OLEG,
-          {
-            name: 'Камила',
-            place: { status: 'programDone' as const },
-            lastStep: EARLIER,
-          },
+          { name: 'Камила', place: at(4, 3, 6, 'Формы'), lastStep: EARLIER },
           {
             name: 'Арман',
             place: at(1, 2, 5, 'Условия'),

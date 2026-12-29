@@ -176,6 +176,28 @@ describe('действие студента и polis', () => {
     },
   );
 
+  it('отказ в праве: причина polis — в журнале, человеку и агенту — слова школы', async () => {
+    const error = CoreErrors.ACCESS_DENIED.make({
+      rule: 'canLeave',
+      denyMessage: 'Это может только организатор этого полиса.',
+    });
+    env.polis.refuse('leaveParticipation', error);
+
+    const told = expectErr(await drop(), 'ACCESS_DENIED');
+
+    expect(JSON.stringify(told)).not.toMatch(/полис/i);
+    expect(told.payload).toMatchObject({
+      denyMessage: 'Недостаточно прав для этого действия в потоке',
+    });
+    expect(env.ctx.logs).toContainEqual(
+      expect.objectContaining({
+        level: 'warn',
+        message: 'polis отказал действию: leaveParticipation — ACCESS_DENIED',
+        meta: expect.objectContaining({ error }),
+      }),
+    );
+  });
+
   it('отказ, которого школа не ждёт, — сбой: в журнал, «начато» снято', async () => {
     const error = { code: 'POLIS_OWNER_APP_OTHER', kind: 'conflict' };
     env.polis.refuse('leaveParticipation', error as DomainError);

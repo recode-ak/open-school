@@ -436,12 +436,79 @@ describe('StudyDayDqs — кто не занимался', () => {
     ).toEqual([]);
   });
 
-  it('программа пройдена, итога ещё нет — в списке с этим местом', () => {
-    const steps = [1, 2, 3, 4, 5, 6].map((n) => did(n, NOON - 2 * DAY));
+  it('после 22:00 — ещё не сегодня: место на вечер сводки', () => {
+    expect(
+      absentOf(student({ steps: [did(1, NOON - DAY), did(2, TEN)] })),
+    ).toMatchObject([{ place: { project: 1, lesson: 1 } }]);
+  });
+});
 
-    expect(absentOf(student({ steps }))).toMatchObject([
-      { place: { status: 'programDone' } },
-    ]);
+describe('StudyDayDqs — кому сегодня заниматься не нужно', () => {
+  const PAUSE = { takenAt: NOON - DAY, until: TEN + 5 * DAY, extensions: 0 };
+  const ALL = [1, 2, 3, 4, 5, 6];
+  const head = (...students: StudentAr[]) => {
+    const { total, studied, absent, studiedYesterday } = summaryOf(students);
+    return {
+      total,
+      studiedYesterday,
+      studied: studied.map((it) => it.userId),
+      absent: absent.map((it) => it.userId),
+    };
+  };
+
+  it('на паузе и не занимался — ни в списке, ни в числе; вчера кончилась — в обоих', () => {
+    const ended = { ...PAUSE, until: START };
+
+    expect(
+      head(
+        student({ pauses: [PAUSE], steps: [did(1, TEN - DAY - HOUR)] }),
+        student({ pauses: [ended] }, { n: 2 }),
+      ),
+    ).toEqual({
+      total: 1,
+      studiedYesterday: 0,
+      studied: [],
+      absent: [user(2)],
+    });
+  });
+
+  it('на паузе, но занимался — среди занимавшихся и в числе', () => {
+    const work = { pauses: [PAUSE], steps: [did(1, NOON)] };
+
+    expect(head(student(work))).toMatchObject({ total: 1, studied: [user(1)] });
+  });
+
+  it('программа пройдена, ждёт итога — ни в списке, ни в числе', () => {
+    const steps = ALL.map((n) => did(n, NOON - DAY));
+
+    expect(head(student({ steps }), student({}, { n: 2 }))).toEqual({
+      total: 1,
+      studiedYesterday: 0,
+      studied: [],
+      absent: [user(2)],
+    });
+  });
+
+  it('программа пройдена сегодня — среди занимавшихся с этим местом', () => {
+    const steps = ALL.map((n) => did(n, NOON));
+    const { total, studied } = summaryOf([student({ steps })]);
+
+    expect(total).toBe(1);
+    expect(studied).toMatchObject([{ place: { status: 'programDone' } }]);
+  });
+
+  it('вчера — из тех же людей, что и сегодняшнее число', () => {
+    const yesterday = { steps: [did(1, NOON - DAY)] };
+    const advanced = { ...yesterday, completedAt: NOON - DAY };
+
+    expect(
+      head(
+        student(yesterday, { n: 1 }),
+        student({ ...yesterday, pauses: [PAUSE] }, { n: 2 }),
+        student(advanced, { n: 3, status: 'advanced' }),
+        student({ steps: [did(1, NOON - DAY), did(2, NOON)] }, { n: 4 }),
+      ),
+    ).toMatchObject({ total: 2, studiedYesterday: 2 });
   });
 });
 

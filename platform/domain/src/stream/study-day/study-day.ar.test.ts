@@ -119,6 +119,15 @@ describe('StudyDayAr.sendSummary', () => {
     ]);
   });
 
+  it('заниматься некому: все на паузе или прошли программу — ментору не пишем', () => {
+    const ar = fresh();
+    const nobody = { ...stream({ total: 0 }), students: [] };
+
+    expect(expectOk(ar.sendSummary(nobody, T1))).toBe('sent');
+
+    expect(ar.pullEvents()).toEqual([]);
+  });
+
   it('сводка уже ушла — unchanged: ни события, ни записи', () => {
     const ar = StudyDayAr.restore({
       ...fresh().snapshot(),
