@@ -74,10 +74,14 @@ class ProdRepo extends TempGitRepo {
 
   /** Файлы потоков в `data`: git их не видит, как и на проде */
   layStreams(...names: string[]): void {
+    for (const name of names) this.layStream(name, '[]');
+  }
+
+  layStream(name: string, text: string): void {
     writeFileSync(join(this.work, '.git/info/exclude'), 'data/\n');
     const streams = join(this.work, 'data/streams');
     mkdirSync(streams, { recursive: true });
-    for (const name of names) writeFileSync(join(streams, name), '[]');
+    writeFileSync(join(streams, name), text);
   }
 
   /** Тег, чей код читает потоки из этих файлов */
@@ -85,6 +89,15 @@ class ProdRepo extends TempGitRepo {
     const src = 'runners/assembly/src';
     mkdirSync(join(this.work, src), { recursive: true });
     this.commit(`${src}/data-layout.ts`, `${tag} ${files}`);
+    this.release(tag);
+  }
+
+  /** Тег, чей код ведёт учёбу в polis */
+  releaseStudying(tag: string): void {
+    const src = 'platform/domain/src/stream';
+    mkdirSync(join(this.work, src), { recursive: true });
+    const text = `// ${tag}\nexport const STUDY_LESSON = 'study.lesson';\n`;
+    this.commit(`${src}/study-tasks.const.ts`, text);
     this.release(tag);
   }
 
@@ -488,6 +501,64 @@ describe('scripts/deploy.sh', () => {
       const { code, out } = repo.deploy('0.4.0');
       expect(code).toBe(0);
       expect(out).toContain('docs/guides/ops/data.md, «Назад»');
+    });
+  });
+
+  describe('учёба перенесена: в записях ссылки на цели polis', () => {
+    const RECORDS = 'student-records.json';
+    const linked = (field: string) =>
+      JSON.stringify({ a: { uuid: 'a', [field]: [{ goalId: 'g' }] } }, null, 2);
+
+    // v0.3.0 и v0.4.0 учёбу в polis знают, v0.2.0 и старше — нет; стоит v0.4.0.
+    beforeEach(() => {
+      repo.git('checkout', '-q', 'main');
+      repo.releaseReading('v0.2.1', [RECORDS]);
+      repo.releaseStudying('v0.3.0');
+      repo.releaseStudying('v0.4.0');
+      repo.git('checkout', '-q', 'v0.4.0');
+    });
+
+    test.each(['goals', 'lesson'])(
+      'откат на версию, которая их сотрёт, лежит %s — отказ и документ, бот не тронут',
+      (field) => {
+        repo.layStream(RECORDS, linked(field));
+        for (const args of [[], ['--dry-run']]) {
+          const call = ['0.2.1', '--rollback', ...args];
+          expectRefusal(call, 'ссылки на учёбу');
+          expectRefusal(call, 'docs/guides/testing/release-check.md');
+        }
+      },
+    );
+
+    test('версия и без половин — говорит об учёбе, а не зовёт переключать потоки', () => {
+      repo.layStream(RECORDS, linked('goals'));
+      expectRefusal(['0.2.0', '--rollback'], 'ссылки на учёбу');
+      expect(repo.deploy('0.2.0', '--rollback').out).not.toContain(
+        'streams-switch.ts',
+      );
+    });
+
+    test('ссылок ещё нет — откат прежний', () => {
+      const text = JSON.stringify({
+        a: { text: '"goals": нет, "lesson": нет' },
+      });
+      repo.layStream(RECORDS, text);
+      expect(repo.deploy('0.2.1', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.2.1');
+    });
+
+    test('между версиями, которые их знают, откат прежний', () => {
+      repo.layStream(RECORDS, linked('goals'));
+      expect(repo.deploy('0.3.0', '--rollback').code).toBe(0);
+      expect(repo.deployed()).toBe('v0.3.0');
+    });
+
+    test('совет в конце выкатки: назад нельзя — документ', () => {
+      expect(repo.deploy('0.4.0').out).not.toContain('release-check.md');
+      repo.layStream(RECORDS, linked('goals'));
+      const { code, out } = repo.deploy('0.4.0');
+      expect(code).toBe(0);
+      expect(out).toContain('docs/guides/testing/release-check.md');
     });
   });
 
