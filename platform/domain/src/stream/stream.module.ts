@@ -88,6 +88,7 @@ import { DismissAlumniUcDef } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUcDef } from './student/uc/drop-student.uc';
 import { EndSessionUcDef } from './student/uc/end-session.uc';
 import { EnrollStudentUcDef } from './student/uc/enroll-student.uc';
+import { EraseStudentReportUcDef } from './student/uc/erase-student-report.uc';
 import { GetStudentUcDef } from './student/uc/get-student.uc';
 import { GetStudentHistoryUcDef } from './student/uc/get-student-history.uc';
 import { GetStudentIdleUcDef } from './student/uc/get-student-idle.uc';
@@ -102,6 +103,7 @@ import { ListCaseWaitersUcDef } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUcDef } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUcDef } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUcDef } from './student/uc/list-own-students.uc';
+import { ListStudentReportsUcDef } from './student/uc/list-student-reports.uc';
 import { ListStudyEndingsUcDef } from './student/uc/list-study-endings.uc';
 import { ListTopicChoiceExclusionsUcDef } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUcDef } from './student/uc/reinstate-student.uc';
@@ -110,6 +112,8 @@ import { ReturnSessionUcDef } from './student/uc/return-session.uc';
 import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 import { StartSessionUcDef } from './student/uc/start-session.uc';
 import { TakePauseUcDef } from './student/uc/take-pause.uc';
+import { SyncStudentReportsJobDef } from './student-report/job/sync-student-reports.job';
+import { StudentReportArDef } from './student-report/student-report.ar';
 import { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
 import { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
 import { StudyDayArDef } from './study-day/study-day.ar';
@@ -141,6 +145,7 @@ export const StreamModuleDef = ModuleDef.define({
     GroupSetupArDef,
     StreamNumeratorArDef,
     StudyDayArDef,
+    StudentReportArDef,
   ],
   useCases: [
     AcceptGroupJoinUcDef,
@@ -225,6 +230,8 @@ export const StreamModuleDef = ModuleDef.define({
     GetNextStreamNumberUcDef,
     ListStreamRecordsUcDef,
     EraseStreamRecordUcDef,
+    ListStudentReportsUcDef,
+    EraseStudentReportUcDef,
   ],
   reactions: [
     CreateStreamTopicErDef,
@@ -243,6 +250,7 @@ export const StreamModuleDef = ModuleDef.define({
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
     SyncStreamReportsJobDef,
+    SyncStudentReportsJobDef,
     SyncStreamTasksJobDef,
     SyncStudentTasksJobDef,
     SyncStudyLessonsJobDef,

@@ -59,6 +59,7 @@ import {
   StudentLapsedNotificationDef,
   StudentLeftNotificationDef,
   StudentReinstatedNotificationDef,
+  StudentReportsScreenDef,
   StudyOutcomeChangedNotificationDef,
   StudyOutcomeNotificationDef,
   TopicGroupExcludedNotificationDef,
@@ -423,6 +424,13 @@ export const streamsCodes = (facts: StreamsFacts): CodeLoaders =>
         new (
           await import('./view-stream/stream-records.scode')
         ).StreamRecordsScreenCode(),
+    ),
+    CodeLoader.screen(
+      StudentReportsScreenDef,
+      async () =>
+        new (
+          await import('./view-stream/student-reports.scode')
+        ).StudentReportsScreenCode(),
     ),
     CodeLoader.screen(
       StreamIdleTermScreenDef,

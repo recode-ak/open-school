@@ -109,6 +109,7 @@ export * from './student/student-record';
 export * from './student/student-record.types';
 export * from './student/study-ending.types';
 export * from './student/study-pauses.types';
+export * from './student-day.dqs';
 export * from './student-finish.dcs';
 export * from './student-group.const';
 export type {
@@ -119,15 +120,22 @@ export type {
 export * from './student-idle-facts';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
+export { ProjectGoals } from './student-report/project-goals';
+export {
+  StudentReportAr,
+  StudentReportArDef,
+} from './student-report/student-report.ar';
+export type { StudentReportState } from './student-report/student-report.state';
+export type { ProjectDay } from './student-report/student-report.types';
+export { StudentReportText } from './student-report/student-report-text';
+export { StudentReports } from './student-report/student-reports';
 export * from './student-tasks';
 export * from './student-tasks.types';
+export { ReportDays } from './study-day/report-days';
 export { StreamDayReport } from './study-day/stream-day-report';
 export { StreamRecords } from './study-day/stream-records';
 export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
-export {
-  RECORDS_DAYS,
-  REPORT_RETRY_DAYS,
-} from './study-day/study-day.const';
+export { RECORDS_DAYS } from './study-day/study-day.const';
 export type { StudyDayState } from './study-day/study-day.state';
 export type {
   DayReportStatus,

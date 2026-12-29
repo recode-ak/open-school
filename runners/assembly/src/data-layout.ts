@@ -45,6 +45,7 @@ export const DATA_FILES = {
   'group-setup': 'streams/group-setups.json',
   'stream-numerator': 'streams/stream-numerators.json',
   'study-day': 'streams/study-days.json',
+  'student-report': 'streams/student-reports.json',
   // Сами задачи — в polis, прежний файл — `OLD_TASKS_FILE`.
   'task-mark': 'task/marks.json',
 } as const satisfies Readonly<Record<string, string>>;

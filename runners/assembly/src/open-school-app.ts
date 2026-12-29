@@ -46,6 +46,7 @@ import {
   StreamRecordJsonRepo,
   StreamTopicsSlot,
   StudentRecordJsonRepo,
+  StudentReportJsonRepo,
   StudyDayJsonRepo,
 } from '@o-scl/be-stream';
 import {
@@ -332,6 +333,9 @@ export class OpenSchoolApp {
         `${dbDir}/${DATA_FILES['group-review']}`,
       ),
       studyDays: new StudyDayJsonRepo(`${dbDir}/${DATA_FILES['study-day']}`),
+      studentReports: new StudentReportJsonRepo(
+        `${dbDir}/${DATA_FILES['student-report']}`,
+      ),
       groupSetups: new GroupSetupJsonRepo(
         `${dbDir}/${DATA_FILES['group-setup']}`,
       ),
@@ -619,6 +623,7 @@ export class OpenSchoolApp {
       readonly groupReviews: StreamDeps['groupReviews'];
       readonly streamNumerators: StreamDeps['streamNumerators'];
       readonly studyDays: StreamDeps['studyDays'];
+      readonly studentReports: StreamDeps['studentReports'];
       readonly attempts: StreamDeps['attempts'];
       readonly schoolId: string;
       readonly school: StreamDeps['school'];
@@ -681,6 +686,7 @@ export class OpenSchoolApp {
             groupReviews: repos.groupReviews,
             streamNumerators: repos.streamNumerators,
             studyDays: repos.studyDays,
+            studentReports: repos.studentReports,
             attempts: repos.attempts,
             schoolId: repos.schoolId,
             school: repos.school,

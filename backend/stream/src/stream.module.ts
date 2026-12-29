@@ -90,6 +90,7 @@ import { DismissAlumniUc } from './student/uc/dismiss-alumni.uc';
 import { DropStudentUc } from './student/uc/drop-student.uc';
 import { EndSessionUc } from './student/uc/end-session.uc';
 import { EnrollStudentUc } from './student/uc/enroll-student.uc';
+import { EraseStudentReportUc } from './student/uc/erase-student-report.uc';
 import { GetStudentUc } from './student/uc/get-student.uc';
 import { GetStudentHistoryUc } from './student/uc/get-student-history.uc';
 import { GetStudentIdleUc } from './student/uc/get-student-idle.uc';
@@ -104,6 +105,7 @@ import { ListCaseWaitersUc } from './student/uc/list-case-waiters.uc';
 import { ListEnrollmentRequestsUc } from './student/uc/list-enrollment-requests.uc';
 import { ListGroupExclusionsUc } from './student/uc/list-group-exclusions.uc';
 import { ListOwnStudentsUc } from './student/uc/list-own-students.uc';
+import { ListStudentReportsUc } from './student/uc/list-student-reports.uc';
 import { ListStudyEndingsUc } from './student/uc/list-study-endings.uc';
 import { ListTopicChoiceExclusionsUc } from './student/uc/list-topic-choice-exclusions.uc';
 import { ReinstateStudentUc } from './student/uc/reinstate-student.uc';
@@ -112,6 +114,8 @@ import { ReturnSessionUc } from './student/uc/return-session.uc';
 import { SetNextPreferenceUc } from './student/uc/set-next-preference.uc';
 import { StartSessionUc } from './student/uc/start-session.uc';
 import { TakePauseUc } from './student/uc/take-pause.uc';
+import { SyncStudentReportsJob } from './student-report/job/sync-student-reports.job';
+import type { StudentReportRepo } from './student-report/student-report.repo';
 import { SendDaySummariesJob } from './study-day/job/send-day-summaries.job';
 import { SyncStreamReportsJob } from './study-day/job/sync-stream-reports.job';
 import type { StudyDayRepo } from './study-day/study-day.repo';
@@ -159,6 +163,7 @@ export type StreamDeps = ModuleDeps & {
   readonly groupReviews: GroupReviewRepo;
   readonly streamNumerators: StreamNumeratorRepo;
   readonly studyDays: StudyDayRepo;
+  readonly studentReports: StudentReportRepo;
   readonly streamNumberBase: number;
   /** Где в polis живут потоки школы. */
   readonly polis: SchoolPolis;
@@ -259,6 +264,8 @@ export const streamMap = {
     getNextStreamNumber: GetNextStreamNumberUc,
     listStreamRecords: ListStreamRecordsUc,
     eraseStreamRecord: EraseStreamRecordUc,
+    listStudentReports: ListStudentReportsUc,
+    eraseStudentReport: EraseStudentReportUc,
   },
   reactions: {
     createStreamTopic: CreateStreamTopicEr,
@@ -275,6 +282,7 @@ export const streamMap = {
     requestGroupReview: RequestGroupReviewJob,
     sendDaySummaries: SendDaySummariesJob,
     syncStreamReports: SyncStreamReportsJob,
+    syncStudentReports: SyncStudentReportsJob,
     sessionSweep: SessionSweepJob,
     syncOrganizerTasks: SyncOrganizerTasksJob,
     syncStreamTasks: SyncStreamTasksJob,

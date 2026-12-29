@@ -72,8 +72,9 @@ export const QUESTIONS_PER_DAY = 20;
  * Права у операций свои — агент зовёт их от имени спросившего. Помеченное поле
  * ответа модель не видит. Открыты все чтения человека, кроме `listStreams` —
  * его ответ слишком велик, те же потоки отдают карточки — и чтений `polis`,
- * `projects` и `reports` (с `listStreamRecords` и `getCompletionHolds`,
- * читающими их): о потоках отвечает школа, а в polis есть и чужие компании.
+ * `projects` и `reports` (с `listStreamRecords`, `listStudentReports` и
+ * `getCompletionHolds`, читающими их): о потоках отвечает школа, а в polis есть и
+ * чужие компании.
  */
 export const OpenSchoolAgentManifest = AgentManifest.define({
   operations: [
