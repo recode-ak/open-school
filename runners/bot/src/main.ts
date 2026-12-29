@@ -54,12 +54,7 @@ const users = usersSource(
 // Негодный POLIS_URL и FEED_URL — отказ тоже до записи.
 const openPolis = polisSource(config.polisUrl);
 const feed = feedSource(config.feedUrl);
-await new DataDirGuard(
-  config.dbDir,
-  config.mode,
-  users,
-  openPolis,
-).ensureReady();
+await new DataDirGuard(config.dbDir, config.mode, users).ensureReady();
 
 // ══ Инициализация логгера ══
 const consoleLogger = new ConsoleLogger();

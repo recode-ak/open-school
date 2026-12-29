@@ -56,9 +56,8 @@ export class ScriptApp {
    * `data`), люди — по `USERS_URL` или из каталога,
    * полисы — `openPolis`, без него — в памяти: `POLIS_URL` не берётся (D-OS-27).
    * `schoolPolisId` нужен, когда потоки читает само приложение по адресу polis.
-   * Каталог не годен (`DataDirGuard`; при `schoolPolisId` — и если половин
-   * потоков ещё нет), пользователя `NUR_UUID` в нём нет,
-   * он не модератор или сервис людей молчит — исключение.
+   * Каталог не годен (`DataDirGuard`), пользователя `NUR_UUID` в нём нет, он не
+   * модератор или сервис людей молчит — исключение.
    */
   static async create(
     options: {
@@ -71,8 +70,7 @@ export class ScriptApp {
     const dbDir = options.dbDir ?? process.env.DB_DIR ?? 'data';
     const id = options.schoolPolisId;
     const users = usersSource(dbDir, process.env.USERS_URL);
-    const switched = id === undefined ? undefined : options.openPolis;
-    await new DataDirGuard(dbDir, 'development', users, switched).ensureReady();
+    await new DataDirGuard(dbDir, 'development', users).ensureReady();
     const app = new OpenSchoolApp(
       {
         mode: 'development',
