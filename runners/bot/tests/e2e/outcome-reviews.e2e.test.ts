@@ -30,7 +30,6 @@ import { streamTasksOf } from '../helpers/stream-tasks-of';
 import {
   completeStudent,
   dropStudent,
-  forgetAndreyWindow,
   makeStudentActive,
   startSession,
 } from '../helpers/student-fate';
@@ -236,7 +235,6 @@ describe('итог из задачи «Пора поставить итог» (�
 
   beforeEach(async () => {
     world = await OpenSchoolWorld.create('outcome-due-e2e');
-    await forgetAndreyWindow(world.core.app);
   });
 
   afterEach(async () => {
@@ -290,7 +288,6 @@ describe('отзывы задачами после итога (мир бота)'
 
   beforeEach(async () => {
     world = await OpenSchoolWorld.create('outcome-reviews-e2e');
-    await forgetAndreyWindow(world.core.app);
     await finishWithOutcome(world);
   });
 
@@ -606,7 +603,6 @@ describe('лежащие ссылки прежних уведомлений (м�
 
   beforeEach(async () => {
     world = await OpenSchoolWorld.create('outcome-reviews-old-links-e2e');
-    await forgetAndreyWindow(world.core.app);
   });
 
   afterEach(async () => {

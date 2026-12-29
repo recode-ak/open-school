@@ -1,6 +1,7 @@
 import {
   type AnyModuleDef,
   type AnyUseCaseDef,
+  type Caller,
   type DomainError,
   type InputOf,
   type OutputOf,
@@ -32,13 +33,15 @@ export class PolisLink {
     this.api = new ModuleApi(module, new HttpCommandTransport(spec), logger);
   }
 
+  /** `caller` — чьим именем; нет — сам скрипт. */
   call = async <D extends AnyUseCaseDef>(
     uc: D,
     input: InputOf<D>,
+    caller: Caller = this.caller,
   ): Promise<Result<OutputOf<D>, DomainError>> => {
     const res = await this.api.dispatch(
       UseCaseDef.commandOf(uc as AnyUseCaseDef, input as never) as never,
-      this.caller,
+      caller,
       Trace.fromRequest({
         requestId: crypto.randomUUID(),
         channel: { name: 'cli' },
