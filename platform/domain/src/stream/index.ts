@@ -41,6 +41,7 @@ export * from './group-review/group-review.types';
 export * from './group-setup/group-setup.ar';
 export type { GroupSetupState } from './group-setup/group-setup.state';
 export * from './group-setup/group-setup.types';
+export * from './leaving-words';
 export * from './outcome-due-task';
 export * from './own-student.dqs';
 export * from './passed-modules.dqs';

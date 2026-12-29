@@ -24,7 +24,7 @@
  * `write`, сервис polis во время `write` не перезапускают. Порядок —
  * `docs/guides/ops/data.md`.
  */
-import { polisSource } from '@o-scl/assembly';
+import { polisSource, U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import type { StudyPastPlan } from '@o-scl/be-stream';
 import { ScriptApp } from './_app';
 import { warnOnlyLogger } from './_course-client';
@@ -79,6 +79,11 @@ export class StudyPastRun {
       io.error(dbDir ? StudyPastCallLine.USAGE : 'DB_DIR обязателен');
       return 1;
     }
+    // Метка легла бы на чужой полис, а id целей посчитались бы от него
+    if (call.schoolPolisId !== ports.schoolPolisId) {
+      io.error(`Не тот --school: полис школы — ${ports.schoolPolisId}`);
+      return 1;
+    }
     try {
       const school = await ports.school(dbDir, call);
       const goals = ports.goals(call.polisUrl);
@@ -95,6 +100,7 @@ export class StudyPastRun {
     const now = () => Date.now();
     return {
       io: new TerminalIo(),
+      schoolPolisId: U7_SCHOOL_STATIC.polis.id,
       school: async (dbDir, { polisUrl, schoolPolisId }) => {
         const app = await ScriptApp.create({
           dbDir,
@@ -116,10 +122,7 @@ export class StudyPastRun {
     if (mode === 'mark') return this.mark();
     if (mode === 'plan') return this.plan();
     const file = await this.file.read(this.args);
-    const moved = await this.moved(file);
-    if (moved.length > 0) {
-      return this.refuse('Записи школы не те, по которым считали', moved);
-    }
+    if (!(await this.isSchoolSame(file))) return 1;
     if (mode === 'write') return this.write(file);
     return mode === 'check' ? this.check(file) : this.sync(file);
   }
@@ -189,7 +192,8 @@ export class StudyPastRun {
     return this.school.plan(today, new Map(taken));
   }
 
-  private async write({ calls }: StudyPastFile): Promise<number> {
+  private async write(file: StudyPastFile): Promise<number> {
+    const { calls } = file;
     const { io, wait, now } = this.ports;
     const { polisUrl, write } = this.args;
     const diff = await this.diff(calls);
@@ -208,7 +212,7 @@ export class StudyPastRun {
     const isAgreed = this.isAgreed(
       `Записать учёбу в ${polisUrl}? Снимок polis снят? Записанное не исправить.`,
     );
-    if (!isAgreed) return 1;
+    if (!isAgreed || !(await this.isSchoolSame(file))) return 1;
     const from = now();
     const writer = new StudyPastWriter(this.call, wait, (count) => {
       if (count % PROGRESS_EVERY === 0) io.log(`  ${count} из ${calls.length}`);
@@ -220,7 +224,8 @@ export class StudyPastRun {
     return isDone ? 0 : 1;
   }
 
-  private async check({ calls, links }: StudyPastFile): Promise<number> {
+  private async check(file: StudyPastFile): Promise<number> {
+    const { calls, links } = file;
     const { io } = this.ports;
     const diff = await this.diff(calls);
     const problems = [
@@ -234,7 +239,8 @@ export class StudyPastRun {
     const left = await this.unlinked(links);
     io.log(`Ссылок осталось записать: ${left.length} из ${links.length}`);
     if (!this.args.write || left.length === 0) return 0;
-    if (!this.isAgreed('Записать ссылки в школу? Бот остановлен?')) return 1;
+    const isAgreed = this.isAgreed('Записать ссылки в школу? Бот остановлен?');
+    if (!isAgreed || !(await this.isSchoolSame(file))) return 1;
     for (const item of left) {
       const outcome = await this.school.link(item);
       if (outcome === 'changed') {
@@ -266,6 +272,14 @@ export class StudyPastRun {
 
   private async diff(calls: StudyPastFile['calls']): Promise<StudyDiff> {
     return new StudyDiff(calls, await new PolisStudy(this.call).seen(calls));
+  }
+
+  /** Перед шагом и ещё раз после «да»: над вопросом думают, а бот мог писать. */
+  private async isSchoolSame(file: StudyPastFile): Promise<boolean> {
+    const moved = await this.moved(file);
+    if (moved.length === 0) return true;
+    this.refuse('Записи школы не те, по которым считали', moved);
+    return false;
   }
 
   /** Записи, которых при плане не было, которые пропали или ушли вперёд. */

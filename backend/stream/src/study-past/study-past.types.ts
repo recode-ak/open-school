@@ -10,6 +10,7 @@ import type {
   StreamPolisStep,
   StudentAr,
 } from '@o-scl/domain/stream';
+import type { AbandonCause } from '@o-scl/domain/stream/contract';
 import type { InputOf } from 'dmg-core';
 
 /** Вызов polis из файла переноса: повтор файла повторяет его дословно. */
@@ -71,11 +72,15 @@ export type StudyPastNumbers = {
   readonly running: StudyPastCount;
 };
 
+/** Сколько целей студентов остановил уход, по причинам. */
+export type StudyPastCauses = Readonly<Record<AbandonCause, number>>;
+
 export type StudyPastPlan = {
   /** По порядку записи: цель студента, её проекты; в конце — текущие уроки. */
   readonly calls: readonly StudyPastCall[];
   readonly links: readonly StudyPastLinks[];
   readonly numbers: StudyPastNumbers;
+  readonly causes: StudyPastCauses;
   /** Почему писать нельзя: записанное в polis не исправить. */
   readonly problems: readonly string[];
   /** Записи, где день конца сдвинут на последний день учёбы. */
@@ -124,6 +129,8 @@ export type PastStudentGoal = {
 export type PastStudyTree = {
   readonly goals: readonly PastStudentGoal[];
   readonly links?: StudyPastLinks;
+  /** Причины уходов, остановивших цели студента. */
+  readonly causes: readonly AbandonCause[];
   readonly problems: readonly string[];
   readonly isShifted: boolean;
 };

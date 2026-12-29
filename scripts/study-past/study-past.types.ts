@@ -56,6 +56,8 @@ export interface ReportingMarks {
 
 export type StudyPastPorts = {
   readonly io: ScriptIo;
+  /** Полис школы, как его знает сама школа: названный в вызове обязан совпасть. */
+  readonly schoolPolisId: string;
   readonly school: (dbDir: string, args: StudyPastArgs) => Promise<StudySchool>;
   readonly goals: (polisUrl: string) => CallGoals;
   readonly marks: (polisUrl: string) => ReportingMarks;

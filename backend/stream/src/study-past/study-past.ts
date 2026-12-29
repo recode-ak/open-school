@@ -1,4 +1,5 @@
 import type { StreamAr, StudentAr } from '@o-scl/domain/stream';
+import type { AbandonCause } from '@o-scl/domain/stream/contract';
 import { DerivedPolisIds } from '../polis/derived-polis-ids';
 import { FreeNames } from './free-names';
 import { PastStudy } from './past-study';
@@ -6,6 +7,7 @@ import type {
   PastProject,
   PastStudentGoal,
   StudyPastCall,
+  StudyPastCauses,
   StudyPastCount,
   StudyPastNumbers,
   StudyPastPlan,
@@ -51,6 +53,7 @@ export class StudyPast {
       calls,
       links: this.trees.flatMap(({ links }) => links ?? []),
       numbers: this.numbers(),
+      causes: this.causes(),
       problems: [
         ...lost.map(({ uuid }) => `${uuid}: потока записи нет`),
         ...this.trees.flatMap(({ problems }) => problems),
@@ -239,6 +242,17 @@ export class StudyPast {
 
   private idsOf(isWanted: (tree: PastTree) => boolean): readonly string[] {
     return this.trees.filter(isWanted).map(({ student }) => student.uuid);
+  }
+
+  private causes(): StudyPastCauses {
+    const all = this.trees.flatMap(({ causes }) => causes);
+    const count = (cause: AbandonCause) =>
+      all.filter((it) => it === cause).length;
+    return {
+      voluntary: count('voluntary'),
+      inactivity: count('inactivity'),
+      by_mentor: count('by_mentor'),
+    };
   }
 
   private numbers(): StudyPastNumbers {

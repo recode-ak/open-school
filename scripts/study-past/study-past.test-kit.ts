@@ -174,6 +174,7 @@ export const PLAN: StudyPastPlan = {
     },
   ],
   numbers: { finished: COUNT, running: { ...COUNT, open: 1 } },
+  causes: { voluntary: 1, inactivity: 54, by_mentor: 11 },
   problems: [],
   shifted: [],
   idle: [],

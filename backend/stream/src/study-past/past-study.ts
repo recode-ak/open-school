@@ -6,7 +6,9 @@ import {
   StudyGoalsDcs,
   type StudyPolisIds,
 } from '@o-scl/domain/stream';
+import type { AbandonCause } from '@o-scl/domain/stream/contract';
 import type { Timestamp } from 'dmg-core';
+import { PastLeaving } from './past-leaving';
 import { PastMoments } from './past-moments';
 import type {
   PastClosed,
@@ -49,6 +51,8 @@ type GoalDraft = Draft<Omit<PastStudentGoal, 'projects'>> & {
 export class PastStudy {
   private readonly moments: PastMoments;
   private readonly goals: GoalDraft[] = [];
+  private readonly causes: AbandonCause[] = [];
+  private readonly unknown = new Set<string>();
   private last: StreamPolisStep['study'];
 
   constructor(private readonly about: About) {
@@ -68,7 +72,9 @@ export class PastStudy {
         : []),
       ...this.moments.problems(),
     ];
-    if (problems.length > 0) return { goals: [], problems, isShifted: false };
+    if (problems.length > 0) {
+      return { goals: [], problems, causes: [], isShifted: false };
+    }
     this.replay();
     const links: StudyPastLinks | undefined = this.last && {
       ...this.last,
@@ -76,7 +82,8 @@ export class PastStudy {
     };
     return {
       goals: this.goals,
-      problems,
+      problems: [...this.unknown],
+      causes: this.causes,
       isShifted: !student.isInProgress() && this.isShifted(),
       ...(links && { links }),
     };
@@ -145,12 +152,37 @@ export class PastStudy {
       }
       case 'stopProject': {
         const day = this.endOf(student);
-        const { projectId, reason } = step.input;
+        const { projectId } = step.input;
+        const leaving = this.leaving(student);
+        if (leaving !== undefined && projectId === goal?.goal.projectId) {
+          this.count(leaving);
+        }
+        const reason = leaving?.reason(step.input.reason) ?? step.input.reason;
         this.close(projectId, { outcome: 'stopped', day, reason });
         return;
       }
       default:
         throw new Error(`Учёба: неожиданный шаг ${step.name}`);
+    }
+  }
+
+  /** Уход, которым кончилась цель; кончилась иначе — нет. */
+  private leaving(student: StudentAr): PastLeaving | undefined {
+    if (student.isInProgress() || student.outcome() !== undefined) {
+      return undefined;
+    }
+    const { student: now } = this.about;
+    // Возврат причину стирает: записанная — только о последнем уходе
+    const isLast = student.stays().length === now.stays().length;
+    const written = now.view().abandonDetails?.cause;
+    return new PastLeaving(student, isLast ? written : undefined);
+  }
+
+  /** Один уход — одна цель студента. */
+  private count({ cause }: PastLeaving): void {
+    if (cause !== undefined) this.causes.push(cause);
+    else {
+      this.unknown.add(`${this.about.student.uuid}: причина ухода не записана`);
     }
   }
 

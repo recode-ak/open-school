@@ -204,6 +204,70 @@ describe('StudyPast — состав и дни', () => {
     expect(links[0]?.links.goals[0]?.closed).toBe(true);
   });
 
+  describe('причина ухода: в polis её не было, а школа помнит', () => {
+    const gone = { at: on('2026-06-20'), by: 'mentor' as const };
+    const reasonsOf = (
+      cause?: 'voluntary' | 'inactivity' | 'by_mentor',
+      extra: Partial<StudentState> = {},
+    ) =>
+      one('abandoned', IN_CART, {
+        stays: [{ ...STAY, gone }],
+        ...(cause && { abandonDetails: { who: 'mentor', cause } }),
+        ...extra,
+      });
+
+    it.each([
+      ['voluntary', 'Ушёл сам'],
+      ['inactivity', 'Долго без занятий'],
+      ['by_mentor', 'Участие в потоке закончено'],
+    ] as const)('%s — «%s» и общий счёт', (cause, words) => {
+      const { calls, problems, causes } = reasonsOf(cause);
+
+      expect(problems).toEqual([]);
+      expect([calls[0]?.input, calls[2]?.input]).toMatchObject([
+        { closed: { reason: `${words}, пройдено 2 урока из 3` } },
+        { closed: { reason: `${words}, пройдено 0 уроков из 1` } },
+      ]);
+      const none = { voluntary: 0, inactivity: 0, by_mentor: 0 };
+      expect(causes).toEqual({ ...none, [cause]: 1 });
+    });
+
+    it('дни без занятий записаны — говорим числом, как у живых', () => {
+      const { calls, causes } = reasonsOf('inactivity', {
+        stays: [{ ...STAY, gone: { ...gone, by: 'platform', idleDays: 15 } }],
+      });
+
+      expect(calls[0]?.input).toMatchObject({
+        closed: { reason: '15 дней без занятий, пройдено 2 урока из 3' },
+      });
+      expect(causes.inactivity).toBe(1);
+    });
+
+    it('не записана — помеха, а не общая фраза', () => {
+      expect(reasonsOf().problems).toEqual([
+        `${RECORD}: причина ухода не записана`,
+      ]);
+    });
+
+    it('вернулся: причину прежнего ухода возврат стёр — помеха', () => {
+      const from = on('2026-06-25');
+      const { problems } = one('active', IN_CART, {
+        stays: [
+          { ...STAY, gone },
+          { from, came: 'accepted', periodId: testUuid('второй') },
+        ],
+      });
+      expect(problems).toEqual([`${RECORD}: причина ухода не записана`]);
+    });
+
+    it('исход и обновлённая программа — не уход: в счёт не идут', () => {
+      const { causes } = one('not_advanced', IN_CART, {
+        completedAt: on('2026-06-30'),
+      });
+      expect(Object.values(causes)).toEqual([0, 0, 0]);
+    });
+  });
+
   it('прошёл всё и получил исход: цель студента выполнена днём исхода', () => {
     const { calls, problems } = planOf({
       streams: [streamOf({ status: 'completed' })],
@@ -270,7 +334,7 @@ describe('StudyPast — состав и дни', () => {
   });
 
   it('ушёл раньше, чем учился в последний раз: конец — последний день учёбы', () => {
-    const gone = { at: on('2026-06-03'), by: 'unknown' as const };
+    const gone = { at: on('2026-06-03'), by: 'self' as const };
     const { calls, shifted } = one('abandoned', IN_CART, {
       stays: [{ ...STAY, gone }],
     });

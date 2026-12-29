@@ -21,6 +21,7 @@ export class StudyPastReport {
 
   static plan({
     numbers,
+    causes,
     calls,
     links,
     ...plan
@@ -39,6 +40,7 @@ export class StudyPastReport {
         const [past, now] = [finished[key], running[key]];
         return `  ${label}: ${past} / ${now} / ${past + now}`;
       }),
+      `Ушли: сами ${causes.voluntary}, долго без занятий ${causes.inactivity}, решение ментора ${causes.by_mentor}`,
       ...lists
         .filter(([, ids]) => ids.length > 0)
         .map(([label, ids]) => `${label}: ${ids.join(', ')}`),

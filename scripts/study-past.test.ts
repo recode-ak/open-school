@@ -18,6 +18,7 @@ import {
 } from './study-past/study-past.test-kit';
 import type {
   ReportingMarks,
+  StudyPastFile,
   StudySchool,
 } from './study-past/study-past.types';
 
@@ -77,6 +78,7 @@ let polis: PolisGoalsFake;
 let school: SchoolFake;
 let marks: MarksFake;
 beforeEach(() => {
+  whileAsked = () => {};
   marks = new MarksFake();
   marks.own.set(SCHOOL, 'auto');
   polis = new PolisGoalsFake();
@@ -84,10 +86,20 @@ beforeEach(() => {
 });
 
 const file = () => dir().file('study.json');
+/** Что случилось в школе, пока оператор думал над вопросом. */
+let whileAsked: () => void = () => {};
 const run = async (args: readonly string[], answers: string[] = []) => {
-  const { io, out, err, asked } = memoryIo(answers);
+  const { io: memory, out, err, asked } = memoryIo(answers);
+  const io = {
+    ...memory,
+    prompt: (question: string) => {
+      whileAsked();
+      return memory.prompt(question);
+    },
+  };
   const code = await StudyPastRun.run(args, dir().path, {
     io,
+    schoolPolisId: SCHOOL,
     school: async () => school,
     goals: () => polis.call,
     marks: () => marks,
@@ -109,6 +121,9 @@ describe('study-past — весь путь', () => {
     const plan = await step('plan');
     expect(plan.code).toBe(0);
     expect(plan.out).toContain('вызовов 7');
+    expect(plan.out).toContain(
+      'Ушли: сами 1, долго без занятий 54, решение ментора 11',
+    );
     expect(plan.out).not.toContain('Анна');
     expect(statSync(file()).mode & 0o777).toBe(0o600);
 
@@ -240,6 +255,76 @@ describe('study-past — остановки', () => {
     expect(polis.calls).toHaveLength(calls);
     expect(school.linked.size).toBe(0);
   });
+
+  it.each(['write', 'check'])(
+    '%s: школа изменилась, пока думали над «да», — стоп',
+    async (mode) => {
+      await step('plan');
+      if (mode === 'check') await write();
+      const calls = polis.calls.length;
+      whileAsked = () => school.versionOf.set(BORIS_RECORD, 3);
+
+      const res = await step(mode, ['--write'], ['да']);
+      expect(res.code).toBe(1);
+      expect(res.asked).toHaveLength(1);
+      expect(res.err).toContain(BORIS_RECORD);
+      expect(polis.calls).toHaveLength(calls);
+      expect(school.linked.size).toBe(0);
+    },
+  );
+
+  describe('файл вызовов поправили после plan', () => {
+    const edited = async (change: (file: StudyPastFile) => object) => {
+      await step('plan');
+      await write();
+      const path = file();
+      const content = await Bun.file(path).json();
+      await Bun.write(path, JSON.stringify({ ...content, ...change(content) }));
+    };
+    const ANNA_ID = { studentId: ANNA_RECORD };
+    const BORIS_ID = { studentId: BORIS_RECORD };
+
+    it.each<[string, (file: StudyPastFile) => object]>([
+      ['ссылок меньше', ({ links }) => ({ links: links.slice(0, 1) })],
+      [
+        'studentId переставлены: ссылки легли бы чужим',
+        ({ links: [anna, boris] }) => ({
+          links: [
+            { ...anna, ...BORIS_ID },
+            { ...boris, ...ANNA_ID },
+          ],
+        }),
+      ],
+      ['вызовов меньше', ({ calls }) => ({ calls: calls.slice(1) })],
+      ['суммы нет', () => ({ sum: undefined })],
+    ])('%s — стоп на каждом шаге', async (_, change) => {
+      await edited(change);
+      const before = polis.calls.length;
+      for (const mode of ['write', 'check', 'sync']) {
+        const res = await step(mode, ['--write'], ['да']);
+        expect(res).toMatchObject({ code: 1, asked: [] });
+        expect(res.err).toContain('контрольная сумма');
+      }
+      expect(polis.calls).toHaveLength(before);
+      expect(school.linked.size).toBe(0);
+      expect(school.syncs).toBe(0);
+    });
+  });
+
+  it.each(['mark', 'plan', 'write', 'check', 'sync'])(
+    '%s: чужой полис вместо полиса школы — стоп',
+    async (mode) => {
+      const other = testUuid('чужой полис');
+      const args = [mode, '--polis', URL, '--school', other, '--file', file()];
+      const res = await run(mode === 'plan' ? args : [...args, '--write'], [
+        'да',
+      ]);
+      expect(res).toMatchObject({ code: 1, asked: [] });
+      expect(res.err).toContain(`полис школы — ${SCHOOL}`);
+      expect(marks.sets).toBe(0);
+      expect(await Bun.file(file()).exists()).toBe(false);
+    },
+  );
 
   it('новая запись, которой в файле нет, — стоп', async () => {
     await step('plan');
