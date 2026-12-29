@@ -1,15 +1,10 @@
 import type { Timestamp } from 'dmg-core';
+import { LeavingWords } from './leaving-words';
 import type { StreamPolisStep } from './stream-polis.types';
 import type { StudentStay } from './student/student.state';
 
 /** Период участия в школе и его id в polis. */
 export type Stay = StudentStay & { readonly periodId: string };
-
-const DAYS = new Intl.PluralRules('ru');
-const DAY_WORDS: Partial<Record<Intl.LDMLPluralRule, string>> = {
-  one: 'день',
-  few: 'дня',
-};
 
 /** Шаги участия и исхода одного человека: какой операцией и какими словами. */
 export class StreamPolisMoves {
@@ -52,24 +47,18 @@ export class StreamPolisMoves {
   ): StreamPolisStep {
     const { polisId } = this;
     const happened = { day: this.day(at) };
+    const basis = new LeavingWords({ by, idleDays }).text();
     if (by === 'self') {
       return {
         name: 'leaveParticipation',
         by: this.userId,
-        input: { polisId, periodId, basis: 'Ушёл сам', happened },
+        input: { polisId, periodId, basis, happened },
       };
     }
-    const basis = this.idle(idleDays);
     return {
       name: 'endParticipation',
       input: { polisId, personId: this.userId, periodId, basis, happened },
     };
-  }
-
-  private idle(days: number | undefined): string {
-    if (days === undefined) return 'Участие в потоке закончено';
-    const word = DAY_WORDS[DAYS.select(days)] ?? 'дней';
-    return `${days} ${word} без занятий`;
   }
 
   /** Исход модуля словами школы. */

@@ -15,6 +15,7 @@ const ACTS: Readonly<Record<BegunAction, string>> = {
   approve: 'приём по заявке в поток',
   reinstate: 'возврат в поток',
   drop: 'выход студента из потока',
+  completeStep: 'завершение шага в потоке',
   abandon: 'запись «перестал учиться» в потоке',
   advance: 'исход студента в потоке',
   notAdvance: 'исход студента в потоке',

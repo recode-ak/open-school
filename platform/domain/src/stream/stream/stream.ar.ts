@@ -282,6 +282,11 @@ export class StreamAr extends Aggregate<typeof StreamArDef, StreamView> {
     return undefined;
   }
 
+  /** Копия потока: посмотреть, что станет после перемены, не меняя его. */
+  copy(): StreamAr {
+    return StreamAr.restore(structuredClone(this.state));
+  }
+
   /** Допустим ли запуск в текущем статусе — по `StreamArDef.transitions.activate.from`. */
   canActivate(): boolean {
     return this.allows('activate');

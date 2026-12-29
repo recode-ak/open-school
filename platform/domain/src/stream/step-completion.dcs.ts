@@ -5,7 +5,7 @@ import type { StudentAr } from './student/student.ar';
 import { StudentErrors } from './student/student.errors';
 import type { CompletionResult } from './student/student.types';
 
-type StepCompletionError =
+export type StepCompletionError =
   | ErrorOf<typeof StudentErrors.STEP_NOT_IN_STREAM>
   | ErrorOf<typeof StudentErrors.STUDY_CLOSED>
   | ErrorOf<typeof StudentErrors.SESSION_REQUIRED>

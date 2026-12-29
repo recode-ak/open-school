@@ -82,6 +82,7 @@ export { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 export { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 export { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 export { EditStreamUcDef } from './stream/uc/edit-stream.uc';
+export { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
 export { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 export { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 export {
@@ -111,6 +112,7 @@ export { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-ex
 export { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 export { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 export { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
+export { ListStreamRecordsUcDef } from './stream/uc/list-stream-records.uc';
 export { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 export { ListStreamsUcDef } from './stream/uc/list-streams.uc';
 export { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-recipients.uc';
@@ -151,6 +153,7 @@ export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 export { SessionSweepJobDef } from './student/job/session-sweep.job';
 /** Кто: тесты сборки (`runners/assembly`) и Job-реализация. Зачем: прогнать сверку задач по записям студентов (ARC-04: снаружи только через контракт). */
 export { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
+export { SyncStudyLessonsJobDef } from './student/job/sync-study-lessons.job';
 export type { StudentView } from './student/student.ar';
 export { StudentErrors } from './student/student.errors';
 export { StudentEvents } from './student/student.events';
@@ -238,12 +241,19 @@ export type {
 } from './student-group.types';
 /** Кто: уведомления «Итог дня» (UI) и сборка. Зачем: событие сводки и имя задания. */
 export { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+export { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
+export {
+  type ReportEntry,
+  type ReportLine,
+  ReportLineVo,
+} from './study-day/stream-records.types';
 export { StudyDayEvents } from './study-day/study-day.events';
 export type {
   StudentDay,
   StudyWork,
   YesterdayWork,
 } from './study-day/study-day.types';
+export { STUDY_LESSON } from './study-tasks.const';
 /**
  * Кто: экраны «Напомнить позже», «Срок без занятий» и срока паузы (UI). Зачем:
  * проверить срок до вызова `keepStudent`, `editStream` и `takePause` той же

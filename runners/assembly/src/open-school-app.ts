@@ -102,7 +102,12 @@ import {
   type ModuleFactory,
   type Trace,
 } from 'dmg-core/app';
-import { type OpenPolisSource, polis, projects } from 'open-polis/connect';
+import {
+  type OpenPolisSource,
+  polis,
+  projects,
+  reports,
+} from 'open-polis/connect';
 import { type UsersSource, users } from 'open-users/connect';
 import { AgentUsage } from './agent/agent-usage';
 import type { AgentAsker, AgentTokens } from './agent/agent-usage.types';
@@ -630,6 +635,7 @@ export class OpenSchoolApp {
             projects(repos.openPolis),
           ).factory()
         : projects(repos.openPolis),
+      reports(repos.openPolis),
       {
         def: MemberModuleDef,
         create: (deps) =>

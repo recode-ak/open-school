@@ -3,7 +3,9 @@ import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
+import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
+import { ReportsModuleDef } from '../reports/contract';
 import { EnrollmentAttemptArDef } from './enrollment-attempt/enrollment-attempt.ar';
 import { GetEnrollmentAttemptsUcDef } from './enrollment-attempt/uc/get-enrollment-attempts.uc';
 import { CancelOutsiderTasksErDef } from './group-participant/er/cancel-outsider-tasks.er';
@@ -47,6 +49,7 @@ import { ArchiveStreamUcDef } from './stream/uc/archive-stream.uc';
 import { CompleteStreamUcDef } from './stream/uc/complete-stream.uc';
 import { CreateStreamUcDef } from './stream/uc/create-stream.uc';
 import { EditStreamUcDef } from './stream/uc/edit-stream.uc';
+import { EraseStreamRecordUcDef } from './stream/uc/erase-stream-record.uc';
 import { GetCourseOutcomesUcDef } from './stream/uc/get-course-outcomes.uc';
 import { GetCourseUsageUcDef } from './stream/uc/get-course-usage.uc';
 import { GetStreamUcDef } from './stream/uc/get-stream.uc';
@@ -64,6 +67,7 @@ import { ListStreamGroupExclusionsUcDef } from './stream/uc/list-stream-group-ex
 import { ListStreamGroupRecipientsUcDef } from './stream/uc/list-stream-group-recipients.uc';
 import { ListStreamLearnersUcDef } from './stream/uc/list-stream-learners.uc';
 import { ListStreamMentorsUcDef } from './stream/uc/list-stream-mentors.uc';
+import { ListStreamRecordsUcDef } from './stream/uc/list-stream-records.uc';
 import { ListStreamTopicPlacesUcDef } from './stream/uc/list-stream-topic-places.uc';
 import { ListStreamsUcDef } from './stream/uc/list-streams.uc';
 import { ListTopicWarningRecipientsUcDef } from './stream/uc/list-topic-warning-recipients.uc';
@@ -84,6 +88,7 @@ import { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 import { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';
 import { SessionSweepJobDef } from './student/job/session-sweep.job';
 import { SyncStudentTasksJobDef } from './student/job/sync-student-tasks.job';
+import { SyncStudyLessonsJobDef } from './student/job/sync-study-lessons.job';
 import { StudentArDef } from './student/student.ar';
 import { AcceptGroupLeaveUcDef } from './student/uc/accept-group-leave.uc';
 import { ApproveEnrollmentRequestUcDef } from './student/uc/approve-enrollment-request.uc';
@@ -119,6 +124,7 @@ import { SetNextPreferenceUcDef } from './student/uc/set-next-preference.uc';
 import { StartSessionUcDef } from './student/uc/start-session.uc';
 import { TakePauseUcDef } from './student/uc/take-pause.uc';
 import { SendDaySummariesJobDef } from './study-day/job/send-day-summaries.job';
+import { SyncStreamReportsJobDef } from './study-day/job/sync-stream-reports.job';
 import { StudyDayArDef } from './study-day/study-day.ar';
 
 /**
@@ -136,6 +142,8 @@ export const StreamModuleDef = ModuleDef.define({
     TaskModuleDef,
     PolisModuleDef,
     ProjectsModuleDef,
+    ReportsModuleDef,
+    UserModuleDef,
   ],
   aggregates: [
     StreamArDef,
@@ -227,6 +235,8 @@ export const StreamModuleDef = ModuleDef.define({
     ListOutsiderExclusionsUcDef,
     ListSchoolOrganizersUcDef,
     GetNextStreamNumberUcDef,
+    ListStreamRecordsUcDef,
+    EraseStreamRecordUcDef,
   ],
   reactions: [
     CreateStreamTopicErDef,
@@ -258,7 +268,9 @@ export const StreamModuleDef = ModuleDef.define({
     SendDaySummariesJobDef,
     SessionSweepJobDef,
     SyncOrganizerTasksJobDef,
+    SyncStreamReportsJobDef,
     SyncStreamTasksJobDef,
     SyncStudentTasksJobDef,
+    SyncStudyLessonsJobDef,
   ],
 });

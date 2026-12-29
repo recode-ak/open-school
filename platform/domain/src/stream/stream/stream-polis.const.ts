@@ -11,6 +11,7 @@ import {
   CreateProjectUcDef,
   ProjectErrors,
 } from '@o-scl/domain/projects/contract';
+import { STUDY_POLIS_CALLS } from '../student/student-polis.const';
 
 /** Операции polis, которыми школа записывает действия с потоком. */
 export const STREAM_POLIS_CALLS = {
@@ -20,7 +21,12 @@ export const STREAM_POLIS_CALLS = {
     CreateProjectUcDef,
     OpenEnrollmentUcDef,
   ],
-  activate: [GetPolisUcDef, EnterPolisUcDef, CloseEnrollmentUcDef],
+  activate: [
+    GetPolisUcDef,
+    EnterPolisUcDef,
+    CloseEnrollmentUcDef,
+    ...STUDY_POLIS_CALLS,
+  ],
   complete: [GetPolisUcDef, EnterPolisUcDef, CompleteProjectUcDef],
 } as const;
 

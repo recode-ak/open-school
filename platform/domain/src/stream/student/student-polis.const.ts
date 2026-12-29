@@ -8,6 +8,29 @@ import {
   PolisErrors,
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
+import {
+  AddGoalUcDef,
+  CloseAppTaskUcDef,
+  CompleteProjectUcDef,
+  CreateProjectUcDef,
+  OpenAppTaskUcDef,
+  StopProjectUcDef,
+} from '@o-scl/domain/projects/contract';
+import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
+
+/**
+ * Операции, которыми в polis пишется учёба: цели студента и его проектов, урок.
+ * Имя для новой цели — из сервиса людей.
+ */
+export const STUDY_POLIS_CALLS = [
+  GetUsersByIdsUcDef,
+  CreateProjectUcDef,
+  AddGoalUcDef,
+  CompleteProjectUcDef,
+  StopProjectUcDef,
+  OpenAppTaskUcDef,
+  CloseAppTaskUcDef,
+] as const;
 
 /** Операции polis, которыми школа записывает действия студентов. */
 export const STUDENT_POLIS_CALLS = [
@@ -18,6 +41,7 @@ export const STUDENT_POLIS_CALLS = [
   LeaveParticipationUcDef,
   EndParticipationUcDef,
   SetOutcomeUcDef,
+  ...STUDY_POLIS_CALLS,
 ] as const;
 
 /**

@@ -11,6 +11,7 @@ import {
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import {
+  AddGoalUcDef,
   CloseAppTaskUcDef,
   CompleteProjectUcDef,
   CreateProjectUcDef,
@@ -26,7 +27,13 @@ import {
   type Result,
   UserCaller,
 } from 'dmg-core';
-import type { CallPolis, StepsOutcome } from './stream-polis-steps.types';
+import { RetryLog } from './retry-log';
+import type {
+  CallPolis,
+  SkippedStudy,
+  StepsMode,
+  StepsOutcome,
+} from './stream-polis-steps.types';
 import { UnknownRefusal } from './unknown-refusal';
 
 /**
@@ -37,6 +44,7 @@ import { UnknownRefusal } from './unknown-refusal';
 const ALREADY: Record<StreamPolisStep['name'], string | undefined> = {
   foundPolis: PolisErrors.ID_TAKEN.code,
   createProject: ProjectErrors.ID_TAKEN.code,
+  addGoal: ProjectErrors.ID_TAKEN.code,
   openEnrollment: PolisErrors.ENROLLMENT_OPEN.code,
   closeEnrollment: PolisErrors.ENROLLMENT_CLOSED.code,
   completeProject: ProjectErrors.CLOSED.code,
@@ -59,6 +67,9 @@ const CLOSED_AS: Partial<
   stopProject: 'stopped',
 };
 
+/** Сколько имён пробовать цели учёбы: столько тёзок в одном потоке не бывает. */
+const NAMES_LIMIT = 50;
+
 /**
  * Выполняет шаги действия в polis по порядку и говорит, чем кончилось.
  * Что с этим делать, решает вызвавший: операция или разбор.
@@ -69,43 +80,94 @@ export class StreamPolisSteps {
   constructor(private readonly call: CallPolis) {}
 
   /**
-   * `app` — от чьего имени шаг без человека. `decisive` — шаг, с которым
-   * действие состоялось; по умолчанию — последний. Такого шага среди `steps`
-   * нет — действие уже состоялось.
+   * `app` — от чьего имени шаг без человека.
+   *
+   * После решающего отказ на шаге учёбы действие не держит: повтор получил бы
+   * его же, и запись осталась бы «начатой» навсегда. Так же — сбой polis, если
+   * он держится давно (`skipsFaults`). Недоступный polis ждут сколько угодно.
+   * Пропущенное пробует следующий переход студента, но цель, закрытую в polis
+   * руками, откажет и ему (D-DEBT-70).
    */
   async perform(
     steps: readonly StreamPolisStep[],
     app: Caller,
-    decisive = steps.at(-1)?.name,
+    { decisive = steps.at(-1)?.name, skipsFaults = false }: StepsMode = {},
   ): Promise<StepsOutcome> {
     let isDecided =
       decisive !== undefined && !steps.some(({ name }) => name === decisive);
-    for (const step of steps) {
-      const { name: at } = step;
-      const res = await this.step(step, app);
-      if (res.ok || StreamPolisSteps.isAlready(at, res.error)) {
+    const skipped: SkippedStudy[] = [];
+    for (const [i, step] of steps.entries()) {
+      if (skipped.some((it) => it.steps.includes(step))) continue;
+      const { name: at, study } = step;
+      const res = await this.send(step, app);
+      if (res.ok || StreamPolisSteps.isAlready(step, res.error)) {
         isDecided ||= at === decisive;
         continue;
       }
       const { error } = res;
-      const kind = StreamPolisSteps.isSilent(error) ? 'silent' : 'refused';
-      return { kind, step: at, isDecided, error };
+      const isFault = error.code === CoreErrors.SERVER_INTERNAL.code;
+      const isSilent =
+        StreamPolisSteps.isSilent(error) &&
+        !(study && isDecided && isFault && skipsFaults);
+      if (study && isDecided && !isSilent && RetryLog.isSettled(error)) {
+        const rest = steps
+          .slice(i)
+          .filter((it) => it.study?.studentId === study.studentId);
+        skipped.push({ steps: rest, error });
+        continue;
+      }
+      const kind = isSilent ? 'silent' : 'refused';
+      const passed = steps.slice(0, i);
+      return { kind, step: at, isDecided, passed, error };
     }
-    return { kind: 'done' };
+    return skipped.length > 0 ? { kind: 'done', skipped } : { kind: 'done' };
+  }
+
+  /**
+   * Имя цели учёбы занято — у тёзки или у прежней цели вернувшегося: пробуем
+   * «(2)», «(3)». Второй цели повтор не заведёт: занятый id polis видит раньше
+   * занятого имени.
+   */
+  private async send(
+    step: StreamPolisStep,
+    app: Caller,
+  ): Promise<Result<unknown, DomainError>> {
+    let res = await this.step(step, app);
+    if (step.name !== 'createProject' && step.name !== 'addGoal') return res;
+    if (step.study === undefined) return res;
+    for (let n = 2; n <= NAMES_LIMIT; n++) {
+      if (res.ok) return res;
+      const code = UnknownRefusal.codeOf(res.error);
+      if (code !== ProjectErrors.NAME_TAKEN.code) return res;
+      res = await this.step(StreamPolisSteps.numbered(step, n), app);
+    }
+    return res;
+  }
+
+  private static numbered(
+    step: Extract<StreamPolisStep, { name: 'createProject' | 'addGoal' }>,
+    n: number,
+  ): StreamPolisStep {
+    const name = `${step.input.name} (${n})`;
+    return step.name === 'addGoal'
+      ? { ...step, input: { ...step.input, name } }
+      : { ...step, input: { ...step.input, name } };
   }
 
   private static isAlready(
-    step: StreamPolisStep['name'],
+    { name, study }: StreamPolisStep,
     error: DomainError,
   ): boolean {
     const code = UnknownRefusal.codeOf(error);
-    if (code !== ALREADY[step]) return false;
+    if (code !== ALREADY[name]) return false;
     // Отказ «закрыт» один на выполненный и остановленный проект; полей
-    // незнакомого отказа не видно — чем закрыт, спросит разбор
+    // незнакомого отказа не видно — чем закрыт, спросит разбор. Цель учёбы
+    // закрыли иначе — закрывать всё равно нечего
     const { CLOSED } = ProjectErrors;
     return (
       code !== CLOSED.code ||
-      CLOSED.restore(error.payload)?.payload.state === CLOSED_AS[step]
+      study !== undefined ||
+      CLOSED.restore(error.payload)?.payload.state === CLOSED_AS[name]
     );
   }
 
@@ -144,6 +206,8 @@ export class StreamPolisSteps {
         return this.call(FoundPolisUcDef, step.input, caller);
       case 'createProject':
         return this.call(CreateProjectUcDef, step.input, caller);
+      case 'addGoal':
+        return this.call(AddGoalUcDef, step.input, caller);
       case 'openEnrollment':
         return this.call(OpenEnrollmentUcDef, step.input, caller);
       case 'closeEnrollment':

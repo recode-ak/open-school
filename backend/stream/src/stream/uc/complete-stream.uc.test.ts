@@ -2,15 +2,30 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import {
   CompleteProjectUcDef,
   ProjectErrors,
+  StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import { AppTasksFake } from '@o-scl/domain/projects/testing';
-import { STREAM_TASK_KINDS, StreamModuleDef } from '@o-scl/domain/stream';
+import {
+  STREAM_TASK_KINDS,
+  STUDY_LESSON,
+  StreamModuleDef,
+} from '@o-scl/domain/stream';
 import { CoreErrors, ok } from 'dmg-core';
 import { ModuleFacades } from 'dmg-core/app';
 import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
 import { DerivedPolisIds } from '../../polis/derived-polis-ids';
 import { CompleteStreamUc } from './complete-stream.uc';
-import { makeEnv, mentor, REQ, STREAM, state, T0 } from './stream-uc.fixture';
+import {
+  makeEnv,
+  mentor,
+  REQ,
+  STEP_1,
+  STREAM,
+  serveByStream,
+  state,
+  T0,
+  walking,
+} from './stream-uc.fixture';
 
 // Открытое дело держит проект потока в polis (`PROJECT_INSIDE_OPEN`): «Завершить
 // поток» и отзывы, чей срок вышел, школа закрывает до завершения. Держат только
@@ -29,21 +44,61 @@ const review = (key: string, expiresAt: number) => ({
   expiresAt,
 });
 
+const [LEFT, STUDENT_GOAL, PROJECT_GOAL] = [
+  testUuid(41),
+  testUuid(42),
+  testUuid(43),
+];
+const LESSON_ID = '22222222-2222-4222-8222-222222222222';
+const LESSON = {
+  kind: STUDY_LESSON,
+  key: `${LEFT}:${LESSON_ID}`,
+  personIds: [testUuid(44)],
+};
+
 let env: ReturnType<typeof makeEnv>;
 let tasks: AppTasksFake;
 /** Открытые дела в миг, когда школа завершает проект. */
 let atCompletion: string[] | undefined;
+/** Цели, которые школа остановила, по порядку. */
+let stopped: string[];
 
 beforeEach(() => {
   env = makeEnv();
   env.streams.seed(state('active'));
   tasks = new AppTasksFake();
   atCompletion = undefined;
+  stopped = [];
+  tasks.facade.answer(StopProjectUcDef, ({ projectId }) => {
+    stopped.push(projectId);
+    return ok({}) as never;
+  });
   tasks.facade.answer(CompleteProjectUcDef, () => {
     atCompletion = tasks.opened().map(({ key }) => key);
     return ok({}) as never;
   });
 });
+
+/** Человек вышел, а его цели и урок в polis школа не закрыла. */
+const left = () => {
+  env.students.seed({
+    ...walking(LEFT, STEP_1, []),
+    status: 'abandoned',
+    goals: [
+      {
+        goalId: STUDENT_GOAL,
+        projects: [
+          {
+            goalId: PROJECT_GOAL,
+            projectId: '11111111-1111-4111-8111-111111111111',
+          },
+        ],
+      },
+    ],
+    lesson: { lessonId: LESSON_ID, since: T0 },
+  });
+  serveByStream(env.students, LEFT);
+};
 
 const { polisId } = new DerivedPolisIds(makeEnv().deps.polis.id, STREAM);
 
@@ -69,7 +124,7 @@ describe('CompleteStreamUc — дела полиса потока', () => {
       [STREAM, 'done'],
       ['w', 'expired'],
     ]);
-    expect(env.deps.taskTurns.taken).toEqual(['tasks']);
+    expect(env.deps.taskTurns.taken).toEqual(['tasks', 'study.lesson']);
   });
 
   it('ждут только отзывы — отказ о них: polis не завершал, ни одно дело не тронуто', async () => {
@@ -84,6 +139,31 @@ describe('CompleteStreamUc — дела полиса потока', () => {
     expect(atCompletion).toBeUndefined();
     expect(tasks.written).toEqual([]);
     expect(env.streams.saved).toEqual([]);
+  });
+
+  it('урок ушедшего открыт, а отзыв ждут — отказ об отзыве, цели и урок целы', async () => {
+    left();
+    tasks.seed({ ...LESSON, polisId }, { ...review('w', T0 + 1), polisId });
+
+    expectErr(await complete(), 'STREAM_REVIEWS_OPEN');
+
+    expect(tasks.written).toEqual([]);
+    expect(stopped).toEqual([]);
+    expect(env.streams.saved).toEqual([]);
+  });
+
+  it('урок ушедшего не держит: дела потока закрыты, урок и цели — вместе с потоком', async () => {
+    left();
+    tasks.seed({ ...COMPLETABLE, polisId }, { ...LESSON, polisId });
+
+    expectOk(await complete());
+
+    expect(atCompletion).toEqual([]);
+    expect(outcomes()).toEqual([
+      [STREAM, 'done'],
+      [LESSON.key, 'cancelled'],
+    ]);
+    expect(stopped).toEqual([PROJECT_GOAL, STUDENT_GOAL]);
   });
 
   it('ждут не только отзывы — ни одно дело не тронуто, отвечает polis', async () => {

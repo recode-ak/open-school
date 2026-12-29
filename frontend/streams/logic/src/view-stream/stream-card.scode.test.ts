@@ -1572,3 +1572,13 @@ describe('карточка потока — двери без параметро
     expect(await screen.act({ action, revision: 1, trace })).toEqual(expected);
   });
 });
+
+describe('карточка потока — записи в polis', () => {
+  test('«📒 Записи в polis» — только тому, кто решает заявки, то есть ментору потока', async () => {
+    const mine = await open(managed({ canDecideRequests: true }).kit(), MENTOR);
+    const other = await open(managed().kit(), MENTOR);
+
+    expect(actionNames(mine)).toContain('records');
+    expect(actionNames(other)).not.toContain('records');
+  });
+});

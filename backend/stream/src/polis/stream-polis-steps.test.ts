@@ -94,6 +94,10 @@ const steps = {
     name: 'stopProject',
     input: { projectId, reason: 'Ушёл сам' },
   },
+  addGoal: {
+    name: 'addGoal',
+    input: { goalId: testUuid(7), projectId, name: 'Лендинг', result: 'Готов' },
+  },
 } satisfies Record<string, StreamPolisStep>;
 /** Человек, от чьего имени сделан шаг. */
 const by = (subjectId: string) => ({ kind: 'user' as const, subjectId });
@@ -120,7 +124,7 @@ const performTo = async (
   ).perform(
     names.map((name) => steps[name]),
     caller,
-    decisive,
+    { decisive },
   );
 };
 
@@ -159,6 +163,7 @@ describe('StreamPolisSteps', () => {
     ['setOutcome', PolisErrors.OUTCOME_SAME],
     ['foundPolis', PolisErrors.ID_TAKEN],
     ['createProject', ProjectErrors.ID_TAKEN],
+    ['addGoal', ProjectErrors.ID_TAKEN],
     ['openEnrollment', PolisErrors.ENROLLMENT_OPEN],
     ['closeEnrollment', PolisErrors.ENROLLMENT_CLOSED],
   ] as const)(
@@ -236,6 +241,7 @@ describe('StreamPolisSteps', () => {
       kind: 'refused',
       step: 'joinPolis',
       isDecided: false,
+      passed: [],
       error,
     });
   });
@@ -285,6 +291,7 @@ describe('StreamPolisSteps', () => {
       kind: 'silent',
       step: 'joinPolis',
       isDecided: false,
+      passed: [],
       error,
     });
   });
@@ -298,4 +305,126 @@ describe('StreamPolisSteps', () => {
       error,
     });
   });
+});
+
+describe('StreamPolisSteps: учёба', () => {
+  const [AIGERIM, BOLAT] = [testUuid(21), testUuid(22)];
+  const NAME_TAKEN = ProjectErrors.NAME_TAKEN.make({ name: 'Лендинг' });
+  const FOREIGN = refusal(ProjectErrors.MANAGER_NOT_MEMBER);
+  const study = (name: Name, studentId = AIGERIM): StreamPolisStep => ({
+    ...steps[name],
+    study: { studentId, links: { goals: [] } },
+  });
+  const run = (polis: PolisStub, ...list: StreamPolisStep[]) => {
+    const facades = new ModuleFacades([polis.facade, polis.projects]);
+    const caller = new SystemCaller(REF);
+    return new StreamPolisSteps((def, input) =>
+      facades.call(def, input, caller, TRACE),
+    ).perform(list, caller, { decisive: 'leaveParticipation' });
+  };
+  /** Имена, под которыми цель пробовали завести. */
+  const tried = (polis: PolisStub) =>
+    polis.projects.received.map(
+      ({ input }) => (input as { name: string }).name,
+    );
+
+  it.each(['createProject', 'addGoal'] as const)(
+    '%s: имя занято — следующий номер, пока не свободно',
+    async (name) => {
+      const polis = new PolisStub()
+        .refuseOnce(name, NAME_TAKEN)
+        .refuseOnce(name, NAME_TAKEN);
+      polis.study.create({
+        projectId: steps.addGoal.input.goalId,
+        polisId,
+        name: 'Айгерим — учёба',
+        result: 'Готово',
+      });
+
+      expect(await run(polis, study(name))).toEqual({ kind: 'done' });
+      const own = steps[name].input.name;
+      expect(tried(polis)).toEqual([own, `${own} (2)`, `${own} (3)`]);
+    },
+  );
+
+  it('все номера заняты — шаг пропущен, а не перебирается вечно', async () => {
+    const polis = new PolisStub().refuse('createProject', NAME_TAKEN);
+    const step = study('createProject');
+
+    expect(await run(polis, step)).toEqual({
+      kind: 'done',
+      skipped: [{ steps: [step], error: NAME_TAKEN }],
+    });
+    expect(tried(polis)).toHaveLength(50);
+  });
+
+  it('имя проекта потока не перебирают', async () => {
+    const polis = new PolisStub().refuse('createProject', NAME_TAKEN);
+
+    expect(await perform(polis, 'createProject')).toMatchObject({
+      kind: 'refused',
+    });
+    expect(tried(polis)).toHaveLength(1);
+  });
+
+  it('отказ после решающего: остальное этого студента пропущено, прочее идёт', async () => {
+    const polis = new PolisStub().refuseOnce('createProject', FOREIGN);
+    const [first, second] = [study('createProject'), study('addGoal')];
+
+    expect(
+      await run(
+        polis,
+        steps.leaveParticipation,
+        first,
+        second,
+        study('createProject', BOLAT),
+        study('addGoal', BOLAT),
+      ),
+    ).toEqual({
+      kind: 'done',
+      skipped: [{ steps: [first, second], error: FOREIGN }],
+    });
+    expect(polis.written()).toEqual([
+      'leaveParticipation',
+      'createProject',
+      'createProject',
+      'addGoal',
+    ]);
+  });
+
+  it('до решающего отказ учёбы — отказ действия', async () => {
+    const polis = new PolisStub().refuse('createProject', FOREIGN);
+
+    expect(
+      await run(polis, study('createProject'), steps.leaveParticipation),
+    ).toMatchObject({ kind: 'refused', isDecided: false });
+  });
+
+  it.each([
+    ['молчит', CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'polis' })],
+    [
+      'занят другой записью',
+      CoreErrors.VERSION_CONFLICT.make({ aggregate: 'project', uuid: polisId }),
+    ],
+  ])('polis %s — шаг не пропускают: его повторит разбор', async (_, error) => {
+    const polis = new PolisStub().refuse('addGoal', error);
+
+    expect(await run(polis, study('addGoal'))).toMatchObject({
+      step: 'addGoal',
+      isDecided: true,
+    });
+  });
+
+  it.each([
+    ['completeProject', 'stopped'],
+    ['stopProject', 'completed'],
+  ] as const)(
+    '%s: цель уже закрыта иначе (%s) — сделано: закрывать нечего',
+    async (name, state) => {
+      const error = ProjectErrors.CLOSED.make({ state });
+      const polis = new PolisStub().refuse(name, error);
+
+      expect(await run(polis, study(name))).toEqual({ kind: 'done' });
+    },
+  );
 });

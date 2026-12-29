@@ -32,6 +32,7 @@ import {
   StreamLeftScreenDef,
   StreamNextScreenDef,
   StreamProgramScreenDef,
+  StreamRecordsScreenDef,
   StudentCardScreenDef,
 } from '@o-scl/ui';
 import { type DomainError, type OutputOf, ok, type Result } from 'dmg-core';
@@ -180,6 +181,10 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       done: ({ params }) =>
         EnrollmentRequestsScreenDef.at({ streamId: params.streamId }),
     },
+    records: {
+      done: ({ params }) =>
+        StreamRecordsScreenDef.at({ streamId: params.streamId }),
+    },
     profile: {
       done: ({ data }) =>
         ProfileScreenDef.at({
@@ -239,6 +244,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
   override readonly availability: Partial<
     AvailabilityFns<Card, StreamsSubject>
   > = {
+    records: ({ data }) => Visible.when(data.ownsRecords === true),
     profile: ({ data }) => Visible.when(data.mentor !== undefined),
     reviews: ({ data }) =>
       data.hasReviews ? Availability.yes() : Availability.hidden(),
@@ -357,6 +363,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       canActivate: value.canActivate,
       canComplete: value.canComplete,
       canArchive: value.canArchive,
+      ...(value.canDecideRequests ? { ownsRecords: true as const } : {}),
       ...mine.value,
       ...(requestsCount === undefined ? {} : { requestsCount }),
       ...(value.completionBlockers === undefined

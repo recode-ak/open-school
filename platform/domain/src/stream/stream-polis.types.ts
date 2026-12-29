@@ -12,6 +12,7 @@ import type {
   SetOutcomeUcDef,
 } from '@o-scl/domain/polis/contract';
 import type {
+  AddGoalUcDef,
   CloseAppTaskUcDef,
   CompleteProjectUcDef,
   CreateProjectUcDef,
@@ -20,7 +21,7 @@ import type {
   StopProjectUcDef,
 } from '@o-scl/domain/projects/contract';
 import type { InputOf, OutputOf } from 'dmg-core';
-import type { StudentStay } from './student/student.state';
+import type { StudentStay, StudyLinks } from './student/student.state';
 
 /** Id потока в polis: считаются из id школы, поэтому повтор шага безопасен. */
 export type StreamPolisIds = {
@@ -47,16 +48,28 @@ export type StreamPolisNow = {
   readonly project?: Pick<OutputOf<typeof GetProjectUcDef>, 'state'>;
 };
 
-/** Шаг: операция polis, её вход и от чьего имени; `by` нет — приложение само. */
+/** Чья учёба и что из неё есть в polis, когда шаг сделан. */
+export type StudyMark = {
+  readonly studentId: string;
+  readonly links: StudyLinks;
+};
+
+/**
+ * Шаг: операция polis, её вход и от чьего имени; `by` нет — приложение само.
+ * `study` — только у шагов учёбы: polis отказал после решающего шага — такой
+ * пропускают, а не останавливают на нём действие.
+ */
 type Step<Name extends string, Input> = {
   readonly name: Name;
   readonly input: Input;
   readonly by?: string;
+  readonly study?: StudyMark;
 };
 
 export type StreamPolisStep =
   | Step<'foundPolis', InputOf<typeof FoundPolisUcDef>>
   | Step<'createProject', InputOf<typeof CreateProjectUcDef>>
+  | Step<'addGoal', InputOf<typeof AddGoalUcDef>>
   | Step<'enterPolis', InputOf<typeof EnterPolisUcDef>>
   | Step<'openEnrollment', InputOf<typeof OpenEnrollmentUcDef>>
   | Step<'joinPolis', InputOf<typeof JoinPolisUcDef>>

@@ -1,5 +1,6 @@
 import { F, type Timestamp } from 'dmg-core';
 import * as v from 'valibot';
+import type { DAY_REPORT_STATUSES } from './study-day.state';
 
 /**
  * Отрезок дня `[from, to)`: конец в отрезок не входит — шаг, сделанный ровно
@@ -96,6 +97,15 @@ export type CreateStudyDay = {
   readonly streamId: string;
   readonly day: string;
 };
+
+/** Что с записью дня в polis. */
+export type DayReportStatus = (typeof DAY_REPORT_STATUSES)[number];
+
+/** Что ответил polis на запись: лежит, не примет или стёрта. */
+export type ReportSettlement = 'sent' | 'skipped' | 'erased';
+
+/** `changed` — отметка записи изменена, `unchanged` — менять нечего. */
+export type ReportMarkOutcome = 'changed' | 'unchanged';
 
 /** `sent` — сводка ушла этим вызовом, `unchanged` — ушла раньше. */
 export type SendSummaryOutcome = 'sent' | 'unchanged';

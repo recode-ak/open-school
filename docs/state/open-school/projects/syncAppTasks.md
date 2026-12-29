@@ -10,7 +10,7 @@
 
 - → Публикует: [Приложение изменило задачу](events.md#task/appChanged) (внешний модуль), [Приложение закрыло задачу](events.md#task/appClosed) (внешний модуль), [Приложение открыло задачу](events.md#task/appOpened) (внешний модуль), [Задача досталась человеку](events.md#task/opened) (внешний модуль), [Задача закрыта](events.md#task/settled) (внешний модуль)
 - → Работает с агрегатом: [Задача](task.md) (внешний модуль)
-- ← Вызывает UC: [Сверить задачи по окнам отзывов](../peer-review/index.md#syncReviewTasks), [Сверить задачи «Завершить анкету»](../questionnaire/index.md#syncQuestionnaireTasks), [Сверить задачи организаторов](../stream/index.md#syncOrganizerTasks), [Сверить задачи вида](../task/syncTasks.md)
+- ← Вызывает UC: [Сверить задачи по окнам отзывов](../peer-review/index.md#syncReviewTasks), [Сверить задачи «Завершить анкету»](../questionnaire/index.md#syncQuestionnaireTasks), [Сверить задачи организаторов](../stream/index.md#syncOrganizerTasks), [Сверить уроки с polis](../stream/index.md#syncStudyLessons), [Сверить задачи вида](../task/syncTasks.md)
 
 ## Свойства
 
@@ -34,4 +34,4 @@
 |---|---|---|---|
 | `opened` | integer | да | Сколько задач открыто |
 | `closed` | integer | да | Сколько закрыто: в списке их не было |
-| `refused` | object[] (поля — в Def, отпечаток 1d88) | да | Строки, которые не записаны, и почему |
+| `refused` | object[] (поля — в Def, отпечаток ab0c) | да | Строки, которые не записаны, и почему |

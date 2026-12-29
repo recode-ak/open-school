@@ -103,7 +103,7 @@ describe('решающий шаг студента не последний', () 
   it('отказ после решающего — действие не снимают: ждёт, пока пройдёт', async () => {
     env.polis.refuse('closeAppTask', PolisErrors.CLOSED.make());
 
-    expectErr(await drop(), 'SERVER_INTERNAL');
+    expectErr(await drop(), 'STUDENT_POLIS_SILENT');
     expect(stored().begun).toBeDefined();
     expect(env.ctx.logs).toContainEqual(
       expect.objectContaining({ level: 'error' }),
@@ -151,7 +151,7 @@ describe('решающий шаг студента не последний', () 
         env.polis.refuseOnce('leaveParticipation', PolisErrors.CLOSED.make()),
       );
 
-      expectErr(await drop(), 'SERVER_INTERNAL');
+      expectErr(await drop(), 'STUDENT_POLIS_SILENT');
       expect(stored().begun).toBeDefined();
       expect(written()).toEqual(TWICE);
     });
@@ -182,7 +182,7 @@ describe('решающий шаг студента не последний', () 
     it('отказ хвоста «начато» не снимает: ждёт, пока пройдёт', async () => {
       env.polis.refuse('closeAppTask', PolisErrors.CLOSED.make());
 
-      expectErr(await drop(), 'SERVER_INTERNAL');
+      expectErr(await drop(), 'STUDENT_POLIS_SILENT');
       expect(stored().begun).toBeDefined();
 
       env.polis.recover('closeAppTask');

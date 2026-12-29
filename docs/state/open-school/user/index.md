@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Зависит от: [Участник Open School](../member/index.md), [Взаимные проверки](../peer-review/index.md), [Желания](../wish/index.md)
+- ← Зависит от: [Участник Open School](../member/index.md), [Взаимные проверки](../peer-review/index.md), [Потоки](../stream/index.md), [Желания](../wish/index.md)
 
 ## Состав
 

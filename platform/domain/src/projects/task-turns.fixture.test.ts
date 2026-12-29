@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { TaskTurnsFake } from './task-turns.fake';
+import { TaskTurnsFake } from './task-turns.fixture';
 
 describe('TaskTurnsFake', () => {
   it('задачи одного имени — по одной, разных — вместе', async () => {
@@ -25,5 +25,17 @@ describe('TaskTurnsFake', () => {
     await expect(
       turns.run('tasks', () => turns.run('study.lesson', inner)),
     ).rejects.toThrow('взята изнутри');
+  });
+
+  it('`tasks` изнутри другой очереди — ошибка, наоборот — можно', async () => {
+    const turns = new TaskTurnsFake();
+    const inner = (name: string) => () => turns.run(name, async () => name);
+
+    await expect(turns.run('study.lesson', inner('tasks'))).rejects.toThrow(
+      'внешняя',
+    );
+    expect(await turns.run('tasks', inner('study.lesson'))).toBe(
+      'study.lesson',
+    );
   });
 });

@@ -4,10 +4,12 @@ import { StreamAr } from './stream/stream.ar';
 import { stored as streamStored } from './stream/stream.fixture';
 import { StudentAr } from './student/student.ar';
 import {
+  completed,
   DAY,
   input,
   issued,
   MENTOR,
+  openSession,
   STEP_1,
   stored,
   T0,
@@ -144,6 +146,46 @@ describe('StudentFinishDcs.finish', () => {
       });
     },
   );
+
+  it('завершил шаг: пройден моментом нажатия', () => {
+    const student = of('active', {
+      currentStepId: FIRST,
+      steps: [issued(FIRST, T0)],
+      studySessions: [openSession(AT)],
+    });
+    expectOk(student.beginStep(FIRST, AT));
+
+    expect(finish(student).begun).toBeUndefined();
+    expect(student.snapshot().steps).toEqual([completed(FIRST, T0, AT)]);
+  });
+
+  it('программу дополнили за пройденным шагом — выдан следующий', () => {
+    const student = of('active', {
+      currentStepId: STEP_1,
+      steps: [completed(STEP_1, T0, T0)],
+      studySessions: [openSession(AT)],
+    });
+    const lesson = {
+      lessonId: PERIOD,
+      lessonTitle: 'У1',
+      stepIds: [STEP_1, FIRST],
+    };
+    const stream = StreamAr.restore(
+      streamStored('active', {
+        contentSnapshot: [
+          { projectId: PERIOD, projectTitle: 'П1', lessons: [lesson] },
+        ],
+      }),
+    );
+    expectOk(student.beginStep(STEP_1, AT));
+    const started = student.begun();
+
+    new StudentFinishDcs(stream, student).finish();
+
+    expect(student.begun()).toBeUndefined();
+    expect(student.currentStepId()).toBe(FIRST);
+    expect(started && student.hasDone(started)).toBe(true);
+  });
 
   it('ничего не начато — исключение', () => {
     expect(() => finish(studying())).toThrow('завершать нечего');

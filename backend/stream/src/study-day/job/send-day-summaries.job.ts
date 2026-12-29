@@ -29,7 +29,8 @@ type Due = {
  * своя UoW: счёт `StudyDayDqs`, отметка дня и события одной записью. Потоки
  * независимы: упавший или не отданный polis ждёт следующего прогона. Отрезки у
  * него те же — зависят только от дня, и шаги те же; минуты открытого занятия
- * считаются до `lastActionAt`, поэтому могут вырасти.
+ * считаются до `lastActionAt`, поэтому могут вырасти. Сегодняшний конец урока
+ * ещё ждёт polis — поток тоже ждёт: иначе сводка сказала бы о дне без него.
  */
 export class SendDaySummariesJob extends JobFromDef<
   typeof SendDaySummariesJobDef,
@@ -64,8 +65,11 @@ export class SendDaySummariesJob extends JobFromDef<
     uow: UnitOfWork,
   ): Promise<Result<void, DomainError>> {
     const students = await this.resolve.students.findByStream(stream.uuid);
+    const studied = new StudyDayDqs(stream, students);
+    // Не дошёл и до полуночи — сводки за этот день не будет, как и без polis
+    if (studied.awaitsStep(evening.today)) return ok();
     const yesterday = await this.studyDay(stream, evening.yesterday);
-    const summary = new StudyDayDqs(stream, students).summary(
+    const summary = studied.summary(
       evening,
       yesterday?.isSummarySent() ?? false,
     );

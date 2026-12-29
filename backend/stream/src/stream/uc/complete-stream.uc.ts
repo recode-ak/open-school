@@ -7,6 +7,7 @@ import {
   CompleteStreamUcDef,
   REVIEW_TASK_PREFIX,
   STREAM_TASK_KINDS,
+  STUDY_LESSON,
   type StreamAr,
   StreamErrors,
   StreamMembersDqs,
@@ -130,6 +131,7 @@ export class CompleteStreamUc extends UseCaseFromDef<
    * Закрывает последние дела потока. Держит его что-то ещё — не трогает ничего:
    * завершить не выйдет. Держат одни отзывы — отказ о них, иначе что именно
    * мешает, скажет сам polis: внутри бывают и дела, которых школа не открывала.
+   * Уроки не в счёт: их закрывает вместе с целями само завершение.
    */
   private async clear(
     streamId: string,
@@ -143,7 +145,10 @@ export class CompleteStreamUc extends UseCaseFromDef<
     const input = { app: SCHOOL_APP };
     const open = await this.call(ListAppTasksUcDef, input, caller, trace);
     if (!open.ok) return this.silent(open.error);
-    const holding = open.value.filter((task) => task.polis.polisId === polisId);
+    const holding = open.value.filter(
+      ({ polis, app }) =>
+        polis.polisId === polisId && app?.kind !== STUDY_LESSON,
+    );
     const last = holding.flatMap(({ app }) => {
       const outcome = app && CompleteStreamUc.outcomeOf(app, at);
       return outcome ? [{ kind: app.kind, key: app.key, outcome }] : [];

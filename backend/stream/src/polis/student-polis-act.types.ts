@@ -17,7 +17,13 @@ import type { ActPolisPort } from './act-polis.types';
 export type StudentPolisActPort = ActPolisPort & {
   readonly deps: Pick<
     StreamDeps,
-    'streams' | 'students' | 'attempts' | 'polis' | 'app' | 'facades'
+    | 'streams'
+    | 'students'
+    | 'attempts'
+    | 'polis'
+    | 'taskTurns'
+    | 'app'
+    | 'facades'
   >;
   /** Отдельная единица работы: «начато» фиксируется до polis. */
   readonly createUow: () => UnitOfWork;

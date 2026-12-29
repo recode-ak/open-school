@@ -25,6 +25,6 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `action` | "create" \| "activate" \| "complete" \| "enroll" \| "approve" \| "reinstate" \| "reenroll" \| "drop" \| "abandon" \| "advance" \| "notAdvance" \| "markUnfinished" | да | Что нажал получатель |
+| `action` | "create" \| "activate" \| "complete" \| "enroll" \| "approve" \| "reinstate" \| "reenroll" \| "drop" \| "abandon" \| "advance" \| "notAdvance" \| "markUnfinished" \| "completeStep" | да | Что нажал получатель |
 | `streamTitle` | string | да | Название потока |
 | `reason` | string | да | Почему не получилось — словами для человека |

@@ -33,6 +33,13 @@ export class StudyDayJsonRepo
     return row && StudyDayAr.restore(row);
   }
 
+  async findAwaitingPolis(): Promise<StudyDayAr[]> {
+    const rows = await this.rows();
+    return rows
+      .map((row) => StudyDayAr.restore(row))
+      .filter((day) => day.isAwaitingPolis());
+  }
+
   protected async stored(uuid: string): Promise<StoredRecord | undefined> {
     return (await this.rows()).find((r) => r.uuid === uuid);
   }

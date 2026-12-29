@@ -7,6 +7,7 @@ export type {
   AlumniDue,
   AlumniReviewTerm,
 } from './alumni-review.types';
+export * from './begun-study';
 export * from './completable-task';
 export * from './content-sync.types';
 export * from './contract';
@@ -134,16 +135,27 @@ export * from './student-idle-facts';
 export * from './student-idle-tasks';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
+export { StreamDayReport } from './study-day/stream-day-report';
+export { StreamRecords } from './study-day/stream-records';
 export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
+export {
+  RECORDS_DAYS,
+  REPORT_RETRY_DAYS,
+} from './study-day/study-day.const';
 export type { StudyDayState } from './study-day/study-day.state';
 export type {
+  DayReportStatus,
   DaySpan,
+  ReportSettlement,
   StreamDaySummary,
   StudentDaySummary,
   StudentWork,
 } from './study-day/study-day.types';
 export { StudyEvening } from './study-day/study-evening';
 export * from './study-day.dqs';
+export * from './study-goals.dcs';
+export type * from './study-goals.types';
+export * from './study-tasks.const';
 export * from './user-mentoring.dqs';
 export * from './user-study.dqs';
 export const STREAM_DOMAIN_VERSION = '1.0.0';

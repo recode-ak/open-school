@@ -6,6 +6,7 @@ import {
   type ModulePrerequisite,
 } from '@o-scl/domain/course/contract';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import { TaskTurnsFake } from '@o-scl/domain/projects/testing';
 import type {
   StreamState,
   StudentAr,
@@ -20,8 +21,8 @@ import { GroupParticipantRepoFake } from '../../group-participant/group-particip
 import { GroupReviewRepoFake } from '../../group-review/group-review.repo.fake';
 import { GroupSetupRepoFake } from '../../group-setup/group-setup.repo.fake';
 import { GroupSetupSlot } from '../../group-setup/group-setup.slot';
+import { PeopleStub } from '../../polis/people-stub.fixture';
 import { PolisStub } from '../../polis/polis-stub.fixture';
-import { TaskTurnsFake } from '../../polis/task-turns.fake';
 import { StreamRepoFake } from '../../stream/stream.repo.fake';
 import {
   ALUMNI_REVIEW_MONTHS,
@@ -141,6 +142,7 @@ export function makeEnv(at = T0) {
     prerequisite: ok({ admitted: true }) as Prerequisite,
   };
   const polis = new PolisStub();
+  const people = new PeopleStub();
   const course = new StubFacade(CourseModuleDef)
     .answer(GetModulePrerequisiteUcDef, ({ passedModuleIds }) =>
       passedModuleIds.includes(PREV_MODULE)
@@ -155,7 +157,12 @@ export function makeEnv(at = T0) {
   const studyDays = new StudyDayRepoFake();
   const deps = {
     app: ctx.app,
-    facades: new ModuleFacades([course, polis.facade, polis.projects]),
+    facades: new ModuleFacades([
+      course,
+      polis.facade,
+      polis.projects,
+      people.facade,
+    ]),
     streams,
     students,
     attempts,
@@ -204,6 +211,7 @@ export function makeEnv(at = T0) {
     studyDays,
     course,
     polis,
+    people,
     deps,
     seedStudents,
     seedStreams,

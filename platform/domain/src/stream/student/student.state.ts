@@ -313,8 +313,9 @@ export const STUDENT_STATUSES = [
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 
 /**
- * Действия, которые хранит polis: `enroll` — новая запись, остальные —
- * переходы `StudentArDef.transitions` под теми же именами.
+ * Действия, которые хранит polis: `enroll` — новая запись, `completeStep` —
+ * завершение шага, которым кончается урок, остальные — переходы
+ * `StudentArDef.transitions` под теми же именами.
  */
 export const BEGUN_ACTIONS = [
   'enroll',
@@ -326,6 +327,7 @@ export const BEGUN_ACTIONS = [
   'advance',
   'notAdvance',
   'markUnfinished',
+  'completeStep',
 ] as const;
 
 /**
@@ -340,6 +342,7 @@ export const BegunVo = v.pipe(
     by: v.optional(F.uuid('начавшего действие; нет — само приложение')),
     calledAt: F.timestamp('последнего вызова polis'),
     periodId: v.optional(F.uuid('нового периода участия в polis')),
+    stepId: v.optional(F.uuid('завершаемого шага; только у `completeStep`')),
     was: v.optional(
       v.pipe(
         v.object({
@@ -357,6 +360,45 @@ export const BegunVo = v.pipe(
   }),
   v.description('Действие, начатое в polis и ещё не записанное в школе'),
 );
+
+/** Цель учебного проекта в polis: вложена в цель студента. */
+const ProjectGoalVo = v.object({
+  goalId: F.uuid('цели проекта в polis'),
+  projectId: F.uuid('учебного проекта'),
+  closed: v.optional(F.boolean('цель закрыта; нет — открыта')),
+});
+
+/**
+ * Цель студента в polis. Вторая — только у вернувшегося: закрытую цель не
+ * открывают, поэтому с возвращением заводят новую.
+ */
+const StudentGoalVo = v.object({
+  goalId: F.uuid('цели студента в polis'),
+  closed: v.optional(F.boolean('цель закрыта; нет — открыта')),
+  projects: v.pipe(
+    v.array(ProjectGoalVo),
+    v.description('Цели учебных проектов от старых к новым'),
+  ),
+});
+
+/** Урок, который открыт в polis задачей приложения. */
+const OpenLessonVo = v.object({
+  lessonId: F.uuid('урока'),
+  since: F.timestamp('выдачи первого шага урока'),
+});
+
+/** Ссылки записи на её учёбу в polis: сами цели и задачи хранит polis. */
+const StudyLinkFields = {
+  goals: v.optional(
+    v.pipe(
+      v.array(StudentGoalVo),
+      v.description('Цели студента в polis от старых к новым'),
+    ),
+  ),
+  lesson: v.optional(
+    v.pipe(OpenLessonVo, v.description('Урок, открытый в polis')),
+  ),
+};
 
 /**
  * Entity студента (записи на потоке) — единственное место структуры
@@ -402,6 +444,7 @@ export const StudentState = v.object({
     ),
   ),
   begun: v.optional(BegunVo),
+  ...StudyLinkFields,
   alumniReview: v.optional(AlumniReviewVo),
   currentStepId: F.uuid('текущего шага'),
   steps: v.pipe(v.array(StepRecordVo), v.description('Шаги студента')),
@@ -448,3 +491,10 @@ export type StudyPause = v.InferOutput<typeof StudyPauseVo>;
 export type StudyPauseEnding = (typeof STUDY_PAUSE_ENDINGS)[number];
 export type ReturnRequest = v.InferOutput<typeof ReturnRequestVo>;
 export type ReturnDecline = NonNullable<ReturnRequest['declined']>;
+export type ProjectGoal = v.InferOutput<typeof ProjectGoalVo>;
+export type StudentGoal = v.InferOutput<typeof StudentGoalVo>;
+/** Учёба записи в polis; целей нет — ни одной ещё не заводили. */
+export type StudyLinks = {
+  readonly goals: readonly StudentGoal[];
+  readonly lesson?: v.InferOutput<typeof OpenLessonVo>;
+};

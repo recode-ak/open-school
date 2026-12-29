@@ -26,6 +26,7 @@ import {
   type StudentNoticeKind,
   StudentState,
   type StudentStay,
+  type StudyLinks,
   type StudyPause,
   type StudyPauseEnding,
 } from './student.state';
@@ -266,7 +267,8 @@ type NextPreference = NonNullable<
  * Студент наружу: state без отметок простоя, решения «Напомнить позже»,
  * предупреждений о записи, сырых занятий и пауз (паузы — в чтениях
  * прогресса и простоя), периодов участия, того, кто поставил исход, и момента
- * первого исхода, плюс ответы вопросов агрегата. Просьбы вернуться в виде нет:
+ * первого исхода, без ссылок на цели и урок в polis, плюс ответы вопросов
+ * агрегата. Просьбы вернуться в виде нет:
  * причину отказа видят только сам человек и ментор — их чтения спрашивают
  * агрегат (`pendingReturnAt`, `lastReturnDecline`).
  * Клиенты не разбирают `status` и занятия сами.
@@ -285,6 +287,8 @@ export const StudentView = v.pipe(
       'outcomeBy',
       'firstOutcomeAt',
       'begun',
+      'goals',
+      'lesson',
     ]).entries,
     session: StudySessionViewVo,
     outcome: v.pipe(
@@ -867,7 +871,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
    * действию, и отвергнутому. Узнаётся по моменту нажатия — им датировано всё,
    * что действие записывает.
    */
-  hasDone({ action, at, by }: Begun): boolean {
+  hasDone({ action, at, by, stepId }: Begun): boolean {
     switch (action) {
       case 'enroll':
       case 'reenroll':
@@ -886,6 +890,13 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
         const { to } = StudentArDef.transitions[action];
         return status === to && completedAt === at && outcomeBy === by;
       }
+      case 'completeStep':
+        // Шаг мог быть пройден раньше: тогда нажатие лишь выдало следующий
+        return this.state.steps.some(
+          (it) =>
+            it.issuedAt === at ||
+            (it.stepId === stepId && it.completedAt === at),
+        );
     }
   }
 
@@ -945,6 +956,48 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     if (outcome === status) return ok();
     const was = { status, ...(outcomeBy && { by: outcomeBy }) };
     return this.beginAs(OUTCOME_TRANSITIONS[outcome], { by, was }, at);
+  }
+
+  /**
+   * Начать завершение шага, которым кончается урок. Возможно ли оно, операция
+   * проверила прогоном на копии; завершает `completeStep` с тем же `at`.
+   */
+  beginStep(
+    stepId: string,
+    at: Timestamp,
+  ): Result<void, ErrorOf<typeof POLIS_PENDING>> {
+    if (this.state.begun !== undefined) return POLIS_PENDING.err();
+    this.changeBegun(at, (draft) => {
+      draft.begun = {
+        action: 'completeStep',
+        stepId,
+        by: draft.userId,
+        at,
+        calledAt: at,
+      };
+    });
+    return ok();
+  }
+
+  /** Копия записи: посмотреть, что станет после перемены, не меняя её. */
+  copy(): StudentAr {
+    return StudentAr.restore(structuredClone(this.state));
+  }
+
+  /** Цели и открытый урок записи в polis. */
+  study(): StudyLinks {
+    const { goals = [], lesson } = structuredClone(this.state);
+    return { goals, ...(lesson && { lesson }) };
+  }
+
+  /** Записать, что заведено и закрыто в polis; день выпуска не сдвигает. */
+  linkStudy({ goals, lesson }: StudyLinks, at: Timestamp): void {
+    this.changeRecord(at, (draft) => {
+      draft.goals = structuredClone([...goals]);
+      if (lesson === undefined) delete draft.lesson;
+      else draft.lesson = { ...lesson };
+      return ok();
+    });
   }
 
   /** polis зовут снова: разбор ждёт от этого времени. */
@@ -1369,7 +1422,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     at: Timestamp,
   ): Result<void, ErrorOf<typeof STEP_ALREADY_ISSUED>> {
     if (this.hasIssued(stepId)) return STEP_ALREADY_ISSUED.err();
-    return this.change(at, (draft) => {
+    return this.changeStep(at, (draft) => {
       draft.steps.push({ stepId, status: 'issued', issuedAt: at });
       draft.currentStepId = stepId;
       return ok();
@@ -1403,7 +1456,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     if (record.status === 'completed') return ok('already_completed');
     // `issueStep` всегда делает шаг текущим: страховка для старых записей
     if (stepId !== this.currentStepId()) return STEP_NOT_CURRENT.err();
-    return this.change(at, (draft, emit) => {
+    return this.changeStep(at, (draft, emit) => {
       const target = draft.steps.find((step) => step.stepId === stepId);
       if (target === undefined) return STEP_NOT_ISSUED.err();
       target.status = 'completed';
@@ -1922,6 +1975,20 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
     return super.change(at, apply);
   }
 
+  /** Начатое завершение шага доводится своим моментом и снимает «начато». */
+  private changeStep<R extends Result<unknown, unknown>>(
+    at: Timestamp,
+    apply: (draft: StudentState, emit: (event: StudentEvent) => void) => R,
+  ): R {
+    const { begun } = this.state;
+    const isOwn = begun?.action === 'completeStep' && begun.at === at;
+    if (!isOwn) return this.change(at, apply);
+    return super.change(at, (draft, emit) => {
+      delete draft.begun;
+      return apply(draft, emit);
+    });
+  }
+
   /** Начатый переход завершается своим моментом и снимает «начато». */
   protected override transition<
     K extends keyof typeof StudentArDef.transitions,
@@ -1960,11 +2027,7 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
   > {
     if (this.state.begun !== undefined) return POLIS_PENDING.err();
     // Возможен ли переход, отвечает он сам — на копии
-    const tried = StudentAr.restore(structuredClone(this.state)).transition(
-      op,
-      at,
-      () => ok(),
-    );
+    const tried = this.copy().transition(op, at, () => ok());
     if (!tried.ok) return tried;
     this.changeBegun(at, (draft) => {
       draft.begun = { action: op, at, calledAt: at, ...about };
@@ -2066,6 +2129,8 @@ export class StudentAr extends Aggregate<typeof StudentArDef, StudentView> {
       stays,
       outcomeBy,
       begun,
+      goals,
+      lesson,
       ...rest
     } = structuredClone(this.state);
     return {
