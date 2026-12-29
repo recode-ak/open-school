@@ -59,6 +59,9 @@ export class StagedRun {
         .filter(([, code]) => code !== 0)
         .map(([name, code]) => `${name}: код выхода ${code}`),
       ...world.outbound().map((it) => `просился в сеть: ${it}`),
+      ...world
+        .troubles()
+        .errors.map((it) => `ошибка в журнале: ${it.slice(0, 300)}`),
     ];
     if (faults.length > 0) {
       throw new Error(`Путь пройден, но мир не чист\n  ${faults.join('\n  ')}`);

@@ -87,10 +87,6 @@ export class WorldProcess {
     return this.stopping ? new Promise(() => {}) : code;
   }
 
-  get pid(): number {
-    return this.proc.pid;
-  }
-
   get exited(): Promise<number> {
     return this.proc.exited;
   }

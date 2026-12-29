@@ -74,6 +74,8 @@ const KNOWN: readonly Known[] = [
 ];
 
 const TROUBLE = /\[?(warn|error)\]?\b/i;
+/** Уровень строки — первый в ней: `error` бывает и внутри предупреждения. */
+const LEVEL = /\[(warn|error)\]|^error:/i;
 
 /**
  * Предупреждения и ошибки журналов: известные — счётом и с причиной, новые —
@@ -82,6 +84,8 @@ const TROUBLE = /\[?(warn|error)\]?\b/i;
 export class TroubleLog {
   /** Чего мир обычно не пишет: «кто: строка». */
   readonly fresh: string[] = [];
+  /** Из них — ошибки. */
+  readonly errors: string[] = [];
   private readonly counts = new Map<Known, number>();
 
   /** `outages` — какие сервисы сейчас лежат или только что подняты. */
@@ -93,8 +97,14 @@ export class TroubleLog {
         line.includes(it.text) &&
         (it.during === undefined || outages.includes(it.during)),
     );
-    if (known === undefined) this.fresh.push(`${process}: ${line}`);
-    else this.counts.set(known, (this.counts.get(known) ?? 0) + 1);
+    if (known !== undefined) {
+      this.counts.set(known, (this.counts.get(known) ?? 0) + 1);
+      return;
+    }
+    this.fresh.push(`${process}: ${line}`);
+    if (/error/i.test(LEVEL.exec(line)?.[0] ?? '')) {
+      this.errors.push(`${process}: ${line}`);
+    }
   }
 
   /** Известное: сколько раз, кто и почему это обычно. */

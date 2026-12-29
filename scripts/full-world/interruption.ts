@@ -1,7 +1,7 @@
 /** `bun run` передаёт Ctrl+C ещё раз сам: повтор сразу — та же просьба. */
 const ECHO_MS = 1000;
 
-/** Просьба остановиться: Ctrl+C в терминале или SIGTERM. */
+/** Просьба остановиться: Ctrl+C, SIGTERM или закрытый терминал (SIGHUP). */
 export class Interruption extends Error {
   constructor() {
     super('Остановлено по Ctrl+C');
@@ -22,8 +22,7 @@ export class Interruption extends Error {
         process.exit(130);
       }
     };
-    process.on('SIGINT', ask);
-    process.on('SIGTERM', ask);
+    for (const it of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(it, ask);
     return controller.signal;
   }
 

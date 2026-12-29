@@ -2,7 +2,6 @@ import { NEWCOMER_ID, STREAM } from './main-path.world';
 import { CARD, type PathSteps } from './path-steps';
 
 const REQUEST = 'stream.enrollmentRequest';
-const LESSON = 'study.lesson';
 /** Весть, а не карточка дела: слова у них одни. */
 const NEWS = 'Новая задача: Борис просится в поток';
 const DOWN = 'Сервис недоступен';
@@ -104,11 +103,9 @@ export class PolisOutagePath {
     PolisOutagePath.must(isCut(), 'closeAppTask');
     await world.resumeService('polis');
     await steps.later(2);
-    await steps.polis('урок 1 закрыт, открыт один урок 2', async () => {
-      const lessons = await world.polis.tasksOf(LESSON, NEWCOMER_ID);
-      const titles = lessons.join();
-      return (lessons.length === 1 && titles.includes('Урок 2')) || titles;
-    });
+    await steps.polis('урок 1 закрыт, открыт один урок 2', () =>
+      steps.studies(NEWCOMER_ID, 'Урок 2'),
+    );
     await steps.walk({
       who: 'boris',
       path: ['/start', '🎓 Моя учёба', '▶️ Продолжить занятие'],

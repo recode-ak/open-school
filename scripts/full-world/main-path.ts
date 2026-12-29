@@ -57,6 +57,9 @@ export class MainPath {
       { who: 'anna', press: '✅ Выполнено', expect: 'пройден' },
       { who: 'anna', press: '⏹ Завершить занятие', expect: 'Занятие' },
     );
+    await steps.polis('урок 1 закрыт, открыт один урок 2', () =>
+      steps.studies(STUDENT_ID, 'Урок 2'),
+    );
   }
 
   /**
@@ -91,27 +94,24 @@ export class MainPath {
     await steps.arrives('anna', 'твой итог дня');
     await steps.arrives('mentor', 'Занимались: 1 из 1');
     await steps.clock(1, '00:25');
-    await steps.polis('запись о дне студента — одна', async () => {
+    const isOne = async () => {
       const said = await polis.personDay(STUDENT_ID, day);
       return (
         (said.length === 1 && !!said[0]?.includes('Урок 2')) || said.join()
       );
-    });
+    };
+    await steps.polis('запись о дне студента — одна', isOne);
     await steps.polis('запись о дне потока', async () => {
       const said = await polis.streamDay(STREAM.uuid, day);
       return said.some((it) => it.includes('Занимался один')) || said.join();
     });
+    // Следующий прогон задания второй записи не добавил
+    await steps.later(15);
+    await steps.polis('запись о дне студента всё ещё одна', isOne);
   }
 
   private async leave(): Promise<void> {
     const { steps } = this;
-    await steps.walk(
-      { who: 'anna', path: [...CARD, '🚪 Покинуть учёбу'], expectBtn: 'Да' },
-      { who: 'anna', press: 'Да' },
-    );
-    await steps.polis('студента в полисе потока нет', async () => {
-      const isMember = (await steps.isMember(STUDENT_ID)) === true;
-      return !isMember || 'он всё ещё состоит';
-    });
+    await steps.leaves('anna', STUDENT_ID);
   }
 }

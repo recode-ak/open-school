@@ -2,7 +2,6 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import type { FullWorldSpec, WorldService } from './full-world.types';
-import { LiveServices } from './live-services';
 import { Outbound, type Route } from './outbound';
 import { PolisEyes } from './polis-eyes';
 import { TroubleLog } from './trouble-log';
@@ -37,14 +36,16 @@ type SpawnOptions = {
  */
 export class FullWorld {
   readonly clock: WorldClock;
-  private readonly live = new LiveServices<WorldProcess>(
-    (name, process, code) => this.tellDeath(name, process, code),
-  );
+  /** Сервисы, живые сейчас. */
+  private readonly live = new Map<WorldService, WorldProcess>();
   /** Все поднятые за жизнь мира: их журналы и остановка. */
   private readonly spawned: WorldProcess[] = [];
   private readonly network = new Outbound();
   private readonly log = new TroubleLog();
-  /** Перебои: сервис → когда поднялся; лежит — `undefined`. */
+  /**
+   * Перебои: сервис → когда поднялся; лежит — `undefined`. Сдвиг часов
+   * закрывает кончившиеся: жаловаться дальше не на что.
+   */
   private readonly outages = new Map<WorldService, number | undefined>();
   /** Сервисы, которые вышли сами: «кто, код». */
   readonly deaths: string[] = [];
@@ -115,24 +116,29 @@ export class FullWorld {
 
   /** Останавливает сервис и через `pauseMs` поднимает на том же порту и данных. */
   async restart(name: WorldService, pauseMs = 0): Promise<void> {
-    await this.live.restarting(name, async () => {
-      await this.stopService(name);
-      this.spec.say(`${name}: остановлен`);
-      await Bun.sleep(pauseMs);
-      await this.resumeService(name);
-    });
+    await this.stopService(name);
+    this.spec.say(`${name}: остановлен`);
+    await Bun.sleep(pauseMs);
+    await this.resumeService(name);
   }
 
   async stopService(name: WorldService): Promise<void> {
     this.outages.set(name, undefined);
-    await this.live.stop(name);
+    await this.halt(name);
   }
 
   /** Сервис упал: SIGKILL, без прощания. */
   async crashService(name: WorldService): Promise<void> {
     this.outages.set(name, undefined);
-    await this.live.stop(name, 'SIGKILL');
+    await this.halt(name, 'SIGKILL');
     this.spec.say(`${name}: упал`);
+  }
+
+  /** Зовут перед сдвигом часов: жалобы на поднятый сервис с него — новые. */
+  forgetOutages(): void {
+    for (const [name, at] of this.outages) {
+      if (at !== undefined) this.outages.delete(name);
+    }
   }
 
   /** Поднимает остановленный на том же порту и данных. */
@@ -154,12 +160,13 @@ export class FullWorld {
 
   /** Процессы мира, живые сейчас. */
   processes(): readonly WorldProcess[] {
-    return [...this.live.all(), ...(this.node ? [this.node] : [])];
+    return [...this.live.values(), ...(this.node ? [this.node] : [])];
   }
 
-  /** Предупреждения журналов: привычные миру и новые. */
-  troubles(): { known: readonly string[]; fresh: readonly string[] } {
-    return { known: this.log.known(), fresh: this.log.fresh };
+  /** Предупреждения журналов: привычные миру, новые и ошибки среди новых. */
+  troubles() {
+    const { fresh, errors } = this.log;
+    return { known: this.log.known(), fresh, errors };
   }
 
   /** Кто и куда просился в сеть; хода туда не было. */
@@ -181,7 +188,7 @@ export class FullWorld {
     const codes: Record<string, number> = {};
     if (this.node !== undefined) codes.bot = await this.stopBot();
     for (const name of ['polis', 'users', 'bus'] as const) {
-      const code = await this.live.stop(name);
+      const code = await this.halt(name);
       if (code !== undefined) codes[name] = code;
     }
     // Прерванный подъём: команда посева ещё могла идти
@@ -203,6 +210,16 @@ export class FullWorld {
       const text = runs.join('\n── следующий запуск ──\n');
       writeFileSync(join(this.spec.root, `${name}.log`), text);
     }
+  }
+
+  /** Гасит сервис: код выхода; не поднят — `undefined`. */
+  private async halt(
+    name: WorldService,
+    signal?: 'SIGTERM' | 'SIGKILL',
+  ): Promise<number | undefined> {
+    const process = this.live.get(name);
+    this.live.delete(name);
+    return process?.stop(signal);
   }
 
   private tellDeath(name: string, process: WorldProcess, code: number): void {
@@ -262,7 +279,11 @@ export class FullWorld {
   private async startService(name: WorldService, port: string): Promise<void> {
     const { command, env, up } = this.serviceSpec(name, port);
     const process = this.spawn(name, command, env);
-    this.live.put(name, process);
+    this.live.set(name, process);
+    void process.died().then((code) => {
+      this.live.delete(name);
+      this.tellDeath(name, process, code);
+    });
     const [, url = ''] = await process.said(up);
     this.urls.set(name, url);
     if (name === 'polis') this.spec.gate?.lead(url);

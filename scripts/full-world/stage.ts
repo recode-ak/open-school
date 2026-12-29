@@ -103,6 +103,7 @@ export class Stage {
       onClock: async (_, before) => {
         // Прыжок посреди задания сбил бы ему срок: ждём, пока затихнут
         await world.bot.quiet();
+        world.forgetOutages();
         const ms = chats.core.now() - before;
         if (bot.mode === 'development') {
           const text = `/clock +${ms / 60_000}m`;

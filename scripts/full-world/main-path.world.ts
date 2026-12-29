@@ -9,7 +9,7 @@ export const STREAM = {
   title: 'Проба — поток',
   keyword: 'proba',
 };
-export const PROJECT = 'Первый проект';
+const PROJECT = 'Первый проект';
 
 const lesson = (n: number) => ({
   key: `lesson-${n}`,

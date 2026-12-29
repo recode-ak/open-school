@@ -15,18 +15,12 @@ export class BusOutagePath {
   private async news(): Promise<void> {
     const { steps } = this;
     const { world } = steps.stage;
-    await steps.walk(
-      { who: 'boris', path: [...CARD, '🚪 Покинуть учёбу'], expectBtn: 'Да' },
-      { who: 'boris', press: 'Да' },
-    );
-    await steps.polis('Бориса в полисе потока нет', async () => {
-      const isMember = (await steps.isMember(NEWCOMER_ID)) === true;
-      return !isMember || 'он всё ещё состоит';
-    });
+    await steps.leaves('boris', NEWCOMER_ID);
     await world.crashService('bus');
     await steps.walk({
       who: 'boris',
       path: [...CARD, '↩️ Попроситься обратно', '↩️ Попроситься обратно'],
+      expect: 'Просьба отправлена ментору',
     });
     await steps.polis('просьба записана', () =>
       steps.has(1, 'stream.returnRequest'),

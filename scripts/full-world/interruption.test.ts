@@ -22,3 +22,12 @@ test('повтор сразу — та же просьба, позже — вы�
   proc.kill('SIGINT');
   expect(await proc.exited).toBe(130);
 });
+
+test('закрыт терминал — такая же просьба, как Ctrl+C', async () => {
+  const proc = Bun.spawn([process.execPath, '-e', STUCK], { stdout: 'pipe' });
+  const lines = proc.stdout.pipeThrough(new TextDecoderStream()).getReader();
+  expect((await lines.read()).value).toContain('готов');
+  proc.kill('SIGHUP');
+  expect((await lines.read()).value).toBe('просьба\n');
+  proc.kill('SIGKILL');
+});

@@ -21,7 +21,7 @@ export class LiveWorld {
     let world: FullWorld | undefined;
     let control: LiveControl | undefined;
     try {
-      control = LiveControl.open(this.control, async (name, pauseMs) => {
+      control = await LiveControl.open(this.control, async (name, pauseMs) => {
         if (world === undefined) throw new Error('Мир ещё поднимается');
         await world.restart(name, pauseMs);
       });

@@ -47,11 +47,10 @@ export class PathSteps {
   }
 
   /** Весть, которую шлёт не ответ на действие, а событие или задание. */
-  async arrives(who: string, text: string, isNew = false): Promise<void> {
-    const before = isNew ? this.count(who, text) : 0;
+  async arrives(who: string, text: string): Promise<void> {
     await WorldProcess.until(
       () => `${who}: «${text}»; последнее: ${this.last(who)}`,
-      () => this.count(who, text) > before,
+      () => this.count(who, text) > 0,
       NEWS_MS,
     );
     this.say(`  ${who} получает «${text}»`);
@@ -89,10 +88,32 @@ export class PathSteps {
     this.say(`  polis: ${what}`);
   }
 
+  /** Человек уходит из потока сам: прощание в чате, и в полисе его нет. */
+  async leaves(who: string, personId: string): Promise<void> {
+    await this.walk(
+      { who, path: [...CARD, '🚪 Покинуть учёбу'], expect: 'Покинуть учёбу?' },
+      { who, press: 'Да', expect: 'Ты покинул учёбу' },
+    );
+    await this.polis(`${who} в полисе потока не состоит`, async () => {
+      const isMember = (await this.isMember(personId)) === true;
+      return !isMember || 'он всё ещё состоит';
+    });
+  }
+
   /** Состоит ли человек в полисе потока; нет — кто там. */
   async isMember(personId: string): Promise<string | true> {
     const members = await this.stage.world.polis.members(STREAM.uuid);
     return members.includes(personId) || `состоят: ${members.join(', ')}`;
+  }
+
+  /** Открыт один урок `title`: прежние закрыты. */
+  async studies(personId: string, title: string): Promise<string | true> {
+    const { polis } = this.stage.world;
+    const lessons = await polis.tasksOf('study.lesson', personId);
+    return (
+      (lessons.length === 1 && !!lessons[0]?.includes(title)) ||
+      `открыты: ${lessons.join(', ')}`
+    );
   }
 
   /** Открытых дел вида `kind` ровно столько; нет — какие есть. */

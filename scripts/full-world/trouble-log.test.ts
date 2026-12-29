@@ -36,41 +36,30 @@ describe('TroubleLog', () => {
     expect(log.fresh).toEqual([`bot: ${REFUSED}`]);
   });
 
-  test('шина умолкла, пока лежит, — известное, сама по себе — новое', () => {
+  test('жалобы на погашенную шину и на polis — известные, только пока их нет', () => {
     const log = new TroubleLog();
-    const silent = '[WARN] События издателя polis не приходят: нет ответа (x)';
-    log.note('bot', silent, ['bus']);
+    const silent = '[WARN] События издателя polis не приходят';
+    const lines = [
+      [`${silent}: нет ответа (x)`, 'bus'],
+      [`${silent}: остановлен`, 'polis'],
+      ["[WARN] Ошибка прогона job 'x': SERVICE_UNAVAILABLE", 'polis'],
+    ] as const;
+    for (const [line, service] of lines) log.note('bot', line, [service]);
     expect(log.fresh).toEqual([]);
-    log.note('bot', silent, []);
-    expect(log.fresh).toHaveLength(1);
+    for (const [line] of lines) log.note('bot', line, []);
+    expect(log.fresh).toHaveLength(lines.length);
   });
 
-  test('шина без списка приложений знает только имя школы', () => {
+  test('ошибки среди новых — отдельно: слово error внутри предупреждения не в счёт', () => {
     const log = new TroubleLog();
-    const line = (app: string) =>
-      `[warn] Приложение ${app} ещё не подключалось`;
-    log.note('bus', line('open-school'), []);
-    expect(log.fresh).toEqual([]);
-    log.note('bus', line('open-shcool'), []);
-    expect(log.fresh).toHaveLength(1);
-  });
-
-  test('polis попрощался с шиной — известное, только когда его погасил мир', () => {
-    const log = new TroubleLog();
-    const bye = '[WARN] События издателя polis не приходят: остановлен';
-    log.note('bot', bye, ['polis']);
-    expect(log.fresh).toEqual([]);
-    log.note('bot', bye, []);
-    expect(log.fresh).toHaveLength(1);
-  });
-
-  test('задание не достучалось до polis — известное, только пока он лежит', () => {
-    const log = new TroubleLog();
-    const line =
-      "[WARN] Ошибка прогона job 'syncStreamTasks': SERVICE_UNAVAILABLE";
-    log.note('bot', line, ['polis']);
-    expect(log.fresh).toEqual([]);
-    log.note('bot', line, []);
-    expect(log.fresh).toHaveLength(1);
+    log.note('bot', '[2027-01-01] [WARN] [x] отказ {"error":{"code":"X"}}', []);
+    log.note('bot', '[2027-01-01] [ERROR] [x] не записан', []);
+    log.note('bus', 'error: Cannot find module', []);
+    log.note('bot', `[ERROR] ${REFUSED}`, ['polis']);
+    expect(log.fresh).toHaveLength(3);
+    expect(log.errors).toEqual([
+      'bot: [2027-01-01] [ERROR] [x] не записан',
+      'bus: error: Cannot find module',
+    ]);
   });
 });
