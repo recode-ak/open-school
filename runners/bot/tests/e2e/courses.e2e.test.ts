@@ -11,7 +11,7 @@ import { CORE_EDUCATION_WORLD, type WorldDefinition } from '../worlds';
 // Граница: тексты — снимки, двери каталога — код экрана; транзит пакета
 // (разбор кода, неизвестный код, коллизия, отказ внутри беседы) — `dmg-ui`.
 
-const CANDIDATE_UUID = '22222222-2222-2222-2222-222222222222';
+const CANDIDATE_UUID = '22222222-2222-4222-8222-222222222222';
 
 const COURSE_JS = 'fafafafa-baba-4aba-8aba-babababababa'; // «Основы программирования»
 const COURSE_TITLE = 'Основы программирования';

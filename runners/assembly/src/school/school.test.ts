@@ -15,7 +15,7 @@ describe('createSchool', () => {
   });
 
   test('переопределённые менторы не меняют организаторов', () => {
-    const customMentor = '44444444-4444-4444-4444-444444444444';
+    const customMentor = '44444444-4444-4444-8444-444444444444';
     const school = createSchool({ ...groups, mentors: [customMentor] });
 
     expect(school.mentors).toEqual([customMentor]);

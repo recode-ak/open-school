@@ -30,7 +30,7 @@ const STUDENT_ID = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1'; // запись ст�
 const SUBJECT_TG = 1007; // «Марина» — субъект новой кампании
 const SUBJECT_USER_ID = '77777777-7777-4777-8777-777777777777';
 const MENTOR_TG = 1004; // «Алексей» — ментор потока и адресат
-const MENTOR_USER_ID = '44444444-4444-4444-4444-444444444444';
+const MENTOR_USER_ID = '44444444-4444-4444-8444-444444444444';
 
 const REVIEWS_LINK = '💬 Отзывы потока';
 const NEW_REVIEW = 'У тебя новый отзыв';

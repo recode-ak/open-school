@@ -100,7 +100,7 @@ export const TEST_SCHOOL: School = createSchool({
     inviteUrl: 'https://t.me/+studentInvite',
   },
   mentors: [
-    '44444444-4444-4444-4444-444444444444',
+    '44444444-4444-4444-8444-444444444444',
     '99999999-9999-4999-8999-999999999999',
   ],
   organizers: ['0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e'],
