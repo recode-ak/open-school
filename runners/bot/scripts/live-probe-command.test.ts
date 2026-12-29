@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TempDir } from 'dmg-core/testing';
@@ -6,6 +13,9 @@ import type { ProbeNetwork } from './live-probe.types';
 import { LiveProbeCommand } from './live-probe-command';
 
 // Команда целиком: боевой `DeepSeekModel` над миром пробы, сеть подменена.
+
+// Весь набор сам идёт около 3 с: под нагрузкой полного гейта 5 с мало.
+setDefaultTimeout(60_000);
 
 const KEY = 'sk-test-7Q';
 

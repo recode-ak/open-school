@@ -4,6 +4,7 @@ import {
   describe,
   expect,
   type Mock,
+  setDefaultTimeout,
   spyOn,
   test,
 } from 'bun:test';
@@ -96,6 +97,10 @@ import { type PolisBreak, type PolisHold, PolisService } from './polis-service';
 // тестов be-stream.
 
 const HOUR = 60 * 60_000;
+// До 80 записей на диск за случай: занятый диск тянет каждую до секунды, и 5 с
+// мало. Повисшее обращение к polis оборвёт его собственный срок.
+setDefaultTimeout(60_000);
+
 const DAY = 24 * HOUR;
 /** Разбор берётся за начатое не раньше чем через 60 секунд после вызова. */
 const WAIT = 60_000;
