@@ -3,7 +3,7 @@
 // Без `mark` polis заморожен (SIGSTOP) ещё до полуночи — бот гаснет до отметки
 // «начато»; с `mark` — сразу после неё, до ответа polis. Потом polis оживает,
 // бот поднимается. Часы посреди задания не прыгают.
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_SCHOOL, U7_SCHOOL_STATIC } from '@o-scl/assembly';
@@ -135,8 +135,7 @@ try {
 } catch (error) {
   console.error(error, world.bot.tail());
 } finally {
-  world.writeLogs();
   await stage.close().catch((error) => console.error(String(error)));
-  console.log(root);
+  rmSync(root, { recursive: true });
 }
 process.exit();
