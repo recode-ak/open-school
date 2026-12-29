@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { ReportErrors } from '@o-scl/domain/reports/contract';
 import {
   StreamModuleDef,
+  StudentReportAr,
   type StudentState,
   SyncStudentReportsJobDef,
 } from '@o-scl/domain/stream';
@@ -29,8 +30,9 @@ import { ReportsStub } from '../../study-day/reports-stub.fixture';
 import { StudentReportId } from '../student-report-id';
 import { SyncStudentReportsJob } from './sync-student-reports.job';
 
-// Записи о днях студентов в целях учебных проектов: в какую цель, когда ждём,
-// повтор, ответы polis, стирание. Слова считает `StudentReportText`.
+// Записи о днях студентов — в цели учебного проекта и в цели студента: в какую
+// цель, когда ждём, повтор, ответы polis, стирание. Слова считают
+// `ProjectDayText` и `ProgramDayText`.
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -62,6 +64,8 @@ const twoProjects = [
   },
 ];
 const [GOAL, GAME_GOAL] = [testUuid('goal'), testUuid('game-goal')];
+/** Цели студента: первая и заведённая, когда он вернулся. */
+const [TOP, AGAIN] = [testUuid('top'), testUuid('again')];
 const goal = (
   name: string,
   projects: { projectId: string; goalId: string; closed?: true }[],
@@ -97,9 +101,17 @@ const studied = (minutes: number): Partial<StudentState> => ({
   studySessions: [closedSession(NOON - minutes * MINUTE, NOON, 'self')],
 });
 
-const idOf = (goalId = GOAL, studentId = STUDENT) =>
-  StudentReportId.of(studentId, goalId, YESTERDAY);
-const TEXT = '1 шаг урока «Урок 1», урок ещё не закончен.';
+const idOf = (goalId = GOAL) =>
+  StudentReportId.projectDay(STUDENT, goalId, YESTERDAY);
+const topIdOf = (goalId = TOP) =>
+  StudentReportId.studentDay(STUDENT, goalId, YESTERDAY);
+const TEXT = '1 шаг в уроке «Урок 1».';
+const TOP_TEXT = `Проект 1 из 2 «${intro.projectTitle}»: 1 шаг.`;
+/** Он вернулся: прежняя цель закрыта, заведена новая с тем же проектом. */
+const RETURNED = [
+  goal('top', [{ projectId: INTRO, goalId: GOAL, closed: true }], true),
+  goal('again', [{ projectId: INTRO, goalId: testUuid('goal-new') }]),
+];
 
 let env: ReturnType<typeof makeEnv>;
 let reports: ReportsStub;
@@ -111,8 +123,28 @@ const runAt = async (at: number) => {
 };
 const statusOf = async (id = idOf()) =>
   (await env.studentReports.findById(id))?.reportStatus();
+/** Отметка о дне в цели проекта, как её оставила в файле v0.40.0. */
+const begunEarlier = async (status: 'pending' | 'sent') => {
+  const { kind: _, ...row } = expectOk(
+    StudentReportAr.create(
+      {
+        uuid: idOf(),
+        kind: 'projectDay',
+        studentId: STUDENT,
+        streamId: STREAM,
+        projectId: INTRO,
+        goalId: GOAL,
+        day: YESTERDAY,
+      },
+      NIGHT,
+    ),
+  ).snapshot();
+  env.studentReports.seed({ ...row, report: { status } });
+};
 const silent = () =>
   CoreErrors.SERVICE_UNAVAILABLE.make({ service: 'reports' });
+/** Отказ, которого школа не ждёт: чинить код, запись повторяется. */
+const POLIS_BUG = CoreErrors.INPUT_VALIDATION.make({ issues: [] });
 /** Просьба стереть, как её оставила в файле v0.39.0. */
 const askedToErase = async () => {
   const found = await env.studentReports.findById(idOf());
@@ -137,54 +169,41 @@ beforeEach(() => {
 });
 
 describe('SyncStudentReportsJob — запись', () => {
-  it('вчерашний день — запись о человеке в цель проекта; повтор молчит', async () => {
+  it('вчерашний день — запись в цель проекта и запись в цель студента, минуты только в ней; повтор молчит', async () => {
+    env.seedStudents(student(studied(40)));
+
     const first = await runAt(NIGHT);
     const second = await runAt(NIGHT + 10 * MINUTE);
 
-    expect(first).toMatchObject({ processed: 1, failed: 0 });
+    expect(first).toMatchObject({ processed: 2, failed: 0 });
     expect(second).toMatchObject({ processed: 0, failed: 0 });
-    expect(reports.calls).toStrictEqual(['recordAppReport']);
+    expect(reports.calls).toHaveLength(2);
+    const about = { polisId: POLIS, personId: USER, day: YESTERDAY };
     expect(reports.inputs).toStrictEqual([
+      { ...about, reportId: idOf(), goalId: GOAL, text: TEXT },
       {
-        reportId: idOf(),
-        polisId: POLIS,
-        goalId: GOAL,
-        personId: USER,
-        day: YESTERDAY,
-        text: TEXT,
+        ...about,
+        reportId: topIdOf(),
+        goalId: TOP,
+        text: TOP_TEXT,
+        minutes: 40,
       },
     ]);
     expect(await statusOf()).toBe('sent');
+    expect(await statusOf(topIdOf())).toBe('sent');
   });
 
-  it('минуты студента — вместе со словами', async () => {
-    env.seedStudents(student(studied(40)));
-
-    await runAt(NIGHT);
-
-    expect(reports.inputs).toMatchObject([{ text: TEXT, minutes: 40 }]);
-  });
-
-  it('шаг есть, а времени 0 — запись уходит без минут: ноль polis не примет', async () => {
+  it('шаг есть, а времени 0 — обе записи без минут: ноль polis не примет', async () => {
     env.seedStudents(student(studied(0)));
 
-    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 0 });
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 2, failed: 0 });
 
-    expect(reports.inputs).toMatchObject([{ text: TEXT }]);
-    expect(reports.inputs[0]).not.toHaveProperty('minutes');
+    for (const input of reports.inputs) {
+      expect(input).not.toHaveProperty('minutes');
+    }
   });
 
-  it('записанное без минут не трогаем: повторный прогон polis не зовёт', async () => {
-    await runAt(NIGHT);
-    env.seedStudents(student(studied(40)));
-
-    expect((await runAt(NIGHT + 10 * MINUTE)).processed).toBe(0);
-
-    expect(reports.calls).toStrictEqual(['recordAppReport']);
-    expect(reports.inputs[0]).not.toHaveProperty('minutes');
-  });
-
-  it('шаги в двух проектах — по записи в каждую цель, без минут', async () => {
+  it('шаги в двух проектах — по записи в цель каждого и одна в цель студента, с минутами всего дня', async () => {
     const steps = [
       done(STEP_1, NOON - MINUTE, NOON),
       done(GAME_STEP, NOON, NOON + MINUTE),
@@ -193,13 +212,16 @@ describe('SyncStudentReportsJob — запись', () => {
 
     await runAt(NIGHT);
 
-    expect(goalsWritten()).toStrictEqual([GOAL, GAME_GOAL]);
-    for (const input of reports.inputs) {
-      expect(input).not.toHaveProperty('minutes');
-    }
+    expect(
+      reports.inputs.map(({ goalId, minutes }) => [goalId, minutes]),
+    ).toStrictEqual([
+      [GOAL, undefined],
+      [GAME_GOAL, undefined],
+      [TOP, 40],
+    ]);
   });
 
-  it('проект закончен вчера — запись в закрытую цель', async () => {
+  it('проект закончен вчера — запись и в закрытую цель', async () => {
     const steps = [
       done(STEP_1, NOON - DAY, NOON - DAY),
       done(STEP_2, NOON - MINUTE, NOON),
@@ -211,10 +233,11 @@ describe('SyncStudentReportsJob — запись', () => {
 
     await runAt(NIGHT);
 
-    expect(goalsWritten()).toStrictEqual([GOAL]);
-    expect(reports.inputs[0]?.text).toBe(
-      'Закончен последний урок «Урок 1», 1 шаг. Учебный проект сделан.',
-    );
+    expect(goalsWritten()).toStrictEqual([GOAL, TOP]);
+    expect(reports.inputs.map((it) => it.text)).toStrictEqual([
+      'Закончен последний урок «Урок 1», 1 шаг. Учебный проект закончен.',
+      `Закончен проект 1 из 2 «${intro.projectTitle}»: 1 шаг.`,
+    ]);
   });
 
   it.each(['abandoned', 'unfinished'] as const)(
@@ -227,7 +250,7 @@ describe('SyncStudentReportsJob — запись', () => {
 
       await runAt(NIGHT);
 
-      expect(goalsWritten()).toStrictEqual([GOAL]);
+      expect(goalsWritten()).toStrictEqual([GOAL, TOP]);
     },
   );
 
@@ -243,23 +266,38 @@ describe('SyncStudentReportsJob — запись', () => {
 
     ended(NOON + HOUR);
     await runAt(NIGHT);
-    expect(goalsWritten()).toStrictEqual([GOAL]);
+    expect(goalsWritten()).toStrictEqual([GOAL, TOP]);
   });
 
-  it('вернулся в тот же день, когда о нём уже записано, — второй записи нет', async () => {
+  it('вернулся раньше — обе записи в новые цели', async () => {
+    env.seedStudents(student({ goals: RETURNED }));
+
     await runAt(NIGHT);
-    env.seedStudents(
-      student({
-        goals: [
-          goal('top', [{ projectId: INTRO, goalId: GOAL, closed: true }], true),
-          goal('again', [{ projectId: INTRO, goalId: testUuid('goal-new') }]),
-        ],
-      }),
-    );
+
+    expect(goalsWritten()).toStrictEqual([testUuid('goal-new'), AGAIN]);
+  });
+
+  it('вернулся, когда о дне уже записано, — вторых записей нет', async () => {
+    await runAt(NIGHT);
+    env.seedStudents(student({ goals: RETURNED }));
 
     await runAt(NIGHT + 10 * MINUTE);
 
-    expect(goalsWritten()).toStrictEqual([GOAL]);
+    expect(goalsWritten()).toStrictEqual([GOAL, TOP]);
+  });
+
+  it('у второго проекта дня цели ещё нет — остальные записи не ждут', async () => {
+    const steps = [
+      done(STEP_1, NOON - MINUTE, NOON),
+      done(GAME_STEP, NOON, NOON + MINUTE),
+    ];
+    const goals = [goal('top', [{ projectId: INTRO, goalId: GOAL }])];
+    env.seedStudents(student({ steps, goals }));
+
+    await runAt(NIGHT);
+
+    expect(goalsWritten()).toStrictEqual([GOAL, TOP]);
+    expect(warned()).toMatchObject([{ meta: { projectId: GAME } }]);
   });
 
   it('цели проекта нет или шагов вчера нет — ни записи, ни отметки', async () => {
@@ -293,29 +331,37 @@ describe('SyncStudentReportsJob — запись', () => {
 });
 
 describe('SyncStudentReportsJob — ответы polis', () => {
-  it('polis молчит — отметка «ждёт», следующий прогон доводит', async () => {
+  it('polis молчит — обе ждут, следующий прогон доводит', async () => {
+    env.seedStudents(student(studied(40)));
     reports.refuse('recordAppReport', silent());
 
-    expect(await runAt(NIGHT)).toMatchObject({ failed: 1 });
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 0, failed: 2 });
     expect(await statusOf()).toBe('pending');
+    expect(await statusOf(topIdOf())).toBe('pending');
 
     reports.restore();
     await runAt(NIGHT + 10 * MINUTE);
 
     expect(await statusOf()).toBe('sent');
-    expect(reports.reports.size).toBe(1);
+    expect(await statusOf(topIdOf())).toBe('sent');
+    expect(
+      reports.inputs.map(({ text, minutes }) => [text, minutes]),
+    ).toStrictEqual([
+      [TEXT, undefined],
+      [TOP_TEXT, 40],
+    ]);
   });
 
   it('ответ потерян, а день пересчитался — лежит первая запись, одна', async () => {
-    reports.refuse('recordAppReport', silent());
+    reports.refuse('recordAppReport', silent(), TOP);
     await runAt(NIGHT);
     reports.restore();
-    reports.put(idOf(), {
+    reports.put(topIdOf(), {
       polisId: POLIS,
-      goalId: GOAL,
+      goalId: TOP,
       personId: USER,
       day: YESTERDAY,
-      text: TEXT,
+      text: TOP_TEXT,
       erased: false,
     });
     const steps = [
@@ -326,66 +372,31 @@ describe('SyncStudentReportsJob — ответы polis', () => {
 
     expect(await runAt(NIGHT + 10 * MINUTE)).toMatchObject({ failed: 0 });
 
-    expect(await statusOf()).toBe('sent');
-    expect(reports.inputs.map((it) => it.text)).toStrictEqual([TEXT]);
+    expect(await statusOf(topIdOf())).toBe('sent');
+    expect(reports.inputs.map((it) => it.text)).toStrictEqual([TEXT, TOP_TEXT]);
   });
 
-  it('начатое прежней версией, без минут, уже лежит — повтор с минутами его не меняет', async () => {
+  it('повтор через три дня — те же слова и минуты и прежние цели, хотя он ушёл дальше и вернулся', async () => {
+    env.seedStudents(student(studied(40)));
     reports.refuse('recordAppReport', silent());
     await runAt(NIGHT);
     reports.restore();
-    reports.put(idOf(), {
-      polisId: POLIS,
-      goalId: GOAL,
-      personId: USER,
-      day: YESTERDAY,
-      text: TEXT,
-      erased: false,
-    });
-    env.seedStudents(student(studied(40)));
-
-    expect(await runAt(NIGHT + 10 * MINUTE)).toMatchObject({ failed: 0 });
-
-    expect(await statusOf()).toBe('sent');
-    expect(reports.inputs[0]).not.toHaveProperty('minutes');
-  });
-
-  it('polis старше v0.23.0 минут не принял — ждёт и повторяет, после подъёма доходит', async () => {
-    env.seedStudents(student(studied(40)));
-    reports.refuse(
-      'recordAppReport',
-      CoreErrors.INPUT_VALIDATION.make({ issues: [] }),
-    );
-
-    expect(await runAt(NIGHT)).toMatchObject({ failed: 1 });
-    expect(await statusOf()).toBe('pending');
-
-    reports.restore();
-    await runAt(NIGHT + 10 * MINUTE);
-
-    expect(await statusOf()).toBe('sent');
-    expect(reports.inputs).toMatchObject([{ minutes: 40 }]);
-  });
-
-  it('начатое повторяется в прежнюю цель, хотя завели новую', async () => {
-    reports.refuse('recordAppReport', silent());
-    await runAt(NIGHT);
-    reports.restore();
-    env.seedStudents(
-      student({
-        goals: [
-          ...GOALS,
-          goal('again', [{ projectId: INTRO, goalId: testUuid('goal-new') }]),
-        ],
-      }),
-    );
+    const steps = [
+      done(STEP_1, NOON - MINUTE, NOON),
+      done(STEP_2, NIGHT, NIGHT + MINUTE),
+      done(GAME_STEP, NIGHT + MINUTE, NIGHT + 2 * MINUTE),
+    ];
+    env.seedStudents(student({ steps, goals: RETURNED, ...studied(40) }));
 
     await runAt(NIGHT + 3 * DAY);
 
-    expect(goalsWritten()).toStrictEqual([GOAL]);
+    expect(reports.inputs.filter((it) => it.day === YESTERDAY)).toMatchObject([
+      { goalId: GOAL, personId: USER, text: TEXT },
+      { goalId: TOP, personId: USER, text: TOP_TEXT, minutes: 40 },
+    ]);
   });
 
-  it('старше 7 дней не повторяется, в журнале — одна строка', async () => {
+  it('старше 7 дней не повторяется, в журнале — по строке на запись', async () => {
     reports.refuse('recordAppReport', silent());
     await runAt(NIGHT);
     reports.restore();
@@ -394,8 +405,9 @@ describe('SyncStudentReportsJob — ответы polis', () => {
     await runAt(NIGHT + 7 * DAY + 10 * MINUTE);
 
     expect(await statusOf()).toBe('skipped');
-    expect(reports.calls).toStrictEqual(['recordAppReport']);
-    expect(warned()).toHaveLength(1);
+    expect(await statusOf(topIdOf())).toBe('skipped');
+    expect(reports.calls).toHaveLength(2);
+    expect(warned()).toHaveLength(2);
   });
 
   it('повторять стало нечего — пропуск без вызова', async () => {
@@ -410,6 +422,7 @@ describe('SyncStudentReportsJob — ответы polis', () => {
     expect(reports.reports.size).toBe(0);
     expect(warned()).toMatchObject([
       { meta: { studentId: STUDENT, goalId: GOAL, day: YESTERDAY } },
+      { meta: { studentId: STUDENT, goalId: TOP, day: YESTERDAY } },
     ]);
   });
 
@@ -427,18 +440,44 @@ describe('SyncStudentReportsJob — ответы polis', () => {
     await runAt(NIGHT + 10 * MINUTE);
 
     expect(await statusOf()).toBe(status);
-    expect(reports.calls).toStrictEqual(['recordAppReport']);
+    expect(await statusOf(topIdOf())).toBe(status);
+    expect(reports.calls).toHaveLength(2);
   });
 });
 
-describe('SyncStudentReportsJob — один другого не задерживает', () => {
-  it('отметка одного не пишется — другой записан', async () => {
-    env.seedStudents(student(), other());
-    env.studentReports.failOn(idOf());
+describe('SyncStudentReportsJob — одно другого не задерживает', () => {
+  it.each([
+    ['проекта: polis молчит', GOAL, silent(), idOf(), topIdOf()],
+    ['проекта: отказ', GOAL, POLIS_BUG, idOf(), topIdOf()],
+    ['студента: polis молчит', TOP, silent(), topIdOf(), idOf()],
+    ['студента: отказ', TOP, POLIS_BUG, topIdOf(), idOf()],
+  ] as const)(
+    'запись в цель %s — другая лежит, а эту доводит повтор',
+    async (_name, goalId, refusal, failed, written) => {
+      reports.refuse('recordAppReport', refusal, goalId);
 
-    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 1 });
-    expect(reports.inputs.map((it) => it.personId)).toStrictEqual([OTHER_USER]);
-  });
+      expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 1 });
+      expect(await statusOf(failed)).toBe('pending');
+      expect(await statusOf(written)).toBe('sent');
+
+      reports.restore();
+      await runAt(NIGHT + 10 * MINUTE);
+      expect(await statusOf(failed)).toBe('sent');
+    },
+  );
+
+  it.each([
+    ['проекта', idOf(), TOP],
+    ['студента', topIdOf(), GOAL],
+  ] as const)(
+    'отметка о записи в цель %s не пишется — другая запись сделана',
+    async (_name, failed, written) => {
+      env.studentReports.failOn(failed);
+
+      expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 1 });
+      expect(goalsWritten()).toStrictEqual([written]);
+    },
+  );
 
   it('студенты одного потока не читаются — другой поток записан', async () => {
     env.seedStreams(
@@ -451,7 +490,7 @@ describe('SyncStudentReportsJob — один другого не задержи�
       return read(streamId);
     };
 
-    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 1 });
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 2, failed: 1 });
     expect(await statusOf()).toBe('sent');
   });
 
@@ -466,10 +505,61 @@ describe('SyncStudentReportsJob — один другого не задержи�
 
     await runAt(NIGHT);
     await runAt(MIDNIGHT + 23 * HOUR);
-    expect(reports.inputs.map((it) => it.personId)).toStrictEqual([OTHER_USER]);
+    expect(new Set(reports.inputs.map((it) => it.personId))).toEqual(
+      new Set([OTHER_USER]),
+    );
 
     await runAt(MIDNIGHT + 23 * HOUR + 50 * MINUTE);
     expect(await statusOf()).toBe('sent');
+    expect(await statusOf(topIdOf())).toBe('sent');
+  });
+});
+
+describe('SyncStudentReportsJob — день, начатый v0.40.0', () => {
+  /** Как записывала прежняя версия: свои слова и минуты в цели проекта. */
+  const EARLIER = {
+    polisId: POLIS,
+    goalId: GOAL,
+    personId: USER,
+    day: YESTERDAY,
+    text: '1 шаг урока «Урок 1», урок ещё не закончен.',
+    minutes: 40,
+    erased: false,
+  };
+
+  it('записан — записи в цель студента за него нет, со следующего дня она есть', async () => {
+    const tomorrow = done(STEP_2, NIGHT, NIGHT + MINUTE);
+    const [first] = student().steps;
+    if (!first) throw new Error('шага нет');
+    env.seedStudents(student({ steps: [first, tomorrow], ...studied(40) }));
+    await begunEarlier('sent');
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 0, failed: 0 });
+    expect(reports.calls).toStrictEqual([]);
+
+    await runAt(NIGHT + DAY);
+    expect(goalsWritten()).toStrictEqual([GOAL, TOP]);
+  });
+
+  it('ответ потерян, запись с минутами и прежними словами уже лежит — доводится, polis её не меняет', async () => {
+    env.seedStudents(student(studied(40)));
+    await begunEarlier('pending');
+    reports.put(idOf(), EARLIER);
+
+    expect(await runAt(NIGHT)).toMatchObject({ processed: 1, failed: 0 });
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs).toMatchObject([{ text: EARLIER.text, minutes: 40 }]);
+  });
+
+  it('до polis не дошла — уходит новыми словами, одна', async () => {
+    env.seedStudents(student(studied(40)));
+    await begunEarlier('pending');
+
+    await runAt(NIGHT);
+
+    expect(await statusOf()).toBe('sent');
+    expect(reports.inputs).toMatchObject([{ goalId: GOAL, text: TEXT }]);
   });
 });
 
@@ -483,11 +573,12 @@ describe('SyncStudentReportsJob — просьба стереть из файл�
 
     expect(reports.reports.get(idOf())?.erased).toBe(true);
     expect(await statusOf()).toBe('erased');
-    expect(reports.calls).toStrictEqual(['recordAppReport', 'eraseReport']);
+    expect(reports.calls.filter((it) => it === 'eraseReport')).toHaveLength(1);
+    expect(await statusOf(topIdOf())).toBe('sent');
   });
 
   it('polis молчит — ждёт следующего прогона; записи там нет — считаем стёртой', async () => {
-    reports.refuse('recordAppReport', silent());
+    reports.refuse('recordAppReport', silent(), GOAL);
     await runAt(NIGHT);
     await askedToErase();
     reports.refuse('eraseReport', silent());
@@ -499,6 +590,6 @@ describe('SyncStudentReportsJob — просьба стереть из файл�
     await runAt(NIGHT + 30 * MINUTE);
 
     expect(await statusOf()).toBe('erased');
-    expect(reports.reports.size).toBe(0);
+    expect(goalsWritten()).toStrictEqual([TOP]);
   });
 });

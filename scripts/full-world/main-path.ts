@@ -108,7 +108,7 @@ export class MainPath {
     }
     await steps.clock(1, '00:25');
     const isOwn = async () =>
-      PathSteps.isOne(
+      PathSteps.isStudentDay(
         await polis.personDay(STUDENT_ID, day),
         'Урок 2',
         minutes,
@@ -120,11 +120,14 @@ export class MainPath {
         minutes,
       );
     const same = `${minutes} мин, как в сводке`;
-    await steps.polis(`запись о дне студента одна, ${same}`, isOwn);
+    await steps.polis(
+      `о дне студента две записи: в цели проекта — урок, в его цели — место и ${same}`,
+      isOwn,
+    );
     await steps.polis(`общая запись о дне потока одна, ${same}`, isCommon);
     // Следующий прогон заданий вторых записей не добавил
     await steps.later(15);
-    await steps.polis('запись о дне студента всё ещё одна', isOwn);
+    await steps.polis('записей о дне студента всё ещё две', isOwn);
     await steps.polis('общая запись всё ещё одна', isCommon);
   }
 

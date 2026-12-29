@@ -1,36 +1,46 @@
+import type { ContentSnapshot } from '@o-scl/domain/course/contract';
 import type { ReadonlyAr } from 'dmg-core';
 import type { StreamAr } from './stream/stream.ar';
 import type { StudentAr } from './student/student.ar';
 import { MINUTE_MS } from './student/student.types';
-import type { ProjectDay } from './student-report/student-report.types';
+import type {
+  ProgramDay,
+  ProgramProject,
+  ProjectDay,
+} from './student-report/student-report.types';
 import { StudentSpan } from './study-day/student-span';
 import type { DaySpan, ProgramUnit } from './study-day/study-day.types';
+import { StudyDayDqs } from './study-day.dqs';
+
+type SnapshotLessons = ContentSnapshot[number]['lessons'];
 
 /**
- * DQS: день студента по учебным проектам — в цель какого из них и о чём
- * писать. Только свои шаги: занятие без шагов записи не даёт. Ушедший и
- * получивший исход считаются — сделанное до этого сделано. Только читает.
+ * DQS: день студента для записей в polis — по учебным проектам и во всей
+ * программе. Только свои шаги: занятие без шагов записи не даёт. Ушедший и
+ * получивший исход считаются — сделанное до этого сделано. Всё — на конец
+ * отрезка: сделанное позже слов о нём не меняет. Только читает.
  *
  * @see ./student-day.dqs.test.ts
  */
 export class StudentDayDqs {
+  private readonly days: StudyDayDqs;
+
   constructor(
     private readonly stream: ReadonlyAr<StreamAr>,
     private readonly student: ReadonlyAr<StudentAr>,
-  ) {}
+  ) {
+    this.days = new StudyDayDqs(stream, [student]);
+  }
 
   /** Проекты, где за отрезок сделаны свои шаги, в порядке программы. */
   projects(span: DaySpan): ProjectDay[] {
     if (this.student.isUnconfirmed()) return [];
     const own = new StudentSpan(this.student, span);
     const worked = new Set(own.steps.map((it) => it.stepId));
-    const days = this.stream
+    return this.stream
       .view()
       .contentSnapshot.flatMap(({ projectId, projectTitle, lessons }) => {
-        const units = lessons.map(({ lessonTitle: title, stepIds }) => ({
-          title,
-          stepIds,
-        }));
+        const units = StudentDayDqs.units(lessons);
         const stepIds = units.flatMap((it) => it.stepIds);
         const steps = stepIds.filter((id) => worked.has(id)).length;
         if (steps === 0) return [];
@@ -51,18 +61,54 @@ export class StudentDayDqs {
           },
         ];
       });
+  }
+
+  /** Весь день и место в программе; своих шагов в ней нет — `undefined`. */
+  program(span: DaySpan): ProgramDay | undefined {
+    const steps = this.projects(span).reduce((sum, it) => sum + it.steps, 0);
+    if (steps === 0) return undefined;
+    const own = new StudentSpan(this.student, span);
+    const { finished, started, going } = own.touched(this.days.projects);
+    const placed = (list: readonly ProgramUnit[]) =>
+      list.map((it) => this.placed(it, own));
     const minutes = this.minutes(span);
-    return days.length === 1 && minutes > 0
-      ? days.map((it) => ({ ...it, minutes }))
-      : days;
+    return {
+      projects: this.days.projects.length,
+      steps,
+      touched: {
+        finished: placed(finished),
+        started: placed(started),
+        going: placed(going),
+      },
+      isDone:
+        this.days.place(this.student, span).place?.status === 'programDone',
+      ...(minutes > 0 && { minutes }),
+    };
+  }
+
+  /** Ждёт ли polis конец урока, сделанный на отрезке: счёт неполон. */
+  awaitsStep(span: DaySpan): boolean {
+    return new StudentSpan(this.student, span).awaitsStep();
+  }
+
+  private placed(project: ProgramUnit, own: StudentSpan): ProgramProject {
+    const index = this.days.projects.indexOf(project);
+    const lessons = this.stream.view().contentSnapshot[index]?.lessons ?? [];
+    return {
+      number: index + 1,
+      title: project.title,
+      lessons: own.passed(StudentDayDqs.units(lessons)),
+    };
   }
 
   private minutes({ from, to }: DaySpan): number {
     return Math.floor(this.student.studyTimeWithin(from, to) / MINUTE_MS);
   }
 
-  /** Ждёт ли polis конец урока, сделанный на отрезке: счёт неполон. */
-  awaitsStep(span: DaySpan): boolean {
-    return new StudentSpan(this.student, span).awaitsStep();
+  private static units(lessons: SnapshotLessons): ProgramUnit[] {
+    return lessons.map(({ lessonTitle: title, stepIds }) => ({
+      title,
+      stepIds,
+    }));
   }
 }

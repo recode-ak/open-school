@@ -1,4 +1,10 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { U7_SCHOOL_STATIC } from '@o-scl/assembly';
 import type { FullWorldSpec, WorldService } from './full-world.types';
@@ -192,11 +198,18 @@ export class FullWorld {
       .join('\n');
   }
 
-  /** Отметки школы о записях дня в polis: общей и о студентах. */
+  /** Отметки школы о записях дня в polis: общей, в целях проектов и в целях студентов. */
   reportMarks(day: string): string[] {
     const dir = join(this.dir('bot'), 'streams');
-    return ['study-days.json', 'student-reports.json'].flatMap((name) => {
-      const rows: DayMark[] = JSON.parse(readFileSync(join(dir, name), 'utf8'));
+    const files = [
+      'study-days.json',
+      'student-reports.json',
+      'student-goal-reports.json',
+    ];
+    return files.flatMap((name) => {
+      const path = join(dir, name);
+      if (!existsSync(path)) return [];
+      const rows: DayMark[] = JSON.parse(readFileSync(path, 'utf8'));
       return rows
         .filter((it) => it.day === day)
         .map((it) => it.report?.status ?? 'нет');

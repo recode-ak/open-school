@@ -50,7 +50,10 @@ const PEOPLE = { ментор: MENTOR, анна: ANNA };
 const TEXT =
   'Занимался один человек. Закончен один урок, закончен один учебный проект.';
 const OWN_TEXT =
-  'Закончен последний урок «Урок 1», 1 шаг. Учебный проект сделан.';
+  'Закончен последний урок «Урок 1», 1 шаг. Учебный проект закончен.';
+const PROGRAM_TEXT =
+  'Закончен проект 1 из 1 «Введение»: 1 шаг. Программа пройдена.';
+const PROJECT = 'Введение';
 
 const FILES = {
   'users/users.json': Object.entries(PEOPLE).map(([name, uuid], i) => ({
@@ -142,6 +145,10 @@ const records = async () => {
 };
 const annaReports = () =>
   read(ListPersonReportsUcDef.command({ personId: ANNA, ...PERIOD }));
+
+/** Её запись в цели учебного проекта. */
+const annaProjectReports = async () =>
+  (await annaReports()).filter((it) => it.goal?.name === PROJECT);
 
 /** Просьба стереть в файле отметок — такой её оставляет v0.39.0. */
 const askedToErase = async (name: string, askedBy: string) => {
@@ -262,28 +269,36 @@ describe('Итог дня потока в polis', () => {
 });
 
 describe('Запись о дне студента в polis', () => {
-  test('в закрытую цель проекта, отдельно от итога потока; повтор второй не делает', async () => {
+  test('в закрытую цель проекта и в цель студента, минуты только в ней, отдельно от итога потока; повтор вторых не делает', async () => {
     await syncStudents();
     expect(await syncStudents()).toMatchObject({ processed: 0, failed: 0 });
 
-    expect(await annaReports()).toMatchObject([
-      {
-        day: STUDY_DAY,
-        goal: { name: 'Введение' },
-        words: { text: OWN_TEXT, minutes: MINUTES },
-      },
-    ]);
+    const reports = await annaReports();
+    expect(
+      reports.map(({ day, goal, words }) => [
+        day,
+        goal?.name === PROJECT,
+        words?.text,
+        words?.minutes,
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        [STUDY_DAY, true, OWN_TEXT, undefined],
+        [STUDY_DAY, false, PROGRAM_TEXT, MINUTES],
+      ]),
+    );
+    expect(reports).toHaveLength(2);
     await sync();
     expect(await records()).toMatchObject([{ words: { text: TEXT } }]);
   });
 
-  test('ответ polis потерян — повтор с тем же id, запись одна', async () => {
+  test('ответы polis потеряны — повтор с теми же id, записей по одной', async () => {
     polis.lose(({ uc }) => uc === 'recordAppReport');
-    expect(await syncStudents()).toMatchObject({ failed: 1 });
+    expect(await syncStudents()).toMatchObject({ failed: 2 });
 
     polis.restore();
-    expect(await syncStudents()).toMatchObject({ processed: 1, failed: 0 });
-    expect(await annaReports()).toHaveLength(1);
+    expect(await syncStudents()).toMatchObject({ processed: 2, failed: 0 });
+    expect(await annaReports()).toHaveLength(2);
   });
 
   test('слов записи у школы нет — ни в файлах, ни в логе операций', async () => {
@@ -293,9 +308,9 @@ describe('Запись о дне студента в polis', () => {
     const files = new Bun.Glob('**/*').scan({ cwd: tmp.path, dot: true });
     for await (const file of files) {
       if (file.endsWith('.jsonl')) oplog++;
-      expect(await Bun.file(join(tmp.path, file)).text()).not.toContain(
-        OWN_TEXT,
-      );
+      const text = await Bun.file(join(tmp.path, file)).text();
+      expect(text).not.toContain(OWN_TEXT);
+      expect(text).not.toContain(PROGRAM_TEXT);
     }
     expect(oplog).toBeGreaterThan(0);
   });
@@ -309,7 +324,7 @@ describe('просьба стереть из файла v0.39.0', () => {
       'запись о дне студента',
       'student-reports.json',
       syncStudents,
-      annaReports,
+      annaProjectReports,
     ],
   ] as const)(
     '%s: polis молчит — ждёт; ответил — стёрта у polis, снова не пишется',

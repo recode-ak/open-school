@@ -135,6 +135,7 @@ import {
   STREAM_EXAMPLES_FILE,
   STREAM_RECORDS_FILE,
   STUDENT_EXAMPLES_FILE,
+  STUDENT_GOAL_REPORTS_FILE,
   STUDENT_RECORDS_FILE,
 } from './data-layout';
 import { ExampleTaskNotices } from './examples/example-task-notices';
@@ -333,9 +334,10 @@ export class OpenSchoolApp {
         `${dbDir}/${DATA_FILES['group-review']}`,
       ),
       studyDays: new StudyDayJsonRepo(`${dbDir}/${DATA_FILES['study-day']}`),
-      studentReports: new StudentReportJsonRepo(
-        `${dbDir}/${DATA_FILES['student-report']}`,
-      ),
+      studentReports: new StudentReportJsonRepo({
+        projectDays: `${dbDir}/${DATA_FILES['student-report']}`,
+        studentGoals: `${dbDir}/${STUDENT_GOAL_REPORTS_FILE}`,
+      }),
       groupSetups: new GroupSetupJsonRepo(
         `${dbDir}/${DATA_FILES['group-setup']}`,
       ),

@@ -2,6 +2,7 @@ import type { ContentSnapshot } from '@o-scl/domain/course/contract';
 import type { ReadonlyAr } from 'dmg-core';
 import { CountedWord } from './counted-word';
 import { LeavingWords } from './leaving-words';
+import { PassedLessons } from './passed-lessons';
 import { PolisText } from './stream/polis-text';
 import type { StudentAr } from './student/student.ar';
 
@@ -89,9 +90,7 @@ export class StudyWords {
     const total = this.lessons.length;
     const reason = this.reason();
     if (total === 0) return reason;
-    const passed = this.passed();
-    const verb = LESSONS.form(passed) === 'урок' ? 'пройден' : 'пройдено';
-    return `${reason}, ${verb} ${LESSONS.of(passed)} из ${total}`;
+    return `${reason}, ${new PassedLessons(this.passed(), total).text()}`;
   }
 
   /** Ещё учится, а цель закрывают — изменилась сама программа. */

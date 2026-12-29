@@ -8,6 +8,7 @@ import {
   DATA_MODULES,
   REQUIRED_FILES,
   STREAM_RECORDS_FILE,
+  STUDENT_GOAL_REPORTS_FILE,
   STUDENT_RECORDS_FILE,
 } from '../data-layout';
 import { OldUserRecord } from './old-user-record';
@@ -23,6 +24,11 @@ type AuditedModule = {
 const MODULES: readonly AuditedModule[] = DATA_MODULES;
 
 const FILES: Readonly<Record<string, string>> = DATA_FILES;
+
+/** Вторые файлы агрегатов: `DATA_FILES` держит по одному. Уборка — D-DEBT-80. */
+const SECOND_FILES: Readonly<Record<string, string>> = {
+  'student-report': STUDENT_GOAL_REPORTS_FILE,
+};
 
 /**
  * Школьные половины потоков — не агрегаты, в `DATA_FILES` их нет. Файла нет —
@@ -106,6 +112,10 @@ export class DataDirAudit {
       }
       if (file === DATA_FILES.user && 'url' in this.people) continue;
       files.push(this.audit(file, aggregate.state, issues));
+      const second = SECOND_FILES[aggregate.name];
+      if (second !== undefined) {
+        files.push(this.audit(second, aggregate.state, issues));
+      }
     }
     if (only === undefined) {
       for (const [file, schema] of HALVES) {

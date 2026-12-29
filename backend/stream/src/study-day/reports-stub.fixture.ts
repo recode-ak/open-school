@@ -21,6 +21,9 @@ type StubReport = {
   erased: boolean;
 };
 
+/** Чем отказать и на записи в какую цель; цели нет — на все. */
+type Refusal = { readonly error: DomainError; readonly goalId?: string };
+
 /**
  * «Отчётность» polis для тестов операций школы: ведёт себя как сервис — повтор
  * с теми же словами ничего не добавляет, другие слова или минуты — `REPORT_ID_TAKEN`,
@@ -29,12 +32,12 @@ type StubReport = {
 export class ReportsStub {
   readonly reports = new Map<string, StubReport>();
   private readonly called: string[] = [];
-  private readonly refusals = new Map<string, DomainError>();
+  private readonly refusals = new Map<string, Refusal>();
 
   readonly facade = new StubFacade(ReportsModuleDef)
     .answer(RecordAppReportUcDef, (input) => {
-      const { reportId, text, minutes } = input;
-      const refused = this.refused('recordAppReport');
+      const { reportId, goalId, text, minutes } = input;
+      const refused = this.refused('recordAppReport', goalId);
       if (refused) return refused;
       const known = this.reports.get(reportId);
       if (known?.erased) return ReportErrors.ERASED.err();
@@ -71,9 +74,12 @@ export class ReportsStub {
     return [...this.reports.values()].map((it) => it.input);
   }
 
-  /** Следующие вызовы операции отвечают отказом, пока не `restore`. */
-  refuse(name: string, error: DomainError): this {
-    this.refusals.set(name, error);
+  /**
+   * Следующие вызовы операции отвечают отказом, пока не `restore`; с `goalId` —
+   * только записи в эту цель.
+   */
+  refuse(name: string, error: DomainError, goalId?: string): this {
+    this.refusals.set(name, { error, ...(goalId && { goalId }) });
     return this;
   }
 
@@ -87,9 +93,11 @@ export class ReportsStub {
   }
 
   /** Отказ, заданный `refuse`, — готовым ответом. */
-  private refused(name: string): never | undefined {
+  private refused(name: string, goalId?: string): never | undefined {
     this.called.push(name);
     const refusal = this.refusals.get(name);
-    return refusal && (err(refusal) as never);
+    if (refusal === undefined) return undefined;
+    const isAbout = refusal.goalId === undefined || refusal.goalId === goalId;
+    return isAbout ? (err(refusal.error) as never) : undefined;
   }
 }

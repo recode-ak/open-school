@@ -25,8 +25,9 @@ const MODULES: readonly AnyModuleDef[] = [
 
 type AppTask = OutputOf<typeof ListAppTasksUcDef>[number];
 
-/** Запись о дне: слова и время; времени в ней нет — `undefined`. */
+/** Запись о дне: в какой цели, слова и время; чего в ней нет — `undefined`. */
 export type DayRecord = {
+  readonly goal: string | undefined;
   readonly text: string;
   readonly minutes: number | undefined;
 };
@@ -138,12 +139,15 @@ export class PolisEyes {
   }
 
   private static records(
-    entries: readonly { words?: { text?: string; minutes?: number } }[],
+    entries: readonly {
+      goal?: { name: string };
+      words?: { text?: string; minutes?: number };
+    }[],
   ): DayRecord[] {
-    return entries.flatMap(({ words }) =>
+    return entries.flatMap(({ goal, words }) =>
       words?.text === undefined
         ? []
-        : [{ text: words.text, minutes: words.minutes }],
+        : [{ goal: goal?.name, text: words.text, minutes: words.minutes }],
     );
   }
 }

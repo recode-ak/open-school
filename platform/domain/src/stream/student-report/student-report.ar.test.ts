@@ -14,6 +14,18 @@ const place = {
   projectId: testUuid('project'),
   goalId: testUuid('goal'),
   day: '2026-12-29',
+  kind: 'projectDay',
+} as const;
+const { projectId: _, ...studentPlace } = {
+  ...place,
+  kind: 'studentDay',
+} as const;
+/** Отметка из файла: с этим родом или без него. */
+const kept = (kind?: string) => {
+  const { kind: _kind, ...row } = expectOk(
+    StudentReportAr.create(place, T0),
+  ).snapshot();
+  return StudentReportAr.restore({ ...row, ...(kind && { kind }) });
 };
 
 describe('StudentReportAr', () => {
@@ -26,6 +38,27 @@ describe('StudentReportAr', () => {
 
     expect(expectOk(ar.settleReport('sent', T0))).toBe('changed');
     expect(ar.isAwaitingPolis()).toBe(false);
+  });
+
+  it('день в цели студента — без учебного проекта', () => {
+    const ar = expectOk(StudentReportAr.create(studentPlace, T0));
+
+    expect(ar.kind()).toBe('studentDay');
+    expect(ar.isAwaitingPolis()).toBe(true);
+    expect(ar.snapshot()).toMatchObject(studentPlace);
+    expect(ar.snapshot()).not.toHaveProperty('projectId');
+  });
+
+  it('без рода — день в цели проекта, начатый прежней версией', () => {
+    expect(kept().kind()).toBe('projectDay');
+    expect(kept().isFromEarlierVersion()).toBe(true);
+    expect(kept('projectDay').isFromEarlierVersion()).toBe(false);
+  });
+
+  it('незнакомый род из файла новой версии — не наше дело: не ждёт', () => {
+    expect(kept('studentWeek').kind()).toBeUndefined();
+    expect(kept('studentWeek').isAwaitingPolis()).toBe(false);
+    expect(kept('studentWeek').isFromEarlierVersion()).toBe(false);
   });
 
   it('просьба стереть из файла v0.39.0: ждёт, ответ о записи её не затирает, кончается стёртой', () => {

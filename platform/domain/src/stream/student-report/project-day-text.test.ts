@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { ProjectDayText } from './project-day-text';
 import type { ProjectDay } from './student-report.types';
-import { StudentReportText } from './student-report-text';
 
 // Слова записи о дне студента в цели учебного проекта: только сделанное, без
 // имени и оценок, форма безличная.
@@ -10,14 +10,14 @@ const textOf = (
   lessons: Partial<ProjectDay['lessons']>,
   isDone = false,
 ) =>
-  new StudentReportText({
+  new ProjectDayText({
     projectId: 'p1',
     steps,
     lessons: { finished: [], started: [], going: [], ...lessons },
     isDone,
   }).text();
 
-describe('StudentReportText', () => {
+describe('ProjectDayText', () => {
   it.each([
     [
       'урок закончен, следующий начат',
@@ -37,27 +37,27 @@ describe('StudentReportText', () => {
     [
       'урок не закончен, хоть и начат сегодня',
       textOf(6, { started: ['Функции'] }),
-      '6 шагов урока «Функции», урок ещё не закончен.',
+      '6 шагов в уроке «Функции».',
     ],
     [
       'урок начат раньше и не закончен',
       textOf(1, { going: ['Функции'] }),
-      '1 шаг урока «Функции», урок ещё не закончен.',
+      '1 шаг в уроке «Функции».',
     ],
     [
       'шаги в двух незаконченных уроках',
       textOf(5, { going: ['А'], started: ['Б'] }),
-      '5 шагов уроков «А», «Б», они ещё не закончены.',
+      '5 шагов в уроках «А», «Б».',
     ],
     [
-      'проект сделан последним уроком',
+      'проект закончен последним уроком',
       textOf(9, { finished: ['Сортировка'] }, true),
-      'Закончен последний урок «Сортировка», 9 шагов. Учебный проект сделан.',
+      'Закончен последний урок «Сортировка», 9 шагов. Учебный проект закончен.',
     ],
     [
-      'проект сделан за день несколькими уроками',
+      'проект закончен за день несколькими уроками',
       textOf(21, { finished: ['А', 'Б'] }, true),
-      'Закончены последние уроки «А», «Б», 21 шаг. Учебный проект сделан.',
+      'Закончены последние уроки «А», «Б», 21 шаг. Учебный проект закончен.',
     ],
   ])('%s', (_name, text, expected) => {
     expect(text).toBe(expected);

@@ -6,6 +6,7 @@ import {
   DATA_FILES,
   DATA_MODULES,
   JOB_RUNS_FILE,
+  STUDENT_GOAL_REPORTS_FILE,
 } from './data-layout';
 
 const MODULES = DATA_MODULES;
@@ -43,6 +44,7 @@ describe('DATA_FILES', () => {
       ...Object.values(DATA_FILES),
       JOB_RUNS_FILE,
       AGENT_USAGE_FILE,
+      STUDENT_GOAL_REPORTS_FILE,
     ].filter((file) => {
       const [dir, ...rest] = file.split('/');
       return rest.length === 0 || OUTSIDE_BACKUP.includes(dir ?? '');

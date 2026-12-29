@@ -383,6 +383,39 @@ describe('DataDirAudit', () => {
     });
   });
 
+  test('записи в целях студентов — вторым файлом отметок: читается той же схемой', async () => {
+    const GOAL_REPORTS = 'streams/student-goal-reports.json';
+    const report = {
+      uuid: '550e8400-e29b-41d4-a716-446655440015',
+      createdAt: 1,
+      updatedAt: 1,
+      version: 0,
+      studentId: '550e8400-e29b-41d4-a716-446655440013',
+      streamId: '550e8400-e29b-41d4-a716-446655440010',
+      goalId: '550e8400-e29b-41d4-a716-446655440016',
+      day: '2026-12-30',
+      kind: 'studentDay',
+      report: { status: 'sent' },
+    };
+    const { goalId: _, ...broken } = report;
+    writeFiles({
+      [USERS]: JSON.stringify([PERSON]),
+      [MEMBERS]: '[]',
+      [GOAL_REPORTS]: JSON.stringify([report, broken]),
+    });
+
+    const { files, issues } = await auditOf().run();
+
+    expect(files).toContainEqual({
+      file: GOAL_REPORTS,
+      missing: false,
+      records: 2,
+    });
+    expect(issues).toMatchObject([
+      { kind: 'invalid', file: GOAL_REPORTS, index: 1 },
+    ]);
+  });
+
   test('не бросает на испорченном JSON: файл целиком — одна ошибка', async () => {
     copyFixtures();
     writeFileSync(tmp.file('wish/wishes.json'), '{ не json');

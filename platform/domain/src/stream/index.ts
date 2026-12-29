@@ -121,14 +121,18 @@ export * from './student-idle-facts';
 export * from './student-place.dqs';
 export * from './student-progress.dqs';
 export * from './student-reinstatement.dcs';
-export { ProjectGoals } from './student-report/project-goals';
+export { ProgramDayText } from './student-report/program-day-text';
+export { ProjectDayText } from './student-report/project-day-text';
+export { ReportGoals } from './student-report/report-goals';
 export {
   StudentReportAr,
   StudentReportArDef,
 } from './student-report/student-report.ar';
 export type { StudentReportState } from './student-report/student-report.state';
-export type { ProjectDay } from './student-report/student-report.types';
-export { StudentReportText } from './student-report/student-report-text';
+export type {
+  CreateStudentReport,
+  StudentReportKind,
+} from './student-report/student-report.types';
 export * from './student-tasks';
 export * from './student-tasks.types';
 export { ReportDays } from './study-day/report-days';

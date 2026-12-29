@@ -84,6 +84,13 @@ export const STUDENT_RECORDS_FILE = 'streams/student-records.json';
 export const STUDENT_EXAMPLES_FILE = 'streams/student-examples.json';
 
 /**
+ * Отметки о записях в целях студентов — второй файл агрегата `student-report`: в
+ * его главном файле запись без учебного проекта уронила бы `v0.40.0` чтение
+ * всех. Уборка — D-DEBT-80.
+ */
+export const STUDENT_GOAL_REPORTS_FILE = 'streams/student-goal-reports.json';
+
+/**
  * Файлы, без которых каталог не годен к работе (людей — пока они в каталоге, а не в
  * сервисе): людей бот завёл бы с первой
  * записью заново и потери не заметил, без участников не узнал бы никого (хранилище

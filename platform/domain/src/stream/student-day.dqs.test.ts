@@ -12,7 +12,7 @@ import {
 import type { StudentState } from './student/student.state';
 import { StudentDayDqs } from './student-day.dqs';
 
-// День студента по учебным проектам. Программа: «Основы» — «Массивы» (шаги 1,
+// День студента по учебным проектам и в программе. Программа: «Основы» — «Массивы» (шаги 1,
 // 2), «Объекты» (3, 4); «Игра» — «Поле» (5, 6). Счёт шагов и уроков —
 // `StudentSpan`, его правила держит `study-day.dqs.test.ts`.
 
@@ -98,30 +98,6 @@ describe('StudentDayDqs.projects', () => {
     ]);
   });
 
-  describe('минуты дня', () => {
-    const studySessions = [closedSession(NOON - HOUR, NOON + HOUR, 'self')];
-
-    it('один проект — время студента за день', () => {
-      const day = dayOf({ steps: [did(1, NOON)], studySessions });
-
-      expect(day.projects(SPAN)).toMatchObject([{ minutes: 120 }]);
-    });
-
-    it('два проекта — у обоих нет: сколько ушло на каждый, школа не знает', () => {
-      const steps = [did(4, NOON), did(5, NOON + MINUTE)];
-
-      for (const project of dayOf({ steps, studySessions }).projects(SPAN)) {
-        expect(project).not.toHaveProperty('minutes');
-      }
-    });
-
-    it('меньше минуты — нет', () => {
-      const [project] = dayOf({ steps: [did(1, NOON)] }).projects(SPAN);
-
-      expect(project).not.toHaveProperty('minutes');
-    });
-  });
-
   it('ушедший в тот же день: сделанное до ухода считается', () => {
     const day = dayOf({ steps: [did(1, NOON)] }, 'abandoned');
 
@@ -138,5 +114,97 @@ describe('StudentDayDqs.projects', () => {
     const begun = { action: 'enroll', at: NOON, calledAt: NOON } as const;
 
     expect(dayOf({ steps: [did(1, NOON)], begun }).projects(SPAN)).toEqual([]);
+  });
+});
+
+describe('StudentDayDqs.program', () => {
+  it('место и сделанное: какой проект идёт и сколько уроков пройдено', () => {
+    const steps = [did(1, BEFORE), did(2, NOON), did(3, NOON + MINUTE)];
+
+    expect(dayOf({ steps }).program(SPAN)).toEqual({
+      projects: 2,
+      steps: 2,
+      touched: {
+        finished: [],
+        started: [],
+        going: [
+          { number: 1, title: 'Основы', lessons: { passed: 1, total: 2 } },
+        ],
+      },
+      isDone: false,
+    });
+  });
+
+  it('проект закончен, следующий начат', () => {
+    const steps = [1, 2, 3].map((n) => did(n, BEFORE));
+
+    expect(
+      dayOf({ steps: [...steps, did(4, NOON), did(5, NOON + 1)] }).program(
+        SPAN,
+      ),
+    ).toMatchObject({
+      steps: 2,
+      touched: { finished: [{ number: 1 }], started: [{ number: 2 }] },
+      isDone: false,
+    });
+  });
+
+  it('сделанное после дня его слов не меняет', () => {
+    const steps = [did(1, NOON)];
+    const that = dayOf({ steps }).program(SPAN);
+    const later = [2, 3, 4, 5, 6].map((n) => did(n, SPAN.to + n * MINUTE));
+
+    expect(dayOf({ steps: [...steps, ...later] }).program(SPAN)).toEqual(that);
+  });
+
+  it('последний шаг программы — программа пройдена', () => {
+    const steps = [1, 2, 3, 4, 5].map((n) => did(n, BEFORE));
+
+    expect(
+      dayOf({ steps: [...steps, did(6, NOON)] }).program(SPAN),
+    ).toMatchObject({ touched: { finished: [{ number: 2 }] }, isDone: true });
+  });
+
+  it('уроки без шагов в счёт не идут: пройти их нельзя', () => {
+    const empty = StreamAr.restore(
+      storedStream('active', {
+        contentSnapshot: [
+          {
+            projectId: BASICS,
+            projectTitle: 'Основы',
+            lessons: [
+              lesson(1, 'Массивы', 1),
+              lesson(2, 'Объекты', 2),
+              lesson(3, 'Скоро'),
+            ],
+          },
+        ],
+      }),
+    );
+    const student = StudentAr.restore(
+      stored('active', { steps: [did(1, NOON)] }),
+    );
+
+    expect(new StudentDayDqs(empty, student).program(SPAN)).toMatchObject({
+      touched: { started: [{ lessons: { passed: 1, total: 2 } }] },
+    });
+  });
+
+  it('минуты — все за день, и при двух проектах; меньше одной — поля нет', () => {
+    const steps = [did(4, NOON), did(5, NOON + MINUTE)];
+    const studySessions = [closedSession(NOON - HOUR, NOON + HOUR, 'self')];
+
+    expect(dayOf({ steps, studySessions }).program(SPAN)?.minutes).toBe(120);
+    expect(dayOf({ steps }).program(SPAN)).not.toHaveProperty('minutes');
+  });
+
+  it('шагов нет или записи на поток polis не подтвердил — записывать нечего', () => {
+    const studySessions = [closedSession(NOON, NOON + HOUR, 'self')];
+    const begun = { action: 'enroll', at: NOON, calledAt: NOON } as const;
+
+    expect(dayOf({ studySessions }).program(SPAN)).toBeUndefined();
+    expect(
+      dayOf({ steps: [did(1, NOON)], begun }).program(SPAN),
+    ).toBeUndefined();
   });
 });
