@@ -37,10 +37,10 @@ export class FullWorldNode implements TelegramWorldNode {
   }
 
   async settled(): Promise<void> {
-    const { api, telegram } = this;
+    const { api } = this;
     await WorldProcess.until(
       () => `бот не взял апдейт\n${this.world.bot.tail()}`,
-      () => telegram.pending === 0,
+      () => this.isTaken(),
     );
     const hint = this.hints.shift();
     const isAnswered = hint?.seen ?? (() => api.journal.length > this.before);
@@ -50,10 +50,18 @@ export class FullWorldNode implements TelegramWorldNode {
       isAnswered,
       hint?.ms ?? ANSWER_MS,
     ).catch(() => {});
-    for (let seen = -1; seen !== api.journal.length || telegram.pending > 0; ) {
+    for (let seen = -1; seen !== api.journal.length || !this.isTaken(); ) {
       seen = api.journal.length;
       await Bun.sleep(QUIET_MS);
     }
+  }
+
+  /** Очередь разобрана; разбирать её больше некому — ошибка. */
+  private isTaken(): boolean {
+    if (this.telegram.pending === 0) return true;
+    const { bot } = this.world;
+    if (!bot.isRunning) throw new Error(`бот вышел\n${bot.tail()}`);
+    return false;
   }
 
   async close(): Promise<void> {
