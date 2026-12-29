@@ -131,12 +131,14 @@ export {
 export type { StudentReportState } from './student-report/student-report.state';
 export type {
   CreateStudentReport,
+  ReportPeriod,
   StudentReportKind,
 } from './student-report/student-report.types';
 export * from './student-tasks';
 export * from './student-tasks.types';
 export * from './student-work.dqs';
 export { ReportDays } from './study-day/report-days';
+export { ReportWeeks } from './study-day/report-weeks';
 export { StreamDayReport } from './study-day/stream-day-report';
 export { StreamWeekReport } from './study-day/stream-week-report';
 export { StudyDayAr, StudyDayArDef } from './study-day/study-day.ar';
@@ -145,6 +147,7 @@ export type {
   DayReportStatus,
   DaySpan,
   ReportSettlement,
+  ReportSpans,
   StreamDaySummary,
   StudentDaySummary,
   StudentWork,

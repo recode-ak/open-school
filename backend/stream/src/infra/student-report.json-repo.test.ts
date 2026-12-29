@@ -10,7 +10,7 @@ import type { StudentReportRepo } from '../student-report/student-report.repo';
 import { StudentReportRepoFake } from '../student-report/student-report.repo.fake';
 import { StudentReportJsonRepo } from './student-report.json-repo';
 
-// Отметки о записях дней студентов — два файла: `streams/student-reports.json`
+// Отметки о записях дней и недель студентов — два файла: `streams/student-reports.json`
 // (день в цели учебного проекта; его читает и v0.40.0) и
 // `streams/student-goal-reports.json` (остальное). Контракт репозитория — набор
 // `RepoContract` (D-128), для каждого рода свой.
@@ -31,7 +31,7 @@ const begun = (
   };
   return expectOk(
     StudentReportAr.create(
-      kind === 'projectDay'
+      kind === 'projectDay' || kind === 'projectWeek'
         ? { ...about, kind, projectId: testUuid('project') }
         : { ...about, kind },
       T0,
@@ -39,7 +39,13 @@ const begun = (
   );
 };
 
-for (const kind of ['projectDay', 'studentDay'] as const) {
+const KINDS = [
+  'projectDay',
+  'studentDay',
+  'projectWeek',
+  'studentWeek',
+] as const;
+for (const kind of KINDS) {
   new RepoContract<StudentReportAr, StudentReportState, StudentReportRepo>({
     name: `StudentReportJsonRepo — ${kind}`,
     real: (path) =>
@@ -94,38 +100,36 @@ describe('StudentReportJsonRepo — два файла', () => {
     expect(rows(await repo.findByDay(DAY))).toEqual([pending, sent, erased]);
   });
 
-  it('день проекта — в прежний файл, день цели студента — в новый; читаются вместе', async () => {
+  it('день проекта — в прежний файл, остальное, и недели, — в новый; читаются вместе', async () => {
     using tmp = TempDir.create('student-report-repo-');
     const { files, repo } = open(tmp.path);
-    const [project, student] = [testUuid('in-project'), testUuid('in-goal')];
+    for (const kind of KINDS) await repo.save(begun(testUuid(kind), kind));
 
-    await repo.save(begun(project));
-    await repo.save(begun(student, 'studentDay'));
-
+    const [project = '', ...others] = KINDS.map((it) => testUuid(it));
     expect(await uuids(files.projectDays)).toEqual([project]);
-    expect(await uuids(files.studentGoals)).toEqual([student]);
+    expect(await uuids(files.studentGoals)).toEqual(others);
     for (const found of [
       await repo.findByDay(DAY),
       await repo.findAwaitingPolis(),
     ]) {
-      expect(found.map((it) => it.uuid)).toEqual([project, student]);
+      expect(found.map((it) => it.uuid)).toEqual([project, ...others]);
     }
   });
 
   it('незнакомый род от новой версии читается, polis не ждёт и остаётся на месте', async () => {
     using tmp = TempDir.create('student-report-repo-');
     const { files, repo } = open(tmp.path);
-    const week = {
-      ...begun(testUuid('week'), 'studentDay').snapshot(),
-      kind: 'studentWeek',
+    const month = {
+      ...begun(testUuid('month'), 'studentDay').snapshot(),
+      kind: 'studentMonth',
     };
-    await Bun.write(files.studentGoals, JSON.stringify([week]));
+    await Bun.write(files.studentGoals, JSON.stringify([month]));
 
     await repo.save(begun(testUuid('day'), 'studentDay'));
 
     expect(rows(await repo.findAwaitingPolis())).toMatchObject([
       { uuid: testUuid('day') },
     ]);
-    expect((await repo.findById(week.uuid))?.snapshot()).toEqual(week);
+    expect((await repo.findById(month.uuid))?.snapshot()).toEqual(month);
   });
 });

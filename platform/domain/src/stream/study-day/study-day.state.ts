@@ -14,7 +14,7 @@ export const DAY_REPORT_STATUSES = [
   'erased',
 ] as const;
 
-/** Отметка о записи в polis: у дня потока и у записи о студенте. */
+/** Отметка о записи в polis: у дня и недели потока, у записи о студенте. */
 export const DayReportVo = v.object({
   status: F.picklist(DAY_REPORT_STATUSES, 'что с записью дня в polis'),
   askedBy: v.optional(F.uuid('просившего стереть')),
@@ -37,6 +37,14 @@ export const StudyDayState = v.object({
     v.pipe(
       DayReportVo,
       v.description('Что с записью дня в polis; записи не начинали — нет поля'),
+    ),
+  ),
+  weekReport: v.optional(
+    v.pipe(
+      DayReportVo,
+      v.description(
+        'Что с записью прошедшей недели в polis: только у понедельника; записи не начинали — нет поля',
+      ),
     ),
   ),
 });

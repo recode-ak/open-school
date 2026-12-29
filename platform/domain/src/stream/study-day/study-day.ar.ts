@@ -23,7 +23,7 @@ export const StudyDayArDef = AggregateDef.define({
   name: 'study-day',
   label: 'Учебный день потока',
   description:
-    'Что школа уже сделала с днём потока: одна запись на поток и день. Ушла ли вечерняя сводка, а в понедельник — сводка прошедшей недели, и что с записью дня в polis.',
+    'Что школа уже сделала с днём потока: одна запись на поток и день. Ушла ли вечерняя сводка, а в понедельник — сводка прошедшей недели, и что с записями дня и прошедшей недели в polis.',
   state: StudyDayState,
   events: StudyDayEvents,
   errors: {},
@@ -81,11 +81,21 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
     return new ReportMark(this.state.report).isAwaiting();
   }
 
+  /** Что с записью прошедшей недели в polis; не начинали — `undefined`. */
+  weekReportStatus(): DayReportStatus | undefined {
+    return this.state.weekReport?.status;
+  }
+
+  /** Начата ли запись прошедшей недели и не подтверждена. */
+  isWeekAwaitingPolis(): boolean {
+    return new ReportMark(this.state.weekReport).isAwaiting();
+  }
+
   // ── Запись ──
 
   /** Школа начинает писать итог дня в polis; отметка уже есть — `unchanged`. */
   beginReport(at: Timestamp): Result<ReportMarkOutcome, never> {
-    return this.mark(new ReportMark(this.state.report).begun(), at);
+    return this.mark('report', new ReportMark(this.state.report).begun(), at);
   }
 
   /** Ответ polis: на начатую запись или на стирание (`erased`). */
@@ -93,7 +103,23 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
     settlement: ReportSettlement,
     at: Timestamp,
   ): Result<ReportMarkOutcome, never> {
-    return this.mark(new ReportMark(this.state.report).settled(settlement), at);
+    const settled = new ReportMark(this.state.report).settled(settlement);
+    return this.mark('report', settled, at);
+  }
+
+  /** То же о прошедшей неделе — в записи понедельника после неё. */
+  beginWeekReport(at: Timestamp): Result<ReportMarkOutcome, never> {
+    const begun = new ReportMark(this.state.weekReport).begun();
+    return this.mark('weekReport', begun, at);
+  }
+
+  /** Ответ polis на начатую запись недели. */
+  settleWeekReport(
+    settlement: ReportSettlement,
+    at: Timestamp,
+  ): Result<ReportMarkOutcome, never> {
+    const settled = new ReportMark(this.state.weekReport).settled(settlement);
+    return this.mark('weekReport', settled, at);
   }
 
   /**
@@ -164,12 +190,13 @@ export class StudyDayAr extends Aggregate<typeof StudyDayArDef> {
   }
 
   private mark(
+    field: 'report' | 'weekReport',
     report: DayReport | undefined,
     at: Timestamp,
   ): Result<ReportMarkOutcome, never> {
     if (report === undefined) return ok('unchanged');
     return this.change(at, (draft) => {
-      draft.report = report;
+      draft[field] = report;
       return ok('changed');
     });
   }

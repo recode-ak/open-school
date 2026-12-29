@@ -283,3 +283,32 @@ describe('StudyDayAr — запись дня в polis', () => {
     });
   });
 });
+
+describe('StudyDayAr — запись прошедшей недели в polis', () => {
+  it('своя отметка рядом с днём: одна другой не мешает', () => {
+    const ar = fresh();
+    expectOk(ar.beginWeekReport(T1));
+
+    expect(ar.weekReportStatus()).toBe('pending');
+    expect(ar.isWeekAwaitingPolis()).toBe(true);
+    expect(ar.reportStatus()).toBeUndefined();
+    expect(ar.isAwaitingPolis()).toBe(false);
+
+    expectOk(ar.beginReport(T1));
+    expect(expectOk(ar.settleWeekReport('sent', T1))).toBe('changed');
+
+    expect(ar.weekReportStatus()).toBe('sent');
+    expect(ar.isWeekAwaitingPolis()).toBe(false);
+    expect(ar.reportStatus()).toBe('pending');
+    expect(ar.pullEvents()).toEqual([]);
+  });
+
+  it('начата и записана — повтор ничего не меняет', () => {
+    const ar = fresh();
+    expectOk(ar.beginWeekReport(T1));
+    expectOk(ar.settleWeekReport('sent', T1));
+
+    expect(expectOk(ar.beginWeekReport(T1))).toBe('unchanged');
+    expect(expectOk(ar.settleWeekReport('skipped', T1))).toBe('unchanged');
+  });
+});

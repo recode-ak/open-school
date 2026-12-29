@@ -42,8 +42,15 @@ export type ProgramWork = {
   readonly minutes?: number;
 };
 
-/** Куда запись: день в цели учебного проекта или день в цели студента. */
-export type StudentReportKind = 'projectDay' | 'studentDay';
+/** Куда запись и о чём: день или неделя — в цели учебного проекта или студента. */
+export type StudentReportKind =
+  | 'projectDay'
+  | 'studentDay'
+  | 'projectWeek'
+  | 'studentWeek';
+
+/** За какой срок запись. */
+export type ReportPeriod = 'day' | 'week';
 
 /** О чём запись: id выводит прикладной слой — он же id записи в polis. */
 export type CreateStudentReport = {
@@ -51,8 +58,12 @@ export type CreateStudentReport = {
   readonly studentId: string;
   readonly streamId: string;
   readonly goalId: string;
+  /** День записи, у недели — последний. */
   readonly day: string;
 } & (
-  | { readonly kind: 'projectDay'; readonly projectId: string }
-  | { readonly kind: 'studentDay' }
+  | {
+      readonly kind: 'projectDay' | 'projectWeek';
+      readonly projectId: string;
+    }
+  | { readonly kind: 'studentDay' | 'studentWeek' }
 );

@@ -49,6 +49,26 @@ describe('StudentReportAr', () => {
     expect(ar.snapshot()).not.toHaveProperty('projectId');
   });
 
+  it.each([
+    ['projectWeek', { ...place, kind: 'projectWeek' }],
+    ['studentWeek', { ...studentPlace, kind: 'studentWeek' }],
+  ] as const)('неделя — та же отметка своего рода: %s', (kind, week) => {
+    const ar = expectOk(StudentReportAr.create(week, T0));
+
+    expect(ar.kind()).toBe(kind);
+    expect(ar.isAwaitingPolis()).toBe(true);
+    expect(ar.snapshot()).toMatchObject(week);
+  });
+
+  it('дни и недели ведут разные задания: каждое узнаёт свои', () => {
+    const kinds = ['projectDay', 'studentDay', 'projectWeek', 'studentWeek'];
+    const periods = kinds.map((it) => kept(it).period());
+
+    expect(periods).toEqual(['day', 'day', 'week', 'week']);
+    expect(kept().period()).toBe('day');
+    expect(kept('studentMonth').period()).toBeUndefined();
+  });
+
   it('без рода — день в цели проекта, начатый прежней версией', () => {
     expect(kept().kind()).toBe('projectDay');
     expect(kept().isFromEarlierVersion()).toBe(true);
@@ -56,9 +76,9 @@ describe('StudentReportAr', () => {
   });
 
   it('незнакомый род из файла новой версии — не наше дело: не ждёт', () => {
-    expect(kept('studentWeek').kind()).toBeUndefined();
-    expect(kept('studentWeek').isAwaitingPolis()).toBe(false);
-    expect(kept('studentWeek').isFromEarlierVersion()).toBe(false);
+    expect(kept('studentMonth').kind()).toBeUndefined();
+    expect(kept('studentMonth').isAwaitingPolis()).toBe(false);
+    expect(kept('studentMonth').isFromEarlierVersion()).toBe(false);
   });
 
   it('просьба стереть из файла v0.39.0: ждёт, ответ о записи её не затирает, кончается стёртой', () => {

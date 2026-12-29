@@ -19,4 +19,7 @@ export class StudyDayRepoFake
 
   findAwaitingPolis = async () =>
     this.where(() => true).filter((day) => day.isAwaitingPolis());
+
+  findWeeksAwaitingPolis = async () =>
+    this.where(() => true).filter((day) => day.isWeekAwaitingPolis());
 }
