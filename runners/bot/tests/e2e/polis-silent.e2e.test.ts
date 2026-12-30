@@ -131,7 +131,7 @@ describe('E2E: polis замолчал, когда экран уже открыт
   });
 
   // Экран формы не покажет, записалось ли: бот называет, где посмотреть.
-  test('создание: создан ли поток — неизвестно, бот шлёт в «Мои потоки»; введённое осталось', async () => {
+  test('создание: записалось ли — неизвестно, бот шлёт в «Мои потоки»; введённое осталось', async () => {
     const mentor = await go(world, MENTOR, [
       MENTORING,
       '➕ Создать поток',
@@ -151,7 +151,7 @@ describe('E2E: polis замолчал, когда экран уже открыт
         '←3 · ⚪ Кодовое сло… › 🔵 Итог',
         '',
         'Итог',
-        'Сервис недоступен. Создан ли поток, неизвестно — посмотри в «Мои потоки», прежде чем повторять.',
+        'Сервис недоступен. Если ты создавал поток, посмотри в «Мои потоки», появился ли он, прежде чем повторять.',
         'Название потока: Зимний поток',
         'Дата и время старта: 01.01.2099 19:00',
         'Место: —',
@@ -184,5 +184,54 @@ describe('E2E: polis замолчал, когда экран уже открыт
       'Модуль не пройден. Начать заново можно кнопкой «🤔 Что дальше?»: выбери «Хочу повторить».',
     ]);
     expect(JSON.stringify(notes[0]?.keyboard)).toContain('🤔 Что дальше?');
+  });
+});
+
+// Слова об отказе у экрана одни — и когда он не открылся, и когда не ответили на
+// отправку: человек, который ничего не менял, не должен прочесть, что менял.
+describe('E2E: polis молчит, ментор открывает правку потока', () => {
+  const EDIT = '✏️ Изменить';
+  let world: SchoolWorld;
+  let polis: { down: boolean };
+
+  beforeEach(async () => {
+    polis = { down: false };
+    world = await OpenSchoolWorld.create('polis-silent-edit-e2e', { polis });
+  });
+
+  afterEach(async () => {
+    await world.cleanup();
+  });
+
+  /** Экран не прочитан: проверить велено только тому, кто менял. */
+  const expectNotOpened = (mentor: SchoolPerson) => {
+    const { text, keyboard } = mentor.last();
+    expect(text).toBe(
+      'Сервис недоступен. Если ты менял поток, проверь на его карточке, записалось ли, прежде чем повторять.',
+    );
+    expect(keyboard.flat().map((button) => button.text)).toEqual([
+      'Повторить',
+      'Назад',
+      'В начало',
+    ]);
+  };
+
+  test('с карточки', async () => {
+    const mentor = await go(world, MENTOR, [MENTORING, ENROLLING]);
+    polis.down = true;
+
+    await mentor.press(EDIT);
+
+    expectNotOpened(mentor);
+  });
+
+  test('кнопкой открытой правки после перезапуска бота', async () => {
+    const mentor = await go(world, MENTOR, [MENTORING, ENROLLING, EDIT]);
+    polis.down = true;
+    await world.restart();
+
+    await mentor.press('✏️ Дата старта');
+
+    expectNotOpened(mentor);
   });
 });
