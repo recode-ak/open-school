@@ -35,6 +35,16 @@ export const STREAM_TASK_KINDS = {
 export const REVIEW_TASK_PREFIX = 'peer-review.';
 
 /**
+ * Задачи кругов отзывов: закрывает их только polis — вместе с кругом, поэтому
+ * и с вышедшим сроком поток их ждёт. Что это те же виды, что у модуля отзывов,
+ * держит тест сборки `open-school-app.rounds.test.ts`.
+ */
+export const REVIEW_ROUND_TASKS: readonly string[] = [
+  `${REVIEW_TASK_PREFIX}ended`,
+  `${REVIEW_TASK_PREFIX}left`,
+];
+
+/**
  * Виды задач потоков со своей цепочкой касаний: напоминают о себе сами
  * (предупреждения простоя студенту, повтор «не занимается» ментору) —
  * в утреннюю сводку модуля задач не входят.

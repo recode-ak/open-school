@@ -13,6 +13,7 @@ import { DerivedPolisIds } from '@o-scl/be-stream';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
   type FateKey,
+  REVIEW_ROUND_TASK_KINDS,
   RoundMarkEvents,
 } from '@o-scl/domain/peer-review/contract';
 import {
@@ -34,6 +35,7 @@ import {
 } from '@o-scl/domain/questionnaires/contract';
 import {
   CompleteStudentUcDef,
+  REVIEW_ROUND_TASKS,
   StreamModuleDef,
   type StudyEnding,
 } from '@o-scl/domain/stream/contract';
@@ -438,6 +440,13 @@ const prepare = (hasService: boolean) => {
     tmp.dispose();
   });
 };
+
+// Своему списку поток верит на слово: словарь отзывов он взять не может
+test('поток ждёт задач кругов тех же видов, что ставит круг', () => {
+  expect(Object.values(REVIEW_ROUND_TASK_KINDS).toSorted()).toEqual(
+    REVIEW_ROUND_TASKS.toSorted(),
+  );
+});
 
 describe.each([
   ['с сервисом polis', true],

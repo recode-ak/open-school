@@ -4,7 +4,11 @@ import {
 } from '@o-scl/domain/projects/contract';
 import type { Timestamp } from 'dmg-core';
 import type { AwaitedReviews, PolisTask } from './stream-holds.types';
-import { REVIEW_TASK_PREFIX, STREAM_TASK_KINDS } from './stream-tasks.const';
+import {
+  REVIEW_ROUND_TASKS,
+  REVIEW_TASK_PREFIX,
+  STREAM_TASK_KINDS,
+} from './stream-tasks.const';
 import { STUDY_LESSON } from './study-tasks.const';
 
 /** Дело школы: его вид и ключ. */
@@ -12,8 +16,9 @@ type SchoolTask = NonNullable<PolisTask['app']>;
 
 /**
  * DQS: что держит полис потока. Открытая задача не даёт его закрыть; школа
- * закрывает сама своё последнее — «Завершить поток» и дела с вышедшим сроком.
- * Уроки не в счёт: их закрывает вместе с целями само завершение.
+ * закрывает сама своё последнее — «Завершить поток» и дела с вышедшим сроком,
+ * кроме задач кругов отзывов: их закрывает polis. Уроки не в счёт: их закрывает
+ * вместе с целями само завершение.
  *
  * @see ./stream-holds.dqs.test.ts
  */
@@ -71,9 +76,12 @@ export class StreamHoldsDqs {
         .map(({ person }) => person.personId),
     );
     const ends = reviews.flatMap(({ expiresAt }) => expiresAt ?? []);
+    const until = Math.max(...ends);
+    // Прошедший срок не называем: круг ждёт, пока его закроет polis
+    const isKnown = ends.length === reviews.length && until > this.at;
     return {
       personIds: [...new Set(personIds)],
-      ...(ends.length === reviews.length && { until: Math.max(...ends) }),
+      ...(isKnown && { until }),
     };
   }
 
@@ -108,6 +116,7 @@ export class StreamHoldsDqs {
   /** Чем кончается дело вместе с потоком; нет — его ещё ждут. */
   private outcomeOf({ kind, expiresAt }: SchoolTask) {
     if (kind === STREAM_TASK_KINDS.completable) return 'done' as const;
+    if (REVIEW_ROUND_TASKS.includes(kind)) return undefined;
     return expiresAt !== undefined && expiresAt <= this.at
       ? ('expired' as const)
       : undefined;

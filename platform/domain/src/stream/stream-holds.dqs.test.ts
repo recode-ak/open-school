@@ -62,6 +62,20 @@ describe('StreamHoldsDqs — что держит полис потока', () =>
     ]);
   });
 
+  it.each(['peer-review.ended', 'peer-review.left'])(
+    'задача круга %s с вышедшим сроком держит: закроет её polis, а не школа',
+    (kind) => {
+      const held = holds(
+        COMPLETABLE,
+        task(kind, { expiresAt: NOW - HOUR, personIds: [ANNA] }),
+      );
+
+      expect(held.isHeld()).toBeTrue();
+      expect(held.closing()).toMatchObject([{ kind: 'stream.completable' }]);
+      expect(held.reviews()).toEqual({ personIds: [ANNA] });
+    },
+  );
+
   it('пусто — только без «Завершить поток» и уроков: истёкшее ещё закроют', () => {
     expect(holds(COMPLETABLE, LESSON).isEmpty()).toBeTrue();
     expect(holds(review(NOW)).isEmpty()).toBeFalse();

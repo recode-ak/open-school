@@ -131,6 +131,8 @@ export {
   STREAM_WAIT_TASK_KINDS,
   StreamTaskRefs,
 } from './stream-tasks.const';
+/** Кто: тест сборки. Зачем: сверить со словарём отзывов виды задач кругов, которых ждёт поток. */
+export { REVIEW_ROUND_TASKS } from './stream-tasks.const';
 /** Кто: Job-реализация (`backend/stream`), её тест и тест сборки. Зачем: реализация по Def разбора оборванных действий (ARC-04: снаружи только через контракт). */
 export { FinishPolisStepsJobDef } from './student/job/finish-polis-steps.job';
 export { InactivitySweepJobDef } from './student/job/inactivity-sweep.job';

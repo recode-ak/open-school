@@ -142,6 +142,21 @@ describe('CompleteStreamUc — дела полиса потока', () => {
     expect(env.streams.saved).toEqual([]);
   });
 
+  it('срок круга вышел, а polis задачу ещё не закрыл — ждём его; закрыл — поток завершается', async () => {
+    const round = { ...review('к', T0 - 1), kind: 'peer-review.ended' };
+    tasks.seed({ ...COMPLETABLE, polisId }, { ...round, polisId });
+
+    expectErr(await complete(), 'STREAM_REVIEWS_OPEN');
+    expect(tasks.written).toEqual([]);
+
+    for (const it of tasks.opened()) {
+      if (it.kind === round.kind) it.closed = { outcome: 'expired' };
+    }
+    expectOk(await complete());
+
+    expect(atCompletion).toEqual([]);
+  });
+
   it('урок ушедшего открыт, а отзыв ждут — отказ об отзыве, цели и урок целы', async () => {
     left();
     tasks.seed({ ...LESSON, polisId }, { ...review('w', T0 + 1), polisId });
