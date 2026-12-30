@@ -6,5 +6,5 @@ import { aboutStream } from './round-texts';
 export const OwnReviewWordView = NotificationPresenter.for(
   OwnReviewWordNotificationDef,
   ({ streamTitle, name }) =>
-    `💬 К твоему отзыву дописали своё${aboutStream(streamTitle)}${name === undefined ? '' : `: ${name}`}.`,
+    `💬 Рядом с твоим отзывом${aboutStream(streamTitle)} дописали своё${name === undefined ? '' : `: ${name}`}.`,
 );

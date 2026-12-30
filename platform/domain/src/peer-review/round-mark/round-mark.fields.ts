@@ -1,8 +1,9 @@
 import { F } from 'dmg-core';
 import * as v from 'valibot';
+import { REVIEW_TEXT_MAX_LENGTH } from '../review/review.constants';
 
-/** Предел polis: длиннее он не примет. */
-export const OWN_WORD_MAX_LENGTH = 4000;
+/** Как у отзыва: длиннее не влезает в одно сообщение Telegram вместе с шапкой. */
+export const OWN_WORD_MAX_LENGTH = REVIEW_TEXT_MAX_LENGTH;
 
 /** Своё слово рядом с отзывами о себе: коротким быть вправе. */
 export const OwnWordTextSchema = v.pipe(

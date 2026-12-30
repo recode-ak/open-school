@@ -90,7 +90,10 @@ export {
   ReviewPersonStatus,
 } from './peer-review/shared/review-card';
 export { ReviewGuideScreenDef } from './peer-review/shared/review-guide.screen';
+export { ReviewHistoryScreenDef } from './peer-review/shared/review-history.screen';
 export { ReviewInputScreenDef } from './peer-review/shared/review-input.screen';
+export { ReviewOwnWordScreenDef } from './peer-review/shared/review-own-word.screen';
+export { REVIEW_PAST } from './peer-review/shared/review-past';
 export { ReviewRevisedNotificationDef } from './peer-review/shared/review-revised.notification';
 export { ReviewRoundScreenDef } from './peer-review/shared/review-round.screen';
 export { REVIEW_ROUNDS } from './peer-review/shared/review-rounds';

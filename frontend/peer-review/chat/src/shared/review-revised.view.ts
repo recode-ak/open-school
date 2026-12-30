@@ -11,6 +11,6 @@ export const ReviewRevisedView = NotificationPresenter.for(
       name === undefined
         ? RELATIONS[relation]
         : `${name} — ${RELATIONS[relation]}`;
-    return `✏️ Отзыв о тебе изменён${aboutStream(streamTitle)}. Автор: ${author}. Прежний текст остался рядом.`;
+    return `✏️ Изменён отзыв о тебе${aboutStream(streamTitle)}. Автор: ${author}. Прежний текст остался рядом.`;
   },
 );

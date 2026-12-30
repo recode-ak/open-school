@@ -30,7 +30,7 @@
 
 **`reviseReview`** — `{ askedId, recipientId, text }` → `{ changed }`; `callers: ['user']`; зовёт `getMyAnswer` (часть и круг), `reviseAnswer`, у закрытого круга — `getRound`. Отказы: `ANSWER_NOT_ASKED` (и чужой повод), `NOT_FINISHED`, `ERASED`, `OFF_PATH`, `TOO_LONG`. Текст — `ReviewTextSchema`, мимо журнала.
 
-**`sayOwnReviewWord`** — `{ roundId, text }` → `{ changed }`; зовёт `getRound`, `sayOwnWord`. Отказы: `ROUND_NOT_FOUND` (и чужой повод), `STILL_OPEN`, `NOTHING_ABOUT_YOU`, `ANSWER_TOO_LONG`. Текст — 1–4000 знаков, мимо журнала.
+**`sayOwnReviewWord`** — `{ roundId, text }` → `{ changed }`; зовёт `getRound`, `sayOwnWord`. Отказы: `ROUND_NOT_FOUND` (и чужой повод), `STILL_OPEN`, `NOTHING_ABOUT_YOU`, `ANSWER_TOO_LONG`. Текст — 1–3500 знаков, мимо журнала: предел отзыва, длиннее не влезает в сообщение с шапкой.
 
 **События отметки о круге**, без слов: `revised {roundId, recipientId, authorId, relation, streamId}`, `ownWord {roundId, recipientId, personId, streamId}` — по одному на автора из `authorIds`.
 
@@ -49,9 +49,9 @@
 | окно после «Готово» | у каждого написанного — «Исправить», внизу «Снять» с подтверждением; снято — ни того, ни другого |
 | ввод отзыва | после «Готово» показывает нынешний текст и зовёт `reviseReview`, до «Готово» — прежний `saveAnswer` |
 | карточка отзыва | «изменён 5 января» или «снят 5 января» и ход «Прежний текст»; своё слово рядом, с той же отметкой; обо мне — «Дописать своё» |
-| `reviewHistory {roundId, askedId, personId}` — новый | прежние тексты отзыва и слова рядом, «до 5 января»; круг открыт — «откроется, когда закроется окно» |
+| `reviewHistory {roundId, askedId, personId, page}` — новый | своё слово рядом и прежние тексты обоих, по одному на странице, «до 5 января»; круг открыт — «откроется, когда закроется окно» |
 | `reviewOwnWord {roundId}` — новый | ввод своего слова; есть своё — «Исправить» и «Снять» |
-| сообщения `reviewRevised`, `ownReviewWord` — новые | «Отзыв о тебе изменён… Автор: Анна Ли — ментор», «К твоему отзыву дописали своё…: Лия Сон»; ход — к отзывам потока |
+| сообщения `reviewRevised`, `ownReviewWord` — новые | «Изменён отзыв о тебе… Автор: Анна Ли — ментор», «Рядом с твоим отзывом… дописали своё: Лия Сон»; ход — к отзывам потока |
 
 **Тексты решены:** «Снять», не «Стереть»; перед снятием — «Отзыв будет отмечен как снятый. Прежний текст останется виден всем. Написать заново нельзя.»; у «Готово» — «После „Готово“ можно исправить или снять, но прежний текст останется виден». День слова — `at ?? finishedAt`.
 
@@ -60,6 +60,10 @@
 **Сейчас, новые файлы:** события, `waiting` и методы отметки, две операции с тестами, утренний проход, два сообщения, экраны `reviewHistory` и `reviewOwnWord`. Строки регистрации в `contract.ts`, `peer-review.module.ts`, `round-mark/index.ts`, `round-mark.events.ts`, `platform/ui/src/index.ts` столкнутся с коммитом 5 — только добавлением.
 
 **После коммита 5:** окно, ввод отзыва, карточка и её лента, `round-texts.ts`, `review-round-codes`, регистрация экранов в `peer-review.ui-module.ts` и боте, e2e, лист модуля, `docs:gen`.
+
+**Подключение после коммита 5:** состав `REVIEW_PAST`, `reviewPastLoaders`, `reviewPastViews` — в модуль отзывов; `reviseReview` и `sayOwnReviewWord` — `visible`; ход на `reviewHistory` и `reviewOwnWord` ставит карточка; снимки из `open-school-bot.review-past.test.ts` — в общие, сам файл удалить.
+
+**Длина:** отзыв 3500 и своё слово 3500 в одну карточку не влезают. Не поместилось — на карточке начало слова, целиком оно первой страницей «Прежнего текста».
 
 ## 6. Тесты
 
