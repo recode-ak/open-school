@@ -1,6 +1,6 @@
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { ReviewHubScreenDef } from './review-hub.screen';
+import { ReviewHubScreenDef } from '../write-reviews/review-hub.screen';
 
 /**
  * Справка «как писать отзыв»: текст в представлении, возврат — «Назад»

@@ -143,6 +143,12 @@ export class LocalZone {
     return `${p.hour}:${p.minute} (${this.offsetLabel(at)})`;
   }
 
+  /** «2 января, 14:00» — день словом и час, без года и без подписи зоны. */
+  formatDayTime(at: Timestamp): string {
+    const { hour, minute } = this.local(at);
+    return `${LocalZone.longDay(this.dayOf(at))}, ${hour}:${minute}`;
+  }
+
   /** Местный календарный день `YYYY-MM-DD`: ключ группировки по дням. */
   dayOf(at: Timestamp): string {
     const p = this.local(at);

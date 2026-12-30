@@ -166,19 +166,4 @@ describe('окно судьбы — голос приглашений', () => {
   ])('У-2. ни один текст хаба, окна и ввода не говорит «%s»', (word) => {
     for (const text of allTexts()) expect(text).not.toContain(word);
   });
-
-  test.each([
-    [
-      'mentor',
-      'Отзыв видят все в школе, к подопечному придёт уведомление об отзыве.',
-    ],
-    ['subject', 'Отзывы видят все в школе.'],
-  ] as const)(
-    'У-2. окно (%s) говорит, кто прочтёт, при любом исходе',
-    (role, line) => {
-      for (const outcome of OUTCOMES) {
-        expect(introOf(role, outcome, NAME, undefined)).toContain(line);
-      }
-    },
-  );
 });

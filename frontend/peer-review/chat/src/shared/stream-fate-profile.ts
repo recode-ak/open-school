@@ -10,7 +10,6 @@ import type {
   CampaignProfile,
   ProfileRecipientRole,
 } from './campaign-profiles.types';
-import { READERS_MANY, READERS_WITH_MENTEE } from './review-texts';
 
 /**
  * Профиль судьбы студента потока. Парные тексты «роль — исход» нейтральны по
@@ -18,7 +17,7 @@ import { READERS_MANY, READERS_WITH_MENTEE } from './review-texts';
  * Уход — словами карточки задачи: записанному платформой («перестал учиться»,
  * `leftBy: 'stopped'`) — свои, ушедшему сам и окну без снимка — «покинул
  * учёбу». Имена — в именительном, без «(а)»: склонять имена и знать род бот
- * не умеет. Окно говорит, кто прочтёт отзыв.
+ * не умеет. Кто прочтёт отзыв, говорит экран.
  */
 export class StreamFateProfile implements CampaignProfile {
   listHeader(text: TextBuilder, title: string): TextBuilder {
@@ -109,7 +108,7 @@ export class StreamFateProfile implements CampaignProfile {
             'Школе это поможет лучше поддерживать студентов, а подопечному — вернуться, когда будет готов.',
           );
       }
-      return text.paragraph().text(READERS_WITH_MENTEE);
+      return text;
     }
     const left = StreamFateProfile.subjectLeft(leftBy);
     switch (subjectOutcome) {
@@ -137,7 +136,7 @@ export class StreamFateProfile implements CampaignProfile {
             'Отзыв ментору поможет понять, что у него получается, а что нет. А тем, кто выбирает ментора, — понять, подходит ли он им.',
           );
     }
-    return text.paragraph().text(READERS_MANY);
+    return text;
   }
 
   askPrompt(text: TextBuilder, input: AskPromptInput): TextBuilder {

@@ -15,7 +15,6 @@ import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { CoreErrors, F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
-import { ReviewGuideScreenDef } from '../write-reviews/review-guide.screen';
 import { ReviewHubScreenDef } from '../write-reviews/review-hub.screen';
 import { ReviewRecipientRole } from './review-data';
 import {
@@ -25,6 +24,7 @@ import {
   STREAM_TITLE,
   STUDENT,
 } from './review-examples';
+import { ReviewGuideScreenDef } from './review-guide.screen';
 
 /** Состояние ввода: окно и адресат. */
 const InputStatus = v.pipe(

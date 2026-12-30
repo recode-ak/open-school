@@ -3,21 +3,14 @@ import { ScreenPresenter, TextBuilder, TextTrimmer } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from './campaign-profiles';
 import { ReviewOptions } from './review-options';
 import {
+  FALLBACK_NAMES,
+  PRINCIPLES,
+  QUOTE_MAX,
   READERS_NOTIFIED,
   READERS_ONE,
   READERS_WITH_MENTEE,
   WINDOW_CLOSED_TEXT,
 } from './review-texts';
-
-/** Принципы полезного отзыва — общий блок экрана ввода. */
-const PRINCIPLES =
-  'Будь честен, пиши правду. Характеризуй навыки, а не людей: лучше описать конкретную ситуацию и свои ощущения, чем повесить ярлык. Такой отзыв приносит пользу.';
-
-/** Цитата текущего отзыва: остальное сообщение — около 400 знаков и имена. */
-const QUOTE_MAX = 3000;
-
-/** Слово вместо имени адресата, которого нет в профилях. */
-const FALLBACK_NAMES = { mentor: 'ментор', student: 'студент' } as const;
 
 /**
  * Ввод отзыва в беседе: кто прочтёт отзыв, затем подсказка по направлению

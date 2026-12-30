@@ -4,13 +4,13 @@ import { ReviewReceivedNotificationDef } from './read-scope-reviews/review-recei
 import { ReviewRewrittenNotificationDef } from './read-scope-reviews/review-rewritten.notification';
 import { ScopeReviewsScreenDef } from './read-scope-reviews/scope-reviews.screen';
 import { ReviewCampaignScreenDef } from './shared/review-campaign.screen';
+import { ReviewGuideScreenDef } from './shared/review-guide.screen';
 import { ReviewInputScreenDef } from './shared/review-input.screen';
 import { ReviewWindowClosedNotificationDef } from './shared/review-window-closed.notification';
 import { SubjectReviewsTaskPlugDef } from './write-fate-reviews/subject-reviews-task.plug';
 import { WriteFateReviewsStoryDef } from './write-fate-reviews/write-fate-reviews.story';
 import { MentorReviewTaskPlugDef } from './write-mentee-review/mentor-review-task.plug';
 import { WriteMenteeReviewStoryDef } from './write-mentee-review/write-mentee-review.story';
-import { ReviewGuideScreenDef } from './write-reviews/review-guide.screen';
 import { ReviewHubScreenDef } from './write-reviews/review-hub.screen';
 import { WriteReviewsStoryDef } from './write-reviews/write-reviews.story';
 // gen:imports

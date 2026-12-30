@@ -1,4 +1,7 @@
-import type { StudentOutcome } from '@o-scl/domain/peer-review/contract';
+import {
+  REVIEW_WINDOW_DAYS,
+  type StudentOutcome,
+} from '@o-scl/domain/peer-review/contract';
 
 /** Окно отзывов закрыто: общий текст представлений кампании и ввода. */
 export const WINDOW_CLOSED_TEXT = '⌛ Возможность написать отзыв уже закрыта.';
@@ -44,3 +47,32 @@ export const RELATION_LABELS = {
   student: 'твой студент',
   mentor: 'твой ментор',
 } as const;
+
+/** Принципы полезного отзыва — общий блок экрана ввода. */
+export const PRINCIPLES =
+  'Будь честен, пиши правду. Характеризуй навыки, а не людей: лучше описать конкретную ситуацию и свои ощущения, чем повесить ярлык. Такой отзыв приносит пользу.';
+
+/** Цитата текущего отзыва: остальное сообщение — около 400 знаков и имена. */
+export const QUOTE_MAX = 3000;
+
+/** Слово вместо имени адресата, которого нет в профилях. */
+export const FALLBACK_NAMES = { mentor: 'ментор', student: 'студент' } as const;
+
+/** Срок окна словами: «3 дня». */
+const WINDOW_TERM = new Intl.NumberFormat('ru', {
+  style: 'unit',
+  unit: 'day',
+  unitDisplay: 'long',
+}).format(REVIEW_WINDOW_DAYS.streamFate);
+
+/**
+ * Окон нет: когда окно открывается — по итогу студента в потоке (завершил или
+ * ушёл, в том числе по решению ментора), а не по закрытию потока.
+ */
+export const NO_WINDOWS_TEXT = `⌛ Открытых окон отзывов нет — окно открывается на ${WINDOW_TERM}, когда студент завершает учёбу в потоке или уходит из него.`;
+
+/** Шапка «Моих отзывов». */
+export const HUB_ABOUT = 'Окна отзывов после учёбы в твоих потоках.';
+
+/** Приглашение к строкам адресатов. */
+export const ASK_WHO = 'О ком расскажешь?';

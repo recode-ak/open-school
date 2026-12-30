@@ -155,6 +155,15 @@ describe('LocalZone.shortDay — день школы для текста', () =>
   });
 });
 
+describe('LocalZone.formatDayTime — день словом и час', () => {
+  test.each([
+    ['2027-01-02T09:00:00.000Z', '2 января, 14:00'],
+    ['2026-12-31T19:05:00.000Z', '1 января, 00:05'],
+  ])('%s в Уральске — «%s»', (at, shown) => {
+    expect(zone.formatDayTime(utc(at))).toBe(shown);
+  });
+});
+
 describe('LocalZone.longDay — день школы с полным месяцем', () => {
   test.each([
     ['2026-12-29', '29 декабря'],

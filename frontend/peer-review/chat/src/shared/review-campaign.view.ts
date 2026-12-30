@@ -2,7 +2,12 @@ import { ReviewCampaignScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from './campaign-profiles';
 import { ReviewOptions } from './review-options';
-import { WINDOW_CLOSED_TEXT } from './review-texts';
+import {
+  ASK_WHO,
+  READERS_MANY,
+  READERS_WITH_MENTEE,
+  WINDOW_CLOSED_TEXT,
+} from './review-texts';
 
 /**
  * Кампания отзывов в беседе: заголовок и вводный текст по паре «роль — исход»
@@ -33,11 +38,13 @@ export const ReviewCampaignView = ScreenPresenter.of(ReviewCampaignScreenDef, {
         campaign.leftBy,
       )
       .paragraph()
+      .text(campaign.myRole === 'mentor' ? READERS_WITH_MENTEE : READERS_MANY)
+      .paragraph()
       .text(`✍️ Написано: ${campaign.done} из ${campaign.total}`)
       .line()
       .text(`📅 Окно закроется через ${campaign.daysLeft} дн.`)
       .paragraph()
-      .text('О ком расскажешь?');
+      .text(ASK_WHO);
     const rows = options.map((option) => {
       if (option.kind !== 'row' || option.name !== 'open') return option;
       const item = campaign.recipients.find(

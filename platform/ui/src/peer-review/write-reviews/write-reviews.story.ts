@@ -1,7 +1,7 @@
 import { StoryDef } from 'dmg-ui';
 import { ReviewCampaignScreenDef } from '../shared/review-campaign.screen';
+import { ReviewGuideScreenDef } from '../shared/review-guide.screen';
 import { ReviewInputScreenDef } from '../shared/review-input.screen';
-import { ReviewGuideScreenDef } from './review-guide.screen';
 import { ReviewHubScreenDef } from './review-hub.screen';
 
 /**

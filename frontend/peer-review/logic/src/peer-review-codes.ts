@@ -42,7 +42,7 @@ export const peerReviewCodes = (): CodeLoaders =>
       ReviewGuideScreenDef,
       async () =>
         new (
-          await import('./write-reviews/review-guide.scode')
+          await import('./shared/review-guide.scode')
         ).ReviewGuideScreenCode(),
     ),
     CodeLoader.screen(

@@ -131,6 +131,7 @@ const BY_APP = new SystemCaller({
 const as = (uuid: string) => new UserCaller(openSchoolSubject({ uuid }));
 
 type Told = EventOf<typeof RoundMarkEvents.told>['payload'];
+type Missed = EventOf<typeof RoundMarkEvents.missed>['payload'];
 type LastDay = EventOf<typeof RoundMarkEvents.lastDay>['payload'];
 type Notice = EventOf<typeof RoundNoticeEvents.closed>['payload'];
 
@@ -206,6 +207,7 @@ class TestClock {
 /** Школа и её polis: сервис с лентой вестей или память приложения. */
 class World {
   readonly told: Told[] = [];
+  readonly missed: Missed[] = [];
   readonly lastDay: LastDay[] = [];
   readonly notices: string[] = [];
 
@@ -222,6 +224,9 @@ class World {
   ) {
     bus.subscribe(RoundMarkEvents.told, async ({ payload }) => {
       this.told.push(payload);
+    });
+    bus.subscribe(RoundMarkEvents.missed, async ({ payload }) => {
+      this.missed.push(payload);
     });
     bus.subscribe(RoundMarkEvents.lastDay, async ({ payload }) => {
       this.lastDay.push(payload);
@@ -640,6 +645,14 @@ describe.each([
     await world.settled();
 
     expect(world.told).toEqual([told(LEARNER, MENTOR, 'mentor')]);
+    // Кто не нажал «Готово», узнаёт об этом один раз
+    expect(world.missed).toEqual([
+      {
+        ...{ roundId: ROUND, askedId: BY_STUDENT, personId: LEARNER },
+        closedAt: local('2026-06-04T15:00'),
+        ...{ streamId: STREAM, subjectId: LEARNER },
+      },
+    ]);
     expect(closed).toEqual({ by: 'expired', at: local('2026-06-04T15:00') });
   });
 

@@ -6,7 +6,7 @@
 
 Справка по отзыву: что и как писать. Действий нет.
 
-Код: `platform/ui/src/peer-review/write-reviews/review-guide.screen.ts`, `frontend/peer-review/logic/src/write-reviews/review-guide.scode.ts`, `frontend/peer-review/chat/src/write-reviews/review-guide.view.ts`
+Код: `platform/ui/src/peer-review/shared/review-guide.screen.ts`, `frontend/peer-review/logic/src/shared/review-guide.scode.ts`, `frontend/peer-review/chat/src/shared/review-guide.view.ts`
 
 ## Связи
 

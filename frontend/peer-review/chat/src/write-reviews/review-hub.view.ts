@@ -1,21 +1,11 @@
-import { REVIEW_WINDOW_DAYS } from '@o-scl/domain/peer-review/contract';
 import { ReviewHubScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 import { CampaignProfiles } from '../shared/campaign-profiles';
-import { READERS_MANY } from '../shared/review-texts';
-
-/** Срок окна словами: «3 дня». */
-const WINDOW_TERM = new Intl.NumberFormat('ru', {
-  style: 'unit',
-  unit: 'day',
-  unitDisplay: 'long',
-}).format(REVIEW_WINDOW_DAYS.streamFate);
-
-/**
- * Окон нет: когда окно открывается — по итогу студента в потоке (завершил или
- * ушёл, в том числе по решению ментора), а не по закрытию потока.
- */
-const EMPTY_TEXT = `⌛ Открытых окон отзывов нет — окно открывается на ${WINDOW_TERM}, когда студент завершает учёбу в потоке или уходит из него.`;
+import {
+  HUB_ABOUT,
+  NO_WINDOWS_TEXT,
+  READERS_MANY,
+} from '../shared/review-texts';
 
 /** Между карточками хаба. */
 const SEPARATOR = '──────────────';
@@ -30,12 +20,12 @@ export const ReviewHubView = ScreenPresenter.of(ReviewHubScreenDef, {
   render: ({ data }, kit) => {
     if (data === undefined) return kit.message(ReviewHubScreenDef.label);
     if (data.cards.length === 0) {
-      return kit.message(EMPTY_TEXT, kit.options);
+      return kit.message(NO_WINDOWS_TEXT, kit.options);
     }
     const text = new TextBuilder()
       .bold('💬 Мои отзывы')
       .paragraph()
-      .text(`Окна отзывов после учёбы в твоих потоках. ${READERS_MANY}`);
+      .text(`${HUB_ABOUT} ${READERS_MANY}`);
     for (const [index, card] of data.cards.entries()) {
       const profile = CampaignProfiles.of(card.context);
       text.paragraph();
