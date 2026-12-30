@@ -105,6 +105,7 @@ import {
   type Trace,
 } from 'dmg-core/app';
 import {
+  closeDueRounds,
   type OpenPolisSource,
   polis,
   projects,
@@ -633,6 +634,7 @@ export class OpenSchoolApp {
       readonly agent: AgentModel;
     },
   ) {
+    const { openPolis } = repos;
     const factories: ModuleFactory<Identified>[] = [
       users(repos.people),
       polis(repos.openPolis),
@@ -644,13 +646,14 @@ export class OpenSchoolApp {
           ).factory()
         : projects(repos.openPolis),
       reports(repos.openPolis),
-      'companies' in repos.openPolis
+      'companies' in openPolis
         ? new ExampleRoundNotices(
             OpenSchoolAppDef.name,
-            questionnaires(repos.openPolis),
-            projects(repos.openPolis),
+            questionnaires(openPolis),
+            projects(openPolis),
+            () => closeDueRounds(openPolis),
           ).factory()
-        : new WordlessQuestionnaires(questionnaires(repos.openPolis)).factory(),
+        : new WordlessQuestionnaires(questionnaires(openPolis)).factory(),
       {
         def: MemberModuleDef,
         create: (deps) =>

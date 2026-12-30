@@ -8,6 +8,7 @@ import {
 import { testAppContext } from 'dmg-core/testing';
 import {
   type CompanyExample,
+  closeDueRounds,
   polis as polisModule,
   projects as projectsModule,
   questionnaires as questionnairesModule,
@@ -55,10 +56,12 @@ export class PolisService {
   private refusal: string | undefined;
   private held: (PolisHold & { pause(): Promise<void> }) | undefined;
   private readonly server: Bun.Server<undefined>;
+  private readonly memory: Parameters<typeof closeDueRounds>[0];
 
   constructor(companies: readonly CompanyExample[], clock: Clock) {
     const app: AppContext = { ...testAppContext().app, clock };
     const source = { app: 'open-school', companies };
+    this.memory = source;
     const modules = [
       polisModule(source),
       projectsModule(source),
@@ -79,6 +82,11 @@ export class PolisService {
 
   get source() {
     return { url: this.server.url.origin, app: 'open-school' };
+  }
+
+  /** Закрыть круги, чей срок вышел: у живого polis это делает его задание. */
+  closeDue(): Promise<void> {
+    return closeDueRounds(this.memory);
   }
 
   /** Сломать со следующего обращения или позже; счёт обращений — заново. */

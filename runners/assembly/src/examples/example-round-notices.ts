@@ -11,9 +11,12 @@ import {
 import {
   type Caller,
   type Command,
+  type EventOf,
   GuestCaller,
   type Identified,
   type InputOf,
+  type OutputOf,
+  ok,
 } from 'dmg-core';
 import {
   InProcReplayStore,
@@ -23,19 +26,25 @@ import {
   Trace,
 } from 'dmg-core/app';
 import { ExampleNoticeBus } from './example-notice-bus';
+import { ExampleRoundTerms } from './example-round-terms';
 import { ExampleTaskDiff } from './example-task-diff';
 
 type Rounds = ModuleClient<typeof QuestionnairesModuleDef, Identified>;
 type Tasks = ModuleClient<typeof ProjectsModuleDef, Identified>;
 type Finish = InputOf<typeof FinishAnswerUcDef>;
 type Close = InputOf<typeof CloseRoundUcDef>;
+type Open = InputOf<typeof OpenRoundUcDef>;
+type Opened = OutputOf<typeof OpenRoundUcDef>;
+type Closed = EventOf<typeof RoundNoticeEvents.closed>['payload'];
 /** Чем ответила запись, которая вправе закрыть круг. */
 type Closing = { readonly roundClosed?: boolean; readonly closed?: boolean };
 
 /**
  * Вести о кругах для мира без сервиса polis: polis в памяти их не шлёт. Задачи
  * круга он открывает и закрывает сам, поэтому вести о них тоже отсюда; «круг
- * закрыт» — после «Готово», которое его закрыло, или после `closeRound`.
+ * закрыт» — после «Готово», которое его закрыло, после `closeRound` или когда
+ * вышел срок. Своих часов у обёртки нет: срок она смотрит перед каждым
+ * обращением к анкетам, а задания школы обращаются к ним не реже раза в час.
  *
  * @see ../../tests/open-school-app.rounds.test.ts
  */
@@ -45,6 +54,8 @@ export class ExampleRoundNotices {
     private readonly questionnaires: ModuleFactory<Identified>,
     /** Проекты того же источника: дела круга видны только там. */
     private readonly projects: ModuleFactory<Identified>,
+    /** Закрывает в polis круги, чей срок вышел. */
+    private readonly closeDue: () => Promise<void>,
   ) {}
 
   /** Тот же модуль анкет, но с вестями. */
@@ -68,11 +79,26 @@ export class ExampleRoundNotices {
           this.projects.create(deps) as unknown as Tasks,
           bus,
         );
+        const terms = new ExampleRoundTerms(app.clock, async (over) => {
+          const trace = Trace.forJob({ name: 'exampleRoundTerms' });
+          await tasks.around(async () => ok(await this.closeDue()), trace);
+          for (const roundId of over) {
+            const round = await this.byId(rounds, roundId, trace);
+            if (round?.closed?.by !== 'expired') continue;
+            bus.publish(ExampleRoundNotices.closed(round), roundId, trace);
+          }
+        });
         const client: Rounds = {
           dispatch: async (command, caller, trace) => {
+            await terms.settle();
             const run = () => rounds.dispatch(command, caller, trace);
             if (command.uc === OpenRoundUcDef.name) {
-              return tasks.around(run, trace);
+              const res = await tasks.around(run, trace);
+              if (res.ok && (res.value as Opened).opened) {
+                const { roundId, expiresAt } = command.input as Open;
+                terms.add(roundId, expiresAt);
+              }
+              return res;
             }
             if (!ExampleRoundNotices.canClose(command)) return run();
             const round = await this.openRoundOf(
@@ -86,9 +112,8 @@ export class ExampleRoundNotices {
               res.ok ? res.value : {}
             ) as Closing;
             if (round && (roundClosed || closed)) {
-              const { roundId } = round;
-              const notice = RoundNoticeEvents.closed.make(round);
-              bus.publish(notice, roundId, trace);
+              const notice = ExampleRoundNotices.closed(round);
+              bus.publish(notice, round.roundId, trace);
             }
             return res;
           },
@@ -120,9 +145,11 @@ export class ExampleRoundNotices {
       uc === CloseRoundUcDef.name
         ? await this.byId(rounds, (input as Close).roundId, trace)
         : await this.byAnswer(rounds, (input as Finish).askedId, caller, trace);
-    if (!round || round.closed) return undefined;
-    const { app, roundId, polisId } = round;
-    return { app, roundId, polisId };
+    return round?.closed ? undefined : round;
+  }
+
+  private static closed({ app, roundId, polisId }: Closed) {
+    return RoundNoticeEvents.closed.make({ app, roundId, polisId });
   }
 
   private async byId(rounds: Rounds, roundId: string, trace: Trace) {

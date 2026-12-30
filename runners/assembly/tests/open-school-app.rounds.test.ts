@@ -12,11 +12,15 @@ import { RoundOpening } from '@o-scl/be-peer-review';
 import { DerivedPolisIds } from '@o-scl/be-stream';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
+  CloseReturnedRoundsJobDef,
   ExpiryHours,
   type FateKey,
+  PeerReviewModuleDef,
   REVIEW_ROUND_TASK_KINDS,
+  RemindLastDayJobDef,
   RoundMarkEvents,
   RoundTerm,
+  TellNightRoundsJobDef,
 } from '@o-scl/domain/peer-review/contract';
 import {
   CancelProjectUcDef,
@@ -44,6 +48,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { LocalZone } from '@o-scl/kernel';
 import {
+  type AnyJobDef,
   type AnyModuleDef,
   type Command,
   type EventOf,
@@ -52,7 +57,7 @@ import {
   SystemCaller,
   UserCaller,
 } from 'dmg-core';
-import { InProcEventBus, MemoryFeed } from 'dmg-core/app';
+import { InProcEventBus, MemoryFeed, Trace } from 'dmg-core/app';
 import {
   expectErr,
   expectOk,
@@ -69,6 +74,7 @@ import {
   TEST_SCHOOL,
   usersSource,
 } from '../src';
+import { TASK_SYNCS } from '../src/polis-feed';
 import { ReviewRoundIds } from '../src/review-round-ids';
 import { SilentLogger } from '../src/testing/silent-logger';
 import { OplogFiles } from './oplog-files';
@@ -102,6 +108,15 @@ const ENDING: StudyEnding = {
   ...{ kind: 'completed', outcome: 'advanced' },
   ...{ streamId: STREAM, userId: LEARNER, studentId: LEARNER_ROW },
 };
+/** Студент ушёл — а в потоке школы он учится: уже вернулся. */
+const LEAVING: StudyEnding = {
+  ...{ kind: 'abandoned', who: 'self' },
+  ...{ streamId: STREAM, userId: LEARNER, studentId: LEARNER_ROW },
+};
+const { roundId: LEFT_ROUND } = new ReviewRoundIds({
+  ...KEY,
+  fateKind: 'left',
+});
 /** Время по часам школы. */
 const local = (text: string) => Date.parse(`${text}+05:00`);
 const TERM = new RoundTerm(new ExpiryHours(LocalZone.of('Asia/Almaty')));
@@ -116,6 +131,7 @@ const BY_APP = new SystemCaller({
 const as = (uuid: string) => new UserCaller(openSchoolSubject({ uuid }));
 
 type Told = EventOf<typeof RoundMarkEvents.told>['payload'];
+type LastDay = EventOf<typeof RoundMarkEvents.lastDay>['payload'];
 type Notice = EventOf<typeof RoundNoticeEvents.closed>['payload'];
 
 const CLOSED: Notice = {
@@ -123,40 +139,52 @@ const CLOSED: Notice = {
 };
 
 const student = (uuid: string, userId: string) => ({
-  ...{ uuid, userId, streamId: STREAM, enrolledAt: T0, status: 'active' },
+  ...{ uuid, userId, streamId: STREAM, enrolledAt: T0 },
   currentStepId: STEP,
   steps: [{ stepId: STEP, status: 'issued', issuedAt: T0 }],
   ...{ createdAt: T0, updatedAt: T0, version: 0 },
 });
 
-/** Записи школы: поток и двое в нём — в файлах, как их хранит мир без сервиса. */
+const STREAM_ROW = {
+  ...{ uuid: STREAM, schoolId: TEST_SCHOOL.id, title: 'Поток' },
+  ...{ description: 'Поток', startDate: T0, launchedAt: T0 },
+  moduleId: testUuid('module'),
+  contentSnapshot: [
+    {
+      ...{ projectId: testUuid('project'), projectTitle: 'Введение' },
+      lessons: [
+        {
+          ...{ lessonId: testUuid('lesson'), lessonTitle: 'Урок 1' },
+          stepIds: [STEP],
+        },
+      ],
+    },
+  ],
+  ...{ createdAt: T0, updatedAt: T0, version: 0 },
+};
+const STUDENT_ROWS = [
+  student(LEARNER_ROW, LEARNER),
+  student(testUuid('row:соученик'), MATE),
+];
+
+/**
+ * Записи школы: поток и двое в нём. Мир без сервиса хранит их целиком, а с
+ * сервисом — школьную половину: этап и участие знает polis.
+ */
 const FILES = {
   'users/users.json': Object.entries(NAMES).map(([uuid, name], i) => ({
     ...{ uuid, name, telegramId: i + 1, createdAt: T0 },
   })),
   'streams/streams.json': [
-    {
-      ...{ uuid: STREAM, schoolId: TEST_SCHOOL.id, title: 'Поток' },
-      ...{ description: 'Поток', mentorId: MENTOR, startDate: T0 },
-      ...{ moduleId: testUuid('module'), status: 'active', launchedAt: T0 },
-      contentSnapshot: [
-        {
-          ...{ projectId: testUuid('project'), projectTitle: 'Введение' },
-          lessons: [
-            {
-              ...{ lessonId: testUuid('lesson'), lessonTitle: 'Урок 1' },
-              stepIds: [STEP],
-            },
-          ],
-        },
-      ],
-      ...{ createdAt: T0, updatedAt: T0, version: 0 },
-    },
+    { ...STREAM_ROW, mentorId: MENTOR, status: 'active' },
   ],
-  'streams/students.json': [
-    student(LEARNER_ROW, LEARNER),
-    student(testUuid('row:соученик'), MATE),
-  ],
+  'streams/students.json': STUDENT_ROWS.map((row) => ({
+    ...{ ...row, status: 'active' },
+  })),
+  'streams/stream-records.json': [STREAM_ROW],
+  'streams/student-records.json': STUDENT_ROWS.map((row) => ({
+    ...{ ...row, stays: [] },
+  })),
 };
 
 const until = async <T>(read: () => Promise<T | undefined>): Promise<T> => {
@@ -178,6 +206,7 @@ class TestClock {
 /** Школа и её polis: сервис с лентой вестей или память приложения. */
 class World {
   readonly told: Told[] = [];
+  readonly lastDay: LastDay[] = [];
   readonly notices: string[] = [];
 
   private constructor(
@@ -193,6 +222,9 @@ class World {
   ) {
     bus.subscribe(RoundMarkEvents.told, async ({ payload }) => {
       this.told.push(payload);
+    });
+    bus.subscribe(RoundMarkEvents.lastDay, async ({ payload }) => {
+      this.lastDay.push(payload);
     });
     bus.subscribe(TaskNoticeEvents.opened, async ({ payload }) => {
       this.notices.push(`opened ${payload.kind} ${payload.personId}`);
@@ -270,7 +302,8 @@ class World {
   }
 
   /** Состав потока — готовый: кого спрашивать, решают тесты `RoundOpening`. */
-  openRound() {
+  openRound(ending = ENDING) {
+    const status = ending.kind === 'abandoned' ? 'abandoned' : 'advanced';
     return new RoundOpening({
       members: async () =>
         ok({
@@ -278,7 +311,7 @@ class World {
           students: [
             {
               ...{ studentId: LEARNER_ROW, userId: LEARNER },
-              ...{ status: 'advanced', neverStarted: false, inProgress: false },
+              ...{ status, neverStarted: false, inProgress: false },
             },
             {
               ...{ studentId: testUuid('row:соученик'), userId: MATE },
@@ -297,7 +330,7 @@ class World {
         new DerivedPolisIds(TEST_SCHOOL.polis.id, streamId).polisId,
       idsOf: (key) => new ReviewRoundIds(key),
       term: TERM,
-    }).open(ENDING, this.clock.at);
+    }).open(ending, this.clock.at);
   }
 
   async say(by: string, part: string, about: string): Promise<void> {
@@ -368,6 +401,22 @@ class World {
     return JSON.parse(text).cursor?.seq;
   }
 
+  /** Часы переведены за срок: polis закрывает круг и шлёт весть. */
+  async expire(at: number): Promise<void> {
+    this.clock.at = at;
+    if (!this.live) return;
+    await this.live.polis.closeDue();
+    await this.hear();
+  }
+
+  /** Прогон задания отзывов; сколько кругов оно изменило. */
+  async run(job: AnyJobDef, module: AnyModuleDef = PeerReviewModuleDef) {
+    const { apiApp } = this.app;
+    const res = await apiApp.runJob(module, job, Trace.forJob(job));
+    await this.settled();
+    return expectOk(res).processed;
+  }
+
   /** Две вести разом: вторая приходит, пока первую ещё разбирают. */
   hearTwice(): void {
     this.bus.publish(this.envelope());
@@ -389,7 +438,7 @@ class World {
   }
 
   /** Открытые задачи круга: чья и какого вида. */
-  async tasks(): Promise<string[]> {
+  async tasks(roundId = ROUND): Promise<string[]> {
     const tasks = expectOk(
       await this.app.apiApp.dispatch(
         ProjectsModuleDef,
@@ -399,7 +448,7 @@ class World {
       ),
     );
     return tasks
-      .filter(({ app }) => app?.refs?.roundId === ROUND)
+      .filter(({ app }) => app?.refs?.roundId === roundId)
       .map(({ app, people }) =>
         [app?.kind, ...(people ?? []).map((it) => it.person.personId)].join(
           ' ',
@@ -542,6 +591,66 @@ describe.each([
     expect(expiresAt).toBe(local('2026-06-05T09:00'));
   });
 
+  test('круг закрылся ночью — о нём скажут в девять, один раз', async () => {
+    expectOk(await world.openRound());
+    world.clock.at = local('2026-06-01T23:30');
+    await world.answerAll();
+    await world.settled();
+    expect(await world.run(TellNightRoundsJobDef)).toBe(0);
+    expect(world.told).toEqual([]);
+
+    world.clock.at = local('2026-06-02T09:00');
+    expect(await world.run(TellNightRoundsJobDef)).toBe(1);
+    expect(world.told).toEqual(ABOUT_ALL);
+
+    expect(await world.run(TellNightRoundsJobDef)).toBe(0);
+    await world.hear();
+    await world.settled();
+    expect(world.told).toEqual(ABOUT_ALL);
+  });
+
+  test('последний день — одно напоминание тому, кто начал и не отправил; закончившему — ничего', async () => {
+    expectOk(await world.openRound());
+    await world.say(LEARNER, 'mentor', MENTOR);
+    await world.finish(MENTOR);
+    world.clock.at = local('2026-06-03T14:59');
+    expect(await world.run(RemindLastDayJobDef)).toBe(0);
+
+    world.clock.at = local('2026-06-03T15:00');
+    expect(await world.run(RemindLastDayJobDef)).toBe(1);
+    expect(await world.run(RemindLastDayJobDef)).toBe(0);
+
+    expect(world.lastDay).toEqual([
+      {
+        ...{ roundId: ROUND, askedId: BY_STUDENT, personId: LEARNER },
+        ...{ progress: 'not_sent', expiresAt: local('2026-06-04T15:00') },
+        ...{ streamId: STREAM, subjectId: LEARNER },
+      },
+    ]);
+  });
+
+  test('срок вышел: задач нет, о человеке сказано по тому, что успели', async () => {
+    expectOk(await world.openRound());
+    await world.say(MENTOR, 'student', LEARNER);
+    await world.finish(MENTOR);
+
+    await world.expire(local('2026-06-04T15:00'));
+    const { closed } = expectOk(await world.round());
+    expect(await world.tasks()).toEqual([]);
+    await world.settled();
+
+    expect(world.told).toEqual([told(LEARNER, MENTOR, 'mentor')]);
+    expect(closed).toEqual({ by: 'expired', at: local('2026-06-04T15:00') });
+  });
+
+  test('полная сверка задач школы задачи круга не трогает', async () => {
+    expectOk(await world.openRound());
+
+    for (const [module, job] of TASK_SYNCS) await world.run(job, module);
+
+    expect(await world.tasks()).toEqual(BOTH_TASKS);
+  });
+
   test('полис потока закрыт — круга не будет', async () => {
     const { projectId, parentId, polisId } = POLIS_IDS;
     expectOk(
@@ -607,8 +716,57 @@ describe('OpenSchoolApp: круг отзывов, обрыв связи с polis
   });
 });
 
+describe('OpenSchoolApp: круг ушедшего, который вернулся', () => {
+  prepare(true);
+
+  test('polis молчал — после ответа задание закрывает круг, задач нет ни у кого', async () => {
+    expect(expectOk(await world.openRound(LEAVING))).toBe('opened');
+    expect(await world.tasks(LEFT_ROUND)).toHaveLength(2);
+    world.polis.fail(() => true);
+    expect(await world.run(CloseReturnedRoundsJobDef)).toBe(0);
+    world.polis.restore();
+    expect(await world.tasks(LEFT_ROUND)).toHaveLength(2);
+
+    expect(await world.run(CloseReturnedRoundsJobDef)).toBe(1);
+
+    expect(await world.tasks(LEFT_ROUND)).toEqual([]);
+    expect(await world.run(CloseReturnedRoundsJobDef)).toBe(0);
+    // Ушёл снова — второго окна нет
+    expect(expectOk(await world.openRound(LEAVING))).toBe('exists');
+    expect(await world.tasks(LEFT_ROUND)).toEqual([]);
+  });
+});
+
 describe('OpenSchoolApp: круг отзывов в мире без сервиса', () => {
   prepare(false);
+
+  test('срок вышел — вести о двух задачах и одна о круге', async () => {
+    expectOk(await world.openRound());
+    await world.expire(local('2026-06-04T15:00'));
+    // Вести уходят с первым обращением к анкетам после срока
+    await world.round();
+    await world.round();
+    await world.settled();
+
+    expect(world.notices.slice(2).toSorted()).toEqual([
+      `closed ${ROUND}`,
+      'settled peer-review.ended expired',
+      'settled peer-review.ended expired',
+    ]);
+  });
+
+  test('круг закрылся до срока — в срок второй вести нет', async () => {
+    expectOk(await world.openRound());
+    await world.answerAll();
+    await world.settled();
+    const before = world.notices.length;
+
+    await world.expire(local('2026-06-04T15:00'));
+    await world.round();
+    await world.settled();
+
+    expect(world.notices).toHaveLength(before);
+  });
 
   test('вести polis о задачах и круге шлёт сборка, о круге — одну', async () => {
     expectOk(await world.openRound());
