@@ -20,4 +20,5 @@ export class RoundMarkRepoFake
 
   findById = async (roundId: string) => this.restored(roundId);
   findUntold = async () => this.where((s) => s.toldAt === undefined);
+  findWaiting = async () => this.where((s) => s.waiting !== undefined);
 }

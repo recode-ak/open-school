@@ -26,6 +26,8 @@ import { CloseReturnedRoundsJobDef } from './round-mark/job/close-returned-round
 import { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
 import { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 import { RoundMarkArDef } from './round-mark/round-mark.ar';
+import { ReviseReviewUcDef } from './round-mark/uc/revise-review.uc';
+import { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
 
 /**
  * Модуль взаимных проверок: кампании отзывов (агрегат, 5 UC, 2 ER — создание
@@ -63,6 +65,8 @@ export const PeerReviewModuleDef = ModuleDef.define({
     ListReviewsAboutUcDef,
     ListScopeReviewsUcDef,
     ListScopeFactsUcDef,
+    ReviseReviewUcDef,
+    SayOwnReviewWordUcDef,
   ],
   reactions: [
     CreateStudentCampaignErDef,

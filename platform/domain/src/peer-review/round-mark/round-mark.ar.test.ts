@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { expectOk, testUuid } from 'dmg-core/testing';
 import { RoundMarkAr } from './round-mark.ar';
+import type { RoundSequel } from './round-mark.types';
 
 // Отметка о круге: о нём уже сказали. Второй раз не скажет ни повтор вести, ни
 // следующая сверка.
@@ -104,5 +105,72 @@ describe('RoundMarkAr.remind', () => {
 
     expect(expectOk(mark.remind([reminder(2)], T0 + 2))).toBe('unchanged');
     expect(mark.snapshot().remindedAt).toBeUndefined();
+  });
+});
+
+// Закрытый круг не окаменел: автор правит отзыв, а тот, о ком сказали, дописывает
+// своё. Ночью об этом молчат, утром говорят по разу.
+describe('RoundMarkAr: что случилось после закрытия', () => {
+  const streamId = testUuid(7);
+  const revised = (recipient: number): RoundSequel => ({
+    ...{ kind: 'revised', recipientId: testUuid(recipient) },
+    ...{ authorId: testUuid(9), relation: 'mentor', streamId },
+  });
+  const ownWord: RoundSequel = {
+    ...{ kind: 'own_word', recipientId: testUuid(9) },
+    ...{ personId: testUuid(2), streamId },
+  };
+  const toldMark = () => {
+    const mark = expectOk(RoundMarkAr.create(ROUND, T0));
+    expectOk(mark.tell({ told: [], missed: [] }, T0));
+    return mark;
+  };
+
+  it('ждёт, пока не скажут; сказали — событие каждому и больше не ждёт', () => {
+    const mark = toldMark();
+
+    expect(expectOk(mark.follow([revised(2), ownWord], T0 + 1))).toBe(
+      'waiting',
+    );
+    expect(mark.pullEvents()).toEqual([]);
+
+    expect(expectOk(mark.flush(T0 + 2))).toBe('told');
+    expect(mark.pullEvents()).toEqual([
+      {
+        name: 'peer-review.round-mark.revised',
+        payload: {
+          ...{ roundId: ROUND, recipientId: testUuid(2) },
+          ...{ authorId: testUuid(9), relation: 'mentor', streamId },
+        },
+      },
+      {
+        name: 'peer-review.round-mark.ownWord',
+        payload: {
+          ...{ roundId: ROUND, recipientId: testUuid(9) },
+          ...{ personId: testUuid(2), streamId },
+        },
+      },
+    ]);
+    expect(mark.snapshot()).not.toHaveProperty('waiting');
+    expect(expectOk(mark.flush(T0 + 3))).toBe('unchanged');
+  });
+
+  it('правил дважды за ночь — ждёт одно', () => {
+    const mark = toldMark();
+    expectOk(mark.follow([revised(2)], T0 + 1));
+
+    expect(expectOk(mark.follow([revised(2)], T0 + 2))).toBe('unchanged');
+    expect(expectOk(mark.follow([revised(3)], T0 + 3))).toBe('waiting');
+    expect(mark.snapshot().waiting).toEqual([revised(2), revised(3)]);
+  });
+
+  it('о круге ещё не сказано — о правке молчит: «Новый отзыв» придёт с новым текстом; своё слово ждёт', () => {
+    const mark = expectOk(RoundMarkAr.create(ROUND, T0));
+
+    expect(expectOk(mark.follow([revised(2)], T0 + 1))).toBe('unchanged');
+    expect(expectOk(mark.follow([revised(2), ownWord], T0 + 1))).toBe(
+      'waiting',
+    );
+    expect(mark.snapshot().waiting).toEqual([ownWord]);
   });
 });

@@ -7,13 +7,13 @@ import {
 } from 'dmg-core';
 import { RoundMarkEvents } from './round-mark.events';
 import { RoundMarkState } from './round-mark.state';
-import type { RoundNews, RoundReminder } from './round-mark.types';
+import type { RoundNews, RoundReminder, RoundSequel } from './round-mark.types';
 
 export const RoundMarkArDef = AggregateDef.define({
   name: 'round-mark',
   label: 'Отметка о круге отзывов',
   description:
-    'Что школа уже сказала о круге отзывов в polis: сообщили тем, о ком написали; напомнили не закончившим. Одна запись на круг, без слов и без имён; сам круг — в polis.',
+    'Что школа уже сказала о круге отзывов в polis: сообщили тем, о ком написали; напомнили не закончившим; что из случившегося после закрытия сказать утром. Одна запись на круг, без слов и без имён; сам круг — в polis.',
   state: RoundMarkState,
   events: RoundMarkEvents,
   errors: {},
@@ -82,5 +82,58 @@ export class RoundMarkAr extends Aggregate<typeof RoundMarkArDef> {
       }
       return ok('reminded');
     });
+  }
+
+  /**
+   * После закрытия исправили отзыв или дописали своё: запомнить, пока не скажет
+   * `flush`. То же самое уже ждёт — второго не будет. О круге ещё не сказано — о
+   * правке молчим: «Новый отзыв» придёт уже с новым текстом.
+   */
+  follow(
+    sequels: readonly RoundSequel[],
+    at: Timestamp,
+  ): Result<'waiting' | 'unchanged', never> {
+    const { toldAt, waiting = [] } = this.state;
+    const fresh = sequels.filter(
+      (each) =>
+        (toldAt !== undefined || each.kind !== 'revised') &&
+        !this.isWaiting(each),
+    );
+    if (fresh.length === 0) return ok('unchanged');
+    return this.change(at, (draft) => {
+      draft.waiting = [...waiting, ...fresh];
+      return ok('waiting');
+    });
+  }
+
+  /** Сказать обо всём, что ждёт: по событию на каждое. Нечего — `unchanged`. */
+  flush(at: Timestamp): Result<'told' | 'unchanged', never> {
+    const { waiting } = this.state;
+    if (waiting === undefined) return ok('unchanged');
+    return this.change(at, (draft, emit) => {
+      delete draft.waiting;
+      for (const each of waiting) {
+        if (each.kind === 'revised') {
+          const { kind: _, ...news } = each;
+          emit(RoundMarkEvents.revised.make({ roundId: this.uuid, ...news }));
+        } else {
+          const { kind: _, ...news } = each;
+          emit(RoundMarkEvents.ownWord.make({ roundId: this.uuid, ...news }));
+        }
+      }
+      return ok('told');
+    });
+  }
+
+  /** Ждёт ли уже такое же: круг у них общий, значит дело в людях. */
+  private isWaiting(sequel: RoundSequel): boolean {
+    const byOf = (each: RoundSequel) =>
+      each.kind === 'revised' ? each.authorId : each.personId;
+    return (this.state.waiting ?? []).some(
+      (known) =>
+        known.kind === sequel.kind &&
+        known.recipientId === sequel.recipientId &&
+        byOf(known) === byOf(sequel),
+    );
   }
 }

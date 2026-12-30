@@ -1,0 +1,173 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { PeerReviewModuleDef } from '@o-scl/domain/peer-review';
+import {
+  AnswerErrors,
+  GetMyAnswerUcDef,
+  GetRoundUcDef,
+  ReviseAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
+import { CoreErrors, ok } from 'dmg-core';
+import {
+  expectErr,
+  expectOk,
+  TEST_TRACE,
+  testAppContext,
+  testUuid,
+} from 'dmg-core/testing';
+import {
+  MENTOR,
+  NIGHT,
+  ROUND,
+  STREAM,
+  SUBJECT,
+  silent,
+} from '../round-mark.fixture';
+import {
+  ASKED,
+  as,
+  MATE,
+  mineSent,
+  SequelWorld,
+  touched,
+} from '../round-sequel.fixture';
+import { ReviseReviewUc } from './revise-review.uc';
+
+// «Исправить» после «Готово»: пишет polis, школа сообщает одному адресату.
+
+const TEXT = 'Объяснял понятно и терпеливо';
+let world: SequelWorld;
+
+beforeEach(() => {
+  world = new SequelWorld();
+  world.polis
+    .answer(GetMyAnswerUcDef, () => ok(mineSent()))
+    .answer(ReviseAnswerUcDef, () => ok({ ...touched(), changed: true }));
+});
+
+const revise = (recipientId = MATE) =>
+  new ReviseReviewUc(world.deps(), PeerReviewModuleDef).handle(
+    { askedId: ASKED, recipientId, text: TEXT },
+    as(SUBJECT),
+    TEST_TRACE,
+  );
+const revised = (recipientId: string, relation: string) => ({
+  name: 'peer-review.round-mark.revised',
+  payload: {
+    ...{ roundId: ROUND, recipientId, relation },
+    ...{ authorId: SUBJECT, streamId: STREAM },
+  },
+});
+
+describe('ReviseReviewUc', () => {
+  it.each([
+    [MATE, 'classmates', 'classmate'],
+    [MENTOR, 'mentor', 'student'],
+  ])(
+    'текст записан от имени автора; сообщают одному, хотя ответ о двоих',
+    async (recipientId, part, relation) => {
+      world.told();
+
+      expect(expectOk(await revise(recipientId))).toEqual({ changed: true });
+
+      expect(world.events()).toEqual([revised(recipientId, relation)]);
+      const write = world.polis.received.find(
+        ({ def }) => def.name === 'reviseAnswer',
+      );
+      expect(write?.input).toEqual({
+        ...{ askedId: ASKED, part, personId: recipientId },
+        ...{ question: 'text', said: { words: TEXT } },
+      });
+      expect(write?.caller.person()?.subject()?.uuid).toBe(SUBJECT);
+    },
+  );
+
+  it('polis замолчал до записи — отказ: после неё сообщение пропало бы, повтор ответит «так и было»', async () => {
+    world.told().polis.answer(GetRoundUcDef, silent);
+
+    expectErr(await revise(), CoreErrors.SERVICE_UNAVAILABLE.code);
+
+    expect(world.asked()).toEqual(['getMyAnswer', 'getRound']);
+  });
+
+  it('тот же текст — сообщать не о чем', async () => {
+    world
+      .told()
+      .polis.answer(ReviseAnswerUcDef, () =>
+        ok({ ...touched(), changed: false }),
+      );
+
+    expect(expectOk(await revise())).toEqual({ changed: false });
+
+    expect(world.events()).toEqual([]);
+  });
+
+  it('круг ещё идёт — адресат отзыва не видел, сообщать рано', async () => {
+    world.polis.answer(GetMyAnswerUcDef, () =>
+      ok(mineSent({ closed: undefined })),
+    );
+
+    expect(expectOk(await revise())).toEqual({ changed: true });
+
+    expect(world.events()).toEqual([]);
+    expect(await world.mark()).toBeUndefined();
+  });
+
+  it('о круге ещё не сказано — молчит: «Новый отзыв» придёт с новым текстом', async () => {
+    expect(expectOk(await revise())).toEqual({ changed: true });
+
+    expect(world.events()).toEqual([]);
+    expect(await world.mark()).toBeUndefined();
+  });
+
+  it('перенесённый круг: о правке сказано, о прежнем — ничего и потом', async () => {
+    world.movedAt = Number.MAX_SAFE_INTEGER;
+
+    expectOk(await revise());
+
+    expect(world.events()).toEqual([revised(MATE, 'classmate')]);
+    expect(await world.roundMarks.findUntold()).toEqual([]);
+  });
+
+  it('ночью — ждёт утра', async () => {
+    world.told().ctx = testAppContext({ at: NIGHT });
+
+    expect(expectOk(await revise())).toEqual({ changed: true });
+
+    expect(world.events()).toEqual([]);
+    expect((await world.mark())?.waiting).toMatchObject([
+      { kind: 'revised', recipientId: MATE },
+    ]);
+  });
+
+  it('о нём в ответе не спрашивали — отказ, в polis не писали', async () => {
+    expectErr(await revise(testUuid('чужой')), AnswerErrors.OFF_PATH.code);
+
+    expect(world.asked()).toEqual(['getMyAnswer']);
+  });
+
+  it('анкета желания — не отзыв', async () => {
+    world.polis.answer(GetMyAnswerUcDef, () =>
+      ok(
+        mineSent({
+          occasion: { kind: 'course-wish', key: SUBJECT, label: 'Желание' },
+        }),
+      ),
+    );
+
+    expectErr(await revise(), AnswerErrors.NOT_ASKED.code);
+
+    expect(world.asked()).toEqual(['getMyAnswer']);
+  });
+
+  it('снят — отказ polis как есть, сообщения нет', async () => {
+    world
+      .told()
+      .polis.answer(ReviseAnswerUcDef, () =>
+        AnswerErrors.ERASED.err({ erasedAt: 3 }),
+      );
+
+    expectErr(await revise(), AnswerErrors.ERASED.code);
+
+    expect(world.events()).toEqual([]);
+  });
+});

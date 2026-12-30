@@ -27,6 +27,8 @@ import { CloseReturnedRoundsJob } from './round-mark/job/close-returned-rounds.j
 import { RemindLastDayJob } from './round-mark/job/remind-last-day.job';
 import { TellNightRoundsJob } from './round-mark/job/tell-night-rounds.job';
 import type { RoundMarkRepo } from './round-mark/round-mark.repo';
+import { ReviseReviewUc } from './round-mark/uc/revise-review.uc';
+import { SayOwnReviewWordUc } from './round-mark/uc/say-own-review-word.uc';
 // gen:defs:imports
 
 /**
@@ -70,6 +72,8 @@ export const peerReviewMap = {
     listScopeFacts: ListScopeFactsUc,
     getReviewOccasions: GetReviewOccasionsUc,
     listReviewsAbout: ListReviewsAboutUc,
+    reviseReview: ReviseReviewUc,
+    sayOwnReviewWord: SayOwnReviewWordUc,
     // gen:defs:useCases
   },
   reactions: {

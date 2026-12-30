@@ -7,4 +7,6 @@ export type RoundMarkRepo = Repository<RoundMarkAr> & {
   findById(roundId: string): Promise<RoundMarkAr | undefined>;
   /** Отметки кругов, о которых ещё не сказано. */
   findUntold(): Promise<RoundMarkAr[]>;
+  /** Отметки, в которых что-то ждёт утра. */
+  findWaiting(): Promise<RoundMarkAr[]>;
 };

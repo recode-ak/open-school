@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import {
   PeerReviewModuleDef,
+  type RoundMarkState,
   TellNightRoundsJobDef,
 } from '@o-scl/domain/peer-review';
 import {
@@ -128,5 +129,43 @@ describe('TellNightRoundsJob', () => {
 
     expect(ctx.published).toMatchObject([{ payload: { roundId: ROUND } }]);
     expect(await roundMarks.findUntold()).toHaveLength(1);
+  });
+
+  const waiting: RoundMarkState['waiting'] = [
+    {
+      ...{ kind: 'own_word', recipientId: testUuid('автор') },
+      ...{ personId: SUBJECT, streamId: testUuid('поток') },
+    },
+  ];
+  const OWN_WORD = { name: 'peer-review.round-mark.ownWord' };
+
+  it('ночью дописали своё, о круге сказано давно — утром событие, одно, и polis не нужен', async () => {
+    roundMarks.seed({ ...untold(ROUND), toldAt: 2, waiting });
+
+    expect(await run()).toEqual({ processed: 1, failed: 0 });
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(ctx.published).toMatchObject([OWN_WORD]);
+    expect(polis.received).toEqual([]);
+  });
+
+  it('и закрылся ночью, и дописали ночью — сначала «сказали», потом «дописал»', async () => {
+    roundMarks.seed({ ...untold(ROUND), waiting });
+
+    expect(await run()).toEqual({ processed: 2, failed: 0 });
+
+    expect(ctx.published).toMatchObject([
+      { name: 'peer-review.round-mark.told' },
+      OWN_WORD,
+    ]);
+  });
+
+  it('ночь ещё идёт — ждёт', async () => {
+    ctx = testAppContext({ at: NIGHT });
+    roundMarks.seed({ ...untold(ROUND), toldAt: 2, waiting });
+
+    expect(await run()).toEqual({ processed: 0, failed: 0 });
+
+    expect(ctx.published).toEqual([]);
   });
 });

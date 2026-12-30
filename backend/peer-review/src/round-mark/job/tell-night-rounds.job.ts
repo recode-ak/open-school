@@ -12,7 +12,8 @@ import { RoundTelling } from '../round-telling';
 
 /**
  * Утром говорит о кругах, закрытых ночью. Берёт отметки без «сказано»; среди них
- * и те, где круг ещё открыт, а отметку поставило напоминание, — они ждут конца.
+ * и те, где круг ещё открыт, а отметку поставило напоминание, — они ждут конца. Затем
+ * — о том, что ночью исправили или дописали: это уже в отметке, polis не нужен.
  *
  * @see ./tell-night-rounds.job.test.ts
  */
@@ -43,11 +44,25 @@ export class TellNightRoundsJob extends JobFromDef<
         this.call(GetRoundUcDef, input, this.caller, job.trace),
     });
     const marks = await roundMarks.findUntold();
-    return this.walk.over(job, ok(marks), {
+    const told = await this.walk.over(job, ok(marks), {
       keyOf: ({ uuid }) => uuid,
       // Прогон бывает долгим: настала ночь — и polis спрашивать незачем
       step: async ({ uuid }, uow) =>
         isDay() ? telling.tell(uuid, uow) : ok(false),
     });
+    // После «сказано»: о правке — не раньше, чем о самом отзыве
+    const flushed = await job.forEach(
+      isDay() ? await roundMarks.findWaiting() : [],
+      async (mark, uow) => {
+        const res = mark.flush(this.now());
+        if (!res.ok) return res;
+        uow.register(mark, roundMarks);
+        return ok();
+      },
+    );
+    return {
+      processed: told.processed + flushed.processed,
+      failed: told.failed + flushed.failed,
+    };
   }
 }

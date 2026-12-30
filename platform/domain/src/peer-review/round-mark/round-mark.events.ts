@@ -2,13 +2,15 @@ import { EventDef, F } from 'dmg-core';
 import * as v from 'valibot';
 import { StudentOutcomeSchema } from '../shared/campaign-fields';
 
+const RelationField = F.picklist(
+  ['mentor', 'student', 'classmate'],
+  'Кем автор приходится адресату: ментор, студент или соученик',
+);
+
 /** Кто сказал: человек и кем он приходится адресату. Слов здесь нет. */
 const AuthorVo = v.object({
   personId: F.uuid('автора'),
-  relation: F.picklist(
-    ['mentor', 'student', 'classmate'],
-    'Кем автор приходится адресату: ментор, студент или соученик',
-  ),
+  relation: RelationField,
 });
 
 /**
@@ -57,6 +59,29 @@ export const RoundMarkEvents = EventDef.define('peer-review.round-mark', {
       expiresAt: F.timestamp('когда круг закроется'),
       streamId: F.uuid('потока'),
       subjectId: F.uuid('студента, о чьей учёбе круг'),
+    }),
+  },
+  revised: {
+    label: 'Отзыв изменён',
+    description:
+      'Автор исправил отзыв в закрытом круге. Одно событие — тому, чей отзыв правили, хотя в ответе автора сказано и о других; самих слов в событии нет. Только днём: ночная правка ждёт утра в отметке, и сколько бы их ни было, событие одно.',
+    payload: v.object({
+      roundId: F.uuid('круга в polis'),
+      recipientId: F.uuid('того, чей отзыв изменён'),
+      authorId: F.uuid('автора отзыва'),
+      relation: RelationField,
+      streamId: F.uuid('потока'),
+    }),
+  },
+  ownWord: {
+    label: 'Рядом с отзывом дописали своё',
+    description:
+      'Человек, о ком сказали в закрытом круге, дописал рядом своё или изменил его. По событию каждому, кто о нём сказал; самих слов в событии нет. Только днём, как и `revised`.',
+    payload: v.object({
+      roundId: F.uuid('круга в polis'),
+      recipientId: F.uuid('автора отзыва: ему и сообщают'),
+      personId: F.uuid('того, кто дописал'),
+      streamId: F.uuid('потока'),
     }),
   },
 });

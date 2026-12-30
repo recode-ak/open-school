@@ -109,6 +109,10 @@ export { RemindLastDayJobDef } from './round-mark/job/remind-last-day.job';
 export { TellNightRoundsJobDef } from './round-mark/job/tell-night-rounds.job';
 /** Кто: тесты сборки и уведомления отзывов (UI). Зачем: о человеке сказали; последний день; круг закрылся без «Готово». */
 export { RoundMarkEvents } from './round-mark/round-mark.events';
+/** Кто: ввод отзыва и своего слова (UI). Зачем: исправить отправленный отзыв и дописать своё к отзывам о себе. */
+export { OwnWordTextSchema } from './round-mark/round-mark.fields';
+export { ReviseReviewUcDef } from './round-mark/uc/revise-review.uc';
+export { SayOwnReviewWordUcDef } from './round-mark/uc/say-own-review-word.uc';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */
 export {
   type CampaignAuthorRole,

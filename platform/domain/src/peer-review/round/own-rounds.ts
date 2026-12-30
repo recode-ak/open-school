@@ -18,11 +18,16 @@ export class OwnRounds {
   /** `movedAt` — миг переноса; нет — перенесённых кругов ещё не бывает. */
   constructor(private readonly movedAt: Timestamp | undefined) {}
 
-  has({ occasion, openedAt }: Round): boolean {
-    const isReview = Object.values(REVIEW_ROUND_OCCASIONS).some(
+  /** Круг отзывов, свой или перенесённый: анкета желания — не он. */
+  static isReview({ occasion }: Pick<Round, 'occasion'>): boolean {
+    return Object.values(REVIEW_ROUND_OCCASIONS).some(
       ({ kind }) => kind === occasion.kind,
     );
-    return isReview && openedAt >= (this.movedAt ?? openedAt);
+  }
+
+  has(round: Round): boolean {
+    const { openedAt } = round;
+    return OwnRounds.isReview(round) && openedAt >= (this.movedAt ?? openedAt);
   }
 
   /** Свой круг об ушедшем: вернулся — круг закрывают. */

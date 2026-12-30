@@ -36,6 +36,12 @@ export class RoundMarkJsonRepo
       .map((row) => RoundMarkAr.restore(row));
   }
 
+  async findWaiting(): Promise<RoundMarkAr[]> {
+    return (await this.rows())
+      .filter(({ waiting }) => waiting !== undefined)
+      .map((row) => RoundMarkAr.restore(row));
+  }
+
   protected async stored(uuid: string): Promise<RoundMarkState | undefined> {
     return (await this.rows()).find((r) => r.uuid === uuid);
   }
