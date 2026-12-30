@@ -13,6 +13,7 @@
 - → Вызывает UC: [Сказанное о людях](../questionnaires/listPersonAnswers.md) (внешний модуль), [Состав потока](../stream/getStreamMembers.md)
 - → Отказывает ошибкой: [Поток не найден](../stream/errors.md#stream/STREAM_NOT_FOUND)
 - → Работает с агрегатом: [Отметка о круге отзывов](round-mark.md)
+- ← Читает для агента: [Спросить агента](../agent/ask.md)
 
 ## Свойства
 

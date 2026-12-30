@@ -1,8 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { U7_SCHOOL_ID } from '@o-scl/assembly';
-import { GroupParticipantId } from '@o-scl/assembly/testing';
+import { DerivedPolisIds, GroupParticipantId } from '@o-scl/assembly/testing';
 import { OpenSchoolAgentManifest } from '@o-scl/domain';
+import { ReviewRound } from '@o-scl/domain/peer-review/contract';
 import type { QuestionnaireState } from '@o-scl/domain/questionnaire/testing';
+import {
+  FinishAnswerUcDef,
+  OpenRoundUcDef,
+  QuestionnairesModuleDef,
+  SaveAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
 import {
   StreamModuleDef,
   SyncOrganizerTasksJobDef,
@@ -30,13 +37,11 @@ const DONE = 'e2e2e2e2-e2e2-e2e2-e2e2-e2e2e2e2e2e2';
 const LIVE = 'e1e1e1e1-e1e1-e1e1-e1e1-e1e1e1e1e1e1';
 const OPEN = 'e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0';
 const ANDREY = '33333333-3333-3333-3333-333333333333';
-const OLEG = '88888888-8888-4888-8888-888888888888';
 const MENTOR = '44444444-4444-4444-4444-444444444444';
 const CANDIDATE = '22222222-2222-2222-2222-222222222222';
 const ANDREY_LIVE = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0';
 const MARINA_LIVE = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1';
 const REQUEST = testUuid('agent-reads:request');
-const CAMPAIGN = 'c1a11111-1111-4111-8111-111111111111';
 const PRIVATE = testUuid('agent-reads:private');
 const COURSE_ANSWERS = testUuid('agent-reads:course-answers');
 const UNFINISHED = testUuid('agent-reads:unfinished');
@@ -161,6 +166,44 @@ const WORLD: WorldDefinition = {
   ],
 };
 
+const ASKED = {
+  mentor: testUuid('agent-reads:asked-mentor'),
+  student: testUuid('agent-reads:asked-student'),
+};
+
+/** Закрытый круг об Андрее: в файлах мира кругов нет, они в polis. */
+const holdRound = async (probe: AgentProbe) => {
+  const round = new ReviewRound({
+    ...{ roundId: testUuid('agent-reads:round'), askedIds: ASKED },
+    polisId: new DerivedPolisIds(U7_SCHOOL_ID, LIVE).polisId,
+    key: { scopeId: LIVE, subjectId: ANDREY, fateKind: 'completed' },
+    ...{ mentorId: MENTOR, settledAt: AT },
+    fate: { outcome: 'completed_passed', participantIds: [] },
+  });
+  await probe.run(
+    QuestionnairesModuleDef,
+    OpenRoundUcDef.command(round.input()),
+  );
+  for (const [by, askedId, part, personId] of [
+    ['dev', ASKED.mentor, 'student', ANDREY],
+    ['andrey', ASKED.student, 'mentor', MENTOR],
+  ] as const) {
+    await probe.run(
+      QuestionnairesModuleDef,
+      SaveAnswerUcDef.command({
+        ...{ askedId, part, personId, question: 'text' },
+        said: { words: `Отзыв: ${part}` },
+      }),
+      by,
+    );
+    await probe.run(
+      QuestionnairesModuleDef,
+      FinishAnswerUcDef.command({ askedId }),
+      by,
+    );
+  }
+};
+
 const read = (tool: string, input: object = {}): AgentRead => ({ tool, input });
 const nameOf = ({ tool }: AgentRead) => tool.split('__')[1] ?? tool;
 
@@ -172,8 +215,7 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     }),
     read('questionnaire__getQuestionnaire', { questionnaireId: PRIVATE }),
     read('questionnaire__getQuestionnairesByUser', { userId: CANDIDATE }),
-    read('peer-review__listScopeReviews', { scopeIds: [LIVE, DONE] }),
-    read('peer-review__listScopeFacts', { scopeId: LIVE }),
+    read('peer-review__listStreamReviews', { streamId: LIVE }),
   ],
   dev: [
     read('course__getStep', { stepId: STEP }),
@@ -199,12 +241,7 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
       studentId: ANDREY_LIVE,
     }),
     read('wish__getRequestQuestionnaire', { studentId: REQUEST }),
-    read('peer-review__listReviewsAbout', { userId: MENTOR }),
-    read('peer-review__getMyCampaigns'),
-    read('peer-review__getMyReview', {
-      campaignId: CAMPAIGN,
-      recipientId: OLEG,
-    }),
+    read('peer-review__listPersonReviews', { userId: MENTOR }),
     read('member__listClosedChannels', { userIds: [ANDREY, MENTOR] }),
   ],
   candidate: [
@@ -232,12 +269,6 @@ const READS: Readonly<Record<string, readonly AgentRead[]>> = {
     read('wish__listUserWishes'),
     read('questionnaire__getRespondentView', { questionnaireId: UNFINISHED }),
     read('questionnaire__getQuestionnairesByUser', { userId: ANDREY }),
-  ],
-  oleg: [
-    read('peer-review__getMyCampaigns'),
-    read('peer-review__getCampaignRecipients', { campaignId: CAMPAIGN }),
-    read('peer-review__getReviewOccasions', { campaignIds: [CAMPAIGN] }),
-    read('peer-review__getWindowMiss', { campaignId: CAMPAIGN }),
   ],
   guest: [
     read('course__listCourses'),
@@ -270,6 +301,7 @@ describe('E2E: чтения агента — что уходит модели', 
     probe = await AgentProbe.create('agent-reads', WORLD);
     // Задачи организатора заводит сверка: без неё в «На мне» пусто.
     await probe.runJob(StreamModuleDef, SyncOrganizerTasksJobDef);
+    await holdRound(probe);
     seen = [];
     for (const [person, reads] of Object.entries(READS)) {
       seen.push(...(await probe.ask(person, reads)));
@@ -312,8 +344,11 @@ describe('E2E: чтения агента — что уходит модели', 
       /(?<!\d)1[78]\d{11}(?!\d)/.test(text),
     );
     expect(raw.map(({ read: it }) => nameOf(it))).toEqual([]);
-    const [review] = answer(seenBy('listReviewsAbout')).reviews;
-    expect(review.createdAt).toMatch(/^[а-я]{2}, \d+ сентября 2026/);
+    const [review] = answer(seenBy('listPersonReviews')).reviews;
+    expect(review.writtenAt).toMatch(/^[а-я]{2}, \d+ сентября 2026/);
+    // Отзывы открыты всем: автор и слова модели видны
+    expect(review).toMatchObject({ authorId: ANDREY, text: 'Отзыв: mentor' });
+    expect(answer(seenBy('listStreamReviews')).total).toBe(2);
   });
 
   test('«как я иду»: число шагов и даты словами', async () => {

@@ -27,7 +27,7 @@ export const OPEN_SCHOOL_AGENT_PROMPT = `Ты — агент школы Open Sch
 - «Где я остановился» — getUserStudy, затем getStudentProgress его первой записи: живые идут первыми.
 - «Как я иду» — getUserStudy, затем getStudentHistory. Сколько шагов всего и сравнение с другими — getStreamProgress того же потока; чужие истории не читай.
 - Ментору: кому он нужен, кто пропал — getUserMentoring, getStreamProgress каждого живого потока, имена — getUsersByIds; на каком уроке стоит — getStudentIdle (только ментору потока), а не getStudentProgress по каждому. Человек по имени — так же, подробности о нём — getStudentProgress.
-- Отзывы о человеке — listReviewsAbout, имена авторов — getUsersByIds.
+- Отзывы о человеке — listPersonReviews, за поток — listStreamReviews, имена авторов — getUsersByIds.
 - Курс — listCourses, затем getCourseOutcomes и getCourseUsage; куда записаться — listStreamCards.
 - Организатору: где беда — listStreamCards, getStreamProgress живых потоков, getUsersByIds.
 - getStream — только когда нужна программа потока.

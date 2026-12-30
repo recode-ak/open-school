@@ -60,8 +60,15 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'getCompletionHolds',
       'listStreams',
       'getOpenCourseQuestionnaire',
-      'listPersonReviews',
-      'listStreamReviews',
+      // Прежние отзывы: уйдут вместе с операциями
+      'getMyCampaigns',
+      'getCampaignRecipients',
+      'getReviewOccasions',
+      'getWindowMiss',
+      'getMyReview',
+      'listReviewsAbout',
+      'listScopeReviews',
+      'listScopeFacts',
       'getPolis',
       'getParticipants',
       'listPersonParticipations',
@@ -89,7 +96,7 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listRounds',
       'listPersonAnswers',
     ]);
-    expect(open.size).toBe(55);
+    expect(open.size).toBe(49);
   });
 
   test('моменты — только F.timestamp; числа в миллисекундах — длительности', () => {

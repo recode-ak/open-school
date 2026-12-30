@@ -13,14 +13,8 @@ import {
 } from './course/contract';
 import { GetMeUcDef, ListClosedChannelsUcDef } from './member/contract';
 import {
-  GetCampaignRecipientsUcDef,
-  GetMyCampaignsUcDef,
-  GetMyReviewUcDef,
-  GetReviewOccasionsUcDef,
-  GetWindowMissUcDef,
-  ListReviewsAboutUcDef,
-  ListScopeFactsUcDef,
-  ListScopeReviewsUcDef,
+  ListPersonReviewsUcDef,
+  ListStreamReviewsUcDef,
 } from './peer-review/contract';
 import {
   GetQuestionnairesByUserUcDef,
@@ -74,7 +68,8 @@ export const QUESTIONS_PER_DAY = 20;
  * его ответ слишком велик, те же потоки отдают карточки — и чтений `polis`,
  * `projects`, `reports` (с `getCompletionHolds`, читающим их) и
  * `questionnaires` (с `getOpenCourseQuestionnaire`): о потоках отвечает школа,
- * а в polis есть и чужие компании.
+ * а в polis есть и чужие компании. Прежние чтения отзывов закрыты: отзывы
+ * теперь в кругах polis, их отдают `listPersonReviews` и `listStreamReviews`.
  */
 export const OpenSchoolAgentManifest = AgentManifest.define({
   operations: [
@@ -124,14 +119,8 @@ export const OpenSchoolAgentManifest = AgentManifest.define({
     GetNextStreamNumberUcDef,
     ListUserWishesUcDef,
     GetRequestQuestionnaireUcDef,
-    GetMyCampaignsUcDef,
-    GetCampaignRecipientsUcDef,
-    GetReviewOccasionsUcDef,
-    GetWindowMissUcDef,
-    GetMyReviewUcDef,
-    ListReviewsAboutUcDef,
-    ListScopeReviewsUcDef,
-    ListScopeFactsUcDef,
+    ListPersonReviewsUcDef,
+    ListStreamReviewsUcDef,
     ListMyTasksUcDef,
   ],
   // Строка места — слова для модели; подпись кнопки — в `OpenSchoolAgentUi`.
