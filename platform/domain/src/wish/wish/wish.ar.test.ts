@@ -6,12 +6,13 @@ import { WishAr } from './wish.ar';
 import { WishEvents } from './wish.events';
 import {
   stored,
+  T0,
   T1,
   COURSE_TARGET as target,
   USER,
   WISH,
 } from './wish.fixture';
-import type { WishStatus, WishTargetVo } from './wish.state';
+import type { WishState, WishStatus, WishTargetVo } from './wish.state';
 
 const restore = (status: WishStatus) => WishAr.restore(stored(status));
 
@@ -296,5 +297,115 @@ describe('WishAr.isExpressedAfter — касается ли желания со�
   ] as const)('выражено %s', (_, at, expected) => {
     const wish = WishAr.restore(stored('expressed', { createdAt: T1 }));
     expect(wish.isExpressedAfter(at)).toBe(expected);
+  });
+});
+
+const [ROUND, PAST_ROUND, ASKED] = [
+  'c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f',
+  'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a',
+  'e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7a8b',
+];
+const DAY = 24 * 60 * 60 * 1000;
+const waiting = (extra: Partial<WishState> = {}) =>
+  WishAr.restore(stored('pending', extra));
+
+describe('WishAr: круг анкеты в polis', () => {
+  const round = { roundId: ROUND, personId: USER, courseId: target.courseId };
+
+  it('создано с кругом — помнит его и ждёт', () => {
+    const wish = expectOk(
+      WishAr.createForCourse(
+        { uuid: WISH, userId: USER, courseId: POOLED, roundId: ROUND },
+        T1,
+      ),
+    );
+
+    expect(wish.awaitedRoundId()).toBe(ROUND);
+    expect(wish.awaitsRound({ ...round, courseId: POOLED })).toBe(true);
+  });
+
+  it('круг записан — ждёт только его, а не прошлую попытку', () => {
+    const wish = waiting({ roundId: ROUND });
+
+    expect(wish.awaitsRound(round)).toBe(true);
+    expect(wish.awaitsRound({ ...round, roundId: PAST_ROUND })).toBe(false);
+  });
+
+  it.each([
+    ['тот же человек и курс', {}, true],
+    ['другой человек', { personId: WISH }, false],
+    ['другой курс', { courseId: POOLED }, false],
+    ['кончился до желания — прошлая попытка', { closedAt: T0 - 1 }, false],
+    ['кончился после желания', { closedAt: T1 }, true],
+  ])('круг не записан, %s', (_, over, expected) => {
+    expect(waiting().awaitsRound({ ...round, ...over })).toBe(expected);
+  });
+
+  it('не ждущее анкету не ждёт и круга', () => {
+    const wish = WishAr.restore(stored('confirmed', { roundId: ROUND }));
+
+    expect(wish.awaitsRound(round)).toBe(false);
+    expect(wish.awaitedRoundId()).toBeUndefined();
+  });
+
+  it('анкету закончили — подтверждено, событие одно, круг вписан', () => {
+    const wish = waiting();
+    expectOk(wish.settle({ roundId: ROUND, end: 'finished' }, T1));
+
+    expect(wish.snapshot()).toMatchObject({
+      ...{ status: 'confirmed', roundId: ROUND },
+    });
+    expect(wish.pullEvents().map(({ name }) => name)).toEqual([
+      WishEvents.confirmed.name,
+    ]);
+  });
+
+  it('анкету прервали — брошено, событий нет', () => {
+    const wish = waiting({ roundId: ROUND });
+    expectOk(wish.settle({ roundId: ROUND, end: 'abandoned' }, T1));
+
+    expect(wish.snapshot().status).toBe('abandoned');
+    expect(wish.pullEvents()).toEqual([]);
+  });
+});
+
+describe('WishAr.remind — анкета молчит', () => {
+  const remind = (wish: WishAr, at: number, idleSince = T0) => {
+    expectOk(wish.remind(at, { askedId: ASKED, idleSince }));
+    return wish.pullEvents().map(({ payload }) => payload);
+  };
+  const REMINDED = {
+    ...{ userId: USER, courseId: target.courseId, questionnaireId: ASKED },
+  };
+
+  it('сутки и неделя — по разу; до суток и между ними — тишина', () => {
+    const wish = waiting();
+
+    expect(remind(wish, T0 + DAY - 1)).toEqual([]);
+    expect(remind(wish, T0 + DAY)).toEqual([REMINDED]);
+    expect(remind(wish, T0 + 2 * DAY)).toEqual([]);
+    expect(remind(wish, T0 + 7 * DAY)).toEqual([REMINDED]);
+    expect(remind(wish, T0 + 30 * DAY)).toEqual([]);
+  });
+
+  it('суточное пропущено — через неделю одно, а не два', () => {
+    const wish = waiting();
+
+    expect(remind(wish, T0 + 8 * DAY)).toEqual([REMINDED]);
+    expect(remind(wish, T0 + 8 * DAY + 1)).toEqual([]);
+  });
+
+  it('ответил после напоминания — новое молчание считают заново', () => {
+    const wish = waiting({ remindedAt: T0 + DAY });
+    const answeredAt = T0 + 2 * DAY;
+
+    expect(wish.needsReminder(answeredAt + DAY - 1, answeredAt)).toBe(false);
+    expect(remind(wish, answeredAt + DAY, answeredAt)).toEqual([REMINDED]);
+  });
+
+  it('анкету не ждут — не напоминают', () => {
+    const wish = WishAr.restore(stored('confirmed'));
+
+    expect(remind(wish, T0 + DAY)).toEqual([]);
   });
 });

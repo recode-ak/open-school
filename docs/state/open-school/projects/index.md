@@ -11,7 +11,7 @@
 ## Связи
 
 - → Зависит от: [Полис (open-polis)](../polis/index.md) (внешний модуль)
-- ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Анкеты](../questionnaire/index.md), [Отчётность (open-polis)](../reports/index.md) (внешний модуль), [Потоки](../stream/index.md), [Задачи](../task/index.md)
+- ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Анкеты](../questionnaire/index.md), [Отчётность (open-polis)](../reports/index.md) (внешний модуль), [Потоки](../stream/index.md), [Задачи](../task/index.md), [Желания](../wish/index.md)
 
 ## Состав
 

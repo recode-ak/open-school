@@ -1,4 +1,5 @@
 import type { ReadonlyAr } from 'dmg-core';
+import type { CourseRoundRef } from './round/course-round.types';
 import type { WishAr } from './wish/wish.ar';
 import type { WishTargetVo } from './wish/wish.state';
 
@@ -20,6 +21,11 @@ export class WishSelectionDqs<W extends ReadonlyAr<WishAr>> {
     return this.wishes.find(
       (wish) => wish.isOwnedBy(userId) && wish.isFor(target) && wish.isActive(),
     );
+  }
+
+  /** Желание, которое ждёт эту анкету; не ждёт никто — повтор или прошлая попытка. */
+  awaiting(round: CourseRoundRef): W | undefined {
+    return this.wishes.find((wish) => wish.awaitsRound(round));
   }
 
   /**

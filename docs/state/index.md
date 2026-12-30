@@ -19,11 +19,11 @@
 |---|---|
 | Модуль | 14 |
 | Агрегат | 34 |
-| UC | 233 |
-| Реакция на событие | 13 |
-| Задание | 23 |
+| UC | 236 |
+| Реакция на событие | 14 |
+| Задание | 25 |
 | Доменное правило | 73 |
-| Событие | 124 |
+| Событие | 125 |
 | Ошибка | 199 |
 | Процесс | 5 |
 | Этап процесса | 24 |
@@ -76,7 +76,7 @@
 | [Потоки](open-school/stream/index.md) | [events.md](open-school/stream/events.md) 51 · [errors.md](open-school/stream/errors.md) 67 |
 | [Задачи](open-school/task/index.md) | [events.md](open-school/task/events.md) 4 |
 | [Пользователи](open-school/user/index.md) (внешний модуль) | [errors.md](open-school/user/errors.md) 2 |
-| [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 2 · [errors.md](open-school/wish/errors.md) 10 |
+| [Желания](open-school/wish/index.md) | [events.md](open-school/wish/events.md) 3 · [errors.md](open-school/wish/errors.md) 10 |
 
 <a id="openSchoolBot"></a>
 ## Бот платформы

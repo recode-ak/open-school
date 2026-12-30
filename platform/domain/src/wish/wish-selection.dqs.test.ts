@@ -119,3 +119,23 @@ describe('WishSelectionDqs.courseIds — курсы желаний челове�
     expect(dqs.courseIds(USER)).toEqual([]);
   });
 });
+
+describe('WishSelectionDqs.awaiting — чьё желание ждёт анкету', () => {
+  const ROUND = 'c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f';
+  const round = { roundId: ROUND, personId: USER, courseId: target.courseId };
+  const wish = (status: WishStatus, over: Partial<WishState> = {}): WishAr =>
+    WishAr.restore({ ...stored(status), uuid: crypto.randomUUID(), ...over });
+
+  it('среди желаний на тот же курс — ждущее', () => {
+    const waiting = wish('pending', { roundId: ROUND });
+    const all = [wish('cancelled', { roundId: ROUND }), waiting];
+
+    expect(new WishSelectionDqs(all).awaiting(round)).toBe(waiting);
+  });
+
+  it('ждущих нет — некому', () => {
+    const all = [wish('confirmed', { roundId: ROUND })];
+
+    expect(new WishSelectionDqs(all).awaiting(round)).toBeUndefined();
+  });
+});

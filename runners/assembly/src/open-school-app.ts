@@ -701,7 +701,14 @@ export class OpenSchoolApp {
       },
       {
         def: WishModuleDef,
-        create: (deps) => createWishModule({ ...deps, wishes: repos.wishes }),
+        create: (deps) =>
+          createWishModule({
+            ...deps,
+            wishes: repos.wishes,
+            taskTurns: repos.taskTurns,
+            // Прежние анкеты в polis ещё не перенесены
+            roundsMovedAt: () => undefined,
+          }),
       },
       {
         def: PeerReviewModuleDef,

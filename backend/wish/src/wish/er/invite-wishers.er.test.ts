@@ -27,6 +27,7 @@ import {
   TEST_NOW,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { InviteWishersEr } from './invite-wishers.er';
 
@@ -96,7 +97,10 @@ beforeEach(() => {
 
 function makeEr() {
   const facades = new ModuleFacades([course, streams, users]);
-  return new InviteWishersEr({ app: ctx.app, facades, wishes }, WishModuleDef);
+  return new InviteWishersEr(
+    wishDeps({ app: ctx.app, facades, wishes }),
+    WishModuleDef,
+  );
 }
 
 function created(moduleId = MODULE): EnvelopeOf<typeof StreamEvents.created> {

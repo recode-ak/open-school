@@ -14,6 +14,7 @@ import {
   TEST_NOW,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { ConfirmWishEr } from './confirm-wish.er';
 
@@ -32,7 +33,7 @@ beforeEach(() => {
 
 function makeEr() {
   return new ConfirmWishEr(
-    { app: ctx.app, facades: new ModuleFacades([]), wishes },
+    wishDeps({ app: ctx.app, facades: new ModuleFacades([]), wishes }),
     WishModuleDef,
   );
 }
@@ -153,7 +154,7 @@ describe('ConfirmWishEr', () => {
       },
     }) as WishRepoFake;
     const er = new ConfirmWishEr(
-      { app: ctx.app, facades: new ModuleFacades([]), wishes: spy },
+      wishDeps({ app: ctx.app, facades: new ModuleFacades([]), wishes: spy }),
       WishModuleDef,
     );
 

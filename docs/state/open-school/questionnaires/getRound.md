@@ -10,7 +10,7 @@
 
 - → Отказывает ошибкой: [Круга нет](errors.md#round/ROUND_NOT_FOUND) (внешний модуль)
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
-- ← Вызывает UC: [Сказать о закрытом круге отзывов](../peer-review/index.md#tellRound)
+- ← Вызывает UC: [Сказать о закрытом круге отзывов](../peer-review/index.md#tellRound), [Решить желание по концу анкеты](../wish/index.md#settleCourseWish), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
 
 ## Свойства
 

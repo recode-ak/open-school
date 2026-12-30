@@ -9,6 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
+- ← Вызывает UC: [Моя открытая анкета курса](../wish/getOpenCourseQuestionnaire.md), [Напомнить о незаконченных анкетах курса](../wish/index.md#remindCourseQuestionnaires), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
 
 ## Свойства
 

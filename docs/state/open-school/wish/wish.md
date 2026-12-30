@@ -10,14 +10,14 @@
 
 ## Связи
 
-- ← Работает с агрегатом: [Пометить желание брошенным по прерыванию анкеты](index.md#abandonWish), [Отменить желание](cancelWish.md), [Подтвердить желание по завершении анкеты](index.md#confirmWish), [Выразить желание пройти курс](createCourseWish.md), [Выразить желание пройти модуль](createModuleWish.md), [Отметить желание реализованным](index.md#fulfillWish), [Анкета подавшего заявку](getRequestQuestionnaire.md), [Пригласить желающих при открытии набора](index.md#inviteWishers), [Мои желания](listUserWishes.md), [Желание по выбору «что дальше»](index.md#wishFromNextChoice)
+- ← Работает с агрегатом: [Прервать анкету курса](abandonCourseQuestionnaire.md), [Пометить желание брошенным по прерыванию анкеты](index.md#abandonWish), [Отменить желание](cancelWish.md), [Подтвердить желание по завершении анкеты](index.md#confirmWish), [Выразить желание пройти курс](createCourseWish.md), [Выразить желание пройти модуль](createModuleWish.md), [Закончить анкету курса](finishCourseQuestionnaire.md), [Отметить желание реализованным](index.md#fulfillWish), [Моя открытая анкета курса](getOpenCourseQuestionnaire.md), [Анкета подавшего заявку](getRequestQuestionnaire.md), [Пригласить желающих при открытии набора](index.md#inviteWishers), [Мои желания](listUserWishes.md), [Напомнить о незаконченных анкетах курса](index.md#remindCourseQuestionnaires), [Решить желание по концу анкеты](index.md#settleCourseWish), [Свести желания с анкетами polis](index.md#syncCourseRounds), [Желание по выбору «что дальше»](index.md#wishFromNextChoice)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
 | Доменное правило | 4 |
-| [Событие](events.md) | 2 |
+| [Событие](events.md) | 3 |
 | [Ошибка](errors.md) | 10 |
 
 ## Доменное правило
@@ -44,6 +44,9 @@
 | `status` | "expressed" \| "pending" \| "confirmed" \| "cancelled" \| "abandoned" \| "fulfilled" | да | Статус желания |
 | `invitedStreamIds` | string (uuid)[] | нет | Потоки, на которые желающий уже приглашён |
 | `chosenAfterStreamId` | string (uuid) | нет | Желание создано выбором «что дальше» выпускника этого потока; нет — выражено самим |
+| `roundId` | string (uuid) | нет | Каким кругом polis задана анкета; нет — анкеты не было или она начата до переноса в polis |
+| `remindedAt` | integer | нет | Когда напомнили об анкете через сутки молчания |
+| `remindedAgainAt` | integer | нет | Когда напомнили об анкете через неделю молчания |
 
 ### `statuses`
 

@@ -20,6 +20,7 @@ import {
   useTempDir,
 } from 'dmg-core/testing';
 import { WishJsonRepo } from './infra';
+import { wishDeps } from './wish.fixture';
 import { createWishModule } from './wish.module';
 
 // Smoke модуля (D-127): модуль собран на настоящем json-репозитории во
@@ -50,11 +51,13 @@ function makeModule() {
     StartQuestionnaireUcDef,
     () => ok({ questionnaireId: crypto.randomUUID() }),
   );
-  const module = createWishModule({
-    app: { ...app, bus },
-    facades: new ModuleFacades([course, questionnaire]),
-    wishes: new WishJsonRepo(wishesFile()),
-  });
+  const module = createWishModule(
+    wishDeps({
+      app: { ...app, bus },
+      facades: new ModuleFacades([course, questionnaire]),
+      wishes: new WishJsonRepo(wishesFile()),
+    }),
+  );
   return { module, bus };
 }
 

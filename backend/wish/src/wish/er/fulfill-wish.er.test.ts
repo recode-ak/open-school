@@ -21,6 +21,7 @@ import {
   TEST_NOW,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { FulfillWishEr } from './fulfill-wish.er';
 
@@ -59,7 +60,10 @@ beforeEach(() => {
 
 function makeEr() {
   const facades = new ModuleFacades([course]);
-  return new FulfillWishEr({ app: ctx.app, facades, wishes }, WishModuleDef);
+  return new FulfillWishEr(
+    wishDeps({ app: ctx.app, facades, wishes }),
+    WishModuleDef,
+  );
 }
 
 function enrolled(): EnvelopeOf<typeof StudentEvents.enrolled> {

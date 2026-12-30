@@ -39,3 +39,6 @@ _Полей нет._
 | `status` | "expressed" \| "pending" \| "confirmed" \| "cancelled" \| "abandoned" \| "fulfilled" | да | Статус желания |
 | `invitedStreamIds` | string (uuid)[] | нет | Потоки, на которые желающий уже приглашён |
 | `chosenAfterStreamId` | string (uuid) | нет | Желание создано выбором «что дальше» выпускника этого потока; нет — выражено самим |
+| `roundId` | string (uuid) | нет | Каким кругом polis задана анкета; нет — анкеты не было или она начата до переноса в polis |
+| `remindedAt` | integer | нет | Когда напомнили об анкете через сутки молчания |
+| `remindedAgainAt` | integer | нет | Когда напомнили об анкете через неделю молчания |

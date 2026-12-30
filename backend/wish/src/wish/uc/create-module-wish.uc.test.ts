@@ -20,6 +20,7 @@ import {
   TEST_TRACE,
   testAppContext,
 } from 'dmg-core/testing';
+import { wishDeps } from '../../wish.fixture';
 import { WishRepoFake } from '../wish.repo.fake';
 import { CreateModuleWishUc } from './create-module-wish.uc';
 
@@ -56,7 +57,10 @@ const received = (facade: { readonly received: readonly StubCall[] }) =>
 function makeUc() {
   const { app } = testAppContext();
   const facades = new ModuleFacades([course]);
-  return new CreateModuleWishUc({ app, facades, wishes }, WishModuleDef);
+  return new CreateModuleWishUc(
+    wishDeps({ app, facades, wishes }),
+    WishModuleDef,
+  );
 }
 
 /** Уже записанное желание актора на модуль; выборка по цели отдаёт его. */

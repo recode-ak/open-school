@@ -73,7 +73,8 @@ export const QUESTIONS_PER_DAY = 20;
  * ответа модель не видит. Открыты все чтения человека, кроме `listStreams` —
  * его ответ слишком велик, те же потоки отдают карточки — и чтений `polis`,
  * `projects`, `reports` (с `getCompletionHolds`, читающим их) и
- * `questionnaires`: о потоках отвечает школа, а в polis есть и чужие компании.
+ * `questionnaires` (с `getOpenCourseQuestionnaire`): о потоках отвечает школа,
+ * а в polis есть и чужие компании.
  */
 export const OpenSchoolAgentManifest = AgentManifest.define({
   operations: [
