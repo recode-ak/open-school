@@ -1,5 +1,5 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
-import { type Logger, LogLevel, now } from '@o-scl/assembly';
+import { type Logger, LogLevel, now, TokenMask } from '@o-scl/assembly';
 
 const LEVEL_LABELS: Record<LogLevel, string> = {
   [LogLevel.DEBUG]: 'DEBUG',
@@ -72,7 +72,7 @@ export class FileLogger implements Logger {
     const line = `[${ts}] [${label}] [${source}] ${message}${metaStr}\n`;
 
     try {
-      appendFileSync(this.filePath, line, 'utf-8');
+      appendFileSync(this.filePath, TokenMask.hide(line), 'utf-8');
     } catch {
       // Ошибки записи в лог-файл не должны ронять приложение
     }

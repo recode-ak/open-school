@@ -1,5 +1,6 @@
 import { type Logger, LogLevel } from './logger';
 import { now } from './now';
+import { TokenMask } from './token-mask';
 
 const LEVEL_LABELS: Record<LogLevel, string> = {
   [LogLevel.DEBUG]: 'DEBUG',
@@ -10,7 +11,8 @@ const LEVEL_LABELS: Record<LogLevel, string> = {
 
 /**
  * Логгер в консоль.
- * Использует console.log / console.warn / console.error.
+ * Использует console.log / console.warn / console.error. Токена бота в записи
+ * нет, даже если он пришёл в ошибке внутри `meta`.
  */
 export class ConsoleLogger implements Logger {
   /**
@@ -66,14 +68,15 @@ export class ConsoleLogger implements Logger {
     const ts = now().toISOString();
     const label = LEVEL_LABELS[level];
     const prefix = `[${ts}] [${label}] [${source}]`;
-    const metaStr = meta ? ` ${JSON.stringify(meta)}` : '';
+    const text = TokenMask.hide(message);
+    const metaStr = meta ? ` ${TokenMask.hide(JSON.stringify(meta))}` : '';
 
     if (level >= LogLevel.ERROR) {
-      console.error(prefix, message, metaStr);
+      console.error(prefix, text, metaStr);
     } else if (level >= LogLevel.WARN) {
-      console.warn(prefix, message, metaStr);
+      console.warn(prefix, text, metaStr);
     } else {
-      console.log(prefix, message, metaStr);
+      console.log(prefix, text, metaStr);
     }
   }
 }

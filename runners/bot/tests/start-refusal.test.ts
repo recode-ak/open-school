@@ -21,6 +21,8 @@ const COPY = 'users/users-copy.json';
 /** Адрес сервиса людей: страж к нему не ходит, порт закрыт. */
 const SERVICE = 'http://127.0.0.1:9';
 const NOT_READY = 'Каталог данных не готов';
+/** Запись `CrashLog`: вход ставит его раньше всего, что может отказать. */
+const CRASH = 'Непойманная ошибка (unhandledRejection), процесс завершается';
 
 type Case = {
   readonly title: string;
@@ -32,6 +34,8 @@ type Case = {
   readonly polisUrl?: string;
   /** `FEED_URL` процесса; не назван — годный адрес. */
   readonly feedUrl?: string;
+  /** `BOT_TOKEN` процесса; не назван — годный по форме. */
+  readonly botToken?: string;
   readonly says: readonly string[];
 };
 
@@ -44,7 +48,8 @@ const start = async ({
   usersUrl,
   polisUrl = SERVICE,
   feedUrl = SERVICE,
-}: Pick<Case, 'files' | 'mode' | 'usersUrl' | 'polisUrl' | 'feedUrl'>) => {
+  botToken = '1:test',
+}: Omit<Case, 'title' | 'says'>) => {
   const dbDir = tmp().file('data');
   mkdirSync(dbDir);
   for (const [file, content] of Object.entries(files)) {
@@ -55,7 +60,7 @@ const start = async ({
     cwd: tmp().path,
     env: {
       NODE_ENV: mode,
-      BOT_TOKEN: '1:test',
+      BOT_TOKEN: botToken,
       COMMUNITY_GROUP_URL: 'https://t.me/test',
       COMMUNITY_GROUP_ID: '-1',
       STUDENT_GROUP_ID: '-2',
@@ -82,6 +87,13 @@ const start = async ({
 // `data-dir-guard.test.ts`; здесь — что вход зовёт стража, со своим режимом и
 // источником людей. Отказы по адресу — раньше стража, текст у них свой.
 test.each<Case>([
+  {
+    title: 'токена бота нет',
+    files: {},
+    mode: 'development',
+    botToken: '',
+    says: ['BOT_TOKEN'],
+  },
   {
     title: 'файла людей нет',
     files: {},
@@ -158,6 +170,7 @@ test.each<Case>([
     const { exitCode, stderr, dbDir, before } = await start(refusal);
 
     expect(exitCode).toBe(1);
+    expect(stderr).toContain(CRASH);
     for (const text of refusal.says) expect(stderr).toContain(text);
     expect(stderr).not.toContain(String(PERSON.telegramId));
     expect(listing(dbDir)).toEqual(before);
