@@ -17,6 +17,7 @@ export {
   TASKS_MOVED_FILE,
   USERS_COPY_FILE,
 } from './data-layout';
+export { ErrorText } from './error-text';
 export { feedSource } from './feed-source';
 export type {
   AuditFile,
@@ -53,4 +54,5 @@ export {
 } from './school';
 export { SchoolRoster } from './school/school-roster';
 export { SchoolPeople } from './school-people';
+export { TokenMask } from './token-mask';
 export { usersSource } from './users-source';
