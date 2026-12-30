@@ -13,15 +13,16 @@ const OTHER_MODULE = '3f2e1d0c-9b8a-4765-8432-10fedcba9876';
 const THIRD_MODULE = '4a3f2e1d-0c9b-4876-9543-210fedcba987';
 const T0 = Date.UTC(2026, 7, 26, 10);
 const T1 = Date.UTC(2026, 7, 27);
+const ENROLLED = { moduleId: MODULE, at: T0 };
 
-const wish = (status: WishStatus, target: WishTargetVo) =>
+const wish = (status: WishStatus, target: WishTargetVo, createdAt = T0) =>
   WishAr.restore({
     uuid: crypto.randomUUID(),
     userId: USER,
     target,
     status,
-    createdAt: T0,
-    updatedAt: T0,
+    createdAt,
+    updatedAt: createdAt,
     version: 0,
   });
 const course = (courseId: string) => ({ kind: 'course' as const, courseId });
@@ -29,7 +30,7 @@ const module = (moduleId: string) => ({ kind: 'module' as const, moduleId });
 
 describe('WishFulfillmentDcs.question — что спросить у курса', () => {
   it('нет реализуемых желаний — вопросов нет', () => {
-    const dcs = new WishFulfillmentDcs(MODULE, [
+    const dcs = new WishFulfillmentDcs(ENROLLED, [
       wish('pending', course(COURSE_A)),
       wish('cancelled', module(MODULE)),
       wish('fulfilled', course(COURSE_B)),
@@ -38,7 +39,7 @@ describe('WishFulfillmentDcs.question — что спросить у курса'
   });
 
   it('курсы реализуемых желаний — одним батчем с модулем потока', () => {
-    const dcs = new WishFulfillmentDcs(MODULE, [
+    const dcs = new WishFulfillmentDcs(ENROLLED, [
       wish('expressed', course(COURSE_A)),
       wish('confirmed', course(COURSE_B)),
       wish('pending', course(COURSE_C)),
@@ -49,7 +50,7 @@ describe('WishFulfillmentDcs.question — что спросить у курса'
   });
 
   it('модули реализуемых желаний — одним батчем с модулем потока', () => {
-    const dcs = new WishFulfillmentDcs(MODULE, [
+    const dcs = new WishFulfillmentDcs(ENROLLED, [
       wish('expressed', module(MODULE)),
       wish('confirmed', module(OTHER_MODULE)),
       wish('cancelled', module(THIRD_MODULE)),
@@ -60,7 +61,7 @@ describe('WishFulfillmentDcs.question — что спросить у курса'
   });
 
   it('курсы и модули — два вопроса', () => {
-    const dcs = new WishFulfillmentDcs(MODULE, [
+    const dcs = new WishFulfillmentDcs(ENROLLED, [
       wish('expressed', course(COURSE_A)),
       wish('expressed', module(OTHER_MODULE)),
     ]);
@@ -76,7 +77,7 @@ describe('WishFulfillmentDcs.fulfill — реализовать по ответ�
     const onCourse = wish('expressed', course(COURSE_A));
     const otherCourse = wish('confirmed', course(COURSE_B));
     const onModule = wish('confirmed', module(OTHER_MODULE));
-    const dcs = new WishFulfillmentDcs(MODULE, [
+    const dcs = new WishFulfillmentDcs(ENROLLED, [
       onCourse,
       otherCourse,
       onModule,
@@ -103,7 +104,7 @@ describe('WishFulfillmentDcs.fulfill — реализовать по ответ�
 
   it('без ответа (вопроса не было) — ничего не реализует', () => {
     const onCourse = wish('expressed', course(COURSE_A));
-    const dcs = new WishFulfillmentDcs(MODULE, [onCourse]);
+    const dcs = new WishFulfillmentDcs(ENROLLED, [onCourse]);
     expect(expectOk(dcs.fulfill({}, T1))).toEqual([]);
     expect(onCourse.view().status).toBe('expressed');
   });
@@ -111,7 +112,7 @@ describe('WishFulfillmentDcs.fulfill — реализовать по ответ�
   it('нереализуемые не меняются, даже если цель в ответе (идемпотентность)', () => {
     const done = wish('fulfilled', course(COURSE_A));
     const pending = wish('pending', course(COURSE_A));
-    const dcs = new WishFulfillmentDcs(MODULE, [done, pending]);
+    const dcs = new WishFulfillmentDcs(ENROLLED, [done, pending]);
 
     const fulfilled = expectOk(
       dcs.fulfill({ courses: { courseIds: [COURSE_A] } }, T1),
@@ -120,5 +121,17 @@ describe('WishFulfillmentDcs.fulfill — реализовать по ответ�
     expect(fulfilled).toEqual([]);
     expect(done.view()).toMatchObject({ status: 'fulfilled', updatedAt: T0 });
     expect(pending.view().status).toBe('pending');
+  });
+
+  // Зачисление может дойти с опозданием: человек уже ушёл и захотел снова.
+  it('желание, выраженное после зачисления, не реализует и о нём не спрашивает', () => {
+    const later = wish('expressed', module(MODULE), T0 + 1);
+    const dcs = new WishFulfillmentDcs(ENROLLED, [later]);
+
+    expect(dcs.question()).toEqual({});
+    expect(
+      expectOk(dcs.fulfill({ modules: { moduleIds: [MODULE] } }, T1)),
+    ).toEqual([]);
+    expect(later.view().status).toBe('expressed');
   });
 });

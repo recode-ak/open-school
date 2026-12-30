@@ -163,6 +163,32 @@ describe('WishFromNextChoiceEr — сбой и повтор', () => {
     expect(wishes.saved).toEqual([]);
   });
 
+  // Попытки одного события: запись прошла, а реакцию повторили.
+  it('повтор после записи: желание, которое человек уже отменил, не возвращается', async () => {
+    const event = chosen('wants_next');
+    const er = makeEr();
+    expectOk(await er.handleUnclaimed(event));
+    const [wish] = await wishes.findByUser(USER);
+    if (wish === undefined) throw new Error('желания нет');
+    expectOk(wish.cancel(TEST_NOW));
+    wishes.seed(wish.snapshot());
+
+    expectOk(await er.handleUnclaimed(event));
+
+    expect((await stored()).map(({ status }) => status)).toEqual(['cancelled']);
+  });
+
+  it('повтор после частичной записи: прежнее отменено, новое создаётся', async () => {
+    wishes.seed({ ...priorChoice(MODULE), status: 'cancelled' });
+
+    expectOk(await makeEr().handleUnclaimed(chosen('wants_next')));
+
+    expect((await stored()).map(({ status }) => status)).toEqual([
+      'cancelled',
+      'expressed',
+    ]);
+  });
+
   it('повтор события с новым eventId — без записей', async () => {
     const er = makeEr();
     await expectIdempotentReaction({

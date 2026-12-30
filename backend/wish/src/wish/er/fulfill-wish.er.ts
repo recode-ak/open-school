@@ -39,7 +39,7 @@ export class FulfillWishEr extends ReactionFromDef<Def, WishDeps> {
     const { userId, moduleId } = event.payload;
     const { wishes } = this.resolve;
     const fulfillment = new WishFulfillmentDcs(
-      moduleId,
+      { moduleId, at: event.occurredAt },
       await wishes.findByUser(userId),
     );
     const answer = await this.ask(fulfillment.question(), caller, trace);

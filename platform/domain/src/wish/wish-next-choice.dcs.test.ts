@@ -148,6 +148,20 @@ describe('WishNextChoiceDcs.apply — новое желание', () => {
     ).toEqual([]);
   });
 
+  it('выбор уже применён, а желание человек успел отменить — второе не создаётся', () => {
+    const applied = wish('cancelled', MODULE, {
+      uuid: NEW_WISH,
+      chosenAfterStreamId: STREAM,
+    });
+
+    expect(
+      apply(
+        new WishNextChoiceDcs(choice('wants_repeat'), [applied]),
+        IN_COURSE,
+      ),
+    ).toEqual([]);
+  });
+
   it('прежнее желание на модуль реализовано — новое создаётся', () => {
     const [created] = apply(
       new WishNextChoiceDcs(choice('wants_repeat'), [

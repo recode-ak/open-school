@@ -187,6 +187,15 @@ describe('FulfillWishEr — module-желания', () => {
 });
 
 describe('FulfillWishEr — нереализуемые желания и идемпотентность', () => {
+  it('желание выражено после зачисления — событие дошло поздно и его не закрывает', async () => {
+    const w = { ...moduleWish('expressed'), createdAt: TEST_NOW + 1 };
+    seed(w);
+
+    expectOk(await makeEr().handle(enrolled()));
+
+    expect(await statuses()).toEqual({ [w.uuid]: 'expressed' });
+  });
+
   it('желаний нет — курс не спрашивается', async () => {
     expectOk(await makeEr().handle(enrolled()));
     expect(course.received).toEqual([]);

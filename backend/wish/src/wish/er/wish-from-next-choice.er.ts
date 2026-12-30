@@ -21,7 +21,9 @@ type Def = typeof WishFromNextChoiceErDef;
  * `WishNextChoiceDcs`; реакция загружает желания человека, спрашивает модуль
  * курсов о месте модуля потока (для «дальше» и «повторить», `needsPlace()`) и
  * регистрирует изменённые.
- * Повтор события находит желание выбора на месте — записи нет.
+ * Повтор события находит желание выбора на месте — записи нет. id нового
+ * желания — `eventId`: у повторов он тот же, и отменённое после первой попытки
+ * желание не возвращается.
  */
 export class WishFromNextChoiceEr extends ReactionFromDef<Def, WishDeps> {
   constructor(deps: WishDeps, module: typeof WishModuleDef) {
@@ -44,7 +46,7 @@ export class WishFromNextChoiceEr extends ReactionFromDef<Def, WishDeps> {
       ? await this.place(moduleId, caller, trace)
       : ok(undefined);
     if (!place.ok) return place;
-    const changed = choice.apply(place.value, crypto.randomUUID(), this.now());
+    const changed = choice.apply(place.value, event.eventId, this.now());
     if (!changed.ok) return changed;
     for (const wish of changed.value) uow.register(wish, wishes);
     return ok();
