@@ -2,7 +2,8 @@ import { ReviewsToldNotificationDef } from '@o-scl/ui';
 import { NotificationPresenter } from 'dmg-ui/chat-ui';
 import { aboutStream } from './round-texts';
 
-const RELATIONS = {
+/** Кем автор приходится адресату. */
+export const RELATIONS = {
   mentor: 'ментор',
   student: 'студент',
   classmate: 'одногруппник',

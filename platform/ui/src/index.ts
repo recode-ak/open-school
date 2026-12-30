@@ -83,6 +83,7 @@ export { ReviewReceivedNotificationDef } from './peer-review/read-scope-reviews/
 export { ReviewRewrittenNotificationDef } from './peer-review/read-scope-reviews/review-rewritten.notification';
 export { ScopeReviewsScreenDef } from './peer-review/read-scope-reviews/scope-reviews.screen';
 export { ScopeReviewsPolisScreenDef } from './peer-review/read-scope-reviews/scope-reviews-polis.screen';
+export { OwnReviewWordNotificationDef } from './peer-review/shared/own-review-word.notification';
 export { ReviewCampaignScreenDef } from './peer-review/shared/review-campaign.screen';
 export {
   ReviewCard,
@@ -90,6 +91,7 @@ export {
 } from './peer-review/shared/review-card';
 export { ReviewGuideScreenDef } from './peer-review/shared/review-guide.screen';
 export { ReviewInputScreenDef } from './peer-review/shared/review-input.screen';
+export { ReviewRevisedNotificationDef } from './peer-review/shared/review-revised.notification';
 export { ReviewRoundScreenDef } from './peer-review/shared/review-round.screen';
 export { REVIEW_ROUNDS } from './peer-review/shared/review-rounds';
 export { ReviewWindowClosedNotificationDef } from './peer-review/shared/review-window-closed.notification';
