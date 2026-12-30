@@ -59,7 +59,7 @@ export class ReviewCardOfAnswer {
     members: readonly StreamMember[] = [],
   ): ReviewAnswerCard {
     const { answer } = this;
-    const { author, personId, as, finishedAt, asked, answered } = answer;
+    const { author, personId, as, asked, answered } = answer;
     const byMentor = as?.code === AS.student;
     const known =
       author.personId === undefined
@@ -67,7 +67,7 @@ export class ReviewCardOfAnswer {
         : people.nameOf(author.personId);
     return {
       occasion: this.occasion(people, stream),
-      writtenAt: finishedAt,
+      writtenAt: this.writtenAt,
       author: ReviewCardOfAnswer.person(
         known ?? author.name,
         byMentor ? 'mentor' : 'student',
@@ -86,6 +86,14 @@ export class ReviewCardOfAnswer {
       asked,
       answered,
     };
+  }
+
+  /**
+   * День отзыва — единственное место, где он берётся. Пока это «Готово»; с полем
+   * `at` у сказанного в договоре polis станет `at ?? finishedAt`.
+   */
+  private get writtenAt(): number {
+    return this.answer.finishedAt;
   }
 
   /** Срок учёбы: старт потока, если он не позже её последнего дня. */
