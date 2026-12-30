@@ -103,7 +103,7 @@ if (devTelegramId !== undefined) {
     dbDir: config.dbDir,
     zone: TEST_SCHOOL.timeZone,
     logger,
-    onShift: (before) => app.rescheduleJobs(before),
+    onShift: () => app.runDueJobs(),
   });
   const clockText = devMode.clockText();
   if (clockText) logger.info('main', clockText);

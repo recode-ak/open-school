@@ -3,10 +3,13 @@ import type { WishAr, WishArDef } from './wish/wish.ar';
 import type {
   FulfillmentAnswer,
   FulfillmentQuestion,
+  WishEnrollment,
 } from './wish-fulfillment.types';
 
 /**
- * Реализация желаний пользователя зачислением на поток модуля `moduleId`.
+ * Реализация желаний пользователя зачислением на поток модуля. Весть о
+ * зачислении может дойти с опозданием: желания, выраженные после него, не
+ * кандидаты.
  *
  * Идентичность курсов и модулей решает модуль курсов, поэтому операция в
  * два шага: `question()` — что спросить у курса (батч по реализуемым
@@ -15,17 +18,21 @@ import type {
  * отвечает каждый `WishAr`; сервис только собирает батч и применяет ответ.
  */
 export class WishFulfillmentDcs {
+  private readonly wishes: readonly WishAr[];
+
   constructor(
-    private readonly moduleId: string,
-    private readonly wishes: readonly WishAr[],
-  ) {}
+    private readonly enrollment: WishEnrollment,
+    wishes: readonly WishAr[],
+  ) {
+    this.wishes = wishes.filter((w) => !w.isExpressedAfter(enrollment.at));
+  }
 
   /** Вопросы к курсу; пустой объект — реализуемых желаний нет. */
   question(): FulfillmentQuestion {
     const targets = this.wishes.map((wish) => wish.fulfillmentTargets());
     const courseIds = targets.flatMap((t) => t.courseIds);
     const moduleIds = targets.flatMap((t) => t.moduleIds);
-    const { moduleId } = this;
+    const { moduleId } = this.enrollment;
     return {
       ...(courseIds.length > 0 && { courses: { moduleId, courseIds } }),
       ...(moduleIds.length > 0 && { modules: { moduleId, moduleIds } }),

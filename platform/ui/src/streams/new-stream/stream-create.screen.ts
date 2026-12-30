@@ -4,7 +4,7 @@ import {
   GetNextStreamNumberUcDef,
   StreamErrors,
 } from '@o-scl/domain/stream/contract';
-import { F } from 'dmg-core';
+import { CoreErrors, F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
 import { MentorStreamsScreenDef } from '../../mentoring/my-streams/mentor-streams.screen';
@@ -21,7 +21,8 @@ const MODULE = 'e1a2b3c4-7777-4a5b-8c6d-7e8f90a1b207';
  * цель, результат, правила, аудитория и «Дополнительно» — берёт из модуля код
  * экрана, без вопроса человеку. Дату и время человек вводит по зоне места,
  * в `createStream` уходит момент UTC. Отказ «старт в прошлом» ложится на поле
- * старта, «название занято» — на поле названия.
+ * старта, «название занято» — на поле названия. Ответ потерян — отказ на форме,
+ * введённое цело: создан ли поток, экран не знает, и текст шлёт в «Мои потоки».
  *
  * @see ./new-stream.story.ts
  */
@@ -86,6 +87,8 @@ export const StreamCreateScreenDef = ScreenDef.define({
   catches: [
     { error: StreamErrors.START_IN_PAST, field: 'startDate' },
     { error: StreamErrors.TITLE_TAKEN, field: 'title' },
+    { error: CoreErrors.SERVICE_UNAVAILABLE, form: true },
+    { error: CoreErrors.SERVER_INTERNAL, form: true },
   ],
   examples: {
     full: {

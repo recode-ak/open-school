@@ -1088,6 +1088,36 @@ describe('OpenSchoolApp: тема потока — слот порта тем', 
     const [row] = await streamRows();
     expect(row?.topic?.handle).toBe('-1001234567890:7');
   });
+
+  test('unsubscribe ждёт начатую реакцию: тема, созданная за это время, записана в поток', async () => {
+    const app = assemble();
+    const creating = Promise.withResolvers<void>();
+    const created = Promise.withResolvers<void>();
+    app.streamTopics.bind({
+      create: async () => {
+        creating.resolve();
+        await created.promise;
+        return ok('-1001234567890:7');
+      },
+      rename: async () => ok(),
+      remove: async () => ok(),
+    });
+    await createStream(app);
+    await creating.promise;
+
+    let isDone = false;
+    const off = app.unsubscribe().then(() => {
+      isDone = true;
+    });
+    await Bun.sleep(20);
+    expect(isDone).toBe(false);
+
+    created.resolve();
+    await off;
+
+    const [row] = await streamRows();
+    expect(row?.topic?.handle).toBe('-1001234567890:7');
+  });
 });
 
 // ══ Планировщик заданий пакета: start()/stop() (D-71) ══
@@ -1354,10 +1384,8 @@ describe('OpenSchoolApp: порт часов', () => {
     });
     app.start();
     try {
-      const before = at;
       at += 2 * 24 * 60 * 60 * 1000;
-      await app.rescheduleJobs(before);
-      await waitRunsAfter(tmp.path, before);
+      await app.runDueJobs();
     } finally {
       await app.stop();
     }
@@ -1393,7 +1421,7 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     tmp.dispose();
   });
 
-  test('rescheduleJobs: задания без истории считают от момента до перевода и догоняются после скачка часов', async () => {
+  test('runDueJobs: задания без истории считают от момента до перевода и догоняются после скачка часов', async () => {
     const app = apps.build(makeEnv(tmp.path), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
@@ -1401,10 +1429,8 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     });
     app.start();
     try {
-      const before = clock();
       shift += 2 * 24 * 60 * 60 * 1000;
-      await app.rescheduleJobs(before);
-      await waitRunsAfter(tmp.path, before);
+      await app.runDueJobs();
     } finally {
       await app.stop();
     }
@@ -1415,7 +1441,7 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     }
   });
 
-  test('rescheduleJobs после stop() планировщик не запускает: прогонов нет, start() снова возможен', async () => {
+  test('runDueJobs после stop() — отказ: прогонов нет, start() снова возможен', async () => {
     await seedLongAgoRuns(tmp.path);
     const runs = await readLastRuns(tmp.path);
     const app = apps.build(makeEnv(tmp.path), {
@@ -1426,7 +1452,7 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     app.start();
     await app.stop();
 
-    await app.rescheduleJobs(clock());
+    await expect(app.runDueJobs()).rejects.toThrow('Планировщик не запущен');
     await new Promise((r) => setTimeout(r, 100));
     expect(await readLastRuns(tmp.path)).toEqual(runs);
 
@@ -1434,23 +1460,25 @@ describe('OpenSchoolApp: перевод часов мира (dev `/clock`)', () 
     await app.stop();
   });
 
-  test('rescheduleJobs дважды подряд без ожидания — по очереди: оба перевзвода проходят, задания догоняются', async () => {
+  test('runDueJobs дважды подряд без ожидания — задания догоняются', async () => {
     const app = apps.build(makeEnv(tmp.path), {
       logger: new ConsoleLogger(),
       jobStartDelayMs: 10,
       clock,
     });
     app.start();
+    const before = clock();
     try {
-      const before = clock();
       shift += 24 * 60 * 60 * 1000;
-      const first = app.rescheduleJobs(before);
+      const first = app.runDueJobs();
       shift += 24 * 60 * 60 * 1000;
-      const second = app.rescheduleJobs(before);
+      const second = app.runDueJobs();
       await Promise.all([first, second]);
-      await waitRunsAfter(tmp.path, before);
     } finally {
       await app.stop();
     }
+
+    const runs = await readLastRuns(tmp.path);
+    for (const name of JOBS) expect(runs[name] ?? 0).toBeGreaterThan(before);
   });
 });

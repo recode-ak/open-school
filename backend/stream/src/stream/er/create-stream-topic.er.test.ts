@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
-import { expectIdempotentReaction, expectOk } from 'dmg-core/testing';
+import { ok } from 'dmg-core';
+import { InProcEventBus } from 'dmg-core/app';
+import {
+  expectIdempotentReaction,
+  expectOk,
+  SettlingBus,
+} from 'dmg-core/testing';
 import { HANDLE, refused } from '../../topics/stream-topics.fixture';
 import { created, makeTopicEnv } from '../stream-topics-uc.fixture';
 import { STREAM, state, T0 } from '../uc/stream-uc.fixture';
@@ -80,5 +86,92 @@ describe('CreateStreamTopicEr', () => {
     });
 
     expect(env.topics.calls).toHaveLength(1);
+  });
+
+  it('тему привязали, позже удалили: повторное stream.created её второй раз не удаляет', async () => {
+    env.streams.seed(state('enrollment'));
+    const reaction = er();
+    expectOk(await reaction.handle(created()));
+    env.streams.seed(state('active', { topicRemovedAt: T0, version: 2 }));
+
+    expectOk(await reaction.handle(created()));
+
+    expect(env.topics.calls).toEqual([{ op: 'create', title: 'Поток JS-1' }]);
+  });
+
+  // Тема создаётся секунды, и поток за это время меняют: запись сталкивается, и
+  // подписка повторяет реакцию.
+  describe('поток изменили, пока порт создаёт тему', () => {
+    const deliver = async () => {
+      const bus = new SettlingBus(new InProcEventBus(env.ctx.app.logger));
+      er().subscribe(bus);
+      bus.publish(created());
+      await bus.delivered();
+    };
+    const changedMeanwhile = (changed: ReturnType<typeof state>) => {
+      env.streams.seed(state('enrollment'));
+      env.topics.createOutcome = () => {
+        env.streams.seed(changed);
+        return ok(HANDLE);
+      };
+    };
+
+    it('поток в работе — та же тема привязана, второй не создано', async () => {
+      changedMeanwhile(state('active', { title: 'Поток JS-2', version: 1 }));
+
+      await deliver();
+
+      expect(env.topics.calls).toEqual([{ op: 'create', title: 'Поток JS-1' }]);
+      expect(stored()).toMatchObject({
+        title: 'Поток JS-2',
+        status: 'active',
+        topic: { handle: HANDLE },
+      });
+      expect(env.ctx.published).toHaveLength(1);
+    });
+
+    it('поток завершён — созданная тема удалена, у потока её нет', async () => {
+      changedMeanwhile(state('completed', { version: 1 }));
+
+      await deliver();
+
+      expect(env.topics.calls).toEqual([
+        { op: 'create', title: 'Поток JS-1' },
+        { op: 'remove', topic: HANDLE },
+      ]);
+      expect(stored().topic).toBeUndefined();
+    });
+
+    it('ненужную тему удалить не вышло — предупреждение без ссылки на тему', async () => {
+      changedMeanwhile(state('completed', { version: 1 }));
+      env.topics.removeOutcome = () => refused('unavailable');
+
+      await deliver();
+
+      expect(warnings()).toContainEqual(
+        expect.objectContaining({
+          source: 'createStreamTopic',
+          meta: { streamId: STREAM, reason: 'unavailable' },
+        }),
+      );
+      expect(JSON.stringify(env.ctx.logs)).not.toContain(HANDLE);
+    });
+
+    it('запись прошла, а ответ на неё потерян — тема остаётся у потока', async () => {
+      env.streams.seed(state('enrollment'));
+      const save = env.streams.save.bind(env.streams);
+      let isLost = false;
+      env.streams.save = async (...args) => {
+        const res = await save(...args);
+        if (isLost) return res;
+        isLost = true;
+        throw new Error('ответ потерян');
+      };
+
+      await deliver();
+
+      expect(env.topics.calls).toHaveLength(1);
+      expect(stored().topic).toEqual({ handle: HANDLE });
+    });
   });
 });

@@ -16,6 +16,15 @@ describe('BotShutdown', () => {
     journal.push(name);
   };
 
+  const application = (
+    over: Partial<BotShutdownSpec['app']> = {},
+  ): BotShutdownSpec['app'] => ({
+    stop: step('задания'),
+    unsubscribe: step('реакции'),
+    settled: async () => {},
+    ...over,
+  });
+
   const shutdown = (
     over: Partial<Omit<BotShutdownSpec, 'updates'>> & {
       updates?: Partial<BotShutdownSpec['updates']>;
@@ -24,7 +33,7 @@ describe('BotShutdown', () => {
     new BotShutdown({
       intake: step('приём'),
       agent: { stop: () => journal.push('агент') },
-      app: { stop: step('задания'), settled: async () => {} },
+      app: application(),
       bot: { close: step('беседы') },
       logger,
       exit: (code) => journal.push(`выход ${code}`),
@@ -51,9 +60,9 @@ describe('BotShutdown', () => {
     time = 1_000;
   });
 
-  test('порядок: приём, вопросы агенту, задания, начатое, беседы, счёт агента, выход 0', async () => {
+  test('порядок: приём, вопросы агенту, задания, начатое, реакции, беседы, счёт агента, выход 0', async () => {
     await shutdown({
-      app: { stop: step('задания'), settled: step('счёт') },
+      app: application({ settled: step('счёт') }),
     }).signal('SIGTERM');
 
     expect(journal).toEqual([
@@ -61,6 +70,7 @@ describe('BotShutdown', () => {
       'агент',
       'задания',
       'начатое',
+      'реакции',
       'беседы',
       'счёт',
       'выход 0',
@@ -82,6 +92,7 @@ describe('BotShutdown', () => {
       'агент',
       'задания',
       'начатое',
+      'реакции',
       'беседы',
       'выход 0',
     ]);
@@ -98,7 +109,51 @@ describe('BotShutdown', () => {
     work.resolve();
     await done;
 
-    expect(journal).toEqual(['приём', 'агент', 'задания', 'беседы', 'выход 0']);
+    expect(journal).toEqual([
+      'приём',
+      'агент',
+      'задания',
+      'реакции',
+      'беседы',
+      'выход 0',
+    ]);
+  });
+
+  test('реакция ещё идёт — беседы не закрыты и выхода нет', async () => {
+    const reaction = Promise.withResolvers<void>();
+    const done = shutdown({
+      app: application({ unsubscribe: () => reaction.promise }),
+    }).signal('SIGTERM');
+    await Bun.sleep(0);
+    expect(journal).toEqual(['приём', 'агент', 'задания', 'начатое']);
+
+    reaction.resolve();
+    await done;
+
+    expect(journal).toEqual([
+      'приём',
+      'агент',
+      'задания',
+      'начатое',
+      'беседы',
+      'выход 0',
+    ]);
+  });
+
+  test('реакция зависла — выход по общему сроку, в логе шаг «реакции»', async () => {
+    await shutdown({
+      deadlineMs: SHORT_MS,
+      app: application({ unsubscribe: () => new Promise(() => {}) }),
+    }).signal('SIGTERM');
+
+    expect(journal).toEqual([
+      'приём',
+      'агент',
+      'задания',
+      'начатое',
+      'выход 0',
+    ]);
+    expect(logged('warn')).toContain('шаг «реакции»');
   });
 
   test('начатое зависло — выход по сроку, в логе шаг и число брошенного', async () => {
@@ -120,7 +175,7 @@ describe('BotShutdown', () => {
     await shutdown({
       deadlineMs: SHORT_MS,
       intake: slow('приём'),
-      app: { stop: slow('задания'), settled: async () => {} },
+      app: application({ stop: slow('задания') }),
     }).signal('SIGTERM');
 
     expect(journal).toEqual(['приём', 'агент', 'выход 0']);
@@ -138,6 +193,7 @@ describe('BotShutdown', () => {
       'агент',
       'задания',
       'начатое',
+      'реакции',
       'беседы',
       'выход 0',
     ]);
@@ -158,7 +214,14 @@ describe('BotShutdown', () => {
     work.resolve();
     await done;
 
-    expect(journal).toEqual(['приём', 'агент', 'задания', 'беседы', 'выход 0']);
+    expect(journal).toEqual([
+      'приём',
+      'агент',
+      'задания',
+      'реакции',
+      'беседы',
+      'выход 0',
+    ]);
     expect(logged('warn')).toBe('');
   });
 

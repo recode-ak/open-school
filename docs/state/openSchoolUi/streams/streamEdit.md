@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: [Поток в архиве — его не меняют](../../open-school/stream/errors.md#stream/STREAM_ARCHIVED_READONLY), [Набор закрыт — дату старта больше не поменять](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_FIELDS_LOCKED), [Поток завершён — кодовое слово больше не меняют](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_KEY_CLOSED), [Время старта уже прошло — укажи дату и время позже текущих](../../open-school/stream/errors.md#stream/STREAM_START_IN_PAST) (field: startDate), [Поток с таким названием уже есть. Выбери другое название.](../../open-school/stream/errors.md#stream/STREAM_TITLE_TAKEN) (field: title)
+- → Перехватывает ошибку: `dmg-core/SERVER_INTERNAL` (form: true), `dmg-core/SERVICE_UNAVAILABLE` (form: true), [Поток в архиве — его не меняют](../../open-school/stream/errors.md#stream/STREAM_ARCHIVED_READONLY), [Набор закрыт — дату старта больше не поменять](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_FIELDS_LOCKED), [Поток завершён — кодовое слово больше не меняют](../../open-school/stream/errors.md#stream/STREAM_ENROLLMENT_KEY_CLOSED), [Время старта уже прошло — укажи дату и время позже текущих](../../open-school/stream/errors.md#stream/STREAM_START_IN_PAST) (field: startDate), [Поток с таким названием уже есть. Выбери другое название.](../../open-school/stream/errors.md#stream/STREAM_TITLE_TAKEN) (field: title)
 - → Читает UC: [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md)
 - ← Включает: [Поток](viewStream.md)
 - ← Ведёт на экран: [✏️ Изменить](streamCard.md#edit), [✍️ Новый срок](streamIdleTerm.md#write)
@@ -63,3 +63,9 @@
 | `canEditEnrollment` | boolean | да | Человек вправе править кодовое слово, поток в наборе или идёт — доступно «✏️ Кодовое слово»; дата старта — только в наборе |  |
 | `isEnrolling` | boolean | да | Поток в наборе: записаться можно сразу |  |
 | `version` | integer | да | Версия потока: форма правки несёт её в `editStream` |  |
+
+### `notes`
+
+```json
+[{"name":"unsure","label":"{reason}","description":"Ответ «Убрать слово» потерян: убрано ли слово, неизвестно. Экран перечитан, проверить — на карточке потока.","data":{"type":"object","properties":{"reason":{"type":"string","description":"Что случилось и где посмотреть, изменился ли поток"}},"required":["reason"],"$schema":"http://json-schema.org/draft-07/schema#"}}]
+```

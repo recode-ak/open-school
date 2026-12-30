@@ -10,8 +10,11 @@ import { WishSelectionDqs } from './wish-selection.dqs';
  * `needsPlace()` → ответ в `apply`. «Не решил» — цели нет. Желания, созданные
  * прошлым выбором после этого же потока, с другой целью отменяются; желание
  * на цель создаётся, если активного на неё ещё нет — выраженное самим или
- * тем же выбором не дублируется. Желания, выраженные самим, и выбор после
- * других потоков не меняются.
+ * тем же выбором не дублируется. Повтор уже применённого выбора ничего не
+ * меняет, даже если его желание человек успел отменить. Желания, выраженные
+ * самим, и выбор после других потоков не меняются. Новое желание выражено в
+ * момент выбора, а не когда дошла весть: `WishFulfillmentDcs` сравнивает этот
+ * момент с зачислением.
  */
 export class WishNextChoiceDcs {
   constructor(
@@ -26,7 +29,9 @@ export class WishNextChoiceDcs {
 
   /**
    * Изменённые и новые желания — их регистрирует вызывающий. `place` — ответ
-   * модуля курсов при `needsPlace()`, `uuid` — id нового желания.
+   * модуля курсов при `needsPlace()`, `uuid` — id нового желания, один на
+   * повторы выбора: по нему видно, что выбор уже применён; `at` — момент
+   * отмены прежних.
    */
   apply(
     place: NextModulePlace,
@@ -34,6 +39,7 @@ export class WishNextChoiceDcs {
     at: Timestamp,
   ): Result<readonly WishAr[], RejectOf<typeof WishArDef, 'cancel'>> {
     const { userId, streamId } = this.choice;
+    if (this.wishes.some((wish) => wish.uuid === uuid)) return ok([]);
     const target = this.targetOf(place);
     const changed: WishAr[] = [];
     for (const wish of this.wishes) {
@@ -54,7 +60,7 @@ export class WishNextChoiceDcs {
         moduleId: target.moduleId,
         chosenAfterStreamId: streamId,
       },
-      at,
+      this.choice.at,
     );
     if (!created.ok) return created;
     return ok([...changed, created.value]);

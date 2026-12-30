@@ -1,4 +1,4 @@
-import { StreamEditScreenDef } from '@o-scl/ui';
+import { STREAM_UNSURE_TEXTS, StreamEditScreenDef } from '@o-scl/ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 
 /** Что правит каждая форма — строки «подпись: значение». */
@@ -14,7 +14,7 @@ const WHAT = {
  * Правка потока в беседе: заголовок с названием потока и что правит каждая
  * форма — «Описание», «Дата старта», «Кодовое слово» и «Срок без занятий».
  * Формы и «⬅️ К потоку» — действия экрана; отключённую форму с причиной
- * рисует беседа.
+ * рисует беседа. Ответ правки потерян — свой текст: значений здесь не видно.
  */
 export const StreamEditView = ScreenPresenter.of(StreamEditScreenDef, {
   render: ({ data }, kit) => {
@@ -35,4 +35,5 @@ export const StreamEditView = ScreenPresenter.of(StreamEditScreenDef, {
       .text(` ${WHAT.idleTerm}`);
     return kit.message(text.build());
   },
+  caught: STREAM_UNSURE_TEXTS.edited,
 });

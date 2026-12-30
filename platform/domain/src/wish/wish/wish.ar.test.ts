@@ -287,3 +287,14 @@ describe('WishAr.isCreatedAfter — порядок создания', () => {
     expect(a.isCreatedAfter(b)).toBe(false);
   });
 });
+
+describe('WishAr.isExpressedAfter — касается ли желания событие момента', () => {
+  it.each([
+    ['позже момента', T1 - 1, true],
+    ['в тот же момент', T1, false],
+    ['раньше', T1 + 1, false],
+  ] as const)('выражено %s', (_, at, expected) => {
+    const wish = WishAr.restore(stored('expressed', { createdAt: T1 }));
+    expect(wish.isExpressedAfter(at)).toBe(expected);
+  });
+});

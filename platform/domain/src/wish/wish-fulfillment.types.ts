@@ -2,7 +2,13 @@ import type {
   GetCoursesIncludingModuleUcDef,
   GetSameModulesUcDef,
 } from '@o-scl/domain/course/contract';
-import type { InputOf, OutputOf } from 'dmg-core';
+import type { InputOf, OutputOf, Timestamp } from 'dmg-core';
+
+/** Зачисление: модуль потока и момент, когда оно случилось. */
+export type WishEnrollment = {
+  readonly moduleId: string;
+  readonly at: Timestamp;
+};
 
 /**
  * Вопросы к модулю курсов о зачислении — готовые входы его UC. Вопроса нет,

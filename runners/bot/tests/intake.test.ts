@@ -171,7 +171,11 @@ describe('приём апдейтов бота', () => {
     const stopped = new BotShutdown({
       intake: async () => {},
       agent: { stop: () => {} },
-      app: { stop: async () => {}, settled: async () => {} },
+      app: {
+        stop: async () => {},
+        unsubscribe: async () => {},
+        settled: async () => {},
+      },
       updates: node,
       bot: node,
       logger,

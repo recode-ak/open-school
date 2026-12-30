@@ -213,6 +213,11 @@ export class WishAr extends Aggregate<typeof WishArDef> {
     return this.state.createdAt > other.view().createdAt;
   }
 
+  /** Выражено ли желание позже момента `at`: событие того момента его не касается. */
+  isExpressedAfter(at: Timestamp): boolean {
+    return this.state.createdAt > at;
+  }
+
   /** Создано ли желание выбором «что дальше» после потока `streamId`. */
   isChosenAfter(streamId: string): boolean {
     return this.state.chosenAfterStreamId === streamId;

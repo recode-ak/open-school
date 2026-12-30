@@ -10,7 +10,7 @@
 
 ## Связи
 
-- → Перехватывает ошибку: [Время старта уже прошло — укажи дату и время позже текущих](../../open-school/stream/errors.md#stream/STREAM_START_IN_PAST) (field: startDate), [Поток с таким названием уже есть. Выбери другое название.](../../open-school/stream/errors.md#stream/STREAM_TITLE_TAKEN) (field: title)
+- → Перехватывает ошибку: `dmg-core/SERVER_INTERNAL` (form: true), `dmg-core/SERVICE_UNAVAILABLE` (form: true), [Время старта уже прошло — укажи дату и время позже текущих](../../open-school/stream/errors.md#stream/STREAM_START_IN_PAST) (field: startDate), [Поток с таким названием уже есть. Выбери другое название.](../../open-school/stream/errors.md#stream/STREAM_TITLE_TAKEN) (field: title)
 - → Читает UC: [Модуль](../../open-school/course/getModule.md), [Номер следующего потока](../../open-school/stream/getNextStreamNumber.md)
 - ← Включает: [Новый поток](newStream.md)
 - ← Ведёт на экран: [Выбрать модуль](streamModulePick.md#pick)

@@ -227,6 +227,7 @@ export { StreamActionCancelledNotificationDef } from './streams/shared/stream-ac
 export { STREAM_INSIDE_OPEN } from './streams/shared/stream-complete-data';
 export { StreamDaySummaryNotificationDef } from './streams/shared/stream-day-summary.notification';
 export { START_DUE_TEXTS } from './streams/shared/stream-launch-data';
+export { STREAM_UNSURE_TEXTS } from './streams/shared/stream-unsure-data';
 export { StreamWeekSummaryNotificationDef } from './streams/shared/stream-week-summary.notification';
 export { StudentActionCancelledNotificationDef } from './streams/shared/student-action-cancelled.notification';
 export {

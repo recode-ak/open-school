@@ -5,6 +5,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { Silence } from '@o-scl/fe-app';
 import {
+  STREAM_UNSURE_TEXTS,
   StreamCardScreenDef,
   StreamEditScreenDef,
   StreamIdleTermScreenDef,
@@ -36,6 +37,18 @@ const stay = ({ params }: Params): Transition =>
   StreamEditScreenDef.at({ streamId: params.streamId });
 
 /**
+ * «Убрать слово»: формы нет, поэтому о потерянном ответе говорит заметка;
+ * прочий отказ — как у форм.
+ */
+const stayUnsure = ({ params }: Params, error: DomainError): Transition => {
+  const to = StreamEditScreenDef.at({ streamId: params.streamId });
+  const reason = STREAM_UNSURE_TEXTS.edited[error.code];
+  return reason === undefined
+    ? to
+    : { to, note: StreamEditScreenDef.notes.unsure.with({ reason }) };
+};
+
+/**
  * Код правки потока (D-72, D-57): поля, права и версия — из ответа
  * `GetStreamUcDef`, слово — отдельный query у того, кто вправе править (молчит сервис — отказ,
  * прочий отказ — форма без слова); версия
@@ -43,7 +56,8 @@ const stay = ({ params }: Params): Transition =>
  * «Кодовое слово» (в наборе и пока поток идёт); недоступная — отключена с
  * причиной. «Срок без занятий» — переход на экран срока, доступность — как у
  * слова, причина — своя. Успех — карточка потока; отказ статуса — экран
- * перечитывается и показывает, что править уже нельзя.
+ * перечитывается и показывает, что править уже нельзя. Ответ потерян — отказ на
+ * форме, у «Убрать слово» — заметка.
  *
  * @see ./stream-edit.scode.test.ts
  */
@@ -94,7 +108,7 @@ export class StreamEditScreenCode extends ScreenCode<Edit, StreamsSubject> {
         ...(expectedVersion === undefined ? {} : { expectedVersion }),
       }),
       done: toCard,
-      caught: stay,
+      caught: stayUnsure,
     },
     editIdleTerm: {
       done: ({ params }) =>

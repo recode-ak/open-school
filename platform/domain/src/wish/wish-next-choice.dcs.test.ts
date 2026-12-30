@@ -18,6 +18,7 @@ const MODULE = '0b6f2c1e-8a4d-4f3b-9c2e-1d5a7b9e3f10';
 const NEXT_MODULE = '3f2e1d0c-9b8a-4765-8432-10fedcba9876';
 const NEW_WISH = '4a3f2e1d-0c9b-4876-9543-210fedcba987';
 const T0 = Date.UTC(2026, 7, 26, 10);
+const CHOSEN_AT = Date.UTC(2026, 7, 26, 20);
 const T1 = Date.UTC(2026, 7, 27);
 
 const choice = (preference: NextChoice['preference']): NextChoice => ({
@@ -25,6 +26,7 @@ const choice = (preference: NextChoice['preference']): NextChoice => ({
   streamId: STREAM,
   moduleId: MODULE,
   preference,
+  at: CHOSEN_AT,
 });
 
 const wish = (
@@ -83,7 +85,7 @@ describe('WishNextChoiceDcs.apply — новое желание', () => {
       target: { kind: 'module', moduleId: MODULE },
       status: 'expressed',
       chosenAfterStreamId: STREAM,
-      createdAt: T1,
+      createdAt: CHOSEN_AT,
     });
   });
 
@@ -145,6 +147,20 @@ describe('WishNextChoiceDcs.apply — новое желание', () => {
 
     expect(
       apply(new WishNextChoiceDcs(choice('wants_repeat'), [prior]), IN_COURSE),
+    ).toEqual([]);
+  });
+
+  it('выбор уже применён, а желание человек успел отменить — второе не создаётся', () => {
+    const applied = wish('cancelled', MODULE, {
+      uuid: NEW_WISH,
+      chosenAfterStreamId: STREAM,
+    });
+
+    expect(
+      apply(
+        new WishNextChoiceDcs(choice('wants_repeat'), [applied]),
+        IN_COURSE,
+      ),
     ).toEqual([]);
   });
 
