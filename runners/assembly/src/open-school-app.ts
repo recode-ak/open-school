@@ -82,7 +82,7 @@ import {
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { WishModuleDef } from '@o-scl/domain/wish/contract';
 import { LocalZone } from '@o-scl/kernel';
-import type { AnyModuleDef, Identified, Timestamp } from 'dmg-core';
+import type { AnyModuleDef, Identified } from 'dmg-core';
 import { AgentModuleDef } from 'dmg-core/agent';
 import {
   type AgentModel,
@@ -202,14 +202,6 @@ export class OpenSchoolApp {
   private readonly isDeaf: boolean;
   /** Снимает реакции модулей с шины; обещание — после начатых. */
   private readonly unsubscribeReactions: () => Promise<void>;
-  /** История прогонов заданий: точка отсчёта расписания после перевода часов. */
-  private readonly jobRuns: JobRunJsonRepo;
-  /** Имена заданий модулей — ключи истории прогонов. */
-  private readonly jobNames: readonly string[];
-  /** Очередь перевзводов: каждый ждёт предыдущий. */
-  private rescheduling: Promise<void> = Promise.resolve();
-  /** `stop()` вызван — перевзвод не запускает планировщик снова. */
-  private stopping = false;
 
   constructor(env: OpenSchoolAppEnv, ports: OpenSchoolAppPorts = {}) {
     const { dbDir } = env;
@@ -365,14 +357,12 @@ export class OpenSchoolApp {
 
     const startDelayMs = ports.jobStartDelayMs;
 
-    this.jobRuns = new JobRunJsonRepo(`${dbDir}/${JOB_RUNS_FILE}`, logger);
-    this.jobNames = dmg.modules.flatMap((m) => m.jobs.map((j) => j.name));
     this.scheduler = new InProcJobScheduler({
       api: dmg.api,
       modules: dmg.modules,
       clock,
       logger,
-      store: this.jobRuns,
+      store: new JobRunJsonRepo(`${dbDir}/${JOB_RUNS_FILE}`, logger),
       ...(startDelayMs === undefined ? {} : { startDelayMs }),
     });
 
@@ -422,7 +412,6 @@ export class OpenSchoolApp {
    * годного ключа — запись `error`: приложение работает, ответов нет.
    */
   start(): void {
-    this.stopping = false;
     if (this.agentOff && this.appResolver.mode === 'production') {
       this.appResolver.logger.error(
         'open-school-app',
@@ -443,13 +432,11 @@ export class OpenSchoolApp {
 
   /**
    * Останавливает вести polis, задания и проверку баланса: новых прогонов нет, обещание — после идущих
-   * прогонов и записи их истории (D-149). Перевзвод после неё не идёт.
+   * прогонов и записи их истории (D-149).
    */
   async stop(): Promise<void> {
-    this.stopping = true;
     this.agentWatch?.stop();
     await this.polisFeed?.stop();
-    await this.rescheduling;
     await this.scheduler.stop();
   }
 
@@ -486,31 +473,14 @@ export class OpenSchoolApp {
   }
 
   /**
-   * Перевзводит задания после перевода часов тестового мира (dev `/clock`):
-   * таймер прогона идёт по реальному времени, и скачок часов его не приближает.
-   * Задание без истории прогонов получает точку отсчёта `before` — момент до
-   * перевода, иначе ему не от чего считать упущенный запуск. Перезапуск
-   * планировщика догоняет каждое упущенное задание одним прогоном через
-   * стартовую задержку. Вызовы — по очереди: следующий ждёт предыдущий
-   * (`stop()` планировщика ждёт идущие прогоны, D-149); после `stop()`
-   * сборки перевзвода нет. В проде часы не переводятся — метод не вызывается.
+   * Прогоняет наступившие задания после перевода часов тестового мира (dev
+   * `/clock`): таймер прогона идёт по реальному времени, и скачок часов его не
+   * приближает. Пропущенных сроков несколько — прогон один. Обещание — после
+   * прогонов; отказ — задание сорвалось либо приложение не запущено. В проде
+   * часы не переводятся — метод не вызывается.
    */
-  rescheduleJobs(before: Timestamp): Promise<void> {
-    const run = this.rescheduling.then(() => this.reschedule(before));
-    // Очередь не рвётся на отказе: его получает вызывающий.
-    this.rescheduling = run.catch(() => {});
-    return run;
-  }
-
-  private async reschedule(before: Timestamp): Promise<void> {
-    if (this.stopping) return;
-    for (const name of this.jobNames) {
-      if ((await this.jobRuns.getLastRunAt(name)) === undefined) {
-        await this.jobRuns.setLastRunAt(name, before);
-      }
-    }
-    await this.scheduler.stop();
-    if (!this.stopping) this.scheduler.start();
+  runDueJobs(): Promise<void> {
+    return this.scheduler.runDueJobs();
   }
 
   /** Источник — пустая память процесса: в production её отвергает сам polis. */
