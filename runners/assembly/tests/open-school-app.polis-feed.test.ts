@@ -8,9 +8,15 @@ import {
   SCHOOL_APP,
   TaskNoticeEvents,
 } from '@o-scl/domain/projects/contract';
+import {
+  CloseRoundUcDef,
+  OpenRoundUcDef,
+  QuestionnairesModuleDef,
+} from '@o-scl/domain/questionnaires/contract';
 import { CompanyDayNoticeEvents } from '@o-scl/domain/reports/contract';
 import { TaskMarkEvents } from '@o-scl/domain/task/contract';
-import { type DomainEvent, GuestCaller } from 'dmg-core';
+import { CourseRound } from '@o-scl/domain/wish/contract';
+import { type DomainEvent, GuestCaller, SystemCaller } from 'dmg-core';
 import { InProcEventBus, MemoryFeed } from 'dmg-core/app';
 import {
   expectOk,
@@ -32,6 +38,7 @@ const HOUR = 60 * 60_000;
 const ORGANIZER = testUuid('person:организатор');
 const APPLICANT = testUuid('person:заявитель');
 const PARTICIPANTS = 'streams/group-participants.json';
+const WISHES = 'wish/wishes.json';
 
 let tmp: TempDir;
 let polis: PolisService;
@@ -191,6 +198,39 @@ describe('OpenSchoolApp: вести polis', () => {
 
     expect(task?.app?.kind).toBe('stream.groupJoinRequest');
     expect(told).toEqual([]);
+  });
+
+  test('анкета курса кончилась, а весть пропала — желание решает та же сверка', async () => {
+    const roundId = testUuid('круг анкеты');
+    const courseId = testUuid('курс');
+    const { apiApp } = start(null);
+    const wish = new SystemCaller({
+      ...{ kind: 'useCase', module: 'wish', name: 'createCourseWish' },
+    });
+    const round = new CourseRound({
+      ...{ roundId, askedId: testUuid('анкета'), courseId },
+      ...{ polisId: TEST_SCHOOL.polis.id, personId: APPLICANT },
+      questions: [{ type: 'text', question: 'Зачем?', questionCode: 'why' }],
+    });
+    const open = OpenRoundUcDef.command(round.input());
+    const close = CloseRoundUcDef.command({ roundId, reason: 'Обрыв' });
+    const rounds = QuestionnairesModuleDef;
+    expectOk(await apiApp.dispatch(rounds, open, wish, testTrace()));
+    expectOk(await apiApp.dispatch(rounds, close, wish, testTrace()));
+    const row = {
+      ...{ uuid: testUuid('желание'), userId: APPLICANT, roundId },
+      ...{ target: { kind: 'course', courseId }, status: 'pending' },
+      createdAt: Date.now() - HOUR,
+    };
+    await Bun.write(join(tmp.path, WISHES), JSON.stringify([row]));
+
+    start();
+
+    const status = async () => {
+      const [saved] = await Bun.file(join(tmp.path, WISHES)).json();
+      return saved.status === 'pending' ? undefined : saved.status;
+    };
+    expect(await until(status)).toBe('abandoned');
   });
 
   test('весть о новом деле: человеку говорят один раз — и на повтор, и после перезапуска', async () => {

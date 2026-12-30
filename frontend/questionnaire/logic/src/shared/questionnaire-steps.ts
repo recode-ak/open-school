@@ -1,4 +1,3 @@
-import { COURSE_ROUND_PART } from '@o-scl/domain/wish/contract';
 import type { AnswerCourse, QuestionStep } from './questionnaire-steps.types';
 
 /**
@@ -11,10 +10,8 @@ export class QuestionnaireSteps {
   readonly all: readonly QuestionStep[];
 
   constructor({ steps }: Pick<AnswerCourse, 'steps'>) {
-    this.all = steps.flatMap(({ part, question: code, state, said }) =>
-      part === COURSE_ROUND_PART && code !== undefined
-        ? [{ code, state, said }]
-        : [],
+    this.all = steps.flatMap(({ question: code, state, said }) =>
+      code === undefined ? [] : [{ code, state, said }],
     );
   }
 
