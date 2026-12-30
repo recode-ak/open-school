@@ -1,6 +1,6 @@
 import { StreamBreakdownLines, StreamStatusMarks } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
-import { ProfileMentoringScreenDef } from '@o-scl/ui';
+import { NOT_RECEIVED, ProfileMentoringScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder } from 'dmg-ui/chat-ui';
 import { WindowCard } from '../shared/window-card';
@@ -42,8 +42,11 @@ class MentoringCardText {
     this.labelled(MENTORING_WORDS.studentsLabel, String(row.breakdown.total));
     this.breakdown(row.breakdown);
     this.text.paragraph();
-    if (row.reviews > 0) this.text.bold('📥 Отзывы:').text(` ${row.reviews}`);
-    else this.text.text(MENTORING_WORDS.noReviews);
+    if (row.reviewsSilent) {
+      this.text.bold('📥 Отзывы:').text(` ${NOT_RECEIVED}`);
+    } else if (row.reviews > 0) {
+      this.text.bold('📥 Отзывы:').text(` ${row.reviews}`);
+    } else this.text.text(MENTORING_WORDS.noReviews);
   }
 
   /** Итоги за все потоки — на каждой карточке, над чертой; группы через пустую строку. */
@@ -55,11 +58,14 @@ class MentoringCardText {
       .bold('👥 Студентов за все потоки:')
       .text(` ${summary.breakdown.total}`);
     this.breakdown(summary.breakdown);
-    if (summary.reviewsAsMentor !== undefined) {
-      this.text
-        .paragraph()
-        .bold('📥 Отзывов о менторе:')
-        .text(` ${summary.reviewsAsMentor}`);
+    const reviews = summary.reviewsSilent
+      ? NOT_RECEIVED
+      : summary.reviewsAsMentor;
+    if (reviews !== undefined) {
+      this.text.paragraph().bold('📥 Отзывов о менторе:').text(` ${reviews}`);
+    }
+    if (summary.onlyLatest !== undefined) {
+      this.text.text(` (последние потоки: ${summary.onlyLatest})`);
     }
   }
 

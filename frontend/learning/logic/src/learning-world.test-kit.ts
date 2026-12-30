@@ -4,10 +4,6 @@ import {
   type StepView,
 } from '@o-scl/domain/course/contract';
 import {
-  GetMyCampaignsUcDef,
-  type MyCampaignCard,
-} from '@o-scl/domain/peer-review/contract';
-import {
   CompleteStepUcDef,
   type CompletionResult,
   EndSessionUcDef,
@@ -29,7 +25,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { NO_PAUSE, streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { userOf, usersFound } from '@o-scl/fe-app/testing';
+import { ReviewWorldPolis, userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
   CoreErrors,
   type DomainError,
@@ -607,7 +603,7 @@ export class LearningWorld {
   readonly own: OwnEntry[] = [];
   private completion: CompletionResult | undefined;
   private completionRefusal: DomainError | undefined;
-  private campaigns: readonly MyCampaignCard[] = [];
+  private polis = new ReviewWorldPolis();
 
   /** Поток: свойства — как в ответе `getStream`. */
   withStream(stream: StreamWithRights): this {
@@ -635,9 +631,9 @@ export class LearningWorld {
     return this;
   }
 
-  /** Живые кампании отзывов человека: так отвечает `getMyCampaigns` (по умолчанию — окон нет). */
-  withCampaigns(...cards: readonly MyCampaignCard[]): this {
-    this.campaigns = cards;
+  /** Круги отзывов в polis (по умолчанию — ни одного). */
+  withPolis(polis: ReviewWorldPolis): this {
+    this.polis = polis;
     return this;
   }
 
@@ -769,7 +765,7 @@ export class LearningWorld {
     const kit = new RuntimeKit(LearningTestSet.codes());
     this.answerStreams(kit);
     this.answerOwn(kit);
-    kit.ucs.answer(GetMyCampaignsUcDef, () => ok([...this.campaigns]));
+    this.polis.answerIn(kit);
     this.answerProgram(kit);
     this.answerCompletion(kit);
     this.answerSession(kit);

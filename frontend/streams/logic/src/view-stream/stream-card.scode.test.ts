@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GetModuleUcDef } from '@o-scl/domain/course/contract';
-import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
-import { ProjectErrors } from '@o-scl/domain/projects/contract';
+import { ProjectErrors, SCHOOL_APP } from '@o-scl/domain/projects/contract';
+import { ListRoundsUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   CompleteStreamUcDef,
   DropStudentUcDef,
@@ -15,8 +15,9 @@ import {
   StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { movedTo } from '@o-scl/fe-app/testing';
+import { movedTo, ReviewWorldPolis } from '@o-scl/fe-app/testing';
 import { StreamCardScreenDef } from '@o-scl/ui';
 import { CoreErrors, ok } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -56,12 +57,21 @@ const trace = requestTrace('r-act');
 const STREAM = streamId(1);
 const OTHER = streamId(2);
 
+/** Закрытый круг потока: ментор сказал о студенте. */
+const TOLD = {
+  streamId: STREAM,
+  subjectId: memberUserId(0),
+  mentorId: MENTOR,
+  closedAt: START,
+  said: { [MENTOR]: { [memberUserId(0)]: 'Молодец' } },
+};
+
 /** Поток набора с отзывами и тремя студентами, включая ушедшего. */
 const world = () =>
   new StreamsWorld()
     .withStream(streamOf(1))
     .withMembers(STREAM, ['active', 'abandoned', 'advanced'])
-    .withReviews(STREAM, 2);
+    .withPolis(new ReviewWorldPolis().with(TOLD));
 
 /** Ментор потока: права управления заданы ответом `getStream`. */
 const managed = (extra: Parameters<typeof streamOf>[1] = {}) =>
@@ -153,8 +163,14 @@ describe('карточка потока — данные', () => {
     expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
       { userIds: [MENTOR] },
     ]);
-    expect(callsOf(kit, 'listScopeFacts').map((call) => call.input)).toEqual([
-      { scopeId: STREAM },
+    expect(callsOf(kit, 'listRounds').map((call) => call.input)).toEqual([
+      {
+        app: SCHOOL_APP,
+        polisIds: [streamPolisOf(STREAM)],
+        open: false,
+        offset: 0,
+        limit: 50,
+      },
     ]);
     expect(
       callsOf(kit, 'getStudentInStream').map((call) => call.input),
@@ -165,7 +181,7 @@ describe('карточка потока — данные', () => {
       'getStreamMembers',
       'getStudentInStream',
       'getUsersByIds',
-      'listScopeFacts',
+      'listRounds',
     ]);
   });
 
@@ -323,10 +339,10 @@ describe('карточка потока — данные', () => {
     });
   });
 
-  test('отказ чтения фактов отзывов — как «отзывов нет»', async () => {
+  test('отзывы не получены — признак в данных, а не «отзывов нет»; карточка открыта, кнопки нет', async () => {
     const kit = world().kit();
     kit.ucs.answer(
-      ListScopeFactsUcDef,
+      ListRoundsUcDef,
       refuse(
         CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
       ),
@@ -334,7 +350,25 @@ describe('карточка потока — данные', () => {
 
     const screen = await open(kit);
 
-    expect(screen.view().data).toMatchObject({ hasReviews: false });
+    expect(screen.view()).toMatchObject({
+      status: 'ready',
+      data: { hasReviews: false, reviewsSilent: true },
+    });
+    expect(actionNames(screen)).not.toContain('reviews');
+  });
+
+  test.each([
+    ['круг потока ещё открыт', { ...TOLD, closedAt: undefined }],
+    ['круг закрыт, но никто ничего не сказал', { ...TOLD, said: {} }],
+    ['отзывы есть только у другого потока', { ...TOLD, streamId: OTHER }],
+  ])('%s — отзывов нет, и это не молчание', async (_case, study) => {
+    const screen = await open(
+      world().withPolis(new ReviewWorldPolis().with(study)).kit(),
+    );
+
+    const data = screen.view().data as object;
+    expect(data).toMatchObject({ hasReviews: false });
+    expect(data).not.toHaveProperty('reviewsSilent');
     expect(actionNames(screen)).not.toContain('reviews');
   });
 });
@@ -360,7 +394,7 @@ describe('карточка потока — чтения разом', () => {
       GetStreamMembersUcDef,
       GetUsersByIdsUcDef,
       GetModuleUcDef,
-      ListScopeFactsUcDef,
+      ListRoundsUcDef,
       GetStudentInStreamUcDef,
       GetStreamEnrollmentKeyUcDef,
       ListEnrollmentRequestsUcDef,
@@ -374,7 +408,7 @@ describe('карточка потока — чтения разом', () => {
       'getStudentInStream',
       'getUsersByIds',
       'listEnrollmentRequests',
-      'listScopeFacts',
+      'listRounds',
     ]);
   });
 

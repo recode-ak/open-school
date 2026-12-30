@@ -1,10 +1,5 @@
-import {
-  ListPersonAnswersUcDef,
-  ListRoundsUcDef,
-} from '@o-scl/domain/questionnaires/contract';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
 import { OpenSchoolUiSetDef, StreamsUiModuleDef } from '@o-scl/ui';
-import { ok } from 'dmg-core';
 import {
   AppCodeLoaders,
   CodeLoader,
@@ -65,29 +60,15 @@ export class ReviewScreenHost {
         ForeignCodes.of(StreamsUiModuleDef),
       ]),
     );
-    kit.ucs
-      .answer(ListPersonAnswersUcDef, ({ input }) =>
-        ok(
-          polis.listPersonAnswers(
-            input as Parameters<ReviewWorldPolis['listPersonAnswers']>[0],
-          ),
-        ),
-      )
-      .answer(ListRoundsUcDef, ({ input }) =>
-        ok(
-          polis.listRounds(
-            input as Parameters<ReviewWorldPolis['listRounds']>[0],
-          ),
-        ),
-      )
-      .answer(GetUsersByIdsUcDef, ({ input }) =>
-        usersFound(
-          ...(input as { userIds: string[] }).userIds.flatMap((uuid) => {
-            const name = names[uuid];
-            return name === undefined ? [] : [userOf({ uuid, name })];
-          }),
-        ),
-      );
+    polis.answerIn(kit);
+    kit.ucs.answer(GetUsersByIdsUcDef, ({ input }) =>
+      usersFound(
+        ...(input as { userIds: string[] }).userIds.flatMap((uuid) => {
+          const name = names[uuid];
+          return name === undefined ? [] : [userOf({ uuid, name })];
+        }),
+      ),
+    );
     return kit;
   }
 }

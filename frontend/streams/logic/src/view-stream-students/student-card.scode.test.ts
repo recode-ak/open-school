@@ -1,14 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import { ListReviewsAboutUcDef } from '@o-scl/domain/peer-review/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   GetStreamUcDef,
   GetUserStudyUcDef,
   ListStreamsUcDef,
   type Standing,
+  StreamErrors,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef } from '@o-scl/domain/user/contract';
-import { movedTo } from '@o-scl/fe-app/testing';
+import { movedTo, ReviewWorldPolis } from '@o-scl/fe-app/testing';
 import { type NamedPersonVo, StudentCardScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -39,8 +41,9 @@ import {
 // студент — и «↩️ Вернуть в поток»: нужен выбывший студент и признак
 // `canReinstate` из `getStream` (управляет потоком и он идёт); признак «идёт»
 // экран не выводит из статусов (D-72). Число отзывов о студенте за поток
-// (`listReviewsAbout{userId: студент, scopeId: поток, role: 'student'}`) читается
-// декоративно: «📥 Отзывы» — только при числе больше нуля. Темп —
+// (`listPersonAnswers` в полисе потока: он — студент или соученик) экрана не
+// закрывает: «📥 Отзывы» — только при числе больше нуля, polis не ответил — признак
+// `reviewsSilent` вместо нуля. Темп —
 // из карточки `getStudentProgress`, а не из строки списка потока.
 
 const trace = requestTrace('r-act');
@@ -134,6 +137,15 @@ const openAt = (kit: RuntimeKit, params: Params) =>
     StudentCardScreenDef.at(params),
     RuntimeKit.options(subjectContext(VIEWER)),
   );
+
+/** Одно чтение числа отзывов о студенте: первая запись, нужен только `total`. */
+const reviewsAsked = (personId: string, stream: string) => ({
+  personIds: [personId],
+  polisIds: [streamPolisOf(stream)],
+  asCodes: ['student', 'classmate'],
+  offset: 0,
+  limit: 1,
+});
 
 /** Вход А: поток 1 и необязательные студент и фильтр. */
 const open = (kit: RuntimeKit, params: Params = {}) =>
@@ -804,9 +816,9 @@ describe('карточка студента, вход А — число чтен
     expect(callsOf(kit, 'getUsersByIds').map((call) => call.input)).toEqual([
       { userIds: [studentUserOf(12)] },
     ]);
-    expect(callsOf(kit, 'listReviewsAbout').map((call) => call.input)).toEqual([
-      { userId: studentUserOf(12), scopeId: STREAM, role: 'student' },
-    ]);
+    expect(callsOf(kit, 'listPersonAnswers').map((call) => call.input)).toEqual(
+      [reviewsAsked(studentUserOf(12), STREAM)],
+    );
   });
 
   test('вход А не читает то, что нужно входу Б: участия человека, потоки ментора, курсы и модули', async () => {
@@ -887,19 +899,35 @@ describe('карточка студента, вход А — «📥 Отзывы
     expect(actionNames(screen)).toContain('reviews');
   });
 
-  test('отказ чтения отзывов декоративен: карточка открыта, отзывов 0, кнопки нет, дефекта нет', async () => {
+  test('число отзывов не получено: карточка открыта, в данных признак, кнопки нет, дефекта нет', async () => {
     const kit = worldOf(reviewSeeds(2)).kit();
     kit.ucs.answer(
-      ListReviewsAboutUcDef,
+      ListPersonAnswersUcDef,
       refuse(CoreErrors.SERVER_INTERNAL.make()),
     );
 
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('ready');
-    expect(dataOf(screen).student?.reviews).toBe(0);
+    expect(dataOf(screen).student).toMatchObject({
+      reviews: 0,
+      reviewsSilent: true,
+    });
     expect(actionNames(screen)).not.toContain('reviews');
     expect(kit.faults).toEqual([]);
+  });
+
+  test('о нём сказали и как о менторе этого потока — в число идут только слова о студенте и соученике', async () => {
+    const mentorId = studentUserOf(0);
+    const polis = new ReviewWorldPolis().with({
+      ...{ streamId: STREAM, subjectId: studentUserOf(1), mentorId },
+      closedAt: ENROLLED,
+      said: { [studentUserOf(1)]: { [mentorId]: 'Хороший ментор' } },
+    });
+
+    const screen = await open(worldOf(reviewSeeds(2)).withPolis(polis).kit());
+
+    expect(dataOf(screen).student?.reviews).toBe(2);
   });
 
   test('студента на экране нет — отзывы не читаются', async () => {
@@ -907,7 +935,7 @@ describe('карточка студента, вход А — «📥 Отзывы
 
     await open(kit);
 
-    expect(callsOf(kit, 'listReviewsAbout')).toEqual([]);
+    expect(callsOf(kit, 'listPersonAnswers')).toEqual([]);
   });
 });
 
@@ -1255,8 +1283,8 @@ describe('карточка студента, вход Б — чтения', () =
     expect(inputs('getStudentProgress')).toEqual([
       { studentId: record(SECOND) },
     ]);
-    expect(inputs('listReviewsAbout')).toEqual([
-      { userId: PERSON, scopeId: streamId(2), role: 'student' },
+    expect(inputs('listPersonAnswers')).toEqual([
+      reviewsAsked(PERSON, streamId(2)),
     ]);
     expect(callsOf(kit, 'getStreamProgress')).toEqual([]);
     expect(callsOf(kit, 'getStreamMembers')).toEqual([]);
@@ -1490,6 +1518,23 @@ describe('карточка студента, вход Б — «📥 Отзывы
     expect(actionNames(other)).not.toContain('reviews');
   });
 
+  test('поток записи не прочитан (прав нет): polis потока неизвестен — число не получено, а не ноль; отзывы не читаются', async () => {
+    const kit = personWorld({ second: { reviews: 2 } }).kit();
+    kit.ucs.answer(
+      GetStreamUcDef,
+      refuse(StreamErrors.NOT_FOUND.make({ streamId: streamId(2) })),
+    );
+
+    const screen = await openPerson(kit, { studentId: record(SECOND) });
+
+    expect(screen.view().status).toBe('ready');
+    expect(dataOf(screen).student).toMatchObject({
+      reviews: 0,
+      reviewsSilent: true,
+    });
+    expect(callsOf(kit, 'listPersonAnswers')).toEqual([]);
+  });
+
   test('«📥 Отзывы» — отзывы о человеке за поток показанной записи в роли студента', async () => {
     const screen = await openPerson(
       personWorld({ second: { reviews: 2 } }).kit(),
@@ -1508,17 +1553,20 @@ describe('карточка студента, вход Б — «📥 Отзывы
     );
   });
 
-  test('отказ чтения отзывов декоративен: карточка открыта, отзывов 0, кнопки нет, дефекта нет', async () => {
+  test('число отзывов не получено: карточка открыта, в данных признак, кнопки нет, дефекта нет', async () => {
     const kit = personWorld({ second: { reviews: 2 } }).kit();
     kit.ucs.answer(
-      ListReviewsAboutUcDef,
+      ListPersonAnswersUcDef,
       refuse(CoreErrors.SERVER_INTERNAL.make()),
     );
 
     const screen = await openPerson(kit, { studentId: record(SECOND) });
 
     expect(screen.view().status).toBe('ready');
-    expect(dataOf(screen).student?.reviews).toBe(0);
+    expect(dataOf(screen).student).toMatchObject({
+      reviews: 0,
+      reviewsSilent: true,
+    });
     expect(actionNames(screen)).not.toContain('reviews');
     expect(kit.faults).toEqual([]);
   });

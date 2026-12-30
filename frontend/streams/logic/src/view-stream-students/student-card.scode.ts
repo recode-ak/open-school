@@ -1,4 +1,3 @@
-import { ListReviewsAboutUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   GetStreamProgressUcDef,
   GetStreamUcDef,
@@ -16,6 +15,8 @@ import {
   ProfileAchievements,
   ProfileWindows,
   ProgramTitle,
+  ReviewCardFeed,
+  type ReviewsCount,
   Silence,
   StreamStatusMarks,
   StudyRecordStates,
@@ -60,7 +61,7 @@ type Student = NonNullable<Data['student']>;
  * потоков — из `GetUserStudyUcDef`, рамка — его итоги, права — из потока
  * показанной записи (`getStream`, декоративно), окна «Менторство» и «Авторство»
  * — достижения человека (`ProfileAchievements`). Блок студента общий: один
- * прогресс записи, отзывы о студенте за поток (декоративно). Молчащий сервис
+ * прогресс записи, число отзывов о студенте за поток (не получено — признак). Молчащий сервис
  * потоков — отказ экрана и там, где чтение декоративно. «Итог» и
  * «Вернуть в поток» — по `canManage` и `canReinstate` потока записи (D-72).
  * Подробности — в тесте.
@@ -235,7 +236,10 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
 
     const student = await this.studentOf(
       read,
-      { studentId: current.studentId, userId: current.userId, streamId },
+      {
+        ...{ studentId: current.studentId, userId: current.userId, streamId },
+        polisId: stream.value.polisId,
+      },
       true,
     );
     if (!student.ok) return student;
@@ -281,16 +285,19 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
       return ok({ ...header, canManage: false, canReinstate: false });
     }
 
-    const [stream, student] = await Promise.all([
-      read(GetStreamUcDef, { streamId: current.streamId }),
-      this.studentOf(
-        read,
-        { studentId: current.studentId, userId, streamId: current.streamId },
-        false,
-      ),
-    ]);
-    if (!student.ok) return student;
+    // Поток — раньше блока: число отзывов ищут в его полисе.
+    const { studentId, streamId } = current;
+    const stream = await read(GetStreamUcDef, { streamId });
     if (!stream.ok && Silence.is(stream.error)) return stream;
+    const student = await this.studentOf(
+      read,
+      {
+        ...{ studentId, userId, streamId },
+        ...(stream.ok ? { polisId: stream.value.polisId } : {}),
+      },
+      false,
+    );
+    if (!student.ok) return student;
     return ok({
       ...header,
       ...(stream.ok ? { streamTitle: stream.value.title } : {}),
@@ -340,14 +347,10 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
     target: Target,
     withPerson: boolean,
   ): Promise<Result<Student, DomainError>> {
-    const [progress, person, about] = await Promise.all([
+    const [progress, person, reviews] = await Promise.all([
       read(GetStudentProgressUcDef, { studentId: target.studentId }),
       withPerson ? this.personOf(read, target.userId) : undefined,
-      read(ListReviewsAboutUcDef, {
-        userId: target.userId,
-        scopeId: target.streamId,
-        role: 'student',
-      }),
+      this.reviewsOf(read, target),
     ]);
     if (!progress.ok) return progress;
     const calc = progress.value.progress;
@@ -368,7 +371,7 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
         ? {}
         : { graduatedAt: calc.graduatedAt }),
       ...(calc.studyMs === undefined ? {} : { studyMs: calc.studyMs }),
-      reviews: about.ok ? about.value.reviews.length : 0,
+      ...reviews,
       ...(person === undefined ? {} : { person }),
       mark: StandingMarks.mark(calc.standing),
       state,
@@ -399,6 +402,20 @@ export class StudentCardScreenCode extends ScreenCode<Screen> {
         ? {}
         : { medianMinutes: card.medianTimeMinutes }),
     });
+  }
+
+  /**
+   * Сколько о студенте сказали за поток — ментор и соученики. Полис потока
+   * неизвестен — узнать негде: это «не получено», а не ноль.
+   */
+  private async reviewsOf(read: Read, target: Target): Promise<ReviewsCount> {
+    if (target.polisId === undefined)
+      return { reviews: 0, reviewsSilent: true };
+    return new ReviewCardFeed(read, {
+      personIds: [target.userId],
+      polisIds: [target.polisId],
+      asCodes: ['student', 'classmate'],
+    }).count();
   }
 
   /** Человек студента; чтение отказало или профиля нет — `undefined` (ERR-07). */

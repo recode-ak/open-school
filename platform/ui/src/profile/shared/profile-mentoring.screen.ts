@@ -1,5 +1,5 @@
 import { ListCoursesUcDef } from '@o-scl/domain/course/contract';
-import { ListReviewsAboutUcDef } from '@o-scl/domain/peer-review/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   GetStreamUcDef,
   GetUserMentoringUcDef,
@@ -73,7 +73,7 @@ export const ProfileMentoringScreenDef = ScreenDef.define({
   name: 'profileMentoring',
   label: '🧭 Менторство',
   description:
-    'Потоки, которые вёл человек, по одной карточке, свежие по старту сверху: название, статус, даты, «Студентов» и их разбивка (как в шапке «Студентов»), «Отзывы» по потоку; «Поток N из M» и листание. На каждой карточке — итоги: «Вёл потоков», «Идёт сейчас», «Студентов за все потоки» с разбивкой и «Отзывов о менторе» (ноль или чтение не удалось — строки нет). Кнопки: «📥 Отзывы» — если по потоку есть отзывы; «👥 Студенты» — только тому, кто управляет потоком (ментор потока или модератор); «🔎 Поток» — карточка потока; окна других участий человека. `getUserMentoring` обязательно: отказ — отказ экрана; `listReviewsAbout` и `getStream` показанного потока декоративны. Остальные участия человека (учёба, курсы) читаются декоративно и дают кнопки других окон.',
+    'Потоки, которые вёл человек, по одной карточке, свежие по старту сверху: название, статус, даты, «Студентов» и их разбивка (как в шапке «Студентов»), «Отзывы» по потоку; «Поток N из M» и листание. На каждой карточке — итоги: «Вёл потоков», «Идёт сейчас», «Студентов за все потоки» с разбивкой и «Отзывов о менторе» (ноль — строки нет; потоков больше ста — по ста последним). Кнопки: «📥 Отзывы» — если по потоку есть отзывы; «👥 Студенты» — только тому, кто управляет потоком (ментор потока или модератор); «🔎 Поток» — карточка потока; окна других участий человека. `getUserMentoring` обязательно: отказ — отказ экрана; `getStream` показанного потока декоративно; сервис отзывов не ответил — на месте чисел «[данные не получены]», а не ноль. Остальные участия человека (учёба, курсы) читаются декоративно и дают кнопки других окон.',
   hint: 'Какие потоки вёл человек и как они закончились',
   params: v.strictObject({
     userId: F.uuid('человека, чьё менторство показано'),
@@ -81,7 +81,7 @@ export const ProfileMentoringScreenDef = ScreenDef.define({
   }),
   reads: [
     GetUserMentoringUcDef,
-    ListReviewsAboutUcDef,
+    ListPersonAnswersUcDef,
     GetStreamUcDef,
     GetUserStudyUcDef,
     ListCoursesUcDef,
@@ -260,6 +260,37 @@ export const ProfileMentoringScreenDef = ScreenDef.define({
         },
         index: 0,
         total: 1,
+        canManage: false,
+      },
+    },
+    reviewsSilent: {
+      label: 'Число отзывов не получено',
+      description:
+        'Сервис отзывов не ответил: карточка открыта, на месте чисел — «[данные не получены]», кнопки «Отзывы» нет.',
+      params: { userId: MARINA, page: 0 },
+      data: {
+        row: { ...AUTUMN, reviews: 0, reviewsSilent: true },
+        summary: { active: 1, breakdown: ALL_STREAMS, reviewsSilent: true },
+        index: 0,
+        total: 6,
+        canManage: false,
+      },
+    },
+    manyStreams: {
+      label: 'Потоков больше ста',
+      description:
+        'Отзывы о менторе сосчитаны по ста последним потокам — это сказано рядом с числом.',
+      params: { userId: MARINA, page: 0 },
+      data: {
+        row: AUTUMN,
+        summary: {
+          active: 1,
+          breakdown: ALL_STREAMS,
+          reviewsAsMentor: 60,
+          onlyLatest: 100,
+        },
+        index: 0,
+        total: 120,
         canManage: false,
       },
     },

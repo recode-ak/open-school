@@ -1,8 +1,4 @@
 import {
-  GetMyCampaignsUcDef,
-  type MyCampaignCard,
-} from '@o-scl/domain/peer-review/contract';
-import {
   CompleteStudentUcDef,
   GetStreamUcDef,
   GetStudentHistoryUcDef,
@@ -17,7 +13,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import { streamPolisOf } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
-import { userOf, usersFound } from '@o-scl/fe-app/testing';
+import { ReviewWorldPolis, userOf, usersFound } from '@o-scl/fe-app/testing';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { MentoringTestSet } from './mentoring-test-set.test-kit';
@@ -193,7 +189,7 @@ export class MentoringWorld {
   readonly histories = new Map<string, readonly StepHistoryEntry[]>();
   private readonly people = new Map<string, string>();
   private completeRefusal: DomainError | undefined;
-  private campaigns: readonly MyCampaignCard[] = [];
+  private polis = new ReviewWorldPolis();
 
   /** Поток: свойства — как в ответе `getStream` и `listStreams`. */
   withStream(stream: StreamWithRights): this {
@@ -242,9 +238,9 @@ export class MentoringWorld {
     return this;
   }
 
-  /** Живые кампании отзывов субъекта: так отвечает `getMyCampaigns` (по умолчанию — окон нет). */
-  withCampaigns(...cards: readonly MyCampaignCard[]): this {
-    this.campaigns = cards;
+  /** Круги отзывов в polis (по умолчанию — ни одного). */
+  withPolis(polis: ReviewWorldPolis): this {
+    this.polis = polis;
     return this;
   }
 
@@ -255,12 +251,8 @@ export class MentoringWorld {
     this.answerStudents(kit);
     this.answerCommands(kit);
     this.answerUsers(kit);
-    this.answerCampaigns(kit);
+    this.polis.answerIn(kit);
     return kit;
-  }
-
-  private answerCampaigns(kit: RuntimeKit): void {
-    kit.ucs.answer(GetMyCampaignsUcDef, () => ok([...this.campaigns]));
   }
 
   private answerStreams(kit: RuntimeKit): void {

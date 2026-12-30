@@ -4,7 +4,6 @@ import {
   ModuleErrors,
   type ModuleView,
 } from '@o-scl/domain/course/contract';
-import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   ActivateStreamUcDef,
   ApproveEnrollmentRequestUcDef,
@@ -36,7 +35,7 @@ import {
   streamPolisOf,
 } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
-import { userOf, usersFound } from '@o-scl/fe-app/testing';
+import { ReviewWorldPolis, userOf, usersFound } from '@o-scl/fe-app/testing';
 import {
   type AnyUseCaseDef,
   CoreErrors,
@@ -273,7 +272,7 @@ type Moves = Pick<
 /**
  * Мир потоков. Порядок `streams` — порядок ответа `listStreams` внутри
  * статуса. Модуль без названия в `moduleTitle` — отказ `getModule`; без
- * записи в `members` — потока без студентов; без `reviews` — отзывов нет.
+ * записи в `members` — потока без студентов; без кругов в `polis` — отзывов нет.
  */
 /** Статус записи человека в потоке мира. */
 export type RecordStatus =
@@ -345,7 +344,7 @@ export class StreamsWorld {
   readonly names = new Map<string, string>();
   /** Чтение профилей отказывает, если среди id есть такой. */
   readonly namesRefusedFor = new Set<string>();
-  readonly reviews = new Map<string, number>();
+  polis = new ReviewWorldPolis();
   readonly active = new Map<string, string>();
   /** Кодовые слова потоков: поток без записи в карте слова не требует. */
   readonly keys = new Map<string, string>();
@@ -417,9 +416,9 @@ export class StreamsWorld {
     return this;
   }
 
-  /** Число отзывов потока. */
-  withReviews(id: string, count: number): this {
-    this.reviews.set(id, count);
+  /** Круги отзывов в polis (по умолчанию — ни одного). */
+  withPolis(polis: ReviewWorldPolis): this {
+    this.polis = polis;
     return this;
   }
 
@@ -731,11 +730,7 @@ export class StreamsWorld {
         ...(this.modulePlace === 'next' ? { nextModuleId: NEXT_MODULE } : {}),
       });
     });
-    kit.ucs.answer(ListScopeFactsUcDef, (call) => {
-      const id = (call.input as { scopeId: string }).scopeId;
-      const reviewsCount = this.reviews.get(id) ?? 0;
-      return ok({ hasReviews: reviewsCount > 0, reviewsCount });
-    });
+    this.polis.answerIn(kit);
     kit.ucs.answer(GetGroupStandingUcDef, () =>
       this.groupStanding === undefined
         ? refuse(CoreErrors.SERVER_INTERNAL.make())

@@ -7,7 +7,7 @@ import {
 import { PACE_WORDS } from '@o-scl/fe-learning-chat/public';
 import { MENTORING_WORDS } from '@o-scl/fe-profile-chat/public';
 import { LocalZone } from '@o-scl/kernel';
-import { StudentCardScreenDef } from '@o-scl/ui';
+import { NOT_RECEIVED, StudentCardScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 
@@ -133,7 +133,9 @@ class StudentCardText {
         .text(` ${student.medianMinutes} мин.`);
     }
     this.text.paragraph();
-    if (student.reviews > 0) {
+    if (student.reviewsSilent) {
+      this.text.bold('📥 Отзывы:').text(` ${NOT_RECEIVED}`);
+    } else if (student.reviews > 0) {
       this.text.bold('📥 Отзывы:').text(` ${student.reviews}`);
     } else this.text.text(MENTORING_WORDS.noReviews);
   }

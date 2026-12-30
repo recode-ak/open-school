@@ -2,6 +2,7 @@ import { ContactLinks, MENTORING_WORDS } from '@o-scl/fe-profile-chat/public';
 import { LocalZone } from '@o-scl/kernel';
 import {
   GROUP_INVITE_TEXTS,
+  NOT_RECEIVED,
   RETURN_REQUEST_TEXTS,
   StreamCardScreenDef,
 } from '@o-scl/ui';
@@ -119,6 +120,9 @@ export const StreamCardView = ScreenPresenter.of(StreamCardScreenDef, {
       .text(` ${data.statusLabel}`);
     if (data.moduleTitle !== undefined) {
       text.line().bold('📚 Модуль:').text(` «${data.moduleTitle}»`);
+    }
+    if (data.reviewsSilent) {
+      text.line().bold('💬 Отзывы:').text(` ${NOT_RECEIVED}`);
     }
     const mayEdit = data.canEditDescription || data.canEditEnrollment;
     if (mayEdit && data.enrollmentKey !== undefined) {

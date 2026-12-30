@@ -26,7 +26,7 @@ import {
   SetTimeZoneUcDef,
   type UserView,
 } from '@o-scl/domain/user/contract';
-import { userOf, usersFound } from '@o-scl/fe-app/testing';
+import { ReviewWorldPolis, userOf, usersFound } from '@o-scl/fe-app/testing';
 import type { ProfileScreenDef } from '@o-scl/ui';
 import { type DomainError, ErrorDef, err, ok } from 'dmg-core';
 import type { DataOf } from 'dmg-ui';
@@ -256,6 +256,7 @@ export class ProfileWorld {
   private mentoring: readonly UserMentoringRow[] = [];
   private mentoringSummary: UserMentoringSummary | undefined;
   private about: readonly ReviewSnapshot[] = [];
+  private polis = new ReviewWorldPolis();
   private stream:
     | { title: string; startDate: number; canManage?: boolean }
     | undefined = {
@@ -291,6 +292,12 @@ export class ProfileWorld {
     this.mentoring = rows;
     this.mentoringSummary =
       summary ?? (rows.length === 0 ? undefined : summaryOf(rows));
+    return this;
+  }
+
+  /** Круги отзывов в polis (по умолчанию — ни одного). */
+  withPolis(polis: ReviewWorldPolis): this {
+    this.polis = polis;
     return this;
   }
 
@@ -390,6 +397,7 @@ export class ProfileWorld {
     kit.ucs.answer(ListReviewsAboutUcDef, () =>
       ok({ reviews: [...this.about] }),
     );
+    this.polis.answerIn(kit);
     kit.ucs.answer(GetReviewOccasionsUcDef, (call) => {
       const asked = (call.input as { campaignIds: string[] }).campaignIds;
       const known = this.about;

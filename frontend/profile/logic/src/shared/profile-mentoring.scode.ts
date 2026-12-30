@@ -1,4 +1,3 @@
-import { ListReviewsAboutUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   GetStreamUcDef,
   GetUserMentoringUcDef,
@@ -9,6 +8,9 @@ import {
   PageWindow,
   ProfileAchievements,
   ProfileWindows,
+  ReviewCardFeed,
+  ReviewCardStreams,
+  type ReviewsCount,
   Silence,
   Visible,
 } from '@o-scl/fe-app';
@@ -27,7 +29,6 @@ import {
   type LoadContext,
   ScreenCode,
 } from 'dmg-ui';
-import type { Review } from './profile-mentoring.types';
 
 type Screen = typeof ProfileMentoringScreenDef;
 type Data = DataOf<Screen>;
@@ -35,9 +36,8 @@ type Row = NonNullable<Data['row']>;
 
 /**
  * Код окна «Менторство»: обязательное чтение `getUserMentoring` — ровно один
- * раз, отказ — отказ экрана. Декоративно (отказ не ломает экран):
- * `listReviewsAbout{userId, role:'mentor'}` — одно чтение, из него отзывы о
- * менторе и отзывы показанного потока (отбор по `scopeId`); `getStream`
+ * раз, отказ — отказ экрана. Два числа отзывов о менторе — по всем потокам и по
+ * показанному — экран не ломают: не получены — признак `reviewsSilent`. `getStream`
  * показанного потока — признак `canManage` для «Студентов»; молчащий сервис
  * потоков — отказ экрана и здесь. Карточка — поток номер `page` (за концом —
  * последний); итоги за все потоки — на каждой.
@@ -106,21 +106,28 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
     read,
   }: LoadContext<Screen>): Promise<Result<Data, DomainError>> {
     const userId = params.userId;
-    const [mentoring, about, others] = await Promise.all([
+    const [mentoring, others] = await Promise.all([
       read(GetUserMentoringUcDef, { userId }),
-      read(ListReviewsAboutUcDef, { userId, role: 'mentor' }),
       ProfileAchievements.load(read, userId, 'mentor'),
     ]);
     if (!mentoring.ok) return mentoring;
     if (others.silence !== undefined) return err(others.silence.refusal);
 
     const { streams, summary } = mentoring.value;
-    const reviews: readonly Review[] = about.ok ? about.value.reviews : [];
     const {
       rows: [row],
       page: index,
     } = PageWindow.of(streams, params.page, 1);
-    const canManage = await ProfileMentoringScreenCode.manages(read, row);
+    const counted = ReviewCardStreams.latest(streams);
+    const [canManage, told, toldInRow] = await Promise.all([
+      ProfileMentoringScreenCode.manages(read, row),
+      ProfileMentoringScreenCode.reviewsOf(read, userId, counted.streams),
+      ProfileMentoringScreenCode.reviewsOf(
+        read,
+        userId,
+        row === undefined ? [] : [row],
+      ),
+    ]);
     if (!canManage.ok) return canManage;
 
     return ok({
@@ -128,11 +135,7 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
       ...(row === undefined
         ? {}
         : {
-            row: ProfileMentoringScreenCode.rowOf(
-              row,
-              reviews.filter((review) => review.scopeId === row.streamId)
-                .length,
-            ),
+            row: ProfileMentoringScreenCode.rowOf(row, toldInRow),
           }),
       ...(summary === undefined
         ? {}
@@ -141,15 +144,39 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
               active: streams.filter((stream) => stream.status === 'active')
                 .length,
               breakdown: summary.breakdown,
-              ...(reviews.length === 0
-                ? {}
-                : { reviewsAsMentor: reviews.length }),
+              ...ProfileMentoringScreenCode.asMentor(told, counted.onlyLatest),
             },
           }),
       index,
       total: streams.length,
       canManage: canManage.value,
     });
+  }
+
+  /** Сколько о человеке как о менторе сказали в этих потоках. */
+  private static reviewsOf(
+    read: LoadContext<Screen>['read'],
+    userId: string,
+    streams: readonly UserMentoringRow[],
+  ): Promise<ReviewsCount> {
+    return new ReviewCardFeed(read, {
+      personIds: [userId],
+      polisIds: streams.map(({ polisId }) => polisId),
+      asCodes: ['mentor'],
+    }).count();
+  }
+
+  /** Отзывы в итогах: ноль — строки нет, не получены — признак, а не ноль. */
+  private static asMentor(
+    { reviews, reviewsSilent }: ReviewsCount,
+    onlyLatest: number | undefined,
+  ): Partial<NonNullable<Data['summary']>> {
+    if (reviewsSilent) return { reviewsSilent };
+    if (reviews === 0) return {};
+    return {
+      reviewsAsMentor: reviews,
+      ...(onlyLatest === undefined ? {} : { onlyLatest }),
+    };
   }
 
   /**
@@ -171,7 +198,7 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
     return CardGuard.required(data.row, 'profileMentoring', 'потока');
   }
 
-  private static rowOf(row: UserMentoringRow, reviews: number): Row {
+  private static rowOf(row: UserMentoringRow, reviews: ReviewsCount): Row {
     return {
       streamId: row.streamId,
       title: row.title,
@@ -181,7 +208,7 @@ export class ProfileMentoringScreenCode extends ScreenCode<Screen> {
         ? {}
         : { completedAt: row.completedAt }),
       breakdown: row.breakdown,
-      reviews,
+      ...reviews,
     };
   }
 }

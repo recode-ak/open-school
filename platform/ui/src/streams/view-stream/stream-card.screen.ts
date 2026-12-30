@@ -1,6 +1,6 @@
 import { GetModuleUcDef } from '@o-scl/domain/course/contract';
-import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
 import { ProjectErrors } from '@o-scl/domain/projects/contract';
+import { ListRoundsUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   ActivateStreamUcDef,
   ArchiveStreamUcDef,
@@ -110,7 +110,7 @@ export const StreamCardScreenDef = ScreenDef.define({
   name: 'streamCard',
   label: 'Карточка потока',
   description:
-    'Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать; «Завершить» у вправе завершить видна и тогда, когда завершать рано, — отключена с причиной. Отказ чтения ментора — карточка без него.',
+    'Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать; «Завершить» у вправе завершить видна и тогда, когда завершать рано, — отключена с причиной. Отказ чтения ментора — карточка без него; отзывы не получены — строка об этом вместо кнопки.',
   hint: 'Что за поток, кто ведёт и как записаться',
   params: v.strictObject({
     streamId: F.uuid('потока'),
@@ -120,7 +120,7 @@ export const StreamCardScreenDef = ScreenDef.define({
     GetStreamMembersUcDef,
     GetUsersByIdsUcDef,
     GetModuleUcDef,
-    ListScopeFactsUcDef,
+    ListRoundsUcDef,
     GetStreamEnrollmentKeyUcDef,
     GetStudentInStreamUcDef,
     GetStudentProgressUcDef,
@@ -293,6 +293,13 @@ export const StreamCardScreenDef = ScreenDef.define({
         isEnrolling: true,
         studentsCount: 0,
       },
+    },
+    reviewsSilent: {
+      label: 'Отзывы не получены',
+      description:
+        'Сервис отзывов не ответил: карточка открыта, под текстом — «Отзывы: [данные не получены]», кнопки «Отзывы» нет.',
+      params: { streamId: STREAM },
+      data: { ...CARD, hasReviews: false, reviewsSilent: true },
     },
     enrolled: {
       label: 'Студент этого потока',

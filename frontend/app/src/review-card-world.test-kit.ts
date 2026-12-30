@@ -19,6 +19,7 @@ import {
 import { testUuid } from 'dmg-core/testing';
 import type { ReadPort } from 'dmg-ui';
 import type { ReadCall } from 'dmg-ui/testing';
+import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 
 type AnswersInput = InputOf<typeof ListPersonAnswersUcDef>;
 type Answers = OutputOf<typeof ListPersonAnswersUcDef>;
@@ -105,6 +106,17 @@ export class ReviewWorldPolis {
     }).input();
     this.held.push({ study, input, openedAt });
     return this;
+  }
+
+  /** Отвечает за polis в наборе теста экрана. */
+  answerIn({ ucs }: RuntimeKit): void {
+    ucs
+      .answer(ListPersonAnswersUcDef, ({ input }) =>
+        ok(this.listPersonAnswers(input as AnswersInput)),
+      )
+      .answer(ListRoundsUcDef, ({ input }) =>
+        ok(this.listRounds(input as RoundsInput)),
+      );
   }
 
   /** Ответ `listPersonAnswers`: только закрытые круги, новые сверху. */

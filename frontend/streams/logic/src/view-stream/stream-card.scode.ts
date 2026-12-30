@@ -1,5 +1,4 @@
 import { GetModuleUcDef } from '@o-scl/domain/course/contract';
-import { ListScopeFactsUcDef } from '@o-scl/domain/peer-review/contract';
 import { ProjectErrors } from '@o-scl/domain/projects/contract';
 import {
   GetCompletionHoldsUcDef,
@@ -15,6 +14,7 @@ import {
 import {
   CardGuard,
   People,
+  ReviewCardRounds,
   Silence,
   StreamStatusMarks,
   Visible,
@@ -323,12 +323,12 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
     // Независимые чтения — разом. Ментор — отдельно от имён студентов, чтобы
     // отказ имён не снимал его с карточки.
     const canSeeKey = value.canEditDescription || value.canEditEnrollment;
-    const [composition, mentors, module, facts, mine, key, requests, holds] =
+    const [composition, mentors, module, reviews, mine, key, requests, holds] =
       await Promise.all([
         this.composition(read, value),
         People.readOrNone(read, [value.mentorId]),
         read(GetModuleUcDef, { moduleId: value.moduleId }),
-        read(ListScopeFactsUcDef, { scopeId: params.streamId }),
+        new ReviewCardRounds(read).toldIn(value.polisId),
         this.mine(read, value),
         canSeeKey
           ? read(GetStreamEnrollmentKeyUcDef, { streamId: params.streamId })
@@ -363,7 +363,7 @@ export class StreamCardScreenCode extends ScreenCode<Card, StreamsSubject> {
       studentsCount,
       statusLabel: StreamStatusMarks.label(value.status),
       ...(module.ok ? { moduleTitle: module.value.title } : {}),
-      hasReviews: facts.ok && facts.value.hasReviews,
+      ...reviews,
       isEnrolling: value.isEnrolling,
       acceptsEntry: value.acceptsEntry,
       requiresEnrollmentKey: value.requiresEnrollmentKey,

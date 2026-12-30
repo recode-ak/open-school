@@ -1,10 +1,14 @@
-import { GetMyCampaignsUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   ListStreamsUcDef,
   StreamPolicy,
   type StreamView,
 } from '@o-scl/domain/stream/contract';
-import { PageWindow, RowLabel, StreamStatusMarks } from '@o-scl/fe-app';
+import {
+  PageWindow,
+  ReviewCardRounds,
+  RowLabel,
+  StreamStatusMarks,
+} from '@o-scl/fe-app';
 import {
   MentorStreamsScreenDef,
   ReviewHubScreenDef,
@@ -35,7 +39,7 @@ const PAGE_SIZE = 8;
  * пересчитывает (DOM-18, D-72). Фильтр `live` — два чтения по статусу: набор,
  * затем идущие; остальные фильтры — по одному. Номер страницы за концом —
  * последняя страница. «➕ Создать поток» — по `StreamPolicy.rules.canCreate`,
- * «✍️ Написать отзывы» — по живой кампании с ролью `mentor`. Адрес записывает
+ * «✍️ Написать отзывы» — по открытому кругу отзывов, где он ментор. Адрес записывает
  * фильтр и страницу, только когда они не по умолчанию; смена фильтра сбрасывает
  * страницу.
  *
@@ -107,9 +111,12 @@ export class MentorStreamsScreenCode extends ScreenCode<
       params.page,
       PAGE_SIZE,
     );
-    const hasReviews = await this.hasReviews(read);
+    const reviews = await new ReviewCardRounds(read).openFor(
+      mentorId,
+      'mentor',
+    );
     return ok({
-      hasReviews,
+      ...reviews,
       filter,
       streams: rows.map((stream) => ({
         streamId: stream.uuid,
@@ -120,22 +127,6 @@ export class MentorStreamsScreenCode extends ScreenCode<
       page,
       pages,
     });
-  }
-
-  /**
-   * Дверь отзывов: живое окно с ролью `mentor` и адресатами. Отказ чтения
-   * скрывает только дверь.
-   */
-  private async hasReviews(
-    read: LoadContext<Screen, MentoringSubject>['read'],
-  ): Promise<boolean> {
-    const campaigns = await read(GetMyCampaignsUcDef, {});
-    return (
-      campaigns.ok &&
-      campaigns.value.some(
-        (card) => card.myRole === 'mentor' && card.progress.total > 0,
-      )
-    );
   }
 
   /** Потоки ментора по фильтру; отказ любого чтения закрывает экран целиком. */

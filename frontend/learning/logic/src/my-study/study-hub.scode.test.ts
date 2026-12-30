@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { GetMyCampaignsUcDef } from '@o-scl/domain/peer-review/contract';
+import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
+import { ListRoundsUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   ListOwnStudentsUcDef,
   type PauseState,
   StudentErrors,
 } from '@o-scl/domain/stream/contract';
-import { campaignOf, movedTo } from '@o-scl/fe-app/testing';
+import { movedTo, ReviewWorldPolis } from '@o-scl/fe-app/testing';
 import { StudyHubScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
+import { testUuid } from 'dmg-core/testing';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
   FINISHED_TREE,
@@ -67,12 +69,20 @@ import {
 //  twoLive     — две живые записи (потоки 1 и 2), адрес пуст: список;
 //  all         — четыре записи в порядке ответа: учится, пройден, не пройден, покинул учёбу;
 //  empty       — записей нет;
-//  withReviews — как sessionNone, плюс живая кампания человека с ролью subject
-//                и адресатами: данные `hasReviews: true` (у прочих примеров — false).
-// «✍️ Написать отзывы» — дверь по `getMyCampaigns` (роль subject и адресаты);
-// отказ чтения кампаний скрывает только её.
+//  withReviews — как sessionNone, плюс открытый круг отзывов о его учёбе:
+//                данные `hasReviews: true` (у прочих примеров — false);
+//  reviewsSilent — как sessionNone, но polis не ответил.
+// «✍️ Написать отзывы» — дверь по `listRounds` (открытый круг, где субъект — он);
+// polis не ответил — двери нет, а в данных признак.
 
 const trace = requestTrace('r-act');
+
+/** Открытый круг отзывов о его учёбе. */
+const MY_ROUND = {
+  streamId: streamId(1),
+  subjectId: VIEWER,
+  mentorId: testUuid('ментор'),
+};
 
 const S1 = streamId(1);
 const S2 = streamId(2);
@@ -362,12 +372,12 @@ describe('хаб учёбы — примеры и загрузка', () => {
     },
     {
       name: 'withReviews',
-      what: 'живая кампания с ролью subject и адресатами — данные hasReviews: true',
+      what: 'открыт круг отзывов о его учёбе — данные hasReviews: true',
       params: {},
       state: 'studying',
       world: () =>
-        worldOf({ n: 1, tree: treeAtStep(4), session: {} }).withCampaigns(
-          campaignOf('subject', 3),
+        worldOf({ n: 1, tree: treeAtStep(4), session: {} }).withPolis(
+          new ReviewWorldPolis().with(MY_ROUND),
         ),
     },
     {
@@ -1239,8 +1249,8 @@ describe('хаб учёбы — список записей', () => {
     await open(kit);
 
     expect([...new Set(kit.ucs.names())].sort()).toEqual([
-      'getMyCampaigns',
       'listOwnStudents',
+      'listRounds',
     ]);
   });
 });
@@ -1335,7 +1345,7 @@ describe('хаб учёбы — граничные случаи и чтения'
     await open(kit);
 
     expect([...new Set(kit.ucs.names())].sort()).toEqual(
-      ['getMyCampaigns', 'getStudentProgress', 'listOwnStudents'].sort(),
+      ['getStudentProgress', 'listOwnStudents', 'listRounds'].sort(),
     );
     expect(
       callsOf(kit, 'getStudentProgress').map((call) => call.input),
@@ -1349,50 +1359,54 @@ describe('хаб учёбы — «✍️ Написать отзывы»', () =>
   const reviewsOf = (screen: Opened) =>
     (screen.view().data as { hasReviews?: boolean }).hasReviews;
 
-  test('кампания subject с адресатами: дверь видна, hasReviews: true; кампании читаются без входа', async () => {
-    const kit = studying().withCampaigns(campaignOf('subject', 3)).kit();
+  const told = (...rounds: Parameters<ReviewWorldPolis['with']>[0][]) =>
+    rounds.reduce((polis, round) => polis.with(round), new ReviewWorldPolis());
+
+  test('открыт круг о его учёбе: дверь видна; круги школы читаются один раз — свои и открытые', async () => {
+    const kit = studying().withPolis(told(MY_ROUND)).kit();
 
     const screen = await open(kit);
 
     expect(reviewsOf(screen)).toBe(true);
     expect(actionNames(screen)).toContain('writeReviews');
-    expect(callsOf(kit, 'getMyCampaigns').map((call) => call.input)).toEqual([
-      {},
+    expect(callsOf(kit, 'listRounds').map((call) => call.input)).toEqual([
+      {
+        app: SCHOOL_APP,
+        askedPersonId: VIEWER,
+        open: true,
+        offset: 0,
+        limit: 50,
+      },
     ]);
   });
 
   test.each([
-    ['кампаний нет', []],
-    ['только роль mentor', [campaignOf('mentor', 3)]],
-    ['subject без адресатов (total 0)', [campaignOf('subject', 0)]],
-  ])('%s: двери нет, hasReviews: false', async (_case, cards) => {
+    ['кругов нет', []],
+    [
+      'круг, где он ментор',
+      [{ ...MY_ROUND, subjectId: testUuid('студент'), mentorId: VIEWER }],
+    ],
+    ['круг уже закрыт', [{ ...MY_ROUND, closedAt: Date.UTC(2026, 10, 27) }]],
+    ['круг чужого приложения', [{ ...MY_ROUND, app: 'other-app' }]],
+  ])('%s: двери нет, и это не молчание', async (_case, rounds) => {
     const screen = await open(
       studying()
-        .withCampaigns(...cards)
+        .withPolis(told(...rounds))
         .kit(),
     );
 
     expect(reviewsOf(screen)).toBe(false);
+    expect(screen.view().data).not.toHaveProperty('reviewsSilent');
     expect(actionNames(screen)).not.toContain('writeReviews');
   });
 
-  test('среди кампаний есть подходящая (mentor первой): дверь видна', async () => {
-    const screen = await open(
-      studying()
-        .withCampaigns(campaignOf('mentor', 1, 1), campaignOf('subject', 2, 2))
-        .kit(),
-    );
-
-    expect(reviewsOf(screen)).toBe(true);
-  });
-
-  test('режим «список записей»: дверь есть, когда кампания есть', async () => {
+  test('режим «список записей»: дверь есть, когда круг открыт', async () => {
     const screen = await open(
       worldOf(
         { n: 1, tree: treeAtStep(2) },
         { n: 2, status: 'abandoned', tree: treeAtStep(2) },
       )
-        .withCampaigns(campaignOf('subject', 2))
+        .withPolis(told(MY_ROUND))
         .kit(),
       { all: true },
     );
@@ -1401,35 +1415,40 @@ describe('хаб учёбы — «✍️ Написать отзывы»', () =>
     expect(actionNames(screen)).toContain('writeReviews');
   });
 
-  test('«не записан» (записей нет, а окно живо): дверь есть', async () => {
+  test('«не записан» (записей нет, а круг открыт): дверь есть', async () => {
     const screen = await open(
-      new LearningWorld().withCampaigns(campaignOf('subject', 2)).kit(),
+      new LearningWorld().withPolis(told(MY_ROUND)).kit(),
     );
 
     expect(reviewsOf(screen)).toBe(true);
     expect(actionNames(screen)).toContain('writeReviews');
   });
 
-  test('отказ чтения кампаний скрывает только дверь: запись и её кнопки на месте', async () => {
-    const kit = studying().kit();
-    kit.ucs.answer(
-      GetMyCampaignsUcDef,
-      refuse(
-        CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
-      ),
-    );
+  test.each([
+    ['запись', () => studying(), {}],
+    ['список записей', () => studying(), { all: true }],
+    ['записей нет', () => new LearningWorld(), {}],
+  ] as const)(
+    'polis не ответил, %s: двери нет, в данных признак, экран открыт',
+    async (_case, world, params) => {
+      const kit = world().withPolis(told(MY_ROUND)).kit();
+      kit.ucs.answer(
+        ListRoundsUcDef,
+        refuse(CoreErrors.SERVER_INTERNAL.make()),
+      );
 
-    const screen = await open(kit);
+      const screen = await open(kit, params);
 
-    expect(screen.view().status).not.toBe('refused');
-    expect(reviewsOf(screen)).toBe(false);
-    expect(screen.view().data).toMatchObject({ record: { state: 'studying' } });
-    expect(actionNames(screen)).toContain('toProgram');
-    expect(actionNames(screen)).not.toContain('writeReviews');
-  });
+      expect(screen.view()).toMatchObject({
+        status: 'ready',
+        data: { hasReviews: false, reviewsSilent: true },
+      });
+      expect(actionNames(screen)).not.toContain('writeReviews');
+    },
+  );
 
-  test('отказ чтения записей по-прежнему закрывает экран; кампании при этом не читаются', async () => {
-    const kit = studying().withCampaigns(campaignOf('subject', 1)).kit();
+  test('отказ чтения записей по-прежнему закрывает экран; круги при этом не читаются', async () => {
+    const kit = studying().withPolis(told(MY_ROUND)).kit();
     kit.ucs.answer(
       ListOwnStudentsUcDef,
       refuse(
@@ -1440,13 +1459,11 @@ describe('хаб учёбы — «✍️ Написать отзывы»', () =>
     const screen = await open(kit);
 
     expect(screen.view().status).toBe('refused');
-    expect(callsOf(kit, 'getMyCampaigns')).toHaveLength(0);
+    expect(callsOf(kit, 'listRounds')).toHaveLength(0);
   });
 
   test('«✍️ Написать отзывы» — хаб отзывов, первая страница', async () => {
-    const screen = await open(
-      studying().withCampaigns(campaignOf('subject', 2)).kit(),
-    );
+    const screen = await open(studying().withPolis(told(MY_ROUND)).kit());
 
     expect(
       await screen.act({ action: 'writeReviews', revision: 1, trace }),

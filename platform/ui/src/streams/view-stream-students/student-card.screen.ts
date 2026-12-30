@@ -1,5 +1,5 @@
 import { ListCoursesUcDef } from '@o-scl/domain/course/contract';
-import { ListReviewsAboutUcDef } from '@o-scl/domain/peer-review/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   GetStreamProgressUcDef,
   GetStreamUcDef,
@@ -20,6 +20,7 @@ import {
   StudyStatusFields,
 } from '../../learning/shared/study-status-data';
 import { StudentOutcomeScreenDef } from '../../mentoring/set-student-outcome/student-outcome.screen';
+import { silentFlag } from '../../not-received';
 import { NamedPersonVo } from '../../profile/shared/person-data';
 import { ProfileAuthoringScreenDef } from '../../profile/shared/profile-authoring.screen';
 import { ProfileMentoringScreenDef } from '../../profile/shared/profile-mentoring.screen';
@@ -238,7 +239,7 @@ export const StudentCardScreenDef = ScreenDef.define({
     GetStreamProgressUcDef,
     GetStudentProgressUcDef,
     GetUsersByIdsUcDef,
-    ListReviewsAboutUcDef,
+    ListPersonAnswersUcDef,
     GetUserStudyUcDef,
     ListStreamsUcDef,
     ListCoursesUcDef,
@@ -303,8 +304,9 @@ export const StudentCardScreenDef = ScreenDef.define({
             v.description('Время на шагах; нет шагов со временем — нет'),
           ),
           reviews: count(
-            'Отзывов о студенте за этот поток в роли студента; чтение отказало — 0',
+            'Отзывов о студенте за этот поток — от ментора и соучеников; не получены — 0 и `reviewsSilent`',
           ),
+          reviewsSilent: silentFlag('сколько отзывов'),
           person: v.pipe(
             v.optional(NamedPersonVo),
             v.description(
@@ -852,6 +854,22 @@ export const StudentCardScreenDef = ScreenDef.define({
         canManage: true,
         canReinstate: false,
         student: student(2, { reviews: 2, studyMs: 19_800_000 }),
+        place: place(1, 3),
+      },
+    },
+    reviewsSilent: {
+      label: 'Число отзывов не получено',
+      description:
+        'Вход по потоку, сервис отзывов не ответил: на месте числа — «[данные не получены]», кнопки «Отзывы» нет.',
+      params: { streamId: STREAM, studentId: record(2) },
+      data: {
+        entry: 'stream',
+        streamTitle: TITLE,
+        statusLabel: '🔵 Идёт обучение',
+        summary: summary({ total: 3, studying: 3 }),
+        canManage: true,
+        canReinstate: false,
+        student: student(2, { reviewsSilent: true, studyMs: 19_800_000 }),
         place: place(1, 3),
       },
     },

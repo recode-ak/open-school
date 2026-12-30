@@ -1,9 +1,5 @@
 import { ListCoursesUcDef } from '@o-scl/domain/course/contract';
 import {
-  ListReviewsAboutUcDef,
-  type ReviewSnapshot,
-} from '@o-scl/domain/peer-review/contract';
-import {
   GetStreamProgressUcDef,
   GetStudentProgressUcDef,
   GetUserStudyUcDef,
@@ -21,6 +17,7 @@ import { NO_PAUSE } from '@o-scl/domain/stream/testing';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
 import { userOf } from '@o-scl/fe-app/testing';
 import { ok } from 'dmg-core';
+import { testUuid } from 'dmg-core/testing';
 import type { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import {
   MENTOR,
@@ -40,8 +37,8 @@ import {
 // отвечает, чтобы его вызов был виден в журнале, а не обрывал экран. Человек
 // с записями в нескольких потоках — семена с одним `user`; порядок его участий
 // для `getUserStudy` задаёт `withUserStudy` (порядок домена мир не пересчитывает).
-// Отзывы о студенте за поток — семя `reviews`: `listReviewsAbout` отдаёт столько
-// отзывов, сколько задано у записи человека в потоке. Достижения человека
+// Отзывы о студенте за поток — семя `reviews`: столько закрытых кругов, где о
+// человеке сказали, — первый о его учёбе (ментор), дальше об учёбе соучеников. Достижения человека
 // (ментор, автор) — `withAchievements`. Имена вымышленные.
 
 /** Прогресс по шагам или проектам без процента: процент мир считает сам. */
@@ -82,7 +79,7 @@ export type StudentSeed = {
   readonly graduatedAt?: number;
   /** Время на шагах, мс (`getStudentProgress.progress.studyMs`); нет — поля нет. */
   readonly studyMs?: number;
-  /** Отзывов о студенте за этот поток в роли студента (`listReviewsAbout`); нет — 0. */
+  /** Отзывов о студенте за этот поток — от ментора и соучеников; нет — 0. */
   readonly reviews?: number;
   /** Часов с последней активности; нет — 0. */
   readonly hours?: number;
@@ -139,17 +136,6 @@ const STEP_TIME_BANDS = [
   { fromMinutes: 5, toMinutes: 15, count: 0 },
   { fromMinutes: 15, count: 0 },
 ];
-
-/** Отзыв о человеке: содержимое экрана не интересует, важно число. */
-const reviewOf = (n: number): ReviewSnapshot => ({
-  reviewId: `00000000-0000-4000-8000-0000000a${String(n).padStart(4, '0')}`,
-  scopeId: '00000000-0000-4000-8000-0000000b0001',
-  campaignId: `00000000-0000-4000-8000-0000000c${String(n).padStart(4, '0')}`,
-  authorId: '00000000-0000-4000-8000-0000000a0002',
-  direction: 'mentor_student',
-  text: `Отзыв ${n}`,
-  createdAt: T0,
-});
 
 /** Запись студента мира по номеру (с нуля). */
 export const studentRecordOf = (i: number): string =>
@@ -261,7 +247,26 @@ export class StudentsWorld extends StreamsWorld {
     return summaryOf(this.seeds.get(streamId) ?? []);
   }
 
+  /** Круги потоков, где о студентах сказали столько раз, сколько задано семенами. */
+  private tellAboutStudents(): void {
+    for (const { seed, no, streamId } of this.entries()) {
+      const personId = studentUserOf(seed.user ?? no);
+      const mentorId = testUuid(`ментор ${streamId}`);
+      for (let n = 0; n < (seed.reviews ?? 0); n += 1) {
+        const subjectId = n === 0 ? personId : testUuid(`соученик ${n}`);
+        this.polis.with({
+          ...{ streamId, subjectId, mentorId, closedAt: T0 + n },
+          ...(n === 0 ? {} : { classmateIds: [personId] }),
+          said: {
+            [n === 0 ? mentorId : subjectId]: { [personId]: `Отзыв ${n}` },
+          },
+        });
+      }
+    }
+  }
+
   override kit(): RuntimeKit {
+    this.tellAboutStudents();
     const kit = super.kit();
     kit.ucs.answer(GetStreamProgressUcDef, (call) => {
       const { streamId } = call.input as { streamId: string };
@@ -297,19 +302,6 @@ export class StudentsWorld extends StreamsWorld {
           : { summary: this.userStudySummary }),
       }),
     );
-    kit.ucs.answer(ListReviewsAboutUcDef, (call) => {
-      const input = call.input as { userId: string; scopeId?: string };
-      const count = this.entries()
-        .filter(
-          ({ seed, no, streamId }) =>
-            studentUserOf(seed.user ?? no) === input.userId &&
-            (input.scopeId === undefined || input.scopeId === streamId),
-        )
-        .reduce((sum, { seed }) => sum + (seed.reviews ?? 0), 0);
-      return ok({
-        reviews: Array.from({ length: count }, (_, n) => reviewOf(n)),
-      });
-    });
     kit.ucs.answer(ListStreamsUcDef, (call) => {
       const input = call.input as { mentorId?: string; status?: string };
       if (input.mentorId === undefined) {

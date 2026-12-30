@@ -1,4 +1,3 @@
-import { GetMyCampaignsUcDef } from '@o-scl/domain/peer-review/contract';
 import {
   GetStudentProgressUcDef,
   ListOwnStudentsUcDef,
@@ -8,6 +7,7 @@ import {
 } from '@o-scl/domain/stream/contract';
 import {
   CardGuard,
+  ReviewCardRounds,
   StudyLeave,
   StudyRecordStates,
   Visible,
@@ -64,9 +64,9 @@ type OwnLine = {
  * ответом `listOwnStudents` как есть: экран берёт одну строку на поток
  * (первую — самую новую) и не сортирует. Прогресс читается один раз — у
  * выбранной записи; состояние считает домен, экран только сводит его к шести
- * состояниям хаба. Дверь «✍️ Написать отзывы» — по живой кампании с ролью
- * `subject` и адресатами; кампании читаются после записей во всех режимах,
- * отказ чтения скрывает только дверь.
+ * состояниям хаба. Дверь «✍️ Написать отзывы» — по открытому кругу отзывов о его
+ * учёбе; круги читаются после записей во всех режимах, polis не ответил — двери
+ * нет, а в данных признак `reviewsSilent`.
  *
  * @see ./study-hub.scode.test.ts
  */
@@ -154,19 +154,24 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
   override async load({
     params,
     read,
+    context,
   }: LoadContext<Hub, LearningSubject>): Promise<Result<HubData, DomainError>> {
+    if (context.subject === undefined) throw new Error('studyHub без субъекта');
     const own = await read(ListOwnStudentsUcDef, {});
     if (!own.ok) return own;
 
-    const hasReviews = await StudyHubScreenCode.hasReviews(read);
+    const reviews = await new ReviewCardRounds(read).openFor(
+      context.subject.uuid,
+      'student',
+    );
     const lines = StudyHubScreenCode.lines(own.value);
     const hasMany = lines.length > 1;
     const chosen = StudyHubScreenCode.choose(lines, params);
     if (chosen === undefined) {
       return ok(
         lines.length === 0
-          ? { hasMany: false, hasReviews }
-          : { records: StudyHubScreenCode.rows(lines), hasMany, hasReviews },
+          ? { hasMany: false, ...reviews }
+          : { records: StudyHubScreenCode.rows(lines), hasMany, ...reviews },
       );
     }
 
@@ -177,24 +182,8 @@ export class StudyHubScreenCode extends ScreenCode<Hub, LearningSubject> {
     return ok({
       record: StudyHubScreenCode.record(chosen, progress.value.progress),
       hasMany,
-      hasReviews,
+      ...reviews,
     });
-  }
-
-  /**
-   * Дверь отзывов: есть живое окно о самом человеке (он — субъект окна)
-   * и в нём есть адресаты. Отказ чтения скрывает только дверь.
-   */
-  private static async hasReviews(
-    read: LoadContext<Hub, LearningSubject>['read'],
-  ): Promise<boolean> {
-    const campaigns = await read(GetMyCampaignsUcDef, {});
-    return (
-      campaigns.ok &&
-      campaigns.value.some(
-        (card) => card.myRole === 'subject' && card.progress.total > 0,
-      )
-    );
   }
 
   /** Запись режима записи: состояние, как ушёл, итог потока, прогресс модуля и текущий шаг. */

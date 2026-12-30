@@ -1,5 +1,5 @@
 import { StreamStatusMarks } from '@o-scl/fe-app';
-import { MentorStreamsScreenDef } from '@o-scl/ui';
+import { MentorStreamsScreenDef, NOT_RECEIVED } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import { ScreenPresenter, TextBuilder, ViewRows } from 'dmg-ui/chat-ui';
 
@@ -49,6 +49,9 @@ export const MentorStreamsView = ScreenPresenter.of(MentorStreamsScreenDef, {
           ? EMPTY_WORDS[data.filter]
           : StreamStatusMarks.legend(),
       );
+    if (data.reviewsSilent) {
+      text.paragraph().bold('✍️ Отзывы:').text(` ${NOT_RECEIVED}`);
+    }
     return kit.message(
       text.build(),
       ViewRows.of(kit.options)

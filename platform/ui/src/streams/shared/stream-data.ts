@@ -1,6 +1,7 @@
 import { GetCompletionHoldsUcDef } from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import * as v from 'valibot';
+import { silentFlag } from '../../not-received';
 import { PersonVo } from '../../profile/shared/person-data';
 import { GroupInviteUrlField } from './group-invite-data';
 import { ReturnLeftHow, ReturnProgressVo } from './return-request-data';
@@ -67,6 +68,7 @@ export const StreamCardFields = {
     v.boolean(),
     v.description('У потока есть отзывы — доступно «💬 Отзывы»'),
   ),
+  reviewsSilent: silentFlag('есть ли отзывы'),
   isEnrolling: v.pipe(
     v.boolean(),
     v.description('Поток в наборе: записаться можно сразу'),

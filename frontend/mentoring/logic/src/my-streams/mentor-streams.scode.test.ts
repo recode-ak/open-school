@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { GetMyCampaignsUcDef } from '@o-scl/domain/peer-review/contract';
-import { campaignOf, movedTo } from '@o-scl/fe-app/testing';
+import { SCHOOL_APP } from '@o-scl/domain/projects/contract';
+import { ListRoundsUcDef } from '@o-scl/domain/questionnaires/contract';
+import { movedTo, ReviewWorldPolis } from '@o-scl/fe-app/testing';
 import { MentorStreamsScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
@@ -26,8 +27,8 @@ import {
 // потому что чтение отбирает по человеку, а не по роли. «➕ Создать поток» —
 // показ по праву `StreamPolicy.rules.canCreate` (ментор школы; модератор без роли
 // ментора не создаёт; защита — в `createStream`, D-UI-29). «✍️ Написать отзывы» —
-// по живой кампании с ролью `mentor` и адресатами; отказ чтения кампаний
-// скрывает только эту дверь (`data.hasReviews`).
+// по открытому кругу отзывов, где человек ментор (`data.hasReviews`); polis не
+// ответил — двери нет, а в данных признак `reviewsSilent`.
 
 const trace = requestTrace('r-act');
 const PAGE_SIZE = 8;
@@ -296,62 +297,72 @@ describe('мои потоки — «➕ Создать поток» по пра�
 });
 
 describe('мои потоки — «✍️ Написать отзывы»', () => {
-  test('кампания с ролью mentor и адресатами: дверь видна, данные hasReviews: true; читается getMyCampaigns без входа', async () => {
-    const kit = mixed().withCampaigns(campaignOf('mentor', 3)).kit();
+  /** Открытый круг: учёба студента у ментора мира. */
+  const ROUND = {
+    streamId: streamId(1),
+    subjectId: MODERATOR,
+    mentorId: MENTOR,
+    classmateIds: [OTHER_MENTOR],
+  };
+
+  const worldWith = (...rounds: Parameters<ReviewWorldPolis['with']>[0][]) =>
+    mixed().withPolis(
+      rounds.reduce(
+        (polis, round) => polis.with(round),
+        new ReviewWorldPolis(),
+      ),
+    );
+
+  test('открыт круг, где он ментор: дверь видна; круги школы читаются один раз — свои и открытые', async () => {
+    const kit = worldWith(ROUND).kit();
 
     const screen = await open(kit);
 
     expect(dataOf(screen).hasReviews).toBe(true);
     expect(actionNames(screen)).toContain('writeReviews');
-    expect(callsOf(kit, 'getMyCampaigns')).toHaveLength(1);
-    expect(callsOf(kit, 'getMyCampaigns')[0]?.input).toEqual({});
+    expect(callsOf(kit, 'listRounds').map((call) => call.input)).toEqual([
+      {
+        app: SCHOOL_APP,
+        askedPersonId: MENTOR,
+        open: true,
+        offset: 0,
+        limit: 50,
+      },
+    ]);
   });
 
   test.each([
-    ['кампания только с ролью subject', [campaignOf('subject', 3)]],
-    ['кампания ментора без адресатов (total 0)', [campaignOf('mentor', 0)]],
-  ])('%s: двери нет, hasReviews: false', async (_case, cards) => {
-    const screen = await open(
-      mixed()
-        .withCampaigns(...cards)
-        .kit(),
-    );
+    ['кругов нет', []],
+    [
+      'круг о его собственной учёбе: он студент, а не ментор',
+      [{ ...ROUND, subjectId: MENTOR, mentorId: OTHER_MENTOR }],
+    ],
+    ['круг уже закрыт', [{ ...ROUND, closedAt: Date.UTC(2026, 10, 27) }]],
+    ['круг чужого приложения', [{ ...ROUND, app: 'other-app' }]],
+  ])('%s: двери нет, и это не молчание', async (_case, rounds) => {
+    const screen = await open(worldWith(...rounds).kit());
 
     expect(dataOf(screen).hasReviews).toBe(false);
+    expect(dataOf(screen)).not.toHaveProperty('reviewsSilent');
     expect(actionNames(screen)).not.toContain('writeReviews');
   });
 
-  test('среди кампаний есть подходящая (чужая роль первой): дверь видна', async () => {
-    const screen = await open(
-      mixed()
-        .withCampaigns(campaignOf('subject', 2, 1), campaignOf('mentor', 1, 2))
-        .kit(),
-    );
-
-    expect(dataOf(screen).hasReviews).toBe(true);
-  });
-
-  test('отказ чтения кампаний скрывает только дверь: экран открыт, список потоков на месте', async () => {
-    const kit = mixed().kit();
-    kit.ucs.answer(
-      GetMyCampaignsUcDef,
-      refuse(
-        CoreErrors.ACCESS_DENIED.make({ rule: 'allowAll', denyMessage: 'Нет' }),
-      ),
-    );
+  test('polis не ответил: двери нет, в данных признак; список потоков на месте', async () => {
+    const kit = worldWith(ROUND).kit();
+    kit.ucs.answer(ListRoundsUcDef, refuse(CoreErrors.SERVER_INTERNAL.make()));
 
     const screen = await open(kit);
 
-    expect(screen.view().status).not.toBe('refused');
-    expect(dataOf(screen).hasReviews).toBe(false);
+    expect(screen.view()).toMatchObject({
+      status: 'ready',
+      data: { hasReviews: false, reviewsSilent: true },
+    });
     expect(shownIds(screen)).toEqual([streamId(4), streamId(2)]);
     expect(actionNames(screen)).not.toContain('writeReviews');
   });
 
   test('«✍️ Написать отзывы» — хаб отзывов, первая страница', async () => {
-    const screen = await open(
-      mixed().withCampaigns(campaignOf('mentor', 2)).kit(),
-    );
+    const screen = await open(worldWith(ROUND).kit());
 
     expect(await act(screen, 'writeReviews')).toEqual(
       movedTo('reviewHub', { page: 0 }),

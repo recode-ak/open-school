@@ -1,32 +1,36 @@
 import { describe, expect, test } from 'bun:test';
-import { ListReviewsAboutUcDef } from '@o-scl/domain/peer-review/contract';
+import { ListPersonAnswersUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   GetStreamUcDef,
   GetUserMentoringUcDef,
   GetUserStudyUcDef,
   type UserMentoringRow,
 } from '@o-scl/domain/stream/contract';
+import { streamPolisOf } from '@o-scl/domain/stream/testing';
+import { ReviewWorldPolis } from '@o-scl/fe-app/testing';
 import { ProfileMentoringScreenDef } from '@o-scl/ui';
 import { CoreErrors } from 'dmg-core';
 import type { ScreenInstance } from 'dmg-ui';
 import { RuntimeKit, requestTrace } from 'dmg-ui/testing/fixtures';
 import {
+  AUTHOR,
   breakdownOf,
+  MENTOR,
   mentoringRow,
   movedTo,
   OWNER,
   ProfileWorld,
   refuse,
-  reviewOf,
   STREAM_START,
   streamIdOf,
+  VIEWER,
 } from '../profile-world.test-kit';
 
 // Код окна «Менторство»: обязательное чтение `getUserMentoring` — ровно один
-// раз. Декоративно (отказ не ломает экран): `listReviewsAbout{userId,
-// role:'mentor'}` — одно чтение, из него число отзывов о менторе и отзывы
-// по потоку (отбор по `scopeId` в коде, число = `reviews.length`, роль уже
-// отобрал домен); `getStream` показанного потока — признак `canManage`.
+// раз. Экран не ломают: два числа отзывов о менторе из polis
+// (`listPersonAnswers`, нужен только `total`) — по всем потокам и по показанному;
+// polis не ответил — признак `reviewsSilent` вместо нуля; `getStream` показанного
+// потока — признак `canManage`.
 // Карточка — поток номер `page` в порядке домена (за концом — последний);
 // сводка (`summary`: «Идёт сейчас», разбивка домена, отзывы о менторе) — на
 // каждой карточке. «Вёл потоков» — `total`. Данные карточки: `row`
@@ -63,18 +67,43 @@ const callsOf = (kit: RuntimeKit, uc: string) =>
 const rowsOf = (count: number): UserMentoringRow[] =>
   Array.from({ length: count }, (_, n) => mentoringRow(n + 1));
 
-/** Два отзыва потока 1 и один — потока 2; потоку 3 отзывов нет. */
-const REVIEWS = [
-  reviewOf(1),
-  reviewOf(5, { scopeId: streamIdOf(1) }),
-  reviewOf(2),
-];
+/** Закрытый круг потока `n`: студент сказал о менторе — человеке окна. */
+const toldIn = (n: number, author = AUTHOR) => ({
+  ...{ streamId: streamIdOf(n), subjectId: author, mentorId: OWNER },
+  closedAt: FINISHED + n,
+  said: { [author]: { [OWNER]: `Отзыв за поток ${n}` } },
+});
+
+/**
+ * Два отзыва потока 1 и один — потока 2; потоку 3 отзывов нет. Ещё о нём сказал
+ * его ментор — когда он сам учился в потоке 1: к менторству это не относится.
+ */
+const REVIEWS = () =>
+  [
+    toldIn(1),
+    toldIn(1, VIEWER),
+    toldIn(2),
+    {
+      ...{ streamId: streamIdOf(1), subjectId: OWNER, mentorId: MENTOR },
+      closedAt: FINISHED,
+      said: { [MENTOR]: { [OWNER]: 'Хороший студент' } },
+    },
+  ].reduce((polis, round) => polis.with(round), new ReviewWorldPolis());
+
+/** Чтение числа отзывов о менторе в полисах этих потоков. */
+const countIn = (...streams: number[]) => ({
+  personIds: [OWNER],
+  polisIds: streams.map((n) => streamPolisOf(streamIdOf(n))),
+  asCodes: ['mentor'],
+  offset: 0,
+  limit: 1,
+});
 
 describe('окно «Менторство» — чтения', () => {
-  test('getUserMentoring, listReviewsAbout (роль ментора) и getStream показанного потока — по одному разу', async () => {
+  test('getUserMentoring и getStream показанного потока — по одному разу, отзывы — два числа: по всем потокам и по показанному', async () => {
     const kit = new ProfileWorld()
       .withMentoring(rowsOf(3))
-      .withReviewsAbout(REVIEWS)
+      .withPolis(REVIEWS())
       .kit();
 
     await open(kit, 1);
@@ -83,19 +112,20 @@ describe('окно «Менторство» — чтения', () => {
       callsOf(kit, GetUserMentoringUcDef.name).map((call) => call.input),
     ).toStrictEqual([{ userId: OWNER }]);
     expect(
-      callsOf(kit, ListReviewsAboutUcDef.name).map((call) => call.input),
-    ).toStrictEqual([{ userId: OWNER, role: 'mentor' }]);
+      callsOf(kit, ListPersonAnswersUcDef.name).map((call) => call.input),
+    ).toStrictEqual([countIn(1, 2, 3), countIn(2)]);
     expect(
       callsOf(kit, GetStreamUcDef.name).map((call) => call.input),
     ).toStrictEqual([{ streamId: streamIdOf(2) }]);
   });
 
-  test('потоков нет — getStream не читается', async () => {
+  test('потоков нет — ни getStream, ни отзывы не читаются', async () => {
     const kit = new ProfileWorld().kit();
 
     await open(kit);
 
     expect(callsOf(kit, GetStreamUcDef.name)).toEqual([]);
+    expect(callsOf(kit, ListPersonAnswersUcDef.name)).toEqual([]);
   });
 
   test('отказ getUserMentoring — отказ экрана', async () => {
@@ -113,24 +143,24 @@ describe('окно «Менторство» — чтения', () => {
     });
   });
 
-  test('отказ listReviewsAbout — окно открыто, отзывов о менторе и по потоку нет, дефекта нет', async () => {
+  test('polis не ответил — окно открыто, у обоих чисел признак, а не ноль; кнопки нет, дефекта нет', async () => {
     const kit = new ProfileWorld()
       .withMentoring(rowsOf(1))
-      .withReviewsAbout(REVIEWS)
+      .withPolis(REVIEWS())
       .kit();
     kit.ucs.answer(
-      ListReviewsAboutUcDef,
+      ListPersonAnswersUcDef,
       refuse(CoreErrors.SERVER_INTERNAL.make()),
     );
 
     const screen = await open(kit);
-    const data = screen.view().data as {
-      row: { reviews: number };
-      summary: object;
-    };
+    const data = screen.view().data as { summary: object };
 
     expect(screen.view().status).toBe('ready');
-    expect(data.row.reviews).toBe(0);
+    expect(data).toMatchObject({
+      row: { reviews: 0, reviewsSilent: true },
+      summary: { reviewsSilent: true },
+    });
     expect(Object.keys(data.summary)).not.toContain('reviewsAsMentor');
     expect(available(screen)).not.toContain('reviews');
     expect(kit.faults).toEqual([]);
@@ -185,7 +215,7 @@ describe('окно «Менторство» — сводка на каждой �
         ],
         summary,
       )
-      .withReviewsAbout(REVIEWS);
+      .withPolis(REVIEWS());
 
   test.each([0, 1, 3, 9])(
     'карточка %p: потоков, «Идёт сейчас» (только active), разбивка домена как есть, отзывы о менторе',
@@ -211,17 +241,25 @@ describe('окно «Менторство» — сводка на каждой �
     expect(data.summary.breakdown.total).toBe(31);
   });
 
-  test('число отзывов о менторе — все, что вернул домен для роли (направление в коде не пересчитывается)', async () => {
-    const data = await dataOf(
-      new ProfileWorld()
-        .withMentoring(rowsOf(1))
-        .withReviewsAbout([
-          reviewOf(1),
-          reviewOf(2, { direction: 'student_student' }),
-        ]),
-    );
+  test('потоков больше ста — отзывы сосчитаны по ста последним по старту, и это в данных', async () => {
+    const rows = rowsOf(103).map((row, i) => ({
+      ...row,
+      startDate: STREAM_START + (103 - i),
+    }));
+    const kit = new ProfileWorld()
+      .withMentoring(rows)
+      .withPolis(REVIEWS().with(toldIn(103)))
+      .kit();
 
-    expect(data).toMatchObject({ summary: { reviewsAsMentor: 2 } });
+    const screen = await open(kit);
+
+    expect(screen.view().data).toMatchObject({
+      total: 103,
+      summary: { reviewsAsMentor: 3, onlyLatest: 100 },
+    });
+    expect(callsOf(kit, ListPersonAnswersUcDef.name)[0]?.input).toEqual(
+      countIn(...Array.from({ length: 100 }, (_, i) => i + 1)),
+    );
   });
 
   test('отзывов о менторе нет — поля нет', async () => {
@@ -252,7 +290,7 @@ describe('окно «Менторство» — карточка потока', 
           breakdown,
         }),
       ])
-      .withReviewsAbout(REVIEWS);
+      .withPolis(REVIEWS());
 
     const data = await dataOf(world);
 
@@ -280,10 +318,10 @@ describe('окно «Менторство» — карточка потока', 
     [1, 1],
     [2, 0],
   ])(
-    'отзывы по потоку: карточка %p — %p (отбор по scopeId из одного чтения)',
+    'отзывы по потоку: карточка %p — %p (число по полису потока)',
     async (page, reviews) => {
       const data = await dataOf(
-        new ProfileWorld().withMentoring(rowsOf(3)).withReviewsAbout(REVIEWS),
+        new ProfileWorld().withMentoring(rowsOf(3)).withPolis(REVIEWS()),
         page,
       );
 
@@ -335,10 +373,10 @@ describe('окно «Менторство» — листание', () => {
 });
 
 describe('окно «Менторство» — действия карточки', () => {
-  const managed = (reviews = REVIEWS) =>
+  const managed = (reviews = REVIEWS()) =>
     new ProfileWorld()
       .withMentoring(rowsOf(3))
-      .withReviewsAbout(reviews)
+      .withPolis(reviews)
       .withStream({ title: 'Поток', startDate: STREAM_START, canManage: true });
 
   test('«Отзывы» — только если по потоку есть отзывы; ведёт на отзывы ментора этого потока с первой карточки', async () => {

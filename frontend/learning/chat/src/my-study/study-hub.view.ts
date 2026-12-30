@@ -1,6 +1,7 @@
 import { ProgressBar, type StudyLeaveKind } from '@o-scl/fe-app';
 import { LocalZone } from '@o-scl/kernel';
 import {
+  NOT_RECEIVED,
   PAUSE_TEXTS,
   StudyHubScreenDef,
   type StudyRecordStateName,
@@ -102,6 +103,13 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
       .join('study', ['toProgram', 'toProgress'])
       .join('exits', ['toAll', 'toStreams', 'mainMenu']).options;
     const text = new TextBuilder().bold(StudyHubScreenDef.label);
+    const reply = () => {
+      // Двери «Написать отзывы» нет: открыт ли круг, узнать не удалось.
+      if (data.reviewsSilent) {
+        text.paragraph().bold('✍️ Отзывы:').text(` ${NOT_RECEIVED}`);
+      }
+      return kit.message(text.build(), options);
+    };
     const record = data.record;
     if (record !== undefined) {
       text
@@ -142,22 +150,17 @@ export const StudyHubView = ScreenPresenter.of(StudyHubScreenDef, {
       if (pause?.usedUp !== undefined) {
         text.paragraph().text(PauseLines.left(0, pause.usedUp));
       }
-      return kit.message(text.build(), options);
+      return reply();
     }
     if (data.records !== undefined) {
-      return kit.message(
-        text.paragraph().text('Выбери поток, чтобы открыть:').build(),
-        options,
-      );
+      text.paragraph().text('Выбери поток, чтобы открыть:');
+      return reply();
     }
-    return kit.message(
-      text
-        .paragraph()
-        .text('📖 Ты пока не учишься ни в одном потоке')
-        .line()
-        .text('Выбери поток в каталоге.')
-        .build(),
-      options,
-    );
+    text
+      .paragraph()
+      .text('📖 Ты пока не учишься ни в одном потоке')
+      .line()
+      .text('Выбери поток в каталоге.');
+    return reply();
   },
 });

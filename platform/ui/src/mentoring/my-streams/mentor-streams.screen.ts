@@ -1,8 +1,9 @@
-import { GetMyCampaignsUcDef } from '@o-scl/domain/peer-review/contract';
+import { ListRoundsUcDef } from '@o-scl/domain/questionnaires/contract';
 import { ListStreamsUcDef } from '@o-scl/domain/stream/contract';
 import { F } from 'dmg-core';
 import { type AnyScreenDef, ScreenDef } from 'dmg-ui';
 import * as v from 'valibot';
+import { silentFlag } from '../../not-received';
 import { ReviewHubScreenDef } from '../../peer-review/write-reviews/review-hub.screen';
 import { StreamModulePickScreenDef } from '../../streams/new-stream/stream-module-pick.screen';
 import { StreamCardScreenDef } from '../../streams/view-stream/stream-card.screen';
@@ -28,7 +29,7 @@ export const MentorStreamsScreenDef = ScreenDef.define({
   name: 'mentorStreams',
   label: '📋 Мои потоки',
   description:
-    'Потоки, которые человек ведёт как ментор: значок статуса и название в строке, фильтр одним выбором («набор и идёт» по умолчанию, завершённые, архив, все) и листание по 8. Строка открывает карточку потока, «➕ Создать поток» — мастер нового потока, виден ментору школы. «✍️ Написать отзывы» — когда открыто окно отзывов с ролью ментора и есть кому писать; отказ чтения окон скрывает только её. Чужих потоков в списке нет.',
+    'Потоки, которые человек ведёт как ментор: значок статуса и название в строке, фильтр одним выбором («набор и идёт» по умолчанию, завершённые, архив, все) и листание по 8. Строка открывает карточку потока, «➕ Создать поток» — мастер нового потока, виден ментору школы. «✍️ Написать отзывы» — когда открыт круг отзывов, где человек ментор; сервис отзывов не ответил — двери нет, а под списком строка об этом. Чужих потоков в списке нет.',
   hint: 'Потоки, которые ты ведёшь',
   params: v.strictObject({
     filter: v.optional(
@@ -48,14 +49,15 @@ export const MentorStreamsScreenDef = ScreenDef.define({
       ),
     ),
   }),
-  reads: [ListStreamsUcDef, GetMyCampaignsUcDef],
+  reads: [ListStreamsUcDef, ListRoundsUcDef],
   data: v.object({
     hasReviews: v.pipe(
       v.boolean(),
       v.description(
-        'Открыто окно отзывов, где человек ментор и есть адресаты — доступна «✍️ Написать отзывы»',
+        'Открыт круг отзывов, где человек ментор, — доступна «✍️ Написать отзывы»',
       ),
     ),
+    reviewsSilent: silentFlag('открыты ли отзывы'),
     filter: v.pipe(
       v.picklist(FILTERS),
       v.description('Применённый фильтр: из адреса или live'),
@@ -203,6 +205,22 @@ export const MentorStreamsScreenDef = ScreenDef.define({
         hasReviews: false,
         filter: 'live',
         streams: [],
+        page: 0,
+        pages: 1,
+      },
+    },
+    reviewsSilent: {
+      label: 'Отзывы не получены',
+      description:
+        'Сервис отзывов не ответил: список потоков на месте, двери «Написать отзывы» нет, под списком — «Отзывы: [данные не получены]».',
+      params: {},
+      data: {
+        hasReviews: false,
+        reviewsSilent: true,
+        filter: 'live',
+        streams: [
+          { streamId: stream(1), label: '🟡 Fullstack JavaScript — осень' },
+        ],
         page: 0,
         pages: 1,
       },
