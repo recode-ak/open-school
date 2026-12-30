@@ -4,13 +4,13 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/mentoring/mentorStreams`
 
-Потоки, которые человек ведёт как ментор: значок статуса и название в строке, фильтр одним выбором («набор и идёт» по умолчанию, завершённые, архив, все) и листание по 8. Строка открывает карточку потока, «➕ Создать поток» — мастер нового потока, виден ментору школы. «✍️ Написать отзывы» — когда открыто окно отзывов с ролью ментора и есть кому писать; отказ чтения окон скрывает только её. Чужих потоков в списке нет.
+Потоки, которые человек ведёт как ментор: значок статуса и название в строке, фильтр одним выбором («набор и идёт» по умолчанию, завершённые, архив, все) и листание по 8. Строка открывает карточку потока, «➕ Создать поток» — мастер нового потока, виден ментору школы. «✍️ Написать отзывы» — когда открыт круг отзывов, где человек ментор; сервис отзывов не ответил — двери нет, а под списком строка об этом. Чужих потоков в списке нет.
 
 Код: `platform/ui/src/mentoring/my-streams/mentor-streams.screen.ts`, `frontend/mentoring/logic/src/my-streams/mentor-streams.scode.ts`, `frontend/mentoring/chat/src/my-streams/mentor-streams.view.ts`
 
 ## Связи
 
-- → Читает UC: [Мои кампании отзывов](../../open-school/peer-review/getMyCampaigns.md), [Потоки](../../open-school/stream/listStreams.md)
+- → Читает UC: [Круги](../../open-school/questionnaires/listRounds.md) (внешний модуль), [Потоки](../../open-school/stream/listStreams.md)
 - ← Включает: [Мои потоки](myStreams.md)
 - ← Ведёт на экран: [Мои потоки](../agent/agent.md#toStreams), [🛠️ Менторинг](../home/homeMenu.md#mentoring), [📋 Мои потоки](../streams/streamCard.md#myStreams), [📋 Мои потоки](../streams/streamCreate.md#myStreams), [📋 Мои потоки](../streams/streamModulePick.md#myStreams)
 
@@ -38,7 +38,7 @@
 ## Свойства
 
 - `hint`: Потоки, которые ты ведёшь
-- `examples`: live, completed, all, empty, withReviews
+- `examples`: live, completed, all, empty, reviewsSilent, withReviews
 
 ### `params`
 
@@ -53,7 +53,8 @@
 
 | Поле | Тип | Обязательное | Описание |
 |---|---|---|---|
-| `hasReviews` | boolean | да | Открыто окно отзывов, где человек ментор и есть адресаты — доступна «✍️ Написать отзывы» |
+| `hasReviews` | boolean | да | Открыт круг отзывов, где человек ментор, — доступна «✍️ Написать отзывы» |
+| `reviewsSilent` | true | нет | Сервис не ответил, открыты ли отзывы — неизвестно; ответил — нет |
 | `filter` | "live" \| "completed" \| "archived" \| "all" | да | Применённый фильтр: из адреса или live |
 | `streams` | object[] (поля — в Def, отпечаток a1f6) | да | Строки показанной страницы в порядке домена; нет потоков — пусто |
 | `page` | integer | да | Фактический номер страницы, с нуля |

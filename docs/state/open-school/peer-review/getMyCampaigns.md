@@ -12,7 +12,7 @@
 
 - → Работает с агрегатом: [Кампания отзывов](review-campaign.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [🎓 Моя учёба](../../openSchoolUi/learning/studyHub.md), [📋 Мои потоки](../../openSchoolUi/mentoring/mentorStreams.md), [Отзыв о подопечном](../../openSchoolUi/peer-review/index.md#mentorReviewTask), [Окно отзывов](../../openSchoolUi/peer-review/reviewCampaign.md), [💬 Мои отзывы](../../openSchoolUi/peer-review/reviewHub.md), [Отзыв](../../openSchoolUi/peer-review/reviewInput.md), [Отзывы после потока](../../openSchoolUi/peer-review/index.md#subjectReviewsTask)
+- ← Читает UC: [Отзыв о подопечном](../../openSchoolUi/peer-review/index.md#mentorReviewTask), [Окно отзывов](../../openSchoolUi/peer-review/reviewCampaign.md), [💬 Мои отзывы](../../openSchoolUi/peer-review/reviewHub.md), [Отзыв](../../openSchoolUi/peer-review/reviewInput.md), [Отзывы после потока](../../openSchoolUi/peer-review/index.md#subjectReviewsTask)
 
 ## Свойства
 

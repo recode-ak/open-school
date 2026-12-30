@@ -4,14 +4,14 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/streamCard`
 
-Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать; «Завершить» у вправе завершить видна и тогда, когда завершать рано, — отключена с причиной. Отказ чтения ментора — карточка без него.
+Поток: описание, ментор с ником-ссылкой (без ника — только имя), старт, студенты, отзывы и действия по правам — «Ментор» (профиль), запись, уход из потока, программа, детали, запуск, завершение, архив и правка (отдельный экран). Недоступное человеку — скрыто: «Записаться» и «Что дальше?» видны, только когда их можно нажать; «Завершить» у вправе завершить видна и тогда, когда завершать рано, — отключена с причиной. Отказ чтения ментора — карточка без него; отзывы не получены — строка об этом вместо кнопки.
 
 Код: `platform/ui/src/streams/view-stream/stream-card.screen.ts`, `frontend/streams/logic/src/view-stream/stream-card.scode.ts`, `frontend/streams/chat/src/view-stream/stream-card.view.ts`
 
 ## Связи
 
 - → Перехватывает ошибку: [Внутри дела ещё открыто](../../open-school/projects/errors.md#project/PROJECT_INSIDE_OPEN) (внешний модуль), [Поток пока не завершить: ещё открыты отзывы. Завершить можно, когда их напишут или окна закроются.](../../open-school/stream/errors.md#stream/STREAM_REVIEWS_OPEN), [Нельзя завершить поток: есть студенты без итога или заявки без решения. Сначала поставь итог каждому и реши по заявкам.](../../open-school/stream/errors.md#stream/STREAM_STUDENTS_IN_PROGRESS), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND), [Студент уже не учится в потоке.](../../open-school/stream/errors.md#student/STUDENT_NOT_STUDYING)
-- → Читает UC: [Модуль](../../open-school/course/getModule.md), [Факты отзывов скоупа](../../open-school/peer-review/listScopeFacts.md), [Что держит завершение потока](../../open-school/stream/getCompletionHolds.md), [Ссылка в группу студентов](../../open-school/stream/getGroupInvite.md), [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
+- → Читает UC: [Модуль](../../open-school/course/getModule.md), [Круги](../../open-school/questionnaires/listRounds.md) (внешний модуль), [Что держит завершение потока](../../open-school/stream/getCompletionHolds.md), [Ссылка в группу студентов](../../open-school/stream/getGroupInvite.md), [Поток](../../open-school/stream/getStream.md), [Кодовое слово потока](../../open-school/stream/getStreamEnrollmentKey.md), [Состав потока](../../open-school/stream/getStreamMembers.md), [Запись студента в потоке](../../open-school/stream/getStudentInStream.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Заявки в поток](../../open-school/stream/listEnrollmentRequests.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Поток](viewStream.md)
 - ← Ведёт на экран: [⬅️ К потоку](../learning/streamProgram.md#toStream), [📋 Поток](../learning/studyHub.md#toStream), [📋 Поток](../learning/studyProgress.md#toStream), [Открыть поток](../mentoring/mentorStreams.md#open), [⬅️ К потоку](../peer-review/scopeReviews.md#toStream), [🔎 Поток](../profile/profileMentoring.md#stream), [📋 К потоку](index.md#completableTask/toStream), [⬅️ К потоку](enrollmentRequests.md#toStream), [📋 К потоку](returnRequestConfirm.md#toStream), [📋 К потоку](returnRequestSent.md#toStream), [📋 К потоку](index.md#startDueTask/toStream), [Открыть поток](streamCatalog.md#open), [📝 Создать поток](streamCreate.md#create), [🗑️ Убрать слово](streamEdit.md#clearKey), [✏️ Описание](streamEdit.md#editDescription), [✏️ Кодовое слово](streamEdit.md#editKey), [✏️ Дата старта](streamEdit.md#editStart), [⬅️ К потоку](streamEdit.md#toCard), [📋 К потоку](streamEnroll.md#toStream), [К потоку](streamEnrolled.md#toStream), [📋 К потоку](streamLeft.md#toStream), [К потоку](streamNext.md#toStream), [📋 К потоку](streamNextChosen.md#toStream), [🔎 Поток](studentCard.md#stream), [⬅️ К потоку](studentCard.md#toStream)
 - ← Ведёт на экран: [Скоро запишем «перестал учиться»](lapseWarning.md), [Просьба вернуться не принята](returnDeclined.md), [Студент покинул группу](studentGroupLeft.md), [Ты перестал учиться](studentLapsed.md), [Студент покинул учёбу](studentLeft.md)
@@ -47,7 +47,7 @@
 ## Свойства
 
 - `hint`: Что за поток, кто ведёт и как записаться
-- `examples`: viewer, enrolled, graduate, otherStream, mentor, mentorRequests, organizer, completeBlocked, reviewsAwaited, started, left, lapsed, leftNoProgress, returnPending, returnDeclined, leftClosed, leftEnrolling, noNick, temporary, longDescription
+- `examples`: viewer, reviewsSilent, enrolled, graduate, otherStream, mentor, mentorRequests, organizer, completeBlocked, reviewsAwaited, started, left, lapsed, leftNoProgress, returnPending, returnDeclined, leftClosed, leftEnrolling, noNick, temporary, longDescription
 
 ### `params`
 
@@ -70,6 +70,7 @@
 | `statusLabel` | string | да | Готовая подпись статуса: значок и словами |  |
 | `moduleTitle` | string | нет | Название модуля потока; модуль не читается — строки нет |  |
 | `hasReviews` | boolean | да | У потока есть отзывы — доступно «💬 Отзывы» |  |
+| `reviewsSilent` | true | нет | Сервис не ответил, есть ли отзывы — неизвестно; ответил — нет |  |
 | `isEnrolling` | boolean | да | Поток в наборе: записаться можно сразу |  |
 | `acceptsEntry` | boolean | да | Поток в наборе или идёт: записаться можно, в идущем — заявкой |  |
 | `requiresEnrollmentKey` | boolean | да | Запись по кодовому слову: слово у потока задано |  |

@@ -12,7 +12,7 @@
 
 - → Работает с агрегатом: [Отзыв](review.md)
 - ← Читает для агента: [Спросить агента](../agent/ask.md)
-- ← Читает UC: [🧭 Менторство](../../openSchoolUi/profile/profileMentoring.md), [📥 Отзывы](../../openSchoolUi/profile/profileReviews.md), [🎓 Карточка студента](../../openSchoolUi/streams/studentCard.md)
+- ← Читает UC: [📥 Отзывы](../../openSchoolUi/profile/profileReviews.md)
 
 ## Свойства
 

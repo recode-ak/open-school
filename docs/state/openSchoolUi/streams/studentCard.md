@@ -11,7 +11,7 @@
 ## Связи
 
 - → Перехватывает ошибку: [Нельзя вернуть студента: вернуть можно только того, кто покинул учёбу или перестал учиться](../../open-school/stream/errors.md#student/STUDENT_NOT_ABANDONED), [Студент не найден](../../open-school/stream/errors.md#student/STUDENT_NOT_FOUND)
-- → Читает UC: [Курсы](../../open-school/course/listCourses.md), [Отзывы о человеке](../../open-school/peer-review/listReviewsAbout.md), [Поток](../../open-school/stream/getStream.md), [Прогресс студентов потока](../../open-school/stream/getStreamProgress.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Учёба человека](../../open-school/stream/getUserStudy.md), [Потоки](../../open-school/stream/listStreams.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
+- → Читает UC: [Курсы](../../open-school/course/listCourses.md), [Сказанное о людях](../../open-school/questionnaires/listPersonAnswers.md) (внешний модуль), [Поток](../../open-school/stream/getStream.md), [Прогресс студентов потока](../../open-school/stream/getStreamProgress.md), [Прогресс студента](../../open-school/stream/getStudentProgress.md), [Учёба человека](../../open-school/stream/getUserStudy.md), [Потоки](../../open-school/stream/listStreams.md), [Люди по списку uuid](../../open-school/user/getUsersByIds.md) (внешний модуль)
 - ← Включает: [Студенты потока](viewStreamStudents.md)
 - ← Ведёт на экран: [✅ Пройден](../mentoring/studentOutcome.md#advanced), [🟡 Пройден, но не освоен](../mentoring/studentOutcome.md#notAdvanced), [⬅️ К студенту](../mentoring/studentOutcome.md#toStudent), [❌ Не пройден](../mentoring/studentOutcome.md#unfinished), [🎓 Студенчество](../profile/profile.md#study), [🎓 Студенчество](../profile/profileAuthoring.md#study), [👥 Студенты](../profile/profileMentoring.md#students), [🎓 Студенчество](../profile/profileMentoring.md#study), [👥 Студенты](streamCard.md#students), [⬅️ К студентам](streamCompare.md#toStudents), [След. ▶️](studentCard.md#next), [◀️ Пред.](studentCard.md#prev), [↩️ Вернуть в поток](studentCard.md#reinstate)
 - ← Ведёт на экран: [Записали «перестал учиться»](lapseRecorded.md), [Новый студент](studentEnrolled.md)
@@ -44,7 +44,7 @@
 ## Свойства
 
 - `hint`: Как учится студент в потоке
-- `examples`: byStreamStudying, byStreamStudyingGuest, byStreamPaused, byStreamIdleSince, byStreamAwaiting, byStreamOutcome, byStreamLeft, byStreamLeftClosed, byStreamSingle, byStreamNoName, byStreamTemporary, byStreamLongest, byStreamWaiting, byStreamAllLeft, byStreamEmpty, withReviews, byPerson, byPersonFinished, byPersonLeft, byPersonLeftPauses
+- `examples`: byStreamStudying, byStreamStudyingGuest, byStreamPaused, byStreamIdleSince, byStreamAwaiting, byStreamOutcome, byStreamLeft, byStreamLeftClosed, byStreamSingle, byStreamNoName, byStreamTemporary, byStreamLongest, byStreamWaiting, byStreamAllLeft, byStreamEmpty, withReviews, reviewsSilent, byPerson, byPersonFinished, byPersonLeft, byPersonLeftPauses
 
 ### `params`
 
@@ -69,5 +69,5 @@
 | `canReinstate` | boolean | да | Человек — ментор потока показанной записи и поток идёт: выбывшего можно вернуть |
 | `frame` | object (поля — в Def, отпечаток 32f9) | нет | Итоги учёбы человека по всем участиям (вход Б); итогов нет — нет |
 | `otherAchievements` | "student" \| "mentor" \| "author"[] | нет | Остальные достижения человека; других нет — нет |
-| `student` | object (поля — в Def, отпечаток 19ef) | нет | Показанный студент; нет — студентов нет или все выбывшие скрыты |
+| `student` | object (поля — в Def, отпечаток 84f5) | нет | Показанный студент; нет — студентов нет или все выбывшие скрыты |
 | `place` | object (поля — в Def, отпечаток 9942) | нет | Место карточки в показанном списке и её соседи для листания |
