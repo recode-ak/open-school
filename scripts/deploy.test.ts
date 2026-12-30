@@ -535,7 +535,10 @@ describe('scripts/deploy.sh', () => {
       for (const args of [[], ['--dry-run']]) {
         const call = ['0.2.1', '--rollback', ...args];
         expectRefusal(call, 'Задачи школы — в polis');
-        expectRefusal(call, 'docs/guides/ops/tasks-move.md, «Назад»');
+        expectRefusal(
+          call,
+          'git show v0.43.1:docs/guides/ops/tasks-move.md, «Назад»',
+        );
       }
     });
 
@@ -555,7 +558,9 @@ describe('scripts/deploy.sh', () => {
       repo.layMoved();
       const { code, out } = repo.deploy('0.4.0');
       expect(code).toBe(0);
-      expect(out).toContain('docs/guides/ops/tasks-move.md, «Назад»');
+      expect(out).toContain(
+        'git show v0.43.1:docs/guides/ops/tasks-move.md, «Назад»',
+      );
     });
   });
 

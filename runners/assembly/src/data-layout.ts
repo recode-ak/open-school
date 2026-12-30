@@ -54,13 +54,14 @@ export const DATA_FILES = {
 
 /**
  * Прежние задачи школы. Приложение файл не пишет, а `DataDirGuard` смотрит, был
- * ли он: нужен откату (`scripts/tasks-move.ts back`). Уборка — D-DEBT-73.
+ * ли он: нужен откату (`tasks-move.ts back` из `v0.43.1`). Уборка — D-DEBT-73.
  */
 export const OLD_TASKS_FILE = 'task/tasks.json';
 
 /**
- * Отметка, что прежние задачи перенесены в polis: её пишет последний шаг
- * `scripts/tasks-move.ts`, снимает откат. Уборка — D-DEBT-73.
+ * Отметка, что прежние задачи перенесены в polis: её поставил `tasks-move.ts`,
+ * снимает откат. Имя ищет в `runners` гейт `scripts/deploy.sh`, и прежний тоже:
+ * убрать его — закрыть себе выкатку. Уборка — D-DEBT-73.
  */
 export const TASKS_MOVED_FILE = 'task/moved-to-polis.json';
 

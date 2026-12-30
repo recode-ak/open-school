@@ -163,7 +163,7 @@ main() {
   # ── Гейт: версия со своим файлом задач — только после tasks-move.ts back ──
   if tasks_moved && ! git grep -q 'moved-to-polis' "refs/tags/${tag}" -- runners; then
     echo "❌ Задачи школы — в polis, а ${tag} ведёт их своим файлом: показал бы решённые и напомнил бы о них снова."
-    echo "   Сначала tasks-move.ts back, затем эта же команда — docs/guides/ops/tasks-move.md, «Назад»."
+    echo "   Сначала tasks-move.ts back из v0.43.1, затем эта же команда — git show v0.43.1:docs/guides/ops/tasks-move.md, «Назад»."
     exit 1
   fi
 
@@ -244,7 +244,7 @@ main() {
       echo "     (на v0.37.0 и старше — нельзя: docs/guides/testing/release-check.md, «Откат прежних выпусков»)"
     fi
     if tasks_moved; then
-      echo "     (на v0.38.0 — только по docs/guides/ops/tasks-move.md, «Назад»)"
+      echo "     (на v0.38.0 — только по git show v0.43.1:docs/guides/ops/tasks-move.md, «Назад»)"
     fi
   else
     echo "   — откатить ещё дальше: bash <(git show ${latest}:scripts/deploy.sh) <версия> --rollback"

@@ -3,5 +3,4 @@
 export { TaskMarkJsonRepo } from './infra/task-mark.json-repo';
 export { createTaskModule, type TaskDeps } from './task.module';
 export type { TaskMarkRepo } from './task-mark/task-mark.repo';
-export { RemindedMarks } from './tasks-move/reminded-marks';
 // gen:exports

@@ -12,11 +12,9 @@ export { ConsoleLogger } from './console-logger';
 export { CourseRoundIds } from './course-round-ids';
 export {
   DATA_FILES,
-  OLD_TASKS_FILE,
   STREAM_RECORDS_FILE,
   STUDENT_GOAL_REPORTS_FILE,
   STUDENT_RECORDS_FILE,
-  TASKS_MOVED_FILE,
   USERS_COPY_FILE,
 } from './data-layout';
 export { ErrorText } from './error-text';
@@ -45,7 +43,6 @@ export type {
   OpenSchoolAppResolver,
 } from './open-school-app.types';
 export { OpenSchoolCallerResolver } from './open-school-caller-resolver';
-export { TASK_SYNCS } from './polis-feed';
 export { polisSource } from './polis-source';
 /** Кто: `scripts/rounds-move.ts`. Зачем: id перенесённых окон — тем же классом, что у новых кругов. */
 export { ReviewRoundIds } from './review-round-ids';

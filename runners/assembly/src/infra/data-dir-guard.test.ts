@@ -81,7 +81,7 @@ describe('DataDirGuard: задачи в polis', () => {
     expect(message).toContain('перенос задач не закончен');
     expect(message).toContain(tmp().file(TASKS_MOVED));
     expect(message).toContain('задач — 1');
-    expect(message).toContain('docs/guides/ops/tasks-move.md');
+    expect(message).toContain('git show v0.43.1:docs/guides/ops/tasks-move.md');
     expect(contents()).toEqual(before);
   });
 
@@ -104,7 +104,7 @@ describe('DataDirGuard: задачи в polis', () => {
     expect(await refusal('production')).toBeUndefined();
   });
 
-  test('не production — стартует: скрипт переноса работает до отметки', async () => {
+  test('не production — стартует: скрипты работают и без отметки', async () => {
     write({ ...READY, [OLD_TASKS]: list(TASK) });
 
     expect(await refusal('development')).toBeUndefined();

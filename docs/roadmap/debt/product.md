@@ -252,14 +252,12 @@
 - **Критерий снятия:** постоянный отказ не пишет в журнал каждые 10 минут, старая отметка исчезает из файла, а неисполненная просьба стереть остаётся — тестами
 
 ### D-DEBT-73: уборка после переноса задач в polis
-- **Суть:** открытые задачи переносят один раз, а скрипт, запрет запуска, гейт отката, порядок выкатки и прежний файл останутся, пока их не уберут.
-- **Причина:** всё это держит откат на `v0.38.0`: та версия ведёт задачи своим файлом.
+- **Суть:** задачи перенесены, скрипт и порядок выкатки убраны (последний выпуск с ними — `v0.43.1`), а запрет запуска, гейт отката и прежний файл остались.
+- **Причина:** они держат откат на `v0.38.0`: та версия ведёт задачи своим файлом. Имя `moved-to-polis` в `runners` ищет и гейт прежнего `deploy.sh`: без него он отказал бы обычной выкатке.
 - **Код:**
-  - `scripts/tasks-move.ts`, `scripts/tasks-move.test.ts`, `scripts/tasks-move/`; `scripts/plan-file.ts`, `runJob` в `scripts/_app.ts` и его тест; `scripts/polis-link.ts` остаётся: им смотрит в polis полный мир;
-  - `backend/task/src/tasks-move/` и его экспорт в `backend/task/src/index.ts`;
-  - `tasksProblem` в `runners/assembly/src/infra/data-dir-guard.ts` и его случаи в тестах; `OLD_TASKS_FILE`, `TASKS_MOVED_FILE` в `runners/assembly/src/data-layout.ts` и их экспорт, экспорт `TASK_SYNCS` из сборки;
+  - `tasksProblem` в `runners/assembly/src/infra/data-dir-guard.ts` и его случаи в тестах; `OLD_TASKS_FILE`, `TASKS_MOVED_FILE` в `runners/assembly/src/data-layout.ts`;
   - `tasks_moved`, её гейт и строка о `v0.38.0` в `scripts/deploy.sh`, случаи «задачи перенесены» в `scripts/deploy.test.ts`. До того имя `moved-to-polis` в `runners` не убирать: гейт ищет его там и отказал бы и обычной выкатке.
-- **Документы:** лист `docs/guides/ops/tasks-move.md` и ссылки на него; строка о `tasks.json` в `data.md`; «перенос задач не закончен» в `release.md`; «На `v0.38.0`» в `release-check.md`; место в C-DEBT-59.
+- **Документы:** ссылки на `v0.43.1:docs/guides/ops/tasks-move.md`; строка о `tasks.json` в `data.md`; «перенос задач не закончен» в `release.md`; «На `v0.38.0`» в `release-check.md`.
 - **Файлы** — удаление с отдельным «да» Нурболата: на сервере `data/task/tasks.json`, `data/task/moved-to-polis.json`, `~/tasks-move.json`, копия кода `~/tasks-move`, каталог репетиции, снимки `*-before-tasks*`.
 - **Триггер:** задачи живут в polis на проде, и откат на `v0.38.0` больше не нужен
 - **Критерий снятия:** `git grep -nE "tasks-move|moved-to-polis"` вне архива работ, журнала выпусков и этой записи — пусто

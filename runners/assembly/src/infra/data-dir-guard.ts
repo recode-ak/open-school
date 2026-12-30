@@ -25,8 +25,8 @@ const RESTORE =
 /** Порядок переезда людей в сервис: записи прежнего вида принимает он, а не школа. */
 const USERS_MOVE_GUIDE = 'docs/guides/ops/users-move.md';
 
-/** Порядок переноса задач: прежний файл новая версия не читает. */
-const TASKS_MOVE_GUIDE = 'docs/guides/ops/tasks-move.md';
+/** Порядок переноса задач и сам скрипт — в последнем выпуске, где они были. */
+const TASKS_MOVE_GUIDE = 'git show v0.43.1:docs/guides/ops/tasks-move.md';
 
 /**
  * Готов ли каталог данных `DB_DIR` к работе: вход, который пишет в данные или
@@ -88,7 +88,7 @@ export class DataDirGuard {
   /**
    * Прежние задачи лежат, а отметки о переносе нет: первая же сверка открыла бы
    * их в polis громко, и каждому снова пришла бы «Новая задача». Только в
-   * production: сам перенос работает приложением в режиме разработки.
+   * production: скрипты работают приложением в режиме разработки.
    * Временно, до конца отката — D-DEBT-73.
    */
   private async tasksProblem(): Promise<string | undefined> {

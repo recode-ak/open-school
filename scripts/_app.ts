@@ -25,7 +25,7 @@ import {
   UseCaseDef,
   type UserCaller,
 } from 'dmg-core';
-import { type JobReport, Trace } from 'dmg-core/app';
+import { Trace } from 'dmg-core/app';
 import type { OpenPolisSource } from 'open-polis/connect';
 
 /** UUID автора-ментора (Нур) — субъект запросов скриптов. */
@@ -102,14 +102,6 @@ export class ScriptApp {
       );
     }
     return new ScriptApp(app, caller);
-  }
-
-  /** Один прогон задания приложения, как по расписанию. */
-  async runJob<M extends AnyModuleDef, D extends M['jobs'][number]>(
-    moduleDef: M,
-    jobDef: D,
-  ): Promise<Result<JobReport, DomainError>> {
-    return this.app.apiApp.runJob(moduleDef, jobDef, Trace.forJob(jobDef));
   }
 
   /** Вызов UC модуля через `dispatch`: `Result` с кодом отказа, без исключений. */

@@ -98,8 +98,9 @@ import {
   testUuid,
 } from 'dmg-core/testing';
 import { company, polisEvents } from 'open-polis/connect';
-import { OpenSchoolApp, TASK_SYNCS, TEST_SCHOOL, usersSource } from '../src';
+import { OpenSchoolApp, TEST_SCHOOL, usersSource } from '../src';
 import { JOB_RUNS_FILE, POLIS_FEED_FILE } from '../src/data-layout';
+import { TASK_SYNCS } from '../src/polis-feed';
 import { STREAM_RECORDS_FILE, TestOpenSchoolApp } from '../src/testing';
 import { SilentLogger } from '../src/testing/silent-logger';
 import { HoldingBus } from './holding-bus';
