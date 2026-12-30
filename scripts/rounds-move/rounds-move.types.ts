@@ -64,9 +64,12 @@ export type MovedRound = Omit<OpenInput, 'asked'> & {
 
 export type MovedFile = { readonly rounds: readonly MovedRound[] };
 
+/** Круг и прежняя запись, из которой он собран. */
+export type MovedFrom = { readonly id: string; readonly round: MovedRound };
+
 /** Что вышло из прежних записей одного рода. */
 export type Moved = {
-  readonly rounds: readonly MovedRound[];
+  readonly rounds: readonly MovedFrom[];
   readonly refusals: readonly Refusal[];
 };
 

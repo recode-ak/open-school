@@ -2,6 +2,7 @@ import { OldAnswers } from './old-answers';
 import { QuestionnaireRounds } from './questionnaire-rounds';
 import type {
   MovedFile,
+  MovedFrom,
   OldRecords,
   Refusal,
   RoundPlaces,
@@ -23,17 +24,23 @@ export class RoundsExport {
   ) {
     const { questionnaires } = records;
     const windows = new WindowRounds(records, places, now).moved();
-    const courses = new QuestionnaireRounds(questionnaires, places).moved();
+    const courses = new QuestionnaireRounds(
+      questionnaires,
+      places,
+      now,
+    ).moved();
     const rounds = [...windows.rounds, ...courses.rounds];
     this.file = {
-      rounds: rounds.toSorted(
-        (a, b) => a.openedAt - b.openedAt || (a.roundId < b.roundId ? -1 : 1),
-      ),
+      rounds: rounds
+        .map(({ round }) => round)
+        .toSorted(
+          (a, b) => a.openedAt - b.openedAt || (a.roundId < b.roundId ? -1 : 1),
+        ),
     };
     this.refusals = [
       ...windows.refusals,
       ...courses.refusals,
-      ...RoundsExport.twins(rounds.map(({ roundId }) => roundId)),
+      ...RoundsExport.twins(rounds),
     ];
   }
 
@@ -53,11 +60,16 @@ export class RoundsExport {
     const trimmed = questionnaires.flatMap((it) =>
       new OldAnswers(it).hidden.map((code) => `${it.uuid} ${code}`),
     );
+    const old = questionnaires.flatMap(({ answers }) => answers);
+    const moved = rounds
+      .filter(({ refs }) => !refs?.streamId)
+      .flatMap(({ answers }) => answers.flatMap(({ said }) => said));
     return [
       `Кругов: ${rounds.length}`,
       `Окон: ${windows.length} — написали все: ${ends('all')}, вышел срок: ${ends('expired')}; пустых: ${empty}`,
       `Отзывов: ${reviews.length}`,
       `Анкет: ${questionnaires.length} — законченных: ${status('completed')}, прерванных: ${status('abandoned')}, идущих: ${status('in_progress')}`,
+      `Ответов в анкетах: ${old.length}, в файле — ${moved.length}`,
       `Окон, чей id сменился: ${renamed}`,
       `Снято ответов на скрытые вопросы: ${trimmed.length}`,
       ...trimmed.map((it) => `  ${it}`),
@@ -65,8 +77,11 @@ export class RoundsExport {
   }
 
   /** Два круга с одним id polis принял бы за повтор и потерял бы второй. */
-  private static twins(ids: readonly string[]): Refusal[] {
-    const again = ids.filter((id, at) => ids.indexOf(id) !== at);
-    return again.map((id) => ({ id, why: 'этот id круга у двух записей' }));
+  private static twins(rounds: readonly MovedFrom[]): Refusal[] {
+    const byRound = Map.groupBy(rounds, ({ round }) => round.roundId);
+    return [...byRound.values()]
+      .filter(({ length }) => length > 1)
+      .flat()
+      .map(({ id }) => ({ id, why: 'один круг на две записи' }));
   }
 }

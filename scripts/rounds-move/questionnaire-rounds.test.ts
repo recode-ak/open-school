@@ -5,6 +5,7 @@ import { QuestionnaireRounds } from './questionnaire-rounds';
 import {
   answers,
   day,
+  EXPORTED_AT,
   oldQuestionnaire,
   SCHOOL_POLIS,
   TEST_COURSE,
@@ -16,11 +17,12 @@ const moved = (over: Partial<OldQuestionnaire>) =>
   new QuestionnaireRounds(
     [oldQuestionnaire('анкета', 'желающий', over)],
     RoundsMoveRun.placesOf(SCHOOL_POLIS),
+    EXPORTED_AT,
   ).moved();
 const only = (over: Partial<OldQuestionnaire>) => {
   const { rounds, refusals } = moved(over);
   expect(refusals).toEqual([]);
-  return rounds[0];
+  return rounds[0]?.round;
 };
 const BEGUN = answers(day(3), { experience_level: 'novice' });
 
@@ -78,6 +80,30 @@ describe('QuestionnaireRounds', () => {
         { id: ID, why: 'goal_text: нет ответа; study_format: нет ответа' },
       ],
     });
+  });
+
+  it('ответ, которому записи верить нельзя, — отказ, а не потеря', () => {
+    const told = {
+      goal_text: ['text', 'Цель'],
+      study_format: 'evening',
+    } as const;
+    const guru = answers(day(3), { experience_level: 'guru', ...told });
+
+    expect(moved({ answers: guru })).toEqual({
+      rounds: [],
+      refusals: [{ id: ID, why: 'experience_level: такого варианта нет' }],
+    });
+  });
+
+  it('закончена раньше последнего ответа — отказ', () => {
+    const early = { completedAt: day(3, 1) } as Partial<OldQuestionnaire>;
+
+    expect(moved(early).refusals).toEqual([
+      {
+        id: ID,
+        why: 'polis не примет: «Готово» раньше, чем ответ на goal_text; polis не примет: «Готово» раньше, чем ответ на study_format',
+      },
+    ]);
   });
 
   it('ответ длиннее, чем хранит polis, — отказ: названо поле, а не слова', () => {

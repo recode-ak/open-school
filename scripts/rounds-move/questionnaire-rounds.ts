@@ -28,6 +28,7 @@ export class QuestionnaireRounds {
   constructor(
     private readonly records: readonly OldQuestionnaire[],
     private readonly places: RoundPlaces,
+    private readonly now: number,
   ) {}
 
   moved(): Moved {
@@ -44,7 +45,7 @@ export class QuestionnaireRounds {
     const { said, missing, problems } = new OldAnswers(record);
     const closed = QuestionnaireRounds.closedOf(record);
     const isDone = status === 'completed';
-    const draft = new RoundDraft({
+    const about = {
       input: new CourseRound({
         ...{ roundId, askedId, polisId: this.places.schoolPolisId },
         personId: record.respondentId,
@@ -63,7 +64,8 @@ export class QuestionnaireRounds {
               },
             ]
           : [],
-    });
+    };
+    const draft = new RoundDraft(about, this.now);
     const why = [
       ...problems,
       ...(isDone ? missing.map((code) => `${code}: нет ответа`) : []),
@@ -71,7 +73,7 @@ export class QuestionnaireRounds {
     ];
     return why.length > 0
       ? { rounds: [], refusals: [{ id, why: why.join('; ') }] }
-      : { rounds: [draft.round], refusals: [] };
+      : { rounds: [{ id, round: draft.round }], refusals: [] };
   }
 
   /** Прерванную после конца никто не трогал: её день — последняя правка. */

@@ -43,11 +43,11 @@ export const oldWindow = (
 
 export const oldReview = (
   uuid: string,
-  { uuid: campaignId }: OldWindow,
+  { uuid: campaignId, scopeId }: OldWindow,
   over: Pick<OldReview, 'authorId' | 'recipientId' | 'direction'> &
     Partial<OldReview>,
 ): OldReview => ({
-  ...{ uuid: testUuid(uuid), campaignId },
+  ...{ uuid: testUuid(uuid), campaignId, scopeId },
   ...{ createdAt: day(2), text: `Отзыв: ${uuid}` },
   ...over,
 });
@@ -157,7 +157,8 @@ export const sample = (): OldRecords => {
       }),
       oldReview('о менторе', full, {
         ...{ authorId: me, recipientId: mentor, direction: 'student_mentor' },
-        text: 'Отвечал в тот же день.\nСпасибо за терпение!',
+        // Последним, хотя в листе ментор — первый
+        ...{ text: 'Отвечал в тот же день.\nСпасибо!', createdAt: day(5) },
       }),
       oldReview('о соученице', full, {
         ...{ authorId: me, recipientId: her, direction: 'student_student' },

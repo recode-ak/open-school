@@ -36,7 +36,7 @@ export const OldWindowSchema = v.object({
 
 export const OldReviewSchema = v.object({
   ...Base,
-  campaignId: v.string(),
+  ...{ campaignId: v.string(), scopeId: v.string() },
   authorId: v.string(),
   direction: v.picklist([
     'student_student',
@@ -135,12 +135,22 @@ export class OldRecordFiles {
     };
   }
 
+  /** Текст ошибки разбора не выносится: в нём — куски файла, слова людей. */
+  private static async jsonOf(path: string): Promise<unknown> {
+    try {
+      return await new JsonFile(path).read();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      throw new Error(`файл не разобран: ${path}`);
+    }
+  }
+
   private async rowsOf<S extends v.GenericSchema>(
     file: string,
     schema: S,
   ): Promise<Read<v.InferOutput<S>>> {
     const path = join(this.dbDir, file);
-    const raw = await new JsonFile(path).read();
+    const raw = await OldRecordFiles.jsonOf(path);
     if (raw === undefined) throw new Error(`файла нет: ${path}`);
     if (!Array.isArray(raw)) throw new Error(`не список записей: ${path}`);
     const read: Read<v.InferOutput<S>> = { rows: [], refusals: [] };
