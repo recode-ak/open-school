@@ -217,6 +217,30 @@ const streamViewOf = (n: number, extra: Partial<StreamWithRights> = {}) => {
   };
 };
 
+/** Поток `uuid` в ответе `getStream`: завершён, прав у зрителя нет. */
+export const streamRecordOf = (
+  uuid: string,
+  {
+    title = 'JS Core — Поток 1',
+    startDate = STREAM_START,
+    canManage = false,
+  }: { title?: string; startDate?: number; canManage?: boolean } = {},
+) => ({
+  ...streamViewOf(0, { uuid, status: 'completed', title, startDate }),
+  polisId: streamPolisOf(uuid),
+  topicRemovalDay: undefined,
+  canManage,
+  canActivate: false,
+  canComplete: false,
+  canDecideRequests: false,
+  canReinstate: false,
+  canArchive: false,
+  canEditDescription: false,
+  canEditEnrollment: false,
+  isEnrolling: false,
+  acceptsEntry: false,
+});
+
 const anyOf = (count: number) =>
   Array.from({ length: count }, (_, n) => streamViewOf(n));
 
@@ -391,25 +415,12 @@ export class ProfileWorld {
               streamId: (call.input as { streamId: string }).streamId,
             }),
           )
-        : ok({
-            ...streamViewOf(0, {
-              uuid: (call.input as { streamId: string }).streamId,
-              status: 'completed',
-              title: this.stream.title,
-              startDate: this.stream.startDate,
-            }),
-            topicRemovalDay: undefined,
-            canManage: this.stream.canManage ?? false,
-            canActivate: false,
-            canComplete: false,
-            canDecideRequests: false,
-            canReinstate: false,
-            canArchive: false,
-            canEditDescription: false,
-            canEditEnrollment: false,
-            isEnrolling: false,
-            acceptsEntry: false,
-          }),
+        : ok(
+            streamRecordOf(
+              (call.input as { streamId: string }).streamId,
+              this.stream,
+            ),
+          ),
     );
     kit.ucs.answer(GetUsersByIdsUcDef, (call) =>
       usersFound(
