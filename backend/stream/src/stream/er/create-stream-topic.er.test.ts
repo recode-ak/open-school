@@ -88,6 +88,17 @@ describe('CreateStreamTopicEr', () => {
     expect(env.topics.calls).toHaveLength(1);
   });
 
+  it('тему привязали, позже удалили: повторное stream.created её второй раз не удаляет', async () => {
+    env.streams.seed(state('enrollment'));
+    const reaction = er();
+    expectOk(await reaction.handle(created()));
+    env.streams.seed(state('active', { topicRemovedAt: T0, version: 2 }));
+
+    expectOk(await reaction.handle(created()));
+
+    expect(env.topics.calls).toEqual([{ op: 'create', title: 'Поток JS-1' }]);
+  });
+
   // Тема создаётся секунды, и поток за это время меняют: запись сталкивается, и
   // подписка повторяет реакцию.
   describe('поток изменили, пока порт создаёт тему', () => {

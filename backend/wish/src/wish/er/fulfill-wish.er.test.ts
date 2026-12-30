@@ -190,6 +190,7 @@ describe('FulfillWishEr — нереализуемые желания и иде�
   it('желание выражено после зачисления — событие дошло поздно и его не закрывает', async () => {
     const w = { ...moduleWish('expressed'), createdAt: TEST_NOW + 1 };
     seed(w);
+    ctx.setNow(TEST_NOW + 2);
 
     expectOk(await makeEr().handle(enrolled()));
 
