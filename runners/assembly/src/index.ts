@@ -53,4 +53,5 @@ export {
 } from './school';
 export { SchoolRoster } from './school/school-roster';
 export { SchoolPeople } from './school-people';
+export { TokenMask } from './token-mask';
 export { usersSource } from './users-source';

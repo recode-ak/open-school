@@ -15,6 +15,7 @@ import {
   USERS_COPY_FILE,
   usersSource,
 } from '@o-scl/assembly';
+import { CrashLog } from '@o-scl/assembly/crash-log';
 import { OldBotRelay } from '@o-scl/moved-bot/relay';
 import { TELEGRAM_ALLOWED_UPDATES, TelegramLinks } from 'dmg-ui/tg-bot';
 import { Api, webhookCallback } from 'grammy';
@@ -41,6 +42,10 @@ import { UpdateDispatcher } from './ui/update-dispatcher';
 
 /** Потолок тела вебхука: апдейт Telegram много меньше. */
 const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
+
+// Первой: непойманную ошибку Bun печатает сам, с адресом Bot API и токеном.
+const crash = new CrashLog();
+crash.install();
 
 const config = loadConfig(process.env);
 
@@ -315,3 +320,5 @@ const shutdown = new BotShutdown({
 });
 process.on('SIGINT', () => void shutdown.signal('SIGINT'));
 process.on('SIGTERM', () => void shutdown.signal('SIGTERM'));
+
+crash.started();

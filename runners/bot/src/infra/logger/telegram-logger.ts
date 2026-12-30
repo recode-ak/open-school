@@ -1,7 +1,7 @@
-import { type Logger, LogLevel } from '@o-scl/assembly';
+import { type Logger, LogLevel, TokenMask } from '@o-scl/assembly';
 import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
-import type { Bot } from 'grammy';
+import { type Bot, GrammyError, HttpError } from 'grammy';
 import type { BotContext } from '../../context';
 
 const LEVEL_EMOJI: Record<LogLevel, string> = {
@@ -115,14 +115,16 @@ export class TelegramLogger implements Logger {
   ): void {
     const emoji = LEVEL_EMOJI[level];
     const label = LEVEL_LABEL[level];
-    const fullMessage = [
-      `${emoji} <b>${this.escapeHtml(label)}</b>`,
-      `<b>Источник:</b> <code>${this.escapeHtml(source)}</code>`,
-      `<b>Сообщение:</b> ${this.escapeHtml(message)}`,
-      meta
-        ? `<b>Мета:</b> <code>${this.escapeHtml(JSON.stringify(meta))}</code>`
-        : '',
-    ].join('\n');
+    const fullMessage = TokenMask.hide(
+      [
+        `${emoji} <b>${this.escapeHtml(label)}</b>`,
+        `<b>Источник:</b> <code>${this.escapeHtml(source)}</code>`,
+        `<b>Сообщение:</b> ${this.escapeHtml(message)}`,
+        meta
+          ? `<b>Мета:</b> <code>${this.escapeHtml(JSON.stringify(meta))}</code>`
+          : '',
+      ].join('\n'),
+    );
 
     for (const adminId of this.adminIds) {
       this.bot.api
@@ -130,10 +132,35 @@ export class TelegramLogger implements Logger {
         .catch((err) => {
           console.error(
             `[TelegramLogger] Не удалось отправить сообщение админу ${adminId}:`,
-            err,
+            TelegramLogger.reason(err),
           );
         });
     }
+  }
+
+  /**
+   * Причина отказа словами. Сама ошибка в печать не идёт: у сетевого отказа
+   * внутри адрес Bot API с токеном, а Bun печатает и его.
+   */
+  private static reason(error: unknown): string {
+    if (error instanceof GrammyError) return error.message;
+    if (error instanceof HttpError) {
+      return `${error.message} (${TelegramLogger.codeOf(error.error)})`;
+    }
+    return TelegramLogger.nameOf(error);
+  }
+
+  /** Код сетевой ошибки (`ECONNRESET`); нет кода — имя. */
+  private static codeOf(cause: unknown): string {
+    return cause instanceof Error &&
+      'code' in cause &&
+      typeof cause.code === 'string'
+      ? cause.code
+      : TelegramLogger.nameOf(cause);
+  }
+
+  private static nameOf(error: unknown): string {
+    return error instanceof Error ? error.name : typeof error;
   }
 
   private escapeHtml(text: string): string {

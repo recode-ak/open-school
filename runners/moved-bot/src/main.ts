@@ -1,3 +1,4 @@
+import { CrashLog } from '@o-scl/assembly/crash-log';
 import { Api, Bot, InlineKeyboard } from 'grammy';
 import { MovedBot } from './moved-bot';
 import { MovedBotStart } from './moved-bot-start';
@@ -11,8 +12,12 @@ import { MovedBotStart } from './moved-bot-start';
  * удалить каталог и строку `pm2.config.cjs`.
  *
  * Ошибки старта наружу — только `MovedBotStart.failure`: исходная ошибка
- * сети несёт адрес с токеном и попала бы в лог pm2.
+ * сети несёт адрес с токеном и попала бы в лог pm2. Непойманное, в том числе
+ * сбой последнего `getUpdates` при остановке, печатает `CrashLog`.
  */
+const crash = new CrashLog();
+crash.install();
+
 const start = new MovedBotStart(process.env);
 const tokens = start.tokens();
 const startFailure = (step: string) => (error: unknown) => {
@@ -54,3 +59,5 @@ await bot
       console.info(`moved-bot: @${me.username} → @${target.username}, polling`),
   })
   .catch(startFailure('polling старого бота'));
+
+crash.started();
