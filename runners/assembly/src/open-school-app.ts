@@ -200,6 +200,8 @@ export class OpenSchoolApp {
   private readonly polisFeed: PolisFeed | undefined;
   /** Сервис polis есть, а шины нет: «Новая задача» не придёт. */
   private readonly isDeaf: boolean;
+  /** Снимает реакции модулей с шины; обещание — после начатых. */
+  private readonly unsubscribeReactions: () => Promise<void>;
   /** История прогонов заданий: точка отсчёта расписания после перевода часов. */
   private readonly jobRuns: JobRunJsonRepo;
   /** Имена заданий модулей — ключи истории прогонов. */
@@ -410,7 +412,7 @@ export class OpenSchoolApp {
       });
 
     // Реакции модулей — на шину до первого `dispatch` (события UC идут в outbox).
-    dmg.api.subscribe();
+    this.unsubscribeReactions = dmg.api.subscribe();
   }
 
   /**
@@ -449,6 +451,16 @@ export class OpenSchoolApp {
     await this.polisFeed?.stop();
     await this.rescheduling;
     await this.scheduler.stop();
+  }
+
+  /**
+   * Снимает реакции модулей с шины; обещание — после начатых. Пауза перед
+   * повтором обрывается: ждущая реакция получает последнюю попытку. Своего
+   * срока нет — его держит вызывающий. Зовут один раз, после `stop()` и конца
+   * начатых обработок; из `stop()` нельзя: `start()` реакций не вернёт.
+   */
+  unsubscribe(): Promise<void> {
+    return this.unsubscribeReactions();
   }
 
   /**

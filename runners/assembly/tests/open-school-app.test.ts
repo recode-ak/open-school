@@ -1088,6 +1088,36 @@ describe('OpenSchoolApp: тема потока — слот порта тем', 
     const [row] = await streamRows();
     expect(row?.topic?.handle).toBe('-1001234567890:7');
   });
+
+  test('unsubscribe ждёт начатую реакцию: тема, созданная за это время, записана в поток', async () => {
+    const app = assemble();
+    const creating = Promise.withResolvers<void>();
+    const created = Promise.withResolvers<void>();
+    app.streamTopics.bind({
+      create: async () => {
+        creating.resolve();
+        await created.promise;
+        return ok('-1001234567890:7');
+      },
+      rename: async () => ok(),
+      remove: async () => ok(),
+    });
+    await createStream(app);
+    await creating.promise;
+
+    let isDone = false;
+    const off = app.unsubscribe().then(() => {
+      isDone = true;
+    });
+    await Bun.sleep(20);
+    expect(isDone).toBe(false);
+
+    created.resolve();
+    await off;
+
+    const [row] = await streamRows();
+    expect(row?.topic?.handle).toBe('-1001234567890:7');
+  });
 });
 
 // ══ Планировщик заданий пакета: start()/stop() (D-71) ══
