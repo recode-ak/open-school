@@ -288,6 +288,7 @@
                       "!open-polis/polis",
                       "!open-polis/projects",
                       "!open-polis/reports",
+                      "!open-polis/questionnaires",
                       "!dmg-core/agent",
                       "!@o-scl/kernel",
                       "!@o-scl/domain/**"
@@ -330,6 +331,7 @@
                       "!open-polis/polis",
                       "!open-polis/projects",
                       "!open-polis/reports",
+                      "!open-polis/questionnaires",
                       "!dmg-core/agent",
                       "!@o-scl/kernel",
                       "!@o-scl/domain/**"

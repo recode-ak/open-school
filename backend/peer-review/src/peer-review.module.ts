@@ -22,16 +22,20 @@ import { GetMyCampaignsUc } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUc } from './review-campaign/uc/get-review-occasions.uc';
 import { GetWindowMissUc } from './review-campaign/uc/get-window-miss.uc';
 import { ListWindowMissersUc } from './review-campaign/uc/list-window-missers.uc';
+import { TellRoundEr } from './round-mark/er/tell-round.er';
+import type { RoundMarkRepo } from './round-mark/round-mark.repo';
 // gen:defs:imports
 
 /**
  * Резолвер модуля: платформа, фасады зависимостей (`facades` — состав потока
- * и законченная учёба из `stream`, дела школы из `projects`; вызываемые UC — в
- * `calls` операций, D-43), репозитории кампаний и отзывов.
+ * и законченная учёба из `stream`, дела школы из `projects`, круг из
+ * `questionnaires`; вызываемые UC — в `calls` операций, D-43), репозитории
+ * кампаний, отзывов и отметок о кругах.
  */
 export type PeerReviewDeps = ModuleDeps & {
   readonly campaigns: ReviewCampaignRepo;
   readonly reviews: ReviewRepo;
+  readonly roundMarks: RoundMarkRepo;
   /** Очередь `tasks`: от записи дела в polis до своей записи. */
   readonly taskTurns: TaskTurns;
   /** Полис потока: в нём лежат дела его окон. */
@@ -61,6 +65,7 @@ export const peerReviewMap = {
   reactions: {
     createStudentCampaign: CreateStudentCampaignEr,
     closeLeftCampaign: CloseLeftCampaignEr,
+    tellRound: TellRoundEr,
     // gen:defs:reactions
   },
   jobs: {

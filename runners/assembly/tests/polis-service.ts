@@ -10,6 +10,7 @@ import {
   type CompanyExample,
   polis as polisModule,
   projects as projectsModule,
+  questionnaires as questionnairesModule,
   reports as reportsModule,
 } from 'open-polis/connect';
 
@@ -62,6 +63,7 @@ export class PolisService {
       polisModule(source),
       projectsModule(source),
       reportsModule(source),
+      questionnairesModule(source),
     ];
     const endpoint = new CommandEndpoint(
       new ApiApp(app, modules),

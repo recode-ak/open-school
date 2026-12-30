@@ -21,6 +21,8 @@ import {
   type ReviewCampaignRepo,
   ReviewJsonRepo,
   type ReviewRepo,
+  RoundMarkJsonRepo,
+  type RoundMarkRepo,
 } from '@o-scl/be-peer-review';
 import {
   createQuestionnaireModule,
@@ -30,7 +32,6 @@ import {
 import {
   createStreamModule,
   DerivedPolisIds,
-  DeterministicId,
   EnrollmentAttemptJsonRepo,
   ExampleStreamJsonRepo,
   ExampleStudentJsonRepo,
@@ -107,6 +108,7 @@ import {
   type OpenPolisSource,
   polis,
   projects,
+  questionnaires,
   reports,
 } from 'open-polis/connect';
 import { type UsersSource, users } from 'open-users/connect';
@@ -138,6 +140,7 @@ import {
   STUDENT_GOAL_REPORTS_FILE,
   STUDENT_RECORDS_FILE,
 } from './data-layout';
+import { ExampleRoundNotices } from './examples/example-round-notices';
 import { ExampleTaskNotices } from './examples/example-task-notices';
 import { PolisExamples } from './examples/polis-examples';
 import { JobRunJsonRepo } from './infra/job-run-json-repo';
@@ -150,8 +153,10 @@ import type {
 } from './open-school-app.types';
 import { OpenSchoolCallerResolver } from './open-school-caller-resolver';
 import { PolisFeed } from './polis-feed';
+import { ReviewRoundIds } from './review-round-ids';
 import { createSchool, type School } from './school';
 import { SchoolRoster } from './school/school-roster';
+import { WordlessQuestionnaires } from './wordless-questionnaires';
 
 /**
  * Приложение open-school — корень сборки (D-50): по окружению строит
@@ -310,6 +315,7 @@ export class OpenSchoolApp {
       ),
       campaigns: reviewCampaignRepo,
       reviews: reviewRepo,
+      roundMarks: new RoundMarkJsonRepo(`${dbDir}/${DATA_FILES['round-mark']}`),
       streaming: (facades) =>
         OpenSchoolApp.streaming(
           {
@@ -581,8 +587,8 @@ export class OpenSchoolApp {
    * Приложение DMG: все модули по `dependsOn` — `user`, `member`, `course`,
    * `wish`, `peer-review` (кампании), `questionnaire`, `stream`, `dossier`, `task` —
    * на своих репозиториях, собранные `ApiApp` пакета (D-50); `user` — внешний,
-   * из пакета `open-users` по источнику `people`; `polis` и `projects` — тоже,
-   * из `open-polis` по источнику `openPolis`. `modules` — их
+   * из пакета `open-users` по источнику `people`; `polis`, `projects`,
+   * `reports` и `questionnaires` — тоже, из `open-polis` по источнику `openPolis`. `modules` — их
    * Def для планировщика заданий (D-71).
    */
   private static dmgApp(
@@ -600,6 +606,7 @@ export class OpenSchoolApp {
       readonly questionnaires: QuestionnaireRepo;
       readonly campaigns: ReviewCampaignRepo;
       readonly reviews: ReviewRepo;
+      readonly roundMarks: RoundMarkRepo;
       readonly streaming: (
         facades: StreamDeps['facades'],
       ) => Pick<StreamDeps, 'streams' | 'students'>;
@@ -626,7 +633,7 @@ export class OpenSchoolApp {
     const factories: ModuleFactory<Identified>[] = [
       users(repos.people),
       polis(repos.openPolis),
-      // Полисы в памяти вестей о делах не шлют — за них это делает сборка.
+      // Полисы в памяти вестей о делах и кругах не шлют — за них это делает сборка.
       'companies' in repos.openPolis
         ? new ExampleTaskNotices(
             OpenSchoolAppDef.name,
@@ -634,6 +641,13 @@ export class OpenSchoolApp {
           ).factory()
         : projects(repos.openPolis),
       reports(repos.openPolis),
+      'companies' in repos.openPolis
+        ? new ExampleRoundNotices(
+            OpenSchoolAppDef.name,
+            questionnaires(repos.openPolis),
+            projects(repos.openPolis),
+          ).factory()
+        : new WordlessQuestionnaires(questionnaires(repos.openPolis)).factory(),
       {
         def: MemberModuleDef,
         create: (deps) =>
@@ -696,15 +710,12 @@ export class OpenSchoolApp {
             ...deps,
             campaigns: repos.campaigns,
             reviews: repos.reviews,
+            roundMarks: repos.roundMarks,
             taskTurns: repos.taskTurns,
             expiryHours: new ExpiryHours(repos.schoolZone),
             polisOf: (streamId) =>
               new DerivedPolisIds(repos.polis.id, streamId).polisId,
-            // Адрес в данных: менять строку нельзя — повтор завёл бы второе окно
-            windowId: ({ scopeId, subjectId, fateKind }) =>
-              new DeterministicId(
-                `review-window:${scopeId}:${subjectId}:${fateKind}`,
-              ).uuid(),
+            windowId: (key) => new ReviewRoundIds(key).roundId,
           }),
       },
       {

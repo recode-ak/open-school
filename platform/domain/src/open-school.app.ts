@@ -12,6 +12,7 @@ import { StudentPathProcessDef } from './processes/student-path.process';
 import { SurveyProcessDef } from './processes/survey.process';
 import { ProjectsModuleDef } from './projects/contract';
 import { QuestionnaireModuleDef } from './questionnaire/contract';
+import { QuestionnairesModuleDef } from './questionnaires/contract';
 import { ReportsModuleDef } from './reports/contract';
 import { StreamModuleDef } from './stream/contract';
 import { TaskModuleDef } from './task/contract';
@@ -39,6 +40,7 @@ export const OpenSchoolAppDef = AppDef.define({
     PolisModuleDef,
     ProjectsModuleDef,
     ReportsModuleDef,
+    QuestionnairesModuleDef,
     AgentModuleDef,
     // gen:modules
   ],

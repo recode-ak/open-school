@@ -1,5 +1,6 @@
 import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
+import { QuestionnairesModuleDef } from '@o-scl/domain/questionnaires/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
@@ -20,12 +21,16 @@ import { GetMyCampaignsUcDef } from './review-campaign/uc/get-my-campaigns.uc';
 import { GetReviewOccasionsUcDef } from './review-campaign/uc/get-review-occasions.uc';
 import { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
 import { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
+import { TellRoundErDef } from './round-mark/er/tell-round.er';
+import { RoundMarkArDef } from './round-mark/round-mark.ar';
 
 /**
  * Модуль взаимных проверок: кампании отзывов (агрегат, 5 UC, 2 ER — создание
  * окна по судьбе и закрытие окна «ушёл» при возврате; 2 Job — окна, пропущенные
  * реакцией, и сверка задач; чтения сообщения о закрытом окне — кому и что не
- * написано) и отзывы (агрегат, 5 UC). Дела окна лежат в polis (D-OS-19), их
+ * написано), отзывы (агрегат, 5 UC) и отметки о кругах (агрегат, 1 ER: круг
+ * отзывов в polis закрылся — сказать тем, о ком написали; кругов приложение
+ * пока не открывает). Дела окна лежат в polis (D-OS-19), их
  * пишут эти же операции: ментору «Отзыв о подопечном», субъекту «Отзывы после
  * потока». Уведомления адресату — `NotificationDef` UI на
  * `ReviewEvents.created` и `ReviewEvents.rewritten`, не ER модуля.
@@ -40,8 +45,9 @@ export const PeerReviewModuleDef = ModuleDef.define({
     ProjectsModuleDef,
     PolisModuleDef,
     TaskModuleDef,
+    QuestionnairesModuleDef,
   ],
-  aggregates: [ReviewCampaignArDef, ReviewArDef],
+  aggregates: [ReviewCampaignArDef, ReviewArDef, RoundMarkArDef],
   useCases: [
     GetMyCampaignsUcDef,
     GetCampaignRecipientsUcDef,
@@ -54,6 +60,10 @@ export const PeerReviewModuleDef = ModuleDef.define({
     ListScopeReviewsUcDef,
     ListScopeFactsUcDef,
   ],
-  reactions: [CreateStudentCampaignErDef, CloseLeftCampaignErDef],
+  reactions: [
+    CreateStudentCampaignErDef,
+    CloseLeftCampaignErDef,
+    TellRoundErDef,
+  ],
   jobs: [OpenMissedWindowsJobDef, SyncReviewTasksJobDef],
 });

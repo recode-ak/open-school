@@ -7,6 +7,7 @@ import { testUuid } from 'dmg-core/testing';
 import type { PeerReviewDeps } from './peer-review.module';
 import { ReviewRepoFake } from './review/review.repo.fake';
 import { ReviewCampaignRepoFake } from './review-campaign/review-campaign.repo.fake';
+import { RoundMarkRepoFake } from './round-mark/round-mark.repo.fake';
 
 /** Полис потока и id окна — как их даёт сборка: из ключей, всегда те же. */
 export const polisOf = (streamId: string) => testUuid(`полис ${streamId}`);
@@ -33,6 +34,7 @@ export function reviewDeps({
   return {
     campaigns: new ReviewCampaignRepoFake(),
     reviews: new ReviewRepoFake(),
+    roundMarks: new RoundMarkRepoFake(),
     taskTurns: new TaskTurnsFake(),
     polisOf,
     windowId,

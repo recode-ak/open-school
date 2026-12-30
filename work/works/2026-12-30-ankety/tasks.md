@@ -12,12 +12,12 @@
 - **Файлы:** `package.json`, `bun.lock`, `biome.json`, `platform/domain/src/{questionnaires,peer-review,open-school.app.ts}`, `backend/peer-review`, `runners/assembly`
 - **Листы:** `platform/domain/docs/peer-review.md`
 - [x] Бриф — [1-okno-naskvoz.md](./briefs/1-okno-naskvoz.md) (служебная)
-- [ ] Спайк: гейт на новом polis до своего кода; команда внешнего договора в действии экрана и `arch:check` (служебная)
+- [x] Спайк: гейт на новом polis до своего кода; команда внешнего договора в действии экрана и `arch:check` (служебная)
 - [ ] Подключение `open-polis/questionnaires` на коммит договора (служебная)
-- [ ] Красные тесты фазы (US-1, US-3)
-- [ ] Домен: `ReviewRound`, `RoundMarkAr` (US-1, US-3)
-- [ ] Прикладной слой: открыть круг, весть → отметка и события (US-1)
-- [ ] Сборка: `ReviewRoundIds`, обёртка вестей мира без сервиса (US-1)
+- [x] Красные тесты фазы (US-1, US-3)
+- [x] Домен: `ReviewRound`, `RoundMarkAr` (US-1, US-3)
+- [x] Прикладной слой: открыть круг, весть → отметка и события (US-1)
+- [x] Сборка: `ReviewRoundIds`, обёртка вестей мира без сервиса (US-1)
 - [ ] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
 - [ ] Ревью другой комнатой (служебная)
 - [ ] spec, план и листы приведены к сдаче (служебная)

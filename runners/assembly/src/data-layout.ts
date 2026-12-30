@@ -37,6 +37,8 @@ export const DATA_FILES = {
   questionnaire: 'questionnaires/questionnaires.json',
   'review-campaign': 'peer-review/campaigns.json',
   review: 'peer-review/reviews.json',
+  // Сами круги — в polis.
+  'round-mark': 'peer-review/round-marks.json',
   stream: 'streams/streams.json',
   student: 'streams/students.json',
   'enrollment-attempt': 'streams/enrollment-attempts.json',

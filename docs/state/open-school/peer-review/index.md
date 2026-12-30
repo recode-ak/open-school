@@ -12,18 +12,18 @@
 
 ## Связи
 
-- → Зависит от: [Полис (open-polis)](../polis/index.md) (внешний модуль), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Потоки](../stream/index.md), [Задачи](../task/index.md), [Пользователи](../user/index.md) (внешний модуль)
+- → Зависит от: [Полис (open-polis)](../polis/index.md) (внешний модуль), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Анкеты (open-polis)](../questionnaires/index.md) (внешний модуль), [Потоки](../stream/index.md), [Задачи](../task/index.md), [Пользователи](../user/index.md) (внешний модуль)
 
 ## Состав
 
 | Вид | Узлов |
 |---|---|
-| Агрегат | 2 |
+| Агрегат | 3 |
 | UC | 10 |
-| Реакция на событие | 2 |
+| Реакция на событие | 3 |
 | Задание | 2 |
 | Доменное правило | 2 |
-| [Событие](events.md) | 3 |
+| [Событие](events.md) | 4 |
 | [Ошибка](errors.md) | 5 |
 
 ## Агрегат
@@ -32,6 +32,7 @@
 |---|---|---|
 | [Отзыв](review.md) `review` | Текстовый отзыв одного участника кампании о другом: пара (кампания, автор, адресат) уникальна, повтор перезаписывает текст. |  |
 | [Кампания отзывов](review-campaign.md) `review-campaign` | Окно сбора отзывов о судьбе студента потока: субъект и ментор пишут соученикам и друг другу, пока окно не закроется по времени или досрочно — возвратом ушедшего студента в поток. |  |
+| [Отметка о круге отзывов](round-mark.md) `round-mark` | Что школа уже сказала о круге отзывов в polis: сообщили тем, о ком написали; напомнили не закончившим. Одна запись на круг, без слов и без имён; сам круг — в polis. |  |
 
 ## UC
 
@@ -54,6 +55,7 @@
 |---|---|---|---|---|
 | <a id="closeLeftCampaign"></a>Закрыть окно отзывов об уходе вернувшегося `open-school/peer-review/closeLeftCampaign` | Когда ушедший студент возвращается в поток или снова записывается в него в наборе, окно отзывов о его уходе закрывается в этот момент; написанные отзывы остаются, новые в этом окне не принимаются, задачи о них отменяются. У новой записи окна об уходе нет — ничего не меняется. |  | → Вызывает UC: [Закрыть задачу приложения](../projects/closeAppTask.md) (внешний модуль)<br>→ Подписана на: [Студент зачислен](../stream/events.md#student/enrolled), [Студент возвращён в поток](../stream/events.md#student/reinstated)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md)<br>← Выполняет: [Пишут отзывы](../review/index.md#writing) | `platform/domain/src/peer-review/review-campaign/er/close-left-campaign.er.ts`, `backend/peer-review/src/review-campaign/er/close-left-campaign.er.ts` |
 | <a id="createStudentCampaign"></a>Создать кампанию по судьбе студента `open-school/peer-review/createStudentCampaign` | Когда студент завершил модуль потока или ушёл с него, открывается окно отзывов о его судьбе для него самого и ментора; повтор того же вида судьбы для пары (поток, студент) кампанию не создаёт, а вернувшийся и завершивший студент получает окно «завершил» рядом с прежним окном «ушёл». Если к моменту создания ушедший уже снова записался в наборе или возвращён ментором, окно «ушёл» не открывается. Ментору и студенту сразу открываются задачи об отзывах. |  | → Вызывает UC: [Открыть задачу приложения](../projects/openAppTask.md) (внешний модуль), [Состав потока](../stream/getStreamMembers.md)<br>→ Публикует: [Кампания отзывов создана](events.md#review-campaign/created)<br>→ Подписана на: [Студент ушёл с учёбы](../stream/events.md#student/abandoned), [Студент завершил модуль потока](../stream/events.md#student/completed)<br>→ Работает с агрегатом: [Кампания отзывов](review-campaign.md)<br>← Выполняет: [Открывается окно отзывов](../review/index.md#opened) | `platform/domain/src/peer-review/review-campaign/er/create-student-campaign.er.ts`, `backend/peer-review/src/review-campaign/er/create-student-campaign.er.ts` |
+| <a id="tellRound"></a>Сказать о закрытом круге отзывов `open-school/peer-review/tellRound` | На весть polis «круг закрыт» читает круг; повод — судьба студента — ставит отметку и на каждого, о ком написали, выпускает одно событие. Круг другого приложения или с другим поводом и повтор вести ничего не меняют. |  | → Вызывает UC: [Круг целиком](../questionnaires/getRound.md) (внешний модуль)<br>→ Публикует: [О человеке сказали в круге отзывов](events.md#round-mark/told)<br>→ Подписана на: [Круг закрыт](../questionnaires/events.md#round/closed) (внешний модуль)<br>→ Работает с агрегатом: [Отметка о круге отзывов](round-mark.md) | `platform/domain/src/peer-review/round-mark/er/tell-round.er.ts`, `backend/peer-review/src/round-mark/er/tell-round.er.ts` |
 
 ## Задание
 

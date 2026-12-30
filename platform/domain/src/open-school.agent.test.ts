@@ -81,6 +81,8 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'getReportingMark',
       'getWeekTime',
       'listWeeks',
+      'getMyAnswer',
+      'getRound',
     ]);
     expect(open.size).toBe(55);
   });

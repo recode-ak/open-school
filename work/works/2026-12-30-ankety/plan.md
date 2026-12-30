@@ -88,7 +88,7 @@
 
 **Домен (`platform/domain`)**
 - `questionnaires/contract.ts` — `export * from 'open-polis/questionnaires'`; `QuestionnairesModuleDef` в `OpenSchoolAppDef`.
-- `peer-review/round/`: `ReviewRound` (id, повод, `refs`, листы, спрошенные), `RoundMarkAr` (id — `roundId`; `toldAt?`, `remindedAt?`). `roundId` окна — нынешний `windowId` из сборки (`DeterministicId('review-window:<поток>:<студент>:<судьба>')`), строку вывода не менять; `askedId` — из `roundId` и роли. Оба выводит один класс сборки `ReviewRoundIds`: им пользуются открытие, тест и `rounds-move`. Пропущенное окно находит нынешнее ежечасное задание: повторяет `openRound` по окончаниям за последние 3 дня, списка кругов ему не нужно.
+- `peer-review/round/`: `ReviewRound` (id, повод, `refs`, листы, спрошенные). `peer-review/round-mark/`: `RoundMarkAr` (id — `roundId`; `toldAt?`, `remindedAt?`), его событие и реакция на весть — папка по агрегату, так требует MAN-10; в `backend/peer-review` — так же. `roundId` окна — нынешний `windowId` из сборки (`DeterministicId('review-window:<поток>:<студент>:<судьба>')`), строку вывода не менять; `askedId` — из `roundId` и роли. Оба выводит один класс сборки `ReviewRoundIds`: им пользуются открытие, тест и `rounds-move`. Пропущенное окно находит нынешнее ежечасное задание: повторяет `openRound` по окончаниям за последние 3 дня, списка кругов ему не нужно.
 - `wish/wish/`: `CourseRound` (id по человеку, курсу и попытке, лист из `pools/course.json`), `WishState.roundId?`.
 - Новые виды задач: `peer-review.ended`, `peer-review.left`, `wish.questionnaire`. Виды окон — отдельным словарём: тест сборки требует карточку на каждый вид нынешних. `questionnaire.complete` остаётся, пока открыта перенесённая задача.
 

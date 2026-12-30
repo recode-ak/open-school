@@ -65,6 +65,8 @@ export { SyncReviewTasksJobDef } from './review-campaign/job/sync-review-tasks.j
 export { ReviewCampaignErrors } from './review-campaign/review-campaign.errors';
 /** Кто: ER создания кампании, адаптеры. Зачем: событие открытия окна. */
 export { ReviewCampaignEvents } from './review-campaign/review-campaign.events';
+/** Кто: сборка. Зачем: чей круг и кого спрашивают — из этого id круга и строки спрошенного. */
+export type { FateKey } from './review-campaign/student-fate.dqs';
 /** Кто: stories бота. Зачем: адресаты автора в окне. */
 export {
   GetCampaignRecipientsUcDef,
@@ -84,6 +86,11 @@ export {
 export { GetWindowMissUcDef } from './review-campaign/uc/get-window-miss.uc';
 /** Кто: уведомление о закрытом окне (UI). Зачем: кому оно — не написавшим. */
 export { ListWindowMissersUcDef } from './review-campaign/uc/list-window-missers.uc';
+/** Кто: тесты сборки. Зачем: виды задач круга отзывов в polis. */
+export { REVIEW_ROUND_TASK_KINDS } from './round/review-round.const';
+export type { ReviewRoundRole } from './round/review-round.types';
+/** Кто: тесты сборки, потом уведомление о новых отзывах. Зачем: о человеке сказали в круге. */
+export { RoundMarkEvents } from './round-mark/round-mark.events';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */
 export {
   type CampaignAuthorRole,

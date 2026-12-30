@@ -1,0 +1,607 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from 'bun:test';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { RoundOpening } from '@o-scl/be-peer-review';
+import { DerivedPolisIds } from '@o-scl/be-stream';
+import { openSchoolSubject } from '@o-scl/domain/member/testing';
+import {
+  type FateKey,
+  RoundMarkEvents,
+} from '@o-scl/domain/peer-review/contract';
+import {
+  CancelProjectUcDef,
+  CreateProjectUcDef,
+  ListAppTasksUcDef,
+  ProjectsModuleDef,
+  SCHOOL_APP,
+  TaskNoticeEvents,
+} from '@o-scl/domain/projects/contract';
+import {
+  FinishAnswerUcDef,
+  GetRoundUcDef,
+  OpenRoundUcDef,
+  QuestionnairesModuleDef,
+  RoundErrors,
+  RoundNoticeEvents,
+  SaveAnswerUcDef,
+} from '@o-scl/domain/questionnaires/contract';
+import {
+  CompleteStudentUcDef,
+  StreamModuleDef,
+  type StudyEnding,
+} from '@o-scl/domain/stream/contract';
+import {
+  type AnyModuleDef,
+  type Command,
+  type EventOf,
+  GuestCaller,
+  ok,
+  SystemCaller,
+  UserCaller,
+} from 'dmg-core';
+import { InProcEventBus, MemoryFeed } from 'dmg-core/app';
+import {
+  expectErr,
+  expectOk,
+  SettlingBus,
+  TempDir,
+  testTrace,
+  testUuid,
+} from 'dmg-core/testing';
+import { company, polisEvents } from 'open-polis/connect';
+import {
+  FileReplayStore,
+  OpenSchoolApp,
+  polisSource,
+  TEST_SCHOOL,
+  usersSource,
+} from '../src';
+import { ReviewRoundIds } from '../src/review-round-ids';
+import { SilentLogger } from '../src/testing/silent-logger';
+import { OplogFiles } from './oplog-files';
+import { PolisService } from './polis-service';
+
+// Круг отзывов насквозь: школа открывает его в polis, ментор и студент отвечают,
+// последнее «Готово» закрывает — и о каждом, о ком сказали, школа говорит один
+// раз. С сервисом polis весть приходит лентой, без него её шлёт сборка. К судьбе
+// студента круг ещё не подключён: открывает его тест.
+
+// Ленту школа опрашивает раз в секунды; под нагрузкой гейта — ещё дольше
+setDefaultTimeout(20_000);
+
+const T0 = Date.UTC(2026, 5, 1, 10);
+const STREAM = testUuid('stream');
+const STEP = testUuid('step');
+const [MENTOR, LEARNER, MATE] = ['ментор', 'студент', 'соученик'].map((who) =>
+  testUuid(`person:${who}`),
+) as [string, string, string];
+const LEARNER_ROW = testUuid('row:студент');
+const NAMES = { [MENTOR]: 'Мария', [LEARNER]: 'Лев', [MATE]: 'Пётр' };
+const POLIS_IDS = new DerivedPolisIds(TEST_SCHOOL.polis.id, STREAM);
+
+const KEY: FateKey = {
+  ...{ scopeId: STREAM, subjectId: LEARNER, fateKind: 'completed' },
+};
+const IDS = new ReviewRoundIds(KEY);
+const { roundId: ROUND } = IDS;
+const [BY_MENTOR, BY_STUDENT] = [IDS.askedId('mentor'), IDS.askedId('student')];
+const ENDING: StudyEnding = {
+  ...{ kind: 'completed', outcome: 'advanced' },
+  ...{ streamId: STREAM, userId: LEARNER, studentId: LEARNER_ROW },
+};
+/** Докуда школа дочитала вести polis. */
+const BOOKMARK = 'feed/polis.json';
+/** Слово-метка: по нему ищем ответ там, где его быть не должно. */
+const WORD = 'словометка';
+
+const BY_APP = new SystemCaller({
+  ...{ kind: 'useCase', module: 'test', name: 'test' },
+});
+const as = (uuid: string) => new UserCaller(openSchoolSubject({ uuid }));
+
+type Told = EventOf<typeof RoundMarkEvents.told>['payload'];
+type Notice = EventOf<typeof RoundNoticeEvents.closed>['payload'];
+
+const CLOSED: Notice = {
+  ...{ app: SCHOOL_APP, roundId: ROUND, polisId: POLIS_IDS.polisId },
+};
+
+const student = (uuid: string, userId: string) => ({
+  ...{ uuid, userId, streamId: STREAM, enrolledAt: T0, status: 'active' },
+  currentStepId: STEP,
+  steps: [{ stepId: STEP, status: 'issued', issuedAt: T0 }],
+  ...{ createdAt: T0, updatedAt: T0, version: 0 },
+});
+
+/** Записи школы: поток и двое в нём — в файлах, как их хранит мир без сервиса. */
+const FILES = {
+  'users/users.json': Object.entries(NAMES).map(([uuid, name], i) => ({
+    ...{ uuid, name, telegramId: i + 1, createdAt: T0 },
+  })),
+  'streams/streams.json': [
+    {
+      ...{ uuid: STREAM, schoolId: TEST_SCHOOL.id, title: 'Поток' },
+      ...{ description: 'Поток', mentorId: MENTOR, startDate: T0 },
+      ...{ moduleId: testUuid('module'), status: 'active', launchedAt: T0 },
+      contentSnapshot: [
+        {
+          ...{ projectId: testUuid('project'), projectTitle: 'Введение' },
+          lessons: [
+            {
+              ...{ lessonId: testUuid('lesson'), lessonTitle: 'Урок 1' },
+              stepIds: [STEP],
+            },
+          ],
+        },
+      ],
+      ...{ createdAt: T0, updatedAt: T0, version: 0 },
+    },
+  ],
+  'streams/students.json': [
+    student(LEARNER_ROW, LEARNER),
+    student(testUuid('row:соученик'), MATE),
+  ],
+};
+
+const until = async <T>(read: () => Promise<T | undefined>): Promise<T> => {
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    const found = await read();
+    if (found !== undefined) return found;
+    await Bun.sleep(20);
+  }
+  throw new Error('не дождались');
+};
+
+/** Школа и её polis: сервис с лентой вестей или память приложения. */
+class World {
+  readonly told: Told[] = [];
+  readonly notices: string[] = [];
+
+  private constructor(
+    readonly dir: string,
+    readonly app: OpenSchoolApp,
+    private readonly bus: SettlingBus,
+    readonly logger: SilentLogger,
+    private readonly live?: {
+      readonly polis: PolisService;
+      readonly feed: MemoryFeed;
+    },
+  ) {
+    bus.subscribe(RoundMarkEvents.told, async ({ payload }) => {
+      this.told.push(payload);
+    });
+    bus.subscribe(TaskNoticeEvents.opened, async ({ payload }) => {
+      this.notices.push(`opened ${payload.kind} ${payload.personId}`);
+    });
+    bus.subscribe(TaskNoticeEvents.settled, async ({ payload }) => {
+      this.notices.push(`settled ${payload.kind} ${payload.outcome}`);
+    });
+    bus.subscribe(RoundNoticeEvents.closed, async ({ payload }) => {
+      this.notices.push(`closed ${payload.roundId}`);
+    });
+  }
+
+  static async open(dir: string, hasService: boolean): Promise<World> {
+    const live = hasService
+      ? {
+          polis: new PolisService(World.companies(), Date.now),
+          feed: new MemoryFeed({
+            ...{ clock: Date.now, alive: [polisEvents.name] },
+          }),
+        }
+      : undefined;
+    const logger = new SilentLogger();
+    const bus = new SettlingBus(new InProcEventBus(logger));
+    const app = new OpenSchoolApp(
+      {
+        ...{ mode: 'test', dbDir: dir },
+        users: usersSource(dir, undefined),
+        openPolis: live?.polis.source ?? polisSource(undefined),
+        ...(live && { feed: live.feed }),
+        communityGroup: { id: 1, url: 'https://t.me/comm' },
+        studentGroup: { id: 2, inviteUrl: 'https://t.me/stud' },
+        // Как у бота: ответы команд для отсева повторов лежат на диске
+        replay: await FileReplayStore.open({
+          ...{ dir: join(dir, 'replay'), clock: Date.now },
+        }),
+      },
+      {
+        ...{ logger, eventBus: bus, jobStartDelayMs: 60_000 },
+        school: {
+          ...{ mentors: [MENTOR], organizers: [], polis: TEST_SCHOOL.polis },
+        },
+      },
+    );
+    const world = new World(dir, app, bus, logger, live);
+    app.start();
+    if (live) {
+      await until(async () =>
+        (await Bun.file(join(dir, BOOKMARK)).exists()) ? true : undefined,
+      );
+    }
+    return world;
+  }
+
+  /** Те же полисы, что мир без сервиса собирает по файлам. */
+  private static companies() {
+    const leader = { personId: MENTOR, name: 'Мария' };
+    const { polis } = TEST_SCHOOL;
+    return [
+      company({
+        ...{ polisId: polis.id, name: 'U7 School', ownerApp: SCHOOL_APP },
+        leader,
+      }),
+      company({
+        ...{ polisId: POLIS_IDS.polisId, name: 'Поток', kind: 'project' },
+        ...{ parentId: polis.id, ownerApp: SCHOOL_APP, leader },
+      }),
+    ];
+  }
+
+  get polis(): PolisService {
+    if (!this.live) throw new Error('polis в памяти');
+    return this.live.polis;
+  }
+
+  /** Состав потока — готовый: кого спрашивать, решают тесты `RoundOpening`. */
+  openRound() {
+    return new RoundOpening({
+      members: async () =>
+        ok({
+          mentorId: MENTOR,
+          students: [
+            {
+              ...{ studentId: LEARNER_ROW, userId: LEARNER },
+              ...{ status: 'advanced', neverStarted: false, inProgress: false },
+            },
+            {
+              ...{ studentId: testUuid('row:соученик'), userId: MATE },
+              ...{ status: 'active', neverStarted: false, inProgress: true },
+            },
+          ],
+        }),
+      openRound: (input) =>
+        this.app.apiApp.dispatch(
+          QuestionnairesModuleDef,
+          OpenRoundUcDef.command(input),
+          BY_APP,
+          testTrace(),
+        ),
+      polisOf: (streamId) =>
+        new DerivedPolisIds(TEST_SCHOOL.polis.id, streamId).polisId,
+      idsOf: (key) => new ReviewRoundIds(key),
+    }).open(ENDING);
+  }
+
+  async say(by: string, part: string, about: string): Promise<void> {
+    expectOk(
+      await this.ask(
+        QuestionnairesModuleDef,
+        SaveAnswerUcDef.command({
+          askedId: by === MENTOR ? BY_MENTOR : BY_STUDENT,
+          ...{ part, personId: about, question: 'text' },
+          said: { words: `${WORD} о ${part}` },
+        }),
+        by,
+      ),
+    );
+  }
+
+  /** «Готово»; закрыт ли этим круг. `heard: false` — весть сервиса ещё в пути. */
+  async finish(by: string, { heard = true } = {}): Promise<boolean> {
+    const { roundClosed } = expectOk(
+      await this.ask(
+        QuestionnairesModuleDef,
+        FinishAnswerUcDef.command({
+          askedId: by === MENTOR ? BY_MENTOR : BY_STUDENT,
+        }),
+        by,
+      ),
+    );
+    // Весть живого polis: в тесте его модули на шину не выходят
+    if (roundClosed && heard && this.live) await this.hear();
+    return roundClosed;
+  }
+
+  /** Ментор сказал о студенте, студент — о менторе и соученике; оба закончили. */
+  async answerAll(how?: { readonly heard: boolean }): Promise<void> {
+    await this.say(MENTOR, 'student', LEARNER);
+    await this.finish(MENTOR);
+    await this.say(LEARNER, 'mentor', MENTOR);
+    await this.say(LEARNER, 'classmates', MATE);
+    await this.finish(LEARNER, how);
+  }
+
+  /** Весть «круг закрыт», каждый раз — новым событием. */
+  async hear(): Promise<void> {
+    const envelope = World.envelope();
+    if (!this.live) return this.bus.publish(envelope);
+    const read = await this.bookmark();
+    await this.live.feed.put(polisEvents.name, envelope);
+    // Место сдвигается, когда весть разобрана
+    await until(async () =>
+      (await this.bookmark()) === read ? undefined : true,
+    );
+  }
+
+  /** Место в ленте; рядом с ним файл держит ход разбора — он меняется раньше. */
+  private async bookmark(): Promise<number | undefined> {
+    const text = await readFile(join(this.dir, BOOKMARK), 'utf8');
+    return JSON.parse(text).cursor?.seq;
+  }
+
+  /** Две вести разом: вторая приходит, пока первую ещё разбирают. */
+  hearTwice(): void {
+    this.bus.publish(World.envelope());
+    this.bus.publish(World.envelope());
+  }
+
+  private static envelope() {
+    return {
+      ...RoundNoticeEvents.closed.make(CLOSED),
+      ...{ eventId: crypto.randomUUID(), occurredAt: Date.now() },
+      aggregateId: ROUND,
+      ...testTrace().toEnvelope(),
+    };
+  }
+
+  /** Реакции на всё, что уже на шине школы, кончились. */
+  settled(): Promise<void> {
+    return this.bus.delivered();
+  }
+
+  /** Открытые задачи круга: чья и какого вида. */
+  async tasks(): Promise<string[]> {
+    const tasks = expectOk(
+      await this.app.apiApp.dispatch(
+        ProjectsModuleDef,
+        ListAppTasksUcDef.command({ app: SCHOOL_APP }),
+        new GuestCaller(),
+        testTrace(),
+      ),
+    );
+    return tasks
+      .filter(({ app }) => app?.refs?.roundId === ROUND)
+      .map(({ app, people }) =>
+        [app?.kind, ...(people ?? []).map((it) => it.person.personId)].join(
+          ' ',
+        ),
+      )
+      .toSorted();
+  }
+
+  ask<M extends AnyModuleDef, D extends M['useCases'][number]>(
+    module: M,
+    command: Command<D>,
+    by: string,
+  ) {
+    return this.app.apiApp.dispatch(module, command, as(by), testTrace());
+  }
+
+  round() {
+    return this.ask(
+      QuestionnairesModuleDef,
+      GetRoundUcDef.command({ roundId: ROUND }),
+      MENTOR,
+    );
+  }
+
+  async stop(): Promise<void> {
+    await this.app.stop();
+    await this.bus.delivered();
+    await this.live?.polis.stop();
+  }
+}
+
+const BOTH_TASKS = [
+  `peer-review.ended ${MENTOR}`,
+  `peer-review.ended ${LEARNER}`,
+].toSorted();
+
+const told = (
+  recipientId: string,
+  personId: string,
+  relation: Told['authors'][number]['relation'],
+): Told => ({
+  ...{ roundId: ROUND, recipientId, authors: [{ personId, relation }] },
+  ...{ streamId: STREAM, subjectId: LEARNER },
+  subjectOutcome: 'completed_passed',
+});
+const ABOUT_ALL = [
+  told(LEARNER, MENTOR, 'mentor'),
+  told(MENTOR, LEARNER, 'student'),
+  told(MATE, LEARNER, 'classmate'),
+];
+
+let tmp: TempDir;
+let world: World;
+
+const prepare = (hasService: boolean) => {
+  beforeEach(async () => {
+    tmp = TempDir.create('open-school-app-rounds-');
+    for (const [file, rows] of Object.entries(FILES)) {
+      await mkdir(join(tmp.path, file, '..'), { recursive: true });
+      await Bun.write(join(tmp.path, file), JSON.stringify(rows));
+    }
+    world = await World.open(tmp.path, hasService);
+  });
+  afterEach(async () => {
+    await world.stop();
+    tmp.dispose();
+  });
+};
+
+describe.each([
+  ['с сервисом polis', true],
+  ['без сервиса', false],
+] as const)('OpenSchoolApp: круг отзывов, %s', (_, hasService) => {
+  prepare(hasService);
+
+  test('оба ответили и закончили: событие — на каждого, о ком сказали, задач не осталось', async () => {
+    expect(expectOk(await world.openRound())).toBe('opened');
+    expect(await world.tasks()).toEqual(BOTH_TASKS);
+
+    await world.answerAll();
+    await world.settled();
+
+    expect(world.told).toEqual(ABOUT_ALL);
+    expect(await world.tasks()).toEqual([]);
+  });
+
+  test('закончил один — событий нет, даже если весть пришла раньше срока', async () => {
+    expectOk(await world.openRound());
+    await world.say(MENTOR, 'student', LEARNER);
+    expect(await world.finish(MENTOR)).toBe(false);
+    await world.hear();
+    await world.settled();
+    expect(world.told).toEqual([]);
+
+    // Ранняя весть ничего не отметила: настоящая доходит
+    expect(await world.finish(LEARNER)).toBe(true);
+    await world.settled();
+    expect(world.told).toEqual([told(LEARNER, MENTOR, 'mentor')]);
+  });
+
+  test('последний закончил молча — событие только о том, о ком сказали', async () => {
+    expectOk(await world.openRound());
+    await world.say(LEARNER, 'classmates', MATE);
+    await world.finish(LEARNER);
+    await world.finish(MENTOR);
+    await world.settled();
+
+    expect(world.told).toEqual([told(MATE, LEARNER, 'classmate')]);
+  });
+
+  test('две вести разом и ещё одна потом — события одни', async () => {
+    expectOk(await world.openRound());
+    await world.answerAll({ heard: false });
+    world.hearTwice();
+    await world.settled();
+    await world.hear();
+    await world.settled();
+
+    expect(world.told).toEqual(ABOUT_ALL);
+  });
+
+  test('открыли дважды — круг и задачи одни', async () => {
+    expectOk(await world.openRound());
+    expect(expectOk(await world.openRound())).toBe('exists');
+    expect(await world.tasks()).toEqual(BOTH_TASKS);
+  });
+
+  test('полис потока закрыт — круга не будет', async () => {
+    const { projectId, parentId, polisId } = POLIS_IDS;
+    expectOk(
+      await world.ask(
+        ProjectsModuleDef,
+        CreateProjectUcDef.command({
+          ...{ projectId, polisId: parentId, ownPolisId: polisId },
+          ...{ name: 'Поток', result: 'Поток учится' },
+        }),
+        MENTOR,
+      ),
+    );
+    expectOk(
+      await world.ask(
+        ProjectsModuleDef,
+        CancelProjectUcDef.command({ projectId, reason: 'Поток не нужен' }),
+        MENTOR,
+      ),
+    );
+
+    expect(expectOk(await world.openRound())).toBe('closed');
+    expectErr(await world.round(), RoundErrors.NOT_FOUND.code);
+  });
+
+  test('слов ответа у школы нет: ни в файлах, ни в журнале, ни в журнале операций', async () => {
+    expectOk(await world.openRound());
+    await world.answerAll();
+    await world.settled();
+    const { answers } = expectOk(await world.round());
+    expect(JSON.stringify(answers)).toContain(WORD);
+
+    const names = await readdir(tmp.path, { recursive: true });
+    const files = await Promise.all(
+      names.map(async (name) => {
+        const text = await readFile(join(tmp.path, name), 'utf8').catch(
+          () => '',
+        );
+        return [name, text] as const;
+      }),
+    );
+    const withWord = files
+      .filter(([, text]) => text.includes(WORD))
+      .map(([name]) => name);
+
+    expect(withWord).toEqual([]);
+    expect(JSON.stringify(world.logger.records)).not.toContain(WORD);
+    // Журнал операций не пуст: разбор круга в нём есть
+    const operations = await new OplogFiles(tmp.path).records();
+    expect(operations.map(({ op }) => op)).toContain('tellRound');
+  });
+});
+
+describe('OpenSchoolApp: круг отзывов, обрыв связи с polis', () => {
+  prepare(true);
+
+  test('ответ об открытии потерян — повтор: круг и задачи одни', async () => {
+    world.polis.lose(({ uc }) => uc === OpenRoundUcDef.name);
+    expectErr(await world.openRound(), 'SERVICE_UNAVAILABLE');
+    world.polis.restore();
+
+    expect(expectOk(await world.openRound())).toBe('exists');
+    expect(await world.tasks()).toEqual(BOTH_TASKS);
+  });
+});
+
+describe('OpenSchoolApp: круг отзывов в мире без сервиса', () => {
+  prepare(false);
+
+  test('вести polis о задачах и круге шлёт сборка, о круге — одну', async () => {
+    expectOk(await world.openRound());
+    await world.settled();
+    expect(world.notices.toSorted()).toEqual(
+      BOTH_TASKS.map((task) => `opened ${task}`),
+    );
+
+    await world.finish(MENTOR);
+    await world.settled();
+    expect(world.notices.slice(2)).toEqual(['settled peer-review.ended done']);
+
+    await world.finish(LEARNER);
+    // «Готово» ещё раз: polis отвечает то же, а вести второй нет
+    await world.finish(LEARNER);
+    await world.settled();
+    expect(world.notices.slice(3).toSorted()).toEqual([
+      `closed ${ROUND}`,
+      'settled peer-review.ended done',
+    ]);
+  });
+
+  test('студент закончил — окно прежнее, круга в polis нет', async () => {
+    expectOk(
+      await world.ask(
+        StreamModuleDef,
+        CompleteStudentUcDef.command({
+          ...{ streamId: STREAM, studentId: LEARNER_ROW, outcome: 'advanced' },
+        }),
+        MENTOR,
+      ),
+    );
+    await world.settled();
+
+    const windows = JSON.parse(
+      await readFile(join(tmp.path, 'peer-review/campaigns.json'), 'utf8'),
+    );
+    expect(windows).toMatchObject([{ uuid: ROUND }]);
+    expectErr(await world.round(), RoundErrors.NOT_FOUND.code);
+  });
+});

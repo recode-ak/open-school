@@ -1,0 +1,87 @@
+import {
+  type FateKey,
+  ReviewRound,
+  type ReviewRoundRole,
+  StudentFateDqs,
+} from '@o-scl/domain/peer-review';
+import {
+  type OpenRoundUcDef,
+  PolisErrors,
+} from '@o-scl/domain/questionnaires/contract';
+import type {
+  StreamMembersView,
+  StudyEnding,
+} from '@o-scl/domain/stream/contract';
+import {
+  type DomainError,
+  type InputOf,
+  type OutputOf,
+  ok,
+  type Result,
+} from 'dmg-core';
+
+/**
+ * Что вышло с кругом: открыт; уже есть — повторять незачем; ушедший вернулся или
+ * записан снова; потока больше нет — спрашивать некого; поток завершён — полис
+ * закрыт, и круга не будет.
+ */
+export type RoundOpeningResult =
+  | 'opened'
+  | 'exists'
+  | 'returned'
+  | 'no_stream'
+  | 'closed';
+
+/** Чем открывает тот, кто зовёт: его вызовы потока и polis, id из ключей. */
+type Port = {
+  members(streamId: string): Promise<Result<StreamMembersView, DomainError>>;
+  openRound(
+    input: InputOf<typeof OpenRoundUcDef>,
+  ): Promise<Result<OutputOf<typeof OpenRoundUcDef>, DomainError>>;
+  polisOf(streamId: string): string;
+  idsOf(key: FateKey): {
+    readonly roundId: string;
+    askedId(role: ReviewRoundRole): string;
+  };
+};
+
+/**
+ * Открыть в polis круг отзывов о судьбе студента. Рядом с прежним окном
+ * (`FateWindow`); к судьбе студента ещё не подключён. Не операция: звать его
+ * будет реакция, а она операций своего модуля не зовёт (MAN-05). id круга и строк
+ * выведены из ключа, поэтому после отказа или потерянного ответа повтор
+ * безопасен: круг уже есть — `exists`.
+ *
+ * @see ./round-opening.test.ts
+ */
+export class RoundOpening {
+  constructor(private readonly port: Port) {}
+
+  async open(
+    ending: StudyEnding,
+  ): Promise<Result<RoundOpeningResult, DomainError>> {
+    const key = StudentFateDqs.keyOf(ending);
+    const members = await this.port.members(key.scopeId);
+    if (!members.ok) return members;
+    if (!members.value) return ok('no_stream');
+
+    const fates = new StudentFateDqs(members.value);
+    if (ending.kind === 'abandoned' && !fates.stillLeft(ending)) {
+      return ok('returned');
+    }
+    const ids = this.port.idsOf(key);
+    const round = new ReviewRound({
+      ...{ roundId: ids.roundId, key },
+      askedIds: {
+        mentor: ids.askedId('mentor'),
+        student: ids.askedId('student'),
+      },
+      polisId: this.port.polisOf(key.scopeId),
+      mentorId: members.value.mentorId,
+      fate: fates.of(ending),
+    });
+    const res = await this.port.openRound(round.input());
+    if (res.ok) return ok(res.value.opened ? 'opened' : 'exists');
+    return res.error.code === PolisErrors.CLOSED.code ? ok('closed') : res;
+  }
+}
