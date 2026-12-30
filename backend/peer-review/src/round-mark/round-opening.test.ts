@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { ExpiryHours, RoundTerm } from '@o-scl/domain/peer-review';
 import {
   type OpenRoundUcDef,
   PolisErrors,
@@ -7,6 +8,7 @@ import type {
   StreamMembersView,
   StudyEnding,
 } from '@o-scl/domain/stream/contract';
+import { LocalZone } from '@o-scl/kernel';
 import {
   CoreErrors,
   type DomainError,
@@ -40,6 +42,8 @@ const members = (
 });
 const down = () => CoreErrors.SERVICE_UNAVAILABLE.err({ service: 'polis' });
 
+const local = (text: string) => Date.parse(`${text}+05:00`);
+
 type Input = InputOf<typeof OpenRoundUcDef>;
 
 const open = async (
@@ -60,12 +64,13 @@ const open = async (
       roundId: windowId(key),
       askedId: (role) => testUuid(`${windowId(key)} ${role}`),
     }),
-  }).open(LEFT);
+    term: new RoundTerm(new ExpiryHours(LocalZone.of('Asia/Almaty'))),
+  }).open(LEFT, local('2026-12-26T22:30'));
   return { res, asked };
 };
 
 describe('RoundOpening', () => {
-  it('круг — в полисе потока, id круга и строк — из ключа', async () => {
+  it('круг — в полисе потока, id круга и строк — из ключа, конец — днём', async () => {
     const { res, asked } = await open();
 
     expect(expectOk(res)).toBe('opened');
@@ -75,6 +80,7 @@ describe('RoundOpening', () => {
     expect(asked).toMatchObject([
       {
         ...{ roundId, polisId: polisOf(STREAM) },
+        expiresAt: local('2026-12-30T09:00'),
         asked: [
           { askedId: testUuid(`${roundId} mentor`), personId: MENTOR },
           { askedId: testUuid(`${roundId} student`), personId: SUBJECT },

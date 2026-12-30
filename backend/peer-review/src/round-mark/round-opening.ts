@@ -2,6 +2,7 @@ import {
   type FateKey,
   ReviewRound,
   type ReviewRoundRole,
+  type RoundTerm,
   StudentFateDqs,
 } from '@o-scl/domain/peer-review';
 import {
@@ -18,6 +19,7 @@ import {
   type OutputOf,
   ok,
   type Result,
+  type Timestamp,
 } from 'dmg-core';
 
 /**
@@ -43,6 +45,7 @@ type Port = {
     readonly roundId: string;
     askedId(role: ReviewRoundRole): string;
   };
+  readonly term: RoundTerm;
 };
 
 /**
@@ -50,7 +53,7 @@ type Port = {
  * (`FateWindow`); к судьбе студента ещё не подключён. Не операция: звать его
  * будет реакция, а она операций своего модуля не зовёт (MAN-05). id круга и строк
  * выведены из ключа, поэтому после отказа или потерянного ответа повтор
- * безопасен: круг уже есть — `exists`.
+ * безопасен: круг уже есть — `exists`, и срок у него первый.
  *
  * @see ./round-opening.test.ts
  */
@@ -59,6 +62,7 @@ export class RoundOpening {
 
   async open(
     ending: StudyEnding,
+    at: Timestamp,
   ): Promise<Result<RoundOpeningResult, DomainError>> {
     const key = StudentFateDqs.keyOf(ending);
     const members = await this.port.members(key.scopeId);
@@ -79,6 +83,7 @@ export class RoundOpening {
       polisId: this.port.polisOf(key.scopeId),
       mentorId: members.value.mentorId,
       fate: fates.of(ending),
+      expiresAt: this.port.term.endsAt(at),
     });
     const res = await this.port.openRound(round.input());
     if (res.ok) return ok(res.value.opened ? 'opened' : 'exists');

@@ -91,6 +91,8 @@ export { ReviewRound } from './round/review-round';
 /** Кто: тесты сборки. Зачем: виды задач круга отзывов в polis. */
 export { REVIEW_ROUND_TASK_KINDS } from './round/review-round.const';
 export type { ReviewRoundRole } from './round/review-round.types';
+/** Кто: тесты сборки. Зачем: срок круга — тем же правилом, что у школы. */
+export { RoundTerm } from './round/round-term';
 /** Кто: тесты сборки, потом уведомление о новых отзывах. Зачем: о человеке сказали в круге. */
 export { RoundMarkEvents } from './round-mark/round-mark.events';
 /** Кто: описание UI отзывов. Зачем: схемы данных экранов. */

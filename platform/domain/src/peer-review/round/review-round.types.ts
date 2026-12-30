@@ -1,3 +1,4 @@
+import type { Timestamp } from 'dmg-core';
 import type { FateKey, StudentFate } from '../review-campaign/student-fate.dqs';
 
 /** Кого спрашивает круг: ментора и самого студента. По роли назван и лист. */
@@ -13,4 +14,6 @@ export type ReviewRoundAbout = {
   readonly key: FateKey;
   readonly mentorId: string;
   readonly fate: StudentFate;
+  /** Когда polis закроет круг сам; нет — срока у круга не будет. */
+  readonly expiresAt?: Timestamp;
 };

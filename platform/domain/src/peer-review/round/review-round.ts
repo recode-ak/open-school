@@ -17,7 +17,7 @@ type People = Partial<Record<PartCode, readonly string[]>>;
  * Круг отзывов о судьбе студента — вход `openRound`: повод, листы и кого о ком
  * спросить. Ментор пишет о студенте; студент — о менторе и соучениках, ушедший —
  * только о менторе (соучеников в его судьбе нет). Не о ком спросить — части в
- * листе нет. Срок не называется: polis его пока не принимает.
+ * листе нет.
  *
  * @see ./review-round.test.ts
  */
@@ -25,7 +25,7 @@ export class ReviewRound {
   constructor(private readonly about: ReviewRoundAbout) {}
 
   input(): Input {
-    const { roundId, polisId, key, mentorId, fate } = this.about;
+    const { roundId, polisId, key, mentorId, fate, expiresAt } = this.about;
     const { scopeId: streamId, subjectId, fateKind } = key;
     const { kind, label } = REVIEW_ROUND_OCCASIONS[fateKind];
     const { outcome, moduleOutcome, leftBy, participantIds } = fate;
@@ -43,6 +43,7 @@ export class ReviewRound {
         ...(moduleOutcome && { moduleOutcome }),
         ...(leftBy && { leftBy }),
       },
+      ...(expiresAt !== undefined && { expiresAt }),
       sheets: [
         this.sheet('mentor', ofMentor),
         this.sheet('student', ofStudent),

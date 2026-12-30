@@ -149,4 +149,20 @@ describe('ReviewRound', () => {
       { code: 'student', parts: [ABOUT_MENTOR] },
     ]);
   });
+
+  it('срок назван — polis закроет круг сам; не назван — срока у круга нет', () => {
+    const about = {
+      ...{ roundId: ROUND, askedIds, polisId: POLIS, mentorId: MENTOR },
+      key: StudentFateDqs.keyOf(ABANDONED),
+      fate: new StudentFateDqs({ mentorId: MENTOR, students: [] }).of(
+        ABANDONED,
+      ),
+    };
+
+    expect(new ReviewRound({ ...about, expiresAt: 5 }).input()).toEqual({
+      ...new ReviewRound(about).input(),
+      expiresAt: 5,
+    });
+    expect(new ReviewRound(about).input()).not.toHaveProperty('expiresAt');
+  });
 });

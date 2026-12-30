@@ -12,9 +12,11 @@ import { RoundOpening } from '@o-scl/be-peer-review';
 import { DerivedPolisIds } from '@o-scl/be-stream';
 import { openSchoolSubject } from '@o-scl/domain/member/testing';
 import {
+  ExpiryHours,
   type FateKey,
   REVIEW_ROUND_TASK_KINDS,
   RoundMarkEvents,
+  RoundTerm,
 } from '@o-scl/domain/peer-review/contract';
 import {
   CancelProjectUcDef,
@@ -39,6 +41,7 @@ import {
   StreamModuleDef,
   type StudyEnding,
 } from '@o-scl/domain/stream/contract';
+import { LocalZone } from '@o-scl/kernel';
 import {
   type AnyModuleDef,
   type Command,
@@ -98,6 +101,9 @@ const ENDING: StudyEnding = {
   ...{ kind: 'completed', outcome: 'advanced' },
   ...{ streamId: STREAM, userId: LEARNER, studentId: LEARNER_ROW },
 };
+/** Время по часам школы. */
+const local = (text: string) => Date.parse(`${text}+05:00`);
+const TERM = new RoundTerm(new ExpiryHours(LocalZone.of('Asia/Almaty')));
 /** Докуда школа дочитала вести polis. */
 const BOOKMARK = 'feed/polis.json';
 /** Слово-метка: по нему ищем ответ там, где его быть не должно. */
@@ -162,6 +168,12 @@ const until = async <T>(read: () => Promise<T | undefined>): Promise<T> => {
   throw new Error('не дождались');
 };
 
+/** Часы школы и polis одни: тест их переводит. */
+class TestClock {
+  at = local('2026-06-01T15:00');
+  readonly read = () => this.at;
+}
+
 /** Школа и её polis: сервис с лентой вестей или память приложения. */
 class World {
   readonly told: Told[] = [];
@@ -170,6 +182,7 @@ class World {
   private constructor(
     readonly dir: string,
     readonly app: OpenSchoolApp,
+    readonly clock: TestClock,
     private readonly bus: SettlingBus,
     readonly logger: SilentLogger,
     private readonly live?: {
@@ -192,11 +205,12 @@ class World {
   }
 
   static async open(dir: string, hasService: boolean): Promise<World> {
+    const clock = new TestClock();
     const live = hasService
       ? {
-          polis: new PolisService(World.companies(), Date.now),
+          polis: new PolisService(World.companies(), clock.read),
           feed: new MemoryFeed({
-            ...{ clock: Date.now, alive: [polisEvents.name] },
+            ...{ clock: clock.read, alive: [polisEvents.name] },
           }),
         }
       : undefined;
@@ -212,17 +226,18 @@ class World {
         studentGroup: { id: 2, inviteUrl: 'https://t.me/stud' },
         // Как у бота: ответы команд для отсева повторов лежат на диске
         replay: await FileReplayStore.open({
-          ...{ dir: join(dir, 'replay'), clock: Date.now },
+          ...{ dir: join(dir, 'replay'), clock: clock.read },
         }),
       },
       {
         ...{ logger, eventBus: bus, jobStartDelayMs: 60_000 },
+        clock: clock.read,
         school: {
           ...{ mentors: [MENTOR], organizers: [], polis: TEST_SCHOOL.polis },
         },
       },
     );
-    const world = new World(dir, app, bus, logger, live);
+    const world = new World(dir, app, clock, bus, logger, live);
     app.start();
     if (live) {
       await until(async () =>
@@ -280,7 +295,8 @@ class World {
       polisOf: (streamId) =>
         new DerivedPolisIds(TEST_SCHOOL.polis.id, streamId).polisId,
       idsOf: (key) => new ReviewRoundIds(key),
-    }).open(ENDING);
+      term: TERM,
+    }).open(ENDING, this.clock.at);
   }
 
   async say(by: string, part: string, about: string): Promise<void> {
@@ -324,7 +340,7 @@ class World {
 
   /** Весть «круг закрыт», каждый раз — новым событием. */
   async hear(): Promise<void> {
-    const envelope = World.envelope();
+    const envelope = this.envelope();
     if (!this.live) return this.bus.publish(envelope);
     const read = await this.bookmark();
     await this.live.feed.put(polisEvents.name, envelope);
@@ -342,14 +358,14 @@ class World {
 
   /** Две вести разом: вторая приходит, пока первую ещё разбирают. */
   hearTwice(): void {
-    this.bus.publish(World.envelope());
-    this.bus.publish(World.envelope());
+    this.bus.publish(this.envelope());
+    this.bus.publish(this.envelope());
   }
 
-  private static envelope() {
+  private envelope() {
     return {
       ...RoundNoticeEvents.closed.make(CLOSED),
-      ...{ eventId: crypto.randomUUID(), occurredAt: Date.now() },
+      ...{ eventId: crypto.randomUUID(), occurredAt: this.clock.at },
       aggregateId: ROUND,
       ...testTrace().toEnvelope(),
     };
@@ -443,8 +459,8 @@ const prepare = (hasService: boolean) => {
 
 // Своему списку поток верит на слово: словарь отзывов он взять не может
 test('поток ждёт задач кругов тех же видов, что ставит круг', () => {
-  expect(Object.values(REVIEW_ROUND_TASK_KINDS).toSorted()).toEqual(
-    REVIEW_ROUND_TASKS.toSorted(),
+  expect(REVIEW_ROUND_TASKS.toSorted()).toEqual(
+    Object.values(REVIEW_ROUND_TASK_KINDS).toSorted(),
   );
 });
 
@@ -504,6 +520,14 @@ describe.each([
     expectOk(await world.openRound());
     expect(expectOk(await world.openRound())).toBe('exists');
     expect(await world.tasks()).toEqual(BOTH_TASKS);
+  });
+
+  test('срок — три дня; выпал на ночь — девять утра', async () => {
+    world.clock.at = local('2026-06-01T22:30');
+    expectOk(await world.openRound());
+
+    const { expiresAt } = expectOk(await world.round());
+    expect(expiresAt).toBe(local('2026-06-05T09:00'));
   });
 
   test('полис потока закрыт — круга не будет', async () => {
