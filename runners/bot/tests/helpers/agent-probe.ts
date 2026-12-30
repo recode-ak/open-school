@@ -5,7 +5,12 @@ import {
   TEST_SCHOOL,
   usersSource,
 } from '@o-scl/assembly';
-import { type AnyModuleDef, type Caller, UserCaller } from 'dmg-core';
+import {
+  type AnyModuleDef,
+  type Caller,
+  type Command,
+  UserCaller,
+} from 'dmg-core';
 import { AgentModuleDef, AskUcDef } from 'dmg-core/agent';
 import { InProcEventBus, Trace } from 'dmg-core/app';
 import { expectOk, SettlingBus, testTrace } from 'dmg-core/testing';
@@ -103,6 +108,19 @@ export class AgentProbe {
         read: reads[i] as AgentRead,
         text: content,
       }));
+  }
+
+  /** Человек мира делает дело сам, мимо агента: данные, которых в файлах нет. */
+  async act<M extends AnyModuleDef, D extends M['useCases'][number]>(
+    person: string,
+    module: M,
+    command: Command<D>,
+  ) {
+    const caller = await this.caller(person);
+    const { apiApp } = this.app;
+    return expectOk(
+      await apiApp.dispatch(module, command, caller, testTrace()),
+    );
   }
 
   /** Разовый прогон задания: данные, которые заводит расписание. */

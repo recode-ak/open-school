@@ -1,4 +1,3 @@
-import { RespondentViewSchema } from '@o-scl/domain/questionnaire/contract';
 import * as v from 'valibot';
 
 /**
@@ -23,28 +22,81 @@ export const OptionRow = v.object({
   ),
 });
 
-const { kind, status, inviteText, whyText, completionText, question } =
-  RespondentViewSchema.entries;
+const Code = v.pipe(v.string(), v.description('Код вопроса'));
 
-/**
- * Данные экрана «Анкета»: поля анкеты глазами респондента без предупреждения
- * отмены, признак приглашения стандартной анкеты и строки вариантов с
- * отметкой — одиночного вопроса (`picks`) и множественного (`marks`).
- */
+/** Вопрос, на котором человек стоит, с прежним ответом на него. */
+export const QuestionnaireQuestion = v.object({
+  code: Code,
+  kind: v.pipe(
+    v.picklist(['single', 'multiple', 'text']),
+    v.description('Один вариант, несколько или ответ словами'),
+  ),
+  text: v.pipe(v.string(), v.description('Текст вопроса')),
+  options: v.pipe(
+    v.array(
+      v.object({
+        code: v.pipe(v.string(), v.description('Код варианта')),
+        label: v.pipe(v.string(), v.description('Подпись варианта')),
+        withText: v.optional(
+          v.pipe(v.boolean(), v.description('После выбора просят уточнение')),
+        ),
+      }),
+    ),
+    v.description('Варианты; у вопроса словами пусто'),
+  ),
+  index: v.pipe(v.number(), v.description('Который по счёту, с единицы')),
+  total: v.pipe(
+    v.number(),
+    v.description('Сколько вопросов спрашивают сейчас'),
+  ),
+  answer: v.optional(
+    v.pipe(
+      v.object({
+        codes: v.pipe(v.array(v.string()), v.description('Коды выбранного')),
+        clarify: v.optional(
+          v.pipe(
+            v.record(v.string(), v.string()),
+            v.description('Уточнения к выбранному по коду варианта'),
+          ),
+        ),
+        words: v.optional(v.pipe(v.string(), v.description('Ответ словами'))),
+      }),
+      v.description('Прежний ответ; нет — ещё не отвечали'),
+    ),
+  ),
+  clarifying: v.optional(
+    v.pipe(v.boolean(), v.description('Выбор записан, ждём уточнение к нему')),
+  ),
+});
+
+export type QuestionnaireQuestion = v.InferOutput<typeof QuestionnaireQuestion>;
+
+/** Данные экрана «Анкета»: где человек стоит и что на этом месте видит. */
 export const QuestionnaireData = v.object({
-  kind,
-  status,
-  inviteText,
-  whyText,
-  completionText,
-  question,
+  status: v.pipe(
+    v.picklist(['in_progress', 'ready', 'completed', 'abandoned']),
+    v.description(
+      'Отвечает; ответил на всё, но «Готово» не нажал; закончил; анкета закрыта без ответа',
+    ),
+  ),
   intro: v.optional(
     v.pipe(
       v.boolean(),
-      v.description(
-        'Приглашение стандартной анкеты перед первым вопросом (параметр адреса intro)',
-      ),
+      v.description('Приглашение перед первым вопросом (параметр intro)'),
     ),
+  ),
+  inviteText: v.optional(
+    v.pipe(v.string(), v.description('Слова курса над первым вопросом')),
+  ),
+  completionText: v.optional(
+    v.pipe(v.string(), v.description('Слова курса после «Готово»')),
+  ),
+  question: v.optional(QuestionnaireQuestion),
+  previous: v.optional(
+    v.pipe(Code, v.description('Вопрос перед этим; нет — это первый')),
+  ),
+  next: v.optional(
+    v.pipe(Code, v.description('Вопрос за этим; нет — это последний')),
   ),
   picks: v.optional(
     v.pipe(
@@ -69,13 +121,13 @@ export const ReminderFields = {
   remaining: v.pipe(
     v.number(),
     v.integer(),
-    v.minValue(1),
-    v.description('Сколько вопросов осталось, считая текущий'),
+    v.minValue(0),
+    v.description('Сколько вопросов осталось, на которые ещё нет ответа'),
   ),
   course: v.optional(
     v.pipe(
       v.string(),
-      v.description('Название курса владельца анкеты; нет — анкета без курса'),
+      v.description('Название курса анкеты; нет — его не прочитали'),
     ),
   ),
 };
@@ -98,6 +150,9 @@ export const QUESTIONNAIRE_ABANDON_CONFIRM = {
 export const QUESTIONNAIRE_WORDS = {
   /** Название анкеты по курсу: «Анкета по курсу «…»». */
   ofCourse: (course: string): string => `Анкета по курсу «${course}»`,
+  /** Кто и когда прочтёт ответы — до первого вопроса. */
+  readers:
+    '👁 Когда закончишь и нажмёшь «Готово», ответы сможет прочесть любой. До этого их видишь только ты.',
   /** Подпись строки курса анкеты. */
   course: '📚 Курс:',
 } as const;

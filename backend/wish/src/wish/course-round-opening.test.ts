@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import type { OpenRoundUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   CoreErrors,
-  type DomainError,
   type InputOf,
   ok,
   type Result,
+  type UseCaseErrorOf,
 } from 'dmg-core';
 import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
 import {
@@ -31,7 +31,7 @@ const attempt = (n: number) => ({
 let known: Map<string, 'open' | 'closed'>;
 let items: ReturnType<typeof progress>[];
 let opened: InputOf<typeof OpenRoundUcDef>[];
-let refusal: Result<never, DomainError> | undefined;
+let refusal: Result<never, UseCaseErrorOf<typeof OpenRoundUcDef>> | undefined;
 
 beforeEach(() => {
   known = new Map();

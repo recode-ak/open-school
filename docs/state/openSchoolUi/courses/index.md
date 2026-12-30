@@ -33,7 +33,7 @@
 | Узел | Описание | Свойства |
 |---|---|---|
 | [Карточка курса](courseCard.md) `courseCard` | Курс каталога: этапы курса или модули программы, листание курсов и желание пройти. | hint: Курсы школы: выбери курс и запишись на него; examples: empty, noStages, oneStage, stages, withWish, outsideList |
-| [Желание пройти курс](courseWish.md) `courseWish` | Курс и состояние желания человека: хочу, продолжить анкету, отменить. | hint: Запишись на курс — напишем, когда откроется набор; examples: none, expressed, pending, pendingNoProgress, confirmed |
+| [Желание пройти курс](courseWish.md) `courseWish` | Курс и состояние желания человека: хочу, продолжить анкету, отменить. | hint: Запишись на курс — напишем, когда откроется набор; examples: none, expressed, pending, pendingReady, confirmed |
 | [Карточка урока](lessonCard.md) `lessonCard` | Урок проекта: шаги урока со статусом, позиция урока в проекте и листание уроков. | hint: Урок проекта: его шаги по порядку, внутрь шага не заходим; examples: lesson, withDraftStep, decorated, missing |
 | [Карточка модуля](moduleCard.md) `moduleCard` | Модуль курса: проекты модуля, позиция модуля в области и листание модулей. | hint: Модуль курса: проекты модуля по порядку; examples: inStage, noStages, missing |
 | [Желание пройти модуль](moduleWish.md) `moduleWish` | Модуль и состояние желания человека: хочу, отменить. | hint: Запишись на модуль — сообщим, когда откроется набор; examples: none, expressed |

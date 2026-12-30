@@ -27,7 +27,6 @@ const copyFixtures = () => {
     'members',
     'courses',
     'wish',
-    'questionnaires',
     'peer-review',
     'streams',
   ]) {

@@ -1,6 +1,6 @@
 import {
+  MovedQuestionnaireTaskPlugDef,
   QuestionnaireContinueNotificationDef,
-  QuestionnaireInvitedNotificationDef,
   QuestionnaireScreenDef,
   QuestionnaireTaskPlugDef,
   QuestionnaireUiModuleDef,
@@ -25,19 +25,15 @@ export const questionnaireCodes = (): CodeLoaders =>
           await import('./fill-questionnaire/questionnaire-continue.ncode')
         ).QuestionnaireContinueNotificationCode(),
     ),
-    CodeLoader.notification(
-      QuestionnaireInvitedNotificationDef,
-      async () =>
-        new (
-          await import('./fill-questionnaire/questionnaire-invited.ncode')
-        ).QuestionnaireInvitedNotificationCode(),
+    CodeLoader.plug(QuestionnaireTaskPlugDef, async () =>
+      (
+        await import('./fill-questionnaire/questionnaire-task.pcode')
+      ).QuestionnaireTaskPlugCode.ofCourse(),
     ),
-    CodeLoader.plug(
-      QuestionnaireTaskPlugDef,
-      async () =>
-        new (
-          await import('./fill-questionnaire/questionnaire-task.pcode')
-        ).QuestionnaireTaskPlugCode(),
+    CodeLoader.plug(MovedQuestionnaireTaskPlugDef, async () =>
+      (
+        await import('./fill-questionnaire/questionnaire-task.pcode')
+      ).QuestionnaireTaskPlugCode.ofMoved(),
     ),
     // gen:codes
   ]);

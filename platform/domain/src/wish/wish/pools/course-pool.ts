@@ -1,40 +1,19 @@
-import type { QuestionnairePool } from '@o-scl/domain/questionnaire/contract';
-import { QuestionnairePoolSchema } from '@o-scl/domain/questionnaire/contract';
 import * as v from 'valibot';
 import coursePools from './course.json';
+import {
+  type CourseQuestionPool,
+  CourseQuestionPoolSchema,
+} from './course-question-pool';
 
-const CoursePoolsSchema = v.record(v.string(), QuestionnairePoolSchema);
-
-/**
- * Кто читает ответы анкеты курса — обещание рядом с правилом
- * (`WishPolicy.rules.canReadRequestQuestionnaire`): ментор потока, пока
- * заявка ждёт решения, и организаторы школы — понять спрос. Экрана спроса у
- * организатора пока нет (D-DEBT-54): до него ответы смотрят через данные.
- * Приглашение анкеты печатает строку абзацем `whyText`.
- */
-export const COURSE_QUESTIONNAIRE_READERS =
-  'Ответы увидят организаторы школы и ментор потока, когда будет решать твою заявку.';
-
-/**
- * Пулы анкет желаний по courseId (валидация при загрузке модуля). Свой
- * `whyText` пулам курсов не задаётся: строка о читателе ответов — правило
- * желаний, а не содержание курса; пулы собираются один раз.
- */
-const pools: Record<string, QuestionnairePool> = Object.fromEntries(
-  Object.entries(v.parse(CoursePoolsSchema, coursePools)).map(
-    ([courseId, pool]) => [
-      courseId,
-      { ...pool, whyText: COURSE_QUESTIONNAIRE_READERS },
-    ],
-  ),
+/** Пулы по id курса; разбираются один раз, при загрузке модуля. */
+const pools: Readonly<Record<string, CourseQuestionPool>> = v.parse(
+  v.record(v.string(), CourseQuestionPoolSchema),
+  coursePools,
 );
 
-/**
- * Пул анкеты желания курса.
- * Курс без пула фиксирует желание мгновенно (без анкеты).
- */
+/** Вопросы анкеты курса; нет — желание записывают сразу, без анкеты. */
 export function findCoursePool(
   courseId: string,
-): QuestionnairePool | undefined {
+): CourseQuestionPool | undefined {
   return pools[courseId];
 }

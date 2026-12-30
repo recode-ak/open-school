@@ -10,7 +10,7 @@
 
 ## Связи
 
-- ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Анкеты](../questionnaire/index.md), [Анкеты (open-polis)](../questionnaires/index.md) (внешний модуль), [Отчётность (open-polis)](../reports/index.md) (внешний модуль), [Потоки](../stream/index.md)
+- ← Зависит от: [Взаимные проверки](../peer-review/index.md), [Проекты (open-polis)](../projects/index.md) (внешний модуль), [Анкеты (open-polis)](../questionnaires/index.md) (внешний модуль), [Отчётность (open-polis)](../reports/index.md) (внешний модуль), [Потоки](../stream/index.md), [Желания](../wish/index.md)
 
 ## Состав
 

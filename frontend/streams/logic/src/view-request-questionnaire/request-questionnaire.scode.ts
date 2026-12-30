@@ -2,16 +2,15 @@ import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
 import { People } from '@o-scl/fe-app';
 import type { RequestQuestionnaireScreenDef } from '@o-scl/ui';
-import { CoreErrors, type DomainError, ok, type Result } from 'dmg-core';
+import { type DomainError, ok, type Result } from 'dmg-core';
 import { type DataOf, type LoadContext, ScreenCode } from 'dmg-ui';
 import { NO_NAME } from '../decide-enrollment-request/enrollment-requests.scode';
 
 type Screen = typeof RequestQuestionnaireScreenDef;
 
 /**
- * Код анкеты подавшего заявку: ответы и право — `getRequestQuestionnaire`
- * (желания: ментор потока, пока заявка ждёт); отказ права — `closed` одной
- * фразой, без причины; прочий отказ — экран отказывает. Имя — одно
+ * Код анкеты подавшего заявку: ответы — `getRequestQuestionnaire` (желания),
+ * её отказ — отказ экрана. Имя — одно
  * `getUsersByIds` (нет профиля или отказ — «Студент», как у вклада заявки);
  * анкета есть — курс `getCourse` (отказ — без названия) и `shown`, нет —
  * `none`.
@@ -26,11 +25,7 @@ export class RequestQuestionnaireScreenCode extends ScreenCode<Screen> {
     const answers = await read(GetRequestQuestionnaireUcDef, {
       studentId: params.studentId,
     });
-    if (!answers.ok) {
-      return answers.error.code === CoreErrors.ACCESS_DENIED.code
-        ? ok({ state: 'closed' })
-        : answers;
-    }
+    if (!answers.ok) return answers;
     const { userId, questionnaire } = answers.value;
     const people = await People.readOrNone(read, [userId]);
     const name = people.nameOf(userId) ?? NO_NAME;

@@ -2,7 +2,6 @@ import { CourseModuleDef } from '@o-scl/domain/course/contract';
 import { DossierModuleDef } from '@o-scl/domain/dossier/contract';
 import { MemberModuleDef } from '@o-scl/domain/member/contract';
 import { PeerReviewModuleDef } from '@o-scl/domain/peer-review/contract';
-import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
@@ -15,7 +14,6 @@ export const DATA_MODULES = [
   CourseModuleDef,
   WishModuleDef,
   PeerReviewModuleDef,
-  QuestionnaireModuleDef,
   StreamModuleDef,
   DossierModuleDef,
   TaskModuleDef,
@@ -33,8 +31,8 @@ export const DATA_FILES = {
   module: 'courses/modules.json',
   lesson: 'courses/lessons.json',
   step: 'courses/steps.json',
+  // Сами анкеты — в polis; прежний `questionnaires/` не читает и не пишет никто.
   wish: 'wish/wishes.json',
-  questionnaire: 'questionnaires/questionnaires.json',
   'review-campaign': 'peer-review/campaigns.json',
   review: 'peer-review/reviews.json',
   // Сами круги — в polis.

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { OPEN_SCHOOL_BOT_CONVERSATIONS } from '../src/ui/open-school-bot.const';
 import { OpenSchoolWorld } from './helpers/open-school-world';
@@ -9,6 +8,7 @@ import type {
   SchoolPerson,
   SchoolWorld,
 } from './helpers/open-school-world.types';
+import { Wisher } from './helpers/wisher';
 import { CORE_EDUCATION_WORLD, type WorldDefinition } from './worlds';
 
 // Снимок беседы, записанный до переработки анкеты: экран желания курса с
@@ -92,12 +92,6 @@ const OLD_SNAPSHOT = {
   path: [],
 };
 
-/** Файлы каталога анкет мира: путь → есть; каталога нет — пусто. */
-async function questionnaireFiles(world: SchoolWorld): Promise<string[]> {
-  const dir = join(world.core.app.fixtures.dbDir, 'questionnaires');
-  return existsSync(dir) ? await readdir(dir, { recursive: true }) : [];
-}
-
 describe('снимок экрана желания до переработки анкеты', () => {
   let world: SchoolWorld;
   let guest: SchoolPerson;
@@ -135,8 +129,6 @@ describe('снимок экрана желания до переработки �
   });
 
   test('«▶️ Продолжить анкету» без открытой анкеты — не бросает: «Экран обновился.» на том же сообщении, кнопки нет, анкета не открыта', async () => {
-    const before = await questionnaireFiles(world);
-
     await guest.press(RESUME);
 
     expect(guest.lines()).toHaveLength(1);
@@ -148,7 +140,9 @@ describe('снимок экрана желания до переработки �
         .keyboard.flat()
         .map((button) => button.text),
     ).not.toContain(RESUME);
-    expect(await questionnaireFiles(world)).toEqual(before);
+    const wisher = new Wisher(world.core.app, guest, POOL_COURSE_ID);
+    expect(await wisher.open()).toBeUndefined();
+    expect(await wisher.statuses()).toEqual(['pending']);
     expect(
       world.core.logs.filter((r) => r.level === 'warn' || r.level === 'error'),
     ).toEqual([]);

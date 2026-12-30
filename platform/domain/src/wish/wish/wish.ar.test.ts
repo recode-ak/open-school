@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { expectErr, expectOk } from 'dmg-core/testing';
-import coursePools from './pools/course.json';
-import { findCoursePool } from './pools/course-pool';
+import { expectErr, expectOk, testUuid } from 'dmg-core/testing';
 import { WishAr } from './wish.ar';
 import { WishEvents } from './wish.events';
 import {
@@ -16,43 +14,23 @@ import type { WishState, WishStatus, WishTargetVo } from './wish.state';
 
 const restore = (status: WishStatus) => WishAr.restore(stored(status));
 
-const POOLED = Object.keys(coursePools)[0] as string;
-
 describe('WishAr.createForCourse', () => {
-  it('у курса есть пул — pending, outcome questionnaire, анкета: пул и { courseId }', () => {
+  it.each([
+    ['анкета открыта — ждёт её', testUuid('round'), 'pending'],
+    ['анкеты нет — выражено сразу', undefined, 'expressed'],
+  ] as const)('%s', (_, roundId, status) => {
+    const { courseId } = target;
     const wish = expectOk(
       WishAr.createForCourse(
-        { uuid: WISH, userId: USER, courseId: POOLED },
+        { uuid: WISH, userId: USER, courseId, roundId },
         T1,
       ),
     );
-    expect(wish.snapshot()).toEqual({
-      ...stored('pending'),
-      target: { kind: 'course', courseId: POOLED },
-      createdAt: T1,
-      updatedAt: T1,
-    });
-    expect(wish.outcome()).toBe('questionnaire');
-    expect(wish.questionnaire()?.pool).toBeDefined();
-    expect(wish.questionnaire()?.pool).toBe(findCoursePool(POOLED));
-    expect(wish.questionnaire()?.owner).toEqual({ courseId: POOLED });
-    expect(wish.pullEvents()).toEqual([]);
-  });
 
-  it('у курса нет пула — expressed, outcome instant, анкеты нет', () => {
-    const wish = expectOk(
-      WishAr.createForCourse(
-        { uuid: WISH, userId: USER, courseId: target.courseId },
-        T1,
-      ),
-    );
     expect(wish.snapshot()).toEqual({
-      ...stored('expressed'),
-      createdAt: T1,
-      updatedAt: T1,
+      ...stored(status, { createdAt: T1, updatedAt: T1 }),
+      ...(roundId && { roundId }),
     });
-    expect(wish.outcome()).toBe('instant');
-    expect(wish.questionnaire()).toBeUndefined();
     expect(wish.pullEvents()).toEqual([]);
   });
 });
@@ -73,20 +51,7 @@ describe('WishAr.createForModule', () => {
       createdAt: T1,
       updatedAt: T1,
     });
-    expect(wish.outcome()).toBe('instant');
-    expect(wish.questionnaire()).toBeUndefined();
     expect(wish.pullEvents()).toEqual([]);
-  });
-});
-
-describe('WishAr.questionnaire / outcome — вопросы из state', () => {
-  it('не pending — анкеты нет, outcome instant', () => {
-    const confirmed = WishAr.restore({
-      ...stored('confirmed'),
-      target: { kind: 'course', courseId: POOLED },
-    });
-    expect(confirmed.questionnaire()).toBeUndefined();
-    expect(confirmed.outcome()).toBe('instant');
   });
 });
 
@@ -312,21 +277,10 @@ const waiting = (extra: Partial<WishState> = {}) =>
 describe('WishAr: круг анкеты в polis', () => {
   const round = { roundId: ROUND, personId: USER, courseId: target.courseId };
 
-  it('создано с кругом — помнит его и ждёт', () => {
-    const wish = expectOk(
-      WishAr.createForCourse(
-        { uuid: WISH, userId: USER, courseId: POOLED, roundId: ROUND },
-        T1,
-      ),
-    );
-
-    expect(wish.awaitedRoundId()).toBe(ROUND);
-    expect(wish.awaitsRound({ ...round, courseId: POOLED })).toBe(true);
-  });
-
   it('круг записан — ждёт только его, а не прошлую попытку', () => {
     const wish = waiting({ roundId: ROUND });
 
+    expect(wish.awaitedRoundId()).toBe(ROUND);
     expect(wish.awaitsRound(round)).toBe(true);
     expect(wish.awaitsRound({ ...round, roundId: PAST_ROUND })).toBe(false);
   });
@@ -334,7 +288,7 @@ describe('WishAr: круг анкеты в polis', () => {
   it.each([
     ['тот же человек и курс', {}, true],
     ['другой человек', { personId: WISH }, false],
-    ['другой курс', { courseId: POOLED }, false],
+    ['другой курс', { courseId: WISH }, false],
     ['кончился до желания — прошлая попытка', { closedAt: T0 - 1 }, false],
     ['кончился после желания', { closedAt: T1 }, true],
   ])('круг не записан, %s', (_, over, expected) => {

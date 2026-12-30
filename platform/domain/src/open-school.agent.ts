@@ -23,11 +23,6 @@ import {
   ListScopeReviewsUcDef,
 } from './peer-review/contract';
 import {
-  GetQuestionnairesByUserUcDef,
-  GetQuestionnaireUcDef,
-  GetRespondentViewUcDef,
-} from './questionnaire/contract';
-import {
   GetCourseOutcomesUcDef,
   GetCourseUsageUcDef,
   GetEnrollmentAttemptsUcDef,
@@ -91,9 +86,6 @@ export const OpenSchoolAgentManifest = AgentManifest.define({
     GetLessonUcDef,
     GetStepUcDef,
     GetStepsByLessonsUcDef,
-    GetQuestionnaireUcDef,
-    GetRespondentViewUcDef,
-    GetQuestionnairesByUserUcDef,
     GetStreamUcDef,
     ListStreamCardsUcDef,
     GetStreamEnrollmentKeyUcDef,

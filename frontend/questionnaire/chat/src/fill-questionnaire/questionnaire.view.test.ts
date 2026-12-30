@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { QUESTIONNAIRE_WORDS } from '@o-scl/ui';
 import {
   type FormattedText,
   PlainText,
@@ -9,7 +10,7 @@ import { MemoryMessenger } from 'dmg-ui/chat-ui/testing';
 import { QuestionnaireView } from './questionnaire.view';
 
 // Текст и кнопки экрана «Анкета» в беседе: состояние (приглашение, вопрос,
-// итог, закрыта) выбирают данные и параметр `intro`, текст — по строкам.
+// «Готово», итог, закрыта) выбирают данные и параметр `intro`, текст — по строкам.
 // Номера, метки и ряды цифр — выбор из списка пакета (D-UI-159 `dmg-ui`);
 // вид ставит блок списка после вопроса, собирает ряд `nav` и убирает
 // «Ответить» (текст набирают сразу); автокнопки «Назад» в идущей анкете не
@@ -98,12 +99,11 @@ const question = (kind: string, extra: Record<string, unknown> = {}) => ({
 const inProgress = (
   asked: Record<string, unknown>,
   extra: Record<string, unknown> = {},
-) => ({ kind: 'standard', status: 'in_progress', question: asked, ...extra });
+) => ({ status: 'in_progress', question: asked, ...extra });
 
 describe('анкета — текст беседы: запасные фразы', () => {
   test('приглашение без текста — запасная фраза', () => {
     const { text } = render({
-      kind: 'standard',
       status: 'in_progress',
       intro: true,
       question: question('single'),
@@ -112,11 +112,18 @@ describe('анкета — текст беседы: запасные фразы'
     expect(linesOf(text)).toEqual([
       '📋 Анкета',
       'Ответь на несколько вопросов.',
+      QUESTIONNAIRE_WORDS.readers,
     ]);
   });
 
+  test('вопросов без ответа нет — «проверь и нажми „Готово“»', () => {
+    const { text } = render({ status: 'ready', previous: 'q3' });
+
+    expect(text).toContain('нажми «Готово»');
+  });
+
   test('итог без текста завершения — одна строка', () => {
-    const { text } = render({ kind: 'standard', status: 'completed' });
+    const { text } = render({ status: 'completed' });
 
     expect(linesOf(text)).toHaveLength(1);
     expect(linesOf(text)[0]?.startsWith('✅')).toBe(true);
@@ -173,7 +180,7 @@ describe('анкета — текст вопроса: прежний текст�
       inProgress(
         question('text', {
           options: [],
-          answer: { codes: [], text: 'Люблю JavaScript' },
+          answer: { codes: [], words: 'Люблю JavaScript' },
         }),
       ),
     );
@@ -185,7 +192,7 @@ describe('анкета — текст вопроса: прежний текст�
     const long = 'ы'.repeat(500);
     const { text } = render(
       inProgress(
-        question('text', { options: [], answer: { codes: [], text: long } }),
+        question('text', { options: [], answer: { codes: [], words: long } }),
       ),
     );
 
@@ -203,7 +210,7 @@ describe('анкета — текст вопроса: прежний текст�
 
     const { text } = render(
       inProgress(
-        question('text', { options: [], answer: { codes: [], text: long } }),
+        question('text', { options: [], answer: { codes: [], words: long } }),
       ),
     );
 

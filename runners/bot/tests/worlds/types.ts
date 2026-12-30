@@ -9,7 +9,6 @@ import type {
   ReviewDirection,
   StudentOutcome,
 } from '@o-scl/domain/peer-review/contract';
-import type { QuestionnaireState } from '@o-scl/domain/questionnaire/testing';
 import type { StreamStatus } from '@o-scl/domain/stream/contract';
 import type {
   GroupParticipantState,
@@ -79,7 +78,6 @@ export interface WorldState {
   campaigns: WorldCampaign[];
   reviews: WorldReview[];
   wishes: WishState[];
-  questionnaires: QuestionnaireState[];
 }
 
 /** Декларативное описание персоны */
@@ -278,7 +276,6 @@ export interface WorldDefinition {
   campaigns?: CampaignDef[];
   reviews?: ReviewDef[];
   wishes?: WishState[];
-  questionnaires?: QuestionnaireState[];
 }
 
 /** Зарегистрированный мир с готовой функцией сборки состояния */

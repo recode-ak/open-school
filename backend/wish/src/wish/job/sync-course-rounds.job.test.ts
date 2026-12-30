@@ -5,7 +5,11 @@ import {
   ListRoundProgressUcDef,
   RoundErrors,
 } from '@o-scl/domain/questionnaires/contract';
-import { SyncCourseRoundsJobDef, WishModuleDef } from '@o-scl/domain/wish';
+import {
+  type IsMovedRound,
+  SyncCourseRoundsJobDef,
+  WishModuleDef,
+} from '@o-scl/domain/wish';
 import { ok } from 'dmg-core';
 import { Trace } from 'dmg-core/app';
 import { expectOk, testUuid } from 'dmg-core/testing';
@@ -13,7 +17,6 @@ import {
   CourseAnketaWorld,
   DAY,
   NOW,
-  OPENED,
   progress,
   ROUND,
   round,
@@ -35,8 +38,8 @@ beforeEach(() => {
     .answer(CloseRoundUcDef, () => ok({ closed: true }));
 });
 
-const run = async (movedAt?: number) => {
-  const deps = world.deps({ roundsMovedAt: () => movedAt });
+const run = async (isMovedRound: IsMovedRound = () => false) => {
+  const deps = world.deps({ isMovedRound });
   const job = new SyncCourseRoundsJob(deps, WishModuleDef);
   return expectOk(await job.handle(Trace.forJob(SyncCourseRoundsJobDef)));
 };
@@ -86,11 +89,11 @@ describe('SyncCourseRoundsJob: круг без желания', () => {
     expect(closedRounds()).toEqual([]);
   });
 
-  it('моложе часа — желание ещё пишется; открыт до переноса — не трогаем', async () => {
+  it('моложе часа — желание ещё пишется; перенесённый — не трогаем', async () => {
     items = [progress({ openedAt: NOW - HOUR + 1 })];
     await run();
     items = [progress()];
-    await run(OPENED + 1);
+    await run(({ roundId }) => roundId === ROUND);
 
     expect(closedRounds()).toEqual([]);
   });

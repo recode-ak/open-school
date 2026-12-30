@@ -1,4 +1,4 @@
-import type { QuestionnaireScreenDef } from '@o-scl/ui';
+import { QUESTIONNAIRE_WORDS, type QuestionnaireScreenDef } from '@o-scl/ui';
 import type { DataOf } from 'dmg-ui';
 import {
   type FormattedText,
@@ -17,6 +17,9 @@ const SINGLE_HINT = 'Выбери один вариант — нажми или 
 const MULTIPLE_HINT = 'Можно несколько — отметь номера и нажми «След.».';
 const TEXT_HINT = 'Напиши ответ сообщением.';
 const CLARIFY_FALLBACK = 'Уточни, что именно, — напиши сообщением.';
+/** Ответы на все вопросы есть, но не отданы: «Готово» обратно не отжать. */
+const READY_NOTE =
+  'Ты ответил на все вопросы. Проверь и нажми «Готово» — после этого ответы уже не изменить.';
 /** Закрытая анкета: судьба ответов и путь назад (новая анкета — с нуля). */
 const ABANDONED_NOTE =
   'Желание пройти курс не записано. Захочешь — начни заново с карточки курса: ответы понадобятся снова.';
@@ -27,7 +30,7 @@ const PREVIOUS_ANSWER_LIMIT = 200;
 /**
  * Тексты экрана «Анкета» в беседе: приглашение, вопрос со списком вариантов
  * (`list` — блок выбора из списка набора показа) и подсказкой по виду ответа,
- * итог, закрытая анкета. Состояние выбирают статус, параметр `intro` и вид
+ * «Готово», итог, закрытая анкета. Состояние выбирают статус, параметр `intro` и вид
  * вопроса. Длинный прежний ответ режется целыми графемами в единице
  * мессенджера (`unit`).
  */
@@ -37,15 +40,13 @@ export class QuestionnaireText {
   static of(data: Data, unit: LengthUnit, list = ''): FormattedText {
     const text = new TextBuilder();
     const { question } = data;
-    if (
-      data.status === 'invited' ||
-      (data.status === 'in_progress' && data.intro === true)
-    ) {
+    if (data.status === 'in_progress' && data.intro === true) {
       text
         .bold('📋 Анкета')
         .paragraph()
-        .text(data.inviteText ?? INVITE_FALLBACK);
-      if (data.whyText !== undefined) text.paragraph().text(data.whyText);
+        .text(data.inviteText ?? INVITE_FALLBACK)
+        .paragraph()
+        .text(QUESTIONNAIRE_WORDS.readers);
     } else if (data.status === 'in_progress' && question !== undefined) {
       text
         .bold(`Вопрос ${question.index} из ${question.total}`)
@@ -54,6 +55,8 @@ export class QuestionnaireText {
       if (list !== '') text.paragraph().text(list);
       QuestionnaireText.addPreviousText(text, question, unit);
       text.paragraph().italic(QuestionnaireText.hint(question));
+    } else if (data.status === 'ready') {
+      text.bold('📋 Анкета').paragraph().text(READY_NOTE);
     } else if (data.status === 'completed') {
       text.bold('✅ Анкета завершена');
       if (data.completionText !== undefined) {
@@ -71,11 +74,12 @@ export class QuestionnaireText {
     question: Question,
     unit: LengthUnit,
   ): void {
-    if (question.kind !== 'text' || question.answer?.text === undefined) return;
+    if (question.kind !== 'text' || question.answer?.words === undefined)
+      return;
     text
       .paragraph()
       .text(
-        `Твой прежний ответ: «${QuestionnaireText.cut(question.answer.text, PREVIOUS_ANSWER_LIMIT, unit)}»`,
+        `Твой прежний ответ: «${QuestionnaireText.cut(question.answer.words, PREVIOUS_ANSWER_LIMIT, unit)}»`,
       );
   }
 

@@ -21,7 +21,6 @@
     "@o-scl/be-dossier": "workspace:*",
     "@o-scl/be-member": "workspace:*",
     "@o-scl/be-peer-review": "workspace:*",
-    "@o-scl/be-questionnaire": "workspace:*",
     "@o-scl/be-stream": "workspace:*",
     "@o-scl/be-task": "workspace:*",
     "@o-scl/be-wish": "workspace:*",

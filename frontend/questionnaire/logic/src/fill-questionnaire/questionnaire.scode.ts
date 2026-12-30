@@ -1,7 +1,5 @@
-import {
-  GetRespondentViewUcDef,
-  type RespondentView,
-} from '@o-scl/domain/questionnaire/contract';
+import { GetMyAnswerUcDef } from '@o-scl/domain/questionnaires/contract';
+import { COURSE_ROUND_PART } from '@o-scl/domain/wish/contract';
 import { QuestionnaireScreenDef } from '@o-scl/ui';
 import { type DomainError, ok, type Result } from 'dmg-core';
 import {
@@ -13,107 +11,76 @@ import {
   type ParamsOf,
   ScreenCode,
 } from 'dmg-ui';
-import { OptionLine } from '../shared/option-line';
 import { PickedMarks } from '../shared/picked-marks';
+import { QuestionnairePlace } from '../shared/questionnaire-place';
+import { QuestionnaireReply } from '../shared/questionnaire-reply';
+import { QuestionnaireSteps } from '../shared/questionnaire-steps';
+import type { AnswerCourse, Said } from '../shared/questionnaire-steps.types';
 
 type Screen = typeof QuestionnaireScreenDef;
 type Data = DataOf<Screen>;
 type Params = ParamsOf<Screen>;
 
 /**
- * Код экрана «Анкета»: один `getRespondentView` на открытие, состояние
- * выбирают статус анкеты, параметр `intro` и вид вопроса — доступны только
- * действия своего состояния. Ответ уходит с кодом вопроса из данных, а не из
- * адреса: устаревшая кнопка упирается в `QUESTION_NOT_CURRENT`, экран
- * перечитывается. Отметки множественного вопроса копятся в параметре `picked`
- * без вызова UC: нет ключа — «не правили» (действует прежний ответ), пустой
- * массив — «сняли все». Повтор нажатия отсекает ревизия экрана.
+ * Код экрана «Анкета»: одно чтение `getMyAnswer` на открытие, состояние
+ * выбирают ход ответа и адрес (`QuestionnairePlace`), доступны только действия
+ * своего состояния. Ответ уходит с кодом вопроса из данных: устаревшая кнопка
+ * упирается в `ANSWER_OFF_PATH`, и экран перечитывается. После записи адрес
+ * ведёт на следующий вопрос — по ходу, который вернул polis: ответ мог сменить
+ * ветку. Повтор нажатия отсекает ревизия экрана.
+ *
+ * @see ./questionnaire.scode.test.ts
  */
 export class QuestionnaireScreenCode extends ScreenCode<Screen> {
   override readonly actions: Partial<ActionSteps<Screen>> = {
-    begin: { done: ({ params }) => this.opened(params) },
+    begin: { done: ({ params }) => this.at(params) },
     reconsider: {
-      command: ({ params }) => ({ questionnaireId: params.questionnaireId }),
+      command: ({ params }) => this.mine(params),
       done: () => QuestionnaireScreenDef.exits.reconsidered.with(),
       caught: ({ params }) => QuestionnaireScreenDef.at(params),
     },
-    accept: {
-      command: ({ params }) => ({ questionnaireId: params.questionnaireId }),
-      done: ({ params }) => QuestionnaireScreenDef.at(params),
-      caught: ({ params }) => QuestionnaireScreenDef.at(params),
-    },
-    decline: {
-      command: ({ params }) => ({ questionnaireId: params.questionnaireId }),
-      done: () => QuestionnaireScreenDef.exits.skipped.with(),
-      caught: ({ params }) => QuestionnaireScreenDef.at(params),
-    },
     pick: {
-      command: ({ params, data, input }) => ({
-        questionnaireId: params.questionnaireId,
-        questionCode: this.question(data).code,
-        answer: input.code,
-      }),
-      done: ({ params }) => QuestionnaireScreenDef.at(params),
-      caught: ({ params }) => QuestionnaireScreenDef.at(params),
+      command: ({ params, data, input }) =>
+        this.save(params, data, this.reply(data).choice([input.code])),
+      done: ({ params, data, input }, output) =>
+        this.chosen(params, data, [input.code], output),
+      caught: ({ params }) => this.at(params, params.at),
     },
     mark: {
       done: ({ params, data, input }) => {
-        const question = this.question(data);
+        const { code, options } = this.question(data);
         const picked = PickedMarks.toggle(
-          question.options,
-          params.picked ?? question.answer?.codes ?? [],
+          options,
+          this.marked(data),
           input.code,
         );
-        return QuestionnaireScreenDef.at({
-          questionnaireId: params.questionnaireId,
-          picked,
-        });
+        const { questionnaireId } = params;
+        return QuestionnaireScreenDef.at({ questionnaireId, at: code, picked });
       },
     },
     next: {
-      command: ({ params, data }) => ({
-        questionnaireId: params.questionnaireId,
-        questionCode: this.question(data).code,
-        answer: params.picked ?? [],
-      }),
-      done: ({ params }) => this.opened(params),
-      caught: ({ params }) => this.opened(params),
+      command: ({ params, data }) =>
+        this.save(params, data, this.reply(data).choice(this.marked(data))),
+      done: ({ params, data }, output) =>
+        this.chosen(params, data, this.marked(data), output),
+      caught: ({ params }) => this.at(params, params.at),
     },
     write: {
-      command: ({ params, data, input }) => ({
-        questionnaireId: params.questionnaireId,
-        questionCode: this.question(data).code,
-        answer: input.text,
-      }),
-      done: ({ params }) => QuestionnaireScreenDef.at(params),
-      caught: ({ params }) => QuestionnaireScreenDef.at(params),
+      command: ({ params, data, input }) =>
+        this.save(params, data, this.reply(data).words(input.text)),
+      done: ({ params, data }, output) => this.after(params, data, output),
+      caught: ({ params }) => this.at(params, params.at),
     },
-    prev: {
-      command: ({ params, data }) => ({
-        questionnaireId: params.questionnaireId,
-        questionCode: this.question(data).code,
-      }),
-      done: ({ params }) => this.opened(params),
-      caught: ({ params }) => this.opened(params),
-    },
-    keep: {
-      command: ({ params, data }) => ({
-        questionnaireId: params.questionnaireId,
-        questionCode: this.question(data).code,
-      }),
-      done: ({ params }) => this.opened(params),
-      caught: ({ params }) => this.opened(params),
-    },
-    skip: {
-      command: ({ params, data }) => ({
-        questionnaireId: params.questionnaireId,
-        questionCode: this.question(data).code,
-      }),
-      done: ({ params }) => this.opened(params),
-      caught: ({ params }) => this.opened(params),
+    prev: { done: ({ params, data }) => this.at(params, data.previous) },
+    keep: { done: ({ params, data }) => this.at(params, data.next) },
+    skip: { done: ({ params, data }) => this.at(params, data.next) },
+    complete: {
+      command: ({ params }) => this.mine(params),
+      done: ({ params }) => this.at(params),
+      caught: ({ params }) => this.at(params),
     },
     abandon: {
-      command: ({ params }) => ({ questionnaireId: params.questionnaireId }),
+      command: ({ params }) => this.mine(params),
       done: () => QuestionnaireScreenDef.exits.abandoned.with(),
       caught: ({ params }) => QuestionnaireScreenDef.at(params),
     },
@@ -122,43 +89,35 @@ export class QuestionnaireScreenCode extends ScreenCode<Screen> {
   };
 
   override readonly availability: Partial<AvailabilityFns<Screen>> = {
-    begin: ({ params, data }) => this.when(this.intro(params, data)),
-    reconsider: ({ params, data }) => this.when(this.intro(params, data)),
-    accept: ({ data }) => this.when(data.status === 'invited'),
-    decline: ({ data }) => this.when(data.status === 'invited'),
-    pick: ({ params, data }) =>
-      this.when(this.asks(params, data, 'single') && !this.clarifying(data)),
-    mark: ({ params, data }) =>
-      this.when(this.asks(params, data, 'multiple') && !this.clarifying(data)),
-    prev: ({ params, data }) =>
+    begin: ({ data }) => this.when(data.intro === true),
+    reconsider: ({ data }) => this.when(data.intro === true),
+    pick: ({ data }) => this.when(this.isChoice(data, 'single')),
+    mark: ({ data }) => this.when(this.isChoice(data, 'multiple')),
+    prev: ({ data }) => this.when(!data.intro && data.previous !== undefined),
+    next: ({ data }) =>
       this.when(
-        this.inQuestion(params, data) && data.question?.hasPrevious === true,
+        this.isChoice(data, 'multiple') &&
+          this.marked(data).length > 0 &&
+          !this.isAsRecorded(data),
       ),
-    next: ({ params, data }) =>
+    keep: ({ data }) =>
       this.when(
-        this.asks(params, data, 'multiple') &&
-          !this.clarifying(data) &&
-          params.picked !== undefined &&
-          params.picked.length > 0 &&
-          !PickedMarks.same(params.picked, data.question?.answer?.codes ?? []),
-      ),
-    keep: ({ params, data }) =>
-      this.when(
-        this.inQuestion(params, data) &&
-          !this.clarifying(data) &&
+        this.isAsking(data) &&
+          !data.question?.clarifying &&
           data.question?.answer !== undefined &&
-          (params.picked === undefined ||
-            PickedMarks.same(params.picked, data.question.answer.codes)),
+          this.isAsRecorded(data),
       ),
-    skip: ({ params, data }) =>
-      this.when(this.inQuestion(params, data) && this.clarifying(data)),
-    write: ({ params, data }) =>
+    skip: ({ data }) =>
+      this.when(this.isAsking(data) && data.question?.clarifying === true),
+    write: ({ data }) =>
       this.when(
-        this.inQuestion(params, data) &&
-          (this.clarifying(data) || data.question?.kind === 'text'),
+        this.isAsking(data) &&
+          (data.question?.clarifying === true ||
+            data.question?.kind === 'text'),
       ),
-    abandon: ({ params, data }) =>
-      this.when(data.status === 'in_progress' && params.intro !== true),
+    complete: ({ data }) => this.when(data.status === 'ready'),
+    abandon: ({ data }) =>
+      this.when(data.status === 'ready' || this.isAsking(data)),
     finish: ({ data }) => this.when(data.status === 'completed'),
     leave: ({ data }) => this.when(data.status === 'abandoned'),
   };
@@ -167,101 +126,85 @@ export class QuestionnaireScreenCode extends ScreenCode<Screen> {
     params,
     read,
   }: LoadContext<Screen>): Promise<Result<Data, DomainError>> {
-    const result = await read(GetRespondentViewUcDef, {
-      questionnaireId: params.questionnaireId,
+    const mine = await read(GetMyAnswerUcDef, {
+      askedId: params.questionnaireId,
     });
-    if (!result.ok) return result;
-    return ok(this.dataOf(result.value, params));
+    return mine.ok
+      ? ok(new QuestionnairePlace(mine.value, params).data())
+      : mine;
   }
 
-  /**
-   * Данные экрана из вида анкеты: предупреждение отмены не берётся; строки
-   * вариантов с отметкой — `picks` у одиночного, `marks` у множественного.
-   */
-  private dataOf(view: RespondentView, params: Params): Data {
-    const { question } = view;
-    const chosen = this.chosenOf(question, params) ?? [];
-    const answer = question?.answer;
-    const rows = question?.options.map(({ code, label, withText }) => {
-      const picked = chosen.includes(code);
-      const clarified =
-        picked && withText === true && answer?.codes.includes(code) === true
-          ? answer.text
-          : undefined;
-      return {
-        code,
-        label,
-        line: OptionLine.of(label, clarified),
-        chosen: picked,
-      };
+  /** Тот же экран на вопросе `at`; не назван — на первом без ответа. */
+  private at({ questionnaireId }: Params, at?: string, clarify?: true) {
+    return QuestionnaireScreenDef.at({
+      questionnaireId,
+      ...(at !== undefined && { at }),
+      ...(clarify && { clarify }),
     });
+  }
+
+  private mine({ questionnaireId }: Params) {
+    return { questionnaireId };
+  }
+
+  private save({ questionnaireId }: Params, data: Data, said: Said) {
+    const { code: question } = this.question(data);
     return {
-      kind: view.kind,
-      status: view.status,
-      ...(params.intro === true ? { intro: true } : {}),
-      ...(view.inviteText === undefined ? {} : { inviteText: view.inviteText }),
-      ...(view.whyText === undefined ? {} : { whyText: view.whyText }),
-      ...(view.completionText === undefined
-        ? {}
-        : { completionText: view.completionText }),
-      ...(question === undefined ? {} : { question }),
-      ...(question?.kind === 'single' ? { picks: rows ?? [] } : {}),
-      ...(question?.kind === 'multiple' ? { marks: rows ?? [] } : {}),
+      ...{ askedId: questionnaireId, part: COURSE_ROUND_PART },
+      ...{ question, said },
     };
   }
 
-  /** Отмеченные коды: у одиночного — прежний ответ, у множественного — отметки адреса, а без них прежний ответ; на шаге уточнения — записанный ответ. */
-  private chosenOf(
-    question: RespondentView['question'],
+  /** После выбора: к нему просят уточнение — тот же вопрос, иначе следующий. */
+  private chosen(
     params: Params,
-  ): string[] | undefined {
-    if (question === undefined || question.kind === 'text') return undefined;
-    const recorded = question.answer?.codes;
-    if (question.kind === 'single' || question.clarifying === true)
-      return recorded;
-    return params.picked ?? recorded;
+    data: Data,
+    options: readonly string[],
+    course: AnswerCourse,
+  ) {
+    return this.reply(data).unclear(options) === undefined
+      ? this.after(params, data, course)
+      : this.at(params, this.question(data).code, true);
   }
 
-  /** Тот же экран без `intro` и без отметок: «Вопрос» вместо приглашения или следующий вопрос. */
-  private opened(params: Params) {
-    return QuestionnaireScreenDef.at({
-      questionnaireId: params.questionnaireId,
-    });
+  private after(params: Params, data: Data, course: AnswerCourse) {
+    const { code } = this.question(data);
+    return this.at(params, new QuestionnaireSteps(course).after(code));
   }
 
-  /** Текущий вопрос: доступность действий с вопросом уже гарантирует, что он есть. */
-  private question(data: Data) {
-    if (data.question === undefined)
-      throw new Error('questionnaire без вопроса');
-    return data.question;
+  private reply(data: Data) {
+    return new QuestionnaireReply(this.question(data));
   }
 
-  /** Приглашение стандартной анкеты: в работе, и адрес просит приглашение. */
-  private intro(params: Params, data: Data): boolean {
-    return data.status === 'in_progress' && params.intro === true;
+  /** Доступность действий с вопросом уже гарантирует, что он есть. */
+  private question({ question }: Data) {
+    if (!question) throw new Error('questionnaire без вопроса');
+    return question;
   }
 
-  /** Анкета в работе, не приглашение, вопрос есть. */
-  private inQuestion(params: Params, data: Data): boolean {
+  /** Человек стоит на вопросе, а не на приглашении. */
+  private isAsking({ question, intro }: Data): boolean {
+    return question !== undefined && !intro;
+  }
+
+  /** Стоит на выборе этого вида, и уточнения сейчас не ждут. */
+  private isChoice(data: Data, kind: 'single' | 'multiple'): boolean {
+    const { question } = data;
     return (
-      data.status === 'in_progress' &&
-      params.intro !== true &&
-      data.question !== undefined
+      this.isAsking(data) && question?.kind === kind && !question.clarifying
     );
   }
 
-  /** Анкета в работе, не приглашение, вопрос этого вида. */
-  private asks(
-    params: Params,
-    data: Data,
-    kind: 'single' | 'multiple' | 'text',
-  ): boolean {
-    return this.inQuestion(params, data) && data.question?.kind === kind;
+  /** Что отмечено сейчас: отметки адреса или записанный ответ. */
+  private marked({ marks = [] }: Data): string[] {
+    return marks.filter(({ chosen }) => chosen).map(({ code }) => code);
   }
 
-  /** Шаг уточнения: выбор записан, ждётся текст. */
-  private clarifying(data: Data): boolean {
-    return data.question?.clarifying === true;
+  /** Отметок нет или они равны записанному: «След.» ничего не пишет. */
+  private isAsRecorded(data: Data): boolean {
+    const { marks, question } = data;
+    const recorded = question?.answer?.codes ?? [];
+    return !marks || PickedMarks.same(this.marked(data), recorded);
   }
 
   private when(shown: boolean) {

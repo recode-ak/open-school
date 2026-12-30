@@ -3,10 +3,6 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CourseModuleDef, GetStepUcDef } from '@o-scl/domain/course/contract';
 import {
-  GetQuestionnairesByUserUcDef,
-  QuestionnaireModuleDef,
-} from '@o-scl/domain/questionnaire/contract';
-import {
   CreateStreamUcDef,
   ListGroupOutsidersUcDef,
   StreamModuleDef,
@@ -215,24 +211,6 @@ describe('OpenSchoolApp: права людей насквозь', () => {
     const res = await app.apiApp.dispatch(
       StreamModuleDef,
       ListGroupOutsidersUcDef.command({}),
-      await callerOf(who),
-      testTrace(),
-    );
-
-    expect(answerOf(res)).toBe(answer);
-  });
-
-  test.each<[Who, Answer]>([
-    ['модератор', 'успех'],
-    ['автор', 'ACCESS_DENIED'],
-    ['ментор школы', 'ACCESS_DENIED'],
-    ['организатор школы', 'ACCESS_DENIED'],
-    ['обычный человек', 'ACCESS_DENIED'],
-    ['гость', 'UNAUTHORIZED'],
-  ])('анкеты другого человека: %s — %s', async (who, answer) => {
-    const res = await app.apiApp.dispatch(
-      QuestionnaireModuleDef,
-      GetQuestionnairesByUserUcDef.command({ userId: STRANGER }),
       await callerOf(who),
       testTrace(),
     );

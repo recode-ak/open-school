@@ -4,7 +4,7 @@
 
 Вид: Сторис (`story`) · id: `openSchoolUi/streams/viewRequestQuestionnaire`
 
-Ментор потока читает ответы анкеты курса человека, который просится в идущий поток: только чтение, пока заявка ждёт решения.
+Ментор потока читает ответы анкеты курса человека, который просится в идущий поток: только чтение.
 
 Код: `platform/ui/src/streams/view-request-questionnaire/view-request-questionnaire.story.ts`
 

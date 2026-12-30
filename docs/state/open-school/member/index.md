@@ -13,7 +13,7 @@
 ## Связи
 
 - → Зависит от: [Пользователи](../user/index.md) (внешний модуль)
-- ← Зависит от: [Курсы](../course/index.md), [Анкеты](../questionnaire/index.md), [Потоки](../stream/index.md)
+- ← Зависит от: [Курсы](../course/index.md), [Потоки](../stream/index.md)
 
 ## Состав
 

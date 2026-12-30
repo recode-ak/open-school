@@ -1,13 +1,11 @@
 import { CourseModuleDef } from '@o-scl/domain/course/contract';
+import { PolisModuleDef } from '@o-scl/domain/polis/contract';
 import { ProjectsModuleDef } from '@o-scl/domain/projects/contract';
-import { QuestionnaireModuleDef } from '@o-scl/domain/questionnaire/contract';
 import { QuestionnairesModuleDef } from '@o-scl/domain/questionnaires/contract';
 import { StreamModuleDef } from '@o-scl/domain/stream/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
 import { UserModuleDef } from '@o-scl/domain/user/contract';
 import { ModuleDef } from 'dmg-core';
-import { AbandonWishErDef } from './wish/er/abandon-wish.er';
-import { ConfirmWishErDef } from './wish/er/confirm-wish.er';
 import { FulfillWishErDef } from './wish/er/fulfill-wish.er';
 import { InviteWishersErDef } from './wish/er/invite-wishers.er';
 import { SettleCourseWishErDef } from './wish/er/settle-course-wish.er';
@@ -34,9 +32,9 @@ export const WishModuleDef = ModuleDef.define({
   dependsOn: [
     UserModuleDef,
     CourseModuleDef,
-    QuestionnaireModuleDef,
     QuestionnairesModuleDef,
     StreamModuleDef,
+    PolisModuleDef,
     ProjectsModuleDef,
     TaskModuleDef,
   ],
@@ -57,8 +55,6 @@ export const WishModuleDef = ModuleDef.define({
   ],
   reactions: [
     FulfillWishErDef,
-    ConfirmWishErDef,
-    AbandonWishErDef,
     InviteWishersErDef,
     WishFromNextChoiceErDef,
     SettleCourseWishErDef,

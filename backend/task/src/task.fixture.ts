@@ -9,6 +9,8 @@ export const REQUEST = 'stream.groupJoinRequest';
 export const OUTCOME = 'stream.outcomeDue';
 export const REVIEW = 'peer-review.mentorReview';
 export const STALLED = 'stream.studyStalled';
+/** Дело, которое человек начал сам. */
+export const QUIET = 'wish.questionnaire';
 
 /** Модуль задач с polis в памяти: дела — `polis`, отметки — `marks`. */
 export function makeTaskEnv(at = TEST_NOW) {
@@ -20,8 +22,9 @@ export function makeTaskEnv(at = TEST_NOW) {
     app: ctx.app,
     facades: new ModuleFacades([polis.facade]),
     marks,
-    kinds: [REQUEST, OUTCOME, REVIEW, STALLED],
+    kinds: [REQUEST, OUTCOME, REVIEW, STALLED, QUIET],
     selfTouchedKinds: [STALLED],
+    quietKinds: [QUIET],
     taskTurns,
   };
   /** Опубликованные события модуля с этим именем. */

@@ -29,17 +29,17 @@
 - **Файлы:** `platform/domain/src/{wish,questionnaire,task,processes,open-school.agent.ts,open-school.app.ts}`, `backend/{wish,questionnaire,task}`, `platform/ui`, `frontend/{questionnaire,courses,streams,app}`, `runners`, `scripts/{rounds-move,tasks-move,test-audit,_app.test.ts}`
 - **Листы:** `platform/domain/docs/{wish,questionnaire,index}.md`, `docs/guides/ops/tasks-move.md`
 - [x] Бриф — [2-anketa-zhelayushchego.md](./briefs/2-anketa-zhelayushchego.md) (служебная)
-- [ ] Красные тесты фазы (US-7, US-21)
+- [x] Красные тесты фазы (US-7, US-21)
 - [x] `rounds-move.ts export` со своими копиями схем — до удаления модуля; образец файла отдать polis, без живых данных (US-9)
 - [x] Домен: `CourseRound`, лист с ветками, `WishState.roundId?` (US-7)
-- [ ] Прикладной слой: «Хочу», «Готово», «Прервать» (US-7, US-21)
+- [x] Прикладной слой: «Хочу», «Готово», «Прервать» (US-7, US-21)
 - [x] Весть и сверка: закреплено ответом, снято приложением (US-7, US-21)
-- [ ] Задания: напоминания, сироты; перенесённую анкету не трогают (US-7, US-9, US-21)
-- [ ] «Новая задача» и утренняя сводка об анкете молчат (US-7)
-- [ ] Экран анкеты и чтение из заявки (US-7, US-8)
-- [ ] Модуль `questionnaire` удалён, вид и карточка `questionnaire.complete` остались; C-DEBT-113, D-DEBT-47 закрыты (служебная)
+- [x] Задания: напоминания, сироты; перенесённую анкету не трогают (US-7, US-9, US-21)
+- [x] «Новая задача» и утренняя сводка об анкете молчат (US-7)
+- [x] Экран анкеты и чтение из заявки (US-7, US-8)
+- [x] Модуль `questionnaire` удалён, вид и карточка `questionnaire.complete` остались; C-DEBT-113, D-DEBT-47 закрыты (служебная)
 - [x] `tasks-move` удалён, имя `moved-to-polis` в `runners` на месте; D-DEBT-73 сужен (служебная)
-- [ ] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
+- [x] Сдача: `docs:gen`, `check`, раздел «Сдача» брифа (служебная)
 - [ ] Ревью другой комнатой (служебная)
 - [ ] spec, план и листы приведены к сдаче (служебная)
 
@@ -100,18 +100,20 @@
 
 ## Фаза 6. Перенос, замок, возврат — polis 6
 
-- **Файлы:** `scripts/rounds-move*`, `scripts/deploy.sh`, `runners/assembly/src/{data-layout.ts,infra/data-dir-guard.ts}`
+- **Файлы:** `scripts/{rounds-move,rehearsal}*`, `scripts/deploy.sh`, `runners/assembly/src/{data-layout.ts,infra/data-dir-guard.ts}`
 - **Листы:** `docs/guides/ops/{rounds-move,data,index}.md`
-- [ ] Бриф (служебная)
+- [x] Бриф (служебная)
 - [ ] Красные тесты фазы (US-9, US-22)
 - [ ] `check`, `mark`, замок старта, гейт отката (US-9, US-22)
 - [ ] `plan`, `back --write`, `unmark` (US-22)
+- [ ] Команда репетиции `scripts/rehearsal.ts`: бот на копии данных с пробным polis, ни одного сообщения людям; умеет и `v0.43.1`. Нужна к вечеру 2026-12-31, раньше гайда (US-9, US-22)
 - [ ] Перенесённая идущая анкета: карточка, старая кнопка, без напоминаний и сирот (US-9)
 - [ ] Перенесённый круг узнаётся по `imported: true` в `getRound`, `listPersonAnswers`, `listRoundProgress` (фаза 6 polis); `roundsMovedAt` убрать (US-9)
 - [ ] Гайд; запись долга об уборке после переноса (служебная)
 - [ ] Для `shkola-web`: `"web-passes"` в `EXCLUDE` `scripts/backup.sh` — «пропуска вошедших в web, SQLite: старый снимок вернул бы закрытые выходом» — и в `docs/guides/ops/backup.md` (служебная)
 - [x] «Да» Нурболата на копии живых данных для репетиции — 2026-12-31; копия на сервере, права 600, после репетиции удалить (служебная)
 - [ ] Репетиция с `srv` и `pls`: числа, 0 сообщений, возврат, простой бота (US-9, US-22)
+- [ ] К вечеру 2026-12-31 отдать `pls-ankety` для вопроса о «да»: что увидят люди в день 2, простой бота, числа предпросмотра, кого прежняя версия позовёт повторно при возврате (служебная)
 - [ ] Сдача: `docs:gen`, `check`, полный аудит, раздел «Сдача» брифа (служебная)
 - [ ] Ревью другой комнатой (служебная)
 - [ ] spec, план и листы приведены к сдаче (служебная)

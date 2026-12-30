@@ -1,4 +1,3 @@
-import type { QuestionnairePool } from '@o-scl/domain/questionnaire/contract';
 import {
   Aggregate,
   AggregateDef,
@@ -18,12 +17,10 @@ import type {
   CourseRoundOutcome,
   CourseRoundRef,
 } from '../round/course-round.types';
-import { findCoursePool } from './pools/course-pool';
 import { WishErrors, WishPairErrors } from './wish.errors';
 import { WishEvents } from './wish.events';
 import { WishState, type WishStatus, type WishTargetVo } from './wish.state';
 import type { FulfillmentTargets } from './wish.types';
-import { WishQuestionnaireOwner } from './wish-questionnaire-owner';
 
 const {
   NOT_CONFIRMABLE,
@@ -122,7 +119,7 @@ export type CreateWish = {
   readonly target: WishTargetVo;
 };
 
-/** Вход создания желания на курс: начальный статус выбирает Ar. */
+/** Вход создания желания на курс; начальный статус выбирает агрегат. */
 export type CreateCourseWish = {
   readonly uuid: string;
   readonly userId: string;
@@ -144,16 +141,6 @@ export type CreateModuleWish = {
 };
 
 /**
- * Анкета к запуску для нового желания: вход UC запуска анкеты (D-42).
- * `ownerInfo` модуль анкет возвращает в событиях как есть (сам читает только
- * `courseId`) — по `courseId` реакции желаний находят желание.
- */
-export type WishQuestionnaire = {
-  readonly pool: QuestionnairePool;
-  readonly owner: { readonly courseId: string };
-};
-
-/**
  * Агрегат Wish — желание пользователя в отношении цели (target).
  *
  * Жизненный цикл (правила — в `WishArDef.transitions`), две ветки:
@@ -170,9 +157,8 @@ export class WishAr extends Aggregate<typeof WishArDef> {
   }
 
   /**
-   * Желание пройти курс. Ветку выбирает пул анкеты курса (доменные данные
-   * модуля): пул есть — `pending` (анкета — `questionnaire()`), нет —
-   * `expressed` (мгновенная фиксация).
+   * Желание пройти курс: анкета открыта — `pending`, ждёт её конца; анкеты нет —
+   * `expressed` сразу.
    */
   static createForCourse(
     input: CreateCourseWish,
@@ -184,7 +170,7 @@ export class WishAr extends Aggregate<typeof WishArDef> {
         ...WishAr.newState(uuid, at),
         userId,
         target: { kind: 'course', courseId },
-        status: findCoursePool(courseId) ? 'pending' : 'expressed',
+        status: roundId === undefined ? 'expressed' : 'pending',
         ...(roundId !== undefined && { roundId }),
       }),
     );
@@ -273,27 +259,6 @@ export class WishAr extends Aggregate<typeof WishArDef> {
   notFound(): ErrorOf<typeof NOT_FOUND> {
     const { userId, target } = this.state;
     return new WishPairErrors(userId, target).notFound();
-  }
-
-  /**
-   * Анкета к запуску: у `pending`-желания на курс с пулом — пул и `owner`
-   * (`courseId` вернётся в событиях анкеты), иначе `undefined`. Выводится из
-   * state, не хранится.
-   */
-  questionnaire(): WishQuestionnaire | undefined {
-    const { status, target } = this.state;
-    if (status !== 'pending' || target.kind !== 'course') return undefined;
-    const pool = findCoursePool(target.courseId);
-    if (!pool) return undefined;
-    return {
-      pool,
-      owner: WishQuestionnaireOwner.forCourse(target.courseId).info(),
-    };
-  }
-
-  /** Исход создания для вызывающего: `questionnaire`, если нужна анкета. */
-  outcome(): 'instant' | 'questionnaire' {
-    return this.questionnaire() ? 'questionnaire' : 'instant';
   }
 
   /**

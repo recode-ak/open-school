@@ -48,10 +48,7 @@ export class RemindCourseQuestionnairesJob extends JobFromDef<
       return { processed: 0, failed: isSilent ? 0 : 1 };
     }
     this.silence.over();
-    const rounds = new OpenCourseRoundsDqs(
-      progress.value.items,
-      this.resolve.roundsMovedAt(),
-    );
+    const rounds = new OpenCourseRoundsDqs(progress.value.items);
     return this.resolve.taskTurns.run(COURSE_ROUND_TURN, () =>
       this.remind(rounds, at, job),
     );
@@ -62,9 +59,9 @@ export class RemindCourseQuestionnairesJob extends JobFromDef<
     at: Timestamp,
     job: JobRun,
   ): Promise<JobReport> {
-    const { wishes } = this.resolve;
+    const { wishes, isMovedRound } = this.resolve;
     const known = new WishSelectionDqs(await wishes.findAllByKind('course'));
-    const due = rounds.own().flatMap((round) => {
+    const due = rounds.own(isMovedRound).flatMap((round) => {
       const wish = known.awaiting(round);
       return wish?.needsReminder(at, round.idleSince) ? [{ wish, round }] : [];
     });

@@ -15,7 +15,10 @@ export const CourseWishView = ScreenPresenter.of(CourseWishScreenDef, {
     const texts = {
       none: `🎓 Курс «${title}». Нажми «Хочу пройти курс» — напишем, когда откроется набор.`,
       expressed: `🎯 Желание пройти курс «${title}» зафиксировано. Напишем, когда откроется набор.`,
-      pending: `📝 Анкета по курсу «${title}» ждёт ответов${left}. ${WISH_PENDING_NOTE}`,
+      pending:
+        remaining === 0
+          ? `📝 Ты ответил на все вопросы анкеты по курсу «${title}» — осталось нажать «Готово». ${WISH_PENDING_NOTE}`
+          : `📝 Анкета по курсу «${title}» ждёт ответов${left}. ${WISH_PENDING_NOTE}`,
       confirmed: `✅ Желание пройти курс «${title}» подтверждено анкетой. Напишем, когда откроется набор.`,
     };
     return kit.message(new TextBuilder().text(texts[data.wish]).build());

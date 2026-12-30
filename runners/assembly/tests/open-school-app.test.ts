@@ -20,16 +20,6 @@ import {
   SCHOOL_APP,
 } from '@o-scl/domain/projects/contract';
 import {
-  AbandonUcDef,
-  AnswerUcDef,
-  GetQuestionnairesByUserUcDef,
-  QUESTIONNAIRE_TASK_KINDS,
-  QuestionnaireModuleDef,
-  type QuestionnairePool,
-  StartQuestionnaireUcDef,
-  SyncQuestionnaireTasksJobDef,
-} from '@o-scl/domain/questionnaire/contract';
-import {
   AcceptGroupJoinUcDef,
   ApproveJoinRequestUcDef,
   CreateStreamUcDef,
@@ -51,13 +41,13 @@ import {
 } from '@o-scl/domain/user/contract';
 import {
   CancelWishUcDef,
+  COURSE_QUESTIONNAIRE_TASK_KINDS,
   CreateCourseWishUcDef,
   WishEvents,
   WishModuleDef,
 } from '@o-scl/domain/wish/contract';
 import {
   GuestCaller,
-  type OperationRef,
   ok,
   SystemCaller,
   type Timestamp,
@@ -237,25 +227,10 @@ describe('OpenSchoolApp: хранилище отсева повторов ком
 // ══ Сосуществование: legacy-события → ER DMG-модуля wish ══
 
 const RESPONDENT = '5e3d1c2b-7a6f-4e8d-b9c0-a1f2e3d4c5b6';
-const QUITTER = '6f4e2d3c-8b7a-4f9e-8a1b-b2c3d4e5f6a7';
 const COURSE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const STREAM = '7a5f3e4d-9c8b-4a0f-9b2c-c3d4e5f6a7b8';
 const MODULE = '770e8400-e29b-41d4-a716-446655440003';
 const STEP = '33333333-3333-4333-8333-333333333333';
-
-const pool: QuestionnairePool = {
-  inviteText: 'Приглашаем пройти опрос',
-  whyText: 'Это улучшит твои метрики',
-  questions: [
-    {
-      question: 'Единственный вопрос',
-      questionCode: 'q1',
-      type: 'choice',
-      multiple: false,
-      answers: [{ answer: 'Да', answerCode: 'yes' }],
-    },
-  ],
-};
 
 const snapshot: ContentSnapshot = [
   {
@@ -306,41 +281,6 @@ const pendingWish = (uuid: string, userId: string) => ({
   status: 'pending',
   createdAt: Date.UTC(2026, 2, 1, 10),
 });
-
-/** Вызов владельца анкеты (`system`) — как `createCourseWish` в модуле `wish`. */
-const FROM_WISH: OperationRef = {
-  kind: 'useCase',
-  module: 'wish',
-  name: 'createCourseWish',
-};
-
-/** Запускает анкету курса за респондента модулем Def; возвращает её uuid. */
-async function startQuestionnaire(
-  bundle: OpenSchoolApp,
-  respondentId: string,
-): Promise<string> {
-  const started = await bundle.apiApp.dispatch(
-    QuestionnaireModuleDef,
-    StartQuestionnaireUcDef.command({ pool, ownerInfo: { courseId: COURSE } }),
-    new SystemCaller(
-      FROM_WISH,
-      new UserCaller({ ...ACTOR, uuid: respondentId }),
-    ),
-    testTrace(),
-  );
-  if (!started.ok) throw new Error('startQuestionnaire не выполнен');
-
-  const list = await bundle.apiApp.dispatch(
-    QuestionnaireModuleDef,
-    GetQuestionnairesByUserUcDef.command({ userId: respondentId }),
-    new UserCaller({ ...ACTOR, uuid: respondentId }),
-    testTrace(),
-  );
-  if (!list.ok) throw new Error('getQuestionnairesByUser не выполнен');
-  const [own] = list.value;
-  if (own === undefined) throw new Error('анкета респондента не найдена');
-  return own.uuid;
-}
 
 /** Опубликованный шаг: снимок берёт только published-шаги (висячий шаг пропускается). */
 const legacyStep = {
@@ -408,12 +348,11 @@ async function waitReactions(
   return seen.sort();
 }
 
-describe('OpenSchoolApp: события потока и анкет доходят до ER DMG-модуля wish', () => {
+describe('OpenSchoolApp: событие потока доходит до модуля wish', () => {
   let tmp: TempDir;
   let dir: string;
   let bundle: OpenSchoolApp;
-  const CONFIRMED = '44444444-4444-4444-8444-444444444444';
-  const ABANDONED = '55555555-5555-4555-8555-555555555555';
+  const PENDING = '44444444-4444-4444-8444-444444444444';
 
   beforeAll(async () => {
     tmp = TempDir.create('open-school-app-dmg-');
@@ -421,10 +360,7 @@ describe('OpenSchoolApp: события потока и анкет доходя�
     await mkdir(join(dir, 'wish'), { recursive: true });
     await Bun.write(
       join(dir, 'wish', 'wishes.json'),
-      JSON.stringify([
-        pendingWish(CONFIRMED, RESPONDENT),
-        pendingWish(ABANDONED, QUITTER),
-      ]),
+      JSON.stringify([pendingWish(PENDING, RESPONDENT)]),
     );
     await seedCourse(dir);
     bundle = apps.build(makeEnv(dir), {
@@ -438,41 +374,17 @@ describe('OpenSchoolApp: события потока и анкет доходя�
     tmp.dispose();
   });
 
-  test('createStream, answer/abandon анкеты → inviteWishers, confirmWish, abandonWish', async () => {
+  test('createStream → inviteWishers; анкета не закончена — желание прежнее', async () => {
     await createStream(bundle);
 
-    const completed = await startQuestionnaire(bundle, RESPONDENT);
-    const answered = await bundle.apiApp.dispatch(
-      QuestionnaireModuleDef,
-      AnswerUcDef.command({
-        questionnaireId: completed,
-        questionCode: 'q1',
-        answer: 'yes',
-      }),
-      new UserCaller({ ...ACTOR, uuid: RESPONDENT }),
-      testTrace(),
-    );
-    expect(answered.ok).toBe(true);
-
-    const abandoned = await startQuestionnaire(bundle, QUITTER);
-    const interrupted = await bundle.apiApp.dispatch(
-      QuestionnaireModuleDef,
-      AbandonUcDef.command({ questionnaireId: abandoned }),
-      new UserCaller({ ...ACTOR, uuid: QUITTER }),
-      testTrace(),
-    );
-    expect(interrupted.ok).toBe(true);
-
-    const names = ['abandonWish', 'confirmWish', 'inviteWishers'];
-    expect(await waitReactions(dir, names)).toEqual(names);
+    expect(await waitReactions(dir, ['inviteWishers'])).toEqual([
+      'inviteWishers',
+    ]);
 
     const rows = JSON.parse(
       await readFile(join(dir, 'wish', 'wishes.json'), 'utf8'),
     ) as Array<{ uuid: string; status: string }>;
-    expect(rows.map((r) => [r.uuid, r.status]).sort()).toEqual([
-      [CONFIRMED, 'confirmed'],
-      [ABANDONED, 'abandoned'],
-    ]);
+    expect(rows).toMatchObject([{ uuid: PENDING, status: 'pending' }]);
   });
 });
 
@@ -564,60 +476,6 @@ describe('OpenSchoolApp: заявка в группу открывает и за
     expect(approved.ok).toBe(true);
 
     expect((await myTasks(ORGANIZER_B)).total).toBe(0);
-  });
-});
-
-describe('OpenSchoolApp: начатая анкета — задача «Завершить анкету» респондента', () => {
-  // Связь questionnaire → polis → task: команда анкеты пишет дело в polis под
-  // настоящей очередью `tasks`, «На мне» читает его оттуда — сразу, без реакций.
-  // Анкета запущена — задача у респондента; прервана — задача ушла.
-  let tmp: TempDir;
-  let dir: string;
-  let bundle: OpenSchoolApp;
-
-  const respondent = new UserCaller({ ...ACTOR, uuid: QUITTER });
-
-  const myTasks = async () => {
-    const res = await bundle.apiApp.dispatch(
-      TaskModuleDef,
-      ListMyTasksUcDef.command({}),
-      respondent,
-      testTrace(),
-    );
-    if (!res.ok) throw new Error(`listMyTasks: ${res.error.code}`);
-    return res.value;
-  };
-
-  beforeAll(() => {
-    tmp = TempDir.create('open-school-app-questionnaire-tasks-');
-    dir = tmp.path;
-    bundle = apps.build(makeEnv(dir), { logger: new ConsoleLogger() });
-  });
-
-  afterAll(async () => {
-    await apps.delivered();
-    tmp.dispose();
-  });
-
-  test('startQuestionnaire → одна задача вида questionnaire.complete у респондента; abandon → задач нет', async () => {
-    const questionnaireId = await startQuestionnaire(bundle, QUITTER);
-
-    const opened = await myTasks();
-    expect([opened.total, opened.task?.kind, opened.task?.refs]).toEqual([
-      1,
-      QUESTIONNAIRE_TASK_KINDS.complete,
-      { questionnaireId, courseId: COURSE },
-    ]);
-
-    const abandoned = await bundle.apiApp.dispatch(
-      QuestionnaireModuleDef,
-      AbandonUcDef.command({ questionnaireId }),
-      respondent,
-      testTrace(),
-    );
-    expect(abandoned.ok).toBe(true);
-
-    expect((await myTasks()).total).toBe(0);
   });
 });
 
@@ -903,7 +761,7 @@ describe('OpenSchoolApp: утренняя сводка — задачи со с�
       STREAM_TASK_KINDS.groupJoinRequest,
       STREAM_TASK_KINDS.studyStalled,
       STREAM_TASK_KINDS.studentIdle,
-      QUESTIONNAIRE_TASK_KINDS.complete,
+      ...Object.values(COURSE_QUESTIONNAIRE_TASK_KINDS),
     ]) {
       const opened = await bundle.apiApp.dispatch(
         ProjectsModuleDef,
@@ -939,108 +797,6 @@ describe('OpenSchoolApp: утренняя сводка — задачи со с�
     expect(
       rows.filter((r) => r.remindedAt !== undefined).map((r) => r.kind),
     ).toEqual([STREAM_TASK_KINDS.groupJoinRequest]);
-  });
-});
-
-describe('OpenSchoolApp: сверка заводит задачи «Завершить анкету» анкетам, начатым до выпуска', () => {
-  // Анкеты начаты до выпуска — реакции их не видели, задач нет. Сверка анкет
-  // заводит каждому респонденту задачу его анкеты; завершённая задачей не
-  // становится; повтор ничего не пишет.
-  const DAY = 86_400_000;
-  const FIRST = '9a9a9a9a-9a9a-49a9-89a9-9a9a9a9a9a9a';
-  const SECOND = '9b9b9b9b-9b9b-49b9-89b9-9b9b9b9b9b9b';
-  const DONE = '9c9c9c9c-9c9c-49c9-89c9-9c9c9c9c9c9c';
-  const FIRST_RESPONDENT = '9d9d9d9d-9d9d-49d9-89d9-9d9d9d9d9d9d';
-  const SECOND_RESPONDENT = '9e9e9e9e-9e9e-49e9-89e9-9e9e9e9e9e9e';
-  const DONE_RESPONDENT = '9f9f9f9f-9f9f-49f9-89f9-9f9f9f9f9f9f';
-  let tmp: TempDir;
-  let dir: string;
-  let bundle: OpenSchoolApp;
-
-  const myTasks = async (uuid: string) => {
-    const res = await bundle.apiApp.dispatch(
-      TaskModuleDef,
-      ListMyTasksUcDef.command({}),
-      new UserCaller({ ...ACTOR, uuid }),
-      testTrace(),
-    );
-    if (!res.ok) throw new Error(`listMyTasks: ${res.error.code}`);
-    return res.value;
-  };
-
-  const sync = async () => {
-    const res = await bundle.apiApp.runJob(
-      QuestionnaireModuleDef,
-      SyncQuestionnaireTasksJobDef,
-      Trace.forJob(SyncQuestionnaireTasksJobDef),
-    );
-    if (!res.ok) throw new Error(`syncQuestionnaireTasks: ${res.error.code}`);
-    return res.value;
-  };
-
-  beforeAll(async () => {
-    tmp = TempDir.create('open-school-app-sync-questionnaire-tasks-');
-    dir = tmp.path;
-    const at = Date.now();
-    const row = (
-      uuid: string,
-      respondentId: string,
-      startedAt: number,
-      done = false,
-    ) => ({
-      uuid,
-      kind: 'standard',
-      respondentId,
-      status: done ? 'completed' : 'in_progress',
-      currentQuestionCode: done ? null : 'q1',
-      answers: done
-        ? [{ questionCode: 'q1', answerCode: 'yes', answeredAt: startedAt }]
-        : [],
-      questionPool: pool,
-      ownerInfo: { courseId: COURSE },
-      completedAt: done ? startedAt : null,
-      createdAt: startedAt,
-      updatedAt: startedAt,
-      version: 0,
-    });
-    await mkdir(join(dir, 'questionnaires'), { recursive: true });
-    await writeFile(
-      join(dir, 'questionnaires', 'questionnaires.json'),
-      JSON.stringify([
-        row(FIRST, FIRST_RESPONDENT, at - 5 * DAY),
-        row(SECOND, SECOND_RESPONDENT, at - 2 * DAY),
-        row(DONE, DONE_RESPONDENT, at - DAY, true),
-      ]),
-    );
-    bundle = apps.build(makeEnv(dir), { logger: new ConsoleLogger() });
-  });
-
-  afterAll(async () => {
-    await apps.delivered();
-    tmp.dispose();
-  });
-
-  test('К-8: две анкеты в работе — по задаче у своих респондентов, у завершённой задачи нет; повтор задач не меняет', async () => {
-    await sync();
-
-    const first = await myTasks(FIRST_RESPONDENT);
-    const second = await myTasks(SECOND_RESPONDENT);
-    expect([first.total, first.task?.kind, first.task?.refs]).toEqual([
-      1,
-      QUESTIONNAIRE_TASK_KINDS.complete,
-      { questionnaireId: FIRST, courseId: COURSE },
-    ]);
-    expect([second.total, second.task?.refs]).toEqual([
-      1,
-      { questionnaireId: SECOND, courseId: COURSE },
-    ]);
-    expect((await myTasks(DONE_RESPONDENT)).total).toBe(0);
-
-    await sync();
-
-    // Та же задача, а не новая вместо прежней
-    expect(await myTasks(FIRST_RESPONDENT)).toEqual(first);
-    expect(await myTasks(SECOND_RESPONDENT)).toEqual(second);
   });
 });
 
@@ -1135,7 +891,6 @@ const JOBS = [
   'noticeLingeringRequests',
   'openMissedWindows',
   'remindCourseQuestionnaires',
-  'remindIdleQuestionnaires',
   'remindLastDay',
   'removeStreamTopics',
   'requestGroupReview',
@@ -1144,7 +899,6 @@ const JOBS = [
   'sessionSweep',
   'syncCourseRounds',
   'syncOrganizerTasks',
-  'syncQuestionnaireTasks',
   'syncReviewTasks',
   'syncStreamTasks',
   'syncStudentTasks',
@@ -1167,7 +921,6 @@ const RUN_AT_START_JOBS = [
   'sessionSweep',
   'syncCourseRounds',
   'syncOrganizerTasks',
-  'syncQuestionnaireTasks',
   'syncReviewTasks',
   'syncStreamTasks',
   'syncStudentTasks',

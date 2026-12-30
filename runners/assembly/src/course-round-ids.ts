@@ -37,4 +37,9 @@ export class CourseRoundIds {
     const roundId = new DeterministicId(seed).uuid();
     return new CourseRoundIds(roundId, questionnaireId);
   }
+
+  /** Перенесён ли этот круг: у перенесённого id выведен из строки. */
+  static isMoved(round: Pick<CourseRoundIds, 'roundId' | 'askedId'>): boolean {
+    return CourseRoundIds.moved(round.askedId).roundId === round.roundId;
+  }
 }

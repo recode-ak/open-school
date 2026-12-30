@@ -4,9 +4,6 @@ export const COURSE_ROUND_OCCASION = {
   label: 'Анкета курса',
 } as const;
 
-/** Вид задачи, которой человека зовут закончить анкету. */
-export const COURSE_ROUND_TASK_KIND = 'wish.questionnaire';
-
 /** Лист в круге один. */
 export const COURSE_ROUND_SHEET = 'course';
 

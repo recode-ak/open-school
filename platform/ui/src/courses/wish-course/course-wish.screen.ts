@@ -1,11 +1,8 @@
 import { GetCourseUcDef } from '@o-scl/domain/course/contract';
 import {
-  GetQuestionnairesByUserUcDef,
-  GetRespondentViewUcDef,
-} from '@o-scl/domain/questionnaire/contract';
-import {
   CancelWishUcDef,
   CreateCourseWishUcDef,
+  GetOpenCourseQuestionnaireUcDef,
   ListUserWishesUcDef,
   WishErrors,
   WishEvents,
@@ -32,12 +29,7 @@ export const CourseWishScreenDef = ScreenDef.define({
   params: v.strictObject({
     courseId: WishTargetId('Курс'),
   }),
-  reads: [
-    GetCourseUcDef,
-    ListUserWishesUcDef,
-    GetQuestionnairesByUserUcDef,
-    GetRespondentViewUcDef,
-  ],
+  reads: [GetCourseUcDef, ListUserWishesUcDef, GetOpenCourseQuestionnaireUcDef],
   data: v.object({
     ...WishScreenFields,
     questionnaireId: v.optional(
@@ -51,9 +43,9 @@ export const CourseWishScreenDef = ScreenDef.define({
       v.pipe(
         v.number(),
         v.integer(),
-        v.minValue(1),
+        v.minValue(0),
         v.description(
-          'Сколько вопросов анкеты осталось, считая текущий; нет — анкеты нет или её прогресс не прочитан',
+          'Сколько вопросов анкеты без ответа; 0 — осталось нажать «Готово», нет — анкеты нет или она не прочитана',
         ),
       ),
     ),
@@ -135,9 +127,9 @@ export const CourseWishScreenDef = ScreenDef.define({
         remaining: 3,
       },
     },
-    pendingNoProgress: {
-      label: 'Ждёт анкету, прогресс не прочитан',
-      description: 'Анкета ждёт ответов, число оставшихся вопросов неизвестно.',
+    pendingReady: {
+      label: 'Осталось «Готово»',
+      description: 'Ответы на все вопросы есть, анкета не закончена.',
       params: { courseId: COURSE_ID },
       data: {
         title: TITLE,
@@ -146,6 +138,7 @@ export const CourseWishScreenDef = ScreenDef.define({
         canResume: true,
         canCancel: false,
         questionnaireId: '3f6c9a1e-5b24-4d7a-9c80-e1d2b3a4f5c6',
+        remaining: 0,
       },
     },
     confirmed: {

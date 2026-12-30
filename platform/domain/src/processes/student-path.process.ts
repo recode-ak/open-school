@@ -19,13 +19,12 @@ import {
   TakePauseUcDef,
 } from '../stream/contract';
 import {
-  AbandonWishErDef,
   CancelWishUcDef,
-  ConfirmWishErDef,
   CreateCourseWishUcDef,
   CreateModuleWishUcDef,
   FulfillWishErDef,
   InviteWishersErDef,
+  SettleCourseWishErDef,
   WishFromNextChoiceErDef,
 } from '../wish/contract';
 import { IdleProcessDef } from './idle.process';
@@ -60,8 +59,7 @@ export const StudentPathProcessDef = ProcessDef.define({
       operations: [
         CreateCourseWishUcDef,
         CreateModuleWishUcDef,
-        ConfirmWishErDef,
-        AbandonWishErDef,
+        SettleCourseWishErDef,
       ],
       nested: {
         process: SurveyProcessDef,

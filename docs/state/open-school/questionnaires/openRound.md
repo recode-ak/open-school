@@ -10,6 +10,7 @@
 
 - → Отказывает ошибкой: [Полис закрыт](../polis/errors.md#polis/POLIS_CLOSED) (внешний модуль), [Полиса нет](../polis/errors.md#polis/POLIS_NOT_FOUND) (внешний модуль), [Id занят другим кругом](errors.md#round/ROUND_ID_TAKEN) (внешний модуль)
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
+- ← Вызывает UC: [Выразить желание пройти курс](../wish/createCourseWish.md)
 
 ## Свойства
 

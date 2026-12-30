@@ -1,10 +1,10 @@
 import type { OpenRoundUcDef } from '@o-scl/domain/questionnaires/contract';
 import type { InputOf } from 'dmg-core';
+import { COURSE_QUESTIONNAIRE_TASK_KINDS } from './course-questionnaire-tasks.const';
 import {
   COURSE_ROUND_OCCASION,
   COURSE_ROUND_PART,
   COURSE_ROUND_SHEET,
-  COURSE_ROUND_TASK_KIND,
 } from './course-round.const';
 import type { CourseQuestion, CourseRoundAbout } from './course-round.types';
 
@@ -43,7 +43,7 @@ export class CourseRound {
         {
           ...{ askedId, personId, sheet: COURSE_ROUND_SHEET },
           task: {
-            kind: COURSE_ROUND_TASK_KIND,
+            kind: COURSE_QUESTIONNAIRE_TASK_KINDS.questionnaire,
             text: 'Завершить анкету',
             refs: { roundId, askedId, courseId },
           },

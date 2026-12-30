@@ -5,7 +5,7 @@
 // Снятая проверка результата (`if (!x.ok) return x;`) — ещё `tsc` пакета файла: ошибка типов — его держит тип.
 //
 // bun scripts/test-audit/diff-mutants.ts --base <sha начала фазы> \
-//   --modules stream,course,user,peer-review,questionnaire,wish,dossier [--layers backend/{m}/src,platform/domain/src/{m}] \
+//   --modules stream,course,user,peer-review,wish,dossier [--layers backend/{m}/src,platform/domain/src/{m}] \
 //   [--head <sha, по умолчанию HEAD>] [--tests <каталог тестов для всех модулей>] [--ops <подстроки имён операторов через запятую>] \
 //   [--work <каталог копий>] [--jobs 4] [--timeout <с, 60>] [--only <подстроки путей через запятую>] [--dry — только список в <work>/mutants.jsonl]
 //

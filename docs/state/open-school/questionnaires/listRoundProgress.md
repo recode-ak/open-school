@@ -9,7 +9,7 @@
 ## Связи
 
 - → Работает с агрегатом: [Круг](round.md) (внешний модуль)
-- ← Вызывает UC: [Закрыть круги вернувшихся](../peer-review/index.md#closeReturnedRounds), [Напомнить в последний день круга отзывов](../peer-review/index.md#remindLastDay), [Моя открытая анкета курса](../wish/getOpenCourseQuestionnaire.md), [Напомнить о незаконченных анкетах курса](../wish/index.md#remindCourseQuestionnaires), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
+- ← Вызывает UC: [Закрыть круги вернувшихся](../peer-review/index.md#closeReturnedRounds), [Напомнить в последний день круга отзывов](../peer-review/index.md#remindLastDay), [Выразить желание пройти курс](../wish/createCourseWish.md), [Моя открытая анкета курса](../wish/getOpenCourseQuestionnaire.md), [Напомнить о незаконченных анкетах курса](../wish/index.md#remindCourseQuestionnaires), [Свести желания с анкетами polis](../wish/index.md#syncCourseRounds)
 
 ## Свойства
 

@@ -15,9 +15,9 @@ import {
   SyncAppTasksUcDef,
 } from '@o-scl/domain/projects/contract';
 import {
-  GetRespondentViewUcDef,
-  QUESTIONNAIRE_TASK_KINDS,
-} from '@o-scl/domain/questionnaire/contract';
+  GetMyAnswerUcDef,
+  OpenRoundUcDef,
+} from '@o-scl/domain/questionnaires/contract';
 import {
   GetGroupJoinRequestUcDef,
   GetGroupOutsiderUcDef,
@@ -38,7 +38,11 @@ import {
 } from '@o-scl/domain/stream/testing';
 import { ListMyTasksUcDef, TaskMarkEvents } from '@o-scl/domain/task/contract';
 import { GetUsersByIdsUcDef, type UserView } from '@o-scl/domain/user/contract';
-import { GetRequestQuestionnaireUcDef } from '@o-scl/domain/wish/contract';
+import {
+  COURSE_QUESTIONNAIRE_TASK_KINDS,
+  COURSE_ROUND_PART,
+  GetRequestQuestionnaireUcDef,
+} from '@o-scl/domain/wish/contract';
 import { MyTasksScreenDef, OpenSchoolUiSetDef } from '@o-scl/ui';
 import { type AnyUseCaseDef, type OutputOf, ok, UserCaller } from 'dmg-core';
 import { InProcEventBus } from 'dmg-core/app';
@@ -70,7 +74,7 @@ import { OpenSchoolBotViews } from './open-school-bot-views';
 // (`UiNotifier`) на событии открытия задачи: вклад грузится хозяином
 // «уведомление» (данные бывают другими, чем на экране), строка — `notice`
 // вклада; примеры `newCase` в превью — только условный вклад. Анкета
-// (`questionnaire.complete`) на живом пути «Новой задачи» не даёт — задача о
+// (`wish.questionnaire`) на живом пути «Новой задачи» не даёт — задача о
 // собственном действии (Е-8, `tasks.e2e.test.ts`); её снимок — запасная
 // строка «что случилось» на случай, если вклад станет громким.
 
@@ -521,22 +525,44 @@ const FATE_ENDINGS: readonly {
 // — начатая анкета (респондент) —
 
 const QUESTIONNAIRE = '00000000-0000-4000-8000-000000000043';
+const ROUND = '00000000-0000-4000-8000-000000000044';
 const COURSE = '00000000-0000-4000-8000-0000000c0001';
 
-/** Анкета в работе: вопрос 8-й из 10. */
-const respondentView = (): OutputOf<typeof GetRespondentViewUcDef> => ({
-  questionnaireId: QUESTIONNAIRE,
-  kind: 'standard',
-  status: 'in_progress',
-  question: {
-    code: 'q8',
-    kind: 'single',
-    text: 'Какой у тебя опыт?',
-    options: [],
-    index: 8,
-    total: 10,
-  },
-});
+/** Анкета в работе: из десяти вопросов отвечены семь. */
+const answerQuestionnaire = (kit: RuntimeKit): void => {
+  const steps = Array.from({ length: 10 }, (_, i) => ({
+    ...{ part: COURSE_ROUND_PART, question: `q${i + 1}` },
+    ...(i < 7
+      ? { state: 'answered' as const, said: { words: 'Ответ' } }
+      : { state: 'empty' as const }),
+  }));
+  reply(kit, GetMyAnswerUcDef, {
+    askedId: QUESTIONNAIRE,
+    round: {
+      ...{ roundId: ROUND, app: 'open-school', polisId: TEST_SCHOOL.polis.id },
+      occasion: { kind: 'courseWish', key: COURSE, label: 'Анкета курса' },
+      openedAt: NOW - 3 * DAY,
+    },
+    sheet: { code: 'course', parts: [] },
+    answer: { state: 'started', left: 3, picked: {}, steps },
+  });
+};
+
+/** Код вклада читает название; остальное — полный выход UC. */
+const answerCourse = (kit: RuntimeKit): void => {
+  reply(kit, GetCourseUcDef, {
+    uuid: COURSE,
+    title: 'Fullstack JavaScript',
+    description: 'Курс школы',
+    authorId: MENTOR,
+    status: 'published',
+    moduleIds: [],
+    stages: [],
+    createdAt: NOW - 30 * DAY,
+    updatedAt: NOW - 30 * DAY,
+    version: 1,
+  });
+};
 
 const CASES: readonly CardCase[] = [
   {
@@ -1039,35 +1065,31 @@ const CASES: readonly CardCase[] = [
     },
   ]),
   {
-    kind: QUESTIONNAIRE_TASK_KINDS.complete,
+    kind: COURSE_QUESTIONNAIRE_TASK_KINDS.questionnaire,
+    name: 'с курсом',
+    viewer: STUDENT,
+    refs: { roundId: ROUND, askedId: QUESTIONNAIRE, courseId: COURSE },
+    answer: (kit) => {
+      answerQuestionnaire(kit);
+      answerCourse(kit);
+    },
+  },
+  {
+    kind: COURSE_QUESTIONNAIRE_TASK_KINDS.moved,
     name: 'с курсом',
     viewer: STUDENT,
     refs: { questionnaireId: QUESTIONNAIRE, courseId: COURSE },
     answer: (kit) => {
-      reply(kit, GetRespondentViewUcDef, respondentView());
-      // Код вклада читает название; остальное — полный выход UC.
-      reply(kit, GetCourseUcDef, {
-        uuid: COURSE,
-        title: 'Fullstack JavaScript',
-        description: 'Курс школы',
-        authorId: MENTOR,
-        status: 'published',
-        moduleIds: [],
-        stages: [],
-        createdAt: NOW - 30 * DAY,
-        updatedAt: NOW - 30 * DAY,
-        version: 1,
-      });
+      answerQuestionnaire(kit);
+      answerCourse(kit);
     },
   },
   {
-    kind: QUESTIONNAIRE_TASK_KINDS.complete,
+    kind: COURSE_QUESTIONNAIRE_TASK_KINDS.moved,
     name: 'минимум: без курса',
     viewer: STUDENT,
     refs: { questionnaireId: QUESTIONNAIRE },
-    answer: (kit) => {
-      reply(kit, GetRespondentViewUcDef, respondentView());
-    },
+    answer: answerQuestionnaire,
   },
 ];
 
@@ -1436,7 +1458,7 @@ describe('у каждого вида задачи есть вклад', () => {
   const kinds: readonly string[] = [
     STREAM_TASK_KINDS,
     PEER_REVIEW_TASK_KINDS,
-    QUESTIONNAIRE_TASK_KINDS,
+    COURSE_QUESTIONNAIRE_TASK_KINDS,
   ].flatMap((dictionary) => Object.values(dictionary));
 
   test('вклады набора — ровно виды словарей', () => {
@@ -1448,6 +1470,8 @@ describe('у каждого вида задачи есть вклад', () => {
     const opening: ReadonlySet<string> = new Set([
       OpenAppTaskUcDef.name,
       SyncAppTasksUcDef.name,
+      // Дело спрошенному заводит polis вместе с кругом
+      OpenRoundUcDef.name,
     ]);
     const owners: readonly string[] = OpenSchoolAppDef.modules
       .filter(({ useCases = [], reactions = [], jobs = [] }) =>
@@ -1456,8 +1480,11 @@ describe('у каждого вида задачи есть вклад', () => {
         ),
       )
       .map(({ name }) => name);
-    // Вид — `<модуль>.<имя>`
-    const known = new Set(kinds.map((kind) => kind.replace(/\..*/, '')));
+    // Вид — `<модуль>.<имя>`; перенесённых анкет школа не заводит
+    const opened = kinds.filter(
+      (kind) => kind !== COURSE_QUESTIONNAIRE_TASK_KINDS.moved,
+    );
+    const known = new Set(opened.map((kind) => kind.replace(/\..*/, '')));
     expect(owners.toSorted()).toEqual([...known].toSorted());
   });
 });

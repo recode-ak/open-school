@@ -25,11 +25,6 @@ import {
   type RoundMarkRepo,
 } from '@o-scl/be-peer-review';
 import {
-  createQuestionnaireModule,
-  QuestionnaireJsonRepo,
-  type QuestionnaireRepo,
-} from '@o-scl/be-questionnaire';
-import {
   createStreamModule,
   DerivedPolisIds,
   EnrollmentAttemptJsonRepo,
@@ -70,18 +65,18 @@ import {
 } from '@o-scl/domain/peer-review/contract';
 import type { TaskTurns } from '@o-scl/domain/projects/contract';
 import {
-  QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
-  QUESTIONNAIRE_TASK_KINDS,
-  QuestionnaireModuleDef,
-} from '@o-scl/domain/questionnaire/contract';
-import {
   ListOwnStudentsUcDef,
   STREAM_SELF_TOUCHED_TASK_KINDS,
   STREAM_TASK_KINDS,
   StreamModuleDef,
 } from '@o-scl/domain/stream/contract';
 import { TaskModuleDef } from '@o-scl/domain/task/contract';
-import { WishModuleDef } from '@o-scl/domain/wish/contract';
+import {
+  COURSE_QUESTIONNAIRE_QUIET_TASK_KINDS,
+  COURSE_QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
+  COURSE_QUESTIONNAIRE_TASK_KINDS,
+  WishModuleDef,
+} from '@o-scl/domain/wish/contract';
 import { LocalZone } from '@o-scl/kernel';
 import type { AnyModuleDef, Identified } from 'dmg-core';
 import { AgentModuleDef } from 'dmg-core/agent';
@@ -129,6 +124,7 @@ import {
 import { SchoolOperationTools } from './agent/school-operation-tools';
 import { appClock } from './app-clock';
 import { ConsoleLogger } from './console-logger';
+import { CourseRoundIds } from './course-round-ids';
 import {
   AGENT_USAGE_FILE,
   AGENT_WEEK_FILE,
@@ -314,9 +310,6 @@ export class OpenSchoolApp {
       steps: new StepJsonRepo(`${dbDir}/${DATA_FILES.step}`),
       wishes: new WishJsonRepo(`${dbDir}/${DATA_FILES.wish}`),
       taskMarks: new TaskMarkJsonRepo(`${dbDir}/${DATA_FILES['task-mark']}`),
-      questionnaires: new QuestionnaireJsonRepo(
-        `${dbDir}/${DATA_FILES.questionnaire}`,
-      ),
       campaigns: reviewCampaignRepo,
       reviews: reviewRepo,
       roundMarks: new RoundMarkJsonRepo(`${dbDir}/${DATA_FILES['round-mark']}`),
@@ -589,7 +582,7 @@ export class OpenSchoolApp {
 
   /**
    * Приложение DMG: все модули по `dependsOn` — `user`, `member`, `course`,
-   * `wish`, `peer-review` (кампании), `questionnaire`, `stream`, `dossier`, `task` —
+   * `wish`, `peer-review` (кампании), `stream`, `dossier`, `task` —
    * на своих репозиториях, собранные `ApiApp` пакета (D-50); `user` — внешний,
    * из пакета `open-users` по источнику `people`; `polis`, `projects`,
    * `reports` и `questionnaires` — тоже, из `open-polis` по источнику `openPolis`. `modules` — их
@@ -607,7 +600,6 @@ export class OpenSchoolApp {
       readonly steps: StepRepo;
       readonly wishes: WishRepo;
       readonly taskMarks: TaskMarkRepo;
-      readonly questionnaires: QuestionnaireRepo;
       readonly campaigns: ReviewCampaignRepo;
       readonly reviews: ReviewRepo;
       readonly roundMarks: RoundMarkRepo;
@@ -671,16 +663,6 @@ export class OpenSchoolApp {
           }),
       },
       {
-        def: QuestionnaireModuleDef,
-        create: (deps) =>
-          createQuestionnaireModule({
-            ...deps,
-            questionnaires: repos.questionnaires,
-            taskTurns: repos.taskTurns,
-            schoolPolisId: repos.polis.id,
-          }),
-      },
-      {
         def: StreamModuleDef,
         create: (deps) =>
           createStreamModule({
@@ -712,8 +694,9 @@ export class OpenSchoolApp {
             ...deps,
             wishes: repos.wishes,
             taskTurns: repos.taskTurns,
-            // Прежние анкеты в polis ещё не перенесены
-            roundsMovedAt: () => undefined,
+            schoolPolisId: repos.polis.id,
+            roundIdsOf: CourseRoundIds.attempt,
+            isMovedRound: CourseRoundIds.isMoved,
           }),
       },
       {
@@ -748,14 +731,15 @@ export class OpenSchoolApp {
             // Вид, которого здесь нет, модуль не видит (D-OS-19).
             kinds: [
               ...Object.values(STREAM_TASK_KINDS),
-              ...Object.values(QUESTIONNAIRE_TASK_KINDS),
+              ...Object.values(COURSE_QUESTIONNAIRE_TASK_KINDS),
               ...Object.values(PEER_REVIEW_TASK_KINDS),
             ],
             // Виды со своей цепочкой касаний объявляют их владельцы (D-OS-19).
             selfTouchedKinds: [
               ...STREAM_SELF_TOUCHED_TASK_KINDS,
-              ...QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
+              ...COURSE_QUESTIONNAIRE_SELF_TOUCHED_TASK_KINDS,
             ],
+            quietKinds: COURSE_QUESTIONNAIRE_QUIET_TASK_KINDS,
           }),
       },
       {

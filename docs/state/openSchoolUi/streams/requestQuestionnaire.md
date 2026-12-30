@@ -4,7 +4,7 @@
 
 Вид: Экран (`screen`) · id: `openSchoolUi/streams/requestQuestionnaire`
 
-Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; не заполнял — строка об этом; заявку решили или чужая — одна фраза о правиле. Только чтение.
+Ответы подавшего заявку на анкету курса по вопросам: курс, имя, когда заполнена; не заполнял — строка об этом. Только чтение.
 
 Код: `platform/ui/src/streams/view-request-questionnaire/request-questionnaire.screen.ts`, `frontend/streams/logic/src/view-request-questionnaire/request-questionnaire.scode.ts`, `frontend/streams/chat/src/view-request-questionnaire/request-questionnaire.view.ts`
 
@@ -17,7 +17,7 @@
 ## Свойства
 
 - `hint`: Прочитай ответы анкеты, прежде чем решать заявку
-- `examples`: shown, long, none, closed
+- `examples`: shown, long, none
 
 ### `params`
 
@@ -37,7 +37,7 @@
 | `name` | string | да | Имя подавшего; профиля нет — «Студент» |
 | `courseTitle` | string | нет | Название курса анкеты; не прочитано — нет |
 | `completedAt` | integer | да | Время завершения анкеты |
-| `answers` | object[] (поля — в Def, отпечаток 6998) | да | Ответы по вопросам в порядке анкеты |
+| `answers` | object[] (поля — в Def, отпечаток 7a61) | да | Ответы по вопросам в порядке анкеты |
 
 Вариант 2:
 
@@ -45,9 +45,3 @@
 |---|---|---|---|
 | `state` | "none" | да | Подавший анкету курса не заполнял |
 | `name` | string | да | Имя подавшего; профиля нет — «Студент» |
-
-Вариант 3:
-
-| Поле | Тип | Обязательное | Описание |
-|---|---|---|---|
-| `state` | "closed" | да | Отказ права: не ментор потока или заявка решена |

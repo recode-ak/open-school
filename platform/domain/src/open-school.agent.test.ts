@@ -87,7 +87,7 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
       'listRounds',
       'listPersonAnswers',
     ]);
-    expect(open.size).toBe(55);
+    expect(open.size).toBe(52);
   });
 
   test('моменты — только F.timestamp; числа в миллисекундах — длительности', () => {
@@ -110,18 +110,15 @@ describe('OpenSchoolAgentManifest: открытые чтения', () => {
   });
 });
 
-describe('OpenSchoolAgentManifest: скрытые поля', () => {
-  test('помеченное скрывает пакет: личный ответ анкеты', () => {
+describe('OpenSchoolAgentManifest: личное', () => {
+  // Анкету агент читает законченной, а она открыта всем; черновик и отзыв без
+  // подписи ему не открыты
+  test('личного и секретного среди открытых чтений нет', () => {
     const marked = OpenSchoolAgentManifest.operations.flatMap((operation) =>
       properties(toJsonSchema(operation.output))
         .filter(([, schema]) => 'sensitive' in schema || 'secret' in schema)
         .map(([name]) => `${operation.name}.${name}`),
     );
-    expect([...new Set(marked)]).toEqual([
-      'getQuestionnaire.answerCode',
-      'getQuestionnaire.answerText',
-      'getQuestionnairesByUser.answerCode',
-      'getQuestionnairesByUser.answerText',
-    ]);
+    expect(marked).toEqual([]);
   });
 });

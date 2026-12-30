@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { ListRoundProgressUcDef } from '@o-scl/domain/questionnaires/contract';
 import {
   COURSE_ROUND_TURN,
+  type IsMovedRound,
   RemindCourseQuestionnairesJobDef,
   WishEvents,
   WishModuleDef,
@@ -41,9 +42,9 @@ beforeEach(() => {
   silentSince(NOW - DAY);
 });
 
-const makeJob = (movedAt?: number) =>
+const makeJob = (isMovedRound: IsMovedRound = () => false) =>
   new RemindCourseQuestionnairesJob(
-    world.deps({ roundsMovedAt: () => movedAt }),
+    world.deps({ isMovedRound }),
     WishModuleDef,
   );
 const run = async (job = makeJob()) =>
@@ -87,8 +88,8 @@ describe('RemindCourseQuestionnairesJob', () => {
     expect(await run()).toEqual({ processed: 0, failed: 0 });
   });
 
-  it('анкета открыта до переноса — тихо', async () => {
-    await run(makeJob(NOW - 8 * DAY));
+  it('перенесённая анкета — тихо', async () => {
+    await run(makeJob(({ askedId }) => askedId === ASKED));
 
     expect(world.events()).toEqual([]);
   });

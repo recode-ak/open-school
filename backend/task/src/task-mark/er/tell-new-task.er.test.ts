@@ -3,7 +3,7 @@ import { TaskNoticeEvents } from '@o-scl/domain/projects/contract';
 import { TaskModuleDef } from '@o-scl/domain/task';
 
 import { expectErr, expectOk, TEST_NOW, testUuid } from 'dmg-core/testing';
-import { makeTaskEnv, REQUEST, type TaskEnv } from '../../task.fixture';
+import { makeTaskEnv, QUIET, REQUEST, type TaskEnv } from '../../task.fixture';
 import { TellNewTaskEr } from './tell-new-task.er';
 
 // Весть polis «задача досталась человеку» → «Новая задача» один раз. Пока весть
@@ -83,6 +83,7 @@ describe('TellNewTaskEr', () => {
     ['человека из дела сняли', { personId: OTHER }],
     ['урок', { kind: 'study.lesson' }],
     ['незнакомый вид', { kind: 'Что-то новое' }],
+    ['дело, которое он начал сам', { kind: QUIET }],
     ['поручение человека', { kind: undefined }],
     ['задачи нет', { taskId: testUuid(799) }],
   ])('%s — молчим', async (_, more) => {

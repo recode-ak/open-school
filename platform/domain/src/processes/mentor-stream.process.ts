@@ -15,7 +15,7 @@ import {
   ReinstateStudentUcDef,
   SyncStreamTasksJobDef,
 } from '../stream/contract';
-import { ConfirmWishErDef, InviteWishersErDef } from '../wish/contract';
+import { InviteWishersErDef, SettleCourseWishErDef } from '../wish/contract';
 import { IdleProcessDef } from './idle.process';
 import { ReviewProcessDef } from './review.process';
 
@@ -44,7 +44,7 @@ export const MentorStreamProcessDef = ProcessDef.define({
       description:
         'Человек заполнил анкету курса — программа пишет менторам, которые вели или ведут потоки этого курса. Ментор выбирает модуль, дату старта и, если нужно, кодовое слово.',
       who: ['mentor', 'program'],
-      operations: [ConfirmWishErDef, CreateStreamUcDef],
+      operations: [SettleCourseWishErDef, CreateStreamUcDef],
       next: [{ when: 'поток создан', to: 'recruit' }],
     },
     recruit: {

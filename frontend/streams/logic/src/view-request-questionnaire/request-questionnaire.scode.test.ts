@@ -13,10 +13,10 @@ import { RuntimeKit } from 'dmg-ui/testing/fixtures';
 import { StreamsTestSet } from '../streams-test-set.test-kit';
 import { MENTOR, refuse, subjectContext } from '../streams-world.test-kit';
 
-// Анкета подавшего заявку (Э-1…Э-3 брифа Т3 Ф3): ответы и право —
-// `getRequestQuestionnaire` (желания), имя — профиль подавшего (нет или отказ —
+// Анкета подавшего заявку : ответы — `getRequestQuestionnaire`
+// (желания), имя — профиль подавшего (нет или отказ —
 // «Студент»), курс — название (отказ — без названия). Анкеты нет — `none`;
-// отказ права — `closed` одной фразой; прочий отказ — экран отказывает.
+// отказ чтения ответов — экран отказывает.
 
 const REQUEST = '00000000-0000-4000-8000-0000000e0777';
 const APPLICANT = '00000000-0000-4000-8000-0000000a0777';
@@ -140,26 +140,7 @@ describe('анкета подавшего заявку — показ', () => {
     expect(callsOf(kit, 'getCourse')).toEqual([]);
   });
 
-  test('Э-3. отказ права (ACCESS_DENIED) — closed, ничего больше не читается', async () => {
-    const kit = kitOf();
-    kit.ucs.answer(
-      GetRequestQuestionnaireUcDef,
-      refuse(
-        CoreErrors.ACCESS_DENIED.make({
-          rule: 'isRequestMentor',
-          denyMessage: 'Анкету видит ментор потока',
-        }),
-      ),
-    );
-
-    const screen = await open(kit);
-
-    expect(screen.view().data).toEqual({ state: 'closed' });
-    expect(callsOf(kit, 'getUsersByIds')).toEqual([]);
-    expect(callsOf(kit, 'getCourse')).toEqual([]);
-  });
-
-  test('Э-3. прочий отказ — экран отказывает с кодом отказа', async () => {
+  test('Э-3. отказ чтения — экран отказывает с кодом отказа', async () => {
     const kit = kitOf();
     kit.ucs.answer(
       GetRequestQuestionnaireUcDef,
